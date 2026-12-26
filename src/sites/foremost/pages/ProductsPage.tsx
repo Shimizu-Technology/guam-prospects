@@ -19,7 +19,7 @@ function Shelf({ items }: { items: Product[] }) {
           <button type="button" onClick={() => ask(p.id)}>
             <span className="shelf-art">
               <Spot shape={SHAPES[i % SHAPES.length] ?? "cheek"} flip={i % 2 === 1} />
-              {p.cut && <Cutout name={p.cut} tint={p.tint} alt="" style={{ height: `${p.tall}%` }} />}
+              {p.cut && <Cutout now={p.group === "milk"} name={p.cut} tint={p.tint} alt="" style={{ height: `${p.tall}%` }} />}
             </span>
             <strong>{p.name}</strong>
             <span className="shelf-pack">{p.pack}</span>

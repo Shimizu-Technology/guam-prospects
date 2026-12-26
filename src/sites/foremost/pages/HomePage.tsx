@@ -3,13 +3,15 @@ import { Halves } from "./Halves";
 import { HideMap } from "./HideMap";
 
 let opened = false;
+/** The milk is on the first screen from here up, so its picture comes at once. */
+const WIDE = "(min-width: 640px)";
 
 /**
  * The whole page paints at once. On a slow phone the pictures further down wait until the type and
  * the cow are in, or until the visitor scrolls, so the opening gets the connection to itself.
  */
 export function HomePage() {
-  const [pictures, setPictures] = useState(opened);
+  const [pictures, setPictures] = useState(() => opened || window.matchMedia(WIDE).matches);
   useEffect(() => {
     if (pictures) return;
     let timer = 0;

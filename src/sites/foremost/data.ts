@@ -45,7 +45,7 @@ export const GROUPS: Group[] = [
   { id: "coffee", side: "foremost", short: "Iced coffee", title: "Iced coffee", note: "Foremost Blend in cans, and Super Coffee." },
   { id: "ice-cream", side: "foremost", short: "Ice cream", title: "Ice cream", note: "Indulgence, Foremost’s premium ice cream. Ask us about tub sizes." },
   { id: "dairy", side: "foremost", short: "Dairy & shakes", title: "Dairy and shakes", note: "Three f’real smoothies and eight f’real milkshakes." },
-  { id: "fountain", side: "coke", short: "Fountain", title: "Fountain", note: "Syrup, beverage base, tea concentrate, gas and the dispensers themselves." },
+  { id: "fountain", side: "coke", short: "Fountain", title: "Fountain", note: "Syrup, beverage base, tea concentrate, gas and the dispensers themselves. CO2 questions go to Foremost Foods too." },
   { id: "packaged", side: "coke", short: "Packaged drinks", title: "Packaged drinks" },
   { id: "more", side: "coke", short: "More brands", title: "More brands", note: "Also on our Coca-Cola brand list. Tap a name to ask about sizes." },
 ];

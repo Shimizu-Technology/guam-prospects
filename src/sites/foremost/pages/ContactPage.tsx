@@ -38,7 +38,7 @@ export function ContactPage() {
         <div>
           <h2>Or write to us</h2>
           <p>
-            Both offices take questions about Foremost and <Coke /> products.
+            Foremost Foods and <Coke /> both list these offices.
           </p>
           <p>
             Ask about <Link to={keep(`/${SLUG}/products`)}>one product from the list</Link>, or start here.
@@ -50,7 +50,7 @@ export function ContactPage() {
           </p>
         </div>
         <div>
-          <h3>Where are you ordering from? Pick your place.</h3>
+          <h3>Where are you ordering from?</h3>
           <ul>
             {ISLANDS.map((i) => (
               <li key={i.id}>

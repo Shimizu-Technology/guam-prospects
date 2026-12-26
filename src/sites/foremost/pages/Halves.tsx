@@ -43,8 +43,8 @@ export function Halves({ pictures }: { pictures: boolean }) {
           <Spot shape="cheek" flip />
           {pictures && (
             <>
-              <Cutout name="milk-whole-gallon" tint="#1f3f9d" alt="Pack of four Foremost whole milk quarts" />
-              <Cutout name="milk-lowfat-quart" tint="#45bfbb" alt="Foremost 1% low-fat milk quart" />
+              <Cutout now name="milk-whole-gallon" tint="#1f3f9d" alt="Pack of four Foremost whole milk quarts" />
+              <Cutout now name="milk-lowfat-quart" tint="#45bfbb" alt="Foremost 1% low-fat milk quart" />
             </>
           )}
         </OwnLine>
@@ -138,7 +138,7 @@ export function Halves({ pictures }: { pictures: boolean }) {
         </SpotCrop>
         <div className="house-text">
           <h2>Both halves share one warehouse.</h2>
-          <p>Barrigada Heights has a large ambient warehouse, temperature-controlled cold storage and 15 trucks. Solar panels went on the roof in 2023.</p>
+          <p>Barrigada Heights has a large ambient warehouse and temperature-controlled cold storage. Solar panels went on the roof in 2023.</p>
           <p>We supply restaurants, stores, the U.S. military and Government of Guam agencies.</p>
           <p className="btns">
             <Link className="btn-black" to={keep(`/${SLUG}/contact`)}>

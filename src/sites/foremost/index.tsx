@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 // Listens for the button that opens a sheet. The sheet itself loads later, too late to hear the first tap.
 import "../../templates/distributor/useModalFocus";
 import { CowArt, Spot } from "./art/art";
-import { GUAM, SAIPAN, SLUG, tel, whole } from "./places";
-import { useKeep } from "./useAsk";
+import { contactsFor, GUAM, SAIPAN, SLUG, tel, whole } from "./places";
+import { useKeep, usePlace } from "./useAsk";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
 import site from "./site.json";
@@ -15,11 +15,21 @@ import "./foremost.css";
 
 // These load on their own, so the opening and the product search show fast on a slow phone.
 const later = {
-  ask: () => import("./ask"),
+  ask: () =>
+    import("./ask").then((m) => {
+      loadedAsk = m.AskHost;
+      return m;
+    }),
   cow: () => import("./pages/ChamooritaPage"),
   contact: () => import("./pages/ContactPage"),
 };
-const AskHost = lazy(() => later.ask().then((m) => ({ default: m.AskHost })));
+const LazyAsk = lazy(() => later.ask().then((m) => ({ default: m.AskHost })));
+/** Once it's loaded, the inquiry opens at once. React holds anything lazy back for 300 ms. */
+let loadedAsk: ComponentType | undefined;
+function AskHost() {
+  const [Host] = useState<ComponentType>(() => loadedAsk ?? LazyAsk);
+  return <Host />;
+}
 const ChamooritaPage = lazy(() => later.cow().then((m) => ({ default: m.ChamooritaPage })));
 const ContactPage = lazy(() => later.contact().then((m) => ({ default: m.ContactPage })));
 
@@ -28,6 +38,25 @@ const NAV = [
   { to: "chamoorita", label: "Our cow" },
   { to: "contact", label: "Contact" },
 ];
+
+/** The number for the place they picked, with its office named. Two offices don't fit, so those go to Contact. */
+function Call() {
+  const place = usePlace();
+  const keep = useKeep();
+  const offices = contactsFor(place, "both");
+  const [office] = offices;
+  if (!office || offices.length > 1)
+    return (
+      <Link className="hd-call" to={keep(`/${SLUG}/contact`)}>
+        Call Guam or Saipan
+      </Link>
+    );
+  return (
+    <a className="hd-call" href={tel(office.phone)}>
+      <span>{office.office}</span> {whole(office.phone)}
+    </a>
+  );
+}
 
 function Header() {
   const keep = useKeep();
@@ -44,9 +73,7 @@ function Header() {
           </NavLink>
         ))}
       </nav>
-      <a className="hd-call" href={tel(GUAM.phone)}>
-        {GUAM.phone}
-      </a>
+      <Call />
     </header>
   );
 }
@@ -129,10 +156,26 @@ function NotFound() {
 }
 
 export default function Foremost() {
-  // Fetch the other pages once this one has settled, so the first tap doesn't wait.
+  // Fetch the inquiry as soon as the page is idle, or the moment a finger lands, so the first tap doesn't wait. Then the other pages.
   useEffect(() => {
-    const timer = window.setTimeout(() => Object.values(later).forEach((load) => void load().catch(() => {})), 2500);
-    return () => window.clearTimeout(timer);
+    const ask = () => void later.ask().catch(() => {});
+    const all = () => Object.values(later).forEach((load) => void load().catch(() => {}));
+    let idle = 0;
+    const settled = () => {
+      if ("requestIdleCallback" in window) idle = window.requestIdleCallback(ask, { timeout: 1500 });
+      else ask();
+    };
+    if (document.readyState === "complete") settled();
+    else window.addEventListener("load", settled, { once: true });
+    const rest = window.setTimeout(all, 2500);
+    const events = ["pointerdown", "keydown"] as const;
+    events.forEach((name) => window.addEventListener(name, ask, { once: true, passive: true }));
+    return () => {
+      window.removeEventListener("load", settled);
+      events.forEach((name) => window.removeEventListener(name, ask));
+      window.clearTimeout(rest);
+      if (idle) window.cancelIdleCallback(idle);
+    };
   }, []);
   return (
     <Routes>

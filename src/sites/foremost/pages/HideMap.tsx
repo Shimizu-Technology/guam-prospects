@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Coke, Cow, Spot, type SpotShape } from "../art/art";
 import { pickPlace, useAsk, useKeep } from "../useAsk";
+import site from "../site.json";
 import { aboutPlace, contactsFor, islandFor, ISLANDS, SLUG, tel, type Island } from "../places";
 
 /** Left, top and width of each spot, as a percentage of the hide: phone, then desktop. */
@@ -181,7 +182,7 @@ export function HideMap() {
             </div>
           </div>
         </div>
-        <p className="hide-hint">Pick your place.</p>
+        <p className="hide-hint">Pick a spot to find your office.</p>
         <ul className="isles" aria-label="Places we supply">
           {ISLANDS.map((island) => {
             const p = PLACES[island.id];
@@ -205,7 +206,7 @@ export function HideMap() {
           })}
         </ul>
         {open && <Grown key={open.id} island={open} from={from.current} after={after} onClose={close} />}
-        <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes="(max-width: 639px) 245px, 440px" />
+        <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes={site.imagery.hero.sizes} />
       </div>
     </section>
   );

@@ -115,7 +115,10 @@
       font-weight: 750;
       font-variant-numeric: tabular-nums;
       text-decoration: none;
+      white-space: nowrap;
+      gap: 0.4em;
     }
+    .hd-call span { font-weight: 500; }
   }
 
   /* ---------- Patches that hold text ---------- */
@@ -132,17 +135,18 @@
   /* Her cheek, turned a little at each size so the words and the button stay on the black. On a phone it's upside down. */
   .big-spot path { transform: matrix(1.016, 0.0042, -0.04, -1.0107, -6.2225, 103.8615); }
   .big-spot { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .big-text { position: absolute; left: 16.8%; top: 11.6%; width: 88cqw; color: #fff; }
+  .big-text { position: absolute; left: 16.8%; top: 12.6%; width: 88cqw; color: #fff; }
   .big h1 { font-size: 8.5cqw; line-height: 1.04; }
-  .big p { margin-top: 3cqw; max-width: 80cqw; font-size: max(15px, 4.1cqw); line-height: 1.36; }
+  .big p { text-wrap: wrap; }
+  .big p { margin-top: 3cqw; max-width: 78cqw; font-size: max(15px, 4.1cqw); line-height: 1.36; }
   .big .btns { margin-top: 3.4cqw; }
-  /* The headline leaves first. The black patch stays until the red one has landed over it. */
+  /* The headline and the black patch leave first, so no black shows around the red one as it grows. */
   .hide[data-open] :is(.big-text, .big-spot) { opacity: 0; visibility: hidden; }
   .hide[data-open] .big h1 { visibility: visible; pointer-events: none; }
   @media (prefers-reduced-motion: no-preference) {
     .big-text { transition: opacity 160ms ease; }
     .hide[data-open] .big-text { transition: opacity 110ms ease, visibility 0s 110ms; }
-    .hide[data-open] .big-spot { transition: opacity 120ms 400ms ease, visibility 0s 520ms; }
+    .hide[data-open] .big-spot { transition: opacity 90ms ease, visibility 0s 90ms; }
   }
   .isles button {
     position: absolute;
@@ -161,7 +165,8 @@
   .isles button { z-index: 1; }
   .isles .spot { position: absolute; inset: 0; width: 100%; height: 100%; transition: fill 160ms ease, transform 260ms var(--ease-out); }
   .isles button { min-height: 44px; }
-  .isles span { position: absolute; transform: translate(-50%, -50%); }
+  .isles span { position: absolute; padding-bottom: 0.16em; border-bottom: 2px solid var(--red); transform: translate(-50%, -50%); }
+  .isles button:active span { border-color: #fff; }
   /* Guam sits inside the big patch, so its own spot is milk white. */
   .isles .isle-home button:not(:active, :hover) { color: var(--spot); }
   .isles .isle-home .spot { fill: #fff; }
@@ -172,6 +177,7 @@
   .isles button:active { color: #fff; }
   @media (hover: hover) {
     .isles button:not([data-away]):hover { color: #fff; }
+    .isles button:not([data-away]):hover span { border-color: #fff; }
     .isles button:not([data-away]):hover .spot { fill: var(--red); transform: scale(1.06); }
   }
   .cow { position: absolute; pointer-events: none; }
@@ -179,9 +185,12 @@
   .cow img { position: relative; }
   .cow > svg:last-child { position: relative; }
   .cow img, .cow > svg:last-child { display: block; width: 100%; height: auto; }
-  /* The photo of her is 490 pixels wide, so she stays small enough to look sharp. */
+  /* The largest photo of her is 490 pixels wide, so she stays small enough to look sharp. */
   .hide-cow { right: 3.5%; bottom: 1.4%; width: 62%; max-width: 245px; }
   .hide-hint { position: absolute; left: var(--pad); top: 2.4%; width: 24cqw; font-weight: 750; font-size: max(14px, 4cqw); line-height: 1.2; text-wrap: balance; }
+
+  /* On a phone the open patch reaches the hint, and it has been followed by then. */
+  @media (max-width: 639px) { .hide[data-open] .hide-hint { visibility: hidden; } }
 
   /* The touched spot takes the headline's place. */
   /* Only the words take taps, so the places around its edge stay in reach. */
@@ -191,7 +200,7 @@
   .red-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
   .red-spot.on-wide { display: none; }
   .grown-text { position: absolute; left: 14.95%; top: 12.5%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
-  .grown-text h2 { font-size: 13cqw; line-height: 1.02; outline: none; }
+  .grown-text h2 { margin-bottom: 0.08em; font-size: 13cqw; line-height: 1.02; outline: none; }
   .grown-text p { max-width: 80cqw; font-size: max(16px, 4.1cqw); line-height: 1.36; }
   .grown[data-flies] .grown-text { animation: foremost-rise 200ms 280ms var(--ease-out) backwards; }
   /* The open place has its name on the red, so the one it grew from goes. */
@@ -218,14 +227,19 @@
   .grown-row a:not(:has(span)), .grown-row span, .grown-close { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
   .grown-row small { font-size: 0.875em; font-weight: 600; line-height: 1.2; }
 
-  @media (max-width: 359px) {
+  /* Four short lines on the smallest phones, where three would run off her cheek. */
+  @media (max-width: 379px) {
     .hide-in { height: 208vw; }
-    .big p { line-height: 1.3; }
+    .big p { max-width: min(74cqw, 262px); line-height: 1.3; }
     .big h1 { font-size: 8.3cqw; }
+    .big-text { top: 13%; }
     .big-spot path { transform: matrix(1.1242, -0.0681, -0.2304, -1.0107, -6.095, 107.6113); }
+  }
+  @media (max-width: 359px) {
     .hide-hint { left: 14px; font-size: 13.5px; }
+    .isles li:nth-child(8) button { width: 25.5%; }
     .grown-text { top: 9.5%; gap: 3px 0; }
-    .grown-text h2 { font-size: 12cqw; }
+    .grown-text h2 { margin-bottom: 0.16em; font-size: 11.5cqw; }
     .grown-text p { font-size: 15px; }
     .grown-row { font-size: 15px; }
     .grown-row .btn-white { min-height: 46px; }
@@ -236,12 +250,12 @@
   @media (min-width: 640px) {
     .hide-in { height: min(54vw, 734px); }
     .big { left: -9%; top: 8.5%; width: 67.5%; height: 75.5%; }
-    .big-text { left: 19%; top: 14.5%; width: 47cqw; }
+    .big-text { left: 19%; top: 15%; width: 47cqw; }
     .big h1 { font-size: 4.05cqw; }
     .big p { margin-top: 1.4cqw; max-width: 43cqw; font-size: max(15px, 1.45cqw); }
     .big .btns { margin-top: 1.5cqw; }
     .isles button { left: var(--dx); top: var(--dy); width: var(--dw); font-size: max(14px, 1.35cqw); }
-    .hide-cow { right: 12.2%; bottom: 3.5%; width: 33%; max-width: 440px; }
+    .hide-cow { right: 12.2%; bottom: 3.5%; width: 29%; max-width: 360px; }
     .hide-hint { left: 66.5%; top: 9.5%; width: 30cqw; font-size: max(15px, 1.4cqw); }
     :is(.big-spot, .on-wide) path { transform: matrix(1.0001, -0.0334, -0.0418, 1.0546, -2.2093, 1.3628); }
     .grown { left: -9%; top: 7%; width: 72%; height: 73%; }
@@ -256,7 +270,7 @@
   @media (min-width: 640px) and (max-width: 1023px) {
     .hide-in { height: 66vw; }
     .big { top: 9%; height: 76%; }
-    .big-text { top: 13.5%; }
+    .big-text { top: 13.8%; }
     :is(.big-spot, .on-wide) path { transform: matrix(0.99, -0.0365, 0.0012, 1.1951, -6.7967, -13.2884); }
     .grown-text { top: 18%; }
     .big p { max-width: 41.5cqw; line-height: 1.38; }
@@ -265,7 +279,7 @@
     .isles li:nth-child(2) button { transform: translateX(11%); }
     .isles li:nth-child(4) button { transform: translateX(-25%); }
     .hide-hint { left: 68.5%; }
-    .hide-cow { width: 36%; }
+    .hide-cow { width: 34%; }
     .grown-text { top: 19.5%; }
     .grown-text p { max-width: 35.5cqw; }
     .grown-row { gap: 0 20px; font-size: 16px; }
@@ -487,6 +501,9 @@
   .find-box input:placeholder-shown { padding-right: 18px; }
   .find-box input::placeholder { color: #63696c; font-weight: 400; opacity: 1; }
   .find-box button { position: absolute; left: min(100% - var(--pad), 620px + var(--pad)); top: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -52px; padding: 0; border: 0; border-radius: 50%; background: none; }
+  /* What slides under the bar fades out, so no cut-off line shows along its edge. */
+  .bar::after { content: ""; position: absolute; inset: 100% 0 auto; height: 14px; background: linear-gradient(var(--milk), #fff0); pointer-events: none; }
+  .bar[data-dark]::after { background: linear-gradient(var(--spot), #12121400); }
   .bar-in { max-width: 1360px; margin-inline: auto; padding-bottom: 10px; }
   .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px var(--pad) 0; }
   .jump a { display: grid; place-items: center; min-height: 44px; padding: 8px 18px 6px; border-radius: 24px 18px 25px 17px / 20px 26px 18px 24px; background: var(--shade); font-weight: 750; text-decoration: none; white-space: nowrap; }
@@ -598,33 +615,43 @@
     .shelf:is([data-shelf="milk"], [data-shelf="water"]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   }
   @media (min-width: 900px) {
-    .find { padding-top: 56px; }
-    .find h1 { font-size: clamp(3rem, 4.4vw, 4.75rem); }
-    .bar { padding-top: 16px; }
-    .shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 48px 28px; }
-    .shelf-art { height: 270px; }
+    /* One line for the heading, one for the search, one for the half and its filters: the first names stay on the first screen. */
+    .find { display: flex; align-items: baseline; gap: 28px; padding-top: 20px; }
+    .find h1 { font-size: 2.5rem; }
+    .find p { margin: 0; }
+    .bar { padding-top: 10px; }
+    .side-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 10px var(--pad) 4px; }
+    .side-head h2, .side-head > p { padding: 0; }
+    .side-head h2 { font-size: 2.25rem; }
+    .side-head > p { flex-basis: 100%; }
+    .chips { padding: 4px 0; flex-wrap: wrap; }
+    .shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 28px; }
+    .shelf-art { height: 220px; }
     .shelf-art .spot { top: 14%; height: 76%; }
-    .shelf[data-shelf="water"] .shelf-art { height: 310px; }
+    .shelf[data-shelf="water"] { margin-top: 24px; }
+    .shelf[data-shelf="water"] .shelf-art { height: 280px; }
     .shelf[data-shelf="dairy"] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 40px 24px; }
     .shelf[data-shelf="dairy"] .shelf-art { height: 210px; }
-    .shelf[data-shelf="coffee"] { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-    .shelf[data-shelf="coffee"] li { grid-column: span 3; }
-    .shelf[data-shelf="coffee"] li:nth-child(n + 5) { grid-column: span 4; }
+    .shelf[data-shelf="coffee"] { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; }
     .shelf[data-shelf="coffee"] .shelf-art { height: 200px; }
     .shelf[data-shelf="coffee"] .shelf-art .cut { height: 80% !important; }
     /* The bottles stand a head above the cans, no more. */
-    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art { height: 224px; }
-    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art .cut { height: 92% !important; }
+    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art .cut { height: 100% !important; }
     .shelf[data-shelf="ice-cream"] { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
     .shelf[data-shelf="ice-cream"] .shelf-art { height: 190px; }
     .shelf[data-shelf="ice-cream"] .shelf-art .cut { height: auto !important; width: 92%; max-height: none; }
     .shelf[data-shelf="ice-cream"] .shelf-lead { grid-column: span 2; }
-    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art { height: 300px; }
+    /* The same size as the other six, with its description beside it. */
+    .shelf[data-shelf="ice-cream"] .shelf-lead button { grid-template: 1fr auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 28px; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
     .shelf[data-shelf="ice-cream"] .shelf-lead .spot { fill: var(--spot); }
-    .shelf[data-shelf="ice-cream"] .shelf-lead .cut { width: 400px; max-width: 92%; }
-    .shelf-lead strong { font-size: 1.375rem; }
-    .grp { padding-block: 16px 36px; }
-    .grp-head { grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 32px; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead :is(strong, .shelf-pack, .ask) { grid-column: 2; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead { align-self: start; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-pack { grid-row: 3; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .ask { grid-row: 4; align-self: start; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead strong { grid-row: 2; font-size: 1.375rem; }
+    .grp { padding-block: 10px 36px; }
+    .grp-head { grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 10px; }
     .rows { columns: 2; column-gap: 64px; border-top: 0; }
     .rows li { break-inside: avoid; }
     .tap { gap: 4px 40px; }

@@ -6,7 +6,7 @@ import cuts from "./cutouts.json";
 export type CutName = keyof typeof cuts;
 
 /** A product cut out of the company's own product sheet, or its solid outline when there's no photo. */
-export function Cutout({ name, alt, tint, className = "", style }: { name: CutName; alt: string; tint?: string; className?: string; style?: CSSProperties }) {
+export function Cutout({ name, alt, tint, now = false, className = "", style }: { name: CutName; alt: string; /** On the first screen, so its picture doesn't wait to be scrolled to. */ now?: boolean; tint?: string; className?: string; style?: CSSProperties }) {
   const id = `cut${useId().replace(/\W/g, "")}`;
   const c = cuts[name];
   const outline = (
@@ -21,7 +21,7 @@ export function Cutout({ name, alt, tint, className = "", style }: { name: CutNa
           <path d={c.d} transform={`translate(0 1) scale(${1 / (c.w * c.k)} ${-1 / (c.h * c.k)})`} />
         </clipPath>
       </svg>
-      <SitePhoto slug={SLUG} name={name} alt={alt} sizes={`${c.w}px`} style={{ clipPath: `url(#${id})` }} fallback={outline} />
+      <SitePhoto slug={SLUG} name={name} alt={alt} priority={now} sizes={`${c.w}px`} style={{ clipPath: `url(#${id})` }} fallback={outline} />
     </span>
   );
 }
