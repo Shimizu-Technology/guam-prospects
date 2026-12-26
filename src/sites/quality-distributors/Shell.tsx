@@ -1,16 +1,22 @@
-import { useCallback, useLayoutEffect, useState, type ReactNode } from "react";
+import { useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { Hatches } from "./art/Marks";
-import { AskContext, askAnything, useAsk, type Ask } from "./ask";
+import { AskContext, BoxContext, askAnything, askWords, useAsk, type Ask, type Box } from "./ask";
 import { BASE, CONTACT } from "./data";
+import { find } from "./search";
 
 const TITLES: Record<string, string | undefined> = { "": undefined, holds: "Find an item", contact: "Contact" };
 
 function Footer({ page }: { page: string }) {
   const ask = useAsk();
+  const box = useContext(BoxContext);
+  function write() {
+    const typed = box.current?.typed();
+    ask(typed ? askWords(find(typed)) : askAnything);
+  }
   return (
     <footer className="qd-foot">
       <div className="qd-wrap">
@@ -26,7 +32,7 @@ function Footer({ page }: { page: string }) {
                 {CONTACT.street}, {CONTACT.area}
               </a>
             </div>
-            <button type="button" className="qd-btn" onClick={() => ask(askAnything)}>
+            <button type="button" className="qd-btn" onClick={write}>
               Write a question
             </button>
           </div>
@@ -51,12 +57,18 @@ export function Shell({ children }: { children: ReactNode }) {
   const page = useLocation().pathname.replace(/\/$/, "").slice(BASE.length + 1);
   const [ask, setAsk] = useState<Ask | null>(null);
   const close = useCallback(() => setAsk(null), []);
+  const box = useRef<Box | null>(null);
+  const open = useCallback((next: Ask) => {
+    box.current?.settle();
+    setAsk(next);
+  }, []);
   // On a slow line theme.css holds the headline on screen until the page is here to take over.
   useLayoutEffect(() => {
     document.documentElement.dataset.qd = "";
   }, []);
   return (
-    <AskContext value={setAsk}>
+    <AskContext value={open}>
+     <BoxContext value={box}>
       <ConceptShell
         slug="quality-distributors"
         businessName={CONTACT.name}
@@ -71,8 +83,11 @@ export function Shell({ children }: { children: ReactNode }) {
               <nav aria-label="Main">
                 <NavLink to={`${BASE}/holds`}>Find an item</NavLink>
                 <NavLink to={`${BASE}/contact`}>Contact</NavLink>
-                <a className="qd-head-phone" href={CONTACT.phoneHref}>
-                  {CONTACT.phone}
+                <a className="qd-head-phone" href={CONTACT.phoneHref} aria-label={`Call ${CONTACT.phone}`}>
+                  <span>{CONTACT.phone}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7.2 2.5L10 8L7.6 10.2C8.8 12.9 11.1 15.2 13.8 16.4L16 14L21.5 16.8V20.4C21.5 21 21 21.5 20.4 21.5C10.8 21 3 13.2 2.5 3.6C2.5 3 3 2.5 3.6 2.5Z" />
+                  </svg>
                 </a>
               </nav>
             </div>
@@ -95,6 +110,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         {ask?.note && <Note>{ask.note}</Note>}
       </ConceptShell>
+     </BoxContext>
     </AskContext>
   );
 }

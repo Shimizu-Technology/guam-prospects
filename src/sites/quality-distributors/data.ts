@@ -61,9 +61,9 @@ export const HOLDS: readonly Hold[] = [
 ];
 
 /** Paper products are something to ask about, not something we list. */
-export const PAPER_LINE = "Ask us about paper products.";
+export const PAPER_LINE = "Paper products aren’t listed in these orders. Ask us what we carry.";
 /** Every food listed is from here, and says so wherever it can be picked or asked about. Paper products aren't. */
-export const SOURCE_LINE = "Grouped for browsing. Examples from our military orders, 2007 to 2014.";
+export const SOURCE_LINE = "Food from our 2007 to 2014 military orders.";
 /** Beside the question, for the buyer to read. It isn't part of what they send. */
 export const SOURCE_NOTE = "From Quality Distributors’ military orders, 2007 to 2014.";
 
@@ -103,10 +103,10 @@ export interface Good extends Food {
 export const GOODS: readonly Good[] = [
   { id: "beef-rib", name: "Beef rib", hold: "frozen", group: "Beef", aka: "rib", w: 160, h: 250, x: 34, y: 34, s: 0.8, on: "dark" },
   { id: "beef-loin", name: "Beef loin", hold: "frozen", group: "Beef", aka: "loin", w: 130, h: 250, x: 207, y: 34, s: 0.78, on: "dark" },
-  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef", aka: "ribeye, ribeye roll, beef ribeye roll, ribeye steak, beef ribeye steak, steak, beef steak", says: "boneless frozen", w: 170, h: 160, x: 330, y: 39, s: 0.92, on: "dark" },
-  { id: "beef-top-round", name: "Beef top round", hold: "frozen", group: "Beef", aka: "top round, round, beef round", says: "boneless cap off cooked frozen", w: 170, h: 270, x: 488, y: 30, s: 0.73, on: "dark" },
+  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef", aka: "ribeye, ribeye roll, beef ribeye roll, ribeye steak, beef ribeye steak, steak, beef steak", says: "boneless frozen", w: 170, h: 160, x: 322, y: 39, s: 0.92, on: "dark" },
+  { id: "beef-top-round", name: "Beef top round", hold: "frozen", group: "Beef", aka: "top round, round, beef round", says: "boneless cap off cooked frozen", w: 170, h: 270, x: 499, y: 30, s: 0.73, on: "dark" },
   { id: "bacon", name: "Sliced bacon", hold: "frozen", group: "Pork", aka: "bacon", says: "frozen", w: 230, h: 120, x: 36, y: 286, s: 1 },
-  { id: "shrimp", name: "Shrimp", hold: "frozen", group: "Seafood", aka: "prawn, uhang, hipon, shellfish", says: "whole raw peeled deveined frozen", w: 220, h: 160, x: 318, y: 273, s: 0.84 },
+  { id: "shrimp", name: "Shrimp", hold: "frozen", group: "Seafood", aka: "prawn, uhang, hipon, sugpo, shellfish", says: "whole raw peeled deveined frozen", w: 220, h: 160, x: 318, y: 273, s: 0.84 },
   { id: "chicken", name: "Chicken", hold: "frozen", group: "Chicken and turkey", aka: "mannok, manok", w: 216, h: 122, x: 710, y: 51, s: 0.84 },
   { id: "waffles", name: "Waffles", hold: "frozen", group: "Bakery", aka: "", w: 172, h: 140, x: 904, y: 46, s: 0.75 },
   { id: "pastries", name: "Pastries", hold: "frozen", group: "Bakery", aka: "", w: 230, h: 110, x: 1036, y: 63, s: 0.8 },
@@ -173,7 +173,7 @@ export const MORE: readonly Food[] = [
     ["Pork sausage", "sausage"],
   ]),
   ...list("frozen", "Seafood", [
-    ["Breaded shrimp", "shrimp, prawn, uhang, hipon, shellfish", "whole frozen"],
+    ["Breaded shrimp", "shrimp, prawn, uhang, hipon, sugpo, shellfish", "whole frozen"],
     ["Salmon fillets", "salmon, fish", "raw frozen"],
     ["Halibut steaks", "halibut, fish", "raw frozen"],
     ["Catfish fillets", "catfish, fish", "raw frozen"],
@@ -205,7 +205,7 @@ export const MORE: readonly Food[] = [
   ]),
   ...list("dry", undefined, [
     ["Rice", "pugas, bigas"],
-    ["Flour", "wheat flour"],
+    ["Flour", "wheat flour, harina, arina"],
     ["Sugar", "asukat, asukal"],
     ["Coffee", "kafe, kape"],
     ["Creamer", "coffee creamer"],
@@ -229,7 +229,7 @@ export const MORE: readonly Food[] = [
     ["Shortening"],
     ["Sports drinks", "drink, beverage, fruit punch sports drink, lemon lime sports drink"],
     ["Carbonated drinks", "drink, beverage, carbonated beverage, soda, soft drink, soda pop"],
-    ["Spring water", "water, beverage"],
+    ["Spring water", "water, hanom, tubig, beverage"],
   ]),
   // One leftover order, eight months after the regular run ended.
   { id: "canned-applesauce", name: "Canned applesauce", hold: "dry", aka: "applesauce", quiet: true },

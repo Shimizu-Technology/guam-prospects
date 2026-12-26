@@ -62,7 +62,7 @@ const ISLES = [
 /** Guam, Rota, Tinian and Saipan, leaning a little so the chain fits a phone. */
 export function Chart() {
   return (
-    <svg className="qd-chart" viewBox="0 146 620 480" role="img" aria-label="Chart from Guam in the south, past Rota and Tinian, to Saipan in the north">
+    <svg className="qd-chart" viewBox="0 146 620 480" role="img" aria-label="Chart from Guam in the south, past Rota and Tinian, to Saipan in the north. Guam and Saipan are in red: we supplied both by 2011.">
       <g transform={LEAN}>
         {ISLES.map(({ d, at }) => (
           <g key={d} transform={at}>
@@ -82,6 +82,12 @@ export function Chart() {
         <Rose />
         <text className="qd-chart-north" y={-54} textAnchor="middle">
           N
+        </text>
+      </g>
+      <g transform="translate(372 546)">
+        <rect y={-19} width={24} height={24} fill={RED} stroke={INK} strokeWidth={2.4} />
+        <text className="qd-chart-here" x={36}>
+          Supplied by 2011
         </text>
       </g>
       {NAMES.map(({ name, x, y, kind, end }) => (

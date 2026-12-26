@@ -11,7 +11,7 @@ function NotFound() {
     <section className="qd-wrap qd-lost">
       <h1 className="qd-h1">There’s no page here.</h1>
       <p>
-        Look through <Link to={`${BASE}/holds`}>everything we’ve supplied</Link>, or go back to <Link to={BASE}>the front page</Link>.
+        Look through <Link to={`${BASE}/holds`}>the food from our 2007 to 2014 orders</Link>, or go back to <Link to={BASE}>the front page</Link>.
       </p>
     </section>
   );

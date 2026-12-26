@@ -17,10 +17,11 @@ export interface Hint {
 
 export const HINTS: readonly Hint[] = [
   // Guam's own table
-  { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice", foods: "rice" },
+  { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice, cooked rice, kanin", foods: "rice" },
   { ask: "kelaguen", foods: "chicken chicken-breasts chicken-thighs shrimp beef-top-round produce", dish: true },
   { ask: "finadene, fina denne, finadenne, finadeni", foods: "produce", dish: true },
   { ask: "kadon pika, kadun pika, kadu, kadon, chalakiles, estufao, estufado, adobo, tinola", foods: "chicken chicken-thighs eight-cut-chicken rice", dish: true },
+  { ask: "dried beef", foods: "beef-top-round", dish: true },
   { ask: "tinaktak", foods: "ground-beef green-beans", dish: true },
   { ask: "loco moco", foods: "beef-patties rice eggs", dish: true },
   { ask: "musubi", foods: "rice", dish: true },
@@ -40,9 +41,10 @@ export const HINTS: readonly Hint[] = [
   { ask: "lumpia, spring roll, eggroll wrapper, egg roll wrapper, lumpia wrapper", foods: "egg-rolls" },
   { ask: "gyoza, potsticker, dumpling, siomai, siopao, wonton, wonton wrapper, empanada", hold: "frozen" },
   {
-    ask: "poke, sashimi, sushi, ahi, ahi tuna, ahi poke, tuna steak, tuna loin, tuna poke, fresh tuna, frozen tuna, yellowfin, yellowfin tuna, mahi, mahi mahi, hamachi, yellowtail, skipjack, tilapia, snapper, parrotfish, parrot fish, laggua, emperor fish, emperor, mafute, wahoo, marlin, salmon belly, milkfish, bangus, galunggong, mahimahi, opakapaka, ono, onaga, mackerel, saba, tatakitok, manahak, bass, sea bass, swordfish, sole, flounder, grouper, monkfish, perch",
+    ask: "poke, sashimi, sushi, ahi, ahi tuna, ahi poke, tuna steak, tuna loin, tuna poke, fresh tuna, frozen tuna, yellowfin, yellowfin tuna, mahi, mahi mahi, hamachi, yellowtail, skipjack, tilapia, snapper, parrotfish, parrot fish, laggua, emperor fish, emperor, mafute, wahoo, marlin, salmon belly, milkfish, bangus, galunggong, mahimahi, opakapaka, ono, onaga, mackerel, saba, tatakitok, manahak, atulai, achuman, tarakitu, bass, sea bass, swordfish, sole, flounder, grouper, monkfish, perch",
     foods: "salmon-fillets halibut-steaks cod",
   },
+  { ask: "smoked fish, smoked salmon, smoked trout", foods: "salmon-fillets trout-fillets cod" },
   { ask: "white fish, whitefish, swai, basa, pangasius, fish and chips, fish fillet, fresh fish, whole fish", foods: "cod pollock-fillets haddock catfish-fillets" },
   { ask: "octopus, gamson, frog leg, frog, squid, pusit, calamari, eel, unagi, fish head, fish roe, fish cake, fish ball", hold: "frozen" },
   { ask: "scallop, mussel, clam, oyster, crawfish, crayfish, langoustine", foods: "shrimp lobster crab-legs" },
@@ -73,7 +75,8 @@ export const HINTS: readonly Hint[] = [
   { ask: "shabu shabu, sukiyaki, sliced beef, shaved beef, shaved steak, philly steak, beef teriyaki, beef broccoli", foods: "beef-ribeye beef-top-round" },
   { ask: "beef stew", foods: "stewing-beef" },
   { ask: "meatball", foods: "ground-beef meatloaf" },
-  { ask: "ground chicken, ground turkey, ground pork, ground lamb, ground meat", hold: "frozen" },
+  { ask: "ground chicken, ground turkey, ground pork, ground lamb", hold: "frozen" },
+  { ask: "ground meat, minced meat", foods: "ground-beef" },
   { ask: "lamb, lamb chop, goat, veal, mutton, venison, bison, rabbit, rack of lamb", hold: "frozen" },
   { ask: "duck, goose, quail, cornish hen, game hen, pheasant", hold: "frozen" },
   { ask: "whole chicken, fryer chicken, roaster chicken, roasting chicken, rotisserie chicken, chicken leg, drumstick, chicken drumstick, chicken leg quarter, leg quarter, chicken piece, fried chicken", foods: "eight-cut-chicken chicken-quarters chicken" },
@@ -91,7 +94,8 @@ export const HINTS: readonly Hint[] = [
   { ask: "baby back rib, back rib, rib rack, rack of rib, st louis rib", foods: "pork-spareribs" },
   { ask: "hot dog, hotdog, corn dog, frankfurter, frank, wiener, bratwurst, longanisa, longaniza, chorizo, portuguese sausage, chamorro sausage, italian sausage, link sausage, sausage link, breakfast sausage, sausage patty, kielbasa, pepperoni", foods: "pork-sausage" },
   { ask: "deli meat, cold cut, sandwich meat, lunch meat, lunchmeat, bologna, salami, pastrami, prosciutto, mortadella", foods: "ham turkey-breast" },
-  { ask: "spam, luncheon meat, tulip, vienna sausage, canned meat, canned ham, corned beef hash, canned corned beef, canned beef, canned chicken, sardine, canned mackerel", foods: "canned", hold: "dry" },
+  { ask: "spam, luncheon meat, tulip, vienna sausage, canned meat, canned ham, canned beef, canned chicken, sardine, canned mackerel", foods: "canned", hold: "dry" },
+  { ask: "corned beef hash, canned corned beef, corned beef can", foods: "corned-beef canned" },
   { ask: "canned tuna, tuna can, tuna pouch, albacore, white tuna, canned fish, canned salmon", foods: "light-tuna" },
 
   // Chilled
@@ -179,9 +183,10 @@ export const HINTS: readonly Hint[] = [
 
   // Paper, and what isn't
   {
-    ask: "napkin, paper napkin, serviette, toilet paper, toilet roll, toilet tissue, bath tissue, tissue, facial tissue, tissue paper, kleenex, tp, paper towel, hand towel, kitchen roll, kitchen towel, paper cup, paper plate, paper bag, paper bowl, paper straw, brown bag, coffee cup, coffee filter, filter, coffee sleeve, cup sleeve, parchment, parchment paper, wax paper, butcher paper, receipt paper, receipt roll, printer paper, baking paper, cupcake liner, doily",
+    ask: "paper, paper product, paper good, paper item, paper supply, wrapping paper, copy paper, napkin, paper napkin, serviette, toilet paper, toilet roll, toilet tissue, bath tissue, tissue, facial tissue, tissue paper, kleenex, tp, paper towel, hand towel, kitchen roll, kitchen towel, paper cup, paper plate, paper bag, paper bowl, paper straw, brown bag, coffee cup, coffee filter, filter, coffee sleeve, cup sleeve, parchment, parchment paper, wax paper, butcher paper, receipt paper, receipt roll, printer paper, baking paper, cupcake liner, doily",
     hold: "paper",
   },
+  { ask: "rice paper, rice paper wrapper, spring roll wrapper", hold: "dry" },
   { ask: "cup, lid, cup lid, coffee lid, plate, bowl, straw, bag, box, pizza box, takeout box, take out box, takeout, to go box, to go container, takeout container, food container, container, food tray, tray, packaging, disposable, carton", hold: "paper", flavor: true },
   {
     ask: "soap, dish soap, hand soap, detergent, dish detergent, laundry, laundry detergent, laundry soap, dishwashing liquid, bleach, degreaser, cleaner, floor cleaner, glass cleaner, cleaning supplies, sanitizer, hand sanitizer, disinfectant, sponge, scrubber, mop, broom, bucket, trash bag, garbage bag, bin liner, trash liner, can liner, glove, plastic glove, latex glove, nitrile glove, hairnet, apron, face mask, mask, foil, aluminum foil, tin foil, foil pan, foil container, aluminum pan, aluminum tray, plastic wrap, cling wrap, cling film, saran wrap, film, ziploc, plastic bag, plastic cup, plastic plate, plastic container, plastic, foam, foam cup, foam plate, foam box, styrofoam, styrofoam cup, clamshell, styrofoam clamshell, fork, plastic fork, spoon, plastic spoon, knife, knives, butter knife, steak knife, cutlery, utensil, chopstick, toothpick, skewer, charcoal, propane, candle, lighter, battery, shampoo, toothpaste, diaper, wet wipe, wipe, frying pan, sheet pan, sauce pan, baking pan, pot, cooking pot, wok, cookware, cutting board, rice cooker, coffee maker, coffee machine, espresso machine, ice machine, blender, mixer, oven, fryer, freezer, chiller, refrigerator, equipment, pet food, dog food, cat food, uniform, shirt, shoe, towel, table, chair, menu, cigarette, cigar, tobacco, motor oil, engine oil, gasoline, vape, medicine, flower, fertilizer, light bulb, tape, pen, phone, tire",
@@ -213,14 +218,25 @@ export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bbeaf\b/g, "beef"],
   [/\bporc\b/g, "pork"],
   [/\begs\b/g, "egg"],
-  [/\bkarne(?: ng|ng)? ?(?=ba(?:ka|boy)\b)|\b(?:ng|na)\b(?= (?:baka|baboy|maalat|manok)\b)/g, ""],
+  [/\bkarne(?: ng|ng)? ?(?=(?:ba(?:ka|boy)|guaka)\b)|\b(?:ng|na)\b(?= (?:baka|baboy|maalat|manok)\b)/g, ""],
   [/\bma?nn?ok(?= \w)/g, "chicken"],
   [/\bp ?(?:and )?d\b/g, "peeled deveined"],
   [/\b(bun|wing|rib|egg|chip|nugget|tender)z\b/g, "$1s"],
   [/\bmaalat\b/g, "salted"],
   [/\bni(?:yok|yog)\b/g, "coconut"],
   [/\bkatnen babui\b|\bbabui\b|\bbaboy\b/g, "pork"],
-  [/\bkatnen guaka\b|\bkatne\b|\bbaka\b/g, "beef"],
+  [/\btinala(?: na)? katne\b/g, "dried beef"],
+  [/\bkatnen guaka\b|\bkatne\b|\bguaka\b|\bbaka\b/g, "beef"],
+  [/\bmaies\b/g, "corn"],
+  [/\bcorn beef\b|\bcorne?dbeef\b|\bcornbeef\b|\bkarne norte\b/g, "corned beef"],
+  [/\bginiling(?: na)? +(?=\w)/g, "ground "],
+  [/\bginiling\b/g, "ground meat"],
+  [/\bliempo\b/g, "pork belly"],
+  [/\btinapa\b/g, "smoked fish"],
+  [/\btokwa\b/g, "tofu"],
+  [/\bgata\b/g, "coconut milk"],
+  // One word, so the "half" isn't read as a size.
+  [/\bhalf (?:and |n )?half\b/g, "halfandhalf"],
   [/\b(?:guihan|isda)\b/g, "fish"],
   [/\bapple sauce\b/g, "applesauce"],
   [/\brib eyes?\b/g, "ribeye"],
@@ -270,7 +286,7 @@ export const STARTS_LIKE_ONE = new RegExp(`^${HELLO}(?:do|does|did|can (?:you|u|
 /** What a question can be about when it isn't a food. The first that fits is used. `answer` is something we publish. */
 export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] = [
   {
-    about: /\b(?:where (?:are|is|r) (?:you|u|your|yall|the (?:warehouse|office|store|shop))|wheres your|located|location|address|directions|warehouse|office|your store|store located)\b/,
+    about: /\b(?:(?:where (?:are|is|r)|wheres) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|address|directions|warehouse|office|your store|store located)\b/,
     answer: "place",
   },
   {
@@ -299,11 +315,15 @@ export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where
 /** "Not frozen", "without shells", "instead of beef": what they don't want. It's no part of a match. */
 export const UNWANTED = /\b(?:not|without|no|instead of|rather than) (?:any |the )?(\w+)/;
 
-/** What a buyer can't do without. The orders don't record any of these, so nothing here is ever a match. */
+/** What a buyer can't do without and the orders don't record, so it's never a match. Foods to leave out are read by the kit. */
 export const NEEDS =
-  /\b(?:c(?:o)?eliac|\w+ intoleran(?:t|ce)|\w+ allerg(?:y|ies|ic)|allerg(?:y|ies|ic|en|ens)(?: \w+)?|free (?:of|from) \w+|contains? (?:any )?\w+|without (?:any )?(?:nuts?|peanuts?|gluten|dairy|milk|eggs?|pork|msg|soy|wheat|shellfish|sugar)|halal|kosher|organic|vegan|vegetarian|plant based|meatless|(?:gluten|glutin|dairy|lactose|nut|peanut|tree nut|sugar|egg|soy|wheat|shellfish|allergen|pork|msg|gmo|salt|sodium|grain|hormone|antibiotic|nitrate|cage) ?free|glutenfree|gf|non dairy|nondairy|non gmo|no (?:msg|salt|sugar|pork|nuts|gluten|dairy|added sugar|added salt)(?: added)?|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|allergy friendly|unsalted|unsweetened)\b/;
-/** With one of these the ordinary food is no use, or worse, so it isn't offered at all. */
-export const NOT_WITHOUT = /\b(?:co?eliac|intoleran\w*|allerg\w*|free (?:of|from)|without|vegan|vegetarian|plant based|meatless|non ?dairy|keto|diabetic|gf|no (?:nuts|gluten|dairy|pork|msg)|(?:gluten|glutin|dairy|lactose|nut|peanut|egg|soy|wheat|shellfish|allergen|pork|msg|sugar|grain) ?free|glutenfree|sugarless)\b/;
+  /\b(?:organic|non gmo|(?:gmo|sugar|salt|sodium|grain|hormone|antibiotic|cage) ?free|no (?:added )?(?:salt|sugar|hormones?|antibiotics?)(?: added)?|without (?:added )?(?:salt|sugar)|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|unsalted|unsweetened)\b/;
+/** With one of these the ordinary food is no use, so it isn't offered at all. */
+export const NOT_WITHOUT = /\b(?:keto|diabetic|(?:sugar|grain) ?free|sugarless|no sugar|without sugar)\b/;
+/** Our own foods that the kit's list of foods to leave out doesn't have. */
+export const OWN = new Set(
+  "pasta noodle cereal rice candy cookie raisin muffin pastry waffle bread tortilla lasagna enchilada burrito sandwich meatloaf okra bean potato yogurt ketchup halibut catfish pollock haddock trout cod creamer chili spam pugas bigas batatas".split(" "),
+);
 export const NEED_NOISE = /^(?:certified|food|foods|options?|products?|items?|stuff|meals?|friendly|cert|certificate|things?|anything|everything)$/;
 /** Words that don't narrow anything down. */
 export const NOISE = new Set("deal special discount food cut kind type sort selection option product item stuff brand good best cheap cheapest quality wholesale bulk supplier supply restaurant hotel commercial foodservice service order".split(" "));
@@ -323,3 +343,17 @@ export const ASIDE = new Set("bone boneless skin skinless on off fresh raw cooke
 export const PACKS_LAST = new Set("bag box can tin jar packet pouch bottle tub case pack sachet carton sack tray crate".split(" "));
 /** Too broad to lead anywhere from the end of a longer name: a sushi roll isn't a dinner roll. */
 export const VAGUE = new Set("sauce chip roll round loin water drink beverage snack sweets rib".split(" "));
+
+const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?";
+const BY = "(?:by|on|before|until|till|for|due|in|since|from|after)";
+const YEAR = "(?:19|20)\\d\\d(?! ?(?:lbs?|pounds?|oz|g|kg|ct|cs|cases?|boxes|bags|pcs?|pieces|people|of)\\b)";
+/** A date is when, never a size, so it's no part of what they're after. */
+export const DATE = new RegExp(
+  `(?:^|[\\s,]+)(?:(?:${BY} )?(?:the )?(?:\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|(?:19|20)\\d\\d-\\d\\d-\\d\\d|${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? ${YEAR})?|\\d{1,2}(?:st|nd|rd|th)?(?: of)? ${MONTH}(?:,? ${YEAR})?|${MONTH} ${YEAR}|\\d{1,2}(?:st|nd|rd|th)|${YEAR})` +
+    `|${BY} (?:the )?(?:\\d{1,2}/\\d{1,2}|(?:next |this )?(?:${MONTH}|(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|week|month|year)))(?=[\\s,.?!]|$)`,
+  "gi",
+);
+/** Cuts. After another food they're a part of it: "turkey chops" isn't turkey and pork chops. */
+export const CUTS = new Set("rib loin steak round breast wing thigh tenderloin nugget roast chop chuck brisket knuckle roll chip bean drink beverage snack sweets sauce dressing syrup".split(" "));
+/** Made out of other foods, and named after them. */
+export const MADE = new Set("burrito enchilada lasagna sandwich tortilla cooky candy pastry muffin meatloaf waffle pizza burger".split(" "));

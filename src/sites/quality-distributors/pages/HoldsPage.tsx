@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { useSearchParams } from "react-router";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "../art";
-import { askFood, askHold, askWords, useAsk } from "../ask";
+import { BoxContext, askFood, askHold, askWords, useAsk } from "../ask";
 import { CONTACT, HOLDS, PAPER_LINE, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
 import { find, sayFound, type Found } from "../search";
 
@@ -13,7 +13,7 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
   const groups = [...new Set(named.map((food) => food.group))];
   const grouped = groups.length > 1 && named.length > 8;
   return (
-    <div className="qd-foods">
+    <div className="qd-foods" data-few={found && drawn.length > 0 && drawn.length < 3 ? drawn.length : undefined}>
       {drawn.length > 0 && (
         <ul className="qd-shelves" data-odd={drawn.length > 1 && drawn.length % 2 ? "" : undefined} style={{ "--n": Math.min(6, drawn.length), "--m": drawn.length > 5 ? 4 : drawn.length } as CSSProperties}>
           {drawn.map((good) => (
@@ -28,7 +28,7 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
       )}
       {fold && (
         <button type="button" className="qd-more" aria-expanded={fold.open} onClick={fold.toggle}>
-          {fold.open ? "Show fewer" : `See ${named.length} more ${fold.label}`}
+          {fold.open ? "Show fewer" : `Show ${named.length} more in ${fold.label}`}
         </button>
       )}
       {fold && !fold.open ? null : (grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
@@ -51,15 +51,15 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
   );
 }
 
-function Paper({ found }: { found?: Found }) {
+function Paper() {
   const ask = useAsk();
   const paper = goodOf("paper-products")!;
   return (
     <div className="qd-paper">
       <GoodArt good={paper} />
       <div>
-        <p>We have no list of these, so tell us what you need.</p>
-        <button type="button" className="qd-btn" onClick={() => ask(found ? askFood(paper, found) : askHold(holdOf("paper")))}>
+        <p>{PAPER_LINE}</p>
+        <button type="button" className="qd-btn" onClick={() => ask(askHold(holdOf("paper")))}>
           Ask about paper
         </button>
       </div>
@@ -71,7 +71,7 @@ function Paper({ found }: { found?: Found }) {
 function AskTyped({ found, link }: { found: Found; link?: boolean }) {
   const ask = useAsk();
   const short = !found.sentence && found.typed.split(" ").length < 5;
-  const label = found.kind === "question" ? "Ask this question" : short ? `Ask about “${found.typed}”` : "Ask it as you typed it";
+  const label = found.kind === "question" ? "Ask this question" : short && !found.read ? `Ask about “${found.typed}”` : "Ask it as you typed it";
   return (
     <button type="button" className={link ? "qd-link" : "qd-btn"} onClick={() => ask(askWords(found))}>
       {label}
@@ -102,9 +102,20 @@ export function HoldsPage() {
   const wanted = params.get("hold");
   const only = isHold(wanted) ? wanted : null;
   const opened = (params.get("more") ?? "").split(".").filter(isHold);
-  // What's in the box. The address keeps up a moment behind, so fast typing never loses a letter.
+  // What's in the box, and the same for anything that can't wait for the page to draw. The address follows after a pause:
+  // a letter at a time, Safari would stop the page for changing it too often.
   const [query, setQuery] = useState(params.get("q") ?? "");
-  useEffect(() => setQuery(new URLSearchParams(window.location.search).get("q") ?? ""), [params]);
+  const latest = useRef(query);
+  const later = useRef(0);
+  const wentBack = useNavigationType() === "POP";
+  useEffect(() => {
+    if (later.current && !wentBack) return;
+    window.clearTimeout(later.current);
+    later.current = 0;
+    latest.current = new URLSearchParams(window.location.search).get("q") ?? "";
+    setQuery(latest.current);
+  }, [params, wentBack]);
+  useEffect(() => () => window.clearTimeout(later.current), []);
 
   const box = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -113,18 +124,44 @@ export function HoldsPage() {
   const changed = useRef(false);
 
   function change(next: { hold?: HoldId | null; q?: string; more?: HoldId[] }, replace = false) {
+    window.clearTimeout(later.current);
+    later.current = 0;
+    if (next.q !== undefined) latest.current = next.q;
     // Read where we are now, not where the page last drew itself: a tab and the first letter can come together.
     const to = new URLSearchParams(window.location.search);
     if (next.hold) to.set("hold", next.hold);
     else if (next.hold === null) to.delete("hold");
-    if (next.q) to.set("q", next.q);
-    else if (next.q === "") to.delete("q");
+    if (latest.current) to.set("q", latest.current);
+    else to.delete("q");
     if (next.more?.length) to.set("more", next.more.join("."));
     else if (next.more) to.delete("more");
-    if (next.q !== undefined) setQuery(next.q);
+    setQuery(latest.current);
     if (!next.more) changed.current = true;
     setParams(to, { replace });
   }
+  /** Starting a search and clearing one are steps for Back. Letters in between aren't. */
+  function settle() {
+    if (!later.current) return;
+    window.clearTimeout(later.current);
+    later.current = 0;
+    const now = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (now !== latest.current) change({}, now !== "" && latest.current !== "");
+  }
+  function type(text: string) {
+    latest.current = text;
+    changed.current = true;
+    setQuery(text);
+    window.clearTimeout(later.current);
+    later.current = window.setTimeout(settle, 250);
+  }
+  // Any way into Ask, the footer's included, starts from what's in the box.
+  const shared = useContext(BoxContext);
+  useEffect(() => {
+    shared.current = { typed: () => latest.current.trim(), settle };
+    return () => {
+      shared.current = null;
+    };
+  });
 
   // New results start just under the search bar, however far down the last ones were scrolled.
   useLayoutEffect(() => {
@@ -145,8 +182,6 @@ export function HoldsPage() {
   const shown = found && matched ? found.foods.filter((food) => !tab || food.hold === tab) : [];
   const others = found && matched ? found.foods.length - shown.length : 0;
   const elsewhere = shown.length === 0 && matched ? found?.foods[0] : undefined;
-  const paperOnly = shown.length > 0 && shown.every((food) => food.hold === "paper");
-  const paper = found ? paperOnly || found.kind === "paper" || elsewhere?.hold === "paper" : tab === "paper";
 
   function pickTab(id: HoldId | null) {
     if (tab === id && !(found && !matched)) return;
@@ -174,7 +209,13 @@ export function HoldsPage() {
               autoComplete="off"
               placeholder="Try chicken or prawns"
               value={query}
-              onChange={(e) => change({ q: e.target.value }, query !== "" && e.target.value !== "")}
+              onChange={(e) => type(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                settle();
+                // Out of the way of the results.
+                if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+              }}
             />
             {query && (
               <button
@@ -198,25 +239,22 @@ export function HoldsPage() {
               </button>
             ))}
           </div>
-          <p className="qd-from">{paper ? PAPER_LINE : "Food from our 2007 to 2014 military orders"}</p>
+          <p className="qd-from">Food from our 2007 to 2014 military orders, grouped for browsing</p>
         </div>
       </div>
 
       <p className="sr-only" role="status">
-        {say && [say.heading, say.line, matched && `${shown.length} shown.`].filter(Boolean).join(" ")}
+        {say && [say.heading, say.line, say.also, matched && `${shown.length} shown.`].filter(Boolean).join(" ")}
       </p>
       <div ref={results}>
         {found && say ? (
-          <section className="qd-hold" data-hold={paperOnly ? "paper" : shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
+          <section className="qd-hold" data-hold={shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
             {shown.length > 0 ? (
               <div className="qd-wrap">
                 <div>
                   <h2 className="qd-h2">{say.heading}</h2>
                   {say.line && <p className="qd-note">{say.line}</p>}
                 </div>
-                {paperOnly ? (
-                  <Paper found={found} />
-                ) : (
                   <div>
                     <Foods foods={shown} found={found} />
                     {others > 0 && (
@@ -231,7 +269,6 @@ export function HoldsPage() {
                       <AskTyped found={found} link />
                     </p>
                   </div>
-                )}
               </div>
             ) : elsewhere ? (
               <div className="qd-wrap qd-none">
@@ -248,8 +285,9 @@ export function HoldsPage() {
                 <h2 className="qd-h2">{say.heading}</h2>
                 {found.answer && <Known answer={found.answer} />}
                 <AskTyped found={found} />
-                {say.line && found.kind !== "paper" && <p>{say.line}</p>}
+                {say.line && <p>{say.line}</p>}
                 {found.foods.length > 0 && <Foods foods={found.foods} found={found} />}
+                {say.also && <p>{say.also}</p>}
                 {found.hold && found.hold.id !== "paper" && (
                   <button type="button" className="qd-link" onClick={() => change({ hold: found.hold!.id, q: "" })}>
                     See the {found.hold.asked} we’ve supplied
@@ -277,7 +315,7 @@ export function HoldsPage() {
                         tab || rest < 8
                           ? undefined
                           : {
-                              label: hold.id === "frozen" ? "frozen foods" : hold.asked,
+                              label: hold.name,
                               open: opened.includes(hold.id),
                               toggle: () => change({ more: opened.includes(hold.id) ? opened.filter((id) => id !== hold.id) : [...opened, hold.id] }, true),
                             }
@@ -288,9 +326,6 @@ export function HoldsPage() {
               </section>
             );
           })
-        )}
-        {!found && tab !== "paper" && (
-          <p className="qd-wrap qd-grouping">The holds are our way of grouping the food. The orders don’t always say how it was kept.</p>
         )}
       </div>
     </div>
