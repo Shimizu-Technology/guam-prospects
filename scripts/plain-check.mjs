@@ -1,7 +1,7 @@
 /** Checks src/kit/plain.ts with saysNo and dietRequest: which sentences read as a plain search or order. `node scripts/plain-check.mjs` */
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 import { splitOrder } from "../src/kit/order.ts";
-import { unsureWords } from "../src/kit/plain.ts";
+import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
@@ -22,6 +22,8 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "kao guaha X", "deliver 5 cases X to Santa Rita, no gate pass needed", "2 pallets of mixed X",
+  "Palm X", "C&H X", "Arm & Hammer X", "Mott's X", "Ballpark X", "4 bg X", "5 pkg frozen X", "no problem if frozen, need X",
   "still have X?", "bday X for my bestfriend", "kinda want X rn", "X for the night shift", "need X before we fly out", "X for a grill out, 4 cases", "your X is the bomb", "do you accept cards for X",
   "our kids go crazy for X", "do you accept EBT for X", "hey bud got any X left", "small or large X doesn't matter", "my cook quit so I'm doing orders now, 4 cs X", "can your driver drop 2 cases of X at the back gate", "X that won't melt",
   "X is out, need 3 cases for the weekend", "X is all out, please send 5 cs", "no more X on my shelf, need 5 cases",
@@ -48,6 +50,12 @@ for (const item of listed) {
 // A brand or a kitchen word in front of a food is still a plain search.
 for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
 for (const text of ["we cut Hormel item", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
+// "Show what we matched" never brings back an item they may have ruled out.
+const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
+for (const [text, want] of Object.entries({
+  "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
+  "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
+})) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
 const start = Date.now();
 unsureWords("qzxwv ".repeat(400), () => false);
 if (Date.now() - start > 800) say(`slow on long text: ${Date.now() - start} ms`);

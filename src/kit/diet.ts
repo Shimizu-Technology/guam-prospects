@@ -370,6 +370,10 @@ const HARMLESS = [
   /\b(?:doesnt|does not|dont|do not) (?:really )?matter\b(?! (?:anymore|now))|\b(?:that|which|it) (?:wont|doesnt|dont|will not|does not) (?:melt|leak|spill|break|tear|rip|spoil|stick|crack|burn|smear|streak)\b|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|purchaser|buyer|guy|girl|driver|cashier|baker|helper|server|dishwasher|kitchen manager) (?:just )?quit\b|\bdrop (?:me |us )?(?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b.*\b(?:at|by|to) (?:the|our|my)\b)/g,
   // "before we fly out", "before it sells out", "texas toast for a grill out", "dont judge"
   /\b(?:fly|flying|flies|ship|shipping|head|heading|sail|deploy) out\b(?! (?:the|my|our)\b)|\b(?:sells?|selling) out\b|\b(?:grill|cook|camp) out\b|\b(?:dont|do not) (?:judge|laugh|tell (?:my|him|her|anyone))\b/g,
+  // "no problem if frozen"
+  /\bno (?:problem|big deal|issue|worries) (?:if|with|when) (?:its |theyre |it is |they are )?(?:frozen|fresh|chilled|late|early|small|big|large|a little|not \w+)\b/g,
+  // "no gate pass needed"
+  /\bno (?:gate pass|base pass|pass|badge|escort|appointment|reservation|id|forklift|liftgate|lift gate|dock) (?:is )?(?:needed|required|necessary)\b/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
