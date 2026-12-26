@@ -39,6 +39,7 @@ const SIZES: Record<string, [w: number, h: number]> = {
   "tropigo-hawaii": [130, 193],
   hersheys: [188, 194],
   mars: [188, 194],
+  "milky-way": [188, 194],
   kinder: [188, 194],
   reeses: [140, 194],
   mentos: [187, 183],
@@ -53,8 +54,9 @@ export function sizeOf(id: string): { w: number; h: number } {
   return { w, h };
 }
 
-/** Vaseline is two jars of jelly until somebody asks for its shampoo or a lotion. */
+/** Vaseline is two jars of jelly until somebody asks for its shampoo or a lotion, and Mars is Mars bars until they want a Milky Way. */
 export function drawingOf({ id, posted }: Brand, found: Found): string {
+  if (id === "mars" && found.asked.get(id) === 1 && found.posted.get(id)?.[0]?.name === "Milky Way") return "milky-way";
   if (id !== "vaseline" || found.kind === "all") return id;
   const asked = (found.posted.get(id) ?? posted).slice(0, found.asked.get(id));
   const names = found.asked.has(id) ? asked.map(({ name }) => name) : found.older.length > 0 ? found.older : ["jelly"];

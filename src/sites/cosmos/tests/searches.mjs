@@ -6,6 +6,8 @@
  * Pairs: a listed name beside something Cosmos doesn't list never brings a pack or a claim for it.
  * Exact words: by every way in, the question is what was typed.
  * Ruled out: "no Skittles" never brings Skittles.
+ * Names alone: every product's own name is that product, as an exact item, alone and after an order amount.
+ * Kept: no typed word, line break or space is lost, however long or odd the text.
  * Everyday words: none of the common ones is "corrected" into a product.
  * By hand: each line of searches.txt, as `typed | what matched | packs | older names | rows | button`.
  */
@@ -104,6 +106,27 @@ function pairs() {
   });
 }
 
+/** "Milky Way" is a Milky Way. A name several products share ("Hand wash") brings them all. */
+function names() {
+  part = "names alone";
+  for (const brand of BRANDS) {
+    for (const item of brand.posted) {
+      const there = (found) => found.kind === "match" && !found.left && !found.missed && found.brands.some(({ id }) => id === brand.id) && found.posted.get(brand.id).slice(0, found.asked.get(brand.id)).includes(item) && /^\d+ items?(,| from|\.)/.test(status(found));
+      for (const name of [item.name, item.name.toLowerCase(), item.size ? `${item.name}, ${item.size}` : item.name.toUpperCase()]) check(name, there, "should be itself, exactly");
+      const full = item.name.includes(brand.name) || item.own ? item.name : `${brand.name} ${item.name}`;
+      for (const amount of [`3 cases of ${full}`, `${full} 20 ctn`, `2 boxes ${full}`]) check(amount, there, "an order amount is understood");
+      if (item.own) check(item.name, (found, { about }) => about.length === 1 && about[0][1] === item.name, "goes by its own name");
+    }
+  }
+}
+
+const ODD = ["🍜", "Lipton 🙏🏽", "👨‍👩‍👧 Skittles", "🇬🇺", "𩸽", "𠮷 Dove", "%", "%E0%A4%A", "(((", "\\\\", "[", "constructor", "__proto__", "toString", "hasOwnProperty", "Lipton constructor", "<b>Dove</b>", "\"Dove\"", "Dove  and   Axe", "リプトン", "x".repeat(3000), "Lipton ".repeat(430).trim(), "3 cases Lipton\n2 cases Dove\n\n1 case eggs", "- Skittles\n- Trix\n- milk"];
+function odd() {
+  part = "kept";
+  for (const typed of ODD) check(typed, (found, { question }) => found.typed === typed && question === typed && status(found) !== "", "lost something, or said nothing");
+  for (const typed of ["hello", "Harmon", "the", "2", "a", "100", "what", "today"]) check(typed, (found) => status(found) === "We couldn’t match that wording. Ask us." && site.loose(found), "needs an answer and an Ask");
+}
+
 function common() {
   part = "everyday words";
   const names = new Set(BRANDS.flatMap(({ name, also }) => [name, ...also.split(",")]).flatMap((name) => fold(name).split(" ")));
@@ -120,8 +143,12 @@ function leftovers() {
 
 function ruledOut() {
   part = "ruled out";
-  const SAYS = [(name) => `no ${name}`, (name) => `anything but ${name}`, (name) => `candy or shampoo, but not ${name}`, (name) => `We don’t want ${name}, what else do you have?`, (name) => `soap without ${name}`, (name) => `no Lysol or ${name}`];
+  const SAYS = [(name) => `no ${name}`, (name) => `anything but ${name}`, (name) => `candy or shampoo, but not ${name}`, (name) => `We don’t want ${name}, what else do you have?`, (name) => `soap without ${name}`, (name) => `no Lysol or ${name}`, (name) => `candy and soap, omit ${name}`, (name) => `avoid ${name}`, (name) => `keep the ${name} out`, (name) => `leave out ${name}`, (name) => `${name}-free candy`];
   for (const { id, name } of BRANDS) for (const say of SAYS) check(say(name), (found) => found.brands.every((brand) => brand.id !== id), "was ruled out");
+  // A flavor or a scent they don't want is gone from the list as well.
+  for (const [typed, gone] of [["OMO not Lavender", /Lavender/], ["Mentos, not Mint", /^Mint$/], ["Trident no watermelon", /Watermelon/], ["Best Foods but not the jar", /jar/]])
+    check(typed, (found) => found.kind === "match" && found.brands.length === 1 && !found.posted.get(found.brands[0].id).some(({ name }) => gone.test(name)), "still lists what was ruled out");
+  for (const typed of ["Hellmann's, no substitutions", "Hellmann's, do not substitute", "only Hellmann's"]) check(typed, (found) => !found.offer, "offers a substitute");
 }
 
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */
@@ -134,8 +161,8 @@ function exact() {
     const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap((one) => [askBrand(one.brands[0], one), ...one.brands[0].posted.map((item) => askItem(one.brands[0], item, one))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, found))];
     const closest = status(found).includes("closest.");
     counts[part] += ways.length + 1;
-    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => !/^(Closest item listed|About)$/.test(label)))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
-    const says = status(found).replace("We couldn’t match that wording.", "");
+    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => label !== "Closest item listed"))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    const says = status(found).replace("We couldn’t match that wording.", "").replace(/Also in your question: .*/s, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }
@@ -150,6 +177,8 @@ if (asked) {
     check(typed, () => answer(typed) === line, `expected\n         ${line}`);
   }
   catalog();
+  names();
+  odd();
   pairs();
   common();
   leftovers();

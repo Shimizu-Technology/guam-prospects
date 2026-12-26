@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { fitText } from "./fit";
 import { sizeOf } from "./sizes";
 
@@ -152,6 +152,41 @@ function Ball({ x, y, r, c, shine = 0.85 }: { x: number; y: number; r: number; c
     </>
   );
 }
+/** A puff of cereal: lumpy and dry, with no shine to it. */
+function Puff({ x, y, r, c, seed }: { x: number; y: number; r: number; c: string; seed: number }) {
+  const at = Array.from({ length: 11 }, (_, k) => {
+    const turn = (k / 11) * Math.PI * 2 + seed;
+    const reach = r * (k % 2 ? 0.86 : 1.08 + 0.08 * Math.sin(k * 2.3 + seed * 1.7));
+    return [Math.cos(turn) * reach, Math.sin(turn) * reach] as const;
+  });
+  const mid = at.map(([ax, ay], k) => {
+    const [bx, by] = at[(k + 1) % at.length]!;
+    return [(ax + bx) / 2, (ay + by) / 2] as const;
+  });
+  const round = (n: number) => n.toFixed(1);
+  const edge = `M${mid[10]!.map(round).join(" ")}${at.map((point, k) => `Q${point.map(round).join(" ")} ${mid[k]!.map(round).join(" ")}`).join("")}Z`;
+  // Lumps under the surface, each lit a little from the upper left.
+  const lumps = Array.from({ length: 6 }, (_, k) => {
+    const turn = k * 1.05 + seed;
+    const out = k === 5 ? 0 : r * 0.56;
+    return [Math.cos(turn) * out, Math.sin(turn) * out, r * (0.3 + 0.05 * (k % 3))] as const;
+  });
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d={edge} fill={c} />
+      {lumps.map(([lx, ly, lr], k) => (
+        <g key={k}>
+          <circle cx={round(lx + 1.6)} cy={round(ly + 1.8)} r={round(lr)} fill="#3a1c10" fillOpacity=".15" />
+          <circle cx={round(lx)} cy={round(ly)} r={round(lr)} fill={c} />
+          <circle cx={round(lx - 0.6)} cy={round(ly - 0.8)} r={round(lr * 0.8)} fill="#fff" fillOpacity=".14" />
+        </g>
+      ))}
+      <path d={shadeOf(0, 0, r * 0.96)} fill="#3a1c10" fillOpacity=".16" />
+      <path d={edge} fill="none" stroke="#3a1c10" strokeOpacity=".3" strokeWidth="1.2" />
+    </g>
+  );
+}
+
 function Lentil({ x, y, r, c, a = 0 }: { x: number; y: number; r: number; c: string; a?: number }) {
   return (
     <g transform={`rotate(${a} ${x} ${y})`}>
@@ -187,7 +222,10 @@ function Square({ x, y, s, c, a, marks }: { x: number; y: number; s: number; c: 
 /* ---------- cartons ---------- */
 
 /** A carton seen from slightly right of front. The face is w-18 wide, starting at y=9. */
-function Carton({ w, h, c, side, children, label, y = 0 }: { w: number; h: number; c: string; side?: string; children?: ReactNode; label?: ReactNode; y?: number }) {
+/** White and clear packs get a thin edge where the page behind them is white. */
+const ON_WHITE: CSSProperties = { stroke: "var(--cz-edge, none)" };
+
+function Carton({ w, h, c, side, children, label, y = 0, edge = false }: { w: number; h: number; c: string; edge?: boolean; side?: string; children?: ReactNode; label?: ReactNode; y?: number }) {
   const f = w - 17;
   return (
     <g transform={y ? `translate(0 ${y})` : undefined}>
@@ -202,6 +240,7 @@ function Carton({ w, h, c, side, children, label, y = 0 }: { w: number; h: numbe
       <rect y="9" width={f} height={h - 9} fill="url(#cz-face)" />
       <path d={`M0 9.6H${f}`} stroke="#fff" strokeOpacity=".6" strokeWidth="1.2" />
       <path d={`M${f} 9V${h}`} stroke="#fff" strokeOpacity=".28" strokeWidth="1" />
+      {edge && <path d={`M0 9L17 1H${w}V${h - 8}L${f} ${h}H0Z`} fill="none" strokeWidth="1.6" strokeLinejoin="round" style={ON_WHITE} />}
       {label && <g transform="translate(0 9)">{label}</g>}
     </g>
   );
@@ -265,7 +304,7 @@ function SoapBoxes() {
     <>
       {[4, 64, 124].map((y, i) => (
         <g key={y} transform={`translate(${i === 1 ? 5 : 0} 0)`}>
-          <Carton w={156} h={68} y={y} c={i === 1 ? "#cfe3f7" : "#ffffff"} side="#8fb4dd" label={<Label lines={["Dove"]} x={i === 2 ? 33 : 55} y={i === 2 ? 30 : 29} w={i === 2 ? 50 : 86} h={i === 2 ? 26 : 31} fill="#1f3f8c" />}>
+          <Carton edge w={156} h={68} y={y} c={i === 1 ? "#cfe3f7" : "#ffffff"} side="#8fb4dd" label={<Label lines={["Dove"]} x={i === 2 ? 33 : 55} y={i === 2 ? 30 : 29} w={i === 2 ? 50 : 86} h={i === 2 ? 26 : 31} fill="#1f3f8c" />}>
             <path d="M139 0V60H114C122 40 118 18 106 0Z" fill={i === 1 ? "#ffffff" : "#9cc3ea"} />
           </Carton>
         </g>
@@ -273,7 +312,7 @@ function SoapBoxes() {
       {/* a bar out of its box, lying in front */}
       <ellipse cx="114" cy="191" rx="50" ry="5" fill="#141c52" fillOpacity=".3" />
       <path d="M64 162C64 176 62 193 82 193H144C164 193 162 176 162 162Z" fill="#b5c6de" />
-      <path d="M82 144H144C166 144 168 178 144 178H82C58 178 60 144 82 144Z" fill="#fff" />
+      <path d="M82 144H144C166 144 168 178 144 178H82C58 178 60 144 82 144Z" fill="#fff" strokeWidth="1.6" style={ON_WHITE} />
       <path d="M150 145C168 150 166 178 144 178H82C74 178 70 174 67 170C100 176 146 172 150 145Z" fill="#dbe5f2" />
       <path d="M78 152Q84 149 104 149" stroke="#b5c6de" strokeWidth="3" strokeLinecap="round" fill="none" />
       {(
@@ -442,7 +481,13 @@ function SprayCan({ c, cap, lines, ink, band }: { c: string; cap: string; lines:
     <>
       <path d="M14 34V14Q14 0 28 0H52Q66 0 66 14V34Z" fill={cap} />
       <path d="M14 34V14Q14 0 28 0H52Q66 0 66 14V34Z" fill="url(#cz-round)" />
-      <path d="M30 6H50Q54 6 54 11V16H26V11Q26 6 30 6Z" fill="#000" fillOpacity=".14" />
+      {/* the nozzle, set back in its recess, and the rim the cap snaps onto */}
+      <path d="M24 13Q24 6 31 6H49Q56 6 56 13V21Q56 27 40 27Q24 27 24 21Z" fill="#15204f" fillOpacity=".5" />
+      <path d="M24 21Q24 27 40 27Q56 27 56 21" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.8" />
+      <rect x="32" y="10" width="16" height="13" rx="4" fill={cap} />
+      <rect x="32" y="10" width="16" height="13" rx="4" fill="url(#cz-round)" />
+      <circle cx="40" cy="17" r="2.1" fill="#15204f" />
+      <path d="M14 30H66" stroke="#15204f" strokeOpacity=".35" strokeWidth="1.8" />
       <path d="M4 54Q6 38 18 34H62Q74 38 76 54Z" fill="url(#cz-metal)" />
       <rect x="2" y="52" width="76" height="6" rx="3" fill="url(#cz-metal)" />
       <rect x="4" y="57" width="72" height="134" fill={c} />
@@ -778,6 +823,7 @@ function FoilBalls() {
       <path d="M150 14L160 4V160L150 170Z" fill="#fff" fillOpacity=".16" />
       <path d="M4 14H150V170H4Z" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="2.500" />
       <path d="M4 14L14 4H160V160L150 170M150 14L160 4" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.800" />
+      <path d="M4 14L14 4H160V160L150 170H4ZM4 14H150V170M150 14L160 4" fill="none" strokeWidth="1.8" strokeLinejoin="round" style={ON_WHITE} />
       <path d="M4 58H150V108H4Z" fill="#6a2f16" />
       <path d="M150 58L160 48V98L150 108Z" fill="#451b0b" />
       <path d="M4 61.500H150M4 104.500H150" stroke="#e2ad3f" strokeWidth="2" />
@@ -955,7 +1001,7 @@ const PACKS: Record<string, ReactNode> = {
   trix: (
       <CerealBox c="#d9232e" side="#a8141f" lines={["Trix"]} ink="#13803f" plate="#fff6c9">
         {scatter([...CEREAL_SPOTS, [10, 172, 0], [57, 178, 0]], (x, y, _a, i) => (
-          <Ball x={x} y={y - 4} r={20} c={turnOf(CANDY, i)} />
+          <Puff x={x} y={y - 4} r={19} c={turnOf(["#e0503f", "#eb9a3c", "#ecc94a", "#79b05a", "#9c78bd", "#6d9ccc"], i)} seed={i} />
         ))}
       </CerealBox>
   ),
@@ -1036,6 +1082,7 @@ const PACKS: Record<string, ReactNode> = {
   "tropigo-hawaii": <StandUpPouch />,
   hersheys: <Bars colors={["#4a2214", "#5a2b1a", "#4a2214", "#5a2b1a"]} name="Hershey’s" ink="#f3e7d8" />,
   mars: <Bars colors={["#1a1a20", "#232329", "#1a1a20", "#232329"]} name="Mars" ink="#ff3b30" stripe="#c99a3c" />,
+  "milky-way": <Bars colors={["#2b3f8f", "#334aa3", "#2b3f8f", "#334aa3"]} name="Milky Way" ink="#ffffff" stripe="#8a5a34" />,
   kinder: <Bars colors={["#ffffff", "#ffffff", "#ffffff", "#ffffff"]} name="Kinder" ink="#d8432a" stripe="#f58a1f" />,
   reeses: <CupPacks />,
   mentos: <Rolls />,
@@ -1048,10 +1095,10 @@ const PACKS: Record<string, ReactNode> = {
 /** A phone number standing on a shelf of the wall. */
 export function NumberShelf({ text }: { text: string }) {
   return (
-    <svg viewBox="0 0 620 98" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 620 104" aria-hidden="true" focusable="false">
       <Word t={text} x={310} y={41} w={612} cap={56} fill="currentColor" />
-      <path d="M0 86H620V90H0Z" fill="#6d7cc4" />
-      <path d="M0 90H620V98H0Z" fill="#18225c" />
+      <path d="M0 92H620V96H0Z" fill="#6d7cc4" />
+      <path d="M0 96H620V104H0Z" fill="#18225c" />
     </svg>
   );
 }

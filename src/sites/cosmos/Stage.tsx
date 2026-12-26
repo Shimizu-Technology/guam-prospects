@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { askBrand, askItem, askOlder, askText, DATED, loose, mainAsk, said, status, useAsk } from "./ask";
+import { askBrand, askItem, askOlder, askText, DATED, loose, mainAsk, otherTitle, said, status, useAsk } from "./ask";
 import { Field } from "./Field";
+import { ItemButton } from "./ItemButton";
 import { find, only as onlyThat, type Found } from "./find";
 import { fitText } from "./fit";
 import { alone, frontWall, gather, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
@@ -22,7 +23,8 @@ interface Room {
   seen: number;
 }
 
-const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+/** Where the names come from, and that it isn’t what’s in today. */
+const SOURCE = "From Cosmos’s website and past posts. Ask what’s in today.";
 /** What was typed, and what was tapped. A pack tapped on the whole wall was never typed, so it stands alone. */
 const address = (name: string, pick: string) => {
   const parts = [...(name ? [`name=${encodeURIComponent(name)}`] : []), ...(pick ? [`pick=${pick}`] : [])];
@@ -104,8 +106,8 @@ export function Stage() {
     setPicked("");
     setTapped(false);
     window.clearTimeout(timer.current);
-    if (tidy(value) === "") clear();
-    else timer.current = window.setTimeout(() => write(tidy(value), "", false), 250);
+    if (value.trim() === "") clear();
+    else timer.current = window.setTimeout(() => write(value.trim(), "", false), 250);
   }
 
   /** One left standing. The words stay as they were typed, if there were any. */
@@ -132,12 +134,12 @@ export function Stage() {
   /** An open sheet adds its own history entry, so the address has to be right first. */
   function asking(question: Parameters<typeof ask>[0]) {
     write(typed, picked, false);
-    window.setTimeout(() => ask(question));
+    ask(question);
   }
 
   /* ---------- what's left standing ---------- */
 
-  const query = tidy(text);
+  const query = text.trim();
   const typed = tapped ? "" : query;
   const found = useMemo(() => ({ ...onlyThat(find(query), picked), typed }), [query, picked, typed]);
   const { kind, brands, older } = found;
@@ -188,7 +190,7 @@ export function Stage() {
 
   /* The answer gives things up, least needed first, until it and the button fit above the counter. */
   const some = tight ? 2 : wide ? 6 : 3;
-  const packed = kind === "match" || kind === "close";
+  const packed = kind === "match" || kind === "close" || (kind === "diet" && brands.length > 0);
   const listed = packed && only ? (only.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : only.posted.length) : kind === "older" && older.length > 1 ? older.length : 0;
   const most = Math.min(some, listed);
   const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "line", ...(most > 0 ? ["item"] : []), "guess"];
@@ -266,8 +268,8 @@ export function Stage() {
     e?.preventDefault();
     window.clearTimeout(timer.current);
     if (query) write(typed, picked, false);
-    if (window.matchMedia("(pointer: coarse)").matches) input.current?.blur();
-    else stage.current?.querySelector<HTMLElement>("[data-main]")?.focus();
+    // On to the button or the first answer, which also puts a phone's keyboard away.
+    if (query) stage.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus();
   }
 
   /** Opening is a step, so Back puts the shelves away before it leaves the page. */
@@ -292,9 +294,10 @@ export function Stage() {
   const main = mainAsk(found);
   const answerText = said(found);
   const several = clearing && brands.length > 1;
-  const told = status(found);
-  let line = "Cosmos supplies Guam’s stores, hotels and kitchens. Find a name, then ask if it’s in.";
-  if (answerText && answered) line = "Keep typing, or clear it to restock the wall.";
+  const told = status(found, 3);
+  let line = `Cosmos supplies Guam’s stores, hotels and kitchens. ${SOURCE}`;
+  if (answerText && answered) line = found.also.length > 0 ? told : packed && only ? SOURCE : "Keep typing, or clear it to restock the wall.";
+  else if (only) line = `${told} ${SOURCE}`.trim();
   else if (told) line = told;
 
   const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
@@ -302,7 +305,7 @@ export function Stage() {
   const beside = room.width >= 760 ? (text ? 172 : 126) : text ? 118 : 74;
   const lettering = fitText(text || PROMPT, fieldWidth - beside, size, text ? 110 : 105);
   // Past a few words, squeezing it onto one line only makes it hard to read.
-  const long = lettering.size < size * 0.7;
+  const long = lettering.size < size * 0.7 || text.includes("\n");
 
   return (
     <section className="cz-stage" ref={stage} aria-label="Brands on the wall">
@@ -396,9 +399,9 @@ export function Stage() {
           <div ref={answer} className="cz-answer" data-tight={tight || undefined} key={only?.id ?? kind}>
             {only && packed ? (
               <>
-                <h2 className="cz-sr">{only.name}</h2>
-                {listed === 0 && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
-                {listed > 0 && !gone.includes("line") && <p>{only.last ? DATED(only.last) : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
+                {answerText ? <h2 data-long="">{answerText.title}</h2> : <h2 className="cz-sr">{only.name}</h2>}
+                {listed === 0 && !answerText && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
+                {listed > 0 && !gone.includes("line") && <p>{answerText ? `Ask us about ${only.name}.` : only.last ? DATED(only.last) : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
                 {rows > 0 && <Items brand={only} found={found} most={rows} onAsk={asking} />}
               </>
             ) : (
@@ -468,13 +471,13 @@ function Items({ brand, found, most, onAsk }: { brand: Brand; found: Found; most
   const rest = posted.length - most > 1 ? posted.length - most : 0;
   return (
     <ul className="cz-items">
-      {posted.slice(0, posted.length - rest).map((item) => (
-        <li key={item.name + item.size}>
-          <button type="button" onClick={() => onAsk(askItem(brand, item, found))}>
-            <span>{item.name}</span>
-            {item.size && <small>{item.size}</small>}
-          </button>
-        </li>
+      {posted.slice(0, posted.length - rest).map((item, i) => (
+        <Fragment key={item.name + item.size}>
+          {i > 0 && i === found.asked.get(brand.id) && <li className="cz-other">{otherTitle(brand, found)}</li>}
+          <li>
+            <ItemButton item={item} onAsk={() => onAsk(askItem(brand, item, found))} />
+          </li>
+        </Fragment>
       ))}
       {rest > 0 && (
         <li>

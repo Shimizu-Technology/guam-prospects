@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
-import { ChevronRight, Search, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, said, status, useAsk, type Question } from "./ask";
+import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, status, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
+import { ItemButton } from "./ItemButton";
 import { find, only, type Found } from "./find";
 import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
@@ -49,7 +50,7 @@ function Frame({ children }: { children: ReactNode }) {
         slug="cosmos"
         businessName={site.businessName}
         themeColor={site.theme.notice}
-        title={page in TITLES ? TITLES[page] : "Not found"}
+        title={Object.hasOwn(TITLES, page) ? TITLES[page] : "Not found"}
         className={page === "" ? "cz-at-home" : undefined}
         header={
           <header className="cz-header">
@@ -107,7 +108,7 @@ function Home() {
   return (
     <>
       <Stage />
-      <section className="cz-aisles" aria-label="What Cosmos carries">
+      <section className="cz-aisles" aria-label="Browse by aisle">
         {AISLES.map((aisle) => (
           <Link key={aisle.id} to={`${HOME}/brands?aisle=${aisle.id}`} data-aisle={aisle.id}>
             <h2>{aisle.title}</h2>
@@ -172,8 +173,24 @@ function inColumns(groups: Group[], count: number): Group[][] {
   return first?.columns ?? [groups];
 }
 
-function BrandEntry({ brand, items, found }: Group) {
+function Items({ brand, items, found }: Group) {
   const ask = useAsk();
+  return (
+    <ul className="cz-items">
+      {items.map((item, i) => (
+        <Fragment key={item.name + item.size}>
+          {i > 0 && i === found.asked.get(brand.id) && <li className="cz-other">{otherTitle(brand, found)}</li>}
+          <li>
+            <ItemButton item={item} onAsk={() => ask(askItem(brand, item, found))} />
+          </li>
+        </Fragment>
+      ))}
+    </ul>
+  );
+}
+
+function BrandEntry(group: Group) {
+  const { brand, found } = group;
   return (
     <li className="cz-entry">
       <span className="cz-thumb" aria-hidden="true">
@@ -182,17 +199,33 @@ function BrandEntry({ brand, items, found }: Group) {
       <div>
         <h3>{brand.name}</h3>
         {brand.last && <p className="cz-last">{DATED(brand.last)}</p>}
-        <ul className="cz-items">
-          {items.map((item) => (
-            <li key={item.name + item.size}>
-              <button type="button" onClick={() => ask(askItem(brand, item, found))}>
-                <span>{item.name}</span>
-                {item.size && <small>{item.size}</small>}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Items {...group} />
       </div>
+    </li>
+  );
+}
+
+/** On a phone or a tablet the whole list is one row a name, and each one opens. */
+function BrandRow(group: Group) {
+  const { brand, items } = group;
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="cz-fold" data-open={open || undefined}>
+      <h3>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="cz-thumb" aria-hidden="true">
+            <Pack id={brand.id} />
+          </span>
+          <span>{brand.name}</span>
+          <ChevronDown size={22} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </h3>
+      {open && (
+        <div>
+          {brand.last && <p className="cz-last">{DATED(brand.last)}</p>}
+          <Items {...group} items={items} />
+        </div>
+      )}
     </li>
   );
 }
@@ -243,10 +276,10 @@ function Brands() {
     else if (written.current) go("", undefined, true);
     toTop();
   };
-  /** An open sheet adds its own history entry, so the address has to be right first. */
+  /** An open sheet adds its own history entry, so the address has to be right first, whichever row was tapped. */
   const asking = (question: Question) => {
     if (query) go(query, undefined, written.current !== "");
-    window.setTimeout(() => ask(question));
+    ask(question);
   };
 
   /** From the start of the list, wherever it had been scrolled to. */
@@ -288,12 +321,13 @@ function Brands() {
   const main = mainAsk(found);
   const columns = useSyncExternalStore(onResize, columnsNow);
   const shownAisle = query ? undefined : aisle;
+  const folded = kind === "all" && !shownAisle && columns < 3;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
     .map((a) => {
       const brands = found.brands.filter((brand) => brand.aisle === a.id);
       // The brands in the picture come first, so the list starts with what you just saw.
       const place = (brand: Brand) => (a.packs.includes(brand.id) ? a.packs.indexOf(brand.id) : a.packs.length);
-      if (!query) brands.sort((x, y) => place(x) - place(y) || x.name.localeCompare(y.name));
+      if (kind === "all") brands.sort((x, y) => place(x) - place(y) || x.name.localeCompare(y.name));
       const groups = brands.map((brand) => {
         const posted = found.posted.get(brand.id) ?? [];
         // One brand shows everything it has, what was asked for first.
@@ -316,8 +350,8 @@ function Brands() {
   const answers = useRef<HTMLDivElement>(null);
   const submit = () => {
     if (query) go(query, undefined, written.current !== "");
-    if (window.matchMedia("(pointer: coarse)").matches) field.current?.blur();
-    else answers.current?.querySelector<HTMLElement>("[data-main]")?.focus();
+    // On to the button or the first answer, which also puts a phone's keyboard away.
+    if (query) answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus();
   };
 
   const pickAisle = (id: AisleId | undefined) => {
@@ -334,7 +368,7 @@ function Brands() {
       <div className="cz-top">
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>Posts from 2023 to 2026, checked December 2026. Stock changes, so pick a product and ask if it’s in.</p>
+        <p>From Cosmos’s own Facebook posts and brands page, 2023 to 2026. This isn’t a stock list, so ask if it’s in.</p>
       </section>
       <div className="cz-find">
         <form
@@ -385,7 +419,7 @@ function Brands() {
         </p>
         {(packed || kind === "older" || loose(found)) && (
           <div className="cz-found">
-            <p>{status(found)}</p>
+            {found.typed && <p>{status(found)}</p>}
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
@@ -398,12 +432,15 @@ function Brands() {
         )}
         {answer && (
           <div className="cz-none">
-            <span aria-hidden="true">
-              <Pack id="carton" />
-            </span>
+            {found.brands.length === 0 && (
+              <span aria-hidden="true">
+                <Pack id="carton" />
+              </span>
+            )}
             <div>
               <h2>{answer.title}</h2>
               <p>{answer.line}</p>
+              {found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
               <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
                 {main.button}
               </button>
@@ -415,27 +452,22 @@ function Brands() {
             </div>
           </div>
         )}
-        {sections.map((a) => (
-          <section key={a.id} aria-labelledby={`cz-${a.id}`}>
-            <div className="cz-band" data-aisle={a.id}>
-              <h2 id={`cz-${a.id}`}>{a.title}</h2>
-            </div>
-            <div className="cz-entries" data-few={!query && !shownAisle ? "" : undefined}>
-              {inColumns(a.groups, columns === 3 && a.groups.length === 4 ? 4 : columns).map((column, i) => (
-                <ul key={i}>
-                  {column.map((group) => (
-                    <BrandEntry key={group.brand.id} {...group} />
-                  ))}
-                </ul>
-              ))}
-            </div>
-            {!query && !shownAisle && a.groups.length > 4 && (
-              <button type="button" className="cz-button cz-more" data-quiet="" onClick={() => pickAisle(a.id)}>
-                All {a.groups.length} in {a.title.toLowerCase()}
-              </button>
-            )}
-          </section>
-        ))}
+        <AskContext.Provider value={asking}>
+          {sections.map((a) => (
+            <section key={a.id} aria-labelledby={`cz-${a.id}`}>
+              <div className="cz-band" data-aisle={a.id}>
+                <h2 id={`cz-${a.id}`}>{a.title}</h2>
+              </div>
+              <div className="cz-entries" data-folded={folded || undefined}>
+                {inColumns(a.groups, columns === 3 && a.groups.length === 4 ? 4 : columns).map((column, i) => (
+                  <ul key={i}>
+                    {column.map((group) => (folded ? <BrandRow key={group.brand.id} {...group} /> : <BrandEntry key={group.brand.id} {...group} />))}
+                  </ul>
+                ))}
+              </div>
+            </section>
+          ))}
+        </AskContext.Provider>
         {query && older.length > 0 && (
           <section className="cz-older-list" aria-labelledby="cz-older">
             <h2 id="cz-older">From an older catalog</h2>
@@ -496,7 +528,7 @@ function Displays() {
       <section className="cz-floor" data-floor="pale">
         <div>
           <h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>
-          <p>OMO liquid detergent went on display in April 2025. The washing machine was the prize: buying a bottle gave shoppers a chance to win it.</p>
+          <p>OMO liquid detergent went on display in April 2025. Buying a bottle gave shoppers a chance to win a washing machine.</p>
         </div>
         <div className="cz-shown">
           <DetergentDisplay className="cz-detergent" />
@@ -538,14 +570,14 @@ function Contact() {
   const [picked, setPicked] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
-  const typed = name.trim().replace(/\s+/g, " ");
+  const typed = name.trim();
   const found = useMemo(() => only(find(typed), picked), [typed, picked]);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
     setEmpty(!typed);
     if (!typed) return field.current?.focus();
-    ask(mainAsk(found).question);
+    ask(plainAsk(found));
   }
 
   /* The same answer the wall gives, with the brands it matched. */

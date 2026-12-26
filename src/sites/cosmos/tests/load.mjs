@@ -21,5 +21,5 @@ export function answer(typed) {
   const { button, question } = site.mainAsk(found);
   const packs = found.kind === "all" ? "everything" : found.brands.map(({ id, name }) => name + (found.asked.has(id) ? ` [${found.posted.get(id).slice(0, found.asked.get(id)).map((item) => item.name + (item.size ? ` ${item.size}` : "")).join("; ")}]` : "")).join(", ");
   const older = found.older.length > 3 ? `${found.older.length} older` : found.older.join(", ");
-  return [typed, found.kind + (found.read ? " (read)" : "") + (found.missed ? " (part missed)" : found.left ? " (more said)" : ""), packs, older + (found.offer ? `offer: ${found.offer.say}` : ""), question.about.map(([, value]) => value).join("; "), button].join(" | ");
+  return [typed, found.kind + (found.read ? " (read)" : "") + (found.missed ? " (part missed)" : found.left ? " (more said)" : ""), packs, older + (found.offer ? `offer: ${found.offer.say}` : "") + (found.also.length > 0 ? `also: ${found.also.join(", ")}` : ""), question.about.map(([, value]) => value).join("; "), button].join(" | ");
 }

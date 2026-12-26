@@ -9,7 +9,7 @@ type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> & {
   field?: Ref<HTMLTextAreaElement>;
 };
 
-/** One line of large type for a name. A whole question wraps in ordinary type instead, so both ends can be read. */
+/** One line of large type for a name. A whole question or a pasted order wraps in ordinary type instead, line by line, so both ends can be read. Shift and Enter adds a line. */
 export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
   const own = useRef<HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
@@ -19,7 +19,7 @@ export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
       const from = el.scrollTop;
       el.style.height = "";
       delete el.dataset.long;
-      if (!(long ?? el.scrollWidth > el.clientWidth + 1)) return;
+      if (!(long ?? (value.includes("\n") || el.scrollWidth > el.clientWidth + 1))) return;
       el.dataset.long = "";
       el.style.height = "0";
       el.style.height = `${el.scrollHeight}px`;
@@ -46,9 +46,9 @@ export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
       autoCapitalize="off"
       spellCheck={false}
       value={value}
-      onChange={(e) => onText(e.target.value.replace(/\s*\n\s*/g, " "))}
+      onChange={(e) => onText(e.target.value)}
       onKeyDown={(e) => {
-        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+        if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
         e.preventDefault();
         onEnter();
       }}
