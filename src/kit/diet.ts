@@ -374,6 +374,8 @@ const HARMLESS = [
   /\bno (?:problem|big deal|issue|worries) (?:if|with|when) (?:its |theyre |it is |they are )?(?:frozen|fresh|chilled|late|early|small|big|large|a little|not \w+)\b/g,
   // "no gate pass needed"
   /\bno (?:gate pass|base pass|pass|badge|escort|appointment|reservation|id|forklift|liftgate|lift gate|dock) (?:is )?(?:needed|required|necessary)\b/g,
+  // "dont care which size". Not "dont care for taro" or "dont care about taro".
+  /\b(?:dont|do not|doesnt) (?:really )?(?:care|mind) (?:about )?(?:which|what|whether|how|the|if its)(?: (?:size|brand|kind|type|color|colour|flavor|pack|one|big|small|much|shape|frozen|fresh))+\b/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
