@@ -2,6 +2,7 @@
 import { dietRequest } from "../src/kit/diet.ts";
 
 const YES = {
+  "cookies don't show peanuts": "peanut", "cookies no pnut": "peanut", "no pnuts": "peanut", "don't give me pork": "pork", "please don’t list eggs": "egg", "muffins w/o eggs": "egg", "cookies w/o peanuts": "peanut",
   "egg gives him hives": "egg", "coconut makes her sick": "coconut", "he breaks out from peanuts": "peanut", "coconut sensitivity": "coconut", "milk reaction": "milk", "reaction to eggs": "egg", "sensitive to msg": "msg", "nuts give my son a rash": "nut",
   "my mom hates coconut": "coconut", "can't stand coconut": "coconut", "sans coconut": "coconut", "coconut? no thanks": "coconut", "dad hates chocolate cake": "chocolate", "not a fan of onions": "onion", "my kid hates nuts, cookies for Friday": "nut", "pork not allowed": "pork", "we don't like pork": "pork",
   "candy without food coloring": "dye", "ice cream without red dye": "dye", "no artificial colors": "dye", "without artificial colours or nuts": "dye nut", "keep the dairy out": "dairy", "leave the egg out of it": "egg", "nothing with nuts": "nut", "take the fish off the list": "fish", "omit shellfish please": "shellfish",
@@ -27,6 +28,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "pnut butter", "don't give up", "show me chicken", "please don't show prices", "list of eggs you carry",
   "sick of waiting for my order", "sensitive to light", "I hate waiting, 10 cases chicken", "is the chicken not good", "customers react to samples",
   "do you guys have eggs", "do your stores have milk", "do they have pork", "do the hotels have eggs", "does your Harmon store have nuts", "do you still have chicken", "do you not have pork", "why do you not have shrimp",
   "red food coloring", "natural food coloring 1 gal", "keep the milk out of the sun", "keep the freezer door out", "keep the rice out until noon", "leave the boxes out front", "no red cups", "no color cups", "nothing with a logo",
