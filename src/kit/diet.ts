@@ -366,10 +366,22 @@ export const RAN_OUT = new RegExp([
 const HARMLESS = [
   FALLBACK,
   RAN_OUT,
+  // "what time does the pan de sal come out", "when do the donuts sell out"
+  /(?<=\b(?:what time|when) (?:do|does) (?:\w+ ){1,6}(?:usually |normally )?)(?:come|sell|run) out\b/g,
   // "salted or unsalted doesnt matter", "chocolate that wont melt", "my cook quit so I'm ordering", "can your driver drop 2 cases at the gate"
   /\b(?:doesnt|does not|dont|do not) (?:really )?matter\b(?! (?:anymore|now))|\b(?:that|which|it) (?:wont|doesnt|dont|will not|does not) (?:melt|leak|spill|break|tear|rip|spoil|stick|crack|burn|smear|streak)\b|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|purchaser|buyer|guy|girl|driver|cashier|baker|helper|server|dishwasher|kitchen manager) (?:just )?quit\b|\bdrop (?:me |us )?(?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b.*\b(?:at|by|to) (?:the|our|my)\b)/g,
   // "before we fly out", "before it sells out", "texas toast for a grill out", "dont judge"
   /\b(?:fly|flying|flies|ship|shipping|head|heading|sail|deploy) out\b(?! (?:the|my|our)\b)|\b(?:sells?|selling) out\b|\b(?:grill|cook|camp) out\b|\b(?:dont|do not) (?:judge|laugh|tell (?:my|him|her|anyone))\b/g,
+  // "no problem if frozen"
+  /\bno (?:problem|big deal|issue|worries) (?:if|with|when) (?:its |theyre |it is |they are )?(?:frozen|fresh|chilled|late|early|small|big|large|a little|not \w+)\b/g,
+  // "no gate pass needed"
+  /\bno (?:gate pass|base pass|pass|badge|escort|appointment|reservation|id|forklift|liftgate|lift gate|dock) (?:is )?(?:needed|required|necessary)\b/g,
+  // "dont care which size". Not "dont care for taro" or "dont care about taro".
+  /\b(?:dont|do not|doesnt) (?:really )?(?:care|mind) (?:about )?(?:which|what|whether|how|the|if its)(?: (?:size|brand|kind|type|color|colour|flavor|pack|one|big|small|much|shape|frozen|fresh))+\b/g,
+  // "we have no bread at home, need sliced white", "without a deposit"
+  /\b(?:we|i|u|you)(?:ve)? (?:have|got) no (?:[\w&]+ ){1,3}(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b|\b(?:no|without) (?:a |an |any |the )?(?:deposit|down payment|minimum|account|appointment|reservation|contract|membership)\b/g,
+  // "the grocery store was out, need brisket"
+  /\b(?:store|stores|shop|market|supplier|costco|costless|cost u less|payless|pay less|kmart|donki|vendor|distributor|warehouse|everybody|everyone) (?:is|are|was|were|ran|got) (?:all |sold |completely )?out\b(?= ?(?:$|[,.;!]|of|so|and|again|today))/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
