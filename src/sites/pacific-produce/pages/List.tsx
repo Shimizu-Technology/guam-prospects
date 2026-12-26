@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
-import { Art, Steel } from "../art";
+import { GroupArt, Steel } from "../art";
 import { useAsk } from "../ask";
 import { CONTACT, GROUPS, hear, ITEMS, recordOf, SLUG, SOURCE, tel, type Group, type GroupId, type Item } from "../data";
 import { type Heard, type State } from "../find";
@@ -17,7 +17,7 @@ const opened = new Set<GroupId>();
 const stateOf = (it: Item, typed: string): State | undefined =>
   it.state && /\b(?:fresh|frozen|canned|tinned|raw)\b/i.test(typed) && !new RegExp(it.state === "canned" ? "can" : it.state, "i").test(`${it.name} ${recordOf(it)}`) ? it.state : undefined;
 
-/** `typed` is the search that found them. It goes in the message with the row they pick. */
+/** `typed` is the search that found them. It goes in the message, as it is, with the row they pick. */
 function Rows({ items, short = false, typed = "" }: { items: Item[]; short?: boolean; typed?: string }) {
   const ask = useAsk();
   return (
@@ -46,7 +46,7 @@ function Rows({ items, short = false, typed = "" }: { items: Item[]; short?: boo
 /** Said once for a whole set of rows, not on every line. */
 function NoSize({ items }: { items: Item[] }) {
   if (items.every((it) => it.pack)) return null;
-  return <p className="no-size">{items.some((it) => it.pack) ? "Where no size shows, ask for case sizes." : "Ask for case sizes."}</p>;
+  return <p className="no-size">{items.some((it) => it.pack) ? "Where no size shows, ask for the pack size." : "Ask for the pack sizes."}</p>;
 }
 
 function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
@@ -73,11 +73,6 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
   );
 }
 
-function GroupArt({ group }: { group: Group }) {
-  const can = group.id === "canned";
-  return <Art desktop={can ? `can-${group.art}` : `desktop-${group.art}`} sizes="(min-width: 1000px) 24vw, 30vw" className={can ? "group-art is-can" : "group-art"} />;
-}
-
 const has = (typed: string, words: string) => new RegExp(`\\b(?:${words})\\b`, "i").test(typed);
 
 /** What the company already publishes about a question that isn't about a food. */
@@ -90,13 +85,16 @@ function published(typed: string): ReactNode {
   return "The list only covers foods and pack sizes.";
 }
 
+const NOTHING = "We couldn’t match that wording. Ask us.";
+const CLOSEST = "These come closest. Your question goes as you typed it.";
+
 /** Shown when a search has no rows. None of these say what a food is or isn't. */
 function Miss({ kind, typed, call, onAsk }: { kind: Heard<Item>["kind"]; typed: string; call: ReactNode; onAsk: () => void }) {
   return (
     <div className="none">
-      <h2>{kind === "need" ? "The records don’t say. Ask Pacific Produce." : kind === "question" ? "That’s one for Pacific Produce." : "We couldn’t match that wording."}</h2>
+      <h2>{kind === "need" ? "We can’t tell from here. Ask Pacific Produce." : kind === "question" ? "That’s one for Pacific Produce." : NOTHING}</h2>
       {kind === "question" && <p>{published(typed)}</p>}
-      {kind === "none" && <p>Try a food or a pack size, like romaine or 50 lb. rice. These {ITEMS.length} are only examples, so you can also ask.</p>}
+      {kind === "none" && <p>These {ITEMS.length} foods are only examples. Your question goes as you typed it.</p>}
       <div className="none-ask">
         <button type="button" className="button" onClick={onAsk}>
           {kind === "need" ? "Ask about this" : "Ask Pacific Produce"}
@@ -106,10 +104,6 @@ function Miss({ kind, typed, call, onAsk }: { kind: Heard<Item>["kind"]; typed: 
     </div>
   );
 }
-
-/** Their search, said back. A long one is only counted. */
-const forTyped = (typed: string) => (typed.length > 44 ? "" : ` for “${typed}”`);
-const inWords = (words: string[]) => words.map((w) => `“${w}”`).join(" or ");
 
 /**
  * The search box and the picked group are kept here, so fast typing never waits on the page. The address
@@ -207,14 +201,14 @@ export default function List() {
   const here = (items: Item[]) => (picked ? items.filter((it) => it.group === picked.id) : items);
   const matches = here(heard.matches);
   const elsewhere = heard.matches.filter((it) => !matches.includes(it));
-  // Close ones stand on their own, so they come from the whole list when nothing matches.
+  // Close ones stand on their own, so they come from the whole list when there's nothing else.
   const all = heard.matches.length === 0;
   const near = all ? heard.near : here(heard.near);
-  /** Something they typed isn't here, so the heading doesn't call these matches. */
-  const closest = all || Boolean(heard.missing?.length);
+  /** The rows don't say everything they typed, or no one row is all of it, so asking comes first. */
+  const askFirst = Boolean(heard.leftover || heard.several);
   const empty = searching && heard.kind !== "foods";
   const total = heard.matches.length;
-  const count = `${total} ${total === 1 ? "match" : "matches"}${forTyped(typed)}`;
+  const found = heard.leftover ? CLOSEST : `${total} ${total === 1 ? "item" : "items"}`;
   const shownRows = searching ? [...matches, ...elsewhere, ...near] : [];
   const askTyped = () => ask({ typed });
   const call = (
@@ -227,7 +221,7 @@ export default function List() {
     <Page name="list" title="Food list" className={searching ? "is-searching" : undefined}>
       <div className="counter list-top">
         <h1>What can go on your tray</h1>
-        <p>{SOURCE}</p>
+        <p>{SOURCE} The records don’t cover allergies or special diets, so ask about those too.</p>
       </div>
 
       <div className="finder" ref={finder}>
@@ -259,7 +253,6 @@ export default function List() {
             </button>
           )}
         </form>
-        <p className="finder-source">{ITEMS.length} examples from public supply records</p>
       </div>
 
       <div className="counter list-tray">
@@ -286,15 +279,21 @@ export default function List() {
               ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
               : ""
             : empty
-              ? "No match."
-              : closest
-                ? `Closest matches${forTyped(typed)}`
-                : count}
+              ? NOTHING
+              : found}
         </p>
         {searching ? (
           <>
             {empty && <Miss kind={heard.kind} typed={typed} call={call} onAsk={askTyped} />}
-            {!empty && <h2 className="found">{closest ? `Closest matches${forTyped(typed)}` : count}</h2>}
+            {!empty && <h2 className={heard.leftover ? "found is-said" : "found"}>{found}</h2>}
+            {!empty && askFirst && (
+              <div className="none-ask ask-first">
+                <button type="button" className="button" onClick={askTyped}>
+                  {typed.split(/\s+/).length > 2 ? "Ask about this whole request" : "Ask Pacific Produce"}
+                </button>
+                {call}
+              </div>
+            )}
             {matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
             {matches.length > 0 && <Rows items={matches} typed={typed} />}
             {elsewhere.length > 0 && picked && (
@@ -303,7 +302,6 @@ export default function List() {
                 <Rows items={elsewhere} typed={typed} />
               </section>
             )}
-            {heard.missing && heard.missing.length > 0 && <p className="missing">We couldn’t match {inWords(heard.missing)}. Ask about {heard.missing.length === 1 ? "it" : "them"} too.</p>}
             {near.length > 0 && all && <Rows items={near} typed={typed} />}
             {near.length > 0 && !all && (
               <section aria-labelledby="near">
@@ -312,7 +310,7 @@ export default function List() {
               </section>
             )}
             <NoSize items={shownRows} />
-            {!empty && (
+            {!empty && !askFirst && (
               <p className="not-it">
                 Something else?{" "}
                 <button type="button" className="text-link" onClick={askTyped}>
@@ -326,7 +324,7 @@ export default function List() {
           GROUPS.filter((g) => !picked || g.id === picked.id).map((g) => (
             <section key={g.id} className="group" aria-labelledby={`group-${g.id}`}>
               <div className="group-head">
-                <GroupArt group={g} />
+                <GroupArt group={g} sizes="(min-width: 1000px) 24vw, 30vw" />
                 <h2 id={`group-${g.id}`}>{g.name}</h2>
               </div>
               <GroupRows group={g} whole={Boolean(picked)} />

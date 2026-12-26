@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getPrivateImage } from "../../lib/privateAssets";
-import { SLUG, type WellId } from "./data";
+import { SLUG, type Group, type WellId } from "./data";
 import { EARLY, trays, WIDE, type TrayName } from "./layout";
 
 const Traced = lazy(() => import("./Traced"));
@@ -81,6 +81,12 @@ export function Art({
       />
     </picture>
   );
+}
+
+/** The food that stands for a group. */
+export function GroupArt({ group, sizes }: { group: Group; sizes: string }) {
+  const can = group.id === "canned";
+  return <Art desktop={can ? `can-${group.art}` : `desktop-${group.art}`} sizes={sizes} className={can ? "group-art is-can" : "group-art"} />;
 }
 
 /** A stamped tray that sets the size of everything laid on it. Plain steel color shows until the drawing arrives, so text on it can always be read. */

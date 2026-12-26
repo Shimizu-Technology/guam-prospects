@@ -32,8 +32,8 @@ export interface Answer<T> {
   /** Not the same, but close. */
   near: T[];
   flavor: T[];
-  /** From a list of foods, the ones that matched nothing. */
-  missing?: string[];
+  /** From a list of foods, only some were found. */
+  partly?: boolean;
   several?: boolean;
 }
 
@@ -46,13 +46,10 @@ export interface Heard<T> {
   kind: "list" | "foods" | "need" | "question" | "none";
   matches: T[];
   near: T[];
-  missing?: string[];
-  /** The rows are only part of the answer: a food that isn't here, or a size a row doesn't print. */
-  close?: boolean;
-  /** More than one food, so no one row is what they're asking about. */
+  /** More than one food, so no one row is all of what they're asking about. */
   several?: boolean;
-  /** An amount, a date, another size or more than one food: the request matters as a whole. */
-  whole?: boolean;
+  /** They typed something the rows don't say: an amount, a date, another size, a word we don't know. */
+  leftover?: boolean;
 }
 
 /* ---------- words ---------- */
@@ -62,7 +59,7 @@ const list = (text: string) => text.trim().split(/\s+/);
 /** Words that carry no meaning here. */
 const FILLER = new Set(
   list(`a an and of the for with w in to or on any some i we you need needs want looking look do does have has got sell carry get buy price prices cost wholesale please
-    item items food foods good goods product products brand brands by per each size sized case cases bulk kitchen restaurant hotel store cheap cheapest best guam me my our your is are there flavor flavored flavour style type kind n s`),
+    item items food foods good goods product products brand brands by per each size sized case cases bulk kitchen restaurant hotel store cheap cheapest best guam me my our your is are there flavor flavored flavour style type kind n s pls plz all color colour`),
 );
 const BOXES = new Set(list("box bag sack package pkg packet carton container bottle jug jar tub pail bucket"));
 const STATES: Record<string, State> = { fresh: "fresh", frozen: "frozen", canned: "canned", can: "canned", tin: "canned", tinned: "canned" };
@@ -188,6 +185,7 @@ const WRITTEN: [RegExp, string][] = [
   [/\bchili (?:with )?no beans?\b/g, "chili without bean"],
   [/\bhalf (?:and|n) half\b/g, "creamer"],
   [/\bwater ?mel+ons?\b/g, "watermelon"],
+  [/\bhoney ?dews?\b/g, "honeydew"],
   // Words printed on a line that only mean something together.
   [/\bready[ -]to[ -]eat\b/g, "readytoeat"],
   [/\bless[ -]salt\b/g, "lesssalt"],
@@ -645,10 +643,10 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       const spread = parts.map((p, i) => once(i < parts.length - 1 ? `${p} ${shared}` : p));
       const answers = shared && spread.every((a) => a.matches.length > 0) ? spread : parts.map(once);
       if (answers.every((a) => a.matches.length > 0)) return { ...none(), matches: merge(answers, "matches") };
-      // In a list, or a sentence, what's here is shown and what isn't is named.
+      // In a list, or a sentence, what's here is shown.
       const some = answers.filter((a) => a.matches.length > 0);
       const allFoods = parts.every((p) => wordsOf(p).some((w) => foods.has(w) && !describes(w)));
-      if (some.length > 0 && allFoods && found.near.length === 0) return { ...none(), matches: merge(some, "matches"), missing: parts.filter((_, i) => answers[i]!.matches.length === 0).map((p) => p.trim()) };
+      if (some.length > 0 && allFoods && found.near.length === 0) return { ...none(), matches: merge(some, "matches"), partly: true };
       if (found.near.length > 0) return found;
       const near = [...new Set([...merge(answers, "matches"), ...merge(answers, "near")])].slice(0, 4);
       if (near.length > 0 && answers.every((a) => a.matches.length + a.near.length > 0)) return { ...none(), near, flavor: found.flavor };
@@ -757,8 +755,28 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     return exact.length > 0 ? { matches: exact.map((l) => l.item), near: [] } : { matches: [], near: [...close.filter((l) => l.said.has(claim)), ...close.filter((l) => !l.said.has(claim))].map((l) => l.item) };
   }
 
-  /** The way in from the page: works out what was meant, then looks it up. */
+  /** The way in from the page. */
   function hear(query: string): Heard<T> {
+    const heard = meaning(query);
+    if (heard.kind !== "foods") return heard;
+    return { ...heard, leftover: heard.leftover || heard.matches.length === 0 || !understood(written(query), heard.matches) };
+  }
+
+  /** True when the rows account for every word and number typed. */
+  function understood(low: string, rows: T[]): boolean {
+    const own = lines.filter((l) => rows.includes(l.item));
+    const said = new Set(own.flatMap((l) => [...l.said, ...l.printed, ...l.kinds, ...l.nameWords, l.state ?? ""]));
+    const numbers = new Set(own.flatMap((l) => fold(`${l.item.name} ${l.item.says ?? ""} ${l.pack}`).match(/\d+(?:\.\d+)?/g) ?? []));
+    return (low.match(/\d+(?:\.\d+)?|[^\W\d_]+/g) ?? []).every((raw) => {
+      if (/\d/.test(raw)) return numbers.has(raw);
+      const w = single(raw);
+      if (SMALL_WORDS.has(raw) || said.has(w) || said.has(raw) || (STATES[raw] && own.some((l) => l.state === STATES[raw]))) return true;
+      return !known(w) && !known(raw) && meant(w, false).some((m) => m.split(" ").every((x) => said.has(x)));
+    });
+  }
+
+  /** Works out what was meant, then looks it up. */
+  function meaning(query: string): Heard<T> {
     const typed = query.trim().replace(/\s+/g, " ");
     const nothing: Heard<T> = { kind: "none", matches: [], near: [] };
     const low = written(typed);
@@ -776,7 +794,6 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       const { text, order } = listen(low);
       const found = claimed(text);
       if (!found) return { ...nothing, kind: "need" };
-      const unprinted = takeSizes(text).sizes.some((s) => s.field !== "%" && !lines.some((l) => found.matches.includes(l.item) && l.sizes.some((p) => p.field === s.field && p.low <= s.low && p.high >= s.high)));
       // Another food in the same order comes up beside it.
       const own = [...found.matches, ...found.near];
       const others = low
@@ -784,7 +801,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         .filter((part) => !split(part).some((w) => w in CLAIMS) && wordsOf(part).some((w) => foods.has(w) && !describes(w)))
         .flatMap((part) => lookUp(part, false).matches)
         .filter((it) => !own.includes(it));
-      return { kind: "foods", ...found, matches: [...new Set([...found.matches, ...others])], several: others.length > 0, whole: order || others.length > 0 || unprinted };
+      return { kind: "foods", ...found, matches: [...new Set([...found.matches, ...others])], several: others.length > 0, leftover: order };
     }
 
     const { rest, out } = ruledOut(low);
@@ -836,28 +853,24 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     // "Red and green peppers" is two rows, though only one half names the food.
     const kinds = one.matches.length > 1 && !isDish(spoken.text) && spoken.text.split(/\s(?:and|or)\s|&/).filter((part) => real(part).length > 0).length > 1;
     const several = row || kinds || list.length > 1;
-    if (list.length > 1 && (one.kind !== "foods" || one.matches.length === 0 || one.missing)) {
+    if (list.length > 1 && (one.kind !== "foods" || one.matches.length === 0 || one.partly)) {
       // Each food keeps its own amount, so "50 lb carrots" is still carrots when no row prints 50 lb.
       const answers = list.map(({ text }) => {
-        const exact = find(`${text} `);
-        if (exact.matches.length > 0) return { matches: exact.matches, close: false };
+        const exact = find(`${text} `).matches;
         const { rest, sizes } = takeSizes(text);
-        const plain = sizes.length > 0 ? find(`${rest.trim()} `) : none();
-        return { matches: plain.matches, close: true };
+        return exact.length > 0 || sizes.length === 0 ? exact : find(`${rest.trim()} `).matches;
       });
-      const matches = [...new Set(answers.flatMap((a) => a.matches))];
-      if (matches.length > 0 && matches.length >= one.matches.length) {
-        const missing = list.filter((_, i) => answers[i]!.matches.length === 0).map(({ text }) => split(takeSizes(text).rest).filter((w) => !FILLER.has(w) && !BOXES.has(single(w))).join(" "));
-        return { kind: "foods", matches, near: [], close: answers.some((a) => a.close), several, whole: true, ...(missing.length > 0 ? { missing } : {}) };
-      }
+      const matches = [...new Set(answers.flat())];
+      if (matches.length > 0 && matches.length >= one.matches.length) return { kind: "foods", matches, near: [], several, leftover: spoken.order };
     }
-    if (one.kind !== "foods") return one;
-    const close = one.matches.length === 0 || Boolean(one.missing);
-    return { ...one, close, several, whole: several || spoken.order || (close && takeSizes(spoken.text).sizes.length > 0) };
+    // "Popcorn for movie night": what it's for isn't part of the food.
+    const [food, use] = low.split(/ for (?!\d)/, 2);
+    if (one.kind === "none" && food && use) return lookUp(food, false);
+    return one.kind === "foods" ? { ...one, several, leftover: spoken.order } : one;
   }
 
   /** One request looked up as it stands. */
-  function oneRequest(low: string, typing: boolean): Heard<T> {
+  function oneRequest(low: string, typing: boolean): Heard<T> & { partly?: boolean } {
     const nothing: Heard<T> = { kind: "none", matches: [], near: [] };
     const { text, talk } = listen(low);
     const said = split(text).filter((w) => !FILLER.has(w) && !FILLER.has(single(w)));
@@ -875,38 +888,32 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const plain = said.map(single);
     const shown = new Set([...found.matches, ...found.near, ...found.flavor]);
     // Lines that only share a printed word: "butter" is on the peanut butter. Not worth saying beside a whole group, or for a color.
-    const also = plain.length > 0 && plain.length < 3 && !found.missing && found.matches.length < 12 && !plain.includes("orange") ? lines.filter((l) => plain.every((w) => l.printed.has(w)) && !shown.has(l.item)).map((l) => l.item) : [];
+    const also = plain.length > 0 && plain.length < 3 && !found.partly && found.matches.length < 12 && !plain.includes("orange") ? lines.filter((l) => plain.every((w) => l.printed.has(w)) && !shown.has(l.item)).map((l) => l.item) : [];
     const near = [...found.near, ...found.flavor, ...also];
     if (found.matches.length + near.length === 0) return { ...nothing, kind: talk && !said.some((w) => foods.has(single(w))) ? "question" : "none" };
-    return { kind: "foods", matches: found.matches, near, ...(found.missing ? { missing: found.missing } : {}), ...(found.several ? { several: true } : {}) };
+    return { kind: "foods", matches: found.matches, near, partly: found.partly, several: found.several };
   }
 
-  /** True when everything typed is the item's own name, give or take its spelling, so there's nothing left to carry. A number always has something to say. */
-  function covered(typed: string, item: T): boolean {
-    if (/[^\p{L}\p{M}\s.,'’"“”()-]/u.test(typed)) return false;
-    // "Luncheon meat, lite or 25% less salt" prints a choice. Theirs still has to be sent.
-    const plain = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-    const name = new Set(plain(/ or /.test(item.name) ? item.name.split(",")[0]! : item.name).map(single));
-    const words = plain(typed);
-    return words.every((raw, i) => {
-      const w = single(raw);
-      if (SMALL_WORDS.has(raw) || name.has(w)) return true;
-      if (known(w) || known(raw)) return false;
-      return (i === words.length - 1 && [...name].some((p) => p.startsWith(raw))) || meant(w, false).some((m) => m.split(" ").every((x) => name.has(x)));
-    });
+  /** True when all they typed is the item's own name, or its name before the comma, give or take its spelling. */
+  function isName(typed: string, item: T): boolean {
+    const plain = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(single);
+    // A slip is an unknown word a letter or two off. "Unsliced" isn't a slip of "sliced".
+    const slip = (word: string, meant: string) => !/\d/.test(word) && !known(word) && !word.endsWith(meant) && slips(word, meant) <= (meant.length > 6 ? 2 : 1);
+    const own = plain(typed);
+    return [item.name, item.name.split(",")[0]!].map(plain).some((name) => own.join("") === name.join("") || (own.length === name.length && own.every((w, i) => w === name[i] || slip(w, name[i]!))));
   }
 
-  /** The message: exactly what they typed, with nothing added. Only when that's no more than the item's name does it start with a plain question. */
+  /** The message: exactly what they typed, with nothing added. Only an item's own name, or nothing, gets the plain question. */
   function message(typed: string, item?: T): string {
     const own = typed.trim();
-    return own && !(item && covered(own, item)) ? own : "Do you have this now? What pack sizes does it come in, and what do they cost?";
+    return own && !(item && isName(own, item)) ? own : "Do you have this now? What pack sizes does it come in, and what do they cost?";
   }
 
   return { find, hear, message };
 }
 
 /** Too small to carry anything. Words like "no", "without", "for", "every" and "price" are never in here. */
-const SMALL_WORDS = new Set(list("a an the some any of and please"));
+const SMALL_WORDS = new Set(list("a an the some any of and or please do does you u have has got i we need want can get is are there your sell carry"));
 
 const NOT_STATE = /[,;]?\s*\b(?:but )?(?:not|never|non|isn['’]?t|aren['’]?t)[ -](?:been |previously )?(frozen|fresh|canned|tinned)\b/gi;
 const DAY = /\b(?:today|tonight|tomorrow|tmr|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|satur|sun)(?:day)?s?|(?:every|each|per|a|next|this) (?:day|week|month)|weekly|monthly|daily|asap|weekend)\b/;

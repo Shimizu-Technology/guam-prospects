@@ -3,8 +3,7 @@
  *   node src/sites/pacific-produce/tools/find.test.mjs
  *
  * find.cases.txt: search = lines that match ~ close ones ^ flavor only. "-" means nothing at all.
- * hear.cases.txt: search = kind | lines that match ~ close ones | missing words that matched nothing | whole several.
- *   The last part is "one" when a row can carry the request on its own. Left out, it isn't checked.
+ * hear.cases.txt: search = kind | lines that match ~ close ones.
  *   kind is foods, list, need, question or none.
  * The first match has to come first. An id can be cut short as long as it's still one item.
  */
@@ -125,37 +124,34 @@ for (const diet of DIETS) for (const it of [{ names: [""] }, ...items]) check(he
 for (const line of read("./hear.cases.txt")) {
   const at = line.lastIndexOf(" = ");
   const [query, want] = [line.slice(0, at), line.slice(at + 3)];
-  const [kind, found = "", missing = "", flags] = want.split("|").map((part) => part.trim());
+  const [kind, found = ""] = want.split("|").map((part) => part.trim());
   const [first, close = ""] = found.split("~").map((part) => part.trim().split(/\s+/).filter(Boolean).map(idFor));
   const got = hear(query);
-  const show = `${got.kind} | ${ids(got.matches).join(" ")} ~ ${ids(got.near).join(" ")} | ${(got.missing ?? []).join(", ")}`;
+  const show = `${got.kind} | ${ids(got.matches).join(" ")} ~ ${ids(got.near).join(" ")}`;
   check(got.kind === kind, `${query}: kind ${show}`);
-  check((got.missing ?? []).join(", ") === missing.replace(/^missing /, ""), `${query}: missing ${show}`);
-  if (flags) check([got.whole && "whole", got.several && "several"].filter(Boolean).join(" ") === flags.replace("one", ""), `${query}: whole ${got.whole} several ${got.several}`);
   if (kind !== "list") {
     check(same(ids(got.matches), first) && (first.length === 0 || got.matches[0].id === first[0]), `${query}: matches ${show}`);
     check(same(ids(got.near), [...close]), `${query}: close ${show}`);
   }
 }
 
-/* 8. No word is lost. Whatever row they tap, every word they typed is in the message or printed on that row, give or take its spelling. */
-const QUIET = new Set("a an the some any of and please".split(" "));
-const lettersOf = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const close = (a, b) => {
+/* 8. The message is what they typed, letter for letter, whatever row they tap. Only an item's own name gets the plain question instead. */
+const PLAIN = message("");
+const base = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/s\b/g, "").replace(/[^a-z0-9]+/g, "");
+/** The same name, or a letter or two off with nothing put in front ("unsliced"). */
+const sameName = (text, name) => {
+  const [a, b] = [base(text), base(name)];
+  if (a === b) return true;
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j += 1) d[0][j] = j;
   for (let i = 1; i <= a.length; i += 1) for (let j = 1; j <= b.length; j += 1) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length] <= (a.length > 4 ? 2 : 1);
+  return d[a.length][b.length] <= 3 && !/\d|\b(?:un|non|no|not)/i.test(text);
 };
 function kept(text) {
-  const got = hear(text);
-  for (const it of [undefined, ...rows(got).slice(0, 6)]) {
+  for (const it of [undefined, ...rows(hear(text)).slice(0, 6)]) {
     const said = message(text, it);
-    if (said === text.trim()) continue;
-    check(!/\d/.test(text), `"${text}" loses its number with ${it?.name ?? "no item"}`);
-    const row = it ? lettersOf(it.name) : [];
-    const lost = lettersOf(text).filter((w) => !QUIET.has(w) && !(/\d/.test(w) && w.match(/\d+/g).every((n) => row.includes(n))) && !/^x$/.test(w) && !/^(?:lbs?|pounds?|ounces?|oz|gallons?|gal|ct|count|no|number|inch|percent)$/.test(w) && !row.some((r) => r === w || (w.length > 2 && !/\d/.test(w) && (r.startsWith(w) || w.startsWith(r) || close(w, r)))));
-    check(it && lost.length === 0, `"${text}" with ${it?.name ?? "no item"} loses ${lost.join(", ")}`);
+    if (it && said === PLAIN && [it.name, it.name.split(",")[0]].some((name) => sameName(text, name))) continue;
+    check(said === text.trim(), `"${text}" with ${it?.name ?? "no item"} says "${said}"`);
   }
 }
 const LEFTOVER = ["for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "halal", "no salt", "delivered to Saipan", "20 cases", "price", "wheat free", "by the 5th", "under $30", "unsliced", "organic", "or similar", "80/20"];
@@ -164,7 +160,8 @@ for (const it of items) {
     kept(name);
     for (const extra of LEFTOVER) {
       kept(`${name} ${extra}`);
-      if (!(extra === "and rice" && /rice/.test(name))) check(message(`${name} ${extra}`, it).includes(extra), `"${name} ${extra}" loses "${extra}"`);
+      const got = hear(`${name} ${extra}`);
+      if (got.kind === "foods" && !(extra === "and rice")) check(got.leftover, `"${name} ${extra}" says every word was understood`);
     }
   }
 }
@@ -172,10 +169,10 @@ for (const line of [...read("./hear.cases.txt"), ...read("./find.cases.txt")]) k
 
 /* 9. The message itself: theirs, or one plain question. */
 const by = (short) => items.find((it) => it.id === idFor(short));
-const PLAIN = message("", by("bacon"));
 for (const it of items) check(message("", it) === PLAIN && message(it.name.split(",")[0], it) === PLAIN, `${it.name} alone gets the plain question`);
-check(message("baken", by("bacon")) === PLAIN, "a slip of the keyboard isn't carried");
-for (const text of ["25 lb rice", "50 lb rice", "spam", "10 cases bacon", "peanut allergy", "US grade A chicken", "halal chicken", "price", "🍌", "#10 can bacon", "how much is bacon", "need 5 cases by Friday", "canned bacon"]) check(message(text, by("bacon")) === text, `"${text}" goes as it is`);
+for (const [text, short] of [["baken", "bacon"], ["chiken wings", "chicken-wings"], ["Tomatos", "tomatoes"], ["oat meal", "oatmeal"]]) check(message(text, by(short)) === PLAIN, `"${text}" is only a slip of the keyboard`);
+for (const [text, short] of [["vegetable oil 5 gallon", "vegetable-oil-1"], ["red cabbage", "green-cabbage"], ["bacon?", "tomatoes"], ["Do you have eggs?", "bacon"]]) check(message(text, by(short)) === text, `"${text}" isn't ${short}`);
+for (const text of ["25 lb rice", "50 lb rice", "spam", "10 cases bacon", "peanut allergy", "US grade A chicken", "halal chicken", "price", "🍌", "#10 can bacon", "how much is bacon", "need 5 cases by Friday", "canned bacon", "wings", "sliced bacon", "green cabbage"]) check(message(text, by("bacon")) === text, `"${text}" goes as it is`);
 
 /* 10. Every food in an order: with an amount, a size no row prints, a date, a second food, a food to avoid. The food is found, the whole request comes first, and no word of it is touched. */
 const AMOUNTS = [(n) => `3 cs ${n}`, (n) => `3cs ${n}`, (n) => `${n}, 2 cs`, (n) => `${n} x 3`, (n) => `12 x ${n}`, (n) => `${n} (4)`, (n) => `qty 6 ${n}`, (n) => `4 cases ${n}`, (n) => `4 cases of ${n} by Tuesday`, (n) => `${n} for 40 on Monday`, (n) => `${n} for Jan 9`, (n) => `need ${n} tomorrow`, (n) => `${n}, 37 lb`, (n) => `17 lb ${n}`, (n) => `${n} in 33 oz bags`];
@@ -186,7 +183,7 @@ for (const it of items) {
     const got = hear(text);
     check(got.kind === "foods" && ids(rows(got)).includes(it.id), `"${text}" doesn't find ${it.name}`);
     // A 17 lb. turkey is on the row: 16 to 20 lb.
-    if (!(form === AMOUNTS[13] && /16 to 20/.test(name))) check(got.whole, `"${text}" doesn't ask the whole request first`);
+    if (!(form === AMOUNTS[13] && /16 to 20/.test(name))) check(got.leftover, `"${text}" doesn't ask the whole request first`);
     check(message(text) === text && message(text, it) === text, `"${text}" is changed`);
   }
   for (const [other, id] of [["bacon", "bacon"], ["bananas", "bananas"]]) {
@@ -194,7 +191,7 @@ for (const it of items) {
     for (const text of [`2 cs ${name}, 3 cs ${other}`, `4 cases ${other}, 50 lb ${name} by Tuesday`, `${other} and ${name}`]) {
       const got = hear(text);
       check([it.id, idFor(id)].every((x) => ids(rows(got)).includes(x)), `"${text}" finds ${ids(rows(got)).slice(0, 4).join(", ")}`);
-      check(got.whole && got.several, `"${text}" isn't read as two foods`);
+      check(got.several, `"${text}" isn't read as two foods`);
       check(message(text, it) === text, `"${text}" is changed`);
     }
   }

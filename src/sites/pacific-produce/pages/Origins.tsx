@@ -63,7 +63,7 @@ export default function Origins() {
           <h2 id="from-both">Canned goods from both</h2>
           <div>
             <Link to={`/${SLUG}/list?group=canned`} className="text-link">
-              See {ITEMS.filter((it) => it.group === "canned").length} examples from public records
+              See {ITEMS.filter((it) => it.group === "canned").length} canned goods on the list
             </Link>
             <button type="button" className="button" onClick={() => askLine("Canned goods")}>
               Ask about canned goods

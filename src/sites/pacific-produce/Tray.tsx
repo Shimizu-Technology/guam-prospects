@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Serving, Steel } from "./art";
 import { useAsk } from "./ask";
-import { ITEMS, packOf, SLUG, WELLS, type WellId } from "./data";
+import { ITEMS, packOf, SLUG, SOURCE, WELLS, type WellId } from "./data";
 import { place } from "./layout";
 
 interface Served {
@@ -97,7 +97,12 @@ export function Tray() {
                     Ask
                   </button>
                   <button type="button" className="swap" onClick={() => serve(w.id, other)}>
-                    Show {w.servings[other]!.short.toLowerCase()}
+                    {/* Both names hold the space, so the button is the same size either way. */}
+                    {w.servings.map((s, n) => (
+                      <span key={s.art} aria-hidden={n !== other || undefined} className={n === other ? undefined : "is-other"}>
+                        Show {s.short.toLowerCase()}
+                      </span>
+                    ))}
                   </button>
                 </div>
               )}
@@ -108,8 +113,10 @@ export function Tray() {
       <p className="sr-only" role="status">
         {touched && `${item.name}. ${packOf(item)}`}
       </p>
+      {/* Pressed into the steel, and said here on the smallest phones. */}
+      <p className="stamped">Harmon Industrial Park, Guam. More than 55 years.</p>
       <p className="see-all">
-        <span>These foods and packs are examples from public supply records.</span>
+        <span>{SOURCE}</span>
         <Link to={`/${SLUG}/list`}>See all {ITEMS.length} foods</Link>
       </p>
     </div>

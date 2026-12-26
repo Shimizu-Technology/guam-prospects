@@ -7,7 +7,7 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 - `stores.swift`: the letters pressed into the trays, the cold store, the two open containers, the shelf of closed cans and the name plate
 - `kernel.metal`: the path tracer and the surface of each material, under one warm light from the upper left
 - `main.swift`: loads `../tray.json`, renders, and writes PNGs
-- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Oatmeal, popcorn and the open cans are filled to the wall with one uncut photo. `crisp` deepens the shadows between the oats so they don't read as one pale patch
+- `set.py`: matches each photo's light and color to the tray, then adds contact shadows, thrown shadows and a hint of the food's color in the steel. Popcorn and the open cans are filled to the wall with one uncut photo
 - `trace.mjs`: the flat version a build shows when the finished pictures are missing
 
 `../tray.json` holds the compartments and the pressed letters for the renderer and the page alike. Change a compartment there and its foods need setting again.
@@ -25,6 +25,6 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 2. Printed claims, like "96% fat-free" and "25% less salt", find the lines that print them.
 3. `find()` matches the rest to names, sizes and states. A search about price, delivery or containers with no food in it is a question.
 
-`message()` writes the draft. When the row already says everything typed, it's one plain question. Otherwise it's their text exactly as typed, with "Can you help with this?" under a few loose words. It never rewrites what someone typed.
+`message()` is the draft: exactly what they typed, with nothing added. Only an item's own name, or an empty search, gets the plain question instead. `leftover` says the rows don't account for every word or number typed, and `several` says there's more than one food. Either one puts the Ask button above the rows. The page never says "match".
 
-`node find.test.mjs` builds searches from every name, word and size in `../items.json`, tries every ingredient word in 23 ways of leaving it out, checks that no typed word is lost from the draft, then reads `find.cases.txt` and `hear.cases.txt`. Each line of `hear.cases.txt` is `search = kind | matches ~ close | missing words`. When a search goes wrong, add it there first. If the shared reader misreads a food to leave out, fix it there, not here.
+`node find.test.mjs` builds searches from every name, word and size in `../items.json`, tries every ingredient word in the ways people leave it out, puts every food in an order with amounts, dates and a second food, checks that the draft is what was typed, then reads `find.cases.txt` and `hear.cases.txt`. Each line of `hear.cases.txt` is `search = kind | matches ~ close`. When a search goes wrong, add it there first. If the shared reader misreads a food to leave out, fix it there, not here.

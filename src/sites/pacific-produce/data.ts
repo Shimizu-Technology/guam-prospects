@@ -87,11 +87,15 @@ export const PICTURES: Record<string, string> = Object.fromEntries([
   ...CANS.map((s) => [s.item.id, `can-${s.art}`]),
 ]);
 
-/** Said beside the list, on Home and at the top of the list itself. Shorter forms of it stand beside the tray, the cans and the search. */
+/** Said once on each page that shows the foods. The Ask sheet has its own form of it, outside the message. */
 export const SOURCE = "These foods and pack sizes come from public supply records, not Pacific Produce’s own catalog. Ask what’s available today.";
 
-/** A line with no published size says so where it stands alone. The list says it once for each group. */
-export const packOf = (it: Item) => it.pack ?? "Ask for case sizes";
+/** A line with no size here. Some records print one that can't be read with certainty, so this never says there is none. */
+const NO_PACK = "Listed. Ask for the pack size";
+export const packOf = (it: Item) => it.pack ?? NO_PACK;
 
 /** What the public record prints about a line besides its name. */
 export const recordOf = (it: Item) => [it.pack, it.says].filter(Boolean).join(" · ");
+
+/** The same line where it stands alone, in the Ask sheet. */
+export const recordLine = (it: Item) => [it.says, packOf(it)].filter(Boolean).join(" · ");
