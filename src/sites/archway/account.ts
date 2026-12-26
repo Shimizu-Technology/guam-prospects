@@ -29,6 +29,10 @@ function spell(text: string): string {
   return ` ${words.map(one).join(" ")} `;
 }
 
+const ASKING = /^(?:(?:hi|hello|hey|so|ok|and)\b[\s,!.]*)*(?:what|which|where|when|who|why|how|is|are|am|can|could|do|does|did|will|would|should|may|have|has|any(?:one|body)|show|send|give|tell|call|get)\b|\b(?:need|want|looking|please|pls|plz|would like|i|we|can (?:you|u|i|we))\b|\?/i;
+/** Their text as it stands. A few words that don't ask anything get one line under them, always the same one. */
+export const asTyped = (typed: string) => (typed.split(/\s+/).length > 6 || ASKING.test(typed) ? typed : `${typed}\nCan you help with this?`);
+
 export interface Account {
   /** Words nothing on the message's rows accounts for. */
   left: string[];

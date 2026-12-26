@@ -255,6 +255,24 @@ export function Drink() {
     if (!held && how === "POP" && before.key !== key) drink.querySelector<HTMLElement>(`[data-band="${open ?? before.open}"] .tbs-band-button`)?.focus({ preventScroll: true });
   }, [open, wide, key, how]);
 
+  // Low on a phone, a layer can open with its contents still off the screen. Then the layer itself says where they are.
+  const [below, setBelow] = useState(false);
+  useEffect(() => {
+    if (wide || !open) return;
+    const look = () => {
+      const inner = root.current?.querySelector(`[data-band="${open}"] .tbs-detail-inner`);
+      setBelow(inner !== null && inner !== undefined && inner.getBoundingClientRect().top + 64 > window.innerHeight);
+    };
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
+    return () => {
+      setBelow(false);
+      window.removeEventListener("scroll", look);
+      window.removeEventListener("resize", look);
+    };
+  }, [open, wide]);
+
   // Once they've scrolled past it, trade that space for scroll. Nothing on screen moves.
   useEffect(() => {
     let idle = 0;
@@ -325,7 +343,7 @@ export function Drink() {
               aria-label={hint}
               onClick={(e) => pick(id, e.currentTarget)}
             >
-              <Band id={id} label={label} on={on} open={isOpen} />
+              <Band id={id} label={label} on={on} open={isOpen} below={isOpen && below} />
             </button>
             {!wide && detail(id)}
           </div>

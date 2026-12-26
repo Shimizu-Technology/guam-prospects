@@ -106,6 +106,7 @@ export function HomePage() {
           <SitePhoto
             slug={site.slug}
             name={site.imagery.machine.image}
+            mobileName="machine-phone"
             alt={site.imagery.machine.alt}
             sizes="(min-width: 768px) 60vw, 100vw"
             fallback={<MachineDrawing className="tbs-machine-drawing" />}

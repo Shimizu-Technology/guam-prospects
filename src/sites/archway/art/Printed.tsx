@@ -21,6 +21,8 @@ function widthOf(text: string): number {
     // Matches the tightening on .tbs-letter.
     width = pen.measureText(text).width / 100;
   }
+  // Emoji come from another font, which a canvas can measure narrower than the page draws.
+  width = Math.max(width, letters(text).reduce((sum, one) => sum + (/\p{Extended_Pictographic}/u.test(one) ? 1.3 : 0), 0));
   widths.set(text, width);
   return width;
 }
@@ -49,36 +51,67 @@ function chop(word: string, most: number): string[] {
   return pieces;
 }
 
-/** Break a café's name into the lines that let it print largest, and break a word before it gets too small to read. */
-function fit(name: string, width: number, max: number): Fit {
+/** A piece that stays on one line, and whether a space comes before it. */
+interface Piece {
+  text: string;
+  spaced: boolean;
+}
+/** Japanese, Chinese and emoji have no spaces, so a line can end after almost any character. */
+const FREE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々〆\p{Extended_Pictographic}]/u;
+/** Never first on a line: long marks, small kana, closing marks. */
+const HANGS = /^[ー々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ、。，．・：；？！」』）】〕〉》’”)\]!?.,:;]/u;
+/** Never last on a line. */
+const OPENS = /[「『（【〔〈《‘“([]$/u;
+
+function pieces(words: string[]): Piece[] {
+  const out: Piece[] = [];
+  for (const word of words) {
+    letters(word).forEach((one, i) => {
+      const last = out.at(-1);
+      const before = letters(last?.text ?? "").at(-1) ?? "";
+      if (i === 0) out.push({ text: one, spaced: true });
+      else if (last && (HANGS.test(one) || OPENS.test(last.text) || !(FREE.test(one) || FREE.test(before)))) last.text += one;
+      else out.push({ text: one, spaced: false });
+    });
+  }
+  return out;
+}
+
+/** Break a café's name into the lines that let it print largest. A word is only cut when it would be too small to read whole. */
+function fit(name: string, width: number, max: number, tall: number): Fit {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  const whole = lay(words, width, max);
-  if (whole.size >= max * 0.45) return whole;
+  const whole = lay(pieces(words), width, max, tall);
+  if (whole.size >= max * 0.3) return whole;
   return [14, 12, 10, 9, 8, 7, 6, 5]
-    .map((most) => lay(words.flatMap((word) => chop(word, most)), width, max))
+    .map((most) => lay(pieces(words.flatMap((word) => (FREE.test(word) ? [word] : chop(word, most)))), width, max, tall))
     .reduce((best, next) => (next.size > best.size ? next : best), whole);
 }
 
-function lay(words: string[], width: number, max: number): Fit {
-  let best: Fit = { rows: words, size: 0 };
-  for (const limit of new Set(words.flatMap((_, i) => words.slice(i).map((__, j) => widthOf(words.slice(i, i + j + 1).join(" ")))))) {
+function lay(list: Piece[], width: number, max: number, tall: number): Fit {
+  const line = (from: number, to: number) => list.slice(from, to).map(({ text, spaced }, i) => (spaced && i > 0 ? ` ${text}` : text)).join("");
+  let best: Fit = { rows: [line(0, list.length)], size: 0 };
+  for (const limit of new Set(list.flatMap((_, i) => list.slice(i).map((__, j) => widthOf(line(i, i + j + 1)))))) {
     const rows: string[] = [];
-    for (const word of words) {
-      const last = rows.at(-1);
-      if (last !== undefined && widthOf(`${last} ${word}`) <= limit) rows[rows.length - 1] = `${last} ${word}`;
-      else rows.push(word);
+    let from = 0;
+    for (let to = 1; to <= list.length; to += 1) {
+      if (to === list.length || widthOf(line(from, to + 1)) > limit) {
+        rows.push(line(from, to));
+        from = to;
+      }
     }
-    const size = Math.min(max, width / Math.max(...rows.map(widthOf)), (max * 2.5) / rows.length);
-    if (size > best.size) best = { rows, size };
+    const size = Math.min(max, width / Math.max(...rows.map(widthOf)), tall / rows.length);
+    // A name with no spaces reads best on few lines, so another line has to earn its place.
+    const worth = list.some(({ spaced }, i) => i > 0 && !spaced) && rows.length > best.rows.length ? 1.2 : 1;
+    if (size > best.size * worth) best = { rows, size };
   }
   return best;
 }
 
 /** Lettering that follows a curved surface and always fits it. */
-function Printed({ name, cx, cy, width, bend, max, fill }: { name: string; cx: number; cy: number; width: number; bend: number; max: number; fill: string }) {
+function Printed({ name, cx, cy, width, bend, max, tall = max * 2.5, fill }: { name: string; cx: number; cy: number; width: number; bend: number; max: number; tall?: number; fill: string }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
   useSyncExternalStore(onLoad, () => loads);
-  const { rows, size } = fit(name, width, max);
+  const { rows, size } = fit(name, width, max, tall);
   const lead = size * 1.02;
   const start = cy - ((rows.length - 1) * lead) / 2 + size * 0.32;
   return (
@@ -284,7 +317,7 @@ function Napkin({ name }: Named) {
       <path d="M210 108L166 150L161 118Q160 108 170 106.5Z" fill="#1b0b04" opacity={0.2} transform="translate(-4 3)" />
       <path d="M210 108L166 150C170 138 168 126 165 116Q163 107 172 107.6C186 109 198 110 210 108Z" fill="#E4D8B8" />
       <path d="M165 116Q163 107 172 107.6C186 109 198 110 210 108L204 113.6C192 115 180 113.6 174 113Q169 112.6 170 118C173 128 174 138 172.6 143.8L166 150C170 138 168 126 165 116Z" fill="#fff" opacity={0.75} />
-      <Printed name={name} cx={100} cy={70} width={146} bend={0} max={40} fill="#A3173A" />
+      <Printed name={name} cx={100} cy={64} width={146} bend={0} max={40} tall={76} fill="#A3173A" />
     </g>
   );
 }

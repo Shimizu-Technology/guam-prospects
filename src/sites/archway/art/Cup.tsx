@@ -325,13 +325,17 @@ function outline(id: BandId): string {
   return face(y0 + 7, y1 - 6, 1);
 }
 
-/** One band of the drink as its own drawing, lettered around the glass. */
-export function Band({ id, label, on, lettered = true, open }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean }) {
+/** One band of the drink as its own drawing, lettered around the glass. `below` when its contents are still off the screen. */
+export function Band({ id, label, on, lettered = true, open, below = false }: { id: BandId; label: string; on: string; lettered?: boolean; open?: boolean; below?: boolean }) {
   const { top, bottom } = VIEW[id];
   const Art = ART[id];
   const layer = id !== "cups" && id !== "machines" ? slab(id) : null;
   const clip = `tbs-clip-${id}`;
   const line = `tbs-line-${id}`;
+  const text = below ? `${label} below ↓` : label;
+  const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? 35 : 37;
+  // The longest label that fits at full size is thirteen letters on a layer, eighteen on the tray.
+  const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 12)) / text.length) : usual;
   return (
     <svg viewBox={`0 ${top} 480 ${bottom - top}`} aria-hidden="true" focusable="false" className="tbs-band-art">
       {layer && (
@@ -343,20 +347,20 @@ export function Band({ id, label, on, lettered = true, open }: { id: BandId; lab
       {/* Pulled out, it still answers where it was: a second click in the same place puts it back. */}
       {open && <path d={layer ? face(layer.y0, layer.y1) : outline(id)} transform="translate(-31.2 0)" className="tbs-was" fill="transparent" />}
       {lettered && id === "machines" && (
-        <text x={240} y={501} textAnchor="middle" className="tbs-letter" fill={on} fontSize={28}>
-          {label}
+        <text x={240} y={501} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
+          {text}
         </text>
       )}
       {lettered && id !== "machines" && (
         <>
           <path id={line} d={id === "cups" ? baseline(-5, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id], -0.76, 0.98)} fill="none" />
-          <text className="tbs-letter" fill={on} fontSize={id === "cups" ? 25 : id === "frappe" ? 35 : 37}>
+          <text className="tbs-letter" fill={on} fontSize={size}>
             {id === "cups" ? (
               <textPath href={`#${line}`} startOffset="50%" textAnchor="middle">
-                {label}
+                {text}
               </textPath>
             ) : (
-              <textPath href={`#${line}`}>{label}</textPath>
+              <textPath href={`#${line}`}>{text}</textPath>
             )}
           </text>
         </>

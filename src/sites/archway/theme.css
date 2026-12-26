@@ -936,9 +936,8 @@ html:has([data-site="archway"] .tbs-drink) {
     button,
     a {
       display: grid;
-      grid-template-columns: minmax(0, auto) minmax(0, 1fr);
-      align-items: center;
-      gap: 4px 18px;
+      align-content: center;
+      gap: 6px;
       width: 100%;
       min-height: 68px;
       padding: 12px 0;
@@ -952,11 +951,9 @@ html:has([data-site="archway"] .tbs-drink) {
       letter-spacing: -0.02em;
     }
     span {
-      justify-self: end;
       color: var(--raspberry);
       font-weight: 700;
       line-height: 1.25;
-      text-align: right;
       text-decoration: underline;
       text-decoration-thickness: 2px;
       text-underline-offset: 4px;
@@ -1215,8 +1212,7 @@ html:has([data-site="archway"] .tbs-drink) {
   }
   .tbs-works-art {
     display: block;
-    width: 116%;
-    margin-left: -8%;
+    width: 100%;
     height: auto;
   }
   .tbs-makers {
@@ -1488,6 +1484,15 @@ html:has([data-site="archway"] .tbs-drink) {
   }
 
   @media (min-width: 700px) {
+    .tbs-leads button,
+    .tbs-leads a {
+      grid-template-columns: minmax(0, auto) minmax(12rem, 1fr);
+      align-items: center;
+      gap: 4px 28px;
+      span {
+        text-align: right;
+      }
+    }
     .tbs-row {
       grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 3rem;
       align-items: center;

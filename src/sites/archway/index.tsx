@@ -32,7 +32,7 @@ function Mark() {
         slug={site.slug}
         name="emblem"
         alt=""
-        sizes="44px"
+        sizes="(min-width: 1024px) 46px, 40px"
         priority
         fallback={
           <svg viewBox="0 0 44 44" aria-hidden="true">

@@ -3,6 +3,21 @@
     "file": "tbs-rancilio-comp.jpg",
     "kind": "photo",
     "widths": [
+      800,
+      1180,
+      1628
+    ],
+    "extract": {
+      "left": 420,
+      "top": 20,
+      "width": 1628,
+      "height": 1242
+    }
+  },
+  "machine-phone": {
+    "file": "tbs-rancilio-comp.jpg",
+    "kind": "photo",
+    "widths": [
       480,
       800,
       1180
@@ -19,6 +34,7 @@
     "kind": "logo",
     "widths": [
       96,
+      144,
       192
     ],
     "extract": {

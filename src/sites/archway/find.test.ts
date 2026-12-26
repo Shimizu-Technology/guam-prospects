@@ -156,6 +156,12 @@ const FRESH: Case[] = [
   c("chocolate protein", 1), c("honeydew powder 2 bags", 1), c("pistachio not cappuccino", 0, { near: ["toasted-pistachio"] }), c("coffee samples before we order", 10), c("do you sell creamer or half and half", 0, { near: 0 }),
 ];
 
+/** One word, a question, and days that look like sizes. */
+const SHORT: Case[] = [
+  c("rice", 0, { says: "rice\nCan you help with this?" }), c("Karat cups", 0, { says: "Karat cups\nCan you help with this?" }), c("how much is taro", 1), c("need rice by Friday", 0, { says: "need rice by Friday" }), c("where can I park?", 0),
+  c("taro by 1/5", 1), c("taro jan 15", 1), c("matcha by the 5th", 2), c("vanilla syrup 12/31", 3), c("1/2 gallon", 2), c("coffee by dec 20", 10),
+];
+
 /** Things they don't list. None may be turned into something they do. */
 const UNLISTED: Case[] = [
   c("rice", 0, { near: 0 }), c("spam", 0, { near: 0 }), c("oat milk", 0, { near: 0 }), c("almond milk", 0, { near: 0 }), c("coffee creamer", 0, { near: 0 }),
@@ -208,7 +214,10 @@ function faults(q: string, ask: Ask): string[] {
   if (/undefined|null|NaN/.test(preview(ask))) out.push("has a hole in it");
   const gone = lost(q, ask);
   if (gone.length > 0) out.push(`loses “${gone.join(" ")}”`);
-  if (ask.question !== q.trim() && !OURS.has(ask.question) && !/^Do you deliver to [^,?]+, and what does it cost\?$/.test(ask.question)) out.push("isn't theirs or ours");
+  // Their text to the letter, with nothing but the one fixed line ever under it.
+  const typed = q.trim();
+  const short = typed.split(/\s+/).length < 7 && !/\?|^(?:how|what|where|who|when|is|are|do|can|could)\b|\bneed\b/i.test(typed);
+  if (ask.question !== typed && !(short && ask.question === `${typed}\nCan you help with this?`) && !OURS.has(ask.question) && !/^Do you deliver to [^,?]+, and what does it cost\?$/.test(ask.question)) out.push("isn't theirs or ours");
   if (!/^Ask (?:a question$|for |about )/.test(ask.title)) out.push(`is titled “${ask.title}”`);
   if (ask.about.some(([label]) => /Looking for|Machine$|Where/.test(label))) out.push("has a row that says it again");
   return out;
@@ -225,7 +234,7 @@ const HEADING = /^(?:We can’t tell from here\. Ask us\.)$/;
 
 /** What people add to the name of a thing. */
 const LEFTOVERS =
-  "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|no added salt|price|to Saipan|not the big one|for a wheat allergy|under $20|cheaper than Costco|open on Saturday|in bulk please|x 10|2%|with lids|for diabetics|broken bag last time|for my Rancilio|kosher|抹茶|🙏".split("|");
+  "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|no added salt|price|to Saipan|not the big one|for a wheat allergy|under $20|cheaper than Costco|open on Saturday|in bulk please|x 10|2%|with lids|for diabetics|broken bag last time|for my Rancilio|kosher|抹茶|by Jan 15|12/31|by the 5th|🙏".split("|");
 
 type Fail = (q: string, what: string) => void;
 function lostWords(searches: string[], fail: Fail): { searches: number; messages: number; lost: number } {
@@ -270,7 +279,7 @@ function generated(fail: Fail): string[] {
     for (const more of LEFTOVERS) {
       const q = `${plain.toLowerCase()} ${more}`;
       made.push(q);
-      if (askProduct(p, q).question !== q) fail(q, "isn't sent as typed");
+      if (!askProduct(p, q).question.startsWith(q)) fail(q, "isn't sent as typed");
     }
     for (const more of ["for 300 people", "without shells", "every week", "by Friday", "and rice", "price"]) run(`${plain.toLowerCase()} ${more}`, p, false);
     // Two things, or two amounts, are never split up.
@@ -304,7 +313,7 @@ function generated(fail: Fail): string[] {
 /** One line for each thing that's wrong. Empty when the search does what it should. */
 export function check(): { cases: number; messages: number; lost: number; wrong: string[] } {
   const wrong: string[] = [];
-  const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...UNLISTED];
+  const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...UNLISTED];
   const note = (q: string, what: string) => wrong.push(`“${q}”: ${what}`);
   const made = generated(note);
   const words = lostWords([...all.map(({ q }) => q).filter((q) => q.trim()), ...made], note);

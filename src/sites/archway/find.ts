@@ -420,7 +420,7 @@ function goodsLeads(typed: string, all: string[]): Lead[] {
   if (printable && printed && meant.every((w) => PRINT.has(w) || PACKAGING_WORDS.has(w) || CUPS.has(w) || CUPS.has(`${w}s`) || w === "name")) return [print];
   if (partner) {
     const ask = askPartner(partner, typed);
-    leads.push(ask.question === typed ? { ...own(typed), ask } : { title: partner, action: "Ask what we carry", ask });
+    leads.push(ask.question.startsWith(typed) ? { ...own(typed), ask } : { title: partner, action: "Ask what we carry", ask });
   } else leads.push(own(typed));
   if (printable) leads.splice(printed ? 0 : leads.length, 0, print);
   return leads;
@@ -466,9 +466,14 @@ const USE = /^(.*?\S)\s+(?:for|to use (?:in|with|for)|to go with|that works? (?:
 /** One thing with "and" in its name. */
 const PAIRS = /\b(cookies?|half|harney|shaved ice|peanut butter) (?:and|&|n) (?=cream|half|sons|jelly)/gi;
 
+const MONTH = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+const DATES = new RegExp(`(?:\\b(?:by|on|before|after|for|until)\\s+)?(?:\\bthe\\s+)?(?:\\b(?:${MONTH})\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?!\\s*(?:lb|oz|kg|gal|case|box|bag|bottle))|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:${MONTH})\\b|\\b\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b(?!\\s*(?:lb|oz|kg|gal|pound|ounce))|\\b\\d{1,2}(?:st|nd|rd|th)\\b)`, "gi");
+
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(query: string, typed = query.trim()): Found {
-  const raw = visible(query).replace(/\s+/g, " ").trim();
+  const said = visible(query).replace(/\s+/g, " ").trim();
+  // "Jan 15" and "12/31" are days, never a size or a count.
+  const raw = said.replace(DATES, " ").replace(/\s+/g, " ").trim() || said;
   if (!raw) return { items: PRODUCTS, related: [], leads: [] };
   if (!/[\p{L}\p{N}]/u.test(raw)) return { items: [], related: [], leads: [], unread: true };
   if (ALL_OF_IT.test(raw.toLowerCase().replace(/[?.!]+$/, ""))) return { items: PRODUCTS, related: [], leads: [] };
@@ -668,7 +673,7 @@ export function find(query: string, typed = query.trim()): Found {
   // One search, one message: several parts of it can each ask to send it.
   const sent = new Set<string>();
   const once = leads.filter((lead) => {
-    const same = lead.ask ? (lead.ask.question === typed ? typed : JSON.stringify(lead.ask)) : `${lead.to}`;
+    const same = lead.ask ? (lead.ask.question.startsWith(typed) ? typed : JSON.stringify(lead.ask)) : `${lead.to}`;
     return !sent.has(same) && sent.add(same);
   });
 
