@@ -203,8 +203,8 @@ function turnedNames(items: Item[]): RegExp[] {
   let all = turned.get(items);
   if (!all) {
     const pairs = new Set(["spare rib", "back rib", "pig ear", "corn ear", "hot dog", "corn dog"]);
-    for (const { name } of items) {
-      const words = name.toLowerCase().match(/[a-z]+/g) ?? [];
+    for (const item of items) {
+      const words = fullName(item).toLowerCase().match(/[a-z]+/g) ?? [];
       words.forEach((word, i) => {
         // "Drop Knock Out" is one run of them, and "Juicy" goes with it
         if (!turns(word) || turns(words[i + 1] ?? "")) return;
