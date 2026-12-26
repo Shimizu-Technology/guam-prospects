@@ -105,7 +105,7 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         title={ask.title}
         about={ask.about}
         question={ask.question}
-        contact={{ label: COMPANY, email: EMAIL, phone: "+1 671-646-7072" }}
+        contact={{ label: COMPANY, email: ask.to ?? EMAIL, phone: "+1 671-646-7072" }}
         onClose={onClose}
       />
     </div>

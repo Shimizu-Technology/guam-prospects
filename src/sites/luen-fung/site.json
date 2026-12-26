@@ -16,7 +16,7 @@
     "trimYellow": "#F6E9A6"
   },
   "imagery": {
-    "hero": { "image": "wordmark", "alt": "Luen Fung Enterprises", "sizes": "(min-width: 900px) 620px, 330px" }
+    "hero": { "image": "wordmark", "alt": "Luen Fung Enterprises", "sizes": "(min-width: 760px) 620px, 100vw" }
   },
   "signatureMoment": {
     "heading": "Read it off the truck",

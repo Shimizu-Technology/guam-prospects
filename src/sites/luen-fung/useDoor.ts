@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useNavigationType } from "react-router";
-import { holdDoor, runDoor, runTime, type DoorParts } from "./door";
+import { course, holdDoor, runDoor, runTime, type DoorParts } from "./door";
 import { BASE } from "./facts";
 
 /** Where each visit was scrolled to when the door last moved, so Back and Forward return to the same place. */
@@ -104,32 +104,33 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
    */
   function hold(
     el: Elements,
-    at: { top: number; height: number; now: number; then: number; cargo: [from: number, to: number]; drop?: number },
+    at: {
+      top: number;
+      height: number;
+      now: number;
+      then: number;
+      cargo: [from: number, to: number];
+      drop?: number;
+      /** How far along the page is at each step, where it has to keep time with the door. */
+      steps?: number[];
+    },
     time: number
   ): { door: DoorParts; tidy: () => void } {
     const { top, height, now, then } = at;
     const rail = high(el.bar);
     el.stage.style.cssText = `height:${window.innerHeight}px;overflow:clip`;
     window.scrollTo({ top: 0, behavior: "instant" });
-    const slide: KeyframeAnimationOptions = {
-      duration: Math.min(300, time),
-      easing: "cubic-bezier(0.3, 0.7, 0.3, 1)",
-      fill: "both",
-    };
-    const moves = [
-      el.page.animate([{ transform: `translateY(${-now}px)` }, { transform: `translateY(${-then}px)` }], slide),
-    ];
+    const slide: KeyframeAnimationOptions = at.steps
+      ? { duration: time, easing: "linear", fill: "both" }
+      : { duration: Math.min(300, time), easing: "cubic-bezier(0.3, 0.7, 0.3, 1)", fill: "both" };
+    const between = (a: number, b: number) =>
+      (at.steps ?? [0, 1]).map((p) => ({ transform: `translateY(${(a + (b - a) * p).toFixed(2)}px)` }));
+    const moves = [el.page.animate(between(-now, -then), slide)];
     el.box.style.overflow = "clip";
     if (el.cargo) {
       const own = top + rail;
       moves.push(
-        el.cargo.animate(
-          [
-            { transform: `translateY(${at.cargo[0] - own + now}px)` },
-            { transform: `translateY(${at.cargo[1] - own + then}px)` },
-          ],
-          slide
-        )
+        el.cargo.animate(between(at.cargo[0] - own + now, at.cargo[1] - own + then), slide)
       );
     }
     el.bumper.dataset.moving = "";
@@ -195,9 +196,11 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
 
     const ends = up ? top + rail - to : seenAt.cargo;
     const starts = turned && Math.abs(seenAt.cargo - ends) < window.innerHeight ? seenAt.cargo : ends;
+    // Opening from further down, the page comes down only as fast as the door goes up, so the rail never drops.
+    const steps = up && then < now && start < 1 ? course(up, start).map((p) => Math.min(1, Math.max(0, (p - start) / (1 - start)))) : undefined;
     const { door, tidy } = hold(
       el,
-      { top, height, now, then, cargo: [starts, ends], drop: turned?.drop },
+      { top, height, now, then, cargo: [starts, ends], drop: turned?.drop, steps },
       runTime(up, start)
     );
     const stop = runDoor(door, up, start, () => {
@@ -228,7 +231,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     // Typing with a phone keyboard up: bring the results just past the name, to the top of what's left of the screen.
     const small = matchMedia("(pointer: coarse)").matches || window.innerHeight < 620;
     swing(open, (top, from) =>
-      cameBack ? (leftAt.get(key) ?? 0) : open && home ? (small ? top + 6 : Math.min(from, top)) : 0
+      cameBack ? (leftAt.get(key) ?? 0) : !open ? 0 : home && small ? top + 6 : Math.min(from, top)
     );
     // `swing` only reads refs, so it's the same whichever render it came from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -276,6 +279,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     };
   }
 
+  /** The hand is off it, however that came about. */
   function letGo() {
     const held = pull.current;
     pull.current = null;
@@ -297,25 +301,36 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     onPointerDown: (e: PointerEvent<HTMLElement>) => {
       pulled.current = false;
       if (e.button !== 0 || !e.isPrimary) return;
-      pull.current = { y: e.clientY, trail: [] };
+      pull.current = { y: e.clientY, trail: [{ y: e.clientY, t: e.timeStamp }] };
+      // From here on every move and the release come to the handle, wherever the pointer gets to.
+      if (e.currentTarget.isConnected) e.currentTarget.setPointerCapture(e.pointerId);
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       const held = pull.current;
       if (!held || !e.isPrimary) return;
+      // Nothing is pressed, so the release was missed: it isn't being held.
+      if (e.buttons === 0) return letGo();
       if (!held.door) {
         if (Math.abs(e.clientY - held.y) < 7) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
         pulled.current = true;
         // From here the door moves with the hand, so it doesn't jump the few pixels it took to be sure.
         held.y += Math.sign(e.clientY - held.y) * 7;
         take(held);
       }
       if (!held.door) return;
-      held.trail = [...held.trail.filter((p) => e.timeStamp - p.t < 90), { y: e.clientY, t: e.timeStamp }];
+      const lately = held.trail.filter((p) => e.timeStamp - p.t < 90);
+      held.trail = [...(lately.length > 0 ? lately : held.trail.slice(-1)), { y: e.clientY, t: e.timeStamp }];
       held.door.set(held.door.from - (e.clientY - held.y) / held.door.height);
     },
-    onPointerUp: letGo,
+    onPointerUp: (e: PointerEvent<HTMLElement>) => {
+      // Pressed, thought better of it, and slid off before letting go. That isn't a press.
+      const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+      if (pull.current && !pull.current.door && (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom))
+        pulled.current = true;
+      letGo();
+    },
     onPointerCancel: letGo,
+    onLostPointerCapture: letGo,
     onClick: (e: MouseEvent<HTMLElement>) => {
       if (pulled.current && e.detail > 0) {
         // The end of a pull, not a press.

@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { PRODUCE } from "./facts";
 import type { Found } from "./find";
 import { allSay } from "./needs";
 import { readPack, soldBy, spellOut } from "./plain";
@@ -8,13 +9,15 @@ export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
+  /** Where it goes, if not to the main office. */
+  to?: string;
 }
 
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
 export const useAsk = () => useContext(AskContext);
 
 /** What was typed, as far as the message needs it. */
-type Asked = Pick<Found, "thing" | "sentence" | "needs" | "exact" | "office">;
+type Asked = Pick<Found, "thing" | "sentence" | "needs" | "exact" | "office" | "several">;
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ended = (s: string) => (/[?.!]$/.test(s) ? s : `${s}.`);
@@ -44,10 +47,16 @@ export function askAbout(item: CatalogItem, asked?: Asked, typed = ""): Ask {
 }
 
 /** About something the list didn't answer. A whole sentence is said once, as it was typed. */
-export function askIfCarried({ thing, sentence, needs, office }: Asked, typed: string): Ask {
+export function askIfCarried({ thing, sentence, needs, office, several }: Asked, typed: string): Ask {
   const said = capital(typed.trim());
   const need = needs.length > 0 ? ` I need it to be ${allSay(needs)}, and I couldn’t find one on your list that says so.` : "";
   if (office) return { title: "Ask us", about: [["About", "Something not on the product list"]], question: ended(said) };
+  if (several)
+    return {
+      title: "Ask about all of it",
+      about: [["Looking for", typed.trim()]],
+      question: "Which of these do you have in stock, and what are the prices?",
+    };
   if (sentence) return { title: "Ask us", about: [["Looking for", thing]], question: `${ended(said)}${need || " I couldn’t match it on your product list."}` };
   return {
     title: "Do you carry it?",
@@ -56,8 +65,15 @@ export function askIfCarried({ thing, sentence, needs, office }: Asked, typed: s
   };
 }
 
-export const ASK_PRODUCE: Ask = {
+/** About the chilled produce, which the list leaves out. It goes to their produce address. */
+export const askProduce = (typed: string): Ask => ({
   title: "Ask about fruit and vegetables",
-  about: [["About", "Chilled fruits and vegetables"]],
-  question: "Which chilled fruits and vegetables do you have, and how are they packed?",
-};
+  about: [
+    ["About", "Chilled fruits and vegetables"],
+    ...(typed ? [["Looking for", typed] satisfies [string, string]] : []),
+  ],
+  question: typed
+    ? "Do you have this chilled, and how is it packed?"
+    : "Which chilled fruits and vegetables do you have, and how are they packed?",
+  to: PRODUCE,
+});

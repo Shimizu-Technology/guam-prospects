@@ -4,6 +4,7 @@ export const COMPANY = "Luen Fung Enterprises";
 export const PHONE = "+1 671-646-7072";
 export const TEL = "tel:+16716467072";
 export const EMAIL = "main@luenfungent.com";
+export const PRODUCE = "produce@luenfungent.com";
 export const ADDRESS = ["177 Tun Juan Rivera Way", "Tamuning, GU 96913"] as const;
 export const MAP =
   "https://www.google.com/maps/search/?api=1&query=177%20Tun%20Juan%20Rivera%20Way%20Tamuning%20GU%2096913";
@@ -11,14 +12,14 @@ export const MAP =
 export const EMAILS = [
   { label: "General", address: EMAIL },
   { label: "Retail sales", address: "sales@luenfungent.com" },
-  { label: "Produce", address: "produce@luenfungent.com" },
+  { label: "Produce", address: PRODUCE },
   { label: "Accounting", address: "accounting@luenfungent.com" },
 ] as const;
 
-export const PLACES_THEY_ARE = [
+/** The two on Guam. Nothing is published about what the Saipan one does. */
+export const ON_GUAM = [
   { name: "Tamuning main office", what: "General inquiries and purchases" },
   { name: "Harmon distribution center", what: "Franchise produce and ice cream" },
-  { name: "Saipan location", what: "" },
 ] as const;
 
 export const HOURS = [

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { ADDRESS, BASE, EMAILS, HOURS, MAP, PHONE, PLACES_THEY_ARE, TEL, openNow } from "./facts";
+import { ADDRESS, BASE, EMAILS, HOURS, MAP, ON_GUAM, PHONE, TEL, openNow } from "./facts";
 import { Painted } from "./Painted";
 import meta from "./catalog-meta.json";
 
@@ -140,12 +140,12 @@ export function AboutPage() {
       </section>
       <section className="lf-three" aria-labelledby="lf-three-title">
         <div className="lf-wrap">
-          <h2 id="lf-three-title">Three locations</h2>
+          <h2 id="lf-three-title">Two locations on Guam, one on Saipan</h2>
           <ul>
-            {PLACES_THEY_ARE.map((p) => (
+            {ON_GUAM.map((p) => (
               <li key={p.name}>
                 <h3>{p.name}</h3>
-                {p.what && <p>{p.what}</p>}
+                <p>{p.what}</p>
               </li>
             ))}
           </ul>
@@ -170,6 +170,7 @@ export function ContactPage() {
               <Painted word="number" />
               <span className="lf-sr">Call 646-7072</span>
             </a>
+            <p className="lf-lead">Our drivers deliver to restaurants and hotels all over Guam.</p>
             <p className="lf-lead">
               Off island, dial <a href={TEL}>{PHONE}</a>.
             </p>

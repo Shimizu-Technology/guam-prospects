@@ -687,6 +687,13 @@
   font-size: 1.5rem;
   overflow-wrap: anywhere;
 }
+.lf .lf-beside p {
+  max-width: 62ch;
+  margin-top: 6px;
+}
+.lf .lf-meant {
+  margin-top: 16px;
+}
 .lf .lf-beside .lf-lines {
   margin-top: 8px;
 }
@@ -764,7 +771,7 @@
 }
 .lf .lf-line {
   display: grid;
-  grid-template: "what pack" 1fr "foot ask" auto / 1fr auto;
+  grid-template: "what pack" 1fr "foot foot" auto / 1fr auto;
   gap: 0 14px;
   width: 100%;
   padding: 13px 2px 14px;
@@ -795,6 +802,7 @@
 }
 .lf .lf-line-pack {
   grid-area: pack;
+  justify-self: end;
   max-width: 128px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -803,16 +811,30 @@
   display: block;
   font: 400 1.25rem/1.15 var(--d-font-display);
 }
-.lf .lf-line-pack span {
+.lf .lf-line-pack > span,
+.lf .lf-line-read span {
   display: block;
   line-height: 1.35;
   color: var(--soft);
   font-size: 0.9375rem;
 }
+.lf .lf-line-sold {
+  grid-area: sold;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
 .lf .lf-line-foot {
   grid-area: foot;
-  align-self: end;
-  margin-top: 5px;
+  display: flex;
+  align-items: last baseline;
+  gap: 14px;
+  margin-top: 4px;
+}
+.lf .lf-line-whose {
+  flex: 1;
+  min-width: 0;
   color: var(--soft);
   font-size: 0.9375rem;
   font-stretch: 88%;
@@ -1295,7 +1317,16 @@
     margin-top: 4px;
   }
 }
+.lf .lf-tiny-only {
+  display: none;
+}
 @media (max-width: 359px) {
+  .lf .lf-tiny-hide {
+    display: none;
+  }
+  .lf .lf-tiny-only {
+    display: inline;
+  }
   .lf .lf-ground dl {
     font-size: 1rem;
   }
@@ -1347,9 +1378,15 @@
     min-height: 64px;
     padding-block: 5px 7px;
   }
+  .lf .lf-bar {
+    padding-block: 6px 8px;
+  }
+  .lf .lf-bar form {
+    row-gap: 3px;
+  }
   .lf .lf-bar label {
-    position: absolute;
-    clip-path: inset(50%);
+    font-size: 0.875rem;
+    line-height: 1.1;
   }
 }
 
@@ -1534,7 +1571,7 @@
   }
   .lf .lf-three ul {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 28px;
   }
   .lf .lf-details-grid {
@@ -1572,15 +1609,17 @@
 }
 @media (min-width: 1000px) {
   .lf .lf-line {
-    grid-template: "what brand pack no ask" auto / minmax(0, 1fr) 10rem 10.25rem 4.75rem 3.25rem;
+    /* The pack leads, as on an order sheet, so it's always right beside the name it belongs to. */
+    grid-template: "pack sold what brand no ask" auto / 9.75rem 5.5rem minmax(0, 1fr) 12rem 4.75rem 3.25rem;
     align-items: baseline;
-    gap: 20px;
+    gap: 16px;
     padding: 14px 6px;
   }
   .lf .lf-line-name {
     font-size: 1.1875rem;
   }
-  .lf .lf-line-foot {
+  .lf .lf-line-foot,
+  .lf .lf-line-whose {
     display: contents;
   }
   .lf .lf-line-brand {
@@ -1593,13 +1632,19 @@
     content: none;
   }
   .lf .lf-line-pack {
+    justify-self: start;
     max-width: none;
     text-align: left;
   }
-  .lf .lf-line-pack span {
+  .lf .lf-line-sold {
+    align-self: baseline;
+    justify-self: start;
+    font-size: 1rem;
+  }
+  .lf .lf-line-read span {
     display: inline-block;
   }
-  .lf .lf-line-pack span + span::before {
+  .lf .lf-line-read span + span::before {
     content: "\00a0· ";
     white-space: pre;
   }

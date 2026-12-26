@@ -147,7 +147,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
           <div className="lf-lintel">
             <i className="lf-lamp" />
             <Link to={BASE} className="lf-name" aria-label={`${COMPANY}, home`}>
-              <Wordmark sizes="(min-width: 760px) 620px, 330px" />
+              <Wordmark sizes="(min-width: 760px) 620px, 100vw" />
             </Link>
             <i className="lf-lamp" />
           </div>
@@ -159,7 +159,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
             <div className="lf-bar" ref={truck.bar}>
               <form role="search" onSubmit={submit}>
                 <label htmlFor="lf-find">
-                  <Either first={open} one="Type an item" two="Tap a word, or type an item" />
+                  <Either first={open} one="Type an item" two={<>Tap a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></>} />
                 </label>
                 <span className="lf-placard">
                   <input

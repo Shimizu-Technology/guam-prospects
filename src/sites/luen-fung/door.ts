@@ -147,13 +147,17 @@ function hang(
   };
 }
 
+/** Where the door is at each step of a run, 0 shut to 1 open. */
+export function course(up: boolean, from: number): number[] {
+  const frames = Math.round((runTime(up, from) / 1000) * PER_SECOND);
+  return Array.from({ length: frames + 1 }, (_, i) => (up ? from + (1 - from) * lifted(i / frames) : from * dropped(i / frames)));
+}
+
 /** Runs the door up or down from where it is, 0 shut to 1 open. Returns a function that clears it away and says how far it had got. */
 export function runDoor(parts: DoorParts, up: boolean, from: number, onDone: () => void): () => number {
   const duration = runTime(up, from);
-  const frames = Math.round((duration / 1000) * PER_SECOND);
-  const at = Array.from({ length: frames + 1 }, (_, i) =>
-    up ? from + (1 - from) * lifted(i / frames) : from * dropped(i / frames)
-  );
+  const at = course(up, from);
+  const frames = at.length - 1;
   const { running, clear } = hang(parts, at, duration);
   const last = running[running.length - 1];
   const stop = () => {

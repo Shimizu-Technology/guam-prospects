@@ -302,6 +302,7 @@ const SAME: Names[] = [
   [/^DRINKING WATER/, "bottled water, spring water"],
   [/^COCOA MIX|HOT COCOA/, "hot chocolate, cocoa, hot cocoa mix"],
   [/^ASSORTED JAM/, "jam, jelly, jam packets, jelly packets"],
+  [/^NUTS |^ALMONDS /, "nuts"],
   [/^PEANUT BUTTER|^SIMPLY GROUND/, "peanut butter"],
   [/^SEASONING.*GRAVY/, "gravy packet, gravy"],
   [/^(KETCHUP|SAUCE|DRESSING|SOY|SUGAR|SPICE|CREAMER|PICKLED|BUTTER).*\bP\.?C\b|PACKET|TOWELETTE/, "packet, single serve"],

@@ -73,12 +73,15 @@ export function readPack({ packSize: pack, description }: Pick<CatalogItem, "pac
 }
 
 /** How a line is sold. "EA" on a 25 lb bag is the bag, so its price is the price of the pack that's listed. */
-const SOLD_BY: Record<string, { says: string; price: string }> = {
+const SOLD_BY: Record<string, { says: string; price: string; row?: string }> = {
   CS: { says: "by the case", price: "per case" },
   LB: { says: "by the pound", price: "per pound" },
   BOX: { says: "by the box", price: "per box" },
   DZN: { says: "by the dozen", price: "per dozen" },
-  EA: { says: "each (EA)", price: "for the pack listed" },
+  EA: { says: "each (EA)", price: "for the pack listed", row: "each" },
   EACH: { says: "each", price: "for the pack listed" },
 };
-export const soldBy = (uom: string) => SOLD_BY[uom] ?? { says: uom, price: "for the pack listed" };
+export const soldBy = (uom: string) => {
+  const sold = SOLD_BY[uom] ?? { says: uom, price: "for the pack listed" };
+  return { ...sold, row: sold.row ?? sold.says };
+};

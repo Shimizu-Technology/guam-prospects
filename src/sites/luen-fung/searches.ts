@@ -430,6 +430,7 @@ const ROUND_5: Search[] = [
   ["chili with beans", /^CHILI WITH BEANS/, { n: 1 }],
   ["chili with beans 1 gal", /^CHILI WITH BEANS/, { says: /^This one doesn’t come in 1 gal\.$/ }],
   ["454 g", /1 LB|16 ?OZ|454/, { every: /1 ?LB|16 ?OZ|454|16-OZ|453/i }],
+  ["nuts", /^(NUTS|ALMONDS)/, { every: /^(NUTS|ALMONDS)/, n: 4 }],
   ["ct", null],
   ["n/g", null],
   ["---", null],

@@ -204,7 +204,7 @@ function takeApart(typed: string): Asked {
     says: `#${n}`,
     kind: "pack",
     weight: 5,
-    met: (r, line) => yes(new RegExp(`#${n}(?!\\d)|/${n}#`).test(line.packSize) || new RegExp(`#${n}(?!\\d)`).test(line.description)),
+    met: (_r, line) => yes(new RegExp(`#${n}(?!\\d)|/${n}#`).test(line.packSize) || new RegExp(`#${n}(?!\\d)`).test(line.description)),
     not: [`comes in #${n}`, `doesn’t come in #${n}`],
   }));
   take(RUN, (_, run = "", unit) => runPart(run, typeof unit === "string" ? unit : ""));
@@ -510,7 +510,7 @@ const SHELVES: [RegExp, PlaceId, string?][] = [
   [/^snacks?$/, "dry", "snacks"],
   [/^spices?$/, "dry", "spices"],
   [/^(drinks?|beverages?)$/, "dry", "drinks"],
-  [/^(nuts?|dried goods)$/, "dry", "dried"],
+  [/^dried goods$/, "dry", "dried"],
 ];
 function shelf(all: Line[], typed: string): Line[] | null {
   const [, id, kindId] = SHELVES.find(([is]) => is.test(typed)) ?? [];
