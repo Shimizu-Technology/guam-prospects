@@ -31,14 +31,14 @@
   },
   "signatureMoment": {
     "name": "The gap on the shelf",
-    "description": "Write what ran out on the yellow tag. The lights drop everywhere but the gap. If it is one of the eleven featured items, a plain version slides forward from the back of the shelf. If not, the gap stays and the tag becomes the question: Do you carry it? With reduced motion each state is simply there."
+    "description": "Write what ran out on the yellow tag. The lights drop everywhere but the gap. If it is one of the eleven featured items, a plain version slides forward from the back of the shelf. If not, the gap stays and the tag answers from what the company publishes, or takes the question as it is written. With reduced motion each state is simply there."
   },
   "system": {
     "name": "Shelves, price rails and yellow tags",
     "elements": [
       "A modeled and lit shelf of unbranded goods, drawn from code in art/",
       "Brand names standing on price rails beside plain versions of the featured items",
-      "Featured items as facings on a store unit, each row ending in a gap to ask about",
+      "Featured items as facings on a store unit, each shelf ending in one yellow strip to ask about more",
       "Opening hours as cartons: five tall, one short, and a gap for Sunday"
     ]
   }

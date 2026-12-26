@@ -1,3 +1,5 @@
+import { fold } from "../../kit/search.ts";
+
 /** The words a request is made of, sorted by what each one does. Anything on none of these lists is kept, never guessed at. */
 
 const list = (words: string) => new Set(words.trim().split(/\s+/));
@@ -16,119 +18,190 @@ export const FILLER_PHRASES = [
 export const NEUTRAL = list("and or plus with by from size sizes sized flavor flavors flavored flavour flavoured brand brands product products item items kind kinds type types can cans tin tins bottle bottles btl btls pack packs package packages each per case cases come comes anything something everything other");
 
 export const TIME = list(
-  "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till by before after on at every next this last through between holiday holidays christmas thanksgiving january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",
+  "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till til by before after on at every next this last through between holiday holidays christmas thanksgiving january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",
 );
 const VILLAGES = list(
-  "guam tumon tamuning dededo yigo mangilao barrigada hagatna agana sinajana chalan pago ordot asan maina piti agat santa rita sumay talofofo inarajan inalahan merizo malesso umatac humatak yona mongmong toto maite harmon anderson andersen afb malojloj ipan nimitz base navy naval airport gpo micronesia",
+  "guam tumon tamuning dededo yigo mangilao barrigada hagatna agana sinajana chalan pago ordot asan maina piti agat santa rita sumay talofofo inarajan inalahan merizo malesso umatac humatak yona mongmong toto maite harmon anderson andersen afb malojloj ipan nimitz base navy naval airport gpo",
 );
-const SAIPAN = list("saipan garapan susupe cnmi capitol kagman");
+const SAIPAN = list("saipan garapan susupe cnmi capitol kagman kanoa roque tanapag koblerville dandan oleai gualo marpi");
 const EXPORTS = list("chuuk kosrae pohnpei");
-const ELSEWHERE = list("rota tinian palau koror yap majuro marshall marshalls kwajalein fsm hawaii honolulu manila philippines japan korea australia usa mainland island islands");
+const ELSEWHERE = list("rota tinian palau koror yap majuro marshall marshalls kwajalein fsm hawaii honolulu manila philippines japan korea australia usa mainland island islands micronesia");
 export const isPlace = (word: string) => VILLAGES.has(word) || SAIPAN.has(word) || EXPORTS.has(word) || ELSEWHERE.has(word);
+
+/** Which of our two islands they named, by its own name or a village's. */
+const ON_SAIPAN = /\b(?:saipan|garapan|susupe|cnmi|capitol hill|navy hill|kagman|chalan (?:kanoa|piao|laulau)|san (?:roque|vicente|antonio|jose)|as lito|tanapag|koblerville|dandan|oleai|gualo rai|marpi)\b/g;
+const ON_GUAM = new RegExp(`\\b(?:${[...VILLAGES].filter((v) => !["chalan", "pago", "santa", "rita", "base", "navy", "naval", "airport", "gpo", "toto", "anderson"].includes(v)).join("|")}|chalan pago|santa rita|micronesia mall)\\b`);
+export function officeFor(typed: string): "guam" | "saipan" | undefined {
+  const text = fold(typed);
+  const rest = text.replace(ON_SAIPAN, " ");
+  const guam = ON_GUAM.test(rest);
+  return rest !== text ? (guam ? undefined : "saipan") : guam ? "guam" : undefined;
+}
 
 /** Ordinary words of a sentence. Next to an item's name they don't change which item it is; "brush" would. */
 const SENTENCE = list(
-  "my our your his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
+  "my our your ur stuff thing things his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
     "every all both another different same cheap cheaper cheapest best much many more most less few enough what whats which who whose where wheres when whens why how hows was be been am did done doing could would should will shall might must let lets know ask asking tell say said see give gimme send bring sent call email text fax number phone telephone contact talk speak person someone anyone people guests kids family friend friends " +
-    "party parties event events wedding fiesta funeral picnic catering caterer restaurant restaurants hotel hotels store stores shop shops cafe bakery market markets school schools kitchen church office offices home house customer customers staff boss manager business wholesale retail discount discounts deal deals sale sales special specials promo promotion sample samples " +
+    "party parties event events wedding fiesta funeral picnic catering caterer restaurant restaurants hotel hotels store stores shop shops cafe bakery market markets school schools kitchen church office offices home house customer customers staff boss hold holds holding reserve reserved manager business wholesale retail discount discounts deal deals sale sales special specials promo promotion sample samples " +
     "price prices pricing priced cost costs fee fees charge charges free quote invoice invoices bill tax pay paying payment cash check cheque card credit terms term net account accounts open minimum minimums min maximum max limit available availability left inside large " +
     "contain contains containing made make makes expire expires expiration expired date dates last lasts keep keeps ship ships shipping shipped shipment export exports deliver delivers delivering delivery deliveries delivered pickup pick closed close closes closing opening opens hours address location located directions job jobs hiring hire rep reps representative salesman catalog catalogue list lists merchandising merchandiser merchandisers sampling demo demos walk walkin emergency " +
-    "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if",
+    "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if " +
+    "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total",
 );
-export const DIET = list("halal kosher vegan vegetarian organic gluten allergy allergies allergic allergen allergens ingredient ingredients nutrition msg contain contains preservatives preservative");
-export const isContext = (word: string) => SENTENCE.has(word) || TIME.has(word) || DIET.has(word) || isPlace(word);
+/** Foods to leave out, and who a food is safe for, are the kit's to read (`dietRequest`). These are the other things a label prints and we don't. */
+const LABEL = list("organic ingredient ingredients nutrition calorie calories sodium caffeine cholesterol unsweetened sweetened halal kosher vegan vegetarian gluten allergy allergies allergic allergen allergens msg");
+export const asksLabel = (typed: string) => /\b(?:organic|ingredients?|nutrition\w*|calories?|unsweetened|diet)\b|\b(?:sugar|salt|sodium|fat|caffeine|cholesterol)[ -]?free\b|\b(?:no|low|less|zero|without|reduced|non)[ -](?:added )?(?:sugar|salt|sodium|fat|caffeine|cholesterol)\b|\bdecaf\w*\b/i.test(typed);
+export const isContext = (word: string) => SENTENCE.has(word) || TIME.has(word) || LABEL.has(word) || isPlace(word);
 export const NEGATIONS = list("no not without except minus dont excluding wo");
 export const QUESTION = /^(?:(?:hi|hello|hey|yo|hafa adai|h[aå]fa adai|good (?:morning|afternoon|evening))\b[\s,!.]*)*(?:do|does|did|can|could|would|will|is|are|have|has|how|hows|what|whats|what['’]s|when|where|wheres|where['’]s|which|who|why)\b/i;
-export const GREETING = /^\s*(?:hi|hello|hey|yo|h[aå]fa adai|good (?:morning|afternoon|evening))\b/i;
-
-/** "need 5 cases by Friday", "please call me about rice", "deliver to Merizo": already asks for something. */
-export const REQUEST = /\b(?:i|we|i['’]?m|we['’]?re|i['’]?d|we['’]?d|need|needs|want|wants|please|pls|looking for|ran out|run out|running (?:low|out))\b|^\W*(?:order|get|buy|send|give|gimme|let|call|bring|deliver|ship|quote|hold|save|tell|check|add|cancel|out of|low on)\b/i;
 
 /** What Pacific Grocers publishes, said in answer to a question about it. */
 export interface Said {
   lead: string;
   more: string;
 }
+/** What they named, and when. */
+interface Asked {
+  has: (...words: string[]) => boolean;
+  typed: string;
+  /** Their own words said Saipan and not Guam, or the other way round. */
+  office: ReturnType<typeof officeFor>;
+  /** They want it shipped off Guam: "Chuuk", "the other islands", "Micronesia". */
+  abroad: boolean;
+  /** Nothing else was asked, so there's room to say all of it. */
+  alone: boolean;
+}
 interface Topic {
+  name: "deliver" | "export" | "pickup" | "address" | "contact" | "merchandising" | "sampling" | "hours";
   /** One of these makes it the question. */
   is: Set<string>;
   /** These may be in it too. Any other word, and we can't be sure what's being asked, so nothing is answered. */
   may: Set<string>;
-  say: (has: (word: string) => boolean, typed: string) => Said | null;
+  say: (asked: Asked) => Said;
 }
-const AROUND = "your youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible";
+const AROUND = "your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
 const REST = "Ask us the rest.";
-const HOURS: Said = { lead: "Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday.", more: "The same on Guam and Saipan. Call ahead on holidays." };
+const ISLANDS = "We export to Saipan, Chuuk, Kosrae and Pohnpei.";
+const GUAM_ADDRESS = "196 Juan C. Fejeran St., Barrigada, GU 96913.";
+const SAIPAN_MAIL = "PMB 717 Box 10000, Saipan, MP 96950.";
+
+const exporting = ({ has, typed, office }: Asked): Said => {
+  if (office === "saipan" && ![...EXPORTS].some((place) => has(place)) && !/\bislands\b/i.test(typed)) return { lead: ISLANDS, more: "By air cargo and by sea. Ask our Saipan office about delivery there." };
+  const elsewhere = [...ELSEWHERE].some((place) => !/^(?:islands?|micronesia)$/.test(place) && has(place));
+  return { lead: ISLANDS, more: `By air cargo and by sea. ${elsewhere ? "Ask us about anywhere else." : "Ask us for freight terms."}` };
+};
+const delivering = (asked: Asked): Said => {
+  const { has, typed } = asked;
+  if (asked.abroad || asked.office === "saipan") return exporting(asked);
+  // The published words are about local orders from a business, so a home is the office's to confirm.
+  if (has(...HOME)) return { lead: "“We charge NO delivery fees for all local orders.”", more: "That’s what we publish for Guam. Ask the office to confirm your address." };
+  const simple = !has("how", "much", "minimum", "minimums", "when", "what", "whats", "or", "time", "hours") && !/\d/.test(typed) && !namesTime(has);
+  const yes = simple && /^[^a-z]*(?:(?:hi|hello|hey|yo|hafa adai|good \w+)\b[\s,!.]*)*(?:do|can|could|will|would) (?:you|u|yall|you guys|you all)(?: guys| all| also| still| do| offer| have)* (?:free )?(?:deliver|delivery|deliveries)\b/i.test(typed);
+  return { lead: yes ? "Yes, free anywhere on Guam." : "Local delivery is free anywhere on Guam.", more: `Emergency runs included.${simple ? "" : ` ${REST}`}` };
+};
+const HOME = "home homes house houses apartment apartments condo residence residential residences doorstep door".split(" ");
 
 const TOPICS: Topic[] = [
   {
-    is: list("export exports exporting ship ships shipping shipment shipments"),
-    may: list(`${AROUND} air sea cargo ocean freight container containers cost costs fee fees price prices order orders minimum store restaurant hotel island islands off to`),
-    say: (has) => ([...VILLAGES].some((v) => v !== "micronesia" && has(v)) && ![...SAIPAN, ...EXPORTS].some(has) ? null : { lead: "We export to Saipan, Chuuk, Kosrae and Pohnpei.", more: [...ELSEWHERE].some(has) ? "Ask us about anywhere else." : "By air cargo and by sea." }),
-  },
-  {
+    name: "deliver",
     is: list("deliver delivers delivering delivery deliveries delivered"),
-    may: list(`${AROUND} free charge charges cost costs fee fees price prices minimum minimums order orders emergency emergencies rush same whole island wide islandwide local store stores restaurant restaurants hotel hotels shop business home house office village villages area south southern north northern go service services also still run runs truck trucks`),
-    say: (has, typed) => {
-      // Delivery is only published for Guam.
-      if ([...SAIPAN, ...EXPORTS, ...ELSEWHERE].some((place) => !place.startsWith("island") && has(place))) return null;
-      const simple = !["how", "much", "minimum", "minimums", "when", "what", "whats", "or"].some(has) && !/\d/.test(typed) && ![...TIME].some((word) => !NOT_TIMES.has(word) && has(word));
-      const yes = simple && /^[^a-z]*(?:(?:hi|hello|hey|yo|hafa adai|good \w+)\b[\s,!.]*)*(?:do|can|could|will|would) (?:you|u|yall|you guys|you all)(?: guys| all| also| still| do| offer| have)* (?:free )?(?:deliver|delivery|deliveries)\b/i.test(typed);
-      return { lead: yes ? "Yes, free anywhere on Guam." : "Local delivery is free anywhere on Guam.", more: `Emergency runs included.${simple ? "" : ` ${REST}`}` };
-    },
+    may: list(`${AROUND} ${HOME.join(" ")} free charge charges cost costs fee fees price prices minimum minimums order orders emergency emergencies rush same whole other outer nearby island islands wide islandwide local store stores restaurant restaurants hotel hotels shop business office village villages area south southern north northern go service services run runs truck trucks air sea off`),
+    say: delivering,
   },
   {
-    is: list("hours open opens opening openings close closes closed closing"),
-    may: list(`${AROUND} business office offices branch branches warehouse store shop still today late early now until usual regular normal`),
-    say: () => HOURS,
+    name: "export",
+    is: list("export exports exporting ship ships shipping shipment shipments freight"),
+    may: list(`${AROUND} other outer nearby air sea cargo ocean freight container containers cost costs fee fees price prices quote order orders minimum store restaurant hotel island islands off to`),
+    say: (asked) => (asked.office === "guam" && !asked.abroad ? delivering(asked) : exporting(asked)),
   },
   {
+    name: "pickup",
     is: list("pickup pick walk walkin walkins collect"),
-    may: list(`${AROUND} up in ins order orders myself customer customers welcome allowed warehouse store same come go by pickup`),
-    say: (has) => ([...SAIPAN, ...EXPORTS, ...ELSEWHERE].some(has) ? null : { lead: "Walk-in and pickup customers are welcome.", more: `At the Barrigada warehouse, 196 Juan C. Fejeran St. ${has("when") || [...TIME].some((word) => !NOT_TIMES.has(word) && has(word)) ? "Monday to Friday 8 am to 5 pm, Saturday 8 am to noon." : ""}`.trim() }),
+    may: list(`${AROUND} up in ins order orders myself customer customers welcome allowed warehouse store same come go by`),
+    say: ({ office, abroad }) => (office === "saipan" || abroad ? { lead: "", more: "" } : { lead: "Walk-in and pickup customers are welcome.", more: `Our Guam address is ${GUAM_ADDRESS}` }),
   },
   {
-    is: list("address addresses location locations located directions wheres where"),
-    may: list(`${AROUND} business office offices branch branches warehouse store shop building company place find mailing street exactly wheres`),
-    say: (has) =>
-      has("mailing") || [...SAIPAN].some(has)
-        ? { lead: "Saipan mail goes to PMB 717 Box 10000, Saipan, MP 96950.", more: "For directions, call (670) 288-1231." }
-        : [...EXPORTS, ...ELSEWHERE].some(has) ? null : { lead: "196 Juan C. Fejeran St., Barrigada, GU 96913.", more: "Walk-in and pickup customers are welcome." },
-  },
-  {
-    is: list("phone telephone number numbers contact fax email"),
-    may: list(`${AROUND} office offices branch call reach address business main warehouse store info information details`),
-    say: (has) => {
-      if (has("fax")) return { lead: "Guam (671) 649-6980. Saipan (670) 288-1239.", more: "Those are the fax numbers." };
-      if (has("email")) return { lead: "service@pacificgrocers.com", more: "That reaches our Guam office. For Saipan, call (670) 288-1231." };
-      return { lead: "Guam (671) 649-6978. Saipan (670) 288-1231.", more: "More numbers are under Hours and contact." };
+    name: "address",
+    is: list("address addresses location locations located directions wheres where mailing"),
+    may: list(`${AROUND} business office offices branch branches warehouse store shop building company place find mail street exactly`),
+    say: ({ office, abroad }) => {
+      if (abroad) return { lead: "", more: "" };
+      if (office === "saipan") return { lead: `Saipan mail goes to ${SAIPAN_MAIL}`, more: "For directions, call (670) 288-1231." };
+      if (office === "guam") return { lead: GUAM_ADDRESS, more: "That’s our Guam office." };
+      return { lead: `Guam: ${GUAM_ADDRESS}`, more: `Saipan mail: ${SAIPAN_MAIL}` };
     },
   },
   {
-    is: list("merchandising merchandise merchandiser merchandisers restocking"),
+    name: "contact",
+    is: list("phone telephone number numbers contact fax email"),
+    may: list(`${AROUND} office offices branch call reach address business main warehouse store info information details order orders ordering`),
+    say: ({ has, office }) => {
+      if (has("fax")) return office === "saipan" ? { lead: "Saipan fax: (670) 288-1239.", more: "" } : office === "guam" ? { lead: "Guam fax: (671) 649-6980.", more: "" } : { lead: "Guam (671) 649-6980. Saipan (670) 288-1239.", more: "Those are the fax numbers." };
+      if (has("email")) return office === "saipan" ? { lead: "Call Saipan on (670) 288-1231.", more: "That office lists no email." } : { lead: "service@pacificgrocers.com", more: "That reaches our Guam office. For Saipan, call (670) 288-1231." };
+      const more = "More numbers are under Hours and contact.";
+      return { lead: office === "saipan" ? "Saipan (670) 288-1231." : office === "guam" ? "Guam (671) 649-6978." : "Guam (671) 649-6978. Saipan (670) 288-1231.", more };
+    },
+  },
+  {
+    name: "merchandising",
+    is: list("merchandising merchandise merchandiser merchandisers restocking restock restocks"),
     may: list(`${AROUND} help support service services shelf shelves store supermarket have`),
     say: () => ({ lead: "Our merchandisers restock and organize the shelves that hold our goods.", more: "In local supermarkets. Ask us about yours." }),
   },
   {
+    name: "sampling",
     is: list("sampling samplings demos"),
     may: list(`${AROUND} food event events store in help support service services`),
     say: () => ({ lead: "Our marketing team sets up food sampling in the store.", more: "Ask us about yours." }),
   },
+  {
+    name: "hours",
+    is: list("hours open opens opening openings close closes closed closing sunday sundays"),
+    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new`),
+    say: ({ has, alone }) => {
+      const both = alone ? "The same on Guam and Saipan. Call ahead on holidays." : "";
+      if (has("sunday", "sundays", "sun")) return { lead: "Closed Sunday.", more: `Monday to Friday 8 am to 5 pm, Saturday 8 am to noon. ${both}` };
+      if (has("weekend", "weekends")) return { lead: "Saturday 8 am to noon, closed Sunday.", more: `Monday to Friday 8 am to 5 pm. ${both}` };
+      if (has("saturday", "saturdays", "sat")) return { lead: "Saturday 8 am to noon.", more: `Monday to Friday 8 am to 5 pm, closed Sunday. ${both}` };
+      if (has("holiday", "holidays", "christmas", "thanksgiving")) return { lead: "Call ahead on holidays.", more: "Our usual week, on Guam and Saipan: Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday." };
+      return { lead: "Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday.", more: both };
+    },
+  },
 ];
 /** On the time list for reading a sentence, but no time by themselves. */
 const NOT_TIMES = list("this on at by last every through between");
+const namesTime = (has: Asked["has"]) => has(...[...TIME].filter((word) => !NOT_TIMES.has(word)));
 
-/** The published answer, only when every word of the question is one we understand. `known` says yes to the words of a matched item. */
+/**
+ * The published answer, only when every word of the question is one we understand. Two questions in one get both
+ * answers. `known` says yes to the words of a matched item.
+ */
 export function publishedFor(words: readonly string[], typed: string, known: (word: string) => boolean): Said | null {
-  const has = (word: string) => words.includes(word);
-  for (const topic of TOPICS) {
-    if (!words.some((word) => topic.is.has(word))) continue;
-    if (["account", "accounts", "job", "jobs"].some(has)) continue;
-    if (!words.every((word) => topic.is.has(word) || topic.may.has(word) || FILLER.has(word) || TIME.has(word) || /^\d/.test(word) || isPlace(word) || known(word))) continue;
-    return topic.say(has, typed);
-  }
-  return null;
+  const has = (...some: string[]) => some.some((word) => words.includes(word));
+  let asked = TOPICS.filter((topic) => words.some((word) => topic.is.has(word)));
+  const names = (name: Topic["name"]) => asked.some((topic) => topic.name === name);
+  if (asked.length === 0 || has("account", "accounts", "job", "jobs")) return null;
+  // "Sunday" is a question about hours only beside another one: "pickup on Sunday", but not "need rice Sunday".
+  if (asked.length === 1 && names("hours") && !has("hours", "open", "opens", "opening", "openings", "close", "closes", "closed", "closing")) return null;
+  if (!words.every((word) => asked.some((topic) => topic.is.has(word) || topic.may.has(word)) || FILLER.has(word) || TIME.has(word) || /^\d/.test(word) || isPlace(word) || known(word))) return null;
+
+  // "Can I pick up on Saturday?" needs the hours too.
+  const hours = TOPICS.find((topic) => topic.name === "hours");
+  if (hours && names("pickup") && !names("hours") && (has("when", "time") || namesTime(has))) asked = [...asked, hours];
+  if (names("contact") && /\b(?:e-?mail|fax|phone|telephone)\s+(?:number\s+)?address/i.test(typed)) asked = asked.filter((topic) => topic.name !== "address");
+  if (names("pickup") || names("deliver")) asked = asked.filter((topic) => topic.name !== "address");
+  if (names("deliver")) asked = asked.filter((topic) => topic.name !== "export");
+  const first = (topic: Topic) => (topic.name === "hours" && has("sunday", "sundays", "sun") ? -1 : words.findIndex((word) => topic.is.has(word)));
+  const about: Asked = {
+    alone: asked.length === 1,
+    has,
+    typed,
+    office: officeFor(typed),
+    abroad: /\b(?:islands|(?:other|outer|nearby) island)\b|\bmicronesia\b(?! mall)/i.test(typed) || has(...EXPORTS, ...[...ELSEWHERE].filter((place) => !/^(?:islands?|micronesia)$/.test(place))),
+  };
+  const [lead, ...rest] = asked.sort((a, b) => first(a) - first(b)).map((topic) => topic.say(about)).filter((said) => said.lead);
+  if (!lead) return null;
+  return { lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ") };
 }
-export const namesSaipan = (words: readonly string[]) => words.some((word) => SAIPAN.has(word)) && !words.includes("guam");
 export const isTopic = (word: string) => TOPICS.some((topic) => topic.is.has(word));
 export const TOPIC_WORDS = TOPICS.flatMap((topic) => [...topic.is]);

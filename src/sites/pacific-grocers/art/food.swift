@@ -27,6 +27,21 @@ func slabOf(_ a: Float, _ b: Float, _ c: Float, _ h: Float, soft: Float) -> Int 
 }
 func plateUnder(_ r: Float) { let k = paint(0xf7f4ec, 0.16, spec: 0.06)
   lay(add(loft(r, r, r, [V2(r * 0.42, 0), V2(r * 0.36, -0.1), V2(r * 0.3, 0.1), V2(0.3, 1.2), V2(0, 1.45), V2(0.06, 1.62), V2(0.35, 1.6), V2(r * 0.26, 0.75), V2(r * 0.34, 0.5), V2(r - 0.01, 0.46)], segs: 128)), k, matrix_identity_float4x4) }
+/// Half a lemon, its cut face to the front.
+func halfLemon(_ t: simd_float4x4, _ s: Float) {
+  let peel = food(0xf5c81e, 0.32, spec: 0.05, bump: 0.12, scale: 5, mottle: 0.2), flesh = skinned("f-citrus", 0.24, bump: 0.1, scale: 2.4)
+  var pr: [V2] = []; for q in 0...14 { let g = Float.pi / 2 * Float(q) / 14; pr.append(V2(5 * (1 - sin(g)), 5 * (1 - cos(g)) * 0.9)) }; let up = t * spun(.pi / 2, X) * grown(V3(s, s, s)); lay(add(loft(5, 5, 5, pr, segs: 96)), peel, up)
+  var d = Mesh(); d.p = [V3(0, 0, 0)]; d.n = [Z]; d.uv = [V2(0.5, 0.5)]; for i in 0...96 { let a = 2 * Float.pi * Float(i) / 96; d.p.append(V3(cos(a) * 5, sin(a) * 5, 0)); d.n.append(Z); d.uv.append(V2(0.5 + cos(a) / 2, 0.5 - sin(a) / 2)) }; for i in 1...UInt32(96) { d.i += [0, i, i + 1] }; lay(add(d), flesh, t * moved(V3(0, 0, 4.5 * s)) * grown(V3(s, s, 1)))
+}
+func strawberry(_ t: simd_float4x4, _ s: Float = 1) {
+  let red = skinned("f-berry", 0.2, bump: 0.14, scale: 2.6), green = food(0x4a9a34, 0.42, bump: 0.05, scale: 2, mottle: 0.4), t = t * grown(V3(s, s, s))
+  let b = ball(72) { d in let taper = d.y < 0 ? pow(max(0, 1 - d.y * d.y), 0.12) : 1; let dip: Float = 1 - 0.12 * exp(-pow((1 - d.y) * 4, 2)); return V3(d.x * 2.9 * taper, d.y * 3.5, d.z * 2.7 * taper) * dip }
+  lay(b, red, t); for i in 0..<8 { lay(leaf(2.5, 1.1, curl: 0.9), green, t * moved(V3(0, 3.1, 0)) * spun(Float(i) * .pi / 4, Y) * spun(-0.12, Z)) }
+}
+func cherry(_ at: V3, lean: Float) {
+  let skin = food(0xc00f1f, 0.12, spec: 0.06, bump: 0.01, mottle: 0.35), c = ball(56) { d in let dip: Float = exp(-pow((1 - d.y) * 5, 2)); return d * (2.5 - 0.6 * dip) }
+  lay(c, skin, moved(at) * spun(0.2, X)); lay(add(loft(0.17, 0.17, 0.17, [V2(0, 0), V2(0, 5.6)], segs: 12)), food(0x5d7a24, 0.5), moved(at + V3(0, 1.8, 0)) * spun(lean, Z))
+}
 func herb(_ at: V3, _ s: Float, seed: Int) { var r = Random(seed); let greens = [food(0x3f8f2c, 0.5), food(0x5caa3a, 0.5), food(0x2d701f, 0.5)]
   for _ in 0..<16 { let l = leaf(1.1 * s, 0.75 * s, curl: 0.3 * s); lay(l, greens[Int(r.next() * 2.99)], moved(at + V3(r.range(-0.7, 0.7), r.range(0, 0.7), r.range(-0.5, 0.5)) * s) * spun(r.range(0, 6.28), Y) * spun(r.range(-0.2, 0.9), Z)) } }
 
@@ -65,13 +80,14 @@ func still(_ name: String) -> (win: V4, eye: V3) {
       switch [0, 1, 3, 2, 1, 0, 3, 1, 0, 2, 1, 3, 0, 1, 2, 3, 0, 1, 2, 0, 3, 1, 0, 2][i] { case 0, 2: lay(meat, beef, spin); case 1: lay(coin, carrot, spin * moved(V3(0, -0.1, 0))); default: lay(cube, potato, spin * moved(V3(0, -0.9, 0))) } }
     for _ in 0..<16 { let a = r.range(0, 6.28), t = sqrt(r.next()) * 7.6; lay(dot, pea, moved(V3(cos(a) * t, 7.5 + (1 - t / 7.6) * 1.8, sin(a) * t))) }
     return (V4(-11, 15.6, 11, -5), V3(0, 78, 100))
-  case "grapes":
-    let a = food(0x5b2088, 0.22, spec: 0.055, bump: 0.02, scale: 1.4, mottle: 0.45), b = food(0x7430a0, 0.24, spec: 0.055, bump: 0.02, scale: 1.4, mottle: 0.4), g = ball(48) { $0 * V3(1.55, 1.72, 1.55) }
-    for j in 0..<5 { let n = [6, 6, 5, 3, 2][j]; for i in 0..<n { for z in 0..<2 { let back: Float = z == 0 ? 0 : 1; let gx: Float = (Float(i) - Float(n - 1) / 2) * 2.7 + r.range(-0.25, 0.25) + back * 1.2; let gy: Float = 10.6 - Float(j) * 2.45 + r.range(-0.3, 0.3); let gz: Float = 0.9 - back * 2.2 + r.range(-0.3, 0.3); lay(g, (i + j + z) % 3 == 0 ? b : a, moved(V3(gx, gy, gz)) * spun(r.range(-0.5, 0.5), Z)) } } }
-    let cherry = food(0xb30d1c, 0.12, spec: 0.06, bump: 0.01, mottle: 0.35), c = ball(56) { d in let dip: Float = exp(-pow((1 - d.y) * 5, 2)); return d * (2.15 - 0.55 * dip) }; let stem = food(0x5d7a24, 0.5)
-    for (x, y, z) in [(Float(-6.4), Float(1.9), Float(3.2)), (-2.6, 1.3, 4.6), (6.3, 1.8, 3.4)] { lay(c, cherry, moved(V3(x, y, z)) * spun(0.2, X)); lay(add(loft(0.13, 0.13, 0.13, [V2(0, 0), V2(0, 5.4)], segs: 12)), stem, moved(V3(x, y + 1.6, z)) * spun(x < 0 ? -0.35 : 0.3, Z)) }
-    let green = food(0x3e8a30, 0.42, bump: 0.05, scale: 2, mottle: 0.4); for (x, a, t) in [(Float(-1), Float(2.8), Float(0.2)), (1, 0.35, 0.15), (0.4, 1.0, 0.3)] { lay(leaf(6.4, 4.2, curl: 1.2), green, moved(V3(x, 12.2, 1.2)) * spun(a, Z) * spun(t + 1.1, X)) }
-    return (V4(-9.6, 17.4, 9.6, -1.6), V3(0, 26, 120))
+  case "punch": // mixed fruit: half a lemon, a bunch of grapes, two strawberries and two cherries
+    let a = food(0x5b2088, 0.22, spec: 0.055, bump: 0.02, scale: 1.4, mottle: 0.45), b = food(0x7a35a8, 0.24, spec: 0.055, bump: 0.02, scale: 1.4, mottle: 0.4), g = ball(48) { $0 * V3(1.7, 1.85, 1.7) }
+    for j in 0..<4 { let n = [3, 4, 3, 2][j]; for i in 0..<n { for z in 0..<2 { let back = Float(z); lay(g, (i + j + z) % 3 == 0 ? b : a, moved(V3(5.4 + (Float(i) - Float(n - 1) / 2) * 2.9 + r.range(-0.2, 0.2) + back * 1.1, 14 - Float(j) * 2.7 + r.range(-0.2, 0.2), -1 - back * 2)) * spun(r.range(-0.5, 0.5), Z)) } } }
+    let green = food(0x3e8a30, 0.42, bump: 0.05, scale: 2, mottle: 0.4); for (x, a, t) in [(Float(4), Float(2.6), Float(0.2)), (6, 0.5, 0.15)] { lay(leaf(5.6, 3.6, curl: 1.2), green, moved(V3(x, 15.2, 0.6)) * spun(a, Z) * spun(t + 1.1, X)) }
+    halfLemon(moved(V3(-4.4, 10.6, -1)) * spun(0.16, Y) * spun(-0.2, X), 1.16)
+    strawberry(moved(V3(-5.6, 3.9, 5.4)) * spun(0.3, Z), 1.12); strawberry(moved(V3(1.2, 3.7, 6.4)) * spun(-0.2, Z), 1.12)
+    cherry(V3(6.6, 2.3, 5.4), lean: -0.3); cherry(V3(10, 2.4, 3.6), lean: 0.12)
+    return (V4(-11, 19.4, 13, -1.6), V3(0, 24, 120))
   case "melon":
     let rind = skinned("f-rind", 0.26, bump: 0.02), flesh = skinned("f-flesh", 0.34, bump: 0.16, scale: 2), skinGreen = food(0x2c7030, 0.3, mottle: 0.5)
     lay(ball(96) { $0 * V3(7.6, 7.0, 7.0) }, rind, moved(V3(0, 7.4, -5)) * spun(0.35, Z) * spun(0.4, X))
@@ -87,13 +103,8 @@ func still(_ name: String) -> (win: V4, eye: V3) {
     for (x, y, a, t) in [(Float(-1.2), Float(8.2), Float(2.35), Float(1.0)), (0.2, 7.6, 1.5, 0.9), (1.2, 8, 0.75, 1.2)] { lay(leaf(8.4, 3.4, curl: 1.6), green, moved(V3(x, y, -1)) * spun(a, Z) * spun(t, X)) }
     return (V4(-11, 17.4, 11, -1.4), V3(0, 22, 120))
   case "lemonade":
-    let peel = food(0xf5c81e, 0.32, spec: 0.05, bump: 0.12, scale: 5, mottle: 0.2), flesh = skinned("f-citrus", 0.24, bump: 0.1, scale: 2.4), red = skinned("f-berry", 0.2, bump: 0.14, scale: 2.6), green = food(0x4a9a34, 0.42, bump: 0.05, scale: 2, mottle: 0.4)
-    func half(_ t: simd_float4x4, _ s: Float) { var pr: [V2] = []; for q in 0...14 { let g = Float.pi / 2 * Float(q) / 14; pr.append(V2(5 * (1 - sin(g)), 5 * (1 - cos(g)) * 0.9)) }; let up = t * spun(.pi / 2, X) * grown(V3(s, s, s)); lay(add(loft(5, 5, 5, pr, segs: 96)), peel, up)
-      var d = Mesh(); d.p = [V3(0, 0, 0)]; d.n = [Z]; d.uv = [V2(0.5, 0.5)]; for i in 0...96 { let a = 2 * Float.pi * Float(i) / 96; d.p.append(V3(cos(a) * 5, sin(a) * 5, 0)); d.n.append(Z); d.uv.append(V2(0.5 + cos(a) / 2, 0.5 - sin(a) / 2)) }; for i in 1...UInt32(96) { d.i += [0, i, i + 1] }; lay(add(d), flesh, t * moved(V3(0, 0, 4.5 * s)) * grown(V3(s, s, 1))) }
-    let b = ball(72) { d in let taper = d.y < 0 ? pow(max(0, 1 - d.y * d.y), 0.12) : 1; let dip: Float = 1 - 0.12 * exp(-pow((1 - d.y) * 4, 2)); return V3(d.x * 2.9 * taper, d.y * 3.5, d.z * 2.7 * taper) * dip }
-    func straw(_ t: simd_float4x4) { lay(b, red, t); for i in 0..<8 { lay(leaf(2.5, 1.1, curl: 0.9), green, t * moved(V3(0, 3.1, 0)) * spun(Float(i) * .pi / 4, Y) * spun(-0.12, Z)) } }
-    half(moved(V3(-3.6, 11.4, -2)) * spun(-0.16, Y) * spun(-0.2, X), 1.12); half(moved(V3(5.6, 5.6, -1)) * spun(0.2, Y) * spun(-0.24, X), 0.94)
-    straw(moved(V3(-5.6, 4.0, 5)) * spun(0.32, Z)); straw(moved(V3(0.4, 3.4, 7)) * spun(-0.22, Z)); straw(moved(V3(5.4, 13, 0)) * spun(-0.5, Z)); return (V4(-11.6, 18.2, 11.6, -1.8), V3(0, 22, 120))
+    halfLemon(moved(V3(-3.6, 11.4, -2)) * spun(-0.16, Y) * spun(-0.2, X), 1.12); halfLemon(moved(V3(5.6, 5.6, -1)) * spun(0.2, Y) * spun(-0.24, X), 0.94)
+    strawberry(moved(V3(-5.6, 4.0, 5)) * spun(0.32, Z)); strawberry(moved(V3(0.4, 3.4, 7)) * spun(-0.22, Z)); strawberry(moved(V3(5.4, 13, 0)) * spun(-0.5, Z)); return (V4(-11.6, 18.2, 11.6, -1.8), V3(0, 22, 120))
   default: fatalError("no still life called \(name)") }
 }
 extension SIMD4 where Scalar == Float { var xyz: V3 { V3(x, y, z) } }

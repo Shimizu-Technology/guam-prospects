@@ -16,7 +16,7 @@ newer "$out/type.json" "$out/type" || "$out/type" "$out/type.json" \
 bin="$out/shelf-art"
 newer "$bin" goods.swift featured.swift food.swift main.swift || swiftc -O -swift-version 5 -o "$bin" goods.swift featured.swift food.swift main.swift
 # the food first, because the wrappers carry pictures of it
-newer "$out/food-lemonade.png" food.swift || "$bin" . "$out" "$out" 700 28 food:{vienna,chicken,treet,premium,potted,stew,grapes,melon,mango,lemonade}
+newer "$out/food-lemonade.png" food.swift || "$bin" . "$out" "$out" 700 28 food:{vienna,chicken,treet,premium,potted,stew,punch,melon,mango,lemonade}
 newer "$out/labels.bin" labels.mjs "$out"/food-*.png || node labels.mjs "$out"
 if [ $# -ge 3 ]; then "$bin" . "$out" "$out" "$@"; exit; fi
 "$bin" . "$out" "$out" 700 14 wide

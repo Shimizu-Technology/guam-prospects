@@ -241,6 +241,7 @@
     pointer-events: none;
   }
   & .pg-gap-goods {
+    isolation: isolate;
     position: absolute;
     inset: 0;
     opacity: 0;
@@ -263,10 +264,8 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
+      gap: calc(var(--between) * var(--cm));
       padding-bottom: calc(2.6 * var(--u));
-      & .pg-solo {
-        --k: 1 !important;
-      }
       & img {
         height: auto;
       }
@@ -416,7 +415,8 @@
     color: #fff;
     font: 400 1.375rem/1.1 var(--d-font-display);
     text-decoration: none;
-    white-space: nowrap;
+    text-align: center;
+    text-wrap: balance;
     transition: transform 120ms ease-out;
     &:active {
       transform: scale(0.98);
@@ -525,21 +525,13 @@
     & .pg-brand[data-brand="AriZona"] {
       --cm: calc((100vw - 32px) / 35);
     }
-    /* One bottle, so its name stands beside it. */
     & .pg-brand[data-brand="Clorox"] {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: end;
-      & .pg-brand-name {
-        padding-bottom: 14px;
-        font-size: 24vw;
-      }
-      & .pg-brand-goods {
-        margin-top: 0;
-      }
-      & .pg-rail {
-        grid-column: 1 / -1;
-      }
+      --cm: calc((100vw - 32px) / 42);
+    }
+  }
+  @media (min-width: 700px) {
+    & .pg-brand[data-brand="Clorox"] .pg-stack:nth-child(n + 2) {
+      display: none;
     }
   }
   & .pg-brand .pg-rail-tag {
@@ -563,9 +555,6 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    & .pg-solo {
-      --k: 1 !important;
-    }
     & .pg-solo + .pg-solo {
       margin-top: calc(-2.05 * var(--cm));
       z-index: -1;
@@ -818,10 +807,10 @@
         outline: none;
       }
     }
-    /* It stays on the screen, so past four lines it scrolls inside. */
+    /* It stays on the screen, so past six lines it scrolls inside. */
     & .pg-line-word {
       --tap: 46px;
-      max-height: calc(4lh + 12px);
+      max-height: calc(6lh + 12px);
       & > span {
         max-height: inherit;
         overflow: hidden;
@@ -873,7 +862,7 @@
   }
   /* Every shelf has a light back to it, so the packages lead: warm paper behind the cans, pale pegboard behind the bottles. */
   & .pg-bay {
-    padding-top: 26px;
+    padding-block: 26px 28px;
     &::before {
       content: "";
       position: absolute;
@@ -905,7 +894,7 @@
   }
   & .pg-facing {
     display: flex;
-    flex: 0 0 50%;
+    flex: 1 0 50%;
     min-width: 0;
     & button {
       position: relative;
@@ -917,9 +906,6 @@
       background: none;
       text-align: left;
     }
-  }
-  & .pg-facing-gap {
-    flex: 1 1 50%;
   }
   /* Nothing is drawn wider than the place it stands in. */
   & .pg-facing-deck {
@@ -977,71 +963,65 @@
   & .pg-facing-name:has(+ .pg-facing-ask) {
     margin-bottom: 12px;
   }
-  /* The last place in a row is one yellow card, from above the shelf to the bottom of the rail. */
-  & .pg-facing-gap {
-    /* As tall as the shorter things beside it. No shelf, no space above. */
-    --lift: calc(var(--deck) * 0.3);
-    background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
-    & .pg-facing-tag {
-      container-type: inline-size;
-      margin-top: var(--lift);
-      padding-top: 16px;
-      border-color: transparent;
-      border-top-width: 0;
-      background: linear-gradient(#ffdc45, var(--yellow) 26px) padding-box;
-      box-shadow: none;
-      color: var(--blue);
+  /* An item with the shelf to itself is faced up across it, as a store would. The ones that don't fit wrap out of sight. */
+  & .pg-facing[data-faced="true"] {
+    & .pg-facing-deck {
+      flex-wrap: wrap;
+      align-content: flex-start;
+      column-gap: calc(2.2 * var(--cm));
+      overflow: clip;
+      overflow-clip-margin: 0;
     }
-    /* As large as its longest word allows, so the card reads as a sign. */
-    & .pg-facing-name {
-      max-width: 9em;
-      font: 400 clamp(1.375rem, min(11.5cqi, 100cqi / (var(--longest) * 0.56)), 5rem) / 0.98 var(--d-font-display);
-      letter-spacing: -0.01em;
-      overflow-wrap: anywhere;
-    }
-    & .pg-facing-unit {
-      margin-top: 10px;
-      font-size: 1.0625rem;
-      color: var(--ink);
-    }
-    & .pg-facing-ask {
-      background: var(--blue);
-      color: #fff;
-    }
-  }
-  @container (max-width: 260px) {
-    & .pg-facing-gap .pg-facing-name {
-      font-size: min(19cqi, 100cqi / (var(--longest) * 0.54));
-    }
-  }
-  & .pg-bay[data-brand="Armour"] .pg-facing-gap {
-    --lift: calc(var(--deck) * 0.13);
-  }
-  @media (max-width: 699px) {
-    & .pg-facing-gap[data-alone-2="true"] {
-      --deck: 0px;
-      background: var(--rail);
-    }
-  }
-  /* First in the row it's the main thing to press, so it's as wide as its words and its button stays up under them. */
-  & .pg-facing-gap[data-first="true"] {
-    --lift: calc(var(--deck) * 0.12);
-    & .pg-facing-ask {
-      margin-top: 0;
-      padding: 13px 26px 14px;
-      font-size: 1.25rem;
+    & .pg-solo {
+      margin-top: calc(var(--deck) - 9px - (var(--h) - 1.4) * var(--k) * var(--c));
     }
   }
   @media (max-width: 699px) {
-    & .pg-facing-gap[data-first="true"] {
-      --deck: 0px;
-      flex-basis: 100%;
-      background: var(--rail);
-      & .pg-facing-name {
+    & .pg-facings[data-count="2"] .pg-solo ~ .pg-solo {
+      display: none;
+    }
+    /* A long button goes under its words. */
+    & .pg-strip:has(+ .pg-facings) {
+      flex-direction: column;
+      align-items: stretch;
+      & .pg-btn {
         max-width: none;
-        font-size: 1.625rem;
       }
     }
+  }
+  /* A strip the width of the shelf, its button beside its words. */
+  & .pg-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    margin-block: 14px 0;
+    padding: 14px 16px 15px;
+    border-radius: 3px;
+    background: linear-gradient(#ffdc45, var(--yellow) 26px);
+    box-shadow:
+      0 1px 0 #fff2a8 inset,
+      0 3px 0 #c99a00;
+    color: var(--ink);
+    & p {
+      flex: 1;
+      font-size: 1.0625rem;
+      line-height: 1.3;
+      text-wrap: pretty;
+    }
+    & strong {
+      display: block;
+      font: 400 1.375rem/1.05 var(--d-font-display);
+      color: var(--blue);
+    }
+    & .pg-btn {
+      flex: none;
+      width: auto;
+      max-width: 46%;
+    }
+  }
+  & .pg-strip:has(+ .pg-facings) {
+    margin-block: 0 18px;
   }
   /* How many there are, and for what. */
   & .pg-matches {
@@ -1555,29 +1535,31 @@
         background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
       }
     }
-    & .pg-facings[data-count="2"] .pg-facing-gap[data-first="true"] {
-      flex: 0 0 min(440px, 50%);
-    }
-    & .pg-facing-gap:not([data-first="true"]) {
-      flex-grow: 0;
-      flex-basis: 25%;
-    }
-    & .pg-facings[data-count="2"] .pg-facing-gap:not([data-first="true"]) {
-      flex-basis: 33.33%;
-    }
-    & .pg-facings:not([data-count="5"]) .pg-facing-gap[data-alone-4="true"] {
+    & .pg-facings[data-count="1"] .pg-facing {
       flex-basis: 100%;
-      --deck: 0px;
-      &,
-      &::before {
-        background: var(--rail);
+      & .pg-facing-tag {
+        width: min(25rem, 100%);
       }
     }
-    /* Four bottles and the gap: three and two here, all five across once there's room. */
-    & .pg-facings[data-count="5"] .pg-facing {
-      --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 3);
-      --deck: inherit;
+    & .pg-facings[data-count="2"] .pg-facing {
+      flex-basis: 50%;
+    }
+    & .pg-facings:is([data-count="3"], [data-count="5"], [data-count="6"]) .pg-facing {
       flex-basis: 33.33%;
+    }
+    /* Beside others in its row, one is enough. */
+    & .pg-facings:not([data-count="1"], [data-count="2"]) .pg-solo ~ .pg-solo {
+      display: none;
+    }
+    & .pg-strip {
+      margin-top: 20px;
+      padding: 18px 22px 20px 26px;
+      & p {
+        font-size: 1.1875rem;
+      }
+      & strong {
+        font-size: 1.875rem;
+      }
     }
     /* On a tall screen the shelf grows, so the page still ends at the bottom. */
     & .pg-missing {
@@ -1655,21 +1637,6 @@
     }
   }
   @media (min-width: 700px) and (max-width: 999px) {
-    /* Two rows of three cans, then the card across. */
-    & .pg-bay[data-brand="Armour"] .pg-facings .pg-facing:not(.pg-facing-gap) {
-      flex-basis: 33.33%;
-    }
-    & .pg-bay[data-brand="Armour"] .pg-facings .pg-facing-gap {
-      --deck: 0px;
-      flex-basis: 100%;
-      & .pg-facing-name {
-        max-width: none;
-        font-size: 2.25rem;
-      }
-    }
-    & .pg-facings[data-count="5"] .pg-facing-gap:not([data-first="true"]) {
-      flex-basis: 66.66%;
-    }
     & .pg-island-deck h3 {
       font-size: 13.5vw;
       line-height: 1;
@@ -1770,10 +1737,6 @@
   }
   @media (min-width: 1000px) {
     --edge: 48px;
-    /* Two cans and the card fill the second row. */
-    & .pg-bay[data-brand="Armour"] .pg-facing-gap {
-      flex-basis: 50%;
-    }
     /* On one line, so both offices' numbers are on the first screen under the week. */
     & .pg-head-week {
       padding-block: 24px 22px;
@@ -1790,10 +1753,6 @@
     }
     & .pg-missing {
       --u: max(100vw / 168, (100dvh - var(--around)) / (var(--deck) + var(--rest)));
-    }
-    & .pg-facings[data-count="5"] .pg-facing {
-      --facing: calc((min(100vw, 1320px) - 2 * var(--edge)) / 5);
-      flex-basis: 20%;
     }
   }
   /* A short phone: the shelf moves up so both ways to reach them fit on the first screen. */

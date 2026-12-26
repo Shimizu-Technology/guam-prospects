@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { askAsWritten, messageFor, spokenLine, type AskDraft } from "./ask";
+import { askAsWritten, messageFor, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
+import { officeFor } from "./words";
 
 const EXAMPLE = "Do you have Calrose rice, 50 lb bags?";
 
@@ -34,6 +35,12 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
   useEffect(() => {
     drafts.set(own, { office: branch?.id, item, edited, business, reply });
   }, [own, branch, item, edited, business, reply]);
+  /** An island or a village they add names the office, over whichever was chosen before. */
+  function reword(next: string, set: (value: string) => void) {
+    const named = officeFor(next);
+    if (named && named !== officeFor(text)) setBranch(BRANCHES.find((b) => b.id === named) ?? null);
+    set(next);
+  }
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
@@ -114,13 +121,13 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
         {!ask.question && (
           <label className="kit-field">
             <span>What do you need?</span>
-            <textarea rows={2} required autoComplete="off" placeholder="Calrose rice, 50 lb bags" value={item} onChange={(e) => setItem(e.target.value)} />
+            <textarea rows={2} required autoComplete="off" placeholder="Calrose rice, 50 lb bags" value={item} onChange={(e) => reword(e.target.value, setItem)} />
           </label>
         )}
         {byPhone ? (
           <div className="pg-callup">
             <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
-            <blockquote>“{spokenLine(text.trim() || EXAMPLE)}”</blockquote>
+            <blockquote>“{text.trim() || EXAMPLE}”</blockquote>
             {rows.length > 0 && <dl className="kit-rows">{rows}</dl>}
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
@@ -149,8 +156,8 @@ export function AskTag({ ask, onClose }: { ask: AskDraft; onClose: () => void })
             )}
             {ask.question && (
               <label className="kit-field">
-                <span>Your question. It goes just as it is here, so change anything you like.</span>
-                <textarea rows={Math.min(7, Math.max(3, Math.ceil(text.length / 38) + (text.includes("\n") ? 1 : 0)))} required value={text} onChange={(e) => setEdited(e.target.value)} />
+                <span>Your question</span>
+                <textarea rows={Math.min(7, Math.max(3, Math.ceil(text.length / 38)))} required value={text} onChange={(e) => reword(e.target.value, setEdited)} />
               </label>
             )}
             <label className="kit-field">

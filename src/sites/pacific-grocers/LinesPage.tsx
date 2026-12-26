@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { answerTo, askLabel, sameAnswer, sentence, spokenFor, wordsFor, type Answer } from "./answer";
+import { answerTo, askLabel, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -25,14 +25,19 @@ function headingFor(answer: Answer, heard: string): string {
   return "";
 }
 
-function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: boolean; onAsk: (item: PublishedItem) => void }) {
+/** How many of one item stand across a shelf it has to itself. Those that don't fit aren't seen. */
+const ACROSS = Array.from({ length: 11 }, (_, i) => i);
+
+function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem; withBrand: boolean; /** There's another button for the whole request, so this one says which item it's for. */ named?: boolean; /** It has the shelf, or half of it, to itself: one or two in all, or the last of an odd number on a phone. */ faced?: boolean; onAsk: (item: PublishedItem) => void }) {
   return (
-    <li className="pg-facing">
+    <li className="pg-facing" data-faced={faced}>
       <button type="button" onClick={() => onAsk(item)}>
         <span className="pg-facing-deck">
-          <span className="pg-solo" style={SOLO[item.id]}>
-            <Art name={`solo-${item.id}`} sizes="240px" />
-          </span>
+          {(faced ? ACROSS : [0]).map((i) => (
+            <span key={i} className="pg-solo" style={SOLO[item.id]} aria-hidden={i > 0}>
+              <Art name={`solo-${item.id}`} sizes="240px" />
+            </span>
+          ))}
         </span>
         <span className="pg-facing-tag">
           <span className="pg-facing-name">
@@ -40,29 +45,27 @@ function Facing({ item, withBrand, onAsk }: { item: PublishedItem; withBrand: bo
             {item.short}
           </span>
           {item.rest && <span className="pg-facing-unit">{item.rest}</span>}
-          <span className="pg-facing-ask">Ask</span>
+          <span className="pg-facing-ask">{named ? `Ask about ${item.short}` : "Ask"}</span>
         </span>
       </button>
     </li>
   );
 }
 
-/** A yellow card that fills the rest of the row, shelf and rail. Alone in a row (two across on phones, four beyond that) it needs no shelf. */
-function Gap({ title, after = 0, first = false, more = "We supply far more than we show.", ask = "Ask us", onClick }: { title: string; after?: number; /** It leads the row, so it isn't stretched to fill it. */ first?: boolean; more?: string; ask?: string; onClick: () => void }) {
+/** One yellow strip across the shelf, its button beside its words. It ends every shelf, or leads it when the line says more than an item. */
+function Strip({ lead, words, ask, onClick }: { lead?: string; words: string; ask: string; onClick: () => void }) {
   return (
-    <li className="pg-facing pg-facing-gap" data-first={first} data-alone-2={after > 0 && after % 2 === 0} data-alone-4={after > 0 && after % 4 === 0}>
-      <button type="button" onClick={onClick}>
-        <span className="pg-facing-tag">
-          <span className="pg-facing-name" style={{ "--longest": Math.max(...title.split(/\s+/).map((word) => word.length)) } as CSSProperties}>
-            {kept(title)}
-          </span>
-          <span className="pg-facing-unit">{kept(more)}</span>
-          <span className="pg-facing-ask">{ask}</span>
-        </span>
+    <div className="pg-strip">
+      <p>
+        {lead && <strong>{kept(lead)}</strong>} {kept(words)}
+      </p>
+      <button type="button" className="pg-btn" onClick={onClick}>
+        {ask}
       </button>
-    </li>
+    </div>
   );
 }
+const MORE = "We carry over 5,000 products.";
 
 export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -90,7 +93,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const stale = heard !== wanted && !sameAnswer(answerTo(wanted), answer);
 
   /**
-   * The address keeps up with the line, in the entry they're on, so Back returns to these words. It's written
+   * The address follows the line after a short pause, in the entry they're on, so Back returns to these words. It's written
    * past the router on purpose: the router would send the old words back while more are being typed.
    */
   function keep(value: string) {
@@ -102,9 +105,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     url.searchParams.delete("brand");
     window.history.replaceState(window.history.state, "", url);
   }
+  const paused = useSettled(wanted, 250);
   useEffect(() => {
-    if (heard) keep(heard);
-  }, [heard]);
+    if (paused) keep(paused);
+  }, [paused]);
   const send = (draft: AskDraft) => {
     if (wanted) keep(wanted);
     onAsk(draft);
@@ -133,7 +137,6 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
   const said = wordsFor(answer);
   const together = answer.kind === "many" && answer.asks > 1;
-  const alone = results.length === 1;
   const asWritten = answer.kind === "related" || answer.kind === "partly" || together;
 
   function submit(e: FormEvent) {
@@ -203,21 +206,20 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             {searching ? (
               <section className="pg-bay pg-wrap" aria-label={headingFor(answer, heard) || "Featured items it could be"} style={rowHeight(results)}>
                 {headingFor(answer, heard) && <h2 className="pg-matches">{headingFor(answer, heard)}</h2>}
-                <ul className="pg-facings" data-count={results.length + 1}>
-                  {asWritten && (
-                    <Gap
-                      first
-                      title={together ? askLabel(answer) : answer.kind === "related" ? `Ask about ${answer.asked}` : "Ask it your way"}
-                      more={together ? "One message asks about them together." : answer.kind === "related" ? `We’ve featured ${answer.featured.names}${answer.featured.unit}.` : answer.kind === "partly" && answer.said ? sentence({ before: "", ...answer.said }) : "The whole line goes to the office, just as you wrote it."}
-                      ask="Ask"
-                      onClick={() => send(askFor(query))}
-                    />
-                  )}
-                  {results.map((item) => (
-                    <Facing key={item.id} item={item} withBrand onAsk={(one) => send(askFor(query, one))} />
+                {asWritten && (
+                  <Strip
+                    lead={(answer.kind === "partly" && answer.said?.lead) || "It goes to the office just as you wrote it."}
+                    words={(answer.kind === "partly" && answer.said?.more) || ""}
+                    ask="Ask about my whole request"
+                    onClick={() => send(askFor(query))}
+                  />
+                )}
+                <ul className="pg-facings" data-count={results.length}>
+                  {results.map((item, i) => (
+                    <Facing key={item.id} item={item} withBrand named={asWritten} faced={results.length < 3 || (i === results.length - 1 && i % 2 === 0)} onAsk={(one) => send(askFor(query, one))} />
                   ))}
-                  {!asWritten && <Gap after={results.length} title={answer.kind === "writing" ? "Need a different one?" : alone ? "Not the one you need?" : "Not one of these?"} onClick={() => send(askForAnother(query))} />}
                 </ul>
+                {!asWritten && <Strip lead={answer.kind === "writing" ? "Need a different one?" : results.length === 1 ? "Not the one you need?" : "Not one of these?"} words={MORE} ask="Ask us" onClick={() => send(askForAnother(query))} />}
               </section>
             ) : (
               shelves.map((group) => (
@@ -225,12 +227,12 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                   <h2 id={`pg-${group.brand}`} className="pg-unit-name">
                     {group.brand}
                   </h2>
-                  <ul className="pg-facings" data-count={group.items.length + 1}>
-                    {group.items.map((item) => (
-                      <Facing key={item.id} item={item} withBrand={false} onAsk={(one) => send(askFor(query, one))} />
+                  <ul className="pg-facings" data-count={group.items.length}>
+                    {group.items.map((item, i) => (
+                      <Facing key={item.id} item={item} withBrand={false} faced={i === group.items.length - 1 && i % 2 === 0} onAsk={(one) => send(askFor(query, one))} />
                     ))}
-                    <Gap after={group.items.length} title={`Need another ${group.brand} product?`} onClick={() => send(makeBrandAsk(group.brand))} />
                   </ul>
+                  <Strip lead={MORE} words="" ask="Ask us" onClick={() => send(wanted ? askFor(query) : makeBrandAsk(group.brand))} />
                 </section>
               ))
             )}

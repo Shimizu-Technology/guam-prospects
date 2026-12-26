@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { answerTo, askLabel, requestIn, sameAnswer, sentence, wordsFor } from "./answer.ts";
-import { askAsWritten, askFor, askForAnother, asTyped, HELP, makeBrandAsk, messageFor, spokenLine } from "./ask.ts";
+import { askAsWritten, askFor, askForAnother, LABEL, messageFor } from "./ask.ts";
 import { PUBLISHED_ITEMS } from "./data.ts";
 import { FILLER, FILLER_PHRASES } from "./words.ts";
 
@@ -27,15 +27,6 @@ const lost = (typed, message) => {
   return wordsOf(typed).filter((word) => !MAY_DROP.has(word) && ![word, word.replace(/s$/, ""), word.replace(/es$/, "")].some((each) => said.has(each)));
 };
 
-/** Everything both offices would get for this line, from every button that sends it. */
-function messages(typed) {
-  const draft = askFor(typed);
-  const list = [["Guam", messageFor("Guam", draft.about, draft.question ?? "", "")], ["Saipan", [spokenLine(draft.question ?? ""), ...draft.about.map(([, value]) => value)].join(" ")]];
-  const boxed = askAsWritten(typed);
-  list.push(["written in the sheet", messageFor("Guam", boxed.about, boxed.question ?? "", "")]);
-  return list;
-}
-
 // ---------- answers ----------
 
 for (const [name, requests] of Object.entries(groups)) {
@@ -54,132 +45,171 @@ for (const [name, requests] of Object.entries(groups)) {
 
 // ---------- messages ----------
 
-const NAMES = ["treet", "Armour Treet", "potted meat", "vienna sausage", "original vienna", "chicken vienna sausage", "premium luncheon meat", "beef stew", "fruit punch", "AriZona watermelon", "mucho mango", "golden bear lemonade", "Clorox toilet bowl cleaner"];
-const AFTER = [
-  "for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "halal", "no salt added", "for my store in Saipan", "to Merizo tomorrow", "price", "delivery to Yigo", "minimum order", "on credit terms", "with wheat",
-  "50 lb and eggs", "for a party of 80 on Saturday, thanks", "but not frozen", "at 2:30 pm", "if it's under $40", "expiring after March", "or something like it", "instead of Spam", "and 3 bags of ice", "please call 671-555-0100", "10% discount", "Jan 15", "by the 5th", "on 12/31", "since 2024",
+// Two each: what a buyer calls it, and words that are all printed on it.
+const NAMES = {
+  treet: ["treet", "Armour Treet Luncheon Meat"], premium: ["premium luncheon meat", "Armour Premium Luncheon Meat"], potted: ["potted meat", "Armour Potted Meat"], vienna: ["Vienna Sausage Original", "Armour Original Vienna Sausage"],
+  chicken: ["chicken vienna sausage", "Armour Chicken Vienna"], stew: ["beef stew", "Armour Beef Stew"], punch: ["fruit punch", "AriZona Fruit Punch"], watermelon: ["AriZona watermelon", "arizona watermelon juice"], mango: ["mucho mango", "AriZona Mucho Mango"],
+  lemonade: ["golden bear lemonade", "AriZona Lite Lemonade Strawberry"], clorox: ["Clorox toilet bowl cleaner", "toilet bowl cleaner"],
+};
+/** Two spaces, or a comma, stand where the item's name goes. */
+const PLAIN = ["2 cases _", "12 cases of _", "1 case _", "_ 3 cases", "_, 4 cases", "2 pallets of _"];
+const UNBROKEN = [
+  "5-6 cases", "5 - 6 cases", "5–6 cases", "5 or 6 cases", "5 to 6 cases", "two or three cases", "2-3 cases", "1/2 case", "2 1/2 cases", "2½ cases", "half a case", "2 and a half cases", "2.5 cases", "12.50", "$20", "$36.50", "@ $36.50", "@36.50", "$22/case", "$20-25 a case", "40 dollars",
+  "2 cases 24 cans", "1,000 cans", "2 dozen", "48/5.5 oz", "6/#10", "32 oz or 1 gallon", "32 oz", "12-pack", "case of 24", "two cases",
 ];
-const BEFORE = ["how much is", "whats the price of", "2 cases", "do you deliver", "is there still", "my rep forgot the", "we don't want", "Hafa Adai, can I get", "ran out of", "6/#10", "I need 48/5.5 oz", "two dozen", "12 oz", "Who makes the", "cheapest"];
-const joined = [...NAMES.flatMap((name) => AFTER.map((after) => `${name} ${after}`)), ...NAMES.flatMap((name) => BEFORE.map((before) => `${before} ${name}`)), ...NAMES.flatMap((name, i) => NAMES.slice(i + 1).map((other) => `2 cases ${name} 1 case ${other}`))];
-export const everything = [...new Set([...written, ...joined])];
+const AROUND = [
+  "_ for 300 people", "_ without shells", "_ every week", "_ by Friday", "_ and rice", "_ to Merizo tomorrow", "_ price", "_ on credit terms", "_ at 2:30 pm", "_ if it's under $40", "_ or something like it", "_ instead of Spam", "_ and 3 bags of ice", "_ 10% discount", "please call 671-555-0100 about _",
+  "_ Jan 15", "_ by the 5th", "_ on 12/31", "_ needed by 12/30 at 2:00 pm", "2 cases _ by Fri 1/8", "how much is _", "we have 5 cases _, need 10 more", "Order 5 cases _ please", "i want to sell you _", "Does _ come in cases of 24?", "my rep forgot the _", "Hafa Adai, can I get _", "do you have _", "ran out of _",
+];
+const SECOND = ["_ and vienna sausage", "2 cases _ 1 case beef stew", "_ or mucho mango", "treet / _", "3 cases _ plus Clorox", "5 cases _ and 3 cases AriZona Watermelon please"];
+const AVOID = ["_, no peanuts", "_ no pork", "allergic to shellfish, _", "is _ halal", "gluten free _", "2 cases _ by friday, nut free", "walang baboy _"];
+const fill = (forms, name) => forms.map((form) => form.replace("_", name));
+const amounts = (name) => UNBROKEN.flatMap((amount) => [`${amount} ${name}`, `${name} ${amount}`, `need ${amount} of ${name} by Friday`]);
+const generated = Object.entries(NAMES).flatMap(([id, names]) => names.flatMap((name) => [...fill(AROUND, name), ...fill(SECOND, name), ...fill(AVOID, name), ...amounts(name)].map((typed) => ({ typed, id }))));
+export const everything = [...new Set([...written, ...generated.map(({ typed }) => typed)])];
 
-test(`no word is lost (${everything.length} requests)`, () => {
-  const failures = [];
-  for (const typed of everything) {
-    if (!requestIn(typed).core) continue;
-    for (const [office, message] of messages(typed)) {
-      const missing = lost(typed, message);
-      if (missing.length > 0) failures.push(`${office}: ${typed} → ${missing.join(", ")}`);
+/** Every way into Ask: Enter and the general button, a tap on the product, "Something else", and the box in the sheet. */
+function drafts(typed, ids) {
+  return [["ask", askFor(typed)], ...ids.map((id) => ["tap", askFor(typed, item(id))]), ["something else", askForAnother(typed)], ["the sheet's box", askAsWritten(typed)]];
+}
+/** What each office gets from a draft: Guam's Preview, and what to say to Saipan. */
+const sent = (draft) => [["Guam", messageFor("Guam", draft.about, draft.question ?? "", "")], ["Saipan", [draft.question ?? "", ...draft.about.map(([, value]) => value)].join(" ")]];
+
+test(`anything more than an item and a plain count goes exactly as typed, whichever way they ask (${generated.length} made from the catalogue)`, () => {
+  const wrong = [];
+  for (const { typed, id } of generated) {
+    for (const [way, draft] of drafts(typed, [id])) {
+      if (draft.question !== typed) wrong.push(`${way}: ${typed} → ${draft.question}`);
+      for (const [office, message] of sent(draft)) if (office === "Guam" ? !message.endsWith(`\n\n${LABEL}\n${typed}`) : !message.startsWith(typed)) wrong.push(`${way}, ${office}: ${typed} → ${message}`);
     }
-    // Nor from "Something else", or from the one item they named.
-    const another = askForAnother(typed);
-    const missing = lost(typed, messageFor("Guam", another.about, another.question ?? "", ""));
-    if (missing.length > 0) failures.push(`something else: ${typed} → ${missing.join(", ")}`);
-    const answer = answerTo(typed, true);
-    if (answer.kind === "found" || (answer.kind === "partly" && requestIn(typed).named.length === 1)) {
-      for (const each of answer.items) {
-        const picked = askFor(typed, each);
-        if (picked.question === asTyped(typed) || answer.kind === "found") continue;
-        failures.push(`picked: ${typed}`);
+    const tapped = askFor(typed, item(id));
+    if (tapped.subject !== item(id).short || tapped.about.length !== 1 || !tapped.about[0][1].includes(item(id).name)) wrong.push(`row: ${typed}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), []);
+});
+
+test("an item alone, or with one plain whole number and its unit, gets one short question", () => {
+  for (const [id, names] of Object.entries(NAMES)) {
+    const { brand, short, unitShown } = item(id);
+    const price = unitShown ? "How much is a case, and how many come in it?" : "What size is the can, and how much is a case?";
+    for (const name of names) {
+      assert.equal(askFor(name, item(id)).question, `Do you have ${brand} ${short} in stock? ${price}`);
+      assert.equal(askFor(name).question, askFor(name, item(id)).question);
+      for (const typed of fill(PLAIN, name)) {
+        const [amount] = /\d+ (?:case|pallet)s?/.exec(typed);
+        for (const draft of [askFor(typed), askFor(typed, item(id))]) assert.equal(draft.question, `Do you have ${amount} of ${brand} ${short} in stock? ${price}`);
       }
     }
   }
-  assert.deepEqual(failures, []);
+  assert.match(askFor("24 cans of treet").question, /^Do you have 24 cans of Armour Treet/);
+  // Not the bottle we've shown, a slip in the spelling, a word that isn't printed on it: theirs to say.
+  for (const typed of ["24 cans of fruit punch", "tret", "3 cases tret", "canned beef stew", "beefstew", "0 cases treet", "treet treet", "1 cases treet"]) assert.equal(askFor(typed, askFor(typed).subject && item("treet")).question, typed);
 });
 
-test("anything left over goes exactly as typed, with nothing wrapped around it", () => {
-  for (const typed of everything) {
-    const { whole, core } = requestIn(typed);
-    const draft = askFor(typed);
-    if (!core) continue;
-    if (!whole) {
-      const [said, help, ...more] = draft.question.split("\n");
-      assert.equal(said, typed.trim());
-      assert.ok(more.length === 0 && (help === undefined || help === HELP), typed);
-      if (/\?|\b(?:need|want|please|how|what|when|where)\b/i.test(typed)) assert.equal(help, undefined, typed);
-      assert.equal(draft.subject, undefined);
-      assert.equal(spokenLine(said).replace(/^Hi, /, "").toLowerCase().replace(/^hi, /, ""), typed.trim().toLowerCase().replace(/^hi, /, ""));
-      assert.ok(draft.about.every(([label]) => label === "Seen on the site"), typed);
-    } else assert.match(draft.question, /^(?:Do you have .+ in stock\? |Which \w+ products)/, typed);
-    assert.ok(!/do you carry|looking for:/i.test(messageFor("Guam", draft.about, draft.question.replace(typed.trim(), ""), "")), typed);
+test("tapping a product keeps the whole line, and says which one", () => {
+  for (const [typed, id] of [["3 cases of Mucho Mango at $22 by Fri 1/8, no peanuts, plus Beef Stew", "mango"], ["Clorox Toilet Bowl Cleaner 32 oz", "clorox"], ["2 cases vienna 1 case mucho mango", "mango"], ["vienna sausage, arizona, clorox", "clorox"], ["is treet halal", "treet"]]) {
+    const draft = askFor(typed, item(id));
+    assert.equal(draft.question, typed);
+    assert.equal(draft.subject, item(id).short);
   }
+  assert.equal(askFor("3 cases vienna", item("chicken")).question, "Do you have 3 cases of Armour Chicken Vienna Sausage in stock? How much is a case, and how many come in it?");
+  assert.equal(askFor("", item("stew")).question, "Do you have Armour Beef Stew in stock? What size is the can, and how much is a case?");
 });
 
-test("words left over never come from the item's own list by mistake", () => {
-  for (const typed of joined) if (AFTER.some((after) => typed.endsWith(after))) assert.equal(requestIn(typed).whole, false, typed);
+test(`no word is lost (${everything.length} requests, the draft and both offices)`, () => {
+  const failures = [];
+  for (const typed of everything) {
+    if (!requestIn(typed).says) continue;
+    const answer = answerTo(typed, true);
+    const ids = Object.keys(ID).filter((id) => "items" in answer && answer.items.some((each) => each.id === ID[id]));
+    for (const [way, draft] of drafts(typed, ids))
+      for (const [where, message] of [["draft", [draft.question, ...draft.about.map(([, value]) => value)].join(" ")], ...sent(draft)]) {
+        const missing = lost(typed, message);
+        if (missing.length > 0) failures.push(`${way}, ${where}: ${typed} → ${missing.join(", ")}`);
+      }
+  }
+  assert.deepEqual(failures.slice(0, 20), []);
+});
+
+test("no button or answer repeats a piece of an amount", () => {
+  for (const { typed } of generated) {
+    const answer = answerTo(typed, true);
+    assert.match(askLabel(answer), /^Ask (?:us|about my whole request|about [A-Z][A-Za-z ]+)$/, typed);
+    // The only numbers on the tag are ours.
+    for (const number of sentence(wordsFor(answer)).match(/\d[\d,.]*/g) ?? []) assert.ok(/^(?:3|6|8|20|22|24|5,000|5|196|96913|96950|717|10000)\.?,?$/.test(number), `${typed}: ${number}`);
+  }
+  assert.equal(askLabel(answerTo("mucho mango", true)), "Ask about Mucho Mango");
+});
+
+test("nothing in the filler list matters to an office", () => {
   for (const word of FILLER) assert.ok(MAY_DROP.has(word), word);
   for (const phrase of FILLER_PHRASES) for (const word of phrase) assert.ok(MAY_DROP.has(word), word);
   for (const word of ["no", "not", "without", "for", "every", "price", "wheat", "halal", "friday", "saipan", "people"]) assert.ok(!FILLER.has(word), word);
 });
 
-test("the size they wrote is in the question itself, so Saipan hears it", () => {
-  for (const typed of ["potted meat 3oz", "fruit punch 20 oz", "vienna original 6-pack", "lemonade 22 oz", "2 cases of treet", "potted meat 5 oz", "beef stew #10 can", "vienna 24 pack"])
-    for (const number of typed.match(/\d+/g)) assert.ok(spokenLine(askFor(typed).question).includes(number), typed);
-  assert.equal(askFor("potted meat 5 oz").question, "Do you have Armour Potted Meat, 5 oz, in stock? How much is a case, and how many come in it? I saw the 3 oz can on your site.");
-});
-
-test("the tag, the button and the message are about the same things", () => {
-  for (const [typed, asks] of [["Treet, Vienna, potted meat", 3], ["vienna sausage, arizona, clorox", 3], ["2 cases vienna 1 case mucho mango", 2]]) {
+test("a food to leave out, or an allergy, brings out nothing", () => {
+  for (const [, names] of Object.entries(NAMES)) for (const name of names) for (const typed of fill(AVOID, name)) {
     const answer = answerTo(typed, true);
-    assert.equal(askLabel(answer), asks === 2 ? "Ask about both" : `Ask about all ${asks}`);
-    assert.ok(askFor(typed).question.startsWith(`Do you have ${typed} in stock?`));
+    assert.equal(answer.kind, "question", typed);
+    assert.equal(sentence(wordsFor(answer)), "We can’t tell from here. Ask us.", typed);
+    assert.deepEqual(askFor(typed).about, [], typed);
   }
 });
 
-test("an item's own Ask is about that item, with the amount written for it", () => {
-  assert.equal(askFor("vienna sausage, arizona, clorox", item("clorox")).question, "Do you have Clorox Toilet Bowl Cleaner in stock? How much is a case, and how many come in it?");
-  assert.match(askFor("20 cases of vienna sausage", item("chicken")).question, /^Do you have Armour Chicken Vienna Sausage, 20 cases, in stock\?/);
-  assert.match(askFor("2 cases vienna 1 case mucho mango", item("mango")).question, /^Do you have AriZona Mucho Mango, 1 case, in stock\?/);
-  assert.doesNotMatch(askFor("potted meat 5 oz", item("potted")).question, /5 oz/);
-  assert.deepEqual([askFor("is treet halal", item("treet")).question, askFor("is treet halal", item("treet")).subject], ["is treet halal", "Treet Luncheon Meat"]);
+test("a price, a range or a date beside an item still finds it", () => {
+  for (const [id, names] of Object.entries(NAMES)) for (const name of names)
+    for (const typed of [...["5-6 cases", "1/2 case", "2.5 cases", "$20", "@ $36.50", "$22/case"].flatMap((amount) => [`${amount} ${name}`, `${name} ${amount}`]), `${name} needed by 12/30`, `${name} Jan 15`, `${name} by the 5th`, `${name} 2:30 pm`]) {
+      const answer = answerTo(typed, true);
+      assert.deepEqual([answer.kind, answer.items?.map((each) => each.id)], ["partly", [ID[id]]], typed);
+    }
+});
+
+test("every size on the cards finds its items, however it's written", () => {
+  for (const each of PUBLISHED_ITEMS.filter((one) => one.unitShown)) {
+    const same = PUBLISHED_ITEMS.filter((one) => one.unitShown === each.unitShown).map((one) => one.id);
+    for (const typed of [each.unitShown, each.unitShown.replace(/ (?:can|bottle)$/, ""), each.unitShown.replace(/[ -]/g, " "), each.unitShown.replace(/ /g, "-"), each.unitShown.replace(/fl /, "").replace(/ oz/, "oz")]) {
+      assert.deepEqual(answerTo(typed).items?.map((one) => one.id), same, typed);
+    }
+  }
+});
+
+test("a village or an island names the office", () => {
+  for (const [typed, office] of [["ketchup for Garapan", "saipan"], ["rice, San Roque", "saipan"], ["treet to Dededo", "guam"], ["rice", undefined], ["from Guam to Saipan", undefined], ["rice for Chuuk", undefined]]) for (const [, draft] of drafts(typed, ["treet"])) assert.equal(draft.office, office, typed);
 });
 
 test("something else", () => {
-  assert.equal(askForAnother("Armour").question, "Do you carry other Armour products?");
-  assert.equal(askForAnother("Armour").question, makeBrandAsk("Armour").question);
-  assert.equal(askForAnother("armour prices").question, `armour prices\n${HELP}`);
-  assert.equal(askForAnother("vienna").question, "Do you have any other vienna? I saw the two on your site.");
-  assert.equal(askForAnother("vienna 24 pack").question, `vienna 24 pack\n${HELP}`);
+  assert.equal(askForAnother("vienna").question, "vienna");
+  assert.equal(askForAnother("vienna").about[0][0], "Not these");
+  assert.equal(askForAnother("treet").about[0][0], "Not this one");
 });
 
-test("a few bare words get one fixed line, a question or a request gets nothing", () => {
-  for (const typed of ["rice", "oxtail", "gluten free snacks", "halal chicken", "Clorox 1 gallon", "price list", "delivery to Saipan"]) assert.equal(askFor(typed).question, `${typed}\n${HELP}`);
-  for (const typed of ["rice?", "need 5 cases by Friday", "is treet halal", "how much is treet", "please call me about rice", "Please deliver to Hagatna", "deliver 5 cases of treet to merizo", "We're out of rice", "beef stew and rice for a party of 300 people"]) assert.equal(askFor(typed).question, typed);
-  assert.equal(spokenLine(askFor("Rice, 50 lb").question), "Hi, rice, 50 lb. Can you help with this?");
-});
-
-test("a date is never how much", () => {
-  for (const when of ["Jan 15", "by the 5th", "12/31", "on 12/31/2026", "by January 3rd", "15 March", "2:30 pm", "by 5 pm", "for 2027"]) {
-    const typed = `treet ${when}`;
-    assert.equal(requestIn(typed).named[0].amounts.length, 0, typed);
-    assert.equal(answerTo(typed, true).kind, "partly", typed);
-    assert.ok(askFor(typed).question.startsWith(typed), typed);
+test("nothing is added to their words: the label stands over them", () => {
+  for (const typed of ["rice", "oxtail", "gluten free snacks", "Clorox 1 gallon", "price list", "rice?", "need 5 cases by Friday", "please call me about rice"]) {
+    for (const [, draft] of drafts(typed, ["treet"])) assert.equal(draft.question, typed);
+    assert.equal(messageFor("Guam", [], askFor(typed).question, "Store · 671-555-0100"), `Office: Guam\n\nQuestion from the website:\n${typed}\n\nStore · 671-555-0100`);
   }
-  for (const typed of ["treet 48/5.5 oz", "treet 12/12 oz", "treet 6/#10", "treet 24/12", "treet 1/2 gallon"]) assert.equal(requestIn(typed).named[0].amounts.length, 1, typed);
 });
 
-test("read out on the phone: one Hi, and a small letter unless it's a name", () => {
-  for (const [typed, said] of [
-    ["Need 10 cases of Treet by Friday morning", "Hi, need 10 cases of Treet by Friday morning"],
-    ["Rice, 50 lb", "Hi, rice, 50 lb"],
-    ["Saipan hours", "Hi, Saipan hours"],
-    ["Kikkoman soy sauce", "Hi, Kikkoman soy sauce"],
-    ["I need rice", "Hi, I need rice"],
-    ["Hafa Adai, do you deliver?", "Hafa Adai, do you deliver?"],
-    ["Friday delivery?", "Hi, Friday delivery?"],
-  ]) assert.equal(spokenLine(typed), said);
+test("an everyday word is never taken for a misspelled item or brand", () => {
+  // From the 3,000 commonest English words: every one that starts like one of our names and is close to it in length.
+  const EVERYDAY = "site been click most best book many center must posted show black check much both three text children sites previous teen test create body star garden gold means beach front bill true meet clear step created storage stay mean seen stop menu clothing choice cancer brown chicago tree amazon metal trust boys stage born target steel chief square ball steve poster patch creating steps seem manage corner snow tried boat brief clearly changing bear blow beta math preview beat trees slow".split(" ");
+  for (const word of EVERYDAY) {
+    const answer = answerTo(word, true);
+    assert.ok(!("items" in answer), word);
+    assert.ok(!/The one we’ve featured/.test(sentence(wordsFor(answer))), word);
+  }
 });
 
 test("the tag claims nothing about what we don't carry", () => {
   for (const typed of everything) {
     const said = sentence(wordsFor(answerTo(typed, true)));
     assert.ok(!/haven’t featured|isn’t one of|don’t (?:carry|have|sell)|couldn’t match/i.test(said), typed);
-    if (/show that one/.test(said)) assert.ok(!/treet|vienna|arizona|clorox/i.test(typed), typed);
+    if (/show that one/.test(said)) assert.ok(!/treet|vienna|arizona|clorox|accept/i.test(typed), typed);
   }
 });
 
 test("while they're still writing, the shelf waits", () => {
-  for (const typed of ["", "t", "tr", "do you have", "need", "toilet", "fruit", "wat", "water", "pot", "vienna sausages 24", "vienna sausages 24 pa", "treet 5", "case of", "beef st", "deliv"]) assert.equal(answerTo(typed).kind, "writing", typed);
+  for (const typed of ["", "t", "tr", "do you have", "need", "toilet", "fruit", "wat", "water", "pot", "vienna sausages 24", "vienna sausages 24 pa", "treet 5", "treet $3", "case of", "beef st", "deliv"]) assert.equal(answerTo(typed).kind, "writing", typed);
   assert.ok(sameAnswer(answerTo("beef stew"), answerTo("beef stew ")));
   assert.deepEqual(askFor("  ").about, []);
 });

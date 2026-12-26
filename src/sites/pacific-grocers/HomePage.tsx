@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerTo, askLabel, isQuestion, pictureFor, requestIn, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
+import { answerTo, askLabel, isQuestion, pictureFor, sameAnswer, spokenFor, wordsFor, type Answer } from "./answer";
 import { Art } from "./Art";
 import { Shelf, type TagState } from "./Shelf";
 import { Answered, WritingLine } from "./Tag";
 import { askFor, askForAnother, type AskDraft } from "./ask";
 import { BRANCHES, BRAND_GROUPS, CONTACT, EXPORT_ISLANDS, formatList, telHref, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
-import { SOLO } from "./sizes";
+import { STACKED } from "./sizes";
 import { useHeard, useSettled } from "./useSettled";
 import { WarehouseFallback } from "./WarehouseFallback";
+import { officeFor } from "./words";
 
 const BASE = "/pacific-grocers";
 
@@ -22,7 +23,8 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
     ["armour-potted-meat", "armour-beef-stew"],
   ],
   AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
-  Clorox: [["clorox-toilet-bowl-bleach"]],
+  // Faced up across the shelf on a phone, where it has the width; one is enough beyond that.
+  Clorox: Array.from({ length: 4 }, () => ["clorox-toilet-bowl-bleach"]),
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
@@ -79,7 +81,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const said = wordsFor(answer);
   const heading = headingFor(state, answer, wanted);
   const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
-  const { saipan } = requestIn(wanted);
+  const saipan = officeFor(wanted) === "saipan";
   const list = `${BASE}/lines?q=${encodeURIComponent(wanted)}`;
 
   // With a phone's keyboard up there is little room: keep the answer under the line in sight.
@@ -173,7 +175,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {STACKS[group.brand].map((stack, i) => (
                   <span key={i} className="pg-stack">
                     {stack.map((id) => (
-                      <span key={id} className="pg-solo" style={SOLO[id]}>
+                      <span key={id} className="pg-solo" style={STACKED[id]}>
                         <Art name={`solo-${id}`} sizes="280px" />
                       </span>
                     ))}
@@ -215,7 +217,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </li>
           <li>
             <h3>Pick it up</h3>
-            <p>Walk-in and pickup customers are welcome at the Barrigada warehouse.</p>
+            <p>Walk-in and pickup customers are welcome. Our Guam address is 196 Juan C. Fejeran St., Barrigada.</p>
           </li>
           <li>
             <h3>Ships on</h3>

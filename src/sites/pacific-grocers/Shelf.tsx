@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Art } from "./Art";
-import { sideBySide, SOLO } from "./sizes";
+import { STACKED, together } from "./sizes";
 
 /**
  * What the visitor has written on the tag: nothing, half a word, something we've featured (looking,
@@ -26,14 +26,19 @@ function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: s
   }, [id, onArrive]);
   // Things that were never drawn together stand next to each other, at one scale.
   const each = id.split("+");
+  const { columns, style } = together(each);
   return (
-    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={each.length > 1} style={each.length > 1 ? sideBySide(each) : undefined}>
+    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={each.length > 1} style={each.length > 1 ? style : undefined}>
       {each.length === 1 ? (
         <Art name={`fill-${id}`} sizes="380px" priority />
       ) : (
-        each.map((one) => (
-          <span key={one} className="pg-solo" style={SOLO[one]}>
-            <Art name={`solo-${one}`} sizes="240px" priority />
+        columns.map((column) => (
+          <span key={column.join()} className="pg-stack">
+            {column.map((one) => (
+              <span key={one} className="pg-solo" style={STACKED[one]}>
+                <Art name={`solo-${one}`} sizes="240px" priority />
+              </span>
+            ))}
           </span>
         ))
       )}

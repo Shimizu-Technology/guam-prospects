@@ -3,9 +3,11 @@ import { type PublishedItem } from "./data.ts";
 /** Reads how much, and in what size, out of a line as a buyer types it: "2 cases", "48/5.5 oz", "a #10 can". */
 
 export interface Amount {
-  kind: "size" | "pack" | "count" | "case" | "case-of" | "number" | "large";
-  /** As they wrote it, tidied into a phrase: "a 5 oz size", "24 bottles", "a #10 can". */
-  say: string;
+  /**
+   * "size", "pack", "count" and "case" can be checked against the package. "other" is a size or a count that's never the one
+   * printed ("48/5.5 oz", "a bigger size"). "loose" is a price, a range, a fraction or a decimal: read whole, and never taken apart.
+   */
+  kind: "size" | "pack" | "count" | "case" | "other" | "loose";
   n?: number;
   unit?: string;
   holder?: string;
@@ -13,12 +15,13 @@ export interface Amount {
 
 const WORD_NUMBERS: Record<string, number> = { a: 1, an: 1, one: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12, "a dozen": 12, "half a dozen": 6, "twenty four": 24, "twenty-four": 24 };
 const N = String.raw`(?:\d+(?:\.\d+)?|half a dozen|a dozen|dozen|one|single|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty[- ]four)`;
-const UNIT = String.raw`(?:fl\.?\s*oz|fluid\s+ounces?|ozs?|ounces?|gallons?|gals?|quarts?|qts?|pints?|lit(?:er|re)s?|ltrs?|ml|lbs?|pounds?|kgs?|kilos?|grams?)`;
+const UNIT = String.raw`(?:fl\.?[\s-]*oz|fluid[\s-]+ounces?|ozs?|ounces?|gallons?|gals?|quarts?|qts?|pints?|lit(?:er|re)s?|ltrs?|ml|lbs?|pounds?|kgs?|kilos?|grams?)`;
 const HOLDER = String.raw`(?:cans?|tins?|bottles?|btls?|jars?|jugs?|bags?|sacks?)`;
 const CASE = String.raw`(?:cases?|cs|cartons?|boxes|box|pallets?|crates?|trays?|flats?)`;
+/** Whatever follows an amount that isn't one plain whole number, so it stays in one piece. */
+const ANY = String.raw`(?:\s*-?\s*(?:${UNIT}|${HOLDER}|${CASE}|packs?|pks?|pcs?|pieces?|ct|count|ea|each)\b)?(?:\s+of\b)?`;
 
 const valueOf = (text = "") => WORD_NUMBERS[text.toLowerCase()] ?? Number(text);
-export const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
 export const withArticle = (text: string) => `${/^(?:8|11(?!\d)|18(?!\d)|eight|[aeiou])/i.test(text) ? "an" : "a"} ${text}`;
 const holderOf = (text = "") => (/^(?:can|tin)/i.test(text) ? "can" : /^(?:bottle|btl)/i.test(text) ? "bottle" : /^(?:pc|piece|unit|each|ea$|ct|count)/i.test(text) ? "any" : text.toLowerCase().replace(/s$/, ""));
 function unitOf(text = ""): string {
@@ -29,59 +32,63 @@ function unitOf(text = ""): string {
   if (/^(?:kg|kilo)/.test(u)) return "kg";
   return /^ml/.test(u) ? "ml" : u.replace(/s$/, "");
 }
+/** A price or a range still says what it's measured in: "1/2 gallon" isn't the 24 oz bottle. */
+const loose = (found: string): Amount[] => {
+  const unit = new RegExp(String.raw`${UNIT}\b`, "i").exec(found)?.[0];
+  return [{ kind: "loose", unit: unit && unitOf(unit) }];
+};
 
 const rule = (source: string) => new RegExp(source, "gi");
 type Reader = [pattern: RegExp, read: (found: string, ...groups: (string | undefined)[]) => Amount[]];
+const other = (): Amount[] => [{ kind: "other" }];
 /** Read in this order, each taking its words out of the request, so a #10 can is never ten of anything. */
 const AMOUNTS: Reader[] = [
+  // $36.50, @ $25/case, 40 dollars, 12.50 each
+  [rule(String.raw`(?:@\s*\$?|(?:us|usd)?\s*\$)\s*\.?\d[\d.]*(?:\s*(?:-|–|to)\s*\$?\d[\d.]*)?(?:\s*(?:\/|per|an?|each)\s*(?:${CASE}|${HOLDER}|${UNIT}|packs?|ea|each|piece)\b)?`), loose],
+  [rule(String.raw`(?<![\d.])\d[\d.]*\s*(?:\$|¢|dollars?\b|bucks?\b|cents?\b|usd\b)`), loose],
+  // 5-6 cases, 5 or 6 cases, two to three cases
+  [rule(String.raw`(?<![\w.#/-])${N}\s*(?:-|–|—|~|\bto\b|\bor\b)\s*(?:${N})(?![\w./-])${ANY}`), loose],
+  // 2 1/2 cases, 1/2 case, 2½ cases, half a case, a case and a half, 2 and a half cases
+  [rule(String.raw`(?<![\w.#/])(?:\d+\s*-?\s*)?(?:1\s?\/\s?[2348]|2\s?\/\s?3|3\s?\/\s?[48])(?![\w./])${ANY}`), loose],
+  [rule(String.raw`(?:\d+\s*)?[¼½¾⅓⅔]${ANY}`), loose],
+  [rule(String.raw`\b(?:${N}|a)\s+(?:${CASE}\s+)?and\s+(?:an?\s+)?half\b${ANY}`), loose],
+  [rule(String.raw`\bhalf\s+(?:an?\s+)?(?:${CASE}|packs?|pallets?)\b(?:\s+of\b)?`), loose],
+  // 12.50, 2.5 cases, but 23.5 oz is a size
+  [rule(String.raw`(?<![\w.#/])\d*\.\d+(?![\w./])(?!\s*-?\s*(?:${UNIT}|l|g)\b)${ANY}`), loose],
   // "in a can" is what it comes in, not how many
   [rule(String.raw`\bin\s+(?:an?\s+|the\s+)?${HOLDER}\b`), () => []],
   // 48/5.5 oz, 24 x 20 oz, 6/#10 cans: how a case is written on an invoice
-  [
-    rule(String.raw`(?<![\d.#])(\d+)\s*(?:\/|x|×)\s*(#\s?\d+|\d*\.?\d+)\s*(${UNIT})?(?:\s*${HOLDER}\b)?`),
-    (found, count, size, unit) =>
-      !unit && !size?.startsWith("#") && Number(size) > 0 && Number(count) < Number(size) ? [{ kind: "size", say: withArticle(tidy(found)) }] : /^(?:1\/[2348]|3\/4)/.test(found.trim()) ? [{ kind: "size", say: `a ${tidy(found)} size`, unit: unitOf(unit) }] : [{ kind: "case-of", say: tidy(found) }],
-  ],
-  [rule(String.raw`(?<![\d.])\d+(?:\.\d+)?\s*${UNIT}\s*(?:\/|x|×)\s*\d+(?:\s*(?:ct|count|pks?|packs?|cans?|bottles?)\b)?`), (found) => [{ kind: "case-of", say: tidy(found) }]],
+  [rule(String.raw`(?<![\d.#])\d+\s*(?:\/|x|×)\s*(?:#\s?\d+|\d*\.?\d+)\s*(?:${UNIT})?(?:\s*${HOLDER}\b)?`), other],
+  [rule(String.raw`(?<![\d.])\d+(?:\.\d+)?\s*${UNIT}\s*(?:\/|x|×)\s*\d+(?:\s*(?:ct|count|pks?|packs?|cans?|bottles?)\b)?`), other],
   // a #10 can: the large foodservice size. The number names the can.
-  [
-    rule(String.raw`(?:#\s?|\b(?:no\.?|number)\s?)\d{1,3}(?:\.5)?(?![\d.])(?:\s*-?\s*(?:size\s+)?(?:cans?|tins?)\b)?`),
-    (found) => [{ kind: "size", say: /s$/i.test(found.trim()) ? tidy(found) : withArticle(`${tidy(found)}${/can|tin/i.test(found) ? "" : " size"}`) }],
-  ],
-  [rule(String.raw`(?<![\d.])\d+(?:\.\d+)?\s?#`), (found) => [{ kind: "size", say: withArticle(`${tidy(found)} size`), n: parseFloat(found), unit: "lb" }]],
-  [rule(String.raw`\b(?:${N}\s+)?${CASE}\s+of\s+(${N})(?!\s*-?\s*(?:${UNIT}|packs?|pks?)\b)(?:\s*(?:ct|count|${HOLDER})\b)?`), (found) => [{ kind: "case-of", say: /^(?:\d|one|two|three)/i.test(found) ? tidy(found) : withArticle(tidy(found)) }]],
-  [rule(String.raw`(?<![\d.])\d+\s*(?:ct|count|${HOLDER})?\s*(?:\/|per|to a|in a|a)\s*case\b`), (found) => [{ kind: "case-of", say: tidy(found) }]],
-  [
-    rule(String.raw`\b(?:by the\s+|(?:a\s+)?(?:full|whole|half)\s+|${N}\s+|a\s+|the\s+)?(${CASE})\b(?:\s+of\b)?`),
-    (_, word = "case") => [{ kind: "case", say: /^c(?:s|ases?)$/i.test(word) ? "cases" : word.toLowerCase() === "box" ? "boxes" : `${word.toLowerCase().replace(/s$/, "")}s` }],
-  ],
+  [rule(String.raw`(?:#\s?|\b(?:no\.?|number)\s?)\d{1,3}(?:\.5)?(?![\d.])(?:\s*-?\s*(?:size\s+)?(?:cans?|tins?)\b)?`), () => [{ kind: "size" }]],
+  [rule(String.raw`(?<![\d.])\d+(?:\.\d+)?\s?#`), (found) => [{ kind: "size", n: parseFloat(found), unit: "lb" }]],
+  [rule(String.raw`\b(?:${N}\s+)?${CASE}\s+of\s+(?:${N})(?!\s*-?\s*(?:${UNIT}|packs?|pks?)\b)(?:\s*(?:ct|count|${HOLDER})\b)?`), other],
+  [rule(String.raw`(?<![\d.])\d+\s*(?:ct|count|${HOLDER})?\s*(?:\/|per|to a|in a|a)\s*case\b`), other],
+  [rule(String.raw`\b(?:by the\s+|(?:a\s+)?(?:full|whole)\s+|${N}\s+|a\s+|the\s+)?${CASE}\b(?:\s+of\b)?`), () => [{ kind: "case" }]],
   // two dozen, a dozen cans
-  [rule(String.raw`\b(?:(?:\d+|half(?:\s+an?)?|an?|one|two|three|four)\s+)?dozens?\b(?:\s*${HOLDER}\b)?(?:\s+of\b)?`), (found) => [{ kind: "count", say: tidy(found.replace(/\s+of$/i, "")), n: 12 }]],
+  [rule(String.raw`\b(?:(?:\d+|half(?:\s+an?)?|an?|one|two|three|four)\s+)?dozens?\b(?:\s*${HOLDER}\b)?(?:\s+of\b)?`), () => [{ kind: "count", n: 12 }]],
   // 2 6-packs of
-  [rule(String.raw`(?<![\d.])\b${N}\s+${N}\s*-?\s*(?:packs?|pks?)\b(?:\s+of\b)?`), (found) => [{ kind: "count", say: tidy(found.replace(/\s+of$/i, "")), n: 2, holder: "pack" }]],
-  [rule(String.raw`\bpacks?\s+of\s+(${N})\b`), (found, n) => [{ kind: "pack", say: /^packs/i.test(found) ? tidy(found) : `a ${tidy(found)}`, n: valueOf(n) }]],
+  [rule(String.raw`(?<![\d.])\b${N}\s+(${N})\s*-?\s*(?:packs?|pks?)\b(?:\s+of\b)?`), (_, n) => [{ kind: "count", n: 2, holder: "pack" }, { kind: "pack", n: valueOf(n) }]],
+  [rule(String.raw`\bpacks?\s+of\s+(${N})\b`), (_, n) => [{ kind: "pack", n: valueOf(n) }]],
   [
     rule(String.raw`(?<![\d.])\b(${N})\s*-?\s*(packs?|pks?|packets?)\b(?:\s+of\b)?`),
-    (found, n = "", word = "") =>
-      (/s$/i.test(word) && !/\d-\w/.test(found)) || valueOf(n) === 1 ? [{ kind: "count", say: tidy(found.replace(/\s+of$/i, "")), n: valueOf(n), holder: "pack" }] : [{ kind: "pack", say: withArticle(`${n}-pack`), n: valueOf(n) }],
+    (found, n = "", word = "") => ((/s$/i.test(word) && !/\d-\w/.test(found)) || valueOf(n) === 1 ? [{ kind: "count", n: valueOf(n), holder: "pack" }] : [{ kind: "pack", n: valueOf(n) }]),
   ],
-  // 1 gallon, a half gallon jug, 50 lb bags
+  // 1 gallon, a half gallon jug, 50 lb bags, 20-fl-oz
   [
-    rule(String.raw`(?<![\d.])((?:\d+(?:\.\d+)?|\.\d+|half(?:\s+an?)?|one|two|three|five|ten)\s*-?\s*)(${UNIT})\b\.?(?:\s*(${HOLDER})\b)?(?:\s+of\b)?`),
-    (found, n = "", unit, holder) => {
-      const text = tidy(found.replace(/\s+of$/i, ""));
-      return [{ kind: "size", say: holder ? (/s$/i.test(holder) ? text : withArticle(text)) : withArticle(`${text.replace(/\.$/, "")} size`), n: valueOf(n.replace(/[\s-]+$/, "")), unit: unitOf(unit), holder: holder && holderOf(holder) }];
-    },
+    rule(String.raw`(?<![\d.])((?:\d+(?:\.\d+)?|\.\d+|half(?:\s+an?)?|one|two|three|five|ten)\s*-?\s*)(${UNIT})\b\.?(?:\s*-?\s*(${HOLDER})\b)?(?:\s+of\b)?`),
+    (_, n = "", unit, holder) => [{ kind: "size", n: valueOf(n.replace(/[\s-]+$/, "")), unit: unitOf(unit), holder: holder && holderOf(holder) }],
   ],
-  [rule(String.raw`(?<![\d.])(\d+(?:\.\d+)?)\s?(l|g)\b`), (found) => [{ kind: "size", say: withArticle(`${tidy(found)} size`) }]],
-  [rule(String.raw`\b(?:a\s+)?(gallons?|quarts?|pints?)\b(?:\s*${HOLDER}\b)?(?:\s+of\b)?`), (_, unit = "") => [{ kind: "size", say: /s$/i.test(unit) ? unit.toLowerCase() : `a ${unit.toLowerCase()} size` }]],
+  [rule(String.raw`(?<![\d.])\d+(?:\.\d+)?\s?(?:l|g)\b`), () => [{ kind: "size" }]],
+  [rule(String.raw`\b(?:a\s+)?(?:gallons?|quarts?|pints?)\b(?:\s*${HOLDER}\b)?(?:\s+of\b)?`), () => [{ kind: "size" }]],
   // 24 bottles, 6 cans of, 1 can
   [
     rule(String.raw`(?<![\d.])\b(${N}|a)\s*-?\s*(cans?|tins?|bottles?|btls?|jars?|jugs?|pcs?|pieces?|units?|each|ea|ct|count)\b(?:\s+of\b)?`),
-    (found, n, holder) => [{ kind: "count", say: tidy(found.replace(/\s+of$/i, "")), n: valueOf(n), holder: holderOf(holder) }],
+    (_, n, holder) => [{ kind: "count", n: valueOf(n), holder: holderOf(holder) }],
   ],
-  [rule(String.raw`\b(?:extra\s+)?(large|larger|big|bigger|small|smaller|mini|jumbo|family|bulk)\b(?:[- ](?:size|sized|ones?)\b)?`), (_, word = "") => [{ kind: "large", say: word.toLowerCase() === "bulk" ? "bulk" : `a ${word.toLowerCase()} size` }]],
-  [rule(String.raw`(?:\bx\s*)?(?<![\d.])\d+(?:\.\d+)?(?:\s*x\b)?`), (found) => [{ kind: "number", say: tidy(found.replace(/x/gi, "")), n: parseFloat(found.replace(/x/i, "")) }]],
+  [rule(String.raw`\b(?:extra\s+)?(?:large|larger|big|bigger|small|smaller|mini|jumbo|family|bulk)\b(?:[- ](?:size|sized|ones?)\b)?`), other],
+  [rule(String.raw`(?:\bx\s*)?(?<![\d.])\d+(?:\.\d+)?(?:\s*x\b)?`), other],
 ];
 
 /** An amount where they wrote it. "in a can" is only what it comes in, so it has no amounts of its own. */
@@ -106,6 +113,8 @@ const DATES = [
   rule(String.raw`(?<![\d.#/])(?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\d|3[01])(?:[/-](?:20)?\d\d)?(?![\d./])(?!\s*-?\s*(?:${UNIT}|${HOLDER}|${CASE}|packs?|pks?|ct|count|l|g)\b)`),
   rule(String.raw`\b\d{1,2}(?::\d\d)?\s*(?:am|pm|a\.m\.|p\.m\.|o['’]?clock)(?![a-z])`),
   rule(String.raw`\b\d{1,2}:\d\d\b`),
+  // a phone number
+  rule(String.raw`(?<![\d-])(?:\(?\d{3}\)?[\s.-]?)?\d{3}[\s.-]\d{4}(?![\d-])`),
   rule(String.raw`\b20[23]\d\b(?!\s*(?:${UNIT}|${HOLDER}|${CASE})\b)`),
 ];
 /** Digits of a date, out of the readers' sight and back again. */
@@ -158,11 +167,15 @@ export function agrees(item: PublishedItem, amount: Amount): boolean {
   const own = PACKAGE[item.id];
   if (!own) return false;
   const inThis = !amount.holder || amount.holder === "any" || amount.holder === own.holder;
-  if (amount.kind === "case") return true;
+  if (amount.kind === "case" || (amount.kind === "loose" && !amount.unit)) return true;
   if (amount.kind === "pack") return own.pack === amount.n;
   if (amount.kind === "count") return inThis;
-  if (amount.kind === "number") return amount.n === 1;
   if (amount.kind !== "size" || amount.n === undefined) return false;
   const size = amount.unit === "oz" ? own.size : amount.unit === "ml" ? own.ml : undefined;
   return size === amount.n && inThis;
+}
+
+/** Whether this very size is printed on it: "3 oz", "6-pack". */
+export function prints(item: PublishedItem, amount: Amount): boolean {
+  return (amount.kind === "size" || amount.kind === "pack") && agrees(item, amount);
 }
