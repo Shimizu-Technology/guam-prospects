@@ -1007,7 +1007,7 @@
     & .answer-lists h2 {
       display: flow-root;
       padding-top: 12px;
-      font-size: clamp(1.0625rem, 5.7vw, 1.75rem);
+      font-size: clamp(1.0625rem, 5.2vw, 1.75rem);
       line-height: 1.04;
       text-wrap: wrap;
       & span {
@@ -1427,10 +1427,17 @@
     letter-spacing: -0.03em;
     line-height: 1;
   }
+  & .glass-size[data-none] span {
+    font-size: 0.55em;
+    white-space: nowrap;
+  }
   & .glass-name {
     display: grid;
-    min-height: 6.7em;
+    min-height: 4.6em;
     align-content: start;
+    @media (max-width: 359px) {
+      min-height: 7.9em;
+    }
     & b {
       font-size: 1.1875rem;
       font-weight: 700;
@@ -1604,6 +1611,7 @@
   }
   & .finder-grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
   & .find {
@@ -1656,7 +1664,7 @@
   }
   & .finder-groups {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 20px;
     border-top: 1.5px solid var(--ink);
     & a {

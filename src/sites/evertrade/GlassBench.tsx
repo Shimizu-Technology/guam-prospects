@@ -109,7 +109,9 @@ export function GlassBench() {
             </svg>
           </button>
         </div>
-        <p className="glass-size">{glass.size ?? "Ounces not listed"}</p>
+        <p className="glass-size" data-none={glass.size ? undefined : ""}>
+          <span>{glass.size ?? "Ounces not listed"}</span>
+        </p>
         <p className="glass-name">
           <b>{glass.title}</b>
           <span>

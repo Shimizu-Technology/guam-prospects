@@ -116,7 +116,7 @@ const ALSO: [RegExp, string][] = [
   [/^Paper cup, white 4/, "espresso"],
   [/^Clear plastic cup/, "cold cup party cup iced"],
   [/^Squat plastic cup/, "party cup"],
-  [/^Portion cup/, "sauce cup ramekin souffle cup condiment cup dipping cup finadene cup jello shot to go sauce container dressing container"],
+  [/^Portion cup/, "sauce cup ramekin souffle cup condiment cup dipping cup finadene cup jello shot"],
   [/^Toilet tissue|^Jumbo toilet tissue/, "toilet paper bathroom tissue bath tissue tp"],
   [/paper towel/i, "hand towel papertowel"],
   [/^Hair net/, "hairnet"],
@@ -162,6 +162,7 @@ const ALSO: [RegExp, string][] = [
   [/^T-shirt bag/, "tshirt bag plastic bag shopping bag grocery bag"],
   [/paper bag/, "lunch bag grocery bag"],
   [/[Ss]tirrer|stir straw/, "coffee stirrer stir stick stirring stick"],
+  [/^Toothpick.*cello wrap/, "wrapped"],
   [/^Pleated chef hat|^Cook's hat/, "chef hat"],
   [/^Foam plate/, "styrofoam plate"],
   [/^Microwavable round/, "microwavable bowl"],
@@ -185,11 +186,13 @@ const SIMILAR: [RegExp, RegExp][] = [
   [/\bbento\b/, /^Hinged container.*3 compartments/],
   [/\bknife sharpen|\bsharpen(er|ing)|\bhoning/, /^Butcher sharpening steel/],
   [/\bsalad (box|bowl|container)|\bsandwich container/, /^Hinged container/],
+  [/^(?=.*\b(?:sauce|dressing|dip|dipping|condiment|salsa)\b)(?=.*\b(?:container|tub)\b)/, /^Portion cup/],
   [/\bsheet pans?$/, /^Parchment pan liner/],
   [/\btowel (holder|rack)/, /^Dispenser for .*towel/],
   [/\bbroom$/, /broom/],
   [/\bnapkin (holder|rack)/, /^Dispenser for .*napkin/],
   // Another maker's name for the same kind of thing.
+  [/\b(margarita|daiquiri|coupe) glass$/, /^Cocktail glass/],
   [/\bsolo\b/, /^(Clear|Squat) plastic cup/],
   [/\bdixie\b/, /^Paper cup/],
   [/\bsaran\b/, /^(PVC|Meat) film wrap/],
@@ -456,7 +459,9 @@ function rank(entries: Entry[], plain: string[], pan: boolean): Item[] {
     if (part === "dispenser" && plain.includes("dispenser") && /napkin|towel/.test(plain.join(" "))) return -1;
     const starts = (word: string) => own.has(word) || [...own].some((mine) => mine.startsWith(word));
     const title = wordsIn(one.title.split(/,| for | with /)[0]!);
-    return (part && !plain.includes(part) ? 5 : 0) + (isLid(one) && !plain.includes("lid") ? 4 : 0) + (plain.every(starts) ? 0 : starts(noun) ? 1.5 : 3) + (title.at(-1) === noun || title[0] === noun ? 0 : 0.5) + (pan && one.id !== STEAM ? 0.7 : 0);
+    return (part && !plain.includes(part) ? 5 : 0) + (isLid(one) && !plain.includes("lid") ? 4 : 0) + (plain.every(starts) ? 0 : starts(noun) ? 1.5 : 3) + (title.at(-1) === noun || title[0] === noun ? 0 : 0.5) + (pan && one.id !== STEAM ? 0.7 : 0)
+      // "Bags for bread" aren't trash bags first.
+      + (/^Trash/.test(one.title) && !plain.some((word) => /^(trash|garbage|rubbish|liner|can|bin|trashbag)$/.test(word)) ? 2 : 0);
   };
   return entries.map((entry) => ({ entry, at: place(entry) })).sort((a, b) => a.at - b.at).map(({ entry }) => entry.one);
 }
@@ -481,13 +486,13 @@ const CLOSE = "Not the same, but close";
 /** Allergies, and what something is made of or safe for. Only the list's own words answer these. */
 const CLAIM = /free$|safe$|grade$|proof$|^(allerg\w*|halal|kosher|organic|vegan|nsf|compostable|biodegradable|eco|recyclable|recycled|bio|microwavable)$/;
 /** Real things made for or named with something that is on the list. */
-const UNLISTED = /\b(pizza|cake|cupcake|donut|egg|tool|tackle) (box|carton|container|tray)|\b(toilet|paint|tooth|basting|pastry) brush|\b(mop|ice|champagne) bucket|\b(trash|garbage|soda|beer|recycling) (can|bin)$|\bbaking (tray|sheet|pan)$|\b(wine|letter) opener|\b(can|pot|tumbler|jar|mug|bin|bucket) lid$|\blid\b.*\b(tumbler|mug|jar|pot|bucket|glass)$|\bwax paper$|\bbus tub$|\bcoffee (filter|pot|maker|machine)|\bice (scoop|machine|cooler|cube|bag)|\b(cookie|mason|glass) jar|\b(rice|slow|pressure) cooker|\bsugar packet|\b(paper|receipt|thermal|register) roll$/;
+const UNLISTED = /\b(pizza|cake|cupcake|donut|egg|tool|tackle) (box|carton|container|tray)|\b(toilet|paint|tooth|basting|pastry) brush|\b(mop|ice|champagne) bucket|\b(trash|garbage|soda|beer|recycling) (can|bin)$|\bbaking (tray|sheet|pan)$|\b(wine|letter) opener|\b(can|pot|tumbler|jar|mug|bin|bucket) lid$|\blid\b.*\b(tumbler|mug|jar|pot|bucket|glass)$|\b(wax|deli|butcher|sandwich|freezer|copy|printer) paper$|\bbus tub$|\bcoffee (filter|pot|maker|machine)|\bice (scoop|machine|cooler|cube|bag)|\b(cookie|mason|glass) jar|\b(rice|slow|pressure) cooker|\bsugar packet|\b(paper|receipt|thermal|register) roll$/;
 
 const none = (ask: Ask, more: Partial<Answer> = {}): Answer => ({ raw: ask.raw, core: ask.core, found: [], near: [], nearTitle: CLOSE, more: [], ...more });
 /** Nothing close. A thing the list is known not to have is said to be missing. Anything else wasn't understood. */
 const nothing = (ask: Ask, plain: string[] = []): Answer => {
   const claim = plain.some((word) => CLAIM.test(word)) || ask.not.length > 0;
-  const known = plain.length > 0 && plain.length < 5 && ask.unknown.every((word) => REAL.has(word)) && (REAL.has(plain.at(-1)!) || UNLISTED.test(plain.join(" ")));
+  const known = plain.length > 0 && plain.length < 5 && (UNLISTED.test(plain.join(" ")) || (ask.unknown.every((word) => REAL.has(word)) && REAL.has(plain.at(-1)!)));
   return none(ask, { head: claim ? CANT_TELL : known ? NOT_LISTED : UNREAD });
 };
 
@@ -575,6 +580,9 @@ function general(ask: Ask, group: string): Answer {
   const want: Wants = { words, sizes, numbers };
   if (!words.length && !want.sizes.length && !want.numbers.length) return nothing(ask);
 
+  // "Bowls for ramen" are bowls first.
+  const mainly = plain.filter((word) => !ask.purpose.includes(word));
+  const about = mainly.length ? mainly : plain;
   const text = plain.join(" ");
   const similar = SIMILAR.filter(([test]) => test.test(text)).flatMap(([, title]) => pool.filter((entry) => title.test(entry.one.title)));
   const similarTitle = SIMILAR_TITLE.find(([test]) => test.test(text))?.[1] ?? CLOSE;
@@ -609,9 +617,9 @@ function general(ask: Ask, group: string): Answer {
   }
   const near = similar.map((entry) => entry.one);
   // "Deep fryer" and "ketchup" are named by things made for them. Those aren't the fryer or the ketchup.
-  if (hits.length && FOR_IT.test(text)) return none(ask, { near: rank(hits, plain, pan), nearTitle: "Not the same, but made for it" });
+  if (hits.length && FOR_IT.test(text)) return none(ask, { near: rank(hits, about, pan), nearTitle: "Not the same, but made for it" });
   if (hits.length) {
-    const found = rank(hits, plain, pan);
+    const found = rank(hits, about, pan);
     if (tall) return none(ask, { near: found, nearTitle: `Listed as ${want.sizes.find((size) => size.includes("x"))!.replace("x", " × ")}`, say: "The height isn't listed." });
     if (ask.not.length) return none(ask, { near: found, nearTitle: "The rest of what's listed", say: ask.not.some((word) => /latex|nut|dairy|gluten/.test(word)) ? CANT_TELL : undefined });
     return { ...base, found, near: near.filter((one) => !found.includes(one)), nearTitle: similarTitle };
@@ -627,7 +635,7 @@ function general(ask: Ask, group: string): Answer {
   // Leave out as little as possible, descriptions before sizes, and never the thing itself.
   // "Toothpicks individually wrapped" and "bags with handles" are toothpicks and bags. A "rice cooker" is neither.
   const named = plain.filter((word) => !ask.purpose.includes(word) && !DESCRIBING.has(word));
-  const noun = (REAL.has(named.at(-1) ?? "") ? undefined : named.filter((word) => KIND.test(word)).at(-1)) ?? named.at(-1) ?? "";
+  const noun = (named.at(-1) === "lid" || REAL.has(named.at(-1) ?? "") ? undefined : named.filter((word) => KIND.test(word)).at(-1)) ?? named.at(-1) ?? "";
   const kind = KIND.test(noun);
   if (!kind && ask.unknown.some((word) => !DESCRIBING.has(word))) return nothing(ask, plain);
   const holds = plain.some((word) => /^(cup|container|bag|lid|bowl)$/.test(word));
@@ -662,7 +670,7 @@ function general(ask: Ask, group: string): Answer {
   if (!best) return nothing(ask, plain);
   const eco = best.tokens.some((token) => ECO.test(token));
   const lost = best.tokens.filter((token) => /\d/.test(token) && !PART.test(token));
-  const sorted = rank(best.entries, plain, pan).map((one) => ENTRY.get(one.id)!);
+  const sorted = rank(best.entries, about, pan).map((one) => ENTRY.get(one.id)!);
   sorted.sort((a, b) => (eco ? Number(!b.one.tags?.includes("bio")) * -1 + Number(!a.one.tags?.includes("bio")) : 0) || (lost.length && !pan ? away(a, lost) - away(b, lost) : 0));
   const share = want.sizes.find((size) => PART.test(size)) ?? (pan && plain.includes("full") ? "full" : undefined);
   const depth = share && [...want.sizes, ...want.numbers.map((n) => `${n}in`)].find((size) => /^[\d.]+in$/.test(size));
@@ -692,8 +700,13 @@ export function search(query: string, group = ""): Answer {
   return { ...base, found: [], near: others, nearTitle: "The same kind, in other packs", more: [], head: undefined, say: "The list doesn't give that pack for these." };
 }
 
+const NO_LIDS = /[\s,]*\b(?:no|without|w\/o|minus)(?: (?:the|a|any))? (?:lids?|covers?)\b[\s,]*/i;
+
 function find(query: string, group: string): Answer {
   const ask = read(query);
+  // "No lids, 12 oz foam cup" is a cup.
+  const bare = NO_LIDS.test(ask.core) ? ask.core.replace(NO_LIDS, " ").trim() : "";
+  if (bare) return { ...find(bare, group), raw: ask.raw, core: ask.core };
   if (!group || group === "lids") {
     const pair = fitCheck(ask.core);
     if (pair) return none(ask, pair);
@@ -730,16 +743,25 @@ function find(query: string, group: string): Answer {
 /** "16 oz clear cups with lids": the cups, then the lids listed for them. */
 function withLids(answer: Answer, asked: string[]): Answer {
   const style = asked.filter((word) => word !== "straw");
-  const cups = (answer.found.length ? answer.found : answer.near).filter((one) => fitOf(one.id));
+  const rows = answer.found.length ? answer.found : answer.near;
+  const cups = rows.filter((one) => fitOf(one.id));
+  // One pan cover is listed, and it's full size.
+  if (!cups.length && rows.length && rows.slice(0, 3).every((one) => /^Aluminum (pan,|oval|rectangle)/.test(one.title))) {
+    const cover = ITEMS.filter((one) => /^Aluminum pan cover/.test(one.title));
+    const full = rows.some((one) => one.size === "Full");
+    const title = full ? "The cover listed for full pans" : "The cover listed";
+    const say = full ? undefined : "The only pan cover listed is full size.";
+    return answer.found.length ? { ...answer, near: cover, nearTitle: title, say } : { ...answer, more: [...answer.more, { title, items: cover }], say: answer.say ?? say };
+  }
   if (!cups.length) return answer;
   const lids = (list: number[]) => [...new Set(list)].map(item);
   const yes = cups.flatMap((one) => fitOf(one.id)!.yes);
   const right = yes.filter((id) => isStyled(id, style));
   const open = cups.flatMap((one) => fitOf(one.id)!.ask).filter((id) => !yes.includes(id) && isStyled(id, style));
-  const these = cups.length > 1 ? "these cups" : codeOf(cups[0]!.id);
+  const these = cups.length > 1 ? (cups.every((one) => /cup/i.test(one.title)) ? "these cups" : "these") : codeOf(cups[0]!.id);
   const groups = [
     { title: `Lids listed for ${these}`, items: lids(right.length ? right : yes) },
-    { title: "Not listed for that size. Ask if it fits", items: lids(open) },
+    { title: "The list doesn't say if these fit. Ask", items: lids(open) },
   ].filter((part) => part.items.length);
   const say = !right.length ? `No ${style.length ? `${style.join(" ").replace("domed", "dome")} ` : ""}lid is listed for ${these}.` : undefined;
   return answer.found.length ? { ...answer, near: groups[0]?.items ?? [], nearTitle: groups[0]?.title ?? CLOSE, more: groups.slice(1), say: say ?? answer.say } : { ...answer, more: [...answer.more, ...groups], say: answer.say ?? say };
@@ -790,6 +812,8 @@ export function accounted(raw: string, rows: [string, string][]): { all: boolean
   const pack = rows.find(([label]) => label === "Sold as")?.[1] ?? "";
   // "12 pack" could be the pack or how many, and two counts could be for two things.
   const count = counts.length === 1 && !(pack && /\d/.test(counts[0]!) && tokens(pack).includes(/\d+/.exec(counts[0]!)![0])) ? counts[0]!.replace(/ of$/i, "") : undefined;
+  // "Safe" is a claim the list doesn't print.
+  if (/\bsafe\b/i.test(raw)) return { all: false, count };
   const left = tokens(tidy(count ? raw.replace(counts[0]!, " ") : raw).toLowerCase().replace(FILLER, " "));
   const has = new Set([...tokens(printed), ...measures(printed.replace(/\d+–\d+ ?\w+/g, " "))]);
   // A code typed without its dashes or its "C-" is still that code.
@@ -799,7 +823,7 @@ export function accounted(raw: string, rows: [string, string][]): { all: boolean
   return { all: left.length > 0 && left.every((word) => word !== "for" && has.has(word)), count };
 }
 
-const ASKING = /[?]|^(?:hi|hello|please|can|could|do|does|is|are|what|when|where|how|who|will|which|why|would|should|did|i|we|i'm|we're|need|want|looking|send|get|give|quote)\b/i;
+const ASKING = /[?]|^(?:hi|hello|please|can(?! (?:opener|liner|punch))|could|do|does|is|are|what|when|where|how|who|will|which|why|would|should|did|i|we|i'm|we're|need|want|looking|send|get|give|quote)\b/i;
 /** What was typed, exactly. A few bare words get a line under them, so it reads as a question. */
 const asTyped = (raw: string) => (ASKING.test(raw) || raw.split(/\s+/).length > 9 ? raw : `${raw}\nCan you help with this?`);
 

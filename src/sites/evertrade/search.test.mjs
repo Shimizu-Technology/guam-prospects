@@ -38,9 +38,9 @@ function bits(s) {
   let t = s.toLowerCase().replace(/\bno\. ?(?=\d)/g, "").replace(/\btounge/g, "tong").replace(/(\d),(?=\d{3})/g, "$1").replace(/(\d+) ?([½¼¾⅔⅓])/g, (_, n, f) => n + PARTS[f]).replace(/[½⅓¼]/g, (f) => ({ "½": "1/2", "⅓": "1/3", "¼": "1/4" })[f]).replace(/[⅔⅙⅑]/g, (f) => PARTS[f]).replace(/(\d+) (\d)\/([248])\b/g, (_, n, a, b) => String(Number(n) + a / b)).replace(/\bheavy[- ]duty/g, "heavyduty").replace(/\bc-fold/g, "cfold");
   for (const [test, unit] of UNITS) t = t.replace(test, ` ${unit} `);
   t = t.replace(/(\d)\s*(?:x|×|by)\s*(?=\d)/g, "$1 ").replace(/(\d)([a-z]+)\b/g, "$1 $2");
-  return t.split(/[^a-z0-9./]+/).map((w) => w.replace(/^\.+(?!\d)|\.+$/g, "").replace(/(?<=[a-z]{3})(?:es|s)$/, "")).filter((w) => w && w !== "x" && w !== "by");
+  return t.split(/[^a-z0-9./]+/).map((w) => w.replace(/^\.+(?!\d)|\.+$/g, "").replace(/(?<=[a-z]{3})(?:es|s|e)$/, "")).filter((w) => w && w !== "x" && w !== "by");
 }
-const FILLER = new Set("do you have carry sell stock got the a an any some please pls thank need i we want is there are looking hi hello of case box dozen pack roll bag piece carton sleeve in".split(" "));
+const FILLER = new Set("do you have carry sell stock got the a an any some please pls thank need i we want is there are looking hi hello of case box dozen pack roll bag piece carton sleeve in".split(" ").map((w) => w.replace(/(?<=[a-z]{3})e$/, "")));
 const HELP = "\nCan you help with this?";
 function lost(raw, subject) {
   const question = subject.question ?? "";
@@ -474,7 +474,8 @@ ask("i need 2 cases of 16 oz clear cups with dome lids", { found: "C-KC16 ...", 
 ask("I need 500 clear 16 oz cups with lids", { found: "C-KC16 ...", near: `${FLAT98} ${DOME98}` });
 for (const query of ["9x9x3", "9x9x3 bagasse", "9x9x3 clamshell"]) ask(query, { found: "", near: "KE-BHC99-1C ...", say: /^The height isn't listed\.$/ });
 for (const query of ["fiesta plates", "party plates"]) ask(query, { found: "", near: "KE-BPR06-1C ..." });
-for (const query of ["to go boxes for fiesta", "kelaguen container", "BBQ containers"]) ask(query, { found: "", near: "KE-BHC66-1C ..." });
+ask("to go boxes for fiesta", { found: "", near: "FP-FTG30K ..." });
+for (const query of ["kelaguen container", "BBQ containers"]) ask(query, { found: "", near: "KE-BHC66-1C ..." });
 ask("large vinyl gloves for kitchen prep", { found: "", near: "GE-Vinyl-L ..." });
 ask("i need trash bags for 55 gallon cans", { found: "366022N ..." });
 ask("glass #15651", { found: "15651" });
@@ -512,13 +513,84 @@ check("XY-1234", { none: UNREAD });
 check("2 cases of C-KC16", { found: "C-KC16", message: null });
 if (!askFor(search("2 cases of C-KC16").found[0], search("2 cases of C-KC16")).rows.some((row) => row.join() === "Quantity,2 cases")) wrong.push("2 cases of C-KC16: no quantity row");
 
+// Sixty requests written before looking at what each brings back. Every word has to reach the message.
+for (const query of [
+  "white plastic spoons 1000 count",
+  "do you guys have any boba lids",
+  "clear 20oz cup and flat lid",
+  "aluminum half pans with covers",
+  "chef hats",
+  "wax paper",
+  "small to-go containers for sauce",
+  "kitchen shears",
+  "bus tubs",
+  "2 gallon water pitcher",
+  "steak knives for 40 people",
+  "yellow cutting board 18x24",
+  "13 gallon trash bags white",
+  "biodegradable straws",
+  "gloves size small box of 100",
+  "brown bags for lunch",
+  "where can I park",
+  "can i pay with credit card",
+  "wine glasses 12 dozen",
+  "beer mugs",
+  "coffee cups with lids 12oz black",
+  "soup containers 16oz with lids",
+  "plastic wrap 18 inch",
+  "tin foil heavy duty",
+  "paper plates 9 inch 500 pcs",
+  "bowls for ramen",
+  "microwave safe containers",
+  "ice cream scoop size 8",
+  "stainless tongs 9 in",
+  "thermometer for the freezer",
+  "need a quote for 10 cases c-kc20 and 10 cases c-kc626ts",
+  "napkins for bar",
+  "white napkin 2 ply dinner",
+  "styrofoam clamshell 3 comp",
+  "plate lunch boxes",
+  "8 inch foam box",
+  "hair nets 100ct",
+  "aprons disposable",
+  "toilet paper for hotel",
+  "paper towel dispenser",
+  "can liners 55 gal 2 mil",
+  "umbrella picks",
+  "toothpicks individually wrapped",
+  "grease trap cleaner",
+  "mop heads",
+  "red solo cups 16 oz",
+  "wooden stir sticks",
+  "12 inch frying pan",
+  "mustard bottles",
+  "shot glasses 1.5 oz",
+  "forks heavy weight black",
+  "spork",
+  "FP-PL400",
+  "KE-BHC96",
+  "is C-KDL516 available in white",
+  "lid for 22oz tumbler",
+  "sip lid for iced coffee 16oz",
+  "grocery bags with handles",
+  "rubber gloves large for dishwashing",
+  "do you carry anything halal certified",
+]) check(query, {});
+check("deli paper", { none: NOT_LISTED });
+check("margarita glass", { found: "" });
+ask("can opener for #10 cans", { found: "", message: "can opener for #10 cans\nCan you help with this?" });
+for (const query of ["no lids, 12 oz foam cup", "12 oz foam cup without lids"]) ask(query, { found: "12B12" });
 ask("small to-go containers for sauce", { found: "", near: "FP-P100-PP ..." });
 check("where can I park", { found: "", go: true });
-ask("toothpicks individually wrapped", { found: "", near: "77120 ..." });
+ask("toothpicks individually wrapped", { found: "", near: "77100 77090 ..." });
 ask("red solo cups 16 oz", { found: "", near: "C-KC16 ..." });
-ask("wooden stir sticks", { found: "", near: "ST525F ..." });
+ask("wooden stir sticks", { found: "", near: "C9101(Black) ..." });
 ask("forks heavy weight black", { found: "", near: "U2005W_UPC ..." });
 for (const query of ["lid for 22oz tumbler", "wax paper", "bus tubs"]) check(query, { none: NOT_LISTED });
+check("aluminum half pans with covers", { near: "5000AP" });
+check("foil pans with lids", { near: "5000AP" });
+ask("bags for bread", { found: "", near: "WPK2 ..." });
+ask("bowls for ramen", { found: "B22W B32W ..." });
 ask("grocery bags with handles", { found: "" });
 
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);
