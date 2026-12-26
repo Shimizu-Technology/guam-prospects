@@ -1252,9 +1252,11 @@
     }
     & b {
       position: absolute;
-      inset-block: -7px;
-      width: 4px;
-      margin-left: -2px;
+      /* Stops above the words in the bar, whatever the time is. */
+      top: -3px;
+      height: 13px;
+      width: 6px;
+      margin-left: -3px;
       background: var(--ink);
       box-shadow: 0 0 0 2px var(--amber);
     }

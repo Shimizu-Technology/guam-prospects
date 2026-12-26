@@ -338,7 +338,7 @@ export function HoursScale() {
                       Ask which day
                     </i>
                   )}
-                  {showing && d === today && <b style={{ left: pct(now.hour) }} />}
+                  {showing && d === today && now.hour < d.to && <b style={{ left: pct(now.hour) }} />}
                 </span>
               </dd>
             </div>
