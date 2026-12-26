@@ -677,9 +677,9 @@ raspberry iced tea | = brisk-raspberry
 7up case price? | ~ 7up-cans 7up-fountain
 can I pick up at Harmon | address
 credit terms | call
-pepsi, no diet | ~ pepsi-20oz pepsi-cans pepsi-bib + no diet
+pepsi, no diet | ~ pepsi-20oz pepsi-cans pepsi-bib
 everything except root beer | nothing
-not coke, pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib + not coke
+not coke, pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 no mountain dew please | nothing
 lemonade 5 gallon bag in box | ~ lemonade-base
 sugar free and caffeine free | nothing ?
@@ -723,7 +723,7 @@ cylinders empty | ~ co2
 what syrups you have | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
 pepsi mango | ~ pepsi-20oz pepsi-cans pepsi-bib
 mountain dew, but not baja blast | ~ dew-cans dew-bib + but not baja blast
-no thanks to diet, regular dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib + no thanks to diet
+no thanks to diet, regular dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 soda for a baby shower, about 40 people | ~ 18 rows + about 40 people
 Pepsi-cola 20 fl oz | = pepsi-20oz
 strawberry crush syrup | ~ strawberry-crush-cans
@@ -867,7 +867,7 @@ dp | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 omit mug root beer | nothing
 nothing with pepsi | nothing
 leave out pepsi | nothing
-No 7up please, 5 cases pepsi, 2 bib mug | ~ pepsi-20oz pepsi-cans mug-bib + No 7up please
+No 7up please, 5 cases pepsi, 2 bib mug | ~ pepsi-20oz pepsi-cans mug-bib
 5 cases pepsi, eggs, milk | ~ pepsi-20oz pepsi-cans + eggs; milk
 pepsi 5 cases mug 2 bib | = pepsi-20oz pepsi-cans mug-bib
 constructor | nothing
@@ -945,3 +945,91 @@ pepsi flat | ~ pepsi-20oz pepsi-cans pepsi-bib
 2 flats of pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 party drinks | ~ 32 rows
 beer keg | nothing
+pepsi products without mountian dew | ~ pepsi-20oz pepsi-cans pepsi-bib
+no peppsi for us | nothing
+soda without strawbery for me | ~ 17 rows
+cans, no hawiian punch | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans brisk-lemon-cans
+gatorade no oragne | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
+anything apart from mug | nothing
+anything aside from dr pepper | nothing
+sodas besides pepsi | ~ 15 rows
+no mug or crush for us | nothing
+no brisk or grape | nothing
+2 cases pepsi (no diet), 3 cases crush | ~ pepsi-20oz pepsi-cans orange-crush-cans strawberry-crush-cans
+3 boxes crush (no strawberry), 2 bibs mug | ~ orange-crush-cans mug-bib
+10 cases cans (hold the brisk), 1 co2 | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans co2
+none of the crush ones | nothing ?
+nix the brisk | nothing
+my boss refuses mug | nothing ?
+hawaiian punch is banned at our school | nothing ?
+i cant do gatorade | nothing ?
+crush is out, just pepsi | nothing ?
+pepsi is a no go for our store | nothing ?
+sodas that arent orange | nothing ?
+drinks, never tea | nothing ?
+not the diet one | nothing ?
+everything but the syrup | nothing
+we dont want the strawberry one | nothing ?
+walang pepsi | nothing ?
+ditch the 7up | nothing
+gatorade minus the punch | ~ gatorade-2025 gatorade-cool-blue gatorade-lemon-lime gatorade-orange gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
+fountain drinks, dew not needed | nothing ?
+i said no dew | nothing
+cans but definitely not dr pepper | nothing
+leave off the brisk | nothing ?
+take off the pepsi, add mug | nothing ?
+kids shouldnt have dew | nothing ?
+the last order had crush, dont send that again | nothing ?
+no thanks on the pepsi, mug instead | nothing ?
+pepsi is off the table | nothing ?
+we are done with 7up, what else | nothing ?
+less pepsi more mug | nothing ?
+no pespi | nothing
+no pepis or mugg | nothing ?
+no brsk | nothing ?
+sin pepsi | nothing ?
+drinks other than coke | ~ 32 rows
+mug instead of barqs | ~ mug-bib
+no rush on 2 cases pepsi | ~ pepsi-20oz pepsi-cans
+pepsi but not until friday | ~ pepsi-20oz pepsi-cans pepsi-bib
+do you not have mug | ~ mug-bib
+you dont have mug? | ~ mug-bib
+pepsi, not cold | ~ pepsi-20oz pepsi-cans pepsi-bib
+out of co2, need a tank | ~ co2
+no more mug, send 5 boxes | nothing ?
+mug no ice | ~ mug-bib
+gatorade without cool blue or orange | ~ gatorade-2025 gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
+gatorade not orange | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
+gatorade no strawberry | ~ gatorade gatorade-fierce-blue-cherry
+drinks no orange | ~ 35 rows
+10 cases cans, 2 co2, no orange or 7up | ~ co2 + 10 cases cans
+no root beer at all | nothing
+we stopped selling crush | nothing ?
+cant have orange anything | nothing ?
+pepsi yes, dew no | nothing ?
+yes to mug, no to brisk | ~ mug-bib
+mug ok but brisk no | nothing ?
+not a gatorade store | nothing ?
+i need drinks but nobody here drinks dew | nothing ?
+no carbonated drinks | nothing
+nothing fizzy | nothing ?
+no cola | nothing
+non cola drinks | nothing ?
+pepsi without the box | nothing ?
+cans no bottles | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
+bottles only no cans | ~ pepsi-20oz dr-pepper-20oz aw-root-beer-20oz sealed-water
+no syrup just cans | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
+i dont need co2 | nothing
+dont bring ice | nothing
+do not send water | nothing
+no lipton products | nothing ?
+crush but not strawbrry or orange | nothing
+any flavor except lemon lime | nothing
+gatorade, all but orange | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero
+no drpepper | nothing
+no dr. pepper | nothing
+no mtn dew pls | nothing
+please leave brisk off my order | nothing ?
+swap the mug for pepsi | nothing ?
+replace dew with 7up | nothing ?
+customers dont buy 7up here | nothing ?

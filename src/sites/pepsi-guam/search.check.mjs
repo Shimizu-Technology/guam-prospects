@@ -140,6 +140,29 @@ for (const p of PRODUCTS) {
   }
 }
 
+/** What they ruled out, however it's worded or spelled, is never offered. */
+const RULED = { pepsi: "Pepsi", "dr pepper": "Dr Pepper", "a&w": "A&W", "mountain dew": "Mountain Dew", "7up": "7UP", crush: "Crush", strawberry: "Strawberry", orange: "Orange", "hawaiian punch": "Hawaiian Punch", brisk: "Brisk", gatorade: "Gatorade", mug: "Mug", "cool blue": "Cool Blue", hanom: "Hanom", ice: "ice", co2: "CO2", tropicana: "Tropicana" };
+const SLIPS = { pepsi: ["pepis", "pespi", "peppsi"], "dr pepper": ["dr peper", "dr peppr"], "mountain dew": ["mountian dew", "mountain dw"], crush: ["cruhs", "crussh"], strawberry: ["strawbery", "strwberry", "strawberrys"], orange: ["oragne", "ornage"], "hawaiian punch": ["hawiian punch", "hawaian punsh"], brisk: ["brsik", "brsk"], gatorade: ["gatoraid", "gatrade"], tropicana: ["tropcana"], hanom: ["hanum", "hanmo"] };
+const RULE = [
+  (x) => `no ${x}`, (x) => `no ${x} for me`, (x) => `drinks without ${x} for us`, (x) => `no mango or ${x}`, (x) => `no ${x} or mango`, (x) => `2 cases cans (no ${x}), 3 bibs mug`, (x) => `cans, no ${x}, and 2 bags of ice`, (x) => `anything apart from ${x}`, (x) => `anything aside from ${x}`, (x) => `sodas besides ${x}`,
+  (x) => `none of the ${x} ones`, (x) => `nix the ${x}`, (x) => `my boss refuses ${x}`, (x) => `${x} is banned here`, (x) => `${x} is out, just water`, (x) => `${x} is a no go`, (x) => `sodas that aren't ${x}`, (x) => `drinks, never ${x}`, (x) => `not the ${x} one`, (x) => `everything but the ${x}`, (x) => `we dont want the ${x} one`,
+  (x) => `walang ${x}`, (x) => `leave off the ${x}`, (x) => `take off the ${x}`, (x) => `kids shouldnt have ${x}`, (x) => `no thanks on the ${x}`, (x) => `${x} is off the table`, (x) => `cans but definitely not ${x}`, (x) => `my wife hates ${x}`, (x) => `we can't do ${x}`, (x) => `nothing ${x} please`, (x) => `cans instead of ${x}`, (x) => `cans rather than ${x}`, (x) => `cans excluding ${x}`,
+  (x) => `we never sell ${x}`, (x) => `${x} not wanted`, (x) => `stop sending ${x}`, (x) => `cancel the ${x}`, (x) => `less ${x}`, (x) => `skip the ${x} this week`, (x) => `anything that is not ${x}`, (x) => `I don't like ${x}`, (x) => `cans minus the ${x}`, (x) => `no ${x} this time, send cans`, (x) => `we stopped selling ${x}`, (x) => `nobody here drinks ${x}`, (x) => `please leave ${x} off my order`, (x) => `replace the ${x} with water`, (x) => `non ${x} drinks`,
+];
+for (const [word, name] of Object.entries(RULED)) {
+  for (const x of [word, ...(SLIPS[word] ?? [])]) {
+    for (const make of RULE) {
+      const f = check(make(x));
+      const same = [...f.hits, ...f.beside].find((h) => new RegExp(`\\b${name}\\b`).test(`${h.item.name} ${h.item.id.startsWith("gatorade") ? h.item.detail : ""}`));
+      if (same) fail(make(x), `offers what they ruled out: ${same.item.name}`);
+    }
+  }
+}
+/** And these say "no" to nothing on the list. */
+for (const typed of ["no rush on 2 cases of pepsi", "pepsi but not until friday", "do you not have pepsi", "why don't you carry pepsi", "you don't have pepsi?", "out of pepsi, need 5 cases", "pepsi, free delivery?", "pepsi, not cold", "not sure how many, pepsi"]) {
+  if (!check(typed).hits.some((h) => h.item.id === "pepsi-20oz")) fail(typed, "hides Pepsi, which they didn't rule out");
+}
+
 /** Two at a time: both are there, with one Ask about all of it. */
 const some = PRODUCTS.filter((p) => !p.searchOnly && p.id !== "gatorade-2025");
 for (const [i, a] of some.entries()) {

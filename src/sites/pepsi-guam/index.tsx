@@ -14,7 +14,7 @@ export interface AskRequest {
   title: string;
   about: [label: string, value: string][];
   question: string;
-  /** Our own question, offered under the box when the box already holds what they typed. */
+  /** Our own question, offered under the box when the box holds what they typed. */
   suggest?: string;
 }
 
@@ -68,7 +68,7 @@ export default function PepsiGuamSite() {
         <Route path="harmon" element={<HarmonPage onAskAbout={open} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.suggest} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
+      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.suggest ?? ask.question} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
     </SiteFrame>
   );
 }
