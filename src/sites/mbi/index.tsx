@@ -1,5 +1,3 @@
-import "@fontsource-variable/sofia-sans/index.css";
-import "@fontsource-variable/sofia-sans-extra-condensed/index.css";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
@@ -19,6 +17,7 @@ import { MissingPage } from "./pages/Missing";
 import { RangePage } from "./pages/Range";
 import site from "./site.json";
 import type { Shown } from "./Table";
+import "./fonts/fonts.css";
 import "./theme.css";
 
 // The painting for this hour is the first screen, so ask for it before React starts drawing.

@@ -129,7 +129,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
 
   return (
     <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall }}>
-      <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} />
+      <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} orb />
       <div className="mbi-tables">
         {HOURS.map(
           (item, i) =>

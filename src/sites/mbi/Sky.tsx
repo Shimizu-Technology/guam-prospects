@@ -69,8 +69,11 @@ function PaintedSky({ t, picture, all }: { t: number; picture: PictureName; all:
   );
 }
 
-/** The sky and the sea at time t, and whatever is up, with its light on the water. The paintings wait for `painted`. */
-export const Sky = memo(function Sky({ t, picture, hint, painted, all = false }: { t: number; picture: PictureName; hint: boolean; painted: boolean; all?: boolean }) {
+/**
+ * The sky and the sea at time t, and whatever is up, with its light on the water. The paintings wait for `painted`,
+ * and so does the light on the water. `orb` paints the sun or moon before that, for the picture that opens the page.
+ */
+export const Sky = memo(function Sky({ t, picture, hint, painted, all = false, orb: early = false }: { t: number; picture: PictureName; hint: boolean; painted: boolean; all?: boolean; orb?: boolean }) {
   const { w, h, pane, horizon, table, bars, bar, body } = PICTURES[picture];
   const [top, middle, low, far, near, cloud, light] = colorsAt(t) as [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb, Rgb];
   const X = (f: number) => pane.x + f * pane.w;
@@ -84,8 +87,9 @@ export const Sky = memo(function Sky({ t, picture, hint, painted, all = false }:
   const glow = sun ? mix(low, light, 0.6) : mix(middle, light, 0.35);
   const [hx, hy] = HINTS[picture][Math.round(t)] ?? [cx, cy];
   const id = useId();
-  const orb = sprite(sun ? "sun" : crescent ? "crescent" : "moon");
+  const orb = (painted || early) && sprite(sun ? "sun" : crescent ? "crescent" : "moon");
   const glint = sprite("glint");
+  const lit = glint && painted;
   const sea = pane.y + pane.h - horizon;
   // Where the light lies on the water.
   const path = { x: cx - pane.w * 0.21, y: horizon + 1, width: pane.w * 0.42, height: sea * 0.98 };
@@ -147,7 +151,7 @@ export const Sky = memo(function Sky({ t, picture, hint, painted, all = false }:
           <clipPath id={`${id}s`}>
             <rect x={pane.x} y={horizon} width={pane.w} height={sea} />
           </clipPath>
-          {glint && (
+          {lit && (
             <mask id={`${id}m`} maskUnits="userSpaceOnUse" {...path}>
               <image href={glint} preserveAspectRatio="none" {...path} />
             </mask>
@@ -164,13 +168,11 @@ export const Sky = memo(function Sky({ t, picture, hint, painted, all = false }:
           )}
         </g>
         <g clipPath={`url(#${id}s)`} fill={css(glow)} opacity={cy > horizon ? 0.35 : 0.8}>
-          {glint ? (
-            <rect {...path} mask={`url(#${id}m)`} />
-          ) : (
+          {lit && <rect {...path} mask={`url(#${id}m)`} />}
+          {!glint &&
             GLINTS.map(([dx, y, l], i) => (
               <path key={i} d={DABS[i + 2]} transform={`translate(${cx + (dx - l / 2) * pane.w} ${horizon + sea * y}) scale(${(l * pane.w) / 100} 0.07)`} />
-            ))
-          )}
+            ))}
         </g>
         {hint && (
           <g className="mbi-hint" fill={css(sun ? [52, 27, 15] : light)}>

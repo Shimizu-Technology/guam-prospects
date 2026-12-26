@@ -318,6 +318,9 @@ export const CASES = [
   ["ketchup by 12/31", KETCHUP, none],
   ["lasagna by the 5th", ["stouffers-lasagna-with-meat-sauce-party-size"], none],
 
+  ["pakari blackcurrant", ["kapiti-pakari-cheddar"], none],
+  ["ground beef 80/20 and ketchup", KETCHUP, ["us-beef"]],
+
   // a need: only a product that prints the words, never a guess
   ["halal chicken", none, none],
   ["nut free chocolate", none, none],

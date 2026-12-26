@@ -1,6 +1,7 @@
-import { digits, list, SIZE, UNIT, type Found } from "./find.ts";
+import type { Found } from "./find.ts";
 import type { Product } from "./hours";
 import type { Island } from "./island";
+import { digits, list, SIZE, UNIT } from "./words.ts";
 
 /** One question to MBI: what it's about, line by line, and the question itself. */
 export interface Ask {

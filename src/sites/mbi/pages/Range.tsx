@@ -193,7 +193,7 @@ export function RangePage() {
           </nav>
         )}
         {view === "all" || view === "search" ? (
-          (found ? byRank(like.length > 0 ? like : items) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} />)
+          (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} />)
         ) : (
           <Stretch products={items} />
         )}

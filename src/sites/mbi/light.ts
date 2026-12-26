@@ -16,7 +16,7 @@ export function paneStyle(picture: PictureName): CSSProperties {
 /** Where "Drag the sun" is lettered at each hour: inside one pane, clear of the window bars and what stands in front. */
 export const HINTS: Record<PictureName, [x: number, y: number][]> = {
   phone: [[240, 590], [242, 478], [290, 590], [530, 480], [540, 590], [488, 474]],
-  desktop: [[708, 270], [742, 150], [968, 222], [1000, 250], [1345, 262], [1246, 146]],
+  desktop: [[708, 270], [742, 150], [968, 222], [1000, 250], [1314, 262], [1246, 146]],
 };
 
 export type Rgb = [number, number, number];

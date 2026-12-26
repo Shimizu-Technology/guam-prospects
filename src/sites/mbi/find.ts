@@ -1,5 +1,6 @@
-import { fold, searchItems } from "../../kit/search.ts";
+import { searchItems } from "../../kit/search.ts";
 import type { Product } from "./hours";
+import { digits, has, list, SIZE, sizesIn, UNIT } from "./words.ts";
 
 /**
  * Two jobs, kept apart. This file finds products: it may tidy what was typed, because nothing it tidies is ever
@@ -28,39 +29,8 @@ export interface Found {
 export type Service = "delivery" | "address" | "hours" | "contact";
 type Hits = Pick<Found, "items" | "like" | "respelled" | "started">;
 
-const one = (word: string): string => {
-  if (word.length > 4 && word.endsWith("ies") && word !== "cookies" && word !== "toiletries") return `${word.slice(0, -3)}y`;
-  if (word === "cookies") return "cookie";
-  if (/(?:tomat|potat|mang)oes$/.test(word)) return word.slice(0, -2);
-  if (word.length > 4 && /(?:[sxz]|ch|sh)es$/.test(word)) return word.slice(0, -2);
-  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
-};
-/** "Ox and Palm" and "Ox & Palm", "Mother's" and "mothers", "berries" and "berry" read the same. */
-const lists = new Map<string, string[]>();
-export function list(text: string): string[] {
-  const known = lists.get(text);
-  if (known) return known;
-  if (lists.size > 4000) lists.clear();
-  const words = split(text);
-  lists.set(text, words);
-  return words;
-}
-const split = (text: string): string[] => fold(text.replace(/\b(?:and|n)\b/gi, " ")).split(" ").filter(Boolean).map(one);
-export const has = (text: string[], phrase: string[]) => phrase.length > 0 && ` ${text.join(" ")} `.includes(` ${phrase.join(" ")} `);
-
-/* ---------- sizes: a number belongs to its unit, and matches whole ---------- */
-export const UNIT: Record<string, string> = {
-  oz: "oz", ounce: "oz", ounces: "oz", lb: "lb", lbs: "lb", pound: "lb", pounds: "lb", g: "g", gram: "g", grams: "g", kg: "kg", kilo: "kg", kilos: "kg",
-  ml: "ml", l: "l", liter: "l", liters: "l", litre: "l", gal: "gal", gallon: "gal", gallons: "gal", ct: "ct", count: "ct", pk: "pk", pack: "pk", packs: "pk",
-  piece: "piece", pieces: "piece", stick: "stick", sticks: "stick", serving: "serving", servings: "serving", inch: "inch", inches: "inch",
-};
-export const SIZE = new RegExp(String.raw`(\d+(?:\.\d+)?)[\s-]*(?:fl\.?\s*)?(${Object.keys(UNIT).sort((a, b) => b.length - a.length).join("|")})\b\.?`, "gi");
 const AMOUNT = /(?<!#\s*)\b\d+\s*(?:cases?|cartons?|boxes|box|bottles?|cans?|bags?|jars?|tubs?|pallets?|dozens?)\b(?:\s+of\b)?/gi;
 const PER_CASE = /\b(?:cases?|packs?|boxe?s?)\s+of\s+\d+\b/gi;
-/** "#10 can" is one can size, not ten cans. */
-export const digits = (text: string) => text.replace(/#\s*(\d+)/g, " number$1 ").replace(/(\d\s*|\s)[x×]\s*(?=\d)/gi, "$1 ").replace(/\b100\s*%/g, " ").replace(/(\d)\s*%/g, "$1percent ").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(^|\s)\.(\d)/g, "$10.$2");
-export const sizesIn = (text: string) => [...digits(text).matchAll(SIZE)].map((m) => `${Number(m[1])}${UNIT[(m[2] ?? "").toLowerCase()]}`);
-
 /* ---------- words that say nothing about the thing ---------- */
 const CHATTER =
   /\b(?:do you (?:have|sell|carry|stock)|have you got|looking for|i(?: would|'d)? (?:need|want|like)|we (?:need|want)|can i (?:get|buy|order)|where can i (?:get|buy)|is there|price (?:of|for|on)|cost of|how much (?:is|are|for)|in stock|on hand|please|wholesale|bulk|by the case|cases? of|(?:for|to) (?:my|our|a|the) (?:restaurant|hotel|store|shop|cafe|kitchen|bakery|office|party)|for (?:restaurants?|hotels?|stores?|baking))\b/gi;
@@ -300,7 +270,11 @@ export function find(listed: readonly Product[], query: string): Found {
   const each = same ? [] : (things.length > 0 ? things : parts).map((part) => findOne(products, part));
   const merge = (key: "items" | "like", from: Hits[]) => [...new Set(from.flatMap((hits) => hits[key]))];
   const sure = each.filter((hits) => hits.items.length > 0 && !hits.respelled && !hits.started);
-  if (sure.length > 0) return result({ items: merge("items", sure), like: [], respelled: false, started: false }, parts.length === 1);
+  if (sure.length > 0) {
+    // "Ground beef and ketchup": the ketchup is listed, the beef is only close.
+    const items = merge("items", sure);
+    return result({ items, like: merge("like", each).filter((p) => !items.includes(p)), respelled: false, started: false }, parts.length === 1);
+  }
   // A question about us shows a product only when it names one.
   if (service) return result({ items: [], like: [], respelled: false, started: false }, false);
   if (all.items.length + all.like.length > 0) return result(all, false);
