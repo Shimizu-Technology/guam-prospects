@@ -181,7 +181,7 @@ function isNeed(typed: string, bans: Ban[]): boolean {
 const HELP: [Help, RegExp][] = [
   ["join", /\b(?:(?:open|opening|new|start|create|set ?up|setup|apply for|get|make) (?:an? |up |my |our )*(?:new |wholesale |business |customer )*accounts?|(?:become|becoming|be) (?:an? )?(?:new )?(?:customer|client)|new (?:customer|client)s?|sign(?:ing)? ?up|register|registration)\b/],
   ["accounts", /\b(?:accounts?|accounting|invoices?|bills?|billing|statements?|payments?|pay|paying|credit)\b/],
-  ["hours", /\b(?:hours?|open|opens|opening|closed?|closes|closing|holidays?|schedule|pickup|will ?call|what time)\b/],
+  ["hours", /\b(?:hours?|open(?:s|ing)?(?! (?:an?|our|my|up|soon|new)\b)|closed?|closes|closing|holidays?|schedule|pickup|will ?call|what time)\b/],
   ["contact", /\b(?:phone|telephone|email|e mail|fax)\b/],
   ["address", /\b(?:address|locations?|located|directions?|map|where(?: \w+){0,2} are you|wheres? (?:is |are )?(?:your|the) (?:warehouse|office|store|shop|building|place)|parking)\b/],
   ["islands", /\b(?:deliver|delivers|delivery|deliveries|delivering|ship|ships|shipping|shipment|freight|islands?|guam|saipan|rota|tinian|majuro)\b/],
@@ -243,10 +243,21 @@ const WANTED = /^(?:please|pls|just|only|need|want|send|give|get|order|yes|ok|ok
 /** What sort of thing was ruled out: a brand, an item, or a flavor. */
 const sortOf = (tokens: Token[]) => (tokens.some((t) => t.means.some((m) => KIND_WORDS.has(m))) ? "item" : tokens.some((t) => t.means.some((m) => BRAND_WORDS.has(m))) ? "brand" : tokens.some((t) => t.means.length > 0) ? "flavor" : "");
 
+/** "Blueberry bagels x" is a no to blueberry bagels; "bagels blueberry x" is a no to blueberry. */
+function crossedOut(said: string): string {
+  const words = said.split(/\s+/);
+  const means = (i: number): Token => ({ word: words[i] ?? "", ...mean(words[i] ?? "", false) });
+  let at = words.length - 1;
+  const out = [means(at)];
+  if (out[0]?.means.some((m) => KIND_WORDS.has(m)))
+    while (at > 0 && means(at - 1).means.length > 0 && LIST.some((k) => [means(at - 1), ...out].every((t) => has(k, t)))) out.unshift(means((at -= 1)));
+  return [...words.slice(0, at), "without", ...words.slice(at)].join(" ");
+}
+
 /** Splits the request where it names another thing, and sets aside what it rules out. */
 function parse(typed: string) {
   // "Blueberry 0" and "blueberry x" on an order are a no.
-  const { found, words } = read(typed.replace(/\b([a-z]{3,})\s*[:=–-]?\s+[0x✗✘✖❌](?=\s*(?:[,;.)\n]|$))/giu, "without $1"));
+  const { found, words } = read(typed.replace(/((?:[a-z][a-z'’-]*[ \t]+)*?[a-z'’-]{3,})\s*[:=–-]?\s+[0x✗✘✖❌](?=\s*(?:[,;.)\n]|$))/giu, (_, said: string) => crossedOut(said)));
   const list = wordsOf(limits(found, words));
   const meant = (word: string, i: number): Token => ({ word, ...mean(word, i === list.length - 1 && !/\s$/.test(typed)) });
   const parts: Token[][] = [[]];
@@ -367,7 +378,7 @@ function parse(typed: string) {
     parts: parts.filter((p) => p.length > 0),
     bans: bans.filter((b) => b.tokens.length + b.sizes.length > 0),
     /** They said "no" to something this didn't understand. */
-    unread: /\bbetween\b[^;]*[\ue000-\uf8ff]/.test(words) || saysNo(rest.join(" ").replace(TERMS, "|"), NAMES) || (OTHER_SIGNS.test(typed) && saysNo(typed, NAMES)),
+    unread: /\bbetween\b[^;]*[\ue000-\uf8ff]/.test(words) || saysNo(rest.join(" ").replace(TERMS, "|").replace(/\bchocolate bar (?=croiss)/g, "chocolate "), NAMES) || (OTHER_SIGNS.test(typed) && saysNo(typed, NAMES)),
     /** The request without what they ruled out, for the check on whether it's a plain one. */
     left: rest.join(" ").replace(TERMS, "|").replace(/\bbut (?=\|)/g, "").replace(/(\|.*) instead\b/, "$1"),
     loose: list.filter((w) => w === "and" || w === "or" || w === "plus" || w === "also"),
@@ -521,7 +532,9 @@ function chunks(typed: string): string[] {
     if (before === undefined && !wants && bans.length > 0) first += `${piece}, `;
     else if (before !== undefined && (!wants || (joined && !/^\W*(?:\d|(?:an?|one|two|three|four|five|six|half|dozen)\b)/i.test(piece)))) out[out.length - 1] = `${before}${joined ? " and " : ", "}${piece}`;
     else out.push(piece);
-    last = !wants && bans.length > 0 && !joined ? piece : wants ? "" : last;
+    // "Bagels, muffins, no plain and no everything": both are about all of it.
+    if (wants) last = "";
+    else if (bans.length > 0 && (!joined || last)) last = last ? `${last} and ${piece}` : piece;
   }
   if (out.length < 2) return [typed];
   return out.map((c, i) => `${first}${c}${last && i < out.length - 1 ? `, ${last}` : ""}`);
@@ -615,9 +628,10 @@ const MADE = /\bready (?:to eat|made)\b|(?<!\b(?:not|un|half|par|be|or|is|are|it
 
 function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Parsed): Found {
   const tokens = parts.flat();
+  const unmade = /\bunbaked\b|\bready to bake\b/.test(text);
   const made = MADE.test(text) && !tokens.some((t) => /^(?:dough|batter)/.test(t.word));
   const bounds = measures.filter((m) => m.limit);
-  const pool = LIST.filter((k) => !ruledOut(k, bans) && !(made && RAW.test(k.bread.name)) && bounds.every((m) => fits(k, m)));
+  const pool = LIST.filter((k) => !ruledOut(k, bans) && !(made && RAW.test(k.bread.name)) && !(unmade && !RAW.test(k.bread.name)) && bounds.every((m) => fits(k, m)));
   const sizes = measures.filter((m) => m.type === "size");
   const amounts = measures.filter((m) => m.type === "amount");
   const numbers = measures.filter((m) => m.type === "number");

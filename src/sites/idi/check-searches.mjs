@@ -144,6 +144,23 @@ for (const out of OUT) {
   for (const flavor of ["blueberry", "chocolate", "almond", "banana", "cinnamon", "raisin", "cheese", "sesame"]) for (const typed of [out(flavor), `muffins, ${out(flavor)}`, `croissants ${out(flavor)}`, `${out(flavor)}, 3 cases of bagels`]) never(typed, (x) => x.name.toLowerCase().includes(flavor) || (flavor === "sesame" && /everything/i.test(x.name)) || (flavor === "chocolate" && /fudge|oreo|brownie/i.test(x.name)));
 }
 
+// "No X or Y" over every pair of neighbors, "X x" beside another item, and "no <group>" for every group a kitchen names.
+const PAIR = [(a, b) => `no ${a} or ${b}`, (a, b) => `pastries, no ${a} or ${b}`, (a, b) => `need bagels, muffins and danish, no ${a} and no ${b}`, (a, b) => `${a} x, ${b} x`, (a, b) => `${a} ❌ ${b} ❌`];
+BREADS.forEach((a, i) => {
+  for (const gap of [1, 5, 13]) {
+    const b = BREADS[(i + gap) % BREADS.length];
+    for (const say of PAIR) never(say(a.name, b.name), (x) => x.name === a.name || x.name === b.name);
+  }
+});
+const named = (re) => (x) => re.test(`${x.name} ${x.brand}`);
+const GROUPS = {
+  fruit: named(/blueberry|banana|apple|raisin/i), fruits: named(/blueberry|banana|apple|raisin/i), berries: named(/blueberry/i), berry: named(/blueberry/i), cheese: named(/cheese/i), chocolate: named(/choc|fudge|oreo|brownie/i),
+  "cream cheese": named(/cream cheese/i), bagels: named(/bagel/i), muffins: named(/muffin/i), croissants: named(/croissant/i), danish: named(/danish/i), cookies: named(/cookie/i), donuts: named(/donut/i), scones: named(/scone/i),
+  brownies: named(/brownie/i), cheesecakes: named(/cheesecake/i), dough: named(/dough/i), batter: named(/batter/i), buns: named(/buns?\b/i), "hot dog buns": named(/hot dog/i), "white bread": named(/white round/i), raisins: named(/raisin/i),
+};
+for (const [group, wrong] of Object.entries(GROUPS))
+  for (const typed of [`no ${group}`, `pastries, no ${group}`, `pastries but no ${group}`, `everything except ${group}`, `bread and pastries without ${group}`, `${group} x`, `need cookies, muffins and danish, no ${group} please`, `no ${group} or croissants, send cheesecake and muffins`]) never(typed, wrong);
+
 // Every brand against its own products, and every trio of items and of brands. `--trios` tries all of them; without it, one in eleven.
 const brands = [...new Set(BREADS.map((b) => b.brand))];
 for (const brand of brands) for (const b of BREADS.filter((x) => x.brand === brand)) for (const typed of [`${b.name}, no ${brand}`, `${b.name} no ${brand} for me`, `no ${brand}, ${b.name}`]) never(typed, (x) => x.brand === brand);

@@ -32,10 +32,17 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],
   [/\b(?:(?:we|i|weve|ive) (?:have |ve )?)?already (?:have|got|had|bought|ordered) (?:(?:the|my|our|some|enough|all) )*/g, "without "],
   [/\bwith the exception of\b/g, "except"],
+  // Here "bar" and "proof" aren't the chocolate bar and the proofing of dough.
+  [/\b(everything|anything|all|list|order|menu|lot|rest)((?: [a-z]+){0,4}) (?<!(?:chocolate|candy|granola|snack|breakfast|salad|coffee) )bar (?=[a-z])/g, "$1$2 barring "],
+  // "Do the cinnamon rolls come iced or plain?" isn't about the plain bagel.
+  [/\b(iced|glazed|frosted|topped|filled|seeded|sliced) or plain\b(?! [a-z])|\bplain or (iced|glazed|frosted|topped|filled|seeded|sliced)\b(?! [a-z])/g, "$1$2"],
+  [/\b(for|make|making|our) subs\b/g, "$1 sandwiches"],
+  [/\bsub (?=(?:rolls?|buns?|breads?|loaf|loaves)\b)/g, "hoagie "],
+  [/\bproof\b(?= (?:and|or|them|it|time|times|box|the|at|overnight|before)\b)/g, "proofed"],
   // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
   [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
   [/\b(?:replace|swap|switch|trade)(?: out)? (?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
-  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|cancel(?:led)?|remove|ditch|scratch|drop(?! off| ship)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
+  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|cancel(?:led)?|remove|ditch|scratch|drop(?! off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
   // "Danish that isn't raisin", "bagels that aren't blueberry".
   [/\b(?:that|which) (?:isnt|arent|is not|are not|dont have|doesnt have)\b/g, "without"],
@@ -127,7 +134,7 @@ export const OTHER_BREADS = list(
 );
 
 /** Other makers and other words for breads and price lists. They match nothing; they only show that a sentence is a plain search. */
-export const ABOUT_BREAD = list("glazed slider sliders sub subs pullman chocolat artisan bake bakes proof proofs proofed proofing parbaked thaw thaws thawed thawing hostess entenmann entenmanns sara lee kings latest");
+export const ABOUT_BREAD = list("glazed slider sliders pullman chocolat artisan bake bakes proofed proofing parbaked thaw thaws thawed thawing hostess entenmann entenmanns sara lee kings latest");
 
 /** For one of those, the printed items nearest to it. */
 export const KIN: Record<string, string> = {
@@ -155,7 +162,7 @@ export const REAL = list(
   "bag bags ham pan can corn egg eggs rice better butler break hours hour house horse sweet sweets fresh crab cub clam claim coke beer wine meat milk mint mix party pasta pie place plate pork salt sauce shirt sheer short snake soap soda soup spice steak store storm sugar table towel train tray trays water whole white wheat wipe " +
     "case cases cane candy cans cheer cheers chess chest chew clean clear close closed cook cooks cooked cooking cool crust crush cream cup cups dry dish dishes down door dove hot butternut hotcake hotcakes pancake cupcake peas pear peach plum plan plane plain play point pony pound pounds powder power punch round route scone score snap snail start square street strict strip sushi swim sword tiles tire top total town " +
     // Everyday English that one or two slips would turn into an item or a food. From the 10,000 commonest words.
-    "while network networks money write writes powered basic basics monday apply applied applies larger largest largely chinese opinion opinions grade grades battery batteries playing placing class classes classical peace stone stones theme themes chart charts charged brief briefs filed scene scenes scope broad romance romania pearl grace desert deserts lecture lectures graph graphs raising barry manga routine routines cricket remained stack stacks charm charms basin newport sheep bride donna breed breeds stolen carroll grave chelsea boulder chassis hamburg cindy apparatus rebound greene varied varies " +
+    "mine while network networks money write writes powered basic basics monday apply applied applies larger largest largely chinese opinion opinions grade grades battery batteries playing placing class classes classical peace stone stones theme themes chart charts charged brief briefs filed scene scenes scope broad romance romania pearl grace desert deserts lecture lectures graph graphs raising barry manga routine routines cricket remained stack stacks charm charms basin newport sheep bride donna breed breeds stolen carroll grave chelsea boulder chassis hamburg cindy apparatus rebound greene varied varies " +
     "loan roll role rolls rose bake baker baked baking bear bears beard board bond bone bonus box boxes bread breads bean beans beef blue black butter batter bottle bottles banner bandage crunchy frost frozen freeze freezer mufti muffler danger double daily donate dough donor",
 );
 
