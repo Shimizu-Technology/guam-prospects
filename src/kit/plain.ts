@@ -77,6 +77,16 @@ const TOGETHER = /^(?:so )?do (?:we|i) (?:(?:really|even|still|actually) )?(?:ne
 
 /** A word that spoils even a plain ask: "I need the Sprite gone", "can we get coke, kidding". */
 const SPOILS = /\b(?:gone|gon|rid|off|out|away|back|instead|than|without|never|none|nobody|nothing|no|not|nope|stop\w*|quit\w*|enough|less|fewer|lose|losing|lost|drop\w*|cut\w*|dump\w*|trash\w*|garbage|landfill|toss\w*|throw\w*|remov\w*|return\w*|refund\w*|cancel\w*|credited|replac\w*|switch\w*|swap\w*|substitut\w*|alternativ\w*|kidding|joking|jk|psych|sike|nvm|nevermind|scratch|necessary|optional|mandatory|bad|worse|worst|awful|terrible|gross|disgusting|nasty|sick|hat(?:e|es|ed|ing)|recall\w*|expired|rotten|mold\w*|stale|dispos\w*|destroy\w*|complain\w*|wrong|mistak\w*|wish\w*|vanish\w*|disappear\w*|haul\w*|rerout\w*|postpon\w*|credit(?: us| me)?|void\w*|spoil\w*|ended|ending|cure|reject\w*|downsiz\w*|unsubscribe|spare|trad(?:e|es|ed|ing)|hold|holding|offload\w*|block\w*|eras\w*|opt|wean|quietly|boring|bored|unload\w*|leftovers?|goodbye|farewell|retire\w*|ban(?:ned|s)?|allerg\w*|dies?|dead|over|past|after all|as if|like (?:i|we)|dont|doesnt|didnt|cant|wont|shouldnt|wouldnt|isnt|arent|wasnt)\b/;
+/** The next key over, or one vowel for another. "Killing" isn't a slip for "filling". */
+const KEYS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+function slipOf(typed: string, meant: string): boolean {
+  if (/[aeiou]/.test(typed) && /[aeiou]/.test(meant)) return true;
+  const at = (letter: string) => KEYS.map((row, y) => [row.indexOf(letter), y] as const).find(([x]) => x >= 0) ?? [99, 99];
+  const [x1, y1] = at(typed);
+  const [x2, y2] = at(meant);
+  return Math.abs(y1 - y2) <= 1 && (y1 === y2 ? Math.abs(x1 - x2) === 1 : y1 < y2 ? x1 - x2 === 0 || x1 - x2 === 1 : x2 - x1 === 0 || x2 - x1 === 1);
+}
+
 function near(word: string, knows: (word: string) => boolean): boolean {
   const known = (w: string) => KNOWN.has(w) || FOODS.has(w) || knows(w);
   if (known(word) || known(word.replace(/e?s$/, "")) || known(`${word}s`)) return true;
@@ -87,7 +97,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
     if (word.length > 5 && known(word.slice(0, i) + word.slice(i + 1))) return true;
     if (i && known(word.slice(0, i - 1) + word[i] + word[i - 1] + word.slice(i + 1))) return true;
     for (const letter of "aeiouhlrsntckpymdbgfvw") {
-      if (known(word.slice(0, i) + letter + word.slice(i)) || (word.length > 5 && known(word.slice(0, i) + letter + word.slice(i + 1)))) return true;
+      if (known(word.slice(0, i) + letter + word.slice(i)) || (word.length > 5 && slipOf(word[i] ?? "", letter) && known(word.slice(0, i) + letter + word.slice(i + 1)))) return true;
     }
   }
   return false;
