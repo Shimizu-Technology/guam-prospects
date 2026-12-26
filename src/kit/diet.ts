@@ -113,6 +113,8 @@ function fold(text: string): string[] {
     .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
     // "swap bacon for ham", "replace the bacon with ham": the first one goes
     .replace(/\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:for|with) /g, "no $1 get ")
+    // "rice instead of pork", "chicken rather than pork"
+    .replace(/\b(?:instead of|rather than|in place of) /g, "get no ")
     // "prefer chicken to pork"
     .replace(/\bprefer ([a-z]+(?: [a-z]+)?) (?:to|over) /g, "$1 get no ")
     // "86 shrimp", "cancel the bacon", "stop sending us milk", "not interested in pork", and CHamoru "munga babui", "taya babui", "ti ya-hu babui"

@@ -2,6 +2,7 @@
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef",
   "neither beef nor pork": "beef pork", "not interested in pork": "pork", "prefer chicken to pork": "pork", "86 shrimp": "shrimp", "cancel the bacon": "bacon", "drop the bacon": "bacon", "swap bacon for ham": "bacon", "replace the bacon with ham": "bacon", "stop sending us milk": "milk", "no more chicken": "chicken", "no need rice, no pork": "pork", "pork no": "pork", "munga babui": "babui", "taya' babui": "babui", "ti ya-hu babui": "babui", "ayaw ko ng manok": "manok", "trigger: shellfish": "shellfish",
   "muffins w/out nuts": "nut", "muffins w/ out nuts": "nut", "n0 nuts": "nut", "croissants -chocolate": "chocolate", "croissants neither almond nor chocolate": "almond chocolate", "g.f. muffins": "", "muffins sans nuts": "nut",
   "no need for shrimp": "shrimp", "pork is out, chicken only": "pork", "No more beef": "beef", "prawns are a no-go": "prawn", "no thanks on the milk": "milk", "pork is off the table": "pork", "we don't need any eggs": "egg",
@@ -32,6 +33,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "Friday instead of Monday, chicken", "pickup rather than delivery",
   "drop off chicken at the back", "86 cases chicken", "do you have pork or no", "switch plates", "quit claim", "drop 5 cases chicken at Harmon", "trigger spray bottle",
   "coca-cola", "chips - large", "shrimp 16-20", "chicken -10 cases",
   "chicken is out, need 5 cases", "no more beef, need 5 cases", "no need to call", "is the milk out of stock", "no thanks to the driver", "no more than 5 cases of chicken", "shrimp is out of stock, when is it back",
