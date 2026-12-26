@@ -5,8 +5,10 @@ import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
 import { useSettled } from "./useSettled";
 import { officeFor } from "./places";
 import { useReading } from "./reading";
+import { kept as unbroken } from "./Tag";
 
-const EXAMPLE = "Do you have Armour Beef Stew in stock? How much is a case?";
+/** What to say on the phone when they have named nothing yet. It names nothing either. */
+const EXAMPLE = "I’m looking for an item. Can I give you its name, the size and how many cases?";
 
 interface Draft {
   office?: BranchInfo["id"];
@@ -16,6 +18,8 @@ interface Draft {
   ours: number;
   /** What Remove took out of the box and what it left, so Put back can restore it if nothing changed in between. */
   cut: { before: string; after: string; ours: number } | null;
+  /** Their words when they tapped Keep. Only what they add after that can raise the question again. */
+  keptAt: string | null;
 }
 /** Who is asking, typed once a visit and never stored. */
 let asker = { business: "", reply: "" };
@@ -40,6 +44,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const plain = opened.suggest;
   const [ours, setOurs] = useState(kept?.ours ?? -1);
   const [cut, setCut] = useState(kept?.cut ?? null);
+  const [keptAt, setKeptAt] = useState(kept?.keptAt ?? null);
   const [{ business, reply }, setAsker] = useState(asker);
   /** Kept as they type, so Back doesn't lose it. */
   function sign(next: typeof asker) {
@@ -48,11 +53,12 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }
   const [preview, setPreview] = useState(false);
   useEffect(() => {
-    drafts.set(own, { office: branch?.id, text, off, ours, cut });
-  }, [own, branch, text, off, ours, cut]);
+    drafts.set(own, { office: branch?.id, text, off, ours, cut, keptAt });
+  }, [own, branch, text, off, ours, cut, keptAt]);
   function write(next: string) {
     if (plain) setOurs(follow(text, next, ours, plain));
     setText(next);
+    setMustAnswer(false);
   }
 
   // Writing an island or a village offers its office beside the choice. Only a tap changes it, and choosing against it settles that.
@@ -65,8 +71,18 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }
   // "No bleach, just paper towels" after tapping Clorox: ask whether it still belongs, and leave it to them.
   const { movedOn } = useReading(true);
-  const theirs = useSettled(plain ? withoutOurs(text, ours, plain.length) : text, 500);
-  const unsure = !off && opened.item !== undefined && theirs !== (opened.question ?? "") && movedOn(theirs, opened.item);
+  const theirs = plain ? withoutOurs(text, ours, plain.length) : text;
+  function left(words: string): boolean {
+    if (off || opened.item === undefined || words === (opened.question ?? "") || words === keptAt) return false;
+    const since = keptAt !== null && words.startsWith(keptAt) ? words.slice(keptAt.length) : words;
+    return movedOn(since, opened.item);
+  }
+  const settledWords = useSettled(theirs, 500);
+  // It shows once they pause. Pressing Preview sooner asks at once.
+  const [pressedAt, setPressedAt] = useState<string | null>(null);
+  const unsure = left(settledWords) || (pressedAt === theirs && left(theirs));
+  const [mustAnswer, setMustAnswer] = useState(false);
+  const keepButton = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
@@ -74,6 +90,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const officesRef = useRef<HTMLFieldSetElement>(null);
   const missingId = useId();
   const officesId = useId();
+  const answerId = useId();
   useEffect(() => {
     if (preview) {
       previewed.current = true;
@@ -89,14 +106,30 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   /** The office comes first, and says so beside the choice, before the browser points at any other box. */
   function check(e: { preventDefault: () => void }) {
-    if (branch) return;
-    e.preventDefault();
-    setUnchosen(true);
-    officesRef.current?.querySelector("input")?.focus();
+    if (!branch) {
+      e.preventDefault();
+      setUnchosen(true);
+      officesRef.current?.querySelector("input")?.focus();
+    } else if (left(theirs)) {
+      // The message would still name what they've just turned down, so that's settled first.
+      e.preventDefault();
+      setPressedAt(theirs);
+      setMustAnswer(true);
+      if (unsure) keepButton.current?.focus();
+    }
   }
+  useEffect(() => {
+    if (mustAnswer && unsure) keepButton.current?.focus();
+  }, [mustAnswer, unsure]);
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (branch && !byPhone && text.trim()) setPreview(true);
+    if (branch && !byPhone && text.trim() && !left(theirs)) setPreview(true);
+  }
+  /** Keep changes nothing they wrote. They go on to Preview if that's what asked. */
+  function keep() {
+    setKeptAt(theirs);
+    setMustAnswer(false);
+    (mustAnswer ? previewButton : box).current?.focus();
   }
 
   /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
@@ -122,9 +155,11 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
       }
       setCut(null);
     }
-    box.current?.focus();
+    (mustAnswer ? previewButton : box).current?.focus();
+    setMustAnswer(false);
   }
-  const suggestion = ask.suggest && !text.includes(ask.suggest) && (
+  // On the phone they say what's in the box, and our question already stands there as the example.
+  const suggestion = !byPhone && ask.suggest && !text.includes(ask.suggest) && (
     <button type="button" className="kit-suggest" onClick={addSuggestion}>
       Add “{ask.suggest}”
     </button>
@@ -132,22 +167,32 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   const tall = Math.min(7, Math.max(3, text.split("\n").reduce((lines, each) => lines + Math.max(1, Math.ceil(each.length / 38)), 0)));
   const rows = ask.about.map(([label, value]) => (
-    <div key={label} data-remove={label === picked?.[0] || undefined}>
+    <div key={label} data-remove={label === picked?.[0] || undefined} data-asking={(unsure && label === picked?.[0]) || undefined}>
       {/* In the label's place, so nothing below moves while they write. */}
       <dt>{unsure && label === picked?.[0] ? "Still asking about this?" : label}</dt>
-      <dd>{value}</dd>
+      <dd>{unbroken(value)}</dd>
       {label === picked?.[0] && (
         <dd>
+          {unsure && (
+            <button ref={keepButton} type="button" className="kit-remove" onClick={keep} aria-label={`Keep ${value} in the message`} aria-describedby={mustAnswer ? answerId : undefined}>
+              Keep
+            </button>
+          )}
           <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
             Remove
           </button>
+        </dd>
+      )}
+      {mustAnswer && unsure && label === picked?.[0] && (
+        <dd id={answerId} className="pg-must">
+          Keep it or remove it first, so the message says what you want.
         </dd>
       )}
     </div>
   ));
   const putBack = off && picked && (
     <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
-      Put back “{picked[1]}”
+      Put back “{unbroken(picked[1])}”
     </button>
   );
 
@@ -200,7 +245,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
           </p>
         </fieldset>
         <span className="pg-sr" role="status">
-          {[other && `You mentioned ${other.island}. There’s a button beside the offices to ask ${other.island}.`, unsure && picked && `Still asking about ${picked[1]}?`].filter(Boolean).join(" ")}
+          {[other && `You mentioned ${other.island}. There’s a button beside the offices to ask ${other.island}.`, unsure && picked && `Still asking about ${picked[1]}? Keep it or remove it.`].filter(Boolean).join(" ")}
         </span>
         {((branch && !byPhone) || rows.length > 0) && (
           <dl className="kit-rows">
@@ -222,13 +267,16 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
         {putBack}
         <label className="kit-field">
           <span>{opened.question || picked ? "Your question" : "What do you need?"}</span>
-          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size and how many cases"} value={text} onChange={(e) => write(e.target.value)} />
+          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size, and how many cases"} value={text} onChange={(e) => write(e.target.value)} />
         </label>
         {suggestion}
         {byPhone ? (
-          <div className="pg-callup">
+          <div className="pg-callup" data-item={picked !== undefined && !off}>
             <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
-            <blockquote>“{text.trim() || ask.suggest || EXAMPLE}”</blockquote>
+            <blockquote>
+              {/* "2 cases by Friday" says nothing on its own. The item goes beside their words, never in them. */}
+              {picked && !off && !unsure && text.trim() && !(plain && text.includes(plain)) && <span className="pg-callup-item">About {unbroken(picked[1])}:</span>}“{text.trim() || ask.suggest || EXAMPLE}”
+            </blockquote>
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
                 Call {branch.primaryPhone}

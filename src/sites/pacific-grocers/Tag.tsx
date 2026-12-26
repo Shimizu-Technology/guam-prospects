@@ -62,7 +62,7 @@ export function WritingLine({
 }
 
 /** "a 5 oz size" stays on one line. */
-export const kept = (text: string) => text.replace(/(\d) (?=(?:fl|oz|lb|gal|am|pm|cans?|bottles?|cases?)\b)/g, "$1\u00a0").replace(/(\ba) (?=\d)/g, "$1\u00a0");
+export const kept = (text: string) => text.replace(/(\d) (?=(?:fl|oz|lb|gal|am|pm|cans?|bottles?|cases?)\b)/g, "$1\u00a0").replace(/\bfl oz\b/g, "fl\u00a0oz").replace(/(\ba) (?=\d)/g, "$1\u00a0");
 
 /** The answer under the line. Only an item's name, or an answer that fits on one line, is set large. */
 export function Answered({ words: { before, lead, more } }: { words: Words }) {

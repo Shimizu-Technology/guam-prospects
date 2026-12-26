@@ -23,5 +23,7 @@ if [ $# -ge 3 ]; then "$bin" . "$out" "$out" "$@"; exit; fi
 "$bin" . "$out" "$out" 700 15 phone
 "$bin" . "$out" "$out" 700 28 clear
 "$bin" . "$out" "$out" 500 24 fill mix solo
+# the six-packs are the widest things on Featured items, so they are drawn larger
+"$bin" . "$out" "$out" 500 36 solo:armour-vienna-original solo:armour-vienna-chicken
 "$bin" . "$out" "$out" 600 11 week
 "$bin" . "$out" "$out" 600 13 week:phone

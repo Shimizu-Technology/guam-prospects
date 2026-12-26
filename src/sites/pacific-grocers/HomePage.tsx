@@ -24,7 +24,8 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
     ["armour-potted-meat", "armour-beef-stew"],
   ],
   AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
-  Clorox: [["clorox-toilet-bowl-bleach"]],
+  // Faced up across a phone, as a store would. On a desk it shares the shelf, and one is enough.
+  Clorox: [["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"]],
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
@@ -132,10 +133,10 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 placeholder="Search items or ask us"
               />
             </div>
-            <div className="pg-tag-say" ref={say}>
+            <div className="pg-tag-say" data-name-only={state === "found" && !said.more} ref={say}>
               {state === "empty" && (
                 <p>
-                  <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants and hotels. Exports to {formatList(EXPORT_ISLANDS)}.
+                  <b>Free local delivery anywhere on Guam, emergency runs included.</b> Wholesale food and supplies for stores, restaurants, and hotels. Exports to {formatList(EXPORT_ISLANDS)}.
                 </p>
               )}
               {state === "writing" && <p>{read === UNREAD ? "Looking along the shelf…" : "Keep writing. We’ll look along the shelf."}</p>}
@@ -222,7 +223,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <ul className="pg-yard-tags pg-wrap">
           <li>
             <h3>Comes in</h3>
-            <p>We import from makers and distributors in the United States, Japan, Korea, the Philippines and other countries.</p>
+            <p>We import from makers and distributors in the United States, Japan, Korea, the Philippines, and other countries.</p>
           </li>
           <li>
             <h3>Goes out</h3>
@@ -273,7 +274,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           </div>
         ))}
         <p className="pg-wrap pg-two-more">
-          <Link to={`${BASE}/contact`}>Hours, addresses and all phone numbers</Link>
+          <Link to={`${BASE}/contact`}>Hours, addresses, and all phone numbers</Link>
         </p>
       </section>
     </>

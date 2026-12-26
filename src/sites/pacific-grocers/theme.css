@@ -439,6 +439,10 @@
       color: var(--blue);
     }
   }
+  /* Nothing but the item's name to say, so no room is kept for a second line. */
+  & .pg-tag-say[data-name-only="true"] {
+    min-height: 0;
+  }
   & .pg-btn {
     display: inline-flex;
     align-items: center;
@@ -561,18 +565,10 @@
     & .pg-brand[data-brand="AriZona"] {
       --cm: calc((100vw - 32px) / 35);
     }
-    /* One bottle, with its name standing on the shelf beside it. */
     & .pg-brand[data-brand="Clorox"] {
-      --cm: calc((100vw - 32px) / 40);
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: end;
-      & .pg-brand-name {
-        padding-bottom: 0.14em;
-        font-size: 23.4vw;
-      }
-      & .pg-rail {
-        grid-column: 1 / -1;
+      --cm: calc((100vw - 32px) / 35);
+      & .pg-brand-goods {
+        justify-content: space-around;
       }
     }
   }
@@ -816,6 +812,12 @@
       margin-top: 14px;
       font-size: 1.125rem;
     }
+  }
+
+  & .pg-head .pg-drawn {
+    margin-top: 6px;
+    font-size: 0.9375rem;
+    color: var(--soft);
   }
 
   /* Nothing matched: the question has to be on the screen, so the page's own heading steps out of the way. */
@@ -1354,7 +1356,7 @@
     margin-top: 4px;
     & blockquote {
       /* Three lines from the start: the sheet stands on the bottom of a phone, and growing would lift the box they're writing in. */
-      min-height: calc(3lh + 29px);
+      min-height: calc(var(--lines, 3) * 1lh + 29px);
       margin: 10px 0 16px;
       padding: 14px 16px 15px;
       background: var(--warm);
@@ -1365,6 +1367,20 @@
       white-space: pre-line;
       outline: none;
     }
+  }
+  /* Our example with an item's name in it is a line longer than most of what they'd write. */
+  & .pg-callup[data-item="true"] {
+    --lines: 4;
+    @media (max-width: 359px) {
+      --lines: 5;
+    }
+  }
+  /* Said first, in the plain face, so it reads as our cue and not as their words. */
+  & .pg-callup-item {
+    display: block;
+    margin-bottom: 4px;
+    font: 700 1.0625rem/1.25 var(--d-font-sans);
+    color: var(--ink);
   }
   & .pg-where {
     position: relative;
@@ -1435,6 +1451,20 @@
     & .kit-rows > div[data-remove] dt {
       min-height: 2lh;
     }
+  }
+  & .kit-rows .kit-remove + .kit-remove {
+    margin-left: 6px;
+  }
+  & .kit-rows > div[data-asking] {
+    & dt,
+    & .kit-remove {
+      font-weight: 700;
+      color: var(--blue);
+    }
+  }
+  & .kit-rows .pg-must {
+    grid-column: 1 / -1;
+    color: #a3160f;
   }
   & .pg-where-email {
     display: block;
@@ -1537,6 +1567,10 @@
     & :is(.pg-tag-call, .pg-tag-more) {
       justify-content: center;
     }
+    /* Only a name to say: it sits level with the buttons, with no empty yellow under it. */
+    & .pg-tag-say[data-name-only="true"] {
+      align-self: center;
+    }
 
     & .pg-brands {
       padding-block: 60px 72px;
@@ -1558,6 +1592,9 @@
     }
     & .pg-brand-goods {
       justify-content: flex-start;
+    }
+    & .pg-brand[data-brand="Clorox"] .pg-stack + .pg-stack {
+      display: none;
     }
     & .pg-brand .pg-rail-tag {
       white-space: nowrap;
@@ -1706,21 +1743,24 @@
     }
     & .pg-panel {
       z-index: 1;
-      align-items: flex-start;
-      gap: 22px;
-      margin: 6px 0 9px 28px;
-      padding: 30px 44px 34px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      align-self: flex-end;
+      margin: 0 0 9px 28px;
+      padding: 24px 32px 26px;
       & p {
         font-size: 1.25rem;
       }
       & strong {
-        max-width: 11em;
-        font-size: min(6.2vw, 5.4rem);
-        line-height: 0.95;
-        margin-bottom: 12px;
+        font-size: min(3.6vw, 3.25rem);
+        line-height: 0.98;
+        margin-bottom: 10px;
       }
       & .pg-btn {
-        min-width: 220px;
+        flex: none;
+        min-width: min(17vw, 220px);
       }
     }
     & .pg-facings:is([data-count="3"], [data-count="5"], [data-count="6"]) .pg-facing {
@@ -1811,8 +1851,28 @@
     & .pg-tag-say :is(b, strong:not([data-in], [data-long="true"])) {
       font-size: 1.375rem;
     }
-    & .pg-tag-do {
-      width: 230px;
+    /* One row under the words: the button, the call, and something else. */
+    & .pg-tag-say {
+      grid-column: 1 / -1;
+      min-height: 4.4em;
+    }
+    & .pg-tag > .pg-tag-do {
+      grid-column: 1 / -1;
+      flex-flow: row wrap;
+      align-items: center;
+      justify-content: flex-start;
+      column-gap: 18px;
+      width: auto;
+      & .pg-btn {
+        flex: 1 1 200px;
+        max-width: 340px;
+      }
+    }
+  }
+  /* Two lines of hours, so the tail of Saipan's "p" has the rail to itself. */
+  @media (min-width: 700px) and (max-width: 899px) {
+    & .pg-island .pg-rail-tag {
+      max-width: 27rem;
     }
   }
   @media (min-width: 700px) and (max-width: 999px) {
@@ -1882,6 +1942,21 @@
     }
   }
   @media (min-width: 940px) {
+    /* "Something else" stands beside the call, so the tag ends where its words do. */
+    & .pg-tag {
+      width: min(100vw - 64px, 924px);
+      column-gap: 24px;
+    }
+    & .pg-tag > .pg-tag-do {
+      flex-flow: row wrap;
+      align-content: flex-end;
+      justify-content: center;
+      column-gap: 20px;
+      width: 332px;
+      & .pg-btn {
+        flex: 1 0 100%;
+      }
+    }
     & .pg-credit {
       margin-left: auto;
     }

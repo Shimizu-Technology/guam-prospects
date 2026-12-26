@@ -59,8 +59,9 @@
     ]
   },
   "warehouse": {
-    "file": "dsc00632-hero.jpg",
+    "file": "dsc00632-original.jpg",
     "kind": "photo",
+    "quality": 66,
     "widths": [
       800,
       1280,
@@ -75,8 +76,9 @@
     }
   },
   "warehouse-phone": {
-    "file": "dsc00632-hero.jpg",
+    "file": "dsc00632-original.jpg",
     "kind": "photo",
+    "quality": 66,
     "widths": [
       480,
       780,
@@ -272,7 +274,8 @@
     "kind": "photo",
     "quality": 60,
     "widths": [
-      600
+      600,
+      900
     ]
   },
   "solo-armour-vienna-chicken": {
@@ -280,7 +283,8 @@
     "kind": "photo",
     "quality": 60,
     "widths": [
-      600
+      600,
+      900
     ]
   },
   "solo-armour-beef-stew": {

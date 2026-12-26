@@ -1,4 +1,3 @@
-import { fold } from "../../kit/search.ts";
 import { nameOf, type BranchInfo, type PublishedItem } from "./data.ts";
 import { officeFor } from "./places.ts";
 import { reading } from "./reading.ts";
@@ -23,12 +22,12 @@ export interface AskDraft {
   office?: BranchInfo["id"];
 }
 
-/** The plain name. The brand goes with it when they wrote the brand, or picked the item off the shelf without a word. Its size never does. */
-const plainName = (item: PublishedItem, typed: string) => (!typed.trim() || fold(typed).split(" ").includes(item.brand.toLowerCase()) ? nameOf(item) : item.short);
-/** The item they picked, and what's different about ours when we could only come close. */
+/** The whole name on every row, so the office never has to ask which one: "AriZona Watermelon, 20 fl oz". */
+export const fullName = (item: PublishedItem) => [nameOf(item), item.unitShown.replace(/ (?:can|bottle)$/, "")].filter(Boolean).join(", ");
+/** The item they picked. When what they wrote is another thing or another size, its name says it only comes close. */
 function rowsFor(item: PublishedItem, typed: string): AskDraft["about"] {
   const { near, size } = reading().gapTo(typed, item);
-  return [[near ? "Closest item shown" : "Item", plainName(item, typed)], ...(size ? [["Closest size shown", size] satisfies [string, string]] : [])];
+  return [[near || size ? "Closest item shown" : "Item", fullName(item)]];
 }
 
 const asTyped = (typed: string) => typed.trim() || undefined;

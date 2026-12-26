@@ -29,7 +29,7 @@ export type Answer =
 
 const BRANDS = ["armour", "arizona", "clorox"];
 const VOCABULARY = (
-  "armour arizona clorox treet luncheon lunch meat canned potted vienna sausage chicken original regular premium beef stew fruit punch watermelon mucho mango " +
+  "armour arizona clorox treet luncheon lunch meat canned potted spread vienna sausage chicken original regular premium beef stew fruit punch watermelon mucho mango " +
   "tall boy juice cocktail drink beverage cold jack nicklaus golden bear lite light lemonade strawberry toilet bowl cleaner cleaning clean bleach gel rain household pork tea iced"
 ).split(" ");
 const KNOWN = new Set(VOCABULARY);
@@ -49,7 +49,7 @@ function single(word: string): string {
   return word.length > 3 && /[^s]s$/.test(word) ? word.slice(0, -1) : word;
 }
 /** Too short to guess from its letters. */
-const SHORT = new Map([["az", "arizona"], ["bif", "beef"], ["tret", "treet"], ["stu", "stew"], ["stoo", "stew"], ["juce", "juice"], ["mangoe", "mango"], ["ice", "iced"], ["teas", "tea"]]);
+const SHORT = new Map([["az", "arizona"], ["bif", "beef"], ["chix", "chicken"], ["tret", "treet"], ["stu", "stew"], ["stoo", "stew"], ["juce", "juice"], ["mangoe", "mango"], ["ice", "iced"], ["teas", "tea"]]);
 const knownAs = (word: string) => [word, single(word), SHORT.get(word) ?? ""].find((w) => KNOWN.has(w));
 
 /** Letters added, dropped, changed, or swapped with a neighbor. */
@@ -159,13 +159,21 @@ function unreadNo(line: string, tokens: Token[]): boolean {
   const left = withoutRead(line, tokens).replace(/^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/i, "$1");
   return PASSING.test(left) || NONE.test(left) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, ""), PRINTED);
 }
+/** Words we search by that aren't the name of anything. */
+const DESCRIBES = new Set("original regular premium pack light lite gel canned iced rain clean spread lunch tall boy juice cocktail".split(" "));
 /** The line without each "no" we did read, and what it ruled out. */
 function withoutRead(line: string, tokens: Token[]): string {
   let left = line;
   const drop = (from: number, to: number) => (left = left.slice(0, from) + " ".repeat(to - from) + left.slice(to));
   // It's read only when each word of it takes something of ours away.
   const takes = (t: Token) => t.words.some((word) => PUBLISHED_ITEMS.some((item) => findsBy(item, word)));
-  const named = (refused: Token[]) => refused.some((t) => t.role === "known" || refusedSize(t)) && !refused.some((t) => t.role === "unknown" || (t.role === "known" && !takes(t)));
+  // "Clorox, no original": a word that only describes has to take something from what they asked for, or it wasn't understood.
+  const asked = runsIn(tokens.map((t) => (t.refused ? { ...t, role: "break" as const } : t))).flatMap((run) => run.items);
+  const describes = (refused: Token[]) => {
+    const words = refused.flatMap((t) => (t.role === "known" ? t.words : []));
+    return words.length > 0 && asked.length > 0 && words.every((word) => DESCRIBES.has(word)) && !words.some((word) => asked.some((item) => findsBy(item, word)));
+  };
+  const named = (refused: Token[]) => refused.some((t) => t.role === "known" || refusedSize(t)) && !refused.some((t) => t.role === "unknown" || (t.role === "known" && !takes(t))) && !describes(refused);
   for (const { thing, all } of ruledOut(line)) if (named(tokens.filter((t) => t.start >= thing[0] && t.end <= thing[1]))) drop(all[0] - (/\bbut\s+$/i.exec(line.slice(0, all[0]))?.[0].length ?? 0), all[1]);
   for (const [i, token] of tokens.entries()) {
     if (token.refused || !(NEGATIONS.has(token.words[0] ?? "") || token.words[0] === "but")) continue;
@@ -184,7 +192,7 @@ const PLAIN_JAPANESE = /ください|下さい|お願いします|おねがい�
  * plain asking or ordering is one we may have misread. It gives the words we aren't sure of.
  */
 function unsure(line: string, tokens: Token[]): string[] {
-  const rest = PLAIN_ASKING.reduce((left, way) => left.replace(way, (_, ...parts) => (typeof parts[0] === "string" ? parts[0] : " ")), withoutRead(line, tokens));
+  const rest = PLAIN_ASKING.reduce((left, way) => left.replace(way, (_, ...parts) => (typeof parts[0] === "string" ? parts[0] : " ")), withoutRead(line, tokens)).replace(/\b(?:trash|garbage) (?=bags?\b)/gi, "");
   const [foreign] = /(?!\p{Script=Latin})\p{L}+/u.exec(rest.replace(PLAIN_JAPANESE, "")) ?? [];
   if (foreign) return [foreign];
   // "Hii, this is Jun from the car wash, wanna get 2 cs arizona": what's said before the order names nothing of ours, so it can't turn it down.
@@ -387,7 +395,7 @@ function roleOf(word: string, last: boolean): Partial<Token> {
 const LINES: Record<string, { may: string; is: (has: (word: string) => boolean) => boolean }> = {
   "armour-treet": { may: "armour treet original luncheon lunch meat canned", is: (has) => has("treet") || has("luncheon") || (has("lunch") && has("meat")) },
   "armour-premium-luncheon": { may: "armour premium luncheon lunch meat canned pork", is: (has) => has("luncheon") || (has("lunch") && has("meat")) || ((has("premium") || has("pork")) && has("armour")) },
-  "armour-potted-meat": { may: "armour potted meat canned", is: (has) => has("potted") },
+  "armour-potted-meat": { may: "armour potted meat canned spread", is: (has) => has("potted") },
   "armour-vienna-original": { may: "armour vienna sausage original regular canned", is: (has) => has("vienna") || has("sausage") },
   "armour-vienna-chicken": { may: "armour vienna sausage chicken canned", is: (has) => has("vienna") || has("sausage") },
   "armour-beef-stew": { may: "armour beef stew canned", is: (has) => has("stew") },
@@ -849,11 +857,17 @@ export function gapTo(typed: string, item: PublishedItem): { near: boolean; size
   return { near: run.near ?? false, size: sizes.length > 0 && !sizes.some((amount) => agrees(item, amount)) ? item.unitShown.replace(/ (?:can|bottle)$/, "") : "" };
 }
 
-/** What they've written since no longer sounds like the item they picked: they turned it down, or named something else. */
+/** Turning to something else, whatever it's called: "actually chopsticks", "tongs instead". */
+const INSTEAD = /\b(?:instead|rather|actually|(?:change|switch|swap) (?:it|that|this|them|to))\b/i;
+/**
+ * What they've written since no longer sounds like the item they picked: they turned it down, or named something else to buy.
+ * They have to answer before the message opens, so a name, a place or a question about the item doesn't set it off.
+ */
 export function movedOn(text: string, id: string): boolean {
-  const { tokens, named } = requestIn(text);
-  if ([...refusedIn(tokens)].some((item) => item.id === id)) return true;
-  const goods = tokens.filter((token) => !token.refused && (token.role === "known" || (token.role === "unknown" && !token.half)));
+  const { line, tokens, named } = requestIn(text);
+  if ([...refusedIn(tokens)].some((item) => item.id === id) || unreadNo(line, tokens)) return true;
+  const other = INSTEAD.test(line);
+  const goods = tokens.filter((token) => !token.refused && (token.role === "known" || (token.role === "unknown" && !token.half && (other || token.words.some(isGoods)))));
   return goods.length > 0 && !named.some((run) => run.items.some((item) => item.id === id)) && !itemsFor(new Set(goods.flatMap((token) => token.words))).some((item) => item.id === id);
 }
 

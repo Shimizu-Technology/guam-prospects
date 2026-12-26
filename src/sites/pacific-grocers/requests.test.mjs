@@ -14,6 +14,8 @@ import { FILLER, FILLER_PHRASES } from "./words.ts";
 await loadReading();
 
 const ID = { treet: "armour-treet", premium: "armour-premium-luncheon", potted: "armour-potted-meat", vienna: "armour-vienna-original", chicken: "armour-vienna-chicken", stew: "armour-beef-stew", punch: "arizona-fruit-punch", watermelon: "arizona-watermelon", mango: "arizona-mucho-mango", lemonade: "arizona-golden-bear", clorox: "clorox-toilet-bowl-bleach" };
+/** What every row must say, written here by hand: the brand, the item, and the size when we've published one. */
+const FULL = { treet: "Armour Treet Luncheon Meat", premium: "Armour Premium Luncheon Meat", potted: "Armour Potted Meat", vienna: "Armour Vienna Sausage Original, 6-pack", chicken: "Armour Chicken Vienna Sausage, 6-pack", stew: "Armour Beef Stew", punch: "AriZona Fruit Punch, 20 fl oz", watermelon: "AriZona Watermelon, 20 fl oz", mango: "AriZona Mucho Mango, 20 fl oz", lemonade: "AriZona Lite Lemonade Strawberry, 22 fl oz", clorox: "Clorox Toilet Bowl Cleaner, 24 fl oz" };
 const item = (name) => PUBLISHED_ITEMS.find((each) => each.id === ID[name]);
 const groups = JSON.parse(fs.readFileSync(new URL("./requests.json", import.meta.url), "utf8"));
 const written = Object.values(groups).flat().map(([typed]) => typed);
@@ -87,7 +89,7 @@ test(`whatever they type goes exactly as typed, whichever way they ask (${genera
       for (const [office, message] of sent(draft)) if (office === "Guam" ? !message.endsWith(`\n\n${LABEL}\n${typed}`) : !message.startsWith(typed)) wrong.push(`${way}, ${office}: ${typed} → ${message}`);
     }
     const tapped = askFor(typed, item(id));
-    if (tapped.subject !== item(id).short || tapped.about[0][0] !== "Item" || !tapped.about[0][1].endsWith(item(id).short) || tapped.about.slice(1).some(([label]) => label !== "Closest size shown")) wrong.push(`row: ${typed}`);
+    if (tapped.subject !== item(id).short || tapped.about.length !== 1 || !["Item", "Closest item shown"].includes(tapped.about[0][0]) || tapped.about[0][1] !== FULL[id]) wrong.push(`row: ${typed}`);
   }
   assert.deepEqual(wrong.slice(0, 20), []);
 });
@@ -114,10 +116,10 @@ test("what they typed is the question, a bare name too, and our plain question i
 test("a row shows only the one item they picked, and nothing read out of their words", () => {
   for (const typed of everything) {
     const { about } = askFor(typed);
-    assert.ok(about.length === 0 || (about.length === 1 && about[0][0] === "Item" && !/;|\d/.test(about[0][1])), `${typed}: ${about}`);
+    assert.ok(about.length === 0 || (about.length === 1 && about[0][0] === "Item" && Object.values(FULL).includes(about[0][1])), `${typed}: ${about}`);
   }
   for (const typed of ["treet and vienna sausage", "2 cases vienna 1 case mucho mango", "vienna", "arizona", "beef stew, mucho mango", "treet for 300 people"]) assert.deepEqual(askFor(typed).about, [], typed);
-  assert.deepEqual(askFor("3 cases of treet"), { subject: "Treet Luncheon Meat", item: ID.treet, about: [["Item", "Treet Luncheon Meat"]], question: "3 cases of treet", suggest: standard(item("treet")), office: undefined });
+  assert.deepEqual(askFor("3 cases of treet"), { subject: "Treet Luncheon Meat", item: ID.treet, about: [["Item", FULL.treet]], question: "3 cases of treet", suggest: standard(item("treet")), office: undefined });
 });
 
 test("tapping a product keeps the whole line, and says which one", () => {
@@ -274,16 +276,15 @@ test("while they're still writing, the shelf waits", () => {
   assert.deepEqual(askFor("  ").about, []);
 });
 
-test("the item they picked: its plain name, their brand only, and our size when theirs is another", () => {
-  assert.deepEqual(askFor("fruit punch 24 oz", item("punch")).about, [["Item", "Fruit Punch"], ["Closest size shown", "20 fl oz"]]);
-  assert.deepEqual(askFor("AriZona fruit punch 20 oz", item("punch")).about, [["Item", "AriZona Fruit Punch"]]);
-  assert.deepEqual(askFor("", item("punch")).about, [["Item", "AriZona Fruit Punch"]]);
-  assert.deepEqual(askFor("vienna 12 pack", item("chicken")).about, [["Item", "Chicken Vienna Sausage"], ["Closest size shown", "6-pack"]]);
-  assert.deepEqual(askFor("rice 50 lb, vienna", item("vienna")).about, [["Item", "Vienna Sausage Original"]]);
-  assert.deepEqual(askFor("clorox toilet cleaner 32 oz, mucho mango 20 oz", item("clorox")).about, [["Item", "Clorox Toilet Bowl Cleaner"], ["Closest size shown", "24 fl oz"]]);
-  assert.deepEqual(askFor("bleach", item("clorox")).about, [["Closest item shown", "Toilet Bowl Cleaner"]]);
-  // We couldn't read a weight on the potted meat in the ad, so none is given.
-  assert.deepEqual(askFor("potted meat 5 oz", item("potted")).about, [["Item", "Potted Meat"]]);
+test("the item they picked goes by its brand, name and size, and says when it only comes close", () => {
+  for (const [typed, id, close] of [["fruit punch 24 oz", "punch", true], ["AriZona fruit punch 20 oz", "punch", false], ["", "punch", false], ["vienna 12 pack", "chicken", true], ["rice 50 lb, vienna", "vienna", false], ["clorox toilet cleaner 32 oz, mucho mango 20 oz", "clorox", true], ["bleach", "clorox", true], ["watermelon", "watermelon", false],
+    // We couldn't read a weight on the potted meat in the ad, so none is given.
+    ["potted meat 5 oz", "potted", false]]) assert.deepEqual(askFor(typed, item(id)).about, [[close ? "Closest item shown" : "Item", FULL[id]]], typed);
+  // Every way in: a bare name and Enter, a tap with nothing typed, and a tap after any words.
+  for (const [id, names] of Object.entries(NAMES)) {
+    for (const draft of [askFor("", item(id)), ...names.flatMap((name) => [askFor(name), askFor(name, item(id)), askFor(`${name} please`, item(id))]), askFor("something for the cafe", item(id))]) assert.deepEqual(draft.about, [["Item", FULL[id]]], `${id}: ${draft.question}`);
+    for (const office of ["Guam", "Saipan"]) assert.ok(messageFor(office, askFor(names[0]).about, names[0], "").includes(`\nItem: ${FULL[id]}\n`));
+  }
 });
 
 test("the item can come off the message, and nothing of it stays", () => {
@@ -1100,7 +1101,9 @@ test("our question leaves from anywhere in the box, and every word of theirs sta
 });
 
 test("what they write next to a picked item: is it still about that item?", () => {
-  for (const [text, id, moved] of [["No bleach, just paper towels please", "clorox", true], ["no treet, just rice", "treet", true], ["paper towels instead", "clorox", true], ["send vienna", "treet", true], ["Need 4 cases Tuesday.", "chicken", false], ["Send to Saipan next week, 6 cases please.", "clorox", false], ["2 cases treet and rice", "treet", false], ["", "treet", false], ["bleach cleaner, 3 cases", "clorox", false], ["how much is a case", "stew", false]]) assert.equal(movedOn(text, ID[id]), moved, text);
+  for (const [text, id, moved] of [["No bleach, just paper towels please", "clorox", true], ["no treet, just rice", "treet", true], ["paper towels instead", "clorox", true], ["send vienna", "treet", true], ["Need 4 cases Tuesday.", "chicken", false], ["Send to Saipan next week, 6 cases please.", "clorox", false], ["2 cases treet and rice", "treet", false], ["", "treet", false], ["bleach cleaner, 3 cases", "clorox", false], ["how much is a case", "stew", false],
+    // Preview waits for an answer, so a name, a place or a question about the item mustn't raise it.
+    ["Actually, just Treet. No beef stew please.", "stew", true], ["cancel the stew", "stew", true], ["actually chopsticks", "stew", true], ["change that to treet", "stew", true], ["2 cases for Marisol's store", "stew", false], ["call Rosa when it's here", "stew", false], ["does it have a pull tab", "stew", false], ["can you drop it at the back door", "stew", false], ["10 cases for Harmon loop hotel, attn Kevin", "stew", false], ["only 2 cases", "stew", false], ["6 cases please, gate code 4411", "stew", false]]) assert.equal(movedOn(text, ID[id]), moved, text);
 });
 
 /** Another 25, written before they were tried. */
@@ -1140,4 +1143,62 @@ test("25 more ways to say no", () => {
     for (const id of REFUSED_IN_THEM[i].split(" ").flatMap((each) => of[each] ?? [each])) assert.ok(!shown.includes(ID[id]), `${typed}: ${id}`);
     assert.equal(askFor(typed).question, typed);
   });
+});
+
+
+// ---------- "only", "just" and "strictly" ----------
+
+/** What a buyer calls each one beside its brand or kind. */
+const CALLED = { treet: ["treet"], premium: ["premium luncheon meat"], potted: ["potted meat"], vienna: ["vienna original", "regular vienna", "original"], chicken: ["chicken vienna", "chicken"], stew: ["beef stew", "canned stew"], punch: ["fruit punch", "punch"], watermelon: ["watermelon"], mango: ["mango", "mucho mango"], lemonade: ["golden bear", "strawberry lemonade", "lite lemonade"], clorox: ["toilet bowl cleaner"] };
+const ARMOUR = ["treet", "premium", "potted", "vienna", "chicken", "stew"];
+const ARIZONA = ["punch", "watermelon", "mango", "lemonade"];
+const KINDS = { armour: ARMOUR, "canned meat": ARMOUR, "luncheon meat": ["treet", "premium"], vienna: ["vienna", "chicken"], "vienna sausage": ["vienna", "chicken"], arizona: ARIZONA, "arizona drinks": ARIZONA, "tall boys": ["punch", "watermelon", "mango"], clorox: ["clorox"] };
+const shownFor = (typed, rested = true) => { const answer = answerTo(typed, rested); return [...("items" in answer ? answer.items : [...(answer.likely ?? []), ...(answer.guess?.items ?? [])])].map((each) => each.id); };
+test('"only", "just" and "strictly" cover the whole request, wherever they stand', () => {
+  const leaked = [];
+  let [tried, found] = [0, 0];
+  for (const [kind, ids] of Object.entries(KINDS)) for (const id of ids) for (const name of CALLED[id]) for (const only of ["only", "just", "strictly"]) {
+    for (const typed of [`${kind} ${only} ${name}`, `${kind}, ${only} ${name}`, `${kind}, ${name} ${only}`, `${kind} ${name} ${only}`, `${only} ${name}, ${kind}`, `${name} ${only}, ${kind}`, `${kind}, ${name} ${only} please`, `${kind}, ${only} the ${name} please`, `2 cases of ${kind}, ${name} ${only}`, `do you have ${kind}? ${only} ${name}`, `Can I get 3 cases ${kind}, ${only} ${name} for friday`, `${kind}\n${name} ${only}`, `need ${kind} but ${only} ${name}`]) {
+      tried++;
+      // While they write, once they rest, and behind the button: nothing but the one they asked for.
+      for (const rested of [false, true]) if (shownFor(typed, rested).some((each) => each !== ID[id])) leaked.push(`${typed}: ${shownFor(typed, rested)}`);
+      if (shownFor(typed).length === 1) found++;
+      if (askFor(typed).question !== typed) leaked.push(`message: ${typed}`);
+    }
+  }
+  assert.deepEqual(leaked.slice(0, 20), []);
+  assert.ok(found / tried > 0.93, `${found} of ${tried}`);
+});
+
+test("an item they refuse is never shown, alone or with another, in either order", () => {
+  const leaked = [];
+  const kindsOf = (id) => Object.entries(KINDS).filter(([, ids]) => ids.includes(id)).map(([kind]) => kind);
+  const check = (typed, refused) => { for (const rested of [false, true]) { const got = shownFor(typed, rested); if (refused.some((id) => got.includes(ID[id]))) leaked.push(`${typed}: ${got}`); } };
+  for (const [x, names] of Object.entries(CALLED)) for (const name of names) {
+    for (const kind of kindsOf(x)) for (const typed of [`${kind}, no ${name}`, `${kind} no ${name}`, `no ${name}, ${kind}`, `${kind} not ${name}`, `${kind} without ${name}`]) check(typed, [x]);
+    for (const [y, [other]] of Object.entries(CALLED)) if (y !== x) for (const kind of new Set([...kindsOf(x), ...kindsOf(y)])) for (const typed of [`${kind}, no ${name} or ${other}`, `${kind}, no ${other} or ${name}`, `no ${name} or ${other}, ${kind}`, `${kind} no ${name} no ${other}`]) check(typed, [x, y]);
+  }
+  assert.deepEqual(leaked.slice(0, 20), []);
+});
+
+test("a refused word takes every item it could find, by any word we search by", () => {
+  const words = [...new Set(PUBLISHED_ITEMS.flatMap((each) => `${each.name} ${each.short} ${each.rest} ${each.unitShown}`.toLowerCase().match(/[a-z]{3,}/g)).concat("regular", "original", "light", "lunch", "gel", "canned", "iced", "spread"))].filter((word) => !["with", "and"].includes(word));
+  // "Armour, no bottles" is true of all of Armour. "Clorox, no original" may mean ours.
+  const DESCRIBING = new Set(["original", "regular", "premium", "light", "lite", "gel", "canned", "iced", "lunch", "rain", "clean", "spread"]);
+  const leaked = [];
+  for (const word of words) {
+    const finds = shownFor(word);
+    for (const kind of Object.keys(KINDS)) for (const typed of [`${kind} no ${word}`, `${kind}, not ${word}`]) {
+      const got = shownFor(typed);
+      // Asking is always safe. Listing something the word finds isn't, and neither is listing all of it as if nothing was said.
+      if (got.some((id) => finds.includes(id) && finds.length < 6) || (DESCRIBING.has(word) && got.length > 0 && got.length === shownFor(kind).length)) leaked.push(`${typed}: ${got}`);
+    }
+  }
+  assert.deepEqual(leaked.slice(0, 20), []);
+});
+
+test("“Show what we matched” brings out nothing they turned down, and is left out when there's nothing sure", () => {
+  assert.deepEqual(shownFor("last time you sent chicken vienna, wrong. need regular vienna"), []);
+  assert.equal(answerTo("last time you sent chicken vienna, wrong. need regular vienna", true).guess, undefined);
+  assert.deepEqual(shownFor("we ditched clorox, need 3 cs treet"), [ID.treet]);
 });

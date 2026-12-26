@@ -105,7 +105,7 @@ interface Topic {
 }
 const AROUND = "around your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
 const REST = "Ask us the rest.";
-const ISLANDS = "We export to Saipan, Chuuk, Kosrae and Pohnpei.";
+const ISLANDS = "We export to Saipan, Chuuk, Kosrae, and Pohnpei.";
 const GUAM_ADDRESS = "196 Juan C. Fejeran St., Barrigada, GU 96913.";
 const SAIPAN_MAIL = "PMB 717 Box 10000, Saipan, MP 96950.";
 
@@ -114,7 +114,7 @@ const SHIPPING = "Ask about shipping";
 function somewhereElse(words: readonly string[], typed: string, understood: (word: string) => boolean): Said | null {
   const place = words.filter((word) => !understood(word));
   if (place.length === 0 || place.length > 3 || !new RegExp(`\\b(?:to|in|into|reach)(?: the)? ${place.join(" ")}\\b`).test(fold(typed))) return null;
-  return { lead: "We’d need to check that one.", more: "The exports we publish are to Saipan, Chuuk, Kosrae and Pohnpei.", ask: SHIPPING };
+  return { lead: "We’d need to check that one.", more: "The exports we publish are to Saipan, Chuuk, Kosrae, and Pohnpei.", ask: SHIPPING };
 }
 
 const exporting = ({ has, typed, office }: Asked): Said => {

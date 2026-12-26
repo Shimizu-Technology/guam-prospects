@@ -23,8 +23,8 @@ const closestOf = (items: readonly unknown[]) => (items.length === 1 ? "This com
 
 /** Side by side on a shelf an item has to itself. Those that don't fit aren't seen. */
 const ACROSS = [0, 1, 2];
-/** The smallest can stands two high, as it does on Home, so it isn't lost beside the wide ones. */
-const highOf = (id: string) => (id === "armour-potted-meat" ? [0, 1] : [0]);
+/** How wide a package shows at most: the six-packs are three times the width of a bottle. */
+const showsAt = (id: string) => `(max-width: 699px) ${id.startsWith("armour-vienna") ? "46vw" : "34vw"}, ${id.startsWith("armour-vienna") ? "360px" : "240px"}`;
 
 function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem; withBrand: boolean; /** There's another button for the whole request, so this one says which item it's for. */ named?: boolean; /** It has the shelf, or half of it, to itself: one or two in all, or the last of an odd number on a phone. */ faced?: boolean; onAsk: (item: PublishedItem) => void }) {
   return (
@@ -33,11 +33,9 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
         <span className="pg-facing-deck">
           {(faced ? ACROSS : [0]).map((i) => (
             <span key={i} className="pg-stack" aria-hidden={i > 0}>
-              {highOf(item.id).map((high) => (
-                <span key={high} className="pg-solo" style={SOLO[item.id]}>
-                  <Art name={`solo-${item.id}`} sizes="240px" />
-                </span>
-              ))}
+              <span className="pg-solo" style={SOLO[item.id]}>
+                <Art name={`solo-${item.id}`} sizes={showsAt(item.id)} />
+              </span>
             </span>
           ))}
         </span>
@@ -172,6 +170,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <section className="pg-head pg-wrap" data-tucked={searching} aria-labelledby="pg-lines-title">
         <h1 id="pg-lines-title">Eleven items we’ve featured</h1>
         <p>All from our 2024 and 2025 promotions, and only a small part of what we supply. If yours isn’t shown, type it here and ask us.</p>
+        <p className="pg-drawn">Package drawings are illustrations.</p>
       </section>
 
       <form className="pg-find" onSubmit={submit} role="search">
@@ -261,7 +260,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     {group.items.length === 1 && (
                       <li className="pg-panel">
                         <p>
-                          <strong>{MORE}</strong> Here are eleven items from our 2024 and 2025 promotions.
+                          <strong>Need something else?</strong> Tell us the item, size, and how many cases.
                         </p>
                         <button type="button" className="pg-btn" onClick={() => send(askAsWritten(""))}>
                           Ask us
