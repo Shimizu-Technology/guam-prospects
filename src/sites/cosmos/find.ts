@@ -1,4 +1,4 @@
-import { dietRequest } from "../../kit/diet";
+import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { fold } from "../../kit/search";
 import { BRANDS, fullName, type AisleId, type Brand, type Posted } from "./names";
@@ -11,7 +11,7 @@ import { FILLER, near, other, OTHERS, PLAIN, PLAINLY, TALK, THINGS } from "./wor
  * whether something was left over, and the message carries the buyer's own words.
  */
 
-export type Kind = "all" | "match" | "close" | "older" | "none" | "diet" | "service" | "display" | "principal";
+export type Kind = "all" | "match" | "close" | "older" | "none" | "diet" | "service" | "display" | "principal" | "unsure";
 export interface Found {
   kind: Kind;
   /** What's left standing. */
@@ -108,7 +108,7 @@ const UNITS: [RegExp, string][] = [
   [/^ml$/, "ml"],
   [/^l/, "l"],
 ];
-const PARTS = /(?<![\w./])(\d+(?:[./]\d+)?|\d+ ?x ?\d+)[ -]?(fl\.? ?oz|oz|ounces?|gallons?|gal|lbs?|pounds?|ct|count|pcs|pieces?|(?:single )?packs?|pk|bags?|kg|grams?|g|ml|liters?|litres?|l)\b(\.?(?: of\b(?! ?\d))?)|# ?(\d+)(?: can)?|\d+[./]\d+|(&|\+|\band\b)|([,;:?!\n/]| - |\.(?=\s|$)|\bor\b|\bplus\b|\balso\b|\bbut\b)|[\p{L}\p{N}]+/gu;
+const PARTS = /(?<![\w./])(\d+(?:[./]\d+)?|\d+ ?x ?\d+)[ -]?(fl\.? ?oz|oz|ounces?|gallons?|gal|lbs?|pounds?|ct|count|pcs|pieces?|(?:single )?packs?|pk|bags?|kg|grams?|g|ml|liters?|litres?|l)\b(\.?(?: of\b(?! ?\d))?)|# ?(\d+)(?: can)?|\d+[./]\d+|(&|\+|\band\b)|([,;:?!()\n/]| - |\.(?=\s|$)|\bor\b|\bplus\b|\balso\b|\bbut\b)|[\p{L}\p{N}]+/gu;
 
 /** Lowercase, no accents or apostrophes, "St." and "M.Y." without their dots. */
 const plain = (text: string) =>
@@ -412,6 +412,8 @@ interface Asked {
   name?: Name;
   words: string[];
   sizes: { text: string; loose: boolean }[];
+  /** Named after a "no" in the same breath: "no candy like Dove". */
+  after?: boolean;
   /** A number right after a name, which may be one of its sizes: "omo 65". */
   number?: string;
 }
@@ -428,20 +430,24 @@ interface Hit {
 const NOTHING: Hit = { brands: [], older: [], missed: true };
 
 /** "No Skittles", "anything but gum": what comes right after one of these is what they don't want. */
-const NOT = /(?:^| )(?:no|not|without|except|excluding|besides|minus|never mind|skip|omit|omitting|avoid|avoiding|exclude|leave out|leaving out|leave off|hold|nothing (?:from|by)|instead of|other than|rather than|(?:any|every)thing but|all but|(?:dont|do not|not|no) (?:want|need|like|send|buy|use))(?: (?:for|any|more|the|your|a))*$/;
+const NOT = /(?:^| )(?:no|not|without|except|excluding|besides|minus|never mind|skip|omit|omitting|avoid|avoiding|exclude|leave out|leaving out|leave off|hold|less|nothing (?:from|by)|instead of|other than|rather than|(?:any|every)thing but|all but|(?:dont|do not|not|no) (?:want|need|like|send|buy|use))(?: (?:for|any|more|the|your|a))*$/;
 interface Cut {
   things: Asked[];
   /** Ruled out, by name or by word. */
   out: { names: Name[]; words: string[][] };
+  /** The words that were neither a name nor part of a "no" that could be read. */
+  rest: string;
 }
 /** Cut into things: at a comma, an "and" that isn't part of a name, or wherever another name starts. */
 function cut(list: Token[]): Cut {
   const things: Asked[] = [];
   const out: Cut["out"] = { names: [], words: [] };
+  const rest: string[] = [];
   let now: Asked = { words: [], sizes: [] };
   /** What was said since the last name or thing ruled out. */
   let lead = "";
   let ruling = false;
+  let after = false;
   const next = () => {
     if (now.name || now.words.length > 0 || now.sizes.length > 0) things.push(now);
     now = { words: [], sizes: [] };
@@ -452,7 +458,12 @@ function cut(list: Token[]): Cut {
     const joined = token.is === "and" || (token.is === "stop" && token.text === "or");
     const no: boolean = ruling || NOT.test(lead);
     /** The "not" goes with what they don't want, not with what they do. */
-    const drop = () => now.words.splice(Math.max(0, now.words.length - (NOT.exec(lead)?.[0].replace(/ but$/, "").trim().split(" ").length ?? 0)));
+    const drop = () => {
+      const said = NOT.exec(lead)?.[0].trim().split(" ") ?? [];
+      now.words.splice(Math.max(0, now.words.length - said.filter((text) => text !== "but").length));
+      rest.splice(rest.length - said.length);
+      after = true;
+    };
     if (whole) {
       i += whole.length;
       ruling = no;
@@ -464,6 +475,7 @@ function cut(list: Token[]): Cut {
       }
       if (now.name) next();
       now.name = whole.name;
+      now.after = after;
       const number = word(list[i]);
       if (/^\d{2,}$/.test(number) && i === list.length - 1) now.number = number;
       continue;
@@ -482,15 +494,20 @@ function cut(list: Token[]): Cut {
     if (token.is === "word") {
       now.words.push(token.text);
       lead += ` ${token.text}`;
+      rest.push(token.text);
       continue;
     }
     // "Anything but gum" is one breath. A comma isn't.
-    if (token.is === "stop") lead = token.text === "but" ? `${lead} but` : "";
+    if (token.is === "stop") {
+      after = false;
+      rest.push(token.text);
+      lead = token.text === "but" ? `${lead} but` : "";
+    }
     if (token.is === "size") now.sizes.push(token);
     else if (token.is === "stop" || !PAIRS.has(`${word(list[i - 2])} ${word(list[i])}`)) next();
   }
   next();
-  return { things, out };
+  return { things, out, rest: rest.join(" ") };
 }
 /** A hit without anything they ruled out. */
 function without(hit: Hit, { names, words }: Cut["out"]): Hit {
@@ -683,12 +700,18 @@ function look(asked: Asked, alone: boolean, last: boolean): Hit {
 /* ---------- the whole line ---------- */
 
 const PRODUCTS = [...BRANDS.flatMap((brand) => [brand.name, ...brand.posted.flatMap((item) => [item.name, fullName(brand, item)])]), ...OLDER.map(({ name }) => name)];
+const PRINTED = [...PRODUCTS, ...OTHERS.values()];
 const EDIBLE = new Set(CARDS.filter(({ brand }) => brand.aisle === "candy" || brand.aisle === "pantry").flatMap(({ general, items }) => [...general, ...items.flatMap(({ item }) => wordsIn(item.is))]));
 const SERVICE = /\b(?:hours?|open|clos(?:e|ed|ing)|deliver\w*|ship\w*|address|located?|location|directions?|warehouse|where are you|accounts?|credit|terms|invoices?|pay(?:ment)?|minimums?|jobs?|hiring|careers?|fax|e-?mail|phone|number|sales ?(?:rep|person|man|team)|catalog(?:ue)?|price ?list|returns?|refunds?|damaged|samples?|wholesale|order)\b/i;
 /** A display to put up, not a display case or "no display". */
 const DISPLAY = /\b(?:displays?|end ?caps?|gondolas?)\b(?! ?(?:cases?|cabinets?|cool\w*|fridges?|freezers?|refrig\w*|size|only)\b)/i;
 const NO_DISPLAY = /\b(?:no|not|non|without|never|dont|don[’']t|cancel|skip|except|instead of|nothing)\b[^.,;!?\n]{0,40}\b(?:displays?|end ?caps?|gondolas?)\b/i;
 /** Nothing else will do, so nothing else is offered. */
+/** "No substitutions" and "no display" rule out neither a brand nor a food. */
+const NO_SWAP = /\b(?:no|not|without|never|dont|don[’']t|do not)\b[^.,;!?\n]{0,24}\b(?:subs?|substitut\w*|alternativ\w*|replac\w*|equivalents?|swaps?|other brands?|another brand)\b/gi;
+/** More ways to turn something down, on top of the kit's. */
+const STOP =
+  /\b(?:stop|cancel|remove|replace|swap|trade|discontinued?|fed up|ax|axe (?=[^.,;]* from\b)|scratch|scrap|(?:drop|cut|ditch|lose) (?:the|all|any)|get rid of|pass on|off the (?:table|list|menu)|off[ -]limits|no longer|done with|tired of|sick of|enough of|(?:already|we|i|ive|i[’']ve|we[’']ve) (?:have |got )?(?:plenty|enough)|keep .{2,40} away|away from|leave (?!out\b|off\b|it\b|at\b|them\b|a\b|by\b)|zero|(?<!t )(?<!not )(?<!never )forget|hold off|save for)\b/iu;
 const NO_OTHER = /\b(?:no|not|without|dont|don[’']t|never)\b[^.;!?\n]{0,24}\b(?:sub|subs|substitut\w*|alternativ\w*|replac\w*|equivalents?|swaps?|other brands?|another brand)\b|\bonly\b/i;
 /** Flavors nobody checks a label for when they're a listed product's own: "Mentos, not Mint". */
 const FLAVOR = new Set("mint peppermint spearmint strawberry apple watermelon mango pineapple lychee plum cherry cinnamon lavender cardamom".split(" "));
@@ -704,6 +727,7 @@ const turned = (text: string) =>
   text
     .replace(/\bw\/ ?o\b/gi, "without")
     .replace(/\bw\/ ?/gi, "with ")
+    .replace(/\bno\. ?(?=\d)/gi, "#")
     // A price they'd pay isn't an amount.
     .replace(/[$@] ?\d+(?:\.\d+)?/g, " price ")
     .replace(/\b(?:keep|leave)\s+(?:out\s+)?((?:[^.,;\n]|\.(?=\S)|\bSt\.){2,40}?)\s+(?:out|off)\b/gi, "without $1")
@@ -761,10 +785,17 @@ export function find(raw: string): Found {
   if (diet && leaves) return checked(base, diet, cut(spelled(list) ?? list), line);
 
   const display = DISPLAY.test(line) && !NO_DISPLAY.test(line);
-  if (display) list = amounts(tokens(line.replace(DISPLAY, " , ")));
+  const plainly = line.replace(NO_SWAP, " , ").replace(NO_DISPLAY, " , ");
+  if (display || plainly !== line) list = amounts(tokens(display ? plainly.replace(DISPLAY, " , ") : plainly));
   const better = spelled(list);
-  const { things: all, out } = cut(better ?? list);
-  const ruled = out.names.length + out.words.length > 0;
+  const { things: all, out, rest } = cut(better ?? list);
+  const unread = out.words.some((words) => !words.every((text) => KNOWN.has(text) || THINGS.has(text) || FLAVORS.has(text) || other(text) !== undefined));
+  const ruled = out.names.length + out.words.length > 0 || plainly !== line;
+  // "Candy and soap, dump the Skittles": a word nobody here knows beside a name, when their kind of thing was asked for as well.
+  const odd = (text: string) => !talk(text) && !KNOWN.has(text) && !FORMS.has(text) && !THINGS.has(text) && !PLAINLY.has(text) && text.length > 1 && !/\d/.test(text);
+  const doubted = all.some(({ name, words }) => name && "card" in name && words.map(single).some(odd) && all.some((one) => (one.name !== name || one.words.some((text) => /^(?:other|else|different|instead)$/.test(text))) && one.words.map(single).some((text) => name.card.general.has(text) || name.card.items.some((item) => wordsIn(item.item.is).includes(text) && !FOODS.has(text)))));
+  // A "no" that can't be read lists nothing: showing the thing they ruled out is the worst answer there is.
+  if (unread || doubted || saysNo(rest) || STOP.test(line) || (!ruled && saysNo(line, PRINTED))) return { ...base, kind: "unsure", brands: [], left: true, ruled: true };
   const left = ruled || all.some(({ words }) => words.some((text) => talk(text) && !FILLER.has(text) && !FORMS.has(single(text))));
   const things = all.filter(({ name, words, sizes }) => name || sizes.some(({ loose }) => !loose) || words.some((text) => !talk(text)));
   // "Family size", "yellow label": words off a pack, in the order it prints them.
@@ -890,10 +921,11 @@ function exactly(base: Found, hits: { card: Card; item: Item }[], older: Past[] 
 }
 
 /** A food to leave out, or a diet. The warning comes first, and the brands they named still stand. */
-function checked(base: Found, diet: { kind: string; foods: string[] }, { things, out }: Cut, line: string): Found {
+function checked(base: Found, diet: { kind: string; foods: string[] }, { things, out, rest }: Cut, line: string): Found {
+  const unclear = diet.kind === "avoid" && (saysNo(rest) || STOP.test(line));
   const words = diet.kind === "contents" ? [] : diet.foods.flatMap((food) => GOES_BY.get(food) ?? [food]).map((food) => wordsIn(food));
   const no = { names: diet.kind === "contents" ? [] : out.names, words: words.filter((one) => one.length > 0) };
-  const hits = things.map((thing): Hit => (thing.name && "card" in thing.name ? without({ ...inBrand(thing.name, { ...thing, words: [] }), older: [] }, no) : NOTHING));
+  const hits = things.map((thing): Hit => (thing.name && "card" in thing.name && !thing.after && !unclear ? without({ ...inBrand(thing.name, { ...thing, words: [] }), older: [] }, no) : NOTHING));
   const { brands, posted, asked } = standing(hits, no);
   const empty = things.filter((thing, i) => hits[i]!.brands.length === 0 && (thing.name || thing.words.some((text) => !talk(text) && !words.flat().includes(single(text)))));
   return { ...base, kind: "diet", brands, posted, asked, left: true, also: brands.length > 0 && things.length > 1 ? unmatched(line, empty) : [] };

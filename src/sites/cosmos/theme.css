@@ -1342,7 +1342,7 @@
     }
     @media (hover: hover) {
       & .cz-packs button:hover > svg {
-        transform: translateY(-5px);
+        transform: translateY(-16px);
       }
       & .cz-aisles > a:hover .cz-row > span {
         transform: translateY(-8px);

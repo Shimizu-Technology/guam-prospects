@@ -22,9 +22,9 @@ type Row = [label: string, value: string];
 /** Something they typed isn't accounted for, so what's shown is only the closest. */
 export const isClose = ({ kind, left, read }: Found) => kind === "close" || left || read;
 
-/** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours. */
+/** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours, which leaves again if they take the item off. */
 const sheet = (typed: string, rows: Row[], ours: string, title = "Ask a question"): Question =>
-  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours } : { title, about: rows, question: ours };
+  typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours } : { title, about: rows, question: ours, suggest: ours };
 /** Beside words it doesn't quite fit, the item says it's only the closest. */
 const about = (close: boolean, label: string, name: string): Row[] => [[close ? "Closest item listed" : label, name]];
 const near = (found: Found) => found.typed !== "" && isClose(found);
@@ -43,7 +43,7 @@ export const askOlder = (name: string, found: Found) => sheet(found.typed, near(
 export const askText = (typed: string, ours = "What’s in stock, and what does it cost?") => sheet(typed, [], ours);
 export const askDisplay = (typed = "") => sheet(typed, typed ? [] : [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", typed ? undefined : "Ask about a display");
 /** From under one of the two drawn displays. */
-export const askLike = (display: string): Question => ({ title: "Ask for one like this", about: [["About", `A display like ${display}`]], question: "Could we have one like this in our store, and what would you need from us?" });
+export const askLike = (display: string) => sheet("", [["About", `A display like ${display}`]], "Could we have one like this in our store, and what would you need from us?", "Ask for one like this");
 
 /** The one button under an answer and the message behind it, the same wherever the text was typed. It only names a brand when that's all they asked about. */
 export function mainAsk(found: Found): { button: string; question: Question } {
@@ -79,7 +79,7 @@ const listing = (names: string[]) => (names.length < 2 ? names.join("") : `${nam
 export function said({ kind, brands, older, unlisted }: Found): { title: string; line: string } | undefined {
   if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `${listing(unlisted)} ${unlisted.length > 1 ? "aren’t" : "isn’t"} in what we found.`, line: "Ask Cosmos." };
   if (kind === "none") return { title: "We couldn’t match that wording.", line: "Ask us." };
-  if (kind === "diet") return { title: "We can’t tell from here.", line: "Ask us." };
+  if (kind === "diet" || kind === "unsure") return { title: "We can’t tell from here.", line: "Ask us." };
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
   if (kind === "principal") return { title: "It’s on Cosmos’s home page", line: "The page shows the name without the products. Ask which it has." };
   if (kind === "display") return { title: "A display in your store", line: brands.length > 0 ? "Ask what it takes." : "Ask which brands could go on display, and what it takes." };

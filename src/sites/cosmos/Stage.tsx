@@ -21,6 +21,8 @@ interface Room {
   height: number;
   /** What a phone keyboard leaves of it. */
   seen: number;
+  /** A phone on its side: the counter keeps to one short line. */
+  low?: boolean;
 }
 
 /** Where the names come from, and that it isn’t what’s in today. */
@@ -164,7 +166,7 @@ export function Stage() {
       const height = wide >= 760 && wide < 1100 ? Math.min(left, 540) : left;
       const view = window.visualViewport;
       const keyboard = view && view.scale < 1.05 && sizer.current.offsetHeight - view.height > 140;
-      setRoom({ width: region.current.clientWidth, height, seen: keyboard ? Math.max(170, view.height - counterHeight) : height });
+      setRoom({ width: region.current.clientWidth, height, seen: keyboard ? Math.max(170, view.height - counterHeight) : height, low: sizer.current.offsetHeight < 460 });
       setFieldWidth(field.current.clientWidth);
     };
     measure();
@@ -297,7 +299,7 @@ export function Stage() {
   const told = status(found, 3);
   let line = `Cosmos supplies Guam’s stores, hotels and kitchens. ${SOURCE}`;
   if (answerText && answered) line = found.also.length > 0 ? told : packed && only ? SOURCE : "Keep typing, or clear it to restock the wall.";
-  else if (only) line = `${told} ${SOURCE}`.trim();
+  else if (only) line = room.low ? told || SOURCE : `${told} ${SOURCE}`.trim();
   else if (told) line = told;
 
   const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;

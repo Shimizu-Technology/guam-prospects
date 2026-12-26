@@ -258,12 +258,12 @@ function Brands() {
 
   const go = (q: string, nextAisle: AisleId | undefined, replace: boolean) => {
     window.clearTimeout(timer.current);
-    if (q && q === written.current) return;
+    if (q && q === written.current && nextAisle === aisle) return;
     written.current = q;
     const next: Record<string, string> = {};
     if (q) next.q = q;
     if (nextAisle) next.aisle = nextAisle;
-    setParams(next, { replace, preventScrollReset: true, state: q ? { searching: replace ? Boolean((state as { searching?: boolean } | null)?.searching) : true } : null });
+    setParams(next, { replace, preventScrollReset: true, state: q ? { searching: nextAisle ? false : replace ? Boolean((state as { searching?: boolean } | null)?.searching) : true } : null });
   };
   const type = (value: string) => {
     setText(value);
@@ -278,7 +278,7 @@ function Brands() {
   };
   /** An open sheet adds its own history entry, so the address has to be right first, whichever row was tapped. */
   const asking = (question: Question) => {
-    if (query) go(query, undefined, written.current !== "");
+    if (query !== written.current) go(query, undefined, written.current !== "");
     ask(question);
   };
 
@@ -320,7 +320,8 @@ function Brands() {
   const answer = kind === "older" ? undefined : said(found);
   const main = mainAsk(found);
   const columns = useSyncExternalStore(onResize, columnsNow);
-  const shownAisle = query ? undefined : aisle;
+  // An aisle narrows a search and never drops it, or a "no Skittles" would be forgotten. New words look through every aisle again.
+  const shownAisle = query === start ? aisle : undefined;
   const folded = kind === "all" && !shownAisle && columns < 3;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
     .map((a) => {
@@ -349,17 +350,16 @@ function Brands() {
   const field = useRef<HTMLTextAreaElement>(null);
   const answers = useRef<HTMLDivElement>(null);
   const submit = () => {
-    if (query) go(query, undefined, written.current !== "");
+    if (query && query !== written.current) go(query, undefined, written.current !== "");
     // On to the button or the first answer, which also puts a phone's keyboard away.
     if (query) answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus();
   };
 
   const pickAisle = (id: AisleId | undefined) => {
-    if (id === aisle && !query) return;
+    if (id === shownAisle) return;
     spots.current.set(key, window.scrollY);
-    setText("");
-    setPicked(null);
-    go("", id, false);
+    go(tapped ? "" : query, id, false);
+    if (tapped) setText("");
     toTop();
   };
 
@@ -399,8 +399,8 @@ function Brands() {
         </form>
         <div className="cz-tabs">
           <div ref={chips} className="cz-chips" role="group" aria-label="Aisle" onScroll={look}>
-            {[{ id: undefined, title: "All" }, ...AISLES].map((a) => (
-              <button key={a.title} type="button" aria-pressed={!query && aisle === a.id} onClick={() => pickAisle(a.id)}>
+            {[{ id: undefined, title: "All" }, ...AISLES.filter(({ id }) => found.brands.some((brand) => brand.aisle === id))].map((a) => (
+              <button key={a.title} type="button" aria-pressed={shownAisle === a.id} onClick={() => pickAisle(a.id)}>
                 {a.title}
               </button>
             ))}

@@ -141,6 +141,66 @@ function leftovers() {
   for (const { name } of OLDER) check(`${name} ${MORE[(i += 1) % MORE.length]}`, () => true, "");
 }
 
+const NOS = [
+  "cut the X, candy and soap",
+  "X need not apply, just candy",
+  "keep X away from my order, soap and candy",
+  "we already have enough X, what else in candy",
+  "leave X for the other guys, need soap",
+  "candy please, zero X",
+  "candy and soap, forget X",
+  "candy and soap, X not needed",
+  "candy and soap but hold off on X",
+  "everything in candy save for X",
+  "candy and soap, except for X please",
+  "candy, soap (not X)",
+  "candy, soap - no X!!",
+  "X? no. candy and soap yes",
+  "X no good, candy and soap",
+  "customers refuse X, need candy and soap",
+  "dont bring X, bring candy and soap",
+  "candy minus any X",
+  "any candy as long as it isn't X",
+  "wala X, candy and soap",
+  "ayaw ko ng X, candy and soap",
+  "candy and soap, not interested in X",
+  "candy and soap; X doesn't sell here",
+  "candy and soap, we returned X last time so no thanks",
+  "trade X out for other candy",
+  "candy and soap, the X never sells",
+  "X has been discontinued for us, candy and soap",
+  "anything in candy or soap that isnt X",
+  "swap X for something else in candy or soap",
+  "candy and soap, not a single X",
+  "we refuse to carry X, candy and soap",
+  "other candy or soap besides the X",
+  "candy and soap, X is a no",
+  "ax X from the list, candy and soap",
+  "candy and soap other than your X",
+  "candy and soap w/o X",
+  "i do not want X, candy and soap",
+  "candy and soap excluding any X",
+  "no candy like X, soap ok",
+  "please remove X, candy and soap",
+  "take X off, candy and soap",
+  "candy and soap, we dont do X",
+  "candy and soap, never X",
+  "X is out, candy and soap only",
+  "replace X with other candy or soap",
+  "candy and soap but not that X stuff",
+  "candy and soap, less X",
+  "candy and soap, avoid all X",
+  "fed up with X, show other candy and soap",
+  "kids hate X, candy and soap",
+  "we can't stand X, candy and soap",
+  "candy and soap, nix the X",
+  "nah to X, candy and soap",
+  "X is a no-go, candy and soap",
+  "X is banned here, candy and soap",
+  "neither X nor Trix, candy and soap",
+  "please don't include X, candy and soap",
+];
+
 function ruledOut() {
   part = "ruled out";
   const SAYS = [(name) => `no ${name}`, (name) => `anything but ${name}`, (name) => `candy or shampoo, but not ${name}`, (name) => `We don’t want ${name}, what else do you have?`, (name) => `soap without ${name}`, (name) => `no Lysol or ${name}`, (name) => `candy and soap, omit ${name}`, (name) => `avoid ${name}`, (name) => `keep the ${name} out`, (name) => `leave out ${name}`, (name) => `${name}-free candy`];
@@ -148,6 +208,12 @@ function ruledOut() {
   // A flavor or a scent they don't want is gone from the list as well.
   for (const [typed, gone] of [["OMO not Lavender", /Lavender/], ["Mentos, not Mint", /^Mint$/], ["Trident no watermelon", /Watermelon/], ["Best Foods but not the jar", /jar/]])
     check(typed, (found) => found.kind === "match" && found.brands.length === 1 && !found.posted.get(found.brands[0].id).some(({ name }) => gone.test(name)), "still lists what was ruled out");
+  // Any "no", however it's put: what it rules out is never listed, even when its own kind is asked for.
+  for (const id of ["skittles", "dove", "lysol"]) {
+    const { name } = BRANDS.find((brand) => brand.id === id);
+    for (const say of NOS) check(say.replace("X", name), (found) => found.brands.every((brand) => brand.id !== id), "was ruled out");
+  }
+  for (const typed of ["2 cases Mentos (no strawbery), 3 cases Trix", "OMO minus lavendar", "shampoo without pumpernikel", "no haupea candy"]) check(typed, (found) => !found.brands.some(({ id }) => found.posted.get(id).some(({ name }) => /strawberry|lavender/i.test(name))) && (!/pumper|haupea/.test(typed) || found.kind === "unsure"), "a misspelled no is still a no");
   for (const typed of ["Hellmann's, no substitutions", "Hellmann's, do not substitute", "only Hellmann's"]) check(typed, (found) => !found.offer, "offers a substitute");
 }
 
