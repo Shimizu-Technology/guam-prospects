@@ -1,0 +1,74 @@
+/** Checks src/kit/order.ts: how a pasted order is cut into items. `node scripts/order-check.mjs` */
+import { splitOrder } from "../src/kit/order.ts";
+
+const CASES = {
+  "2 cases oxtail, 1 case 16/20 shrimp": ["2 cases oxtail", "1 case 16/20 shrimp"],
+  "31/40 shrimp and jasmine rice": ["31/40 shrimp", "jasmine rice"],
+  "oxtail, 21/25 shrimp, rice": ["oxtail", "21/25 shrimp", "rice"],
+  "ground beef 80/20, burger buns": ["ground beef 80/20", "burger buns"],
+  "fries 3/8, oxtail": ["fries 3/8", "oxtail"],
+  "16/20 & 21/25 shrimp": ["16/20", "21/25 shrimp"],
+  "3 cases oxtail, romaine lettuce, tide": ["3 cases oxtail", "romaine lettuce", "tide"],
+  "Pork belly skin-on 3 cases + soy sauce 2 gal + rice vinegar": ["Pork belly skin-on 3 cases", "soy sauce 2 gal", "rice vinegar"],
+  "4 gal bleach and 2 cs trash bags 55 gal": ["4 gal bleach", "2 cs trash bags 55 gal"],
+  "5 cases bacon 2 cases romaine": ["5 cases bacon", "2 cases romaine"],
+  "bacon 5 cases romaine 2 cases": ["bacon 5 cases", "romaine 2 cases"],
+  "need 5 cs chicken leg qtr 2 cs pork butt 1 bag rice 50 lb": ["need 5 cs chicken leg qtr", "2 cs pork butt", "1 bag rice 50 lb"],
+  "1,200 cups, 3 boxes lids": ["1,200 cups", "3 boxes lids"],
+  "rice\neggs\r\n2 cs milk": ["rice", "eggs", "2 cs milk"],
+  "milk/eggs": ["milk", "eggs"],
+  "noodles w/o egg": ["noodles w/o egg"],
+  "mac and cheese, salt & pepper": ["mac and cheese", "salt & pepper"],
+  "hot and spicy sauce": ["hot and spicy sauce"],
+  "peeled and deveined shrimp": ["peeled and deveined shrimp"],
+  "1 1/2 dozen rolls and 2 dozen buns": ["1 1/2 dozen rolls", "2 dozen buns"],
+  "米20kg、味噌5kg": ["米20kg", "味噌5kg"],
+  "米20kg、冷凍うどん 40食": ["米20kg", "冷凍うどん 40食"],
+  "8 x 12 cake": ["8 x 12 cake"],
+  "2 cs 6/10 cans tomatoes": ["2 cs 6/10 cans tomatoes"],
+  "rice 50 lb bag": ["rice 50 lb bag"],
+  "10 lb flour 5 lb sugar 2 lb salt": ["10 lb flour", "5 lb sugar", "2 lb salt"],
+  "10 lb bag rice 5 lb bag sugar": ["10 lb bag rice", "5 lb bag sugar"],
+  "10 cases 5 lb cheese": ["10 cases 5 lb cheese"],
+  "3 cases chicken 10 lb 2 cases beef": ["3 cases chicken 10 lb", "2 cases beef"],
+  "rice, 20 bags, and oil": ["rice, 20 bags", "oil"],
+  "black and white cookies, 2 dozen": ["black and white cookies, 2 dozen"],
+  "oxtail, 10 lb, tripe": ["oxtail, 10 lb", "tripe"],
+  "1. rice 2. eggs 3) milk": ["1. rice", "2. eggs", "3) milk"],
+  "ribeye 12 oz 40 pcs, t-bone 20 pcs": ["ribeye 12 oz 40 pcs", "t-bone 20 pcs"],
+  "50 cases sprite, 20 cases of dr pepper and also 3 bib of root beer": ["50 cases sprite", "20 cases of dr pepper", "3 bib of root beer"],
+  "one case limes two cases lemons": ["one case limes", "two cases lemons"],
+  "vanilla 2.5 gal": ["vanilla 2.5 gal"],
+  "item 961620, 013500": ["item 961620", "013500"],
+  "bread": ["bread"],
+  "": [],
+  " , , ": [],
+  "🍜 udon + 𩸽": ["🍜 udon", "𩸽"],
+  "candy": ["candy"],
+  "brandy and handy wipes": ["brandy", "handy wipes"],
+  "AT&T": ["AT", "T"],
+};
+let bad = 0;
+const say = (line) => { bad++; console.log(line); };
+for (const [text, want] of Object.entries(CASES)) {
+  const got = splitOrder(text);
+  if (JSON.stringify(got) !== JSON.stringify(want)) say(`${JSON.stringify(text)} gave ${JSON.stringify(got)}`);
+}
+if (splitOrder("2 cs Half & Half, AT&T", { names: ["AT&T", "Half & Half"] }).length !== 2) say("printed names were cut");
+if (splitOrder("Arm & Hammer (2 lb) and rice", { names: ["Arm & Hammer (2 lb)"] })[0] !== "Arm & Hammer (2 lb)") say("a name with brackets was cut");
+// Every word typed is in a part, whatever the order.
+const words = "oxtail|16/20 shrimp|2 cases|jasmine rice|, |\n| and | & | + |1,200 cups|w/o egg|mac and cheese|50 lb|5 cs| / |🍜|卵|constructor|%|(((".split("|");
+let seed = 7;
+const pick = () => words[(seed = (seed * 48271) % 2147483647) % words.length];
+for (let i = 0; i < 4000; i++) {
+  const text = Array.from({ length: 12 }, pick).join(" ");
+  const kept = (all) => all.replace(/\b(?:and|plus|also)\b/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
+  if (kept(splitOrder(text).join(" ")) !== kept(text)) { say(`lost words: ${JSON.stringify(text)}`); break; }
+}
+const long = Date.now();
+splitOrder("rice and ".repeat(700));
+splitOrder("a".repeat(6000));
+splitOrder("1 ".repeat(3000));
+if (Date.now() - long > 1500) say(`slow on long text: ${Date.now() - long} ms`);
+console.log(bad ? `${bad} problems` : `order: ${Object.keys(CASES).length} orders cut correctly, no word lost in 4,000 more`);
+process.exit(bad ? 1 : 0);
