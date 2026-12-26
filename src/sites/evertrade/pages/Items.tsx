@@ -90,7 +90,7 @@ export function Items() {
   // Halfway through a word, the last results stay up. Once they stop typing, or paste a sentence, it's checked.
   const [last, setLast] = useState<{ query: string; answer: Answer } | null>(null);
   const [stopped, setStopped] = useState("");
-  const midWord = Boolean(read?.held && last && stopped !== query && query.startsWith(last.query) && !/\S\s+\S/.test(query.slice(last.query.length)));
+  const midWord = Boolean(read?.unclear && last && stopped !== query && query.startsWith(last.query) && !/\S\s+\S/.test(query.slice(last.query.length)));
   useEffect(() => {
     if (!midWord) return;
     const timer = window.setTimeout(() => setStopped(query), 500);
@@ -116,7 +116,7 @@ export function Items() {
 
   const write = useAddress();
   function type(text: string) {
-    if (read && !read.held) setLast({ query, answer: read });
+    if (read && !read.unclear) setLast({ query, answer: read });
     // Inside a kind, the first letter is a step of its own, so Back returns to that kind.
     write({ q: text }, Boolean(group && !typing && text));
     setTyping(text);

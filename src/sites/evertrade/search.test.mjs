@@ -1368,7 +1368,7 @@ for (const query of CHATTY) {
 if (closed > CHATTY.length / 7) wrong.push(`${closed} of ${CHATTY.length} everyday orders were held back`);
 // Behind the button is only what read plainly on its own, and it still carries every word.
 for (const [query, shows, hides] of [
-  ["napkins only, straws can wait", "napkin", "straw"], ["3 cases napkins, yeet the forks", "napkin", "fork"], ["forks 2 cs, napkins, let's bin the straws", "fork", "straw"],
+  ["napkins only, straws can wait", "napkin", "straw"], ["3 cases napkins, yeet the forks", "napkin", "fork|kit"], ["forks 2 cs, napkins, let's bin the straws", "fork", "straw"],
   ["foam plates we're drowning in, need 3 cases napkins", "napkin", "plate"], ["no foam, bossman wants 12 oz cups, 2 cases napkins", "napkin", "foam"],
 ]) {
   count += 1;

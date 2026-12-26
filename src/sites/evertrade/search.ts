@@ -48,6 +48,8 @@ export interface Answer {
   asked?: string[];
   /** What was matched for the pieces that read plainly, when the sentence may mean something else. It's listed only once they ask for it. */
   held?: Answer;
+  /** The sentence may mean something else, whether or not a piece of it can be shown. */
+  unclear?: boolean;
   /** A place on the site that answers it. */
   go?: { to: string; say: string };
 }
@@ -1627,7 +1629,19 @@ function plainOnly(raw: string, typed: string, group: string): Answer | undefine
   // The shared check knows fewer ways to say no than this page does. What this page can't read goes to it as a no.
   const given = pieces.map((piece, i) => `${piece.no ? "cancel " : ""}${piece.said.replace(/[\s,;&+]+$|\s(?:and|plus)\s*$/gi, "")} ${"#".repeat(i + 1)}`);
   const kept = new Set(partsToShow(given, (piece) => pieces[given.indexOf(piece)]!.listed));
-  const parts = pieces.filter((_, i) => kept.has(given[i]!)).flatMap(({ cut, answer }) => answer.parts ?? [{ title: cut, answer: { ...answer, raw } }]);
+  // Nothing that a piece left out would list comes back with another: "napkins, yeet the forks" leaves out the kit with a fork in it.
+  const listedBy = (answer: Answer): Item[] => [...(answer.found.length ? answer.found : answer.near), ...(answer.parts ?? []).flatMap((part) => listedBy(part.answer)), ...(answer.chart ? [...answer.chart.sold, ...answer.chart.lids, ...answer.chart.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat()].map(itemOf))] : [])];
+  const gone = new Set(pieces.filter((_, i) => !kept.has(given[i]!)).flatMap(({ answer }) => listedBy(answer)));
+  const leftOver = (answer: Answer): Answer | undefined => {
+    if (answer.chart) return listedBy(answer).some((one) => gone.has(one)) ? undefined : answer;
+    const stays = (one: Item) => !gone.has(one);
+    const next = { ...answer, found: answer.found.filter(stays), near: answer.near.filter(stays), more: answer.more.map((part) => ({ ...part, items: part.items.filter(stays) })).filter((part) => part.items.length) };
+    return some(next) ? next : undefined;
+  };
+  const parts = pieces.filter((_, i) => kept.has(given[i]!)).flatMap(({ cut, answer }) => answer.parts ?? [{ title: cut, answer: { ...answer, raw } }]).flatMap((part) => {
+    const answer = leftOver(part.answer);
+    return answer ? [{ ...part, answer }] : [];
+  });
   if (!parts.length) return undefined;
   const also = pieces.filter((piece, i) => !kept.has(given[i]!) && (piece.no || piece.listed)).map((piece) => piece.cut);
   const more = also.length ? { also } : {};
@@ -1642,7 +1656,7 @@ export function search(query: string, group = ""): Answer {
   const raw = query.trim();
   const typed = raw.slice(0, 6000);
   if (isName(typed) || /^[\w-]+$/.test(typed) || !unsureIn(reading(typed).checked).length) return answer;
-  return { raw, core: typed, found: [], near: [], more: [], head: HELD, left: true, held: plainOnly(raw, typed, group) };
+  return { raw, core: typed, found: [], near: [], more: [], head: HELD, left: true, unclear: true, held: plainOnly(raw, typed, group) };
 }
 /** "Switch us to paper cups" asks for paper cups. */
 const SWITCH = /\b(?:switch|chang)(?:e|ing)? (?:(?:us|me|everything) )?(?:over )?to (?=[a-z\d])/gi;
