@@ -458,7 +458,8 @@ function trim(pieces: Piece[]) {
     // キッコーマンの醤油: a name in katakana is a word, whether or not we know it.
     if (piece.text === "の" && before?.tokens.at(-1)!.katakana) return;
     if (piece.text === "の" && pieces[i - 1]?.tokens[0]!.type === "word") return;
-    if (!before || (before.kind === "left" && isKana(before.text))) drop(piece);
+    // のりとはさみ: nothing for は to stand after, so it starts a word.
+    if (!before || before.kind === "and" || (before.kind === "left" && isKana(before.text))) drop(piece);
   });
   // Japanese has no spaces, so what touches a word is part of it: タコライス isn't rice, and さとうきび isn't sugar.
   const before = pieces.map((_, i) => touches(i, -1));
@@ -817,7 +818,9 @@ function split(typed: string): Part[] {
 function bare(text: string): string {
   const pieces = cover(tokenize(text));
   const asking = (piece?: Piece) => piece?.kind === "filler" || piece?.kind === "and" || piece?.kind === "link";
-  while (asking(pieces[0])) pieces.shift();
+  // はさみ on its own starts with は, and isn't さみ.
+  const particle = (piece?: Piece) => piece?.kind === "filler" && japanesePiece(piece) && piece.text.length === 1;
+  while (asking(pieces[0]) && !particle(pieces[0])) pieces.shift();
   while (asking(pieces.at(-1))) pieces.pop();
   // "eggs for Saturday" is eggs.
   const since = pieces.map(({ kind }) => kind).lastIndexOf("link");
@@ -843,7 +846,7 @@ const TURNS = /^(?:just|only|but|need|want|instead|yes|please)$/;
 const BARE_NO = /^(?:なし|なしで|なしの|無し|抜き|抜きで|抜きの)$/;
 
 /** 箸のみ、鍋は不要: what stands before one of these and a comma is wanted. */
-const WANTED = /^(?:のみ|だけ|下さい|ください|お願い|お願いします|欲しい|ほしい)$/;
+const WANTED = /^(?:のみ|だけ|dake|nomi|下さい|ください|お願い|お願いします|欲しい|ほしい)$/;
 
 /**
  * Takes out everything ruled out, before anything is matched: "no lids, chopsticks or spoons" is three
@@ -859,6 +862,14 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
   const stops = (i: number) => /[;.。)）(（\n?？!！]/.test(between(i));
   const zero = (piece?: Piece) => piece !== undefined && piece.tokens[0]!.type === "number" && piece.tokens[0]!.text === "0";
   const content = (piece?: Piece) => piece?.kind === "product" || piece?.kind === "alcohol";
+  const joins = (piece?: Piece) => /^[とや]$/.test(piece?.text ?? "");
+  /** At a comma, reading back from a Japanese "no". "皿、箸、ふたは不要" is all three, but in 皿と箸、ふたは不要 the first two are one list and the lid another. */
+  const wantedBefore = (at: number, run: number[]) => {
+    if (WANTED.test(pieces[at - 1]?.text ?? "")) return true;
+    if (run.some((j) => joins(pieces[j]))) return false;
+    for (let j = at - 1; j >= 0 && !/[,、\n]/.test(pieces[j]!.text); j -= 1) if (joins(pieces[j])) return true;
+    return false;
+  };
   const listed = (piece: Piece) => ["product", "alcohol", "and", "filler", "light", "attr", "link"].includes(piece.kind) || (piece.kind === "left" && !amount(piece) && !TURNS.test(piece.text));
   pieces.forEach((piece, i) => {
     const run: number[] = [];
@@ -875,7 +886,7 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
       for (let j = i + 1; j < pieces.length && listed(pieces[j]!) && !stops(j); j += 1) run.push(j);
     } else if (piece.kind === "notAfter" && japanesePiece(piece)) {
       const all = !BARE_NO.test(piece.text) || /^[はも]$/.test(pieces[i - 1]?.text ?? "");
-      for (let j = i - 1; j >= 0 && listed(pieces[j]!) && !(j + 1 < i && stops(j + 1)) && (all || !/[,、]/.test(pieces[j]!.text)) && !(/[,、]/.test(pieces[j]!.text) && WANTED.test(pieces[j - 1]?.text ?? "")); j -= 1) run.push(j);
+      for (let j = i - 1; j >= 0 && listed(pieces[j]!) && !(j + 1 < i && stops(j + 1)) && (all || !/[,、]/.test(pieces[j]!.text)) && !(/[,、]/.test(pieces[j]!.text) && wantedBefore(j, run)); j -= 1) run.push(j);
     } else if (zero(piece)) {
       const own = [i - 1, i - 2, i + 1].find((j) => content(pieces[j]) && !(j < i && stops(i)));
       if (own !== undefined) run.push(own);
@@ -917,6 +928,8 @@ const ROMAJI = new Map<string, GoodsId[]>();
 const PLACES = new Set(list("hokkaido, kyoto, uji, okinawa, tokyo, osaka, sanuki, shizuoka, kyushu, tsukiji, toyosu, hakata, sapporo, niigata, nagoya, nihon, saipan, guam"));
 /** Eaten with things on it or in it, so "ramen no nori" could be ruling the nori out. */
 const DISH = new Set(list("ramen, udon, soba, somen, yakisoba, gyoza, gyouza, sushi, onigiri, okonomiyaki, takoyaki, shumai, bento, misoshiru, tsuyu, tare, dashi, nabe, donburi, harumaki, korokke, inari, inarizushi"));
+/** Parts and cuts, which are only ever of something: yuzu no kawa. */
+const PARTS = new Set(list("kawa, mi, shiru, ha, tane, ne, kona, hone, atama, kama, moto, gu, okazu, kirimi, nikomi, suimono, tsukudani, shoyuzuke, amani, misozuke, shioyaki, teriyaki, nitsuke, sunomono"));
 /** Made with the thing before the "no": udon no tsuyu, ebi no tempura. */
 const MADE_OF = new Set(list("tsuyu, tare, dashi, tempura, tenpura, sashimi, sushi, karaage, kabayaki, miso, su, abura, kawa, men, nabe, soup, suupu, furai, korokke, gyoza"));
 
@@ -940,11 +953,17 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   said = change(said, /([^\s\d,、，。×✕✖✗✘❌🚫]+)\s*(?:[×✕✖✗✘❌🚫]\ufe0f?|(?<=[\u3041-\u30ff\u3400-\u9fff]\s*)(?:[xXｘＸ]|ばつ|バツ))(?!\s*[\d０-９]|[a-z]|\s*[一二三四五六七八九十])/gu, (_, name) => (isJapanese(name!) ? `${name}は不要` : `no ${name}`));
   // "Tofu wo nozoku", "soba janai".
   said = change(said, /([a-z])[\s-]+(?:(?:de\s?wa|wa|ha|ga|wo|o|mo|ja|jya)[\s-]+)?(?:nozoku|nozoite|nozoki|nozoita|jogai|taishou?gai|fuyou?|iranai|irimasen|irane?|nashide|nukide|janai|jyanai|janakute|jyanakute|ja nakute|dewanaku(?:te)?|dewanai|nakute|naku|nai)(?:\s+de)?(?![a-z])/gi, (_, last) => `${last}は不要、`);
+  // うどんでもそばでもなく.
+  said = change(said, /([^\s、,。]+?)でも([^\s、,。]+?)でもなく(?:て)?/g, (_, a, b) => `${a}と${b}は不要、`);
+  // "Ramen, chashu nashi". After an amount, or before "pear", nashi is the fruit.
+  said = change(said, /([a-z]+)\s+nashi(?!\s+pears?\b)(?![a-z])/gi, (whole, word) => (["light", "filler", "and", "link", "not", "size"].includes(DICTIONARY.get(single(word!.toLowerCase()))?.kind ?? "") || /^(?:asian|korean|sweet|ripe)$/i.test(word!) ? whole! : `${word}は不要、`));
   // "Udon no tsuyu" is うどんのつゆ. "Udon no soba" and "ramen no nori" could still be ruling something out, so those stay a "no".
   said = change(said, /(?<![a-z])([a-z]+)\s+no\s+([a-z]+)(?![a-z])/gi, (whole, a, b) => {
     const [left, right] = [a!.toLowerCase(), b!.toLowerCase()];
     const [of, thing] = [ROMAJI.get(left), ROMAJI.get(right)];
-    if ((!of && !PLACES.has(left)) || !thing) return whole!;
+    if (!of && !PLACES.has(left)) return whole!;
+    if (PARTS.has(right)) return `${a} の ${b}`;
+    if (!thing) return whole!;
     const same = of?.length === 1 && thing.length === 1 && of[0] === thing[0];
     return same || (DISH.has(left) && !MADE_OF.has(right)) ? whole! : `${a} の ${b}`;
   });
