@@ -1573,6 +1573,10 @@
     }
   }
   @media (max-width: 374px) {
+    /* Its first line stays clear of the star's tag. */
+    .fs-opening h1 {
+      font-size: 2.125rem;
+    }
     /* The first line would run under Ask. */
     .fs-cut:has(.fs-thumb) .fs-dishes {
       margin-top: 0;

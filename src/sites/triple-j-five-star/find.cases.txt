@@ -897,14 +897,14 @@ kalderetang baka for 80 | no row; start from the ten
 kelaguen mannok | ~ tyson
 sirloin tips 10 lb | no row; start from the ten
 skirt steak and brisket | ~ brisket; also skirt steak
-ribeye instead of strip loin | ~ ribeye rib-roast tomahawk
+ribeye instead of strip loin | ~ ribeye
 brisket or short rib, not tri-tip | ~ brisket short-rib
 hot dogs but not Nathan's | none; can't tell
 cheese that isn't Kraft | none; can't tell
 no Hormel, any other bacon? | none; can't tell
 fries, any brand except Simplot | none; can't tell
 ice cream without Dreyer's | none; can't tell
-I don't want tomahawk, just ribeye | ~ ribeye rib-roast
+I don't want tomahawk, just ribeye | ~ ribeye
 water, but not Hawaii Water | none; can't tell
 is the tocino halal | none; can't tell
 kid with egg allergy, mayo ok? | none; can't tell
@@ -1048,7 +1048,7 @@ pork free sausage | none; can't tell
 is your beef halal certified | none; can't tell
 steak but no tomahawk | ~ ribeye strip t-bone tenderloin
 cheese, not kraft | none; can't tell
-ribeye, hold the short ribs | ~ ribeye rib-roast tomahawk
+ribeye, hold the short ribs | ~ ribeye
 anything except hormel | none; can't tell
 skip the tyson, just hereford | ~ hereford
 2 cs fries, 1 cs nuggets, 4 cs ice cream | ~ simplot tyson dreyers
@@ -1058,7 +1058,7 @@ do you deliver to Tinian | none; see office
 what are your hours | none; see office
 can I open a wholesale account | none; see office
 do you supply Andersen commissary | none; see supply
-no brisquet, just ribeye | ~ ribeye rib-roast tomahawk
+no brisquet, just ribeye | ~ ribeye
 without tysn, need nuggets | none; can't tell
 no hormle please | none; can't tell
 steak but no tomahok | none; can't tell
@@ -1068,7 +1068,7 @@ no brisket or ribeye for me | none; can't tell
 no brisket, ribeye or tomahawk | none; can't tell
 no brisket, no ribeye, need short rib | ~ short-rib
 2 cases ribeye (no Tyson), 3 cases Kraft | ~ ribeye rib-roast kraft tomahawk
-2 cases ribeye (no brisket), 3 cases Kraft | ~ ribeye rib-roast kraft tomahawk
+2 cases ribeye (no brisket), 3 cases Kraft | ~ ribeye kraft
 send everything on the list but the brisket | none; can't tell
 ditch the Kraft | none; can't tell
 Kraft is off the menu, need Pauls | none; can't tell
@@ -1158,12 +1158,12 @@ all steaks sans tomahawk | none; can't tell
 Pauls? nope | none; can't tell
 negative on the Pauls | none; can't tell
 no Saags or Nathans, just Hormel | ~ hormel
-ribeye instead of tri tip | ~ ribeye rib-roast tomahawk
+ribeye instead of tri tip | ~ ribeye
 every cut but short rib | none; can't tell
 beef, though not the brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 I didn't order Kraft | none; can't tell
 can we do without the ribeye roast | none; can't tell
-exclude brisket & tri-tip, 2 cs ribeye | ~ ribeye rib-roast tomahawk
+exclude brisket & tri-tip, 2 cs ribeye | ~ ribeye
 wrong item, should not be Tyson | none; can't tell
 do you have any chuck roast today | no row; start from the ten
 eye round for tapa | no row; start from the ten
@@ -1270,7 +1270,7 @@ boneless ribeye | ~ ribeye rib-roast; bones
 boneless T-bone | none; can't tell
 dnt need brisket | none; can't tell
 no rush, 2 cases brisket | = brisket
-no brisket, just ribeye | ~ ribeye rib-roast tomahawk
+no brisket, just ribeye | ~ ribeye
 brisket, no rush | = brisket
 2 cases brisket no hurry | = brisket
 Kraft cheese, no CAB beef | ~ kraft
@@ -1283,11 +1283,11 @@ brisket, we are not in Saipan | none; can't tell
 dnt send to Garapan | none; can't tell
 brand list | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
 no Tyson / Kraft, just Hormel | ~ hormel
-no brisket / tomahawk, just ribeye | ~ ribeye rib-roast
+no brisket / tomahawk, just ribeye | ~ ribeye
 beef, no Certified Angus Beef | none; can't tell; all angus
 steaks, no Certified Angus Beef | none; can't tell; all angus
 beef, no ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib cab
-No ribeye roast, just ribeye | ~ ribeye tomahawk
+No ribeye roast, just ribeye | ~ ribeye
 no fat | none; can't tell
 no gristle | none; can't tell
 no bones | none; can't tell
@@ -1312,10 +1312,10 @@ No MSG | none; can't tell
 no fries | none; can't tell
 I dont want anything | none; can't tell
 no Tyson/Kraft, just Hormel | ~ hormel
-no brisket/tomahawk, just ribeye | ~ ribeye rib-roast
+no brisket/tomahawk, just ribeye | ~ ribeye
 beef, no brisket or short rib or tri-tip | ~ tenderloin tomahawk patties ribeye rib-roast strip t-bone cab
 no Tyson, no Kraft, just Hormel and Simplot | ~ hormel simplot
-walang brisket, just ribeye | ~ ribeye rib-roast tomahawk
+walang brisket, just ribeye | ~ ribeye
 does Tyson contain soy | none; can't tell
 5 cases brisket, 2 cases Tyson, 10 cases oxtail for Saipan | ~ brisket tyson; also oxtail; on Saipan
 Need 4 cases prime ribeye for Friday 6am prep — bone-in only | ~ ribeye rib-roast tomahawk
@@ -1548,7 +1548,7 @@ non-angus beef? | none; can't tell; all angus
 any non-angus beef? | none; can't tell; all angus
 beef not CAB | none; can't tell; all angus
 no beef please | ~ simplot pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags; no beef
-2 cs ribeye, 1 cs tenderloin, no more tomahawk | ~ ribeye rib-roast tenderloin
+2 cs ribeye, 1 cs tenderloin, no more tomahawk | ~ ribeye tenderloin
 no more than 3 cases brisket | ~ brisket
 brisket OR tri tip whichever is in stock | ~ brisket tri-tip
 never ordered Hereford before, looking for price | ~ hereford

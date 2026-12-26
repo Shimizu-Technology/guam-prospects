@@ -415,6 +415,8 @@ const EVERYDAY = new RegExp(
     "put(?:ting)? together",
     "we (?:sell|serve)(?= otheritem)",
     "swears? by",
+    "can the public",
+    "can the ouritem make it",
     "surprise (?:my|our|his|her|the) \\w+ with",
     "save (?:me|us) (?:a|an|some|one|two|three|\\d+)",
     "hold (?:a|an|some|one|two|three|\\d+)(?=.{1,30} for (?:me|us)\\b)",
@@ -496,8 +498,8 @@ export function read(text: string): Typed {
   const only = saidNo && !list.some((p, i) => THING(p) && !limits.includes(p) && !SAYS_NO.test(list[i - 1]?.words.join(" ") ?? ""));
   const boneless = /\b(?:deboned|bone ?less|(?:no|without|minus|w\/o) (?:the )?bones?|(?<!\bt )bones? (?:out|off))\b/i.test(plain(text).replace(/-/g, " ")) && !/\bnot (?:bone ?less|deboned)\b/i.test(text);
   if (boneless) BONE_IN.forEach((id) => out.add(id));
-  /** Beef in general, left out beside a cut they do want: "ribeye, no roast please". */
-  const exact = NO_SWAPS.test(text) || (list.some(is("cut")) && [...ruled].some(is("steak", "roast")));
+  /** A cut left out beside one they do want: "ribeye, no roast please". They know what they're after, so nothing close is added. */
+  const exact = NO_SWAPS.test(text) || (list.some(is("cut")) && [...ruled].some(is("cut", "steak", "roast")));
   /** Something an episode may cook with. "No Tyson chicken" is about a brand. */
   const cooking = [...ruled].some(is("kind", "other", "animal", "use")) && ![...ruled].some(is("brand"));
   // "No pork, just sausage": nothing here says what a sausage is made of, so that one is a question for sales.
