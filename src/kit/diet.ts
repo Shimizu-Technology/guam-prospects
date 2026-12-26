@@ -378,6 +378,8 @@ const HARMLESS = [
   /\b(?:dont|do not|doesnt) (?:really )?(?:care|mind) (?:about )?(?:which|what|whether|how|the|if its)(?: (?:size|brand|kind|type|color|colour|flavor|pack|one|big|small|much|shape|frozen|fresh))+\b/g,
   // "we have no bread at home, need sliced white", "without a deposit"
   /\b(?:we|i|u|you)(?:ve)? (?:have|got) no (?:[\w&]+ ){1,3}(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b|\b(?:no|without) (?:a |an |any |the )?(?:deposit|down payment|minimum|account|appointment|reservation|contract|membership)\b/g,
+  // "the grocery store was out, need brisket"
+  /\b(?:store|stores|shop|market|supplier|costco|costless|cost u less|payless|pay less|kmart|donki|vendor|distributor|warehouse|everybody|everyone) (?:is|are|was|were|ran|got) (?:all |sold |completely )?out\b(?= ?(?:$|[,.;!]|of|so|and|again|today))/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
