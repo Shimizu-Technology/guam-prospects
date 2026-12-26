@@ -104,6 +104,8 @@ export function Shell({ children }: { children: ReactNode }) {
               title={ask.title}
               about={ask.about}
               question={ask.question}
+              suggest={ask.suggest}
+              messageLabel="Question from the website:"
               contact={{ label: `${CONTACT.name} sales`, email: CONTACT.email, phone: CONTACT.phone }}
               onClose={close}
             />

@@ -219,8 +219,27 @@ html:not([data-qd]) body::after {
     width: 24px;
     fill: var(--red);
   }
-  /* Most phones have no room beside the two links. The number opens the footer and the Contact page. */
+  .qd-head-phone {
+    justify-content: center;
+    min-width: 44px;
+  }
   @media (max-width: 429px) {
+    .qd-head .qd-wrap,
+    .qd-head nav {
+      gap: 9px;
+    }
+    .qd-name {
+      font-size: 0.95rem;
+    }
+    .qd-head nav {
+      font-size: 0.9rem;
+    }
+    .qd-head-phone {
+      margin-right: -10px;
+    }
+  }
+  /* The narrowest phones have no room beside the two links. The number opens the footer and the Contact page. */
+  @media (max-width: 389px) {
     .qd-head-phone {
       display: none !important;
     }
@@ -287,10 +306,11 @@ html:not([data-qd]) body::after {
     position: relative;
     width: calc(var(--u) * 4670);
     height: calc(var(--u) * 588);
+    overflow: clip;
   }
   .qd-ship-art {
     display: block;
-    width: 100%;
+    width: calc(var(--u) * 4670);
     height: 100%;
   }
   .qd-good {
@@ -321,10 +341,13 @@ html:not([data-qd]) body::after {
   }
   .qd-good span {
     padding: 1px clamp(3px, calc(var(--u) * 13 - 4px), 7px);
-    font-size: clamp(12.5px, calc(4px + var(--u) * 15.4), 20px);
+    font-size: clamp(13.5px, calc(4px + var(--u) * 15.4), 20px);
     font-weight: 700;
     line-height: 1.3;
     white-space: nowrap;
+  }
+  .qd-good[data-id="paper-products"] span {
+    align-self: flex-end;
   }
   .qd-good[data-on="dark"] span {
     color: #fff;
@@ -501,7 +524,7 @@ html:not([data-qd]) body::after {
     background: #fff;
     border-bottom: 14px solid var(--red);
   }
-  .qd-tins .qd-wrap > p {
+  .qd-tins p {
     max-width: 38rem;
     margin-top: 16px;
   }
@@ -510,7 +533,6 @@ html:not([data-qd]) body::after {
     grid-template-columns: repeat(7, 1fr);
     gap: 0 5px;
     margin-top: 30px;
-    padding-inline: calc(max(0px, 50% - 720px) + var(--gut));
   }
   .qd-tin-row svg {
     display: block;
@@ -649,9 +671,6 @@ html:not([data-qd]) body::after {
   .qd-none .qd-foods {
     width: 100%;
   }
-  .qd-else {
-    margin-top: 10px;
-  }
   .qd-answer {
     display: grid;
     justify-items: start;
@@ -713,10 +732,6 @@ html:not([data-qd]) body::after {
   .qd-club :focus-visible,
   .qd-marks-wet :focus-visible {
     outline-color: #fff;
-  }
-  .qd-note {
-    margin-top: 8px;
-    font-size: 1rem;
   }
   .qd-from {
     padding-block: 4px 7px;
@@ -790,13 +805,6 @@ html:not([data-qd]) body::after {
     text-decoration: none;
   }
 
-  /* The label is outside their words, so nothing in the message is something they didn't write. */
-  .kit-message::before {
-    content: "Question from the website:";
-    display: block;
-    margin-bottom: 0.4em;
-    font-weight: 700;
-  }
   .qd-source {
     flex: none;
     padding: 9px 20px 11px;
@@ -994,6 +1002,7 @@ html:not([data-qd]) body::after {
     }
     .qd-good span {
       padding-block: 0;
+      font-size: 13.5px;
       line-height: 1.2;
     }
     .qd-head .qd-wrap {
@@ -1188,7 +1197,7 @@ html:not([data-qd]) body::after {
     .qd-hold {
       padding-block: 40px 48px;
     }
-    .qd-hold .qd-wrap:not(.qd-none) {
+    .qd-hold .qd-wrap:not(.qd-none, .qd-found) {
       grid-template-columns: clamp(120px, 17vw, 240px) minmax(0, 1fr);
       gap: 24px;
     }
@@ -1245,6 +1254,18 @@ html:not([data-qd]) body::after {
     }
     .qd-names ul {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    /* The words beside three full shelves */
+    .qd-tins .qd-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: clamp(40px, 6vw, 96px);
+      align-items: center;
+    }
+    .qd-tin-row {
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0 10px;
+      margin-top: 0;
     }
     .qd-foot-main {
       grid-template-columns: minmax(0, 1fr) auto auto;

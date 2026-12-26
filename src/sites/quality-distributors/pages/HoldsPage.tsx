@@ -71,7 +71,8 @@ function Paper() {
 function AskTyped({ found, link }: { found: Found; link?: boolean }) {
   const ask = useAsk();
   const short = !found.sentence && found.typed.split(" ").length < 5;
-  const label = found.kind === "question" ? "Ask this question" : short && !found.read ? `Ask about “${found.typed}”` : "Ask it as you typed it";
+  // A number stays on the line with what it counts.
+  const label = found.kind === "question" ? "Ask this question" : short ? `Ask about “${found.typed.replace(/(\d) /g, "$1\u00a0")}”` : "Ask it as you typed it";
   return (
     <button type="button" className={link ? "qd-link" : "qd-btn"} onClick={() => ask(askWords(found))}>
       {label}
@@ -175,13 +176,14 @@ export function HoldsPage() {
 
   const words = query.trim();
   const found = words ? find(words) : undefined;
-  const say = found && sayFound(found);
   const matched = found?.kind === "match" || found?.kind === "start";
   // A suggestion can come from any hold, so no single one is marked as the place it came from.
   const tab = found && !matched ? null : only;
   const shown = found && matched ? found.foods.filter((food) => !tab || food.hold === tab) : [];
   const others = found && matched ? found.foods.length - shown.length : 0;
   const elsewhere = shown.length === 0 && matched ? found?.foods[0] : undefined;
+  const away = elsewhere && `${elsewhere.name}: in the ${holdOf(elsewhere.hold).name.toLowerCase()} hold.`;
+  const say = found && sayFound(matched ? { ...found, foods: shown } : found);
 
   function pickTab(id: HoldId | null) {
     if (tab === id && !(found && !matched)) return;
@@ -239,41 +241,38 @@ export function HoldsPage() {
               </button>
             ))}
           </div>
-          <p className="qd-from">Food from <span className="qd-wide">our </span>2007 to 2014 <span className="qd-wide">military </span>orders, grouped for browsing</p>
+          <p className="qd-from">Food from our 2007 to 2014 military orders<span className="qd-wide">, grouped for browsing</span></p>
         </div>
       </div>
 
       <p className="sr-only" role="status">
-        {say && [say.heading, say.line, say.also, matched && `${shown.length} shown.`].filter(Boolean).join(" ")}
+        {away ?? (say && [say.heading, say.line, say.also].filter(Boolean).join(" "))}
       </p>
       <div ref={results}>
         {found && say ? (
           <section className="qd-hold" data-hold={shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
             {shown.length > 0 ? (
-              <div className="qd-wrap">
+              <div className="qd-wrap qd-found">
+                <h2 className="qd-h2">{say.heading}</h2>
+                {say.also && <p>{say.also}</p>}
+                <Foods foods={shown} found={found} />
                 <div>
-                  <h2 className="qd-h2">{say.heading}</h2>
-                  {say.line && <p className="qd-note">{say.line}</p>}
-                </div>
-                  <div>
-                    <Foods foods={shown} found={found} />
-                    {others > 0 && (
-                      <p className="qd-else">
-                        <button type="button" className="qd-link" onClick={() => change({ hold: null })}>
-                          See {others} more outside {holdOf(tab ?? "frozen").name}
-                        </button>
-                      </p>
-                    )}
-                    <p className="qd-else">
-                      Not what you meant?{" "}
-                      <AskTyped found={found} link />
+                  {others > 0 && (
+                    <p>
+                      <button type="button" className="qd-link" onClick={() => change({ hold: null })}>
+                        See {others} more outside {holdOf(tab ?? "frozen").name}
+                      </button>
                     </p>
-                  </div>
+                  )}
+                  <p>
+                    Not what you meant? <AskTyped found={found} link />
+                  </p>
+                </div>
               </div>
             ) : elsewhere ? (
               <div className="qd-wrap qd-none">
                 <h2 className="qd-h2">
-                  {elsewhere.name}: in the {holdOf(elsewhere.hold).name.toLowerCase()} hold.
+                  {away}
                 </h2>
                 <p>You’re looking at {holdOf(only ?? "frozen").asked} only.</p>
                 <button type="button" className="qd-btn" onClick={() => change({ hold: elsewhere.hold })}>

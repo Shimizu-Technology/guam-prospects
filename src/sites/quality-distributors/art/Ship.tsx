@@ -224,13 +224,12 @@ function Deck() {
 function Bow() {
   const stem = "M-66 -46C-14 90 18 270 40 440";
   const marks = [
-    [-3, 92, 24],
-    [9, 142, 22],
-    [19, 192, 20],
-    [28, 242, 18],
-    [37, 292, 16],
-    [45, 342, 14],
-    [52, 392, 12],
+    [142, 22],
+    [192, 20],
+    [242, 18],
+    [292, 16],
+    [342, 14],
+    [392, 12],
   ] as const;
   return (
     <>
@@ -240,10 +239,10 @@ function Bow() {
       <Shape d={stem} f="none" w={8} />
       <Shape d="M-66 -46H6L22 -18H114V0H-49Z" f={INK} w={2} />
       <Line d="M-20 -9H112" s={WHITE} w={1.4} />
-      <Fill d={marks.map(([x, y]) => `M${x - 17} ${y - 10}h13v4h-13Z`).join("")} />
-      <g style={DRAFT} fill={INK} aria-hidden="true">
-        {marks.map(([x, y, n]) => (
-          <text key={n} x={x} y={y}>
+      <Fill d={marks.map(([y]) => `M50 ${y - 10}h13v4h-13Z`).join("")} />
+      <g className="qd-draft" style={DRAFT} fill={INK} aria-hidden="true">
+        {marks.map(([y, n]) => (
+          <text key={n} x={67} y={y}>
             {n}
           </text>
         ))}
@@ -278,7 +277,7 @@ function Bottom() {
       <Line d="M40 440H4448" w={6} />
       <Line d="M58 484H4400" s={WHITE} w={1.6} o={0.5} />
       <g style={DRAFT} fill={WHITE} aria-hidden="true">
-        <text x={62} y={482}>
+        <text x={67} y={482}>
           10
         </text>
       </g>

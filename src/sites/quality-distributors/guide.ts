@@ -35,7 +35,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "bulgogi, tapa, tapsilog", foods: "beef-ribeye beef-top-round", dish: true },
   { ask: "fish taco", foods: "tortillas cod", dish: true },
   { ask: "shrimp taco", foods: "tortillas shrimp", dish: true },
-  { ask: "titiyas, titiyas maies, titiyas arina, tostada, taco shell, tortilla wrap, wrap, flatbread", foods: "tortillas" },
+  { ask: "titiyas, tatiyas, titiyas maies, titiyas arina, tostada, taco shell, tortilla wrap, wrap, flatbread", foods: "tortillas" },
   { ask: "taco, quesadilla, fajita", foods: "tortillas beef-fajita-strips", dish: true },
   { ask: "burger, hamburger, cheeseburger, slider", foods: "beef-patties ground-beef", dish: true },
   { ask: "lumpia, spring roll, eggroll wrapper, egg roll wrapper, lumpia wrapper", foods: "egg-rolls" },
@@ -123,7 +123,7 @@ export const HINTS: readonly Hint[] = [
     flavor: true,
   },
   { ask: "sweet potato, kamuti, kamote, russet, russet potato, red potato, baking potato", foods: "potatoes" },
-  { ask: "tater tot, hash brown, potato wedge, curly fries, waffle fries, sweet potato fries, steak fries", foods: "french-fries" },
+  { ask: "tater tot, hash brown, hashbrown, potato wedge, curly fries, waffle fries, sweet potato fries, steak fries", foods: "french-fries" },
   { ask: "mashed potato, potato salad", foods: "potatoes" },
   { ask: "frozen vegetable, mixed vegetable, pea, green pea, edamame, frozen broccoli, frozen corn, string bean, wax bean", foods: "green-beans okra" },
   { ask: "corn, maies, mais, ilotes, sweet corn, corn on the cob", foods: "produce", flavor: true },
@@ -172,6 +172,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "chicharon, chicharron, pork rind, pretzel, popcorn, dorito, cheeto, pringle, tortilla chip, corn chip, nacho", foods: "potato-chips" },
   { ask: "chocolate chip cookie, oreo, biscuit", foods: "cookies" },
   { ask: "gum, chukulati, lollipop, chocolate bar, chocolate, milk chocolate, dark chocolate, jelly bean, snicker, kit kat, m m, reese, skittle, twix, gummy, chewing gum", foods: "candy", flavor: true },
+  { ask: "hard candy", foods: "candy" },
   { ask: "red bull, monster, monster energy, rockstar", foods: "energy-drinks" },
   { ask: "gatorade, powerade, electrolyte, electrolyte drink", foods: "sports-drinks" },
   { ask: "cola, coke, coca cola, diet coke, pepsi, sprite, 7up, 7 up, root beer, ginger ale, tonic, tonic water, club soda, sparkling water, seltzer, soda water, soda can", foods: "carbonated-drinks" },
@@ -194,6 +195,8 @@ export const HINTS: readonly Hint[] = [
   },
 ];
 
+/** The orders that say boneless are the ones without bones. */
+export const BONELESS = /\b(?:without|with no|no|w\/?o) (?:the |any )?bones?\b(?! broth)/gi;
 /** Kitchen shorthand, other languages and spellings, in the words the lists use. Only for finding a match: the buyer's own words are kept. */
 export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bb ?s\b|\bbnls sknls\b/g, "boneless skinless"],
@@ -219,7 +222,9 @@ export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bporc\b/g, "pork"],
   [/\begs\b/g, "egg"],
   [/\bkarne(?: ng|ng)? ?(?=(?:ba(?:ka|boy)|guaka)\b)|\b(?:ng|na)\b(?= (?:baka|baboy|maalat|manok)\b)/g, ""],
-  [/\bma?nn?ok(?= \w)/g, "chicken"],
+  [/\bma?nn?ok\b/g, "chicken"],
+  [/\bsugger\b/g, "sugar"],
+  [BONELESS, "boneless"],
   [/\bp ?(?:and )?d\b/g, "peeled deveined"],
   [/\b(bun|wing|rib|egg|chip|nugget|tender)z\b/g, "$1s"],
   [/\bmaalat\b/g, "salted"],
@@ -286,6 +291,9 @@ export const STARTS_LIKE_ONE = new RegExp(`^${HELLO}(?:do|does|did|can (?:you|u|
 /** What a question can be about when it isn't a food. The first that fits is used. `answer` is something we publish. */
 export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] = [
   {
+    about: /^(?!.*\bwhere).*\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|what time|when do you)\b/,
+  },
+  {
     about: /\b(?:(?:where (?:are|is|r)|wheres) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|address|directions|warehouse|office|your store|store located)\b/,
     answer: "place",
   },
@@ -298,9 +306,6 @@ export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] =
   },
   { about: /\b(?:pick ?up|picking up|will call|walk ins?|walk in|come by|drop by|come in|stop by|visit)\b/ },
   {
-    about: /\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|what time|when do you)\b/,
-  },
-  {
     about: /\b(?:accounts?|credit|net 30|net thirty|payment|pay (?:by|with|in|on|for)|cash|credit card|invoices?|invoicing|tax|license|sign up|register|apply|application|become a (?:customer|distributor|dealer)|set up (?:an?|our))\b/,
   },
   {
@@ -312,8 +317,12 @@ export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] =
 /** Says something about how our food is graded or where it's from, and isn't a food itself. */
 export const ABOUT_OURS = /^(?:is|are|does|do|was|were|where does|where is|where are|how (?:old|fresh)) (?:your|the|this|these|all|it|that)\b/;
 
-/** "Not frozen", "without shells", "instead of beef": what they don't want. It's no part of a match. */
-export const UNWANTED = /\b(?:not|without|no|instead of|rather than) (?:any |the )?(\w+)/;
+/** "Not frozen", "without shells", "instead of beef": what comes next is what they don't want, so it's never the answer. */
+export const UNWANTED = /(?:(?:,\s*)?\bbut\s+)?\b(?:not|without|no|except(?: for)?|instead of|rather than)\s+(?:any\s+|the\s+)?(?!\d|have\b|carry\b|sell\b|sure\b|only\b|just\b)(?=\S)/i;
+/** They like one sort and not another. The kit reads these as foods to leave out. */
+export const CHOICE = /(?:\bbut(?: with)? (?:not?|without)|,\s*not)\s/i;
+/** Left out for an allergy, a diet or a faith, however it's put. */
+export const NEVER_A_CHOICE = new Set("shellfish nut peanut almond walnut cashew pecan pistachio hazelnut macadamia sesame soy soya soybean wheat gluten dairy lactose casein whey meat gelatin lard alcohol msg sulfite sulphite nitrate nitrite".split(" "));
 
 /** What a buyer can't do without and the orders don't record, so it's never a match. Foods to leave out are read by the kit. */
 export const NEEDS =
@@ -326,6 +335,10 @@ export const OWN = new Set(
 );
 export const NEED_NOISE = /^(?:certified|food|foods|options?|products?|items?|stuff|meals?|friendly|cert|certificate|things?|anything|everything)$/;
 /** Words that don't narrow anything down. */
+/** Words that ask, and say nothing about the food. */
+export const SAYS_NOTHING = new Set("a an the of or and with n do does you u your guys have has had carry sell stock got get any some please pls i we need want me us is are there in available this week hi hello hey can to buy order looking what which kind type sort cut other at yan".split(" "));
+/** So many cases, which is no part of the food. */
+export const AMOUNT = /\b(?:\d+|an?) (?:cases?|cs|box(?:es)?|bags?|cartons?|trays?|sacks?|cans?|jars?|packs?|tubs?|bottles?)\b|^(?:cases?|box(?:es)?|bags?|cartons?|trays?|sacks?|cans?|jars?|packs?|tubs?|bottles?) of\b|\blooking for\b/g;
 export const NOISE = new Set("deal special discount food cut kind type sort selection option product item stuff brand good best cheap cheapest quality wholesale bulk supplier supply restaurant hotel commercial foodservice service order".split(" "));
 /** "Case of eggs" is eggs, and how they're packed is part of the question. */
 export const PACK = /^(?:an? )?(?:\w+ ){0,3}?(?:case|cases|cs|box|boxes|bag|bags|can|cans|tin|tins|bottle|bottles|tray|trays|flat|flats|pack|packs|packet|packets|carton|cartons|sack|sacks|pallet|pallets|gallon|gallons|gal|pound|pounds|lb|lbs|kilo|kilos|kg|dozen|jar|jars|tub|tubs|loaf|loaves|crate|crates|bunch|head|heads) of /;
@@ -355,5 +368,7 @@ export const DATE = new RegExp(
 );
 /** Cuts. After another food they're a part of it: "turkey chops" isn't turkey and pork chops. */
 export const CUTS = new Set("rib loin steak round breast wing thigh tenderloin nugget roast chop chuck brisket knuckle roll chip bean drink beverage snack sweets sauce dressing syrup".split(" "));
+/** Cuts of poultry that make a list side by side: "wings thighs drumsticks". */
+export const PIECES = new Set("wing thigh breast drumstick quarter nugget tender tenderloin".split(" "));
 /** Made out of other foods, and named after them. */
 export const MADE = new Set("burrito enchilada lasagna sandwich tortilla cooky candy pastry muffin meatloaf waffle pizza burger".split(" "));

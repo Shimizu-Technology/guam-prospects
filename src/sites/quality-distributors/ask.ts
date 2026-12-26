@@ -1,28 +1,27 @@
 import { createContext, useContext } from "react";
 import { SOURCE_NOTE, holdOf, many, said, type Food, type Hold } from "./data";
-import { unsaid, type Found } from "./search";
+import type { Found } from "./search";
 
 export interface Ask {
   title: string;
   about: [string, string][];
   question: string;
+  /** Ours to offer beside their own words. It's theirs to add. */
+  suggest?: string;
   /** For the buyer to read beside the form. It isn't part of the message. */
   note?: string;
 }
 
-/**
- * One food. It always has a row of its own. When the row says everything the buyer typed, the question is a short
- * one about this week. When any word is left over, what they typed is the question, exactly as they typed it.
- */
+/** One food. Whatever they typed is the question, exactly, and ours is only offered. With nothing typed, it's ours. */
 export function askFood(food: Food, found?: Found): Ask {
   if (food.hold === "paper") return askHold(holdOf("paper"));
-  // More than one thing asked for: no row for one of them, and nothing of theirs on it.
+  // More than one thing asked for: no row for one of them.
   if (found?.many) return askWords(found);
-  const { left, amount } = unsaid(food, found);
+  const ours = `${many(food.name) ? "Are" : "Is"} ${said(food.name)} in this week?`;
   return {
     title: `Ask about ${said(food.name)}`,
-    about: [["Asking about", food.name], ...(amount && !left ? ([["Quantity", amount]] as [string, string][]) : [])],
-    question: left ? found!.typed : `${many(food.name) ? "Are" : "Is"} ${said(food.name)} in this week? Please send what you have, the case size and the price.`,
+    about: [["Asking about", food.name]],
+    ...(found ? { question: found.typed, suggest: ours } : { question: ours }),
     note: SOURCE_NOTE,
   };
 }
@@ -36,7 +35,11 @@ export const askHold = (hold: Hold): Ask => ({
 export const askAnything: Ask = { title: "Ask a question", about: [], question: "" };
 
 /** What they typed and nothing else, with no food chosen. */
-export const askWords = (found: Found): Ask => ({ ...askAnything, question: found.typed });
+export const askWords = ({ typed, kind }: Found): Ask => ({
+  ...askAnything,
+  question: typed,
+  suggest: ["question", "need", "supplies"].includes(kind) ? undefined : "Do you have any this week?",
+});
 
 export const AskContext = createContext<(ask: Ask) => void>(() => {});
 export const useAsk = () => useContext(AskContext);

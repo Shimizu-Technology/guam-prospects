@@ -86,13 +86,22 @@ export function HomePage() {
 
       <section className="qd-tins" aria-labelledby="qd-tins">
         <div className="qd-wrap">
-          <h2 id="qd-tins" className="qd-h2">
-            Holiday food for the Salvation Army
-          </h2>
-          <p>
-            For 21 holiday seasons in a row, through November 2022, we gave food to its Guam pantry, including luncheon meat and rice.
-            We’ve also supported <span className="qd-nowrap">Make-A-Wish</span> and the American Red Cross.
-          </p>
+          <div>
+            <h2 id="qd-tins" className="qd-h2">
+              Holiday food for the Salvation Army
+            </h2>
+            <p>
+              For 21 holiday seasons in a row, through November 2022, we gave food to its Guam pantry, including luncheon meat and rice.
+              By 2011 we had also supported <span className="qd-nowrap">Make-A-Wish</span> and the American Red Cross.
+            </p>
+          </div>
+          <div className="qd-tin-row" aria-hidden="true">
+            {Array.from({ length: 21 }, (_, i) => (
+              <svg key={i} viewBox="0 0 100 132">
+                <use href={`#qd-${GIVEN[(i + Math.floor(i / 7) * 3) % GIVEN.length]}`} />
+              </svg>
+            ))}
+          </div>
         </div>
         <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
           <symbol id="qd-meat" viewBox="-50 -128 100 132">
@@ -108,13 +117,6 @@ export function HomePage() {
             <RiceSack />
           </symbol>
         </svg>
-        <div className="qd-tin-row" aria-hidden="true">
-          {Array.from({ length: 21 }, (_, i) => (
-            <svg key={i} viewBox="0 0 100 132">
-              <use href={`#qd-${GIVEN[(i + Math.floor(i / 7) * 3) % GIVEN.length]}`} />
-            </svg>
-          ))}
-        </div>
       </section>
 
       <section className="qd-club" aria-labelledby="qd-club">

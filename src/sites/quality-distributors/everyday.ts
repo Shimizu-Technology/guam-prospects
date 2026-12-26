@@ -1,6 +1,7 @@
 /** The commonest English words. They mean what they say, so none is taken for a misspelled food: "better" isn't butter. */
 export const EVERYDAY = new Set(
   (
+    "cheaper cheapest whichever whatever whoever sooner soonest newer newest bigger biggest smaller smallest nearest fewer lighter heavier party wedding brunch buffet lunch dinner " +
     "a able about above account across act action actual add addition adjective afraid africa after again against age ago agree air all allow almost alone " +
     "along already also although always am america among amount an and angle animal another answer any anything appear april are area arm army around " +
     "arrive art as ask at august away baby back bad ball bank base be bear beat beautiful became because become bed been before began begin behind being " +

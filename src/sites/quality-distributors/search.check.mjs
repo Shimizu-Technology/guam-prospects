@@ -14,38 +14,22 @@ const { outputFiles } = await build({
   format: "esm",
   logLevel: "error",
 });
-const { goodOf, find, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { goodOf, find, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
-const SHORT = /^(?:Is|Are) .+ in this week\? Please send what you have, the case size and the price\.$/;
-/** The page's own headings. None of them says what we have. */
-const HEADINGS = [/^\d+ match(?:es)? for “.+”$/, /^Closest matches for “.+”$/, /^We couldn’t match that wording\. Ask us\.$/, /^Ask us that\.$/, /^We can’t tell from here\. Ask us\.$/, /^Paper products aren’t listed in these orders\. Ask us what we carry\.$/];
-/** Written out here and not read from the code, so a word added there by mistake shows up as lost. */
-const FILLER = new Set("a an the of and do does you your have has carry sell got any some please i we need want me is are there in stock available this week hi hello".split(" "));
+const CLOSEST = "These come closest. Your question goes as you typed it.";
+const CANT_TELL = "We can’t tell from here. Ask us.";
+/** The page's own headings. None of them says what we have, or that anything matched. */
+const HEADINGS = [/^\d+ items?$/, CLOSEST, "We couldn’t match that wording. Ask us.", "Ask us that.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
-const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", question, "", "Test Kitchen · 555-0100"].join("\n").trim();
+const LABEL = "Question from the website:";
+const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
 
 const misses = [];
 let checked = 0;
 const miss = (typed, wrong) => wrong.length > 0 && misses.push(`${typed}\n    ${wrong.join("\n    ")}`);
 
-const plainly = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'");
-const one = (word) => word.replace(/(?<=\w{2})(?:(?<=o|ch|sh|x)es|s)$/, "").replace(/ie$/, "y");
-/**
- * Typed words that are in neither the message nor its rows. When the question is ours only the rows count, so "price"
- * in our own sentence can't stand in for theirs. A word still being typed may be the start of one in the food's name.
- */
-function lost(typed, ask, begun) {
-  if (ask.question === typed) return [];
-  const text = plainly(ask.about.map(([, value]) => value).join(" "));
-  const words = text.split(/[^a-z0-9#%$/'"]+/).map(one);
-  const joined = words.join("");
-  const mine = plainly(typed)
-    .split(/\s+/)
-    .map((word) => word.replace(/^[^\w#%$]+|[^\w#%$"']+$/g, ""))
-    .filter((word) => word && !FILLER.has(word));
-  if (mine.length > 0 && joined.includes(one(mine.join("").replace(/[^a-z0-9]/g, "")))) return [];
-  return mine.filter((word, i) => !text.split(/\s+/).includes(word) && !word.split(/[^a-z0-9]+/).every((part) => words.includes(one(part)) || (begun && i === mine.length - 1 && words.some((name) => name.startsWith(part)))));
-}
+/** Typed words that aren't in the message, read from the draft and again from the preview. */
+const lost = (typed, text) => typed.split(/\s+/).filter((word) => !text.split(/\s+/).includes(word));
 
 let pairs = 0;
 let messages = 0;
@@ -58,28 +42,27 @@ function rules(text, found) {
   for (const [food, ask] of all) {
     messages += 1;
     const where = food ? `${food.name}: ` : "";
-    const gone = lost(typed, ask, found.kind === "start");
+    const gone = [...lost(typed, ask.question), ...lost(typed, preview(ask).split(`${LABEL}\n`)[1])];
     dropped += gone.length;
     if (gone.length > 0) wrong.push(`${where}lost ${gone.join(", ")}: “${ask.question}”`);
-    const short = food && SHORT.test(ask.question);
-    // Their words exactly as typed or our one short question, and never a mix.
-    if (!short && ask.question !== typed) wrong.push(`${where}rewrote it: “${ask.question}”`);
-    if (!preview(ask).includes(`\n\n${ask.question}\n\n`) && !preview(ask).startsWith(`${ask.question}\n\n`)) wrong.push(`${where}preview differs`);
-    if (ask.about.some(([label]) => !["Asking about", "Quantity"].includes(label))) wrong.push(`${where}has a row it shouldn't`);
-    // Asked for more than one thing, the message is all of theirs and no row stands for part of it.
-    const row = food && !found.many;
-    if (row ? ask.about[0]?.[1] !== food.name : ask.about.length > 0) wrong.push(`${where}has the wrong row`);
+    if (ask.question !== typed) wrong.push(`${where}rewrote it: “${ask.question}”`);
+    if (!preview(ask).endsWith(`${LABEL}\n${ask.question}\n\nTest Kitchen · 555-0100`)) wrong.push(`${where}preview differs`);
+    // One row at most, for the food they tapped. Asked for more than one, no row stands for part of it.
+    const row = food && !found.many ? [["Asking about", food.name]] : [];
+    if (JSON.stringify(ask.about) !== JSON.stringify(row)) wrong.push(`${where}has the wrong rows: ${ask.about.join("; ")}`);
+    // Our own question is offered beside theirs, and never put in for them.
+    const offer = row.length > 0 ? `${food.name.endsWith("s") ? "Are" : "Is"} ${said(food.name)} in this week?` : ["question", "need", "supplies"].includes(found.kind) ? undefined : "Do you have any this week?";
+    if (ask.suggest !== offer) wrong.push(`${where}offers “${ask.suggest}”`);
     if (food?.hold === "paper") wrong.push("paper is among the foods");
-    const title = row ? /^Ask about / : /^Ask a question$/;
-    if (!title.test(ask.title)) wrong.push(`${where}titled “${ask.title}”`);
+    if (ask.title !== (row.length > 0 ? `Ask about ${said(food.name)}` : "Ask a question")) wrong.push(`${where}titled “${ask.title}”`);
   }
   const { heading, line = "", also = "" } = sayFound(found);
-  if (!HEADINGS.some((one) => one.test(heading))) wrong.push(`headed “${heading}”`);
+  if (!HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
   if (`${heading} ${line} ${also}`.split("Ask us").length > 2) wrong.push(`says “Ask us” twice: ${heading} ${line} ${also}`);
   return wrong;
 }
 
-function check(typed, { kind, names = [], not = [], line, question }) {
+function check(typed, { kind, names = [], not = [], line }) {
   checked += 1;
   const found = find(typed);
   const got = found.foods.map((food) => food.name);
@@ -90,8 +73,6 @@ function check(typed, { kind, names = [], not = [], line, question }) {
   if (["frozen", "chilled", "dry", "paper"].includes(line)) {
     if (found.hold?.id !== line) wrong.push(`${found.hold?.id ?? "no"} hold, not ${line}`);
   } else if (line && sayFound(found).line !== line) wrong.push(`says “${sayFound(found).line}”`);
-  const asked = found.foods[0] ? askFood(found.foods[0], found) : askWords(found);
-  if (question && question !== (asked.question === typed ? "typed" : "short")) wrong.push(`asks “${asked.question}”`);
   miss(typed, wrong);
 }
 
@@ -139,13 +120,16 @@ function catalog() {
 function sayings() {
   // On the ship, paper is asked about as paper, with no word of the orders.
   const paper = askFood(goodOf("paper-products"));
+  const tapped = askFood(goodOf("milk"));
+  if (tapped.question !== "Is milk in this week?" || tapped.suggest) miss("milk on the ship", [tapped.question]);
   if (paper.note || !paper.question.startsWith("Do you sell paper products?")) miss("paper on the ship", [paper.question]);
-  for (const [typed, heading] of [["beef 2026", "18 matches for “beef”"], ["chicken by 12/30/2026", "8 matches for “chicken”"], ["chiken", "8 matches for “chicken”"], ["eggs on the 24th", "2 matches for “eggs”"]]) {
+  const counts = { "beef 2026": 0, "chicken by 12/30/2026": 0, "eggs on the 24th": 0, "21/25 shrimp": 0, "80/20 ground beef": 0, "raw breaded chicken wings": 0, "eggs 12/28": 0, "hard candy": 0, "chicken every week": 0, "cheapest rice": 0, chicken: 8, chiken: 8, mannok: 8, prawns: 2, "Do you have milk in stock?": 3, "10 cases of beef ribeye": 1, "need eggs and rice": 3, "beef without bones": 3 };
+  for (const [typed, count] of Object.entries(counts)) {
     checked += 1;
     const { heading: said, line } = sayFound(find(typed));
-    miss(typed, [said !== heading && `headed “${said}”`, line && `says “${line}”`].filter(Boolean));
+    miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : CLOSEST) && `headed “${said}”`, line && `says “${line}”`].filter(Boolean));
   }
-  for (const [typed, place] of [["where is your beef from", undefined], ["where are your eggs from", undefined], ["where are you", "place"], ["where is your warehouse", "place"], ["wheres your office", "place"]]) {
+  for (const [typed, place] of [["where is your beef from", undefined], ["where are your eggs from", undefined], ["where are you", "place"], ["where is your warehouse", "place"], ["wheres your office", "place"], ["What are your warehouse hours?", undefined], ["is the warehouse open on Sunday", undefined]]) {
     checked += 1;
     miss(typed, find(typed).answer === place ? [] : [`answers ${find(typed).answer}`]);
   }
@@ -159,7 +143,7 @@ function everyday() {
     checked += 1;
     const found = find(typed);
     const begins = found.kind === "start" && found.foods.every((food) => food.name.toLowerCase().startsWith(typed));
-    const fine = !found.read && (found.foods.length === 0 || begins || THE_WORD_ITSELF.has(typed));
+    const fine = found.foods.length === 0 || begins || THE_WORD_ITSELF.has(typed);
     miss(typed, [...rules(typed, found), ...(fine ? [] : [`${found.kind}: ${found.foods.slice(0, 3).map((food) => food.name)}`])]);
   }
 }
@@ -182,7 +166,7 @@ function slipsOfTheFinger() {
       const wrong = rules(typed, found);
       // "Jam" and "banana" are what they say. They're listed below, so a new one shows up.
       if (REAL.has(typed) || EVERYDAY.has(typed)) continue;
-      if (!found.foods.some((food) => food.name === name)) wrong.push(`${name} is missing (${found.kind}${found.read ? ` ${found.read}` : ""} ${found.foods.slice(0, 2).map((food) => food.name)})`);
+      if (!found.foods.some((food) => food.name === name)) wrong.push(`${name} is missing (${found.kind} ${found.foods.slice(0, 2).map((food) => food.name)})`);
       miss(typed, wrong);
     }
   }
@@ -202,7 +186,7 @@ function leaveOut() {
       const found = find(typed);
       const wrong = rules(typed, found);
       if (found.kind !== "need" || found.foods.length > 0) wrong.push(`${found.kind}: ${found.foods.slice(0, 3).map((one) => one.name)}`);
-      if (sayFound(found).heading !== "We can’t tell from here. Ask us.") wrong.push(`headed “${sayFound(found).heading}”`);
+      if (sayFound(found).heading !== CANT_TELL) wrong.push(`headed “${sayFound(found).heading}”`);
       miss(typed, wrong);
     }
   }
@@ -212,11 +196,11 @@ const LEFT_OUT = new Set("beef bacon shrimp chicken lobster crab cod milk butter
 /** Every food with something else said about it. Whatever it is, the message has to say it too. */
 const LEFTOVERS = "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|to Saipan|not frozen|no salt added|halal|6/#10|2%|80/20|at a lower price|next month|low sodium|from Australia|for my daughter’s party|instead of beef|10 cases".split("|");
 function leftovers() {
-  for (const { name } of FOODS.filter((one) => one.hold !== "paper"))
+  for (const { name, group } of FOODS.filter((one) => one.hold !== "paper"))
     for (const left of LEFTOVERS)
       for (const typed of [`${name.toLowerCase()} ${left}`, `do you have ${name.toLowerCase()} ${left}?`, `${left} ${name.toLowerCase()}`]) {
-        // "And rice milk" isn't about milk, and nobody wants ground beef instead of beef.
-        if (typed.startsWith("and rice") || (left.endsWith("beef") && /beef/i.test(name))) continue;
+        // "And rice milk" isn't about milk, "without shells eggs" isn't English, and nobody wants T-bone steaks instead of beef.
+        if (/^(?:and rice|without shells)/.test(typed) || (left.endsWith("beef") && (group === "Beef" || /beef/i.test(name)))) continue;
         checked += 1;
         const found = find(typed);
         const wrong = rules(typed, found);
@@ -227,33 +211,35 @@ function leftovers() {
 }
 
 /**
- * typed | kind | foods, first ones in order, "!" for one that mustn't be there | what the page says, or the hold it points to | short or typed
- * "short" is our own question for the first food and "typed" is exactly what they wrote.
+ * typed | kind | foods, first ones in order, "!" for one that mustn't be there | what the page says, or the hold it points to
  */
 const CASES = `
-# Which message: ours when the food's row says it all, theirs when any word is left over
-shrimp | match | Shrimp | | short
-Do you have shrimp? | match | Shrimp | | short
-do you have any chicken wings in stock this week? | match | Chicken wings | | short
-10 cases of ground beef | match | Ground beef | | short
-rib eye | match | Beef ribeye | | short
-chick | start | Chicken | | short
-potatos | match | Potatoes | | short
-prawns | match | Shrimp | | typed
-grond beef | match | Ground beef | | typed
-steak | match | Beef ribeye | | typed
-halal chicken | need | !Chicken | | typed
-do you have 21/25 shrimp? | match | Shrimp | | typed
-need 5 cases by Friday | question | | | typed
-manok | match | Chicken | | typed
-delivery | question | | | typed
-peanut allergy | need | | | typed
-tortiyas | match | Tortillas | | typed
-pinaple can | match | Canned pineapple | | typed
-rice by Friday | match | Rice | | typed
-2 cases of bacon and 3 cases of rice | match | Sliced bacon | | typed
-oxtail | closest | Stewing beef | From our 2007 to 2014 orders: | typed
-kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders: | typed
+# Names, and whole requests
+shrimp | match | Shrimp
+Do you have shrimp? | match | Shrimp
+do you have any chicken wings in stock this week? | match | Chicken wings
+10 cases of ground beef | match | Ground beef
+rib eye | match | Beef ribeye
+chick | start | Chicken
+potatos | match | Potatoes
+prawns | match | Shrimp
+grond beef | match | Ground beef
+steak | match | Beef ribeye
+halal chicken | need | !Chicken
+do you have 21/25 shrimp? | match | Shrimp
+need 5 cases by Friday | question
+manok | match | Chicken
+delivery | question
+peanut allergy | need
+tortiyas | match | Tortillas
+bacon | match | Sliced bacon
+need eggs | match | Eggs
+Do you have milk in stock? | match | Milk
+pinaple can | match | Canned pineapple
+rice by Friday | match | Rice
+2 cases of bacon and 3 cases of rice | match | Sliced bacon
+oxtail | closest | Stewing beef
+kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders:
 soap | supplies | | Our lists only cover food.
 napkins | paper
 i have a peanut allergy, are the cookies safe | need | !Cookies, !Peanut butter
@@ -298,7 +284,7 @@ dairy free | need
 sugar free | need
 plant based | need
 pork free | need
-organic chicken | need | Chicken | We can’t tell from here. Ask us.
+organic chicken | need | Chicken
 Do you carry halal chicken? | need | !Chicken
 kosher beef | need | !Beef rib
 low sodium bacon | need | Sliced bacon
@@ -330,7 +316,7 @@ we need 20 cases of ground beef 80/20 for a wedding | match | Ground beef
 can you get me ribeye steaks by friday? | match | Beef ribeye
 do you have soju | none
 # Spelling and trade short forms
-grond beef | match | Ground beef, !Beef rib 
+grond beef | match | Ground beef, !Beef rib
 choice ribeye 12 up | match | Beef ribeye
 ribeye lip on 0x1 | match | Beef ribeye
 chicken breast 6oz ivp | match | Chicken breasts
@@ -598,21 +584,21 @@ birthday cake | closest | Pastries
 frozen lasagna | match | Lasagna
 hashbrown | closest | French fries
 # Round 5: more than one thing, all of them shown and all of it sent
-milk and chocolate milk | match | Milk, Chocolate milk | | typed
-2 cases of eggs and egg rolls | match | Eggs, Liquid eggs, Egg rolls | | typed
+milk and chocolate milk | match | Milk, Chocolate milk
+2 cases of eggs and egg rolls | match | Eggs, Liquid eggs, Egg rolls
 shrimp lobster | closest | Shrimp, Breaded shrimp, Lobster
 milk eggs butter | match | Milk
-eggs/bacon | match | Eggs, Liquid eggs, Sliced bacon | | typed
+eggs/bacon | match | Eggs, Liquid eggs, Sliced bacon
 ketchup mustard mayo | closest | Ketchup, Mustard
 beef burritos | closest | Burritos, !Beef rib
 pork and beans | closest | Canned goods, !Sliced bacon
 fish and chips | closest | Cod fillets, !Potato chips
 half and half | closest | Creamer
-2 cases shrimp and 3 cases chicken | match | Shrimp | | typed
-do you deliver chicken and rice to Yigo | question | Chicken | | typed
-5 or 6 cases of eggs | match | Eggs | | typed
-2 1/2 cases of butter | match | Butter | | typed
-3 cases of eggs | match | Eggs | | short
+2 cases shrimp and 3 cases chicken | match | Shrimp
+do you deliver chicken and rice to Yigo | question | Chicken
+5 or 6 cases of eggs | match | Eggs
+2 1/2 cases of butter | match | Butter
+3 cases of eggs | match | Eggs
 # Paper is never among the foods
 rice paper | hold | !Rice
 wrapping paper | paper
@@ -938,6 +924,123 @@ tortilla chips and salsa | closest | Potato chips
 can chicken | closest | Chicken
 granola | closest | Granola bars
 can you hold 10 cases of rice until Monday | question | Rice
+# Typed fresh in round 6
+which is better for soup, chicken thighs or quarters | question | Chicken thighs, Chicken quarters
+peaches in syrup | closest | Produce, !Imitation maple syrup
+sardines in oil | closest | Canned goods, !Salad oil
+pineapple in juice | closest | Canned pineapple, !Orange juice
+hipon at isda | match | Shrimp, Breaded shrimp, Cod fillets
+chada yan leche | match | Eggs, Liquid eggs, Milk
+running low on fries and ketchup | match | French fries, Ketchup
+drinks but no energy drinks | closest | Sports drinks, !Energy drinks
+cheese, but not cream cheese | need | Cheese, !Cream cheese
+crab legs not lobster | need | !Lobster
+school lunch order: milk, burritos, green beans | match | Milk
+breast thigh wing | match | Chicken breasts
+mannok kelaguen | dish | Chicken, !Beef top round
+which of your breads have egg | need | !Eggs
+is there pork in the egg rolls | need | Egg rolls, !Pork loin
+bacon thats not pork | need | !Pork loin
+can i come see the warehouse | question
+aluminum foil and eggs | closest | Eggs
+# Round 6: the buyer's words, whatever they are
+Do you sell chicken wings? | match | Chicken wings
+Do you carry milk | match | Milk
+5 cases of rice | match | Rice
+10 cases of beef ribeye | match | Beef ribeye
+10 cases beef ribeye | match | Beef ribeye
+2 cases milk | match | Milk
+milk | match | Milk
+applesauce | match | Canned applesauce
+chikcen brests | match | Chicken breasts
+french tosat | match | French toast
+Any rib-eye left for tomorrow morning? | closest | Beef ribeye
+need sliced bacon and hashbrowns for a brunch on 1/18 | closest | Sliced bacon, French fries
+Could you quote 4 cases of boneless chicken thighs and two flats of eggs by 1/14? | match | Chicken thighs, Eggs
+whole milk 4 gallons | closest | Milk
+3 cases 8-cut chicken | match | Eight-cut chicken
+50 lb ground beef | match | Ground beef
+20 lbs pork loin | match | Pork loin
+5 lbs of shrimp | match | Shrimp
+# What it's packed in, what it's for and when
+canned tuna in water not oil | closest | Light tuna, !Spring water, !Salad oil
+12/31 party: lobster 40 pcs, crab legs 30 lbs | closest | Lobster, Crab legs
+order for friday: eggs, milk | match | Eggs, Liquid eggs, Milk
+eggs 12/28 | match | Eggs
+milk 12/30 | match | Milk
+butter 1/5 | match | Butter
+shrimp 16/20 for 2/4 | match | Shrimp
+milk 1/2/27 | match | Milk
+prawns for Jan 2nd, 5 lbs | match | Shrimp
+need chicken wings by Friday Dec 18 | match | Chicken wings
+turkey breast for 11/24 | match | Turkey breast
+beef short ribs for 2026-03-10 | match | Beef short ribs
+cod fillets by Jan 5 | match | Cod fillets
+bacon for 12/31 | match | Sliced bacon
+# Comparisons and runs
+what's cheaper, cod or pollock | question | Cod fillets, Pollock fillets
+wings thighs drumsticks | closest | Chicken wings, Chicken thighs, Eight-cut chicken
+chicken thighs or wings whichever is cheaper | closest | Chicken thighs, Chicken wings, !Creamer
+cheaper | none
+shrimp and lobster tail | match | Shrimp, Breaded shrimp, Lobster
+pork spareribs and rice | match | Pork spareribs, Rice
+butter & cream cheese | match | Butter, Cream cheese
+salmon or halibut | match | Salmon fillets, Halibut steaks
+coffee and sugar | match | Coffee, Sugar
+hot dogs and buns | closest | Pork sausage, Dinner rolls
+# One sort and not another, which isn't an allergy
+milk, but not chocolate | need | Milk, !Chocolate milk
+milk, not chocolate | need | Milk, !Chocolate milk
+coffee but no creamer | need | Coffee, !Creamer
+seafood but no shellfish | need | !Shrimp, !Cod fillets
+cookies but no nuts | need | !Cookies
+bread but no milk | need | !Dinner rolls, !Milk
+beef without bones | match | Beef ribeye, !Beef rib, !Beef short ribs
+beef, no ground beef | closest | Beef rib, !Ground beef, !Beef patties
+beef, no steak or ground beef | closest | Beef rib, !Beef ribeye, !Ground beef, !T-bone steaks
+3 cases chicken no wings please | closest | Chicken, !Chicken wings
+chicken without wings | closest | Chicken, !Chicken wings
+chicken no Tyson | closest | Chicken
+shrimp not breaded | closest | Shrimp, !Breaded shrimp
+cookies with no peanuts | need | !Cookies
+dairy free butter | need | !Butter
+pork without bacon | need | !Pork loin
+seafood without shrimp | need | !Cod fillets
+seafood, allergic to shellfish | need | !Cod fillets
+snacks with no peanuts | need | !Candy
+leave off the eggs | need | !Eggs
+Do your rolls have milk in them? | need | Dinner rolls, !Milk
+Do your dinner rolls contain milk? | need | Dinner rolls, !Milk
+do the waffles contain milk | need | Waffles, !Milk
+# Other names
+mannok | match | Chicken, Chicken breasts, Chicken thighs, Chicken wings
+ketsup | match | Ketchup
+sugger | match | Sugar
+hashbrowns | closest | French fries
+tatiyas | closest | Tortillas
+hard candy | closest | Candy
+katne | match | Beef rib
+donne sali | closest | Produce
+spare-ribs | match | Pork spareribs
+yougurt | match | Yogurt
+lasanga | match | Lasagna
+mozarella | closest | Cheese
+prok chops | match | Pork chops
+halibutt | match | Halibut steaks
+watermelon | closest | Produce
+zzzzq | none
+# Questions
+What are your warehouse hours? | question
+Can I pick up at your warehouse? | question
+Are you hiring drivers? | question
+What is your phone number? | question
+Do you deliver to Tumon hotels? | question
+What is your minimum order? | question
+Where does your beef come from? | question | Beef rib
+Can you quote beef ribeye for a hotel banquet? | match | Beef ribeye
+Any canned crushed pineapple in stock this week? | match | Canned pineapple
+Looking for frozen shrimp and crab legs for a Saturday buffet | match | Shrimp, Breaded shrimp, Crab legs
+Do you have boneless skinless chicken breast for Tuesday? | near | Chicken breasts
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
@@ -948,9 +1051,9 @@ sayings();
 everyday();
 slipsOfTheFinger();
 for (const text of CASES.split("\n").filter((one) => one && !one.startsWith("# "))) {
-  const [typed, kind, foods = "", line, question] = text.split("|").map((part) => part.trim() || undefined);
+  const [typed, kind, foods = "", line] = text.split("|").map((part) => part.trim() || undefined);
   const names = foods.split(", ").filter(Boolean);
-  check(typed, { kind, names: names.filter((name) => !name.startsWith("!")), not: names.filter((name) => name.startsWith("!")).map((name) => name.slice(1)), line, question });
+  check(typed, { kind, names: names.filter((name) => !name.startsWith("!")), not: names.filter((name) => name.startsWith("!")).map((name) => name.slice(1)), line });
 }
 
 console.log(`${checked - misses.length} of ${checked} searches right. ${messages} messages, ${dropped} words lost. ${pairs} searches for a food and another inside its name.`);
