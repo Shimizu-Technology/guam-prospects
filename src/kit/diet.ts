@@ -71,6 +71,9 @@ const JOIN = new Set(["or", "and", "nor", "at", "o", "tree"]);
 /** After "free": the buyer means no charge. */
 const FREE_OF_CHARGE = new Set(["delivery", "shipping", "sample", "pickup", "range", "refill", "charge", "trial", "gift", "parking", "on", "with", "cooler", "dispenser"]);
 
+/** A second choice, not a "no": "if you don't have shrimp, crab is fine". "If no nuts, muffins are fine" may be an allergy, so it stays a "no". */
+const FALLBACK = /\bif (?:you|u|yall|you guys|they) (?:dont|do not) (?:have|carry|got) (?:any )?(?=[a-z])(?!.*\bin (?:it|them|this|that|those|these|the)\b)(?=(?:[\w&]+ ){0,3}[\w&]+ ?(?:,|then\b).*\b(?:fine|ok|okay|good|works?|will do|instead|send|get|give)\b)(?!.*\b(?:forget|cancel|skip|nothing|never ?mind)\b)/g;
+
 function fold(text: string): string[] {
   return text
     .normalize("NFKD")
@@ -88,6 +91,7 @@ function fold(text: string): string[] {
     .replace(/([a-z]{3,})-less\b/g, "$1less")
     .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
+    .replace(FALLBACK, "if short ")
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\bp(?:ea)?nut?s?\b/g, "peanut")
     .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
@@ -121,6 +125,8 @@ function fold(text: string): string[] {
     .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
     // "swap bacon for ham", "replace the bacon with ham": the first one goes
     .replace(/\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:for|with) /g, "no $1 get ")
+    // "Instead of shrimp, crab legs": the crab is what they want. Not "instead of shrimp, crab or lobster, send fish".
+    .replace(/(^\s*|[.;,!?] ?|\bget )(?:instead of|rather than|in place of) ([a-z]+(?: [a-z]+)?) ?, ?(?!.*\b(?:or|nor)\b)(?=[^,]+(?:, ?(?:\d|please|pls|plz|thanks|thank)[^,]*)*$)/g, "$1get no $2 get ")
     // "rice instead of pork", "chicken rather than pork"
     .replace(/\b(?:instead of|rather than|in place of) /g, "get no ")
     // "prefer chicken to pork"
@@ -347,8 +353,23 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
   return readWords(typed.trim().split(" "), known) ?? readJapanese(japanese);
 }
 
+/**
+ * They've run out and want more: "Treet is out, need 3 cases for the weekend", "no more Treet on my shelf, need 5 cases".
+ * Not "pork is out, need 3 cases of chicken".
+ */
+export const RAN_OUT = new RegExp([
+  /\b(?:is|are|were|was) (?:all |completely |totally )?out(?= ?[,.;]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)? ?(?:more |asap |please |pls )?(?:$|[,.;!]|(?:for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b))/,
+  /\bno more (?=(?:[\w&]+ ){1,3}(?:on (?:my|our|the) shel(?:f|ves)|at (?:my|our|the) (?:store|shop|restaurant|place)|in (?:my|our) (?:store|shop|kitchen|freezer|stockroom))\b.*\b(?:need|send|order|get)\b)/,
+].map((said) => said.source).join("|"), "g");
+
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  FALLBACK,
+  RAN_OUT,
+  // "salted or unsalted doesnt matter", "chocolate that wont melt", "my cook quit so I'm ordering", "can your driver drop 2 cases at the gate"
+  /\b(?:doesnt|does not|dont|do not) (?:really )?matter\b(?! (?:anymore|now))|\b(?:that|which|it) (?:wont|doesnt|dont|will not|does not) (?:melt|leak|spill|break|tear|rip|spoil|stick|crack|burn|smear|streak)\b|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|purchaser|buyer|guy|girl|driver|cashier|baker|helper|server|dishwasher|kitchen manager) (?:just )?quit\b|\bdrop (?:me |us )?(?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b.*\b(?:at|by|to) (?:the|our|my)\b)/g,
+  // "nothing fancy, just need regular M&Ms"
+  /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
   /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you)\b/g,
