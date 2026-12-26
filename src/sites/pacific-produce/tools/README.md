@@ -22,9 +22,12 @@ The steel is drawn: trays, cans, cartons, containers, the cold store and the nam
 `../find.ts` decides what the food list answers, in this order:
 
 1. Foods to leave out, allergies and diets are read by the shared `src/kit/diet.ts`. Those never bring up a food. `LABEL` covers what that file leaves to each site: fat, sugar, salt, and anything only a label could answer.
-2. Printed claims, like "96% fat-free" and "25% less salt", find the lines that print them.
-3. `find()` matches the rest to names, sizes and states. A search about price, delivery or containers with no food in it is a question.
+2. Any other "no" is one nobody here can read, so nothing is listed and the page offers Ask. The kit's `saysNo` and `ALSO_NO` find those. `ABOUT_THE_ORDER` holds the ones that say no to nothing on the list, like "no substitutions".
+3. Printed claims, like "96% fat-free" and "25% less salt", find the lines that print them.
+4. `find()` matches the rest to names, sizes and states. A search about price, delivery or containers with no food in it is a question.
 
 The question box holds exactly what they typed, a food's own name included (`../ask.tsx`). The plain question is only offered under the box, or opens it when they typed nothing. `leftover` says the rows don't account for every word or number typed, and `several` says there's more than one food. Either one puts the Ask button above the rows. An order is split at line breaks, commas, "and", "&", "+", each new amount, and where a second listed name begins. A part that finds nothing is tried again with only its food words, and if it still finds nothing it goes in `unlisted`, which the page prints as "Also in your question". `leftOut` keeps a food they ruled out ("omit", "avoid", "nothing with") off the page, and "carrots, no celery" shows the carrots only when both are fresh. The page never says "match".
+
+A new way to rule a food out goes in `no.cases.txt`, which the test tries with twelve foods, spelled right and a letter off.
 
 `node find.test.mjs` builds searches from every name, word and size in `../items.json`, tries every ingredient word in the ways people leave it out, puts every food in an order with amounts, dates and a second food, then reads `find.cases.txt`, `hear.cases.txt` and `orders.cases.txt` (whole orders: `order = the first names of its foods | the words named as not found`). Each line of `hear.cases.txt` is `search = kind | matches ~ close`. When a search goes wrong, add it there first. If the shared reader misreads a food to leave out, fix it there, not here.
