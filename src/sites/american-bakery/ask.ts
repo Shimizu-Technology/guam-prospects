@@ -10,10 +10,13 @@ export interface Ask {
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
 export const useAsk = () => useContext(AskContext);
 
-export const askAbout = (b: Bread, question = "We’d like to order this for our kitchen. How do you pack it for wholesale, and which days can you deliver?"): Ask => ({
+const NOT_BREAD = new Set(["crumbs", "sweet", "pies"]);
+
+/** One bread: its row, and one plain question about it. Or their own words, when they typed more than its name. */
+export const askAbout = (b: Bread, question = `${b.pack.startsWith("Ask") ? "How is this packed" : "Is this in stock"}, and what’s the wholesale price?`): Ask => ({
   title: `Ask about ${b.name}`,
   about: [
-    ["Bread", b.name],
+    [NOT_BREAD.has(b.group) ? "Item" : "Bread", b.name],
     ["Listed as", b.pack],
   ],
   question,

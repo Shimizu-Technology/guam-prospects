@@ -98,7 +98,7 @@ export const BREADS: Bread[] = [
   { name: "Butter Roll", pack: "Ask how it’s packed", group: "rolls" },
   { name: "Spanish Roll", pack: "Sold by the piece", group: "rolls", also: "filipino" },
   { name: "Spanish Roll, 4-pack", pack: "4 to a pack", group: "rolls", also: "filipino" },
-  { name: "Raisin Roll", pack: "Sliced in 12 pieces", group: "rolls" },
+  { name: "Raisin Roll", pack: "Sliced in 12 pieces", group: "rolls", also: "sliced" },
 
   { name: "Focaccia", pack: "By the piece, or by the sheet wholesale", group: "flat", also: "flatbread bread round sheet" },
   { name: "Pita Bread", pack: "9 inches across, sold by the piece", group: "flat", also: "flatbread pocket" },

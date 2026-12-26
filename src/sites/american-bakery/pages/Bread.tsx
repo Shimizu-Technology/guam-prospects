@@ -3,9 +3,9 @@ import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import type { SceneName } from "../art/groupScenes";
 import { Still } from "../art/Still";
-import { askAbout, useAsk } from "../ask";
+import { askAbout, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
-import { find } from "../search";
+import { askRow, askSearch, find, needsAsk } from "../search";
 import site from "../site.json";
 
 const FIRST = 3;
@@ -36,13 +36,14 @@ function GroupPicture({ id }: { id: GroupId }) {
   );
 }
 
-function Rows({ items, question }: { items: Bread[]; question?: string }) {
+/** In a search, each bread's message accounts for the words typed. */
+function Rows({ items, typed, open }: { items: Bread[]; typed?: string; open?: (ask: Ask) => void }) {
   const ask = useAsk();
   return (
     <ul className="ab-rows">
       {items.map((b) => (
         <li key={b.name}>
-          <button type="button" onClick={() => ask(askAbout(b, question))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
+          <button type="button" onClick={() => (open ?? ask)(typed ? askRow(typed, b) : askAbout(b))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
             <strong>{b.name}</strong>
             <span>{b.pack}</span>
             <em aria-hidden="true">Ask</em>
@@ -94,11 +95,24 @@ export function BreadPage() {
 
   const ask = useAsk();
   const navigate = useNavigate();
-  // The box keeps its own words, because the page can lag a few letters behind fast typing. Once the
-  // page has caught up with the address (or Back or a link changed it), the box follows.
+  // The box is what the page answers. After the first letter the address follows once typing pauses, because Safari stops a
+  // page that changes its address more than 100 times in 10 seconds. When something else changes the
+  // address (Back, or a link), the box follows it.
   const [box, setBox] = useState({ words: query, address: query });
   const settled = (new URLSearchParams(window.location.search).get("q") ?? "") === query;
   if (settled && box.address !== query) setBox({ words: query, address: query });
+  const waiting = useRef<number | undefined>(undefined);
+  const stopWaiting = () => {
+    window.clearTimeout(waiting.current);
+    waiting.current = undefined;
+  };
+  useEffect(() => {
+    window.addEventListener("popstate", stopWaiting);
+    return () => {
+      stopWaiting();
+      window.removeEventListener("popstate", stopWaiting);
+    };
+  }, []);
 
   // The first kind chosen, or the first letter typed, is one step on from this page. Trying others
   // replaces it, so a single Back always undoes it.
@@ -111,13 +125,44 @@ export function BreadPage() {
     const from = cameFrom();
     setParams(p, { replace: !!from, state: { narrowed: from ?? (query || show ? "link" : "list") }, preventScrollReset: true });
   }
-  const type = (words: string) => {
-    setBox((b) => ({ ...b, words }));
+  const write = (words: string) => {
+    stopWaiting();
     set({ q: words });
+    setBox({ words, address: words });
   };
-  const showAll = () => (cameFrom() === "list" && window.location.search ? navigate(-1) : set({}));
+  const type = (words: string) => {
+    stopWaiting();
+    // The first letter is the step Back undoes, so it's written at once.
+    if (cameFrom() !== "list") return write(words);
+    setBox((b) => ({ ...b, words }));
+    waiting.current = window.setTimeout(() => write(words), 250);
+  };
+  const catchUp = () => {
+    if (waiting.current !== undefined) write(box.words);
+  };
+  /** The sheet adds its own step to the history, so the address has to be up to date first. */
+  const openAsk = (next: Ask) => {
+    catchUp();
+    ask(next);
+  };
+  const choose = (show: GroupId) => {
+    stopWaiting();
+    set({ show });
+    setBox({ words: "", address: "" });
+  };
+  const showAll = () => {
+    stopWaiting();
+    if (cameFrom() === "list" && window.location.search) {
+      setBox((b) => ({ ...b, words: "" }));
+      navigate(-1);
+    } else {
+      set({});
+      setBox({ words: "", address: "" });
+    }
+  };
 
-  const words = query.trim();
+  const input = useRef<HTMLInputElement>(null);
+  const words = box.words.trim();
   const found = useMemo(() => (words ? find(words) : null), [words]);
 
   // On a phone the kinds run off the side, so the one chosen comes into view.
@@ -135,9 +180,15 @@ export function BreadPage() {
         <h1>All {BREADS.length} breads, buns and pies</h1>
         <div className="ab-search" role="search">
           <label htmlFor="ab-q">Find a bread</label>
-          <input id="ab-q" type="search" value={box.words} placeholder="Try pan de sal" autoComplete="off" onChange={(e) => type(e.target.value)} />
+          <input ref={input} id="ab-q" type="search" value={box.words} placeholder="Try pan de sal" autoComplete="off" onChange={(e) => type(e.target.value)} onBlur={catchUp} />
           {box.words && (
-            <button type="button" onClick={showAll}>
+            <button
+              type="button"
+              onClick={() => {
+                showAll();
+                input.current?.focus();
+              }}
+            >
               Clear
             </button>
           )}
@@ -148,15 +199,16 @@ export function BreadPage() {
           All
         </button>
         {GROUPS.map((g) => (
-          <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => set({ show: g.id })}>
+          <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => choose(g.id)}>
             {g.short}
           </button>
         ))}
       </div>
 
-      <p className="ab-wrap ab-count" role="status">
-        {found?.line}
-      </p>
+      <div className="ab-wrap ab-count" role="status">
+        {found && <p>{found.line}</p>}
+        {found?.note && found.note !== found.line && <p>{found.note}</p>}
+      </div>
       {!found && !show && <Shelves />}
       {!found && show && (
         <div className="ab-wrap ab-row">
@@ -165,23 +217,19 @@ export function BreadPage() {
       )}
       {found && (
         <div className="ab-wrap ab-found">
-          {found.breads.length > 0 && <Rows items={found.breads} question={found.rowQuestion} />}
-          {found.ask && (
+          {needsAsk(words, found) && (
             <p className="ab-call">
-              <button type="button" className="ab-button" onClick={() => ask(find(box.words).ask ?? found.ask!)}>
-                {found.breads.length > 0 ? "Ask about all of these" : found.ask.title}
+              <button type="button" className="ab-button" onClick={() => openAsk(askSearch(words))}>
+                Ask a question
               </button>
               <span>
                 or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
               </span>
             </p>
           )}
-          {found.closest.length > 0 && (
-            <>
-              <h2>{found.heading}</h2>
-              <Rows items={found.closest} question={found.closestQuestion} />
-            </>
-          )}
+          {found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
+          {found.breads.length > 0 && found.near.length > 0 && <h2>Closest matches</h2>}
+          {found.near.length > 0 && <Rows items={found.near} typed={words} open={openAsk} />}
           <button type="button" className="ab-more ab-every" onClick={showAll}>
             Show all {BREADS.length} items
           </button>

@@ -640,6 +640,7 @@
     min-height: 1.6em;
     margin-top: 14px;
     color: var(--soft);
+    overflow-wrap: anywhere;
   }
   & .ab-row {
     padding-block: 8px 32px;
@@ -759,6 +760,9 @@
     gap: 10px 18px;
     margin-top: 14px;
     font-size: 1.125rem;
+  }
+  & .ab-call + .ab-rows {
+    margin-top: 20px;
   }
   & .ab-call .ab-button {
     max-width: 100%;
