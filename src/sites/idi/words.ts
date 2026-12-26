@@ -28,7 +28,13 @@ export const SAME: Record<string, string> = {
 export const PAIRS: [RegExp, string][] = [
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
   [/\b(all|any|every) ([a-z]+) but\b/g, "$1 $2 without"],
-  [/\b(?:other than|besides|apart from|excluding|nothing with|leave out|hold the)\b/g, "without"],
+  // "Keep the almond out", "with the almond left out", "Le Chef-free". The thing stays where it was, and what follows is wanted again.
+  [/\b(?:keep|keeping|leave|leaving|take) (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:out|off)\b/g, "without $1 ;"],
+  [/\bwith (?:the |any |all )?([a-z]+(?: [a-z]+){0,6}?) (?:left|taken) out\b/g, "without $1 ;"],
+  [/\b([a-z]+) (?:left|taken) out\b/g, "without $1 ;"],
+  [/\b((?:hot ?dog |hamburger )?buns?|hot ?dogs?|le ?chef|natures? own|[a-z]+) free\b(?! (?:delivery|shipping|samples?|pickup|of|from))/g, "; without $1 ;"],
+  [/\bhold the\b(?!.*\b(?:until|till|til|for)\b)/g, "without"],
+  [/\b(?:other than|besides|apart from|exclud(?:e|es|ing)|omit(?:s|ting)?|avoid(?:s|ing)?|skip(?:ping)?|leav(?:e|ing) (?:out|off)|free (?:of|from)|(?:nothing|none) (?:with|from|containing|by))\b/g, "without"],
   [/\b(?:dont|do not) (?:want|need|like)\b/g, "no"],
   [/\bhot ?dogs? (?:rolls?)\b/g, "hotdog bun"],
   [/\b(?:ham)?burger rolls?\b/g, "hamburger bun"],

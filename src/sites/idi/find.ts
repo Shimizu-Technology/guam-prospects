@@ -132,7 +132,8 @@ function isNeed(typed: string, bans: Token[][]): boolean {
   const ruled = new Set(bans.flat().flatMap((t) => [...t.means, single(t.word)]));
   if ([...ruled].some((w) => NEVER_BY_NAME.has(w))) return true;
   const diet = dietRequest(typed, { names: BREADS.flatMap((b) => [b.name, b.brand]), isFood: (w) => LEAVE_OUT.has(w) });
-  return diet !== null && !(diet.kind === "avoid" && diet.foods.every((f) => ruled.has(f) && (FLAVORS.has(f) || f in IMPLIES)));
+  // "Chocolate-free" reads as a promise about what's inside, so it's never answered from the names.
+  return diet !== null && !(!/\bfree\b/i.test(typed) && diet.kind === "avoid" && diet.foods.every((f) => ruled.has(f) && (FLAVORS.has(f) || f in IMPLIES)));
 }
 
 const HELP: [Help, RegExp][] = [
@@ -179,8 +180,10 @@ function parse(typed: string) {
       const rest = list.slice(i + 1).filter((w) => w !== "|");
       const end = rest.findIndex((w) => /^(?:and|or|nor|plus|also|;)$/.test(w));
       const ahead = rest.slice(0, end < 0 ? undefined : end).map((w) => meant(w, -1));
+      // "Omit chocolate and almond croissants": with nothing asked for yet, both are left out.
+      const asked = parts.flat().some((t) => !t.not && t.means.length > 0);
       const thing = ahead.some((t) => t.means.some(isKindWord));
-      ruling = mode === "allbut" || (mode !== "" && (word === ";" ? ahead.length === 1 && ahead[0]?.means.some((m) => FLAVORS.has(m)) === true : word === "and" ? !thing : /^n?or$/.test(word)));
+      ruling = mode === "allbut" || (mode !== "" && (word === ";" ? ahead.length === 1 && ahead[0]?.means.some((m) => FLAVORS.has(m)) === true : word === "and" ? !thing || !asked : /^n?or$/.test(word)));
       if (ruling) bans.push([]);
       else {
         parts.push([]);
@@ -358,9 +361,9 @@ export function find(typed: string): Found {
   if (sheet && doc) [proper, rest] = [[], []];
   const only = sheet !== undefined && doc && tokens.every((t) => FILLER.has(t.word) || /^(?:pricesheet|sheet|list)$/.test(single(t.word)) || SHEET_NAMES.some(([, re]) => re.test(t.word)));
   const found = proper.length + rest.length > 0;
-  const flavorOut = bans.some((phrase) => !hasKind(phrase));
+  const flavorOut = bans.some((phrase) => !hasKind(phrase) && !phrase.every((t) => t.means.some((m) => BRAND_WORDS.has(m))));
   // With nothing left to list, a ruled-out flavor is a question for Sales. "No chocolate cookies" may mean either.
-  if (!found && !sheet && bans.flat().some((t) => t.means.some((m) => FLAVORS.has(m)))) return nothing;
+  if (!found && !sheet && bans.flat().some((t) => single(t.word) in IMPLIES || t.means.some((m) => FLAVORS.has(m)))) return nothing;
 
   const day = !strongs && !sheet && (HOLIDAY.test(text) || /^\s*(?:12\/(?:24|25|31)|1\/1)\s*$/.test(typed) || (measures.length > 0 && measures.every((m) => m.type === "date") && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))));
   const help = HELP.find(([, re]) => re.test(text))?.[0] ?? (day ? "hours" : undefined) ?? (!found && catalogue ? "sheets" : undefined);

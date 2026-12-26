@@ -34,9 +34,9 @@ export const askIsland = (island: string): Ask => ({
 export const askBread = (b: Bread, typed = "", close = false): Ask => ({
   title: `Ask about ${b.name}`,
   about: [
-    [close ? "Closest item listed" : "Item", b.size ? `${b.name}, ${b.size}` : b.name],
+    [close ? "Closest item listed" : "Item", b.name],
     ["Brand", b.brand],
-    ["Pack", b.pack],
+    ["Pack", b.size ? `${b.size}, ${b.pack}` : b.pack],
   ],
   ...question(typed, PLAIN),
 });

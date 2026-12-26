@@ -712,3 +712,69 @@ where are you |  |  | show address
 dough sheet | Croissant dough sheet |  |
 puff pastry sheet | Puff pastry sheets |  |
 pastry price sheet |  |  | lechef sheet
+
+# Ruled out in other words, and words that name nothing
+hello |  |  |
+the |  |  |
+hi there |  |  |
+please |  |  |
+and |  |  |
+12 |  | Plain bagel; Everything bagel … 13 |
+croissants, keep the almond out |  | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+nothing with chocolate |  |  | can’t tell
+muffins, omit blueberry |  | Chocolate muffin; Banana nut muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+omit blueberry |  |  | can’t tell
+avoid sesame bagels |  |  | can’t tell
+avoid sesame |  |  | can’t tell
+bagels avoid sesame |  | Plain bagel; Blueberry bagel |
+almond-free croissants |  |  | can’t tell
+chocolate-free muffins |  |  | can’t tell
+chocolate free muffins |  |  | can’t tell
+blueberry-free bagels |  |  | can’t tell
+leave out blueberry muffins |  |  | can’t tell
+muffins, leave out blueberry |  | Chocolate muffin; Banana nut muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+muffins leave out the blueberry |  | Chocolate muffin; Banana nut muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+keep the dairy out |  |  | can’t tell
+nothing with nuts |  |  | can’t tell
+nothing with raisins |  |  | can’t tell
+bagels, nothing with blueberry |  | Plain bagel; Everything bagel |
+omit hot dog buns |  |  | can’t tell
+avoid hot dog buns |  |  | can’t tell
+hot dog bun-free |  |  | can’t tell
+leave out hot dog buns |  |  | can’t tell
+keep the croissants out |  |  |
+keep croissants out |  |  |
+nothing with cinnamon |  |  | can’t tell
+danish, nothing with cheese |  | Apple danish; Bear claw danish |
+danish with the cheese left out |  | Apple danish; Bear claw danish |
+keep the cheese out of the danish |  | Apple danish; Bear claw danish |
+bagels, hold the sesame |  | Plain bagel; Blueberry bagel |
+avoid le chef |  |  |
+omit le chef |  |  |
+le chef-free |  |  |
+nothing from le chef |  |  |
+leave out le chef muffins |  |  |
+keep le chef out |  |  |
+skip the donuts |  |  |
+croissants, skip almond |  | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+omit chocolate and almond croissants |  |  | can’t tell
+avoid chocolate or almond, croissants please |  | Butter croissant; Blueberry cream cheese croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+no hamburger buns, just hot dog buns |  | Hot dog buns |
+raisin-free bread |  |  | can’t tell
+cinnamon free rolls |  |  | can’t tell
+banana-free muffins |  |  | can’t tell
+nut-free |  |  | can’t tell
+dairy-free croissant |  |  | can’t tell
+bagels, keep the sesame out |  | Plain bagel; Blueberry bagel |
+croissants with the almond left out |  | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+le chef-free bagels |  |  |
+hold the croissants until friday |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+skip the donuts, just brownies |  | Fudge nut brownie |
+nothing from tastykake |  |  |
+almond croissants free delivery |  | Almond filled croissant |
+bagels free of sesame |  |  | can’t tell
+muffins, avoid blueberry and banana |  | Chocolate muffin; Cappuccino muffin batter; Double chocolate chip muffin batter |
+muffins, avoid blueberry or chocolate |  | Banana nut muffin; Cappuccino muffin batter; Banana nut muffin batter |
+everything except le chef |  |  |
+no chocolate and blueberry muffins |  |  | can’t tell
+muffins without nuts and blueberry bagels |  |  | can’t tell

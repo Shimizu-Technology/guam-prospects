@@ -3,6 +3,9 @@
  * 1. Every search in searches.txt gives the rows and the pointer written beside it.
  * 2. Every name, brand, size and pack printed on the page, however it's spaced, brings up its own row first.
  * 3. The question is exactly what they typed, with no exceptions, and the rows beside it say only what was picked.
+ * 4. A diet, allergy or religious word never has a row beside it.
+ * 5. Whatever they rule out, in any of the usual ways of saying it, never shows.
+ * 6. Any text at all gets an answer with a way to ask, and nothing breaks the search.
  * `--write` rewrites the expected results from the current ones; read the diff before keeping it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,7 +21,7 @@ const { outputFiles } = await build({
   write: false,
 });
 const { find, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
-const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [] };
+const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [] };
 
 /* 1. The written searches */
 const file = join(here, "searches.txt");
@@ -82,8 +85,8 @@ const follow = (typed) => {
   const head = headline(f);
   if (/match(?:es)?\b(?! that wording)|closest(?!\. Your question goes as you typed it\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
   const all = [
-    ...f.matches.map((b) => [askBread(b, typed, !f.all), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.pack]]),
-    ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.pack]]),
+    ...f.matches.map((b) => [askBread(b, typed, !f.all), ["Item|Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
+    ...f.closest.map((b) => [askBread(b, typed, true), ["Closest item listed", "Brand", "Pack"], [b.name, b.brand, b.size ? `${b.size}, ${b.pack}` : b.pack]]),
     ...(f.sheet ? [sheetById(f.sheet)] : []).map((s) => [askSheet(s, typed), ["Price sheet", "Last changed"], [s.name, s.changed]]),
     [askAnything(typed), [], []],
   ];
@@ -91,7 +94,7 @@ const follow = (typed) => {
     messages += 1;
     const wrong = (why) => failures["not their words"].push(`“${typed}” to ${ask.title}: ${why}`);
     // Every row beside it is printed on the item that was picked.
-    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && v.startsWith(values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
+    if (ask.about.length !== labels.length || !ask.about.every(([k, v], i) => labels[i].split("|").includes(k) && (k === "Last changed" ? v.startsWith(values[i]) : v === values[i]))) wrong(`rows ${JSON.stringify(ask.about)}`);
     if (ask.question !== typed.trim() || ask.typed !== typed) wrong(`says “${ask.question}”`);
   }
   return rows;
@@ -123,10 +126,42 @@ for (const need of ["gluten free", "vegan", "halal", "kosher", "nut free", "suga
       if (!f.need || f.matches.length + f.closest.length > 0) failures.needs.push(typed);
     }
 
+/* 5. A ruled-out item, brand or flavor never shows */
+let ruled = 0;
+const OUT = [(x) => `keep the ${x} out`, (x) => `keep ${x} out of it`, (x) => `leave the ${x} out`, (x) => `leave out ${x}`, (x) => `leave out the ${x}`, (x) => `nothing with ${x}`, (x) => `omit ${x}`, (x) => `avoid ${x}`, (x) => `skip the ${x}`, (x) => `no ${x}`, (x) => `without ${x}`, (x) => `${x}-free`, (x) => `${x} free`, (x) => `free of ${x}`, (x) => `exclude ${x}`, (x) => `hold the ${x}`, (x) => `anything but ${x}`, (x) => `with the ${x} left out`];
+const never = (typed, wrong) => {
+  ruled += 1;
+  const got = order(typed).filter(wrong);
+  if (got.length > 0) failures["ruled out"].push(`“${typed}” shows ${got[0].name}, ${got[0].brand}`);
+};
+for (const out of OUT) {
+  for (const b of BREADS) never(out(b.name), (x) => x.name === b.name);
+  for (const brand of new Set(BREADS.map((b) => b.brand))) for (const typed of [out(brand), `bagels, ${out(brand)}`, `${out(brand)}, muffins please`]) never(typed, (x) => x.brand === brand);
+  for (const kind of ["bagel", "muffin", "croissant", "donut", "cookie", "danish", "brownie"]) for (const typed of [out(`${kind}s`), `${out(`${kind}s`)}, just hot dog buns`]) never(typed, (x) => x.name.toLowerCase().includes(kind));
+  for (const flavor of ["blueberry", "chocolate", "almond", "banana", "cinnamon", "raisin", "cheese", "sesame"]) for (const typed of [out(flavor), `muffins, ${out(flavor)}`, `croissants ${out(flavor)}`, `${out(flavor)}, 3 cases of bagels`]) never(typed, (x) => x.name.toLowerCase().includes(flavor) || (flavor === "sesame" && /everything/i.test(x.name)) || (flavor === "chocolate" && /fudge|oreo|brownie/i.test(x.name)));
+}
+
+/* 6. Nothing typed goes unanswered or stops the page */
+const ODD = ["hello", "the", "hi there", "and", "please", "a", "?", "%", "(((", "\\", "|", ";", "'", '"', "🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "constructor", "__proto__", "toString", "hasOwnProperty", "x".repeat(3000), "bagel ".repeat(500), "without", "no", "free", "keep out"];
+for (const typed of ODD) {
+  try {
+    const f = find(typed);
+    const rows = f.matches.length + f.closest.length;
+    // The page puts "Ask us" beside every answer that isn't a full list of rows, and an Ask on every row.
+    if (f.all && rows === 0 && !f.sheet) failures["no answer"].push(`“${typed.slice(0, 20)}”`);
+    if (/isn’t|don’t (?:have|sell|carry)|no such/i.test(headline(f))) failures["no answer"].push(`“${typed.slice(0, 20)}” is headed “${headline(f)}”`);
+    follow(typed);
+  } catch (e) {
+    failures["no answer"].push(`“${typed.slice(0, 20)}” broke the search: ${e.message}`);
+  }
+}
+
 for (const [what, list] of Object.entries(failures)) for (const f of list.slice(0, 40)) console.log(`✗ ${what}: ${f}`);
 const count = (k) => failures[k].length;
 console.log(`${searches.length} written searches, ${count("expected results")} wrong.`);
 console.log(`${printed} searches made from what’s printed on ${BREADS.length} rows, ${count("printed text")} without their own row first.`);
 console.log(`${messages} messages from ${joined + searches.length} searches, ${count("not their words")} not exactly what was typed.`);
 console.log(`${BREADS.length * 24} searches with a diet or allergy word, ${count("needs")} offered a row.`);
+console.log(`${ruled} searches that rule something out, ${count("ruled out")} showed it.`);
+console.log(`${ODD.length} odd searches, ${count("no answer")} without an answer.`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

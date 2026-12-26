@@ -36,7 +36,7 @@ export function PickupLead() {
   return unsaid ? (
     <>
       <h2>Picking up? Call first.</h2>
-      <p>Pick-up hours aren&rsquo;t posted for {unsaid.name}. Call Sales to confirm those, and where to collect your order.</p>
+      <p>We don&rsquo;t have pick-up hours for {unsaid.name} on this page. Call Sales to confirm those, and where to collect your order.</p>
     </>
   ) : (
     <>
