@@ -463,6 +463,8 @@
   .ft-small nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: 4px; }
   .ft-credit a { padding: 12px 0; text-underline-offset: 4px; text-decoration: underline; }
   .ft-cow { position: absolute; right: -84px; bottom: -118px; width: 215px; }
+  /* The smallest phones have no room beside the links, so she stands under them. */
+  @media (max-width: 389px) { .ft-in { padding-bottom: 116px; } }
   /* Her patches are the footer's own black, so a pale edge holds them together. */
   .ft-cow .cow-dark { stroke: #aab3b5; stroke-width: 3.5; paint-order: stroke; }
   @media (hover: hover) { .ft a:hover { text-decoration: underline; } }
