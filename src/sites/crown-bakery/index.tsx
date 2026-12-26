@@ -1,6 +1,6 @@
 import "@fontsource-variable/rokkitt/wght.css";
 import "@fontsource-variable/cabin/wght.css";
-import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { ConceptShell } from "../../kit/ConceptShell";
 import { SiteFooter, Storefront } from "./Frame";
@@ -10,18 +10,8 @@ import { Breads, Cakes, Donuts, NotFound, Visit } from "./Pages";
 import { sliderDay } from "./opening";
 import site from "./site.json";
 import { lightAt, ShopContext, useFirstPaint, useGuamClock, type Asking, type Shop, type Trial } from "./state";
-import { loadSearch } from "./use-search";
+import { loadAsk, loadSearch, useAsk } from "./use-search";
 import "./theme.css";
-
-/** The sheet and the search read whole sentences, so they come after the first screen. */
-type AskSheet = { default: typeof import("./Ask").Ask };
-const loadAsk = (): Promise<AskSheet> =>
-  import("./Ask").then(
-    ({ Ask }) => ({ default: Ask }),
-    // No signal for a moment.
-    () => new Promise((resolve) => window.setTimeout(resolve, 2000)).then(loadAsk),
-  );
-const Ask = lazy(loadAsk);
 
 const TITLES: Record<string, string> = { "": "Bread, donuts and cakes in Barrigada", breads: "Breads", donuts: "Donuts", cakes: "Cakes, pies and pastries", visit: "Visit" };
 
@@ -29,12 +19,14 @@ export default function CrownBakery() {
   const now = useGuamClock();
   const [trial, setTrial] = useState<Trial | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
+  const sheet = useAsk(asking !== null);
   const painted = useFirstPaint();
   useEffect(() => {
     if (!painted) return;
     const timer = window.setTimeout(() => {
+      // The sheet and the search read whole sentences, so they come after the first screen.
       loadSearch().catch(() => {});
-      void loadAsk();
+      loadAsk().catch(() => {});
     }, 300);
     return () => window.clearTimeout(timer);
   }, [painted]);
@@ -75,7 +67,7 @@ export default function CrownBakery() {
           <Route path="visit" element={<Visit />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
-        <Suspense fallback={null}>{asking && <Ask about={asking} onClose={() => setAsking(null)} />}</Suspense>
+        {asking && sheet && <sheet.Ask about={asking} onClose={() => setAsking(null)} />}
       </ConceptShell>
     </ShopContext.Provider>
   );

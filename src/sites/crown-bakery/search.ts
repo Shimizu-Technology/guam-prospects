@@ -767,6 +767,7 @@ function search(page: Page, query: string, now: OrderClock): Found {
     const hidden = new Set(found.flatMap(({ items }) => items));
     // "Ultimate Chocolate Cake (No Ganache)" is printed without it.
     const without = pages[page].items.filter(({ full }) => things.every((thing) => fold(full).includes(`no ${fold(thing)}`)));
+    if (without.length === 0 && things.some((thing) => pages[page].items.some(({ full }) => fold(full).includes(`no ${fold(thing)}`)))) return cant;
     const looking = meant(keep).length > 0;
     if (looking || hidden.size > 0) {
       // "Anything but maple" is everything else on the page.

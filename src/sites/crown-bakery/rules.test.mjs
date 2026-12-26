@@ -69,7 +69,7 @@ test("a day that can't work is named with the bakery's rule, and one that can is
   const today = day("2027-01-11");
   const M10 = "2027-01-11T10:00:00";
   for (const it of [GERMAN, UBE_CHEESECAKE]) assert.deepEqual([today, today + 1, today + 2, today + 3].map((d) => kinds(it, d, M10, { size: NINE })), ["too-soon", "too-soon", "too-soon", ""]);
-  assert.deepEqual([kinds(CARROT, today, M10, { size: NINE }), kinds(CARROT, today + 1, M10, { size: EIGHT })], ["", "too-soon"]);
+  assert.deepEqual([kinds(CARROT, today, M10, { size: NINE }), kinds(CARROT, today + 1, M10, { size: EIGHT })], ["notice", "too-soon"]);
   assert.deepEqual([kinds(PULLMAN, today, M10), kinds(PULLMAN, today + 1, M10), kinds(PULLMAN, today + 1, "2027-01-11T15:00:00"), kinds(PULLMAN, today, "2027-01-11T20:00:00")], ["", "", "late", "closed"]);
   assert.deepEqual([kinds(BAGUETTE, today + 1, M10), kinds(BAGUETTE, today + 2, M10), kinds(BAGUETTE, today + 2, "2027-01-11T15:00:00")], ["too-soon", "", "check"]);
   assert.equal(kinds(MAPLE, today, M10), "not-made");
@@ -91,7 +91,7 @@ test("a size nobody picked isn't said to need days", () => {
   const monday = day("2026-12-28");
   assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00"), ["Sizes from 8 × 12 need 3 days, so Tuesday, December 29 at the earliest."]);
   assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00", { size: TWELVE }), ["This size needs 3 days, so Tuesday, December 29 at the earliest."]);
-  assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00", { size: NINE }), []);
+  assert.deepEqual(lines(CARROT, monday, "2026-12-26T17:41:00", { size: NINE }).map(plain), ["Ask about availability for the 9-inch round."]);
 });
 
 test("2 pm and closing are passed only when they really are", () => {
@@ -306,7 +306,7 @@ test("the lines the graders caught", () => {
   assert.equal(say.donutHeadline(guam("2026-12-30T21:00:00")), "Usually ube on Thursdays. Call first tomorrow.");
   assert.deepEqual(say.donutWeek(guam("2026-12-26T17:41:00")).lines.map(plain), ["Fri is New Year’s Day: call first Thu and Fri."]);
   const late = say.opening(guam("2026-12-26T17:41:00"));
-  assert.deepEqual([late.headline, late.line].map(plain), ["Monday pickup: order bread by 2 pm Sunday.", "Most breads are in the shop daily. A deposit guarantees yours. Artisan breads take two days."]);
+  assert.deepEqual([late.headline, late.line].map(plain), ["Monday pickup: order bread by 2 pm Sunday.", "Baked fresh daily, with most varieties in the shop. A deposit guarantees yours. Artisan takes two days."]);
   assert.equal(plain(late.kicker), "5:41 pm. Open until 8.");
   assert.equal(plain(say.opening(guam("2027-01-11T05:45:00")).headline), "Tuesday pickup: order bread by 2 pm today.");
 });

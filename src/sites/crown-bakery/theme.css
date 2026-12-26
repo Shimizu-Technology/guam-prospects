@@ -237,6 +237,16 @@
     .kit-panel form > :not(.cb-facts) {
       grid-column: 2;
     }
+    /* With no item there's nothing to stand beside the question. */
+    .kit-panel:has(form[data-one]) {
+      max-width: 560px;
+    }
+    .kit-panel form[data-one] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .kit-panel form[data-one] > * {
+      grid-area: auto;
+    }
   }
 
   /* ---------- Shopfront ---------- */

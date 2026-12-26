@@ -55,7 +55,7 @@ export const MISSPELLED = "except excepting excluding exclude without unless bes
 export const NOT_OURS_ALONE = /^(?:cover(?:ed)?|filled|coated|soaked|contains?|available|optional|other|cake|two|three|or)$/;
 
 /** These are never let through as a slip of something else: "hates" isn't "dates", and "stopped" isn't "topped". */
-export const ALWAYS_STRANGE = /\b(?:wast(?:e|ed|ing)|hat(?:es?|ed|ing)|skipped|stopped|banned|bor(?:ed|ing)|chok(?:e|ed|es)|fired|stinks?|burned|halted|ending|fasting|leaves|(?:to|please|you) sub|sub (?:out|in|something|it)|out of love)\b/i;
+export const ALWAYS_STRANGE = /\b(?:wast(?:e|ed|ing)|hat(?:es?|ed|ing)|skipped|stopped|banned|bor(?:ed|ing)|chok(?:e|ed|es)|fired|stinks?|burned|halted|ending|fasting|leaves|(?:to|please|you) sub|sub (?:out|in|something|it)|out of love|(?<!\b(?:you|u|yall|guys|they|also|still|will|to) )accept)\b/i;
 
 /** A sign or another alphabet can be the whole "no": "❌ ube", "ube 🤮", "ube なし". */
 export const NOT_READ = /[^\P{L}\p{Script=Latin}]+|[❌✖✗✘⛔🚫🚯👎🤮🤢🤧😷🙅💀☠🗑🏥💔😡🤬😖😣👋]/u;

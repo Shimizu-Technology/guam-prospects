@@ -35,7 +35,9 @@ function DayRail() {
   const press = useRef<{ x: number; dragging: boolean } | null>(null);
 
   const name = dayName(day, now.today);
-  const flag = trial === null && live && now.minutes >= OPENS && now.minutes < CLOSES ? "Now" : name[0]!.toUpperCase() + name.slice(1);
+  // Before 6 the slider can only start when they open, so it says so.
+  const opens = day === now.today && now.minutes < OPENS && value === OPENS && holidayOn(day) === null;
+  const flag = opens ? "Opens at" : trial === null && live && now.minutes >= OPENS && now.minutes < CLOSES ? "Now" : name[0]!.toUpperCase() + name.slice(1);
 
   /** A time picked stays picked. Only "Back to now" returns to the clock. */
   const choose = (minutes: number) => setTrial({ day, minutes: Math.min(LAST, minutes) });
@@ -100,7 +102,7 @@ function DayRail() {
           step={1}
           value={value}
           aria-label={`Time you order ${name}`}
-          aria-valuetext={`${clockTime(value)}. ${says}`}
+          aria-valuetext={`${opens ? "Opens at " : ""}${clockTime(value)}. ${says}`}
           onChange={(e) => step(Number(e.target.value))}
         />
       </div>
