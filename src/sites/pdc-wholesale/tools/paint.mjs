@@ -5,7 +5,7 @@
  * in Scene.tsx can lie in the same perspective. Coordinates are pixels of the original photo.
  *
  * Needs opentype.js and Overpass (SIL OFL) as a .woff, neither of which ships with the site:
- *   npm i --prefix /tmp/paint opentype.js @fontsource/overpass
+ *   npm i --prefix /tmp/paint opentype.js@1 @fontsource/overpass@5
  *   node src/sites/pdc-wholesale/tools/paint.mjs /tmp/paint
  */
 import fs from "node:fs";

@@ -5,7 +5,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { useModalFocus } from "../../templates/distributor/useModalFocus";
 import { DrawnDoor } from "./Drawn";
-import { BASE, countShelf, NAME, OFFICE, SLUG, type Room } from "./data";
+import { BASE, countRoom, countShelf, NAME, OFFICE, SLUG, type Room } from "./data";
 import { useMenu, useMenuStep, useScrolledPast } from "./hooks";
 
 /* ---- Header: a door that's been rolled up. The menu is the same door coming down. ---- */
@@ -183,7 +183,23 @@ export function ShelfList({ room, only, pairs }: { room: Room; only?: string[]; 
           </Link>
         </li>
       ))}
+      {pairs && <AllCell room={room} />}
     </ul>
+  );
+}
+
+/** Nine shelves, two across on a phone: the link to all of them takes the tenth place. Wider screens have it below. */
+export function AllCell({ room }: { room: Room }) {
+  return (
+    <li className="all-cell">
+      <Link to={`${BASE}/items?room=${room.id}`}>
+        <b>See all</b>
+        <span className="num">
+          {countRoom(room)}
+          <span className="sr"> items</span>
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -194,11 +210,12 @@ export function RoomSign({ children }: { children: ReactNode }) {
 
 /* ---- The moment: a ripening-room door you pull up ---- */
 
-const RESTING = 0.44;
+/** Far enough down to read the number and the sign, far enough up to see what's inside. */
+const RESTING = 0.36;
 /** As far as it goes. Only the handle stays in view. */
 const OPEN = 0.86;
 
-export function RollDoor({ mark, children, label }: { mark: string; children: ReactNode; label: string }) {
+export function RollDoor({ mark, children }: { mark: string; children: ReactNode }) {
   const [lift, setLift] = useState(RESTING);
   const [dragging, setDragging] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -234,7 +251,14 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
   return (
     <div className="roll" ref={frame} data-dragging={dragging || undefined}>
       <div className="roll-room">{children}</div>
-      <div className="roll-door" style={{ transform: `translateY(max(${-lift * 100}%, 54px - 100%))` }}>
+      {/* The whole door answers a tap. The button is the way in for a keyboard, and the handle to drag. */}
+      <div
+        className="roll-door"
+        style={{ transform: `translateY(max(${-lift * 100}%, 54px - 100%))` }}
+        onClick={() => {
+          if (!drag.current?.moved) setLift(isOpen ? RESTING : OPEN);
+        }}
+      >
         <DrawnDoor mark={mark} />
         <button
           type="button"
@@ -244,13 +268,9 @@ export function RollDoor({ mark, children, label }: { mark: string; children: Re
           onPointerMove={move}
           onPointerUp={end}
           onPointerCancel={end}
-          onClick={() => {
-            if (!drag.current?.moved) setLift(isOpen ? RESTING : OPEN);
-          }}
         >
           <span>
-            {isOpen ? "Pull it down" : `Pull up ${mark}`}
-            <span className="sr">: {label}</span>
+            {isOpen ? "Lower" : "Lift"} door {mark}
           </span>
         </button>
       </div>

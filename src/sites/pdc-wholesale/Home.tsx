@@ -5,7 +5,7 @@ import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Roo
 import { CutWord, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
 import { useAsk } from "./hooks";
-import { RollDoor, RoomSign, ShelfList } from "./parts";
+import { AllCell, RollDoor, RoomSign, ShelfList } from "./parts";
 import { Scene } from "./Scene";
 
 const room = (id: string) => ROOMS.find((r) => r.id === id) as Room;
@@ -78,7 +78,7 @@ export function HomePage() {
 
       <section className="floor ripening" id="ripening">
         <div className="wrap ripening-in">
-          <RollDoor mark="B2" label="ripening room door B2">
+          <RollDoor mark="B2">
             <SitePhoto
               slug={SLUG}
               name="bananas"
@@ -139,7 +139,7 @@ export function HomePage() {
               <h2 id="cold-title">19,000 square feet of cold storage</h2>
               <p>This is where the eggs, juice, potatoes and onions sit. We also carry frozen, from corn on the cob to ice cream by the gallon.</p>
               <ShelfList room={room("cold")} pairs />
-              <Link className="text-link" data-solo="" to={`${BASE}/items?room=cold`}>
+              <Link className="text-link all-link" data-solo="" to={`${BASE}/items?room=cold`}>
                 See all {countRoom(room("cold"))} chilled and frozen items
               </Link>
             </div>
@@ -302,9 +302,10 @@ export function HomePage() {
                   </Link>
                 </li>
               ))}
+              <AllCell room={room("dry")} />
             </ul>
             <p className="names">Names in here: Arnott’s, Orion, Heartland, Snickers, M&amp;M’s, Skittles, Mentos, Nutella, Denanche’, C2O, PRIME and OKF.</p>
-            <Link className="text-link" data-solo="" to={`${BASE}/items?room=dry`}>
+            <Link className="text-link all-link" data-solo="" to={`${BASE}/items?room=dry`}>
               See all {countRoom(room("dry"))} dry goods, snacks and drinks
             </Link>
             <div className="aside">

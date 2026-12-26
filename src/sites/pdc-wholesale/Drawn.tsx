@@ -45,65 +45,155 @@ export function DrawnDoors() {
 }
 
 /** The ripening-room door up close, measured off their photo of B2: four panels, five slats to a panel, hinges on the seams. */
+/** The door's four panels, and a sliver of a fifth over the top. Each is five slats deep. */
+const SEAMS = [122, 380, 638, 896];
+const SLAT = 51.6;
+/** Marks on the door, always the same ones. */
+const marks = (count: number, draw: (next: () => number, i: number) => string) => {
+  let seed = 90210 + count;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: count }, (_, i) => draw(next, i)).join("");
+};
+const fleck = (next: () => number) => `M${(next() * 180).toFixed(1)} ${(next() * 150).toFixed(1)}h${(1 + next() * 5).toFixed(1)}v${(0.8 + next() * 2).toFixed(1)}h-3z`;
+const DIRT = marks(130, fleck);
+const GLINT = marks(90, (next) => fleck(next));
+/** Forklifts and pallets catch it low down, and mostly in the middle. */
+const SCRAPES = marks(46, (next) => {
+  const [x, y, long] = [60 + next() * 1200, 1044 - next() ** 2 * 190, 8 + next() ** 3 * 120];
+  return `M${x.toFixed(0)} ${y.toFixed(0)}l${long.toFixed(0)} ${(next() * 5 - 2.5).toFixed(1)}`;
+});
+/** Sheet metal is never quite flat, so the light pools on it. */
+const WAVES = [[250, 560, 250, 70, 1], [1090, 740, 230, 60, 1], [280, 800, 260, 62, 0], [1060, 480, 240, 66, 0], [760, 960, 330, 46, 0]];
+
 export function DrawnDoor({ mark }: { mark: string }) {
-  const slat = 53;
-  const seams = [260, 525, 790];
   return (
     <svg className="roll-drawn" viewBox="0 0 1350 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <linearGradient id="pdc-slat" x2="0" y2="1">
-          <stop offset="0" stopColor="#edbd51" />
-          <stop offset="0.12" stopColor="#dfac3b" />
-          <stop offset="0.8" stopColor="#d8a434" />
-          <stop offset="1" stopColor="#c4902a" />
+          <stop offset="0" stopColor="#dcb65c" />
+          <stop offset="0.1" stopColor="#cba344" />
+          <stop offset="0.7" stopColor="#c59b3c" />
+          <stop offset="0.93" stopColor="#b48a31" />
+          <stop offset="0.95" stopColor="#75571b" />
+          <stop offset="1" stopColor="#8a6824" />
         </linearGradient>
-        <pattern id="pdc-slats" width="1350" height={slat} y={260 % slat} patternUnits="userSpaceOnUse">
-          <rect width="1350" height={slat} fill="url(#pdc-slat)" />
-          <rect y={slat - 4} width="1350" height="4" fill="#8a6216" />
+        <pattern id="pdc-slats" width="1350" height={SLAT} y={SEAMS[0]} patternUnits="userSpaceOnUse">
+          <rect width="1350" height={SLAT} fill="url(#pdc-slat)" />
+        </pattern>
+        {/* The skin is embossed, and dusty */}
+        <pattern id="pdc-skin" width="180" height="150" patternUnits="userSpaceOnUse">
+          <path d={DIRT} fill="#5b420f" opacity="0.2" />
+          <path d={GLINT} fill="#fff0c0" opacity="0.17" transform="translate(3 2)" />
         </pattern>
         <linearGradient id="pdc-steel">
-          <stop offset="0" stopColor="#7f8884" />
-          <stop offset="0.4" stopColor="#e4e8e3" />
-          <stop offset="1" stopColor="#959d98" />
+          <stop offset="0" stopColor="#6f7874" />
+          <stop offset="0.35" stopColor="#d3d8d2" />
+          <stop offset="0.6" stopColor="#b4bbb5" />
+          <stop offset="1" stopColor="#7b847f" />
         </linearGradient>
-        <linearGradient id="pdc-glass" x2="1" y2="1">
-          <stop offset="0" stopColor="#9fb0a9" />
-          <stop offset="0.45" stopColor="#5d6d67" />
-          <stop offset="1" stopColor="#38453f" />
+        <linearGradient id="pdc-hinge" x2="0" y2="1">
+          <stop offset="0" stopColor="#f6f7f2" />
+          <stop offset="1" stopColor="#a9aea6" />
         </linearGradient>
-        <radialGradient id="pdc-light" cx="0.5" cy="0.3" r="0.8">
-          <stop offset="0.3" stopColor="#3a2600" stopOpacity="0" />
-          <stop offset="1" stopColor="#3a2600" stopOpacity="0.3" />
+        <linearGradient id="pdc-glass" x2="0.6" y2="1">
+          <stop offset="0" stopColor="#8d9a92" />
+          <stop offset="0.4" stopColor="#49564f" />
+          <stop offset="1" stopColor="#252d29" />
+        </linearGradient>
+        {/* Tube lights overhead, a little left of the middle, and the walls either side */}
+        <radialGradient id="pdc-light" cx="0.44" cy="0.46" r="0.5">
+          <stop offset="0" stopColor="#fff3cf" stopOpacity="0.34" />
+          <stop offset="1" stopColor="#fff3cf" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id="pdc-sides">
+          <stop offset="0" stopColor="#1f1503" stopOpacity="0.62" />
+          <stop offset="0.14" stopColor="#1f1503" stopOpacity="0.2" />
+          <stop offset="0.36" stopColor="#1f1503" stopOpacity="0" />
+          <stop offset="0.66" stopColor="#1f1503" stopOpacity="0.04" />
+          <stop offset="0.88" stopColor="#1f1503" stopOpacity="0.27" />
+          <stop offset="1" stopColor="#1f1503" stopOpacity="0.66" />
+        </linearGradient>
+        <linearGradient id="pdc-low" x2="0" y2="1">
+          <stop offset="0" stopColor="#1f1503" stopOpacity="0.2" />
+          <stop offset="0.4" stopColor="#1f1503" stopOpacity="0" />
+          <stop offset="0.76" stopColor="#1f1503" stopOpacity="0" />
+          <stop offset="1" stopColor="#1f1503" stopOpacity="0.42" />
+        </linearGradient>
+        {["#fff0c4", "#33230a"].map((color, i) => (
+          <radialGradient key={color} id={`pdc-wave-${i}`}>
+            <stop offset="0" stopColor={color} stopOpacity="0.2" />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
+          </radialGradient>
+        ))}
+        <linearGradient id="pdc-run" x2="0" y2="1">
+          <stop offset="0" stopColor="#4d3208" stopOpacity="0.42" />
+          <stop offset="1" stopColor="#4d3208" stopOpacity="0" />
+        </linearGradient>
       </defs>
       <rect width="1350" height="1080" fill="url(#pdc-slats)" />
-      {seams.map((y) => (
-        <path key={y} d={`M0 ${y - 2}h1350`} stroke="#4f360a" strokeWidth="7" />
+      <rect width="1350" height="1080" fill="url(#pdc-skin)" />
+      {WAVES.map(([x, y, rx, ry, dark]) => (
+        <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} fill={`url(#pdc-wave-${dark})`} />
       ))}
+      {SEAMS.map((y) => (
+        <g key={y}>
+          <path d={`M0 ${y - 9}h1350v7H0z`} fill="#4a340b" opacity="0.32" />
+          <path d={`M0 ${y - 2}h1350`} stroke="#2f2006" strokeWidth="6" />
+          <path d={`M0 ${y + 3}h1350`} stroke="#ecca78" strokeWidth="2.5" opacity="0.75" />
+        </g>
+      ))}
+      <path d={SCRAPES} fill="none" stroke="#2c2413" strokeWidth="2" opacity="0.26" />
+      <path d={SCRAPES} fill="none" stroke="#f4dda0" strokeWidth="1.2" opacity="0.32" transform="translate(5 2)" />
+      {/* The skin has creased where something leaned on it, as it has on the real one */}
+      <path d="M382 899c9 30-2 52 6 84s-3 58 2 97" fill="none" stroke="#5d430f" strokeWidth="3" opacity="0.7" />
+      <path d="M385 899c9 30-2 52 6 84s-3 58 2 97" fill="none" stroke="#f0d58e" strokeWidth="1.6" opacity="0.6" />
       <rect width="1350" height="1080" fill="url(#pdc-light)" />
-      {[0, 1322].map((x) => (
-        <rect key={x} x={x} width="28" height="1080" fill="url(#pdc-steel)" />
-      ))}
-      {seams.flatMap((y) =>
+      {SEAMS.flatMap((y) =>
         [465, 875].map((x) => (
           <g key={`${x} ${y}`}>
-            <path d={`M${x - 21} ${y - 13}h42v9h-42zM${x - 21} ${y + 1}h42v9h-42z`} fill="#eceee8" stroke="#6b6c63" strokeWidth="2" />
-            <path d={`M${x - 12} ${y - 2}h24`} stroke="#3c3f39" strokeWidth="7" />
+            <path d={`M${x - 9} ${y + 13}h16l-5 ${70 + ((x * y) % 60)}h-6z`} fill="url(#pdc-run)" />
+            <path d={`M${x - 21} ${y - 10}h46v28h-46z`} fill="#2f2006" opacity="0.4" />
+            <path d={`M${x - 23} ${y - 15}h46v11h-46zM${x - 23} ${y + 2}h46v11h-46z`} fill="url(#pdc-hinge)" />
+            <path d={`M${x - 14} ${y - 1}h28`} stroke="#3c3f39" strokeWidth="7" />
+            <path d={`M${x - 15} ${y - 9.5}h.1M${x + 15} ${y - 9.5}h.1M${x - 15} ${y + 7.5}h.1M${x + 15} ${y + 7.5}h.1`} stroke="#5c6058" strokeWidth="5" strokeLinecap="round" />
           </g>
         )),
       )}
-      <text x="670" y="357" textAnchor="middle" fontWeight="800" fontSize="54" letterSpacing="4" fill="#14211f">
+      {/* Stencilled, and rubbed since */}
+      <text x="670" y="497" textAnchor="middle" fontWeight="800" fontSize="58" letterSpacing="6" fill="#17201d" opacity="0.92">
         {mark}
       </text>
-      <rect x="575" y="374" width="190" height="124" rx="10" fill="#b3352b" stroke="#f3e9dc" strokeWidth="4" />
-      <g fill="#fbf3e8" fontWeight="800" fontSize="29" textAnchor="middle">
-        <text x="670" y="413">ETHYLENE</text>
-        <text x="670" y="445">GAS</text>
-        <text x="670" y="477">IN USE</text>
+      <path d="M578 517h196v118H578z" fill="#2f2006" opacity="0.38" transform="translate(3 5)" />
+      <rect x="575" y="512" width="190" height="120" rx="7" fill="#a93a30" />
+      <path d="M575 519a7 7 0 0 1 7-7h176a7 7 0 0 1 7 7l-190 58z" fill="#fff" opacity="0.09" />
+      <rect x="581" y="518" width="178" height="108" rx="4" fill="none" stroke="#eedfcf" strokeWidth="2.5" />
+      <g fill="#f3e8da" fontWeight="800" fontSize="29" textAnchor="middle">
+        <text x="670" y="551">ETHYLENE</text>
+        <text x="670" y="583">GAS</text>
+        <text x="670" y="615">IN USE</text>
       </g>
-      <rect x="502" y="568" width="336" height="186" rx="56" fill="#161e1d" />
-      <rect x="518" y="584" width="304" height="154" rx="42" fill="url(#pdc-glass)" />
-      <path d="M560 584h96l-88 154h-8a42 42 0 0 1-42-42v-70a42 42 0 0 1 42-42zM700 584h40l-88 154h-40z" fill="#dfe8e2" opacity="0.17" />
+      {/* Thick rubber round a double pane, with the room dim behind it */}
+      <rect x="498" y="672" width="344" height="196" rx="60" fill="#fbe3a0" opacity="0.32" transform="translate(0 4)" />
+      <rect x="498" y="668" width="344" height="196" rx="60" fill="#121817" />
+      <rect x="506" y="674" width="328" height="182" rx="54" fill="none" stroke="#4c5653" strokeWidth="3" opacity="0.8" />
+      <clipPath id="pdc-pane">
+        <rect x="522" y="691" width="296" height="150" rx="42" />
+      </clipPath>
+      <g clipPath="url(#pdc-pane)">
+        <rect x="522" y="691" width="296" height="150" fill="url(#pdc-glass)" />
+        <path d="M560 770h74v80h-74zM640 752h92v96h-92zM738 776h60v80h-60z" fill="#8a5c2e" opacity="0.5" />
+        <path d="M560 800h74M640 784h92M640 816h92M738 806h60" stroke="#c98d4a" strokeWidth="4" opacity="0.4" />
+        <path d="M540 706h120l-16 9H536zM690 712h84l-10 7h-80z" fill="#f4f8ee" opacity="0.75" />
+        <path d="M576 691h84l-94 150h-62zM706 691h26l-94 150h-26z" fill="#e8f0ea" opacity="0.13" />
+      </g>
+      <rect x="522" y="691" width="296" height="150" rx="42" fill="none" stroke="#050807" strokeWidth="5" />
+      {[0, 1322].map((x) => (
+        <rect key={x} x={x} width="28" height="1080" fill="url(#pdc-steel)" />
+      ))}
+      <rect y="1052" width="1350" height="28" fill="url(#pdc-hinge)" />
+      <path d="M0 1052h1350M0 1066h1350" stroke="#70766e" strokeWidth="2.5" />
+      <rect width="1350" height="1080" fill="url(#pdc-sides)" />
+      <rect width="1350" height="1080" fill="url(#pdc-low)" />
     </svg>
   );
 }
