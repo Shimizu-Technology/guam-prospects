@@ -34,6 +34,9 @@ const preferred = (): Lang => (navigator.language.toLowerCase().startsWith("ja")
 /** The address as it is this moment. The router's copy can be a render behind, and a search typed just before would be lost. */
 export const addressNow = () => new URLSearchParams(window.location.search);
 
+/** What the page keeps beside the address: a search too long to go in it. */
+export const stateNow = () => (window.history.state as { usr?: { q?: string } } | null)?.usr ?? null;
+
 const ANCHOR = 120;
 
 /**
@@ -75,7 +78,7 @@ export function useLanguage() {
     }
     const now = addressNow();
     now.set("lang", next);
-    setParams(now, { replace: true });
+    setParams(now, { replace: true, state: stateNow() });
   }
 
   return { lang, setLang };

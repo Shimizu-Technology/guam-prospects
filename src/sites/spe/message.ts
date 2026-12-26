@@ -16,10 +16,14 @@ export function starter(subject: Subject, lang: Lang): string {
 }
 
 /** A plain question to offer under the buyer's own words. It goes in only when they tap it. */
-export function offer(subject: Subject, lang: Lang): string | null {
+export function offerPair(subject: Subject): Pair | null {
   if (!("text" in subject) || !subject.text) return null;
   const kind = "line" in subject ? line(subject.line).group : subject.offer;
-  return kind ? plain(kind === "food" ? copy.foodQuestion : copy.goodsQuestion, lang) : null;
+  return kind ? (kind === "food" ? copy.foodQuestion : copy.goodsQuestion) : null;
+}
+export function offer(subject: Subject, lang: Lang): string | null {
+  const pair = offerPair(subject);
+  return pair && plain(pair, lang);
 }
 export const add = (text: string, question: string) => [text.trimEnd(), question].filter(Boolean).join("\n");
 

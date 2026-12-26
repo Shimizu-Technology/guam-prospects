@@ -914,7 +914,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   // Any word at all gets a way to ask, never the whole list.
   ...["hello", "the", "a", "please", "は", "こんにちは", "ok", "test"].map((query): [string, string] => [query, "nothing"]),
   // These could reach the rest of the order, so nothing is listed.
-  ...["udon, no egg", "no pork, shrimp", "gyoza no pork, udon", "udon, tofu, peanut allergy", "卵、乳なしのパン", "no nuts, eggs and milk", "allergic to shrimp, udon and gyoza"].map((query): [string, string] => [query, "nothing · diet"]),
+  ...["udon, no egg", "udon, absolutely no peanuts", "3 cases udon, strictly no shrimp please", "no pork, shrimp", "gyoza no pork, udon", "udon, tofu, peanut allergy", "卵、乳なしのパン", "no nuts, eggs and milk", "allergic to shrimp, udon and gyoza"].map((query): [string, string] => [query, "nothing · diet"]),
 ];
 
 /** One thing, however it is written. */

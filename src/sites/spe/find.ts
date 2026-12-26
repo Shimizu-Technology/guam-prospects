@@ -571,8 +571,8 @@ const A_FOOD = "魚";
 const A_FOOD_EN = "fish";
 /** "Without", in Japanese typed in our letters. On its own, or before "pear", nashi is a fruit. */
 const NASHI = /^(?:nashi|nuki|iranai|irimasen|fuyou)$/;
-/** ebi wa nashi, tamago wo nuite: the kit reads the plain form. A picture beside "no" is a food: "no 🦐". */
-const plainer = (text: string) => text.replace(/\b(?:keep|leave|leaving|take)\s+(?:out\s+)?(?:the\s+|any\s+)?([\p{L}\s'-]{2,30}?)\s+out\b/giu, "no $1").replace(/\b(?:nothing|anything)\s+(?:with|containing|that has)\b/gi, (said) => (/^any/i.test(said) ? said : "no")).replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `)).replace(/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen)\b/gi, "$1 nuki").replace(/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 ");
+/** ebi wa nashi, tamago wo nuite: the kit reads the plain form, and "no shrimp in the gyoza" for keeping it out of them. A picture beside "no" is a food: "no 🦐". */
+const plainer = (text: string) => text.replace(/\b(?:keep|leave)\s+(?:the\s+)?([\p{L}\s'-]{2,30}?)\s+out of\b/giu, "no $1 in").replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `)).replace(/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen)\b/gi, "$1 nuki").replace(/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 ");
 /** The kit's reader takes a food as one word, so "red miso" goes to it joined. In Japanese it knows only the common foods, so ours go as one of those. */
 function forReader(typed: string, pieces: Piece[]): string {
   let text = typed;
@@ -794,8 +794,9 @@ export function search(query: string): Result {
   const nothing: Result = { found: [], other: { topic: "general", text: typed }, diet: true };
   for (const at of refused) {
     const { foods, kind } = read[at]!.kept!;
-    // "Udon, no egg" and "nut allergy" are about the whole order. "Gyoza no pork" is about the gyoza.
-    const things = cover(tokenize(parts[at]!.text)).filter((piece) => (piece.kind === "product" || piece.kind === "elsewhere" || piece.kind === "left") && thing(piece) && !NASHI.test(piece.text) && !/free|less$/.test(piece.text));
+    // "Udon, no egg" and "nut allergy" are about the whole order. "Gyoza no pork" is about the gyoza,
+    // and "5 cases spam no msg" about the spam. "Absolutely no peanuts" names nothing else.
+    const things = cover(tokenize(parts[at]!.text)).filter((piece) => ["product", "elsewhere", "other", ...(parts[at]!.amount ? ["left"] : [])].includes(piece.kind) && thing(piece) && !NASHI.test(piece.text) && !/free|less$/.test(piece.text));
     const left = things.filter(({ text }) => !foods.includes(text)).length - (foods.includes(A_FOOD) || foods.includes(A_FOOD_EN) ? 1 : 0);
     if ((kind === "suitable" && PERSON.test(parts[at]!.text)) || left < 1) return nothing;
   }

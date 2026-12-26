@@ -4,7 +4,7 @@ import { ask as copy, CONTACT, fill, type Pair } from "./copy";
 import { noFillets } from "./find";
 import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
-import { about, add, message, offer, starter, type Route } from "./message";
+import { about, add, message, offerPair, starter, type Route } from "./message";
 import { Goods } from "./art/Goods";
 
 type Need = "product" | "text" | "business" | "reply";
@@ -92,7 +92,8 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const colon = ja ? "：" : ": ";
   const asked: Subject = byName ? { product } : item && off ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
   const typed = "text" in subject && subject.text;
-  const offered = typed ? offer(asked, lang) : null;
+  const suggestion = typed ? offerPair(asked) : null;
+  const offered = suggestion && plain(suggestion);
 
   const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
 
@@ -216,9 +217,9 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 />
               )}
             </Field>
-            {offered && !text.includes(offered) && (
+            {suggestion && offered && !text.includes(offered) && (
               <button type="button" className="kit-suggest" onClick={addOffered}>
-                {t(copy.offer, { q: offered })}
+                {t({ en: fill(copy.offer.en, { q: suggestion.en }), ja: fill(copy.offer.ja, { q: suggestion.ja }) })}
               </button>
             )}
             <div className="kit-pair">

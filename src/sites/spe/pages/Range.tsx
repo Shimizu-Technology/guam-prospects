@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from "react-router";
 import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
 import { search as look } from "../find";
 import type { Line } from "../goods";
-import { addressNow, useSite } from "../lang";
+import { addressNow, stateNow, useSite } from "../lang";
 import { Masthead } from "../parts";
 import { OtherAsk, Shelf } from "../Shelf";
 import { SiteLink } from "../SiteLink";
@@ -58,19 +58,29 @@ function useQuery(inUrl: string, write: (value: string) => void) {
   return { query, type, settle };
 }
 
+/** Past this a server turns the address away, and a reload would show an error. A pasted order that long is kept beside the address instead. */
+const FITS = 4000;
+
 export function Range() {
   const { t, plain, lang, ask } = useSite();
   const [params, setParams] = useSearchParams();
+  const kept = useLocation().state as { q?: string } | null;
   /** Change these parts of the address and leave the rest. An empty value takes that part out. */
   const write = (parts: Record<string, string>) => {
     const now = addressNow();
+    let state = stateNow();
+    if (parts.q !== undefined) {
+      const long = encodeURIComponent(parts.q).length > FITS;
+      state = long ? { q: parts.q } : null;
+      if (long) parts = { ...parts, q: "" };
+    }
     for (const [name, value] of Object.entries(parts)) {
       if (value) now.set(name, value);
       else now.delete(name);
     }
-    setParams(now, { replace: true });
+    setParams(now, { replace: true, state });
   };
-  const { query, type, settle } = useQuery(params.get("q") ?? "", (q) => write({ q }));
+  const { query, type, settle } = useQuery(params.get("q") ?? kept?.q ?? "", (q) => write({ q }));
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();

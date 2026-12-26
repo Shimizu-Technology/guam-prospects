@@ -197,7 +197,7 @@ export const ask = {
   general: p("Wholesale", "卸売について"),
   opening: p("Opening a restaurant", "開業について"),
   product: p("Product name", "商品名"),
-  productHint: p("Brand and size too, if you know them", "メーカー名・規格など"),
+  productHint: p("Brand and size, if known", "メーカー名・規格など"),
   route: p("Any preference for air or sea? (optional)", "ご希望の|輸送方法（任意）"),
   routeLine: p("Air or sea", "輸送のご希望"),
   either: p("No preference", "特になし"),
@@ -214,13 +214,13 @@ export const ask = {
     "こちらの品目について、お取り扱い商品、規格・入数、納期の目安をお知らせください。",
   ),
   goodsLineQuestion: p("Which of these can you supply? What options are there, and what is the lead time?", "こちらの品目について、お取り扱い商品、仕様、納期の目安をお知らせください。"),
-  /** Offered under the buyer's own words, and added only when tapped. {q} is one of the two below. */
+  /** Offered under the buyer's own words, and added only when tapped. {q} is one of the two below, whose marks are only for this link. */
   offer: p("Add “{q}”", "次の文を追加：|「{q}」"),
   foodQuestion: p(
     "Can you supply this? What sizes does it come in, and how long would it take to reach us?",
-    "こちらの商品について、お取り扱いの有無、規格・入数、納期の目安をお知らせください。",
+    "こちらの商品について、|お取り扱いの有無、|規格・入数、|納期の目安を|お知らせください。",
   ),
-  goodsQuestion: p("Can you supply this? What options are there, and what is the lead time?", "こちらの商品について、お取り扱いの有無、仕様、納期の目安をお知らせください。"),
+  goodsQuestion: p("Can you supply this? What options are there, and what is the lead time?", "こちらの商品について、|お取り扱いの有無、|仕様、|納期の目安を|お知らせください。"),
   openingQuestion: p(
     "We’re opening a Japanese restaurant and need help with fixtures and equipment.",
     "日本食レストランの開業を予定しております。什器・備品の手配についてご相談したく、ご連絡いたしました。",

@@ -77,6 +77,15 @@
   color: var(--ink);
   font: 500 1.0625rem/1.6 var(--zen);
 }
+/* A short page in a tall window: the footer's color runs on to the bottom. */
+[data-site="spe"].kit-root {
+  min-height: 100svh;
+  background: var(--ink);
+
+  & > .kit-main {
+    background: var(--wall);
+  }
+}
 [data-site="spe"].kit-root {
   background: var(--wall);
 
