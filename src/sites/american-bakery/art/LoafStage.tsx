@@ -48,8 +48,8 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       const d = el.width / size.w;
       c.setTransform(d, 0, 0, d, 0, 0);
       c.clearRect(0, 0, size.w, size.h);
-      counter(c, size.w, size.h, size.back);
-      draw(c, viewAt(at, size.room, size.back), at, SHADE);
+      const floor = counter(c, size.w, size.h, size.back);
+      draw(c, viewAt(at, size.room, size.back), at, SHADE, { floor });
     };
     const tick = (now: number) => {
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
@@ -85,7 +85,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
 
     const measure = () => {
       const o = box.getBoundingClientRect(), words = box.parentElement!;
-      const foot = words.querySelector("h1 i")!.getBoundingClientRect(), says = words.querySelector("p")!.getBoundingClientRect();
+      const foot = words.querySelector("h1 i")!.getBoundingClientRect(), says = words.querySelector(".ab-hero-words p")!.getBoundingClientRect();
       const range = document.createRange();
       range.selectNodeContents(words.querySelector("h1")!);
       const wide = o.width >= 900, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
@@ -99,7 +99,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
         room: wide
           ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - 6 }
           : // A phone keeps a line at the bottom of the counter for the word about dragging.
-            { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + 14, bottom: lip - 24 },
+            { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 6 : 14), bottom: lip - (o.height < 330 ? 16 : 24) },
       };
       const d = Math.min(3, window.devicePixelRatio || 1), w = Math.round(o.width * d), h = Math.round(o.height * d);
       if (el.width !== w || el.height !== h) {

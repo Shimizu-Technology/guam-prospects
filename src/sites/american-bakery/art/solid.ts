@@ -5,7 +5,8 @@ export type P3 = [s: number, y: number, w: number];
 export interface View { x: number; y: number; k: number }
 const YAW = 0.9;
 const PITCH = 0.4;
-const FAR = 11;
+/** How far off the eye is. */
+export const FAR = 11;
 const cy = Math.cos(YAW), sy = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
 /** Towards the eye, along the loaf, up, and across it. */
 export const EYE: P3 = [sy * cp, sp, -cy * cp];

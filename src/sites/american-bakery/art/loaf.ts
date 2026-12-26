@@ -20,11 +20,17 @@ const corners = ([i, j]: [number, number], p: number): P3[] => {
   return OUT.flatMap(([x, y]) => [at(0, x, y), at(a, x, y)]);
 };
 
-/** `loose` leaves out the croutons and crumbs lying round the bag. */
-export function draw(c: Ctx, v: View, p: number, shade: string, loose = true) {
+/** `loose` can leave out the croutons and crumbs lying round the bag. Shadows stay on the `floor`. */
+export function draw(c: Ctx, v: View, p: number, shade: string, { loose = true, floor }: { loose?: boolean; floor?: Path2D } = {}) {
+  const onFloor = (shadows: () => void) => {
+    c.save();
+    if (floor) c.clip(floor);
+    shadows();
+    c.restore();
+  };
   if (p < 2.3) {
     const runs = standing(p), grid = span(p, 2, 2.28);
-    for (const r of runs) shadow(c, v, corners(r, p), shade);
+    onFloor(() => runs.forEach((r) => shadow(c, v, corners(r, p), shade)));
     for (const [i, j] of runs) piece(c, v, i, j, p, grid);
     return;
   }
@@ -34,7 +40,7 @@ export function draw(c: Ctx, v: View, p: number, shade: string, loose = true) {
   cubes.sort((a, b) => a.d - b.d);
   const settled = (q: Cube) => q.inside && q.done > 0.8;
   const out = cubes.filter((q) => !settled(q) && (loose || q.inside));
-  for (const q of out) if (Math.max(...q.at.map((a) => a[1])) < 0.9) shadow(c, v, q.at, shade);
+  onFloor(() => out.forEach((q) => Math.max(...q.at.map((a) => a[1])) < 0.9 && shadow(c, v, q.at, shade)));
   if (on > 0) bagBack(c, v, open, on, shade);
   if (cubes.some(settled)) {
     c.save();
@@ -66,33 +72,35 @@ const ROOM = [0, 1, 2, 3, 4].map((p): Box & { foot: number } => {
 function settle(stop: number, box: Box, back: number): View {
   const r = ROOM[stop]!, w = box.right - box.left, h = box.bottom - box.top;
   let k = Math.min(w / (r.right - r.left), h / (r.bottom - r.top), 260);
-  k = Math.min(k, (box.bottom - back - 10) / (r.bottom - r.foot));
+  // Never less than nothing, for the moment before the page has its styles.
+  k = Math.max(0, Math.min(k, (box.bottom - back - 10) / (r.bottom - r.foot)));
   const free = h - k * (r.bottom - r.top);
   const y = Math.max(box.bottom - free * 0.35 - k * r.bottom, back + 10 - k * r.foot);
   return { x: box.left + w / 2 - (k * (r.left + r.right)) / 2, y, k };
 }
+/** The bag opens where it will stand, so the view gets there before the bag does. */
 export function viewAt(p: number, box: Box, back: number): View {
-  const i = Math.min(LAST - 1, Math.max(0, Math.floor(p))), a = settle(i, box, back), b = settle(i + 1, box, back), t = p - i;
+  const i = Math.min(LAST - 1, Math.max(0, Math.floor(p))), a = settle(i, box, back), b = settle(i + 1, box, back), t = i === 2 ? span(p, 2, 2.42) : p - i;
   return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), k: mix(a.k, b.k, t) };
 }
 
 const COUNTER = "#3f58a6", STRIPE = "#c23f3f";
 export const SHADE = "#324788";
 
-/** The flat counter, blue, with their red stripe waving along its front edge. */
+/** The flat counter, blue, with their red stripe waving along its front edge. Hands back its outline. */
 export function counter(c: Ctx, w: number, h: number, back: number) {
   const wide = w >= 700, t = wide ? 15 : 9, sway = wide ? 13 : 7, lip = h - t * 2.1;
   const top = (from: number, y: number, color: string) => {
-    c.beginPath();
-    c.moveTo(0, from);
-    c.lineTo(w, from);
-    c.lineTo(w, y - sway * 0.4);
-    c.bezierCurveTo(w * 0.84, y + sway * 1.3, w * 0.67, y + sway * 1.1, w * 0.5, y);
-    c.bezierCurveTo(w * 0.33, y - sway * 1.1, w * 0.17, y - sway * 1.2, 0, y + sway * 0.3);
+    const path = new Path2D();
+    path.moveTo(0, from);
+    path.lineTo(w, from);
+    path.lineTo(w, y - sway * 0.4);
+    path.bezierCurveTo(w * 0.84, y + sway * 1.3, w * 0.67, y + sway * 1.1, w * 0.5, y);
+    path.bezierCurveTo(w * 0.33, y - sway * 1.1, w * 0.17, y - sway * 1.2, 0, y + sway * 0.3);
     c.fillStyle = color;
-    c.fill();
+    c.fill(path);
+    return path;
   };
   top(back + 40, lip + t, STRIPE);
-  top(back, lip, COUNTER);
-  return lip - sway * 1.2;
+  return top(back, lip, COUNTER);
 }

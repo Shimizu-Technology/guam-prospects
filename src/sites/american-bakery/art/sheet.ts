@@ -146,7 +146,7 @@ const room = { left: Math.min(...ends.map((q) => q[0])), right: Math.max(...ends
 
 export function drawSheet(c: Ctx, w: number, h: number, shade: string, pad = 12) {
   c.clearRect(0, 0, w, h);
-  const k = Math.min((w - pad * 2) / (room.right - room.left + 0.25), (h - pad * 2) / (room.bottom - room.top + 0.1));
+  const k = Math.max(0, Math.min((w - pad * 2) / (room.right - room.left + 0.25), (h - pad * 2) / (room.bottom - room.top + 0.1)));
   const v: View = { x: w / 2 - (k * (room.left - 0.25 + room.right)) / 2, y: h / 2 - (k * (room.top + room.bottom)) / 2, k };
   shadow(c, v, [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [[a * PAN_S, 0, b * PAN_W] as P3, [a * (PAN_S + LIP), RIM, b * (PAN_W + LIP)] as P3])), shade);
   const inPan = portions.filter((p) => p.y > 0), out = portions.filter((p) => p.y === 0);

@@ -1,5 +1,5 @@
 /** One square loaf and every slice it's cut into. `p` runs from 0, whole, through 1, thick slices, to 2, sandwich slices. */
-import { dot, ease, EYE, LIGHT, mix, poly, project, rnd, span, type Pt, type P3, type View, type Ctx } from "./solid";
+import { dot, ease, EYE, FAR, LIGHT, mix, poly, project, rnd, span, type Pt, type P3, type View, type Ctx } from "./solid";
 
 /* ---------- The outline of a slice: square, with soft shoulders that lean out over the sides. ---------- */
 export const OUT: Pt[] = (() => {
@@ -201,9 +201,11 @@ export function piece(c: Ctx, v: View, i: number, last: number, p: number, grid:
   };
   // The crust round the edge, in flat tones by how it turns to the light. The tones meet in a wavering line, like ink.
   const N = OUT.length;
-  const tones = NORMALS.map(([nx, ny]) => {
+  const tones = NORMALS.map(([nx, ny], k) => {
     const world = turned(q, [0, ny, nx]);
-    if (dot(world, EYE) <= 0) return -1;
+    // Seen from where the eye is, not only from its direction, or a rounded corner folds back on itself.
+    const [x, y] = OUT[k]!, [px, py, pw] = at(a1 / 2, x, y);
+    if (dot(world, [EYE[0] * FAR - px, EYE[1] * FAR - py, EYE[2] * FAR - pw]) <= 0) return -1;
     const l = dot(world, LIGHT);
     return l > 0.8 ? 4 : l > 0.52 ? 3 : l > 0.16 ? 2 : l > -0.12 ? 1 : 0;
   });

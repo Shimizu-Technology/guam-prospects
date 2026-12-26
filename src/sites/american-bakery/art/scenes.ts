@@ -18,8 +18,8 @@ export function paintSliced(c: Ctx, w: number, h: number) {
 export function paintBags(c: Ctx, w: number, h: number) {
   ground(c, w, h);
   const k = Math.min(h / 2.75, w / 4.5), foot = h / 2 + k * 1.13;
-  draw(c, { x: w / 2 - k * 1.12, y: foot, k }, 3, SHADE, false);
-  draw(c, { x: w / 2 + k * 1.12, y: foot, k }, 4, SHADE, false);
+  draw(c, { x: w / 2 - k * 1.12, y: foot, k }, 3, SHADE, { loose: false });
+  draw(c, { x: w / 2 + k * 1.12, y: foot, k }, 4, SHADE, { loose: false });
 }
 
 export function paintCrumbs(c: Ctx, w: number, h: number) {
