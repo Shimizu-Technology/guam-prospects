@@ -2,7 +2,7 @@ import { Link, useSearchParams } from "react-router";
 import { Branch } from "../components/Branch";
 import { PadStrip } from "../components/PadStrip";
 import { StripChart, TestSwitch } from "../components/StripChart";
-import { TapedSheet, TileWall, UsedStrips } from "../components/WallSheet";
+import { Sinks, TapedSheet, TileWall } from "../components/WallSheet";
 import { AVAILABILITY, BASE, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, type TestId } from "../data";
 
 export function HomePage() {
@@ -40,7 +40,8 @@ export function HomePage() {
         <StripChart test={test} />
         <div className="eg-note">
           <p>
-            {test.note} {OTHER_PRODUCT}
+            {test.note && <span className="eg-wide">{test.note} </span>}
+            {OTHER_PRODUCT}
           </p>
           <p>
             Numbers from the EPA label for <span className="eg-reg">{test.reg}</span>, which covers {test.short}. The product
@@ -77,7 +78,7 @@ export function HomePage() {
             Open the wall sheet
           </Link>
         </div>
-        <UsedStrips />
+        <Sinks />
       </TileWall>
 
       <Branch />

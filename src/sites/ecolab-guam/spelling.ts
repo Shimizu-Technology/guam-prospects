@@ -1,0 +1,141 @@
+import { PRODUCTS } from "./data.ts";
+import { REAL_WORDS } from "./real-words.ts";
+import { STRIPS, WORDS } from "./words.ts";
+
+/*
+ * Reading what was typed. Spelling is only ever put right to find things: nothing in this file
+ * changes what the buyer sends.
+ */
+
+/** One spelling for each thing. Runs on the row's words and on what's typed, so both agree. */
+const SPELLINGS: [RegExp, string][] = [
+  [/\b3rd\b/g, "third"],
+  [/\bdrain ?fl(?:y|ies)\b/g, "drainfly"],
+  [/\btest(?:ing|er)? ?(strip|paper|kit)(?:es|s)?\b/g, "test $1"],
+  [/\bbar ?mats?\b/g, "bar mat"],
+  [/\becolab(?=[a-z])/g, "ecolab "],
+  [/\bfoaming\b/g, "foam"],
+  [/([a-z])(?=\d)|(\d)(?=[a-z])/g, "$1$2 "],
+  [/\bthree\b/g, "3"],
+  [/\b3 (?:comp|compartments|bay|basin)\b/g, "3 compartment"],
+  [/\b3 compartment (?:sink )?sanitizer sink\b/g, "3 compartment sink"],
+  [/\b(?:dirty|used|wash(?:ing)?|clean(?:ing)?) dishes\b/g, "dishwashing"],
+  [/\bdish ?wash(?:er|ers|ing machines?)\b|\bdish ?machines?\b|\bware ?wash(?:er|ers|ing machines?)\b/g, "dish machine"],
+  [/\bdish ?wash(?:ing)?\b|\bdish ?washing\b|\bwash(?:ing)? (?:the )?dishes\b/g, "dishwashing"],
+  [/\bware ?washing\b/g, "warewashing"],
+  [/\bglass ?wash(?:er|ers|ing machines?)\b/g, "glasswasher"],
+  [/\bsaniti[sz](?:er|ers|e|ing)\b/g, "sanitizer"],
+  [/\bclean(?:er|ers|ing|s)?\b/g, "cleaner"],
+  [/\bhand ?soaps?\b/g, "hand soap"],
+  [/\bhand ?wash(?:ing)?\b/g, "hand wash"],
+  [/\b(?:bath|rest|wash) ?rooms?\b/g, "restroom"],
+  [/\bcomfort rooms?\b/g, "restroom"],
+  [/\b(?:touch ?less|no ?touch|touch ?free|hands ?free)\b/g, "touchfree"],
+  [/\bcock ?roach(?:es)?\b/g, "cockroach"],
+  [/\bbed ?bugs?\b/g, "bed bug"],
+  [/\blime ?a ?way\b/g, "limeaway"],
+  [/\bdip ?it\b/g, "dipit"],
+  [/\bde ?lim(?:e|er|ers|ing)\b/g, "delimer"],
+  [/\bde ?scal(?:e|er|ers|ing)\b/g, "descaler"],
+  [/\bde ?greas(?:e|er|ers|ing)\b/g, "degreaser"],
+  [/\bgreasy\b/g, "grease"],
+  [/\bwater (?:spot|mark)s?\b/g, "streak"],
+  [/\bwater stains?\b/g, "stain"],
+  [/\bpots? ?(?:wash(?:ing|er)?|scrubbing)\b/g, "pot"],
+  [/\blime ?scales?\b/g, "lime scale"],
+  [/\bpre ?soaks?\b/g, "presoak"],
+  [/\bsmart ?power\b/g, "smartpower"],
+  [/\bultra ?san\b/g, "ultrasan"],
+  [/\bstain ?blasters?\b/g, "stainblaster"],
+  [/\bbio ?care\b/g, "biocare"],
+  [/\bfood ?protect\b/g, "foodprotect"],
+  [/\bhotel ?protect\b/g, "hotelprotect"],
+  [/\bunder ?counters?\b/g, "undercounter"],
+  [/\bsilver ?wares?\b/g, "silverware"],
+  [/\bsilver ?plate[ds]?\b/g, "silver plate"],
+  [/\b(low|high|hi)(?: ?temp(?:erature)?)\b/g, "$1 temp"],
+  [/\bhi temp\b/g, "high temp"],
+  [/\bmulti ?(surface|purpose|quat)\b/g, "multi $1"],
+  [/\blangaws?\b/g, "langaw"],
+];
+
+/** Lowercase letters and numbers. "2.5" keeps its point and everything else is a space. */
+export function plain(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f™®©'’‘]/g, "")
+    .toLowerCase()
+    .replace(/(\d)\.(\d)/g, "$1 $2")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function single(word: string): string {
+  if (word === "ipis" || word.length < 4 || word.endsWith("ss")) return word;
+  if (word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+  if (/(?:[sxz]|ch|sh)es$/.test(word)) return word.slice(0, -2);
+  return word.endsWith("s") ? word.slice(0, -1) : word;
+}
+
+const spell = (text: string) => SPELLINGS.reduce((t, [from, to]) => t.replace(from, to), plain(text)).replace(/\s+/g, " ").trim();
+export const tokens = (text: string) => spell(text).split(" ").filter(Boolean).map(single);
+
+/** The words as they're spelled when they're typed right. */
+const WRITTEN = new Set(
+  [
+    ...[...Object.values(WORDS), STRIPS].flatMap(({ is, also = [] }) => [...is, ...also]),
+    ...PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? [])]),
+    // What a question can be about, over and above a product.
+    "silver silverware tarnished ammonia vinegar bleach broken repair leaking clogged draining dispensing delivery deliver delivered hiring address temperature technician maintenance gasket safety machine hours",
+    "dishwasher dishwashers dishmachine dishwashing undercounter bathroom restroom cockroaches degreaser descaler delimer exterminator",
+  ].flatMap((t) => plain(t).split(" ")).filter((w) => /^[a-z]{4,}$/.test(w)),
+);
+/** Names in two words that get typed as one, or slipped on in the shorter half. */
+const PAIRS = new Map([["ultrasan", "ultra san"], ["smartpower", "smartpower"], ["solidpower", "solid power"], ["stainblaster", "stainblaster"], ["limeaway", "lime a way"], ["orangeforce", "orange force"], ["biocare", "biocare"]]);
+/** A real word that is nearly always a slip here. */
+const SLIPS = new Map([["sliver", "silver"], ["sliverware", "silverware"]]);
+
+/** Letters added, dropped, changed or swapped to turn one word into the other. */
+function slips(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j += 1) rows[0]![j] = j;
+  for (let i = 1; i <= a.length; i += 1) {
+    for (let j = 1; j <= b.length; j += 1) {
+      let least = Math.min(rows[i - 1]![j]! + 1, rows[i]![j - 1]! + 1, rows[i - 1]![j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) least = Math.min(least, rows[i - 2]![j - 2]! + 1);
+      rows[i]![j] = least;
+    }
+  }
+  return rows[a.length]![b.length]!;
+}
+
+/** "clorine" is chlorine. A real word is never a slip for another one: "live" isn't "lime". */
+export function respell(word: string): string {
+  if (SLIPS.has(word)) return SLIPS.get(word)!;
+  const one = single(word);
+  if (!/^[a-z]{4,}$/.test(word) || [word, one].some((w) => WRITTEN.has(w) || REAL_WORDS.has(w))) return word;
+  const allowed = word.length >= 9 ? 2 : 1;
+  const near = [...WRITTEN, ...PAIRS.keys()]
+    .filter((k) => k[0] === word[0] && Math.abs(k.length - word.length) <= allowed + 1)
+    .map((k) => ({ k, off: Math.min(slips(word, k), slips(one, k)) }))
+    .filter(({ off }) => off <= allowed)
+    .sort((a, b) => a.off - b.off);
+  return near[0]?.k ?? word;
+}
+
+/** What was typed with its slips put right, for finding things only. */
+export function corrected(asked: string): string {
+  const words = asked.split(" ");
+  const bare = words.map(plain);
+  // "ultra sn", "ulta san", "smart powr": two halves that only make sense together.
+  for (let i = 0; i + 1 < words.length; i += 1) {
+    const both = `${bare[i]}${bare[i + 1]}`;
+    if (both.length < 7 || PAIRS.has(both)) continue;
+    const name = [...PAIRS.keys()].find((k) => slips(both, k) === 1 && k[0] === both[0]);
+    if (name) {
+      words.splice(i, 2, PAIRS.get(name)!);
+      bare.splice(i, 2, name);
+    }
+  }
+  return words.map((w, i) => (respell(bare[i]!) === bare[i] ? w : respell(bare[i]!))).join(" ");
+}

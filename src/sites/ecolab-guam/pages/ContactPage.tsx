@@ -3,7 +3,7 @@ import { PhoneLines } from "../components/Branch";
 import { GuamArt } from "../components/PadArt";
 import { LongStrip, PadFace } from "../components/PadStrip";
 import { BRANCH } from "../data";
-import { askAboutPad } from "../questions";
+import { askAboutPad, askAnything } from "../questions";
 
 export function ContactPage() {
   const ask = useAsk();
@@ -38,7 +38,7 @@ export function ContactPage() {
         <button
           type="button"
           className="eg-link"
-          onClick={() => ask({ title: "Ask Ecolab Guam", about: [["Office", "Harmon"]], question: "" })}
+          onClick={() => ask(askAnything())}
         >
           Ask about something else
         </button>

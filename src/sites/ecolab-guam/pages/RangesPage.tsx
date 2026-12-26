@@ -1,5 +1,5 @@
 import { TapedSheet, TileWall } from "../components/WallSheet";
-import { BRANCH, FRESH, HARDNESS, OTHER_PRODUCT, RANGE_USED, TESTS } from "../data";
+import { BRANCH, FRESH, HARDNESS, OTHER_PRODUCT, RANGE_USED, TESTS, WET } from "../data";
 
 const HALVES = [
   ["Mon", "Tue", "Wed", "Thu"],
@@ -61,7 +61,7 @@ export function RangesPage() {
               {chlorine.product}, <span className="eg-reg">EPA {chlorine.reg}</span>
             </p>
             <p className="eg-field-number">
-              100 <span>ppm</span>
+              100 <span>ppm</span> <small>Target</small>
             </p>
             <div className="eg-field-stop">
               <p>Stop if it reads under 50 or over 200.</p>
@@ -78,18 +78,18 @@ export function RangesPage() {
               {quat.product}, <span className="eg-reg">EPA {quat.reg}</span>
             </p>
             <p className="eg-field-number">
-              200–400 <span>ppm</span>
+              200–400 <span>ppm</span> <small>{HARDNESS.replace(/\.$/, "")}</small>
             </p>
             <div className="eg-field-stop">
               <p>Stop if it reads under 200 or over 400.</p>
-              <p>Mix a fresh sink at 200. Test again.</p>
+              <p>
+                Prepare fresh sanitizer at <span className="eg-reg">200 ppm</span>. Test again.
+              </p>
             </div>
             <p>First wash, then rinse with drinking water.</p>
-            <p className="eg-field-limit">Keep in it at least 1 minute. Drain and air dry. No rinse.</p>
+            <p className="eg-field-limit">{WET} Drain thoroughly and air dry. No rinse.</p>
             <p>{FRESH}</p>
-            <p>
-              {RANGE_USED} {HARDNESS}
-            </p>
+            <p>{RANGE_USED}</p>
           </section>
         </div>
 
@@ -104,7 +104,10 @@ export function RangesPage() {
           <h2>Out of range?</h2>
           <ol>
             <li>Stop.</li>
-            <li>Dish machine: adjust the sanitizer dispenser. Third sink: mix a fresh sink at 200.</li>
+            <li>
+              Dish machine: adjust the sanitizer dispenser. Third sink: prepare fresh sanitizer at{" "}
+              <span className="eg-reg">200 ppm</span>.
+            </li>
             <li>Test again.</li>
             <li>Ask your manager or call before using those dishes.</li>
           </ol>
@@ -125,6 +128,7 @@ export function RangesPage() {
               <Log key={days[0]} days={days} />
             ))}
           </div>
+          <p className="eg-log-more">That’s Monday. The printed sheet has the whole week.</p>
         </section>
 
         <p className="eg-sheet-foot">

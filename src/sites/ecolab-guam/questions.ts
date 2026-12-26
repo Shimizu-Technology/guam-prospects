@@ -1,6 +1,17 @@
-import type { Pad, Product, Reading, StripTest } from "./data.ts";
-import { amount, SHARED_CODE } from "./data.ts";
-import { includes, notListed, packOf, same, type Found, type Want } from "./find.ts";
+import type { Pad, Product, StripTest } from "./data.ts";
+import { SHARED_CODE } from "./data.ts";
+import { packOf, QUANTITY, type Found } from "./find.ts";
+import { sized } from "./sizes.ts";
+import { plain, single } from "./spelling.ts";
+
+/*
+ * The message to the office. There are two kinds:
+ *
+ * - Every word typed is already on the sheet (the product's name, its code, its pack, how many):
+ *   one plain question.
+ * - Anything is left over: what was typed, letter for letter, is the message. Nothing is rewritten,
+ *   and nothing is added to it but the item it was asked beside.
+ */
 
 /** One question about one thing, ready to preview. */
 export interface AskAbout {
@@ -10,207 +21,109 @@ export interface AskAbout {
   question: string;
   /** Which of several. */
   pick?: { label: string; row: string; options: string[]; chosen?: string };
-  /** One line the buyer can fill in or correct. */
-  line?: { label: string; row: string; value: string; hint?: string; unit?: string; required?: boolean };
+  /** One line the buyer can fill in. */
+  line?: { label: string; row: string; hint?: string; unit?: string; required?: boolean };
 }
 
 export const NOT_SURE = "Not sure yet";
+const HELP = "Can you help with this?";
+
+/** The only words that can be dropped without losing anything. */
+const FILLER = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello".split(" "));
+
+const POLITE = String.raw`(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|please|pls|so|and|also|ok|okay|sir|maam|there)[\s,.!]+)*`;
+/** A question or a request already says what it wants. */
+const ASKS = new RegExp(
+  String.raw`\?|^\s*${POLITE}(?:(?:who|whos|what|whats|when|where|why|how|which|is|are|does|do|did|will|would|should|could|has|have you|anyone|anybody)\b|can (?:i|we|you|u|it|they|this|that|the|someone|anyone|my|our|your)\b|(?:(?:i|we|you guys|my \w+|our \w+)(?: \w+)? )?(?:need|needs|want|wants|wanna|would like|looking)\b|(?:i|we)['’]?(?:d| would) like\b|(?:send|give|get|bring|tell|help|call|email|text|let|quote|deliver|ship|show) (?:me|us|to|it|them|my|our|the|\d)\b)`,
+  "i",
+);
+/** What was typed, as it was typed. A few words that don't ask anything get one fixed line under them. */
+export const asTyped = (typed: string) => (ASKS.test(typed) ? typed : `${typed}\n${HELP}`);
 
 const caution = (p: Product): [string, string][] => (p.caution ? [p.caution] : []);
 const packLabel = (k: { size: string; code?: string }) => (k.code ? `${k.size} (${k.code})` : k.size);
 const PACK = { label: "Which pack?", row: "Pack" };
-
-/** What a search was after, where a row covers more than one thing or does a job. The first that fits is asked about. */
-type Asked = [words: RegExp, title: (typed: string) => string, question: (typed: string) => string];
-const which = (words: RegExp, noun: string, job = ""): Asked => [words, () => noun, () => `Which ${noun} do you have on Guam${job && ` ${job}`}?`];
-
-const TYPES: [RegExp, string][] = [
-  [/high|hi[- ]?temp/i, "high-temp"],
-  [/low/i, "low-temp"],
-  [/single/i, "single-rack"],
-  [/double/i, "double-rack"],
-  [/convey/i, "conveyor"],
-  [/under/i, "undercounter"],
-];
-const machines = (typed: string) => [TYPES.filter(([words]) => words.test(typed)).map(([, name]) => name).join(", "), "dish machines"].filter(Boolean).join(" ");
-const aMachine = (typed: string) => (machines(typed) === "dish machines" ? "a dish machine" : machines(typed));
-
-/** The pest itself, without the words around it: "hotel roach problem" is roaches. */
-const PESTS =
-  /cock ?roach\w*|roach\w*|ipis|daga|langaws?|langgam|anay|surot|(?:(?:fruit|small|large|drain) )?(?:fly|flies)|rats?|mouse|mice|rodents?|\bants?\b|termites?|bed ?bugs?|insects?|bugs?/i;
-
-/** "rat" is rats. The Tagalog names and "mice" stay as they are. */
-const many = (pest: string) =>
-  /^(?:cock ?roach|roach|rat|rodent|ant|termite|bed ?bug|insect|bug)$/.test(pest) ? `${pest}${pest.endsWith("ch") ? "es" : "s"}` : pest.replace(/fly$/, "flies").replace(/^mouse$/, "mice");
-
-const DETERGENTS = which(/detergent|soap|chemical/i, "dish machine detergents");
-const RINSE = which(/rinse/i, "rinse additives");
-
-const ASKED: Record<string, Asked[]> = {
-  smartpower: [DETERGENTS, RINSE],
-  "solid-power-xl": [DETERGENTS, RINSE],
-  dishmachines: [
-    [/train|staff/i, () => "staff training", () => "Do you offer dishwashing training for staff on Guam?"],
-    [/\brent/i, () => "renting a dish machine", (typed) => `Can we rent or lease ${aMachine(typed)} on Guam?`],
-    [/\bleas/i, () => "leasing a dish machine", (typed) => `Can we lease ${aMachine(typed)} on Guam?`],
-    which(/glass/i, "glasswashers"),
-    [/./, machines, (typed) => `Which ${machines(typed)} do you have on Guam?`],
-  ],
-  "hand-dishwashing": [
-    which(/hard water|calcium/i, "delimers", "for hard water scale"),
-    which(/de-? ?lim|de-? ?scal|\blime\b(?!.?a)|lime ?scale|\bscale\b/i, "delimers"),
-    which(/pre-? ?soak/i, "presoaks"),
-    which(/detergent/i, "dish detergents"),
-    which(/soap|liquid/i, "dish soaps"),
-  ],
-  "orange-force": [which(/greas/i, "degreasers")],
-  "blue-towel": [which(/towel/i, "towels"), which(/cloth|rag/i, "cleaning cloths")],
-  aquanomic: [
-    which(/soften/i, "fabric softeners"),
-    which(/dispens|equip/i, "laundry dispensers"),
-    [/./, () => "laundry", (typed) => `Which laundry detergents do you have on Guam${/hotel|resort/i.test(typed) ? " for a hotel" : ""}?`],
-  ],
-  stainblaster: [which(/sunscreen/i, "stain removers", "for sunscreen"), which(/./, "stain removers")],
-  "hand-care": [
-    which(/(?=.*dispens)(?=.*(?:touch|hands.?free|automatic))/i, "touch-free dispensers"),
-    which(/(?=.*dispens)(?=.*saniti)/i, "hand sanitizer dispensers"),
-    which(/(?=.*dispens)(?=.*soap)/i, "soap dispensers"),
-    which(/touch|hands.?free|automatic|dispens/i, "touch-free dispensers"),
-    which(/soap|wash|antibac/i, "hand soaps"),
-    which(/saniti|gel/i, "hand sanitizers"),
-    [/./, () => "hand soap and sanitizer", () => "What do you have on Guam for hand soap and sanitizer?"],
-  ],
-  "floor-care": [which(/tool|mop/i, "floor cleaning tools"), which(/clean|soap/i, "floor cleaners")],
-  restrooms: [
-    [/toilet|urinal|bowl/i, () => "restroom cleaners", () => "What do you have on Guam for cleaning toilets?"],
-    which(/clean/i, "restroom cleaners"),
-  ],
-  "bar-glass": [which(/glass/i, "bar glass detergents")],
-  "bar-mat": [which(/strip/i, "bar mat strips"), which(/mat/i, "bar mats")],
-  filtration: [which(/ice/i, "water filters", "for ice"), which(/filt/i, "water filters")],
-  "pest-elimination": [
-    [PESTS, () => "pest control", (typed) => `Do you run pest control on Guam? We need help with ${many(PESTS.exec(typed)![0].toLowerCase())}.`],
-    [/pest|exterm|problem|infest|control/i, () => "pest control", () => "Do you run pest control on Guam?"],
-    [/hotel|resort/i, () => "pest control", () => "Do you run pest control for hotels on Guam?"],
-  ],
-};
-
-/** The model or product inside this row that was typed, longest first: ES-2000HT before ES-2000. */
-function named(p: Product, typed: string): string | undefined {
-  const names = [...(p.models ?? []), ...(p.names ?? [])].sort((a, b) => b.length - a.length);
-  const whole = names.find((name) => includes(typed, name) || same(typed, name));
-  if (whole || p.program) return whole;
-  // "solid power" can only be Solid Power XL. "solid" could be either, so it names neither.
-  const part = names.filter((name) => includes(name, typed));
-  return part.length === 1 ? part[0] : undefined;
-}
-
-/** What they want done, put to the office about one thing or about nothing in particular. */
-const WANT: Record<Want, [title: string, question: (thing?: string) => string]> = {
-  repair: ["a repair", (thing) => (thing ? `Can you help us with service for ${thing}?` : "Can you help us with service or a repair?")],
-  jobs: ["jobs", () => "Are you hiring on Guam?"],
-  parts: ["parts", (thing) => `Do you have parts${thing ? ` for ${thing}` : ""} on Guam?`],
-  delivery: ["delivery", (thing) => `Can you deliver ${thing ?? "to us"} on Guam?`],
-  // The label decides the dose, so the site never does.
-  mix: ["using it", (thing) => (thing ? `What does the label say about using ${thing}?` : "How do we find the directions for a product?")],
-  price: ["prices", (thing) => (thing ? `What is the price of ${thing}?` : "Can you send us prices?")],
-};
-/** What needs service, in the buyer's kitchen. */
-const OURS: Record<string, string> = { dishmachines: "our dish machine", "hand-care": "our dispenser", aquanomic: "our laundry equipment", filtration: "our water filter" };
 const SILVER: [string, string] = ["Label says", "Ultra San™ is not for silver or silver plate."];
 
-export function askAboutProduct(p: Product, found: Found | null): AskAbout {
-  const asked = found?.asked;
-  const base: [string, string][] = [[p.program ? "Program" : "Product", p.name]];
-  const looking: [string, string][] = asked && !same(asked, p.name) ? [["Looking for", asked]] : [];
+/** The model or product inside this row that was typed out, longest first: ES-2000HT before ES-2000. */
+function named(p: Product, typed: string): string | undefined {
+  const names = [...(p.models ?? []), ...(p.names ?? [])].sort((a, b) => b.length - a.length);
+  const flat = (text: string) => plain(text).replace(/ /g, "");
+  const said = typed.toLowerCase();
+  return names.find((name) => new RegExp(String.raw`(?<![a-z\d])${[...flat(name)].join("[^a-z\\d]*")}(?![a-z\d])`).test(said.replace(/[™®]/g, "")));
+}
 
-  if (found?.silver) {
-    return {
-      title: "Ask about silver",
-      about: [...looking, SILVER],
-      question: /\bsilver power\b/i.test(asked ?? "")
-        ? "Is Solid Silver Power available on Guam?"
-        : `Which ${/saniti|chlorine|bleach|ultra|oasis|quat/i.test(asked ?? "") ? "sanitizer" : "product"} do you have on Guam that is safe on silver?`,
-    };
-  }
-  // A size this isn't listed in goes in the message as typed, and no listed pack goes with it.
-  const other = notListed(p, found);
-  if (other) {
-    return {
-      title: `Ask about ${p.inAsk ?? p.name}`,
-      about: [...looking, ...base, ["Size", `${other} (not on the list)`], ...caution(p)],
-      question: `Can we get ${p.inAsk ?? p.name} in that size on Guam?`,
-    };
-  }
-  if (found?.heat) {
-    return { title: "Ask about high-temp machines", about: [...looking, ...base], question: "What do we need for a high-temp dish machine?" };
-  }
+/** Words of what was typed that this sheet doesn't already say. */
+function leftOver(typed: string, says: string, { size, code, count }: { size?: boolean; code?: string; count?: string }): string[] {
+  let rest = typed;
+  if (count) rest = rest.replace(count, " ");
+  if (code) rest = rest.replace(new RegExp(`#?${[...code.replace(/\D/g, "")].join("[\\s-]?")}`), " ");
+  if (size) rest = sized(rest).rest;
+  const words = plain(rest).split(" ").filter((w) => w && !FILLER.has(w));
+  const printed = plain(says).split(" ");
+  // "es2000" is ES-2000.
+  if (words.join("") === plain(says.split("\n")[0]!).replace(/ /g, "")) return [];
+  return words.filter((w) => !printed.some((t) => t === w || single(t) === single(w)));
+}
 
+function plainQuestion(p: Product, name?: string): string {
+  if (name) {
+    const model = p.models?.includes(name);
+    return p.program ? `Do you run ${name} on Guam, and what does it cost?` : `Is ${model ? "the " : ""}${name} available on Guam, and what does it cost?`;
+  }
+  if (p.program) return p.program.replace(/\?$/, ", and what does it cost?");
+  if (p.models) return `Which ${p.inAsk} do you have on Guam, and what do they cost?`;
+  if (p.inAsk) return `What do you have on Guam for ${p.inAsk}, and what does it cost?`;
+  return `${p.be ?? "Is"} ${p.name} available on Guam, and what ${p.be?.startsWith("Are") ? "do they" : "does it"} cost?`;
+}
+
+export function askAboutProduct(p: Product, typed = "", found: Found | null = null): AskAbout {
+  const name = named(p, typed);
   const packs = (p.packs ?? []).map(packLabel);
   const pack = found ? packOf(p, found) : undefined;
-  const one: [string, string][] = packs.length === 1 ? [["Pack", packs[0]!]] : [];
-  const pick = packs.length > 1 ? { ...PACK, options: [...packs, NOT_SURE], chosen: pack && packLabel(pack) } : undefined;
+  const count = typed.match(QUANTITY)?.length === 1 ? typed.match(QUANTITY)![0].replace(/\s+of$/i, "") : undefined;
+  const says = [name ?? p.name, p.name, name && p.names?.includes(name) ? "" : (p.inAsk ?? ""), p.reg ?? ""].join("\n");
+  // The code printed for two things isn't beside either pack, so it gets a line of its own.
+  const shared = !!pack && !!found?.codes.includes(SHARED_CODE.code) && SHARED_CODE.items.some((i) => i.id === p.id);
+  const left = typed ? leftOver(typed, `${says}\n${pack?.size ?? ""}`, { size: !!pack && !!found?.size, code: shared ? SHARED_CODE.code : pack?.code, count }) : [];
+  const own = left.length > 0;
+  const reg = p.reg && /1677/.test(typed) ? [["EPA Reg. No.", p.reg.replace(/^.*\s/, "")] as [string, string]] : [];
 
-  const name = asked && named(p, asked);
-  if (found?.wants) {
-    const [title, question] = WANT[found.wants];
-    // "Dish machine lease price" is about the lease.
-    if (!/\b(?:rent|leas)/i.test(asked ?? "")) {
-      return {
-        title: `Ask about ${title}`,
-        about: [...looking, ...base, ...one, ...caution(p)],
-        question: question(found.wants === "repair" ? (OURS[p.id] ?? p.name) : name || p.inAsk || p.name),
-        pick,
-      };
-    }
-  }
-  if (name) {
-    const type = /\b(?:rent|leas)/i.test(asked) ? `Can we ${/rent/i.test(asked) ? "rent or lease" : "lease"} the ${name} on Guam?` : undefined;
-    return {
-      title: `Ask about ${name}`,
-      about: [...(same(asked, name) ? [] : looking), ...base, ...(p.models?.includes(name) ? [["Model", name] as [string, string]] : []), ...caution(p)],
-      question: type ?? (p.program ? `Do you run ${name} on Guam?` : `Is ${p.models?.includes(name) ? "the " : ""}${name} available on Guam?`),
-    };
-  }
-
-  const fit = asked && !same(asked, p.name) ? ASKED[p.id]?.find(([words]) => words.test(asked)) : undefined;
-  if (fit) {
-    const title = fit[1](asked!);
-    return { title: `Ask about ${title}`, about: [...looking, ...base, ...one, ...caution(p)], question: fit[2](asked!), pick };
-  }
   return {
-    title: `Ask about ${p.inAsk ?? p.name}`,
-    about: [...looking, ...base, ...one, ...caution(p)],
-    question: p.program ?? (p.models ? `Which ${p.inAsk} do you have on Guam?` : p.inAsk ? `What do you have on Guam for ${p.inAsk}?` : `${p.be ?? "Is"} ${p.name} available on Guam?`),
-    pick,
+    title: `Ask about ${name ?? p.inAsk ?? p.name}`,
+    about: [
+      [p.program ? "Program" : "Product", name && p.names?.includes(name) && !p.name.includes(name) ? `${name} (${p.name})` : p.name],
+      ...(name && p.models?.includes(name) ? [["Model", name] as [string, string]] : []),
+      ...reg,
+      ...(shared && !pack.code ? [["Code", SHARED_CODE.code] as [string, string]] : []),
+      ...(count && !own ? [["How many", count] as [string, string]] : []),
+      ...(packs.length === 1 && (!found?.size || pack) ? [["Pack", packs[0]!] as [string, string]] : []),
+      ...caution(p),
+      ...(found?.needs.includes("silver") && p.id !== "ultra-san" ? [SILVER] : []),
+    ],
+    // A size that isn't on the list stays in the buyer's words, with no listed pack beside it.
+    pick: packs.length > 1 && (!found?.size || pack || !own) ? { ...PACK, options: [...packs, NOT_SURE], chosen: pack && packLabel(pack) } : undefined,
+    question: own ? asTyped(typed) : plainQuestion(p, name),
   };
 }
 
 /** One code, two things: the buyer says which. */
-export const askAboutSharedCode = (): AskAbout => ({
+export const askAboutSharedCode = (typed: string): AskAbout => ({
   title: `Ask about ${SHARED_CODE.code}`,
   about: [["Code", SHARED_CODE.code]],
   pick: { label: "Which one do you mean?", row: "Item", options: [...SHARED_CODE.items.map((i) => i.label), NOT_SURE] },
-  question: `Is ${SHARED_CODE.code} available on Guam?`,
+  question: leftOver(typed, "", { code: SHARED_CODE.code }).length > 0 ? asTyped(typed) : `Is ${SHARED_CODE.code} available on Guam, and what does it cost?`,
 });
 
-export function askAboutStrips(asked = "", silver = false): AskAbout {
-  const chlorine = /chlor|bleach|dish|low|ultra/i.test(asked);
-  const quat = /quat|third|3|sink|oasis|qt/i.test(asked);
-  const kind = chlorine === quat ? "" : chlorine ? "chlorine " : "quat ";
-  return {
-    title: `Ask about ${kind}test strips`,
-    about: [["Looking for", asked || "Test strips"], ...(silver ? [SILVER] : [])],
-    line: { label: "Sanitizer you use (optional)", row: "We use", value: "" },
-    question: `Which ${kind}test strips fit our sanitizer?`,
-  };
-}
-
-export const askAboutMissing = (asked: string, wants?: Want): AskAbout => ({
-  title: wants ? `Ask about ${WANT[wants][0]}` : "Ask about this",
-  about: [["Looking for", asked]],
-  question: wants ? WANT[wants][1]() : "Do you have this on Guam, or something like it?",
+export const askAboutStrips = (typed: string): AskAbout => ({
+  title: "Ask about test strips",
+  about: [["About", "Test strips"]],
+  line: { label: "Sanitizer you use (optional)", row: "We use" },
+  question: leftOver(typed, "test strips", {}).length > 0 ? asTyped(typed) : "Which test strips fit our sanitizer, and what do they cost?",
 });
+
+/** Their words, and nothing else. */
+export const askAnything = (typed = ""): AskAbout => ({ title: "Ask a question", about: [], question: typed && asTyped(typed) });
 
 export const askAboutPad = (pad: Pad): AskAbout => ({
   title: `Ask about ${pad.inAsk}`,
@@ -218,23 +131,22 @@ export const askAboutPad = (pad: Pad): AskAbout => ({
   question: `What do you have on Guam for ${pad.inAsk}?`,
 });
 
-export const askAboutReading = (test: StripTest, reading: Reading): AskAbout => ({
+/** The chart has six numbers and a kit can show others, so only the cook can say what it read. */
+export const askAboutReading = (test: StripTest): AskAbout => ({
   title: "Ask about this reading",
   about: [
     ["Test", `${test.place}, ${test.strip.toLowerCase()}`],
     ["Product", test.product],
     ["Label says", test.caution],
   ],
-  // The chart has six numbers and a kit can show others, so the real one goes in the message.
   line: {
     label: "What your kit read, ppm",
     row: "Reading",
-    value: amount(reading).replace(/\s*ppm$/, ""),
-    hint: "Change it if your kit gave another number.",
+    hint: "Between two numbers? Type both.",
     unit: "ppm",
     required: true,
   },
-  question: reading.out ? "Can you help us fix this reading?" : "Is this reading right for our setup?",
+  question: "Can you help with this reading?",
 });
 
 /** The message as the office would get it. */

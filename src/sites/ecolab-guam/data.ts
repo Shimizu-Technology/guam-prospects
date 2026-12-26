@@ -40,6 +40,8 @@ export interface StripTest {
   product: string;
   /** The product’s name as the kitchen says it, for the answer itself. */
   short: string;
+  /** Where that product is used, in as few words as fit beside the strip. */
+  machine: string;
   /** Where that product is used and its limits, read straight after its name. */
   where: string;
   reg: string;
@@ -55,6 +57,7 @@ export interface StripTest {
 export const amount = (r: Reading) => `${r.past ? `${r.past}\u00a0` : ""}${r.mark}\u00a0ppm`;
 
 const ASK_FIRST = "Ask your manager or call before using those dishes.";
+export const WET = "Keep dishes fully immersed in the sanitizer for at least 1 minute."; // f16
 const DRY = "Let dishes air dry, or rinse them with drinking water."; // f15
 export const FRESH = "Mix a fresh sink as soon as the water is dirty or diluted."; // f16
 export const NOT_ENOUGH =
@@ -71,6 +74,7 @@ export const TESTS: Record<TestId, StripTest> = {
     strip: "Chlorine strip",
     product: "Ultra San™",
     short: "Ultra San™",
+    machine: "low-temp dish machine",
     where: "in a low-temp dish machine with an automatic dispensing system. Don’t use it on silver or silver plate.",
     reg: "Reg. No. 1677-52",
     note: "High-temp machines sanitize with heat, so this check isn’t for them.",
@@ -93,18 +97,20 @@ export const TESTS: Record<TestId, StripTest> = {
     strip: "Quat strip",
     product: "Oasis™ 146 Multi-Quat Sanitizer",
     short: "Oasis™ 146",
+    machine: "third sink",
     where: "in the third sink, after dishes are washed and rinsed. For water up to 500 ppm hardness.",
     reg: "Reg. No. 1677-198",
+    note: FRESH,
     // Under 200 needs a fresh sink, 200 to 400 is all handled the same way, and past 400 is over the label.
     between: "Between two numbers? Tap the lower one. Past 400? Tap Over 400.",
     caution: "At 200 to 400 ppm, for water up to 500 ppm hardness.",
     readings: [
-      { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "150", past: "Under", color: "#D6B747", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "150", word: "aim for 200", color: "#A9B25A", ink: "dark", act: "Stop and mix a fresh sink at 200.", why: `${NOT_ENOUGH} Test the new sink. ${ASK_FIRST}`, out: true },
-      { mark: "200", word: "in range", color: "#7CA875", ink: "dark", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH}` },
-      { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: "Keep dishes in it for at least 1 minute.", why: `Then drain and air dry. No rinse. ${FRESH} 400 is the highest the label allows.` },
-      { mark: "400", past: "Over", color: "#14434C", ink: "light", act: "Stop and mix a fresh sink at 200.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "0", color: "#F3B63F", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "150", past: "Under", color: "#D6B747", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `This is below the label’s range. Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "150", word: "aim for 200", color: "#A9B25A", ink: "dark", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `${NOT_ENOUGH} Test the new sink. ${ASK_FIRST}`, out: true },
+      { mark: "200", word: "in range", color: "#7CA875", ink: "dark", act: WET, why: `Drain thoroughly and air dry. No rinse. ${FRESH}` },
+      { mark: "400", word: "highest", color: "#2B7063", ink: "light", act: WET, why: `Drain thoroughly and air dry. No rinse. ${FRESH} 400 is the highest the label allows.` },
+      { mark: "400", past: "Over", color: "#14434C", ink: "light", act: "Stop and prepare fresh sanitizer at 200\u00a0ppm.", why: `The label’s highest is 400. Test the new sink. ${ASK_FIRST}`, out: true },
     ],
   },
 };

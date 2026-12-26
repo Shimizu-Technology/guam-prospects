@@ -1,446 +1,649 @@
-// The product search, one search at a time: what it finds, in order, and the message the first answer would send.
+// The product search: what it finds, what it says first, and that the message keeps every word.
 // Run: npm run test:ecolab
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PADS, PRODUCTS, SHARED_CODE, TESTS } from "./data.ts";
 import { find, packOf } from "./find.ts";
 import * as ask from "./questions.ts";
+import { REAL_WORDS } from "./real-words.ts";
+import { respell } from "./spelling.ts";
 
 const FROM = "Test Kitchen · 555-0100";
-const NOTHING = "Do you have this on Guam, or something like it?";
+const HELP = "Can you help with this?";
+const SKIPPED = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello".split(" "));
 
-/** The first Ask button on the page for what was typed, filled in the way it opens. */
-function answer(typed) {
+/** Every sheet the page can open for what was typed, filled in the way it opens. */
+function sheets(typed) {
   const found = find(typed);
   assert.ok(found, `"${typed}" should not show everything`);
-  const about = found.shared
-    ? ask.askAboutSharedCode()
-    : found.strips
-      ? ask.askAboutStrips(found.asked, found.silver)
-      : found.rows[0]
-        ? ask.askAboutProduct(found.rows[0], found)
-        : ask.askAboutMissing(typed, found.wants);
-  const message = ask.messageFor(about, { pick: about.pick && (about.pick.chosen ?? ask.NOT_SURE), line: about.line?.value, question: about.question, from: FROM });
-  return { found, about, message, rows: [...(found.strips ? ["strips"] : []), ...found.rows.map((p) => p.id)] };
+  const all = [
+    ...(found.shared ? [["shared", ask.askAboutSharedCode(typed)]] : []),
+    ...(found.strips ? [["strips", ask.askAboutStrips(typed)]] : []),
+    ...found.rows.map((p) => [p.id, ask.askAboutProduct(p, typed, found)]),
+    ["own words", ask.askAnything(typed)],
+  ];
+  return { found, all: all.map(([id, about]) => ({ id, about, message: messageOf(about) })) };
 }
+const messageOf = (about, line = "") => ask.messageFor(about, { pick: about.pick && (about.pick.chosen ?? ask.NOT_SURE), line, question: about.question, from: FROM });
+const rowsOf = (found) => [found.shared && "shared", found.strips && "strips", ...found.rows.map((p) => p.id)].filter(Boolean);
 
-/** True of every message, whatever was typed. */
-function wellFormed({ found, about, message }, typed) {
-  assert.match(about.question, /^(?:[A-Z]|\d).*[?.]$/, `${typed}: the question is a whole sentence`);
-  assert.ok(!/undefined|null|\bWe use: *\n/.test(message), `${typed}: nothing half filled in\n${message}`);
-  const first = found.shared || found.strips ? undefined : found.rows[0];
-  if (first?.caution && !found.silver) assert.ok(message.includes(first.caution.join(": ")), `${typed}: keeps the limit\n${message}`);
-  // What they typed is in the message, or it is exactly the thing the message names.
-  const words = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
-  assert.ok(words(message).includes(words(typed)) || found.asked || found.code, `${typed}: keeps what was typed\n${message}`);
+const words = (text) =>
+  text
+    .toLowerCase()
+    .replace(/[™®©'’]/g, "")
+    .replace(/\b(?:gallons?|gals?|g)\b|(?<=\d)(?:gallons?|gal|g)\b/g, " gal ")
+    .replace(/\b(?:ounces?|oz)\b|(?<=\d)(?:ounces?|oz)\b/g, " oz ")
+    .replace(/\b(?:liters?|l)\b|(?<=\d)(?:liters?|l)\b/g, " l ")
+    .replace(/×/g, "x")
+    .replace(/(?<=\d)x(?=\d)/g, " x ")
+    .split(/[^a-z0-9.]+/)
+    .map((w) => w.replace(/^\.|\.$/g, ""))
+    .filter(Boolean);
+
+/** What holds for every sheet, whatever was typed. */
+function honest(typed) {
+  const { found, all } = sheets(typed);
+  for (const { id, about, message } of all) {
+    const where = `"${typed}", ${id}\n${message}`;
+    if (about.question !== typed && about.question !== `${typed}\n${HELP}`) {
+      // One plain question, and nothing typed is missing from the sheet.
+      assert.match(about.question, /^[A-Z][^?\n]*\?$/, where);
+      const says = words(message);
+      const flat = message.toLowerCase().replace(/[^a-z0-9]/g, "");
+      for (const w of words(typed)) assert.ok(SKIPPED.has(w) || says.includes(w) || says.includes(w.replace(/s$/, "")) || says.includes(w.replace(/es$/, "")) || says.includes(`${w}s`) || (/\d/.test(typed) && flat.includes(w.replace(/\W/g, ""))) || flat.includes(typed.toLowerCase().replace(/[^a-z0-9]/g, "")), `lost "${w}" from ${where}`);
+    }
+    assert.doesNotMatch(message, /Looking for:|undefined|null|We use: *\n/, where);
+    const p = PRODUCTS.find((x) => x.id === id);
+    if (p) {
+      assert.ok(message.includes(p.name), where);
+      if (p.caution) assert.ok(message.includes(p.caution.join(": ")), `keeps the limit: ${where}`);
+    } else if (id === "own words") assert.equal(message, `${about.question}\n\n${FROM}`);
+  }
+  return { found, all };
 }
 
 const table = (text) => text.trim().split("\n").map((line) => line.split("|").map((cell) => cell.trim()));
 
-/* typed | what it finds, in order | what the message has to say */
-const SEARCHES = table(`
-silver | hand-dishwashing | Ultra San™ is not for silver or silver plate ; safe on silver?
-silver plate | hand-dishwashing | Looking for: silver plate ; Ultra San™ is not for silver or silver plate
-silver sanitizer | hand-dishwashing | Ultra San™ is not for silver or silver plate ; Which sanitizer do you have on Guam that is safe on silver?
-chlorine for silver | hand-dishwashing | Ultra San™ is not for silver or silver plate ; Which sanitizer
-silverware | hand-dishwashing | Ultra San™ is not for silver or silver plate
-leasing | dishmachines | Can we lease a dish machine on Guam?
-lease | dishmachines | Can we lease a dish machine on Guam?
-rental | dishmachines | Can we rent or lease a dish machine on Guam?
-rent a dishwasher | dishmachines | Can we rent or lease a dish machine on Guam?
-training | dishmachines | Do you offer dishwashing training for staff on Guam?
-staff training | dishmachines | Do you offer dishwashing training for staff on Guam?
-omega 5 | dishmachines | Model: Omega 5 ; Is the Omega 5 available on Guam?
-es-2000 | dishmachines | Model: ES-2000 ; Is the ES-2000 available on Guam?
-ES2000HT | dishmachines | Model: ES-2000HT ; Is the ES-2000HT available on Guam?
-es 2000 ht | dishmachines | Is the ES-2000HT available on Guam?
-soap dispenser | hand-care | Which soap dispensers do you have on Guam?
-touchless dispenser | hand-care | Which touch-free dispensers do you have on Guam?
-touchless soap dispenser | hand-care | touchless soap dispenser ; Which touch-free dispensers do you have on Guam?
-hand sanitizer dispenser | hand-care | Which hand sanitizer dispensers do you have on Guam?
-solid power | solid-power-xl | Is Solid Power™ XL available on Guam?
-no rinse sanitizer | oasis-146 | Oasis™ 146 Multi-Quat Sanitizer
-fruit flies | pest-elimination | We need help with fruit flies.
-small flies | pest-elimination | We need help with small flies.
-hotel | aquanomic, pest-elimination | Which laundry detergents do you have on Guam for a hotel?
-hotel laundry | aquanomic, stainblaster | Which laundry detergents do you have on Guam for a hotel?
-dish soap | hand-dishwashing | Which dish soaps do you have on Guam?
-towels | blue-towel | Wet Wipe Blue Towel ; Pack: 150 per pack (6111-01-00)
-towel | blue-towel | Looking for: towel
-dish machine | dishmachines, ultra-san, smartpower, solid-power-xl | Which dish machines do you have on Guam?
-dishwasher | dishmachines, ultra-san, smartpower, solid-power-xl | Which dish machines do you have on Guam?
-dish machine strips | strips | Looking for: dish machine strips ; Which chlorine test strips fit our sanitizer?
-quat strips | strips | Which quat test strips fit our sanitizer?
-chlorine test strips | strips | Which chlorine test strips fit our sanitizer?
-test strips | strips | Which test strips fit our sanitizer?
-hands | hand-care | What do you have on Guam for hand soap and sanitizer?
-bleach | ultra-san | Not for silver or silver plate
-chlorine | ultra-san | Not for silver or silver plate
-lime | hand-dishwashing | Which delimers do you have on Guam?
-degreaser | orange-force | Which degreasers do you have on Guam?
-sanitizer | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Looking for: sanitizer
-detergent | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic | Which dish machine detergents do you have on Guam?
-quat | oasis-146 | for water up to 500 ppm hardness
-third sink | oasis-146 | for water up to 500 ppm hardness
-3 compartment sink | oasis-146, hand-dishwashing | Looking for: 3 compartment sink
-floor cleaner | floor-care | Which floor cleaners do you have on Guam?
-toilet | restrooms | What do you have on Guam for cleaning toilets?
-hand soap | hand-care | Which hand soaps do you have on Guam?
-hand sanitizer | hand-care | Which hand sanitizers do you have on Guam?
-bar glass | bar-glass | Pack: 2 × 64 oz (6102322)
-bar mats | bar-mat | Interlocking Bar Mat and Strips
-water filter | filtration | Which water filters do you have on Guam?
-stainless | stainless | Pack: 12 × 17 oz (6100467)
-laundry detergent | aquanomic | Which laundry detergents do you have on Guam?
-stain remover | stainblaster | Which stain removers do you have on Guam?
-sunscreen | stainblaster | Which stain removers do you have on Guam for sunscreen?
-roaches | pest-elimination | We need help with roaches.
-bed bugs | pest-elimination | We need help with bed bugs.
-rats | pest-elimination | We need help with rats.
-ipis | pest-elimination | We need help with ipis.
-wipes | dry-wipe, blue-towel | Disposable Dry Wipe Cleaning System
-high temp dishwasher | dishmachines | Which high-temp dish machines do you have on Guam?
-undercounter dishwasher | dishmachines | Which undercounter dish machines do you have on Guam?
-lease es-4000 | dishmachines | Can we lease the ES-4000 on Guam?
-rinse aid | smartpower, solid-power-xl | Which rinse additives do you have on Guam?
-low temp sanitizer | ultra-san | Not for silver or silver plate
-clorine | ultra-san | Looking for: chlorine
-sanitiser | ultra-san, oasis-146, sink-surface, smartpower, hand-care | sanitiser
-cockroches | pest-elimination | cockroach
-oas | oasis-146, orange-force | Oasis™ 146 Multi-Quat Sanitizer
-pest eli | pest-elimination | Do you run this on Guam?
-oasis 146 1 gal | oasis-146 | Pack: 4 × 1 gal (6117781)
-5 gal | ultra-san | Looking for: 5 gal ; Pack: 5 gal (6113961)
-61177 | oasis-146 | Oasis™ 146 Multi-Quat Sanitizer
-6102047 | sink-surface, dry-wipe | Code: 6102047 ; Item: Not sure yet
-ant | pest-elimination | We need help with ants.
-ants | pest-elimination | We need help with ants.
-bar | bar-glass, bar-mat, filtration | Liquid Bar Glass Detergent
-stain | stainblaster | Which stain removers do you have on Guam?
-strip | strips, bar-mat | Which test strips fit our sanitizer?
-grease | orange-force | Which degreasers do you have on Guam?
-hard water | hand-dishwashing | Which delimers do you have on Guam for hard water scale?
-calcium | hand-dishwashing | Which delimers do you have on Guam for hard water scale?
-scale | hand-dishwashing | Which delimers do you have on Guam?
-hand soap dispenser | hand-care | Which soap dispensers do you have on Guam?
-cockroaches | pest-elimination | We need help with cockroaches.
-termites | pest-elimination | We need help with termites.
-daga | pest-elimination | We need help with daga.
-langaw | pest-elimination | We need help with langaw.
-langgam | pest-elimination | We need help with langgam.
-pest control | pest-elimination | Do you run pest control on Guam?
-comfort room | restrooms | What do you have on Guam for restrooms?
-cr | restrooms | What do you have on Guam for restrooms?
-ice | filtration | Which water filters do you have on Guam for ice?
-qt-40 | strips | Which quat test strips fit our sanitizer?
-1677-52 | ultra-san | Looking for: 1677-52 ; Not for silver or silver plate
-EPA 1677-198 | oasis-146 | Looking for: EPA 1677-198
-1677-260 | sink-surface | Hard, nonporous food-contact surfaces.
-bleech | ultra-san | Not for silver or silver plate
-santizer | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Not for silver or silver plate
-dishwahser | dishmachines, ultra-san, smartpower, solid-power-xl | Which dish machines do you have on Guam?
-loundry | aquanomic, stainblaster | Which laundry detergents do you have on Guam?
-stianless | stainless | Pack: 12 × 17 oz (6100467)
-cokroach | pest-elimination | We need help with cockroaches.
-92972 | bar-mat | Interlocking Bar Mat and Strips
-glass washer | dishmachines | Which glasswashers do you have on Guam?
-lime away | hand-dishwashing | Is Lime-A-Way available on Guam?
-kitchen degreaser | orange-force | Which degreasers do you have on Guam?
-bathroom soap | hand-care | Which hand soaps do you have on Guam?
-sanitizer for cutting boards | sink-surface | Hard, nonporous food-contact surfaces.
-bar sink sanitizer | oasis-146 | for water up to 500 ppm hardness
-rinse agent | smartpower, solid-power-xl | Which rinse additives do you have on Guam?
-descale dishwasher | hand-dishwashing | Which delimers do you have on Guam?
-mop heads | floor-care | Which floor cleaning tools do you have on Guam?
-mop bucket | floor-care, oasis-146 | Which floor cleaning tools do you have on Guam?
-hotel bed bugs | pest-elimination | We need help with bed bugs.
-detergent for dishwasher | smartpower, solid-power-xl | Which dish machine detergents do you have on Guam?
-oasis 137 2.5 gal | orange-force | Pack: 1 × 2.5 gal (6114559)
-64 oz | oasis-146, bar-glass | Pack: 6 × 64 oz (6102194)
-bar rags | blue-towel | Which cleaning cloths do you have on Guam?
-foaming soap | hand-care | Which hand soaps do you have on Guam?
-high temp dish machine detergent | smartpower, solid-power-xl | Which dish machine detergents do you have on Guam?
-beer glass soap | bar-glass | Which bar glass detergents do you have on Guam?
-bed bug treatment | pest-elimination | We need help with bed bugs.
-rat traps | pest-elimination | We need help with rats.
-cockroach spray | pest-elimination | We need help with cockroaches.
-bathroom floor cleaner | floor-care, restrooms | Which floor cleaners do you have on Guam?
-stainless steel sink cleaner | stainless | Pack: 12 × 17 oz (6100467)
-coffee stains | stainblaster | Which stain removers do you have on Guam?
-alcohol gel | hand-care | Which hand sanitizers do you have on Guam?
-sanitizing solution | ultra-san, oasis-146, sink-surface | Not for silver or silver plate
-dish pit soap | hand-dishwashing | Which dish soaps do you have on Guam?
-rat poison | pest-elimination | We need help with rats.
-used dishwasher | dishmachines, ultra-san, smartpower, solid-power-xl | Looking for: used dishwasher
-automatic hand sanitizer | hand-care | Which touch-free dispensers do you have on Guam?
-silver polish | hand-dishwashing | Ultra San™ is not for silver or silver plate
-pot and pan detergent | hand-dishwashing | Which dish detergents do you have on Guam?
-wet wipes | blue-towel | Is the Wet Wipe Blue Towel available on Guam?
-drain flies | pest-elimination | We need help with drain flies.
-drinking water | filtration | What do you have on Guam for water filtration?
-grease remover spray | orange-force | Which degreasers do you have on Guam?
-bar strips | bar-mat | Which bar mat strips do you have on Guam?
-scale in dishwasher | hand-dishwashing | Which delimers do you have on Guam?
-bar soap | hand-care | Which hand soaps do you have on Guam?
-laundry stain spray | stainblaster | Which stain removers do you have on Guam?
-german cockroach | pest-elimination | We need help with cockroaches.
-beer tap mat | bar-mat | Which bar mats do you have on Guam?
-water filter for ice machine | filtration | Which water filters do you have on Guam for ice?
-silver dip | hand-dishwashing | Ultra San™ is not for silver or silver plate
-dish machine lease price | dishmachines | Can we lease a dish machine on Guam?
-soap for hands | hand-care | Which hand soaps do you have on Guam?
-flies in kitchen | pest-elimination | We need help with flies.
-sanitizer 2.5 gallon | oasis-146, sink-surface | Pack: 1 × 2.5 gal (6100536)
-smartpower tsc | dishmachines | Is the SMARTPOWER TSC available on Guam?
-sanitizer test papers | strips | Which test strips fit our sanitizer?
-countertop spray | sink-surface | Hard, nonporous food-contact surfaces.
-delime | hand-dishwashing | Which delimers do you have on Guam?
-filter cartridge | filtration | Which water filters do you have on Guam?
-omega | dishmachines | Is the Omega 5 available on Guam?
-6102047 canisters | dry-wipe | Pack: 6 empty canisters
+/* typed | what is said first | what it finds, in order */
+const KITCHEN = table(`
+silver | silver | hand-dishwashing
+silver plate | silver | hand-dishwashing
+silver sanitizer | silver | hand-dishwashing
+chlorine for silver | silver | hand-dishwashing
+silverware | silver | hand-dishwashing
+leasing | - | dishmachines
+lease | - | dishmachines
+rental | - | dishmachines
+rent a dishwasher | - | dishmachines
+training | - | dishmachines
+staff training | - | dishmachines
+omega 5 | - | dishmachines
+es-2000 | - | dishmachines
+ES2000HT | - | dishmachines
+es 2000 ht | - | dishmachines
+soap dispenser | - | hand-care
+touchless dispenser | - | hand-care
+touchless soap dispenser | - | hand-care
+hand sanitizer dispenser | - | hand-care
+solid power | - | solid-power-xl
+no rinse sanitizer | - | oasis-146
+fruit flies | - | pest-elimination
+small flies | - | pest-elimination
+hotel | - | aquanomic, pest-elimination
+hotel laundry | - | aquanomic, stainblaster
+dish soap | - | hand-dishwashing
+towels | - | blue-towel
+towel | - | blue-towel
+dish machine | - | dishmachines, ultra-san, smartpower, solid-power-xl
+dishwasher | - | dishmachines, ultra-san, smartpower, solid-power-xl
+dish machine strips | - | strips
+quat strips | - | strips
+chlorine test strips | - | strips
+test strips | - | strips
+hands | - | hand-care
+bleach | - | ultra-san
+chlorine | - | ultra-san
+lime | - | hand-dishwashing
+degreaser | - | orange-force
+sanitizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+detergent | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic
+quat | - | oasis-146
+third sink | - | oasis-146
+3 compartment sink | - | oasis-146, hand-dishwashing
+floor cleaner | - | floor-care
+toilet | - | restrooms
+hand soap | - | hand-care
+hand sanitizer | - | hand-care
+bar glass | - | bar-glass
+bar mats | - | bar-mat
+water filter | - | filtration
+stainless | - | stainless
+laundry detergent | - | aquanomic
+stain remover | - | stainblaster
+sunscreen | - | stainblaster
+roaches | - | pest-elimination
+bed bugs | - | pest-elimination
+rats | - | pest-elimination
+ipis | - | pest-elimination
+wipes | - | dry-wipe, blue-towel
+high temp dishwasher | - | dishmachines
+undercounter dishwasher | - | dishmachines
+lease es-4000 | - | dishmachines
+rinse aid | - | smartpower, solid-power-xl
+low temp sanitizer | - | ultra-san
+clorine | - | ultra-san
+sanitiser | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+cockroches | - | pest-elimination
+oas | - | oasis-146, orange-force
+pest eli | - | pest-elimination
+oasis 146 1 gal | - | oasis-146
+5 gal | - | ultra-san
+61177 | - | oasis-146
+6102047 | - | shared, sink-surface, dry-wipe
+ant | - | pest-elimination
+ants | - | pest-elimination
+bar | - | bar-glass, bar-mat, filtration
+stain | - | stainblaster
+strip | - | strips, bar-mat
+grease | - | orange-force
+hard water | - | hand-dishwashing
+calcium | - | hand-dishwashing
+scale | - | hand-dishwashing
+hand soap dispenser | - | hand-care
+cockroaches | - | pest-elimination
+termites | - | pest-elimination
+daga | - | pest-elimination
+langaw | - | pest-elimination
+langgam | - | pest-elimination
+pest control | - | pest-elimination
+comfort room | - | restrooms
+cr | - | restrooms
+ice | - | filtration
+qt-40 | - | strips
+1677-52 | - | ultra-san
+EPA 1677-198 | - | oasis-146
+1677-260 | - | sink-surface
+bleech | - | ultra-san
+santizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+dishwahser | - | dishmachines, ultra-san, smartpower, solid-power-xl
+loundry | - | aquanomic, stainblaster
+stianless | - | stainless
+cokroach | - | pest-elimination
+92972 | - | bar-mat
+glass washer | - | dishmachines
+lime away | - | hand-dishwashing
+kitchen degreaser | - | orange-force
+bathroom soap | - | hand-care
+sanitizer for cutting boards | - | sink-surface
+bar sink sanitizer | - | oasis-146
+rinse agent | - | smartpower, solid-power-xl
+descale dishwasher | - | hand-dishwashing
+mop heads | - | floor-care
+mop bucket | - | floor-care, oasis-146
+hotel bed bugs | - | pest-elimination
+detergent for dishwasher | - | smartpower, solid-power-xl
+oasis 137 2.5 gal | - | orange-force
+64 oz | - | oasis-146, bar-glass
+bar rags | - | blue-towel
+foaming soap | - | hand-care
+high temp dish machine detergent | - | smartpower, solid-power-xl
+beer glass soap | - | bar-glass
+bed bug treatment | - | pest-elimination
+rat traps | - | pest-elimination
+cockroach spray | - | pest-elimination
+bathroom floor cleaner | - | floor-care, restrooms
+stainless steel sink cleaner | - | stainless
+coffee stains | - | stainblaster
+alcohol gel | - | hand-care
+sanitizing solution | - | ultra-san, oasis-146, sink-surface
+dish pit soap | - | hand-dishwashing
+rat poison | - | pest-elimination
+used dishwasher | - | dishmachines, ultra-san, smartpower, solid-power-xl
+automatic hand sanitizer | - | hand-care
+silver polish | silver | hand-dishwashing
+pot and pan detergent | - | hand-dishwashing
+wet wipes | - | blue-towel
+drain flies | - | pest-elimination
+drinking water | - | filtration
+grease remover spray | - | orange-force
+bar strips | - | bar-mat
+scale in dishwasher | - | hand-dishwashing
+bar soap | - | hand-care
+laundry stain spray | - | stainblaster
+german cockroach | - | pest-elimination
+beer tap mat | - | bar-mat
+water filter for ice machine | - | filtration
+silver dip | silver | hand-dishwashing
+dish machine lease price | - | dishmachines
+soap for hands | - | hand-care
+flies in kitchen | - | pest-elimination
+sanitizer 2.5 gallon | - | oasis-146, sink-surface
+smartpower tsc | - | dishmachines
+sanitizer test papers | - | strips
+countertop spray | - | sink-surface
+delime | - | hand-dishwashing
+filter cartridge | - | filtration
+omega | - | dishmachines
+6102047 canisters | - | dry-wipe
+is ultra san safe on silver | silver | hand-dishwashing, ultra-san
+can i use ultra san on silver | silver | hand-dishwashing, ultra-san
+can i use ultra san on silverware | silver | hand-dishwashing, ultra-san
+Can I use Ultra San on silver plate? | silver | hand-dishwashing, ultra-san
+ultra san silver | silver | hand-dishwashing, ultra-san
+silverware soaking | silver | hand-dishwashing
+silverware presoak | silver | hand-dishwashing
+tarnished silver | silver | hand-dishwashing
+solid silver power | - | hand-dishwashing
+what sanitizer goes in a low temp dishwasher | - | ultra-san
+need chlorine for our low temp machine | - | ultra-san
+we ran out of sanitizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+soap for the dishwasher | - | solid-power-xl, smartpower
+something for ants | - | pest-elimination
+my dishwasher is broken | repair | dishmachines
+dishwasher repair | repair | dishmachines
+service | repair | none
+leak | repair | none
+broken | repair | none
+repair | repair | none
+ulta san | - | ultra-san
+ultra sann | - | ultra-san
+ultra sn | - | ultra-san
+oassis | - | oasis-146, orange-force
+oassi 146 | - | oasis-146
+oais 146 | - | oasis-146
+oais | - | oasis-146, orange-force
+oaisis 146 | - | oasis-146
+smart powr | - | smartpower
+orang force | - | orange-force
+stainles steel | - | stainless
+qaut | - | oasis-146
+blech | - | ultra-san
+blach | - | ultra-san
+rodnts | - | pest-elimination
+rodnt | - | pest-elimination
+bateroom | - | restrooms
+teststrips | - | strips
+sanitizer bucket | - | oasis-146
+where can i get test strips | - | strips
+how many ppm | ranges | none
+drain | - | none
+high temp sanitizer | heat | dishmachines
+bar glass soap | - | bar-glass
+2.5 gallon degreaser | - | orange-force
+es2000ht | - | dishmachines
+uht | - | dishmachines
+CR | - | restrooms
+dishwaser | - | dishmachines, ultra-san, smartpower, solid-power-xl
+cockroch | - | pest-elimination
+6x64 oz | - | oasis-146
+6x64 | - | oasis-146
+2 x 64 oz | - | bar-glass
+2x64 oz | - | bar-glass
+Ultra San 15 gal | - | ultra-san
+12 rolls of 56 wipes | - | dry-wipe
+12 rolls | - | dry-wipe
+56 wipes | - | dry-wipe
+6 empty canisters | - | dry-wipe
+150 per pack | - | blue-towel
+12 x 12 in | - | bar-mat
+12 x 12 | - | bar-mat
+3.5 x 12 | - | bar-mat
+bar mat strips | - | bar-mat
+beer tap | - | bar-mat
+beverage station | - | bar-mat
+wait station | - | bar-mat
+trough | - | bar-mat
+soda | - | filtration
+mixed drinks | - | filtration
+tsc | - | dishmachines
+looking for laundry detergent for our hotel | - | aquanomic
+can i get 4 x 1 gal of oasis 146 | - | oasis-146
+what cleaner is safe on cutting boards | - | sink-surface
+how do i get sunscreen stains out of hotel towels | - | stainblaster
+my dish machine has white scale buildup | - | hand-dishwashing
+our bar glasses are coming out cloudy | - | bar-glass
+can you help with ants | - | pest-elimination
+do you have anything for fruit flies | - | pest-elimination
+what do you have for a 3 compartment sink | - | oasis-146, hand-dishwashing
+we need sanitizer for our low temp dish machine | - | ultra-san
+do you lease undercounter dish machines on guam | - | dishmachines
+we have cockroaches in the kitchen | - | pest-elimination
+do you sell test strips for oasis 146 | - | strips
+we need bleach for the dish machine | - | ultra-san
+need a 5 gallon sanitizer | - | ultra-san
+three bay sink | - | oasis-146, hand-dishwashing
+3rd sink | - | oasis-146
+anay | - | pest-elimination
+surot | - | pest-elimination
+litmus paper | - | strips
+hydrion | - | strips
+lease dish machine | - | dishmachines
+rent dishwasher | - | dishmachines
+chloine | - | ultra-san
+chlorne | - | ultra-san
+sanitzier | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+saniizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+sanitizor | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+limaway | - | hand-dishwashing
+limeway | - | hand-dishwashing
+desclaer | - | hand-dishwashing
+degreser | - | orange-force
+aqunomic | - | aquanomic
+stainblster | - | stainblaster
+smartpwer | - | smartpower
+ultrasna | - | ultra-san
+dispnser | - | hand-care
+exterminater | - | pest-elimination
+pantastc | - | hand-dishwashing
+6102047 sink | - | sink-surface
+2 - 64 oz | - | bar-glass
+4 - 1 gal | - | oasis-146, sink-surface
+15 gallon drums of oasis | - | oasis-146
+Do you carry Oasis in 15-gallon drums? | - | oasis-146
+kitchen roaches | - | pest-elimination
+where do i buy ultra san | - | ultra-san
+our sanitizer dispenser is leaking | repair | none
+do you guys have oasis 146 in the 64 ounce | - | oasis-146
+got rats in the storeroom | - | pest-elimination
+need new mats behind the bar | - | bar-mat
+which soap goes in the third sink | - | oasis-146
+the dish machine wont start | repair | dishmachines
+price of oasis 146 | - | oasis-146
+how much is orange force | - | orange-force
+do you deliver to tumon | delivery | none
+fruit flys at the bar | - | pest-elimination
+hotel linens smell bad | - | aquanomic
+greasy hood vents | - | none
+sanitizer for wiping tables | - | oasis-146, sink-surface
+can i lease a conveyor dishwasher | - | dishmachines
+undercounter machine for a small cafe | - | dishmachines
+quaternary test strips | - | strips
+strips for chlorine | - | strips
+training for new dishwashers | - | dishmachines
+my staff needs dish training | - | dishmachines, hand-dishwashing
+floor cleanr | - | floor-care
+restrom cleaner | - | restrooms
+toilet bowl cleaner refill | - | restrooms
+foam soap for bathrooms | - | hand-care
+hand sanitizer refills | - | hand-care
+touchless soap dispensors | - | hand-care
+blue towels 150 | - | blue-towel
+bar towels | - | blue-towel
+wipes for tables | - | dry-wipe, blue-towel
+stainless polish for fridge | - | stainless
+17 oz stainless cleaner | - | stainless
+12x17 | - | stainless
+32 oz orange force | - | orange-force
+oasis 137 | - | orange-force
+oasis 2.5 | - | oasis-146, orange-force
+sink and surface 2 liter | - | sink-surface
+2L | - | sink-surface
+ultra san 5 gallon bucket | - | ultra-san
+ultra san 1 gallon | - | ultra-san
+aquanomic 2.0 | - | aquanomic
+biocare laundry | - | aquanomic
+stain blaster | - | stainblaster
+makeup stains on sheets | - | stainblaster
+lime scale in dishwasher | - | hand-dishwashing
+limescale | - | hand-dishwashing
+delimer for es-2000 | - | hand-dishwashing
+rinse additve | - | smartpower, solid-power-xl
+solid brillance | - | solid-power-xl
+detergant | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic
+dish detergent for pots and pans | - | hand-dishwashing
+grease on the floor | - | orange-force, floor-care
+termite inspection | - | pest-elimination
+bedbugs in room 12 | - | pest-elimination
+ants in my kitchen and rats too | - | pest-elimination
+better tasting ice | - | filtration
+ice tastes bad | - | filtration
+do you sell gloves | - | none
+pizza oven cleaner | - | none
+are you hiring | jobs | none
+who do i call for service | repair | none
+detergent for es-4000 | - | smartpower, solid-power-xl
+how much oasis per gallon | amount | oasis-146, orange-force
+how to dilute oasis 146 | amount | oasis-146
+mixing ratio for third sink | amount | oasis-146
+how much sanitizer do i use | amount | ultra-san, oasis-146, sink-surface, smartpower, hand-care
+do you have anything for grease on the stove | - | orange-force
+i need soap for the bathroom dispensers | - | hand-care
+our glasses smell like lipstick | - | bar-glass
+roach bait | - | pest-elimination
+steak house needs dish machine | - | dishmachines
+wet wipe towels 150 pack | - | blue-towel
+sanitizer for the bar sink please | - | oasis-146
+what kills listeria | - | none
+restroom supplies for hotel | - | restrooms, aquanomic, pest-elimination
+bleach 5 gal | - | ultra-san
+bleach and test strips | - | strips, ultra-san
+oasis 146, orange force | - | oasis-146, orange-force
+stain remover for blood on sheets | - | stainblaster
+food safe sanitizer | - | ultra-san, oasis-146, sink-surface
+no rinse sanitiser for counters | - | oasis-146
+pot washing soap | - | hand-dishwashing
+presoak for flatware | - | hand-dishwashing
+solid detergent | - | smartpower, solid-power-xl
+high temp dishwasher detergent | - | smartpower, solid-power-xl
+low-temp machine rental | - | dishmachines
+1 gal orange force | - | orange-force
+Aquanomic liquid | - | aquanomic
+pink stains in the toilet | - | restrooms, stainblaster
+water spots on glasses | - | bar-glass
+descale the coffee maker | - | none
+ultrasan 5g | - | ultra-san
+sink sanitizer 64oz | - | oasis-146
+hand soap for kitchen staff | - | hand-care
+moths | - | none
+dispenser for hand soap broken | repair | none
+do you have parts for es-2000 | parts | dishmachines
+quat ppm chart | ranges | oasis-146
+sanitizer log sheet | - | ultra-san, oasis-146, sink-surface
+swimming pool | - | none
+machine leaking under the sink | repair | none
+soft serve machine cleaner | - | none
+beer glass cleaner | - | bar-glass
+deodorizer | - | none
+bed bug spray hotel | - | pest-elimination
+floor mats | - | none
+chafing fuel | - | none
+degreaser spray bottle 32 oz | - | orange-force
+our glasses come out of the bar washer with spots | - | bar-glass
+something to get burnt grease off the flat top | - | orange-force
+flies in the bar drain | - | pest-elimination
+we ran out of sanitizer for the dishwasher can you bring some today | - | ultra-san, smartpower
+rats behind the walk in | - | pest-elimination
+the lady who fills our dispensers hasnt come this month | - | none
+chemical for the 3 comp sink | - | oasis-146
+pot and pan soap 5 gal | - | hand-dishwashing
+the dish machine smells like rotten eggs | - | dishmachines
+does oasis 146 leave a smell on the glasses | - | oasis-146
+Is the ultra san safe for aluminum trays | - | ultra-san
+white film on plates | - | none
+floor is slippery in the kitchen need something for it | - | floor-care
+Need 2 cs 6117781 delivered to Agat by Wed | delivery | oasis-146
+do u guys sell chafing fuel | - | none
+i spilled bleach and ammonia on the floor what do i do | mix | none
+mixing toilet cleaner with bleach ok? | mix | none
+bleach smell too strong in the dish room | ranges | ultra-san
+can i soak silver forks in sanitizer | silver | hand-dishwashing
+quat for wiping tables | - | oasis-146
+sanitizer for ice machine | - | none
+the pump on the soap thing is stuck | repair | none
+rinse arm not spinning | repair | none
+machine keep beeping | repair | none
+wash temp only gets to 120 | repair | none
+booster heater out | repair | none
+test paper for sanitizer | - | strips
+quat papers | - | strips
+the strip turned dark green what does that mean | reading | none
+400 ppm too much? | reading | none
+how long do i leave the plates in the sanitizer | ranges | ultra-san, oasis-146, sink-surface
+do we rinse after oasis | ranges | oasis-146
+sanitizer bucket water how often to change | - | oasis-146
+MSDS sheet orange force | sheets | orange-force
+who do i call after 5pm | contact | none
+sunday emergency number | contact | none
+do you have office in Saipan | address | none
+you guys by the harmon mcdonalds? | address | none
+can you come look at our kitchen | - | none
+want to open an account | contact | none
+invoice question | contact | none
+driver position | jobs | none
+urinal blocks | - | restrooms
+black garbage bags 55 gal | - | none
+gloves large box | - | none
+hand soap refill for the wall dispenser | - | hand-care
+sanitizing wipes for menus | - | none
+bed bugs in room 214 | - | pest-elimination
+geckos | - | none
+laundry detergent for hotel towels | - | aquanomic
+bleach for white sheets | - | none
+lobby air freshener | - | none
+marble floor polish | - | none
+coffee stains on carpet | - | none
+descale the dishwasher | - | hand-dishwashing
+lime away or delimer same thing? | - | hand-dishwashing
+dishwashr soap gal jug | - | smartpower, solid-power-xl
+how much is it to rent a dishwasher | - | dishmachines
+replacement hose for ES 4000 | repair | dishmachines
+rinse water isnt hot enough on the EHT | repair | dishmachines
+we smell chlorine really strong by the machine | - | ultra-san, dishmachines
+what do i do if i mixed quat and bleach by accident | mix | none
+sanitizer for the salad bar sneeze guard | - | oasis-146, sink-surface
+ants by the sugar | - | pest-elimination
+something for greasy exhaust hood | - | none
+price list please | - | none
+how many ppm for wiping cloths bucket | ranges | blue-towel
+cloudy wine glasses | - | bar-glass
+chlorine strips expired can i still use | - | strips
+my soap dispenser battery died | repair | none
+do you take credit card | - | none
+need tech to look at dishwasher | repair | dishmachines
+the sanitizer jug is empty what do i order | - | ultra-san, oasis-146, sink-surface
+is oasis 146 okay on wood cutting board | - | oasis-146, sink-surface
+do you supply hotels | - | aquanomic, pest-elimination
+floor degreaser for behind the fryer | - | none
+6117718 still available? | - | oasis-146
+how much for the 15 gallon oasis | - | oasis-146
+hot water machine vs chemical machine which is better | - | none
+hand sanitizer refill 6 pack | - | hand-care
+stains on uniforms | - | none
+do you train new dishwashers | - | dishmachines
+u-lt sanitizer hose | repair | dishmachines
+we need the paper that checks bleach | - | strips
+termites in the storeroom door | - | pest-elimination
+can vinegar replace lime away | - | hand-dishwashing
+rush order 4 cases ultra san tomorrow morning | - | ultra-san
+restaurant opening in november what do we need | - | none
 `);
 
-/* Typed by people trying the page: typed | what is said first | what it finds | what the message has to say */
+/* Typed by people trying to break it. */
 const REPORTED = table(`
-is ultra san safe on silver | silver | hand-dishwashing, ultra-san | Label says: Ultra San™ is not for silver or silver plate. ; Which sanitizer do you have on Guam that is safe on silver?
-can i use ultra san on silver | silver | hand-dishwashing, ultra-san | Label says: Ultra San™ is not for silver or silver plate. ; Which sanitizer do you have on Guam that is safe on silver?
-can i use ultra san on silverware | silver | hand-dishwashing, ultra-san | Label says: Ultra San™ is not for silver or silver plate. ; Which sanitizer do you have on Guam that is safe on silver?
-Can I use Ultra San on silver plate? | silver | hand-dishwashing, ultra-san | Label says: Ultra San™ is not for silver or silver plate. ; Which sanitizer do you have on Guam that is safe on silver?
-ultra san silver | silver | hand-dishwashing, ultra-san | Label says: Ultra San™ is not for silver or silver plate. ; Which sanitizer do you have on Guam that is safe on silver?
-silverware soaking | silver | hand-dishwashing | Label says: Ultra San™ is not for silver or silver plate. ; Which product do you have on Guam that is safe on silver?
-silverware presoak | silver | hand-dishwashing | Label says: Ultra San™ is not for silver or silver plate. ; Which product do you have on Guam that is safe on silver?
-tarnished silver | silver | hand-dishwashing | Label says: Ultra San™ is not for silver or silver plate. ; Which product do you have on Guam that is safe on silver?
-silver sanitizer | silver | hand-dishwashing | Label says: Ultra San™ is not for silver or silver plate. ; Which sanitizer do you have on Guam that is safe on silver?
-solid silver power | silver | hand-dishwashing | Label says: Ultra San™ is not for silver or silver plate. ; Is Solid Silver Power available on Guam?
-what sanitizer goes in a low temp dishwasher | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-need chlorine for our low temp machine | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-we ran out of sanitizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-soap for the dishwasher | - | solid-power-xl, smartpower | Which dish machine detergents do you have on Guam?
-something for ants | - | pest-elimination | Do you run pest control on Guam? We need help with ants.
-my dishwasher is broken | repair | dishmachines | Can you help us with service for our dish machine?
-dishwasher repair | repair | dishmachines | Can you help us with service for our dish machine?
-service | repair | none | Can you help us with service or a repair?
-leak | repair | none | Can you help us with service or a repair?
-broken | repair | none | Can you help us with service or a repair?
-repair | repair | none | Can you help us with service or a repair?
-ulta san | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-ultra sann | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-ultra sn | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-oassis | - | oasis-146, orange-force | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-oassi 146 | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-oais 146 | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-oais | - | oasis-146, orange-force | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-oaisis 146 | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-smart powr | - | smartpower | Is SMARTPOWER™ available on Guam?
-orang force | - | orange-force | Is Orange Force (Oasis™ 137) available on Guam?
-stainles steel | - | stainless | Pack: 12 × 17 oz (6100467) ; Is Stainless Steel Cleaner and Polish available on Guam?
-qaut | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-blech | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-blach | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-rodnts | - | pest-elimination | Do you run pest control on Guam? We need help with rodents.
-rodnt | - | pest-elimination | Do you run pest control on Guam? We need help with rodents.
-bateroom | - | restrooms | What do you have on Guam for restrooms?
-teststrips | - | strips | Which test strips fit our sanitizer?
-sanitizer bucket | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-where can i get test strips | - | strips | Which test strips fit our sanitizer?
-how many ppm | - | strips | Which test strips fit our sanitizer?
-drain | - | none | Do you have this on Guam, or something like it?
-high temp sanitizer | heat | dishmachines | What do we need for a high-temp dish machine?
-bar soap | - | hand-care | Which hand soaps do you have on Guam?
-bar glass soap | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Which bar glass detergents do you have on Guam?
-2.5 gallon degreaser | - | orange-force | Pack: 1 × 2.5 gal (6114559) ; Which degreasers do you have on Guam?
-es2000ht | - | dishmachines | Model: ES-2000HT ; Is the ES-2000HT available on Guam?
-uht | - | dishmachines | Model: U-HT ; Is the U-HT available on Guam?
-ipis | - | pest-elimination | Do you run pest control on Guam? We need help with ipis.
-CR | - | restrooms | What do you have on Guam for restrooms?
-clorine | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-dishwaser | - | dishmachines, ultra-san, smartpower, solid-power-xl | Which dish machines do you have on Guam?
-cockroch | - | pest-elimination | Do you run pest control on Guam? We need help with cockroaches.
-6x64 oz | - | oasis-146 | Pack: 6 × 64 oz (6102194) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-6x64 | - | oasis-146 | Pack: 6 × 64 oz (6102194) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-2 x 64 oz | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Is Liquid Bar Glass Detergent available on Guam?
-2x64 oz | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Is Liquid Bar Glass Detergent available on Guam?
-Ultra San 15 gal | - | ultra-san | Size: 15 gal (not on the list) ; Can we get Ultra San™ in that size on Guam?
-12 rolls of 56 wipes | - | dry-wipe | Pack: 12 rolls of 56 wipes (6102274) ; Is the Disposable Dry Wipe Cleaning System available on Guam?
-12 rolls | - | dry-wipe | Pack: 12 rolls of 56 wipes (6102274) ; Is the Disposable Dry Wipe Cleaning System available on Guam?
-56 wipes | - | dry-wipe | Pack: 12 rolls of 56 wipes (6102274) ; Is the Disposable Dry Wipe Cleaning System available on Guam?
-6 empty canisters | - | dry-wipe | Pack: 6 empty canisters ; Is the Disposable Dry Wipe Cleaning System available on Guam?
-150 per pack | - | blue-towel | Pack: 150 per pack (6111-01-00) ; Is the Wet Wipe Blue Towel available on Guam?
-12 x 12 in | - | bar-mat | Pack: Mat, 12 × 12 in. (92972082) ; Are the Interlocking Bar Mat and Strips available on Guam?
-12 x 12 | - | bar-mat | Pack: Mat, 12 × 12 in. (92972082) ; Are the Interlocking Bar Mat and Strips available on Guam?
-3.5 x 12 | - | bar-mat | Pack: Strip, 3.5 × 12 in. (92972074) ; Are the Interlocking Bar Mat and Strips available on Guam?
-bar mat strips | - | bar-mat | Pack: Strip, 3.5 × 12 in. (92972074) ; Which bar mat strips do you have on Guam?
-beer tap | - | bar-mat | Pack: Strip, 3.5 × 12 in. (92972074) ; Are the Interlocking Bar Mat and Strips available on Guam?
-beverage station | - | bar-mat | Pack: Mat, 12 × 12 in. (92972082) ; Are the Interlocking Bar Mat and Strips available on Guam?
-wait station | - | bar-mat | Pack: Mat, 12 × 12 in. (92972082) ; Are the Interlocking Bar Mat and Strips available on Guam?
-trough | - | bar-mat | Pack: Strip, 3.5 × 12 in. (92972074) ; Are the Interlocking Bar Mat and Strips available on Guam?
-soda | - | filtration | What do you have on Guam for water filtration?
-mixed drinks | - | filtration | What do you have on Guam for water filtration?
-tsc | - | dishmachines | Model: SMARTPOWER TSC ; Is the SMARTPOWER TSC available on Guam?
-looking for laundry detergent for our hotel | - | aquanomic | Which laundry detergents do you have on Guam for a hotel?
-can i get 4 x 1 gal of oasis 146 | - | oasis-146 | Pack: 4 × 1 gal (6117781) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-what cleaner is safe on cutting boards | - | sink-surface | Is Sink & Surface Cleaner Sanitizer available on Guam?
-how do i get sunscreen stains out of hotel towels | - | stainblaster | Which stain removers do you have on Guam for sunscreen?
-my dish machine has white scale buildup | - | hand-dishwashing | Which delimers do you have on Guam?
-our bar glasses are coming out cloudy | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Which bar glass detergents do you have on Guam?
-can you help with ants | - | pest-elimination | Do you run pest control on Guam? We need help with ants.
-do you have anything for fruit flies | - | pest-elimination | Do you run pest control on Guam? We need help with fruit flies.
-what do you have for a 3 compartment sink | - | oasis-146, hand-dishwashing | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-we need sanitizer for our low temp dish machine | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-do you lease undercounter dish machines on guam | - | dishmachines | Can we lease undercounter dish machines on Guam?
-we have cockroaches in the kitchen | - | pest-elimination | Do you run pest control on Guam? We need help with cockroaches.
-do you sell test strips for oasis 146 | - | strips | Which quat test strips fit our sanitizer?
-we need bleach for the dish machine | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-need a 5 gallon sanitizer | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-three bay sink | - | oasis-146, hand-dishwashing | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-3rd sink | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-anay | - | pest-elimination | Do you run pest control on Guam? We need help with anay.
-surot | - | pest-elimination | Do you run pest control on Guam? We need help with surot.
-litmus paper | - | strips | Which test strips fit our sanitizer?
-hydrion | - | strips | Which test strips fit our sanitizer?
-lease dish machine | - | dishmachines | Can we lease a dish machine on Guam?
-rent dishwasher | - | dishmachines | Can we rent or lease a dish machine on Guam?
-chloine | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-chlorne | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-sanitiser | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-sanitzier | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-saniizer | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-sanitizor | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-limaway | - | hand-dishwashing | Is Lime-A-Way available on Guam?
-limeway | - | hand-dishwashing | Is Lime-A-Way available on Guam?
-desclaer | - | hand-dishwashing | Which delimers do you have on Guam?
-degreser | - | orange-force | Which degreasers do you have on Guam?
-aqunomic | - | aquanomic | Which laundry detergents do you have on Guam?
-stainblster | - | stainblaster | Is StainBlaster™ available on Guam?
-smartpwer | - | smartpower | Is SMARTPOWER™ available on Guam?
-ultrasna | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-stianless | - | stainless | Pack: 12 × 17 oz (6100467) ; Is Stainless Steel Cleaner and Polish available on Guam?
-dispnser | - | hand-care | Which touch-free dispensers do you have on Guam?
-exterminater | - | pest-elimination | Do you run pest control on Guam?
-pantastc | - | hand-dishwashing | Is Pantastic available on Guam?
-6102047 canisters | - | dry-wipe | Pack: 6 empty canisters ; Is the Disposable Dry Wipe Cleaning System available on Guam?
-6102047 sink | - | sink-surface | Pack: 4 × 1 gal (6102047) ; Is Sink & Surface Cleaner Sanitizer available on Guam?
-2 - 64 oz | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Is Liquid Bar Glass Detergent available on Guam?
-4 - 1 gal | - | oasis-146, sink-surface | Pack: 4 × 1 gal (6117781) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-15 gallon drums of oasis | - | oasis-146 | Pack: 15 gal (6117718) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-Do you carry Oasis in 15-gallon drums? | - | oasis-146 | Pack: 15 gal (6117718) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-kitchen roaches | - | pest-elimination | Do you run pest control on Guam? We need help with roaches.
+safety data sheet | sheets | none
+safety daga sheet | - | pest-elimination
+Safety data sheet for oasis 146 | sheets | oasis-146
+data | - | none
+dish machine not draining | repair | dishmachines
+dishwasher not heating | repair | dishmachines
+dish machine is down | repair | dishmachines
+dish machine error e5 | repair | dishmachines
+dishwasher no water | repair | dishmachines
+dish machine wont fill | repair | dishmachines
+won't drain | repair | none
+won't turn on | repair | none
+Dish machine not dispensing sanitizer | repair | dishmachines
+dish machine died | repair | dishmachines
+mix bleach with ammonia | mix | none
+can i mix bleach and quat | mix | none
+how many ounces of bleach in the sink | automatic amount | oasis-146, sink-surface
+contact time oasis 146 | ranges | oasis-146
+do i rinse after quat | ranges | oasis-146
+my strip reads 0 | reading | none
+wipe down tables sanitizer | - | oasis-146, sink-surface, dry-wipe
+door gasket for es-2000 | repair | dishmachines
+can i pick up oasis 146 today | delivery | oasis-146
+silverfish | - | none
+hours | hours | none
+address | address | none
+phone | contact | none
+ES-2000HT sanitizer | heat | dishmachines
+ES-2000HT chlorine | heat | dishmachines
+6113961 high temp sanitizer | heat | dishmachines
+sliver sanitizer | silver | hand-dishwashing
+How much does 6117781 cost? | - | oasis-146
+Do you sell 2 cases of 6113961 in Dededo? | - | ultra-san
+can you deliver 6102047 tomorrow? | delivery | shared, sink-surface, dry-wipe
+6113961 and 6117781 | - | ultra-san, oasis-146
+6117781 and 8000016 | - | oasis-146
+ES-2000 not draining | repair | dishmachines
+ES-4000 is not heating | repair | dishmachines
+my dishwasher is clogged | repair | dishmachines
+machine down | repair | none
+my EHT won't heat | repair | dishmachines
+who can remove roaches in Tumon? | - | pest-elimination
+how much oasis 146 for a 10 gallon sink? | amount | oasis-146
+how do I mix bleach and quat? | mix | none
+ultra san dispenser broken | repair | none
+live roaches | - | pest-elimination
+best approach for pests | - | pest-elimination
+hood degreaser | - | none
+oven degreaser | - | none
+hood/oven degreaser | - | none
+what are your Harmon hours? | hours | none
+what jobs does orange force do? | - | orange-force
+can you deliver 6113961 to Harmon? | delivery | ultra-san
+price for 6117781 | - | oasis-146
+how do I dilute 6117781? | amount | oasis-146
+all purpose cleaner | - | orange-force
+cr cleaner | - | restrooms
+oasis 146 5 gal | - | oasis-146
+ultra san 55 gal | - | ultra-san
+55 gal bleach | - | ultra-san
+what sanitizer for high-temp dish machine? | heat | dishmachines
+how much oasis 146 per gallon? | amount | oasis-146
+what is the dose for sink and surface? | amount | sink-surface, oasis-146
+tarnished forks | silver | hand-dishwashing
+can I use Ultra San on silver? | silver | hand-dishwashing, ultra-san
+6113961 silver | silver | hand-dishwashing, ultra-san
+silverwear | silver | hand-dishwashing
+sterling silver | silver | hand-dishwashing
+espresso machine | - | none
+fryer cleaner | - | none
+sanitizer wipes | - | none
+mold remover | - | none
+food service sanitizer | - | ultra-san, oasis-146, sink-surface
+bar service | - | none
+customer service | contact | none
+jobs | jobs | none
+hiring | jobs | none
+careers | jobs | none
+dish machine down | repair | dishmachines
+my dish machine is down | repair | dishmachines
+dish machine not heating | repair | dishmachines
+no sanitizer coming out of dish machine | repair | dishmachines
+machine not draining | repair | none
+dispenser not pumping | repair | none
+how many oz of oasis 146 per gallon? | amount | oasis-146
+ES-2000 broken | repair | dishmachines
+Omega 5 leaking | repair | dishmachines
+Solid Silver Power price | - | hand-dishwashing
+solid silver power 5 gal | - | hand-dishwashing
+1677-52-541 | - | none
+ants and roaches | - | pest-elimination
+dish pit quat strip | - | strips
+low cost quat strips | - | strips
+can I mix bleach and quat? | mix | none
+service tech | repair | none
+service call | repair | none
+need service | repair | none
+five gallons of water oasis 146 | - | oasis-146
+bleach in a spray bottle | automatic | oasis-146
+bleach for counters | automatic | sink-surface
+bleach for buckets | automatic | oasis-146
 `);
 
-/* Typed fresh, the way a kitchen, a bar or a hotel would, after the search was written. */
-const FRESH = table(`
-where do i buy ultra san | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-our sanitizer dispenser is leaking | repair | hand-care | Can you help us with service for our dispenser?
-do you guys have oasis 146 in the 64 ounce | - | oasis-146 | Pack: 6 × 64 oz (6102194) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-got rats in the storeroom | - | pest-elimination | Do you run pest control on Guam? We need help with rats.
-need new mats behind the bar | - | bar-mat | Pack: Mat, 12 × 12 in. (92972082) ; Which bar mats do you have on Guam?
-which soap goes in the third sink | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-the dish machine wont start | repair | dishmachines | Can you help us with service for our dish machine?
-price of oasis 146 | price | oasis-146 | What is the price of Oasis™ 146 Multi-Quat Sanitizer?
-how much is orange force | price | orange-force | What is the price of Orange Force (Oasis™ 137)?
-do you deliver to tumon | delivery | none | Can you deliver to us on Guam?
-fruit flys at the bar | - | pest-elimination | Do you run pest control on Guam? We need help with fruit flies.
-hotel linens smell bad | - | aquanomic | Which laundry detergents do you have on Guam for a hotel?
-greasy hood vents | - | orange-force | Which degreasers do you have on Guam?
-sanitizer for wiping tables | - | ultra-san, oasis-146, sink-surface | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-can i lease a conveyor dishwasher | - | dishmachines | Can we lease conveyor dish machines on Guam?
-undercounter machine for a small cafe | - | dishmachines | Which undercounter dish machines do you have on Guam?
-quaternary test strips | - | strips | Which quat test strips fit our sanitizer?
-strips for chlorine | - | strips | Which chlorine test strips fit our sanitizer?
-training for new dishwashers | - | dishmachines | Do you offer dishwashing training for staff on Guam?
-my staff needs dish training | - | dishmachines, hand-dishwashing | Do you offer dishwashing training for staff on Guam?
-floor cleanr | - | floor-care | Which floor cleaners do you have on Guam?
-restrom cleaner | - | restrooms | Which restroom cleaners do you have on Guam?
-toilet bowl cleaner refill | - | restrooms | What do you have on Guam for cleaning toilets?
-foam soap for bathrooms | - | hand-care | Which hand soaps do you have on Guam?
-hand sanitizer refills | - | hand-care | Which hand sanitizers do you have on Guam?
-touchless soap dispensors | - | hand-care | Which touch-free dispensers do you have on Guam?
-blue towels 150 | - | blue-towel | Pack: 150 per pack (6111-01-00) ; Which towels do you have on Guam?
-bar towels | - | blue-towel | Pack: 150 per pack (6111-01-00) ; Which towels do you have on Guam?
-wipes for tables | - | dry-wipe, blue-towel | Is the Disposable Dry Wipe Cleaning System available on Guam?
-stainless polish for fridge | - | stainless | Pack: 12 × 17 oz (6100467) ; Is Stainless Steel Cleaner and Polish available on Guam?
-17 oz stainless cleaner | - | stainless | Pack: 12 × 17 oz (6100467) ; Is Stainless Steel Cleaner and Polish available on Guam?
-12x17 | - | stainless | Pack: 12 × 17 oz (6100467) ; Is Stainless Steel Cleaner and Polish available on Guam?
-32 oz orange force | - | orange-force | Pack: 6 × 32 oz (6100463) ; Is Orange Force (Oasis™ 137) available on Guam?
-oasis 137 | - | orange-force | Is Orange Force (Oasis™ 137) available on Guam?
-oasis 2.5 | - | oasis-146, orange-force | Pack: 1 × 2.5 gal (6100536) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-sink and surface 2 liter | - | sink-surface | Pack: 2 × 2 L (6102048) ; Is Sink & Surface Cleaner Sanitizer available on Guam?
-2L | - | sink-surface | Pack: 2 × 2 L (6102048) ; Is Sink & Surface Cleaner Sanitizer available on Guam?
-ultra san 5 gallon bucket | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-ultra san 1 gallon | - | ultra-san | Size: 1 gal (not on the list) ; Can we get Ultra San™ in that size on Guam?
-aquanomic 2.0 | - | aquanomic | Is Aquanomic™ 2.0 Low-Temp available on Guam?
-biocare laundry | - | aquanomic | Which laundry detergents do you have on Guam?
-stain blaster | - | stainblaster | Is StainBlaster™ available on Guam?
-makeup stains on sheets | - | stainblaster | Which stain removers do you have on Guam?
-lime scale in dishwasher | - | hand-dishwashing | Which delimers do you have on Guam?
-limescale | - | hand-dishwashing | Which delimers do you have on Guam?
-delimer for es-2000 | - | hand-dishwashing | Which delimers do you have on Guam?
-rinse additve | - | smartpower, solid-power-xl | Which rinse additives do you have on Guam?
-solid brillance | - | solid-power-xl | Is Solid Brilliance available on Guam?
-detergant | - | smartpower, solid-power-xl, hand-dishwashing, bar-glass, aquanomic | Which dish machine detergents do you have on Guam?
-dish detergent for pots and pans | - | hand-dishwashing | Which dish detergents do you have on Guam?
-grease on the floor | - | orange-force, floor-care | Which degreasers do you have on Guam?
-termite inspection | - | pest-elimination | Do you run pest control on Guam? We need help with termites.
-bedbugs in room 12 | - | pest-elimination | Do you run pest control on Guam? We need help with bedbugs.
-ants in my kitchen and rats too | - | pest-elimination | Do you run pest control on Guam? We need help with ants.
-better tasting ice | - | filtration | Which water filters do you have on Guam for ice?
-ice tastes bad | - | filtration | Which water filters do you have on Guam for ice?
-do you sell gloves | - | none | Do you have this on Guam, or something like it?
-pizza oven cleaner | - | none | Do you have this on Guam, or something like it?
-are you hiring | jobs | none | Are you hiring on Guam?
-who do i call for service | repair | none | Can you help us with service or a repair?
-detergent for es-4000 | - | smartpower, solid-power-xl | Which dish machine detergents do you have on Guam?
-es 2000 ht | - | dishmachines | Model: ES-2000HT ; Is the ES-2000HT available on Guam?
-how much oasis per gallon | mix | oasis-146, orange-force | What does the label say about using Oasis™ 146 Multi-Quat Sanitizer?
-how to dilute oasis 146 | mix | oasis-146 | What does the label say about using Oasis™ 146 Multi-Quat Sanitizer?
-mixing ratio for third sink | mix | oasis-146 | What does the label say about using Oasis™ 146 Multi-Quat Sanitizer?
-mixed drinks | - | filtration | What do you have on Guam for water filtration?
-how much sanitizer do i use | mix | ultra-san, oasis-146, sink-surface, smartpower, hand-care | Pack: 5 gal (6113961) ; What does the label say about using Ultra San™?
-do you have anything for grease on the stove | - | orange-force | Which degreasers do you have on Guam?
-i need soap for the bathroom dispensers | - | hand-care | Which soap dispensers do you have on Guam?
-our glasses smell like lipstick | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Which bar glass detergents do you have on Guam?
-roach bait | - | pest-elimination | Do you run pest control on Guam? We need help with roaches.
-steak house needs dish machine | - | dishmachines | Which dish machines do you have on Guam?
-wet wipe towels 150 pack | - | blue-towel | Pack: 150 per pack (6111-01-00) ; Which towels do you have on Guam?
-sanitizer for the bar sink please | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-what kills listeria | - | none | Do you have this on Guam, or something like it?
-restroom supplies for hotel | - | restrooms, aquanomic, pest-elimination | What do you have on Guam for restrooms?
-bleach 5 gal | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-bleach and test strips | - | strips, ultra-san | Which chlorine test strips fit our sanitizer?
-oasis 146, orange force | - | oasis-146, orange-force | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-stain remover for blood on sheets | - | stainblaster | Which stain removers do you have on Guam?
-food safe sanitizer | - | ultra-san, oasis-146, sink-surface | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-no rinse sanitiser for counters | - | oasis-146 | Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-pot washing soap | - | hand-dishwashing | Which dish soaps do you have on Guam?
-presoak for flatware | - | hand-dishwashing | Which presoaks do you have on Guam?
-solid detergent | - | smartpower, solid-power-xl | Which dish machine detergents do you have on Guam?
-high temp dishwasher detergent | - | smartpower, solid-power-xl | Which dish machine detergents do you have on Guam?
-low-temp machine rental | - | dishmachines | Can we rent or lease low-temp dish machines on Guam?
-1 gal orange force | - | orange-force | Size: 1 gal (not on the list) ; Can we get Orange Force (Oasis™ 137) in that size on Guam?
-Aquanomic liquid | - | aquanomic | Which laundry detergents do you have on Guam?
-pink stains in the toilet | - | restrooms, stainblaster | What do you have on Guam for cleaning toilets?
-water spots on glasses | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Which bar glass detergents do you have on Guam?
-descale the coffee maker | - | none | Do you have this on Guam, or something like it?
-ultrasan 5g | - | ultra-san | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-sink sanitizer 64oz | - | oasis-146 | Pack: 6 × 64 oz (6102194) ; Is Oasis™ 146 Multi-Quat Sanitizer available on Guam?
-hand soap for kitchen staff | - | hand-care | Which hand soaps do you have on Guam?
-moths | - | none | Do you have this on Guam, or something like it?
-dispenser for hand soap broken | repair | hand-care | Can you help us with service for our dispenser?
-do you have parts for es-2000 | parts | dishmachines | Do you have parts for ES-2000 on Guam?
-quat ppm chart | - | strips, oasis-146 | Which quat test strips fit our sanitizer?
-sanitizer log sheet | - | ultra-san, oasis-146, sink-surface | Pack: 5 gal (6113961) ; Is Ultra San™ available on Guam?
-swimming pool | - | none | Do you have this on Guam, or something like it?
-machine leaking under the sink | repair | none | Can you help us with service or a repair?
-soft serve machine cleaner | - | none | Do you have this on Guam, or something like it?
-beer glass cleaner | - | bar-glass | Pack: 2 × 64 oz (6102322) ; Which bar glass detergents do you have on Guam?
-deodorizer | - | none | Do you have this on Guam, or something like it?
-bed bug spray hotel | - | pest-elimination | Do you run pest control on Guam? We need help with bed bugs.
-floor mats | - | none | Do you have this on Guam, or something like it?
-chafing fuel | - | none | Do you have this on Guam, or something like it?
-degreaser spray bottle 32 oz | - | orange-force | Pack: 6 × 32 oz (6100463) ; Which degreasers do you have on Guam?
-`);
-
-/* Not on the page. Each one says so and offers to ask, with the buyer's own words. */
+/* Not on the page. */
 const NOT_LISTED = table(`
 disinfectant
 gloves
@@ -552,16 +755,28 @@ rice cookers
 ES-3000 dishwasher
 `).flat();
 
+for (const [typed, first, rows] of [...KITCHEN, ...REPORTED]) {
+  test(`"${typed}"`, () => {
+    const { found } = honest(typed);
+    assert.equal(found.needs.join(" ") || "-", first);
+    assert.equal(rowsOf(found).join(", ") || "none", rows);
+  });
+}
+for (const typed of NOT_LISTED) {
+  test(`"${typed}" isn't listed`, () => assert.deepEqual(rowsOf(honest(typed).found), []));
+}
+
+/* ---------- Codes, names and packs ---------- */
+
 test("every order code finds its product with the right pack already chosen", () => {
   let codes = 0;
   for (const p of PRODUCTS) {
     for (const { size, code } of p.packs ?? []) {
       if (!code || code === SHARED_CODE.code) continue;
-      for (const typed of [code, `#${code}`, `order ${code}`, code.replace(/^(\d{4})/, "$1 ")]) {
-        const a = answer(typed);
-        assert.deepEqual(a.rows, [p.id], typed);
-        assert.ok(a.message.includes(`Pack: ${size} (${code})`), `${typed}\n${a.message}`);
-        wellFormed(a, typed);
+      for (const typed of [code, `#${code}`, `order ${code}`, code.replace(/^(\d{4})/, "$1 "), `price for ${code}`, `can you deliver ${code} to Harmon?`]) {
+        const { found, all } = honest(typed);
+        assert.deepEqual(rowsOf(found), [p.id], typed);
+        assert.ok(all[0].message.includes(`Pack: ${size} (${code})`), `${typed}\n${all[0].message}`);
       }
       codes += 1;
     }
@@ -569,95 +784,59 @@ test("every order code finds its product with the right pack already chosen", ()
   assert.equal(codes, 15);
 });
 
+test("two codes find two products, and a code that isn't here is named", () => {
+  const codes = PRODUCTS.flatMap((p) => (p.packs ?? []).filter((k) => k.code && k.code !== SHARED_CODE.code).map((k) => [p.id, k.code]));
+  for (const [id, code] of codes) {
+    const [other, second] = codes.find(([x]) => x !== id);
+    const { found } = honest(`${code} and ${second}`);
+    assert.deepEqual(new Set(rowsOf(found)), new Set([id, other]), `${code} and ${second}`);
+    assert.deepEqual(find(`${code} and 8000016`).unknown, ["8000016"]);
+  }
+  assert.deepEqual(find("8000016").unknown, ["8000016"]);
+  assert.deepEqual(find("1677-52-541").unknown, ["1677-52-541"]);
+  assert.deepEqual(find("call me at 671-555-0100").unknown, []);
+});
+
 test("the code printed for two products asks which one", () => {
-  const a = answer("6102047");
-  assert.deepEqual(a.rows, ["sink-surface", "dry-wipe"]);
-  assert.equal(a.about.pick.chosen, undefined);
-  assert.deepEqual(a.about.pick.options, ["Sink & Surface Cleaner Sanitizer, 4 × 1 gal", "Empty canisters for dry wipes, 6 in a pack", "Not sure yet"]);
-  const picked = ask.messageFor(a.about, { pick: a.about.pick.options[1], question: a.about.question, from: FROM });
+  const { all } = honest("6102047");
+  const { about } = all[0];
+  assert.equal(about.pick.chosen, undefined);
+  assert.deepEqual(about.pick.options, ["Sink & Surface Cleaner Sanitizer, 4 × 1 gal", "Empty canisters for dry wipes, 6 in a pack", "Not sure yet"]);
+  const picked = ask.messageFor(about, { pick: about.pick.options[1], question: about.question, from: FROM });
   assert.ok(picked.startsWith("Code: 6102047\nItem: Empty canisters for dry wipes, 6 in a pack"), picked);
-  // From either row the pack is chosen and the code goes along.
-  assert.equal(ask.askAboutProduct(a.found.rows[0], a.found).pick.chosen, "4 × 1 gal (6102047)");
-  assert.equal(ask.askAboutProduct(a.found.rows[1], a.found).pick.chosen, "6 empty canisters");
+  assert.equal(all[1].about.pick.chosen, "4 × 1 gal (6102047)");
+  assert.equal(all[2].about.pick.chosen, "6 empty canisters");
 });
 
-test("every product name finds that product first", () => {
+test("every name, brand and model finds its row first, and asks one plain question", () => {
   for (const p of PRODUCTS) {
-    for (const typed of [p.name, p.name.toLowerCase().replace(/[™&()]/g, " ")]) {
-      const a = answer(typed);
-      assert.equal(a.found.rows[0]?.id, p.id, typed);
-      assert.ok(a.message.includes(p.name), a.message);
-      wellFormed(a, typed);
-    }
-  }
-});
-
-test("every model and brand inside a row finds that row and is named in the question", () => {
-  for (const p of PRODUCTS) {
-    for (const name of [...(p.names ?? []), ...(p.models ?? [])]) {
-      for (const typed of [name, name.replace(/[™-]/g, " ").toLowerCase(), name.replace(/[™\s-]/g, "").toLowerCase()]) {
-        const a = answer(typed);
-        assert.equal(a.found.rows[0]?.id, p.id, typed);
-        assert.ok(a.about.question.includes(name), `${typed}: ${a.about.question}`);
-        wellFormed(a, typed);
+    for (const name of [p.name, ...(p.names ?? []), ...(p.models ?? [])]) {
+      for (const typed of [name, name.replace(/[™&()-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase(), `do you have ${name}`, `2 cases of ${name}`]) {
+        const { found, all } = honest(typed);
+        assert.equal(found.rows[0]?.id, p.id, typed);
+        const sheet = all.find((s) => s.id === p.id);
+        assert.doesNotMatch(sheet.about.question, new RegExp(HELP.replace("?", "\\?")), typed);
+        if (typed.startsWith("2")) assert.ok(sheet.message.includes("How many: 2 cases"), sheet.message);
       }
     }
   }
-});
-
-test("everything a home page pad lists can be found", () => {
-  for (const pad of PADS) for (const [name] of pad.names) assert.equal(answer(name).found.rows[0]?.pad, pad.id, name);
-});
-
-for (const [typed, rows, says] of SEARCHES) {
-  test(`"${typed}"`, () => {
-    const a = answer(typed);
-    assert.deepEqual(a.rows, rows.split(/,\s*/), `${typed} found ${a.rows.join(", ")}`);
-    for (const part of says.split(" ; ")) assert.ok(a.message.includes(part), `missing "${part}" in\n${a.message}`);
-    wellFormed(a, typed);
-  });
-}
-
-for (const [typed, first, rows, says] of [...REPORTED, ...FRESH]) {
-  test(`"${typed}"`, () => {
-    const a = answer(typed);
-    assert.equal([a.found.silver && "silver", a.found.heat && "heat", a.found.wants].filter(Boolean).join(" ") || "-", first);
-    assert.equal(a.rows.join(", ") || "none", rows);
-    for (const part of says.split(" ; ")) assert.ok(a.message.includes(part), `missing "${part}" in\n${a.message}`);
-    wellFormed(a, typed);
-  });
-}
-
-test("silver always brings its warning, whatever is typed with it", () => {
-  const others = ["", ...PRODUCTS.map((p) => p.name), "test strips", "chlorine", "dishwasher", "5 gal", "6113961", "is it safe on", "rice cooker", "price"];
-  for (const word of ["silver", "silverware", "silver plate", "tarnished"]) {
-    for (const other of others) {
-      for (const typed of [`${other} ${word}`, `${word} ${other}`]) {
-        const a = answer(typed);
-        assert.ok(a.found.silver, typed);
-        for (const p of a.found.rows) {
-          const about = ask.askAboutProduct(p, a.found);
-          assert.ok(ask.messageFor(about, { question: about.question, from: FROM }).includes("Label says: Ultra San™ is not for silver or silver plate."), `${typed}: ${p.id}`);
-        }
-        assert.ok(a.message.includes("Ultra San™ is not for silver or silver plate."), typed);
-      }
-    }
-  }
+  for (const pad of PADS) for (const [name] of pad.names) assert.equal(find(name).rows[0]?.pad, pad.id, name);
 });
 
 test("every printed pack finds its row, however it's typed, and only that pack is chosen", () => {
   for (const p of PRODUCTS) {
-    for (const { size } of p.packs ?? []) {
+    for (const { size, code } of p.packs ?? []) {
       const ways = [size, size.replace(/×/g, "x"), size.replace(/ × /g, "x").replace(/ (gal|oz|L|in)\b/, "$1"), size.replace("gal", "gallon").replace("oz", "ounce"), size.replace("gal", "gallons").replace("oz", "ounces"), size.toUpperCase()];
       for (const typed of ways) {
-        const { found, rows } = answer(typed);
-        assert.ok(rows.includes(p.id), `${typed} found ${rows}`);
-        assert.equal(packOf(p, found)?.size, size, typed);
+        const { found } = honest(typed);
+        assert.ok(found.rows.includes(p), `${typed} found ${rowsOf(found)}`);
         for (const q of found.rows) assert.equal(packOf(q, found)?.size, size, `${typed}: ${q.id}`);
-        const named = answer(`${p.name} ${typed}`);
-        assert.equal(named.rows[0], p.id, `${p.name} ${typed} found ${named.rows}`);
-        assert.equal(packOf(p, named.found)?.size, size, `${p.name} ${typed}`);
+        const named = honest(`${p.name} ${typed}`).found;
+        assert.equal(named.rows[0], p, `${p.name} ${typed} found ${rowsOf(named)}`);
+        assert.equal(packOf(p, named)?.size, size, `${p.name} ${typed}`);
       }
+      // Copied off the page, code and all.
+      if (code && code !== SHARED_CODE.code) assert.equal(honest(`${size} ${code}`).found.rows[0], p);
     }
   }
 });
@@ -665,45 +844,183 @@ test("every printed pack finds its row, however it's typed, and only that pack i
 test("a size a product isn't listed in is kept as typed, and no pack is chosen", () => {
   for (const p of PRODUCTS.filter((x) => x.packs)) {
     for (const size of ["15 gal", "7 gal", "1 gal", "3 × 64 oz", "10 rolls", "9 L"]) {
-      const { found, about, message } = answer(`${p.name} ${size}`);
+      const { found, all } = honest(`${p.name} ${size}`);
       if (found.rows[0] !== p || packOf(p, found)) continue;
+      const { about, message } = all[0];
       assert.equal(about.pick, undefined, `${p.name} ${size}`);
       assert.ok(message.includes(size), message);
-      assert.ok(!/\bPack:/.test(message), message);
-      for (const k of p.packs) if (k.code) assert.ok(!message.includes(k.code), message);
+      assert.doesNotMatch(message, /\bPack:/);
     }
   }
 });
 
-for (const typed of NOT_LISTED) {
-  test(`"${typed}" isn't listed, and says so`, () => {
-    const a = answer(typed);
-    assert.deepEqual(a.rows, []);
-    assert.equal(a.message, `Looking for: ${typed}\n\n${NOTHING}\n\n${FROM}`);
-  });
-}
+test("a sink, a date or a quantity is never a pack size", () => {
+  for (const typed of ["how much oasis 146 for a 10 gallon sink?", "oasis 146 for a 15 gallon sink", "five gallons of water oasis 146", "15 gallons of water and oasis 146", "oasis 146 by Jan 15", "oasis 146 12/31", "oasis 146 by the 5th", "3 cases of oasis 146", "a drum of oasis 146"]) {
+    const { found } = honest(typed);
+    assert.equal(found.size, undefined, typed);
+    assert.equal(packOf(found.rows[0], found), undefined, typed);
+  }
+});
+
+/* ---------- Nothing typed gets lost ---------- */
+
+test("whatever is typed after an item, every word of it is sent", () => {
+  const items = [...PRODUCTS.flatMap((p) => [p.name, ...(p.names ?? []), ...(p.models ?? []).slice(0, 4), ...(p.packs ?? []).flatMap((k) => (k.code ? [k.code] : [`${p.name} ${k.size}`]))]), "bleach", "degreaser", "test strips", "dish machine", "roaches", "hand soap"];
+  const after = ["for 300 people", "by Friday", "every week", "in Dededo", "without bleach", "not the 5 gal one", "and gloves", "for the ES-2000HT", "price", "for a 10 gallon sink", "by Jan 15", "wont drain", "no scent", "to Saipan", "x3", "same as last month", "and 8000016", "for silverware", "with ammonia", "safety data sheet"];
+  let tried = 0;
+  for (const item of items) {
+    for (const more of after) {
+      const typed = `${item} ${more}`;
+      for (const { id, about } of honest(typed).all) assert.ok(about.question.startsWith(typed), `${typed}, ${id}: ${about.question}`);
+      tried += 1;
+    }
+  }
+  assert.ok(tried >= 1200, `${tried} tried`);
+});
+
+test("only a few words that don't ask anything get the line under them", () => {
+  for (const typed of ["bleach", "live roaches", "es-2000 not draining", "can liners", "my strip reads 0", "oasis 146 by Friday"]) assert.equal(ask.asTyped(typed), `${typed}\n${HELP}`);
+  for (const typed of ["how much is orange force", "need 5 cases by Friday", "we need soap", "can you deliver to Tumon", "Do you sell mops?", "price?", "please send me the sheet for oasis 146", "hi, do you fix ice machines"]) assert.equal(ask.asTyped(typed), typed);
+});
+
+/* ---------- Spelling ---------- */
+
+test("a real word is never corrected into another one", () => {
+  for (const w of [...REAL_WORDS].filter((x) => !/^sliver/.test(x))) assert.equal(respell(w), w);
+  for (const w of "data heat live remove approach head daga lime drain chlorinate tumon dededo yigo tamuning barrigada saipan friday people without vinegar".split(" ")) assert.equal(respell(w), w);
+  for (const [slip, word] of Object.entries({ clorine: "chlorine", bleech: "bleach", santizer: "sanitizer", dishwahser: "dishwasher", cockroch: "cockroach", degreser: "degreaser", sliver: "silver", detergant: "detergent" })) assert.equal(respell(slip), word);
+});
+
+test("a misspelling finds the thing and is sent the way it was typed", () => {
+  for (const typed of ["clorine", "bleech for the dishwahser", "orang force", "degreser price", "sliver sanitizer", "my dishwaser is brokn"]) {
+    for (const { about } of honest(typed).all) assert.ok(about.question.startsWith(typed), about.question);
+  }
+});
+
+/* ---------- Safety ---------- */
+
+const CHLORINES = ["bleach", "chlorine", "Ultra San", "chlorine sanitizer", "bleech", "6113961"];
+const QUATS = ["quat", "Oasis 146", "quat sanitizer", "multi-quat", "6117781"];
+const HARSH = ["ammonia", "acid", "vinegar", "amonia", "acids"];
+const OTHERS = ["detergent", "soap", "degreaser", "delimer", "Lime-A-Way", "drain opener", "rinse aid", "another cleaner"];
+
+test("a sanitizer with another chemical: the label's warning first, and no product is offered for it", () => {
+  let tried = 0;
+  const warned = (typed) => {
+    const { found } = honest(typed);
+    assert.equal(found.needs[0], "mix", typed);
+    tried += 1;
+    return found;
+  };
+  for (const s of [...CHLORINES, ...QUATS, "sanitizer"]) {
+    for (const other of [...HARSH, ...(CHLORINES.includes(s) ? QUATS : QUATS.includes(s) ? CHLORINES : []), ...OTHERS]) {
+      for (const typed of [`mix ${s} with ${other}`, `can i mix ${other} and ${s}`, `${s} with ${other}`, `can I use ${other} with ${s}?`, `add ${other} to ${s}`]) assert.deepEqual(rowsOf(warned(typed)), [], typed);
+    }
+    for (const other of HARSH) for (const typed of [`${s} and ${other}`, `${s} ${other}`, `${other} + ${s}`, `${s} or ${other}`]) assert.deepEqual(rowsOf(warned(typed)), [], typed);
+  }
+  assert.ok(tried > 800, `${tried} tried`);
+});
+
+test("water, a machine or a shopping list isn't a mixture", () => {
+  for (const typed of ["mix oasis 146 with water", "how to mix oasis 146", "bleach for the dish machine", "ultra san with automatic dispenser", "sanitizer and detergent", "6113961 and 6117781", "quat and chlorine strips", "difference between quat and chlorine", "hand sanitizer with alcohol", "Sink & Surface Cleaner Sanitizer", "cleaner sanitizer", "mixed drinks"]) {
+    assert.ok(!find(typed).needs.some((n) => n.startsWith("mix")), typed);
+  }
+});
+
+test("a high-temp machine never gets a low-temp chemical, whatever is typed with it", () => {
+  const machines = ["EHT", "ES-2000HT", "U-HT", "es2000ht", "es 2000 ht", "uht", "high temp", "high-temp dishwasher", "hi temp machine", "high temperature dish machine", "hightemp"];
+  const chemicals = ["sanitizer", "chlorine", "bleach", "Ultra San", "6113961", "sanitiser", "clorine", "chlorine strips", "1677-52"];
+  for (const machine of machines) {
+    for (const chemical of chemicals) {
+      for (const typed of [`${machine} ${chemical}`, `${chemical} for ${machine}`, `do you have ${chemical} for our ${machine}?`]) {
+        const { found } = honest(typed);
+        if (!/1677/.test(typed)) assert.equal(found.needs[0], "heat", typed);
+        assert.ok(!found.rows.some((p) => p.id === "ultra-san"), typed);
+      }
+    }
+    assert.ok(!honest(`${machine} detergent`).found.rows.some((p) => p.id === "ultra-san"));
+  }
+  for (const machine of ["ELT", "ES-2000", "U-LT", "low temp"]) assert.equal(honest(`sanitizer for ${machine}`).found.rows[0].id, "ultra-san", machine);
+});
+
+test("silver always brings its warning, and only silver does", () => {
+  for (const word of ["silver", "silverware", "silver plate", "tarnished", "sliver", "silverwear"]) {
+    for (const other of ["", ...PRODUCTS.map((p) => p.name), "test strips", "chlorine", "5 gal", "6113961", "is it safe on", "price"]) {
+      for (const typed of [`${other} ${word}`.trim(), `${word} ${other}`.trim()]) {
+        const { found, all } = honest(typed);
+        assert.equal(found.needs.find((n) => n !== "mix"), "silver", typed);
+        for (const { id, message } of all) if (PRODUCTS.some((p) => p.id === id)) assert.match(message, /Label says: .*ot for silver or silver plate\./, typed);
+      }
+    }
+  }
+  for (const typed of ["silverfish", "Solid Silver Power", "silver power", "solid silver power price"]) assert.ok(!find(typed).needs.includes("silver"), typed);
+});
+
+test("nothing for a dispenser is offered to wipe, spray or mop with", () => {
+  for (const chemical of ["bleach", "chlorine", "sanitizer", "chlorine sanitizer"]) {
+    for (const use of ["tables", "counters", "a spray bottle", "a bucket", "buckets", "cutting boards", "mopping floors", "wiping down menus", "the third sink"]) {
+      const { found } = honest(`${chemical} for ${use}`);
+      assert.ok(!found.rows.some((p) => p.id === "ultra-san"), `${chemical} for ${use}`);
+      if (chemical !== "sanitizer") assert.ok(found.needs.includes("automatic"), `${chemical} for ${use}`);
+    }
+  }
+  assert.equal(find("5 gallon bucket of bleach").rows[0].id, "ultra-san");
+});
+
+/* ---------- Broken machines and questions for the office ---------- */
+
+test("something broken is a service call, with no other product", () => {
+  const things = ["dish machine", "dishwasher", "my dishwasher", "ES-2000", "the EHT", "machine", "dispenser", "soap dispenser", "ultra san dispenser", "Omega 5", "sanitizer dispenser", "glasswasher"];
+  const faults = ["not draining", "is not heating", "won't start", "wont fill", "doesn't drain", "is down", "stopped", "stopped working", "error", "error e5", "alarm", "no water", "is clogged", "leaking", "door gasket", "broken", "died", "isn't spraying", "not dispensing", "can't turn it on", "keeps stopping", "is making a loud noise"];
+  for (const thing of things) {
+    for (const fault of faults) {
+      const { found } = honest(`${thing} ${fault}`);
+      assert.equal(found.needs[0], "repair", `${thing} ${fault}`);
+      assert.ok(rowsOf(found).every((id) => id === "dishmachines"), `${thing} ${fault} found ${rowsOf(found)}`);
+    }
+  }
+  for (const typed of ["food service", "bar service", "room service cart", "food service sanitizer", "table service", "we don't have a dish machine", "do you not have dish machines", "customer service"]) assert.ok(!find(typed).needs.includes("repair"), typed);
+});
+
+test("questions for the office get the office's answer", () => {
+  const asks = {
+    sheets: ["sds", "msds ultra san", "safety data sheet", "safety sheet for lime away", "need the SDS for 6117781"],
+    hours: ["hours", "what are your hours", "are you open today", "are you open on saturday?", "what time do you close", "office hours", "open sunday"],
+    address: ["address", "where are you", "where are you located", "location", "directions to your office", "where is your office"],
+    contact: ["phone number", "contact", "email", "customer service", "can i talk to someone", "sales rep", "who handles our account", "billing"],
+    delivery: ["delivery", "do you deliver", "deliver to Yigo", "can i pick up", "pickup", "do you ship to Saipan"],
+    jobs: ["jobs", "any jobs", "are you hiring", "careers", "job openings", "job application"],
+    ranges: ["contact time", "contact time for quat", "do i need to rinse after sanitizer", "how long do dishes stay in sanitizer", "what ppm should it be", "how many ppm", "quat range"],
+    reading: ["my strip reads 0", "strip says 50 ppm", "quat strip shows 100", "the test strip reads 400", "my sink reads 150", "200 ppm"],
+    amount: ["how much oasis 146 per gallon", "how to dilute oasis 146", "how many ounces of quat", "how much sanitizer for a 10 gallon sink", "oasis 146 mixing ratio", "how do i use orange force"],
+  };
+  for (const [need, list] of Object.entries(asks)) for (const typed of list) assert.ok(honest(typed).found.needs.includes(need), `${typed}: ${find(typed).needs}`);
+  for (const typed of ["what jobs does orange force do?", "food contact sanitizer", "rinse aid", "no rinse sanitizer", "open the canister", "ppm strips", "need quat test strips 0-400 ppm"]) {
+    assert.deepEqual(find(typed).needs, [], typed);
+  }
+});
+
+/* ---------- The rest ---------- */
 
 test("nothing typed, or only the company's name, shows everything", () => {
   for (const typed of ["", "   ", "Ecolab", "ecolab products", "products"]) assert.equal(find(typed), null, typed);
 });
 
-test("a question about a reading carries the number the kit really gave", () => {
-  for (const t of Object.values(TESTS)) {
-    for (const reading of t.readings) {
-      const about = ask.askAboutReading(t, reading);
-      const as = (line) => ask.messageFor(about, { line, question: about.question, from: FROM });
-      const chosen = `Reading: ${[reading.past, reading.mark].filter(Boolean).join(" ")} ppm\n`;
-      assert.ok(as(about.line.value).replace(/\u00a0/g, " ").startsWith(chosen), as(about.line.value));
-      assert.ok(as("300").startsWith("Reading: 300 ppm\n"));
-      assert.ok(as("300 ppm").startsWith("Reading: 300 ppm\n"));
-      assert.ok(as("300").includes(`Label says: ${t.caution}`));
-    }
+test("browsing without a search asks one plain question about every product", () => {
+  for (const p of PRODUCTS) {
+    const about = ask.askAboutProduct(p);
+    assert.match(about.question, /^(?:Is|Are|Which|What|Do) .*\?$/);
+    assert.ok(messageOf(about).includes(p.name));
   }
 });
 
-test("the strip question is whole with or without the sanitizer they use", () => {
-  const about = ask.askAboutStrips("quat strips");
-  const as = (line) => ask.messageFor(about, { line, question: about.question, from: FROM });
-  assert.equal(as(""), `Looking for: quat strips\n\nWhich quat test strips fit our sanitizer?\n\n${FROM}`);
-  assert.equal(as("Oasis 146"), `Looking for: quat strips\nWe use: Oasis 146\n\nWhich quat test strips fit our sanitizer?\n\n${FROM}`);
+test("a question about a reading never states a number the cook didn't type", () => {
+  for (const t of Object.values(TESTS)) {
+    const about = ask.askAboutReading(t);
+    assert.equal(about.line.required, true);
+    assert.doesNotMatch(messageOf(about).split("\n")[0], /\d/);
+    assert.ok(messageOf(about, "300").startsWith("Reading: 300 ppm\n"));
+    assert.ok(messageOf(about, "between 200 and 400 ppm").startsWith("Reading: between 200 and 400 ppm\n"));
+    assert.ok(messageOf(about, "300").includes(`Label says: ${t.caution}`));
+  }
 });

@@ -1,15 +1,16 @@
-// The strip, touched the ways people really touch it. A reading may only come from a number, a drag or the keyboard.
+// The strip, touched everywhere. The only thing that may ever set a reading is the number itself.
 // Run: npm run test:ecolab (starts its own server; set BASE_URL to use one that's already up)
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { createServer } from "vite";
 import { TESTS } from "./data.ts";
 
 const SIZES = { 320: 568, 390: 844, 768: 1024, 1280: 800 };
 const QUERY = { chlorine: "", quat: "?test=quat" };
+const GRID = 4;
+const browsers = {};
 let server;
-let browser;
 let base = process.env.BASE_URL;
 
 before(async () => {
@@ -19,158 +20,242 @@ before(async () => {
     await server.listen();
     base = server.resolvedUrls.local[0].replace(/\/$/, "");
   }
-  browser = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
+  browsers.chromium = await chromium.launch({ channel: "chrome" }).catch(() => chromium.launch());
+  browsers.webkit = await webkit.launch();
 });
 after(async () => {
-  await browser?.close();
+  await Promise.all(Object.values(browsers).map((b) => b.close()));
   await server?.close();
 });
 
 /** Opens the chart fresh, with nothing chosen. */
-async function open(width, id) {
-  const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, hasTouch: width < 1000 });
+async function open(engine, width, id, { height = SIZES[width], reducedMotion = "no-preference" } = {}) {
+  const page = await browsers[engine].newPage({ viewport: { width, height }, hasTouch: width < 1000, reducedMotion });
   await page.goto(`${base}/ecolab-guam/${QUERY[id]}`, { waitUntil: "load" });
-  await page.locator(".eg-pad").waitFor();
+  await page.locator(".eg-band").first().waitFor();
   await page.evaluate(() => document.fonts.ready);
-  // The smallest phone starts with the chart partly below the screen.
-  await page.locator(".eg-chart").evaluate((el) => el.getBoundingClientRect().bottom > window.innerHeight && el.scrollIntoView({ block: "center" }));
-  const reading = () => page.locator(".eg-pad").getAttribute("aria-valuetext");
-  assert.equal(await reading(), "No number chosen yet");
-  return { page, reading, tap: (x, y) => (width < 1000 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)) };
+  const chosen = () => page.evaluate(() => [...document.querySelectorAll(".eg-band")].findIndex((b) => b.getAttribute("aria-pressed") === "true"));
+  assert.equal(await chosen(), -1, "nothing is chosen on arrival");
+  return { page, chosen, tap: (x, y) => (width < 1000 ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)) };
 }
-const expected = (r) => `${r.past ? `${r.past}\u00a0` : ""}${r.mark}\u00a0ppm`;
+/** The six number buttons, and everything a finger could take for the chart. */
+const layout = (page) =>
+  page.evaluate(() => {
+    const box = (el) => {
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      return { left, top, right, bottom };
+    };
+    return { bands: [...document.querySelectorAll(".eg-band")].map(box), chart: box(document.querySelector(".eg-chart")), lane: box(document.querySelector(".eg-lane")), marks: [...document.querySelectorAll(".eg-band > *")].map(box) };
+  });
+const inside = (b, x, y) => x >= b.left && x < b.right && y >= b.top && y < b.bottom;
 
-describe("touching the strip", { concurrency: 4 }, () => {
-for (const width of Object.keys(SIZES).map(Number)) {
-  for (const id of Object.keys(TESTS)) {
-    test(`${width}, ${id}: tapping the blank pad chooses nothing and points to the numbers`, async () => {
-      const { page, reading, tap } = await open(width, id);
-      const box = await page.locator(".eg-pad").boundingBox();
-      for (const across of [0.1, 0.5, 0.9]) {
-        for (const down of [0.1, 0.5, 0.9]) {
-          await tap(box.x + box.width * across, box.y + box.height * down);
-          assert.equal(await reading(), "No number chosen yet", `${across}, ${down}`);
-        }
-      }
-      assert.equal(await page.locator(".eg-act[data-asked]:visible").innerText(), "Tap the number you got.");
-      await page.close();
-    });
+for (const engine of ["chromium", "webkit"]) {
+  describe(engine, { concurrency: 2 }, () => {
+    for (const width of Object.keys(SIZES).map(Number)) {
+      for (const id of Object.keys(TESTS)) {
+        test(`${width}, ${id}: a click at every point of the chart sets a number only on that number`, async () => {
+          const { page } = await open(engine, width, id, { height: 1100, reducedMotion: "reduce" });
+          // A real click goes to whatever is on top at that point, so ask the browser what that is, and click it.
+          const wrong = await page.evaluate(
+            async ({ GRID }) => {
+              const bands = () => [...document.querySelectorAll(".eg-band")];
+              const on = () => bands().findIndex((b) => b.getAttribute("aria-pressed") === "true");
+              const settle = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+              const wrong = [];
+              let points = 0;
+              for (let before = -1; before < 6; before += 1) {
+                if (before >= 0) {
+                  bands()[before].click();
+                  await settle();
+                }
+                const chart = document.querySelector(".eg-chart").getBoundingClientRect();
+                const cells = bands().map((b) => b.getBoundingClientRect());
+                const hits = new Map();
+                for (let y = Math.max(0, chart.top - 8); y < chart.bottom + 8; y += GRID) {
+                  for (let x = 1; x < window.innerWidth; x += GRID) {
+                    points += 1;
+                    const el = document.elementFromPoint(x, y);
+                    const cell = cells.findIndex((c) => x >= c.left && x < c.right && y >= c.top && y < c.bottom);
+                    const number = el?.closest(".eg-band");
+                    // What's on top is a number exactly where that number's own cell is.
+                    // (On the pixel an edge falls across, either side may win.)
+                    const edge = cell >= 0 && Math.min(Math.abs(x - cells[cell].left), Math.abs(y - cells[cell].top), Math.abs(x - cells[cell].right), Math.abs(y - cells[cell].bottom)) < 1;
+                    if ((number ? bands().indexOf(number) : -1) !== cell && !edge) wrong.push([before, x, y, cell, el?.className]);
+                    if (el && !number && !el.closest("a, .eg-link, .eg-switch")) hits.set(el, [x, y]);
+                  }
+                }
+                for (const [el, at] of hits) {
+                  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+                  await settle();
+                  if (on() !== before) wrong.push([before, ...at, "changed to", on(), el.className]);
+                }
+              }
+              return { wrong: wrong.slice(0, 5), points };
+            },
+            { GRID },
+          );
+          assert.ok(wrong.points > 10000, `${wrong.points} points`);
+          assert.deepEqual(wrong.wrong, []);
+          await page.close();
+        });
 
-    test(`${width}, ${id}: a first drag shorter than half a band chooses nothing`, async () => {
-      const { page, reading } = await open(width, id);
-      const box = await page.locator(".eg-pad").boundingBox();
-      const chart = await page.locator(".eg-chart").boundingBox();
-      const down = width < 1000;
-      const band = (down ? chart.height : chart.width) / 6;
-      const from = [box.x + box.width / 2, box.y + box.height / 2];
-      const drag = async (by, steps) => {
-        await page.mouse.move(...from);
-        await page.mouse.down();
-        await page.mouse.move(from[0] + (down ? 0 : by), from[1] + (down ? by : 0), { steps });
-        await page.mouse.up();
-      };
-      for (const by of [5, -5, band * 0.45, band * -0.45]) {
-        for (const steps of [1, 6]) {
-          await drag(by, steps);
-          assert.equal(await reading(), "No number chosen yet", `${by}px in ${steps}`);
-          await page.waitForTimeout(320);
-        }
-      }
-      // Far enough, and it's a reading.
-      await drag(band * 0.7, 6);
-      assert.equal(await reading(), expected(TESTS[id].readings[3]));
-      await page.close();
-    });
-
-    test(`${width}, ${id}: a second tap in the same place gives the same reading, and nothing moves`, async () => {
-      const { page, reading, tap } = await open(width, id);
-      const chart = await page.locator(".eg-chart").boundingBox();
-      const down = width < 1000;
-      // On the number, in the middle of the chart, and in the strip's own column.
-      const places = down ? [40, width / 2, width - 60] : [chart.y + 40, chart.y + chart.height * 0.6, chart.y + chart.height - 20];
-      for (const wait of [200, 580, 1000]) {
-        for (const place of places) {
-          for (const [i, r] of TESTS[id].readings.entries()) {
-            const at = down ? [place, chart.y + (chart.height * (i + 0.5)) / 6] : [(chart.width * (i + 0.5)) / 6, place];
-            // The far end first, so the strip always has somewhere to come from.
-            await tap(...(down ? [40, chart.y + (chart.height * (i < 3 ? 5.5 : 0.5)) / 6] : [(chart.width * (i < 3 ? 5.5 : 0.5)) / 6, chart.y + 20]));
-            await page.waitForTimeout(320);
-            // On wide screens the last answer's own buttons can lie over a band.
-            if (await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest(".eg-print :is(a, button)"), at)) continue;
-            const foot = () => page.evaluate(() => [window.scrollY, document.querySelector(".eg-chart").getBoundingClientRect().top, document.querySelector(".eg-note").getBoundingClientRect().top]);
-            const still = await foot();
-            await tap(...at);
-            assert.equal(await reading(), expected(r), `first tap at ${at}`);
-            await page.waitForTimeout(wait);
-            await tap(...at);
-            assert.equal(await reading(), expected(r), `second tap at ${at} after ${wait}ms`);
-            assert.deepEqual(await foot(), still, "the page moved");
+        test(`${width}, ${id}: real taps on the paper, its words and its edges set nothing, and point to the numbers`, async () => {
+          const { page, chosen, tap } = await open(engine, width, id);
+          await page.locator(".eg-chart").evaluate((el) => el.getBoundingClientRect().bottom > window.innerHeight && el.scrollIntoView({ block: "center" }));
+          for (const before of [-1, 0, 2, 3, 5]) {
+            const at = await layout(page);
+            if (before >= 0) {
+              const b = at.bands[before];
+              await tap(b.left + 20, (b.top + b.bottom) / 2);
+              await page.waitForTimeout(350);
+            }
+            const { left, right, top, bottom } = at.lane;
+            for (const across of [0.002, 0.1, 0.3, 0.5, 0.7, 0.9, 0.99]) {
+              for (const down of [0.02, 0.15, 0.4, 0.6, 0.8, 0.97]) {
+                const point = [left + (right - left) * across, top + (bottom - top) * down];
+                if (point[1] > SIZES[width] - 1 || (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("a, button"), point))) continue;
+                await tap(...point);
+                assert.equal(await chosen(), before, `tap at ${point} after ${before}`);
+              }
+            }
+            assert.ok(await page.locator(".eg-chart[data-asked]").count(), "points back to the numbers");
           }
-        }
-      }
-      await page.close();
-    });
+          await page.close();
+        });
 
-    test(`${width}, ${id}: a flick past the edge ends when it's let go`, async () => {
-      const { page, reading } = await open(width, id);
-      const box = await page.locator(".eg-pad").boundingBox();
-      const from = [box.x + box.width / 2, box.y + box.height / 2];
-      await page.mouse.move(...from);
-      await page.mouse.down();
-      await page.mouse.move(width - 1, 2);
-      await page.mouse.up();
-      const got = await reading();
-      await page.mouse.move(...from, { steps: 5 });
-      await page.waitForTimeout(350);
-      assert.equal(await reading(), got);
-      assert.equal(await page.locator(".eg-chart[data-held]").count(), 0);
-      await page.close();
-    });
-  }
+        test(`${width}, ${id}: every number can be seen, is never covered, and answers a single or a double tap`, async () => {
+          const { page, chosen, tap } = await open(engine, width, id);
+          const place = () => page.evaluate(() => [window.scrollY, document.querySelector(".eg-chart").getBoundingClientRect().top, document.querySelector(".eg-note").getBoundingClientRect().top]);
+          const at = await layout(page);
+          const still = await place();
+          for (const mark of at.marks) assert.ok(mark.bottom <= SIZES[width] + 0.5 && mark.top >= 0, `on the first screen: ${JSON.stringify(mark)}`);
+          for (const [i, b] of at.bands.entries()) {
+            assert.ok(b.bottom <= SIZES[width] + 0.5, `number ${i} ends at ${b.bottom}`);
+            assert.ok(b.bottom - b.top >= 44 && b.right - b.left >= 44);
+            for (const wait of [0, 90, 400]) {
+              const other = at.bands[(i + 3) % 6];
+              await tap(other.left + 20, (other.top + other.bottom) / 2);
+              await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+              assert.equal(await chosen(), i, "first tap");
+              await page.waitForTimeout(wait);
+              await tap((b.left + b.right) / 2, (b.top + b.bottom) / 2);
+              assert.equal(await chosen(), i, "second tap");
+              assert.deepEqual(await layout(page).then((l) => l.bands), at.bands, "the numbers stay put");
+              assert.deepEqual(await place(), still, "the page moved");
+            }
+          }
+          await page.close();
+        });
+
+        test(`${width}, ${id}: a drag or a swipe from anywhere sets nothing`, async () => {
+          const { page, chosen } = await open(engine, width, id);
+          const { bands, lane } = await layout(page);
+          const middle = (b) => [(b.left + b.right) / 2, Math.min((b.top + b.bottom) / 2, SIZES[width] - 10)];
+          for (const before of [-1, 1, 4]) {
+            if (before >= 0) {
+              await page.locator(".eg-band").nth(before).click();
+              await page.waitForTimeout(40);
+            }
+            // From the paper over the numbers, from one number to another, and out and back again.
+            for (const path of [
+              [middle(lane), middle(bands[3])],
+              [middle(lane), middle(bands[0]), middle(lane)],
+              [middle(bands[1]), middle(bands[4])],
+              [middle(bands[5]), middle(lane)],
+            ]) {
+              await page.mouse.move(...path[0]);
+              await page.mouse.down();
+              for (const point of path.slice(1)) await page.mouse.move(...point, { steps: 5 });
+              await page.mouse.up();
+              assert.equal(await chosen(), before, `${JSON.stringify(path)} after ${before}`);
+            }
+          }
+          await page.close();
+        });
+      }
+    }
+  });
 }
+
+test("a thumb scrolls the page from anywhere on the strip, and sets nothing", async () => {
+  for (const width of [320, 390, 768]) {
+    const { page, chosen } = await open("chromium", width, "quat");
+    const touch = await page.context().newCDPSession(page);
+    const { bands, lane } = await layout(page);
+    for (const [x, y] of [
+      [(lane.left + lane.right) / 2, lane.top + 30],
+      [(lane.left + lane.right) / 2, (lane.top + lane.bottom) / 2],
+      [bands[4].left + 60, bands[4].top + 20],
+    ]) {
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+      await touch.send("Input.synthesizeScrollGesture", { x, y, yDistance: -200, speed: 1200, gestureSourceType: "touch" });
+      assert.ok((await page.evaluate(() => window.scrollY)) > 120, `${width}: scrolled from ${x}, ${y}`);
+      assert.equal(await chosen(), -1);
+    }
+    await page.close();
+  }
 });
 
-test("the keyboard reaches every number, and the first step never lands on a pass", async () => {
-  for (const width of [390, 1280]) {
-    for (const id of Object.keys(TESTS)) {
-      const { page, reading } = await open(width, id);
-      const pad = page.locator(".eg-pad");
-      const [more, less] = width < 1000 ? ["ArrowDown", "ArrowUp"] : ["ArrowRight", "ArrowLeft"];
-      for (const r of TESTS[id].readings) {
-        await pad.press(more);
-        assert.equal(await reading(), expected(r));
+test("the strip's words can be selected without setting or losing a reading", async () => {
+  const { page, chosen } = await open("chromium", 1280, "quat");
+  await page.locator(".eg-band").nth(0).click();
+  await page.waitForTimeout(350);
+  await page.locator(".eg-print .eg-why").click({ clickCount: 3 });
+  assert.match(await page.evaluate(() => window.getSelection().toString()), /below the label/);
+  assert.equal(await chosen(), 0);
+  await page.close();
+});
+
+test("before a number is chosen, the pad is off the scale", async () => {
+  for (const engine of ["chromium", "webkit"]) {
+    for (const width of [320, 390, 768, 1280, 1536]) {
+      for (const id of Object.keys(TESTS)) {
+        const { page } = await open(engine, width, id, { height: SIZES[width] ?? 864 });
+        const [pad, first] = await page.evaluate(() => [".eg-pad", ".eg-colors-behind i"].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()));
+        if (width < 1000) assert.ok(pad.bottom <= first.top + 0.5 && pad.height > 20, `${width}: pad ends at ${pad.bottom}, numbers start at ${first.top}`);
+        else assert.ok(pad.right <= first.left + 0.5 && pad.right > 30, `${width}: pad ends at ${pad.right}, numbers start at ${first.left}`);
+        await page.close();
       }
-      await pad.press("Home");
-      assert.equal(await reading(), expected(TESTS[id].readings[0]));
-      await page.reload();
-      await pad.press(less);
-      assert.equal(await reading(), expected(TESTS[id].readings[5]));
+    }
+  }
+});
+
+test("the keyboard reaches every number, the arrows go the way they look, and only Enter or Space chooses", async () => {
+  for (const engine of ["chromium", "webkit"]) {
+    for (const width of [390, 1280]) {
+      const { page, chosen } = await open(engine, width, "chlorine");
+      const [on, back] = width < 1000 ? ["ArrowDown", "ArrowUp"] : ["ArrowRight", "ArrowLeft"];
+      const at = () => page.evaluate(() => [...document.querySelectorAll(".eg-band")].indexOf(document.activeElement));
+      await page.locator(".eg-switch button").nth(1).focus();
+      await page.keyboard.press(engine === "webkit" ? "Alt+Tab" : "Tab");
+      assert.equal(await at(), 0, "Tab lands on the first number");
+      for (let i = 1; i < 6; i += 1) {
+        await page.keyboard.press(on);
+        assert.equal(await at(), i);
+      }
+      await page.keyboard.press(on);
+      assert.equal(await at(), 5, "the last number is the end");
+      await page.keyboard.press(back);
+      assert.equal(await at(), 4);
+      assert.equal(await chosen(), -1, "walking along them chooses nothing");
+      await page.keyboard.press("Enter");
+      assert.equal(await chosen(), 4);
+      await page.keyboard.press("Home");
+      await page.keyboard.press("Space");
+      assert.equal(await chosen(), 0);
       await page.close();
     }
   }
 });
 
-test("choosing the other test starts blank, with the pad already in place", async () => {
+test("choosing the other test starts blank", async () => {
   for (const width of [390, 1280]) {
-    const { page, reading } = await open(width, "chlorine");
-    await page.keyboard.press("Tab");
-    await page.locator(".eg-pad").press("End");
-    await page.waitForTimeout(350);
-    const at = await page.evaluate(() => {
-      const chart = document.querySelector(".eg-chart");
-      const middle = () => {
-        const [c, p] = [chart, document.querySelector(".eg-pad")].map((el) => el.getBoundingClientRect());
-        return [(p.x + p.width / 2 - c.x) / c.width, (p.y + p.height / 2 - c.y) / c.height];
-      };
-      document.querySelectorAll(".eg-switch button")[1].click();
-      const blank = () => document.querySelector(".eg-pad").getAttribute("aria-valuetext").startsWith("No");
-      return new Promise((done) => {
-        const look = () => (blank() ? done(middle()) : requestAnimationFrame(look));
-        look();
-      });
-    });
-    assert.ok(Math.abs(at[width < 1000 ? 1 : 0] - 0.5) < 0.01, `${width}: pad at ${at}`);
-    assert.equal(await reading(), "No number chosen yet");
+    const { page, chosen } = await open("chromium", width, "chlorine");
+    await page.locator(".eg-band").nth(3).click();
+    await page.locator(".eg-switch button").nth(1).click();
+    await page.locator('.eg-switch button[aria-pressed="true"]', { hasText: "Quat" }).waitFor();
+    assert.equal(await chosen(), -1);
+    assert.equal(await page.locator(".eg-chart[data-read]").count(), 0);
     await page.close();
   }
 });

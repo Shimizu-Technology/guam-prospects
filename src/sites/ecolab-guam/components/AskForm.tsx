@@ -7,14 +7,25 @@ import { messageFor, NOT_SURE, type AskAbout } from "../questions";
 const asker = { business: "", reply: "" };
 
 /**
+ * What was changed in a question that was closed before it was finished. The key is everything the
+ * sheet opened with, so a new search or another product always starts with its own words.
+ */
+interface Draft {
+  picked: string;
+  filled: string;
+  question: string;
+}
+const drafts = new Map<string, Draft>();
+
+/**
  * The site's question form, on the kit's sheet. The kit's own form has one question; this one can
  * also ask which pack, or for a line the buyer fills in, like the number their kit read. Nothing is sent.
  */
 export function AskForm({ ask, onClose }: { ask: AskAbout; onClose: () => void }) {
   const { pick, line } = ask;
-  const [picked, setPicked] = useState(pick?.chosen ?? NOT_SURE);
-  const [filled, setFilled] = useState(line?.value ?? "");
-  const [question, setQuestion] = useState(ask.question);
+  // The key the sheet opened with, even if the page changes under it.
+  const [key] = useState(() => JSON.stringify(ask));
+  const [{ picked, filled, question }, setDraft] = useState<Draft>(() => drafts.get(key) ?? { picked: pick?.chosen ?? NOT_SURE, filled: "", question: ask.question });
   const [business, setBusiness] = useState(asker.business);
   const [reply, setReply] = useState(asker.reply);
   const [preview, setPreview] = useState(false);
@@ -33,10 +44,21 @@ export function AskForm({ ask, onClose }: { ask: AskAbout; onClose: () => void }
     message.current?.focus({ preventScroll: true });
   }, [preview]);
 
+  function write(change: Partial<Draft>) {
+    const next = { picked, filled, question, ...change };
+    setDraft(next);
+    drafts.set(key, next);
+  }
+
   function submit(e: FormEvent) {
     e.preventDefault();
     Object.assign(asker, { business, reply });
     setPreview(true);
+  }
+
+  function done() {
+    drafts.delete(key);
+    onClose();
   }
 
   return (
@@ -54,7 +76,7 @@ export function AskForm({ ask, onClose }: { ask: AskAbout; onClose: () => void }
             <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
               Edit
             </button>
-            <button type="button" className="kit-button" data-quiet="" onClick={onClose}>
+            <button type="button" className="kit-button" data-quiet="" onClick={done}>
               Done
             </button>
           </div>
@@ -64,7 +86,7 @@ export function AskForm({ ask, onClose }: { ask: AskAbout; onClose: () => void }
           {line?.required && (
             <label className="kit-field eg-line">
               <span>{line.label}</span>
-              <input type="text" required aria-describedby={line.hint && "ask-hint"} value={filled} onChange={(e) => setFilled(e.target.value)} />
+              <input type="text" required aria-describedby={line.hint && "ask-hint"} value={filled} onChange={(e) => write({ filled: e.target.value })} />
               {line.hint && <small id="ask-hint">{line.hint}</small>}
             </label>
           )}
@@ -83,7 +105,7 @@ export function AskForm({ ask, onClose }: { ask: AskAbout; onClose: () => void }
               <legend>{pick.label}</legend>
               {pick.options.map((option) => (
                 <label key={option}>
-                  <input type="radio" name="pick" checked={option === picked} onChange={() => setPicked(option)} />
+                  <input type="radio" name="pick" checked={option === picked} onChange={() => write({ picked: option })} />
                   {option}
                 </label>
               ))}
@@ -92,12 +114,12 @@ export function AskForm({ ask, onClose }: { ask: AskAbout; onClose: () => void }
           {line && !line.required && (
             <label className="kit-field">
               <span>{line.label}</span>
-              <input type="text" value={filled} onChange={(e) => setFilled(e.target.value)} />
+              <input type="text" value={filled} onChange={(e) => write({ filled: e.target.value })} />
             </label>
           )}
           <label className="kit-field">
             <span>Your question</span>
-            <textarea rows={2} required value={question} onChange={(e) => setQuestion(e.target.value)} />
+            <textarea rows={3} required value={question} onChange={(e) => write({ question: e.target.value })} />
           </label>
           <div className="kit-pair">
             <label className="kit-field">
