@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Cargo, type View } from "./Cargo";
@@ -101,28 +101,41 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   const { pathname, key } = useLocation();
   const navigate = useNavigate();
   const open = !home || params.has("q");
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
 
   // What's typed shows at once; the address follows it.
   const inAddress = params.get("q") ?? "";
   const [typed, setTyped] = useState(inAddress);
   const sent = useRef(inAddress);
+  /** The last address this box wrote. When the page catches up to it, there may be more in the box by then. */
+  const wrote = useRef<string | null>(null);
+  const later = useRef(0);
   useEffect(() => {
     // Typing runs ahead of the page. Only the newest address counts.
     if (inAddress === sent.current || inAddress !== (new URLSearchParams(window.location.search).get("q") ?? ""))
       return;
+    if (later.current || inAddress === wrote.current) return;
+    wrote.current = null;
     sent.current = inAddress;
     setTyped(inAddress);
   }, [inAddress]);
 
+  // One line tall until there's more in it, so a pasted order can be read. It scrolls past six lines.
+  useLayoutEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = "";
+    if (typed && box.scrollHeight > box.clientHeight + 4) box.style.height = `${box.scrollHeight}px`;
+  }, [typed]);
+
   // The box as it is this instant, for a message written before the page catches up.
   const now = useRef(typed);
   useEffect(() => void (now.current = typed), [typed]);
-  const later = useRef(0);
 
   const write = (value: string) => {
     window.clearTimeout(later.current);
     later.current = 0;
+    wrote.current = value;
     void navigate(value || home ? `${pathname}?q=${encodeURIComponent(value)}` : pathname, {
       replace: new URLSearchParams(window.location.search).has("q"),
       preventScrollReset: true,
@@ -197,10 +210,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                   <Either first={open} one="Type an item" two={<><span className="lf-touch-only">Tap</span><span className="lf-mouse-only">Pick</span> a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></>} />
                 </label>
                 <span className="lf-placard">
-                  <input
+                  <textarea
                     id="lf-find"
                     ref={input}
-                    type="search"
+                    rows={1}
                     enterKeyHint="search"
                     autoComplete="off"
                     autoCorrect="off"
@@ -209,6 +222,12 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                     value={typed}
                     onFocus={get}
                     onChange={(e) => type(e.target.value)}
+                    onKeyDown={(e) => {
+                      // Enter searches. Shift and Enter adds a line.
+                      if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }}
                   />
                   {typed && (
                     <button

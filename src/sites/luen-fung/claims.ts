@@ -53,28 +53,43 @@ export function claimsOn(description: string): Set<string> {
   return known;
 }
 
+/** Whether a line prints it. Several lines say LESS SODIUM and none say LOW SODIUM, so one brings up the other, name and all. */
+function prints(description: string, claim: string): boolean {
+  const on = claimsOn(description);
+  return on.has(claim) || (/^(?:low|reduced) sodium$/.test(claim) && on.has("less sodium"));
+}
+/** Every claim that's printed somewhere on the list. */
+let anywhere: Set<string> | null = null;
+const ABOUT_FOOD = new RegExp(`^no (?:added )?(?:${NUTRIENT}|msg|gluten|preservative|additive|gmo|hormone|antibiotic)$`);
+
 export interface Need {
   /** Whether a line prints everything asked for, or either one where the buyer said "or". */
   met: (description: string) => boolean;
   /** What's left to look for. */
   rest: string;
-  /** It asks what's in something: "does 000826 contain wheat?" */
-  contents: boolean;
+  /** Foods they don't want, which no line shown can be. */
+  avoid: string[];
+  /** It's about what someone can or can't eat, so it covers everything they asked for. */
+  diet: boolean;
 }
 /** What was asked for beyond the thing itself, or null when nothing was. */
-export function needIn(typed: string, names: string[], isFood: (word: string) => boolean): Need | null {
+export function needIn(typed: string, every: string[], names: string[], isFood: (word: string) => boolean): Need | null {
   // SWEET & LOW is a brand, whatever follows it.
   const brand = names.map((n) => n.toLowerCase()).find((n) => typed.toLowerCase().startsWith(`${n} `));
   const text = withoutParts(brand ? typed.toLowerCase().slice(brand.length + 1) : typed.toLowerCase());
   const { claims, rest } = claimsIn(text);
   const asked = dietRequest(text, { names, isFood });
-  if (claims.size === 0 && !asked) return null;
+  if (claims.size > 0) anywhere ??= new Set(every.flatMap((d) => [...claimsOn(d)]));
+  // "No substitutions" and "not seasoned" say nothing about what someone can eat.
+  const real = [...claims].filter((c) => !c.startsWith("no ") || ABOUT_FOOD.test(c) || anywhere?.has(c));
+  if (real.length === 0 && !asked) return null;
   // An allergy, or a food to leave out that isn't worded as a claim. No line can answer that.
-  const more = claims.size === 0 || dietRequest(rest, { names, isFood }) !== null;
+  const more = real.length === 0 || dietRequest(rest, { names, isFood }) !== null;
   const either = /\bor\b/.test(text);
   return {
-    contents: asked?.kind === "contents",
-    met: (d) => !more && [...claims][either ? "some" : "every"]((c) => claimsOn(d).has(c)),
+    avoid: asked?.kind === "avoid" ? asked.foods : [],
+    diet: asked !== null,
+    met: (d) => !more && real[either ? "some" : "every"]((c) => prints(d, c)),
     rest: either ? rest.replace(/\bor\b/g, " ").replace(/\s+/g, " ").trim() : rest.replace(/^and\b|\band$/g, "").trim(),
   };
 }

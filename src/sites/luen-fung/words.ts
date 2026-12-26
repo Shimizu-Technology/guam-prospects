@@ -51,9 +51,24 @@ export function isRealWord(w: string): boolean {
   return isWholeWord(w) || (w.length > 3 && FOOD_LIST.some((food) => food.startsWith(w)));
 }
 
-const PLACE_WORDS =
-  "guam saipan tinian rota garapan susupe palau chuuk pohnpei kosrae yap majuro micronesia agana hagatna agat asan barrigada chalan pago ordot dededo harmon inarajan inalahan mangilao merizo malesso mongmong toto maite piti " +
-  "santa rita sinajana talofofo tamuning tumon umatac humatak yigo yona hawaii manila";
+/** Every village on Guam, in English and in CHamoru. The one list of them: search, delivery and spelling all read it. */
+const VILLAGES =
+  "agana heights|agana|hagatna|agat|hagat|assan?[- ]maina|assan|asan|maina|barrigada heights|barrigada|barigada|ordot[- ]chalan pago|chalan pago[- ]ordot|chalan pago|ordot|dededo|dedidu|harmon|inarajan|inalahan|mangilao|merizo|malesso'?|" +
+  "mongmong[- ]toto[- ]maite|mongmong|toto|maite|piti|santa rita[- ]sumai|santa rita|sumai|sinajana|sinahanya|talofofo|talo'fo'fo|tamuning|tamuneng|tumon|tomhom|umatac|humatak|yigo|yona|yo'na|guam";
+/** The islands past Guam, and the villages on them. */
+const ISLANDS = "saipan|garapan|susupe|chalan kanoa|san roque|tinian|rota|cnmi|(?:northern )?marianas|palau|koror|chuuk|pohnpei|kosrae|yap|majuro|kwajalein|marshall islands|marshalls?|micronesia|fsm";
+/** Ready to look for in text that's lowercase and without accents, so Hagåtña and Humåtak are read too. */
+export const ON_GUAM = new RegExp(`\\b(?:${VILLAGES})(?![a-z])`);
+export const ELSEWHERE_NAMED = new RegExp(`\\b(?:${ISLANDS}|(?:to|in) (?:hawaii|japan|korea|china|the (?:philippines|states|mainland)|manila))\\b`);
+/** A place and whatever leads up to it: "in Yigo", "delivered to Tumon". */
+export const PLACED_IN = new RegExp(
+  `(?:\\b(?:over |up |down )?(?:to|in|at|from|near|around|for) )?(?:\\b(?:the )?village of )?\\b(?:${VILLAGES}|${ISLANDS})(?![a-z])(?:'s\\b)?(?:,? (?:village|guam)\\b)?|\\b(?:to|in) (?:hawaii|japan|korea|china|the (?:philippines|states|mainland)|manila)\\b`,
+  "g"
+);
+const PLACE_WORDS = `${VILLAGES}|${ISLANDS}|hawaii|manila`.replace(/\(\?:|\[- \]|[)?|']/g, " ").replace(/\s+/g, " ").trim();
+
+/** A list of words with nothing inherited, so "constructor" isn't in it. */
+const table = (words: Record<string, string>): Record<string, string | undefined> => Object.assign(Object.create(null), words);
 /** The commonest words in English. "Meet" isn't a slip for meat, and "slow" isn't snow crab. */
 export const EVERYDAY = new Set(
   ("a able about above accept according account across act action active activity actual actually add address admit adult affect after afternoon again against age agency agent ago agree ahead air all allow " +
@@ -99,7 +114,7 @@ export const EVERYDAY = new Set(
   "us use used useful usual usually value various vehicle very view village visit voice wait wake walk wall want war warm warn was wash waste watch water wave way we weak wear weather wedding wednesday week " +
   "weekend weekly weigh weight welcome well went were west wet what whatever wheel when where whether which while white who whole whom whose why wide wife wild will win wind window winter wish with within " +
   "without woman women wonder wonderful wood word wore work worker world worried worry worse worst worth would write writer written wrong wrote yard year years yellow yes yesterday yet you young younger your " +
-  "yours yourself zero ").trim().split(" ").concat(PLACE_WORDS.split(" "))
+  "yours yourself zero ").trim().split(" ").concat(PLACE_WORDS.split(" ").filter((w) => w.length > 2))
 );
 export const isEveryday = (w: string) => EVERYDAY.has(w) || EVERYDAY.has(w.replace(/s$/, ""));
 
@@ -143,7 +158,7 @@ export const VAGUE = new Set(
 );
 
 /** Shorthand a buyer writes on an order sheet. */
-export const SHORT: Record<string, string> = {
+export const SHORT = table({
   chix: "chicken",
   chkn: "chicken",
   chk: "chicken",
@@ -168,10 +183,15 @@ export const SHORT: Record<string, string> = {
   bnls: "1boneless",
   sknls: "1skinoff",
   togo: "togo",
-};
+  qtr: "quarter",
+  qtrs: "quarter",
+});
 
 /** Slips so common they're worth knowing by heart, where the letters alone would be too far off. */
-export const SLIPS: Record<string, string> = {
+export const SLIPS = table({
+  oxtale: "oxtail",
+  donni: "donne",
+  doni: "donne",
   peper: "pepper",
   vinager: "vinegar",
   vineger: "vinegar",
@@ -214,4 +234,4 @@ export const SLIPS: Record<string, string> = {
   jalapino: "jalapeno",
   salman: "salmon",
   salomn: "salmon",
-};
+});

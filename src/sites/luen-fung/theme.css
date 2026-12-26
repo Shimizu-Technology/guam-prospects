@@ -36,13 +36,13 @@
 
   --chrome: linear-gradient(
     90deg,
-    #6d7680 0,
-    #cfd6db 12%,
-    #fff 26%,
-    #aab3ba 40%,
-    #eef2f4 58%,
-    #99a3ab 78%,
-    #5f6872 100%
+    #7d8690 0,
+    #c3cad0 14%,
+    #dde2e6 30%,
+    #b3bbc2 46%,
+    #d0d6db 62%,
+    #a3acb4 82%,
+    #747d87 100%
   );
   --rivet: radial-gradient(
     circle at 42% 38%,
@@ -119,7 +119,7 @@
   font: inherit;
   color: inherit;
 }
-.lf :is(a, button, input):focus-visible {
+.lf :is(a, button, input, textarea):focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
   border-radius: 2px;
@@ -214,17 +214,17 @@
   outline-color: #fff;
   outline-offset: -4px;
 }
-/* Their corporate office sign: a white board bolted to the siding. */
+/* Their corporate office sign: a white plate riveted to the siding, like the one over the truck's door. */
 .lf .lf-board {
   display: block;
   width: min(330px, calc(100% - 40px));
   margin: 14px auto 20px;
-  padding: 14px 18px;
-  background: linear-gradient(172deg, #fff, #e6eaed 80%, #d9dfe3);
-  box-shadow:
-    0 1px 0 #fff inset,
-    0 3px 0 #8d9aa6,
-    0 9px 14px rgb(4 24 44 / 0.45);
+  padding: 18px;
+  background:
+    var(--rivet) 0 1px / 26px 9px repeat-x,
+    var(--rivet) 0 calc(100% - 1px) / 26px 9px repeat-x,
+    #f1f4f6;
+  box-shadow: 0 2px 0 #7b8791;
 }
 .lf .lf-wordmark {
   display: block;
@@ -438,36 +438,39 @@
     0 1px 0 #fff,
     inset 0 1px 2px rgb(20 30 45 / 0.5);
 }
-.lf .lf-placard input {
+.lf .lf-placard textarea {
   display: block;
   width: 100%;
-  height: 46px;
-  padding: 0 12px;
+  min-height: 46px;
+  /* Six lines, then it scrolls. */
+  max-height: 156px;
+  padding: 12px;
+  overflow: hidden auto;
+  resize: none;
   border: 0;
   border-radius: 0;
   background: #fffef8;
   box-shadow: inset 0 2px 4px rgb(20 30 45 / 0.28);
   color: var(--ink);
-  font: 600 1.125rem/1 var(--d-font-sans);
+  font: 600 1.125rem/22px var(--d-font-sans);
   appearance: none;
 }
-.lf .lf-placard input::placeholder {
+.lf .lf-placard textarea::placeholder {
   color: #5d667a;
   font-weight: 400;
   opacity: 1;
+  white-space: nowrap;
 }
-.lf .lf-placard input::-webkit-search-cancel-button {
-  display: none;
-}
-.lf .lf-placard:has(.lf-clear) input {
+.lf .lf-placard:has(.lf-clear) textarea {
   padding-right: 48px;
 }
 .lf .lf-clear {
   position: absolute;
-  inset: 4px 4px 4px auto;
+  inset: 4px 4px auto auto;
   display: grid;
   place-items: center;
   width: 46px;
+  height: 46px;
   padding: 0;
   border: 0;
   background: none;
@@ -497,6 +500,9 @@
   align-items: center;
   justify-content: center;
   min-width: 84px;
+  /* The box beside it grows with a long order. This doesn't. */
+  align-self: start;
+  min-height: 54px;
   padding: 0 14px;
   background: linear-gradient(#d63641, var(--red) 40%, #a81a25);
   box-shadow:
@@ -563,7 +569,7 @@
   width: 34px;
   height: 16px;
   border-radius: 8px;
-  background: radial-gradient(circle at 40% 35%, #ff8d86, #d81f2a 45%, #8c0f18);
+  background: linear-gradient(#cf2b36 50%, #b9202c 50%);
   box-shadow: 0 0 0 2px #4b545d;
 }
 
@@ -709,7 +715,55 @@
   margin-top: 8px;
 }
 .lf .lf-cargo[data-asked="true"] {
-  min-height: 100svh;
+  min-height: 62svh;
+}
+/* Nothing to list, so nothing to leave room for. */
+.lf .lf-cargo[data-bare] {
+  min-height: 0;
+}
+/* One part of an order. */
+.lf .lf-part {
+  margin-top: 30px;
+}
+.lf .lf-part h2 {
+  color: var(--blue);
+  /* The text face, whose slash can't be taken for a line in "16/20". */
+  font: 750 1.3125rem/1.2 var(--d-font-sans);
+  font-stretch: 88%;
+  overflow-wrap: anywhere;
+}
+.lf .lf-cargo[data-asked="true"] .lf-cargo-count {
+  margin-top: 8px;
+}
+.lf .lf-part > p {
+  margin-top: 4px;
+  color: var(--soft);
+}
+.lf .lf-part .lf-lines {
+  margin-top: 8px;
+}
+.lf .lf-part .lf-more {
+  min-height: 46px;
+  margin-top: 0;
+  border-width: 0 0 1px;
+  border-color: #cdd4dc;
+  border-radius: 0;
+  padding-inline: 2px;
+  background: none;
+  font: 700 1rem/1.2 var(--d-font-sans);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+/* Named, with nothing under it but what happens to it. */
+.lf .lf-part[data-found="false"] {
+  margin-top: 26px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #cdd4dc;
+}
+.lf .lf-cols {
+  display: none;
 }
 .lf .lf-cargo[data-asked="true"] .lf-cargo-note {
   margin: 0;
@@ -807,7 +861,8 @@
 }
 .lf .lf-line-pack b {
   display: block;
-  font: 400 1.25rem/1.15 var(--d-font-display);
+  font: 700 1.125rem/1.2 var(--d-font-sans);
+  font-variant-numeric: tabular-nums;
 }
 .lf .lf-line-pack > span,
 .lf .lf-line-read span {
@@ -1359,7 +1414,7 @@
     padding-inline: 8px;
     font-size: 1rem;
   }
-  .lf .lf-placard input {
+  .lf .lf-placard textarea {
     padding-inline: 8px;
     font-size: 1rem;
   }
@@ -1444,9 +1499,9 @@
     font-size: 1.125rem;
   }
   .lf .lf-board {
-    width: 480px;
+    width: 486px;
     margin-block: 18px 26px;
-    padding: 18px 26px;
+    padding: 22px 26px;
   }
   .lf .lf-truck {
     --post: 30px;
@@ -1457,10 +1512,8 @@
     width: 34px;
     height: 13px;
     border-radius: 7px;
-    background: radial-gradient(circle at 40% 30%, #ffd79a, #f08a1c 50%, #a95505);
-    box-shadow:
-      0 0 0 2px #aab4bc,
-      0 1px 2px 2px rgb(20 28 44 / 0.35);
+    background: linear-gradient(#e99233 50%, #d97f20 50%);
+    box-shadow: 0 0 0 2px #97a2ab;
   }
   .lf .lf-lintel {
     justify-content: space-between;
@@ -1518,12 +1571,13 @@
   .lf .lf-bar {
     padding: 14px 24px 18px;
   }
-  .lf .lf-placard input {
-    height: 48px;
+  .lf .lf-placard textarea {
+    min-height: 48px;
     font-size: 1.25rem;
+    line-height: 24px;
   }
   .lf .lf-handle {
-    min-height: 54px;
+    min-height: 56px;
     padding-inline: 20px;
   }
   .lf .lf-cargo {
@@ -1575,6 +1629,28 @@
   .lf .lf-more {
     width: auto;
     padding-inline: 32px;
+  }
+  .lf .lf-part .lf-more {
+    width: 100%;
+    padding-inline: 6px;
+  }
+  /* The heading and the five examples share one grid, so nothing beside them sits empty. */
+  .lf .lf-said .lf-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px 40px;
+  }
+  .lf .lf-said-list {
+    display: contents;
+  }
+  .lf .lf-said-list li {
+    display: grid;
+    align-self: end;
+    border-top: 2px solid var(--ink);
+  }
+  .lf .lf-said-list a {
+    padding-bottom: 4px;
+    border: 0;
   }
   .lf .lf-free {
     display: grid;
@@ -1640,11 +1716,26 @@
 }
 @media (min-width: 1000px) {
   .lf .lf-line {
-    /* The pack leads, as on an order sheet, so it's always right beside the name it belongs to. */
-    grid-template: "pack sold what brand no ask" auto / 9.75rem 5.5rem minmax(0, 1fr) 12rem 4.75rem 3.25rem;
+    grid-template: "what pack sold brand no ask" auto / var(--cols);
     align-items: baseline;
     gap: 16px;
     padding: 14px 6px;
+  }
+  .lf .lf-cargo {
+    --cols: minmax(0, 1fr) 11.5rem 6rem 11rem 4.75rem 2.75rem;
+  }
+  .lf .lf-cols {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: 16px;
+    margin-top: 14px;
+    padding: 0 6px 6px;
+    color: var(--soft);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .lf .lf-cols + .lf-lines {
+    margin-top: 0;
   }
   .lf .lf-line-name {
     font-size: 1.1875rem;
@@ -1704,24 +1795,11 @@
     text-align: right;
   }
   .lf .lf-said .lf-wrap {
-    display: grid;
-    grid-template-columns: 5fr 7fr;
-    gap: 64px;
-  }
-  .lf .lf-said-list {
-    margin-top: 0;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    gap: 40px 48px;
   }
   .lf .lf-said-word {
-    font-size: 2.25rem;
-  }
-  .lf .lf-said-item {
-    font-size: 1.1875rem;
-  }
-  .lf .lf-said-list a {
-    display: grid;
-    grid-template-columns: 13rem 1fr;
-    align-items: baseline;
-    gap: 16px;
+    font-size: 2.375rem;
   }
   .lf .lf-since {
     display: grid;

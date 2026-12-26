@@ -12,7 +12,10 @@ const SAME: Names[] = [
   // Seafood
   [/^SHRIMP (?!PASTE|DUMP|BALL|SHUMAI|BURGER)/, "prawn, ebi, hipon, uhang"],
   [/^SHRIMP SALAD/, "salad shrimp, bay shrimp"],
-  [/^SHRIMP PASTE/, "shrimp paste"],
+  [/^SHRIMP PASTE/, "shrimp paste, bagoong, bagoong alamang, belacan"],
+  [/^SHRIMP DUMPLING/, "har gow, hargow, ha gow"],
+  [/^FISH (?!BALL)/, "guihan"],
+  [/^BANANA/, "aga"],
   [/^SHRIMP.*BUTTERFLY/, "butterfly shrimp"],
   [/^SQUID (?!BALL)/, "calamari, pusit, ika"],
   [/^SQUID RING/, "calamari ring"],
@@ -77,7 +80,7 @@ const SAME: Names[] = [
   [/CHUCK TENDER/, "chuck tender, mock tender"],
   [/^CORNED BEEF (?!BRISKET|HASH)/, "carne norte, canned corned beef"],
   [/TRIMMING/, "beef trim, trimmings"],
-  [/^GROUND BEEF|^BEEF.*GROUND/, "minced beef, hamburger meat"],
+  [/^GROUND BEEF|^BEEF.*GROUND/, "minced beef, hamburger meat, hamburger"],
   [/BEEF PATTIES/, "hamburger patty, burger patty, burger"],
   [/^BEEF.*TENDERLOIN/, "beef tenderloin"],
   // Pork
@@ -112,6 +115,8 @@ const SAME: Names[] = [
   [/^CORNISH/, "cornish hen, game hen"],
   [/^CHICKEN DRUMSTICK/, "chicken legs, chicken leg"],
   [/^VIENNA/, "canned sausage"],
+  [/^SAUSAGE (LINK|PATTIES|MAPLE PATTY|TURKEY PATTY|PORK (LINK|PATT))/, "breakfast sausage, breakfast link"],
+  [/^BAO BBQ PORK|^BBQ PORK BUN/, "char siu bao, bbq pork bun, bbq pork bao"],
   [/^SAUSAGE CHINESE/, "lap cheong, chinese sausage"],
   [/HOTDOG|FRANK(S|FURT|\b)(?!')/, "hot dog, wiener, frankfurter, frank"],
   [/^SAUSAE/, "sausage"],
@@ -143,9 +148,12 @@ const SAME: Names[] = [
   [/SHUMAI|SHAOMAI/, "siomai, siu mai, shumai, dim sum"],
   [/^BAO\b|STEAMED BUN|CHAR SIU BAO/, "siopao, steamed bun, bao, dim sum"],
   [/^SPRING ROLL/, "egg roll, lumpia"],
-  [/WRAPPER LUMPIA/, "lumpia wrapper, spring roll wrapper"],
+  [/WRAPPER LUMPIA/, "lumpia, lumpia wrapper, spring roll wrapper"],
   [/WRAPPER EGG ROLL/, "egg roll wrapper"],
-  [/WONTON SKIN/, "wonton wrapper, wonton skin"],
+  [/WONTON SKIN/, "wonton, wonton wrapper, wonton skin"],
+  [/WONTON SOUP/, "wonton"],
+  [/PANCIT CANTON/, "canton"],
+  [/TOBAN/, "toban, toban djan, doubanjiang, dou ban jiang, doubanjang, chili bean sauce"],
   [/SUE GOW/, "dumpling wrapper, sue gow wrapper"],
   [/WRAPPER \(GYOZA/, "gyoza wrapper, dumpling wrapper"],
   [/SUI MAI/, "siomai wrapper, shumai wrapper"],
@@ -357,7 +365,7 @@ const SAME: Names[] = [
   [/HAND SANITIZER/, "sanitiser, alcohol gel"],
   [/BUTANE FUEL/, "butane gas, butane canister"],
   [/^BUTANE STOVE/, "portable stove, camping stove"],
-  [/^(FOAM (TRAY [135L](?!\d?S|D)|\d+OZ FOOD))|SANDWICH CONTAINER|^FOOD CONTAINER|HINGE/, "to go box, to go container, takeout box, takeout container, takeout, togo, carryout"],
+  [/^(FOAM (TRAY [135L](?!\d?S|D)|\d+OZ FOOD))|SANDWICH CONTAINER|^FOOD CONTAINER|HINGE/, "to go box, to go container, takeout box, takeout container, takeout, togo, carryout, lunch box, bento box, lunchbox"],
   [/^FOAM TRAY.*H\/L|HINGED|HINGE /, "clamshell"],
   [/^PIZZA BOX CLAM/, "clamshell"],
   [/^FOAM/, "styrofoam"],
@@ -378,6 +386,8 @@ const SAME: Names[] = [
   [/^TASTER SPOON/, "ice cream spoon, sample spoon"],
   [/^MOIST TOWELETTE/, "wet wipe, wet nap"],
   [/^SOFT FACIAL/, "box tissue"],
+  [/^SARDINE IN TOMATO/, "sardine in tomato sauce, sardine tomato sauce"],
+  [/^MIX TEMPURA/, "tempura flour, tempura mix, tempura powder"],
 ];
 
 const NEAR: Names[] = [
@@ -389,6 +399,12 @@ const NEAR: Names[] = [
   [/^SAUSAGE (CHAMORRO|CHINESE)|^HOTDOG "FIL/, "longanisa, longganisa, longaniza"],
   [/^SAUSAGE (CHAMORRO|PORTUGUESE)/, "chorizo, chorizo espanol, linguica"],
   [/^PLASTIC ZIPPER/, "ziploc, ziplock"],
+  [/^WASABI/, "wasabi powder"],
+  [/^PIZZA BOX/, "cake box, pie box, pastry box, donut box, doughnut box, bakery box"],
+  [/^FOAM \d+OZ FOOD|^FOOD CONTAINER/, "deli container, deli cup, soup container"],
+  [/^SCRUBBER/, "sponge, kitchen sponge, dish sponge"],
+  [/^CHILLI PASTE W/, "chili oil, chili crisp"],
+  [/^COOKIE DOUGH CHOCOLATE CHIP|^COOKIE DOUGH CHUNKY|^CHOCOLATE CHIP/, "chocolate chip, choc chip"],
   [/^COOKING SAUCE -3300/, "shaoxing wine, shaoxing, cooking wine, rice wine, chinese cooking wine, cooking sake"],
   [/^SAUCE YELLOW BEAN/, "soy sauce"],
   [/^MIRIN/, "shaoxing wine, shaoxing, cooking wine, sweet cooking wine, rice wine, sake, cooking sake, wine"],
@@ -444,10 +460,11 @@ const NEAR: Names[] = [
   [/^SPICY RAKKYO|^SWEET RAKKYO/, "green onion, scallion, spring onion, shallot"],
   [/^COCONUT FLAKES|^COCONUT SWEETEND|^SHREDDED DESICC/, "grated coconut, niyok"],
   [/^COCONUT WATER|^DRINK COCONUT/, "buko juice"],
-  [/^HAM (SMOKED|LEG)/, "spiral ham, christmas ham, honey ham"],
+  [/^HAM (SMOKED|LEG)/, "ham steak, spiral ham, christmas ham, honey ham"],
   [/^CHEESE (AMERICAN|CHEDDAR)/, "velveeta, nacho cheese, cheese sauce"],
   [/^CHEESE MOZZ/, "pizza cheese, string cheese, burrata"],
   [/^SAUCE CHILI (GARLIC|SRI)|OELEK/, "donne dinanche, dinanche, donne"],
+  [/^(RED CHILI HOT|CHILI PEPPER|SAUCE CHILI|SAUCE HOT)|OELEK|TABASCO/, "boonie pepper, donne pepper"],
   [/^SPICE WHITE PEPPER GROUND/, "white peppercorn"],
   [/^SPICE CAYENNE|^RED CHILI HOT/, "gochugaru, korean chili powder"],
   [/^BOWL|^FRIED RICE BOWL/, "fried rice"],
@@ -495,6 +512,8 @@ function byStart<T extends [RegExp, ...unknown[]]>(rules: T[]): (d: string) => {
   }
   return (d) => [...(starts.get(d.slice(0, 2)) ?? []), ...anywhere].filter(({ rule }) => rule[0].test(d)).sort((a, b) => a.rank - b.rank);
 }
+/** Every name something on the list only comes near. */
+export const NEAR_NAMES = new Set(NEAR.flatMap(([, names]) => names.split(", ")));
 const same = byStart(SAME);
 const near = byStart(NEAR);
 

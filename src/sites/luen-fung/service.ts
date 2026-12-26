@@ -1,38 +1,88 @@
-import { ADDRESS, EMAIL, HOURS } from "./facts";
+import { ADDRESS, EMAIL, EMAILS, HOURS } from "./facts";
+import { plainText } from "./read";
 import { CANT_TELL } from "./says";
+import { ELSEWHERE_NAMED, ON_GUAM, PLACED_IN } from "./words";
 
 const DELIVERS = "Our drivers deliver to restaurants and hotels all over Guam.";
+const NO_TIMES = "Delivery times aren’t listed here. Ask us.";
+const NOT_HARMON = "Harmon’s own hours, address and phone aren’t listed here. Ask us.";
+const OPEN = `General hours: ${HOURS.map((h) => `${h.days}, ${h.time.replace(/^C/, "c")}`).join(". ")}.`;
+const OFFICE = `Main office, Tamuning: ${ADDRESS.join(", ")}. Walk-ins are welcome.`;
+const REACH = `Main office, Tamuning: 646-7072 · ${EMAIL}`;
 
-/** Questions for the company, and what it publishes about each. An empty answer means it publishes nothing. */
-const SERVICE: [asked: RegExp, says: string][] = [
-  [/\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|shipping|shipped|ship(?! biscuits?\b))\b/, DELIVERS],
-  [/\b(?:open|opened|opens|opening|close|closed|closes|closing|hours|holidays?)\b/, `${HOURS.map((h) => `${h.days}: ${h.time.replace(/^C/, "c")}`).join(". ")}.`],
-  [
-    /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions? to|warehouses?|office|parking|where (?:in \w+ )?(?:are|r) (?:you|u|ya)|sell to (?:the )?(?:public|anyone|individuals?)|open to (?:the )?public|where is your)\b/,
-    `Walk-ins are welcome at our main office: ${ADDRESS.join(", ")}.`,
-  ],
-  [/\b(?:e-?mail|phone|telephone|contact|call you|reach you|whatsapp)\b/, `646-7072 · ${EMAIL}`],
-  [
-    /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|minimums?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|retail|cater(?:ing)?|repairs?)\b/,
-    "",
-  ],
+const DELIVERY = /\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|shipping|shipped|ship(?! biscuits?\b))\b/;
+const HOURS_ASKED = /\b(?:open|opened|opens|opening|close|closed|closes|closing|hours|holidays?)\b/;
+const WHERE =
+  /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions? to|warehouses?|distribution cent(?:er|re)|office|parking|where (?:in \w+ )?(?:are|r) (?:you|u|ya)|sell to (?:the )?(?:public|anyone|individuals?)|open to (?:the )?public|where is your)\b/;
+const CONTACT = /\b(?:e-?mails?(?: address(?:es)?)?|phone(?: numbers?)?|telephone|contact|call you|reach you|whatsapp)\b/;
+/** Questions they publish nothing about. */
+const UNPUBLISHED =
+  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|retail|cater(?:ing)?|repairs?)\b/;
+const ASKED = [DELIVERY, HOURS_ASKED, WHERE, CONTACT, UNPUBLISHED];
+
+/** The desks with an address of their own, by the words a buyer has for them. */
+const DESKS: [asked: RegExp, label: (typeof EMAILS)[number]["label"]][] = [
+  [/\bproduce\b/, "Produce"],
+  [/\b(?:accounting|accountant)\b/, "Accounting"],
+  [/\b(?:retail sales|sales|retail)\b/, "Retail sales"],
 ];
 
-/** Anywhere but Guam. What's published about the main office doesn't answer for there. */
-const ELSEWHERE =
-  /\b(?:saipan|garapan|susupe|chalan kanoa|tinian|rota|cnmi|marianas|palau|chuuk|pohnpei|kosrae|yap|majuro|marshalls?|micronesia|fsm|off[- ]island|other islands?|(?:to|in) (?:hawaii|japan|korea|china|the (?:philippines|states|mainland)|manila)|(?:my|our|a) (?:house|home|apartment|condo)|home deliver\w*|residential)\b/;
+/** When they come, how much it takes, and how often: none of it is published. */
+const TIMES = /\b(?:hours|times?|when|how (?:soon|fast|long|early|late))\b/;
+const TERMS = /\b(?:minimums?|cut[- ]?offs?|schedules?|days?|how often|routes?|fees?|charges?|same[- ]day|next[- ]day|weekends?|saturdays?|sundays?|holidays?)\b/;
+/** They say restaurants and hotels. Anywhere else is a question. */
+const TO_WHERE =
+  /\b(?:(?:my|our|a|the|to|for) )(?:[a-z]+ )?(?:stores?|super ?markets?|markets?|mini ?marts?|groceries|grocery|shops?|schools?|church(?:es)?|baker(?:y|ies)|offices?|warehouses?|houses?|homes?|apartments?|condos?|food trucks?|gas stations?)\b|\bhome deliver\w*|\bresidential\b|\boff[- ]island\b|\bother islands?\b/;
 
 export interface Service {
-  /** What's published, a sentence for each question. */
+  /** What's published, a sentence for each question. Empty when only a place was named. */
   facts: string[];
-  /** What was typed without the words that made it a question for the company. */
+  /** The desk it goes to, where they publish one. */
+  to?: string;
+  /** What was typed without the words that made it a question for the company, and without the place. */
   rest: string;
 }
+/** Whether it asks the company something, or names a place, and what's published about that. */
 export function serviceIn(typed: string): Service | null {
-  const text = typed.toLowerCase().replace(/[’‘`]/g, "'");
-  const asked = SERVICE.filter(([is]) => is.test(text));
-  if (asked.length === 0) return null;
-  const rest = asked.reduce((t, [is]) => t.replace(new RegExp(`(?:any |the )?${is.source}(?: (?:on|of|for|at|to)\\b)?`, "g"), " "), text.replace(/\bfree(?= deliver| shipping| sample)/g, " "));
-  const facts = asked.map(([, says]) => says).filter(Boolean);
-  return { facts: ELSEWHERE.test(text) ? [CANT_TELL, ...facts.filter((f) => f === DELIVERS)] : facts, rest: rest.replace(/\s+/g, " ").trim() };
+  const text = plainText(typed);
+  const asked = ASKED.filter((is) => is.test(text));
+  const here = ON_GUAM.test(text);
+  const elsewhere = ELSEWHERE_NAMED.test(text);
+  if (asked.length === 0 && !here && !elsewhere) return null;
+
+  const has = (is: RegExp) => asked.includes(is);
+  const mail = /\be-?mails?\b/.test(text);
+  const desk = mail ? DESKS.find(([is]) => is.test(text))?.[1] : undefined;
+  let rest = text.replace(/\bfree(?= deliver| shipping| sample)/g, " ");
+  if (desk) for (const [is] of DESKS) rest = rest.replace(new RegExp(is.source, "g"), " ");
+  for (const is of asked) rest = rest.replace(new RegExp(`(?:any |the )?${is.source}(?: (?:on|of|for|at|to)\\b)?`, "g"), " ");
+  if (asked.includes(DELIVERY)) rest = rest.replace(new RegExp(TO_WHERE.source, "g"), " ").replace(new RegExp(TERMS.source, "g"), " ");
+  // "Deliver to Dededo restaurant", "for our hotel in Tumon".
+  if (asked.includes(DELIVERY) || here) rest = rest.replace(PLACED_IN, " ").replace(/\b(?:(?:to|at|for) )?(?:(?:my|our|the|a) )?(?:restaurants?|hotels?|cafes?)\b/g, " ");
+  rest = rest.replace(PLACED_IN, " ").replace(/\s+/g, " ").trim();
+
+  const toDesk = EMAILS.find((e) => e.label === desk);
+  if (toDesk) return { facts: [`${toDesk.label}: ${toDesk.address}`], to: toDesk.address, rest };
+
+  const deliver = has(DELIVERY);
+  if (elsewhere) return { facts: [CANT_TELL, ...(deliver ? [DELIVERS] : [])], rest };
+  const facts: string[] = [];
+  if (deliver) {
+    if (has(HOURS_ASKED) || TIMES.test(text)) facts.push(NO_TIMES);
+    else if (TERMS.test(text) || TO_WHERE.test(text)) facts.push(CANT_TELL);
+    facts.push(DELIVERS);
+    if (has(HOURS_ASKED) && !/\bholidays?\b/.test(text)) facts.push(OPEN);
+    if (has(CONTACT)) facts.push(REACH);
+    return { facts, rest };
+  }
+  if (/\bharmon\b/.test(text) && (has(HOURS_ASKED) || has(WHERE) || has(CONTACT))) facts.push(NOT_HARMON);
+  if (has(HOURS_ASKED)) {
+    // Their holiday hours aren't published.
+    if (/\bholidays?\b|thanksgiving|christmas|new year|easter|labor day|memorial day|liberation day|fourth of july/.test(text)) facts.push(CANT_TELL);
+    facts.push(OPEN);
+  }
+  if (has(WHERE)) facts.push(OFFICE);
+  if (has(CONTACT)) facts.push(REACH);
+  if (facts.length === 0) facts.push(asked.length > 0 ? CANT_TELL : /\bguam\b/.test(text) && !ON_GUAM.test(text.replace(/\bguam\b/g, " ")) ? "" : DELIVERS);
+  return { facts: facts.filter(Boolean), rest };
 }

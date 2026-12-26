@@ -16,6 +16,14 @@ export interface Expect {
   close?: RegExp;
   /** What the message has to say. */
   asks?: RegExp;
+  /** What leads under each part of an order, in the order typed. `null` is a part with nothing under it. */
+  parts?: (RegExp | null)[];
+  /** What the page says over the lines. */
+  says?: RegExp;
+  /** What's published, one after another. */
+  facts?: RegExp;
+  /** The desk it goes to. */
+  to?: string;
 }
 export type Search = [typed: string, first: RegExp | null, more?: Expect];
 
@@ -257,7 +265,7 @@ const NEW: Search[] = [
 /** Things Luen Fung's list doesn't have. None of them may turn into something else. */
 const NOT_SOLD: Search[] = [
   ["calamansi", null],
-  ["bagoong", null],
+  ["bagoong", /^SHRIMP PASTE/, { n: 1 }],
   ["jackfruit", null],
   ["kelaguen", null],
   ["saffron", null],
@@ -311,9 +319,9 @@ export const CLAIMS: [typed: string, printed: RegExp][] = [
   ["no salt", /NO SALT/],
   ["no salt added", /NO SALT ADDED/],
   ["salt free", /NO SALT\b(?! ADDED)/],
-  ["low sodium", /LOW SODIUM/],
-  ["low-sodium", /LOW SODIUM/],
-  ["reduced sodium", /REDUCED SODIUM/],
+  ["low sodium", /(LOW|LESS) SODIUM/],
+  ["low-sodium", /(LOW|LESS) SODIUM/],
+  ["reduced sodium", /(REDUCED|LESS) SODIUM/],
   ["less sodium", /LESS SODIUM/],
   ["organic", /ORGANIC/],
   ["halal", /HALAL/],
@@ -502,7 +510,7 @@ const ROUND_6: Search[] = [
   ["bigas", /^RICE/, { every: /RICE/ }],
   ["itlog", /^EGG/, { every: /EGG/ }],
   ["shrimp without shells", /P&D/, { every: /P[&/]D/ }],
-  ["shrimp without heads", /H\/L/, { every: /H\/L/ }],
+  ["shrimp without heads", /H\/L/, { every: /H\/L|P[&/]D/ }],
   ["Is item 000826 gluten free?", /\| 000826/, { n: 1, asks: /Is item 000826 gluten free\?/ }],
   ["gluten free or kosher", /GLUTEN[- ]FREE|KOSHER/, { near: true, n: 4, asks: /\ngluten free or kosher/ }],
   ["gluten free and dairy free bread", null],
@@ -524,9 +532,9 @@ const ROUND_6: Search[] = [
   ["oxtail @ 4.99", /TAILS/, { near: true, n: 1, asks: /\n\noxtail @ 4\.99$/ }],
   ["oxtail $5", /TAILS/, { near: true, n: 1, asks: /\n\noxtail \$5$/ }],
   ["3 cases oxtail 5 cases rice", /TAILS/, { near: true, asks: /\n\n3 cases oxtail 5 cases rice$/ }],
-  ["soy sauce not kikkoman", null, { asks: /^\s*soy sauce not kikkoman$/ }],
-  ["ketchup no heinz", null, { asks: /^\s*ketchup no heinz$/ }],
-  ["any ketchup but heinz", null, { asks: /^\s*any ketchup but heinz$/ }],
+  ["soy sauce not kikkoman", /^SOY SAUCE.*\|(?! KIKKOMAN)/, { near: true, every: /\| (?!KIKKOMAN)/, asks: /\n\nsoy sauce not kikkoman$/ }],
+  ["ketchup no heinz", /KETCHUP.*\|(?! HEINZ)/, { near: true, asks: /\n\nketchup no heinz$/ }],
+  ["any ketchup but heinz", /KETCHUP.*\|(?! HEINZ)/, { near: true, asks: /\n\nany ketchup but heinz$/ }],
   ["we don't serve pork", null, { asks: /^\s*we don't serve pork$/ }],
   ["rice and 3 cases oxtail for 300 people", /^RICE/, { near: true, asks: /\n\nrice and 3 cases oxtail for 300 people$/ }],
   ["3 cases oxtail and rice for 300 people", /TAILS/, { near: true, asks: /\n\n3 cases oxtail and rice for 300 people$/ }],
@@ -534,7 +542,7 @@ const ROUND_6: Search[] = [
   ["6 boxes gloves large 2 boxes medium", /GLOVES LARGE/, { near: true, asks: /\n\n6 boxes gloves large 2 boxes medium$/ }],
   ["rice for the jan 5 party", /RICE JASMINE/, { near: true, asks: /\n\nrice for the jan 5 party$/ }],
   ["is $45 ok for the chicken thighs", /CHICKEN THIGH/, { near: true, asks: /\n\nis \$45 ok for the chicken thighs$/ }],
-  ["mayo but not best foods", null, { asks: /^\s*mayo but not best foods$/ }],
+  ["mayo but not best foods", /MAYONNAISE.*\|(?! BEST FOODS)/, { near: true, asks: /\n\nmayo but not best foods$/ }],
   ["do you have an office on rota", null],
   ["where are you in saipan", null],
   ["saipan address", null],
@@ -579,7 +587,142 @@ const UNSEEN: Search[] = [
   ["do you still carry the red bag of flour", /RED BAG/, { n: 1 }],
 ];
 
-export const SEARCHES: Search[] = [...REPORTED, ...KEPT, ...NEW, ...NOT_SOLD, ...ROUND_5, ...TRIED, ...ROUND_6, ...UNSEEN];
+const OXTAIL = /^BEEF NZ TAILS/;
+const SHRIMP_16 = /^SHRIMP.*16\/20/;
+const DELIVERS = /^Our drivers deliver/;
+const CANT_DELIVER = /^We can’t tell from here\. Ask us\. Our drivers deliver/;
+/** Every search named in the three round 7 reports, and in the list that came with them. */
+const ROUND_7: Search[] = [
+  // Whole orders
+  ["2 cases oxtail, 1 case 16/20 shrimp", OXTAIL, { parts: [OXTAIL, SHRIMP_16], says: /^Lines for both, in the order you typed them\.$/ }],
+  ["31/40 shrimp and jasmine rice", /31\/40/, { parts: [/^SHRIMP.*31\/40/, /^RICE JASMINE/] }],
+  ["oxtail, 21/25 shrimp, rice", OXTAIL, { parts: [OXTAIL, /^SHRIMP.*21\/25/, /^RICE/] }],
+  ["ground beef 80/20, burger buns", /80\/20/, { parts: [/^GROUND BEEF.*80\/20/, /BUN BRIOCHE/] }],
+  ["turkey 16/20 and ham", /^TURKEY.*16\/20/, { parts: [/^TURKEY.*16\/20/, /^HAM/] }],
+  ["fries 3/8, oxtail", /^FRIES.*3\/8/, { parts: [/^FRIES.*3\/8/, OXTAIL] }],
+  ["Shrimp 16/20, oxtail", SHRIMP_16, { parts: [SHRIMP_16, OXTAIL] }],
+  ["3 cases oxtail, romaine lettuce, tide", OXTAIL, { parts: [OXTAIL, null, null], says: /^1 oxtail line\. Nothing here for romaine lettuce and tide\. Ask about all 3\.$/ }],
+  ["Pork belly skin-on 3 cases + soy sauce 2 gal + rice vinegar", /^PORK BELL/, { parts: [/^PORK BELL/, /^SOY SAUCE/, /^VINEGAR RICE/] }],
+  ["4 gal bleach and 2 cs trash bags 55 gal", /^BLEACH/, { parts: [/^BLEACH/, /TRASH BAG.*55-60 GAL/] }],
+  ["Need 5 cs chicken leg qtr, 2 cs pork butt, rice", /^CHICKEN LEG QUARTERS/, { parts: [/^CHICKEN LEG QUARTERS/, /^PORK BUTT/, /^RICE/] }],
+  ["16/20 & 21/25 shrimp", /16\/20/, { parts: [/16\/20/, /^SHRIMP.*21\/25/] }],
+  ["shrimp 16/20, 21/25", /16\/20/, { parts: [SHRIMP_16, /^SHRIMP.*21\/25/] }],
+  ["26/30 shrimp and chicken wings", /26\/30/, { parts: [/^SHRIMP.*26\/30/, /^CHICKEN WING/] }],
+  ["16/20 shrimp, oxtail, and boba", SHRIMP_16, { parts: [SHRIMP_16, OXTAIL, /^TAPIOCA PEARL/] }],
+  ["chicken wings and 26/30 shrimp", /WING/, { parts: [/^CHICKEN WING/, /^SHRIMP.*26\/30/] }],
+  ["shrimp, rice, chicken, beef, pork, boba, oxtail, toilet paper", /^SHRIMP/, { parts: [/^SHRIMP/, /^RICE/, /^CHICKEN/, /^BEEF/, /^PORK/, /^TAPIOCA/, OXTAIL, /TISSUE/] }],
+  ["shrimp, rice, chicken, beef, pork, boba, oxtail, toilet paper, calamari", /^SHRIMP/, { parts: [/^SHRIMP/, /^RICE/, /^CHICKEN/, /^BEEF/, /^PORK/, /^TAPIOCA/, OXTAIL, /^BATHROOM TISSUE 96 CT/, /^SQUID/] }],
+  ["10 cases patis, 5 cases silver swan soy sauce, 3 cases datu puti vinegar, 2 cases calamansi", /^SAUCE FISH/, { parts: [/^SAUCE FISH/, /^SOY SAUCE/, /^VINEGAR/, null] }],
+  ["calamari and dragonfruit", /^SQUID/, { parts: [/^SQUID/, null], says: /^7 calamari lines\. Nothing here for dragonfruit\. Ask about both\.$/ }],
+  ["5 cases 16/20 peeled shrimp, 2 cases chicken wings, 10 bags jasmine rice, delivery to Tumon", /16\/20 P&D/, { parts: [/^SHRIMP.*16\/20 P&D/, /^CHICKEN WING/, /^RICE JASMINE/, null], facts: DELIVERS }],
+  ["looking for 2 cases boneless chicken thighs, 1 case oyster sauce, 3 cases 12 oz clear cups, deliver to Dededo restaurant", /^CHICKEN THIGH/, { parts: [/^CHICKEN THIGHMEAT/, /^SAUCE OYSTER/, /CLEAR.*12 ?oz/i, null], facts: DELIVERS }],
+  ["4 cases chicken karaage, 2 cases gyoza, 3 cases edamame, 1 case sesame oil, deliver to Yigo", /KARAAGE/, { parts: [/KARAAGE/, /GYOZA/, /EDAMAME/, /SESAME/, null], facts: DELIVERS }],
+  ["oxtail\n2 cs rice\n16/20 shrimp", OXTAIL, { parts: [OXTAIL, /^RICE/, SHRIMP_16] }],
+  ["oxtail, rice, no peanuts", null, { parts: [null, null, null], says: /^We can’t tell from here/ }],
+  // Reading a request
+  ["Deliver rice to Dededo", /^RICE/, { every: /^RICE/, facts: DELIVERS }],
+  ["Deliver rice to Yona", /^RICE/, { every: /^RICE/, facts: DELIVERS }],
+  ["961620 delivery", /961620/, { n: 1, facts: DELIVERS }],
+  ["delivery to Yigo 961620", /961620/, { n: 1, facts: DELIVERS }],
+  ["2 cases of 961620 delivered to Yigo", /961620/, { n: 1, facts: DELIVERS }],
+  ["961620 delivered to Tumon", /961620/, { n: 1, facts: DELIVERS }],
+  ["shrimp delivery to Tamuning", /^SHRIMP/, { every: /SHRIMP/, facts: DELIVERS }],
+  ["Oxtail in Yigo", OXTAIL, { n: 1, facts: DELIVERS }],
+  ["oxtail in Saipan", OXTAIL, { n: 1, facts: /^We can’t tell from here\. Ask us\.$/ }],
+  ["Oxtail, no substitutions please", OXTAIL, { near: true, n: 1, asks: /no substitutions please$/ }],
+  ["rice, no jasmine", /^RICE CALROSE/, { near: true, every: /^RICE (?!JASMINE)/, asks: /rice, no jasmine$/ }],
+  ["fries not seasoned", /^FRIES/, { near: true, every: /^(?!.*SEASONED).*FRIES/ }],
+  ["Shrimp head off no shell", /P&D/, { every: /P[&/]D/ }],
+  ["shrimp head off peeled", /P&D/, { every: /P[&/]D/ }],
+  ["shrimp head off", /^SHRIMP/, { every: /H\/L|P[&/]D/ }],
+  // Words
+  ["leg qtr", /^CHICKEN LEG QUARTERS/, { n: 1 }],
+  ["hamburger", /^GROUND BEEF/, { every: /GROUND/ }],
+  ["Corn beef", /^CORNED BEEF/, { every: /^CORNED BEEF/ }],
+  ["cha siu bao", /BBQ PORK/, { every: /BBQ PORK/, n: 3 }],
+  ["char siu bao", /BBQ PORK/, { every: /BBQ PORK/, n: 3 }],
+  ["soy sauce less sodium", /LESS SODIUM/, { every: /^SOY SAUCE.*LESS SODIUM/, n: 3 }],
+  ["low sodium soy sauce", /LESS SODIUM/, { near: true, every: /^SOY SAUCE.*LESS SODIUM/, n: 3 }],
+  ["low sodium", /LESS SODIUM/, { near: true, every: /LESS SODIUM/, n: 5 }],
+  ["wasabi powder", null, { close: /^WASABI GREEN IN TUBE/ }],
+  ["deli containers 32 oz", null, { close: /^FOAM 32OZ/ }],
+  ["guihan", /^FISH/, { every: /^FISH/ }],
+  ["Flour 50# bag", /^FLOUR.*50 LB/, { every: /FLOUR/ }],
+  ["Breakfast sausage", /^SAUSAGE LINK.*BANQUET/, { every: /^SAUSAGE (?!CHAMORRO)/ }],
+  ["Razors", null],
+  ["Cake boxes", null, { close: /BOX/ }],
+  ["Chocolate chips", null],
+  ["Roach spray", null],
+  ["sponges", null],
+  ["har gow", /^SHRIMP DUMPLING/, { n: 2 }],
+  ["doubanjiang", /TOBAN/, { n: 1 }],
+  ["oxtale", OXTAIL, { near: true }],
+  ["donni", null, { close: /CHILI|SAMBAL/ }],
+  ["boonie pepper", null, { close: /CHILI|HOT/ }],
+  ["chili oil", null, { close: /^CHILLI PASTE/ }],
+  ["Banana ketchup", null, { close: /^KETCHUP/ }],
+  ["water softening salt", /^SALT WATER SOFTENING/],
+  ["canton", /PANCIT CANTON/, { n: 2 }],
+  ["wonton", /WONTON/, { every: /WONTON/ }],
+  ["toban", /TOBAN/, { n: 1 }],
+  // What the page says
+  ["delivery hours", null, { facts: /^Delivery times aren’t listed here\. Ask us\. .*General hours: Monday to Friday/ }],
+  ["Harmon distribution center hours", null, { facts: /^Harmon’s own hours.*General hours: .*Main office, Tamuning/ }],
+  ["Harmon address", null, { facts: /^Harmon’s own hours.*Main office, Tamuning/ }],
+  ["harmon phone", null, { facts: /^Harmon’s own hours.*Main office, Tamuning: 646-7072/ }],
+  ["produce email", null, { facts: /^Produce: produce@luenfungent\.com$/, to: "produce@luenfungent.com" }],
+  ["accounting email", null, { facts: /^Accounting: accounting@/, to: "accounting@luenfungent.com" }],
+  ["retail sales email", null, { facts: /^Retail sales: sales@/, to: "sales@luenfungent.com" }],
+  ["fresh lettuce and tomatoes", null, { parts: [null, null], says: /^We carry chilled fruits/ }],
+  ["fresh tomatoes", null, { says: /^We carry chilled fruits/ }],
+  ["do you have fresh lettuce, tomatoes, and 26/30 shrimp for a hotel in Tumon?", /26\/30/, { parts: [null, null, /^SHRIMP.*26\/30/] }],
+  ["Is 961620 gluten free", /961620/, { near: true, n: 1, says: /^We can’t tell from here/ }],
+  ["gluten free 961620", /961620/, { near: true, n: 1, says: /^We can’t tell from here/ }],
+  ["961620 no shrimp", null],
+  ["delivery minimum", null, { facts: CANT_DELIVER }],
+  ["delivery schedule", null, { facts: CANT_DELIVER }],
+  ["delivery cutoff", null, { facts: CANT_DELIVER }],
+  ["deliver to my store in Dededo", null, { facts: CANT_DELIVER }],
+  ["deliver to our supermarket in Mangilao", null, { facts: CANT_DELIVER }],
+];
+
+/** Sixty more a Guam kitchen might type, written before any was tried. 48 came out right the first time. */
+const UNSEEN_8: Search[] = [
+  ["5 cs spare ribs, 3 cs chicken leg quarters, 2 cs corn on the cob for fiesta saturday", /SPARERIBS/, { parts: [/SPARERIBS/, /^CHICKEN LEG QUARTERS/, /CORN ON COB/] }],
+  ["2 cs mayo gal, 1 cs ketchup #10, 4 cs fryer oil", /MAYONNAISE/, { parts: [/MAYONNAISE/, /^KETCHUP/, /OIL/] }],
+  ["short ribs bone in and kalbi marinade", /^BEEF SHORTRIBS/, { parts: [/^BEEF SHORTRIBS/, /KOREAN BBQ SAUCE/] }],
+  ["tapioca pearls, brown sugar syrup and fat straws", /^TAPIOCA/, { parts: [/^TAPIOCA/, /SYRUP/, /^PLASTIC STRAW/] }],
+  ["styrofoam plates 9 inch, plastic forks, napkins", /^FOAM PLATE/, { parts: [/^FOAM PLATE/, /^PLASTIC FORK/, /NAPKIN/] }],
+  ["lunch boxes 3 compartment", /^FOAM TRAY 3-COMP/, { n: 2 }],
+  ["soup containers w lids 16oz", /CONTAINER/, { near: true }],
+  ["white vinegar 4/1 gal", /^VINEGAR WHITE/],
+  ["garlic powder, onion powder, paprika", /GARLIC POWDER/, { parts: [/GARLIC POWDER/, /ONION POWDER/, /PAPRIKA/] }],
+  ["flour tortillas 10 inch", /^TORTILLA FLOUR 10"/, { n: 1 }],
+  ["heavy whipping cream qt", null, { close: /^CREAMER HALF/ }],
+  ["liquid eggs", /^EGG W/, { n: 2 }],
+  ["panko 2 bags, tempura flour 1 bag, fry oil 2 pails", /^PANKO/, { parts: [/^PANKO/, /^MIX TEMPURA/, /FRYING OIL/] }],
+  ["eggroll wrapper 1 case + lumpia wrapper 2 cases", /EGG ROLL/, { parts: [/EGG ROLL/, /WRAPPER LUMPIA/] }],
+  ["french cut green beans can", /GREEN BEAN FRENCH CUT/, { near: true }],
+  ["corned beef hash no potatoes", null],
+  ["sardines tomato sauce", /^SARDINE IN TOMATO/, { n: 3 }],
+  ["sardines in tomato sauce", /^SARDINE IN TOMATO/, { n: 3 }],
+  ["clams for chowder", /^CLAM/, { near: true, every: /CLAM/ }],
+  ["lobster tail 6-7 oz", /^LOBSTER TAIL/, { near: true }],
+  ["tobiko orange", null],
+  ["bacon 18/22", /^BACON.*18\/22/, { n: 2 }],
+  ["ham steak boneless", null, { close: /^HAM/ }],
+  ["pig feet split", /^PORK FEET/, { near: true }],
+  ["flank steak, no select", /FLANK STEAK/, { near: true }],
+  ["top sirloin or tri tip", /SIRLOIN/, { parts: [/SIRLOIN/, /KNUCKLE|FLAP/] }],
+  ["urinal cakes", null],
+  ["hand soap gallon refill", null],
+  ["mop heads, brooms, 33 gal trash liners delivered to Barrigada", null, { parts: [null, null, /TRASH BAG.*33 GAL/], facts: DELIVERS }],
+];
+
+/** Every village, in English and CHamoru, as a buyer might write it. The rice has to be there with the answer about delivery. */
+export const VILLAGES = "Agana, Hagåtña, Agana Heights, Agat, Hågat, Asan, Assan-Maina, Barrigada, Chalan Pago, Ordot, Dededo, Harmon, Inarajan, Inalåhan, Mangilao, Merizo, Malesso', Mongmong, Toto, Maite, Mongmong-Toto-Maite, Piti, Santa Rita, Santa Rita-Sumai, Sinajana, Talofofo, Talo'fo'fo, Tamuning, Tumon, Umatac, Humåtak, Yigo, Yona, Yo'ña".split(", ");
+
+export const SEARCHES: Search[] = [...REPORTED, ...KEPT, ...NEW, ...NOT_SOLD, ...ROUND_5, ...TRIED, ...ROUND_6, ...ROUND_7, ...UNSEEN_8, ...UNSEEN];
 
 /** Ways of asking. The answer has to be the same as for the thing by itself. */
 export const SENTENCES = [

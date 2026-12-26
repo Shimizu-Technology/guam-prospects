@@ -96,7 +96,8 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         question={ask.question}
         suggest={ask.suggest}
         messageLabel="Question from the website:"
-        contact={{ label: COMPANY, email: ask.to ?? EMAIL, phone: "+1 671-646-7072" }}
+        // The address is part of the name, so Preview says where the message goes too.
+        contact={{ label: `${COMPANY} (${ask.to ?? EMAIL})`, phone: "+1 671-646-7072" }}
         onClose={onClose}
       />
     </div>

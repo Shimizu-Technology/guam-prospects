@@ -24,10 +24,30 @@ const PHRASES: [typed: RegExp, word: string][] = [
   [/\bbone[- ]?(?:less|out|off)\b|\bbnls\b/g, "1boneless"],
 ];
 
-const PARTS = /\b(?:without|no|w\/o|minus) (?:the |any |its )?(heads?|shells?|tails?|skins?|rinds?|bones?)\b(?:\s*(?:and|or|&|,)\s*(?:no |without )?(heads?|shells?|tails?|skins?|rinds?|bones?)\b)?/g;
+const PARTS = /\b(?:without|no|w\/o|minus) (?:the |any |its )?(heads?|shell?s?|tails?|skins?|rinds?|bones?)\b(?:\s*(?:and|or|&|,)\s*(?:no |without )?(heads?|shells?|tails?|skins?|rinds?|bones?)\b)?/g;
 /** "Without shells" is shell off, the way the list marks it. */
 export const withoutParts = (query: string) =>
-  query.replace(PARTS, (_, a: string, b?: string) => [a, b].filter((x): x is string => !!x).map((x) => `${x.replace(/s$/, "").replace("rind", "skin")} off`).join(" "));
+  query.replace(PARTS, (_, a: string, b?: string) => [a, b].filter((x): x is string => !!x).map((x) => `${x.replace(/s$/, "").replace(/^shel$/, "shell").replace("rind", "skin")} off`).join(" "));
+
+const OPPOSITES: [asked: RegExp, isnt: string][] = [
+  [/\b1headoff\b/, "1headon"],
+  [/\b1headon\b/, "1headoff"],
+  [/\b1shelloff\b|\b1peeled\b|\bpeeled\b/, "1shellon"],
+  [/\b1shellon\b|\bunpeeled\b/, "1peeled"],
+  [/\b1tailoff\b/, "1tailon"],
+  [/\b1tailon\b/, "1tailoff"],
+  [/\b1skinoff\b/, "1skinon"],
+  [/\b1skinon\b/, "1skinoff"],
+  [/\b1boneless\b/, "1bonein"],
+  [/\b1bonein\b/, "1boneless"],
+];
+/** The marks a line can't have if it's what was asked for: "head off, no shell" is never shell on. */
+export function opposites(query: string): string[] {
+  const asked = asTyped(query);
+  const isnt = OPPOSITES.filter(([is]) => is.test(asked)).map(([, mark]) => mark);
+  // "Is it skin on or skinless" asks for both.
+  return isnt.filter((mark) => !asked.includes(mark));
+}
 
 /** What was typed, with every trade phrase as its one word. */
 export function asTyped(query: string): string {
@@ -41,7 +61,8 @@ export function tradeMarks(d: string): string {
   const shrimp = /^SHRIMP/.test(d);
   const marks: [boolean, string][] = [
     [shrimp && /H[-/]ON\b/.test(d), "1headon"],
-    [shrimp && /H\/L\b/.test(d), "1headoff"],
+    // Peeled and deveined shrimp has its head off too, though the line doesn't say so.
+    [shrimp && /H\/L\b|\bP[&/]D\b/.test(d), "1headoff"],
     [/^SHRIMP.*\bB\/T\b/.test(d), "1tiger"],
     [/\bH\/L\b/.test(d), "1hl"],
     [/\bH\/O\b/.test(d), "1ho"],

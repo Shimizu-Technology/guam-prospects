@@ -35,8 +35,7 @@ const OPENERS = [
 const DAY = "(?:mon|tues|wednes|thurs|fri|satur|sun)days?";
 const SHORT_DAY = "(?:mon|tues?|wed|thurs?|fri|sat|sun|(?:the )?weekend|week|month|christmas|new year'?s?|the holidays?|noon|lunch|dinner|morning|now)";
 const WHEN = `(?:(?:by|for|before|on|until|this|next|every|starting) )+(?:${DAY}|${SHORT_DAY}|today|tonight|tomorrow)|${DAY}|today|tonight|tomorrow`;
-const TO =
-  "(?:delivered |shipped |sent )?to (?:saipan|rota|tinian|palau|guam|chuuk|pohnpei|kosrae|yap|majuro|the marshalls|micronesia|tumon|tamuning|dededo|yigo|hagatna|barrigada|mangilao|agat|harmon|(?:my|our|the) (?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|church))";
+const TO = "(?:delivered |shipped |sent )?to (?:my|our|the) (?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|church)";
 const CLOSERS = [
   "[?.!,;:]+",
   "(?:please|pls|plz|thanks|thank you|thank u|thx|ty|asap|urgent(?:ly)?|si yu'?u?s ma'?a?se'?|salamat)",

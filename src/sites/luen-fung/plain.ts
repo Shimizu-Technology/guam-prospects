@@ -5,8 +5,7 @@ type Gloss = [mark: RegExp, says: string | ((m: RegExpMatchArray) => string), on
 
 const GLOSSES: Gloss[] = [
   [/\bB\/T\b/, "black tiger", /^SHRIMP/],
-  // Head-on shrimp is often counted to the kilo, so those counts are left as printed.
-  [/\b(\d+)\/(\d+)\b(?=[^%]*$)/, (m) => `${Number(m[1])}–${Number(m[2])} to a pound`, /^SHRIMP (WHITE |B\/T |IQF |SALAD \(COOKED\) )?\d+\/\d+(?!.*H[-/]O)/],
+  // The list never says what a grade like 16/20 counts against, so it stays as printed.
   [/\bH[-/]ON\b/, "head on", /^SHRIMP/],
   // H/O and S/O could be read two ways. They stay as printed until Luen Fung says.
   [/\bH\/L\b/, "head off", /^SHRIMP/],

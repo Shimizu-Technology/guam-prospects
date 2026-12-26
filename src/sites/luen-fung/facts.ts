@@ -1,3 +1,5 @@
+import type { GuamNow } from "../../kit/guam-clock";
+
 /** Contact details and hours exactly as Luen Fung publishes them. */
 export const BASE = "/luen-fung";
 export const COMPANY = "Luen Fung Enterprises";
@@ -31,11 +33,8 @@ export const HOURS = [
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** Today's published hours, and whether they have them open now. Guam is UTC+10 all year. */
-export function openNow(now = new Date()): { day: string; hours: string; says: string[] } {
-  const guam = new Date(now.getTime() + 10 * 3600_000);
-  const day = guam.getUTCDay();
-  const minute = guam.getUTCHours() * 60 + guam.getUTCMinutes();
+/** Today's published hours, and whether they have them open now, by the clock on Guam. */
+export function openNow({ weekday: day, minutes: minute }: Pick<GuamNow, "weekday" | "minutes">): { day: string; hours: string; says: string[] } {
   const shuts = day === 0 ? 0 : day === 6 ? 13 * 60 : 17 * 60;
   const today = {
     day: `Today, ${DAYS[day] ?? ""}`,

@@ -78,7 +78,8 @@ const ONE_THING: [RegExp, string][] = [
   [/\begg ?rolls?\b/g, "eggroll"],
   [/\bspring ?rolls?\b/g, "springroll"],
   [/\bpeanut ?butters?\b/g, "peanutbutter"],
-  [/\bcorned beef\b/g, "cornedbeef"],
+  [/\bcorn(?:ed)? beef\b/g, "cornedbeef"],
+  [/\b(?:cha|char|chair|chaa?) (?:siu|siew|shu|sui)\b/g, "charsiu"],
   [/\bcorn ?starch\b/g, "cornstarch"],
   [/\bbread ?crumbs?\b/g, "breadcrumb"],
   [/\btooth ?picks?\b/g, "toothpick"],
@@ -156,7 +157,9 @@ const ONE_THING: [RegExp, string][] = [
   [/\bhoney-dipt\b/g, "honeydipt"],
 ];
 const ANY_ONE_THING = new RegExp(ONE_THING.map(([many]) => many.source).join("|"));
-const JOINED: Record<string, string> = {
+/** Tables looked up by a typed word have nothing inherited in them, so "constructor" isn't a word they know. */
+const table = <T,>(words: Record<string, T>): Record<string, T | undefined> => Object.assign(Object.create(null), words);
+const JOINED = table({
   shortrib: "short rib",
   sparerib: "spare rib",
   hotdog: "hot dog",
@@ -169,6 +172,7 @@ const JOINED: Record<string, string> = {
   springroll: "spring roll",
   peanutbutter: "peanut butter",
   cornedbeef: "corned beef",
+  charsiu: "char siu",
   breadcrumb: "bread crumb",
   tshirt: "T-shirt",
   togo: "to go",
@@ -217,11 +221,11 @@ const JOINED: Record<string, string> = {
   "1so": "S/O",
   "1son": "S-ON",
   "1tender": "tenders",
-};
+});
 /** A word of ours, back in a buyer's words. */
 export const spoken = (w: string) => JOINED[w] ?? w.replace(/^without(?=[a-z])/, "without ");
 
-const SAME_WORD: Record<string, string> = {
+const SAME_WORD = table({
   shredded: "shred",
   sliced: "slice",
   grated: "grate",
@@ -291,7 +295,7 @@ const SAME_WORD: Record<string, string> = {
   regular: "regular",
   reg: "regular",
   oz: "oz",
-};
+});
 
 /** One of a thing: "berries" and "berry", "boxes" and "box", "fillets" and "filet". */
 export function single(w: string): string {
@@ -338,7 +342,7 @@ export function nameWords(name: string): string[] {
   return words;
 }
 
-const UNITS: Record<string, string> = {
+const UNITS = table({
   litres: "l",
   ltrs: "l",
   gr: "g",
@@ -407,7 +411,7 @@ const UNITS: Record<string, string> = {
   doz: "doz",
   roll: "roll",
   rolls: "roll",
-};
+});
 const UNIT = Object.keys(UNITS)
   .sort((a, b) => b.length - a.length)
   .join("|");
@@ -422,7 +426,7 @@ export const RUN = new RegExp(
 );
 export const SHAPE = /(\d+(?:\.\d+)?)"? ?x ?(\d+(?:\.\d+)?)"?(?: ?x ?(\d+(?:\.\d+)?))?/g;
 
-const PER: Record<string, [kind: string, much: number]> = {
+const PER = table<[kind: string, much: number]>({
   lb: ["weight", 16],
   kg: ["weight", 35.274],
   g: ["weight", 0.035274],
@@ -436,7 +440,7 @@ const PER: Record<string, [kind: string, much: number]> = {
   ct: ["ct", 1],
   pk: ["ct", 1],
   roll: ["ct", 1],
-};
+});
 /** Whether two amounts are the same: 16 oz is a pound, and 128 oz is a gallon if it's something you pour. */
 export function sameSize(a: Size, b: Size, fluid = true): boolean {
   const [kindA, muchA] = PER[a.unit] ?? [a.unit, 1];
