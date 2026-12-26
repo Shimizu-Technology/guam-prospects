@@ -945,11 +945,15 @@ test("our question leaves from anywhere in the box, and every word of theirs sta
   for (const each of PUBLISHED_ITEMS) {
     const plain = askFor("", each).suggest;
     let [text, at] = [plain, 0];
-    const type = (where, more) => { for (const [i, letter] of [...more].entries()) { const next = text.slice(0, where + i) + letter + text.slice(where + i); at = follow(text, next, at, plain.length); text = next; } };
+    const type = (where, more) => { for (const [i, letter] of [...more].entries()) { const next = text.slice(0, where + i) + letter + text.slice(where + i); at = follow(text, next, at, plain); text = next; } };
     type(0, "Hi, for our store. ");
     type(text.length, " Please call Monday.");
     assert.equal(text.slice(at, at + plain.length), plain);
     assert.equal(withoutOurs(text, at, plain.length), "Hi, for our store. Please call Monday.");
+    // Pasted over with both sides changed at once, ours is still found. With two copies, neither is taken.
+    const pasted = `Hello! ${plain} Call Tuesday.`;
+    assert.equal(withoutOurs(pasted, follow(text, pasted, at, plain), plain.length), "Hello! Call Tuesday.");
+    assert.equal(follow(`A ${plain} b ${plain} c`, `D ${plain} e ${plain} f`, 2, plain), -1);
     // The same sentence typed again, on either side, is theirs.
     type(0, `${plain} `);
     type(text.length, ` ${plain}`);

@@ -51,7 +51,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     drafts.set(own, { office: branch?.id, text, off, ours, cut });
   }, [own, branch, text, off, ours, cut]);
   function write(next: string) {
-    if (plain) setOurs(follow(text, next, ours, plain.length));
+    if (plain) setOurs(follow(text, next, ours, plain));
     setText(next);
   }
 

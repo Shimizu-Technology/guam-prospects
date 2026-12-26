@@ -71,14 +71,17 @@ export const LABEL = "Question from the website:";
 /** Taken off, the item leaves the title, the rows, the message and the question we offer. */
 export const withoutItem = (ask: AskDraft): AskDraft => ({ ...ask, subject: undefined, about: [], suggest: undefined, item: undefined });
 /** Where our question, once at `start`, is after they type, or -1 when they've changed it and it's theirs. The kit's AskSheet follows it the same way. */
-export function follow(before: string, after: string, start: number, length: number): number {
+export function follow(before: string, after: string, start: number, ours: string): number {
   if (start < 0) return -1;
+  const { length } = ours;
   let same = 0;
   while (same < before.length && same < after.length && before[same] === after[same]) same++;
   if (same >= start + length) return start;
   let tail = 0;
   while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
-  return before.length - tail <= start ? start + after.length - before.length : -1;
+  if (before.length - tail <= start) return start + after.length - before.length;
+  // A paste or autocorrect can change both sides at once. While ours was the only copy and it's still there whole, it's ours.
+  return before.indexOf(ours) === before.lastIndexOf(ours) ? after.indexOf(ours) : -1;
 }
 /** The words without our question, wherever it sits among theirs. Every word of theirs stays, even the same sentence typed again. */
 export function withoutOurs(text: string, start: number, length: number): string {
