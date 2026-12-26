@@ -9,7 +9,7 @@ export function plain(text: string): string {
     .replace(/½/g, " 1/2").replace(/¼/g, " 1/4")
     .normalize("NFKD").replace(/[\u0300-\u036f\u2060]/g, "")
     .toLowerCase()
-    .replace(/[’‘`´']/g, "").replace(/[™®©]/g, "").replace(/\bw ?\/ ?o\b/g, "without")
+    .replace(/[’‘`´']/g, "").replace(/[™®©]/g, "").replace(/\bw ?\/ ?o(?:ut)?\b/g, "without")
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
     .replace(/(\d+) 1\/2\b/g, "$1.5").replace(/\b1\/2\b/g, "0.5").replace(/\b1\/4\b/g, "0.25")
     // 24/12 oz, 24 x 12 oz and 24x12oz are 24 of 12 oz.

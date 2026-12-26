@@ -289,7 +289,9 @@ const LEAVE_OUT: [RegExp, string][] = [
 /** "We have no more Coke", "no Sprite left" and "Coke is out, need 5 cases" are asking for it. "No more Coke" alone isn't. "No caffeine" is a name here, and a machine "not working" is a repair. */
 const WANTS_MORE = /\b(?:need|order|send|until|than)\b/i;
 const runningOut = (text: string) => {
-  const only = text.replace(/\bnothing but\b/gi, "only").replace(/\b(?:no|without|zero) caffeine\b/gi, "caffeine free").replace(/\b(?:not|isn[’']?t|doesn[’']?t|won[’']?t) work(?:ing)?\b/gi, " ");
+  const only = text.replace(/\bnothing but\b/gi, "only").replace(/\b(?:no|without|zero) caffeine\b/gi, "caffeine free").replace(/\b(?:not|isn[’']?t|doesn[’']?t|won[’']?t) work(?:ing)?\b/gi, " ")
+    // "We prefer Diet Coke" names one thing. "Prefer Coke to Sprite" names two.
+    .replace(/\bprefer\b(?!.*\b(?:to|over|than)\b)|\bswitch to\b/gi, " ");
   const more = /^\s*no more\b/i.test(text) && !WANTS_MORE.test(text) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
   const left = more.replace(/\bno\b(?=(?: \S+){0,4} left\b)/gi, " ");
   return WANTS_MORE.test(left) ? left.replace(/\b(is|are|were|was|all) out\b(?! of)/gi, "$1") : left;
@@ -736,7 +738,9 @@ function against(p: Product, foods: string[], words: Set<string> | undefined): b
 let asked: { typed: string; found: Found } | null = null;
 /** The page, the inquiry and the preview ask about the same words, so the last answer is kept. */
 export function searchProducts(typed: string): Found {
-  if (asked?.typed !== typed) asked = { typed, found: sure(typed, findOrder(typed) ?? findNear(typed)) };
+  if (asked?.typed === typed) return asked.found;
+  readings.clear();
+  asked = { typed, found: sure(typed, findOrder(typed) ?? findNear(typed)) };
   return asked.found;
 }
 /** The last check: they ruled something out in words we can't read, so no item is shown. It might be the one. */
@@ -791,8 +795,15 @@ function findNear(typed: string): Found {
   return found;
 }
 
+/** The readings of the search being answered, so each part of it is read once. */
+const readings = new Map<string, Wanted>();
+function ask(text: string): Wanted {
+  const known = readings.get(text) ?? understand(text);
+  readings.set(text, known);
+  return known;
+}
 /** What a text asks for, and what it rules out, before anything is looked up. */
-function ask(text: string) {
+function understand(text: string) {
   const undated = spellOut(text).replace(DATES, " ").replace(RANGE, " ").replace(/\b([a-z’']+)-free\b/gi, (all, word: string) => (read(phrases(plain(word))).names.length > 0 && !/^(?:sugar|milk)$/i.test(word) ? `no ${word}` : all));
   const uncrowded = plain(undated);
   const raw = uncrowded.replace(CROWD, " ").replace(/\s+/g, " ").trim();
@@ -805,7 +816,7 @@ function ask(text: string) {
   // "No whole milk" and nothing else is still about milk.
   const query = kinds.length > 0 && !named.split(" ").some((w) => w.length > 1 && !FILLER.has(w)) ? kinds.join(" ") : named;
   const need = dietRequest(text, { names: PRODUCT_NAMES, isFood: (word) => OUR_FOODS.has(word) });
-  const sugar = SUGAR.test(text);
+  const sugar = SUGAR.test(text.replace(/\bw ?\/ ?o(?:ut)?\b/gi, "without"));
   const foods = need ? [...need.foods.map(single), ...(/\bvegan\b|\bplant[ -]based\b/i.test(text) ? ["vegan"] : []), ...(/\bgluten\b|\bgf\b|\bceliac\b/i.test(text) ? ["gluten"] : [])] : [];
   return {
     raw, rival, others, spelled, rest: query === named ? rest : query, gone, ruled, places, query, sugar, foods,
@@ -861,7 +872,7 @@ function find(typed: string): Found {
   return { ...f, kind: close.length > 0 ? "close" : "none", items: [], close, sister: undefined, say: CANT_TELL, named: rows.length > 0 ? together(rows.map(sideOfItem)) : undefined };
 }
 
-type Wanted = ReturnType<typeof ask>;
+type Wanted = ReturnType<typeof understand>;
 function look(text: string, it: Wanted, out: Found): Found {
   const { raw, rival, others, spelled, rest: wanted, gone } = it;
   const sentence = isSentence(text);

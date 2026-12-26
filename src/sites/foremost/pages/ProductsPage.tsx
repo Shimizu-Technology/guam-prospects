@@ -68,9 +68,9 @@ function Names({ items }: { items: Product[] }) {
 }
 
 /** The office to suggest for the place they picked or named, the same one the inquiry shows. Without a place, only whose products these are. */
-function Office({ place, side }: { place?: Island | Island[]; side: Side }) {
+function Office({ place, side, about = "Questions about these are" }: { place?: Island | Island[]; side: Side; about?: string }) {
   const offices = contactsFor(place, side);
-  if (offices.length === 0) return `Questions about these are for ${whole(WHO[side])}. Pick your place when you ask, and we’ll suggest an office.`;
+  if (offices.length === 0) return `${about} for ${whole(WHO[side])}. Pick your place when you ask, and we’ll suggest an office.`;
   const list = offices.map((c, i) => (
     <Fragment key={c.phone}>
       {i > 0 && " or "}
@@ -194,7 +194,7 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
           [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
         ) : (
           <p>
-            <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} />
+            <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} about="Your question is" />
           </p>
         )}
         <p className="btns">
