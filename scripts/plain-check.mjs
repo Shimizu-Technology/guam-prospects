@@ -5,6 +5,11 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "no need for a quote on X, just milk", "no need to quote X", "no need to quote X wings", "no need to send a quote for X", "no quote needed on X", "no need to deliver X, just milk", "no need to ship the X", "dont send over X", "can you drop 2 cs X from my order", "can you drop X", "can you drop 2 cs X",
+  "can the blueberry X order", "can the hot dog X order", "can the blueberry X ship", "can the big X purchase", "can the muffin X order", "can the bacon X order", "can the hot dog X ship friday", "can the hot dog X order for friday", "can the blueberry X order please",
+  "nobody misses your X", "we used to love X but not anymore", "do we have to order X", "do we really have to order X early", "we won't miss your X", "do you still make X? we used to love those, not now",
+  "X can stay in your freezer", "can the X order", "they are out, X too",
+  "I don't care for X", "don't care about X",
   "any kind execpt X", "any of them accept X", "goodbye X", "I still have X, no thanks",
   "who asked for X", "who asked for X bar soap", "that X won't work for us",
   "X is out, need 3 cases of the other one", "X is out",
@@ -22,6 +27,15 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we ran out of X, can u drop 6 cs", "X, not too expensive", "X, not too fatty", "no smaller than 14 lb X", "sorry for the late notice, 2 cs X tomorrow", "looking to switch suppliers for X", "could you send over pricing for 2 cases of X", "send over 3 cs X", "X, no quote needed", "dont need a quote, 2 cs X", "no need to quote me, 2 cs X", "no need for a quote, just send X", "no need to deliver, X 2 cs we pick up", "no need to send an invoice for this, 2 cs X",
+  "can the public order X", "can the general public purchase X",
+  "what time does X come out", "when does the X sell out",
+  "I love your X, do I have to order ahead?", "do i have to order X in advance?", "do you still make X? my kids used to love those", "my uncle is visiting from the states and misses your X", "do you have any X ready to pick up right now for a last minute party?",
+  "the grocery store was out, need X", "can the public buy X", "can the X make it by Friday", "can the X be delivered tomorrow",
+  "we have no X at home, need more", "X without a deposit",
+  "need X, no delivery we will pick up", "looking for X for my hotel, we don't have an account yet", "hi looking for X, don't care which size", "dont care what brand, 2 cs X",
+  "kao guaha X", "deliver 5 cases X to Santa Rita, no gate pass needed", "2 pallets of mixed X",
+  "Palm X", "C&H X", "Arm & Hammer X", "Mott's X", "Ballpark X", "4 bg X", "5 pkg frozen X", "no problem if frozen, need X",
   "still have X?", "bday X for my bestfriend", "kinda want X rn", "X for the night shift", "need X before we fly out", "X for a grill out, 4 cases", "your X is the bomb", "do you accept cards for X",
   "our kids go crazy for X", "do you accept EBT for X", "hey bud got any X left", "small or large X doesn't matter", "my cook quit so I'm doing orders now, 4 cs X", "can your driver drop 2 cases of X at the back gate", "X that won't melt",
   "X is out, need 3 cases for the weekend", "X is all out, please send 5 cs", "no more X on my shelf, need 5 cases",
@@ -52,7 +66,7 @@ for (const text of ["we cut Hormel item", "dump Tyson item", "Tyson item gotta g
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
-  "we still have shrimp, need rice": "need rice", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
+  "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
 })) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
 const start = Date.now();
 unsureWords("qzxwv ".repeat(400), () => false);
