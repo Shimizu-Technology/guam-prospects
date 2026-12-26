@@ -26,7 +26,10 @@ function follow(before: string, after: string, start: number, length: number): n
   if (same >= start + length) return start;
   let tail = 0;
   while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail += 1;
-  return before.length - tail <= start ? start + after.length - before.length : -1;
+  if (before.length - tail <= start) return start + after.length - before.length;
+  // A paste or autocorrect can change both sides at once. If it was the only copy and it's still whole, it's still ours.
+  const ourWords = before.slice(start, start + length);
+  return before.indexOf(ourWords) === before.lastIndexOf(ourWords) ? after.indexOf(ourWords) : -1;
 }
 
 /**
