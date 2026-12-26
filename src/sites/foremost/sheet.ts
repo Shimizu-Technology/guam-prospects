@@ -75,10 +75,13 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
   const product = PRODUCTS.find((p) => p.id === what);
   if (!product) return null;
   const name = product.full ?? product.name;
+  // "10 cases Dasani to Dededo" is Dasani. Only another size, flavor or brand makes it the closest one.
+  const found = typed ? searchProducts(typed) : undefined;
+  const near = found?.close.includes(product) && !found.exact?.includes(product);
   return {
     title: product.id === "dispensers" ? "Ask about dispensers and displays" : `Ask about ${name}`,
     about: [
-      [typed && searchProducts(typed).close.includes(product) ? "Closest item listed" : "Product", name],
+      [near ? "Closest item listed" : "Product", name],
       ["Type", typeOf(product)],
       ...(product.flavors ? ([["Flavors", product.flavors]] as [string, string][]) : []),
       ...(product.pack && (!product.unsized || product.says) ? ([[product.says ?? "Size", product.pack]] as [string, string][]) : []),

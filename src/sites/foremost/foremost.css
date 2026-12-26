@@ -627,16 +627,13 @@
   .side-coke .ask { color: #fff; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
   .rows .rows-sizes { padding: 10px 0 2px; }
   .rows .rows-sizes button { min-height: 44px; padding: 2px 0; }
-  /* The can and the trucks, before the names. */
-  .coke-row { max-width: 1360px; margin-inline: auto; padding: 18px var(--pad) 22px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 16px; align-items: start; }
-  .coke-row figure:has(.crop-blank) { display: none; }
-  .coke-row button { display: grid; justify-items: start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
-  .coke-row strong { font-weight: 800; line-height: 1.25; }
-  .coke-row :is(.shelf-pack, figcaption) { color: #c9cfd1; font-size: 1rem; line-height: 1.35; }
-  .coke-row :is(.coke-can, .coke-trucks) { position: relative; width: 100%; height: 40vw; max-height: 220px; margin-bottom: 10px; }
-  .coke-trucks { background: #34363b; }
-  .coke-trucks img { width: 100%; height: 100%; object-fit: cover; }
-  .coke-can { display: flex; justify-content: center; }
+  /* The can, before the names. */
+  .coke-row { max-width: 1360px; margin-inline: auto; padding: 14px var(--pad) 22px; }
+  .coke-row button { display: grid; grid-template-columns: 44% minmax(0, 1fr); align-items: center; gap: 20px; width: 100%; max-width: 420px; padding: 0; border: 0; background: none; text-align: left; }
+  .coke-say { display: grid; justify-items: start; gap: 2px; }
+  .coke-row strong { font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+  .coke-row .shelf-pack { color: #c9cfd1; font-size: 1rem; line-height: 1.35; }
+  .coke-can { position: relative; display: flex; justify-content: center; width: 100%; height: 46vw; max-height: 230px; }
   .coke-can .spot { position: absolute; left: 0; top: 12%; width: 100%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
   .coke-can .cut { position: relative; height: 100%; transition: transform 220ms var(--ease-out); }
   .hits-half + .hits-half { margin-top: 36px; }
@@ -666,23 +663,16 @@
     .shelf[data-shelf="dairy"] .shelf-art .spot { left: 14%; width: 72%; }
   }
   @media (max-width: 639px) {
-    /* Milk is rows too, so every carton and its Ask show early. */
-    .shelf[data-shelf="milk"] { display: block; border-top: 2px solid var(--spot); }
-    .shelf[data-shelf="milk"] li { border-bottom: 1px solid #12121447; }
-    .shelf[data-shelf="milk"] button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 84px; padding: 8px 0 7px; }
-    .shelf[data-shelf="milk"] .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 68px; margin: 0; align-self: center; align-items: center; }
-    .shelf[data-shelf="milk"] .shelf-art .cut { height: 68px !important; }
-    .shelf[data-shelf="milk"] .shelf-art .spot { top: 0; height: 100%; }
-    .shelf[data-shelf="milk"] strong { grid-column: 2; align-self: end; }
-    .shelf[data-shelf="milk"] .shelf-pack { grid-column: 2; align-self: start; }
-    .shelf[data-shelf="milk"] .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
-    /* The odd pack out takes the full row instead of leaving a hole. */
-    .shelf[data-shelf="water"] li:last-child { grid-column: 1 / -1; }
-    .shelf[data-shelf="water"] li:last-child button { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; grid-template-rows: 1fr auto auto 1fr; }
-    .shelf[data-shelf="water"] li:last-child .shelf-art { grid-area: 1 / 1 / 5 / 2; margin: 0; }
-    .shelf[data-shelf="water"] li:last-child strong { grid-area: 1 / 2; align-self: end; }
-    .shelf[data-shelf="water"] li:last-child .shelf-pack { grid-area: 2 / 2; }
-    .shelf[data-shelf="water"] li:last-child .ask { grid-area: 3 / 2; justify-self: start; }
+    /* Milk and water are rows too, so every pack and its Ask show early, and the two water bottles near 20 oz sit together. */
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) { display: block; border-top: 2px solid var(--spot); }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li { border-bottom: 1px solid #12121447; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 84px; padding: 8px 0 7px; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 68px; margin: 0; align-self: center; align-items: center; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-art .cut { height: 68px !important; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-art .spot { top: 0; height: 100%; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) strong { grid-column: 2; align-self: end; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-pack { grid-column: 2; align-self: start; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
   }
   @media (hover: hover) {
     .shelf button:hover .spot { fill: var(--nose); }
@@ -736,8 +726,9 @@
     .shelf[data-shelf="ice-cream"] .shelf-lead .ask { text-decoration-color: var(--red); text-decoration-thickness: 3px; }
     .shelf[data-shelf="ice-cream"] .shelf-lead strong { font-size: 1.375rem; }
     .grp { padding-block: 10px 36px; }
-    .coke-row { grid-template-columns: minmax(0, 320px) minmax(0, 560px); gap: 40px; }
-    .coke-row :is(.coke-can, .coke-trucks) { height: 300px; max-height: none; }
+    .coke-row button { grid-template-columns: 300px minmax(0, 1fr); gap: 36px; max-width: 640px; }
+    .coke-row strong { font-size: 1.75rem; }
+    .coke-can { height: 300px; max-height: none; }
     .grp-head { grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 10px; }
     .rows { columns: 2; column-gap: 64px; border-top: 0; }
     .rows li { break-inside: avoid; }
@@ -802,8 +793,8 @@
     .years ol { grid-template-columns: repeat(12, 1fr); gap: 36px 32px; margin-top: 48px; }
     .years li:nth-child(odd) { grid-column: 1 / 8; }
     .years li:nth-child(even) { grid-column: 8 / 13; }
-    .years li:nth-child(3), .years li:nth-child(9) { grid-column: 1 / 6; }
-    .years li:nth-child(4), .years li:nth-child(10) { grid-column: 6 / 13; }
+    .years li:nth-child(3), .years li:nth-child(5) { grid-column: 1 / 6; }
+    .years li:nth-child(4), .years li:nth-child(6) { grid-column: 6 / 13; }
     .years .years-big { margin: 0 0 0 -40px; }
     .years .years-big:nth-child(even) { margin: 0 -40px 0 0; }
     .years-big strong { font-size: 4.75rem; }

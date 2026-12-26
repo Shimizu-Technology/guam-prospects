@@ -9,6 +9,8 @@ const rowsOf = (about) => JSON.stringify(about).replace('"Closest item listed"',
 /** These the list can answer. */
 const SIZES = new Set(["no sugar", "price", "12 pack", "3 liter", "sugar free", "and 2 cases of Dasani", "500"].filter((l) => l !== "price"));
 /** Short, or only a name. */
+/** These leave the item just what they asked for. */
+const SAME = new Set(["for 300 people", "every week", "by Friday", "and rice", "for my store in Saipan", "price", "not the diet one", "x2", "$20 or less", "instead of Pepsi", "delivered to Rota", "again", "asap", "2-3 cases", "half a case", "Jan 15", "by the 5th", "12/31"]);
 const SHORT = ["creamer", "sugar free soda", "sugar free coke", "halal milk", "Pepsi", "peanut allergy", "can of soda water", "delivery to Pohnpei", "truk", "price list", "milk", "vanilla ice cream", "sprite cans", "sprite 🥤", "牛奶 milk", "2 sprite", "the sprite", "sprite", "desani", "Coca-Cola", "CO2", "saipan"];
 const AMOUNTS = ["2 cases of", "10 cases", "one box of", "3 pallets of"];
 const LEADS = ["do you have", "I need", "how much is", "looking for", "can we get", "can you get me", "who sells"];
@@ -51,23 +53,28 @@ export function ruledTest() {
   for (const p of PRODUCTS) for (const typed of [`no ${p.name}`, `drinks but not ${p.name}`, `anything except ${p.name}`, `Dasani, not ${p.name}`, `ice cream without ${p.name}`]) {
     const f = searchProducts(typed);
     count += 1;
-    if (![...f.items, ...f.close].includes(p) && f.items.length === 0) continue;
+    if (![...f.items, ...f.close, ...(f.held ? [...f.held.items, ...f.held.close] : [])].includes(p)) continue;
     wrong += 1;
-    console.log(`✗ ${typed}: ${f.items.length > 0 ? "counted as understood" : `${p.id} is still a row`}`);
+    console.log(`✗ ${typed}: ${p.id} is still a row`);
   }
   console.log(`${count - wrong} of ${count} ruled-out items stay out`);
   return wrong;
 }
 
-/** A word nothing used means these are only the closest. */
+/** "Closest" is only said when the item differs from what they typed: another size, "halal", "in glass". Where, when and how many don't count. */
 export function leftTest() {
   let wrong = 0;
+  let count = 0;
   for (const p of PRODUCTS) for (const l of LEFT) {
+    // "Dispensers in glass" is a question about dispensers, and some come in 12-packs.
+    if (SIZES.has(l) || (p.id === "dispensers" && !SAME.has(l))) continue;
     const f = searchProducts(`${p.name} ${l}`);
-    if (f.items.length === 0 || SIZES.has(l)) continue;
+    count += 1;
+    const near = f.close.includes(p) && !f.exact?.includes(p);
+    if (SAME.has(l) ? !near : f.items.length === 0) continue;
     wrong += 1;
-    console.log(`✗ ${p.name} ${l}: ${f.items.length} items, as if every word was understood`);
+    console.log(`✗ ${p.name} ${l}: ${near ? "called the closest" : `${f.items.length} items, as if that's what it is`}`);
   }
-  console.log(`${PRODUCTS.length * (LEFT.length - SIZES.size)} searches with a word left over: ${wrong} counted as understood`);
+  console.log(`${count} items with more words after the name: ${wrong} labelled wrong`);
   return wrong;
 }

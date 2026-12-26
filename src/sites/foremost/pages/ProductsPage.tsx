@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
-import { SitePhoto } from "../../../kit/SitePhoto";
-import { Patch, Spot, SpotCrop, type SpotShape } from "../art/art";
+import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, PRODUCTS, type Group, type Product } from "../data";
-import { SLUG, whole } from "../places";
+import { whole } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 import { Named, Office } from "./Rows";
 import { retrySearch, useSearch } from "./search";
@@ -74,8 +73,8 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
   );
 }
 
-/** The company's own two photos: the can its site shows, which is on this list, and its trucks. A build without the photos shows the can's outline alone. */
-function CokePhotos() {
+/** The can the company's own site shows, which is on this list. A build without the photo shows its outline. */
+function CokeCan() {
   const ask = useAsk();
   return (
     <div className="coke-row">
@@ -84,16 +83,12 @@ function CokePhotos() {
           <Spot shape="cheek" />
           <Cutout name="coke-can" tint="#e81820" alt="" />
         </span>
-        <strong>{whole("Coca-Cola")} Classic</strong>
-        <span className="shelf-pack">12 oz cans, 24 to a box</span>
-        <span className="ask">Ask</span>
+        <span className="coke-say">
+          <strong>{whole("Coca-Cola")} Classic</strong>
+          <span className="shelf-pack">12 oz cans, 24 to a box</span>
+          <span className="ask">Ask</span>
+        </span>
       </button>
-      <figure>
-        <SpotCrop shape="shoulder" turn={180} className="coke-trucks">
-          <SitePhoto slug={SLUG} name="trucks" alt="Two red Coca-Cola trucks parked under a large Enjoy Coca-Cola sign on a pale warehouse wall" sizes="(max-width: 639px) 60vw, 640px" fallback={<span className="crop-blank" />} />
-        </SpotCrop>
-        <figcaption>{whole("Coca-Cola")} trucks in an earlier photo</figcaption>
-      </figure>
     </div>
   );
 }
@@ -318,7 +313,7 @@ export function ProductsPage() {
                 </p>
               )}
             </div>
-            {h.side === "coke" && !show && <CokePhotos />}
+            {h.side === "coke" && !show && <CokeCan />}
             {h.shown.map((group) => (
               <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id)}>
                 {group.id === "water" && (

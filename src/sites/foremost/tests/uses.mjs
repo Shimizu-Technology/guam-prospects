@@ -17,7 +17,7 @@ export function useTest() {
     const [first] = [...f.items, ...f.close];
     const rows = [...f.items, ...f.close];
     const got = answer(typed);
-    const right = first && (first.group === group || (group === "coke" && isCoke(first)) || (group === "more" && first.id.startsWith("freal"))) && [...alone.items].every((p) => rows.includes(p)) && got.question === typed && f.items.length === 0;
+    const right = first && (first.group === group || (group === "coke" && isCoke(first)) || (group === "more" && first.id.startsWith("freal"))) && [...alone.items].every((p) => rows.includes(p)) && got.question === typed && f.items.length === alone.items.length && f.close.every((p) => alone.close.includes(p));
     count += 1;
     if (right) continue;
     wrong += 1;

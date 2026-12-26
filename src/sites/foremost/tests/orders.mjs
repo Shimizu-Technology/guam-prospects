@@ -1,5 +1,5 @@
 /** Places and offices, what's left out, who gets it once the text is edited, and long or odd text that must never be lost. */
-import { CANT_TELL, contactsFor, islandFor, messageOf, placesIn, PRODUCTS, searchProducts, sheetFor, sideFor } from "./load.mjs";
+import { CANT_TELL, contactsFor, firstOf, islandFor, messageOf, placesIn, PRODUCTS, searchProducts, sheetFor, sideFor } from "./load.mjs";
 
 /** An island's region is part of its address. A region alone means every island in it. */
 const PLACES = {
@@ -227,8 +227,12 @@ export function longTest() {
     wrong += 1;
     console.log(`✗ ${JSON.stringify(typed.slice(0, 40))}: ${why}`);
   }
-  // It has sentences in it that aren't an order, so its rows wait for a tap.
-  const answer = searchProducts(ORDER);
+  // "No peanuts at all" could be about anything in it, so nothing is listed. Without that, its sentences still aren't an order, so the rows wait for a tap.
+  if (firstOf(searchProducts(ORDER)) || searchProducts(ORDER).held) {
+    wrong += 1;
+    console.log("✗ the long order: lists items beside a no");
+  }
+  const answer = searchProducts(ORDER.replace(", and no peanuts at all", ""));
   const f = answer.held ?? answer;
   const rows = [...f.items, ...f.close].map((p) => p.id);
   if (ORDER.length < 1200) wrong += 1;

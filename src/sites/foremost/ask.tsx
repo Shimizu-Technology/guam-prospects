@@ -158,7 +158,9 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
       if (at >= 0 && length > 0) {
         const head = text.slice(0, at);
         const tail = text.slice(at + length);
-        const gap = !head.trim() || !tail.trim() ? "" : /\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ";
+        // The space they left between their own paragraphs stays, on whichever side of the item it was.
+        const lines = Math.max(...[/\s*$/.exec(head), /^\s*/.exec(tail)].map((s) => (s?.[0] ?? "").split("\n").length - 1));
+        const gap = !head.trim() || !tail.trim() ? "" : "\n".repeat(lines) || " ";
         left = head.trimEnd() + gap + tail.trimStart();
         cut.set(request, { before: text, after: left, start: at });
         write(left, -1);

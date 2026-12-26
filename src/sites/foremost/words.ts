@@ -12,6 +12,7 @@ export function plain(text: string): string {
     .replace(/[’‘`´']/g, "").replace(/[™®©]/g, "").replace(/\bw ?\/ ?o(?:ut)?\b/g, "without")
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
     .replace(/(\d+) 1\/2\b/g, "$1.5").replace(/\b1\/2\b/g, "0.5").replace(/\b1\/4\b/g, "0.25")
+    .replace(/\bx(\d+)\b/g, "x $1")
     // 24/12 oz, 24 x 12 oz and 24x12oz are 24 of 12 oz.
     .replace(/(\d+) ?[x×/] ?(\d+(?:\.\d+)?) ?-?(?=(?:fl|oz|ounce|ml|l\b|liter|gal))/g, "$1 pack $2 ")
     .replace(/(\d+)\/(\d+) ?-?(?=p(?:ac)?k)/g, "$2 ")
@@ -65,6 +66,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bmint choc(?:olate)? chip\b|\bchocolate mint(?: chip)?\b/g, "mint chocolate chip"],
   // "Sprite regular" and "regular Sprite" aren't the Zero one.
   [/\b(?:regular|normal|original|full sugar) (sprite|powerade|vitaminwater|bodyarmor)\b(?! zero)/g, "$1 notzero"],
+  [/\b(?:full|real|regular) sugar\b/g, "regular"],
   // Water and milk in CHamoru and Tagalog.
   [/\b(?:hanom|tubig)\b/g, "water"], [/\b(?:le(?:chi|che)|gatas)\b/g, "milk"],
   [/\blemon ?(?:and )?lime\b/g, "lemonlime"], [/\b(?:fruit ?)?punch\b/g, "fruitpunch"],
@@ -180,6 +182,6 @@ export const FILLER = new Set(
     "price prices priced pricing cost costs quote quotes rate rates cheap cheaper cheapest best good deal deals discount wholesale retail bulk available availability size sizes sized come comes kind kinds type types brand brands flavor flavors flavour flavours variety varieties option options product products item items line lines list thing things stuff something anything all every other others else " +
     "order orders ordered ordering reorder buy buying purchase purchasing deliver delivers delivered delivery deliveries ship ships shipped shipping shipment pick pickup up drop off out over into per each every " +
     "case cases box boxes flat flats pallet pallets pack packs packed package packages packaging pk refill refills restock supplier suppliers distributor distributors vendor " +
-    "today tomorrow tmrw tmr tonight monday tuesday wednesday thursday friday saturday sunday week weeks weekly weekend month months monthly day days daily year next asap urgent soon before after until till " +
+    "today tomorrow tmrw tmr tonight monday tuesday wednesday thursday friday saturday sunday week weeks weekly weekend month months monthly day days daily year next asap nlt urgent soon before after until till " +
     "restaurant restaurants store stores shop shops hotel hotels school schools cafeteria canteen kitchen bar bars cafe cafes diner truck event events party parties wedding fiesta office church mart market mom pop kids kid child children students staff customers guests team business company work home house small smaller smallest large larger largest big bigger biggest little mini single individual medium size new fresh cold chilled frozen real full empty extra non regular normal standard whatever no not yes ok okay right sure etc ie eg vs versus use used using make making made rent rental lease repair repairs repaired fix fixed fixing broken service serviced install installed installation maintenance leaking leaks leak handle handles working work works part parts replacement replace one two three four five six ten x " + TAGALOG).split(" "),
 );
