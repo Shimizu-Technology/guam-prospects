@@ -2,6 +2,7 @@
 import { dietRequest } from "../src/kit/diet.ts";
 
 const YES = {
+  "candy without food coloring": "dye", "ice cream without red dye": "dye", "no artificial colors": "dye", "without artificial colours or nuts": "dye nut", "keep the dairy out": "dairy", "leave the egg out of it": "egg", "nothing with nuts": "nut", "take the fish off the list": "fish", "omit shellfish please": "shellfish",
   "which drinks have red 40": "dye", "red 40 free": "dye", "red dye 40": "dye", "yellow 5": "dye", "FD&C red 40": "dye", "tartrazine": "tartrazine", "pku": "pku", "any nuts in mug": "nut", "is there egg wash on the challah": "egg", "does dr pepper have nuts": "nut",
   "does SkyFlakes have wheat?": "wheat", "Does Lucky Me have egg": "egg",
   "soba nuki": "soba", "soba arerugi": "", "ebi arerugii": "", "guruten free": "", "ebi iranai": "ebi", "buta iranai gyoza": "buta", "udon katsuobushi nuki": "katsuobushi", "shoyu komugi nashi": "komugi",
@@ -24,6 +25,8 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "do you not have pork", "why do you not have shrimp",
+  "red food coloring", "natural food coloring 1 gal", "keep the milk out of the sun", "keep the freezer door out", "keep the rice out until noon", "leave the boxes out front", "no red cups", "no color cups", "nothing with a logo",
   "is there shrimp in stock", "is there milk in gallons", "blue 2 cases", "yellow 5 gal bucket", "gatorade yellow 6 pack", "red 40 oz cups", "any nuts in bulk", "any nuts in 5 lb bags", "any eggs in Saipan", "is there milk on the truck", "red cups 40 count", "blue 1 inch tape",
   "does anyone have eggs", "does your store have nuts", "does Payless have soy sauce", "does it have milk tea",
   "nashi pear", "nashi", "2 cases nashi", "fresh nashi", "chicken and nashi pears", "raman", "ramen", "ketchup", "袋は要りません", "袋は不要", "diet dr pepper", "diet pepsi",

@@ -77,6 +77,13 @@ function fold(text: string): string[] {
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|withouth|wthout|withought)\b/g, "without")
     .replace(/\bwhole[\s-]?(wheat|grain)/g, "$1")
+    // "without red dye", "no food coloring", "artificial colors". Not "red food coloring", which is a bottle on a shelf.
+    .replace(/\b(no|without|avoid|any|zero|omit|contain|contains) (?:(?:red|yellow|blue|green|artificial|added|food) ){1,3}(?:dyes?|colou?r(?:s|ing|ings|ant|ants)?)\b/g, "$1 dye")
+    .replace(/\bartificial(?:ly)? colou?r(?:s|ing|ings|ed)?\b/g, "colorant free")
+    // "keep the dairy out", "leave the egg out of it". Not "keep the milk out of the sun".
+    .replace(/\b(?:keep|leave|take|taking|leaving|keeping) (?:the |any |all )?([a-z]+(?: [a-z]+)?) (?:out|off)\b(?! of (?!it\b|them\b|this\b|mine\b|ours\b))/g, "skip $1")
+    // "nothing with dairy", "nothing containing nuts"
+    .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
     .replace(/\b(no|without|avoid|any) (?:red|yellow|blue) (?:dye )?(?:#|no\.? ?|number )?(?:40|[1-6])\b(?! ?(?:oz|lb|ct|gal|pack|case|inch))/g, "$1 dye")
     // "red 40", "yellow 5", "blue dye 1" by themselves. Not "blue 2 cases" or "yellow 5 gal".
@@ -183,7 +190,7 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     // "hotdogs that aren't pork". Not "why isn't chicken on your list".
     if (/^(?:arent|isnt)$/.test(word) && i > 0 && !/^(?:why|how)$/.test(words[i - 1] ?? "")) avoid = takeFrom(i + 1) || avoid;
     // "hold the pork", "leave out the egg". Not "hold the chicken until Friday".
-    if ((/^(?:hold|skip|remove)$/.test(word) || (/^(?:out|off)$/.test(word) && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
+    if ((/^(?:hold|skip|remove|omit|omitting|exclude|excluding)$/.test(word) || (/^(?:out|off)$/.test(word) && /^(?:leave|leaving|left)$/.test(words[i - 1] ?? ""))) && !words.some((later) => /^(?:until|till|til|for|order)$/.test(later))) avoid = takeFrom(i + 1) || avoid;
     // "does 000826 contain wheat", "is there egg in the noodles"
     if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && / (?:in|on the) /.test(` ${words.slice(i + 2, i + 7).join(" ")} `) && !words.slice(i + 2).some((later) => PLACES.has(later) || PACKS.has(single(later))))) contents = takeFrom(i + 1) || contents;
     // "any nuts in the cadbury". Not "any shrimp in stock".
@@ -206,7 +213,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
-    if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
+    // Not "do you not have pork": they're asking for it.
+    if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next) && !(next === "have" && words[i - 1] === "you" && words[i - 2] === "do")) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "all meat but pork", "other than pork"
     if ((word === "but" && [words[i - 1], words[i - 2]].some((before) => /^(?:all|(?:any|every)(?:thing)?)$/.test(before ?? ""))) || (word === "than" && words[i - 1] === "other")) avoid = takeFrom(i + 1) || avoid;
     if (word === "free") {
