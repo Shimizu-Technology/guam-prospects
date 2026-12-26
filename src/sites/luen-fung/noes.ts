@@ -88,13 +88,15 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   const same = text.length === typed.length ? text : typed;
   const spans: { from: number; to: number; read: string; is?: Is; own: boolean; said: string }[] = [];
   const free = (from: number, to: number) => spans.every((s) => to <= s.from || from >= s.to);
-  const take = (pattern: RegExp, make: (what: string, before: string) => { read: string; is?: Is; own?: boolean } | null) => {
+  const take = (pattern: RegExp, make: (what: string, before: string, more: boolean) => { read: string; is?: Is; own?: boolean } | null) => {
     for (const m of same.matchAll(pattern)) {
       const from = m.index;
       const to = from + m[0].length;
       if (to === from || !free(from, to)) continue;
-      const made = make(m[1] ?? "", same.slice(0, from));
-      if (made) spans.push({ from, to, read: made.read, is: made.is, own: made.own ?? true, said: typed.slice(from, to).replace(/^[\s,;:.(–—-]+|[\s,;:.(–—-]+$/g, "").replace(/^(?:but|and|or) /i, "") });
+      // "No lite, milder or bean": the rest of the list still needs its no, so the words stay.
+      const more = /^ *(?:,(?! *(?:no|not|without)\b)[^,;:.\n\d]+)*,? *(?:or|nor) /.test(same.slice(to));
+      const made = make(m[1] ?? "", same.slice(0, from), more);
+      if (made) spans.push({ from, to, read: more && made.is ? same.slice(from, to) : made.read, is: made.is, own: made.own ?? true, said: typed.slice(from, to).replace(/^[\s,;:.(–—-]+|[\s,;:.(–—-]+$/g, "").replace(/^(?:but|and|or) /i, "").replace(/,? (?:please|pls|plz|thanks?|thank you)$/i, "") });
     }
   };
   take(NUMBERS, (what, before) => {
@@ -129,7 +131,9 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   // "Bone in only" is the bone in.
   take(/(?<=\b(?:head|shell|tail|skin|rind|bone)[- ]?(?:on|off|in|less)|\b(?:boneless|skinless|headless|peeled)) only\b/g, () => ({ read: "" }));
   const lighter = new RegExp(LIGHTER);
-  take(REGULAR, (_, before) => (!/[a-z]{3}/.test(before) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
+  // "Bacon, no bits, regular or platter" is one list of what they don't want.
+  const listed = (before: string) => /\b(?:no|not|without|minus) [^;:.\n]*$/.test(before);
+  take(REGULAR, (_, before, more) => (!/[a-z]{3}/.test(before) || (more && listed(before)) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   // "Shrimp but no shell" and "beef, but please no liver" are a no after a comma.
   for (const m of same.matchAll(BUT_NO)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: ", ", own: false, said: "" });

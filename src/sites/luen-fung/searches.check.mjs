@@ -226,6 +226,7 @@ group(`${LEFT.length} things a list can't answer, after ${some.length} printed n
 const plainOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 group("an everyday word is only a match where it's printed, and never a slip for something else", [...EVERYDAY], (word) =>
   tryOne(word, (a) => {
+    if (a.browse) return a.lines.length === all.length ? "" : "isn’t the whole list";
     const start = word.replace(/e?s$/, "");
     const off = shown(a).slice(0, 5).find((l) => !plainOf(`${l.brand} ${l.description}`).replace(/ /g, "").includes(start) && !ALSO.test(word) && !(BEGINS.test(word) && a.kind === "closest"));
     if (off) return `shows ${row(off)}`;

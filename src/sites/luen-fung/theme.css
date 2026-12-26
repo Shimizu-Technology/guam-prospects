@@ -1780,6 +1780,15 @@
   }
 }
 @media (min-width: 760px) and (max-width: 999px) {
+  /* Accounting's address fits beside its name. */
+  .lf .lf-details .lf-emails {
+    column-gap: 28px;
+    font-stretch: 90%;
+  }
+  .lf .lf-details .lf-emails > div {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
   /* The date beside what it's about. */
   .lf .lf-since-grid {
     display: grid;
@@ -1916,13 +1925,17 @@
   /* The heading over one row of the five. */
   .lf .lf-said-head {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: 1fr calc((100% - 112px) / 5 * 2 + 28px);
     grid-column: 1 / -1;
     align-items: end;
-    gap: 0 48px;
+    gap: 0 28px;
   }
   .lf .lf-said-word {
     font-size: clamp(1.75rem, 0.8rem + 1.5vw, 2.125rem);
+  }
+  .lf .lf-said-item b {
+    display: block;
+    margin: 2px 0 0;
   }
   .lf .lf-since {
     display: grid;
