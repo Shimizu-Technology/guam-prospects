@@ -58,11 +58,11 @@ const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani
 /** Real words one or two slips away from a food. "no batter" isn't "no butter". */
 const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping".split(" "));
 
-const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
+const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "neither", "nor", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);
 const NEGATED = new Set(["dont", "doesnt", "cant", "cannot", "wont", "didnt", "isnt", "shouldnt", "mustnt", "arent"]);
 /** Words that can stand between "no" and the food. */
-const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "me", "us", "ng", "sa", "na", "to"]);
+const BETWEEN = new Set(["any", "added", "a", "an", "the", "of", "kind", "type", "trace", "traces", "tree", "real", "from", "me", "us", "ko", "ako", "namin", "kami", "po", "ng", "sa", "na", "to"]);
 /** Something here "has eggs" when it stocks them. */
 const PLACES = new Set("store shop market supermarket warehouse branch location office company bakery place truck island guam saipan tinian rota harmon tamuning dededo barrigada tumon".split(" "));
 /** In "do ___ have eggs": people and lists, which have eggs by stocking them. */
@@ -77,7 +77,11 @@ function fold(text: string): string[] {
     .replace(/[\u0300-\u036f]/g, "")
     .normalize("NFC")
     .toLowerCase()
-    .replace(/\bw\s?\/\s?o\b/g, "without")
+    .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
+    // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
+    .replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ")
+    .replace(/\bn0(?= )/g, "no")
+    .replace(/\bg\.\s?f\b\.?/g, "gf")
     .replace(/['’‘`´]/g, "")
     .replace(/\bf+r+e+\b/g, "free")
     .replace(/\bp(?:ea)?nut?s?\b/g, "peanut")
@@ -93,7 +97,7 @@ function fold(text: string): string[] {
     .replace(/\b(?:makes?|made) (?:me|him|her|them|us|my [a-z]+) (?:sick|ill|itch|itchy|swell|break out|throw up)\b/g, "allergy")
     .replace(/\b(?:break|breaks|broke|breaking|broken) out (?:from|with|in hives from|when (?:he|she|they|i) eats?)\b/g, "allergic to")
     .replace(/\b(?:sensitive|sensitivity|reacts|reaction|hives) (?:to|from) (?!heat|light|touch|water)/g, "allergic to ")
-    .replace(/\b(?:sensitivity|sensitivities|hives|allergic reaction|reactions?$)/g, "allergy")
+    .replace(/\b(?:sensitivity|sensitivities|hives|allergic reaction|reactions?\b)/g, "allergy")
     // "hates coconut", "can't stand coconut", "not a fan of raisins", "sans onion"
     .replace(/\b(?:hates?|hated|dislikes?|disliked|detests?|sans|can(?:t|not| not) stand|can(?:t|not| not) do|not (?:a )?(?:big )?fans? of|not into|sick of|tired of) /g, "no ")
     // "anything apart from rye", "donuts besides maple". Not "besides chicken, I need rice".
@@ -107,6 +111,15 @@ function fold(text: string): string[] {
     .replace(/\b([a-z]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/g, "$1 free")
     // "No more beef". Not "we have no more beef" or "no more beef, need 5 cases".
     .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
+    // "swap bacon for ham", "replace the bacon with ham": the first one goes
+    .replace(/\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:for|with) /g, "no $1 get ")
+    // "rice instead of pork", "chicken rather than pork"
+    .replace(/\b(?:instead of|rather than|in place of) /g, "get no ")
+    // "prefer chicken to pork"
+    .replace(/\bprefer ([a-z]+(?: [a-z]+)?) (?:to|over) /g, "$1 get no ")
+    // "86 shrimp", "cancel the bacon", "stop sending us milk", "not interested in pork", and CHamoru "munga babui", "taya babui", "ti ya-hu babui"
+    .replace(/\b(?:86|cancel|scratch|drop|(?:stop|quit) (?:sending|ordering|buying)(?: us| me)?|not interested in|pass on|munga|taya|ti ya-?hu) (?:the |any |yo )?(?=[a-z])/g, "no ")
+    .replace(/\btriggers?(?: is| are|:) (?=[a-z])/g, "allergic to ")
     // "nothing with dairy", "nothing containing nuts"
     .replace(/\bnothing (?:with|containing|that has|that contains|made with) /g, "no ")
     // "no red 40", "without yellow dye 5". Not "red 40 oz cups".
@@ -277,6 +290,11 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
       add(words[i - 1] ?? "");
       avoid = true;
     }
+    // "pork no", "chicken yes, pork no"
+    if (word === "no" && !next && food[i - 1]) {
+      add(words[i - 1] ?? "");
+      avoid = true;
+    }
     // "ramen tamago nashi", "ebi-nuki". Not "nashi pear" or "2 cases nashi".
     if (/^(?:nashi|nuki|iranai|irimasen|fuyou)$/.test(word) && !/^pears?$/.test(next) && (ROMAJI.has(words[i - 1] ?? "") || FOODS.has(single(words[i - 1] ?? "")))) {
       foods.add(ROMAJI.has(words[i - 1] ?? "") ? (words[i - 1] ?? "") : single(words[i - 1] ?? ""));
@@ -324,7 +342,7 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
-  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|need to|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*)\b/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|need to|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you|have to|need to)\b/g,
   /\b(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b/g,
   /\bwhy (?:dont|doesnt|isnt|arent|do you not|is there no)\b/g,
@@ -332,12 +350,16 @@ const HARMLESS = [
   /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
   /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid|powder|latex)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
+  // "hold the chicken until Friday", "forget the last email", "we already have an account"
+  /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?:\w+ ){1,4}(?:until|till|til|for)\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
+  /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
+  /\bzero (?:sugar|fat|sodium|salt|calories?|caffeine)\b/g,
   /\bnot only\b|\bnothing else\b|\bno name\b|\bnon[\s-]?stick\b/g,
 ];
 const SAYS_NO = new RegExp(
   "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip\\w*|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse\\w*|banned|forbidden|cant|cannot|dont|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
-    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|86(?: the| on)|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
-    "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|ない|ません|以外|不要",
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing|one)? (?:\\w+ )?but|all (?:\\w+ )?but|stay(?:ing)? away from|steer clear of|hold the|forget|(?:sick|tired) of|already (?:have|got|carry|stock)|(?:have|got) (?:plenty|enough)|didnt (?:sell|like|want|move|work|care)|(?<=(?:^|[,;.|] ?|with |want |need |and |have ) ?)zero (?=[a-z])|free|out|leave off|left off|take off|86(?:d| the| on)|(?<![\\d./$-] ?)86 (?!cases?|cs|ctns?|cartons?|box|boxes|bags?|bibs?|doz\\w*|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|lbs?|pounds?|kg|kilos?|oz|ounces?|gal\\w*|liters?|l|ml|ct|count|proof|more|of|x|in|inch\\w*|ft|each)(?=[a-z])|hold(?:ing)? off on|(?:discontinu|forgo|forego)\\w*|excl|dropping|(?<=(?:^|[,;.|]|please|now|and) ?)(?:pause|pausing|stopping|ban|banning|stop(?! by| at| in| sign| light| watch)|cut(?= the | out ))(?= [a-z])|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch|munga|taya|ti ya-?hu|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
+    "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|\\? ?no\\b|(?<=[a-z]) ?[-:=] ?0(?![\\d.])|ない|ません|以外|不要",
   "u",
 );
 
@@ -347,7 +369,7 @@ const SAYS_NO = new RegExp(
  * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
  */
 export function saysNo(text: string, names: Iterable<string> = []): boolean {
-  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o\b/g, "without").replace(/\s+/g, " ").trim()} `;
+  let typed = ` ${text.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)-(?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no").replace(/\s+/g, " ").trim()} `;
   for (const name of names) {
     const printed = name.normalize("NFKC").toLowerCase().replace(/['’‘`´]/g, "").trim();
     if (printed && typed.includes(printed) && SAYS_NO.test(printed)) typed = typed.replaceAll(printed, " | ");
