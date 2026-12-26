@@ -476,6 +476,17 @@ function ownWords(products: readonly Product[]): Set<string> {
   ours.set(products, made);
   return made;
 }
+const longNames = new WeakMap<readonly Product[], RegExp>();
+/** Our names of two words or more, cut to the last one. */
+function shorten(products: readonly Product[], text: string): string {
+  let long = longNames.get(products);
+  if (!long) {
+    const names = products.flatMap((p) => [p.name, `${p.brand} ${p.name}`, ...p.is, ...p.is.map((name) => `${p.brand} ${name}`)]).filter((name) => /^[\w'’&-]+(?: [\w'’&-]+)+$/.test(name));
+    long = new RegExp(`\\b(?:${[...new Set(names)].sort((a, b) => b.length - a.length).join("|")})\\b`, "gi");
+    longNames.set(products, long);
+  }
+  return text.replace(long, (name) => name.split(" ").at(-1) ?? name);
+}
 /** Every word is one people use to look for things or to order them, or is on our list. Anything else might mean the opposite. */
 function plainly(products: readonly Product[], text: string, started: boolean): boolean {
   const said = text.replace(/\bnot salted\b/gi, "unsalted").replace(ORDER_NO, " ").replace(TEXTING, " ").replace(/\bshelf[ -]stable\b/gi, " ").replace(/\bchocolate[ -]covered\b/gi, "chocolate");
@@ -497,6 +508,9 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
     const reads = (parts: string[]) => unsureWords(part, knows, parts, listed).length === 0;
     return reads(lines) && (!remark || reads([part]));
   };
+  // "Who asked for Dial bar soap" is "who asked for soap": the kit's phrases expect a short name.
+  const short = shorten(products, said);
+  if (short !== said && !plainIn(short)) return false;
   if (plainIn(said)) return true;
   // "Our dishwasher broke so we need more dish liquid": small talk that names nothing of ours, then a plain request.
   // Only in that order: what follows a request could still take it back.
@@ -506,7 +520,7 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
     if (listed(clause)) {
       if (!ASKS.test(clause) || !plainIn(clause)) return false;
       asked = true;
-    } else if (BACK.test(clause) ? unsureWords(clause, knows).length > 0 : asked && !plainIn(clause)) return false;
+    } else if (latin(clause).some((word) => printedFoods(products).foods.has(word)) || BACK.test(clause) ? unsureWords(clause, knows).length > 0 : asked && !plainIn(clause)) return false;
   }
   return asked;
 }

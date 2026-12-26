@@ -798,8 +798,8 @@
     outline: none;
   }
 
-  .mbi-show {
-    margin-left: 22px;
+  .mbi-ask-typed .mbi-button:has(+ .mbi-show) {
+    margin-right: 22px;
   }
   .mbi-more,
   .mbi-show {
