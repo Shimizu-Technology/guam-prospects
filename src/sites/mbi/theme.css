@@ -458,7 +458,7 @@
     text-underline-offset: 4px;
   }
 
-  /* ---------- an empty plate ---------- */
+  /* ---------- a plate ---------- */
   .mbi-plate {
     display: grid;
     background: var(--yellow);
@@ -491,10 +491,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 24px;
+    margin-top: 8px;
   }
   .mbi-plate .mbi-button {
     white-space: nowrap;
+  }
+  .mbi-plate .mbi-plate-ask {
+    margin-top: 22px;
+    font-weight: 700;
   }
 
   /* ---------- six hours side by side ---------- */
@@ -1051,9 +1055,9 @@
       right: 0;
     }
     .mbi-apron p {
-      position: absolute;
-      top: 6px;
-      right: var(--side);
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid rgb(255 243 207 / 0.2);
     }
     .mbi-apron p > span,
     .mbi-apron p a > span {

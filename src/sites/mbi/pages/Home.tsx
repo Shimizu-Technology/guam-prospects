@@ -91,14 +91,18 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
         <div className="mbi-plate-words">
           <h2>Fish, poultry, US beef.</h2>
           <p>Chilled and frozen fish, poultry and US beef. Tell us what’s going on the plate, and we’ll talk cuts and case weights.</p>
-          <ul>
+          <p className="mbi-plate-ask" id="mbi-plate-ask">
+            Ask about
+          </p>
+          <ul aria-labelledby="mbi-plate-ask">
             {["fish", "poultry", "us-beef"].map((id) => {
               const p = productById(id);
               return (
                 p && (
                   <li key={id}>
                     <button type="button" className="mbi-button" onClick={() => ask(askAbout(p))}>
-                      Ask about {id === "us-beef" ? "US beef" : id}
+                      <span className="mbi-visually-hidden">Ask about </span>
+                      {p.name}
                     </button>
                   </li>
                 )

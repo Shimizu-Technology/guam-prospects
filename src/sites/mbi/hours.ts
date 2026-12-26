@@ -42,7 +42,7 @@ export const HOURS: Hour[] = [
     on: [
       { id: "anchor-pure-new-zealand-butter-unsalted", label: "Unsalted butter", x: 0.19 },
       { id: "anchor-food-professionals-lamination-butter-sheets-unsalted", label: "Butter sheets for croissants", x: 0.49, by: "Anchor Food Professionals" },
-      { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.785 },
+      { id: "anchor-whipping-cream", label: "Whipping cream", x: 0.79 },
     ],
     picture: "Curls of butter on a slice of bread, two croissants and a cup heaped with whipped cream under a lamp before dawn",
     gist: "Butter, cream, baking",
@@ -54,7 +54,7 @@ export const HOURS: Hour[] = [
     time: "7 am",
     dark: false,
     on: [
-      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", x: 0.23 },
+      { id: "quaker-old-fashioned-oats", label: "Old Fashioned oats", x: 0.313 },
       { id: "sunkist-premium-juice", label: "Premium orange juice", x: 0.515, kind: "Orange" },
       { id: "tasters-choice-instant-coffee", label: "Instant coffee", x: 0.8 },
     ],
@@ -68,9 +68,9 @@ export const HOURS: Hour[] = [
     time: "Noon",
     dark: false,
     on: [
-      { id: "digiorno-rising-crust-pizza-pepperoni", label: "Pepperoni pizza", x: 0.275 },
-      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.655, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
-      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.87 },
+      { id: "digiorno-rising-crust-pizza-pepperoni", label: "Pepperoni pizza", x: 0.32 },
+      { id: "fiesta-spaghetti", label: "Spaghetti and sweet sauce", x: 0.675, also: "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese" },
+      { id: "heinz-tomato-ketchup", label: "Tomato ketchup", x: 0.886 },
     ],
     picture: "A pepperoni pizza, a plate of spaghetti in orange-red sauce and a steel cup of ketchup at noon",
     gist: "Pizza, pasta, ketchup, corned beef",
@@ -96,8 +96,8 @@ export const HOURS: Hour[] = [
     time: "7 pm",
     dark: true,
     on: [
-      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.42 },
-      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.7235 },
+      { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.48 },
+      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.742 },
       { id: "drumstick-variety-pack", label: "Ice cream cones", x: 0.887 },
     ],
     picture: "A deep pan of baked lasagna with one square on a plate, a bowl of purple ube ice cream and a frozen cone cut in two on a plate under a warm lamp",
