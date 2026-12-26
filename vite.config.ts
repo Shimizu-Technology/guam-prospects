@@ -174,7 +174,9 @@ function sitePreloadPlugin(): Plugin {
 
       const sitePath = path.resolve(__dirname, "src/sites", slug, "site.json");
       const siteJson = fs.existsSync(sitePath) ? JSON.parse(fs.readFileSync(sitePath, "utf8")) : undefined;
-      const hero: { image?: string; mobileImage?: string; media?: string; sizes?: string } | undefined = siteJson?.imagery?.hero;
+      const hero:
+        | { image?: string; mobileImage?: string; media?: string; sizes?: string; mobileSizes?: string; splitAt?: number }
+        | undefined = siteJson?.imagery?.hero;
       const fontStems: string[] = Array.isArray(siteJson?.preloadFonts) ? siteJson.preloadFonts : [];
       const fonts = fontStems
         .map((stem) =>
@@ -200,9 +202,15 @@ function sitePreloadPlugin(): Plugin {
       const heroPreload = preloadFor(hero?.image);
       const mobilePreload = preloadFor(hero?.mobileImage);
       if (heroPreload && mobilePreload) {
-        // Matches the Photo component's breakpoint for the phone crop.
-        entry.hero = { ...heroPreload, media: "(min-width: 700px)" };
-        entry.heroMobile = { ...mobilePreload, media: "(max-width: 699px)" };
+        // 700 is the Photo component's breakpoint for the phone crop. A site that swaps elsewhere says so
+        // with `splitAt`, or screens in between would preload the picture they don't show.
+        const splitAt = hero?.splitAt ?? 700;
+        entry.hero = { ...heroPreload, media: `(min-width: ${splitAt}px)`, ...(hero?.sizes ? { sizes: hero.sizes } : {}) };
+        entry.heroMobile = {
+          ...mobilePreload,
+          media: `(max-width: ${splitAt - 1}px)`,
+          ...(hero?.mobileSizes ? { sizes: hero.mobileSizes } : {}),
+        };
       } else if (heroPreload) {
         // A hero shown only at some widths preloads only there.
         entry.hero = { ...heroPreload, ...(hero?.media ? { media: hero.media } : {}), ...(hero?.sizes ? { sizes: hero.sizes } : {}) };
