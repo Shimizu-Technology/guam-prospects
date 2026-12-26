@@ -14,6 +14,7 @@ export function askPrint(item: string, name: string): Ask {
     title: `Ask about printed ${item === "Other packaging" ? "packaging" : item.toLowerCase()}`,
     about: [["Printing", item], ...(name ? ([["Name to print", name]] as [string, string][]) : [])],
     question: "What sizes can you print, what’s the minimum, and how long does it take?",
+    business: name,
   };
 }
 

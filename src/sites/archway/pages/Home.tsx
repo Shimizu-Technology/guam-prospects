@@ -78,7 +78,8 @@ export function HomePage() {
                 ask({
                   title: "Ask for another flavor",
                   about: [["About", "A flavor that isn’t listed"], ["Kind", "Syrup, frappe powder or tea"]],
-                  question: "Can you source this flavor for us? ",
+                  fields: [{ label: "Flavor", required: true }],
+                  question: "Can you source this flavor for us?",
                 })
               }
             >

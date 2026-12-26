@@ -1,6 +1,7 @@
-import { askPartner, askProduct, askMaker, ANOTHER, NEEDS, type Ask } from "./ask";
+import { askPartner, askProduct, askMaker, ANOTHER, LABEL, makerId, messageFor, NEEDS, type Ask } from "./ask";
 import { MACHINE_BRANDS, PARTNERS, PRODUCTS, type Product } from "./data";
-import { find } from "./find";
+import { EVERYDAY } from "./everyday";
+import { find, respelled } from "./find";
 
 /**
  * What the search must find, and the message it must write. Run with `npm run test:archway`.
@@ -15,7 +16,7 @@ interface Case {
   has?: string[];
   /** Ids that must be under Related, or how many there are. */
   near?: string[] | number;
-  /** One of our own short questions, when nothing they typed is left over. */
+  /** The question in the box. One of our own short ones, when nothing they typed is left over. */
   says?: string;
   /** Where the first link goes. */
   to?: string;
@@ -42,7 +43,7 @@ const REVIEWS: Case[] = [
   c("ice tea", 7), c("iced teas", 7), c("iced tea", 7), c("454g", 1, { has: ["pb2-original-powdered-peanut-butter"] }), c("454 g", 1), c("PB2 454g", 1),
   c("pure made", 12), c("puremade", 12), c("teazone", 0, { says: "Which Tea Zone items do you carry, and what sizes do they come in?" }), c("teazone syrup", 0),
   c("macha", 2, { has: MATCHA }), c("6-8 oz", 2, { has: ["japanese-sencha-tea-box-of-50", "english-breakfast"] }), c("6–8 oz", 2), c("6–\u20608 oz", 2), c("3-gallon", 3), c("3‑gallon", 3),
-  c("lavaza", 4), c("hazlenut", 4), c("expresso", 3), c("carmel", 6), c("rasberry", 3), c("cappucine", 4, { has: CAPPUCCINE }), c("cappucino", 0, { near: CAPPUCCINE }), c("cappuccino", 0, { near: [...CAPPUCCINE, "lavazza-super-crema"] }),
+  c("lavaza", 4), c("hazlenut", 2, { near: 2 }), c("expresso", 3), c("carmel", 4, { near: 2 }), c("rasberry", 2, { near: 1 }), c("cappucine", 4, { has: CAPPUCCINE }), c("cappucino", 0, { near: CAPPUCCINE }), c("cappuccino", 0, { near: [...CAPPUCCINE, "lavazza-super-crema"] }),
   // Bags, beans, roasts
   c("3 lb bag", 7, { has: ["taro", "green-tea-matcha"], near: CAPPUCCINE }), c("3.5 lb bag", 0, { near: ["hot-cocoa"] }), c("4 lb bag", 0, { near: ["tiger-spice-chai"] }), c("5 lb bag", 4), c("5lb", 4), c("50 lb", 0),
   c("whole bean", 10, { has: LAVAZZA }), c("whole beans", 10, { has: LAVAZZA }), c("lavazza whole bean", 4), c("arabica", 5, { near: ["lavazza-dek-decaf-espresso"] }), c("arabica coffee", 5, { has: ["kona-fancy"] }), c("medium roast", 4, { has: ["kona-fancy"] }), c("dark roast", 2),
@@ -50,13 +51,13 @@ const REVIEWS: Case[] = [
   // Diet
   c("vegan", 2, { has: LOTUS }), c("gluten free", 9, { has: LOTUS }), c("caffeine free", 4), c("halal", 0), c("halal syrup", 0),
   // Kinds
-  c("syrups", 28, { near: 3 }), c("syrup", 28, { near: 3 }), c("caramel syrup", 3, { near: ["puremade-caramel-sauce"] }), c("chocolate syrup", 0, { near: ["puremade-dark-chocolate-sauce", "puremade-white-chocolate-sauce"] }),
+  c("syrups", 28, { near: 3 }), c("syrup", 28, { near: 3 }), c("caramel syrup", 1, { near: 3 }), c("chocolate syrup", 0, { near: ["puremade-dark-chocolate-sauce", "puremade-white-chocolate-sauce"] }),
   c("smoothies", 5, { near: ["vanilla-whey-protein", "cafe-caramel-latte"] }), c("coffees", 10, { near: 6 }), c("teas", 15, { near: 4 }), c("energy drink", 0, { near: LOTUS }), c("sauce", 3),
   // Prices
-  c("Matcha price", 2), c("how much is taro", 1), c("torani price", 31), c("price", 0, { says: "What’s the price of … ?" }),
+  c("Matcha price", 2), c("how much is taro", 1), c("torani price", 31), c("price", 0, { says: "Can you send us your prices?" }),
   // Machines
-  c("Rancilio parts", 0, { says: "I can send a photo of the machine. The model is … and the part I need is … ", keeps: "Maker: Rancilio; Need: Parts" }),
-  c("Egro service", 0, { says: "I can send a photo of the machine. The model is … and here’s what it’s doing: ", keeps: "Maker: Egro; Need: Service" }),
+  c("Rancilio parts", 0, { says: "", keeps: "Maker: Rancilio; Need: Parts" }),
+  c("Egro service", 0, { says: "", keeps: "Maker: Egro; Need: Service" }),
   c("espresso machine repair", 0, { keeps: "Need: Service" }),
   c("grinder", 0), c("ice machine", 0), c("blender", 0), c("vitamix", 0), c("bunn", 0),
   c("rancilio", 0, { to: "/archway/machines#rancilio" }),
@@ -78,18 +79,18 @@ const REVIEWS: Case[] = [
 
 /** Sizes, amounts and whole sentences, as a café would write them. */
 const SENTENCES: Case[] = [
-  c("1 case of taro", 1), c("2 cases vanilla syrup", 3), c("24 bottles of vanilla syrup", 3), c("12 pack", 1), c("box of 50", 4), c("50 ct", 4), c("a dozen strawberry syrup", 2), c("six per case", 7),
+  c("1 case of taro", 1), c("2 cases vanilla syrup", 1, { near: 2 }), c("24 bottles of vanilla syrup", 1, { near: 2 }), c("12 pack", 1), c("box of 50", 4), c("50 ct", 4), c("a dozen strawberry syrup", 2), c("six per case", 7),
   c("matcha 5 lb", 0, { near: MATCHA }), c("16 oz matcha", 0, { near: MATCHA }), c("lavazza 1 kg", 0, { near: LAVAZZA }), c("vanilla syrup 750ml", 0, { near: 3 }),
-  c("two pound taro", 0, { near: ["taro"] }), c("5 pound colombian", 2), c("half gallon", 2), c("1/2 gallon", 2),
-  c("do you have treet?", 0), c("need rice by Friday", 0), c("do you carry oat milk?", 0), c("i'm looking for vanilla syrup", 3), c("what coffees do you have?", 10),
+  c("two pound taro", 0, { near: ["taro"] }), c("5 pound colombian", 1, { near: 1 }), c("half gallon", 2), c("1/2 gallon", 2),
+  c("do you have treet?", 0), c("need rice by Friday", 0), c("do you carry oat milk?", 0), c("i'm looking for vanilla syrup", 1, { near: 2 }), c("what coffees do you have?", 10),
   c("taro, matcha", 3), c("taro and rice", 1), c("taro, straws", 1), c("can you fix my grinder?", 0), c("is taro gluten free?", 0, { near: ["taro"] }),
   c("do you deliver to Dededo?", 0), c("where are you located?", 0, { to: "/archway/contact" }), c("what do you have?", 84),
 ];
 
 /** Forty searches tried after the rest passed. The first three were wrong the first time. */
 const LATER: Case[] = [
-  c("what's the price of lavazza super crema", 1), c("vanilla and caramel syrup", 6), c("hello", 0),
-  c("hazelnut syrup sugar-free", 2), c("colombian coffee 5lb", 2), c("blue berry syrup", 1), c("matcha powder 1kg", 1), c("earl grey tea bags", 0, { near: ["organic-earl-grey"] }), c("frozen bean", 4), c("david rio chai", 1), c("harney", 5), c("white peach", 1),
+  c("what's the price of lavazza super crema", 1), c("vanilla and caramel syrup", 2, { near: 5 }), c("hello", 0),
+  c("hazelnut syrup sugar-free", 2), c("colombian coffee 5lb", 1, { near: 1 }), c("blue berry syrup", 1), c("matcha powder 1kg", 1), c("earl grey tea bags", 0, { near: ["organic-earl-grey"] }), c("frozen bean", 4), c("david rio chai", 1), c("harney", 5), c("white peach", 1),
   c("peach tea", 0, { near: ["peach-syrup"] }), c("jasmine green tea", 1), c("vegan smoothie", 2), c("dairy free creamer", 0), c("espresso pods", 0), c("12oz cold cups with dome lids", 0), c("paper straws", 0),
   c("turbo chef service", 0, { keeps: "Maker: Turbo Chef; Need: Service" }), c("wilbur curtis brewer parts", 0, { keeps: "Maker: Wilbur Curtis; Need: Parts" }), c("coffee grinder repair", 0), c("robot coupe blade", 0, { keeps: "Maker: Robot Coupe; Need: Parts" }),
   c("how much does delivery cost to tinian?", 0), c("do you ship to palau", 0), c("cost of 16oz cups", 0), c("custom napkins", 0, { to: "/archway/printing" }),
@@ -122,7 +123,7 @@ const ROUND_5: Case[] = [
   c("sugar-free syrup for diabetics", 0, { near: SUGAR_FREE }), c("for diabetics", 0, { near: SUGAR_FREE }),
   c("do you sell anything without caffeine", 4), c("no caffeine", 4), c("What's the best coffee for a hotel breakfast buffet?", 10),
   c("drip coffee", 1, { has: ["lavazza-filtro-classico"] }), c("drip", 1, { has: ["lavazza-filtro-classico"] }), c("chai tea latte", 1, { has: ["tiger-spice-chai"] }), c("cookies and cream frappe", 0, { near: 0 }),
-  c("how much is a case of torani vanilla syrup", 3),
+  c("how much is a case of torani vanilla syrup", 1, { near: 2 }),
   c("ground coffee for drip machine", 6, { has: ["black-label", "kona-fancy"] }), c("capuccino", 0, { near: CAPPUCCINE }),
   c("6 bags per case", 2, { near: ["lavazza-filtro-classico"], note: "The page doesn’t say bags." }),
   // The need goes with the item
@@ -142,7 +143,7 @@ const ROUND_5: Case[] = [
 
 /** Sixty tried after all of that passed. 45 found the right thing the first time; no message lost a word. */
 const FRESH: Case[] = [
-  c("hi do u guys carry taro powder", 1, { first: "taro" }), c("need 5 cases vanilla syrup asap", 3), c("price list pls", 0), c("whats ur cheapest coffee", 10), c("caramel sauce 4 gallons", 0, { near: ["puremade-caramel-sauce"] }),
+  c("hi do u guys carry taro powder", 1, { first: "taro" }), c("need 5 cases vanilla syrup asap", 1, { near: 2 }), c("price list pls", 0), c("whats ur cheapest coffee", 10), c("caramel sauce 4 gallons", 0, { near: ["puremade-caramel-sauce"] }),
   c("matcha for 40 people event saturday", 2), c("do you have smaller bags of lavazza", 3, { near: 1 }), c("sugar free vanilla or caramel", 0, { near: 4 }), c("oat milk by the case", 0, { near: 0 }), c("is the peanut butter powder vegan", 0, { near: ["pb2-original-powdered-peanut-butter"] }),
   c("our rancilio wont steam", 0, { keeps: "Maker: Rancilio; Need: Service" }), c("coffee machine making weird noise since yesterday", 0, { keeps: "Need: Service" }), c("egro touch screen dead", 0, { keeps: "Maker: Egro; Need: Service" }), c("need blade for robot coupe r2", 0, { keeps: "Maker: Robot Coupe; Need: Parts" }), c("how much to rent an espresso machine", 0),
   c("turbo chef oven price", 0, { keeps: "Maker: Turbo Chef; Need: Quote" }), c("can someone come clean our espresso machine every month", 0), c("ice machine for small cafe", 0), c("used grinder", 0), c("water filter for wilbur curtis brewer", 0, { keeps: "Maker: Wilbur Curtis" }),
@@ -158,10 +159,10 @@ const FRESH: Case[] = [
 
 /** One word, a question, and days that look like sizes. */
 const SHORT: Case[] = [
-  c("rice", 0, { says: "rice\nCan you help with this?" }), c("Karat cups", 0, { says: "Karat cups\nCan you help with this?" }), c("how much is taro", 1), c("need rice by Friday", 0, { says: "need rice by Friday" }), c("where can I park?", 0),
+  c("rice", 0, { says: "rice" }), c("Karat cups", 0, { says: "Karat cups" }), c("how much is taro", 1), c("need rice by Friday", 0, { says: "need rice by Friday" }), c("where can I park?", 0),
   // Something they can't have: never listed, and always in the message
   c("syrup w/o nuts", 0, { near: 0 }), c("syrup without coconut", 0, { near: 0 }), c("no peanut frappe powder", 0, { near: 0 }), c("allergic to coconut", 0, { near: 0 }), c("hazelnut allergy", 0, { near: 0 }), c("not coconut syrup", 0, { near: 0 }), c("coffee without chocolate", 0, { near: 0 }), c("pork free", 0, { near: 0 }), c("taro no nuts", 0, { near: ["taro"] }), c("vanilla syrup no hazelnut", 0, { near: 3 }),
-  c("taro by 1/5", 1), c("taro jan 15", 1), c("matcha by the 5th", 2), c("vanilla syrup 12/31", 3), c("1/2 gallon", 2), c("coffee by dec 20", 10),
+  c("taro by 1/5", 1), c("taro jan 15", 1), c("matcha by the 5th", 2), c("vanilla syrup 12/31", 1, { near: 2 }), c("1/2 gallon", 2), c("coffee by dec 20", 10),
 ];
 
 /** Things they don't list. None may be turned into something they do. */
@@ -176,20 +177,25 @@ const UNLISTED: Case[] = [
 ];
 
 /** The message as the sheet's preview writes it, down to the sender's line. */
-const preview = (ask: Ask) => [...ask.about.map(([label, value]) => `${label}: ${value}`), "", ask.question].join("\n").trim();
+const FROM = "Test Café · 671-555-0142";
+const preview = (ask: Ask) => messageFor(ask, { question: ask.question, from: FROM });
+
+/** What the rows settle: everything but the sizes and grinds they leave open, and nothing of ours outside them. */
+const settled = (ask: Ask) =>
+  [...ask.about.map(([label, value]) => (label === "Delivery to" ? `delivery to ${value}` : label === "Size" ? value.split(/, |[()]/).filter((part) => !/ or /.test(part)).join(" ") : value)), ask.about.some(([label]) => label === "Need") ? ask.title : "", ask.question].join("\n");
 
 /** Our own short questions. Any other message has to be their text, to the letter. */
 const OURS = new Set([
   ...PRODUCTS.map((p) => askProduct(p).question),
   ...PARTNERS.map((name) => askPartner(name).question),
   ...[...MACHINE_BRANDS, ANOTHER].flatMap((maker) => NEEDS.map((need) => askMaker(maker, need.label).question)),
-  "What’s the price of … ?",
+  "Can you send us your prices?",
   "What does delivery cost, and what day could you deliver?",
   "We’d like to order for our café. How do we start?",
 ]);
 
 /** Written out here on purpose, so a word added to the site's own list still has to be argued for. */
-const FILLER = new Set("a an the of do you have got carry sell any some need want i im we please thank thanks hi hello hey".split(" "));
+const FILLER = new Set("a an the of any some need want i im we please thank thanks hi hello hey".split(" "));
 const bare = (text: string) =>
   text
     .normalize("NFD")
@@ -201,35 +207,52 @@ const bare = (text: string) =>
     .trim();
 const stem = (word: string) => word.replace(/(smooth|cook)ies$/, "$1ie").replace(/ies$/, "y").replace(/(ch|sh|x|ss|z)es$/, "$1").replace(/s$/, "");
 
+/** Misspellings that a row spells right. */
+const SPELT: Record<string, string> = {
+  lavaza: "lavazza", toranni: "torani", vanila: "vanilla", machta: "matcha", machaa: "matcha", macha: "matcha", tapoica: "tapioca", taroo: "taro", teazone: "tea",
+  hazlenut: "hazelnut", expresso: "espresso", carmel: "caramel", rasberry: "raspberry", cappucine: "cappuccine", gray: "grey", bannana: "banana", cofee: "coffee", chamomille: "chamomile",
+};
+
 /** Words they typed that the message doesn't carry. */
 function lost(q: string, ask: Ask): string[] {
-  const text = bare(preview(ask));
+  if (ask.question === q.trim() && preview(ask).includes(`${LABEL}\n${q.trim()}\n`)) return [];
+  const text = bare(settled(ask));
   const there = new Set(text.split(" ").map(stem));
   const joined = text.replace(/ /g, "").replace(/gallons?/g, "gal").replace(/pounds?|lbs/g, "lb").replace(/ounces?/g, "oz");
-  return bare(q)
-    .split(" ")
-    .filter((w) => w && !FILLER.has(w) && !there.has(stem(w)) && !PARTNERS.some((name) => bare(name).replace(" ", "") === w && text.includes(bare(name))) && !(/\d/.test(w) && joined.includes(w)) && !(/^(?:lbs?|pounds?|gal|gallons?|ounces?|ct)$/.test(w) && /lb|gal|oz|per case|box of/.test(joined + text)));
+  const has = (w: string) => there.has(stem(w)) || (SPELT[w] !== undefined && there.has(SPELT[w])) || (/\d/.test(w) && joined.includes(w)) || (/^(?:lbs?|pounds?|gal|gallons?|ounces?)$/.test(w) && /\d(?:lb|gal|oz)/.test(joined));
+  const gone = bare(q).split(" ").filter((w) => w && !FILLER.has(w) && !has(w));
+  // A question or a price is more than its words.
+  if (/[?$@]/.test(q)) gone.push("the sign");
+  return gone;
 }
 
 function faults(q: string, ask: Ask): string[] {
   const out: string[] = [];
-  if (/undefined|null|NaN/.test(preview(ask))) out.push("has a hole in it");
+  const text = preview(ask);
+  if (/undefined|null|NaN/.test(text)) out.push("has a hole in it");
+  if (text.replace(q.trim(), "").includes("…")) out.push("has a blank in it");
+  if (!text.includes(`\n${LABEL}\n`) && !text.startsWith(LABEL)) out.push("has no label");
   const gone = lost(q, ask);
   if (gone.length > 0) out.push(`loses “${gone.join(" ")}”`);
-  // Their text to the letter, with nothing but the one fixed line ever under it.
-  const typed = q.trim();
-  const short = typed.split(/\s+/).length < 7 && !/\?|^(?:how|what|where|who|when|is|are|do|can|could)\b|\bneed\b/i.test(typed);
-  if (ask.question !== typed && !(short && ask.question === `${typed}\nCan you help with this?`) && !OURS.has(ask.question) && !/^Do you deliver to [^,?]+, and what does it cost\?$/.test(ask.question)) out.push("isn't theirs or ours");
+  // Their text to the letter, or one whole question of ours. Never both.
+  if (ask.question !== q.trim() && !OURS.has(ask.question) && !/^Do you deliver to [^,?]+, and what does it cost\?$/.test(ask.question)) out.push("isn't theirs or ours");
   if (!/^Ask (?:a question$|for |about )/.test(ask.title)) out.push(`is titled “${ask.title}”`);
-  if (ask.about.some(([label]) => /Looking for|Machine$|Where/.test(label))) out.push("has a row that says it again");
+  if (ask.about.some(([label]) => /Looking for|Where/.test(label))) out.push("has a row that says it again");
   return out;
 }
 
-/** Every message a search can lead to: the search itself, each line, and each item under it. */
+/** The machines page, reached from a search: what each of its rows would send. */
+function onMachines(to: string): Ask[] {
+  const { hash, searchParams } = new URL(to, "https://x.test");
+  const maker = MACHINE_BRANDS.find((name) => `#${makerId(name)}` === hash) ?? ANOTHER;
+  return NEEDS.map(({ label }) => askMaker(maker, label, searchParams.get("for") ?? ""));
+}
+
+/** Every message a search can lead to: the search itself, each line, the page a line goes to, and each item. Enter on Home opens the same search. */
 function messages(q: string): Ask[] {
   const { items, related, leads, ask } = find(q);
-  const some = items.length + related.length > 12 ? [...items.slice(0, 6), ...items.slice(-3), ...related.slice(0, 3)] : [...items, ...related];
-  return [ask, ...leads.map((lead) => lead.ask), ...some.map((p) => askProduct(p, q))].filter((one) => one !== undefined);
+  const pages = leads.flatMap(({ to }) => (to?.startsWith("/archway/machines?") && to.includes("for=") ? onMachines(to) : []));
+  return [ask, ...leads.map((lead) => lead.ask), ...pages, ...[...items, ...related].map((p) => askProduct(p, q))].filter((one) => one !== undefined);
 }
 
 const HEADING = /^(?:We can’t tell from here\. Ask us\.)$/;
@@ -256,6 +279,7 @@ function lostWords(searches: string[], fail: Fail): { searches: number; messages
 /** Searches made from the list itself, so no name, size or brand depends on someone thinking of it. */
 function generated(fail: Fail): string[] {
   const made: string[] = [];
+  let turn = 0;
   const run = (q: string, p: Product, whole = true) => {
     made.push(q);
     const { items, related } = find(q);
@@ -275,14 +299,36 @@ function generated(fail: Fail): string[] {
     run(`we need ${plain} by Friday`, p);
     run(`is ${plain} in stock`, p);
     if (p.pack) run(`${plain} ${/^Box/.test(p.pack) ? /[\d.]+-?\u2060?.gallon|\d+ gallon|Box of \d+/.exec(p.pack)![0] : /^[\d.]+\s(?:lb|oz|kg)/.exec(p.pack)![0]}`, p);
-    // The short message is only for a search the rows cover.
-    if (askProduct(p, `do you have ${plain}?`).question !== askProduct(p).question) fail(plain, "doesn't get the short message");
+    // The short message is only for a search the rows cover, and a question is never one.
+    for (const bareName of [plain, `${p.brand} ${plain}`, `we need ${plain}`, `${plain} please`]) if (askProduct(p, bareName).question !== askProduct(p).question) fail(bareName, "doesn't get the short message");
+    if (askProduct(p, `do you have ${plain}?`).question !== `do you have ${plain}?`) fail(plain, "rewrites their question");
     if (!askProduct(p, `3 cases of ${plain}`).about.some(([label, value]) => label === "Quantity" && value === "3 cases")) fail(plain, "loses the quantity");
     for (const more of LEFTOVERS) {
       const q = `${plain.toLowerCase()} ${more}`;
       made.push(q);
-      if (!askProduct(p, q).question.startsWith(q)) fail(q, "isn't sent as typed");
+      if (askProduct(p, q).question !== q) fail(q, "isn't sent as typed");
     }
+    // Every amount, size, grind and day, alone and together.
+    const name = plain.toLowerCase();
+    const open = p.pack.split(", ").filter((part) => / or /.test(part)).join(" ");
+    for (const amount of ["", "2 bags of ", "a couple of cases of ", "5-6 cases of ", "2 1/2 cases of ", "a dozen "])
+      for (const size of ["", "1 lb ", "5 lb ", "3 gallon "])
+        for (const grind of ["", " ground", " whole bean"])
+          for (const day of ["", " by May 6"]) {
+            const q = `${amount}${size}${name}${grind}${day}`;
+            const { question, about } = askProduct(p, q);
+            const chosen = (size && open.includes(size.trim().replace(" ", "\u00a0"))) || (grind && open.includes(grind.trim()));
+            if ((chosen || day || /couple|-|\/|dozen/.test(amount)) && question !== q) fail(q, "isn't sent as typed");
+            if (question === q && about.some(([label]) => label === "Quantity")) fail(q, "says the amount twice");
+            for (const fault of faults(q, askProduct(p, q))) fail(q, `a message ${fault}`);
+            // The search itself runs on every seventh, so each item meets every kind of ending.
+            turn += 1;
+            if (turn % 7 > 0) continue;
+            made.push(q);
+            const { items, related } = find(q);
+            // "3 gallon tropical green iced tea" is the 3-gallon one, not the 1-gallon one.
+            if (!items.includes(p) && !related.includes(p) && !(size && items.length > 0)) fail(q, `doesn't show ${p.id}`);
+          }
     for (const more of ["for 300 people", "without shells", "every week", "by Friday", "and rice", "price"]) run(`${plain.toLowerCase()} ${more}`, p, false);
     // Asked to leave it out, it's never what we list.
     const flavor = plain.toLowerCase().replace(/ (?:syrup|sauce)$/, "");
@@ -294,7 +340,12 @@ function generated(fail: Fail): string[] {
     }
     // Two things, or two amounts, are never split up.
     const other = PRODUCTS[(i + 17) % PRODUCTS.length]!;
-    made.push(`${plain} and ${other.name}`, `2 cases of ${plain}, 5 cases of ${other.name}`);
+    for (const two of [`${plain} and ${other.name}`, `2 cases of ${plain}, 5 cases of ${other.name}`, `2 bags of ${plain} and 10 boxes of ${other.name} by 1/15`]) {
+      made.push(two);
+      if (askProduct(p, two).question !== two || askProduct(other, two).question !== two) fail(two, "isn't sent as typed");
+      const { note } = find(two);
+      for (const [, quoted = ""] of note?.matchAll(/“([^”]*)”/g) ?? []) if (!two.includes(quoted)) fail(two, `quotes “${quoted}”, which nobody typed`);
+    }
     const asked = `is ${plain} halal?`;
     made.push(asked);
     const { items, heading } = find(asked);
@@ -310,6 +361,13 @@ function generated(fail: Fail): string[] {
     const { items } = find(brand);
     if (PRODUCTS.some((p) => p.brand === brand && !items.includes(p))) fail(brand, "misses some of its own");
   }
+  for (const maker of [...MACHINE_BRANDS, ...PARTNERS])
+    for (const q of [`${maker} 3 units`, `3 cases ${maker}`, `2 boxes ${maker} by May 6`, `${maker} quote 3 units`, `a couple of ${maker}`, `not ${maker}`]) {
+      made.push(q);
+      const all = messages(q);
+      if (all.length === 0 || all.some((ask) => ask.question !== q)) fail(q, "isn't sent as typed");
+      if (q.startsWith("not ") && all.some((ask) => ask.about.length > 0)) fail(q, "is about the one they ruled out");
+    }
   for (const maker of MACHINE_BRANDS) {
     for (const [q, need] of [[`${maker} not working`, "Service"], [`our ${maker} is leaking`, "Service"], [`${maker} gasket`, "Parts"], [`${maker} quote`, "Quote"], [`${maker} service every month`, "Service"]] as const) {
       made.push(q);
@@ -326,6 +384,12 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
   const all = [...REVIEWS, ...SENTENCES, ...LATER, ...ROUND_5, ...FRESH, ...SHORT, ...UNLISTED];
   const note = (q: string, what: string) => wrong.push(`“${q}”: ${what}`);
   const made = generated(note);
+  // Everyday words are never a misspelling of something here.
+  for (const word of EVERYDAY) {
+    if (respelled(word)) note(word, "is read as another word");
+    const maker = find(`${word} of taro`).leads.find((lead) => lead.ask?.about.some(([label]) => label === "Maker"));
+    if (maker && !/^(?:parts?|services?)$/.test(word)) note(word, `goes to ${maker.title}`);
+  }
   const words = lostWords([...all.map(({ q }) => q).filter((q) => q.trim()), ...made], note);
 
   for (const { q, n, has, near, says, to, keeps, note: under, first, lines } of all) {
@@ -337,7 +401,7 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
     if (typeof near === "number" && related.length !== near) fail(`${related.length} related, not ${near}`);
     if (Array.isArray(near)) for (const id of near) if (!related.some((p) => p.id === id)) fail(`${id} isn't under Related`);
     if (first && items[0]?.id !== first) fail(`lists ${items[0]?.id} first`);
-    if (says && said?.question !== says) fail(`asks “${said?.question ?? "nothing"}”, not “${says}”`);
+    if (says !== undefined && said?.question !== says) fail(`asks “${said?.question ?? "nothing"}”, not “${says}”`);
     if (to && leads.find((lead) => lead.to)?.to !== to) fail(`goes to ${leads.find((lead) => lead.to)?.to ?? "nowhere"}, not ${to}`);
     if (lines !== undefined && leads.length !== lines) fail(`${leads.length} lines, not ${lines}`);
     if (heading && !HEADING.test(heading)) fail(`is headed “${heading}”`);

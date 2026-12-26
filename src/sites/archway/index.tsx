@@ -3,11 +3,11 @@ import "@fontsource/solway/latin-800.css";
 import "@fontsource-variable/figtree/index.css";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
-import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { EmptyCup } from "./art/EmptyCup";
 import { AskContext, type Ask } from "./ask";
+import { AskForm } from "./AskForm";
 import { BUSINESS, CREAM, ESPRESSO, LAYERS } from "./data";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
@@ -162,13 +162,7 @@ export default function ArchwaySite() {
       </Routes>
       {ask && (
         <div data-site={site.slug} className="kit-root tbs-ask">
-          <AskSheet
-            title={ask.title}
-            about={ask.about}
-            question={ask.question}
-            contact={{ label: BUSINESS.name, email: BUSINESS.email, phone: BUSINESS.phone }}
-            onClose={() => setAsk(null)}
-          />
+          <AskForm ask={ask} onClose={() => setAsk(null)} />
         </div>
       )}
     </AskContext.Provider>

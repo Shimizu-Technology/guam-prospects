@@ -117,8 +117,10 @@ export const unit = (word: string) => UNITS.find(([is]) => is.test(word))?.[1];
 
 const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", ten: "10", twelve: "12", twenty: "20", fifty: "50", dozen: "12" };
 const VESSEL = "cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cartons?|pouch(?:es)?|tubs?|cans?|sacks?|sleeves?|packs?|units?";
-/** "2 cases of taro" is taro. How many they want isn't what it is, though the message keeps it. */
-const QUANTITY = new RegExp(`\\b(?:\\d+|a|an|another|some)(?: more)? (?:${VESSEL}) (?:of )?(?=[a-z]|\\d+pct)(?!per\\b|each\\b|a case|of\\b)`, "g");
+const SOME = "couple|pair|few|several|handful|bunch|dozen";
+/** "2 cases of taro" and "a couple of cases of taro" are taro. How many they want isn't what it is, though the message keeps it. */
+const QUANTITY = new RegExp(`\\b(?:(?:\\d+|half|a|an|another|some|(?:${SOME})(?: of)?) )+(?:more )?(?:${VESSEL}) (?:of )?(?=[a-z]|\\d+pct|\\d+(?:p\\d+)? ?(?:lbs?|pounds?|oz|ounces?|gal|gall?ons?|kgs?|kilos?|g|ml)\\b)(?!per\\b|each\\b|a case|of\\b)`, "g");
+const LOOSELY = new RegExp(`\\b(?:a |some )?(?:${SOME})(?: more)? of (?=[a-z])`, "g");
 
 /** Without the characters nobody can see, and with every kind of dash as a hyphen. */
 export const visible = (text: string) => text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
@@ -140,7 +142,11 @@ export function tidy(text: string): string[] {
     .replace(/\ba dozen\b/g, "dozen")
     .replace(/\b[a-z]+\b/g, (word) => NUMBERS[word] ?? word)
     .replace(/\bhalf (?=gal|pound|lb)/g, "0p5")
-    .replace(QUANTITY, "")
+    // "Box of 24 pouches" is a size.
+    .replace(QUANTITY, (all, at: number, whole: string) => (/\b(?:box|case|pack|bag) of $/.test(whole.slice(0, at)) ? all : ""))
+    .replace(LOOSELY, "")
+    // "2x caramel syrup"
+    .replace(/^(?:x ?\d+|\d+ ?x) (?=[a-z])/, "")
     // "earl grey 2 boxes", "super crema x3".
     .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units)|x ?\d+|\d+ ?x)$/, "$1")
     .replace(/\b(?:box|case|pack|bag)(?:es|s)? of (\d+)\b/g, (all, n: string) => `${all.startsWith("box") ? "box " : all.startsWith("case") ? "case " : ""}${n}ct`)
@@ -171,6 +177,8 @@ export const SAME: Record<string, string> = {
   tarani: "torani",
   macha: "matcha",
   maccha: "matcha",
+  machaa: "matcha",
+  mattcha: "matcha",
   cappucino: "cappuccino",
   cappuccinos: "cappuccino",
   capuccino: "cappuccino",
@@ -190,8 +198,39 @@ export const SAME: Record<string, string> = {
   strawbery: "strawberry",
 };
 
-/** The closest of these to a misspelled word, best first. */
-export const closest = (list: string[], word: string) => searchItems(list, word, (t) => t);
+/** Of those, the ones that are another word for it and not a misspelling. */
+export const SPOKEN = new Set("drizzle frap frappes fraps frappuccino frappucino frapuccino frapucino".split(" "));
+
+/** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
+export function slips(a: string, b: string): number {
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      let best = Math.min((last[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (last[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, (before[j - 2] ?? 0) + 1);
+      row.push(best);
+    }
+    before = last;
+    last = row;
+  }
+  return last[b.length] ?? 0;
+}
+
+const letters = (word: string) => [...word].sort().join("");
+const guesses = new Map<string[], Map<string, string[]>>();
+/** The closest of these to a misspelled word, best first. All the right letters in the wrong order is the closest there is: "tapoica". */
+export function closest(list: string[], word: string): string[] {
+  const seen = guesses.get(list) ?? new Map<string, string[]>();
+  guesses.set(list, seen);
+  const before = seen.get(word);
+  if (before) return before;
+  const mixed = word.length > 4 ? list.filter((t) => t[0] === word[0] && letters(t) === letters(word)) : [];
+  const best = mixed.length > 0 ? mixed : searchItems(list, word, (t) => t);
+  seen.set(word, best);
+  return best;
+}
 
 const OPENERS: RegExp[] = [
   /^(?:hi|hello|hey|hafa adai|håfa adai|good (?:morning|afternoon))\b[\s,!.]*/iu,

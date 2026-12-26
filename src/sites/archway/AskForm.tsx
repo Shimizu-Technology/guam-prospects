@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Sheet } from "../../kit/AskSheet";
+import { messageFor, type Ask } from "./ask";
+import { BUSINESS } from "./data";
+
+/** Who's asking, kept for the visit so they type it once. Never stored. */
+let sender: { business: string; reply: string } | undefined;
+/** A question they changed, kept for the visit. A new search or another item starts with its own words. */
+const drafts = new Map<string, { question: string; values: Record<string, string> }>();
+
+/**
+ * The kit's Ask sheet, with what this business's own machine form has and the kit's doesn't: a box for the model, and a hint beside the question.
+ * One question about one thing. Nothing is sent.
+ */
+export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
+  const { title, about, fields = [], hint, question } = ask;
+  const [key] = useState(() => JSON.stringify([title, about, question]));
+  const [draft, setDraft] = useState(() => drafts.get(key) ?? { question, values: {} });
+  const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
+  const [reply, setReply] = useState(() => sender?.reply ?? "");
+  const [preview, setPreview] = useState(false);
+  const message = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const previewed = useRef(false);
+
+  useEffect(() => {
+    if (!preview) {
+      // Back from the message lands on the button that opened it.
+      if (previewed.current) button.current?.focus();
+      return;
+    }
+    previewed.current = true;
+    message.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    message.current?.focus({ preventScroll: true });
+  }, [preview]);
+
+  function write(next: typeof draft) {
+    setDraft(next);
+    if (next.question === question && !Object.values(next.values).some(Boolean)) drafts.delete(key);
+    else drafts.set(key, next);
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    sender = { business, reply };
+    setPreview(true);
+  }
+
+  return (
+    <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+      {preview ? (
+        <div ref={message} tabIndex={-1} style={{ outline: "none" }}>
+          <p>
+            <strong>Demo only. Nothing was sent.</strong> This is the message {BUSINESS.name} would get:
+          </p>
+          <p className="kit-message">{messageFor(ask, { ...draft, from: `${business} · ${reply}` })}</p>
+          <div className="kit-actions">
+            <a className="kit-button" href={BUSINESS.tel}>
+              Call {BUSINESS.phone}
+            </a>
+            <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
+              Edit
+            </button>
+            <button
+              type="button"
+              className="kit-button"
+              data-quiet=""
+              onClick={() => {
+                drafts.delete(key);
+                // Past the message and the sheet, the way × leaves.
+                window.history.go(-2);
+              }}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={submit}>
+          <dl className="kit-rows">
+            {[...about, ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {fields.map(({ label, required }) => (
+            <label className="kit-field" key={label}>
+              <span>
+                {label}
+                {!required && <small> (optional)</small>}
+              </span>
+              <input type="text" autoComplete="off" required={required} value={draft.values[label] ?? ""} onChange={(e) => write({ ...draft, values: { ...draft.values, [label]: e.target.value } })} />
+            </label>
+          ))}
+          <label className="kit-field">
+            <span>Your question</span>
+            {hint && <small>{hint}</small>}
+            <textarea rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
+          </label>
+          <div className="kit-pair">
+            <label className="kit-field">
+              <span>Your business</span>
+              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+            </label>
+            <label className="kit-field">
+              <span>Phone or email for the reply</span>
+              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+            </label>
+          </div>
+          <div className="kit-actions">
+            <button ref={button} type="submit" className="kit-button">
+              Preview message
+            </button>
+          </div>
+          <p className="kit-demo">Demo only. Nothing is sent.</p>
+        </form>
+      )}
+    </Sheet>
+  );
+}

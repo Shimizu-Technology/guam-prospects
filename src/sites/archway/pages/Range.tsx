@@ -77,10 +77,10 @@ function LayerList({ layer, items, q, top, onAll }: { layer: Layer; items: Produ
 }
 
 /** Close to what they asked for, but not it: under its own heading, and never in the count. */
-function Related({ items, q, as }: { items: Product[]; q: string; as: Found["relatedAs"] }) {
+function Related({ items, q, title, as }: { items: Product[]; q: string; title: string; as: Found["relatedAs"] }) {
   return (
     <section className="tbs-related" aria-labelledby="list-related">
-      <h2 id="list-related">{as?.title ?? "Related"}</h2>
+      <h2 id="list-related">{as?.title ?? title}</h2>
       {as?.note && <p>{as.note}</p>}
       <div className="tbs-group">
         <ul>
@@ -176,7 +176,7 @@ export function RangePage() {
   let count = `${found.length} ${things[found.length === 1 ? 0 : 1]}`;
   if (layer) count += ` in ${layer.name.toLowerCase()}`;
   if (q) count += ` for “${q}”`;
-  const none = heading ?? (related.length > 0 ? `Closest matches for “${q}”` : "We couldn’t match that wording. Ask us.");
+  const none = heading ?? "We couldn’t match that wording. Ask us.";
   if (items.length === 0) count = nowhere || unlisted ? none : `Here’s where to go for “${q}”:`;
 
   return (
@@ -284,7 +284,7 @@ export function RangePage() {
               return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
             })}
 
-            {close.length > 0 && <Related items={close} q={q} as={relatedAs} />}
+            {close.length > 0 && <Related items={close} q={q} title={items.length > 0 ? "Related" : "Closest matches"} as={relatedAs} />}
 
             {!q && !layer && (
               <aside className="tbs-more">
