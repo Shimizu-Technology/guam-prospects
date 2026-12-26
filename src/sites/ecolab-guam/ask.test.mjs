@@ -162,6 +162,30 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    test("our plain question leaves with the item, and comes back with it", async () => {
+      const plain = "Is SMARTPOWER™ available on Guam, and what does it cost?";
+      const page = await open(engine, products());
+      await page.getByRole("button", { name: "Ask about SMARTPOWER™", exact: true }).click();
+      assert.equal(await question(page).inputValue(), plain);
+      await page.getByRole("button", { name: /^Remove .* from the message$/ }).click();
+      assert.equal(await question(page).inputValue(), "");
+      await page.getByRole("button", { name: /^Put back/ }).click();
+      assert.equal(await question(page).inputValue(), plain);
+      await page.close();
+    });
+
+    test("a no it can't read lists nothing, offers no way round it, and goes as typed", async () => {
+      const typed = "sanitizer but please hold the bleech";
+      const page = await open(engine, products(typed));
+      assert.equal(await heading(page).innerText(), "We can’t tell from here. Ask us.");
+      assert.equal(await page.locator(".eg-row, .eg-strips, .eg-jump").count(), 0);
+      assert.equal(await page.getByRole("button", { name: "Show everything" }).count(), 0);
+      assert.equal(await page.locator(".eg-never").count(), 1);
+      await page.getByRole("button", { name: WHOLE }).click();
+      assert.equal(await question(page).inputValue(), typed);
+      await page.close();
+    });
+
     test("Enter searches, Shift and Enter starts a line, and the box grows to hold an order", async () => {
       const page = await open(engine, products());
       const tall = () => box(page).evaluate((el) => el.clientHeight);

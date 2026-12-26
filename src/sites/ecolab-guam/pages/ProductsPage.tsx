@@ -149,8 +149,9 @@ function HeadsUp({ found }: { found: Found }) {
 }
 
 /** Says how sure the search is, and never that an item is the one they meant. */
-function heading({ rows, strips, understood, needs }: Found) {
+function heading({ rows, strips, understood, needs, unread }: Found) {
   const n = rows.length + (strips ? 1 : 0);
+  if (unread && needs.length === 0) return "We can’t tell from here. Ask us.";
   if (n === 0) return needs.length > 0 ? "Your question goes as you typed it." : "We couldn’t match that wording. Ask us.";
   return understood ? `${n} ${n === 1 ? "item" : "items"}` : "These come closest. Your question goes as you typed it.";
 }
@@ -273,9 +274,11 @@ export function ProductsPage() {
               <button type="button" className={found.understood ? "eg-link" : "eg-button"} onClick={() => ask(askAnything(typed, found.needs.every((n) => n === "delivery") && (found.rows.length > 0 || found.strips)))}>
                 Review my question
               </button>
-              <button type="button" className="eg-link" onClick={() => search("")}>
-                Show everything
-              </button>
+              {!found.unread && (
+                <button type="button" className="eg-link" onClick={() => search("")}>
+                  Show everything
+                </button>
+              )}
             </div>
           </div>
         )}

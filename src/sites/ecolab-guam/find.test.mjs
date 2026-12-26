@@ -497,7 +497,7 @@ do you train new dishwashers | - | dishmachines
 u-lt sanitizer hose | repair | dishmachines
 we need the paper that checks bleach | - | strips
 termites in the storeroom door | - | pest-elimination
-can vinegar replace lime away | - | hand-dishwashing
+can vinegar replace lime away | - | none
 rush order 4 cases ultra san tomorrow morning | - | ultra-san
 restaurant opening in november what do we need | - | none
 safety data sheet | sheets | none
@@ -703,7 +703,7 @@ ultra san and oasis 146 | - | ultra-san, oasis-146
 price for ultra san, oasis 146 | - | ultra-san, oasis-146
 degreezer | - | orange-force
 oassis 146 2.5 galon | - | oasis-146
-It isn't for tables, counters, spray bottles or buckets. | - | sink-surface
+It isn't for tables, counters, spray bottles or buckets. | - | none
 Formulated for use with automatic dispensing systems | - | ultra-san
 We list Ultra San for low-temp dish machines. For tables and counters, ask about Oasis 146. | counter | ultra-san, oasis-146, sink-surface
 beach towel | - | aquanomic, biocare
@@ -712,7 +712,7 @@ white crust | - | hand-dishwashing
 Can I use Ultra San on our prep tables? | counter | ultra-san, oasis-146, sink-surface
 can i use 6113961 on a countertop | counter | ultra-san, oasis-146, sink-surface
 Oragne Froce | - | orange-force
-It isn't for tables, counters, spray bottles or buckets | - | sink-surface
+It isn't for tables, counters, spray bottles or buckets | - | none
 6102047 is also printed for empty wipe canisters. Say which one you want. | - | dry-wipe
 Pack: 4 × 1 gal (6117781) | - | oasis-146
 Over 200 ppm | reading | none
@@ -723,15 +723,15 @@ ULTRA  SAN | - | ultra-san
 500 ppm | reading | none
 150 ppm | reading | none
 200 ppm | reading | none
-High-temp machines sanitize with heat, so this check isn't for them | heat | dishmachines
-Don't use it on silver or silver plate | silver | hand-dishwashing
+High-temp machines sanitize with heat, so this check isn't for them | heat | none
+Don't use it on silver or silver plate | silver | none
 we already mixed bleach and acid and it smells bad | hurt | none
 accidentally mixed chlorine and ammonia coughing | hurt | none
 I accidentally mixed ultra san and oasis | hurt | none
 spilled chlorine and acid together | hurt | none
 fumes | hurt | none
 ultra san in a spray bottle for counters | counter | ultra-san, oasis-146, sink-surface
-Ultra San™ is for automatic dispensing systems. It isn't for tables, counters, spray bottles or buckets. | counter | ultra-san, oasis-146, sink-surface
+Ultra San™ is for automatic dispensing systems. It isn't for tables, counters, spray bottles or buckets. | counter | none
 need sanitizer for 3 compartment sink | - | oasis-146
 remove sunscreen stains from hotel towels | - | stainblaster
 hard water scale and lime buildup in dish machine | - | hand-dishwashing
@@ -778,7 +778,7 @@ Floor care | - | floor-care
 mop buckets | - | floor-care, oasis-146
 FORMULATED FOR USE WITH (ECOLAB) AUTOMATIC DISPENSING SYSTEMS | - | ultra-san
 Uses: For use in low temperature warewashing machines | - | ultra-san
-Do not use on silver and silverplate | silver | hand-dishwashing
+Do not use on silver and silverplate | silver | none
 4 × 1 gal | - | oasis-146, sink-surface
 automatic | - | hand-care
 Dish machines, sanitizers & laundry — Harmon | - | dishmachines, ultra-san, smartpower, solid-power-xl, solid-brilliance, aquanomic, biocare, stainblaster
@@ -935,7 +935,7 @@ Ultra San on silver | silver | hand-dishwashing
 Ultra San sanitizer | - | ultra-san
 Ultra San with Lime-A-Way | mix | none
 Ultra San, 2 cases, and vinegar | mix | none
-Ultra San™ is not for silver or silver plate. | silver | hand-dishwashing
+Ultra San™ is not for silver or silver plate. | silver | none
 __proto__ | - | none
 acid with ammonia | mix | none
 ammonia with bleach safe? | mix | none
@@ -1221,9 +1221,49 @@ test("what they said they don't want is never the answer", () => {
     assert.deepEqual(find(how).needs, [], how);
   }
   assert.deepEqual(rowsOf(honest("not lime away")), []);
-  assert.equal(honest("dish machine, not ES-2000").rows[0].id, "dishmachines");
   // These say something else.
   for (const [typed, id] of [["no rinse sanitizer", "oasis-146"], ["we have no bleach", "ultra-san"], ["why not oasis 146", "oasis-146"]]) assert.equal(find(typed).rows[0].id, id, typed);
+});
+
+test("ruled out in any wording, spelled right or wrong, it isn't listed", () => {
+  const ruled = [["bleach", "ultra-san"], ["bleech", "ultra-san"], ["chlorine", "ultra-san"], ["clorine", "ultra-san"], ["ultra san", "ultra-san"], ["ultrasan", "ultra-san"], ["quat", "oasis-146"], ["oasis 146", "oasis-146"], ["oasys 146", "oasis-146"], ["orange force", "orange-force"], ["orang force", "orange-force"], ["smartpower", "smartpower"], ["smart powr", "smartpower"], ["lime away", "hand-dishwashing"], ["PanTastic", "hand-dishwashing"], ["blue towel", "blue-towel"], ["Solid Brilliance", "solid-brilliance"]];
+  const wanted = ["sanitizer", "cleaner", "detergent", "wipes", "delimer"];
+  const ways = ["no X", "without X", "w/o X", "not X", "but not X", "anything but X", "apart from X", "besides X", "nothing with X", "omit X", "avoid X", "keep the X out", "X-free", "leave out X", "don't want X", "we can't use X", "never use X", "hold the X", "no X or ammonia", "no ammonia or X", "no X or latex", "we hate X"];
+  let tried = 0;
+  for (const [said, id] of ruled) {
+    for (const want of wanted) {
+      for (const way of ways) {
+        for (const who of ["", " for me", " for us", " please"]) {
+          const typed = `${want}, ${way.replace("X", said)}${who}`;
+          const found = who ? find(typed) : honest(typed);
+          assert.ok(!found.rows.some((p) => p.id === id), `${typed} lists ${id}`);
+          tried += 1;
+        }
+      }
+    }
+    const order = `2 cases sanitizer (no ${said}), 3 cases napkins`;
+    assert.ok(!find(order).rows.some((p) => p.id === id), order);
+  }
+  assert.ok(tried > 7000, `${tried} tried`);
+  for (const [typed, a, b] of [["sanitizer, no bleach or quat", "ultra-san", "oasis-146"], ["sanitizer without bleech and oasis 146 for us", "ultra-san", "oasis-146"], ["cleaner, no orange force, bleach or sink and surface", "orange-force", "sink-surface"]]) {
+    const rows = rowsOf(honest(typed));
+    assert.ok(!rows.includes(a) && !rows.includes(b), `${typed}: ${rows}`);
+  }
+});
+
+test("a no the search can't read lists nothing, and still takes the question", () => {
+  for (const [typed, ids] of [["sanitizer but please hold the bleach", ["ultra-san"]], ["sanitizer pls, bleach gives the crew headaches", ["ultra-san"]], ["any sanitizer that isnt oasis 146", ["oasis-146"]], ["degreaser other then orange force", ["orange-force"]], ["we prefer to stay away from bleach, need sanitizer", ["ultra-san"]], ["sanitizer. quat? no thanks", ["oasis-146"]], ["send wipes but forget the blue towels", ["blue-towel"]], ["sanitizer, bleach not allowed here", ["ultra-san"]], ["sanitizer (non chlorine)", ["ultra-san"]], ["non-quat sanitizer", ["oasis-146"]], ["no more smartpowr, what other detergent", ["smartpower"]], ["i dont care for orange force, other degreaser?", ["orange-force"]], ["sanitizer excluding chlorin", ["ultra-san"]], ["bleachless sanitizer", ["ultra-san"]], ["sanitizer no blech or quats pls", ["ultra-san", "oasis-146"]], ["take ultra san off my order, add oasis 146", ["ultra-san"]], ["sanitizer, manager said bleach is off limits", ["ultra-san"]], ["delimer in place of lime away", ["hand-dishwashing"]], ["laundry soap minus aquanomic for us", ["aquanomic", "biocare"]], ["sanitizer. bleach = no", ["ultra-san"]], ["sanitizer, X the bleach", ["ultra-san"]], ["sanitizer that never had chlorine in it", ["ultra-san"]], ["detergent, but smartpower didnt work for us", ["smartpower"]], ["sanitizer, pass on the ultra san", ["ultra-san"]], ["2 cs wipes, 1 cs sanitizer - not bleach based", ["ultra-san"]], ["sanitizer that has zero chlorine", ["ultra-san"]], ["degreaser, anything really, just not that orange force stuff", ["orange-force"]], ["we're done with smartpower, need dish machine detergent", ["smartpower"]], ["sanitizer for the sink, the owner is against bleach", ["ultra-san"]], ["sanitizer, chef won't allow bleech", ["ultra-san"]], ["quit sending ultra san, need another sanitizer", ["ultra-san"]], ["sanitizer w/o clorine for us", ["ultra-san"]], ["no quatt or bleach sanitizer for me", ["oasis-146", "ultra-san"]], ["sanitizer. leave the quat at home", ["oasis-146"]], ["2 cases sanitizer (no bleach), 3 cases degreaser", ["ultra-san"]], ["stop shipping us lime-a-way, need a delimer", ["hand-dishwashing"]], ["rinse aid but not smart power", ["smartpower"]], ["sanitizer our staff react to quat", ["oasis-146"]], ["wipes, didn't like the blue towel", ["blue-towel"]], ["cleaner free of bleach", ["ultra-san"]], ["laundry detergent, aquanomic is out", ["aquanomic", "biocare"]], ["sanitizer none of that chlorine", ["ultra-san"]], ["sanitizer, enough with the ultra san", ["ultra-san"]], ["bar glass soap minus the liquid bar glass detergent", ["bar-glass"]], ["floor cleaner, never again orange force", ["orange-force"]], ["cleaner without amonia or bleach for us", ["ultra-san"]], ["sanitizer, scratch the oasis 146", ["oasis-146"]], ["sanitizer, please drop bleach from it", ["ultra-san"]], ["sanitizer bleach is a no go", ["ultra-san"]]]) {
+    const found = honest(typed);
+    for (const id of ids) assert.ok(!found.rows.some((p) => p.id === id), `${typed} lists ${id}`);
+  }
+  for (const typed of ["cleaner without amonia", "no amonia", "hand soap, no perfume", "alcohol-free hand sanitizer", "sanitizer, the health inspector banned that kind", "gloves, no latex", "none of these", "vegan hand soap", "sanitizer uden klor, not the usual"]) {
+    const found = honest(typed);
+    assert.deepEqual([found.unread, rowsOf(found), found.understood], [true, [], false], typed);
+  }
+});
+
+test("a no that rules nothing out changes nothing", () => {
+  for (const [typed, ids] of [["grease that wont come off the wall", ["orange-force"]], ["no rinse sanitizer", ["oasis-146"]], ["streak free stainless polish", ["stainless"]], ["touch free soap dispenser", ["hand-care"]], ["we don't have a dish machine, need dish soap", ["hand-dishwashing"]], ["2 cases oasis 146, no rush", ["oasis-146"]], ["stain remover to get wine out of tablecloths", ["stainblaster"]], ["6117781 not urgent", ["oasis-146"]], ["dont forget the ultra san", ["ultra-san"]], ["why not oasis 146", ["oasis-146"]], ["we have no bleach", ["ultra-san"]], ["no substitutes, 1 cs orange force", ["orange-force"]], ["ran out of bleach", ["ultra-san"]], ["bar mats that don't slip", ["bar-mat"]], ["glasses not clear, need bar glass detergent", ["bar-glass"]], ["can't find ultra san anywhere", ["ultra-san"]], ["lime that won't budge", ["hand-dishwashing"]], ["no. 6100467 stainless", ["stainless"]], ["not sure which sanitizer", ["oasis-146"]], ["free delivery on oasis 146?", ["oasis-146"]], ["hands-free soap dispenser", ["hand-care"]], ["cockroaches won't go away", ["pest-elimination"]], ["oasis 146 not later than friday", ["oasis-146"]], ["there is no soap left, send hand soap", ["hand-care"]]]) for (const id of ids) assert.ok(rowsOf(honest(typed)).includes(id), `${typed}: ${rowsOf(find(typed))}`);
 });
 
 /* ---------- Spelling ---------- */
@@ -1490,7 +1530,7 @@ test("the interval bands cover every whole number a kit can give, once", () => {
 test("browsing without a search asks one plain question about every product", () => {
   for (const p of PRODUCTS) {
     const { question, about, suggest } = ask.askAboutProduct(p);
-    assert.equal(suggest, undefined);
+    assert.equal(suggest, question, "so Remove takes it out with the item");
     assert.match(question, /^(?:Is|Are|Which|What|Do) .*\?$/);
     assert.equal(about[0][1], p.name);
   }

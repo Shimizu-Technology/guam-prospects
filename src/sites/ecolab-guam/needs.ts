@@ -111,9 +111,12 @@ function mixing(query: string): Need | undefined {
   if (/\b(?:breath\w*|cough\w*|dizzy|chok\w+|gas(?:sed|sing)?|vomit\w*)\b/.test(left) && any) return "hurt";
   if (pair && MIXING.test(left)) return "mix";
   // "Quat, not chlorine" names only one that's wanted.
-  const { kinds, generic, left: rest } = chemicals(apart(ruledOut(query).rest));
+  const { rest: wish, unread } = ruledOut(query);
+  const { kinds, generic, left: rest } = chemicals(apart(wish));
   // "Ultra San, a low-temp sanitizer" is one thing. "Bleach and sanitizer" is two.
   if (!/[+&,;\n]|\b(?:and|with|or|plus|n)\b/i.test(query)) kinds.delete("sanitizer");
+  // "Need a sanitizer, the owner is against bleach" isn't about putting them together.
+  if (unread && !SIDE_BY_SIDE.test(rest) && !(["acid", "ammonia", "peroxide", "lye"] as const).some((k) => kinds.has(k))) return undefined;
   if (kinds.has("chlorine") && ((kinds.size > 1 && generic) || /\b(?:other|another|and|with|plus|any) (?:\w+ )?chemicals?\b/.test(rest))) return "mix";
   // "Soap and sanitizer" is for a sink of dishes.
   if (!kinds.has("chlorine")) kinds.delete("mild");
@@ -164,7 +167,7 @@ const FAULT = new RegExp(
 );
 /** Said like this, something needs a visit, whatever it is. */
 const VISIT =
-  /\b(?:broken(?! (?:glass|tile|plate))|broke down|repair\w*|fix(?:ed|es|ing)?|not working|isnt working|doesnt work|stopped working|(?:wont|not|stopped|isnt|doesnt|quit) (?:start|turn\w* on|drain|work|fill|heat|run|clos|open|dispens|pump|spray|wash|rins|com|mak|clean|dry)\w*|not hot|no (?:hot |more )?(?:water|heat|power|sanitizer|soap|chemical|detergent|suds|pressure) (?:is )?(?:coming|in the|at the|from)|out of order|malfunction\w*|leak\w*|error codes?|technicians?|(?:a|need|send|have|get|your) techs?|techs? (?:needed|asap|please)|maintenance|servicem[ae]n|servicing|service (?:calls?|visits?|techs?|technicians?|departments?|contracts?|my|our|the|on|for (?:my|our|the|a)))\b|\b(?:need|needs|request|requesting|schedule|book|for|call|get|due for|want) (?:a |some )?service\b|^services?$/;
+  /\b(?:broken(?! (?:glass|tile|plate))|broke down|repair\w*|fix(?:ed|es|ing)?|not working|isnt working|doesnt work|stopped working|(?:wont|not|stopped|isnt|doesnt|quit) (?:start|turn\w* on|drain|work|fill|heat|run|clos|open|dispens|pump|spray|wash|rins|com(?!\w* (?:off|out|clean))|mak|clean|dry)\w*|not hot|no (?:hot |more )?(?:water|heat|power|sanitizer|soap|chemical|detergent|suds|pressure) (?:is )?(?:coming|in the|at the|from)|out of order|malfunction\w*|leak\w*|error codes?|technicians?|(?:a|need|send|have|get|your) techs?|techs? (?:needed|asap|please)|maintenance|servicem[ae]n|servicing|service (?:calls?|visits?|techs?|technicians?|departments?|contracts?|my|our|the|on|for (?:my|our|the|a)))\b|\b(?:need|needs|request|requesting|schedule|book|for|call|get|due for|want) (?:a |some )?service\b|^services?$/;
 const OTHER_SERVICE = /\b(?:food|bar|customer|room|table|self|lunch|dinner|catering|cleaning|pest|laundry|in) services?\b/g;
 
 function broken(text: string) {

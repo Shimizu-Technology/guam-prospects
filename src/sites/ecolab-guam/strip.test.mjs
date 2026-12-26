@@ -120,6 +120,8 @@ for (const engine of ["chromium", "webkit"]) {
           await page.locator(".eg-chart").evaluate((el) => el.getBoundingClientRect().bottom > window.innerHeight && el.scrollIntoView({ block: "center" }));
           for (const before of [-1, 0, 2, 3, 5]) {
             if (before >= 0) {
+              // On a short phone the next number can be at the very spot of the last tap. Not a double tap.
+              if (SIZES[width] < 700) await page.waitForTimeout(1100);
               const b = (await layout(page)).bands[before];
               await tap(b.left + 20, (b.top + b.bottom) / 2);
               await page.waitForTimeout(300);

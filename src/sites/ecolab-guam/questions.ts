@@ -35,7 +35,7 @@ function plainQuestion(p: Product, name?: string): string {
   return `${p.be ?? "Is"} ${p.name} available on Guam, and what ${p.be?.startsWith("Are") ? "do they" : "does it"} cost?`;
 }
 
-const asTyped = (typed: string, plain: string) => (typed.trim() ? { question: typed, suggest: plain } : { question: plain });
+const asTyped = (typed: string, plain: string) => (typed.trim() ? { question: typed, suggest: plain } : { question: plain, suggest: plain });
 
 const codeIn = (typed: string, code = "") => !!code && typed.replace(/\D/g, " ").split(/\s+/).join("").includes(code.replace(/\D/g, ""));
 /** A code Ecolab has printed for two packs says both, whichever the buyer meant. */
@@ -81,7 +81,7 @@ export const askAnything = (typed = "", priced = true): AskAbout => ({
 export const askAboutPad = (pad: Pad): AskAbout => ({
   title: `Ask about ${pad.inAsk}`,
   about: [pad.program ? ["Program", pad.program] : ["About", pad.name]],
-  question: `What do you have on Guam for ${pad.inAsk}?`,
+  ...asTyped("", `What do you have on Guam for ${pad.inAsk}?`),
 });
 
 /** The chart has six numbers and a kit can show others, so only the cook can say what it read. */

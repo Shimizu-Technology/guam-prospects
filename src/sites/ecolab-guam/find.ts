@@ -232,6 +232,8 @@ export interface Found {
   unknown: string[];
   /** Items in the request that found nothing, as typed, when others did. */
   also: string[];
+  /** They said no to something the search couldn't read, so nothing is listed. */
+  unread: boolean;
   /** Every word typed is accounted for. */
   understood: boolean;
 }
@@ -257,7 +259,9 @@ export function find(query: string): Found | null {
   if (!asked) return null;
 
   const need = needs(asked);
-  const { ids: refused, rest: wish } = ruledOut(asked);
+  const { ids: refused, rest: wish, unread: no } = ruledOut(asked);
+  // "Won't drain" is a fault, not a choice.
+  const unread = no && !need.includes("repair");
   const read = parts(wish).map(readPart);
   const text = reading(asked);
   const named = namedIn(wish).map(({ p }) => p);
@@ -269,7 +273,7 @@ export function find(query: string): Found | null {
   let shared = false;
   let also: string[] = [];
   let found = false;
-  if (need.includes("hurt") || need.includes("mix")) rows = [];
+  if (unread || need.includes("hurt") || need.includes("mix")) rows = [];
   else if (need.includes("repair")) rows = [...(brokenRow(text) ? [byId(brokenRow(text)!)] : []), ...named];
   else if (need.includes("silver")) rows = [byId("hand-dishwashing"), ...named];
   else if (need.includes("heat")) rows = [byId("dishmachines"), ...named];
@@ -295,7 +299,7 @@ export function find(query: string): Found | null {
     } else also = [...new Set(looking.filter((r) => r.groups.every((g) => g.size === 0) && r.code.rows.length === 0 && !nothingToFind(r)).map((r) => short(r.part)))];
   }
   if (need.includes("ranges") && !/\b(?:strips?|paper|kit)\b/.test(text)) strips = false;
-  if (/\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !need.some((n) => n === "reading" || n === "mix" || n === "hurt")) strips = true;
+  if (/\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !unread && !need.some((n) => n === "reading" || n === "mix" || n === "hurt")) strips = true;
 
   const hot = highTemp(text);
   const hands = byHand(text) && !named.some(low);
@@ -303,9 +307,11 @@ export function find(query: string): Found | null {
   // A size only decides the order. It never picks a pack.
   const fits = (p: Product) => Number(!!p.packs?.some((k) => hasSize(asked, k.size)));
   rows.sort((a, b) => fits(b) - fits(a));
+  // All that was found is what they ruled out.
+  const nothingLeft = refused.size > 0 && rows.length === 0 && !strips;
 
   const understood = found && need.length === 0 && refused.size === 0 && wish === asked && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
-  return { asked, rows, strips, needs: need, shared, unknown, also, understood };
+  return { asked, rows, strips, needs: need, shared, unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood };
 }
 
 /** Is every word one these rows are listed under? How many, and a pack printed on the row, are fine too. A size or a brand that isn't there is not. */
