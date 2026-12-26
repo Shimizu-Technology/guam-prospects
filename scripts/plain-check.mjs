@@ -5,6 +5,7 @@ import { unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "switch X to the other one", "switch from X to the other one", "switch out the X", "swap X for the other one",
   "stay clear of the X", "keep clear of X", "the X truck can turn around", "tell the X truck to turn around", "turn the X around",
   "X is last on my list", "X is so last year", "X, ugh", "yikes, X", "X 結構です", "we don't have any room left for X", "can the pita bread bowl X", "maybe X next time",
   "åhe' X", "the rest, åhe' X", "ahe X", "ahe' yu' malago' X",
@@ -15,6 +16,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "switch to X", "switching to X", "switch us to X please", "want to switch our bar guns to X", "we want to change to X", "looking to stock our convenience store with X", "opening a small burger spot in Tamuning, need X",
   "lookin for X", "add X to our weekly drop", "can you swap the tank today, and 2 X", "our bar's CO2 ran out can you swap the tank today, X", "can the truck turn around in our lot? 3 X", "just installed a new cooler, need X",
   "4 cs X this time, 2 cs next time", "we don't have any X left", "3 cs X, acct 4432", "add it to my acct, 2 X", "we spilled a case, need more X", "write up a quote for X", "is X back in", "send someone with samples of X", "hubby wants X", "lil bit of X", "lemme get 3 X", "X on layaway", "car wash fundraiser needs X", "sari-sari store needs X", "meet at the loading area, 3 X", "5 X ko", "gas station in yigo needs X", "can the driver bring 3 X", "pay by gcash, 3 X",
   "no need to call, just send X", "no need to send an invoice, 3 cs X", "no need to rush, 2 X", "dont need to call back, 2 cs X", "you dont have to rush it, X 4", "please quote for X, don't need delivery", "dont need it delivered, 3 cs X", "no need to cut the X", "no need to bag the X",

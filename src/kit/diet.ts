@@ -387,6 +387,8 @@ const HARMLESS = [
   /\bleave (?:it |them |the order |my order )?(?:at|by|with|on) (?:the|our|my) (?:front |back |side |loading )?(?:desk|door|dock|gate|counter|guard|porch|office|reception|entrance)\b|\b(?:\w+ )?(?:less|reduced|low) (?:sodium|fat|sugar|suger|sugr|salt|carb)\b/g,
   /\bzero (?:sugar|suger|sugr|shugar|fat|sodium|salt|calories?|caffeine)\b/g,
   /\b(?:done|finished|through) with (?:my|the|our) (?:order|list|shopping|form)\b/g,
+  // "want to switch our bar guns to Pepsi", "switch to Pepsi". Not "switch Pepsi to Coke".
+  /\b(?:switch|switching|change|changing|chang|move|moving) (?:(?:us|me|everything|it all) )?(?:over )?(?:(?:our|my|the) (?:\w+ )?(?:guns?|fountains?|machines?|coolers?|stores?|shops?|restaurants?|suppliers?|vendors?|account|place|bar|kitchen|cafe|diner|hotel) )?to (?=[a-z])(?!(?:something|anything|another|someone|a different|other|less|no|zero)\b)/g,
   // "swap the tank today": an empty for a full one
   /\b(?:swap|change|exchange|switch)(?: out)? (?:the |our |my |out )*(?:empty |co2 |gas )?(?:tanks?|cylinders?|empties|kegs?|bottles for full)\b/g,
   // "can the truck turn around in our lot"
