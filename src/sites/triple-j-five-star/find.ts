@@ -474,6 +474,8 @@ function clauses(text: string): { from: number; to: number }[] {
   const ends = [...text.matchAll(CLAUSE)].map((m) => [m.index, m.index + m[0].length] as const);
   return [...ends, [text.length, text.length] as const].map(([to], i) => ({ from: i > 0 ? (ends[i - 1]?.[1] ?? 0) : 0, to })).filter(({ from, to }) => /[\p{L}\d]/u.test(text.slice(from, to)));
 }
+/** "If there's no nuts in it, brisket is ok" asks what's in it, and nothing here says. */
+const IN_IT = /\bno (?!bones?\b)[\w ]{2,24} in (?:it|them|that|those)\b/i;
 const refuses = (said: string) => {
   const left = said.replace(EVERYDAY, " ");
   return saysNo(left, NAMES) || MORE_NO.test(left) || SIGNS_NO.test(left.normalize("NFKC"));
@@ -506,7 +508,7 @@ export function read(text: string): Typed {
   for (const p of ruled) if (!is("brand", "cab", "cut", "dish")(p)) for (const [food, brands] of MAY_HOLD) if (food.test(p.words.join(" "))) brands.forEach((id) => out.add(id));
   const rest = [...ruled].reduce((left, p) => left.replace(p.text, "it"), plain(text));
   const unread = all.reduce((left, p) => (ruled.has(p) || by.has(p) ? left.slice(0, p.at) + "|".repeat(p.text.length) + left.slice(p.at + p.text.length) : left), calm(text));
-  let no = lost || refuses(unread);
+  let no = lost || refuses(unread) || IN_IT.test(text);
   const refused = ruled.size + out.size > 0;
   const answered = new Set([...ruled, ...by, ...limits, ...all.filter((_, i) => limits.includes(all[i + 1] as Piece))]);
   let strange = strangeWords(text, all, answered);
