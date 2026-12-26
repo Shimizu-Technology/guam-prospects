@@ -487,7 +487,7 @@ function sentences() {
   part = "sentences";
   for (const id of ["mentos", "dove", "lipton", "skittles", "lysol", "best-foods"]) {
     const { name } = BRANDS.find((brand) => brand.id === id);
-    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN]) check(say.replaceAll("X", name), (found) => !shows({ ...found, guess: undefined }).some((one) => one.includes(name)), "may be turned down");
+    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN]) check(say.replaceAll("X", name), (found) => !shows(found).some((one) => one.includes(name)), "may be turned down");
   }
   for (const typed of [...PLAIN, ...lines("orders.txt")]) check(typed, (found) => !/^(?:guess|unsure)$/.test(found.kind), "is a plain search or order");
   for (const typed of ["everything except candy", "candy other than chocolate", "gum no mint", "Anything but Mentos"]) check(typed, (found) => found.kind === "match", "isn't about a label");
@@ -506,6 +506,16 @@ function sentences() {
   // Every size and every form printed on a row, turned down in every usual way. What's left is still offered.
   const KIND_OF = { candy: "candy", pantry: "groceries", care: "toiletries", clean: "cleaning supplies" };
   const rows = (found, brand) => (found.brands.includes(brand) ? found.posted.get(brand.id) : []);
+  // "Show what we matched" only lists the parts that read plainly, and nothing named in the rest.
+  for (const brand of BRANDS) {
+    const { name } = brand;
+    const other = BRANDS.find((one) => one.aisle !== brand.aisle);
+    for (const say of ["Y, X can wait", "X can wait, Y", "need Y, the X reeks", "Y and Z, X can wait", "we still have X, need Y", "last time you sent X, wrong. need Y", "Y. X was moldy"]) {
+      const typed = say.replace("X", name).replace("Y", other.name).replace("Z", KIND_OF[brand.aisle]);
+      check(typed, (found) => [found, found.guess].every((one) => !one || (!one.brands.includes(brand) && !one.older.some((old) => old.startsWith(name)))), "never brings back what may be ruled out");
+    }
+    for (const say of ["the X reeks", "X can wait", "X. cancel that", "last time you sent X, wrong"]) check(say.replace("X", name), (found) => !found.guess && found.brands.length === 0, "has nothing to show");
+  }
   const shownIn = (found) => [found, found.guess].flatMap((one) => (one ? [...one.brands.flatMap((brand) => one.posted.get(brand.id).map((item) => `${brand.name} ${item.name} ${item.size ?? ""}`.trim())), ...one.older, ...one.more] : []));
   for (const brand of BRANDS) {
     const other = brand.id === "trident" ? "Mentos" : "Trident";

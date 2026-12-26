@@ -1,6 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { BRANDS, fullName, type AisleId, type Brand, type Posted } from "./names";
 import type { Found, Kind } from "./found";
@@ -1038,6 +1038,30 @@ function flavored(line: string): boolean {
   const scent = (text: string) => SCENTS.has(text) || FLAVORS.has(single(text)) || LABEL.has(text) || FOODS.has(single(text));
   return scent(words[0]!) && words.every((text) => !TURNS.has(text) && (scent(text) || KNOWN.has(single(text)) || THINGS.has(text)));
 }
+/** What "Show what we matched" lists: only the parts of the order that read plainly, less anything named in the parts that don't. */
+function sure(raw: string, typed: string, out: Cut["out"] | undefined): Found | undefined {
+  const parts = splitOrder(raw, { names: PRODUCTS });
+  const clear = partsToShow(parts, asks);
+  const doubtful = parts.filter((part) => asks(part) && !clear.includes(part));
+  // "The Skittles has to go" is one part, and as doubtful alone as it was in the order. So is "Dove, I doubt it".
+  if (clear.length === 0 || doubtful.length === 0 || strange(reading(parts.filter((part) => !doubtful.includes(part)).join(", ")).plainly ?? "")) return undefined;
+  const no: Cut["out"] = { names: [...(out?.names ?? [])], words: [...(out?.words ?? [])], sizes: [...(out?.sizes ?? [])] };
+  for (const part of doubtful) {
+    const typedList = tokens(turned(part));
+    for (const list of [typedList, spelled(typedList) ?? []])
+      for (let i = 0; i < list.length; i += 1) {
+        const whole = nameAt(list, i);
+        const text = single(word(list[i]));
+        if (whole) no.names.push(whole.name);
+        else if (text && (KINDS.includes(text) || FLAVORS.has(text))) no.words.push([text]);
+        i += (whole?.length ?? 1) - 1;
+      }
+  }
+  const { plainly, out: own, ...read } = reading(clear.join(", "));
+  if (!plainly || !/^(?:match|close|older)$/.test(read.kind)) return undefined;
+  const found = swept(own ? swept(read, own) : read, no);
+  return found.kind === "unsure" ? undefined : { ...found, typed, left: true, ruled: true, also: [], offer: undefined };
+}
 export function find(raw: string): Found {
   const { plainly, out, ...read } = reading(raw);
   const found = out ? swept(read, out) : read;
@@ -1048,7 +1072,7 @@ export function find(raw: string): Found {
   if (!FOREIGN.test(raw.replace(POLITE, "")) && !strange(plainly, found.kind === "diet" ? (text) => NEED.test(text) || /^contain/.test(text) : undefined)) return found;
   const nothing: Found = { ...found, brands: [], posted: new Map(), asked: new Map(), older: [], more: [], also: [], offer: undefined, called: undefined, named: false, left: true };
   if (found.kind === "diet") return nothing;
-  if (found.brands.length + found.older.length > 0) return { ...nothing, kind: "guess", missed: false, read: false, unlisted: [], ruled: true, guess: { ...found, left: true, ruled: true, offer: undefined } };
+  if (found.brands.length + found.older.length > 0) return { ...nothing, kind: "guess", missed: false, read: false, unlisted: [], ruled: true, guess: sure(raw, found.typed, out) };
   return { ...found, offer: undefined };
 }
 function reading(raw: string): Found & { plainly?: string; out?: Cut["out"] } {
