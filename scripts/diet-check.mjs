@@ -54,6 +54,8 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
+  "keep the shrimp out of the gyoza", "no 🦐", "shrimp upsets my stomach", "ebi wa iranai", "tamago wo nuite", "ebi kirai", "ebi nigate",
+  "えびは嫌い", "えびで蕁麻疹", "えびは結構です", "えびは遠慮します", "えびを控えています", "えびを外して", "えびが合わない", "えびにあたる", "ウニいりません", "うどん以外はありませんか",
   "done with Kraft", "fed up with rye", "we're switching from Kraft", "Kraft is off the menu", "take rye off our list", "nada Tyson", "Tyson is a hard pass", "we stopped using Tyson", "lose the rye", "strike the ube", "deduct the ube", "negative on rye",
   "tåya' ube", "TÅYA’ rye", "munga' rye", "ube bread, tåya' rye",
   "86 rye, add ube", "86 rye and taro", "86'd the ube", "hold off on rye", "pause the rye", "stopping rye", "stop rye", "excl. rye", "dropping rye", "ban rye", "discontinue rye", "forgo rye", "forego the ube", "cut the rye", "rye? no. ube? yes", "ube bread - 5, rye bread - 0", "rye: 0, ube: 5",
@@ -65,6 +67,7 @@ const SAYS_NO = [
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
 const SAYS_NOTHING_OF_THE_KIND = [
+  "うどんはありませんか", "醤油が足りない", "すみません、うどん10箱", "うどんはないですか", "見積もりをいただけませんか", "keep the milk out of the sun",
   "I'm done with my order, 5 cases ube", "granada syrup", "Canada dry", "strike anywhere matches", "ube sold 5 off the truck",
   "jalapeño ube", "crème brûlée", "がんばる",
   "86 oz ube", "86 lbs ube", "cut green beans", "center cut pork chops", "one stop shop", "can the driver stop at the back", "ube - 0.5 lb", "$86 ube", "ube - 10 cases", "drop cloth",
