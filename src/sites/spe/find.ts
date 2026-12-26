@@ -61,7 +61,7 @@ const LINK = list("for, with, in, on, from, to, by, at, per, like");
 const NOT = list("no, not, without, non, never, except, excluding, minus, omit, avoid, avoiding, skip, leave out, leaving out, nothing with, but not, other than, rather than, instead of, isnt, arent");
 /** These say what it isn't, so "not frozen shrimp" still wants shrimp. "No frozen shrimp" doesn't. */
 const ISNT = new Set(["not", "non", "never", "butnot", "isnt", "arent"]);
-const NOT_AFTER = list("free, でない, ではない, じゃない, でなく, ではなく, じゃなく, でなくて, じゃなくて, ではなくて, 以外, 抜き, 抜きで, 抜きの, なし, なしで, なしの, 無し, 不使用, 入っていない, 使っていない, 使わない, 不要, いらない, いりません, 除く, 除いて");
+const NOT_AFTER = list("free, でない, ではない, じゃない, でなく, ではなく, じゃなく, でなくて, じゃなくて, ではなくて, 以外, 抜き, 抜きで, 抜きの, なし, なしで, なしの, 無し, 不使用, 入っていない, 使っていない, 使わない, 不要, いらない, いりません, 除く, 除いて, 対象外, 除外");
 /** Lines that are only ever this. Noodles come both ways, so "not frozen" leaves them in. */
 const ONLY = new Map<string, GoodsId[]>([
   ["frozen", ["frozen-foods", "frozen-fish"]],
@@ -80,7 +80,7 @@ const ALCOHOL = list(
   "sake, beer, wine, shochu, soju, liquor, alcohol, spirit, whisky, whiskey, vodka, gin, rum, tequila, umeshu, highball, chuhai, nihonshu, 酒, お酒, 日本酒, 清酒, 焼酎, しょうちゅう, ビール, 生ビール, ワイン, 赤ワイン, 白ワイン, 酒類, アルコール, ウイスキー, ウィスキー, 梅酒, チューハイ, ハイボール, 発泡酒, にほんしゅ, スピリッツ, さけ, おさけ",
 );
 const TRADE = list(
-  "price, pricing, cost, quote, quotation, catalog, catalogue, order, minimum, moq, delivery, deliver, ship, shipping, account, credit, term, invoice, payment, wholesale, 価格, 価格表, 値段, 料金, 見積, 見積もり, 見積り, お見積り, カタログ, 注文, 最低注文, 最小, ロット, 配達, 配送, 納品, 送料, 支払い, 支払, 掛け払い, 掛け売り, 請求書, 取引, 口座, 卸売, 卸, いくらですか, いくらです, おいくら, いくらになりますか",
+  "price, pricing, cost, quote, quotation, catalog, catalogue, order, minimum, moq, delivery, deliver, ship, shipping, account, credit, term, invoice, payment, wholesale, 価格, 価格表, 値段, 料金, 見積, 見積もり, 見積り, お見積り, カタログ, 注文, 最低注文, 最小, ロット, 配達, 配送, 納品, 送料, 納期, 納期の目安, リードタイム, lead time, 支払い, 支払, 掛け払い, 掛け売り, 請求書, 取引, 口座, 卸売, 卸, いくらですか, いくらです, おいくら, いくらになりますか",
 );
 const PLACE = list("tokyo mart, 東京マート, トーキョーマート, トウキョウマート, harmon, ハーモン, tamuning, タムニング, warehouse, 倉庫, showroom, 店舗, 最寄り, address, location, located, hour, open, close, closing, phone, telephone, fax, direction, map, parking, 住所, 所在地, 場所, 営業時間, 営業, 何時, 電話, 電話番号, 地図, 定休日, 行き方, 駐車場");
 /** Beside one of these, the thing isn't ours: motor oil, dog food, chicken curry. */
@@ -89,12 +89,12 @@ const ELSEWHERE = list(
 );
 /** Things in their own right that would otherwise be read as one of ours. */
 const OTHER = list(
-  "mac and cheese, macaroni and cheese, half and half, job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, ajinomoto, aji no moto, 味の素, あじのもと, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し",
+  "mac and cheese, macaroni and cheese, half and half, job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し, もも肉, 鶏もも, 鳥もも, とりもも, 牛もも, 豚もも, もも焼き, momo niku, momoniku, スティックのり, 木工用のり, さらに, さらさら, スポンジ生地, かに玉, こめかみ, squash racket, reading glasses, pan flute, fishing net, fish net, cod liver oil, pickle ball, rose water, ginger snap",
 );
 /** Asking, sizes, packs and states. They stay in the message, but they don't make the match any weaker. */
 const LIGHT = list(
     "january, jan, february, feb, march, april, apr, june, jun, july, jul, august, aug, september, sept, october, november, december, how, much, many, your, ever, room, latte, おろし, what, which, kind, type, sort, where, when, who, can, could, would, will, should, get, buy, supply, import, stock, offer, available, looking, find, my, our, us, me, it, this, that, long, restaurant, hotel, store, cafe, bar, week, month, today, tomorrow, every, japanese, japan, base, mix, concentrate, collar, loin, belly, chunk, cube, diced, shredded, grated, minced, leaf, inch, powder, powdered, sheet, set, kit, paste, bottle, bottled, pack, packet, pouch, box, carton, case, bag, sack, block, bulk, saku, slice, sliced, whole, fresh, raw, iced, instant, premium, organic, grade, large, small, medium, big, mini, size, piece, dozen, jar, can, frozen, 業務用, 国産, 日本産, 無添加, 有機, 本場, 特選, 袋, 箱, 本, 個, 枚, パック, セット, 詰め替え, 詰替, サク, 用, 冷凍, 生, 小売用, 新しい, ケース, 何, 産, フレーク, flake, leave, tube, チューブ, sunday, monday, tuesday, wednesday, thursday, friday, saturday, weekend, morning, afternoon, evening, next, by, until, before, after, about, sea, air, boat, flight, freight, shipment, people, guest, order, banquet, wedding, hokkaido, okinawa, kyoto, tokyo, saipan, guam, tumon, rota, tinian, " +
-    "各, 各種, 合計, ちょうだい, お願い, おねがい, 頼みます, よろしく, 送って, 送れますか, 送れます, 届けて, 注文したい, 発注, 仕入れ, 仕入れたい, 購入, 購入したい, 買いたい, 買えますか, 売って, 売っていますか, 在庫, 取り扱い, 取扱, お取り扱い, 教えて, 知りたい, 必要, 至急, 急ぎ, 今日, 明日, 今週, 来週, 毎週, 今月, 来月, 毎月, 毎日, 月曜, 火曜, 水曜, 木曜, 金曜, 土曜, 日曜, 月曜日, 火曜日, 水曜日, 木曜日, 金曜日, 土曜日, 日曜日, 週末, まで, までに, から, くらい, ぐらい, ほど, だけ, など, について, 向け, 用に, 人分, 名分, 名様分, 宴会用, 店, 店用, 北海道, 北海道産, 日高, 利尻, 羅臼, 信州, 讃岐, 京都, 宇治, 静岡, 九州, 沖縄, 博多, 札幌, 東京, 大阪, 名古屋, 新潟, 九州産, 静岡産, サイパン, グアム, 安い, 高級, 美味しい, おいしい, 大きい, 小さい, 合う, 使う, 使える, 使い捨て, 大量, 少量, 全部, 種類, パウダー, ペースト, ラテ, レストラン, 食堂, 居酒屋, カフェ, お店, 当店, うち, 新鮮, 新鮮な, 船便, 船便で, 航空便, 航空便で, で, に, へ, な, って",
+    "各, 各種, 合計, ちょうだい, お願い, おねがい, 頼みます, よろしく, 送って, 送れますか, 送れます, 届けて, 注文したい, 発注, 仕入れ, 仕入れたい, 購入, 購入したい, 買いたい, 買えますか, 売って, 売っていますか, 在庫, 取り扱い, 取扱, お取り扱い, 教えて, 知りたい, 必要, 至急, 急ぎ, 今日, 明日, 今週, 来週, 毎週, 今月, 来月, 毎月, 毎日, 月曜, 火曜, 水曜, 木曜, 金曜, 土曜, 日曜, 月曜日, 火曜日, 水曜日, 木曜日, 金曜日, 土曜日, 日曜日, 週末, まで, までに, から, くらい, ぐらい, ほど, だけ, のみ, など, について, 向け, 用に, 人分, 名分, 名様分, 宴会用, 店, 店用, 北海道, 北海道産, 日高, 利尻, 羅臼, 信州, 讃岐, 京都, 宇治, 静岡, 九州, 沖縄, 博多, 札幌, 東京, 大阪, 名古屋, 新潟, 九州産, 静岡産, サイパン, グアム, 安い, 高級, 美味しい, おいしい, 大きい, 小さい, 合う, 使う, 使える, 使い捨て, 大量, 少量, 全部, 種類, パウダー, ペースト, ラテ, レストラン, 食堂, 居酒屋, カフェ, お店, 当店, うち, 新鮮, 新鮮な, 船便, 船便で, 航空便, 航空便で, で, に, へ, な, って",
 );
 const UNIT = new Set(list("kg, kilo, g, gram, lb, pound, oz, ounce, ml, l, liter, litre, gal, gallon, ct, count, pc, pcs, piece, dozen, tray, tub, pail, cup, pack, pk, packet, case, cs, carton, box, bag, sack, bottle, can, jar, tin, btl, ctn, pkg, dz, doz, ea, bx, bucket, roll, sheet, set, pair, inch, cm, mm, x, キロ, グラム, リットル, ケース, 箱, 袋, 本, 個, 枚, パック, セット, 缶, 束, 膳, 玉, 食, 丁, 尾, 匹, 杯, 斤, トレー, トレイ, 入り, 入, 号, 升, 斗, 斗缶, 合").map(squeeze));
 /** "two cases" is an amount. "Two" by itself isn't. */
@@ -303,7 +303,14 @@ export function prepare() {
     const known = DICTIONARY.get(squeeze(written));
     if (known?.kind === "product" && kana.length > 2) for (const hit of known.hits) addReading(squeeze(kana), hit);
   }
-  for (const [key, { kind, hits }] of [...DICTIONARY]) if (kind === "product" && isKana(key)) for (const word of romaji(key)) if (word.length > 4 && word !== "shake") for (const hit of hits) addReading(squeeze(word), hit);
+  for (const [key, { kind, hits }] of [...DICTIONARY]) {
+    if (kind !== "product" || !isKana(key)) continue;
+    for (const word of romaji(key)) {
+      if (word.length > 4 && word !== "shake") for (const hit of hits) addReading(squeeze(word), hit);
+      if (word.length > 2) ROMAJI.set(word, [...new Set([...(ROMAJI.get(word) ?? []), ...hits.map(({ id }) => id)])]);
+    }
+  }
+  for (const word of ROMAJI.keys()) for (const hit of DICTIONARY.get(squeeze(word))?.hits ?? []) if (!ROMAJI.get(word)!.includes(hit.id)) ROMAJI.get(word)!.push(hit.id);
   for (const { id, words, maybe = "" } of LINES) {
     for (const text of list(`${words}, ${maybe}`)) {
       const parts = tokenize(text);
@@ -450,6 +457,7 @@ function trim(pieces: Piece[]) {
     const before = touches(i, -1);
     // キッコーマンの醤油: a name in katakana is a word, whether or not we know it.
     if (piece.text === "の" && before?.tokens.at(-1)!.katakana) return;
+    if (piece.text === "の" && pieces[i - 1]?.tokens[0]!.type === "word") return;
     if (!before || (before.kind === "left" && isKana(before.text))) drop(piece);
   });
   // Japanese has no spaces, so what touches a word is part of it: タコライス isn't rice, and さとうきび isn't sugar.
@@ -514,6 +522,8 @@ function read(typed: string) {
   const out = new Set<GoodsId>();
   /** For each "no": whether it named something on the list. */
   const noes: boolean[] = [];
+  /** The things it named. */
+  const denied: string[] = [];
   pieces.forEach((piece, i) => {
     const step = (from: number, side: -1 | 1) => {
       let j = from + side;
@@ -529,6 +539,7 @@ function read(typed: string) {
         // "Not Mizkan" is a maker, not a slip for mikan, so a corrected word doesn't count as read.
         noes.push(known && !other.tokens.some(({ slip }) => slip));
         if (!known) return;
+        if (other.kind === "product") denied.push(other.text);
         if (PLAIN.has(other.text)) diet = true;
         for (const id of ONLY.get(other.text) ?? []) out.add(id);
         aside(other);
@@ -544,7 +555,7 @@ function read(typed: string) {
     (piece.kind === "size" && /(?:can|tin|(?<!斗)缶)$/.test(piece.text)) || (/^(?:can|tin|缶)$/.test(piece.text) && (pieces[i + 1]?.text === "of" || (pieces[i - 1]?.kind === "product" && pieces[i + 1]?.kind !== "filler")));
   if (pieces.some(tinned))
     for (const piece of pieces) if (piece.kind === "product" && !piece.entry!.hits.some(({ id }) => id === "drinks")) drop(piece);
-  return { pieces, slip: slip || pieces.some((piece) => piece.slip), diet, out, noes };
+  return { pieces, slip: slip || pieces.some((piece) => piece.slip), diet, out, noes, denied };
 }
 
 interface Thing {
@@ -603,7 +614,7 @@ const NASHI = /^(?:nashi|nuki|iranai|irimasen|fuyou)$/;
 const PLAIN_WAY: [RegExp, string][] = [
   [/\b(?:keep|leave)\s+(?:the\s+)?([\p{L}\s'-]{2,30}?)\s+out of\b/giu, "no $1 in"],
   [/\s+upsets?\s+(?:my|his|her|their|the)\s+(?:stomach|tummy)\b/gi, " allergy"],
-  [/[はがも]?(?<!好き)(?:嫌い|きらい|キライ)|は(?:結構|けっこう)です(?!か)|はいいです(?!か)|[はを]?(?:ご)?遠慮(?=し|さ|い|願|$)|[はを](?:控えて|ひかえて|外し|はずし)/g, "なし"],
+  [/[はがも]?(?<!好き)(?:嫌い|きらい|キライ)|は(?:結構|けっこう)です(?!か)|はいいです(?!か)|[はを]?(?:ご)?遠慮(?=し|さ|い|願|$)|[はを](?:控えて|ひかえて|外し|はずし)|[はをが]?(?:対象外|除外)/g, "なし"],
   [/[でがに]?(?:蕁麻疹|じんましん|ジンマシン)|に(?:反応|あたる|あたりま|あたりや|あたった)|が(?:体に)?合わな/g, "アレルギー"],
   [/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen|kirai|nigate)\b/gi, "$1 nuki"],
   [/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 "],
@@ -623,7 +634,8 @@ function forReader(typed: string, pieces: Piece[]): string {
       text = text.slice(0, tokens[0]!.from) + A_FOOD_EN + text.slice(tokens.at(-1)!.to);
       continue;
     }
-    if (isJapanese(key) || tokens.length > 1 || tokens.some(({ slip }) => slip)) text = text.slice(0, tokens[0]!.from) + (isJapanese(key) ? A_FOOD : key) + text.slice(tokens.at(-1)!.to);
+    const japanese = isJapanese(key) || /^[はがをも不な]/.test(typed.slice(tokens.at(-1)!.to).trimStart());
+    if (japanese || tokens.length > 1 || tokens.some(({ slip }) => slip)) text = text.slice(0, tokens[0]!.from) + (japanese ? A_FOOD : key) + text.slice(tokens.at(-1)!.to);
   }
   return text;
 }
@@ -830,14 +842,19 @@ const TURNS = /^(?:just|only|but|need|want|instead|yes|please)$/;
 /** After one of these, or after は or も, a Japanese "no" is about everything listed before it: 皿、箸、ふたは不要. 弁当箱、ふたなし is a box without its lid. */
 const BARE_NO = /^(?:なし|なしで|なしの|無し|抜き|抜きで|抜きの)$/;
 
+/** 箸のみ、鍋は不要: what stands before one of these and a comma is wanted. */
+const WANTED = /^(?:のみ|だけ|下さい|ください|お願い|お願いします|欲しい|ほしい)$/;
+
 /**
  * Takes out everything ruled out, before anything is matched: "no lids, chopsticks or spoons" is three
  * things, "soap - 0" is one. The "no" carries through commas, "and" and "or", up to an amount, a new
  * line, a full stop or a word such as "just".
  */
-function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: boolean } | null {
+function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: boolean; denied: string[] } | null {
   const pieces = cover(mend(tokenize(typed)));
   const cut = new Set<number>();
+  /** "Frozen foods, not frozen fish": two lines of the list, one of them ruled out. Not a food to keep out of something. */
+  const lines = new Set<Piece>();
   const between = (i: number) => typed.slice(pieces[i - 1]?.tokens.at(-1)!.to ?? 0, pieces[i]!.tokens[0]!.from) + (pieces[i]!.kind === "and" ? pieces[i]!.text : "");
   const stops = (i: number) => /[;.。)）(（\n?？!！]/.test(between(i));
   const zero = (piece?: Piece) => piece !== undefined && piece.tokens[0]!.type === "number" && piece.tokens[0]!.text === "0";
@@ -848,14 +865,17 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
     if (piece.kind === "not") {
       if (piece.text === "not" && pieces[i - 1]?.text === "you") return;
       // "Not frozen shrimp" still wants shrimp.
-      if (ISNT.has(piece.text) && ONLY.has(pieces[i + 1]?.tokens[0]!.text ?? "")) return;
+      if (ISNT.has(piece.text) && ONLY.has(pieces[i + 1]?.tokens[0]!.text ?? "")) {
+        if (!content(pieces[i + 1]) || pieces[i + 1]!.tokens.length < 2 || !pieces.slice(0, i).some(content)) return;
+        lines.add(pieces[i + 1]!);
+      }
       // "No rush, udon" rules nothing out.
       const next = pieces[i + 1];
       if (!next || !refuses(typed.slice(piece.tokens[0]!.from, next.tokens.at(-1)!.to))) return;
       for (let j = i + 1; j < pieces.length && listed(pieces[j]!) && !stops(j); j += 1) run.push(j);
     } else if (piece.kind === "notAfter" && japanesePiece(piece)) {
       const all = !BARE_NO.test(piece.text) || /^[はも]$/.test(pieces[i - 1]?.text ?? "");
-      for (let j = i - 1; j >= 0 && listed(pieces[j]!) && !(j + 1 < i && stops(j + 1)) && (all || !/[,、]/.test(pieces[j]!.text)); j -= 1) run.push(j);
+      for (let j = i - 1; j >= 0 && listed(pieces[j]!) && !(j + 1 < i && stops(j + 1)) && (all || !/[,、]/.test(pieces[j]!.text)) && !(/[,、]/.test(pieces[j]!.text) && WANTED.test(pieces[j - 1]?.text ?? "")); j -= 1) run.push(j);
     } else if (zero(piece)) {
       const own = [i - 1, i - 2, i + 1].find((j) => content(pieces[j]) && !(j < i && stops(i)));
       if (own !== undefined) run.push(own);
@@ -866,7 +886,7 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
   const out = [...cut].map((i) => pieces[i]!).filter(content);
   let rest = "";
   pieces.forEach((piece, i) => (rest += cut.has(i) ? ", " : between(i).replace(/^[,、]$/, "") + typed.slice(piece.tokens[0]!.from, piece.tokens.at(-1)!.to)));
-  return { rest: rest.replace(/(?:\s*,\s*)+/g, ", ").replace(/^[\s,]+|[\s,]+$/g, ""), refused: new Set(out.flatMap(({ entry: known }) => known!.hits.map(({ id }) => id))), food: out.some(({ text }) => isFood(text)) };
+  return { rest: rest.replace(/(?:\s*,\s*)+/g, ", ").replace(/^[\s,]+|[\s,]+$/g, ""), refused: new Set(out.flatMap(({ entry: known }) => known!.hits.map(({ id }) => id))), food: out.some((piece) => isFood(piece.text) && !lines.has(piece)), denied: out.map(({ text }) => text) };
 }
 
 /** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
@@ -876,10 +896,11 @@ const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|�
 const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|かもしれ(?:ません|ない)|問題ない/g;
 /** Names that only sound like a no: 栓抜き, ナイフ, aji no moto. */
 const NO_NAMES: string[] = [];
+const HOLDS_NO = list("aji no moto, non alcoholic beer, non alcoholic wine, non alcoholic sake, non alcoholic, non alcohol beer, ノンアルコールビール, ノンアルコール, ノンアル");
 
 /** Does it say no to anything, in any wording? */
 function refuses(text: string): boolean {
-  if (!NO_NAMES.length) NO_NAMES.push(...[...OTHER, ...DICTIONARY.keys()].map(fold).filter((name) => name.length > 2 && !["not", "notAfter"].includes(DICTIONARY.get(name)?.kind ?? "") && (saysNo(name) || NO_JA.test(name) || NO_MORE.test(name))));
+  if (!NO_NAMES.length) NO_NAMES.push(...[...OTHER, ...HOLDS_NO, ...DICTIONARY.keys()].map(fold).filter((name) => name.length > 2 && !["not", "notAfter"].includes(DICTIONARY.get(name)?.kind ?? "") && (saysNo(name) || NO_JA.test(name) || NO_MORE.test(name))));
   let rest = fold(text).replace(/[-‐]/g, " ").replace(POLITE, " | ");
   for (const name of NO_NAMES) rest = rest.replaceAll(name, " | ");
   return saysNo(rest) || NO_JA.test(rest) || NO_MORE.test(rest);
@@ -891,12 +912,83 @@ function understood(text: string): boolean {
   return diet || (noes.length > 0 && noes.every(Boolean));
 }
 
+/** Romaji names of foods and places. Between two of them, "no" is の. */
+const ROMAJI = new Map<string, GoodsId[]>();
+const PLACES = new Set(list("hokkaido, kyoto, uji, okinawa, tokyo, osaka, sanuki, shizuoka, kyushu, tsukiji, toyosu, hakata, sapporo, niigata, nagoya, nihon, saipan, guam"));
+/** Eaten with things on it or in it, so "ramen no nori" could be ruling the nori out. */
+const DISH = new Set(list("ramen, udon, soba, somen, yakisoba, gyoza, gyouza, sushi, onigiri, okonomiyaki, takoyaki, shumai, bento, misoshiru, tsuyu, tare, dashi, nabe, donburi, harumaki, korokke, inari, inarizushi"));
+/** Made with the thing before the "no": udon no tsuyu, ebi no tempura. */
+const MADE_OF = new Set(list("tsuyu, tare, dashi, tempura, tenpura, sashimi, sushi, karaage, kabayaki, miso, su, abura, kawa, men, nabe, soup, suupu, furai, korokke, gyoza"));
+
+/**
+ * The search as it is read, with a few ways of writing "no" spelled out: "w/o", えび×, "tofu wo nozoku".
+ * What the buyer typed is still what is sent and shown; `undo` has the way back for each change.
+ */
+function spell(typed: string): { said: string; undo: [string, string][] } {
+  const undo: [string, string][] = [];
+  const change = (text: string, pattern: RegExp, make: (...found: string[]) => string) =>
+    text.replace(pattern, (...found) => {
+      const now = make(...(found as string[]));
+      if (now !== found[0]) undo.push([now.trim(), (found[0] as string).trim()]);
+      return now;
+    });
+  let said = typed;
+  said = change(said, /(?<![a-zａ-ｚ])[wｗ]\s?[/／\\]\s?[oｏ](?:ut|ｕｔ)?(?![a-zａ-ｚ])/gi, () => " without ");
+  said = change(said, /(?<![a-zａ-ｚ])[wｗ][/／]/gi, () => " with ");
+  // A cross beside a thing, unless it stands before an amount: うどん×3箱.
+  said = change(said, /(^|[\n,、，。(（/]\s*)[×✕✖✗✘❌🚫]\ufe0f?\s*(?!\d)([^\s\d,、，。×✕✖✗✘❌🚫✅○〇]+)/gu, (_, start, name) => `${start}${isJapanese(name!) ? `${name}は不要` : `no ${name}`}`);
+  said = change(said, /([^\s\d,、，。×✕✖✗✘❌🚫]+)\s*(?:[×✕✖✗✘❌🚫]\ufe0f?|(?<=[\u3041-\u30ff\u3400-\u9fff]\s*)(?:[xXｘＸ]|ばつ|バツ))(?!\s*[\d０-９]|[a-z]|\s*[一二三四五六七八九十])/gu, (_, name) => (isJapanese(name!) ? `${name}は不要` : `no ${name}`));
+  // "Tofu wo nozoku", "soba janai".
+  said = change(said, /([a-z])[\s-]+(?:(?:de\s?wa|wa|ha|ga|wo|o|mo|ja|jya)[\s-]+)?(?:nozoku|nozoite|nozoki|nozoita|jogai|taishou?gai|fuyou?|iranai|irimasen|irane?|nashide|nukide|janai|jyanai|janakute|jyanakute|ja nakute|dewanaku(?:te)?|dewanai|nakute|naku|nai)(?:\s+de)?(?![a-z])/gi, (_, last) => `${last}は不要、`);
+  // "Udon no tsuyu" is うどんのつゆ. "Udon no soba" and "ramen no nori" could still be ruling something out, so those stay a "no".
+  said = change(said, /(?<![a-z])([a-z]+)\s+no\s+([a-z]+)(?![a-z])/gi, (whole, a, b) => {
+    const [left, right] = [a!.toLowerCase(), b!.toLowerCase()];
+    const [of, thing] = [ROMAJI.get(left), ROMAJI.get(right)];
+    if ((!of && !PLACES.has(left)) || !thing) return whole!;
+    const same = of?.length === 1 && thing.length === 1 && of[0] === thing[0];
+    return same || (DISH.has(left) && !MADE_OF.has(right)) ? whole! : `${a} の ${b}`;
+  });
+  return { said: said === typed ? typed : said.replace(/[^\S\n]+/g, " ").replace(/、\s*(?=$|[、,\n])/g, "").trim(), undo };
+}
+
+/** Every way a word is written: 歯ブラシ, はぶらし, haburashi. */
+function forms(word: string): string[] {
+  const key = squeeze(word);
+  const kana = readings.filter(([written, read]) => squeeze(written) === key || squeeze(read) === key).flatMap(([written, read]) => [squeeze(written), squeeze(read)]);
+  const all = [key, ...kana];
+  return [...new Set([...all, ...all.filter(isKana).flatMap(romaji)])];
+}
+/** Whether a card prints, in either language, something that was ruled out. */
+function prints({ name, short, detail }: Line, denied: string[]): boolean {
+  const card = [name.en, name.ja, short.en, short.ja, detail?.en ?? "", detail?.ja ?? ""].map((text) => squeeze(printed(text)));
+  return denied.some((word) => forms(word).some((form) => form.length > (isJapanese(form) ? 0 : 2) && card.some((text) => text.includes(form))));
+}
+/** Whether its drawing shows it. Then a plain crate stands in for the drawing. */
+const draws = ({ drawn }: Line, denied: string[]) => denied.some((word) => list(drawn).some((thing) => forms(thing).includes(word)));
+
 export function search(query: string): Result {
   const typed = query.trim();
   if (!typed) return look(typed);
   prepare();
-  const nothing: Result = { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
+  const { said, undo } = byName(typed) ? { said: typed, undo: [] } : spell(typed);
+  const result = answer(said);
+  if (said === typed) return result;
+  const own = (subject: Subject) => ({ ...subject, text: typed }) as Subject;
+  const back = (text: string) => undo.reduce((now, [after, before]) => now.replace(after, before), text);
+  return { ...result, found: result.found.map((one) => ({ ...one, subject: own(one.subject) })), other: own(result.other), also: result.also?.map(back) };
+}
+/** Takes off any card that prints what was ruled out, and any drawing that shows it. */
+function answer(typed: string): Result {
   const without = byName(typed) ? null : takeOut(typed);
+  const result = decide(typed, without);
+  if (!result.no) return result;
+  const denied = [...(without?.denied ?? []), ...split(typed).flatMap(({ text }) => read(text).denied)];
+  if (!denied.length) return result;
+  const found = result.found.filter(({ line: card }) => !prints(card, denied)).map((one) => (draws(one.line, denied) ? { ...one, subject: { ...one.subject, crate: true } as Subject } : one));
+  return found.length || !result.found.length ? { ...result, found } : { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
+}
+function decide(typed: string, without: ReturnType<typeof takeOut>): Result {
+  const nothing: Result = { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
   if (without) {
     const { rest, refused, food } = without;
     const wanted = /\p{L}/u.test(rest) ? look(rest, refused) : null;

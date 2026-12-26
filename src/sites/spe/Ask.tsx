@@ -4,8 +4,8 @@ import { ask as copy, CONTACT, fill, type Pair } from "./copy";
 import { noFillets } from "./find";
 import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
-import { about, add, message, offerPair, starter, type Route } from "./message";
-import { Goods } from "./art/Goods";
+import { about, add, message, ourQuestion, starter, type Route } from "./message";
+import { Crate, Goods } from "./art/Goods";
 
 type Need = "product" | "text" | "business" | "reply";
 
@@ -13,10 +13,36 @@ type Need = "product" | "text" | "business" | "reply";
 const remembered = { business: "", reply: "" };
 
 /** What was written about one thing, kept for the visit. It belongs to that thing and that search only. */
-const drafts = new Map<string, { product: string; route: Route; text: string; off: boolean; ours: Ours }>();
+const drafts = new Map<string, Draft>();
+interface Draft {
+  product: string;
+  route: Route;
+  text: string;
+  /** The line they tapped, taken off again: the message, like the form, no longer names it. */
+  off: boolean;
+  /** Where our own plain question starts in the box, or -1. It is followed by place, because a buyer can type the same words. */
+  ours: number;
+  /** What Remove found in the box and what it left, so Put back can restore it when nothing was written in between. */
+  cut?: { before: string; after: string; ours: number };
+}
 
-/** Our own plain question: in the box, taken out along with the line, or not there (or no longer word for word). */
-type Ours = "in" | "out" | "";
+/** Where a sentence that started at `start` is after an edit, or -1 if the edit touched it. */
+function follow(before: string, after: string, start: number, length: number): number {
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same += 1;
+  if (same >= start + length) return start;
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before.at(-1 - tail) === after.at(-1 - tail)) tail += 1;
+  return before.length - tail <= start ? start + after.length - before.length : -1;
+}
+
+/** Their text without our question. Only the break that came with it goes too; every blank line of theirs stays. */
+function without(text: string, start: number, length: number): string {
+  const head = text.slice(0, start);
+  const tail = text.slice(start + length);
+  if (!head || head.endsWith("\n")) return tail ? head + tail.replace(/^(?:\n| +)/, "") : head.slice(0, -1);
+  return / $/.test(head) && /^(?: |$)/.test(tail) ? head.slice(0, -1) + tail : head + tail;
+}
 
 /** Something that looks like a phone number or an email, however it's typed: full-width digits, brackets, both at once. */
 const canReplyTo = (reply: string) => {
@@ -25,11 +51,12 @@ const canReplyTo = (reply: string) => {
 };
 
 /** A label, its box, and what is missing, in the page's language. The browser's own message follows the phone's. */
-function Field({ label, error, children }: { label: ReactNode; error?: ReactNode; children: (props: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
+function Field({ label, hint, error, children }: { label: ReactNode; hint?: ReactNode; error?: ReactNode; children: (props: { "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode }) {
   const id = useId();
   return (
     <label className="kit-field">
       <span>{label}</span>
+      {hint && <span className="spe-hint">{hint}</span>}
       {children(error ? { "aria-invalid": true, "aria-describedby": id } : {})}
       {error && (
         <span className="spe-error" id={id}>
@@ -56,12 +83,12 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const [product, setProduct] = useState(draft?.product ?? (byName ? subject.product : ""));
   const [route, setRoute] = useState<Route>(draft?.route ?? "either");
   const [text, setText] = useState(draft?.text ?? opener);
-  /** The line they tapped, taken off again: the message, like the form, no longer names it. */
   const [off, setOff] = useState(draft?.off ?? false);
-  const [ours, setOurs] = useState<Ours>(draft?.ours ?? (item && !("text" in subject && subject.text) ? "in" : ""));
-  const latest = useRef({ product, route, text, off, ours });
+  const [ours, setOurs] = useState(draft?.ours ?? (item && !("text" in subject && subject.text) ? 0 : -1));
+  const [cut, setCut] = useState(draft?.cut);
+  const latest = useRef<Draft>({ product, route, text, off, ours, cut });
   useEffect(() => {
-    latest.current = { product, route, text, off, ours };
+    latest.current = { product, route, text, off, ours, cut };
   });
   const finished = useRef(false);
   useEffect(() => () => void (finished.current ? drafts.delete(key) : drafts.set(key, latest.current)), [key]);
@@ -95,9 +122,11 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const ja = lang === "ja";
   const colon = ja ? "：" : ": ";
   const asked: Subject = byName ? { product } : item && off ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
-  const typed = "text" in subject && subject.text;
-  const suggestion = typed && !off ? offerPair(asked) : null;
-  const offered = suggestion && plain(suggestion);
+  const pair = ourQuestion(subject);
+  const question = pair ? plain(pair) : "";
+  /** Offered under a box that opened with their own words, or empty. */
+  const offered = !off && opener !== question ? question : "";
+  const opening = topic && subject.topic === "opening";
 
   const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
 
@@ -115,36 +144,43 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
       (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
-    Object.assign(remembered, { business, reply });
     setPreview(true);
   }
 
   function write(value: string) {
+    if (ours >= 0) setOurs(follow(text, value, ours, question.length));
     setText(value);
-    if (ours === "in" && !value.includes(plain(offerPair(subject) ?? { en: opener, ja: opener }))) setOurs("");
     fixed("text");
   }
 
   /** Under their own words, never over them. The button goes once it's used, so the next thing to do is the box. */
   function addOffered() {
-    if (!offered) return;
-    setText(add(text, offered));
-    setOurs("in");
+    const next = add(text, question);
+    setText(next);
+    setOurs(next.length - question.length);
     fixed("text");
     box.current?.focus();
   }
 
-  function takeOff(next: boolean) {
-    setOff(next);
-    // Our own question about "these" means nothing without the line, so it goes and comes back with it. Their words stay, even the same ones.
-    const question = plain(offerPair(subject) ?? { en: opener, ja: opener });
-    if (next && ours === "in") {
-      setText(text.replace(question, "").replace(/\n{2,}/g, "\n").trim());
-      setOurs("out");
-    } else if (!next && ours === "out") {
-      setText(typed ? add(text, question) : [question, text.trim()].filter(Boolean).join("\n"));
-      setOurs("in");
+  /** Our own question about "these" means nothing without the line, so it leaves with it, wherever they wrote around it. Their words stay, even the same ones. */
+  function takeOff() {
+    const after = ours >= 0 ? without(text, ours, question.length) : text;
+    setCut({ before: text, after, ours });
+    setText(after);
+    setOurs(-1);
+    setOff(true);
+    fixed("text");
+    box.current?.focus();
+  }
+
+  /** Everything as it was. Once they have written something else, only the line comes back. */
+  function putBack() {
+    if (cut && cut.after === text) {
+      setText(cut.before);
+      setOurs(cut.ours);
     }
+    setCut(undefined);
+    setOff(false);
     fixed("text");
     box.current?.focus();
   }
@@ -164,7 +200,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
             <p className="kit-message">{message(asked, lang, { route, text, business, reply })}</p>
             <div className="kit-actions">
               <a className="kit-button" href={CONTACT.phoneHref}>
-                {t(copy.call)} {CONTACT.phone}
+                {fill(plain(copy.call), { phone: CONTACT.phone })}
               </a>
               <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
                 {t(copy.edit)}
@@ -179,13 +215,13 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
             <div className="spe-about">
               {!byName && !off && about(subject, lang) && (
                 <p className="spe-about-name">
-                  {item && <Goods id={item.id} />}
+                  {item && ("line" in subject && subject.crate ? <Crate /> : <Goods id={item.id} />)}
                   <span>
                     {"line" in subject && subject.close && <small>{t(copy.closest)}</small>}
                     {about(subject, lang)}
                   </span>
                   {item && (
-                    <button type="button" className="spe-remove" aria-label={fill(plain(copy.removeLabel), { item: about(subject, lang) })} onClick={() => takeOff(true)}>
+                    <button type="button" className="spe-remove" aria-label={fill(plain(copy.removeLabel), { item: about(subject, lang) })} onClick={takeOff}>
                       {t(copy.remove)}
                     </button>
                   )}
@@ -199,7 +235,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
               </p>
             </div>
             {item && off && (
-              <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
+              <button type="button" className="kit-suggest" onClick={putBack}>
                 {t(copy.putBack, { item: about(subject, lang) })}
               </button>
             )}
@@ -221,31 +257,31 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 </div>
               </fieldset>
             )}
-            <Field label={t(byName ? copy.questionOptional : copy.question)} error={missing.text && t(missing.text)}>
+            <Field label={t(byName ? copy.questionOptional : copy.question)} hint={opening && t(copy.openingHint)} error={missing.text && t(missing.text)}>
               {(state) => (
                 <textarea
                   {...state}
                   ref={box}
                   name="text"
-                  rows={Math.max(offered && text.includes(offered) ? 5 : 3, opener.split("\n").length + 2)}
+                  rows={Math.max(opening || (offered && ours >= 0) ? 5 : 3, opener.split("\n").length + 2)}
                   required={!byName}
                   value={text}
-                  placeholder={opener && !off ? undefined : plain(copy.questionHint)}
+                  placeholder={opening || (opener && !off) ? undefined : plain(copy.questionHint)}
                   onChange={(e) => write(e.target.value)}
                 />
               )}
             </Field>
-            {suggestion && offered && !text.includes(offered) && (
+            {pair && offered && ours < 0 && !text.includes(offered) && (
               <button type="button" className="kit-suggest" onClick={addOffered}>
-                {t({ en: fill(copy.offer.en, { q: suggestion.en }), ja: fill(copy.offer.ja, { q: suggestion.ja }) })}
+                {t({ en: fill(copy.offer.en, { q: pair.en }), ja: fill(copy.offer.ja, { q: pair.ja }) })}
               </button>
             )}
             <div className="kit-pair">
               <Field label={t(copy.business)} error={missing.business && t(missing.business)}>
-                {(state) => <input {...state} type="text" name="business" required autoComplete="organization" value={business} onChange={(e) => (setBusiness(e.target.value), fixed("business"))} />}
+                {(state) => <input {...state} type="text" name="business" required autoComplete="organization" value={business} onChange={(e) => (setBusiness((remembered.business = e.target.value)), fixed("business"))} />}
               </Field>
               <Field label={t(copy.reply)} error={missing.reply && t(missing.reply)}>
-                {(state) => <input {...state} type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => (setReply(e.target.value), fixed("reply"))} />}
+                {(state) => <input {...state} type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => (setReply((remembered.reply = e.target.value)), fixed("reply"))} />}
               </Field>
             </div>
             <div className="kit-actions">

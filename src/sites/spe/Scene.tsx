@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useLocation } from "react-router";
 import { home as copy } from "./copy";
 import { line } from "./goods";
 import { useSite } from "./lang";
@@ -7,8 +8,10 @@ import { Plane, Ship } from "./art/Vehicles";
 import { Cloud, Harmon, Tokyo } from "./art/Places";
 import { SiteLink } from "./SiteLink";
 
-const HEADER = 60;
 const PICKS: GoodsId[] = ["fish", "produce", "rice", "soy", "noodles", "tofu", "seaweed", "frozen-foods"];
+
+/** What was picked and how far the shelf was moved, for each visit in the history, so Back finds it as it was. */
+const visits = new Map<string, { picked: GoodsId | null; moved: number }>();
 
 /**
  * One view cut by the horizon. The still picture is the arrival: both vehicles at the Harmon end.
@@ -17,27 +20,63 @@ const PICKS: GoodsId[] = ["fish", "produce", "rice", "soy", "noodles", "tofu", "
 export function Scene() {
   const { t, plain, ask } = useSite();
   const scene = useRef<HTMLElement>(null);
-  const [picked, setPicked] = useState<GoodsId | null>(null);
+  const shelf = useRef<HTMLUListElement>(null);
+  const askButton = useRef<HTMLButtonElement>(null);
+  const { key } = useLocation();
+  const [picked, setPicked] = useState<GoodsId | null>(() => visits.get(key)?.picked ?? null);
   const [trip, setTrip] = useState(0);
   const item = picked ? line(picked) : null;
 
+  // Switching language gives the visit a new key, so it is written down under whichever one it has now.
+  const visit = useRef({ picked, moved: visits.get(key)?.moved ?? 0 });
+  useLayoutEffect(() => {
+    if (shelf.current && visit.current.moved) shelf.current.scrollTo({ left: visit.current.moved, behavior: "instant" });
+  }, []);
+  useEffect(() => {
+    visit.current.picked = picked;
+    visits.set(key, visit.current);
+  }, [key, picked]);
+
+  /** Where the shelf stood when a line was tapped. On a short phone the drawing then gets smaller, and the shelf must not jump from under the finger. */
+  const stood = useRef<number>(undefined);
   function pick(id: GoodsId) {
+    stood.current = shelf.current?.getBoundingClientRect().top;
     setPicked(id);
     setTrip((n) => n + 1);
-    show();
   }
+  useLayoutEffect(() => {
+    if (!trip) return;
+    const now = shelf.current?.getBoundingClientRect().top;
+    if (now !== undefined && stood.current !== undefined && Math.abs(now - stood.current) > 1) window.scrollBy({ top: now - stood.current, behavior: "instant" });
+    show();
+  }, [trip]);
 
   /** Scrolled down to the shelf, the reader would miss the trip. Bring back as much of it as fits above the shelf. */
   function show() {
     const box = scene.current?.getBoundingClientRect();
     if (!box) return;
-    const top = box.top + window.scrollY;
-    const shelfAtFoot = box.bottom + window.scrollY - window.innerHeight;
-    const target = window.innerHeight < 560 ? top - HEADER : Math.max(0, shelfAtFoot);
+    const top = box.top + window.scrollY - (document.querySelector<HTMLElement>(".spe-header")?.offsetHeight ?? 0);
+    const target = Math.max(0, Math.min(top, box.bottom + window.scrollY - window.innerHeight));
     if (window.scrollY <= target + 8) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: target, behavior: still ? "auto" : "smooth" });
   }
+
+  /** From the keyboard, the next stop after a pick is its own "Ask us", and the one after that is the next line. */
+  const across = useRef(false);
+  const press = (e: KeyboardEvent, id: GoodsId) => {
+    if (e.key !== "Tab" || e.shiftKey || picked !== id) return;
+    e.preventDefault();
+    across.current = true;
+    askButton.current?.focus();
+  };
+  const pressAsk = (e: KeyboardEvent) => {
+    if (e.key !== "Tab" || !across.current) return;
+    const stops = [...(shelf.current?.querySelectorAll<HTMLElement>("button, a") ?? [])];
+    const at = stops.findIndex((stop) => stop.getAttribute("aria-pressed") === "true");
+    e.preventDefault();
+    stops[e.shiftKey ? at : at + 1]?.focus();
+  };
 
   const planeCargo: GoodsId[] = picked ? [picked, picked, picked] : ["fish", "produce", "tofu"];
   const shipCargo: GoodsId[] = picked ? [picked, picked, picked, picked] : ["rice", "soy", "noodles", "seaweed"];
@@ -57,9 +96,11 @@ export function Scene() {
           <span className="spe-glint" />
           <div key={`p${trip}`} className="spe-plane">
             <Plane cargo={planeCargo} />
+            <Holds cargo={planeCargo} pick={pick} />
           </div>
           <div key={`s${trip}`} className="spe-ship">
             <Ship cargo={shipCargo} />
+            <Holds cargo={shipCargo} pick={pick} />
           </div>
         </div>
         <p className="spe-place spe-place-tokyo">{t(copy.tokyo)}</p>
@@ -71,7 +112,7 @@ export function Scene() {
           <>
             <h2>{t(item.name)}</h2>
             <p>{t(copy.picked)}</p>
-            <button type="button" className="spe-button" onClick={() => ask({ line: item.id })}>
+            <button ref={askButton} type="button" className="spe-button" onClick={() => ask({ line: item.id })} onKeyDown={pressAsk} onBlur={() => (across.current = false)}>
               {t(copy.ask)}
             </button>
           </>
@@ -91,14 +132,14 @@ export function Scene() {
               {t(copy.search)}
             </SiteLink>
             <button type="button" className="spe-link" onClick={() => ask({ topic: "general" })}>
-              {t(copy.ask)}
+              {t(item ? copy.askOther : copy.ask)}
             </button>
           </p>
         </div>
-        <ul aria-labelledby="pick" onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
+        <ul ref={shelf} aria-labelledby="pick" onScroll={(e) => (visit.current.moved = e.currentTarget.scrollLeft)} onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
           {PICKS.map((id) => (
             <li key={id}>
-              <button type="button" aria-pressed={picked === id} onClick={() => pick(id)}>
+              <button type="button" aria-pressed={picked === id} onClick={() => pick(id)} onKeyDown={(e) => press(e, id)}>
                 <Goods id={id} />
                 <span>{t(line(id).short)}</span>
               </button>
@@ -111,5 +152,16 @@ export function Scene() {
         <p className="spe-pick-note">{t(copy.pickNote)}</p>
       </div>
     </section>
+  );
+}
+
+/** The goods in a hold can be tapped too. It is a shortcut to the shelf below, which has the same lines under their names for the keyboard and for screen readers. */
+function Holds({ cargo, pick }: { cargo: GoodsId[]; pick: (id: GoodsId) => void }) {
+  return (
+    <div className="spe-holds" aria-hidden="true" data-bays={cargo.length}>
+      {cargo.map((id, i) => (
+        <button key={i} type="button" tabIndex={-1} onClick={() => pick(id)} />
+      ))}
+    </div>
   );
 }

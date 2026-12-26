@@ -30,7 +30,7 @@ export function Shelf({ found, extra }: { found: Found[]; extra?: ReactNode }) {
         <li key={line.id}>
           <button type="button" onClick={() => ask(subject)}>
             <span className="spe-shelf-art">
-              <Goods id={line.id} />
+              {"line" in subject && subject.crate ? <Crate /> : <Goods id={line.id} />}
             </span>
             <span className="spe-shelf-text">
               <strong className="spe-shelf-name">

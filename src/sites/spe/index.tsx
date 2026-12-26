@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import "@fontsource-variable/jost/wght.css";
 import "./theme.css";
@@ -89,16 +89,33 @@ function LanguageSwitch() {
 function Header() {
   const { t, plain } = useSite();
   const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  // Open, the menu starts at its first link. Escape closes it from anywhere, and so does going on to something behind it.
+  useEffect(() => {
+    if (!open) return;
+    header.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true });
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    const away = (e: Event) => {
+      if (!header.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", escape);
+    document.addEventListener("focusin", away);
+    document.addEventListener("pointerdown", away);
+    return () => {
+      document.removeEventListener("keydown", escape);
+      document.removeEventListener("focusin", away);
+      document.removeEventListener("pointerdown", away);
+    };
+  }, [open]);
+
   return (
-    <header
-      className="spe-header"
-      data-open={open || undefined}
-      onKeyDown={(e) => {
-        if (e.key !== "Escape" || !open) return;
-        setOpen(false);
-        e.currentTarget.querySelector<HTMLElement>(".spe-menu-button")?.focus();
-      }}
-    >
+    <header ref={header} className="spe-header" data-open={open || undefined}>
       <SiteLink to="" className="spe-name">
         {COMPANY}
       </SiteLink>
@@ -110,7 +127,7 @@ function Header() {
         ))}
       </nav>
       <LanguageSwitch />
-      <button type="button" className="spe-menu-button" aria-expanded={open} aria-controls="spe-nav" onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" className="spe-menu-button" aria-expanded={open} aria-controls="spe-nav" onClick={() => setOpen(!open)}>
         <span className="spe-menu-lines" aria-hidden="true" />
         <span className="spe-visually-hidden">{t(ui.menu)}</span>
       </button>

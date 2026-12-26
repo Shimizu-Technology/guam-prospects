@@ -5,14 +5,19 @@ import type { Lang, Subject } from "./lang";
 export type Route = "either" | "air" | "sea";
 
 const plain = (pair: Pair, lang: Lang) => pair[lang].replaceAll("|", "");
-const prompts = (lang: Lang) => copy.openingPrompts.map((prompt) => plain(prompt, lang));
 
-/** What the message box opens with: whatever the buyer typed, word for word, or one plain question about a line they tapped without typing. */
+/** What the message box opens with: whatever the buyer typed, word for word, or one plain question about a line they tapped without typing. Empty for anything else. */
 export function starter(subject: Subject, lang: Lang): string {
   if ("product" in subject) return "";
   if (subject.text) return subject.text;
-  if ("topic" in subject) return subject.topic === "opening" ? [plain(copy.openingQuestion, lang), "", ...prompts(lang).map((prompt) => `${prompt} `)].join("\n") : "";
-  return plain(line(subject.line).group === "food" ? copy.foodLineQuestion : copy.goodsLineQuestion, lang);
+  return "topic" in subject ? "" : plain(ourQuestion(subject)!, lang);
+}
+
+/** Our plain question for this: what the box opens with for a line tapped by itself, and otherwise what is offered under it. */
+export function ourQuestion(subject: Subject): Pair | null {
+  if ("line" in subject && !subject.text) return line(subject.line).group === "food" ? copy.foodLineQuestion : copy.goodsLineQuestion;
+  if ("topic" in subject && subject.topic === "opening" && !subject.text) return copy.openingQuestion;
+  return offerPair(subject);
 }
 
 /** A plain question to offer under the buyer's own words. It goes in only when they tap it. */
@@ -37,14 +42,10 @@ export function about(subject: Subject, lang: Lang): string {
 /** What stands before it. A line that only came close says so, or it would seem to correct what they typed. */
 export const label = (subject: Subject) => ("topic" in subject ? copy.matter : "line" in subject && subject.close ? copy.closest : copy.item);
 
-/**
- * Only what is on the form, with their words under a label of ours. A route nobody tapped, or a prompt
- * nobody filled in, stays out of it.
- */
+/** Only what is on the form: everything in the box exactly as it is, under a label of ours. A route nobody tapped stays out of it. */
 export function message(subject: Subject, lang: Lang, form: { route: Route; text: string; business: string; reply: string }): string {
   const colon = lang === "ja" ? "：" : ": ";
-  const blank = new Set(prompts(lang));
-  const text = ("topic" in subject && subject.topic === "opening" ? form.text.split("\n").filter((row) => !blank.has(row.trim())).join("\n") : form.text).trim();
+  const text = form.text.trim() && form.text;
   const item = about(subject, lang);
   return [
     ...(item ? [`${plain(label(subject), lang)}${colon}${item}`] : []),

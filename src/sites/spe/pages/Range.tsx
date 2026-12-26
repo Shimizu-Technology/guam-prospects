@@ -87,12 +87,9 @@ export function Range() {
   const box = useRef<HTMLTextAreaElement>(null);
   const result = look(query);
   const everywhere = result.found;
-  // A search looks past the filter rather than say a line isn't there when it is.
-  const inGroup = everywhere.filter(({ line }) => group === "all" || line.group === group);
-  // Not when something is ruled out: "no lids", then Food, stays under Food with the search still there.
-  const found = inGroup.length > 0 || result.no ? inGroup : everywhere;
-  // The underline always sits under what is really showing.
-  const shown: Group = inGroup.length > 0 || result.no ? group : "all";
+  const found = everywhere.filter(({ line }) => group === "all" || line.group === group);
+  /** All of it is on the other side of Food and Supplies. The page says so, and one tap shows it. */
+  const elsewhere = everywhere.length > 0 && found.length === 0;
   const searching = typed !== "";
 
   // On a phone the masthead folds away for a search. Start at the top, so the box stays in view above its results.
@@ -117,12 +114,8 @@ export function Range() {
     if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
   }
 
-  /** A filter the search has nothing in clears the search, so the button always does something. A search that rules something out is never cleared this way. */
-  function filter(value: Group) {
-    const nothing = value !== "all" && !result.no && !everywhere.some(({ line }) => line.group === value);
-    if (nothing) type("");
-    write({ show: value === "all" ? "" : value, ...(nothing && { q: "" }) });
-  }
+  /** The search always stays: only its own button, or "Show everything", clears it. */
+  const filter = (value: Group) => write({ show: value === "all" ? "" : value });
 
   /** How many, or that they are only close. The line under it says what to do. */
   function status(): ReactNode {
@@ -147,6 +140,11 @@ export function Range() {
 
   /** Nothing on the list to show: say why, and let the buyer send exactly what they typed. */
   function nothing(): { title: Pair; body: ReactNode } {
+    if (elsewhere)
+      return {
+        title: group === "food" ? copy.noFood : copy.noGoods,
+        body: t(everywhere.length === 1 ? copy.otherOne : copy.otherMany, { n: String(everywhere.length), group: plain(group === "food" ? copy.goods : copy.food) }),
+      };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
     if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.emptyBody) };
@@ -221,7 +219,7 @@ export function Range() {
           </div>
           <div className="spe-groups" role="group" aria-label={plain(copy.show)}>
             {GROUPS.map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={shown === value} onClick={() => filter(value)}>
+              <button key={value} type="button" aria-pressed={group === value} onClick={() => filter(value)}>
                 {t(copy[label])}
               </button>
             ))}
@@ -274,8 +272,8 @@ export function Range() {
                   {t(copy.placeLink)}
                 </SiteLink>
               )}
-              <button type="button" className="spe-link" onClick={everything}>
-                {t(copy.emptyBack)}
+              <button type="button" className="spe-link" onClick={elsewhere ? () => filter("all") : everything}>
+                {t(elsewhere ? copy.showAll : copy.emptyBack)}
               </button>
             </div>
           </div>

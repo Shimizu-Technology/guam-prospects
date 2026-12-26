@@ -323,7 +323,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["frozen eel", "frozen-fish"],
   ["frozen gyoza wrappers", "frozen-foods? · close"],
   ["scallops u10", "fish frozen-fish · close"],
-  ["bluefin tuna", "fish frozen-fish · close"],
+  ["bluefin tuna", "fish frozen-fish"],
   ["japanese sweet potato", "produce"],
   ["kabocha squash", "produce"],
   ["wasabi powder", "seasonings"],
@@ -837,7 +837,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["カキ", "fish produce frozen-fish"], ["かき", "fish produce frozen-fish"], ["柿", "produce"], ["牡蠣", "fish frozen-fish"], ["冷凍カキ", "frozen-fish"], ["カキフライ", "frozen-foods"],
   ["冷凍エビフライ", "frozen-foods"], ["ニッスイ冷凍エビフライ", "frozen-foods? · close"],
   // Words that only look close.
-  ...["タイヤ", "ネクタイ", "スポーツ", "マッチ", "アジア", "エビデンス", "タコメーター", "タイル", "タイマー", "求人", "jobs", "採用情報", "アルバイト募集", "aji-no-moto", "aji no moto", "味の素", "kelaguen", "fina'denne'", "finadene", "spam", "laptop", "ピザ窯", "パソコン", "constructor", "__proto__", "toString", "hasOwnProperty", "%", "(((", "🇬🇺", "👨‍👩‍👧"].map((query): [string, string] => [query, "nothing"]),
+  ...["タイヤ", "ネクタイ", "スポーツ", "マッチ", "アジア", "エビデンス", "タコメーター", "タイル", "タイマー", "求人", "jobs", "採用情報", "アルバイト募集", "kelaguen", "fina'denne'", "finadene", "spam", "laptop", "ピザ窯", "パソコン", "constructor", "__proto__", "toString", "hasOwnProperty", "%", "(((", "🇬🇺", "👨‍👩‍👧"].map((query): [string, string] => [query, "nothing"]),
   // Our own store and warehouse.
   ...["東京マート", "TOKYO MART", "tokyo mart", "harmon", "ハーモン"].map((query): [string, string] => [query, "nothing · place"]),
   // One slip.
