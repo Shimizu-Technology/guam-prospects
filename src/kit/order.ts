@@ -19,11 +19,13 @@ const LEADING_WEIGHT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])\\d+(?:\\.\\d+)?\\s
 const TRAILING_WEIGHT = new RegExp(`(?<=\\p{L}{3}\\s)\\d+(?:\\.\\d+)?\\s?(?:lbs?|pounds?|kg|kilos?)(?![\\p{L}\\p{N}])(?=\\s*$|\\s+(?!${UNIT}(?![\\p{L}\\p{N}]))\\p{L}{3})`, "giu");
 /** An amount, a size or a day by itself belongs to the item before it: "rice, 20 bags". */
 const ONLY_AMOUNT = new RegExp(`^(?:\\s|[.,x×/()#-]|\\d|${NUMBER}\\s?(?=${UNIT})|${UNIT}(?![\\p{L}])|${WEIGHT}(?![\\p{L}])|each|total|only|please|pls|thanks|asap)+$`, "iu");
+/** A unit with no amount is an item: "no mini, sleeves". */
+const BARE_UNIT = new RegExp(`^${UNIT}$`, "iu");
 /** Everyday pairs that are one thing. */
 const PAIRS = /\b(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|black|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders|white)\b/giu;
-/** Not a place to cut: "thick and thin", "hot and spicy". Both sides describe the next word. */
-const DESCRIBE = "hot|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
-const BOTH_DESCRIBE = new RegExp(`\\b(?:${DESCRIBE})\\s+(?:and|&)\\s+(?:${DESCRIBE})\\b(?=\\s+\\p{L})`, "giu");
+/** Not a place to cut: "thick and thin", "hot and spicy", "boneless/skinless", "peeled & deveined". Both sides describe one item. */
+const DESCRIBE = "hot|sour|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
+const BOTH_DESCRIBE = new RegExp(`\\b(?:(?:${DESCRIBE})(?:\\s+(?:and|&)\\s+|\\s*[&/]\\s*)(?:${DESCRIBE})|p\\s?&\\s?d)\\b`, "giu");
 
 /** A letter nobody types stands in for each character of a phrase that stays whole. */
 const HELD = "\uE000";
@@ -72,7 +74,7 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   for (const [from, to] of [...cuts.sort((a, b) => a[0] - b[0]), [text.length, text.length] as [number, number]]) {
     if (from < at) continue;
     const part = text.slice(at, from).trim();
-    if (parts.length && /[\p{L}\p{N}]/u.test(part) && ONLY_AMOUNT.test(part) && !/\d{4}/.test(part)) parts[parts.length - 1] += `, ${part}`;
+    if (parts.length && /[\p{L}\p{N}]/u.test(part) && ONLY_AMOUNT.test(part) && !BARE_UNIT.test(part) && !/\d{4}/.test(part)) parts[parts.length - 1] += `, ${part}`;
     else if (/[\p{L}\p{N}]/u.test(part)) parts.push(part);
     at = to;
   }
