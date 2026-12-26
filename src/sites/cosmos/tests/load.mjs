@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 /** The site's own search and messages, bundled for node. */
 const { outputFiles } = await build({
   stdin: {
-    contents: 'export * from "../find"; export * from "../ask"; export { BRANDS } from "../names"; export { OLDER } from "../older"; export { OTHERS, TALK } from "../words"; export { fold } from "../../../kit/search";',
+    contents: 'export * from "../find"; export * from "../ask"; export { BRANDS, fullName } from "../names"; export { OLDER } from "../older"; export { OTHERS, TALK } from "../words"; export { fold } from "../../../kit/search";',
     resolveDir: fileURLToPath(new URL(".", import.meta.url)),
     loader: "ts",
   },

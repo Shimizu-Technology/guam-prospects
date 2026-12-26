@@ -124,7 +124,7 @@ const ODD = ["🍜", "Lipton 🙏🏽", "👨‍👩‍👧 Skittles", "🇬🇺
 function odd() {
   part = "kept";
   for (const typed of ODD) check(typed, (found, { question }) => found.typed === typed && question === typed && status(found) !== "", "lost something, or said nothing");
-  for (const typed of ["hello", "Harmon", "the", "2", "a", "100", "what", "today"]) check(typed, (found) => status(found) === "We couldn’t match that wording. Ask us." && site.loose(found), "needs an answer and an Ask");
+  for (const typed of ["hello", "Harmon", "the", "2", "a", "100", "what", "today"]) check(typed, (found) => status(found) === "That wording didn’t match a brand here. Send it to Cosmos as you typed it." && site.loose(found), "needs an answer and an Ask");
 }
 
 function common() {
@@ -251,6 +251,208 @@ function refused() {
   for (const [typed, id] of [["no Skittles, just Trix", "trix"], ["no Skittles, 3 cases Trix", "trix"], ["Lipton, no Dove", "lipton"], ["no Skittles. Trix and Dove", "dove"], ["omit Lysol, cleaning supplies", "omo"]]) check(typed, (found) => found.brands.some((brand) => brand.id === id), "was asked for");
 }
 
+/** What an answer lists, names or offers anywhere, the kept-back matches included. */
+function shows(found) {
+  const { question } = mainAsk(found);
+  const packs = found.kind === "all" ? [] : found.brands.flatMap((brand) => (found.posted.get(brand.id) ?? []).map((item) => `${brand.name} ${item.name}`));
+  return [...packs, ...found.older, ...found.more, found.offer?.say ?? "", ...question.about.map(([, value]) => value), ...(found.guess ? shows(found.guess) : [])];
+}
+/** "No X", "no X or Y" and "no Y or X" for every name here, the older catalog's too. */
+function every() {
+  part = "every name";
+  const all = [...BRANDS.flatMap((brand) => brand.posted.filter((item) => item.name !== brand.name).map((item) => ({ said: site.fullName(brand, item), home: brand.name }))), ...OLDER.map(({ name, under }) => ({ said: name, home: BRANDS.find(({ id }) => id === under)?.name ?? "candy bar and cereal" }))];
+  all.forEach((x, i) => {
+    const y = all[(i + 37) % all.length];
+    for (const [typed, gone] of [[`no ${x.said}`, [x]], [`${x.home}, no ${x.said}`, [x]], [`${x.home}, no ${x.said} or ${y.said}`, [x, y]], [`${x.home}, no ${y.said} or ${x.said}`, [x, y]]])
+      check(typed, (found) => !shows(found).some((name) => gone.some(({ said }) => fold(name).includes(fold(said)))), "was ruled out");
+  });
+  for (const typed of ["Mars, no Milky Way", "No Milky Way, just Mars", "Mars bar not Milky Way"]) check(typed, (found) => found.brands.length === 1 && !shows(found).some((name) => name.includes("Milky")), "keeps the Mars bar and nothing of Milky Way");
+  // Every other name is one Cosmos hasn't shown, in its posts or in the older catalog.
+  const known = [...OLDER.map(({ name, asks }) => [name, ...asks]), ...BRANDS.map(({ name, also, posted }) => [name, also, ...posted.map((item) => item.name)])].flat().map((name) => ` ${fold(name)} `);
+  for (const name of OTHERS.values()) check(name, (found) => !known.some((one) => one.startsWith(` ${fold(name)} `) || (one.includes(` ${fold(name)} `) && found.unlisted.length > 0)) || found.unlisted.length === 0, "is in the older catalog");
+}
+
+/** Sentences that turn something down in words no list has. Nothing shows until they ask to see it. */
+const SENTENCES = [
+  "X gives our cashier a headache, candy and soap",
+  "candy and soap, X got the boot",
+  "candy and soap. We parted ways with X",
+  "candy and soap, X collects dust here",
+  "the kids walked past X, candy and soap",
+  "candy and soap, hard no on X",
+  "candy and soap, X didn't make the cut",
+  "X is dead to us, candy and soap",
+  "candy and soap, bye bye X",
+  "candy and soap, spare us the X",
+  "we phased out X, candy and soap",
+  "candy and soap, steer clear of X",
+  "candy and soap, X can wait",
+  "candy and soap, X not worth it",
+  "we're allergic to selling X, candy and soap",
+  "candy and soap, void the X",
+  "candy and soap, strike X",
+  "candy and soap, opt out of X",
+  "candy and soap, veto on X",
+  "X melted last time, candy and soap",
+  "candy and soap, ease up on X",
+  "candy and soap, X expired on us",
+  "candy and soap, count X out",
+  "we wrote off X, candy and soap",
+  "candy and soap, kindly refrain from X",
+  "the X has to go",
+  "X stays home this month",
+  "we're axing X",
+  "X lost its spot on our shelf",
+  "nobody touches the X",
+  "X went stale",
+  "our X just sits there",
+  "I regret buying X",
+  "X was a mistake",
+  "kill the X order",
+  "send the X back",
+  "X overstayed its welcome",
+  "we ran X into the ground",
+  "I can't move X to save my life",
+  "X is so last year",
+  "customers complained about X",
+  "X got recalled",
+  "we broke up with X",
+  "X costs too much for us",
+  "wife says X is garbage",
+  "bury the X",
+  "yank X from my order",
+  "X makes my kids hyper",
+  "our shelf is drowning in X",
+  "X flopped here",
+  "scale X down to nothing",
+  "thumbs down on X",
+  "X? hard pass",
+  "X gives me nightmares",
+  "the boss banned X",
+  "we switched from X",
+  "retire X",
+  "X ain't moving",
+  "we're over X",
+  "put X on ice",
+  "X tastes awful",
+  "stay away from X",
+  "X isn't our thing",
+  "wean us off X",
+  "throw out the X",
+  "X can take a hike, candy and soap",
+  "candy and soap, hold back on X",
+  "we're fasting from X, candy and soap",
+  "candy and soap, X got the axe",
+  "my customers boycott X, candy and soap",
+  "candy and soap, no love for X",
+  "X is poison, candy and soap",
+  "candy and soap, we outgrew X",
+  "ship everything but forget about X, candy and soap",
+  "candy and soap, X? nah",
+  "X turned us off, candy and soap",
+  "candy and soap, better without X",
+  "candy and soap, X be gone",
+  "we closed out X, candy and soap",
+  "candy and soap, exempt X",
+  "candy and soap, X is overrated",
+  "who needs X, candy and soap",
+  "candy and soap, X rots teeth",
+  "X is off limits, candy and soap",
+  "candy and soap, X need to be pulled",
+  "stop it with the X, candy and soap",
+  "candy and soap, I'm allergic to X",
+  "candy and soap, X was returned",
+  "ditched X, candy and soap",
+  "candy and soap, we can do without X",
+];
+const ALTERNATIVES = ["X alternative", "X alternatives", "X replacement", "alternatives to X", "alternative for X", "a substitute for X", "X substitute", "X equivalent", "something like X", "similar to X", "X dupe", "X knockoff", "generic X", "an X competitor", "cheaper than X", "X-style", "in place of X", "other brands like X", "replace X", "comparable to X"];
+/** The kit's own list of refusals, tried with six names from here. */
+const NOT_PLAIN = [...(/NOT_PLAIN = \[(.*?)\n\];/s.exec(readFileSync(fileURLToPath(new URL("../../../../scripts/plain-check.mjs", import.meta.url)), "utf8"))?.[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, line]) => line);
+/** Ordinary ones, which have to go straight through. */
+const PLAIN = [
+  "we need more Skittles for the store",
+  "restocking our mini mart, Lipton and Mentos",
+  "can I get a price list for Dove",
+  "who do I talk to about Lysol",
+  "opening a new cafe in Hagatna, need tea",
+  "bulk candy for trick or treat",
+  "what sizes does OMO come in",
+  "got any Nutella",
+  "2 boxes Snickers and 1 box Hershey's by Monday",
+  "please quote 5 cases Best Foods",
+  "Vaseline for the barracks store",
+  "shampoo and conditioner sets for airbnb",
+  "candy for a vending machine route",
+  "do you have the big Skittles",
+  "Lysol for our clinic waiting room",
+  "cheapest cereal by the case",
+  "snacks for the office pantry",
+  "Suave wholesale price",
+  "is Dove body wash sold by the case",
+  "Skittles expiration dates",
+  "kids cereal for a school breakfast program",
+  "detergent for coin laundry",
+  "hand soap for public restrooms",
+  "how do I open an account and order Lipton",
+  "need Kinder Bueno for a birthday giveaway",
+  "Trident gum display box",
+  "air freshener for rental cars",
+  "travel size Dove",
+  "mayo for our sandwich shop",
+  "do you distribute Reese's",
+  "pancake mix for a church breakfast",
+  "looking to carry Trolli in our shops",
+  "Mentos for the airport kiosk",
+  "new store opening, need candy, cereal and soap",
+  "who carries Lucky Charms on Guam",
+  "toilet bowl cleaner for 80 rooms",
+  "assorted chocolate for gift baskets",
+  "Sunsilk pink bottle",
+  "tea sachets for a spa",
+  "crackers for airline snack boxes",
+  "stocking up for typhoon season, need crackers",
+  "Lipton for our beach club bar",
+  "which stores sell Trix",
+  "candy corn for halloween",
+  "Skittles for resale at swap meet",
+  "do you guys carry Starburst minis",
+  "Hershey's kisses for hotel turndown",
+  "looking for cheaper detergent",
+  "Lysol for janitors",
+  "shampoo refills for villas",
+  "Dove for our Airbnb guests",
+  "bring 3 cases Mentos to our Dededo branch",
+  "is Nutella available in food service size",
+  "Best Foods for a food truck",
+  "can we pick up Lipton at your warehouse",
+  "candy assortment for office",
+  "I'm a buyer for a hotel chain, need soap and shampoo",
+  "do you have expiration info on Kinder",
+  "Vaseline for tattoo studio",
+  "minimum order for Skittles",
+  "air wick for taxi fleet",
+  "Snickers for student fundraiser",
+  "cereal for the shelter",
+  "military discount on Lysol",
+  "hand sanitizer for polling places",
+  "need gum near the register",
+  "Trident variety box",
+  "chocolates for sales reps",
+  "new account, want to stock Suave and Sunsilk",
+  "SkyFlakes for ferry passengers",
+];
+function sentences() {
+  if (NOT_PLAIN.length < 100) throw new Error("the kit's list of refusals has moved");
+  part = "sentences";
+  for (const id of ["mentos", "dove", "lipton", "skittles", "lysol", "best-foods"]) {
+    const { name } = BRANDS.find((brand) => brand.id === id);
+    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN]) check(say.replaceAll("X", name), (found) => !shows({ ...found, guess: undefined }).some((one) => one.includes(name)), "may be turned down");
+  }
+  for (const typed of PLAIN) check(typed, (found) => !/^(?:guess|unsure)$/.test(found.kind), "is a plain search or order");
+  for (const typed of ["everything except candy", "candy other than chocolate", "gum no mint", "Anything but Mentos"]) check(typed, (found) => found.kind === "match", "isn't about a label");
+  for (const typed of ["halal candy", "peanut allergy", "vegan gummies", "candy free from nuts", "3 cases Lipton, no peanuts please"]) check(typed, (found) => found.kind === "diet", "is about a label");
+}
+
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */
 function exact() {
   part = "exact words";
@@ -262,7 +464,7 @@ function exact() {
     const closest = status(found).includes("closest.");
     counts[part] += ways.length + 1;
     for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => label !== "Closest item listed"))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
-    const says = status(found).replace("We couldn’t match that wording.", "").replace(/Also in your question: .*/s, "");
+    const says = status(found).replace("That wording didn’t match a brand here.", "").replace(/Also in your question: .*/s, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }
@@ -284,6 +486,8 @@ if (asked) {
   leftovers();
   ruledOut();
   refused();
+  every();
+  sentences();
   long();
   exact();
   for (const line of new Set(wrong)) console.error(`${line}\n`);

@@ -33,13 +33,14 @@ export interface Brand {
 
 export const AISLES: { id: AisleId; title: string; line: string; packs: string[] }[] = [
   { id: "candy", title: "Candy and gum", line: "Sixteen names, from Hershey’s to Dentyne.", packs: ["trolli", "hersheys", "mms"] },
-  { id: "pantry", title: "Breakfast and pantry", line: "Six cereals, pancake mix, mayonnaise, tea and crackers.", packs: ["cheerios", "best-foods", "lipton"] },
+  { id: "pantry", title: "Breakfast and pantry", line: "Six cereal brands, pancake mix, mayonnaise, tea and crackers.", packs: ["cheerios", "best-foods", "lipton"] },
   { id: "care", title: "Hair and skin", line: "Shampoo, conditioner, hand wash and petroleum jelly.", packs: ["sunsilk", "dove", "tresemme", "lifebuoy"] },
   { id: "clean", title: "Cleaning and laundry", line: "Disinfectant, detergent, toilet bowl cleaner and air freshener.", packs: ["lysol", "omo", "lime-a-way", "air-wick"] },
 ];
 
 const p = (name: string, is: string, size?: string, more?: Pick<Posted, "kinds" | "last" | "own">): Posted => ({ name, is, size, ...more });
 const IN_2023 = { last: "Posted 2023" };
+const IN_2024 = { last: "Posted 2024" };
 const b = (id: string, name: string, aisle: AisleId, about: Partial<Pick<Brand, "also" | "slips" | "is" | "last">>, ...posted: Posted[]): Brand => ({ id, name, aisle, also: "", slips: "", is: "", ...about, posted });
 
 const CEREAL = "cereal breakfast";
@@ -66,7 +67,7 @@ export const BRANDS: Brand[] = [
     p("Ultrafast Cleaning Liquid", "", "98.15 oz"),
     p("Lavender liquid detergent", "", "65.4 oz"),
   ),
-  b("mentos", "Mentos", "candy", { slips: "mentoes,mintos", is: "candy chewy" }, p("Mint", "mints"), p("Strawberry", "mints"), p("Green Apple", "mints", undefined, IN_2023), p("Rainbow", "mints", undefined, { last: "Posted before August 2023" })),
+  b("mentos", "Mentos", "candy", { slips: "mentoes,mintos", is: "candy chewy" }, p("Mint", "mints"), p("Strawberry", "mints", undefined, IN_2024), p("Green Apple", "mints", undefined, IN_2023), p("Rainbow", "mints", undefined, { last: "Posted before August 2023" })),
   b(
     "nutella",
     "Nutella",
@@ -89,7 +90,7 @@ export const BRANDS: Brand[] = [
     p("Shea Butter bar", "barsoap soap bath"),
     p("Deep Moisture body wash", "shower gel"),
     p("Hand wash", "soap handwash liquid"),
-    p("Nourishing Hand Sanitizer", "sanitizer sanitiser"),
+    p("Nourishing Hand Sanitizer", "sanitizer sanitiser", undefined, IN_2024),
   ),
   b("mms", "M&M’s", "candy", { also: "MMs,M and Ms", slips: "mnm,mnms,m n ms,eminem,emandems", is: "candy chocolate chocolates" }, p("Chocolate", "plain"), p("Peanut", "")),
   b("axe", "Axe", "care", {}, p("Apollo body spray", "bodyspray")),
@@ -100,8 +101,8 @@ export const BRANDS: Brand[] = [
   b("kinder", "Kinder", "candy", { slips: "kindr", is: "chocolate chocolates candy" }, p("Bueno", "candybar"), p("Bueno White", "candybar")),
   b("trix", "Trix", "pantry", {}, p("Trix", CEREAL)),
   b("starburst", "Starburst", "candy", { slips: "starbust" }, p("Original", "candy fruit chews"), p("Tropical, Sharing Size", "candy fruit chews", undefined, IN_2023)),
-  b("vaseline", "Vaseline", "care", { slips: "vasoline,vaselin,vasaline", is: "skin" }, p("Petroleum jelly, jar", ""), p("Petroleum jelly, tube", ""), p("Hair Care shampoo", "hair")),
-  b("suave", "Suave", "care", { slips: "suav,swave,suavey", is: "" }, p("Wild Cherry Blossom shampoo", "hair"), p("Almond & Shea Butter conditioner", "hair"), p("Aloe & Waterlily conditioner", "hair"), p("Hand sanitizer", "sanitiser gel")),
+  b("vaseline", "Vaseline", "care", { slips: "vasoline,vaselin,vasaline", is: "skin" }, p("Petroleum jelly, jar", ""), p("Petroleum jelly, tube", "", undefined, IN_2024), p("Hair Care shampoo", "hair")),
+  b("suave", "Suave", "care", { slips: "suav,swave,suavey", is: "" }, p("Wild Cherry Blossom shampoo", "hair"), p("Almond & Shea Butter conditioner", "hair", undefined, IN_2024), p("Aloe & Waterlily conditioner", "hair", undefined, IN_2024), p("Hand sanitizer", "sanitiser gel")),
   b("skyflakes", "SkyFlakes", "pantry", { also: "M.Y. San,Monde,Monde M.Y. San", slips: "skyflaks", is: "crackers biscuits snack snacks saltines" }, p("Crackers", ""), p("Crackers, single pack", "")),
   b("sour-patch-kids", "Sour Patch Kids", "candy", { also: "SPK,Sour Patch", is: "candy gummy gummi gummies sour" }, p("Watermelon", "")),
   b("air-wick", "Air Wick", "clean", { slips: "airwik,airwix,air wic", is: "air freshener fragrance scent spray room bathroom" }, p("Fresh New Day air freshener", "", undefined, { kinds: "Apple Cinnamon Medley, Fresh Waters, Lavender & Chamomile, Fresh Linen, Mango & Hibiscus" })),

@@ -205,6 +205,8 @@
   & .cz-wall {
     position: relative;
     overflow: hidden;
+    /* Not something focus can scroll inside of. */
+    overflow: clip;
     background: linear-gradient(#1b2766, #24337a 40%, #24337a);
     color: #fff;
   }
@@ -224,6 +226,8 @@
     position: relative;
     display: block;
     border-radius: 6px;
+    /* Tabbing to a pack brings it out from behind the yellow bar. */
+    scroll-margin: 6px 0 calc(var(--counter, 170px) + 8px);
   }
   & .cz-packs button:focus-visible {
     outline: 6px solid var(--yellow);
@@ -319,6 +323,9 @@
       min-height: 44px;
       padding: 5px 0;
     }
+  }
+  & .cz-answer[data-tight] .cz-lead {
+    font-size: 1.125rem;
   }
   & .cz-answer[data-tight] h2 {
     font-size: 1.75rem;

@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { askBrand, askItem, askOlder, askText, DATED, loose, mainAsk, otherTitle, said, status, useAsk } from "./ask";
+import { askItem, askOlder, askText, DATED, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { find, only as onlyThat, type Found } from "./find";
+import { find, only as onlyThat, shownIf, type Found } from "./find";
 import { fitText } from "./fit";
 import { alone, frontWall, gather, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
 import { BRANDS, byId, type Brand } from "./names";
@@ -26,7 +27,7 @@ interface Room {
 }
 
 /** Where the names come from, and that it isn’t what’s in today. */
-const SOURCE = "From Cosmos’s website and past posts. Ask what’s in today.";
+const SOURCE = "These names come from Cosmos’s website and past posts. Ask what’s in today.";
 /** What was typed, and what was tapped. A pack tapped on the whole wall was never typed, so it stands alone. */
 const address = (name: string, pick: string) => {
   const parts = [...(name ? [`name=${encodeURIComponent(name)}`] : []), ...(pick ? [`pick=${pick}`] : [])];
@@ -63,6 +64,8 @@ export function Stage() {
   const [tapped, setTapped] = useState(!urlName && urlPick !== "");
   /** One of several matches, tapped. What was typed stays in the field. */
   const [picked, setPicked] = useState(urlPick);
+  /** The words they asked to see the matches for. New words start over. */
+  const [showing, setShowing] = useState("");
   const written = useRef(address(urlName, urlPick));
   const timer = useRef(0);
 
@@ -139,11 +142,18 @@ export function Stage() {
     ask(question);
   }
 
+  /** The button goes once it's pressed, so the keyboard moves on to what it showed. */
+  function show() {
+    write(typed, picked, false);
+    flushSync(() => setShowing(query));
+    stage.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
+  }
+
   /* ---------- what's left standing ---------- */
 
   const query = text.trim();
   const typed = tapped ? "" : query;
-  const found = useMemo(() => ({ ...onlyThat(find(query), picked), typed }), [query, picked, typed]);
+  const found = useMemo(() => ({ ...onlyThat(shownIf(find(query), showing), picked), typed }), [query, picked, typed, showing]);
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
@@ -161,6 +171,7 @@ export function Stage() {
       const top = stage.current.getBoundingClientRect().top + window.scrollY;
       const counterHeight = counter.current.offsetHeight;
       const left = Math.max(120, sizer.current.offsetHeight - top - counterHeight);
+      stage.current.style.setProperty("--counter", `${counterHeight}px`);
       const wide = region.current.clientWidth;
       // A tablet has room for four shelves, but then the field is out of sight.
       const height = wide >= 760 && wide < 1100 ? Math.min(left, 540) : left;
@@ -258,7 +269,10 @@ export function Stage() {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) return clearNow.current();
+      if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) {
+        if (input.current?.value) input.current.focus({ preventScroll: true });
+        return clearNow.current();
+      }
       if (e.metaKey || e.ctrlKey || e.altKey || document.activeElement !== document.body) return;
       if (/^[a-z0-9]$/i.test(e.key)) input.current?.focus({ preventScroll: true });
     };
@@ -374,9 +388,9 @@ export function Stage() {
               <li key={brand.id} data-out={spot ? undefined : ""} inert={!spot} style={style}>
                 <button
                   type="button"
-                  aria-label={only ? `Ask about ${brand.name}` : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
+                  aria-label={only ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
-                  onClick={() => (only ? asking(askBrand(brand, found)) : pick(brand.id))}
+                  onClick={() => (only ? asking(main.question) : pick(brand.id))}
                 >
                   <Pack id={drawingOf(brand, found)} />
                 </button>
@@ -403,14 +417,14 @@ export function Stage() {
               <>
                 {answerText ? <h2 data-long="">{answerText.title}</h2> : <h2 className="cz-sr">{only.name}</h2>}
                 {listed === 0 && !answerText && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
-                {listed > 0 && !gone.includes("line") && <p>{answerText ? `Ask us about ${only.name}.` : only.last ? DATED(only.last) : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
+                {listed > 0 && !gone.includes("line") && <p>{answerText ? answerText.line : only.last ? DATED(only.last) : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
                 {rows > 0 && <Items brand={only} found={found} most={rows} onAsk={asking} />}
               </>
             ) : (
               answerText && (
                 <>
                   <h2 data-long={answerText.title.length > 14 || undefined}>{answerText.title}</h2>
-                  {!gone.includes("line") && <p>{answerText.line}</p>}
+                  {answerText.line && !gone.includes("line") && <p>{answerText.line}</p>}
                   {kind === "older" && older.length === 1 && <p className="cz-older">{older[0]}</p>}
                   {rows > 0 && (
                     <ul className="cz-items" data-names="">
@@ -438,6 +452,11 @@ export function Stage() {
               <Link className="cz-aside" to={`brands${address(typed, picked).replace("?name=", "?q=")}`}>
                 {older.length > 0 ? `${older[0]}${older.length > 1 ? ` and ${older.length - 1} more` : ""}, in a 2014–2020 catalog` : `${found.more.length} more in a 2014–2020 catalog`}
               </Link>
+            )}
+            {found.guess && (
+              <button type="button" className="cz-aside" onClick={show}>
+                {SHOW}
+              </button>
             )}
             {found.read && !found.missed && !gone.includes("guess") && (
               <button type="button" className="cz-aside" onClick={() => asking(askText(typed))}>

@@ -38,7 +38,7 @@ export const askItem = (brand: Brand, item: Posted, found: Found, size = item.si
   const asked = found.asked.get(brand.id);
   const other = found.typed !== "" && asked !== undefined && !(found.posted.get(brand.id) ?? []).slice(0, asked).includes(item);
   const name = fullName(brand, item);
-  return sheet(found.typed, about(near(found) || other, "Item", size ? `${name}, ${size}` : name), brand.last || item.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${brand.name}`);
+  return sheet(found.typed, about(near(found) || other, "Item", size ? `${name}, ${size}` : name), brand.last || item.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${item.own ? item.name : brand.name}`);
 };
 /** Only ever a full name from the old catalog, because the row says it was in there. */
 export const askOlder = (name: string, found: Found) => sheet(found.typed, near(found) ? about(true, "", `${name} (older catalog)`) : about(false, "Older catalog", name), "This was in an older catalog of yours. Do you still carry it?", `Ask about ${name}`);
@@ -77,13 +77,17 @@ export const DATED = (years: string) => `Cosmos posted these in ${years}. Ask if
 
 const listing = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
+/** Under a sentence that may mean something else than what it matched. */
+export const SHOW = "Show what we matched";
+const SEND = "Send it to Cosmos as you typed it.";
 /** When no pack answers it: a heading and one line. */
-export function said({ kind, brands, older, unlisted }: Found): { title: string; line: string } | undefined {
-  if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `${listing(unlisted)} ${unlisted.length > 1 ? "aren’t" : "isn’t"} in what we found.`, line: "Ask Cosmos." };
-  if (kind === "none") return { title: "We couldn’t match that wording.", line: "Ask us." };
-  if (kind === "diet" || kind === "unsure") return { title: "We can’t tell from here.", line: "Ask us." };
+export function said({ kind, brands, older, unlisted, called }: Found): { title: string; line: string } | undefined {
+  if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `${listing(unlisted)} ${unlisted.length > 1 ? "aren’t" : "isn’t"} in Cosmos’s posts or brands page.`, line: "" };
+  if (kind === "none") return { title: "That wording didn’t match a brand here.", line: SEND };
+  if (kind === "guess") return { title: "We may have read that wrong, so we haven’t guessed.", line: SEND };
+  if (kind === "diet" || kind === "unsure") return { title: "We can’t tell from here.", line: SEND };
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
-  if (kind === "principal") return { title: "It’s on Cosmos’s home page", line: "The page shows the name without the products. Ask which it has." };
+  if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: "The page shows the name without the products. Ask which it has." };
   if (kind === "display") return { title: "A display in your store", line: brands.length > 0 ? "Ask what it takes." : "Ask which brands could go on display, and what it takes." };
   if (kind === "older") return { title: "In an older catalog", line: `Cosmos listed ${older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Ask if ${older.length > 1 ? "they’re" : "it’s"} still around.` };
   return undefined;
@@ -102,11 +106,11 @@ export function status(found: Found, most = Infinity): string {
   const { kind, brands, older, typed, picked, also } = found;
   // Tapped and never typed: there's nothing to answer.
   if (!typed) return "";
-  if (kind === "all") return "We couldn’t match that wording. Ask us.";
+  if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
   const rest = also.length > most + 1 ? `${also.slice(0, most).join(", ")} and ${also.length - most} more` : also.join(", ");
   const others = also.length > 0 ? `Also in your question: ${rest}.` : "";
   const answer = kind === "older" ? undefined : said(found);
-  if (answer) return [`${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${answer.line}`, others].filter(Boolean).join(" ");
+  if (answer) return [`${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${answer.line}`.trim(), others].filter(Boolean).join(" ");
   const catalog = older.length > 0 ? `${older.length} ${older.length === 1 ? "name" : "names"} from a 2014–2020 catalog.` : "";
   const close = isClose(found);
   const closest = close ? `${brands.length + older.length === 1 ? "This comes" : "These come"} closest. Your question goes as you typed it.` : "";

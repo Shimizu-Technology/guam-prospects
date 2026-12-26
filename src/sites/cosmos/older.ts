@@ -91,7 +91,7 @@ export const OLDER: Older[] = [
     "Toilet Bowl Cleaner|toilet cleaner,bowl cleaner",
   ),
   ...o("M&M’s", "mms", "", "Almond", "Chocolate Bar", "Dark Chocolate|dark chocolate", "Dark Mint", "Minis Mega Tube", "Minis Tube", "Peanut Butter", "Pretzel Choco"),
-  ...o("M.Y. San", "skyflakes", "", "Butter Cookies|cookie,butter cookie", "Fita Cracker|fita", "Happy Time Jr.|happy time", "SkyFlakes Fit|skyflakes", "SkyFlakes Garlic|skyflakes", "SkyFlakes Onion|skyflakes"),
+  ...o("M.Y. San", "skyflakes", "", "Butter Cookies|cookie,butter cookie", "Fita Cracker|fita,fita biscuit", "Happy Time Jr.|happy time", "SkyFlakes Fit|skyflakes", "SkyFlakes Garlic|skyflakes", "SkyFlakes Onion|skyflakes"),
   ...o("Meiji", "", "", "Corn Cheese Curls|cheese curls"),
   ...o("Mentos", "mentos", "", "Mixed Fruit", "Spearmint Rolls"),
   ...o("Milky Way", "mars", "", "Bites", "Midnite Mini", "Mini"),

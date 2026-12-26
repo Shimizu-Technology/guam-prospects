@@ -1,14 +1,15 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, status, useAsk, type Question } from "./ask";
+import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { find, only, type Found } from "./find";
+import { find, only, shownIf, type Found } from "./find";
 import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
@@ -243,6 +244,8 @@ function Brands() {
   /** Offered in place of a miss, and tapped. What was typed stays in the field. */
   const [picked, setPicked] = useState(params.get("pick"));
   const [all, setAll] = useState(false);
+  /** The words they asked to see the matches for. New words start over. */
+  const [showing, setShowing] = useState("");
   const written = useRef(start);
   const timer = useRef(0);
   const aisle = AISLES.find((a) => a.id === params.get("aisle"))?.id;
@@ -313,7 +316,11 @@ function Brands() {
 
   const query = text.trim();
   const onlyTapped = tapped !== undefined && picked === tapped.id && query === tapped.name;
-  const found = useMemo(() => ({ ...only(find(query), picked), ...(onlyTapped && { typed: "" }) }), [query, picked, onlyTapped]);
+  const found = useMemo(() => ({ ...only(shownIf(find(query), showing), picked), ...(onlyTapped && { typed: "" }) }), [query, picked, onlyTapped, showing]);
+  // The tabs change with the search, though the row stays as wide.
+  const tabs = AISLES.filter(({ id }) => found.brands.some((brand) => brand.aisle === id));
+  const count = tabs.length;
+  useLayoutEffect(look, [look, count]);
   const { kind } = found;
   const older = [...found.older, ...found.more];
   const packed = kind === "match" || kind === "close";
@@ -368,7 +375,7 @@ function Brands() {
       <div className="cz-top">
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>From Cosmos’s own Facebook posts and brands page, 2023 to 2026. This isn’t a stock list, so ask if it’s in.</p>
+        <p>From Cosmos’s brands page and past Facebook posts. Ask what’s in today.</p>
       </section>
       <div className="cz-find">
         <form
@@ -399,7 +406,7 @@ function Brands() {
         </form>
         <div className="cz-tabs">
           <div ref={chips} className="cz-chips" role="group" aria-label="Aisle" onScroll={look}>
-            {[{ id: undefined, title: "All" }, ...AISLES.filter(({ id }) => found.brands.some((brand) => brand.aisle === id))].map((a) => (
+            {[{ id: undefined, title: "All" }, ...tabs].map((a) => (
               <button key={a.title} type="button" aria-pressed={shownAisle === a.id} onClick={() => pickAisle(a.id)}>
                 {a.title}
               </button>
@@ -439,11 +446,23 @@ function Brands() {
             )}
             <div>
               <h2>{answer.title}</h2>
-              <p>{answer.line}</p>
+              {answer.line && <p>{answer.line}</p>}
               {found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
               <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
                 {main.button}
               </button>
+              {found.guess && (
+                <button
+                  type="button"
+                  className="cz-aside"
+                  onClick={() => {
+                    flushSync(() => setShowing(query));
+                    answers.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
+                  }}
+                >
+                  {SHOW}
+                </button>
+              )}
               {found.offer && (
                 <button type="button" className="cz-aside" onClick={() => setPicked(found.offer?.id ?? null)}>
                   {found.offer.say}
@@ -571,7 +590,8 @@ function Contact() {
   const field = useRef<HTMLTextAreaElement>(null);
 
   const typed = name.trim();
-  const found = useMemo(() => only(find(typed), picked), [typed, picked]);
+  const [showing, setShowing] = useState("");
+  const found = useMemo(() => only(shownIf(find(typed), showing), picked), [typed, picked, showing]);
 
   function submit(e?: FormEvent) {
     e?.preventDefault();
@@ -638,6 +658,15 @@ function Contact() {
               {found.read && !found.missed && (
                 <button type="button" className="cz-aside" onClick={() => ask(askText(typed))}>
                   Not it? Ask Cosmos
+                </button>
+              )}
+              {found.guess && (
+                <button type="button" className="cz-aside" onClick={(e) => {
+                  const { form } = e.currentTarget;
+                  flushSync(() => setShowing(typed));
+                  form?.querySelector<HTMLElement>("[type=submit]")?.focus({ preventScroll: true });
+                }}>
+                  {SHOW}
                 </button>
               )}
               {found.offer && (
