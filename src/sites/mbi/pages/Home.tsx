@@ -1,7 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { useAsk } from "../ask";
-import { currentTable } from "../guamTime";
 import { countFor, hourAt, HOURS, productById, PRODUCTS } from "../hours";
 import { Painting } from "../Painting";
 import { askAbout, askAboutBoth } from "../message";
@@ -20,15 +19,16 @@ const BRANDS: { name: string; what: string }[] = [
 interface HomeProps {
   /** The hour asked for, and what the picture is showing. They differ only while a painting is on its way. */
   hour: number;
+  /** The hour it is on Guam. */
+  now: number;
   onHour: (hour: number) => void;
   scene: Shown;
   onScene: (scene: Shown) => void;
 }
 
-export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
+export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
   const ask = useAsk();
-  const [startedAt] = useState(currentTable);
-  const now = hourAt(scene.shown);
+  const showing = hourAt(scene.shown);
 
   return (
     <>
@@ -47,11 +47,11 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
         </div>
         <div className="mbi-apron">
           <h2>
-            {now.name}
-            {scene.shown === startedAt && <small> Now on Guam</small>}
+            {showing.name}
+            {scene.shown === now && <small> Now on Guam</small>}
           </h2>
-          <ul key={now.id}>
-            {now.on.map(({ id, label, x, by, also, kind }) => {
+          <ul key={showing.id}>
+            {showing.on.map(({ id, label, x, by, also, kind }) => {
               const p = productById(id);
               const second = also && productById(also);
               return (
@@ -71,9 +71,9 @@ export function HomePage({ hour, onHour, scene, onScene }: HomeProps) {
           </ul>
           <p>
             <span>Pick a name to ask if it’s in. </span>
-            <Link to={`/mbi/range?hour=${now.id}`}>
-              See all {countFor(now.id)}
-              <span> for {now.name.toLowerCase()}</span>
+            <Link to={`/mbi/range?hour=${showing.id}`}>
+              See all {countFor(showing.id)}
+              <span> for {showing.name.toLowerCase()}</span>
             </Link>
             <Link to="/mbi/range" state={{ search: true }}>
               Search all {PRODUCTS.length}

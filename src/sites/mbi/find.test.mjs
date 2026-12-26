@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { CASES } from "./find.cases.mjs";
-import { find } from "./find.ts";
+import { find, orderParts } from "./find.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
 import { placeIn } from "./places.ts";
 
@@ -51,17 +51,27 @@ test(`what they typed is the question, in ${SEARCHES.length} searches and every 
   for (const typed of SEARCHES) {
     const got = find(products, typed);
     for (const p of [...got.items, ...got.like]) {
-      const { question, about, suggest } = askAbout(p, got.text);
+      const { question, about, suggest } = askAbout(p, got);
       messages += 1;
       if (question !== typed) failures.push(`${typed} → ${p.id}: became “${question}”`);
       if (!STANDARD.test(suggest)) failures.push(`${typed} → ${p.id}: offers “${suggest}”`);
-      if (JSON.stringify(about) !== JSON.stringify([["Item", fullName(p)]])) failures.push(`${typed} → ${p.id}: rows ${JSON.stringify(about)}`);
+      if (JSON.stringify(about) !== JSON.stringify([[got.whole ? "Item" : "Closest item listed", fullName(p)]])) failures.push(`${typed} → ${p.id}: rows ${JSON.stringify(about)}`);
     }
     const general = askFor(got);
     if (general.question !== typed || general.about.length > 0 || general.title !== "Ask a question" || !general.suggest) failures.push(`${typed}: not as typed`);
   }
   console.log(`${SEARCHES.length} searches, ${messages + SEARCHES.length} messages, ${failures.length} changed`);
   assert.deepEqual(failures.slice(0, 40), []);
+});
+
+test("a row from “these come closest” says so", () => {
+  const label = (typed) => {
+    const got = find(products, typed);
+    return askAbout([...got.items, ...got.like][0], got).about[0][0];
+  };
+  assert.equal(label("ketchup"), "Item");
+  assert.equal(label("salted butter"), "Closest item listed");
+  assert.equal(label("kechup"), "Closest item listed");
 });
 
 test("an item picked without typing opens with the plain question, and the kind in the picture", () => {
@@ -142,4 +152,51 @@ test("words for a whole kind of product find it", () => {
     assert.ok(items.some((p) => p.id === id), query);
     assert.ok(items.length >= least, `${query}: ${items.length}`);
   }
+});
+
+/* ---------- whole orders ---------- */
+test("an order is read part by part, and what isn't listed is named", () => {
+  const names = (typed) => find(products, typed).missing;
+  assert.deepEqual(names("5 cases ketchup 2 cases romaine"), ["romaine"]);
+  assert.deepEqual(names("eggs, milk, ketchup"), ["eggs"]);
+  assert.deepEqual(names("10 cases ketchup\n5 cases butter\n- 3 cs of paper towels\nthanks"), ["paper towels"]);
+  assert.deepEqual(names("ketchup starting Monday, broccoli starting Monday"), ["broccoli starting Monday"]);
+  assert.deepEqual(names("do you have oreo bars, snickers or reeses"), ["snickers"]);
+  assert.deepEqual(names("ketchup/eggs/butter"), ["eggs"]);
+  assert.deepEqual(names("ketchup, 5 cases, no lids"), ["no lids"]);
+  assert.deepEqual(names("ketchup and butter by Friday"), []);
+  assert.deepEqual(names("Pouches and jars, Flavors of Aloha bars and Milk tea, bottle"), []);
+  assert.deepEqual(orderParts(products, "butter 5 lb cheese 10 lb"), ["butter 5 lb", "cheese 10 lb"]);
+  assert.deepEqual(orderParts(products, "1. ketchup\n2) corned beef\n• shampoo"), ["ketchup", "corned beef", "shampoo"]);
+  assert.deepEqual(orderParts(products, "10 Funfetti light ice cream cups 3.25 fl oz"), ["10 Funfetti light ice cream cups 3.25 fl oz"]);
+});
+
+test("no part of an order goes quietly: every one is on a row or named", () => {
+  const OTHERS = ["romaine", "eggs", "paper towels", "olive oil", "frying pans"];
+  const JOINS = [(a, b, c) => `${a}, ${b} and ${c}`, (a, b, c) => `${a}\n${b}\n${c}`, (a, b, c) => `5 cases ${a} 2 cases ${b} 10 cases ${c}`, (a, b, c) => `${a} + ${b} & ${c}`];
+  const lost = [];
+  for (const [i, p] of products.entries()) {
+    const q = products[(i * 7 + 3) % products.length];
+    const other = OTHERS[i % OTHERS.length];
+    const typed = JOINS[i % JOINS.length](p.name, other, q.name);
+    const got = find(products, typed);
+    const rows = [...got.items, ...got.like];
+    if (!rows.includes(p) || !rows.includes(q) || got.missing.join() !== other || got.whole) lost.push(`${JSON.stringify(typed)} → ${ids(rows).slice(0, 6)} | ${got.missing}`);
+  }
+  assert.deepEqual(lost, []);
+});
+
+test("nothing typed can stop the page", () => {
+  const long = products.map((p, i) => `${(i % 9) + 1} cases of ${fullName(p)}`).join("\n");
+  const HARD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "[", "*", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "ketchup ".repeat(375).trim(), "1".repeat(3000), "5 cases ".repeat(375).trim(), "🍜".repeat(1500), long];
+  for (const hard of HARD) {
+    for (const typed of [hard, `ketchup ${hard}`, `${hard}, butter`, `5 cases ${hard} 2 cases ketchup`]) {
+      const got = find(products, typed);
+      placeIn(typed);
+      assert.equal(got.text, typed);
+      for (const ask of [askFor(got), ...[...got.items, ...got.like].map((p) => askAbout(p, got))]) assert.equal(ask.question, typed);
+    }
+  }
+  const order = `${long.slice(0, 1200)}\nNo substitutions, and call before 6`;
+  assert.ok(askFor(find(products, order)).question.endsWith("No substitutions, and call before 6"));
 });

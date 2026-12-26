@@ -20,16 +20,20 @@ export const fullName = (p: Product): string => (p.brand && p.brand !== p.name ?
 export const pack = (p: Product): string => (p.pack ?? "").replace(/(\d) (?=(?:fl|oz|g|kg|mL|L|pk|ct|pack|pieces|sticks|servings)\b)/g, "$1\u00a0").replace(/fl oz/g, "fl\u00a0oz").replace(/ × /g, "\u00a0×\u00a0");
 
 /** The plain question, for an item picked without typing anything. */
-const STANDARD: Record<string, string> = {
-  fish: "Which fish do you have in stock, and what’s the price?",
-  poultry: "Which cuts of poultry do you have in stock, and what’s the price?",
-  "us-beef": "Which cuts of US beef do you have in stock, and what’s the price?",
-};
-const standard = (p: Product) => STANDARD[p.id] ?? "Is this in stock, and what’s the price?";
+const STANDARD = new Map([
+  ["fish", "Which fish do you have in stock, and what’s the price?"],
+  ["poultry", "Which cuts of poultry do you have in stock, and what’s the price?"],
+  ["us-beef", "Which cuts of US beef do you have in stock, and what’s the price?"],
+]);
+const standard = (p: Product) => STANDARD.get(p.id) ?? "Is this in stock, and what’s the price?";
 
-/** A question about the item they picked. `shown` is the one kind the picture shows, when they picked it there. */
-export function askAbout(p: Product, typed = "", shown?: string): Ask {
-  const about: [string, string][] = [["Item", fullName(p)]];
+/**
+ * A question about the item they picked. `shown` is the one kind the picture shows, when they picked it there. A row
+ * picked under "These come closest" says so, or it would read as if it were what they typed.
+ */
+export function askAbout(p: Product, found?: Pick<Found, "text" | "whole">, shown?: string): Ask {
+  const typed = found?.text;
+  const about: [string, string][] = [[typed && !found.whole ? "Closest item listed" : "Item", fullName(p)]];
   if (shown) about.push(["Kind", shown]);
   const title = `Ask about ${p.brand || p.name === "US beef" ? fullName(p) : p.name.toLowerCase()}`;
   return typed ? { title, about, question: typed, suggest: standard(p) } : { title, about, question: standard(p) };

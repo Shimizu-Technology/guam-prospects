@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { find, type Found, type Service } from "../find";
@@ -11,7 +11,7 @@ function Row({ product: p, found, ask }: { product: Product; found?: Found; ask:
   const detail = [p.kinds?.join(", "), pack(p)].filter(Boolean).join(" · ");
   return (
     <li>
-      <button type="button" onClick={() => ask(askAbout(p, found?.text))}>
+      <button type="button" onClick={() => ask(askAbout(p, found))}>
         <strong>{p.name}</strong>
         <span className="mbi-row-meta">
           {p.brand !== p.name && <span className="mbi-row-brand">{p.brand || "Ask which cuts and case weights"}</span>}
@@ -152,10 +152,14 @@ export function RangePage() {
   }, [unsaved, query]);
   const [opened, setOpened] = useState<string[]>([]);
   const typed = query.trim();
+  // A pasted order takes longer to look up than a letter takes to type, so the box never waits for the list.
+  const looked = useDeferredValue(typed);
   const top = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
 
-  const found = typed ? find(PRODUCTS, typed) : undefined;
+  const seenFor = useMemo(() => (looked ? find(PRODUCTS, looked) : undefined), [looked]);
+  // Whatever is in the box now is the question, even if the list is a letter behind.
+  const found = seenFor && { ...seenFor, text: typed };
   const items = found?.items ?? (hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS);
   const like = found?.like ?? [];
 
@@ -168,7 +172,7 @@ export function RangePage() {
   }, [wantsSearch]);
 
   // A new hour or search starts at the top of its list, if the old list was scrolled past it.
-  const view = typed ? "search" : (hour?.id ?? "all");
+  const view = looked ? "search" : (hour?.id ?? "all");
   const lastView = useRef(view);
   useEffect(() => {
     if (lastView.current === view) return;
@@ -206,21 +210,40 @@ export function RangePage() {
       <div ref={top} />
       <search className="mbi-find">
         <form className="mbi-wrap" role="search" onSubmit={(e) => e.preventDefault()}>
-          <label>
-            <span>Search everything</span>
-            <input
+          <label htmlFor="mbi-find">Search everything</label>
+          <div>
+            <textarea
+              id="mbi-find"
               ref={box}
-              type="search"
+              rows={Math.min(6, query.split("\n").length)}
               value={query}
               placeholder="Butter, ketchup, detergent…"
               enterKeyHint="search"
               autoComplete="off"
+              onKeyDown={(e) => {
+                // Enter searches. Shift+Enter adds a line.
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                save();
+              }}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setUnsaved(true);
               }}
             />
-          </label>
+            {query !== "" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setUnsaved(true);
+                  box.current?.focus({ preventScroll: true });
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </form>
       </search>
       <div className="mbi-ways">
@@ -239,10 +262,11 @@ export function RangePage() {
       </div>
 
       <div className="mbi-wrap mbi-list">
-        {found?.service && <Answer service={found.service} text={typed} />}
-        <p className="mbi-list-note" role="status">
-          {status}
-        </p>
+        {found?.service && <Answer service={found.service} text={looked} />}
+        <div className="mbi-list-note" role="status">
+          {status && <p>{status}</p>}
+          {found && found.missing.length > 0 && <p>Also in your question: {found.missing.join(", ")}.</p>}
+        </div>
         {askFirst && askUs}
         {view === "all" && (
           <nav className="mbi-kinds" aria-label="Jump to">

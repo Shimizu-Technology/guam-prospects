@@ -2,11 +2,12 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 import { createPortal, preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
+import { useGuamNow } from "../../kit/guam-clock";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { AskContext } from "./ask";
 import { rememberedIsland, rememberIsland, type Island } from "./island";
-import { currentTable } from "./guamTime";
+import { currentTable, tableHour } from "./guamTime";
 import { ADDRESS, CNMI, GUAM, hourAt } from "./hours";
 import { painting } from "./light";
 import type { Ask } from "./message";
@@ -219,7 +220,10 @@ export default function MbiSite() {
   const { pathname } = useLocation();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [office, setOffice] = useState<Office>(() => ({ island: rememberedIsland() }));
-  const [hour, setHour] = useState(currentTable);
+  // The table keeps Guam's time until the visitor picks an hour of their own.
+  const clock = tableHour(Math.floor(useGuamNow().minutes / 60));
+  const [picked, setPicked] = useState<number | null>(null);
+  const hour = picked ?? clock;
   const [scene, setScene] = useState<Shown>(() => ({ shown: hour, dark: hourAt(hour).dark, painted: false }));
   const pickOffice = useCallback((next: Office) => {
     setOffice(next);
@@ -249,7 +253,7 @@ export default function MbiSite() {
         footer={<Footer phones={path !== "/mbi/contact"} />}
       >
         <Routes>
-          <Route index element={<HomePage hour={hour} onHour={setHour} scene={scene} onScene={setScene} />} />
+          <Route index element={<HomePage hour={hour} now={clock} onHour={setPicked} scene={scene} onScene={setScene} />} />
           <Route path="range" element={<RangePage />} />
           <Route path="since-1974" element={<AboutPage />} />
           <Route path="contact" element={<ContactPage />} />
