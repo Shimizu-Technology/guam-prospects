@@ -1,7 +1,8 @@
+import { dietRequest } from "../../kit/diet";
 import { fold } from "../../kit/search";
-import { BRANDS, CUTS, itemById, type Item } from "./data";
+import { BRANDS, CUTS, itemById, ITEMS, type Item } from "./data";
 import type { Island } from "./island";
-import { begins, guess, KINDS, keyOf, KNOWN, LONGEST, senseOf, single, type Sense } from "./words";
+import { begins, guess, isFood, KINDS, keyOf, KNOWN, LONGEST, senseOf, single, type Sense } from "./words";
 
 /** One stretch of what was typed, and what it means. `text` is always the buyer's own spelling. */
 export interface Piece {
@@ -66,7 +67,7 @@ function pieces(typed: string): Piece[] {
       continue;
     }
     const mark = text[at] as string;
-    if (/[,;+&\n]/.test(mark)) tokens.push({ word: "", start: at, end: at + 1, piece: { is: { is: "comma" }, words: [], text: mark } });
+    if (/[,;+&\n]/.test(mark) || (mark === "/" && /\p{L}/u.test(text[at - 1] ?? "") && /\p{L}/u.test(text[at + 1] ?? ""))) tokens.push({ word: "", start: at, end: at + 1, piece: { is: { is: "comma" }, words: [], text: mark } });
     // A question mark or a full stop can go. Any other mark means something.
     else if (!/[\s.?!’'"()/®™-]/.test(mark)) tokens.push({ word: "", start: at, end: at + 1, piece: { is: { is: "plain" }, words: [], text: mark } });
     at += 1;
@@ -128,7 +129,7 @@ const STEAKS = ["ribeye", "strip", "t-bone", "tomahawk", "tenderloin"];
 /** The kinds of food these words name, when every one of them belongs: "chicken wings", not "chicken broth". */
 function kindsIn(list: Piece[]): { full: string[]; partly: string[] } {
   const heads = [...new Set(list.flatMap((p) => (p.is.is === "kind" ? [p.is.kind] : [])))];
-  const rest = list.filter((p) => !is("spec", "diet", "plain", "part")(p));
+  const rest = list.filter((p) => !is("spec", "claim", "plain", "part")(p));
   const fits = (kind: number) => rest.every((p) => (p.is.is === "kind" && p.is.kind === kind) || p.words.every((w) => KINDS[kind]?.with.has(single(w))));
   const brands = (kinds: number[]) => [...new Set(kinds.flatMap((k) => KINDS[k]?.brands ?? []))];
   return { full: brands(heads.filter(fits)), partly: brands(heads) };
@@ -184,11 +185,11 @@ function look(what: Piece[]): Rows {
 /** "Brisket for tacos": what comes after "for" or "with" is what they'll do with it. */
 function want(list: Piece[]): Rows {
   const side = list.findIndex((p, i) => is("for", "with")(p) && list.slice(0, i).some(THING));
-  return look((side < 0 ? list : list.slice(0, side)).filter((p) => !is("filler", "quantity", "for", "with", "comma", "and", "service", "island", "not")(p)));
+  return look((side < 0 ? list : list.slice(0, side)).filter((p) => !is("filler", "quantity", "for", "with", "comma", "and", "service", "island")(p)));
 }
 
 export function read(text: string): Typed {
-  const list = pieces(text).map((p, i, all): Piece => (THING(p) && (is("not")(all[i - 1] ?? p) || /^(?:free|allergy|allergies)$/.test(all[i + 1]?.words[0] ?? "")) ? { ...p, is: { is: "plain" } } : p));
+  const list = pieces(text);
   // A comma or an "and" starts another thing only when there's one on both sides of it. ", for tacos" belongs to the one before.
   const groups: Piece[][] = [[]];
   // "Cookies and cream ice cream" is one thing.
@@ -211,16 +212,20 @@ export interface Found {
   closest: Item[];
   /** What was typed is one name on this page and nothing else, so there's nothing left to ask. */
   exact: boolean;
-  /** They named a need this page can't answer for, such as "halal". */
-  diet: boolean;
+  /** Something they can't eat, or a claim nothing here prints, such as "organic". The page says it can't tell. */
+  unsure: boolean;
   /** A question for the office, and the page that says something about it. */
   see?: "office" | "supply";
 }
 
+/** Every name printed on the page, so none of them is ever read as a food to leave out. */
+const NAMES = ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : [])]);
+
 export function find(query: string): Found {
   const typed = read(query);
-  const never = typed.pieces.flatMap((p) => (p.is.is === "diet" && p.is.not) || []);
-  const gather = (key: keyof Rows) => [...new Set(typed.wants.flatMap((w) => w[key]))].filter((id) => !never.includes(id));
+  // Nothing here is printed as safe or allowed for anyone, so a food to leave out never gets a list.
+  if (dietRequest(query, { names: NAMES, isFood })) return { typed, named: [], closest: [], exact: false, unsure: true };
+  const gather = (key: keyof Rows) => [...new Set(typed.wants.flatMap((w) => w[key]))];
   const named = gather("named");
   const only = typed.pieces.length === 1 ? typed.pieces[0] : undefined;
   return {
@@ -228,7 +233,7 @@ export function find(query: string): Found {
     named: named.map(itemById),
     closest: gather("closest").filter((id) => !named.includes(id)).map(itemById),
     exact: named.length === 1 && only !== undefined && is("cut", "brand")(only),
-    diet: typed.pieces.some(is("diet")),
+    unsure: typed.pieces.some(is("claim")),
     see: typed.pieces.flatMap((p) => (p.is.is === "service" && p.is.see) || [])[0],
   };
 }

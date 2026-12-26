@@ -27,6 +27,8 @@ const inKind = (p: Piece, brand: string) => p.words.every((w) => KINDS.some((k) 
  * and then nobody rewrites them.
  */
 function thing(item: Item, words: Piece[]): string | undefined {
+  // "Wings, nuggets" and "milk chocolate milk" are two things, and one sentence would run them together.
+  if (words.some((p) => p.is.is === "comma") || words.filter((p) => p.is.is === "kind").length > 1) return undefined;
   const count = (...kinds: string[]) => words.filter((p) => kinds.includes(p.is.is)).length;
   if (item.kind === "cut") {
     const [only] = words;
@@ -75,7 +77,9 @@ function message(item: Item, typed: Typed): string {
   const said = typed.pieces.filter((p) => p.is.is !== "filler");
   const amounts = said.filter((p) => p.is.is === "quantity");
   const words = said.filter((p) => p.is.is !== "quantity");
-  if (amounts.length > 1 || words.length === 0) return theirs(typed.raw);
+  // An amount in the middle could belong to either side of it.
+  const between = amounts.length === 1 && said[0] !== amounts[0] && said.at(-1) !== amounts[0];
+  if (between || amounts.length > 1 || words.length === 0) return theirs(typed.raw);
   if (item.kind === "brand" && amounts.length === 0 && words.length === 1 && words[0]?.is.is === (item.id === "cab" ? "cab" : "brand") && (item.id === "cab" || (words[0].is as { id: string }).id === item.id)) return opening(item);
   const what = thing(item, words);
   if (!what) return theirs(typed.raw);

@@ -55,20 +55,21 @@ const Rows = ({ items, typed }: { items: Item[]; typed?: Typed }) => <ul>{items.
 
 /** The headings only count and quote. The rows show what's printed, and nothing here says what isn't. */
 const LOST = "We couldn’t match that wording.";
-const heading = ({ named, closest }: Found, query: string) =>
-  named.length > 0 ? `${named.length} ${named.length === 1 ? "match" : "matches"} for “${query}”` : closest.length > 0 ? `Closest matches for “${query}”` : LOST;
+const UNSURE = "We can’t tell from here. Ask us.";
+const heading = ({ named, closest, unsure }: Found, query: string) =>
+  named.length > 0 ? `${named.length} ${named.length === 1 ? "match" : "matches"} for “${query}”` : closest.length > 0 ? `Closest matches for “${query}”` : unsure ? UNSURE : LOST;
 
 function Results({ query }: { query: string }) {
   const ask = useAsk();
   const found = useMemo(() => find(query), [query]);
-  const { typed, named, closest, exact, diet, see } = found;
+  const { typed, named, closest, exact, unsure, see } = found;
   const some = named.length + closest.length > 0;
   return (
     <div className="fs-wrap">
       {some ? (
         <>
           <h2 className="fs-count">{heading(found, query)}</h2>
-          {diet && <p className="fs-diet">We can’t tell from here. Ask us.</p>}
+          {unsure && <p className="fs-diet">{UNSURE}</p>}
           {named.length > 0 && <Rows items={named} typed={typed} />}
           {named.length > 0 && closest.length > 0 && <h2 className="fs-more">Closest matches</h2>}
           {closest.length > 0 && <Rows items={closest} typed={typed} />}
@@ -80,8 +81,7 @@ function Results({ query }: { query: string }) {
         </>
       ) : (
         <div className="fs-none">
-          <h2>{LOST}</h2>
-          {diet && <p className="fs-diet">We can’t tell from here. Ask us.</p>}
+          <h2>{heading(found, query)}</h2>
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
             Ask us
           </button>
@@ -107,7 +107,7 @@ function Count({ query }: { query: string }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const found = query ? find(query) : undefined;
-      say(!found ? "" : heading(found, query) + (found.named.length + found.closest.length > 0 ? "" : " You can ask us."));
+      say(!found ? "" : heading(found, query) + (found.named.length + found.closest.length > 0 || found.unsure ? "" : " You can ask us."));
     }, 500);
     return () => window.clearTimeout(timer);
   }, [query]);

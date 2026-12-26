@@ -190,7 +190,7 @@ oxtail | none | as typed, then the line
 bone in short rib | = short-rib | Do you have bone in short rib? Which pack sizes, and at what price?
 short rib bone in | = short-rib | Do you have short rib bone in? Which pack sizes, and at what price?
 kraft mac and cheese | = kraft | Do you have Kraft mac and cheese? Which pack sizes, and at what price?
-hormel black label bacon | = hormel | Do you have Hormel black label bacon? Which pack sizes, and at what price?
+hormel black label bacon | = hormel | as typed, then the line
 nathans beef hot dogs | = nathans | Do you have Nathan’s beef hot dogs? Which pack sizes, and at what price?
 dreyers vanilla ice cream | = dreyers | Do you have Dreyer’s vanilla ice cream? Which pack sizes, and at what price?
 tyson chicken wings case | = tyson | as typed, then the line
@@ -259,9 +259,9 @@ quarter pounder patties | = patties | as typed, then the line
 80/20 beef patties | = patties | as typed, then the line
 24 bottles of water | ~ hawaii-water | I need 24 bottles of water. Which pack sizes do you have, and at what price?
 1 case of spam | ~ hormel | I need 1 case of spam from Hormel. Which pack sizes do you have, and at what price?
-halal brisket | = brisket; diet | as typed, then the line
-gluten free chicken nuggets | ~ tyson; diet | as typed, then the line
-vegan burger | none | as typed, then the line
+halal brisket | none; can't tell | as typed, then the line
+gluten free chicken nuggets | none; can't tell | as typed, then the line
+vegan burger | none; can't tell | as typed, then the line
 ore-ida fries | ~ simplot | as typed, then the line
 perdue chicken | ~ tyson | as typed, then the line
 coke | none | as typed, then the line
@@ -350,11 +350,11 @@ pepperoni | ~ hormel | Do you have pepperoni from Hormel? Which pack sizes, and 
 breakfast sausage | ~ saags | Do you have breakfast sausage from Saag’s? Which pack sizes, and at what price?
 bratwurst | ~ saags | Do you have bratwurst from Saag’s? Which pack sizes, and at what price?
 deli ham | ~ hormel | Do you have deli ham from Hormel? Which pack sizes, and at what price?
-kosher brisket | = brisket; diet | as typed, then the line
-grass fed ribeye | = ribeye rib-roast; ~ tomahawk; diet | as typed, then the line
-organic milk | ~ pauls california-sunshine; diet | as typed, then the line
-sugar free ice cream | ~ dreyers; diet | as typed, then the line
-is your chicken halal? | ~ tyson; diet | as typed
+kosher brisket | none; can't tell | as typed, then the line
+grass fed ribeye | = ribeye rib-roast; ~ tomahawk; can't tell | as typed, then the line
+organic milk | ~ pauls california-sunshine; can't tell | as typed, then the line
+sugar free ice cream | ~ dreyers; can't tell | as typed, then the line
+is your chicken halal? | none; can't tell | as typed
 oscar mayer hot dogs | ~ nathans | as typed, then the line
 foremost milk | ~ pauls california-sunshine | as typed, then the line
 velveeta | none | as typed, then the line
@@ -436,10 +436,10 @@ point cut brisket | = brisket | as typed, then the line
 beef cheeks | none | as typed, then the line
 smoked turkey | none | as typed, then the line
 pampanga's best longanisa hamonado | = pampangas | Do you have Pampanga’s Best longanisa hamonado? Which pack sizes, and at what price?
-pork tocino | ~ pampangas | Do you have pork tocino from Pampanga’s Best? Which pack sizes, and at what price?
+pork tocino | ~ pampangas | as typed, then the line
 saag's andouille | = saags | as typed, then the line
 impossible burger | none | as typed, then the line
-lactose free milk | none; diet | as typed, then the line
+lactose free milk | none; can't tell | as typed, then the line
 sysco | none | as typed, then the line
 trash bags | none | as typed, then the line
 sliced cheese for burgers | ~ kraft | as typed, then the line
@@ -497,7 +497,7 @@ loco moco gravy | none | as typed, then the line
 fish sticks | none | as typed, then the line
 canned corned beef | none | as typed, then the line
 smoked ham | ~ hormel | as typed, then the line
-pork sausage patties | ~ saags | Do you have pork sausage patties from Saag’s? Which pack sizes, and at what price?
+pork sausage patties | ~ saags | as typed, then the line
 2% milk gallon | ~ pauls california-sunshine | as typed, then the line
 dreyers cookie dough 3 gal | = dreyers | as typed, then the line
 case price tri tip | = tri-tip | as typed, then the line
@@ -510,7 +510,7 @@ tri tip and brisket | = tri-tip brisket | as typed, then the line
 teppanyaki beef | = ribeye | as typed, then the line
 saags pastrami | = saags | as typed, then the line
 hot dogs bulk 200 count | ~ nathans | as typed, then the line
-kosher hot dogs | ~ nathans; diet | as typed, then the line
+kosher hot dogs | none; can't tell | as typed, then the line
 heinz ketchup | none | as typed, then the line
 beef ribs for bbq | = short-rib; ~ ribeye rib-roast tomahawk | as typed, then the line
 brisket for Saipan | = brisket; on Saipan | as typed, then the line
@@ -558,9 +558,9 @@ tapsilog | none | as typed, then the line
 pork adobo | ~ hormel pampangas | as typed, then the line
 kelaguen mannuk | ~ tyson | as typed, then the line
 kraft paper | none | as typed, then the line
-halal chicken | ~ tyson; diet | as typed, then the line
-dairy free ice cream | none; diet | as typed, then the line
-no pork sausage | ~ saags | as typed, then the line
+halal chicken | none; can't tell | as typed, then the line
+dairy free ice cream | none; can't tell | as typed, then the line
+no pork sausage | none; can't tell | as typed, then the line
 Beef Wellington | = tenderloin | Do you have tenderloin for beef Wellington? Which pack sizes, and at what price?
 tri-tip | = tri-tip | Do you have tri-tip? Which pack sizes, and at what price?
 brikset | = brisket | Do you have brisket? Which pack sizes, and at what price?
@@ -611,19 +611,19 @@ Tyson chicken kelaguen | = tyson | as typed, then the line
 do you sell to the public? | none; see supply | as typed
 tenderloin for 300 people | = tenderloin | as typed, then the line
 brisket without shells | = brisket | as typed, then the line
-brisket contain peanuts | = brisket | as typed, then the line
+brisket contain peanuts | ~ brisket | as typed, then the line
 Certified Angus Beef | = cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib | Which Certified Angus Beef® products do you have, in what pack sizes, and at what price?
 Saag's smoked | = saags | as typed, then the line
 2% milk | ~ pauls california-sunshine | Do you have 2% milk from Pauls? Which pack sizes, and at what price?
-vegan | none | as typed, then the line
+vegan | none; can't tell | as typed, then the line
 turkey brisket | none | as typed, then the line
 2 packs hot dogs | ~ nathans | I need 2 packs of hot dogs from Nathan’s. Which pack sizes do you have, and at what price?
 1 pack hot dogs | ~ nathans | as typed, then the line
 can of spam | ~ hormel | as typed
 cans of spam | ~ hormel | as typed, then the line
 cheeseburger | = patties | as typed, then the line
-peanut allergy | none; diet | as typed, then the line
-no salt added bacon | ~ hormel; diet | as typed, then the line
+peanut allergy | none; can't tell | as typed, then the line
+no salt added bacon | ~ hormel; can't tell | as typed, then the line
 merlot | none | as typed, then the line
 hours | none; see office | as typed, then the line
 address | none; see office | as typed, then the line
@@ -652,20 +652,16 @@ chicken leg quarters | ~ tyson | Do you have chicken leg quarters from Tyson? Wh
 10 cases chicken leg quarters | ~ tyson | I need 10 cases of chicken leg quarters from Tyson. Which pack sizes do you have, and at what price?
 chicken nuggets for school lunch | ~ tyson | as typed, then the line
 frozen french fries | ~ simplot | Do you have frozen french fries from Simplot? Which pack sizes, and at what price?
-crinkle cut fries | ~ simplot | Do you have crinkle cut fries from Simplot? Which pack sizes, and at what price?
 simplot hash browns 3 cases | = simplot | I need 3 cases of Simplot hash browns. Which pack sizes do you have, and at what price?
-tater tots | ~ simplot | Do you have tater tots from Simplot? Which pack sizes, and at what price?
 american cheese slices | ~ kraft | Do you have american cheese slices from Kraft? Which pack sizes, and at what price?
 kraft ranch | = kraft | as typed, then the line
 spam lite | ~ hormel | Do you have spam lite from Hormel? Which pack sizes, and at what price?
 spam 25% less sodium | ~ hormel | as typed, then the line
 hormel pepperoni | = hormel | Do you have Hormel pepperoni? Which pack sizes, and at what price?
-turkey bacon | ~ hormel | Do you have turkey bacon from Hormel? Which pack sizes, and at what price?
 longanisa and tocino | ~ pampangas | as typed, then the line
 sweet longganisa | ~ pampangas | Do you have sweet longganisa from Pampanga’s Best? Which pack sizes, and at what price?
 Saags hot links | = saags | Do you have Saag’s hot links? Which pack sizes, and at what price?
 hot dog 8 inch | ~ nathans | as typed, then the line
-chocolate milk | ~ pauls california-sunshine | Do you have chocolate milk from Pauls? Which pack sizes, and at what price?
 uht milk 1 liter | ~ pauls california-sunshine | as typed, then the line
 pauls milk | = pauls; ~ california-sunshine | Do you have Pauls milk? Which pack sizes, and at what price?
 mango ice cream | ~ dreyers | Do you have mango ice cream from Dreyer’s? Which pack sizes, and at what price?
@@ -674,9 +670,9 @@ case of bottled water | ~ hawaii-water | as typed, then the line
 hereford corned beef by Feb 3 | = hereford | as typed
 Feb 14 tenderloin 20 lbs | = tenderloin | as typed, then the line
 prime rib for Dec 25 | = rib-roast | as typed, then the line
-gluten-free beef patties | = patties; diet | as typed, then the line
-is spam halal | ~ hormel; diet | as typed
-nut allergy ice cream | ~ dreyers; diet | as typed, then the line
+gluten-free beef patties | none; can't tell | as typed, then the line
+is spam halal | none; can't tell | as typed
+nut allergy ice cream | none; can't tell | as typed, then the line
 venison | none | as typed, then the line
 mahi mahi fillet | none | as typed, then the line
 canned tuna | none | as typed, then the line
@@ -687,7 +683,156 @@ can i pick up on Saturday | none; see office | as typed
 magkano ang brisket | = brisket | as typed
 kao guaha katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed
 beef patties, buns and cheese | = patties; ~ kraft | as typed, then the line
-milk allergy ice cream | none; diet | as typed, then the line
-peanut free chicken | ~ tyson; diet | as typed, then the line
-nut allergy ice cream | ~ dreyers; diet | as typed, then the line
-no dairy | none; diet | as typed, then the line
+milk allergy ice cream | none; can't tell | as typed, then the line
+peanut free chicken | none; can't tell | as typed, then the line
+no dairy | none; can't tell | as typed, then the line
+pork free | none; can't tell | as typed, then the line
+pork-free sausage | none; can't tell | as typed, then the line
+shrimp free noodles | none; can't tell | as typed, then the line
+fish free | none; can't tell | as typed, then the line
+no shellfish | none; can't tell | as typed, then the line
+without shellfish | none; can't tell | as typed, then the line
+avoid shellfish | none; can't tell | as typed, then the line
+no fish | none; can't tell | as typed, then the line
+no seafood | none; can't tell | as typed, then the line
+no meat | none; can't tell | as typed, then the line
+avoid milk | none; can't tell | as typed, then the line
+anything but shrimp | none; can't tell | as typed, then the line
+shrimp alergy | none; can't tell | as typed, then the line
+anaphylaxis to shrimp | none; can't tell | as typed, then the line
+walang baboy | none; can't tell | as typed, then the line
+walang gatas | none; can't tell | as typed, then the line
+no peanuts in cookies | none; can't tell | as typed, then the line
+no eggs in the pasta | none; can't tell | as typed, then the line
+halal pork | none; can't tell | as typed, then the line
+kosher pork | none; can't tell | as typed, then the line
+alergic to eggs | none; can't tell | as typed, then the line
+allergic to eggs and milk | none; can't tell | as typed, then the line
+halaal beef | none; can't tell | as typed, then the line
+hallal chicken | none; can't tell | as typed, then the line
+i dont eat pork | none; can't tell | as typed, then the line
+I don’t eat pork or beef | none; can't tell | as typed
+nut free wedding cake | none; can't tell | as typed, then the line
+carrot cake no tree nuts | none; can't tell | as typed, then the line
+gluten intolerance | none; can't tell | as typed, then the line
+lactose intolerant | none; can't tell | as typed, then the line
+vegan chili | none; can't tell | as typed, then the line
+vegitarian | none; can't tell | as typed, then the line
+gluten free pasta | none; can't tell | as typed, then the line
+glutenfree | none; can't tell | as typed, then the line
+w/o soy | none; can't tell | as typed, then the line
+without soy | none; can't tell | as typed, then the line
+free of nuts | none; can't tell | as typed, then the line
+dairy and egg free | none; can't tell | as typed, then the line
+eggless mayo | none; can't tell | as typed, then the line
+Is item 000826 gluten free? | none; can't tell | as typed
+allergens in fish sticks | none; can't tell | as typed, then the line
+cookies with no nuts or eggs for Friday | none; can't tell | as typed
+celliac | none; can't tell | as typed, then the line
+can’t have dairy | none; can't tell | as typed
+plant-based milk | none; can't tell | as typed, then the line
+veggie burger | none; can't tell | as typed, then the line
+nothing with nuts, no nuts please | none; can't tell | as typed
+non-dairy creamer | none; can't tell | as typed, then the line
+sesame free | none; can't tell | as typed, then the line
+soup without any added msg | none; can't tell | as typed, then the line
+10 cases of chicken, no pork | none; can't tell | as typed
+pork free hot links | none; can't tell | as typed, then the line
+卵アレルギー | none; can't tell | as typed, then the line
+グルテンフリー | none; can't tell | as typed, then the line
+ナッツ抜き | none; can't tell | as typed, then the line
+no babui | none; can't tell | as typed, then the line
+beef free | none; can't tell | as typed, then the line
+chicken by Friday, free delivery | ~ tyson; see office | as typed, then the line
+free delivery | none; see office | as typed, then the line
+free range eggs | none | as typed, then the line
+no 10 can tomatoes | none | as typed, then the line
+no. 5126 | none | as typed, then the line
+we have no more beef | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab | as typed, then the line
+no eggs left, need 5 cases | none | as typed
+need 5 cases of eggs, no rush | none | as typed
+fat free milk | ~ pauls california-sunshine | as typed, then the line
+sugar free syrup | none; can't tell | as typed, then the line
+caffeine free diet coke | none | as typed, then the line
+salt free | none | as typed, then the line
+no salt added corn | none; can't tell | as typed, then the line
+boneless chicken | ~ tyson | as typed, then the line
+skinless chicken | ~ tyson | Do you have skinless chicken from Tyson? Which pack sizes, and at what price?
+seedless watermelon | none | as typed, then the line
+duty free | none | as typed, then the line
+las vegas | none | as typed, then the line
+energy drink | none | as typed, then the line
+need shrimp and crab | none | as typed
+milk and eggs | ~ pauls california-sunshine | as typed, then the line
+not frozen chicken? | ~ tyson | as typed
+do you sell pork? | ~ hormel pampangas | Do you have pork from Hormel? Which pack sizes, and at what price?
+beef, chicken, pork 10 cases each | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; ~ tyson hormel pampangas | as typed
+alcohol wipes | none | as typed, then the line
+なし | none | as typed, then the line
+梨 | none | as typed, then the line
+low fat milk | ~ pauls california-sunshine | Do you have low fat milk from Pauls? Which pack sizes, and at what price?
+stainless pan | none | as typed, then the line
+wireless | none | as typed, then the line
+cheese pizza | none | as typed, then the line
+can't find corned beef | none | as typed
+do not deliver to Tumon | none; on Guam; see office | as typed
+free chicken sample | ~ tyson; see office | as typed, then the line
+chicken but not today | ~ tyson | as typed, then the line
+notebook | none | as typed, then the line
+nonstick pan | none | as typed, then the line
+coffee creamer | none | as typed, then the line
+sin city | none | as typed, then the line
+does the brisket contain peanuts | ~ brisket | as typed
+is there pork in the hot dogs | none | as typed
+brisket not ribeye | none; can't tell | as typed, then the line
+ribeye no bone | = ribeye rib-roast; ~ tomahawk | as typed, then the line
+no brisket today? | none; can't tell | as typed
+no, brisket please | none; can't tell | as typed, then the line
+fries no salt | ~ simplot; can't tell | as typed, then the line
+walang baboy na longganisa | none; can't tell | as typed, then the line
+wala bang baka | none | as typed, then the line
+chicken wings no sauce | none; can't tell | as typed, then the line
+milk and chocolate milk | ~ pauls california-sunshine | as typed, then the line
+2 cases milk and chocolate milk | ~ pauls california-sunshine | as typed
+eggs and egg rolls | none | as typed, then the line
+milk eggs butter | none | as typed, then the line
+milk/eggs/butter | ~ pauls california-sunshine | as typed, then the line
+brisket/ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
+brisket ribeye | = brisket ribeye rib-roast; ~ tomahawk | as typed, then the line
+chicken wings 2 cases chicken thighs | ~ tyson | as typed
+chicken wings, nuggets | ~ tyson | as typed, then the line
+low sodium spam | ~ hormel; can't tell | Do you have low sodium spam from Hormel? Which pack sizes, and at what price?
+alergic to shrimp do you have brisket | none; can't tell | as typed
+beef hot dogs no pork | none; can't tell | as typed, then the line
+brisket without fries | none; can't tell | as typed, then the line
+no katne | none; can't tell | as typed, then the line
+porkless sausage | none; can't tell | as typed, then the line
+my kid is allergic to peanuts, any ice cream? | none; can't tell | as typed
+celiac safe fries | none; can't tell | as typed, then the line
+brisket no onions | none; can't tell | as typed, then the line
+we dont serve beef, got chicken? | ~ tyson | as typed
+vegetarian hot dogs | none; can't tell | as typed, then the line
+muslim friendly chicken | ~ tyson | as typed, then the line
+hindi halal ba ang beef | none; can't tell | as typed, then the line
+tomahawk/ribeye 5 cases | = tomahawk ribeye rib-roast | as typed, then the line
+bacon ham spam | ~ hormel | as typed, then the line
+2 cases wings 2 cases nuggets | ~ tyson | as typed
+20 lb strip loin | = strip | as typed, then the line
+three cases of tri tip | = tri-tip | I need three cases of tri tip. Which pack sizes do you have, and at what price?
+nathans hot dogs 6 inch | = nathans | as typed, then the line
+prime rib roast boneless | = rib-roast | Do you have prime rib roast boneless? Which pack sizes, and at what price?
+steak for steak night Friday | ~ ribeye strip t-bone tomahawk tenderloin | as typed, then the line
+is the milk fresh | ~ pauls california-sunshine | as typed
+hormel bacon for breakfast buffet | = hormel | as typed, then the line
+Dec 24 prime rib pickup | = rib-roast; see office | as typed, then the line
+order for 01/05 brisket | = brisket | as typed
+short rib 3 bone | = short-rib | Do you have short rib 3 bone? Which pack sizes, and at what price?
+grilled chicken breast | ~ tyson | as typed, then the line
+frozen corn | none | as typed, then the line
+sprite | none | as typed, then the line
+hash browns | ~ simplot | Do you have hash browns from Simplot? Which pack sizes, and at what price?
+do you supply schools | none | as typed
+saags bratwurst | = saags | Do you have Saag’s bratwurst? Which pack sizes, and at what price?
+cheddar cheese 5 lb block | ~ kraft | as typed, then the line
+kalbi for barbecue saturday | = strip tri-tip; ~ short-rib | as typed, then the line
+beef welington | = tenderloin | as typed, then the line

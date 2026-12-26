@@ -92,8 +92,20 @@ for (const name of NAMES) {
   for (const much of ["2 cases of", "40 lbs", "3 boxes", "10 lbs of", "half a case of", "need 5 cases of", "can i get 6 bags of"]) keepsWords("amounts", `${much} ${name}`);
   keepsWords("amounts", `${name}, 3 cases`);
 }
+/* A food to leave out, an allergy or a diet: no list at all, and the need stays in the message. */
+for (const name of NAMES) {
+  for (const need of ["halal", "no shellfish", "pork free", "gluten free", "walang baboy", "alergic to eggs", "without nuts", "vegan"]) {
+    for (const query of [`${need} ${name}`, `${name} ${need}`, `do you have ${name}, ${need}?`]) {
+      const a = keepsWords("needs", query);
+      if (a.rows.length > 0 || !a.unsure) fail("needs", query, "nothing listed, and the line that says we can't tell", shows(a));
+    }
+  }
+}
 for (const [a, b] of NAMES.slice(0, 40).map((n, i) => [n, NAMES[(i * 7 + 3) % NAMES.length]])) {
-  for (const query of [`5 cases ${a} and 3 cases ${b}`, `${a}, ${b}`, `${a} and ${b}`]) keepsWords("two things", query);
+  for (const query of [`5 cases ${a} and 3 cases ${b}`, `${a}, ${b}`, `${a} and ${b}`, `${a}/${b}`, `${a} 2 cases ${b}`]) {
+    const found = keepsWords("two things", query);
+    for (const { text } of found.rows) if (text !== query && text !== query + LINE) fail("two things", query, "their text exactly", text);
+  }
 }
 
 /* ---------------------------------------------------------------- 2. the written cases */

@@ -17,18 +17,16 @@ export type Sense =
   /** Something to cook. With a cut beside it, the cut is what they want. */
   | { is: "use"; ids?: string[] }
   /** Food or goods this page doesn't name. `close` is the nearest thing it does. */
-  | { is: "other"; close?: string[] }
+  | { is: "other"; close?: string[]; goods?: true }
   /** Another animal, which changes the cut. A `breed` of cattle is still near it. */
   | { is: "animal"; breed?: true }
   | { is: "rival" }
   /** Bone-in, boneless, two-bone: what sales would otherwise ask. */
   | { is: "spec" }
-  /** A need this page can't answer. `not` is what never to suggest for it. */
-  | { is: "diet"; not?: string[] }
+  /** Something this page can't confirm, such as "organic". Allergies and diets never get this far: the kit reads those first. */
+  | { is: "claim" }
   /** Says something, but not which thing. Sizes, dates, grades and small words in any language. */
   | { is: "plain" }
-  /** "No pork", "without shells", "contain peanuts": what comes next isn't the thing they're after. */
-  | { is: "not" }
   /** The only words a message may leave out. */
   | { is: "filler" }
   /** A question for the office. */
@@ -86,11 +84,16 @@ put(
     "coconut water|sparkling water|soda water|tonic water|water filter|water heater|water cooler|watermelon|water chestnut|ice|ice cream cone|ice cream machine|ice cream scoop|cone|popsicle|juice|soda|coffee|tea|beer|wine|vodka|rum|whiskey|liquor|energy drink|drink|" +
     "vegetable|veggie|fruit|onion|garlic|tomato|lettuce|cabbage|carrot|celery|cucumber|corn|bean|pea|broccoli|spinach|mushroom|avocado|apple|banana|orange|lemon|lime|pineapple|mango|papaya|strawberry|grape|ginger|cilantro|parsley|kimchi|pickle|olive|taro|yam|sweet potato|coconut|nut|peanut|almond|" +
     "chip|potato chip|tortilla chip|potato salad|potato starch|popcorn|pretzel|snack|candy|chocolate|dessert|gum|onion ring|" +
-    "corned beef hash|canned beef|beef jerky|jerky|beef tallow|tallow|lard|liver|tongue|tripe|oxtail|cheek|beef cheek|heart|kidney|intestine|tendon|marrow|bone broth|marrow bone|soup bone|bone|gelatin|pastrami|prosciutto|salami|chorizo|chamorro sausage|" +
+    "corned beef hash|canned beef|beef jerky|jerky|beef tallow|tallow|lard|liver|tongue|tripe|oxtail|cheek|beef cheek|heart|kidney|intestine|tendon|marrow|bone broth|marrow bone|soup bone|gelatin|pastrami|prosciutto|salami|chorizo|chamorro sausage|" +
     "tofu|tempeh|seitan|corn dog|egg roll|spring roll|dumpling|gyoza|siopao|pizza|pizza dough|cheese sauce|cheese stick|cheese bread|cheese puff|ham hock|canned chili|chili con carne|chili bean|chili powder|bacon bit dressing|" +
-    "paper towel|paper plate|napkin|toilet paper|paper|cup|plate|bowl|fork|spoon|knife|steak knife|knive|steak knive|glove|foil|container|to go box|takeout box|box|bag|tray|straw|lid|apron|detergent|soap|bleach|charcoal|wood chip|grill|smoker|oven|fryer|freezer|refrigerator|pan|pot|thermometer|gift card|dog food|cat food|pet food|baby food|" +
-    "candle|tire|shirt|cigarette|vitamin|medicine|diaper|toy|flower|kraut|sauerkraut|wafer|batter|steam|brie|croqueta|poi",
+    "kraut|sauerkraut|wafer|batter|brie|croqueta|poi",
   { is: "other" },
+);
+/** Things nobody eats. */
+put(
+    "paper towel|paper plate|napkin|toilet paper|paper|cup|plate|bowl|fork|spoon|knife|steak knife|knive|steak knive|glove|foil|container|to go box|takeout box|box|bag|tray|straw|lid|apron|detergent|soap|bleach|charcoal|wood chip|grill|smoker|oven|fryer|freezer|refrigerator|pan|pot|thermometer|gift card|dog food|cat food|pet food|baby food|" +
+    "candle|tire|shirt|cigarette|vitamin|medicine|diaper|toy|flower|steam",
+  { is: "other", goods: true },
 );
 /** Beef cuts nobody has cooked in the series. */
 put(
@@ -122,13 +125,11 @@ put(
 
 /* ---------------------------------------------------------------- everything around the thing */
 put("boneless|bone less|deboned|bone in|bonein|on the bone|one bone|two bone|single bone|double bone", { is: "spec" });
-put("dairy free|lactose free|milk free|non dairy|dairyfree|milk allergy|dairy allergy|no dairy|no milk", { is: "diet", not: ["pauls", "california-sunshine", "dreyers", "kraft"] });
-put("pork free|porkless", { is: "diet", not: ["hormel", "pampangas", "saags", "nathans"] });
+/* What the kit's own reader leaves to each site: claims about how a food was made or what was left out of it. */
 put(
-  "halal|kosher|organic|gluten free|glutenfree|gluten|celiac|nut free|peanut free|sugar free|egg free|low sodium|low salt|no salt|no salt added|unsalted|no msg|msg free|msg|non gmo|grass fed|grassfed|pasture raised|hormone free|antibiotic free|no antibiotic|nitrate free|uncured|keto|low carb|low fat|allergen|allergy|allergic|soy free|diabetic",
-  { is: "diet" },
+  "organic|sugar free|low sodium|low salt|no salt|no salt added|unsalted|non gmo|grass fed|grassfed|pasture raised|hormone free|no hormone|antibiotic free|no antibiotic|nitrate free|uncured|keto|low carb|diabetic",
+  { is: "claim" },
 );
-put("no|not|without|except|minus|contain|contains|containing", { is: "not" });
 /* Short on purpose. "Per", "every", "price", "how much" and "in stock" all say something, so they stay in the message. */
 put(
   "do you have|do you guys have|do you all have|do u have|do you have any|do you guys have any|do you have some|do you have the|do you carry|do you sell|do you stock|do you got|do you guys sell|do you guys carry|you have|you got|have you got|got any|have|any|" +
@@ -141,7 +142,7 @@ put(
     "usda|prime|choice|select|usda prime|usda choice|usda select|prime grade|choice grade|grade|flanken|flanken cut|korean style|skinless|" +
     "fresh|frozen|raw|whole|ground|cooking|hawaiian|sliced|slice|thick|thin|cut|trimmed|untrimmed|cheap|cheapest|good|best|nice|big|large|small|medium|jumbo|mini|premium|quality|local|extra|lean|marbled|cubed|diced|shaved|shredded|vacuum packed|vacuum sealed|wrapped|cooked|smoked|grilled|seasoned|marinated|spicy|individual|portion|center cut|end|flat|point|packer|lip on|lip|" +
     "food|item|product|thing|stuff|style|hot|cold|new|famous|dry aged|aged|black|white|red|restaurant|hotel|cafe|kitchen|chef|store|party|family|event|wedding|fiesta|people|guest|plate lunch special|type|kind|brand|other|different|special|slab|rack|piece|pcs|size|can|bottle|jar|carton|pack|package|tin|pallet|canned|gallon|half gallon|gal|liter|litre|ltr|ml|gram|quart|qt|pint|pt|count|ct|inch|case|box|bag|tray|dozen|" +
-    "you|u|your|us|me|my|our|it|they|them|is|are|was|be|will|would|could|may|might|do|does|did|get|got|go|come|came|in|on|at|to|from|by|about|around|or|if|so|but|also|too|only|just|this|that|these|those|there|here|what|which|when|where|who|why|every|each|both|all|more|most|less|per week|" +
+    "no|not|without|except|minus|contain|contains|containing|bone|you|u|your|us|me|my|our|it|they|them|is|are|was|be|will|would|could|may|might|do|does|did|get|got|go|come|came|in|on|at|to|from|by|about|around|or|if|so|but|also|too|only|just|this|that|these|those|there|here|what|which|when|where|who|why|every|each|both|all|more|most|less|per week|" +
     "today|tomorrow|tonight|now|day|week|weekend|month|year|daily|weekly|monthly|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|january|february|march|april|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|christmas|thanksgiving|easter|new year|asap|soon|next|last|until|before|after|between|morning|afternoon|noon|" +
     "in stock|stock|available|availability|buy|buying|order|ordering|sell|sells|sold|carry|supply|bulk|wholesale|find|search|show|give|made|use|used|" +
     "ng|na|ba|kayo|po|may|meron|mayroon|mayron|magkano|ang|sa|para|pang|gusto|ko|namin|kami|wala|ni|sang|yan|yung|un|guaha|guaha hao|hao|hamyo|kao|gi|ya|yan",
@@ -238,6 +239,13 @@ dish(["strip", "tri-tip"], "galbi|la galbi|korean kalbi|beef kalbi|kalbi beef|ko
 dish(["t-bone"], "t bone over live fire|live fire|live fire t bone");
 dish(["short-rib"], "short rib bourguignon|beef bourguignon|boeuf bourguignon");
 dish(["short-rib"], "bourguignon", "bourguignon");
+
+/** Something a buyer could ask to leave out. Salt, sugar and ice are for the claims above, not for this. */
+const FOOD: Sense["is"][] = ["cut", "kind", "beef", "meat", "steak", "roast", "animal", "use"];
+export const isFood = (word: string) => {
+  const sense = table.get(single(word));
+  return sense !== undefined && !/^(?:salt|sugar|ice|rub)$/.test(word) && (FOOD.includes(sense.is) || (sense.is === "other" && !sense.goods));
+};
 
 export const senseOf = (key: string) => table.get(key);
 export const LONGEST = 6;

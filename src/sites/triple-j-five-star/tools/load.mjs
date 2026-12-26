@@ -11,10 +11,10 @@ export async function load() {
   const { CUTS, BRANDS } = await vite.ssrLoadModule(`${site}/data.ts`);
   /** One search in full: the rows it shows, and what each row's Ask would open with. */
   function answer(query) {
-    const { typed, named, closest, diet, see } = find(query);
+    const { typed, named, closest, unsure, see } = find(query);
     const rows = [...named, ...closest].map((item) => ({ id: item.id, ...askAbout(item, typed) }));
     const own = askFor(typed);
-    return { query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), diet, see, island: typed.island, rows, own, text: (rows[0] ?? own).text };
+    return { query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), unsure, see, island: typed.island, rows, own, text: (rows[0] ?? own).text };
   }
   return { answer, CUTS, BRANDS, done: () => vite.close() };
 }
