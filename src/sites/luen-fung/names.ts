@@ -384,6 +384,7 @@ const NEAR: [line: RegExp, names: string, says?: string][] = [
   [/^SAUSAGE (CHAMORRO|PORTUGUESE)/, "chorizo, chorizo espanol, linguica"],
   [/^PLASTIC ZIPPER/, "ziploc, ziplock", "We list other brands of zipper bag."],
   [/^COOKING SAUCE -3300/, "shaoxing wine, shaoxing, cooking wine, rice wine, chinese cooking wine, cooking sake"],
+  [/^SAUCE YELLOW BEAN/, "soy sauce"],
   [/^MIRIN/, "shaoxing wine, shaoxing, cooking wine, sweet cooking wine, rice wine, sake, cooking sake, wine"],
   [/^PORK BUTT/, "pulled pork, carnitas, char siu, pork stew meat, pork shoulder picnic"],
   [/SUCKLING PIG/, "lechon, roast pig"],

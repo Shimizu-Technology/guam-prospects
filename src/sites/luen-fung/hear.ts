@@ -48,7 +48,7 @@ const CLOSERS = [
   "prices?|pricing|cost|costs|quote|rate",
   "(?:cost|go for|sell for|come in)",
   "(?:per|by the|a|each|by|in) (?:cases?|pounds?|lbs?|box|boxes|pieces?|unit|bag|pallet|bulk)",
-  "(?:for|at) (?:my|our|the|a) (?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|party|fiesta|wedding|event|menu)",
+  "(?:for|at) (?:(?:my|our|the|a) )?(?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|party|fiesta|wedding|event|menu)",
   "(?:i|we) (?:need|want)",
   "(?:products?|items?|stuff)",
 ].map((c) => new RegExp(`(?:^|[\\s,])(?:${c})$|[?.!,;:]+$`));
@@ -94,11 +94,11 @@ export function hear(typed: string): Heard {
     new RegExp(`^(?:about |around |at least )?(${MANY} ?${PIECES}) of (?=\\S)`),
     new RegExp(`^(${CASES}|${PIECES}) of (?=\\S)`),
     new RegExp(`(?<=\\S)[ ,-]+(?:x ?|qty:? ?)?(${MANY} ?${CASES})$`),
-    /(?<=\S)[ ,-]+(?:x ?|qty:? ?)(\d{1,3})$/,
+    /(?<=\S)(?<!\d ?(?:lbs?|oz|ct|gal|kg)?)[ ,-]+(?:x ?|qty:? ?)(\d{1,3})$/,
   ])
     core = core.replace(find, order).trim();
   if (!quantity)
-    core = core.replace(/(?<![#\d/x] ?)\b(\d{1,4}) (?:bottles?|cans?|jars?)\b(?: of)?/, (_, n: string) => {
+    core = core.replace(/(?<!(?:[#\d/x]|number|num|no\.?|size) ?)\b(\d{1,4}) (?:bottles?|cans?|jars?)\b(?: of)?/, (_, n: string) => {
       packs = Number(n);
       return " ";
     });

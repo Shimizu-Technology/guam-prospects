@@ -130,6 +130,8 @@ const ONE_THING: [RegExp, string][] = [
   [/\bjack ?fruits?\b/g, "jackfruit"],
   [/\bbread ?fruits?\b/g, "breadfruit"],
   [/\bred rice\b/g, "redrice"],
+  // Bean thread, not rice.
+  [/\blong rice\b/g, "longrice"],
   [/\b(?:mac|macaroni) salads?\b/g, "macaronisalad"],
   [/\b(?:potato|egg|fruit|tuna|chicken|green|garden|cucumber) salads?\b/g, "madesalad"],
   [/\bhair ?nets?\b/g, "hairnet"],
@@ -145,6 +147,8 @@ const ONE_THING: [RegExp, string][] = [
   [/\bcream cheese\b/g, "creamcheese"],
   [/\bsour cream\b/g, "sourcream"],
   [/\bbaking soda\b/g, "bakingsoda"],
+  // "Chili with beans" isn't CHILI W/O BEANS.
+  [/\b(?:w\/o(?:ut)?|without) ([a-z]{3,}?)s?\b/g, "without$1"],
   [/\bhoney-dipt\b/g, "honeydipt"],
 ];
 const ANY_ONE_THING = new RegExp(ONE_THING.map(([many]) => many.source).join("|"));
@@ -176,6 +180,7 @@ const JOINED: Record<string, string> = {
   dimsum: "dim sum",
   dragonfruit: "dragon fruit",
   redrice: "red rice",
+  longrice: "long rice",
   macaronisalad: "macaroni salad",
   hairnet: "hair net",
   luncheonmeat: "luncheon meat",
@@ -210,7 +215,7 @@ const JOINED: Record<string, string> = {
   "1tender": "tenders",
 };
 /** A word of ours, back in a buyer's words. */
-export const spoken = (w: string) => JOINED[w] ?? w;
+export const spoken = (w: string) => JOINED[w] ?? w.replace(/^without(?=[a-z])/, "without ");
 
 const SAME_WORD: Record<string, string> = {
   shredded: "shred",
@@ -452,6 +457,7 @@ export function packKey(s: string): string {
   return plainText(s)
     .replace(/,(?=\d{3})/g, "")
     .replace(/ ?\((?!\d+x)[^)]*\)?/g, "")
+    .replace(/(?<=\/\d+)p(?=\/\d)/g, "")
     .replace(/[()]/g, "")
     .replace(/(?<=\d#?) ?(?:x|×|\*|\/|by) ?(?=#?[\d.])/g, "/")
     .replace(/(?<=\/)(10)#/g, "#$1")
@@ -462,7 +468,8 @@ export function packKey(s: string): string {
 /** Every way a printed pack might be typed: with its unit or without, and without a leading "1/". */
 function packKeys(pack: string): Set<string> {
   const key = packKey(pack);
-  const keys = new Set([key, key.replace(/^1\//, "")]);
+  // "6/10 PK - 220 GM" is packed 6/10.
+  const keys = new Set([key, key.replace(/^1\//, ""), key.match(/^\d+(?:\/#?[\d.]+)+[a-z]*/)?.[0] ?? key, packKey(pack.split(" ")[0] ?? "")]);
   for (const k of [...keys]) keys.add(k.replace(/(?<=\d)[a-z]+$/, ""));
   return keys;
 }
@@ -613,6 +620,7 @@ const HEADS: [RegExp, string][] = [
   [/^SAKE SALMON/, "flake salmon"],
   [/^SALT WATER/, "softener"],
   [/^BANANA ROLL/, "turon roll"],
+  [/^FROZEN BREAD ROLL/, "roll bread"],
   [/^CHURRO SLEEVES/, "sleeve"],
   [/^SIMPLY GROUND SPREAD/, "spread peanutbutter"],
   [/^CAKE FUNNEL/, "funnelcake cake"],
@@ -721,7 +729,8 @@ export function readLine(line: Line): Read {
   for (const m of plainText(d).matchAll(/(\d+)" ?x ?(\d+) ?ft/g)) shapes.add(`${m[1]}x${m[2]}`);
   const ranges: [Size, Size][] = [];
   rest = rest.replace(RANGE, (_, a: string, b: string, u: string) => {
-    ranges.push([{ n: num(a), unit: unitOf(u) }, { n: num(b), unit: unitOf(u) }]);
+    // "8-1300 GM" is 800 to 1300.
+    ranges.push([{ n: num(b) > num(a) * 50 ? num(a) * 100 : num(a), unit: unitOf(u) }, { n: num(b), unit: unitOf(u) }]);
     return " ";
   });
   const counts = new Set<string>();
@@ -732,6 +741,8 @@ export function readLine(line: Line): Read {
   });
   const sizes: Size[] = [];
   for (const m of plainText(d).matchAll(SIZE)) if (m[1] && m[2]) sizes.push({ n: num(m[1]), unit: unitOf(m[2]) });
+  // "2/12PK (157GM)" says what each one weighs after the pack.
+  for (const m of plainText(line.packSize).matchAll(SIZE)) if (m[1] && m[2]) sizes.push({ n: num(m[1]), unit: unitOf(m[2]) });
   for (const m of counts) if (new RegExp(`${m}"`).test(d)) sizes.push({ n: part(m), unit: "in" });
   const { packs, each } = packOf(line.packSize);
   if (each?.unit === "ft") shapes.add(`${packs}x${each.n}`);

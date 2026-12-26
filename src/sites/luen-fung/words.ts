@@ -120,6 +120,7 @@ export const SHORT: Record<string, string> = {
 
 /** Slips so common they're worth knowing by heart, where the letters alone would be too far off. */
 export const SLIPS: Record<string, string> = {
+  peper: "pepper",
   vinager: "vinegar",
   vineger: "vinegar",
   viniger: "vinegar",

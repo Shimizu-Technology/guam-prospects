@@ -85,7 +85,7 @@ group("the same with “item number”, “#” and the item's first word", all.
 });
 
 // Printed two ways: "FOSTER FARM" and "FOSTER FARMS", "CHEF MATE" and "CHEFMATE".
-const brandOf = (l) => l.brand.replace("PHEONIX", "PHOENIX").replace(/S?$/, "").replace(/[ -]/g, "");
+const brandOf = (l) => l.brand.toUpperCase().replace("PHEONIX", "PHOENIX").replace(/S?$/, "").replace(/[ -]/g, "");
 const printedAs = (l) => l.description.replace(/[^A-Z0-9]+/gi, " ").trim();
 const brands = [...new Set(all.map((l) => l.brand).filter(Boolean))];
 group("every brand by itself shows every one of its lines", brands, (brand) => {
@@ -97,8 +97,10 @@ group("every brand by itself shows every one of its lines", brands, (brand) => {
   if (missing) return `${first(brand, a)}; without ${row(missing)}`;
   return aside || own.includes(a.found[0]) || brandOf(a.found[0]).includes(brandOf({ brand })) ? "" : first(brand, a);
 });
-const firstWord = (l) => l.description.match(/[A-Z]{3,}/)?.[0]?.toLowerCase() ?? "";
-group("every brand with the first word of each of its items", uniq(all.filter((l) => l.brand && firstWord(l)).map((l) => ({ typed: `${l.brand} ${firstWord(l)}`.toLowerCase(), l }))), ({ typed, l }) => {
+// "T-SHIRT" is one word, and nobody types "shirt" for the bag.
+const firstWord = (l) => l.description.match(/[A-Z]+-[A-Z]{3,}|[A-Z]{3,}/)?.[0]?.toLowerCase() ?? "";
+// Dragon's fruit cocktail is the one left out: "dragon fruit" is a fruit, and it isn't on the list.
+group("every brand with the first word of each of its items", uniq(all.filter((l) => l.brand && firstWord(l)).map((l) => ({ typed: `${l.brand} ${firstWord(l)}`.toLowerCase(), l }))).filter(({ typed }) => typed !== "dragon fruit"), ({ typed, l }) => {
   const a = findLines(all, typed);
   const shown = [...a.found, ...a.asides.filter((s) => s.title.startsWith("With ") || s.title.startsWith("More from") || s.title.endsWith(" brand")).flatMap((s) => s.lines)];
   if (!shown.includes(l)) return `${first(typed, a)}; without ${row(l)}`;
@@ -157,6 +159,13 @@ const claimCheck = ([typed, , printed]) => {
   return quiet ? `${typed}: the message dropped it. ${quiet.question}` : "";
 };
 group("every diet word against every kind of item only matches where it's printed", claims, claimCheck);
+
+const printedWords = uniq(all.flatMap((l) => (l.description.replace(/[#-]? ?[A-Z]*\d[\w-]*/g, " ").match(/\b[A-Z]{4,}\b/g) ?? []).map((w) => ({ typed: w.toLowerCase(), l }))));
+const JOINING = /^(with|have|free|added|piece|pieces|ounce|pack|size|style|product)$/;
+group("every word printed in a name, by itself, leads to a line", printedWords.filter(({ typed }) => !JOINING.test(typed)), ({ typed }) => {
+  const a = findLines(all, typed);
+  return a.found.length > 0 || a.asides.length > 0 ? "" : first(typed, a);
+});
 
 /* ---- sentences ---- */
 
