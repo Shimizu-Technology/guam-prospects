@@ -37,6 +37,13 @@
   src: url("./fonts/zen-kaku-headline-900.woff2") format("woff2");
 }
 
+/* Holds Jost's place at Jost's width until it arrives, so nothing is pushed off a phone. */
+@font-face {
+  font-family: "Jost Stand-in";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 90%;
+}
+
 [data-site="spe"] {
   --sky: #f1d3c8;
   --sky-pale: #f9ebe5;
@@ -49,7 +56,7 @@
   --rule: 6px;
 
   --zen: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
-  --d-font-display: "Jost Variable", var(--zen);
+  --d-font-display: "Jost Variable", "Jost Stand-in", var(--zen);
   --d-font-sans: var(--zen);
 
   --k-font: var(--zen);
@@ -75,6 +82,7 @@
 
   & .kit-notice {
     padding-inline: 8px;
+    font-family: "Zen Kaku Gothic New", "Jost Stand-in", sans-serif;
     letter-spacing: -0.015em;
     text-wrap: balance;
   }
@@ -92,7 +100,6 @@
   /* Lines break only where copy.ts marks them, the same in every browser. */
   word-break: keep-all;
   overflow-wrap: break-word;
-  font-feature-settings: "palt";
 }
 /* It lands half on the dark notice and half on the sky, so it needs a ring that shows on both. */
 [data-site="spe"] .kit-skip:focus-visible {
@@ -206,11 +213,11 @@ html:has([data-site="spe"]) {
   font-size: min(8vw, clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem));
 }
 .spe-lettering {
-  font: 600 31px "Jost Variable", sans-serif;
+  font: 600 31px "Jost Variable", "Jost Stand-in", sans-serif;
   letter-spacing: 1.5px;
 }
 .spe-sign {
-  font: 800 35px "Jost Variable", sans-serif;
+  font: 800 35px "Jost Variable", "Jost Stand-in", sans-serif;
   letter-spacing: 0.5px;
 }
 
@@ -230,8 +237,11 @@ html:has([data-site="spe"]) {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  min-width: 0;
   margin-right: auto;
-  font: 600 1.25rem/1 "Jost Variable", sans-serif;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  font: 600 1.25rem/1 "Jost Variable", "Jost Stand-in", sans-serif;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
@@ -390,7 +400,7 @@ html:has([data-site="spe"]) {
   & > span {
     position: absolute;
     left: var(--pad);
-    font: 600 calc(62 * var(--u)) / 1 "Jost Variable", sans-serif;
+    font: 600 calc(62 * var(--u)) / 1 "Jost Variable", "Jost Stand-in", sans-serif;
     letter-spacing: -0.035em;
     white-space: nowrap;
   }
@@ -542,6 +552,7 @@ html:has([data-site="spe"]) {
   color: var(--soft);
   font-size: 1rem;
   line-height: 1.5;
+  text-wrap: balance;
 }
 .spe-pick ul {
   display: flex;
@@ -960,6 +971,7 @@ html:has([data-site="spe"]) {
     z-index: 1;
     grid-area: 1 / 1;
     padding: 52px var(--pad) 0;
+    background: var(--sky);
     color: var(--ink);
     font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
   }
@@ -967,7 +979,7 @@ html:has([data-site="spe"]) {
 .spe-past-planes {
   grid-area: 2 / 1;
   position: relative;
-  height: 212px;
+  height: 232px;
 
   & svg {
     position: absolute;
@@ -1050,7 +1062,8 @@ html:has([data-site="spe"]) {
       grid-row: 1;
     }
     & h2 {
-      align-self: center;
+      display: grid;
+      align-content: center;
       padding: 48px 0 48px var(--pad);
     }
   }
@@ -1155,7 +1168,7 @@ html:has([data-site="spe"]) {
 .spe-bigphone {
   display: block;
   margin-top: 16px;
-  font: 600 clamp(2.5rem, 1.4rem + 4.6vw, 4.75rem) / 1.1 "Jost Variable", sans-serif;
+  font: 600 clamp(2.5rem, 1.4rem + 4.6vw, 4.75rem) / 1.1 "Jost Variable", "Jost Stand-in", sans-serif;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
@@ -1420,6 +1433,7 @@ html:has([data-site="spe"]) {
   :lang(ja) .spe-shelf-text strong {
     font-size: 1rem;
   }
+  .spe-shelf-ask,
   :lang(ja) .spe-shelf-ask {
     font-size: 0.875rem;
   }
@@ -1537,7 +1551,7 @@ html:has([data-site="spe"]) {
 .spe-sign-type {
   padding: 60px 0 40px;
   color: var(--ink);
-  font: 700 clamp(1.75rem, 6vw, 3.25rem) / 1 "Jost Variable", sans-serif;
+  font: 700 clamp(1.75rem, 6vw, 3.25rem) / 1 "Jost Variable", "Jost Stand-in", sans-serif;
   letter-spacing: 0.02em;
 }
 .spe-visit {
@@ -1550,7 +1564,7 @@ html:has([data-site="spe"]) {
   }
   & .spe-visit-address {
     margin: 10px 0 14px;
-    font: 600 clamp(2.125rem, 1.4rem + 3.4vw, 4.25rem) / 1.08 "Jost Variable", sans-serif;
+    font: 600 clamp(2.125rem, 1.4rem + 3.4vw, 4.25rem) / 1.08 "Jost Variable", "Jost Stand-in", sans-serif;
     letter-spacing: -0.02em;
   }
   & .spe-button {
@@ -1739,7 +1753,7 @@ html:has([data-site="spe"]) {
 }
 .spe-company {
   margin-top: 18px;
-  font: 600 1.5rem/1.2 "Jost Variable", sans-serif;
+  font: 600 1.5rem/1.2 "Jost Variable", "Jost Stand-in", sans-serif;
 }
 .spe-door-photo {
   aspect-ratio: 19 / 10;
@@ -1753,10 +1767,10 @@ html:has([data-site="spe"]) {
   max-width: 34rem;
 }
 /* The two places side by side, with every row level across them. */
-@media (min-width: 900px) {
+@media (min-width: 720px) {
   .spe-doors {
     grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr));
-    gap: 0 clamp(48px, 7vw, 112px);
+    gap: 0 clamp(32px, 7vw, 112px);
     padding-block: 72px 88px;
 
     & > div {
@@ -1801,7 +1815,7 @@ html:has([data-site="spe"]) {
   }
 }
 .spe-footer-name {
-  font: 600 1.75rem/1.2 "Jost Variable", sans-serif;
+  font: 600 1.75rem/1.2 "Jost Variable", "Jost Stand-in", sans-serif;
 }
 .spe-footer-phone {
   display: inline-flex;
@@ -1871,6 +1885,7 @@ html:has([data-site="spe"]) {
 /* Free text has no marked breaks, so the browser's own Japanese rules apply. */
 :lang(ja) .spe-sheet :is(textarea, .kit-message) {
   word-break: normal;
+  word-break: auto-phrase;
   line-break: strict;
 }
 .spe-preview {
@@ -1983,5 +1998,8 @@ html:has([data-site="spe"]) {
   }
   :lang(ja) .spe-pick-note {
     max-width: 20em;
+  }
+  :lang(ja) .spe-say .spe-lead {
+    max-width: 18.5em;
   }
 }

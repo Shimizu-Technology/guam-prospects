@@ -11,7 +11,7 @@ export function outcome(query: string): string {
     alcohol && "alcohol",
     diet && "diet",
     topic,
-    !first ? ("product" in other ? "by name" : other.topic === "general" && other.brief ? "as typed, then help" : "as typed") : first.text !== undefined ? (first.brief ? "as typed, then help" : "as typed") : first.sized ? "short, sized" : "short",
+    !first ? ("product" in other ? "by name" : "topic" in other && other.brief ? "as typed, then help" : "as typed") : first.text !== undefined ? (first.brief ? "as typed, then help" : "as typed") : first.sized ? "short, sized" : "short",
   ]
     .filter(Boolean)
     .join(" · ");
