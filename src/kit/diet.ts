@@ -356,7 +356,7 @@ const HARMLESS = [
   /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)/g,
   /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
-  /\b(?:fat|sugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|salt|fat|sodium)\b/g,
+  /\b(?:fat|sugar|suger|sugr|shugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|suger|sugr|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
   /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?:\w+ ){1,4}(?:until|till|til|for(?! now| good| the time))\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
@@ -366,8 +366,8 @@ const HARMLESS = [
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,
   /\b(?:is|are) (?:the )?(?:shipping|delivery|samples?|parking|pick ?up) free\b/g,
   /\b(?:do|does|did|will|would) (?:you|they|we|it|harmon|the \w+) (?:guys )?have (?:plenty|enough)\b|\bto have enough\b/g,
-  /\bleave (?:it |them |the order |my order )?(?:at|by|with|on) (?:the|our|my) (?:front |back |side |loading )?(?:desk|door|dock|gate|counter|guard|porch|office|reception|entrance)\b|\b(?:\w+ )?(?:less|reduced|low) (?:sodium|fat|sugar|salt|carb)\b/g,
-  /\bzero (?:sugar|fat|sodium|salt|calories?|caffeine)\b/g,
+  /\bleave (?:it |them |the order |my order )?(?:at|by|with|on) (?:the|our|my) (?:front |back |side |loading )?(?:desk|door|dock|gate|counter|guard|porch|office|reception|entrance)\b|\b(?:\w+ )?(?:less|reduced|low) (?:sodium|fat|sugar|suger|sugr|salt|carb)\b/g,
+  /\bzero (?:sugar|suger|sugr|shugar|fat|sodium|salt|calories?|caffeine)\b/g,
   /\b(?:done|finished|through) with (?:my|the|our) (?:order|list|shopping|form)\b/g,
   // "see you next time", "last time and next time"
   /\b(?:see (?:you|u)|for|and) next time\b/g,

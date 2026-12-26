@@ -58,6 +58,10 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
+  /^(?:(?:hi|hello|hey|hafa adai|good morning|good afternoon)[ ,!]*)?(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n])(?<=\b(?:here|this is|its) .*)/g,
+  /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq)\b/g,
+  /(?:^|[.!?,;\n] ?)(?:getting |we are |were )?low on\b/g,
   /\b(?:do|does|are|is|will) (?:you|u|ya|yall|you guys|they|it) still (?:have|carry|sell|stock|get|make|offer|open)\b/g,
   /\bback (?:in stock|door|dock|gate|entrance|order|office|kitchen|of (?:the )?(?:house|building|store))\b|\bwhen (?:will|are|is|do|does)\b.{1,40}\bback$/g,
   /\b(?:go|goes|going) (?:well |good |great |nicely |best )?with\b|\b(?:go|going|run|went) through (?=(?:about |around )?\d|a (?:lot|ton|case|dozen))/g,
