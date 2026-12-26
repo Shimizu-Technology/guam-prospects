@@ -34,7 +34,7 @@ export function plain(text: string): string {
     .replace(/\bcan (?=(?:you|u|ya|i|we|it|they|someone|anyone)\b)/g, "").replace(/\b(i|we|you|u|they|that|who|someone) can\b/g, "$1")
     .replace(/\b(?:fl|fluid) ?(?=oz|ounce)/g, "")
     // Names typed apart or run together, before spelling is looked at.
-    .replace(/\bu h t\b/g, "uht").replace(/\bwholemilk\b/g, "whole milk").replace(/\bmlk\b/g, "milk").replace(/\b(?:cok|coek|koke)\b/g, "coke").replace(/\bpower ?aide?\b/g, "powerade").replace(/\bmc ?colls?\b/g, "mccolls")
+    .replace(/\bu h t\b/g, "uht").replace(/\bwholemilk\b/g, "whole milk").replace(/\bmlk\b/g, "milk").replace(/\b(?:cok|coek|koke)\b/g, "coke").replace(/\bpower ?aide?\b/g, "powerade").replace(/\bmc ?colls?\b/g, "mccolls").replace(/\bsuper ?coff?ee?s?\b/g, "super coffee")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -72,6 +72,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bice ?creams?\b/g, "icecream"], [/\b(?:iced?|cold|canned) coffees?\b/g, "coffee"], [/\b(?:iced?|cold) teas?\b/g, "tea"],
   [/\bcarbon ?dioxide\b/g, "carbondioxide"], [/\bcarbondioxide(?: gas)?\b/g, "carbondioxide"],
   [/\bprotein (?:shakes?|drinks?|milks?)\b/g, "protein"],
+  [/\b(?:ice |nice )?cold (?=(?:drinks?|beverages?|sodas?)\b)/g, ""],
   [/\bmilk ?shakes?\b/g, "milkshake"], [/\bsoft ?drinks?\b|\bsoda ?pops?\b|\bpop\b|\bfizzy drinks?\b/g, "soda"],
   [/\bsports? ?drinks?\b/g, "sports"], [/\benergy ?drinks?\b/g, "energy"],
   [/\borange juices?\b/g, "oj juice"], [/\boj\b(?! juice)/g, "oj juice"], [/\bo j\b/g, "oj juice"],
@@ -179,6 +180,6 @@ export const FILLER = new Set(
     "price prices priced pricing cost costs quote quotes rate rates cheap cheaper cheapest best good deal deals discount wholesale retail bulk available availability size sizes sized come comes kind kinds type types brand brands flavor flavors flavour flavours variety varieties option options product products item items line lines list thing things stuff something anything all every other others else " +
     "order orders ordered ordering reorder buy buying purchase purchasing deliver delivers delivered delivery deliveries ship ships shipped shipping shipment pick pickup up drop off out over into per each every " +
     "case cases box boxes flat flats pallet pallets pack packs packed package packages packaging pk refill refills restock supplier suppliers distributor distributors vendor " +
-    "today tomorrow tonight monday tuesday wednesday thursday friday saturday sunday week weeks weekly weekend month months monthly day days daily year next asap urgent soon before after until till " +
+    "today tomorrow tmrw tmr tonight monday tuesday wednesday thursday friday saturday sunday week weeks weekly weekend month months monthly day days daily year next asap urgent soon before after until till " +
     "restaurant restaurants store stores shop shops hotel hotels school schools cafeteria canteen kitchen bar bars cafe cafes diner truck event events party parties wedding fiesta office church mart market mom pop kids kid child children students staff customers guests team business company work home house small smaller smallest large larger largest big bigger biggest little mini single individual medium size new fresh cold chilled frozen real full empty extra non regular normal standard whatever no not yes ok okay right sure etc ie eg vs versus use used using make making made rent rental lease repair repairs repaired fix fixed fixing broken service serviced install installed installation maintenance leaking leaks leak handle handles working work works part parts replacement replace one two three four five six ten x " + TAGALOG).split(" "),
 );

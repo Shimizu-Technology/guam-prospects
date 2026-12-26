@@ -317,6 +317,10 @@ export function placesIn(text: string): Island[] {
 }
 /** Every way of ruling something out, said one way: "don't want coke", "keep the dairy out", "Pepsi-free". */
 const LEAVE_OUT: [RegExp, string][] = [
+  [/\bneither (?=one\b|of\b)/g, "no "],
+  [/(?<!\bme )\bneither\b/g, "no"],
+  [/\b(?:as well as|along with|and also|or also|and even|or even|nor even|or maybe|and maybe|plus)\b(?=[^,]*$)/g, "or"],
+  [/\band (?:definitely|absolutely|certainly|also|especially) (?=(?:no|not)\b)/g, "and "],
   [/\bnothing but\b/g, "only"],
   [/\b(?:that|which) (?:dont|doesnt|do not|does not) (?:have|contain|include)\b|\b(?:that|which|thats) (?:isnt|arent|is not|are not|not)\b/g, "no"],
   [/\b(?:hold off on|leave off|not looking for|no thank(?:s| you) (?:to|on|for)|none with|done with)\b/g, "no"],
@@ -473,7 +477,7 @@ function read(text: string): Asked {
     if (!word || /^[\d.]+$/.test(word)) continue;
     if (word === "pbcup") out.names.push("pb", "cup");
     else if (word === "drink" || word === "beverage") {
-      if (/^\s*(?:drinks?|beverages?)\s*$/.test(rest)) out.cats.push("drink");
+      if (rest.split(" ").every((w) => !w || /^(?:drink|beverage)s?$/.test(w) || FILLER.has(w))) out.cats.push("drink");
     } else if (word === "carbondioxide" || word === "gas") out.cats.push("gas");
     else if (CATS.some(([cat]) => cat === word)) out.cats.push(word);
     else if (NAMES.has(word)) out.names.push(word);
@@ -481,6 +485,8 @@ function read(text: string): Asked {
   }
   // Bottled water is water. "Milk" next to "shake" is a shake.
   if (out.cats.includes("smoothie") || out.cats.includes("milkshake") || out.cats.includes("shake")) out.cats = out.cats.filter((c) => c !== "milk");
+  // "5 gallons of whole milk" is five one-gallon packs. "5 gal" alone is a 5 gal box.
+  if (!out.cats.includes("milk") && !out.names.some((w) => /^(?:whole|lowfat|uht)$/.test(w))) out.sizes = out.sizes.map(({ ml }) => ({ ml }));
   out.names = [...new Set(out.names)];
   out.cats = [...new Set(out.cats)];
   if (out.names.includes("latte") || out.names.includes("cappuccino") || out.names.includes("mocha") || out.names.includes("espresso")) out.cats = out.cats.filter((c) => c !== "coffee");
@@ -615,7 +621,11 @@ const JOINS = /^(?:or|nor|and)$/;
 const UNITS = /^(?:oz|ounces?|gals?|gallons?|ml|l|liters?|quarts?)$/;
 /** "No rush" rules nothing out. */
 const NO_MATTER = /^(?:rush|hurry|problem|worries|later|idea|matter|big|biggie|longer|more|minimum|issue)$/;
-const LEAD_IN = /^(?:the|any|anything|ones|with|all|a|an|for|from|by|in|of|more|your|my|our|that|those|this|these)$/;
+const LEAD_IN = /^(?:the|any|anything|ones|one|with|all|a|an|for|from|by|in|of|more|your|my|our|that|those|this|these|either|also|even)$/;
+/** Said after what they rule out, before the next thing: "no strawberry please, or cookies", "the mocha one and the espresso one". */
+const TRAIL = /^(?:please|pls|plz|thanks|thank|you|flavou?r(?:s|ed)?|kinds?|types?|versions?|variet(?:y|ies)|brands?|ones?|stuff|either|though|tho|at|all|for|me|us|this|time|week|today|now)$/;
+/** Where a "no" surely ends, and something they want begins. */
+const RESUMES = /^(?:only|just|but|instead|need|want|wants|send|give|get|add|bring|order|please|have|give|like|love|prefer|we|i|is|are|can|could|do|does)$/;
 /** What they ruled out never picks a row, and never is one. */
 function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean; kinds: string[]; unread: string[]; refused: Set<number>; flavors: string[]; loose: boolean } {
   const words = leaveOut(line).split(" ");
@@ -629,6 +639,7 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
   /** The flavors or kinds of thing they left out, when that's all it was. */
   const flavors = new Set<string>();
   let other = false;
+  let noChocolate = false;
   /** A "no" that isn't about a product might be about the place. */
   let loose = false;
   const isName = (w = "") => w === RIVAL || read(w).names.length + read(w).cats.length > 0;
@@ -639,7 +650,7 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
     while (isName(words[end]) || (words[end] === "cup" && words[end - 1] === "pb")) end += 1;
     // "20 oz or 600 mL" and "cans or bottles" are lists too.
     if (end === start) {
-      while (/^[\d.]+$/.test(words[end] ?? "") || isForm(words[end]) || (end > start && UNITS.test(words[end] ?? ""))) end += 1;
+      while (/^[\d.]+$/.test(words[end] ?? "") || isForm(words[end]) || (end > start && UNITS.test(words[end] ?? "")) || (end === start && /^(?:gallons?|quarts?)$/.test(words[end] ?? ""))) end += 1;
       return end > start && /^(?:,|or|nor|and)?$/.test(words[end] ?? "") ? end : start;
     }
     let size = end;
@@ -654,6 +665,9 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
     return end > start ? end : 0;
   };
   let ruled = false;
+  /** They ask for that version of something else: the "zero" in "Coke Zero, and Sprite not zero". */
+  const wantedElsewhere = (names: string[], from: number) =>
+    [rest.join(" "), ...words.slice(from).join(" ").split(LISTED).filter((part) => !part.split(" ").some((w) => NOT.test(w)))].some((part) => read(part).names.some((w) => names.includes(w)));
   for (let i = 0; i < words.length; ) {
     const size = NOT.test(`${words[i]} ${words[i + 1] ?? ""}`) ? 2 : NOT.test(words[i] ?? "") ? 1 : 0;
     // "No more coke", "do you not have Sprite" and "we never got our Sprite" are asking for it.
@@ -664,7 +678,6 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
       continue;
     }
     ruled = true;
-    const paused = rest.at(-1) === ",";
     if (/^(?:but|and|,)$/.test(rest.at(-1) ?? "")) rest.pop();
     i += size;
     // The "no" carries through "or", "and" and a list: "no A, B or C". A comma alone carries it to another of the
@@ -673,7 +686,7 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
     const wants = head.names.length + head.cats.length > 0;
     const within = (what: string) => {
       const a = read(what);
-      return LIST.some((e) => [...head.names, ...a.names].every((w) => e.words.has(w)) && [...head.cats, ...a.cats].every((c) => inCat(e, c)));
+      return LIST.some((e) => [...head.names, ...a.names].every((w) => e.words.has(w)) && [...head.cats, ...a.cats].every((c) => inCat(e, c) || (/shake/.test(c) && e.cats.has("smoothie"))));
     };
     let first = "";
     const isList = (at: number) => {
@@ -687,11 +700,15 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
     let listed = false;
     /** How many words join the next thing to the "no". */
     const join = (): number => {
+      let past = i;
+      while (TRAIL.test(words[past] ?? "")) past += 1;
+      const polite = words.slice(i, past).some((w) => /^(?:please|pls|plz|thanks|thank)$/.test(w));
+      if (past > i && (JOINS.test(words[past] ?? "") || words[past] === ",")) i = past;
       const joined = /^(?:,|and)$/.test(words[i] ?? "") ? nameEnd(i + (/^n?or$|^and$/.test(words[i + 1] ?? "") ? 2 : 1)) : 0;
       // "Whole milk not 1% and Sprite not zero": the Sprite has its own "not", so this one ends before it.
       if (joined && wants && NOT.test(words[joined] ?? "")) return 0;
       // "Sprite not zero and Coke Zero": the "not" was only about which Sprite.
-      if (joined && wants && !paused && words[i] === "and" && head.names.some((w) => !VARIANT.has(w)) && first.split(" ").every((w) => VARIANT.has(w)) && read(words.slice(i + 1, joined).join(" ")).names.some((w) => !VARIANT.has(w) && NAMES.has(w))) return 0;
+      if (joined && wants && words[i] === "and" && head.names.some((w) => !VARIANT.has(w)) && first.split(" ").every((w) => VARIANT.has(w)) && read(words.slice(i + 1, joined).join(" ")).names.some((w) => !VARIANT.has(w) && NAMES.has(w))) return 0;
       if (JOINS.test(words[i] ?? "")) return nameEnd(i + 1) ? 1 : 0;
       if (words[i] !== ",") return 0;
       if (/^n?or$/.test(words[i + 1] ?? "") || (listed && words[i + 1] === "and")) return nameEnd(i + 2) ? 2 : 0;
@@ -702,6 +719,8 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
       // "No Sprite, 5 cans" wants the cans. "No 20 oz, 600 mL" is a list.
       const sizeOnly = (text: string) => read(text).names.length + read(text).cats.length === 0 && !text.includes(RIVAL);
       if (!listed && sizeOnly(what) && !sizeOnly(first)) return 0;
+      // "Ice cream, no strawberry please, vanilla": more to leave out, or what they'd like? Nobody can tell.
+      if (!listed && polite && wants && within(what)) unread.push(what);
       return what.includes(RIVAL) || listed || (wants && (!within(first) || within(what))) ? 1 : 0;
     };
     do {
@@ -728,8 +747,9 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
         continue;
       }
       if (a.names.length > 0) for (const cat of a.cats) kinds.add(cat);
-      // "Sprite not zero" is about the Sprite. Coke Zero is still wanted.
-      const about = first === what && !paused && a.cats.length === 0 && a.names.length > 0 && a.names.every((w) => VARIANT.has(w)) ? read(rest.join(" ").split(LISTED).at(-1) ?? "").names.filter((w) => !VARIANT.has(w) && !RANGE_NAME.test(w)) : [];
+      noChocolate ||= a.names.length > 0 && a.names.every((w) => /^(?:chocolate|cocoa)$/.test(w));
+      // "Coke Zero, and Sprite not zero" is about the Sprite. In "Coke and Sprite but no zero" it's about both.
+      const about = first === what && a.cats.length === 0 && a.names.length > 0 && a.names.every((w) => VARIANT.has(w)) && wantedElsewhere(a.names, i) ? read(rest.join(" ").split(LISTED).at(-1) ?? "").names.filter((w) => !VARIANT.has(w) && !RANGE_NAME.test(w)) : [];
       const all = (a: Asked) => LIST.filter((e) => a.names.every((w) => e.shows.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes" || (POUR.includes(f) && e.p.group === "fountain" && e.form !== "gas")) && a.sizes.every((s) => sizeFit(e, s) === "yes") && a.loose.every((n) => looseFit(e, n) === "yes"));
       const out = (a: Asked) => {
         const found = all(a);
@@ -745,7 +765,19 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
       // Nobody can say what's in the Mystery one.
       if (each.length > 0 && a.names.some((w) => FLAVOR.test(w))) for (const p of named("freal-mystery")) gone.add(p);
     } while (join());
+    // "No Coke for the kids or Sprite": it may carry this far or not, so nothing is guessed.
+    if (gone.size > 0 || refused.size > 0) {
+      let linked = false;
+      for (let at = i; at < words.length && !RESUMES.test(words[at] ?? "") && !NOT.test(words[at] ?? "") && !/^\d/.test(words[at] ?? ""); at += 1) {
+        if (words[at] === "," && !JOINS.test(words[at + 1] ?? "")) break;
+        if (/^n?or$/.test(words[at] ?? "")) linked = true;
+        if (linked && isName(words[at])) unread.push(words[at] ?? "");
+      }
+    }
   }
+  // Chocolate is in the mocha too, whatever kind of thing they left it out of. Unless they ask for that by name.
+  const still = read(rest.join(" ")).names;
+  if (noChocolate && !still.some((w) => /^(?:chocolate|mocha|cocoa)$/.test(w))) for (const e of LIST) if (e.shows.has("chocolate")) gone.add(e.p);
   return { rest: rest.join(" ").replace(/^(?:, |and )+/, "").trim(), gone: [...gone], ruled, kinds: [...kinds], unread, refused, flavors: other ? [] : [...flavors], loose };
 }
 
