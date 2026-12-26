@@ -31,16 +31,10 @@ const CANT_TELL = "We can't tell from here. Ask us.";
 const groups = (answer) => [answer.found, answer.near, ...answer.more.map((part) => part.items)];
 
 /* ---------- The question is what was typed ---------- */
-// Typed exactly, every time. Only an item's own name or code, with nothing else, leaves the standard question.
-const NAMES = "libbey cambro karat alegacy 3m";
-const plainWords = (s) => s.toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean).map((w) => w.replace(/(?<=[a-z]{3})(?:es|s|e)$/, ""));
-const justName = (raw, one) =>
-  [one.title, ...codes(one).flatMap((c) => [c, c.replace(/^[A-Z]+-/, ""), ...c.split(/, | or |[():]/)])].some((name) => flat(name) === flat(raw)) || (!/\d/.test(raw) && plainWords(raw).every((w) => plainWords(`${one.title} ${NAMES}`).includes(w)));
-const MISSPELLED = new Set(["napkns", "glvoes", "stirofoam", "libby", "papertowel", "tea spoon"]);
-function lost(raw, subject, one) {
-  if (subject.question === raw) return "";
-  if (subject.question !== undefined) return "the question isn't what was typed";
-  return justName(raw, one) || MISSPELLED.has(raw) ? "" : "what was typed is missing";
+// Typed exactly, every time, with the plain question offered beside it and never added.
+function lost(raw, subject) {
+  if (subject.question !== raw) return "the question isn't what was typed";
+  return subject.suggest && subject.suggest !== raw ? "" : "no plain question to add";
 }
 /** Rows are the item as listed. Nothing on them is read out of the search. */
 const ROWS = ["Item", "Size", "Color", "Comes in", "Sold as", "Code", "Listed note"];
@@ -50,14 +44,14 @@ function rules(query, answer) {
   const bad = [];
   const raw = query.trim();
   for (const one of groups(answer).flatMap((list) => list.slice(0, 2))) for (const subject of ((first) => [first, ...(first.pick?.of.map((choice) => choice.subject) ?? [])])(askFor(one, answer))) {
-    const gone = lost(raw, subject, one);
+    const gone = lost(raw, subject);
     if (gone) bad.push(`${gone}: ${told(subject)}`);
     const { codes: _, ...plain } = { codes: 0, ...Object.fromEntries(subject.rows) };
     for (const [label, value] of Object.entries(plain)) if (!ROWS.includes(label) || (label !== "Comes in" && ![one.title, one.size, one.pack, one.detail].includes(value) && !(one.codes ?? []).flat().some((c) => value.includes(c)) && !/, as listed$/.test(value))) bad.push(`a row that isn't the item's: ${label}: ${value}`);
     if (/Do you carry|closest I found|Looking for:/i.test(told(subject))) bad.push(`rewritten: ${told(subject)}`);
   }
   const any = askAnyway(answer);
-  if (any.title !== "Ask a question" || any.rows.length || any.question !== raw) bad.push(`own question: ${told(any)}`);
+  if (any.title !== "Ask a question" || any.rows.length || lost(raw, any)) bad.push(`own question: ${told(any)}`);
   if (/\?\s*$/.test(raw) && any.question !== raw) bad.push(`added to a question: ${any.question}`);
   const empty = groups(answer).every((list) => !list.length);
   if (empty && !answer.go && ![NOT_LISTED, UNREAD, CANT_TELL].includes(answer.head) && !/^No .*lid is (listed|confirmed) for/.test(answer.head ?? "")) bad.push(`head "${answer.head}"`);
@@ -92,8 +86,7 @@ function check(query, { found, near, more, head, say, go, n, none, message, neve
   if (go && !answer.go) bad.push("no link to contact");
   const first = answer.found[0] ?? answer.near[0];
   const sent = first ? askFor(first, answer) : askAnyway(answer);
-  // `message` is the question, or null when the rows say it all.
-  if (message !== undefined && (message === null ? sent.question !== subjectOf(first).question && sent.question !== undefined : sent.question !== message)) bad.push(`asks "${sent.question}"`);
+  if (message !== undefined && sent.question !== message) bad.push(`asks "${sent.question}"`);
   if (never && groups(answer).some((list) => got(list).some((c) => never.includes(c)))) bad.push(`shows one of ${never.join(" ")}`);
   if (bad.length) wrong.push(`${query}\n    ${bad.join("\n    ")}`);
 }
@@ -744,7 +737,7 @@ for (const [query, want] of Object.entries({
   "round microwavable container 32oz": { found: "IM-FC4032B_CN" },
   "boba straws black": { found: "", near: "C9060s" },
   "stirrers for coffee 1000": { n: 4 },
-  "wrapped straws": { n: 5, message: undefined },
+  "wrapped straws": { n: 5 },
   "nitrile gloves large 10 boxes": { found: "" },
   "vinyl gloves medium no powder": { found: "GE-Vinyl-M ..." },
   "XL gloves not latex": { found: "", never: ["PF-GL1019", "FP-GL1016"], say: /^We can't tell/ },

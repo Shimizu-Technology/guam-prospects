@@ -54,6 +54,8 @@ export interface Subject {
   title?: string;
   rows: [string, string][];
   question?: string;
+  /** A plain question to offer under what they typed. */
+  suggest?: string;
   /** An item with many codes asks which one first. The likeliest are listed first. */
   pick?: { kind: "sizes" | "colors" | "versions"; of: { label: string; code: string; subject: Subject }[] };
 }
@@ -77,6 +79,8 @@ export function nameOf(one: Item, size = one.size): string {
 /** A pack the list prints without saying what it means, like "1612/4". */
 const unclear = (one: Item) => /^(.+)\. Ask about the case pack\.$/.exec(one.pack ?? "")?.[1];
 
+/** The question when nothing was typed, and the one offered when something was. */
+export const PLAIN = "What does this cost, and do you have it now?";
 const PRICE = "What does it cost, and do you have it now?";
 
 /** A bag the list gives gallons for, but no dimensions. */

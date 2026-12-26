@@ -1,6 +1,6 @@
 import { hasPack, readPacks } from "./packs";
 import { FIT, fitOf, isStyled, lidAnswer, pairNote, readLids, type LidGroup } from "./lids";
-import { codeOf, CONTACT, flat, GROUPS, item, ITEMS, kindOf, noteOf, STEAM, subjectOf, variantOf, type Item, type Subject } from "./lib";
+import { codeOf, CONTACT, flat, GROUPS, item, ITEMS, kindOf, noteOf, PLAIN, STEAM, subjectOf, variantOf, type Item, type Subject } from "./lib";
 
 /**
  * Finds items the way a kitchen asks for them. Words, measurements and codes are matched separately:
@@ -930,21 +930,12 @@ export function codesAsked(one: Item, query: string): [string, string][] {
 
 /* ---------- The message ---------- */
 
-const BRAND = /^(?:libbey|cambro|karat|alegacy|3m)$/;
-/** They typed this item's name or code, or part of its name, and nothing else. A misspelling counts. */
-function onlyName(raw: string, one: Item): boolean {
-  const typed = flat(raw);
-  const { codes } = ENTRY.get(one.id)!;
-  if (codes.includes(typed) || codes.includes(`c${typed}`) || typed === flat(one.title)) return true;
-  const words = raw.toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean).map(single);
-  const title = wordsIn(one.title);
-  return words.length > 0 && !words.some((word) => /\d/.test(word)) && words.every((word) => title.includes(word) || BRAND.test(word) || (!title.some((mine) => mine.startsWith(word)) && title.includes(respell(word) ?? "")));
-}
+/** What they typed is the question, every time. The plain one is offered under it, and goes in only if they tap it. */
+const asTyped = (answer: Answer | null): Partial<Subject> => (answer?.raw ? { question: answer.raw, suggest: PLAIN } : {});
 
 /** One size or color they tapped, with the question as they typed it. */
 export function askForCode(one: Item, label: string, code: string, answer: Answer | null): Subject {
-  const about = variantOf(one, label, code);
-  return answer?.raw && !(answer.found.includes(one) && onlyName(answer.raw, one)) ? { ...about, question: answer.raw } : about;
+  return { ...variantOf(one, label, code), ...asTyped(answer) };
 }
 
 /** The message about one result: the item they tapped, and exactly what they typed. Nothing is read out of their words. */
@@ -953,13 +944,12 @@ export function askFor(one: Item, answer: Answer | null): Subject {
   if (!answer?.raw) return about;
   const typed = (one.codes ?? []).filter(([, code]) => [code, ...code.split(/, | or /)].some((name) => flat(name) === flat(answer.raw)));
   if (about.pick && typed.length === 1) return askForCode(one, ...typed[0]!, answer);
-  const question = answer.found.includes(one) && onlyName(answer.raw, one) ? undefined : answer.raw;
-  if (!about.pick) return { ...about, question };
+  if (!about.pick) return { ...about, ...asTyped(answer) };
   // The codes a search asked for come first.
   const wanted = codesAsked(one, answer.core).map(([, code]) => code);
   const of = about.pick.of.map((choice) => ({ ...choice, subject: askForCode(one, choice.label, choice.code, answer) })).sort((a, b) => Number(wanted.includes(b.code)) - Number(wanted.includes(a.code)));
-  return { ...about, question, pick: { ...about.pick, of } };
+  return { ...about, ...asTyped(answer), pick: { ...about.pick, of } };
 }
 
 /** The message about no one item: the buyer's own words, whole. */
-export const askAnyway = (answer: Answer): Subject => ({ name: "", title: "Ask a question", rows: [], question: answer.raw });
+export const askAnyway = (answer: Answer): Subject => ({ name: "", title: "Ask a question", rows: [], ...asTyped(answer), ...(answer.go && { suggest: "Can you tell me more about this?" }) });

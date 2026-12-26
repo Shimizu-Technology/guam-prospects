@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
@@ -363,7 +363,12 @@ const SECTION_IDS = SECTIONS.map(([id]) => id);
 /** One line of links that stays at the top of a long page and marks the section in view. */
 function Jump() {
   const here = useHere(SECTION_IDS);
-  const { search } = useLocation();
+  const { search, key } = useLocation();
+  // Safari can scroll to a section before the page starts to note where each step was left. This has it noted, so Back returns there.
+  useEffect(() => {
+    const timer = window.setTimeout(() => window.dispatchEvent(new Event("scroll")), 150);
+    return () => window.clearTimeout(timer);
+  }, [key]);
   return (
     <nav className="jump" aria-label="On this page">
       <div className="wide">

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { AskSheet, Sheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
-import { AskContext, CONTACT, glue, type Subject } from "./lib";
+import { AskContext, CONTACT, glue, PLAIN, type Subject } from "./lib";
 import { Code, Footer, Header } from "./parts";
 import { Contact, NotHere } from "./pages/Contact";
 import { Home } from "./pages/Home";
@@ -99,7 +99,8 @@ export default function Evertrade() {
             about={asking.rows}
             contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
             messageLabel="Question from the website:"
-            question={asking.question ?? "What does this cost, and do you have it now?"}
+            question={asking.question ?? PLAIN}
+            suggest={asking.suggest}
             onClose={closeAsk}
           />
         </div>
