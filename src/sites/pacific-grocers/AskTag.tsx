@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { askAsWritten, messageFor, withoutItem, type AskDraft } from "./ask";
+import { movedOn } from "./answer";
+import { messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
+import { useSettled } from "./useSettled";
 import { officeFor } from "./words";
 
 const EXAMPLE = "Do you have Calrose rice, 50 lb bags?";
 
 interface Draft {
   office?: BranchInfo["id"];
-  item: string;
-  edited: string | null;
+  text: string;
   off: boolean;
-  /** Our question is in the box because it opened with it or they tapped Add. They could type the same words themselves. */
+  /** Our question is in the box because they tapped Add. They could type the same words themselves. */
   ours: boolean;
   /** What Remove took out of the box and what it left, so Put back can restore it if nothing changed in between. */
   cut: { before: string; after: string } | null;
@@ -23,8 +24,8 @@ const drafts = new Map<string, Draft>();
 
 /**
  * The kit's ask sheet with one more line: which office. Guam takes a written question. Saipan lists
- * no email, so choosing it gives you the number and what to say. The words are in one box and
- * nowhere else, and what's in the box is what goes. Nothing is sent.
+ * no email, so choosing it gives you the number and what to say. The words are in one box that stays
+ * put for both, and typing in it never changes anything else on the form. Nothing is sent.
  */
 export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () => void }) {
   const own = JSON.stringify(opened);
@@ -35,11 +36,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const [picked] = opened.about;
   const [branch, setBranch] = useState(() => BRANCHES.find((b) => b.id === (kept?.office ?? ask.office)) ?? null);
   const [unchosen, setUnchosen] = useState(false);
-  const [item, setItem] = useState(kept?.item ?? "");
-  const [edited, setEdited] = useState<string | null>(kept?.edited ?? null);
-  const text = edited ?? ask.question ?? askAsWritten(item).question ?? "";
+  const [text, setText] = useState(kept?.text ?? opened.question ?? "");
   const plain = opened.suggest;
-  const [ours, setOurs] = useState(kept?.ours ?? opened.ours ?? false);
+  const [ours, setOurs] = useState(kept?.ours ?? false);
   const [cut, setCut] = useState(kept?.cut ?? null);
   const [{ business, reply }, setAsker] = useState(asker);
   /** Kept as they type, so Back doesn't lose it. */
@@ -49,21 +48,29 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }
   const [preview, setPreview] = useState(false);
   useEffect(() => {
-    drafts.set(own, { office: branch?.id, item, edited, off, ours, cut });
-  }, [own, branch, item, edited, off, ours, cut]);
-  const endsWithOurs = (value: string) => plain !== undefined && (value === plain || value.endsWith(`\n${plain}`));
-  /** An island or a village they add names the office, over whichever was chosen before. */
-  function reword(next: string, set: (value: string) => void) {
-    const named = officeFor(next);
-    if (named && named !== officeFor(text)) setBranch(BRANCHES.find((b) => b.id === named) ?? null);
-    if (!endsWithOurs(next)) setOurs(false);
-    set(next);
+    drafts.set(own, { office: branch?.id, text, off, ours, cut });
+  }, [own, branch, text, off, ours, cut]);
+  function write(next: string) {
+    if (plain && !next.includes(plain)) setOurs(false);
+    setText(next);
   }
+
+  // Writing an island or a village offers its office beside the choice. Only a tap changes it, and choosing against it settles that.
+  const mentioned = officeFor(text);
+  const [settledOn, setSettledOn] = useState(ask.office);
+  const other = mentioned && mentioned !== branch?.id && mentioned !== settledOn ? BRANCHES.find((b) => b.id === mentioned) : undefined;
+  function choose(next: BranchInfo) {
+    setBranch(next);
+    setSettledOn(mentioned);
+  }
+  // "No bleach, just paper towels" after tapping Clorox: ask whether it still belongs, and leave it to them.
+  const paused = useSettled(text, 500);
+  const theirs = ours && plain ? withoutOurs(paused, plain) : paused;
+  const unsure = !off && opened.item !== undefined && theirs !== (opened.question ?? "") && movedOn(theirs, opened.item);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
-  const line = useRef<HTMLQuoteElement>(null);
   const officesRef = useRef<HTMLFieldSetElement>(null);
   const missingId = useId();
   useEffect(() => {
@@ -75,7 +82,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   const byPhone = branch !== null && !branch.email;
   const verb = byPhone ? "Call" : "Ask";
-  const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : ask.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
+  const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : opened.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
   const message = messageFor(branch?.island ?? "", ask.about, text, `${business} · ${reply}`);
 
@@ -93,26 +100,26 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
   function addSuggestion() {
-    setEdited([text.trimEnd(), ask.suggest].filter(Boolean).join("\n"));
+    setText([text.trimEnd(), ask.suggest].filter(Boolean).join("\n"));
     setOurs(true);
-    (box.current ?? line.current)?.focus();
+    box.current?.focus();
   }
   /** Our question asks about the item, so it leaves and comes back with it. Their own words never do. The button they pressed is gone, so they carry on in the box. */
   function takeOff(next: boolean) {
     setOff(next);
-    if (next && ours && plain && endsWithOurs(text)) {
-      const after = text.slice(0, -plain.length).trimEnd();
+    if (next && ours && plain) {
+      const after = withoutOurs(text, plain);
       setCut({ before: text, after });
-      setEdited(after);
+      setText(after);
       setOurs(false);
     } else if (!next && cut) {
       if (cut.after === text) {
-        setEdited(cut.before);
+        setText(cut.before);
         setOurs(true);
       }
       setCut(null);
     }
-    (box.current ?? line.current)?.focus();
+    box.current?.focus();
   }
   const suggestion = ask.suggest && !text.includes(ask.suggest) && (
     <button type="button" className="kit-suggest" onClick={addSuggestion}>
@@ -124,7 +131,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const rows = ask.about.map(([label, value]) => (
     <div key={label} data-remove={label === picked?.[0] || undefined}>
       <dt>{label}</dt>
-      <dd>{value}</dd>
+      <dd>{unsure && label === picked?.[0] ? <span className="pg-unsure">Still asking about {value}?</span> : value}</dd>
       {label === picked?.[0] && (
         <dd>
           <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
@@ -170,9 +177,15 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
       <form onSubmit={submit}>
         <fieldset ref={officesRef} className="pg-where" data-missing={unchosen && !branch} aria-describedby={unchosen && !branch ? missingId : undefined}>
           <legend>Which office?</legend>
+          {other && (
+            <button type="button" className="pg-where-other" onClick={() => choose(other)}>
+              Ask {other.island}
+              {branch ? " instead?" : "?"}
+            </button>
+          )}
           {BRANCHES.map((b) => (
             <label key={b.id}>
-              <input type="radio" name="island" value={b.id} checked={b.id === branch?.id} onChange={() => setBranch(b)} />
+              <input type="radio" name="island" value={b.id} checked={b.id === branch?.id} onChange={() => choose(b)} />
               <span>{b.island}</span>
             </label>
           ))}
@@ -180,21 +193,36 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
             {unchosen && !branch && "Choose Guam or Saipan first, so it goes to the right office."}
           </p>
         </fieldset>
-        {!ask.question && (
-          <label className="kit-field">
-            <span>What do you need?</span>
-            <textarea rows={2} required autoComplete="off" placeholder="Calrose rice, 50 lb bags" value={item} onChange={(e) => reword(e.target.value, setItem)} />
-          </label>
+        <span className="pg-sr" role="status">
+          {[other && `You mentioned ${other.island}. There’s a button beside the offices to ask ${other.island}.`, unsure && picked && `Still asking about ${picked[1]}?`].filter(Boolean).join(" ")}
+        </span>
+        {((branch && !byPhone) || rows.length > 0) && (
+          <dl className="kit-rows">
+            {branch && !byPhone && (
+              <div>
+                <dt>Goes to</dt>
+                <dd>
+                  {office}
+                  <span className="pg-where-email">By email, {branch.email}</span>
+                  <a className="pg-where-phone" href={telHref(branch.primaryPhone)}>
+                    Or call {branch.primaryPhone}
+                  </a>
+                </dd>
+              </div>
+            )}
+            {rows}
+          </dl>
         )}
+        {putBack}
+        <label className="kit-field">
+          <span>{opened.question || picked ? "Your question" : "What do you need?"}</span>
+          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Calrose rice, 50 lb bags"} value={text} onChange={(e) => write(e.target.value)} />
+        </label>
+        {suggestion}
         {byPhone ? (
           <div className="pg-callup">
             <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
-            <blockquote ref={line} tabIndex={-1}>
-              “{text.trim() || EXAMPLE}”
-            </blockquote>
-            {suggestion}
-            {rows.length > 0 && <dl className="kit-rows">{rows}</dl>}
-            {putBack}
+            <blockquote>“{text.trim() || ask.suggest || EXAMPLE}”</blockquote>
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>
                 Call {branch.primaryPhone}
@@ -203,31 +231,6 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
           </div>
         ) : (
           <>
-            {(branch || ask.about.length > 0) && (
-              <dl className="kit-rows">
-                {branch && (
-                  <div>
-                    <dt>Goes to</dt>
-                    <dd>
-                      {office}
-                      <span className="pg-where-email">By email, {branch.email}</span>
-                      <a className="pg-where-phone" href={telHref(branch.primaryPhone)}>
-                        Or call {branch.primaryPhone}
-                      </a>
-                    </dd>
-                  </div>
-                )}
-                {rows}
-              </dl>
-            )}
-            {putBack}
-            {ask.question && (
-              <label className="kit-field">
-                <span>Your question</span>
-                <textarea ref={box} rows={tall} required value={text} onChange={(e) => reword(e.target.value, setEdited)} />
-              </label>
-            )}
-            {suggestion}
             <label className="kit-field">
               <span>Your business</span>
               <input type="text" required autoComplete="organization" value={business} onChange={(e) => sign({ business: e.target.value, reply })} />

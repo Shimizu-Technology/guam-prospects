@@ -148,6 +148,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
   const together = answer.kind === "many" && answer.asks > 1;
   const published = answer.kind === "closest" ? answer.said : null;
+  // Some of a longer order is here. The strip says how much of it, and what isn't.
+  const partly = answer.kind === "closest" && !published && answer.asks > 1 && answer.also.length > 0;
   const heading = answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
   const asWritten = answer.kind === "closest" || together;
 
@@ -168,7 +170,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <form className="pg-find" onSubmit={submit} role="search">
         <div className="pg-find-bar" ref={bar}>
           <div className="pg-find-tag">
-            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="What do you need?" />
+            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="Search items or ask us" />
           </div>
         </div>
         <div className="pg-find-brands" role="group" aria-label="Show one brand">
@@ -205,7 +207,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
               <Answered words={said} />
               <div className="pg-tag-do">
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
-                  {askLabel(answer)}
+                  {askLabel(answer, wanted)}
                 </button>
                 <button type="button" className="pg-quiet" onClick={showAll}>
                   Show all eleven
@@ -220,9 +222,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {heading && <h2 className="pg-count">{heading}</h2>}
                 {asWritten && (
                   <Strip
-                    lead={published?.lead ?? AS_TYPED}
-                    words={[published?.more, alsoSaid(answer)].filter(Boolean).join(" ")}
-                    ask="Ask about my whole request"
+                    lead={published?.lead ?? (partly ? said.lead : AS_TYPED)}
+                    words={partly ? said.more : [published?.more, alsoSaid(answer)].filter(Boolean).join(" ")}
+                    ask={askLabel(answer, wanted)}
                     onClick={() => send(askFor(query))}
                   />
                 )}
@@ -246,7 +248,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     {group.items.length === 1 && (
                       <li className="pg-panel">
                         <p>
-                          <strong>{MORE}</strong> These eleven are only the ones we’ve featured.
+                          <strong>{MORE}</strong> Here are eleven items from our 2024 and 2025 promotions.
                         </p>
                         <button type="button" className="pg-btn" onClick={() => send(askAsWritten(""))}>
                           Ask us

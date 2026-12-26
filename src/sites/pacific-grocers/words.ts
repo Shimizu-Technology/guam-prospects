@@ -47,14 +47,14 @@ const SENTENCE = list(
     "contain contains containing made make makes expire expires expiration expired date dates last lasts keep keeps ship ships shipping shipped shipment export exports deliver delivers delivering delivery deliveries delivered pickup pick closed close closes closing opening opens hours address location located directions job jobs hiring hire rep reps representative salesman catalog catalogue list lists merchandising merchandiser merchandisers sampling demo demos walk walkin emergency " +
     "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if " +
     "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total " +
-    "cards invoicing refunds returns apply application resume vacancy parking website online app portal login instagram facebook whatsapp owner owners membership member members donation donations sponsor sponsorship insurance license permit w9 certificate coupon coupons financing loan statement statements wholesaler distributor zip code discontinued recall recalled dock loading forklift barbecue bbq jalapeno buffalo",
+    "cards invoicing refunds returns apply application resume vacancy parking website online app portal login instagram facebook whatsapp owner owners membership member members donation donations sponsor sponsorship insurance license permit w9 certificate coupon coupons financing loan statement statements wholesaler distributor zip code discontinued recall recalled dock loading forklift barbecue bbq jalapeno buffalo individual individuals public",
 );
 /** How it's packed. On its own it's still something they want to buy. */
 const PACKING = list(
   "dozen oz ozs ounce ounces fl fluid ml gal gals gallon gallons quart quarts pint pints liter liters litre lb lbs pound pounds kg gram grams jar jars jug jugs bag bags box boxes carton cartons crate tray trays packed large larger big bigger small smaller mini jumbo family bulk full half",
 );
 /** Ordinary business that no product answers: "do you take cards", "minimum order", "who do I talk to". */
-const BUSINESS = list("card cards credit account accounts minimum minimums min payment payments pay paying terms invoice invoices invoicing bill job jobs hiring hire apply application resume vacancy parking refund refunds return returns receipt receipts ebt snap wic visa mastercard amex venmo zelle paypal cash check cheque owner owners website online app membership financing donation donations sponsorship insurance license stamps dock forklift");
+const BUSINESS = list("card cards credit account accounts minimum minimums min payment payments pay paying terms invoice invoices invoicing bill job jobs hiring hire apply application resume vacancy parking refund refunds return returns receipt receipts ebt snap wic visa mastercard amex venmo zelle paypal cash check cheque owner owners website online app membership financing donation donations sponsorship insurance license stamps dock forklift individual individuals public");
 /** Asked about us, not about something to buy. `strange` is any word we can't place. */
 export function isBusiness(words: readonly string[], typed: string, strange: boolean): boolean {
   if (/^(?:(?:hi|hello|hey|hafa adai|good \w+)\b[\s,!.]*)*(?:who|whos|who['’]s|why|when|what time|how(?! (?:much|many|big|large)\b))\b/i.test(typed)) return true;
@@ -81,6 +81,8 @@ export const QUESTION = /^(?:(?:hi|hello|hey|yo|hafa adai|h[aå]fa adai|good (?:
 export interface Said {
   lead: string;
   more: string;
+  /** What the button says, when the plain one would be vague. */
+  ask?: string;
 }
 /** What they named, and when. */
 interface Asked {
@@ -107,10 +109,18 @@ const ISLANDS = "We export to Saipan, Chuuk, Kosrae and Pohnpei.";
 const GUAM_ADDRESS = "196 Juan C. Fejeran St., Barrigada, GU 96913.";
 const SAIPAN_MAIL = "PMB 717 Box 10000, Saipan, MP 96950.";
 
+const SHIPPING = "Ask about shipping";
+/** "Do you deliver to Okinawa": a place we publish nothing about, so it's neither a yes nor a no. */
+function somewhereElse(words: readonly string[], typed: string, understood: (word: string) => boolean): Said | null {
+  const place = words.filter((word) => !understood(word));
+  if (place.length === 0 || place.length > 3 || !new RegExp(`\\b(?:to|in|into|reach)(?: the)? ${place.join(" ")}\\b`).test(fold(typed))) return null;
+  return { lead: "We’d need to check that one.", more: "The exports we publish are to Saipan, Chuuk, Kosrae and Pohnpei.", ask: SHIPPING };
+}
+
 const exporting = ({ has, typed, office }: Asked): Said => {
-  if (office === "saipan" && ![...EXPORTS].some((place) => has(place)) && !/\bislands\b/i.test(typed)) return { lead: ISLANDS, more: "By air cargo and by sea. Ask our Saipan office about delivery there." };
+  if (office === "saipan" && ![...EXPORTS].some((place) => has(place)) && !/\bislands\b/i.test(typed)) return { lead: ISLANDS, more: "By air cargo and by sea. Ask our Saipan office about delivery there.", ask: SHIPPING };
   const elsewhere = [...ELSEWHERE].some((place) => !/^(?:islands?|micronesia)$/.test(place) && has(place));
-  return { lead: ISLANDS, more: `By air cargo and by sea. ${elsewhere ? "Ask us about anywhere else." : "Ask us for freight terms."}` };
+  return { lead: ISLANDS, more: `By air cargo and by sea. ${elsewhere ? "Ask us about anywhere else." : "Ask us for freight terms."}`, ask: SHIPPING };
 };
 const delivering = (asked: Asked): Said => {
   const { has, typed } = asked;
@@ -166,7 +176,7 @@ const TOPICS: Topic[] = [
   {
     name: "merchandising",
     is: list("merchandising merchandise merchandiser merchandisers restocking restock restocks"),
-    may: list(`${AROUND} help support service services shelf shelves store supermarket have`),
+    may: list(`${AROUND} help support service services shelf shelves store supermarket have can could team staff people`),
     say: () => ({ lead: "Our merchandisers restock and organize the shelves that hold our goods.", more: "In local supermarkets. Ask us about yours." }),
   },
   {
@@ -178,13 +188,13 @@ const TOPICS: Topic[] = [
   {
     name: "hours",
     is: list("hours open opens opening openings close closes closed closing sunday sundays"),
-    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new good years`),
+    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new good year years eve black`),
     say: ({ has, typed, alone }) => {
       const both = alone ? "The same on Guam and Saipan. Call ahead on holidays." : "";
       if (has("sunday", "sundays", "sun")) return { lead: "Closed Sunday.", more: `Monday to Friday 8 am to 5 pm, Saturday 8 am to noon. ${both}` };
       if (has("weekend", "weekends")) return { lead: "Saturday 8 am to noon, closed Sunday.", more: `Monday to Friday 8 am to 5 pm. ${both}` };
       if (has("saturday", "saturdays", "sat")) return { lead: "Saturday 8 am to noon.", more: `Monday to Friday 8 am to 5 pm, closed Sunday. ${both}` };
-      if (/\bholidays?\b|\bchristmas\b|\bthanksgiving\b|\beaster\b|\bnew year|\bgood friday\b|\b(?:labor|memorial|liberation|independence) day\b|\b4th of july\b/i.test(typed)) return { lead: "Call ahead on holidays.", more: "Our usual week, on Guam and Saipan: Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday." };
+      if (/\bholidays?\b|\bchristmas\b|\bthanksgiving\b|\beaster\b|\bnew year|\bgood friday\b|\b(?:labor|memorial|liberation|independence) day\b|\bblack friday\b|\b4th of july\b|\bjuly (?:4|4th|fourth)\b/i.test(typed)) return { lead: "Call ahead on holidays.", more: "Our usual week, on Guam and Saipan: Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday." };
       return { lead: "Monday to Friday 8 am to 5 pm, Saturday 8 am to noon, closed Sunday.", more: both };
     },
   },
@@ -208,7 +218,12 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   if (asked.length === 0 || has("account", "accounts", "job", "jobs")) return null;
   // "Sunday" is a question about hours only beside another one: "pickup on Sunday", but not "need rice Sunday".
   if (asked.length === 1 && names("hours") && !has("hours", "open", "opens", "opening", "openings", "close", "closes", "closed", "closing")) return null;
-  if (!words.every((word) => asked.some((topic) => topic.is.has(word) || topic.may.has(word)) || FILLER.has(word) || TIME.has(word) || /^\d/.test(word) || isPlace(word) || known(word))) return null;
+  const understood = (word: string) => asked.some((topic) => topic.is.has(word) || topic.may.has(word)) || FILLER.has(word) || TIME.has(word) || /^\d/.test(word) || isPlace(word) || known(word);
+  if (!words.every(understood)) {
+    const place = asked.every((topic) => topic.name === "deliver" || topic.name === "export") ? somewhereElse(words, typed, understood) : null;
+    // "Deliver to Costco Guam" is a local delivery.
+    if (!place || officeFor(typed) !== "guam") return place;
+  }
 
   // "Can I pick up on Saturday?" needs the hours too.
   const hours = TOPICS.find((topic) => topic.name === "hours");
@@ -226,6 +241,6 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   };
   const [lead, ...rest] = asked.sort((a, b) => first(a) - first(b)).map((topic) => topic.say(about)).filter((said) => said.lead);
   if (!lead) return null;
-  return { lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ") };
+  return { ask: asked.length === 1 ? lead.ask : undefined, lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ").replace(/Ask us[^.]*\.\s*(?=.*Ask us)/g, "") };
 }
 export const TOPIC_WORDS = TOPICS.flatMap((topic) => [...topic.is]);

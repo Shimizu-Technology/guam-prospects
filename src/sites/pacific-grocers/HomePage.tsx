@@ -122,8 +122,8 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 onChange={write}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
-                label="What ran out? Type an item."
-                placeholder="Type it here"
+                label="What ran out? Search our featured items, or write what you need and ask us."
+                placeholder="Search items or ask us"
               />
             </div>
             <div className="pg-tag-say" ref={say}>
@@ -138,7 +138,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
             <div className="pg-tag-do">
               <button type="submit" className="pg-btn">
-                {picking && "items" in answer ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer)}
+                {picking && "items" in answer ? (answer.items.length === 2 ? "See both" : `See all ${answer.items.length}`) : state === "looking" || state === "empty" ? "Ask us" : askLabel(answer, wanted)}
               </button>
               {saipan && (
                 <a className="pg-tag-call" href={telHref(CONTACT.saipanPhone)}>

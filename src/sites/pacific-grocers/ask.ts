@@ -5,7 +5,7 @@ import { officeFor } from "./words.ts";
 
 /**
  * Writes the message. What the buyer typed is the question, exactly, every time and every way in. Our own plain
- * question is only offered beside it. It's in the box from the start when they typed nothing and pressed a button.
+ * question is only offered beside it, and the box opens empty when they typed nothing.
  */
 export interface AskDraft {
   /** Said over the form in place of the usual heading. */
@@ -13,12 +13,12 @@ export interface AskDraft {
   /** The one item it's about, for the heading: "Ask Guam about Beef Stew". */
   subject?: string;
   about: [label: string, value: string][];
-  /** What goes to the office. Left out when they still have to say what they need. */
+  /** Their words. Left out when they still have to say what they need. */
   question?: string;
-  /** Our plain question, for them to add with one tap when the box opens with their own words. Never added for them. It's here too when the box opens with it, so Remove can take it out. */
+  /** Our plain question, for them to add with one tap. Never added for them, and Remove takes it out with the item. */
   suggest?: string;
-  /** The question in the box is ours: they typed nothing. It leaves with the item it's about. */
-  ours?: boolean;
+  /** The item they picked, so the form can tell when what they write has moved on from it. */
+  item?: string;
   /** Already chosen when the button, or what they wrote, named the office. Otherwise the form asks. */
   office?: BranchInfo["id"];
 }
@@ -44,7 +44,7 @@ export function askFor(typed: string, item?: PublishedItem): AskDraft {
   const about = item ?? (answer.kind === "found" ? answer.items[0] : undefined);
   const plain = about && inStock(about);
   const question = asTyped(typed);
-  return { subject: about?.short, about: about ? rowsFor(about, typed) : [], question: question ?? plain, ours: !question && about !== undefined, suggest: !question ? plain : isAside(answer) ? undefined : (plain ?? SUGGEST), office: officeFor(typed) };
+  return { subject: about?.short, about: about ? rowsFor(about, typed) : [], question, item: about?.id, suggest: !question ? plain : isAside(answer) ? undefined : (plain ?? SUGGEST), office: officeFor(typed) };
 }
 
 /** For "Something else" and "Not the one you need?": their words, a neutral title, and nothing about the item they've passed over. */
@@ -58,8 +58,7 @@ export function askAsWritten(typed: string): AskDraft {
 }
 
 export function makeBrandAsk(brand: PublishedItem["brand"]): AskDraft {
-  const plain = `Do you carry other ${brand} products?`;
-  return { subject: brand, about: [["Brand", brand]], question: plain, suggest: plain, ours: true };
+  return { subject: brand, about: [["Brand", brand]], suggest: `Do you carry other ${brand} products?` };
 }
 
 export function makeOfficeAsk(branch: BranchInfo): AskDraft {
@@ -69,7 +68,17 @@ export function makeOfficeAsk(branch: BranchInfo): AskDraft {
 /** Stands over the buyer's words in the message, so a bare "oxtail" reads as a question and the words stay theirs. */
 export const LABEL = "Question from the website:";
 /** Taken off, the item leaves the title, the rows, the message and the question we offer. */
-export const withoutItem = (ask: AskDraft): AskDraft => ({ ...ask, subject: undefined, about: [], suggest: undefined });
+export const withoutItem = (ask: AskDraft): AskDraft => ({ ...ask, subject: undefined, about: [], suggest: undefined, item: undefined });
+/** The words without our question, wherever they wrote around it. Every word of theirs stays. */
+export function withoutOurs(text: string, ours: string): string {
+  const at = text.indexOf(ours);
+  if (at < 0) return text;
+  const before = text.slice(0, at);
+  const after = text.slice(at + ours.length);
+  if (!before.trim()) return after.trimStart();
+  if (!after.trim()) return before.trimEnd();
+  return /\n[ \t]*$/.test(before) || /^[ \t]*\n/.test(after) ? `${before.trimEnd()}\n${after.trimStart()}` : `${before.trimEnd()} ${after.trimStart()}`;
+}
 /** The message as Guam's office would read it. */
 export function messageFor(island: string, about: AskDraft["about"], question: string, from: string): string {
   return [`Office: ${island}`, ...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", from].join("\n").trim();
