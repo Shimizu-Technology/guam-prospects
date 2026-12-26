@@ -219,7 +219,7 @@ hereford ribeye | = hereford ribeye rib-roast + tomahawk
 CHICKEN WINGS | ~ tyson
 NY STRIP | = strip
 who are you | none; start from the ten
-asdf chicken | ~ tyson
+asdf chicken | asks first; ~ tyson
 12 pack hot dogs | ~ nathans
 boneless short ribs 10 lb case | ~ short-rib
 who sells spam | ~ hormel
@@ -778,7 +778,7 @@ cheese pizza | no row
 can't find corned beef | no row; start from the ten
 do not deliver to Tumon | none; can't tell; see office
 free chicken sample | none; can't tell; see office
-chicken but not today | ~ tyson
+chicken but not today | asks first; ~ tyson
 notebook | none; start from the ten
 nonstick pan | no row
 coffee creamer | no row
@@ -940,7 +940,7 @@ what do you recommend for a bbq | ~ brisket short-rib
 thanks | none; start from the ten
 baby octopus | no row
 paper cups | no row
-kåtne para fiesta | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+kåtne para fiesta | asks first; ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 carne asada meat for tacos | no row; start from the ten
 
 # Exclusions, dashes, whole orders and odd characters
@@ -1001,7 +1001,7 @@ lasagna noodles | no row
 brisket / tri-tip / tyson | = brisket tri-tip tyson
 1. brisket 2. tyson 3. eggs | ~ brisket tyson; also eggs
 short ribs for kalbi, flanken cut | ~ short-rib
-need tri tip for fiesta 60 pax | ~ tri-tip
+need tri tip for fiesta 60 pax | asks first; ~ tri-tip
 how much is whole tenderloin per lb | ~ tenderloin
 PSMO | = tenderloin
 beef striploin 0x1 | ~ strip
@@ -1020,7 +1020,7 @@ tocino 12 packs | ~ pampangas
 ice cream tubs 3 gal | ~ dreyers
 vanilla ice cream for the hotel | ~ dreyers
 5 gallon water jugs | ~ hawaii-water
-bottled water pallets for typhoon | ~ hawaii-water
+bottled water pallets for typhoon | asks first; ~ hawaii-water
 uht milk 1L case | ~ pauls california-sunshine
 fresh milk by the gallon | ~ pauls california-sunshine
 smoked sausage links bulk | ~ saags
@@ -1107,7 +1107,7 @@ please dont send any more Nathan's | none; can't tell
 brisket: none | none; can't tell
 zero brisket, 4 cases ribeye | none; can't tell
 I don't want no brisket | none; can't tell
-too much brisket last time, less please | ~ brisket
+too much brisket last time, less please | asks first; ~ brisket
 enough with the brisket | none; can't tell
 fed up with Tyson, got others? | none; can't tell
 switching from Tyson to something else | none; can't tell
@@ -1125,7 +1125,7 @@ Tyson is a hard pass | none; can't tell
 can you take Kraft off | none; can't tell
 we stopped using Hormel | none; can't tell
 lose the brisket | none; can't tell
-less brisket, more ribeye | ~ brisket ribeye rib-roast tomahawk
+less brisket, more ribeye | asks first; ~ brisket ribeye rib-roast tomahawk
 forget the brisket | none; can't tell
 forget about ribeye, tri-tip only | none; can't tell
 don't bother with the T-bone | none; can't tell
@@ -1152,7 +1152,7 @@ keep ribeye off the truck | none; can't tell
 take the t-bone away | none; can't tell
 strike the short rib | none; can't tell
 deduct 1 case Kraft | none; can't tell
-return the brisket | ~ brisket; see office
+return the brisket | asks first; ~ brisket; see office
 too fatty, no brisket pls | none; can't tell
 all steaks sans tomahawk | none; can't tell
 Pauls? nope | none; can't tell
@@ -1171,7 +1171,7 @@ korean short ribs LA cut 20 lb | ~ short-rib
 beef patties 6 oz 80/20 frozen | ~ patties
 wellington tenderloin center cut | ~ tenderloin
 tenderloin tips for stir fry | ~ tenderloin
-4 tomahawks for vday dinner | ~ tomahawk
+4 tomahawks for vday dinner | asks first; ~ tomahawk
 strip steaks portioned 14 oz | ~ strip
 tbone 1 inch thick | ~ t-bone
 whole briskets for smoker, 12 pcs | ~ brisket
@@ -1193,7 +1193,7 @@ rocky road ice cream | ~ dreyers
 sherbet | ~ dreyers
 hawaiian water 1.5L | ~ hawaii-water
 case of 16.9 oz water | ~ hawaii-water
-bratwurst for oktoberfest | ~ saags
+bratwurst for oktoberfest | asks first; ~ saags
 nathans footlongs | ~ nathans
 certified angus steaks | ~ cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
 CAB burgers | = patties cab
@@ -1318,6 +1318,44 @@ no Tyson, no Kraft, just Hormel and Simplot | ~ hormel simplot
 walang brisket, just ribeye | ~ ribeye rib-roast tomahawk; also walang
 does Tyson contain soy | none; can't tell
 5 cases brisket, 2 cases Tyson, 10 cases oxtail for Saipan | ~ brisket tyson; also oxtail; on Saipan
-Need 4 cases prime ribeye for Friday 6am prep — bone-in only | ~ ribeye rib-roast tomahawk
+Need 4 cases prime ribeye for Friday 6am prep — bone-in only | asks first; ~ ribeye rib-roast tomahawk
 no salt | none; can't tell
 no bone-in | none; can't tell
+the brisket turned out too fatty last month | none; can't tell
+we're moving on from Tyson | asks first; ~ tyson
+brisket got voted off the menu | none; can't tell
+could you pull the ribeye from our standing order | asks first; ~ ribeye rib-roast tomahawk
+the tomahawks can wait | asks first; ~ tomahawk
+nobody touched the short ribs last weekend | none; can't tell
+my chef swore off Hormel | asks first; ~ hormel
+we've had it with Simplot | asks first; ~ simplot
+ribeye isn't happening this week | none; can't tell
+scale back on tenderloin | asks first; ~ tenderloin
+we overbought brisket | asks first; ~ brisket
+I regret the T-bones | asks first; ~ t-bone
+Tyson burned us once | asks first; ~ tyson
+swap the ribeye for something leaner | none; can't tell
+the Kraft order was a mistake | asks first; ~ kraft
+bump the tri-tip to never | none; can't tell
+Saag's went bad on us | asks first; ~ saags
+drop off everything besides brisket | none; can't tell
+anything on earth apart from Nathan's | none; can't tell
+brisket's a pass | asks first; ~ brisket
+ribeye is off limits | none; can't tell
+we're good on brisket | none; can't tell
+our guests can't stand Hormel | none; can't tell
+please disregard the strip loin | asks first; ~ strip
+ignore the Tyson line | asks first; ~ tyson
+wrong brand, I said Kraft by accident | asks first; ~ kraft; also wrong
+void the brisket line | none; can't tell
+tenderloin priced us out | none; can't tell
+let's retire the tomahawk | asks first; ~ tomahawk
+they sent brisket when we wanted chicken | asks first; ~ brisket
+the boss nixed the ribeye | asks first; ~ ribeye rib-roast tomahawk
+steer clear of Tyson | none; can't tell
+I'd sooner close than serve Hormel | asks first; ~ hormel
+brisket belongs to last year's menu | asks first; ~ brisket
+Dreyer's melted on arrival | asks first; ~ dreyers
+we're up to our ears in fries | asks first; ~ simplot
+kindly strike the T-bone | none; can't tell
+milk we've got covered | asks first; ~ pauls california-sunshine

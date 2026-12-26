@@ -1,5 +1,6 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
+import { unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { BRANDS, CUTS, itemById, ITEMS, type Item } from "./data";
 import type { Island } from "./island";
@@ -41,6 +42,8 @@ export interface Typed {
   food: boolean;
   /** They said "no" to something and we can't tell what. */
   no: boolean;
+  /** Words that aren't plain searching or ordering, so we may have read the rest wrong. */
+  strange: string[];
   /** All they said is what they don't want, such as "no fat". */
   only: boolean;
   /** They want it a way nothing here can answer, such as "brisket, no fat". */
@@ -347,6 +350,28 @@ function understood(group: Piece[]): boolean {
 /** A few ways to say it that the kit's check doesn't know. */
 const MORE_NO = /\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of the question|behind|dropped|complain\w*)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
 
+/** What people call a cut, a trim or a pack of the things listed here. Whole phrases, where one word of it could mean something else. */
+const CUT_WORDS = /\b(?:flanken|center[ -]cut|point end|point cut|point|lip[ -]on|tips|bones?|andouille|gems|cordon bleu|footlongs?|lite|silog)\b/gi;
+const MADE_WITH = new Set(KINDS.flatMap((k) => [...k.with]));
+/** Stand-ins for something this page lists and for any other food or place we know, so the kit reads only the words around them. */
+const [LISTED, OTHER] = ["ouritem", "otheritem"];
+/** The words that aren't part of a plain search or order: "the brisket has to go". What we've already read as a "no" is left out. */
+function strangeWords(text: string, all: Piece[], read: Set<Piece>): string[] {
+  let left = plain(text);
+  for (const [i, p] of [...all.entries()].reverse()) {
+    const listed = is("cut", "dish", "brand", "cab", "beef", "meat", "steak", "roast", "kind", "part")(p) || (is("use", "other")(p) && ids([p]).length > 0);
+    const other = is("use", "other", "animal", "rival", "spec", "claim", "island")(p);
+    // "Chicken but not Tyson", "beef that isn't ribeye"
+    const lead = /^(?:but|that|and)$/.test(p.words.join(" ")) && read.has(all[i + 1] as Piece);
+    const said = read.has(p) || lead ? "," : listed ? LISTED : other ? OTHER : is("filler")(p) && p.words.length > 1 ? "please" : null;
+    if (said) left = `${left.slice(0, p.at)} ${said} ${left.slice(p.at + p.text.length)}`;
+  }
+  // No word is this long, and spelling it out letter by letter would take seconds.
+  left = left.replace(CUT_WORDS, " ").replace(/\p{L}{25,}/gu, "qzxwv");
+  const names = [LISTED, OTHER];
+  return unsureWords(left, (word) => names.includes(word) || MADE_WITH.has(single(word)), splitOrder(left, { names }), (part) => part.includes(LISTED));
+}
+
 export function read(text: string): Typed {
   const all = pieces(text);
   const { out: ruled, by, lost } = ruledOut(all);
@@ -390,8 +415,9 @@ export function read(text: string): Typed {
   const unread = all.reduce((left, p) => (ruled.has(p) || by.has(p) ? left.slice(0, p.at) + "|".repeat(p.text.length) + left.slice(p.at + p.text.length) : left), plain(text));
   const no = lost || saysNo(unread, NAMES) || MORE_NO.test(unread);
   const refused = ruled.size + out.size > 0;
+  const strange = strangeWords(text, all, new Set([...ruled, ...by, ...limits, ...all.filter((_, i) => limits.includes(all[i + 1] as Piece))]));
   // "Not to Saipan" names an island they don't want, so any "no" leaves the choice to them.
-  return { raw: text.trim(), rest, boneless, refused, food: list.some(is("other", "use", "animal", "rival", "kind")), no, only, limit: limits.length > 0, pieces: all, wants: groups.map((g) => want(g, text)), clear: groups.every(understood), out, island: islands.length === 1 && !refused && !no && !saidNo && !saysNo(plain(text), NAMES) && !/\b(?:but|except|besides|outside)\b/i.test(text) ? (islands[0] ?? null) : null };
+  return { raw: text.trim(), rest, boneless, refused, food: list.some(is("other", "use", "animal", "rival", "kind")), no, strange, only, limit: limits.length > 0, pieces: all, wants: groups.map((g) => want(g, text)), clear: groups.every(understood), out, island: islands.length === 1 && !refused && !no && !saidNo && strange.length === 0 && !saysNo(plain(text), NAMES) && !/\b(?:but|except|besides|outside)\b/i.test(text) ? (islands[0] ?? null) : null };
 }
 
 export interface Found {
@@ -411,6 +437,8 @@ export interface Found {
   boneless: boolean;
   /** They ruled out Certified Angus Beef, and every cut here is that. */
   allCab: boolean;
+  /** There's a match, but the sentence has words we don't know. Nothing is listed until they ask to see it. */
+  asksFirst: boolean;
   /** Nothing to show, and it's a food or a thing we know, so the page says it has no row for it. */
   missing: boolean;
   /** Nothing to show, and it's beef or it could be, so the ten cuts are a fair place to start. */
@@ -427,10 +455,10 @@ const ALL_BRANDS = /^(?:(?:what|which|all|list of)? ?(?:the |your )?brands?(?: (
 
 export function find(query: string): Found {
   const typed = read(query);
-  if (ALL_BRANDS.test(fold(query))) return { typed, named: [], closest: BRANDS, whole: false, order: false, also: [], unsure: false, boneless: false, allCab: false, missing: false, start: false };
+  if (ALL_BRANDS.test(fold(query))) return { typed, named: [], closest: BRANDS, whole: false, order: false, also: [], unsure: false, boneless: false, allCab: false, asksFirst: false, missing: false, start: false };
   const see = typed.pieces.flatMap((p) => (p.is.is === "service" && p.is.see) || [])[0];
   // Nothing here is printed as safe or allowed for anyone, so a food to leave out never gets a list. Neither does a "no" we can't read.
-  if (dietRequest(typed.rest, { names: NAMES, isFood }) || typed.no) return { typed, see, named: [], closest: [], whole: false, order: false, also: [], unsure: true, boneless: false, allCab: typed.out.has("cab"), missing: false, start: false };
+  if (dietRequest(typed.rest, { names: NAMES, isFood }) || typed.no) return { typed, see, named: [], closest: [], whole: false, order: false, also: [], unsure: true, boneless: false, allCab: typed.out.has("cab"), asksFirst: false, missing: false, start: false };
   const gather = (key: "named" | "closest") => [...new Set(typed.wants.flatMap((w) => w[key]))].filter((id) => !typed.out.has(id));
   const named = gather("named");
   const closest = gather("closest").filter((id) => !named.includes(id));
@@ -448,6 +476,7 @@ export function find(query: string): Found {
     unsure,
     boneless: typed.boneless && [...named, ...closest].some((id) => EVERY_CUT.includes(id)),
     allCab: none && typed.out.has("cab"),
+    asksFirst: !none && typed.strange.length > 0,
     missing: none && !unsure && food,
     start: none && !unsure && !see && !typed.refused && (typed.pieces.some((p) => "beef" in p.is && p.is.beef) || !food),
     see,

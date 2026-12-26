@@ -78,6 +78,8 @@ const Rows = ({ items, near, typed }: { items: Item[]; near?: (item: Item) => bo
 /** What this page has, never what the company doesn't. */
 const UNSURE = "We can’t tell from here. Ask us.";
 const CLOSE = "These come closest. Your question goes as you typed it.";
+/** The sentence says something we don't know, so it may not ask for what we matched. */
+const UNREAD = "We may have read that wrong, so we haven’t guessed.";
 const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 function heading({ named, closest, whole, unsure, allCab, missing, start }: Found) {
   if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}. Ask us about another kind.` : unsure ? UNSURE : missing ? `We haven’t listed that here. Ask sales${start ? ", or start from these" : ""}.` : "We couldn’t match that wording. Ask us.";
@@ -85,17 +87,36 @@ function heading({ named, closest, whole, unsure, allCab, missing, start }: Foun
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
 
-function Results({ query }: { query: string }) {
+function Results({ query, anyway, onAnyway }: { query: string; anyway: boolean; onAnyway: () => void }) {
   const ask = useAsk();
+  const top = useRef<HTMLHeadingElement>(null);
+  // The button they pressed is gone, so the keyboard goes to what it opened.
+  useEffect(() => {
+    if (anyway) top.current?.focus();
+  }, [anyway]);
   const found = useMemo(() => find(query), [query]);
   const { typed, named, closest, whole, order, also, unsure, boneless, missing, start, see } = found;
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
+  if (found.asksFirst && !anyway)
+    return (
+      <div className="fs-wrap">
+        <div className="fs-none">
+          <h2>{UNREAD}</h2>
+          <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
+            Ask us
+          </button>
+          <button type="button" className="fs-link" onClick={onAnyway}>
+            Show what we matched
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="fs-wrap">
       {some ? (
         <>
-          <h2 className="fs-count">{heading(found)}</h2>
+          <h2 ref={top} tabIndex={-1} className="fs-count">{heading(found)}</h2>
           {whole && named.length === 1 && <p className="fs-diet">{count(1)}</p>}
           {unsure && <p className="fs-diet">{UNSURE}</p>}
           {boneless && <p className="fs-diet">We can’t tell from here which cuts come boneless. Ask us.</p>}
@@ -155,7 +176,7 @@ function Count({ query }: { query: string }) {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const found = query ? find(query) : undefined;
-      say(found ? `${heading(found)}${found.whole && found.named.length === 1 ? `, ${count(1)}` : ""}` : "");
+      say(found?.asksFirst ? UNREAD : found ? `${heading(found)}${found.whole && found.named.length === 1 ? `, ${count(1)}` : ""}` : "");
     }, 500);
     return () => window.clearTimeout(timer);
   }, [query]);
@@ -173,10 +194,13 @@ export function CutsPage() {
   const bar = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const typing = useRef(false);
+  /** They asked to see what we matched. The next search closes it again. */
+  const [anyway, setAnyway] = useState(false);
   const search = (next: string) => {
     typing.current = true;
     if (typed.trim() && !next.trim()) clear();
     setTyped(next);
+    setAnyway(false);
     keep(SEARCH, next);
   };
   // Searching from halfway down the list starts the answers right under the bar, not behind it.
@@ -241,7 +265,7 @@ export function CutsPage() {
 
       <div ref={list} className="fs-list">
         {query ? (
-          <Results query={query} />
+          <Results query={query} anyway={anyway} onAnyway={() => setAnyway(true)} />
         ) : (
           <div className="fs-wrap fs-columns">
             <section aria-labelledby="cuts">

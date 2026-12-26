@@ -19,6 +19,8 @@ const fail = (test, query, wanted, got) => {
   if (failed <= 60) console.log(`✗ ${test}: ${JSON.stringify(query)}\n    wanted ${wanted}\n    got    ${JSON.stringify(got)}`);
 };
 const count = {};
+/** How often a search is met with "We may have read that wrong". */
+const asked = {};
 const ITEMS = [...CUTS, ...BRANDS];
 const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 
@@ -26,6 +28,7 @@ const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 function ask(test, query) {
   count[test] = (count[test] ?? 0) + 1;
   const a = answer(query);
+  if (a.asksFirst) asked[test] = (asked[test] ?? 0) + 1;
   if (a.own.about !== null || a.own.text !== query.trim()) fail(test, query, "their text exactly, with no subject", a.own);
   for (const row of a.rows) {
     if (row.about !== ABOUT.get(row.id)) fail(test, query, `the row to say only ${ABOUT.get(row.id)}`, row.about);
@@ -160,6 +163,20 @@ for (const query of ["beef, no ribeye", "steaks, not ribeye", "beef but no ribey
 for (const thing of ["fat", "salt", "bones", "gristle", "frozen", "MSG", "additives", "plastic", "waste", "fillers", "hormones", "pork", "beef", "fries", "substitutions", ...ITEMS.map(called)])
   for (const query of [`no ${thing}`, `without ${thing}`, `no ${thing} please`, `not ${thing}`, `nothing with ${thing}`, `we don't want ${thing}`]) nothing(query);
 
+/* ---------------------------------------------------------------- sentences we may have read wrong ask first, and ordinary ones don't */
+const kitCheck = fs.readFileSync(path.resolve(import.meta.dirname, "../../../../scripts/plain-check.mjs"), "utf8");
+const lines = (name) => JSON.parse(`[${kitCheck.split(`const ${name} = [`)[1].split("\n];")[0].trim().replace(/,$/, "")}]`);
+for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"]) {
+  for (const line of lines("NOT_PLAIN")) {
+    const a = ask("not plain", line.replaceAll("X", item));
+    if ((a.rows.length > 0 || a.start) && !a.asksFirst) fail("not plain", a.query, "nothing listed yet", shows(a));
+  }
+  for (const line of lines("PLAIN")) {
+    const a = ask("plain", line.replaceAll("X", item));
+    if (a.asksFirst) fail("plain", a.query, "its answer straight away", a.typed.strange);
+  }
+}
+
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
 for (const name of names) {
   for (const other of ["eggs", "rice", "oxtail", "paper towels", "xyzzy"]) {
@@ -195,6 +212,8 @@ for (const line of fs.readFileSync(path.resolve(import.meta.dirname, "../find.ca
   if (shows(a) !== wanted) fail("cases", query, wanted, shows(a));
 }
 
+for (const test of ["names", "added words", "places", "needs", "two things", "everyday"]) if ((asked[test] ?? 0) / count[test] >= 0.02) fail(test, "all of them", "under 2 in 100 asking first", `${asked[test]} of ${count[test]}`);
+console.log(`asked first: ${JSON.stringify(asked)}`);
 console.log(`${Object.entries(count).map(([k, n]) => `${n} ${k}`).join(", ")}. ${failed} ${failed === 1 ? "problem" : "problems"}.`);
 await done();
 process.exit(failed > 0 ? 1 : 0);
