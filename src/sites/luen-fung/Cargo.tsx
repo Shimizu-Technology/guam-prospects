@@ -20,6 +20,9 @@ const guessed = new Set<string>();
 /** What's in the search box when Ask is pressed. */
 type Now = () => string;
 
+/** "H-ON/S-ON" stays on one line where the name wraps. */
+const unbroken = (name: string) => name.split(/(\S*-\S*)/).map((piece, i) => (i % 2 && piece.length < 16 ? <span key={i} className="lf-whole">{piece}</span> : piece));
+
 function Row({ line, now, closest = false }: { line: Line; now?: Now; closest?: boolean }) {
   const ask = useAsk();
   const plain = spellOut(line.description);
@@ -28,7 +31,7 @@ function Row({ line, now, closest = false }: { line: Line; now?: Now; closest?: 
     <li>
       <button type="button" className="lf-line" data-item={line.itemNumber} onClick={() => ask(askAbout(line, now?.(), closest))}>
         <span className="lf-line-what">
-          <span className="lf-line-name">{line.description}</span>
+          <span className="lf-line-name">{unbroken(line.description)}</span>
           {plain && <span className="lf-line-plain">{plain}</span>}
         </span>
         <span className="lf-line-pack">

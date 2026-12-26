@@ -51,7 +51,7 @@ const COUNTS = spanning(listOf(`(?:(?:size|count) )?${RANGE}`));
 /** "Don't send head on shrimp": the shrimp comes after. */
 const CUT_THEN = new RegExp(`\\b(?:(?:do not|don'?t|dont|never) (?:want|need|like|send|give|bring|use)(?: (?:me|us))?|leave out|skip|avoid|no need for|not looking for|instead of|rather than|other than) ${THE}(${PART}[- ]?(?:on|off|in|less)|boneless|skinless|headless)(?= [a-z]{4})`, "g");
 /** "Skin-free", "shell free". */
-const CUT_FREE = /[- ,]*\b(skin|shell|bone|head|tail)[- ]free\b/g;
+const CUT_FREE = /[- ,]*\b(skin|shell|bone|head|tail|rind)s?(?:[- ]free| (?:already |all )?(?:removed|taken off))\b/g;
 const LITES = spanning(listOf(LIGHT));
 /** "Regular only", "just the plain kind". */
 const REGULAR = new RegExp(`(?:^|(?<=[a-z0-9)])[ \\t]*[,;:.(\\n–—]+[ \\t\\n]*|(?<=[a-z0-9)])[ \\t]+-+[ \\t]+|(?<=[a-z0-9)])[ \\t]+(?=(?:[a-z]+ ){1,4}only\\b))${SOFT}${PLAIN}${DONE}`, "g");
@@ -85,7 +85,10 @@ const printed = (l: Line) => `${l.description} ${l.packSize}`.toUpperCase();
 export function readNoes(typed: string, regular: (before: string) => boolean): Reading {
   // Same length, so every place in one is the same place in the other.
   const text = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\r/g, " ");
-  const same = text.length === typed.length ? text : typed;
+  // "Rice, any brand except X", "shrimp, all sizes bar 16/20" is a no to that one of them.
+  const ANY = /(?<=[a-z]{3}[^\n;]*(?:[,;:(–—\n]| -) *)(?:(?:in|i.?ll take|we.?ll take|i can take|we can take) )?\b(?:any|all|every)(?:thing|one)?(?: (?:the|of|them|other|others?|brands?|kinds?|types?|sizes?|ones?|cuts?|flavou?rs?|you|have|got|carry|sell))* (?:except(?:ing)?(?: for)?|but|bar|other than|besides|apart from|aside from|excluding|minus)(?= )/g;
+  const anyBut = text.length === typed.length ? [...text.matchAll(ANY)].map((m) => [m.index, m.index + m[0].length] as const) : [];
+  const same = text.length === typed.length ? text.replace(ANY, (all) => "without".padStart(all.length)) : typed;
   const spans: { from: number; to: number; read: string; is?: Is; own: boolean; said: string }[] = [];
   const free = (from: number, to: number) => spans.every((s) => to <= s.from || from >= s.to);
   const take = (pattern: RegExp, make: (what: string, before: string, more: boolean) => { read: string; is?: Is; own?: boolean } | null) => {
@@ -137,6 +140,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean): R
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   // "Shrimp but no shell" and "beef, but please no liver" are a no after a comma.
   for (const m of same.matchAll(BUT_NO)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: ", ", own: false, said: "" });
+  for (const [a, b] of anyBut) if (free(a, b)) spans.push({ from: a, to: b, read: "without", own: false, said: "" });
   spans.sort((a, b) => a.from - b.from);
 
   const pieces: { at: number; end: number; from: number; to: number; span: boolean; but?: boolean }[] = [];

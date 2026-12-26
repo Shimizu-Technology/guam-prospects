@@ -875,6 +875,9 @@
   grid-area: what;
   min-width: 0;
 }
+.lf .lf-whole {
+  white-space: nowrap;
+}
 .lf .lf-line-name {
   display: block;
   font-size: 1.125rem;
