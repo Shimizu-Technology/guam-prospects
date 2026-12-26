@@ -49,9 +49,9 @@ export interface DoorParts {
   bar: HTMLElement;
   /** An empty box over the opening where the slats go. */
   roll: HTMLElement;
-  /** The rear bumper. It's solid, and drops out of sight below the screen before the door is halfway up. */
-  bumper: HTMLElement;
-  /** How far the bumper has to go to be off the screen. */
+  /** The rear bumper and the page below it. They're solid, and drop out of sight together before the door is halfway up. */
+  under: HTMLElement[];
+  /** How far they have to go to be off the screen. */
   drop: number;
 }
 
@@ -63,23 +63,17 @@ export function runTime(up: boolean, from: number): number {
 /** Every part of the door is placed by one number, so it can turn round anywhere without a jump. */
 const bumperAt = (p: number, drop: number) => drop * Math.min(1, Math.max(0, p) / 0.42) ** 1.6;
 
-/** Runs the door up or down from where it is, 0 shut to 1 open. Returns a function that clears it away and says how far it had got. */
-export function runDoor(
-  { sign, height, bar, roll, bumper, drop }: DoorParts,
-  up: boolean,
-  from: number,
-  onDone: () => void
-): () => number {
+/** Hangs the slats and gives every part its places for the positions in `at`. Returns the animations, and how to clear them away. */
+function hang(
+  { sign, height, bar, roll, under, drop }: DoorParts,
+  at: number[],
+  duration: number
+): { running: Animation[]; clear: () => void } {
   // One board per slat, or two where the slats are tall, so the bend stays round.
   const slats = Number(getComputedStyle(sign).getPropertyValue("--slats")) || 10;
   const count = height / slats > 60 ? slats * 2 : slats;
   const slat = height / count;
   const bend = Math.min(92, height * 0.17);
-  const duration = runTime(up, from);
-  const frames = Math.round((duration / 1000) * PER_SECOND);
-  const at = Array.from({ length: frames + 1 }, (_, i) =>
-    up ? from + (1 - from) * lifted(i / frames) : from * dropped(i / frames)
-  );
   const timing: KeyframeAnimationOptions = { duration, easing: "linear", fill: "both" };
   const running: Animation[] = [];
 
@@ -131,9 +125,11 @@ export function runDoor(
       rail.map((y) => ({ transform: `translateY(${(y - height).toFixed(2)}px)` })),
       timing
     ),
-    bumper.animate(
-      at.map((p) => ({ transform: `translateY(${bumperAt(p, drop).toFixed(2)}px)` })),
-      timing
+    ...under.map((el) =>
+      el.animate(
+        at.map((p) => ({ transform: `translateY(${bumperAt(p, drop).toFixed(2)}px)` })),
+        timing
+      )
     ),
     bar.animate(
       rail.map((y) => ({ transform: `translateY(${y.toFixed(2)}px)` })),
@@ -141,16 +137,31 @@ export function runDoor(
     )
   );
 
+  return {
+    running,
+    clear: () => {
+      for (const a of running) a.cancel();
+      roll.hidden = true;
+      roll.replaceChildren();
+    },
+  };
+}
+
+/** Runs the door up or down from where it is, 0 shut to 1 open. Returns a function that clears it away and says how far it had got. */
+export function runDoor(parts: DoorParts, up: boolean, from: number, onDone: () => void): () => number {
+  const duration = runTime(up, from);
+  const frames = Math.round((duration / 1000) * PER_SECOND);
+  const at = Array.from({ length: frames + 1 }, (_, i) =>
+    up ? from + (1 - from) * lifted(i / frames) : from * dropped(i / frames)
+  );
+  const { running, clear } = hang(parts, at, duration);
   const last = running[running.length - 1];
   const stop = () => {
     const along = Math.min(1, Math.max(0, Number(last?.currentTime ?? 0) / duration)) * frames;
     const i = Math.min(frames - 1, Math.floor(along));
     const here = at[i] ?? 0;
-    const p = here + ((at[i + 1] ?? here) - here) * (along - i);
-    for (const a of running) a.cancel();
-    roll.hidden = true;
-    roll.replaceChildren();
-    return p;
+    clear();
+    return here + ((at[i + 1] ?? here) - here) * (along - i);
   };
   if (last)
     last.onfinish = () => {
@@ -158,4 +169,28 @@ export function runDoor(
       stop();
     };
   return stop;
+}
+
+/** Holds the door by its handle. `set` puts it anywhere from 0 shut to 1 open; `stop` clears it away and says where it was. */
+export function holdDoor(parts: DoorParts, from: number): { set: (p: number) => void; stop: () => number } {
+  const steps = 72;
+  const { running, clear } = hang(
+    parts,
+    Array.from({ length: steps + 1 }, (_, i) => i / steps),
+    1000
+  );
+  let held = from;
+  const set = (p: number) => {
+    held = Math.min(1, Math.max(0, p));
+    for (const a of running) a.currentTime = held * 1000;
+  };
+  for (const a of running) a.pause();
+  set(from);
+  return {
+    set,
+    stop: () => {
+      clear();
+      return held;
+    },
+  };
 }

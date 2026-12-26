@@ -36,7 +36,7 @@ function Row({ line }: { line: Line }) {
         </span>
         <span className="lf-line-pack">
           <b>{line.packSize}</b>
-          {pack && <span>{pack}</span>}
+          {pack && pack.split(" · ").map((part) => <span key={part}>{part}</span>)}
         </span>
         <span className="lf-line-ask">Ask</span>
       </button>
@@ -44,8 +44,8 @@ function Row({ line }: { line: Line }) {
   );
 }
 
-function Rows({ lines, visit }: { lines: Line[]; visit: string }) {
-  const [shown, setShown] = useState(openedTo.get(visit) ?? FIRST);
+function Rows({ lines, visit, first = FIRST }: { lines: Line[]; visit: string; first?: number }) {
+  const [shown, setShown] = useState(openedTo.get(visit) ?? first);
   const list = useRef<HTMLOListElement>(null);
   const rest = lines.length - shown;
   return (
@@ -208,20 +208,21 @@ function Coming() {
   );
 }
 
+const NOTHING: Found = { found: [], says: "", asides: [], exact: true, tries: [] };
+
 /** What's behind the door: the lines for a painted word, for whatever was typed, or all of them. */
 export function Cargo({ view, still }: { view: View; still: boolean }) {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const { list, failed, retry } = useList(true);
-  const query = useDeferredValue(view.typed).trim();
+  const typed = useDeferredValue(view.typed);
+  const query = typed.trim();
   const place = query ? undefined : placeById(view.under);
   const kind = place?.kinds.find((k) => k.id === view.kind);
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
-  const { found, match, as } = useMemo<Found>(
-    () => (list && query ? findLines(list, query) : { found: [], match: "all", as: "" }),
-    [list, query]
-  );
+  const answer = useMemo(() => (list && query ? findLines(list, typed) : NOTHING), [list, query, typed]);
+  const { found, asides, exact, tries } = answer;
   const lines = query
     ? found
     : kind
@@ -240,12 +241,7 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
   function says(): string {
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
-    if (query) {
-      if (match === "all") return `${count(found.length)} for “${query}”`;
-      if (match === "spelling") return `Nothing spelled “${query}”. Showing “${as}”: ${count(found.length)}.`;
-      if (match === "part") return `No exact match for “${query}”.${found.length > 0 ? " Closest:" : ""}`;
-      return `Nothing on the list for “${query}”.`;
-    }
+    if (query) return answer.says;
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${count(inPlace.length)}.`;
     if (place?.id === "rest") return `${count(inPlace.length)} the words on the truck don’t clearly cover.`;
     return place ? `${count(inPlace.length)}.` : `${count(meta.total)}, in the order we print them.`;
@@ -260,10 +256,17 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
         ) : (
           <Heading place={place}>{place ? place.name : "The whole list"}</Heading>
         )}
-        <p className="lf-cargo-note" role="status">
-          {says()}
-        </p>
-        {match !== "all" && found.length > 0 && (
+        <div className="lf-cargo-says">
+          <p className="lf-cargo-note" role="status">
+            {says()}
+          </p>
+          {(lines.length > 0 || asides.length > 0) && (
+            <p className="lf-cargo-call">
+              Call <a href={TEL}>646-7072</a> for current price and stock.
+            </p>
+          )}
+        </div>
+        {!exact && found.length > 0 && (
           <button type="button" className="lf-ask-too" onClick={() => ask(askIfCarried(query))}>
             Ask if we carry “{query}”
           </button>
@@ -293,14 +296,30 @@ export function Cargo({ view, still }: { view: View; still: boolean }) {
           <button type="button" className="lf-button" onClick={() => ask(askIfCarried(query))}>
             Ask if we carry it
           </button>
+          {tries.map((word) => (
+            <button key={word} type="button" className="lf-ask-too" onClick={() => setParams({ q: word })}>
+              Search “{word}” instead
+            </button>
+          ))}
         </div>
       )}
       {lines.length > 0 && <Rows key={`${view.visit}|${query}`} visit={`${view.visit}|${query}`} lines={lines} />}
-      <p className="lf-cargo-foot">
-        {place &&
-          "The sorting under these words was done for this site. Our own list only says frozen, dry or non-food. "}
-        The list doesn’t show prices or what’s in stock. Ask about an item, or call <a href={TEL}>646-7072</a>.
-      </p>
+      {asides.map((aside) => (
+        <section key={aside.title} className="lf-beside">
+          <h2>{aside.title}</h2>
+          <Rows
+            key={`${view.visit}|${query}|${aside.title}`}
+            visit={`${view.visit}|${query}|${aside.title}`}
+            lines={aside.lines}
+            first={12}
+          />
+        </section>
+      ))}
+      {place && (
+        <p className="lf-cargo-foot">
+          The sorting under these words was done for this site. Our own list only says frozen, dry or non-food.
+        </p>
+      )}
     </div>
   );
 }

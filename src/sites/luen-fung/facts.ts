@@ -18,7 +18,7 @@ export const EMAILS = [
 export const PLACES_THEY_ARE = [
   { name: "Tamuning main office", what: "General inquiries and purchases" },
   { name: "Harmon distribution center", what: "Franchise produce and ice cream" },
-  { name: "Luen Fung Enterprises (Saipan)", what: "" },
+  { name: "Saipan location", what: "" },
 ] as const;
 
 export const HOURS = [

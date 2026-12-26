@@ -1,7 +1,7 @@
 {
   "wordmark": { "file": "fullLogo.png", "kind": "logo", "widths": [360, 720, 1100, 1500] },
   "truck": { "file": "DSC05279.jpg", "kind": "photo", "quality": 58, "widths": [640, 960, 1280, 1620] },
-  "truck-phone": { "file": "DSC05279.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 1080], "extract": { "left": 200, "top": 60, "width": 1080, "height": 1000 } },
+  "truck-phone": { "file": "DSC05279.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 1080, 1290], "extract": { "left": 215, "top": 90, "width": 1290, "height": 960 } },
   "building": { "file": "DSC05117.jpg", "kind": "photo", "quality": 62, "widths": [480, 698], "extract": { "left": 396, "top": 0, "width": 698, "height": 662 } },
   "forklift": { "file": "DSC05148-1.jpg", "kind": "photo", "quality": 60, "widths": [480, 780, 1094] },
   "warehouse": { "file": "warehouse-aisle.jpg", "kind": "photo", "quality": 56, "widths": [480, 780, 960] },

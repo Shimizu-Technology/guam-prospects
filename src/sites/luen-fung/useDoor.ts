@@ -1,0 +1,332 @@
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { flushSync } from "react-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
+import { holdDoor, runDoor, runTime, type DoorParts } from "./door";
+import { BASE } from "./facts";
+
+/** Where each visit was scrolled to when the door last moved, so Back and Forward return to the same place. */
+const leftAt = new Map<string, number>();
+
+/** A door on the move, or in someone's hand: where it's taking the page, and how to stop it. */
+interface Run {
+  /** Where the page is to be scrolled when the door lands. */
+  to: number;
+  drop: number;
+  /** Clears it all away and says how far up the door was, 0 to 1. */
+  stop: () => number;
+}
+/** A finger or mouse on the handle. */
+interface Pull {
+  y: number;
+  /** Once it's moving the door: how far up the door was, how tall it is, and how to move it. */
+  door?: { from: number; height: number; set: (p: number) => void };
+  /** The last few places it was, to tell a flick from a slow pull. */
+  trail: { y: number; t: number }[];
+}
+
+const place = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? 0;
+const high = (el: Element) => el.getBoundingClientRect().height;
+const entry = () => Number(window.history.state?.idx ?? 0);
+
+/**
+ * Everything about the door that moves. `open` is what the address says. The page is laid out `shut` only
+ * while the door is all the way down, and what's `under` the truck stays until the door is all the way up.
+ */
+export function useDoor(open: boolean, home: boolean, onLift: () => void) {
+  const { key } = useLocation();
+  const cameBack = useNavigationType() === "POP";
+  const navigate = useNavigate();
+  const [shut, setShut] = useState(!open);
+  const [under, setUnder] = useState(!open);
+  if (open && shut) setShut(false);
+  if (!open && !under) setUnder(true);
+
+  const truck = {
+    opening: useRef<HTMLDivElement>(null),
+    sign: useRef<HTMLDivElement>(null),
+    roll: useRef<HTMLDivElement>(null),
+    bar: useRef<HTMLDivElement>(null),
+    bumper: useRef<HTMLDivElement>(null),
+    below: useRef<HTMLDivElement>(null),
+  };
+  const parts = useRef(truck);
+  const was = useRef(open);
+  const run = useRef<Run | null>(null);
+  const pull = useRef<Pull | null>(null);
+  const pulled = useRef(false);
+  const visit = useRef(key);
+  /** The entry in the browser's history that last had the door up. */
+  const lastOpen = useRef<number | null>(null);
+  // The last place the visitor scrolled to. By the time the door hears about a move, the page has already changed height.
+  const scrolled = useRef(0);
+  useEffect(() => {
+    const note = () => {
+      if (!run.current) scrolled.current = window.scrollY;
+    };
+    note();
+    window.addEventListener("scroll", note, { passive: true });
+    return () => window.removeEventListener("scroll", note);
+  }, []);
+
+  /** Every element the door needs, or null before they're all there. */
+  function elements() {
+    const { opening, sign, roll, bar, bumper, below } = parts.current;
+    const box = opening.current;
+    const page = box?.closest<HTMLElement>(".kit-root");
+    const stage = page?.parentElement;
+    if (!box || !page || !stage || !sign.current || !roll.current || !bar.current || !bumper.current) return null;
+    return {
+      box,
+      page,
+      stage,
+      sign: sign.current,
+      roll: roll.current,
+      bar: bar.current,
+      bumper: bumper.current,
+      below: below.current,
+      cargo: box.querySelector<HTMLElement>(".lf-cargo"),
+    };
+  }
+  type Elements = NonNullable<ReturnType<typeof elements>>;
+
+  /** The painted panel's height, whether or not it's showing. */
+  function tall({ sign }: Elements) {
+    const hidden = sign.hidden;
+    sign.hidden = false;
+    const { height } = sign.getBoundingClientRect();
+    sign.hidden = hidden;
+    return height;
+  }
+
+  /**
+   * While the door moves, the page is held at the top behind a frame the size of the screen, and slid by hand:
+   * from `now` scrolled down to `then`. The list keeps its place on the screen, and the door goes by over it.
+   */
+  function hold(
+    el: Elements,
+    at: { top: number; height: number; now: number; then: number; cargo: [from: number, to: number]; drop?: number },
+    time: number
+  ): { door: DoorParts; tidy: () => void } {
+    const { top, height, now, then } = at;
+    const rail = high(el.bar);
+    el.stage.style.cssText = `height:${window.innerHeight}px;overflow:clip`;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const slide: KeyframeAnimationOptions = {
+      duration: Math.min(300, time),
+      easing: "cubic-bezier(0.3, 0.7, 0.3, 1)",
+      fill: "both",
+    };
+    const moves = [
+      el.page.animate([{ transform: `translateY(${-now}px)` }, { transform: `translateY(${-then}px)` }], slide),
+    ];
+    el.box.style.overflow = "clip";
+    if (el.cargo) {
+      const own = top + rail;
+      moves.push(
+        el.cargo.animate(
+          [
+            { transform: `translateY(${at.cargo[0] - own + now}px)` },
+            { transform: `translateY(${at.cargo[1] - own + then}px)` },
+          ],
+          slide
+        )
+      );
+    }
+    el.bumper.dataset.moving = "";
+    el.bumper.style.top = `${place(el.box) - place(el.box.parentElement) + height + rail}px`;
+    if (el.below) {
+      el.below.dataset.moving = "";
+      el.below.style.top = `${top + height + rail + high(el.bumper)}px`;
+    }
+    const drop = at.drop ?? Math.max(80, window.innerHeight - (top - Math.max(now, then)) - height - rail);
+    return {
+      door: {
+        sign: el.sign,
+        bar: el.bar,
+        roll: el.roll,
+        under: el.below ? [el.bumper, el.below] : [el.bumper],
+        height,
+        drop,
+      },
+      tidy: () => {
+        for (const m of moves) m.cancel();
+        el.stage.style.cssText = "";
+        el.box.style.overflow = "";
+        for (const part of [el.bumper, el.below]) {
+          if (!part) continue;
+          delete part.dataset.moving;
+          part.style.top = "";
+        }
+      },
+    };
+  }
+
+  /** Sends the door up or down from wherever it is, and leaves the page scrolled to `to`. */
+  function swing(up: boolean, scrollTo: (top: number, from: number) => number) {
+    const el = elements();
+    if (!el) return;
+    // Where everything is on the screen this instant, mid-run or not.
+    const turned = run.current;
+    const from = turned ? turned.to : scrolled.current;
+    const seenAt = { box: place(el.box), cargo: place(el.cargo) };
+    const start = turned ? turned.stop() : up ? 0 : 1;
+    run.current = null;
+
+    const top = place(el.box) + window.scrollY;
+    const to = scrollTo(top, from);
+    const height = tall(el);
+    const rail = high(el.bar);
+    // How far the page is scrolled with the door in it, now and at the end. Past the rail, only the list is scrolled.
+    const now = turned ? top - seenAt.box : up ? from : Math.min(from, top);
+    const then = up ? Math.min(to, top) : to;
+    const land = () => {
+      if (up) setUnder(false);
+      else setShut(true);
+    };
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || now > top + height * 0.5 || then > top + height * 0.5) {
+      // Nobody is looking at the door.
+      land();
+      const go = () => window.scrollTo({ top: to, behavior: "instant" });
+      go();
+      requestAnimationFrame(() => requestAnimationFrame(go));
+      return;
+    }
+
+    const ends = up ? top + rail - to : seenAt.cargo;
+    const starts = turned && Math.abs(seenAt.cargo - ends) < window.innerHeight ? seenAt.cargo : ends;
+    const { door, tidy } = hold(
+      el,
+      { top, height, now, then, cargo: [starts, ends], drop: turned?.drop },
+      runTime(up, start)
+    );
+    const stop = runDoor(door, up, start, () => {
+      run.current = null;
+      tidy();
+      // The door has landed: in one step, the page becomes the shut truck underneath it, or the open one.
+      flushSync(land);
+      scrolled.current = to;
+      window.scrollTo({ top: to, behavior: "instant" });
+    });
+    run.current = {
+      to,
+      drop: door.drop,
+      stop: () => {
+        tidy();
+        return stop();
+      },
+    };
+  }
+
+  useLayoutEffect(() => {
+    const last = visit.current;
+    visit.current = key;
+    if (open) lastOpen.current = entry();
+    if (was.current === open) return;
+    was.current = open;
+    leftAt.set(last, run.current ? run.current.to : scrolled.current);
+    // Typing with a phone keyboard up: bring the results just past the name, to the top of what's left of the screen.
+    const small = matchMedia("(pointer: coarse)").matches || window.innerHeight < 620;
+    swing(open, (top, from) =>
+      cameBack ? (leftAt.get(key) ?? 0) : open && home ? (small ? top + 6 : Math.min(from, top)) : 0
+    );
+    // `swing` only reads refs, so it's the same whichever render it came from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, home, cameBack, key]);
+  useEffect(() => () => void run.current?.stop(), []);
+
+  /** Back to the list the door was coming down over, exactly as it was. */
+  function reopen() {
+    const steps = lastOpen.current === null ? 0 : lastOpen.current - entry();
+    if (steps) void navigate(steps);
+    else void navigate(`${BASE}/list`);
+  }
+
+  /** The handle has been pulled far enough to mean it: the door comes to hand. */
+  function take(held: Pull) {
+    const turned = run.current;
+    const from = turned ? turned.to : window.scrollY;
+    const el = elements();
+    if (!el) return;
+    const seenAt = { box: place(el.box), cargo: place(el.cargo) };
+    const start = turned ? turned.stop() : open ? 1 : 0;
+    run.current = null;
+    if (!turned)
+      flushSync(() => {
+        if (!open) onLift();
+        setShut(false);
+        setUnder(true);
+      });
+    const all = elements();
+    if (!all) return;
+    const top = place(all.box) + window.scrollY;
+    const height = tall(all);
+    const now = turned ? top - seenAt.box : open ? Math.min(from, top) : from;
+    const cargo = turned || open ? seenAt.cargo : top + high(all.bar);
+    const { door, tidy } = hold(all, { top, height, now, then: now, cargo: [cargo, cargo], drop: turned?.drop }, 1);
+    const hand = holdDoor(door, start);
+    held.door = { from: start, height, set: hand.set };
+    run.current = {
+      to: from,
+      drop: door.drop,
+      stop: () => {
+        tidy();
+        return hand.stop();
+      },
+    };
+  }
+
+  function letGo() {
+    const held = pull.current;
+    pull.current = null;
+    if (!held?.door || !run.current) return;
+    const last = held.trail[held.trail.length - 1];
+    const before = held.trail[0];
+    const speed = last && before && last.t > before.t ? (last.y - before.y) / (last.t - before.t) : 0;
+    const far = held.door.from - ((last?.y ?? held.y) - held.y) / held.door.height;
+    // A flick says which way. Otherwise a third of the way there is enough.
+    const up = Math.abs(speed) > 0.35 ? speed < 0 : held.door.from > 0.5 ? far > 0.67 : far > 0.33;
+    const { to } = run.current;
+    if (up === open) swing(open, () => to);
+    else if (up && held.door.from > 0) reopen();
+    else void navigate(up ? `${BASE}/list` : BASE);
+  }
+
+  const handle = {
+    draggable: false,
+    onPointerDown: (e: PointerEvent<HTMLElement>) => {
+      pulled.current = false;
+      if (e.button !== 0 || !e.isPrimary) return;
+      pull.current = { y: e.clientY, trail: [] };
+    },
+    onPointerMove: (e: PointerEvent<HTMLElement>) => {
+      const held = pull.current;
+      if (!held || !e.isPrimary) return;
+      if (!held.door) {
+        if (Math.abs(e.clientY - held.y) < 7) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        pulled.current = true;
+        // From here the door moves with the hand, so it doesn't jump the few pixels it took to be sure.
+        held.y = e.clientY;
+        take(held);
+      }
+      if (!held.door) return;
+      held.trail = [...held.trail.filter((p) => e.timeStamp - p.t < 90), { y: e.clientY, t: e.timeStamp }];
+      held.door.set(held.door.from - (e.clientY - held.y) / held.door.height);
+    },
+    onPointerUp: letGo,
+    onPointerCancel: letGo,
+    onClick: (e: MouseEvent<HTMLElement>) => {
+      if (pulled.current && e.detail > 0) {
+        // The end of a pull, not a press.
+        e.preventDefault();
+      } else if (!open && run.current) {
+        e.preventDefault();
+        reopen();
+      }
+      pulled.current = false;
+    },
+  };
+
+  return { shut, under, truck, handle };
+}

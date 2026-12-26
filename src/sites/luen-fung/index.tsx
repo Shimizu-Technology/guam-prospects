@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -41,7 +41,8 @@ function Header({ signed }: { signed: boolean }) {
   );
 }
 
-function Footer() {
+/** `brief` on the contact page, which has already given the address and the hours. */
+function Footer({ brief }: { brief: boolean }) {
   return (
     <footer className="lf-ground">
       <div className="lf-wrap lf-ground-grid">
@@ -53,19 +54,23 @@ function Footer() {
             {EMAIL}
           </a>
         </div>
-        <address>
-          {ADDRESS[0]}
-          <br />
-          {ADDRESS[1]}
-        </address>
-        <dl>
-          {HOURS.map((h) => (
-            <div key={h.days}>
-              <dt>{h.days}</dt>
-              <dd>{h.time}</dd>
-            </div>
-          ))}
-        </dl>
+        {!brief && (
+          <>
+            <address>
+              {ADDRESS[0]}
+              <br />
+              {ADDRESS[1]}
+            </address>
+            <dl>
+              {HOURS.map((h) => (
+                <div key={h.days}>
+                  <dt>{h.days}</dt>
+                  <dd>{h.time}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        )}
       </div>
       <div className="lf-wrap lf-ground-base">
         <nav aria-label="Footer">
@@ -78,6 +83,32 @@ function Footer() {
         <ShimizuCredit slug={site.slug} />
       </div>
     </footer>
+  );
+}
+
+/** The slip you ask on. Coming back from the preview puts you in the question, ready to change it. */
+function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
+  const slip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!slip.current) return;
+    const watch = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes)
+        for (const node of addedNodes)
+          if (node instanceof HTMLFormElement) node.querySelector("textarea")?.focus({ preventScroll: true });
+    });
+    watch.observe(slip.current, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return (
+    <div data-site={site.slug} className="kit-root lf lf-slip" ref={slip}>
+      <AskSheet
+        title={ask.title}
+        about={ask.about}
+        question={ask.question}
+        contact={{ label: COMPANY, email: EMAIL, phone: "+1 671-646-7072" }}
+        onClose={onClose}
+      />
+    </div>
   );
 }
 
@@ -99,7 +130,7 @@ export default function LuenFungSite() {
         title={truck || page === "about" || page === "contact" ? title : "Page not found"}
         className="lf"
         header={<Header signed={!truck} />}
-        footer={<Footer />}
+        footer={<Footer brief={page === "contact"} />}
       >
         <BristleDefs />
         {truck ? (
@@ -114,11 +145,7 @@ export default function LuenFungSite() {
           <MissingPage />
         )}
       </ConceptShell>
-      {ask && (
-        <div data-site={site.slug} className="kit-root lf lf-slip">
-          <AskSheet title={ask.title} about={ask.about} question={ask.question} contact={{ label: COMPANY, email: EMAIL, phone: "+1 671-646-7072" }} onClose={() => setAsk(null)} />
-        </div>
-      )}
+      {ask && <Slip ask={ask} onClose={() => setAsk(null)} />}
     </AskContext.Provider>
   );
 }

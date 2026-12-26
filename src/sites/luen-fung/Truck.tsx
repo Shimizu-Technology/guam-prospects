@@ -1,12 +1,11 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { flushSync } from "react-dom";
-import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { Cargo, type View } from "./Cargo";
-import { runDoor, runTime } from "./door";
 import { BASE, COMPANY, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import type { WordId } from "./sort";
+import { useDoor } from "./useDoor";
 import { loadList } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -49,7 +48,7 @@ function Sign() {
           <span className="lf-sr">Wholesaler and distributor</span>
         </p>
         <div>
-          <h1 className="lf-line-one">For Guam’s restaurants, hotels and stores since 1972</h1>
+          <p className="lf-line-one">For Guam’s restaurants, hotels and stores since 1972</p>
           <p className="lf-specializing">
             <Painted word="specializing" />
             <span className="lf-sr">Specializing in</span>
@@ -81,18 +80,17 @@ function Sign() {
 
 const sameView = (a: View, b: View) =>
   a.typed === b.typed && a.under === b.under && a.kind === b.kind && a.visit === b.visit;
+const WHOLE_LIST: View = { typed: "", under: null, kind: null, visit: "" };
 
-/** Where each visit was scrolled to when the door last moved, so Back and Forward return to the same place. */
-const leftAt = new Map<string, number>();
-
-/** A door on the move: where it's taking the page, and how to stop it. */
-interface Run {
-  to: number;
-  drop: number;
-  stop: () => number;
+/** Two labels in one space, so nothing beside them moves when one takes over from the other. */
+function Either({ first, one, two }: { first: boolean; one: ReactNode; two: ReactNode }) {
+  return (
+    <span className="lf-either">
+      <span data-off={!first || undefined}>{one}</span>
+      <span data-off={first || undefined}>{two}</span>
+    </span>
+  );
 }
-
-const place = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? 0;
 
 /**
  * The truck, shut on the home page and open on the list. It's one component on both, so the door
@@ -101,34 +99,9 @@ const place = (el: Element | null | undefined) => el?.getBoundingClientRect().to
 export function Truck({ home, children }: { home: boolean; children: ReactNode }) {
   const [params] = useSearchParams();
   const { pathname, key } = useLocation();
-  const cameBack = useNavigationType() === "POP";
   const navigate = useNavigate();
   const open = !home || params.has("q");
-  // The page stays laid out open until the door has come all the way down over the list.
-  const [shut, setShut] = useState(!open);
-  if (open && shut) setShut(false);
-  // What's written on the rail changes once the door is moving, or once it has landed.
-  const [saysOpen, setSaysOpen] = useState(open);
-
-  const bumper = useRef<HTMLDivElement>(null);
-  const opening = useRef<HTMLDivElement>(null);
-  const sign = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
-  const roll = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const was = useRef(open);
-  const run = useRef<Run | null>(null);
-  const visit = useRef(key);
-  // The last place the visitor scrolled to. By the time the door hears about a move, the page has already changed height.
-  const scrolled = useRef(0);
-  useEffect(() => {
-    const note = () => {
-      if (!run.current) scrolled.current = window.scrollY;
-    };
-    note();
-    window.addEventListener("scroll", note, { passive: true });
-    return () => window.removeEventListener("scroll", note);
-  }, []);
 
   // What's typed shows at once; the address follows it.
   const inAddress = params.get("q") ?? "";
@@ -157,121 +130,8 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   const [seen, setSeen] = useState(view);
   if (open && !sameView(seen, view)) setSeen(view);
 
-  useLayoutEffect(() => {
-    const last = visit.current;
-    visit.current = key;
-    if (was.current === open) return;
-    was.current = open;
-    const el = {
-      sign: sign.current,
-      bar: bar.current,
-      roll: roll.current,
-      box: opening.current,
-      bumper: bumper.current,
-    };
-    const page = el.box?.closest<HTMLElement>(".kit-root");
-    const stage = page?.parentElement;
-    if (!el.sign || !el.bar || !el.roll || !el.box || !el.bumper || !page || !stage) return;
-    const { box } = el;
-    const cargo = box.querySelector<HTMLElement>(".lf-cargo");
-
-    // Where everything is on the screen this instant, mid-run or not.
-    const turned = run.current;
-    const from = turned ? turned.to : scrolled.current;
-    const seenAt = { box: place(box), cargo: place(cargo) };
-    const start = turned ? turned.stop() : open ? 0 : 1;
-    run.current = null;
-    leftAt.set(last, from);
-
-    const top = place(box) + window.scrollY;
-    // Typing with a phone keyboard up: bring the results just past the name, to the top of what's left of the screen.
-    const small = matchMedia("(pointer: coarse)").matches || window.innerHeight < 620;
-    const to = cameBack ? (leftAt.get(key) ?? 0) : open && home ? (small ? top + 6 : Math.min(from, top)) : 0;
-
-    el.sign.hidden = false;
-    const height = el.sign.offsetHeight;
-    el.sign.hidden = true;
-    const rail = el.bar.offsetHeight;
-
-    // How far the page is scrolled with the door in it, now and at the end. Past the rail, only the list is scrolled.
-    const now = turned ? top - seenAt.box : open ? from : Math.min(from, top);
-    const then = open ? Math.min(to, top) : to;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still || now > top + height * 0.5 || then > top + height * 0.5) {
-      // Nobody is looking at the door.
-      setSaysOpen(open);
-      if (!open) setShut(true);
-      const go = () => window.scrollTo({ top: to, behavior: "instant" });
-      go();
-      requestAnimationFrame(() => requestAnimationFrame(go));
-      return;
-    }
-
-    // While the door moves, the page is held at the top behind a frame the size of the screen, and slid by hand.
-    stage.style.cssText = `height:${window.innerHeight}px;overflow:clip`;
-    window.scrollTo({ top: 0, behavior: "instant" });
-    const time = runTime(open, start);
-    const slide: KeyframeAnimationOptions = {
-      duration: Math.min(300, time),
-      easing: "cubic-bezier(0.3, 0.7, 0.3, 1)",
-      fill: "both",
-    };
-    const moves = [
-      page.animate([{ transform: `translateY(${-now}px)` }, { transform: `translateY(${-then}px)` }], slide),
-    ];
-    box.style.overflow = "clip";
-    if (cargo) {
-      // The list keeps its place on the screen. The door goes by over it.
-      const home = top + rail;
-      const ends = open ? home - to : seenAt.cargo;
-      const starts = turned && Math.abs(seenAt.cargo - ends) < window.innerHeight ? seenAt.cargo : ends;
-      moves.push(
-        cargo.animate(
-          [{ transform: `translateY(${starts - home + now}px)` }, { transform: `translateY(${ends - home + then}px)` }],
-          slide
-        )
-      );
-    }
-    const drop = turned?.drop ?? Math.max(80, window.innerHeight - (top - Math.max(now, then)) - height - rail);
-    el.bumper.hidden = false;
-    el.bumper.style.cssText = `position:absolute;inset:${box.offsetTop + height + rail}px 0 auto`;
-    const turn = open ? window.setTimeout(() => setSaysOpen(true), 110) : 0;
-    const tidy = () => {
-      window.clearTimeout(turn);
-      for (const m of moves) m.cancel();
-      stage.style.cssText = "";
-      box.style.overflow = "";
-      if (el.bumper) el.bumper.style.cssText = "";
-    };
-    const stop = runDoor(
-      { sign: el.sign, bar: el.bar, roll: el.roll, bumper: el.bumper, height, drop },
-      open,
-      start,
-      () => {
-        run.current = null;
-        tidy();
-        if (el.bumper) el.bumper.hidden = open;
-        // The door has landed: in one step, the page becomes the shut truck underneath it.
-        if (!open)
-          flushSync(() => {
-            setShut(true);
-            setSaysOpen(false);
-          });
-        scrolled.current = to;
-        window.scrollTo({ top: to, behavior: "instant" });
-      }
-    );
-    run.current = {
-      to,
-      drop,
-      stop: () => {
-        tidy();
-        if (el.bumper) el.bumper.hidden = true;
-        return stop();
-      },
-    };
-  }, [open, home, cameBack, key]);
-  useEffect(() => () => void run.current?.stop(), []);
+  // Lifting the door by hand shows the whole list behind it before the address gets there.
+  const { shut, under, truck, handle } = useDoor(open, home, () => setSeen(WHOLE_LIST));
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -281,23 +141,26 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
 
   return (
     <>
+      {shut && <h1 className="lf-sr">{COMPANY}, wholesaler and distributor on Guam</h1>}
       <div className="lf-yard" data-shut={shut}>
         <div className="lf-truck">
           <div className="lf-lintel">
             <i className="lf-lamp" />
             <Link to={BASE} className="lf-name" aria-label={`${COMPANY}, home`}>
-              <Wordmark sizes="(min-width: 900px) 620px, 330px" />
+              <Wordmark sizes="(min-width: 760px) 620px, 330px" />
             </Link>
             <i className="lf-lamp" />
           </div>
-          <div className="lf-opening" ref={opening}>
-            <div className="lf-sign" ref={sign} hidden={!shut}>
+          <div className="lf-opening" ref={truck.opening}>
+            <div className="lf-sign" ref={truck.sign} hidden={!shut}>
               <Sign />
             </div>
-            <div className="lf-roll" ref={roll} hidden aria-hidden="true" inert />
-            <div className="lf-bar" ref={bar}>
+            <div className="lf-roll" ref={truck.roll} hidden aria-hidden="true" inert />
+            <div className="lf-bar" ref={truck.bar}>
               <form role="search" onSubmit={submit}>
-                <label htmlFor="lf-find">{saysOpen ? "Type an item" : "Tap a word, or type an item"}</label>
+                <label htmlFor="lf-find">
+                  <Either first={open} one="Type an item" two="Tap a word, or type an item" />
+                </label>
                 <span className="lf-placard">
                   <input
                     id="lf-find"
@@ -312,35 +175,63 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                     onFocus={get}
                     onChange={(e) => type(e.target.value)}
                   />
+                  {typed && (
+                    <button
+                      type="button"
+                      className="lf-clear"
+                      aria-label="Clear the search"
+                      onClick={() => {
+                        type("");
+                        input.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M4 4 16 16M16 4 4 16" />
+                      </svg>
+                    </button>
+                  )}
                 </span>
-                {saysOpen ? (
-                  <Link to={BASE} className="lf-handle">
-                    Close
-                  </Link>
-                ) : (
-                  <Link
-                    to={`${BASE}/list`}
-                    className="lf-handle"
-                    onPointerEnter={get}
-                    onPointerDown={get}
-                    onFocus={get}
-                  >
-                    <span className="lf-wide-only">See all {meta.total.toLocaleString("en-US")} items</span>
-                    <span className="lf-phone-only">See all</span>
-                  </Link>
-                )}
+                <Link
+                  to={open ? BASE : `${BASE}/list`}
+                  className="lf-handle"
+                  onPointerEnter={get}
+                  onFocus={get}
+                  {...handle}
+                  onPointerDown={(e) => {
+                    get();
+                    handle.onPointerDown(e);
+                  }}
+                >
+                  <Either
+                    first={open}
+                    one={
+                      <>
+                        Close<span className="lf-wide-only"> the door</span>
+                      </>
+                    }
+                    two={
+                      <>
+                        See all<span className="lf-wide-only"> {meta.total.toLocaleString("en-US")} items</span>
+                      </>
+                    }
+                  />
+                </Link>
               </form>
             </div>
             {!shut && <Cargo view={open ? view : seen} still={!open} />}
           </div>
-          <div className="lf-bumper" aria-hidden="true" ref={bumper} hidden={!shut}>
+          <div className="lf-bumper" aria-hidden="true" ref={truck.bumper} hidden={!under}>
             <i />
             <b />
             <i />
           </div>
         </div>
       </div>
-      {shut && children}
+      {under && (
+        <div className="lf-below" ref={truck.below}>
+          {children}
+        </div>
+      )}
     </>
   );
 }

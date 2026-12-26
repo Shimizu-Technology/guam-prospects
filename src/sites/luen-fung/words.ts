@@ -34,29 +34,131 @@ const FOODS =
   "halo napa crisco hargow barbecue almond barley bouillon bran bulgur cardamom cashew chia chickpea chutney clove cloves couscous cumin farro flax ghee granola grits guacamole hazelnut hominy honey hummus kasha kimchi lentil macadamia malt maple millet " +
   "molasses muesli nutella oatmeal oats orzo pecan pesto pistachio polenta quinoa relish risotto saffron semolina sherbet sorbet stevia sumac tahini tapenade truffle turmeric vermouth waffle walnut cocoa brownie " +
   // Not food, but not slips either
-  "apron ladle spatula parchment clorox degreaser ammonia mask masks placemat vacuum battery batteries diaper diapers receipt laundry simple tobacco candle candles kettle blender lighter matches magazine mirror pencil marker staple staples scissors ribbon balloon bucket mop broom dustpan plunger shaver razor lotion perfume deodorant toothbrush vitamin aspirin bandage";
+  "apron ladle spatula parchment clorox degreaser lysol ammonia mask masks placemat vacuum battery batteries diaper diapers receipt laundry simple tobacco candle candles kettle blender lighter matches magazine mirror pencil marker staple staples scissors ribbon balloon bucket mop broom dustpan plunger shaver razor lotion perfume deodorant toothbrush vitamin aspirin bandage " +
+  "net nets foie gras luncheon commercial oven donne sali diet coke cola pepsi sprite beer whiskey vodka coconut dragon fresh steak rice bread meat pasta " +
+  "sandwich pizza burger taco burrito cereal pancake donut croissant lunch dinner grape latex vinyl nitrile foil shelf shelves uniform shoe shoes hat bottle " +
+  "cooker rice fryer freezer fridge refrigerator thermometer scale tongs whisk grater peeler opener cart trolley tank hose pipe bulb cord wok table chair umbrella menu register paint tape glue rope string bucket mop broom " +
+  "dustpan hanger pillow blanket sheet shampoo conditioner deodorant razor comb brush lotion sunscreen vitamin aspirin bandage cotton formula cosmetics perfume toy balloon card envelope folder notebook printer ink label";
 
 const REAL = new Set(FOODS.split(" "));
 const FOOD_LIST = [...REAL];
 
+/** A real word or its plural, whole. */
+export const isWholeWord = (w: string) => REAL.has(w) || REAL.has(w.replace(/s$/, "")) || REAL.has(w.replace(/es$/, ""));
+
 /** A real word, its plural, or the start of one still being typed ("calaman"). */
 export function isRealWord(w: string): boolean {
-  return (
-    REAL.has(w) ||
-    REAL.has(w.replace(/s$/, "")) ||
-    REAL.has(w.replace(/es$/, "")) ||
-    (w.length > 3 && FOOD_LIST.some((food) => food.startsWith(w)))
-  );
+  return isWholeWord(w) || (w.length > 3 && FOOD_LIST.some((food) => food.startsWith(w)));
 }
 
-/** Words that say what a thing is like, not what it is. A near match never goes by one of these alone. */
-export const DESCRIBING = new Set(
+/**
+ * How a thing is prepared, or what sort it is. If a line can't meet one of these the thing itself still
+ * can be there, so the page keeps the thing and says which of these it couldn't find.
+ */
+export const HOW = new Set(
   (
-    "baby soft hard fresh frozen canned dried dry raw cooked whole large small medium big little mini jumbo extra thin thick long short hot cold sweet sour spicy mild salted unsalted black white red green yellow blue brown " +
-    "golden dark light heavy clear plain regular original premium organic lean fat free low reduced sodium gluten bulk retail pack box bag can jar bottle tin case pail piece pieces cut cuts sliced slice shredded grated diced " +
-    "chopped crushed ground minced cubed half full double single all purpose duty grade style flavor flavored natural local imported american asian japanese korean chinese filipino thai italian mexican hawaiian portuguese " +
-    "smoked roasted fried steamed grilled baked breaded stuffed crispy crinkle tender meat shell skin bone head tail body leg wing side top bottom back loin rack chop chops steak steaks fillet fillets filet rib ribs roast patty patties " +
-    "pet stir vacuum sauce sauces wine spice spices seasoning deli lunch box boxes leaf leaves bamboo tip tips tri stew stewing quarter quarters strip strips ring rings stick sticks ball balls flake flakes powder mix kitchen food water paper plastic foam disposable wrapped size inch count ounce pound gallon quart liter day new old young tall round " +
-    "square flat wide deep good best cheap for with no and lb oz gal ct kg gm ml in"
+    "raw cooked uncooked fresh frozen chilled dried dry smoke slice shred grate dice chop crush cube mince whole full halve split peeled unpeeled deveined pitted " +
+    "breaded batter marinated stuffed seasoned salted unsalted sweetened unsweetened fried deep steamed grilled baked roast blanched boiled organic glutenfree " +
+    "lesssodium nosalt sugarfree light fatfree mini small medium large jumbo baby extra thin thick long short premium choice prime angus wagyu grassfed halal kosher " +
+    "spicy mild hot plain disposable wrapped clear lean canned can bottled instant imported local usda extravirgin heavyduty commercial boneless skinless " +
+    "crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality best good cheap generic natural pure"
   ).split(" ")
 );
+/** Words about the carton, which say nothing about what's in it. */
+export const CARTON = new Set("case cs carton pail sack each ea pkg package pack bulk order lbs wholesale brand style size per price".split(" "));
+/** Left out when they come with something to eat: a "bag of rice" is rice. */
+export const HOLDS = new Set("bag box jar bottle tin tub bucket jug drum pouch tray".split(" "));
+
+export const ANIMALS = new Set(
+  (
+    "beef pork chicken turkey lamb duck goat veal shrimp squid calamari octopus crab lobster salmon tilapia cod snapper mahi mackerel tuna milkfish swai mullet " +
+    "pomfret croaker sole fish"
+  ).split(" ")
+);
+export const CUTS = new Set(
+  (
+    "wing leg thigh breast drumstick rib shoulder belly loin tenderloin shank cheek neck tail foot steak fillet roast chop cutlet cube strip patty liver heart tongue " +
+    "kidney brain head collar jowl rump round chuck brisket flank skirt plate flap bone rack portion collar claw leg ring tube tentacle roe skin quarter stick tip butt " +
+    "hock ear snout gizzard 1tender ground trim fat loaf shortrib sparerib ribeye striploin sirloin"
+  ).split(" ")
+);
+/** Too wide a word to send anyone off to look at. */
+export const VAGUE = new Set(
+  (
+    "salad fruit meat food mix drink sauce powder stick ball cup bag box paper oven leaf water lite light red green black white blue yellow brown sweet sour hot cream dish " +
+    "plate tray ring roll hair bar base spread style commercial liquid jelly gel kit flake special mixed wine dessert steak bean pack lid strip chunk island skin shell bowl container"
+  ).split(" ")
+);
+
+/** Shorthand a buyer writes on an order sheet. */
+export const SHORT: Record<string, string> = {
+  chix: "chicken",
+  chkn: "chicken",
+  chk: "chicken",
+  chick: "chicken",
+  chic: "chicken",
+  bf: "beef",
+  prk: "pork",
+  frz: "frozen",
+  frzn: "frozen",
+  brst: "breast",
+  shrmp: "shrimp",
+  veg: "vegetable",
+  cheez: "cheese",
+  mozz: "mozzarella",
+  parm: "parmesan",
+  pwdr: "powder",
+  alum: "aluminum",
+  mayo: "mayo",
+  lge: "large",
+  xl: "jumbo",
+  sm: "small",
+  bnls: "1boneless",
+  sknls: "1skinoff",
+  togo: "togo",
+};
+
+/** Slips so common they're worth knowing by heart, where the letters alone would be too far off. */
+export const SLIPS: Record<string, string> = {
+  vinager: "vinegar",
+  vineger: "vinegar",
+  viniger: "vinegar",
+  ketsup: "ketchup",
+  tomatoe: "tomato",
+  potatoe: "potato",
+  calimari: "calamari",
+  calamri: "calamari",
+  parmesean: "parmesan",
+  mozarela: "mozzarella",
+  mozerella: "mozzarella",
+  mozarella: "mozzarella",
+  worchester: "worcestershire",
+  worcester: "worcestershire",
+  worchestershire: "worcestershire",
+  worchestishire: "worcestershire",
+  brocoli: "broccoli",
+  brocolli: "broccoli",
+  sirracha: "sriracha",
+  siracha: "sriracha",
+  shrip: "shrimp",
+  chikin: "chicken",
+  chiken: "chicken",
+  beaf: "beef",
+  porc: "pork",
+  sardin: "sardine",
+  tumeric: "turmeric",
+  letuce: "lettuce",
+  napken: "napkin",
+  margerine: "margarine",
+  spagetti: "spaghetti",
+  spagheti: "spaghetti",
+  macoroni: "macaroni",
+  mayonase: "mayonnaise",
+  mayonaise: "mayonnaise",
+  cinammon: "cinnamon",
+  chopstix: "chopstick",
+  jalepeno: "jalapeno",
+  jalapino: "jalapeno",
+  salman: "salmon",
+  salomn: "salmon",
+};

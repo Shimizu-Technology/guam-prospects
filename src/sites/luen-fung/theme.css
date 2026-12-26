@@ -420,6 +420,7 @@
   line-height: 1.25;
 }
 .lf .lf-placard {
+  position: relative;
   display: block;
   padding: 4px;
   background: linear-gradient(#8e9aa4, #dfe5e9 40%, #f5f7f8);
@@ -446,8 +447,40 @@
   opacity: 1;
 }
 .lf .lf-placard input::-webkit-search-cancel-button {
-  width: 30px;
-  height: 30px;
+  display: none;
+}
+.lf .lf-placard:has(.lf-clear) input {
+  padding-right: 48px;
+}
+.lf .lf-clear {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.lf .lf-clear:focus-visible {
+  outline-offset: -4px;
+}
+.lf .lf-clear svg {
+  width: 20px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+/* Both labels are always there, one of them unseen, so the wider one sets the width for good. */
+.lf .lf-either {
+  display: grid;
+}
+.lf .lf-either > span {
+  grid-area: 1 / 1;
+}
+.lf .lf-either > [data-off] {
+  visibility: hidden;
 }
 .lf .lf-handle {
   display: flex;
@@ -463,6 +496,24 @@
   border-radius: 3px;
   color: #fff;
   font: 400 1.1875rem/1.1 var(--d-font-display);
+  text-align: center;
+  white-space: nowrap;
+  /* It can be pulled up or down, so a finger here moves the door and not the page. */
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Finger grooves along its lower edge. */
+.lf .lf-handle::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 26px;
+  height: 5px;
+  translate: -50%;
+  border-block: 1.5px solid rgb(255 255 255 / 0.6);
 }
 /* Shut, it's the bottom of the door and stays there. */
 .lf .lf-yard[data-shut="true"] .lf-bar {
@@ -480,23 +531,16 @@
   padding-inline: 14px;
   background: linear-gradient(#59636e, #2a3038 18%, #1d2229);
 }
-/* The wall below the truck, carried off with the bumper as the door opens. */
-.lf .lf-bumper::after {
-  content: "";
-  display: none;
+/* While the door moves, the bumper and the page below it come out of the page and ride off together. */
+.lf .lf-bumper[data-moving] {
   position: absolute;
-  top: 100%;
-  left: 50%;
-  width: 100vw;
-  height: 100vh;
-  margin-left: -50vw;
-  background:
-    linear-gradient(#141c33, #23305a 8px, #1b2541 14px, transparent 14px),
-    var(--blocks) 0 14px / 116px 76px,
-    linear-gradient(#f3b0c9, #eb9dbb);
+  inset-inline: 0;
+  margin-inline: 0;
 }
-.lf .lf-bumper[style]::after {
-  display: block;
+.lf .lf-below[data-moving] {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
 }
 .lf .lf-bumper b {
   flex: 1;
@@ -621,6 +665,31 @@
   margin-top: 8px;
   color: var(--soft);
 }
+.lf .lf-cargo-call {
+  margin-top: 4px;
+  color: var(--ink);
+}
+.lf .lf-cargo-call a {
+  display: inline-block;
+  margin-block: -10px;
+  padding-block: 10px;
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Related things, always under a heading that says that's what they are. */
+.lf .lf-beside {
+  margin-top: 34px;
+}
+.lf .lf-beside h2 {
+  color: var(--blue);
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.lf .lf-beside .lf-lines {
+  margin-top: 8px;
+}
 .lf .lf-cargo[data-asked="true"] {
   min-height: 100svh;
 }
@@ -735,6 +804,8 @@
   font: 400 1.25rem/1.15 var(--d-font-display);
 }
 .lf .lf-line-pack span {
+  display: block;
+  line-height: 1.35;
   color: var(--soft);
   font-size: 0.9375rem;
 }
@@ -805,14 +876,6 @@
 .lf .lf-cargo-foot {
   margin-top: 22px;
   color: var(--soft);
-}
-.lf .lf-cargo-foot a {
-  display: inline-block;
-  padding-block: 10px;
-  margin-block: -10px;
-  color: var(--blue);
-  font-weight: 700;
-  text-decoration: underline;
 }
 
 /* ---------- free delivery, painted on the wall ---------- */
@@ -940,6 +1003,19 @@
 .lf .lf-racks {
   background: linear-gradient(#eef1f3, #dde3e7);
 }
+@media (max-width: 999px) {
+  /* On a phone the first shelf comes between the two photos. */
+  .lf .lf-racks {
+    display: flex;
+    flex-direction: column;
+  }
+  .lf .lf-shelves {
+    display: contents;
+  }
+  .lf .lf-shelves > div:first-child {
+    order: -1;
+  }
+}
 .lf .lf-shelves > div {
   padding: 26px var(--gutter) 24px;
 }
@@ -1008,11 +1084,18 @@
 .lf .lf-today-time {
   font: 400 2rem/1.15 var(--d-font-display);
 }
-.lf .lf-today p span {
-  display: block;
+.lf .lf-hours {
+  margin-top: 14px;
 }
-.lf .lf-today address {
-  display: none;
+.lf .lf-hours > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block: 7px;
+  border-top: 1px solid rgb(27 34 51 / 0.25);
+}
+.lf .lf-hours [data-today] {
+  font-weight: 700;
 }
 .lf .lf-lead a {
   white-space: nowrap;
@@ -1026,10 +1109,9 @@
 }
 .lf .lf-details-grid {
   display: grid;
-  gap: 40px;
+  gap: 14px;
 }
 .lf .lf-details dl {
-  margin-top: 14px;
   border-top: 2px solid var(--ink);
 }
 .lf .lf-details dl > div {
@@ -1175,6 +1257,29 @@
   }
 }
 
+@media (min-width: 640px) {
+  .lf .kit-panel-head {
+    padding: 12px 20px 10px;
+  }
+  .lf .kit-panel-body {
+    padding-block: 12px 16px;
+  }
+  .lf .kit-rows {
+    margin-bottom: 12px;
+  }
+  .lf .kit-rows > div {
+    padding-block: 6px;
+  }
+  .lf .kit-field {
+    margin-bottom: 10px;
+  }
+  .lf .kit-field > span {
+    margin-bottom: 3px;
+  }
+  .lf .kit-field textarea {
+    height: 68px;
+  }
+}
 @media (max-width: 759px) {
   .lf .lf-cargo[data-asked="true"] .lf-words {
     display: none;
@@ -1192,6 +1297,16 @@
   }
   .lf .lf-roman {
     --cap: 11.5px;
+  }
+  .lf .lf-menu {
+    --cap: min(calc(var(--row) * 0.71), 8.6vw);
+  }
+  .lf .lf-menu .lf-phone-only {
+    --cap: min(calc(var(--row) * 0.67), 7.7vw);
+  }
+  .lf .lf-emails > div {
+    display: block;
+    padding-top: 10px;
   }
   .lf .lf-line-one {
     font-size: 0.8125rem;
@@ -1234,6 +1349,9 @@
   }
   .lf .lf-wide-only {
     display: block;
+  }
+  .lf .lf-handle .lf-wide-only {
+    display: inline;
   }
   .lf .lf-phone-only {
     display: none;
@@ -1290,7 +1408,7 @@
     --cap: min(2.3cqw, 22px);
   }
   .lf .lf-menu {
-    --cap: min(4.1cqw, calc(var(--row) * 0.74));
+    --cap: min(3.75cqw, calc(var(--row) * 0.74));
   }
   .lf .lf-menu .lf-break[data-end="wide"] {
     display: block;
@@ -1367,34 +1485,83 @@
   .lf .lf-kinds[data-long="true"][data-all="false"] button:nth-child(n + 6):not(.lf-kinds-more, [aria-pressed="true"]) {
     display: none;
   }
+  /* The count, and beside it the number to call. */
+  .lf .lf-cargo-says {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 32px;
+  }
   .lf .lf-more {
     width: auto;
     padding-inline: 32px;
+  }
+  .lf .lf-free {
+    display: grid;
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    padding-top: 14px;
+  }
+  .lf .lf-free-say {
+    align-self: center;
+    padding: 40px 20px 40px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
+  }
+  .lf .lf-free h2 {
+    --cap: min(10vw, 150px);
+  }
+  .lf .lf-free h2 .lf-painted + .lf-painted {
+    --cap: min(5.9vw, 88px);
+  }
+  .lf .lf-home-place-grid {
+    display: grid;
+    grid-template-columns: 50fr 50fr;
+    align-items: center;
+    max-width: none;
+  }
+  .lf .lf-ground address {
+    white-space: nowrap;
   }
   .lf .lf-three ul {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 28px;
   }
-  .lf .lf-today address {
-    display: block;
-    margin-top: 14px;
-    font-size: 1.1875rem;
-    font-weight: 650;
-    line-height: 1.4;
-  }
   .lf .lf-details-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px;
+    grid-template-columns: 5fr 7fr;
+    gap: 40px;
   }
   .lf .lf-ground-grid {
     grid-template-columns: 1.4fr 1fr auto;
     align-items: start;
   }
 }
+@media (min-width: 760px) and (max-width: 999px) {
+  /* Short enough to stand beside the truck without a band left over under the photo. */
+  .lf .lf-free-say {
+    padding-block: 22px;
+  }
+  .lf .lf-free p {
+    margin-block: 16px 14px;
+    font-size: 1.1875rem;
+  }
+  .lf :is(.lf-free-truck, .lf-home-place .lf-photo) {
+    align-self: stretch;
+    display: grid;
+  }
+  .lf :is(.lf-free-truck, .lf-home-place .lf-photo) img {
+    height: 100%;
+    object-fit: cover;
+  }
+  .lf .lf-ground-grid {
+    grid-template-columns: 1fr auto;
+  }
+  .lf .lf-ground-grid > :first-child {
+    grid-row: span 2;
+  }
+}
 @media (min-width: 1000px) {
   .lf .lf-line {
-    grid-template: "what brand pack no ask" auto / minmax(0, 1fr) 10.5rem 8rem 4.75rem 3.5rem;
+    grid-template: "what brand pack no ask" auto / minmax(0, 1fr) 10rem 10.25rem 4.75rem 3.25rem;
     align-items: baseline;
     gap: 20px;
     padding: 14px 6px;
@@ -1418,6 +1585,13 @@
     max-width: none;
     text-align: left;
   }
+  .lf .lf-line-pack span {
+    display: inline-block;
+  }
+  .lf .lf-line-pack span + span::before {
+    content: "\00a0· ";
+    white-space: pre;
+  }
   .lf .lf-line-no {
     grid-area: no;
     color: var(--soft);
@@ -1440,21 +1614,7 @@
   .lf .lf-bar label {
     grid-column: auto;
     font-size: 1.125rem;
-  }
-  .lf .lf-free {
-    display: grid;
-    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
-    padding-top: 14px;
-  }
-  .lf .lf-free-say {
-    align-self: center;
-    padding: 40px 20px 40px max(var(--gutter), calc((100vw - 1240px) / 2 + 36px));
-  }
-  .lf .lf-free h2 {
-    --cap: min(10vw, 150px);
-  }
-  .lf .lf-free h2 .lf-painted + .lf-painted {
-    --cap: min(5.9vw, 88px);
+    text-align: right;
   }
   .lf .lf-said .lf-wrap {
     display: grid;
@@ -1475,12 +1635,6 @@
     grid-template-columns: 13rem 1fr;
     align-items: baseline;
     gap: 16px;
-  }
-  .lf .lf-home-place-grid {
-    display: grid;
-    grid-template-columns: 50fr 50fr;
-    align-items: center;
-    max-width: none;
   }
   .lf .lf-since {
     display: grid;
@@ -1509,8 +1663,8 @@
     object-fit: cover;
   }
   .lf .lf-shelves {
+    /* Whatever height is left over is shared out evenly above the three. */
     display: grid;
-    grid-auto-rows: 1fr;
   }
   .lf .lf-shelves > div {
     display: flex;
@@ -1528,12 +1682,12 @@
   }
   .lf .lf-reach .lf-wrap {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-columns: minmax(0, 1fr) 23rem;
     align-items: end;
     gap: 0 56px;
   }
   .lf .lf-big-number {
-    --cap: min(10.4vw, 142px);
+    --cap: min(9.9vw, 142px);
   }
   .lf .lf-today {
     margin: 0;
@@ -1566,8 +1720,8 @@
 .lf :is(.lf-free-truck, .lf-photo):empty {
   display: none;
 }
-@media (min-width: 1000px) {
-  .lf :is(.lf-free, .lf-home-place-grid, .lf-find-us, .lf-since, .lf-racks):has(> :empty) {
+@media (min-width: 760px) {
+  .lf :is(.lf-free, .lf-home-place-grid):has(> :empty) {
     grid-template-columns: 1fr;
   }
   .lf .lf-free:has(> :empty) h2 {
@@ -1579,10 +1733,15 @@
   .lf .lf-free:has(> :empty) h2 .lf-painted + .lf-painted {
     --cap: min(9vw, 128px);
   }
-  .lf .lf-racks:has(> :empty) .lf-shelves {
-    grid-template-columns: repeat(3, 1fr);
-  }
   .lf .lf-free:has(> :empty) p {
     max-width: none;
+  }
+}
+@media (min-width: 1000px) {
+  .lf :is(.lf-find-us, .lf-since, .lf-racks):has(> :empty) {
+    grid-template-columns: 1fr;
+  }
+  .lf .lf-racks:has(> :empty) .lf-shelves {
+    grid-template-columns: repeat(3, 1fr);
   }
 }

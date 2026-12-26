@@ -1,20 +1,21 @@
 import { useEffect, useState } from "react";
-import { searchItems } from "../../kit/search";
-import { readAhead, textOf, type Line } from "./find";
+import { readAhead, type Line } from "./find";
 import { wordsFor, type CatalogItem } from "./sort";
 
 let lines: Line[] | null = null;
 let loading: Promise<Line[]> | null = null;
 
-/** Reads each line once ahead of time, a few at a time, so the first letter typed is as quick as the tenth. */
+/** Reads each line once ahead of time, half a frame's worth at a time, so the first letter typed is as quick as the tenth. */
 function warm(all: Line[]) {
-  let from = 0;
+  let at = 0;
   const step = () => {
-    const some = all.slice(from, from + 80);
-    some.forEach(readAhead);
-    searchItems(some, "zq", textOf);
-    from += 80;
-    if (from < all.length) window.setTimeout(step, 16);
+    const stop = performance.now() + 8;
+    while (at < all.length && performance.now() < stop) {
+      const line = all[at];
+      if (line) readAhead(line);
+      at += 1;
+    }
+    if (at < all.length) window.setTimeout(step, 8);
   };
   window.setTimeout(step, 900);
 }

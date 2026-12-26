@@ -16,9 +16,8 @@ export function askAbout(item: CatalogItem): Ask {
   const pack = readPack(item);
   const about: [string, string][] = [["Item", item.description]];
   if (plain) about.push([plain === "New Zealand" ? "From" : "That is", plain]);
-  if (item.brand) about.push(["Brand", item.brand]);
   about.push(["Pack size", pack && pack.toUpperCase() !== item.packSize ? `${item.packSize} (${pack})` : item.packSize]);
-  about.push(["Item number", item.itemNumber]);
+  about.push(item.brand ? ["Brand, no.", `${item.brand} · ${item.itemNumber}`] : ["Item number", item.itemNumber]);
   const unit = soldBy(item.uom);
   return {
     title: "Ask about this item",

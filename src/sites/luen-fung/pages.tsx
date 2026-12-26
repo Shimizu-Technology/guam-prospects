@@ -34,7 +34,7 @@ export function HomeBelow() {
             name="truck"
             mobileName="truck-phone"
             alt="A white Luen Fung truck by a pink wall. Its side lists seafood, beef, poultry, pork, produce, dry food and ice cream, house hold, personal care and non-food, and says to call for free delivery."
-            sizes="(min-width: 1000px) 66vw, 100vw"
+            sizes="(min-width: 760px) 66vw, 100vw"
           />
         </div>
       </section>
@@ -43,7 +43,7 @@ export function HomeBelow() {
         <div className="lf-wrap">
           <div className="lf-said-head">
             <h2 id="lf-said-title">Say it the way your kitchen says it</h2>
-            <p>The list is written in warehouse shorthand. The search knows both.</p>
+            <p>The list is written in warehouse shorthand. Try calamari for squid rings, or an item number.</p>
           </div>
           <ul className="lf-said-list">
             {SAID.map(([says, item, pack]) => (
@@ -67,7 +67,7 @@ export function HomeBelow() {
               slug="luen-fung"
               name="building"
               alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor."
-              sizes="(min-width: 1000px) 50vw, 100vw"
+              sizes="(min-width: 760px) 50vw, 100vw"
             />
           </div>
           <div className="lf-home-place-say">
@@ -131,8 +131,8 @@ export function AboutPage() {
             </p>
           </div>
           <div>
-            <h2>USDA approved</h2>
-            <p>Our Guam locations include a USDA-approved facility.</p>
+            <h2>A USDA-approved facility</h2>
+            <p>It’s one of our locations on Guam.</p>
           </div>
         </div>
       </section>
@@ -174,46 +174,32 @@ export function ContactPage() {
           </div>
           <div className="lf-today">
             <h2>{now.day}</h2>
-            <p className="lf-today-time">{now.hours}</p>
-            <p>
-              {now.says.map((line) => (
-                <span key={line}>{line}</span>
-              ))}
-            </p>
-            <address>
-              {ADDRESS[0]}
-              <br />
-              {ADDRESS[1]}
-            </address>
-          </div>
-        </div>
-      </section>
-      <section className="lf-details">
-        <div className="lf-wrap lf-details-grid">
-          <div>
-            <h2>Email</h2>
-            <dl className="lf-emails">
-              {EMAILS.map((e) => (
-                <div key={e.address}>
-                  <dt>{e.label}</dt>
-                  <dd>
-                    <a href={`mailto:${e.address}`}>{e.address}</a>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div>
-            <h2>Hours</h2>
+            <p className="lf-today-time">{now.says[0]}</p>
+            {now.says[1] && <p>{now.says[1]}</p>}
             <dl className="lf-hours">
               {HOURS.map((h) => (
-                <div key={h.days}>
+                <div key={h.days} data-today={h.time === now.hours || undefined}>
                   <dt>{h.days}</dt>
                   <dd>{h.time}</dd>
                 </div>
               ))}
             </dl>
           </div>
+        </div>
+      </section>
+      <section className="lf-details">
+        <div className="lf-wrap lf-details-grid">
+          <h2>Email</h2>
+          <dl className="lf-emails">
+            {EMAILS.map((e) => (
+              <div key={e.address}>
+                <dt>{e.label}</dt>
+                <dd>
+                  <a href={`mailto:${e.address}`}>{e.address}</a>
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
       <section className="lf-find-us" aria-labelledby="lf-find-us-title">
