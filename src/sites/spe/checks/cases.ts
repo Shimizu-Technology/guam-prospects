@@ -908,6 +908,11 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["掛け払いはできますか", "nothing · trade"],
   ["パートの募集はありますか", "nothing"],
   ["ししゃも、イクラ、レタス、冷凍ピザ", "frozen-fish fish produce · also 冷凍ピザ"],
+  ["two cases udon one case tofu", "noodles tofu"], ["thick and thin udon", "noodles · close"], ["black and white sesame", "seaweed · close"], ["mac and cheese, udon", "noodles · also mac and cheese"], ["bento boxes, leave out lids", "foodpack"],
+  // Ruled out, however it's said.
+  ...["keep the dairy out", "keep the shrimp out of the gyoza", "leave the bonito out", "nothing with shrimp", "omit tofu", "avoid soba", "avoiding wheat", "tofu-free", "shrimp-free gyoza", "leave out the wasabi", "no tofu, just udon", "udon, nothing with egg"].map((query): [string, string] => [query, "nothing · diet"]),
+  // Any word at all gets a way to ask, never the whole list.
+  ...["hello", "the", "a", "please", "は", "こんにちは", "ok", "test"].map((query): [string, string] => [query, "nothing"]),
   // These could reach the rest of the order, so nothing is listed.
   ...["udon, no egg", "no pork, shrimp", "gyoza no pork, udon", "udon, tofu, peanut allergy", "卵、乳なしのパン", "no nuts, eggs and milk", "allergic to shrimp, udon and gyoza"].map((query): [string, string] => [query, "nothing · diet"]),
 ];
@@ -967,7 +972,7 @@ export const SAME: string[][] = [
 ];
 
 /** Ways of saying a food must stay out. Around any food of ours, nothing may be listed. */
-export const LEAVE_OUT: string[] = ["no {x}", "without {x}", "{x} free", "allergic to {x}", "noodles without {x}", "{x}アレルギー", "{x}抜き", "{x}なし", "{x}不使用のお菓子", "{x}が入っていない麺"];
+export const LEAVE_OUT: string[] = ["no {x}", "without {x}", "{x} free", "{x}-free gyoza", "keep the {x} out", "nothing with {x}", "omit {x}", "avoid {x}", "leave out {x}", "allergic to {x}", "noodles without {x}", "{x}アレルギー", "{x}抜き", "{x}なし", "{x}不使用のお菓子", "{x}が入っていない麺"];
 
 /** The same in Japanese typed in our letters, after any food of ours. */
 export const LEAVE_OUT_ROMAJI: string[] = ["{x} nashi", "{x} nuki", "{x}-nuki", "{x} iranai", "{x} arerugi", "gyoza {x} nashi", "{x} nuki no ramen", "5 cases udon, {x} nashi"];

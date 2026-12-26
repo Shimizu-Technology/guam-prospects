@@ -186,6 +186,10 @@ export const ask = {
   item: p("About", "お問い合わせ品目"),
   /** Tapped from a search that only came close, so the message doesn't seem to say it is what they typed. */
   closest: p("Closest product line", "最も近い品目"),
+  /** A buyer who changes their mind can take the line they tapped off the message, and bring it back. */
+  remove: p("Remove", "品目を外す"),
+  removeLabel: p("Remove {item} from the message", "{item}をお問い合わせから外す"),
+  putBack: p("Put back “{item}”", "「{item}」を戻す"),
   /** For everything else: 品目 only ever means goods. */
   matter: p("About", "ご用件"),
   goesTo: p("Goes to", "宛先"),

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { ask as copy, CONTACT, type Pair } from "./copy";
+import { ask as copy, CONTACT, fill, type Pair } from "./copy";
 import { noFillets } from "./find";
 import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
@@ -13,7 +13,7 @@ type Need = "product" | "text" | "business" | "reply";
 const remembered = { business: "", reply: "" };
 
 /** What was written about one thing, kept for the visit. It belongs to that thing and that search only. */
-const drafts = new Map<string, { product: string; route: Route; text: string }>();
+const drafts = new Map<string, { product: string; route: Route; text: string; off: boolean }>();
 
 /** Something that looks like a phone number or an email, however it's typed: full-width digits, brackets, both at once. */
 const canReplyTo = (reply: string) => {
@@ -47,16 +47,17 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const byName = "product" in subject;
   const topic = "topic" in subject;
   const opener = starter(subject, lang);
-  const offered = offer(subject, lang);
 
   const key = `${lang} ${JSON.stringify(subject)}`;
   const draft = drafts.get(key);
   const [product, setProduct] = useState(draft?.product ?? (byName ? subject.product : ""));
   const [route, setRoute] = useState<Route>(draft?.route ?? "either");
   const [text, setText] = useState(draft?.text ?? opener);
-  const latest = useRef({ product, route, text });
+  /** The line they tapped, taken off again: the message, like the form, no longer names it. */
+  const [off, setOff] = useState(draft?.off ?? false);
+  const latest = useRef({ product, route, text, off });
   useEffect(() => {
-    latest.current = { product, route, text };
+    latest.current = { product, route, text, off };
   });
   const finished = useRef(false);
   useEffect(() => () => void (finished.current ? drafts.delete(key) : drafts.set(key, latest.current)), [key]);
@@ -89,7 +90,9 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
 
   const ja = lang === "ja";
   const colon = ja ? "：" : ": ";
-  const asked: Subject = byName ? { product } : subject;
+  const asked: Subject = byName ? { product } : item && off ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
+  const typed = "text" in subject && subject.text;
+  const offered = typed ? offer(asked, lang) : null;
 
   const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
 
@@ -115,6 +118,14 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   function addOffered() {
     if (!offered) return;
     setText(add(text, offered));
+    fixed("text");
+    box.current?.focus();
+  }
+
+  function takeOff(next: boolean) {
+    setOff(next);
+    // Our own question about "these" means nothing without the line, so it goes and comes back with it.
+    if (!typed && text.trim() === (next ? opener : "")) setText(next ? "" : opener);
     fixed("text");
     box.current?.focus();
   }
@@ -147,22 +158,32 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
         ) : (
           <form noValidate onSubmit={submit}>
             <div className="spe-about">
-              {!byName && about(subject, lang) && (
+              {!byName && !off && about(subject, lang) && (
                 <p className="spe-about-name">
                   {item && <Goods id={item.id} />}
                   <span>
                     {"line" in subject && subject.close && <small>{t(copy.closest)}</small>}
                     {about(subject, lang)}
                   </span>
+                  {item && (
+                    <button type="button" className="spe-remove" aria-label={fill(plain(copy.removeLabel), { item: about(subject, lang) })} onClick={() => takeOff(true)}>
+                      {t(copy.remove)}
+                    </button>
+                  )}
                 </p>
               )}
-              {item && <p>{t(item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
+              {item && !off && <p>{t(item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
               <p>
                 {t(copy.goesTo)}
                 {colon}
                 {t(copy.to)} <span className="spe-nowrap">{CONTACT.phone}</span>
               </p>
             </div>
+            {item && off && (
+              <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
+                {t(copy.putBack, { item: about(subject, lang) })}
+              </button>
+            )}
             {byName && (
               <Field label={t(copy.product)} error={missing.product && t(missing.product)}>
                 {(state) => <input {...state} type="text" name="product" required value={product} placeholder={plain(copy.productHint)} onChange={(e) => (setProduct(e.target.value), fixed("product"))} />}
@@ -190,7 +211,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                   rows={Math.max(offered && text.includes(offered) ? 5 : 3, opener.split("\n").length + 2)}
                   required={!byName}
                   value={text}
-                  placeholder={opener ? undefined : plain(copy.questionHint)}
+                  placeholder={opener && !off ? undefined : plain(copy.questionHint)}
                   onChange={(e) => (setText(e.target.value), fixed("text"))}
                 />
               )}

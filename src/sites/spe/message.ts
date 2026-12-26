@@ -45,7 +45,7 @@ export function message(subject: Subject, lang: Lang, form: { route: Route; text
   return [
     ...(item ? [`${plain(label(subject), lang)}${colon}${item}`] : []),
     ...(form.route === "either" ? [] : [`${plain(copy.routeLine, lang)}${colon}${plain(copy[form.route], lang)}`]),
-    ...(item ? [""] : []),
+    ...(item || form.route !== "either" ? [""] : []),
     ...(text ? [plain(copy.fromSite, lang), text, ""] : []),
     form.business.trim(),
     form.reply.trim(),

@@ -56,7 +56,7 @@ const LINK = list("for, with, in, on, from, to, by, at, per, like");
  * What was ruled out is never the answer. Foods to leave out, allergies and diets are read by the kit
  * before anything here, so these are for the rest: "not frozen salmon", "bento boxes, no lids".
  */
-const NOT = list("no, not, without, non, never, except, excluding, minus, but not, other than, rather than, instead of, isnt, arent");
+const NOT = list("no, not, without, non, never, except, excluding, minus, omit, avoid, avoiding, skip, leave out, leaving out, nothing with, but not, other than, rather than, instead of, isnt, arent");
 /** These say what it isn't, so "not frozen shrimp" still wants shrimp. "No frozen shrimp" doesn't. */
 const ISNT = new Set(["not", "non", "never", "butnot", "isnt", "arent"]);
 const NOT_AFTER = list("free, でない, ではない, じゃない, でなく, ではなく, じゃなく, でなくて, じゃなくて, ではなくて, 以外, 抜き, 抜きで, 抜きの, なし, なしで, なしの, 無し, 不使用, 入っていない, 使っていない, 使わない, 不要, いらない, いりません, 除く, 除いて");
@@ -87,7 +87,7 @@ const ELSEWHERE = list(
 );
 /** Things in their own right that would otherwise be read as one of ours. */
 const OTHER = list(
-  "job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, ajinomoto, aji no moto, 味の素, あじのもと, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し",
+  "mac and cheese, macaroni and cheese, half and half, job, jobs, hiring, vacancy, career, employment, recruitment, 求人, 採用, 募集, 就職, アルバイト, バイト, 正社員, ajinomoto, aji no moto, 味の素, あじのもと, bull dog, olive oil, オリーブオイル, オリーブ油, bath salt, バスソルト, 機械油, 潤滑油, 灯油, 石油, 重油, 軽油, 飲茶, 牛丼, 天丼, 親子丼, かつ丼, カツ丼, 植木鉢, サングラス, ドライアイス, ごみ箱, ゴミ箱, towel rack, glass cleaner, toilet cleaner, food processor, パン, bread, bread crumb maker, いかが, いかがですか, したい, たいです, 茶色, 水道, 水着, 水槽, 米国, 塩素, 油絵, 油性, 餅つき, 酒粕, 酒かす, キムチの素, rice robot, fish tank, fish food, 豆乳鍋, 寄せ鍋, もつ鍋, ちゃんこ鍋, crab cake, tea light, soap dish, towel bar, glass door, 皿洗い, taco rice, タコライス, fried rice, チャーハン, 炒飯, curry rice, カレーライス, rice pudding, rice wine, rice paper, rice bran, 米ぬか, 米油, fish oil, fish taco, tuna salad, tuna sandwich, crab rangoon, cheese cake, cheesecake, チーズケーキ, pound cake mix, saltine cracker, sugar cane, sugarcane, さとうきび, サトウキビ, tea cup set, tea tree oil, 塩麹, 塩こうじ, 酢だこ, 久米島, 海鮮丼, うな丼, 鉄火丼, パンケーキ, ケーキ屋, うどん屋, そば屋, 寿司屋, ラーメン屋, 魚屋, 八百屋, 米屋, 酒屋, お茶会, 茶道, 油絵具, ごはんですよ, 杏仁豆腐, 茶碗蒸し",
 );
 /** Asking, sizes, packs and states. They stay in the message, but they don't make the match any weaker. */
 const LIGHT = list(
@@ -95,6 +95,8 @@ const LIGHT = list(
     "各, 各種, 合計, ちょうだい, お願い, おねがい, 頼みます, よろしく, 送って, 送れますか, 送れます, 届けて, 注文したい, 発注, 仕入れ, 仕入れたい, 購入, 購入したい, 買いたい, 買えますか, 売って, 売っていますか, 在庫, 取り扱い, 取扱, お取り扱い, 教えて, 知りたい, 必要, 至急, 急ぎ, 今日, 明日, 今週, 来週, 毎週, 今月, 来月, 毎月, 毎日, 月曜, 火曜, 水曜, 木曜, 金曜, 土曜, 日曜, 月曜日, 火曜日, 水曜日, 木曜日, 金曜日, 土曜日, 日曜日, 週末, まで, までに, から, くらい, ぐらい, ほど, だけ, など, について, 向け, 用に, 人分, 名分, 名様分, 宴会用, 店, 店用, 北海道, 北海道産, 日高, 利尻, 羅臼, 信州, 讃岐, 京都, 宇治, 静岡, 九州, 沖縄, 博多, 札幌, 東京, 大阪, 名古屋, 新潟, 九州産, 静岡産, サイパン, グアム, 安い, 高級, 美味しい, おいしい, 大きい, 小さい, 合う, 使う, 使える, 使い捨て, 大量, 少量, 全部, 種類, パウダー, ペースト, ラテ, レストラン, 食堂, 居酒屋, カフェ, お店, 当店, うち, 新鮮, 新鮮な, 船便, 船便で, 航空便, 航空便で, で, に, へ, な, って",
 );
 const UNIT = new Set(list("kg, kilo, g, gram, lb, pound, oz, ounce, ml, l, liter, litre, gal, gallon, ct, count, pc, pcs, piece, dozen, tray, tub, pail, cup, pack, pk, packet, case, cs, carton, box, bag, sack, bottle, can, jar, tin, btl, ctn, pkg, dz, doz, ea, bx, bucket, roll, sheet, set, pair, inch, cm, mm, x, キロ, グラム, リットル, ケース, 箱, 袋, 本, 個, 枚, パック, セット, 缶, 束, 膳, 玉, 食, 丁, 尾, 匹, 杯, 斤, トレー, トレイ, 入り, 入, 号, 升, 斗, 斗缶, 合").map(squeeze));
+/** "two cases" is an amount. "Two" by itself isn't. */
+const COUNTED = new Set(list("one, two, three, four, five, six, seven, eight, nine, ten, twelve, half"));
 /** Units too, but words of their own: 日清 has no 日 in it. */
 const COUNT = new Set(list("月, 日, 時, 週, 人, 人分, 名分, 名様分"));
 /** The one thing a longer word can still be when it isn't on the list: 寿司皿 is a 皿. */
@@ -384,7 +386,7 @@ function cover(tokens: Token[]): Piece[] {
       const total = cost + best[i + length]!.cost;
       if (total < choice.cost) choice = { cost: total, piece: { ...piece, tokens: tokens.slice(i, i + length) }, next: i + length };
     };
-    if (first.type === "number") {
+    if (first.type === "number" || COUNTED.has(first.text)) {
       // An amount needs its unit: "5kg", "10 pack". A bare number could mean anything.
       let unit = "";
       for (let j = i + 1; j < Math.min(n, i + 6); j += 1) {
@@ -392,7 +394,8 @@ function cover(tokens: Token[]): Piece[] {
         unit += tokens[j]!.text;
         if (UNIT.has(unit) || COUNT.has(unit)) offer(j - i + 1, 1 - unit.length / 100, { kind: "size", text: first.text + unit });
       }
-    } else if (first.type === "word" || first.type === "char") {
+    }
+    if (first.type === "word" || first.type === "char") {
       let key = "";
       for (let j = i; j < Math.min(n, i + LONGEST); j += 1) {
         if (tokens[j]!.type !== "word" && tokens[j]!.type !== "char") break;
@@ -484,6 +487,11 @@ function read(typed: string) {
   const products = pieces.filter((piece) => piece.kind === "product");
   for (const piece of products) if (piece.text === "いくら" && products.some((other) => other.text !== "いくら")) drop(piece);
 
+  // "keep the lids out"
+  pieces.forEach((piece, i) => {
+    if (piece.text === "out" && pieces.slice(0, i).some(({ text }) => /^(?:keep|leave|leaving)$/.test(text))) piece.kind = "notAfter";
+  });
+
   let diet = pieces.some((piece) => piece.kind === "claim");
   const out = new Set<GoodsId>();
   pieces.forEach((piece, i) => {
@@ -564,7 +572,7 @@ const A_FOOD_EN = "fish";
 /** "Without", in Japanese typed in our letters. On its own, or before "pear", nashi is a fruit. */
 const NASHI = /^(?:nashi|nuki|iranai|irimasen|fuyou)$/;
 /** ebi wa nashi, tamago wo nuite: the kit reads the plain form. A picture beside "no" is a food: "no 🦐". */
-const plainer = (text: string) => text.replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `)).replace(/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen)\b/gi, "$1 nuki").replace(/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 ");
+const plainer = (text: string) => text.replace(/\b(?:keep|leave|leaving|take)\s+(?:out\s+)?(?:the\s+|any\s+)?([\p{L}\s'-]{2,30}?)\s+out\b/giu, "no $1").replace(/\b(?:nothing|anything)\s+(?:with|containing|that has)\b/gi, (said) => (/^any/i.test(said) ? said : "no")).replace(/\p{Extended_Pictographic}/gu, (picture, at: number) => (isJapanese(text.slice(at + picture.length, at + picture.length + 2)) ? A_FOOD : ` ${A_FOOD_EN} `)).replace(/([a-z])[\s-]+(?:(?:wa|ga|wo|o|mo)[\s-]+)?(?:nuite|nukide|nukino|nashide|nashino|dame|fuka|tabenai|taberarenai|tabemasen|taberaremasen)\b/gi, "$1 nuki").replace(/([a-z])[\s-]+(?:wa|ga|wo|o|mo)[\s-]+(?=(?:nashi|nuki|iranai|irimasen|fuyou)\b)/gi, "$1 ");
 /** The kit's reader takes a food as one word, so "red miso" goes to it joined. In Japanese it knows only the common foods, so ours go as one of those. */
 function forReader(typed: string, pieces: Piece[]): string {
   let text = typed;
@@ -657,7 +665,8 @@ function one(typed: string): Reading {
   if (!ruled && whole.length >= (isJapanese(whole) ? 1 : 2) && (!NOT_A_START.has(whole) || /^(?:past|match)$/.test(whole)) && !pieces.some((piece) => ["trade", "place", "other"].includes(piece.kind))) {
     const ids = new Set<GoodsId>();
     for (const [key, { kind, hits, read }] of DICTIONARY) if (kind === "product" && !read && key.startsWith(whole)) for (const hit of hits) ids.add(hit.id);
-    if (ids.size) return { ...none, found: near(ids, true) };
+    // A letter or two that starts half the list says nothing yet.
+    if (ids.size && ids.size < 6) return { ...none, found: near(ids, true) };
   }
   // One wrong kana.
   const kana = pieces.filter((piece) => piece.kind !== "filler").map((piece) => piece.text).join("");
@@ -692,8 +701,10 @@ interface Part {
 }
 
 const amount = (piece?: Piece) => piece !== undefined && (piece.kind === "size" || (piece.kind === "left" && piece.tokens[0]!.type === "number"));
+/** "thick and thin udon": the first word is about the udon too. */
+const DESCRIBES = new Set("hot spicy mild thick thin red white green blue yellow black brown peeled skinless boneless cooked short sweet salty assorted".split(" "));
 /** Something that could be asked for, known to us or not. Sizes, politeness and "not frozen" only say more about the thing beside them. */
-const thing = (piece: Piece) => ["product", "alcohol", "elsewhere", "other", "trade", "place"].includes(piece.kind) || (piece.kind === "left" && /\p{L}{2}|[\u3041-\u9fff]/u.test(piece.text));
+const thing = (piece: Piece) => ["product", "alcohol", "elsewhere", "other", "trade", "place"].includes(piece.kind) || (piece.kind === "left" && !DESCRIBES.has(piece.text) && /\p{L}{2}|[\u3041-\u9fff]/u.test(piece.text));
 
 /** A pasted order in its parts: at line breaks, commas, "and", "&", "+", and wherever a new amount starts. */
 function split(typed: string): Part[] {

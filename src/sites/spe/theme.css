@@ -2078,6 +2078,18 @@ html:has([data-site="spe"]) {
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  & .spe-remove {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 5px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
   & small {
     display: block;
     color: var(--soft);
