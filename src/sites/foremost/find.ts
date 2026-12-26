@@ -141,7 +141,7 @@ const TOUCHY = new Set(["mug", "crush", "prime", "squirt", "starry", "horizon", 
 
 const ALCOHOL = /\b(?:beers?|wines?|gin|vodka|rum|whiske?y|bourbon|scotch|tequila|liquors?|spirits|soju|sake|champagne|prosecco|brandy|cognac|alcohol(?:ic)?|budweiser|bud light|heineken|coronas?|coors|miller|modelo|san miguel|asahi|sapporo|kirin|stella artois|white claw|hard seltzer|cocktails?)\b/;
 /** Things a kitchen or store buys from someone else. Some share a word with a drink. */
-const ELSEWHERE = /\b(?:(?:potato|tortilla|corn|chocolate|banana) chips?|milk chocolate|(?:hot|baking) (?:chocolate|cocoa)|(?:pancake|maple|chocolate|simple|corn) syrup|k ?cups?|coffee (?:filters?|beans?|grounds?|machines?|makers?|tables?|mugs?|cups?|pods?)|espresso machines?|(?:paper|plastic|foam|hot|cold|solo|to go|styrofoam) cups?|filters?|towels?|scoops?|cones?|crackers?|bread|straws?|lids?|napkins?|heaters?|hoses?|pitchers?|candy|candies|cereal|extract|sauces?|makers?|spoons?|detergent|softener|trays?|holders?|signs?|shirts?|chicken|beef|pork|fish|tuna|shrimp|spam|cake mix|cookie dough|gum|sticks?|stirrers?|(?:tea|garbage|trash|plastic|paper) bags?|(?:chocolate|candy|granola|protein|energy) bars?|coconut (?:milk|water)|ice ?cream (?:sandwich(?:es)?|cakes?|cones?|bars?|scoops?|machines?|makers?)|bowls?|dressing|soup|crates?|frothers?|eggs?|rice|noodles?|pasta|ketchup|mustard|mayo|flour|salt|pepper(?!mint)|oil|bagged ice|ice (?:cubes?|bags?|machines?|makers?)|bags? of ice|vending|soap|bleach|toilet paper|gloves|foil|vegetables?|lettuce|onions?|potato(?:es)?|fries|pizza|burgers?|buns?|gasoline|propane|butane|water ?melons?|vitamins|seeds?|snacks?|nuts?|jerky|baby formula|formula|diapers|dog food|cat food)\b/;
+const ELSEWHERE = /\b(?:(?:potato|tortilla|corn|chocolate|banana) chips?|milk chocolate|(?:hot|baking) (?:chocolate|cocoa)|(?:pancake|maple|chocolate|simple|corn) syrup|k ?cups?|coffee (?:filters?|beans?|grounds?|machines?|makers?|tables?|mugs?|cups?|pods?)|espresso machines?|(?:paper|plastic|foam|hot|cold|solo|to go|styrofoam) cups?|filters?|towels?|scoops?|cones?|crackers?|bread|straws?|lids?|napkins?|heaters?|hoses?|pitchers?|candy|candies|cereal|extract|sauces?|makers?|spoons?|detergent|softener|trays?|holders?|signs?|shirts?|chicken|beef|pork|fish|tuna|shrimp|spam|cake mix|cookie dough|gum|sticks?|stirrers?|(?:tea|garbage|trash|plastic|paper) bags?|(?:chocolate|candy|granola|protein|energy) bars?|coconut (?:milk|water)|freezers?|ice ?cream (?:sandwich(?:es)?|cakes?|cones?|bars?|scoops?|machines?|makers?)|bowls?|dressing|soup|crates?|frothers?|eggs?|rice|noodles?|pasta|ketchup|mustard|mayo|flour|salt|pepper(?!mint)|oil|bagged ice|ice (?:cubes?|bags?|machines?|makers?)|bags? of ice|vending|soap|bleach|toilet paper|gloves|foil|vegetables?|lettuce|onions?|potato(?:es)?|fries|pizza|burgers?|buns?|gasoline|propane|butane|water ?melons?|vitamins|seeds?|snacks?|nuts?|jerky|baby formula|formula|diapers|dog food|cat food)\b/;
 const INGREDIENT = /^(?:(?:white|brown|cane|raw|powdered) )?(?:sugar|cocoa|honey|fruit|ice|chips?|blender|cups?|flavou?ring|energy bars?)$/;
 const DAIRY = /\b(?:(?:coffee )?creamers?|halfandhalf|coffee ?mate|buttermilk|butter|margarine|(?:cream |cottage |string |shredded |sliced )?chee?se|cheddar|mozzarella|parmesan|yogh?urts?|chobani|yoplait|dannon|sour cream|(?:heavy |light )?(?:whipp(?:ing|ed)|heavy|table) cream|whipped topping|kefir|custard|ghee|cream)\b/;
 const PLANT_MILK = /\b(?:oat|almond|soya?|coconut|rice|cashew|hemp|pea|plant(?: based)?|non ?dairy|dairy ?free|vegan|silk|oatly) ?(?:milks?|beverages?|drinks?|creamers?)?\b/;
@@ -429,6 +429,11 @@ const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 const NOT_AMOUNT = "(?!\\s*-?\\s*(?:x|fl|oz|ounces?|gal|gallons?|ml|l|liters?|quarts?|pints?|cases?|box|boxes|cans?|bottles?|packs?|pk|ct|pallets?)\\b)(?![\\d.])";
 const DATES = new RegExp(`\\b${MONTH} \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?${NOT_AMOUNT}|\\b\\d{1,2}(?:st|nd|rd|th)?(?: of)? ${MONTH}\\b(?:,? 20\\d\\d)?|\\b\\d{1,2}(?:st|nd|rd|th)\\b|\\b(?!1/[248]\\b|3/[48]\\b)(?:0?[1-9]|1[0-2])[/-](?:0?[1-9]|[12]\\d|3[01])(?:[/-](?:20)?\\d\\d)?${NOT_AMOUNT}|\\b20[2-4]\\d-\\d\\d-\\d\\d\\b`, "gi");
 
+/** "5-6 cases" is how many, not the 5 gallon syrup. */
+const RANGE = /\b\d+ ?(?:-|–|to|or) ?\d+ (?=(?:cases?|cs|box(?:es)?|packs?|bottles?|cans?|tubs?|pallets?)\b)/gi;
+/** "Deliver to the commissary": where it goes, once we know what it is. */
+const SENT = /^(.*?) , ?(?:please )?(?:deliver(?:y|ed)?|ship(?:ped)?|send|sent) to\b.*$|^(.*?) (?:deliver(?:y|ed)?|ship(?:ped)?|sent) to\b.*$/;
+
 interface Answer extends Hits {
   say?: string;
   sister?: string;
@@ -561,7 +566,7 @@ function find(typed: string): Found {
   out.items = [];
   out.kind = "none";
 
-  const raw = plain(text.replace(DATES, " "));
+  const raw = plain(text.replace(DATES, " ").replace(RANGE, " "));
   const correct = (words: string) => words.split(" ").map(spell).join(" ");
   // Our own things that hide a rival's word, like Mountain Blast, are settled by an exact match below.
   const others = [...RIVALS, ...SISTERS];
@@ -599,7 +604,10 @@ function find(typed: string): Found {
   }
 
   // What they'll use it for isn't the product: "for my restaurant", "by Friday".
-  const trimmed = dropUse(query.replace(CONTEXT, " ")).replace(/\s+/g, " ").trim();
+  const [, listedFirst, runOn] = SENT.exec(query) ?? [];
+  const lead = listedFirst ?? runOn ?? "";
+  if (hasHead(lead)) query = lead;
+  const trimmed = dropUse(dropUse(query).replace(CONTEXT, " ")).replace(/\s+/g, " ").trim();
   if (trimmed && (trimmed.includes(RIVAL) || !nothing(read(trimmed)))) {
     // "Water for typhoon supplies" is all our water, and we don't know which suits, so it's only the closest.
     const kindOnly = read(trimmed).names.length === 0;
