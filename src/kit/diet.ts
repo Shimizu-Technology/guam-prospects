@@ -158,6 +158,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (word === "not" && FOODS.has(single(next))) avoid = takeFrom(i + 1) || avoid;
     // "does 000826 contain wheat", "is there egg in the noodles"
     if (word === "contain" || word === "contains" || (word === "there" && /^(?:is|are)$/.test(words[i - 1] ?? "") && words.slice(i + 2, i + 6).includes("in"))) contents = takeFrom(i + 1) || contents;
+    // "any nuts in the cadbury". Not "any shrimp in stock".
+    if (word === "any" && /\bin (?:the|your|this|that|these|those|it|them)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "do not want fish"
     if ((NEGATED.has(word) || (word === "not" && i > 0)) && REFUSE.has(next)) avoid = takeFrom(i + 2) || avoid;
     // "anything but shrimp", "other than pork"
