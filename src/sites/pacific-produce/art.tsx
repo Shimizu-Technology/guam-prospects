@@ -85,8 +85,8 @@ export function Art({
 
 /** The food that stands for a group. */
 export function GroupArt({ group, sizes }: { group: Group; sizes: string }) {
-  const can = group.id === "canned";
-  return <Art desktop={can ? `can-${group.art}` : `desktop-${group.art}`} sizes={sizes} className={can ? "group-art is-can" : "group-art"} />;
+  const closed = group.id === "canned";
+  return <Art desktop={closed ? group.art : `desktop-${group.art}`} sizes={sizes} className={closed ? "group-art is-closed" : "group-art"} />;
 }
 
 /** A stamped tray that sets the size of everything laid on it. Plain steel color shows until the drawing arrives, so text on it can always be read. */
@@ -128,10 +128,10 @@ export function Steel({
 
 /** How wide each compartment is drawn, so the browser fetches a picture that fits. */
 const WELL_SIZES = {
-  protein: "(min-width: 760px) 36vw, 58vw",
-  vegetable: "(min-width: 760px) 24vw, 39vw",
-  fruit: "(min-width: 760px) 27vw, 45vw",
-  starch: "(min-width: 760px) 34vw, 52vw",
+  protein: "(min-width: 900px) 36vw, 58vw",
+  vegetable: "(min-width: 900px) 24vw, 39vw",
+  fruit: "(min-width: 900px) 27vw, 45vw",
+  starch: "(min-width: 900px) 34vw, 52vw",
 };
 
 /** Food in one compartment. The next picture lands on top of the last one, so there is never a gap. */

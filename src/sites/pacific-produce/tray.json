@@ -50,12 +50,12 @@
     }
   },
   "contactPhone": {
-    "width": 390, "height": 570, "unitsPerCm": 15, "radius": 34,
+    "width": 390, "height": 586, "unitsPerCm": 15, "radius": 34,
     "wells": {
-      "call": { "x": 13, "y": 13, "w": 364, "h": 200, "r": 26, "flat": true },
-      "email": { "x": 13, "y": 223, "w": 364, "h": 94, "r": 24, "flat": true },
-      "visit": { "x": 13, "y": 327, "w": 364, "h": 110, "r": 24, "flat": true },
-      "post": { "x": 13, "y": 447, "w": 364, "h": 110, "r": 24, "flat": true }
+      "call": { "x": 13, "y": 13, "w": 364, "h": 216, "r": 26, "flat": true },
+      "email": { "x": 13, "y": 239, "w": 364, "h": 94, "r": 24, "flat": true },
+      "visit": { "x": 13, "y": 343, "w": 364, "h": 110, "r": 24, "flat": true },
+      "post": { "x": 13, "y": 463, "w": 364, "h": 110, "r": 24, "flat": true }
     }
   },
   "contactDesktop": {
@@ -68,17 +68,17 @@
     }
   },
   "fromAsia": {
-    "width": 143, "height": 80, "unitsPerCm": 15, "radius": 28,
+    "width": 143, "height": 96, "unitsPerCm": 15, "radius": 28,
     "wells": {
-      "seafood": { "x": 12, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true }
+      "seafood": { "x": 12, "y": 12, "w": 119, "h": 72, "r": 20, "flat": true }
     }
   },
   "fromUs": {
-    "width": 390, "height": 80, "unitsPerCm": 15, "radius": 28,
+    "width": 390, "height": 96, "unitsPerCm": 15, "radius": 28,
     "wells": {
-      "beef": { "x": 12, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true },
-      "chicken": { "x": 135.5, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true },
-      "pork": { "x": 259, "y": 12, "w": 119, "h": 56, "r": 20, "flat": true }
+      "beef": { "x": 12, "y": 12, "w": 119, "h": 72, "r": 20, "flat": true },
+      "chicken": { "x": 135.5, "y": 12, "w": 119, "h": 72, "r": 20, "flat": true },
+      "pork": { "x": 259, "y": 12, "w": 119, "h": 72, "r": 20, "flat": true }
     }
   }
 }

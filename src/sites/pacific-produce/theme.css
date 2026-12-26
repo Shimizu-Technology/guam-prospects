@@ -359,11 +359,18 @@
     color: #083f64;
     text-decoration-thickness: 3px;
   }
+  /* On the keyboard: dark and white together, inside the compartment, clear of the name below and unlike the blue line that says it's picked. */
   & .well:focus-visible {
-    border-radius: var(--pr);
-    outline-offset: 0;
-    outline-width: 4px;
-    z-index: 5 !important;
+    outline: none;
+  }
+  & .well:focus-visible .well-food::before {
+    content: "";
+    position: absolute;
+    inset: 0.8cqw;
+    z-index: 2;
+    border: 3px solid var(--ink);
+    border-radius: calc(var(--pr) - 0.8cqw);
+    box-shadow: inset 0 0 0 3px #fff;
   }
   & .food-lands {
     opacity: 0;
@@ -529,6 +536,10 @@
     line-height: 1.2;
     text-decoration: none;
   }
+  /* The closed cans stand on steel like the rest of the food. */
+  & .group-art.is-closed {
+    background: linear-gradient(165deg, #dbe0e4, #aeb7be);
+  }
   & .shelf-links .group-art {
     grid-column: 1 / -1;
     width: 100%;
@@ -607,14 +618,6 @@
   & .cold-text p {
     max-width: 36em;
     margin-bottom: 14px;
-  }
-
-  /* Hot food in the dark half of the page, so it doesn't end cold. */
-  & .cold-food {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: 9.5% / 12.5%;
   }
 
   /* ---------- foot ---------- */
@@ -726,7 +729,8 @@
     text-underline-offset: 3px;
   }
   & .lines .pick-ask {
-    margin-top: 4px;
+    margin-top: 3px;
+    font-size: max(14px, 0.8em);
   }
   & .pick::before {
     content: "";
@@ -814,10 +818,6 @@
     height: 84px;
     object-fit: cover;
     border-radius: 18px;
-  }
-  & .group-art.is-can {
-    object-fit: contain;
-    border-radius: 0;
   }
   & .rows li {
     border-bottom: 1px solid var(--line);
@@ -987,7 +987,7 @@
   & .slot .phones a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: max(44px, 10.8cqw);
     font-size: 7.2cqw;
     letter-spacing: -0.01em;
     line-height: 1;
@@ -1098,125 +1098,9 @@
 }
 @media (min-width: 760px) {
   [data-site="pacific-produce"] {
-    &.page-home .cold-text {
+    & .cold-text {
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: auto 1fr;
-      gap: 16px 36px;
-    }
-    &.page-home .cold-food {
-      grid-area: 1 / 1 / 3 / 2;
-      border-radius: 9.5% / 12.5%;
-    }
-    &.page-home .cold-text > :is(h2, div) {
-      grid-column: 2;
-    }
-    /* The opening tray and the list's turn on their side here. */
-    & .steel.is-early {
-      aspect-ratio: var(--d-ratio);
-      max-width: none;
-    }
-    & .steel.is-early::before {
-      inset: 0.2cqw;
-      border-radius: var(--d-corner);
-    }
-    & .is-early > :is(.tray-text, .well, .pick) {
-      left: var(--dx);
-      top: var(--dy);
-      width: var(--dw);
-      height: var(--dh);
-      border-radius: var(--dr);
-    }
-    & .well-food {
-      border-radius: var(--dr);
-    }
-    & .well {
-      --ring: 1.1cqw;
-    }
-    & .well-food::after {
-      border-width: 0.4cqw;
-      border-radius: calc(var(--dr) - var(--ring));
-    }
-    & .well-name {
-      margin-top: -0.55cqw;
-      height: 2.6cqw;
-      font-size: clamp(15px, 1.55cqw, 24px);
-      line-height: 2.5cqw;
-    }
-    /* The card stands in the left compartment, under the headline and beside the food. */
-    & .tray {
-      --slip: 7.25rem;
-      --gap: 1.1cqw;
-      margin-bottom: 0;
-    }
-    & .slip {
-      left: calc(var(--dx) + var(--gap));
-      right: auto;
-      top: calc(var(--dy) + var(--dh) - var(--slip) - var(--gap));
-      grid-template-columns: auto 1fr;
-      gap: 10px 12px;
-      width: calc(var(--dw) - 2 * var(--gap));
-      padding: 4px 2.3cqw;
-      border-radius: calc(var(--dr) - var(--gap));
-    }
-    & .slip-name {
-      grid-column: 1 / -1;
-    }
-    & .slip-name :is(strong, span) {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    & .slip .button {
-      padding-inline: 14px;
-      min-height: 44px;
-    }
-    & .swap {
-      grid-column: auto;
-      font-size: 0.9375rem;
-      white-space: nowrap;
-    }
-    & .cue {
-      left: calc(var(--dx) + 3.4cqw);
-      right: auto;
-      top: calc(var(--dy) + var(--dh) - var(--slip) - var(--gap) - 1.9em);
-      height: auto;
-      font-size: max(16px, 1.4cqw);
-      line-height: 1.4;
-      text-align: left;
-    }
-    & .see-all {
-      flex-direction: row;
-      align-items: center;
-      gap: 24px;
-      padding: 4px 1.9cqw 0;
-      font-size: 1rem;
-    }
-    & .service {
-      max-width: none;
-    }
-    & .tray-text {
-      justify-content: flex-start;
-      padding: 2.1cqw 3.4cqw 0;
-    }
-    & .tray-text h1 br {
-      display: inline;
-    }
-    & .tray-text h1 {
-      font-size: 4.5cqw;
-      line-height: 0.98;
-    }
-    & .tray-text p {
-      margin-top: 1.6cqw;
-      font-size: max(16px, 1.42cqw);
-      line-height: 1.3;
-    }
-    & .picker {
-      width: 100%;
-      margin: 0;
-    }
-    & .is-early .pick {
-      padding: 0 1cqw;
-      font-size: max(14.5px, 1.5cqw);
+      gap: 36px;
     }
     & .cans {
       grid-template-columns: repeat(3, 1fr);
@@ -1296,6 +1180,124 @@
     }
     & .is-few .show-all {
       display: none;
+    }
+  }
+}
+/* From here the opening tray has room to turn on its side. EARLY in layout.ts is the same width. */
+@media (min-width: 900px) {
+  [data-site="pacific-produce"] {
+    /* The opening tray and the list's turn on their side here. */
+    & .steel.is-early {
+      aspect-ratio: var(--d-ratio);
+      max-width: none;
+    }
+    & .steel.is-early::before {
+      inset: 0.2cqw;
+      border-radius: var(--d-corner);
+    }
+    & .is-early > :is(.tray-text, .well, .pick) {
+      left: var(--dx);
+      top: var(--dy);
+      width: var(--dw);
+      height: var(--dh);
+      border-radius: var(--dr);
+    }
+    & .well-food {
+      border-radius: var(--dr);
+    }
+    & .well {
+      --ring: 1.1cqw;
+    }
+    & .well:focus-visible .well-food::before {
+      inset: 0.3cqw;
+      border-radius: calc(var(--dr) - 0.3cqw);
+    }
+    & .well-food::after {
+      border-width: 0.4cqw;
+      border-radius: calc(var(--dr) - var(--ring));
+    }
+    & .well-name {
+      margin-top: -0.55cqw;
+      height: 2.6cqw;
+      font-size: clamp(15px, 1.55cqw, 24px);
+      line-height: 2.5cqw;
+    }
+    /* The card stands in the left compartment, under the headline and beside the food. */
+    & .tray {
+      --slip: 7.25rem;
+      /* The width of the pressed rim, so the card lies on the flat floor, lined up with the headline. */
+      --gap: 3.35cqw;
+      margin-bottom: 0;
+    }
+    & .slip {
+      left: calc(var(--dx) + var(--gap));
+      right: auto;
+      top: calc(var(--dy) + var(--dh) - var(--slip) - var(--gap));
+      grid-template-columns: auto 1fr;
+      gap: 10px 12px;
+      width: calc(var(--dw) - 2 * var(--gap));
+      padding: 4px 1.7cqw;
+      border-radius: max(12px, 1.5cqw);
+    }
+    & .slip-name {
+      grid-column: 1 / -1;
+    }
+    & .slip-name :is(strong, span) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & .slip .button {
+      padding-inline: 14px;
+      min-height: 44px;
+    }
+    & .swap {
+      grid-column: auto;
+      font-size: 0.9375rem;
+      white-space: nowrap;
+    }
+    & .cue {
+      left: calc(var(--dx) + 3.4cqw);
+      right: auto;
+      top: calc(var(--dy) + var(--dh) - var(--slip) - var(--gap) - 1.9em);
+      height: auto;
+      font-size: max(16px, 1.4cqw);
+      line-height: 1.4;
+      text-align: left;
+    }
+    & .see-all {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+      padding: 4px 1.9cqw 0;
+      font-size: 1rem;
+    }
+    & .service {
+      max-width: none;
+    }
+    & .tray-text {
+      justify-content: flex-start;
+      padding: 3.2cqw 3.4cqw 0;
+    }
+    & .tray-text h1 br {
+      display: inline;
+    }
+    & .tray-text h1 {
+      font-size: 4.5cqw;
+      line-height: 0.98;
+    }
+    & .tray-text p {
+      margin-top: 1.6cqw;
+      font-size: max(16px, 1.42cqw);
+      line-height: 1.3;
+    }
+    & .picker {
+      width: 100%;
+      margin: 0;
+    }
+    & .is-early .pick {
+      padding: 0 1cqw;
+      font-size: max(14.5px, 1.5cqw);
     }
   }
 }
@@ -1435,16 +1437,6 @@
       gap: 72px;
       padding-block: 64px 48px;
     }
-    &.page-home .cold-text {
-      grid-template-columns: 6fr 5fr;
-      grid-template-rows: auto 1fr;
-      gap: 24px clamp(48px, 6vw, 104px);
-      align-items: start;
-      padding-bottom: 72px;
-    }
-    &.page-home .cold-text h2 {
-      align-self: end;
-    }
 
     & .list-top,
     & .origins-top {
@@ -1501,7 +1493,7 @@
       height: auto;
       margin-bottom: 18px;
     }
-    & .group-head .group-art:not(.is-can) {
+    & .group-head .group-art {
       border-radius: 34px;
       aspect-ratio: 468 / 376;
     }
@@ -1674,7 +1666,7 @@
     display: none;
   }
 }
-@media (min-width: 760px) {
+@media (min-width: 900px) {
   [data-site="pacific-produce"] .is-early .only-phone {
     display: none;
   }
@@ -1783,11 +1775,11 @@
       letter-spacing: -0.02em;
     }
     & .slot h1 {
-      margin-bottom: -5px;
+      margin-bottom: 6px;
       font-size: 7.4cqw;
     }
     & .slot-call > p:last-child {
-      margin-top: -6px;
+      margin-top: -5px;
     }
     & .slot h2 {
       margin-bottom: 0;

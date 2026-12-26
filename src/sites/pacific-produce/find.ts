@@ -136,7 +136,7 @@ const ABSENT_FOODS = new Set(
     pesto pickle pigeon pine pinto pistachio plantain plum polenta pollock pomegranate popsicle prawn pretzel prosciutto provolone prune pumpkin quail quinoa rabbit radish raspberry relish rhubarb ricotta rosemary rum rutabaga rye saffron sage sake
     salmon salt sardine sausage sauerkraut scallop seaweed semolina sesame shallot shellfish shrimp smelt snapper sole sorbet soy spaghetti spam spinach sprout squash squid sriracha strawberry sugar sunflower swai swordfish syrup tabasco tahini tamarind tangerine
     tapioca taro tarragon tempeh thyme tilapia tobacco trout truffle tuna turmeric turnip urchin veal venison vermicelli vodka walnut wasabi water without whiskey whisky yam yeast zucchini
-    ube kangkong calamansi ampalaya malunggay pechay sitaw`),
+    boonie donne donni sali ube kangkong calamansi ampalaya malunggay pechay sitaw`),
 );
 /** Real words for everything else, so none is read as a slip of the keyboard. */
 const PLAIN_WORDS = new Set(
@@ -219,6 +219,8 @@ const WRITTEN: [RegExp, string][] = [
   [/\bless[ -]fat\b/g, "lessfat"],
   [/\b(?:low|lower|reduced)[ -]fat\b|\blowfat\b/g, "lowfat"],
   [/\b(?:no|without)[ -](?:added sugar|sugar added)\b/g, "noaddedsugar"],
+  [/\b(?:extra[ -])?lean(?:er|est)?\b(?! cuisine)/g, "lean"],
+  [/\b(?:healthy|healthier|healthiest)\b/g, "healthy"],
   [/\blight syrup\b/g, "lightsyrup"],
   [/\bin (?:its |their )?(?:own )?(?:100% )?juice\b/g, "injuice"],
   [/\bwater[ -]packed\b|\b(?:packed )?in water\b/g, "waterpacked"],
@@ -377,6 +379,8 @@ const RED_CANS = ["whole-peeled-tomatoes", "tomato-puree", "tomato-sauce"];
 
 /** Typed words, then the lines to offer, nearest first. An empty list means nothing here helps. */
 const NEXT: [string, string[]][] = [
+  // The island's own hot pepper isn't a bell pepper.
+  ["boonie pepper", []], ["boonie", []], ["donne sali", []], ["donni sali", []], ["donne", []],
   ["tomato paste", ["tomato-puree", "tomato-sauce"]],
   ["diced tomato", RED_CANS], ["crushed tomato", RED_CANS], ["stewed tomato", RED_CANS], ["chopped tomato", RED_CANS],
   ["pasta sauce", SAUCES], ["spaghetti sauce", SAUCES], ["pizza sauce", SAUCES], ["marinara", SAUCES], ["ketchup", []],
@@ -859,7 +863,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       const found = find(`${food} `);
       const all = [...found.matches, ...found.near, ...found.flavor];
       among = lines.filter((l) => all.includes(l.item));
-    } else if (claim === "noaddedsugar") return null;
+    } else if (claim === "noaddedsugar" || claim === "healthy") return null;
     const close = among.filter((l) => CLAIMS[claim]!.some((w) => l.said.has(w)));
     if (close.length === 0) return null;
     // "96% fat-free" isn't fat-free, so a claim typed without its number is only close.
@@ -876,10 +880,16 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** What the kit can't tell is plain searching or ordering, once the headings, the phone numbers, the thanks and every "no" we could read are out. */
   function unread(rest: string): string[] {
-    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || (word.length > 3 && !known(word) && !known(single(word)) && meant(single(word), false).every((m) => m.split(" ").every((w) => foods.has(w)))) || NAMED.has(word));
-    const lines = rest.replace(DETAILS, " ").split("\n");
+    // Exact words only. The kit allows one slip of its own.
+    const own = (word: string) => !TURNS.has(word) && (foods.has(word) || foods.has(single(word)) || NAMED.has(word) || NAMED.has(single(word)));
+    const lines = rest.replace(DETAILS, " ").replace(/\bright now\b/gi, "now").replace(/\bbut\s*(?=\n|$)/gi, "").replace(new RegExp(ABOUT_THE_ORDER.source, "gi"), " ").split("\n");
     const bye = lines.findIndex((line, i) => i > 0 && GOODBYE.test(line.toLowerCase()));
-    const said = lines.slice(0, bye < 0 ? undefined : bye).join("\n");
+    // "Please call Tasi at the loading dock" is about the delivery. A line with a food in it, or one that points back at the foods, is always read.
+    const about = (line: string) => HANDOVER.test(line) && !POINTS_BACK.test(line) && !wordsOf(line).some((w) => vocabulary.has(w));
+    const said = lines
+      .slice(0, bye < 0 ? undefined : bye)
+      .map((line) => line.replace(WHERE, " ").split(/((?<=[\p{L}\d]{2}[.!?;])\s+|,\s+|\s+\b(?:and|then)\s+(?=(?:please|pls)\b))/u).map((bit) => (about(bit) ? " " : bit)).join(""))
+      .join("\n");
     return unsureWords(said, own, splitOrder(said, { names: items.map((it) => it.name) }), (part) => wordsOf(part).some((w) => vocabulary.has(w)));
   }
 
@@ -1238,6 +1248,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     unlisted: string[];
     several?: boolean;
     exact?: T[];
+    /** The word in front says which kind, and that kind isn't here: "mandarin oranges". */
+    kind?: boolean;
   }
 
   /** Looks one part of an order up. Each time it finds nothing it asks for less: no size, then only the food. */
@@ -1263,7 +1275,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         // "Dragon fruit", "garbanzo beans": the word that was dropped says which fruit, and it isn't one of these.
         const kind = split(takeSizes(said).rest).some((w, i, all) => HEADS.has(single(all[i + 1] ?? "")) && !split(ask).includes(w) && !describes(single(w)) && !foods.has(single(w)) && /^\p{L}{3,}$/u.test(w) && ![FILLER, TALK, TOPICS, NOTES, LOOKS, COUNTED, BOXES].some((set) => set.has(w) || set.has(single(w))) && !DAY.test(w));
         const named = kind ? calledIt(raw) : null;
-        if (named) return { matches: [], near: matches.slice(0, 4), unlisted: [named] };
+        if (named) return { matches: [], near: matches.slice(0, 4), unlisted: [named], kind: true };
         // It found one food and passed over another: "mushrooms sliced pork and beans".
         const shown = new Set(lines.filter((l) => matches.includes(l.item)).flatMap((l) => [...l.said, ...l.kinds, ...l.near.flat()]));
         if (((split(said).some(isStrange) && !split(ask).some(isStrange)) || real(ask).some((w) => foods.has(w) && !describes(w) && !meant(w, false).some((m) => m.split(" ").every((x) => shown.has(x)))))) {
@@ -1328,6 +1340,12 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const order = weighed || parts.length > 1 || (matches.length > 0 && (unlisted.length > 0 || got.some((g) => g.several) || one.matches.length === 0 || (one.near.length === 0 && matches.some((it) => !one.matches.includes(it) && !it.pack))));
     if (order && matches.length + near.length > 0 && !(!weighed && parts.length < 2 && one.near.length > 0 && unlisted.length === 0 && !got.some((g) => g.several))) {
       return { kind: "foods", matches, exact, near, several: parts.length > 1 || got.some((g) => g.several), leftover: said.order || unlisted.length > 0, unlisted };
+    }
+    // "Butter" isn't here, and neither are "mandarin oranges". The rows beside it are only close.
+    if (parts.length === 1 && one.kind === "foods" && one.matches.length === 0) {
+      const lost = unlisted.length > 0 ? unlisted : [];
+      const plain = real(said.text);
+      if (lost.length > 0 && (got[0]!.kind || (plain.length > 0 && plain.every((w) => ABSENT_FOODS.has(w) || STAPLES.has(w))))) return { ...one, leftover: true, unlisted: lost };
     }
     if (one.kind === "none" && near.length > 0) return { kind: "foods", matches: [], near, leftover: true };
     // "Popcorn for movie night": what it's for isn't part of the food.
@@ -1423,7 +1441,10 @@ const ABOUT_THE_ORDER = /\b(?:(?:no|without) (?:calls?|changes?|contact|earlier|
 const CLAIMS: Record<string, string[]> = table({
   fatfree: ["fatfree", "lessfat"],
   lessfat: ["lessfat", "fatfree"],
-  lowfat: ["lessfat", "fatfree"],
+  // None of these is printed. The rows that say "10% less fat" are as near as the records get.
+  lowfat: ["lessfat"],
+  lean: ["lessfat"],
+  healthy: ["lessfat"],
   lesssalt: ["lesssalt"],
   lowsalt: ["lesssalt"],
   noaddedsugar: ["unsweetened"],
@@ -1470,4 +1491,9 @@ const SECOND = new Set(list("milk bread cheese sauce oil juice paste powder crea
 /** Words that can turn a sentence around, even when they're also in the name of some food or cut. */
 const TURNS = new Set(list("go back less hold stay over was off out drop left leave keep toss can wait rest strip trim gum"));
 /** Everyday words on this list's own rows, and in the island's names for them. */
-const NAMED = new Set(list("siboyas chamorro oj value dew ahi napa garbanzo mandarin star snow stix qtr qtrs o ty hormel stroganoff wellington kamba chandiha aga finu pipinu pina ripoyu maies ilotes llotes donne mames tumates dangkolo sibuyas bigas saging kamatis katne guihan isda mannok manok babui baboy"));
+const NAMED = new Set(list("siboyas chamorro oj healthy lean value dew ahi napa garbanzo mandarin program senior center centre camp theater theatre pantry shelter homeless academy college university diner bistro star snow stix qtr qtrs o ty hormel stroganoff wellington quaker dole tartar stalk snap cuke sweetcorn suger filter grease kamba chandiha aga finu pipinu pina ripoyu maies ilotes llotes donne mames tumates dangkolo sibuyas bigas saging kamatis katne guihan isda mannok manok babui baboy"));
+/** "Drop off Monday", "back door": nothing is dropped, and nothing goes back. */
+const WHERE = /\bdrop[- ]?off(?=\s+(?:at|by|on|before|\d|mon|tue|wed|thu|fri|sat|sun))|\b(?:back|front|side) (?:door|gate|entrance)\b/gi;
+/** Where to bring an order and who to call. */
+const HANDOVER = /\b(?:deliver\w*|drop[- ]?off|loading|dock|door|gate|entrance|parking|driver|receiving|call|text|phone|invoice|receipt|sign)\b/i;
+const POINTS_BACK = /\b(?:it|them|they|those|these|this|that|one|ones|any|all|everything|none|nothing)\b(?!\s+is\s+ready)/i;

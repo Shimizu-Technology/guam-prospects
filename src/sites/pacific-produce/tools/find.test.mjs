@@ -6,6 +6,7 @@
  * hear.cases.txt: search = kind | lines that match ~ close ones.
  * no.cases.txt: ways to rule a food out.
  * orders.cases.txt: order = lines shown | what's named as not found.
+ * unsure.cases.txt: sentences that turn X down without a "no". plain.cases.txt: orders that must never be taken for one.
  *   kind is foods, list, need, question or none.
  * The first match has to come first. An id can be cut short as long as it's still one item.
  */
@@ -350,6 +351,26 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
     check(lost.length === 0, `${JSON.stringify(query)} says nothing about ${lost.join(", ")}`);
   }
 }
+
+/* 16. A sentence that isn't a plain search or order shows no row until they ask. These are ours and every one the kit keeps. */
+const kitCheck = fs.readFileSync(new URL("../../../../scripts/plain-check.mjs", import.meta.url), "utf8");
+const NOT_PLAIN = Function(`return ${/NOT_PLAIN = (\[[\s\S]*?\n\]);/.exec(kitCheck)[1]}`)();
+for (const wording of [...read("./unsure.cases.txt"), ...NOT_PLAIN]) {
+  for (const name of ["bananas", "celery", "bacon", "tuna", "macaroni", "popcorn"]) {
+    for (const text of [wording.replaceAll("X", name), `2 cs tomatoes, ${wording.replaceAll("X", name)}`]) {
+      const got = hear(text);
+      check(got.unsure || !rows(got).some((it) => it.name.toLowerCase().includes(name.replace(/s$/, ""))), `"${text}" offers ${name}`);
+    }
+  }
+}
+for (const line of read("./plain.cases.txt")) {
+  const got = hear(line.replaceAll("\\n", "\n"));
+  check(got.kind === "foods" && !got.unsure, `"${line}" waits on ${got.unsure ?? got.kind}`);
+}
+/* It stays quiet on plain ones: under 2 in 100. */
+const plainOnes = ["./hear.cases.txt", "./orders.cases.txt", "./find.cases.txt"].flatMap((file) => read(file).map((line) => [line.slice(0, line.lastIndexOf(" = ")).replaceAll("\\n", "\n").replaceAll("\\t", "\t"), line]).filter(([, line]) => !/= (?:need|none|question|list)/.test(line)).map(([query]) => query)).map((query) => [query, hear(query)]).filter(([, got]) => got.kind === "foods");
+const loud = plainOnes.filter(([, got]) => got.unsure);
+check(loud.length / plainOnes.length < 0.02, `${loud.length} of ${plainOnes.length} plain searches wait: ${loud.map(([query]) => query).join(" | ")}`);
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);

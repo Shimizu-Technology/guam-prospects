@@ -58,7 +58,7 @@ export function Tray() {
             One tray, <br />
             one supplier.
           </h1>
-          <p>Frozen meats, fresh produce and canned goods for Guam’s kitchens and stores.</p>
+          <p>Meats, produce and canned goods for Guam’s kitchens and stores.</p>
         </div>
         <p className="cue" style={text}>
           Pick a food to ask about

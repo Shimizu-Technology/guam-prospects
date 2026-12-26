@@ -203,7 +203,7 @@ asdfgh = none
 carrots, celery, onions for soup = foods | carrots carrots-frozen celery green-onions
 
 // Every search in the round 5 reviews.
-low fat = foods | ~ beef-patties chicken-patties turkey beef-hot bologna pork-link portuguese salami beef-stew beef-top ground
+low fat = foods | ~ beef-patties chicken-patties turkey-roll pork-link portuguese beef-stew beef-top ground-turkey
 fat free bologna = foods | ~ bologna
 96% fat free = foods | bologna salami
 do you have bologna that is 96% fat free = foods | bologna
@@ -626,3 +626,11 @@ romaine, no xyzzy = need
 broccoli, halal chicken = need
 pear halves in heavy syrup = foods | ~ pear-halves
 5 lb frozen peas = foods | ~ peas-frozen
+lean meat = foods | ~ beef-patties chicken-patties turkey-roll pork-link portuguese beef-stew beef-top ground-turkey
+low fat meat = foods | ~ beef-patties chicken-patties turkey-roll pork-link portuguese beef-stew beef-top ground-turkey
+healthy meat = foods | ~ beef-patties chicken-patties turkey-roll pork-link portuguese beef-stew beef-top ground-turkey
+healthy food = need
+boonie pepper = none
+donne sali = none
+donne mames = foods | green-bell red-bell yellow-bell orange-bell
+butter = foods | ~ popcorn peanut-butter

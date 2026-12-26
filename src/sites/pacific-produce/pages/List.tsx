@@ -86,27 +86,50 @@ function published(typed: string): ReactNode {
   return "The list only covers foods and pack sizes.";
 }
 
-const NOTHING = "We couldn’t match that wording. Ask us.";
-const CLOSEST = "These come closest. Your question goes as you typed it.";
+const NOTHING = "Not on this list. Ask Pacific Produce.";
+const UNSURE = "We may have read that wrong, so we haven’t guessed.";
+const AS_TYPED = "Your question goes as you typed it.";
+const CLOSEST = `These come closest. ${AS_TYPED}`;
+const SEAFOOD = "Seafood from Asia is one of Pacific Produce’s main lines.";
 
-/** Every food they named that has no row, in their own words. It only says it was read, not whether they have it. */
-const alsoAsked = (names: string[] = []) => (names.length > 0 ? `Also in your question: ${names.join(", ")}.` : "");
+const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(""));
+
+/** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
+function alsoAsked({ unlisted = [], asked = [], seafood }: Heard<Item>): string[] {
+  return [
+    unlisted.length > 0 && `Not on this list: ${unlisted.join(", ")}. Ask Pacific Produce about ${unlisted.length > 1 ? "them" : "it"}.`,
+    // Never which food they said no to. That stays in their question.
+    asked.length > 0 && `You also asked for ${inWords(asked)}. We can’t tell from here if what you said no to is in ${asked.length > 1 ? "them" : "it"}.`,
+    seafood && SEAFOOD,
+  ].filter((line): line is string => Boolean(line));
+}
 
 /** The heading over a search with no rows. It's also what a screen reader hears. */
 const missed = (kind: Heard<Item>["kind"]) => (kind === "need" ? "We can’t tell from here. Ask Pacific Produce." : kind === "question" ? "That’s one for Pacific Produce." : NOTHING);
 
 /** Shown when a search has no rows. None of these say what a food is or isn't. */
-function Miss({ kind, typed, call, onAsk }: { kind: Heard<Item>["kind"]; typed: string; call: ReactNode; onAsk: () => void }) {
+function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void }) {
+  const { kind } = heard;
   return (
     <div className="none">
-      <h2>{missed(kind)}</h2>
+      <h2>{onShow ? UNSURE : missed(kind)}</h2>
       {kind === "question" && <p>{published(typed)}</p>}
-      {kind === "none" && <p>These {ITEMS.length} foods are only examples. Your question goes as you typed it.</p>}
+      {kind === "none" && (
+        <p>
+          {heard.seafood ? SEAFOOD : `These ${ITEMS.length} foods are only examples.`} {AS_TYPED}
+        </p>
+      )}
+      {onShow && <p>{AS_TYPED}</p>}
       <div className="none-ask">
         <button type="button" className="button" onClick={onAsk}>
-          {kind === "need" ? "Ask about this" : "Ask Pacific Produce"}
+          {kind === "question" ? "Ask Pacific Produce" : "Ask about this"}
         </button>
         {call}
+        {onShow && (
+          <button type="button" className="text-link" onClick={onShow}>
+            Show what we matched
+          </button>
+        )}
       </div>
     </div>
   );
@@ -167,6 +190,10 @@ export default function List() {
   const reading = useDeferredValue(search.text);
   const heard = useMemo(() => hear(reading), [reading]);
   const searching = heard.kind !== "list";
+
+  /** When a sentence might mean "no", its rows wait until they ask for them. The next search closes them again. */
+  const [shown, setShown] = useState<string | null>(null);
+  const waits = Boolean(heard.unsure?.length) && shown !== reading;
 
   const pick = (id: GroupId | null) => {
     search.go(search.text, id);
@@ -235,12 +262,15 @@ export default function List() {
   const near = all ? heard.near : here(heard.near);
   /** The rows don't say everything they typed, or no one row is all of it, so asking comes first. */
   const askFirst = Boolean(heard.leftover || heard.several);
-  const empty = searching && heard.kind !== "foods";
+  const empty = searching && (waits || heard.kind !== "foods");
   const total = heard.matches.length;
-  const found = heard.leftover ? CLOSEST : `${total} ${total === 1 ? "item" : "items"}`;
-  const also = alsoAsked(heard.unlisted);
-  const closest = Boolean(heard.leftover);
-  const shownRows = searching ? [...matches, ...elsewhere, ...near] : [];
+  const closest = !heard.exact?.length;
+  const lines = alsoAsked(heard);
+  // Nothing they typed has a row, and one or two of these are close to it.
+  const onlyNear = all && Boolean(heard.unlisted?.length);
+  const found = onlyNear ? lines.shift()! : closest ? CLOSEST : `${total} ${total === 1 ? "item" : "items"}${heard.leftover ? `. ${AS_TYPED}` : ""}`;
+  const also = lines.join(" ");
+  const shownRows = searching && !empty ? [...matches, ...elsewhere, ...near] : [];
   const askTyped = () => ask({ typed });
   const call = (
     <a href={tel(CONTACT.phone)} className="text-link">
@@ -299,14 +329,21 @@ export default function List() {
               ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
               : ""
             : empty
-              ? missed(heard.kind)
+              ? waits
+                ? UNSURE
+                : missed(heard.kind)
               : `${found} ${also}`.trim()}
         </p>
         {searching ? (
           <>
-            {empty && <Miss kind={heard.kind} typed={typed} call={call} onAsk={askTyped} />}
-            {!empty && <h2 className={heard.leftover ? "found is-said" : "found"}>{found}</h2>}
-            {!empty && also && <p className="also">{also}</p>}
+            {empty && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits ? () => setShown(reading) : undefined} />}
+            {!empty && <h2 className={heard.leftover || closest ? "found is-said" : "found"}>{found}</h2>}
+            {!empty &&
+              lines.map((line) => (
+                <p key={line} className="also">
+                  {line}
+                </p>
+              ))}
             {!empty && askFirst && (
               <div className="none-ask ask-first">
                 <button type="button" className="button" onClick={askTyped}>
@@ -315,22 +352,22 @@ export default function List() {
                 {call}
               </div>
             )}
-            {matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
-            {matches.length > 0 && <Rows items={matches} typed={typed} closest={closest} />}
-            {elsewhere.length > 0 && picked && (
+            {!empty && matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
+            {!empty && matches.length > 0 && <Rows items={matches} typed={typed} closest={closest} />}
+            {!empty && elsewhere.length > 0 && picked && (
               <section aria-labelledby="elsewhere">
                 <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : "Found elsewhere on the list"}</h3>
                 <Rows items={elsewhere} typed={typed} closest={closest} />
               </section>
             )}
-            {near.length > 0 && all && <Rows items={near} typed={typed} closest />}
-            {near.length > 0 && !all && (
+            {!empty && near.length > 0 && all && !onlyNear && <Rows items={near} typed={typed} closest />}
+            {!empty && near.length > 0 && (!all || onlyNear) && (
               <section aria-labelledby="near">
                 <h3 id="near">Not the same, but close</h3>
                 <Rows items={near} typed={typed} closest />
               </section>
             )}
-            <NoSize items={shownRows} />
+            {!empty && <NoSize items={shownRows} />}
             {!empty && !askFirst && (
               <p className="not-it">
                 Something else?{" "}

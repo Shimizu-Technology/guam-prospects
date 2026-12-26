@@ -87,7 +87,7 @@ export default function Home() {
       <section className="by-can" aria-labelledby="by-can">
         <div className="by-can-text">
           <h2 id="by-can">Cans by the case.</h2>
-          <p>Public supply records list these three in cases of six 10 lb. cans.</p>
+          <p>Public supply records list these three as 10 lb. size cans, 6 per case.</p>
           <Link to={`/${SLUG}/list?group=canned`} className="text-link">
             See all {ITEMS.filter((it) => it.group === "canned").length} canned goods
           </Link>
@@ -107,7 +107,6 @@ export default function Home() {
               See where the food comes from
             </Link>
           </div>
-          <Art desktop="desktop-bacon" sizes="(min-width: 1000px) 50vw, 100vw" className="cold-food" />
         </div>
       </section>
     </Page>

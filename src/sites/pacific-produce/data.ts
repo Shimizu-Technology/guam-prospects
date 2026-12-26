@@ -42,7 +42,7 @@ export const GROUPS: Group[] = [
   { id: "vegetable", name: "Vegetables", short: "Vegetables", noun: "vegetables", art: "tomatoes-wide" },
   { id: "fruit", name: "Fresh fruit", short: "Fruit", noun: "fruits", art: "grapes" },
   { id: "starch", name: "Rice, pasta and oatmeal", short: "Rice, pasta", noun: "rice, pasta and oatmeal items", art: "macaroni-wide" },
-  { id: "canned", name: "Canned goods", short: "Canned", noun: "canned goods", art: "chili" },
+  { id: "canned", name: "Canned goods", short: "Canned", noun: "canned goods", art: "origin-cans-phone" },
   { id: "pantry", name: "Pantry and snacks", short: "Pantry", noun: "pantry items and snacks", art: "popcorn" },
 ];
 
