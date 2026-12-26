@@ -147,19 +147,9 @@ export function CakeToday() {
         {holiday ? `${holidayNote(day, now.today)}, so call${shut ? " after 6 am" : ""} to check they’re open. ` : near !== null ? `${holidayNote(near, now.today)}, so call to check pickup days. ` : early ? "The shop opens at 6 am. " : ""}
         Most flavors are ready made as <span className="cb-nowrap">9-inch</span> rounds. Pick one out and they can write on it.{!holiday && " Cupcakes and jelly rolls are in the shop too."}
       </p>
-      <div className="cb-act cb-act-pair">
-        {!shut && (
-          <a className="cb-button" href={`tel:${CALL.tel}`}>
-            Call {CALL.label}
-          </a>
-        )}
-        <button type="button" className={shut ? "cb-button" : "cb-button cb-button-line"} onClick={() => ask({ kind: "item", item: customCake })}>
-          Ask about a custom cake
-        </button>
-      </div>
       <button
         type="button"
-        className="cb-textlink cb-find"
+        className="cb-find"
         onClick={() => {
           const box = document.getElementById(SEARCH_ID);
           box?.closest(".cb-search")?.previousElementSibling?.scrollIntoView();
@@ -169,6 +159,16 @@ export function CakeToday() {
         <Search size={20} aria-hidden="true" />
         Find a flavor
       </button>
+      <div className="cb-act cb-act-pair">
+        {!shut && (
+          <a className="cb-button" href={`tel:${CALL.tel}`}>
+            Call {CALL.label}
+          </a>
+        )}
+        <button type="button" className={shut ? "cb-button" : "cb-textlink"} onClick={() => ask({ kind: "item", item: customCake })}>
+          Ask about a custom cake
+        </button>
+      </div>
     </>
   );
 }

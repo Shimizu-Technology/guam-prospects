@@ -99,7 +99,7 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
     );
   }
   return (
-    <section className="cb-group" data-drawn={lead || undefined} data-photo={(tucked && group.photo) || undefined}>
+    <section className="cb-group" data-drawn={lead || undefined} data-feature={group.items.every(({ days }) => days) || undefined} data-photo={(tucked && group.photo) || undefined}>
       <div className="cb-group-head">
         <h2>{group.title}</h2>
         {group.note && (
@@ -159,6 +159,8 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
   const { rows, heading, note, serves, regular, only } = find(page, words, now);
+  // Under a list from the menu, the note is about everything that isn't on it.
+  const after = only && rows.length > 0 && !!note;
   const others = words && !only ? (Object.keys(pages) as Page[]).filter((key) => key !== page).map((key) => ({ key, hits: find(key, words, now) })).filter(({ hits }) => hits.count > 0 && !hits.only) : [];
   const jumps: [string, string][] =
     bands[page].length > 1 ? bands[page].flatMap((b): [string, string][] => [...(b.label ? ([[b.id, b.label]] as [string, string][]) : []), ...(b.then && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
@@ -228,7 +230,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         <div className="cb-wrap">
           <div className="cb-search-box">
             <Search size={20} aria-hidden="true" />
-            <input ref={input} id={SEARCH_ID} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} onBlur={save} />
+            <input ref={input} id={SEARCH_ID} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && onPhone.now() && e.currentTarget.blur()} />
             {query && (
               <button type="button" onClick={clear} aria-label="Clear search">
                 <X size={20} aria-hidden="true" />
@@ -240,7 +242,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
       <p className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
         {words ? (rows.length === 0 && others.length > 0 && !note ? `Closest matches for “${words}”` : heading) : "Pick an item to ask about it."}
       </p>
-      {words && note && <p className="cb-wrap cb-note">{note}</p>}
+      {words && note && !after && <p className="cb-wrap cb-note">{note}</p>}
       {!words &&
         bands[page].map((band) => (
           <Fragment key={band.id}>
@@ -285,6 +287,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
               <Row key={item.id} item={item} detail={item.about} />
             ))}
           </ul>
+          {after && <p className="cb-note">{note}</p>}
         </div>
       )}
       {words && (

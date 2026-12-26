@@ -214,10 +214,10 @@
       column-gap: 32px;
       align-items: start;
     }
-    .kit-panel form .kit-rows {
+    .kit-panel form > .cb-facts {
       grid-row: 1 / span 20;
     }
-    .kit-panel form > :not(.kit-rows) {
+    .kit-panel form > :not(.cb-facts) {
       grid-column: 2;
     }
   }
@@ -450,6 +450,22 @@
       gap: 12px;
     }
   }
+  /* It looks like the search box it opens. */
+  .cb-find {
+    display: flex;
+    width: 100%;
+    max-width: 34rem;
+    height: 52px;
+    align-items: center;
+    gap: 12px;
+    padding-inline: 16px;
+    border: 2px solid var(--crown);
+    border-radius: 3px;
+    background: var(--sign);
+    font: 500 1.125rem/1 var(--d-font-sans);
+    text-align: left;
+    cursor: pointer;
+  }
   .cb-act-pair .cb-button {
     padding-inline: clamp(12px, 1.6vw, 26px);
   }
@@ -466,45 +482,6 @@
     --at: calc(var(--knob) / 2 + var(--run) * var(--cb-at));
     font-size: 1rem;
     line-height: 1.25;
-  }
-  .cb-rail-top {
-    display: flex;
-    min-height: 44px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-  .cb-rail-top > .cb-textlink {
-    flex: none;
-  }
-  /* Two tabs of one switch. The padding makes each 44px tall without looking it. */
-  .cb-switch {
-    display: flex;
-    margin-left: -1px;
-  }
-  .cb-switch button {
-    min-height: 44px;
-    padding-block: 4px;
-    cursor: pointer;
-  }
-  .cb-switch span {
-    display: block;
-    padding: 7px 11px 8px;
-    border: 1.5px solid var(--crown);
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .cb-switch button:first-child span {
-    border-radius: 3px 0 0 3px;
-  }
-  .cb-switch button:last-child span {
-    margin-left: -1.5px;
-    border-radius: 0 3px 3px 0;
-  }
-  .cb-switch [aria-pressed="true"] span {
-    background: var(--crown);
-    color: #fffaea;
   }
   .cb-rail-days {
     display: grid;
@@ -637,15 +614,6 @@
   .cb-rail-hours span:nth-child(3) {
     right: 0;
   }
-  @media (max-width: 359px) {
-    .cb-rail-top {
-      font-size: 0.875rem;
-    }
-    .cb-switch span {
-      padding-inline: 7px;
-    }
-  }
-
   /* ---------- The window: breads on shelves ---------- */
   .cb-window {
     background:
@@ -841,6 +809,7 @@
   }
   @media (max-width: 699px) {
     .cb-box .cb-photo,
+    .cb-shop .cb-photo,
     .cb-cake-today .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
     }
@@ -901,7 +870,13 @@
   }
   .cb-shop {
     background: var(--wall);
-    padding-block: var(--cb-pad);
+    padding-block: 0 var(--cb-pad);
+  }
+  .cb-shop .cb-photo img,
+  .cb-shop .cb-photo-later {
+    aspect-ratio: 1.75;
+    object-fit: cover;
+    object-position: 50% 100%;
   }
 
   /* ---------- Bread for a kitchen ---------- */
@@ -1119,6 +1094,25 @@
     padding-block: 14px 0;
     color: var(--quiet);
   }
+  /* With no rows to count, this line is the answer. */
+  .cb-count[data-answer] {
+    max-width: calc(40rem + 2 * var(--cb-gutter));
+    margin-inline: 0;
+    color: var(--ink);
+    font: 700 1.5rem/1.2 var(--d-font-display);
+    text-wrap: balance;
+  }
+  .cb-count:not([data-answer]) + .cb-note {
+    padding-top: 6px;
+  }
+  .cb-note {
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+  .cb-count[data-answer] + .cb-note {
+    padding-top: 8px;
+    font-weight: 400;
+  }
   .cb-band {
     --cb-rule: rgb(17 71 52 / 0.3);
     padding-block: 40px;
@@ -1211,7 +1205,7 @@
     }
   }
   .cb-group li button,
-  :is(.cb-results, .cb-more-results) li button {
+  .cb-results li button {
     display: flex;
     width: 100%;
     min-height: 52px;
@@ -1223,7 +1217,7 @@
     cursor: pointer;
   }
   .cb-group li svg,
-  :is(.cb-results, .cb-more-results) li svg {
+  .cb-results li svg {
     flex: none;
     opacity: 0.7;
   }
@@ -1237,6 +1231,31 @@
   .cb-item-more {
     font-size: 1rem;
     line-height: 1.3;
+  }
+  /* The ones people come for stand out. The rest, and every note, step back. */
+  .cb-group li[data-known] .cb-item-name {
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+  }
+  .cb-group .cb-item-more {
+    font-size: 0.9375rem;
+    opacity: 0.82;
+  }
+  .cb-group li[data-known] button {
+    padding-block: 12px;
+  }
+  .cb-choices {
+    display: grid;
+    gap: 14px;
+    margin: 22px 0 0;
+  }
+  .cb-choices dt {
+    font: 700 1.3rem/1.1 var(--d-font-display);
+  }
+  .cb-choices dd {
+    margin: 4px 0 0;
+    line-height: 1.4;
   }
   .cb-item-art {
     flex: none;
@@ -1264,6 +1283,9 @@
   .cb-results {
     padding-block: 18px 0;
   }
+  .cb-results .cb-note {
+    padding-top: 16px;
+  }
   .cb-empty {
     display: grid;
     justify-items: start;
@@ -1286,28 +1308,8 @@
     gap: 14px 26px;
   }
 
-  .cb-trade,
   .cb-serves {
     padding-top: 12px;
-  }
-  /* An answer they've already published, ahead of anything to pick. */
-  .cb-tell {
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    padding-top: 14px;
-  }
-  .cb-tell h2 {
-    font-size: 1.9rem;
-  }
-  .cb-tell p {
-    max-width: 38rem;
-  }
-  .cb-tell .cb-act {
-    margin-top: 4px;
-  }
-  .cb-tell + .cb-empty {
-    padding-top: 16px;
   }
   /* On a phone these lists are a name and a count until they're opened. */
   .cb-fold h2 button {
@@ -1341,15 +1343,6 @@
   .cb-band:has(> .cb-wrap > .cb-fold) .cb-band-photo {
     margin: -14px 0 14px;
   }
-  .cb-more-results {
-    width: 100%;
-    margin-top: 14px;
-  }
-  .cb-more-results h2 {
-    margin-bottom: 12px;
-    font-size: 1.5rem;
-  }
-
   /* Art waits for the first paint. Until then the browser would draw an empty box. */
   .cb-loaves-out img:not([src]),
   .cb-shelf img:not([src]) {
@@ -1360,6 +1353,44 @@
   /* A field reached by Tab, or by a missed answer, brings its label clear of the title. */
   .kit-panel-body {
     scroll-padding: 48px 0 24px;
+  }
+  .cb-moved p + p {
+    margin-top: 6px;
+  }
+  .cb-terms-fold {
+    margin: -6px 0 14px;
+    border-bottom: 1px solid var(--k-line);
+  }
+  .cb-terms-fold[open] {
+    border-bottom: 0;
+  }
+  .cb-terms-fold .kit-rows {
+    margin-bottom: 0;
+  }
+  .cb-terms-fold summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .cb-terms-fold summary::-webkit-details-marker {
+    display: none;
+  }
+  .cb-terms-fold summary::after {
+    width: 9px;
+    height: 9px;
+    margin: -5px 4px 0 auto;
+    border: solid var(--crown);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    content: "";
+  }
+  .cb-terms-fold[open] summary::after {
+    margin-top: 5px;
+    rotate: 225deg;
   }
   .cb-moved {
     margin: 0 0 12px;
@@ -1648,7 +1679,7 @@
 
   @media (max-width: 479px) {
     /* The address needs the whole line. */
-    .kit-rows > div:last-child {
+    .cb-facts > .kit-rows > div:last-child {
       grid-template-columns: 1fr;
       gap: 0;
     }
@@ -1682,10 +1713,6 @@
     .cb-act .cb-textlink {
       margin: 0;
     }
-    .cb-rail-top {
-      justify-content: flex-start;
-      gap: 18px;
-    }
     .cb-shelf {
       grid-template-columns: repeat(4, minmax(0, 1fr));
       margin-inline: 0;
@@ -1697,8 +1724,24 @@
       gap: 48px;
       align-items: end;
     }
+    .cb-shop {
+      padding-bottom: 0;
+    }
     .cb-shop-grid {
-      align-items: start;
+      align-items: center;
+    }
+    /* The building stands to the edge of the page, on the footer's stripes. */
+    .cb-shop .cb-photo {
+      margin-left: calc(-1 * max(var(--cb-gutter), (100vw - 1240px) / 2));
+    }
+    .cb-shop-grid > div {
+      padding-block: 48px;
+    }
+    .cb-shop-grid .cb-photo {
+      align-self: stretch;
+    }
+    .cb-shop-grid .cb-photo img {
+      height: 100%;
     }
     .cb-box-grid {
       align-items: center;
@@ -1825,6 +1868,34 @@
     }
     .cb-group-pair .cb-rows {
       columns: 1;
+    }
+    /* Two rows as tall as the photo beside them. */
+    .cb-group[data-feature] .cb-rows {
+      display: grid;
+      height: 100%;
+      grid-auto-rows: 1fr;
+    }
+    .cb-group[data-feature] .cb-group-pair {
+      align-items: stretch;
+    }
+    .cb-group[data-feature] li button {
+      height: 100%;
+    }
+    .cb-group[data-feature] li .cb-item {
+      gap: 8px;
+    }
+    .cb-group[data-feature] li .cb-item-name {
+      font-size: clamp(2rem, 3.4vw, 2.8rem);
+      line-height: 1;
+    }
+    .cb-group[data-feature] .cb-item-more {
+      font-size: 1.125rem;
+      opacity: 1;
+    }
+    .cb-choices {
+      grid-column: -2 / -1;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
     }
     .cb-group .cb-photo img {
       aspect-ratio: 5 / 4;
@@ -1953,9 +2024,29 @@
     .cb-numbers-grid > div:last-child {
       grid-column: 1 / -1;
     }
+    /* The headline takes the row, and the photo stands beside the address. */
     .cb-visit {
-      grid-template-columns: 1fr 1fr;
-      gap: 36px;
+      grid-template-columns: 1fr 1.25fr;
+      grid-template-rows: auto auto 1fr;
+      gap: 24px 36px;
+      align-items: start;
+      padding-bottom: 60px;
+    }
+    .cb-visit .cb-photo img {
+      aspect-ratio: 1.7;
+    }
+    .cb-visit-text {
+      display: contents;
+    }
+    .cb-visit h1 {
+      grid-column: 1 / -1;
+    }
+    .cb-visit .cb-button {
+      grid-area: 3 / 1;
+      justify-self: start;
+    }
+    .cb-visit .cb-photo {
+      grid-area: 2 / 2 / span 2;
     }
     .cb-ticket > span {
       padding-inline: 6px;
@@ -2023,8 +2114,8 @@
     .cb-intro-cakes p {
       max-width: 44em;
     }
-    .cb-intro-cakes .cb-act {
-      margin-top: 2px;
+    .cb-intro-cakes .cb-find {
+      max-width: 26rem;
     }
     .cb-intro-cakes .cb-lead {
       min-height: 0;
@@ -2107,8 +2198,18 @@
     }
     .cb-shelf-row {
       display: grid;
-      grid-template-columns: 270px 1fr;
-      gap: 48px;
+      grid-template-columns: 250px 1fr;
+      gap: 40px;
+    }
+    /* Shoulder to shoulder, the way loaves stand on a shelf. */
+    .cb-bread {
+      width: 108%;
+      max-width: 290px;
+      margin-inline: -4%;
+    }
+    .cb-box-grid h2 {
+      font-size: clamp(3.2rem, 5vw, 4.4rem);
+      line-height: 0.98;
     }
     .cb-shelf-head h2 {
       font-size: clamp(2.3rem, 3.3vw, 2.7rem);

@@ -218,6 +218,7 @@ export const custom: Item = {
   lead: null,
   page: "cakes",
   custom: true,
+  known: true,
   tags: "cake party",
   also:
     "custom customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +

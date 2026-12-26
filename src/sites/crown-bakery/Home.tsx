@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { Link } from "react-router";
+import { ShopArt } from "./Awning";
 import { BreadArt } from "./BreadArt";
 import { CakeTop } from "./CakeTop";
 import { WeekStrip } from "./DonutWeek";
@@ -119,15 +120,6 @@ function DayRail() {
         <span>2 pm cutoff</span>
         <span>8 pm</span>
       </div>
-      <p className="cb-rail-try">
-        {trial ? (
-          <button type="button" className="cb-textlink" onClick={() => setTrial(null)}>
-            Back to now
-          </button>
-        ) : (
-          "Slide it to try another time."
-        )}
-      </p>
       <p className="cb-sr" role="status">
         {trial && shown !== now ? `${says} ${when}` : ""}
       </p>
@@ -221,9 +213,22 @@ export function Home() {
                     See the breads
                   </Link>
                 )}
-                <Jump className="cb-textlink" to="kitchen">
-                  Buying for a kitchen?
-                </Jump>
+                {trial === null ? (
+                  <Jump className="cb-textlink" to="kitchen">
+                    Buying for a kitchen?
+                  </Jump>
+                ) : (
+                  <button
+                    type="button"
+                    className="cb-textlink"
+                    onClick={() => {
+                      setTrial(null);
+                      zone.current?.querySelector<HTMLElement>(".cb-rail input")?.focus({ preventScroll: true });
+                    }}
+                  >
+                    Back to now
+                  </button>
+                )}
               </div>
             </div>
             <DayRail />
@@ -321,8 +326,9 @@ export function Home() {
 
       <section className="cb-shop">
         <div className="cb-wrap cb-shop-grid">
-          <h2>In Barrigada since 1972.</h2>
+          <Photo later name="shop" alt="Crown Bakery’s two-story building in Barrigada, with its green and cream striped awning" sizes="(max-width: 699px) 100vw, 600px" fallback={<ShopArt />} />
           <div>
+            <h2>In Barrigada since 1972.</h2>
             <p>
               {site.contact.street}, at the Barrigada <span className="cb-nowrap">Tri-Intersection</span>. {site.contact.landmarks}.
             </p>

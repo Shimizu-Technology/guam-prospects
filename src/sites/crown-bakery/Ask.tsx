@@ -37,6 +37,14 @@ function draftKey(about: Asking): string {
   return JSON.stringify([about.kind, thing, (about.kind === "search" ? about.words : (about.typed ?? "")).trim().toLowerCase()]);
 }
 
+/** A field the sheet's heading would cut through is brought down to start just under it. */
+function clearHeading(form: HTMLFormElement | null) {
+  const dialog = form?.closest("[role=dialog]");
+  const edge = dialog?.querySelector("h2")?.parentElement?.getBoundingClientRect().bottom ?? 0;
+  const cut = [...(form?.querySelectorAll(".kit-field, .cb-check") ?? [])].map((field) => field.getBoundingClientRect()).find((field) => field.top < edge && field.bottom > edge);
+  for (let up = form?.parentElement; cut && up; up = up === dialog ? null : up.parentElement) up.scrollTop -= edge - cut.top + 8;
+}
+
 /** One question about one thing, with a call link beside it. It shows a preview; nothing is sent. */
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now } = useShop();
@@ -74,11 +82,9 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
       if (editing.current) form.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
       else {
         previewButton.current?.focus();
-        // A field the heading would cut through starts just under it.
-        const dialog = form.current?.closest("[role=dialog]");
-        const edge = dialog?.querySelector("h2")?.parentElement?.getBoundingClientRect().bottom ?? 0;
-        const cut = [...(form.current?.querySelectorAll(".kit-field, .cb-check") ?? [])].map((field) => field.getBoundingClientRect()).find((field) => field.top < edge && field.bottom > edge);
-        for (let up = form.current?.parentElement; cut && up; up = up === dialog ? null : up.parentElement) up.scrollTop -= edge - cut.top + 8;
+        clearHeading(form.current);
+        // Safari scrolls to the button a frame later.
+        requestAnimationFrame(() => clearHeading(form.current));
       }
       editing.current = false;
       return;
@@ -164,27 +170,29 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
         </div>
       ) : (
         <form ref={form} onSubmit={submit}>
-          <dl className="kit-rows">
-            {[...rows, ["Goes to", to] as [string, string]].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {terms && (
-            <details className="cb-terms-fold">
-              <summary>{terms[0]![0] === "Photo" ? "Photo, delivery and deposit" : "Notice, photo, delivery and deposit"}</summary>
-              <dl className="kit-rows">
-                {terms.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          )}
+          <div className="cb-facts">
+            <dl className="kit-rows">
+              {[...rows, ["Goes to", to] as [string, string]].map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            {terms && (
+              <details className="cb-terms-fold">
+                <summary>{terms[0]![0] === "Photo" ? "Photo, delivery and deposit" : "Notice, photo, delivery and deposit"}</summary>
+                <dl className="kit-rows">
+                  {terms.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            )}
+          </div>
           {!when && beside}
           {pickup && (cake?.size || cake?.flavor) ? (
             <div className="cb-pair">
