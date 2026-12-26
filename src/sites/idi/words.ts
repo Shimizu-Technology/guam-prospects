@@ -27,8 +27,10 @@ export const SAME: Record<string, string> = {
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
 export const PAIRS: [RegExp, string][] = [
   [/\b(do|did|are|is|will|can) (you|they|we) not (?=(?:have|carry|sell|stock|offer|open|get|deliver|ship)\b)/g, "$1 $2 "],
+  [/\bif (you|u|yall|they) (?:dont|do not) (?=(?:have|carry|sell|stock|got)\b)/g, "if $1 "],
   // Run out, so they want more.
-  [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) ((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
+  [/\bno more ((?:[a-z]+ ){1,4}?)(?:on|in|at) (?:my|the|our) (?:shelf|shelves|freezer|cooler|store|shop|kitchen|rack|stockroom)\b/g, "$1"],
+  [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) (?!(?:room|space|use|time|need|money|budget)\b)((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
   [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],
   [/\b(?:(?:we|i|weve|ive) (?:have |ve )?)?already (?:have|got|had|bought|ordered) (?:(?:the|my|our|some|enough|all) )*/g, "without "],
   [/\bwith the exception of\b/g, "except"],
@@ -41,8 +43,8 @@ export const PAIRS: [RegExp, string][] = [
   [/\bproof\b(?= (?:and|or|them|it|time|times|box|the|at|overnight|before)\b)/g, "proofed"],
   // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
   [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
-  [/\b(?:replace|swap|switch|trade)(?: out)? (?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
-  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
+  [/\b(?:replace|swap|switch|trade)(?: out)? (?!(?:us|me|over|back)\b)(?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
+  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! [\ue000-\uf8ff]| (?:a|an|one|two|three|four|five|half) | off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
   // "Danish that isn't raisin", "bagels that aren't blueberry".
   [/\b(?:that|which) (?:isnt|arent|is not|are not|dont have|doesnt have)\b/g, "without"],
@@ -68,6 +70,7 @@ export const PAIRS: [RegExp, string][] = [
   // What the bread is for.
   [/\b(?:grilled cheese|cheese ?steaks?|(?:ham|egg|bacon) (?:and|n) cheese|peanut butter (?:and |n )?(?:jelly|jam)|pb ?(?:and )?j)s?(?: (?:sandwich(?:es)?|sandos?))?\b/g, "sandwiches"],
   [/\bpancake (?=(?:breakfast|supper|social)s?\b)/g, ""],
+  [/\bstrictly (?!no|zero)/g, "only "],
   // Wishes about the order. They never rule an item out.
   [/\b(?:no|not|without|except|minus) (?:(?:a|an|any|the|your|for) )*(?:pric(?:e|es|ing)|quotes?|deliver(?:y|ies)|deliver(?:ed)?|shipping|invoices?|receipts?|rush|hurry|substitut\w*|subs|back ?orders?|deposits?|minimums?|contracts?)\b(?! ?(?:sheets?|lists?)\b)/g, "pls"],
   [/\bnew york\b/g, "newyork"],

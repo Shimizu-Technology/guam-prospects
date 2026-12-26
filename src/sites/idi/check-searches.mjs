@@ -208,6 +208,22 @@ RULE.forEach(([x, a], i) =>
   }),
 );
 
+/* What's behind "Show what we matched" is only the items that read plainly on their own, and "only" covers the whole order */
+const shownOf = (typed) => {
+  const f = find(typed);
+  const at = f.unsure ? f.offer : f;
+  return at ? [...at.matches, ...at.closest].map((b) => b.name) : [];
+};
+for (const [typed, has, hasnt] of [
+  ["bagels only, scones can wait", "Plain bagel", "scone"], ["muffins, scones on hold", "Chocolate muffin", "scone"], ["muffins. cancel that", "", "muffin"], ["we still have bagels, need muffins", "Blueberry muffin", "bagel"],
+  ["bagels were moldy, need muffins", "Blueberry muffin", "bagel"], ["the danish got squished, send bagels", "Plain bagel", "danish"], ["the cookies reek", "", "cookie"],
+  ["Tastykake, powdered only", "Powdered mini donuts", "frosted"], ["bagels, just plain", "Plain bagel", "blueberry"], ["strictly blueberry, bagels", "Blueberry bagel", "plain"], ["2 cs bagels, 3 cs muffins, blueberry only", "Blueberry muffin", "chocolate"],
+  ["bagels, plain and everything only", "Everything bagel", "blueberry"], ["donuts, tastykake only, powdered", "Powdered mini donuts", "crunch"], ["bagels, muffins, no batter, blueberry only", "Blueberry bagel", "batter"], ["bagels, plain only, muffins can walk", "", "blueberry"],
+]) {
+  const got = shownOf(typed);
+  if ((has && !got.includes(has)) || got.some((n) => n.toLowerCase().includes(hasnt))) failures["ruled out"].push(`“${typed}” can show ${got.join("; ") || "nothing"}`);
+}
+
 const named = (re) => (x) => re.test(`${x.name} ${x.brand}`);
 const GROUPS = {
   fruit: named(/blueberry|banana|apple|raisin/i), fruits: named(/blueberry|banana|apple|raisin/i), berries: named(/blueberry/i), berry: named(/blueberry/i), cheese: named(/cheese/i), chocolate: named(/choc|fudge|oreo|brownie/i),

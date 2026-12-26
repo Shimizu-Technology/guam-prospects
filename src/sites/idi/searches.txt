@@ -951,7 +951,7 @@ cookies, no bagels, muffins and scones | *cookies | Oreo cookie cheesecake |
 no bagels, muffins please | *muffins | *batters |
 no raisin, muffins | *muffins | *batters |
 no wonder, tastykake please | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
-bread, no wonder, nature's own, just le chef | Sandwich ciabatta square; Plain bagel … 34 |  |
+bread, no wonder, nature's own, just le chef | Sandwich ciabatta square |  |
 hot dog buns, no wonder, bagels | *bagels |  |
 bagels no plain, blueberry or everything for me |  |  | can’t tell
 
@@ -1321,17 +1321,17 @@ can i open an account |  |  | show join
 no fruit |  |  | can’t tell
 no dessert |  |  | can’t tell
 bagels, dont need price | *bagels |  |
-bagels, any of them really, except those with blueberry |  | Plain bagel; Everything bagel |
+bagels, any of them really, except those with blueberry |  | Plain bagel; Everything bagel | asks first
 we can live without the raisin snails, send danish | Apple danish; Bear claw danish |  |
 hold off on batter this time but we need muffins | *muffins |  |
 muffins yes but the banana nut one can stay home |  | Banana nut muffin; Banana nut muffin batter | asks first
 croissants, all but the almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
 please dont bother with donuts, cookies only |  |  | can’t tell
 you don't have to add the cheesecake, brownies are enough | Fudge nut brownie |  | asks first
-don't send the blueberry one, plain bagels are fine | Plain bagel |  | asks first
+don't send the blueberry one, plain bagels are fine | Plain bagel |  |
 scones, not the chocolate one | Blueberry scone |  |
 buns but not the hot dog ones | Hamburger buns |  |
-no need for wonder, nature's own is fine | Honey wheat loaf; Butterbread loaf |  | asks first
+no need for wonder, nature's own is fine | Honey wheat loaf; Butterbread loaf |  |
 tastykake donuts, never mind the powdered |  |  | can’t tell
 cookies - hold peanut butter |  |  | can’t tell
 we stopped carrying svenhards, what other pastries |  |  | can’t tell
@@ -1468,3 +1468,36 @@ snack bar |  | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast cla
 snack bars |  | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Pink snowball; Breakfast claw; Crunch mini donuts | snack sheet
 snacks for our snack bar |  | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Pink snowball; Breakfast claw; Crunch mini donuts | snack sheet
 muffins for our bakery | *muffins | *batters |
+
+Tastykake, powdered only | Powdered mini donuts |  |
+bagels, plain only | Plain bagel |  |
+bagels, just plain | Plain bagel |  |
+strictly plain, bagels | Plain bagel |  |
+bagels, strictly blueberry | Blueberry bagel |  |
+2 cs bagels, 3 cs muffins, blueberry only | Blueberry bagel; Blueberry muffin | Blueberry muffin batter |
+bagels, plain and everything only | Plain bagel; Everything bagel |  |
+only blueberry please, muffins and scones | Blueberry muffin; Blueberry scone | Blueberry muffin batter |
+pastries, danish only | Apple danish; Bear claw danish |  |
+bread, wonder only | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+donuts, tastykake only, powdered | Powdered mini donuts |  |
+bagels only, croissants | Plain bagel; Everything bagel; Blueberry bagel; Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+chocolate muffins, butter croissants, 3 cases plain bagels only | Chocolate muffin; Butter croissant; Plain bagel | Double chocolate chip muffin batter |
+just a quick one, 1 case apple danish | Apple danish |  |
+just muffins please, chocolate and banana |  | Chocolate muffin; Double chocolate chip muffin batter; Banana nut muffin; Banana nut muffin batter |
+bagels, 2 cases only | *bagels |  |
+wonder, hot dog buns only | Hot dog buns |  |
+bagels, muffins, no batter, blueberry only | Blueberry bagel; Blueberry muffin |  |
+croissants, only butter | Butter croissant |  |
+croissants, 3 cases, butter only | Butter croissant |  |
+bagels only, scones can wait | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  | asks first
+bagels, scones on hold | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  | asks first
+muffins. cancel that |  |  | can’t tell
+bagels were moldy, need muffins | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin | *batters | asks first
+we still have bagels, need muffins | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin | *batters | asks first
+bagels other than plain and everything | Blueberry bagel |  |
+muffins yes but the banana nut one can stay home |  | Banana nut muffin; Banana nut muffin batter | asks first
+croissants for my cousin's shindig | *croissants | *croissant doughs |
+cookies all kinds, peanut butter is the exception | Peanut butter cookie |  | asks first
+ixnay on the muffins, scones instead | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone | *batters | asks first
+3 cases bagels, 2 cases danish, the danish got squished | Plain bagel; Everything bagel; Blueberry bagel; Apple danish; Bear claw danish |  | asks first
+the danish got squished, send bagels | Apple danish; Bear claw danish; Plain bagel; Everything bagel; Blueberry bagel |  | asks first

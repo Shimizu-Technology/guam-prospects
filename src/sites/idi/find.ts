@@ -1,6 +1,6 @@
 import { dietRequest, FOODS as KIT_FOODS, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { BREADS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
 import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, IMPLIES, KIN, KINDS, MAYBE, ON_LECHEF, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
@@ -81,6 +81,8 @@ const wordsOf = (text: string) =>
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|\s)-(?=[a-z]{3}|le )/g, "$1without ")
       .replace(/\bn0(?= )/g, "no")
+      // "C&H" is somebody's brand, not two things.
+      .replace(/\b[a-z]&[a-z]\b/g, "otherbrand")
       .replace(/&|(?<=[a-z\])"]\s?)\+(?=\s?\S)/g, " and ")
       .replace(/(?<=\S)\s*[|•·→>]\s*(?=\S)/g, ", ")
       .replace(NEXT, "$1 ; ")
@@ -405,6 +407,7 @@ function parse(typed: string) {
     // What they asked for, without what they ruled out: "no cheese sheet" is never about the Cheese sheet.
     text: list.filter((w, i) => w !== ";" && marked(w) < 0 && !read_.has(i)).join(" "),
     parts: parts.filter((p) => p.length > 0),
+    joints: joints.filter((_, i) => (parts[i] ?? []).length > 0),
     bans: bans.filter((b) => b.tokens.length + b.sizes.length > 0),
     /** They said "no" to something this didn't understand. */
     unread:
@@ -557,12 +560,14 @@ const uniq = (list: Known[]) => [...new Set(list)].map((k) => k.bread);
  * A "no" by itself, before the first item or after the last, is about all of it.
  */
 const wanted = (text: string) => parse(text).parts.flat().filter((t) => !t.not && t.means.length > 0).length;
-function chunks(typed: string): string[] {
-  // "Croissants, no blueberry 1 case bagels": the "no" ends where the next amount starts.
-  const pieces = splitOrder(typed, { names: NAMES }).flatMap((piece) => {
+/** The order's items. "Croissants, no blueberry 1 case bagels": the "no" ends where the next amount starts. */
+const items = (typed: string) =>
+  splitOrder(typed, { names: NAMES }).flatMap((piece) => {
     const [, no, next] = /^(\W*(?:no|not|without|w\/o|minus)\b\D*?)\s+(\d+ ?(?:x\b|cs|case|box|bag|pack|pkg|tray|dz|doz|lb|ea\b)\w*\b.*)$/is.exec(piece) ?? [];
     return no && next ? [no.replace(/[\s/|+&.,;-]+$/, ""), next] : [piece];
   });
+function chunks(typed: string): string[] {
+  const pieces = items(typed);
   if (pieces.length < 2) return [typed];
   const out: string[] = [];
   let at = 0;
@@ -617,7 +622,8 @@ function match(typed: string): Found {
   const nothing: Found = { typed, matches: [], all: false, several: false, closest: [], byName: false, maybe: [], need: true, missed: [] };
   const whole = parse(typed);
   if (browsing(whole)) return { ...nothing, need: false, browse: true, matches: BREADS };
-  const cut = whole.bans.length > 0 || whole.unread ? chunks(typed) : [typed];
+  // An "only" covers the whole request, so it's read in one piece.
+  const cut = (whole.bans.length > 0 || whole.unread) && !onlyThese(whole.parts, whole.joints) ? chunks(typed) : [typed];
   const each = cut.length > 1 ? cut.map(parse) : [whole];
   if (isNeed(typed, each.flatMap((p) => p.bans))) return nothing;
   // The last check: they said no to something, and this can't tell what. A question about hours or the office isn't about food.
@@ -640,7 +646,7 @@ function match(typed: string): Found {
 }
 
 /** Words this file has run together, and the lists of foods and breads it knows. Nothing here can turn a sentence around. */
-const OURS = new Set([PACK_WORD, ...VOCAB, ...Object.keys(SAME), ...FOODS.keys(), ...OTHER_BREADS, ...OTHER_BEFORE, ...OTHER_AFTER, ...DESCRIBE, ...CUTS, ...ABOUT_BREAD, ...SHEET_NAMES.map(([name]) => name), "freeze", "frozen", "specialty", "pkg", "pkgs", "pricesheet", "airflown", "otherroll", "bread", "bakery", "pastry"]);
+const OURS = new Set([PACK_WORD, "otherbrand", ...VOCAB, ...Object.keys(SAME), ...FOODS.keys(), ...OTHER_BREADS, ...OTHER_BEFORE, ...OTHER_AFTER, ...DESCRIBE, ...CUTS, ...ABOUT_BREAD, ...SHEET_NAMES.map(([name]) => name), "freeze", "frozen", "specialty", "pkg", "pkgs", "pricesheet", "airflown", "otherroll", "bread", "bakery", "pastry"]);
 const ours = (word: string) => OURS.has(word) || OURS.has(single(word));
 /** "Cinammon", "crosant": spelled as the list has it, before the kit asks whether each word is one it knows. */
 const spelled = (left: string) => left.replace(/[a-z]{6,}/g, (w) => (ours(w) || known(w) ? w : mean(w, false).means.join(" ") || w));
@@ -674,7 +680,7 @@ const namedBy = (b: Bread, tokens: Token[]) => {
 function lastCheck(typed: string, found: Found): Found {
   const shown = [...found.matches, ...found.closest];
   if (found.browse || shown.length === 0 || !NO_WORD.test(typed)) return found;
-  const pieces = splitOrder(typed, { names: NAMES }).flatMap((p) => p.split(CLAUSE)).filter((p) => /[a-z]/i.test(p));
+  const pieces = items(typed).flatMap((p) => p.split(CLAUSE)).filter((p) => /[a-z]/i.test(p));
   const no = pieces.filter((p) => NO_WORD.test(p) && NO_WORD.test(wordsOf(p).join(" ")) && saysNo(p, NAMES)).map((p) => names_(p.slice(p.search(NO_WORD))));
   const yes = pieces.filter((p) => !NO_WORD.test(p)).map(names_);
   // "Chocolate muffins, cookies with no chocolate chip": the muffin was asked for, and it isn't chocolate chip.
@@ -702,16 +708,23 @@ const aside = (piece: string, word: string) => {
  * "Cookies all kinds, peanut butter is the exception" offers the other cookies; "ixnay on the muffins" offers nothing.
  */
 function offer(typed: string): Found | undefined {
-  const odd: string[] = [];
+  const parts = splitOrder(typed, { names: NAMES });
+  const holds = (part: string) => names_(part).length > 0 || parse(part).measures.some((m) => LIST.some((k) => fits(k, m)));
+  // The kit's reading first: only the items of the order that are plain on their own.
+  const plain_ = partsToShow(parts, holds);
+  if (plain_.length === 0) return undefined;
+  const odd = parts.filter((p) => !plain_.includes(p) && holds(p));
   const fine: string[] = [];
-  for (const piece of typed.split(CLAUSE).filter((p) => /[a-z]/i.test(p))) (strange(parse(piece).left).every((w) => aside(piece, w)) ? fine : odd).push(piece);
+  for (const piece of plain_.flatMap((p) => p.split(CLAUSE)).filter((p) => /[a-z]/i.test(p))) (strange(parse(piece).left).every((w) => aside(piece, w)) ? fine : odd).push(piece);
   if (fine.length === 0 || (odd.length === 0 && strange(parse(typed).left).some((w) => !aside(typed, w)))) return undefined;
   // "Muffins and scones. The last one can walk the plank."
   if (odd.some((p) => names_(p).length === 0 && /\b(?:it|its|that|thats|this|them|they|those|these|ones?|all|both|none|everything|rest|last|first|other|same|latter|former)\b/i.test(p))) return undefined;
   const found = match(fine.join("; "));
   const out = odd.map(names_);
   const sizes = odd.flatMap((p) => parse(p).measures);
-  const keep = (list: Bread[]) => list.filter((b) => !sizes.some((m) => fits(LIST.find((k) => k.bread === b) as Known, m)) && !out.some((tokens) => namedBy(b, tokens) || tokens.some((t) => !t.means.some((m) => KIND_WORDS.has(m)) && says(LIST.find((k) => k.bread === b) as Known, t))));
+  const whole = parse(typed);
+  const only = onlyThese(whole.parts, whole.joints);
+  const keep = (list: Bread[]) => list.filter((b) => (!only || only.allows(LIST.find((k) => k.bread === b) as Known)) && !sizes.some((m) => fits(LIST.find((k) => k.bread === b) as Known, m)) && !out.some((tokens) => namedBy(b, tokens) || tokens.some((t) => !t.means.some((m) => KIND_WORDS.has(m)) && says(LIST.find((k) => k.bread === b) as Known, t))));
   const [matches, closest] = [keep(found.matches), keep(found.closest)];
   if (found.need || found.browse || matches.length + closest.length === 0) return undefined;
   return { ...found, typed, matches: [], closest: [...matches, ...closest], all: false, clear: false, missed: [] };
@@ -728,7 +741,7 @@ function search(typed: string): Found {
   if (found.need || found.browse || (!rows && !found.other)) return found;
   const whole = parse(typed);
   const left = (whole.bans.length > 0 ? chunks(typed).map((c) => parse(c).left) : [whole.left]).join(" ; ");
-  const words = strange(left);
+  const words = strange(/\?\s*$/.test(typed) ? `${left} ?` : left);
   if (/(?!\p{Script=Latin})\p{L}/u.test(typed.replace(ASKS_JA, ""))) words.push("");
   if (words.length === 0) return found;
   if (!rows) return { ...found, other: undefined };
@@ -845,12 +858,38 @@ const RAW = /dough|batter|^puff pastry/i;
 /** "Ready to eat muffins", "only baked croissants". Asking whether something comes baked isn't this, and neither is "unbaked". */
 const MADE = /\bready (?:to eat|made)\b|(?<!\b(?:not|un|half|par|be|or|is|are|it|they|get) )\bbaked\b(?! (?:or|from|by|in|at|off|here)\b)/;
 
-function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Parsed, all = false): Found {
+/**
+ * "Tastykake, powdered only": the "only" is about everything beside it, before or after, whatever the punctuation.
+ * Gives the rows it allows and the parts it's about, or nothing when it names a thing of its own ("bagels only, croissants").
+ */
+const ONLY = /^(?:only|just)$/;
+function onlyThese(parts: Token[][], joints: string[]): { allows: (k: Known) => boolean; rest: Token[][] } | undefined {
+  const named = parts.map((p) => p.filter((t) => t.means.length > 0 && !t.not));
+  const at = parts.findIndex((p, i) => p.some((t) => ONLY.test(t.word)) && (named[i] ?? []).length > 0);
+  if (at < 0 || parts.length < 2) return undefined;
+  // "Plain and everything only" is both of them.
+  const span = new Set([at]);
+  const narrow = (i: number) => (named[i] ?? []).length > 0 && !(named[i] ?? []).some((t) => t.means.some(isKindWord));
+  if (narrow(at)) {
+    for (let i = at; i > 0 && /^(?:and|or)$/.test(joints[i] ?? "") && narrow(i - 1); i -= 1) span.add(i - 1);
+    for (let i = at + 1; i < parts.length && /^(?:and|or)$/.test(joints[i] ?? "") && narrow(i); i += 1) span.add(i);
+  }
+  const allows = (k: Known) => [...span].some((i) => (named[i] ?? []).every((t) => has(k, t)));
+  const others = parts.filter((_, i) => !span.has(i));
+  const about = (p: Token[]) => p.filter((t) => t.means.length > 0 && !t.not);
+  if (!others.some((p) => about(p).length > 0 && LIST.some((k) => allows(k) && about(p).every((t) => has(k, t))))) return undefined;
+  // What's left has nothing for a part that no allowed row fits.
+  return { allows, rest: others.filter((p) => about(p).length === 0 || LIST.some((k) => allows(k) && about(p).every((t) => has(k, t)))) };
+}
+
+function lookUp(typed: string, { measures, text, parts: every, bans, loose, again, joints }: Parsed, all = false): Found {
+  const only = onlyThese(every, joints);
+  const parts = only ? only.rest : every;
   const tokens = parts.flat();
   const unmade = /\bunbaked\b|\bready to bake\b/.test(text);
   const made = MADE.test(text) && !tokens.some((t) => /^(?:dough|batter)/.test(t.word));
   const bounds = measures.filter((m) => m.limit);
-  const pool = LIST.filter((k) => !ruledOut(k, bans) && (all || !mayHave(k, bans)) && !(made && RAW.test(k.bread.name)) && !(unmade && !RAW.test(k.bread.name)) && bounds.every((m) => fits(k, m)));
+  const pool = LIST.filter((k) => (!only || only.allows(k)) && !ruledOut(k, bans) && (all || !mayHave(k, bans)) && !(made && RAW.test(k.bread.name)) && !(unmade && !RAW.test(k.bread.name)) && bounds.every((m) => fits(k, m)));
   const sizes = measures.filter((m) => m.type === "size");
   const amounts = measures.filter((m) => m.type === "amount");
   const numbers = measures.filter((m) => m.type === "number");
@@ -896,7 +935,7 @@ function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Pa
   const sheet = bans.some((ban) => ban.sheet === guess) ? undefined : guess;
   const doc = DOC.test(text);
   if ((sheet && doc) || both) [proper, rest] = [[], []];
-  const only = sheet !== undefined && doc && tokens.every((t) => FILLER.has(t.word) || /^(?:pricesheet|sheet|list)$/.test(single(t.word)) || SHEET_NAMES.some(([, re]) => re.test(t.word)));
+  const sheetOnly = sheet !== undefined && doc && tokens.every((t) => FILLER.has(t.word) || /^(?:pricesheet|sheet|list)$/.test(single(t.word)) || SHEET_NAMES.some(([, re]) => re.test(t.word)));
   const found = proper.length + rest.length > 0;
   const flavorOut = bans.some((ban) => ban.tokens.length > 0 && !hasKind(ban) && !ban.tokens.every((t) => t.means.some((m) => BRAND_WORDS.has(m))));
 
@@ -904,7 +943,7 @@ function lookUp(typed: string, { measures, text, parts, bans, loose, again }: Pa
   const day = !strongs && !sheet && !other && (HOLIDAY.test(text) || (tokens.some((t) => WEEKDAY.test(t.word)) && tokens.every((t) => WEEKDAY.test(t.word) || TALK.has(t.word) || FILLER.has(t.word))) || /^\s*(?:12\/(?:24|25|31)|1\/1)\s*$/.test(typed) || (measures.length > 0 && measures.every((m) => m.type === "date") && tokens.every((t) => TALK.has(t.word) || FILLER.has(t.word))));
   const help = HELP.find(([, re]) => re.test(text))?.[0] ?? (day ? "hours" : undefined) ?? (!found && catalogue && !other ? "sheets" : undefined);
   const exact = whole && !extra;
-  const all_ = exact && (proper.length > 0 || only) && !/[$@]/.test(typed) && (only || tokens.every((t) => t.means.length > 0 || FILLER.has(t.word)));
+  const all_ = exact && !only && (proper.length > 0 || sheetOnly) && !/[$@]/.test(typed) && (sheetOnly || tokens.every((t) => t.means.length > 0 || FILLER.has(t.word)));
   const clear = !all_ && found && !sheet && !other && sure.length > 0;
   const out = bans.filter((ban) => !ban.tokens.some((t) => t.means.some((m) => BRAND_WORDS.has(m))));
   const asked = new Set(tokens.flatMap((t) => (t.not ? [] : t.means)));
