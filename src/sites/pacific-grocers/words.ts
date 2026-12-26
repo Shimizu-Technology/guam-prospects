@@ -14,7 +14,7 @@ export const FILLER_PHRASES = [
 ].map((phrase) => phrase.split(" "));
 
 /** Said about any item, so they don't make it a different one. */
-export const NEUTRAL = list("and or plus with by from size sizes sized flavor flavors flavored flavour flavoured brand brands product products item items kind kinds type types can cans tin tins bottle bottles btl btls pack packs package packages each per case cases cs pallet pallets come comes anything something everything other");
+export const NEUTRAL = list("and or plus with w by from size sizes sized flavor flavors flavored flavour flavoured brand brands product products item items kind kinds type types can cans tin tins bottle bottles btl btls pack packs package packages each per case cases cs pallet pallets come comes anything something everything other");
 
 export const TIME = list(
   "today tonight tomorrow morning afternoon evening night noon midnight week weeks weekend weekends weekday weekdays weekly daily month months monthly year years day days hour hours minutes monday tuesday wednesday thursday friday saturday sunday mondays tuesdays wednesdays thursdays fridays saturdays sundays mon tue tues wed thu thur thurs fri sat sun am pm oclock now asap urgent urgently early earlier late later soon time times when until till til by before after on at every next this last through between holiday holidays christmas thanksgiving easter labor memorial liberation independence january february march april june july august september october november december jan feb apr aug sept sep oct nov dec",

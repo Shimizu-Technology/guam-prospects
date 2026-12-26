@@ -166,6 +166,11 @@ function unsure(line: string, tokens: Token[]): string[] {
   const order = first > 0 && ORDERS.test(pieces[first] ?? "") && !pieces.slice(0, first).some((piece) => fold(piece).split(" ").some(mayTurn)) ? pieces.slice(first).join("") : rest;
   // "For the tennis club", "for bingo night": who or what it's for, at the end of a piece, whatever they call it.
   const asked = order.replace(/\bfor ((?:[\p{L}'’-]+ ?){1,4})(?=\s*(?:$|[,.;?!\n]))/giu, (whole, who: string) => (fold(who).split(" ").some((word) => mayTurn(word) || NOWHERE.has(word) || knownAs(word)) ? whole : " "));
+  // "Can the toilet bowl cleaner": with nothing asked after the name, "can" means throw it out.
+  if (/^\s*(?:please\s+)?can the\b/i.test(line) && tokens.every((t) => t.role === "known" || /^(?:please|can|the)$/i.test(t.typed))) return ["can"];
+  // "Treet, ugh" isn't a second item.
+  const [groan] = /(?<=[,.;:!?…-]\s*)(?:u+gh+|ew+|yu+ck+|bleh|blah|meh|yikes|ha+|as if|good one)(?=\s*(?:[,.;!?…]|$))/i.exec(line) ?? [];
+  if (groan) return [groan];
   const long = /\S{40,}/.exec(rest);
   if (long) return [long[0]];
   // Read as one of our names, run together or misspelled.
@@ -190,16 +195,16 @@ const FOR_WHOM = new Set(
 /** Whole ways of asking with a word in them that means something else in other company. The first group, where there is one, stays. */
 const PLAIN_ASKING = [
   /^((?:we(?:['’]re)? |i(?:['’]m)? )?(?:(?:ran |run |running )?(?:out of|low on)|need)\b[^,;.\n]*) again\b/gi,
-  /\b(?:running low on|running low|low on|ran out of|run out of|running out of|out of)\b/gi,
+  /\b(?:running low on|running low|low on|ran out of|run out of|running out of|(?:are|were|we['’]?re|is|i['’]?m|all|almost|nearly|just|totally|completely) out of|^\s*out of)\b/gi,
   /\banything (?:from|by|in|with)\b/gi,
   /\blet (?:me|us) know (?:when|if|how|what)\b|\bhow long (?:do|does|can|will) (?:you|it|they|we|i) (?:keep|last)\b|\bgas stations?\b|\bput (?:me|us) down for\b|\bstanding orders?\b|\bhoping (?:to get|for)\b|\bplace an? order\b|\bsorry (?:to (?:bug|bother|text|ask)(?: you)?|for the late (?:text|message|notice))\b|\b(?:swing|swinging|running|run|stop|stopping|pass|passing) by\b|\brunning (?:to|late)\b|\bwhat['’]?s the ticket\b|\bsqueeze (?:in|me in|us in)\b|\b(?:is|are) turning(?= \d)|\bheads up\b|\bin a bit\b|\bjust checking\b|\bhook (?:me|us) up with\b|\bcar ?wash\b|\bdrop (?:off )?(?=\d)|\bsaw (?:you(?:r|rs)?|ur) (?:ad|ads|post|posts|flyer|booth|promo)\b|\b(?:ad|ads) for\b|\bwe can use\b|\bany chance (?=(?:you|u|ya|yall|we|i) (?:have|got|can|could|get|carry|sell)\b)|\bset aside(?= \d)|\b(?:still )?waiting (?:on|for)\b|\bcrazy (?:about|for)\b|\bran thru\b|\bco-?op\b|\bhold on\b(?= (?:let|a sec|one sec))|\bleaving (?=(?:on |this |next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|today|tomorrow|tonight)|\bright (?:number|place|office|person) (?:for|to)\b|\blookin\b|\blooking for a\b|\bdo (?:you|u|ya|yall|you guys) still(?= (?:have|got|carry|sell|stock)\b)|\bwhatever(?= [^,;.\n]{0,30}\byou have\b)/gi,
   // "Hey, it's Rose from the corner store"
   /\b(?:it['’]?s|this is|i['’]?m|its me)\s+[\p{L}'’]+(?=\s+(?:from|at|with|over at|again|here)\b)/giu,
   /\bplace an? order\b|\bchecking on\b|\bwondering (?:about|if)\b|\bi heard you (?:carry|have|sell)\b|\bgo through(?= \d)/gi,
   // "Do the Armour cans have pull tops", "does treet need refrigeration": a question about it, whatever it asks after.
-  new RegExp(String.raw`^\s*(?:do|does|is|are|will|can)\s+(?:the |your |those |these )?(?:${VOCABULARY.join("|")})\b[^,;.\n]{0,40}?\s(?:have|need|come|require|include)\b(?! to\b| no\b)[^,;.\n]*\??\s*$`, "gi"),
-  /\b(?:have|got)( [^,;.\n]{1,40}?) left\b(?=\s*(?:$|[?,;.\n]))/gi,
+  new RegExp(String.raw`^\s*(?:do|does|is|are|will|can)\s+(?:the |your |those |these )?(?:${VOCABULARY.join("|")})\b[^,;.\n]{0,40}?\s(?:have|need|come|require|include)\b(?! to\b| no\b|[^,;.\n]*\b(?:refunds?|returns?|exchange)\b)[^,;.\n]*\??\s*$`, "gi"),
   /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b( [^,;.\n]{1,40}?) left\b(?! (?:off|out)\b)/gi,
+  /\b(?:have|got)( [^,;.\n]{1,40}?) left\b(?=\s*(?:$|[?,;.\n]))/gi,
   /\bhold(?= \d+ (?:cases?|cs|cans|bottles|packs?|pallets?)\b)/gi,
   /^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/gi,
   IS_OUT,
@@ -494,7 +499,9 @@ function namedIn(tokens: Token[]): Named[] {
   }
   // A word we don't know right beside the name makes it something else: "beef stew mix", "Lysol toilet bowl cleaner".
   const strange = (i: number) => (tokens[i]?.role === "unknown" && !tokens[i]?.half) || (tokens[i]?.role === "known" && !taken(i));
-  const runs = found.filter((run) => !strange(run.from - 1) && !strange(run.to + 1)).sort((a, b) => a.from - b.from);
+  // "Can I preorder treet": straight after "I" or "you" it's something to do, not part of the name. `unsure` still has to know what.
+  const doing = (i: number) => tokens[i]?.role === "unknown" && /^(?:i|we|you|u|yall)$/i.test(tokens[i - 1]?.typed ?? "");
+  const runs = found.filter((run) => (!strange(run.from - 1) || doing(run.from - 1)) && !strange(run.to + 1)).sort((a, b) => a.from - b.from);
 
   // In a list, only an amount right beside a name is about it.
   const beside = (run: Named) => (runs.length > 1 ? tokens.slice(Math.max(0, run.from - 1), run.to + 2) : tokens).flatMap(wantedAmount);
