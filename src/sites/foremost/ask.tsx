@@ -179,7 +179,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
       {preview ? (
         <div ref={shown} tabIndex={-1} className="sent">
           <p>
-            <strong>Demo only. Nothing was sent.</strong> This is your message for {whole(WHO[side])}. {contacts.length > 0 ? `Suggested office: ${offices}.` : "Pick your place to see which office to call."}
+            <strong>Demo only. Nothing was sent.</strong> This is your message for {whole(WHO[side])}. {contacts.length > 0 ? `Suggested office${contacts.length > 1 ? "s" : ""}: ${offices}.` : "Pick your place to see which office to call."}
           </p>
           {forOther && wanted === "both" && (
             <div className="sent-too">

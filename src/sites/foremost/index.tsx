@@ -59,11 +59,11 @@ function Call() {
   );
 }
 
-/** On a phone: their office if there's one, or Guam. Two offices are on Contact. */
+/** On a phone it calls their office, once a place with one office is picked. Until then it opens Contact. */
 function Dial() {
   const place = usePlace();
   const keep = useKeep();
-  const [office, second] = contactsFor(place ?? { id: "guam", name: "Guam", area: "" }, "both");
+  const [office, second] = contactsFor(place, "both");
   const receiver = <Phone size={21} strokeWidth={2.5} aria-hidden="true" />;
   if (!office || second)
     return (

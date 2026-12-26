@@ -17,27 +17,30 @@ interface Place {
   at: [number, number];
   m: [number, number, number];
   d: [number, number, number];
+  /** Left and width on the smallest phones, where the names are large beside their spots. */
+  s: [number, number];
 }
 const KNEE_FLIP = [-0.3901, -0.8865, -0.7838, 0.5937, 108.8953, 69.6868];
 const KNEE_UP = [0.5002, 0.6909, -1.0051, 0.4628, 72.9289, -7.4521];
 const SHOULDER = [-0.5305, 0.8757, -1.0131, -0.5574, 117.1462, 31.1785];
 const PLACES: Record<string, Place> = {
-  guam: { shape: "cheek", ratio: 1.3, at: [50, 58], m: [79, 31.4, 18.5], d: [42, 42.5, 8.8] },
-  saipan: { shape: "cheek", ratio: 1.2, at: [48, 54], m: [75, 1.2, 22.5], d: [55, 3, 9.6] },
-  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, at: [50, 62], m: [52, 0.6, 20], d: [45.8, 7, 8.4] },
-  rota: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [29.5, 0.8, 18.5], d: [36, 1.5, 8.6] },
-  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.35, at: [52, 58], m: [4, 62.6, 18.6], d: [3, 86.5, 9.4] },
-  yap: { shape: "cheek", flip: true, ratio: 1.3, at: [52, 58], m: [5, 71.2, 15], d: [17, 87.6, 7.4] },
-  chuuk: { shape: "shoulder", ratio: 1.3, at: [48, 38], m: [3, 79, 18], d: [31, 85, 9] },
-  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.35, at: [52, 50], m: [4, 88.6, 21.4], d: [44, 82, 11.5] },
-  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, at: [48.5, 46], m: [72, 61.8, 23], d: [90, 65.5, 8.9] },
-  majuro: { shape: "shoulder", flip: true, ratio: 1.15, at: [50, 38], m: [74.5, 49.5, 24], d: [87, 22, 11] },
+  guam: { shape: "cheek", ratio: 1.3, at: [50, 58], m: [78.4, 31.4, 19.6], d: [42, 42.5, 8.8], s: [75, 23.5] },
+  saipan: { shape: "cheek", ratio: 1.2, at: [48, 54], m: [75, 1.2, 22.5], d: [55, 3, 9.6], s: [67, 28] },
+  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, at: [50, 62], m: [52, 0.6, 20], d: [45.8, 7, 8.4], s: [34, 26.5] },
+  rota: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [29.5, 0.8, 18.5], d: [36, 1.5, 8.6], s: [6, 22] },
+  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.35, at: [52, 58], m: [3.4, 62.4, 20.4], d: [3, 86.5, 9.4], s: [3, 25.5] },
+  yap: { shape: "cheek", flip: true, ratio: 1.3, at: [52, 58], m: [5, 71.2, 15], d: [17, 87.6, 7.4], s: [4, 20] },
+  chuuk: { shape: "shoulder", ratio: 1.3, at: [48, 38], m: [2.4, 78.8, 21], d: [31, 85, 9], s: [2, 26.5] },
+  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.35, at: [52, 50], m: [3.4, 88.4, 24.4], d: [44, 82, 11.5], s: [3, 30] },
+  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, at: [48.5, 46], m: [72, 61.8, 23], d: [90, 65.5, 8.9], s: [69.5, 28] },
+  majuro: { shape: "shoulder", flip: true, ratio: 1.15, at: [50, 38], m: [74.5, 49.5, 24], d: [87, 22, 11], s: [71, 27] },
 };
 
-function place({ m, d, ratio }: Place): CSSProperties {
+function place({ m, d, s, ratio }: Place): CSSProperties {
   return {
     "--mx": `${m[0]}%`, "--my": `${m[1]}%`, "--mw": `${m[2]}%`,
     "--dx": `${d[0]}%`, "--dy": `${d[1]}%`, "--dw": `${d[2]}%`,
+    "--sx": `${s[0]}%`, "--sw": `${s[1]}%`,
     aspectRatio: ratio,
   } as CSSProperties;
 }

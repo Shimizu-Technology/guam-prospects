@@ -33,7 +33,7 @@ export function Patch({ name, className = "", hug = false, children }: { name: P
       style={{
         gridTemplateColumns: `${x0}fr minmax(0, ${x1 - x0}fr) ${100 - x1}fr`,
         gridTemplateRows: `${y0}fr ${y1 - y0}fr ${100 - y1}fr`,
-        ...(hug && { aspectRatio: ratio, transform: `translateX(-${x0}%)` }),
+        ...(hug && { aspectRatio: ratio }),
       }}
     >
       <svg className="spot" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">

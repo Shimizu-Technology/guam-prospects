@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
-import { Link, useLocation, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
@@ -119,7 +119,8 @@ const CLOSEST = "These come closest. Your question goes as you typed it.";
 function headline(f: Found): string {
   if (f.kind === "place") return listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name));
   if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
-  if (f.close.length > 0) return f.head ?? CLOSEST;
+  // One line stands over the rows. When we can't tell, that's the one.
+  if (f.close.length > 0) return f.head ?? (f.say === CANT_TELL ? CANT_TELL : CLOSEST);
   if (f.offices) return "Our offices";
   if (f.cow) return "Chamoorita";
   if (f.say && NOT_LISTED.test(f.say)) return f.say;
@@ -211,9 +212,9 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
   const onlyClose = f.items.length === 0;
   return (
     <div className="hits">
-      {(f.sister || f.say) && (
+      {(f.sister || (f.say && f.say !== CANT_TELL)) && (
         <p className="hits-say">
-          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say}
+          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say}
         </p>
       )}
       {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
@@ -249,6 +250,8 @@ const HALVES = [
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const { pathname, key: visit, state } = useLocation();
+  const navigate = useNavigate();
+  const moved = useNavigationType();
   const keep = useKeep();
   const place = usePlace();
   const start = useRef<HTMLDivElement>(null);
@@ -261,7 +264,7 @@ export function ProductsPage() {
   if (seen !== visit) {
     setSeen(visit);
     // Came from a link or the Back button, not from this page's own controls.
-    if (!(state as { own?: boolean } | null)?.own) setQ(fromUrl);
+    if (moved === "POP" || !(state as { own?: boolean } | null)?.own) setQ(fromUrl);
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
@@ -273,14 +276,25 @@ export function ProductsPage() {
     // Read the live address: params can be one render behind when typing or tapping fast.
     const next = new URLSearchParams(window.location.search);
     edit(next);
-    setParams(next, { replace: true, state: { own: true } });
+    setParams(next, { replace: true, state: { ...(state as object | null), own: true } });
   }
-  function set(name: "q" | "show", value: string) {
-    const send = () => change((next) => (value ? next.set(name, value) : next.delete(name)));
-    if (name === "show") return send();
+  function set(value: string) {
     setQ(value);
-    sendSoon(send);
+    sendSoon(() => change((next) => (value ? next.set("q", value) : next.delete("q"))));
   }
+  /** The first filter is a step of its own, so Back returns to the whole list and Forward brings the filter back. */
+  function filter(id: string) {
+    const stepped = (state as { stepped?: boolean } | null)?.stepped === true;
+    if (!id && show && stepped) return navigate(-1);
+    const next = new URLSearchParams(window.location.search);
+    if (id) next.set("show", id);
+    else next.delete("show");
+    setParams(next, { replace: Boolean(show), state: { own: true, stepped: show ? stepped : Boolean(id) }, preventScrollReset: true });
+  }
+  // A search still on its way to the address belongs to the page they just left.
+  useEffect(() => {
+    if (moved === "POP") dropWaiting();
+  }, [visit, moved]);
   // Any tap or Enter counts as done typing, so what it opens has every letter.
   useEffect(() => {
     document.addEventListener("click", sendNow, true);
@@ -329,7 +343,7 @@ export function ProductsPage() {
       <div ref={start} />
       <div ref={bar} className={dark ? "bar on-dark" : "bar"} data-dark={dark ? "" : undefined}>
         <div className="bar-in">
-          <div className="find-box">
+          <div className="find-box" role="search" aria-label="Find a product">
             <Search size={22} aria-hidden="true" />
             <textarea
               ref={input}
@@ -337,7 +351,7 @@ export function ProductsPage() {
               aria-label="Search products"
               placeholder="Try milk, Sprite or 5 gal"
               value={q}
-              onChange={(e) => set("q", e.target.value)}
+              onChange={(e) => set(e.target.value)}
               onKeyDown={(e) => {
                 // Enter searches. Shift and Enter starts a line, for a pasted or typed order.
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -356,7 +370,7 @@ export function ProductsPage() {
                 type="button"
                 aria-label="Clear search"
                 onClick={() => {
-                  set("q", "");
+                  set("");
                   input.current?.focus();
                 }}
               >
@@ -409,11 +423,11 @@ export function ProductsPage() {
             <div className="side-head">
               <h2>{h.title}</h2>
               <div className="chips" role="group" aria-label={`Show only, ${h.title}`}>
-                <button type="button" aria-pressed={!show} onClick={() => set("show", "")}>
+                <button type="button" aria-pressed={!show} onClick={() => filter("")}>
                   All
                 </button>
                 {h.groups.map((g) => (
-                  <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => set("show", g.id)}>
+                  <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => filter(g.id)}>
                     {g.short}
                   </button>
                 ))}
