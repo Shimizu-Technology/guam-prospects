@@ -59,7 +59,7 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
   const items = BREADS.filter((b) => b.group === id);
   const more = !whole && !open && items.length > FIRST + 1;
   return (
-    <section className="ab-group" data-more={more || undefined} aria-labelledby={`group-${id}`}>
+    <section className="ab-group" data-few={items.length < 4 || undefined} data-more={more || undefined} aria-labelledby={`group-${id}`}>
       <div className="ab-group-head">
         <h2 id={`group-${id}`}>{name}</h2>
         <GroupPicture id={id} />
@@ -122,11 +122,12 @@ export function BreadPage() {
 
   // On a phone the kinds run off the side, so the one chosen comes into view.
   const chips = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const showChosen = () => {
     const row = chips.current;
     const on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
     if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
-  }, [show]);
+  };
+  useEffect(showChosen, [show]);
 
   return (
     <div className="ab-range">
@@ -142,7 +143,7 @@ export function BreadPage() {
           )}
         </div>
       </div>
-      <div ref={chips} className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread">
+      <div ref={chips} className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && showChosen()}>
         <button type="button" aria-pressed={!show} onClick={showAll}>
           All
         </button>

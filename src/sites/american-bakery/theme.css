@@ -659,8 +659,10 @@
     margin-top: 14px;
     font-size: clamp(1.625rem, 1.4rem + 1vw, 2.25rem);
   }
+  /* Safari sets the height before negative margins widen a box, so the width is given outright. */
   & .ab-group-art {
     position: relative;
+    width: calc(100% + 2 * var(--gutter));
     aspect-ratio: 3 / 2;
     margin-inline: calc(var(--gutter) * -1);
   }
@@ -1024,6 +1026,9 @@
     & .ab-group[data-more] li:nth-child(n + 4) {
       display: none;
     }
+    & .ab-range-head h1 {
+      font-size: clamp(2.25rem, 11.4vw, 4rem);
+    }
     /* One row that slides, fading out where there's more. */
     & .ab-chips {
       position: relative;
@@ -1032,6 +1037,21 @@
       scrollbar-width: none;
       padding-right: 56px;
       mask-image: linear-gradient(to right, #000 calc(100% - 64px), transparent);
+    }
+  }
+
+  /* A tablet has room for a small picture with its first breads beside it. */
+  @media (min-width: 640px) and (max-width: 899px) {
+    & .ab-group {
+      display: grid;
+      grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+      gap: 0 32px;
+      align-items: start;
+    }
+    & :is(.ab-group-art, .ab-group-art[data-photo]) {
+      width: 100%;
+      margin-inline: 0;
+      aspect-ratio: 5 / 4;
     }
   }
 
@@ -1167,7 +1187,7 @@
     }
     & .ab-buns {
       grid-template-columns: repeat(4, 1fr);
-      gap: 0;
+      gap: 0 36px;
       max-width: 1440px;
       margin-inline: auto;
     }
@@ -1259,6 +1279,16 @@
     }
     & .ab-group-art[data-photo] {
       aspect-ratio: 3 / 2;
+    }
+    /* Two or three breads don't need a tall picture beside them. */
+    & .ab-group[data-few] {
+      gap: 28px 56px;
+    }
+    & .ab-group[data-few] .ab-group-art {
+      aspect-ratio: 2.4 / 1;
+    }
+    & .ab-group[data-few] .ab-rows {
+      column-count: 1;
     }
     /* The board pictures carry clear space above the bread. */
     & .ab-group-art:not([data-photo]):has(img) {
@@ -1371,12 +1401,6 @@
     }
     & .ab-footer-base {
       margin-top: 40px;
-    }
-  }
-
-  @media (min-width: 900px) and (pointer: fine) {
-    & .ab-slide {
-      display: none;
     }
   }
 

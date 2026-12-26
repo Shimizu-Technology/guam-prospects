@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { getPrivateImage } from "../../../lib/privateAssets";
+import { kept } from "../kept";
 import site from "../site.json";
 import { anchor, kindFor, layout, LAST, tilesOf, unit, type Line, type Size } from "./board";
 
@@ -17,6 +18,25 @@ function linesOver(box: HTMLElement): Line[] {
   });
 }
 
+/** One piece of the board. Its `src` is set once it's inside its picture, so Safari loads one format, not two. */
+function Tile({ name, left, top, width, height, first, onLoad }: { name: string; left: number; top: number; width: number; height: number; first: boolean; onLoad?: () => void }) {
+  const image = getPrivateImage(site.slug, name);
+  const src = image?.src;
+  const img = useRef<HTMLImageElement>(null);
+  useLayoutEffect(() => {
+    if (src && img.current) img.current.src = src;
+  }, [src]);
+  if (!image) return null;
+  return (
+    <picture>
+      {image.srcSets.map((s) => (
+        <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={`${Math.ceil(width)}px`} />
+      ))}
+      <img ref={img} alt="" draggable={false} width={image.width} height={image.height} fetchPriority={first ? "high" : "low"} decoding="async" style={{ left, top, width, height }} onLoad={onLoad} />
+    </picture>
+  );
+}
+
 /**
  * The opening: one long board with five breads on it, sliding under a fixed view. `stop` is the
  * cut the page is on. Dragging moves along the board, and `onStop` hears each cut as it comes by.
@@ -29,8 +49,10 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   const put = useRef<() => void>(() => undefined);
   const drag = useRef<{ x: number; at: number; id: number } | null>(null);
   const [view, setView] = useState<{ size: Size; lines: Line[] } | null>(null);
-  const [touched, setTouched] = useState(false);
-  const [rest, setRest] = useState(false);
+  const [touched, setTouched] = useState(() => kept.get("dragged") === "yes");
+  // First the bread in view, then the board beside it, then the other cuts once a hand comes near.
+  const [drawnFirst, setDrawnFirst] = useState(false);
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
     if (!drag.current) goal.current = stop;
@@ -101,9 +123,12 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   function move(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
-    const reach = Math.min(420, e.currentTarget.clientWidth * 0.55);
-    goal.current = Math.min(LAST + 0.15, Math.max(-0.15, d.at - (e.clientX - d.x) / reach));
-    if (Math.abs(e.clientX - d.x) > 8) setTouched(true);
+    const swing = Math.min(420, e.currentTarget.clientWidth * 0.55);
+    goal.current = Math.min(LAST + 0.15, Math.max(-0.15, d.at - (e.clientX - d.x) / swing));
+    if (Math.abs(e.clientX - d.x) > 8) {
+      setTouched(true);
+      kept.set("dragged", "yes");
+    }
     onStop(Math.min(LAST, Math.max(0, Math.round(goal.current))));
     wake.current();
   }
@@ -123,8 +148,23 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   const u = view ? unit(view.size) : 0;
   const tiles = useMemo(() => (kind ? tilesOf(kind, u) : []), [kind, u]);
   const drawn = tiles.length > 0 && !getPrivateImage(site.slug, tiles[0]!.name);
-  // The bread in view first; the rest of the board once it has landed.
   const [first] = useState(stop);
+  const seen = useMemo(() => {
+    if (!view || !drawnFirst) return null;
+    const { x } = anchor(first, view.size, view.lines);
+    return { from: -x - 60, to: view.size.w - x + 60 };
+  }, [view, drawnFirst, first]);
+  const wanted = (t: { stop: number; left: number; width: number }) => t.stop === first || (drawnFirst && near) || (!!seen && t.left < seen.to && t.left + t.width > seen.from);
+
+  // The rest of the board loads when someone reaches for it: a pointer, a finger or the Tab key on the opening.
+  useEffect(() => {
+    const opening = host.current?.closest("section");
+    if (!opening) return;
+    const come = () => setNear(true);
+    const signs = ["pointerover", "pointerdown", "touchstart", "focusin"] as const;
+    signs.forEach((s) => opening.addEventListener(s, come, { once: true, passive: true }));
+    return () => signs.forEach((s) => opening.removeEventListener(s, come));
+  }, []);
 
   return (
     <div ref={host} className="ab-stage" role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
@@ -135,29 +175,9 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       )}
       {view && !drawn && (
         <div ref={strip} className="ab-strip" style={{ transform: `translate3d(${layout(first, view)}, 0)` }}>
-          {tiles.map((t) => {
-            const now = t.stop === first;
-            const image = getPrivateImage(site.slug, t.name);
-            if (!image || (!now && !rest)) return null;
-            return (
-              <picture key={t.name}>
-                {image.srcSets.map((s) => (
-                  <source key={s.type} type={s.type} srcSet={s.srcSet} sizes={`${Math.ceil(t.width)}px`} />
-                ))}
-                <img
-                  src={image.src}
-                  alt=""
-                  draggable={false}
-                  width={image.width}
-                  height={image.height}
-                  fetchPriority={now ? "high" : "low"}
-                  decoding="async"
-                  style={{ left: t.left, top: t.top, width: t.width, height: t.height }}
-                  onLoad={now ? () => setRest(true) : undefined}
-                />
-              </picture>
-            );
-          })}
+          {tiles.filter(wanted).map((t) => (
+            <Tile key={t.name} name={t.name} left={t.left} top={t.top} width={t.width} height={t.height} first={t.stop === first} onLoad={t.stop === first ? () => setDrawnFirst(true) : undefined} />
+          ))}
         </div>
       )}
       <p className="ab-slide" data-gone={touched || stop !== first || undefined} aria-hidden="true">

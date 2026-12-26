@@ -1,15 +1,18 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router";
 import { LoafStage } from "../art/LoafStage";
 import { askAbout, useAsk } from "../ask";
 import { BunBoard } from "../BunBoard";
 import { bread, BUSINESS, CUTS } from "../data";
+import { kept } from "../kept";
 import { Shelf } from "../Shelf";
 import { Flag } from "../Stripes";
 
 function Opening() {
   const ask = useAsk();
-  const [stop, setStop] = useState(0);
+  // The cut they were on is still there when they come back from another page.
+  const [stop, setStop] = useState(() => Math.max(0, CUTS.findIndex((c) => c.id === kept.get("cut"))));
+  useEffect(() => kept.set("cut", CUTS[stop]!.id), [stop]);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const cut = CUTS[stop] ?? CUTS[0]!;
 
