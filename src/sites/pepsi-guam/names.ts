@@ -1,163 +1,137 @@
 /**
- * Every name a buyer might type, and what it means here. lookup.ts reads a search with these.
- *
- * line:  a drink on the list. kind: a sort of drink ("tea", "root beer"). past: supplied before 2025.
- * other: something we haven't listed. We never say whose it is, only that it isn't here.
+ * What a buyer might call each thing on the list. lookup.ts reads a search with these.
+ * The name, size, count and other words printed on a row are read from data.ts, so they aren't repeated here.
  */
-export interface Thing {
-  id: string;
-  kind: "line" | "kind" | "past" | "other";
-  name: string;
-  /** Spelled as typed, "and" and punctuation aside. The spelling search forgives small slips. */
-  names: string[];
-  /** What it is on the list, or what to offer beside "we haven't listed that". */
-  ids: string[];
-  /** What to offer when they asked for a sugar-free one. Left out, it is everything sugar-free. */
-  diet?: string[];
-  /** Kinds that say nothing new beside this name: "Mug" and "root beer". */
-  covers?: string[];
-  /** A flavor or a sort, so it describes the brand it stands next to instead of being a second drink. */
-  weak?: boolean;
-  /** Also shown when no pack was asked for. */
-  also?: string[];
-  /** For the past ones, how it came. */
-  how?: string;
-  /** One row stands for several brands, so say the one they typed. */
-  many?: boolean;
-  /** A drink with its own rival on our list: offer ours, without a button to ask for theirs. Never guessed from a near spelling. */
-  rival?: boolean;
+export interface Words {
+  /** Its brand or name. A search that names one isn't also about every other tea or can. */
+  names?: string;
+  /** What sort of drink it is. */
+  kinds?: string;
+  /** Shown only when one of these was typed. Every row that isn't on the page has some. */
+  must?: string;
+  /** These may bring the row up, but they aren't what it is, so the buyer's own words are the message. */
+  near?: string;
+  /** Worth showing under this one, as something else. */
+  beside?: string[];
 }
 
-const list = (names: string) => names.split(",").map((n) => n.trim());
-const line = (id: string, name: string, names: string, ids: string[], covers = "", more: Partial<Thing> = {}): Thing => ({ id, kind: "line", name, names: list(names), ids, covers: list(`soda, drinks, ${covers}`), ...more });
-const kind = (id: string, name: string, names: string, ids: string[], more: Partial<Thing> = {}): Thing => ({ id, kind: "kind", name, names: list(names), ids, weak: true, ...more });
-const past = (id: string, name: string, names: string, how: string, ids: string[]): Thing => ({ id, kind: "past", name, names: list(names), how, ids, covers: ["soda", "drinks", "cola", "fruit-punch", "punch"] });
-const other = (name: string, names: string, ids: string[] = [], more: Partial<Thing> = {}): Thing => ({ id: `other-${name}`, kind: "other", name, names: list(names), ids, covers: ["soda", "drinks", "cola", "tea", "water", "juice", "sports", "root-beer"], ...more });
-/** Several names on one row, each said back as it is spelled here. */
-const many = (id: string, names: string, ids: string[] = [], more: Partial<Thing> = {}): Thing => other(id, names, ids, { many: true, ...more });
-const rival = (name: string, names: string, ids: string[], diet?: string[]): Thing => other(name, names, ids, { diet, rival: true });
+const PEPSI = "pepsi, pepsi cola, peps, pesi, pepsy";
+const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep";
+const DEW = "mountain dew, mtn dew, mt dew, mnt dew, mntn dew, dew, mtn due, mt due, mountain due, mountain doo";
+const GATORADE = "gatorade, gator, gateraid, gatoraid, gatoraide, gaterade";
+const CHAMORRO = "chamorro, chamoru, chammoro, chamoro";
+const SODA = "soda, soft drink, pop, soda pop, carbonated drink, carbonated soda, carbonated beverage";
+const COLA = `cola, kola, ${SODA}`;
+const ROOT = `root beer, rootbeer, root ber, rut beer, root bear, ${SODA}`;
+const TEA = "tea, iced tea, sweet tea, black tea";
+const LOCAL = "local, local drink, made in guam, guam made, locally made, bottled on guam, packaged on guam";
+const SPORT = "sports drink, sport drink, electrolyte, electrolyte drink, isotonic";
+const COKE = "coke, coca cola, coca, coka cola, coco cola, coke cola, coke classic, rc cola, rc, vanilla coke";
+const CITRUS = "sprite, sprit, spirte, sprtie, starry, sierra mist, mist twst, squirt, fresca";
+const ORANGE = "fanta, phanta, fanata, sunkist, mirinda, slice";
+const FRUITY = "grape crush, pineapple crush, peach crush, grape fanta, grape soda, pineapple soda, peach soda, grape, pineapple, peach";
+const SPORTY = "powerade, poweraid, power ade, bodyarmor, body armor, propel, pedialyte, electrolit";
+const WATERS = "dasani, desani, aquafina, evian, fiji, fiji water, arrowhead, smartwater, smart water, vitamin water, vitaminwater, crystal geyser";
+const TEAS = "nestea, snapple, arizona, pure leaf, gold peak, fuze, ito en";
+const JUICY = "hic, kool aid, fruit juice, juice";
+const BOXED = "syrup, bib, fountain, fountain drink, soda fountain";
+const POST = "postmix, concentrate";
 
-const PEPSI = ["pepsi-20oz", "pepsi-cans", "pepsi-bib"];
-const ROOT_BEER = ["aw-root-beer-20oz", "aw-root-beer-cans", "mug-bib"];
-const LEMON_LIME = ["7up-cans", "7up-fountain", "lemon-lime-base"];
-const TEAS = ["brisk-lemon-cans", "brisk-raspberry", "chamorro-cha"];
-const PUNCHES = ["hawaiian-punch-cans", "tropicana-punch", "chamorro-punch"];
-const DIET_COLA = ["sugar-free-cola-base", "diet-dr-pepper-cans"];
-const DIET_CITRUS = ["orange-lemon-lime-base"];
-export const SYRUPS = ["pepsi-bib", "dr-pepper-bib", "mug-bib", "dew-bib"];
-const SODA_CANS = ["pepsi-20oz", "pepsi-cans", "dr-pepper-20oz", "dr-pepper-cans", "aw-root-beer-20oz", "aw-root-beer-cans", "dew-cans", "diet-dr-pepper-cans", "7up-cans", "orange-crush-cans", "strawberry-crush-cans"];
+export const WORDS: Record<string, Words> = {
+  "pepsi-20oz": { names: PEPSI, kinds: COLA, near: COKE },
+  "pepsi-cans": { names: PEPSI, kinds: COLA, near: COKE },
+  "dr-pepper-20oz": { names: DR, kinds: SODA, near: "cherry coke, mr pibb, pibb" },
+  "dr-pepper-cans": { names: DR, kinds: SODA, near: "cherry coke, mr pibb, pibb" },
+  "aw-root-beer-20oz": { names: "aw", kinds: ROOT, near: "barqs, barq" },
+  "aw-root-beer-cans": { names: "aw", kinds: ROOT, near: "barqs, barq" },
+  "dew-cans": { names: DEW, kinds: SODA, near: "mello yello, mellow yellow, mello yellow" },
+  "diet-dr-pepper-cans": { names: DR, kinds: SODA },
+  "7up-cans": { names: "7up", kinds: `lemon lime, ${SODA}`, near: CITRUS },
+  "orange-crush-cans": { names: "crush", kinds: SODA, near: `${ORANGE}, ${FRUITY}` },
+  "strawberry-crush-cans": { names: "crush", kinds: SODA, near: `strawberry fanta, fanta strawberry, ${FRUITY}` },
+  "hawaiian-punch-cans": { names: "hawaiian punch, hawaiian, hwn punch, hawaiian red punch, hawaiian red", kinds: "punch, fruit punch, red punch, fruit drink", near: JUICY },
+  "brisk-lemon-cans": { names: "lipton, brisk, lipton brisk", kinds: `${TEA}, lemon tea, lemon iced tea, iced lemon tea`, near: TEAS },
+  gatorade: { names: GATORADE, kinds: SPORT, near: SPORTY },
+  "gatorade-2025": { names: GATORADE, kinds: SPORT },
+  "gatorade-cool-blue": { names: GATORADE, kinds: SPORT, must: "cool blue, blue" },
+  "gatorade-fruit-punch": { names: GATORADE, kinds: SPORT, must: "fruit punch" },
+  "gatorade-lemon-lime": { names: GATORADE, kinds: SPORT, must: "lemon lime" },
+  "gatorade-orange": { names: GATORADE, kinds: SPORT, must: "orange" },
+  "gatorade-frost-glacier-freeze": { names: GATORADE, kinds: SPORT, must: "glacier, freeze, frost" },
+  "gatorade-frost-glacier-cherry": { names: GATORADE, kinds: SPORT, must: "glacier, cherry, frost" },
+  "gatorade-fierce-blue-cherry": { names: GATORADE, kinds: SPORT, must: "fierce, blue, cherry" },
+  "gatorade-strawberry-watermelon": { names: GATORADE, kinds: SPORT, must: "strawberry, watermelon" },
+  "gatorade-zero": { names: GATORADE, kinds: SPORT, must: "zero, diet, sugar free, no sugar, sugarless, powerade zero", near: SPORTY },
+  "baja-blast": { names: `baja blast, baja, ${DEW}`, kinds: SODA },
+  "brisk-raspberry": { names: "lipton, brisk, lipton brisk", kinds: TEA, near: TEAS },
+  "tropicana-punch": { names: "tropicana, tropicana punch", kinds: "punch, red punch", near: JUICY },
+  "lemon-lime-soda": { must: "lemon lime", kinds: SODA },
+  "root-beer-soda": { must: "root beer, rootbeer", kinds: ROOT },
+  "chamorro-punch": { names: CHAMORRO, kinds: `punch, ${LOCAL}` },
+  "chamorro-cha": { names: `${CHAMORRO}, cha`, kinds: `${TEA}, lemon tea, ${LOCAL}` },
+  "hanom-water": { names: "hanom, hanum", kinds: `water, drinking water, ${LOCAL}`, near: `bottled water, purified water, ${WATERS}` },
+  ice: { kinds: `ice, ice cube, cube ice, cube, bag ice, bagged ice, ${LOCAL}` },
+  "sealed-water": { must: "seal, locally bottled, bottled water" },
+  "sealed-tea": { must: "seal, locally bottled" },
+  "sealed-soda": { must: "seal, locally bottled" },
+  "pepsi-bib": { names: PEPSI, kinds: `${COLA}, ${BOXED}`, near: `${COKE}, ${POST}` },
+  "dr-pepper-bib": { names: DR, kinds: `${SODA}, ${BOXED}`, near: `cherry coke, mr pibb, pibb, ${POST}` },
+  "mug-bib": { names: "mug", kinds: `${ROOT}, ${BOXED}`, near: `barqs, barq, ${POST}` },
+  "dew-bib": { names: DEW, kinds: `${SODA}, ${BOXED}`, near: `mello yello, mellow yellow, mello yellow, ${POST}` },
+  "sugar-free-cola-base": { kinds: `sugar free, ${COLA}, fountain, fountain drink`, near: "diet pepsi, diet cola, pepsi zero, pepsi max, diet coke, coke zero, cola zero, diet rc" },
+  "lemon-lime-base": { kinds: "lemon lime, fountain, fountain drink", near: CITRUS },
+  "lemonade-base": { kinds: "lemonade, fountain, fountain drink", near: "minute maid, minute made, country time, pink lemonade, simply lemonade" },
+  "orange-lemon-lime-base": { kinds: "sugar free, fountain, fountain drink", near: "sprite zero, diet sprite, diet 7up, diet orange, diet lemon lime, fanta zero, diet crush" },
+  "7up-fountain": { names: "7up", kinds: `lemon lime, ${SODA}, fountain, fountain drink`, near: CITRUS },
+  co2: { names: "co2, carbon dioxide", kinds: "fountain, fountain system, soda fountain", near: "co2 gas, gas, tank, cylinder, canister, carbonation, carb gas" },
 
-export const THINGS: Thing[] = [
-  line("pepsi", "Pepsi", "pepsi, pepsi cola, peps", PEPSI, "cola", { diet: ["sugar-free-cola-base", "diet-dr-pepper-cans"] }),
-  line("dr-pepper", "Dr Pepper", "dr pepper, doctor pepper, dr p, d pepper", ["dr-pepper-20oz", "dr-pepper-cans", "dr-pepper-bib"]),
-  line("aw", "A&W Root Beer", "aw, aw root beer", ["aw-root-beer-20oz", "aw-root-beer-cans"], "root-beer"),
-  line("mug", "Mug Root Beer", "mug, mug root beer", ["mug-bib"], "root-beer"),
-  line("dew", "Mountain Dew", "mountain dew, mtn dew, mt dew, mnt dew, mntn dew, dew, mtn due, mt due, mountain due, mountain doo, mtn doo", ["dew-cans", "dew-bib"], "", { also: ["baja-blast"] }),
-  line("baja", "Mountain Dew Baja Blast", "baja blast, baja, mountain dew baja blast, mtn dew baja blast, mt dew baja blast, mountain dew baja, mtn dew baja", ["baja-blast"]),
-  line("7up", "7UP", "sevenup", ["7up-cans", "7up-fountain"], "lemon-lime"),
-  line("orange-crush", "Orange Crush", "orange crush, crush orange", ["orange-crush-cans"], "orange"),
-  line("strawberry-crush", "Strawberry Crush", "strawberry crush, crush strawberry", ["strawberry-crush-cans"], "strawberry"),
-  line("crush", "Crush", "crush", ["orange-crush-cans", "strawberry-crush-cans"]),
-  line("hawaiian-punch", "Hawaiian Punch", "hawaiian punch, hawaiian, hawaiian punch original red, hawaiian punch red, hawaiian red punch, hwn punch", ["hawaiian-punch-cans"], "punch, fruit-punch, juice"),
-  line("brisk", "Lipton Brisk", "brisk, lipton brisk, lipton, lipton tea, brisk tea, lipton iced tea, brisk iced tea, lipton brisk iced tea", ["brisk-lemon-cans", "brisk-raspberry"], "tea"),
-  line("brisk-lemon", "Lipton Brisk Lemon", "brisk lemon, lemon brisk, lipton lemon, lipton lemon tea, lipton brisk lemon, brisk lemon tea, lipton brisk lemon tea", ["brisk-lemon-cans"], "tea, lemon, lemon-tea"),
-  line("brisk-raspberry", "Lipton Brisk Raspberry Tea", "brisk raspberry, raspberry brisk, lipton raspberry, raspberry lipton, lipton raspberry tea, raspberry tea, raspberry iced tea, raspberry, lipton brisk raspberry, brisk raspberry tea, lipton brisk raspberry tea, raspberry lipton tea", ["brisk-raspberry"], "tea"),
-  line("gatorade", "Gatorade", "gatorade, gator, cool blue, glacier freeze, frost glacier freeze, glacier cherry, frost glacier cherry, fierce blue cherry, blue cherry, strawberry watermelon, frost, glacier, fierce, freeze", ["gatorade"], "sports"),
-  line("tropicana", "Tropicana Fruit Punch", "tropicana, tropicana fruit punch, tropicana punch", ["tropicana-punch"], "punch, fruit-punch"),
-  line("chamorro-punch", "Chamorro Punch", "chamorro punch, chamoru punch, chamorro fruit punch", ["chamorro-punch"], "punch, fruit-punch, local"),
-  line("chamorro-cha", "Chamorro Cha Lemon Tea", "chamorro cha, chamoru cha, cha, chamorro tea, chamoru tea, chamorro lemon tea, chamorro cha lemon tea, chamorro cha tea", ["chamorro-cha"], "tea, lemon, lemon-tea, local"),
-  line("hanom", "Hanom water", "hanom, hanom water, hanom drinking water, hanom bottled water, hanum", ["hanom-water"], "water"),
-  line("ice", "packaged ice", "ice, packaged ice, ice cubes, ice cube, ice bags, cube ice, cubes", ["ice"]),
-  line("co2", "CO2", "co2, co2 gas, carbonation, carb gas", ["co2"]),
+  "diet-pepsi": { names: "diet pepsi, pepsi diet, diet pepsi cola", kinds: "cola, fountain", must: "diet pepsi, pepsi diet", near: "syrup", beside: ["sugar-free-cola-base", "diet-dr-pepper-cans"] },
+  "pepsi-free": { names: "pepsi free", must: "pepsi free, caffeine free pepsi, pepsi caffeine free, decaf pepsi", near: "caffeine free pepsi, pepsi caffeine free, decaf pepsi" },
+  "pepsi-free-diet": { names: "pepsi free", must: "pepsi free diet, diet pepsi free, caffeine free diet pepsi, diet caffeine free pepsi", near: "caffeine free diet pepsi, diet caffeine free pepsi, diet pepsi free", beside: ["sugar-free-cola-base", "diet-dr-pepper-cans"] },
+  "caffeine-free-cola": { must: "caffeine free, decaf, no caffeine, without caffeine", kinds: `caffeine free, sugar free, ${COLA}`, near: "decaf, no caffeine, without caffeine", beside: ["sugar-free-cola-base"] },
+  "wild-cherry": { names: "wild cherry pepsi, cherry pepsi, pepsi wild cherry, pepsi cherry, wild cherry", kinds: "fountain", must: "wild cherry, cherry pepsi, pepsi cherry, cherry cola", near: "syrup, cherry cola", beside: ["pepsi-bib"] },
+  "code-red": { names: `code red, ${DEW}`, kinds: "fountain", must: "code red", near: "syrup", beside: ["dew-bib", "dew-cans"] },
+  "gatorade-bib": { names: GATORADE, must: "gatorade syrup, gatorade bib, gatorade fountain, fountain gatorade, gatorade fruit punch syrup, gatorade fruit punch bib, gatorade fruit punch fountain, gatorade fruit punch for the fountain", near: "syrup", beside: ["gatorade"] },
+  g2: { names: `${GATORADE}, g2`, kinds: SPORT, must: "g2", beside: ["gatorade"] },
+  "rain-berry": { names: GATORADE, kinds: SPORT, must: "rain berry, rain", beside: ["gatorade"] },
+  "7up-20oz": { names: "7up", kinds: `lemon lime, ${SODA}`, must: "7up bottle, 7up 20oz, bottle 7up, 20oz 7up, 7up 24pk 20oz, 20oz bottle 7up, 20oz bottle of 7up, bottles of 7up", beside: ["7up-cans"] },
+  "raspberry-lipton-bib": { names: "raspberry lipton tea, raspberry lipton", kinds: "raspberry tea, tea, iced tea, fountain", must: "raspberry lipton, raspberry tea syrup, raspberry tea bib, raspberry syrup, raspberry bib, raspberry tea fountain, lipton raspberry tea syrup", near: "syrup, brisk, lipton brisk, lipton raspberry tea, lipton", beside: ["brisk-raspberry"] },
+  "brisk-tea-bib": { names: "lipton, brisk, lipton brisk", kinds: "tea, iced tea, fountain", must: "tea syrup, tea bib, brisk syrup, brisk bib, lipton syrup, tea fountain, lipton bib, fountain tea, brisk tea 3gal, tea 3gal, lipton brisk tea 3gal", near: "syrup", beside: ["brisk-lemon-cans", "brisk-raspberry"] },
+  "chamorro-punch-base": { names: "chamorro punch, chamoru punch", must: "chamorro punch base, chamoru punch base, chamorro base, chamorro punch syrup, chamorro punch bib, chamorro punch fountain", near: "syrup, bib, fountain", beside: ["chamorro-punch"] },
+  "lemon-base": { must: "lemon base", beside: ["lemonade-base"] },
+  "co2-20lb": { names: "co2, carbon dioxide", must: "20lb", near: "tank, cylinder, gas, canister, bottle", beside: ["co2"] },
+};
 
-  kind("chamorro", "Chamorro", "chamorro, chamoru", ["chamorro-punch", "chamorro-cha"], { weak: false }),
-  kind("local", "local drinks", "local, guam made, made in guam, local drinks, locally made, bottled on guam", ["chamorro-punch", "chamorro-cha", "hanom-water", "ice"], { covers: ["drinks"] }),
-  kind("drinks", "drinks", "drinks, beverage, everything, products, menu, catalog, selection, flavors, brands, soft beverages", []),
-  kind("soda", "soda", "soda, pop, soft drinks, soda pop, carbonated drinks, carbonated soda", [...SODA_CANS, "baja-blast", "lemon-lime-soda", "root-beer-soda", ...SYRUPS], { covers: ["drinks"], diet: ["diet-dr-pepper-cans", "sugar-free-cola-base", "orange-lemon-lime-base"] }),
-  kind("cola", "cola", "cola, kola", [...PEPSI, "sugar-free-cola-base"], { covers: ["soda", "drinks"], diet: ["sugar-free-cola-base"] }),
-  kind("root-beer", "root beer", "root beer, root ber, rut beer, root bear", [...ROOT_BEER, "root-beer-soda"], { covers: ["soda", "drinks"], diet: [] }),
-  kind("lemon-lime", "lemon-lime", "lemon lime, lime lemon", ["7up-cans", "lemon-lime-soda", "lemon-lime-base", "7up-fountain", "gatorade"], { covers: ["soda", "drinks", "lemon"], diet: [] }),
-  kind("orange", "orange", "orange", ["orange-crush-cans", "gatorade"], { covers: ["soda", "drinks"], diet: DIET_CITRUS }),
-  kind("strawberry", "strawberry", "strawberry", ["strawberry-crush-cans"], { covers: ["soda", "drinks"], diet: [] }),
-  kind("fruit-punch", "fruit punch", "fruit punch, red punch", [...PUNCHES, "gatorade"], { covers: ["punch", "drinks", "juice"] }),
-  kind("punch", "punch", "punch", PUNCHES, { covers: ["drinks"] }),
-  kind("tea", "iced tea", "tea, iced tea, ice tea, sweet tea, black tea, sweet iced tea", TEAS, { covers: ["drinks"] }),
-  kind("lemon-tea", "lemon tea", "lemon tea, lemon iced tea, iced lemon tea, lemon ice tea", ["brisk-lemon-cans", "chamorro-cha"], { covers: ["tea", "drinks"] }),
-  kind("water", "water", "water, drinking water, bottled water, water bottles, purified water", ["hanom-water"], { weak: false, covers: ["drinks"] }),
-  kind("lemon", "lemon", "lemon", ["brisk-lemon-cans", "chamorro-cha", "7up-cans", "lemon-lime-soda", "lemon-lime-base", "lemonade-base"], { covers: ["drinks"] }),
-  kind("lemonade", "lemonade", "lemonade, yellow lemonade", ["lemonade-base"], { covers: ["drinks"], diet: [] }),
-  kind("sports", "sports drinks", "sports drinks, sport drink, electrolyte drinks, electrolytes, isotonic", ["gatorade"], { covers: ["drinks"] }),
+/** A sugar-free one was asked for by a name that has none: what to show beside their words. */
+export const DIET_CLOSE = ["sugar-free-cola-base", "diet-dr-pepper-cans", "orange-lemon-lime-base"];
+export const DIET = "diet, zero, zero sugar, zero calorie, sugar free, sugarless, no sugar, without sugar, max, lite, light";
+/** What someone can't have or won't drink. No row here says, unless the word is printed on it. */
+export const NEEDS =
+  "unsweetened, unsweet, low sugar, less sugar, halal, kosher, vegan, vegetarian, organic, natural, gluten, gluten free, gf, dairy, dairy free, lactose, lactose free, nut, nut free, peanut, allergy, allergen, allergic, soy, keto, diabetic, aspartame, dye, red dye, high fructose, corn syrup, caffeine, caffeine free, decaf, no caffeine, low sodium, sodium, no salt, low calorie, calorie, alcohol free, non gmo, preservative, ingredient";
 
-  past("diet-pepsi", "Diet Pepsi", "", "It was for the fountain, in 3-gallon and 5-gallon bag-in-box.", DIET_COLA),
-  past("pepsi-free", "caffeine-free Pepsi", "pepsi free", "It was in 12 oz cans, 24 together.", []),
-  past("diet-pepsi-free", "caffeine-free Diet Pepsi", "", "It was in 12 oz cans, 24 together.", []),
-  past("wild-cherry", "Wild Cherry Pepsi", "wild cherry pepsi, cherry pepsi, pepsi wild cherry, pepsi cherry, wild cherry, cherry cola", "It was for the fountain, in a 3-gallon bag-in-box.", ["pepsi-bib"]),
-  past("code-red", "Mountain Dew Code Red", "code red, mountain dew code red, mtn dew code red, mt dew code red, dew code red", "It was for the fountain, in a 3-gallon bag-in-box.", ["dew-bib"]),
-  past("rain-berry", "Gatorade Rain Berry", "rain berry, gatorade rain berry, frost rain berry, gatorade frost rain berry", "", ["gatorade"]),
-  past("g2", "Gatorade G2", "g2, gatorade g2", "It was Fruit Punch.", ["gatorade"]),
-  past("carbonated-punch", "carbonated fruit punch", "carbonated fruit punch, fruit punch soda", "", PUNCHES),
-  past("lemon-base", "lemon base", "", "", ["lemonade-base", "lemon-lime-base"]),
-  past("diet-lemon-lime", "sugar-free lemon-lime base", "", "", DIET_CITRUS),
+/** Two words that make something else. Neither one finds a drink. */
+export const NOT_THESE =
+  "air force base, naval base, navy base, military base, gas station, gas tank, water park, water tank, fish tank, soda machine, soda dispenser, drink machine, drink dispenser, vending machine, fountain machine, ice machine, ice maker, ice cream, ice coffee, iced coffee, ice candy, shave ice, shaved ice, dry ice, ice chest, ice bucket, ice box, club soda, soda water, baking soda, cream soda, coconut water, sparkling water, mineral water, tonic water, carbonated water, seltzer water, fizzy water, fizz water, water cooler, water dispenser, water heater, water filter, water bill, orange juice, apple juice, grape juice, cranberry juice, juice box, energy drink, milk tea, hot tea, bubble tea, root beer float, punch bowl, punch card, can opener, bottle opener, beer gas, nitrogen tank, helium tank, propane tank, tea bag, tea cup, water cup, free delivery, soda jerk, bottle deposit, can deposit, bottle return, crush ice machine";
 
-  rival("Coke", "coke, coca cola, coca, coka cola, coco cola, coke cola, coke classic", PEPSI, DIET_COLA),
-  rival("Cherry Coke", "cherry coke, cherry coca cola", ["dr-pepper-20oz", "dr-pepper-cans", "dr-pepper-bib", "pepsi-20oz", "pepsi-cans"], DIET_COLA),
-  rival("Vanilla Coke", "vanilla coke", ["pepsi-20oz", "pepsi-cans"], DIET_COLA),
-  rival("Sprite", "sprite, sprit, spirte, sprtie", LEMON_LIME, DIET_CITRUS),
-  rival("Fresca", "fresca", LEMON_LIME, DIET_CITRUS),
-  rival("Fanta", "fanta, phanta, fanata, fanta orange, orange fanta", ["orange-crush-cans"], DIET_CITRUS),
-  rival("Fanta Strawberry", "fanta strawberry, strawberry fanta", ["strawberry-crush-cans"]),
-  rival("Mello Yello", "mello yello, mellow yellow, mello yellow", ["dew-cans", "dew-bib"]),
-  rival("Barq’s", "barqs, barq, barqs root beer, barqs rootbeer", ROOT_BEER),
-  rival("Powerade", "powerade, poweraid, power ade", ["gatorade"], ["gatorade"]),
-  rival("BodyArmor", "bodyarmor, body armor", ["gatorade"], ["gatorade"]),
-  rival("Vitaminwater", "vitamin water", ["hanom-water"]),
-  rival("Dasani", "dasani, desani, dasini", ["hanom-water"]),
-  rival("Smartwater", "smart water", ["hanom-water"]),
-  rival("Minute Maid", "minute maid, minute made, minit maid, minute maid lemonade", ["lemonade-base"]),
-  rival("Hi-C", "hic", PUNCHES),
-  rival("Fuze", "fuze, fuze tea", TEAS),
-  rival("Gold Peak", "gold peak", TEAS),
+export const ADDRESS = "address, location, located, direction, map, where are you, where is your office, where is your warehouse, where is harmon, where is your, harmon, rojas street, where you at, find you, visit you";
+export const SERVICE =
+  "deliver, delivery, delivered, delivering, ship, shipping, pickup, pick up, hour, open, opening, close, closed, closing, phone, telephone, number, call, email, contact, job, hiring, career, apply, employment, repair, fix, broken, service, maintenance, machine, dispenser, equipment, install, installation, rent, rental, lease, cooler, fridge, refrigerator, price, price list, pricing, cost, how much, account, credit, wholesale, distributor, minimum, minimum order, invoice, bill, payment, manager, owner, sponsor, donation, donate, tour, recycle, recycling, deposit, return, refund, soda machine, soda dispenser, drink machine, fountain machine, vending machine, free delivery";
 
-  many("Starry", "Starry, Sierra Mist, Mist Twst, Squirt", LEMON_LIME, { diet: DIET_CITRUS }),
-  other("RC Cola", "rc cola, rc", PEPSI, { diet: DIET_COLA }),
-  many("Sunkist", "Sunkist, Mirinda, Slice, Grape Crush, Pineapple Crush, Peach Crush, Grape Fanta", ["orange-crush-cans", "strawberry-crush-cans"], { diet: DIET_CITRUS }),
-  other("grape soda", "grape", ["orange-crush-cans", "strawberry-crush-cans"], { weak: true }),
-  other("pineapple soda", "pineapple", ["orange-crush-cans", "strawberry-crush-cans"], { weak: true }),
-  other("peach soda", "peach", ["orange-crush-cans", "strawberry-crush-cans"], { weak: true }),
-  many("Propel", "Propel, Liquid IV, Pedialyte, Electrolit, Prime Hydration", ["gatorade"], { diet: ["gatorade"] }),
-  many("Aquafina", "Aquafina, LIFEWTR, Evian, Fiji, Fiji water, Arrowhead, Crystal Geyser", ["hanom-water"]),
-  many("bottled teas", "Pure Leaf, Nestea, Snapple, Arizona, Arizona tea, Ito En, Oi Ocha", TEAS),
-  many("other teas", "unsweet tea, unsweetened tea, unsweetened iced tea, green tea, jasmine tea, oolong tea, peach tea, peach iced tea", TEAS),
-  many("milk tea", "milk tea, boba, bubble tea, hot tea"),
-  other("Country Time", "country time", ["lemonade-base"]),
-  many("other lemonades", "pink lemonade, strawberry lemonade, raspberry lemonade", ["lemonade-base"]),
-  many("juices", "orange juice, Tropicana orange juice, OJ, Sunny D, apple juice, Tropicana apple juice, cranberry juice, cranberry, grape juice, juice boxes, Ocean Spray", PUNCHES),
-  other("juice", "juice, fruit juice", PUNCHES, { weak: true, covers: ["drinks"] }),
-  other("Kool-Aid", "kool aid", PUNCHES),
-  many("fizzy water", "soda water, club soda, seltzer, seltzer water, sparkling water, carbonated water, mineral water, tonic water, tonic, fizzy water, fizz water, bubbly water"),
-  many("mixers", "ginger ale, ginger beer, Canada Dry, Schweppes, Vernors, LaCroix, Bubly, Perrier, Topo Chico, San Pellegrino, Pellegrino, Waterloo, Liquid Death"),
-  many("coconut water", "coconut water, Vita Coco"),
-  many("cream soda", "cream soda, Big Red"),
-  many("energy", "energy drinks, Monster, Monster Energy, Red Bull, Bang, Bang Energy, Rockstar, Celsius, Reign, Prime, Alani Nu, NOS, Ghost Energy"),
-  many("coffee", "Starbucks, Frappuccino, Starbucks Frappuccino, Doubleshot, coffee, iced coffee, ice coffee, cold brew, espresso"),
-  many("milk", "milk, chocolate milk, almond milk, Muscle Milk, protein shakes, creamer"),
-  many("alcohol", "beer, Budweiser, Bud Light, Coors Light, Miller Lite, Corona, Heineken, San Miguel, wine, liquor, alcohol, vodka, White Claw, hard seltzer"),
-  many("frozen", "ice cream, Slurpee, Icee, slushies, slush, popsicles, shave ice, ice candy"),
-  other("dry ice", "dry ice"),
-  many("gases", "beer gas, nitrogen, helium, propane, oxygen"),
-  many("ice machine", "ice machine, ice maker", ["ice"]),
-  many("other machines", "vending machine, coffee machine, coffee maker, espresso machine, slush machine, slushie machine"),
-  many("supplies", "cups, paper cups, plastic cups, cups lids, lids, straws, napkins"),
-  many("food", "chips, Doritos, Lays, Cheetos, Fritos, Frito Lay, Ruffles, snacks, food, Quaker, cereal, candy, cookies, gum"),
-];
+/** "Pepsi phone number" is about us, not about a drink. */
+export const US = new Set("pepsi cola guam bottling company office harmon tamuning phone telephone number hour address location direction map job hiring career email contact open opening close closing time what when".split(" "));
+export const US_ASKED = "phone, telephone, number, hour, address, location, direction, map, job, hiring, career, email, contact, opening, closing";
 
-/** Words that never tell one drink from another. */
-export const STOP = new Set(
-  ("i im we us our my me you your u ya it its this that these those a an the of for with in on at to from by and or per is are be was do does did have has had got get gets getting can could would will should " +
-    "need needs needed want wants wanted wanna like looking look find search sell sells selling carry carries stock stocks stocked supply supplies supplied offer offers order orders ordering ordered buy buying purchase " +
-    "please pls plz thanks thank hi hello hey hafa adai good morning afternoon some any all more also still currently available availability now here there much many how what whats which who when where so just only really " +
-    "restaurant store shop bar cafe kitchen party event school office business food truck guam regular original classic normal standard plain cold fresh brand product flavor size sizes kind kinds type types option options new best cheap cheapest " +
-    "wholesale bulk retail packaging packed pack packs case cases box boxes crate bag bags bagged tray flat pallet pallets each single unit units quantity let know if not no yes ok okay about guys drink drinks beverage beverages them they one something stuff thing things run out low were weve ive id wed full anymore new").split(" "),
+/** Said around a request. Dropping one of these changes nothing. "No", "for", "every" and the like are never here. */
+export const FILLER = new Set("a an the i im id we us me my our you your do does have has got need want would like please pls plz thanks thank hi hello hey hafa adai any some of is are there it get buy order looking find carry sell supply could show see".split(" "));
+
+/** Words that ask, place or time something. They stay in the message, but they don't say it is about another product. */
+export const AROUND = new Set(
+  "for in at to from by with without on per every each next this that these those now today tonight tomorrow asap monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun week weekly weekend month monthly year day daily morning available availability stock price cost much many how what which who when where why come comes came will be been was were if not no yes deliver delivery delivered ship shipping pickup again also too still please urgent bulk wholesale cheap cheaper cheapest best new other else all more most less big small large cold contain contains made make has size flavor kind type brand sizes options option available carry include included including between so just only ever usually jug case box food safe clean purified fresh"
+    .split(" "),
 );
-/** Real words close enough in spelling to a drink to be mistaken for one. */
-export const NOT_A_SLIP = new Set("spice spicy crust crusts wafer wafers later paper papers pepper peppers squid sprint price prize pinch lunch bunch brush crash cocoa cream crema grade grape grapes orange origin crisp crisps chicken shrimp rice sauce salsa sugar salt sweet waiter daisy melon lemons mango guava cherry vanilla lime coconut berry apple banana kiwi watermelon passion blue red green yellow purple white black".split(" "));
+
+/** Real words a slip of the finger away from a drink. They're never read as one. */
+export const NOT_A_SLIP = new Set(
+  "crushed spice spicy crust crusts crash wafer wafers later paper papers peppers prize pinch pint lunch bunch brush brick bricks risk crew cocoa cream crema grade great grape grapes origin crisp crisps chicken shrimp rice sauce salsa sugar salt sweet waiter waters daisy melon mango guava vanilla lime coconut banana kiwi watermelon passion red green yellow purple white black front frosty fresh house room rooms root roots table tables bar store shop market hotel hotels gym office school church party wedding event events restaurant cafe canteen truck trucks fan car sea seat seats seals low sun pan man win war straw straws cup cups lid lids napkin napkins monster cook cookie cookies cool cooler coolers coast lemonades mist mint milk maid aloha bake base basic batch beach blast bless chart chase charge people guest guests month mouth fountains mountain mountains freezer freezers price pride tax tail tent tents test text taxi tab tap taps pump pumps handle nozzle nozzles hose hoses valve valves sign signs poster ice rental rent used refill refills leak leaking syrupy hospital island bring ring king prince pair pear chair"
+    .split(" "),
+);

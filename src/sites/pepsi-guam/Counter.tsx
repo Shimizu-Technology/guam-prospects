@@ -22,6 +22,8 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
   const [turned, setTurned] = useState(false);
   const [poured, setPoured] = useState(false);
   const item = product(drink.productId);
+  // Under a glass, Ask has to be plainly about what fills it, not about a cup of it.
+  const comesAs = drink.bagInBox ? "Syrup, 5-gallon bag-in-box" : "Beverage base";
   const slots = [-3, -2, -1, 0, 1, 2, 3].map((d) => slot + d);
 
   const section = useRef<HTMLElement>(null);
@@ -83,7 +85,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
         }}
       >
         <span className="pg-throw" aria-hidden="true" />
-        <span>{behind ? "Back out front" : "Go behind the counter"}</span>
+        <span>{behind ? "Back to the glass" : "See the syrup and CO2"}</span>
       </button>
     </div>
   );
@@ -112,12 +114,13 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
         <div className="pg-counter-say">
           {behind ? (
             <p>
-              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "The box and hose are only a drawing. Ask how this base comes."}
+              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask how this base is packed."}
               <span className="pg-another"> Pick another drink.</span>
             </p>
           ) : (
             <>
               <p className="pg-front-line">Fountain syrup, CO2, cans and bottles, and drinks bottled or packaged on Guam.</p>
+              <p className="pg-front-short">Syrup, CO2, cans, bottles and ice.</p>
               <p className="pg-too">On Guam, we supply Dr&nbsp;Pepper too.</p>
             </>
           )}
@@ -187,7 +190,19 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
             })}
           </div>
           <span className="pg-tank-pipe" />
-          <Tank className="pg-tank" />
+          {/* The CO2 Ask below is the same one, so the keyboard meets it once, after the drink's own */}
+          <button
+            type="button"
+            className="pg-tank"
+            tabIndex={-1}
+            aria-label="CO2 tank. Ask about CO2"
+            onClick={() => {
+              if (swiped.current) swiped.current = false;
+              else onAsk(product("co2"));
+            }}
+          >
+            <Tank />
+          </button>
         </div>
 
         {([-1, 1] as const).map((by) => (
@@ -205,14 +220,12 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
           </p>
           <div className="pg-chosen" aria-live="polite">
             <p>
-              <strong>{drink.name}</strong>
-              <span className="sr-only">
-                . Drink {place}. {drink.bagInBox ? item.detail : "Beverage base"}.
+              <span>
+                <strong>{drink.name}</strong>
+                <b aria-hidden="true">{place}</b>
               </span>
-              <span aria-hidden="true">
-                <b>{place}</b>
-                {drink.bagInBox ? item.detail : "Beverage base"}
-              </span>
+              <span className="sr-only">. Drink {place}. </span>
+              <span>{comesAs}</span>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>

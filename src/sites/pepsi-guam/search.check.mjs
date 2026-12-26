@@ -1,11 +1,12 @@
 /**
- * Checks what the drink search answers and what it writes in the message.
+ * Checks what the drink search finds and what it writes in the message.
  *
- *   node src/sites/pepsi-guam/search.check.mjs            every case below and in search.cases.txt
- *   node src/sites/pepsi-guam/search.check.mjs "pepsi 3 gal"   print the answer to one search
+ *   node src/sites/pepsi-guam/search.check.mjs                  every check below and every case in search.cases.txt
+ *   node src/sites/pepsi-guam/search.check.mjs "pepsi 3 gal"    print the answer to one search
  *
- * search.cases.txt has one search per line: what was typed | the answer | the first question it drafts.
- * In the answer "=" is a match, "?" is "we haven't listed that" with what to offer instead, and "desk" is not a drink.
+ * search.cases.txt has one search per line: what was typed | the rows | the message.
+ * In the rows "=" is a match, "~" is a closest match and "//" comes before what is only close. In the message
+ * "typed" is their own words, and "typed+" is their own words and the one line that goes under a short one.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,102 +14,164 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { outputFiles } = await build({ entryPoints: [join(here, "lookup.ts")], bundle: true, write: false, format: "esm", logLevel: "error" });
-const { lookUp } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const load = async (contents) => {
+  const { outputFiles } = await build({ stdin: { contents, resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", logLevel: "error" });
+  return import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+};
+const { lookUp, PRODUCTS } = await load('export { lookUp } from "./lookup"; export { PRODUCTS } from "./data";');
 
-const everything = lookUp("everything").parts[0].items.length;
-const idOf = (item) => (item.name === "Gatorade Zero" ? "gatorade-zero" : item.id);
-const shape = ({ parts, desk }) =>
-  [...parts.map((p) => `${p.listed ? "=" : "?"} ${p.items.length === everything ? "(all)" : p.items.map(idOf).join(" ")}`.trim()), ...(desk ? ["desk"] : [])].join(" ; ") || "nothing";
-const messages = ({ parts, desk }) => [...parts.map((p) => p.ask?.request.question ?? p.items[0]?.question ?? ""), ...(desk ? [desk.ask?.request.question ?? desk.head] : [])].join(" ; ");
+const HELP = "\nCan you help with this?";
+const said = (question, typed) => (question === typed ? "typed" : question === typed + HELP ? "typed+" : question);
+const rows = (f) => {
+  if (!f.searched) return "the list";
+  const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
+  const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
+  return all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "");
+};
+const answer = (typed) => {
+  const f = lookUp(typed);
+  return `${typed} | ${rows(f)} | ${said((f.hits[0]?.ask ?? f.ask)?.question ?? "", typed.trim())}`;
+};
 
-const typed = process.argv.slice(2);
-if (typed.length > 0) {
-  for (const q of typed) console.log(`${q} | ${shape(lookUp(q))} | ${messages(lookUp(q))}`);
+const given = process.argv.slice(2);
+if (given.length > 0) {
+  for (const typed of given) console.log(answer(typed));
   process.exit();
 }
 
 const wrong = [];
 let ran = 0;
-const expect = (query, what, is, should) => is !== should && wrong.push(`${query}\n    ${what}: ${is}\n    should be: ${should}`);
-const never = (query, bad, why) => bad && wrong.push(`${query}\n    ${why}`);
+const fail = (typed, why) => wrong.push(`${typed}\n    ${why}`);
 
-const SUGAR_FREE = new Set(["diet-dr-pepper-cans", "gatorade-zero", "sugar-free-cola-base", "orange-lemon-lime-base"]);
+/* ---------- The lost-words test ---------- */
+
+/** Written out again here, so the check doesn't take the site's word for what may be dropped. */
+const FILLER = new Set("a an and the i im id we us me my our you your do does have has got need want would like please pls plz thanks thank hi hello hey hafa adai any some of is are there it get buy order looking find carry sell supply could can show see or plus".split(" "));
+/** The same word another way. The printed form may stand for what was typed. */
+const SAME = Object.entries({
+  mountain: "mtn mt mnt mntn mountian", dew: "due doo", dr: "doctor docter", pepper: "peper peeper peppr pep", pepsi: "pepis pespi pepsii pesi pepsy peps", bottle: "bottled btl", can: "canned cans",
+  hawaiian: "hawaiin hawaian hwn", chamorro: "chamoru chammoro chamoro", hanom: "hanum", strawberry: "strawbery", tropicana: "tropicanna", cola: "colla", gatorade: "gatoraide gatoraid gaterade gateraid gator",
+  case: "cs", box: "per", per: "a to in", pack: "ct count pk pcs packs", 24: "x", carbon: "co2 c02", "7up": "seven up 7", "A&W": "aw a w and", root: "rut", beer: "ber bear", "root beer": "rootbeer", gallon: "gal gallons", oz: "ounce ounces fl", 5: "five", 12: "twelve dozen",
+  "bag-in-box": "bib bibs bag box in", ice: "iced", iced: "ice", caffeine: "caffiene", syrup: "sirop", lemonade: "lemonaid", co2: "c02", "dr pepper": "drpepper drpeper", "a&w": "&",
+}).flatMap(([printed, typed]) => typed.split(" ").map((t) => [t, printed]));
+const flat = (text) => ` ${text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9&.]+/g, " ").replace(/\.(?!\d)/g, " ").replace(/(\d) ?(oz|ounces?|gal|gallons?|ct|pk|pcs|lbs?|packs?|ml)\b/g, "$1 $2")} `;
+const stem = (w) => w.replace(/(?<=..[^su])s$/, "");
+const has = (text, w) => text.includes(` ${w} `) || text.includes(` ${stem(w)} `) || text.includes(` ${stem(w)}s `) || text.includes(` ${stem(w)}es `);
+function lost(typed, request) {
+  const message = flat([...request.about.map(([, value]) => value), request.question].join(" "));
+  return flat(typed)
+    // "24 per box", "a box of 24" and "24 each" all say 24.
+    .replace(/ (\d+) (?:per|a|to a|in a) (?:box|case) /g, " $1 ")
+    .replace(/ (\d+) (?:packs?|pk|ct|pcs) /g, " $1 ")
+    .replace(/ (?:box|case) of (\d+) /g, " $1 ")
+    .replace(/ (?:each|together) /g, " ")
+    .trim()
+    .split(" ")
+    .filter((w) => w && !FILLER.has(w) && !has(message, w) && !SAME.some(([t, printed]) => t === w && message.includes(flat(printed).trim())));
+}
+
+const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
+const NEED = /\b(?:halal|kosher|vegan|gluten|dairy|peanuts?|nuts?|allerg\w+|aspartame|keto|organic|sodium)\b/i;
 /** True of every answer, whatever was typed. */
-function always(query) {
-  const found = lookUp(query);
-  const said = [
-    ...found.parts.flatMap((p) => [p.head, p.note, p.label, p.ask?.request.question, ...p.items.flatMap((i) => [i.question, i.detail])]),
-    found.desk?.head, found.desk?.note, found.desk?.ask?.request.question,
-  ].filter(Boolean);
-  for (const line of said) {
-    never(query, /isn['’]t ours|undefined|null|NaN|\s{2}|\s[,.?]|do you have do you have|\?\?|Do you have (?:i|we|need) /i.test(line), `reads badly: ${line}`);
+function check(typed) {
+  ran += 1;
+  const f = lookUp(typed);
+  const requests = [...f.hits, ...f.beside].map((h) => h.ask).concat(f.ask ?? []);
+  if (f.searched && requests.length === 0) fail(typed, "a dead end: no row and nothing to ask");
+  for (const r of requests) {
+    const missing = lost(typed, r);
+    if (missing.length > 0) fail(typed, `${r.title} loses "${missing.join(" ")}": ${r.question}`);
+    if (/undefined|null|NaN| {2}|\s[,.?]|\?\?/.test(r.question) && !r.question.startsWith(typed.trim())) fail(typed, `reads badly: ${r.question}`);
+    if (r.about.some(([label]) => /looking for/i.test(label))) fail(typed, "a rewritten version on the sheet");
+    // Either we write the whole message, or they do.
+    const theirs = r.question === typed.trim() || r.question === typed.trim() + HELP;
+    if (!theirs && /Do you (?:have|carry) (?:do|does|is|are|can|for|i|we|need)\b/.test(r.question)) fail(typed, `their words inside ours: ${r.question}`);
+    if (!theirs && NEED.test(typed)) fail(typed, `a need inside a sentence of ours: ${r.question}`);
   }
-  for (const p of found.parts) {
-    for (const i of p.items) never(query, !/[?.]$/.test(i.question), `unfinished question: ${i.question}`);
-    never(query, !p.listed && !p.ask && p.items.length === 0, "a dead end: nothing to ask and nothing to offer");
-    if (/\b(?:diet|zero|sugar ?free)\b/i.test(query)) for (const i of p.items) never(query, !SUGAR_FREE.has(idOf(i)), `offers ${i.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !/,| and /.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (NEED.test(typed) && !f.unsure) fail(typed, "a need we can't speak to, without saying so");
+  return f;
+}
+
+/* ---------- Every row by what is printed on it ---------- */
+
+const named = (p) => p.name.replace(/ for (?:the fountain|fountain systems)$/, "");
+const packs = (p) => (p.pack ? [p.pack.form === "syrup" ? "5-gallon bag-in-box" : `${p.pack.size} oz ${p.pack.form}s`, ...(p.pack.form === "syrup" ? ["5 gallon bib", "5gal bag in box"] : [`${p.pack.size}oz ${p.pack.form}`, `${p.pack.form}s`])] : []);
+for (const p of PRODUCTS) {
+  const own = (typed, what) => {
+    const f = check(typed);
+    if (!f.exact || !f.hits.some((h) => h.item.id === p.id)) fail(typed, `${what} doesn't find ${p.id}: ${rows(f)}`);
+    else if (f.hits[0].item.name !== p.name) fail(typed, `${what} puts ${f.hits[0].item.id} before ${p.id}`);
+  };
+  const gatorade2025 = p.id === "gatorade-2025";
+  // Two older rows share a name with one on the page, so it takes the pack as well.
+  if (!["7up-20oz", "brisk-tea-bib"].includes(p.id)) {
+    own(p.name, "its name");
+    own(`do you have ${p.name}?`, "asking for it");
   }
-  return found;
+  const printed = p.detail.replace(/,? (?:\d{4} to )?\d{4}$/, "").replace(/^Ask which.*|^Launched.*/, "");
+  if (!gatorade2025 && p.id !== "gatorade") own(`${p.name} ${printed}`, "its whole row");
+  for (const pack of packs(p)) {
+    own(`${named(p)} ${pack}`, "name and pack");
+    own(`${pack} ${named(p)}`, "pack and name");
+    own(`${pack} of ${named(p)}`, "pack of name");
+  }
+  if (p.pack) {
+    const f = check(p.detail);
+    if (!f.exact || !f.hits.some((h) => h.item.id === p.id)) fail(p.detail, `its printed pack doesn't find ${p.id}: ${rows(f)}`);
+  }
+}
+/** The flavors on the page, whichever way round they're typed. */
+for (const flavor of PRODUCTS.filter((p) => /^gatorade(-2025)?$/.test(p.id)).flatMap((p) => p.detail.split(/, plus |, | and /))) {
+  for (const typed of [flavor, `gatorade ${flavor}`, `${flavor} gatorade`, `${flavor.toLowerCase()} gatorade`, `do you have ${flavor} gatorade`]) {
+    const f = check(typed);
+    if (!f.exact || !f.hits.some((h) => h.item.name === `Gatorade ${flavor}`)) fail(typed, `doesn't find Gatorade ${flavor}: ${rows(f)}`);
+    if (/gatorade/i.test(typed) && f.hits[0]?.item.name !== `Gatorade ${flavor}`) fail(typed, `puts ${f.hits[0]?.item.id} first`);
+  }
+}
+
+/* ---------- Every row with something left over ---------- */
+
+const LEFT = [
+  "for 300 people", "without ice", "every week", "by Friday", "and rice", "contain peanuts", "for hotel", "for our gym", "to Tumon tomorrow", "on Dec 24", "12/31", "refill", "halal", "gluten free", "price", "delivery to Saipan",
+  "2 liter", "3 gallon bib", "16 oz cans", "6 pack", "glass bottles", "in kegs", "not cold", "no sugar", "for the soda machine", "wheat", "with cups", "bulk", "100 cases", "in stock?",
+];
+const QTY = ["10 cases of", "2 boxes of", "a case of", "ten cases", "5 cs", "3 pallets of"];
+for (const p of PRODUCTS) {
+  for (const words of LEFT) {
+    check(`${p.name} ${words}`);
+    check(`do you have ${named(p).toLowerCase()} ${words}`);
+  }
+  check(`does the ${named(p)} come with the syrup`);
+  check(`can you deliver ${named(p)} to Tumon tomorrow`);
+  for (const qty of QTY) {
+    const f = check(`${qty} ${named(p)}`);
+    // The amount goes with what was asked for, and never with anything beside it.
+    const amount = qty.match(/^\w+/)[0];
+    for (const h of f.beside) if (h.ask.question.startsWith("We’d like")) fail(`${qty} ${named(p)}`, `${h.item.name} takes on "${amount}"`);
+  }
+}
+/** Two at a time: nobody's amount or pack may move to the other, so the message is what they typed. */
+const some = PRODUCTS.filter((p) => !p.searchOnly && p.id !== "gatorade-2025");
+for (const [i, a] of some.entries()) {
+  const b = some[(i * 7 + 5) % some.length];
+  if (a.name === b.name) continue;
+  for (const typed of [`${a.name} and ${b.name}`, `${named(a)}, ${named(b)}`, `10 cases of ${named(a)} and 5 cases of ${named(b)}`]) {
+    const f = check(typed);
+    for (const h of f.hits) if (!h.ask.question.startsWith(typed) && f.hits.length > 1) fail(typed, `writes its own message about two things: ${h.ask.question}`);
+    for (const p of [a, b]) if (!f.hits.some((h) => h.item.name === p.name) && !/^10/.test(typed)) fail(typed, `leaves out ${p.name}: ${rows(f)}`);
+  }
 }
 
 /* ---------- Every search with a written answer ---------- */
 
 const cases = readFileSync(join(here, "search.cases.txt"), "utf8").split("\n").filter((l) => l && !l.startsWith("//"));
 for (const line of cases) {
-  const [query, answer, message] = line.split(" | ");
-  const found = always(query);
-  expect(query, "answer", shape(found), answer);
-  expect(query, "message", messages(found), message);
-  ran += 1;
+  const typed = line.split(" | ")[0];
+  check(typed);
+  if (answer(typed) !== line) fail(typed, `is:        ${answer(typed)}\n    should be: ${line}`);
 }
 
-/* ---------- Every drink in every form ---------- */
-
-/** What the orders say, written out again here so the check doesn't take the site's word for it. */
-const KNOWN = {
-  Pepsi: { can: "pepsi-cans", bottle: "pepsi-20oz", syrup: "pepsi-bib" },
-  "Dr Pepper": { can: "dr-pepper-cans", bottle: "dr-pepper-20oz", syrup: "dr-pepper-bib" },
-  "A&W Root Beer": { can: "aw-root-beer-cans", bottle: "aw-root-beer-20oz" },
-  "Mug Root Beer": { syrup: "mug-bib" },
-  "Mountain Dew": { can: "dew-cans", syrup: "dew-bib" },
-  "7UP": { can: "7up-cans" },
-  "Orange Crush": { can: "orange-crush-cans" },
-  "Strawberry Crush": { can: "strawberry-crush-cans" },
-  "Hawaiian Punch": { can: "hawaiian-punch-cans" },
-  "Lipton Brisk Lemon": { can: "brisk-lemon-cans" },
-  "Diet Dr Pepper": { can: "diet-dr-pepper-cans" },
-};
-/** Listed, but no order says how they come. */
-const UNKNOWN = { Gatorade: "gatorade", "Gatorade Zero": "gatorade-zero", "Mountain Dew Baja Blast": "baja-blast", "Lipton Brisk Raspberry Tea": "brisk-raspberry", "Tropicana Fruit Punch": "tropicana-punch", "Chamorro Punch": "chamorro-punch", "Chamorro Cha Lemon Tea": "chamorro-cha", "Hanom water": "hanom-water" };
-/** [typed, the pack it names or "" when no order has it, the words the message must keep] */
-const FORMS = [
-  ["cans", "can", "cans"], ["12 oz cans", "can", "12 oz"], ["bottles", "bottle", "bottles"], ["20 oz bottles", "bottle", "20 oz"], ["syrup", "syrup", "syrup"], ["5 gallon bag in box", "syrup", "5-gallon"],
-  ["3 gallon bib", "", "3-gallon bag-in-box"], ["1 gallon syrup", "", "1-gallon"], ["2 liter bottles", "", "2-liter bottles"], ["16 oz cans", "", "16 oz cans"], ["16.9 oz bottles", "", "16.9 oz bottles"], ["6 pack", "", "6-packs"], ["mini cans", "", "mini cans"], ["glass bottles", "", "glass bottles"], ["kegs", "", "kegs"],
-];
-for (const [name, packs] of Object.entries(KNOWN)) {
-  for (const [form, pack, words] of FORMS) {
-    const query = `${name} ${form}`;
-    const { parts } = always(query);
-    ran += 1;
-    const id = pack && packs[pack];
-    if (id) expect(query, "answer", shape({ parts }), `= ${id}`);
-    else {
-      never(query, parts.length !== 1 || (parts[0].listed && parts[0].items.some((i) => i.pack)), `answers with another pack as if it were this one: ${shape({ parts })}`);
-      never(query, !messages({ parts }).includes(words), `the message loses "${words}": ${messages({ parts })}`);
-      never(query, !messages({ parts }).toLowerCase().includes(name.toLowerCase().replace(" lemon tea", "")), `the message loses the drink: ${messages({ parts })}`);
-    }
-  }
-}
-for (const [name, id] of Object.entries(UNKNOWN)) {
-  for (const [form, , words] of FORMS) {
-    const query = `${name} ${form}`;
-    const { parts } = always(query);
-    ran += 1;
-    never(query, parts.length !== 1 || !parts[0].items.some((i) => idOf(i) === id), `doesn't show it: ${shape({ parts })}`);
-    never(query, !/^(?:Do you have|Can we buy)/.test(messages({ parts })) || !messages({ parts }).includes(words), `the message loses "${words}": ${messages({ parts })}`);
-  }
-}
-
-console.log(wrong.length > 0 ? `${wrong.join("\n")}\n\n${wrong.length} wrong in ${ran} searches` : `${ran} searches, all as expected`);
+const shown = wrong.slice(0, Number(process.env.SHOW ?? 60));
+console.log(wrong.length > 0 ? `${shown.join("\n")}\n\n${wrong.length} wrong in ${ran} searches` : `${ran} searches, no words lost, all as expected`);
 process.exit(wrong.length > 0 ? 1 : 0);

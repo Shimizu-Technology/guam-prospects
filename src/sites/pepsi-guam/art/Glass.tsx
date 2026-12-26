@@ -28,6 +28,8 @@ const SHAPES = {
   fountain: { RIM_Y: 86, LEVEL: 158, RIM_X: 180, BASE_X: 134 },
   /** Tall and slim, for iced tea, with a slice of lemon on the rim. */
   tea: { RIM_Y: 112, LEVEL: 184, RIM_X: 132, BASE_X: 108 },
+  /** Straight and plain, for water. */
+  water: { RIM_Y: 196, LEVEL: 262, RIM_X: 138, BASE_X: 122 },
   /** Low and wide, for punch over ice. */
   low: { RIM_Y: 296, LEVEL: 356, RIM_X: 188, BASE_X: 160 },
 } as const;

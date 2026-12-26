@@ -8,12 +8,12 @@ import { Vessel } from "./art/Vessel";
 import { BUSINESS, product } from "./data";
 
 const FULL: Spot[] = [{ x: 6 }, { x: 164 }, { x: 322 }];
-/** A full row, a gap where one was bought, a short second layer, and two left on top. */
+/** Full rows, and gaps where one was bought. */
 const BAYS: { id: string; kind: "bottle" | "can"; seed: number; spots: Spot[]; back?: number[] }[] = [
-  { id: "pepsi-20oz", kind: "bottle", seed: 5, spots: [{ x: 4 }, { x: 160 }, { x: 318, turned: true }] },
+  { id: "pepsi-20oz", kind: "bottle", seed: 5, spots: [{ x: 4 }, { x: 160 }, { x: 318 }] },
   { id: "aw-root-beer-20oz", kind: "bottle", seed: 9, spots: [{ x: 14 }, { x: 310 }], back: [90, 168, 246] },
-  { id: "diet-dr-pepper-cans", kind: "can", seed: 12, spots: [...FULL, { x: 8, up: true }, { x: 166, up: true }], back: [94, 252, 330] },
-  { id: "hawaiian-punch-cans", kind: "can", seed: 15, spots: [{ x: 6, turned: true }, { x: 162 }, { x: 320 }, { x: 242, up: true }], back: [40, 188, 300] },
+  { id: "diet-dr-pepper-cans", kind: "can", seed: 12, spots: FULL, back: [94, 252] },
+  { id: "hawaiian-punch-cans", kind: "can", seed: 15, spots: [{ x: 10 }, { x: 318 }], back: [88, 168, 248] },
 ];
 
 const UNPACKED = ["gatorade", "baja-blast", "brisk-raspberry", "tropicana-punch"];
@@ -26,7 +26,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <h2 id="pg-cooler-title" className="pg-title">
           And for the cooler.
         </h2>
-        <p>Pepsi, Dr&nbsp;Pepper and A&amp;W come in bottles and cans. Mountain Dew, 7UP, Orange and Strawberry Crush and Brisk Lemon come in cans. Ask what&rsquo;s in now.</p>
+        <p>We&rsquo;ve supplied Pepsi, Dr&nbsp;Pepper and A&amp;W in bottles and cans, and Mountain Dew, 7UP, Orange and Strawberry Crush and Brisk Lemon in cans. Ask what&rsquo;s in now.</p>
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">
@@ -48,7 +48,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
           );
         })}
         <li className="pg-bay-more" aria-hidden="true">
-          <Bay kind="can" label="hawaiianPunch" seed={17} spots={[...FULL, { x: 6, up: true }, { x: 164, up: true }]} />
+          <Bay kind="can" label="hawaiianPunch" seed={17} spots={FULL} />
         </li>
       </ul>
       <div className="pg-wrap pg-cooler-more">
@@ -60,7 +60,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
                 <button type="button" onClick={() => onAsk(item)}>
                   {item.name}
                 </button>
-                {item.id === "gatorade" && <span>eight flavors, plus Zero</span>}
+                {item.id === "gatorade" && <span>six flavors, plus Zero</span>}
               </li>
             ))}
           </ul>
@@ -95,21 +95,21 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Bottled or packaged on Guam.</h2>
-            <p>We hold the 2026 Guam Product Seal for locally bottled and packaged soft drinks, Chamorro Punch, tea and water.</p>
+            <p>Our March 2026 Guam Product Seal listing names locally bottled and packaged soft drinks, Chamorro Punch, tea and water.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="chamorro-punch" seed={3} say="On our Guam Product Seal. Ask how it comes." onAsk={onAsk} />
+            <OnShelf id="chamorro-punch" seed={3} say="On that March listing. Ask how it comes." onAsk={onAsk} />
             <OnShelf id="chamorro-cha" seed={11} say="Launched in March 2015. Ask if it’s available." onAsk={onAsk} />
           </ul>
         </div>
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Water and ice.</h2>
-            <p>The seal lists locally bottled water and packaged ice too. Hanom is our drinking water.</p>
+            <p>We&rsquo;ve supplied Hanom drinking water. Packaged ice was on our January 2026 Guam Product Seal listing.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="hanom-water" seed={21} say="Drinking water. Ask if it’s in, and in which sizes." onAsk={onAsk} />
-            <OnShelf id="ice" say="Ask for bag sizes and delivery." onAsk={onAsk} />
+            <OnShelf id="hanom-water" seed={21} say="Ask if it’s in, and in which sizes." onAsk={onAsk} />
+            <OnShelf id="ice" say="Ask for sizes." onAsk={onAsk} />
           </ul>
         </div>
       </div>

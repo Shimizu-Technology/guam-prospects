@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigationType, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
 import { Vessel } from "./art/Vessel";
 import { IceBag } from "./art/IceBag";
@@ -8,9 +8,9 @@ import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, type Group, type Product } from "./data";
+import { askIfIn, BUSINESS, DRINKS, GROUPS, LISTED, packOf, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
-import { lookUp, summary, type Desk, type Part } from "./lookup";
+import { lookUp, requestFor, type Found } from "./lookup";
 
 function Picture({ item, dark }: { item: Product; dark: boolean }) {
   switch (item.art) {
@@ -46,13 +46,16 @@ function families(items: Product[]): Product[][] {
   return [...rows.values()];
 }
 
+/** A bottle and a can are worth two pictures. Two glasses of the same thing are one. */
+const pictured = (family: Product[]) => family.filter((item, i) => family.findIndex((f) => f.art === item.art) === i);
+
 function Rows({ items, onAsk, dark = false }: { items: Product[]; onAsk: Ask; dark?: boolean }) {
   return (
     <ul className="pg-rows">
       {families(items).map((family) => (
         <li key={family[0]!.id}>
-          <span className="pg-row-art" data-pair={family.length > 1 || undefined}>
-            {family.map((item) => (
+          <span className="pg-row-art" data-pair={pictured(family).length > 1 || undefined}>
+            {pictured(family).map((item) => (
               <span key={item.id} data-art={item.art}>
                 <Picture item={item} dark={dark} />
               </span>
@@ -74,7 +77,7 @@ function Rows({ items, onAsk, dark = false }: { items: Product[]; onAsk: Ask; da
                     ) : (
                       size
                     )}
-                    {item.pack && item.older && <small>Ask if it&rsquo;s in</small>}
+                    {item.older && <small>{askIfIn(item)}</small>}
                   </p>
                   <AskButton item={item} onAsk={onAsk} line />
                 </div>
@@ -164,91 +167,61 @@ function useLookup() {
   };
 }
 
-/** One drink they asked about: the rows that match, or what to ask and what stands beside it. */
-function Answer({ part, titled, show, onAsk, onAskAbout }: { part: Part; titled: boolean; show?: Group; onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
-  const label = GROUPS.find((g) => g.id === show)?.label;
-  // Someone looking in cans and bottles should know when the answer only runs through a fountain.
-  const onlyFountain = show && show !== "fountain" && part.items.length > 0 && part.items.every((p) => p.group === "fountain");
-  const items = part.listed ? part.items.filter((p) => !show || p.group === show) : part.items;
+/** Nothing matched, or a question for a person: their words can still go to us, by phone or as they typed them. */
+function NoRows({ found, onAskAbout }: { found: Found; onAskAbout: (r: AskRequest) => void }) {
   return (
-    <div className="pg-answer">
-      {part.listed && titled && items.length > 0 && <h2 className="pg-answer-name">{part.looking}</h2>}
-      {part.listed && part.note && <p className="pg-answer-note">{part.note}</p>}
-      {part.head && (
-        <div className="pg-none">
-          <h2>{part.head}</h2>
-          {part.note && <p>{part.note}</p>}
-          {part.ask && (
-            <div>
-              <button type="button" className="pg-btn" onClick={() => onAskAbout(part.ask!.request)}>
-                {part.ask.label}
-              </button>
-            </div>
-          )}
-          {onlyFountain && <p>For the fountain, not {show === "cans" ? "cans or bottles" : `under ${label}`}.</p>}
-        </div>
+    <div className="pg-none">
+      {found.card === "address" ? (
+        <>
+          <h2>{BUSINESS.street}</h2>
+          <p>{BUSINESS.city}</p>
+        </>
+      ) : (
+        <h2>{found.card === "call" ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us."}</h2>
       )}
-      {items.length > 0 &&
-        (part.label ? (
-          <div className="pg-instead">
-            <h3>{part.label}</h3>
-            <Rows items={items} onAsk={onAsk} />
-          </div>
-        ) : (
-          <Rows items={items} onAsk={onAsk} />
-        ))}
-      {items.length > 0 && part.also && !show && (
-        <div className="pg-instead">
-          <h3>Also for the fountain</h3>
-          <Rows items={part.also} onAsk={onAsk} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Machines, repairs, prices and hours: not on a list of drinks, so a person has to answer. */
-function AskTheDesk({ desk, after, onAskAbout }: { desk: Desk; after: boolean; onAskAbout: (r: AskRequest) => void }) {
-  return (
-    <div className={after ? "pg-none pg-none-after" : "pg-none"}>
-      <h2>{desk.head}</h2>
-      {desk.note && <p>{desk.note}</p>}
       <div>
-        {desk.call && (
+        {found.card && (
           <a className="pg-btn" href={BUSINESS.phoneHref}>
             Call {BUSINESS.phone}
           </a>
         )}
-        {desk.ask && (
-          <button type="button" className={desk.call ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(desk.ask!.request)}>
-            {desk.ask.label}
+        {found.ask && (
+          <button type="button" className={found.card ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(found.ask!)}>
+            Ask us
           </button>
         )}
       </div>
+      {found.card === "address" && (
+        <p>
+          <Link to="/pepsi-guam/harmon">Contact and more about us</Link>
+        </p>
+      )}
     </div>
   );
 }
 
-export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
+const UNSURE = "We can’t tell from here. Ask us.";
+
+export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   const { text, show, type, settle, choose } = useLookup();
   const list = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   const query = text.trim();
-  const result = lookUp(query);
-  const searching = result.parts.length > 0 || result.desk !== undefined;
+  const found = lookUp(query);
   const label = GROUPS.find((g) => g.id === show)?.label;
-  const hits = result.parts.filter((p) => p.listed).flatMap((p) => p.items);
-  const found = hits.filter((p) => !show || p.group === show);
-  const elsewhere = GROUPS.map((g) => ({ ...g, n: families(hits.filter((p) => p.group === g.id)).length })).filter((g) => show && g.id !== show && g.n > 0);
+  const hits = found.hits.filter((h) => !show || h.item.group === show);
+  const beside = found.beside.filter((h) => !show || h.item.group === show);
+  const elsewhere = GROUPS.map((g) => ({ ...g, n: found.hits.filter((h) => h.item.group === g.id).length })).filter((g) => show && g.id !== show && g.n > 0);
+  const said = <>&ldquo;{query}&rdquo;</>;
+  const count = `${hits.length} ${hits.length === 1 ? "match" : "matches"} for`;
+  const under = show ? ` under ${label}` : "";
 
   // The question is about the words in the box now, and Back from it comes home to them.
-  const ask: Ask = (item) => {
-    settle();
-    onAsk(item);
-  };
   const askAbout = (request: AskRequest) => {
     settle();
     onAskAbout(request);
   };
+  const ask: Ask = (item) => askAbout([...found.hits, ...found.beside].find((h) => h.item === item)?.ask ?? requestFor(item));
   // Coming from far down the list, start the new one at its top, clear of the search bar.
   const toTop = () => {
     const el = list.current;
@@ -263,7 +236,8 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
     toTop();
   };
 
-  const status = !searching ? "" : hits.length > 0 && found.length === 0 ? `Nothing for ${query} under ${label}.` : summary(result, families(found).length, label);
+  const heading = found.exact || hits.length === 0 ? count : "Closest matches for";
+  const status = !found.searched ? "" : found.hits.length > 0 ? `${heading} ${query}${under}.` : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : "We couldn’t match that wording. Ask us.";
 
   return (
     <div className="pg-drinks">
@@ -290,9 +264,15 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
             <label className="sr-only" htmlFor="pg-q">
               Find a drink, brand or size
             </label>
-            <input id="pg-q" type="search" placeholder="Find a drink" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => look(e.target.value)} onBlur={settle} />
+            <input ref={box} id="pg-q" type="search" placeholder="Find a drink" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => look(e.target.value)} onBlur={settle} />
             {text && (
-              <button type="button" onClick={() => look("")}>
+              <button
+                type="button"
+                onClick={() => {
+                  look("");
+                  box.current?.focus();
+                }}
+              >
                 Clear
               </button>
             )}
@@ -315,41 +295,50 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
       </p>
 
       <div ref={list} className="pg-found">
-        {searching ? (
+        {found.searched ? (
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
-              {result.parts.map((part) => (
-                <Answer key={part.looking} part={part} titled={result.parts.length > 1} show={show} onAsk={ask} onAskAbout={askAbout} />
-              ))}
-              {hits.length > 0 && found.length === 0 && (
-                <div className="pg-none">
-                  <h2>
-                    Nothing for &ldquo;{query}&rdquo; under {label}.
+              {found.hits.length > 0 ? (
+                <div className="pg-answer">
+                  <h2 className="pg-answer-name">
+                    {heading} {said}
+                    {under}
                   </h2>
-                  {show !== "fountain" && hits.every((p) => p.group === "fountain") && <p>What we&rsquo;ve listed is for the fountain.</p>}
+                  {found.unsure && <p className="pg-answer-note">{UNSURE}</p>}
+                  {hits.length > 0 && <Rows items={hits.map((h) => h.item)} onAsk={ask} />}
+                  {elsewhere.length > 0 && (
+                    <p className="pg-also">
+                      {hits.length > 0 ? "Also under " : "See "}
+                      {elsewhere.map((g, i) => (
+                        <span key={g.id}>
+                          {i > 0 && ", "}
+                          <button type="button" onClick={() => pick(g.id)}>
+                            {hits.length > 0 ? g.label : `${g.n} under ${g.label}`}
+                          </button>
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <NoRows found={found} onAskAbout={askAbout} />
+              )}
+              {beside.length > 0 && (
+                <div className="pg-instead">
+                  <h3>Not the same, but close</h3>
+                  <Rows items={beside.map((h) => h.item)} onAsk={ask} />
+                </div>
+              )}
+              {found.hits.length > 0 && found.ask && (
+                <div className="pg-none pg-none-after">
+                  <h3>Something else in mind?</h3>
                   <div>
-                    {elsewhere.map((g) => (
-                      <button key={g.id} type="button" className="pg-btn" onClick={() => pick(g.id)}>
-                        See {g.n} under {g.label}
-                      </button>
-                    ))}
+                    <button type="button" className="pg-btn pg-btn-line" onClick={() => askAbout(found.ask!)}>
+                      Ask in your own words
+                    </button>
                   </div>
                 </div>
               )}
-              {found.length > 0 && elsewhere.length > 0 && (
-                <p className="pg-also">
-                  Also under{" "}
-                  {elsewhere.map((g, i) => (
-                    <span key={g.id}>
-                      {i > 0 && ", "}
-                      <button type="button" onClick={() => pick(g.id)}>
-                        {g.label}
-                      </button>
-                    </span>
-                  ))}
-                </p>
-              )}
-              {result.desk && <AskTheDesk desk={result.desk} after={result.parts.length > 0} onAskAbout={askAbout} />}
             </div>
           </section>
         ) : (
@@ -361,11 +350,11 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
                   <div className="pg-wrap pg-group-halves">
                     <section aria-labelledby="pg-g-local">
                       <GroupWords id="pg-g-local" title={g.title} note={g.note} />
-                      <Rows items={LISTED.filter((p) => p.group === "local" && !p.apart)} onAsk={onAsk} dark />
+                      <Rows items={LISTED.filter((p) => p.group === "local" && !p.apart)} onAsk={ask} dark />
                     </section>
                     <section aria-labelledby="pg-g-water">
-                      <GroupWords id="pg-g-water" title="Water and ice" note="We hold the 2026 Guam Product Seal for locally bottled water and packaged ice." />
-                      <Rows items={LISTED.filter((p) => p.apart)} onAsk={onAsk} dark />
+                      <GroupWords id="pg-g-water" title="Water and ice" note="Locally bottled water is on our March 2026 Guam Product Seal listing. Packaged ice was on our January 2026 listing. Ask for sizes." />
+                      <Rows items={LISTED.filter((p) => p.apart)} onAsk={ask} dark />
                     </section>
                   </div>
                 </div>
@@ -376,7 +365,7 @@ export function RangePage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: A
                 {behind && <Blocks />}
                 <div className="pg-wrap">
                   <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} />
-                  <Rows items={LISTED.filter((p) => p.group === g.id)} onAsk={onAsk} dark={behind} />
+                  <Rows items={LISTED.filter((p) => p.group === g.id)} onAsk={ask} dark={behind} />
                 </div>
               </section>
             );

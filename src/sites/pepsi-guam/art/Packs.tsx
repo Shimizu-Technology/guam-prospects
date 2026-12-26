@@ -178,11 +178,9 @@ function One({ id, kind, label, seed, named }: { id: string; kind: "bottle" | "c
 /** Spaced so they carry on across the join from one bay to the next. */
 const WIRES = Array.from({ length: 12 }, (_, i) => 19.75 + i * 39.5);
 
-/** Where each one stands, left edge first. `up` is the second layer of cans, `turned` shows its plain side. */
+/** Where each one stands, left edge first. */
 export interface Spot {
   x: number;
-  up?: boolean;
-  turned?: boolean;
 }
 
 /** One bay of the cooler. Each is faced differently, the way a shelf is once people have been buying from it. */
@@ -191,16 +189,13 @@ export function Bay({ kind, label: name, seed, spots, back = [94, 252] }: { kind
   const label = LABELS[name];
   const floor = kind === "bottle" ? 32 : 269;
   /* Cold ones further back show in the gaps, never over the edge of the bay, where the next drink would cut them off */
-  const rows = kind === "bottle" ? [26] : [251, -4];
+  const rows = kind === "bottle" ? [26] : [251];
   return (
-    <svg className="pg-bay-art" viewBox="0 -40 474 624" aria-hidden="true" focusable="false">
+    <svg className="pg-bay-art" data-kind={kind} viewBox="0 -40 474 624" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
       <defs>
         <Defs id={id} kind={kind} label={label} />
         <g id={`${id}one`}>
           <One id={id} kind={kind} label={label} seed={seed} named />
-        </g>
-        <g id={`${id}far`}>
-          <One id={id} kind={kind} label={label} seed={seed} named={false} />
         </g>
         <radialGradient id={`${id}foot`}>
           <stop offset="0" stopColor="#020916" stopOpacity="0.9" />
@@ -225,12 +220,12 @@ export function Bay({ kind, label: name, seed, spots, back = [94, 252] }: { kind
       <path d="M0 471H474" stroke="#6f88aa" strokeOpacity="0.6" strokeWidth="2" />
       {/* The ones behind stand further back, out of the light */}
       <g opacity="0.42">
-        {back.flatMap((x) => rows.map((y) => <use key={`${x}${y}`} href={`#${id}far`} transform={`translate(${x} ${y}) scale(0.92)`} />))}
+        {back.flatMap((x) => rows.map((y) => <use key={`${x}${y}`} href={`#${id}one`} transform={`translate(${x} ${y}) scale(0.92)`} />))}
       </g>
-      {spots.map(({ x, up, turned }) => (
-        <g key={`${x}${up}`}>
-          {!up && <ellipse cx={x + 75} cy="527" rx="86" ry="13" fill={`url(#${id}foot)`} />}
-          <use href={`#${id}${turned ? "far" : "one"}`} transform={`translate(${x} ${up ? floor - 255 : floor})`} />
+      {spots.map(({ x }) => (
+        <g key={x}>
+          <ellipse cx={x + 75} cy="527" rx="86" ry="13" fill={`url(#${id}foot)`} />
+          <use href={`#${id}one`} transform={`translate(${x} ${floor})`} />
         </g>
       ))}
       {/* Its front edge: two rods and the wires between them */}

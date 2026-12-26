@@ -530,7 +530,23 @@
   left: var(--tank-left);
   bottom: calc(var(--floor) - var(--sink));
   width: var(--tank);
-  pointer-events: none;
+}
+/* Behind the counter it is a button, like the boxes beside it */
+button.pg-tank {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+}
+button.pg-tank svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+button.pg-tank::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
 }
 /* The rest of its line, up to the trough */
 .pg-tank-pipe {
@@ -545,7 +561,7 @@
 }
 /* On a phone its line runs up the far side, clear of the last hose */
 @media (max-width: 599px) {
-  .pg-behind .pg-tank {
+  .pg-behind .pg-tank svg {
     transform: scaleX(-1);
   }
   .pg-tank-pipe {
@@ -640,14 +656,17 @@
   white-space: normal;
 }
 .pg-chosen b {
-  margin-right: 7px;
-  padding-right: 8px;
-  border-right: 2px solid rgb(13 23 48 / 0.3);
+  margin-left: 9px;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 @media (max-width: 359px) {
   .pg-chosen strong {
     font-size: 1.5rem;
   }
+}
+.pg-front-short {
+  display: none;
 }
 .pg-switch {
   position: relative;
@@ -673,6 +692,8 @@
     linear-gradient(#f6f9fc, #d2dce7 55%, #b3c0d0);
   color: var(--ink);
   font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
   box-shadow:
     inset 0 0 0 1px #fff,
     0 3px 8px rgb(0 0 0 / 0.35);
@@ -732,11 +753,20 @@
     gap: 6px;
     padding-bottom: 10px;
   }
+  .pg-switch {
+    padding-bottom: 10px;
+  }
+  .pg-switch > button {
+    min-height: 48px;
+  }
+  .pg-throw {
+    height: 30px;
+  }
 }
 @media (max-width: 359px) {
   .pg-switch > button {
     gap: 12px;
-    min-height: 50px;
+    min-height: 46px;
     padding-inline: 24px;
     font-size: 0.9375rem;
     white-space: nowrap;
@@ -791,12 +821,15 @@
 /* The shortest phones still get the glass and its Ask before any scrolling */
 @media (max-width: 359px) and (max-height: 600px) {
   .pg-counter {
-    --scene: 208px;
-    --valve: 52px;
+    --scene: 190px;
+    --valve: 46px;
   }
   .pg-front-line,
   .pg-another {
     display: none;
+  }
+  .pg-front-short {
+    display: block;
   }
   [data-side="behind"] .pg-drop {
     display: inline;
@@ -1068,6 +1101,12 @@
   aspect-ratio: 474 / 624;
   background: linear-gradient(#cfe4fb, #7ea6d8 7%, #3c639f 20%, #1c3b70 42%, #10264e 70%, #0b1a36);
 }
+/* On a phone the cans have a shelf of their own, no taller than they need */
+@media (max-width: 699px) {
+  .pg-bay-art[data-kind="can"] {
+    aspect-ratio: 474 / 430;
+  }
+}
 .pg-band-name {
   font-family: var(--d-font-display);
   font-weight: 800;
@@ -1289,8 +1328,14 @@
 }
 
 /* ---------- Fountain: the counter cut in half ---------- */
+/* What it is, then the names, then the picture they change. The names come before it so nothing under a finger moves. */
+.pg-run {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
 .pg-cut {
-  --words: calc(16.2vw + 32px);
+  --words: 14px;
   --head: 58px;
   --valve: 88px;
   --grate: 40px;
@@ -1323,8 +1368,17 @@
   display: grid;
   justify-items: center;
 }
-.pg-cut .pg-plate {
-  width: var(--plate);
+/* A label, not one more button: flat, square and without a lit edge */
+.pg-cut-label {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: calc(var(--head) - 20px);
+  margin-top: 7px;
+  padding-inline: 0.5em;
+  background: var(--cream);
+  color: var(--ink);
 }
 .pg-cut .pg-pour {
   top: calc(var(--words) + var(--head) - 5px + var(--valve) * 0.565);
@@ -1384,72 +1438,33 @@
   border-inline: 2px solid #1c130b;
 }
 .pg-cut-title {
-  position: absolute;
-  z-index: 4;
-  inset: 0 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  font: 800 9.4vw/0.86 var(--d-font-display);
+  padding: 16px 20px 12px;
+  background: #f4f8fc;
+  color: var(--ink);
+  font: 800 10.6vw/0.9 var(--d-font-display);
   text-transform: uppercase;
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
-.pg-cut-title span {
-  padding: 18px 0 0 20px;
+.pg-cut-title span:first-child {
   color: var(--blue);
-}
-.pg-cut-title span + span {
-  color: var(--lamp);
-  padding-left: 18px;
-}
-@media (max-width: 359px) {
-  .pg-cut-title {
-    font-size: 8.7vw;
-  }
 }
 @media (min-width: 700px) {
   .pg-cut {
-    --words: calc(14.8vw + 46px);
-    --head: 88px;
-    --valve: 146px;
-    --grate: 60px;
-    --floor: 54px;
-    --box: 27vw;
-    --tank: 13vw;
-    --wall: 34px;
-    --plate: 32vw;
-    --plate-font: 5.4vw;
-  }
-  .pg-cut-title {
-    font-size: 8.6vw;
-  }
-  .pg-cut-title span {
-    max-width: 5em;
-    padding: 28px 16px 0 40px;
-    box-sizing: content-box;
-  }
-  .pg-cut-title span + span {
-    padding-left: 40px;
-  }
-}
-/* The names come first here, so the names, the pour and the Ask share one screen */
-@media (min-width: 700px) and (max-width: 1023px) {
-  .pg-cut {
-    --words: calc(4.6vw + 36px);
     --head: 74px;
     --valve: 120px;
+    --grate: 60px;
     --floor: 50px;
-    --box: clamp(150px, calc((100svh - 540px) / 1.767), 27vw);
+    --box: clamp(150px, calc((100svh - 560px) / 1.767), 27vw);
     --tank: calc(var(--box) * 0.5);
-    --plate: 30vw;
+    --wall: 34px;
     --plate-font: 4.8vw;
   }
-  .pg-cut .pg-cut-title {
-    font-size: 4.5vw;
-  }
-  .pg-cut .pg-cut-title span {
-    max-width: none;
-    padding-top: 20px;
-    white-space: nowrap;
+  .pg-cut-title {
+    display: block;
+    padding: 24px 40px 14px;
+    font-size: 5.6vw;
   }
 }
 /* Each half gets its sentence on one line, and the box and tank move off the wall */
@@ -1466,19 +1481,30 @@
     --in: 7vw;
   }
   .pg-cut-title {
+    position: absolute;
+    z-index: 4;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0;
+    background: none;
     font-size: min(5vw, 4.1rem);
+    line-height: 0.86;
   }
   .pg-cut-title span {
-    max-width: none;
     padding: 22px 0 0 max(40px, calc(50vw - 616px));
-    white-space: nowrap;
   }
   .pg-cut-title span + span {
-    padding-left: calc(var(--wall) / 2 + 32px);
+    padding-left: 49px;
+    color: var(--lamp);
+  }
+  .pg-cut {
+    order: -1;
   }
 }
 
 .pg-chosen-wide {
+  display: block;
   margin: 0;
   padding: 0;
 }
@@ -1493,7 +1519,6 @@
   min-height: 66px;
   padding-block: 8px;
 }
-/* The seven names sit close under the picture, so what they change is in sight */
 .pg-lines {
   background:
     repeating-linear-gradient(90deg, rgb(70 92 120 / 0.07) 0 1px, transparent 1px 4px),
@@ -1504,13 +1529,14 @@
   gap: 8px;
   padding-block: 12px 14px;
 }
-.pg-lines-words h2 {
-  font: 800 1.75rem/1 var(--d-font-display);
-  text-transform: uppercase;
-  color: var(--blue);
-}
-.pg-lines-words p {
+.pg-lines p {
   line-height: 1.3;
+}
+.pg-chosen-wide > .pg-cut-note {
+  display: block;
+  min-height: 0;
+  padding-block: 0 10px;
+  font-size: 0.9375rem;
 }
 /* Each name gets the width it needs: four on the first line, three on the second, all of them read at arm's length */
 .pg-lines ul {
@@ -1568,18 +1594,15 @@
 }
 @media (max-width: 359px) {
   .pg-cut {
-    --words: calc(16.2vw + 16px);
+    --words: 8px;
     --head: 50px;
     --valve: 70px;
     --floor: 28px;
     --grate: 32px;
     --air: 14px;
   }
-  .pg-cut .pg-cut-title span {
-    padding-top: 11px;
-  }
-  .pg-lines-words p {
-    display: none;
+  .pg-cut-title {
+    padding-block: 11px 8px;
   }
 }
 
@@ -1620,6 +1643,12 @@
 .pg-need .pg-need-more button {
   min-width: 44px;
   min-height: 44px;
+  text-align: left;
+}
+.pg-need-more small {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
 }
 .pg-need p:has(+ .pg-need-more) {
   margin-bottom: 4px;
@@ -1726,21 +1755,15 @@
   background: none;
   font-weight: 700;
 }
-/* One row that slides sideways, so the bar stays low while the list goes by */
+/* All of them in sight, on two rows where one won't hold them */
 .pg-filters {
   display: flex;
-  gap: 6px;
-  margin-inline: -20px;
-  padding: 6px 20px 3px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-}
-.pg-filters::-webkit-scrollbar {
-  display: none;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 6px 0 3px;
 }
 .pg-filters button {
-  flex: none;
+  flex: 1 0 auto;
   min-width: 48px;
   min-height: 44px;
   padding: 0 10px;
@@ -1757,7 +1780,7 @@
 }
 .pg-found {
   min-height: 70vh;
-  scroll-margin-top: 124px;
+  scroll-margin-top: 172px;
 }
 .pg-group {
   position: relative;
@@ -1801,15 +1824,14 @@
   font: 800 1.75rem/1 var(--d-font-display);
   text-transform: uppercase;
 }
-.pg-answer + .pg-answer {
-  margin-top: 34px;
-}
 .pg-answer-name {
   font: 800 2.25rem/0.95 var(--d-font-display);
   text-transform: uppercase;
   color: var(--blue);
+  overflow-wrap: anywhere;
 }
 .pg-answer-note {
+  margin-top: 8px;
   font-weight: 700;
 }
 .pg-none-after {
@@ -1895,6 +1917,10 @@
   gap: 12px;
   padding-block: 14px;
 }
+.pg-none h3 {
+  font: 800 1.75rem/1 var(--d-font-display);
+  text-transform: uppercase;
+}
 .pg-none h2 {
   font: 800 2.25rem/0.95 var(--d-font-display);
   text-transform: uppercase;
@@ -1905,6 +1931,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.pg-none p > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
 }
 .pg-none .pg-btn {
   white-space: normal;
@@ -1941,9 +1973,12 @@
     flex: 1 1 260px;
   }
   .pg-filters {
-    margin: 0;
+    flex: none;
+    flex-wrap: nowrap;
     padding: 0;
-    overflow: visible;
+  }
+  .pg-found {
+    scroll-margin-top: 96px;
   }
   .pg-group {
     padding-block: 46px 50px;
@@ -2007,6 +2042,10 @@
   }
 }
 @media (max-width: 359px) {
+  .pg-filters button {
+    padding: 0 6px;
+    font-size: 0.96875rem;
+  }
   .pg-rows {
     --art: 66px;
   }
@@ -2045,7 +2084,9 @@
   display: inline-block;
   margin: 18px 0 12px;
   font: 800 clamp(3.35rem, 15.4vw, 9.75rem) / 0.9 var(--d-font-display);
-  letter-spacing: -0.02em;
+  /* The 7 and the 1 in 671 run together without this */
+  letter-spacing: 0.015em;
+  font-kerning: none;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -2153,7 +2194,9 @@
   display: block;
   margin: 10px 0 14px;
   font: 800 clamp(3.4rem, 15.6vw, 13.2rem) / 0.9 var(--d-font-display);
-  letter-spacing: -0.02em;
+  /* The 7 and the 1 in 671 run together without this */
+  letter-spacing: 0.015em;
+  font-kerning: none;
   text-decoration: none;
   white-space: nowrap;
 }
