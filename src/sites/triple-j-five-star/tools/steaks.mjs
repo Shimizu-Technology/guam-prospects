@@ -1,6 +1,6 @@
 import { BONE, BROWNFAT, CRUST, FACE, FAT, PINK, RAW } from "./inks.mjs";
 import { clamp, extrude, fbm, noise, smin, smoothstep } from "./math.mjs";
-import { RIBEYE, steakFace } from "./photo.mjs";
+import { RIBEYE, steakFace, STRIP } from "./photo.mjs";
 
 /** A steak lying flat: x runs right, -z runs up the face. A little loose, never machined. */
 function slab(face, half) {
@@ -122,7 +122,27 @@ const tomahawkView = {
   map: (p) => Math.min(tomahawkMeat(p), rib(p)),
 };
 
+/* ------------------------------------------------------------------ strip loin */
+/** Laid at the same slant as the three on the grill. */
+const SLANT = -0.42;
+const stripFlat = await steakFace({ ...STRIP, white: 165, scale: 310, turn: (u, v) => [405 + u * Math.cos(SLANT) + v * Math.sin(SLANT), 425 + u * Math.sin(SLANT) - v * Math.cos(SLANT)] });
+const stripSlab = slab(stripFlat, 0.2);
+const strip = {
+  width: 1300,
+  height: 880,
+  tolerance: 1.7,
+  smallest: 34,
+  camera: { eye: [0, 7.2, 4.2], target: [0.02, 0, 0.03], zoom: 3.35 },
+  near: 6,
+  far: 10.5,
+  light: [-0.65, 0.85, 0.42],
+  inks: [RAW, FACE, FAT],
+  map: (p) => stripSlab(...p),
+  surface: rawFace(stripFlat, { half: 0.2 }),
+};
+
 export const STEAKS = {
+  "strip-raw": strip,
   "tomahawk-raw": { ...tomahawkView, inks: [RAW, FACE, FAT, BONE], surface: tomahawk(false) },
   "tomahawk-seared": { ...tomahawkView, inks: [CRUST, PINK, BROWNFAT, BONE], surface: tomahawk(true) },
 };

@@ -79,8 +79,8 @@ const Rows = ({ items, near, typed }: { items: Item[]; near?: (item: Item) => bo
 const UNSURE = "We can’t tell from here. Ask us.";
 const CLOSE = "These come closest. Your question goes as you typed it.";
 const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
-function heading({ named, closest, whole, unsure, missing, start }: Found) {
-  if (named.length + closest.length === 0) return unsure ? UNSURE : missing ? `We don’t have a row for that here. Ask us${start ? ", or start from these" : ""}.` : "We couldn’t match that wording. Ask us.";
+function heading({ named, closest, whole, unsure, allCab, missing, start }: Found) {
+  if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}. Ask us about another kind.` : unsure ? UNSURE : missing ? `We haven’t listed that here. Ask sales${start ? ", or start from these" : ""}.` : "We couldn’t match that wording. Ask us.";
   if (!whole) return CLOSE;
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
@@ -88,7 +88,7 @@ function heading({ named, closest, whole, unsure, missing, start }: Found) {
 function Results({ query }: { query: string }) {
   const ask = useAsk();
   const found = useMemo(() => find(query), [query]);
-  const { typed, named, closest, whole, order, also, unsure, missing, start, see } = found;
+  const { typed, named, closest, whole, order, also, unsure, boneless, missing, start, see } = found;
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
   return (
@@ -98,6 +98,7 @@ function Results({ query }: { query: string }) {
           <h2 className="fs-count">{heading(found)}</h2>
           {whole && named.length === 1 && <p className="fs-diet">{count(1)}</p>}
           {unsure && <p className="fs-diet">{UNSURE}</p>}
+          {boneless && <p className="fs-diet">We can’t tell from here which cuts come boneless. Ask us.</p>}
           {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
           {order && (
             <button type="button" className="fs-btn fs-order" onClick={() => ask(askFor(typed))}>

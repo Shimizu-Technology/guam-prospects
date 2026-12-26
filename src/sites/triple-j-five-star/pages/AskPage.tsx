@@ -154,7 +154,7 @@ export function AskPage() {
             />
           )}
         </div>
-        <Frame key={picked?.cut.id} name={`row-${picked?.cut.id}` as StillName} className="fs-askpage-art" />
+        <Frame key={picked?.cut.id} name={(picked?.cut.id === "tenderloin" ? "ask-tenderloin" : `row-${picked?.cut.id}`) as StillName} className="fs-askpage-art" />
         <p className="fs-askpage-note">
           <a href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
             Head office contact page

@@ -63,8 +63,8 @@ export const CUTS: Cut[] = [
     dishes: [
       { name: "Smoked brisket", watch: episode("bcZ0pU7svd8") },
       { name: "Brisket on focaccia", watch: episode("AYnybjVMlIA") },
-      { name: "Muffuletta", watch: episode("0UYvU-ErVkU") },
       { name: "Tinala’ katne", watch: episode("5R5kn0T_4IQ") },
+      { name: "Muffuletta", watch: episode("0UYvU-ErVkU") },
     ],
   },
   {

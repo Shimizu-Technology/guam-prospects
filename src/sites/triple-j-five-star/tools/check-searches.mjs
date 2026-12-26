@@ -92,7 +92,9 @@ for (const name of names) {
     for (const query of [`${name}, no ${out}`, `${name} but not ${out}`, `${name} without ${out}`, `no ${out}, just ${name}`, `no ${out}, 2 cases ${name}`, `${name}, omit ${out}`, `${name}, avoid ${out}`, `${name}, ${out}-free`, `${name}, keep the ${out} out`, `${name}, leave out ${out}`, `${name}, nothing with ${out}`]) {
       const a = ask("ruled out", query);
       if (!a.out.includes(item.id)) fail("ruled out", query, `${item.id} left out`, shows(a));
-      if (!a.rows.some((row) => row.id === idOf.get(name))) fail("ruled out", query, `${idOf.get(name)} still listed`, shows(a));
+      // Every cut here is Certified Angus Beef, so none is left when they rule that out.
+      const kept = !(item.id === "cab" && CUTS.some((c) => c.id === idOf.get(name)));
+      if (kept !== a.rows.some((row) => row.id === idOf.get(name))) fail("ruled out", query, `${idOf.get(name)} ${kept ? "still" : "not"} listed`, shows(a));
     }
   }
 }
@@ -109,6 +111,15 @@ const refused = (query, ids) => {
   if (shown.length > 0) fail("refused", query, `${shown.join(" and ")} left out`, shows(a));
 };
 for (const { id, short } of BRANDS) for (const food of MADE[id]) for (const query of [`${food}, no ${short}`, `${food} no ${short}`, `${food} (not ${short})`, `no ${short} ${food}`, `3 cases ${food}, no ${short}, for Friday`, `${food}, ${short}? no`, `${food}, stop ${short}`]) refused(query, [id]);
+/* Two things after one "no", both ways round, with what a brand makes or without it. Nothing is asked for, so nothing is listed. */
+const nothing = (query) => {
+  const a = ask("nothing asked for", query);
+  if (a.rows.length > 0) fail("nothing asked for", query, "nothing listed", shows(a));
+};
+const NOES = [...BRANDS.flatMap(({ id, short }) => [`${short} ${MADE[id][0]}`, `${short} brand`]), ...CUTS.map((c) => c.said), "steak", "ribs", "beef", "roast"];
+for (const a of NOES) for (const b of NOES) if (a !== b) for (const join of [" or ", " and ", ", ", "/", " / ", " & "]) nothing(`no ${a}${join}${b}`);
+for (const { id, short } of BRANDS) for (const food of MADE[id]) for (const query of [`non-${short} ${food}`, `non ${short} ${food}`, `different brand than ${short}`, `${short} alternative`, `${short} ${food} alternative`, `alternative to ${short}`, `substitute for ${short} ${food}`, `replacement for ${short}`]) nothing(query);
+for (const { said } of CUTS) for (const query of [`non-${said}`, `${said} alternative`, `substitute for ${said}`]) nothing(query);
 /* "No A, B or C" is three things, however they're joined. */
 const called = (item) => (item.kind === "cut" ? item.said : item.short);
 ITEMS.forEach((one, i) => {
@@ -118,6 +129,36 @@ ITEMS.forEach((one, i) => {
     for (const query of [`no ${a}, ${b} or ${c}`, `no ${a}, ${b}, or ${c}`, `no ${a}, ${b} and ${c}`, `no ${a}, ${b}, ${c}`, `no ${a}/${b}/${c}`, `no ${a}, no ${b}, no ${c}`, `skip ${a}, ${b} & ${c}`]) refused(query, trio.map((t) => t.id));
   }
 });
+
+/* Every two names here after one "no", and then "just" a third. */
+ITEMS.forEach((one, i) =>
+  ITEMS.forEach((two, j) => {
+    if (one === two) return;
+    let n = (i + j) % ITEMS.length;
+    while (ITEMS[n] === one || ITEMS[n] === two) n = (n + 1) % ITEMS.length;
+    const third = ITEMS[n];
+    const [a, b, c] = [one, two, third].map(called);
+    for (const pair of [`no ${a} / ${b}`, `no ${a}/${b}`, `no ${a} or ${b}`]) {
+      nothing(pair);
+      const query = `${pair}, just ${c}`;
+      refused(query, [one.id, two.id]);
+      // Every cut here is Certified Angus Beef, so without it there's no cut to show.
+      const gone = third.kind === "cut" && (one.id === "cab" || two.id === "cab");
+      const got = answer(query);
+      if (gone === got.rows.some((row) => row.id === third.id)) fail("refused", query, `${third.id} ${gone ? "left out" : "listed"}`, shows(got));
+    }
+  }),
+);
+/* The brand on a cut's label is refused, so the cut is too. */
+const CUT_IDS = CUTS.map((c) => c.id);
+for (const label of ["CAB", "Certified Angus Beef", "Certified Angus", "Angus"]) {
+  for (const food of ["beef", "steaks", "meat", "roasts", ...CUTS.map((c) => c.said)]) for (const query of [`${food}, no ${label}`, `${food} but not ${label}`, `no ${label} ${food}`, `non-${label} ${food}`]) refused(query, ["cab", ...CUT_IDS]);
+}
+/* A cut takes every cut of its name with it. */
+for (const query of ["beef, no ribeye", "steaks, not ribeye", "beef but no ribeye"]) refused(query, ["ribeye", "rib-roast"]);
+/* Only what they don't want: there's nothing to list, whether or not we know the word. */
+for (const thing of ["fat", "salt", "bones", "gristle", "frozen", "MSG", "additives", "plastic", "waste", "fillers", "hormones", "pork", "beef", "fries", "substitutions", ...ITEMS.map(called)])
+  for (const query of [`no ${thing}`, `without ${thing}`, `no ${thing} please`, `not ${thing}`, `nothing with ${thing}`, `we don't want ${thing}`]) nothing(query);
 
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
 for (const name of names) {

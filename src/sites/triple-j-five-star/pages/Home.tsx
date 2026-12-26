@@ -139,11 +139,11 @@ function Pairs() {
             </>
           }
         />
-        {/* There's no drawing of this one, so a build without the photos goes without it. */}
-        {getPrivateImage(SLUG, "strip-raw") && (
+        {/* The grilled side has no drawing, so a build without the photos goes without this one. */}
+        {getPrivateImage(SLUG, "strip-grilled") && (
           <Pair
             id="strip"
-            of={["strip-grilled", "strip-raw"]}
+            of={["strip-grilled", { drawn: "strip-raw" }]}
             name="Strip loin"
             side="left"
             label="Strip loin, from the grill to the raw cut"
@@ -213,7 +213,7 @@ export function HomePage() {
   return (
     <>
       <Opening />
-      {/* On a phone the brands are four pictures away. */}
+      {/* The brands are four pictures down. */}
       <Link className="fs-jump" to="#names">
         Here for a brand? See all thirteen
       </Link>

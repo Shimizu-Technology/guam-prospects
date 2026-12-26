@@ -33,10 +33,11 @@
     },
     "stills": {
       "tomahawk-grilled": "A chef lifts a grilled tomahawk steak by its long bone, over the flames",
-      "tomahawk-raw": "The same chef lifts one raw tomahawk steak off the end of the rack",
+      "tomahawk-raw": "A chef lifts one raw tomahawk steak off the end of the rack",
+      "tomahawk-rack": "A raw rack of beef ribs on the bone, with gloved hands lifting a tomahawk steak off the end",
+      "ask-tenderloin": "Carved beef tenderloin on a wooden board, with a gloved hand laying slices in a pan",
       "brisket-smoked": "A slice of smoked brisket held over the rest of it, cut open under dark bark",
       "strip-grilled": "Three strip loin steaks on a grill, with crossed grill marks",
-      "strip-raw": "A raw strip loin on a cutting board, with a knife along its edge",
       "ribs-carved": "Thick pink slices of a two-bone tomahawk, with its long bones, on a wooden board",
       "row-tenderloin": "Slices of beef Wellington",
       "row-brisket": "Smoked brisket",

@@ -3,8 +3,8 @@ import { Sheet } from "../../kit/AskSheet";
 import { addOurs, Drafts, itemLine, putBack, takeOff, write, type Ask, type Draft } from "./ask";
 import { elsewhere, ISLANDS, tapped } from "./island";
 
-/** Their words name one island and the form says the other. Both screens say so, and one tap fixes it. */
-function WrongIsland({ draft, onDraft }: { draft: Draft; onDraft: (next: Draft) => void }) {
+/** Their words name one island and the form says the other. Both screens say so, and one tap fixes it. The button goes then, so `onFixed` moves the keyboard somewhere that's still there. */
+function WrongIsland({ draft, onDraft, onFixed }: { draft: Draft; onDraft: (next: Draft) => void; onFixed: () => void }) {
   const found = elsewhere(draft.text, draft.island);
   return (
     <div role="status">
@@ -19,6 +19,7 @@ function WrongIsland({ draft, onDraft }: { draft: Draft; onDraft: (next: Draft) 
             onClick={() => {
               tapped(found.island);
               onDraft({ ...draft, island: found.island });
+              onFixed();
             }}
           >
             Switch to {found.island}
@@ -116,7 +117,7 @@ export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Dr
           </p>
         )}
       </fieldset>
-      <WrongIsland draft={draft} onDraft={onDraft} />
+      <WrongIsland draft={draft} onDraft={onDraft} onFixed={() => requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[name="island"]:checked')?.focus())} />
       <Field label="Your question" hint={draft.start && !draft.off ? undefined : "Name the cut or brand, how much, and when."} missing={blank(text) && "Write your question."}>
         {(state) => <textarea name="question" rows={3} required value={text} onChange={(e) => onDraft(write(draft, e.target.value))} {...state} />}
       </Field>
@@ -157,7 +158,7 @@ export function Preview({ draft, onDraft, onEdit, onDone, done }: { draft: Draft
       <p>
         <strong>Demo only. Nothing was sent.</strong> This is what sales would get:
       </p>
-      <WrongIsland draft={draft} onDraft={onDraft} />
+      <WrongIsland draft={draft} onDraft={onDraft} onFixed={() => message.current?.focus({ preventScroll: true })} />
       <p className="kit-message">{[itemLine(draft)?.join(": ") ?? null, `For: ${draft.island}`, "", "Question from the website:", draft.text, "", `${draft.business} · ${draft.reply}`].filter((line) => line !== null).join("\n")}</p>
       <div className="kit-actions">
         <button type="button" className="kit-button" data-quiet="" onClick={onEdit}>

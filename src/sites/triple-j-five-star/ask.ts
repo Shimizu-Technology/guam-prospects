@@ -47,6 +47,22 @@ export function askSearch(): Ask {
   return typed.raw ? askFor(typed) : { title: "Ask sales", about: null, text: "" };
 }
 
+interface Ours {
+  at: number;
+  said: string;
+}
+interface Cut {
+  said: string;
+  /** Our question with the space that was around it. */
+  piece: string;
+  /** Where it goes back, and the space that stands there meanwhile. */
+  at: number;
+  gap: string;
+  /** Nothing stood before it, or after it, so anything there now needs a line of its own. */
+  first: boolean;
+  last: boolean;
+}
+
 /** What the buyer has written so far. */
 export interface Draft {
   about: string | null;
@@ -56,10 +72,10 @@ export interface Draft {
   /** What it opened with, so we know which questions are theirs. */
   start: string;
   text: string;
-  /** Our plain question, while it's in the box because it opened there or they tapped Add. The same words typed by hand are theirs. */
-  ours?: string;
-  /** What Remove took out of the box and what it left, so Put back can undo exactly that. */
-  cut?: Pick<Draft, "text" | "ours"> & { left: string };
+  /** Our plain question and where it starts, while it's in the box because it opened there or they tapped Add. The same words typed by hand are theirs. */
+  ours?: Ours;
+  /** What Remove took out of the box, and where the rest of it met, so Put back can return it to its place. */
+  cut?: Cut;
   suggest?: string;
   island: Island | null;
   /** Which blank page it was written on. See `clear`. */
@@ -90,7 +106,7 @@ export class Drafts {
     const before = this.#kept.get(keyFor({ about, start: text, page }));
     // One they emptied when they took the item off has nothing in it to come back to.
     const fresh = !before || (before.off && !before.text.trim());
-    return { ...(fresh ? { about, near, start: text, text, ours: plain ? text : undefined, suggest, page, island: remembered() ?? island ?? null } : before), ...who };
+    return { ...(fresh ? { about, near, start: text, text, ours: plain ? { at: 0, said: text } : undefined, suggest, page, island: remembered() ?? island ?? null } : before), ...who };
   }
   drop(draft: Draft) {
     this.#kept.delete(keyFor(draft));
@@ -101,19 +117,50 @@ export class Drafts {
   }
 }
 
-/** Our question, when it's still whole at the start or the end of what they have. */
-const hasOurs = (text: string, ours: string) => text.startsWith(ours) || text.endsWith(ours);
-/** What they type is theirs. Once our question isn't whole any more, that's theirs too. */
-export const write = (draft: Draft, text: string): Draft => ({ ...draft, text, ours: draft.ours && hasOurs(text, draft.ours) ? draft.ours : undefined });
-export const addOurs = (draft: Draft, ours: string): Draft => ({ ...draft, ours, text: [draft.text.trimEnd(), ours].filter(Boolean).join("\n") });
+/** Where a stretch of the text is after an edit, or -1 if the edit touched it. */
+function follow(before: string, after: string, at: number, length: number): number {
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same++;
+  if (same >= at + length) return at;
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  return before.length - tail <= at ? at + after.length - before.length : -1;
+}
+/** What they type is theirs. Our question is followed to wherever it moves, and once they've changed it, that's theirs too. */
+export function write(draft: Draft, text: string): Draft {
+  const { ours, cut } = draft;
+  const at = ours ? follow(draft.text, text, ours.at, ours.said.length) : -1;
+  return { ...draft, text, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
+}
+/** Where the question goes back after more typing. An edit right over the spot leaves it at the end of what's there. */
+function moved(cut: Cut, before: string, after: string): Cut {
+  const at = follow(before, after, cut.at, cut.gap.length);
+  return at >= 0 ? { ...cut, at } : { said: cut.said, piece: cut.said, at: after.length, gap: "", first: true, last: true };
+}
+export function addOurs(draft: Draft, said: string): Draft {
+  const text = [draft.text.trimEnd(), said].filter(Boolean).join("\n");
+  return { ...draft, text, ours: { said, at: text.length - said.length } };
+}
 
-/** Taking the item off takes our question about it too. Every word they typed stays. */
+/** Taking the item off takes our question about it too, from wherever it is. Every word they typed stays. */
 export function takeOff(draft: Draft): Draft {
   const { text, ours } = draft;
-  if (!ours) return { ...draft, off: true };
-  const left = text.startsWith(ours) ? text.slice(ours.length).trimStart() : text.slice(0, -ours.length).trimEnd();
-  return { ...draft, off: true, text: left, ours: undefined, cut: { text, ours, left } };
+  if (!ours) return { ...draft, off: true, cut: undefined };
+  const head = text.slice(0, ours.at).trimEnd();
+  const tail = text.slice(ours.at + ours.said.length).trimStart();
+  const piece = text.slice(head.length, text.length - tail.length);
+  const gap = head && tail ? (piece.includes("\n") ? "\n" : " ") : "";
+  return { ...draft, off: true, text: head + gap + tail, ours: undefined, cut: { said: ours.said, piece, at: head.length, gap, first: !head, last: !tail } };
 }
-export const putBack = ({ cut, ...draft }: Draft): Draft => ({ ...draft, off: false, ...(cut?.left === draft.text && { text: cut.text, ours: cut.ours }) });
+/** The item comes back with our question where it was, around anything they've typed since. If they've written the same question, theirs is enough. */
+export function putBack({ cut, ...draft }: Draft): Draft {
+  if (!cut || draft.text.includes(cut.said)) return { ...draft, off: false };
+  const head = draft.text.slice(0, cut.at);
+  const tail = draft.text.slice(cut.at + cut.gap.length);
+  const before = cut.first && /\S$/.test(head) ? "\n" : "";
+  const after = cut.last && /^\S/.test(tail) ? "\n" : "";
+  const at = head.length + before.length + cut.piece.indexOf(cut.said);
+  return { ...draft, off: false, text: head + before + cut.piece + after + tail, ours: { said: cut.said, at } };
+}
 /** The item's own line in the message. */
 export const itemLine = ({ about, near, off }: Draft) => (about && !off ? ([near ? "Closest item listed" : "About", about] as const) : null);
