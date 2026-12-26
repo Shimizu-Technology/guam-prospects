@@ -48,7 +48,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/air-flown/, /eggplant/, "talong aubergine"],
   [/air-flown/, /arugula/, "rocket"],
   [/vegetables/, /pepper (anaheim|jalapeno|poblanos|serrano|habanero)/, "chili chile chilies"],
-  [/vegetables/, /pepper (jalapeno|serrano|habanero)/, "hot peppers sili"],
+  [/vegetables/, /pepper (jalapeno|serrano|habanero)/, "hot peppers sili donne donni"],
   [/vegetables/, /basil|bay leaves|cilantro|mint|parsley|rosemary|thyme/, "herbs"],
   [/fruit/, /cantaloupe|honeydew|watermelon/, "melon"],
   [/frozen-veg/, /mango|strawberr|pineapple|peaches|blueberr/, "fruit"],
@@ -80,7 +80,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/philippine/, /talakitok/, "talikitok jack"],
   [/philippine/, /tanigue/, "tangigue tangigi wahu"],
   [/./, /calamansi/, "kalamansi"],
-  [/sauces/, /drizzle/, "dinanche denanche donne pepper"],
+  [/sauces/, /drizzle/, "dinanche denanche pepper"],
   [/sauces/, /ketchup/, "catsup"],
   [/sauces/, /mayonnaise/, "mayo"],
   [/sauces/, /dressing|vinaigrette/, "salad dressing"],
@@ -103,7 +103,7 @@ export const LOCAL: Record<string, string> = {
   bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
-  hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
+  hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
   queso: "cheese", leche: "milk", pollo: "chicken",
 };
 
@@ -263,47 +263,76 @@ export const IN_NAME_ONLY: [query: RegExp, shelf: RegExp, name: RegExp][] = [
   [/^mints$/, /^(?!gum)/, /./],
   [/^(ham)?burger meat$/, /beef/, /patties/],
   [/\bpork loins?$/, /pork/, /pork chop/],
-  [/(?<!east )\bgreen\b/, /ice-cream/, /^east green/],
+  [/^(?!.*east green).*\bgreen\b/, /ice-cream/, /^east green/],
 ];
 
 /** "Brown eggs" and "blue cheese": no such line, but the shelf is worth a look. Only for these, so "coffee beans" doesn't bring up French beans. */
 export const LAST_RESORT =
   /^(eggs?|cheese|lettuce|apples?|potato(es)?|onions?|shrimps?|prawns?|yogurt|bagels?|mushrooms?|tomato(es)?|cabbages?|grapes?|mango(es)?|oranges?|lemons?|juice|cookies?|gum|lobsters?|oysters?|ribs|sherbet|carrots?|squash|avocados?|spinach|ribeyes?|briskets?|oxtails?|rice|mayo(nnaise)?|ketchup|ranch|bananas?|strawberr(y|ies)|(soy|hot) sauce|ice cream|ground beef|pork belly|coconut water|orange juice)$/;
 
-const DAYS = "mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|thur?s?(?:day)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|today|tomorrow|tonight|asap|(?:this|next) (?:week|weekend|month|\\w+day)|the weekend|christmas|new year'?s?|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.? \\d{1,2}(?:st|nd|rd|th)?|the \\d{1,2}(?:st|nd|rd|th)";
-export const WHEN = new RegExp(`\\b(?:(?:by|for|before|on|until) )?(?:${DAYS})\\b|\\b(?:by|before|on) \\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b`, "i");
+const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+const WEEKDAY = "mon(?:day)?s?|tues?(?:day)?s?|wed(?:nesday)?s?|thur?s?(?:day)?s?|fri(?:day)?s?|sat(?:urday)?s?|sun(?:day)?s?";
+const NTH = "\\d{1,2}(?:st|nd|rd|th)";
+const DAYS = [
+  `(?:${MONTHS})\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? 20\\d\\d)?(?!\\d)`, `(?:the )?${NTH}(?: of (?:${MONTHS}))?`, `\\d{1,2} (?:${MONTHS})(?! \\d)`,
+  `(?:this |next |coming )*(?:${WEEKDAY})(?: (?:morning|afternoon|evening|night))?`, "(?:this|next) (?:week|weekend|month|morning|afternoon)", "the (?:weekend|end of (?:the )?(?:week|month))", "end of (?:the )?(?:week|month)",
+  "today|tomorrow|tonight|asap|(?:this )?weekend|christmas(?: eve)?|thanksgiving|liberation day|new year'?s?(?: (?:eve|day))?", "in (?:\\d+|two|three|a few) (?:days|weeks)",
+].join("|");
+/** "12/31" is a day after "by", "for" or "on". Not "for 16/20 shrimp", and not "12/1L". */
+const SLASHED = "(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\\d|3[01])(?:/(?:20)?\\d\\d)?(?![\\d/]|\\s?(?:ct|count|l|lb|oz|ml|g|size|shrimps?|prawns?)\\b)";
+export const WHEN = new RegExp(`\\b(?:(?:needed |deliver(?:y|ed)? )?(?:by|for|before|on|until|till|from|starting) )?(?:every |each )?(?:${DAYS})\\b|\\b(?:by|before|on|for|until|till|from|due) ${SLASHED}`, "i");
+/** A bare "12/31", which is only a day when nothing on the list has that size. */
+export const MAYBE_DAY = new RegExp(`^${SLASHED}$`);
 const PLACES = "saipan|tinian|rota|cnmi|palau|koror|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall islands|the marshalls|fsm|micronesia|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t[nñ]a|agana|hagatna|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon|guam|hawaii|manila";
-export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|ment)?|sent|send)\\s+)?(?:to|in|for)\\s+(${PLACES})\\b|\\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\\s+(${PLACES})\\b`, "i");
+export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|ment)?|sent|send)\\s+)?(?:to|in|for|on)\\s+(${PLACES})\\b|\\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\\s+(${PLACES})\\b`, "i");
 
-/** Words that say what kind of diet or allergy it's for. A listing has to say so itself. */
-export const DIET = /\b((?:gluten|sugar|dairy|lactose|(?:tree ?)?nut|peanut|egg|soy|wheat|fat|msg|caffeine|preservative|cage|hormone|antibiotic|allergen|allergy|pork|alcohol)s?[ -]?free|vegan|vegetarian|halal|kosher|keto|organic|non[ -]?gmo|sugarless|low[ -](?:sodium|salt|carb|sugar|calorie)|no (?:sugar|salt|msg)(?: added)?|diabetic|plant[ -]based|gf|sf)\b/i;
+/**
+ * Printed facts a listing has to say itself: sugar, salt, caffeine, and how it was grown. Allergies, diets, religious
+ * rules and foods to leave out are read by the shared reader, not here.
+ */
+export const DIET = /\b((?:sugar|fat|caffeine|preservative|cage|hormone|antibiotic)s?[ -]?free|keto|organic|non[ -]?gmo|sugarless|zero sugar|low[ -](?:sodium|salt|carb|sugar|calorie|fat)(?! milk)|no (?:sugar|salt)(?: added)?|unsalted|diabetics?|sf|gf)\b/i;
 export const DIET_PROOF: [need: RegExp, printed: RegExp][] = [
-  [/^(gluten|gf)/, /\bGF\b|gluten free/i],
-  [/^(sugar|sf$|no sugar)/, /\bSF\b|zero sugar/i],
+  [/gluten|^gf|celiac|coeliac/, /\bGF\b|gluten free/i],
+  [/^(sugar|sf$|zero sugar)/, /\bSF\b|zero sugar/i],
   [/^organic/, /\borganic\b/i],
 ];
-/** What plainly can't be it, so it isn't offered even as a maybe. */
-export const DIET_CLASH: [need: RegExp, shelf: RegExp, name: RegExp][] = [
-  [/^(vegan|vegetarian|plant)/, /beef|pork|poultry|seafood|philippine|frozen-meals/, /./],
-  [/^(vegan|plant|dairy|lactose)/, /dairy|ice-cream/, /^(?!.*oat milk)/],
-  [/^(vegan|egg)/, /dairy/, /eggs/],
-  [/^(gluten|gf|wheat)/, /bread|cookies|frozen-meals/, /./],
-  [/^(tree|nut|peanut)/, /./, /nut|almond|snickers|m&m|musketeers/i],
-  [/^(sugar|sf$|no sugar|low[ -]sugar|diabetic|keto)/, /candy|chocolate|ice-cream|cookies|juice|frozen-meals/, /./],
-  [/^(halal|kosher|pork)/, /pork/, /./],
+
+/* ---- Questions for the office, not for the list ---- */
+
+/** Where PDC says it ships, and which of its three places each is in. */
+const SHIPS_TO: [place: RegExp, group: string][] = [
+  [/saipan|tinian|\brota\b|cnmi/i, "the CNMI"],
+  [/yap|chuuk|pohnpei|kosrae|fsm|micronesia/i, "the Federated States of Micronesia"],
+  [/majuro|kwajalein|ebeye|marshall/i, "the Marshall Islands"],
 ];
+const ON_GUAM = /guam|tumon|tamuning|dededo|yigo|mangilao|barrigada|hag[aå]t|agana|agat|santa rita|merizo|inarajan|talofofo|yona|piti|asan|sinajana|harmon/i;
+const HOURS = "The office is open Monday to Friday, 8:00 am to 5:00 pm. It’s closed Saturday and Sunday.";
+const ADDRESS = "We’re at 370 Mendioka St., Dededo, GU 96929.";
 
-/** Where PDC says it ships. No need to ask whether it does. */
-const SHIPS_TO = /saipan|tinian|rota|cnmi|yap|chuuk|pohnpei|kosrae|majuro|kwajalein|ebeye|marshall|fsm|micronesia/i;
-const askDelivery = (_: string, where = "us") => (SHIPS_TO.test(where) ? `What does shipping to ${where} cost, and what’s the smallest order?` : `Do you deliver to ${where}, and what’s the smallest order?`);
-
-/** Questions for the office, not for the list. */
-export const TOPICS: [asks: RegExp, title: string, question: (typed: string, where?: string) => string][] = [
-  [/^(?:are you |is pdc )?(jobs?|job (openings?|application)|hiring|careers?|employment|vacanc(y|ies)|work (for|with|at) (you|pdc)|apply( for (a )?job)?|(driver|warehouse) jobs?)$/, "Ask about jobs", () => "Are you hiring, and how do I apply?"],
-  [/^(free )?(deliver(y|ies)?|delivered|shipping|ship|freight)( (fees?|costs?|schedule|minimum|days?))?$/, "Ask about delivery", askDelivery],
-  [/\bparts$|\b(repairs?|install(ation)?|spare parts?|parts for|maintenance|technician)\b/, "Ask the office", (typed) => `Can you help with “${typed}”, or tell us who can?`],
-  [/^(price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$/, "Ask for prices", () => "Can you send us your current catalog and prices?"],
-  [/^((open|opening|set up|new) (an? )?(wholesale )?account|accounts?|credit( terms| application)?|net 30|payment terms|minimum orders?|order minimum|invoices?|returns?( policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$/, "Ask the office", (typed) => `I have a question about “${typed}”. Who should I talk to?`],
+export interface Topic {
+  title: string;
+  /** What PDC has published about it. Empty when there's nothing, and the office is the one to ask. */
+  answer: string;
+}
+const topic = (title: string, answer = "") => ({ title, answer });
+export function shipping(where?: string): Topic {
+  if (!where) return topic("Delivery", "We run 17 delivery vehicles from Dededo, and we ship to the CNMI, the Federated States of Micronesia and the Marshall Islands. Ask us about cost, days and smallest orders.");
+  const group = SHIPS_TO.find(([place]) => place.test(where))?.[1];
+  if (group) return topic(`Shipping to ${where}`, /cnmi|fsm|marshall|micronesia/i.test(where) ? `We ship to ${group}. Ask us about cost and smallest orders.` : `${where} is in ${group}, and we ship there. Ask us about cost and smallest orders.`);
+  if (ON_GUAM.test(where)) return topic(`Delivery to ${where}`, `We run 17 delivery vehicles from Dededo. Ask us about delivery to ${where}, days and smallest orders.`);
+  return topic(`Shipping to ${where}`, `We can’t tell from here whether we ship to ${where}. Ask us.`);
+}
+const PHONE = "Call (671) 472-1465 or write to orders@pdcwholesale.com.";
+export const TOPICS: [asks: RegExp, about: (where?: string) => Topic][] = [
+  [/\b(?:jobs?|hiring|careers?|employment|vacanc(?:y|ies)|work (?:for|with|at) (?:you|u|pdc))\b|\bapply (?:for|to)\b/, () => topic("Jobs")],
+  [/\b(?:open(?:ing)?|set up|start|get|new|create|have|make|apply for|need|your|an?) (?:up )?(?:an? |our )?(?:new |wholesale |customer |business |credit )*accounts?\b|^(?:wholesale |credit )?accounts?$|\bcredit (?:terms|application|line)\b|^credit$|\bnet 30\b|\bpayment terms\b|\b(?:customer )?portal\b|\blog ?in\b/, () => topic("Accounts", "If you have an account, the customer portal is linked on our Contact page. For a new one, ask the office.")],
+  [/\b(?:what time|(?:your|business|office|store|opening|pdc|what|the) hours|hours of operation|closing time|opening time)\b|^(?:hours?|open|closed|open (?:now|today))$|\b(?:are|r|is) (?:you|u|yall|pdc|the (?:office|warehouse|store)|we) (?:guys )?(?:open|closed)\b|\bwhen (?:do|does|are|is) (?:you|u|pdc|the (?:office|warehouse|store)) (?:open|close)/, () => topic("Hours", HOURS)],
+  [/\bwhere (?:are|r|is) (?:you|u|yall|pdc|your|the (?:office|warehouse|store|building))\b|\bwhere (?:do|can) (?:i|we) (?:pick ?up|find you|go)\b|\b(?:your|the|pdc|store|warehouse|office) (?:address|location)\b|^(?:address|location|directions|map)$|\bdirections to\b|\blocated\b/, () => topic("Address", `${ADDRESS} ${HOURS}`)],
+  [/\b(?:phone|telephone|contact|whatsapp|fax) (?:number|info|details)\b|^(?:phone|email|contact|call|telephone)$|\b(?:your|an?|the) email(?: address)?\b|\bwho (?:do|can|should) (?:i|we) (?:talk|speak|call|contact|email)\b|\btalk to (?:someone|somebody|a person|sales)\b/, () => topic("Phone and email", PHONE)],
+  [/\bparts$|\b(?:repairs?|install(?:ation)?|spare parts?|parts for|maintenance|technician)\b/, () => topic("Repairs and parts")],
+  [/^(?:your |a |the |current |full )*(?:price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$/, () => topic("Prices and catalog", "Prices aren’t on this site. Ask the office for the current catalog and prices.")],
+  [/^(?:your |a |the )*(?:minimum orders?|order minimum|minimum|smallest order|invoices?|returns?(?: policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$|\b(?:what is|whats|what are|is there an?|have an?|your) (?:minimum|order minimum|smallest order|return policy)/, () => topic("Orders", "Fresh Philippine seafood needs a week and 25 lb or more, which can be mixed. For anything else, ask the office.")],
+  [new RegExp(`^(?:do |does |can |could |will |would |is |are |how |much |what |whats |when |where |your |the |you |u |pdc |guys |free |same day |next day |there |a |an |we |i |get |have |it |to |for |my |our |about |offer |days |on |cost |fees? |charge |orders? |home |house |restaurant |hotel |store )*(?:deliver(?:y|ies|ed|s)?|shipping|ships?|shipped|freight|export)(?: (?:fees?|costs?|charges?|schedules?|minimums?|days?|times?|orders?|on|to|my|our|the|a|house|home|address|hotel|restaurant|store|here|there|us|me|free|same day|for|much|is|how|included|available|please|guam|anywhere|you|do|out|off|islands?|other|every|day|week|weekends?))*$`), shipping],
 ];
 
 export const plainMs = (text: string) => text.replace(/\bm\s?(?:&|n|and)\s?m['’]?s?\b/gi, "mms");

@@ -23,6 +23,10 @@ export interface Size {
   maybe?: boolean;
   /** "40 lb case": the case is what weighs that. */
   whole?: boolean;
+  /** "50 lb bag": a pack, never how much they want. */
+  packed?: boolean;
+  /** A weight said before the item, "40 lbs of ribeye", which may be how much they want. */
+  order?: "of" | "first";
   /** 80/20 typed for ground beef that's printed as 80%. */
   ratio?: boolean;
   /** Never on a listing: "#10 can". */
@@ -70,7 +74,7 @@ const runsOf = (text: string): Run[] =>
  */
 export function hasSize(printed: string, { pair, n, unit, odd }: Size): "each" | "total" | undefined {
   if (odd) return undefined;
-  const text = plain(printed).replace(/\s*([/x-])\s*(?=\d)/g, "$1");
+  const text = plain(printed).replace(/(?<=\d)-(?=[a-z])/g, " ").replace(/(?<=\d)\s*([/x-])\s*(?=\d)/g, "$1");
   const runs = runsOf(text);
   const wanted = unit ? UNITS[unit] : undefined;
   const measured = wanted && /weight|volume/.test(wanted[0]);

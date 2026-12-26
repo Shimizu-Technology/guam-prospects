@@ -1,6 +1,8 @@
 import { fold } from "../../kit/search";
 import bases from "./bases.json";
 import { BASE, type Item } from "./data";
+import { readRequest } from "./request";
+import { leftOver } from "./say";
 
 /**
  * What the meat plant and the vegetable line can start from, by animal, and what PDC says it does with it.
@@ -20,7 +22,7 @@ export interface Way {
   /** The same thing said by the buyer, in their message. */
   ours?: string;
   /** Choosing it asks one thing more, in their own words. */
-  tell?: { label: string; like: string };
+  tell?: { label: string; like: string; must?: boolean };
 }
 
 export const KINDS = {
@@ -29,9 +31,10 @@ export const KINDS = {
     groups: [group("Beef", bases.beef, "Beef"), group("Pork", bases.pork, "Pork"), group("Chicken", bases.chicken), group("Duck and turkey", bases["duck-turkey"]), group("Lamb", bases.lamb)],
     ways: [
       { id: "portion", label: "Portioned", size: "10 oz steaks, 1 inch thick" },
-      { id: "dice", label: "Sliced or diced", size: "1 inch cubes" },
+      { id: "slice", label: "Sliced", size: "1/4 inch slices" },
+      { id: "dice", label: "Diced", size: "1 inch cubes" },
       { id: "grind", label: "Ground, or a custom blend", ours: "Ground or a custom blend", size: "5 lb packs", tell: { label: "What’s in the blend", like: "chuck and brisket, 80/20" } },
-      { id: "special", label: "A specialty cut", size: "bone in, tied, 5 lb each" },
+      { id: "special", label: "A specialty cut", size: "5 lb each", tell: { label: "Which cut?", like: "bone in, tied for roasting", must: true } },
       { id: "repack", label: "Repacked", size: "5 lb packs" },
       { id: "label", label: "Under your label", ours: "Under our label", size: "1 lb packs with our label" },
     ] as Way[],
@@ -44,7 +47,7 @@ export const KINDS = {
       { id: "chop", label: "Chopped or pre-\u2060cut", ours: "Chopped or pre-cut", size: "1 inch pieces" },
       { id: "label", label: "With your label", ours: "With our label", size: "2 inch pieces" },
       // PDC publishes trimming, prep, pre-cut and labels. Anything past that is the buyer's to describe.
-      { id: "other", label: "Another cut", size: "1/4 inch", tell: { label: "The cut you want", like: "thin slices for salads" } },
+      { id: "other", label: "Another cut", size: "1/4 inch", tell: { label: "The cut you want", like: "thin slices for salads", must: true } },
     ] as Way[],
   },
 } as const;
@@ -82,11 +85,12 @@ export function cutBase(item: Item): string | undefined {
 
 /** "Sliced", "diced", "ground": what a buyer types when the work is the point. */
 const VERBS: [typed: RegExp, meat: string, vegetables: string][] = [
-  [/^(chopped|diced|cubed|cubes|precut|prepped)$/, "dice", "chop"],
-  [/^(sliced|shredded|julienned?|strips|slaw|minced)$/, "dice", "other"],
+  [/^(chopped|precut|prepped)$/, "dice", "chop"],
+  [/^(diced|cubed|cubes)$/, "dice", "other"],
+  [/^(sliced|shredded|julienned?|strips|slaw)$/, "slice", "other"],
   [/^(trimmed|cleaned)$/, "portion", "trim"],
   [/^(peeled|portioned|portion|portions)$/, "portion", "other"],
-  [/^(ground|blend|grind)$/, "grind", "other"],
+  [/^(ground|minced|blend|grind)$/, "grind", "other"],
 ];
 export interface Verb extends Record<Kind, string[]> {
   /** What's left of the search once the cutting words are out. */
@@ -109,22 +113,67 @@ export function readVerb(query: string): Verb | undefined {
 }
 
 /**
- * Their own words go along too, so "sliced onions" arrives as sliced.
- * `of` is for "shredded lettuce": the form asks which lettuce.
+ * From a search to the form, with everything they typed. What has a place on the form goes there: the item, the cut,
+ * the size, how much and when. If any word is left over, the whole search goes too, for them to see and change.
  */
-export function cutLink(base: string, verb?: Verb, kind: Kind = kindOf(base) ?? "meat", more: { words?: string; size?: string; of?: string } = {}) {
+export function cutLink(base: string, kind: Kind = kindOf(base) ?? "meat", typed = "", of = "") {
+  const request = readRequest(typed);
+  const verb = readVerb(request.words);
   const params = new URLSearchParams();
+  const set = (name: string, value?: string) => value && params.set(name, value);
+  const blend = verb?.meat.includes("grind") && kind === "meat" ? (/\b\d\d\/\d\d\b/.exec(typed)?.[0] ?? "") : "";
+  const tell = blend || (kind === "vegetables" ? (verb?.other ?? "") : "");
+  const [front] = request.sizes;
+  const weight = front?.order ? new RegExp(`${front.n}\\s*(?:#|[a-z]+)`, "i").exec(typed)?.[0] : "";
+  const size = request.sizes.filter((one) => one !== front || !weight).filter((one) => !one.ratio).map((one) => one.typed).join(", ");
+  const much = [[request.amount?.typed ?? weight, request.every].filter(Boolean).join(" "), request.when].filter(Boolean).join(", ");
+  const ways = verb?.[kind] ?? [];
   if (kind === "vegetables") params.set("kind", kind);
-  if (base) params.set("item", base);
-  else if (more.of) params.set("of", more.of);
-  if (verb) params.set("how", verb[kind].join("."));
-  // "80/20" is a blend, not a size.
-  const blend = kind === "meat" && verb?.meat.includes("grind") && /^\d+\/\d+$/.test(more.size ?? "") ? more.size : "";
-  const tell = blend || (kind === "vegetables" && verb?.other);
-  if (tell) params.set("tell", tell);
-  if (more.size && !blend) params.set("size", more.size);
-  if (more.words) params.set("for", more.words.trim());
+  set("item", base);
+  if (!base) set("of", of);
+  set("how", ways.join("."));
+  set("tell", tell);
+  set("size", size);
+  set("much", much);
+  const there = [base || of, tell, size, much, ...KINDS[kind].ways.filter(({ id }) => ways.includes(id) && id !== "other").map(({ label }) => label)].join(" ");
+  if (typed.trim() && leftOver(typed, there).length > 0) params.set("for", typed.trim());
   return `${BASE}/cut?${params}`;
+}
+
+export interface Order {
+  item: string;
+  /** Any number of them, and none until they pick. */
+  ways: string[];
+  /** The blend, or the cut that isn't on the form, by the choice it goes with. Sent only while that choice is picked. */
+  tells: Record<string, string>;
+  size: string;
+  keep: string;
+  /** How much, and when: "40 lb a week", "3 cases for Saturday". */
+  much: string;
+  /** What they typed on the list, when some of it has no box of its own. They can see it and change it. */
+  typed: string;
+  /** "Shredded lettuce" says lettuce, but not which. */
+  of: string;
+}
+/** The form as a link from the list fills it in. */
+export function startCut(params: URLSearchParams, blank: Order): { kind: Kind; order: Order } {
+  const kind: Kind = params.get("kind") === "vegetables" ? "vegetables" : "meat";
+  const [item, of, how] = [params.get("item") ?? "", params.get("of") ?? "", (params.get("how") ?? "").split(".")];
+  const ways = KINDS[kind].ways.filter(({ id }) => how.includes(id));
+  const told = ways.find(({ tell }) => tell);
+  return {
+    kind,
+    order: {
+      ...blank,
+      item: kindOf(item) === kind ? item : "",
+      of: kindsOf(of, kind).length > 0 ? of : "",
+      ways: ways.map(({ id }) => id),
+      tells: told ? { [told.id]: params.get("tell") ?? "" } : {},
+      size: params.get("size") ?? "",
+      much: params.get("much") ?? "",
+      typed: params.get("for") ?? "",
+    },
+  };
 }
 
 /** The names on the form that are a kind of this: "lettuce" is six of them. */

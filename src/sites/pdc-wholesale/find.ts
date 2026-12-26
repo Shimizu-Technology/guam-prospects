@@ -1,10 +1,11 @@
+import { dietRequest } from "../../kit/diet";
 import { fold, searchItems } from "../../kit/search";
 import { cutBase, cutLink, kindOf, readVerb, type Verb } from "./cutting";
 import { fullName, type Item } from "./data";
 import { readRequest, type Request } from "./request";
 import { hasSize } from "./sizes";
 import {
-  ALSO, CHANGES, DESCRIBES, DIET_CLASH, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, IN_NAME_ONLY, LAST_RESORT, LEADS, MIGHT_BE, NEAREST, NOT_LISTED, plainMs, REAL_WORDS, SHELF_WORDS, stem,
+  ALSO, CHANGES, DESCRIBES, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, IN_NAME_ONLY, LAST_RESORT, LEADS, MAYBE_DAY, MIGHT_BE, NEAREST, NOT_LISTED, plainMs, REAL_WORDS, SHELF_WORDS, stem,
 } from "./words";
 
 /** What's printed for an item: brand, name, pack. */
@@ -15,7 +16,7 @@ function textOf(item: Item): string {
   const known = texts.get(item.id);
   if (known) return known;
   // "(Non Driscolls)" says whose they aren't
-  const own = plainMs(`${item.brand} ${item.name.replace(/\(Non [^)]*\)/i, "")}`);
+  const own = plainMs(`${item.brand} ${item.name.replace(/\(Non (\w+)\)/i, "Non$1")}`);
   const name = fold(own);
   const also = ALSO.filter(([shelf, match]) => shelf.test(item.category) && match.test(name)).map(([, , words]) => words);
   const text = [own, SHELF_WORDS[item.category] ?? "", ...also].join(" ");
@@ -28,8 +29,13 @@ function has(item: Item, word: string): boolean {
   if (!stems) stemsOf.set(item.id, (stems = new Set(fold(textOf(item)).split(" ").map(stem))));
   return stems.has(stem(word));
 }
-let vocabulary: Set<string> | undefined;
-const vocab = (items: Item[]) => (vocabulary ??= new Set(items.flatMap((item) => fold(textOf(item)).split(" "))));
+/** Every word on the list. Kept per list: a search can come before the catalog has loaded. */
+const vocabularies = new WeakMap<Item[], Set<string>>();
+function vocab(items: Item[]): Set<string> {
+  let known = vocabularies.get(items);
+  if (!known) vocabularies.set(items, (known = new Set(items.flatMap((item) => fold(textOf(item)).split(" ")))));
+  return known;
+}
 
 /** Brands PDC names on its site that have no items in the printed catalog. Pet food is one of its six categories. */
 const NAMED_BRANDS = [
@@ -62,13 +68,15 @@ export interface Found {
   cut?: { base: string; to: string }[];
   /** The search named the work ("chopped romaine"), which is a service and not an item. */
   asked?: { what: string; kind: "meat" | "vegetables" };
+  /** An allergy, a diet or a food to leave out. Nothing here can answer it but a listing that prints the claim. */
+  unsure?: boolean;
 }
 type Match = Pick<Found, "list" | "near" | "guess">;
 const NOTHING: Match = { list: [], near: [] };
 const apart = (why: Why, list: Item[]): Near[] => (list.length > 0 ? [{ why, list }] : []);
 
 /** Up to four to choose from. Past that ("lettuce"), the form asks which. */
-function cuts(list: Item[], verb: Verb | undefined, words: string, size?: string): Found["cut"] {
+function cuts(list: Item[], verb: Verb | undefined, typed: string): Found["cut"] {
   if (!list.slice(0, 3).some(cutBase) || list.filter((item) => cutBase(item)).length * 3 < list.length) return undefined;
   const all = [...new Set(list.flatMap((item) => cutBase(item) ?? []))];
   const whole = all.filter((base) => !base.startsWith("Ground"));
@@ -79,8 +87,7 @@ function cuts(list: Item[], verb: Verb | undefined, words: string, size?: string
   const kind = kindOf(first);
   // Nobody grinds a vegetable to order.
   if (verb?.meat.includes("grind") && kind === "vegetables") return undefined;
-  const more = { words: verb || size ? words : "", size, of: verb?.rest };
-  return bases.length <= 4 ? bases.map((base) => ({ base, to: cutLink(base, verb, kind, more) })) : [{ base: "", to: cutLink("", verb, kind, more) }];
+  return bases.length <= 4 ? bases.map((base) => ({ base, to: cutLink(base, kind, typed) })) : [{ base: "", to: cutLink("", kind, typed, verb?.rest) }];
 }
 
 /** What's in the catalog for this, best first. */
@@ -88,14 +95,39 @@ export function findItems(items: Item[], query: string): Found {
   const request = readRequest(query);
   const nothing: Found = { request, ...NOTHING };
   if (!query.trim()) return { ...nothing, list: items };
+  const diet = leaveOut(items, query);
+  if (diet) return { ...nothing, ...diet, unsure: true };
   if (request.topic) return nothing;
   // "Ribeye, romaine" is two things. "Peas and carrots" is one, when the catalog has it.
   const parts = request.text.split(/\s*[,;]\s*(?:and\s+)?/).filter(Boolean);
   if (parts.length > 1) return together(items, request, parts);
   const found = findOne(items, request);
-  const both = request.text.split(/\s+(?:and|&|\+|or)\s+/i).filter(Boolean);
+  const both = request.text.split(/\s+(?:and|&|\+|or)\s+/i).filter((part) => /[a-z]/i.test(part));
   return both.length > 1 && found.list.length === 0 ? (together(items, request, both, true) ?? found) : found;
 }
+
+/** The shared reader's answer first, on every search: a wrong match here could hurt someone. */
+function leaveOut(items: Item[], query: string): Match | undefined {
+  const wants = dietRequest(query, { names: namesOf(items), isFood: (word) => foodsOf(items).has(word) });
+  if (!wants) return undefined;
+  if (wants.kind === "contents") {
+    // "Does the wheat bread contain nuts?" may show the bread, never the nuts.
+    const about = /\b(?:do|does|is|are)\s+(?:the |your |there )?(.+?)\s+(?:contain|have|made)/i.exec(query)?.[1] ?? /\bin (?:the |your |this |that )(.+?)\??$/i.exec(query)?.[1];
+    const list = about && !wants.foods.some((food) => stem(fold(about)) === stem(food)) ? lookUp(items, readRequest(about).words).list : [];
+    return { list: [], near: apart("confirm", list.filter((item) => !wants.foods.some((food) => has(item, food)))) };
+  }
+  const plain = readRequest(query.replace(/\b(?:gluten|celiac|coeliac|gf)\b(?:[ -]?(?:free|safe|friendly|disease))?/gi, " ")).words;
+  const proven = items.filter((item) => proves(item, fold(query)));
+  const also = proven.length > 0 && /[a-z]/.test(plain) ? lookUp(items, plain).list : proven;
+  return { list: wants.kind === "suitable" && /gluten|celiac|coeliac|\bgf\b/i.test(query) ? proven.filter((item) => also.includes(item)) : [], near: [] };
+}
+const names = new WeakMap<Item[], string[]>();
+const namesOf = (items: Item[]) => names.get(items) ?? (names.set(items, items.map(fullName)), names.get(items) ?? []);
+/** Fruit, vegetables and fish by their first word: "Apple", "Broccoli", "Galunggong". */
+const foods = new WeakMap<Item[], Set<string>>();
+const foodsOf = (items: Item[]) =>
+  foods.get(items) ??
+  (foods.set(items, new Set(items.filter(({ category }) => /^(fruit|vegetables|air-flown|philippine)$/.test(category)).map(({ name }) => fold(name).split(" ")[0] ?? "").filter((word) => word.length > 3 && !/^(baby|organic|green|sugar)$/.test(word)))), foods.get(items) ?? new Set<string>());
 
 function together(items: Item[], request: Request, parts: string[]): Found;
 function together(items: Item[], request: Request, parts: string[], all: true): Found | undefined;
@@ -111,12 +143,14 @@ function together(items: Item[], request: Request, parts: string[], all?: true):
 /** An item's whole name, as printed, always finds that item, whatever else the words might mean. */
 function findOne(items: Item[], request: Request): Found {
   const found = findByRules(items, request);
-  const named = items.filter((item) => folded(fullName(item)) === folded(request.text) && !found.list.includes(item));
+  const typed = [folded(request.text), folded(request.raw)];
+  const named = items.filter((item) => (folded(fullName(item)) === typed[0] || folded(printed(item)) === typed[1]) && !found.list.includes(item));
   return named.length > 0 ? { ...found, list: [...named, ...found.list], near: found.near.flatMap(({ why, list }) => apart(why, list.filter((item) => !named.includes(item)))), guess: undefined } : found;
 }
 
 function findByRules(items: Item[], request: Request): Found {
-  const { words, sizes, diet, text } = request;
+  const { sizes, diet, text, raw } = request;
+  const words = request.words.replace(/\bnon driscolls?\b/, "nondriscolls");
   const nothing: Found = { request, ...NOTHING };
   if (NOT_LISTED.test(words) || namedBrand(text)) return nothing;
   if (!words) {
@@ -125,23 +159,23 @@ function findByRules(items: Item[], request: Request): Found {
     const offers = items.filter((item) => atVolume(item, request.amount)).sort((a, b) => (b.volume?.cases ?? 0) - (a.volume?.cases ?? 0));
     if (offers.length > 0) return { ...nothing, list: offers };
     if (sizes.length === 0 && !diet) return nothing;
+    if (diet && !items.some((item) => proves(item, diet))) return { ...nothing, unsure: true };
     const start = diet ? items.filter((item) => proves(item, diet)) : items;
     const sized = bySize({ list: start, near: [] }, request);
     return { request, ...sized, near: sized.near.filter(({ why }) => why === "total" || why === "confirm") };
   }
-  const plants = diet && /^(vegan|plant|dairy|lactose)/.test(diet) && /^milk$/.test(words);
   const verb = readVerb(words);
   // "Burger blend" is ground beef, made to order.
   if (verb && /^((custom|burger|hamburger|beef|meat|house) )*(blend|grind)$/.test(words)) {
-    return { ...nothing, ...lookUp(items, "ground beef"), cut: [{ base: "Ground beef", to: cutLink("Ground beef", verb, "meat", { words: text }) }], asked: { what: "ground beef", kind: "meat" } };
+    return { ...nothing, ...lookUp(items, "ground beef"), cut: [{ base: "Ground beef", to: cutLink("Ground beef", "meat", raw) }], asked: { what: "ground beef", kind: "meat" } };
   }
-  let match = lookUp(items, plants ? "plant milk" : words);
+  let match = lookUp(items, words);
   let asked: Found["asked"];
   let cut: Found["cut"];
   // "Ground beef" and "sliced cheese" are items. "Chopped romaine" is romaine, and some work.
   if (verb?.rest && (match.guess || match.list.length === 0)) {
     const plain = lookUp(items, verb.rest);
-    cut = cuts(plain.list, verb, text, sizes.map(({ typed }) => typed).join(", ") || undefined);
+    cut = cuts(plain.list, verb, raw);
     if (cut) {
       match = plain;
       asked = { what: verb.rest, kind: cut[0]?.to.includes("kind=vegetables") ? "vegetables" : "meat" };
@@ -156,7 +190,7 @@ function findByRules(items: Item[], request: Request): Found {
     const [group] = match.near;
     // "Ribeye 10 oz" is a cut to make, not a pack to find.
     const portion = match.list.length === 0 && group?.why === "size" && sizes.some(({ unit }) => unit && /^(oz|ounce|in|inch)$/.test(unit));
-    if (portion && (cut = cuts(before, verb, text, sizes.map(({ typed }) => typed).join(", ")))) asked = { what: words, kind: cut[0]?.to.includes("kind=vegetables") ? "vegetables" : "meat" };
+    if (portion && (cut = cuts(before, verb, raw))) asked = { what: words, kind: cut[0]?.to.includes("kind=vegetables") ? "vegetables" : "meat" };
   }
   match = byVolume(match, request);
   const near = ORDER.flatMap((why) => {
@@ -164,7 +198,9 @@ function findByRules(items: Item[], request: Request): Found {
     return apart(why, [...new Set(match.near.filter((group) => group.why === why).flatMap((group) => group.list))].filter((item) => !match.list.includes(item) && !seen.has(item)));
   });
   const maybe = near[0] && /confirm|size|total/.test(near[0].why) ? near[0].list : [];
-  return { request, list: match.list, near, guess: match.guess, cut: cut ?? (match.guess ? undefined : cuts(match.list.length > 0 ? match.list : maybe, verb, text)), asked };
+  // "Sugar free chocolate": no listing says so, and that isn't something to guess at.
+  if (diet && match.list.length + near.length === 0) return { ...nothing, unsure: true };
+  return { request, list: match.list, near, guess: match.guess, cut: cut ?? (match.guess ? undefined : cuts(match.list.length > 0 ? match.list : maybe, verb, raw)), asked };
 }
 
 /* ---- Conditions: fresh or frozen, diet, size, how many ---- */
@@ -187,24 +223,31 @@ function byState(match: Match, { state, words, text }: Request): Match {
 }
 
 export const proves = (item: Item, diet: string) => DIET_PROOF.some(([need, says]) => need.test(diet) && says.test(printed(item)));
-/** A wrong answer here could hurt someone. Only a listing that says it itself counts, and one that plainly isn't it stays out. */
+/** How it was grown is worth asking about item by item. Sugar, salt and caffeine aren't something to guess at. */
+const GROWN = /^(organic|cage|non|hormone|antibiotic|preservative|unsalted)/;
+/** Only a listing that says it itself counts. */
 function byDiet(match: Match, { diet }: Request): Match {
   if (!diet) return match;
-  const clash = (item: Item) => !proves(item, diet) && DIET_CLASH.some(([need, shelf, name]) => need.test(diet) && shelf.test(item.category) && name.test(printed(item).toLowerCase()));
-  const left = match.list.filter((item) => !proves(item, diet) && !clash(item));
-  const near = match.near.flatMap(({ why, list }) => apart(why === "confirm" ? "diet" : why, list.filter((item) => !clash(item) && (why !== "name" || proves(item, diet)))));
-  return { ...match, list: match.list.filter((item) => proves(item, diet)), near: [...apart("diet", left), ...near] };
+  const left = GROWN.test(diet) ? match.list.filter((item) => !proves(item, diet)) : [];
+  return { ...match, list: match.list.filter((item) => proves(item, diet)), near: apart("diet", left) };
 }
 
 function bySize(match: Match, request: Request): Match {
+  const [front] = request.sizes;
+  // "40 lbs of ribeye" is how much they want. A pack of that weight comes first, and the rest still count.
+  if (front?.order) {
+    const packs = match.list.filter((item) => hasSize(printed(item), front));
+    if (front.order === "of" || packs.length === 0) return bySize({ ...match, list: [...packs, ...match.list.filter((item) => !packs.includes(item))] }, { ...request, sizes: request.sizes.slice(1) });
+  }
   const { sizes } = request;
-  const [front] = sizes;
   // "88 orange" is a count the catalog prints. "12 buns" is how many they want.
   if (front?.maybe) {
     const counted = match.list.filter((item) => /^\d+([–-]\d+)? ct$/.test(item.pack) && hasSize(item.pack, front));
     if (counted.length > 0) delete request.amount;
     else sizes.shift();
   }
+  // "12/31" is a day, unless something here is packed that way.
+  if (sizes.some((size) => MAYBE_DAY.test(size.typed)) && !match.list.some((item) => sizes.every((size) => hasSize(printed(item), size)))) sizes.splice(0, sizes.length, ...sizes.filter((size) => !MAYBE_DAY.test(size.typed)));
   if (sizes.length === 0) return match;
   const fit = (item: Item) => {
     const how = sizes.map((size) => (size.whole && hasSize(printed(item), size) === "total" ? "each" : hasSize(printed(item), size)));
@@ -232,9 +275,26 @@ function byVolume(match: Match, { amount }: Request): Match {
 
 /* ---- Names ---- */
 
+/** The dish a search names, on its own or in "chicken for kelaguen". */
+export const dishIn = (words: string) => Object.keys(DISHES).find((dish) => ` ${words} `.includes(` ${dish} `));
+/** What comes after says who it's for or how, not what it is: "wings for 300 people", "ribs without bones". */
+const ASIDE = /^(.+?) (?:for|without|with|that|which|who|to|if|not|no|by|from|until|because|so|we|i|and we|per|every|about|around|near|before|after|at|on|please|today|tomorrow) .*$/;
+
 function lookUp(items: Item[], words: string): Match {
-  const dish = DISHES[words];
-  if (dish) return { list: [], near: apart("dish", [...new Set(dish.flatMap((part) => byName(items, part).list.slice(0, 1)))]) };
+  const dish = dishIn(words);
+  if (dish) {
+    const parts = (DISHES[dish] ?? []).flatMap((part) => byName(items, part).list.slice(0, 1));
+    const named = ` ${words} `.replace(` ${dish} `, " ").split(" ").filter((word) => word && !FILLER.test(word));
+    const said = (item: Item) => named.some((word) => has(item, word));
+    return { list: [], near: apart("dish", [...new Set([...parts.filter(said), ...parts])]) };
+  }
+  const whole = lookUpWhole(items, words);
+  const [, main] = ASIDE.exec(`${words} `) ?? [];
+  if (!main || (!whole.guess && whole.list.length + whole.near.length > 0)) return whole;
+  const without = lookUp(items, main);
+  return without.list.length + without.near.length > 0 && without.guess !== "start" ? without : whole;
+}
+function lookUpWhole(items: Item[], words: string): Match {
   const nearest = NEAREST.find(([match]) => match.test(words));
   if (nearest) return { list: [], near: apart("close", [...new Set(nearest[1].flatMap((instead) => byName(items, instead).list))]) };
 

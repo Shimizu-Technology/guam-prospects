@@ -1,29 +1,32 @@
 import { hasUnit, readSizes, type Size } from "./sizes";
-import { DIET, folded, LOCAL, TOPICS, WHEN, WHERE } from "./words";
+import { DIET, folded, LOCAL, shipping, TOPICS, WHEN, WHERE, type Topic } from "./words";
 
 /** How many they want. "10 cases" isn't a size, and "a pallet" isn't a name. */
 export interface Amount {
   n?: number;
   /** "case", "pallet", "bag". Empty for a bare number in front ("12 buns"). */
   unit: string;
-  every?: string;
   /** "Fewer than 10 cases". */
   less?: boolean;
   typed: string;
 }
 
+/** How a search is read to find things. It never becomes the message: that's what they typed (see say.ts). */
 export interface Request {
+  /** Every word, as typed. */
+  raw: string;
   /** What they asked for, in their words, without "do you have", the amount, the day or the island. */
   text: string;
   /** The same, ready to match: no sizes, no diet, no "fresh". */
   words: string;
   sizes: Size[];
   amount?: Amount;
+  every?: string;
   when?: string;
   where?: string;
   diet?: string;
   state?: "fresh" | "frozen" | "chilled";
-  topic?: { title: string; question: string };
+  topic?: Topic;
 }
 
 const LEAD_IN = new RegExp(
@@ -32,7 +35,7 @@ const LEAD_IN = new RegExp(
     "(?:do|did|does|can|could|would|will) (?:you|u|we|i|pdc|y'?all)(?: guys)?(?: please)?(?: (?:have|carry|sell|stock|supply|get|got|do|make|bring in|order|buy|offer|deliver|ship|source|find|quote|send|give|need|want|like))?(?: (?:me|us))?(?: a (?:quote|price))?(?: (?:for|on|to))?(?: any| some)?",
     "(?:i|we)(?:'m| am|'re| are|'d| would)? ?(?:like|need|want|looking for|after|trying to find|in need of|have to (?:get|find)|gotta get|am|are)(?: to (?:order|buy|get|find|ask about|know))?(?: any| some)?",
     "(?:what|which) (?:kinds?|types?|brands?|sorts?|sizes?) of",
-    "how much (?:is|are|does|do|for)(?: (?:a|an|the|your|one))?",
+    "how much (?:is|are|does|do|for|would)(?: (?:a|an|the|your|one))?",
     "(?:what(?:'s| is| are)|whats) (?:the |your )?(?:price|cost|prices)(?: (?:of|for|on))?(?: (?:a|an|the|your))?",
     "(?:the )?(?:price|cost|quote|pricing|prices)(?: check)? (?:of|for|on)(?: (?:a|an|the|your))?",
     "(?:is|are) (?:there|the|your)(?: any| some)?",
@@ -48,9 +51,10 @@ const NUMBERS: Record<string, number> = { half: 0.5, a: 1, an: 1, one: 1, two: 2
 const CONTAINER: Record<string, string> = { cs: "case", cse: "case", case: "case", boxe: "box", box: "box", bag: "bag", sack: "sack", can: "can", bottle: "bottle", tray: "tray", carton: "carton", tub: "tub", jar: "jar", head: "head", bunch: "bunch", bunche: "bunch", crate: "crate", unit: "unit" };
 const AMOUNT =
   /(?<![\d.,/x#]\s?|\w)(?:(fewer than|less than|under|below|up to|at least|over|more than)\s+)?(\d+|half(?= )|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty)\s*\+?\s*(?:a |full |whole |big |small )?(cases?|cse?|boxe?s?|bags?|sacks?|cans?|bottles?|trays?|cartons?|tubs?|jars?|heads?|bunch(?:e?s)?|crates?|units?)\b(?:\s*(?:of|or more|minimum))?/i;
-const PALLET = /\b(?:(?:by the|an?|one|(\d+))\s+)?(?:full |whole )?pallets?\b(?:\s*of)?(?:\s*(?:quantity|price|pricing|load|deal))?/i;
-const EVERY = /\s*\b(?:(?:a|per|each|every)\s?(week|month|day)|(weekly|monthly|daily))\b/i;
-const EACH: Record<string, string> = { weekly: "week", monthly: "month", daily: "day" };
+/** "5-6 cases", "5 or 6 cases", "2 1/2 cases": an amount, though not one to do sums with. */
+const ROUGH = /(?<![\d.,/x#]\s?|\w)(?:\d+\s*(?:-|–|to|or)\s*\d+|(?:\d+\s+)?\d\/\d|\d+\.\d+|(?:\d+\s*)?[½¼¾])\s*(?:of a |a )?(cases?|cse?|boxe?s?|bags?|sacks?|cartons?|trays?|heads?|crates?|pallets?)\b(?:\s*of)?/i;
+const PALLET = /\b(?:(half(?: a| an)?|\d+(?:\.\d+)?|by the|an?|one)\s+)?(?:full |whole )?pallets?\b(?:\s*of)?(?:\s*(?:quantity|price|pricing|load|deal))?/i;
+const EVERY = /\s*\b(?:(?:(?:once|twice|two times|\d+ (?:times|x|days)) )?(?:a|per|each|every)\s?(?:other )?(?:week|month|day|morning|two weeks|\d+ (?:weeks|days))s?|(?:bi-?)?weekly|monthly|daily|on a regular basis|regularly)\b/i;
 
 export function readRequest(query: string): Request {
   const raw = query.trim().replace(/[’‘]/g, "'").replace(/\s+/g, " ");
@@ -61,6 +65,9 @@ export function readRequest(query: string): Request {
     return found;
   };
 
+  const every = take(EVERY)?.[0].trim();
+  // "For 300 people" is how many are coming, not a count on a pack.
+  take(/\b(?:for|to feed|feeds|serves) (?:about |around |up to |at least )?\d+(?:\s?-\s?\d+)? (?!(?:lbs?|oz|ct|kgs?|cases?|g)\b)[a-z]+$/i);
   const where = take(WHERE);
   const when = take(WHEN);
   const place = (where?.[1] ?? where?.[2])?.replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/^(Fsm|Cnmi)$/, (all) => all.toUpperCase());
@@ -73,12 +80,17 @@ export function readRequest(query: string): Request {
   }
   text = text.replace(/^(?:the|some|any|an|a|your)\s+(?=\w{2,}(?! ?(?:case|box|bag|pallet|can|bottle|sack|tray)))/i, "").replace(/^(?:case|box|bag|tub|sack|carton)(?:e?s)? of\s+/i, "");
 
-  const every = take(EVERY);
-  // "50 lb bag of rice" is a size. The bag is only what it comes in.
-  text = text.replace(/(\d ?(?:lbs?|pounds?|#|oz|ounces?|kgs?|g|l|ml|gal|gallons?|dozen)) (?:bags?|sacks?|box(?:es)?|tubs?|jars?|bottles?|cans?|cartons?|jugs?)\b(?: of)?/gi, "$1");
+  // "50 lb bag of rice" is a size. The bag is only what it comes in, and a "40 lb case" weighs that in all.
+  let packed = "";
+  text = text.replace(/(\d ?(?:lbs?|pounds?|#|oz|ounces?|kgs?|g|l|ml|gal|gallons?|dozen)) (bags?|sacks?|box(?:es)?|cases?|tubs?|jars?|bottles?|cans?|cartons?|jugs?)\b(?: of)?/gi, (_, size: string, inside: string) => {
+    packed = inside.toLowerCase();
+    return size;
+  });
   let amount: Amount | undefined;
-  const pallet = take(PALLET);
-  if (pallet) amount = { n: pallet[1] ? +pallet[1] : undefined, unit: "pallet", typed: pallet[0].trim() };
+  const rough = take(ROUGH);
+  const pallet = rough ? null : take(PALLET);
+  if (rough) amount = { unit: CONTAINER[(rough[1] ?? "").toLowerCase().replace(/s$/, "")] ?? "pallet", typed: rough[0].trim() };
+  else if (pallet) amount = { n: /^\d/.test(pallet[1] ?? "") ? +(pallet[1] ?? 1) : /^half/i.test(pallet[1] ?? "") ? 0.5 : undefined, unit: "pallet", typed: pallet[0].trim() };
   else {
     const some = /^#|#\s?10 can/i.test(text) ? null : take(AMOUNT);
     if (some) {
@@ -86,16 +98,26 @@ export function readRequest(query: string): Request {
       amount = { n: NUMBERS[(some[2] ?? "").toLowerCase()] ?? +(some[2] ?? 1), unit: CONTAINER[unit] ?? unit, less: /fewer|less|under|below/i.test(some[1] ?? "") || undefined, typed: some[0].trim() };
     }
   }
-  if (amount && every) amount.every = every[1] ?? EACH[(every[2] ?? "").toLowerCase()];
   text = text.replace(/^of\s+/i, "").trim();
 
   const asked = folded(text);
-  const onlyPlace = place && /^((do|does|can|could|will|would|is|are|how|much|what|whats|the|a|you|u|we|i|it|pdc|guys|to|for|cost|price|s|need)( |$))*$/.test(asked);
-  const topic = TOPICS.find(([asks]) => asks.test(asked) || asks.test(folded(raw))) ?? (onlyPlace ? TOPICS[1] : undefined);
+  const onlyPlace = place && /^((do|does|can|could|will|would|is|are|how|much|what|whats|the|a|you|u|we|i|it|pdc|guys|to|for|cost|price|s|need|ship|send|deliver|delivery|shipping|minimum|order|smallest)( |$))*$/.test(asked);
+  const topic = (TOPICS.find(([asks]) => asks.test(folded(raw)) || asks.test(asked))?.[1] ?? (onlyPlace ? shipping : undefined))?.(place);
 
+  // Getting it there isn't part of its name.
+  text = text.replace(/\b(?:for |with |and )?(?:deliver(?:y|ed|ies)?|pick ?up)(?: of)?\b/gi, " ").replace(/\s+/g, " ").trim() || text;
   const { sizes, rest } = readSizes(text.replace(/\b2 ?(?:%|percent)(?= )/i, "two percent"));
-  // A number in front with no unit is how many: "12 buns" isn't a 12 oz pack.
   const [front] = sizes;
+  if (packed) sizes.forEach((size) => {
+    size.packed = true;
+    if (/^(case|box)/.test(packed)) size.whole = true;
+  });
+  // "40 lbs of ribeye", "25 lb galunggong": said first, a weight may be how much they want.
+  if (front && !front.pair && !packed && !amount && /^(lb|pound|kg|kilo)$/.test(front.unit ?? "")) {
+    const said = new RegExp(`^${front.n}\\s*(?:#|[a-z]+)(\\s+of)?(?=\\s+[a-z])`, "i").exec(text);
+    if (said) front.order = said[1] ? "of" : "first";
+  }
+  // A number in front with no unit is how many: "12 buns" isn't a 12 oz pack.
   if (!amount && front && !front.pair && !front.unit && /^\d+ [a-z]/i.test(text) && !/^(3 musketeers|5 (gum|ptp|ascent))/i.test(text)) {
     amount = { n: front.n, unit: "", typed: front.typed };
     front.maybe = true;
@@ -124,14 +146,16 @@ export function readRequest(query: string): Request {
   if (/\d (c|cas?|b|ba|bo|p|pal{0,2}e?)$/i.test(text)) words = words.replace(/ ?[a-z]+$/, "");
   if (amount?.unit === "case" && sizes.some(hasUnit)) sizes.forEach((size) => (size.whole = true));
   return {
+    raw: query.trim(),
     text: onlyPlace ? raw.replace(/\?+$/, "") : text || raw,
     words,
     sizes,
     amount,
     when: when?.[0].trim().replace(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i, (day) => day.charAt(0).toUpperCase() + day.slice(1).toLowerCase()),
+    every,
     where: place,
     diet,
     state,
-    topic: topic && { title: topic[1], question: topic[2](onlyPlace ? raw : text || raw, place) },
+    topic,
   };
 }

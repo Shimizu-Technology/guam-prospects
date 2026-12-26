@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { askCut, BLANK, change, type Order } from "./asks";
-import { KINDS, kindOf, kindsOf, type Kind } from "./cutting";
+import { askCut, BLANK, change } from "./asks";
+import { KINDS, kindsOf, startCut, type Kind, type Order } from "./cutting";
 import { SLUG } from "./data";
 import { DrawnCrate, DrawnFloor, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
@@ -26,17 +26,10 @@ export function CutPage() {
   const [orders, setOrders] = useState<Record<Kind, Order>>(() => {
     const before = kept.get(key);
     if (before) return before;
-    const [item, how, of] = [params.get("item") ?? "", params.get("how"), params.get("of") ?? ""];
-    if (!item && !how && !of && last) return last;
-    // A link from the list says what to start with, and sometimes how. The other side of the form stays.
+    if (!["item", "how", "of", "for", "much"].some((name) => params.get(name)) && last) return last;
+    // A link from the list fills in what they typed. The other side of the form stays.
     const start = { meat: BLANK, vegetables: BLANK, ...last };
-    start[kind] = { ...BLANK };
-    if (kindOf(item) === kind) start[kind].item = item;
-    start[kind].ways = KINDS[kind].ways.map(({ id }) => id).filter((id) => how?.split(".").includes(id));
-    start[kind].tell = params.get("tell") ?? "";
-    start[kind].size = params.get("size") ?? "";
-    start[kind].typed = params.get("for") ?? "";
-    if (kindsOf(of, kind).length > 0) start[kind].of = of;
+    start[kind] = startCut(params, BLANK).order;
     return start;
   });
   useEffect(() => {
@@ -46,10 +39,12 @@ export function CutPage() {
   }, [key, orders, kind]);
   const order = orders[kind];
   const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: change(now[kind], next) }));
+  // Once their search is on the form its box stays, even while it's empty.
+  const [carried, setCarried] = useState(false);
+  if (order.typed && !carried) setCarried(true);
   const which = order.of ? kindsOf(order.of, kind) : [];
   const picked = ways.filter(({ id }) => order.ways.includes(id));
   const example = (picked[0] ?? ways[0])?.size ?? "";
-  const tell = picked.find((way) => way.tell)?.tell;
 
   return (
     <>
@@ -102,13 +97,23 @@ export function CutPage() {
                 </label>
               ))}
             </fieldset>
-            {tell && (
-              <label className="cut-field">
-                <span>
-                  {tell.label} <small>in your own words</small>
-                </span>
-                <input type="text" autoComplete="off" placeholder={`Like ${tell.like}`} value={order.tell} onChange={(e) => set({ tell: e.target.value })} />
-              </label>
+            {picked.map(
+              ({ id, tell }) =>
+                tell && (
+                  <label key={id} className="cut-field">
+                    <span>
+                      {tell.label} <small>in your own words</small>
+                    </span>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      required={tell.must}
+                      placeholder={`Like ${tell.like}`}
+                      value={order.tells[id] ?? ""}
+                      onChange={(e) => set({ tells: { ...order.tells, [id]: e.target.value } })}
+                    />
+                  </label>
+                ),
             )}
             <label className="cut-field">
               <span>
@@ -132,11 +137,19 @@ export function CutPage() {
               )}
               <label className="cut-field">
                 <span>
-                  How much a week <small>a guess is fine</small>
+                  How much, and when <small>a guess is fine</small>
                 </span>
-                <input type="text" autoComplete="off" placeholder={kind === "meat" ? "Like 40 lb" : "Like 16 bags"} value={order.week} onChange={(e) => set({ week: e.target.value })} />
+                <input type="text" autoComplete="off" placeholder={kind === "meat" ? "Like 40 lb a week" : "Like 16 bags a week"} value={order.much} onChange={(e) => set({ much: e.target.value })} />
               </label>
             </div>
+            {(order.typed || carried) && (
+              <label className="cut-field">
+                <span>
+                  Your message <small>from your search</small>
+                </span>
+                <input type="text" autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value })} />
+              </label>
+            )}
             <button type="submit" className="btn">
               Ask for this cut
             </button>

@@ -6,7 +6,7 @@ import { getPrivateImage } from "../../lib/privateAssets";
 import { useModalFocus } from "../../templates/distributor/useModalFocus";
 import { DrawnDoor } from "./Drawn";
 import { BASE, countShelf, NAME, OFFICE, SLUG, type Room } from "./data";
-import { openMenu, useMenu, useMenuStep, useScrolledPast } from "./hooks";
+import { useMenu, useMenuStep, useScrolledPast } from "./hooks";
 
 /* ---- Header: a door that's been rolled up. The menu is the same door coming down. ---- */
 
@@ -87,7 +87,7 @@ function DoorMenu({ onClose }: { onClose: () => void }) {
 /** On a long page the header is soon far behind. This is its bottom slat, once the opening has scrolled away. */
 function SlimBar() {
   const past = useScrolledPast();
-  const { setOpen } = useMenu();
+  const { open, setOpen } = useMenu();
   return (
     <div className="slim ribs" data-on={past || undefined} inert={!past}>
       <nav aria-label="Main, while scrolling">
@@ -100,7 +100,7 @@ function SlimBar() {
           </NavLink>
         ))}
       </nav>
-      <button type="button" aria-haspopup="dialog" onClick={(e) => openMenu(e, setOpen)}>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         Menu
       </button>
     </div>
@@ -124,7 +124,7 @@ export function Header() {
           </NavLink>
         ))}
       </nav>
-      <button type="button" className="hd-menu" inert={past} aria-haspopup="dialog" aria-expanded={open} onClick={(e) => openMenu(e, setOpen)}>
+      <button type="button" className="hd-menu" inert={past} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         Menu
       </button>
       {!searching && <SlimBar />}

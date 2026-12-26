@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 
 /** One question about one thing. */
@@ -12,25 +12,9 @@ export interface Ask {
 export const AskContext = createContext<(ask: Ask) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
 
-/** Follows #room links, including from another page. */
-export function useRoomLinks() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView());
-    return () => cancelAnimationFrame(frame);
-  }, [hash, key]);
-}
-
 /** The header owns the menu; the search page has its own button for it. */
 export const MenuContext = createContext<{ open: boolean; setOpen: (open: boolean) => void }>({ open: false, setOpen: () => {} });
 export const useMenu = () => useContext(MenuContext);
-/** Safari doesn't focus a tapped button, and focus has to come back to it. */
-export function openMenu(e: MouseEvent<HTMLElement>, setOpen: (open: boolean) => void) {
-  e.currentTarget.focus({ preventScroll: true });
-  setOpen(true);
-}
-
 /**
  * The open menu is a step of its own in the history, as the sheet is, so Back closes it and stays on the page.
  * Returns the way out for Close and Escape. Links in the menu replace the step instead.
@@ -56,18 +40,6 @@ export function useMenuStep(onClose: () => void) {
   }, []);
   return useCallback(() => (window.history.state?.pdcMenu ? window.history.back() : close.current()), []);
 }
-
-const WIDE = "(min-width: 900px)";
-/** Room for the list of shelves beside the items. */
-export const useWide = () =>
-  useSyncExternalStore(
-    (changed) => {
-      const wide = window.matchMedia(WIDE);
-      wide.addEventListener("change", changed);
-      return () => wide.removeEventListener("change", changed);
-    },
-    () => window.matchMedia(WIDE).matches,
-  );
 
 /** True once the page's opening (or its header) has scrolled away. */
 export function useScrolledPast() {

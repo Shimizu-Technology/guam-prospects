@@ -2,10 +2,12 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askBrand, askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
-import { findItems, namedBrand, type Found, type Why } from "./find";
-import { openMenu, useAsk, useMenu, useScrolledPast, useWide, type Ask } from "./hooks";
+import { dishIn, findItems, namedBrand, type Found, type Why } from "./find";
+import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 
 const FIRST = 8;
+/** Shelves open to start with. */
+const OPEN = 2;
 /** Enough to scan on a search. The rest is one tap away. */
 const FIRST_FOUND = 40;
 /** Shelves the plant or the vegetable line can cut from, and which side of the form that is. */
@@ -21,7 +23,7 @@ function headingFor(why: Why, { request }: Found): string {
   if (why === "size") return "Other sizes, or no size printed";
   if (why === "volume") return "No offer listed at that volume";
   if (why === "diet") return `Our list doesn’t say whether these are ${request.diet}`;
-  if (why === "dish") return `What could go into ${request.text}`;
+  if (why === "dish") return `What could go into ${dishIn(request.words) ?? "it"}`;
   return why === "close" ? "Not the same, but close" : "Only in the name or flavor";
 }
 
@@ -49,12 +51,12 @@ function ItemRow({ item, showShelf, pick }: { item: Item; showShelf?: boolean; p
 }
 
 /** PDC's own offer, at the end of every search. */
-function Source({ query, pick }: { query: string; pick: () => void }) {
+function Source({ pick }: { pick: () => void }) {
   return (
     <p className="source">
       Don’t see it? We’ll source it for you.{" "}
       <button type="button" className="text-link" data-solo="" onClick={pick}>
-        Ask for {query ? `“${query}”` : "something else"}
+        Ask the office
       </button>
     </p>
   );
@@ -86,7 +88,7 @@ export function ItemsPage() {
   const input = useRef<HTMLInputElement>(null);
   const finder = useRef<HTMLDivElement>(null);
   const past = useScrolledPast();
-  const { setOpen: setMenu } = useMenu();
+  const { open: menuOpen, setOpen: setMenu } = useMenu();
 
   useEffect(() => {
     let live = true;
@@ -107,7 +109,6 @@ export function ItemsPage() {
   const [opened, setOpened] = useState<string[]>(() => openedAt.get(key) ?? []);
   useEffect(() => void openedAt.set(key, opened), [key, opened]);
   const open = (id: string) => setOpened((now) => [...now, id]);
-  const wide = useWide();
   const back = useNavigationType() === "POP";
   const pending = useRef(0);
   const typing = useRef(false);
@@ -132,10 +133,9 @@ export function ItemsPage() {
     address(text);
     openAsk(next);
   }
-  /** Tapped straight after typing, the list may be a word behind. The message never is. */
-  const foundNow = () => (text.trim() === query ? found : findItems(items ?? [], text));
-  const pick = (item: Item) => ask(askItem(item, query || text.trim() ? foundNow() : undefined));
-  const source = () => ask(askBrand(text, foundNow()) ?? askSource(foundNow()));
+  // Every way in starts from what's in the box now, even if the list is a word behind.
+  const pick = (item: Item) => ask(askItem(item, text));
+  const source = () => ask(askBrand(text) ?? askSource(text));
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
   const [seen, setSeen] = useState(key);
@@ -154,7 +154,7 @@ export function ItemsPage() {
   const brand = namedBrand(query);
   // While someone is searching, the closest item comes first, whatever shelf it's on.
   const found = useMemo(() => findItems(items ?? [], query), [items, query]);
-  const { list: matches, guess, cut, asked, request } = found;
+  const { list: matches, guess, cut, asked, request, unsure } = found;
   const [ranked, near] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -167,12 +167,11 @@ export function ItemsPage() {
   const count = ranked.length;
   const everywhere = query && count === 0 ? matches.length : 0;
   const nearElsewhere = query && count + near.length + matches.length === 0 ? found.near.length : 0;
-  const { topic, diet } = request;
+  const { topic } = request;
   /** Nothing to list. The heading below says so, and the line above it is only for screen readers. */
   const none = Boolean(items && count === 0 && (near.length === 0 || everywhere > 0));
-  // On a phone the whole list is a long way down, so past the first shelf it's names and counts until one is tapped.
-  const folds = !wide && byShelf.length > 2;
-  const openFirst = (byShelf[0]?.items.length ?? 0) < 3 ? 2 : 1;
+  // The whole list is a long way down, so past the first two shelves it's names and counts until one is picked.
+  const folds = byShelf.length > 2;
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
 
@@ -310,7 +309,7 @@ export function ItemsPage() {
             </nav>
           )}
           {past && (
-            <button type="button" className="find-menu" aria-haspopup="dialog" onClick={(e) => openMenu(e, setMenu)}>
+            <button type="button" className="find-menu" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenu(true)}>
               Menu
             </button>
           )}
@@ -348,16 +347,16 @@ export function ItemsPage() {
               : !items
                 ? "Getting the list…"
                 : topic && query
-                  ? `“${query}” is one for the office`
+                  ? topic.title
                 : brand
                   ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
-                : query || filtered
-                  ? query && count === 0
-                    ? near.length > 0 && everywhere === 0
-                      ? `${near[0]?.why === "dish" ? "We couldn’t match" : "No exact match for"} “${query}”${where ? ` in ${where}` : ""}`
-                      : `We couldn’t match “${query}”${where ? ` in ${where}` : ""}`
-                    : `${count} ${count === 1 ? "item" : "items"}${query ? ` ${guess === "spelling" ? "spelled like" : guess === "start" ? "starting with" : "for"} “${query}”` : ""}${where ? ` in ${where}` : ""}`
-                  : `${count} items`}
+                : unsure && count === 0
+                  ? "We can’t tell from here. Ask us."
+                : query && count + near.length === 0
+                  ? `We couldn’t match that wording${where ? ` in ${where}` : ""}. Ask us.`
+                : query && (count === 0 || guess)
+                  ? `Closest matches for “${query}”${where ? ` in ${where}` : ""}`
+                : `${count} ${query ? (count === 1 ? "match" : "matches") : count === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${where ? ` in ${where}` : ""}`}
             </span>
             {(query || filtered) && items && !(none && query) && showAll}
           </p>
@@ -407,13 +406,13 @@ export function ItemsPage() {
                 )}
               </section>
             ))}
-          {query && !none && <Source query={count === 0 ? query : ""} pick={source} />}
+          {query && !none && !unsure && <Source pick={source} />}
           {byShelf.map(({ shelf, items: list }, place) => {
-            const shut = folds && place >= openFirst && !opened.includes(`shelf:${shelf.id}`);
+            const shut = folds && place >= OPEN && !opened.includes(`shelf:${shelf.id}`);
             const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
             return (
               <section key={shelf.id} aria-labelledby={`shelf-${shelf.id}`} data-shut={shut || undefined}>
-                {folds && place >= openFirst ? (
+                {folds && place >= OPEN ? (
                   <h2>
                     <button
                       type="button"
@@ -460,9 +459,9 @@ export function ItemsPage() {
           {items && topic && query && (
             <div className="none">
               <h2>{topic.title}</h2>
-              <p>That’s a question for the office, not the list. We’ll carry over what you typed.</p>
+              <p>{topic.answer || "That’s one for the office. We’ll carry over what you typed."}</p>
               <button type="button" className="btn" onClick={source}>
-                {topic.title}
+                Ask the office
               </button>
               <a className="text-link" data-solo="" href={OFFICE.tel}>
                 Call {OFFICE.phone}
@@ -486,10 +485,10 @@ export function ItemsPage() {
               {showAll}
             </div>
           )}
-          {none && !brand && !topic && (
+          {(none || (unsure && query && items)) && !brand && !topic && (
             <div className="none">
-              <h2>{everywhere + nearElsewhere > 0 ? `We couldn’t match “${query}” in ${where ?? "this part"}` : `We couldn’t match “${query}”`}</h2>
-              {everywhere + nearElsewhere > 0 ? (
+              <h2>{unsure ? "We can’t tell from here. Ask us." : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
+              {!unsure && everywhere + nearElsewhere > 0 ? (
                 <>
                   <p>
                     {everywhere === 0 ? "There’s something close" : everywhere === 1 ? "There is 1 match" : `There are ${everywhere} matches`} in the rest of the list.
@@ -501,16 +500,11 @@ export function ItemsPage() {
               ) : (
                 <>
                   <p>
-                    {diet ? (
-                      <>Our list doesn’t say which items are {diet}. Ask, and we’ll carry over what you typed.</>
-                    ) : (
-                      <>
-                        <b>Don’t see it? We’ll source it for you.</b> We’ll carry over what you typed.
-                      </>
-                    )}
+                    {!unsure && <b>Don’t see it? We’ll source it for you. </b>}
+                    We’ll carry over what you typed.
                   </p>
                   <button type="button" className="btn" onClick={source}>
-                    Ask about “{query}”
+                    Ask the office
                   </button>
                   <a className="text-link" data-solo="" href={OFFICE.tel}>
                     Call {OFFICE.phone}

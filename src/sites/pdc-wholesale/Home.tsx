@@ -4,7 +4,7 @@ import { FISH_QUESTION, FISH_RULE } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, countShelf, OFFICE, ROOMS, SLUG, type Room } from "./data";
 import { CutWord, type CutName } from "./Cuts";
 import { DrawnAisle, DrawnBananas, DrawnCrate, DrawnDoors, DrawnRack, DrawnSaw, DrawnTrucks } from "./Drawn";
-import { useAsk, useRoomLinks } from "./hooks";
+import { useAsk } from "./hooks";
 import { RollDoor, RoomSign, ShelfList } from "./parts";
 import { Scene } from "./Scene";
 
@@ -43,7 +43,6 @@ const FISH_SHORT: Record<string, string> = {
 };
 
 export function HomePage() {
-  useRoomLinks();
   const ask = useAsk();
 
   return (
