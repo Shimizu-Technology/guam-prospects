@@ -162,10 +162,20 @@ const remembered = new Map<string, { business: string; reply: string }>();
 const drafts = new Map<string, string>();
 /** The sheets whose picked item was taken off, kept like the drafts so reopening one doesn't bring it back. */
 const takenOff = new Set<string>();
-/** The sheets where our plain question is in the box because the buyer tapped Add, or because the box opened with it. A buyer can type the same words. */
-const added = new Set<string>();
+/** Where our plain question starts in each sheet's box, or -1 once the buyer changes it. It's followed by place, because a buyer can type the same words. */
+const ours = new Map<string, number>();
 /** What Remove cut from the box, and what it left, so Put back can restore it exactly if nothing changed in between. */
-const cut = new Map<string, { before: string; after: string }>();
+const cut = new Map<string, { before: string; after: string; start: number }>();
+
+/** Where a sentence that started at `start` is after an edit, or -1 if the edit touched it. */
+function follow(before: string, after: string, start: number, length: number): number {
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same++;
+  if (same >= start + length) return start;
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  return before.length - tail <= start ? start + after.length - before.length : -1;
+}
 /** Rows that say who gets the message or where it goes. They stay when the picked item comes off. */
 const STAYS = /^(?:island|office|store|branch|company|for|to|deliver\w*|ship\w*)\b/i;
 const conceptKey = () => window.location.pathname.split("/")[1] ?? "";
@@ -235,33 +245,39 @@ export function AskSheet({
   const message = [...rows.map(([label, value]) => `${label}: ${value}`), "", ...(messageLabel ? [messageLabel] : []), text, "", `${business} · ${reply}`].join("\n").trim();
 
   function write(value: string) {
-    if (!suggest || !endsWithOurs(value)) added.delete(draftKey);
+    if (suggest && ourStart() >= 0) ours.set(draftKey, follow(text, value, ourStart(), suggest.length));
     setText(value);
     if (value === question) drafts.delete(draftKey);
     else drafts.set(draftKey, value);
   }
 
-  /** True when the last line of the box is our plain question, word for word. */
-  function endsWithOurs(value: string): boolean {
-    return suggest !== undefined && (value === suggest || value.endsWith(`\n${suggest}`));
+  /** Where our plain question starts in the box, or -1. The box opens with it when the site puts it there. */
+  function ourStart(): number {
+    const opensWithIt = suggest && !typed && (question === suggest || question.endsWith(`\n${suggest}`));
+    return ours.get(draftKey) ?? (opensWithIt ? question.length - suggest.length : -1);
   }
 
   function takeOff(next: boolean) {
     setOff(next);
     if (next) {
       takenOff.add(draftKey);
-      // Our plain question says "this", so it leaves with the item. The buyer's own words never do, even when they're the same.
-      if (suggest && endsWithOurs(text) && (added.has(draftKey) || (text === question && !typed))) {
-        const after = text.slice(0, -suggest.length).trimEnd();
-        cut.set(draftKey, { before: text, after });
+      // Our plain question says "this", so it leaves with the item, wherever the buyer wrote around it. Their own words never do, even when they're the same.
+      const start = ourStart();
+      if (suggest && start >= 0) {
+        const head = text.slice(0, start);
+        const tail = text.slice(start + suggest.length);
+        const gap = head.trim() && tail.trim() ? (/\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ") : "";
+        const after = head.trimEnd() + gap + tail.trimStart();
+        cut.set(draftKey, { before: text, after, start });
         write(after);
+        ours.set(draftKey, -1);
       }
     } else {
       takenOff.delete(draftKey);
       const gone = cut.get(draftKey);
       if (gone?.after === text) {
         write(gone.before);
-        if (gone.before !== question) added.add(draftKey);
+        ours.set(draftKey, gone.start);
       }
       cut.delete(draftKey);
     }
@@ -270,8 +286,10 @@ export function AskSheet({
   }
 
   function addSuggestion() {
-    write([text.trimEnd(), suggest].filter(Boolean).join("\n"));
-    added.add(draftKey);
+    if (!suggest) return;
+    const next = [text.trimEnd(), suggest].filter(Boolean).join("\n");
+    write(next);
+    ours.set(draftKey, next.length - suggest.length);
     // The button goes once it's used, so the next thing to do is the box.
     box.current?.focus();
   }
@@ -309,7 +327,7 @@ export function AskSheet({
               onDone={() => {
                 drafts.delete(draftKey);
                 takenOff.delete(draftKey);
-                added.delete(draftKey);
+                ours.delete(draftKey);
                 cut.delete(draftKey);
               }}
             />
