@@ -5,6 +5,12 @@ import { unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "any kind execpt X", "any of them accept X", "goodbye X", "I still have X, no thanks",
+  "who asked for X", "who asked for X bar soap", "that X won't work for us",
+  "X is out, need 3 cases of the other one", "X is out",
+  "X again? really?", "X? really?", "park the X for this year",
+  "if you don't have the other one, forget X", "no X is fine", "if no nuts, X is fine", "if there's no nuts in it, X is ok",
+  "we used to get X but not now", "we used to order X, now the other one",
   "switch X to the other one", "switch from X to the other one", "switch out the X", "swap X for the other one",
   "stay clear of the X", "keep clear of X", "the X truck can turn around", "tell the X truck to turn around", "turn the X around",
   "X is last on my list", "X is so last year", "X, ugh", "yikes, X", "X 結構です", "we don't have any room left for X", "can the pita bread bowl X", "maybe X next time",
@@ -16,6 +22,12 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "still have X?", "bday X for my bestfriend", "kinda want X rn", "X for the night shift", "need X before we fly out", "X for a grill out, 4 cases", "your X is the bomb", "do you accept cards for X",
+  "our kids go crazy for X", "do you accept EBT for X", "hey bud got any X left", "small or large X doesn't matter", "my cook quit so I'm doing orders now, 4 cs X", "can your driver drop 2 cases of X at the back gate", "X that won't melt",
+  "X is out, need 3 cases for the weekend", "X is all out, please send 5 cs", "no more X on my shelf, need 5 cases",
+  "where do I park, need X", "really need X", "X again please", "where can we park the truck, picking up X",
+  "Nothing fancy, just need regular X", "If you don't have X, the pita is fine",
+  "wat kine X you got", "the X the navy used to get", "Tropicana X", "Mission X", "Domino X", "Mrs. Butterworth's X", "Lea & Perrins X", "International Delight X", "Egglands Best X", "Minute Maid X 2 cs",
   "switch to X", "switching to X", "switch us to X please", "want to switch our bar guns to X", "we want to change to X", "looking to stock our convenience store with X", "opening a small burger spot in Tamuning, need X",
   "lookin for X", "add X to our weekly drop", "can you swap the tank today, and 2 X", "our bar's CO2 ran out can you swap the tank today, X", "can the truck turn around in our lot? 3 X", "just installed a new cooler, need X",
   "4 cs X this time, 2 cs next time", "we don't have any X left", "3 cs X, acct 4432", "add it to my acct, 2 X", "we spilled a case, need more X", "write up a quote for X", "is X back in", "send someone with samples of X", "hubby wants X", "lil bit of X", "lemme get 3 X", "X on layaway", "car wash fundraiser needs X", "sari-sari store needs X", "meet at the loading area, 3 X", "5 X ko", "gas station in yigo needs X", "can the driver bring 3 X", "pay by gcash, 3 X",
