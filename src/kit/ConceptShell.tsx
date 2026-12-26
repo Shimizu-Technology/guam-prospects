@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import "./kit.css";
 
@@ -76,7 +76,9 @@ export function ConceptShell({
     return () => window.removeEventListener("scroll", remember);
   }, [key]);
 
-  useEffect(() => {
+  // A layout effect, so it runs before the page's own effects. A page that goes to one of its parts
+  // when it opens would otherwise be sent back to the top.
+  useLayoutEffect(() => {
     // The first load keeps the browser's own focus and scroll position.
     const before = shown;
     shown = { key, pathname };
