@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { useLocation, useNavigationType } from "react-router";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
+import { CrashGuard } from "./CrashGuard";
 import "./kit.css";
 // Loaded with the page, not with the first sheet: it has to see the tap that opens that sheet.
 import "../templates/distributor/useModalFocus";
@@ -7,8 +8,17 @@ import "../templates/distributor/useModalFocus";
 /** Where each history entry was scrolled to, so Back returns the visitor to the same place. */
 const scrollByEntry = new Map<string, number>();
 
+/** A section's id from the address. A stray "%" there isn't an error worth stopping for. */
+function sectionName(hash: string): string {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return hash.slice(1);
+  }
+}
+
 /** The entry last shown. Kept outside the component because a site may mount a shell per page. */
-let shown: { key: string; pathname: string } | null = null;
+let shown: { key: string; pathname: string; search: string; hash: string } | null = null;
 
 /**
  * The outer frame of a bespoke concept: skip link, concept notice, and the title, theme color,
@@ -37,9 +47,10 @@ export function ConceptShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const { pathname, hash, key } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
   const cameBack = useNavigationType() === "POP";
   const main = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const previous = document.title;
@@ -82,9 +93,9 @@ export function ConceptShell({
   // when it opens would otherwise be sent back to the top.
   useLayoutEffect(() => {
     const before = shown;
-    shown = { key, pathname };
+    shown = { key, pathname, search, hash };
     if (before?.key === key) return;
-    const named = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    const named = hash ? document.getElementById(sectionName(hash)) : null;
     if (!before) {
       // The first load keeps the browser's own focus and scroll position. But the browser looked for a
       // linked section before the page was there, so a link straight to one has to be followed here.
@@ -96,7 +107,9 @@ export function ConceptShell({
       return () => cancelAnimationFrame(frame);
     }
     const newPage = before.pathname !== pathname;
-    const section = cameBack ? null : named;
+    // Typing in a search while the address still names a section isn't a request to go back to that section.
+    const onlySearch = !newPage && before.hash === hash && before.search !== search;
+    const section = cameBack || onlySearch ? null : named;
     // A filter or search that changes only the address leaves the visitor where they are. Nothing
     // scrolls, so record the place here or Back to this entry would go to the top.
     if (!newPage && !cameBack && !section) {
@@ -104,14 +117,19 @@ export function ConceptShell({
       return;
     }
     const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
-    const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
+    const go = () => {
+      if (section) section.scrollIntoView({ behavior: "instant" });
+      else window.scrollTo(0, top);
+      // Safari doesn't always report a scroll the page makes itself, and Back would then go to the top.
+      if (section) scrollByEntry.set(key, window.scrollY);
+    };
     go();
     if (newPage) main.current?.focus({ preventScroll: true });
     if (!section && top === 0) return;
     // A long page may not be at full height yet on the first frame.
     const frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
-  }, [pathname, hash, key, cameBack]);
+  }, [pathname, search, hash, key, cameBack]);
 
   return (
     <div className={`kit-root ${className}`} data-site={slug} style={style}>
@@ -123,7 +141,9 @@ export function ConceptShell({
       </aside>
       {header}
       <main id="content" ref={main} tabIndex={-1} className="kit-main">
-        {children}
+        <CrashGuard place={pathname + search} onStartOver={() => navigate(pathname, { replace: true })}>
+          {children}
+        </CrashGuard>
       </main>
       {footer}
     </div>
