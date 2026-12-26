@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
+import { getPrivateImage } from "../../../lib/privateAssets";
 import { Art, Spread } from "../Art";
 import { askAbout, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
@@ -45,7 +46,7 @@ function Opening() {
           turned={turned}
           cut={cutById("tenderloin")}
           see="See it raw"
-          back="See the chefs"
+          back={getPrivateImage(SLUG, hero.image) ? "See the chefs" : "See the dishes"}
           onTurn={() => setAt(turned ? 0 : 1)}
           before={
             <>
