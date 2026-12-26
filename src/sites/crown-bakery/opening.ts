@@ -170,7 +170,9 @@ export function donutWeek(now: OrderClock): { days: { day: number; made: string 
   const holidays = Array.from({ length: 8 }, (_, i) => first + i).filter((day) => holidayOn(day));
   const lines = holidays.map((holiday) => {
     const call = [holiday - 1, holiday].filter((day) => days.some((cell) => cell.day === day));
-    return `${longDate(holiday)} is ${holidayOn(holiday)}. Call first for ${call.map(weekday).join(" and ")}.`;
+    // One line on a phone. The strip above it has each date, and its own mark on every one of these days.
+    const short = (day: number) => shortDate(day).split(" ")[0]!;
+    return `${short(holiday)} is ${holidayOn(holiday)}: call first ${call.map(short).join(" and ")}.`;
   });
   return { days, lines };
 }

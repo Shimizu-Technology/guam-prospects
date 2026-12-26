@@ -57,8 +57,8 @@ export function Donuts() {
         <Photo name="donuts" className="cb-rows-of-donuts" alt="Sprinkled, chocolate, purple and orange glazed donuts packed in rows" sizes="(max-width: 699px) 100vw, 600px" priority fallback={<BreadArt name="donut" />} />
       </section>
       <WeekStrip now={now} />
-      <p className="cb-wrap cb-award">Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
       <Finder page="donuts" />
+      <p className="cb-wrap cb-award">Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
     </>
   );
 }

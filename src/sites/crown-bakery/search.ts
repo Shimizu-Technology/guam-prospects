@@ -299,10 +299,33 @@ function namedIn(page: Page, text: string): Item[] {
   });
 }
 
+/** "Which cakes have", "does anything contain", "what has". What comes after it is what they're asking about. */
+const ASKS_WHICH = /^(?:(?:which|what)(?: of (?:the|your))?(?: (?:breads?|loaves|rolls?|buns?|donuts?|doughnuts?|cakes?|pies?|cookies?|pastr(?:y|ies)|scones?|turnovers?|ones?|items?|things?|flavou?rs?|desserts?))?|(?:do|does|is|are) (?:any(?:thing)?(?: of (?:the|your))?)(?: (?:breads?|loaves|rolls?|buns?|donuts?|doughnuts?|cakes?|pies?|cookies?|pastr(?:y|ies)|scones?|turnovers?|ones?|items?|things?|flavou?rs?|desserts?))?) (?:have|has|got|contains?|uses?|with|(?:(?:is|are|come|comes) )?(?:made )?(?:with|of|from))\s+(?:any |real |the )?(.+)$/i;
+/** Words in a description that aren't a food. */
+const NOT_A_FOOD = /^(?:layers?|light|rich|sweet|fresh|plain|choice|fillings?|frostings?|icing|toppings?|photos?|top|pieces|slices|swirl|seasonal|optional|available|popular|large|small|mini|jumbo)$/i;
+const singular = (word: string) => word.toLowerCase().replace(/ies$/, "y").replace(/s$/, "");
+/** Whether the menu's own words for an item say this food. Peanut butter isn't butter, and "No Ganache" doesn't have any. */
+function names(item: Item, food: string): boolean {
+  if (item.custom) return false;
+  if (NUTS.test(food)) return mentionsNuts(item);
+  const text = `${item.full} ${item.about ?? ""}`.replace(/\(no \w+\)/gi, " ");
+  const said = tokens(/peanut/i.test(food) ? text : text.replace(/peanut butter/gi, " ")).map((word) => singular(word).replace(/(?<=^(?:cheese|milk|corn|butter))(?:cake|bread|cream)$/, ""));
+  return ` ${said.join(" ")} `.includes(` ${tokens(food).map(singular).join(" ")} `);
+}
+/** The foods they ask about, in their own words, when the menu names every one of them. Null when it doesn't, since a part of the answer would be worse. */
+function foodsAsked(page: Page, rest: string, asked: string[]): string[] | null {
+  const plain = rest.replace(/[?.!]+/g, " ").replace(/\s+(?:in|on) (?:it|them|top|those|these)\b.*$/i, "").replace(/(?:\s+(?:for|on|by|at|please|pls|plz|thanks|and|or))+\s*$/i, "").trim();
+  const phrase = ASKS_WHICH.exec(plain)?.[1] ?? (ALONE.test(plain) ? plain.replace(/^any /i, "") : "");
+  const said = phrase.split(/\s*(?:,|&|\/|\bor\b|\band\b)\s*/i).map(tidy).filter(Boolean);
+  const theirs = asked.map((food) => tokens(rest).find((word) => singular(word) === singular(food)) ?? food);
+  const known = (foods: string[]) => foods.length > 0 && foods.every((food) => tokens(food).length <= 3 && !tokens(food).some((word) => GLUE.has(word) || kindOf(word) || NOT_A_FOOD.test(word)) && pages[page].items.some((item) => names(item, food)));
+  return known(said) ? said : known(theirs) ? theirs : null;
+}
+
 /** Allergies, diets, things to leave out, and what's in something. */
-function diet(page: Page, typed: string): Pick<Found, "heading" | "rows" | "count"> & { notes?: string[] } | null {
-  const names = pages[page].items.map(({ full }) => full);
-  const ask = (text: string) => dietRequest(text.replace(/\b(?:without(?: the)?|minus|no)\s+ganache\b|\bganache[\s-]free\b/gi, " "), { names, isFood: (word) => LEFT_OUT.has(word) });
+function diet(page: Page, typed: string, rest: string): Pick<Found, "heading" | "rows" | "count"> | null {
+  const printedNames = pages[page].items.map(({ full }) => full);
+  const ask = (text: string) => dietRequest(text.replace(/\b(?:without(?: the)?|minus|no)\s+ganache\b|\bganache[\s-]free\b/gi, " "), { names: printedNames, isFood: (word) => LEFT_OUT.has(word) });
   const asked = ask(typed);
   const fixed = { heading: CANT_TELL, rows: [], count: 0 };
   // The bread page says this about all of its bread.
@@ -320,26 +343,31 @@ function diet(page: Page, typed: string): Pick<Found, "heading" | "rows" | "coun
   }
   if (asked && asked.kind !== "contents") return fixed;
   if (DIET_WORDS.test(typed)) return fixed;
+  // Fillings and frostings have their own printed lists: "what cakes have guava filling".
+  const dressed = /(\p{L}+)\s+(?:fillings?|frostings?|icing)\b/iu.exec(typed)?.[1];
+  if (page === "cakes" && dressed && `${FILLINGS} ${FROSTINGS}`.toLowerCase().includes(singular(dressed))) return null;
   // An almond cake isn't on the menu, so asking for one is a search like any other.
   const printed = [...typed.matchAll(new RegExp(NUTS, "gi"))].every(([nut]) => /^nuts?$/i.test(nut) || pages[page].items.some((item) => new RegExp(stem(nut), "i").test(`${item.full} ${item.about}`)));
   if (!asked && NUTS.test(typed) && !printed) return null;
   const only = meant(typed).every((word) => /^nuts?$/.test(word) || kindOf(word));
   const nuts = NUTS.test(typed) && (only || (!namedIn(page, typed).some(({ name }) => NUTS.test(name)) && !every(page, meant(typed), nameText).length));
-  if (!asked && !nuts && !ASKS_WHATS_IN.test(typed) && !ALONE.test(typed.replace(/[?.!]+$/, ""))) return null;
-  // "Made with butter" asks about butter, not the butter cookies.
+  const foods = foodsAsked(page, rest, asked?.foods ?? []) ?? (nuts ? ["nuts"] : null);
+  if (!asked && !nuts && !(foods && ASKS_WHICH.test(rest)) && !ASKS_WHATS_IN.test(typed) && !ALONE.test(typed.replace(/[?.!]+$/, ""))) return null;
+  // "Made with butter" asks about butter, not the butter cookies. "Does the pistachio cake have real pistachios" asks about that cake.
   const isBasic = new RegExp(`^(?:${BASICS})$`, "i");
   const thisOne = /^(?:do|does|is|are)\s+(?:the|your)\b/i.test(typed);
-  const about = namedIn(page, typed).filter(({ name }) => (thisOne || !NUTS.test(name)) && !tokens(name).every((word) => kindOf(word) || isBasic.test(word)));
-  if (nuts || (asked && NUTS.test(typed))) {
-    const kind = meant(typed).map(kindOf).find((word) => word && word !== "cake");
-    // Every item whose printed words name nuts, or none: part of the list would be worse.
-    if (about.length === 0) {
-      const rows = pages[page].items.filter(mentionsNuts).sort((a, b) => (kind ? Number(b.tags.includes(kind)) - Number(a.tags.includes(kind)) : 0));
-      return rows.length > 0 ? { heading: "The menu mentions nuts in", rows, count: rows.length, notes: [CANT_TELL.replace("We", "For anything else, we")] } : fixed;
-    }
-    if (about.every(mentionsNuts)) return { heading: CLOSEST, rows: about, count: about.length };
+  const inQuestion = (word: string) => !!foods?.some((food) => tokens(food).map(singular).includes(singular(word)));
+  const about = namedIn(page, typed).filter(({ name }) => (thisOne && tokens(name).every((word) => !kindOf(word) || new RegExp(`\\b${kindOf(word)}`, "i").test(typed))) || (!NUTS.test(name) && !ASKS_WHICH.test(rest) && !tokens(name).every((word) => kindOf(word) || isBasic.test(word) || inQuestion(word))));
+  if (!foods || (thisOne && about.length === 0)) return { ...fixed, rows: about };
+  const said = [...new Set(foods.map((food) => (NUTS.test(food) ? "nuts" : food.toLowerCase())))].join(" or ");
+  if (about.length > 0) {
+    const has = about.every((item) => foods.every((food) => names(item, food)));
+    return has ? { heading: `The menu names ${said} in this one. Ask us about anything else.`, rows: about, count: about.length } : { ...fixed, rows: about };
   }
-  return { ...fixed, rows: about };
+  // Every item that says so, whatever kind they named first: part of the list would be worse. The others are never cleared.
+  const kind = meant(typed).map(kindOf).find((word) => word && word !== "cake");
+  const rows = pages[page].items.filter((item) => foods.some((food) => names(item, food))).sort((a, b) => (kind ? Number(b.tags.includes(kind)) - Number(a.tags.includes(kind)) : 0));
+  return rows.length > 0 ? { heading: `${rows.length === 1 ? "This one names" : "These name"} ${said} on the menu. Ask us about the others.`, rows, count: rows.length } : fixed;
 }
 
 /** What a policy question on the cakes page is about: a cake, or one of the things beside them. */
@@ -411,10 +439,10 @@ export function find(page: Page, query: string, now: OrderClock): Found {
     const rows = [...new Set([...printed, ...match(page, meant(typed), typed).rows])];
     return { ...none, rows, heading: items(rows.length), count: rows.length };
   }
-  const food = diet(page, typed);
-  if (food) return { ...none, ...food, only: true };
-
   const { day, size, people, open, photo, sizeWords, rest } = read(page, typed, now);
+  const food = diet(page, typed, rest);
+  if (food) return { ...none, ...food, dates: day && food.rows.length > 0 ? limitLines(food.rows, { size: size?.name, photo, day: day.day, at: now }) : [], only: true };
+
   const services = SERVICE.filter(([words]) => words.test(typed));
   const regular = isRegular(page, typed);
   // What they leave out isn't what they're looking for: "oreo cake with no cookies on top".

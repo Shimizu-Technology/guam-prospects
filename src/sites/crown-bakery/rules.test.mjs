@@ -257,7 +257,7 @@ test("the lines the graders caught", () => {
     assert.ok(!Object.values(say.opening(now)).join(" ").includes(wrong));
   }
   assert.equal(say.donutHeadline(guam("2026-12-30T21:00:00")), "Usually ube on Thursdays. Call first tomorrow.");
-  assert.deepEqual(say.donutWeek(guam("2026-12-26T17:41:00")).lines.map(plain), ["Friday, January 1 is New Year’s Day. Call first for Thursday and Friday."]);
+  assert.deepEqual(say.donutWeek(guam("2026-12-26T17:41:00")).lines.map(plain), ["Fri is New Year’s Day: call first Thu and Fri."]);
   const late = say.opening(guam("2026-12-26T17:41:00"));
   assert.deepEqual([late.headline, late.line].map(plain), ["Monday pickup: order bread by 2 pm Sunday.", "With a deposit, it’s guaranteed. Open until 8. Call to check what’s left."]);
   assert.equal(plain(say.opening(guam("2027-01-11T05:45:00")).headline), "Tuesday pickup: order bread by 2 pm today.");

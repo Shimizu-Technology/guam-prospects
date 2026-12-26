@@ -9,7 +9,7 @@ import { shortDate, weekday, type OrderClock } from "./order-clock";
 export function WeekStrip({ now }: { now: OrderClock }) {
   const { days, lines } = donutWeek(now);
   // Today needs room for its own name, even with nothing special on.
-  const width = (day: number, made: string | null, call: boolean) => (made ? "var(--cb-wide)" : day === now.today || call ? "minmax(54px, 1fr)" : "var(--cb-thin)");
+  const width = (day: number, made: string | null, call: boolean) => (made ? "var(--cb-wide)" : day === now.today || call ? "minmax(var(--cb-named, 54px), 1fr)" : "var(--cb-thin)");
   return (
     <>
       <ol className="cb-days" style={{ gridTemplateColumns: days.map(({ day, made, call }) => width(day, made, call)).join(" ") }}>

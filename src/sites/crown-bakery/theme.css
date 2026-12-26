@@ -44,9 +44,16 @@
   color: var(--ink);
   font: 400 1.125rem/1.5 var(--d-font-sans);
 }
+/* On a short phone the photo gives up what the words and the call button need, and no more. */
 @media (max-width: 699px) and (max-height: 700px) {
   [data-site="crown-bakery"] {
-    --cb-bread-h: 140px;
+    --cb-bread-h: clamp(56px, 100svh - 542px, 140px);
+  }
+}
+/* The narrowest phones: the ribbon and the headline each take a line more. */
+@media (max-width: 359px) and (max-height: 700px) {
+  [data-site="crown-bakery"] {
+    --cb-bread-h: clamp(56px, 100svh - 562px, 140px);
   }
 }
 /* A small phone still gets the call button on its first screen: less cloth, shorter photos. */
@@ -837,14 +844,18 @@
     box-shadow: inset 0 5px currentColor;
   }
   .cb-days-line {
-    padding-block: 14px 0;
+    padding-block: 12px 0;
+    font-size: 1.0625rem;
     font-weight: 600;
   }
   .cb-box .cb-days-line {
     padding-bottom: 16px;
   }
   .cb-award {
-    padding-top: 22px;
+    padding-bottom: var(--cb-pad);
+  }
+  .cb-finder[data-searching] + .cb-award {
+    display: none;
   }
   .cb-days [aria-current] .cb-day-name {
     padding-bottom: 3px;
@@ -1651,6 +1662,10 @@
     .cb-call {
       padding-inline: 8px;
       font-size: 1.15rem;
+    }
+    .cb-days {
+      --cb-named: 42px;
+      --cb-thin: minmax(34px, 0.7fr);
     }
     .cb-day-made {
       font-size: 1.05rem;
