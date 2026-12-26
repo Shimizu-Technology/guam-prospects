@@ -1438,6 +1438,12 @@
   }
   /* Tablets: the wall is too small for the hour list, so it runs along the table's edge as on phones. */
   @media (min-width: 760px) and (max-width: 1099px) {
+    /* Four lines of small type reach the lighter foot of the wall. */
+    .mbi-hero > .mbi-picture::after {
+      background:
+        linear-gradient(rgb(36 16 6 / 0.36), transparent 24%),
+        linear-gradient(90deg, rgb(36 16 6 / 0.46) 20%, transparent 36%) 0 0 / 100% 68.8% no-repeat;
+    }
     /* Two short lines, so the name stops well before the window. */
     .mbi-brand span {
       width: min-content;
