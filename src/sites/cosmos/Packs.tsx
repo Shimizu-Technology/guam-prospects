@@ -801,6 +801,21 @@ function BurgerBag() {
   );
 }
 
+/** Round ears, short arms, sitting up. */
+function GummyBear({ x, y, a, c }: { x: number; y: number; a: number; c: string }) {
+  const body = "M-6-21A5.500 5.500 0 1 0-12-12Q-11-7-8-4Q-17-7-17-1Q-17 4-10 5V9Q-17 10-16 17Q-14 22-6 20H6Q14 22 16 17Q17 10 10 9V5Q17 4 17-1Q17-7 8-4Q11-7 12-12A5.500 5.500 0 1 0 6-21Q0-24-6-21Z";
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${a})`}>
+      <path d={body} fill={NAVY} fillOpacity=".22" transform="translate(1.500 3)" />
+      <path d={body} fill={c} />
+      <path d="M12-12Q11-7 8-4Q17-7 17-1Q17 4 10 5V9Q17 10 16 17Q14 22 6 20H-3Q6 14 5 4Q4-2 8-8Q10-14 6-21L12-24Q18-16 12-12Z" fill={NAVY} fillOpacity=".22" />
+      <path d="M-4-13h.01M4-13h.01" stroke={NAVY} strokeOpacity=".6" strokeWidth="3" strokeLinecap="round" />
+      <path d="M-3-8Q0-6 3-8" stroke={NAVY} strokeOpacity=".5" strokeWidth="1.800" strokeLinecap="round" fill="none" />
+      <path d="M-6 0Q-7 6-5 12" stroke="#fff" strokeOpacity=".8" strokeWidth="3" strokeLinecap="round" fill="none" />
+    </g>
+  );
+}
+
 /** A sugared gummy figure: head, arms out, feet apart. */
 function Gummy({ x, y, a, c }: { x: number; y: number; a: number; c: string }) {
   const body = "M0-24A9.500 9.500 0 0 1 8-9L16-11Q20-10 19-6T14-2L9 0V8L14 17Q14 22 9 22T2 17L0 13L-2 17Q-4 22-9 22T-14 17L-9 8V0L-14-2Q-19-2-19-6T-16-11L-8-9A9.500 9.500 0 0 1 0-24Z";
@@ -951,17 +966,16 @@ const PACKS: Record<string, ReactNode> = {
   ),
   trolli: (
       <Bag c="#57b9e8" hole window="#fff6c9" label={<Label lines={["Trolli"]} x={64} y={60} w={94} h={46} fill="#b01260" />}>
-        {[
-          ["M22 146C30 118 46 150 56 126S82 132 78 150", "#38a34a", "#ffd21c"],
-          ["M48 156C60 134 76 156 88 132S108 122 104 144", "#e3342f", "#f58a1f"],
-        ].map(([d, a, b]) => (
-          <g key={d} fill="none" strokeLinecap="round">
-            <path d={d} stroke="#000" strokeOpacity=".18" strokeWidth="13" transform="translate(1 3)" />
-            <path d={d} stroke={a} strokeWidth="12" />
-            <path d={d} stroke={b} strokeWidth="12" strokeDasharray="9 10" strokeLinecap="butt" />
-            <path d={d} stroke="#fff" strokeOpacity=".6" strokeWidth="2.500" transform="translate(-2 -3)" />
-          </g>
-        ))}
+        {scatter(
+          [
+            [33, 138, -8],
+            [64, 141, 3],
+            [95, 137, 9],
+          ],
+          (x, y, a, i) => (
+            <GummyBear x={x} y={y} a={a} c={turnOf(["#e3342f", "#38a34a", "#f58a1f"], i)} />
+          ),
+        )}
       </Bag>
   ),
   "sour-patch-kids": (

@@ -81,7 +81,10 @@ export function Stage() {
   }
 
   function pick(id: string) {
-    const { name } = byId.get(id)!;
+    // From "hand soap", Lysol means Lysol hand soap.
+    const { name: brand } = byId.get(id)!;
+    const longer = `${brand} ${found.read || found.text}`;
+    const name = brands.length > 1 && found.asked.has(id) && find(longer).asked.has(id) ? longer : brand;
     setText(name);
     write(name, true);
   }
@@ -113,6 +116,9 @@ export function Stage() {
 
   /* ---------- measuring ---------- */
 
+  /** Answers are measured again once their own fonts are in. */
+  const [lettered, setLettered] = useState(false);
+
   useLayoutEffect(() => {
     const measure = () => {
       if (!region.current || !sizer.current || !counter.current || !stage.current || !field.current) return;
@@ -130,7 +136,11 @@ export function Stage() {
     window.visualViewport?.addEventListener("resize", measure);
     // The notice above can lose a line once the fonts arrive.
     let live = true;
-    void document.fonts.ready.then(() => live && measure());
+    void document.fonts.ready.then(() => {
+      if (!live) return;
+      measure();
+      setLettered(true);
+    });
     return () => {
       live = false;
       watch.disconnect();
@@ -146,7 +156,7 @@ export function Stage() {
   const listed = kind === "wall" ? (only?.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : (only?.posted.length ?? 0)) : older.length > 1 ? older.length : 0;
   const most = Math.min(some, listed);
   const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "family", "line", ...(most > 0 ? ["item"] : []), "guess"];
-  const fitting = `${query}|${room.width}|${room.height}|${room.seen}`;
+  const fitting = `${lettered}|${query}|${room.width}|${room.height}|${room.seen}`;
   const [fit, setFit] = useState({ for: "", level: 0 });
   const level = fit.for === fitting ? fit.level : 0;
   const gone = drops.slice(0, level);
@@ -239,6 +249,7 @@ export function Stage() {
   else if (kind === "older") status = "From an older Cosmos catalog.";
   else if (missing) status = `Not one of the ${BRANDS.length}.`;
   else if (clearing) status = `${brands.length} names match. Tap one, or keep typing.`;
+  const askAll = clearing && brands.length > 1 && found.asked.size > 0 && !found.read ? () => asking(main.question) : undefined;
   const notIt = found.read ? () => asking(askThing(`“${query}”`)) : undefined;
 
   const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
@@ -255,6 +266,11 @@ export function Stage() {
           {notIt && !answered && (
             <button type="button" onClick={notIt}>
               Not it? Ask about “{query}”
+            </button>
+          )}
+          {askAll && (
+            <button type="button" onClick={askAll}>
+              Ask about {main.label}
             </button>
           )}
         </div>

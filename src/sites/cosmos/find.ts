@@ -382,7 +382,9 @@ function look(text: string): Answer {
     return { ...whole([card]), kind: "item", family: [], read, wanted: [...sizeWords(text), ...meant].join(" "), older };
   };
 
-  if (wholeAisle) return whole(CARDS.filter(({ brand }) => brand.aisle === wholeAisle));
+  /** An aisle or a maker was asked for as such, not a name half typed. */
+  const all = (cards: Card[]): Answer => ({ ...whole(cards), asked: cards.length > 1 ? new Map(cards.map(({ brand }) => [brand.id, brand.posted.length])) : new Map() });
+  if (wholeAisle) return all(CARDS.filter(({ brand }) => brand.aisle === wholeAisle));
 
   // Dove the chocolate is not Dove the soap, though they share a name.
   if (words.includes("dove") && words.includes("chocolate")) return fromPast(PAST.filter((past) => !past.under && past.name.startsWith("Dove") && words.every((word) => past.words.has(single(word)))));
@@ -399,7 +401,7 @@ function look(text: string): Answer {
 
   // Or its maker.
   const made = joined.length > 3 ? CARDS.filter((card) => card.makers.some((maker) => maker.startsWith(joined))) : [];
-  if (made.length > 0) return { ...whole(made), name: made[0]?.brand.maker.split(",").find((maker) => run(maker).startsWith(joined)) ?? base.name };
+  if (made.length > 0) return { ...all(made), name: made[0]?.brand.maker.split(",").find((maker) => run(maker).startsWith(joined)) ?? base.name };
 
   // 2. A brand Cosmos shows on its home page without naming its products.
   if (words.some((word) => word.length > 4 && ("diversey".startsWith(word) || off(word, "diversey") !== undefined))) return { ...none, kind: "principal", name: "Diversey" };

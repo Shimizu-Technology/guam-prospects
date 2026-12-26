@@ -661,7 +661,8 @@
     border-color: var(--navy);
   }
   & .cz-list {
-    scroll-margin-top: 110px;
+    /* The list changes under the reader on purpose, so the browser shouldn't chase it. */
+    overflow-anchor: none;
     min-height: 70vh;
   }
   & .cz-wanted {
@@ -1017,6 +1018,9 @@
       font-size: 1.3125rem;
     }
     @media (max-width: 999px) {
+      & .cz-top .cz-find input {
+        font-size: 1.625rem;
+      }
       & .cz-answer .cz-items span {
         font-size: 1.5rem;
       }
@@ -1076,14 +1080,14 @@
     /* The heading and the search share a yellow counter; only the aisles stay when you scroll. */
     & .cz-top {
       position: sticky;
-      top: -11.5rem;
+      top: -13.5rem;
       z-index: 5;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(18rem, 30rem);
+      grid-template-columns: minmax(0, 1fr) clamp(18rem, 36vw, 30rem);
       align-items: end;
-      gap: 0 64px;
-      height: 15.25rem;
-      grid-template-rows: 11.5rem 3.75rem;
+      gap: 0 clamp(32px, 5vw, 64px);
+      height: 17.25rem;
+      grid-template-rows: 13.5rem 3.75rem;
       padding-inline: var(--pad);
       background: var(--yellow);
     }
@@ -1113,7 +1117,7 @@
       gap: 10px;
     }
     & .cz-list {
-      scroll-margin-top: 84px;
+      min-height: calc(100svh - 60px);
     }
     & .cz-band {
       grid-template-columns: 1fr 1fr;

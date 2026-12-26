@@ -225,7 +225,15 @@ function Brands() {
     window.clearTimeout(timer.current);
     // A search looks through every aisle.
     timer.current = window.setTimeout(() => go(value.trim(), undefined, true), value ? 350 : 0);
+    toTop();
   };
+
+  /** From the start of the list, wherever it had been scrolled to. */
+  function toTop() {
+    const top = document.getElementById("cz-list")?.getBoundingClientRect().top ?? 0;
+    const bar = Math.ceil(chips.current?.parentElement?.getBoundingClientRect().bottom ?? 0);
+    if (top < 0) window.scrollBy(0, top - bar);
+  }
 
   const chips = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
@@ -286,8 +294,7 @@ function Brands() {
     spots.current.set(key, window.scrollY);
     setText("");
     go("", id, false);
-    const list = document.getElementById("cz-list");
-    if (list && list.getBoundingClientRect().top < 0) list.scrollIntoView();
+    toTop();
   };
 
   return (
@@ -295,11 +302,15 @@ function Brands() {
       <div className="cz-top">
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>From Cosmos’s own pictures, 2023 to 2026. Stock changes, so pick a product and ask if it’s in.</p>
+        <p>From Cosmos’s own posts and website, checked December 2026. Stock changes, so pick a product and ask if it’s in.</p>
       </section>
       <div className="cz-find">
         <form
           role="search"
+          onFocus={(e) => {
+            // On a wide screen the field scrolls away with the heading. Tabbing to it brings it back.
+            if (e.currentTarget.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+          }}
           onSubmit={(e) => {
             e.preventDefault();
             (document.activeElement as HTMLElement | null)?.blur();
