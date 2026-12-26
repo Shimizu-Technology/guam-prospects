@@ -160,7 +160,7 @@ const FRESH: Case[] = [
 const SHORT: Case[] = [
   c("rice", 0, { says: "rice\nCan you help with this?" }), c("Karat cups", 0, { says: "Karat cups\nCan you help with this?" }), c("how much is taro", 1), c("need rice by Friday", 0, { says: "need rice by Friday" }), c("where can I park?", 0),
   // Something they can't have: never listed, and always in the message
-  c("syrup without coconut", 0, { near: 0 }), c("no peanut frappe powder", 0, { near: 0 }), c("allergic to coconut", 0, { near: 0 }), c("hazelnut allergy", 0, { near: 0 }), c("not coconut syrup", 0, { near: 0 }), c("coffee without chocolate", 0, { near: 0 }), c("pork free", 0, { near: 0 }), c("taro no nuts", 0, { near: ["taro"] }), c("vanilla syrup no hazelnut", 0, { near: 3 }),
+  c("syrup w/o nuts", 0, { near: 0 }), c("syrup without coconut", 0, { near: 0 }), c("no peanut frappe powder", 0, { near: 0 }), c("allergic to coconut", 0, { near: 0 }), c("hazelnut allergy", 0, { near: 0 }), c("not coconut syrup", 0, { near: 0 }), c("coffee without chocolate", 0, { near: 0 }), c("pork free", 0, { near: 0 }), c("taro no nuts", 0, { near: ["taro"] }), c("vanilla syrup no hazelnut", 0, { near: 3 }),
   c("taro by 1/5", 1), c("taro jan 15", 1), c("matcha by the 5th", 2), c("vanilla syrup 12/31", 3), c("1/2 gallon", 2), c("coffee by dec 20", 10),
 ];
 

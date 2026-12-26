@@ -624,7 +624,7 @@ export function find(query: string, typed = query.trim()): Found {
     heading = CANT_TELL;
     ask = askThis(typed);
   } else if (avoiding && diets.length === 0 && facts.length === 0 && !machineOnly) {
-    const rest = core.filter((w) => !BREAKS.has(w) && !/^(?:allerg|intoleran|free$)/.test(w) && !avoiding.foods.includes(w) && !avoiding.foods.includes(single(w)));
+    const rest = core.filter((w) => w.length > 1 && !BREAKS.has(w) && !/^(?:allerg|intoleran|free$)/.test(w) && !avoiding.foods.includes(w) && !avoiding.foods.includes(single(w)));
     const near = look(rest);
     related = [...near.items, ...near.related].filter((p) => !banned(p));
     if (related.length > 6) related = [];
