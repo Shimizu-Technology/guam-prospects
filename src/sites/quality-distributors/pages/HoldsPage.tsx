@@ -113,11 +113,14 @@ export function HoldsPage() {
     if (later.current && !wentBack) return;
     window.clearTimeout(later.current);
     later.current = 0;
-    latest.current = new URLSearchParams(window.location.search).get("q") ?? "";
+    const now = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (now !== latest.current) setGuessed(false);
+    latest.current = now;
     setQuery(latest.current);
   }, [params, wentBack]);
   useEffect(() => () => window.clearTimeout(later.current), []);
 
+  const [guessed, setGuessed] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -127,7 +130,10 @@ export function HoldsPage() {
   function change(next: { hold?: HoldId | null; q?: string; more?: HoldId[] }, replace = false) {
     window.clearTimeout(later.current);
     later.current = 0;
-    if (next.q !== undefined) latest.current = next.q;
+    if (next.q !== undefined) {
+      latest.current = next.q;
+      setGuessed(false);
+    }
     // Read where we are now, not where the page last drew itself: a tab and the first letter can come together.
     const to = new URLSearchParams(window.location.search);
     if (next.hold) to.set("hold", next.hold);
@@ -150,6 +156,7 @@ export function HoldsPage() {
   }
   function type(text: string) {
     latest.current = text;
+    setGuessed(false);
     changed.current = true;
     setQuery(text);
     window.clearTimeout(later.current);
@@ -175,7 +182,9 @@ export function HoldsPage() {
   }, [params]);
 
   const words = query.trim();
-  const found = words ? find(words) : undefined;
+  const first = words ? find(words) : undefined;
+  // What we'd only be guessing at stays closed until they ask for it, and a new search closes it again.
+  const found = first?.guess && guessed ? first.guess : first;
   const matched = found?.kind === "match" || found?.kind === "start";
   const tab = only;
   // A hold narrows what the search found. It never starts the search over, so whatever they left out stays out.
@@ -252,7 +261,7 @@ export function HoldsPage() {
       <p className="sr-only" role="status">
         {away ?? (say && [say.heading, say.line, say.also].filter(Boolean).join(" "))}
       </p>
-      <div ref={results}>
+      <div ref={results} tabIndex={-1} className="qd-results">
         {found && say ? (
           <section className="qd-hold" data-hold={shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
             {matched && shown.length > 0 ? (
@@ -296,6 +305,18 @@ export function HoldsPage() {
                 </div>
                 {found.answer && <Known answer={found.answer} />}
                 <AskTyped found={found} />
+                {found.guess && (
+                  <button
+                    type="button"
+                    className="qd-link"
+                    onClick={() => {
+                      setGuessed(true);
+                      results.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    Show what we matched
+                  </button>
+                )}
                 {shown.length > 0 && <Foods foods={shown} found={found} />}
                 {away && <p>{away}</p>}
                 {others > 0 && (

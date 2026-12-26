@@ -613,6 +613,9 @@ html:not([data-qd]) body::after {
   .qd-search {
     position: relative;
   }
+  .qd-results:focus {
+    outline: none;
+  }
   .qd-search textarea {
     display: block;
     width: 100%;

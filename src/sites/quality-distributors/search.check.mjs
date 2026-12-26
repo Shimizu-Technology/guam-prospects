@@ -22,8 +22,9 @@ const CANT_TELL = "We can’t tell from here. Ask us.";
 /** The page's own headings. None of them says what we have, or that anything matched. */
 const LEFT = "We’ve left that out.";
 const LEFT_ALL = "We’ve left that out. Ask us what else is in.";
+const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, LEFT, LEFT_ALL, INGREDIENTS, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -253,6 +254,29 @@ function lists() {
         if (/^\d/.test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
         miss(typed, wrong);
       }
+}
+
+/** Sentences that aren't plain searches list nothing until the buyer asks to see it. Plain ones aren't held up. */
+const NOT_PLAIN = ["the @ tasted like cardboard", "our landlord banned @ from the building", "@ got recalled didn't it", "I'm breaking up with @", "somebody else handles our @", "the walk-in is overflowing with @", "@ belongs in the trash", "please spare my customers the @", "we ate @ for a month straight, enough", "bury the @", "@ disagrees with my stomach", "our freezer won't fit any @", "scale back the @", "@ was a flop at the wedding", "I regret buying @", "veto on @", "mother in law is anti @", "drop everything called @", "whoever ordered @ made a mistake", "we outgrew @", "@ is the one thing I never want to see", "let @ rot", "sworn off @", "tired of seeing @ every monday", "@ expired last time you sent it", "the doctor told me to quit @", "retire the @", "@ scares my kids", "phase out @ by june", "don't even think about @", "@ upsets the baby", "we lost money on @", "my cook refuses to touch @", "nobody ordered @", "the @ can stay on the truck", "@ smells funny", "boycotting @", "unsubscribe me from @", "we swapped @ out months ago", "@ lost its spot on our menu", "we voted against @", "tell the driver @ stays in the van", "@ and I are not friends", "grandpa choked on @, never mind", "our lent menu bans @", "save @ for the other customers", "@ keeps getting thrown away here", "let's pretend @ doesn't exist", "nobody touched the @ at the party", "please forget I mentioned @", "@ is a waste of money", "the inspector flagged our @", "donate the @ somewhere", "enough with the @ already", "@ has worn out its welcome", "sub something for the @", "@ triggers my gout", "we'll survive without @"];
+const PLAIN = ["could I get twenty pounds of chicken thighs by thursday", "hello do you supply bacon to small cafes", "looking for cheapest price on eggs per case", "we have a food truck in dededo and need ground beef weekly", "how many eggs come in a case", "do you guys carry halibut or salmon steaks", "need lobster tails for a wedding of 150", "rice 50lb bag price", "pork spareribs for a fiesta saturday", "want to order 4 cases of french fries", "what kind of cheese do you have", "is your shrimp peeled and deveined", "milk for our school cafeteria", "got any crab legs this month", "quote please: 10 cs butter, 5 cs cream cheese", "send me a price for whole turkey", "i run a bakery and need flour and sugar in bulk", "do you have beef short ribs sliced thin for korean bbq", "our hotel buffet needs waffles and syrup", "chicken nuggets for kids party", "canned corn", "50 cases of energy drinks for a gym", "where can i buy cod fillets in tamuning", "interested in opening an account and ordering yogurt", "corned beef for hash", "do you have potatoes today", "i need tortillas for taco tuesday", "ketchup and mustard packets for a snack bar", "ice cream and cookies", "mom needs ham for easter", "pasta, tomato sauce and cheese for 200 people", "beef patties 6 oz for burgers", "jumbo shrimp for scampi", "who sells okra on guam", "coffee and creamer for the office", "frozen egg rolls 200 count", "peanut butter and jelly", "striploin steaks aged 21 days"];
+function guesses() {
+  for (const say of NOT_PLAIN)
+    for (const [name] of OURS.slice(0, 6)) {
+      const typed = say.replace("@", name);
+      checked += 1;
+      const found = find(typed);
+      const { heading, line = "", also = "" } = sayFound(found);
+      const wrong = rules(typed, found);
+      if (found.foods.length > 0 || `${heading}${line}${also}`.toLowerCase().includes(name)) wrong.push(`shows ${found.foods.slice(0, 3).map((food) => food.name)} under “${heading} ${line} ${also}”`);
+      if (found.guess && heading !== NOT_SURE) wrong.push(`headed “${heading}”`);
+      if (found.guess) wrong.push(...rules(typed, found.guess));
+      miss(typed, wrong);
+    }
+  for (const typed of PLAIN) {
+    checked += 1;
+    const found = find(typed);
+    miss(typed, [...rules(typed, found), ...(found.foods.length > 0 ? [] : [`held up: ${sayFound(found).heading}`])]);
+  }
 }
 
 /** Characters nobody expects, and a very long order: every word still goes. */
@@ -739,7 +763,7 @@ steer clear of peanuts | need
 rice, anything but brown | closest | Rice
 why don't you have rice | question | Rice
 don't need delivery, just rice | question | Rice
-cases of rice to keep out back | closest | Rice
+cases of rice to keep out back | need
 take out boxes | paper
 # Nothing we can place, and nothing that stops the page
 hello | question
@@ -762,7 +786,7 @@ constructor | none
 __proto__ | none
 toString | none
 hasOwnProperty | none
-milk constructor | closest | Milk
+milk constructor | need
 no shellfish | need | !Shrimp
 milk no lactose | need | !Milk
 i dont eat pork | need | !Sliced bacon
@@ -892,7 +916,7 @@ what's the cost of a case of cod | match | Cod fillets
 hello, looking for a supplier of eggs for our bakery | match | Eggs
 we go through 30 lbs of bacon a week, can you supply that | closest | Sliced bacon
 do you have enough chicken wings for a super bowl party | match | Chicken wings
-can you match costco's price on milk | question | Milk
+can you match costco's price on milk | question
 is there a limit on how much rice I can buy | question | Rice
 what do you have for breakfast buffets | question
 got any deals on steak | match | Beef ribeye
@@ -1052,7 +1076,7 @@ enchilladas | match | Enchiladas
 tortilla chips and salsa | closest | Potato chips
 can chicken | closest | Chicken
 granola | closest | Granola bars
-can you hold 10 cases of rice until Monday | question | Rice
+can you hold 10 cases of rice until Monday | question
 # Typed fresh in round 6
 which is better for soup, chicken thighs or quarters | question | Chicken thighs, Chicken quarters
 peaches in syrup | closest | Produce, !Imitation maple syrup
@@ -1279,7 +1303,7 @@ we don't do pork here | need | !Pork loin, !Pork chops, !Sliced bacon, !Ham
 the kids hate okra | need | !Okra
 hold the mustard, ketchup is fine | closest | Ketchup, !Mustard
 no cod no pollock no haddock | need | !Cod fillets, !Pollock fillets, !Haddock
-bacon but turkey bacon | closest | Turkey breast, Turkey roast
+bacon but turkey bacon | need
 chicken quarters, leg only | closest | Chicken quarters
 beef chuck roast for pot roast sunday | closest | Beef chuck, Beef pot roast
 no peanut butter in the cookies please | need | !Peanut butter
@@ -1322,7 +1346,7 @@ shrimp, tail off, no shells | closest | Shrimp, Breaded shrimp
 fish sticks | closest | Breaded fish portions, Pollock fillets
 chicken minus the bones | match | Chicken thighs, !Chicken wings
 nothing spicy, plain sausage | need
-we ran out of cheese | question | Cheese, Cream cheese
+we ran out of cheese | question
 skip bacon this week but double the ham | closest | Ham, !Sliced bacon
 neither ranch nor italian dressing | need | !Ranch dressing
 flour not self rising | closest | Flour
@@ -1338,6 +1362,7 @@ leftovers();
 leaveOut();
 noes();
 lists();
+guesses();
 oddWords();
 sayings();
 everyday();
