@@ -10,6 +10,7 @@ import { contactsFor, GUAM, SAIPAN, SLUG, tel, whole } from "./places";
 import { useKeep, usePlace } from "./useAsk";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
+import { loadSearch } from "./pages/search";
 import site from "./site.json";
 import "./theme.css";
 import "./foremost.css";
@@ -21,6 +22,7 @@ const later = {
       loadedAsk = m.AskHost;
       return m;
     }),
+  search: loadSearch,
   cow: () => import("./pages/ChamooritaPage"),
   contact: () => import("./pages/ContactPage"),
 };
@@ -179,7 +181,10 @@ function NotFound() {
 export default function Foremost() {
   // Fetch the inquiry as soon as the page is idle, or the moment a finger lands, so the first tap doesn't wait. Then the other pages.
   useEffect(() => {
-    const ask = () => void later.ask().catch(() => {});
+    const ask = () => {
+      void later.ask().catch(() => {});
+      void later.search().catch(() => {});
+    };
     const all = () => Object.values(later).forEach((load) => void load().catch(() => {}));
     let idle = 0;
     const settled = () => {

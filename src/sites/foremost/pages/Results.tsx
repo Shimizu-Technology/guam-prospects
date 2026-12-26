@@ -1,0 +1,128 @@
+/** The search and what it shows. It loads apart from the page, since it knows a lot of words. See search.ts. */
+import { Link } from "react-router";
+import { Spot } from "../art/art";
+import type { Product } from "../data";
+import { CANT_TELL, firstOf, headline, NOT_LISTED, sideOf, WE_SUPPLY, type Found } from "../find";
+import { aboutPlace, GUAM, ISLANDS, SAIPAN, SLUG, tel, whole, type Island, type Office as OfficeAddress } from "../places";
+import { useAsk, useKeep } from "../useAsk";
+import { Office, Rows } from "./Rows";
+
+/** Coca-Cola sizes come from past orders. */
+const SUPPLIED = "These sizes have been supplied before. Ask which are available now.";
+const ordered = (p: Product) => (p.group === "fountain" || p.group === "packaged") && /\d/.test(p.pack);
+
+function Address({ office }: { office: OfficeAddress }) {
+  return (
+    <p>
+      {office.town}: {office.address.join(", ")}
+      <br />
+      <a href={tel(office.phone)}>{whole(office.phone)}</a> ({whole(office.letters)})
+    </p>
+  );
+}
+
+export function Results({ found: f, typed, place, onAll, onShow }: { found: Found; typed: string; place?: Island; onAll: () => void; onShow: () => void }) {
+  const ask = useAsk();
+  const cow = useKeep()(`/${SLUG}/chamoorita`);
+  const { parts, missing } = f.held ?? f;
+  const several = parts.length + missing.length > 1;
+  const askThis = (
+    <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
+      {several ? "Ask about this whole request" : "Ask a question"}
+    </button>
+  );
+
+  if (f.kind === "place") {
+    const one = f.places.length === 1 ? f.places[0] : undefined;
+    return (
+      <div className="none">
+        <h2>{headline(f)}</h2>
+        <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : "We supply all of these. Pick yours to ask about ordering."}</p>
+        {one ? (
+          <>
+            {one.id === "guam" || one.id === "saipan" ? (
+              <Address office={one.id === "guam" ? GUAM : SAIPAN} />
+            ) : (
+              <p>
+                <Office place={one} side="both" />
+              </p>
+            )}
+            <p className="btns">
+              <button type="button" className="btn-red" onClick={() => ask(`island:${one.id}`)}>
+                Ask a question
+              </button>
+            </p>
+          </>
+        ) : (
+          <ul className="tap">
+            {f.places.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => ask(`island:${p.id}`)}>
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+  if (!firstOf(f)) {
+    return (
+      <div className="none">
+        <h2>{headline(f)}</h2>
+        {f.say && f.say !== CANT_TELL && !f.held && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say}</p>}
+        {f.cow ? (
+          <p>
+            She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.
+          </p>
+        ) : f.offices ? (
+          [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
+        ) : (
+          <p>
+            <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} about="Your question is" />
+          </p>
+        )}
+        <p className="btns">
+          {askThis}
+          <button type="button" className="btn-line" onClick={f.held ? onShow : onAll}>
+            {f.held ? "Show what we matched" : "See the whole list"}
+          </button>
+        </p>
+        <Spot shape="cheek" />
+      </div>
+    );
+  }
+  // When nothing is all of it, asking comes before the rows.
+  const onlyClose = f.items.length === 0;
+  return (
+    <div className="hits">
+      {(f.sister || (f.say && f.say !== CANT_TELL)) && (
+        <p className="hits-say">
+          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say}
+        </p>
+      )}
+      {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
+      {(onlyClose || several) && <div className="btns">{askThis}</div>}
+      {f.items.length > 0 && <Rows items={f.items} thumbs />}
+      {f.close.length > 0 && (
+        <>
+          {f.items.length > 0 && <h2 className="hits-also">Ask us about these</h2>}
+          <Rows items={f.close} thumbs />
+        </>
+      )}
+      {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}
+      {!onlyClose && !several && (
+        <p>
+          Not what you need?{" "}
+          <button type="button" onClick={() => ask(`find:${typed}`)}>
+            Ask a question
+          </button>
+        </p>
+      )}
+      <p>
+        <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} />
+      </p>
+    </div>
+  );
+}

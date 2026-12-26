@@ -345,7 +345,7 @@ const runningOut = (text: string) => {
   return WANTS_MORE.test(left) ? left.replace(/\b(is|are|were|was|all) out\b(?! of)/gi, "$1") : left;
 };
 /** Ways of saying no that the kit's last check doesn't know yet. */
-const OFF = /\b(?:is|are) off (?:the|our|my) \w+|\b(?:no longer|nashi|nuki|fed up with|hard pass|had enough|(?<!you )have enough|too much|plenty|enough already|nobody|no ?one|upsets?|stomach|hives|gross|yuck|reacts?|reaction)\b/i;
+const OFF = /\b(?:is|are) off (?:the|our|my) \w+|\b(?:no longer|nashi|nuki|fed up with|hard pass|had enough|(?<!you )have enough|too much|plenty|enough already|nobody|no ?one|upsets?|stomach|hives|gross|yuck|reacts?|reaction)\b|なし|無し|ナシ|抜き|ぬき|ヌキ/i;
 /** Marks that say no, and lists after a "no": "soda 🚫 Sprite", "soda -sprite", "no Fanta/Sprite" and "(no Sprite, Fanta)" leave out all of them. */
 const NO_LIST = "(?:no|not|without|minus|skip|except|hold|avoid)\\b";
 const orList = (s: string) => s.replace(/\s*[/,]\s*(?:(?:or|and|nor)\b\s*)?/g, " or ");
@@ -960,9 +960,37 @@ const OURS = new Set([
   "body armor armour lyte power aid mc colls f real b i b u h t wholemilk rootbeer sugarless vitamin mineral skim nonfat condensed unsweet tallboy caffeine kosher halal passover fizzy bubbly float snowcone snow halo scoop scoops " +
     "leak leaks leaking repair fridge convenience hospital marathon typhoon shelter mess hall supplies ebeye kwajalein hanom lechi leche joeten hilton " +
     "smart largest cow cows costco costcos cleanup worth question creamer creamers creme mlk broken rental patients mayor mayors mother email current headstart program k that everything anything " +
-    "construction reopening camp league softball baseball basketball volleyball soccer practice daughter daughters son sons father wife husband cousin cousins",
+    "construction reopening camp league softball baseball basketball volleyball soccer practice daughter daughters son sons father wife husband cousin cousins " +
+    "fast isang yet she he deposit opened lets rn lol haha yo bro sis btw lmk ty tysm gonna tryna grab checking confirm confirming update status yesterday earlier recently newly homes household astumbo gathering thirsty hungry appreciate appreciated " +
+    "expiry expiration refilled refilling uh uhh um says volunteered volunteering recyclable direct directly live living visiting arriving cooking topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition barcode receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donate donation donations happy sharing split shave space bill setup latte lattes " +
+    "requesting governor governors reply charge exist sweeter sweetest answered working work fit married forgot fix craving lunchboxes lunchbox walk pictures picture freshest process pax",
 ].flatMap((line) => line.toLowerCase().replace(/['’]/g, "").match(/[a-z]+/g) ?? []));
+const IN_NAMES = new Set([...BRANDS, ...PRODUCTS.flatMap((p) => plain(p.name).split(" "))]);
 const isOurs = (word: string) => OURS.has(word) || OURS.has(single(word));
+/** Ways of asking that are safe whole, though a word in them isn't: "any chance you have", "short notice but", "Hi, it's Ana from". */
+const CHATTY = [
+  /^(?:(?:hi|hello|hey|hafa adai|good \w+)[,!.]? )?(?:it[’']?s|this is|i[’']?m) (?=[A-Z][a-z]+ (?:from|at|with)\b)[A-Za-z]+/i,
+  /\b(?:swing|drop|stop|come|pass) by\b/gi,
+  /\b(?:running|run) (?=an? |our )/gi,
+  /\bfollow(?:ing)? up on\b/gi,
+  /\bdropped (?:off )?at\b/gi,
+  /\b(?:can|could|will|would) (?:you|u) hold (?=\d.*\bfor (?:me|us)\b)/gi,
+  /\breplacement (?=(?:co2|gas|tank|cylinder))/gi,
+  /\bfor (?:an? |the |our |my |his |her )?(?:\w+ )?farewell\b/gi,
+  /\bany chance (?=(?:you|u|we|i)\b)/gi,
+  /\bshort notice(?:,? but)?\b/gi,
+  /\bcom(?:e|es|ing) (?:our|my|this) way\b/gi,
+  /\b(?:can|could|do|will|would) (?:you|u) drop (?:it |them )?off\b(?!.* from\b)/gi,
+];
+/** A plain ask in so many words: "I need 4 cases of", "can you send". */
+const ASK = /^need\b|\b(?:i|we)(?: really| also| just)? (?:need|want)\b|\b(?:can|could|may) (?:i|we) (?:get|have|order|buy)\b|\b(?:please|pls|plz|can you|could you) (?:send|add|bring|deliver)\b|\blooking for\b|\blets (?:go with|do|get)\b|\b(?:id|i would|we would|wed) like\b|\bdo (?:you|u|yall)(?: guys)? (?:have|carry|sell|stock|deliver)\b/i;
+const POINTS_BACK = /\b(?:it|its|that|thats|this|them|they|those|these|one|ones|no|not|nope|never|none|back|instead|stop|cancel|but|though|except|only|dont|doesnt|wont|cant|didnt)\b/i;
+/** "Nobody answered the phone, I need 4 cases of Sprite": what comes with a plain ask is news, unless it points back at the item. */
+const askedPlainly = (text: string, plainly: (part: string) => boolean, ours: (part: string) => boolean) => {
+  const parts = text.replace(/['’]/g, "").replace(/\b(?:but|so|since|because|and)(?= (?:i|id|we|can|could|may|do|please)\b)/gi, ",").split(/[.,!?;\n]+/).map((part) => part.trim()).filter(Boolean);
+  const theirs = parts.filter(ours);
+  return parts.length > 1 && theirs.length > 0 && theirs.every(plainly) && theirs.some((part) => ASK.test(part)) && !parts.some((part) => !theirs.includes(part) && POINTS_BACK.test(part));
+};
 /** The other way round from every "no" we know: a word that isn't about finding or ordering, beside something of ours, might mean anything. */
 function guarded(typed: string, f: Found): Found {
   // One word by itself is a search, however it's spelled.
@@ -970,14 +998,18 @@ function guarded(typed: string, f: Found): Found {
   const it = ask(typed.trim());
   // A "but" in front of what they ruled out has done its work.
   const text = (it.ruled ? it.rest.replace(/\bbut\b/g, " ") : runningOut(spellOut(typed)).replace(/\bleft\b/gi, (all) => (/\bno\b[^.,\n]* left\b/i.test(typed) ? " " : all))).replace(/\bcaffeine[ -]?free\b/gi, "caffeine");
-  // Their own slips only: "desani" is Dasani, but the kit also tries each word one letter off, and that isn't a second chance.
-  const slipped = new Set((text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => spell(word) !== word && OURS.has(spell(word))));
+  const asked = CHATTY.reduce((s, said) => s.replace(said, " "), text);
+  // A slip in a name: "desani" is Dasani. "Stale" isn't "stable".
+  const slipped = new Set((text.toLowerCase().match(/[a-z]+/g) ?? []).filter((word) => spell(word) !== word && IN_NAMES.has(spell(word))));
   // "Zero Sprite" is a name here. "Zero Banana Susana" is a no.
   const zero = [...f.items, ...f.close].some((p) => /\bzero\b/i.test(p.name));
-  const knows = (word: string) => (isOurs(word) && (zero || !/^zeros?$/.test(word))) || slipped.has(word) || (it.need && /^(?:allerg\w*|intoleran\w*|celiac|vegan|gluten|lactose|contains?)$/.test(word));
+  // The kit also tries each word one letter off. That's for its own words: "leaving" isn't "leaking".
+  const typedWords = new Set(asked.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "").match(/[a-z]+/g) ?? []);
+  const knows = (word: string) => typedWords.has(word) && ((isOurs(word) && (zero || !/^zeros?$/.test(word))) || slipped.has(word) || (it.need && /^(?:allerg\w*|intoleran\w*|celiac|vegan|gluten|lactose|contains?)$/.test(word)));
   // "Coke and I are through": a part with a person or a verb in it is a sentence, never the name of an item we don't have.
-  const about = (part: string) => /\b(?:i|im|we|they|he|she|is|are|was|were)\b/i.test(part) || !nothing(read(correct(phrases(plain(part)))));
-  if (unsureWords(text, knows, partsOf(text), about).length === 0) return f;
+  const about = (part: string) => /\b(?:it[’']?s|that[’']?s|i|im|we|they|he|she|is|are|was|were)\b/i.test(part) || !nothing(read(correct(phrases(plain(part)))));
+  const reads = (part: string) => unsureWords(part, knows, partsOf(part), about).length === 0;
+  if (reads(asked) || askedPlainly(asked, reads, (part) => !nothing(read(correct(phrases(plain(part))))))) return f;
   return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, say: MISREAD, named: sideOf(f), held: f };
 }
 
@@ -1246,4 +1278,21 @@ export function sideFor(p: Product | undefined, text: string): Side {
   if (!said || said === own) return own;
   const lists = f.parts.length > 1 ? f.parts : [[...f.items, ...f.close]];
   return lists.every((rows) => rows.some((other) => sideOfItem(other) === own)) ? own : "both";
+}
+
+/* ---------- The line over the results ---------- */
+const NOTHING = "We couldn’t match that wording. Ask us.";
+const CLOSEST = "These come closest. Your question goes as you typed it.";
+
+/** What stands above the results, on the page and for a screen reader. It says what a name says or what they left out, never what's in an item. */
+export function headline(f: Found): string {
+  if (f.kind === "place") return listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name));
+  if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
+  // One line stands over the rows. When we can't tell, that's the one.
+  if (f.close.length > 0) return f.head ?? (f.say === CANT_TELL ? CANT_TELL : CLOSEST);
+  if (f.held) return MISREAD;
+  if (f.offices) return "Our offices";
+  if (f.cow) return "Chamoorita";
+  if (f.say && NOT_LISTED.test(f.say)) return f.say;
+  return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL || f.gone.length > 0 ? CANT_TELL : NOTHING;
 }

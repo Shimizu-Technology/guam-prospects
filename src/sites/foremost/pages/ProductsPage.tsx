@@ -1,12 +1,13 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
-import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
-import { CANT_TELL, firstOf, MISREAD, NOT_LISTED, searchProducts, sideOf, WE_SUPPLY, type Found } from "../find";
-import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, SLUG, tel, WHO, whole, type Island, type Office as OfficeAddress, type Side } from "../places";
+import { GROUPS, PRODUCTS, type Group, type Product } from "../data";
+import { whole } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
+import { Office, Rows } from "./Rows";
+import { retrySearch, useSearch } from "./search";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
 
@@ -31,26 +32,6 @@ function Shelf({ items }: { items: Product[] }) {
   );
 }
 
-function Rows({ items, thumbs = false }: { items: Product[]; thumbs?: boolean }) {
-  const ask = useAsk();
-  return (
-    <ul className="rows">
-      {items.map((p) => (
-        <li key={p.id}>
-          <button type="button" onClick={() => ask(p.id)}>
-            <span className="rows-text">
-              <strong>{thumbs ? (p.full ?? p.name) : p.name}</strong>
-              <span>{packLine(p)}</span>
-            </span>
-            {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
-            <span className="ask">Ask</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Brands with no published items or sizes: only names, and the note above says what a tap does. */
 function Names({ items }: { items: Product[] }) {
   const ask = useAsk();
@@ -66,26 +47,6 @@ function Names({ items }: { items: Product[] }) {
     </ul>
   );
 }
-
-/** The office to suggest for the place they picked or named, the same one the inquiry shows. Without a place, only whose products these are. */
-function Office({ place, side, about = "Questions about these are" }: { place?: Island | Island[]; side: Side; about?: string }) {
-  const offices = contactsFor(place, side);
-  if (offices.length === 0) return `${about} for ${whole(WHO[side])}. Pick your place when you ask, and we’ll suggest an office.`;
-  const list = offices.map((c, i) => (
-    <Fragment key={c.phone}>
-      {i > 0 ? ` or ${c.office}` : whole(c.label)}, <a href={tel(c.phone)}>{whole(c.phone)}</a>
-      {c.letters && ` (${whole(c.letters)})`}
-    </Fragment>
-  ));
-  return (
-    <>
-      Suggested office{offices.length > 1 && "s"}: {list}.
-    </>
-  );
-}
-/** Coca-Cola sizes come from past orders. */
-const SUPPLIED = "These sizes have been supplied before. Ask which are available now.";
-const ordered = (p: Product) => (p.group === "fountain" || p.group === "packaged") && /\d/.test(p.pack);
 
 function Section({ group, items, children }: { group: Group; items: Product[]; children?: ReactNode }) {
   const packs = items.filter((p) => p.cut);
@@ -109,138 +70,6 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
       {names.length > 0 && <Names items={names} />}
       {packs.length === 0 && names.length === 0 && <Rows items={items} />}
     </section>
-  );
-}
-
-const NOTHING = "We couldn’t match that wording. Ask us.";
-const CLOSEST = "These come closest. Your question goes as you typed it.";
-
-/** What stands above the results, on the page and for a screen reader. It says what a name says or what they left out, never what's in an item. */
-function headline(f: Found): string {
-  if (f.kind === "place") return listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name));
-  if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
-  // One line stands over the rows. When we can't tell, that's the one.
-  if (f.close.length > 0) return f.head ?? (f.say === CANT_TELL ? CANT_TELL : CLOSEST);
-  if (f.held) return MISREAD;
-  if (f.offices) return "Our offices";
-  if (f.cow) return "Chamoorita";
-  if (f.say && NOT_LISTED.test(f.say)) return f.say;
-  return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL || f.gone.length > 0 ? CANT_TELL : NOTHING;
-}
-
-function Address({ office }: { office: OfficeAddress }) {
-  return (
-    <p>
-      {office.town}: {office.address.join(", ")}
-      <br />
-      <a href={tel(office.phone)}>{whole(office.phone)}</a> ({whole(office.letters)})
-    </p>
-  );
-}
-
-function Results({ found: f, typed, place, onAll, onShow }: { found: Found; typed: string; place?: Island; onAll: () => void; onShow: () => void }) {
-  const ask = useAsk();
-  const cow = useKeep()(`/${SLUG}/chamoorita`);
-  const { parts, missing } = f.held ?? f;
-  const several = parts.length + missing.length > 1;
-  const askThis = (
-    <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
-      {several ? "Ask about this whole request" : "Ask a question"}
-    </button>
-  );
-
-  if (f.kind === "place") {
-    const one = f.places.length === 1 ? f.places[0] : undefined;
-    return (
-      <div className="none">
-        <h2>{headline(f)}</h2>
-        <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : "We supply all of these. Pick yours to ask about ordering."}</p>
-        {one ? (
-          <>
-            {one.id === "guam" || one.id === "saipan" ? (
-              <Address office={one.id === "guam" ? GUAM : SAIPAN} />
-            ) : (
-              <p>
-                <Office place={one} side="both" />
-              </p>
-            )}
-            <p className="btns">
-              <button type="button" className="btn-red" onClick={() => ask(`island:${one.id}`)}>
-                Ask a question
-              </button>
-            </p>
-          </>
-        ) : (
-          <ul className="tap">
-            {f.places.map((p) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => ask(`island:${p.id}`)}>
-                  {p.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    );
-  }
-  if (!firstOf(f)) {
-    return (
-      <div className="none">
-        <h2>{headline(f)}</h2>
-        {f.say && f.say !== CANT_TELL && !f.held && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say}</p>}
-        {f.cow ? (
-          <p>
-            She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.
-          </p>
-        ) : f.offices ? (
-          [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
-        ) : (
-          <p>
-            <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} about="Your question is" />
-          </p>
-        )}
-        <p className="btns">
-          {askThis}
-          <button type="button" className="btn-line" onClick={f.held ? onShow : onAll}>
-            {f.held ? "Show what we matched" : "See the whole list"}
-          </button>
-        </p>
-        <Spot shape="cheek" />
-      </div>
-    );
-  }
-  // When nothing is all of it, asking comes before the rows.
-  const onlyClose = f.items.length === 0;
-  return (
-    <div className="hits">
-      {(f.sister || (f.say && f.say !== CANT_TELL)) && (
-        <p className="hits-say">
-          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say}
-        </p>
-      )}
-      {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
-      {(onlyClose || several) && <div className="btns">{askThis}</div>}
-      {f.items.length > 0 && <Rows items={f.items} thumbs />}
-      {f.close.length > 0 && (
-        <>
-          {f.items.length > 0 && <h2 className="hits-also">Ask us about these</h2>}
-          <Rows items={f.close} thumbs />
-        </>
-      )}
-      {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}
-      {!onlyClose && !several && (
-        <p>
-          Not what you need?{" "}
-          <button type="button" onClick={() => ask(`find:${typed}`)}>
-            Ask a question
-          </button>
-        </p>
-      )}
-      <p>
-        <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} />
-      </p>
-    </div>
   );
 }
 
@@ -270,7 +99,8 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
-  const answer = typed ? searchProducts(typed) : null;
+  const { search, failed } = useSearch(typed !== "");
+  const answer = typed && search ? search.searchProducts(typed) : null;
   // A sentence we may have misread shows no item until they ask to see what matched. A new search closes it again.
   const [opened, setOpened] = useState<string | null>(null);
   const count = useRef<HTMLParagraphElement>(null);
@@ -342,7 +172,7 @@ export function ProductsPage() {
   }).filter((h) => h.shown.length > 0);
 
   return (
-    <div className="products" data-searching={found ? "" : undefined}>
+    <div className="products" data-searching={typed ? "" : undefined}>
       <div className="find">
         <h1>What we supply</h1>
         <p>Find a product, tap it, and ask us about it.</p>
@@ -385,7 +215,7 @@ export function ProductsPage() {
               </button>
             )}
           </div>
-          {!found && (
+          {!typed && (
             <nav className="jump" aria-label="Jump to">
               {HALVES.map((h) => (
                 <Link key={h.id} to={keep(`${pathname}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
@@ -410,11 +240,25 @@ export function ProductsPage() {
           </button>
         </p>
       )}
-      <p ref={count} tabIndex={-1} className="count" role="status" data-plain={found && firstOf(found) && found.kind !== "place" ? undefined : ""}>
-        {found && headline(found)}
+      <p ref={count} tabIndex={-1} className="count" role="status" data-plain={found && search?.firstOf(found) && found.kind !== "place" ? undefined : ""}>
+        {found && search?.headline(found)}
       </p>
-      {found ? (
-        <Results
+      {typed && !(found && search) ? (
+        <div className="none">
+          {failed && (
+            <>
+              <h2>The search didn’t load.</h2>
+              <p>Your words are still in the box.</p>
+              <p className="btns">
+                <button type="button" className="btn-red" onClick={() => void retrySearch()}>
+                  Try again
+                </button>
+              </p>
+            </>
+          )}
+        </div>
+      ) : found && search ? (
+        <search.Results
           found={found}
           typed={typed}
           place={found.far ? undefined : place}
