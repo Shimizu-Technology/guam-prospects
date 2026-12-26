@@ -8,10 +8,18 @@ import { GOODS, HOLDS, PAPER_LINE, SOURCE_LINE, goodOf, holdOf, isHold, many, sa
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const quick = (t: number) => 1 - (1 - t) ** 3;
-/** Where the opening picture starts on a phone, in drawing units: past the stem, with the anchor still in view. */
-const START = 74;
+/** Where the opening picture starts on a phone, in drawing units: at the bulkhead, with the bow a swipe back. */
+const START = 160;
 const home = (el: HTMLElement) => (el.clientWidth < 700 ? (START * el.scrollWidth) / SHIP.width : 0);
 const centerOf = (good: Good) => holdOf(good.hold).x - SHIP.left + good.x + (good.w * good.s) / 2;
+
+const ALONG = [
+  { by: -1, label: "Back along the ship", d: "M13 3L6 10L13 17" },
+  { by: 1, label: "Further along the ship", d: "M7 3L14 10L7 17" },
+] as const;
+
+/** Room for the hint, so it's never hung half off the screen. */
+const ROOM = 62;
 
 type Trip = "jump" | "quick" | "glide";
 
@@ -26,19 +34,28 @@ export function Cutaway() {
   const wanted = params.get("hold");
   const picked = goodOf(params.get("item"));
   const asked: HoldId = picked?.hold ?? (isHold(wanted) ? wanted : "frozen");
-  // What you're looking at now. The address follows it a moment later.
+  // What you're looking at now. A chosen food brings its own hold, so the two can't disagree, and
+  // everything on screen is read from here. The address follows a moment later.
   const [here, setHere] = useState<{ hold: HoldId; item: string | null }>({ hold: asked, item: picked?.id ?? null });
+  const mine = goodOf(here.item);
+  const hold = holdOf(mine?.hold ?? here.hold);
+  /** With nothing chosen, the first food in view wears the hint. */
+  const [first, setFirst] = useState<string>();
   const [ends, setEnds] = useState({ start: true, end: false });
   const ask = useAsk();
 
   const view = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  const arrows = useRef<HTMLDivElement>(null);
   const trip = useRef(0);
   /** Where the current trip ends, so quick taps on an edge arrow add up. */
   const goal = useRef(0);
   /** True while the scroll is where a button, key or link put it, so its hold is already known. */
   const aimed = useRef(false);
   const later = useRef(0);
+  /** Coasting after a drag. A tap then only stops the ship. */
+  const coasting = useRef(false);
+  const caught = useRef(false);
   const drag = useRef<{ x: number; from: number; moved: boolean; last: number; at: number; speed: number } | null>(null);
 
   const unit = () => (view.current?.scrollWidth ?? SHIP.width) / SHIP.width;
@@ -73,6 +90,16 @@ export function Cutaway() {
     trip.current = requestAnimationFrame(step);
   }, []);
 
+  const hang = useCallback((near: HoldId) => {
+    const el = view.current;
+    if (!el) return;
+    const u = el.scrollWidth / SHIP.width;
+    const fits = GOODS.filter((good) => centerOf(good) * u > el.scrollLeft + ROOM && centerOf(good) * u < el.scrollLeft + el.clientWidth - ROOM);
+    const own = fits.filter((good) => good.hold === near);
+    const left = (good: Good) => holdOf(good.hold).x + good.x;
+    setFirst((own.length > 0 ? own : fits).sort((a, b) => left(a) - left(b))[0]?.id);
+  }, []);
+
   /** A hold that fits is centered; a wider one opens at its forward bulkhead. The last goes right to the stern when that fits. */
   const goToHold = useCallback(
     (id: HoldId, how?: Trip) => {
@@ -99,7 +126,8 @@ export function Cutaway() {
     setHere({ hold: asked, item: picked?.id ?? null });
     if (picked) travel(centerOf(picked) * unit(), first ? "jump" : "glide");
     else goToHold(asked, first ? "jump" : "glide");
-  }, [key, state, wasBack, asked, picked, goToHold, travel]);
+    hang(asked);
+  }, [key, state, wasBack, asked, picked, goToHold, travel, hang]);
 
   const write = useCallback(
     (hold: HoldId, item: string | null, replace: boolean) => {
@@ -125,31 +153,57 @@ export function Cutaway() {
     later.current = window.setTimeout(() => {
       // While the Ask sheet is open the newest history entry is the sheet's.
       if (!window.history.state?.kitSheet) write(hold, item, true);
-    }, 220);
+    }, 120);
   }
 
   function pickHold(id: HoldId) {
     goToHold(id);
     setHere({ hold: id, item: null });
-    if (id !== here.hold || here.item) write(id, null, id === here.hold);
+    if (id !== hold.id || mine) write(id, null, id === hold.id);
   }
 
   function onScroll() {
     const el = view.current;
     if (!el) return;
-    const start = el.scrollLeft < home(el) + 16;
+    const start = el.scrollLeft < 16;
     const end = el.scrollLeft > el.scrollWidth - el.clientWidth - 16;
     if (start !== ends.start || end !== ends.end) setEnds({ start, end });
+    hang(hold.id);
     if (aimed.current) return;
-    // The hold filling most of the view is the one named below, and a pick lasts while it can be seen.
+    // A chosen food keeps its hold for as long as it can be seen. After that it's the hold filling most of the view.
     const from = el.scrollLeft / unit() + SHIP.left;
     const to = from + el.clientWidth / unit();
     const seen = ({ x, w }: { x: number; w: number }) => Math.min(to, x + w) - Math.max(from, x);
-    const at = HOLDS.reduce((most, hold) => (seen(hold) > seen(most) ? hold : most));
-    const chosen = goodOf(here.item);
-    const kept = chosen && centerOf(chosen) > from - SHIP.left && centerOf(chosen) < to - SHIP.left ? chosen.id : null;
-    if (at.id !== here.hold || kept !== here.item) look(at.id, kept);
+    if (mine) {
+      const wide = mine.w * mine.s;
+      if (seen({ x: holdOf(mine.hold).x + mine.x, w: wide }) > wide / 4) return;
+    }
+    const at = HOLDS.reduce((most, one) => (seen(one) > seen(most) ? one : most));
+    if (mine || at.id !== here.hold) look(at.id, null);
   }
+  // An arrow with nowhere left to go hands the keyboard to the other one.
+  useLayoutEffect(() => {
+    const [back, on] = Array.from(arrows.current?.children ?? []) as HTMLElement[];
+    if (ends.start && document.activeElement === back) on?.focus({ preventScroll: true });
+    if (ends.end && document.activeElement === on) back?.focus({ preventScroll: true });
+  }, [ends]);
+  // Turning a phone changes the ship's size. Stay in the same place on it.
+  useEffect(() => {
+    const el = view.current;
+    if (!el) return;
+    let wide = el.scrollWidth;
+    let across = el.clientWidth;
+    const sized = new ResizeObserver(() => {
+      if (el.scrollWidth === wide && el.clientWidth === across) return;
+      const center = ((el.scrollLeft + across / 2) / wide) * el.scrollWidth;
+      wide = el.scrollWidth;
+      across = el.clientWidth;
+      travel(center, "jump", aimed.current);
+      hang(hold.id);
+    });
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, [travel, hang, hold.id]);
   useEffect(
     () => () => {
       cancelAnimationFrame(trip.current);
@@ -160,6 +214,8 @@ export function Cutaway() {
 
   /** The visitor has the wheel. */
   function stop() {
+    caught.current = coasting.current && trip.current > 0;
+    coasting.current = false;
     cancelAnimationFrame(trip.current);
     trip.current = 0;
     aimed.current = false;
@@ -191,20 +247,16 @@ export function Cutaway() {
     // Let go on the move and it glides on. Held still first, it stays.
     if (d.moved && !still() && Math.abs(d.speed) > 2 && e.timeStamp - d.at < 80) {
       travel(e.currentTarget.scrollLeft + e.currentTarget.clientWidth / 2 + d.speed * 8, "glide", false);
+      coasting.current = true;
     }
     // The click that ends a drag comes right after this; let it see that it was a drag.
     window.setTimeout(() => (drag.current = null));
   }
 
-  /** A tap hangs the Ask tag on a thing, and a tap on whatever wears the tag asks about it. */
+  /** One tap asks. The tag stays on the food when the question is closed. */
   function pick(good: Good) {
-    if (drag.current?.moved) return;
-    if (good.id === tagged) {
-      setHere({ hold: good.hold, item: good.id });
-      write(good.hold, good.id, true);
-      ask(askFood(good));
-      return;
-    }
+    if (drag.current?.moved || caught.current) return;
+    ask(askFood(good));
     setHere({ hold: good.hold, item: good.id });
     write(good.hold, good.id, true);
   }
@@ -231,10 +283,7 @@ export function Cutaway() {
     if (e.key === "ArrowLeft") step(e, -1);
   }
 
-  const hold = holdOf(here.hold);
-  const mine = goodOf(here.item);
-  // With nothing picked, the first thing in the hold wears the tag, to show that they can all be asked about.
-  const tagged = here.item ?? GOODS.find((good) => good.hold === here.hold)?.id;
+  const tagged = mine?.id ?? first;
   /** One screen along, less a sliver to keep your place. */
   function along(by: 1 | -1) {
     const el = view.current;
@@ -264,35 +313,40 @@ export function Cutaway() {
                 className="qd-good"
                 data-on={good.on}
                 data-id={good.id}
-                aria-current={here.item === good.id || undefined}
+                aria-current={mine === good || undefined}
                 // Tab goes through the hold you're looking into; the arrow keys go through the whole ship.
-                tabIndex={good.hold === here.hold ? 0 : -1}
+                tabIndex={good.hold === hold.id ? 0 : -1}
                 style={{ "--x": holdOf(good.hold).x - SHIP.left + good.x, "--y": good.y, "--w": good.w * good.s, "--h": good.h * good.s } as CSSProperties}
                 onClick={() => pick(good)}
                 onDragStart={(e) => e.preventDefault()}
               >
                 <GoodArt good={good} />
                 <span>{good.name}</span>
-                {good.id === tagged && <b className="qd-tag">Ask</b>}
+                {good.id === tagged && (
+                  <b className="qd-tag" data-hint={mine ? undefined : ""}>
+                    {mine ? "Ask" : "Tap a food to ask"}
+                  </b>
+                )}
               </button>
             ))}
           </div>
         </div>
-        {/* For the pointer only: the keyboard has the arrow keys and the hold names. */}
-        {([-1, 1] as const).map((by) => (
-          <button key={by} type="button" className="qd-along" data-by={by} tabIndex={-1} aria-hidden="true" hidden={by < 0 ? ends.start : ends.end} onClick={() => along(by)}>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d={by < 0 ? "M13 3L6 10L13 17" : "M7 3L14 10L7 17"} />
-            </svg>
-          </button>
-        ))}
+        <div ref={arrows}>
+          {ALONG.map(({ by, label, d }) => (
+            <button key={by} type="button" className="qd-along" data-by={by} aria-label={label} hidden={by < 0 ? ends.start : ends.end} onClick={() => along(by)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d={d} />
+              </svg>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="qd-sea">
         <div className="qd-wrap qd-sea-in">
           <div className="qd-tabs" ref={tabs} role="group" aria-label="Holds">
             {HOLDS.map(({ id, name }) => (
-              <button key={id} type="button" aria-pressed={id === here.hold} onClick={() => pickHold(id)}>
+              <button key={id} type="button" aria-pressed={id === hold.id} onClick={() => pickHold(id)}>
                 {name}
               </button>
             ))}
@@ -309,7 +363,7 @@ export function Cutaway() {
               </>
             ) : (
               <>
-                <span className="qd-line">Tap a food to ask if it’s in this week.</span> <span className="qd-line">{SOURCE_LINE}</span>
+                <span className="qd-line">Tap a food and ask if it’s in this week.</span> <span className="qd-line">{SOURCE_LINE}</span>
               </>
             )}
           </p>

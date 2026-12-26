@@ -30,7 +30,6 @@ export function HomePage() {
               Find an item
             </Link>
           </div>
-          <Chart />
           <div>
             <h3 className="qd-h3">Our USDA listings</h3>
             <p>
@@ -38,6 +37,7 @@ export function HomePage() {
               2018).
             </p>
           </div>
+          <Chart />
         </div>
       </section>
 
@@ -67,7 +67,7 @@ export function HomePage() {
               <b>2002</b>
               <div>
                 <h3 className="qd-h3">New Contractor of the Year</h3>
-                <p>For our military food service, a year earlier.</p>
+                <p>For our military food service.</p>
               </div>
             </li>
           </ol>

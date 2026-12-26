@@ -6,6 +6,8 @@ import { BLUES, FINE, Fill, HALF, HEAVY, Line, PALE, Shape } from "./Marks";
 
 /** The whole drawing, in its own units: 440 from tank top to deckhead. */
 export const SHIP = { left: -50, width: 4670, top: -66, height: 588 } as const;
+/** Set on the drawing itself: styles from the page don't reach a copy of it. */
+const DRAFT = { font: "900 25px var(--d-font-display)", fontVariantNumeric: "lining-nums" } as const;
 const COLD = "#0e2f58";
 const COLDER = "#17406f";
 
@@ -239,7 +241,7 @@ function Bow() {
       <Shape d="M-66 -46H6L22 -18H114V0H-49Z" f={INK} w={2} />
       <Line d="M-20 -9H112" s={WHITE} w={1.4} />
       <Fill d={marks.map(([x, y]) => `M${x - 17} ${y - 10}h13v4h-13Z`).join("")} />
-      <g className="qd-draft" fill={INK}>
+      <g style={DRAFT} fill={INK}>
         {marks.map(([x, y, n]) => (
           <text key={n} x={x} y={y}>
             {n}
@@ -275,7 +277,7 @@ function Bottom() {
       <Line d="M40 440C48 486 66 526 108 526" w={8} />
       <Line d="M40 440H4448" w={6} />
       <Line d="M58 484H4400" s={WHITE} w={1.6} o={0.5} />
-      <g className="qd-draft" fill={WHITE}>
+      <g style={DRAFT} fill={WHITE}>
         <text x={62} y={482}>
           10
         </text>
@@ -342,10 +344,10 @@ export const ShipDrawing = memo(function ShipDrawing() {
   );
 });
 
-const HALF_WAY = 2426;
-const HALF_WIDE = 2512;
+/** Bow to the first bulkhead, for screens too narrow for the whole ship. */
+const NEAR = `${SHIP.left} ${SHIP.top} 1467 ${SHIP.height}`;
 
-/** The same drawing from further back, with everything in its hold. A phone shows it in two halves, cut at the middle bulkhead. */
+/** The same drawing from further back, with everything in its hold. */
 export function WholeShip() {
   return (
     <>
@@ -364,14 +366,8 @@ export function WholeShip() {
       <svg className="qd-whole" viewBox={BOX} aria-hidden="true" focusable="false">
         <use href="#qd-ship" />
       </svg>
-      <svg className="qd-whole" data-halves="" viewBox={`0 0 ${HALF_WIDE} 1236`} aria-hidden="true" focusable="false">
-        <svg width={HALF_WIDE} height={SHIP.height} viewBox={`${SHIP.left} ${SHIP.top} ${HALF_WIDE} ${SHIP.height}`}>
-          <use href="#qd-ship" />
-        </svg>
-        <svg y={648} width={HALF_WIDE} height={SHIP.height} viewBox={`${HALF_WAY} ${SHIP.top} ${HALF_WIDE} ${SHIP.height}`}>
-          <path d="M4600 452H4960V530H4600Z" fill={INK} />
-          <use href="#qd-ship" />
-        </svg>
+      <svg className="qd-whole" data-near="" viewBox={NEAR} aria-hidden="true" focusable="false">
+        <use href="#qd-ship" />
       </svg>
     </>
   );

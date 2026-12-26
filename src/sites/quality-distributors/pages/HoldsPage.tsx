@@ -1,12 +1,12 @@
-import type { CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router";
 import { GoodArt } from "../art";
 import { askFood, askHold, askWords, useAsk } from "../ask";
-import { HOLDS, PAPER_LINE, SOURCE_LINE, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
-import { find, type Found } from "../search";
+import { HOLDS, PAPER_LINE, goodOf, holdOf, inHold, isGood, isHold, said, type Food, type HoldId } from "../data";
+import { find, sayFound, type Found } from "../search";
 
 /** Drawn foods stand on shelves. The rest are names on the same white boards, folded away when `fold` says so. */
-function Foods({ foods, fold }: { foods: Food[]; fold?: { label: string; open: boolean; toggle: () => void } }) {
+function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { label: string; open: boolean; toggle: () => void } }) {
   const ask = useAsk();
   const drawn = foods.filter(isGood);
   const named = foods.filter((food) => !isGood(food));
@@ -18,7 +18,7 @@ function Foods({ foods, fold }: { foods: Food[]; fold?: { label: string; open: b
         <ul className="qd-shelves" style={{ "--n": Math.min(6, drawn.length), "--m": drawn.length > 5 ? 4 : drawn.length } as CSSProperties}>
           {drawn.map((good) => (
             <li key={good.id}>
-              <button type="button" onClick={() => ask(askFood(good))} aria-label={`Ask about ${said(good.name)}`}>
+              <button type="button" onClick={() => ask(askFood(good, found))} aria-label={`Ask about ${said(good.name)}`}>
                 <GoodArt good={good} />
                 <span>{good.name}</span>
               </button>
@@ -39,7 +39,7 @@ function Foods({ foods, fold }: { foods: Food[]; fold?: { label: string; open: b
               .filter((food) => !grouped || food.group === group)
               .map((food) => (
                 <li key={food.id}>
-                  <button type="button" onClick={() => ask(askFood(food))} aria-label={`Ask about ${said(food.name)}`}>
+                  <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
                     {food.name}
                   </button>
                 </li>
@@ -51,16 +51,16 @@ function Foods({ foods, fold }: { foods: Food[]; fold?: { label: string; open: b
   );
 }
 
-function Paper() {
+function Paper({ found }: { found?: Found }) {
   const ask = useAsk();
-  const paper = goodOf("paper-products");
+  const paper = goodOf("paper-products")!;
   return (
     <div className="qd-paper">
-      {paper && <GoodArt good={paper} />}
+      <GoodArt good={paper} />
       <div>
-        <p>{PAPER_LINE}</p>
-        <button type="button" className="qd-btn" onClick={() => ask(askHold(holdOf("paper")))}>
-          Ask about paper products
+        <p>We have no list of these, so tell us what you need.</p>
+        <button type="button" className="qd-btn" onClick={() => ask(found ? askFood(paper, found) : askHold(holdOf("paper")))}>
+          Write a question
         </button>
       </div>
     </div>
@@ -72,41 +72,68 @@ export function HoldsPage() {
   const ask = useAsk();
   const wanted = params.get("hold");
   const only = isHold(wanted) ? wanted : null;
-  const query = params.get("q") ?? "";
-  const words = query.trim();
   const opened = (params.get("more") ?? "").split(".").filter(isHold);
+  // What's in the box. The address keeps up a moment behind, so fast typing never loses a letter.
+  const [query, setQuery] = useState(params.get("q") ?? "");
+  useEffect(() => setQuery(new URLSearchParams(window.location.search).get("q") ?? ""), [params]);
+
+  const bar = useRef<HTMLDivElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  /** True from a visitor's own change until the page has shown it. Back and Forward keep their old place. */
+  const changed = useRef(false);
 
   function change(next: { hold?: HoldId | null; q?: string; more?: HoldId[] }, replace = false) {
-    setParams(
-      (now) => {
-        const to = new URLSearchParams(now);
-        const hold = next.hold === undefined ? only : next.hold;
-        const q = next.q ?? query;
-        if (hold) to.set("hold", hold);
-        else to.delete("hold");
-        if (q) to.set("q", q);
-        else to.delete("q");
-        if (next.more?.length) to.set("more", next.more.join("."));
-        else if (next.more) to.delete("more");
-        return to;
-      },
-      { replace },
-    );
+    // Read where we are now, not where the page last drew itself: a tab and the first letter can come together.
+    const to = new URLSearchParams(window.location.search);
+    if (next.hold) to.set("hold", next.hold);
+    else if (next.hold === null) to.delete("hold");
+    if (next.q) to.set("q", next.q);
+    else if (next.q === "") to.delete("q");
+    if (next.more?.length) to.set("more", next.more.join("."));
+    else if (next.more) to.delete("more");
+    if (next.q !== undefined) setQuery(next.q);
+    if (!next.more) changed.current = true;
+    setParams(to, { replace });
   }
 
-  const { foods: found, closest, hold: nearest, dish, supplies }: Found = words ? find(words) : { foods: [], closest: [] };
-  const shown = only ? found.filter((food) => food.hold === only) : found;
-  const elsewhere = shown.length === 0 ? found[0] : undefined;
+  // New results start just under the search bar, however far down the last ones were scrolled.
+  useLayoutEffect(() => {
+    if (!changed.current || !bar.current || !results.current) return;
+    const over = results.current.getBoundingClientRect().top - bar.current.getBoundingClientRect().bottom;
+    if (over < -1) window.scrollBy({ top: over, behavior: "instant" });
+  }, [query, only]);
+  useEffect(() => {
+    changed.current = false;
+  }, [params]);
+
+  const words = query.trim();
+  const found = words ? find(words) : undefined;
+  const say = found && sayFound(found);
+  const matched = found?.kind === "match" || found?.kind === "start";
+  // A suggestion can come from any hold, so no single one is marked as the place it came from.
+  const tab = found && !matched ? null : only;
+  const shown = found && matched ? found.foods.filter((food) => !tab || food.hold === tab) : [];
+  const others = found && matched ? found.foods.length - shown.length : 0;
+  const elsewhere = shown.length === 0 && matched ? found?.foods[0] : undefined;
   const paperOnly = shown.length > 0 && shown.every((food) => food.hold === "paper");
+  const paper = found ? paperOnly || found.kind === "paper" || elsewhere?.hold === "paper" : tab === "paper";
+
+  function pickTab(id: HoldId | null) {
+    if (tab === id && !(found && !matched)) return;
+    change(found && !matched ? { hold: id, q: "" } : { hold: id });
+  }
 
   return (
     <div className="qd-find">
       <div className="qd-wrap qd-find-head">
         <h1 className="qd-h1">Find an item</h1>
-        <p>We’ve supplied all this food before. Tap one and ask if it’s in this week. {SOURCE_LINE}</p>
+        <p>
+          We’ve supplied all this food before. Tap one and ask if it’s in this week. The holds are our way of grouping it: the orders don’t
+          always say how a food was kept.
+        </p>
       </div>
 
-      <div className="qd-tools" role="search">
+      <div className="qd-tools" role="search" ref={bar}>
         <div className="qd-wrap">
           <div className="qd-search">
             <label className="sr-only" htmlFor="qd-q">
@@ -128,107 +155,110 @@ export function HoldsPage() {
             )}
           </div>
           <div className="qd-tabs" role="group" aria-label="Show one hold">
-            <button type="button" aria-pressed={!only} onClick={() => only && change({ hold: null })}>
+            <button type="button" aria-pressed={!tab} onClick={() => pickTab(null)}>
               All
             </button>
             {HOLDS.map(({ id, name }) => (
-              <button key={id} type="button" aria-pressed={only === id} onClick={() => only !== id && change({ hold: id })}>
+              <button key={id} type="button" aria-pressed={tab === id} onClick={() => pickTab(id)}>
                 {name}
               </button>
             ))}
           </div>
+          <p className="qd-from">{paper ? PAPER_LINE : "Food from our 2007 to 2014 military orders"}</p>
         </div>
       </div>
 
-      {words ? (
-        <section className="qd-hold" data-hold={paperOnly ? "paper" : shown.length ? "found" : (elsewhere?.hold ?? nearest?.id ?? "found")} aria-live="polite">
-          {shown.length > 0 && (
-            <div className="qd-wrap">
-              <h2 className="qd-h2">“{words}”</h2>
-              {paperOnly ? (
-                <Paper />
-              ) : (
-                <div>
-                  <Foods foods={shown} />
-                  <p className="qd-else">
-                    Not what you meant?{" "}
-                    <button type="button" className="qd-link" onClick={() => ask(askWords(words))}>
-                      Ask about “{words}”
-                    </button>
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-          {elsewhere && (
-            <div className="qd-wrap qd-none">
-              <h2 className="qd-h2">
-                {elsewhere.name}: in the {holdOf(elsewhere.hold).name.toLowerCase()} hold.
-              </h2>
-              <p>You’re looking at {holdOf(only ?? "frozen").asked} only.</p>
-              <button type="button" className="qd-btn" onClick={() => change({ hold: elsewhere.hold })}>
-                Look in {holdOf(elsewhere.hold).name.toLowerCase()}
-              </button>
-            </div>
-          )}
-          {found.length === 0 && (
-            <div className="qd-wrap qd-none">
-              <h2 className="qd-h2">We don’t have “{words}” listed. Ask us.</h2>
-              <button type="button" className="qd-btn" onClick={() => ask(askWords(words))}>
-                Ask about “{words}”
-              </button>
-              {nearest?.id === "paper" ? (
-                <p>{PAPER_LINE}</p>
-              ) : (
-                <>
-                  {supplies && <p>Our lists only cover food and paper products.</p>}
-                  {closest.length > 0 && (
-                    <>
-                      <p>{dish ? `For ${dish}, we’ve supplied:` : "The closest we’ve supplied:"}</p>
-                      <Foods foods={closest} />
-                    </>
-                  )}
-                  {nearest && (
-                    <button type="button" className="qd-link" onClick={() => change({ hold: nearest.id, q: "" })}>
-                      See the {nearest.asked} we’ve supplied
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-        </section>
-      ) : (
-        HOLDS.filter((hold) => !only || hold.id === only).map((hold) => {
-          const foods = inHold(hold.id);
-          const rest = foods.filter((food) => !isGood(food)).length;
-          return (
-            <section key={hold.id} className="qd-hold" data-hold={hold.id} aria-labelledby={`qd-${hold.id}`}>
+      <p className="sr-only" role="status">
+        {say && [say.heading, say.line, matched && `${shown.length} shown.`].filter(Boolean).join(" ")}
+      </p>
+      <div ref={results}>
+        {found && say ? (
+          <section className="qd-hold" data-hold={paperOnly ? "paper" : shown.length ? "found" : (elsewhere?.hold ?? found.hold?.id ?? "found")}>
+            {shown.length > 0 ? (
               <div className="qd-wrap">
-                <h2 id={`qd-${hold.id}`} className="qd-h2">
-                  {hold.name}
-                </h2>
-                {hold.id === "paper" ? (
-                  <Paper />
+                <div>
+                  <h2 className="qd-h2">{say.heading}</h2>
+                  {say.line && <p className="qd-note">{say.line}</p>}
+                </div>
+                {paperOnly ? (
+                  <Paper found={found} />
                 ) : (
-                  <Foods
-                    foods={foods}
-                    fold={
-                      only || rest < 8
-                        ? undefined
-                        : {
-                            label: hold.id === "frozen" ? "frozen foods" : hold.asked,
-                            open: opened.includes(hold.id),
-                            toggle: () => change({ more: opened.includes(hold.id) ? opened.filter((id) => id !== hold.id) : [...opened, hold.id] }, true),
-                          }
-                    }
-                  />
+                  <div>
+                    <Foods foods={shown} found={found} />
+                    {others > 0 && (
+                      <p className="qd-else">
+                        <button type="button" className="qd-link" onClick={() => change({ hold: null })}>
+                          See {others} more outside {holdOf(tab ?? "frozen").name}
+                        </button>
+                      </p>
+                    )}
+                    <p className="qd-else">
+                      Not what you meant?{" "}
+                      <button type="button" className="qd-link" onClick={() => ask(askWords(found.words))}>
+                        Ask about “{found.words}”
+                      </button>
+                    </p>
+                  </div>
                 )}
               </div>
-            </section>
-          );
-        })
-      )}
+            ) : elsewhere ? (
+              <div className="qd-wrap qd-none">
+                <h2 className="qd-h2">
+                  {elsewhere.name}: in the {holdOf(elsewhere.hold).name.toLowerCase()} hold.
+                </h2>
+                <p>You’re looking at {holdOf(only ?? "frozen").asked} only.</p>
+                <button type="button" className="qd-btn" onClick={() => change({ hold: elsewhere.hold })}>
+                  Look in {holdOf(elsewhere.hold).name.toLowerCase()}
+                </button>
+              </div>
+            ) : (
+              <div className="qd-wrap qd-none">
+                <h2 className="qd-h2">{say.heading}</h2>
+                <button type="button" className="qd-btn" onClick={() => ask(askWords(found.words))}>
+                  Ask about “{found.words}”
+                </button>
+                {say.line && found.kind !== "paper" && <p>{say.line}</p>}
+                {found.foods.length > 0 && <Foods foods={found.foods} found={found} />}
+                {found.hold && found.hold.id !== "paper" && (
+                  <button type="button" className="qd-link" onClick={() => change({ hold: found.hold!.id, q: "" })}>
+                    See the {found.hold.asked} we’ve supplied
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        ) : (
+          HOLDS.filter((hold) => !tab || hold.id === tab).map((hold) => {
+            const foods = inHold(hold.id);
+            const rest = foods.filter((food) => !isGood(food)).length;
+            return (
+              <section key={hold.id} className="qd-hold" data-hold={hold.id} aria-labelledby={`qd-${hold.id}`}>
+                <div className="qd-wrap">
+                  <h2 id={`qd-${hold.id}`} className="qd-h2">
+                    {hold.name}
+                  </h2>
+                  {hold.id === "paper" ? (
+                    <Paper />
+                  ) : (
+                    <Foods
+                      foods={foods}
+                      fold={
+                        tab || rest < 8
+                          ? undefined
+                          : {
+                              label: hold.id === "frozen" ? "frozen foods" : hold.asked,
+                              open: opened.includes(hold.id),
+                              toggle: () => change({ more: opened.includes(hold.id) ? opened.filter((id) => id !== hold.id) : [...opened, hold.id] }, true),
+                            }
+                      }
+                    />
+                  )}
+                </div>
+              </section>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
