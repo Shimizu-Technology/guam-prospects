@@ -358,7 +358,7 @@ const HARMLESS = [
   /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)|(?:残り|在庫が?|ストックが?)少な(?:い|く)|(?<=が|も)残り少な(?:い|く)/g,
   // "お米の在庫がないので急ぎです" (we've run out), "no preference on shipping"
   /(?:在庫|ストック)(?:が|も)(?:もう|ほとんど|まったく|全く|全然)?(?:ない|ありません|なくな\S?)(?=(?:ので|から|ため|の為|って|、|$|\s))|\bno preference\b/g,
-  /\b(?:out of|(?<!\bcount (?:me|us|him|her|them) )out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
+  /\b(?:out of|(?<!\bcount (?:me|us|him|her|them) )out for|out to|sold out|(?:try|test)(?:ing)? (?:it |them |this |these )?out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
   /\b(?:fat|sugar|suger|sugr|shugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|suger|sugr|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
