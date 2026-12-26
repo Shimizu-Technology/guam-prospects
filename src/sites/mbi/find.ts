@@ -6,7 +6,7 @@ import { digits, has, list, SIZE, sizesIn, UNIT } from "./words.ts";
 
 /**
  * Two jobs, kept apart. This file finds products: it may tidy what was typed, because nothing it tidies is ever
- * shown or sent. message.ts writes the message, and there every typed word is accounted for or sent as typed.
+ * shown or sent. message.ts writes the message, and there what they typed is the question, exactly.
  *
  * What a product is (`is`), its brand and its maker can find it. Its flavors, sizes and the rest of its name
  * only narrow that down: "lemon tea" finds the lemon tea, "bleach" doesn't find a bleach alternative.
@@ -305,7 +305,7 @@ const MONEY = /(?:\b(?:under|below|less than|around|about|at|for|over|up to|max(
 const JOINED = /\b(mac|macaroni|meat|ox|kisses|grow|fish|salt|oil|sweet|half|surf|peanut butter|ham|cookies?|hot|pork|rice|bread) (?:and|&|n) (cheese|sauce|palm|hugs|gain|thick|cheddar|chips?|vinegar|pepper|sour|half|turf|jelly|eggs?|cream|creme|spicy|beans?|butter)\b/gi;
 /** Between two parts of a sentence. */
 const BETWEEN = /[,;:.?!+()\n]+(?=\s|$)|(?<!\d\s*)\/(?!\s*\d)|&|\b(?:for|without|with|no|not|by|every|each|per|before|after|from|to|in|on|at|or|and|plus|that|which|if|but|until|instead|than|because|about|via|as|contains?|containing|come|comes|does|do|can (?:you|i|we|they)|will|is|are)\b/gi;
-/** Said about an order, not about a product. Only skipped while looking: message.ts still counts each one. */
+/** Said about an order, not about a product. Only skipped while looking. */
 const ORDER =
   /\b(?:how (?:much|many|soon|long|often)|price[sd]?|pricing|cost|costs|quote|cheap(?:er|est)?|order|orders|ordering|buy|sells?|sold|have|has|got|get|use|returns?|returned|need|needed|people|persons?|guests?|pax|kids|week|weeks|weekly|weekends?|day|days|daily|month|months|monthly|today|tomorrow|tonight|asap|soon|now|next|this|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|january|february|march|april|june|july|august|september|october|november|december|christmas|thanksgiving|wedding|party|event|catering|restaurants?|hotels?|stores?|schools?|guam|saipan|tinian|rota|cnmi|marianas|available|availability|lasts?|keeps?|expired?|deliver(?:y|ed|ies)?|ship(?:ped|ping)?|pick ?up|samples?|discount|what|when|you|your|we|our|i|my|me|it|they|the|a|an|of|please|thanks?|hi|hello)\b/gi;
 

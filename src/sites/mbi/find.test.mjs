@@ -4,7 +4,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { CASES } from "./find.cases.mjs";
 import { find } from "./find.ts";
-import { askAbout, askFor, fullName, onlyItsName } from "./message.ts";
+import { askAbout, askFor, fullName } from "./message.ts";
 import { placeIn } from "./places.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
@@ -48,35 +48,29 @@ const SEARCHES = [
 test(`what they typed is the question, in ${SEARCHES.length} searches and every message each can send`, () => {
   const failures = [];
   let messages = 0;
-  let plain = 0;
   for (const typed of SEARCHES) {
     const got = find(products, typed);
     for (const p of [...got.items, ...got.like]) {
-      const { question, about } = askAbout(p, got);
+      const { question, about, suggest } = askAbout(p, got.text);
       messages += 1;
+      if (question !== typed) failures.push(`${typed} → ${p.id}: became “${question}”`);
+      if (!STANDARD.test(suggest)) failures.push(`${typed} → ${p.id}: offers “${suggest}”`);
       if (JSON.stringify(about) !== JSON.stringify([["Item", fullName(p)]])) failures.push(`${typed} → ${p.id}: rows ${JSON.stringify(about)}`);
-      if (question === typed) continue;
-      // The one exception, checked here by letters alone: nothing but this item's own name, give or take a slip.
-      plain += 1;
-      const name = fullName(p).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").split(" ");
-      const strange = typed.toLowerCase().normalize("NFC").replace(/['’]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w && !/^(?:and|n|s)$/.test(w) && !name.some((n) => n.startsWith(w.slice(0, 2))) && !name.join("").includes(w));
-      if (!STANDARD.test(question) || strange.length > 0) failures.push(`${typed} → ${p.id}: became “${question}”`);
     }
-    const general = askFor(typed);
-    if (general.question !== typed || general.about.length > 0 || general.title !== "Ask a question") failures.push(`${typed}: not as typed`);
+    const general = askFor(got);
+    if (general.question !== typed || general.about.length > 0 || general.title !== "Ask a question" || !general.suggest) failures.push(`${typed}: not as typed`);
   }
-  console.log(`${SEARCHES.length} searches, ${messages} messages, ${plain} with the plain question, ${failures.length} wrong`);
+  console.log(`${SEARCHES.length} searches, ${messages + SEARCHES.length} messages, ${failures.length} changed`);
   assert.deepEqual(failures.slice(0, 40), []);
 });
 
-test("the plain question only when they typed the item's own name", () => {
-  const says = (typed, id) => askAbout(products.find((p) => p.id === id), find(products, typed)).question;
-  for (const [typed, id] of [["ketchup", "heinz-tomato-ketchup"], ["Heinz", "heinz-tomato-ketchup"], ["kechup", "heinz-tomato-ketchup"], ["ketch", "heinz-tomato-ketchup"], ["anchor buttr unsalted", "anchor-pure-new-zealand-butter-unsalted"], ["butter, unsalted", "anchor-pure-new-zealand-butter-unsalted"]]) assert.match(says(typed, id), STANDARD, typed);
-  for (const [typed, id] of [
-    ["10 cases of ketchup", "heinz-tomato-ketchup"], ["ketchup?", "heinz-tomato-ketchup"], ["do you have ketchup", "heinz-tomato-ketchup"], ["ketchup for 300 people", "heinz-tomato-ketchup"], ["no ketchup", "heinz-tomato-ketchup"], ["catsup packets", "heinz-tomato-ketchup"],
-    ["sunkist mango juice small carton", "sunkist-juice-small-carton"], ["16 oz butter", "anchor-pure-new-zealand-butter-unsalted"], ["2 lb butter", "anchor-pure-new-zealand-butter-unsalted"], ["salted butter", "anchor-pure-new-zealand-butter-unsalted"], ["butter and ketchup", "heinz-tomato-ketchup"],
-    ["8 pack bar soap", "dial-bar-soap"], ["chicken thighs", "poultry"], ["I sell Anchor butter", "anchor-pure-new-zealand-butter-unsalted"], ["10 Funfetti light ice cream cups", "nestle-funfetti-light-ice-cream-cups"], ["gum Jan 15", "extra-refreshers-gum"], ["10 cases of ketchup and 5 cases of bbq sauce", "heinz-tomato-ketchup"],
-  ]) assert.equal(says(typed, products.some((p) => p.id === id) ? id : products.find((p) => p.is.includes("gum")).id), typed);
+test("an item picked without typing opens with the plain question, and the kind in the picture", () => {
+  for (const p of products) {
+    const { question, suggest } = askAbout(p);
+    assert.match(question, STANDARD, p.id);
+    assert.equal(suggest, undefined);
+  }
+  assert.deepEqual(askAbout(products.find((p) => p.id === "sunkist-premium-juice"), undefined, "Orange").about.at(-1), ["Kind", "Orange"]);
 });
 
 test("everything they typed was understood, or the page says closest", () => {

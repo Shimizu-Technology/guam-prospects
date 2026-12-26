@@ -189,7 +189,7 @@ export function RangePage() {
   const askUs = (
     <div className="mbi-ask-typed" data-first={askFirst || undefined}>
       {items.length > 0 && <p>{STOCK}</p>}
-      <button type="button" className="mbi-button" onClick={() => ask(askFor(typed))}>
+      <button type="button" className="mbi-button" onClick={() => found && ask(askFor(found))}>
         Ask us
       </button>
     </div>

@@ -1,3 +1,4 @@
+import type { Found } from "./find.ts";
 import type { Product } from "./hours";
 import type { Island } from "./island";
 
@@ -39,5 +40,10 @@ export function askAboutBoth(label: string, a: Product, b: Product): Ask {
   return { title: `Ask about ${label.toLowerCase()}`, about: [["Items", `${fullName(a)}, and ${fullName(b)}`]], question: "Are both of these in stock, and what’s the price of each?" };
 }
 
-/** No item picked: what they typed is the whole message. */
-export const askFor = (text: string): Ask => ({ title: "Ask a question", about: [], question: text });
+/** No item picked: what they typed is the whole message. The offer under it fits what they asked about. */
+export const askFor = ({ text, untold, service }: Pick<Found, "text" | "untold" | "service">): Ask => ({
+  title: "Ask a question",
+  about: [],
+  question: text,
+  suggest: untold ? "Which of your products fit this, and what do their labels say?" : service ? "When can someone call me back?" : "Is this in stock, and what’s the price?",
+});
