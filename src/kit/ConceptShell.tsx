@@ -83,8 +83,12 @@ export function ConceptShell({
     if (!before || before.key === key) return;
     const newPage = before.pathname !== pathname;
     const section = cameBack || !hash ? null : document.getElementById(decodeURIComponent(hash.slice(1)));
-    // A filter or search that changes only the address leaves the visitor where they are.
-    if (!newPage && !cameBack && !section) return;
+    // A filter or search that changes only the address leaves the visitor where they are. Nothing
+    // scrolls, so record the place here or Back to this entry would go to the top.
+    if (!newPage && !cameBack && !section) {
+      scrollByEntry.set(key, window.scrollY);
+      return;
+    }
     const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
     const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
     go();
