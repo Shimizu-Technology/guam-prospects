@@ -366,6 +366,7 @@ const HARMLESS = [
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
   // An order's notes: "no substitutions", "don't call before 8", "is shipping free", "do you have enough bacon for 200 people"
   /\b(?:no|without) (?:substitut\w*|subs|replacements?|partials?|back ?orders?|shortages?|exceptions?|signature|deposit|minimum)\b/g,
+  /\bno need (?:for |to |of )?(?:deliver\w*|shipping|ship|(?:a |an |any )?(?:receipt|invoice|call|bags?|utensils|rush|hurry|reply|quote|sample))\b/g,
   /\b(?:dont|do not) need (?:delivery|shipping|(?:a |any )?(?:receipt|invoice|bags?|utensils)\b)/g,
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,
   /\b(?:is|are) (?:the )?(?:shipping|delivery|samples?|parking|pick ?up) free\b/g,
