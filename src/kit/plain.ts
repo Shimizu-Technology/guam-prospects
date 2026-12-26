@@ -8,10 +8,10 @@
  * Use it last, after `dietRequest`, the site's own "leave out" reading and `saysNo`:
  * Give it what's left after that reading ("brisket, no ribeye" is read, so pass "brisket").
  *   If it returns words and the search matched something, list nothing. Say "We may have read that wrong, so we haven't guessed.",
- *   offer Ask with their words, and a button, "Show what we matched", that lists the matches. A new search closes it again.
+ *   offer Ask with their words, and a button, "Show what we matched", that lists the matches for `partsToShow` only. A new search closes it again.
  */
 
-import { FOODS, RAN_OUT, spellNo, withoutHarmless } from "./diet.ts";
+import { FOODS, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -202,6 +202,30 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
   return (doing && ABOUT.test(text)) || (/^(?:.* )?(?:can you|could you|please|pls)\b/.test(text) && AMOUNT_OF.test(text));
 }
 
+function wordsOf(part: string, ranOut = false): string[] {
+  const typed = spellNo(part.normalize("NFKD").toLowerCase()).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less").replace(/\bb4\b/g, "before")
+  .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
+  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
+  return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
+}
+
+/** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
+const DOUBT = /\b(?:reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty)\b/;
+
+/**
+ * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
+ * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
+ */
+export function partsToShow(parts: readonly string[], matched: (part: string) => boolean): string[] {
+  const clear = (part: string) => {
+    const typed = wordsOf(part).join(" ");
+    return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
+  };
+  // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
+  if (parts.some((part) => !matched(part) && !clear(part))) return [];
+  return parts.filter((part) => matched(part) && clear(part));
+}
+
 /**
  * The words we don't know, or [] when the text reads as a plain search or order.
  * `knows` says whether a word is one of the site's own: every word in its names, brands, descriptions and search words.
@@ -211,12 +235,7 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
 export function unsureWords(text: string, knows: (word: string) => boolean, parts: readonly string[] = [text], matched: (part: string) => boolean = () => true): string[] {
   // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
   const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
-  const words = (part: string) => {
-    const typed = spellNo(part.normalize("NFKD").toLowerCase()).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less").replace(/\bb4\b/g, "before")
-      .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
-    const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
-    return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
-  };
+  const words = (part: string) => wordsOf(part, ranOut);
   // One word alone is a search, however it's spelled.
   if (/^\s*[a-z'’-]+\s*$/i.test(text)) return [];
   // Beside one of the site's own words, "Hormel" is a brand of it. On its own it's a word we don't know.
