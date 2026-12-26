@@ -356,7 +356,7 @@ const HARMLESS = [
   /\bdo you not\b|\bwhether or not\b|\bor not\b|\bif not\b/g,
   // "すみません", "うどんはありませんか" and "醤油が足りない" order or ask; none of them refuses
   /すみません|かもしれ(?:ない|ません)|(?:あり|くれ|もらえ|いただけ|頂け|でき|出来|売って)ませんか|(?:は|が|って|も)ないですか|足り(?:ない|ません|なくて)|(?:残り|在庫が?|ストックが?)少な(?:い|く)|(?<=が|も)残り少な(?:い|く)/g,
-  /\b(?:out of|out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
+  /\b(?:out of|(?<!\bcount (?:me|us|him|her|them) )out for|out to|sold out|out front|run out|ran out|running out|check out|take out(?! the| of the)|takeout)\b/g,
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
   /\b(?:fat|sugar|suger|sugr|shugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|suger|sugr|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
