@@ -37,7 +37,7 @@ const NO = [
   "Friday instead of Monday, chicken", "pickup rather than delivery",
   "drop off chicken at the back", "86 cases chicken", "do you have pork or no", "switch plates", "quit claim", "drop 5 cases chicken at Harmon", "trigger spray bottle",
   "coca-cola", "chips - large", "shrimp 16-20", "chicken -10 cases",
-  "chicken is out, need 5 cases", "no more beef, need 5 cases", "no need to call", "is the milk out of stock", "no thanks to the driver", "no more than 5 cases of chicken", "shrimp is out of stock, when is it back",
+  "chicken is out, need 5 cases", "drop the milk at our store", "no more beef, need 5 cases", "no need to call", "is the milk out of stock", "no thanks to the driver", "no more than 5 cases of chicken", "shrimp is out of stock, when is it back",
   "muffins no batter", "no better price", "no floor display", "no daily delivery", "no later than Friday", "no longer need chicken", "without charge", "no paper cups", "besides chicken I need rice", "no scallions", "no gelato", "no additional items", "without shrink wrap", "no cashier", "no crates", "no white bread", "no carton", "no matter what", "no flavor", "no sauce", "no cinnamon", "no stock",
   "pnut butter", "don't give up", "show me chicken", "please don't show prices", "list of eggs you carry",
   "sick of waiting for my order", "sensitive to light", "I hate waiting, 10 cases chicken", "is the chicken not good", "customers react to samples",
@@ -54,6 +54,9 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
+  "everything bar Skittles", "Tide is off the table", "skipping the rye", "chef refuses ube", "rye is unacceptable", "chef vetoed the ube", "ube is a dealbreaker", "ube is a deal breaker", "keep the shrimp out of the gyoza", "no 🦐", "shrimp upsets my stomach", "米は対象外", "ウニ×", "ウニ、いくら ✕", "shrimp ❌", "うどんではなく、そば", "そばじゃなくて、うどん", "魚は対象外", "肉と魚は対象外です", "うどんを除く", "tofu wo nozoku", "tofu ha fuyou", "soba janai", "scrap the rye", "lay off the ube", "keep the rye away from my order", "we have too much rye", "rolls sin queso", "ti malago ube", "we have enough rye", "we're good on mug, send dew", "enough pepsi already", "all sodas save for pepsi", "rather have water than gatorade", "last time you sent dew by mistake", "ebi wa iranai", "tamago wo nuite", "ebi kirai", "ebi nigate",
+  "えびは嫌い", "えびで蕁麻疹", "えびは結構です", "えびは遠慮します", "えびを控えています", "えびを外して", "えびが合わない", "えびにあたる", "ウニいりません", "うどん以外はありませんか",
+  "drop the ube", "drop the ube in the rolls", "please drop the ube and rye", "non-Tyson chicken", "non tyson chicken", "non-Kraft cheese", "different brand than Tyson", "alternative to Tyson", "substitute for Simplot fries", "dnt need rye", "done with Kraft", "fed up with rye", "we're switching from Kraft", "Kraft is off the menu", "take rye off our list", "nada Tyson", "Tyson is a hard pass", "we stopped using Tyson", "lose the rye", "strike the ube", "deduct the ube", "negative on rye",
   "tåya' ube", "TÅYA’ rye", "munga' rye", "ube bread, tåya' rye",
   "86 rye, add ube", "86 rye and taro", "86'd the ube", "hold off on rye", "pause the rye", "stopping rye", "stop rye", "excl. rye", "dropping rye", "ban rye", "discontinue rye", "forgo rye", "forego the ube", "cut the rye", "rye? no. ube? yes", "ube bread - 5, rye bread - 0", "rye: 0, ube: 5",
   "no Sunkist", "no fries", "no satay", "no Monterey jack", "no sundaes", "not Tuesday Morning brand, no friands", "any brand but Heinz", "all flavors but grape", "stay away from Colgate", "steer clear of Tide", "hold the ube", "forget the rye", "zero Sunkist", "ube rolls with zero rye", "tired of Colgate", "sick of rye", "we already have Heinz", "we have plenty of rye", "Tide didn't sell last time",
@@ -64,6 +67,8 @@ const SAYS_NO = [
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
 const SAYS_NOTHING_OF_THE_KIND = [
+  "Skippy peanut butter", "skipjack tuna", "refuse bags 55 gal", "any bar soap", "candy bar", "bar stools", "drop the ube at our store", "drop it at the back", "non-slip mats", "non-stick pan", "non-dairy creamer", "nonfat milk", "non-alcoholic beer", "non-woven bags", "Nong Shim", "two different sizes", "foregost ube", "eggs ×5", "3×5 cards", "ube × 10 cases", "2 cases ube, no substitutions", "ube, don't call before 8", "is shipping free on ube", "do you have enough bacon for 200 people", "sin city ube", "うどんはありませんか", "醤油が足りない", "すみません、うどん10箱", "うどんはないですか", "見積もりをいただけませんか", "keep the milk out of the sun",
+  "I'm done with my order, 5 cases ube", "granada syrup", "Canada dry", "strike anywhere matches", "ube sold 5 off the truck",
   "jalapeño ube", "crème brûlée", "がんばる",
   "86 oz ube", "86 lbs ube", "cut green beans", "center cut pork chops", "one stop shop", "can the driver stop at the back", "ube - 0.5 lb", "$86 ube", "ube - 10 cases", "drop cloth",
   "not Monday", "not on Sundays, ube", "no Saturday delivery", "not thurs", "hold the order until Friday", "hold the ube until Friday", "don't forget the ube", "I forget the name, ube", "coke zero", "gatorade zero orange", "zero sugar cola", "we already have an account", "sick of waiting, 10 cases ube", "I didn't receive my ube",
@@ -93,5 +98,7 @@ if (!dietRequest("no taro", { isFood: (word) => word === "taro" })) say("the sit
 for (const text of SAYS_NO) if (!saysNo(text) && !dietRequest(text)) say(`a "no" was missed: ${text}`);
 for (const text of SAYS_NOTHING_OF_THE_KIND) if (saysNo(text)) say(`read as a "no": ${text}`);
 if (saysNo("2 cases non-dairy creamer, sin alcohol wipes", ["Non-Dairy Creamer"])) say("a printed name was read as a no");
-console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + SAYS_NO.length + SAYS_NOTHING_OF_THE_KIND.length + 8} searches read correctly`);
+if (saysNo("2 cs PORK HOCK REGULAR -CANADA", ["PORK HOCK REGULAR -CANADA"])) say("a printed name with a dash was read as a no");
+if (!saysNo("pork hock regular -canada, no beef", ["PORK HOCK REGULAR -CANADA"])) say("a no beside a printed name with a dash was missed");
+console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + SAYS_NO.length + SAYS_NOTHING_OF_THE_KIND.length + 10} searches read correctly`);
 process.exit(bad ? 1 : 0);
