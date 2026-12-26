@@ -1263,7 +1263,7 @@ const RULES_OUT_NOTHING = [
   /\b(?:no|non|not|without)[- ](?:a |the |any |with )*(?:straw[- ])?(?:holes?|slots?|powder(?:ed)?|slip|skid)\b/gi,
   /\bpowder[- ]free\b/gi,
   /\b(?:do not|does not|will not|can not|cannot|don'?t|doesn'?t|won'?t|can'?t|not) (?:leak|spill|melt|break|tear|crack|bend|tip|drip|stick|rip|slip|fit|match|care|matter|decide|work (?:with|on)|go (?:with|on))\w*/gi,
-  /\b(?:if )?(?:you|u|they)(?: guys)? (?:do not|don'?t) (?:have|carry|stock|sell)\b/gi,
+  /\b(?:if )?(?:you|u|they)(?: guys)? (?:do not|don'?t) (?:have(?! to\b)|carry|stock|sell)\b/gi,
   /\b(?:not|no) (?:just|the same|too|as|bigger|larger|smaller|taller|wider|deeper|(?:over|under)(?= \d)|listed)\b/gi,
   /\bnever (?:used|ordered|bought|tried)\b(?=.{0,40}\bbefore\b| (?:from|here|with) )/gi,
   /\b(?:do not|don'?t) forget\b/gi,
@@ -1390,6 +1390,11 @@ function ruledOut(text: string): Ruled {
     const spec = numbersAt(left.slice(from), pans);
     if (!spec) continue;
     const typed = left.slice(from, from + spec.length);
+    // "Napkins, no, 11 trays" changes how many. It rules out no size.
+    if (/^\s*\d+$/.test(typed) && /^\s+(?:trays|cases|cs|boxes|packs|bags|rolls|sleeves|pieces|pcs)\b/i.test(left.slice(from + spec.length))) {
+      unsure = true;
+      continue;
+    }
     // "Scoop no 16" is a number 16 scoop, and a code is ruled out as one.
     if (spec.all[0]!.unit === "" && ((counted && /^(?:with |and |but )?no$/i.test(hit[0].trim())) || (spec.all[0]!.lo > 99 && !KNOWN.printed(typed.trim())) || wholeCode(typed))) continue;
     drop(hit.index, from + spec.length, spec.all[0]!.unit === "" && KNOWN.printed(typed.trim()) && spec.all[0]!.lo > 99 ? [typed.trim()] : spelled(spec.all));
@@ -1541,6 +1546,23 @@ function sells(word: string): boolean {
   if (sold.size < 5000) sold.set(word, known);
   return known;
 }
+/** "16 oz clear cups" is one thing, however many words it takes. */
+function asOne(text: string): string {
+  return text.replace(/(?:\b(?:\d[\d./×x-]*\s*(?:oz|ounce|in|inch|mm|gal|gallon)?|[a-z]+)\b[ -]*)+/gi, (run) => {
+    const words = run.split(/(?<=[ -])/);
+    const inItem = (one = "") => !/^(?:bar|water)\b/i.test(one) && (/^\d/.test(one) || /^(?:oz|ounce|inch|mm|gal|gallon)\b/i.test(one) || DESCRIBING.has(one.trim().toLowerCase()) || names(one.trim().toLowerCase()));
+    const out: string[] = [];
+    for (let at = 0; at < words.length; at += 1) {
+      let to = at;
+      while (inItem(words[to])) to += 1;
+      while (to > at && !names(words[to - 1]!.trim().toLowerCase())) to -= 1;
+      if (to - at > 1) out.push("itemcode ");
+      else out.push(words[at]!);
+      if (to - at > 1) at = to - 1;
+    }
+    return out.join("");
+  }).replace(/itemcode(?:[\s-]+itemcode)+/g, "itemcode");
+}
 /** Words in what's left of a search that aren't plain searching or ordering, so it may say something we can't read. */
 function unsureIn(text: string): string[] {
   // Codes and sizes aren't words.
@@ -1560,21 +1582,7 @@ function unsureIn(text: string): string[] {
       return respell(word) ?? all;
     })
     .replace(/\b(?:c|ke|fp|sj|pm|sp|sew|per|pem|ge|gn|js|kn)-(?=\s|$)/gi, " ");
-  // "16 oz clear cups" is one thing, however many words it takes.
-  const plain = coded.replace(/(?:\b(?:\d[\d./×x-]*\s*(?:oz|ounce|in|inch|mm|gal|gallon)?|[a-z]+)\b[ -]*)+/gi, (run) => {
-    const words = run.split(/(?<=[ -])/);
-    const inItem = (one = "") => !/^bar\b/i.test(one) && (/^\d/.test(one) || /^(?:oz|ounce|inch|mm|gal|gallon)\b/i.test(one) || DESCRIBING.has(one.trim().toLowerCase()) || names(one.trim().toLowerCase()));
-    const out: string[] = [];
-    for (let at = 0; at < words.length; at += 1) {
-      let to = at;
-      while (inItem(words[to])) to += 1;
-      while (to > at && !names(words[to - 1]!.trim().toLowerCase())) to -= 1;
-      if (to - at > 1) out.push("itemcode ");
-      else out.push(words[at]!);
-      if (to - at > 1) at = to - 1;
-    }
-    return out.join("");
-  }).replace(/itemcode(?:[\s-]+itemcode)+/g, "itemcode");
+  const plain = asOne(coded);
   // Whether a piece of what's typed names something on the list.
   const matches = (part: string) => (stripAmounts(part, KNOWN).replace(/^\W*\d+\s*(?:x|boxes|box|bags?|rolls?|bundles?|sleeves?)\b(?=\s+[a-z])/i, " ").toLowerCase().match(/[a-z]{3,}/g) ?? []).some((word) => word === "itemcode" || sells(word));
   // "Napkins なし", "napkins ⛔": a letter or a sign we don't read is a word we don't know.
@@ -1586,7 +1594,7 @@ function unsureIn(text: string): string[] {
   if (saysNo(plain.replaceAll("itemcode", "napkins"), NAMES)) return ["no"];
   // None of something is no order for it.
   if (/(?:^|[,;\n])\s*0\s+(?!\.)|\S\s+0\s*(?:$|[,;\n])/.test(text)) return ["0"];
-  return unsureWords(plain, isOurs, cutsOf(coded, KNOWN).map((cut) => cut.text), matches);
+  return unsureWords(plain, isOurs, cutsOf(coded, KNOWN).map((cut) => asOne(cut.text)), matches);
 }
 /** A code or a name just as it's printed. A thumbs down beside it isn't. */
 const isName = (text: string) => (CODES.has(flat(text)) || TITLES.has(flat(text))) && !OTHER_LETTERS.test(text) && !/\p{Extended_Pictographic}/u.test(text);

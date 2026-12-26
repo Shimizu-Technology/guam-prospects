@@ -1300,6 +1300,7 @@ for (const query of [
   "napkins were a mistake", "who still uses foam plates", "we've sworn off plastic straws", "let the cutting boards go to someone else", "i'd rather have anything than those foam boxes",
   "please scrap the paper towels", "the aprons aren't happening", "we switched from vinyl gloves last year", "return 3 cases of clear cups for me", "don't bother with the hair nets",
   "we have a mountain of napkins already", "is it too late to undo the tongs", "i regret ordering the squeeze bottles", "skip straws this month", "no more foil pans thx",
+  "you don't have to add 16 oz clear cups", "C-KC16 got us in hot water", "I'd like the napkins scrubbed from the list", "can the 16 oz clear cups", "need 16 oz clear cups out of my walk-in", "do not under any circumstances ship C-KC16", "napkins no 11 trays", "foam cups 0",
 ]) {
   count += 1;
   const answer = searched(query);
