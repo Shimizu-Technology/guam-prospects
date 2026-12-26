@@ -353,9 +353,19 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
   return readWords(typed.trim().split(" "), known) ?? readJapanese(japanese);
 }
 
+/**
+ * They've run out and want more: "Treet is out, need 3 cases for the weekend", "no more Treet on my shelf, need 5 cases".
+ * Not "pork is out, need 3 cases of chicken".
+ */
+export const RAN_OUT = new RegExp([
+  /\b(?:is|are|were|was) (?:all |completely |totally )?out(?= ?[,.;]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)? ?(?:more |asap |please |pls )?(?:$|[,.;!]|(?:for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b))/,
+  /\bno more (?=(?:[\w&]+ ){1,3}(?:on (?:my|our|the) shel(?:f|ves)|at (?:my|our|the) (?:store|shop|restaurant|place)|in (?:my|our) (?:store|shop|kitchen|freezer|stockroom))\b.*\b(?:need|send|order|get)\b)/,
+].map((said) => said.source).join("|"), "g");
+
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
   FALLBACK,
+  RAN_OUT,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,

@@ -11,7 +11,7 @@
  *   offer Ask with their words, and a button, "Show what we matched", that lists the matches. A new search closes it again.
  */
 
-import { FOODS, spellNo, withoutHarmless } from "./diet.ts";
+import { FOODS, RAN_OUT, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -205,10 +205,13 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
  * doesn't list ("3 dragonfruit"), not a sentence, so it doesn't count. Pass `matched` to say whether a part holds a listed item.
  */
 export function unsureWords(text: string, knows: (word: string) => boolean, parts: readonly string[] = [text], matched: (part: string) => boolean = () => true): string[] {
+  // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
+  const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
   const words = (part: string) => {
     const typed = spellNo(part.normalize("NFKD").toLowerCase()).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/([a-z]{3,})-less\b/g, "$1less").replace(/\bb4\b/g, "before")
       .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
-    return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), typed)).match(/[a-z]+/g) ?? [];
+    const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
+    return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
   };
   // One word alone is a search, however it's spelled.
   if (/^\s*[a-z'’-]+\s*$/i.test(text)) return [];
