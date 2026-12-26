@@ -13,7 +13,7 @@ export const TALK = list(
     "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone item items product products per each",
 );
 
-/** One of these anywhere makes the text a whole question or request, so nothing is added to it. */
+/** More words of asking. They are never a misspelled item, and they keep the text as typed. */
 export const ASKING = list(
   "what whats which how hows where wheres when who why do does did is are can could will would should may need needs want wants wanting looking send give get order buy tell let quote have i im id ill we were please deliver ship help bring make call",
 );
@@ -123,6 +123,8 @@ export const CUTS = list("leaf heart hearts slice sliced block wheel diced shred
 export const REAL = list(
   "bag bags ham pan can corn egg eggs rice better butler break hours hour house horse sweet sweets fresh crab cub clam claim coke beer wine meat milk mint mix party pasta pie place plate pork salt sauce shirt sheer short snake soap soda soup spice steak store storm sugar table towel train tray trays water whole white wheat wipe " +
     "case cases cane candy cans cheer cheers chess chest chew clean clear close closed cook cooks cooked cooking cool crust crush cream cup cups dry dish dishes down door dove hot butternut hotcake hotcakes pancake cupcake peas pear peach plum plan plane plain play point pony pound pounds powder power punch round route scone score snap snail start square street strict strip sushi swim sword tiles tire top total town " +
+    // Everyday English that one or two slips would turn into an item or a food. From the 10,000 commonest words.
+    "while network networks money write writes powered basic basics monday apply applied applies larger largest largely chinese opinion opinions grade grades battery batteries playing placing class classes classical peace stone stones theme themes chart charts charged brief briefs filed scene scenes scope broad romance romania pearl grace desert deserts lecture lectures graph graphs raising barry manga routine routines cricket remained stack stacks charm charms basin newport sheep bride donna breed breeds stolen carroll grave chelsea boulder chassis hamburg cindy apparatus rebound greene varied varies " +
     "loan roll role rolls rose bake baker baked baking bear bears beard board bond bone bonus box boxes bread breads bean beans beef blue black butter batter bottle bottles banner bandage crunchy frost frozen freeze freezer mufti muffler danger double daily donate dough donor",
 );
 

@@ -609,6 +609,9 @@
     --under: 20px;
     --dy: 0.12;
   }
+  [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
+    --dy: 0.4;
+  }
   [data-site="idi"] .stage-words {
     top: calc(var(--hd) + 1px);
   }
@@ -910,7 +913,7 @@
   position: relative;
   display: grid;
   align-items: center;
-  min-height: 210px;
+  min-height: 218px;
   overflow: hidden;
   color: var(--on);
 }
@@ -923,25 +926,18 @@
   top: calc(var(--cy) - var(--size) / 2);
   filter: drop-shadow(0 1px 1px rgb(30 10 0 / 0.5)) drop-shadow(0 3px 4px rgb(30 10 0 / 0.22));
 }
-/* The lid's ridges get a little light where the words are */
-[data-site="idi"] .bands li[data-sheet="specialty"] .band {
-  isolation: isolate;
-}
-[data-site="idi"] .bands li[data-sheet="specialty"] .band::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -200px auto -200px -50vw;
-  width: 110vw;
-  background: linear-gradient(90deg, var(--lit) 70%, transparent);
-}
 [data-site="idi"] [data-sheet="specialty"] {
   --lit: rgb(250 196 92 / 0.5);
 }
-@media (max-width: 699px) {
-  [data-site="idi"] .bands [data-sheet="specialty"] {
-    --k: 250px;
-  }
+/* The lid sits so its whole ring pull shows, above the sticker on phones and beside it on wide screens */
+[data-site="idi"] .bands [data-sheet="specialty"] {
+  --k: 120px;
+  --ox: 0.48;
+  --oy: 0.61;
+  --cy: 64%;
+}
+[data-site="idi"] .bands [data-sheet="specialty"] .surface {
+  mask-image: linear-gradient(90deg, transparent, #000 16%);
 }
 @media (max-width: 359px) {
   [data-site="idi"] .bands li {
@@ -959,6 +955,10 @@
   --cy: 62%;
 }
 @media (max-width: 359px) {
+  [data-site="idi"] .bands [data-sheet="specialty"] {
+    --k: 104px;
+    --ox: 0.41;
+  }
   [data-site="idi"] .bands [data-sheet="snack"] {
     --k: 116px;
   }
@@ -1332,11 +1332,16 @@ html:has([data-site="idi"] .find) {
     --cx: 72%;
     min-height: clamp(230px, 23vw, 360px);
   }
-  /* The food on colored paper can be smaller: its paper runs on into the band */
-  [data-site="idi"] .bands li:is([data-sheet="produce"], [data-sheet="air"], [data-sheet="cheese"], [data-sheet="freeze"], [data-sheet="lechef"], [data-sheet="snack"]) {
+  /* The picture's paper runs on into the band */
+  [data-site="idi"] .bands li[data-sheet] {
     --k: 22vw;
   }
-  [data-site="idi"] .bands li:is([data-sheet="produce"], [data-sheet="air"], [data-sheet="cheese"], [data-sheet="freeze"], [data-sheet="lechef"], [data-sheet="snack"]) .surface {
+  [data-site="idi"] .bands [data-sheet="specialty"] {
+    --ox: 0.57;
+    --oy: 0.31;
+    --cy: 50%;
+  }
+  [data-site="idi"] .bands .surface {
     mask-image: linear-gradient(90deg, transparent, #000 16%);
   }
   [data-site="idi"] .bands .st {
@@ -1467,6 +1472,9 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
     --dy: 0.3;
   }
+  [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
+    --dy: 0.44;
+  }
 }
 
 /* The wide opening: words on the left, the sticker on the right */
@@ -1571,4 +1579,9 @@ html:has([data-site="idi"] .find) {
 }
 [data-site="idi"] .kit-rows {
   margin-bottom: 18px;
+}
+
+/* The label for the buyer's own words belongs to the message. On the form, "Your question" already says it. */
+[data-site="idi"][data-own] .kit-rows > div:nth-last-child(2) {
+  display: none;
 }

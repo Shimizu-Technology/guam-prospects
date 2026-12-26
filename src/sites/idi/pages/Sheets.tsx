@@ -1,14 +1,17 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
+import { getPrivateImage } from "../../../lib/privateAssets";
 import { useAsk } from "../ask";
 import { askSheet } from "../asks";
-import { changed, HOME, SHEETS } from "../data";
+import { changed, HOME, SHEETS, SLUG } from "../data";
 import { Page, Surface } from "../parts";
 import { lightFor } from "../peel/light";
 import { Sticker } from "../peel/Sticker";
 
 export function SheetsPage() {
   const ask = useAsk();
+  // The pictures and stickers further down wait for the two on screen, so those aren't sharing a phone's connection with five others.
+  const [first, setFirst] = useState(() => !getPrivateImage(SLUG, `${SHEETS[1]?.art}-wide`));
   return (
     <Page title="Price sheets">
       <div className="id-wrap lead">
@@ -16,10 +19,10 @@ export function SheetsPage() {
         <p>Pick one and ask Sales for the current copy. The date is when that sheet last changed.</p>
       </div>
       <ul className="bands">
-        {SHEETS.map((s) => (
+        {SHEETS.map((s, i) => (
           <li key={s.id} style={{ "--on": s.ink, background: s.ground } as CSSProperties} data-sheet={s.id}>
-            <Surface sheet={s} wideOnly priority={s.id === "produce"} />
-            <Sticker id={s.id} light={lightFor(s.art)} lazy />
+            {(i < 2 || first) && <Surface sheet={s} wideOnly priority={i < 2} onDone={i === 1 ? () => setFirst(true) : undefined} />}
+            {(i < 2 || first) && <Sticker id={s.id} light={lightFor(s.art)} lazy />}
             <div className="id-wrap band">
               <h2>{s.name}</h2>
               <p>{changed(s)}</p>

@@ -98,7 +98,7 @@ export function Page({ title, sheet, children }: { title?: string; sheet?: Sheet
 }
 
 /** One of the seven food pictures. `tall` says which screens get the upright one. Without the private files, its flat color stands in. */
-export function Surface({ sheet, wideOnly = false, priority = false, sizes = "100vw", tall = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)" }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; sizes?: string; tall?: string }) {
+export function Surface({ sheet, wideOnly = false, priority = false, sizes = "100vw", tall = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)", onDone }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; sizes?: string; tall?: string; onDone?: () => void }) {
   const wide = getPrivateImage(SLUG, `${sheet.art}-wide`);
   const phone = wideOnly ? null : getPrivateImage(SLUG, `${sheet.art}-phone`);
   if (!wide) return null;
@@ -120,6 +120,8 @@ export function Surface({ sheet, wideOnly = false, priority = false, sizes = "10
         fetchPriority={priority ? "high" : "auto"}
         decoding="async"
         draggable={false}
+        onLoad={onDone}
+        onError={onDone}
       />
     </picture>
   );

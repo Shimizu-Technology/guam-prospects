@@ -93,8 +93,8 @@ const lost = (typed, ask, bread) => {
   messages += 1;
   const text = [...ask.about.map(([k, v]) => `${k}: ${v}`), ask.question].join("\n");
   if (/do you carry|looking for “|saw this one|undefined|today/i.test(text.replace(typed.trim(), ""))) return ["a line nobody typed"];
-  // Their text as typed carries everything.
-  if (ask.question === typed.trim() || ask.question === `${typed.trim()}\nCan you help with this?`) return [];
+  // Their text is theirs alone: every character as typed, and not one more.
+  if (ask.own) return ask.question === typed.trim() ? [] : ["their own wording"];
   const have = bits(text);
   const all = flat(text);
   return bits(typed).filter((w) => {

@@ -94,17 +94,19 @@ interface Token {
 function mean(word: string, last: boolean): Omit<Token, "word"> {
   const w = SAME[single(word)] ?? single(word);
   if (VOCAB.has(w)) return { means: [w] };
-  if (known(word)) return { means: [] };
+  // "Class" and "hamburg" are words, and also most of the way to one here.
+  const begun = last && [...VOCAB].some((v) => v.startsWith(word));
+  if (known(word) && !(begun && word.length >= 5)) return { means: [] };
   for (let i = 3; i <= w.length - 3; i += 1) {
     const [a, b] = [SAME[single(w.slice(0, i))] ?? single(w.slice(0, i)), SAME[single(w.slice(i))] ?? single(w.slice(i))];
     if (VOCAB.has(a) && VOCAB.has(b)) return { means: [a, b] };
   }
-  if (last && w.length >= 2 && [...VOCAB].some((v) => v.startsWith(word))) return { means: [word], start: true };
+  if (begun && w.length >= 2) return { means: [word], start: true };
   const slip = nearest(w, VOCAB) ?? nearest(word, VOCAB);
   if (slip) return { means: [slip] };
   if (last && word.length >= 6) {
-    const begun = [...VOCAB].find((v) => v.length > word.length && slips(word, v.slice(0, word.length)) === 1 && v[0] === word[0]);
-    if (begun) return { means: [begun] };
+    const near = [...VOCAB].find((v) => v.length > word.length && slips(word, v.slice(0, word.length)) === 1 && v[0] === word[0]);
+    if (near) return { means: [near] };
   }
   return { means: [] };
 }
@@ -323,6 +325,3 @@ export function covers(typed: string, by: Bread | SheetId): { all: boolean; amou
   const amount = amounts[0]?.raw.replace(/\s+of$/, "");
   return { all: all && !unsure && !/[$@]/.test(typed) && (amount === undefined || /^\d+\s*[a-z]+$/.test(amount)), amount };
 }
-
-/** Whole questions and requests stand by themselves. "Oxtail" or "halal chicken" needs a line after it. */
-export const asks = (typed: string) => typed.includes("?") || plain(typed).replace(/['’]/g, "").split(/[^a-z]+/).some((w) => ASKING.has(w));

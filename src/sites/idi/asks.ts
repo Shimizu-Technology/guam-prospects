@@ -1,5 +1,5 @@
 import { AS_OF, type Bread, type Sheet } from "./data";
-import { asks, covers } from "./find";
+import { covers } from "./find";
 
 export interface Ask {
   title: string;
@@ -7,20 +7,23 @@ export interface Ask {
   question: string;
   /** The search it came from. */
   typed?: string;
+  /** The question is their own text, exactly as typed. Nothing is ever added to it. */
+  own?: boolean;
 }
 
-/** Their text exactly as typed. A few words that ask nothing get one fixed line after them. */
-export const asTyped = (typed: string) => (asks(typed) ? typed.trim() : `${typed.trim()}\nCan you help with this?`);
-
-export const askSheet = (s: Sheet, typed = ""): Ask => ({
-  title: covers(typed, s.id).all ? `Ask for the current ${s.inline} sheet` : `Ask about the ${s.inline} sheet`,
-  about: [
-    ["Price sheet", s.name],
-    ["Last changed", `${s.changed}, as of ${AS_OF}`],
-  ],
-  question: covers(typed, s.id).all ? `Please send me the current ${s.inline} price sheet.` : asTyped(typed),
-  typed,
-});
+export function askSheet(s: Sheet, typed = ""): Ask {
+  const { all } = covers(typed, s.id);
+  return {
+    title: all ? `Ask for the current ${s.inline} sheet` : `Ask about the ${s.inline} sheet`,
+    about: [
+      ["Price sheet", s.name],
+      ["Last changed", `${s.changed}, as of ${AS_OF}`],
+    ],
+    question: all ? `Please send me the current ${s.inline} price sheet.` : typed.trim(),
+    typed,
+    own: !all,
+  };
+}
 
 export const askIsland = (island: string): Ask => ({
   title: `Buying from ${island}`,
@@ -38,10 +41,11 @@ export function askBread(b: Bread, typed = ""): Ask {
       ["Brand", b.brand],
       ["Pack", b.pack],
     ],
-    question: all ? (amount ? `For ${amount}: w${plain}` : `W${plain}`) : asTyped(typed),
+    question: all ? (amount ? `For ${amount}: w${plain}` : `W${plain}`) : typed.trim(),
     typed,
+    own: !all,
   };
 }
 
-export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: asTyped(typed), typed });
+export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim(), typed, own: true });
 
