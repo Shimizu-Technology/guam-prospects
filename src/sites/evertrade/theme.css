@@ -3259,6 +3259,9 @@
         grid-template-rows: subgrid;
         gap: 18px 32px;
         padding-block: 22px 34px;
+        & .entries-rim .entry {
+          grid-template-columns: 3.6em minmax(0, 1fr) auto;
+        }
         & .chart-dial {
           grid-column: 1 / -1;
           grid-template-columns: var(--dial) 1fr;

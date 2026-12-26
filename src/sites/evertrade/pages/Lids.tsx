@@ -6,8 +6,8 @@ import { BASE, codeOf, CONTACT, item, packOf, subjectOf, useAsk, type Subject } 
 import { Tight } from "../parts";
 import { GENERIC, pairSubject, versionOf } from "../pairs";
 
-/** The case pack, short enough for a column on the wall print: "1,000/cs". */
-const shortPack = (id: number) => (packOf(item(id)) || "Ask").replace(/ per case$/, "/cs").replace(/ packs of /, " × ");
+/** The case pack, short enough for a column on the wall print: "1,000/cs". The sleeve count stays on the page. */
+const shortPack = (id: number) => (packOf(item(id)) || "Ask").replace(/ per case$/, "/cs").replace(/ \(.*\)$/, "").replace(/ packs of /, " × ");
 
 function Entry({ id, size, name, codes, note, subject }: { id: number; size?: string; name: string; codes: [code: string, version?: string][]; note?: ReactNode; subject: Subject }) {
   const ask = useAsk();
