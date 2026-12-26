@@ -84,7 +84,8 @@ export function Shell({ children }: { children: ReactNode }) {
         {children}
         {ask && (
           <AskSheet
-            key={ask.title}
+            // Another food, or the same one after another search, is another message.
+            key={`${ask.title}\n${ask.question}`}
             title={ask.title}
             about={ask.about}
             question={ask.question}

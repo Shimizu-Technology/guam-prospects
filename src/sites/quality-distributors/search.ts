@@ -138,7 +138,7 @@ function slips(a: string, b: string): number {
 function spelled(word: string): string[] {
   if (WORDS.has(word) || word.length < 4 || /\d/.test(word)) return [word];
   let best = [word];
-  let fewest = word.length >= 8 ? 3 : 2;
+  let fewest = word.length >= 7 ? 3 : 2;
   const letters = (text: string) => [...text].sort().join("");
   for (const known of [...FOOD_WORDS, ...WORDS]) {
     if (known[0] !== word[0] || known.length < 4 || Math.abs(known.length - word.length) > fewest) continue;
@@ -232,9 +232,20 @@ function several(thing: string): Answer | undefined {
   return each.every((part) => part?.kind === "match") ? { kind: "match", foods } : show("closest", foods);
 }
 
+/** Foods with a one-word name, one letter away from a word we don't know. "Jam" is a word, so it's never ham. */
+function oneOff(word: string): Food[] {
+  if (/[^a-z]/.test(word) || word.length < 2 || WORDS.has(word) || WORDS.has(single(word))) return [];
+  return FOODS.filter((food) => slips(word, fold(food.name)) === 1);
+}
+
 /** "Ketchup packets" is ketchup, in a pack the orders don't show. */
 function unpacked(asked: string[]): Answer | undefined {
-  const hit = asked.length > 1 && PACKS_LAST.has(asked.at(-1)!) ? lookUp(asked.slice(0, -1), true) : undefined;
+  const last = asked.at(-1)!;
+  if (asked.length < 2 || !PACKS_LAST.has(last)) return undefined;
+  const rest = asked.slice(0, -1);
+  // "Pineapple can" is canned pineapple.
+  const canned = last === "can" || last === "tin" ? named([...tokensOf("canned"), ...rest]) : [];
+  const hit: Answer | undefined = canned.length > 0 ? { kind: "match", foods: canned } : lookUp(rest, true);
   return hit && { ...hit, sized: true };
 }
 
@@ -266,8 +277,17 @@ function respelled(asked: string[]): { hit: Answer; read: string } | undefined {
   return hit && hit.kind !== "none" ? { hit, read: fixed.join(" ") } : undefined;
 }
 
-/** What the words lead to, best reading first: exactly as typed, then spelled right, then anything looser. */
+/** The best reading, with any food that's only a letter away beside it. */
 function search(thing: string): (Answer & { read?: string }) | undefined {
+  const hit = read(thing);
+  const near = oneOff(fold(thing)).filter((food) => !hit?.foods.includes(food));
+  if (near.length === 0) return hit;
+  const others = hit?.foods ?? [];
+  return show("closest", hit?.kind === "match" || hit?.kind === "start" ? [...others, ...near] : [...near, ...others]);
+}
+
+/** What the words lead to, best reading first: exactly as typed, then spelled right, then anything looser. */
+function read(thing: string): (Answer & { read?: string }) | undefined {
   // Low-fat milks are in the orders; the percent sign isn't a size.
   const text = /^[12] ?%$/.test(thing) ? "reduced fat milk" : /\bmilk\b/i.test(thing) ? thing.replace(/\b[12] ?(?:%|percent)/gi, "reduced fat ") : thing;
   const folded = fold(text);
@@ -291,9 +311,9 @@ function search(thing: string): (Answer & { read?: string }) | undefined {
   if (soon?.kind === "start") return soon;
   const whole = mended(core);
   const fixed = named(whole).length > 0 ? whole : mended(asked);
-  const read = fixed.join(" ");
-  const right = read === asked.join(" ") ? undefined : (lookUp(fixed, true) ?? unpacked(fixed));
-  if (right) return { ...mark(right), read };
+  const spelling = fixed.join(" ");
+  const right = spelling === asked.join(" ") ? undefined : (lookUp(fixed, true) ?? unpacked(fixed));
+  if (right) return { ...mark(right), read: spelling };
   const loose = soon ?? lookUp(asked);
   const unknown = asked.some((word) => !WORDS.has(word));
   if (loose && !unknown) return mark(loose);

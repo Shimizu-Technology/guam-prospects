@@ -28,6 +28,7 @@ const misses = [];
 let checked = 0;
 const miss = (typed, wrong) => wrong.length > 0 && misses.push(`${typed}\n    ${wrong.join("\n    ")}`);
 
+const HELP = "\nCan you help with this?";
 const plainly = (text) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘]/g, "'");
 const one = (word) => word.replace(/(?<=\w{2})(?:(?<=o|ch|sh|x)es|s)$/, "").replace(/ie$/, "y");
 /**
@@ -35,7 +36,7 @@ const one = (word) => word.replace(/(?<=\w{2})(?:(?<=o|ch|sh|x)es|s)$/, "").repl
  * in our own sentence can't stand in for theirs. A word still being typed may be the start of one in the food's name.
  */
 function lost(typed, ask, begun) {
-  if (ask.question === typed) return [];
+  if (ask.question === typed || ask.question === typed + HELP) return [];
   const text = plainly(ask.about.map(([, value]) => value).join(" "));
   const words = text.split(/[^a-z0-9#%$/'"]+/).map(one);
   const joined = words.join("");
@@ -63,7 +64,9 @@ function rules(text, found) {
     const paper = food?.hold === "paper" && ask.question.startsWith("Do you sell paper products?");
     const short = food && SHORT.test(ask.question);
     // Their words as typed or our one short question, and never a mix.
-    if (!paper && !short && ask.question !== typed) wrong.push(`${where}rewrote it: “${ask.question}”`);
+    const helped = ask.question === typed + HELP;
+    if (helped && (found.sentence || /\?|\b(?:i|we|you|need|please)\b/i.test(typed))) wrong.push(`${where}adds a line to a whole question`);
+    if (!paper && !short && !helped && ask.question !== typed) wrong.push(`${where}rewrote it: “${ask.question}”`);
     if (!preview(ask).includes(`\n\n${ask.question}\n\n`) && !preview(ask).startsWith(`${ask.question}\n\n`)) wrong.push(`${where}preview differs`);
     if (ask.about.some(([label]) => !["Asking about", "Quantity"].includes(label))) wrong.push(`${where}has a row it shouldn't`);
     if (food && food.hold !== "paper" && ask.about[0]?.[1] !== food.name) wrong.push(`${where}isn't named in the message`);
@@ -87,7 +90,7 @@ function check(typed, { kind, names = [], not = [], line, question }) {
     if (found.hold?.id !== line) wrong.push(`${found.hold?.id ?? "no"} hold, not ${line}`);
   } else if (line && sayFound(found).line !== line) wrong.push(`says “${sayFound(found).line}”`);
   const asked = found.foods[0] ? askFood(found.foods[0], found) : askWords(found);
-  if (question && (question === "short") !== (asked.question !== typed)) wrong.push(`asks “${asked.question}”`);
+  if (question && question !== (asked.question === typed ? "typed" : asked.question === typed + HELP ? "helped" : "short")) wrong.push(`asks “${asked.question}”`);
   miss(typed, wrong);
 }
 
@@ -124,6 +127,29 @@ function catalog() {
   }
 }
 
+/** One letter wrong, missing or doubled, anywhere in a one-word name. Skipped when that spells something else we know. */
+const REAL = new Set("batter bitter product paste jam yam ice floor creamed custard".split(" "));
+function slipsOfTheFinger() {
+  for (const { name } of FOODS.filter((food) => !/[ -]/.test(food.name))) {
+    const word = name.toLowerCase();
+    const typos = new Set();
+    for (let i = 0; i < word.length; i += 1) {
+      typos.add(word.slice(0, i) + word.slice(i + 1)).add(word.slice(0, i + 1) + word.slice(i));
+      for (const letter of "abcdefghijklmnopqrstuvwxyz") typos.add(word.slice(0, i) + letter + word.slice(i + 1));
+    }
+    typos.delete(word);
+    for (const typed of typos) {
+      const found = find(typed);
+      checked += 1;
+      const wrong = rules(typed, found);
+      // "Jam" and "banana" are what they say. They're listed below, so a new one shows up.
+      if (REAL.has(typed)) continue;
+      if (!found.foods.some((food) => food.name === name)) wrong.push(`${name} is missing (${found.kind}${found.read ? ` ${found.read}` : ""} ${found.foods.slice(0, 2).map((food) => food.name)})`);
+      miss(typed, wrong);
+    }
+  }
+}
+
 /** Every food with something else said about it. Whatever it is, the message has to say it too. */
 const LEFTOVERS = "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|to Saipan|not frozen|no salt added|halal|6/#10|2%|80/20|at a lower price|next month|low sodium|from Australia|for my daughter’s party|instead of beef|10 cases".split("|");
 function leftovers() {
@@ -143,7 +169,7 @@ function leftovers() {
 
 /**
  * typed | kind | foods, first ones in order, "!" for one that mustn't be there | what the page says, or the hold it points to | short or typed
- * "short" is our own question for the first food, "typed" is what they wrote.
+ * "short" is our own question for the first food, "typed" is what they wrote and "helped" is that with a line under it.
  */
 const CASES = `
 # Which message: ours when the food's row says it all, theirs when any word is left over
@@ -154,15 +180,21 @@ do you have any chicken wings in stock this week? | match | Chicken wings | | sh
 rib eye | match | Beef ribeye | | short
 chick | start | Chicken | | short
 potatos | match | Potatoes | | short
-prawns | match | Shrimp | | typed
-grond beef | match | Ground beef | | typed
-steak | match | Beef ribeye | | typed
-halal chicken | need | Chicken | We can’t tell from here. Ask us. | typed
+prawns | match | Shrimp | | helped
+grond beef | match | Ground beef | | helped
+steak | match | Beef ribeye | | helped
+halal chicken | need | Chicken | We can’t tell from here. Ask us. | helped
 do you have 21/25 shrimp? | match | Shrimp | | typed
-rice by Friday | match | Rice | | typed
+need 5 cases by Friday | question | | | typed
+manok | match | Chicken | | helped
+delivery | question | | | helped
+peanut allergy | need | | We can’t tell from here. Ask us. | helped
+tortiyas | match | Tortillas | | helped
+pinaple can | match | Canned pineapple | | helped
+rice by Friday | match | Rice | | helped
 2 cases of bacon and 3 cases of rice | match | Sliced bacon | | typed
-oxtail | closest | Stewing beef | From our 2007 to 2014 orders: | typed
-kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders: | typed
+oxtail | closest | Stewing beef | From our 2007 to 2014 orders: | helped
+kelaguen | dish | Chicken | Possible ingredients from our 2007 to 2014 orders: | helped
 soap | supplies | | Our lists only cover food.
 napkins | paper | | Ask us about paper products.
 i have a peanut allergy, are the cookies safe | need | !Cookies, !Peanut butter
@@ -732,6 +764,7 @@ how do I complain about an order | question
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
 catalog();
 leftovers();
+slipsOfTheFinger();
 for (const text of CASES.split("\n").filter((one) => one && !one.startsWith("# "))) {
   const [typed, kind, foods = "", line, question] = text.split("|").map((part) => part.trim() || undefined);
   const names = foods.split(", ").filter(Boolean);
