@@ -1067,7 +1067,7 @@ const OURS = new Set<string>();
 /** Words that turn a sentence around, even though one of ours starts the same way. */
 const TURNS_ROUND = /^(?:go|gone|ban|bad|can|cut|do|don|done|end|kill|cancel|less|hold|was|over|off|out|sad|back|stay|cutting|cut|ear|free|wash|leave|bin|ditch|dump|no|not|nope|nah|stop)$/;
 /** Said with nothing but kanji, these still turn a thing down. */
-const NEVER_PLAIN = /[否無嫌禁不止]|反対|廃|処分|返[品金却]|苦情|卒業|他社|他店|別|解約|終了|除|削|撤|既|済|十分|充分|余|過/;
+const NEVER_PLAIN = /[脱否無嫌禁不止]|反対|廃|処分|返[品金却]|苦情|卒業|他社|他店|別|解約|終了|除|削|撤|既|済|十分|充分|余|過/;
 /** Ways of cooking and serving that follow a thing we know: 鯖の味噌煮, うどん専門店. */
 const COOKED = /^(?:煮|煮込み|焼き|揚げ|漬け|和え|巻き|蒸し|炒め|定食|料理|専門店|屋|店|用|向け|専用)$/;
 /** Everyday phrases that are safe whole, though a word in them isn't. The kit has most of them. */
@@ -1124,7 +1124,7 @@ function hold(typed: string, result: Result): Result {
   if (!result.found.length || byName(typed)) return result;
   if (!OURS.size) for (const words of [FILLER, AND, LINK, LIGHT, TRADE, PLACE, OTHER, ELSEWHERE, ALCOHOL, DRY, ...LINES.map(({ name, short, detail, words: own, maybe = "", attrs = "", drawn }) => [name.en, short.en, detail?.en ?? "", own, maybe, attrs, drawn]), [...ROMAJI.keys()], [...PLACES], [...PARTS], [...UNIT], [...DESCRIBES]]) for (const word of words) for (const { type, text } of tokenize(word)) if (type === "word" && !TURNS_ROUND.test(text)) OURS.add(text);
   const rest = takeOut(typed)?.rest ?? typed;
-  if (TURNED_DOWN.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: result.found, other: result.other };
+  if (TURNED_DOWN.test(typed) || /\bugh+\b/i.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: result.found, other: result.other };
   const whole = joined(typed);
   // Still typing the start of one of our words.
   if ([...DICTIONARY].some(([key, { kind }]) => kind === "product" && key.startsWith(whole))) return result;
@@ -1142,6 +1142,8 @@ function answer(typed: string): Result {
   if (!result.no) return result;
   const denied = [...(without?.denied ?? []), ...split(typed).flatMap(({ text }) => read(text).denied)];
   if (!denied.length) return result;
+  // Ajinomoto is a seasoning and a maker, and no card says who made it.
+  if (denied.some((word) => /^(?:ajinomoto|味の素)$/.test(word))) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
   const found = result.found.filter(({ line: card }) => !prints(card, denied)).map((one) => (draws(one.line, denied) ? { ...one, subject: { ...one.subject, crate: true } as Subject } : one));
   return found.length || !result.found.length ? { ...result, found } : { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
 }

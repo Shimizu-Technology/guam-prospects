@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type 
 import { useLocation, useSearchParams } from "react-router";
 import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
 import type { Result } from "../find";
-import { loadFinder, loadFinderAgain, readyFinder, useFinder } from "../finder";
+import { loadFinder, loadFinderAgain, useFinder } from "../finder";
 import { LINES, type Line } from "../goods";
 import { addressNow, stateNow, useSite, type Subject } from "../lang";
 import { Masthead } from "../parts";
@@ -92,16 +92,19 @@ export function Range() {
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();
+  const searching = typed !== "";
   const box = useRef<HTMLTextAreaElement>(null);
   /** The search they asked to see the matches of, after the page said it may have misread it. A new search closes it again. */
   const [shown, setShown] = useState<string>();
   const finder = useFinder();
-  // The page comes first, then the search, so it is there before anyone reaches the box.
+  // Words to read bring the search at once. Otherwise the page comes first, and the search is there before anyone reaches the box.
   useEffect(() => {
-    void loadFinder();
-  }, []);
+    if (searching) return void loadFinder();
+    const later = window.setTimeout(() => void loadFinder(), 1500);
+    return () => window.clearTimeout(later);
+  }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
-  const waiting = typed !== "" && typeof finder !== "object";
+  const waiting = searching && typeof finder !== "object";
   const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "topic" | "also" | "exact" | "other"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
@@ -113,7 +116,6 @@ export function Range() {
   const found = everywhere.filter(({ line }) => group === "all" || line.group === group);
   /** All of it is on the other side of Food and Supplies. The page says so, and one tap shows it. */
   const elsewhere = everywhere.length > 0 && found.length === 0;
-  const searching = typed !== "";
 
   // On a phone the masthead folds away for a search. Start at the top, so the box stays in view above its results.
   useLayoutEffect(() => {
@@ -241,7 +243,7 @@ export function Range() {
                 value={query}
                 placeholder={plain(copy.placeholder)}
                 onChange={(e) => type(e.target.value)}
-                onFocus={() => void readyFinder()}
+                onFocus={() => void loadFinder()}
                 onKeyDown={enter}
                 onBlur={settle}
                 enterKeyHint="search"

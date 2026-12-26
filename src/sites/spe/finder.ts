@@ -8,7 +8,12 @@ const waiting = new Set<() => void>();
 
 function settle(found: Promise<Finder>): Promise<void> {
   return found
-    .then((loaded) => {
+    .then(async (loaded) => {
+      // Building its lists takes a moment. In steps, so a tap or a letter never waits behind all of it.
+      for (const step of [loaded.prepare, () => loaded.search("udon")]) {
+        await new Promise((next) => setTimeout(next));
+        step();
+      }
       finder = loaded;
     })
     .catch(() => {
@@ -35,5 +40,3 @@ export const useFinder = () =>
   );
 /** A line picked from a search was picked with the search loaded. Anything else names no fish. */
 export const noFillets = (text?: string) => typeof finder === "object" && finder.noFillets(text);
-/** Get the lists ready while the buyer reaches for the keyboard, not on their first letter. */
-export const readyFinder = () => loadFinder().then(() => typeof finder === "object" && finder.prepare());
