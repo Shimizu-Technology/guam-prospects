@@ -27,6 +27,10 @@ export interface Found {
   missing: string[];
   /** What they ruled out. Never a row. */
   gone: Product[];
+  /** They named somewhere we don't supply, so a place saved earlier isn't theirs. */
+  far?: boolean;
+  /** They typed the cow's name. Her page answers that. */
+  cow?: boolean;
   /** Whose product they named, even when no row is shown for it. */
   named?: Side;
 }
@@ -211,6 +215,8 @@ function takePlaces(line: string): { places: Island[]; rest: string } {
   return { places: ISLANDS.filter((i) => ids.has(i.id)), rest };
 }
 const FAR_AWAY = /\b(?:hawaii|honolulu|philippines|manila|japan|okinawa|tokyo|korea|seoul|china|taiwan|california|mainland|usa|australia|fiji islands|samoa|kiribati|nauru|kwajalein|ebeye|wake island|singapore|hong kong)\b/;
+/** Chamoorita, however it's spelled, and only once nothing else was asked for. */
+const COW = /\bcha?mm?o+rr?ita\b|\bcows?\b|\bmascot\b/;
 const TOPICS: [RegExp, string][] = [
   [/\b(?:jobs?|hiring|careers?|employment|vacanc\w+|work for you)\b/, "Call or write to ask about jobs."],
   [/\b(?:address|located|location|directions|phone|telephone|fax|email|contact|where (?:are you|is your|can i find you)|your offices?)\b/, ""],
@@ -270,7 +276,9 @@ export const placesIn = (text: string) => takePlaces(ruleOut(phrases(correct(pla
 const LEAVE_OUT: [RegExp, string][] = [
   [/\b(?:dont|do not|doesnt|didnt|not|never) (?:really |even )?(?:want|need|like|send|include|bring|add|order|use|drink|give)(?: me| us)?\b/g, "no"],
   [/\b(?:keep|leave|take|cut) (?:the |any |all )?([a-z]+(?: [a-z]+)?) (?:out|off)\b(?: of (?:it|this|them)\b)?/g, "no $1"],
-  [/\b(?:leave out|skip|omit|avoid|exclude|hold the|nothing (?:with|containing|that has))\b/g, "no"],
+  [/\b(?:leave out|skip|omit|avoid|exclude|nothing (?:with|containing|that has))\b/g, "no"],
+  // "Hold 5 cases for me" is asking for them.
+  [/\bhold (?:the )?(?!(?:\d|the|on|it|for|a|some|my|our|until)\b)(?!.*\b(?:for (?:me|us|pick ?up)|until|till)\b)/g, "no "],
 ];
 const leaveOut = (line: string) => LEAVE_OUT.reduce((s, [from, to]) => s.replace(from, to), line);
 
@@ -324,7 +332,7 @@ function read(text: string): Asked {
   const sized = takeSizes(text);
   const out: Asked = {
     ...sized, names: [], cats: [], forms: [], unknown: [],
-    packaged: /\b(?:cases?|packs?|bottled?s?|cans?|tall ?boys?)\b/.test(text) || sized.counts.length > 0,
+    packaged: /\b(?:cases?|packs?|packaged|ready to drink|rtd|bottled?s?|cans?|tall ?boys?)\b/.test(text) || sized.counts.length > 0,
     small: /\b(?:small|smaller|smallest|single|schools?|kids?|children|individual|mini|students?)\b/.test(text),
     big: /\b(?:large|larger|largest|big|bigger|biggest|jumbo|bulk)\b/.test(text),
   };
@@ -487,10 +495,11 @@ const SENT = /^(.*?) , ?(?:please )?(?:deliver(?:y|ed)?|ship(?:ped)?|send|sent) 
 /** "not", then what it rules out: "no Tyson", "but not the diet one", "anything but cherry". */
 const NOT = /^(?:no|not|nor|without|except|excluding|besides|minus|anything but|everything but|all but|instead of|rather than|other than)$/;
 /** What they ruled out never picks a row, and never is one. */
-function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean } {
+function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean; kinds: string[] } {
   const words = leaveOut(line).split(" ");
   const rest: string[] = [];
   const gone = new Set<Product>();
+  const kinds = new Set<string>();
   const isName = (w = "") => w === RIVAL || read(w).names.length + read(w).cats.length > 0;
   let ruled = false;
   for (let i = 0; i < words.length; ) {
@@ -516,10 +525,11 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean 
       if (i === from || /^[\d.]+$/.test(words[i - 1] ?? "")) i += 1;
       const a = read(words.slice(from, i).join(" "));
       if (nothing(a) || a.unknown.length > 0) continue;
+      if (a.names.length > 0) for (const cat of a.cats) kinds.add(cat);
       for (const e of LIST) if (a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes") && a.sizes.every((s) => sizeFit(e, s) === "yes")) gone.add(e.p);
     } while (more());
   }
-  return { rest: rest.join(" ").replace(/^(?:, |and )+/, "").trim(), gone: [...gone], ruled };
+  return { rest: rest.join(" ").replace(/^(?:, |and )+/, "").trim(), gone: [...gone], ruled, kinds: [...kinds] };
 }
 
 /** A word nothing here used to find the rows: "for my party", "x2", "by Friday". Then the rows are only the closest. */
@@ -651,7 +661,7 @@ function split(query: string): string[] {
 /** Each part's rows. Parts share what's said once: "vanilla and chocolate ice cream", "fanta orange and strawberry", "coke and sprite cans". */
 function eachPart(parts: string[], brand: Brand | undefined): Answer[] {
   const last = read(parts.at(-1) ?? "");
-  const lead = read(parts[0] ?? "").names.filter((w) => !VARIANT.has(w));
+  const lead = read(parts[0] ?? "").names.filter((w) => !VARIANT.has(w) && w !== "mocha" && w !== "latte");
   return parts.map((part, i) => {
     const a = read(part);
     if (!part.includes(RIVAL) && a.unknown.length === 0) {
@@ -669,6 +679,8 @@ function eachPart(parts: string[], brand: Brand | undefined): Answer[] {
   });
 }
 
+/** Flavors that are only in the tub named for them. */
+const ONE_TUB = /^(?:strawberry|vanilla|banana|mint)$/;
 /** What nothing here prints in those words, so no item is ever the answer: "sugar free" isn't what "Zero Sugar" says. */
 const SUGAR = /\bsugar[ -]?free\b|\bsugarless\b|\b(?:no|without|less|low|zero)(?: any| added)+ sugar\b|\b(?:no|without|less|low)[ -]sugar\b|\bdiabet\w*|\bketo\b|\blow[ -]?(?:carb|cal)\w*/i;
 const DIET_WORD = /^(?:allerg\w*|celiac|coeliac|halal|haram|kosher|vegan|vegetarian|gluten|gf|lactose|dairy|free|intoleran\w*|meatless|plant|based|contain|contains|sugar|sugarless|diabetics?|diabetes|keto|low|less|carb|calorie|safe)$/;
@@ -741,13 +753,16 @@ function ask(text: string) {
   const others = [...RIVALS, ...SISTERS];
   const rival = brandIn(raw, false, others) ?? brandIn(correct(raw), false, others) ?? brandIn(raw.split(" ").map((w) => (BRANDS.includes(spell(w)) ? spell(w) : w)).join(" "), true, others);
   const spelled = correct(rival?.marked ?? raw);
-  const { rest, gone, ruled } = ruleOut(phrases(spelled));
-  const { places, rest: query } = takePlaces(rest);
+  const { rest, gone, ruled, kinds } = ruleOut(phrases(spelled));
+  const { places, rest: named } = takePlaces(rest);
+  // "No whole milk" and nothing else is still about milk.
+  const query = kinds.length > 0 && !named.split(" ").some((w) => w.length > 1 && !FILLER.has(w)) ? kinds.join(" ") : named;
   const need = dietRequest(text, { names: PRODUCT_NAMES, isFood: (word) => OUR_FOODS.has(word) });
   const sugar = SUGAR.test(text);
   const foods = need ? [...need.foods.map(single), ...(/\bvegan\b|\bplant[ -]based\b/i.test(text) ? ["vegan"] : []), ...(/\bgluten\b|\bgf\b|\bceliac\b/i.test(text) ? ["gluten"] : [])] : [];
   return {
-    raw, rival, others, spelled, rest, gone, ruled, places, query, sugar, foods,
+    raw, rival, others, spelled, rest: query === named ? rest : query, gone, ruled, places, query, sugar, foods,
+    far: places.length === 0 && FAR_AWAY.test(spelled),
     kind: need?.kind,
     need: Boolean(need) || sugar,
     /** Asking whether it's in there isn't asking to leave it out. */
@@ -763,7 +778,7 @@ function find(typed: string): Found {
   const out: Found = { kind: "none", items: [], close: [], places: [], parts: [], missing: [], gone: [] };
   if (!text) return { ...out, kind: "all", items: PRODUCTS };
   const it = ask(text);
-  Object.assign(out, { places: it.places, gone: it.gone });
+  Object.assign(out, { places: it.places, gone: it.gone, far: it.far });
   const settled = (f: Found): Found => {
     if (f.parts.length < 2 && f.kind !== "close") return f;
     const parts = partsOf(text);
@@ -776,14 +791,17 @@ function find(typed: string): Found {
     const f = look(text, it, out);
     const rows = [...f.items, ...f.close];
     const dairy = it.foods.some((food) => NO_DAIRY.test(food));
-    if (rows.length > 0 && rows.every((p) => (isCoke(p) && p.id !== "core-power") || p.group === "water" || (p.group === "milk" && !dairy))) return settled(f);
+    // Strawberry is one tub of the seven. Chocolate is inside others, so that one stays a question.
+    const flavor = !/\bfree\b|allerg|intoleran|contain/i.test(text) && it.foods.length > 0 && it.foods.every((food) => ONE_TUB.test(food));
+    if (rows.length > 0 && rows.every((p) => (isCoke(p) && p.id !== "core-power") || p.group === "water" || (p.group === "milk" && !dairy) || (p.group === "ice-cream" && flavor))) return settled(f);
   }
   // What's left names the item, never the food: "does the vanilla ice cream contain nuts".
   const kept = it.query.split(" ").filter((w) => !DIET_WORD.test(w) && !(!isHalal(text) && (it.foods.includes(w) || it.foods.includes(single(w))))).join(" ").replace(/\b(?:no|without|to|in)$/, "").trim();
   const f: Found = kept && !nothing(read(kept)) && read(kept).names.length + read(kept).cats.length > 0 ? look(kept, { ...it, query: kept, rest: kept, cut: true }, out) : out;
   const rows = [...f.items, ...f.close];
   const byName = it.sugar && !/\b(?:diet|zero)\b/.test(kept);
-  const close = byName ? [] : rows.filter((p) => !it.against(p));
+  const hidden = it.kind === "avoid" && it.foods.some((food) => /^(?:chocolate|cocoa)$/.test(food)) && rows.some((p) => ["ice-cream", "dairy", "coffee"].includes(p.group));
+  const close = byName || hidden ? [] : rows.filter((p) => !it.against(p));
   return { ...f, kind: close.length > 0 ? "close" : "none", items: [], close, sister: undefined, say: CANT_TELL, named: rows.length > 0 ? together(rows.map(sideOfItem)) : undefined };
 }
 
@@ -812,12 +830,23 @@ function look(text: string, it: Wanted, out: Found): Found {
   }
 
   const a = read(query);
+  // "Fountain vs cans", with no brand: some of each, the drinks that come both ways first.
+  const poured = a.forms.some((f) => POUR.includes(f) && f !== "concentrate");
+  const packed = a.forms.filter((f) => f === "can" || f === "bottle");
+  if (poured && packed.length > 0 && a.names.length === 0 && a.unknown.length === 0 && !a.cats.some((cat) => cat !== "soda" && cat !== "drink")) {
+    const soda = (e: Entry) => isCoke(e.p) && e.form !== "gas" && e.form !== "equipment" && (!a.cats.includes("soda") || e.cats.has("soda"));
+    const syrups = LIST.filter((e) => soda(e) && e.p.group === "fountain").map((e) => e.p);
+    const packs = LIST.filter((e) => soda(e) && e.p.group === "packaged" && packed.some((f) => formFit(e, f) === "yes")).map((e) => e.p);
+    const pairs = packs.flatMap((p) => [...syrups.filter((s) => s.name === p.name), p]);
+    return settle({ items: [], ask: [], close: [...new Set([...pairs, ...syrups])] }, [syrups, packs]);
+  }
   const whole = one(query, sentence, rival?.brand, wanted);
   const written = query.split(LISTED).filter(isThing);
   // "Coke Zero, Cherry Coke" is two items, though one syrup's name has all of those words.
-  // So are two sizes of one thing. "Blend iced coffee, Mocha" is one.
+  // So are two sizes of one thing, and two names typed in full. "Blend iced coffee, Mocha" is one.
+  // Protein+ comes in both flavors of "Super Coffee mocha and vanilla", but it isn't what that asks for.
   const firsts = written.length > 1 && whole.items.length > 0 && written.every((part) => read(part).names.length + read(part).cats.length > 0) ? eachPart(written, rival?.brand).map(({ items }) => items[0]) : [];
-  const several = firsts.length > 1 && firsts.every(Boolean) && (firsts.every((p) => p && !whole.items.includes(p)) || (new Set(firsts).size > 1 && written.every((part) => read(part).sizes.length > 0)));
+  const several = firsts.length > 1 && firsts.every(Boolean) && (firsts.every((p) => p && !whole.items.includes(p)) || (new Set(firsts).size > 1 && (written.every((part) => read(part).sizes.length > 0) || written.every((part, i) => LIST.some((e) => e.p === firsts[i] && full(e, read(part)))) || (whole.items.every((p) => p.flavors) && !a.names.includes("protein")))));
   if (whole.items.length > 0 && !several) return settle(whole);
   const parts = written.length > 1 ? written : split(written[0] ?? query);
   if (parts.length > 1) {
@@ -841,6 +870,7 @@ function look(text: string, it: Wanted, out: Found): Found {
   if (rowsOf(whole).length > 0 || whole.say) return settle(whole);
 
   if (out.places.length > 0) return { ...out, kind: "place" };
+  if (COW.test(spelled)) return { ...out, kind: "service", cow: true };
   if (FAR_AWAY.test(spelled)) return { ...out, kind: "service", say: "We supply ten places, from Guam and Saipan to Palau and Majuro. Ask us about anywhere else." };
   if (/\b(?:deliver\w*|ship\w*)\b/.test(spelled) && a.unknown.length === 0) return { ...out, kind: "service", say: "Tell us where you are and we’ll answer about delivery." };
   if (/\b(?:price\w*|cost|how much|quote)\b/.test(spelled) && a.unknown.length === 0) return { ...out, kind: "service", say: "Prices aren’t on this list. Ask us about any item on it." };

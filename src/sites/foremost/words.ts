@@ -33,6 +33,8 @@ export function plain(text: string): string {
     // "can you" is a question. A can of Sprite isn't.
     .replace(/\bcan (?=(?:you|u|ya|i|we|it|they|someone|anyone)\b)/g, "").replace(/\b(i|we|you|u|they|that|who|someone) can\b/g, "$1")
     .replace(/\b(?:fl|fluid) ?(?=oz|ounce)/g, "")
+    // Names typed apart or run together, before spelling is looked at.
+    .replace(/\bu h t\b/g, "uht").replace(/\bwholemilk\b/g, "whole milk").replace(/\bmlk\b/g, "milk").replace(/\bpower ?aide?\b/g, "powerade").replace(/\bmc ?colls?\b/g, "mccolls")
     .replace(/\s+/g, " ").trim();
 }
 
@@ -73,7 +75,7 @@ const PHRASES: [RegExp, string][] = [
   [/\b(?:non ?fat|fat ?free|skim(?:med)?|zero fat)\b/g, "skim"], [/\breduced ?fat\b/g, "twopercent"],
   [/\bultra ?-?(?:high|pasteurized)(?: temperature)?\b|\b(?<!un)pasteurized\b|\bshelf ?-?stable\b|\blong ?-?life\b/g, "uht"],
   [/\bbags? ?(?:in|n) ?(?:a |the )?box(?:es)?\b|\bb i b\b|\bbibs\b/g, "bib"],
-  [/\bpost ?mix\b/g, "syrup"],
+  [/\bpost ?mix\b/g, "syrup"], [/\b(?:versus|against|compared (?:to|with))\b/g, "vs"],
   [/\b(?:soda ?waters?|club ?sodas?|seltzers?(?: waters?)?)\b/g, "seltzer"],
   [/\bsparkling(?: mineral)?(?: waters?)?\b|\b(?:carbonated|fizzy)(?: waters?)?\b|\bmineral waters?\b/g, "sparkling"],
   [/\bhalf (?:and|n) half\b/g, "halfandhalf"],

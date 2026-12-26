@@ -78,6 +78,7 @@ export function sheetFor(what: string, typed = ""): Sheet | null {
     about: [
       [typed && searchProducts(typed).close.includes(product) ? "Closest item listed" : "Product", name],
       ["Type", typeOf(product)],
+      ...(product.flavors ? ([["Flavors", product.flavors]] as [string, string][]) : []),
       ...(product.pack && (!product.unsized || product.says) ? ([[product.says ?? "Size", product.pack]] as [string, string][]) : []),
     ],
     product,

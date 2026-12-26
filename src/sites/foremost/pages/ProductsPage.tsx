@@ -5,7 +5,7 @@ import { Patch, Spot, type SpotShape } from "../art/art";
 import { Cutout } from "../art/LazyCutout";
 import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
 import { CANT_TELL, firstOf, searchProducts, sideOf, type Found } from "../find";
-import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, tel, WHO, whole, type Island, type Office as OfficeAddress, type Side } from "../places";
+import { aboutPlace, contactsFor, GUAM, ISLANDS, listed, SAIPAN, SLUG, tel, WHO, whole, type Island, type Office as OfficeAddress, type Side } from "../places";
 import { dropWaiting, pickPlace, sendNow, sendSoon, useAsk, useKeep, usePlace } from "../useAsk";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
@@ -18,11 +18,11 @@ function Shelf({ items }: { items: Product[] }) {
         <li key={p.id} className={p.lead ? "shelf-lead" : undefined}>
           <button type="button" onClick={() => ask(p.id)}>
             <span className="shelf-art">
-              <Spot shape={SHAPES[i % SHAPES.length] ?? "cheek"} flip={i % 2 === 1} />
+              <Spot shape={p.lead ? "cheek" : (SHAPES[i % SHAPES.length] ?? "cheek")} flip={i % 2 === 1} />
               {p.cut && <Cutout now={p.group === "milk"} name={p.cut} tint={p.tint} alt="" style={{ height: `${p.tall}%` }} />}
             </span>
             <strong>{p.name}</strong>
-            <span className="shelf-pack">{p.pack}</span>
+            <span className="shelf-pack">{p.flavors ? `${p.flavors}. ${p.pack}` : p.pack}</span>
             <span className="ask">Ask</span>
           </button>
         </li>
@@ -122,6 +122,7 @@ function headline(f: Found): string {
   if (f.items.length > 0) return f.items.length === 1 ? "1 item" : `${f.items.length} items`;
   if (f.close.length > 0) return CLOSEST;
   if (f.offices) return "Our offices";
+  if (f.cow) return "Chamoorita";
   return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL ? CANT_TELL : NOTHING;
 }
 
@@ -137,6 +138,7 @@ function Address({ office }: { office: OfficeAddress }) {
 
 function Results({ found: f, typed, place, onAll }: { found: Found; typed: string; place?: Island; onAll: () => void }) {
   const ask = useAsk();
+  const cow = useKeep()(`/${SLUG}/chamoorita`);
   const several = f.parts.length + f.missing.length > 1;
   const askThis = (
     <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
@@ -184,7 +186,11 @@ function Results({ found: f, typed, place, onAll }: { found: Found; typed: strin
       <div className="none">
         <h2>{headline(f)}</h2>
         {f.say && f.say !== CANT_TELL && <p>{f.say}</p>}
-        {f.offices ? (
+        {f.cow ? (
+          <p>
+            She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.
+          </p>
+        ) : f.offices ? (
           [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
         ) : (
           <p>
@@ -260,6 +266,8 @@ export function ProductsPage() {
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
   const found = typed ? searchProducts(typed) : null;
+  /** The search names another place, and that's the one its question will say. */
+  const elsewhere = found && (found.far || (found.places.length > 0 && !(found.places.length === 1 && found.places[0]?.id === place?.id)));
 
   function change(edit: (next: URLSearchParams) => void) {
     // Read the live address: params can be one render behind when typing or tapping fast.
@@ -367,7 +375,7 @@ export function ProductsPage() {
           )}
         </div>
       </div>
-      {place && (
+      {place && !elsewhere && (
         <p className="for">
           Your questions will say <strong>{place.name}</strong>.{" "}
           <button
@@ -388,7 +396,7 @@ export function ProductsPage() {
         <Results
           found={found}
           typed={typed}
-          place={place}
+          place={found.far ? undefined : place}
           onAll={() => {
             setQ("");
             dropWaiting();

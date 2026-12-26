@@ -81,6 +81,6 @@ export function contactsFor(place: Island | Island[] | undefined, side: Side): C
   }));
 }
 export const tel = (phone: string) => `tel:+1${phone.replace(/\D/g, "").slice(-10)}`;
-export const mapUrl = (address: string[]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.join(", "))}`;
+export const mapUrl = (address: string[]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.join(", ").replace(/\u00a0/g, " "))}`;
 /** Keeps Coca-Cola, low-fat and phone numbers whole at the end of a line. */
 export const whole = (text: string) => text.replace(/-/g, "-\u2060").replace(/\) /g, ")\u00a0").replace(/\+1 /g, "+1\u00a0");

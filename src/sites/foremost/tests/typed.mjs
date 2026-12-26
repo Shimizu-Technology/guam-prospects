@@ -1,7 +1,7 @@
 /** The question is exactly what the buyer typed, whatever they tapped, and no row comes from their words. */
 import { messageOf, PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
 
-const LABELS = new Set(["Product", "Closest item listed", "Type", "Size", "Container", "Nutrition"]);
+const LABELS = new Set(["Product", "Closest item listed", "Type", "Size", "Container", "Flavors", "Nutrition"]);
 
 const LEFT = ["for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "no sugar", "for my store in Saipan", "price", "halal", "not the diet one", "12 pack", "3 liter", "x2", "$20 or less", "gluten free", "instead of Pepsi", "delivered to Rota", "and 2 cases of Dasani", "again", "in glass", "asap", "sugar free", "extra cold", "wheat", "2-3 cases", "half a case", "500", "ünsüß", "Jan 15", "by the 5th", "12/31"];
 /** The rows, whichever way the first one is labelled. */

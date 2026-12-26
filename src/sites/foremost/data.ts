@@ -21,6 +21,8 @@ export interface Product {
   lead?: boolean;
   /** Other names for this very item. */
   also?: string;
+  /** One item in several flavors, when the picture shows only one of them. */
+  flavors?: string;
   unsized?: boolean;
   /** What `pack` really says, when it isn't a size. */
   says?: "Container" | "Nutrition";
@@ -63,6 +65,7 @@ export function packLine(p: Product): string {
   if (p.kind === "Tea concentrate") return "Tea concentrate. Ask how it’s packed";
   if (p.kind === "Packaged drink") return "Ask about container and size";
   if (p.kind === "Chilled juice") return "Chilled juice. Ask about container and size";
+  if (p.flavors) return `${p.flavors}. ${p.pack}. Ask about size`;
   if (p.says && p.unsized) return `${p.pack}. Ask about size`;
   return p.pack || "Ask about sizes";
 }

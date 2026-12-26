@@ -1,9 +1,9 @@
 import { useDeferredValue, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Sheet } from "../../kit/AskSheet";
-import { placesIn, sideFor } from "./find";
+import { placesIn, searchProducts, sideFor } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole } from "./places";
-import { messageOf, plainFor, sheetFor, type Sheet as Inquiry } from "./sheet";
+import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
 import { pickPlace, usePlace } from "./useAsk";
 
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
@@ -25,7 +25,8 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const named = inText.length > 0 ? inText : (inquiry.places ?? []);
   /** The place tapped here, until they write another one. */
   const [picked, setPicked] = useState<string | null>(null);
-  const placeId = picked ?? (named.length > 1 ? "" : (named[0]?.id ?? known?.id ?? ""));
+  // A place we remember isn't theirs once they write "Ebeye".
+  const placeId = picked ?? (named.length > 1 ? "" : (named[0]?.id ?? (searchProducts(words).far ? "" : known?.id) ?? ""));
   const [business, setBusiness] = useState(who.business);
   const [reply, setReply] = useState(who.reply);
   const [preview, setPreview] = useState(false);
@@ -57,11 +58,20 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const several = named.length > 1 ? listed(named.map((i) => i.name)) : undefined;
   const message = messageOf(about, place?.name ?? several, text, `${business} · ${reply}`);
 
-  const suggest = off ? plainFor(words) : inquiry.suggest;
+  // Our plain question says "this", so it's only offered with the item it's about.
+  const suggest = off ? undefined : inquiry.suggest;
   function takeOff(next: boolean) {
     setOff(next);
-    if (next) takenOff.add(request);
-    else takenOff.delete(request);
+    if (next) {
+      takenOff.add(request);
+      const ours = inquiry.suggest ?? inquiry.question;
+      // It leaves with the item too. The buyer's own words never do.
+      if (ours && (text === ours || text.endsWith(`\n${ours}`))) write(text.slice(0, -ours.length).trimEnd());
+    } else {
+      takenOff.delete(request);
+      // Typed nothing, and the box is empty: it opens the way it did the first time.
+      if (!text.trim() && !inquiry.suggest) write(inquiry.question);
+    }
     // The button they tapped is gone, so the next thing to do is the box.
     box.current?.focus();
   }
@@ -74,8 +84,8 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    // Only a tapped spot or the menu saves a place. One read from their words is for this message.
     Object.assign(who, { business, reply });
-    if (place) pickPlace(place.id);
     setPreview(true);
   }
 

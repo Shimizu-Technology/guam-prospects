@@ -126,7 +126,7 @@ export function PatchOutlines({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 1024 680" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       {Object.entries(spots).map(([name, s]) => (
-        <path key={name} d={s.photo} />
+        <path key={name} d={s.photo} data-spot={name} />
       ))}
     </svg>
   );

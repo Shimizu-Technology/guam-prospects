@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Phone } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
@@ -58,6 +59,18 @@ function Call() {
   );
 }
 
+/** On a phone: their office if there's one, or Guam. */
+function Dial() {
+  const place = usePlace();
+  const [office, second] = contactsFor(place ?? { id: "guam", name: "Guam", area: "" }, "both");
+  if (!office || second) return null;
+  return (
+    <a className="hd-dial" href={tel(office.phone)} aria-label={`Call ${office.office}, ${office.phone}`}>
+      <Phone size={21} strokeWidth={2.5} aria-hidden="true" />
+    </a>
+  );
+}
+
 function Header() {
   const keep = useKeep();
   return (
@@ -74,6 +87,7 @@ function Header() {
         ))}
       </nav>
       <Call />
+      <Dial />
     </header>
   );
 }

@@ -1,4 +1,4 @@
-/** Places and offices, who gets it once the text is edited, and long or odd text that must never be lost. */
+/** Places and offices, what's left out, who gets it once the text is edited, and long or odd text that must never be lost. */
 import { contactsFor, islandFor, messageOf, placesIn, PRODUCTS, searchProducts, sheetFor, sideFor } from "./load.mjs";
 
 /** An island's region is part of its address. A region alone means every island in it. */
@@ -43,6 +43,32 @@ export function placeTest() {
     if (sideFor(undefined, text) !== "foremost") say(text, `goes to ${sideFor(undefined, text)}`);
   }
   console.log(`places, offices and edits: ${wrong} wrong`);
+  return wrong;
+}
+
+/** What each way of leaving something out must keep off the rows, and which kinds "vs" must show. */
+const OUT = ["skip whole milk", "leave out whole milk", "milk leave out whole", "milk, leave out whole milk", "hold the whole milk", "hold whole milk", "milk hold the whole", "milk minus whole", "minus whole milk", "no whole milk", "milk no whole", "milk without whole"];
+export function outTest() {
+  let wrong = 0;
+  const say = (typed, why) => {
+    wrong += 1;
+    console.log(`✗ ${typed}: ${why}`);
+  };
+  const ids = (typed) => [...searchProducts(typed).items, ...searchProducts(typed).close].map((p) => p.id);
+  for (const typed of OUT) if (ids(typed).join(" ") !== "milk-lowfat-quart milk-lowfat-gallon milk-lowfat-250") say(typed, `shows ${ids(typed).join(" ") || "nothing"}`);
+  for (const p of PRODUCTS) for (const how of ["skip", "leave out", "minus", "hold the", "no"]) {
+    const typed = `${how} ${p.full ?? p.name}`;
+    if (ids(typed).includes(p.id)) say(typed, `${p.id} is still a row`);
+  }
+  for (const typed of ["coffee no sugar", "sugar-free coffee", "ice cream no chocolate"]) if (ids(typed).length > 0 || sideFor(undefined, typed) !== "foremost") say(typed, `shows ${ids(typed)}, goes to ${sideFor(undefined, typed)}`);
+  if (ids("ice cream no strawberry").length !== 6 || sideFor(undefined, "ice cream no strawberry") !== "foremost") say("ice cream no strawberry", "should show the other six");
+  for (const typed of ["fountain vs cans", "fountain against cans", "fountain or cans", "fountain and cans"]) {
+    const rows = ids(typed);
+    if (!rows.includes("coke-fountain") || !rows.includes("coke-cans") || sideFor(undefined, typed) !== "coke") say(typed, "should show both kinds");
+  }
+  for (const typed of ["coke zero sugar packaged", "coke zero cans", "coke zero bottles", "coke zero ready to drink"]) if (ids(typed)[0] !== "coke-zero-packaged") say(typed, `${ids(typed)[0]} is first`);
+  if (!searchProducts("chamoorita").cow || !searchProducts("ebeye coke").far) say("chamoorita, ebeye", "not read");
+  console.log(`left out, compared and packaged: ${wrong} wrong`);
   return wrong;
 }
 

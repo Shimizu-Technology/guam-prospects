@@ -182,6 +182,8 @@
   "group": "coffee",
   "name": "Super Coffee Protein+",
   "pack": "25 g protein, 1 g sugar",
+  "flavors": "Mocha Latte, Vanilla Latte, Caffé Latte",
+  "also": "mocha vanilla caffe latte",
   "cut": "super-protein",
   "tall": 62,
   "tint": "#a8745a",

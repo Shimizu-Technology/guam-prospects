@@ -22,14 +22,14 @@ const KNEE_FLIP = [-0.3901, -0.8865, -0.7838, 0.5937, 108.8953, 69.6868];
 const KNEE_UP = [0.5002, 0.6909, -1.0051, 0.4628, 72.9289, -7.4521];
 const SHOULDER = [-0.5305, 0.8757, -1.0131, -0.5574, 117.1462, 31.1785];
 const PLACES: Record<string, Place> = {
-  guam: { shape: "cheek", ratio: 1.3, at: [50, 58], m: [75, 32.6, 19], d: [42, 42.5, 8.8] },
+  guam: { shape: "cheek", ratio: 1.3, at: [50, 58], m: [79, 31.4, 18.5], d: [42, 42.5, 8.8] },
   saipan: { shape: "cheek", ratio: 1.2, at: [48, 54], m: [75, 1.2, 22.5], d: [55, 3, 9.6] },
   tinian: { shape: "shoulder", turn: 180, ratio: 1.15, at: [50, 62], m: [52, 0.6, 20], d: [45.8, 7, 8.4] },
   rota: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [29.5, 0.8, 18.5], d: [36, 1.5, 8.6] },
-  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.35, at: [52, 58], m: [5, 62.2, 20.5], d: [3, 86.5, 9.4] },
-  yap: { shape: "cheek", flip: true, ratio: 1.3, at: [52, 58], m: [6, 71.4, 16.5], d: [17, 87.6, 7.4] },
-  chuuk: { shape: "shoulder", ratio: 1.3, at: [48, 38], m: [3.2, 79.25, 20], d: [31, 85, 9] },
-  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.35, at: [52, 50], m: [6, 88.5, 23.5], d: [44, 82, 11.5] },
+  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.35, at: [52, 58], m: [4, 62.6, 18.6], d: [3, 86.5, 9.4] },
+  yap: { shape: "cheek", flip: true, ratio: 1.3, at: [52, 58], m: [5, 71.2, 15], d: [17, 87.6, 7.4] },
+  chuuk: { shape: "shoulder", ratio: 1.3, at: [48, 38], m: [3, 79, 18], d: [31, 85, 9] },
+  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.35, at: [52, 50], m: [4, 88.6, 21.4], d: [44, 82, 11.5] },
   kosrae: { shape: "cheek", turn: 90, ratio: 1.2, at: [48.5, 46], m: [72, 61.8, 23], d: [90, 65.5, 8.9] },
   majuro: { shape: "shoulder", flip: true, ratio: 1.15, at: [50, 38], m: [74.5, 49.5, 24], d: [87, 22, 11] },
 };
@@ -77,7 +77,7 @@ function Grown({ island, from, after, onClose }: { island: Island; from?: DOMRec
           { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
           { transform: "none" },
         ],
-        { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
+        { duration: 300, easing: "cubic-bezier(0.32, 0.72, 0, 1)" },
       );
     }
   }, [island.id, from]);
