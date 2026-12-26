@@ -11,7 +11,7 @@ const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
 const { find, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
-const { formFor, messageFor, addOffer, takeOff, bringBack, backToFirst } = await load("draft.ts");
+const { formFor, messageFor, addOffer, takeOff, typeWords, bringBack, backToFirst } = await load("draft.ts");
 const { orderClock } = await load("order-clock.ts");
 const { pages, custom } = await load("menu.ts");
 
@@ -758,9 +758,10 @@ function agrees(form, where) {
 
 test("Preview holds only what the form shows, after every order of tap, change, Remove, type and Put back", () => {
   const steps = {
-    remove: (about, draft, form) => (form.off || !form.item ? draft : takeOff(draft, form)),
+    remove: (about, draft, form) => (form.off || !form.item ? draft : takeOff(about, draft, form)),
     back: (about, draft, form) => (form.off ? bringBack(draft, form) : draft),
-    type: (about, draft) => ({ ...draft, words: "no thanks, just ensaymada" }),
+    type: (about, draft, form) => typeWords(about, draft, form, "no thanks, just ensaymada", now),
+    around: (about, draft, form) => typeWords(about, draft, form, `Hi, ${form.words} I need 20.`, now),
     day: (about, draft, form) => (form.fields.day === undefined ? draft : { ...draft, day: "tomorrow at 7", dayAt: now }),
     size: (about, draft, form) => (form.fields.size === undefined ? draft : { ...draft, size: SIZES[0].name }),
     flavor: (about, draft, form) => (form.fields.flavor === undefined ? draft : { ...draft, flavor: "Guava" }),
@@ -807,8 +808,39 @@ test("Preview holds only what the form shows, after every order of tap, change, 
       assert.equal(formFor(about, after(about, "add", "remove"), now).words, "");
       assert.equal(formFor(about, after(about, "add", "remove", "back"), now).words, added);
     }
+    // Written around, ours still leaves and theirs stays. Changed, it's theirs.
+    assert.equal(formFor(about, after(about, "around", "remove"), now).words, "Hi, I need 20.");
+    assert.equal(formFor(about, after(about, "around", "remove", "back"), now).words, `Hi, ${ours} I need 20.`);
+    const opened = formFor(about, {}, now);
+    // One key at a time, in front and behind, with and without a question added by a tap.
+    for (const start of [{}, after(about, "add")]) for (const gap of [" ", "\n"]) {
+      let draft = start;
+      const key = (text) => (draft = typeWords(about, draft, formFor(about, draft, now), text, now));
+      const box = () => formFor(about, draft, now).words;
+      const line = () => box().replace(/\n/g, " ");
+      const all = box();
+      for (const letter of [..."Hi, for our cafe.".split(""), gap].reverse()) key(letter + box());
+      for (const letter of [gap, ..."Please call Monday."]) key(box() + letter);
+      const full = box();
+      assert.equal(full, `Hi, for our cafe.${gap}${all}${gap}Please call Monday.`);
+      draft = takeOff(about, draft, formFor(about, draft, now));
+      assert.equal(line(), "Hi, for our cafe. Please call Monday.");
+      assert.ok(!messageFor(formFor(about, draft, now), WHO).includes(ours));
+      const taken = draft;
+      draft = bringBack(draft, formFor(about, draft, now));
+      assert.equal(box(), full);
+      // And again, the same way.
+      draft = takeOff(about, draft, formFor(about, draft, now));
+      assert.equal(box(), formFor(about, taken, now).words);
+      // More typed while it's off stays, and ours isn't put back over it.
+      key(`${box()} Thanks.`);
+      draft = bringBack(draft, formFor(about, draft, now));
+      assert.equal(line(), "Hi, for our cafe. Please call Monday. Thanks.");
+    }
+    const changed = typeWords(about, {}, opened, ours.replace("?", " for 20?"), now);
+    assert.equal(formFor(about, takeOff(about, changed, formFor(about, changed, now)), now).words, ours.replace("?", " for 20?"));
     const same = { words: ours };
-    assert.equal(formFor(about, takeOff(same, formFor(about, same, now)), now).words, ours);
+    assert.equal(formFor(about, takeOff(about, same, formFor(about, same, now)), now).words, ours);
   }
 });
 
@@ -818,7 +850,7 @@ test("typing never swaps an item, a field or an address", () => {
   const starts = [item("Pullman White"), item("Glazed"), item("Carrot Cake"), custom, item("Pecan Pie")].map((it) => ({ kind: "item", item: it })).concat([aboutSize(SIZES[2]), { kind: "item", item: item("Carrot Cake"), typed: "carrot for 20" }, { kind: "search", words: "do you open sunday", page: "cakes" }, { kind: "supply" }]);
   for (const about of starts) {
     const opened = {};
-    const removed = formFor(about, opened, now).item ? takeOff(opened, formFor(about, opened, now)) : null;
+    const removed = formFor(about, opened, now).item ? takeOff(about, opened, formFor(about, opened, now)) : null;
     const back = removed && bringBack(removed, formFor(about, removed, now));
     const mixed = removed && "flavor" in formFor(about, removed, now).fields ? bringBack({ ...removed, flavor: "Guava" }, formFor(about, { ...removed, flavor: "Guava" }, now)) : null;
     for (const [name, draft] of Object.entries({ opened, removed, back, mixed })) {
@@ -832,7 +864,7 @@ test("typing never swaps an item, a field or an address", () => {
   }
   // Words that belong at the other address get an offer, and the tap does it.
   const carrot = { kind: "item", item: item("Carrot Cake") };
-  const off = { ...takeOff({}, formFor(carrot, {}, now)), words: "do you have rye bread" };
+  const off = { ...takeOff(carrot, {}, formFor(carrot, {}, now)), words: "do you have rye bread" };
   const form = formFor(carrot, off, now);
   assert.deepEqual([form.about.to, form.elsewhere], ["cakeorders@crownbakeryguam.com", "info@crownbakeryguam.com"]);
   const moved = formFor(carrot, { ...off, to: form.elsewhere }, now);
@@ -876,7 +908,7 @@ test("Remove reads the cake from their words before it calls it custom", () => {
   const about = { kind: "item", item: item("Carrot Cake"), typed: "carrot cake for 20 saturday" };
   const draft = { day: "Thursday", dayAt: now, size: SIZES[1].name };
   const before = formFor(about, draft, now);
-  const after = formFor(about, takeOff(draft, before), now);
+  const after = formFor(about, takeOff(about, draft, before), now);
   const rules = (form) => form.notes.map(plain).filter((line) => !/We read/.test(line)).join(" ");
   assert.match(rules(before), /3 days/);
   assert.match(rules(after), /3 days/);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
-import { addOffer, backToFirst, bringBack, formFor, messageFor, takeOff, type Draft } from "./draft";
+import { addOffer, backToFirst, bringBack, formFor, messageFor, takeOff, typeWords, type Draft } from "./draft";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -139,7 +139,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
                   <dt>{asked.kind === "item" && asked.closest && asked.typed ? "Closest item" : "Item"}</dt>
                   <dd>{item}</dd>
                   <dd>
-                    <button type="button" className="kit-remove" onClick={() => change(takeOff(draft, form))} aria-label={`Remove ${item} from the message`}>
+                    <button type="button" className="kit-remove" onClick={() => change(takeOff(asking, draft, form))} aria-label={`Remove ${item} from the message`}>
                       Remove
                     </button>
                   </dd>
@@ -179,7 +179,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           </div>
           <label className="kit-field">
             <span>Your question</span>
-            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit({ words: e.target.value, since: now })} />
+            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(asking, draft, form, e.target.value, now))} />
           </label>
           {elsewhere && (
             <button type="button" className="kit-suggest" onClick={() => change({ ...draft, to: elsewhere })}>

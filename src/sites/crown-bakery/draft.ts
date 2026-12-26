@@ -2,6 +2,11 @@ import type { OrderClock } from "./order-clock";
 import { belongsTo, cautions, dayRead, message, picked, putBack, question, withoutItem, type Answers, type Question } from "./question";
 import type { Asking } from "./state";
 
+interface Ours {
+  text: string;
+  at: number;
+}
+
 /** What they've filled in on a sheet. Nothing here is ever filled in for them. */
 export interface Draft {
   words?: string;
@@ -18,10 +23,10 @@ export interface Draft {
   own?: boolean;
   /** The other address, once they've tapped it. */
   to?: string;
-  /** Our questions they added with a tap. A buyer can type the same words. */
-  added?: string[];
+  /** Our own questions in the box and where each one starts. They're followed by place, because a buyer can type the same words. */
+  ours?: Ours[];
   /** What Remove took out of the box with the item, and what it left. */
-  cut?: { before: string; after: string };
+  cut?: { before: string; after: string; ours: Ours[] };
   /** When they last changed the question, to tell whether 2 pm or closing has gone by since. */
   since?: OrderClock;
 }
@@ -83,7 +88,8 @@ export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: O
     first: !off && draft.own && again ? tapped : null,
     elsewhere: other === about.to ? null : other,
     words,
-    offers: about.offers.filter((offer) => !words.includes(offer)),
+    // The plain question the sheet opened with is offered again once it's out of the box.
+    offers: [...(off || startsWithTheirs(asking) ? [] : [about.text]), ...about.offers].filter((offer) => !words.includes(offer)),
     fields,
     notes: [...(reading ? [reading] : []), ...cautions(asked, now, shown)],
   };
@@ -92,28 +98,47 @@ export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: O
 /** The message as Preview shows it. */
 export const messageFor = ({ about, asked, words, fields }: Form, who: { name: string; reply: string }) => message(about, { question: words, ...fields, ...(asked.kind === "size" && { size: "" }), ...who });
 
-/** Their text without the questions of ours that they added at the end. */
-function withoutOurs(words: string, added: string[]): string {
-  const ours = added.find((one) => words === one || words.endsWith(`\n${one}`));
-  return ours ? withoutOurs(words.slice(0, -ours.length).trimEnd(), added) : words;
+/** Where our questions are now. A sheet opens with one when they typed nothing first. */
+const oursIn = (asking: Asking, draft: Draft, { words }: Form): Ours[] => draft.ours ?? (draft.words === undefined && !startsWithTheirs(asking) && words ? [{ text: words, at: 0 }] : []);
+
+/** Where a question of ours is after they edit the box. Once they change its own words it's theirs. */
+function follow(before: string, after: string, { text, at }: Ours): Ours[] {
+  let same = 0;
+  while (same < before.length && same < after.length && before[same] === after[same]) same++;
+  if (same >= at + text.length) return [{ text, at }];
+  let tail = 0;
+  while (tail < before.length && tail < after.length && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  const moved = at + after.length - before.length;
+  if (before.length - tail <= at && after.startsWith(text, moved)) return [{ text, at: moved }];
+  // Pasted over with more on both sides: it's still ours when it's there once.
+  const only = after.indexOf(text);
+  return only >= 0 && only === after.lastIndexOf(text) ? [{ text, at: only }] : [];
 }
+
+/** What they typed in the box. */
+export const typeWords = (asking: Asking, draft: Draft, form: Form, words: string, now: OrderClock): Draft => ({ ...draft, words, since: now, ours: oursIn(asking, draft, form).flatMap((one) => follow(form.words, words, one)) });
 
 /** One of our questions, added under what's in the box. */
-export function addOffer(asking: Asking, draft: Draft, { words }: Form, offer: string, now: OrderClock): Draft {
-  const opening = draft.words === undefined && !startsWithTheirs(asking) ? [words] : [];
-  return { ...draft, words: [words.trimEnd(), offer].filter(Boolean).join("\n"), since: now, added: [...(draft.added ?? []), ...opening, offer] };
+export function addOffer(asking: Asking, draft: Draft, form: Form, offer: string, now: OrderClock): Draft {
+  const words = [form.words.trimEnd(), offer].filter(Boolean).join("\n");
+  return { ...draft, words, since: now, ours: [...oursIn(asking, draft, form), { text: offer, at: words.length - offer.length }] };
 }
 
-/** Our own questions say "this", so they leave with the item, and come back with it if nothing changed. Their words never leave, even when they're the same. */
-export function takeOff(draft: Draft, { words }: Form): Draft {
+/** Our own questions say "this", so they leave with the item wherever they are, and come back with it if nothing changed. Their words never leave, even when they're the same. */
+export function takeOff(asking: Asking, draft: Draft, form: Form): Draft {
   if (draft.words === undefined) return { ...draft, off: true, own: false };
-  const left = withoutOurs(words, draft.added ?? []);
-  return { ...draft, off: true, own: false, words: left, cut: { before: words, after: left } };
+  const ours = oursIn(asking, draft, form);
+  const after = [...ours].sort((a, b) => b.at - a.at).reduce((text, one) => {
+    const [head, tail] = [text.slice(0, one.at), text.slice(one.at + one.text.length)];
+    const gap = head.trim() && tail.trim() ? (/\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ") : "";
+    return head.trimEnd() + gap + tail.trimStart();
+  }, form.words);
+  return { ...draft, off: true, own: false, words: after, ours: [], cut: { before: form.words, after, ours } };
 }
 export function bringBack(draft: Draft, { words }: Form): Draft {
   const { cut, flavor } = draft;
   const own = !!flavor?.trim();
-  return { ...draft, off: false, own, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut?.after === words && { words: cut.before }) };
+  return { ...draft, off: false, own, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut?.after === words && { words: cut.before, ours: cut.ours }) };
 }
 /** Their own flavor out, and the item they tapped first in its place. */
 export function backToFirst(draft: Draft): Draft {
