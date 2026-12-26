@@ -391,6 +391,109 @@ got any new flavors this month
 chai for 50 guests saturday
 passion fruit syrup and jasmine tea combo for bubble tea shop
 `.trim().split("\n");
+/** A hundred orders the way people text. 43 of them were held back the first time, over everyday words the kit hadn't heard. */
+const TEXTED = `
+hey its rosa from the bakery can u put me down for 2 boxes earl grey this week
+omg we sold every single matcha latte yesterday need 2 more matcha
+hiii do u guys still have the java chip powder
+my auntie is throwing a bridal shower and wants thai tea for 80
+good am po, pabili ng vanilla syrup 3 bottles
+running super low on super crema can someone drop off a case
+can i swing by after work and grab a jug of the strawberry banana
+yo need caramel syrup like yesterday lol
+its our grand opening next friday!! kona, taro and red velvet pls
+same as usual, 4 bags black label ground
+would u be able to squeeze us in for a delivery tmrw, just 1 case hazelnut syrup
+hello maam how much po ang taro powder per bag
+we got a big group of japanese tourists coming in, need more sencha
+is the honeydew one any good for bubble tea?
+heyy quick question whats in the tiger spice chai
+pls send 2 dek and 3 gran espresso to the usual address
+trying to put together a new drink menu, thinking pistachio and toffee frappe
+my boss wants to know if you have sugar free vanilla in the big bottle
+can we do half case of peach syrup or is that not a thing
+just wondering if the peanut butter powder is back in stock
+our little coffee truck in Mangilao needs cups with our logo asap
+daughters cotillion is in june, want pink napkins with her name printed
+do these tumblers come with lids and how many in a box
+hoping to get 500 java jackets printed before the christmas rush
+the ice machine at our bar is acting up again can someone look at it today
+rancilio is making a funny noise when it steams, been like that since monday
+whats a good starter espresso machine for a mom n pop place
+who do i talk to about getting a robot coupe blender
+turbo chef screen is frozen, tried turning it off and on
+thank you so much for last time! need another 2 boxes of chamomile citrus
+aight bet, 3 watermelon syrup and 1 blueberry
+im at the shop now need raspberry syrup do you have any on the shelf
+could you hook us up with some french roast samples
+we do about 200 lattes a day, how much gran espresso should i order
+getting ready for liberation day, 6 mango lotus and 6 strawberry lotus
+kiddos love the cotton candy frappe so 2 more bags please
+wats the cheapest coffee u got by the 5 lb bag
+hi this is ben with the hotel, reorder jasmine and english breakfast for the rooms
+need hot cocoa for a camp out, around 50 scouts
+u got white peach? if so ill take 4
+hey can i get 2 of the chai and 1 of the red velvet for pickup friday
+we finally opened yay! need more vanilla syrup already
+this is mark at the golf club, 5 boxes tropical green iced tea pls
+sup, got any toffee coffee frappe left
+gonna need like 3 honeydew and 3 taro by the weekend
+do u guys do logo cups for small orders, theres only 2 of us lol
+my daughter drank the thai tea at my friends place and wont stop talking about it, how do i buy some
+pls add 1 wild berry hibiscus to my order thx
+customers keep asking for hazelnut so give us 6 bottles
+want to surprise my wife with that kona mocha for our anniversary
+wassup, need a price on 10 cases super crema
+could i maybe get the peach syrup and the mango one too
+hi good afternoon, our store in Dededo is out of caramel sauce, how fast can you bring some
+u know the matcha from japan, the 1kg one, need 3
+whats good for a kids smoothie bar? strawberry banana?
+our espresso machine started leaking this morning and we open at 6 tmrw help
+finally ready to order the printed napkins we talked about
+new here, how do i open an account and order lavazza
+need 40 lbs of colombian for the retreat
+hi po, magkano po ang isang case ng java chip
+if its not too much trouble 2 jugs strawberry lotus
+lets do 4 pistachio 4 red velvet 4 tart culture
+sooo excited for the new menu, sending over the list: taro, matcha, chai
+whichever caramel is cheapest, 3 bottles
+any chance you have coconut syrup in stock rn
+my mom swears by your earl grey, 2 boxes please
+planning a tea party for my 6 year old, chamomile and jasmine maybe
+we go thru about 5 cases of vanilla syrup a month whats the best price
+wanna try the blueberry syrup in our lemonade, just one bottle
+hey boss, 2 cs filtro classico deliver to Harmon warehouse
+dunno which one, strong dark coffee for drip
+black label whole bean this time not ground
+hook me up with some whey protein, chocolate if u got it
+could someone call me back about a fridge repair at our Yona store
+the blender blade is dull, u guys sell robot coupe parts?
+4 watermelon, 4 white peach, 4 passion fruit n thats it
+yep same order as last month plus 1 mojito mint
+for our lil cafe: hot cocoa, belgian hot chocolate, marshmallows
+hafa! need tumblers w our school mascot on it before graduation
+is anyone there today? need to grab decaf before noon
+morning! we burned through the matcha faster than expected so 3 more pls
+yall got tropical passion tea in the big pouches? hotel breakfast thing
+im making tiramisu for a wedding, which espresso would u use
+hey its kiko, usual two cases vanilla and throw in a caramel
+gotta feed 150 at the fiesta, iced tea and what else do u suggest
+need honeydew frappe powder like asap we're completely out
+the brown sugar cinnamon syrup is amazing, 4 more bottles
+could u set aside 2 bags kona for me ill come thursday
+for the soccer moms fundraiser we want hot cocoa and cups with the team name
+how r u, im opening a boba stand in tumon, need taro thai tea matcha to begin
+what do ppl usually put in a java chip frappe
+hows it going! price check on lavazza super crema
+sencha please, enough for a month at a small restaurant
+got a sweet tooth customer base lol so white chocolate and dark chocolate sauce
+one bottle macadamia, one bottle coconut, will pay cash
+we need somebody to install the new egro before the hotel opens
+my grandpa only drinks decaf so whatever decaf u have
+sending my cousin to pick up 3 raspberry and 3 blueberry syrups at noon
+kindly advise availability of 10 cases mighty leaf earl grey
+trying strawberry lotus for the first time, whats the smallest size
+`.trim().split("\n");
 /** The kit's own lists, with X for a listed item. */
 const kitList = (name: string): string[] => [...(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\n\\];`).exec(kitCheck)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!);
 const SIX = ["taro", "super crema", "java chip", "vanilla syrup", "earl grey", "100% crushed mango"];
@@ -670,9 +773,14 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
   };
   for (const q of REMARKS) if (shows(q).length > 0) note(q, `shows ${shows(q)[0]}`);
   for (const q of PLAINLY) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
+  const texted = TEXTED.filter((q) => find(q).unsure);
+  if (texted.length > TEXTED.length / 10) note(`${texted.length} of ${TEXTED.length}`, `are held back: ${texted.map((q) => `${q} [${find(q).unsure!.join()}]`).join(" | ")}`);
   // Where to leave an order is part of it.
   const NOTE = "5 cases taro, 2 cases vanilla syrup";
   for (const q of [LONG, `${NOTE}, call when you are here, the front is locked`, `${NOTE}, leave it at the back door`, `${NOTE}. Ring the bell at the side gate`, `${NOTE}, loading dock is at the back of the building`, `${NOTE}, guard will open the gate`]) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
+  // A symbol or Japanese beside the name says no as well as English does.
+  for (const item of SIX) for (const no of ["👎", "❌", "なし", " なし", "いらない", " 抜き", "は不要です"]) if (shows(`${item}${no}`).some((name) => name.includes(item))) note(`${item}${no}`, "shows the one they turned down");
+  for (const q of ["taro 抹茶", "taro 2ケースください", "super crema ありますか"]) if (find(q).unsure) note(q, "is held back");
   const [refusals, plain] = [kitList("NOT_PLAIN"), kitList("PLAIN")];
   if (refusals.length < 150 || plain.length < 25) note("scripts/plain-check.mjs", "can't be read");
   for (const item of SIX) {

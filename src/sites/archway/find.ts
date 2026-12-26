@@ -827,14 +827,29 @@ const SAYABLE = new Set(
   ].flatMap((w) => [w, single(w)]),
 );
 /** These say something about a thing as easily as they name one: "taro is history", "return the taro". */
-for (const w of words("history return returns refund refunds exchange used second double spare")) SAYABLE.delete(w);
+for (const w of words("history return returns refund refunds exchange used second double spare lease leasing")) SAYABLE.delete(w);
 /** Plain only of a machine: "the grinder is dead" asks for a repair, and "the java chip is dead to us" doesn't. */
-const ABOUT_MACHINES = new Set([...SERVICE, ...FAULTS, ...words("used second double spare clean yesterday screen touch says bottom top emergency preventive coup f breaker breakers circuit fuse past degrees temperature gauge display button buttons hose valve pedal squeal squeals squeaking vibrating vibrates")]);
+const ABOUT_MACHINES = new Set([...SERVICE, ...FAULTS, ...words("used second double spare lease leasing clean yesterday screen touch says bottom top emergency preventive coup f breaker breakers circuit fuse past degrees temperature gauge display button buttons hose valve pedal squeal squeals squeaking vibrating vibrates funny been dull like")]);
 /** Plain only when the sentence was read as what someone can't have. */
 const ABOUT_DIET = words("no not non without any contain contains containing free allergy allergies allergic allergen intolerant intolerance sensitive sensitivity celiac safe avoid ok okay anything something added");
 
 /** One slip away from a name here: "lavaza", "taroo". A word people really use is never that. */
 const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !FILLER.has(word) && !BREAKS.has(word) && ITEM_WORDS.some((w) => w[0] === word[0] && slips(word, w) === 1);
+
+/** How people text. None of these says anything about the thing itself. */
+const CHAT = words("omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability");
+/** Safe whole, though a word in them isn't. */
+const CHATTY = [
+  /\b(?:it['’]?s|this is|i['’]?m) \p{L}+ (?=(?:from|with|at|over at)\b)|^(?:hi|hey|hello) (?:it['’]?s|this is) \p{L}+(?=,)/giu,
+  /\bput (?:me|us) down for\b|\bput(?:ting)? together\b|\b(?:can|could|will) (?:someone|somebody|you|u) drop (?:it |them )?off\b/gi,
+  /\bhook (?:me|us) up\b|\bcall (?:me|us) back\b|\bhow fast\b|\bhow(?:['’]?s| is) it going\b|\bset aside (?=\d)|\bswears? by\b|\bgo(?:es|ing)? thr(?:u|ough) (?=(?:about |around )?\d)|\bturn(?:ed|ing) (?:it )?off and on\b/gi,
+  /\b(?:running|getting) (?:\w+ )?low (?=on\b)|\bafter work\b|\boff and on\b/gi,
+  /\b(?:do|does|are) (?:you|u|ya|y['’]?all) (?:guys )?still (?=have|carry|sell|stock|got|get)\b/gi,
+  /\b(?:at|by|to|in|through) (?:the |our )?(?:front|back|side|rear)\b/gi,
+];
+
+/** The drinks here, amounts, and please. */
+const ASKED_IN_JAPANESE = /抹茶|珈琲|コーヒー|紅茶|緑茶|お茶|煎茶|チャイ|タロ|シロップ|バニラ|キャラメル|ココア|パウダー|スムージー|マンゴー|ください|下さい|お願いします|おねがいします|ありますか|欲しい(?:です)?|ほしい(?:です)?|注文(?:したい(?:です)?)?|値段|価格|いくら(?:ですか)?|在庫|配達|ケース|グラム|キロ|[個箱袋本杯をとのがはー、。]/gu;
 
 /** The words of a search that aren't plain searching or ordering, part by part. */
 function doubtful(query: string): string[] {
@@ -843,22 +858,44 @@ function doubtful(query: string): string[] {
     const heard = read(part).all;
     // "Taro 0" and "0 taro".
     if (/(?:^|\s)0(?=\s|$)/.test(part)) return ["0"];
+    // The kit's word list is Latin letters. Japanese that isn't plain asking may be a "no": "taro なし".
+    const japanese = part.replace(ASKED_IN_JAPANESE, "").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/u);
+    if (japanese) return [japanese[0]];
+    if (/\btake a hike\b/i.test(part)) return ["hike"];
     const item = heard.some((w) => kindOf(w) || hit(ITEM_WORDS, w, true));
     const machine = !heard.some((w) => FLAVOR_WORDS.has(w)) && (makerIn(heard) !== undefined || heard.some((w) => MACHINES.has(w) || PARTS.has(w) || SERVICE.has(w)));
     const diet = dietRequest(part, { names: NAMES.filter((name) => part.toLowerCase().includes(name.toLowerCase())), isFood: (w) => FLAVOR_WORDS.has(w) || LABEL_WORDS.has(w) }) !== null || heard.some((w) => w in DIET || LESS_SUGAR.has(w));
     const faulty = machine && FAULT.test(part);
-    const knows = (word: string) => (machine && ABOUT_MACHINES.has(word)) || (faulty && (BREAKS.has(word) || /^(?:up|down)$/.test(word))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || nearlyOurs(word);
+    const typed = new Set(part.toLowerCase().match(/[a-z]+/g));
+    const knows = (word: string) => CHAT.has(word) || (machine && ABOUT_MACHINES.has(word)) || (faulty && (BREAKS.has(word) || word === "up" || (word === "down" && /\b(?:is|are|went|goes|been) down\b/i.test(part)))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || (typed.has(word) && nearlyOurs(word));
     const goods = heard.some((w) => GOODS.has(w) || PRINT.has(w));
     // Nothing here is 25 letters long, and trying every spelling of it would hold up the page.
-    const plain = part.replace(/[a-z]{25,}/gi, "qz").replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "").replace(/\b(?:leave (?:it|them|everything) )?(?:at|by|to|in|through) (?:the |our )?(?:front|back|side|rear)\b/gi, " ");
+    const said = part.replace(/[a-z]{25,}/gi, "qz").replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "").replace(/(\p{L})\1{2,}/gu, "$1");
     // A few strange words with an amount are an item that isn't listed. Without one they're a remark: "taro, meh".
-    return unsureWords(plain, knows, [plain], () => item || machine || goods || !/\d/.test(part));
+    // However many words are in its name, it's one item: "can you hold 3 cases of vanilla syrup" is said of any of them.
+    const one = said.replace(/\b100 ?%/g, " ").replace(/\p{L}+(?:\s+\p{L}+)+/gu, (run) =>
+      run.split(/\s+/).map((w) => (FLAVOR_WORDS.has(w.toLowerCase()) || FLAVOR_WORDS.has(single(w.toLowerCase())) || w.toLowerCase() in KINDS || /^(?:crushed|earl|grey|java|super|gran)$/i.test(w) ? "item" : w)).join(" ").replace(/\bitem(?: items?)+\b/g, "item"));
+    const plain = CHATTY.reduce((left, safe) => left.replace(safe, " "), one);
+    return unsureWords(plain, knows, [plain], () => item || machine || goods || !/\d/.test(part)).filter((word) => !(faulty && / makes?\b/.test(word)));
   });
+}
+
+const MAKER_NAMES = words("lavazza mountanos harney shangri mighty aiya mocafe cappuccine drsmoothie frozenbean pb2");
+/**
+ * Items named somewhere in a long, plain message: "pls send 2 dek and 3 gran espresso to the usual address".
+ * They're only ever "closest", and only when the search itself found nothing and no "no" was read in it.
+ */
+function named(query: string, { heading, leads, left = [], unread, partners = [] }: Found): Product[] {
+  if (query.trim().split(/\s+/).length < 5 || heading || unread || left.length > 0 || partners.length > 0 || leads.some((lead) => /machines|printing/.test(lead.to ?? ""))) return [];
+  const each = splitOrder(visible(query), { names: NAMES }).map((part) => read(part).all.filter((w) => kindOf(w) || FLAVOR_WORDS.has(w) || FLAVOR_WORDS.has(single(w)) || MAKER_NAMES.has(w) || (WEAK.has(w) && hit(ITEM_WORDS, w, true)) || (isSize(w) && /\d[a-z]/.test(w))));
+  const items = new Set(each.filter((list) => list.some((w) => !kindOf(w) && !isSize(w))).flatMap((list) => search(list.join(" ")).items));
+  return items.size > 0 && items.size < 13 && doubtful(query).length === 0 ? PRODUCTS.filter((p) => items.has(p)) : [];
 }
 
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(query: string, typed = query.trim()): Found {
-  const found = search(query, typed);
+  const first = search(query, typed);
+  const found = first.items.length + first.related.length > 0 ? first : { ...first, related: named(query, first) };
   const matched = found.items.length + found.related.length > 0 || (found.partners ?? []).length > 0 || found.leads.some((lead) => /machines|printing/.test(lead.to ?? "")) || (found.heading !== undefined && found.heading !== CANT_TELL);
   const unsure = matched && found.items.length < PRODUCTS.length ? doubtful(query) : [];
   return unsure.length > 0 ? { ...found, understood: false, unsure } : found;
