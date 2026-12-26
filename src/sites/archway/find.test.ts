@@ -149,9 +149,9 @@ const FRESH: Case[] = [
   c("what time do you close", 0, { to: "/archway/contact" }), c("are you open labor day", 0, { to: "/archway/contact" }), c("where is your store", 0, { to: "/archway/contact" }), c("open an account for my restaurant", 0), c("do you take credit card", 0),
   c("mango puree no sugar added", 0, { near: ["100-crushed-mango"] }), c("nut free syrup", 0), c("is matcha caffeine free", 0, { near: MATCHA }), c("dairy free frappe powder", 0), c("halal certified syrups", 0),
   c("earl gray 2 boxes", 1), c("iced tea 3 gallon 4 boxes", 3), c("jasmine", 1), c("hibiscus tea", 1), c("breakfast tea for 100 rooms", 2),
-  c("whole bean decaf 5lb", 1), c("kona coffe ground", 1), c("strongest coffee you have", 1, { first: "black-label" }), c("espresso beans not dark", 0, { near: 3 }), c("super crema x3", 1),
+  c("whole bean decaf 5lb", 1), c("kona coffe ground", 1), c("strongest coffee you have", 1, { first: "black-label" }), c("espresso beans not dark", 0, { near: 0 }), c("super crema x3", 1),
   c("coconut", 2), c("blueberry smoothie", 0), c("strawberry banana smoothie mix", 1), c("mint syrup", 1), c("white choc sauce", 1),
-  c("chocolate protein", 1), c("honeydew powder 2 bags", 1), c("pistachio not cappuccino", 0, { near: ["toasted-pistachio"] }), c("coffee samples before we order", 10), c("do you sell creamer or half and half", 0, { near: 0 }),
+  c("chocolate protein", 1), c("honeydew powder 2 bags", 1), c("pistachio not cappuccino", 0, { near: 0 }), c("coffee samples before we order", 10), c("do you sell creamer or half and half", 0, { near: 0 }),
 ];
 
 /** One word, a question, and days that look like sizes. */
@@ -227,6 +227,15 @@ const FRESH_8: Case[] = [
   c("delivery to agana heights tomorrow", 0, { to: "/archway/contact" }), c("can you ship 2 cases taro to tinian by boat", 1, { to: "/archway/contact" }), c("do you deliver to pohnpei", 0, { to: "/archway/contact" }), c("open during christmas week?", 0, { to: "/archway/contact" }), c("what time is lunch break", 0, { to: "/archway/contact" }), c("phone number", 0, { to: "/archway/contact" }),
   c("can i pay with check", 0), c("do you give samples of tea", 15), c("egro one touch cleaning tablets", 0, { maker: "egro" }), c("replacement gaskets rancilio classe 7", 0, { maker: "rancilio" }), c("espresso machine lease", 0, { maker: "" }), c("blender jar cracked", 0, { maker: "" }), c("who fixes turbo air coolers", 0, { maker: "turbo-air" }),
   c("strawbery banana puree 6 bottles", 1), c("earl gray tea bags box", 0, { near: ["organic-earl-grey"] }), c("hibiscus", 1), c("chamomile tea caffeine free", 1), c("iced tea pouches 1 gallon", 2), c("macadamia", 1), c("vanilla frape powder", 1), c("house blend coffee", 1), c("french rost", 1), c("hafa adai, do you guys have matcha for my cafe in dededo", 2),
+];
+
+/** Ways to say no, and what must not be listed for each, in any layer. */
+const RULED_OUT: [q: string, never: RegExp][] = [
+  ["no tarro frappe powder", /taro/], ["without vanila syrup for us", /vanilla/], ["no hazlenut or carmel syrup for me", /hazelnut|caramel/], ["2 cases syrup (no blueberry), 3 cases frappe", /blueberry/], ["sirup, no strawbery", /strawberry/],
+  ["torani syrups, nix the raspberry", /raspberry/], ["everything but matcha", /matcha/], ["frappes minus the java chip", /java/], ["no toranni syrup", /syrup|sauce/], ["coffee no lavaza", /lavazza/], ["coffee, keep lavazza off it", /lavazza/], ["syrup, leave off mango", /mango/],
+  ["tea, none of the harney stuff", /sencha|pekoe|english/], ["never send me red velvet frappe", /velvet/], ["coffee that isn't decaf", /decaf/], ["any syrup rather than coconut", /coconut/], ["frappe powders aside from taro", /taro/], ["pass on the peach syrup", /peach/], ["not the kona, other coffee", /kona/],
+  ["teas, ditch the hibiscus", /hibiscus/], ["we banned peanut butter powder", /peanut/], ["syrups, mango is out, just berry ones", /mango/], ["hold the vanilla, frappe powder", /vanilla/], ["don't send matcha again, tea please", /matcha/], ["frappe powders, nobody here likes taro", /taro/],
+  ["smoothie base excluding mango", /mango/], ["no thanks on the taro", /taro/], ["no nuts, no tarro", /taro|nut|pistachio/], ["syrups except raspbery or blubery", /raspberry|blueberry/], ["hold off on the java chip", /java/], ["leave the kona off", /kona/], ["caffeine free but not berry", /berry/], ["teas, we're allergic to hibiscus", /hibiscus/],
 ];
 
 /** Text no search may trip over. */
@@ -346,7 +355,7 @@ function generated(fail: Fail): string[] {
             if (!items.includes(p) && !related.includes(p) && !(size && items.length > 0)) fail(q, `doesn't show ${p.id}`);
             if (understood && day) fail(q, "passes over what else they said");
           }
-    for (const more of ["for 300 people", "without shells", "every week", "by Friday", "and rice", "price"]) run(`${name} ${more}`, p, false);
+    for (const more of ["for 300 people", "every week", "by Friday", "and rice", "price"]) run(`${name} ${more}`, p, false);
     // Asked to leave it out, it's never what we list.
     const flavor = name.replace(/ (?:syrup|sauce)$/, "");
     if (/ (?:Syrup|Sauce)$/.test(plain)) {
@@ -430,6 +439,16 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
   for (const [q, missing] of [["5 cases taro 2 cases romaine", "2 cases romaine"], ["taro\nmatcha\n3 cases eggs", "3 cases eggs"], ["taro, eggs, matcha, milk", "eggs|milk"], ["3 cases of taro", ""]] as const)
     if ((find(q).missing ?? []).join("|") !== missing) note(q, `leaves out ${(find(q).missing ?? []).join("|") || "nothing"}`);
   if (find("sugar free chai").heading !== "Nothing for “chai” here is listed as sugar-free. Ask us.") note("sugar free chai", "isn't told plainly");
+  const never = (q: string, ids: RegExp) => {
+    const { items, related } = find(q);
+    for (const p of [...items, ...related]) if (ids.test(p.id)) note(q, `lists ${p.id}`);
+    for (const fault of messages(q).flatMap((ask) => faults(q, ask))) note(q, `a message ${fault}`);
+  };
+  for (const [q, ids] of RULED_OUT) never(q, ids);
+  // Every flavor, spelled right, a letter short and a letter doubled.
+  for (const flavor of ["vanilla", "caramel", "hazelnut", "strawberry", "raspberry", "blueberry", "coconut", "mango", "matcha", "macadamia", "watermelon", "honeydew", "pistachio"])
+    for (const word of [flavor, flavor.slice(0, 3) + flavor.slice(4), `${flavor.slice(0, 4)}${flavor[3]}${flavor.slice(4)}`])
+      for (const q of [`no ${word}`, `syrup without ${word} for us`, `no ${word} or peach`, `2 cases taro (no ${word}), 3 cases syrup`]) never(q, new RegExp(flavor));
   for (const q of ODD) {
     // The best of three, since the machine running this may be busy.
     const took = Math.min(

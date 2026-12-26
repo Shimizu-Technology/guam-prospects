@@ -1,4 +1,4 @@
-import { dietRequest } from "../../kit/diet";
+import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { askThis, makerId, type Ask } from "./ask";
 import { MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
@@ -247,7 +247,7 @@ const TOPICS = words(
 
 /** Said along with the thing, not the thing. */
 const FILLER = words(
-  "a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen stuff month months monthly weekly daily year yearly out small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free son daughter wife husband mom mother dad father kid child children baby friend",
+  "a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen stuff month months monthly weekly daily year yearly out small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free rush hurry worries sure son daughter wife husband mom mother dad father kid child children baby friend",
 );
 /** Fine to leave out when nothing says it: "hot tea" is tea. */
 const SOFT = words("hot fresh premium quality gourmet drink drinks beverage beverages mix commercial real authentic instock pure restock cafe style tasting fancy favorite popular organicc");
@@ -537,6 +537,19 @@ const LEAD_IN = /^([^:\d]{1,60}):\s*(?=\S)/;
 /** Only when it says nothing but that a list is coming: "Sizes for taro:" is part of the question. */
 const listing = (text: string) => text.replace(LEAD_IN, (lead, says: string) => (tidy(says).every((w) => FILLER.has(w) || BREAKS.has(w) || ORDERING.has(w) || POLITE.has(w) || /^(?:whole|full|list|following|items?)$/.test(w)) ? "" : lead));
 
+/** A "no" the diet words above already answer. */
+const NO_DIET = /\b(?:no|without|with no|zero|non|free of|free from)[- ]+(?:any |added )?(?:caffeine|sugar|fat|carbs?|calories|gmo)(?: added)?\b|\b(?:caffeine|gluten|dairy|lactose|soy|gmo|carb)[- ]free\b|\b(?:non|un)[- ]?(?:gmo|sweetened|dairy)\b/gi;
+
+/** Ways to say no that the kit's check doesn't list. */
+const REFUSED = /\b(?:nobody|no[- ]?one|pass on|hold (?:the|off)|(?:keep|leave|hold)\b.*\boff)\b/i;
+
+/** The flavors here that a word nobody spells that way was meant to be. */
+const misspelt = (word: string): string[] => {
+  if (word.length < 4 || known(word)) return [];
+  const close = closest(ITEM_WORDS, word);
+  return close.filter((w) => slips(word, w) === slips(word, close[0]!)).slice(0, 3);
+};
+
 /** What they typed, cut into its items. A part that only describes stays with the one before it. */
 function cut(lines: string): string[] {
   const parts: string[] = [];
@@ -638,7 +651,21 @@ export function find(query: string, typed = query.trim()): Found {
 
   // "syrup without coconut" must never list the coconut one.
   const naming = NAMES.filter((name) => raw.toLowerCase().includes(name.toLowerCase()));
-  const avoiding = dietRequest(raw, { names: naming }) ?? dietRequest(raw, { names: naming, isFood: (w) => w === "fruit" || (w !== "decaf" && FLAVOR_WORDS.has(w)) });
+  const isFood = (w: string) => w === "fruit" || (w !== "decaf" && FLAVOR_WORDS.has(w));
+  const asked = dietRequest(raw, { names: naming }) ?? dietRequest(raw, { names: naming, isFood });
+  // "No nuts, and no tarro": each part is read again with the flavors here, however they're spelled.
+  const ruled = raw.split(/[,.;:!?()]|\b(?:and|but|just|only|with)\b/i).flatMap((part) => {
+    const one = dietRequest(part, { names: naming, isFood: (w) => isFood(w) || misspelt(w).some(isFood) });
+    // "Whey protein dairy free" rules out dairy, not whey.
+    const freeOf = (w: string) => !/\bfree\b/i.test(part) || new RegExp(`\\b${w}\\w*[- ]free\\b`, "i").test(part);
+    return one?.kind === "avoid" ? one.foods.filter(freeOf).flatMap((w) => (isFood(w) ? [w] : [w, ...misspelt(w)])) : [];
+  });
+  const avoiding = asked ? { ...asked, foods: [...new Set([...asked.foods, ...ruled])] } : ruled.length > 0 ? { kind: "avoid" as const, foods: ruled } : null;
+  // Any other "no" is one we can't read, whatever it was meant to rule out. Nothing is listed then, so it's never the thing they said no to.
+  const unreadNo = raw.split(/[,.;:!?()]|\bbut\b/i).some((part) => {
+    const left = part.replace(NO_DIET, " ");
+    return (saysNo(left, NAMES) || REFUSED.test(left)) && !dietRequest(part, { names: naming, isFood: (w) => isFood(w) || misspelt(w).some(isFood) });
+  });
   const banned = (p: Product) => out(p) || (avoiding !== null && avoiding.foods.some((food) => hit(tokens(p).own, food, true) || (food === "chocolate" && hit(tokens(p).own, "mocha"))));
   /** Its own page lists the food they can't have, or says it's made around it. */
   const risky = (p: Product) => avoiding !== null && avoiding.foods.some((food) => p.warns.foods.includes(FOOD[food] ?? food) || (/nut|egg|soy|wheat/.test(food) && p.warns.facility !== undefined));
@@ -762,7 +789,7 @@ export function find(query: string, typed = query.trim()): Found {
   // Two amounts are two things, whatever else is said. Otherwise a list is one only when the whole of it finds nothing, or commas keep its parts apart.
   const counted = parts.filter((part) => COUNTED.test(part)).length > 1;
   const list = core.length > 1 && !goodsOnly && !machineOnly && !wholeTopic && !delivery && !use && (items.length === 0 || /[,;\n]/.test(lines));
-  if (parts.length > 1 && (counted || list)) {
+  if (parts.length > 1 && (counted || list) && !unreadNo) {
     const cannot = avoiding !== null || diets.length > 0 || facts.length > 0 || diabetic;
     const whole = order(parts, typed, {
       out: (p) => out(p) || banned(p) || (risky(p) && !byName(p)),
@@ -827,6 +854,13 @@ export function find(query: string, typed = query.trim()): Found {
   // Everything with the word in its name counts. The sugar free and decaf ones come last, unless that's what they asked for.
   if (!scope.some((w) => OTHERWISE.has(w))) items = [...items.filter((p) => !otherwise(p)), ...items.filter(otherwise)];
 
+  if (unreadNo) {
+    items = [];
+    related = [];
+    relatedTitle = undefined;
+    if (!machineOnly) leads.length = 0;
+  }
+
   if (delivery) leads.push(...deliveryLeads(raw, typed, all));
 
   const contactOnly = topical.length > 0 && topical.every(isContact);
@@ -850,6 +884,12 @@ export function find(query: string, typed = query.trim()): Found {
   const exact = items.filter(isNamed);
   if (exact.length > 0 && exact.length < items.length) items = [...exact, ...items.filter((p) => !exact.includes(p))];
 
+  // A page can still answer "why aren't you open Saturday". Otherwise it's a question for them.
+  if (unreadNo && !leads.some((lead) => lead.to)) {
+    leads.length = 0;
+    heading = CANT_TELL;
+  }
+
   // One search, one message.
   const sent = new Set<string>();
   const once = leads.filter((lead) => {
@@ -865,12 +905,12 @@ export function find(query: string, typed = query.trim()): Found {
     leads: once,
     understood: accounts(items),
     heading,
-    source: source && related.length === 0 && !once.some((lead) => lead.to),
+    source: source && !unreadNo && related.length === 0 && !once.some((lead) => lead.to),
     first: exact[0]?.layer ?? first,
     top: exact[0],
     relatedTitle,
     unlisted: core.length > 0 && !delivery && !wholeTopic && !machineOnly,
-    partners: items.length === 0 ? partners : [],
+    partners: items.length === 0 && !unreadNo ? partners : [],
     named: new Set([...items, ...related].filter((p) => isNamed(p) && sized.every((w) => sizeGrade(p, w) === 2))),
   };
 }

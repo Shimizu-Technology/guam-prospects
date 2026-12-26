@@ -9,6 +9,10 @@ let sender: { business: string; reply: string } | undefined;
 const drafts = new Map<string, { question: string; values: Record<string, string> }>();
 /** The messages whose item was taken off, kept the same way. */
 const takenOff = new Set<string>();
+/** The messages where our plain question is in the box because it opened with it, or they tapped Add. They can type the same words, and those are theirs. */
+const added = new Set<string>();
+/** What Remove took out of the box and what it left, so Put back restores it when nothing changed in between. */
+const cut = new Map<string, { before: string; after: string }>();
 /** What they tapped to get here, as the first row. */
 const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printing"]);
 
@@ -19,17 +23,17 @@ const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printi
 export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const { title, about, fields = [], hint, question, suggest, ours } = ask;
   const [key] = useState(() => JSON.stringify([title, about, question]));
-  const [draft, setDraft] = useState(() => drafts.get(key) ?? { question, values: {} });
+  const [draft, setDraft] = useState(() => {
+    if (!drafts.has(key) && !takenOff.has(key) && ours !== undefined && suggest === undefined) added.add(key);
+    return drafts.get(key) ?? { question, values: {} };
+  });
   const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
   const [reply, setReply] = useState(() => sender?.reply ?? "");
   const [preview, setPreview] = useState(false);
   // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.
   const [off, setOff] = useState(() => takenOff.has(key));
-  const takenOut = ours !== undefined && question === ours && draft.question === "";
   const picked = about[0] && PICKED.has(about[0][0]) ? about[0][1] : undefined;
   const rows = off ? [] : about;
-  // Ours is only offered back once they have taken it out with the item.
-  const offer = suggest ?? (takenOut ? ours : undefined);
   const message = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -46,7 +50,11 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     message.current?.focus({ preventScroll: true });
   }, [preview]);
 
+  /** Is the last line of the box our plain question, word for word? */
+  const endsWithOurs = (text: string) => ours !== undefined && (text === ours || text.endsWith(`\n${ours}`));
+
   function write(next: typeof draft) {
+    if (!endsWithOurs(next.question)) added.delete(key);
     setDraft(next);
     if (next.question === question && !Object.values(next.values).some(Boolean)) drafts.delete(key);
     else drafts.set(key, next);
@@ -56,12 +64,31 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     setOff(next);
     if (next) {
       takenOff.add(key);
-      // Our own question asks about that item, so it goes too. Their words never do.
-      const text = draft.question;
-      if (ours && (text === ours || text.endsWith(`\n${ours}`))) write({ ...draft, question: text.slice(0, -ours.length).trimEnd() });
-    } else takenOff.delete(key);
+      // Our own question asks about that item, so it goes too. Their words never do, even when they're the same.
+      const before = draft.question;
+      if (ours && added.has(key) && endsWithOurs(before)) {
+        const after = before.slice(0, -ours.length).trimEnd();
+        cut.set(key, { before, after });
+        write({ ...draft, question: after });
+      }
+    } else {
+      takenOff.delete(key);
+      const gone = cut.get(key);
+      if (gone?.after === draft.question) {
+        write({ ...draft, question: gone.before });
+        added.add(key);
+      }
+      cut.delete(key);
+    }
     // The button they tapped is gone, so carry on in the box.
     box.current?.focus();
+  }
+
+  /** Kept as they type, so Back before the preview doesn't lose it. */
+  function from(next: { business: string; reply: string }) {
+    setBusiness(next.business);
+    setReply(next.reply);
+    sender = next;
   }
 
   function submit(e: FormEvent) {
@@ -92,6 +119,8 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               onClick={() => {
                 drafts.delete(key);
                 takenOff.delete(key);
+                added.delete(key);
+                cut.delete(key);
                 // Past the message and the sheet, the way × leaves.
                 window.history.go(-2);
               }}
@@ -139,27 +168,28 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
             {hint && <small>{hint}</small>}
             <textarea ref={box} name="question" rows={3} required value={draft.question} onChange={(e) => write({ ...draft, question: e.target.value })} />
           </label>
-          {offer && !off && !draft.question.includes(offer) && (
+          {ours && !off && !draft.question.includes(ours) && (
             <button
               type="button"
               className="kit-suggest"
               onClick={() => {
-                write({ ...draft, question: [draft.question.trimEnd(), offer].filter(Boolean).join("\n") });
+                write({ ...draft, question: [draft.question.trimEnd(), ours].filter(Boolean).join("\n") });
+                added.add(key);
                 // The button goes once it's used, so the next thing to do is the box.
                 box.current?.focus();
               }}
             >
-              Add “{offer}”
+              Add “{ours}”
             </button>
           )}
           <div className="kit-pair">
             <label className="kit-field">
               <span>Your business</span>
-              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" name="organization" required autoComplete="organization" value={business} onChange={(e) => from({ business: e.target.value, reply })} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => from({ business, reply: e.target.value })} />
             </label>
           </div>
           <div className="kit-actions">
