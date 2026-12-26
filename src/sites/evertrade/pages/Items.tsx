@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt } from "../GroupArt";
-import { BASE, CONTACT, drawnFor, GROUPS, ITEMS, useAsk } from "../lib";
+import { AskContext, BASE, CONTACT, drawnFor, GROUPS, ITEMS, useAsk, type Subject } from "../lib";
 import { ItemRow } from "../parts";
 import { askAnyway, search } from "../search";
 
@@ -9,7 +9,6 @@ const inside = (name: string) => name.toLowerCase().replace("libbey", "Libbey");
 
 export function Items() {
   const [params, setParams] = useSearchParams();
-  const ask = useAsk();
   const asked = params.get("q") ?? "";
   // The field keeps its own text so typing never waits on the address bar. Back and forward set it.
   const [typing, setTyping] = useState(asked);
@@ -24,12 +23,38 @@ export function Items() {
   const near = answer?.near ?? [];
   const link = useMemo(() => answer?.go ?? drawnFor(found.length ? found : (answer?.near ?? [])), [answer, found]);
   const open = !query && !group;
+  const where = group ? ` in ${inside(group.name)}` : "";
 
   function set(next: { q?: string; in?: string }, replace = false) {
+    window.clearTimeout(pause.current);
+    pause.current = 0;
     if (next.q !== undefined) setTyping(next.q);
     const merged = { q: typing, in: group?.id ?? "", ...next };
     setParams(Object.fromEntries(Object.entries(merged).filter(([, v]) => v)), { replace, preventScrollReset: true });
   }
+  // The address follows a short pause in the typing. It's also written before a question opens or a link is followed.
+  const pause = useRef(0);
+  const field = useRef<HTMLInputElement>(null);
+  const settle = useRef(() => {});
+  useEffect(() => {
+    settle.current = () => {
+      if (pause.current) set({ q: typing }, true);
+    };
+  });
+  function type(text: string) {
+    setTyping(text);
+    window.clearTimeout(pause.current);
+    pause.current = window.setTimeout(() => settle.current(), 250);
+  }
+  useEffect(() => () => window.clearTimeout(pause.current), []);
+  const openAsk = useAsk();
+  const ask = useCallback(
+    (subject: Subject) => {
+      settle.current();
+      openAsk(subject);
+    },
+    [openAsk],
+  );
   /** A kind opens at its top; Back returns to where it was picked. */
   function pick(id: string) {
     set({ in: id });
@@ -37,15 +62,22 @@ export function Items() {
   }
 
   return (
+    <AskContext.Provider value={ask}>
     <div className="items" data-open={open ? "" : undefined}>
       <div className="items-head">
         <div className="wide">
           <h1>All {ITEMS.length} items</h1>
           <div className="items-search">
             <label htmlFor="find">Size, name or code</label>
-            <input id="find" type="search" value={typing} onChange={(e) => set({ q: e.target.value }, true)} placeholder="16 oz lid, hotel pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" />
+            <input id="find" type="search" value={typing} ref={field} onChange={(e) => type(e.target.value)} onBlur={() => settle.current()} placeholder="16 oz lid, hotel pan, KE-BHC99" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="search" />
             {typing && (
-              <button type="button" onClick={() => set({ q: "" }, true)}>
+              <button
+                type="button"
+                onClick={() => {
+                  set({ q: "" }, true);
+                  field.current?.focus();
+                }}
+              >
                 Clear
               </button>
             )}
@@ -73,19 +105,23 @@ export function Items() {
               {query ? "Look in every kind" : `All ${GROUPS.length} kinds`}
             </button>
           )}
-          <p className="items-count" role="status">
+          <p className="items-count" role="status" data-none={answer && !found.length && !near.length ? "" : undefined}>
             {open
               ? "A few of each kind. Open one to see all of it."
-              : answer && !found.length
-                ? `No exact match for “${query}”${group ? ` in ${inside(group.name)}` : ""}`
-                : `${found.length} ${found.length === 1 ? "item" : "items"}${query ? ` for “${query}”` : ""}${group ? ` in ${inside(group.name)}` : query && found.length > 1 && !answer?.parts ? ", closest first" : ""}`}
+              : !answer
+                ? `${found.length} items in ${inside(group!.name)}`
+                : found.length && !answer.partial
+                  ? `${found.length} ${found.length === 1 ? "match" : "matches"} for “${query}”${where}`
+                  : found.length || near.length
+                    ? `Closest matches for “${query}”${where}`
+                    : answer.head}
           </p>
           {answer && !found.length && (
             <div className="items-none">
-              <h2>{answer.head}</h2>
-              <p>{answer.go ? answer.say : "Send the question as you typed it. They may have it, or something close."}</p>
+              {near.length > 0 && answer.head && <h2>{answer.head}</h2>}
+              {answer.say && <p>{answer.say}</p>}
               <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
-                {answer.go || answer.sentence || answer.core.length > 32 ? "Ask your question" : `Ask about “${answer.core}”`}
+                {near.length ? "Ask about this search" : "Ask Evertrade"}
               </button>
             </div>
           )}
@@ -120,17 +156,18 @@ export function Items() {
               </ul>
             </section>
           ))}
-          {answer && near.length > 0 && (
-            <section className="items-group items-near">
-              <h2 className="items-part">{answer.nearTitle}</h2>
-              {!found.length && answer.say && !answer.go && <p>{answer.say}</p>}
-              <ul className="rows">
-                {near.map((i) => (
-                  <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
-                ))}
-              </ul>
-            </section>
-          )}
+          {answer &&
+            near.length > 0 &&
+            [{ title: answer.nearTitle, items: near }, ...answer.more].map((part) => (
+              <section key={part.title} className="items-group items-near">
+                <h2 className="items-part">{part.title}</h2>
+                <ul className="rows">
+                  {part.items.map((i) => (
+                    <ItemRow key={`${i.id}${query}`} one={i} answer={answer} />
+                  ))}
+                </ul>
+              </section>
+            ))}
           {open &&
             GROUPS.map((g) => (
               <section key={g.id} className="items-group items-taste" aria-labelledby={`g-${g.id}`}>
@@ -156,5 +193,6 @@ export function Items() {
         </div>
       </div>
     </div>
+    </AskContext.Provider>
   );
 }

@@ -64,7 +64,7 @@ export default function Evertrade() {
       {subject?.pick && <PickSheet subject={subject} onDone={setSubject} />}
       {subject && !subject.pick && (
         <AskSheet
-          title={glue(`Ask about ${subject.name}`)}
+          title={subject.title ?? glue(`Ask about ${subject.name}`)}
           about={subject.rows}
           contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
           question={subject.question ?? "What does this cost, and do you have it now?"}

@@ -126,6 +126,7 @@ export function fitNote(lid: Lid, rim: Rim): string {
   const left = rim.cups.filter((cup) => !covers(lid, cup)).map((cup) => cup.size);
   return left.length ? `Listed for ${listedFor(lid)}. Ask about the ${left.join(" and ")}.` : `For ${listedFor(lid)}`;
 }
+/** The 96 mm lid is for three containers, not for everything from 8 to 16 oz. */
 export const listedFor = (lid: Lid) => (lid.from === lid.to ? `${lid.from} oz` : `${lid.from}–${lid.to} oz`);
 
 /** Sold by the name of the cup, with no rim size published. The lid's title and its text agree. */
@@ -136,7 +137,7 @@ export const BY_NAME: { id: string; title: string; short: string; pairs: { cups:
     short: "Portion cups",
     pairs: [
       { cups: [172], lids: [190], note: "Squat. Does not fit the tall 1 oz cup." },
-      { cups: [189], lids: [188], note: "For the tall 1 oz cup only" },
+      { cups: [189], lids: [188], note: "For the 1 oz tall cup" },
       { cups: [173], lids: [195] },
       { cups: [180], lids: [193] },
     ],

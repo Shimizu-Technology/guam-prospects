@@ -30,6 +30,9 @@ function packsOf(one: Item): { totals: Set<number>; by: Set<string> } {
   if (inner) pair(Number(inner[2]), Number(inner[1]));
   const rolls = /(\d+) rolls per case, (\d+) per roll/.exec(text);
   if (rolls) pair(Number(rolls[1]), Number(rolls[2]));
+  const bare = /^([\d]+)\/(\d+)(?= per|\/)|^(\d+)(?= \()/.exec(text);
+  if (bare?.[3]) totals.add(Number(bare[3]));
+  else if (bare) pair(Number(bare[1]), Number(bare[2]));
   const dozen = /(\d+) dozen per/.exec(text);
   if (dozen) pair(Number(dozen[1]), 12);
   return { totals, by };

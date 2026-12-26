@@ -23,12 +23,12 @@
 21|takeout|Hinged container, bagasse, 3 compartments|9″ × 9″|200 per case|Compostable bagasse|
 22|takeout|Hinged container, bagasse, 1 compartment|9″ × 6″|200 per case|Compostable bagasse|
 23|takeout|Hinged container, bagasse, 1 compartment|6″ × 6″|500 per case|Compostable bagasse|
-24|plates|Round plate, bagasse, 1 compartment|6″|1,000 per case (20 sleeves of 50)||
-25|plates|Round plate, bagasse, 1 compartment|7″|1,000 per case (20 sleeves of 50)||
+24|plates|Round plate, bagasse, 1 compartment|6″|1,000 (20 sleeves of 50)||
+25|plates|Round plate, bagasse, 1 compartment|7″|1,000 (20 sleeves of 50)||
 26|knives|Cutting board rack|||
-27|plates|Round plate, bagasse, 1 compartment|9″|500 per case (10 sleeves of 50)||
-28|plates|Round plate, bagasse, 3 compartments|9″|500 per case (10 sleeves of 50)||
-29|plates|Round plate, bagasse, 1 compartment|10″|500 per case (10 sleeves of 50)||
+27|plates|Round plate, bagasse, 1 compartment|9″|500 (10 sleeves of 50)||
+28|plates|Round plate, bagasse, 3 compartments|9″|500 (10 sleeves of 50)||
+29|plates|Round plate, bagasse, 1 compartment|10″|500 (10 sleeves of 50)||
 30|gloves|Blue vinyl gloves, powder free|M, L|100 per box, 10 boxes per case||Medium=GN103-BM; Large=GN103-BL
 31|gloves|Nitrile gloves, powder free||100 per box, 10 boxes per case||-
 32|knives|Cutting board, medium density|12 × 18 × ½″|||Green=PER1218MG; Tan=PER1218MT; Blue=PER1218MB; White=PER1218MD; Red=PER1218MR; Yellow=PER1218MY
@@ -67,7 +67,7 @@
 65|knives|Bread knife|10″, 12″||Molybdenum stainless steel, ABS handle|
 66|knives|Butcher knife|10″||Molybdenum stainless steel, ABS handle|
 67|knives|Steak knife, ABS handle|5″||Full wave cut, stainless steel|
-68|knives|Steak knife, hardwood handle|4¾″||Full wave cut, stainless steel|
+68|knives|Steak knife, hardwood handle|4″||Listed as 4″ with a 4¾″ blade. Full wave cut, stainless steel|
 69|plates|Plastic fork, white||1,000 per case (10 bags of 100)|Medium weight|
 70|plates|Plastic spoon, white||1,000 per case (10 bags of 100)|Medium weight|
 71|pans|Aluminum oval pan||50 per case||
@@ -80,22 +80,22 @@
 78|pans|Aluminum pan, half, deep, Western|Half|Sold each, 100 per case||
 79|pans|Aluminum rectangle roaster|2/3|50 per case||
 80|pans|Aluminum pan cover, full|Full|Sold each, 50 per case||
-81|bags|Trash bag, biodegradable, black, 16 mic|33 gal|250 per case|33 × 40″|
-82|bags|Trash bag, biodegradable, natural, 16 mic|33 gal|250 per case|33 × 40″|
-83|bags|Trash bag, biodegradable, black, 16 mic|12–16 gal|500 per case|24 × 33″|
-84|bags|Trash bag, biodegradable, black, 19 mic|45 gal|200 per case|40 × 48″|
-85|bags|Trash bag, biodegradable, natural|45 gal|250 per case|40 × 48″|
-86|bags|Trash bag, biodegradable, natural, 6 mic|7–10 gal|1,000 per case|24 × 24″|
+81|bags|Trash bag, biodegradable, black, 16 mic|33 gal|250 per case|33 × 40|
+82|bags|Trash bag, biodegradable, natural, 16 mic|33 gal|250 per case|33 × 40|
+83|bags|Trash bag, biodegradable, black, 16 mic|12–16 gal|500 per case|24 × 33|
+84|bags|Trash bag, biodegradable, black, 19 mic|45 gal|200 per case|40 × 48|
+85|bags|Trash bag, biodegradable, natural|45 gal|250 per case|40 × 48|
+86|bags|Trash bag, biodegradable, natural, 6 mic|7–10 gal|1,000 per case|24 × 24|
 87|bags|Trash bag, biodegradable, natural, 17 mic|55 gal|200 per case||
 88|bags|Trash bag, biodegradable, natural, 17 mic|55 gal|200 per case||
 89|bags|Trash bag, biodegradable, natural, 17 mic|55 gal|200 per case||
-90|bags|Trash bag, natural, 24 mic|33 gal|250 per case|33 × 40″|
-91|bags|Trash bag, natural, 16 mic|33 gal|250 per case|33 × 40″|
-92|bags|Trash bag, natural, 22 mic|55 gal|200 per case|36 × 60″|
+90|bags|Trash bag, natural, 24 mic|33 gal|250 per case|33 × 40|
+91|bags|Trash bag, natural, 16 mic|33 gal|250 per case|33 × 40|
+92|bags|Trash bag, natural, 22 mic|55 gal|200 per case|36 × 60|
 93|bags|Trash bag, natural, 6 mic|4–5 gal|2,000 per case||
-94|bags|Trash bag, natural, 19 mic|45 gal|250 per case|40 × 48″|
-95|bags|Trash bag, clear, 0.50 mil|12–16 gal|500 per case|24 × 33″|
-96|bags|Trash bag, clear, 8 mic|12–16 gal|1,000 per case|24 × 33″|
+94|bags|Trash bag, natural, 19 mic|45 gal|250 per case|40 × 48|
+95|bags|Trash bag, clear, 0.50 mil|12–16 gal|500 per case|24 × 33|
+96|bags|Trash bag, clear, 8 mic|12–16 gal|1,000 per case|24 × 33|
 97|bags|Trash bag, clear, 2.0 mil|45 gal|125 per case||
 98|tools|Refrigerator and freezer thermometer|−20 to 80°F|Sold each||
 99|tools|Refrigerator and freezer thermometer|−40 to 80°F|Sold each||
@@ -145,10 +145,10 @@
 143|cups|Portion cup, squat|1 oz||Lids sold separately|
 144|cups|Portion cup, clear|2 oz|2,500 per case|Lids sold separately|
 145|wraps|Aluminum foil|12, 18, 24″||Rolls, and pop-up or interfolded sheets|12 × 200, 12 per case=216; 12 × 1000=221; 12 × 1000, El Dorado=244; 18 × 1000=281; 18 × 1000, El Dorado=293; 18 × 500, Spring Grove, heavy duty=297; 24 × 1000, standard duty=241; 24 × 1000, heavy duty=242; Sheets, 9 × 10¾″, 500 per box=632SG; Sheets, 12 × 10¾″, 500 per box=635
-146|plates|Paper plate|9″|1,200 per case (8 packs of 150)||
+146|plates|Paper plate|9″|1,200 (8 packs of 150)||
 147|paper|Toilet tissue, 2 ply|500 sheets|96 rolls per case||KG046
-148|cups|Squat plastic cup|9 oz|1,000 per case (20 sleeves of 50)|Dart|
-149|lids|Lid for 9 oz squat plastic cup|9 oz|1,000 per case (10 sleeves of 100)||
+148|cups|Squat plastic cup|9 oz|1,000 (20 sleeves of 50)||
+149|lids|Lid for 9 oz squat plastic cup|9 oz|1,000 (10 sleeves of 100)||
 150|plates|Bamboo chopsticks, paper wrapped|9″|1,000 per case (20 bags of 50)||
 151|cups|Portion cup, clear, Karat|4 oz|2,500 per case|Lids sold separately|
 152|plates|Plastic fork, bulk box||1,000 per box|Medium weight|
@@ -178,7 +178,7 @@
 176|paper|Off-fold napkin, white|12″ × 13″|6,000 per case (24 bags of 250)||
 177|paper|Dispenser for interfold napkins||Sold each||
 178|paper|Moist towelette, Wetnap||1,000 per case||
-179|paper|Jumbo paper towel roll, white|750 ft|6 per case||
+179|paper|Jumbo paper towel roll, white||750/6/cs. Ask about the case pack.||
 180|paper|Multifold paper towel||4,008 per case (12 packs of 334)||
 181|paper|Single fold paper towel, Karat||4,000 per case (16 × 250)||
 182|paper|Jumbo paper towel roll, kraft brown|750 ft|6 rolls per case||
@@ -192,7 +192,7 @@
 190|straws|Giant paper straw, wrapped, red and white spiral|10.25″|1,200 per case (4 bags of 300)||
 191|straws|Jumbo paper straw, wrapped, white|7.75″|2,000 per case (4 bags of 500)||
 192|straws|Colossal straw, mixed, poly wrapped|9″|1,600 per case (40 × 40)||
-193|straws|Coffee stirrer, flat plastic, red with white stripe|5″|10 boxes of 750 per case||
+193|straws|Coffee stirrer, flat plastic, red with white stripe|5″|10/750 per case||
 194|gloves|Bib apron, full size||Sold each||White=BIA1; Green=BIA3GR; Red=BIA7R; Black, 3 pockets=BIA9BLK3
 195|gloves|Disposable plastic apron|28 × 46|10 packs of 100 per case||
 196|gloves|Vinyl apron, full||Sold each||
@@ -291,9 +291,9 @@
 289|tumblers|Pitcher, plastic|64 oz|Sold each||
 290|tumblers|Pitcher, Camwear, clear|60 oz|Sold each||
 291|tumblers|Pitcher, tall Cambro, clear|60 oz|Sold each||
-292|takeout|Hinged container, clear plastic, 1 compartment|8″|2 packs of 125 per case||
+292|takeout|Hinged container, clear plastic, 1 compartment|8″|2 × 125 per case||
 293|takeout|Hinged container, plastic, 1 compartment|6″|500 per case||
-294|takeout|Hinged container, clear plastic, 1 compartment|9″|2 packs of 100 per case||
+294|takeout|Hinged container, clear plastic, 1 compartment|9″|2 × 100 per case||
 295|takeout|Hinged container, clear plastic, 1 compartment|5″|500 per case||
 296|takeout|Hinged container, plastic, 1 compartment|7″|250 per case||
 297|takeout|Nacho tray, plastic, 3 compartments||4 packs of 63||
@@ -362,7 +362,7 @@
 360|cups|Paper cup, generic|16 oz|1,000 per case (20 sleeves of 50)|90 mm rim. Lids sold separately|
 361|cups|Paper cup, generic|20 oz|600 per case (12 sleeves of 50)|90 mm rim. Lids sold separately|
 362|plates|Foam plate|9″|500 per case||
-363|plates|Foam plate|6″|8 packs of 125|Dart|
+363|plates|Foam plate|6″|8 × 125||
 364|plates|Foam plate, 3 compartments|9″|500 per case||
 365|cups|Paper cup, white|20 oz|600 per case (12 sleeves of 50)|90 mm rim. Lids sold separately|
 366|cups|Paper cup, white|24 oz|500 per case (20 sleeves of 25)|90 mm rim. Lids sold separately|

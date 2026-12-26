@@ -50,6 +50,8 @@ export const codeOf = (id: number) => item(id).codes?.[0]?.[1] ?? "";
 /** What one question is about. */
 export interface Subject {
   name: string;
+  /** The sheet's title when it isn't about one item. */
+  title?: string;
   rows: [string, string][];
   question?: string;
   /** An item with many codes asks which one first. The likeliest are listed first. */
@@ -127,8 +129,8 @@ const TOLD = /(^|\. )(Lids sold separately|Compostable bagasse|Ice cream disher)
 export const noteOf = (one: Item) => one.detail?.replace(TOLD, "").replace(/^(For .*oz) plastic cups$/, "$1 cups").trim() ?? "";
 /** The size stands beside a lid's name in a row, so the name leaves it out. */
 export const rowName = (one: Item) => (one.group === "lids" ? one.title.replace(/ for \d.*? oz (?!and )/, " for ") : one.title);
-/** The case pack without its sleeves: "1,000 per case". */
-export const packOf = (one: Item) => (one.pack ?? "").replace(/ \(.*\)/, "").replace(/^(\d+) (?:packs|boxes) of (\d+)/, "$1 × $2");
+/** The case pack without its sleeves: "1,000 per case". A total the list prints with no unit keeps them, so it still says something. */
+export const packOf = (one: Item) => (one.pack ?? "").replace(/(?<=[a-z]) \(.*\)/, "").replace(/^(\d+) (?:packs|boxes) of (\d+)/, "$1 × $2");
 
 export const AskContext = createContext<(subject: Subject) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
@@ -165,13 +167,12 @@ function drawing(one: Item): { at: string; to: string; say: string } | null {
   if (one.group === "glass") return { at: "glasses", to: "#glasses", say: "See the glasses lined up by ounces" };
   return null;
 }
-/** The drawing a list of results is about, if most of the first few share it. It opens at one size or section only when they share that too. */
+/** The drawing a list of results is about, if it covers at least three of the first eight, or half of a short list. It opens at one size or section only when they share that too. */
 export function drawnFor(found: Item[]): { to: string; say: string } | null {
-  const first = found[0] && drawing(found[0]);
-  if (!first) return null;
-  const near = found.slice(0, 5);
-  const same = near.map(drawing).filter((one) => one?.at === first.at);
-  if (same.length * 2 <= near.length) return null;
-  if (same.every((one) => one!.to === first.to)) return first;
-  return first.at === "pans" ? first : { to: first.to.replace(/\?[^#]*/, ""), say: first.say };
+  const all = found.slice(0, 8).flatMap((one) => drawing(one) ?? []);
+  const count = (at: string) => all.filter((one) => one.at === at).length;
+  const first = [...all].sort((a, b) => count(b.at) - count(a.at))[0];
+  if (!first || (count(first.at) < 3 && count(first.at) * 2 <= Math.min(found.length, 8))) return null;
+  if (first.at === "pans" || all.filter((one) => one.at === first.at).every((one) => one.to === first.to)) return first;
+  return { to: first.to.replace(/\?[^#]*/, ""), say: first.say };
 }
