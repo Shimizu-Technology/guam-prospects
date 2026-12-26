@@ -130,7 +130,9 @@ function follow(before: string, after: string, at: number, length: number): numb
 /** What they type is theirs. Our question is followed to wherever it moves, and once they've changed it, that's theirs too. */
 export function write(draft: Draft, text: string): Draft {
   const { ours, cut } = draft;
-  const at = ours ? follow(draft.text, text, ours.at, ours.said.length) : -1;
+  let at = ours ? follow(draft.text, text, ours.at, ours.said.length) : -1;
+  // A paste or autocorrect can change both sides at once. If our question was the only copy and it's still there whole, it's still ours.
+  if (ours && at < 0 && draft.text.indexOf(ours.said) === draft.text.lastIndexOf(ours.said)) at = text.indexOf(ours.said);
   return { ...draft, text, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
 }
 /** Where the question goes back after more typing. An edit right over the spot leaves it at the end of what's there. */

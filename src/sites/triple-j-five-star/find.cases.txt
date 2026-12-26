@@ -1001,7 +1001,7 @@ lasagna noodles | no row
 brisket / tri-tip / tyson | = brisket tri-tip tyson
 1. brisket 2. tyson 3. eggs | ~ brisket tyson; also eggs
 short ribs for kalbi, flanken cut | ~ short-rib
-need tri tip for fiesta 60 pax | asks first; ~ tri-tip
+need tri tip for fiesta 60 pax | ~ tri-tip
 how much is whole tenderloin per lb | ~ tenderloin
 PSMO | = tenderloin
 beef striploin 0x1 | ~ strip
