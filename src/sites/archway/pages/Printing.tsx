@@ -14,7 +14,7 @@ export function PrintingPage() {
   // Counted in whole characters, so a long name never ends in half an emoji.
   const all = letters(name.trim());
   const cut = all.length > LIMIT;
-  const shown = (cut ? `${all.slice(0, LIMIT - 1).join("").trim()}…` : name.trim()) || "Your café";
+  const shown = (cut ? `${all.slice(0, LIMIT - 1).join("").replace(/(\S)\s+\S*$/, "$1")}…` : name.trim()) || "Your café";
   const left = LIMIT - all.length;
 
   // The one they came for goes first.

@@ -334,8 +334,8 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
   const line = `tbs-line-${id}`;
   const text = below ? `${label} below ↓` : label;
   const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? 35 : 37;
-  // The longest label that fits at full size is thirteen letters on a layer, eighteen on the tray.
-  const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 12)) / text.length) : usual;
+  // Smaller with the cue on it, so it stays clear of the minus.
+  const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 10.2)) / text.length) : usual;
   return (
     <svg viewBox={`0 ${top} 480 ${bottom - top}`} aria-hidden="true" focusable="false" className="tbs-band-art">
       {layer && (
@@ -344,8 +344,6 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
         </clipPath>
       )}
       <Art clip={clip} />
-      {/* Pulled out, it still answers where it was: a second click in the same place puts it back. */}
-      {open && <path d={layer ? face(layer.y0, layer.y1) : outline(id)} transform="translate(-31.2 0)" className="tbs-was" fill="transparent" />}
       {lettered && id === "machines" && (
         <text x={240} y={501} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
           {text}

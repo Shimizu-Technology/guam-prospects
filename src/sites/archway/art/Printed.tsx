@@ -22,7 +22,7 @@ function widthOf(text: string): number {
     width = pen.measureText(text).width / 100;
   }
   // Emoji come from another font, which a canvas can measure narrower than the page draws.
-  width = Math.max(width, letters(text).reduce((sum, one) => sum + (/\p{Extended_Pictographic}/u.test(one) ? 1.3 : 0), 0));
+  width = Math.max(width, letters(text).reduce((sum, one) => sum + (/\p{Extended_Pictographic}/u.test(one) ? 1.5 : 0), 0));
   widths.set(text, width);
   return width;
 }
@@ -90,6 +90,8 @@ function fit(name: string, width: number, max: number, tall: number): Fit {
 function lay(list: Piece[], width: number, max: number, tall: number): Fit {
   const line = (from: number, to: number) => list.slice(from, to).map(({ text, spaced }, i) => (spaced && i > 0 ? ` ${text}` : text)).join("");
   let best: Fit = { rows: [line(0, list.length)], size: 0 };
+  // Up to ten Japanese characters read best on one line or two.
+  const most = list.some(({ spaced }, i) => i > 0 && !spaced) && letters(line(0, list.length)).length <= 10 ? 2 : Infinity;
   for (const limit of new Set(list.flatMap((_, i) => list.slice(i).map((__, j) => widthOf(line(i, i + j + 1)))))) {
     const rows: string[] = [];
     let from = 0;
@@ -99,6 +101,7 @@ function lay(list: Piece[], width: number, max: number, tall: number): Fit {
         from = to;
       }
     }
+    if (rows.length > most) continue;
     const size = Math.min(max, width / Math.max(...rows.map(widthOf)), tall / rows.length);
     // A name with no spaces reads best on few lines, so another line has to earn its place.
     const worth = list.some(({ spaced }, i) => i > 0 && !spaced) && rows.length > best.rows.length ? 1.2 : 1;

@@ -204,6 +204,30 @@ export function Drink() {
     setParams(id === open ? shut : { layer: id }, { preventScrollReset: true });
   }
 
+  // On wide screens the picked layer slides out from under the pointer's exact spot, and its neighbor can edge onto it.
+  // Another click in the same place still means the same layer.
+  const spot = useRef<{ id: BandId; x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!wide) return;
+    document.addEventListener("click", again, true);
+    return () => document.removeEventListener("click", again, true);
+  });
+  function again(e: MouseEvent) {
+    const at = e.target as Element;
+    if (e.detail === 0 || at.closest("a, input, [role=dialog], button:not(.tbs-band-button)")) return;
+    const x = e.clientX + window.scrollX;
+    const y = e.clientY + window.scrollY;
+    const last = spot.current;
+    const button = last && root.current?.querySelector<HTMLElement>(`[data-band="${last.id}"] .tbs-band-button`);
+    if (last && button && (open === null || open === last.id) && Math.hypot(x - last.x, y - last.y) < 8) {
+      e.stopPropagation();
+      pick(last.id, button);
+      return;
+    }
+    const id = at.closest<HTMLElement>(".tbs-band-button")?.parentElement?.dataset.band;
+    spot.current = id ? { id: id as BandId, x, y } : null;
+  }
+
   // Escape puts the open layer back, from the cup or from what's beside it.
   useEffect(() => {
     if (!open) return;
