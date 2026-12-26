@@ -250,8 +250,7 @@ if (lists7[1].length < 600) failures["not a plain search"].push("the kit's list 
 for (const typed of SIX.flatMap((x) => theirs("PLAIN").map((t) => t.replaceAll("X", x)))) {
   sentences += 1;
   const f = find(typed);
-  // The kit reads "can you hold 3 cases of croissants" but not yet the same thing about a two-word item.
-  if ((f.unsure || f.need) && !/^can you hold 3 cases of \w+ \w+/.test(typed)) failures["not a plain search"].push(`“${typed}” is plain, and it closed`);
+  if (f.unsure || f.need) failures["not a plain search"].push(`“${typed}” is plain, and it closed`);
 }
 const opens = [...new Set([...searches, ...plainOnes])].map((t) => find(t)).filter((f) => f.matches.length + f.closest.length > 0 || f.sheet);
 const closed = opens.filter((f) => f.unsure);
