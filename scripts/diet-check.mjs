@@ -2,6 +2,10 @@
 import { dietRequest } from "../src/kit/diet.ts";
 
 const YES = {
+  "does SkyFlakes have wheat?": "wheat", "Does Lucky Me have egg": "egg",
+  "soba nuki": "soba", "soba arerugi": "", "ebi arerugii": "", "guruten free": "", "ebi iranai": "ebi", "buta iranai gyoza": "buta", "udon katsuobushi nuki": "katsuobushi", "shoyu komugi nashi": "komugi",
+  "そばは要りません": "そば", "えびは不要": "えび", "ramen tamago nashi": "tamago", "tamago-nashi": "tamago", "shoyu nashi": "shoyu", "ramen butaniku nuki": "butaniku", "egg nashi": "egg",
+  "soda for diabetics": "", "diabetic snacks": "", "keto bread": "", "sugar free soda for diabetics": "",
   "pork free": "pork", "pork-free sausage": "pork", "shrimp free noodles": "shrimp", "fish free": "fish", "no shellfish": "shellfish", "without shellfish": "shellfish",
   "avoid shellfish": "shellfish", "no fish": "fish", "no seafood": "seafood", "no meat": "meat", "avoid milk": "milk", "anything but shrimp": "shrimp",
   "shrimp alergy": "shrimp", "anaphylaxis to shrimp": "shrimp", "walang baboy": "baboy", "walang gatas": "gatas", "no peanuts in cookies": "peanut", "no eggs in the pasta": "egg",
@@ -19,6 +23,8 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "does anyone have eggs", "does your store have nuts", "does Payless have soy sauce", "does it have milk tea",
+  "nashi pear", "nashi", "2 cases nashi", "fresh nashi", "chicken and nashi pears", "raman", "ramen", "ketchup", "袋は要りません", "袋は不要", "diet dr pepper", "diet pepsi",
   "pork", "chicken by Friday, free delivery", "free delivery", "free range eggs", "no 10 can tomatoes", "no. 5126", "we have no more beef", "no eggs left, need 5 cases", "need 5 cases of eggs, no rush",
   "fat free milk", "sugar free syrup", "caffeine free diet coke", "salt free", "no salt added corn", "boneless chicken", "skinless chicken", "seedless watermelon", "duty free", "las vegas",
   "energy drink", "need shrimp and crab", "milk and eggs", "not frozen chicken?", "do you sell pork?", "beef, chicken, pork 10 cases each", "alcohol wipes", "なし", "梨", "low fat milk", "stainless pan",
