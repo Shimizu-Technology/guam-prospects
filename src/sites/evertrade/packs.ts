@@ -11,7 +11,8 @@ export interface Pack {
 
 /** What a case is made of. "2 cases of" is how many to buy, so a case isn't one. */
 const UNIT = "sleeves?|packs?|pks?|boxes|box|bags?|rolls?|sheets?";
-const SIZE = `(?!\\s*(?:oz|ounces?|inch|in\\b|"|″|mm|gal|lb|mic|\\d|[x×/.]))`;
+/** Not the start of a code ("1400W") and not a size. */
+const SIZE = `(?:(?=\\s*(?:pcs?|ct|counts?|each|ea)\\b)|(?![\\w:,]|-\\w))(?!\\s*(?:oz|ounces?|inch|in\\b|"|″|mm|gal|lb|mic|\\d|[x×/.]))`;
 const number = (text: string) => Number(text.replace(/,/g, ""));
 const N = "(\\d[\\d,]*)";
 
@@ -45,7 +46,7 @@ export function hasPack(one: Item, want: Pack): boolean {
 }
 
 /** Takes the packs out of a search. What's left is the item. `sized` says a pair like 12x200 is a size on the list. */
-export function readPacks(text: string, sized: (pair: string) => boolean, items: Item[]): { rest: string; packs: Pack[] } {
+export function readPacks(text: string, sized: (pair: string) => boolean, items: Item[], isCode: (n: string) => boolean = () => false): { rest: string; packs: Pack[] } {
   const packs: Pack[] = [];
   const take = (pack: Pack) => {
     packs.push(pack);
@@ -53,11 +54,13 @@ export function readPacks(text: string, sized: (pair: string) => boolean, items:
   };
   const listed = (pack: Pack) => items.some((one) => hasPack(one, pack));
   const rest = text
-    .replace(new RegExp(`${N}\\s*(?:${UNIT})\\s*(?:of|x|×)\\s*${N}${SIZE}(?:\\s*(?:pcs?|ct|counts?|each|ea)\\b)?(?:\\s*(?:per|a|\\/)\\s*(?:case|cs|carton|ctn)\\b)?`, "gi"), (_, a: string, b: string) => take({ by: [number(a), number(b)] }))
+    .replace(new RegExp(`${N}\\s*(?:${UNIT})\\s*(?:of|x|×)\\s*${N}${SIZE}(?:\\s*(?:pcs?|ct|counts?|each|ea)\\b)?(?:\\s*(?:per|a|\\/)\\s*(?:case|cs|carton|ctn)\\b)?`, "gi"), (all, a: string, b: string) => (isCode(b) ? all : take({ by: [number(a), number(b)] })))
     .replace(new RegExp(`${N}\\s*(?:pcs?\\.?|pieces|ct|counts?|lids|cups|rolls)?\\s*(?:\\/|\\bper\\b|\\ba\\b|\\bto a\\b|\\bin a\\b)\\s*(?:case|cs|carton|ctn|box|bx)\\b`, "gi"), (_, n: string) => take({ total: number(n) }))
-    .replace(new RegExp(`\\b(?:case|carton|box) of ${N}${SIZE}`, "gi"), (all, n: string) => (number(n) > 12 || listed({ total: number(n) }) ? take({ total: number(n) }) : all))
+    .replace(new RegExp(`\\b(?:case|carton|box) of ${N}${SIZE}`, "gi"), (all, n: string) => (!isCode(n) && (number(n) > 12 || listed({ total: number(n) })) ? take({ total: number(n) }) : all))
     .replace(/(?<![\w./#×-])(\d{1,3})\s*(?:x|×|\/|by)\s*(\d{2,4})(?:\s*(?:ct|pcs?|counts?)\b)?(?![\w./×-]|\s*(?:x|×|"|″|in\b|inch|oz|mm|gal))/gi, (all, a: string, b: string) => {
       const pack: Pack = { by: [Number(a), Number(b)] };
+      // "12x12 clamshell" is a box 12 inches a side.
+      if (a === b && Number(a) < 25 && /\b(?:box(?:es)?|clamshells?|hinged|containers?|to[- ]?go|take ?out|trays?)\b/i.test(text)) return all;
       return !sized(`${Number(a)}x${Number(b)}`) && listed(pack) ? take(pack) : all;
     })
     .replace(new RegExp(`${N}\\s*rolls\\b`, "gi"), (all, n: string) => (listed({ total: number(n) }) ? take({ total: number(n) }) : all));

@@ -30,40 +30,34 @@ const CANT_TELL = "We can't tell from here. Ask us.";
 /** Every group a search shows, matches first. */
 const groups = (answer) => [answer.found, answer.near, ...answer.more.map((part) => part.items)];
 
-/* ---------- The message keeps every word ---------- */
-// Written on its own, not with the site's code: what was typed is in the message whole, or each word of it is on the item's rows.
-const UNITS = [[/\b(?:ounces?|ozs?)\b\.?/g, "oz"], [/\b(?:gallons?|gals?)\b\.?/g, "gal"], [/\b(?:inch(?:es)?|in\b)|["”″]/g, "in"], [/\b(?:pounds?|lbs?)\b/g, "lb"]];
-const PARTS = { "½": ".5", "¼": ".25", "¾": ".75", "⅔": ".667", "⅓": ".333", "⅙": "1/6", "⅑": "1/9" };
-function bits(s) {
-  let t = s.toLowerCase().replace(/\bno\. ?(?=\d)/g, "").replace(/\btounge/g, "tong").replace(/(\d),(?=\d{3})/g, "$1").replace(/(\d+) ?([½¼¾⅔⅓])/g, (_, n, f) => n + PARTS[f]).replace(/[½⅓¼]/g, (f) => ({ "½": "1/2", "⅓": "1/3", "¼": "1/4" })[f]).replace(/[⅔⅙⅑]/g, (f) => PARTS[f]).replace(/(\d+) (\d)\/([248])\b/g, (_, n, a, b) => String(Number(n) + a / b)).replace(/\bheavy[- ]duty/g, "heavyduty").replace(/\bc-fold/g, "cfold");
-  for (const [test, unit] of UNITS) t = t.replace(test, ` ${unit} `);
-  t = t.replace(/(\d)\s*(?:x|×|by)\s*(?=\d)/g, "$1 ").replace(/(\d)([a-z]+)\b/g, "$1 $2");
-  return t.split(/[^a-z0-9./]+/).map((w) => w.replace(/^\.+(?!\d)|\.+$/g, "").replace(/(?<=[a-z]{3})(?:es|s|e)$/, "")).filter((w) => w && w !== "x" && w !== "by");
+/* ---------- The question is what was typed ---------- */
+// Typed exactly, every time. Only an item's own name or code, with nothing else, leaves the standard question.
+const NAMES = "libbey cambro karat alegacy 3m";
+const plainWords = (s) => s.toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean).map((w) => w.replace(/(?<=[a-z]{3})(?:es|s|e)$/, ""));
+const justName = (raw, one) =>
+  [one.title, ...codes(one).flatMap((c) => [c, c.replace(/^[A-Z]+-/, ""), ...c.split(/, | or |[():]/)])].some((name) => flat(name) === flat(raw)) || (!/\d/.test(raw) && plainWords(raw).every((w) => plainWords(`${one.title} ${NAMES}`).includes(w)));
+const MISSPELLED = new Set(["napkns", "glvoes", "stirofoam", "libby", "papertowel", "tea spoon"]);
+function lost(raw, subject, one) {
+  if (subject.question === raw) return "";
+  if (subject.question !== undefined) return "the question isn't what was typed";
+  return justName(raw, one) || MISSPELLED.has(raw) ? "" : "what was typed is missing";
 }
-const FILLER = new Set("do you have carry sell stock got the a an any some please pls thank need i we want is there are looking hi hello of case box dozen pack roll bag piece carton sleeve in".split(" ").map((w) => w.replace(/(?<=[a-z]{3})e$/, "")));
-const HELP = "\nCan you help with this?";
-function lost(raw, subject) {
-  const question = subject.question ?? "";
-  if (question === raw || question === raw + HELP) return "";
-  if (raw.includes(" ") && question.includes(raw)) return "typed words inside another sentence";
-  const rows = subject.rows.map(([, value]) => value).join(" ; ");
-  const has = new Set([...bits(rows), ...bits(rows.replace(/[-()]/g, " "))]);
-  const gone = bits(raw).filter((w) => !FILLER.has(w) && !has.has(w) && !flat(rows).includes(flat(raw)));
-  return gone.length ? `lost ${gone.join(", ")}` : "";
-}
+/** Rows are the item as listed. Nothing on them is read out of the search. */
+const ROWS = ["Item", "Size", "Color", "Comes in", "Sold as", "Code", "Listed note"];
 const told = (subject) => [subject.name, ...subject.rows.map((row) => row.join(": ")), subject.question ?? ""].join(" | ");
 /** True of every search, whatever it brings back. */
 function rules(query, answer) {
   const bad = [];
   const raw = query.trim();
-  const firsts = groups(answer).flatMap((list) => list.slice(0, 2)).map((one) => askFor(one, answer));
-  for (const subject of [...firsts, ...firsts.flatMap((one) => one.pick?.of.map((choice) => choice.subject) ?? [])]) {
-    const gone = lost(raw, subject);
+  for (const one of groups(answer).flatMap((list) => list.slice(0, 2))) for (const subject of ((first) => [first, ...(first.pick?.of.map((choice) => choice.subject) ?? [])])(askFor(one, answer))) {
+    const gone = lost(raw, subject, one);
     if (gone) bad.push(`${gone}: ${told(subject)}`);
+    const { codes: _, ...plain } = { codes: 0, ...Object.fromEntries(subject.rows) };
+    for (const [label, value] of Object.entries(plain)) if (!ROWS.includes(label) || (label !== "Comes in" && ![one.title, one.size, one.pack, one.detail].includes(value) && !(one.codes ?? []).flat().some((c) => value.includes(c)) && !/, as listed$/.test(value))) bad.push(`a row that isn't the item's: ${label}: ${value}`);
     if (/Do you carry|closest I found|Looking for:/i.test(told(subject))) bad.push(`rewritten: ${told(subject)}`);
   }
   const any = askAnyway(answer);
-  if (any.title !== "Ask Evertrade" || any.rows.length || !(any.question === raw || any.question === raw + HELP)) bad.push(`own question: ${told(any)}`);
+  if (any.title !== "Ask a question" || any.rows.length || any.question !== raw) bad.push(`own question: ${told(any)}`);
   if (/\?\s*$/.test(raw) && any.question !== raw) bad.push(`added to a question: ${any.question}`);
   const empty = groups(answer).every((list) => !list.length);
   if (empty && !answer.go && ![NOT_LISTED, UNREAD, CANT_TELL].includes(answer.head) && !/^No .*lid is (listed|confirmed) for/.test(answer.head ?? "")) bad.push(`head "${answer.head}"`);
@@ -223,7 +217,7 @@ check("20 ounce iced coffee cup lid", { found: `${FLAT98} ${DOME98}` });
 check("white lid for 16oz paper cup", { found: "C-KDL516" });
 check("16 oz white paper cup lid", { found: HOT90 });
 check("tall portion cup lid", { found: "FP-PL075-PET" });
-check("lids for 12-14 oz cups", { found: `${FLAT98} ${HOT90} ...` });
+check("lids for 12-14 oz cups", { found: FLAT98, near: DOME98 });
 check("clear lid for coffee cup", { found: "", near: `${HOT90} C-KDL508` });
 check("paper cold cup lid", { found: `${HOT90} C-KDL508` });
 check("cold brew cup lids 16oz", { found: `${FLAT98} ${DOME98}` });
@@ -232,7 +226,7 @@ check("clear lid", { found: `${FLAT98} ...` });
 check("black lid 12 oz", { found: "C-KDL516" });
 check("black lids for cold cups", { found: "", near: `${FLAT98} ...` });
 check("lid", { found: `${FLAT98} ...` });
-check("16 oz lid", { found: `${FLAT98} ${DOME98} ${HOT90} 16SL C-KDL96-PP 20JL` });
+check("16 oz lid", { found: `${FLAT98} ${DOME98} ${HOT90} 16SL C-KDL96-PP`, near: "20JL" });
 check("10 oz hot cup lid", { found: "" });
 check("16 oz karat lids", { found: "", near: `${FLAT98} ...` });
 check("sipper lid 32 oz", { found: "C-KC107TS-SH" });
@@ -433,12 +427,131 @@ for (let oz = 1; oz <= 40; oz += 1) {
       if (name === "cup" && /gourmet|container|bowl/.test(goes)) wrong.push(`${query}: matched ${codes(lid)[0]}, not a cup's lid`);
     }
     if (/cup/.test(name) && groups(answer).flat().some((one) => codes(one)[0] === "C-KDL96-PP")) wrong.push(`${query}: shows C-KDL96-PP`);
-    // "Several kinds" needs two listed cups of that size.
-    if (/Several kinds/.test(answer.say ?? "") && new Set(cupRows.filter((one) => /cup/i.test(one.title) && ouncesOf(one).some((n) => n === oz)).map(kindOf)).size < 2) wrong.push(`${query}: "${answer.say}"`);
   }
 }
 for (const lid of RIMS.flatMap((rim) => rim.lids)) if (codeOf(lid.id) === "C-KDL96-PP" && /8–16/.test(`${fitNote(lid, RIMS.find((rim) => rim.mm === 96))}`)) wrong.push("C-KDL96-PP says 8–16 oz");
 if (ASK_WHICH.length !== 4 || NO_LID.length !== 6 || listedFor({ from: 8, to: 8 }) !== "8 oz") wrong.push("the chart's other parts changed");
+
+/* ---------- 8b. Every lid code against every size, rim, kind of cup and cup code ---------- */
+// A lid may be called a match only when a cup on the list has everything typed and both listings agree on it.
+const sweep = { pairs: 0, unsupported: 0, bare: 0 };
+const has = (cup, { oz, kind, mm }) => (oz === undefined || (Math.min(...ouncesOf(cup)) <= oz && oz <= Math.max(...ouncesOf(cup)))) && (!kind || kindOf(cup) === kind) && (mm === undefined || rimOf(cup) === mm);
+/** Printed on the lid itself, with no cup of exactly that size to check it against. */
+const PRINTED = (lid, { oz, kind, mm }) =>
+  (lid === "FP-PL200-PET" && ((oz === 1.5 && (!kind || kind === "portion")) || (kind === "squat" && [1, 1.5, 2, undefined].includes(oz))) && mm === undefined) || (/^C-KDL626/.test(lid) && oz === 14 && (!kind || kind === "clear") && (mm === undefined || mm === 98));
+const goesWith = (lid, want) => PRINTED(lid, want) || cupRows.some((cup) => has(cup, want) && (supported(lid, cup) || (lid === "C-KDL508" && kindOf(cup) === "paper" && ouncesOf(cup)[0] === 8 && want.mm === undefined)));
+function sweepOne(query, want, lid) {
+  count += 1;
+  const answer = search(query);
+  for (const bad of rules(query, answer)) wrong.push(`${query}\n    ${bad}`);
+  if (lid) {
+    sweep.pairs += 1;
+    const right = goesWith(lid, want);
+    const matched = answer.found.some((one) => codes(one)[0] === lid);
+    if (!right) sweep.unsupported += 1;
+    if (matched && !right) sweep.bare += 1;
+    if (matched !== right) wrong.push(`${query}: ${lid} ${matched ? "matched" : "not matched"}`);
+    if (!right && !answer.say) wrong.push(`${query}: doesn't say why`);
+    if (!right && !groups(answer).flat().some((one) => codes(one)[0] === lid)) wrong.push(`${query}: the code typed isn't shown`);
+    if (/^C-KDL626/.test(lid) && want.oz === 14 && matched && !/Ask if they fit it/.test(answer.say ?? "")) wrong.push(`${query}: no word on the 12–14 oz cup`);
+    if (lid === "C-KDL508" && matched && !/no rim/.test(answer.say ?? "")) wrong.push(`${query}: no word on the rim`);
+  }
+  for (const one of answer.found.filter((each) => SOURCE[codes(each)[0]])) if (!goesWith(codes(one)[0], want)) wrong.push(`${query}: matched ${codes(one)[0]}`);
+}
+const LID_CODES = [...new Set(lidRows.map((one) => codes(one)[0]))];
+const SHORT = { "12SL(L12STL)": ["12SL", "L12STL"], "SL9(662TP)": ["SL9", "662TP"], "C-KDL516": ["KDL516", "ckdl516"], "C-KC626TS": ["KC626TS"] };
+const RIM_SIZES = [80, 90, 92, 96, 98, 107];
+for (const lid of LID_CODES) {
+  for (const name of [lid, ...(SHORT[lid] ?? [])]) {
+    for (const oz of [1, 1.5, 2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 44]) {
+      for (const query of [`${name} ${oz} oz`, `${name} for ${oz}oz`, `does ${name} fit ${oz} oz`]) sweepOne(query, { oz }, lid);
+      for (const [kind, called] of Object.entries(nameOf)) sweepOne(`${name} for ${oz} oz ${called}`, { oz, kind }, lid);
+    }
+    for (const mm of RIM_SIZES) for (const query of [`${name} ${mm}mm`, `does ${name} fit a ${mm} mm rim`]) sweepOne(query, { mm }, lid);
+    for (const [kind, called] of Object.entries(nameOf)) for (const query of [`${name} ${called}`, `will ${name} fit a ${called}`]) sweepOne(query, { kind }, lid);
+  }
+}
+const lidPairs = { ...sweep };
+// Rim against rim, and a rim with an ounce size.
+for (const a of RIM_SIZES) for (const b of RIM_SIZES) {
+  if (a === b) continue;
+  for (const query of [`does a ${a}mm lid fit a ${b}mm cup`, `${a} mm lid on ${b} mm rim`, `will ${a}mm lids work with ${b}mm cups?`]) {
+    count += 1;
+    const answer = search(query);
+    sweep.rims = (sweep.rims ?? 0) + 1;
+    if (answer.found.length) wrong.push(`${query}: ${answer.found.length} matches`);
+    if (!/The rims differ/.test(answer.say ?? "")) wrong.push(`${query}: says "${answer.say}"`);
+  }
+}
+for (const mm of RIM_SIZES) for (let oz = 1; oz <= 34; oz += 1) for (const query of [`${mm}mm lid ${oz} oz`, `${oz} oz ${mm} mm lid`]) sweepOne(query, { oz, mm });
+for (const mm of RIM_SIZES) for (const [kind, called] of Object.entries(nameOf)) sweepOne(`${mm} mm lid for ${called}`, { mm, kind });
+// A range is one cup, so both ends have to fit.
+for (const [low, high] of [[8, 12], [9, 12], [12, 14], [12, 16], [16, 20], [20, 24], [24, 32], [14, 24], [12, 24], [1, 2], [4, 6]]) for (const query of [`${low}-${high} oz lid`, `lid for ${low} to ${high} oz cup`]) {
+  count += 1;
+  for (const one of search(query).found) for (const oz of [low, high]) if (!goesWith(codes(one)[0], { oz })) wrong.push(`${query}: matched ${codes(one)[0]}, not for ${oz} oz`);
+}
+
+/* ---------- 8c. Every code with an amount, a date and a second code ---------- */
+const ALL = items.flatMap((one) => (one.codes ?? []).map(([, code]) => ({ one, code }))).filter(({ code }) => !/[ ,/]/.test(code) && /\d/.test(code) && code.length > 3);
+const holding = (answer, code) => answer.found.some((one) => codes(one).some((c) => flat(c) === flat(code)));
+for (const [i, { one, code }] of ALL.entries()) {
+  const other = ALL[(i * 7 + 11) % ALL.length];
+  for (const query of [`2 cases ${code}`, `${code} 2 cases by 1/12`, `${code} by 12/30`, `${code} for Friday`, `3 boxes of ${code}`, `10 ${code}`]) {
+    count += 1;
+    const answer = search(query);
+    if (!holding(answer, code)) wrong.push(`${query}: ${code} isn't a match`);
+    for (const bad of rules(query, answer)) wrong.push(`${query}\n    ${bad}`);
+    if (/12|Friday/.test(query.replace(code, "")) && askFor(one, answer).question !== query) wrong.push(`${query}: the date isn't in "${askFor(one, answer).question}"`);
+  }
+  if (flat(other.code) === flat(code) || codes(one).includes(other.code)) continue;
+  for (const query of [`3 cases ${code} and 2 cases ${other.code} for Friday`, `2 cases ${code} and 3 cases ${other.code} by 12/30`, `${code}, ${other.code}`]) {
+    count += 1;
+    const answer = search(query);
+    if (!holding(answer, code) || !holding(answer, other.code)) wrong.push(`${query}: ${holding(answer, code) ? other.code : code} isn't a match`);
+    if (!answer.order) wrong.push(`${query}: no way to ask about all of it`);
+    if (askAnyway(answer).question !== query || askAnyway(answer).rows.length) wrong.push(`${query}: sent as "${told(askAnyway(answer))}"`);
+    for (const bad of rules(query, answer)) wrong.push(`${query}\n    ${bad}`);
+  }
+}
+// One slip in a code: the right one is offered as close, and what was typed is what's sent.
+let slipped = 0;
+for (const { code } of ALL.filter((each) => /^[A-Z]+-?[A-Z\d-]+$/.test(each.code) && /\d/.test(each.code) && flat(each.code).length > 5)) {
+  const last = code.length - 1;
+  for (const typo of [code.slice(0, last - 1) + code[last] + code[last - 1], code.slice(0, 3) + code.slice(4)]) {
+    if (flat(typo) === flat(code) || !/\d/.test(typo) || items.some((one) => codes(one).some((c) => flat(c).startsWith(flat(typo)) || c.split(/[()]|, | or |\//).some((part) => flat(part).startsWith(flat(typo)) || flat(typo) === flat(part.replace(/^[A-Z]+-/, "")))))) continue;
+    count += 1;
+    slipped += 1;
+    const answer = search(typo);
+    if (answer.found.length) wrong.push(`${typo}: called a match`);
+    if (askAnyway(answer).question !== typo) wrong.push(`${typo}: sent as "${askAnyway(answer).question}"`);
+    if (!answer.near.length || answer.nearTitle !== "Did you mean" || answer.near.length > 3) wrong.push(`${typo}: ${answer.nearTitle} ${answer.near.length}`);
+  }
+}
+
+/* ---------- 8d. Everyday words are never read as a product ---------- */
+const EVERYDAY = ("about above across after again against ago air almost alone along already always among animal another answer anything apart appear area around arrive article aunt autumn away baby back bad ball bank base bath beach bear beautiful become bed before began begin behind believe below " +
+  "beside best better between beyond bird birth bit blood blow boat body bone book born borrow both bottom boy branch brave break breath bridge bright bring broke brother brought build built business busy call came camp captain care careful carry catch caught cause center central century certain chance change chapter character charge " +
+  "child children choose church circle city claim class climb clock close clothes cloud coach coast cold collect college come common community company compare complete condition consider contain continue control correct cost could count country couple course cousin cover cross crowd cry current customer cut daily damage dance danger dark date daughter dead deal dear death " +
+  "decide deep degree department depend describe desert design develop die differ different difficult dinner direct dirty discover discuss disease distance divide doctor dog dollar done door doubt down draw dream dress drive drop during dust duty each early earth east easy effect effort either electric else empty end enemy energy engine enjoy enough enter entire equal escape especially even evening " +
+  "event ever every exact example except excite exercise expect explain eye face fact fail fair fall family famous far farm fast father favor fear feel feet fell felt few field fight figure fill final find finger finish fire first five floor flow flower fly follow force foreign forest forget form forward found four free fresh friend front fruit full fun funny future game garden gate gather gave general gentle girl give glad goes gone " +
+  "government grand grass gray great ground group grow guess guest guide hair half hall hand happen happy hard hardly head health hear heard heart heat heavy held help here high hill history hold hole holiday home honest hope horse hospital hot hotel hour house however huge human hundred hurry hurt husband idea important inch include increase indeed inside instead interest island job join journey judge jump just keep kept key kill king kitchen " +
+  "knee knew know known lack lady lake land language large last late later laugh law lay lead learn least leave led left leg lesson letter level life lift light likely limit line list listen little live local lonely long look lose loss lost loud love low lucky lunch machine made mail main major make man manner many map march mark market marry master match matter maybe mean measure meat medicine meet member memory mention method middle might mile military million mind mine minute miss mistake " +
+  "modern moment money month moon moral morning most mother mountain mouth move movement much music must name narrow nation native nature near nearly necessary neck need neighbor neither never new news next nice night nine none noon normal north nose note nothing notice number object ocean offer office officer often old once open operate opinion opposite order ordinary original other ought outside over own owner page pain paint pair parent park part party pass past path patient pattern pause peace " +
+  "people perfect perhaps period permit person phrase picture piece place plan planet plant play please plenty pocket point police poor popular position possible power practice prepare present president press pretty prevent price print private probably problem process produce product program promise proper protect proud prove provide public pull purpose push put quarter question quick quiet quite race rain raise ran range rather reach read ready real reason receive record region regular " +
+  "relation remain remember repair repeat reply report represent require rest result return rich ride right ring rise river road rock room root rough round rule run rush sad safe sail salt same sand save saw say scale scene school science score sea search season second secret section see seed seem seen select self sell send sense sentence separate serious serve service settle seven several shade shall shape share sharp shelf shine ship shoe shoot shop shore shoulder shout show shut sick side sight sign silent similar simple since sing sister situation size skill skin sky sleep slept slow " +
+  "smell smile smoke snow social society soft soil soldier solution solve someone son song soon sorry sort sound south space speak special speech speed spell spend spoke sport spread spring stage stairs stand star start state station stay steal step still stone stood stop store storm story strange stranger stream street strength strong student study subject success such sudden suffer suggest suit summer sun supply support suppose sure surface surprise sweet swim system table tail take talk tall taste taught teach teacher team tell temperature ten tent term test than thank their then theory there these they thick thin thing think third though thought thousand threw through throw thus tie tight till time tiny tire title " +
+  "together told tomorrow tone tongue tonight took tool tooth top total touch toward town trade traffic train travel tree triangle trip trouble truck true trust truth try turn twenty twice type uncle under understand unit until upon use usual valley value various very view village visit voice vote wage wait walk wall want war warm wash waste watch water wave way weak wealth wear weather wedding week weight welcome well went west wheel where whether while white whole whose why wide wife wild win wind window winter wish within without woman women wonder wood word work world worry worse worst worth would write written wrong yard year yellow yes yesterday yet young").split(" ");
+/** A match for one everyday word has that word, or its start, on the item or in its other names. */
+const OTHER_NAMES = "bath cold cover duty hand hot hotel kitchen large lunch party service shop soft spring water yellow".split(" ");
+let everyday = 0;
+for (const word of new Set(EVERYDAY)) {
+  count += 1;
+  everyday += 1;
+  const answer = search(word);
+  for (const bad of rules(word, answer)) wrong.push(`${word}\n    ${bad}`);
+  const stem = word.replace(/(?:es|s)$/, "");
+  for (const one of [...answer.found, ...answer.near].slice(0, 1)) if (!`${one.title} ${one.size} ${one.detail} ${one.group}`.toLowerCase().includes(stem) && !OTHER_NAMES.includes(word)) wrong.push(`${word} became ${one.title}`);
+}
 
 /* ---------- 9. What's printed finds its own row ---------- */
 for (const one of items) {
@@ -468,7 +581,7 @@ for (const [i, one] of items.entries()) {
 /* ---------- 11. Searches buyers might type, and what each should do ---------- */
 const FLATS12 = `${FLAT98} ${CLEAR92}`;
 const TUBS = "FP-GFC8W FP-GFC10W FP-GFC16W";
-const typed = (query) => ({ message: /\?$|^(i|can|does|what|need)\b/i.test(query) || query.split(" ").length > 9 ? query : `${query}${HELP}` });
+const typed = (query) => ({ message: query });
 const ask = (query, want) => check(query, { ...typed(query), ...want });
 ask("i need 2 cases of 16 oz clear cups with dome lids", { found: "C-KC16 ...", near: DOME98 });
 ask("I need 500 clear 16 oz cups with lids", { found: "C-KC16 ...", near: `${FLAT98} ${DOME98}` });
@@ -479,14 +592,14 @@ for (const query of ["kelaguen container", "BBQ containers"]) ask(query, { found
 ask("large vinyl gloves for kitchen prep", { found: "", near: "GE-Vinyl-L ..." });
 ask("i need trash bags for 55 gallon cans", { found: "366022N ..." });
 ask("glass #15651", { found: "15651" });
-check("no. 5126", { found: "5126", message: null });
+check("no. 5126", { found: "5126", message: "no. 5126" });
 ask("32 oz cup w/ dome lid", { found: "C-KC32", near: "C-KDL107" });
 ask("forks and spoons", { found: "U2005W_UPC ...", never: ["CK-6PC"] });
 ask("does C-KC626TS fit C-KC12-S", { found: "", near: CLEAR92, say: /98 mm.*92 mm/ });
 check("tounges 12 inch", { found: "12TGS133 ..." });
 ask("clening brush", { found: "", near: "4203 ..." });
-ask("9 oz cup lid", { found: `${CLEAR92} SL9(662TP)`, never: ["C-KDL96-PP"], say: /^Several kinds of 9 oz/ });
-ask("Lid for 12 oz cup", { found: `${FLATS12} ...`, never: ["C-KDL96-PP", "12JL", "20JL"], say: /^Several kinds of 12 oz/ });
+ask("9 oz cup lid", { found: `${CLEAR92} SL9(662TP)`, never: ["C-KDL96-PP"] });
+ask("Lid for 12 oz cup", { found: `${FLATS12} ...`, never: ["C-KDL96-PP", "12JL", "20JL"], say: /^12 oz cups come with more than one rim: 98 and 92 mm on clear cups, 90 mm on paper/ });
 for (const oz of [10, 15]) ask(`${oz} oz cup lid`, { found: "", head: `No ${oz} oz cup is listed` });
 ask("Lid for 8 oz paper cup", { found: "C-KDL508", say: /no rim for C-KDL508/ });
 for (const oz of [9, 12, 14]) ask(`lid for ${oz} oz gourmet container`, { found: "", near: TUBS, never: ["C-KDL96-PP", "12JL", "20JL"], head: `No lid is listed for ${oz} oz gourmet containers` });
@@ -499,8 +612,8 @@ ask("lid for 32 oz foam cup", { found: "", near: "48JL", head: "48JL is listed t
 ask("lid for 24 oz cup", { found: `${FLAT98} ${DOME98}`, near: HOT90, say: /No lid is listed for the 24 oz paper and styrofoam cups/ });
 ask("lid for C-KC12 92mm", { found: "", near: FLAT98, more: "C-KC12-S", say: /12–14 oz, 98 mm.*C-KC12-S/ });
 ask("C-KC12 92mm", { found: "", near: "C-KC12", more: "C-KC12-S C-KC9", say: /12–14 oz, 98 mm/ });
-check("1/6 pan 6 deep", { found: "88002", message: null });
-if (askFor(search("1/6 pan 6 deep").found[0], search("1/6 pan 6 deep")).rows.find(([label]) => label === "Code")?.[1] !== "88166") wrong.push("1/6 pan 6 deep isn't 88166");
+check("1/6 pan 6 deep", { found: "88002", message: "1/6 pan 6 deep" });
+if (askFor(search("1/6 pan 6 deep").found[0], search("1/6 pan 6 deep")).pick?.of[0].code !== "88166") wrong.push("1/6 pan 6 deep doesn't list 88166 first");
 ask("88164 6 deep", { found: "", say: /88164 as ⅙, 4″ deep/ });
 ask("Can I get a price on 12 x 18 red cutting boards?", { found: "PER1218MR ..." });
 check("paper straw", { found: "KE-C9451 KE-C9338 KE-C9300W", near: "C9091 C9125" });
@@ -510,8 +623,7 @@ ask("take out box", { found: "FP-FTG30K ..." });
 for (const query of ["latex free gloves", "gloves for latex allergy", "gloves not latex"]) ask(query, { found: "", never: ["FP-GL1016", "PF-GL1019"], say: /^We can't tell from here/ });
 check("gluten free", { none: CANT_TELL });
 check("XY-1234", { none: UNREAD });
-check("2 cases of C-KC16", { found: "C-KC16", message: null });
-if (!askFor(search("2 cases of C-KC16").found[0], search("2 cases of C-KC16")).rows.some((row) => row.join() === "Quantity,2 cases")) wrong.push("2 cases of C-KC16: no quantity row");
+check("2 cases of C-KC16", { found: "C-KC16", message: "2 cases of C-KC16" });
 
 // Sixty requests written before looking at what each brings back. Every word has to reach the message.
 for (const query of [
@@ -578,7 +690,7 @@ for (const query of [
 ]) check(query, {});
 check("deli paper", { none: NOT_LISTED });
 check("margarita glass", { found: "" });
-ask("can opener for #10 cans", { found: "", message: "can opener for #10 cans\nCan you help with this?" });
+ask("can opener for #10 cans", { found: "", message: "can opener for #10 cans" });
 for (const query of ["no lids, 12 oz foam cup", "12 oz foam cup without lids"]) ask(query, { found: "12B12" });
 ask("small to-go containers for sauce", { found: "", near: "FP-P100-PP ..." });
 check("where can I park", { found: "", go: true });
@@ -593,5 +705,6 @@ ask("bags for bread", { found: "", near: "WPK2 ..." });
 ask("bowls for ramen", { found: "B22W B32W ..." });
 ask("grocery bags with handles", { found: "" });
 
+console.log(`lid codes against sizes, rims and kinds of cup: ${lidPairs.pairs} searches, ${lidPairs.unsupported} unsupported, ${lidPairs.bare} of those called a match. Rim against rim: ${sweep.rims}. Codes with a slip: ${slipped}. Everyday words: ${everyday}.`);
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);
 process.exit(wrong.length ? 1 : 0);

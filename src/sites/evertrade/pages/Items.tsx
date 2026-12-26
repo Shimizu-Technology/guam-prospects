@@ -23,6 +23,10 @@ export function Items() {
   const answer = useMemo(() => (query ? search(query, group?.id) : null), [query, group?.id]);
   const found = useMemo(() => answer?.found ?? ITEMS.filter((i) => i.group === group?.id), [answer, group?.id]);
   const near = answer?.near ?? [];
+  // A lid that goes with two cups is a row under each, and the count says what's on the page.
+  const rows = answer?.parts?.reduce((sum, part) => sum + part.items.length, 0) ?? found.length;
+  const closest = answer && (!found.length || answer.partial || answer.left);
+  const whole = answer && (closest || answer.order || answer.parts);
   const link = useMemo(() => answer?.go ?? drawnFor(found.length ? found : (answer?.near ?? [])), [answer, found]);
   const open = !query && !group;
   const where = group ? ` in ${inside(group.name)}` : "";
@@ -88,22 +92,23 @@ export function Items() {
               ? "A few of each kind. Open one to see all of it."
               : !answer
                 ? `${found.length} items in ${inside(group!.name)}`
-                : found.length && !answer.partial
-                  ? `${found.length} ${found.length === 1 ? "match" : "matches"} for “${query}”${where}`
+                : found.length && !closest
+                  ? `${rows} ${answer.found.every((one) => one.group === "lids") ? "lid" : "item"}${rows === 1 ? "" : "s"}${where}`
                   : found.length || near.length
-                    ? `Closest matches for “${query}”${where}`
+                    ? "These come closest. Your question goes as you typed it."
                     : answer.head}
           </p>
-          {answer && (!found.length || answer.partial) && (
+          {whole && (
             <div className="items-none">
               {near.length > 0 && answer.head && <h2>{answer.head}</h2>}
               {answer.say && !found.length && <p>{answer.say}</p>}
               <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
-                {near.length || found.length ? "Ask about this search" : "Ask Evertrade"}
+                {near.length || found.length ? "Ask about this search" : "Ask a question"}
               </button>
             </div>
           )}
           {answer?.say && found.length > 0 && <p className="items-without">{answer.say}</p>}
+          {answer && [...found, ...near].some((one) => one.group === "lids") && <p className="items-check">Check the size and rim beside each lid against your cup.</p>}
           {!open && link && (
             <Link className="items-drawn" to={`${BASE}${link.to}`}>
               {link.say}

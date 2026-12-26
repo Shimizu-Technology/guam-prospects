@@ -82,6 +82,9 @@ const PRICE = "What does it cost, and do you have it now?";
 /** A bag the list gives gallons for, but no dimensions. */
 export const bagGap = (one: Item) => (one.group !== "bags" || one.detail ? "" : "Dimensions not listed. Ask.");
 
+/** Said on every row of a lid the list doesn't settle. */
+export const fitGap = (one: Item) => (one.id === 192 ? "No rim listed. Ask if it fits." : ASK_WHICH.some((set) => set.lids.includes(one.id)) ? "Ask which container it fits." : "");
+
 /** Lids whose fit the list leaves open. The question starts there, and names no cup the buyer hasn't. */
 const OPEN = new Map<number, string>([
   ...RIMS.flatMap((rim) => rim.lids.filter((lid) => lid.noRim || rim.cups.some((cup) => !covers(lid, cup))).flatMap((lid) => lid.ids.map((id) => [id, lid.noRim ? `What rim size is ${codeOf(id)}? ${PRICE}` : `Which cup sizes does ${codeOf(id)} fit? ${PRICE}`] as const))),

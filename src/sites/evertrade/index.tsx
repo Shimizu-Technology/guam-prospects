@@ -98,6 +98,7 @@ export default function Evertrade() {
             title={asking.title ?? glue(`Ask about ${asking.name}`)}
             about={asking.rows}
             contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
+            messageLabel="Question from the website:"
             question={asking.question ?? "What does this cost, and do you have it now?"}
             onClose={closeAsk}
           />

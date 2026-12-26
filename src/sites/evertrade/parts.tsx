@@ -2,8 +2,8 @@ import { Fragment, useState, type ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { BASE, bagGap, CONTACT, noteOf, packOf, rowName, useAsk, variantOf, type Item, type Subject } from "./lib";
-import { askFor, codesAsked, type Answer } from "./search";
+import { BASE, bagGap, CONTACT, fitGap, noteOf, packOf, rowName, useAsk, type Item, type Subject } from "./lib";
+import { askFor, askForCode, codesAsked, type Answer } from "./search";
 
 export function Wordmark() {
   return (
@@ -198,8 +198,8 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
   const [view, setView] = useState<"none" | "wanted" | "all">(wanted.length ? "wanted" : "none");
   const open = view !== "none";
   const shown = view === "wanted" ? wanted : codes;
-  const gap = bagGap(one);
-  const note = noteOf(one) || gap;
+  const gap = bagGap(one) || fitGap(one);
+  const note = [noteOf(one), gap].filter(Boolean).join(". ");
   const many = codes.length > 1;
   const about = askFor(one, answer);
   return (
@@ -225,7 +225,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
           <ul className="variants">
             {shown.map(([label, code]) => (
               <li key={label + code}>
-                <button type="button" onClick={() => ask(about.pick?.of.find((choice) => choice.code === code)?.subject ?? (wanted.length === 1 && wanted[0]![1] === code ? about : variantOf(one, label, code)))}>
+                <button type="button" onClick={() => ask(askForCode(one, label, code, answer))}>
                   <span>{label}</span>
                   <b>
                     <Code>{code}</Code>
