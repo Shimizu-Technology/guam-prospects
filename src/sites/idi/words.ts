@@ -10,7 +10,7 @@ export const FILLER = list(" a an the do does you have got carry sell any some p
 /** Everyday question words. They don't stop a match being a match, but they do stay in the message. */
 export const TALK = list(
   "what whats which kind kinds type types sort flavor flavors is are was how much many price prices pricing cost costs can could would will i im id get where wheres find there to order buy want looking look for size sizes " +
-    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam check know if on this that they them with anyone someone anything something stuff item items product products per each one ones only just instead",
+    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam po opo check know if on this that they them with anyone someone anything something stuff item items product products per each one ones only just instead",
 );
 
 /** More words of asking. They are never a misspelled item, and they keep the text as typed. */
@@ -169,7 +169,7 @@ export const REAL = list(
 /** Things people order beside food. With the foods, they're what an unanswered part of an order is worth naming for. */
 export const GOODS = list(
   "napkin towel tissue cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray candle tablecloth soap bleach detergent " +
-    "rice noodle ramen pasta spaghetti macaroni flour sugar salt pepper oil vinegar sauce ketchup mustard mayo mayonnaise dressing syrup jam jelly honey spice soup broth cereal oatmeal bean lentil spam corned jerky " +
+    "rice noodle ramen pasta spaghetti macaroni flour sugar salt pepper oil vinegar sauce ketchup relish mustard mayo mayonnaise dressing syrup jam jelly honey spice soup broth cereal oatmeal bean lentil spam corned jerky " +
     "milk cream yogurt juice soda coke pepsi sprite water tea coffee beer wine drink ice creamer popsicle gelato ube kimchi tofu lumpia dumpling pizza taco burrito nacho fry fries nugget patty burger salad snack chip cracker popcorn candy gum",
 );
 

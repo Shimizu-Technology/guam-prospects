@@ -153,7 +153,10 @@ BREADS.forEach((a, i) => {
   }
 });
 // A flavor ruled out anywhere counts for the whole order, unless that same item asks for it.
-const JOINS15 = [", and ", " and ", ", ", "\n", "; ", " "];
+const JOINS15 = [", and ", " and ", ", ", "\n", "; ", " ", " + ", " & ", " / ", " plus ", ". ", " | "];
+for (const [a, b] of [["croissants", "bagels"], ["bagels", "croissants"], ["muffins", "cookies"], ["scones", "danish"], ["donuts", "cheesecake"]])
+  for (const [flavor, words] of [["blueberry", /blueberry/i], ["chocolate", /choc|fudge|oreo/i], ["cinnamon", /cinnamon/i], ["almond", /almond/i], ["banana", /banana/i]])
+    for (const join of [". ", " + ", " & ", " / ", "! ", "\n", " and "]) never(`${a} no ${flavor}${join}${b}`, (x) => words.test(x.name));
 for (const flavor of ["blueberry", "chocolate", "almond", "banana", "raisin", "cinnamon", "cream cheese", "cheese", "sesame", "apple", "peanut butter", "plain", "everything", "powdered", "frosted", "oreo", "cappuccino", "fudge", "fruit", "custard"])
   for (const join of JOINS15)
     for (const [a, b] of [["croissants", "bagels"], ["bagels", "croissants"], ["muffins", "cookies"], ["scones", "danish"], ["donuts", "cheesecake"], ["pastries", "muffins"]]) {

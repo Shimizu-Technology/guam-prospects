@@ -65,7 +65,8 @@ const wordsOf = (text: string) =>
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|\s)-(?=[a-z]{3}|le )/g, "$1without ")
       .replace(/\bn0(?= )/g, "no")
-      .replace(/&/g, " and ")
+      .replace(/&|(?<=[a-z\])"]\s?)\+(?=\s?\S)/g, " and ")
+      .replace(/(?<=\S)\s*[|•·→>]\s*(?=\S)/g, ", ")
       .replace(NEXT, "$1 ; ")
       .replace(/; +(?=(?:and|n?or)\b)/g, "")
       .replace(ODD, " ")
@@ -530,7 +531,7 @@ function chunks(typed: string): string[] {
   // "Croissants, no blueberry 1 case bagels": the "no" ends where the next amount starts.
   const pieces = splitOrder(typed, { names: NAMES }).flatMap((piece) => {
     const [, no, next] = /^(\W*(?:no|not|without|w\/o|minus)\b\D*?)\s+(\d+ ?(?:x\b|cs|case|box|bag|pack|pkg|tray|dz|doz|lb|ea\b)\w*\b.*)$/is.exec(piece) ?? [];
-    return no && next ? [no, next] : [piece];
+    return no && next ? [no.replace(/[\s/|+&.,;-]+$/, ""), next] : [piece];
   });
   if (pieces.length < 2) return [typed];
   const out: string[] = [];
@@ -611,6 +612,15 @@ export function strange(left: string): string[] {
 
 /** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
 export function find(typed: string): Found {
+  return { ...search(typed.replace(SENTENCE, "; ").replace(NO_ENDS, "$1; ")), typed };
+}
+
+/** A full stop ends an item the way a comma does: "2 cases croissants no blueberry. 1 case bagels." "Oz." and "lb." don't. */
+const SENTENCE = /(?<=[a-z]{2}["')]?|\d)(?<!\b(?:oz|lbs?|cs|ct|pkgs?|ea|doz|dz|pcs?|approx|no|st|mr|mrs|ms|dr|jr|inc|min|max|qty))[.!]+\s+(?=\d|(?:no|not|without|an?|one|two|three|four|five|six|also|and|plus|then|need|half)\b)/gi;
+/** "Bagels no blueberry. Croissants" is no blueberry, not no blueberry croissants. */
+const NO_ENDS = /(\b(?:no|not|without|w\/o)\s+[^.!?;\n]*[a-z]{3})[.!]+\s+(?=[a-z])/gi;
+
+function search(typed: string): Found {
   const found = match(typed);
   const rows = found.matches.length + found.closest.length > 0 || found.sheet !== undefined;
   if (found.need || (!rows && !found.other)) return found;
@@ -642,7 +652,10 @@ function missed(typed: string, shown: Bread[]): string[] {
   const pieces = splitOrder(typed, { names: NAMES });
   if (pieces.length < 2) return [];
   const out = new Set(parse(typed).bans.flatMap((b) => b.tokens.flatMap((t) => t.means)));
-  const tidy = (piece: string) => piece.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "");
+  const tidy = (piece: string) => {
+    const bare = piece.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "");
+    return bare.replace(/\s+(?:pls|plz|please|thanks|thank you|thx|po)$/i, "") || bare;
+  };
   // Only foods and goods, or something with an amount. A greeting, a name or a question about pick-up isn't a missing item.
   const thing = (whole: string) => {
     const { measures, parts } = parse(whole.replace(/(?<=\w\s)\b(?:for|to|by|at|before)\b.*$/is, ""));
