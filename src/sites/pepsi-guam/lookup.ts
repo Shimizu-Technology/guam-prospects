@@ -1,6 +1,7 @@
+import { dietRequest } from "../../kit/diet";
 import { PRODUCTS, product, type Product } from "./data";
 import type { AskRequest } from "./index";
-import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, NEEDS, NOT_A_SLIP, NOT_THESE, SERVICE, US, US_ASKED, WORDS } from "./names";
+import { ADDRESS, AROUND, DIET, DIET_CLOSE, FILLER, LEFT_OUT, NEEDS, NOT_A_SLIP, NOT_THESE, SERVICE, US, US_ASKED, WORDS } from "./names";
 
 /*
  * Every word a buyer types is accounted for. It is part of a row (its name, size, count or kind), a quantity,
@@ -21,7 +22,7 @@ export interface Found {
   hits: Hit[];
   /** Something else that may do, under its own heading. */
   beside: Hit[];
-  /** They need something no row speaks to, such as halal. */
+  /** They need something our list doesn't speak to, such as halal or no aspartame. */
   unsure: boolean;
   /** With no rows: where we are, or a call. */
   card?: "address" | "call";
@@ -292,9 +293,17 @@ function answer(tokens: Token[]): Answer {
   const none = { matches: [], tokens, whole: false };
   if (tokens.length === 0) return { ...none, whole: true };
   const blocked = anywhere(tokens, notThese);
-  const wantsDiet = anywhere(tokens, diet).size > 0;
+  const dietWords = anywhere(tokens, diet);
+  const wantsDiet = dietWords.size > 0;
   let all = ENTRIES.map((e) => match(e, tokens, blocked)).filter((m): m is Match => m !== undefined);
-  if (wantsDiet) all = all.filter((m) => m.entry.item.sugarFree);
+  if (wantsDiet) {
+    // "Is the lemonade sugar free?" names a drink no sugar-free row is, so a cola base is no answer to it.
+    // Pepsi and the cola base are near enough to count.
+    const drinks = (rows: Match[]) => rows.some((m) => m.level >= 2 && [...m.covered].some((i) => !dietWords.has(i)));
+    const free = all.filter((m) => m.entry.item.sugarFree);
+    if (drinks(all) && !drinks(free)) return none;
+    all = free;
+  }
   const top = Math.max(0, ...all.map((m) => m.level));
   const full = (m: Match) => m.covered.size === tokens.length;
   // A drink by name counts for more than "tea", and "tea" for more than "cans".
@@ -381,10 +390,16 @@ function plainRequest(m: Match, tokens: Token[]): AskRequest {
 
 /* ---------- The search ---------- */
 
+const NAMES = PRODUCTS.map((p) => p.name);
+
 export function lookUp(text: string): Found {
   const typed = text.trim();
   const nothing: Found = { searched: false, exact: false, hits: [], beside: [], unsure: false };
   if (!typed) return nothing;
+  // An allergy, a diet or a food to leave out: nothing on the list speaks to it, so no row is offered.
+  if (dietRequest(typed, { names: NAMES, isFood: (w) => LEFT_OUT.has(w) })) {
+    return { ...nothing, searched: true, unsure: true, ask: { title: "Ask a question", about: [], question: theirWords(typed) } };
+  }
   const all = read(typed);
   const last = all.at(-1);
   if (last?.t === "word" && /[\p{L}\d]$/u.test(typed) && (last.w.length === 1 || !known(last.w))) {
@@ -402,11 +417,12 @@ export function lookUp(text: string): Found {
     return { ...nothing, searched: true, card: anywhere(all, address).size > 0 ? "address" : "call", ask: { title: "Ask a question", about: [], question: theirWords(typed) } };
   }
   const together = answer(words);
-  const answers = together.matches.some((m) => m.covered.size === words.length) ? [together] : separate(kept, together);
+  const twice = twoNames(words);
+  const answers = !twice && together.matches.some((m) => m.covered.size === words.length) ? [together] : separate(kept, together);
 
   const exact = answers.every((a) => a.whole && a.matches.length > 0);
   // One thing asked for, every word accounted for and at most one quantity: the only time we write the message.
-  const plainly = (a: Answer, m: Match) => answers.length === 1 && m.loose.size === 0 && m.covered.size === a.tokens.length && a.tokens.filter((t) => t.t === "qty").length < 2;
+  const plainly = (a: Answer, m: Match) => answers.length === 1 && !twice && m.loose.size === 0 && m.covered.size === a.tokens.length && a.tokens.filter((t) => t.t === "qty").length < 2;
   const theirs = theirWords(typed);
   const hits: Hit[] = [];
   const close: string[] = [];
@@ -429,8 +445,12 @@ export function lookUp(text: string): Found {
   if (wantsDiet && drink && !answers.some((a) => a.matches.some((m) => m.level === 3 && m.loose.size === 0))) close.push(...DIET_CLOSE);
   const beside = [...new Set(close)].map(product).filter((p) => !hits.some((h) => h.item === p)).map((item) => ({ item, ask: requestFor(item, theirs) }));
 
-  const printed = (i: number) => hits.length > 0 && answers.length === 1 && answers[0]!.matches.filter((m) => hits.some((h) => h.item === m.entry.item)).every((m) => m.covered.has(i) && !m.loose.has(i));
-  const unsure = [...anywhere(words, [...needs, ...diet])].some((i) => !printed(i));
+  // "Diet" is answered when every row for that part of the search prints it.
+  const printed = (a: Answer, i: number) => {
+    const shown = a.matches.filter((m) => hits.some((h) => h.item === m.entry.item));
+    return shown.length > 0 && shown.every((m) => m.covered.has(i) && !m.loose.has(i));
+  };
+  const unsure = answers.some((a) => [...anywhere(a.tokens, [...needs, ...diet])].some((i) => !printed(a, i)));
   const found: Found = { searched: true, exact, hits, beside, unsure };
   if (exact && hits.every((h) => h.ask.question !== theirs)) return found;
   found.ask = { title: "Ask a question", about: [], question: theirs };
@@ -442,6 +462,23 @@ export function lookUp(text: string): Found {
   return found;
 }
 
+/**
+ * "Dr Pepper and Diet Dr Pepper": a name said twice is two drinks, even when one row has all the words. Without
+ * this the longer name would swallow the shorter one, and take its cases too.
+ */
+const said = (t: Token) => t.fix ?? t.w;
+const twoNames = (words: Token[]) => words.some((t, i) => t.t === "word" && !/^(?:can|bottle|bib|syrup|base|drink)$/.test(said(t)) && words.slice(0, i).some((u) => u.t === "word" && said(u) === said(t)));
+
+/** The same with nothing between them: "dr pepper diet dr pepper". */
+function apart(part: Token[]): Token[][] {
+  if (!twoNames(part)) return [part];
+  for (let i = 1; i < part.length; i++) {
+    const halves = [part.slice(0, i), part.slice(i)];
+    if (halves.every((half) => !twoNames(half) && answer(half).matches.some((m) => m.loose.size === 0 && m.covered.size === half.length))) return halves;
+  }
+  return [part];
+}
+
 /** "Pepsi cans and Mug syrup" is two things. "Pepsi cans and bottles" is one, twice, so the bottles are Pepsi too. */
 function separate(kept: Token[], together: Answer): Answer[] {
   const parts: Token[][] = [[]];
@@ -449,7 +486,7 @@ function separate(kept: Token[], together: Answer): Answer[] {
     if (t.t === "sep") parts.push([]);
     else parts.at(-1)!.push(t);
   }
-  const some = parts.filter((p) => p.length > 0);
+  const some = parts.filter((p) => p.length > 0).flatMap(apart);
   if (some.length < 2) return [together];
   const packOnly = (p: Token[]) => p.every((t) => t.t !== "word" || /^(?:can|bottle|bib|syrup)$/.test(t.w));
   const named = (p?: Token[]): Token[] => (p && !packOnly(p) ? p.filter((t) => t.t === "word" && !/^(?:can|bottle|bib|syrup)$/.test(t.w)) : []);

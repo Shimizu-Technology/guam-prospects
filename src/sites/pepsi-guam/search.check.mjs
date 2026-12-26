@@ -72,6 +72,9 @@ function lost(typed, request) {
 
 const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
 const NEED = /\b(?:halal|kosher|vegan|gluten|dairy|peanuts?|nuts?|allerg\w+|aspartame|keto|organic|sodium)\b/i;
+/** Two drinks in one search, so only one of them need be sugar-free. */
+const TWO = /,|\/| and |\b(pepper|lime) .*\1\b/i;
+const LEAVE_OUT = /\b(?:halal|kosher|vegan|gluten|allerg\w+|(?:dairy|nut|peanut|soy|dye|aspartame)[ -]free|(?:no|without) (?:dye|aspartame|nuts|dairy))\b/i;
 /** True of every answer, whatever was typed. */
 function check(typed) {
   ran += 1;
@@ -88,8 +91,9 @@ function check(typed) {
     if (!theirs && /Do you (?:have|carry) (?:do|does|is|are|can|for|i|we|need)\b/.test(r.question)) fail(typed, `their words inside ours: ${r.question}`);
     if (!theirs && NEED.test(typed)) fail(typed, `a need inside a sentence of ours: ${r.question}`);
   }
-  if (SUGAR_FREE.test(typed) && !/,| and /.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !TWO.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (NEED.test(typed) && !f.unsure) fail(typed, "a need we can't speak to, without saying so");
+  if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   return f;
 }
 
@@ -160,6 +164,16 @@ for (const [i, a] of some.entries()) {
     const f = check(typed);
     for (const h of f.hits) if (!h.ask.question.startsWith(typed) && f.hits.length > 1) fail(typed, `writes its own message about two things: ${h.ask.question}`);
     for (const p of [a, b]) if (!f.hits.some((h) => h.item.name === p.name) && !/^10/.test(typed)) fail(typed, `leaves out ${p.name}: ${rows(f)}`);
+  }
+}
+
+/** One drink's name inside another's: both are there, and neither takes the other's cases. */
+const listed = PRODUCTS.filter((p) => !p.searchOnly && p.id !== "gatorade-2025");
+for (const [short, long] of listed.flatMap((a) => listed.filter((b) => a.name !== b.name && ` ${b.name.toLowerCase()} `.includes(` ${a.name.toLowerCase()} `)).map((b) => [a.name, b.name]))) {
+  for (const typed of [`${short} and ${long}`, `${long} and ${short}`, `${short} ${long}`, `10 cases of ${short} and ${long}`, `${long}/${short}`]) {
+    const f = check(typed);
+    for (const name of /^10/.test(typed) ? [short] : [short, long]) if (!f.hits.some((h) => h.item.name === name)) fail(typed, `leaves out ${name}: ${rows(f)}`);
+    for (const h of f.hits) if (!h.ask.question.startsWith(typed)) fail(typed, `writes its own message about two things: ${h.ask.question}`);
   }
 }
 

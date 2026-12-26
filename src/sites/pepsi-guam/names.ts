@@ -107,7 +107,10 @@ export const DIET_CLOSE = ["sugar-free-cola-base", "diet-dr-pepper-cans", "orang
 export const DIET = "diet, zero, zero sugar, zero calorie, sugar free, sugarless, no sugar, without sugar, max, lite, light";
 /** What someone can't have or won't drink. No row here says, unless the word is printed on it. */
 export const NEEDS =
-  "unsweetened, unsweet, low sugar, less sugar, halal, kosher, vegan, vegetarian, organic, natural, gluten, gluten free, gf, dairy, dairy free, lactose, lactose free, nut, nut free, peanut, allergy, allergen, allergic, soy, keto, diabetic, aspartame, dye, red dye, high fructose, corn syrup, caffeine, caffeine free, decaf, no caffeine, low sodium, sodium, no salt, low calorie, calorie, alcohol free, non gmo, preservative, ingredient";
+  "unsweetened, unsweet, low sugar, less sugar, organic, natural, gf, dairy, lactose, nut, peanut, soy, keto, diabetic, high fructose, corn syrup, caffeine, caffeine free, decaf, no caffeine, low sodium, sodium, no salt, low calorie, calorie, non gmo, preservative, ingredient, aspartame, dye, red dye";
+
+/** Things in a drink that people leave out. The kit already knows the common foods. */
+export const LEFT_OUT = new Set("aspartame dye citrus".split(" "));
 
 /** Two words that make something else. Neither one finds a drink. */
 export const NOT_THESE =

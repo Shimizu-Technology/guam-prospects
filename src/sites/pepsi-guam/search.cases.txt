@@ -243,9 +243,9 @@ tires | nothing | typed+
 french toast | nothing | typed+
 bottled water 5 gallon | ~ hanom-water | typed+
 pepsi mini cans | ~ pepsi-cans | typed+
-gluten free gatorade | ~ gatorade gatorade-2025 ? | typed+
+gluten free gatorade | nothing ? | typed+
 vegan | nothing ? | typed+
-halal chamorro punch | ~ chamorro-punch ? | typed+
+halal chamorro punch | nothing ? | typed+
 caffeine free pepsi | ~ pepsi-free ? | typed+
 "pepsi" for my store by Friday | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
 2 cases of pepsi cans | = pepsi-cans | We’d like 2 cases of Pepsi 12 oz cans. Do you have them now, and what would they cost us?
@@ -366,7 +366,7 @@ pepsi 24pcs | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottl
 how much is hanom water | ~ hanom-water | typed
 do you have monster? | nothing | typed
 pepsi, ice | = pepsi-20oz pepsi-cans pepsi-bib ice | typed+
-sugar free gluten free soda | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
+sugar free gluten free soda | nothing ? | typed+
 red bull and pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
 deliver kombucha to Yigo by Monday | call | typed
 how much is kombucha | call | typed
@@ -446,7 +446,7 @@ halal | nothing ? | typed+
 peanut allergy | nothing ? | typed+
 no sugar added | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
 low calorie | nothing ? | typed+
-is gatorade halal | ~ gatorade gatorade-2025 ? | typed
+is gatorade halal | nothing ? | typed
 soda without caffeine | ~ caffeine-free-cola // sugar-free-cola-base ? | typed+
 pepsi Jan 15 | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
 12 oz cans, 24 per box | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
@@ -476,7 +476,7 @@ Dr. Pepper 20oz x 10 cases | ~ dr-pepper-20oz | typed+
 what flavors of gatorade do you have | ~ gatorade gatorade-2025 | typed
 chamorro cha tea bottles | ~ chamorro-cha | typed+
 3 boxes pepsi, 2 boxes dew | = pepsi-20oz pepsi-cans pepsi-bib dew-cans baja-blast dew-bib | typed+
-hawaiian punch no dye | ~ hawaiian-punch-cans ? | typed+
+hawaiian punch no dye | nothing ? | typed+
 do you rent soda fountains | call | typed
 sprite 5 gallon bib | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
 cherry dr pepper | ~ dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
@@ -491,7 +491,7 @@ pepsi cola company phone number | call | typed+
 mug rootbeer cans 24 pack | ~ mug-bib | typed+
 fanta grape | ~ orange-crush-cans | typed+
 co2 tanks for beer | ~ co2 | typed+
-kosher pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib ? | typed+
+kosher pepsi | nothing ? | typed+
 minimum order for delivery | call | typed+
 dew and crush | = dew-cans baja-blast dew-bib orange-crush-cans strawberry-crush-cans | typed+
 nesquik | nothing | typed+
@@ -523,3 +523,34 @@ pepsi guam address | address | typed+
 pepsi hours | call | typed+
 pepsi number | call | typed+
 halal tea | nothing ? | typed+
+// An allergy, a diet or something to leave out
+alergic to red dye | nothing ? | typed+
+halaal gatorade | nothing ? | typed+
+nut free | nothing ? | typed+
+aspartame free pepsi | nothing ? | typed+
+no citrus | nothing ? | typed+
+can i drink pepsi if im allergic to corn | nothing ? | typed
+dairy free | nothing ? | typed+
+vegan gatorade zero | nothing ? | typed+
+pepsi no corn syrup | nothing ? | typed+
+does chamorro punch contain peanuts | ~ chamorro-punch ? | typed
+you dont have pepsi? | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+orange gatorade zero | ~ gatorade-zero | typed+
+free delivery to our store | call | typed+
+water without ice | ~ hanom-water ice | typed+
+// One drink's name inside another's, and lists
+dr pepper and diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
+10 cases of dr pepper and diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans | typed
+10 cases dr pepper diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans | typed+
+pepsi and diet pepsi | = pepsi-20oz pepsi-cans pepsi-bib diet-pepsi // sugar-free-cola-base diet-dr-pepper-cans | typed+
+10 cases pepsi and pepsi syrup | = pepsi-20oz pepsi-cans pepsi-bib | typed+
+tea and lemon tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | typed+
+root beer and a&w root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | typed+
+5 cases mountain dew mountain dew baja blast | = dew-cans baja-blast | typed+
+3 cases gatorade and gatorade zero | = gatorade gatorade-2025 gatorade-zero | typed+
+dr pepper/diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
+7up/pepsi/mug | = 7up-cans 7up-fountain pepsi-20oz pepsi-cans pepsi-bib mug-bib | typed+
+pepsi mug dr pepper | = pepsi-20oz pepsi-cans pepsi-bib mug-bib dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
+fruit punch and hawaiian punch | = hawaiian-punch-cans tropicana-punch gatorade-fruit-punch | typed+
+is the lemonade sugar free | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+is the pepsi sugar free | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed

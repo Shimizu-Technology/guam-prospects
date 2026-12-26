@@ -237,7 +237,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   };
 
   const heading = found.exact || hits.length === 0 ? count : "Closest matches for";
-  const status = !found.searched ? "" : found.hits.length > 0 ? `${heading} ${query}${under}.` : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : "We couldn’t match that wording. Ask us.";
+  const status = !found.searched ? "" : found.hits.length > 0 ? `${heading} ${query}${under}.` : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
 
   return (
     <div className="pg-drinks">
