@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { answerLine, askAsTyped, askItem, askOlder, brief, LIMIT, mainAsk, roomLeft, useAsk } from "./ask";
-import { find, listOf } from "./find";
+import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import { askItem, askOlder, askText, DATED, LIMIT, loose, mainAsk, roomLeft, said, status, useAsk } from "./ask";
+import { Field } from "./Field";
+import { find, only as onlyThat, type Found } from "./find";
 import { fitText } from "./fit";
-import { alone, frontWall, gather, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
-import { BRANDS, byId, type Brand, type Posted } from "./names";
+import { alone, frontWall, gather, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
+import { BRANDS, byId, type Brand } from "./names";
 import { Pack } from "./Packs";
-import { sizeOf } from "./sizes";
+import { drawingOf, sizeOf } from "./sizes";
 
 const ORDER = BRANDS.map((brand) => brand.id);
 const LEDGES = 12;
@@ -22,25 +23,36 @@ interface Room {
 }
 
 const tidy = (text: string) => text.trim().replace(/\s+/g, " ");
+const address = (name: string, pick: string) => (name ? `?name=${encodeURIComponent(name)}${pick ? `&pick=${pick}` : ""}` : "");
 
-/** Whether a short wall was opened to every name, kept while the visitor looks at other pages. */
-let opened = false;
+/** What the wall keeps with each step, so Back takes one at a time. */
+interface Step {
+  /** Steps taken since the whole wall was showing. */
+  wallSteps?: number;
+  /** "Show all" was a step of its own. */
+  wallOpened?: boolean;
+}
 
 export function Stage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const steps: number = (state as { wallSteps?: number } | null)?.wallSteps ?? 0;
+  const step = state as Step | null;
+  const steps = step?.wallSteps ?? 0;
   // Two steps can be taken before the page has drawn the first one.
   const depth = useRef(steps);
   useEffect(() => {
     depth.current = steps;
   }, [steps]);
   const urlName = params.get("name") ?? "";
+  const urlPick = params.get("pick") ?? "";
+  const full = params.get("wall") === "all";
   const ask = useAsk();
 
   const [text, setText] = useState(urlName);
-  const written = useRef(urlName);
+  /** One of several matches, tapped. What was typed stays in the field. */
+  const [picked, setPicked] = useState(urlPick);
+  const written = useRef(address(urlName, urlPick));
   const timer = useRef(0);
 
   const stage = useRef<HTMLElement>(null);
@@ -50,58 +62,57 @@ export function Stage() {
   const field = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const answer = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const wallScroll = useRef(0);
 
   const [room, setRoom] = useState<Room>(() => ({ width: document.documentElement.clientWidth, height: 560, seen: 560 }));
   const [fieldWidth, setFieldWidth] = useState(320);
   const [answerHeight, setAnswerHeight] = useState(260);
-  const [full, setFull] = useState(opened);
 
   /* ---------- the address bar follows the search, so Back and shared links work ---------- */
 
   useEffect(() => {
-    if (urlName === written.current) return;
+    if (address(urlName, urlPick) === written.current) return;
     window.clearTimeout(timer.current);
-    written.current = urlName;
+    written.current = address(urlName, urlPick);
     setText(urlName);
-  }, [urlName]);
+    setPicked(urlPick);
+  }, [urlName, urlPick]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  function write(name: string, newStep: boolean) {
+  function write(name: string, pick: string, newStep: boolean) {
     window.clearTimeout(timer.current);
-    if (name === written.current) return;
+    const next = address(name, pick);
+    if (next === written.current) return;
     const push = newStep || written.current === "";
-    written.current = name;
+    written.current = next;
     if (push) depth.current += 1;
-    navigate({ search: name ? `?name=${encodeURIComponent(name)}` : "" }, { replace: !push, state: { wallSteps: depth.current }, preventScrollReset: true });
+    navigate({ search: next }, { replace: !push, state: { wallSteps: depth.current } satisfies Step, preventScrollReset: true });
   }
 
   function type(value: string) {
     setText(value);
+    setPicked("");
     window.clearTimeout(timer.current);
     if (tidy(value) === "") clear();
-    else timer.current = window.setTimeout(() => write(tidy(value), false), 400);
+    else timer.current = window.setTimeout(() => write(tidy(value), "", false), 250);
   }
 
+  /** From the whole wall, a tap types the name. From several matches, it leaves one standing and the words as they were. */
   function pick(id: string) {
-    // From "hand soap", Lysol means Lysol hand soap, and the rest of the sentence stays.
-    const { name: brand } = byId.get(id)!;
-    const wanted = found.read || found.text;
-    const longer = query.includes(wanted) ? query.replace(wanted, `${brand} ${wanted}`) : `${brand} ${wanted}`;
-    const name = brands.length > 1 && !found.pieces && found.asked.has(id) && longer.length <= LIMIT && find(longer).asked.has(id) ? longer : brand;
-    swap(name);
-  }
-  /** Back returns to what was typed, even if that was only a moment ago. */
-  function swap(name: string) {
-    if (query) write(query, false);
+    const name = query || byId.get(id)!.name;
+    // Back returns to what was typed, even if that was only a moment ago.
+    if (query) write(query, picked, false);
     setText(name);
-    write(name, true);
+    setPicked(query ? id : "");
+    write(name, query ? id : "", true);
   }
 
   function clear() {
     window.clearTimeout(timer.current);
     setText("");
+    setPicked("");
     if (written.current === "") return;
     written.current = "";
     if (depth.current > 0) navigate(-depth.current);
@@ -110,14 +121,14 @@ export function Stage() {
 
   /** An open sheet adds its own history entry, so the address has to be right first. */
   function asking(question: Parameters<typeof ask>[0]) {
-    if (tidy(text) !== written.current) write(tidy(text), false);
+    write(tidy(text), picked, false);
     window.setTimeout(() => ask(question));
   }
 
   /* ---------- what's left standing ---------- */
 
   const query = tidy(text);
-  const found = useMemo(() => find(query), [query]);
+  const found = useMemo(() => onlyThat(find(query), picked), [query, picked]);
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
@@ -134,7 +145,10 @@ export function Stage() {
       if (!region.current || !sizer.current || !counter.current || !stage.current || !field.current) return;
       const top = stage.current.getBoundingClientRect().top + window.scrollY;
       const counterHeight = counter.current.offsetHeight;
-      const height = Math.max(120, sizer.current.offsetHeight - top - counterHeight);
+      const left = Math.max(120, sizer.current.offsetHeight - top - counterHeight);
+      const wide = region.current.clientWidth;
+      // A tablet has room for four shelves, but then the field is out of sight.
+      const height = wide >= 760 && wide < 1100 ? Math.min(left, 540) : left;
       const view = window.visualViewport;
       const keyboard = view && view.scale < 1.05 && sizer.current.offsetHeight - view.height > 140;
       setRoom({ width: region.current.clientWidth, height, seen: keyboard ? Math.max(170, view.height - counterHeight) : height });
@@ -163,10 +177,11 @@ export function Stage() {
 
   /* The answer gives things up, least needed first, until it and the button fit above the counter. */
   const some = tight ? 2 : wide ? 6 : 3;
-  const listed = kind === "wall" ? (only?.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : (only?.posted.length ?? 0)) : older.length > 1 ? older.length : 0;
+  const packed = kind === "match" || kind === "close";
+  const listed = packed && only ? (only.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : only.posted.length) : kind === "older" && older.length > 1 ? older.length : 0;
   const most = Math.min(some, listed);
-  const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "family", "line", ...(most > 0 ? ["item"] : []), "guess"];
-  const fitting = `${lettered}|${query}|${room.width}|${room.height}|${room.seen}`;
+  const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "line", ...(most > 0 ? ["item"] : []), "guess"];
+  const fitting = `${lettered}|${query}|${picked}|${room.width}|${room.height}|${room.seen}`;
   const [fit, setFit] = useState({ for: "", level: 0 });
   const level = fit.for === fitting ? fit.level : 0;
   const gone = drops.slice(0, level);
@@ -236,79 +251,76 @@ export function Stage() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  function submit(e?: FormEvent) {
+    e?.preventDefault();
+    window.clearTimeout(timer.current);
+    if (query) write(query, picked, false);
     if (window.matchMedia("(pointer: coarse)").matches) input.current?.blur();
-    else if (answered) answer.current?.querySelector<HTMLElement>("[data-main]")?.focus();
+    else stage.current?.querySelector<HTMLElement>("[data-main]")?.focus();
   }
 
+  /** Opening is a step, so Back puts the shelves away before it leaves the page. */
   function toggleWall() {
-    opened = !full;
-    setFull(opened);
-    if (!opened) window.scrollTo(0, 0);
+    if (!full) navigate({ search: "?wall=all" }, { state: { wallOpened: true } satisfies Step, preventScrollReset: true });
+    else if (step?.wallOpened) navigate(-1);
+    else navigate({ search: "" }, { replace: true });
   }
+  const front = useMemo(() => (short ? [...frontWall(ORDER, room.width, room.height).spots.keys()].length : 0), [short, room]);
+  const wasFull = useRef(full);
+  useEffect(() => {
+    if (wasFull.current === full || clearing) return;
+    wasFull.current = full;
+    // On to the first pack that wasn't there before, or back to the button.
+    if (full) list.current?.children[front]?.querySelector("button")?.focus({ preventScroll: true });
+    else {
+      window.scrollTo(0, 0);
+      toggle.current?.focus({ preventScroll: true });
+    }
+  }, [full, clearing, front]);
 
-  const called = only?.name ?? found.name;
   const main = mainAsk(found);
-  const said = answerLine(found);
-  const names = found.pieces?.join(", ") ?? "";
-  let status = "Cosmos supplies Guam’s stores, hotels and kitchens. Tap a pack or type a name to ask if it’s available.";
-  if (roomLeft(text)) status = roomLeft(text);
-  else if (found.read) status = `Showing ${found.read} for “${brief(found.thing)}”.`;
-  else if (kind === "display") status = "Ask Cosmos for a display.";
-  else if (found.diet) status = "Labels aren’t shown on this wall.";
-  else if (kind === "principal") status = `${called} is on the Cosmos home page.`;
-  else if (kind === "item" && only) status = found.size ? `No ${brief(found.size)} is listed for it.` : `${only.name} is on the wall.`;
-  else if (only?.last) status = `Cosmos’s last ${only.name} post is from ${only.last}.`;
-  else if (only) status = `${only.name}: ${only.posted.length} ${only.posted.length === 1 ? "product" : "products"} to ask about.`;
-  else if (kind === "older") status = "From an older Cosmos catalog.";
-  else if (missing) status = found.business && !found.sure ? "That’s one for the sales team." : "That wording didn’t match a pack.";
-  else if (names && names.length < 40) status = `${listOf(found.pieces ?? [])} ${found.pieces?.length === 2 ? "are both" : "are all"} on the wall.`;
-  else if (found.size) status = `${brands.length} names match, but no ${brief(found.size)} size is listed.`;
-  else if (clearing) status = `${brands.length} names match. Tap one, or keep typing.`;
-  const askAll = clearing && brands.length > 1 && (found.asked.size > 0 || kind === "display") && !found.read ? () => asking(main.question) : undefined;
-  const notIt = found.read ? () => asking(askAsTyped(found)) : undefined;
+  const answerText = said(found);
+  const several = clearing && brands.length > 1;
+  const told = status(found);
+  let line = "Cosmos supplies Guam’s stores, hotels and kitchens. Find a name, then ask if it’s in.";
+  if (roomLeft(text)) line = roomLeft(text);
+  else if (answerText && answered) line = "Keep typing, or clear it to restock the wall.";
+  else if (told) line = told;
 
   const size = room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
-  const lettering = fitText(text || PROMPT, fieldWidth - (text ? 78 : 26), size, text ? 110 : undefined);
-  const written1 = { fontSize: Math.max(22, lettering.size), fontStretch: `${lettering.stretch}%` };
+  // What the magnifying glass takes, and the clear button or the resting caret.
+  const beside = room.width >= 760 ? (text ? 172 : 126) : text ? 118 : 74;
+  const lettering = fitText(text || PROMPT, fieldWidth - beside, size, text ? 110 : 105);
+  // Past a few words, squeezing it onto one line only makes it hard to read.
+  const long = lettering.size < size * 0.7;
 
   return (
     <section className="cz-stage" ref={stage} aria-label="Brands on the wall">
       <h1 className="cz-sr">Cosmos Distributing. Say the name of a brand and ask for it.</h1>
+      <p className="cz-sr" role="status">
+        {told}
+      </p>
       <div ref={sizer} className="cz-sizer" aria-hidden="true" />
       <form ref={counter} className="cz-counter" role="search" onSubmit={submit}>
         <div className="cz-status">
-          <p role="status">{status}</p>
-          {notIt && !answered && (
-            <button type="button" onClick={notIt}>
-              Not it? Ask about “{brief(found.thing)}”
-            </button>
+          <p>{line}</p>
+          {several && older.length > 0 && (
+            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`}>
+              See the older names
+            </Link>
           )}
-          {askAll && (
-            <button type="button" onClick={askAll}>
+          {(several || loose(found)) && (
+            <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
           )}
         </div>
-        <div ref={field} className="cz-field">
-          {!text && <i aria-hidden="true" />}
-          <input
-            ref={input}
-            type="text"
-            inputMode="search"
-            enterKeyHint="search"
-            aria-label="Type a brand name"
-            placeholder={PROMPT}
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            maxLength={LIMIT}
-            value={text}
-            style={written1}
-            onChange={(e) => type(e.target.value)}
-          />
+        <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
+          <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
+          <span>
+            {!text && <i aria-hidden="true" />}
+            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} maxLength={LIMIT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
+          </span>
           {text && (
             <button
               type="button"
@@ -330,6 +342,7 @@ export function Stage() {
           const last = clearing && (wide || tight || brands.length > 1) && i === shown.floors.length - 1;
           return <span key={i} className="cz-ledge" aria-hidden="true" style={{ transform: `translateY(${y ?? shown.height + 40}px)`, opacity: y === undefined || last ? 0 : 1 }} />;
         })}
+        {!clearing && roomToSay(room.height) && <p className="cz-say">Tap a pack or type a name</p>}
         <ul ref={list} className="cz-packs" aria-label="Brands">
           {BRANDS.map((brand, i) => {
             const spot = shown.spots.get(brand.id);
@@ -350,7 +363,7 @@ export function Stage() {
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
                   onClick={() => (only ? asking(main.question) : pick(brand.id))}
                 >
-                  <Pack id={brand.id} />
+                  <Pack id={drawingOf(brand, found)} />
                 </button>
               </li>
             );
@@ -370,69 +383,61 @@ export function Stage() {
         </span>
 
         {answered && (
-          <div ref={answer} className="cz-answer" data-tight={tight || undefined} key={called}>
-            {only && kind === "wall" ? (
+          <div ref={answer} className="cz-answer" data-tight={tight || undefined} key={only?.id ?? kind}>
+            {only && packed ? (
               <>
                 <h2 className="cz-sr">{only.name}</h2>
                 {listed === 0 && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
-                {listed > 0 && !gone.includes("line") && <p>{only.last ? "Ask if they still carry it." : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
-                {rows > 0 && <Items brand={only} posted={found.posted.get(only.id) ?? only.posted} most={rows} onAsk={asking} />}
+                {listed > 0 && !gone.includes("line") && <p>{only.last ? DATED(only.last) : rows > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
+                {rows > 0 && <Items brand={only} found={found} most={rows} onAsk={asking} />}
               </>
             ) : (
-              <>
-                <h2 data-long={said.title.length > 14 || undefined}>{said.title}</h2>
-                {!gone.includes("line") && <p>{said.line}</p>}
-                {kind === "older" && older.length === 1 && <p className="cz-older">{older[0]}</p>}
-                {rows > 0 && (
-                  <ul className="cz-items" data-names="">
-                    {older.slice(0, rows).map((name) => (
-                      <li key={name}>
-                        <button type="button" onClick={() => asking(askOlder(name))}>
-                          <span>{name}</span>
-                        </button>
-                      </li>
-                    ))}
-                    {older.length > rows && (
-                      <li>
-                        <Link to={`brands?q=${encodeURIComponent(found.read || found.text)}`}>{older.length - rows} more</Link>
-                      </li>
-                    )}
-                  </ul>
-                )}
-              </>
+              answerText && (
+                <>
+                  <h2 data-long={answerText.title.length > 14 || undefined}>{answerText.title}</h2>
+                  {!gone.includes("line") && <p>{answerText.line}</p>}
+                  {kind === "older" && older.length === 1 && <p className="cz-older">{older[0]}</p>}
+                  {rows > 0 && (
+                    <ul className="cz-items" data-names="">
+                      {older.slice(0, older.length - rows === 1 ? undefined : rows).map((name) => (
+                        <li key={name}>
+                          <button type="button" onClick={() => asking(askOlder(name, query))}>
+                            <span>{name}</span>
+                          </button>
+                        </li>
+                      ))}
+                      {older.length > rows + 1 && (
+                        <li>
+                          <Link to={`brands?q=${encodeURIComponent(query)}`}>{older.length - rows} more</Link>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </>
+              )
             )}
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
-            {found.family.length > 0 && !gone.includes("family") && (
-              <div className="cz-family">
-                <p>Also from {called}</p>
-                {found.family.map((brand) => (
-                  <button key={brand.id} type="button" aria-label={brand.name} onClick={() => pick(brand.id)}>
-                    <Pack id={brand.id} />
-                  </button>
-                ))}
-              </div>
-            )}
-            {kind === "wall" && older.length > 0 && !gone.includes("older") && (
-              <Link className="cz-aside" to={`brands?q=${encodeURIComponent(found.read || found.text)}`}>
-                {older.length} more in a 2014–2020 catalog
+            {packed && older.length + found.more.length > 0 && !gone.includes("older") && (
+              <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}${picked ? `&pick=${picked}` : ""}`}>
+                {older.length > 0 ? `${older[0]}${older.length > 1 ? ` and ${older.length - 1} more` : ""}, in a 2014–2020 catalog` : `${found.more.length} more in a 2014–2020 catalog`}
               </Link>
             )}
-            {notIt && !gone.includes("guess") && (
-              <button type="button" className="cz-aside" onClick={notIt}>
-                Not it? Ask about “{brief(found.thing)}”
+            {found.read && !gone.includes("guess") && (
+              <button type="button" className="cz-aside" onClick={() => asking(askText(query))}>
+                Not it? Ask Cosmos
               </button>
             )}
             {found.offer && !gone.includes("guess") && (
-              <button type="button" className="cz-aside" onClick={() => found.offer && swap(found.offer.name)}>
+              <button type="button" className="cz-aside" onClick={() => found.offer && pick(found.offer.id)}>
                 {found.offer.say}
               </button>
             )}
           </div>
         )}
         {short && !clearing && (
-          <button type="button" className="cz-all" aria-expanded={full} style={{ height: STRIP }} onClick={toggleWall}>
+          <button ref={toggle} type="button" className="cz-all" aria-expanded={full} style={{ height: STRIP }} onClick={toggleWall}>
             {full ? "Show fewer" : `Show all ${BRANDS.length}`}
             {full ? <ChevronUp size={22} strokeWidth={2.75} aria-hidden="true" /> : <ChevronDown size={22} strokeWidth={2.75} aria-hidden="true" />}
           </button>
@@ -447,13 +452,15 @@ function transformOf(arrangement: Arrangement, id: string): string | undefined {
   return spot && `translate(${spot.x}px, ${spot.y}px) scale(${spot.scale})`;
 }
 
-function Items({ brand, posted, most, onAsk }: { brand: Brand; posted: Posted[]; most: number; onAsk: (question: ReturnType<typeof askItem>) => void }) {
-  const rest = posted.length - most;
+function Items({ brand, found, most, onAsk }: { brand: Brand; found: Found; most: number; onAsk: (question: ReturnType<typeof askItem>) => void }) {
+  const posted = found.posted.get(brand.id) ?? brand.posted;
+  // "1 more" would take the same line as the product itself.
+  const rest = posted.length - most > 1 ? posted.length - most : 0;
   return (
     <ul className="cz-items">
-      {posted.slice(0, most).map((item) => (
+      {posted.slice(0, posted.length - rest).map((item) => (
         <li key={item.name + item.size}>
-          <button type="button" onClick={() => onAsk(askItem(brand.name, item.name, item.size))}>
+          <button type="button" onClick={() => onAsk(askItem(brand, item, found.typed))}>
             <span>{item.name}</span>
             {item.size && <small>{item.size}</small>}
           </button>
@@ -461,7 +468,7 @@ function Items({ brand, posted, most, onAsk }: { brand: Brand; posted: Posted[];
       ))}
       {rest > 0 && (
         <li>
-          <Link to={`brands?q=${encodeURIComponent(brand.name)}`}>{rest} more</Link>
+          <Link to={`brands?q=${encodeURIComponent(found.typed)}&pick=${brand.id}`}>{rest} more</Link>
         </li>
       )}
     </ul>

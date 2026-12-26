@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useNavigationType, useSearchParams } from "react-router";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
-import { answerLine, askAsTyped, AskContext, askDisplay, askLike, askItem, askOlder, brief, LIMIT, mainAsk, OUR_STORE, roomLeft, useAsk, type Question } from "./ask";
+import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, LIMIT, loose, mainAsk, roomLeft, said, status, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
-import { find } from "./find";
+import { Field } from "./Field";
+import { find, only, type Found } from "./find";
 import { AISLES, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
-import { sizeOf } from "./sizes";
+import { drawingOf, sizeOf } from "./sizes";
 import { Stage } from "./Stage";
 import site from "./site.json";
 import "./theme.css";
@@ -117,12 +118,13 @@ function Home() {
       </section>
       <section className="cz-stores">
         <figure>
-          <Endcap className="cz-endcap" />
-          <figcaption>Best Foods at Pay-Less Mangilao, March 2025</figcaption>
+          <DetergentDisplay className="cz-detergent" />
+          <figcaption>OMO at Don Don Donki, April 2025</figcaption>
         </figure>
         <div>
-          <h2>Seen at Pay-Less</h2>
-          <p>Best Foods went on display at <span className="cz-keep">Pay-Less</span> in March 2025, and OMO at <span className="cz-keep">Don Don Donki</span> in April 2025. The Best Foods campaign won Cosmos a Unilever award in 2023.</p>
+          <h2>{"Seen at Don\u00a0Don\u00a0Donki"}</h2>
+          <p>OMO went on display at <span className="cz-keep">Don Don Donki</span> in April 2025. Best Foods was at four <span className="cz-keep">Pay-Less</span> stores the month before.</p>
+          <p>In 2023, an earlier Best Foods campaign, “Make Taste Not Waste”, won Cosmos an award from Unilever.</p>
           <Link className="cz-button" to={`${HOME}/displays`}>
             See the displays and the award
           </Link>
@@ -155,6 +157,7 @@ const columnsNow = () => (window.matchMedia(WIDE).matches ? 3 : window.matchMedi
 interface Group {
   brand: Brand;
   items: Posted[];
+  found: Found;
 }
 /** Roughly how tall an entry comes out, in rows. */
 const tall = ({ items }: Group) => 1.7 + items.reduce((sum, item) => sum + (item.size ? 1.55 : 1), 0);
@@ -169,20 +172,20 @@ function inColumns(groups: Group[], count: number): Group[][] {
   return first?.columns ?? [groups];
 }
 
-function BrandEntry({ brand, items }: Group) {
+function BrandEntry({ brand, items, found }: Group) {
   const ask = useAsk();
   return (
     <li className="cz-entry">
       <span className="cz-thumb" aria-hidden="true">
-        <Pack id={brand.id} />
+        <Pack id={drawingOf(brand, found)} />
       </span>
       <div>
         <h3>{brand.name}</h3>
-        {brand.last && <p className="cz-last">Last posted in {brand.last}. Ask if they still carry it.</p>}
+        {brand.last && <p className="cz-last">{DATED(brand.last)}</p>}
         <ul className="cz-items">
           {items.map((item) => (
             <li key={item.name + item.size}>
-              <button type="button" onClick={() => ask(askItem(brand.name, item.name, item.size))}>
+              <button type="button" onClick={() => ask(askItem(brand, item, found.typed))}>
                 <span>{item.name}</span>
                 {item.size && <small>{item.size}</small>}
               </button>
@@ -197,8 +200,12 @@ function BrandEntry({ brand, items }: Group) {
 function Brands() {
   const [params, setParams] = useSearchParams();
   const ask = useAsk();
+  const { key, state } = useLocation();
+  const navigate = useNavigate();
   const typed = params.get("q") ?? "";
   const [text, setText] = useState(typed);
+  /** Offered in place of a miss, and tapped. What was typed stays in the field. */
+  const [picked, setPicked] = useState(params.get("pick"));
   const [all, setAll] = useState(false);
   const written = useRef(typed);
   const timer = useRef(0);
@@ -209,24 +216,34 @@ function Brands() {
     window.clearTimeout(timer.current);
     written.current = typed;
     setText(typed);
-  }, [typed]);
+    setPicked(params.get("pick"));
+  }, [typed, params]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const go = (q: string, nextAisle: AisleId | undefined, replace: boolean) => {
     window.clearTimeout(timer.current);
+    if (q && q === written.current) return;
     written.current = q;
     const next: Record<string, string> = {};
     if (q) next.q = q;
     if (nextAisle) next.aisle = nextAisle;
-    setParams(next, { replace, preventScrollReset: true });
+    setParams(next, { replace, preventScrollReset: true, state: q ? { searching: replace ? Boolean((state as { searching?: boolean } | null)?.searching) : true } : null });
   };
   const type = (value: string) => {
     setText(value);
+    setPicked(null);
     setAll(false);
     window.clearTimeout(timer.current);
-    // A search looks through every aisle.
-    timer.current = window.setTimeout(() => go(value.trim(), undefined, true), value ? 350 : 0);
+    // A search looks through every aisle. It's a step of its own, so Back returns to the aisle.
+    if (value.trim()) timer.current = window.setTimeout(() => go(value.trim(), undefined, written.current !== ""), 250);
+    else if (written.current && (state as { searching?: boolean } | null)?.searching) navigate(-1);
+    else if (written.current) go("", undefined, true);
     toTop();
+  };
+  /** An open sheet adds its own history entry, so the address has to be right first. */
+  const asking = (question: Question) => {
+    if (query) go(query, undefined, written.current !== "");
+    window.setTimeout(() => ask(question));
   };
 
   /** From the start of the list, wherever it had been scrolled to. */
@@ -259,30 +276,31 @@ function Brands() {
   }, [aisle]);
 
   const query = text.trim();
-  const found = useMemo(() => find(query), [query]);
-  const { kind, older } = found;
-  const said = answerLine(found);
+  const found = useMemo(() => only(find(query), picked), [query, picked]);
+  const { kind } = found;
+  const older = [...found.older, ...found.more];
+  const packed = kind === "match" || kind === "close";
+  const answer = kind === "older" ? undefined : said(found);
   const main = mainAsk(found);
   const columns = useSyncExternalStore(onResize, columnsNow);
   const shownAisle = query ? undefined : aisle;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
     .map((a) => {
-      const brands = [...found.brands, ...found.family].filter((brand) => brand.aisle === a.id);
+      const brands = found.brands.filter((brand) => brand.aisle === a.id);
       // The brands in the picture come first, so the list starts with what you just saw.
       const place = (brand: Brand) => (a.packs.includes(brand.id) ? a.packs.indexOf(brand.id) : a.packs.length);
       if (!query) brands.sort((x, y) => place(x) - place(y) || x.name.localeCompare(y.name));
       const groups = brands.map((brand) => {
         const posted = found.posted.get(brand.id) ?? [];
-        return { brand, items: posted.slice(0, found.asked.get(brand.id) ?? posted.length) };
+        // One brand shows everything it has, what was asked for first.
+        return { brand, found, items: found.brands.length === 1 ? posted : posted.slice(0, found.asked.get(brand.id)) };
       });
       return { ...a, groups };
     })
     .filter((a) => a.groups.length > 0);
-  const count = sections.flatMap((a) => a.groups).reduce((sum, { items }) => sum + Math.max(1, items.length), 0);
   const visibleOlder = all ? older : older.slice(0, 8);
 
   // Changing aisle is a step Back can undo, so remember where the list was.
-  const { key } = useLocation();
   const cameBack = useNavigationType() === "POP";
   const spots = useRef(new Map<string, number>());
   useLayoutEffect(() => {
@@ -290,10 +308,19 @@ function Brands() {
     if (cameBack && spot !== undefined) window.scrollTo(0, spot);
   }, [key, cameBack]);
 
+  const field = useRef<HTMLTextAreaElement>(null);
+  const answers = useRef<HTMLDivElement>(null);
+  const submit = () => {
+    if (query) go(query, undefined, written.current !== "");
+    if (window.matchMedia("(pointer: coarse)").matches) field.current?.blur();
+    else answers.current?.querySelector<HTMLElement>("[data-main]")?.focus();
+  };
+
   const pickAisle = (id: AisleId | undefined) => {
     if (id === aisle && !query) return;
     spots.current.set(key, window.scrollY);
     setText("");
+    setPicked(null);
     go("", id, false);
     toTop();
   };
@@ -303,7 +330,7 @@ function Brands() {
       <div className="cz-top">
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>From Cosmos’s own posts and website, checked December 2026. Stock changes, so pick a product and ask if it’s in.</p>
+        <p>Posts from 2023 to 2026, checked December 2026. Stock changes, so pick a product and ask if it’s in.</p>
       </section>
       <div className="cz-find">
         <form
@@ -314,13 +341,20 @@ function Brands() {
           }}
           onSubmit={(e) => {
             e.preventDefault();
-            (document.activeElement as HTMLElement | null)?.blur();
+            submit();
           }}
         >
           <Search size={22} strokeWidth={2.5} aria-hidden="true" />
-          <input type="text" inputMode="search" enterKeyHint="search" aria-label="Search brands and products" placeholder="Brand or product" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={LIMIT} value={text} onChange={(e) => type(e.target.value)} />
+          <Field field={field} aria-label="Search brands and products" placeholder="Brand or product" maxLength={LIMIT} value={text} onText={type} onEnter={submit} />
           {text && (
-            <button type="button" aria-label="Clear search" onClick={() => type("")}>
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                type("");
+                field.current?.focus({ preventScroll: true });
+              }}
+            >
               <X size={22} strokeWidth={2.5} aria-hidden="true" />
             </button>
           )}
@@ -341,27 +375,45 @@ function Brands() {
         </div>
       </div>
       </div>
-      <div id="cz-list" className="cz-list">
+      <div id="cz-list" className="cz-list" ref={answers}>
         {roomLeft(text) && (
           <p className="cz-found" role="status">
             {roomLeft(text)}
           </p>
         )}
-        <div className={query && (found.read || (kind === "wall" && count > 0)) ? "cz-found" : "cz-sr"}>
-          <p role="status">{found.read ? `Showing ${found.read} for “${brief(found.thing)}”.` : kind === "wall" ? `${count} for “${brief(found.name)}”${found.size ? `, but no ${brief(found.size)} size is listed` : ""}` : ""}</p>
-          {found.read && (
-            <button type="button" className="cz-aside" onClick={() => ask(askAsTyped(found))}>
-              Not it? Ask about “{brief(found.thing)}”
-            </button>
-          )}
-        </div>
-        {(kind === "item" || (kind === "display" && found.brands.length > 0)) && (
-          <div className="cz-wanted">
-            <h2>{said.title}</h2>
-            <p>{said.line}</p>
-            <button type="button" className="cz-button" onClick={() => ask(main.question)}>
+        <p className="cz-sr" role="status">
+          {status(found)}
+        </p>
+        {(packed || kind === "older" || loose(found)) && (
+          <div className="cz-found">
+            <p>{status(found)}</p>
+            <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
+            {found.read && (
+              <button type="button" className="cz-aside" onClick={() => asking(askText(query))}>
+                Not it? Ask Cosmos
+              </button>
+            )}
+          </div>
+        )}
+        {answer && (
+          <div className="cz-none">
+            <span aria-hidden="true">
+              <Pack id="carton" />
+            </span>
+            <div>
+              <h2>{answer.title}</h2>
+              <p>{answer.line}</p>
+              <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
+                {main.button}
+              </button>
+              {found.offer && (
+                <button type="button" className="cz-aside" onClick={() => setPicked(found.offer?.id ?? null)}>
+                  {found.offer.say}
+                </button>
+              )}
+            </div>
           </div>
         )}
         {sections.map((a) => (
@@ -385,25 +437,6 @@ function Brands() {
             )}
           </section>
         ))}
-        {(kind === "none" || kind === "principal" || (kind === "display" && found.brands.length === 0)) && (
-          <div className="cz-none">
-            <span aria-hidden="true">
-              <Pack id="carton" />
-            </span>
-            <div>
-              <h2>{said.title}</h2>
-              <p>{said.line}</p>
-              <button type="button" className="cz-button" onClick={() => ask(main.question)}>
-                {main.button}
-              </button>
-              {found.offer && (
-                <button type="button" className="cz-aside" onClick={() => type(found.offer?.name ?? "")}>
-                  {found.offer.say}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
         {query && older.length > 0 && (
           <section className="cz-older-list" aria-labelledby="cz-older">
             <h2 id="cz-older">From an older catalog</h2>
@@ -411,7 +444,7 @@ function Brands() {
             <ul>
               {visibleOlder.map((name) => (
                 <li key={name}>
-                  <button type="button" onClick={() => ask(askOlder(name))}>
+                  <button type="button" onClick={() => asking(askOlder(name, query))}>
                     {name}
                   </button>
                 </li>
@@ -487,7 +520,7 @@ function Displays() {
           <button
             type="button"
             className="cz-button"
-            onClick={() => ask(askDisplay(OUR_STORE, ""))}
+            onClick={() => ask(askDisplay())}
           >
             Ask about a display
           </button>
@@ -503,32 +536,23 @@ function Contact() {
   const ask = useAsk();
   const [name, setName] = useState("");
   const [empty, setEmpty] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  const typed = name.trim().replace(/\s+/g, " ");
+  const found = useMemo(() => only(find(typed), picked), [typed, picked]);
+
+  function submit(e?: FormEvent) {
+    e?.preventDefault();
     setEmpty(!typed);
     if (!typed) return field.current?.focus();
-    ask(mainAsk(find(typed)).question);
+    ask(mainAsk(found).question);
   }
 
-  /* The same answer the wall gives, in a sentence. */
-  const typed = name.trim().replace(/\s+/g, " ");
-  const found = useMemo(() => find(typed), [typed]);
-  const said = answerLine(found);
+  /* The same answer the wall gives, with the brands it matched. */
+  const names = found.kind === "match" || found.kind === "close" ? found.brands.map((brand) => brand.name) : [];
   const [brand] = found.brands;
-  const [item] = (brand && found.posted.get(brand.id)) ?? [];
-  let heard = "";
-  if (found.kind === "wall" && brand)
-    heard =
-      found.brands.length > 1
-        ? `${found.brands.length} names: ${found.brands.slice(0, 4).map((one) => one.name).join(", ")}${found.brands.length > 4 ? " and more" : ""}.`
-        : item && found.asked.get(brand.id) === 1
-          ? `${brand.name} is on the wall: ${item.name}${item.size ? `, ${item.size}` : ""}.`
-          : `${brand.name} is on the wall.`;
-  else if (found.kind === "older") heard = `${said.title}: ${found.older.slice(0, 3).join(", ")}${found.older.length > 3 ? ` and ${found.older.length - 3} more` : ""}.`;
-  else if (found.kind === "item" && found.older.length > 1) heard = `${said.title} An older catalog (2014 to 2020) had ${found.older.length} like that.`;
-  else if (found.kind !== "all") heard = found.kind === "none" || found.kind === "display" ? `${said.title}. ${said.line}` : `${said.title} ${said.line}`.trim();
+  const heard = `${names.length > 0 ? `${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}. ` : ""}${names.length === 1 && brand?.last ? `${DATED(brand.last)} ` : ""}${status(found)}`;
 
   return (
     <>
@@ -556,7 +580,21 @@ function Contact() {
             <label htmlFor="cz-which">Or write. Which product?</label>
           </h2>
           <div>
-            <input id="cz-which" ref={field} type="text" required maxLength={LIMIT} autoComplete="off" aria-invalid={empty} aria-describedby="cz-which-note" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Lipton" />
+            <Field
+              id="cz-which"
+              field={field}
+              required
+              maxLength={LIMIT}
+              aria-invalid={empty}
+              aria-describedby="cz-which-note"
+              placeholder="e.g. Lipton"
+              value={name}
+              onText={(value) => {
+                setName(value);
+                setPicked(null);
+              }}
+              onEnter={submit}
+            />
             <button type="submit" className="cz-button">
               Ask
             </button>
@@ -566,17 +604,14 @@ function Contact() {
           </p>
           {typed && (
             <div className="cz-heard">
-              <p role="status">
-                {found.read && `Showing ${found.read} for “${brief(found.thing)}”. `}
-                {heard}
-              </p>
+              <p role="status">{heard}</p>
               {found.read && (
-                <button type="button" className="cz-aside" onClick={() => ask(askAsTyped(found))}>
-                  Not it? Ask about “{brief(found.thing)}”
+                <button type="button" className="cz-aside" onClick={() => ask(askText(typed))}>
+                  Not it? Ask Cosmos
                 </button>
               )}
               {found.offer && (
-                <button type="button" className="cz-aside" onClick={() => setName(found.offer?.name ?? "")}>
+                <button type="button" className="cz-aside" onClick={() => setPicked(found.offer?.id ?? null)}>
                   {found.offer.say}
                 </button>
               )}

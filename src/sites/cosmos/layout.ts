@@ -18,8 +18,12 @@ const HEADROOM = 200;
 
 /** The least a thumb can hit. */
 export const THUMB = 44;
+/** Room over the first shelf for a line of words. */
+export const SAY = 34;
+/** A phone held sideways hasn't got it. */
+export const roomToSay = (height: number) => height >= 200;
 /** Clear of the edge of the screen. A phone's own gap is enough. */
-const side = (width: number) => (width < 760 ? 2 : 20);
+const side = (width: number) => (width < 760 ? 6 : 20);
 
 /** A slim bottle still gets a thumb's width of shelf. */
 const room = (id: string, least: number) => Math.max(sizeOf(id).w, least);
@@ -67,7 +71,7 @@ export function stockWall(ids: string[], full: number): Arrangement {
   const count = width >= 1100 ? 3 : Math.max(3, Math.round((span(ids, gap, least) * (rowHeight / HEADROOM)) / width));
   const spots = new Map<string, Spot>();
   const floors: number[] = [];
-  let y = 14;
+  let y = 14 + SAY;
   for (const row of split(ids, count, gap, least)) {
     const scale = width / span(row, gap, least);
     const floor = y + HEADROOM * scale;
@@ -88,11 +92,12 @@ export const STRIP = 54;
 /** A first screen too short for every name: as many as fill it, on whole shelves, the last one standing on the strip. */
 export function frontWall(ids: string[], full: number, height: number, shelves = 0): Arrangement {
   const gap = 13;
+  const say = roomToSay(height) ? SAY : 0;
   const edge = side(full);
   const width = full - edge * 2;
   const least = THUMB / (full < 760 ? 0.62 : 0.7);
-  const count = shelves || Math.max(1, Math.round((height - STRIP - LEDGE) / (full < 760 ? 146 : 165)));
-  const space = height - STRIP - LEDGE - 10 - (count - 1) * (LEDGE + 6);
+  const count = shelves || Math.max(1, Math.round((height - STRIP - LEDGE - say) / (full < 760 ? 146 : 165)));
+  const space = height - STRIP - LEDGE - 10 - say - (count - 1) * (LEDGE + 6);
   let rows = split(ids.slice(0, count * 2), count, gap, least);
   let spare = 0;
   let best = Infinity;
@@ -110,9 +115,11 @@ export function frontWall(ids: string[], full: number, height: number, shelves =
   }
   // Even with every pack on them, that many shelves stand too tall.
   if (best === Infinity && count > 1) return frontWall(ids, full, height, count - 1);
+  // One shelf of big packs leaves a gap over them, so the wall is shorter instead.
+  spare = Math.min(spare, 24);
   const spots = new Map<string, Spot>();
   const floors: number[] = [];
-  let y = 10;
+  let y = 10 + say;
   for (const row of rows) {
     const scale = Math.min(width / span(row, gap, least), space / count / HEADROOM + 0.12);
     const floor = y + spare + HEADROOM * (width / span(row, gap, least));

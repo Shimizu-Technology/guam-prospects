@@ -1,0 +1,26 @@
+import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
+
+/** The site's own search and messages, bundled for node. */
+const { outputFiles } = await build({
+  stdin: {
+    contents: 'export * from "../find"; export * from "../ask"; export { BRANDS } from "../names"; export { OLDER } from "../older"; export { OTHERS, TALK } from "../words"; export { fold } from "../../../kit/search";',
+    resolveDir: fileURLToPath(new URL(".", import.meta.url)),
+    loader: "ts",
+  },
+  bundle: true,
+  write: false,
+  format: "esm",
+  platform: "node",
+  banner: { js: 'import { createRequire } from "node:module"; const require = createRequire("file:///");' },
+});
+export const site = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString("base64")}`);
+
+export function answer(typed) {
+  const found = site.find(typed);
+  const { button, question } = site.mainAsk(found);
+  const packs = found.kind === "all" ? "everything" : found.brands.map(({ id, name }) => name + (found.asked.has(id) ? ` [${found.posted.get(id).slice(0, found.asked.get(id)).map((item) => item.name + (item.size ? ` ${item.size}` : "")).join("; ")}]` : "")).join(", ");
+  const older = found.older.length > 3 ? `${found.older.length} older` : found.older.join(", ");
+  const text = question.question === typed ? "as typed" : "stock and price";
+  return [typed, found.kind + (found.read ? " (read)" : "") + (found.missed ? " (part missed)" : ""), packs, older + (found.offer ? `offer: ${found.offer.say}` : ""), [...question.about.map(([, value]) => value).filter(Boolean), text].join("; "), button].join(" | ");
+}

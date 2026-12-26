@@ -924,6 +924,11 @@ const PACKS: Record<string, ReactNode> = {
   suave: <Bottle shape="tapered" c="#c21f45" cap="#ffffff" name="Suave" ink={WHITE} />,
   dove: <SoapBoxes />,
   vaseline: <JellyJars />,
+  "vaseline-bottle": (
+    <g transform="translate(20 -9)">
+      <Bottle shape="round" c="#f4d24a" cap="#1f56c0" name="Vaseline" ink="#173f96" />
+    </g>
+  ),
   axe: <BodySpray />,
   "st-ives": <Bottle shape="upside" c="#7cc142" cap="#ffffff" name="St. Ives" ink={NAVY} band="#ffffff" />,
   lifebuoy: <PumpBottle c="#ffffff" pump="#d9202e" panel="#d9202e" lines={["Life", "buoy"]} ink={WHITE} />,

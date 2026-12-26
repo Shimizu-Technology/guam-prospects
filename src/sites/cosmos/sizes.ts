@@ -1,3 +1,6 @@
+import type { Found } from "./find";
+import type { Brand } from "./names";
+
 /** Each pack drawing's width and height. A tall pack is about 200 high. */
 const SIZES: Record<string, [w: number, h: number]> = {
   carton: [220, 190],
@@ -11,6 +14,7 @@ const SIZES: Record<string, [w: number, h: number]> = {
   suave: [80, 196],
   dove: [164, 196],
   vaseline: [124, 183],
+  "vaseline-bottle": [124, 183],
   axe: [60, 198],
   "st-ives": [78, 194],
   lifebuoy: [90, 198],
@@ -47,4 +51,12 @@ const SIZES: Record<string, [w: number, h: number]> = {
 export function sizeOf(id: string): { w: number; h: number } {
   const [w, h] = SIZES[id] ?? [1, 1];
   return { w, h };
+}
+
+/** Vaseline is two jars of jelly until somebody asks for its shampoo or a lotion. */
+export function drawingOf({ id, posted }: Brand, found: Found): string {
+  if (id !== "vaseline" || found.kind === "all") return id;
+  const asked = (found.posted.get(id) ?? posted).slice(0, found.asked.get(id));
+  const names = found.asked.has(id) ? asked.map(({ name }) => name) : found.older.length > 0 ? found.older : ["jelly"];
+  return names.some((name) => /jelly/i.test(name)) ? id : "vaseline-bottle";
 }

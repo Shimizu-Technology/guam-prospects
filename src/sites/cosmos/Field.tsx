@@ -1,0 +1,54 @@
+import { useLayoutEffect, useRef, type Ref, type TextareaHTMLAttributes } from "react";
+
+type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> & {
+  value: string;
+  onText: (value: string) => void;
+  onEnter: () => void;
+  /** Whether it reads as a sentence. Left out, it does as soon as it no longer fits on one line. */
+  long?: boolean;
+  field?: Ref<HTMLTextAreaElement>;
+};
+
+/** One line of large type for a name. A whole question wraps in ordinary type instead, so both ends can be read. */
+export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
+  const own = useRef<HTMLTextAreaElement | null>(null);
+  useLayoutEffect(() => {
+    const el = own.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.height = "";
+      delete el.dataset.long;
+      if (!(long ?? el.scrollWidth > el.clientWidth + 1)) return;
+      el.dataset.long = "";
+      el.style.height = "0";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [value, long]);
+  return (
+    <textarea
+      {...rest}
+      ref={(el) => {
+        own.current = el;
+        if (typeof field === "function") field(el);
+        else if (field) field.current = el;
+      }}
+      rows={1}
+      inputMode="search"
+      enterKeyHint="search"
+      autoComplete="off"
+      autoCorrect="off"
+      autoCapitalize="off"
+      spellCheck={false}
+      value={value}
+      onChange={(e) => onText(e.target.value.replace(/\s*\n\s*/g, " "))}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        onEnter();
+      }}
+    />
+  );
+}

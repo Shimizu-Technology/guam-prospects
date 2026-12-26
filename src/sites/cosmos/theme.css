@@ -307,6 +307,19 @@
     right: 0;
     padding: 0 16px 0 0;
   }
+  & .cz-answer[data-tight] .cz-items {
+    & span {
+      font-size: 1.1875rem;
+      line-height: 1.2;
+    }
+    & small {
+      font-size: 1rem;
+    }
+    & :is(button, a) {
+      min-height: 44px;
+      padding: 5px 0;
+    }
+  }
   & .cz-answer[data-tight] h2 {
     font-size: 1.75rem;
   }
@@ -321,29 +334,6 @@
   }
   & .cz-answer .cz-items[data-names] span {
     font: 650 1.125rem/1.3 var(--d-font-sans);
-  }
-  & .cz-family {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 4px 10px;
-    margin-top: 12px;
-    & p {
-      width: 100%;
-      font-weight: 600;
-    }
-    & button {
-      display: grid;
-      place-items: end center;
-      width: 56px;
-      height: 72px;
-    }
-    & svg {
-      width: auto;
-      max-width: 100%;
-      height: auto;
-      max-height: 72px;
-    }
   }
   & .cz-items {
     border-top: 1px solid rgb(255 255 255 / 0.35);
@@ -409,48 +399,95 @@
     font-size: 1.0625rem;
     font-weight: 600;
     line-height: 1.3;
+    text-wrap: balance;
   }
-  & .cz-status button {
-    min-height: 44px;
-    font-weight: 650;
-    text-align: left;
-    text-decoration: underline 1px;
-    text-underline-offset: 0.3em;
+  & .cz-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    & > p {
+      flex: 1 1 14rem;
+    }
+    & .cz-aside {
+      margin: 0;
+    }
+  }
+  & .cz-say {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    padding: 10px 12px 0;
+    font: 800 1.125rem/1.3 var(--d-font-display);
+    font-stretch: 92%;
+    text-align: center;
   }
   & .cz-field {
     position: relative;
     display: flex;
     align-items: center;
-    height: 64px;
-    margin: 11px -8px 0;
-    padding: 0 4px 4px 12px;
+    gap: 10px;
+    min-height: 64px;
+    margin: 9px -8px 0;
+    padding: 0 4px 0 8px;
     border-bottom: 4px solid var(--navy);
+    cursor: text;
+    & > span {
+      position: relative;
+      display: flex;
+      flex: 1;
+      align-items: center;
+      min-width: 0;
+    }
+    & textarea {
+      width: 100%;
+      height: 60px;
+      line-height: 56px;
+      white-space: nowrap;
+      caret-color: var(--navy);
+      font-family: var(--d-font-display);
+      font-weight: 800;
+    }
+    & i {
+      position: absolute;
+      left: 0;
+      width: 4px;
+      height: 40px;
+      background: var(--navy);
+    }
+    & textarea::placeholder {
+      color: var(--navy);
+      opacity: 1;
+      text-indent: 12px;
+    }
   }
-  & .cz-field input {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
+  & .cz-mark {
+    flex: none;
+    width: 30px;
+    height: 30px;
+  }
+  /* A field that takes a name in large type, or a whole question in ordinary type. */
+  & :is(.cz-field, .cz-find, .cz-write) textarea {
+    display: block;
+    overflow: hidden;
+    resize: none;
+    border: 0;
+    border-radius: 0;
     background: none;
     color: var(--navy);
-    caret-color: #e0332e;
-    font-family: var(--d-font-display);
-    font-weight: 800;
     outline: none;
-  }
-  & .cz-field input::placeholder {
-    color: var(--navy);
-    opacity: 1;
-  }
-  & .cz-field i {
-    position: absolute;
-    left: 3px;
-    width: 4px;
-    height: 62%;
-    background: #e0332e;
+    scrollbar-width: none;
+    &[data-long] {
+      overflow-y: auto;
+      max-height: 8.6rem;
+      padding-block: 8px;
+      font: 600 1.1875rem/1.4 var(--d-font-sans);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
   }
   & .cz-field:focus-within {
-    border-color: #e0332e;
-    box-shadow: 0 0 0 3px #e0332e;
+    box-shadow: 0 0 0 3px var(--navy);
     background: #fff6b0;
   }
   & .cz-field:focus-within i {
@@ -609,20 +646,21 @@
     align-items: center;
     gap: 10px;
     border-bottom: 3px solid var(--navy);
+    padding-left: 6px;
   }
   & .cz-find form:focus-within {
-    border-color: #e0332e;
+    box-shadow: 0 0 0 3px var(--navy);
+    background: #fff6b0;
   }
-  & .cz-find input {
+  & .cz-find textarea {
     flex: 1;
     min-width: 0;
     height: 48px;
-    background: none;
-    font: 800 1.5rem/1 var(--d-font-display);
+    font: 800 1.5rem/48px var(--d-font-display);
     font-stretch: 90%;
-    outline: none;
+    white-space: nowrap;
   }
-  & .cz-find input::placeholder {
+  & .cz-find textarea::placeholder {
     color: var(--navy);
     opacity: 0.8;
   }
@@ -668,22 +706,16 @@
     overflow-anchor: none;
     min-height: 70vh;
   }
-  & .cz-wanted {
-    padding: 36px var(--pad) 40px;
-    & h2 {
-      font-size: 2rem;
-      overflow-wrap: anywhere;
-    }
-    & p {
-      margin-top: 8px;
-    }
-    & .cz-button {
-      margin-top: 18px;
-    }
-  }
   & .cz-found {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
     padding: 18px var(--pad);
     font-weight: 650;
+    & .cz-aside {
+      margin: 0;
+    }
   }
   & .cz-band {
     padding: 22px var(--pad) 0;
@@ -704,6 +736,12 @@
   }
   @media (max-width: 759px) {
     & .cz-entries[data-few] > ul > :nth-child(n + 5) {
+      display: none;
+    }
+  }
+  /* Two columns of three on a tablet. */
+  @media (min-width: 760px) and (max-width: 1139px) {
+    & .cz-entries[data-few] > ul > :nth-child(n + 4) {
       display: none;
     }
   }
@@ -857,20 +895,22 @@
       gap: 14px;
       margin-top: 14px;
     }
-    & input {
+    & textarea {
       flex: 1;
       min-width: 0;
       height: 58px;
+      margin-left: -10px;
+      padding-inline: 10px;
       border-bottom: 4px solid var(--navy);
-      background: none;
-      font: 800 2rem/1 var(--d-font-display);
+      font: 800 2rem/54px var(--d-font-display);
       font-stretch: 95%;
-      outline: none;
+      white-space: nowrap;
     }
-    & input:focus {
-      border-color: #e0332e;
+    & textarea:focus {
+      box-shadow: 0 0 0 3px var(--navy);
+      background: #fff6b0;
     }
-    & input::placeholder {
+    & textarea::placeholder {
       color: var(--navy);
       font-weight: 500;
       opacity: 0.8;
@@ -923,6 +963,10 @@
     & > div {
       grid-template-columns: 4.5rem 1fr;
     }
+  }
+  /* A label for the message, above the buyer's own words. The box here has its own. */
+  & .kit-rows > div:has(dd:empty) {
+    display: none;
   }
   & .kit-button {
     font: 800 1.0625rem/1.15 var(--d-font-display);
@@ -981,14 +1025,29 @@
       }
     }
     & .cz-field {
-      height: 122px;
+      gap: 18px;
+      min-height: 122px;
       margin: 0 -14px;
-      padding: 0 8px 8px 18px;
+      padding: 0 8px 0 14px;
       border-bottom-width: 6px;
+      & textarea {
+        height: 116px;
+        line-height: 108px;
+      }
+      & textarea::placeholder {
+        text-indent: 20px;
+      }
+      & textarea[data-long] {
+        font-size: 1.25rem;
+      }
+      & i {
+        width: 7px;
+        height: 76px;
+      }
     }
-    & .cz-field i {
-      left: 3px;
-      width: 7px;
+    & .cz-mark {
+      width: 56px;
+      height: 56px;
     }
     & .cz-answer {
       inset: 0 calc((100% - min(100%, 1440px)) / 2 + var(--pad)) 0 auto;
@@ -1009,17 +1068,6 @@
     & .cz-answer .cz-items[data-names] span {
       font-size: 1.375rem;
     }
-    & .cz-family {
-      gap: 6px 16px;
-      margin-top: 22px;
-      & button {
-        width: 72px;
-        height: 92px;
-      }
-      & svg {
-        max-height: 92px;
-      }
-    }
     & .cz-answer .cz-items :is(button, a) {
       min-height: 58px;
     }
@@ -1031,6 +1079,19 @@
       min-height: 60px;
       font-size: 1.3125rem;
     }
+    /* Not on a phone held sideways, which has no height to spare. */
+    @media (max-width: 999px) and (min-height: 600px) {
+      & .cz-counter {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+        & .cz-status {
+          order: 0;
+        }
+        & p {
+          min-height: 0;
+        }
+      }
+    }
     @media (max-width: 999px) {
       /* The words run down past the floor line here, so there isn't one. */
       & .cz-floor[data-floor="blue"] {
@@ -1039,16 +1100,20 @@
       & .cz-floor[data-floor="pale"] {
         background: var(--pale);
       }
-      & .cz-top .cz-find input {
+      & .cz-top .cz-find textarea {
         font-size: 1.625rem;
       }
       & .cz-answer .cz-items span {
         font-size: 1.5rem;
       }
-      & .cz-family {
-        column-gap: 10px;
+      & .cz-answer h2[data-long] {
+        font-size: 2rem;
+      }
+      & .cz-chips {
+        gap: 0;
         & button {
-          width: 62px;
+          padding-inline: 7px;
+          font-size: 1rem;
         }
       }
     }
@@ -1121,9 +1186,10 @@
     & .cz-find form {
       margin-bottom: 22px;
     }
-    & .cz-find input {
+    & .cz-find textarea {
       height: 60px;
       font-size: 2rem;
+      line-height: 58px;
     }
     & .cz-find .cz-tabs {
       grid-column: 1 / -1;
@@ -1158,11 +1224,13 @@
       gap: 22px;
       padding: 28px 0;
     }
-    & .cz-more {
-      display: none;
-    }
-    & .cz-entries[data-few] {
-      padding-bottom: 72px;
+    @media (min-width: 1140px) {
+      & .cz-more {
+        display: none;
+      }
+      & .cz-entries[data-few] {
+        padding-bottom: 72px;
+      }
     }
     & .cz-thumb svg {
       max-height: 112px;

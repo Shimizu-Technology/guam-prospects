@@ -17,11 +17,9 @@ export interface Brand {
   also: string;
   /** Slips worth catching outright. */
   slips: string;
-  /** Who makes it. */
-  maker: string;
   /** What it is, when no single product says so. */
   is: string;
-  /** When Cosmos last posted it, if that was a good while ago. */
+  /** The years Cosmos posted it, when that was a good while ago. */
   last?: string;
   /** Products Cosmos has posted, or pictures on its brands page. */
   posted: Posted[];
@@ -35,30 +33,29 @@ export const AISLES: { id: AisleId; title: string; line: string; packs: string[]
 ];
 
 const p = (name: string, is: string, size?: string): Posted => ({ name, is, size });
-const b = (id: string, name: string, aisle: AisleId, about: Partial<Pick<Brand, "also" | "slips" | "maker" | "is" | "last">>, ...posted: Posted[]): Brand => ({ id, name, aisle, also: "", slips: "", maker: "", is: "", ...about, posted });
+const b = (id: string, name: string, aisle: AisleId, about: Partial<Pick<Brand, "also" | "slips" | "is" | "last">>, ...posted: Posted[]): Brand => ({ id, name, aisle, also: "", slips: "", is: "", ...about, posted });
 
-const MILLS = "General Mills";
 const CEREAL = "cereal breakfast";
 
 /** In the order they stand on the wall: mixed, so any screenful shows the range. */
 export const BRANDS: Brand[] = [
-  b("lysol", "Lysol", "clean", { slips: "lisol,lysal,lysoll,lyson", maker: "Reckitt" }, p("Disinfectant Spray", "disinfectant cleaner cleaning surface"), p("Hand soap", "handwash wash liquid")),
-  b("skittles", "Skittles", "candy", { slips: "skitles,skittels", maker: "Mars" }, p("Skittles", "candy fruit chews")),
+  b("lysol", "Lysol", "clean", { slips: "lisol,lysal,lysoll,lyson" }, p("Disinfectant Spray", "disinfectant cleaner cleaning surface bathroom"), p("Hand soap", "handwash wash liquid")),
+  b("skittles", "Skittles", "candy", { slips: "skitles,skittels" }, p("Skittles", "candy fruit chews")),
   b(
     "best-foods",
     "Best Foods",
     "pantry",
-    { maker: "Unilever" },
+    {},
     p("Real Mayonnaise, squeeze bottle", "mayo mayonnaise condiment spread"),
     p("Real Mayonnaise, jar", "mayo mayonnaise condiment spread"),
   ),
-  b("tresemme", "TRESemmé", "care", { slips: "tresseme,tresemmy,tressemme,tresemi,tresame", maker: "Unilever" }, p("Keratin Smooth shampoo", "shampoo hair")),
-  b("cinnamon-toast-crunch", "Cinnamon Toast Crunch", "pantry", { also: "CTC", slips: "cinamon,cinammon", maker: MILLS }, p("Cinnamon Toast Crunch", CEREAL)),
+  b("tresemme", "TRESemmé", "care", { slips: "tresseme,tresemmy,tressemme,tresemi,tresame" }, p("Keratin Smooth shampoo", "shampoo hair")),
+  b("cinnamon-toast-crunch", "Cinnamon Toast Crunch", "pantry", { also: "CTC", slips: "cinamon,cinammon" }, p("Cinnamon Toast Crunch", `${CEREAL} cinnamon`)),
   b(
     "omo",
     "OMO",
     "clean",
-    { maker: "Unilever", is: "laundry detergent washing clothes" },
+    { is: "detergent laundry washing wash clothes" },
     p("Ultrafast Cleaning Liquid", "", "98.15 oz"),
     p("Lavender liquid detergent", "", "65.4 oz"),
   ),
@@ -67,19 +64,19 @@ export const BRANDS: Brand[] = [
     "nutella",
     "Nutella",
     "pantry",
-    { slips: "nuttela,nutela,nuttella", maker: "Ferrero" },
+    { slips: "nuttela,nutela,nuttella" },
     p("Hazelnut spread", "chocolate spread"),
     p("Nutella & Go with breadsticks", "snack snacks"),
     p("B-ready", "bready snack snacks", "6 pack"),
     p("B-ready", "bready snack snacks", "15 pack"),
   ),
-  b("sunsilk", "Sunsilk", "care", { slips: "sunsilck", maker: "Unilever" }, p("Smooth & Manageable shampoo", "shampoo hair")),
-  b("cheerios", "Cheerios", "pantry", { slips: "cherios,cheerois,cheereos", maker: MILLS }, p("Cheerios", CEREAL), p("Multi Grain Cheerios", CEREAL)),
+  b("sunsilk", "Sunsilk", "care", { slips: "sunsilck" }, p("Smooth & Manageable shampoo", "shampoo hair")),
+  b("cheerios", "Cheerios", "pantry", { slips: "cherios,cheerois,cheereos" }, p("Cheerios", CEREAL), p("Multi Grain Cheerios", CEREAL)),
   b(
     "dove",
     "Dove",
     "care",
-    { maker: "Unilever" },
+    {},
     p("Beauty Bar", "barsoap soap bath"),
     p("Go Fresh bar", "barsoap soap bath"),
     p("Shea Butter bar", "barsoap soap bath"),
@@ -87,30 +84,30 @@ export const BRANDS: Brand[] = [
     p("Hand wash", "soap handwash liquid"),
     p("Nourishing Hand Sanitizer", "sanitizer sanitiser"),
   ),
-  b("mms", "M&M’s", "candy", { also: "MMs,M and Ms", slips: "mnm,mnms,m n ms,eminem,emandems", maker: "Mars", is: "candy chocolate chocolates" }, p("Chocolate", "plain"), p("Peanut", "")),
-  b("axe", "Axe", "care", { maker: "Unilever" }, p("Apollo body spray", "bodyspray")),
+  b("mms", "M&M’s", "candy", { also: "MMs,M and Ms", slips: "mnm,mnms,m n ms,eminem,emandems", is: "candy chocolate chocolates" }, p("Chocolate", "plain"), p("Peanut", "")),
+  b("axe", "Axe", "care", {}, p("Apollo body spray", "bodyspray")),
   b("lipton", "Lipton", "pantry", { slips: "liptons,lipten", is: "tea teabags" }, p("Yellow Label", "black", "25 bags"), p("Black Tea Mint", "", "25 bags"), p("Black Tea Cardamom", "", "25 bags"), p("Black Tea bags", "", "100 bags")),
-  b("snickers", "Snickers", "candy", { slips: "snicker,snikers", maker: "Mars", is: "candy chocolate chocolates" }, p("Snickers bar", "candybar")),
-  b("trolli", "Trolli", "candy", { slips: "trolly,trolley,troli", is: "candy gummy gummi gummies" }, p("Classic Bears", "gummy")),
-  b("st-ives", "St. Ives", "care", { also: "Saint Ives", slips: "st yves", maker: "Unilever", is: "skin" }, p("Fresh Skin scrub", "face apricot"), p("Gentle Smoothing scrub", "face"), p("Soothing body lotion", "moisturizer cream")),
-  b("kinder", "Kinder", "candy", { slips: "kindr", maker: "Ferrero", is: "chocolate chocolates candy" }, p("Bueno", "candybar"), p("Bueno White", "candybar")),
-  b("trix", "Trix", "pantry", { slips: "tricks", maker: MILLS }, p("Trix", CEREAL)),
-  b("starburst", "Starburst", "candy", { slips: "starbust", maker: "Mars" }, p("Original", "candy fruit chews"), p("Tropical, Sharing Size", "candy fruit chews")),
-  b("vaseline", "Vaseline", "care", { slips: "vasoline,vaselin,vasaline", maker: "Unilever", is: "skin" }, p("Petroleum jelly, jar", ""), p("Petroleum jelly, tube", ""), p("Hair Care shampoo", "hair")),
-  b("suave", "Suave", "care", { slips: "suav,swave,suavey", maker: "Unilever", is: "" }, p("Wild Cherry Blossom shampoo", "hair"), p("Almond & Shea conditioner", "hair"), p("Aloe & Waterlily", ""), p("Hand sanitizer", "sanitiser gel")),
-  b("skyflakes", "SkyFlakes", "pantry", { also: "M.Y. San,Monde,Monde M.Y. San", slips: "skyflake,skyflaks", is: "crackers biscuits snack snacks saltines" }, p("Crackers, single pack", ""), p("Crackers", "", "10 single packs")),
-  b("sour-patch-kids", "Sour Patch Kids", "candy", { also: "SPK", maker: "Mondelez", is: "candy gummy gummi gummies" }, p("Watermelon", "")),
-  b("air-wick", "Air Wick", "clean", { slips: "airwik,airwix,air wic", maker: "Reckitt", is: "air freshener fragrance scent spray room" }, p("Air freshener", ""), p("Lavender air freshener", ""), p("Fresh New Day air freshener", "")),
-  b("dentyne", "Dentyne", "candy", { slips: "dentine,dentin,dentyn", maker: "Mondelez", is: "gum chewing" }, p("Ice Arctic Chill", ""), p("Ice Peppermint", "mint", "9 packs of 16")),
+  b("snickers", "Snickers", "candy", { slips: "snikers", is: "candy chocolate chocolates" }, p("Snickers bar", "candybar")),
+  b("trolli", "Trolli", "candy", { slips: "trolly,troli", is: "candy gummy gummi gummies" }, p("Classic Bears", "gummy")),
+  b("st-ives", "St. Ives", "care", { also: "Saint Ives", slips: "st yves", is: "skin" }, p("Fresh Skin scrub", "face apricot"), p("Gentle Smoothing scrub", "face"), p("Soothing body lotion", "moisturizer cream")),
+  b("kinder", "Kinder", "candy", { slips: "kindr", is: "chocolate chocolates candy" }, p("Bueno", "candybar"), p("Bueno White", "candybar")),
+  b("trix", "Trix", "pantry", {}, p("Trix", CEREAL)),
+  b("starburst", "Starburst", "candy", { slips: "starbust" }, p("Original", "candy fruit chews"), p("Tropical, Sharing Size", "candy fruit chews")),
+  b("vaseline", "Vaseline", "care", { slips: "vasoline,vaselin,vasaline", is: "skin" }, p("Petroleum jelly, jar", ""), p("Petroleum jelly, tube", ""), p("Hair Care shampoo", "hair")),
+  b("suave", "Suave", "care", { slips: "suav,swave,suavey", is: "" }, p("Wild Cherry Blossom shampoo", "hair"), p("Almond & Shea conditioner", "hair"), p("Aloe & Waterlily", ""), p("Hand sanitizer", "sanitiser gel")),
+  b("skyflakes", "SkyFlakes", "pantry", { also: "M.Y. San,Monde,Monde M.Y. San", slips: "skyflaks", is: "crackers biscuits snack snacks saltines" }, p("Crackers, single pack", ""), p("Crackers", "", "10 single packs")),
+  b("sour-patch-kids", "Sour Patch Kids", "candy", { also: "SPK,Sour Patch", is: "candy gummy gummi gummies sour" }, p("Watermelon", "")),
+  b("air-wick", "Air Wick", "clean", { slips: "airwik,airwix,air wic", is: "air freshener fragrance scent spray room bathroom" }, p("Air freshener", ""), p("Lavender air freshener", ""), p("Fresh New Day air freshener", "")),
+  b("dentyne", "Dentyne", "candy", { slips: "dentine,dentin,dentyn", is: "gum chewing" }, p("Ice Arctic Chill", ""), p("Ice Peppermint", "mint", "9 packs of 16")),
   b("hersheys", "Hershey’s", "candy", { slips: "hersey,herseys,hershy,hershys,hershies", is: "candy chocolate chocolates" }, p("Chocolate bar", "chocolate")),
-  b("lifebuoy", "Lifebuoy", "care", { slips: "lifeboy,lifebouy,life boy", maker: "Unilever" }, p("Hand wash", "soap handwash liquid antibacterial")),
-  b("lucky-charms", "Lucky Charms", "pantry", { maker: MILLS }, p("Lucky Charms", CEREAL)),
-  b("cream-silk", "Cream Silk", "care", { slips: "creme silk", maker: "Unilever" }, p("Standout Straight conditioner", "hair")),
+  b("lifebuoy", "Lifebuoy", "care", { slips: "lifeboy,lifebouy,life boy" }, p("Hand wash", "soap handwash liquid antibacterial")),
+  b("lucky-charms", "Lucky Charms", "pantry", {}, p("Lucky Charms", CEREAL)),
+  b("cream-silk", "Cream Silk", "care", { slips: "creme silk" }, p("Standout Straight conditioner", "hair")),
   b(
     "tropigo-hawaii",
     "TropiGo Hawai’i",
     "candy",
-    { slips: "tropico,tropigo hawaii", is: "candy gummy gummi fruit", last: "early 2024" },
+    { also: "TropiGo", slips: "tropico", is: "candy gummy gummi fruit", last: "2023 and 2024" },
     p("Mango gummies", "142 g", "5 oz"),
     p("Passion Fruit gummies", "142 g", "5 oz"),
     p("Plum “Ume” gummies", "142 g", "5 oz"),
@@ -119,14 +116,14 @@ export const BRANDS: Brand[] = [
   ),
   // Raffaello is a Ferrero name, so the list and the message say Ferrero.
   b("ferrero-rocher", "Ferrero", "candy", { also: "Ferrero Rocher", slips: "ferero,ferraro,fererro,ferrerro", is: "candy chocolate chocolates hazelnut" }, p("Ferrero Rocher", ""), p("Grand Ferrero Rocher", ""), p("Raffaello", "rafaello raffaelo coconut")),
-  b("golden-grahams", "Golden Grahams", "pantry", { also: "Golden Graham", maker: MILLS }, p("Golden Grahams, Family Size", CEREAL)),
-  b("lime-a-way", "Lime-A-Way", "clean", { also: "Lime Away", maker: "Reckitt", is: "bathroom cleaning lime remover limescale descaler" }, p("Toilet Bowl Cleaner", ""), p("Trigger spray cleaner", "")),
-  b("reeses", "Reese’s", "candy", { slips: "reeces,reesees,reesie", maker: "Hershey’s,Hershey", is: "candy chocolate" }, p("2 Peanut Butter Cups", "", "42 g")),
-  b("chex-mix", "Chex Mix", "pantry", { also: "Chex", maker: MILLS }, p("Traditional", "snack snacks snackmix")),
-  b("trident", "Trident", "candy", { slips: "tridant,tridnet", maker: "Mondelez", is: "gum chewing" }, p("Perfect Peppermint", "mint"), p("Original Flavor", ""), p("Watermelon Twist", ""), p("White Spearmint", "mint", "9 packs of 16")),
-  b("cocoa-puffs", "Cocoa Puffs", "pantry", { also: "Coco Puffs", slips: "coco puff", maker: MILLS }, p("Cocoa Puffs", CEREAL)),
+  b("golden-grahams", "Golden Grahams", "pantry", { also: "Golden Graham" }, p("Golden Grahams, Family Size", CEREAL)),
+  b("lime-a-way", "Lime-A-Way", "clean", { also: "Lime Away", is: "bathroom cleaning clean toilet cleaner lime remover limescale descaler" }, p("Toilet Bowl Cleaner", ""), p("Trigger spray cleaner", "")),
+  b("reeses", "Reese’s", "candy", { slips: "reeces,reesees,reesie", is: "candy chocolate chocolates" }, p("2 Peanut Butter Cups", "", "42 g")),
+  b("chex-mix", "Chex Mix", "pantry", { also: "Chex" }, p("Traditional", "snack snacks snackmix")),
+  b("trident", "Trident", "candy", { slips: "tridant,tridnet", is: "gum chewing" }, p("Perfect Peppermint", "mint"), p("Original Flavor", ""), p("Watermelon Twist", ""), p("White Spearmint", "mint", "9 packs of 16")),
+  b("cocoa-puffs", "Cocoa Puffs", "pantry", { also: "Coco Puffs" }, p("Cocoa Puffs", `${CEREAL} chocolate`)),
   b("efrutti", "eFrutti", "candy", { slips: "efruti,e fruity,efruity", is: "candy gummy gummies" }, p("Hot Dog gummi candy", ""), p("Mini Burger gummi candy", "")),
-  b("betty-crocker", "Betty Crocker", "pantry", { slips: "betty croker,bety crocker", maker: MILLS }, p("Complete Pancake Mix, Original", "pancakes batter"), p("Complete Pancake Mix, Buttermilk", "pancakes batter")),
+  b("betty-crocker", "Betty Crocker", "pantry", { slips: "betty croker,bety crocker" }, p("Complete Pancake Mix, Original", "pancakes batter"), p("Complete Pancake Mix, Buttermilk", "pancakes batter")),
   b("mars", "Mars", "candy", { is: "chocolate candy" }, p("Mars bar", "candybar"), p("Milky Way", "milkyway candybar")),
 ];
 
