@@ -758,7 +758,7 @@ const AGAINST = /\bfor (?:someone|somebody|anyone|anybody) else\b|\bcount (?:me|
 function doubtful(all: Token[], typed = ""): boolean {
   let text = typed;
   // Something was ruled out and read, so only what's left of it counts: "Dew, no Pepsi" is "dew".
-  if (!typed || all.some((t) => t.not)) text = all.filter((t) => !t.not && !t.no && t.w !== "but").map((t) => (t.t === "sep" ? "," : t.t === "qty" ? `1 ${t.w}` : (t.fix ?? t.w))).join(" ").replace(/ ,/g, ",");
+  if (!typed || all.some((t) => t.not)) text = all.filter((t) => !t.not && !t.no && t.w !== "but").map((t) => (t.t === "sep" ? "," : t.t === "qty" ? `1 ${t.w}` : t.w === "can" ? "cans" : (t.fix ?? t.w))).join(" ").replace(/ ,/g, ",").replace(/\bi (?:said|say)\b/g, "");
   else text = plain(typed);
   text = STILL_ASKING.reduce((left, asking) => left.replace(asking, " "), spelled(text).replace(/\bcould (?=(?:i|we|you|u)\b)/g, "can ").replace(/\b(cotwo|tanks?|cylinders?) (?:swaps?|exchange)\b/g, "$1 refill"));
   if (AGAINST.test(text)) return true;
