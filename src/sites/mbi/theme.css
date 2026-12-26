@@ -274,6 +274,11 @@
     cursor: grabbing;
   }
 
+  /* Holds the page open while the list arrives. */
+  .mbi-wait {
+    min-height: 100vh;
+  }
+
   /* ---------- header ---------- */
   .mbi-header {
     position: relative;
