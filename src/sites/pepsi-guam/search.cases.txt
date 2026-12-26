@@ -533,7 +533,9 @@ can i drink pepsi if im allergic to corn | nothing ? | typed
 dairy free | nothing ? | typed+
 vegan gatorade zero | nothing ? | typed+
 pepsi no corn syrup | nothing ? | typed+
-does chamorro punch contain peanuts | ~ chamorro-punch ? | typed
+does chamorro punch contain peanuts | nothing ? | typed
+is there gelatin in hawaiian punch | nothing ? | typed
+is there milk in the tea | nothing ? | typed
 you dont have pepsi? | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 orange gatorade zero | ~ gatorade-zero | typed+
 free delivery to our store | call | typed+
