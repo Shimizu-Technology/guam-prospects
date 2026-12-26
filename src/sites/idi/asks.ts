@@ -48,8 +48,9 @@ export const askAnything = (typed: string): Ask => ({ title: "Ask a question", a
 const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting", join: "New customers", islands: "The islands we serve", sheets: "Price sheets" };
 
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ matches, all, closest, need, sheet, named, help, other }: Found): string {
+export function headline({ matches, all, closest, need, sheet, named, help, other, unsure }: Found): string {
   if (need) return "We can’t tell from here. Ask us.";
+  if (unsure) return "We may have read that wrong, so we haven’t guessed.";
   if (all) return matches.length === 0 ? "1 price sheet" : `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
   if (matches.length + closest.length > 0) return "These come closest. Your question goes as you typed it.";
   if (sheet) return `${named ? "" : "Not on this list. "}Ask about the ${sheetById(sheet)?.inline} sheet.`;

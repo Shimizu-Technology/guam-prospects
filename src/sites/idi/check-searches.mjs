@@ -6,6 +6,7 @@
  * 4. A diet, allergy or religious word never has a row beside it.
  * 5. Whatever they rule out, in any of the usual ways of saying it, never shows.
  * 6. Any text at all gets an answer with a way to ask, and nothing breaks the search.
+ * 7. A sentence that isn't a plain search lists nothing until they ask to see it (refusals.txt and the kit's own list), and ordinary searches stay open.
  * `--write` rewrites the expected results from the current ones; read the diff before keeping it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -21,7 +22,7 @@ const { outputFiles } = await build({
   write: false,
 });
 const { find, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
-const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [] };
+const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
 
 /* 1. The written searches */
 const file = join(here, "searches.txt");
@@ -34,7 +35,7 @@ const abbreviate = (rows) => {
 };
 const result = (typed) => {
   const f = find(typed);
-  return [abbreviate(f.matches), abbreviate(f.closest), f.need ? "can’t tell" : [f.sheet && `${f.sheet} sheet`, f.help && `show ${f.help}`, f.other && `ask Sales about ${f.other}`].filter(Boolean).join(", ")].join(" | ").trimEnd();
+  return [abbreviate(f.matches), abbreviate(f.closest), f.need ? "can’t tell" : [f.unsure && "asks first", f.sheet && `${f.sheet} sheet`, f.help && `show ${f.help}`, f.other && `ask Sales about ${f.other}`].filter(Boolean).join(", ")].join(" | ").trimEnd();
 };
 const searches = lines.filter((l) => l.trim() && !/^[#*]/.test(l)).map((l) => l.split(" | ")[0].trim());
 if (process.argv.includes("--write")) writeFileSync(file, lines.map((l) => (l.trim() && !/^[#*]/.test(l) ? `${l.split(" | ")[0].trim()} | ${result(l.split(" | ")[0].trim())}` : l)).join("\n"));
@@ -51,8 +52,10 @@ const order = (typed) => {
   const f = find(typed);
   return [...f.matches, ...f.closest];
 };
+const plainOnes = [];
 const first = (typed, right, why) => {
   printed += 1;
+  plainOnes.push(typed);
   const got = order(typed);
   const own = BREADS.filter(right);
   const top = got.slice(0, own.length);
@@ -175,6 +178,31 @@ for (const typed of ODD) {
   }
 }
 
+/* 7. Sentences that aren't plain searches */
+let sentences = 0;
+const lists7 = [readFileSync(join(here, "refusals.txt"), "utf8").split("\n").filter((l) => l.trim() && !l.startsWith("#"))];
+const kit = readFileSync(join(here, "../../../scripts/plain-check.mjs"), "utf8");
+const theirs = (name) => [...(kit.match(new RegExp(`const ${name} = \\[([^]*?)\\n\\];`))?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const SIX = ["croissants", "blueberry bagels", "hot dog buns", "cheesecake", "muffin batter", "tiramisu cake"];
+lists7.push(SIX.flatMap((x) => theirs("NOT_PLAIN").map((t) => t.replaceAll("X", x))));
+const names = SIX.map((x) => x.replace(/s$/, "").split(" "));
+for (const typed of lists7.flat()) {
+  sentences += 1;
+  const f = find(typed);
+  const about = names.filter((words) => typed.includes(words.join(" ")));
+  const showing = f.unsure ? [] : [...f.matches, ...f.closest].filter((b) => about.length === 0 || about.some((words) => words.every((w) => b.name.toLowerCase().includes(w))));
+  if (showing.length > 0) failures["not a plain search"].push(`“${typed}” shows ${showing[0].name}`);
+}
+if (lists7[1].length < 600) failures["not a plain search"].push("the kit's list couldn't be read");
+for (const typed of SIX.flatMap((x) => theirs("PLAIN").map((t) => t.replaceAll("X", x)))) {
+  sentences += 1;
+  const f = find(typed);
+  if (f.unsure || f.need) failures["not a plain search"].push(`“${typed}” is plain, and it closed`);
+}
+const opens = [...new Set([...searches, ...plainOnes])].map((t) => find(t)).filter((f) => f.matches.length + f.closest.length > 0 || f.sheet);
+const closed = opens.filter((f) => f.unsure);
+if (closed.length / opens.length > 0.02) failures["not a plain search"].push(`${closed.length} of ${opens.length} ordinary searches closed`);
+
 for (const [what, list] of Object.entries(failures)) for (const f of list.slice(0, 40)) console.log(`✗ ${what}: ${f}`);
 const count = (k) => failures[k].length;
 console.log(`${searches.length} written searches, ${count("expected results")} wrong.`);
@@ -183,4 +211,5 @@ console.log(`${messages} messages from ${joined + searches.length} searches, ${c
 console.log(`${BREADS.length * 24} searches with a diet or allergy word, ${count("needs")} offered a row.`);
 console.log(`${ruled} searches that rule something out, ${count("ruled out")} showed it.`);
 console.log(`${ODD.length} odd searches, ${count("no answer")} without an answer.`);
+console.log(`${sentences} sentences for the plain-search check, ${count("not a plain search")} wrong. ${closed.length} of ${opens.length} ordinary searches closed: ${closed.slice(0, 12).map((f) => f.typed).join("; ")}`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

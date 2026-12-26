@@ -1,8 +1,9 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
+import { unsureWords } from "../../kit/plain";
 import { BREADS, type Bread, type SheetId } from "./data";
 import { digits, marked, MARKS, plain, printed, read, type Measure } from "./measure";
-import { ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, IMPLIES, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
+import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, IMPLIES, KIN, KINDS, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
 
 /**
  * The bread search. Every word typed is either part of an item, an amount, or on one short list of filler.
@@ -34,6 +35,11 @@ export interface Found {
   missed: string[];
   /** A diet, allergy or religious need, or a "no" this can't read. IDI's list prints none, so no row is offered beside it. */
   need: boolean;
+  /**
+   * It matched, but the sentence has words that aren't plain searching or ordering, so nothing is listed until they ask to see it.
+   * "last" means the only such word is the one still being typed.
+   */
+  unsure?: "yes" | "last";
 }
 
 /** "tomatoes" as "tomato", "berries" as "berry", "loaves" as "loaf". */
@@ -204,6 +210,11 @@ const SPLIT = /^(?:and|or|nor|plus|also|;)$/;
 /** "No substitutions" is about the order, not about a food. */
 const TERMS = /\bno (?:substitut\w*|subs|back ?orders?|exceptions?|preference|deposit|minimum|contract)\b/g;
 
+/** Writing the word reader drops: "croissants 👎", "danish なし". */
+const OTHER_SIGNS = /\p{Extended_Pictographic}|(?!\p{Script=Latin})\p{L}/u;
+/** Ordinary asking, once the item is taken out. Anything else in another script may mean the opposite. */
+const ASKS_JA = /お願いします|おねがいします|ください|下さい|ありますか|いくらですか|いくら|注文|ケース|価格|値段|在庫|[をがはのとも個箱]/gu;
+
 /** One thing they ruled out: words of it, sizes of it, or both ("no 4 oz bagels"). */
 interface Ban {
   tokens: Token[];
@@ -341,7 +352,9 @@ function parse(typed: string) {
     parts: parts.filter((p) => p.length > 0),
     bans: bans.filter((b) => b.tokens.length + b.sizes.length > 0),
     /** They said "no" to something this didn't understand. */
-    unread: saysNo(rest.join(" ").replace(TERMS, "|"), NAMES),
+    unread: saysNo(rest.join(" ").replace(TERMS, "|"), NAMES) || (OTHER_SIGNS.test(typed) && saysNo(typed, NAMES)),
+    /** The request without what they ruled out, for the check on whether it's a plain one. */
+    left: rest.join(" ").replace(TERMS, "|").replace(/\bbut (?=\|)/g, "").replace(/(\|.*) instead\b/, "$1"),
     loose: list.filter((w) => w === "and" || w === "or" || w === "plus" || w === "also"),
   };
 }
@@ -498,7 +511,7 @@ function chunks(typed: string): string[] {
   return out.map((c, i) => `${first}${c}${last && i < out.length - 1 ? `, ${last}` : ""}`);
 }
 
-export function find(typed: string): Found {
+function match(typed: string): Found {
   const nothing: Found = { typed, matches: [], all: false, several: false, closest: [], byName: false, need: true, missed: [] };
   const whole = parse(typed);
   const cut = whole.bans.length > 0 || whole.unread ? chunks(typed) : [typed];
@@ -513,6 +526,36 @@ export function find(typed: string): Found {
   const found = each.length === 1 ? lookUp(typed, whole) : together(typed, cut.map((c, i) => lookUp(c, each[i] as Parsed)));
   if (found.matches.length + found.closest.length === 0) return whole.bans.length > 0 && !found.sheet && !found.help ? nothing : found;
   return { ...found, missed: missed(typed, [...found.matches, ...found.closest]) };
+}
+
+/** Words this file has run together, and the lists of foods and breads it knows. Nothing here can turn a sentence around. */
+const OURS = new Set([...VOCAB, ...Object.keys(SAME), ...FOODS.keys(), ...OTHER_BREADS, ...OTHER_BEFORE, ...OTHER_AFTER, ...DESCRIBE, ...CUTS, ...ABOUT_BREAD, ...SHEET_NAMES.map(([name]) => name), "freeze", "frozen", "specialty", "pkg", "pkgs", "pricesheet", "airflown", "otherroll", "bread", "bakery", "pastry"]);
+const ours = (word: string) => OURS.has(word) || OURS.has(single(word));
+
+/** The words of a request that aren't plain searching or ordering ("the bagels have to go"). */
+export function strange(left: string): string[] {
+  const near = (part: string) => {
+    const f = lookUp(part, parse(part));
+    return f.matches.length + f.closest.length > 0 || f.sheet !== undefined || f.other !== undefined;
+  };
+  return unsureWords(left, ours, splitOrder(left, { names: NAMES }), near);
+}
+
+/** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
+export function find(typed: string): Found {
+  const found = match(typed);
+  const rows = found.matches.length + found.closest.length > 0 || found.sheet !== undefined;
+  if (found.need || (!rows && !found.other)) return found;
+  const whole = parse(typed);
+  const left = (whole.bans.length > 0 ? chunks(typed).map((c) => parse(c).left) : [whole.left]).join(" ; ");
+  const words = strange(left);
+  if (/(?!\p{Script=Latin})\p{L}/u.test(typed.replace(ASKS_JA, ""))) words.push("");
+  if (words.length === 0) return found;
+  if (!rows) return { ...found, other: undefined };
+  // The start of the last word is enough for the list, and it isn't a strange word until it's finished.
+  const last = /[a-z]+$/i.exec(typed)?.[0].toLowerCase();
+  if (last && mean(last, true).means.length > 0 && words.every((w) => w === last)) return found;
+  return { ...found, unsure: last && words.every((w) => w === last) ? "last" : "yes" };
 }
 
 /** One answer for an order read item by item. */

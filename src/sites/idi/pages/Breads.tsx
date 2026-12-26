@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
@@ -139,7 +140,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
   return (
     <>
       <div role="status" className="said">
-        <h2>{headline(found)}</h2>
+        <h2 tabIndex={-1}>{headline(found)}</h2>
         {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
         {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
       </div>
@@ -164,11 +165,38 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
   );
 }
 
+/** The sentence might mean the opposite of what it matched, so this names nothing until they ask to see it. */
+function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void; show: () => void }) {
+  return (
+    <>
+      <div role="status" className="said">
+        <h2>{headline(found)}</h2>
+      </div>
+      <div className="unsure">
+        <button type="button" className="press" onClick={() => open(askAnything(found.typed))}>
+          Ask us
+        </button>
+        <button type="button" className="go" onClick={show}>
+          Show what we matched
+        </button>
+      </div>
+      {found.help && <Answer help={found.help} typed={found.typed} />}
+    </>
+  );
+}
+
 export function BreadsPage() {
   const ask = useAsk();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const found = useMemo(() => (query.trim() ? find(query) : null), [query]);
+  /** The search whose matches they asked to see. Any other search closes them again. */
+  const [shown, setShown] = useState<string | null>(null);
+  /** Halfway through a word, the list stays as it was rather than closing and opening on every letter. */
+  const [midWord, setMidWord] = useState(false);
+  const pause = useRef(0);
+  const list = useRef<HTMLDivElement>(null);
+  const unsure = found?.unsure !== undefined && shown !== query && !(found.unsure === "last" && midWord);
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const timer = useRef(0);
@@ -182,7 +210,13 @@ export function BreadsPage() {
     const q = latest.current.trim();
     window.history.replaceState(window.history.state, "", `${HOME}/breads${q ? `?q=${encodeURIComponent(q)}` : ""}`);
   }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      window.clearTimeout(pause.current);
+    },
+    [],
+  );
 
   /** With the box at the top of the screen, the results start right under it. */
   const raise = () => {
@@ -198,9 +232,18 @@ export function BreadsPage() {
   const type = (next: string) => {
     typing.current = next !== query;
     setQuery(next);
+    setShown(null);
+    // Pasted text is already finished.
+    setMidWord(Math.abs(next.length - query.length) === 1);
+    window.clearTimeout(pause.current);
+    pause.current = window.setTimeout(() => setMidWord(false), 700);
     latest.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(settle, 250);
+  };
+  const show = () => {
+    flushSync(() => setShown(query));
+    list.current?.querySelector("h2")?.focus({ preventScroll: true });
   };
   const open = (next: Ask) => {
     settle();
@@ -249,9 +292,11 @@ export function BreadsPage() {
           </ul>
         </nav>
       )}
-      <div className="id-wrap list">
-        {found ? (
-          <Results found={found} open={open} />
+      <div ref={list} className="id-wrap list">
+        {found && unsure ? (
+          <Unsure found={found} open={open} show={show} />
+        ) : found ? (
+          <Results found={found.unsure ? { ...found, unsure: undefined } : found} open={open} />
         ) : (
           BREAD_GROUPS.map((g) => {
             const breads = BREADS.filter((b) => b.group === g);

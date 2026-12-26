@@ -49,7 +49,7 @@ vegan croissants |  |  | can’t tell
 do you guys carry hamburger buns in bulk? |  | Hamburger buns |
 what sizes do the cheesecakes come in | *cheesecakes |  |
 looking for breakfast pastries for hotel buffet |  | Jesuit breakfast Napoleon; Breakfast claws & Swedish horns variety pack … 17 |
-do you have any oreo cheesecake left | Oreo cookie cheesecake |  |
+do you have any oreo cheesecake left | Oreo cookie cheesecake |  | asks first
 white bread sliced |  | Classic white round top loaf |
 15x23 croissant sheet | Croissant dough sheet |  |
 cheese price sheet |  |  | cheese sheet
@@ -556,7 +556,7 @@ pink snowballs 8 pkg | Pink snowball |  |
 butterbread | Butterbread loaf |  |
 white loaf 20 oz wonder | Classic white round top loaf |  |
 network |  |  |
-stack of croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+stack of croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough | asks first
 monday delivery |  |  | show islands
 basic white loaf |  | Classic white round top loaf |
 desert |  |  |
@@ -567,8 +567,8 @@ theme park |  |  |
 playing cards |  |  |
 buns for a chinese restaurant |  | *buns |
 larger muffins |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
-stone ground bagels |  | *bagels |
-varied pastries |  | Almond filled croissant; Chocolate bar croissant … 17 |
+stone ground bagels |  | *bagels | asks first
+varied pastries |  | Almond filled croissant; Chocolate bar croissant … 17 | asks first
 a couple of cases of plain bagels |  | Plain bagel |
 servings of cheesecake |  | *cheesecakes |
 does the plain bagel contain wheat |  |  | can’t tell
@@ -657,7 +657,7 @@ holiday |  |  | show hours
 tinian |  |  | show islands
 saipan |  |  | show islands
 majuro |  |  | show islands
-what bread can I use for sandwiches |  | *breads |
+what bread can I use for sandwiches |  | *breads | asks first
 quiero croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 
 # Sixty written before looking at what the search did with them
@@ -671,7 +671,7 @@ any danish except apple |  | Bear claw danish |
 bagels, everything only | Everything bagel |  |
 3 cs plain bagel 2 cs evrything bagel |  | Plain bagel; Everything bagel |
 can i get tiramisu for a wedding on Jan 9 |  | Tiramisu cake |
-dessert ideas for a buffet of 200 |  | New York cheesecake; Fudge nut brownie; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |
+dessert ideas for a buffet of 200 |  | New York cheesecake; Fudge nut brownie; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | asks first
 frozen croissant dough |  | *croissant doughs |
 unbaked croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 cinnamon raisin bread |  | Cinnamon oat raisin cookie; Custard cream raisin roll; Large cinnamon roll; Raisin snails |
@@ -848,7 +848,7 @@ bagels but the everything ones no |  |  | can’t tell
 muffins minus banana nut |  |  | can’t tell
 muffins, hold off on the chocolate for me |  | Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |
 croissants, scratch the almond or chocolate |  | Butter croissant; Blueberry cream cheese croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
-we ran out of love for raisin, send danish |  | Apple danish; Bear claw danish |
+we ran out of love for raisin, send danish |  | Apple danish; Bear claw danish | asks first
 danish, pass on raisin or cheese for me |  | Apple danish; Bear claw danish |
 bagels, not a fan of blueberry |  | Plain bagel; Everything bagel |
 bagels, I'd rather not have everything or blueberry |  | Plain bagel |
@@ -956,7 +956,7 @@ hot dog buns, no wonder, bagels |  | *bagels |
 bagels no plain, blueberry or everything for me |  |  | can’t tell
 
 # Sixty searches written before trying them, round 5
-do u hav tiramisu |  | Tiramisu cake |
+do u hav tiramisu |  | Tiramisu cake | asks first
 need 2 bx almond croissants by tmrw |  | Almond filled croissant |
 cinnamon rolls large pls |  | Large cinnamon roll |
 hot dog buns 8 count | Hot dog buns |  |
@@ -1014,3 +1014,17 @@ custard danish |  | Apple danish; Bear claw danish |
 no wonder bread, no tastykake, just nature's own |  | Honey wheat loaf; Butterbread loaf |
 are you open thanksgiving |  |  | show hours
 muffins 0, scones 3 |  | *scones |
+morning! can we get 6 cases plain bagels and 2 cases butter croissants for tomorrow |  | Plain bagel; Butter croissant |
+croissant dough so we can proof and bake in house |  | *croissant doughs |
+do the croissants come frozen or baked |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+bear claws, 3 cases, invoice to our Dededo branch |  | Bear claw danish |
+Tastykake mini donuts for our vending route |  | *donuts |
+blueberry scones for high tea |  | Blueberry scone |
+what's the shelf life on the tiramisu |  | Tiramisu cake |
+breakfast pastries for a 7 am staff meeting, 25 people |  | Jesuit breakfast Napoleon; Breakfast claws & Swedish horns variety pack … 17 |
+new customer, need muffins weekly for my coffee truck |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+is honey wheat loaf sliced |  | Honey wheat loaf |
+croissants 👎 |  |  | can’t tell
+danish なし | Apple danish; Bear claw danish |  | asks first
+croissants 3 ケース お願いします |  | Butter croissant; Almond filled croissant; Chocolate bar croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+don't forget the croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |

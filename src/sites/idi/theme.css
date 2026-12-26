@@ -1342,7 +1342,7 @@ html:has([data-site="idi"] .find) {
 [data-site="idi"] .group-label h2 {
   font-size: clamp(2rem, 1.65rem + 1.2vw, 2.5rem);
 }
-[data-site="idi"] .group-label h2:focus {
+[data-site="idi"] :is(.group-label, .said) h2:focus {
   outline: none;
 }
 [data-site="idi"] .group-label span {
@@ -1411,6 +1411,13 @@ html:has([data-site="idi"] .find) {
   font-size: 1.5rem;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+[data-site="idi"] .unsure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding-block: 6px 24px;
 }
 [data-site="idi"] .own-words {
   padding-block: 24px 0;
