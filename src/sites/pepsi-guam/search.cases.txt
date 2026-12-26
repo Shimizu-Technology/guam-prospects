@@ -384,7 +384,7 @@ does the co2 come with the syrup | ~ co2
 is co2 included | ~ co2
 delivery to andersen air force base | call
 do you sell to small restaurants | nothing
-we are opening a new restaurant and need a fountain | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base co2 + we are opening a new restaurant
+we are opening a new restaurant and need a fountain | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base co2
 what comes in 20 oz bottles | ~ pepsi-20oz dr-pepper-20oz aw-root-beer-20oz
 cans for my store cooler | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 is pepsi made in guam | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -652,7 +652,7 @@ send me ur price sheet | call
 gatoraid lemon lime 8 cases | = gatorade-lemon-lime
 sugarfree lemonlime for fountain | ~ sf-lemon-lime-base // orange-lemon-lime-base
 any energy drinks | nothing
-Hello, I run a food truck in Dededo and want cans | nothing + I run a food truck in Dededo; want cans
+Hello, I run a food truck in Dededo and want cans | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 do u deliver to Yigo | call
 ice for a fishing boat, 40 bags | ~ ice
 co2 refill 20 lb | ~ co2-20lb // co2
@@ -874,7 +874,7 @@ constructor | nothing
 __proto__ | nothing
 🍜 | the list
 𩸽 | nothing
-pepsi 𩸽 | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi 𩸽 | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 diet | = diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base
 decaf | = caffeine-free-cola
 caffeine | nothing ?
@@ -1321,9 +1321,8 @@ brisk tastes awful for a tea | ! ~ brisk-lemon-cans brisk-raspberry
 i traded the pepsi for water | ! ~ pepsi-20oz pepsi-cans pepsi-bib
 7up for once no | nothing ?
 the ice is for someone else | ! ~ ice
-crush makes a mess for the janitor | ! ~ orange-crush-cans strawberry-crush-cans
 pepsi quit working for our crowd | nothing ?
-we'd like everything you have but the pepsi | ! = 31 rows
+we'd like everything you have but the pepsi | = 31 rows
 our manager nixed gatorade | ! ~ gatorade gatorade-2025
 count me out for root beer | nothing
 sodas, dr pepper excepted | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
@@ -1434,7 +1433,7 @@ pepsi and ice for a funeral | ~ pepsi-20oz pepsi-cans pepsi-bib ice
 sugar free cola syrup | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base
 soda for a high school robotics club | ~ 18 rows
 gatorade for hash run harriers | ~ gatorade gatorade-2025
-drinks for our pop up at chamorro village | ~ chamorro-punch chamorro-cha
+drinks for our pop up at chamorro village | ~ 32 rows
 pepsi cans for the food pantry | ~ pepsi-cans
 co2 for a mobile bar | ~ co2
 mug syrup for diner | ~ mug-bib
@@ -1462,3 +1461,306 @@ drinks in stock | ~ 32 rows
 a&w root beer cans and bottles | = aw-root-beer-cans aw-root-beer-20oz
 i need 6 boxes of 20oz dr pepper for monday | ~ dr-pepper-20oz
 pepsi for navy exchange | ~ pepsi-20oz pepsi-cans pepsi-bib
+hi! my son turns 5 next sat and we need like 4 cases of pepsi cans | ~ pepsi-cans + hi! my son turns 5 next sat
+hey do u still have the strawberry crush cans my wife loves them | ~ strawberry-crush-cans
+good morning po, how much for 2 boxes of dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+yo need ice asap for a boat trip tmrw | ~ ice
+we r doing a bbq at ypao beach can i get 3 cases mountain dew | ~ dew-cans // baja-blast
+is there someone i can talk to about pepsi syrup for our new cafe | ~ pepsi-bib pepsi-cans
+just checking if the a&w root beer is back in stock | ~ aw-root-beer-20oz aw-root-beer-cans
+sup, looking to grab 10 cases of brisk for the church picnic | ~ brisk-lemon-cans brisk-raspberry
+my mom asked me to order 2 cases of hawaiian punch | ~ hawaiian-punch-cans
+can we pick up 5 bags of ice around 3pm | ~ ice
+ordering for our soccer team gatorade orange and blue pls | ~ gatorade-orange gatorade-cool-blue gatorade-fierce-blue-cherry
+do you guys have those big boxes of dr pepper syrup | ~ dr-pepper-bib
+need gatorade for my sons basketball tournament at the hagatna courts | ~ gatorade gatorade-2025
+whats the cheapest way to get pepsi for 200 people | ~ pepsi-20oz pepsi-cans pepsi-bib
+thinking of getting chamorro punch for our family reunion | ~ chamorro-punch
+pls lmk if diet dr pepper is available ty | ~ diet-dr-pepper-cans
+we have a wedding dec 12 need 15 cases assorted sodas | ~ 13 rows
+my restaurant is running low on mug root beer syrup | ~ mug-bib
+how fast can you get co2 to dededo | ~ co2
+hello sir i want to order drinking water for my office | ~ drinking-water
+can someone call me back about ice for our fishing derby | ~ ice
+any chance you have baja blast rn | ~ baja-blast
+im opening a snack stand and wanna sell pepsi and dew | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+got a bday party this weekend, 2 cases orange crush please | ~ orange-crush-cans
+need more lemonade base for the hotel pool bar | ~ lemonade-base
+bro do yall deliver ice to talofofo | ~ ice
+our nurse station wants 7up | ~ 7up-cans 7up-fountain
+looking for a guam made drink to bring to my cousin in seattle | ~ chamorro-punch sealed-water sealed-tea sealed-soda
+im trying to find hanom water near mangilao | ~ hanom-water
+hey can u hook me up with a case of dr pepper 20oz | ~ dr-pepper-20oz
+its hot af we need gatorade lol | ~ gatorade gatorade-2025
+need 2 bib pepsi and 1 bib dew before lunch if possible | ~ pepsi-bib dew-bib
+hi im a teacher, need juice or punch for 30 kindergarteners | ~ hawaiian-punch-cans tropicana-punch chamorro-punch
+could you reserve 6 cases of a&w for pickup friday | ~ aw-root-beer-20oz aw-root-beer-cans
+tropicana fruit punch, how many come in a box? | ~ tropicana-punch + how many come in a box?
+what do i need to get started with fountain pepsi | ~ pepsi-bib
+we'd love some local tea for our airbnb guests | ~ chamorro-cha sealed-tea
+quick question do you sell pepsi in 2 liters | ~ pepsi-20oz pepsi-cans pepsi-bib
+please add 2 more cases of dew to my order | ~ dew-cans dew-bib // baja-blast
+hiya, getting ready for our store's grand opening, how much is a pallet of pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+can u drop off 4 cases of gatorade at the baseball field sunday morning | ~ gatorade gatorade-2025
+my lola wants the raspberry brisk, do you have any | ~ brisk-raspberry
+helloo we need syrup for our fountain, dr pepper and mug | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib mug-bib // diet-dr-pepper-cans + helloo we need syrup for our fountain
+sorry for the late text but can we add 3 bags of ice | ~ ice
+wondering if u sell to regular ppl, just need 2 cases of 7up | ~ 7up-cans 7up-fountain
+our cooler is empty lol please send pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+im planning a baby shower and want strawberry crush | ~ strawberry-crush-cans
+does the pepsi come in glass | ~ pepsi-20oz pepsi-cans pepsi-bib
+heyyy how r u, do you have mountain dew cans | ~ dew-cans
+first time ordering, need 5 cases dr pepper 20 oz bottles | ~ dr-pepper-20oz
+our softball team drinks a lot of gatorade, can we get a deal | ~ gatorade gatorade-2025
+sent an email last week about co2, still waiting | ~ co2
+could i swing by and buy one case of a&w | ~ aw-root-beer-20oz aw-root-beer-cans
+i was told you make chamorro cha tea, is that right | ~ chamorro-cha
+quote pls: 20 cases pepsi cans, 10 cases dew, 5 brisk | ~ pepsi-cans dew-cans brisk-lemon-cans brisk-raspberry // baja-blast
+we just moved to guam and miss dr pepper so much | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
+what time can i pick up ice tomorrow | ~ ice
+im a manager at a small hotel, we need drinking water weekly | ~ drinking-water
+hey i own a food truck and want mug on tap | ~ mug-bib
+ran out of pepsi syrup last night, need it today | ~ pepsi-bib
+you guys deliver on sundays? need 6 bags ice | ~ ice + you guys deliver on sundays? need
+my kid is obsessed with hawaiian punch lol, 1 case | ~ hawaiian-punch-cans
+how heavy is a 5 gallon pepsi box | ~ pepsi-bib
+can i mix and match pepsi and crush in one order | ~ pepsi-20oz pepsi-cans pepsi-bib orange-crush-cans strawberry-crush-cans
+trying to stock up on water before the storm | ~ sealed-water drinking-water hanom-water
+hello, whats the difference between the lemon lime base and 7up | ~ lemon-lime-base 7up-cans 7up-fountain
+excuse me do you have tropicana | ~ tropicana-punch
+wanna surprise my dad with a case of root beer | ~ aw-root-beer-20oz aw-root-beer-cans root-beer-soda
+is it cheaper if i buy 50 cases of dew | ~ dew-cans // baja-blast
+we need drinks for a 3 day conference, pepsi 7up and water | ~ 32 rows
+sister said you have baja blast, true? | ~ baja-blast
+good pm, inquiring about gatorade for our clinic | ~ gatorade gatorade-2025
+send me the price of brisk lemon when u can | ~ brisk-lemon-cans
+hoping to get diet dr pepper for my grandma | ~ diet-dr-pepper-cans
+need co2 hooked up for our new soda fountain | ~ co2
+is the orange crush sweet | ~ orange-crush-cans
+2 cases pepsi 1 case crush for apt 4b in tamuning | ~ pepsi-20oz pepsi-cans orange-crush-cans strawberry-crush-cans
+just need a little ice, like 2 bags | ~ ice
+thank you for the pepsi last time! can we get 3 more cases | ~ pepsi-20oz pepsi-cans pepsi-bib
+heeey do yall got crush in the grape flavor or only orange | ~ orange-crush-cans strawberry-crush-cans gatorade-orange
+good evening po, magkano ang isang case ng pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+tita needs 2 cases 7up for the rosary tonight, can u make it | ~ 7up-cans 7up-fountain
+whats up, trying to get some gatorade before our hike saturday | ~ gatorade gatorade-2025
+just checking if my order of 10 cs dr pepper went through | ~ dr-pepper-20oz dr-pepper-cans
+my boss told me to order 15 boxes of pepsi syrup | ~ pepsi-bib
+hi there! new customer here. do you sell mountain dew by the case | ~ dew-cans dew-bib // baja-blast
+need somebody to come look at our fountain and fill co2 | ~ co2 + need somebody to come look at our fountain
+got any strawberry crush left? | ~ strawberry-crush-cans
+do you have the lipton brisk or just the raspberry one | ~ brisk-lemon-cans brisk-raspberry
+last minute request!! 10 bags of ice for tomorrow 6am | ~ ice + last minute request!!
+we go through like 5 cases of dr pepper a month, whats the price | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+is there a minimum order for pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+thinking about switching to pepsi for our restaurant, who do i talk to | ~ pepsi-20oz pepsi-cans pepsi-bib
+can someone text me the price for 20oz bottles | call
+hello im ordering for polaris point, 30 cases mixed sodas | ~ 13 rows
+how early can we pick up gatorade on friday | ~ gatorade gatorade-2025
+wedding is on the 14th, need 12 cases water n 6 cases pepsi | ~ sealed-water drinking-water hanom-water pepsi-20oz pepsi-cans
+my husband only drinks diet dr pepper, when is it coming in | ~ diet-dr-pepper-cans
+pepsi dew and crush, 3 each, for delivery to agat | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib orange-crush-cans strawberry-crush-cans // baja-blast
+u guys still make chamorro punch? used to drink it as a kid | ~ chamorro-punch
+one box of lemonade syrup please and thank you | ~ lemonade-base
+hi can i get the fountain machine and pepsi syrup for my cafe | ~ pepsi-bib + hi can i get the fountain machine
+do yall sell hanom by the pallet | ~ hanom-water
+we want to put a pepsi cooler in our store, how does that work | ~ pepsi-20oz pepsi-cans pepsi-bib
+i need drinks for 200 people any suggestions | ~ 32 rows
+hey can you match costco price on pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+brisk tea for a church picnic, maybe 6 cases | ~ brisk-lemon-cans brisk-raspberry + maybe 6 cases
+sir can we get a refill on our co2 tank | ~ co2
+hows it going, need gatorade variety for our paddling team | ~ gatorade gatorade-2025
+my store in yigo is running low on pepsi and mountain dew | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+interested in baja blast for our boba shop | ~ baja-blast
+what comes in the 24 pack, pepsi or dew | ~ 14 rows // baja-blast
+do i need an account to buy 10 cases of water | ~ sealed-water drinking-water hanom-water
+hi, following up on my quote for 40 cases of crush | ~ orange-crush-cans strawberry-crush-cans
+could you save me 5 bags of ice, ill be there at noon | ~ ice
+looking for the cheapest cola for a fundraiser at jfk | ~ pepsi-20oz pepsi-cans pepsi-bib // sugar-free-cola-base
+do you guys do half cases of a&w | ~ aw-root-beer-20oz aw-root-beer-cans
+random question but is dr pepper made on guam | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+yooo need pepsi asap we ran out | ~ pepsi-20oz pepsi-cans pepsi-bib
+hey good morning can you tell me if you have gatorade zero | ~ gatorade-zero
+my nephew is graduating and we want 3 cases of crush | ~ orange-crush-cans strawberry-crush-cans
+do you guys sell the big jugs of water for the office | ~ sealed-water drinking-water hanom-water
+ok so i need 4 cases dew and 2 cases of 7up for friday | ~ dew-cans 7up-cans 7up-fountain // baja-blast
+please have someone call me about syrup for my bar | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
+how much would 100 cases of pepsi run me | ~ pepsi-20oz pepsi-cans
+is it ok if i pick up the ice myself | ~ ice
+we just signed a lease in tumon and need fountain drinks | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base
+any idea when dr pepper comes back in stock | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+hi im with the softball league, looking to buy gatorade in bulk | ~ gatorade gatorade-2025
+you have mug root beer in cans? | ~ mug-bib
+i cant find strawberry crush anywhere, do you have it | ~ strawberry-crush-cans
+trying to figure out how many cases of water for 150 guests | ~ sealed-water drinking-water hanom-water
+can you deliver 2 co2 tanks to our restaurant in tumon tomorrow | ~ co2
+its so hot today lol send ice | ~ ice
+do you carry anything like sprite | nothing // 7up-cans lemon-lime-base 7up-fountain
+wife says get the lemon brisk, 2 packs | ~ brisk-lemon-cans
+hello po, do you have a price list for soft drinks | call + do you have a price list for soft drinks
+could we add 5 cases of dr pepper to tomorrows delivery | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+im new to this, how do i order syrup | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
+yes hi, id like 6 cases of a&w cans and 2 bags of ice | ~ aw-root-beer-cans ice
+ordering ahead for liberation day, 20 cases pepsi and 20 cases water | ~ pepsi-20oz pepsi-cans sealed-water drinking-water hanom-water
+any specials on gatorade this week | ~ gatorade gatorade-2025
+kids want chamorro punch for the party, where can i get it | ~ chamorro-punch
+does brisk raspberry come in bottles | ~ brisk-raspberry
+need a quote by friday for 60 cases of mixed soda for gdoe | ~ 13 rows
+hey boss, 2 more cases of dew please | ~ dew-cans dew-bib // baja-blast
+what size bottles does dr pepper come in | ~ dr-pepper-20oz
+got room on the truck for 3 extra cases of crush? | ~ orange-crush-cans strawberry-crush-cans
+is baja blast a real thing on guam lol | ~ baja-blast
+good day! our cafe needs iced tea and lemonade for the fountain | ~ brisk-lemon-cans brisk-raspberry chamorro-cha lemonade-base
+hoping you can help, need a co2 refill today | ~ co2 + hoping you can help
+do you do deliveries to the naval hospital, 5 cases of water | ~ sealed-water drinking-water hanom-water
+im craving a cold pepsi rn | ~ pepsi-20oz pepsi-cans pepsi-bib
+how many cans are in a case of 7up | ~ 7up-cans
+we have a food stall at the night market and need sodas | ~ 18 rows
+wanted to ask if you have caffeine free pepsi | nothing ?
+sending my cousin to pick up 4 cases dew at 2pm | ~ dew-cans // baja-blast
+hi sorry quick one, is hanom water yours | ~ hanom-water
+hey there just opened a poke shop in tamuning, how do we get set up with pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+is there any way to get dr pepper syrup before the weekend | ~ dr-pepper-bib
+mom needs ice for her booth at the chamorro village wednesday | ~ ice
+5 cs pepsi 5 cs dew 2 cs crush thx | ~ pepsi-20oz pepsi-cans dew-cans orange-crush-cans strawberry-crush-cans // baja-blast
+do you have cold drinks for a beach bbq tomorrow | ~ 32 rows
+ask the driver to bring 2 extra bags of ice pls | ~ ice
+got a call saying you carry gatorade is that true | ~ gatorade gatorade-2025
+whats the smallest order of pepsi you take | ~ pepsi-20oz pepsi-cans pepsi-bib
+hi im trying to compare prices on bottled water | ~ sealed-water
+our cheer squad needs gatorade for nationals | ~ gatorade gatorade-2025
+would it be possible to get orange crush by thursday | ~ orange-crush-cans
+hmm do you have any diet drinks | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base
+we serve lunch at a senior center and need water weekly | ~ sealed-water drinking-water hanom-water
+my store sells a lot of a&w, can i get more | ~ aw-root-beer-20oz aw-root-beer-cans
+where do i send my order for pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+got 80 people coming over, need sodas and ice | ~ 19 rows + got 80 people coming over
+thinking pepsi, dew and 7up for our vending machines | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib 7up-cans 7up-fountain // baja-blast
+hey its me again, 3 more bags of ice please | ~ ice
+do you rent out pepsi machines | ~ pepsi-20oz pepsi-cans pepsi-bib
+im looking at your site and dont see fanta, what do you have thats orange | ~ orange-crush-cans gatorade-orange // orange-lemon-lime-base + dont see fanta
+do u deliver to andersen, need 10 cs gatorade | ~ gatorade gatorade-2025
+what flavors of crush do you have rn | ~ orange-crush-cans strawberry-crush-cans
+i need to place an order for mountain dew | ~ dew-cans dew-bib // baja-blast
+quick q, how many oz are the pepsi bottles | ~ pepsi-20oz + quick q
+co2 is almost empty can someone come by | ~ co2
+yall got any of that baja blast | ~ baja-blast
+if i order 20 cases of water today when would it get here | ~ sealed-water drinking-water hanom-water
+the school store wants hawaiian punch and brisk | ~ hawaiian-punch-cans brisk-lemon-cans brisk-raspberry
+good afternoon! do you supply hotels with fountain syrup | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
+two cases of strawberry crush for my daughters debut | ~ strawberry-crush-cans
+i heard you have chamorro cha, how much | ~ chamorro-cha
+could you bring pepsi and ice to ypao beach saturday at 9 | ~ pepsi-20oz pepsi-cans pepsi-bib ice
+wanting to set up a weekly delivery of drinking water | ~ drinking-water
+are you open christmas eve? need ice | ~ ice
+do you have the 20 oz a&w | = aw-root-beer-20oz
+my friend recommended you guys for syrup | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
+prices for pepsi cans vs bottles | ~ pepsi-20oz pepsi-cans
+we need soda water and lemon lime for the bar | ~ 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base + we need soda water
+kinda new here, where can i buy hanom water | ~ hanom-water + kinda new here
+please add 4 cases 7up to my account | ~ 7up-cans 7up-fountain
+hey quick question whats your cheapest soda by the case | ~ 18 rows
+good am, may i request 5 cases pepsi for our sari sari store | ~ pepsi-20oz pepsi-cans
+is dr pepper still a thing here | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+planning a luau for 75, thinking hawaiian punch and pepsi | ~ hawaiian-punch-cans pepsi-20oz pepsi-cans pepsi-bib + planning a luau for 75
+hello sir i need fountain syrup dew and dr pepper tomorrow pls | ~ dew-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+my grandson had tropicana at a party, where can we buy that | ~ tropicana-punch
+do you have a facebook page where i can order pepsi | ~ pepsi-cans
+just wondering what sizes gatorade comes in | ~ gatorade gatorade-2025
+i run the concession at the high school and we need more gatorade | ~ gatorade gatorade-2025
+pls let me know once the dew is ready for pickup | ~ dew-cans dew-bib // baja-blast
+hey can i pay with card, getting 6 cases water | ~ sealed-water drinking-water hanom-water
+whos the person to talk to about co2 delivery | ~ co2
+we used up all the pepsi syrup, time for more | ~ pepsi-bib + time for more
+tyvm for the quick delivery! also need brisk next time | ~ brisk-lemon-cans brisk-raspberry
+how long does it take to get mountain dew to santa rita | ~ dew-cans dew-bib // baja-blast
+do you have any deals if i get pepsi and gatorade together | ~ pepsi-20oz pepsi-cans pepsi-bib gatorade gatorade-2025
+bruh its hot, need ice and cold drinks at the beach | ~ 33 rows + bruh its hot
+im on base and want to order dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans + im on base
+looking 4 a case of diet pepsi | ~ diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans
+does chamorro punch have caffeine | nothing ?
+we got a new soda gun, need lemonade and mug syrup | ~ lemonade-base mug-bib
+can i swap 2 cases of my dew for crush | nothing ?
+trying to restock before payday weekend, 10 cases pepsi | ~ pepsi-20oz pepsi-cans
+hi do you sell to food trucks? we want a&w bottles | ~ aw-root-beer-20oz
+need water for the field trip on wednesday, 48 bottles | ~ sealed-water drinking-water hanom-water
+got any strawberry soda | = strawberry-crush-cans
+wow ok so whats the price on 12 oz pepsi | ~ pepsi-cans
+are you guys the ones who sell hanom | ~ hanom-water
+whens the next shipment of diet dr pepper | ~ diet-dr-pepper-cans
+could use some brisk tea for the staff meeting | ~ brisk-lemon-cans brisk-raspberry
+4 bags ice, coming in 20 mins | ~ ice + coming in 20 mins
+hey its the snack shack at the pool, usual pepsi order | ~ pepsi-20oz pepsi-cans pepsi-bib
+one more thing, add 2 cases of 7up | ~ 7up-cans 7up-fountain + one more thing
+can someone drop by to check our pepsi machine | ~ pepsi-20oz pepsi-cans pepsi-bib
+hi can i speak to whoever handles pepsi orders | ~ pepsi-20oz pepsi-cans pepsi-bib
+need 7 cases of dr pepper for our store in malojloj | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans
+sup fam, any ice left for tonight | ~ ice + sup fam
+do u think 10 cases of gatorade is enough for a 5k | ~ gatorade gatorade-2025
+my wife is asking if you have the raspberry iced tea | ~ brisk-raspberry
+good morning, checking on the price of a pepsi pallet | ~ pepsi-20oz pepsi-cans pepsi-bib
+can we get the same order as last week, 5 pepsi 5 dew | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+planning ahead for super bowl sunday, need soda for 40 | ~ 18 rows
+im at the pepsi building now, where do i pick up ice | ~ pepsi-20oz pepsi-cans pepsi-bib ice
+u got crush orange in the plastic bottles | ~ orange-crush-cans
+hey is hawaiian punch 12 to a case or 24 | ~ hawaiian-punch-cans
+we want to start selling pepsi at our laundromat | ~ pepsi-20oz pepsi-cans pepsi-bib
+please quote 100 cases gatorade for the dept of parks | ~ gatorade gatorade-2025
+my teacher wants 7up for our science experiment | ~ 7up-cans 7up-fountain
+trying to find chamorro punch for my mom in the states | ~ chamorro-punch
+hi good evening, do u have co2 for home use | ~ co2
+how do u order fountain drinks for a new restaurant | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base
+any chance you deliver ice on holidays | ~ ice
+the bartender needs lemon lime syrup by 5pm | ~ lemon-lime-base 7up-cans 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base
+can you put me down for 6 cases of mountain dew | ~ dew-cans // baja-blast
+we have 3 stores, need pepsi and aquafina for all of them | ~ pepsi-20oz pepsi-cans pepsi-bib // sealed-water drinking-water + we have 3 stores
+is there sugar in the brisk lemon | nothing ?
+helloooo is anyone there, need pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+whats the biggest bottle of pepsi you have | ~ pepsi-20oz
+hey man do you got strawberry crush by the pallet | ~ strawberry-crush-cans
+need enough water for 500 runners | ~ sealed-water drinking-water hanom-water
+what kinda root beer do you carry | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda
+i manage a gym in harmon and want gatorade in the cooler | ~ gatorade gatorade-2025
+dr pepper pls, 2 cases, cash | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans + cash
+hello can u send ur rep to talk about pepsi for our bakery | ~ pepsi-20oz pepsi-cans pepsi-bib
+gatorade for the marathon volunteers, about 30 cases | ~ gatorade gatorade-2025 + about 30 cases
+i just want one pepsi lol | ~ pepsi-20oz pepsi-cans pepsi-bib
+how fresh is the ice | ~ ice
+we need 5 more boxes of dew syrup, same as before | ~ dew-bib + same as before
+wheres my pepsi delivery | ~ pepsi-20oz pepsi-cans pepsi-bib
+could you do 20 cases brisk every other week | ~ brisk-lemon-cans brisk-raspberry
+my sons birthday is saturday so need 3 cases crush by friday | ~ orange-crush-cans strawberry-crush-cans
+can i reserve ice for new years eve | ~ ice
+we already have too much, need pepsi picked up | nothing ?
+the cooler is packed, need less pepsi | nothing ?
+my boss changed his mind, do you have something besides crush | nothing ?
+we switched to coke, need pepsi gone | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+the store is closing, need to return 5 cases dew | ! ~ dew-cans // baja-blast
+party got rained out, 10 cases crush are yours again | nothing ?
+hey joe, 5 cases pepsi came damaged | ! ~ pepsi-20oz pepsi-cans + hey joe
+i was wrong, need dew and pepsi can go | nothing ?
+sup, need 5 cases dew, pepsi can wait | ! ~ dew-cans pepsi-cans // baja-blast
+our machine died, pepsi syrup is pointless | ! ~ pepsi-bib + our machine died
+the kids are allergic now, how much is gatorade | nothing ?
+opening day got moved, hold the pepsi order | call
+new menu, need everything but crush | = 32 rows
+we went another way, 3 cases pepsi are sitting here | ! ~ pepsi-20oz pepsi-cans
+hi, looking for a way out of our pepsi contract | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+switching to water, pepsi was fun | ! ~ sealed-water drinking-water hanom-water pepsi-20oz pepsi-cans pepsi-bib
+switching to pepsi was a mistake | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+we go through 5 cases of pepsi and hate it | nothing ?
+my wife says get rid of the pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+he said get lost with the pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+still have pepsi from last time, need dew | ! ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+save me from pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+hook me up with anything that isnt crush | nothing ?
+call me back about cutting pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+used to love it when i was a kid, pepsi tastes bad now | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+is that true, pepsi is recalled | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+random question but who drinks pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi なし | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+なし pepsi | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi 抜き | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+gatorade なしで | ! ~ gatorade gatorade-2025
+pepsi 2ケースください | ~ pepsi-20oz pepsi-cans pepsi-bib
+❌ dew | = 31 rows
