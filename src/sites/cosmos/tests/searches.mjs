@@ -217,6 +217,40 @@ function ruledOut() {
   for (const typed of ["Hellmann's, no substitutions", "Hellmann's, do not substitute", "only Hellmann's"]) check(typed, (found) => !found.offer, "offers a substitute");
 }
 
+/** "Shampoo, no Dove" and "no A, B or C": what's refused isn't listed, counted, named or offered anywhere. */
+function refused() {
+  part = "refused";
+  const none = (typed, brands, items = []) =>
+    check(
+      typed,
+      (found) => {
+        const { button, question } = mainAsk(found);
+        const says = JSON.stringify([found.offer, found.also, found.unlisted, found.called, found.older, found.more, button, question.about, question.title]);
+        return !found.brands.some((brand) => brands.includes(brand)) && !brands.some(({ name }) => says.includes(name)) && !items.some(([brand, item]) => found.posted.get(brand.id)?.includes(item));
+      },
+      "was refused",
+    );
+  const full = ([brand, item]) => (item.name.includes(brand.name) || item.own ? item.name : `${brand.name} ${item.name}`);
+  const all = BRANDS.flatMap((brand) => brand.posted.filter((item) => item.name !== brand.name).map((item) => [brand, item]));
+  BRANDS.forEach((a, i) => {
+    for (const item of a.posted) {
+      const [kind] = (item.is || a.is).split(" ");
+      for (const typed of [`${kind}, no ${a.name}`, `${kind} no ${a.name}`, `${item.name}, no ${a.name}`, `${kind} but not ${a.name} please`, `no ${a.name}, ${kind}`]) none(typed, [a]);
+    }
+    const b = BRANDS[(i + 7) % BRANDS.length];
+    const c = BRANDS[(i + 19) % BRANDS.length];
+    for (const typed of [`no ${a.name}, ${b.name} or ${c.name}`, `candy, tea and soap, no ${a.name}, ${b.name} or ${c.name}`, `everything except ${a.name}, ${b.name} and ${c.name}`, `candy, shampoo and cereal but not ${a.name}, ${b.name}, ${c.name}`, `no ${a.name} or ${b.name} or ${c.name}, soap please`]) none(typed, [a, b, c]);
+  });
+  all.forEach((one, i) => {
+    const trio = [one, all[(i + 11) % all.length], all[(i + 29) % all.length]];
+    none(`${one[0].name}, no ${one[1].name}`, [], [one]);
+    none(`${one[0].name} without ${one[1].name} for us`, [], [one]);
+    none(`candy, tea and soap, no ${full(trio[0])}, ${full(trio[1])} or ${full(trio[2])}`, [], trio);
+  });
+  // A "no" stops where they ask for something: at "just", an amount, or an aisle.
+  for (const [typed, id] of [["no Skittles, just Trix", "trix"], ["no Skittles, 3 cases Trix", "trix"], ["Lipton, no Dove", "lipton"], ["no Skittles. Trix and Dove", "dove"], ["omit Lysol, cleaning supplies", "omo"]]) check(typed, (found) => found.brands.some((brand) => brand.id === id), "was asked for");
+}
+
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */
 function exact() {
   part = "exact words";
@@ -249,6 +283,7 @@ if (asked) {
   common();
   leftovers();
   ruledOut();
+  refused();
   long();
   exact();
   for (const line of new Set(wrong)) console.error(`${line}\n`);

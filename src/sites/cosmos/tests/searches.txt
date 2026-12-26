@@ -670,7 +670,7 @@ milk eggs butter | none (more said) |  |  |  | Ask Cosmos
 Skittles Mentos Trolli | match | Skittles, Mentos, Trolli |  |  | Ask Cosmos
 Tide / Lysol | match (part missed) | Lysol | also: Tide |  | Ask Cosmos
 Nutella/Lipton | match | Nutella, Lipton |  |  | Ask Cosmos
-not Lipton, Dove | match (more said) | Dove |  |  | Ask Cosmos
+not Lipton, Dove | none (more said) |  |  |  | Ask Cosmos
 no Lysol | none (more said) |  |  |  | Ask Cosmos
 Skittles $1.50 each | match (more said) | Skittles |  | Skittles | Ask about Skittles
 10 cases Lipton Yellow Label to Dededo by the 5th | match (more said) | Lipton [Yellow Label 25 bags] |  | Lipton Yellow Label | Ask about Lipton
@@ -789,7 +789,7 @@ Suave but not the shampoo | match (more said) | Suave [Almond & Shea Butter cond
 detergent but not Tide | match (more said) | OMO |  |  | Ask Cosmos
 no gum please, just mints | diet (more said) |  |  |  | Ask Cosmos to check the label
 Dove but no hand wash | match (more said) | Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Deep Moisture body wash; Nourishing Hand Sanitizer] |  |  | Ask Cosmos
-I already have Lysol, looking for Air Wick | match (more said) | Lysol, Air Wick |  |  | Ask Cosmos
+I already have Lysol, looking for Air Wick | unsure (more said) |  |  |  | Ask Cosmos
 any cereal except Cheerios | match (more said) | Cinnamon Toast Crunch [Cinnamon Toast Crunch], Trix [Trix], Lucky Charms [Lucky Charms], Golden Grahams [Golden Grahams, Family Size], Cocoa Puffs [Cocoa Puffs] | 10 older |  | Ask Cosmos
 Hershey's not Hershey's Kisses | match (more said) | Hershey’s |  |  | Ask Cosmos
 not the jar, the squeeze bottle mayo | match (more said) | Best Foods [Real Mayonnaise, squeeze bottle] |  |  | Ask Cosmos
@@ -801,7 +801,7 @@ nothing from Mars | none (more said) |  |  |  | Ask Cosmos
 toilet cleaner instead of bleach | match (more said) | Lime-A-Way | Lysol Toilet Bowl Cleaner |  | Ask Cosmos
 I want tea not coffee | match (more said) | Lipton |  |  | Ask Cosmos
 No. 10 can of mayo | match (part missed) | Best Foods |  |  | Ask Cosmos
-nobody has Trolli | match (part missed) | Trolli |  |  | Ask Cosmos
+nobody has Trolli | unsure (more said) |  |  |  | Ask Cosmos
 is Axe not available | unsure (more said) |  |  |  | Ask Cosmos
 can't find Sunsilk anywhere | match (part missed) | Sunsilk |  |  | Ask Cosmos
 Lipton yellow label only, not mint | match (more said) | Lipton [Yellow Label 25 bags] |  |  | Ask Cosmos

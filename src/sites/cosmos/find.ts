@@ -108,7 +108,7 @@ const UNITS: [RegExp, string][] = [
   [/^ml$/, "ml"],
   [/^l/, "l"],
 ];
-const PARTS = /(?<![\w./])(\d+(?:[./]\d+)?|\d+ ?x ?\d+)[ -]?(fl\.? ?oz|oz|ounces?|gallons?|gal|lbs?|pounds?|ct|count|pcs|pieces?|(?:single )?packs?|pk|bags?|kg|grams?|g|ml|liters?|litres?|l)\b(\.?(?: of\b(?! ?\d))?)|# ?(\d+)(?: can)?|\d+[./]\d+|(&|\+|\band\b)|([,;:?!()\n/]| - |\.(?=\s|$)|\bor\b|\bplus\b|\balso\b|\bbut\b)|[\p{L}\p{N}]+/gu;
+const PARTS = /(?<![\w./])(\d+(?:[./]\d+)?|\d+ ?x ?\d+)[ -]?(fl\.? ?oz|oz|ounces?|gallons?|gal|lbs?|pounds?|ct|count|pcs|pieces?|(?:single )?packs?|pk|bags?|kg|grams?|g|ml|liters?|litres?|l)\b(\.?(?: of\b(?! ?\d))?)|# ?(\d+)(?: can)?|\d+[./]\d+|(&|\+|\band\b)|([,;:?!()\n/§]| - |\.(?=\s|$)|\bn?or\b|\bplus\b|\balso\b|\bbut\b)|[\p{L}\p{N}]+/gu;
 
 /** Lowercase, no accents or apostrophes, "St." and "M.Y." without their dots. */
 const plain = (text: string) =>
@@ -133,6 +133,8 @@ function tokens(text: string): Token[] {
     return { is: "word", text: all };
   });
 }
+/** Stands where an order amount was. */
+const AMOUNT = "§";
 const COUNT = /^(?:\d+|\d+[./]\d+|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|fifty|couple|dozen|half)$/;
 const ORDERED = /^(?:cases?|cs|ctns?|cartons?|box(?:es)?|bx|pallets?|dozen|doz|dz|bundles?|bottles?|btls?|jars?|tubes?|tubs?|cans?)$/;
 /** "3 cases of", "20 ctn", "2 boxes" and "x3" are how many, not which. Each one starts or ends a thing asked for. */
@@ -152,7 +154,7 @@ function amounts(list: Token[]): Token[] {
     else if (!ORDERED.test(unit)) i -= 1;
     if (word(list[i + 1]) === "of") i += 1;
     // "No 2 boxes" still rules out what comes next.
-    if (!/^(?:no|not|without)$/.test(word(out[out.length - 1]))) out.push({ is: "stop", text: "," });
+    if (!/^(?:no|not|without)$/.test(word(out[out.length - 1]))) out.push({ is: "stop", text: AMOUNT });
     if (/^(?:jar|tube|bottle)s?$/.test(unit)) out.push({ is: "word", text: unit });
   }
   return out;
@@ -403,7 +405,7 @@ function spelled(list: Token[]): Token[] | undefined {
     i += named?.on ?? 0;
   }
   // Read again from the start, so "choclate bar" is a chocolate bar.
-  return changed ? tokens(out.map((token) => (token.is === "and" ? "&" : token.is === "stop" ? "," : token.text.replace(/^no(?=\d)/, "#"))).join(" ")) : undefined;
+  return changed ? tokens(out.map((token) => (token.is === "and" ? "&" : token.is === "stop" ? token.text : token.text.replace(/^no(?=\d)/, "#"))).join(" ")) : undefined;
 }
 
 /* ---------- one thing asked for ---------- */
@@ -430,13 +432,39 @@ interface Hit {
 const NOTHING: Hit = { brands: [], older: [], missed: true };
 
 /** "No Skittles", "anything but gum": what comes right after one of these is what they don't want. */
-const NOT = /(?:^| )(?:no|not|without|except|excluding|besides|minus|never mind|skip|omit|omitting|avoid|avoiding|exclude|leave out|leaving out|leave off|hold|less|nothing (?:from|by)|instead of|other than|rather than|(?:any|every)thing but|all but|(?:dont|do not|not|no) (?:want|need|like|send|buy|use))(?: (?:for|any|more|the|your|a))*$/;
+const NOT = /(?:^| )(?:no|not|neither|without|except|excluding|besides|minus|never mind|skip|omit|omitting|avoid|avoiding|exclude|leave out|leaving out|leave off|hold|less|nothing (?:from|by)|instead of|other than|rather than|(?:any|every)thing but|all but|(?:dont|do not|not|no) (?:want|need|like|send|buy|use))(?: (?:for|any|more|the|your|a))*$/;
 interface Cut {
   things: Asked[];
   /** Ruled out, by name or by word. */
   out: { names: Name[]; words: string[][] };
   /** The words that were neither a name nor part of a "no" that could be read. */
   rest: string;
+}
+/** Said around a name without changing what's meant: "or any Trix, please". */
+const LIGHT = new Set("a an any the of your more either please pls thanks for us me our".split(" "));
+/** Whether a "no" carries past the comma at `at`: "no Skittles, Trix or Dove" does, "no Skittles, just Trix" and "no Skittles, 3 cases Trix" don't. */
+function carries(list: Token[], at: number, named: boolean, asked: boolean): boolean {
+  let first = true;
+  for (let i = at + 1; i <= list.length; ) {
+    const start = i;
+    let name = false;
+    while (i < list.length && list[i]!.is !== "stop" && list[i]!.is !== "and") {
+      const whole = nameAt(list, i);
+      const text = word(list[i]);
+      if (!whole && (!text || (talk(text) && !LIGHT.has(text) && !FORMS.has(single(text))))) return false;
+      name ||= whole !== undefined && !("aisle" in whole.name);
+      i += whole?.length ?? 1;
+    }
+    const end = list[i];
+    if (i === start || (end?.is === "stop" && end.text === AMOUNT)) return false;
+    if (first && ((named && name) || asked)) return true;
+    first = false;
+    if (end?.is !== "stop") return false;
+    if (/^n?or$/.test(end.text)) return true;
+    if (end.text !== ",") return false;
+    i += 1;
+  }
+  return false;
 }
 /** Cut into things: at a comma, an "and" that isn't part of a name, or wherever another name starts. */
 function cut(list: Token[]): Cut {
@@ -448,6 +476,8 @@ function cut(list: Token[]): Cut {
   let lead = "";
   let ruling = false;
   let after = false;
+  /** The last thing ruled out was a name, not a food or a kind. */
+  let named = false;
   const next = () => {
     if (now.name || now.words.length > 0 || now.sizes.length > 0) things.push(now);
     now = { words: [], sizes: [] };
@@ -455,7 +485,7 @@ function cut(list: Token[]): Cut {
   for (let i = 0; i < list.length; ) {
     const token = list[i]!;
     const whole = nameAt(list, i);
-    const joined = token.is === "and" || (token.is === "stop" && token.text === "or");
+    const joined = token.is === "and" || (token.is === "stop" && /^(?:n?or|\/)$/.test(token.text));
     const no: boolean = ruling || NOT.test(lead);
     /** The "not" goes with what they don't want, not with what they do. */
     const drop = () => {
@@ -470,6 +500,7 @@ function cut(list: Token[]): Cut {
       if (no) drop();
       lead = "";
       if (no) {
+        named = true;
         out.names.push(whole.name);
         continue;
       }
@@ -488,9 +519,11 @@ function cut(list: Token[]): Cut {
       drop();
       lead = "";
       ruling = true;
+      named = false;
       continue;
     }
-    if (!joined) ruling = false;
+    const comma = token.is === "stop" && token.text === ",";
+    if (!joined && !LIGHT.has(word(token)) && !(comma && ruling && carries(list, i - 1, named, things.length > 0 || Boolean(now.name) || now.words.some((text) => !talk(text))))) ruling = false;
     if (token.is === "word") {
       now.words.push(token.text);
       lead += ` ${token.text}`;
@@ -873,7 +906,7 @@ export function find(raw: string): Found {
     found.missed = false;
     if (things.length === 1 && hits[0]?.principal) return { ...found, kind: "principal" };
     if (SERVICE.test(typed) && !things.some(({ name, words }) => name || words.some((text) => THINGS.has(text) || THINGS.has(single(text)) || other(text) !== undefined))) return { ...found, kind: "service" };
-    return { ...found, kind: "none", offer: things.length === 1 && !NO_OTHER.test(typed) ? offerFor(typed, only!) : undefined };
+    return { ...found, kind: "none", offer: things.length === 1 && !ruled && !NO_OTHER.test(typed) ? offerFor(typed, only!) : undefined };
   }
   const kind: Kind = direct.length === 0 ? "older" : hits.every((hit) => hit.close || (hit.brands.length === 0 && hit.older.length === 0)) ? "close" : "match";
   const more = brands.length === 1 && kind !== "older" ? allowed(brands[0]!, out).filter((name) => !older.includes(name)) : [];
