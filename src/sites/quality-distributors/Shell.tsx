@@ -1,12 +1,12 @@
-import { useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { Hatches } from "./art/Marks";
 import { AskContext, BoxContext, askAnything, askWords, useAsk, type Ask, type Box } from "./ask";
-import { BASE, CONTACT } from "./data";
-import { searchNow } from "./loadSearch";
+import { BASE, CONTACT, said, type Food } from "./data";
+import { load, searchNow } from "./loadSearch";
 
 const TITLES: Record<string, string | undefined> = { "": undefined, holds: "Find an item", contact: "Contact" };
 
@@ -50,6 +50,61 @@ function Note({ children }: { children: string }) {
   const [panel, setPanel] = useState<Element | null>(null);
   useLayoutEffect(() => setPanel(document.querySelector(".kit-panel")), []);
   return panel && createPortal(<p className="qd-source">{children}</p>, panel);
+}
+
+/**
+ * They tapped beef rib, then wrote "Just eggs, please. No beef." Before the message is shown, the page asks which they meant.
+ * Their words stay as they are either way: Remove is the sheet's own.
+ */
+function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
+  const [at, setAt] = useState<{ form: HTMLFormElement; actions: Element; food: Food } | null>(null);
+  const kept = useRef("");
+  const words = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // Most of the time it's already here by the time they've written anything.
+    if (ask.food) load().catch(() => {});
+  }, [ask.food]);
+  useEffect(() => words.current?.focus(), [at]);
+
+  function check(e: FormEvent) {
+    const form = e.target as HTMLFormElement;
+    const text = (form.elements.namedItem("question") as HTMLTextAreaElement | null)?.value ?? "";
+    const actions = form.querySelector(".kit-actions");
+    if (!ask.food || !actions || !form.querySelector(".kit-remove") || text === ask.question || text === kept.current) return;
+    if (!searchNow()?.isDropped(ask.food, text)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setAt({ form, actions, food: ask.food });
+  }
+  function choose(keep: boolean) {
+    if (!at) return;
+    kept.current = (at.form.elements.namedItem("question") as HTMLTextAreaElement).value;
+    flushSync(() => {
+      if (!keep) at.form.querySelector<HTMLButtonElement>(".kit-remove")?.click();
+      setAt(null);
+    });
+    at.form.requestSubmit();
+  }
+  return (
+    <div className="qd-sure" onSubmitCapture={check} onInputCapture={() => at && setAt(null)}>
+      {children}
+      {at &&
+        createPortal(
+          <div className="qd-which" role="group" aria-labelledby="qd-which">
+            <p id="qd-which" ref={words} tabIndex={-1}>
+              Still asking about {said(at.food.name)}?
+            </p>
+            <button type="button" className="kit-button" data-quiet="" onClick={() => choose(true)}>
+              Keep {said(at.food.name)}
+            </button>
+            <button type="button" className="kit-button" data-quiet="" onClick={() => choose(false)}>
+              Remove {said(at.food.name)}
+            </button>
+          </div>,
+          at.actions,
+        )}
+    </div>
+  );
 }
 
 /** One frame for every page, so the ask sheet and the header never remount. */
@@ -100,18 +155,19 @@ export function Shell({ children }: { children: ReactNode }) {
           <Hatches />
           {children}
           {ask && (
-            <AskSheet
-              // Another food, or the same one after another search, is another message.
-              key={`${ask.title}\n${ask.question}\n${ask.typed}`}
-              title={ask.title}
-              about={ask.about}
-              question={ask.question}
-              suggest={ask.suggest}
-              typed={ask.typed}
-              messageLabel="Question from the website:"
-              contact={{ label: `${CONTACT.name} sales`, email: CONTACT.email, phone: CONTACT.phone }}
-              onClose={close}
-            />
+            // Another food, or the same one after another search, is another message.
+            <Sure key={`${ask.title}\n${ask.question}\n${ask.typed}`} ask={ask}>
+              <AskSheet
+                title={ask.title}
+                about={ask.about}
+                question={ask.question}
+                suggest={ask.suggest}
+                typed={ask.typed}
+                messageLabel="Question from the website:"
+                contact={{ label: `${CONTACT.name} sales`, email: CONTACT.email, phone: CONTACT.phone }}
+                onClose={close}
+              />
+            </Sure>
           )}
           {ask?.note && <Note>{ask.note}</Note>}
         </ConceptShell>

@@ -14,7 +14,7 @@ const { outputFiles } = await build({
   format: "esm",
   logLevel: "error",
 });
-const { goodOf, find, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { goodOf, find, isDropped, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const CLOSEST = "These come closest.";
 const AS_TYPED = "Your question goes as you typed it.";
@@ -27,7 +27,7 @@ const LEFT_ALL = /^We’ve left (?:that out|out [^.]+)\. Ask us what else is in\
 const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, NO_BRANDS, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = ["Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, NO_BRANDS, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -134,6 +134,13 @@ function sayings() {
   if (tapped.question !== "Is milk in this week?" || tapped.suggest !== tapped.question || paper.suggest !== paper.question) miss("milk on the ship", [tapped.question]);
   if (paper.note || !paper.question.startsWith("Do you sell paper products?")) miss("paper on the ship", [paper.question]);
   const counts = { "beef 2026": 0, "chicken by 12/30/2026": 0, "eggs on the 24th": 0, "21/25 shrimp": 0, "80/20 ground beef": 0, "raw breaded chicken wings": 0, "eggs 12/28": 0, "hard candy": 0, "chicken every week": 0, "cheapest rice": 0, chicken: 8, chiken: 8, mannok: 8, prawns: 2, "10 cases of beef ribeye": 1, "need eggs and rice": 3, "beef without bones": 3 };
+  const headed = { "no bacon or ham with the eggs": "We’ve left out bacon and ham. Eggs and liquid eggs come closest.", "instead of salmon can we get halibut": "We’ve left out salmon. Halibut steaks come closest.", "chicken breast - no thighs - 5 cs": "We’ve left out thighs. Chicken breasts come closest.", "shrimp ❌ cod ✅": "We’ve left out shrimp. Cod fillets come closest." };
+  for (const [typed, want] of Object.entries(headed)) miss(typed, sayFound(find(typed)).heading === want ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
+  for (const typed of ["chicken instead of shrimp", "shrimp ✅ lobster ❌"]) miss(typed, sayFound(find(typed)).also ? [`says “${sayFound(find(typed)).also}”`] : []);
+  for (const [typed, shown, hidden] of [["rice only, shrimp can wait", "Rice", "Shrimp"], ["chicken, shrimp on hold", "Chicken", "Shrimp"], ["bacon was spoiled send ham instead", undefined, "Sliced bacon"]]) {
+    const names = find(typed).guess?.foods.map((food) => food.name) ?? [];
+    miss(typed, [shown && !names.includes(shown) && `the button hides ${shown}`, names.includes(hidden) && `the button shows ${hidden}`].filter(Boolean));
+  }
   for (const [typed, count] of Object.entries(counts)) {
     checked += 1;
     const { heading: said, line } = sayFound(find(typed));
@@ -337,6 +344,8 @@ function guesses() {
       if (found.foods.length > 0 || (!LEFT_ALL.test(heading) && `${heading}${line}${also}`.toLowerCase().includes(name))) wrong.push(`shows ${found.foods.slice(0, 3).map((food) => food.name)} under “${heading} ${line} ${also}”`);
       if (found.guess && heading !== NOT_SURE) wrong.push(`headed “${heading}”`);
       if (found.guess) wrong.push(...rules(typed, found.guess));
+      // Asked to show what we matched, the page still doesn't bring it back.
+      if (found.guess?.foods.some((food) => OURS.find(([one]) => one === name)[1].test(food.name))) wrong.push("the button brings it back");
       miss(typed, wrong);
     }
   for (const typed of ["chicken 👎", "👎 chicken", "chicken なし", "chicken 無し", "chicken抜き", "鶏肉なし", "❌ chicken", "chicken ❌", "🚫 chicken", "chicken ×", "chicken 要らない", "chicken いらない", "chicken 苦手"]) {
@@ -348,6 +357,67 @@ function guesses() {
     checked += 1;
     const found = find(typed);
     miss(typed, [...rules(typed, found), ...(found.foods.length > 0 ? [] : [`held up: ${sayFound(found).heading}`])]);
+  }
+}
+
+/** Crosses and ticks go with the food beside them, whichever side they're on. X never shows, and Y does. */
+const TICKED = ["X ❌ Y ✅", "X 👎 Y 👍", "X ✖ Y ✔", "X 🚫, Y ✅", "❌ X ✅ Y", "👎 X 👍 Y", "✅ Y ❌ X", "Y ✅ X ❌", "👍 Y 👎 X", "Y, X ❌", "2 cs X ❌ 3 cs Y ✅", "X ❌\nY ✅", "❌ X\n✅ Y"];
+const TICKED_ALONE = ["X ❌", "❌ X", "🚫 X", "X 👎", "X ✖️", "X🚫", "2 cases of X ❌"];
+/** And these could be either, so neither shows and neither is said to be left out. */
+const TICKED_EITHER = ["X Y ❌", "✅ ❌ X Y", "X ❌ Y", "X and Y ❌"];
+function ticks() {
+  const foods = FOODS.filter((food) => food.hold !== "paper");
+  foods.forEach((food, i) => {
+    const other = foods[(i + 37) % foods.length];
+    const say = (one) => one.replace("X", food.name.toLowerCase()).replace("Y", other.name.toLowerCase());
+    for (const [n, one] of [...TICKED, ...TICKED_ALONE, ...TICKED_EITHER].entries()) {
+      const typed = say(one);
+      const found = find(typed);
+      const { heading } = sayFound(found);
+      const wrong = rules(typed, found);
+      const all = [...found.foods, ...(found.guess?.foods ?? [])];
+      checked += 1;
+      if (all.includes(food)) wrong.push(`shows ${food.name}`);
+      if (/^\d/.test(heading) || heading === NOT_SURE) wrong.push(`headed “${heading}”`);
+      if (n < TICKED.length && !["Peanut butter"].includes(food.name) && !found.foods.includes(other)) wrong.push(`no ${other.name}`);
+      // "Canned goods haddock" reads as one thing, so both are out.
+      if (n >= TICKED.length + TICKED_ALONE.length && food.id !== "canned" && other.id !== "canned" && (all.length > 0 || heading !== CANT_TELL)) wrong.push(`headed “${heading}”`);
+      miss(typed, wrong);
+    }
+    // They tapped it, and then wrote about something else, or turned it down.
+    const theirs = other.name.toLowerCase();
+    const mine = food.name.toLowerCase();
+    for (const [text, dropped] of [[`Just ${theirs}, please. No ${mine}.`, true], [`no ${mine}, just ${theirs}`, true], [`need 3 cases of ${theirs}`, true], [`${mine} ❌ ${theirs} ✅`, true], [`Is ${mine} in this week?`, false], [`need 3 cases of ${mine} by friday`, false], ["how many come in a case?", false], ["can you deliver on friday", false], [`${mine} and ${theirs}`, false]]) {
+      checked += 1;
+      if (isDropped(food, text) !== dropped) miss(`${food.name}, then “${text}”`, [dropped ? "goes along with it" : "asks for no reason"]);
+    }
+  });
+}
+
+/** "All" asks for the lot. */
+function everything() {
+  for (const kind of ["beef", "pork", "chicken", "turkey", "seafood", "fish", "cheese", "milk", "steak", "drinks"]) {
+    const plain = find(kind).foods.map((food) => food.name).join();
+    for (const say of ["all X", "all your X", "all the X", "every X", "all the X you have", "any X", "all types of X", "every kind of X"]) {
+      const typed = say.replace("X", kind);
+      checked += 1;
+      const found = find(typed);
+      const got = (found.all ?? found.foods).map((food) => food.name).join();
+      miss(typed, [...rules(typed, found), ...(got === plain ? [] : [`${got.split(",").length} foods, not ${plain.split(",").length}`])]);
+    }
+  }
+}
+
+/** Someone looking around gets the whole list, and no question about one thing does. */
+function browsing() {
+  for (const typed of ["what do you sell", "what do you have?", "What do you guys carry", "menu", "catalog", "full list", "everything", "show me everything", "can i see your menu please", "product list", "what kinds of food do you have", "what flavors do you have", "what's available this week", "whats in stock", "whats fresh this week", "hi, what do you sell?"]) {
+    checked += 1;
+    const found = find(typed);
+    miss(typed, [...rules(typed, found), ...(found.answer === "list" ? [] : [`${found.kind}, not the list`])]);
+  }
+  for (const typed of ["what do you have for bbq", "what cheese do you have", "price list", "everything but shrimp", "all beef", "menu for a wedding with lobster", "what do you have that's not breaded", "is everything halal"]) {
+    checked += 1;
+    miss(typed, [...rules(typed, find(typed)), ...(find(typed).answer === "list" ? ["shows the list"] : [])]);
   }
 }
 
@@ -1477,6 +1547,55 @@ thinking about adding lobster to the menu, what sizes do you get | closest | Lob
 trying to plan a menu for our golf tournament, thinking brisket and corn | closest | Beef brisket
 Looking for coffee and creamer for our office in Tamuning | match | Coffee, Creamer
 hi can i order 1 case of cereal or is that too small | closest | Cereal
+shrimp ❌ cod ✅ | closest | Cod fillets, !Shrimp, !Breaded shrimp
+shrimp ✖ cod ✔ | closest | Cod fillets, !Shrimp
+shrimp 🙅‍♂️ cod 👍🏽 | closest | Cod fillets, !Shrimp
+rice, eggs, shrimp ❌ | closest | Rice, Eggs, !Shrimp
+head on shrimp ❌ peeled shrimp ✅ | need | !Shrimp
+steaks other than ribeye and tbone | closest | Striploin steaks, Swiss steak, !T-bone steaks, !Beef ribeye
+bacon was spoiled send ham instead | need | !Sliced bacon
+chicken nothighs | closest | Chicken, !Chicken thighs
+canned goods no beans | need | !Canned goods, !Canned kidney beans
+canned goods no corn | need | !Canned goods
+canned goods except pineapple | need | !Canned goods, !Canned pineapple
+no bacon or ham with the eggs | closest | Eggs, Liquid eggs, !Sliced bacon, !Ham
+no shrimp in the kelaguen | closest | Chicken, !Shrimp
+cant do shrimp, cod? | closest | Cod fillets, !Shrimp
+no shrimp, bacon, ham? | need | !Shrimp, !Sliced bacon, !Ham
+no shrimp, no bacon, any ham? | closest | Ham, !Shrimp, !Sliced bacon
+no shrimp, cod | need | !Shrimp, !Cod fillets
+okra is a no go, green beans? | closest | Green beans, !Okra
+all seafood no lobster no crab | closest | Cod fillets, Salmon fillets, Halibut steaks, Catfish fillets, Pollock fillets, Haddock, Trout fillets, !Lobster
+tbone steak | match | T-bone steaks
+2 cs tbone steak | match | T-bone steaks
+need tbone steak for friday | match | T-bone steaks
+beef short plate | closest | Beef short ribs
+short plate | closest | Beef short ribs
+beef plate ribs | closest | Beef short ribs
+paper plates | paper
+lunch plates | paper
+beef stir fry strips | closest | Beef fajita strips
+all beef hot dogs | closest | Pork sausage, !Ground beef
+Diamond G rice | closest | Rice | Our past orders don’t list brands. Ask us about Diamond G.
+gold medal flour | closest | Flour | Our past orders don’t list brands. Ask us about Gold Medal.
+i already have shrimp just need cod | closest | Cod fillets, !Shrimp
+we have enough rice, need flour and sugar | closest | Flour, Sugar, !Rice
+we have beef ribeye, need 3 more cases | closest | Beef ribeye
+chicken instead of shrimp | closest | Chicken, !Shrimp
+instead of salmon can we get halibut | closest | Halibut steaks, !Salmon fillets
+chicken breast - no thighs - 5 cs | closest | Chicken breasts, !Chicken thighs
+shrimp? not today | need | !Shrimp
+ham or okra? nah | need | !Ham, !Okra
+i'm off shrimp | need | !Shrimp
+we're off island, need eggs | match | Eggs, Liquid eggs
+enough chicken for now, could use some pork | closest | Sliced bacon, !Chicken
+we have rice, just need shrimp | closest | Shrimp, !Rice
+minute maid oj 12 ct | closest | Orange juice | Our past orders don’t list brands. Ask us about Minute Maid.
+whole birds | none
+a mission lunch, need rice | match | Rice
+mission tortillas | closest | Tortillas | Our past orders don’t list brands. Ask us about Mission.
+if you don't have shrimp, cod is fine | question | Shrimp
+shrimp is out, need 3 cases | closest | Shrimp
 raisin bran without raisins | need | !Raisins
 `;
 
@@ -1484,6 +1603,9 @@ for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if
 catalog();
 check("rice ".repeat(600).trim(), { kind: find("rice ".repeat(600)).kind });
 check("chickenrice".repeat(280), { kind: "none" });
+ticks();
+everything();
+browsing();
 leftovers();
 leaveOut();
 noes();

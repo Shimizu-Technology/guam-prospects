@@ -8,7 +8,7 @@ let coming: Promise<Search> | undefined;
 /** The search, if it's here. */
 export const searchNow = () => ready;
 
-function load(): Promise<Search> {
+export function load(): Promise<Search> {
   coming ??= import("./search").then(
     (search) => (ready = search),
     (error: unknown) => {

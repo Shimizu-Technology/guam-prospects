@@ -380,6 +380,10 @@ html:not([data-qd]) body::after {
     clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 70%, 0 30%);
     pointer-events: none;
   }
+  .qd-tag[data-turned] {
+    right: auto;
+    left: calc(var(--u) * -10);
+  }
   .qd-good:focus-visible {
     outline: 3px solid #fff;
     outline-offset: 1px;
@@ -816,6 +820,28 @@ html:not([data-qd]) body::after {
     text-decoration: none;
   }
 
+  .qd-sure {
+    display: contents;
+  }
+  .qd-which {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    /* Above the button that asked. */
+    order: -1;
+    gap: 10px;
+    padding: 14px 16px 16px;
+    background: var(--ice);
+  }
+  .qd-which p {
+    flex: 1 1 100%;
+    margin: 0;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .qd-which p:focus {
+    outline: none;
+  }
   .qd-source {
     flex: none;
     padding: 9px 20px 11px;

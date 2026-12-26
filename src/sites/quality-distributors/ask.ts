@@ -12,6 +12,8 @@ export interface Ask {
   typed?: boolean;
   /** For the buyer to read beside the form. It isn't part of the message. */
   note?: string;
+  /** The food they picked, so the page can ask again if what they write turns it down. */
+  food?: Food;
 }
 
 /** One food. Whatever they typed is the question, exactly, and ours is only offered. With nothing typed it's ours, and Remove takes it out. */
@@ -28,6 +30,7 @@ export function askFood(food: Food, found?: Found): Ask {
     suggest: ours,
     typed: found !== undefined,
     note: SOURCE_NOTE,
+    food,
   };
 }
 

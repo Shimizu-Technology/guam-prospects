@@ -87,6 +87,8 @@ export function Cutaway() {
   const hold = holdOf(mine?.hold ?? here.hold);
   const stop = mine ?? GOODS.find((good) => good.hold === hold.id);
   const [ends, setEnds] = useState({ start: true, end: false });
+  /** The tag hangs from the other corner when this one is off the screen. */
+  const [turned, setTurned] = useState(false);
   const ask = useAsk();
 
   const view = useRef<HTMLDivElement>(null);
@@ -235,12 +237,23 @@ export function Cutaway() {
     if (id !== hold.id || mine) write(id, null, id === hold.id);
   }
 
+  /** Whichever corner of the food is on the screen, the tag hangs from that one. */
+  function hang(button = view.current?.querySelector(".qd-good[aria-current]")) {
+    const el = view.current;
+    if (!el || !button) return;
+    const over = 10 * unitOf(el);
+    const [ship, food] = [el.getBoundingClientRect(), button.getBoundingClientRect()];
+    setTurned(food.right + over > ship.right && food.left - over >= ship.left);
+  }
+
   /** However the ship was moved, it comes to rest where every name is whole. */
   function rest() {
     window.clearTimeout(calm.current);
     calm.current = window.setTimeout(() => {
       const el = view.current;
-      if (!el || trip.current || held.current || drag.current?.moved || !cuts(whole(el), el.scrollLeft, el.clientWidth, 0.5)) return;
+      if (!el || trip.current || held.current || drag.current?.moved) return;
+      hang();
+      if (!cuts(whole(el), el.scrollLeft, el.clientWidth, 0.5)) return;
       travel(near(el, el.scrollLeft) + el.clientWidth / 2, "ease", aimed.current);
     }, 130);
   }
@@ -351,8 +364,9 @@ export function Cutaway() {
   }
 
   /** One tap asks. The tag stays on the food when the question is closed. */
-  function pick(good: Good) {
+  function pick(good: Good, button: HTMLElement) {
     if (drag.current?.moved || caught.current) return;
+    hang(button);
     ask(askFood(good));
     setHere({ hold: good.hold, item: good.id });
     write(good.hold, good.id, true);
@@ -435,14 +449,14 @@ export function Cutaway() {
                 // Tab stops at the ship once. From there the arrow keys go through all of it.
                 tabIndex={good === stop ? 0 : -1}
                 style={{ "--x": holdOf(good.hold).x - SHIP.left + good.x, "--y": good.y, "--w": good.w * good.s, "--h": good.h * good.s } as CSSProperties}
-                onClick={() => pick(good)}
+                onClick={(e) => pick(good, e.currentTarget)}
                 onFocus={(e) => onFocus(good, e.currentTarget)}
                 onDragStart={(e) => e.preventDefault()}
               >
                 <GoodArt good={good} />
                 <span>{good.name}</span>
                 {mine === good && (
-                  <b className="qd-tag" aria-hidden="true">
+                  <b className="qd-tag" data-turned={turned || undefined} aria-hidden="true">
                     Ask
                   </b>
                 )}
