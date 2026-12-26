@@ -8,7 +8,7 @@ import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
 import { DesksFor } from "../Hours";
 import { Page, Strip } from "../parts";
-import { loadSearch, ready, type Find } from "../search";
+import { loadSearch, ready, retrySearch, type Find } from "../search";
 import { Sticker } from "../peel/Sticker";
 
 const lechef = sheetById("lechef") as Sheet;
@@ -187,14 +187,38 @@ function Unsure({ found, open, show }: { found: Found; open: (ask: Ask) => void;
   );
 }
 
+/** The search file didn't arrive. Their words stay in the box, and asking doesn't need it. */
+function NoSearch({ onAsk, onRetry }: { onAsk: () => void; onRetry: () => void }) {
+  return (
+    <>
+      <div role="status" className="said">
+        <h2>The search didn&rsquo;t load. Ask us, or try again.</h2>
+      </div>
+      <div className="unsure">
+        <button type="button" className="press" onClick={onAsk}>
+          Ask us
+        </button>
+        <button type="button" className="go" onClick={onRetry}>
+          Try again
+        </button>
+      </div>
+    </>
+  );
+}
+
 export function BreadsPage() {
   const ask = useAsk();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [find, setFind] = useState<Find | null>(ready);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let here = true;
-    void loadSearch().then((loaded) => here && setFind(() => loaded));
+    void loadSearch().then((loaded) => {
+      if (!here) return;
+      setFind(() => loaded);
+      setFailed(!loaded);
+    });
     return () => {
       here = false;
     };
@@ -307,7 +331,17 @@ export function BreadsPage() {
           <Unsure found={found} open={open} show={show} />
         ) : found ? (
           <Results found={found.unsure ? { ...found, unsure: undefined } : found} open={open} />
-        ) : query.trim() ? null : (
+        ) : query.trim() ? (
+          failed && (
+            <NoSearch
+              onAsk={() => open(askAnything(query))}
+              onRetry={() => {
+                settle();
+                void retrySearch();
+              }}
+            />
+          )
+        ) : (
           BREAD_GROUPS.map((g) => {
             const breads = BREADS.filter((b) => b.group === g);
             return (

@@ -1249,6 +1249,16 @@ html:has([data-site="idi"] .find) {
   outline-color: var(--ink);
   outline-offset: 1px;
 }
+/* All seven in one row on a tablet held upright */
+@media (min-width: 700px) and (max-width: 959px) {
+  [data-site="idi"] .jump ul {
+    gap: 5px;
+  }
+  [data-site="idi"] .jump a {
+    padding-inline: 9px;
+    font-size: 1rem;
+  }
+}
 @media (max-height: 599px) {
   [data-site="idi"] .jump {
     position: static;
@@ -1278,7 +1288,8 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .find .id-wrap {
     flex-wrap: wrap;
-    gap: 4px 12px;
+    /* The box's focus ring stays clear of the line under Clear */
+    gap: 10px 12px;
   }
   [data-site="idi"] .find label {
     flex: 1;
@@ -1293,7 +1304,7 @@ html:has([data-site="idi"] .find) {
     padding-inline: 16px;
   }
   [data-site="idi"] .jump {
-    top: 106px;
+    top: 112px;
   }
   [data-site="idi"] .jump ul {
     gap: 6px;
@@ -1303,7 +1314,7 @@ html:has([data-site="idi"] .find) {
     font-size: 1rem;
   }
   [data-site="idi"] .list .group {
-    scroll-margin-top: 154px;
+    scroll-margin-top: 160px;
   }
 }
 [data-site="idi"] .find-clear {
@@ -1457,7 +1468,7 @@ html:has([data-site="idi"] .find) {
   text-decoration: underline;
   text-underline-offset: 5px;
 }
-/* Today's hours come before the picture on a phone. Wider screens have the full tables in view soon enough. */
+/* Today's hours come before the picture on a phone, and beside it on anything wider */
 [data-site="idi"] .yard-now {
   margin-top: 14px;
 }
@@ -1490,12 +1501,9 @@ html:has([data-site="idi"] .find) {
   height: auto;
 }
 @media (min-width: 700px) {
-  [data-site="idi"] .yard-now {
-    display: none;
-  }
   [data-site="idi"] .yard {
     display: grid;
-    align-items: end;
+    align-items: center;
     /* The whole picture, so the address on the truck and "Locally Owned" are never cut */
     --shot: min(38vw, 600px);
     min-height: calc(var(--shot) + var(--hd));
@@ -1509,10 +1517,25 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .yard-words {
     position: relative;
     z-index: 1;
-    padding-block: calc(var(--hd) + 8px) 34px;
+    padding-block: calc(var(--hd) + 8px) 24px;
   }
   [data-site="idi"] .yard-words > * {
     max-width: 38%;
+  }
+}
+/* Not wide enough for the title beside the picture, so it runs across the top of both */
+@media (min-width: 700px) and (max-width: 1100px) {
+  [data-site="idi"] .yard {
+    --title: calc(1.7rem + 4.6vw + 24px);
+    align-items: start;
+    min-height: calc(var(--hd) + var(--title) + var(--shot));
+  }
+  [data-site="idi"] .yard h1 {
+    max-width: none;
+    white-space: nowrap;
+  }
+  [data-site="idi"] .yard-photo {
+    inset: auto 0 0 auto;
   }
 }
 
@@ -1845,7 +1868,8 @@ html:has([data-site="idi"] .find) {
 /* The wide opening: words on the left, the sticker on the right */
 @media (min-width: 700px) and (orientation: landscape), (min-width: 1101px) {
   [data-site="idi"] .stage {
-    --peek: 30px;
+    /* The ribbon above it, and a little of the next section */
+    --peek: 64px;
     --u: min(31vw, 52svh, 580px);
     --k: max(var(--u), 28.4vw, 49svh, 275px);
     --iw: 3.8;
