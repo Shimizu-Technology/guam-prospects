@@ -1100,6 +1100,8 @@ const JA_ASKS =
 function inEnglish(part: string, last: boolean, refusal: boolean): string {
   const pieces = cover(mend(tokenize(part))).filter(({ kind }) => !refusal || (kind !== "not" && kind !== "notAfter"));
   const latin = pieces.filter((piece) => !japanesePiece(piece));
+  // "Sayonara うどん": what they say it about counts, in whichever script.
+  if (latin.some(({ tokens }) => /[a-z]{2}/.test(tokens[0]!.text))) latin.splice(0, latin.length, ...pieces.filter((piece) => !japanesePiece(piece) || piece.kind === "product"));
   // Halfway through typing "miso pasta" is still a search.
   const typing = latin.at(-1);
   if (last && typing?.kind === "left" && typing === pieces.at(-1) && /[a-z]$/i.test(part) && !TURNS_ROUND.test(typing.text) && !/^(?:wa|ga|ni|mo|wo|o)$/.test(latin.at(-2)?.text ?? "") && [...OURS].some((word) => word.startsWith(typing.text))) latin.pop();
