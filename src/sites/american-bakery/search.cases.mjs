@@ -10,7 +10,7 @@
  *   r question         (the message a tapped match starts with, when it isn't the usual one)
  * The rules below it cover every bread by name, and every diet word.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -41,7 +41,7 @@ const describe = (typed) => {
 };
 
 if (process.argv[2] === "--show") {
-  console.log(process.argv.slice(3).map(describe).join("\n\n"));
+  writeFileSync(1, `${process.argv.slice(3).map(describe).join("\n\n")}\n`);
   process.exit(0);
 }
 

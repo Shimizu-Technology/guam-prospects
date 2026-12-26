@@ -1796,4 +1796,46 @@ We couldn’t match “seasoned croutons” in our list.
 
 » do you have anything vegan
 We can’t tell from here. Ask us.
-? We’re ask
+? We’re asking about “anything vegan”. Which of your breads would fit, and what’s in them?
+
+» texas toast 28
+1 bread matches “texas toast 28”.
+= Texas Toast
+
+» crumbs for fried chicken
+1 item matches “crumbs”.
+= Bread Crumbs
+r We’d like to order this for our kitchen. It’s for fried chicken. How do you pack it for wholesale, and which days can you deliver?
+
+» pie crust 10 inch
+We don’t list that size.
+? We’re looking for “pie crust 10 inch”. Do you make that size? If so, how do you pack it for wholesale, and which days can you deliver?
+~ [Closest we list] Pie Crust
+
+» is the wheat bread 100% whole wheat
+We can’t tell from here. Ask us.
+? Is the wheat bread 100% whole wheat?
+~ [You could ask about] Sungrain Whole Wheat
+
+» is the raisin roll fresh
+We can’t tell from here. Ask us.
+? Is the raisin roll fresh?
+~ [You could ask about] Raisin Roll
+
+» star butter roll
+1 item matches “star butter roll”.
+= Star Roll Butter
+
+» garlic toast
+These might suit “garlic toast”. Ask us to be sure.
+? We’re serving garlic toast. Which bread would you suggest?
+~ [You could ask about] Texas Toast, Regular | Sourdough Loaf
+
+» lumpia wrappers
+We couldn’t match “lumpia wrappers” in our list.
+? We’re looking for “lumpia wrappers”. Do you have it, or something close?
+
+» hamburger buns, croutons and pita
+6 items match “hamburger buns, croutons and pita”.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Croutons | Pita Bread
+? We’d like to order hamburger buns, croutons and pita. How do you pack them for wholesale, and which days can you deliver?
