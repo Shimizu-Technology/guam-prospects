@@ -546,7 +546,7 @@ button.pg-tank svg {
 button.pg-tank::after {
   content: "";
   position: absolute;
-  inset: 0 -5px;
+  inset: 0 -5px 0 -8px;
 }
 /* The rest of its line, up to the trough */
 .pg-tank-pipe {
@@ -1222,10 +1222,9 @@ button.pg-tank::after {
   }
   .pg-bay-more svg {
     width: 328px;
-    justify-self: start;
   }
-  .pg-bay-more:first-child svg {
-    justify-self: end;
+  .pg-bay-more:first-child {
+    justify-content: end;
   }
 }
 
@@ -1937,6 +1936,8 @@ button.pg-tank::after {
   align-items: center;
   min-height: 44px;
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 .pg-none .pg-btn {
   white-space: normal;
@@ -2083,7 +2084,7 @@ button.pg-tank::after {
 .pg-phone-number {
   display: inline-block;
   margin: 18px 0 12px;
-  font: 800 clamp(3.35rem, 15.4vw, 9.75rem) / 0.9 var(--d-font-display);
+  font: 800 clamp(2.5rem, 15.4vw, 9.75rem) / 0.9 var(--d-font-display);
   /* The 7 and the 1 in 671 run together without this */
   letter-spacing: 0.015em;
   font-kerning: none;
@@ -2193,7 +2194,7 @@ button.pg-tank::after {
 .pg-call-number {
   display: block;
   margin: 10px 0 14px;
-  font: 800 clamp(3.4rem, 15.6vw, 13.2rem) / 0.9 var(--d-font-display);
+  font: 800 clamp(2.5rem, 15.4vw, 13.2rem) / 0.9 var(--d-font-display);
   /* The 7 and the 1 in 671 run together without this */
   letter-spacing: 0.015em;
   font-kerning: none;
