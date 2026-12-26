@@ -227,22 +227,15 @@ const DICTIONARY = new Map<string, Entry>();
 /** Words of our product names, for catching a slip of one letter. */
 const WORDS = new Set<string>();
 
-for (const [kind, words] of [
-  ["light", [...LIGHT, ...UNIT]],
-  ["filler", FILLER],
-  ["and", AND],
-  ["link", LINK],
-  ["not", NOT],
-  ["notAfter", NOT_AFTER],
-  ["place", PLACE],
-  ["trade", TRADE],
-  ["elsewhere", ELSEWHERE],
-  ["alcohol", ALCOHOL],
-  ["claim", CLAIM],
-  ["other", OTHER],
-] as [Kind, string[]][]) {
-  for (const word of words) DICTIONARY.set(squeeze(word), { kind, hits: [], attrs: [], alcohol: kind === "alcohol" });
-}
+/** The names on the cards. */
+const NAMES = new Map<string, GoodsId>();
+let LONGEST = 0;
+/** うとん is うどん with its marks left off, and しょゆ is しょうゆ typed in a hurry. */
+const loose = (kana: string) => kana.normalize("NFD").replace(/[\u3099\u309aーっ]/g, "").replace(/(?<=[おこそとのほもよろょゆゅくすつぬふむる])う/g, "");
+const LOOSE = new Map<string, string>();
+/** Names of two or three words, for a slip in one of the short ones: "soi sauce". */
+const PHRASES: Token[][] = [];
+
 const entry = (key: string): Entry => {
   const known = DICTIONARY.get(key);
   if (known) return known;
@@ -257,58 +250,73 @@ function addProduct(key: string, hit: Hit) {
   if (!at.hits.some(({ id }) => id === hit.id)) at.hits.push(hit);
 }
 const printed = (text: string) => text.replaceAll("|", "");
-for (const { id, name, short, words, maybe = "", attrs = "" } of LINES) {
-  const names = [name.en, name.ja, short.en, short.ja].map(printed);
-  for (const text of names) addProduct(squeeze(text), { id, maybe: false, tail: false });
-  for (const [texts, unsure] of [
-    [list(words), false],
-    [list(maybe), true],
-  ] as [string[], boolean][]) {
-    for (const text of texts) addProduct(squeeze(text), { id, maybe: unsure, tail: false });
-  }
-  for (const text of list(attrs)) {
-    const at = entry(squeeze(text));
-    at.attrs.push(id);
-    if (at.kind === "left" || at.kind === "light") at.kind = "attr";
-  }
-}
-// 冷凍エビフライ is エビフライ, frozen. Read as 冷凍エビ and フライ it would be two things.
-for (const [key, { kind, hits }] of [...DICTIONARY]) {
-  if (kind !== "product" || !isJapanese(key) || key.startsWith("冷凍")) continue;
-  for (const hit of hits) if (LINES.find(({ id }) => id === hit.id)!.attrs?.includes("冷凍")) addProduct(`冷凍${key}`, hit);
-}
-// The same words in kana and in letters. Anything short enough to be another word in English or Japanese is left out.
-for (const [written, kana] of readings) {
-  const known = DICTIONARY.get(squeeze(written));
-  if (known?.kind === "product" && kana.length > 2) for (const hit of known.hits) addReading(squeeze(kana), hit);
-}
-for (const [key, { kind, hits }] of [...DICTIONARY]) if (kind === "product" && isKana(key)) for (const word of romaji(key)) if (word.length > 4 && word !== "shake") for (const hit of hits) addReading(squeeze(word), hit);
 function addReading(key: string, hit: Hit) {
   const known = DICTIONARY.get(key);
   if (known && (known.kind !== "product" || !known.read)) return;
   addProduct(key, hit);
   DICTIONARY.get(key)!.read = true;
 }
-for (const { id, words, maybe = "" } of LINES) {
-  for (const text of list(`${words}, ${maybe}`)) {
-    const parts = tokenize(text);
-    for (const token of parts) if (token.type === "word") WORDS.add(token.text);
-    const last = parts.at(-1)!;
-    if (parts.length > 1 && last.type === "word" && !NOT_A_HEAD.has(last.text) && (!DICTIONARY.has(last.text) || DICTIONARY.get(last.text)!.hits.every((hit) => hit.tail) && DICTIONARY.get(last.text)!.kind === "product"))
-      addProduct(last.text, { id, maybe: false, tail: true });
+
+/** Fills the dictionary, once. It takes a phone a moment, so it waits for the search box to be tapped, not for the page to open. */
+export function prepare() {
+  if (DICTIONARY.size) return;
+  for (const [kind, words] of [
+    ["light", [...LIGHT, ...UNIT]],
+    ["filler", FILLER],
+    ["and", AND],
+    ["link", LINK],
+    ["not", NOT],
+    ["notAfter", NOT_AFTER],
+    ["place", PLACE],
+    ["trade", TRADE],
+    ["elsewhere", ELSEWHERE],
+    ["alcohol", ALCOHOL],
+    ["claim", CLAIM],
+    ["other", OTHER],
+  ] as [Kind, string[]][]) {
+    for (const word of words) DICTIONARY.set(squeeze(word), { kind, hits: [], attrs: [], alcohol: kind === "alcohol" });
   }
+  for (const { id, name, short, words, maybe = "", attrs = "" } of LINES) {
+    const names = [name.en, name.ja, short.en, short.ja].map(printed);
+    for (const text of names) addProduct(squeeze(text), { id, maybe: false, tail: false });
+    for (const [texts, unsure] of [
+      [list(words), false],
+      [list(maybe), true],
+    ] as [string[], boolean][]) {
+      for (const text of texts) addProduct(squeeze(text), { id, maybe: unsure, tail: false });
+    }
+    for (const text of list(attrs)) {
+      const at = entry(squeeze(text));
+      at.attrs.push(id);
+      if (at.kind === "left" || at.kind === "light") at.kind = "attr";
+    }
+  }
+  // 冷凍エビフライ is エビフライ, frozen. Read as 冷凍エビ and フライ it would be two things.
+  for (const [key, { kind, hits }] of [...DICTIONARY]) {
+    if (kind !== "product" || !isJapanese(key) || key.startsWith("冷凍")) continue;
+    for (const hit of hits) if (LINES.find(({ id }) => id === hit.id)!.attrs?.includes("冷凍")) addProduct(`冷凍${key}`, hit);
+  }
+  // The same words in kana and in letters. Anything short enough to be another word in English or Japanese is left out.
+  for (const [written, kana] of readings) {
+    const known = DICTIONARY.get(squeeze(written));
+    if (known?.kind === "product" && kana.length > 2) for (const hit of known.hits) addReading(squeeze(kana), hit);
+  }
+  for (const [key, { kind, hits }] of [...DICTIONARY]) if (kind === "product" && isKana(key)) for (const word of romaji(key)) if (word.length > 4 && word !== "shake") for (const hit of hits) addReading(squeeze(word), hit);
+  for (const { id, words, maybe = "" } of LINES) {
+    for (const text of list(`${words}, ${maybe}`)) {
+      const parts = tokenize(text);
+      for (const token of parts) if (token.type === "word") WORDS.add(token.text);
+      const last = parts.at(-1)!;
+      if (parts.length > 1 && last.type === "word" && !NOT_A_HEAD.has(last.text) && (!DICTIONARY.has(last.text) || DICTIONARY.get(last.text)!.hits.every((hit) => hit.tail) && DICTIONARY.get(last.text)!.kind === "product"))
+        addProduct(last.text, { id, maybe: false, tail: true });
+    }
+  }
+  for (const [key, { read }] of DICTIONARY) if (/^[a-z]+$/.test(key) && !read) WORDS.add(key);
+  for (const { id, name } of LINES) for (const text of [name.en, name.ja]) NAMES.set(squeeze(printed(text)).replace("and", ""), id);
+  LONGEST = Math.max(...[...DICTIONARY.keys()].filter(isJapanese).map((key) => key.length));
+  for (const [key, { kind }] of DICTIONARY) if (kind === "product" && isKana(key) && loose(key).length > 2 && !LOOSE.has(loose(key))) LOOSE.set(loose(key), key);
+  PHRASES.push(...LINES.flatMap(({ words, maybe = "" }) => list(`${words}, ${maybe}`).map((text) => tokenize(text))).filter((parts) => parts.length > 1 && parts.every(({ type }) => type === "word")));
 }
-for (const [key, { read }] of DICTIONARY) if (/^[a-z]+$/.test(key) && !read) WORDS.add(key);
-
-const NAMES = new Map(LINES.flatMap(({ id, name }) => [name.en, name.ja].map((text) => [squeeze(printed(text)).replace("and", ""), id] as const)));
-const LONGEST = Math.max(...[...DICTIONARY.keys()].filter(isJapanese).map((key) => key.length));
-
-/** うとん is うどん with its marks left off, and しょゆ is しょうゆ typed in a hurry. */
-const loose = (kana: string) => kana.normalize("NFD").replace(/[\u3099\u309aーっ]/g, "").replace(/(?<=[おこそとのほもよろょゆゅくすつぬふむる])う/g, "");
-const LOOSE = new Map<string, string>();
-for (const [key, { kind }] of DICTIONARY) if (kind === "product" && isKana(key) && loose(key).length > 2 && !LOOSE.has(loose(key))) LOOSE.set(loose(key), key);
-/** Names of two or three words, for a slip in one of the short ones: "soi sauce". */
-const PHRASES = LINES.flatMap(({ words, maybe = "" }) => list(`${words}, ${maybe}`).map((text) => tokenize(text))).filter((parts) => parts.length > 1 && parts.every(({ type }) => type === "word"));
 
 /* ---------- Reading ---------- */
 
@@ -784,6 +792,7 @@ function reaches(part: Part, from: Part, before: boolean, between: Part[]): bool
 export function search(query: string): Result {
   const typed = query.trim();
   if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
+  prepare();
   const name = byName(typed);
   if (name) return name;
   const parts = split(typed);
@@ -829,6 +838,8 @@ const NOT_FILLETED = new Set(
   list("shrimp, prawn, ebi, ama ebi, amaebi, scallop, hotate, crab, kani, snow crab, king crab, zuwaigani, tarabagani, squid, ika, octopus, tako, lobster, fish roe, ikura, tobiko, masago, mentaiko, tarako, oyster, clam, frozen shrimp, えび, 海老, 冷凍えび, ほたて, 帆立, かに, 蟹, ずわいがに, たらばがに, いか, 烏賊, 冷凍いか, たこ, いくら, とびこ, 明太子, めんたいこ, たらこ, 牡蠣, かき, 冷凍かき, 甘えび, 車えび").map(squeeze),
 );
 export function noFillets(text = ""): boolean {
+  if (!text) return false;
+  prepare();
   const named = cover(mend(tokenize(text))).filter(({ kind, entry }) => kind === "product" && entry!.hits.some(({ id }) => id === "frozen-fish" || id === "fish"));
   return named.length > 0 && named.every((piece) => NOT_FILLETED.has(piece.text));
 }

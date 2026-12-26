@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { CONTACT, contact, range as copy, store, type Pair } from "../copy";
-import { search as look } from "../find";
+import { prepare, search as look } from "../find";
 import type { Line } from "../goods";
 import { addressNow, stateNow, useSite } from "../lang";
 import { Masthead } from "../parts";
@@ -203,6 +203,7 @@ export function Range() {
                 value={query}
                 placeholder={plain(copy.placeholder)}
                 onChange={(e) => type(e.target.value)}
+                onFocus={prepare}
                 onKeyDown={enter}
                 onBlur={settle}
                 enterKeyHint="search"
