@@ -496,6 +496,8 @@ function inParts(typed: string): string[] {
   return splitOrder(typed.replace(/(?<=[\p{L}\p{N})]{2})(?<!\b(?:oz|lbs?|pcs?|pks?|ct|cs|in|doz|dz|no|st|rd))[.!?]+\s+(?=\p{L}|\d)/giu, "\n").replace(/,\s*(?:the +)?(\d+[ -]?(?:oz|ounce|inch|pack|ct|["”])) ones?\b/gi, " $1"), { names: PRINTED_NAMES })
     // The kit reads "10 rolls" as an amount. Here it's a bread.
     .flatMap((p) => p.split(/\s+(?:or|vs\.?|versus|than)\s+|,\s*(?=\d+ rolls?\b)/iu))
+    // "Pan de leche, large and small" is two packs. The kit keeps the pair whole.
+    .flatMap((p) => p.split(/(?<=\p{L}\s+(?:large|big|small|whole|sliced))\s+(?:and|&)\s+(?=(?:large|big|small|whole|sliced)\W*$)/iu))
     // "Pullman 24 oz and 28 oz" is two loaves.
     .flatMap((p) => {
       const [, ...more] = p.match(/\d+(?:\.\d+)? ?(?:oz|ounces?|inch(?:es)?)\b/gi) ?? [];
