@@ -1168,6 +1168,11 @@ const KITCHEN_NO =
 /** "Tortillas, corn is unacceptable": what's said about a thing that isn't one of these might be a no. */
 const SAID_OF_IT =
   /^(?!(?:is|are|was|what|when|where|why|how|which|who|if|do|does|did|can|could|there|that|this|it|we|i|you|they|my|our|price)\b)[a-z' ]{3,40}? (?:is|are|was|were|got|gets) (?:a |an |so |too |very |really |just )*(?!(?:available|in|fine|ok|okay|good|great|best|better|perfect|needed|urgent|low|empty|due|open|closed|also|still|all|for|the|what|you|we|it|must|priority|important|frozen|fresh|usual|same|cheap\w*|enough)\b)[a-z]{3,}/;
+const MINUS = /[a-z\d)][ \t]+-(?=[a-z]{3})/;
+let dashed: string[] | null = null;
+/** What was typed without the names that are printed with a dash before a word. */
+const withoutDashes = (text: string, pages: Book) =>
+  (dashed ??= [...new Set(pages.every.map((l) => l.description.toLowerCase()))].filter((name) => MINUS.test(name))).reduce((left, name) => left.replaceAll(name, " "), text.toLowerCase());
 let printedNo: string[] | null = null;
 /**
  * Whether there's a "no" left that nothing above could read, in whatever words. The kit's `saysNo` is the last look.
@@ -1178,7 +1183,7 @@ function unread(text: string, need: Need | null, pages: Book): boolean {
   const { rest, out } = ruledOut(text.replace(/\s*\n\s*/g, ", "), pages);
   if (out.includes(UNREAD) || KITCHEN_NO.test(rest)) return true;
   printedNo ??= [...new Set(pages.every.flatMap((l) => [l.description, l.brand]))].filter((name) => saysNo(name));
-  const left = asTyped(need ? need.rest : rest).replace(/\bdeliver\w*(?: is)? (?:for )?free\b/g, " ");
+  const left = asTyped(withoutDashes(need ? need.rest : rest, pages)).replace(/\bdeliver\w*(?: is)? (?:for )?free\b/g, " ");
   return saysNo(left, printedNo);
 }
 
@@ -1483,6 +1488,8 @@ function search(all: Line[], typed: string): Found {
   const query = text.replace(/\s+/g, " ");
   const pages = bookOf(all);
   if (!query) return NOTHING;
+  // "Rice -jasmine" is rice without it. PORK HOCK REGULAR -CANADA is a name.
+  if (MINUS.test(withoutDashes(typed, pages)) && !dashed?.some((name) => name.includes(query.toLowerCase()))) return { ...NOTHING, kind: "unsure", no: true };
   const itself: Clause = { typed: query, search: query, name: query, out: [], note: false };
   if (byName(all, pages, query) || (shelved(query.toLowerCase()) && shelf(all, query.toLowerCase()))) return { ...NOTHING, ...answerOne(pages, itself, query, false) };
 

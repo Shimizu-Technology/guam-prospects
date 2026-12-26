@@ -5,9 +5,9 @@ import { BASE, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
-import { findLines, type Line, type OrderPart } from "./find";
+import type { Line, OrderPart } from "./find";
 import { heading, items, MORE as MORE_LINES, partSays, PRODUCE_TOO } from "./says";
-import { useList, useRead } from "./useList";
+import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
 const FIRST = 40;
@@ -271,13 +271,13 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   const typed = useDeferredValue(view.typed);
   const query = typed.trim();
   const { list: all, failed, retry } = useList(true);
-  const read = useRead(query !== "");
-  const list = query && !read ? null : all;
+  const findLines = useSearch(query !== "");
+  const list = query && !findLines ? null : all;
   const place = query ? undefined : placeById(view.under);
   const kind = place?.kinds.find((k) => k.id === view.kind);
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
-  const answer = useMemo(() => (list && query ? findLines(list, typed) : null), [list, query, typed]);
+  const answer = useMemo(() => (list && query && findLines ? findLines(list, typed) : null), [list, query, typed, findLines]);
   const found = answer?.lines ?? [];
   const asked = query ? now : undefined;
   const groups = answer?.parts ?? [];

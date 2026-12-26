@@ -818,6 +818,11 @@ export const RULED_OUT: [typed: string, never: RegExp][] = [
   ["creamer, french vanilla makes customers sick", /VANILLA/],
   ["gloves for kitchen, powdered ones forbidden", /POWDERED/],
   ["wontons not fried", /FRIED/],
+  ["swap the jasmine rice for calrose", /JASMINE/],
+  ["munga jasmine, rice", /JASMINE/],
+  ["rice -jasmine", /JASMINE/],
+  ["nobody likes the jasmine here, rice", /JASMINE/],
+  ["replace pork hocks with pork belly", /HOCK/],
   ["oxtail, no blarg", /./],
   ["sausage no chorizo", /./],
 ];

@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { readAhead, type Line } from "./find";
+import type { Line } from "./find";
 import { wordsFor, type CatalogItem } from "./sort";
 // A file of its own, fetched when someone reaches for the list. As a module, the build packs shared code in with it.
 import listFile from "./catalog.json?url";
 
+/** The search is half of this site's code, and only the list needs it, so it comes with the list. */
+type Search = typeof import("./find");
+let search: Search | null = null;
 let lines: Line[] | null = null;
 let loading: Promise<Line[]> | null = null;
 
@@ -16,7 +19,7 @@ function step(all: Line[], at = 0) {
   let i = at;
   while (i < all.length && performance.now() < stop) {
     const line = all[i];
-    if (line) readAhead(line);
+    if (line) search?.readAhead(line);
     i += 1;
   }
   if (i < all.length) window.setTimeout(step, 4, all, i);
@@ -43,8 +46,9 @@ async function fetchList(): Promise<CatalogItem[]> {
 
 /** Fetches the 2,239-line list the first time anyone needs it. */
 export function loadList(): Promise<Line[]> {
-  loading ??= fetchList().then(
-    (items) => {
+  loading ??= Promise.all([fetchList(), import("./find")]).then(
+    ([items, found]) => {
+      search = found;
       lines = items.map((item) => {
         const words = wordsFor(item);
         return { ...item, places: words.length ? words : ["rest"] };
@@ -86,8 +90,8 @@ export function useList(needed: boolean): { list: Line[] | null; failed: boolean
   };
 }
 
-/** Whether the list has been read through, ready to search. Asking for it starts the reading. */
-export function useRead(needed: boolean): boolean {
+/** The search, once the list has been read through and is ready for it. Asking for it starts the reading. */
+export function useSearch(needed: boolean): Search["findLines"] | null {
   const [ready, setReady] = useState(read);
   useEffect(() => {
     if (!needed || ready) return;
@@ -97,5 +101,5 @@ export function useRead(needed: boolean): boolean {
     begin(0);
     return () => void waiting.delete(tell);
   }, [needed, ready]);
-  return ready;
+  return ready && search ? search.findLines : null;
 }
