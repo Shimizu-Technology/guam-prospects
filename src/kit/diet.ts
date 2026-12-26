@@ -38,6 +38,8 @@ const FOODS = new Set(
     "babui guaka katne mannok guihan uhang chada leche").split(" "),
 );
 
+/** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
+const ALLERGENS = new Set("wheat gluten lactose casein whey soy nut peanut egg milk dairy sesame sulfite shellfish".split(" "));
 /** Nobody shops for these, so "does pepsi have aspartame" can only be about what's in it. "Does your store have eggs" is about stock. */
 const ADDITIVES = new Set("aspartame sucralose saccharin xylitol sorbitol nitrate nitrite sulfite sulphite preservative additive dye colorant carrageenan bpa msg fructose".split(" "));
 
@@ -186,6 +188,8 @@ function readWords(words: string[], isFood: (word: string) => boolean): DietRequ
     if (/^(?:has|have|got)$/.test(word) && /\bin (?:it|them|those|these)\b/.test(words.slice(i + 1, i + 7).join(" "))) contents = takeFrom(i + 1) || contents;
     // "does the peanut butter cookie have milk", "does the shake have nuts". Not "does your store have eggs" or "does the Harmon branch have eggs".
     if (word === "have" && words[0] === "does" && i <= 7 && (food.slice(1, i).some(Boolean) || /^(?:the|this|that)$/.test(words[1] ?? "")) && !words.slice(1, i).some((between) => PLACES.has(between))) contents = takeFrom(i + 1) || contents;
+    // "does SkyFlakes have wheat". Not "does your store have nuts" or "does anyone have soy sauce".
+    if (word === "have" && words[0] === "does" && i <= 5 && ALLERGENS.has(single(next)) && !words[i + 2] && !words.slice(1, i).some((between) => PLACES.has(between) || /^(?:any|some|every)(?:one|body)$|^(?:he|she|it|your|our)$/.test(between))) contents = takeFrom(i + 1) || contents;
     // "does pepsi have aspartame"
     if (/^(?:has|have|got)$/.test(word) && words.slice(i + 1, i + 4).some((later) => ADDITIVES.has(single(later)))) contents = takeFrom(i + 1) || contents;
     // "don't eat pork", "can't have dairy", "we don't serve pork"
