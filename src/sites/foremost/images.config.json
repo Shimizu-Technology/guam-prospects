@@ -8,10 +8,11 @@
     ]
   },
   "cow": {
-    "file": "foremost-cow-cutout.png",
+    "file": "foremost-cow-cutout-2x.png",
     "kind": "photo",
     "widths": [
-      490
+      490,
+      880
     ],
     "quality": 50
   },

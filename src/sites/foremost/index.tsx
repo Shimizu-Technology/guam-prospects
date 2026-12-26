@@ -3,7 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "reac
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { CowArt, Spot } from "./art/art";
-import { GUAM, SAIPAN, SLUG, tel } from "./places";
+import { GUAM, SAIPAN, SLUG, tel, whole } from "./places";
 import { useKeep } from "./useAsk";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
@@ -59,10 +59,12 @@ function Footer() {
           <p>
             <span>Guam</span>
             <a href={tel(GUAM.phone)}>{GUAM.phone}</a>
+            <small>{whole(GUAM.letters)}</small>
           </p>
           <p>
             <span>Saipan</span>
             <a href={tel(SAIPAN.phone)}>{SAIPAN.phone}</a>
+            <small>{whole(SAIPAN.letters)}</small>
           </p>
         </div>
         <div className="ft-small">

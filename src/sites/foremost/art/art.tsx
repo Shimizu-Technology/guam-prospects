@@ -96,6 +96,26 @@ export function CowArt({ label, className }: { label?: string; className?: strin
 export function Cow({ alt, className = "", sizes }: { alt: string; className?: string; sizes: string }) {
   return (
     <div className={`cow ${className}`}>
+      {/* Her shadow, darkest where each hoof meets the ground. */}
+      <svg className="cow-shadow" viewBox="0 0 980 1060" aria-hidden="true">
+        <defs>
+          <radialGradient id="cow-soft">
+            <stop offset="0" stopColor="#121214" stopOpacity="0.42" />
+            <stop offset="0.55" stopColor="#121214" stopOpacity="0.2" />
+            <stop offset="1" stopColor="#121214" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="cow-foot">
+            <stop offset="0" stopColor="#121214" stopOpacity="0.85" />
+            <stop offset="0.5" stopColor="#121214" stopOpacity="0.5" />
+            <stop offset="1" stopColor="#121214" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="735" cy="985" rx="440" ry="80" fill="url(#cow-soft)" transform="rotate(-9 735 985)" />
+        <ellipse cx="478" cy="1002" rx="62" ry="15" fill="url(#cow-foot)" />
+        <ellipse cx="570" cy="1030" rx="74" ry="18" fill="url(#cow-foot)" />
+        <ellipse cx="836" cy="917" rx="48" ry="13" fill="url(#cow-foot)" />
+        <ellipse cx="936" cy="933" rx="56" ry="15" fill="url(#cow-foot)" />
+      </svg>
       <SitePhoto slug={SLUG} name="cow" alt={alt} sizes={sizes} priority fallback={<CowArt label={alt} />} />
     </div>
   );

@@ -1,8 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Coke, Cow, Spot, type SpotShape } from "../art/art";
-import { useAsk, useKeep } from "../useAsk";
-import { islandFor, ISLANDS, officesFor, SLUG, tel, type Island } from "../places";
+import { pickPlace, useAsk, useKeep } from "../useAsk";
+import { aboutPlace, contactsFor, islandFor, ISLANDS, SLUG, tel, type Island } from "../places";
 
 /** Left, top and width of each spot, as a percentage of the hide: phone, then desktop. */
 interface Place {
@@ -23,14 +23,14 @@ const SHOULDER = [-0.5305, 0.8757, -1.0131, -0.5574, 117.1462, 31.1785];
 const PLACES: Record<string, Place> = {
   guam: { shape: "cheek", ratio: 1.3, at: [50, 58], m: [75, 32.6, 19], d: [42, 42.5, 8.8] },
   saipan: { shape: "cheek", ratio: 1.2, at: [48, 54], m: [75, 1.2, 22.5], d: [55, 3, 9.6] },
-  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, at: [50, 62], m: [53, 0.6, 20], d: [46, 7, 8.4] },
+  tinian: { shape: "shoulder", turn: 180, ratio: 1.15, at: [50, 62], m: [52, 0.6, 20], d: [45.8, 7, 8.4] },
   rota: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [29.5, 0.8, 18.5], d: [36, 1.5, 8.6] },
-  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.2, at: [52, 58], m: [5, 62.4, 20.5], d: [3, 83.5, 9.4] },
-  yap: { shape: "cheek", flip: true, ratio: 1.15, at: [52, 58], m: [6, 71.9, 16.5], d: [17, 85, 7.4] },
-  chuuk: { shape: "shoulder", ratio: 1.1, at: [48, 38], m: [3.2, 79.9, 20], d: [32, 81.5, 9] },
-  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.2, at: [52, 50], m: [6, 87.9, 23.5], d: [45, 76, 11.5] },
-  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, at: [48, 46], m: [73, 61, 21.5], d: [90, 65.5, 8.9] },
-  majuro: { shape: "shoulder", flip: true, ratio: 1.05, at: [50, 38], m: [74.5, 49.5, 24], d: [87, 22, 11] },
+  palau: { shape: "knee", fit: KNEE_FLIP, ratio: 1.35, at: [52, 58], m: [5, 62.2, 20.5], d: [3, 86.5, 9.4] },
+  yap: { shape: "cheek", flip: true, ratio: 1.3, at: [52, 58], m: [6, 71.4, 16.5], d: [17, 87.6, 7.4] },
+  chuuk: { shape: "shoulder", ratio: 1.3, at: [48, 38], m: [3.2, 79.25, 20], d: [31, 85, 9] },
+  pohnpei: { shape: "knee", fit: KNEE_UP, ratio: 1.35, at: [52, 50], m: [6, 88.5, 23.5], d: [44, 82, 11.5] },
+  kosrae: { shape: "cheek", turn: 90, ratio: 1.2, at: [48.5, 46], m: [72, 61.8, 23], d: [90, 65.5, 8.9] },
+  majuro: { shape: "shoulder", flip: true, ratio: 1.15, at: [50, 38], m: [74.5, 49.5, 24], d: [87, 22, 11] },
 };
 
 function place({ m, d, ratio }: Place): CSSProperties {
@@ -49,15 +49,13 @@ const Red = ({ className }: { className: string }) => (
   </>
 );
 
-const about = ({ id, area }: Island) => (id === "guam" || id === "saipan" ? area : `One of the ten places we supply${area ? `, in ${area}` : ""}.`);
-
 function Grown({ island, from, after, onClose }: { island: Island; from?: DOMRect; after: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const ask = useAsk();
   const keep = useKeep();
-  const offices = officesFor(island.id);
+  const offices = contactsFor(island, "both");
 
   useEffect(() => {
     const el = box.current;
@@ -91,20 +89,22 @@ function Grown({ island, from, after, onClose }: { island: Island; from?: DOMRec
         <h2 ref={heading} tabIndex={-1}>
           {island.name}
         </h2>
-        <p>{about(island)}</p>
+        <p>{aboutPlace(island)}</p>
         <div className="grown-row">
           <button type="button" className="btn-white" onClick={() => ask(`island:${island.id}`)}>
             Ask about ordering
           </button>
-          <Link to={keep(`/${SLUG}/products`)}>See products</Link>
         </div>
         <div className="grown-row">
           {offices.map((office) => (
             <a key={office.phone} href={tel(office.phone)}>
-              {offices.length > 1 && <small>{office.label.split(", ")[1]}</small>}
+              {(offices.length > 1 || office.office.endsWith("office")) && <small>{office.office}</small>}
               <span>{office.phone}</span>
             </a>
           ))}
+        </div>
+        <div className="grown-row">
+          <Link to={keep(`/${SLUG}/products`)}>See products</Link>
           <button type="button" className="grown-close" onClick={onClose}>
             Close
           </button>
@@ -116,6 +116,7 @@ function Grown({ island, from, after, onClose }: { island: Island; from?: DOMRec
 
 /** The opening: her hide, with one spot for each place. */
 export function HideMap() {
+  const keep = useKeep();
   const navigate = useNavigate();
   const { pathname, state } = useLocation();
   const [params, setParams] = useSearchParams();
@@ -129,6 +130,8 @@ export function HideMap() {
   function show(island: Island, button: HTMLButtonElement) {
     if (open?.id === island.id) return close();
     opener.current = button;
+    // The spot they touch now is their place, whatever an earlier inquiry said.
+    pickPlace(null);
     from.current = button.getBoundingClientRect();
     // Going from one place to the next keeps a single step to go back.
     navigate(`${pathname}?place=${island.id}`, { replace: Boolean(open), state: { opened: open ? opened : true }, preventScrollReset: true });
@@ -172,14 +175,13 @@ export function HideMap() {
             </h1>
             <p>Foremost Foods and Coca-Cola Beverage Co. (Guam), with a warehouse in Barrigada Heights and a branch in Saipan.</p>
             <div className="btns">
-              <Link className="btn-red" to={`/${SLUG}/products`}>
+              <Link className="btn-red" to={keep(`/${SLUG}/products`)}>
                 Find a product
               </Link>
             </div>
           </div>
         </div>
-        <div className="hide-ground" />
-        <p className="hide-hint">Where are you?</p>
+        <p className="hide-hint">Pick your place.</p>
         <ul className="isles" aria-label="Places we supply">
           {ISLANDS.map((island) => {
             const p = PLACES[island.id];
@@ -192,6 +194,7 @@ export function HideMap() {
                   aria-expanded={open?.id === island.id}
                   aria-controls={open?.id === island.id ? "place" : undefined}
                   data-away={open?.id === island.id ? "" : undefined}
+                  tabIndex={open?.id === island.id ? -1 : undefined}
                   onClick={(e) => show(island, e.currentTarget)}
                 >
                   <Spot shape={p.shape} flip={p.flip} turn={p.turn} m={p.fit} />
@@ -202,7 +205,7 @@ export function HideMap() {
           })}
         </ul>
         {open && <Grown key={open.id} island={open} from={from.current} after={after} onClose={close} />}
-        <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes="490px" />
+        <Cow className="hide-cow" alt="Chamoorita, the black and white cow statue outside our Barrigada Heights office" sizes="(max-width: 639px) 245px, 440px" />
       </div>
     </section>
   );

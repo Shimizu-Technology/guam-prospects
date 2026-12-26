@@ -1,0 +1,27 @@
+/** Loads the site's own search and inquiry code, so the tests run what the page runs. */
+import { createServer } from "vite";
+const root = new URL("../../../../", import.meta.url).pathname;
+const server = await createServer({ root, configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, watch: null, hmr: false }, optimizeDeps: { noDiscovery: true, include: [] } });
+const { searchProducts, firstOf } = await server.ssrLoadModule("/src/sites/foremost/find.ts");
+const { sheetFor } = await server.ssrLoadModule("/src/sites/foremost/sheet.ts");
+const { PRODUCTS } = await server.ssrLoadModule("/src/sites/foremost/data.ts");
+const { contactsFor, islandFor } = await server.ssrLoadModule("/src/sites/foremost/places.ts");
+export { contactsFor, firstOf, islandFor, PRODUCTS, searchProducts, sheetFor };
+export const done = async (failed) => {
+  await server.close();
+  process.exit(failed > 0 ? 1 : 0);
+};
+
+/** What the page says, its first row, and the message a tap on that row (or on "Ask about") starts. */
+export function answer(search) {
+  const f = searchProducts(search);
+  const first = firstOf(f)?.id ?? null;
+  const what = first ?? (f.kind === "place" && f.places.length === 1 ? `island:${f.places[0].id}` : `find:${search}`);
+  const sheet = sheetFor(what, search);
+  const about = Object.fromEntries(sheet.about);
+  return {
+    search, kind: f.kind, count: f.items.length, ask: f.ask.length, first, brand: f.brand ?? null, say: f.say ?? null,
+    places: f.places.map((p) => p.id).join(" "), lookingFor: about["Looking for"] ?? null, question: sheet.question,
+    to: contactsFor(islandFor(sheet.place), sheet.side).map((c) => c.label).join(" + "),
+  };
+}

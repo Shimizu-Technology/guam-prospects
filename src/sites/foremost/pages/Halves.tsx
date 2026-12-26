@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Coke, CowArt, HideEdge, Spot, SpotCrop } from "../art/art";
-import { Cutout } from "../art/Cutout";
+import { Cutout } from "../art/LazyCutout";
 import { COKE_LINES } from "../data";
 import { SLUG } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 
 /** The names buyers ask for first. The rest are one tap away. */
 const TOP = ["Coca-Cola Classic", "Diet Coke", "Coke Zero Sugar", "Sprite", "Fanta Orange", "Barq’s Root Beer", "Powerade Mountain Blast", "Dasani"];
-const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "cans or bottles" };
+const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "packaged" };
 const formsOf = (name: string) => {
   const forms = [...new Set(COKE_LINES.filter((p) => p.name === name).map((p) => FORMS[p.kind ?? ""] ?? FORMS[p.group] ?? p.group))].join(", ");
   return forms.charAt(0).toUpperCase() + forms.slice(1);
@@ -32,43 +32,53 @@ function OwnLine({ className, to, title, text, link, children }: { className: st
 }
 
 /** Home, under the opening. */
-export function Halves() {
+export function Halves({ pictures }: { pictures: boolean }) {
   const ask = useAsk();
   const keep = useKeep();
   return (
     <>
       <section className="line">
         <h2 className="line-title">The Foremost half</h2>
-        <OwnLine className="own-milk" to="milk" title="Milk" text={<>Whole and <span className="nowrap">1% low-fat</span>, ultra-pasteurized. Quarts, four-quart packs and 250&nbsp;mL cartons.</>} link="See milk">
+        <OwnLine className="own-milk" to="milk" title="Milk" text={<>Whole and <span className="nowrap">1% low-fat</span>, ultra-pasteurized. Both come in quarts and four-quart packs, and 1% in 250&nbsp;mL cartons too.</>} link="See milk">
           <Spot shape="cheek" flip />
-          <Cutout name="milk-whole-gallon" tint="#1f3f9d" alt="Pack of four Foremost whole milk quarts" />
-          <Cutout name="milk-lowfat-quart" tint="#45bfbb" alt="Foremost 1% low-fat milk quart" />
+          {pictures && (
+            <>
+              <Cutout name="milk-whole-gallon" tint="#1f3f9d" alt="Pack of four Foremost whole milk quarts" />
+              <Cutout name="milk-lowfat-quart" tint="#45bfbb" alt="Foremost 1% low-fat milk quart" />
+            </>
+          )}
         </OwnLine>
         <OwnLine className="own-ice" to="ice-cream" title="Ice cream" text="Indulgence, in seven flavors. Banana Susana is banana ice cream with swirls of premium chocolate." link="See all seven">
           <Spot shape="shoulder" turn={180} />
-          <Cutout name="tub-banana" tint="#e81820" alt="Tub and scoop of Indulgence Banana Susana ice cream" />
+          {pictures && <Cutout name="tub-banana" tint="#e81820" alt="Tub and scoop of Indulgence Banana Susana ice cream" />}
         </OwnLine>
         <OwnLine className="own-water" to="water" title="Water" text="Quench purified water, from a 350&nbsp;mL bottle to a 6&nbsp;L jug." link="See water">
           <Spot shape="cheek" />
-          <Cutout name="quench-6l" tint="#a9d0ec" alt="Quench 6 liter jug" />
-          <Cutout name="quench-15l" tint="#a9d0ec" alt="Quench 1.5 liter bottle" />
-          <Cutout name="quench-350" tint="#a9d0ec" alt="Quench 350 milliliter bottle" />
+          {pictures && (
+            <>
+              <Cutout name="quench-6l" tint="#a9d0ec" alt="Quench 6 liter jug" />
+              <Cutout name="quench-15l" tint="#a9d0ec" alt="Quench 1.5 liter bottle" />
+              <Cutout name="quench-350" tint="#a9d0ec" alt="Quench 350 milliliter bottle" />
+            </>
+          )}
         </OwnLine>
         <OwnLine className="own-coffee" to="coffee" title="Iced coffee" text="Foremost Blend in 240&nbsp;mL cans: Classic, Cappuccino, Mocha and Espresso. Super Coffee too." link="See coffee">
           <SpotCrop shape="cheek" flip className="own-photo">
-            <SitePhoto
-              slug={SLUG}
-              name="blend"
-              alt="A hand holding a can of Foremost Blend Classic iced coffee"
-              sizes="(max-width: 699px) 400px, 640px"
-              fallback={
-                <span className="own-cans">
-                  <Cutout name="blend-classic" tint="#c4691d" alt="Blend Classic can" />
-                  <Cutout name="blend-cappuccino" tint="#e8d3a0" alt="Blend Cappuccino can" />
-                  <Cutout name="blend-mocha" tint="#74391a" alt="Blend Mocha can" />
-                </span>
-              }
-            />
+            {pictures && (
+              <SitePhoto
+                slug={SLUG}
+                name="blend"
+                alt="A hand holding a can of Foremost Blend Classic iced coffee"
+                sizes="(max-width: 699px) 400px, 640px"
+                fallback={
+                  <span className="own-cans">
+                    <Cutout name="blend-classic" tint="#c4691d" alt="Blend Classic can" />
+                    <Cutout name="blend-cappuccino" tint="#e8d3a0" alt="Blend Cappuccino can" />
+                    <Cutout name="blend-mocha" tint="#74391a" alt="Blend Mocha can" />
+                  </span>
+                }
+              />
+            )}
           </SpotCrop>
         </OwnLine>
         <p className="line-also">
@@ -89,7 +99,9 @@ export function Halves() {
           </div>
           <figure className="coke-photo">
             <SpotCrop shape="shoulder" turn={180}>
-              <SitePhoto slug={SLUG} name="trucks" alt="Two red Coca-Cola trucks parked under a large Enjoy Coca-Cola sign on a pale warehouse wall" sizes="(max-width: 640px) 108vw, 640px" fallback={<span className="crop-blank" />} />
+              {pictures && (
+                <SitePhoto slug={SLUG} name="trucks" alt="Two red Coca-Cola trucks parked under a large Enjoy Coca-Cola sign on a pale warehouse wall" sizes="(max-width: 640px) 108vw, 640px" fallback={<span className="crop-blank" />} />
+              )}
             </SpotCrop>
             <figcaption>Coca-Cola trucks in an earlier photo</figcaption>
           </figure>
@@ -120,7 +132,9 @@ export function Halves() {
 
       <section className="house">
         <SpotCrop shape="cheek" className="house-photo">
-          <SitePhoto slug={SLUG} name="warehouse" alt="Our Barrigada Heights warehouse from the air, with solar panels on the roof and red Foremost trucks in the yard" sizes="(max-width: 699px) 510px, 860px" fallback={<span className="crop-blank"><CowArt /></span>} />
+          {pictures && (
+            <SitePhoto slug={SLUG} name="warehouse" alt="Our Barrigada Heights warehouse from the air, with solar panels on the roof and red Foremost trucks in the yard" sizes="(max-width: 699px) 510px, 860px" fallback={<span className="crop-blank"><CowArt /></span>} />
+          )}
         </SpotCrop>
         <div className="house-text">
           <h2>Both halves share one warehouse.</h2>

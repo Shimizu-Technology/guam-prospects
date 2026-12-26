@@ -1,20 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { Search, X } from "lucide-react";
-import { useLocation, useSearchParams } from "react-router";
-import { Coke, Patch, Spot, type SpotShape } from "../art/art";
-import type { Cutout as Pack } from "../art/Cutout";
-import { GROUPS, isCoke, type Group, type GroupId, type Product } from "../data";
-import { searchProducts } from "../find";
-import { islandFor } from "../places";
-import { useAsk } from "../useAsk";
-
-// The outlines are the heaviest part of the page, so the words and the search box don't wait for them.
-const Outlined = lazy(() => import("../art/Cutout").then((m) => ({ default: m.Cutout })));
-const Cutout = (props: ComponentProps<typeof Pack>) => (
-  <Suspense fallback={null}>
-    <Outlined {...props} />
-  </Suspense>
-);
+import { Link, useLocation, useSearchParams } from "react-router";
+import { Patch, Spot, type SpotShape } from "../art/art";
+import { Cutout } from "../art/LazyCutout";
+import { GROUPS, packLine, PRODUCTS, type Group, type Product } from "../data";
+import { firstOf, searchProducts, sideOf, type Found } from "../find";
+import { aboutPlace, contactsFor, ISLANDS, tel, whole, type Island, type Side } from "../places";
+import { pickPlace, useAsk, useKeep, usePlace } from "../useAsk";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
 
@@ -39,17 +31,6 @@ function Shelf({ items }: { items: Product[] }) {
   );
 }
 
-const FORM: Partial<Record<GroupId, string>> = { fountain: "Fountain", packaged: "Cans or bottles" };
-/** The same drink comes for a fountain and in cans, so a search says which one each row is. */
-function detail(p: Product, searching: boolean) {
-  const form = searching ? FORM[p.group] : undefined;
-  if (p.id === "dispensers" || p.id === "co2") return p.kind ?? "";
-  const size = p.pack ? (p.group === "fountain" ? `${p.pack} syrup` : p.pack) : "";
-  if (form && size) return p.group === "fountain" ? `${form}, ${size}` : size;
-  if (form) return p.group === "packaged" && p.kind ? p.kind : p.kind ? `${form}, ${p.kind.replace(/^Fountain /, "").toLowerCase()}` : form;
-  return size || p.kind || "Ask about sizes";
-}
-
 function Rows({ items, thumbs = false }: { items: Product[]; thumbs?: boolean }) {
   const ask = useAsk();
   return (
@@ -59,7 +40,7 @@ function Rows({ items, thumbs = false }: { items: Product[]; thumbs?: boolean })
           <button type="button" onClick={() => ask(p.id)}>
             <span className="rows-text">
               <strong>{thumbs ? (p.full ?? p.name) : p.name}</strong>
-              <span>{detail(p, thumbs)}</span>
+              <span>{packLine(p)}</span>
             </span>
             {thumbs && p.cut && <Cutout name={p.cut} tint={p.tint} alt="" className="rows-cut" />}
             <span className="ask">Ask</span>
@@ -86,18 +67,33 @@ function Names({ items }: { items: Product[] }) {
   );
 }
 
-function Section({ group, items }: { group: Group; items: Product[] }) {
+/** The office for the place they picked, by name, with its number. The same one the inquiry names. */
+function GoesTo({ place, side }: { place?: Island; side: Side }) {
+  return contactsFor(place, side).map((c, i) => (
+    <Fragment key={c.phone}>
+      {i > 0 && " or "}
+      {whole(c.label)}, <a href={tel(c.phone)}>{whole(c.phone)}</a>
+      {c.letters && ` (${whole(c.letters)})`}
+    </Fragment>
+  ));
+}
+
+function Section({ group, items, children }: { group: Group; items: Product[]; children?: ReactNode }) {
   const packs = items.filter((p) => p.cut);
   const names = group.id === "more" ? items : group.id === "dairy" ? items.filter((p) => !p.cut) : [];
   return (
     <section className="grp" aria-labelledby={`g-${group.id}`}>
       <div className="grp-head">
-        <h2 id={`g-${group.id}`}>
+        <h3 id={`g-${group.id}`}>
           <Patch name={group.id} hug>
             {group.title}
           </Patch>
-        </h2>
-        {group.note && <p>{group.note}</p>}
+        </h3>
+        {(group.note || children) && (
+          <p>
+            {group.note} {children}
+          </p>
+        )}
       </div>
       {packs.length > 0 && <Shelf items={packs} />}
       {group.id === "dairy" && names.length > 0 && <p className="grp-also">We also carry two dairy brands. Tap one to ask which items we bring in.</p>}
@@ -107,16 +103,126 @@ function Section({ group, items }: { group: Group; items: Product[] }) {
   );
 }
 
+const ASK_FOR = { form: "Ask how it’s packed:", size: "Ask about sizes:", count: "Ask how many come in a case:" };
+const matches = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
+const short = (text: string, most = 28) => (text.length > most ? `${text.slice(0, most).trimEnd()}…` : text);
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? ""));
+
+/** The line above the rows. It never repeats a whole sentence back. */
+function headline(f: Found): string {
+  if (f.kind === "rival" || f.kind === "sister") return `No “${f.brand}” on this list.`;
+  if (f.kind === "close") return "No exact match. The closest we list:";
+  if (f.kind === "ask") return f.say ?? ASK_FOR[f.askFor ?? "size"];
+  return f.kind === "flavor" && f.say ? f.say : matches(f.items.length);
+}
+/** The brand’s own say, or what else to know about these rows. */
+const aside = (f: Found) => (f.kind === "sister" ? `It’s a Coca-Cola brand, so ask us if we can bring it in. ${f.say}` : f.kind === "flavor" || f.kind === "ask" ? undefined : f.say);
+
+function Results({ found: f, typed, place, onAll }: { found: Found; typed: string; place?: Island; onAll: () => void }) {
+  const ask = useAsk();
+  const wordy = f.sentence || f.subject.length > 40;
+  const askThis = (
+    <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
+      {wordy ? "Ask your question" : `Ask about “${short(f.subject)}”`}
+    </button>
+  );
+
+  if (f.kind === "place") {
+    const one = f.places.length === 1 ? f.places[0] : undefined;
+    return (
+      <div className="none">
+        <h2>{listed(f.places.length === ISLANDS.length ? ["Micronesia"] : f.places.map((p) => p.name))}</h2>
+        <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : "We supply all of these. Pick yours to ask about ordering."}</p>
+        {one ? (
+          <>
+            <p>
+              <GoesTo place={one} side="both" />
+            </p>
+            <p className="btns">
+              <button type="button" className="btn-red" onClick={() => ask(`island:${one.id}`)}>
+                Ask about ordering
+              </button>
+            </p>
+          </>
+        ) : (
+          <ul className="tap">
+            {f.places.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => ask(`island:${p.id}`)}>
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
+  }
+  if (f.items.length + f.ask.length + f.close.length === 0) {
+    return (
+      <div className="none">
+        <h2>{!wordy ? `No match for “${f.subject}”.` : f.say ? "Ask us about that." : "We couldn’t match that wording."}</h2>
+        <p>{f.say ?? (wordy ? "Try a product name, like milk or Sprite, or send us the question as you typed it." : "The list isn’t everything. Ask us and we’ll tell you if we carry it.")}</p>
+        <p className="btns">
+          {askThis}
+          <button type="button" className="btn-line" onClick={onAll}>
+            See the whole list
+          </button>
+        </p>
+        <Spot shape="cheek" />
+      </div>
+    );
+  }
+  const note = aside(f);
+  const more = f.kind !== "ask" && f.ask.length > 0;
+  return (
+    <div className="hits">
+      {note && <p className="hits-say">{note}</p>}
+      {f.kind === "sister" && <div className="btns">{askThis}</div>}
+      {f.items.length > 0 && <Rows items={f.items} thumbs />}
+      {f.close.length > 0 && (
+        <>
+          {f.items.length > 0 && <p className="hits-also">Also close:</p>}
+          <Rows items={f.close} thumbs />
+        </>
+      )}
+      {f.ask.length > 0 && (
+        <>
+          {more && <h2 className="hits-also">{ASK_FOR[f.askFor ?? "size"]}</h2>}
+          <Rows items={f.ask} thumbs />
+        </>
+      )}
+      {f.kind !== "sister" && (
+        <p>
+          {f.kind === "match" || f.kind === "flavor" ? "Don’t see a size or flavor?" : "Not what you need?"}{" "}
+          <button type="button" onClick={() => ask(`find:${typed}`)}>
+            {wordy ? "Ask your question" : `Ask about “${short(f.subject)}”`}
+          </button>
+        </p>
+      )}
+      <p>
+        Questions go to <GoesTo place={(f.places.length === 1 ? f.places[0] : undefined) ?? place} side={sideOf(f)} />.
+      </p>
+    </div>
+  );
+}
+
+const HALVES = [
+  { side: "foremost", id: "foremost", title: "Foremost" },
+  { side: "coke", id: "coca-cola", title: "Coca-Cola" },
+] as const;
+
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
-  const ask = useAsk();
-  const chips = useRef<HTMLDivElement>(null);
+  const { pathname, key: visit, state } = useLocation();
+  const keep = useKeep();
+  const place = usePlace();
   const start = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const fromUrl = params.get("q") ?? "";
   // The box keeps its own text, so the cursor stays put while the address catches up.
   const [q, setQ] = useState(fromUrl);
-  const { key: visit, state } = useLocation();
   const [seen, setSeen] = useState(visit);
   if (seen !== visit) {
     setSeen(visit);
@@ -125,31 +231,18 @@ export function ProductsPage() {
   }
   const typed = q.trim();
   const show = GROUPS.find((g) => g.id === params.get("show"))?.id ?? null;
-  const { items: found, near, say, flavor } = searchProducts(typed, show);
-  const elsewhere = show && typed && found.length === 0 ? searchProducts(typed, null) : null;
-  const short = typed.length > 24 ? `${typed.slice(0, 24)}…` : typed;
-  const place = islandFor(params.get("place"));
+  const found = typed ? searchProducts(typed) : null;
 
-  function drop(...keys: string[]) {
-    const next = new URLSearchParams(window.location.search);
-    keys.forEach((key) => next.delete(key));
-    setParams(next, { replace: true, state: { own: true } });
-  }
-  function set(key: "q" | "show", value: string) {
-    if (key === "q") setQ(value);
+  function change(edit: (next: URLSearchParams) => void) {
     // Read the live address: params can be one render behind when typing or tapping fast.
     const next = new URLSearchParams(window.location.search);
-    if (value) next.set(key, value);
-    else next.delete(key);
+    edit(next);
     setParams(next, { replace: true, state: { own: true } });
   }
-
-  // Keep the chosen filter in view in the sideways row.
-  useEffect(() => {
-    const row = chips.current;
-    const on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (row && on) row.scrollTo({ left: on.offsetLeft - 20 });
-  }, [show]);
+  function set(name: "q" | "show", value: string) {
+    if (name === "q") setQ(value);
+    change((next) => (value ? next.set(name, value) : next.delete(name)));
+  }
 
   // Changing the search or filter from halfway down starts the new list at its top.
   const last = useRef(`${typed}|${show}`);
@@ -157,148 +250,144 @@ export function ProductsPage() {
     const now = `${typed}|${show}`;
     if (last.current === now) return;
     last.current = now;
+    if (window.location.hash) return;
     const top = (start.current?.getBoundingClientRect().top ?? 0) + window.scrollY;
     if (window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
   }, [typed, show]);
 
-  // The bar takes the dark ground while the Coca-Cola half is under it.
+  // Opened straight at /products#coca-cola: go there again once the type is in and the heights are final.
+  useEffect(() => {
+    const kind = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+    const id = window.location.hash.slice(1);
+    if (kind !== "navigate" || !HALVES.some((h) => h.id === id)) return;
+    let moved = false;
+    const stop = () => (moved = true);
+    const go = () => !moved && document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+    const events = ["wheel", "touchstart", "keydown"] as const;
+    events.forEach((name) => window.addEventListener(name, stop, { once: true, passive: true }));
+    go();
+    void document.fonts.ready.then(() => requestAnimationFrame(go));
+    return () => {
+      stop();
+      events.forEach((name) => window.removeEventListener(name, stop));
+    };
+  }, []);
+
+  // The bar turns black as its lower edge meets the Coca-Cola half.
   const [dark, setDark] = useState(false);
   const half = useRef<HTMLDivElement>(null);
-  const listing = !typed;
   useEffect(() => {
-    const el = half.current;
-    if (!el) return;
-    const watch = new IntersectionObserver(([entry]) => setDark(Boolean(entry?.isIntersecting)), { rootMargin: "0px 0px -96% 0px" });
-    watch.observe(el);
+    const look = () => setDark(Boolean(half.current && bar.current && half.current.getBoundingClientRect().top <= bar.current.getBoundingClientRect().bottom));
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
     return () => {
-      watch.disconnect();
-      setDark(false);
+      window.removeEventListener("scroll", look);
+      window.removeEventListener("resize", look);
     };
-  }, [listing, show]);
+  }, [typed, show]);
 
-  const sides = (["foremost", "coke"] as const).map((side) => ({
-    side,
-    groups: GROUPS.filter((g) => g.side === side)
-      .map((group) => ({ group, items: found.filter((p) => p.group === group.id) }))
-      .filter((g) => g.items.length > 0),
-  }));
-
-  const chip = (id: GroupId | null, label: string) => (
-    <button key={label} type="button" aria-pressed={show === id} onClick={() => set("show", id ?? "")}>
-      {label}
-    </button>
-  );
+  const halves = HALVES.map((h) => {
+    const groups = GROUPS.filter((g) => g.side === h.side);
+    return { ...h, groups, shown: groups.filter((g) => !show || g.id === show) };
+  }).filter((h) => h.shown.length > 0);
 
   return (
-    <div className="products" data-searching={typed ? "" : undefined}>
+    <div className="products" data-searching={found ? "" : undefined}>
       <div className="find">
         <h1>What we supply</h1>
         <p>Find a product, tap it, and ask us about it.</p>
       </div>
       <div ref={start} />
-      <div className={dark ? "bar on-dark" : "bar"} data-dark={dark ? "" : undefined}>
-        <div className="find-box">
-          <Search size={22} aria-hidden="true" />
-          <input ref={input} type="search" aria-label="Search products" placeholder="Try milk, Sprite or 5 gal" value={q} onChange={(e) => set("q", e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
-          {q && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => {
-                set("q", "");
-                input.current?.focus();
-              }}
-            >
-              <X size={22} aria-hidden="true" />
-            </button>
+      <div ref={bar} className={dark ? "bar on-dark" : "bar"} data-dark={dark ? "" : undefined}>
+        <div className="bar-in">
+          <div className="find-box">
+            <Search size={22} aria-hidden="true" />
+            <input ref={input} type="search" aria-label="Search products" placeholder="Try milk, Sprite or 5 gal" value={q} onChange={(e) => set("q", e.target.value)} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+            {q && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  set("q", "");
+                  input.current?.focus();
+                }}
+              >
+                <X size={22} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {!found && (
+            <nav className="jump" aria-label="Jump to">
+              {HALVES.map((h) => (
+                <Link key={h.id} to={keep(`${pathname}#${h.id}`)} replace aria-current={(show ? halves[0]?.id === h.id : dark === (h.side === "coke")) ? "true" : undefined}>
+                  {h.title}
+                </Link>
+              ))}
+            </nav>
           )}
-        </div>
-        <div className="chips" ref={chips} role="group" aria-label="Show only">
-          {chip(null, "All")}
-          {GROUPS.map((g) => chip(g.id, g.short))}
         </div>
       </div>
       {place && (
         <p className="for">
           Your questions will say <strong>{place.name}</strong>.{" "}
-          <button type="button" onClick={() => drop("place")}>
+          <button
+            type="button"
+            onClick={() => {
+              pickPlace("");
+              change((next) => next.delete("place"));
+            }}
+          >
             Clear
           </button>
         </p>
       )}
-      <p className="count" role="status">
-        {typed || show ? (found.length === 0 ? "No matches" : say ? `No “${typed}” on this list.` : flavor ? `“${typed}” is only a flavor here:` : near ? `No exact match for “${typed}”. The closest we list:` : `${found.length} ${found.length === 1 ? "match" : "matches"}`) : ""}
+      <p className="count" role="status" data-plain={found && firstOf(found) && found.kind !== "place" ? undefined : ""}>
+        {!found ? "" : found.kind === "place" ? "Places we supply" : firstOf(found) ? headline(found) : "No matches"}
       </p>
-
-      {found.length === 0 && (
-        <div className="none">
-          <h2>No “{typed}” on this list.</h2>
-          {elsewhere && elsewhere.items.length > 0 ? (
-            <>
-              <p>{elsewhere.near ? "There’s something close" : `There ${elsewhere.items.length === 1 ? "is 1 match" : `are ${elsewhere.items.length} matches`}`} in our other lines.</p>
-              <p className="btns">
-                <button type="button" className="btn-red" onClick={() => set("show", "")}>
-                  Search everything
+      {found ? (
+        <Results
+          found={found}
+          typed={typed}
+          place={place}
+          onAll={() => {
+            setQ("");
+            change((next) => ["q", "show"].forEach((name) => next.delete(name)));
+          }}
+        />
+      ) : (
+        halves.map((h) => (
+          <div key={h.id} id={h.id} ref={h.side === "coke" ? half : undefined} className={`side side-${h.side}${h.side === "coke" ? " on-dark" : ""}`}>
+            <div className="side-head">
+              <h2>{h.title}</h2>
+              <div className="chips" role="group" aria-label={`Show only, ${h.title}`}>
+                <button type="button" aria-pressed={!show} onClick={() => set("show", "")}>
+                  All
                 </button>
-              </p>
-            </>
-          ) : (
-            <>
-              <p>The list isn’t everything. Ask us and we’ll tell you if we carry it.</p>
-              <p className="btns">
-                <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
-                  Ask about “{short}”
-                </button>
-                <button
-                  type="button"
-                  className="btn-line"
-                  onClick={() => {
-                    setQ("");
-                    drop("q", "show");
-                  }}
-                >
-                  See the whole list
-                </button>
-              </p>
-            </>
-          )}
-          <Spot shape="cheek" />
-        </div>
-      )}
-
-      {typed
-        ? found.length > 0 && (
-            <div className="hits">
-              {say && <p className="hits-say">{say}</p>}
-              <Rows items={found} thumbs />
-              <p>
-                {near ? "Not what you need?" : "Don’t see a size or flavor?"}{" "}
-                <button type="button" onClick={() => ask(`find:${typed}`)}>
-                  Ask about “{short}”
-                </button>
-              </p>
-              {found.some(isCoke) && (
+                {h.groups.map((g) => (
+                  <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => set("show", g.id)}>
+                    {g.short}
+                  </button>
+                ))}
+              </div>
+              {h.side === "coke" && (
                 <p>
-                  Questions about <Coke /> lines go to Foremost and <Coke /> Guam. They share one number.
+                  Questions about these go to <GoesTo place={place} side="coke" />.
                 </p>
               )}
             </div>
-          )
-        : sides.map(
-            ({ side, groups }) =>
-              groups.length > 0 && (
-                <div key={side} ref={side === "coke" ? half : undefined} id={side === "coke" ? "coca-cola" : "foremost"} className={`side side-${side}${side === "coke" ? " on-dark" : ""}`}>
-                  {side === "coke" && (
-                    <p className="side-note">
-                      <Coke /> lines we supply. Your question goes to Foremost and <Coke /> Guam, who share one number.
-                    </p>
-                  )}
-                  {groups.map(({ group, items }) => (
-                    <Section key={group.id} group={group} items={items} />
-                  ))}
-                </div>
-              ),
-          )}
+            {h.shown.map((group) => (
+              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id)}>
+                {group.id === "water" && (
+                  <>
+                    Dasani, Smartwater and Topo Chico Sabores are under <Link to={keep(`${pathname}#coca-cola`)}>{whole("Coca-Cola")}</Link>.
+                  </>
+                )}
+              </Section>
+            ))}
+          </div>
+        ))
+      )}
     </div>
   );
 }

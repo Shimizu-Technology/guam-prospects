@@ -19,8 +19,11 @@ export interface Product {
   tint?: string;
   /** Takes a double-width place on the shelf. */
   lead?: boolean;
+  /** Other names for this very item. */
   also?: string;
   unsized?: boolean;
+  /** The last record of it is from spring 2025. */
+  older?: boolean;
 }
 
 export const PRODUCTS = rangeJson as Product[];
@@ -37,14 +40,26 @@ export interface Group {
 export const GROUPS: Group[] = [
   { id: "milk", side: "foremost", short: "Milk", title: "Milk", note: "Foremost ultra-pasteurized milk, whole and 1% low-fat." },
   { id: "water", side: "foremost", short: "Water", title: "Water", note: "Quench, Foremost’s purified water." },
-  { id: "coffee", side: "foremost", short: "Coffee", title: "Iced coffee", note: "Foremost Blend in cans, and Super Coffee." },
+  { id: "coffee", side: "foremost", short: "Iced coffee", title: "Iced coffee", note: "Foremost Blend in cans, and Super Coffee." },
   { id: "ice-cream", side: "foremost", short: "Ice cream", title: "Ice cream", note: "Indulgence, Foremost’s premium ice cream. Ask us about tub sizes." },
   { id: "dairy", side: "foremost", short: "Dairy & shakes", title: "Dairy and shakes", note: "Three f’real smoothies and eight f’real milkshakes." },
   { id: "fountain", side: "coke", short: "Fountain", title: "Fountain", note: "Syrup, beverage base, tea concentrate, gas and the dispensers themselves." },
-  { id: "packaged", side: "coke", short: "Cans & bottles", title: "Cans and bottles" },
+  { id: "packaged", side: "coke", short: "Packaged drinks", title: "Packaged drinks" },
   { id: "more", side: "coke", short: "More brands", title: "More brands", note: "Also on our Coca-Cola brand list. Tap a name to ask about sizes." },
 ];
 
 export const isCoke = (p: Product) => GROUPS.find((g) => g.id === p.group)?.side === "coke";
 /** Coca-Cola products, without the dispenser row. */
 export const COKE_LINES = PRODUCTS.filter((p) => isCoke(p) && p.id !== "dispensers");
+
+/** What we say about how it comes: only what a record names, and what to ask when none does. */
+export function packLine(p: Product): string {
+  if (p.id === "dispensers" || p.id === "co2") return p.kind ?? "";
+  if (p.older) return `${p.pack} syrup. Ask if it’s available now`;
+  if (p.kind === "Fountain syrup") return `${p.pack} syrup`;
+  if (p.kind === "Fountain beverage base") return "Beverage base. Ask how it’s packed";
+  if (p.kind === "Tea concentrate") return "Tea concentrate. Ask how it’s packed";
+  if (p.kind === "Packaged drink") return "Ask about container and size";
+  if (p.kind === "Chilled juice") return "Chilled juice. Ask about container and size";
+  return p.pack || "Ask about sizes";
+}

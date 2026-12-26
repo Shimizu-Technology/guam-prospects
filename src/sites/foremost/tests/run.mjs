@@ -1,40 +1,71 @@
 /**
- * Runs every search in searches.json against the product search and the inquiry it leads to.
- *   node src/sites/foremost/tests/run.mjs              check them all
- *   node src/sites/foremost/tests/run.mjs "skim milk"  show what one search gives
+ * Checks the product search and the inquiry it leads to.
+ *   node src/sites/foremost/tests/run.mjs           everything
+ *   node src/sites/foremost/tests/run.mjs --write   keep today's answers in searches.json, after reading them with show.mjs
+ *
+ * 1. From the list: every name, size, container and other name finds its own item, first where only one item fits.
+ * 2. From searches.json: what buyers type, with what the page says and what the message carries.
  */
-import { readFileSync } from "node:fs";
-import { createServer } from "vite";
+import { readFileSync, writeFileSync } from "node:fs";
+import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
 
-const root = new URL("../../../../", import.meta.url).pathname;
-const server = await createServer({ root, configFile: false, appType: "custom", logLevel: "error", server: { middlewareMode: true, watch: null, hmr: false }, optimizeDeps: { noDiscovery: true, include: [] } });
-const { searchProducts } = await server.ssrLoadModule("/src/sites/foremost/find.ts");
-const { sheetFor } = await server.ssrLoadModule("/src/sites/foremost/sheet.ts");
-
-/** What the page says, its first row, and the inquiry a tap on that row (or on "Ask about") starts. */
-function answer(search) {
-  const { items, near, rival, flavor, say } = searchProducts(search, null);
-  const kind = items.length === 0 ? "none" : rival ? "other brand" : flavor ? "flavor" : say ? "not listed" : near ? "close" : "match";
-  const first = items[0]?.id ?? null;
-  const sheet = sheetFor(first ?? `find:${search}`, undefined, search);
-  const about = Object.fromEntries(sheet.about);
-  return { search, kind, count: items.length, first, lookingFor: about["Looking for"] ?? null, question: sheet.question, to: sheet.contact.label };
+const file = new URL("searches.json", import.meta.url);
+const cases = JSON.parse(readFileSync(file, "utf8"));
+if (process.argv.includes("--write")) {
+  writeFileSync(file, `[\n${cases.map(({ search }) => ` ${JSON.stringify(answer(search))}`).join(",\n")}\n]\n`);
+  console.log(`${cases.length} answers written`);
+  await done(0);
 }
 
-const typed = process.argv.slice(2);
-let failed = 0;
-if (typed.length > 0) typed.forEach((search) => console.log(JSON.stringify(answer(search))));
-else {
-  const cases = JSON.parse(readFileSync(new URL("searches.json", import.meta.url), "utf8"));
-  for (const want of cases) {
-    const got = answer(want.search);
-    const wrong = Object.keys(want).filter((key) => want[key] !== got[key]);
-    if (wrong.length > 0) {
-      failed += 1;
-      console.log(`✗ ${want.search}: ${wrong.map((key) => `${key} is ${JSON.stringify(got[key])}, not ${JSON.stringify(want[key])}`).join("; ")}`);
+/* ---------- From the list ---------- */
+const CONTAINER = { Cans: "cans", Bottles: "bottles", "Fountain syrup": "syrup", "Fountain beverage base": "base", "Tea concentrate": "concentrate" };
+const containerOf = (p) => CONTAINER[p.kind] ?? (p.group === "milk" ? "carton" : p.group === "ice-cream" ? "ice cream tub" : /milkshake|smoothie/i.test(p.pack) ? p.pack.toLowerCase() : / can$/.test(p.pack) ? "can" : p.id === "quench-6l" ? "jug" : /bottle/i.test(p.pack) ? "bottle" : "");
+/** Each size printed for it, by itself: "32 fl oz", "946 mL", "5 gal". */
+const sizesOf = (p) => `${p.name} ${p.pack}`.match(/\d+(?:\.\d+)? ?(?:fl oz|oz|mL|L|gal)\b/g) ?? [];
+const made = [];
+const add = (search, p, how) => made.push({ search, id: p.id, how });
+for (const p of PRODUCTS) {
+  const names = [p.name, ...(p.full ? [p.full] : [])];
+  const twin = PRODUCTS.some((o) => o !== p && o.name === p.name);
+  for (const name of names) {
+    const how = twin ? "listed" : "first";
+    add(name, p, how);
+    add(name.toLowerCase().replace(/[^a-z0-9.%+ ]/g, ""), p, how);
+    add(`Do you have ${name}?`, p, how);
+    const box = containerOf(p);
+    if (box) add(`${name} ${box}`, p, "first");
+    if (box) add(`${box} of ${name}`, p, "first");
+    // The older syrups and the two-size ones share a name only with their packaged twin.
+    if (p.pack && !p.unsized) add(`${name} ${p.pack}`, p, "first");
+    for (const size of sizesOf(p)) {
+      add(`${name} ${size}`, p, twin ? "listed" : "first");
+      add(`${size.replace(" fl", "").replace(" ", "")} ${name}`, p, "listed");
     }
   }
-  console.log(`${cases.length - failed} of ${cases.length} searches right`);
+  for (const size of sizesOf(p)) add(size, p, "listed");
+  for (const other of ["uht", "ultra pasteurized", "shelf stable", "purified", "drinking", "lemon lime", "mint chip", "cookies", "peanut butter", "carbonation", "cylinder", "tank", "oj"]) if ((p.also ?? "").includes(other)) add(other, p, "listed");
 }
-await server.close();
-process.exit(failed > 0 ? 1 : 0);
+let failed = 0;
+const seen = new Set();
+const fresh = made.filter(({ search, id }) => !seen.has(`${search}|${id}`) && seen.add(`${search}|${id}`));
+for (const { search, id, how } of fresh) {
+  const f = searchProducts(search);
+  const rows = [...f.items, ...f.ask].map((p) => p.id);
+  const at = rows.indexOf(id);
+  if (how === "first" ? at === 0 : at >= 0) continue;
+  failed += 1;
+  console.log(`✗ ${search}: ${id} is ${at < 0 ? `missing (${f.kind}, ${rows[0] ?? f.close[0]?.id ?? "nothing"})` : `row ${at + 1}, after ${rows[0]}`}`);
+}
+console.log(`${fresh.length - failed} of ${fresh.length} searches made from the list find their own item`);
+
+/* ---------- From buyers ---------- */
+let wrongs = 0;
+for (const want of cases) {
+  const got = answer(want.search);
+  const wrong = Object.keys(want).filter((key) => want[key] !== got[key]);
+  if (wrong.length === 0) continue;
+  wrongs += 1;
+  console.log(`✗ ${want.search}: ${wrong.map((key) => `${key} is ${JSON.stringify(got[key])}, not ${JSON.stringify(want[key])}`).join("; ")}`);
+}
+console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
+await done(failed + wrongs);

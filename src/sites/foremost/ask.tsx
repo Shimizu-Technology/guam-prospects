@@ -1,8 +1,143 @@
-import { useRef } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { AskSheet } from "../../kit/AskSheet";
-import { islandFor } from "./places";
-import { sheetFor, whole } from "./sheet";
+import { Sheet } from "../../kit/AskSheet";
+import { contactsFor, islandFor, ISLANDS, tel, whole } from "./places";
+import { sheetFor, type Sheet as Inquiry } from "./sheet";
+import { pickPlace, usePlace } from "./useAsk";
+
+/** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
+const who = { business: "", reply: "" };
+
+/** One question about one thing. The place decides which office gets it, and the message says so. */
+function Form({ inquiry, onClose }: { inquiry: Inquiry; onClose: () => void }) {
+  const known = usePlace();
+  const [placeId, setPlaceId] = useState(inquiry.place ?? known?.id ?? "");
+  const [text, setText] = useState(inquiry.question);
+  const [business, setBusiness] = useState(who.business);
+  const [reply, setReply] = useState(who.reply);
+  const [preview, setPreview] = useState(false);
+  const shown = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const seen = useRef(false);
+  const picker = useId();
+
+  useEffect(() => {
+    if (!preview) {
+      // Back from the message lands on the button that opened it.
+      if (seen.current) opener.current?.focus();
+      return;
+    }
+    seen.current = true;
+    shown.current?.closest(".kit-panel-body")?.scrollTo(0, 0);
+    shown.current?.focus({ preventScroll: true });
+  }, [preview]);
+
+  const place = islandFor(placeId);
+  const contacts = contactsFor(place, inquiry.side);
+  const about = place ? [...inquiry.about, ["Place", place.name] as const] : inquiry.about;
+  const message = [...about.map(([label, value]) => `${label}: ${value}`), "", text, "", `${business} · ${reply}`].join("\n").trim();
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    Object.assign(who, { business, reply });
+    if (place) pickPlace(place.id);
+    setPreview(true);
+  }
+
+  return (
+    <Sheet title={whole(inquiry.title)} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
+      {preview ? (
+        <div ref={shown} tabIndex={-1} className="sent">
+          <p>
+            <strong>Demo only. Nothing was sent.</strong> This is the message {contacts.length > 1 ? `the Guam and Saipan offices of ${whole(contacts[0]?.label.split(", ")[0] ?? "")}` : whole(contacts[0]?.label ?? "")} would get:
+          </p>
+          <p className="kit-message">{message}</p>
+          <div className="kit-actions">
+            {contacts.map((c) => (
+              <a key={c.phone} className="kit-button" href={tel(c.phone)}>
+                Call {inquiry.side === "coke" ? whole(c.label) : c.office} {whole(c.phone)}
+              </a>
+            ))}
+            <button type="button" className="kit-button" data-quiet="" onClick={() => window.history.back()}>
+              Edit
+            </button>
+            {/* The kit's own way out also takes its step out of the browser's history. */}
+            <button type="button" className="kit-button" data-quiet="" onClick={(e) => e.currentTarget.closest(".kit-panel")?.querySelector<HTMLButtonElement>(".kit-close")?.click()}>
+              Done
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="inquiry">
+          <dl className="kit-rows">
+            {inquiry.about.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{whole(value)}</dd>
+              </div>
+            ))}
+            <div className="inquiry-place">
+              <dt>
+                <label htmlFor={picker}>Your place</label>
+              </dt>
+              <dd>
+                <select
+                  id={picker}
+                  value={placeId}
+                  onChange={(e) => {
+                    setPlaceId(e.target.value);
+                    pickPlace(e.target.value);
+                  }}
+                >
+                  <option value="">Pick your place</option>
+                  {ISLANDS.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.name}
+                    </option>
+                  ))}
+                </select>
+              </dd>
+            </div>
+            <div>
+              <dt>Goes to</dt>
+              <dd aria-live="polite">
+                {contacts.map((c) => (
+                  <span key={c.phone} className="inquiry-to">
+                    {whole(c.label)}
+                    <span>
+                      {whole(c.phone)}
+                      {c.letters && ` (${whole(c.letters)})`}
+                    </span>
+                  </span>
+                ))}
+              </dd>
+            </div>
+          </dl>
+          <label className="kit-field">
+            <span>{inquiry.questionLabel ?? "Your question"}</span>
+            <textarea rows={2} required value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+          <div className="kit-pair">
+            <label className="kit-field">
+              <span>Your business</span>
+              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+            </label>
+            <label className="kit-field">
+              <span>Phone or email for the reply</span>
+              <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply(e.target.value)} />
+            </label>
+          </div>
+          <div className="kit-actions">
+            <button ref={opener} type="submit" className="kit-button">
+              Preview message
+            </button>
+          </div>
+          <p className="kit-demo">Demo only. Nothing is sent.</p>
+        </form>
+      )}
+    </Sheet>
+  );
+}
 
 export function AskHost() {
   const [params, setParams] = useSearchParams();
@@ -10,18 +145,15 @@ export function AskHost() {
   const { state } = useLocation();
   const closing = useRef(false);
   const what = params.get("ask");
-  const sheet = what ? sheetFor(what, islandFor(params.get("place")), params.get("q")?.trim()) : null;
-  if (!sheet) {
+  const inquiry = what ? sheetFor(what, params.get("q")?.trim()) : null;
+  if (!inquiry) {
     closing.current = false;
     return null;
   }
   return (
-    <AskSheet
+    <Form
       key={what}
-      {...sheet}
-      title={whole(sheet.title)}
-      about={sheet.about.map(([label, value]) => [label, whole(value ?? "")])}
-      contact={{ ...sheet.contact, label: whole(sheet.contact.label), phone: sheet.contact.phone && whole(sheet.contact.phone) }}
+      inquiry={inquiry}
       onClose={() => {
         if (closing.current) return;
         closing.current = true;

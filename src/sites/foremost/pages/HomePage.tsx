@@ -1,27 +1,25 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Halves } from "./Halves";
 import { HideMap } from "./HideMap";
 
-const Halves = lazy(() => import("./Halves").then((m) => ({ default: m.Halves })));
-
-let shown = false;
+let opened = false;
 
 /**
- * On a slow phone the opening gets the connection to itself: the products start loading once the
- * type and the cow are in, or as soon as the visitor scrolls. Coming back to this page, they're
- * there at once.
+ * The whole page paints at once. On a slow phone the pictures further down wait until the type and
+ * the cow are in, or until the visitor scrolls, so the opening gets the connection to itself.
  */
 export function HomePage() {
-  const [opened, setOpened] = useState(shown);
+  const [pictures, setPictures] = useState(opened);
   useEffect(() => {
-    if (opened) return;
+    if (pictures) return;
     let timer = 0;
     const next = () => {
-      shown = true;
-      setOpened(true);
+      opened = true;
+      setPictures(true);
     };
     const cow = document.querySelector<HTMLImageElement>(".hide-cow img");
     void Promise.allSettled([document.fonts.ready, cow?.decode()]).then(() => {
-      timer = window.setTimeout(next, 250);
+      timer = window.setTimeout(next, 150);
     });
     const late = window.setTimeout(next, 4000);
     window.addEventListener("scroll", next, { once: true, passive: true });
@@ -30,18 +28,11 @@ export function HomePage() {
       window.clearTimeout(late);
       window.removeEventListener("scroll", next);
     };
-  }, [opened]);
-  const wait = <div className="halves-wait" />;
+  }, [pictures]);
   return (
     <>
       <HideMap />
-      {opened ? (
-        <Suspense fallback={wait}>
-          <Halves />
-        </Suspense>
-      ) : (
-        wait
-      )}
+      <Halves pictures={pictures} />
     </>
   );
 }
