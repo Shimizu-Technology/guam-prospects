@@ -4,6 +4,8 @@ import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
 import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, SAME, SEARCHES } from "./cases";
+import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
+import { refused } from "./refused";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -17,14 +19,14 @@ function check(group: string, what: string, got: string, want: string) {
 
 /** Every way of asking after a search: each line it shows, and the general way in beside them. */
 const asks = (query: string): Subject[] => {
-  const { found, other } = search(query);
-  return [...found.map(({ subject }) => subject), other];
+  const { found, held = [], other } = search(query);
+  return [...[...found, ...held].map(({ subject }) => subject), other];
 };
 const untouched = { route: "either" as Route, business: "Test Kitchen", reply: "chef@example.com" };
 const LABEL = { en: "Question from the website:", ja: "お問い合わせ内容：" };
 const ITEM = { en: "About: ", ja: "お問い合わせ品目：" };
 const CLOSEST = { en: "Closest product line: ", ja: "最も近い品目：" };
-const ROUTE = /Air or sea|By air|By sea|輸送のご希望|^航空便$|^船便$/m;
+const ROUTE = /Air or sea|By air|By sea|ご希望の輸送方法|^航空便$|^船便$/m;
 
 /**
  * Whatever a buyer types is the question, letter for letter, in the draft and in the message. Beside it
@@ -147,6 +149,26 @@ for (const word of new Set(every)) {
     // 醤油・味噌謎 is 醤油 and something unknown, which the page names.
     const { found, exact, also } = search(query);
     check("inside a longer word", `"${query}"`, found.length && exact && !also ? ids(query) : "", "");
+  }
+}
+
+// Every line, every name on its card and everything in its picture, ruled out in every wording.
+refused(check);
+
+// Not a plain search: nothing is shown, and nothing about it is said, until the buyer asks. An ordinary one is answered.
+for (const [frames, items, want] of [
+  [NOT_PLAIN, ["うどん", "タオル", "豆腐", "箸"], false],
+  [NOT_PLAIN_ENGLISH, ["udon", "towels", "soy sauce", "bento boxes"], false],
+  [PLAIN, ["うどん", "タオル", "豆腐", "箸"], true],
+  [PLAIN_ENGLISH, ["udon", "towels", "soy sauce", "bento boxes"], true],
+  [NOT_PLAIN_WHOLE, [""], false],
+  [PLAIN_WHOLE, [""], true],
+] as [string[], string[], boolean][]) {
+  for (const item of items) {
+    for (const frame of frames) {
+      const query = frame.replace("{x}", item);
+      check(want ? "ordinary searches" : "not a plain search", `"${query}"`, String(search(query).found.length > 0), String(want));
+    }
   }
 }
 

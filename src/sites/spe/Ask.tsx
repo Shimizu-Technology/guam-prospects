@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { ask as copy, CONTACT, fill, type Pair } from "./copy";
+import { ask as copy, CONTACT, fill, ui, type Pair } from "./copy";
 import { noFillets } from "./find";
 import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
@@ -114,9 +114,9 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     previewRef.current?.focus({ preventScroll: true });
   }, [preview]);
 
-  // The kit's close button is labelled in English.
-  useEffect(() => {
-    wrap.current?.closest(".kit-panel")?.querySelector(".kit-close")?.setAttribute("aria-label", lang === "ja" ? "閉じる" : "Close");
+  // The kit's close button is labelled in English. Changed before it is first shown.
+  useLayoutEffect(() => {
+    wrap.current?.closest(".kit-panel")?.querySelector(".kit-close")?.setAttribute("aria-label", lang === "ja" ? ui.close.ja : ui.close.en);
   }, [lang]);
 
   const ja = lang === "ja";

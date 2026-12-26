@@ -79,7 +79,8 @@ export function useLanguage() {
     }
     const now = addressNow();
     now.set("lang", next);
-    setParams(now, { replace: true, state: stateNow() });
+    // A step of its own, so Back returns to the language before.
+    setParams(now, { state: stateNow() });
   }
 
   return { lang, setLang };

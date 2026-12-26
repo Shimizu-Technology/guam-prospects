@@ -313,7 +313,7 @@ html:has([data-site="spe"]) {
     transform: rotate(-45deg);
   }
 }
-@media (max-width: 899px) {
+@media (max-width: 759px) {
   .spe-header nav {
     position: absolute;
     top: 100%;
@@ -351,6 +351,31 @@ html:has([data-site="spe"]) {
     font-size: 0.875rem;
   }
 }
+@media (min-width: 760px) {
+  .spe-header {
+    min-height: 60px;
+    gap: 14px;
+  }
+  .spe-name {
+    font-size: 1.125rem;
+  }
+  .spe-header nav {
+    display: flex;
+    gap: 16px;
+    white-space: nowrap;
+  }
+  .spe-header nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 0.9375rem;
+    text-decoration: underline transparent 3px;
+    text-underline-offset: 8px;
+  }
+  .spe-menu-button {
+    display: none;
+  }
+}
 @media (min-width: 900px) {
   .spe-header {
     min-height: 68px;
@@ -360,20 +385,10 @@ html:has([data-site="spe"]) {
     font-size: 1.5rem;
   }
   .spe-header nav {
-    display: flex;
     gap: clamp(14px, 2vw, 26px);
-    white-space: nowrap;
   }
   .spe-header nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
     font-size: 1.0625rem;
-    text-decoration: underline transparent 3px;
-    text-underline-offset: 8px;
-  }
-  .spe-menu-button {
-    display: none;
   }
 }
 .spe-header nav a[aria-current="page"] {
@@ -419,10 +434,10 @@ html:has([data-site="spe"]) {
     white-space: nowrap;
   }
   & > span:first-child {
-    top: calc(-5 * var(--u));
+    top: calc(-2 * var(--u));
   }
   & > span:last-child {
-    top: calc(236 * var(--u));
+    top: calc(227 * var(--u));
     color: #fff;
   }
 }
@@ -486,13 +501,14 @@ html:has([data-site="spe"]) {
 }
 .spe-plane {
   left: calc(112 * var(--u) + var(--spare) * 0.6);
-  top: calc(53 * var(--u));
+  top: calc(56 * var(--u));
   width: calc(256 * var(--u));
 }
+/* Clear of "by sea." all the way in, so a little smaller and lower than the plane would suggest. */
 .spe-ship {
-  left: calc(84 * var(--u) + var(--spare) * 0.6);
-  top: calc(289 * var(--u));
-  width: calc(300 * var(--u));
+  left: calc(104 * var(--u) + var(--spare) * 0.6);
+  top: calc(296 * var(--u) + 5px);
+  width: calc(280 * var(--u));
 }
 .spe-cloud-a {
   right: calc(14 * var(--u));
@@ -726,9 +742,11 @@ html:has([data-site="spe"]) {
 }
 @media (max-width: 359px) {
   /* The comma keeps clear of the tail. */
+  :lang(en) .spe-h1 > span {
+    font-size: calc(54 * var(--u));
+  }
   :lang(en) .spe-h1 > span:first-child {
-    top: calc(-9 * var(--u));
-    font-size: calc(56 * var(--u));
+    top: calc(2 * var(--u));
   }
   :lang(en) .spe-say {
     min-height: 142px;
@@ -1595,7 +1613,7 @@ html:has([data-site="spe"]) {
   margin-top: auto;
   padding-top: 14px;
   font-weight: 700;
-  line-height: 1.75;
+  line-height: 1.4;
   text-decoration: underline var(--sea) 2px;
   text-underline-offset: 4px;
 }

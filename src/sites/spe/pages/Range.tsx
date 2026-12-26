@@ -21,20 +21,24 @@ const GROUPS: [Group, "everything" | "food" | "goods"][] = [
  * late, and a box that waited for it would drop letters or break a half-typed Japanese word. The
  * address waits for a pause, because Safari stops a page that rewrites it about 100 times in 10 seconds.
  */
-function useQuery(inUrl: string, write: (value: string) => void) {
+function useQuery(inUrl: string, write: (value: string) => void, lang: string) {
   const [query, setQuery] = useState(inUrl);
   // Each step the router takes has its own key, so a link back to the plain list is seen even if the last search never reached the page.
   const { key } = useLocation();
-  const sent = useRef({ last: inUrl, waiting: new Set<string>() });
+  const sent = useRef({ last: inUrl, waiting: new Set<string>(), lang });
   useEffect(() => {
-    const { last, waiting } = sent.current;
+    const { last, waiting, lang: before } = sent.current;
+    sent.current.lang = lang;
     if (inUrl === last) waiting.clear();
+    // Back to the other language: what is in the box stays, even if it was typed after the switch.
+    else if (lang !== before) write(last);
     else if (!waiting.has(inUrl)) {
       // Changed from outside, such as the menu's link to the plain list.
       sent.current.last = inUrl;
       setQuery(inUrl);
     }
-  }, [inUrl, key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- write is new on every render
+  }, [inUrl, key, lang]);
   const pause = useRef<number>(undefined);
   useEffect(() => () => window.clearTimeout(pause.current), []);
   /** Put what is in the box in the address now. Leaving the box does this too, so nothing pressed next is a step behind. */
@@ -80,12 +84,16 @@ export function Range() {
     }
     setParams(now, { replace: true, state });
   };
-  const { query, type, settle } = useQuery(params.get("q") ?? kept?.q ?? "", (q) => write({ q }));
+  const { query, type, settle } = useQuery(params.get("q") ?? kept?.q ?? "", (q) => write({ q }), lang);
   const show = params.get("show");
   const group: Group = show === "food" || show === "goods" ? show : "all";
   const typed = query.trim();
   const box = useRef<HTMLTextAreaElement>(null);
-  const result = look(query);
+  /** The search they asked to see the matches of, after the page said it may have misread it. A new search closes it again. */
+  const [shown, setShown] = useState<string>();
+  const read = look(query);
+  const unsure = read.held !== undefined && shown !== typed;
+  const result = read.held && !unsure ? { ...read, found: read.held } : read;
   const everywhere = result.found;
   const found = everywhere.filter(({ line }) => group === "all" || line.group === group);
   /** All of it is on the other side of Food and Supplies. The page says so, and one tap shows it. */
@@ -145,10 +153,18 @@ export function Range() {
         title: group === "food" ? copy.noFood : copy.noGoods,
         body: t(everywhere.length === 1 ? copy.otherOne : copy.otherMany, { n: String(everywhere.length), group: plain(group === "food" ? copy.goods : copy.food) }),
       };
+    if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
     if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.emptyBody) };
     return { title: copy.emptyTitle, body: t(copy.emptyBody) };
+  }
+
+  const count = useRef<HTMLParagraphElement>(null);
+  /** The button goes once it is pressed, so the reader is taken to what it brought. */
+  function reveal() {
+    setShown(typed);
+    count.current?.focus();
   }
 
   function everything() {
@@ -224,7 +240,7 @@ export function Range() {
               </button>
             ))}
           </div>
-          <p className="spe-count" role="status">
+          <p ref={count} tabIndex={-1} className="spe-count" role="status">
             {status()}
           </p>
         </div>
@@ -238,7 +254,7 @@ export function Range() {
           </>
         ) : (
           <div className="spe-empty">
-            {result.topic === "place" ? (
+            {result.topic === "place" && !unsure ? (
               <>
                 <h2>{t(copy.placeTitle)}</h2>
                 <dl>
@@ -267,13 +283,13 @@ export function Range() {
               <button type="button" className="spe-button" onClick={() => ask(result.other)}>
                 {t(copy.emptyAsk)}
               </button>
-              {result.topic === "place" && (
+              {result.topic === "place" && !unsure && (
                 <SiteLink to="contact" className="spe-link">
                   {t(copy.placeLink)}
                 </SiteLink>
               )}
-              <button type="button" className="spe-link" onClick={elsewhere ? () => filter("all") : everything}>
-                {t(elsewhere ? copy.showAll : copy.emptyBack)}
+              <button type="button" className="spe-link" onClick={unsure ? reveal : elsewhere ? () => filter("all") : everything}>
+                {t(unsure ? copy.unsureShow : elsewhere ? copy.showAll : copy.emptyBack)}
               </button>
             </div>
           </div>

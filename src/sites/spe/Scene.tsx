@@ -39,17 +39,23 @@ export function Scene() {
 
   /** Where the shelf stood when a line was tapped. On a short phone the drawing then gets smaller, and the shelf must not jump from under the finger. */
   const stood = useRef<number>(undefined);
+  const [turn, setTurn] = useState(0);
   function pick(id: GoodsId) {
     stood.current = shelf.current?.getBoundingClientRect().top;
-    setPicked(id);
-    setTrip((n) => n + 1);
+    // The picked line again takes the pick back, and the page is as it was at first.
+    if (id === picked) setPicked(null);
+    else {
+      setPicked(id);
+      setTrip((n) => n + 1);
+    }
+    setTurn((n) => n + 1);
   }
   useLayoutEffect(() => {
-    if (!trip) return;
+    if (!turn) return;
     const now = shelf.current?.getBoundingClientRect().top;
     if (now !== undefined && stood.current !== undefined && Math.abs(now - stood.current) > 1) window.scrollBy({ top: now - stood.current, behavior: "instant" });
     show();
-  }, [trip]);
+  }, [turn]);
 
   /** Scrolled down to the shelf, the reader would miss the trip. Bring back as much of it as fits above the shelf. */
   function show() {

@@ -48,7 +48,7 @@ export const home = {
   harmon: p("Harmon, Guam", "グアム・ハーモン"),
   scene: p(
     "A drawing in two halves. Above the horizon a cargo plane, cut open to show its load. Below it a ship, cut open the same way. Tokyo stands at one end and the S.P.E. GUAM warehouse in Harmon at the other.",
-    "水平線で上下に分かれた絵。上には積荷が見える貨物機、下には積荷が見える貨物船。左に東京、右にグアム・ハーモンの S.P.E. GUAM の倉庫が描かれています。",
+    "水平線を境に上下に分かれたイラスト。上に貨物機、下に貨物船があり、どちらも断面から積み荷が見えます。左に東京、右にグアム・ハーモンの S.P.E. GUAM の倉庫があります。",
   ),
   pick: p("What do you need from Japan?", "どのような|日本食材を|お探しですか？"),
   pickNote: p("Our Tokyo parent exports these. Pick one.", "東京の親会社が|輸出している品目です。|品目をお選びください。"),
@@ -61,7 +61,7 @@ export const home = {
   askOther: p("General question", "その他のお問い合わせ"),
 
   shelfTitle: p("See it on the shelf.\nAsk about buying wholesale.", "店頭で実物を|ご確認ください。"),
-  shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "タムニングの |TOKYO MART|（東京マート）は、|当社が運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|見つかりましたら、|卸売での|ご購入について、|ハーモンの|当社倉庫へ|お問い合わせください。"),
+  shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "タムニングの |TOKYO MART|（東京マート）は、|当社が運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|見つかりましたら、|卸売での|仕入れについて、|ハーモンの|当社倉庫へ|お問い合わせください。"),
   shelfLink: p("About Tokyo Mart", "TOKYO MART について"),
 
   past: p("In the early days: two air shipments a week and one ship a month.", "当初は、|航空便が週2便、|船便が月1便でした。"),
@@ -91,13 +91,17 @@ export const range = {
   one: p("1 product group", "表示中の品目：|1件"),
   many: p("{n} product groups", "表示中の品目：|{n}件"),
   /** Any word left over. */
-  oneClose: p("This comes closest. Your question goes as you typed it.", "最も近い品目を|表示しています。|ご入力内容のまま、|お問い合わせいただけます。"),
-  close: p("These come closest. Your question goes as you typed it.", "最も近い品目を|表示しています。|ご入力内容のまま、|お問い合わせいただけます。"),
+  oneClose: p("This comes closest. Your question goes as you typed it.", "最も近い品目を|表示しております。|ご入力内容のまま、|お問い合わせいただけます。"),
+  close: p("These come closest. Your question goes as you typed it.", "最も近い品目を|表示しております。|ご入力内容のまま、|お問い合わせいただけます。"),
   /** The one instruction for the whole shelf. */
   pickOne: p("Pick a line and ask what we can supply on Guam.", "グアムでの|取り扱いについては、|品目を選んで|お問い合わせください。"),
   cantTell: p("We can’t tell from here. Ask us.", "このサイトでは|確認できません。|お問い合わせください。"),
+  /** Words that aren't plain searching or ordering, so it may mean the opposite of what it matched. No line is named or counted. */
+  unsure: p("We may have read that wrong, so we haven’t guessed.", "ご入力内容を|読み違えている|可能性があります。"),
+  unsureBody: p("Ask us, and your words go in the message.", "そのため、|品目は|表示しておりません。|ご入力内容のまま、|お問い合わせいただけます。"),
+  unsureShow: p("Show what we matched", "該当しそうな品目を|表示する"),
   /** Before the parts of a longer order that nothing here answers to. */
-  also: p("Also in your question:", "そのほかの|ご入力内容："),
+  also: p("Also in your question:", "あわせて|ご入力いただいた|内容："),
   alcoholTitle: p("Alcoholic drinks aren’t shown here.", "酒類は|掲載しておりません。"),
   alcoholBody: p("Ask S.P.E. (Guam) Inc. about them.", "S.P.E. (Guam) Inc. へ|お問い合わせください。"),
   tradeTitle: p("Ask about buying wholesale.", "卸売について|お問い合わせください。"),
@@ -148,7 +152,7 @@ export const opening = {
   title: p("Opening a restaurant?", "日本食レストランを|開業される方へ"),
   lead: p("The S.P.E. group helps new Japanese restaurants, mainly in Guam and Saipan, get the fixtures and equipment they need to open.", "S.P.E. グループでは、|グアム・サイパンを|中心に、|日本食レストランなどの|新規開店に|必要な|什器・備品の|手配を|お手伝いします。"),
   ask: p("Tell us about your restaurant", "開業について|お問い合わせ"),
-  drawing: p("A small Japanese restaurant with its front wall removed, showing the kitchen on one side and the counter on the other", "正面の壁を外して、厨房とカウンターが見える小さな日本食レストランの絵"),
+  drawing: p("A small Japanese restaurant with its front wall removed, showing the kitchen on one side and the counter on the other", "正面の壁を外して、厨房とカウンターが見える小さな日本食レストランのイラスト"),
   equipTitle: p("For the kitchen and the counter", "厨房機器・|容器など"),
   equipBody: p("Our Tokyo parent, Sun Pacific Enterprise, exports these alongside the food. Ask what we can bring in for you.", "東京の親会社、|サン・パシフィック・|エンタープライズが、|食品とともに|輸出している|品目です。|グアムで|手配できる品目については、|当社に|お問い合わせください。"),
   elseTitle: p("Need something else?", "ほかの品目も|ご相談ください。"),
@@ -169,7 +173,7 @@ export const contact = {
   lead: p("Call us, or write your question here.", "卸売については、|お電話または|フォームで|お問い合わせください。"),
   write: p("Ask our Harmon warehouse", "お問い合わせフォームを|開く"),
   wholesale: p("Wholesale", "卸売"),
-  wholesaleFor: p("For hotels, restaurants and supermarkets", "ホテル・レストラン・|スーパー向け"),
+  wholesaleFor: p("For hotels, restaurants and supermarkets", "ホテル・レストラン・|スーパーマーケット向け"),
   retail: p("Tokyo Mart, our store", "TOKYO MART|（東京マート）"),
   retailFor: p("For groceries off the shelf", "店頭でのお買い物"),
   phone: p("Phone", "電話"),
@@ -241,7 +245,7 @@ export const ask = {
   needQuestion: p("Write your question.", "お問い合わせ内容を|ご入力ください。"),
   needBusiness: p("Enter your business name.", "貴社名または店名を|ご入力ください。"),
   needReply: p("Enter a phone number or an email so we can reply.", "電話番号または|メールアドレスを|ご入力ください。"),
-  checkReply: p("Check the phone number or email, so we can reply.", "電話番号または|メールアドレスを|ご確認ください。"),
+  checkReply: p("Check the phone number or email, so we can reply.", "電話番号または|メールアドレスの|形式を|ご確認ください。"),
   business: p("Your business", "貴社名・店名"),
   reply: p("Phone or email for the reply", "ご連絡先|（電話・メール）"),
   preview: p("Preview message", "内容を確認する"),

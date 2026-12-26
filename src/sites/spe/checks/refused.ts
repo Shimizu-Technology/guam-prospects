@@ -41,6 +41,7 @@ export function refused(check: (group: string, what: string, got: string, want: 
         const allowed = new Set([...ids(x), ...ids(y)]);
         const inRomaji = latin && latin.length > 3 && ids(latin).length ? ROMAJI.map((frame) => [frame, latin] as const) : [];
         for (const [frame, no] of [...(lang === "en" ? ENGLISH : JAPANESE).map((text) => [text, w] as const), ...inRomaji]) {
+          if (frame.includes("{w}less") && !/^[a-z ]+$/i.test(no)) continue;
           const query = frame.replace("{w}", no).replace("{x}", x).replace("{y}", y);
           const { found, other: rest } = search(query);
           const bad = found.filter(({ line, subject }) => {
