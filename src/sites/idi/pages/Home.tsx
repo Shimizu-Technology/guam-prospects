@@ -8,6 +8,7 @@ import { Desks, Holidays, PickupLead } from "../Hours";
 import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, type Sheet } from "../data";
 import { Page, Surface } from "../parts";
 import { Sticker } from "../peel/Sticker";
+import { loadSearch } from "../search";
 import { Stage } from "../Stage";
 
 const croissant = sheetById("lechef") as Sheet;
@@ -76,7 +77,7 @@ export function HomePage() {
           >
             <label htmlFor="bake-find">Find an item</label>
             <div>
-              <FindBox id="bake-find" value={word} onText={setWord} onBlur={() => window.history.replaceState({ ...window.history.state, find: word }, "")} onEnter={(box) => box.form?.requestSubmit()} />
+              <FindBox onFocus={() => void loadSearch()} id="bake-find" value={word} onText={setWord} onBlur={() => window.history.replaceState({ ...window.history.state, find: word }, "")} onEnter={(box) => box.form?.requestSubmit()} />
               <button type="submit" className="press">
                 Find it
               </button>

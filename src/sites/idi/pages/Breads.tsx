@@ -4,10 +4,11 @@ import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, changed, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
-import { find, type Found, type Help } from "../find";
+import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
 import { DesksFor } from "../Hours";
 import { Page, Strip } from "../parts";
+import { loadSearch, ready, type Find } from "../search";
 import { Sticker } from "../peel/Sticker";
 
 const lechef = sheetById("lechef") as Sheet;
@@ -189,7 +190,15 @@ export function BreadsPage() {
   const ask = useAsk();
   const [params] = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
-  const found = useMemo(() => (query.trim() ? find(query) : null), [query]);
+  const [find, setFind] = useState<Find | null>(ready);
+  useEffect(() => {
+    let here = true;
+    void loadSearch().then((loaded) => here && setFind(() => loaded));
+    return () => {
+      here = false;
+    };
+  }, []);
+  const found = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
   /** The search whose matches they asked to see. Any other search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
   /** Halfway through a word, the list stays as it was rather than closing and opening on every letter. */
@@ -274,7 +283,7 @@ export function BreadsPage() {
           )}
         </div>
       </div>
-      {!found && (
+      {!query.trim() && (
         <nav className="jump" aria-label="Groups of breads and pastries">
           <ul>
             {BREAD_GROUPS.map((g) => (
@@ -297,7 +306,7 @@ export function BreadsPage() {
           <Unsure found={found} open={open} show={show} />
         ) : found ? (
           <Results found={found.unsure ? { ...found, unsure: undefined } : found} open={open} />
-        ) : (
+        ) : query.trim() ? null : (
           BREAD_GROUPS.map((g) => {
             const breads = BREADS.filter((b) => b.group === g);
             return (
