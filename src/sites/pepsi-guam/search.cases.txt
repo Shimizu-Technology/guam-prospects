@@ -1,8 +1,8 @@
 // What was typed | the rows | the message. See search.check.mjs.
 // "=" a match, "~" a closest match, "//" before what is only close, "?" with "We can't tell from here. Ask us."
-// "typed" is their own words as the message. "typed+" is their own words, then "Can you help with this?"
+// "typed" is their own words as the message, exactly.
 pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-pepsi cola | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
+pepsi cola | = pepsi-20oz pepsi-cans pepsi-bib | typed
 pepis | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
 pespi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
 pepsii | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
@@ -11,63 +11,63 @@ pepsi bottles | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost u
 pepsi 12oz cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
 pepsi 12-ounce cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
 pepsi 20 oz | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-pepsi 24 | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
+pepsi 24 | = pepsi-20oz pepsi-cans | typed
 pepsi syrup | = pepsi-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
 pepsi 5 gallon bib | = pepsi-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
 pepsi 5gal bag in box | = pepsi-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-pepsi 3 gallon BIB | ~ pepsi-bib | typed+
-pepsi 1 gallon syrup | ~ pepsi-bib | typed+
-pepsi 12 pack | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-12-packs | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
-2 liter pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-pepsi zero | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-pepsi price | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+pepsi 3 gallon BIB | ~ pepsi-bib | typed
+pepsi 1 gallon syrup | ~ pepsi-bib | typed
+pepsi 12 pack | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+12-packs | ~ diet-dr-pepper-cans | typed
+2 liter pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+pepsi zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+pepsi price | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 how much is pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
-dr pepper cans price | ~ dr-pepper-cans diet-dr-pepper-cans | typed+
-do you have pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-i need co2 | = co2 | Do you have CO2 for fountain systems now? If so, how do you supply it, and what would it cost us?
-pepsi and dr pepper | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
-mug and pepsi | = mug-bib pepsi-20oz pepsi-cans pepsi-bib | typed+
-pepsi, dr pepper, 7up | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib 7up-cans 7up-fountain | typed+
-coke and sprite | ~ pepsi-20oz pepsi-cans pepsi-bib 7up-cans lemon-lime-base 7up-fountain | typed+
-dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
-dr. pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
-drpepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
-drpeper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
-dr peper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
-dr peeper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
-dr pepper zero | ~ diet-dr-pepper-cans ? | typed+
+dr pepper cans price | ~ dr-pepper-cans // diet-dr-pepper-cans | typed
+do you have pepsi | = pepsi-20oz pepsi-cans pepsi-bib | typed
+i need co2 | = co2 | typed
+pepsi and dr pepper | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | typed
+mug and pepsi | = mug-bib pepsi-20oz pepsi-cans pepsi-bib | typed
+pepsi, dr pepper, 7up | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans 7up-fountain // diet-dr-pepper-cans | typed
+coke and sprite | nothing // pepsi-20oz pepsi-cans pepsi-bib 7up-cans lemon-lime-base 7up-fountain | typed
+dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
+dr. pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
+drpepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
+drpeper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
+dr peper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
+dr peeper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
+dr pepper zero | nothing // diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base ? | typed
 diet dr pepper | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
-dr pepper bottles | = dr-pepper-20oz | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
+dr pepper bottles | = dr-pepper-20oz | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
 mug | = mug-bib | What would a 5-gallon bag-in-box of Mug Root Beer syrup cost us, and do you have it now?
-mug rootbeer | = mug-bib | What would a 5-gallon bag-in-box of Mug Root Beer syrup cost us, and do you have it now?
-mug cans | ~ mug-bib | typed+
-mug 3 gal bib | ~ mug-bib | typed+
+mug rootbeer | = mug-bib | typed
+mug cans | ~ mug-bib | typed
+mug 3 gal bib | ~ mug-bib | typed
 mug root beer syrup | = mug-bib | What would a 5-gallon bag-in-box of Mug Root Beer syrup cost us, and do you have it now?
 a&w | = aw-root-beer-20oz aw-root-beer-cans | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
 a & w | = aw-root-beer-20oz aw-root-beer-cans | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
-a&w syrup | ~ aw-root-beer-20oz aw-root-beer-cans | typed+
+a&w syrup | ~ aw-root-beer-20oz aw-root-beer-cans | typed
 root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
 root beers | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
-root ber | = aw-root-beer-20oz aw-root-beer-cans mug-bib | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
-rut beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
-mountain dew | = dew-cans baja-blast dew-bib | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
-mtn dew | = dew-cans baja-blast dew-bib | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
-mountian dew | = dew-cans baja-blast dew-bib | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
-mtn due | = dew-cans baja-blast dew-bib | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
-mountain dew 20 oz | ~ dew-cans baja-blast dew-bib | typed+
-mountain dew 3 gallon bib | ~ dew-bib | typed+
-diet mtn dew | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
+root ber | = aw-root-beer-20oz aw-root-beer-cans mug-bib | typed
+rut beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib | typed
+mountain dew | = dew-cans dew-bib // baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
+mtn dew | = dew-cans dew-bib // baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
+mountian dew | = dew-cans dew-bib // baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
+mtn due | = dew-cans dew-bib // baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 cost us?
+mountain dew 20 oz | ~ dew-cans dew-bib // baja-blast | typed
+mountain dew 3 gallon bib | ~ dew-bib | typed
+diet mtn dew | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
 7up | = 7up-cans 7up-fountain | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
 7-up | = 7up-cans 7up-fountain | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
 seven up | = 7up-cans 7up-fountain | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
-7up 20 oz | = 7up-20oz // 7up-cans | Do you have 7UP now? If so, what would it cost us?
-7UP five-gallon BIB | ~ 7up-cans 7up-fountain | typed+
-diet 7up | ~ orange-lemon-lime-base // sugar-free-cola-base diet-dr-pepper-cans ? | typed+
+7up 20 oz | = 7up-20oz // 7up-cans | Do you have 7UP 20 oz bottles now? If so, what would they cost us?
+7UP five-gallon BIB | ~ 7up-cans 7up-fountain | typed
+diet 7up | nothing // orange-lemon-lime-base sugar-free-cola-base diet-dr-pepper-cans ? | typed
 crush | = orange-crush-cans strawberry-crush-cans | Do you have Orange Crush 12 oz cans now? If so, what would 24 cost us?
 orange crush | = orange-crush-cans | Do you have Orange Crush 12 oz cans now? If so, what would 24 cost us?
 strawberry crush | = strawberry-crush-cans | Do you have Strawberry Crush 12 oz cans now? If so, what would 24 cost us?
-crushed ice | ~ ice | typed+
+crushed ice | ~ ice | typed
 hawaiian punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and do you have them now?
 hawaiin punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and do you have them now?
 hawaian punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and do you have them now?
@@ -76,8 +76,8 @@ gatoraide | = gatorade gatorade-2025 | Which flavors of Gatorade do you have now
 gatoraid | = gatorade gatorade-2025 | Which flavors of Gatorade do you have now, in which sizes, and what would they cost us?
 gaterade | = gatorade gatorade-2025 | Which flavors of Gatorade do you have now, in which sizes, and what would they cost us?
 gatorade zero | = gatorade-zero | Do you have Gatorade Zero now? If so, which sizes does it come in, and what would it cost us?
-gatorade zero fruit punch | ~ gatorade-zero | typed+
-gatorade zero cool blue | ~ gatorade-zero | typed+
+gatorade zero fruit punch | ~ gatorade-zero | typed
+gatorade zero cool blue | ~ gatorade-zero | typed
 gatorade cool blue | = gatorade-cool-blue | Do you have Gatorade Cool Blue now? If so, which sizes does it come in, and what would it cost us?
 cool blue | = gatorade-cool-blue | Do you have Gatorade Cool Blue now? If so, which sizes does it come in, and what would it cost us?
 glacier freeze | = gatorade-frost-glacier-freeze | Do you have Gatorade Frost Glacier Freeze now? If so, which sizes does it come in, and what would it cost us?
@@ -85,315 +85,315 @@ glacier cherry | = gatorade-frost-glacier-cherry | Do you have Gatorade Frost Gl
 gatorade cherry | = gatorade-frost-glacier-cherry gatorade-fierce-blue-cherry | Do you have Gatorade Frost Glacier Cherry now? If so, which sizes does it come in, and what would it cost us?
 fierce blue cherry | = gatorade-fierce-blue-cherry | Do you have Gatorade Fierce Blue Cherry now? If so, which sizes does it come in, and what would it cost us?
 strawberry watermelon | = gatorade-strawberry-watermelon | Do you have Gatorade Strawberry Watermelon now? If so, which sizes does it come in, and what would it cost us?
-gatorade purple | ~ gatorade gatorade-2025 | typed+
-gatorade grape | ~ gatorade gatorade-2025 | typed+
-grape gatorade | ~ gatorade gatorade-2025 | typed+
-gatorade 20 oz bottles | ~ gatorade gatorade-2025 | typed+
-gatorade 32 oz | ~ gatorade gatorade-2025 | typed+
-gatorade fruit punch syrup | ~ gatorade-bib // gatorade | typed+
-gatorade price | ~ gatorade gatorade-2025 | typed+
+gatorade purple | ~ gatorade gatorade-2025 | typed
+gatorade grape | ~ gatorade gatorade-2025 | typed
+grape gatorade | ~ gatorade gatorade-2025 | typed
+gatorade 20 oz bottles | ~ gatorade gatorade-2025 | typed
+gatorade 32 oz | ~ gatorade gatorade-2025 | typed
+gatorade fruit punch syrup | ~ gatorade-bib // gatorade | typed
+gatorade price | ~ gatorade gatorade-2025 | typed
 gatorade g2 | = g2 // gatorade | Do you have Gatorade G2 Fruit Punch now? If so, which sizes does it come in, and what would it cost us?
 rain berry | = rain-berry // gatorade | Do you have Gatorade Frost Rain Berry now? If so, which sizes does it come in, and what would it cost us?
 lipton brisk | = brisk-lemon-cans brisk-raspberry | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
-brisk tea | = brisk-lemon-cans brisk-raspberry | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
+brisk tea | = brisk-lemon-cans brisk-raspberry | typed
 brisk lemon | = brisk-lemon-cans | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
 raspberry | = brisk-raspberry | Do you have Lipton Brisk Raspberry Tea now? If so, how is it packed, and what would it cost us?
 brisk raspberry | = brisk-raspberry | Do you have Lipton Brisk Raspberry Tea now? If so, how is it packed, and what would it cost us?
-brisk raspberry bottles | ~ brisk-raspberry | typed+
+brisk raspberry bottles | ~ brisk-raspberry | typed
 tropicana | = tropicana-punch | Do you have Tropicana Fruit Punch now? If so, how is it packed, and what would it cost us?
 tropicanna | = tropicana-punch | Do you have Tropicana Fruit Punch now? If so, how is it packed, and what would it cost us?
-tropicana cans | ~ tropicana-punch | typed+
+tropicana cans | ~ tropicana-punch | typed
 baja blast | = baja-blast | Do you have Mountain Dew Baja Blast now? If so, how is it packed, and what would it cost us?
-baja blast cans | ~ baja-blast | typed+
-baja blast syrup | ~ baja-blast | typed+
+baja blast cans | ~ baja-blast | typed
+baja blast syrup | ~ baja-blast | typed
 chamorro punch | = chamorro-punch | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
 CHamoru punch | = chamorro-punch | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
 chammoro | = chamorro-punch chamorro-cha | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
-chamorro punch syrup | ~ chamorro-punch-base // chamorro-punch | typed+
+chamorro punch syrup | ~ chamorro-punch-base // chamorro-punch | typed
 chamorro cha | = chamorro-cha | Do you have Chamorro Cha Lemon Tea now? If so, which sizes does it come in, and what would it cost us?
 chamorro tea | = chamorro-cha | Do you have Chamorro Cha Lemon Tea now? If so, which sizes does it come in, and what would it cost us?
-chamorro cha 12 oz cans | ~ chamorro-cha | typed+
+chamorro cha 12 oz cans | ~ chamorro-cha | typed
 hanom | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and what would it cost us?
 hånom | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and what would it cost us?
-hanom 500 ml | ~ hanom-water | typed+
-ice | = ice | Do you have packaged ice now? If so, which sizes does it come in, and what would it cost us?
+hanom 500 ml | ~ hanom-water | typed
+ice | = ice | Do you have packaged ice now? If so, which bag sizes does it come in, and what would it cost us?
 CO₂ | = co2 | Do you have CO2 for fountain systems now? If so, how do you supply it, and what would it cost us?
 c02 | = co2 | Do you have CO2 for fountain systems now? If so, how do you supply it, and what would it cost us?
 co2 | = co2 | Do you have CO2 for fountain systems now? If so, how do you supply it, and what would it cost us?
 20lb co2 | = co2-20lb // co2 | Do you have CO2, 20 lb now? If so, how do you supply it, and what would it cost us?
-co2 cylinders | ~ co2 | typed+
-lemon-lime | = 7up-cans lemon-lime-base orange-lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
-lemon lime | = 7up-cans lemon-lime-base orange-lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
+co2 cylinders | ~ co2 | typed
+lemon-lime | = 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base | typed
+lemon lime | = 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base | typed
 lemonade | = lemonade-base | Do you have the yellow lemonade base now? If so, how is it packed, and what would it cost us?
-tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
-soda water | nothing | typed+
-club soda | nothing | typed+
-seltzer | nothing | typed+
-minute made | ~ lemonade-base | typed+
-minute maid | ~ lemonade-base | typed+
+tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+soda water | nothing | typed
+club soda | nothing | typed
+seltzer | nothing | typed
+minute made | nothing // lemonade-base | typed
+minute maid | nothing // lemonade-base | typed
 syrup | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
 sirop | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
 bib | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
 bag in box | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
 5 gallon | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-bagged syrup | nothing | typed+
-diet syrup | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed+
-bang | nothing | typed+
+bagged syrup | nothing | typed
+diet syrup | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed
+bang | nothing | typed
 cans | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
-cases | nothing | typed+
-boxes | nothing | typed+
-local | = chamorro-punch chamorro-cha hanom-water ice | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
-guam | = chamorro-punch ice | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
-diet pepsi | = diet-pepsi // sugar-free-cola-base diet-dr-pepper-cans | Do you have Diet Pepsi now? If so, what would it cost us?
-diet pepsi 5 gallon | = diet-pepsi // sugar-free-cola-base diet-dr-pepper-cans | Do you have Diet Pepsi now? If so, what would it cost us?
-diet pepsi cans | ~ diet-pepsi // sugar-free-cola-base diet-dr-pepper-cans | typed+
-diet pepsi free | = pepsi-free-diet // sugar-free-cola-base diet-dr-pepper-cans | Do you have Pepsi Free, Diet now? If so, what would it cost us?
-wild cherry pepsi | = wild-cherry // pepsi-bib | Do you have Wild Cherry Pepsi now? If so, what would it cost us?
-code red | = code-red // dew-bib dew-cans | Do you have Mountain Dew Code Red now? If so, what would it cost us?
-pepsi free | = pepsi-free | Do you have Pepsi Free now? If so, what would it cost us?
-coke | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-coca-cola | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-coke 20oz | ~ pepsi-20oz | typed+
-coke syrup | ~ pepsi-bib | typed+
-diet coke | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-coke zero | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-cherry coke | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib | typed+
-vanilla coke | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-sprite | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
-sprite cans | ~ 7up-cans | typed+
-fanta | ~ orange-crush-cans | typed+
-fresca | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
-mello yello | ~ dew-cans dew-bib | typed+
-barqs | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib | typed+
-powerade | ~ gatorade | typed+
-bodyarmor | ~ gatorade | typed+
-vitaminwater | ~ hanom-water | typed+
-dasani | ~ hanom-water | typed+
-smartwater | ~ hanom-water | typed+
-hi-c | ~ hawaiian-punch-cans tropicana-punch | typed+
-fuze | ~ brisk-lemon-cans brisk-raspberry | typed+
-gold peak | ~ brisk-lemon-cans brisk-raspberry | typed+
-diet barqs | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-barqs zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-minute maid zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-diet minute maid | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-fuze zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-diet gold peak | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-diet mello yello | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-diet hi-c | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-spritz | nothing | typed+
-bark | nothing | typed+
-fuse | nothing | typed+
-ice machine | call | typed+
-coffee machine | call | typed+
-vending machine | call | typed+
-machine | call | typed+
-dispenser | call | typed+
-soda gun | nothing | typed+
-bar gun | nothing | typed+
+cases | nothing | typed
+boxes | nothing | typed
+local | = chamorro-punch chamorro-cha sealed-water ice sealed-tea sealed-soda | typed
+guam | nothing | typed
+diet pepsi | = diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans | Do you have Diet Pepsi in 3-gallon bag-in-box now? If so, what would it cost us?
+diet pepsi 5 gallon | = diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans | Do you have Diet Pepsi in 5-gallon bag-in-box now? If so, what would it cost us?
+diet pepsi cans | ~ diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans | typed
+diet pepsi free | = pepsi-free-diet // sugar-free-cola-base diet-dr-pepper-cans | Do you have Pepsi Free, Diet 12 oz cans now? If so, what would they cost us?
+wild cherry pepsi | = wild-cherry // pepsi-bib | Do you have Wild Cherry Pepsi in 3-gallon bag-in-box now? If so, what would it cost us?
+code red | = code-red // dew-bib dew-cans | Do you have Mountain Dew Code Red in 3-gallon bag-in-box now? If so, what would it cost us?
+pepsi free | = pepsi-free | Do you have Pepsi Free 12 oz cans now? If so, what would they cost us?
+coke | nothing // pepsi-20oz pepsi-cans pepsi-bib | typed
+coca-cola | nothing // pepsi-20oz pepsi-cans pepsi-bib | typed
+coke 20oz | nothing // pepsi-20oz | typed
+coke syrup | nothing // pepsi-bib | typed
+diet coke | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+coke zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+cherry coke | nothing // dr-pepper-20oz dr-pepper-cans dr-pepper-bib | typed
+vanilla coke | nothing // pepsi-20oz pepsi-cans pepsi-bib | typed
+sprite | nothing // 7up-cans lemon-lime-base 7up-fountain | typed
+sprite cans | nothing // 7up-cans | typed
+fanta | nothing // orange-crush-cans | typed
+fresca | nothing // 7up-cans lemon-lime-base 7up-fountain | typed
+mello yello | nothing // dew-cans dew-bib | typed
+barqs | nothing // aw-root-beer-20oz aw-root-beer-cans mug-bib | typed
+powerade | nothing // gatorade | typed
+bodyarmor | nothing // gatorade | typed
+vitaminwater | nothing // sealed-water | typed
+dasani | nothing // sealed-water | typed
+smartwater | nothing // sealed-water | typed
+hi-c | nothing // hawaiian-punch-cans tropicana-punch | typed
+fuze | nothing // brisk-lemon-cans brisk-raspberry | typed
+gold peak | nothing // brisk-lemon-cans brisk-raspberry | typed
+diet barqs | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+barqs zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+minute maid zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+diet minute maid | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+fuze zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+diet gold peak | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+diet mello yello | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+diet hi-c | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+spritz | nothing | typed
+bark | nothing | typed
+fuse | nothing | typed
+ice machine | call | typed
+coffee machine | call | typed
+vending machine | call | typed
+machine | call | typed
+dispenser | call | typed
+soda gun | nothing | typed
+bar gun | nothing | typed
 my fountain is broken | call | typed
-repair | call | typed+
-service | call | typed+
-email | call | typed+
-price | call | typed+
-delivery | call | typed+
-hours | call | typed+
-starry | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
-aquafina | ~ hanom-water | typed+
-propel | ~ gatorade | typed+
-celsius | nothing | typed+
-rockstar | nothing | typed+
-sunkist | ~ orange-crush-cans | typed+
-canada dry | nothing | typed+
-squirt | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
-schweppes | nothing | typed+
-tropicool | nothing | typed+
-snapple | ~ brisk-lemon-cans brisk-raspberry | typed+
-monster | nothing | typed+
-red bull | nothing | typed+
-rc cola | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-arizona tea | ~ brisk-lemon-cans brisk-raspberry | typed+
-ginger ale | nothing | typed+
-tonic water | nothing | typed+
-orange juice | nothing | typed+
-apple juice | nothing | typed+
-milk | nothing | typed+
-chocolate milk | nothing | typed+
-coffee | nothing | typed+
-starbucks frappuccino | nothing | typed+
-beer | nothing | typed+
-bud light | nothing ? | typed+
-wine | nothing | typed+
-coconut water | nothing | typed+
-kombucha | nothing | typed+
-cream soda | nothing | typed+
-pink lemonade | ~ lemonade-base | typed+
-green tea | ~ brisk-lemon-cans brisk-raspberry chamorro-cha | typed+
-boba | nothing | typed+
-cups and lids | nothing | typed+
-paper straws | nothing | typed+
-chips | nothing | typed+
-doritos | nothing | typed+
-nitrogen | nothing | typed+
-dry ice | nothing | typed+
-kool aid | ~ hawaiian-punch-cans tropicana-punch | typed+
-pedialyte | ~ gatorade | typed+
-sushi | nothing | typed+
-tires | nothing | typed+
-french toast | nothing | typed+
-bottled water 5 gallon | ~ hanom-water | typed+
-pepsi mini cans | ~ pepsi-cans | typed+
-gluten free gatorade | nothing ? | typed+
-vegan | nothing ? | typed+
-halal chamorro punch | nothing ? | typed+
-caffeine free pepsi | ~ pepsi-free ? | typed+
-"pepsi" for my store by Friday | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+repair | call | typed
+service | call | typed
+email | call | typed
+price | call | typed
+delivery | call | typed
+hours | call | typed
+starry | nothing // 7up-cans lemon-lime-base 7up-fountain | typed
+aquafina | nothing // sealed-water | typed
+propel | nothing // gatorade | typed
+celsius | nothing | typed
+rockstar | nothing | typed
+sunkist | nothing // orange-crush-cans | typed
+canada dry | nothing | typed
+squirt | nothing // 7up-cans lemon-lime-base 7up-fountain | typed
+schweppes | nothing | typed
+tropicool | nothing | typed
+snapple | nothing // brisk-lemon-cans brisk-raspberry | typed
+monster | nothing | typed
+red bull | nothing | typed
+rc cola | nothing // pepsi-20oz pepsi-cans pepsi-bib | typed
+arizona tea | nothing // brisk-lemon-cans brisk-raspberry | typed
+ginger ale | nothing | typed
+tonic water | nothing | typed
+orange juice | nothing | typed
+apple juice | nothing | typed
+milk | nothing | typed
+chocolate milk | nothing | typed
+coffee | nothing | typed
+starbucks frappuccino | nothing | typed
+beer | nothing | typed
+bud light | nothing ? | typed
+wine | nothing | typed
+coconut water | nothing | typed
+kombucha | nothing | typed
+cream soda | nothing | typed
+pink lemonade | nothing // lemonade-base | typed
+green tea | ~ brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+boba | nothing | typed
+cups and lids | nothing | typed
+paper straws | nothing | typed
+chips | nothing | typed
+doritos | nothing | typed
+nitrogen | nothing | typed
+dry ice | nothing | typed
+kool aid | nothing // hawaiian-punch-cans tropicana-punch | typed
+pedialyte | nothing // gatorade | typed
+sushi | nothing | typed
+tires | nothing | typed
+french toast | nothing | typed
+bottled water 5 gallon | ~ sealed-water | typed
+pepsi mini cans | ~ pepsi-cans | typed
+gluten free gatorade | nothing ? | typed
+vegan | nothing ? | typed
+halal chamorro punch | nothing ? | typed
+caffeine free pepsi | nothing // pepsi-free ? | typed
+"pepsi" for my store by Friday | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 2 cases of pepsi cans | = pepsi-cans | We’d like 2 cases of Pepsi 12 oz cans. Do you have them now, and what would they cost us?
 24 bottles of pepsi | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-6 cans pepsi | ~ pepsi-cans | typed+
+6 cans pepsi | ~ pepsi-cans | typed
 deliver co2 to Yigo | ~ co2 | typed
 do you ship to Saipan | call | typed
 are you hiring | call | typed
-soda fountain | = pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base 7up-fountain co2 | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-sugar free | = sugar-free-cola-base orange-lemon-lime-base // diet-dr-pepper-cans | Do you have the sugar-free cola base now? If so, how is it packed, and what would it cost us?
-zero sugar | ~ gatorade-zero // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-diet soda | = diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
-iced tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
-ice tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
-tallboy pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-tall boy pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-a dozen gatorade | ~ gatorade gatorade-2025 | typed+
-10 lb ice | ~ ice | typed+
-co2 leaking | ~ co2 | typed+
+soda fountain | = pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base 7up-fountain co2 | typed
+sugar free | = diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | typed
+zero sugar | ~ gatorade-zero // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+diet soda | = diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed
+iced tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+ice tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+tallboy pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+tall boy pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+a dozen gatorade | ~ gatorade gatorade-2025 | typed
+10 lb ice | ~ ice | typed
+co2 leaking | call | typed
 do you guys carry mug in cans? | ~ mug-bib | typed
 can i get 5 boxes of mountain dew syrup by monday | ~ dew-bib | typed
 strawbery crush | = strawberry-crush-cans | Do you have Strawberry Crush 12 oz cans now? If so, what would 24 cost us?
-A and W rootbeer 20oz | = aw-root-beer-20oz | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and do you have them now?
+A and W rootbeer 20oz | = aw-root-beer-20oz | typed
 peps 20oz bottle x 24 | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-diet cola syrup | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-need water for a party in Tumon | ~ hanom-water | typed
-dr pepper & a&w cans | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib aw-root-beer-cans | typed+
-lipton raspberry 5 gallon | ~ brisk-raspberry | typed+
-gatorade orange 24 pack | ~ gatorade-orange | typed+
-hawaiian punch gallon jug | ~ hawaiian-punch-cans | typed+
-chamorro cha 16oz bottle | ~ chamorro-cha | typed+
-7 up syrup | ~ 7up-cans 7up-fountain | typed+
-orange soda cans | = orange-crush-cans | Do you have Orange Crush 12 oz cans now? If so, what would 24 cost us?
-no sugar gatorade | ~ gatorade-zero ? | typed+
-welchs grape soda | ~ orange-crush-cans strawberry-crush-cans | typed+
-half gallon lemonade | ~ lemonade-base | typed+
-pepsi 8 pack | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+diet cola syrup | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+need water for a party in Tumon | ~ sealed-water hanom-water | typed
+dr pepper & a&w cans | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib aw-root-beer-cans // diet-dr-pepper-cans | typed
+lipton raspberry 5 gallon | ~ brisk-raspberry | typed
+gatorade orange 24 pack | ~ gatorade-orange | typed
+hawaiian punch gallon jug | ~ hawaiian-punch-cans | typed
+chamorro cha 16oz bottle | ~ chamorro-cha | typed
+7 up syrup | ~ 7up-cans 7up-fountain | typed
+orange soda cans | = orange-crush-cans | typed
+no sugar gatorade | nothing // gatorade-zero sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+welchs grape soda | nothing // orange-crush-cans strawberry-crush-cans | typed
+half gallon lemonade | ~ lemonade-base | typed
+pepsi 8 pack | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 who fixes soda machines | call | typed
 how much for co2 refill | ~ co2 | typed
-bag of ice 20lb | ~ ice | typed+
-mtn dew voltage | ~ dew-cans baja-blast dew-bib | typed+
-pepsi in kegs | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-dr pepper cherry | ~ dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
+bag of ice 20lb | ~ ice | typed
+mtn dew voltage | ~ dew-cans dew-bib // baja-blast | typed
+pepsi in kegs | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+dr pepper cherry | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | typed
 sugar free orange | = orange-lemon-lime-base // sugar-free-cola-base diet-dr-pepper-cans | Do you have the sugar-free orange lemon-lime base now? If so, how is it packed, and what would it cost us?
-keto drinks | nothing ? | typed+
-Monster energy 16 oz | nothing | typed+
+keto drinks | nothing ? | typed
+Monster energy 16 oz | nothing | typed
 do u deliver to agat on saturday | call | typed
-topo chico | nothing | typed+
-lemon tea | = brisk-lemon-cans chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
+topo chico | nothing | typed
+lemon tea | = brisk-lemon-cans chamorro-cha | typed
 root beer syrup | = mug-bib | What would a 5-gallon bag-in-box of Mug Root Beer syrup cost us, and do you have it now?
-unsweetened iced tea | nothing ? | typed+
-24 pack coke | ~ pepsi-20oz pepsi-cans | typed+
-gluten free | nothing ? | typed+
-price list | call | typed+
-fountain drinks | = pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base 7up-fountain | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-red gatorade | ~ gatorade gatorade-2025 | typed+
-pepsi max cans | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-sprite zero syrup | ~ orange-lemon-lime-base // sugar-free-cola-base diet-dr-pepper-cans ? | typed+
-sparkling water 12 oz cans | nothing | typed+
+unsweetened iced tea | nothing ? | typed
+24 pack coke | nothing // pepsi-20oz pepsi-cans | typed
+gluten free | nothing ? | typed
+price list | call | typed
+fountain drinks | = pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base 7up-fountain | typed
+red gatorade | ~ gatorade gatorade-2025 | typed
+pepsi max cans | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+sprite zero syrup | nothing // orange-lemon-lime-base sugar-free-cola-base diet-dr-pepper-cans ? | typed
+sparkling water 12 oz cans | nothing | typed
 could we get mug root beer in bottles | ~ mug-bib | typed
 10 cs pepsi 20oz | = pepsi-20oz | We’d like 10 cases of Pepsi 20 oz bottles. Do you have them now, and what would they cost us?
-how much is a case of dr pepper | ~ dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans | typed
-diet dr pepper 24 pack | ~ diet-dr-pepper-cans | typed+
-gatorade powder | ~ gatorade gatorade-2025 | typed+
-lipton lemon tea bottles | ~ brisk-lemon-cans | typed+
-fruit punch | = hawaiian-punch-cans tropicana-punch gatorade-fruit-punch | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and do you have them now?
-punch syrup | ~ hawaiian-punch-cans tropicana-punch chamorro-punch | typed+
-orange crush syrup | ~ orange-crush-cans | typed+
-strawberry soda | = strawberry-crush-cans | Do you have Strawberry Crush 12 oz cans now? If so, what would 24 cost us?
-cherry pepsi cans | ~ pepsi-cans wild-cherry // pepsi-bib | typed+
+how much is a case of dr pepper | ~ dr-pepper-20oz dr-pepper-cans // diet-dr-pepper-cans | typed
+diet dr pepper 24 pack | ~ diet-dr-pepper-cans | typed
+gatorade powder | ~ gatorade gatorade-2025 | typed
+lipton lemon tea bottles | ~ brisk-lemon-cans | typed
+fruit punch | = hawaiian-punch-cans tropicana-punch gatorade-fruit-punch | typed
+punch syrup | ~ hawaiian-punch-cans tropicana-punch chamorro-punch | typed
+orange crush syrup | ~ orange-crush-cans | typed
+strawberry soda | = strawberry-crush-cans | typed
+cherry pepsi cans | ~ pepsi-cans wild-cherry // pepsi-bib | typed
 root beer 5 gallon bib | = mug-bib | What would a 5-gallon bag-in-box of Mug Root Beer syrup cost us, and do you have it now?
-sugar free lemonade | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-zero sugar dr pepper | ~ diet-dr-pepper-cans ? | typed+
-cold drinks for a school event | ~ 30 rows | typed+
-whats in your cooler | call | typed+
-A&W zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-seven-up bottles | = 7up-20oz // 7up-cans | Do you have 7UP now? If so, what would it cost us?
-7up cans and bottles | = 7up-cans 7up-20oz | typed+
-pepsi cola 12oz 24ct | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
-12 cans of coke | ~ pepsi-cans | typed+
-CO2 tank for a bar in tumon | ~ co2 | typed+
-ice delivery | ~ ice | typed+
-purified water 16.9 oz | ~ hanom-water | typed+
-sweet tea in bottles | ~ brisk-lemon-cans brisk-raspberry chamorro-cha | typed+
-hawaiian punch blue | ~ hawaiian-punch-cans | typed+
-crush grape cans | ~ orange-crush-cans strawberry-crush-cans | typed+
-arnold palmer | nothing | typed+
+sugar free lemonade | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+zero sugar dr pepper | nothing // diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base ? | typed
+cold drinks for a school event | ~ 31 rows | typed
+whats in your cooler | call | typed
+A&W zero | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+seven-up bottles | = 7up-20oz // 7up-cans | Do you have 7UP 20 oz bottles now? If so, what would they cost us?
+7up cans and bottles | = 7up-cans 7up-20oz | typed
+pepsi cola 12oz 24ct | = pepsi-cans | typed
+12 cans of coke | nothing // pepsi-cans | typed
+CO2 tank for a bar in tumon | ~ co2 | typed
+ice delivery | ~ ice | typed
+purified water 16.9 oz | ~ sealed-water | typed
+sweet tea in bottles | ~ brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+hawaiian punch blue | ~ hawaiian-punch-cans | typed
+crush grape cans | ~ orange-crush-cans strawberry-crush-cans | typed
+arnold palmer | nothing | typed
 is baja blast in stock | ~ baja-blast | typed
-mountain dew baja blast 20 oz | ~ baja-blast | typed+
-yellow lemonade syrup | ~ lemonade-base | typed+
+mountain dew baja blast 20 oz | ~ baja-blast | typed
+yellow lemonade syrup | ~ lemonade-base | typed
 need fountain syrup asap | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
-lemon lime syrup | ~ 7up-cans lemon-lime-base orange-lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda | typed+
-tropicana orange juice | ~ tropicana-punch | typed+
+lemon lime syrup | ~ 7up-cans lemon-lime-base 7up-fountain gatorade-lemon-lime lemon-lime-soda // orange-lemon-lime-base | typed
+tropicana orange juice | ~ tropicana-punch | typed
 gatorade frost | = gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry | Do you have Gatorade Frost Glacier Freeze now? If so, which sizes does it come in, and what would it cost us?
-diet root beer | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-fizz water | nothing | typed+
-soda pop | = 18 rows | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
+diet root beer | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+fizz water | nothing | typed
+soda pop | = 18 rows | typed
 do you sell cups | nothing | typed
-does pepsi have aspartame | ~ pepsi-20oz pepsi-cans pepsi-bib ? | typed
-drinks for my cooler | ~ 30 rows | typed+
+does pepsi have aspartame | nothing ? | typed
+drinks for my cooler | ~ 31 rows | typed
 need a cooler | call | typed
-root beer for the cooler | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | typed+
-5 gallon bag of ice | ~ ice | typed+
-gallon bottle water | ~ hanom-water | typed+
-co2 tank | ~ co2 | typed+
-can i buy pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-potted meat 5 oz | nothing | typed+
-12 buns | nothing | typed+
-#10 can | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed+
+root beer for the cooler | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | typed
+5 gallon bag of ice | ~ ice | typed
+gallon bottle water | ~ sealed-water | typed
+co2 tank | ~ co2 | typed
+can i buy pepsi | = pepsi-20oz pepsi-cans pepsi-bib | typed
+potted meat 5 oz | nothing | typed
+12 buns | nothing | typed
+#10 can | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed
 need rice by Friday | nothing | typed
-kelaguen | nothing | typed+
-pepsi 355 ml | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-pepsi 355ml cans | ~ pepsi-cans | typed+
+kelaguen | nothing | typed
+pepsi 355 ml | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+pepsi 355ml cans | ~ pepsi-cans | typed
 pepsi 24 ct | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
 pepsi 24pcs | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
 1 case of pepsi cans | = pepsi-cans | We’d like 1 case of Pepsi 12 oz cans. Do you have them now, and what would they cost us?
-2 dozen pepsi cans | ~ pepsi-cans | typed+
+2 dozen pepsi cans | ~ pepsi-cans | typed
 how much is hanom water | ~ hanom-water | typed
 do you have monster? | nothing | typed
-pepsi, ice | = pepsi-20oz pepsi-cans pepsi-bib ice | typed+
-sugar free gluten free soda | nothing ? | typed+
-red bull and pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+pepsi, ice | = pepsi-20oz pepsi-cans pepsi-bib ice | typed
+sugar free gluten free soda | nothing ? | typed
+red bull and pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 deliver kombucha to Yigo by Monday | call | typed
 how much is kombucha | call | typed
-delivery schedule | call | typed+
-free delivery | call | typed+
+delivery schedule | call | typed
+free delivery | call | typed
 do you deliver every day | call | typed
 do you deliver to homes | call | typed
-delivery fee | call | typed+
-price of syrup | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed+
-wholesale prices | call | typed+
-water for hotel | ~ hanom-water | typed+
-bottled water for hotel rooms | ~ hanom-water | typed+
-pepsi for our hotel | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-gatorade for our gym | ~ gatorade gatorade-2025 | typed+
+delivery fee | call | typed
+price of syrup | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
+wholesale prices | call | typed
+water for hotel | ~ sealed-water hanom-water | typed
+bottled water for hotel rooms | ~ sealed-water | typed
+pepsi for our hotel | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+gatorade for our gym | ~ gatorade gatorade-2025 | typed
 does the co2 come with the syrup | ~ co2 | typed
 is co2 included | ~ co2 | typed
-delivery to andersen air force base | call | typed+
+delivery to andersen air force base | call | typed
 do you sell to small restaurants | nothing | typed
 we are opening a new restaurant and need a fountain | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base 7up-fountain co2 | typed
 what comes in 20 oz bottles | ~ pepsi-20oz dr-pepper-20oz aw-root-beer-20oz | typed
-cans for my store cooler | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed+
+cans for my store cooler | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed
 is pepsi made in guam | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
-docter pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
+docter pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
 pesi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
 gateraid | = gatorade gatorade-2025 | Which flavors of Gatorade do you have now, in which sizes, and what would they cost us?
-pepsi colla | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
-lipton green tea | ~ brisk-lemon-cans brisk-raspberry | typed+
+pepsi colla | = pepsi-20oz pepsi-cans pepsi-bib | typed
+lipton green tea | ~ brisk-lemon-cans brisk-raspberry | typed
 cool blue gatorade | = gatorade-cool-blue | Do you have Gatorade Cool Blue now? If so, which sizes does it come in, and what would it cost us?
 glacier freeze gatorade | = gatorade-frost-glacier-freeze | Do you have Gatorade Frost Glacier Freeze now? If so, which sizes does it come in, and what would it cost us?
 glacier cherry gatorade | = gatorade-frost-glacier-cherry | Do you have Gatorade Frost Glacier Cherry now? If so, which sizes does it come in, and what would it cost us?
@@ -408,151 +408,235 @@ Can you deliver CO2 for our soda machine? | ~ co2 | typed
 Do you supply fountain syrup and CO2? | = pepsi-bib dr-pepper-bib mug-bib dew-bib co2 | typed
 Diet Dr Pepper two 12-packs per box | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
 two 12-packs | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
-co2 tank refill | ~ co2 | typed+
+co2 tank refill | ~ co2 | typed
 10 cases of pepsi cans | = pepsi-cans | We’d like 10 cases of Pepsi 12 oz cans. Do you have them now, and what would they cost us?
 sugar-free orange lemon-lime base | = orange-lemon-lime-base | Do you have the sugar-free orange lemon-lime base now? If so, how is it packed, and what would it cost us?
 sugar free orange lemon lime base | = orange-lemon-lime-base | Do you have the sugar-free orange lemon-lime base now? If so, how is it packed, and what would it cost us?
-Brisk raspberry tea syrup | ~ raspberry-lipton-bib // brisk-raspberry | typed+
-dr peppr | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 cost us?
+Brisk raspberry tea syrup | ~ raspberry-lipton-3gal raspberry-lipton-5gal // brisk-raspberry | typed
+dr peppr | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | What would a box of 24 Dr Pepper 20 oz bottles cost us, and do you have them now?
 Hånom | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and what would it cost us?
-aloha maid | nothing | typed+
+aloha maid | nothing | typed
 what comes in 5 gallon bib | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
 5 gallon bib | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-tank | ~ co2 | typed+
-gas | ~ co2 | typed+
-cylinder | ~ co2 | typed+
+tank | ~ co2 | typed
+gas | ~ co2 | typed
+cylinder | ~ co2 | typed
 where is harmon | address | typed
-address | address | typed+
-location | address | typed+
-guam seal | = chamorro-punch ice sealed-water sealed-tea sealed-soda | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
-guam product seal | = chamorro-punch ice sealed-water sealed-tea sealed-soda | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
+address | address | typed
+location | address | typed
+guam seal | = chamorro-punch sealed-water ice sealed-tea sealed-soda | typed
+guam product seal | = chamorro-punch sealed-water ice sealed-tea sealed-soda | typed
 can I get ice for my hotel | ~ ice | typed
 pepsy | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
 hanum | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and what would it cost us?
 chamorro | = chamorro-punch chamorro-cha | Do you have Chamorro Punch now? If so, which sizes does it come in, and what would it cost us?
 lemonaid | = lemonade-base | Do you have the yellow lemonade base now? If so, how is it packed, and what would it cost us?
-saipan | nothing | typed+
-postmix | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed+
-sierra mist | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
+saipan | nothing | typed
+postmix | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
+sierra mist | nothing // 7up-cans lemon-lime-base 7up-fountain | typed
 how many cans in a case | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed
-jobs | call | typed+
-invoice | call | typed+
-3 gal bib | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed+
-pepsi and mug syrup | = pepsi-20oz pepsi-cans pepsi-bib mug-bib | typed+
-pepsi, dr pepper and 7up cans | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib 7up-cans | typed+
-case of 24 dr pepper | = dr-pepper-20oz dr-pepper-cans | We’d like a case of Dr Pepper 20 oz bottles. Do you have them now, and what would they cost us?
-5 boxes of dr pepper syrup by friday | ~ dr-pepper-bib | typed+
-halal | nothing ? | typed+
-peanut allergy | nothing ? | typed+
-no sugar added | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-low calorie | nothing ? | typed+
+jobs | call | typed
+invoice | call | typed
+3 gal bib | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
+pepsi and mug syrup | = pepsi-20oz pepsi-cans pepsi-bib mug-bib | typed
+pepsi, dr pepper and 7up cans | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans // diet-dr-pepper-cans | typed
+case of 24 dr pepper | = dr-pepper-20oz dr-pepper-cans | typed
+5 boxes of dr pepper syrup by friday | ~ dr-pepper-bib | typed
+halal | nothing ? | typed
+peanut allergy | nothing ? | typed
+no sugar added | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+low calorie | nothing ? | typed
 is gatorade halal | nothing ? | typed
-soda without caffeine | ~ caffeine-free-cola // sugar-free-cola-base ? | typed+
-pepsi Jan 15 | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+soda without caffeine | nothing | typed
+pepsi Jan 15 | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 12 oz cans, 24 per box | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
 5-gallon bag-in-box | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-fountain pepsi | = pepsi-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-fountain syrup | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-syrup for fountain machine | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed+
+fountain pepsi | = pepsi-bib | typed
+fountain syrup | = pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
+syrup for fountain machine | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib | typed
 2 bibs of mug | = mug-bib | We’d like 2 boxes of Mug Root Beer syrup. Do you have them now, and what would they cost us?
-do you have hawaiian punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and do you have them now?
-i need 20 cases of mountain dew by the 5th | ~ dew-cans baja-blast | typed
+do you have hawaiian punch | = hawaiian-punch-cans | typed
+i need 20 cases of mountain dew by the 5th | ~ dew-cans // baja-blast | typed
 10 cases pepsi cans and 4 boxes mug syrup | = pepsi-cans mug-bib | typed
-co2 and ice | = co2 ice | typed+
-pepsi for a wedding of 250 | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+co2 and ice | = co2 ice | typed
+pepsi for a wedding of 250 | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 Mountain Dew 5 gal | = dew-bib | What would a 5-gallon bag-in-box of Mountain Dew syrup cost us, and do you have it now?
 do you still have strawberry crush | ~ strawberry-crush-cans | typed
-A&W root beer in glass bottles | ~ aw-root-beer-20oz | typed+
+A&W root beer in glass bottles | ~ aw-root-beer-20oz | typed
 how long does co2 last | ~ co2 | typed
-diet drinks for diabetics | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-gatorade 28oz case | ~ gatorade gatorade-2025 | typed+
-rootbeer bib | = mug-bib | What would a 5-gallon bag-in-box of Mug Root Beer syrup cost us, and do you have it now?
+diet drinks for diabetics | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+gatorade 28oz case | ~ gatorade gatorade-2025 | typed
+rootbeer bib | = mug-bib | typed
 my dispenser is leaking syrup | call | typed
 need ice by 5pm | ~ ice | typed
-baja blast bag in box | ~ baja-blast | typed+
-lipton tea 12oz | = brisk-lemon-cans | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and do you have them now?
+baja blast bag in box | ~ baja-blast | typed
+lipton tea 12oz | = brisk-lemon-cans | typed
 can you match costco prices | call | typed
-Dr. Pepper 20oz x 10 cases | ~ dr-pepper-20oz | typed+
+Dr. Pepper 20oz x 10 cases | ~ dr-pepper-20oz | typed
 what flavors of gatorade do you have | ~ gatorade gatorade-2025 | typed
-chamorro cha tea bottles | ~ chamorro-cha | typed+
-3 boxes pepsi, 2 boxes dew | = pepsi-20oz pepsi-cans pepsi-bib dew-cans baja-blast dew-bib | typed+
-hawaiian punch no dye | nothing ? | typed+
+chamorro cha tea bottles | ~ chamorro-cha | typed
+3 boxes pepsi, 2 boxes dew | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast | typed
+hawaiian punch no dye | nothing ? | typed
 do you rent soda fountains | call | typed
-sprite 5 gallon bib | ~ 7up-cans lemon-lime-base 7up-fountain | typed+
-cherry dr pepper | ~ dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
-lemonade without sugar | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
-500 cans for a fiesta | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed+
-water jugs | ~ hanom-water | typed+
-coke zero syrup | ~ sugar-free-cola-base // diet-dr-pepper-cans orange-lemon-lime-base ? | typed+
+sprite 5 gallon bib | nothing // 7up-cans lemon-lime-base 7up-fountain | typed
+cherry dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | typed
+lemonade without sugar | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+500 cans for a fiesta | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | typed
+water jugs | ~ sealed-water hanom-water | typed
+coke zero syrup | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
 who do I call about a late delivery | call | typed
-orange crush 2 liter | ~ orange-crush-cans | typed+
+orange crush 2 liter | ~ orange-crush-cans | typed
 is hanom water purified | ~ hanom-water | typed
-pepsi cola company phone number | call | typed+
-mug rootbeer cans 24 pack | ~ mug-bib | typed+
-fanta grape | ~ orange-crush-cans | typed+
-co2 tanks for beer | ~ co2 | typed+
-kosher pepsi | nothing ? | typed+
-minimum order for delivery | call | typed+
-dew and crush | = dew-cans baja-blast dew-bib orange-crush-cans strawberry-crush-cans | typed+
-nesquik | nothing | typed+
-caffiene free pepsi | ~ pepsi-free ? | typed+
-seven up bib | ~ 7up-cans 7up-fountain | typed+
-tropicana lemonade | ~ tropicana-punch | typed+
-pepsi twist | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
-crystal pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+pepsi cola company phone number | call | typed
+mug rootbeer cans 24 pack | ~ mug-bib | typed
+fanta grape | nothing // orange-crush-cans | typed
+co2 tanks for beer | ~ co2 | typed
+kosher pepsi | nothing ? | typed
+minimum order for delivery | call | typed
+dew and crush | = dew-cans dew-bib orange-crush-cans strawberry-crush-cans // baja-blast | typed
+nesquik | nothing | typed
+caffiene free pepsi | nothing // pepsi-free ? | typed
+seven up bib | ~ 7up-cans 7up-fountain | typed
+tropicana lemonade | ~ tropicana-punch | typed
+pepsi twist | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+crystal pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 do you have anything for kids | nothing | typed
-sweet tea bib | ~ brisk-tea-bib brisk-lemon-cans brisk-raspberry chamorro-cha | typed+
-gatorade zero orange | ~ gatorade-zero | typed+
-punch for 80 kids | ~ hawaiian-punch-cans tropicana-punch chamorro-punch | typed+
-the brown soda | nothing | typed+
-drinks made in guam for tourists | ~ chamorro-punch chamorro-cha hanom-water | typed+
+sweet tea bib | ~ brisk-tea-bib brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+gatorade zero orange | ~ gatorade-zero | typed
+punch for 80 kids | ~ hawaiian-punch-cans tropicana-punch chamorro-punch | typed
+the brown soda | nothing | typed
+drinks made in guam for tourists | ~ chamorro-punch sealed-water sealed-tea sealed-soda | typed
 dr pepper fountain and co2 for a new bar | ~ dr-pepper-bib co2 | typed
 one box of mountain dew syrup | = dew-bib | We’d like one box of Mountain Dew syrup. Do you have it now, and what would it cost us?
-gatorade 24/20 oz | ~ gatorade gatorade-2025 | typed+
+gatorade 24/20 oz | ~ gatorade gatorade-2025 | typed
 frost gatorade | = gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry | Do you have Gatorade Frost Glacier Freeze now? If so, which sizes does it come in, and what would it cost us?
 is the ice food safe | ~ ice | typed
 24-pack of 7up | = 7up-cans | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
 yellow lemonade | = lemonade-base | Do you have the yellow lemonade base now? If so, how is it packed, and what would it cost us?
-pepsi mini fridge | ~ pepsi-20oz pepsi-cans pepsi-bib | typed+
+pepsi mini fridge | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
 cola syrup 5gal | = pepsi-bib | What would a 5-gallon bag-in-box of Pepsi-Cola syrup cost us, and do you have it now?
-2-12 packs diet dr pepper | ~ diet-dr-pepper-cans | typed+
-energy drink or gatorade | ~ gatorade gatorade-2025 | typed+
+2-12 packs diet dr pepper | ~ diet-dr-pepper-cans | typed
+energy drink or gatorade | ~ gatorade gatorade-2025 | typed
 where can i pick up my order | address | typed
-sprite vs 7up | ~ 7up-cans 7up-fountain | typed+
-pepsi guam address | address | typed+
-pepsi hours | call | typed+
-pepsi number | call | typed+
-halal tea | nothing ? | typed+
-// An allergy, a diet or something to leave out
-alergic to red dye | nothing ? | typed+
-halaal gatorade | nothing ? | typed+
-nut free | nothing ? | typed+
-aspartame free pepsi | nothing ? | typed+
-no citrus | nothing ? | typed+
+sprite vs 7up | ~ 7up-cans 7up-fountain | typed
+pepsi guam address | address | typed
+pepsi hours | call | typed
+pepsi number | call | typed
+halal tea | nothing ? | typed
+alergic to red dye | nothing ? | typed
+halaal gatorade | nothing ? | typed
+nut free | nothing ? | typed
+aspartame free pepsi | nothing ? | typed
+no citrus | nothing ? | typed
 can i drink pepsi if im allergic to corn | nothing ? | typed
-dairy free | nothing ? | typed+
-vegan gatorade zero | nothing ? | typed+
-pepsi no corn syrup | nothing ? | typed+
+dairy free | nothing ? | typed
+vegan gatorade zero | nothing ? | typed
+pepsi no corn syrup | nothing ? | typed
 does chamorro punch contain peanuts | nothing ? | typed
 is there gelatin in hawaiian punch | nothing ? | typed
 is there milk in the tea | nothing ? | typed
 you dont have pepsi? | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
-orange gatorade zero | ~ gatorade-zero | typed+
-free delivery to our store | call | typed+
-water without ice | ~ hanom-water ice | typed+
-// One drink's name inside another's, and lists
-dr pepper and diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
+orange gatorade zero | ~ gatorade-zero | typed
+free delivery to our store | call | typed
+water without ice | ~ sealed-water hanom-water | typed
+dr pepper and diet dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib diet-dr-pepper-cans | typed
 10 cases of dr pepper and diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans | typed
-10 cases dr pepper diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans | typed+
-pepsi and diet pepsi | = pepsi-20oz pepsi-cans pepsi-bib diet-pepsi // sugar-free-cola-base diet-dr-pepper-cans | typed+
-10 cases pepsi and pepsi syrup | = pepsi-20oz pepsi-cans pepsi-bib | typed+
-tea and lemon tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | typed+
-root beer and a&w root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | typed+
-5 cases mountain dew mountain dew baja blast | = dew-cans baja-blast | typed+
-3 cases gatorade and gatorade zero | = gatorade gatorade-2025 gatorade-zero | typed+
-dr pepper/diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
-7up/pepsi/mug | = 7up-cans 7up-fountain pepsi-20oz pepsi-cans pepsi-bib mug-bib | typed+
-pepsi mug dr pepper | = pepsi-20oz pepsi-cans pepsi-bib mug-bib dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans dr-pepper-bib | typed+
-fruit punch and hawaiian punch | = hawaiian-punch-cans tropicana-punch gatorade-fruit-punch | typed+
+10 cases dr pepper diet dr pepper | = dr-pepper-20oz dr-pepper-cans diet-dr-pepper-cans | typed
+pepsi and diet pepsi | = pepsi-20oz pepsi-cans pepsi-bib diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans | typed
+10 cases pepsi and pepsi syrup | = pepsi-20oz pepsi-cans pepsi-bib | typed
+tea and lemon tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | typed
+root beer and a&w root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | typed
+5 cases mountain dew mountain dew baja blast | = dew-cans baja-blast | typed
+3 cases gatorade and gatorade zero | = gatorade gatorade-2025 gatorade-zero | typed
+dr pepper/diet dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib diet-dr-pepper-cans | typed
+7up/pepsi/mug | = 7up-cans 7up-fountain pepsi-20oz pepsi-cans pepsi-bib mug-bib | typed
+pepsi mug dr pepper | = pepsi-20oz pepsi-cans pepsi-bib mug-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | typed
+fruit punch and hawaiian punch | = hawaiian-punch-cans tropicana-punch gatorade-fruit-punch | typed
 is the lemonade sugar free | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
 is the pepsi sugar free | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+Can I get a 12 pack of Diet Dr Pepper? | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed
+12 cans Diet Dr Pepper | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed
+12 pack diet dr pepper | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed
+5 boxes of 12 diet dr pepper | ~ diet-dr-pepper-cans // sugar-free-cola-base orange-lemon-lime-base | typed
+12 diet dr pepper | ~ diet-dr-pepper-cans | typed
+diet dr pepper two 12-packs | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
+$24 pepsi cans | ~ pepsi-cans | typed
+24 pepsi cans | = pepsi-cans | typed
+24 cans of pepsi | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
+4 boxes diet pepsi 3 gal | = diet-pepsi-3gal // sugar-free-cola-base diet-dr-pepper-cans | We’d like 4 boxes of Diet Pepsi in 3-gallon bag-in-box. Do you have them now, and what would they cost us?
+diet pepsi 3 gallon | = diet-pepsi-3gal // sugar-free-cola-base diet-dr-pepper-cans | Do you have Diet Pepsi in 3-gallon bag-in-box now? If so, what would it cost us?
+Do you have Diet Pepsi? | = diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans | typed
+raspberry lipton tea 5 gallon | = raspberry-lipton-5gal // brisk-raspberry | Do you have Raspberry Lipton Tea in 5-gallon bag-in-box now? If so, what would it cost us?
+sugar-free lemon-lime base | = sf-lemon-lime-base // orange-lemon-lime-base | Do you have the sugar-free lemon-lime base now? If so, how is it packed, and what would it cost us?
+sugar free lemon lime no orange | ~ sf-lemon-lime-base | typed
+lemon lime base | = lemon-lime-base // orange-lemon-lime-base | Do you have the lemon-lime base now? If so, how is it packed, and what would it cost us?
+tropical punch | ~ hawaiian-punch-cans tropicana-punch chamorro-punch | typed
+3 cases of coke | nothing // pepsi-20oz pepsi-cans | typed
+sugar free dr pepper | nothing // diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base ? | typed
+anything but pepsi | nothing | typed
+water | = sealed-water hanom-water | Which locally bottled water do you have now, in which sizes, and what would it cost us?
+March 2026 | = chamorro-punch sealed-water sealed-tea sealed-soda | typed
+january 2026 | = sealed-water ice | typed
+sugar free drinks | = diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | typed
+my fountain is leaking | call | typed
+broken fountain | call | typed
+made in guam | = chamorro-punch sealed-water ice sealed-tea sealed-soda | typed
+bottled on guam | = chamorro-punch sealed-water sealed-tea sealed-soda | typed
+locally made water | = sealed-water | typed
+bottled water | = sealed-water | Which locally bottled water do you have now, in which sizes, and what would it cost us?
+dr pepper cans | = dr-pepper-cans // diet-dr-pepper-cans | Do you have Dr Pepper 12 oz cans now? If so, what would a box of 24 cost us?
+10 cases pepsi cans | = pepsi-cans | We’d like 10 cases of Pepsi 12 oz cans. Do you have them now, and what would they cost us?
+10 cases pepsi cans and 5 cases 7up for Friday | ~ pepsi-cans 7up-cans 7up-fountain | typed
+pepsi mug co2 | = pepsi-20oz pepsi-cans pepsi-bib mug-bib co2 | typed
+4 bib pepsi | = pepsi-bib | We’d like 4 boxes of Pepsi-Cola syrup. Do you have them now, and what would they cost us?
+5-6 cases pepsi cans | ~ pepsi-cans | typed
+2 1/2 cases of pepsi cans | ~ pepsi-cans | typed
+½ case pepsi cans | ~ pepsi-cans | typed
+5 or 6 cases of mug | ~ mug-bib | typed
+no pepsi or coke | nothing | typed
+root beer not diet | ~ aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | typed
+mug instead of pepsi | ~ mug-bib | typed
+cola | = pepsi-20oz pepsi-cans pepsi-bib // sugar-free-cola-base | typed
+sugar free gatorade | nothing // gatorade-zero sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+sprite and pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib // 7up-cans lemon-lime-base 7up-fountain | typed
+pepsi without ice | ~ pepsi-20oz pepsi-cans pepsi-bib | typed
+pepsi soda | = pepsi-20oz pepsi-cans pepsi-bib | typed
+orange lemon lime base | ~ orange-lemon-lime-base | typed
+cola base | ~ sugar-free-cola-base | typed
+pepsi machine broken | call | typed
+my pepsi fountain is leaking | call | typed
+3 cases pepci cans | = pepsi-cans | We’d like 3 cases of Pepsi 12 oz cans. Do you have them now, and what would they cost us?
+need 20 cases mt dew by jan 15 | ~ dew-cans // baja-blast | typed
+Can you deliver 6 bibs of pepsi to Tumon every Monday? | ~ pepsi-bib | typed
+16.9 oz water 24 pack | ~ sealed-water hanom-water | typed
+is the root beer caffeine free? | nothing ? | typed
+montain dew syrup | = dew-bib | What would a 5-gallon bag-in-box of Mountain Dew syrup cost us, and do you have it now?
+4 bib | = pepsi-bib dr-pepper-bib mug-bib dew-bib | We’d like 4 boxes of Pepsi-Cola syrup. Do you have them now, and what would they cost us?
+3 boxes pepsi syrup and 2 boxes dr pepper syrup | = pepsi-bib dr-pepper-bib | typed
+Need 4 boxes Dr Pepper syrup for Jan 12 | ~ dr-pepper-bib | typed
+Can I get 4 cases of Diet Dr Pepper and 2 bags of ice by next Wednesday? | ~ diet-dr-pepper-cans ice | typed
+Do you carry 5-gallon Pepsi syrup and CO2 for Friday? | ~ pepsi-bib co2 | typed
+How much for a fountain machine? | call | typed
+diet mountain dew | nothing // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+gluten free pepsi | nothing ? | typed
+no corn syrup | nothing ? | typed
+24 cans, 12 oz each | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 12 oz cans cost us, and do you have them now?
+3 cases Pepsi 12 oz cans by 5/7 | ~ pepsi-cans | typed
+Can I get 3 cases of Pepsi and 2 of Dr Pepper by March 12? | ~ pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans | typed
+No dairy or nuts, can I get 2 cases? | nothing ? | typed
+7-up 12oz | = 7up-cans | Do you have 7UP 12 oz cans now? If so, what would a case of 24 cost us?
+chamoru cha | = chamorro-cha | Do you have Chamorro Cha Lemon Tea now? If so, which sizes does it come in, and what would it cost us?
+diet dr peper | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and do you have them now?
+pepssi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and do you have them now?
+5 cases Pepsi 20 oz by Friday | ~ pepsi-20oz | typed
+1 12-pack | ~ diet-dr-pepper-cans | typed
+locally bottled and packaged | = chamorro-punch sealed-water sealed-tea sealed-soda ice | typed
+locally bottled/packaged tea | = sealed-tea | Which locally bottled or packaged tea do you have now, in which sizes, and what would it cost us?
+locally bottled soft drinks | = sealed-soda | Which locally bottled or packaged soft drinks do you have now, in which sizes, and what would they cost us?
+no sugar-free cola base | nothing // diet-dr-pepper-cans orange-lemon-lime-base ? | typed
+mug instead of diet pepsi | ~ mug-bib | typed
+3-gallon bag-in-box of Lipton Brisk Tea | = brisk-tea-bib // brisk-lemon-cans brisk-raspberry | Do you have Lipton Brisk Tea in 3-gallon bag-in-box now? If so, what would it cost us?
+gatorade fruit punch 3 gallon bib | = gatorade-bib // gatorade | Do you have Gatorade Fruit Punch for the fountain in 3-gallon bag-in-box now? If so, what would it cost us?
+weather | nothing | typed
+support | nothing | typed
+short | nothing | typed

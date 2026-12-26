@@ -4,9 +4,9 @@
  *   node src/sites/pepsi-guam/search.check.mjs                  every check below and every case in search.cases.txt
  *   node src/sites/pepsi-guam/search.check.mjs "pepsi 3 gal"    print the answer to one search
  *
- * search.cases.txt has one search per line: what was typed | the rows | the message.
+ * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows | the message.
  * In the rows "=" is a match, "~" is a closest match and "//" comes before what is only close. In the message
- * "typed" is their own words, and "typed+" is their own words and the one line that goes under a short one.
+ * "typed" is their own words, exactly.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,8 +20,8 @@ const load = async (contents) => {
 };
 const { lookUp, PRODUCTS } = await load('export { lookUp } from "./lookup"; export { PRODUCTS } from "./data";');
 
-const HELP = "\nCan you help with this?";
-const said = (question, typed) => (question === typed ? "typed" : question === typed + HELP ? "typed+" : question);
+
+const said = (question, typed) => (question === typed ? "typed" : question);
 const rows = (f) => {
   if (!f.searched) return "the list";
   const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
@@ -49,7 +49,7 @@ const fail = (typed, why) => wrong.push(`${typed}\n    ${why}`);
 const FILLER = new Set("a an and the i im id we us me my our you your do does have has got need want would like please pls plz thanks thank hi hello hey hafa adai any some of is are there it get buy order looking find carry sell supply could can show see or plus".split(" "));
 /** The same word another way. The printed form may stand for what was typed. */
 const SAME = Object.entries({
-  mountain: "mtn mt mnt mntn mountian", dew: "due doo", dr: "doctor docter", pepper: "peper peeper peppr pep", pepsi: "pepis pespi pepsii pesi pepsy peps", bottle: "bottled btl", can: "canned cans",
+  mountain: "montain mtn mt mnt mntn mountian", dew: "due doo", dr: "doctor docter", pepper: "peper peeper peppr pep", pepsi: "pepssi pepci pepis pespi pepsii pesi pepsy peps", bottle: "bottled btl", can: "canned cans",
   hawaiian: "hawaiin hawaian hwn", chamorro: "chamoru chammoro chamoro", hanom: "hanum", strawberry: "strawbery", tropicana: "tropicanna", cola: "colla", gatorade: "gatoraide gatoraid gaterade gateraid gator",
   case: "cs", box: "per", per: "a to in", pack: "ct count pk pcs packs", 24: "x", carbon: "co2 c02", "7up": "seven up 7", "A&W": "aw a w and", root: "rut", beer: "ber bear", "root beer": "rootbeer", gallon: "gal gallons", oz: "ounce ounces fl", 5: "five", 12: "twelve dozen",
   "bag-in-box": "bib bibs bag box in", ice: "iced", iced: "ice", caffeine: "caffiene", syrup: "sirop", lemonade: "lemonaid", co2: "c02", "dr pepper": "drpepper drpeper", "a&w": "&",
@@ -70,6 +70,8 @@ function lost(typed, request) {
     .filter((w) => w && !FILLER.has(w) && !has(message, w) && !SAME.some(([t, printed]) => t === w && message.includes(flat(printed).trim())));
 }
 
+const ASKED = /\?|^(?:do|does|can|could|is|are|how|what|need|please)\b/i;
+const UNSURE_AMOUNT = /[$@]|\d ?(?:-|to|or) ?\d|\d\/\d+ (?!oz)|[½¼¾]/;
 const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
 const NEED = /\b(?:halal|kosher|vegan|gluten|dairy|peanuts?|nuts?|allerg\w+|aspartame|keto|organic|sodium)\b/i;
 /** Two drinks in one search, so only one of them need be sugar-free. */
@@ -82,16 +84,24 @@ function check(typed) {
   const requests = [...f.hits, ...f.beside].map((h) => h.ask).concat(f.ask ?? []);
   if (f.searched && requests.length === 0) fail(typed, "a dead end: no row and nothing to ask");
   for (const r of requests) {
+    if (r.about.some(([label]) => !["Product", "Pack", "Flavors"].includes(label))) fail(typed, `an odd row on the sheet: ${JSON.stringify(r.about)}`);
     const missing = lost(typed, r);
     if (missing.length > 0) fail(typed, `${r.title} loses "${missing.join(" ")}": ${r.question}`);
     if (/undefined|null|NaN| {2}|\s[,.?]|\?\?/.test(r.question) && !r.question.startsWith(typed.trim())) fail(typed, `reads badly: ${r.question}`);
     if (r.about.some(([label]) => /looking for/i.test(label))) fail(typed, "a rewritten version on the sheet");
     // Either we write the whole message, or they do.
-    const theirs = r.question === typed.trim() || r.question === typed.trim() + HELP;
-    if (!theirs && /Do you (?:have|carry) (?:do|does|is|are|can|for|i|we|need)\b/.test(r.question)) fail(typed, `their words inside ours: ${r.question}`);
-    if (!theirs && NEED.test(typed)) fail(typed, `a need inside a sentence of ours: ${r.question}`);
+    if (r.question === typed.trim()) continue;
+    if (r.question.startsWith(`${typed.trim()}\n`)) fail(typed, `adds to their words: ${r.question}`);
+    if (ASKED.test(typed)) fail(typed, `rewrites a question: ${r.question}`);
+    if (NEED.test(typed)) fail(typed, `a need inside a sentence of ours: ${r.question}`);
+    if (UNSURE_AMOUNT.test(typed)) fail(typed, `rewrites a price, a range or a fraction: ${r.question}`);
+    const item = PRODUCTS.find((p) => r.about[0]?.[1] === p.name && (r.about[1]?.[1] ?? p.detail) === p.detail);
+    for (const [, n] of typed.matchAll(/(?<![\w./-])(\d+)[ -]?(?:packs?|pk|cans?|ct|count|bottles?)\b/gi)) {
+      const whole = item?.detail.includes("two 12") ? /two 12-packs|2 ?x ?12/i.test(typed) : new RegExp(`\\b${n} (?:per|cans|together)`).test(item?.detail ?? "");
+      if (!whole) fail(typed, `turns ${n} into ${item?.detail}: ${r.question}`);
+    }
   }
-  if (SUGAR_FREE.test(typed) && !TWO.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !TWO.test(typed) && !/\b(?:not|instead of) /.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (NEED.test(typed) && !f.unsure) fail(typed, "a need we can't speak to, without saying so");
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   return f;
@@ -100,7 +110,7 @@ function check(typed) {
 /* ---------- Every row by what is printed on it ---------- */
 
 const named = (p) => p.name.replace(/ for (?:the fountain|fountain systems)$/, "");
-const packs = (p) => (p.pack ? [p.pack.form === "syrup" ? "5-gallon bag-in-box" : `${p.pack.size} oz ${p.pack.form}s`, ...(p.pack.form === "syrup" ? ["5 gallon bib", "5gal bag in box"] : [`${p.pack.size}oz ${p.pack.form}`, `${p.pack.form}s`])] : []);
+const packs = (p) => (p.pack ? [p.pack.form === "syrup" ? `${p.pack.size}-gallon bag-in-box` : `${p.pack.size} oz ${p.pack.form}s`, ...(p.pack.form === "syrup" ? [`${p.pack.size} gallon bib`, `${p.pack.size}gal bag in box`] : [`${p.pack.size}oz ${p.pack.form}`, `${p.pack.form}s`])] : []);
 for (const p of PRODUCTS) {
   const own = (typed, what) => {
     const f = check(typed);
@@ -113,14 +123,14 @@ for (const p of PRODUCTS) {
     own(p.name, "its name");
     own(`do you have ${p.name}?`, "asking for it");
   }
-  const printed = p.detail.replace(/,? (?:\d{4} to )?\d{4}$/, "").replace(/^Ask which.*|^Launched.*/, "");
+  const printed = p.detail.replace(/^Ask .*|^Launched.*/, "");
   if (!gatorade2025 && p.id !== "gatorade") own(`${p.name} ${printed}`, "its whole row");
   for (const pack of packs(p)) {
     own(`${named(p)} ${pack}`, "name and pack");
     own(`${pack} ${named(p)}`, "pack and name");
     own(`${pack} of ${named(p)}`, "pack of name");
   }
-  if (p.pack) {
+  if (p.pack && !p.searchOnly) {
     const f = check(p.detail);
     if (!f.exact || !f.hits.some((h) => h.item.id === p.id)) fail(p.detail, `its printed pack doesn't find ${p.id}: ${rows(f)}`);
   }
@@ -155,6 +165,21 @@ for (const p of PRODUCTS) {
     for (const h of f.beside) if (h.ask.question.startsWith("We’d like")) fail(`${qty} ${named(p)}`, `${h.item.name} takes on "${amount}"`);
   }
 }
+/** Amounts that clash with what's printed, prices, ranges, dates, a second drink and one to leave out. */
+const CLASH = [12, 20, 24, 5, 3].flatMap((n) => [(x) => `${n} ${x}`, (x) => `${n} pack ${x}`, (x) => `${n} cans ${x}`, (x) => `${x} ${n} pack`, (x) => `5 boxes of ${n} ${x}`, (x) => `$${n} ${x}`, (x) => `${x} for $${n}`, (x) => `${n} cases ${x}`, (x) => `${n} cases of ${x} by Jan ${n}`]);
+const TRICKY = [
+  (x) => `5-6 cases ${x}`, (x) => `5 or 6 cases of ${x}`, (x) => `2 1/2 cases of ${x}`, (x) => `1/2 case ${x}`, (x) => `½ case of ${x}`, (x) => `${x} by 5/7`, (x) => `${x} on the 12th`, (x) => `${x} March 12`,
+  (x) => `Can I get 3 cases of ${x} and 2 of Dr Pepper by March 12?`, (x) => `${x}, no ice`, (x) => `how much is ${x}`, (x) => `a couple of cases of ${x}`,
+];
+for (const p of PRODUCTS) {
+  for (const make of [...CLASH, ...TRICKY]) check(make(named(p)));
+  for (const make of [(x) => `no ${x}`, (x) => `anything but ${x}`, (x) => `pepsi not ${x}`, (x) => `mug instead of ${x}`, (x) => `without ${x}`]) {
+    const f = check(make(named(p)));
+    const same = [...f.hits, ...f.beside].find((h) => named(h.item) === named(p));
+    if (same) fail(make(named(p)), `offers what they ruled out: ${same.item.id}`);
+  }
+}
+
 /** Two at a time: nobody's amount or pack may move to the other, so the message is what they typed. */
 const some = PRODUCTS.filter((p) => !p.searchOnly && p.id !== "gatorade-2025");
 for (const [i, a] of some.entries()) {
@@ -162,7 +187,8 @@ for (const [i, a] of some.entries()) {
   if (a.name === b.name) continue;
   for (const typed of [`${a.name} and ${b.name}`, `${named(a)}, ${named(b)}`, `10 cases of ${named(a)} and 5 cases of ${named(b)}`]) {
     const f = check(typed);
-    for (const h of f.hits) if (!h.ask.question.startsWith(typed) && f.hits.length > 1) fail(typed, `writes its own message about two things: ${h.ask.question}`);
+    if (!f.several || f.ask?.question !== typed || f.ask.about.length > 0) fail(typed, "no Ask about all of it");
+    for (const h of f.hits) if (h.ask.question !== typed && f.hits.length > 1) fail(typed, `writes its own message about two things: ${h.ask.question}`);
     for (const p of [a, b]) if (!f.hits.some((h) => h.item.name === p.name) && !/^10/.test(typed)) fail(typed, `leaves out ${p.name}: ${rows(f)}`);
   }
 }
@@ -173,8 +199,16 @@ for (const [short, long] of listed.flatMap((a) => listed.filter((b) => a.name !=
   for (const typed of [`${short} and ${long}`, `${long} and ${short}`, `${short} ${long}`, `10 cases of ${short} and ${long}`, `${long}/${short}`]) {
     const f = check(typed);
     for (const name of /^10/.test(typed) ? [short] : [short, long]) if (!f.hits.some((h) => h.item.name === name)) fail(typed, `leaves out ${name}: ${rows(f)}`);
-    for (const h of f.hits) if (!h.ask.question.startsWith(typed)) fail(typed, `writes its own message about two things: ${h.ask.question}`);
+    for (const h of f.hits) if (h.ask.question !== typed) fail(typed, `writes its own message about two things: ${h.ask.question}`);
+    if (!f.several || f.ask?.question !== typed || f.ask.about.length > 0) fail(typed, "no Ask about all of it");
   }
+}
+
+/* ---------- Common words that aren't drinks ---------- */
+
+for (const word of readFileSync(join(here, "search.words.txt"), "utf8").replace(/^\/\/.*/, "").split(/\s+/).filter(Boolean)) {
+  const f = check(word);
+  if (f.hits.length > 0 || f.beside.length > 0) fail(word, `a common word brings up ${f.hits[0]?.item.id ?? f.beside[0].item.id}`);
 }
 
 /* ---------- Every search with a written answer ---------- */
