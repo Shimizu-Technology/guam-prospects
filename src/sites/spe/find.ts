@@ -1182,7 +1182,7 @@ const SHORT_JA = /在庫(?:が|も)?(?:ない|ありません|切れ|なし)|切
 /** Says something about the thing instead: we make it, it came, it's fine. */
 const TELLS_EN = /\b(?:thanks?|thank you|thx) for\b|\b(?:loved|enjoyed|received)\b|\b(?:we|i|they|he|she|our|my)(?:'?(?:re|ve|m|ll)\b| (?:are|am|is|have|had|has|got|get|buy|make|made|use|used|already|still|also|do|did|run|own|serve|cook|sell|grow|catch|order|ordered|love|like|source|work|go|goes|run|runs|ran|went|open|opened|host|hosting|never|always|usually|normally|[a-z]+ (?:is|are|was|were))\b)|^\W*(?:(?:and|so|but|the|our|my|all)\s+)*(?:stocked|all set|set (?:on|for)|good (?:on|for|with)|covered|plenty|already|got (?!any)|have (?!you)|has|loaded|overstocked|fully|full (?:on|of)|tons|lots|too much|swimming)\b/i;
 /** Right after the thing: "nori is all good", "tofu n/a". */
-const VERDICT_EN = /^\W*(?:(?:is|are|was|were|isn'?t|aren'?t)\b(?! (?:a |the |my |our |also |really )*(?:must|need|required|priority|urgent|first|main|important|essential|low|out|gone|running))|n\s?[/.]\s?a\b|(?:all )?(?:good|set|fine|ok|okay|covered|sorted|done|handled)\b|taken care|came\b|arrived\b|already\b|we\b|they\b)/i;
+const VERDICT_EN = /^\W*(?:(?:(?:and\s+)?(?:dried|frozen|soybean)\s+)?(?:products?|goods|foods?|items?|lines?|stuff)\s+)?(?:(?:is|are|was|were|isn'?t|aren'?t)\b(?! (?:a |the |my |our |also |really )*(?:must|need|required|priority|urgent|first|main|important|essential|low|out|gone|running))|n\s?[/.]\s?a\b|(?:all )?(?:good|set|fine|ok|okay|covered|sorted|done|handled)\b|taken care|came\b|arrived\b|already\b|we\b|they\b)/i;
 const TELLS_ROMAJI = /\b(?:wa|mo) (?:mada |mou? )?(?:ii|daijo?u?bu|kekk?ou?|juu?bun|arimasu|aru|jibun|jika|tarite|tariteru|nokotte|amatte|pasu|yame\w*|kekkou)\b/i;
 const TELLS_JA = /(?:は|も|なら|って|が|の方は|の方が).*(?:です|ます|ました|でした|ある|いる|いい|大丈夫|から|ので|けど|が|た|だ|だし)[\s。、!！]*$/;
 /** Takes the place of what was said before it. */
@@ -1259,10 +1259,22 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
   const asked = asking.flatMap(({ goods }) => goods);
   const named = (word: string) => asked.some((other) => sameThing(word, other));
   for (const clause of clauses) {
-    if (!asking.length || !tells(clause) || clause.goods.some(named)) continue;
+    if (!asking.length || !tells(clause) || clause.goods.every(named)) continue;
     const doubted = verdict(clause) || TELLS_ROMAJI.test(clause.text) || refuses(clause.text.replace(LEAD, "")) || hold(clause.text, answer(clause.text)).held !== undefined;
     cut.add(clause);
-    if (doubted) denied.push(...clause.goods);
+    if (doubted) denied.push(...clause.goods.filter((word) => !named(word)));
+  }
+  // "Tofu, rice is all good, just need shrimp": the tofu is all good too.
+  for (const [i, clause] of clauses.entries()) {
+    // The second half of a line's own name: "Seaweed, dried foods is all good".
+    const generic = !clause.goods.length && /^\W*(?:dried |frozen )?(?:foods?|goods|products?)\b/i.test(clause.text) && VERDICT_EN.test(clause.text);
+    if (!generic && (!cut.has(clause) || !(isJapanese(clause.text) ? TELLS_JA.test(clause.text) : verdict(clause) || TELLS_ROMAJI.test(clause.text)))) continue;
+    if (!clauses.slice(i + 1).some(({ goods }) => goods.length) || !/\b(?:just|only|dake|nomi)\b|だけ|のみ/i.test(typed.slice(clause.to))) continue;
+    cut.add(clause);
+    for (let j = i - 1; j >= 0 && !cut.has(clauses[j]!) && clauses[j]!.goods.length && !strike(clauses[j]!.text, clauses[j]!.goods).replace(/\b(?:and|the)\b|[\s、,，と&]/gi, ""); j -= 1) {
+      cut.add(clauses[j]!);
+      denied.push(...clauses[j]!.goods.filter((word) => !named(word)));
+    }
   }
   // "Rice, actually make that udon". An amount, or "too", adds to the list instead.
   const replaces = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && (isJapanese(clause.text) ? ONLY_JA.test(clause.text) && !AGAIN_JA.test(clause.text) : ONLY_EN.test(clause.text) || ONLY_ROMAJI.test(clause.text));
