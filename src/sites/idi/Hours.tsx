@@ -1,4 +1,5 @@
-import { comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid, useGuamNow } from "./time";
+import { useGuamNow } from "../../kit/guam-clock";
+import { comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
 export function Desks() {

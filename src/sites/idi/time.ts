@@ -1,26 +1,4 @@
-import { useEffect, useState } from "react";
-
-/** Guam keeps UTC+10 all year, so its clock is a fixed step from any visitor's. */
-export interface GuamNow {
-  /** 2026-12-31 */
-  date: string;
-  weekday: number;
-  minutes: number;
-}
-
-export function guamNow(at = Date.now()): GuamNow {
-  const d = new Date(at + 10 * 3600_000);
-  return { date: d.toISOString().slice(0, 10), weekday: d.getUTCDay(), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() };
-}
-
-export function useGuamNow(): GuamNow {
-  const [now, setNow] = useState(guamNow);
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(guamNow()), 20_000);
-    return () => window.clearInterval(timer);
-  }, []);
-  return now;
-}
+import { guamNow, type GuamNow } from "../../kit/guam-clock";
 
 type Span = readonly [open: number, close: number];
 const at = (h: number, m = 0) => h * 60 + m;
