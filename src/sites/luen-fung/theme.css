@@ -170,6 +170,20 @@
   display: block;
   width: 100%;
   height: auto;
+  margin-inline: auto;
+}
+/* The originals are small. None is ever drawn wider than it is. */
+.lf .lf-home-place .lf-photo img {
+  max-width: 698px;
+}
+.lf .lf-racks-photo img {
+  max-width: 960px;
+}
+.lf .lf-since-photo img {
+  max-width: 1094px;
+}
+.lf .lf-find-us .lf-photo img {
+  max-width: 1160px;
 }
 
 /* ---------- the building's blue top, with the way around ---------- */
@@ -690,6 +704,23 @@
 .lf .lf-cargo-says .lf-button {
   margin-top: 12px;
 }
+.lf .lf-show-it {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  color: var(--blue);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lf .lf-cargo-note:focus {
+  outline: none;
+}
+.lf .lf-cargo-note:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 4px;
+}
 .lf .lf-cargo-call {
   margin-top: 4px;
   color: var(--ink);
@@ -947,6 +978,17 @@
   background: #fff;
   color: var(--blue);
   font: 400 1.1875rem/1.1 var(--d-font-display);
+}
+.lf .lf-cargo-end {
+  margin-top: 18px;
+}
+.lf .lf-cargo-end button {
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--blue);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .lf .lf-cargo-foot {
   margin-top: 22px;
@@ -1327,8 +1369,14 @@
   .lf .kit-rows {
     margin-bottom: 10px;
   }
+  /* Tight enough that Preview is on the first screen of a phone. */
   .lf .kit-rows > div {
-    padding-block: 5px;
+    padding-block: 3px;
+    line-height: 1.3;
+  }
+  .lf .kit-field textarea {
+    height: 74px;
+    min-height: 0;
   }
   .lf .kit-rows > div:not([data-remove]) {
     grid-template-columns: 5.5rem 1fr;
@@ -1818,7 +1866,7 @@
   }
   .lf .lf-since {
     display: grid;
-    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+    grid-template-columns: minmax(0, 1fr) min(46vw, 600px);
     align-items: center;
   }
   .lf .lf-since-grid {
@@ -1831,7 +1879,17 @@
   }
   .lf .lf-racks {
     display: grid;
-    grid-template-columns: 50fr 50fr;
+    grid-template-columns: min(46vw, 640px) minmax(0, 1fr);
+  }
+  /* Set into the siding, like a window. */
+  .lf .lf-home-place-grid {
+    grid-template-columns: min(42vw, 540px) minmax(0, 1fr);
+    max-width: 1240px;
+    margin-inline: auto;
+    padding: 48px var(--gutter);
+  }
+  .lf .lf-home-place .lf-photo {
+    border: 7px solid var(--eave);
   }
   .lf .lf-racks-photo {
     display: grid;
@@ -1881,7 +1939,7 @@
   }
   .lf .lf-find-us {
     display: grid;
-    grid-template-columns: 62fr 38fr;
+    grid-template-columns: min(56vw, 860px) minmax(0, 1fr);
     align-items: center;
   }
 }

@@ -517,7 +517,12 @@ export const NEAR_NAMES = new Set(NEAR.flatMap(([, names]) => names.split(", "))
 const same = byStart(SAME);
 const near = byStart(NEAR);
 
-export const alsoCalled = (d: string): string[] => same(d).flatMap(({ rule }) => rule[1].split(", "));
+const called = new Map<string, string[]>();
+export const alsoCalled = (d: string): string[] => {
+  const names = called.get(d) ?? same(d).flatMap(({ rule }) => rule[1].split(", "));
+  called.set(d, names);
+  return names;
+};
 
 export const nearTo = (d: string): { name: string; rank: number }[] =>
   near(d).flatMap(({ rule: [, names], rank }) => names.split(", ").map((name) => ({ name, rank })));

@@ -725,6 +725,7 @@ export function readLine(line: Line): Read {
   if (line.category === "Frozen") marks.add("frozen");
   if (CANNED.test(d)) for (const w of ["canned", "can"]) marks.add(w);
   if (/\bBOILED\b|\bCOOKED\b|\bCKD\b/.test(d)) marks.add("cooked");
+  if (/\bHOT\b(?! (?:CAKE|COCOA|CHOC|DOG|CUP|DRINK))|SPICY|JALAPENO/.test(d) && !/MILD\/HOT/.test(d)) marks.add("spicy");
 
   // Counts, shapes and sizes come out of the name one after another, so no number is read twice.
   let rest = ` ${plainText(d)} `.replace(/(?<=\s|\()[a-z#]*[-#]?\d{4,}[\w-]*/g, " ");

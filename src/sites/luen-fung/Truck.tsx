@@ -24,6 +24,9 @@ export function Wordmark({ sizes }: { sizes: string }) {
   );
 }
 
+/** Which visit each address in the browser's history belongs to. Typing rewrites the address and Ask comes back to it, and both are still the same visit. */
+const visitOf = new Map<string, string>();
+
 const get = () => void loadList().catch(() => undefined);
 
 /** The truck's own order. `end` is where a painted line stops: on a phone, on a wide screen (as on the truck itself), or both. */
@@ -169,8 +172,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
 
   // Rewriting the address is the same visit, so the rows on the screen stay put under a finger.
   const rewritten = useNavigationType() === "REPLACE";
-  const [visit, setVisit] = useState(key);
-  if (!rewritten && visit !== key) setVisit(key);
+  const [visit, setVisit] = useState(visitOf.get(key) ?? key);
+  const here = rewritten ? visit : (visitOf.get(key) ?? key);
+  if (visit !== here) setVisit(here);
+  useEffect(() => void visitOf.set(key, here), [key, here]);
   const view: View = { typed, under: params.get("under"), kind: params.get("kind"), visit };
   const [seen, setSeen] = useState(view);
   if (open && !sameView(seen, view)) setSeen(view);
@@ -183,7 +188,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     if (!open) void navigate(`${BASE}/list`);
     else {
       catchUp();
-      input.current?.blur();
+      // On to what it found, so the first Tab from here is the first thing under it. It puts a phone's keyboard away too.
+      const result = document.querySelector<HTMLElement>(".lf-cargo-note");
+      if (result) result.focus({ preventScroll: true });
+      else input.current?.blur();
     }
   }
 

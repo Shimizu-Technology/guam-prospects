@@ -12,14 +12,26 @@ export interface Heard {
   full: string;
 }
 
+/** What a whole order is counted in. */
+const CASES = "(?:cases?|cs|boxes|box|bags?|sacks?|cartons?|ctns?|pails?|pallets?|buckets?|crates?|bundles?|orders?|pairs?)";
+
 const YOU = "(?:you|u|ya|we|i|they|luen fung)(?: (?:guys|all|folks|still|also|currently|ever|happen to|please|now|just|maybe))*";
 const HAVE =
   "(?:have|got|get|carry|carrying|sell|selling|stock|stocking|offer|supply|bring in|order|buy|purchase|find|see|like|try|to|give me|send me|quote me|tell me|sell me|get me|deliver|ship|the|a price (?:on|for))";
 const WHAT = "(?:is|are|does|do|would|will|for|the|your|price|prices|pricing|cost|costs|rate|of|on|about|a|an|it|be|kinds?|types?|brands?|sizes?|sorts?|available|today|current|you|u|we|charge|charging|got|have|carry|sell|stock|asking)";
 const CASES_OF = "case|box|bag|pack|carton|sack";
 const OPENERS = [
+  "(?:how'?s it going|how are (?:you|u|ya)(?: (?:doing|guys|all|today))*|what'?s up|(?:sorry|hate) to bother (?:you|u)|hope (?:you|all)[a-z' ]{1,20} well)",
+  "what (?:do|would|did) (?:you|u|ya)(?: guys| all)? (?:recommend|suggest)(?: for)?",
+  "(?:any chance (?:you|u|ya)(?: guys)?(?: (?:have|got|carry|sell))?|let me (?:get|have)|wanna (?:try|get|order|buy)|gimme|lemme get|uh+|um+|reordering|set aside)",
+  "(?:yo|hiya|howdy|sup|hola|aloha|bruh|bro|good day|po|first time customer|(?:hi|hello|hey) (?:po|there|guys|all|team))",
+  "(?:just )?wondering (?:if|whether) (?:you|u|ya)(?: (?:guys|have|carry|sell|got|still))*",
+  "(?:trying|hoping|looking|need|wanting) to (?:find|get|buy|source|order|stock up on)",
+  "(?:may|meron|mayroon)(?: (?:po|ba|kayo|kayong|kami|ng|nang))+",
+  "how (?:big|heavy|large|small|long|thick|wide)(?: (?:is|are|the|a|an|your))*",
   "(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|excuse me|quick question|sir|maam)",
   "(?:something|anything) (?:for|to)",
+  `(?:(?:we|i) )?could (?:really )?use(?: some| a| more)*|(?:we|i) (?:normally |usually )?(?:use|go through|buy|order) (?:about |around |like )?\\d+ ${CASES}(?: of)?`,
   "(?:please|pls|plz|kindly|ok|okay|so|and|also|or|um|just|only)",
   `(?:do|does|did|can|could|would|will|may|might|are|have|has) ${YOU}(?: ${HAVE})*`,
   "(?:i|we|im|i'm|we're|i am|we are|i'd|we'd|i'll|we'll|my (?:restaurant|store|kitchen|boss|chef)|our (?:restaurant|store|kitchen|chef))(?: (?:just|really|also|still|currently|needs?|wants?|like|would|love|looking|searching|trying|hoping|wondering|after|in need of|interested in|run out of|ran out of|out of|low on|for|to|if|you|have|carry|sell|get|buy|order|find|purchase|source|some|take|got))+",
@@ -36,7 +48,15 @@ const DAY = "(?:mon|tues|wednes|thurs|fri|satur|sun)days?";
 const SHORT_DAY = "(?:mon|tues?|wed|thurs?|fri|sat|sun|(?:the )?weekend|week|month|christmas|new year'?s?|the holidays?|noon|lunch|dinner|morning|now)";
 const WHEN = `(?:(?:by|for|before|on|until|this|next|every|starting) )+(?:${DAY}|${SHORT_DAY}|today|tonight|tomorrow)|${DAY}|today|tonight|tomorrow`;
 const TO = "(?:delivered |shipped |sent )?to (?:my|our|the) (?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|church)";
+/** Where a buyer cooks or sells, and what they're cooking for. */
+const SPOT = "(?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|church|cafeteria|food truck|truck|snack bar|snack shack|shack|stand|front desk|bar|resort|market|daycare|office|crew|staff|team|customers|family|kids|menu)";
+const EVENT = "(?:party|fiesta|wedding|event|birthday|baptism|christening|graduation|potluck|bbq|barbecue|funeral|rosary|reunion|fundraiser|luncheon|lunch|dinner|breakfast|brunch|baking|holidays?|weekend|typhoon|storm|rush|quinceanera|shower|banquet|picnic|camp)";
 const CLOSERS = [
+  "when(?:ever)? (?:you|u|ya) (?:get|have) (?:a|the) (?:chance|time|minute)|when(?:ever)? (?:you|u|ya) can|with (?:the|my|our) next (?:delivery|order)|(?:next|this|last) (?:month|week|weekend|time|year)|(?:like|as) (?:last time|before|always|usual)|(?:we|i) (?:got|had|bought|ordered)(?: (?:before|last (?:time|week|month)))?",
+  "(?:to|on|with) (?:(?:my|our|the) )?order",
+  "(?:too|as well|also|lol|haha+|hehe|rn|pls|so much|naman|lang|po|ba|kayo|or something(?: (?:similar|like (?:that|it)))?|(?:and|&) stuff|if possible|if you can|for (?:me|us))",
+  `(?:for|before|after|during|by) (?:(?:a|an|the|my|our|his|her|this|that|next|tomorrow|tonight|sunday|saturday|friday|big|small) )*(?:[a-z]+(?:'?s)? ){0,2}(?:${SPOT}|${EVENT})`,
+  "for (?:about |around |like )?\\d+ (?:people|guests|pax|persons|heads|kids|students)",
   "[?.!,;:]+",
   "(?:please|pls|plz|thanks|thank you|thank u|thx|ty|asap|urgent(?:ly)?|si yu'?u?s ma'?a?se'?|salamat)",
   WHEN,
@@ -50,19 +70,19 @@ const CLOSERS = [
   "(?:per|by the|a|each|by|in) (?:cases?|pounds?|lbs?|box|boxes|pieces?|unit|bag|pallet|bulk)",
   "(?:for|at) (?:(?:my|our|the|a) )?(?:restaurant|store|hotel|house|kitchen|shop|bakery|cafe|school|party|fiesta|wedding|event|menu)",
   "(?:i|we) (?:need|want)",
-  "(?:products?|items?|stuff)",
+  `(?:(?:i|we|please|just|and|will|would|ill|i'll) )*(?:need|want|send|get|give|order|take|like|do|bring|maybe|probably)(?: (?:me|us|like|about|around|maybe|at least|just|to|get))* (?:${"\\d{1,4}|one|two|three|four|five|six|a|a couple|a few"}) (?:cases?|cs|boxes|box|bags?|sacks?|cartons?|of (?:them|those|it))`,
+  "(?:products?|items?|stuff|ones)",
+  "on (?:your|the) (?:list|site|website|page)|would be (?:great|nice|good|perfect|awesome|amazing|lovely)|(?:a|per|each|every) week",
 ].map((c) => new RegExp(`(?:^|[\\s,])(?:${c})$|[?.!,;:]+$`));
 
 const NUMBERS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20 };
 const MANY = `(?:\\d{1,4}|${Object.keys(NUMBERS).join("|")}|a|an|another|half a|a couple(?: of)?|couple(?: of)?|a few|few|several|a half|1/2|half)(?: more)?`;
-/** What a whole order is counted in. */
-const CASES = "(?:cases?|cs|boxes|box|bags?|sacks?|cartons?|ctns?|pails?|pallets?|buckets?|crates?|bundles?|orders?|pairs?)";
 /** What's inside a case. With "of" it's an order: "6 cans of tuna". */
 const PIECES = "(?:bottles?|cans?|jars?|jugs?|tubs?|packs|pkgs?|packages?|trays?|rolls?|pieces?|pcs|units?|containers?|tubes?|cups?|sticks?|loaves|heads?)";
 
 /** Whatever leads up to these, what follows is the thing: "I run a small bakery and need bread flour". */
 const CUE =
-  /^.*\b(?:needs?|wants?|looking for|searching for|you(?: guys)? (?:still |also )?(?:stock|have|carry|sell|got|offer)|prices? (?:of|for|on)|quote (?:for|on)|deals? on|specials? on|sale on|discounts? on|find|buy|order|purchase|interested in)\s+(?=\S)/;
+  /^.*\b(?:needs?|wants?|looking for|searching for|you(?: guys)? (?:still |also )?(?:stock|have|carry|sell|got|offer)|prices? (?:of|for|on)|quote (?:for|on)|deals? on|specials? on|sale on|discounts? on|find|buy|order(?! for\b)|purchase|get(?= (?:more|some|another) )|interested in|stock(?:ing)? up on|(?:low|out|short) (?:on|of)|throw in|(?:send|give|bring|get) (?:me|us)|add(?= (?:\d|a |some |one |two |three ))|(?:can|could|may) (?:i|we|u|you|ya)(?: guys| all| please| just| also)* (?:get|have|do|grab|add|send|bring))\s+(?=\S)/;
 
 /** "5-6 cases", "2 1/2 cases", "2.5 cases": an amount that isn't one whole number. */
 export const UNSURE_HOW_MANY = new RegExp(`(?<![\\d/.-])(?:\\d+ \\d/\\d|\\d+\\.\\d+|\\d+(?: ?[-–] ?| to | or )\\d+) ${CASES}(?: of)?(?![a-z])`, "g");
@@ -95,7 +115,10 @@ export function hear(typed: string): Heard {
     .replace(/(?<!\d ?[-–/] ?|\bto )\b(\d{1,2}) (?:per|to a|to the) (?:lb|pound)\b/, "$1/1");
   // "Which cheese do you have for pizza" is cheese.
   const which = said.match(/^(?:what|which)(?: (?:kinds?|types?|sizes?|sorts?|brands?) of)? (?!(?:do|is|are|does|can)\b)(.+?) (?:(?:do|can|would) (?:you|u|we|i)|are there|is there)\b/)?.[1];
-  let core = peel(which ?? said, OPENERS);
+  // "Picking up tomorrow: 2 soy sauce". "Jasmine rice: 10 bags" is rice.
+  const after = said.match(/^[a-z' ]{2,50}: *(.*[a-z]{3}.*)$/)?.[1];
+  const thing = after && /[a-z]{3}/.test(after.replace(new RegExp(`${MANY} ?${CASES}`, "g"), " ")) ? after : said;
+  let core = peel(which ?? thing, OPENERS);
   // "What sizes of gloves do you have": the end goes the same way as the start.
   core = peel(peel(core, CLOSERS), OPENERS);
   const full = core;

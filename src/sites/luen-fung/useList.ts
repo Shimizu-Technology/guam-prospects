@@ -23,10 +23,17 @@ function step(all: Line[], at = 0) {
     i += 1;
   }
   if (i < all.length) window.setTimeout(step, 4, all, i);
-  else {
-    read = true;
-    waiting.forEach((tell) => tell());
+  else look(all);
+}
+function look(all: Line[], at = 0) {
+  const first = search?.FIRST_LOOKS[at];
+  if (first) {
+    first(all);
+    window.setTimeout(look, 4, all, at + 1);
+    return;
   }
+  read = true;
+  waiting.forEach((tell) => tell());
 }
 function begin(wait: number) {
   if (read || !lines || soon < 0) return;

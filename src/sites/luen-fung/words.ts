@@ -128,7 +128,7 @@ export const HOW = new Set(
     "breaded batter marinated stuffed seasoned salted unsalted sweetened unsweetened fried deep steamed grilled baked roast blanched boiled " +
     "light mini small medium large jumbo baby extra thin thick long short premium choice prime angus wagyu kosher " +
     "spicy mild hot plain disposable wrapped clear lean canned can bottled instant imported local usda extravirgin heavyduty commercial boneless skinless " +
-    "floret spear crinkle regular bulk retail individual powdered liquid ground center trimmed cleaned gutted scaled quality generic natural pure"
+    "floret spear crinkle regular bulk retail individual individually powdered liquid ground center trimmed cleaned gutted scaled quality generic natural pure"
   ).split(" ")
 );
 /** Words about the carton, which say nothing about what's in it. */
@@ -190,6 +190,7 @@ export const SHORT = table({
 /** Slips so common they're worth knowing by heart, where the letters alone would be too far off. */
 export const SLIPS = table({
   oxtale: "oxtail",
+  tounge: "tongue",
   donni: "donne",
   doni: "donne",
   peper: "pepper",

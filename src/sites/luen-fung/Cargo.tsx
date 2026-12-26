@@ -6,7 +6,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { heading, items, MORE as MORE_LINES, partSays, PRODUCE_TOO } from "./says";
+import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, partSays, PRODUCE_TOO, SHOW_IT } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -14,6 +14,8 @@ const FIRST = 40;
 const MORE = 60;
 /** How far down each visit to the list had been opened, so Back lands on the same line. */
 const openedTo = new Map<string, number>();
+/** The searches where they asked to see what was matched, though we may have read it wrong. */
+const guessed = new Set<string>();
 
 /** What's in the search box when Ask is pressed. */
 type Now = () => string;
@@ -24,7 +26,7 @@ function Row({ line, now, closest = false }: { line: Line; now?: Now; closest?: 
   const pack = readPack(line);
   return (
     <li>
-      <button type="button" className="lf-line" onClick={() => ask(askAbout(line, now?.(), closest))}>
+      <button type="button" className="lf-line" data-item={line.itemNumber} onClick={() => ask(askAbout(line, now?.(), closest))}>
         <span className="lf-line-what">
           <span className="lf-line-name">{line.description}</span>
           {plain && <span className="lf-line-plain">{plain}</span>}
@@ -277,7 +279,18 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   const kind = place?.kinds.find((k) => k.id === view.kind);
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
-  const answer = useMemo(() => (list && query && findLines ? findLines(list, typed) : null), [list, query, typed, findLines]);
+  const full = useMemo(() => (list && query && findLines ? findLines(list, typed) : null), [list, query, typed, findLines]);
+  const asSearched = `${view.visit}|${query}`;
+  const [shownFor, setShownFor] = useState("");
+  // A sentence that may mean something else shows no item, count or word off the truck until they ask to see it.
+  const held = !!full?.guess && shownFor !== asSearched && !guessed.has(asSearched);
+  const answer = full && held ? { ...full, lines: [], close: [], parts: [], leftOut: [], missed: undefined, produce: false } : full;
+  const note = useRef<HTMLParagraphElement>(null);
+  const showIt = () => {
+    guessed.add(asSearched);
+    setShownFor(asSearched);
+    note.current?.focus({ preventScroll: true });
+  };
   const found = answer?.lines ?? [];
   const asked = query ? now : undefined;
   const groups = answer?.parts ?? [];
@@ -303,6 +316,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   function says(): string {
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
+    if (held) return MISREAD;
     if (answer) return answer.facts[0] ?? heading(answer);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
     if (place?.id === "rest") return `${items(inPlace.length)} the words on the truck don’t clearly cover.`;
@@ -312,7 +326,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   return (
     <div className="lf-cargo" data-asked={query !== ""} data-bare={(answer !== null && lines.length + answer.close.length === 0 && !firstFound) || undefined} inert={still}>
       {/* After "no jasmine", nothing here leads to a list with jasmine on it. */}
-      {!answer?.no && <WordRow current={query ? "" : (place?.id ?? "all")} />}
+      {!answer?.no && !held && <WordRow current={query ? "" : (place?.id ?? "all")} />}
       <header className="lf-cargo-head">
         {query ? (
           <h1 className="lf-sr">Search the list</h1>
@@ -320,15 +334,16 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
           <Heading place={place}>{place ? place.name : "The whole list"}</Heading>
         )}
         <div className="lf-cargo-says">
-          <p className="lf-cargo-note" role="status">
+          <p className="lf-cargo-note" role="status" ref={note} tabIndex={-1}>
             {says()}
           </p>
-          {answer?.facts.slice(1).map((fact) => (
+          {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
+          {answer?.facts.slice(held ? 0 : 1).map((fact) => (
             <p key={fact} className="lf-cargo-fact">
               {fact}
             </p>
           ))}
-          {answer && answer.facts.length > 0 && answer.kind !== "service" && !answer.facts.includes(heading(answer)) && (
+          {answer && !held && answer.facts.length > 0 && answer.kind !== "service" && !answer.facts.includes(heading(answer)) && (
             <p className="lf-cargo-note lf-cargo-count">{heading(answer)}</p>
           )}
           {(lines.length > 0 || groups.length > 0) && (
@@ -336,9 +351,14 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
-          {answer && (answer.kind === "order" || answer.kind !== "all" || answer.facts.length > 0) && !onlyProduce && (
+          {answer && (held || answer.kind === "order" || answer.kind !== "all" || answer.facts.length > 0) && !onlyProduce && (
             <button type="button" className="lf-button" onClick={() => ask(askUs(now(), answer.to))}>
               {answer.kind === "order" ? "Ask about this whole request" : "Ask us"}
+            </button>
+          )}
+          {held && (
+            <button type="button" className="lf-show-it" onClick={showIt}>
+              {SHOW_IT}
             </button>
           )}
         </div>
@@ -362,12 +382,21 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         </div>
       )}
       {!list && !failed && <Coming />}
-      {lines.length > 0 && <Rows key={`${view.visit}|${query}`} visit={`${view.visit}|${query}`} lines={lines} now={asked} closest={answer?.kind === "closest"} headed />}
+      {lines.length > 0 && <Rows key={asSearched} visit={asSearched} lines={lines} now={asked} closest={answer?.kind === "closest"} headed />}
       {groups.map((part, i) => (
         <Part key={`${i}|${part.typed}`} part={part} visit={`${view.visit}|${i}|${part.typed}`} now={asked} headed={part === firstFound} />
       ))}
       {answer && answer.close.length > 0 && (
         <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest />
+      )}
+      {/* An exact match has only its own Ask on each row, and what they're after may not be one of them. */}
+      {lines.length + groups.length > 0 && !held && !onlyProduce && (
+        <p className="lf-cargo-end">
+          Didn’t see what you need?{" "}
+          <button type="button" onClick={() => ask(askUs(query ? now() : "", answer?.to))}>
+            Ask us
+          </button>
+        </p>
       )}
       {place && (
         <p className="lf-cargo-foot">

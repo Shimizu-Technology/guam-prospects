@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, heading, partSays, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, openNow, catalog } = await import(pathToFileURL(file).href);
+const { findLines, heading, partSays, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, openNow, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -51,7 +51,7 @@ if (asked[0] === "--short") {
   for (const typed of readFileSync(asked[1], "utf8").split("\n").filter(Boolean).map((t) => t.replaceAll("\\n", "\n"))) {
     const a = findLines(all, typed);
     const name = (l) => l.description.slice(0, 38);
-    console.log(`${JSON.stringify(typed)}  [${a.kind} ${a.lines.length}${a.close.length ? `+${a.close.length}` : ""}${a.produce ? " produce" : ""}] ${a.facts.map((f) => `<${f.slice(0, 40)}>`).join("")}${a.to ? ` to ${a.to}` : ""} ${a.lines.slice(0, 3).map(name).join(" ; ")}${a.kind === "order" ? heading(a) : ""}${a.parts.map((p) => ` {${p.typed}: ${p.kind} ${p.lines.length} ${p.lines[0] ? name(p.lines[0]) : ""}}`).join("")}${a.lines.length === 0 && a.close[0] ? ` ~ ${name(a.close[0])}` : ""}`);
+    console.log(`${JSON.stringify(typed)}  [${a.guess ? "GUESS " : ""}${a.kind} ${a.lines.length}${a.close.length ? `+${a.close.length}` : ""}${a.produce ? " produce" : ""}] ${a.facts.map((f) => `<${f.slice(0, 40)}>`).join("")}${a.to ? ` to ${a.to}` : ""}${a.leftOut.length ? ` LEFT OUT ${a.leftOut.join(" | ")}` : ""}${a.missed ? ` MISSED ${a.missed}` : ""} ${a.lines.slice(0, 3).map(name).join(" ; ")}${a.kind === "order" ? heading(a) : ""}${a.parts.map((p) => ` {${p.typed}: ${p.kind} ${p.lines.length} ${p.lines[0] ? name(p.lines[0]) : ""}}`).join("")}${a.lines.length === 0 && a.close[0] ? ` ~ ${name(a.close[0])}` : ""}`);
   }
   process.exit(0);
 }
@@ -92,20 +92,21 @@ const got = (typed, a) => `${typed}  →  ${heading(a)} ${shown(a)[0] ? row(show
 
 const FACTS = [
   "Our drivers deliver to restaurants and hotels all over Guam.",
-  "Delivery times aren’t listed here. Ask us.",
-  "Harmon’s own hours, address and phone aren’t listed here. Ask us.",
+  "Delivery times aren’t listed here.",
+  "Harmon’s own hours, address and phone aren’t listed here.",
   "General hours: Monday to Friday, 8:00 am to 5:00 pm. Saturday, 8:00 am to 1:00 pm. Sunday, closed.",
   "Main office, Tamuning: 177 Tun Juan Rivera Way, Tamuning, GU 96913. Walk-ins are welcome.",
   "Main office, Tamuning: 646-7072 · main@luenfungent.com",
   "Produce: produce@luenfungent.com",
   "Accounting: accounting@luenfungent.com",
   "Retail sales: sales@luenfungent.com",
-  "We can’t tell from here. Ask us.",
+  "We can’t tell from here.",
 ];
-const HEADINGS = ["These come closest. Your question goes as you typed it.", "We couldn’t match that wording. Ask us.", "We can’t tell from here. Ask us.", "We carry chilled fruits and vegetables too, but the list doesn’t show them."];
+const HEADINGS = ["These are the closest we found. We’ll get your question exactly as you typed it.", "We couldn’t find that on our list.", "We can’t tell from here.", "We carry chilled fruits and vegetables too, but the list doesn’t show them."];
 /** Over a whole order. The only words in it that aren't ours are the names of its parts. */
 const ORDER = /^(?:Lines for (?:both|all \d+), in the order you typed them\.|(?:[\d,]+ .{1,30} lines?\. |Lines for \d+ of \d+\. )?Nothing here for (?:.+|\d+ of them, named below)\. Ask about (?:both|all \d+)\.)$/su;
-const PARTS = /^(?:[\d,]+ items?|These come closest\.|(?:Not found by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. |We read this as left out too\. )?It goes with your question\.)$/;
+const MISSED = /^We matched only part of that\. Not matched: .+\.$/;
+const PARTS = /^(?:We matched only part of that\. Not matched: .+\.|[\d,]+ items?|These come closest\.|(?:Not on our list by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. )?It goes with your question\.)$/;
 /** What they can add with a tap. */
 const PLAIN = /^(?:Do you have this in stock, and what is the price (?:per (?:case|pound|box|dozen|piece|each)|for the pack listed)\?|What can you tell me about this\?|Which chilled fruits and vegetables do you have, and how are they packed\?)$/;
 const LABELS = new Set(["Item", "Closest item listed", "That is", "From", "Pack size", "Sold", "Brand, no.", "Item number", "About"]);
@@ -118,17 +119,18 @@ function spoken(typed, a) {
   const n = a.lines.length;
   const says = heading(a);
   const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...HEADINGS];
-  if (a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says)) return `says “${says}”`;
+  if (a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.length === 1 && MISSED.test(says)) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says) && !(a.missed && MISSED.test(says))) return `says “${says}”`;
   if (a.facts.some((f) => !FACTS.includes(f))) return `says “${a.facts.join(" ")}”`;
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
   if (new Set([...a.lines, ...a.close]).size < a.lines.length + a.close.length) return "a line twice";
   if (a.kind === "order") {
     const odd = a.parts.find((p) => !PARTS.test(partSays(p)) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
-    const has = new Set(a.parts.flatMap((p) => letters(p.typed)));
+    const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     const lost = letters(typed).find((w) => !has.has(w));
     if (lost) return `lost “${lost}” from the order`;
   }
+  if (a.missed && !a.missed.every((w) => letters(typed).join(" ").includes(w.slice(0, 4)))) return `missed “${a.missed}”`;
   const line = shown(a)[0];
   for (const ask of [askUs(typed, a.to), askProduce(typed), ...(line ? [askAbout(line, typed), askAbout(line, typed, true)] : [])]) {
     if (!/^Ask (?:a question|about this item|about fruit and vegetables)$/.test(ask.title)) return `title “${ask.title}”`;
@@ -330,6 +332,77 @@ const kinds = [...Map.groupBy(all.flatMap((l) => { const [first, second] = l.des
 group("three kinds of a thing said no to in one breath, none shown", kinds.flatMap(([first, l]) => l.map((_, i) => [first, [l[i], l[(i + 1) % l.length], l[(i + 2) % l.length]]])), ([first, three]) =>
   tryOne(`${first}, no ${three[0]}, ${three[1]}${[" or ", ", or ", " nor "][three[0].length % 3]}${three[2]}`.toLowerCase(), (a) => { const l = shown(a).find((s) => three.some((w) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-)\\b${w}\\b(?! LESS)`).test(s.description))); return l ? `shows ${row(l)}` : ""; }));
 
+/* ---- a sentence that might be a no ---- */
+
+/** What's on the page before anybody asks to see what was matched. */
+const visible = (a) => (a.guess ? [] : shown(a));
+/** The kit's own list of ways to say no, read from its check so the two can't come apart. */
+const KIT_NO = [...readFileSync(path.join(here, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+// One says to send rice, and one asks for fruit.
+const OURS = ["oxtail", "jasmine rice", "pork belly", "soy sauce", "napkins", "tilapia"];
+group("a sentence that might be a no shows nothing until it's asked for", [...KIT_NO, ...REFUSALS].flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
+  tryOne(typed, (a) => { const l = visible(a).find((l) => !/^less X/.test(typed) && findLines(all, x).lines.includes(l)); return l ? `shows ${row(l)}` : ""; }));
+const held = CHATTY.filter((typed) => findLines(all, typed).guess);
+group(`orders the way people text them: ${held.length} of ${CHATTY.length} wait for a tap`, [held], (list) => (list.length * 20 > CHATTY.length ? list.join(" | ") : ""));
+group("no to a size, a cut, a kind or a number", NOT_THESE, ([typed, never]) => tryOne(typed, (a) => { const l = shows(a, never); return l ? `shows ${row(l)}` : ""; }));
+
+/** What each word covers. The narrow ones are whatever prints the word. */
+const FOODS = [
+  ["seafood", /SHRIMP|FISH|CRAB|LOBSTER|CLAM|MUSSEL|OYSTER|SCALLOP|SQUID|OCTOPUS|TUNA|SALMON|SARDINE|MACKEREL|EBI\b|CRAYFISH|ANCHOV/], ["shellfish", /SHRIMP|CRAB|LOBSTER|CLAM|MUSSEL|OYSTER|SCALLOP|EBI\b|CRAYFISH/],
+  ["meat", /BEEF|PORK|HAM\b|BACON|LAMB|SAUSAGE/], ["poultry", /CHICKEN|TURKEY|DUCK|CORNISH/], ["dairy", /CHEESE|BUTTER(?!FLY)|MILK\b(?!FISH)/],
+  ..."shrimp fish crab lobster clams mussels oysters squid octopus beef pork chicken turkey duck lamb bacon ham sausage rice noodles pasta bread cheese butter eggs milk coconut mango potatoes corn mushrooms garlic onion peanuts sesame soy wheat flour sugar salt honey vinegar ketchup mayonnaise foam plastic paper latex napkins gloves cups foil straws".split(" ").map((w) => [w, new RegExp(`\\b${w.replace(/(?:oes|s)$/, "").replace(/^(?:peanut)$/, "peanuts?")}`, "i")]),
+];
+/** A wide sample of the names: the words that start them, and what comes next. */
+const NAMES = [...new Set(all.filter((_, i) => i % 4 === 0).flatMap((l) => [firstWord(l), l.description.split(/[^A-Z]+/i).filter((w) => w.length > 3)[1]?.toLowerCase()]))].filter((w) => w && w.length > 3 && !/^(?:free|less|added|with|without|vegetarian|gluten|bone|skin|head|tail|shell|boneless|skinless|stainless)$/.test(w));
+const alone = [...new Set([...FOODS.map(([w]) => w), ...KINDS.filter((k) => !/ free|less/.test(k)), ...NAMES])];
+/** "Gluten free" is on some lines, and those are the answer. */
+const printsIt = (l, x) => new RegExp(`(?:\\bNO |\\bNON[ -]?|W/O(?:UT)? )${x.replace(/s$/, "")}|${x}[ -]?(?:FREE|LESS)${x === "bones" ? "|BNLS|B/L|BL/SL|BONELESS" : ""}`, "i").test(l.description);
+group(`no, free and less, said of ${alone.length} kinds and names, show none of them`, alone.flatMap((x, i) => { const y = alone[(i * 7 + 3) % alone.length]; return [`no ${x}`, `no ${x} or ${y}`, `no ${y} or ${x}`, `${x} free`, `${x}-free`, `${x}-less`, `without ${x}`].map((typed) => [typed, x]); }), ([typed, x]) =>
+  tryOne(typed, (a) => { const l = visible(a).find((l) => !printsIt(l, x)); return l ? `shows ${row(l)}` : ""; }));
+const BESIDE = [["oxtail", /TAILS/], ["dumplings", /./], ["sauce", /./], ["noodles", /./], ["frozen", /./]];
+group("the same beside something they do want", FOODS.flatMap(([x, is], i) => { const [y, also] = FOODS[(i * 5 + 2) % FOODS.length]; return BESIDE.flatMap(([thing]) => [
+  [`${thing}, no ${x}`, [is]], [`${thing}, no ${x} or ${y}`, [is, also]], [`${thing} but no ${y} or ${x}`, [is, also]], [`${x} free ${thing}`, [is]], [`${x}-free ${thing}`, [is]], [`${thing} ${x}-less`, [is]], [`any ${thing} but ${x}`, [is]],
+]); }), ([typed, never]) => tryOne(typed, (a) => { const l = visible(a).find((l) => never.some((is) => is.test(l.description)) && !/ FREE|NON-|W\/O|LESS|NO SALT/.test(l.description)); return l ? `shows ${row(l)}` : ""; }));
+const COVERS = (l) => FOODS.filter(([, is]) => is.test(l.description)).map(([w]) => w);
+/** Ways to say how it can't be made, with every word this list has for it. */
+const MADE = [
+  [["spicy", "hot", "too spicy", "spiced"], /\bHOT\b|SPICY|ZING|JALAPENO|CHILI|CAYENNE|SRIRACHA|TABASCO|CAJUN|WASABI|SAMBAL|CURRY(?!.*MILD)/],
+  [["breaded", "battered", "fried", "breading", "coated"], /BREADED|BATTER|KARAAGE|FRITTER|DIPT|TEMPURA|\bFRIED|CORN DOG/],
+  [["cooked", "precooked", "boiled"], /(?<!UN)COOKED|\bCKD|BOILED|STEAMED/],
+  [["raw"], /\bRAW\b/],
+  [["smoked"], /SMOKED/],
+  [["seasoned", "flavored"], /(?<!UN)(?:SEASONED|FLAVOR)|SPICY/],
+  [["marinated"], /MARINATED|TERIYAKI/],
+  [["salted"], /(?<!UN)SALTED/],
+  [["sweetened"], /(?<!UN)SWEETEN/],
+  [["frozen"], null],
+  [["sliced"], /SLICED/], [["shredded"], /SHREDDED|GRATED/], [["diced", "chopped"], /DICED|CHOPPED/], [["ground"], /GROUND|MINCED/], [["stuffed"], /STUFFED/], [["imitation"], /IMIT|IMMIT|SURIMI/],
+];
+const MADE_THINGS = "chicken,chicken wings,sausage,shrimp,fish,fries,pork,beef,ham,noodles,crab,squid,octopus,cheese,butter,salmon,sauce,mussels,hot dogs,turkey,rice,mushrooms,potatoes,milk".split(",");
+group("no to how it's made covers every word the list has for it", MADE.flatMap(([words, never]) => words.flatMap((w) => MADE_THINGS.flatMap((t) => [`${t} not ${w}`, `${t}, no ${w}`, `2 cases ${t} not ${w}, 1 case napkins`].map((typed) => [typed, never])))), ([typed, never]) =>
+  tryOne(typed, (a) => { const l = [...a.lines, ...a.close, ...(a.parts[0]?.lines ?? [])].find((l) => (never ? never.test(l.description) : l.category === "Frozen")); return l ? `shows ${row(l)}` : ""; }));
+group("a typed item number doesn't override what's said beside it", all.filter((_, i) => i % 7 === 0).flatMap((l) => COVERS(l).flatMap((x) => [[`${l.itemNumber} no ${x}`, l], [`no ${x} ${l.itemNumber}`, l], [`${l.itemNumber}, ${x} free`, l], [`not ${l.itemNumber}`, l]])), ([typed, l]) =>
+  tryOne(typed, (a) => (visible(a).includes(l) && !/ FREE|NON-|W\/O|LESS|NO /.test(l.description) ? `shows ${row(l)}` : "")));
+group("a restriction is never a second line of the order", ["shrimp, no 16/20 please", "shrimp, no breaded", "rice, no jasmine", "oxtail, no shrimp", "fries, not seasoned"], (typed) => tryOne(typed, (a) => (a.parts.filter((p) => p.kind !== "note").length > 1 || /both/.test(heading(a)) ? heading(a) : "")));
+
+/* ---- an order with nothing between its parts ---- */
+
+const SHORT_NAMES = "oxtail,tripe,pork belly,jasmine rice,soy sauce,calamari,shrimp 16/20,shrimp 31/40,chicken wings,chicken thighs,napkins,toilet paper,trash bags,ketchup,mayonnaise,bacon,tilapia,squid,sesame oil,vinegar,gloves,mussels,butter,sugar".split(",");
+const HOW_MANY = [(p, n) => `${n} ${p}`, (p, n) => `${n}x ${p}`, (p, n) => `${n} x ${p}`, (p, n) => `${n} cases ${p}`, (p, n) => `${p} x${n}`];
+group("every order with only quantities between its parts names every part", Array.from({ length: 300 }, (_, i) => {
+  const parts = Array.from({ length: 2 + (i % 5) }, () => SHORT_NAMES[random(SHORT_NAMES.length)]);
+  return { parts, typed: parts.map((p, k) => HOW_MANY[i % HOW_MANY.length](p, 1 + ((i + k * 3) % 9))).join(" ") };
+}), ({ parts, typed }) =>
+  tryOne(typed, (a) => {
+    if (a.guess) return "held back";
+    if (a.parts.length !== parts.length) return `${a.parts.length} parts, not ${parts.length}`;
+    const i = parts.findIndex((p, k) => !a.parts[k].typed.includes(p) || a.parts[k].lines[0] !== findLines(all, p).lines[0]);
+    return i < 0 ? "" : `part ${i + 1}, ${parts[i]}, is ${a.parts[i].lines[0] ? row(a.parts[i].lines[0]) : "empty"}`;
+  })
+);
+const ONE_THING = ["10 x 2 lb shrimp", "shrimp 16/20 10 x 2 lb", "40 lb chicken breast", "2 cases x 40 lb chicken", "trash bags 55-60 gal", "foam tray 3 compartment 2 cases", "12 oz clear cups", "soy sauce 5 gal", "2 ply toilet paper", "rice 50 lb 4 bags"];
+group("a size or a pack never cuts one thing in two", ONE_THING, (typed) => tryOne(typed, (a) => (a.parts.length > 0 ? `${a.parts.length} parts` : "")));
+
 /* ---- anything a keyboard can type ---- */
 
 const ODD = ["🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧 rice", "🇬🇺", "𩸽", "𠮷", "%", "%E0%A4%A", "(((", "\\", "[a-z", "*", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "constructor, rice", "no constructor", "oxtail, __proto__, rice", "虾", "魚", "Ñ".repeat(40), "a".repeat(3000), "oxtail ".repeat(420).trim(), "rice, ".repeat(300), "\n\n\n", "- - -", ",,,", "and", "or", "hello", "the"];
@@ -337,7 +410,7 @@ const long = Array.from({ length: 60 }, (_, i) => `${i + 1} cases ${SAYS[i % 14]
 group("odd characters, 3,000 letters and a 1,200 character order", [...ODD, `${long}, no substitutions and no peanuts`, `${long}, last of all two cases of oxtail`], (typed) =>
   tryOne(typed, (a) => {
     if (typed.trim() && a.kind === "all" && a.lines.length === all.length) return "the whole list";
-    if (/no peanuts$/.test(typed) && heading(a) !== "We can’t tell from here. Ask us.") return "lost the peanuts";
+    if (/no peanuts$/.test(typed) && heading(a) !== "We can’t tell from here.") return "lost the peanuts";
     return /of oxtail$/.test(typed) && !/TAILS/.test(a.parts.at(-1)?.lines[0]?.description ?? "") ? "lost the last part" : "";
   })
 );
@@ -379,6 +452,13 @@ group("written by hand, in searches.ts", SEARCHES, ([typed, lead, more = {}]) =>
   }
   return why.length > 0 ? `${typed}\n         ${why.join("\n         ")}` : "";
 });
+/** Real searches and orders for things on the list. The page may hold back fewer than 2 in 100 of them. */
+const plainOnes = [...SEARCHES.filter(([, lead]) => lead).map(([t]) => t), ...orders.map((o) => o.typed), ...all.filter((_, i) => i % 12 === 0).map((l) => `do you have ${l.description.toLowerCase()} from ${l.brand.toLowerCase() || "anyone"}`), ...SENTENCES.flatMap((s, i) => [s.replace("…", things[i % things.length]), s.replace("…", things[(i + 7) % things.length])])];
+if (!process.env.ONLY || /plain/.test(process.env.ONLY)) {
+  const held = plainOnes.filter((t) => findLines(all, t).guess);
+  if (held.length > plainOnes.length / 50) failed = true;
+  console.log(`${held.length > plainOnes.length / 50 ? "FAIL" : "ok  "} plain searches held back: ${held.length} of ${plainOnes.length}${held.map((t) => `\n       ${t}`).join("")}`);
+}
 const twice = SEARCHES.map(([t]) => t).filter((t, i, list) => list.indexOf(t) !== i);
 if (twice.length > 0) {
   failed = true;

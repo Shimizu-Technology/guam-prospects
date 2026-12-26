@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -106,9 +106,51 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   );
 }
 
+/** The button Ask was opened from: itself, and how to find it again if the page has been drawn afresh since. */
+interface Opener {
+  button: HTMLElement;
+  /** The item's number and which of the rows with that number it was, or which button by its words. */
+  find: () => HTMLElement | undefined;
+}
+function whereFrom(button: HTMLElement | null): Opener | null {
+  if (!button) return null;
+  const same = () => [...document.querySelectorAll<HTMLElement>(button.dataset.item ? `[data-item="${button.dataset.item}"]` : ".lf main button, .lf main a")];
+  const says = button.textContent;
+  const alike = () => same().filter((b) => button.dataset.item || b.textContent === says);
+  const nth = Math.max(0, alike().indexOf(button));
+  return { button, find: () => alike()[nth] ?? alike()[0] };
+}
+/** Puts the keyboard back on it, once the rows are there again. */
+function backTo(from: Opener | null, tries = 40) {
+  if (!from) return;
+  window.setTimeout(() => {
+    const at = document.activeElement;
+    // They've gone on to something else already.
+    if (at && at !== document.body && at.id !== "content" && at.isConnected) return;
+    const button = from.button.isConnected ? from.button : from.find();
+    if (button) button.focus({ preventScroll: true });
+    if (document.activeElement !== button && tries > 0) backTo(from, tries - 1);
+  }, 50);
+}
+
 export default function LuenFungSite() {
   const [ask, setAsk] = useState<Ask | null>(null);
-  const open = useCallback((next: Ask) => setAsk(next), []);
+  const opener = useRef<Opener | null>(null);
+  // Safari doesn't focus a button that's tapped, so what was pressed is kept here.
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const press = (e: MouseEvent) => (pressed.current = e.target instanceof Element ? e.target.closest<HTMLElement>("button, a") : null);
+    document.addEventListener("click", press, true);
+    return () => document.removeEventListener("click", press, true);
+  }, []);
+  const open = useCallback((next: Ask) => {
+    opener.current = whereFrom(pressed.current);
+    setAsk(next);
+  }, []);
+  const close = useCallback(() => {
+    setAsk(null);
+    backTo(opener.current);
+  }, []);
   const { pathname, search } = useLocation();
   const page = pathname.replace(/^\/luen-fung\/?/, "").replace(/\/+$/, "");
   const truck = page === "" || page === "list";
@@ -139,7 +181,7 @@ export default function LuenFungSite() {
           <MissingPage />
         )}
       </ConceptShell>
-      {ask && <Slip ask={ask} onClose={() => setAsk(null)} />}
+      {ask && <Slip ask={ask} onClose={close} />}
     </AskContext.Provider>
   );
 }

@@ -60,7 +60,7 @@ export function HomeBelow() {
               slug="luen-fung"
               name="building"
               alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor."
-              sizes="(min-width: 760px) 50vw, 100vw"
+              sizes="(min-width: 1286px) 540px, (min-width: 1000px) 42vw, (min-width: 760px) 50vw, 100vw"
             />
           </div>
           <div className="lf-home-place-say">
@@ -95,7 +95,7 @@ export function AboutPage() {
             slug="luen-fung"
             name="forklift"
             alt="A worker drives a red forklift beside a blue pallet of boxes, under the blue beams of the warehouse."
-            sizes="(min-width: 1000px) 53vw, 100vw"
+            sizes="(min-width: 1305px) 600px, (min-width: 1000px) 46vw, 100vw"
           />
         </div>
       </section>
@@ -105,7 +105,7 @@ export function AboutPage() {
             slug="luen-fung"
             name="warehouse"
             alt="An aisle in the warehouse. Cartons are stacked on orange racks several levels high, and a loaded blue pallet waits on the floor."
-            sizes="(min-width: 1000px) 50vw, 100vw"
+            sizes="(min-width: 1392px) 640px, (min-width: 1000px) 46vw, 100vw"
           />
         </div>
         <div className="lf-shelves">
@@ -204,7 +204,7 @@ export function ContactPage() {
             slug="luen-fung"
             name="sign"
             alt="The Luen Fung Enterprises corporate office sign on a blue metal wall, above white windows."
-            sizes="(min-width: 1000px) 62vw, 100vw"
+            sizes="(min-width: 1536px) 860px, (min-width: 1000px) 56vw, 100vw"
           />
         </div>
         <div className="lf-find-us-say">
@@ -229,7 +229,7 @@ export function MissingPage() {
     <section className="lf-reach lf-missing">
       <div className="lf-wrap">
         <h1>That page isn’t on the truck</h1>
-        <p className="lf-lead">The list is: {meta.total.toLocaleString("en-US")} items.</p>
+        <p className="lf-lead">Our list is, with {meta.total.toLocaleString("en-US")} items.</p>
         <Link className="lf-button" to={`${BASE}/list`}>
           Open the list
         </Link>

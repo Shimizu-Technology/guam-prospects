@@ -4,11 +4,14 @@ import type { Found, OrderPart } from "./find";
  * Everything the search can say. The rows show what's printed, so nothing here says what an item is, isn't,
  * or doesn't say. searches.check.mjs fails if the page ever says anything else.
  */
-export const CANT_MATCH = "We couldn’t match that wording. Ask us.";
-export const CANT_TELL = "We can’t tell from here. Ask us.";
+export const CANT_MATCH = "We couldn’t find that on our list.";
+export const CANT_TELL = "We can’t tell from here.";
 export const PRODUCE_TOO = "We carry chilled fruits and vegetables too, but the list doesn’t show them.";
 
-export const CLOSEST = "These come closest. Your question goes as you typed it.";
+export const CLOSEST = "These are the closest we found. We’ll get your question exactly as you typed it.";
+/** The sentence has words in it that aren't plain searching or ordering, so nothing's shown until they ask for it. */
+export const MISREAD = "We may have read that wrong, so we haven’t guessed.";
+export const SHOW_IT = "Show what we matched";
 export const MORE = "More from the list";
 export const items = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`;
 
@@ -16,13 +19,18 @@ export const items = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "i
 const short = (name: string) => (name.length > 40 ? `“${[...name].slice(0, 38).join("")}…”` : name);
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
+/** What the lines don't answer, when more than one thing was asked for and the search only found its way to some of it. */
+export const missedSays = (missed: string[]) => `We matched only part of that. Not matched: ${listed(missed.map(short))}.`;
+/** What they said no to. It isn't something they're ordering, so it's a line under the heading and never one of its own. */
+export const leftOutSays = (out: string[]) => `Left out: ${listed(out.map((text) => `“${[...text].length > 60 ? `${[...text].slice(0, 58).join("")}…` : text}”`))}.`;
+
 /** What a part of an order that isn't just a count of lines says under its heading. */
-export function partSays({ kind, lines, carried }: OrderPart): string {
-  if (carried) return "We read this as left out too. It goes with your question.";
+export function partSays({ kind, lines, missed }: OrderPart): string {
+  if (missed) return missedSays(missed);
   if (kind === "note") return "It goes with your question.";
   if (kind === "produce") return "Chilled produce isn’t on this list. It goes with your question.";
   if (kind === "unsure" && lines.length === 0) return "We can’t tell from here. It goes with your question.";
-  if (lines.length === 0) return "Not found by that name. It goes with your question.";
+  if (lines.length === 0) return "Not on our list by that name. It goes with your question.";
   return kind === "closest" ? "These come closest." : items(lines.length);
 }
 
@@ -43,7 +51,8 @@ function order(parts: OrderPart[]): string {
 }
 
 /** What the list says about the thing that was asked for. */
-export function heading({ kind, lines, parts, produce }: Found): string {
+export function heading({ kind, lines, parts, produce, missed }: Found): string {
+  if (missed) return missedSays(missed);
   if (kind === "order") return parts.some((p) => p.kind === "unsure") ? CANT_TELL : order(parts);
   if (kind === "all") return items(lines.length);
   if (kind === "closest") return CLOSEST;

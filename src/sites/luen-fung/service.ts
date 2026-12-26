@@ -4,20 +4,22 @@ import { CANT_TELL } from "./says";
 import { ELSEWHERE_NAMED, ON_GUAM, PLACED_IN } from "./words";
 
 const DELIVERS = "Our drivers deliver to restaurants and hotels all over Guam.";
-const NO_TIMES = "Delivery times aren’t listed here. Ask us.";
-const NOT_HARMON = "Harmon’s own hours, address and phone aren’t listed here. Ask us.";
+const NO_TIMES = "Delivery times aren’t listed here.";
+const NOT_HARMON = "Harmon’s own hours, address and phone aren’t listed here.";
 const OPEN = `General hours: ${HOURS.map((h) => `${h.days}, ${h.time.replace(/^C/, "c")}`).join(". ")}.`;
 const OFFICE = `Main office, Tamuning: ${ADDRESS.join(", ")}. Walk-ins are welcome.`;
 const REACH = `Main office, Tamuning: 646-7072 · ${EMAIL}`;
 
 const DELIVERY = /\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|shipping|shipped|ship(?! biscuits?\b))\b/;
-const HOURS_ASKED = /\b(?:open|opened|opens|opening|close|closed|closes|closing|hours|holidays?)\b/;
+const HOURS_ASKED = /\b(?:open(?! (?:a|an|our|my)\b)|(?<!\b(?:just|we|i|newly|recently) )opened(?! (?:a|an|our|my)\b)|opens|opening|close|closed|closes|closing|hours|holidays?)\b/;
 const WHERE =
   /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions? to|warehouses?|distribution cent(?:er|re)|office|parking|where (?:in \w+ )?(?:are|r) (?:you|u|ya)|sell to (?:the )?(?:public|anyone|individuals?)|open to (?:the )?public|where is your)\b/;
+/** What's left of an hours question once "open" is out of it. */
+const WHEN = /\b(?:(?:what|which) (?:times?|days?)|times?|days?|when|how late|how early|until|till|til|today|tonight|tomorrow|now|still|right now|on (?:the )?weekends?|weekends?|weekdays?|(?:on )?(?:sun|mon|tues|wednes|thurs|fri|satur)days?|(?:in )?the (?:morning|evening|afternoon)|for lunch)\b/g;
 const CONTACT = /\b(?:e-?mails?(?: address(?:es)?)?|phone(?: numbers?)?|telephone|contact|call you|reach you|whatsapp)\b/;
 /** Questions they publish nothing about. */
 const UNPUBLISHED =
-  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|retail|cater(?:ing)?|repairs?)\b/;
+  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|(?<!\b(?:no|not|without|non|except|but) )retail(?! (?:pack|size|box|bag)\w*)|cater(?:ing)?|repairs?)\b/;
 const ASKED = [DELIVERY, HOURS_ASKED, WHERE, CONTACT, UNPUBLISHED];
 
 /** The desks with an address of their own, by the words a buyer has for them. */
@@ -56,6 +58,7 @@ export function serviceIn(typed: string): Service | null {
   let rest = text.replace(/\bfree(?= deliver| shipping| sample)/g, " ");
   if (desk) for (const [is] of DESKS) rest = rest.replace(new RegExp(is.source, "g"), " ");
   for (const is of asked) rest = rest.replace(new RegExp(`(?:any |the )?${is.source}(?: (?:on|of|for|at|to)\\b)?`, "g"), " ");
+  if (asked.includes(HOURS_ASKED)) rest = rest.replace(WHEN, " ");
   if (asked.includes(DELIVERY)) rest = rest.replace(new RegExp(TO_WHERE.source, "g"), " ").replace(new RegExp(TERMS.source, "g"), " ");
   // "Deliver to Dededo restaurant", "for our hotel in Tumon".
   if (asked.includes(DELIVERY) || here) rest = rest.replace(PLACED_IN, " ").replace(/\b(?:(?:to|at|for) )?(?:(?:my|our|the|a) )?(?:restaurants?|hotels?|cafes?)\b/g, " ");
