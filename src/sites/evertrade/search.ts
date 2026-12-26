@@ -1,3 +1,4 @@
+import { hasPack, readPacks } from "./packs";
 import { fitOf, lidSearch, readLids } from "./lids";
 import { CONTACT, flat, GROUPS, item, ITEMS, kindOf, nameOf, noteOf, STEAM, subjectOf, variantOf, type Item, type Subject } from "./lib";
 
@@ -23,6 +24,8 @@ export interface Answer {
   go?: { to: string; say: string };
   /** The question when none of these is right. */
   about: string;
+  /** What was typed is a sentence already, so it's never put inside another. */
+  sentence?: boolean;
   /** Written questions for some of the items. */
   questions?: Map<number, string>;
   /** Said for nothing here: "60 gallon". */
@@ -68,6 +71,7 @@ function canon(text: string): string {
     .replace(/\bmicro-?wav(?:e|able|eable)(?:[- ]safe)?\b/g, "microwavable")
     .replace(/\b(dishwasher|oven|freezer|food)[- ](safe|grade|proof)\b/g, "$1$2")
     .replace(/\bcompartments?\b|\bcompts?\b|\bcomps?\b/g, "compartment")
+    .replace(/\bheavy[- ]duty\b/g, "heavyduty")
     .replace(/\bc[- ]?fold\b/g, "cfold")
     .replace(/\bhigh ?balls?\b/g, "hi ball")
     .replace(/(?<!iced? )\btea spoons?\b/g, "teaspoon")
@@ -114,6 +118,7 @@ const ALSO: [RegExp, string][] = [
   [/paper towel/i, "hand towel papertowel"],
   [/^Hair net/, "hairnet"],
   [/^Bouffant cap/, "hair cover"],
+  [/^Trash bag.* 12–16 gal/, "kitchen bag"],
   [/^Trash bag/, "trashbag garbage bag rubbish bag can liner bin liner drum liner"],
   [/^PVC film wrap/, "plastic wrap cling wrap cling film food wrap"],
   [/^Meat film wrap/, "plastic wrap cling wrap"],
@@ -158,7 +163,7 @@ const ALSO: [RegExp, string][] = [
   [/^Foam plate/, "styrofoam plate"],
   [/^Microwavable round/, "microwavable bowl"],
   [/^Poly food/, "plastic gloves food service gloves food prep gloves disposable gloves"],
-  [/^(Vinyl|Blue vinyl|Latex|Nitrile)/, "disposable gloves food service gloves"],
+  [/^(Vinyl|Blue vinyl|Latex exam|Nitrile) gloves/, "disposable gloves food service gloves"],
   [/^Moist towelette/, "wet wipes hand wipe wet nap wetnap"],
   [/^Griddle|^Grill brick/, "griddle cleaner grill cleaner"],
   [/^Cocktail shaker/, "bar shaker martini shaker"],
@@ -179,6 +184,7 @@ const SIMILAR: [RegExp, RegExp][] = [
   [/\bsalad (box|bowl|container)|\bsandwich container/, /^Hinged container/],
   [/\bsheet pans?$/, /^Parchment pan liner/],
   [/\btowel (holder|rack)/, /^Dispenser for .*towel/],
+  [/\bbroom$/, /broom/],
   [/\bnapkin (holder|rack)/, /^Dispenser for .*napkin/],
   // Another maker's name for the same kind of thing.
   [/\bsolo\b/, /^(Clear|Squat) plastic cup/],
@@ -253,7 +259,7 @@ const QUIET = new Set(
 /** Words that describe a thing. They can go unmatched and still leave something close, but they never name the thing. */
 const DESCRIBING = new Set(
   ("black white red blue green yellow tan beige brown clear gray grey pink purple orange amber gold silver colored color natural kraft small medium large xl xs xxl jumbo mini giant tall short long wide deep shallow " +
-    "heavy duty light weight standard thick thin plain round square rectangular oval regular disposable reusable paper plastic wooden wood foam styrofoam steel stainless metal aluminum glass bamboo rubber latex vinyl nitrile poly nylon cotton silicone " +
+    "heavy heavyduty duty light weight standard thick thin plain round square rectangular oval regular disposable reusable paper plastic wooden wood foam styrofoam steel stainless metal aluminum glass bamboo rubber latex vinyl nitrile poly nylon cotton silicone " +
     "bagasse compostable biodegradable eco recyclable recycled bio latexfree bpafree powderfree dishwashersafe ovensafe freezersafe foodsafe foodgrade nonstick microwavable wrapped unwrapped perforated flat full half folded cfold bathroom compartment can").split(" "),
 );
 const COLOR = /^(black|white|red|blue|green|yellow|tan|beige|brown|clear|gr[ae]y|pink|purple|orange|amber|gold|silver|natural|kraft|colored?)$/;
@@ -262,7 +268,7 @@ const ECO = /^(compostable|biodegradable|eco|recyclable|recycled|bio)$/;
 const REAL = new Set(
   ("ladle whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
     "teapot thermos cooler ice machine rice cooker juicer sieve colander funnel tray plate rack shelf timer torch lighter label tape marker pen towel cloth linen menu sign syrup sugar salt pepper sauce soup salad sandwich burger bread butter beef pork " +
-    "fish chicken noodle pasta coffee tea water wine beer soda milk cream dixie rubbermaid hobart vitamix saran solo ziploc glad charger bowl dish mug pot stock mask goggle vest boot trap filter battery bulb wax butcher waffle crepe donut cookie cone cork opener corkscrew " +
+    "fish chicken noodle pasta coffee tea water wine beer soda milk cream dixie rubbermaid hobart vitamix parking saran solo ziploc glad charger bowl dish mug pot stock mask goggle vest boot trap filter battery bulb wax butcher waffle crepe donut cookie cone cork opener corkscrew " +
     "peeler zester masher tenderizer tablecloth doily skewer potato sushi hood vent sink faucet drain grease freezer refrigerator fridge wire cable paint hammer drill screw nail wrench ladder hose spray bottle jar tin box crate pallet bin").split(" ").flatMap((word) => [word, single(word)]),
 );
 const VOCABULARY = new Map<string, number>(GROUPS.flatMap((g) => wordsIn(g.name)).map((word) => [word, 1]));
@@ -433,7 +439,8 @@ function away(entry: Entry, sizes: string[]): number {
   let far = 0;
   for (const size of sizes) {
     const [, n, unit] = /^#?([\d.]+)(\D*)/.exec(size) ?? [];
-    const kin = size.startsWith("#") ? "#" : size.includes("x") ? "x" : unit;
+    // A bare "scoop size 16" is a number like #16 when the item goes by number.
+    const kin = size.startsWith("#") || (!unit && entry.faces.some((face) => [...face.sizes].some((have) => have.startsWith("#")))) ? "#" : size.includes("x") ? "x" : unit;
     const mine = entry.faces.flatMap((face) => [...face.sizes]).filter((have) => (kin === "#" ? have.startsWith("#") : kin === "x" ? have.includes("x") : have.endsWith(kin!) && !have.includes("x") && !have.startsWith("#") && !have.includes("/")));
     far += mine.length ? Math.min(...mine.map((have) => Math.abs(parseFloat(have.replace("#", "")) - Number(n)))) : 1000;
   }
@@ -445,20 +452,24 @@ const say = (words: string[]) => words.join(" ");
 function asTyped(core: string, token: string): string {
   const [, n, unit] = /^([\d.]+)(oz|gal|mm|in|ft|mic|mil|ply|lb|qt|ml|cm)$/.exec(token) ?? [];
   if (n) return `${n} ${{ in: "inch", gal: "gallon" }[unit!] ?? unit}`;
+  const share = { "1/2": "half", "1/3": "third", "1/4": "quarter", "1/6": "sixth", "1/9": "ninth" }[token];
+  if (share && new RegExp(`\\b${share}\\b`, "i").test(core)) return share;
   if (/^#|\dx\d|\//.test(token)) return token.replace(/x/g, " × ");
-  return new RegExp(`\\b${token}\\w*`, "i").exec(core)?.[0] ?? { latexfree: "latex free", bpafree: "BPA free", powderfree: "powder free" }[token] ?? token;
+  return new RegExp(`\\b${token}\\w*`, "i").exec(core)?.[0] ?? { latexfree: "latex free", bpafree: "BPA free", powderfree: "powder free", heavyduty: "heavy duty" }[token] ?? token;
 }
 
+/** The heading never repeats what was typed. The question below it does, once. */
+const UNMATCHED = "Couldn't match that wording";
 const quote = (text: string) => `“${text}”`;
 const carry = (ask: Ask) => (ask.sentence ? `${ask.core.replace(/^./, (c) => c.toUpperCase()).replace(/[?.!]*$/, "")}?` : `Do you carry ${quote(ask.core)}? What does it cost?`);
-const none = (ask: Ask, more: Partial<Answer> = {}): Answer => ({ core: ask.core, found: [], near: [], nearTitle: "Not the same, but close", about: carry(ask), missing: "", head: `Couldn't match ${quote(ask.core)}`, ...more });
+const none = (ask: Ask, more: Partial<Answer> = {}): Answer => ({ core: ask.core, found: [], near: [], nearTitle: "Not the same, but close", about: carry(ask), missing: "", head: UNMATCHED, ...more });
 
 /* ---------- Questions about the business, not an item ---------- */
 
 const SERVICE: [RegExp, string, string][] = [
   [/\bdeliver(?:y|ies|s)?\b|\bshipping\b|\bship\b/i, "Order before noon for same-day delivery", "Orders after 12 PM are delivered the next day. After noon on Saturday, ask which day."],
   [/\b(?:hours?|open(?:ing)? (?:today|now|late|sunday|saturday|on)|closed?|closing|what time)\b/i, "Open Monday to Saturday", "Monday to Thursday 8:30 AM to 4:00 PM, Friday to 5:00 PM, Saturday to 12:30 PM."],
-  [/\b(?:address|location|located|directions|where are you|pick ?up)\b/i, "In Harmon", `${CONTACT.street}, ${CONTACT.city}`],
+  [/\b(?:address|location|located|directions|where are you|pick ?up|parking)\b/i, "In Harmon", `${CONTACT.street}, ${CONTACT.city}`],
   [/\b(?:phone|email|fax|contact)\b/i, `Call ${CONTACT.phone}`, `Fax and email are on the contact page.`],
   [/\b(?:jobs?|hiring|career|repair|fix|broken|install(?:ation)?|parts|rental?|rent|lease|credit|account|invoice|payment|pay|returns?|refund|price list|catalog(?:ue)?|discounts?|terms|minimum order|samples?|warranty)\b/i, "Ask Evertrade about that", "This list only covers items. Send the question as you typed it, or call."],
 ];
@@ -526,21 +537,23 @@ function general(ask: Ask, group: string): Answer {
   }
   if (similar.length) {
     const sheet = /\bsheet pan$/.test(text);
-    return none(ask, { ...base, core: ask.core, near: similar.map((entry) => entry.one), say: sheet ? "Sheet pans aren't listed. These are the liners." : undefined, head: `Couldn't match ${quote(ask.core)}` });
+    return none(ask, { ...base, core: ask.core, near: similar.map((entry) => entry.one), say: sheet ? "Sheet pans aren't listed. These are the liners." : undefined, head: UNMATCHED });
   }
   if (refused) return none(ask);
 
   // Two things at once: "tongs, gloves".
-  const bits = ask.core.split(/\s*(?:,|;|&|\+|\band\b|\bor\b)\s*/i).filter(Boolean);
+  const bits = ask.core.split(/\s*(?:,(?!\d{3}\b)|;|&|\+|\band\b|\bor\b)\s*/i).filter(Boolean);
   if (bits.length > 1) {
     const last = plain.at(-1)!;
     const parts = bits.map((bit) => {
       const [whole, shared] = [bit, `${bit} ${last}`].map((one) => search(one, group));
-      return { title: bit, items: whole!.found.length ? whole!.found : shared!.found };
+      return { title: "", items: whole!.found.length ? whole!.found : shared!.found };
     });
+    // Each part is headed by the kind it's in.
+    for (const part of parts) part.title = GROUPS.find((g) => g.id === part.items[0]?.group)?.name ?? part.title;
     if (parts.every((part) => part.items.length)) return { ...base, found: [...new Set(parts.flatMap((part) => part.items))], parts };
     const some = parts.filter((part) => part.items.length);
-    if (some.length) return { ...base, found: some.flatMap((part) => part.items), parts: some, say: `Couldn't match ${parts.filter((part) => !part.items.length).map((part) => quote(part.title)).join(" or ")}. Ask to be sure.` };
+    if (some.length) return { ...base, found: some.flatMap((part) => part.items), parts: some, say: "Only part of that matched. Your whole question goes in the message." };
   }
 
   // Leave out as little as possible, descriptions before sizes, and never the thing itself.
@@ -569,6 +582,9 @@ function general(ask: Ask, group: string): Answer {
     if (entries.length) best = { cost, entries, tokens: gone.map((g) => g.token) };
   }
   if (!best) return none(ask);
+  // "500 cups" is how many. The message keeps it.
+  const many = best.tokens.every((token) => want.numbers.includes(token) && Number(token) >= 20 && Number.isInteger(Number(token)) && !want.sizes.length);
+  if (many) return { ...base, core: ask.core, found: rank(best.entries, plain, pan), near: [] };
   const eco = best.tokens.some((token) => ECO.test(token));
   const sizes = best.tokens.filter((token) => /\d/.test(token) && !PART.test(token));
   const sorted = rank(best.entries, plain, pan).map((one) => ENTRY.get(one.id)!);
@@ -581,13 +597,31 @@ function general(ask: Ask, group: string): Answer {
     core: ask.core,
     near: sorted.slice(0, 12).map((entry) => entry.one),
     missing,
-    head: `Couldn't match ${quote(ask.core)}`,
+    head: UNMATCHED,
     say: pan && share && depth ? panDepths(share, depth) : `The list doesn't say ${quote(missing)} for these.`,
   });
 }
 
 /** Everything a search brings back. `found` holds only what matches all of it. */
 export function search(query: string, group = ""): Answer {
+  const typed = read(query);
+  const pool = group ? ITEMS.filter((one) => one.group === group) : ITEMS;
+  // A printed code is matched whole, before anything in it is read as a size or a pack.
+  const { rest, packs } = CODES.has(flat(typed.core)) ? { rest: typed.core, packs: [] } : readPacks(typed.core, (pair) => ENTRIES.some((entry) => entry.faces.some((face) => face.sizes.has(pair))), ITEMS);
+  if (!packs.length) return { ...find(query, group), sentence: typed.sentence };
+  const fits = (one: Item) => packs.every((pack) => hasPack(one, pack));
+  const bare = !read(rest).words.length && !read(rest).sizes.length && !read(rest).codes.length;
+  const answer = bare ? none(typed, { near: [] }) : find(rest, group);
+  const all = bare ? pool.filter(fits) : answer.found;
+  const found = all.filter(fits);
+  const others = all.filter((one) => !fits(one));
+  const base = { ...answer, core: typed.core, about: carry(typed), sentence: typed.sentence, parts: undefined };
+  if (found.length) return { ...base, found, near: others.length ? others : answer.near, nearTitle: others.length ? "The same kind, in other packs" : answer.nearTitle, head: undefined, say: undefined };
+  if (!others.length) return { ...base, found: [], head: answer.head ?? UNMATCHED };
+  return { ...base, found: [], near: others, nearTitle: "The same kind, in other packs", head: UNMATCHED, say: "The list doesn't give that pack for these.", questions: undefined };
+}
+
+function find(query: string, group: string): Answer {
   const ask = read(query);
   const lids = !group || group === "lids" ? readLids(ask.withLid ? ask.core.replace(/\b(?:with|and|w\/|&|\+)\s*(?:matching |the )?(?:lids?|covers?|tops?)\b/gi, " ") : ask.core) : null;
   if (lids) {
@@ -603,9 +637,9 @@ export function search(query: string, group = ""): Answer {
         const base = { core: ask.core, nearTitle: answer.nearTitle ?? "Not the same, but close", questions: answer.questions, about, missing: "" };
         if (odd.length && answer.found.length) {
           const missing = say(odd);
-          return { ...base, found: [], near: [...answer.found, ...answer.near], nearTitle: "Not the same, but close", head: `Couldn't match ${quote(ask.core)}`, say: `The list doesn't say ${quote(missing)} for these.`, questions: undefined, missing, about: carry(ask) };
+          return { ...base, found: [], near: [...answer.found, ...answer.near], nearTitle: "Not the same, but close", head: UNMATCHED, say: `The list doesn't say ${quote(missing)} for these.`, questions: undefined, missing, about: carry(ask) };
         }
-        return { ...base, found: answer.found, near: answer.near, head: answer.found.length ? undefined : (answer.head ?? `Couldn't match ${quote(ask.core)}`), say: answer.say };
+        return { ...base, found: answer.found, near: answer.near, head: answer.found.length ? undefined : (answer.head ?? UNMATCHED), say: answer.say };
       }
     }
   }
@@ -627,6 +661,9 @@ export function codesAsked(one: Item, query: string): [string, string][] {
   if (codes.length < 2 || !query.trim()) return [];
   const ask = read(query);
   const typed = ask.codes.length && !CODES.has(flat(ask.core)) ? ask.codes : [flat(ask.core)];
+  // "C9091" is one color's whole code and the start of the other's.
+  const whole = codes.filter(([, code]) => typed.includes(flat(code)));
+  if (whole.length) return whole.length < codes.length ? whole : [];
   const byCode = codes.filter(([, code]) => [code, ...code.split(/, | or |[()]/)].map(flat).some((mine) => typed.some((t) => mine === t || (t.length > 3 && /\d/.test(t) && mine.startsWith(t)))));
   if (byCode.length) return byCode.length < codes.length ? byCode : [];
   const { words } = mend(ask);
@@ -655,7 +692,7 @@ export function askFor(one: Item, answer: Answer | null): Subject {
   const code = subject.rows.find(([label]) => label === "Code")?.[1];
   const lids = readLids(answer.core) === null && /\b(?:with|and|w\/|&|\+)\s*(?:matching |the )?(?:lids?|covers?|tops?)\b/i.test(answer.core) && fitOf(one.id);
   // "Can you fix my can opener?" is the question, whichever opener it's about.
-  const question = answer.go && found ? answer.about : written ?? (found ? (lids ? `Do you have ${code ?? "this"} and a lid that fits it? What do they cost?` : undefined) : `Do you carry ${quote(answer.core)}? The closest I found is ${code ?? nameOf(one)}. What does it cost?`);
+  const question = answer.go && found ? answer.about : written ?? (found ? (lids ? `Do you have ${code ?? "this"} and a lid that fits it? What do they cost?` : undefined) : answer.sentence ? `${answer.about} The closest I found is ${code ?? nameOf(one)}.` : `Do you carry ${quote(answer.core)}? The closest I found is ${code ?? nameOf(one)}. What does it cost?`);
   const dress = (to: Subject): Subject => {
     const next: Subject = { ...to, rows: [...to.rows], question: question ?? to.question };
     const said = canon([to.name, ...to.rows.map(([, value]) => value), next.question ?? "", one.size ?? ""].join(" "));
@@ -671,4 +708,4 @@ export function askFor(one: Item, answer: Answer | null): Subject {
 }
 
 /** The message when nothing listed is right: the buyer's own words, whole. */
-export const askAnyway = (answer: Answer): Subject => ({ name: quote(answer.core), rows: [["Looking for", answer.core]], question: answer.about });
+export const askAnyway = (answer: Answer): Subject => ({ name: answer.go ? "something else" : answer.sentence || answer.core.length > 32 ? "another item" : quote(answer.core), rows: [], question: answer.about });

@@ -106,7 +106,7 @@ const WORDS: [RegExp, string][] = [
   [/^(domed?|flat|sipper|sippy|sip|straw|strawless|hole|nohole|slot)$/, "style"],
 ];
 /** Words that add nothing to a lid search. */
-const QUIET = /^(lids?|tops?|covers?|for|the|a|an|of|my|our|your|to|go|takeaway|takeout|with|and|or|that|which|what|fits?|goes|go|on|oz|mm|in|size|sized|rim|disposable|drink|drinks|beverage|no|less|up|please|kind|type|need|i|it|this|does|do|will|is|are|there|any|one|ones|these|also|only|both|listed|you|have)$/;
+const QUIET = /^(lids?|tops?|covers?|for|the|a|an|of|my|our|your|to|go|takeaway|takeout|with|and|or|that|which|what|fits?|goes|go|on|oz|mm|in|size|sized|rim|disposable|drink|drinks|beverage|no|less|up|please|kind|type|need|i|it|this|does|do|will|is|are|there|any|one|ones|these|match|matching|matches|also|only|both|listed|you|have)$/;
 
 export interface LidQuery {
   cup?: number;
@@ -193,6 +193,8 @@ export function readLids(query: string): LidQuery | null {
   const clearLid = /\bclear (?:(?:plastic|dome|flat|sipper) )*(?:lid|top|cover)/.test(typed);
   if (has.has("clear") && has.has("hot")) has.delete(/\b(cold|iced|ice)\b/.test(typed) && !/\b(paper|hot)\b/.test(typed) ? "hot" : "clear");
   if (clearLid && has.has("hot")) out.odd.push("clear");
+  // The bowls on the list are styrofoam, so a paper or plastic one is only close.
+  if (has.has("bowl")) out.odd.push(...words.filter((w) => /^(paper|plastic)$/.test(w)));
   const family = familyOf(has, out);
   if (family) out.family = family;
   // "Clear lid" says nothing about the cup, so the message doesn't either.

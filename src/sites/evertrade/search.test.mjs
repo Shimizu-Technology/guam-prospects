@@ -25,7 +25,7 @@ const wrong = [];
 const codes = (one) => (one.codes ?? []).map(([, c]) => c);
 const text = (subject) => [subject.name, ...subject.rows.map((row) => row.join(": ")), subject.question ?? "What does it cost, and do you have it now?"].join(" | ");
 /** 1½, 1 1/2 and 1.5 are one number. */
-const plain = (s) => s.replace(/(\d) ?½|(\d) 1\/2/g, "$1$2.5").replace(/(\d) ?¼|(\d) 1\/4/g, "$1$2.25");
+const plain = (s) => s.replace(/(\d),(?=\d{3})/g, "$1").replace(/(\d) ?½|(\d) 1\/2/g, "$1$2.5").replace(/(\d) ?¼|(\d) 1\/4/g, "$1$2.25");
 const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** `found`: codes that must match, in this order. `...` at the end allows more. "" is no match. `near` likewise. */
@@ -54,6 +54,9 @@ function check(query, { found, near, says = [], never = [], head, go, n }) {
   // True of every search: a match never says there isn't one, what was typed stays, and no question sits inside another.
   if (!first && (!/^(No |Couldn't match|Order|Open|In |Call|Ask)/.test(answer.head ?? "") || /not on|isn't on/.test(answer.head))) bad.push(`head "${answer.head}"`);
   if (!first && !flat(message).includes(flat(answer.core))) bad.push(`own words missing: ${message}`);
+  const { rows, question = "" } = first ? askFor(first, answer) : askAnyway(answer);
+  if (answer.core.split(" ").length > 3 && flat(rows.join(" ") + question).split(flat(answer.core)).length > 2) bad.push(`said twice: ${message}`);
+  if (/[“"]/.test(answer.head ?? "") || answer.parts?.some((part) => flat(query).includes(flat(part.title)) && !items.some((one) => one.group === part.title))) bad.push(`typed words in a heading: ${answer.head}`);
   if (/Do you carry “(do|can|what|how|is|are)\b/i.test(message)) bad.push(`nested question: ${message}`);
   for (const size of plain(query).match(/\d+(?:\.\d+)?/g) ?? []) if (!plain(message).includes(size)) bad.push(`message lost ${size}: ${message}`);
   if (bad.length) wrong.push(`${query}\n    ${bad.join("\n    ")}`);
@@ -144,15 +147,19 @@ check("95 mm lid", { found: "", near: `${FLAT98} ...`, head: /^No lid/, says: "9
 /* ---------- 3. Every code, as listed and without its first letters ---------- */
 for (const one of items) {
   for (const [label, whole] of one.codes ?? []) {
-    for (const c of whole.split(/, | or /)) {
-      for (const query of c.startsWith("C-") ? [c, c.slice(2)] : [c]) {
+    // Exactly as printed first, then each code where one line prints two.
+    for (const c of new Set([whole, ...whole.split(/, | or /)])) {
+      for (const query of c.startsWith("C-") ? [c, c.slice(2)] : [c, ` ${c} `, c.toLowerCase()]) {
         count += 1;
         const answer = search(query);
         // Lids that share C-KDL516 and FP-PL200-PET come back together.
         const top = answer.found.findIndex((other) => other.id === one.id);
-        const shared = answer.found.slice(0, Math.max(top, 0)).every((other) => codes(other).some((mine) => mine.split(/, | or /).some((m) => flat(m) === flat(c))));
-        const message = top < 0 ? "" : text(askFor(one, answer));
-        if (top < 0 || !shared || !message.includes(whole)) wrong.push(`${query}: ${top < 0 ? `didn't find ${one.title} ${label}` : !shared ? "another code came first" : `message: ${message}`}`);
+        const shared = answer.found.slice(0, Math.max(top, 0)).every((other) => codes(other).some((mine) => [mine, ...mine.split(/, | or /)].some((m) => flat(m) === flat(c))));
+        const subject = top < 0 ? null : askFor(answer.found[top], answer);
+        const message = subject ? text(subject) : "";
+        // The message is about this one code, not every size of the item.
+        const row = subject?.rows.find(([name]) => name === "Code")?.[1];
+        if (top < 0 || !shared || (row !== whole && row !== `${label}: ${whole}`)) wrong.push(`${query}: ${top < 0 ? `didn't find ${one.title} ${label}` : !shared ? "another code came first" : `message: ${message}`}`);
       }
     }
   }
@@ -196,7 +203,7 @@ check("8-inch boxes", { found: "KE-BHC88-1C KE-BHC88-3C SP-CHC8X2 TG1 ...", n: 5
 check("libby", { n: 36 });
 check("libbey", { n: 36 });
 check("napkns", { found: "AD10000 KN-F137-1W ..." });
-check("glvoes", { n: 7 });
+check("glvoes", { found: "FP-GV1006 FP-GL1016 PG ...", n: 6 });
 check("stirofoam", { found: "6B6 8B8 ..." });
 check("wet naps", { found: "IFS23805", says: "wet naps" });
 check("sissors", { found: "", near: "", says: "sissors" });
@@ -219,7 +226,19 @@ check("2 cases of 9 oz cups", { found: "C-KC9 TP9R-Dart", says: "2 cases of 9 oz
 check("12 pack tongs", { n: 12, says: "12 pack tongs" });
 check("1 dozen pint glass", { found: "1639HT", says: "1 dozen pint glass" });
 check("100 pcs forks", { found: "U2005W_UPC ...", says: "100 pcs forks" });
-check("24 gloves", { found: "", says: "24 gloves" });
+check("24 gloves", { n: 6, says: "24 gloves" });
+check("500 cups", { found: "C-KC9 ...", says: "500 cups" });
+// One pack, however it's written.
+for (const q of ["clear cups 20 sleeves of 50", "clear cups 20x50", "clear cups 20 x 50", "clear cups 20 × 50", "clear cups 20/50", "clear cups 20 sleeves x 50"]) check(q, { found: "C-KC9 C-KC12 C-KC12-S C-KC16 C-KC20", says: "20" });
+for (const q of ["clear cups 1000 per case", "clear cups 1,000/cs", "clear cups case of 1000", "1000 ct/case clear cups"]) check(q, { found: "C-KC9 C-KC12 C-KC12-S C-KC16 C-KC20", says: "1,000 per case" });
+check("clear cups 700 per case", { found: "", near: "C-KC9 ...", says: "clear cups 700 per case" });
+check("case of 1000 lids", { found: `${FLAT98} ...`, says: "1,000 per case" });
+check("straws 4 bags of 500", { found: "KE-C9300W", says: "4 bags of 500" });
+check("20 sleeves of 50", { found: "C-KC9 ...", never: /°F/ });
+check("toilet paper 96 rolls", { found: "KG046", says: "96 rolls" });
+check("16 oz clear cup lids 20 sleeves of 50", { found: FLAT98, says: "20 sleeves of 50" });
+check("12 x 200 foil", { found: "216", says: "12 × 200" });
+check("is there a black 10 inch hinged container I can get?", { found: "", says: "Is there a black 10 inch hinged container I can get?" });
 check("#10 can", { found: "", near: "", says: "#10 can" });
 // Units, spacing and plurals.
 for (const q of ["33 gallon bags", "33gal bags", "33-gallon trash bag"]) check(q, { n: 4, says: "33 gal" });
@@ -232,10 +251,14 @@ check("8 lb paper bag", { found: "GB8B" });
 // Whole sentences.
 for (const q of ["do you have tongs?", "how much are tongs", "price of tongs", "I need tongs please"]) check(q, { n: 12, never: /do you have tongs/i });
 check("need cups by Friday", { found: "C-KC9 ...", says: "by Friday" });
-check("tongs, gloves", { n: 19 });
+check("tongs, gloves", { n: 18 });
 check("do you have a lid for a 16 oz clear cup?", { found: `${FLAT98} ${DOME98}`, says: "for 16 oz clear cups" });
 check("which lid fits C-KC20", { found: `${FLAT98} ${DOME98}`, says: "for C-KC20" });
+check("lids to match 9oz squat cups", { found: "SL9(662TP)", says: "for 9 oz squat cups" });
+check("13 gallon kitchen bags", { n: 3, says: "13 gallon kitchen bags" });
+check("straw broom", { found: "", says: "straw broom" });
 // The business, not an item.
+check("do you have parking", { found: "", go: true, says: "parking" });
 check("do you deliver to dededo", { found: "", go: true, says: "Do you deliver to dededo?" });
 check("delivery to tumon", { found: "", go: true, says: "delivery to tumon" });
 check("are you hiring", { found: "", go: true, says: "Are you hiring?" });
@@ -266,8 +289,21 @@ check("deep fryer", { found: "", near: "CT84031", says: "deep fryer" });
 check("ketchup", { found: "", near: "1100 2101", says: "ketchup" });
 
 /* ---------- 7. Things that aren't on the list ---------- */
+// A word the list doesn't say is never passed off as a match, and what's offered is the nearest one listed.
+check("paper bowl lid", { found: "", near: "BL22CL BL32CL" });
+check("bowl lid", { found: "BL22CL BL32CL" });
+check("heavy duty forks", { found: "", near: "U2005W_UPC ..." });
+check("heavy duty scouring pad", { found: "3M86" });
+check("scoop size 16", { found: "", near: "AL12612 AL12610 ..." });
+check("half size foil pan lid", { found: "", near: "5000AP" });
+check("lids for 20oz cold cups", { found: "C-KC626TS ...", n: 5, says: "20 oz cold cups" });
+check("lid for 1 oz souffle", { found: "FP-PL200-PET FP-PL075-PET" });
+check("dome lid no hole", { found: "C-KDL626-NH" });
+check("33 gallon black bags", { found: "334016K-BIO" });
+check("t-shirt bags medium", { n: 2 });
+check("chopsticks", { found: "U9050" });
 for (const thing of ("sterno|ladle|pizza box|dish soap|sanitizer|bleach|rice cooker|blender|wok|whisk|coffee filter|candles|tablecloth|ice scoop|trash can|sugar packets|shrimp|chairs|cake box|egg carton|pizza cutter|mop bucket|chafing fuel|wine opener|" +
-  "peeler|baking tray|thermos|ice cooler|scissors|toilet brush|hand soap|cookie jar").split("|")) check(thing, { found: "", near: "", says: `Do you carry “${thing}”?`, head: /^Couldn't match/ });
+  "peeler|baking tray|thermos|ice cooler|scissors|toilet brush|hand soap|cookie jar").split("|")) check(thing, { found: "", near: "", says: `Do you carry “${thing}”?`, head: /^Couldn't match that wording$/ });
 
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right`);
 process.exit(wrong.length ? 1 : 0);

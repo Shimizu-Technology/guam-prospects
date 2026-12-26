@@ -85,7 +85,7 @@ export function Items() {
               <h2>{answer.head}</h2>
               <p>{answer.go ? answer.say : "Send the question as you typed it. They may have it, or something close."}</p>
               <button type="button" className="button" onClick={() => ask(askAnyway(answer))}>
-                Ask about “{answer.core}”
+                {answer.go || answer.sentence || answer.core.length > 32 ? "Ask your question" : `Ask about “${answer.core}”`}
               </button>
             </div>
           )}
@@ -111,7 +111,7 @@ export function Items() {
             </section>
           )}
           {answer?.parts?.map((part) => (
-            <section key={part.title} className="items-group">
+            <section key={part.title + part.items[0]!.id} className="items-group">
               <h2 className="items-part">{part.title}</h2>
               <ul className="rows">
                 {part.items.map((i) => (
