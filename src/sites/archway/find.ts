@@ -1,8 +1,9 @@
 import { dietRequest, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
+import { unsureWords } from "../../kit/plain";
 import { foodOf, holds, LABEL_PHRASES, LABEL_WORDS, printedFact, printsAll } from "./contents";
 import { askThis, makerId, type Ask } from "./ask";
-import { MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
+import { LAYERS, MACHINE_BRANDS, PARTNERS, PRODUCTS, type LayerId, type Product } from "./data";
 import { EVERYDAY } from "./everyday";
 import { fold } from "../../kit/search";
 import { closest, isSize, SAME, single, slips, table, thing, tidy, unit, visible } from "./words";
@@ -47,6 +48,8 @@ export interface Found {
   missing?: string[];
   /** Items they named, with no other size asked for. Any other item in a list that's only close is the closest, and says so. */
   named?: Set<Product>;
+  /** Words that aren't plain searching or ordering, so what matched may be what they don't want. The page shows none of it until they ask. */
+  unsure?: string[];
   /** Nothing in it could be read as a word: an emoji, or punctuation. */
   unread?: boolean;
 }
@@ -264,6 +267,10 @@ const MADE_WITH = table<string>({
 const FLAVORS = words(
   "lavender rose pumpkin pumpkinspice gingerbread ginger peppermint almond amaretto irishcream cookiescream butterscotch maple cherry lychee guava lemon lime orange grape apple pomegranate cranberry blackberry elderflower dragonfruit papaya kiwi ube pandan durian tiramisu toffee marshmallow smores eggnog cardamom turmeric tumeric sesame acai yuzu calamansi cucumber basil mochi praline chestnut walnut pecan oreo cheesecake custard tres",
 );
+/** Other things a café buys or has, listed or not. */
+const NOUNS = words(
+  "milktea energydrink milk creamer creamers dairy oat soy halfandhalf whippedcream icecream whip honey water soda sodas juice juices lemonade kombucha beer wine cola coke sprite pepsi redbull monster bull food snacks snack cookies cookie cake cakes muffins donuts croissants bagels bread sandwich sandwiches pastry pastries chips nuts butter cheese eggs spoons spoon forks fork knives cutlery utensils plates plate bowls bowl trays tray carriers holders racks glasses mugs mug glassware gloves towels towel soap cleaner cleaners cleaning descaler detergent tablets sanitizer brush brushes pump pumps shaker shakers pitcher pitchers tamper tampers scoop scoops thermometer timer timers whisk whisks apron aprons sign signs register receipt receipts frenchpress looseleaf chargers nitro instant medium light monin davinci ghirardelli starbucks hershey nescafe folgers illy peets lipton tazo twinings bigelow oatly nutella simple jobs salted unsweetened rice noodles spam treet chicken beef pork fish shrimp sugar salt pepper ketchup mayo mustard sauce oil flour yeast corn tortilla tacos pizza fries candy gum mints ice tape bleach paper towels tissue foam foil wrap diapers shampoo charcoal marshmallows sprinkles whey collagen creatine vitamins matches batteries furniture tables chairs truck car boat house power energy hibachi",
+);
 const REAL = new Set(
   [
   ...FAULTS, ...FLAVORS, ...Object.keys(MADE_WITH), ...Object.keys(DIET), ...DIET_FACTS, ...PLACES, ...VILLAGES, ...DELIVERY, ...PRICE, ...SERVICE, ...PARTS, ...MACHINES, ...MACHINE_WORDS, ...GOODS_WORDS, ...PRINT,
@@ -271,9 +278,7 @@ const REAL = new Set(
   ...words(
     "chamorro chamoru chamoro guamanian guahan",
   ),
-  ...words(
-    "milktea energydrink milk creamer creamers dairy oat soy halfandhalf whippedcream icecream whip honey water soda sodas juice juices lemonade kombucha beer wine cola coke sprite pepsi redbull monster bull food snacks snack cookies cookie cake cakes muffins donuts croissants bagels bread sandwich sandwiches pastry pastries chips nuts butter cheese eggs spoons spoon forks fork knives cutlery utensils plates plate bowls bowl trays tray carriers holders racks glasses mugs mug glassware gloves towels towel soap cleaner cleaners cleaning descaler detergent tablets sanitizer brush brushes pump pumps shaker shakers pitcher pitchers tamper tampers scoop scoops thermometer timer timers whisk whisks apron aprons sign signs register receipt receipts frenchpress looseleaf chargers nitro instant medium light monin davinci ghirardelli starbucks hershey nescafe folgers illy peets lipton tazo twinings bigelow oatly nutella simple jobs salted unsweetened rice noodles spam treet chicken beef pork fish shrimp sugar salt pepper ketchup mayo mustard sauce oil flour yeast corn tortilla tacos pizza fries candy gum mints ice tape bleach paper towels tissue foam foil wrap diapers shampoo charcoal marshmallows sprinkles whey collagen creatine vitamins matches batteries furniture tables chairs truck car boat house power energy hibachi",
-  ),
+  ...NOUNS,
 ].flatMap((w) => [w, single(w)]),
 );
 
@@ -757,15 +762,15 @@ function order(parts: string[], typed: string, { out, printed, accounts, exactly
   const each = parts.map((words) => {
     const part = thing(words);
     const ways = [...(kind && !tidy(words).some((w) => kindOf(w)) ? [`${part}${kind}`] : []), part];
-    const get = (before = "") => ways.map((way) => find(before + way, typed)).find((found) => found.items.length > 0);
+    const get = (before = "") => ways.map((way) => search(before + way, typed)).find((found) => found.items.length > 0);
     sugarless ||= says(words);
     if (sugarless && !says(words) && !REGULAR.test(words)) {
       const found = get("sugar free ");
       if (found) return { words, found };
       const plain = get();
-      if (plain && (throughout || !COUNTED.test(words))) return { words, found: find(`sugar free ${part.replace(/^(?:\d+|an?)\s+(?:cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cs|btls?)\s+(?:of\s+)?/i, "")}`, typed) };
+      if (plain && (throughout || !COUNTED.test(words))) return { words, found: search(`sugar free ${part.replace(/^(?:\d+|an?)\s+(?:cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cs|btls?)\s+(?:of\s+)?/i, "")}`, typed) };
     }
-    return { words, found: get() ?? find(part, typed) };
+    return { words, found: get() ?? search(part, typed) };
   });
   if (!each.some(({ found }) => found.items.length > 0 && (!exactly || found.items.length < 7))) return undefined;
   for (const { found } of each) if (found.heading && found.items.length === 0 && !notes.includes(found.heading)) notes.push(found.heading);
@@ -805,8 +810,60 @@ function order(parts: string[], typed: string, { out, printed, accounts, exactly
   };
 }
 
+/* ---------- A sentence that may mean anything ---------- */
+
+/** Not about a product, but plain all the same: printing, the account, the shop. Nothing here can turn a sentence around. */
+const OFFICE = words(
+  "artwork art design designs designer proof proofs mockup mockups ink inks vector pdf png jpg file files pantone font fonts layout turnaround setup sided side sides wrap wraparound print prints preprinted blank emboss embossed sticker stickers label labels po purchase receipt receipts statement w9 net tax exempt gsa bid bids schedule standing recurring refill refills menu signature opening grand launch setup install model serial warranty manual voltage volt volts amp amps watt watts plumbed countertop portable tablet tablets btl btls brew percent mt rost ceremonial ok okay wife husband son daughter that fit fits added seat seats seater bazaar try trying combo giveaway giveaways hyatt hilton nikko dusit westin",
+);
+const SAYABLE = new Set(
+  [
+    ...PRODUCTS.flatMap((p) => [...tokens(p).own, ...tokens(p).near, ...tokens(p).pack, ...tidy(p.id.replaceAll("-", " "))]),
+    ...LAYERS.flatMap((l) => tidy(`${l.name} ${l.short} ${l.noun} ${l.line}`)),
+    ...[...PARTNERS, ...MACHINE_BRANDS].flatMap((name) => [...tidy(name), ...fold(name).split(" ")]),
+    ...PRODUCTS.flatMap((p) => fold(`${p.name} ${p.brand} ${p.group}`).split(" ")),
+    ...[KINDS, MADE_WITH, DIET, SAME, MAKER_ALIAS].flatMap((list) => Object.keys(list)), ...Object.values(SAME),
+    ...LESS_SUGAR, ...DIET_FACTS, ...LABEL_WORDS, ...FLAVORS, ...PLACES, ...VILLAGES, ...FAR, ...DELIVERY, ...PRICE, ...PARTS, ...MACHINES, ...MACHINE_WORDS, ...GOODS_WORDS, ...PACKAGING_WORDS, ...PRINT, ...ORDERING, ...CONTACT, ...HOURS, ...TOPICS, ...NOUNS, ...OFFICE,
+  ].flatMap((w) => [w, single(w)]),
+);
+/** These say something about a thing as easily as they name one: "taro is history", "return the taro". */
+for (const w of words("history return returns refund refunds exchange used second double spare")) SAYABLE.delete(w);
+/** Plain only of a machine: "the grinder is dead" asks for a repair, and "the java chip is dead to us" doesn't. */
+const ABOUT_MACHINES = new Set([...SERVICE, ...FAULTS, ...words("used second double spare clean yesterday screen touch says bottom top emergency preventive coup f breaker breakers circuit fuse past degrees temperature gauge display button buttons hose valve pedal squeal squeals squeaking vibrating vibrates")]);
+/** Plain only when the sentence was read as what someone can't have. */
+const ABOUT_DIET = words("no not non without any contain contains containing free allergy allergies allergic allergen intolerant intolerance sensitive sensitivity celiac safe avoid ok okay anything something added");
+
+/** One slip away from a name here: "lavaza", "taroo". A word people really use is never that. */
+const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !FILLER.has(word) && !BREAKS.has(word) && ITEM_WORDS.some((w) => w[0] === word[0] && slips(word, w) === 1);
+
+/** The words of a search that aren't plain searching or ordering, part by part. */
+function doubtful(query: string): string[] {
+  const lines = ruledOut(listing(visible(query).replace(/[^\S\n]+/g, " ").trim()).replace(DATES, " ").replace(PRICED, " ")).text;
+  return splitOrder(lines.slice(0, 1500), { names: NAMES }).flatMap((part) => {
+    const heard = read(part).all;
+    // "Taro 0" and "0 taro".
+    if (/(?:^|\s)0(?=\s|$)/.test(part)) return ["0"];
+    const item = heard.some((w) => kindOf(w) || hit(ITEM_WORDS, w, true));
+    const machine = !heard.some((w) => FLAVOR_WORDS.has(w)) && (makerIn(heard) !== undefined || heard.some((w) => MACHINES.has(w) || PARTS.has(w) || SERVICE.has(w)));
+    const diet = dietRequest(part, { names: NAMES.filter((name) => part.toLowerCase().includes(name.toLowerCase())), isFood: (w) => FLAVOR_WORDS.has(w) || LABEL_WORDS.has(w) }) !== null || heard.some((w) => w in DIET || LESS_SUGAR.has(w));
+    const faulty = machine && FAULT.test(part);
+    const knows = (word: string) => (machine && ABOUT_MACHINES.has(word)) || (faulty && (BREAKS.has(word) || /^(?:up|down)$/.test(word))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || nearlyOurs(word);
+    const goods = heard.some((w) => GOODS.has(w) || PRINT.has(w));
+    const plain = part.replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "");
+    // A few strange words with an amount are an item that isn't listed. Without one they're a remark: "taro, meh".
+    return unsureWords(plain, knows, [plain], () => item || machine || goods || !/\d/.test(part));
+  });
+}
+
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(query: string, typed = query.trim()): Found {
+  const found = search(query, typed);
+  const matched = found.items.length + found.related.length > 0 || (found.partners ?? []).length > 0 || found.leads.some((lead) => /machines|printing/.test(lead.to ?? "")) || (found.heading !== undefined && found.heading !== CANT_TELL);
+  const unsure = matched && found.items.length < PRODUCTS.length ? doubtful(query) : [];
+  return unsure.length > 0 ? { ...found, understood: false, unsure } : found;
+}
+
+function search(query: string, typed = query.trim()): Found {
   const said = visible(query).replace(/[^\S\n]+/g, " ").trim();
   // "Jan 15" and "12/31" are days, never a size or a count.
   const body = listing(said);
@@ -986,9 +1043,12 @@ export function find(query: string, typed = query.trim()): Found {
   const covered = (avoiding?.foods ?? []).every((food) => diets.some((w) => NEED_FOODS[w]?.includes(foodOf(food)) || w.startsWith(food)));
   /** Its own page prints that it's what they need. */
   const sourced = (p: Product) => diets.length > 0 && covered && facts.length === 0 && !out(p) && diets.every((w) => DIET[w]!.includes(p.id));
+  /** "100% Crushed Mango = no" is about the item itself. There's nothing on its page to explain. */
+  const itself = (gone: Product[], foods: string[]) => gone.length > 0 && gone.every((p) => foods.some((food) => p.name.toLowerCase().includes(food)));
   /** Why nothing is left of these once what they ruled out is gone. */
   const unprinted = (gone: Product[], part: string) => {
     const foods = left.filter((label) => label !== "sugar-free").map((label) => label.toLowerCase());
+    if (itself(gone, foods)) return CANT_TELL;
     if (foods.length === 0 || !(careful || gone.some((p) => printedFact(p, foods)))) return undefined;
     return cannotSay(gone, nounFor(part, read(part).all.filter((w) => !FILLER.has(w) && !measures(w)), gone), [], foods);
   };
@@ -1033,7 +1093,7 @@ export function find(query: string, typed = query.trim()): Found {
           const theirs = about(read(part).all);
           return theirs.some((w) => w.length > 2) && !look(theirs).items.some((p) => printedFact(p, foods));
         }).map((part) => counting(part, lines));
-      heading = cannotSay(named, nounFor(raw, rest, named), diets.filter((w) => !foods.some((food) => w.startsWith(food) || NEED_FOODS[w]?.includes(foodOf(food)))), foods);
+      heading = itself(named, foods) ? CANT_TELL : cannotSay(named, nounFor(raw, rest, named), diets.filter((w) => !foods.some((food) => w.startsWith(food) || NEED_FOODS[w]?.includes(foodOf(food)))), foods);
     }
   } else if (facts.length > 0 || contents) {
     // They asked what's in it, not to leave it out. The item is here, with what its page says.
@@ -1066,9 +1126,9 @@ export function find(query: string, typed = query.trim()): Found {
 
   if (left.length > 0 && items.length === 0 && !heading) {
     const several = fitting.length === 0 && listed.length > 1;
-    const gone = several ? listed.flatMap((part) => find(part, typed).items) : fitting;
+    const gone = several ? listed.flatMap((part) => search(part, typed).items) : fitting;
     if (gone.length > 0) heading = unprinted(gone, several ? "" : raw);
-    if (several && heading) missing = listed.filter((part) => !describes(part) && !find(part, typed).items.some((p) => printedFact(p, left.map((label) => label.toLowerCase())))).map((part) => counting(part, lines));
+    if (several && heading) missing = listed.filter((part) => !describes(part) && !search(part, typed).items.some((p) => printedFact(p, left.map((label) => label.toLowerCase())))).map((part) => counting(part, lines));
   }
   // A flavor they know we might not have. Taro isn't ube.
   const absent = [...new Set(core.filter((w) => FLAVORS.has(w)))];

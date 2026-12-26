@@ -4,6 +4,7 @@ import { EVERYDAY } from "./everyday";
 import { find, respelled } from "./find";
 import { INGREDIENTS, MENTIONS } from "./ingredients";
 import { askPrint, PRINTABLE } from "./print";
+import kitCheck from "../../../scripts/plain-check.mjs?raw";
 
 /**
  * What the search must find. The message it writes is always what they typed. Run with `npm run test:archway`.
@@ -284,6 +285,116 @@ const NEON_8: Case[] = [
   c("custom cups", 0, { to: "/archway/printing" }), c("tumblers", 0, { to: "/archway/printing" }), c("lavender", 0, { near: 0 }), c("deliver to dededo", 0, { to: "/archway/contact" }), c("deliver to saipan", 0, { to: "/archway/contact" }), c("deliver to tokyo", 0, { lines: 1 }),
 ];
 
+/** Refusals made up for this list before the kit had been tried on any of them. 39 of the 40 were held back the first time; "meh" wasn't. */
+const REMARKS = `
+our customers sent the java chip back twice
+the taro is collecting cobwebs in our storeroom
+earl grey turned everyone's stomach
+we swore off the honeydew
+matcha tastes like lawn clippings to our crowd
+my partner vetoed the red velvet
+kona got the boot
+super crema flopped at our cafe
+hazelnut syrup is on our naughty list
+let the thai tea contract lapse
+tiger spice chai bombed
+wean us off the vanilla syrup
+the pistachio can take a hike
+nobody orders the sencha
+we outgrew the french roast
+java chip was a disaster at the fiesta
+honeydew, meh
+the peach syrup expired on us
+boss shot down the taro
+black label upset the regulars
+retire the caramel syrup
+i regret the coconut syrup
+hibiscus tea tastes like medicine to us
+the raspberry syrup leaked all over, forget about it
+deduct the taro from our order
+we have a mountain of matcha to burn through
+strawberry puree spoiled last month
+put the kibosh on hot cocoa
+earl grey lost the vote
+give the mango a rest
+rancilio let us down
+we ripped out the turbo air
+ditching the robot coupe
+the logo napkins looked awful
+tumblers were a flop
+our printed cups arrived smudged
+cross off the java jackets
+our account with torani is finished
+lavazza dek rubbed us the wrong way
+harney teas are dust to us
+`.trim().split("\n");
+/** Plain searches and orders, just as fresh. 12 of these 60 were held back the first time. */
+const PLAINLY = `
+Good morning, we're opening a small cafe in Tumon and need taro, matcha and vanilla syrup to start
+can you bring 3 cases of java chip to our Yigo store on Thursday
+how many teabags come in the earl grey box
+looking for a quote on 5000 printed cups with our logo in two colors
+what's the minimum for custom napkins
+our Rancilio needs a new gasket, how soon can a technician come
+wilbur curtis brewer tripping the breaker
+turbo chef oven won't heat past 200 degrees
+do you have a stronger espresso than gran espresso
+whats the shelf life of the torani syrups
+monthly standing order: 4 cs super crema, 2 cs dek
+church bazaar needs iced tea for 200 people
+which matcha is best for lattes
+is kona fancy whole bean or ground
+do you sell by the case or by the bottle
+send a W9 and price list for lavazza
+robot coupe r2 bowl and blade
+sugar free syrups for our hospital coffee cart
+PO 4471: taro 6, honeydew 4, red velvet 2
+please add 2 more jugs of the mango lotus to last week's order
+does the thai tea powder need milk added
+strawberry banana puree for smoothies at the gym
+tea bags for hotel rooms, individually wrapped
+can i mix flavors in a case of syrup
+hot chocolate for the kids at our school christmas party
+java jackets that fit 16 oz cups
+need a machine for a 40 seat restaurant
+espresso machine lease or buy?
+how do i make a frappe with the vanilla bean powder
+can i pick up two bags of french roast at lunch
+do you carry barista supplies
+Need taro ASAP we ran out
+pwede po ba mag order ng taro
+hafa adai! do you deliver vanilla syrup to Inarajan
+black tea that isn't too strong
+coffee beans for cold brew, 5 lb
+what kind of peanut butter powder do you have
+our grinder makes a loud squeal when we start it
+egro machine milk steamer clogged
+pistachio frappe powder 2.5 lb? how much for 4
+can we get same day delivery on 3 boxes of tropical iced tea
+matcha tin price for retail
+need vanilla frappe powder for our ice cream truck
+do you have samples of the honeydew powder
+we would like to try the red velvet
+quote please for 10 cases caramel syrup and 10 cases hazelnut syrup, delivered to the Hyatt
+is the sencha loose or in bags
+raspberry and blueberry syrup for lemonade stand
+whey protein chocolate for a gym in Harmon
+need espresso machine for food truck, 110v
+napkins with our restaurant name, 10,000 pieces
+turbo air freezer repair in Dededo, urgent
+what size are the shangri la pouches
+looking to switch to kona for our gift shop
+sugar free vanilla and sugar free caramel, 6 each
+decaf for the office
+tumblers for company giveaway
+got any new flavors this month
+chai for 50 guests saturday
+passion fruit syrup and jasmine tea combo for bubble tea shop
+`.trim().split("\n");
+/** The kit's own lists, with X for a listed item. */
+const kitList = (name: string): string[] => [...(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\n\\];`).exec(kitCheck)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!);
+const SIX = ["taro", "super crema", "java chip", "vanilla syrup", "earl grey", "100% crushed mango"];
+
 /** What the page says, word for word. */
 const SAYS: [q: string, says: string][] = [
   ["matcha no milk", "Our Green Tea Matcha lists milk and coconut. Ask us for one without milk."],
@@ -552,6 +663,25 @@ export function check(): { cases: number; messages: number; lost: number; wrong:
       if (heading?.includes("Our ")) note(q, "talks about the one they ruled out");
     }
   }
+  // A sentence that isn't a plain search shows nothing it matched. A plain one is never held back.
+  const shows = (q: string) => {
+    const { items, related, leads, partners = [], unsure } = find(q);
+    return unsure ? [] : [...[...items, ...related].map((p) => p.name.toLowerCase()), ...partners, ...leads.filter((lead) => /machines|printing/.test(lead.to ?? "")).map((lead) => lead.title)];
+  };
+  for (const q of REMARKS) if (shows(q).length > 0) note(q, `shows ${shows(q)[0]}`);
+  for (const q of PLAINLY) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
+  const [refusals, plain] = [kitList("NOT_PLAIN"), kitList("PLAIN")];
+  if (refusals.length < 150 || plain.length < 25) note("scripts/plain-check.mjs", "can't be read");
+  for (const item of SIX) {
+    for (const q of refusals.map((line) => line.replaceAll("X", item))) if (shows(q).some((name) => name.includes(item))) note(q, "shows the one they turned down");
+    for (const q of plain.map((line) => line.replaceAll("X", item))) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
+  }
+  const held = all.filter(({ q }) => find(q).unsure);
+  if (held.length > all.length / 100) note(`${held.length} of ${all.length}`, `are held back: ${held.map(({ q }) => q).join(" | ")}`);
+  const over = made.filter((q) => find(q).unsure);
+  if (over.length > made.length / 50) note(`${over.length} of ${made.length}`, `made from the list are held back: ${over.filter((_, i) => i % Math.ceil(over.length / 25) === 0).map((q) => `${q} [${find(q).unsure!.join()}]`).join(" | ")}`);
+  for (const q of ["latex free gloves", "powder free gloves", "latex free powder free gloves"]) if (shows(q).length > 0) note(q, "shows something");
+
   const short = (p: Product) => p.name.replace(/[“”]/g, "").replace(/, .*$/, "").toLowerCase();
   PRODUCTS.forEach((p, i) => {
     const three = [p, PRODUCTS[(i + 11) % PRODUCTS.length]!, PRODUCTS[(i + 29) % PRODUCTS.length]!];

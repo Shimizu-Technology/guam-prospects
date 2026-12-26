@@ -1154,6 +1154,9 @@ html:has([data-site="archway"] .tbs-drink) {
     grid-area: 1 / 2 / span 2;
     align-self: center;
   }
+  .tbs-results:focus {
+    outline: none;
+  }
   .tbs-empty {
     margin-top: 28px;
     padding: 32px 24px;

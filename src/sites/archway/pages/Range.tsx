@@ -4,7 +4,7 @@ import { askPartner, askProduct, askThis, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
 import { countIn, LAYERS, PARTNERS, product, PRODUCTS, warnings, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
-import { ASKED, find, type Lead } from "../find";
+import { ASKED, find, type Found, type Lead } from "../find";
 import { SearchBox } from "../SearchBox";
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
@@ -37,6 +37,9 @@ function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q
     </li>
   );
 }
+
+/** What a sentence we may have misread shows: no name, no count and no kind. */
+const UNSURE: Found = { items: [], related: [], leads: [], understood: false, heading: "We may have read that wrong, so we haven’t guessed." };
 
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
@@ -138,12 +141,15 @@ export function RangePage() {
   const [typed, setTyped] = useState(address);
   const [seen, setSeen] = useState(address);
   const [sent, setSent] = useState<string | null>(null);
+  // Halfway through a word, "matcha for" is still "matcha f". Only a rest or Enter says the word is done.
+  const [rested, setRested] = useState(address.trim());
   if (address !== seen) {
     setSeen(address);
     // Back, Forward or a link changed it, not their typing.
     if (address !== sent) {
       setSent(null);
       setTyped(address);
+      setRested(address.trim());
     }
   }
   const q = typed.trim();
@@ -174,7 +180,17 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, named } = useMemo(() => find(q), [q]);
+  const answer = useMemo(() => find(q), [q]);
+  // A sentence that may mean anything shows nothing of what it matched until they ask. A new search closes it again.
+  const [opened, setOpened] = useState<string>();
+  if (opened !== undefined && opened !== q) setOpened(undefined);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRested(q), 500);
+    return () => window.clearTimeout(timer);
+  }, [q]);
+  const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
+  const unsure = answer.unsure !== undefined && opened !== q && !midword;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, named } = unsure ? UNSURE : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -242,6 +258,7 @@ export function RangePage() {
                   onChange={setTyped}
                   onEnter={(el) => {
                     settle();
+                    setRested(q);
                     // The keyboard covers half of a phone.
                     if (!roomy) el.blur();
                   }}
@@ -271,7 +288,7 @@ export function RangePage() {
               </div>
             </div>
 
-            <div ref={results}>
+            <div ref={results} tabIndex={-1} className="tbs-results">
               {box && (
                 <div className="tbs-empty" data-close={found.length + close.length > 0 || undefined} role="status">
                   <h2 data-long={line.length > 60 || undefined}>{line}</h2>
@@ -280,6 +297,19 @@ export function RangePage() {
                   <button type="button" className="tbs-button" onClick={() => ask(only ? askPartner(only, q) : askThis(q))}>
                     {only ? `Ask about ${only}` : "Ask us about this"}
                   </button>
+                  {unsure && (
+                    <button
+                      type="button"
+                      className="tbs-inline"
+                      onClick={() => {
+                        setOpened(q);
+                        // The button is gone after this, so the list takes the focus.
+                        results.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      Show what we matched
+                    </button>
+                  )}
                   {unread && (
                     <button type="button" className="tbs-inline" onClick={() => setTyped("")}>
                       Show all {PRODUCTS.length} items
