@@ -1,7 +1,8 @@
 /** Checks src/kit/diet.ts: which searches ask to leave a food out. `node scripts/diet-check.mjs` */
-import { dietRequest } from "../src/kit/diet.ts";
+import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "no need for shrimp": "shrimp", "pork is out, chicken only": "pork", "No more beef": "beef", "prawns are a no-go": "prawn", "no thanks on the milk": "milk", "pork is off the table": "pork", "we don't need any eggs": "egg",
   "cake without walnts": "walnut", "cake without peenuts": "peanut", "donuts no cocnut": "coconut", "no choclate": "chocolate", "bread without peecans or walnts": "pecan walnut", "no shrmp": "shrimp", "without almnds and eggs": "almond egg", "rolls apart from coconut": "coconut", "donuts besides chocolate": "chocolate", "my wife hates coconut": "coconut",
   "cookies don't show peanuts": "peanut", "cookies no pnut": "peanut", "no pnuts": "peanut", "don't give me pork": "pork", "please don’t list eggs": "egg", "muffins w/o eggs": "egg", "cookies w/o peanuts": "peanut",
   "egg gives him hives": "egg", "coconut makes her sick": "coconut", "he breaks out from peanuts": "peanut", "coconut sensitivity": "coconut", "milk reaction": "milk", "reaction to eggs": "egg", "sensitive to msg": "msg", "nuts give my son a rash": "nut",
@@ -29,6 +30,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "chicken is out, need 5 cases", "no more beef, need 5 cases", "no need to call", "is the milk out of stock", "no thanks to the driver", "no more than 5 cases of chicken", "shrimp is out of stock, when is it back",
   "muffins no batter", "no better price", "no floor display", "no daily delivery", "no later than Friday", "no longer need chicken", "without charge", "no paper cups", "besides chicken I need rice", "no scallions", "no gelato", "no additional items", "without shrink wrap", "no cashier", "no crates", "no white bread", "no carton", "no matter what", "no flavor", "no sauce", "no cinnamon", "no stock",
   "pnut butter", "don't give up", "show me chicken", "please don't show prices", "list of eggs you carry",
   "sick of waiting for my order", "sensitive to light", "I hate waiting, 10 cases chicken", "is the chicken not good", "customers react to samples",
@@ -42,6 +44,15 @@ const NO = [
   "energy drink", "need shrimp and crab", "milk and eggs", "not frozen chicken?", "do you sell pork?", "beef, chicken, pork 10 cases each", "alcohol wipes", "なし", "梨", "low fat milk", "stainless pan",
   "wireless", "cheese pizza", "can't find corned beef", "do not deliver to Tumon", "free chicken sample", "chicken but not today", "notebook", "nonstick pan", "coffee creamer", "sin city", "kosher salt", "kosher dill pickles", "fresh not frozen tuna", "rice, not sushi rice", "large container", "any shrimp in stock", "any chicken in bulk", "stevia packets", "do you have eggs", "do you have stevia", "why isn't chicken on your list", "hold the chicken until Friday", "all meat, 10 cases", "chicken but not until Friday", "is it out of eggs", "muslin cloth", "jam", "rain", "jasmine rice", "whole wheat bread", "do you have milk in stock", "do you have eggs in the store", "which stores have milk", "does your store have eggs", "does the Harmon branch have eggs", "does the store have milk", "coke zero, milk", "syrup for my soda machine at the bowling alley", "no red 40 oz cups left", "red 40 oz cups", "corn syrup", "karo corn syrup 1 gal", "pepsi zero cheese pizza", "does anyone have chicken", "wholesale without delivery", "what do you have, chicken or pork", "what brands have chicken", "cakes with nuts", "no whole chicken", "meatloaf", "meatleaf", "meatlosf", "meatloas", "do you serve pork", "why don't you serve breakfast",
   "栓抜き", "型抜き", "骨抜き", "骨なしの魚", "種なしの梅干し", "取っ手なしの鍋", "蓋なし", "袋なし", "氷なし", "在庫なし", "問題なし", "無塩バター", "バター無塩", "卵", "卵が入った麺", "いかがですか", "魚の骨抜き", "無洗米", "鍋", "えびと豚肉",
+];
+/** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
+const SAYS_NO = [
+  "rolls without pan de sal for me", "bagels no 4 oz", "no cheese sheet", "tacos skip the taro", "my boss refuses ube", "rye is banned here", "anything aside from rye", "donuts besides maple", "none of the ube ones", "nix the taro", "drinks that aren't grape", "it shouldn't have taro", "ube makes me sick",
+  "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
+];
+const SAYS_NOTHING_OF_THE_KIND = [
+  "ube", "10 cases of taro, no rush", "no. 10 can tomatoes", "no 10 cans", "chicken but not today", "not until Friday", "can't find corned beef", "do you not have pork", "why don't you carry ube", "free delivery", "free samples of ube", "out of ube, need 5 cases", "we ran out of rye", "takeout boxes", "take out containers",
+  "sugar free syrup", "caffeine free diet coke", "fat free milk", "nonstick pan", "nori", "butter", "notebook", "walnut", "donut", "big but cheap", "besides ube, I need rye", "no salt added corn", "I don't know the size, ube", "don't deliver before 7", "boneless chicken", "sin city", "骨なしの魚", "outdoor table", "freezer", "freeze dried fruit", "whether or not you have ube", "not sure, maybe rye",
 ];
 let bad = 0;
 const say = (line) => { bad++; console.log(line); };
@@ -59,5 +70,8 @@ const site = { isFood: (word) => ["salami", "rice", "sushi"].includes(word) };
 if (!dietRequest("ham, not salami", site)) say("not + the site's own food was missed");
 if (dietRequest("rice, not sushi rice", site)) say("rice, not sushi rice was read as a request");
 if (!dietRequest("no taro", { isFood: (word) => word === "taro" })) say("the site's own food was missed");
-console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + 7} searches read correctly`);
+for (const text of SAYS_NO) if (!saysNo(text) && !dietRequest(text)) say(`a "no" was missed: ${text}`);
+for (const text of SAYS_NOTHING_OF_THE_KIND) if (saysNo(text)) say(`read as a "no": ${text}`);
+if (saysNo("2 cases non-dairy creamer, sin alcohol wipes", ["Non-Dairy Creamer"])) say("a printed name was read as a no");
+console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + SAYS_NO.length + SAYS_NOTHING_OF_THE_KIND.length + 8} searches read correctly`);
 process.exit(bad ? 1 : 0);
