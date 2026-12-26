@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BRANDS, type Brand, type Posted } from "./names";
 import { OLDER } from "./older";
 
@@ -94,6 +94,20 @@ export function useFind(typed: string): Find {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [typed]);
   return find;
+}
+
+/** Enter pressed before the search was in: the button it moved to is about to change, so it moves again once the answer is there. */
+export function useEntered({ waiting }: Found, move: () => void) {
+  const entered = useRef(false);
+  useLayoutEffect(() => {
+    if (waiting || !entered.current) return;
+    entered.current = false;
+    if (document.activeElement === document.body || document.activeElement?.matches("[data-main]")) move();
+  });
+  return () => {
+    entered.current = waiting === "loading";
+    move();
+  };
 }
 
 /** One of several matches, picked. The text stays, and only that brand is left standing. */

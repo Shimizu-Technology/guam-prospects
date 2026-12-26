@@ -9,7 +9,7 @@ import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loo
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { only, shownIf, useFind, type Found } from "./found";
+import { only, shownIf, useEntered, useFind, type Found } from "./found";
 import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
@@ -384,10 +384,11 @@ function Brands() {
 
   const field = useRef<HTMLTextAreaElement>(null);
   const answers = useRef<HTMLDivElement>(null);
+  const enter = useEntered(found, () => answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus());
   const submit = () => {
     if (query && query !== written.current) go(query, undefined, written.current !== "");
     // On to the button or the first answer, which also puts a phone's keyboard away.
-    if (query) answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus();
+    if (query) enter();
   };
 
   const pickAisle = (id: AisleId | undefined) => {

@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { askItem, askOlder, askText, DATED, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
-import { only as onlyThat, shownIf, useFind, type Found } from "./found";
+import { only as onlyThat, shownIf, useEntered, useFind, type Found } from "./found";
 import { fitText } from "./fit";
 import { alone, frontWall, gather, openWall, roomToSay, stockWall, STRIP, THUMB, type Arrangement } from "./layout";
 import { BRANDS, byId, type Brand } from "./names";
@@ -281,12 +281,13 @@ export function Stage() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
+  const enter = useEntered(found, () => stage.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus());
   function submit(e?: FormEvent) {
     e?.preventDefault();
     window.clearTimeout(timer.current);
     if (query) write(typed, picked, false);
     // On to the button or the first answer, which also puts a phone's keyboard away.
-    if (query) stage.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus();
+    if (query) enter();
   }
 
   /** Opening is a step, so Back puts the shelves away before it leaves the page. */
@@ -341,7 +342,7 @@ export function Stage() {
       <div ref={sizer} className="cz-sizer" aria-hidden="true" />
       {!clearing && (
         <button type="button" className="cz-skip" onClick={() => input.current?.focus({ preventScroll: true })}>
-          Skip the packs and type a name
+          Skip to the search
         </button>
       )}
       <div ref={region} className="cz-wall" data-clear={clearing || undefined} style={{ height: shown.height }}>
