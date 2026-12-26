@@ -69,7 +69,7 @@ export function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: st
         />
       ))}
       {faces.map((face, i) => (
-        <path key={`e${i}`} d={face.d} fill="none" stroke={line} strokeWidth={edge * (wet ? 0.2 : 0.34)} opacity={wet ? Math.max(0.06, 0.4 - wet * 0.36) : 0.9} />
+        <path key={`e${i}`} d={face.d} fill="none" stroke={line} strokeWidth={edge * (wet ? 0.2 : 0.34)} opacity={wet ? (line === "#fff" ? Math.max(0.06, 0.4 - wet * 0.36) : 0.62) : 0.9} />
       ))}
       {faces.map((face, i) => (
         <path key={`c${i}`} d={face.inner} fill={wet ? deep : "#fff"} stroke={wet ? deep : "#fff"} strokeWidth={edge} opacity={wet ? 0.16 * (1 - face.light) + 0.05 : face.light * 0.5} />
@@ -176,10 +176,11 @@ export function Glass({
   const levelX = half(LEVEL) - WALL;
   const outer = `M${CX - RIM_X} ${RIM_Y}L${CX - BASE_X} ${BASE_Y - 14}Q${CX - BASE_X + 1} ${BASE_Y} ${CX - BASE_X + 16} ${BASE_Y + 5}Q${CX} ${BASE_Y + 21} ${CX + BASE_X - 16} ${BASE_Y + 5}Q${CX + BASE_X - 1} ${BASE_Y} ${CX + BASE_X} ${BASE_Y - 14}L${CX + RIM_X} ${RIM_Y}`;
   const inside = `M${wallL(RIM_Y)} ${RIM_Y}L${r1(wallL(HEEL_Y - 14))} ${HEEL_Y - 14}Q${r1(wallL(HEEL_Y))} ${HEEL_Y + 2} ${r1(wallL(HEEL_Y) + 18)} ${HEEL_Y + 6}Q${CX} ${HEEL_Y + 20} ${r1(wallR(HEEL_Y) - 18)} ${HEEL_Y + 6}Q${r1(wallR(HEEL_Y))} ${HEEL_Y + 2} ${r1(wallR(HEEL_Y - 14))} ${HEEL_Y - 14}L${wallR(RIM_Y)} ${RIM_Y}Z`;
-  const edgeInk = dark ? "#dcebfb" : "#2b3d59";
   const headBottom = LEVEL + liquid.head;
   const clear = liquid.body < 0.5;
   const clearOnLight = clear && !dark;
+  // A clear drink on a pale wall is drawn by its edges, so they go darker.
+  const edgeInk = dark ? "#dcebfb" : clear ? "#16273f" : "#2b3d59";
   const still = liquid.head === 0;
 
   return (
@@ -278,7 +279,7 @@ export function Glass({
             </g>
           </g>
             {sunk.map((at, i) => (
-              <Ice key={i} at={at} tint={clearOnLight ? "#8ea6be" : clear ? "#fff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={clear ? 0.35 + i * 0.1 : 0.6 + i * 0.12} />
+              <Ice key={i} at={at} tint={clearOnLight ? "#7089a5" : clear ? "#fff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#4c6786" : "#fff"} wet={clear ? 0.35 + i * 0.1 : 0.6 + i * 0.12} />
             ))}
             <g>
               {bubbles.map((b, i) => (
@@ -287,7 +288,7 @@ export function Glass({
             </g>
             <ellipse cx={CX} cy={LEVEL} rx={levelX} ry="21" fill={liquid.top} opacity={Math.max(0.35, liquid.body)} />
             {floating.map((at, i) => (
-              <Ice key={i} at={at} tint={clearOnLight ? "#9bb1c8" : clear ? "#f4faff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={i > 2 ? 0.35 : 0} />
+              <Ice key={i} at={at} tint={clearOnLight ? "#839cb8" : clear ? "#f4faff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#4c6786" : "#fff"} wet={i > 2 ? 0.35 : 0} />
             ))}
             {/* The drink closes over the lower half of the floating ice */}
             <g clipPath={url("drink")}>
@@ -308,6 +309,15 @@ export function Glass({
             {foam.map((f, i) => (
               <circle key={i} cx={f.x} cy={f.y} r={f.r} fill={f.lit > 0.5 ? "#fff" : liquid.foam} fillOpacity={f.lit > 0.5 ? 0.5 : 0.9} stroke={liquid.foamShade} strokeOpacity="0.6" strokeWidth="0.8" />
             ))}
+          </g>
+        )}
+        {clearOnLight && (
+          <g fill="none">
+            {/* The drink bends the dark of the room into a line just inside each wall */}
+            <path d={`M${wallL(LEVEL) + 5} ${LEVEL + 8}L${wallL(HEEL_Y) + 6} ${HEEL_Y - 16}`} stroke="#1d3350" strokeOpacity="0.62" strokeWidth="6" strokeLinecap="round" />
+            <path d={`M${wallR(LEVEL) - 5} ${LEVEL + 8}L${wallR(HEEL_Y) - 6} ${HEEL_Y - 16}`} stroke="#1d3350" strokeOpacity="0.7" strokeWidth="8" strokeLinecap="round" />
+            <path d={`M${wallL(LEVEL) + 17} ${LEVEL + 30}L${wallL(HEEL_Y) + 15} ${HEEL_Y - 40}M${wallR(LEVEL) - 20} ${LEVEL + 40}L${wallR(HEEL_Y) - 18} ${HEEL_Y - 60}`} stroke="#4a6684" strokeOpacity="0.38" strokeWidth="5" strokeLinecap="round" />
+            <path d={`M${CX - levelX} ${LEVEL}A${levelX} 21 0 0 0 ${CX + levelX} ${LEVEL}`} stroke="#35506e" strokeOpacity="0.75" strokeWidth="3" transform={`translate(0 ${liquid.head + 8})`} />
           </g>
         )}
         {still && (

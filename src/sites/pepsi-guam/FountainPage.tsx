@@ -5,7 +5,7 @@ import { LIQUIDS } from "./art/liquids";
 import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { askIfIn, DRINKS, EQUIPMENT, product } from "./data";
+import { askIfIn, DRINKS, EQUIPMENT, FROM_ORDERS, product } from "./data";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
@@ -76,6 +76,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <Blocks />
             <div className="pg-shelf" />
             <div className="pg-cut-gasline" />
+            <div className="pg-cut-riser" />
             <div className="pg-cut-line" />
             <div className="pg-boxline">
               <BoxLine color={drink.color} dark={drink.dark} hose={drink.hose} bagInBox={drink.bagInBox} chosen />
@@ -105,6 +106,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
             <p aria-live="polite">
               <strong>{drink.name}</strong>
               <span>{drink.bagInBox ? "Syrup, 5-gallon bag-in-box" : "Ask how this base is packed."}</span>
+              <small>{FROM_ORDERS}</small>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>

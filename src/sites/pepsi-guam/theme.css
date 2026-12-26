@@ -288,12 +288,14 @@
   color: var(--cream);
 }
 .pg-too {
-  font-weight: 700;
-  color: var(--ink);
+  margin-top: 4px;
+  font: 800 1.5rem/1 var(--d-font-display);
+  text-transform: uppercase;
+  color: #8c1c22;
 }
 @media (max-width: 599px) {
   .pg-too {
-    font-size: min(1em, 4.75vw);
+    font-size: min(1.5rem, 5.55vw);
     white-space: nowrap;
   }
 }
@@ -552,7 +554,7 @@
 /* Behind the counter it is a button, like the boxes beside it */
 button.pg-tank {
   /* Never under 44px to a thumb, however narrow the tank is drawn */
-  --tap: max(var(--tank), 44px);
+  --tap: max(var(--tank), 46px);
   left: calc(var(--tank-left) + var(--tank) - var(--tap));
   width: var(--tap);
   padding: 0;
@@ -678,6 +680,9 @@ button.pg-tank::after {
 .pg-chosen-wide p > span {
   white-space: normal;
 }
+.pg-chosen small {
+  font-size: 0.875rem;
+}
 .pg-chosen b {
   margin-left: 9px;
   font-size: 0.9375rem;
@@ -686,6 +691,10 @@ button.pg-tank::after {
 @media (max-width: 359px) {
   .pg-chosen strong {
     font-size: 1.5rem;
+  }
+  .pg-chosen small {
+    font-size: 0.8125rem;
+    white-space: nowrap;
   }
 }
 .pg-front-short {
@@ -769,8 +778,8 @@ button.pg-tank::after {
   .pg-station[data-near="next"] .pg-plate {
     --plate-font: 5.7vw;
   }
-  .pg-box-print .pg-name:is([data-long], [data-lines="2"]) {
-    font-size: calc(var(--box) * 0.145);
+  .pg-box-print .pg-name[data-long] {
+    font-size: calc(var(--box) * 0.128);
   }
   .pg-lip-in {
     gap: 6px;
@@ -844,8 +853,8 @@ button.pg-tank::after {
 /* The shortest phones still get the glass and its Ask before any scrolling */
 @media (max-width: 359px) and (max-height: 600px) {
   .pg-counter {
-    --scene: 190px;
-    --valve: 46px;
+    --scene: 176px;
+    --valve: 40px;
   }
   .pg-front-line,
   .pg-another {
@@ -982,7 +991,8 @@ button.pg-tank::after {
     position: absolute;
     left: 40px;
     bottom: calc(var(--grate) + 22px);
-    font-size: clamp(5.4rem, 8.7vw, 8.35rem);
+    /* As big as fits under the nozzle that hangs over it */
+    font-size: clamp(5.4rem, min(8.7vw, (var(--scene) - 342px) / 2.48), 8.35rem);
   }
   .pg-poster > span {
     display: block;
@@ -997,9 +1007,8 @@ button.pg-tank::after {
   }
   .pg-too {
     margin-top: 12px;
-    font: 800 min(2.35rem, 3.2vw) / 0.95 var(--d-font-display);
-    text-transform: uppercase;
-    color: #8c1c22;
+    font-size: min(2.35rem, 3.2vw);
+    line-height: 0.95;
   }
   [data-side="behind"] .pg-poster {
     top: 34px;
@@ -1170,6 +1179,10 @@ button.pg-tank::after {
 }
 .pg-tag p > span {
   display: inline-block;
+}
+.pg-tag small {
+  display: block;
+  font-size: 0.875rem;
 }
 .pg-tag .pg-btn {
   align-self: end;
@@ -1459,11 +1472,23 @@ button.pg-tank::after {
   background: linear-gradient(rgb(255 255 255 / 0.5) 0 25%, transparent 25%), var(--hose);
   box-shadow: 0 0 0 1.5px #120d0a;
 }
+/* Up from the tank, round one bend and into the side of the pump, at every size */
 .pg-cut-gasline {
-  bottom: calc(24px + var(--tank) * 2.909);
-  width: calc(var(--wall) / 2 + var(--box) + var(--in) * 1.5 + var(--tank) * 0.09);
-  background: linear-gradient(rgb(255 255 255 / 0.45) 0 25%, transparent 25%), #aeb8c4;
+  left: calc(var(--wall) / 2 + var(--in) + var(--box) * 0.64);
+  bottom: calc(var(--floor) + var(--box) * 1.54);
+  width: calc(var(--box) * 0.36 + var(--in) * 0.5 + var(--tank) * 0.064 + var(--tank) * 0.032);
+  border-radius: 0 calc(var(--box) * 0.05) 0 0;
+  background: linear-gradient(rgb(255 255 255 / 0.55) 0 25%, transparent 25%), #aeb8c4;
   box-shadow: 0 0 0 1.5px #120d0a;
+}
+.pg-cut-riser {
+  position: absolute;
+  left: calc(var(--wall) / 2 + var(--box) + var(--in) * 1.5 + var(--tank) * 0.0318);
+  bottom: calc(24px + var(--tank) * 2.909 - 2px);
+  width: calc(var(--tank) * 0.064);
+  height: calc(var(--floor) + var(--box) * 1.56 - 24px - var(--tank) * 2.909 + 2px);
+  border-inline: 1.5px solid #130d09;
+  background: linear-gradient(90deg, #fff 20%, #c3ccd6 45%, #aab4c0);
 }
 .pg-cut .pg-tank {
   display: block;
@@ -1572,8 +1597,8 @@ button.pg-tank::after {
 }
 .pg-lines-in {
   display: grid;
-  gap: 8px;
-  padding-block: 12px 14px;
+  gap: 11px;
+  padding-block: 12px 16px;
 }
 .pg-lines p {
   line-height: 1.3;
@@ -1588,7 +1613,7 @@ button.pg-tank::after {
 .pg-lines ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px 9px;
 }
 .pg-lines li {
   flex: 1 1 29%;
@@ -1613,8 +1638,8 @@ button.pg-tank::after {
 }
 .pg-lines .pg-plate[aria-pressed="true"] {
   box-shadow:
-    0 0 0 3px #fff,
-    0 0 0 6px var(--ink);
+    0 0 0 2px #fff,
+    0 0 0 5px var(--ink);
 }
 @media (min-width: 700px) {
   .pg-lines .pg-lines-in li {
@@ -1785,23 +1810,26 @@ button.pg-tank::after {
 .pg-search {
   position: relative;
 }
-.pg-search input {
+/* One line tall until an order of several lines is pasted in, then up to four */
+.pg-search textarea {
+  display: block;
   width: 100%;
-  height: 46px;
-  padding: 0 84px 0 16px;
+  field-sizing: content;
+  min-height: 46px;
+  max-height: 118px;
+  padding: 9px 84px 9px 16px;
+  resize: none;
+  overflow-wrap: anywhere;
   border: 2px solid var(--ink);
   border-radius: 5px;
   background: #fff;
   color: var(--ink);
-  font: 400 1.125rem/1 var(--d-font-sans);
+  font: 400 1.125rem/1.35 var(--d-font-sans);
   appearance: none;
 }
-.pg-search input::placeholder {
+.pg-search textarea::placeholder {
   color: #4a566d;
   opacity: 1;
-}
-.pg-search input::-webkit-search-cancel-button {
-  display: none;
 }
 .pg-search button {
   position: absolute;
@@ -1823,6 +1851,18 @@ button.pg-tank::after {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+}
+/* The names thin out at an end that has more past it */
+.pg-filters:is([data-more-left], [data-more-right]) {
+  --l: 0px;
+  --r: 0px;
+  mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent);
+}
+.pg-filters[data-more-left] {
+  --l: 56px;
+}
+.pg-filters[data-more-right] {
+  --r: 72px;
 }
 .pg-filters::-webkit-scrollbar {
   display: none;
@@ -1905,6 +1945,17 @@ button.pg-tank::after {
 .pg-group-words p {
   margin-top: 6px;
   max-width: 56ch;
+}
+.pg-past {
+  font-weight: 700;
+}
+.pg-answer > .pg-past,
+.pg-instead > .pg-past,
+.pg-unplaced {
+  margin-top: 6px;
+}
+.pg-unplaced {
+  overflow-wrap: anywhere;
 }
 .pg-rows {
   --art: 84px;
@@ -2059,17 +2110,20 @@ button.pg-tank::after {
     padding-block: 46px 50px;
   }
   .pg-group-words {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 4px 24px;
-    margin-bottom: 8px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: end;
+    gap: 4px 32px;
+    margin-bottom: 12px;
+  }
+  .pg-group-halves .pg-group-words {
+    grid-template-columns: 1fr;
   }
   .pg-group-words h2 {
     font-size: 3.25rem;
   }
   .pg-group-words p {
-    max-width: none;
+    max-width: 72ch;
   }
   .pg-rows {
     --art: 92px;
@@ -2127,8 +2181,14 @@ button.pg-tank::after {
     --art: 66px;
   }
   .pg-rows li {
-    grid-template-columns: 48px 1fr;
-    gap: 12px;
+    grid-template-columns: 46px 1fr;
+    gap: 10px;
+  }
+  .pg-pack {
+    gap: 8px;
+  }
+  .pg-pack p {
+    font-size: 0.9375rem;
   }
   .pg-rows strong {
     font-size: 1.5rem;
@@ -2252,8 +2312,19 @@ button.pg-tank::after {
     gap: 56px 72px;
     padding-block: 84px 96px;
   }
-  .pg-where {
-    grid-area: 1 / 1 / 3 / 2;
+  .pg-about-in > * {
+    grid-row: 1 / span 2;
+  }
+  .pg-about-in > :is(.pg-where, .pg-off) {
+    grid-area: 1 / 1 / 2 / 2;
+  }
+  .pg-about-in > .pg-off {
+    grid-row: 2 / 3;
+  }
+  /* It stands alone beside two blocks, so it is set a size up */
+  .pg-about-in > :not(.pg-where, .pg-off) p {
+    font-size: 1.25rem;
+    line-height: 1.6;
   }
 }
 

@@ -6,7 +6,7 @@ import { IceBag } from "./art/IceBag";
 import { LIQUIDS } from "./art/liquids";
 import { Bay } from "./art/Packs";
 import { Vessel } from "./art/Vessel";
-import { BUSINESS, packOf, product } from "./data";
+import { askIfIn, BUSINESS, packOf, product } from "./data";
 import { LABELS } from "./art/labels";
 import { useWide } from "./useWide";
 
@@ -31,7 +31,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <h2 id="pg-cooler-title" className="pg-title">
           And for the cooler.
         </h2>
-        <p>We&rsquo;ve supplied Pepsi, Dr&nbsp;Pepper and A&amp;W in bottles and cans, and Mountain Dew, 7UP, Orange and Strawberry Crush and Brisk Lemon in cans. Ask what&rsquo;s in now.</p>
+        <p>We&rsquo;ve supplied Pepsi, Dr&nbsp;Pepper and A&amp;W in bottles and cans, and Diet Dr&nbsp;Pepper, Mountain Dew, 7UP, Orange and Strawberry Crush, Hawaiian Punch and Brisk Lemon in cans. Ask what&rsquo;s in now.</p>
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">
@@ -57,6 +57,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
                         </Fragment>
                       ))}
                     </span>
+                    {item.older && <small>{askIfIn(item)}</small>}
                   </p>
                   <AskButton item={item} onAsk={onAsk} />
                 </div>
@@ -112,7 +113,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
       <div className="pg-wrap pg-harmon-in">
         <div>
           <div className="pg-harmon-words">
-            <h2 className="pg-title">Bottled or packaged on Guam.</h2>
+            <h2 className="pg-title">Local drinks.</h2>
             <p>Our March 2026 Guam Product Seal listing names locally bottled or packaged soft drinks, Chamorro Punch, tea and water.</p>
           </div>
           <ul className="pg-glasses">
@@ -123,11 +124,11 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Water and ice.</h2>
-            <p>We&rsquo;ve supplied Hanom drinking water. Packaged ice was on our January 2026 Guam Product Seal listing.</p>
+            <p>We&rsquo;ve supplied drinking water, Hanom included. Packaged ice was on our January 2026 Guam Product Seal listing.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="hanom-water" seed={21} say="Ask if it’s in, and in which sizes." onAsk={onAsk} />
-            <OnShelf id="ice" say="Ask for bag sizes." onAsk={onAsk} />
+            <OnShelf id="drinking-water" seed={21} say="Last federal order found: September 2026. Ask which brand and sizes." onAsk={onAsk} />
+            <OnShelf id="ice" say="January 2026 listing. Ask if it’s in, and the bag sizes." onAsk={onAsk} />
           </ul>
         </div>
       </div>

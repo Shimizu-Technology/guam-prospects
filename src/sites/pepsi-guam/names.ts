@@ -22,7 +22,7 @@ export interface Words {
 }
 
 const PEPSI = "pepsi, pepsi cola, peps, pesi, pepsy";
-const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep";
+const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep, dp, dr ppr";
 const DEW = "mountain dew, mtn dew, mt dew, mnt dew, mntn dew, dew, mtn due, mt due, mountain due, mountain doo";
 const GATORADE = "gatorade, gator, gateraid, gatoraid, gatoraide, gaterade";
 const CHAMORRO = "chamorro, chamoru, chammoro, chamoro";
@@ -44,8 +44,8 @@ const SPORTY = "powerade, poweraid, power ade, bodyarmor, body armor, propel, pe
 const WATERS = "dasani, desani, aquafina, evian, fiji, fiji water, arrowhead, smartwater, smart water, vitamin water, vitaminwater, crystal geyser";
 const TEAS = "nestea, snapple, arizona, pure leaf, gold peak, fuze, ito en";
 const JUICY = "hic, kool aid, fruit juice, juice";
-const BOXED = "syrup, bib, fountain, fountain drink, soda fountain";
-const POST = "postmix, concentrate";
+const BOXED = "syrup, bib, fountain, fountain drink, soda fountain, postmix, postmix syrup";
+const POST = "concentrate";
 
 const SUGAR_FREE_LIME = "sugar free lemon lime, lemon lime sugar free, diet lemon lime, lemon lime diet, zero lemon lime, lemon lime zero";
 const DIET_PEPSI: Words = { names: "diet pepsi, pepsi diet, diet pepsi cola", kinds: "cola, fountain", must: "diet pepsi, pepsi diet", loose: "syrup", beside: ["sugar-free-cola-base", "diet-dr-pepper-cans"] };
@@ -59,7 +59,7 @@ export const WORDS: Record<string, Words> = {
   "aw-root-beer-20oz": { names: "aw", kinds: ROOT, near: "barqs, barq" },
   "aw-root-beer-cans": { names: "aw", kinds: ROOT, near: "barqs, barq" },
   "dew-cans": { names: DEW, kinds: SODA, near: "mello yello, mellow yellow, mello yellow" },
-  "diet-dr-pepper-cans": { names: DR, kinds: `sugar free, diet, ${SODA}` },
+  "diet-dr-pepper-cans": { names: DR, kinds: `diet, ${SODA}` },
   "7up-cans": { names: "7up", kinds: `lemon lime, ${SODA}`, near: CITRUS },
   "orange-crush-cans": { names: "crush", kinds: SODA, near: `${ORANGE}, ${FRUITY}` },
   "strawberry-crush-cans": { names: "crush", kinds: SODA, near: `strawberry fanta, fanta strawberry, ${FRUITY}` },
@@ -75,7 +75,7 @@ export const WORDS: Record<string, Words> = {
   "gatorade-frost-glacier-cherry": { names: GATORADE, kinds: SPORT, must: "glacier, cherry, frost" },
   "gatorade-fierce-blue-cherry": { names: GATORADE, kinds: SPORT, must: "fierce, blue, cherry" },
   "gatorade-strawberry-watermelon": { names: GATORADE, kinds: SPORT, must: "strawberry, watermelon" },
-  "gatorade-zero": { names: GATORADE, kinds: SPORT, must: "zero, diet, sugar free, no sugar, sugarless, powerade zero", near: SPORTY },
+  "gatorade-zero": { names: GATORADE, kinds: SPORT, must: "zero, diet, powerade zero", near: SPORTY },
   "baja-blast": { names: `baja blast, baja, ${DEW}`, kinds: SODA, changes: "baja, blast" },
   "brisk-raspberry": { names: "lipton, brisk, lipton brisk", kinds: TEA, near: TEAS },
   "tropicana-punch": { names: "tropicana, tropicana punch", kinds: "punch, red punch", near: JUICY },
@@ -85,7 +85,8 @@ export const WORDS: Record<string, Words> = {
   "chamorro-cha": { names: `${CHAMORRO}, cha`, kinds: `${TEA}, lemon tea, local, local drink, local tea` },
   "sealed-water": { kinds: `water, drinking water, bottled water, purified water, local water, ${MARCH}, ${JANUARY}`, near: WATERS },
   "hanom-water": { names: "hanom, hanum", kinds: "water, drinking water" },
-  ice: { kinds: `ice, ice cube, cube ice, cube, bag ice, bagged ice, ${JANUARY}` },
+  "drinking-water": { kinds: "water, drinking water", near: WATERS },
+  ice: { kinds: `ice, ice cube, cube ice, cube, bag ice, bagged ice, ice bag, ${JANUARY}` },
   "sealed-tea": { must: `${MARCH}, local tea, bottled tea`, kinds: `tea, iced tea, ${MARCH}` },
   "sealed-soda": { must: `${MARCH}, local soda, local soft drink`, kinds: `${SODA}, ${MARCH}` },
   "pepsi-bib": { names: PEPSI, kinds: `${COLA}, ${BOXED}`, near: COKE, loose: POST },
@@ -96,8 +97,8 @@ export const WORDS: Record<string, Words> = {
   "lemon-lime-base": { kinds: "lemon lime, fountain, fountain drink", near: CITRUS },
   "lemonade-base": { kinds: "lemonade, fountain, fountain drink", near: "minute maid, minute made, country time, pink lemonade, simply lemonade" },
   "orange-lemon-lime-base": { changes: "orange", kinds: "sugar free, fountain, fountain drink", near: "sprite zero, diet sprite, diet 7up, diet orange, fanta zero, diet crush" },
-  "7up-fountain": { names: "7up", kinds: `lemon lime, ${SODA}, fountain, fountain drink`, near: CITRUS },
-  co2: { names: "co2, carbon dioxide", kinds: "fountain, fountain system, soda fountain", loose: "co2 gas, gas, tank, cylinder, canister, carbonation, carb gas" },
+  "7up-fountain": { names: "7up", kinds: `lemon lime, ${SODA}, fountain, fountain drink`, near: CITRUS, loose: "7up syrup, syrup 7up, 7up bib, bib 7up, 7up postmix" },
+  co2: { names: "co2, carbon dioxide, carbondioxide", kinds: "fountain, fountain system, soda fountain", loose: "co2 gas, gas, tank, cylinder, canister, carbonation, carb gas" },
 
   "diet-pepsi-3gal": DIET_PEPSI,
   "diet-pepsi-5gal": DIET_PEPSI,
@@ -116,29 +117,32 @@ export const WORDS: Record<string, Words> = {
   "sf-lemon-lime-base": { names: SUGAR_FREE_LIME, must: SUGAR_FREE_LIME, kinds: "lemon lime, fountain, fountain drink", beside: ["orange-lemon-lime-base"] },
   "chamorro-punch-base": { names: "chamorro punch, chamoru punch", must: "chamorro punch base, chamoru punch base, chamorro base, chamorro punch syrup, chamorro punch bib, chamorro punch fountain", loose: "syrup, bib, fountain", beside: ["chamorro-punch"] },
   "lemon-base": { must: "lemon base", beside: ["lemonade-base"] },
-  "co2-20lb": { names: "co2, carbon dioxide", must: "20lb", loose: "tank, cylinder, gas, canister, bottle", beside: ["co2"] },
+  "co2-20lb": { names: "co2, carbon dioxide, carbondioxide", must: "20lb", loose: "tank, cylinder, gas, canister, bottle", beside: ["co2"] },
 };
 
 /** A sugar-free one was asked for by a name that has none: what to show beside their words. */
 export const DIET_CLOSE = ["sugar-free-cola-base", "diet-dr-pepper-cans", "orange-lemon-lime-base"];
-export const DIET = "diet, zero, zero sugar, zero calorie, sugar free, sugarless, no sugar, without sugar, max, lite, light";
-/** What someone can't have or won't drink. No row here says, unless the word is printed on it. */
+export const DIET = "diet, sugar free, zero, max, lite, light";
+/**
+ * What someone can't have or won't drink. No row here says, so none is offered, whatever drink they name with it.
+ * The kit knows the common foods, allergies and diets. These are what it leaves to a drinks list.
+ */
 export const NEEDS =
-  "unsweetened, unsweet, low sugar, less sugar, organic, natural, gf, dairy, lactose, nut, peanut, soy, keto, diabetic, high fructose, corn syrup, caffeine, caffeine free, decaf, no caffeine, low sodium, sodium, no salt, low calorie, calorie, non gmo, preservative, ingredient, aspartame, dye, red dye";
+  "sugar, sugary, sugarless, sf, unsweetened, unsweet, sweetener, stevia, splenda, organic, natural, dairy, lactose, nut, peanut, soy, high fructose, corn syrup, caffeine, sodium, salt, salty, calorie, low carb, no carb, zero carb, non gmo, gmo, preservative, additive, ingredient, nutrition, nutritional, aspartame, sucralose, dye, coloring, phenylalanine, pku, pregnant, pregnancy, blood pressure, kidney, medication, healthy, health, safe, diabetic, diabetes, keto";
 
 /** Things in a drink that people leave out. The kit already knows the common foods. */
 export const LEFT_OUT = new Set("aspartame dye citrus".split(" "));
 
 /** Two words that make something else. Neither one finds a drink. */
 export const NOT_THESE =
-  "air force base, naval base, navy base, military base, gas station, gas tank, water park, water tank, fish tank, soda machine, soda dispenser, drink machine, drink dispenser, vending machine, fountain machine, ice machine, ice maker, ice cream, ice coffee, iced coffee, ice candy, shave ice, shaved ice, dry ice, ice chest, ice bucket, ice box, club soda, soda water, baking soda, cream soda, coconut water, sparkling water, mineral water, tonic water, carbonated water, seltzer water, fizzy water, fizz water, water cooler, water dispenser, water heater, water filter, water bill, orange juice, apple juice, grape juice, cranberry juice, juice box, energy drink, milk tea, hot tea, bubble tea, root beer float, punch bowl, punch card, can opener, bottle opener, beer gas, nitrogen tank, helium tank, propane tank, tea bag, tea cup, water cup, free delivery, soda jerk, bottle deposit, can deposit, bottle return, crush ice machine";
+  "air force base, naval base, navy base, military base, gas station, gas tank, water park, water tank, fish tank, soda machine, soda dispenser, drink machine, drink dispenser, vending machine, fountain machine, ice machine, ice maker, ice cream, ice coffee, iced coffee, ice candy, shave ice, shaved ice, dry ice, ice chest, ice bucket, ice box, club soda, soda water, baking soda, cream soda, coconut water, sparkling water, mineral water, tonic water, carbonated water, seltzer water, fizzy water, fizz water, water cooler, water dispenser, water heater, water filter, water bill, orange juice, apple juice, grape juice, cranberry juice, juice box, energy drink, milk tea, hot tea, bubble tea, root beer float, punch bowl, punch card, can opener, bottle opener, beer gas, nitrogen tank, nitro tank, nitrogen, nitro, helium tank, propane tank, tea bag, tea cup, water cup, free delivery, soda jerk, bottle deposit, can deposit, bottle return, crush ice machine, soda gun, bar gun";
 
 export const ADDRESS = "address, location, located, direction, map, where are you, where is your office, where is your warehouse, where is harmon, where is your, harmon, rojas street, where you at, find you, visit you";
 export const SERVICE =
-  "deliver, delivery, delivered, delivering, ship, shipping, pickup, pick up, hour, open, opening, close, closed, closing, phone, telephone, number, call, email, contact, job, hiring, career, apply, employment, repair, fix, broken, broke, leak, leaking, leaky, clogged, stopped, not working, not work, out of order, technician, service, maintenance, machine, dispenser, equipment, install, installation, rent, rental, lease, cooler, fridge, refrigerator, price, price list, pricing, cost, how much, account, credit, wholesale, distributor, minimum, minimum order, invoice, bill, payment, manager, owner, sponsor, donation, donate, tour, recycle, recycling, deposit, return, refund, soda machine, soda dispenser, drink machine, fountain machine, vending machine, free delivery";
+  "deliver, delivery, delivered, delivering, ship, shipping, pickup, pick up, hour, open, opening, close, closed, closing, phone, telephone, number, call, email, contact, job, hiring, career, apply, employment, repair, fix, broken, broke, leak, leaking, leaky, clogged, stopped, not working, not work, technician, service, maintenance, machine, dispenser, equipment, install, installation, rent, rental, lease, cooler, fridge, refrigerator, price, price list, pricing, cost, how much, account, credit, wholesale, distributor, minimum, minimum order, invoice, bill, payment, manager, owner, sponsor, donation, donate, tour, recycle, recycling, deposit, return, refund, soda machine, soda dispenser, drink machine, fountain machine, vending machine, soda gun, bar gun, free delivery, nozzle, valve, regulator, spare part, net 15, net 30, net 60, term, terms";
 
 /** Something has stopped working. That's a call, whichever drink they name. */
-export const TROUBLE = "broken, broke, leak, leaking, leaky, clogged, not working, not work, repair, technician";
+export const TROUBLE = "broken, broke, leak, leaking, leaky, clogged, not working, not work, repair, technician, went flat, going flat, coming out flat, come out flat, comes out flat, came out flat, taste flat, tastes flat, soda flat, all flat, no fizz, not fizzy, too foamy, all foam, not pouring, wont pour";
 
 /** "Pepsi phone number" is about us, not about a drink. */
 export const US = new Set("pepsi cola guam bottling company office harmon tamuning phone telephone number hour address location direction map job hiring career email contact open opening close closing time what when".split(" "));
@@ -149,7 +153,7 @@ export const FILLER = new Set("a an the i im id we us me my our you your do does
 
 /** Words that ask, place or time something. They stay in the message, but they don't say it is about another product. */
 export const AROUND = new Set(
-  "for in at to from by with without on per every each next this that these those now today tonight tomorrow asap monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun week weekly weekend month monthly year day daily morning available availability stock price cost much many how what which who when where why come comes came will be been was were if not no yes deliver delivery delivered ship shipping pickup again also too still please urgent bulk wholesale cheap cheaper cheapest best new other else all more most less big small large cold contain contains made make has size flavor kind type brand sizes options option available carry include included including between so just only ever usually jug case box food safe clean purified fresh"
+  "wedding party event fiesta christening rosary barbecue bbq birthday christmas fundraiser january february march april june july august september october november december keg kegs pallet pallets for in at to from by with without on per every each next this that these those now today tonight tomorrow asap monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun week weekly weekend month monthly year day daily morning available availability stock price cost much many how what which who when where why except excluding minus besides omit avoid nothing leave out keep skip come comes came will be been was were if not no yes deliver delivery delivered ship shipping pickup again also too still please urgent bulk wholesale cheap cheaper cheapest best new other else all more most less big small large cold contain contains made make has size flavor kind type brand sizes options option available carry include included including between so just only ever usually jug case box food clean purified fresh"
     .split(" "),
 );
 

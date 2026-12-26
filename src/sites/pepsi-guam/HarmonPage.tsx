@@ -56,11 +56,11 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
               we&rsquo;re still part of Calvo Enterprises.
             </p>
             <p>
-              We supply the military on Guam. Restaurants, grocery and convenience stores here have taken part in our promotions. Want to buy
+              We&rsquo;ve supplied the military on Guam. Restaurants, grocery and convenience stores here have taken part in our promotions. Want to buy
               for yours? Ask about an account.
             </p>
           </div>
-          <div>
+          <div className="pg-off">
             <h2 className="pg-title">Off island.</h2>
             <p>
               Calvo Enterprises wrote in 2019 that Pepsi and Gatorade had gone out through the Marianas and on to American

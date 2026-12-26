@@ -7,7 +7,7 @@ export const LIQUIDS = {
   drPepper: { deep: "#210a06", glow: "#8c3319", top: "#4d1e11", foam: "#e9c8a8", foamShade: "#b07c58", head: 26, body: 0.97, fizz: 90 },
   rootBeer: { deep: "#1d0d05", glow: "#7d4715", top: "#5a3414", foam: "#f5e6cb", foamShade: "#cba674", head: 58, body: 0.97, fizz: 60 },
   dew: { deep: "#a9c416", glow: "#e6f35a", top: "#d3e53c", foam: "#fbffe2", foamShade: "#c9d96a", head: 14, body: 0.86, fizz: 130 },
-  lemonLime: { deep: "#b9cbcf", glow: "#ffffff", top: "#eaf3f2", foam: "#ffffff", foamShade: "#a9bccb", head: 10, body: 0.34, fizz: 210 },
+  lemonLime: { deep: "#a3bfc2", glow: "#f6fffb", top: "#dcebe8", foam: "#ffffff", foamShade: "#8fa9ba", head: 10, body: 0.46, fizz: 210 },
   lemonade: { deep: "#efd65a", glow: "#fff3a0", top: "#f8e784", foam: "#fffbe0", foamShade: "#e3cf74", head: 0, body: 0.86, fizz: 0 },
   punch: { deep: "#a30a14", glow: "#f2402f", top: "#d0202a", foam: "#ffd0c8", foamShade: "#e06a62", head: 0, body: 0.92, fizz: 0 },
   orange: { deep: "#e0660a", glow: "#ffb04a", top: "#f28a24", foam: "#ffe6c8", foamShade: "#e6a566", head: 12, body: 0.88, fizz: 110 },

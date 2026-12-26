@@ -8,7 +8,7 @@ import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
 import { Plate } from "./Plate";
-import { DRINKS, product, type Drink } from "./data";
+import { DRINKS, FROM_ORDERS, product, type Drink } from "./data";
 import { useArrowKeys } from "./useArrowKeys";
 import { at, useCounter } from "./useCounter";
 import { useWide } from "./useWide";
@@ -121,8 +121,8 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
           ) : (
             <>
               <p className="pg-front-line">Fountain syrup, CO2, cans and bottles, and drinks bottled or packaged on Guam.</p>
-              <p className="pg-front-short">Syrup, CO2, cans, bottles and ice.</p>
-              <p className="pg-too">On Guam, we supply Dr&nbsp;Pepper too.</p>
+              <p className="pg-front-short">Syrup, CO2, cans and bottles.</p>
+              <p className="pg-too">On Guam, <span className="pg-whole">we&rsquo;ve supplied</span> Dr&nbsp;Pepper too.</p>
             </>
           )}
         </div>
@@ -227,6 +227,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               </span>
               <span className="sr-only">. Drink {place}. </span>
               <span>{comesAs}</span>
+              <small>{FROM_ORDERS}</small>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>

@@ -6,7 +6,7 @@
  *
  * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows.
  * In the rows "=" means every word was understood, "~" means these come closest and "//" comes before what is
- * only close.
+ * only close, "?" is "We can't tell from here. Ask us." and "+" comes before the parts of an order nothing answers.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,7 +25,7 @@ const rows = (f) => {
   if (!f.searched) return "the list";
   const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
   const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
-  return all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "");
+  return all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? " ?" : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "");
 };
 const answer = (typed) => `${typed} | ${rows(lookUp(typed))}`;
 
@@ -42,7 +42,7 @@ const fail = (typed, why) => wrong.push(`${typed}\n    ${why}`);
 /* ---------- The message ---------- */
 
 const NEED = /\b(?:halal|kosher|vegan|gluten|dairy|peanuts?|nuts?|allerg\w+|aspartame|keto|organic|sodium)\b/i;
-const LEAVE_OUT = /\b(?:halal|kosher|vegan|gluten|allerg\w+|(?:dairy|nut|peanut|soy|dye|aspartame)[ -]free|(?:no|without) (?:dye|aspartame|nuts|dairy))\b/i;
+const LEAVE_OUT = /\b(?:diabet\w+|keto|sodium|no salt|sucralose|phenylalanine|pku|red 40|yellow 5|0 sugar|zero sugar|no sugar|without sugar|s\/?f|halal|kosher|vegan|gluten|allerg\w+|(?:dairy|nut|peanut|soy|dye|aspartame)[ -]free|(?:no|without) (?:dye|aspartame|nuts|dairy))\b/i;
 const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
 /** Two drinks in one search, so only one of them need be sugar-free. */
 const TWO = /,|\/| and | n |\b(pepper|lime) .*\1\b/i;
@@ -52,13 +52,16 @@ function check(typed) {
   ran += 1;
   const f = lookUp(typed);
   const requests = [...f.hits, ...f.beside].map((h) => ({ ...h.ask, item: h.item })).concat(f.ask ?? []);
-  if (f.searched && requests.length === 0) fail(typed, "a dead end: no row and nothing to ask");
+  if (requests.length === 0) fail(typed, "a dead end: no row and nothing to ask");
+  if (f.unsure && f.hits.length + f.beside.length > 0) fail(typed, "can't tell, and offers a drink anyway");
+  // Letters and figures only: a part starts and ends where the order was cut.
+  for (const part of f.lost) if (!typed.includes(part)) fail(typed, `names a part they didn't type: ${part}`);
   if (f.ask && f.ask.about.length > 0) fail(typed, `Ask us isn't just their words: ${JSON.stringify(f.ask)}`);
   for (const { about, question, suggest, item } of requests) {
     // The rows are the item that was tapped, as the list prints it. Nothing is worked out from the words.
     if (item) {
       const printed = [item.name, item.detail];
-      if (about[0]?.[0] !== "Product" || about[0][1] !== item.name || about.some(([, value]) => !printed.includes(value))) fail(typed, `rows that aren't the item's own: ${JSON.stringify(about)}`);
+      if (!/^(?:Product|Closest item listed)$/.test(about[0]?.[0] ?? "") || about[0][1] !== item.name || about.some(([, value]) => !printed.includes(value))) fail(typed, `rows that aren't the item's own: ${JSON.stringify(about)}`);
     }
     if (question !== typed.trim()) fail(typed, `the box opens with something they didn't type: ${question}`);
     if (item ? suggest !== item.question : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
@@ -85,7 +88,7 @@ for (const p of PRODUCTS) {
     own(p.name, "its name");
     own(`do you have ${p.name}?`, "asking for it");
   }
-  const printed = p.detail.replace(/^Ask .*|^Launched.*/, "");
+  const printed = p.detail.replace(/^(?:Ask|Launched|Last|January) .*/, "");
   if (!gatorade2025 && p.id !== "gatorade") own(`${p.name} ${printed}`, "its whole row");
   for (const pack of packs(p)) {
     own(`${named(p)} ${pack}`, "name and pack");
@@ -164,6 +167,22 @@ for (const [short, long] of listed.flatMap((a) => listed.filter((b) => a.name !=
 for (const word of readFileSync(join(here, "search.words.txt"), "utf8").replace(/^\/\/.*/, "").split(/\s+/).filter(Boolean)) {
   const f = check(word);
   if (f.hits.length > 0 || f.beside.length > 0) fail(word, `a common word brings up ${f.hits[0]?.item.id ?? f.beside[0].item.id}`);
+}
+
+/* ---------- Anything a phone can type ---------- */
+
+/** Long enough that a box with a limit would cut it short. */
+const ORDER = Array.from({ length: 24 }, (_, i) => `${i + 2} cases of ${["Pepsi 20 oz", "Mug syrup", "Brisk raspberry", "eggs & milk", "Hafa Adai rice (50 lb)", "Diet Dr Pepper"][i % 6]} for the ${["Tumon", "Dededo", "Hagåtña", "Sånta Rita"][i % 4]} store by 9:30`).join(",\n");
+if (ORDER.length < 1200) fail("the long order", `is only ${ORDER.length} characters`);
+const ODD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "%E0%A4%A", "(((", "[a-", "\\", "\\d+", "$&", "<b>pepsi</b>", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "undefined", "null", "NaN", "0", "-1", "\u200b", "\ud83c", "ñ", "Sånta Rita", "ペプシ", "펩시", "百事可乐", "x".repeat(3000), "pepsi ".repeat(500).trim(), "🥤".repeat(400), ORDER];
+for (const odd of ODD) {
+  for (const typed of [odd, `${odd} pepsi`, `pepsi ${odd}`, `${odd}, ${odd}`, `  ${odd}  `]) {
+    try {
+      check(typed);
+    } catch (e) {
+      fail(typed.slice(0, 60), `stops the search: ${e.message}`);
+    }
+  }
 }
 
 /* ---------- Every search with a written answer ---------- */

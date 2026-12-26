@@ -8,9 +8,10 @@ import { LIQUIDS } from "./art/liquids";
 import { OnePack } from "./art/Packs";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { askIfIn, BUSINESS, DRINKS, GROUPS, LISTED, packOf, type Group, type Product } from "./data";
+import { askIfIn, BUSINESS, DRINKS, GROUPS, LISTED, packOf, pastOrders, type Group, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { lookUp, requestFor, type Found } from "./lookup";
+import { useStripEdges } from "./useStripEdges";
 
 function Picture({ item, dark }: { item: Product; dark: boolean }) {
   switch (item.art) {
@@ -81,7 +82,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
                     {found && item.seal && <small>{item.seal}</small>}
                     {item.last ? (
                       <small>
-                        <span className="pg-whole">Last ordered in {item.last}.</span> <span className="pg-whole">{askIfIn(item)}.</span>
+                        Last federal order found: {item.last}. <span className="pg-whole">{askIfIn(item)}.</span>
                       </small>
                     ) : (
                       item.older && <small>{askIfIn(item)}</small>
@@ -98,12 +99,17 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
   );
 }
 
-function GroupWords({ id, title, note, drawn = false }: { id: string; title: string; note?: string; drawn?: boolean }) {
+/** The heading, then what a buyer should know before picking a pack: these are past orders, not a price list. */
+function GroupWords({ id, title, note, items, drawn = false }: { id: string; title: string; note?: string; items: Product[]; drawn?: boolean }) {
   return (
     <div className="pg-group-words">
       <h2 id={id}>{title}</h2>
-      {note && <p>{note}</p>}
-      {drawn && <p className="pg-drawn">The boxes, cartons and tank are drawings.</p>}
+      <div>
+        <p>
+          <span className="pg-past">{pastOrders(items)}</span> {note}
+        </p>
+        {drawn && <p className="pg-drawn">The boxes, cartons and tank are drawings.</p>}
+      </div>
     </div>
   );
 }
@@ -211,7 +217,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const { text, show, type, settle, choose } = useLookup();
   const list = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  useStripEdges(strip);
   const query = text.trim();
   const found = lookUp(query);
   const label = GROUPS.find((g) => g.id === show)?.label;
@@ -225,7 +233,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     settle();
     onAskAbout(request);
   };
-  const ask: Ask = (item) => askAbout([...found.hits, ...found.beside].find((h) => h.item === item)?.ask ?? requestFor(item));
+  const ask: Ask = (item) => askAbout([...found.hits, ...found.beside].find((h) => h.item === item)?.ask ?? requestFor(item, query));
   // Coming from far down the list, start the new one at its top, clear of the search bar.
   const toTop = () => {
     const el = list.current;
@@ -254,7 +262,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   }, [text]);
   // The filters slide sideways on a phone. The one that's on is always in sight.
   useEffect(() => {
-    const row = bar.current?.querySelector<HTMLElement>(".pg-filters");
+    const row = strip.current;
     const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
   }, [show]);
@@ -263,14 +271,14 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const near = !found.exact && hits.length > 0;
   const heading = near ? `These come closest${under}.` : `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
   const asTyped = "Your question goes as you typed it.";
-  const status = !found.searched ? "" : found.hits.length > 0 ? (near ? `${heading} ${asTyped}` : heading) : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
+  const status = !query ? "" : found.hits.length > 0 ? (near ? `${heading} ${asTyped}` : heading) : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : found.unsure ? UNSURE : "We couldn’t match that wording. Ask us.";
 
   return (
     <div className="pg-drinks">
       <section className="pg-drinks-top">
         <div className="pg-wrap pg-drinks-top-in">
           <div>
-            <h1 className="pg-title">Every drink, front to back.</h1>
+            <h1 className="pg-title">The drinks, front to back.</h1>
             <p>
               From the cooler out front to the syrup behind. These are past orders, local launches and Guam Product Seal listings. Ask
               what&rsquo;s available today. For an allergy or a diet, ask us too: we can&rsquo;t tell from here.
@@ -297,7 +305,24 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             <label className="sr-only" htmlFor="pg-q">
               Find a drink, brand or size
             </label>
-            <input ref={box} id="pg-q" type="search" placeholder="Find a drink" autoComplete="off" enterKeyHint="search" value={text} onChange={(e) => look(e.target.value)} onFocus={raise} onBlur={settle} />
+            {/* Several lines, for a pasted order. Enter searches and Shift+Enter starts a new line. */}
+            <textarea
+              ref={box}
+              id="pg-q"
+              rows={1}
+              placeholder="Find a drink"
+              autoComplete="off"
+              enterKeyHint="search"
+              value={text}
+              onChange={(e) => look(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                box.current?.blur();
+              }}
+              onFocus={raise}
+              onBlur={settle}
+            />
             {text && (
               <button
                 type="button"
@@ -310,7 +335,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               </button>
             )}
           </form>
-          <div className="pg-filters" role="group" aria-label="Show">
+          <div ref={strip} className="pg-filters" role="group" aria-label="Show">
             <button type="button" aria-pressed={!show} onClick={() => pick(null)}>
               All<span className="sr-only"> on this list</span>
             </button>
@@ -328,6 +353,13 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
       </p>
 
       <div ref={list} className="pg-found">
+        {!found.searched && found.ask && (
+          <section className="pg-group" aria-label="What we found">
+            <div className="pg-wrap">
+              <NoRows found={found} onAskAbout={askAbout} />
+            </div>
+          </section>
+        )}
         {found.searched ? (
           <section className="pg-group" aria-label="What we found">
             <div className="pg-wrap">
@@ -335,6 +367,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 <div className="pg-answer">
                   <h2 className="pg-answer-name">{heading}</h2>
                   {near && <p>{asTyped}</p>}
+                  {hits.length > 0 && <p className="pg-past">{pastOrders(hits.map((h) => h.item))}</p>}
+                  {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
                   {found.ask && (
                     <button type="button" className="pg-btn pg-answer-ask" onClick={() => askAbout(found.ask!)}>
                       {found.several ? "Ask about all of this" : "Ask us"}
@@ -361,6 +395,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               {beside.length > 0 && (
                 <div className="pg-instead">
                   <h3>Not the same, but close</h3>
+                  <p className="pg-past">{pastOrders(beside.map((h) => h.item))}</p>
                   <Rows items={beside.map((h) => h.item)} onAsk={ask} found />
                 </div>
               )}
@@ -369,17 +404,19 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         ) : (
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
             const behind = g.id === "fountain";
+            const items = LISTED.filter((p) => p.group === g.id);
             if (g.id === "local") {
+              const [drinks, water] = [items.filter((p) => !p.apart), items.filter((p) => p.apart)];
               return (
                 <div key={g.id} className="pg-group" data-group="local">
                   <div className="pg-wrap pg-group-halves">
                     <section aria-labelledby="pg-g-local">
-                      <GroupWords id="pg-g-local" title={g.title} note={g.note} />
-                      <Rows items={LISTED.filter((p) => p.group === "local" && !p.apart)} onAsk={ask} dark />
+                      <GroupWords id="pg-g-local" title={g.title} note={g.note} items={drinks} />
+                      <Rows items={drinks} onAsk={ask} dark />
                     </section>
                     <section aria-labelledby="pg-g-water">
-                      <GroupWords id="pg-g-water" title="Water and ice" note="Locally bottled water was on our January and March 2026 Guam Product Seal listings, and packaged ice was on January’s." />
-                      <Rows items={LISTED.filter((p) => p.apart)} onAsk={ask} dark />
+                      <GroupWords id="pg-g-water" title="Water and ice" note="Our January and March 2026 Guam Product Seal listings name locally bottled water." items={water} />
+                      <Rows items={water} onAsk={ask} dark />
                     </section>
                   </div>
                 </div>
@@ -389,8 +426,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               <section key={g.id} className="pg-group" data-behind={behind || undefined} data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
                 {behind && <Blocks />}
                 <div className="pg-wrap">
-                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} drawn={behind} />
-                  <Rows items={LISTED.filter((p) => p.group === g.id)} onAsk={ask} dark={behind} />
+                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} items={items} drawn={behind} />
+                  <Rows items={items} onAsk={ask} dark={behind} />
                 </div>
               </section>
             );
