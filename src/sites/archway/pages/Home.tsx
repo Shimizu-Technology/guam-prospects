@@ -24,7 +24,7 @@ function FindItem() {
         navigate(`/archway/range${q ? `?q=${encodeURIComponent(q)}` : ""}`);
       }}
     >
-      <label htmlFor="tbs-find">Looking for one thing? Search all {PRODUCTS.length}.</label>
+      <label htmlFor="tbs-find">Looking for one thing? Search all&nbsp;{PRODUCTS.length}.</label>
       <div>
         <input id="tbs-find" name="q" type="search" enterKeyHint="search" autoComplete="off" placeholder="Matcha, decaf, vanilla…" defaultValue={state?.find} />
         <button type="submit">Search</button>

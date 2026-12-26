@@ -183,6 +183,8 @@ export function Drink() {
 
   function pick(id: BandId, button: HTMLElement) {
     tapped.current = { button, top: button.getBoundingClientRect().top };
+    // Tell the shell where this entry is scrolled to before leaving it; a busy phone may not have said yet.
+    window.dispatchEvent(new Event("scroll"));
     const shut: Record<string, string> = wide ? { layer: SHUT } : {};
     setParams(id === open ? shut : { layer: id }, { preventScrollReset: true });
   }
