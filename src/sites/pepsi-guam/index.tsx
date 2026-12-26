@@ -22,10 +22,12 @@ const TITLES: Record<string, string | undefined> = {
   "/pepsi-guam/harmon": "Contact",
 };
 
+/** The rows at the top of the message: the drink, its pack when we know it, and what they typed when that was something else. */
 function requestFor(p: Product): AskRequest {
-  const kind = p.packed ? "Pack" : p.id === "gatorade" ? "Flavor" : "Kind";
-  const detail = p.detail.replace(/\.? ?(Ask|Launched) .*$/, "");
-  return { title: `Ask about ${p.name}`, about: detail ? [["Product", p.name], [kind, detail]] : [["Product", p.name]], question: p.question };
+  const about: [string, string][] = [["Product", p.name]];
+  if (p.pack) about.push(["Pack", p.detail]);
+  if (p.looking) about.push(["Looking for", p.looking]);
+  return { title: `Ask about ${p.name}`, about, question: p.question };
 }
 
 function NotFound() {
@@ -36,7 +38,7 @@ function NotFound() {
         <p>That page isn&rsquo;t here. The drinks are.</p>
         <p>
           <Link className="pg-btn" to="/pepsi-guam/range">
-            Look up a drink
+            Find a drink
           </Link>
         </p>
       </div>

@@ -71,8 +71,12 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
 
   const turn = (
     <div className="pg-switch">
+      <span id="pg-side" className="sr-only">
+        {behind ? "You’re behind the counter." : "You’re out front."}
+      </span>
       <button
         type="button"
+        aria-describedby="pg-side"
         onClick={() => {
           setTurned(true);
           flip();
@@ -108,12 +112,12 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
         <div className="pg-counter-say">
           {behind ? (
             <p>
-              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "Ask us how this base is packed and hooked up."}
-              <span className="pg-another"> Pick another box to change the drink.</span>
+              {drink.bagInBox ? "This box and this CO2 feed the nozzle out front." : "The box and hose are only a drawing. Ask how this base comes."}
+              <span className="pg-another"> Pick another drink.</span>
             </p>
           ) : (
             <>
-              <p className="pg-front-line">Fountain syrup, CO2, cans and bottles, and the drinks we bottle on Guam.</p>
+              <p className="pg-front-line">Fountain syrup, CO2, cans and bottles, and drinks bottled or packaged on Guam.</p>
               <p className="pg-too">On Guam, we supply Dr&nbsp;Pepper too.</p>
             </>
           )}
@@ -196,10 +200,16 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
       <div className="pg-lip">
         <div className="pg-wrap pg-lip-in">
           {wide && turn}
+          <p className="sr-only" role="status">
+            {turned ? (behind ? "Behind the counter" : "Out front") : ""}
+          </p>
           <div className="pg-chosen" aria-live="polite">
             <p>
               <strong>{drink.name}</strong>
-              <span>
+              <span className="sr-only">
+                . Drink {place}. {drink.bagInBox ? item.detail : "Beverage base"}.
+              </span>
+              <span aria-hidden="true">
                 <b>{place}</b>
                 {drink.bagInBox ? item.detail : "Beverage base"}
               </span>

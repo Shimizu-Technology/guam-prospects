@@ -10,10 +10,12 @@ import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
 import { useCounter } from "./useCounter";
+import { useTablet } from "./useWide";
 
 /** The counter cut in half, so the glass and what feeds it are in one picture. */
 export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
   const { drink, slot, choose } = useCounter();
+  const tablet = useTablet();
   const item = product(drink.productId);
   const here = DRINKS.indexOf(drink);
   const picture = useRef<HTMLDivElement>(null);
@@ -26,9 +28,37 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
     choose(slot + by);
   });
 
+  const lines = (
+    <section className="pg-lines" aria-labelledby="pg-lines-title">
+      <div className="pg-wrap pg-lines-in">
+        <div className="pg-lines-words">
+          <h2 id="pg-lines-title">Run a line.</h2>
+          <p>Pick a drink and follow it through the wall to the glass.</p>
+        </div>
+        <ul ref={names}>
+          {DRINKS.map((d, i) => (
+            <li key={d.id} data-drink={d.id}>
+              <button
+                type="button"
+                className="pg-plate"
+                aria-pressed={d === drink}
+                aria-label={d.name}
+                style={{ "--c": d.color, "--cd": d.dark } as CSSProperties}
+                onClick={() => choose(slot + i - here)}
+              >
+                <Plate drink={d} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+
   return (
     <>
       <div ref={picture}>
+        {tablet && lines}
         <section className="pg-cut" aria-labelledby="pg-cut-title" style={{ "--c": drink.color, "--cd": drink.dark, "--hose": drink.hose } as CSSProperties}>
           <div className="pg-cut-front" aria-hidden="true">
             <div className="pg-steel" />
@@ -79,36 +109,13 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           <div className="pg-wrap">
             <p>
               <strong>{drink.name}</strong>
-              <span>{drink.bagInBox ? item.detail : "Ask us how this base is packed and hooked up."}</span>
+              <span>{drink.bagInBox ? item.detail : "The box and hose are only a drawing. Ask how this base comes."}</span>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>
         </div>
 
-        <section className="pg-lines" aria-labelledby="pg-lines-title">
-          <div className="pg-wrap pg-lines-in">
-            <div className="pg-lines-words">
-              <h2 id="pg-lines-title">Run a line.</h2>
-              <p>Pick a drink and follow it through the wall to the glass.</p>
-            </div>
-            <ul ref={names}>
-              {DRINKS.map((d, i) => (
-                <li key={d.id} data-drink={d.id}>
-                  <button
-                    type="button"
-                    className="pg-plate"
-                    aria-pressed={d === drink}
-                    aria-label={d.name}
-                    style={{ "--c": d.color, "--cd": d.dark } as CSSProperties}
-                    onClick={() => choose(slot + i - here)}
-                  >
-                    <Plate drink={d} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        {!tablet && lines}
       </div>
 
       <section className="pg-need">
@@ -117,14 +124,14 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           <Tank className="pg-need-tank" />
           <div>
             <h2 className="pg-title">CO2 for the fountain.</h2>
-            <p>The same call that gets you syrup gets you CO2.</p>
+            <p>Ask about CO2 for your fountain.</p>
             <AskButton item={product("co2")} onAsk={onAsk} />
           </div>
           <div>
             <h2 className="pg-title">Also for the fountain.</h2>
-            <p>Ask us how these are packed.</p>
+            <p>Ask us how these come.</p>
             <ul className="pg-need-more">
-              {["7up-fountain", "brisk-raspberry", "tropicana-punch", "orange-lemon-lime-base"].map(product).map((more) => (
+              {["7up-fountain", "orange-lemon-lime-base"].map(product).map((more) => (
                 <li key={more.id}>
                   <button type="button" onClick={() => onAsk(more)}>
                     {more.id === "7up-fountain" ? "7UP" : more.name}

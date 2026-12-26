@@ -178,14 +178,20 @@ function One({ id, kind, label, seed, named }: { id: string; kind: "bottle" | "c
 /** Spaced so they carry on across the join from one bay to the next. */
 const WIRES = Array.from({ length: 12 }, (_, i) => 19.75 + i * 39.5);
 
-/** One bay of the cooler: bottles three across, or cans three across and two high, with more cold ones behind. */
-export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label: LabelName; seed: number }) {
+/** Where each one stands, left edge first. `up` is the second layer of cans, `turned` shows its plain side. */
+export interface Spot {
+  x: number;
+  up?: boolean;
+  turned?: boolean;
+}
+
+/** One bay of the cooler. Each is faced differently, the way a shelf is once people have been buying from it. */
+export function Bay({ kind, label: name, seed, spots, back = [94, 252] }: { kind: "bottle" | "can"; label: LabelName; seed: number; spots: readonly Spot[]; back?: readonly number[] }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
   const label = LABELS[name];
-  const across = [0, 1, 2];
-  /* Only in the gaps, never over the edge of the bay, where the next drink would cut them off */
-  const behind = [1, 2];
-  const rows = kind === "bottle" ? [32] : [269, 14];
+  const floor = kind === "bottle" ? 32 : 269;
+  /* Cold ones further back show in the gaps, never over the edge of the bay, where the next drink would cut them off */
+  const rows = kind === "bottle" ? [26] : [251, -4];
   return (
     <svg className="pg-bay-art" viewBox="0 -40 474 624" aria-hidden="true" focusable="false">
       <defs>
@@ -219,14 +225,12 @@ export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label
       <path d="M0 471H474" stroke="#6f88aa" strokeOpacity="0.6" strokeWidth="2" />
       {/* The ones behind stand further back, out of the light */}
       <g opacity="0.42">
-        {behind.flatMap((i) => rows.map((y) => <use key={`${i}${y}`} href={`#${id}far`} transform={`translate(${i * 158 - 64} ${kind === "bottle" ? y - 6 : y - 18}) scale(0.92)`} />))}
+        {back.flatMap((x) => rows.map((y) => <use key={`${x}${y}`} href={`#${id}far`} transform={`translate(${x} ${y}) scale(0.92)`} />))}
       </g>
-      {across.map((i) => (
-        <g key={i}>
-          <ellipse cx={i * 158 + 81} cy="527" rx="86" ry="13" fill={`url(#${id}foot)`} />
-          {rows.map((y) => (
-            <use key={y} href={`#${id}one`} transform={`translate(${i * 158 + 6} ${y})`} />
-          ))}
+      {spots.map(({ x, up, turned }) => (
+        <g key={`${x}${up}`}>
+          {!up && <ellipse cx={x + 75} cy="527" rx="86" ry="13" fill={`url(#${id}foot)`} />}
+          <use href={`#${id}${turned ? "far" : "one"}`} transform={`translate(${x} ${up ? floor - 255 : floor})`} />
         </g>
       ))}
       {/* Its front edge: two rods and the wires between them */}
@@ -240,8 +244,8 @@ export function Bay({ kind, label: name, seed }: { kind: "bottle" | "can"; label
   );
 }
 
-/** One container on its own, for the list. Its name is beside it, so the band is left plain. */
-export function OnePack({ kind, label: name }: { kind: "bottle" | "can"; label: LabelName }) {
+/** One container on its own, for the list. Its name is beside it there, so the band is plain unless `named`. */
+export function OnePack({ kind, label: name, named = false }: { kind: "bottle" | "can"; label: LabelName; named?: boolean }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
   const label = LABELS[name];
   return (
@@ -249,7 +253,7 @@ export function OnePack({ kind, label: name }: { kind: "bottle" | "can"; label: 
       <defs>
         <Defs id={id} kind={kind} label={label} />
       </defs>
-      <One id={id} kind={kind} label={label} seed={3} named={false} />
+      <One id={id} kind={kind} label={label} seed={3} named={named} />
     </svg>
   );
 }

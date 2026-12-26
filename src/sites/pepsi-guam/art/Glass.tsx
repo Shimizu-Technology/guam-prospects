@@ -18,17 +18,20 @@ export interface Liquid {
   fizz: number;
 }
 
-const RIM_Y = 86;
 const BASE_Y = 650;
 const HEEL_Y = 592;
-const LEVEL = 158;
-const RIM_X = 180;
-const BASE_X = 134;
 const WALL = 11;
 const CX = 200;
 
-/** Half width of the outside of the glass at a height. */
-const half = (y: number) => lerp(RIM_X, BASE_X, (y - RIM_Y) / (BASE_Y - RIM_Y));
+/** Rim height, drink level, and half the width at the rim and the foot. All of them stand on the same shelf. */
+const SHAPES = {
+  fountain: { RIM_Y: 86, LEVEL: 158, RIM_X: 180, BASE_X: 134 },
+  /** Tall and slim, for iced tea, with a slice of lemon on the rim. */
+  tea: { RIM_Y: 112, LEVEL: 184, RIM_X: 132, BASE_X: 108 },
+  /** Low and wide, for punch over ice. */
+  low: { RIM_Y: 296, LEVEL: 356, RIM_X: 188, BASE_X: 160 },
+} as const;
+export type GlassShape = keyof typeof SHAPES;
 
 const ICE_FLOAT = [
   [118, 176, 74, 0.62, 0.5, 0.2],
@@ -73,12 +76,40 @@ export function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: st
   );
 }
 
+/** A slice of lemon cut to the middle and pushed onto the rim. */
+function Lemon({ id, x, y }: { id: string; x: number; y: number }) {
+  const R = 50;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(-14)`}>
+      <defs>
+        <radialGradient id={`${id}pulp`}>
+          <stop offset="0" stopColor="#fff6b8" />
+          <stop offset="0.7" stopColor="#f8d837" />
+          <stop offset="1" stopColor="#efc21c" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="5" cy="3" rx={R} ry={R} fill="#c08f08" />
+      <circle r={R} fill="#f3c51d" />
+      <circle r={R - 4} fill="#fdf5cf" />
+      {Array.from({ length: 9 }, (_, i) => (
+        <path key={i} d="M0 -6Q-13 -22 -12.5 -37Q0 -45 12.5 -37Q13 -22 0 -6Z" fill={`url(#${id}pulp)`} transform={`rotate(${i * 40 + 20})`} />
+      ))}
+      {Array.from({ length: 9 }, (_, i) => (
+        <path key={`l${i}`} d="M-3 -17L-6 -33M4 -20L6 -34" stroke="#fffbe0" strokeOpacity="0.75" strokeWidth="1.8" strokeLinecap="round" transform={`rotate(${i * 40 + 20})`} />
+      ))}
+      <path d={`M-1 0L-2 ${R}`} stroke="#8a6206" strokeOpacity="0.75" strokeWidth="4" strokeLinecap="round" />
+      <path d="M-40 -22A46 46 0 0 1 -12 -44" stroke="#fff" strokeOpacity="0.85" strokeWidth="4" strokeLinecap="round" fill="none" />
+    </g>
+  );
+}
+
 /**
- * One tall fountain glass, 400 by 690. y = 0 is where a nozzle would end.
+ * A glass of something, 400 by 690: the tall fountain one unless `shape` says otherwise. y = 0 is where a nozzle would end.
  * `dark` is for glasses standing against a dark wall, where the edges catch light instead of losing it.
  */
 export function Glass({
   liquid,
+  shape = "fountain",
   pour = false,
   dark = false,
   seed = 7,
@@ -87,6 +118,7 @@ export function Glass({
   lite = false,
 }: {
   liquid: Liquid;
+  shape?: GlassShape;
   pour?: boolean;
   dark?: boolean;
   seed?: number;
@@ -99,7 +131,19 @@ export function Glass({
   const id = useId().replace(/[^a-z0-9]/gi, "");
   const url = (name: string) => `url(#${id}${name})`;
 
+  const { RIM_Y, LEVEL, RIM_X, BASE_X } = SHAPES[shape];
+  /** Half width of the outside of the glass at a height. */
+  const half = (y: number) => lerp(RIM_X, BASE_X, (y - RIM_Y) / (BASE_Y - RIM_Y));
+  const slim = (RIM_X + BASE_X) / (SHAPES.fountain.RIM_X + SHAPES.fountain.BASE_X);
+  // The same tumbled ice, moved to where this glass is filled to and kept inside it.
+  const settle = ([x, y, size, ...turn]: Cube): Cube => [CX + (x - CX) * slim, y + LEVEL - SHAPES.fountain.LEVEL, size * Math.min(1, 0.35 + slim * 0.65), ...turn];
+  const inGlass = (cube: Cube) => cube[1] < HEEL_Y - 50;
+  const floating = ICE_FLOAT.map(settle);
+  const sunk = ICE_SUNK.map(settle).filter(inGlass);
+
   const { bubbles, beads, foam } = useMemo(() => {
+    const { RIM_Y, LEVEL, RIM_X, BASE_X } = SHAPES[shape];
+    const half = (y: number) => lerp(RIM_X, BASE_X, (y - RIM_Y) / (BASE_Y - RIM_Y));
     const rand = seeded(seed);
     const bubbles = Array.from({ length: lite ? liquid.fizz / 5 : liquid.fizz }, () => {
       const y = lerp(LEVEL + 30, HEEL_Y - 6, rand());
@@ -123,7 +167,7 @@ export function Glass({
       return { x: r1(x), y: r1(LEVEL - liquid.head * 0.2 + Math.sin(a) * rim * 19 + drop), r: r1(1.4 + rand() ** 2 * 5.5), lit: rand() };
     });
     return { bubbles, beads, foam };
-  }, [liquid.fizz, liquid.head, seed, lite]);
+  }, [liquid.fizz, liquid.head, seed, lite, shape]);
 
   const wallL = (y: number) => CX - half(y) + WALL;
   const wallR = (y: number) => CX + half(y) - WALL;
@@ -212,8 +256,8 @@ export function Glass({
         </radialGradient>
       </defs>
 
-      <ellipse cx={CX} cy={BASE_Y + 14} rx="196" ry="25" fill={url("cast")} />
-      <ellipse cx={CX} cy={BASE_Y + 7} rx="142" ry="17" fill={url("shadow")} />
+      <ellipse cx={CX} cy={BASE_Y + 14} rx={BASE_X + 60} ry="25" fill={url("cast")} />
+      <ellipse cx={CX} cy={BASE_Y + 7} rx={BASE_X + 8} ry="17" fill={url("shadow")} />
 
       {/* Back of the rim, seen through the glass */}
       <ellipse cx={CX} cy={RIM_Y} rx={RIM_X - 2} ry="24" fill={dark ? "#9fc0ea" : "#c9d8ea"} fillOpacity={dark ? 0.12 : 0.3} stroke={edgeInk} strokeOpacity="0.55" strokeWidth="2.5" />
@@ -231,7 +275,7 @@ export function Glass({
               <rect x="0" y={LEVEL - 4} width="400" height={BASE_Y - LEVEL} fill={url("low")} />
             </g>
           </g>
-            {ICE_SUNK.map((at, i) => (
+            {sunk.map((at, i) => (
               <Ice key={i} at={at} tint={clearOnLight ? "#8ea6be" : clear ? "#fff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={clear ? 0.35 + i * 0.1 : 0.6 + i * 0.12} />
             ))}
             <g>
@@ -240,7 +284,7 @@ export function Glass({
               ))}
             </g>
             <ellipse cx={CX} cy={LEVEL} rx={levelX} ry="21" fill={liquid.top} opacity={Math.max(0.35, liquid.body)} />
-            {ICE_FLOAT.map((at, i) => (
+            {floating.map((at, i) => (
               <Ice key={i} at={at} tint={clearOnLight ? "#9bb1c8" : clear ? "#f4faff" : liquid.glow} deep={clearOnLight ? "#fff" : liquid.deep} line={clearOnLight ? "#7d95ae" : "#fff"} wet={i > 2 ? 0.35 : 0} />
             ))}
             {/* The drink closes over the lower half of the floating ice */}
@@ -305,13 +349,14 @@ export function Glass({
           {b.r > 2 && <circle cx={r1(b.x - b.r * 0.3)} cy={r1(b.y - b.long * 0.42)} r={r1(b.r * 0.26)} fill="#fff" />}
         </g>
       ))}
-      <path d={`M${CX - 128} ${RIM_Y + 40}Q${CX - 124} ${RIM_Y + 30} ${CX - 114} ${RIM_Y + 32}L${CX - 98} ${RIM_Y + 36}L${CX - 78} 560Q${CX - 90} 568 ${CX - 96} 556Z`} fill={url("window")} />
-      <path d={`M${CX + 122} ${RIM_Y + 60}L${CX + 130} ${RIM_Y + 60}L${CX + 100} 520L${CX + 95} 520Z`} fill={url("window")} opacity="0.75" />
+      <path d={`M${CX - 128 * slim} ${RIM_Y + 40}Q${CX - 124 * slim} ${RIM_Y + 30} ${CX - 114 * slim} ${RIM_Y + 32}L${CX - 98 * slim} ${RIM_Y + 36}L${CX - 78 * slim} 560Q${CX - 90 * slim} 568 ${CX - 96 * slim} 556Z`} fill={url("window")} />
+      <path d={`M${CX + 122 * slim} ${RIM_Y + 60}L${CX + 130 * slim} ${RIM_Y + 60}L${CX + 100 * slim} 520L${CX + 95 * slim} 520Z`} fill={url("window")} opacity="0.75" />
       <path d={outer} fill="none" stroke={edgeInk} strokeOpacity={dark ? 0.75 : 0.6} strokeWidth="2.5" />
 
       {/* Front lip */}
       <path d={`M${CX - RIM_X + 1} ${RIM_Y}A${RIM_X - 1} 24 0 0 0 ${CX + RIM_X - 1} ${RIM_Y}`} fill="none" stroke={dark ? "#8db0dc" : "#6e829c"} strokeWidth="9" strokeOpacity="0.75" />
       <path d={`M${CX - RIM_X + 3} ${RIM_Y}A${RIM_X - 3} 22 0 0 0 ${CX + RIM_X - 3} ${RIM_Y}`} fill="none" stroke="#fff" strokeWidth="4" strokeOpacity="0.95" />
+      {shape === "tea" && <Lemon id={id} x={CX + RIM_X - 14} y={RIM_Y - 2} />}
     </svg>
   );
 }

@@ -55,10 +55,13 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
               We&rsquo;re {BUSINESS.legalName} The Calvo family bought the business from J&amp;G Enterprises in the 1970s, and
               we&rsquo;re still part of Calvo Enterprises.
             </p>
-            <p>We supply restaurants, grocery and convenience stores, and the military on Guam.</p>
+            <p>
+              We supply the military on Guam. Restaurants, grocery and convenience stores here have taken part in our promotions. Want to buy
+              for yours? Ask about an account.
+            </p>
           </div>
           <div className="pg-about-far">
-            <h2 className="pg-title">Past Guam.</h2>
+            <h2 className="pg-title">Off island.</h2>
             <p>
               Calvo Enterprises wrote in 2019 that Pepsi and Gatorade had gone out through the Marianas and on to American
               Samoa, Nauru, Kiribati, the Solomon Islands and Tonga.

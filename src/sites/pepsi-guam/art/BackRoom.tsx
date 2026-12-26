@@ -8,6 +8,7 @@ export function BoxLine({
   bagInBox,
   chosen,
   boxOnly = false,
+  name,
   className,
 }: {
   color: string;
@@ -17,6 +18,8 @@ export function BoxLine({
   chosen: boolean;
   /** Just the box, for a list. */
   boxOnly?: boolean;
+  /** Printed on its panel. The counter sets the name over the picture instead. */
+  name?: string;
   className?: string;
 }) {
   const id = useId().replace(/[^a-z0-9]/gi, "");
@@ -87,6 +90,11 @@ export function BoxLine({
       {/* The printed panel; the name sits on it as live text */}
       <path d="M28 238H236V374H28Z" fill={url("print")} />
       <path d="M28 238H236V245H28Z" fill="#fff" opacity="0.2" />
+      {name && (
+        <text x="132" y="323" textAnchor="middle" className="pg-band-name" fontSize="48">
+          {name}
+        </text>
+      )}
 
       {/* Where the hose clips on */}
       <circle cx="206" cy="478" r="27" fill="#2a1807" opacity="0.55" />

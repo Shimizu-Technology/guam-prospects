@@ -1,0 +1,382 @@
+// What was typed | the answer | what the message asks. See search.check.mjs.
+// Names, packs, spellings and other brands
+pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi cola | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepis | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pespi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsii | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+pepsi bottles | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi 12oz cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+pepsi 12-ounce cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+pepsi 20 oz | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi 24 | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi syrup | = pepsi-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+pepsi 5 gallon bib | = pepsi-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+pepsi 5gal bag in box | = pepsi-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+pepsi 3 gallon BIB | ? pepsi-bib | Do you have Pepsi in a 3-gallon bag-in-box? If so, what would it cost us?
+pepsi 1 gallon syrup | ? pepsi-bib | Do you have Pepsi in a 1-gallon bag-in-box? If so, what would it cost us?
+pepsi 12 pack | ? pepsi-20oz pepsi-cans | Do you have Pepsi in 12-packs? If so, what would it cost us?
+12-packs | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+2 liter pepsi | ? pepsi-20oz pepsi-cans | Do you have Pepsi in a 2-liter size? If so, what would it cost us?
+pepsi zero | ? sugar-free-cola-base diet-dr-pepper-cans | Do you have Pepsi Zero? If so, how does it come, and what would it cost us?
+pepsi price | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+how much is pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+dr pepper cans price | = dr-pepper-cans | Do you have Dr Pepper 12 oz cans now? If so, what would a box of 24 Dr Pepper 12 oz cans cost us, and when could you deliver?
+do you have pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+i need co2 | = co2 | We need CO2 for our soda fountain. How do you supply it, and what would it cost us?
+pepsi and dr pepper | = pepsi-20oz pepsi-cans pepsi-bib ; = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver? ; Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+mug and pepsi | = mug-bib ; = pepsi-20oz pepsi-cans pepsi-bib | What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver? ; What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi, dr pepper, 7up | = pepsi-20oz pepsi-cans pepsi-bib ; = dr-pepper-20oz dr-pepper-cans dr-pepper-bib ; = 7up-cans 7up-fountain | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver? ; Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver? ; Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+coke and sprite | ? pepsi-20oz pepsi-cans pepsi-bib ; ? 7up-cans 7up-fountain lemon-lime-base | We're looking for Coke. If you don't have that, what would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver? ; We're looking for Sprite. If you don't have that, do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+dr. pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+drpepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+drpeper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+dr peper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+dr peeper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+dr pepper zero | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have Dr Pepper Zero? If so, how does it come, and what would it cost us?
+diet dr pepper | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+dr pepper bottles | = dr-pepper-20oz | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+mug | = mug-bib | What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver?
+mug rootbeer | = mug-bib | What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver?
+mug cans | ? mug-bib | Do you have Mug Root Beer in cans? If so, what would it cost us?
+mug 3 gal bib | ? mug-bib | Do you have Mug Root Beer in a 3-gallon bag-in-box? If so, what would it cost us?
+mug root beer syrup | = mug-bib | What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver?
+a&w | = aw-root-beer-20oz aw-root-beer-cans | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+a & w | = aw-root-beer-20oz aw-root-beer-cans | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+a&w syrup | ? aw-root-beer-20oz aw-root-beer-cans | Do you have A&W Root Beer syrup? If so, how does it come, and what would it cost us?
+root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+root beers | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+root ber | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+rut beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+mountain dew | = dew-cans dew-bib baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 Mountain Dew 12 oz cans cost us, and when could you deliver?
+mtn dew | = dew-cans dew-bib baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 Mountain Dew 12 oz cans cost us, and when could you deliver?
+mountian dew | = dew-cans dew-bib baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 Mountain Dew 12 oz cans cost us, and when could you deliver?
+mtn due | = dew-cans dew-bib baja-blast | Do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 Mountain Dew 12 oz cans cost us, and when could you deliver?
+mountain dew 20 oz | ? dew-cans | Do you have Mountain Dew in a 20 oz size? If so, what would it cost us?
+mountain dew 3 gallon bib | ? dew-bib | Do you have Mountain Dew in a 3-gallon bag-in-box? If so, what would it cost us?
+diet mtn dew | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have Diet Mountain Dew? If so, how does it come, and what would it cost us?
+7up | = 7up-cans 7up-fountain | Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+7-up | = 7up-cans 7up-fountain | Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+seven up | = 7up-cans 7up-fountain | Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+7up 20 oz | ? 7up-cans | Do you have 7UP in a 20 oz size now? If so, what would it cost us?
+7UP five-gallon BIB | = 7up-fountain | Do you have 7UP in a 5-gallon bag-in-box? If so, what would it cost us?
+diet 7up | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have Diet 7UP? If so, how does it come, and what would it cost us?
+crush | = orange-crush-cans strawberry-crush-cans | Do you have Orange Crush 12 oz cans now? If so, what would 24 Orange Crush 12 oz cans cost us, and when could you deliver?
+orange crush | = orange-crush-cans | Do you have Orange Crush 12 oz cans now? If so, what would 24 Orange Crush 12 oz cans cost us, and when could you deliver?
+strawberry crush | = strawberry-crush-cans | Do you have Strawberry Crush 12 oz cans now? If so, what would 24 Strawberry Crush 12 oz cans cost us, and when could you deliver?
+crushed ice | = ice | Do you have crushed ice? If so, what would it cost us, and could you deliver it to us?
+hawaiian punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and when could you deliver?
+hawaiin punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and when could you deliver?
+hawaian punch | = hawaiian-punch-cans | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and when could you deliver?
+gatorade | = gatorade | Which sizes and case counts does Gatorade come in, and which flavors do you have now?
+gatoraide | = gatorade | Which sizes and case counts does Gatorade come in, and which flavors do you have now?
+gatoraid | = gatorade | Which sizes and case counts does Gatorade come in, and which flavors do you have now?
+gaterade | = gatorade | Which sizes and case counts does Gatorade come in, and which flavors do you have now?
+gatorade zero | = gatorade-zero | Which sizes and case counts does Gatorade Zero come in, and which flavors do you have now?
+gatorade zero fruit punch | = gatorade-zero | Do you have Gatorade Zero in Fruit Punch? If so, which sizes and case counts does it come in?
+gatorade zero cool blue | = gatorade-zero | Do you have Gatorade Zero in Cool Blue? If so, which sizes and case counts does it come in?
+gatorade cool blue | = gatorade | Which sizes and case counts does Gatorade Cool Blue come in?
+cool blue | = gatorade | Which sizes and case counts does Gatorade Cool Blue come in?
+glacier freeze | = gatorade | Which sizes and case counts does Gatorade Frost Glacier Freeze come in?
+glacier cherry | = gatorade | Which sizes and case counts does Gatorade Frost Glacier Cherry come in?
+gatorade cherry | = gatorade | Do you have Gatorade in Frost Glacier Cherry or Fierce Blue Cherry now? If so, which sizes and case counts does it come in?
+fierce blue cherry | = gatorade | Do you have Gatorade in Fierce Blue Cherry now? If so, which sizes and case counts does it come in?
+strawberry watermelon | = gatorade | Do you have Gatorade in Strawberry Watermelon now? If so, which sizes and case counts does it come in?
+gatorade purple | ? gatorade | Do you have purple Gatorade? If so, which sizes and case counts does it come in, and what would it cost us?
+gatorade grape | ? gatorade | Do you have grape Gatorade? If so, which sizes and case counts does it come in, and what would it cost us?
+grape gatorade | ? gatorade | Do you have grape Gatorade? If so, which sizes and case counts does it come in, and what would it cost us?
+gatorade 20 oz bottles | = gatorade | Do you have Gatorade in 20 oz bottles? If so, how many come together, and what would it cost us?
+gatorade 32 oz | = gatorade | Do you have Gatorade in a 32 oz size? If so, how many come together, and what would it cost us?
+gatorade fruit punch syrup | ? gatorade | Do you have Gatorade Fruit Punch syrup now? If so, what would it cost us?
+gatorade price | = gatorade | Which sizes and case counts does Gatorade come in, and which flavors do you have now? What would it cost us?
+gatorade g2 | ? gatorade | Do you have Gatorade G2 now? If so, how does it come, and what would it cost us?
+rain berry | ? gatorade | Do you have Gatorade Rain Berry now? If so, how does it come, and what would it cost us?
+lipton brisk | = brisk-lemon-cans brisk-raspberry | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+brisk tea | = brisk-lemon-cans brisk-raspberry | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+brisk lemon | = brisk-lemon-cans | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+raspberry | = brisk-raspberry | Do you supply Lipton Brisk Raspberry Tea for fountains, in cans or in bottles?
+brisk raspberry | = brisk-raspberry | Do you supply Lipton Brisk Raspberry Tea for fountains, in cans or in bottles?
+brisk raspberry bottles | = brisk-raspberry | Do you have Lipton Brisk Raspberry Tea in bottles? If so, what would it cost us?
+tropicana | = tropicana-punch | Do you supply Tropicana Fruit Punch for fountains, in cans or in bottles?
+tropicanna | = tropicana-punch | Do you supply Tropicana Fruit Punch for fountains, in cans or in bottles?
+tropicana cans | = tropicana-punch | Do you have Tropicana Fruit Punch in cans? If so, what would it cost us?
+baja blast | = baja-blast | How does Mountain Dew Baja Blast come, and in what sizes?
+baja blast cans | = baja-blast | Do you have Mountain Dew Baja Blast in cans? If so, what would it cost us?
+baja blast syrup | = baja-blast | Do you have Mountain Dew Baja Blast syrup? If so, what would it cost us?
+chamorro punch | = chamorro-punch | How does Chamorro Punch come, in which sizes, and how many to a case?
+CHamoru punch | = chamorro-punch | How does Chamorro Punch come, in which sizes, and how many to a case?
+chammoro | = chamorro-punch chamorro-cha | How does Chamorro Punch come, in which sizes, and how many to a case?
+chamorro punch syrup | ? chamorro-punch | Do you have Chamorro Punch syrup now? If so, how does it come, and what would it cost us?
+chamorro cha | = chamorro-cha | Is Chamorro Cha Lemon Tea available now, and in which sizes?
+chamorro tea | = chamorro-cha | Is Chamorro Cha Lemon Tea available now, and in which sizes?
+chamorro cha 12 oz cans | = chamorro-cha | Do you have Chamorro Cha Lemon Tea in 12 oz cans? If so, what would it cost us?
+hanom | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and how many to a case?
+hånom | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and how many to a case?
+hanom 500 ml | = hanom-water | Do you have Hanom water in a 500 ml size? If so, what would it cost us?
+ice | = ice | Which sizes does your packaged ice come in, and could you deliver it to us?
+CO₂ | = co2 | We need CO2 for our soda fountain. How do you supply it, and what would it cost us?
+c02 | = co2 | We need CO2 for our soda fountain. How do you supply it, and what would it cost us?
+co2 | = co2 | We need CO2 for our soda fountain. How do you supply it, and what would it cost us?
+20lb co2 | = co2 | We need CO2 for our soda fountain (20 lb). Do you supply it that way? If so, what would it cost us?
+co2 cylinders | = co2 | We need CO2 for our soda fountain (cylinders). Do you supply it that way? If so, what would it cost us?
+lemon-lime | = 7up-cans lemon-lime-soda lemon-lime-base 7up-fountain gatorade | Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+lemon lime | = 7up-cans lemon-lime-soda lemon-lime-base 7up-fountain gatorade | Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+lemonade | = lemonade-base | How is the yellow lemonade base packed and hooked up, and what would it cost us?
+tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+soda water | ? | Do you have soda water? If so, how does it come, and what would it cost us?
+club soda | ? | Do you have club soda? If so, how does it come, and what would it cost us?
+seltzer | ? | Do you have seltzer? If so, how does it come, and what would it cost us?
+minute made | ? lemonade-base | We're looking for Minute Maid. If you don't have that, how is the yellow lemonade base packed and hooked up, and what would it cost us?
+minute maid | ? lemonade-base | We're looking for Minute Maid. If you don't have that, how is the yellow lemonade base packed and hooked up, and what would it cost us?
+syrup | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+sirop | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+bib | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+bag in box | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+5 gallon | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+bagged syrup | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+diet syrup | = sugar-free-cola-base orange-lemon-lime-base | How is the sugar-free cola base packed and hooked up, and what would it cost us?
+bang | ? | Do you have Bang? If so, how does it come, and what would it cost us?
+cans | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+cases | = pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans aw-root-beer-20oz aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+boxes | = pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans aw-root-beer-20oz aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+local | = chamorro-punch chamorro-cha hanom-water ice | How does Chamorro Punch come, in which sizes, and how many to a case?
+guam | = chamorro-punch chamorro-cha hanom-water ice | How does Chamorro Punch come, in which sizes, and how many to a case?
+diet pepsi | ? sugar-free-cola-base diet-dr-pepper-cans | Do you have Diet Pepsi now? If so, how does it come, and what would it cost us?
+diet pepsi 5 gallon | ? sugar-free-cola-base | Do you have Diet Pepsi in a 5-gallon size now? If so, what would it cost us?
+diet pepsi cans | ? diet-dr-pepper-cans | Do you have Diet Pepsi in cans? If so, what would it cost us?
+diet pepsi free | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have caffeine-free Diet Pepsi now? If so, how does it come, and what would it cost us?
+wild cherry pepsi | ? pepsi-bib | Do you have Wild Cherry Pepsi now? If so, how does it come, and what would it cost us?
+code red | ? dew-bib | Do you have Mountain Dew Code Red now? If so, how does it come, and what would it cost us?
+pepsi free | ? | Do you have caffeine-free Pepsi now? If so, how does it come, and what would it cost us?
+coke | ? pepsi-20oz pepsi-cans pepsi-bib | We're looking for Coke. If you don't have that, what would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+coca-cola | ? pepsi-20oz pepsi-cans pepsi-bib | We're looking for Coke. If you don't have that, what would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+coke 20oz | ? pepsi-20oz | We're looking for Coke in a 20 oz size. If you don't have that, what would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+coke syrup | ? pepsi-bib | We're looking for Coke syrup. If you don't have that, what would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+diet coke | ? sugar-free-cola-base diet-dr-pepper-cans | We're looking for Diet Coke. If you don't have that, how is the sugar-free cola base packed and hooked up, and what would it cost us?
+coke zero | ? sugar-free-cola-base diet-dr-pepper-cans | We're looking for Coke Zero. If you don't have that, how is the sugar-free cola base packed and hooked up, and what would it cost us?
+cherry coke | ? dr-pepper-20oz dr-pepper-cans dr-pepper-bib pepsi-20oz pepsi-cans | We're looking for Cherry Coke. If you don't have that, do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+vanilla coke | ? pepsi-20oz pepsi-cans | We're looking for Vanilla Coke. If you don't have that, what would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+sprite | ? 7up-cans 7up-fountain lemon-lime-base | We're looking for Sprite. If you don't have that, do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+sprite cans | ? 7up-cans | We're looking for Sprite in cans. If you don't have that, do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+fanta | ? orange-crush-cans | We're looking for Fanta. If you don't have that, do you have Orange Crush 12 oz cans now? If so, what would 24 Orange Crush 12 oz cans cost us, and when could you deliver?
+fresca | ? 7up-cans 7up-fountain lemon-lime-base | We're looking for Fresca. If you don't have that, do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver?
+mello yello | ? dew-cans dew-bib | We're looking for Mello Yello. If you don't have that, do you have Mountain Dew 12 oz cans now? If so, what would a box of 24 Mountain Dew 12 oz cans cost us, and when could you deliver?
+barqs | ? aw-root-beer-20oz aw-root-beer-cans mug-bib | We're looking for Barq’s. If you don't have that, what would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+powerade | ? gatorade | We're looking for Powerade. If you don't have that, which sizes and case counts does Gatorade come in, and which flavors do you have now?
+bodyarmor | ? gatorade | We're looking for BodyArmor. If you don't have that, which sizes and case counts does Gatorade come in, and which flavors do you have now?
+vitaminwater | ? hanom-water | We're looking for Vitaminwater. If you don't have that, do you have Hanom water now? If so, which sizes does it come in, and how many to a case?
+dasani | ? hanom-water | We're looking for Dasani. If you don't have that, do you have Hanom water now? If so, which sizes does it come in, and how many to a case?
+smartwater | ? hanom-water | We're looking for Smartwater. If you don't have that, do you have Hanom water now? If so, which sizes does it come in, and how many to a case?
+hi-c | ? hawaiian-punch-cans tropicana-punch chamorro-punch | We're looking for Hi-C. If you don't have that, what would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and when could you deliver?
+fuze | ? brisk-lemon-cans brisk-raspberry chamorro-cha | We're looking for Fuze. If you don't have that, what would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+gold peak | ? brisk-lemon-cans brisk-raspberry chamorro-cha | We're looking for Gold Peak. If you don't have that, what would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+diet barqs | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Diet Barq’s. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+barqs zero | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Barq’s Zero. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+minute maid zero | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Minute Maid Zero. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+diet minute maid | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Diet Minute Maid. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+fuze zero | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Fuze Zero. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+diet gold peak | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Diet Gold Peak. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+diet mello yello | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Diet Mello Yello. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+diet hi-c | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | We're looking for Diet Hi-C. If you don't have that, what would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+spritz | ? | Do you have spritz? If so, how does it come, and what would it cost us?
+bark | ? | Do you have bark? If so, how does it come, and what would it cost us?
+fuse | ? | Do you have fuse? If so, how does it come, and what would it cost us?
+ice machine | ? ice | Do you supply or help with ice machines?
+coffee machine | ? | Do you supply or help with coffee machines?
+vending machine | ? | Do you supply or help with vending machines?
+machine | desk | Can you help us with a machine, and what would you need from us?
+dispenser | desk | Can you help us with a dispenser, and what would you need from us?
+soda gun | desk | Can you help us with a soda gun, and what would you need from us?
+bar gun | desk | Can you help us with a bar gun, and what would you need from us?
+my fountain is broken | desk | Our fountain needs fixing. Can you help, or who should we call?
+repair | desk | We need a repair. Can you help, or who should we call?
+service | desk | We need a repair. Can you help, or who should we call?
+email | desk | Call us for that.
+price | desk | Could you send us your prices?
+delivery | desk | Which days do you deliver, and is there a minimum?
+hours | desk | What are your hours?
+// Things we haven't listed, sentences, counts, needs and jobs
+starry | ? 7up-cans 7up-fountain lemon-lime-base | Do you have Starry? If so, how does it come, and what would it cost us?
+aquafina | ? hanom-water | Do you have Aquafina? If so, how does it come, and what would it cost us?
+propel | ? gatorade | Do you have Propel? If so, how does it come, and what would it cost us?
+celsius | ? | Do you have Celsius? If so, how does it come, and what would it cost us?
+rockstar | ? | Do you have Rockstar? If so, how does it come, and what would it cost us?
+sunkist | ? orange-crush-cans strawberry-crush-cans | Do you have Sunkist? If so, how does it come, and what would it cost us?
+canada dry | ? | Do you have Canada Dry? If so, how does it come, and what would it cost us?
+squirt | ? 7up-cans 7up-fountain lemon-lime-base | Do you have Squirt? If so, how does it come, and what would it cost us?
+schweppes | ? | Do you have Schweppes? If so, how does it come, and what would it cost us?
+tropicool | ? | Do you have tropicool? If so, how does it come, and what would it cost us?
+snapple | ? brisk-lemon-cans brisk-raspberry chamorro-cha | Do you have Snapple? If so, how does it come, and what would it cost us?
+monster | ? | Do you have Monster? If so, how does it come, and what would it cost us?
+red bull | ? | Do you have Red Bull? If so, how does it come, and what would it cost us?
+rc cola | ? pepsi-20oz pepsi-cans pepsi-bib | Do you have RC Cola? If so, how does it come, and what would it cost us?
+arizona tea | ? brisk-lemon-cans brisk-raspberry chamorro-cha | Do you have Arizona tea? If so, how does it come, and what would it cost us?
+ginger ale | ? | Do you have ginger ale? If so, how does it come, and what would it cost us?
+tonic water | ? | Do you have tonic water? If so, how does it come, and what would it cost us?
+orange juice | ? hawaiian-punch-cans tropicana-punch chamorro-punch | Do you have orange juice? If so, how does it come, and what would it cost us?
+apple juice | ? hawaiian-punch-cans tropicana-punch chamorro-punch | Do you have apple juice? If so, how does it come, and what would it cost us?
+milk | ? | Do you have milk? If so, how does it come, and what would it cost us?
+chocolate milk | ? | Do you have chocolate milk? If so, how does it come, and what would it cost us?
+coffee | ? | Do you have coffee? If so, how does it come, and what would it cost us?
+starbucks frappuccino | ? | Do you have Starbucks Frappuccino? If so, how does it come, and what would it cost us?
+beer | ? | Do you have beer? If so, how does it come, and what would it cost us?
+bud light | ? | Do you have Bud Light? If so, how does it come, and what would it cost us?
+wine | ? | Do you have wine? If so, how does it come, and what would it cost us?
+coconut water | ? | Do you have coconut water? If so, how does it come, and what would it cost us?
+kombucha | ? | Do you have kombucha? If so, how does it come, and what would it cost us?
+cream soda | ? | Do you have cream soda? If so, how does it come, and what would it cost us?
+pink lemonade | ? lemonade-base | Do you have pink lemonade? If so, how does it come, and what would it cost us?
+green tea | ? brisk-lemon-cans brisk-raspberry chamorro-cha | Do you have green tea? If so, how does it come, and what would it cost us?
+boba | ? | Do you have boba? If so, how does it come, and what would it cost us?
+cups and lids | ? ; ? | Do you have cups? If so, how do they come, and what would they cost us? ; Do you have lids? If so, how do they come, and what would they cost us?
+paper straws | ? | Do you have paper straws? If so, how do they come, and what would they cost us?
+chips | ? | Do you have chips? If so, how do they come, and what would they cost us?
+doritos | ? | Do you have Doritos? If so, how does it come, and what would it cost us?
+nitrogen | ? | Do you have nitrogen? If so, how does it come, and what would it cost us?
+dry ice | ? | Do you have dry ice? If so, how does it come, and what would it cost us?
+kool aid | ? hawaiian-punch-cans tropicana-punch chamorro-punch | Do you have Kool-Aid? If so, how does it come, and what would it cost us?
+pedialyte | ? gatorade | Do you have Pedialyte? If so, how does it come, and what would it cost us?
+sushi | ? | Do you have sushi? If so, how does it come, and what would it cost us?
+tires | ? | Do you have tires? If so, how does it come, and what would it cost us?
+french toast | ? | Do you have french toast? If so, how does it come, and what would it cost us?
+bottled water 5 gallon | = hanom-water | Do you have water in a 5-gallon size? If so, what would it cost us?
+pepsi mini cans | ? pepsi-cans | Do you have Pepsi in mini cans? If so, what would it cost us?
+gluten free gatorade | ? gatorade | Is Gatorade gluten free?
+vegan | ? | Which of your drinks are vegan?
+halal chamorro punch | ? chamorro-punch | Is Chamorro Punch halal?
+caffeine free pepsi | ? | Do you have caffeine-free Pepsi now? If so, how does it come, and what would it cost us?
+"pepsi" for my store by Friday | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and could you deliver by Friday?
+2 cases of pepsi cans | = pepsi-cans | We'd like 2 cases. What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+24 bottles of pepsi | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+6 cans pepsi | ? pepsi-cans | Can we buy just 6 cans of Pepsi? If so, what would it cost us?
+deliver co2 to Yigo | = co2 | We need CO2 for our soda fountain. How do you supply it, and what would it cost us? Could you deliver to Yigo?
+do you ship to Saipan | desk | Do you ship to Saipan, and how would we order?
+are you hiring | desk | Are you hiring now, and how do we apply?
+soda fountain | = pepsi-bib dr-pepper-bib mug-bib dew-bib ; desk | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver? ; Can you help us with a soda fountain, and what would you need from us?
+sugar free | = diet-dr-pepper-cans gatorade-zero sugar-free-cola-base orange-lemon-lime-base | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+zero sugar | = diet-dr-pepper-cans gatorade-zero sugar-free-cola-base orange-lemon-lime-base | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+diet soda | = diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+iced tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+ice tea | = brisk-lemon-cans brisk-raspberry chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+tallboy pepsi | ? pepsi-cans | Do you have Pepsi in tallboys? If so, what would it cost us?
+tall boy pepsi | ? pepsi-cans | Do you have Pepsi in tall boys? If so, what would it cost us?
+a dozen gatorade | = gatorade | We'd like 12. Which sizes and case counts does Gatorade come in, and which flavors do you have now?
+10 lb ice | = ice | Do you have packaged ice in a 10 lb size? If so, what would it cost us, and could you deliver it to us?
+co2 leaking | desk | We have a problem with our CO2. Can you help, or who should we call?
+// Whole sentences and odd packs
+do you guys carry mug in cans? | ? mug-bib | Do you have Mug Root Beer in cans? If so, what would it cost us?
+can i get 5 boxes of mountain dew syrup by monday | = dew-bib | We'd like 5 boxes. What would a 5-gallon box of Mountain Dew syrup cost us, and could you deliver by Monday?
+strawbery crush | = strawberry-crush-cans | Do you have Strawberry Crush 12 oz cans now? If so, what would 24 Strawberry Crush 12 oz cans cost us, and when could you deliver?
+A and W rootbeer 20oz | = aw-root-beer-20oz | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+peps 20oz bottle x 24 | = pepsi-20oz | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+diet cola syrup | = sugar-free-cola-base | How is the sugar-free cola base packed and hooked up, and what would it cost us?
+need water for a party in Tumon | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and how many to a case? Could you deliver to Tumon?
+dr pepper & a&w cans | = dr-pepper-cans ; = aw-root-beer-cans | Do you have Dr Pepper 12 oz cans now? If so, what would a box of 24 Dr Pepper 12 oz cans cost us, and when could you deliver? ; What would 24 A&W Root Beer 12 oz cans cost us, and when could you deliver?
+lipton raspberry 5 gallon | ? brisk-raspberry | Do you have Lipton Brisk Raspberry Tea in a 5-gallon size now? If so, what would it cost us?
+gatorade orange 24 pack | = gatorade | Do you have Gatorade Orange in 24-packs? If so, what would it cost us?
+hawaiian punch gallon jug | ? hawaiian-punch-cans | Do you have Hawaiian Punch in a 1 gallon jug? If so, what would it cost us?
+chamorro cha 16oz bottle | = chamorro-cha | Do you have Chamorro Cha Lemon Tea in 16 oz bottles? If so, what would it cost us?
+7 up syrup | = 7up-fountain | Do you have 7UP syrup? If so, what would it cost us?
+orange soda cans | = orange-crush-cans | Do you have Orange Crush 12 oz cans now? If so, what would 24 Orange Crush 12 oz cans cost us, and when could you deliver?
+no sugar gatorade | = gatorade-zero | Which sizes and case counts does Gatorade Zero come in, and which flavors do you have now?
+welchs grape soda | ? orange-crush-cans strawberry-crush-cans | Do you have welchs grape soda? If so, how does it come, and what would it cost us?
+half gallon lemonade | = lemonade-base | Do you have lemonade in a half-gallon size? If so, what would it cost us?
+pepsi 8 pack | ? pepsi-20oz pepsi-cans | Do you have Pepsi in 8-packs? If so, what would it cost us?
+who fixes soda machines | desk | Our soda machines need fixing. Can you help, or who should we call?
+how much for co2 refill | = co2 | We need CO2 for our soda fountain (refill). Do you supply it that way? If so, what would it cost us?
+bag of ice 20lb | = ice | Do you have packaged ice in a 20 lb size? If so, what would it cost us, and could you deliver it to us?
+mtn dew voltage | ? dew-cans dew-bib | Do you have Mountain Dew voltage? If so, how does it come, and what would it cost us?
+pepsi in kegs | ? pepsi-20oz pepsi-cans | Do you have Pepsi in kegs? If so, what would it cost us?
+dr pepper cherry | ? dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper cherry? If so, how does it come, and what would it cost us?
+sugar free orange | = orange-lemon-lime-base | Do you have the sugar-free orange lemon-lime base now? If so, how is it packed and hooked up, and what would it cost us?
+keto drinks | ? | Which of your drinks are keto?
+Monster energy 16 oz | ? | Do you have Monster Energy in a 16 oz size? If so, what would it cost us?
+do u deliver to agat on saturday | desk | Do you deliver to Agat on Saturday? Which days, and is there a minimum?
+topo chico | ? | Do you have Topo Chico? If so, how does it come, and what would it cost us?
+lemon tea | = brisk-lemon-cans chamorro-cha | What would a box of 24 Lipton Brisk Lemon 12 oz cans cost us, and when could you deliver?
+root beer syrup | = mug-bib | What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver?
+unsweetened iced tea | ? brisk-lemon-cans brisk-raspberry chamorro-cha | Do you have unsweetened iced tea? If so, how does it come, and what would it cost us?
+24 pack coke | ? pepsi-20oz pepsi-cans | We're looking for Coke in 24-packs. If you don't have that, what would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+gluten free | ? | Which of your drinks are gluten free?
+price list | desk | Could you send us your prices?
+fountain drinks | = pepsi-bib dr-pepper-bib mug-bib dew-bib ; desk | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver? ; Can you help us with a soda fountain, and what would you need from us?
+red gatorade | ? gatorade | Do you have red Gatorade? If so, which sizes and case counts does it come in, and what would it cost us?
+pepsi max cans | ? diet-dr-pepper-cans | Do you have Pepsi Max in cans? If so, what would it cost us?
+sprite zero syrup | ? orange-lemon-lime-base | We're looking for Sprite Zero syrup. If you don't have that, do you have the sugar-free orange lemon-lime base now? If so, how is it packed and hooked up, and what would it cost us?
+sparkling water 12 oz cans | ? | Do you have sparkling water in 12 oz cans? If so, what would it cost us?
+could we get mug root beer in bottles | ? mug-bib | Do you have Mug Root Beer in bottles? If so, what would it cost us?
+10 cs pepsi 20oz | = pepsi-20oz | We'd like 10 cases. What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+how much is a case of dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib | Do you have Dr Pepper 20 oz bottles now? If so, what would a box of 24 Dr Pepper 20 oz bottles cost us, and when could you deliver?
+diet dr pepper 24 pack | = diet-dr-pepper-cans | What would a box of two 12-packs of Diet Dr Pepper 12 oz cans cost us, and when could you deliver?
+gatorade powder | = gatorade | Do you have Gatorade powder? If so, what would it cost us?
+lipton lemon tea bottles | ? brisk-lemon-cans | Do you have Lipton Brisk Lemon in bottles? If so, what would it cost us?
+fruit punch | = hawaiian-punch-cans tropicana-punch chamorro-punch gatorade | What would a box of 24 Hawaiian Punch Original Red 12 oz cans cost us, and when could you deliver?
+punch syrup | ? hawaiian-punch-cans tropicana-punch chamorro-punch | Do you have punch syrup? If so, how does it come, and what would it cost us?
+orange crush syrup | ? orange-crush-cans | Do you have Orange Crush syrup? If so, how does it come, and what would it cost us?
+strawberry soda | = strawberry-crush-cans | Do you have Strawberry Crush 12 oz cans now? If so, what would 24 Strawberry Crush 12 oz cans cost us, and when could you deliver?
+cherry pepsi cans | ? pepsi-bib | Do you have Wild Cherry Pepsi in cans? If so, what would it cost us?
+root beer 5 gallon bib | = mug-bib | What would a 5-gallon box of Mug Root Beer syrup cost us, and when could you deliver?
+sugar free lemonade | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have sugar-free lemonade? If so, how does it come, and what would it cost us?
+zero sugar dr pepper | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have Dr Pepper Zero? If so, how does it come, and what would it cost us?
+cold drinks for a school event | = (all) | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+whats in your cooler | = pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans aw-root-beer-20oz aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+A&W zero | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have A&W Root Beer Zero? If so, how does it come, and what would it cost us?
+seven-up bottles | ? 7up-cans | Do you have 7UP in bottles now? If so, what would it cost us?
+7up cans and bottles | = 7up-cans ; ? 7up-cans | Do you have 7UP 12 oz cans now? If so, what would a case of 24 7UP 12 oz cans cost us, and when could you deliver? ; Do you have 7UP in bottles now? If so, what would it cost us?
+pepsi cola 12oz 24ct | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+12 cans of coke | ? pepsi-cans | We're looking for 12 cans of Coke. If you don't have that, what would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+CO2 tank for a bar in tumon | = co2 | We need CO2 for our soda fountain (tank). Do you supply it that way? If so, what would it cost us, and could you deliver to Tumon?
+ice delivery | = ice | Which sizes does your packaged ice come in, and could you deliver it to us?
+purified water 16.9 oz | = hanom-water | Do you have water in a 16.9 oz size? If so, what would it cost us?
+sweet tea in bottles | ? brisk-lemon-cans brisk-raspberry chamorro-cha | Do you have iced tea in bottles? If so, what would it cost us?
+hawaiian punch blue | ? hawaiian-punch-cans | Do you have Hawaiian Punch blue? If so, how does it come, and what would it cost us?
+crush grape cans | ? orange-crush-cans strawberry-crush-cans | Do you have Crush grape in cans? If so, what would it cost us?
+arnold palmer | ? | Do you have arnold palmer? If so, how does it come, and what would it cost us?
+is baja blast in stock | = baja-blast | How does Mountain Dew Baja Blast come, and in what sizes?
+mountain dew baja blast 20 oz | = baja-blast | Do you have Mountain Dew Baja Blast in a 20 oz size? If so, what would it cost us?
+yellow lemonade syrup | = lemonade-base | How is the yellow lemonade base packed and hooked up, and what would it cost us?
+need fountain syrup asap | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and could you deliver right away?
+lemon lime syrup | = lemon-lime-base | How is the lemon-lime base packed and hooked up, and what would it cost us?
+tropicana orange juice | ? hawaiian-punch-cans tropicana-punch chamorro-punch | Do you have Tropicana orange juice? If so, how does it come, and what would it cost us?
+gatorade frost | = gatorade | Which sizes and case counts does Gatorade Frost Glacier Freeze or Frost Glacier Cherry come in?
+diet root beer | ? diet-dr-pepper-cans sugar-free-cola-base orange-lemon-lime-base | Do you have diet root beer? If so, how does it come, and what would it cost us?
+fizz water | ? | Do you have fizz water? If so, how does it come, and what would it cost us?
+soda pop | = pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans aw-root-beer-20oz aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans baja-blast lemon-lime-soda root-beer-soda pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+do you sell cups | ? | Do you have cups? If so, how do they come, and what would they cost us?
+does pepsi have aspartame | ? pepsi-20oz pepsi-cans pepsi-bib | Does Pepsi have aspartame in it?
+// Units, counts and places
+drinks for my cooler | = pepsi-20oz pepsi-cans dr-pepper-20oz dr-pepper-cans aw-root-beer-20oz aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+need a cooler | desk | Can you help us with a cooler, and what would you need from us?
+root beer for the cooler | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda | What would a box of 24 A&W Root Beer 20 oz bottles cost us, and when could you deliver?
+5 gallon bag of ice | = ice | Do you have packaged ice in a 5-gallon size? If so, what would it cost us, and could you deliver it to us?
+gallon bottle water | = hanom-water | Do you have water in 1-gallon bottles? If so, what would it cost us?
+co2 tank | = co2 | We need CO2 for our soda fountain (tank). Do you supply it that way? If so, what would it cost us?
+can i buy pepsi | = pepsi-20oz pepsi-cans pepsi-bib | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+potted meat 5 oz | ? | Do you have potted meat 5 oz? If so, what would it cost us?
+12 buns | ? | Do you have 12 buns? If so, how does it come, and what would it cost us?
+#10 can | ? pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans | Do you have drinks in #10 cans? If so, what would it cost us?
+need rice by Friday | ? | Do you have rice? If so, how does it come, what would it cost us, and could you deliver by Friday?
+kelaguen | ? | Do you have kelaguen? If so, how does it come, and what would it cost us?
+pepsi 355 ml | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+pepsi 355ml cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+pepsi 24 ct | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+pepsi 24pcs | = pepsi-20oz pepsi-cans | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+1 case of pepsi cans | = pepsi-cans | We'd like 1 case. What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+2 dozen pepsi cans | = pepsi-cans | What would a box of 24 Pepsi 12 oz cans cost us, and when could you deliver?
+how much is hanom water | = hanom-water | Do you have Hanom water now? If so, which sizes does it come in, and how many to a case? What would it cost us?
+do you have monster? | ? | Do you have Monster? If so, how does it come, and what would it cost us?
+pepsi, ice | = pepsi-20oz pepsi-cans pepsi-bib ; = ice | What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver? ; Which sizes does your packaged ice come in, and could you deliver it to us?
+sugar free gluten free soda | ? | Which of your drinks are gluten free?
+red bull and pepsi | ? ; = pepsi-20oz pepsi-cans pepsi-bib | Do you have Red Bull? If so, how does it come, and what would it cost us? ; What would a box of 24 Pepsi 20 oz bottles cost us, and when could you deliver?
+deliver kombucha to Yigo by Monday | ? | Do you have kombucha? If so, how does it come, what would it cost us, and could you deliver to Yigo by Monday?
+how much is kombucha | ? | Do you have kombucha? If so, how does it come, and what would it cost us?
+price list | desk | Could you send us your prices?
+delivery schedule | desk | Which days do you deliver, and is there a minimum?
+free delivery | desk | Which days do you deliver, and is there a minimum?
+do you deliver every day | desk | Which days do you deliver, and is there a minimum?
+do you deliver to homes | desk | Which days do you deliver, and is there a minimum?
+delivery fee | desk | Which days do you deliver, and is there a minimum?
+price of syrup | = pepsi-bib dr-pepper-bib mug-bib dew-bib | What would a 5-gallon box of Pepsi-Cola syrup cost us, and when could you deliver?
+wholesale prices | desk | Could you send us your prices?
