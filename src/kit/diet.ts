@@ -97,7 +97,7 @@ function fold(text: string): string[] {
     .replace(/\b(?:makes?|made) (?:me|him|her|them|us|my [a-z]+) (?:sick|ill|itch|itchy|swell|break out|throw up)\b/g, "allergy")
     .replace(/\b(?:break|breaks|broke|breaking|broken) out (?:from|with|in hives from|when (?:he|she|they|i) eats?)\b/g, "allergic to")
     .replace(/\b(?:sensitive|sensitivity|reacts|reaction|hives) (?:to|from) (?!heat|light|touch|water)/g, "allergic to ")
-    .replace(/\b(?:sensitivity|sensitivities|hives|allergic reaction|reactions?$)/g, "allergy")
+    .replace(/\b(?:sensitivity|sensitivities|hives|allergic reaction|reactions?\b)/g, "allergy")
     // "hates coconut", "can't stand coconut", "not a fan of raisins", "sans onion"
     .replace(/\b(?:hates?|hated|dislikes?|disliked|detests?|sans|can(?:t|not| not) stand|can(?:t|not| not) do|not (?:a )?(?:big )?fans? of|not into|sick of|tired of) /g, "no ")
     // "anything apart from rye", "donuts besides maple". Not "besides chicken, I need rice".
@@ -113,6 +113,8 @@ function fold(text: string): string[] {
     .replace(/^\s*no more (?!.*\b(?:need|order|left|send|until|than)\b)/, "no ")
     // "swap bacon for ham", "replace the bacon with ham": the first one goes
     .replace(/\b(?:swap|replace|switch|trade) (?:out )?(?:the |my |our )?([a-z]+(?: [a-z]+)?) (?:for|with) /g, "no $1 get ")
+    // "rice instead of pork", "chicken rather than pork"
+    .replace(/\b(?:instead of|rather than|in place of) /g, "get no ")
     // "prefer chicken to pork"
     .replace(/\bprefer ([a-z]+(?: [a-z]+)?) (?:to|over) /g, "$1 get no ")
     // "86 shrimp", "cancel the bacon", "stop sending us milk", "not interested in pork", and CHamoru "munga babui", "taya babui", "ti ya-hu babui"
@@ -352,7 +354,7 @@ const HARMLESS = [
 ];
 const SAYS_NO = new RegExp(
   "\\b(?:no|not|nope|nah|without|minus|except|excepting|exclud\\w*|omit\\w*|avoid\\w*|skip\\w*|never|nothing|none|neither|nor|nix|ditch|sans|hates?|dislikes?|detests?|refuse\\w*|banned|forbidden|cant|cannot|dont|doesnt|wont|isnt|arent|shouldnt|mustnt|" +
-    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|86(?: the| on)|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch|munga|taya|ti ya-?hu|pass on|quit|prefer|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
+    "other than|apart from|aside from|instead of|rather than|(?:any|every)(?:thing)? but|all but|free|out|leave off|left off|take off|86(?: the| on)|eighty[ -]six|cancel\\w*|remove|scratch (?:the|that|those)|drop (?!off|ship|cloth)|stop (?:sending|the|all|my|our|ordering)|replace|swap|switch|munga|taya|ti ya-?hu|pass on|quit|prefer (?:\\w+ ){1,3}(?:to|over)|nobody|no one|(?:keep|leave|take) (?:\\w+ ){1,3}(?:off|out)|(?<![.\\d])0 (?=[a-z])|walang|wala|bawal|ayaw|huwag|" +
     "makes? \\w+ (?:sick|ill)|allerg\\w*|intoleran\\w*)\\b|(?<=\\S )besides\\b|ない|ません|以外|不要",
   "u",
 );

@@ -2,6 +2,8 @@
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "strawberry reaction smoothie base": "", "egg reaction, need muffins": "egg",
+  "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef",
   "neither beef nor pork": "beef pork", "not interested in pork": "pork", "prefer chicken to pork": "pork", "86 shrimp": "shrimp", "cancel the bacon": "bacon", "drop the bacon": "bacon", "swap bacon for ham": "bacon", "replace the bacon with ham": "bacon", "stop sending us milk": "milk", "no more chicken": "chicken", "no need rice, no pork": "pork", "pork no": "pork", "munga babui": "babui", "taya' babui": "babui", "ti ya-hu babui": "babui", "ayaw ko ng manok": "manok", "trigger: shellfish": "shellfish",
   "muffins w/out nuts": "nut", "muffins w/ out nuts": "nut", "n0 nuts": "nut", "croissants -chocolate": "chocolate", "croissants neither almond nor chocolate": "almond chocolate", "g.f. muffins": "", "muffins sans nuts": "nut",
   "no need for shrimp": "shrimp", "pork is out, chicken only": "pork", "No more beef": "beef", "prawns are a no-go": "prawn", "no thanks on the milk": "milk", "pork is off the table": "pork", "we don't need any eggs": "egg",
@@ -32,6 +34,7 @@ const YES = {
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
 const NO = [
+  "Friday instead of Monday, chicken", "pickup rather than delivery",
   "drop off chicken at the back", "86 cases chicken", "do you have pork or no", "switch plates", "quit claim", "drop 5 cases chicken at Harmon", "trigger spray bottle",
   "coca-cola", "chips - large", "shrimp 16-20", "chicken -10 cases",
   "chicken is out, need 5 cases", "no more beef, need 5 cases", "no need to call", "is the milk out of stock", "no thanks to the driver", "no more than 5 cases of chicken", "shrimp is out of stock, when is it back",
@@ -51,12 +54,14 @@ const NO = [
 ];
 /** Worded in ways no list of foods will ever cover. A site lists nothing for these unless it can read them. */
 const SAYS_NO = [
+  "keep Lavazza off it", "pass on the peach", "nobody here likes taro", "prefer ube to taro", "leave the taro out",
   "croissants but none of the almond ones", "do not send bagels", "bagels -ube", "rolls w/out rye", "neither rye nor ube", "2 cs croissants no choc 1 cs bagels no ube", "croissants instead of bagels",
   "86 the brioche", "cancel the hot dog buns", "remove hot dog buns, add pan de sal", "stop sending wheat bread", "drop the brioche", "scratch the rye", "no longer need brioche", "not interested in rye", "replace the rye with ube", "swap rye for ube", "0 brioche", "take out the rye", "pullman 28 oz not 24 oz", "we can't serve raisins, need rolls", "huwag ube",
   "rolls without pan de sal for me", "bagels no 4 oz", "no cheese sheet", "tacos skip the taro", "my boss refuses ube", "rye is banned here", "anything aside from rye", "donuts besides maple", "none of the ube ones", "nix the taro", "drinks that aren't grape", "it shouldn't have taro", "ube makes me sick",
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
 const SAYS_NOTHING_OF_THE_KIND = [
+  "I prefer hazelnut syrup", "prefer delivery Friday, ube",
   "trigger spray bottle", "drop off chicken at the back",
   "coca-cola", "rolls - large", "16-20 shrimp",
   "drop off at the back door, ube", "scratch pads", "stain remover", "10 cases ube", "86 cases ube", "2.0 oz cups", "nonstop snacks", "bus stop",
