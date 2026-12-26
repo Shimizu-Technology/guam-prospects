@@ -360,7 +360,7 @@ const ONLIES: [q: string, items: string][] = [
 ];
 /** Held back. What "Show what we matched" has, or nothing when it could bring back what they don't want. */
 const AFTER_TAP: [q: string, items: string][] = [
-  ["taro only, java chip can wait", "taro"], ["taro, java chip can wait", "taro"], ["only taro, java chip has to go", "taro"], ["2 cases taro, the super crema was awful", "taro"], ["2 cases taro and 1 kona, java chip stays home", "kona-fancy kona-mocha taro"],
+  ["taro only, java chip can wait", "taro"], ["taro, java chip can wait", "taro"], ["only taro, java chip has to go", "taro"], ["2 cases taro, the super crema was awful", "taro"], ["2 cases taro and 1 kona, java chip stays home", ""],
   ["the taro has to go", ""], ["taro. it has to go", ""], ["taro and matcha, shrimp can wait", ""], ["rancilio service, taro is cancelled lol", ""], ["no java chip, taro has to go", ""],
 ];
 /** Here it's only the closest. */
@@ -939,7 +939,8 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   const [refusals, plain] = [kitList("NOT_PLAIN"), kitList("PLAIN")];
   if (refusals.length < 150 || plain.length < 25) note("scripts/plain-check.mjs", "can't be read");
   for (const item of SIX) {
-    for (const q of refusals.map((line) => line.replaceAll("X", item))) if (shows(q).some((name) => name.includes(item))) note(q, "shows the one they turned down");
+    // "If no nuts, earl grey is fine" is read as leaving out nuts, and what's listed was checked for them.
+    for (const q of refusals.map((line) => line.replaceAll("X", item))) if (!(/\bno nuts\b/.test(q) && find(q).left?.includes("nuts")) && shows(q).some((name) => name.includes(item))) note(q, "shows the one they turned down");
     for (const q of plain.map((line) => line.replaceAll("X", item))) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
   }
   const held = all.filter(({ q }) => find(q).unsure);

@@ -1017,11 +1017,29 @@ const plainly = (text: string) => !/\b(?:no|not|never|\p{L}+n['’]?t|sick|done|
   // A name has a capital, or "here" after it. "It's awful with milk" isn't who they are.
   && (/\s(?:from|with|at)\s/i.test(text) ? /(?:^|[\s,!.])\p{Lu}\p{Ll}+ (?:here )?(?:from|with|at|over at)\b|\bhere (?:from|with|at)\b/u.test(text) : true);
 
+const GRIPE = /\b(?:awful|terrible|horrible|gross|nasty|disgusting|garbage|wrong|mess)\b/i;
+/** However many words are in its name, it's one item: "can you hold 3 cases of vanilla syrup" is said of any of them. */
+const asItems = (text: string) => text.replace(/\b100 ?%/g, " ").replace(/\p{L}+(?:\s+\p{L}+)*/gu, (run) =>
+  run.split(/\s+/).map((w) => (FLAVOR_WORDS.has(w.toLowerCase()) || FLAVOR_WORDS.has(single(w.toLowerCase())) || w.toLowerCase() in KINDS || /^(?:crushed|earl|grey|java|super|gran)$/i.test(w) ? "item" : w)).join(" ").replace(/\bitem(?: items?)+\b/g, "item")).replace(/ {2,}/g, " ");
+
+/** Some only turn it down as a whole: "taro is all good, just need milk". */
+function asAWhole(text: string): string[] {
+  const whole = asItems(text.slice(0, 5000));
+  const heard = read(text.slice(0, 5000)).all;
+  // An allergy, a diet and a broken machine all have a "no" in them, and each is read elsewhere.
+  const told = heard.some((w) => w in DIET || LESS_SUGAR.has(w) || DIET_FACTS.has(w) || MACHINES.has(w) || SERVICE.has(w)) || makerIn(heard) !== undefined || FAULT.test(text) || dietRequest(text, { names: NAMES }) !== null;
+  if (!told && /\bitem\b/.test(whole) && saysNo(whole)) return ["no"];
+  return unsureWords(whole, () => true, splitOrder(whole));
+}
+
 /** The words of a search that aren't plain searching or ordering, part by part. */
 function doubtful(query: string): string[] {
   const lines = ruledOut(listing(visible(query).replace(/[a-z]{25,}/gi, "qz").replace(/[^\S\n]+/g, " ").trim()).replace(DATES, " ").replace(PRICED, " ")).text.replace(MARKS, "");
   const said = CHATTY.reduce((left, safe) => left.replace(safe, " "), lines.slice(0, 5000).replace(WHO, (us) => (plainly(us) ? " " : us)).replace(/\b(honey) (?=dew\b)|\b(pure) (?=made\b)/gi, "$1$2"));
-  return splitOrder(said, { names: NAMES }).flatMap((part) => {
+  const turned = asAWhole(lines);
+  if (turned.length > 0) return turned;
+  const whole = asItems(lines.slice(0, 5000));
+  const strange = splitOrder(said, { names: NAMES }).flatMap((part) => {
     const heard = read(part).all;
     // "Taro 0" and "0 taro".
     if (/(?:^|\s)0(?=\s|$)/.test(part)) return ["0"];
@@ -1029,21 +1047,26 @@ function doubtful(query: string): string[] {
     const japanese = part.replace(ASKED_IN_JAPANESE, "").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/u);
     if (japanese) return [japanese[0]];
     if (/\btake a hike\b/i.test(part)) return ["hike"];
+    const gripe = GRIPE.exec(part);
+    if (gripe) return [gripe[0].toLowerCase()];
     const item = heard.some((w) => kindOf(w) || hit(ITEM_WORDS, w, true));
     const machine = !heard.some((w) => FLAVOR_WORDS.has(w)) && (makerIn(heard) !== undefined || heard.some((w) => MACHINES.has(w) || PARTS.has(w) || SERVICE.has(w)));
     const diet = dietRequest(part, { names: NAMES.filter((name) => part.toLowerCase().includes(name.toLowerCase())), isFood: (w) => FLAVOR_WORDS.has(w) || LABEL_WORDS.has(w) }) !== null || heard.some((w) => w in DIET || LESS_SUGAR.has(w));
     const faulty = machine && FAULT.test(part);
     const typed = new Set(part.toLowerCase().match(/[a-z]+/g));
-    const knows = (word: string) => CHAT.has(word) || (machine && (ABOUT_MACHINES.has(word) || nearlyMaker(word))) || (faulty && (BREAKS.has(word) || word === "up" || (word === "down" && /\b(?:is|are|went|goes|been) down\b/i.test(part)))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || (typed.has(word) && nearlyOurs(word));
+    const knows = (word: string) => word === "item" || CHAT.has(word) || (machine && (ABOUT_MACHINES.has(word) || nearlyMaker(word))) || (faulty && (BREAKS.has(word) || word === "up" || (word === "down" && /\b(?:is|are|went|goes|been) down\b/i.test(part)))) || (diet && ABOUT_DIET.has(word)) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w))) || (typed.has(word) && nearlyOurs(word));
     const goods = heard.some((w) => GOODS.has(w) || PRINT.has(w));
     // Nothing here is 25 letters long, and trying every spelling of it would hold up the page.
     const short = part.replace(/[a-z]{25,}/gi, "qz").replace(SUGAR_FREE, " ").replace(/\bloose (?=tea|leaf|or\b)/gi, "").replace(/(\p{L})\1{2,}/gu, "$1");
-    // However many words are in its name, it's one item: "can you hold 3 cases of vanilla syrup" is said of any of them.
-    const plain = short.replace(/\b100 ?%/g, " ").replace(/\p{L}+(?:\s+\p{L}+)+/gu, (run) =>
-      run.split(/\s+/).map((w) => (FLAVOR_WORDS.has(w.toLowerCase()) || FLAVOR_WORDS.has(single(w.toLowerCase())) || w.toLowerCase() in KINDS || /^(?:crushed|earl|grey|java|super|gran)$/i.test(w) ? "item" : w)).join(" ").replace(/\bitem(?: items?)+\b/g, "item"));
+    const plain = asItems(short);
     // A few strange words with an amount are an item that isn't listed. Without one they're a remark: "taro, meh".
     return unsureWords(plain, knows, [plain], () => item || machine || goods || !/\d/.test(part)).filter((word) => !(faulty && / makes?\b/.test(word)));
   });
+  // "Pay by gcash, 3 taro": an order with an amount in it, whatever's beside it.
+  const inIt = (part: string) => /\bitem\b/.test(part);
+  const sayable = (word: string) => word === "item" || CHAT.has(word) || tidy(word).every((w) => SAYABLE.has(w) || SAYABLE.has(single(w)));
+  if (strange.length > 0 && inIt(whole) && /\d (?:\p{L}+ (?:of )?)?item\b/u.test(whole) && !GRIPE.test(whole) && unsureWords(whole, sayable, splitOrder(whole), inIt).length === 0) return [];
+  return strange;
 }
 
 const MAKER_NAMES = words("lavazza mountanos harney shangri mighty aiya mocafe cappuccine drsmoothie frozenbean pb2");
@@ -1109,7 +1132,8 @@ function onItsOwn(query: string, typed: string): Found | undefined {
   if (cutUp.some((part) => !matched(part) && doubtful(part).length > 0)) return undefined;
   const parts = partsToShow(cutUp, matched).filter((part) => doubtful(part).length === 0);
   if (parts.length === 0) return undefined;
-  const { out } = ruledOut(listing(text));
+  const { text: rest, out } = ruledOut(listing(text));
+  if (asAWhole(rest.replace(MARKS, "")).length > 0) return undefined;
   const found = search(parts.join(", "), typed);
   const items = found.items.filter((p) => !out(p));
   const related = found.related.filter((p) => !out(p));
