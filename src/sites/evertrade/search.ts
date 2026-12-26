@@ -1292,7 +1292,8 @@ function stillNo(text: string): boolean {
   const lines = left.split(/[\n,;:&+]|\. | - |\b(?:but|so|because|cause|since)\b/i).map((line) => line.toLowerCase().split(/\s+/).flatMap((word) => (wholeCode(word) ? [word] : word.split(/[^a-z0-9']+/).filter(Boolean).map(single))));
   const names = (word: string) => KIND.test(word) || LID_WORD.test(word) || wholeCode(word);
   if (lines.some((line) => line.some(names)) && lines.some((line) => !line.some(names) && line.some(aboutWhat) && (unsureWords(line.filter((word) => !SAID_OK.test(word)).join(" "), (word) => isOurs(word) || VOCABULARY.has(word)).length > 0 || unsureWords(line.join(" "), isOurs).some((said) => said.includes(" "))))) return true;
-  return saysNo(left.replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|withou|withouth|wthout|with out|exept|excpet)\b/gi, "without"), NAMES);
+  // "C-K52W0" is a slip in a code, not none of it.
+  return saysNo(left.replace(/\b([\w-]*\d[\w-]*[a-z])0\b/gi, "$1").replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|withou|withouth|wthout|with out|exept|excpet)\b/gi, "without"), NAMES);
 }
 
 /** Sizes that go by letter. */
@@ -1466,7 +1467,7 @@ function understood(answer: Answer): string | undefined {
   const out = [...new Set(not.map((word) => (word === "styrofoam" ? "foam" : /^(?:wood|wooden|hardwood)$/.test(word) ? "wood" : METAL.test(word) && not.includes("metal") ? "metal" : word === "camwear" ? "cambro" : word)))].map((word) => (refusedIn(word) ? sayRefused(refusedIn(word)!) : word === "xl" || word === "xs" || word === "xxl" ? word.toUpperCase() : BRAND.test(word) ? word.replace(/^./, (c) => c.toUpperCase()) : word === "lid" ? "lids" : word));
   for (const code of new Set(notCodes)) out.push(ITEMS.flatMap((one) => one.codes ?? []).find(([, mine]) => flat(mine) === code)?.[1] ?? code);
   if (!out.length) return undefined;
-  const asked = answer.core.replace(/ (?:not [\w-]+|no lids)(?= not | no lids|$)/g, "").replace(LEAD, "").replace(TAIL, "").replace(/\(\s*\)/g, " ").replace(/^[^\w]+|[^\w″"')]+$/g, "").replace(/\s+/g, " ").trim();
+  const asked = answer.core.replace(/ (?:not [\w-]+|no lids)(?= not | no lids|$)/g, "").replace(LEAD, "").replace(TAIL, "").replace(/ for (?:us|me)\b/gi, "").replace(/\(\s*\)/g, " ").replace(/^[^\w]+|[^\w″"')]+$/g, "").replace(/\s+/g, " ").trim();
   const name = answer.found.every((one) => one.title.startsWith("Hinged")) ? `${sizes.length === 1 ? `${sizes[0]!.replace("x", " × ").replace(/in$/, "″")} ` : ""}hinged boxes` : asked;
   if (!name || name.length > 48) return undefined;
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} without ${out.length > 1 ? `${out.slice(0, -1).join(", ")} or ${out.at(-1)}` : out[0]}`;
@@ -1530,11 +1531,13 @@ const ASKED_IN_JAPANESE = /(?:は|が|を)?(?:ありますか|ありますでし
 /** Signs that are only friendly, or a picture of what's asked for. */
 const FRIENDLY = /[👍🙏😊🙂😀😁😃😄😅🤗😍❤♥💕✅✔☑🤙👋🌺🌴🎉🎂🎈🎄🥤☕🍽🍴🥄🔪🍺🍷🍹🥃🧋🍦🍧🍜🍚🍱🥡🧻🧤📦🛒🚚📞📧©®™]\uFE0F?|[\u{1F3FB}-\u{1F3FF}]/gu;
 const names = (word: string) => !/^cases?$/.test(word) && [word, single(word)].some((one) => KIND.test(one) || LID_WORD.test(one) || (VOCABULARY.has(one) && !QUIET.has(one) && !DESCRIBING.has(one) && !TURNS.test(one)));
+/** Whether a word beside an item is one the shared check has never met. */
+const strange = (word: string) => unsureWords(`itemcode ${word}`, (one) => one === "itemcode").length > 0;
 const sold = new Map<string, boolean>();
 /** A word that can only mean something on the list. "Kitchen" and "coffee" are in names here, and everywhere else too. */
 function sells(word: string): boolean {
   const kind = (one: string) => KIND.test(one) || LID_WORD.test(one);
-  const known = sold.get(word) ?? (kind(word) || kind(single(word)) || (unsureWords(word, () => false).length > 0 && names(respell(word) ?? word)));
+  const known = sold.get(word) ?? (kind(word) || kind(single(word)) || (strange(word) && names(respell(word) ?? word)));
   if (sold.size < 5000) sold.set(word, known);
   return known;
 }
@@ -1553,7 +1556,7 @@ function unsureIn(text: string): string[] {
       const word = all.toLowerCase();
       if (TURNS.test(word) || TURNS.test(single(word)) || guessed(word)) return all;
       // "Scrubbed from the list" isn't a scrubber.
-      if (/(?:ed|ing)$/.test(word)) return !isOurs(word) && !unsureWords(word, isOurs).length && unsureWords(word, () => false).length ? "zqx" : all;
+      if (/(?:ed|ing)$/.test(word)) return !isOurs(word) && !unsureWords(`itemcode ${word}`, isOurs).length && strange(word) ? "zqx" : all;
       return respell(word) ?? all;
     })
     .replace(/\b(?:c|ke|fp|sj|pm|sp|sew|per|pem|ge|gn|js|kn)-(?=\s|$)/gi, " ");
@@ -1582,7 +1585,7 @@ function unsureIn(text: string): string[] {
   // The shared check knows more ways to say no beside one plain word than beside "16 oz clear cups" or a code.
   if (saysNo(plain.replaceAll("itemcode", "napkins"), NAMES)) return ["no"];
   // None of something is no order for it.
-  if (/(?:^|[,;\n])\s*0\s+(?!\.)/.test(text)) return ["0"];
+  if (/(?:^|[,;\n])\s*0\s+(?!\.)|\S\s+0\s*(?:$|[,;\n])/.test(text)) return ["0"];
   return unsureWords(plain, isOurs, cutsOf(plain, KNOWN).map((cut) => cut.text), matches);
 }
 /** A code or a name just as it's printed. A thumbs down beside it isn't. */

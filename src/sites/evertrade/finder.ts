@@ -3,13 +3,21 @@ import { useCallback, useEffect, useState } from "react";
 type Finder = typeof import("./search");
 let ready: Finder | undefined;
 let coming: Promise<Finder> | undefined;
+let missed = false;
+/** Safari never asks twice for a file that failed, even after a reload, so the second try is a file with another name. */
+const fetchIt = (): Promise<Finder> => {
+  if (!missed) return import("./search");
+  // @ts-expect-error The same file under a second name, which only the bundler knows.
+  return import("./search?again") as Promise<Finder>;
+};
 
 /** The search and its word lists come down on their own, so no page waits for them to draw. */
 export function loadFinder(): Promise<Finder> {
-  coming ??= import("./search").then(
+  coming ??= fetchIt().then(
     (all) => (ready = all),
     (error: unknown) => {
       coming = undefined;
+      missed = !missed;
       throw error;
     },
   );
