@@ -11,9 +11,13 @@ interface Draft {
   item: string;
   edited: string | null;
   off: boolean;
-  business: string;
-  reply: string;
+  /** Our question is in the box because it opened with it or they tapped Add. They could type the same words themselves. */
+  ours: boolean;
+  /** What Remove took out of the box and what it left, so Put back can restore it if nothing changed in between. */
+  cut: { before: string; after: string } | null;
 }
+/** Who is asking, typed once a visit and never stored. */
+let asker = { business: "", reply: "" };
 /** What was filled in, kept while the site is open, each under the ask it was written for. Another search or item starts fresh. */
 const drafts = new Map<string, Draft>();
 
@@ -34,16 +38,25 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const [item, setItem] = useState(kept?.item ?? "");
   const [edited, setEdited] = useState<string | null>(kept?.edited ?? null);
   const text = edited ?? ask.question ?? askAsWritten(item).question ?? "";
-  const [business, setBusiness] = useState(kept?.business ?? "");
-  const [reply, setReply] = useState(kept?.reply ?? "");
+  const plain = opened.suggest ?? (opened.ours ? opened.question : undefined);
+  const [ours, setOurs] = useState(kept?.ours ?? opened.ours ?? false);
+  const [cut, setCut] = useState(kept?.cut ?? null);
+  const [{ business, reply }, setAsker] = useState(asker);
+  /** Kept as they type, so Back doesn't lose it. */
+  function sign(next: typeof asker) {
+    asker = next;
+    setAsker(next);
+  }
   const [preview, setPreview] = useState(false);
   useEffect(() => {
-    drafts.set(own, { office: branch?.id, item, edited, off, business, reply });
-  }, [own, branch, item, edited, off, business, reply]);
+    drafts.set(own, { office: branch?.id, item, edited, off, ours, cut });
+  }, [own, branch, item, edited, off, ours, cut]);
+  const endsWithOurs = (value: string) => plain !== undefined && (value === plain || value.endsWith(`\n${plain}`));
   /** An island or a village they add names the office, over whichever was chosen before. */
   function reword(next: string, set: (value: string) => void) {
     const named = officeFor(next);
     if (named && named !== officeFor(text)) setBranch(BRANCHES.find((b) => b.id === named) ?? null);
+    if (!endsWithOurs(next)) setOurs(false);
     set(next);
   }
   const previewRef = useRef<HTMLDivElement>(null);
@@ -81,11 +94,24 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
   function addSuggestion() {
     setEdited([text.trimEnd(), ask.suggest].filter(Boolean).join("\n"));
+    setOurs(true);
     (box.current ?? line.current)?.focus();
   }
-  /** The button they pressed is gone, so they carry on in their words. */
+  /** Our question asks about the item, so it leaves and comes back with it. Their own words never do. The button they pressed is gone, so they carry on in the box. */
   function takeOff(next: boolean) {
     setOff(next);
+    if (next && ours && plain && endsWithOurs(text)) {
+      const after = text.slice(0, -plain.length).trimEnd();
+      setCut({ before: text, after });
+      setEdited(after);
+      setOurs(false);
+    } else if (!next && cut) {
+      if (cut.after === text) {
+        setEdited(cut.before);
+        setOurs(true);
+      }
+      setCut(null);
+    }
     (box.current ?? line.current)?.focus();
   }
   const suggestion = ask.suggest && !text.includes(ask.suggest) && (
@@ -204,11 +230,11 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
             {suggestion}
             <label className="kit-field">
               <span>Your business</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => setBusiness(e.target.value)} />
+              <input type="text" required autoComplete="organization" value={business} onChange={(e) => sign({ business: e.target.value, reply })} />
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" required autoComplete="off" value={reply} onChange={(e) => setReply(e.target.value)} />
+              <input type="text" required autoComplete="off" value={reply} onChange={(e) => sign({ business, reply: e.target.value })} />
             </label>
             <div className="kit-actions">
               <button ref={previewButton} type="submit" className="kit-button" onClick={check}>

@@ -114,7 +114,7 @@ test("a row shows only the one item they picked, and nothing read out of their w
     assert.ok(about.length === 0 || (about.length === 1 && about[0][0] === "Item" && !/;|\d/.test(about[0][1])), `${typed}: ${about}`);
   }
   for (const typed of ["treet and vienna sausage", "2 cases vienna 1 case mucho mango", "vienna", "arizona", "beef stew, mucho mango", "treet for 300 people"]) assert.deepEqual(askFor(typed).about, [], typed);
-  assert.deepEqual(askFor("3 cases of treet"), { subject: "Treet Luncheon Meat", about: [["Item", "Treet Luncheon Meat"]], question: "3 cases of treet", suggest: standard(item("treet")), office: undefined });
+  assert.deepEqual(askFor("3 cases of treet"), { subject: "Treet Luncheon Meat", about: [["Item", "Treet Luncheon Meat"]], question: "3 cases of treet", ours: false, suggest: standard(item("treet")), office: undefined });
 });
 
 test("tapping a product keeps the whole line, and says which one", () => {
@@ -245,7 +245,8 @@ test("the item can come off the message, and nothing of it stays", () => {
   const message = messageFor("Guam", withoutItem(tapped).about, words, "Store · 671-555-0100");
   assert.equal(message, `Office: Guam\n\n${LABEL}\n${words}\n\nStore · 671-555-0100`);
   assert.equal(withoutItem(tapped).subject, undefined);
-  assert.deepEqual(makeBrandAsk("Armour"), { subject: "Armour", about: [["Brand", "Armour"]], question: "Do you carry other Armour products?" });
+  assert.deepEqual(makeBrandAsk("Armour"), { subject: "Armour", about: [["Brand", "Armour"]], question: "Do you carry other Armour products?", ours: true });
+  assert.deepEqual([askFor("", item("stew")).ours, askFor("beef stew", item("stew")).ours, withoutItem(tapped).suggest], [true, false, undefined]);
 });
 
 test("a long order arrives whole, its lines as they were pasted", () => {
