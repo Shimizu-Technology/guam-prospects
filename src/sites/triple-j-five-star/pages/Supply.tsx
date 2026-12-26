@@ -1,5 +1,11 @@
-import { Spread } from "../Art";
-import { DIVISIONS, SERIES } from "../data";
+import { SitePhoto } from "../../../kit/SitePhoto";
+import { Art } from "../Art";
+import { cutById, DIVISIONS, SERIES, SLUG } from "../data";
+import site from "../site.json";
+
+const { series } = site.imagery;
+/** One episode for each of the first four cuts. */
+const EPISODES = [["tenderloin", 1], ["brisket", 0], ["tomahawk", 1], ["patties", 0]].flatMap(([id, n]) => cutById(id as string).dishes[n as number] ?? []);
 
 export function SupplyPage() {
   return (
@@ -12,7 +18,7 @@ export function SupplyPage() {
             <li>Restaurants</li>
             <li>Retail grocery stores</li>
           </ul>
-          <p className="fs-lead">Several of the top names on Guam and Saipan are trade customers. We run the wholesale food business in various parts of Micronesia.</p>
+          <p className="fs-lead">Several of the top names on Guam and Saipan are trade customers. We distribute wholesale food in various parts of Micronesia.</p>
         </div>
       </section>
       <section className="fs-military">
@@ -29,13 +35,22 @@ export function SupplyPage() {
       </section>
       <section className="fs-series">
         <div className="fs-series-pic">
-          <Spread />
+          <SitePhoto slug={SLUG} name={series.image} alt={series.alt} sizes={series.sizes} className="fs-series-photo" fallback={<Art name="brisket-smoked" className="fs-series-art" />} />
         </div>
         <div className="fs-series-text">
           <h2>Meat Minutes</h2>
           <p>Our video series follows Guam chefs as they cook with Certified Angus Beef®.</p>
+          <ul>
+            {EPISODES.map((d) => (
+              <li key={d.watch}>
+                <a href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
+                  {d.name}
+                </a>
+              </li>
+            ))}
+          </ul>
           <a className="fs-link" href={SERIES} target="_blank" rel="noopener noreferrer">
-            Watch on YouTube
+            Every episode on YouTube
           </a>
         </div>
       </section>

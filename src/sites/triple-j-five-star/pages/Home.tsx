@@ -10,6 +10,7 @@ import site from "../site.json";
 import { Star } from "../Star";
 
 const { hero } = site.imagery;
+const TWO_BONE = cutById("tomahawk").dishes.find((d) => d.name.startsWith("Two"))?.watch;
 
 function Opening() {
   const [at, setAt] = useState(0);
@@ -20,7 +21,7 @@ function Opening() {
         at={at}
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
-        says={["The carved dish", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
+        says={["The carved dish, and the start of the raw cut", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
         way={<Way phone="up" wide="right" />}
         dish={
           <>
@@ -44,7 +45,7 @@ function Opening() {
           turned={turned}
           cut={cutById("tenderloin")}
           see="See it raw"
-          back="See the dish"
+          back="See the chefs"
           onTurn={() => setAt(turned ? 0 : 1)}
           before={
             <>
@@ -140,7 +141,12 @@ function Tomahawk() {
         after={
           <>
             <h2>Tomahawk</h2>
-            <p>{CAB}, off the grill. Meat Minutes has a two-bone one too.</p>
+            <p>
+              {CAB}, off the grill.{" "}
+              <a href={TWO_BONE} target="_blank" rel="noopener noreferrer">
+                Watch the two-bone tomahawk
+              </a>
+            </p>
           </>
         }
       />
@@ -194,6 +200,9 @@ function Names() {
     <section className="fs-names" aria-labelledby="names">
       <div className="fs-wrap">
         <h2 id="names">Thirteen brands from our portfolio. Pick one to ask about price, pack size and availability.</h2>
+        <Link className="fs-link" to={`${BASE}/cuts`}>
+          Search every cut and brand
+        </Link>
         <ul>
           {BRANDS.map((b) => (
             <li key={b.id}>
@@ -204,9 +213,6 @@ function Names() {
             </li>
           ))}
         </ul>
-        <Link className="fs-link" to={`${BASE}/cuts`}>
-          Search every cut and brand
-        </Link>
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Art, type ArtName } from "../Art";
+import { TrimmedArt, type ArtName } from "../Art";
 import { askAbout, askFor, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
 import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Item } from "../data";
@@ -25,7 +25,7 @@ function CutRow({ cut, typed }: { cut: Cut; typed?: Typed }) {
           ))}
         </p>
       </div>
-      {art && <Art name={art} />}
+      {art && <TrimmedArt name={art} />}
       <button type="button" className="fs-ask" onClick={() => ask(askAbout(cut, typed))} aria-label={`Ask about ${cut.said}`}>
         Ask
       </button>

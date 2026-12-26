@@ -154,11 +154,10 @@ export function CutStage({
   }
 
   function key(e: KeyboardEvent<HTMLDivElement>) {
-    // The line leans, so on a stage that opens from the right the star goes up and to the left.
-    const right = side === "left" ? 0.25 : -0.25;
+    // The same two keys do the same thing on every picture, whichever way its line leans.
     const next: Record<string, number> = {
-      ArrowRight: at + right,
-      ArrowLeft: at - right,
+      ArrowRight: at + 0.25,
+      ArrowLeft: at - 0.25,
       ArrowUp: at + 0.25,
       ArrowDown: at - 0.25,
       PageUp: at + 0.5,

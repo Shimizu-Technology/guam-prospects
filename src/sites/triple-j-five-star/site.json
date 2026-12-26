@@ -20,6 +20,11 @@
       "mobileImage": "tenderloin-phone",
       "alt": "Two chefs in tall white hats carve a seared beef tenderloin at a wooden board",
       "sizes": "100vw"
+    },
+    "series": {
+      "image": "brisket",
+      "alt": "A gloved hand beside smoked brisket under dark bark, on a wooden board",
+      "sizes": "(min-width: 1000px) 60vw, 100vw"
     }
   },
   "signatureMoment": {
