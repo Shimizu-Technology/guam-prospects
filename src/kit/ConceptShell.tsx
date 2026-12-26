@@ -8,7 +8,7 @@ import "../templates/distributor/useModalFocus";
 const scrollByEntry = new Map<string, number>();
 
 /** The entry last shown. Kept outside the component because a site may mount a shell per page. */
-let shown: { key: string; pathname: string } | null = null;
+let shown: { key: string; pathname: string; search: string; hash: string } | null = null;
 
 /**
  * The outer frame of a bespoke concept: skip link, concept notice, and the title, theme color,
@@ -37,7 +37,7 @@ export function ConceptShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  const { pathname, hash, key } = useLocation();
+  const { pathname, search, hash, key } = useLocation();
   const cameBack = useNavigationType() === "POP";
   const main = useRef<HTMLElement>(null);
 
@@ -82,7 +82,7 @@ export function ConceptShell({
   // when it opens would otherwise be sent back to the top.
   useLayoutEffect(() => {
     const before = shown;
-    shown = { key, pathname };
+    shown = { key, pathname, search, hash };
     if (before?.key === key) return;
     const named = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
     if (!before) {
@@ -96,7 +96,9 @@ export function ConceptShell({
       return () => cancelAnimationFrame(frame);
     }
     const newPage = before.pathname !== pathname;
-    const section = cameBack ? null : named;
+    // Typing in a search while the address still names a section isn't a request to go back to that section.
+    const onlySearch = !newPage && before.hash === hash && before.search !== search;
+    const section = cameBack || onlySearch ? null : named;
     // A filter or search that changes only the address leaves the visitor where they are. Nothing
     // scrolls, so record the place here or Back to this entry would go to the top.
     if (!newPage && !cameBack && !section) {
@@ -104,14 +106,19 @@ export function ConceptShell({
       return;
     }
     const top = cameBack ? (scrollByEntry.get(key) ?? 0) : 0;
-    const go = () => (section ? section.scrollIntoView({ behavior: "instant" }) : window.scrollTo(0, top));
+    const go = () => {
+      if (section) section.scrollIntoView({ behavior: "instant" });
+      else window.scrollTo(0, top);
+      // Safari doesn't always report a scroll the page makes itself, and Back would then go to the top.
+      if (section) scrollByEntry.set(key, window.scrollY);
+    };
     go();
     if (newPage) main.current?.focus({ preventScroll: true });
     if (!section && top === 0) return;
     // A long page may not be at full height yet on the first frame.
     const frame = requestAnimationFrame(go);
     return () => cancelAnimationFrame(frame);
-  }, [pathname, hash, key, cameBack]);
+  }, [pathname, search, hash, key, cameBack]);
 
   return (
     <div className={`kit-root ${className}`} data-site={slug} style={style}>
