@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import { fold } from "../../kit/search";
+import { account } from "./account";
 import { layerById, type Product } from "./data";
 
 export interface Ask {
@@ -11,43 +12,31 @@ export interface Ask {
 export const AskContext = createContext<(ask: Ask) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
 
-/** What they typed, when it says more than the name of the item they picked. */
-export interface Want {
-  /** Whole sentences: theirs if they wrote one, ours only around a plain name. */
-  line: string;
-  /** What is still worth asking: everything, all but the price, whether this one fits, or nothing. */
-  then: "all" | "size" | "fit" | "nothing";
-}
-
-/** One item, with everything they asked carried along. `close` when it isn't quite what they asked for. */
-export function askProduct(p: Product, want?: Want, close = false): Ask {
-  const usual = p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?";
-  const then = {
-    all: close ? "Is this close, and what’s the price?" : usual,
-    size: close ? "Is this close?" : p.pack ? "Do you have it now?" : "What sizes does this come in, and how many to a case?",
-    fit: "Does this one fit, and what’s the price?",
-    nothing: "",
-  };
-  return {
-    title: `Ask about ${p.name}`,
-    about: [
-      ["Item", p.name],
-      ["Brand", p.brand],
-      ["Kind", layerById[p.layer].name],
-      ["Size", p.pack || "Ask for sizes"],
-    ],
-    question: want ? `${want.line} ${then[want.then]}`.trim() : usual,
-  };
-}
-
 /** The title for anything sent in their own words. */
 export const QUESTION = "Ask a question";
+/** Their text is the message. Nothing is put around it. */
+export const askThis = (typed: string, about: Ask["about"] = []): Ask => ({ title: QUESTION, about, question: typed });
 
-export function askPartner(name: string): Ask {
+/** One item, with whatever they typed to find it. Their text is the message as soon as the rows don't cover all of it. */
+export function askProduct(p: Product, typed = ""): Ask {
+  const kind = layerById[p.layer].name;
+  const { left, amount } = account(typed, [p.name, p.brand, kind], p.pack);
+  const about: Ask["about"] = [
+    ["Item", p.name],
+    ["Brand", p.brand],
+    ["Kind", kind],
+    ["Size", p.pack || "Ask for sizes"],
+  ];
+  if (left.length === 0 && amount) about.push(["Quantity", amount]);
+  const usual = p.pack ? "What’s the price, and do you have it now?" : "What sizes does this come in, how many to a case, and what’s the price?";
+  return { title: `Ask about ${p.name}`, about, question: left.length > 0 ? typed : usual };
+}
+
+export function askPartner(name: string, typed = ""): Ask {
   return {
     title: `Ask about ${name}`,
     about: [["Brand", name]],
-    question: `Which ${name} items do you carry, and what sizes do they come in?`,
+    question: account(typed, [name]).left.length > 0 ? typed : `Which ${name} items do you carry, and what sizes do they come in?`,
   };
 }
 
@@ -65,21 +54,13 @@ export const NEEDS: { label: Need; row: string; title: (maker: string) => string
   { label: "Parts", row: "Ask for parts", title: (m) => (m === ANOTHER ? "Ask about parts for another machine" : `Ask about ${m} parts`), question: "I can send a photo of the machine. The model is … and the part I need is … " },
 ];
 
-/** `said` is what they typed to get here, as a sentence. It asked for this `need` unless they've since picked another. */
-export function askMaker(maker: string, label: Need, said = "", same = true): Ask {
+/** `typed` is what they searched for to get here. */
+export function askMaker(maker: string, label: Need, typed = ""): Ask {
   const need = NEEDS.find((n) => n.label === label) ?? NEEDS[0]!;
   const other = maker === ANOTHER;
   const about: Ask["about"] = [["Maker", other ? "Not one of the six listed" : maker], ["Need", need.label]];
+  if (account(typed, [maker, need.label]).left.length > 0) return { title: other ? QUESTION : `Ask about ${maker}`, about, question: typed };
   let { question } = need;
   if (other) question = `The machine ${need.label === "Quote" ? "I need" : "I have"} is …. ${need.label === "Quote" ? "Can you get it, and what does it cost?" : question}`;
-  if (said) question = `${said} ${same ? afterwards(need.label, said) : need.question}`;
   return { title: need.title(maker), about, question };
-}
-
-/** What a technician or a quote still needs once they've said it in their own words. */
-export function afterwards(need: Need, said: string, make = "The model is … "): string {
-  const asked = said.endsWith("?");
-  if (need === "Quote") return asked ? make : `Can you get it, and what does it cost? ${make}`;
-  if (need === "Parts") return asked ? make : `Can you get it? ${make}`;
-  return asked || /\b(?:need|want|looking for) (?:some|any)?(?:one|body)\b/i.test(said) ? make : `Can you service it? ${make}`;
 }

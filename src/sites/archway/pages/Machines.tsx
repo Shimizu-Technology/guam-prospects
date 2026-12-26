@@ -3,7 +3,6 @@ import { useLocation, useSearchParams } from "react-router";
 import { MachineDrawing } from "../art/Machine";
 import { ANOTHER, askMaker, makerId, NEEDS, useAsk } from "../ask";
 import { BUSINESS, MACHINE_BRANDS } from "../data";
-import { isQuestion, typed } from "../words";
 
 /** The six makers, and a way to ask about anything else. */
 const ROWS = [...MACHINE_BRANDS.map((m) => ({ id: makerId(m), name: m, maker: m })), { id: "another", name: "Something else", maker: ANOTHER }];
@@ -14,8 +13,7 @@ export function MachinesPage() {
   // A search arrives with the maker, what they need and the words they typed.
   const [params] = useSearchParams();
   const found = ROWS.find((r) => `#${r.id}` === hash)?.id;
-  const words = params.get("for") ?? "";
-  const said = words && typed(words, isQuestion(words) ? "?" : ".");
+  const typed = params.get("for") ?? "";
   const asked = NEEDS.find((n) => n.label.toLowerCase() === params.get("need"))?.label ?? "Quote";
   const [label, setLabel] = useState(asked);
   const need = NEEDS.find((n) => n.label === label) ?? NEEDS[0]!;
@@ -59,7 +57,7 @@ export function MachinesPage() {
           <ul>
             {ROWS.map((r) => (
               <li key={r.id} id={r.id} data-found={r.id === found || undefined}>
-                <button type="button" onClick={() => ask(askMaker(r.maker, need.label, said, need.label === asked))}>
+                <button type="button" onClick={() => ask(askMaker(r.maker, need.label, !found || r.id === found ? typed : ""))}>
                   <strong>{r.name}</strong>
                   <em>{need.row}</em>
                 </button>

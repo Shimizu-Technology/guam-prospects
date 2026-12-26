@@ -340,6 +340,8 @@ export function Band({ id, label, on, lettered = true, open }: { id: BandId; lab
         </clipPath>
       )}
       <Art clip={clip} />
+      {/* Pulled out, it still answers where it was: a second click in the same place puts it back. */}
+      {open && <path d={layer ? face(layer.y0, layer.y1) : outline(id)} transform="translate(-31.2 0)" className="tbs-was" fill="transparent" />}
       {lettered && id === "machines" && (
         <text x={240} y={501} textAnchor="middle" className="tbs-letter" fill={on} fontSize={28}>
           {label}

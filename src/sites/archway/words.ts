@@ -53,7 +53,8 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/\bice(?:d)? ?coffees?\b/g, "iced coffee"],
   [/\bice ?(?:maker|machine)(s?)\b/g, "icemachine$1"],
   // Diet words come before "sugar free", which is a kind of syrup.
-  [/\bno added sugar\b|\b(?:un|non ?)sweetened\b|\bno sugar added\b/g, "noaddedsugar"],
+  [/\bno added sugar\b|\bno sugar added\b/g, "noaddedsugar"],
+  [/\b(?:un|non ?)sweetened\b/g, "unsweetened"],
   [/\b(?:gluten ?free|no gluten|celiac|gf)\b/g, "glutenfree"],
   [/\b(?:dairy ?free|non ?dairy|no dairy|milk free)\b/g, "dairyfree"],
   [/\b(?:lactose ?free|lactose intolerant|no lactose)\b/g, "lactosefree"],
@@ -64,7 +65,9 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/\blow ?(fat|carb|calorie|sugar)s?\b/g, "low$1"],
   [/\bplant ?based\b/g, "plantbased"],
   [/\b(?:non ?gmo|gmo free)\b/g, "nongmo"],
-  [/\b(?:sugar ?free|no sugar|sugarless|diet|skinny|without sugar)\b/g, "sugarfree"],
+  // What they can't have, not a kind of syrup.
+  [/\b(?:no sugar|sugarless|diet|skinny|without (?:any )?sugar)\b/g, "lesssugar"],
+  [/\bsugar ?free\b/g, "sugarfree"],
   [/\bzero sugar\b/g, "zerosugar"],
   [/\bwhite mocha\b/g, "white chocolate"],
   [/\bfilter coffee\b/g, "filtro"],
@@ -114,8 +117,6 @@ export const unit = (word: string) => UNITS.find(([is]) => is.test(word))?.[1];
 
 const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", ten: "10", twelve: "12", twenty: "20", fifty: "50", dozen: "12" };
 const VESSEL = "cases?|boxe?s?|bags?|bottles?|jugs?|jars?|cartons?|pouch(?:es)?|tubs?|cans?|sacks?|sleeves?|packs?|units?";
-/** They've said how many, or in what. */
-export const AMOUNT = new RegExp(`\\b(?:${VESSEL}|dozen|half|two|three|four|five|six|ten|twelve|twenty|fifty)\\b`, "i");
 /** "2 cases of taro" is taro. How many they want isn't what it is, though the message keeps it. */
 const QUANTITY = new RegExp(`\\b(?:\\d+|a|an|another|some)(?: more)? (?:${VESSEL}) (?:of )?(?=[a-z]|\\d+pct)(?!per\\b|each\\b|a case|of\\b)`, "g");
 
@@ -140,6 +141,8 @@ export function tidy(text: string): string[] {
     .replace(/\b[a-z]+\b/g, (word) => NUMBERS[word] ?? word)
     .replace(/\bhalf (?=gal|pound|lb)/g, "0p5")
     .replace(QUANTITY, "")
+    // "earl grey 2 boxes", "super crema x3".
+    .replace(/([a-z]) (?:\d+ (?:cases|boxes|bags|bottles|jugs|jars|cartons|pouches|cans|units)|x ?\d+|\d+ ?x)$/, "$1")
     .replace(/\b(?:box|case|pack|bag)(?:es|s)? of (\d+)\b/g, (all, n: string) => `${all.startsWith("box") ? "box " : all.startsWith("case") ? "case " : ""}${n}ct`)
     .replace(/\b(\d+) (jars? |bags? |bottles? )?(?:per|a|to a) (case|box)\b/g, "$1ct $2$3")
     .replace(/(\d) ?([a-z]+)\b/g, (all, n: string, word: string) => (unit(word) ? `${n}${unit(word)}` : all))
@@ -190,33 +193,6 @@ export const SAME: Record<string, string> = {
 /** The closest of these to a misspelled word, best first. */
 export const closest = (list: string[], word: string) => searchItems(list, word, (t) => t);
 
-const NAMES = [
-  ...new Set(PRODUCTS.map((p) => p.brand.replace(/ Tea$/, ""))),
-  ...PARTNERS,
-  ...MACHINE_BRANDS,
-  ..."Saipan|Tinian|Rota|Palau|Koror|CNMI|FSM|Micronesia|Chuuk|Pohnpei|Yap|Kosrae|Guam|Hawaii|Kona|Jamaican|Ethiopian|Ethiopia|Guatemalan|Guatemala|Sumatra|Brazilian|Brazil|Kenya|Darjeeling|Turkish|Vietnamese|Irish|Dutch|Colombian|Belgian|Japanese|English|Thai|French|Italian|Earl Grey|Assam|Vitamix|Blendtec|Bunn|La Marzocco|Marzocco|Nuova Simonelli|Simonelli|Mahlkonig|Hoshizaki|Breville|Keurig|Nespresso|Monin|DaVinci|Ghirardelli|Starbucks|Hershey|Oatly|Splenda|Friday|Monday|Tuesday|Wednesday|Thursday|Saturday|Sunday|Tamuning|Dededo|Yigo|Mangilao|Barrigada|Tumon|Hagåtña|Harmon|Philippines|Japan|Korea|Monster|Red Bull".split("|"),
-].map((name) => [new RegExp(`\\b${name.replace(/\./g, "\\.?").replace("&", "(?:&|and)").replace(/ /g, "\\s?")}\\b`, "gi"), name] as const);
-
-/** What they typed, written the way it sits in the middle of a sentence. */
-export function say(text: string): string {
-  let out = text.trim();
-  if (/^\p{Lu}[^\p{Lu}]*$/u.test(out) || (out.length > 4 && out === out.toUpperCase())) out = out.toLowerCase();
-  return named(out).replace(/\b(?:c?app?uc+h?in+o|cap+uc+ino)(s?)\b/gi, "cappuccino$1");
-}
-
-/** Names in their own capitals; everything else as it was typed. */
-function named(text: string): string {
-  let out = text;
-  for (const [from, to] of NAMES) out = out.replace(from, to);
-  return out.replace(/\bk[- ]?cups?\b/gi, "K-Cups").replace(/\bi\b/g, "I");
-}
-
-/** Their own words, unchanged but for the capital and the full stop. */
-export function typed(text: string, end: "?" | "." | ":" = "."): string {
-  const out = named(text.trim()).replace(/[\s?.!,;:]+$/, "");
-  return `${out.charAt(0).toUpperCase()}${out.slice(1)}${end}`;
-}
-
 const OPENERS: RegExp[] = [
   /^(?:hi|hello|hey|hafa adai|håfa adai|good (?:morning|afternoon))\b[\s,!.]*/iu,
   /^(?:please|also|ok|so|um)\b[\s,]*/i,
@@ -231,7 +207,8 @@ const OPENERS: RegExp[] = [
 const CLOSERS = /[\s,]+(?:please|thanks|thank you|pls)$/i;
 const TIMES = /[\s,]+(?:in stock|available|for sale|by (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow|this week|next week|asap)$/i;
 
-function strip(text: string, times: boolean): string {
+/** The thing itself: no "do you have", no "please", no question mark. Only for finding it; the message keeps every word. */
+export function thing(text: string, times = true): string {
   let out = text.trim();
   for (let before = ""; before !== out; ) {
     before = out;
@@ -244,34 +221,3 @@ function strip(text: string, times: boolean): string {
   }
   return out;
 }
-
-/** The thing itself: no "do you have", no "please", no question mark. */
-export const thing = (text: string) => strip(text, true);
-/** The same, keeping "by Friday" and "in stock". */
-export const allOfIt = (text: string) => strip(text, false);
-
-/** "matcha price" and "how much does taro cost" are about matcha and taro. */
-export const withoutPrice = (text: string) =>
-  thing(
-    thing(text)
-      .replace(/(^|\s)(?:prices?|pricing|costs?)(?=\s|[?!.,]|$)/gi, "$1")
-      .replace(/^\s*(?:for|of|on)\s/i, "")
-      .replace(/\s+/g, " ")
-      .replace(/\s(?:for|of|on)\s*$/i, ""),
-  );
-
-const ASKS = /^(?:what(?:['’]?s)?|which|where(?:['’]?s)?|when|who(?:['’]?s)?|why|how(?:['’]?s)?|is|are|am|could|do|does|did|will|would|should|may|have (?:you|they)|has|can(?! (?:openers?|sealers?|coolers?|lids?|liners?)\b)|any ?(?:one|body)|got)\b/i;
-/** A whole question. It is sent as they wrote it, never put inside one of ours. */
-export const isQuestion = (text: string) => {
-  const said = text.trim().replace(/^(?:hi|hello|hey|h[aå]fa adai|good (?:morning|afternoon)|please|so|ok)\b[\s,!.]*/iu, "");
-  const count = said.split(/\s+/).length;
-  return count > 2 && (ASKS.test(said) || /\?$/.test(said));
-};
-export const capital = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-
-const PLURAL_OK = /(?:ss|us|is|vitamix)$/i;
-export const isPlural = (text: string) => /s$/i.test(text) && !PLURAL_OK.test(text);
-
-/** "Do you carry energy drink?" wants an s. */
-export const asSome = (text: string) =>
-  text.replace(/\b(drink|cup|lid|straw|filter|mug|plate|bowl|spoon|fork|napkin|tumbler|jacket|sleeve|container|pod|capsule|stirrer|pitcher|shaker|scoop|tamper|pump|thermometer|apron|tray|holder|carrier|sealer|cooler|bag|cookie|sweetener)$/i, "$1s");

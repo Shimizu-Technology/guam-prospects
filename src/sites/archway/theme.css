@@ -338,6 +338,9 @@ html:has([data-site="archway"] .tbs-drink) {
     display: none;
     pointer-events: none;
   }
+  .tbs-was {
+    display: none;
+  }
   .tbs-band-button:focus-visible .tbs-ring {
     display: inline;
   }
@@ -1597,7 +1600,7 @@ html:has([data-site="archway"] .tbs-drink) {
       display: grid;
       --drink: clamp(330px, 46vw, 420px);
       --between: clamp(40px, 6vw, 72px);
-      --drink-top: 98px;
+      --drink-top: 108px;
       --panel: calc(100vw - 2 * var(--side) - var(--drink) - var(--between));
       grid-template-columns: var(--drink) minmax(0, 1fr);
       column-gap: var(--between);
@@ -1640,16 +1643,14 @@ html:has([data-site="archway"] .tbs-drink) {
       .tbs-band-button {
         position: relative;
         z-index: inherit;
+        transform: translateY(var(--y));
         transition: transform 460ms var(--swift);
       }
-      &[data-state="above"] .tbs-band-button {
-        transform: translateY(-26px);
-      }
-      &[data-state="below"] .tbs-band-button {
-        transform: translateY(26px);
-      }
       &[data-state="open"] .tbs-band-button {
-        transform: translateX(26px);
+        transform: translate(6.5%, var(--y));
+      }
+      .tbs-was {
+        display: inline;
       }
     }
     .tbs-detail {
@@ -1800,7 +1801,7 @@ html:has([data-site="archway"] .tbs-drink) {
       --drink: clamp(300px, min(33vw, 49svh), 500px);
       --between: clamp(28px, 3.6vw, 64px);
       /* Room for the straw, which grows with the drink. */
-      --drink-top: calc(var(--drink) * 0.167 + 6px);
+      --drink-top: calc(var(--drink) * 0.167 + 16px);
       --panel: calc((min(100vw, 1440px) - 2 * var(--side) - var(--drink) - 2 * var(--between)) / 2);
       grid-template-columns: minmax(0, 1fr) var(--drink) minmax(0, 1fr);
       grid-template-rows: auto 1fr;

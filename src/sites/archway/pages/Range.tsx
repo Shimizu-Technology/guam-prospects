@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { Link, useSearchParams } from "react-router";
-import { askPartner, askProduct, QUESTION, useAsk, type Ask, type Want } from "../ask";
+import { askPartner, askProduct, useAsk } from "../ask";
 import { Pack } from "../art/Packs";
 import { countIn, LAYERS, PARTNERS, product, PRODUCTS, type Layer, type Product } from "../data";
 import { DrinkFilter } from "../Drink";
@@ -15,17 +15,12 @@ const subscribe = (change: () => void) => {
 };
 const isRoomy = () => window.matchMedia(ROOMY).matches;
 
-/** `want` is their own search, when it says more than the item's name; `close` when this isn't quite it. */
-interface Wanted {
-  want?: Want;
-  close?: boolean;
-}
-
-function Row({ p, branded, want, close }: { p: Product; branded?: boolean } & Wanted) {
+/** `q` is what they typed, for the message. */
+function Row({ p, branded, q = "" }: { p: Product; branded?: boolean; q?: string }) {
   const ask = useAsk();
   return (
     <li>
-      <button type="button" className="tbs-row" onClick={() => ask(askProduct(p, want, close))}>
+      <button type="button" className="tbs-row" onClick={() => ask(askProduct(p, q))}>
         <span className="tbs-row-name">{p.name}</span>
         <span className="tbs-row-pack">
           {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}
@@ -40,7 +35,7 @@ function Row({ p, branded, want, close }: { p: Product; branded?: boolean } & Wa
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
-function LayerList({ layer, items, want, top, onAll }: { layer: Layer; items: Product[]; want?: Want; top?: Product; onAll?: () => void }) {
+function LayerList({ layer, items, q, top, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
   // The group with the item they named comes first.
   const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
@@ -72,7 +67,7 @@ function LayerList({ layer, items, want, top, onAll }: { layer: Layer; items: Pr
             {items
               .filter((p) => p.group === g)
               .map((p) => (
-                <Row key={p.id} p={p} want={want} />
+                <Row key={p.id} p={p} q={q} />
               ))}
           </ul>
         </div>
@@ -82,7 +77,7 @@ function LayerList({ layer, items, want, top, onAll }: { layer: Layer; items: Pr
 }
 
 /** Close to what they asked for, but not it: under its own heading, and never in the count. */
-function Related({ items, want, as }: { items: Product[]; want?: Want; as: Found["relatedAs"] }) {
+function Related({ items, q, as }: { items: Product[]; q: string; as: Found["relatedAs"] }) {
   return (
     <section className="tbs-related" aria-labelledby="list-related">
       <h2 id="list-related">{as?.title ?? "Related"}</h2>
@@ -90,16 +85,13 @@ function Related({ items, want, as }: { items: Product[]; want?: Want; as: Found
       <div className="tbs-group">
         <ul>
           {items.map((p) => (
-            <Row key={p.id} p={p} branded want={want} close />
+            <Row key={p.id} p={p} branded q={q} />
           ))}
         </ul>
       </div>
     </section>
   );
 }
-
-/** Their own sentence goes in as it is; anything else is about a thing. */
-const label = (ask: Ask) => (ask.title === QUESTION ? "Ask this question" : ask.title);
 
 /** Where to go for something the business sells or services but doesn't list item by item. */
 function Leads({ leads }: { leads: Lead[] }) {
@@ -151,7 +143,7 @@ export function RangePage() {
     if (id !== (layer?.id ?? "")) go({ layer: id }, false);
   };
 
-  const { items, related, leads, note, heading, ask: about, first, top, want, relatedAs, unread, unlisted } = useMemo(() => find(q), [q]);
+  const { items, related, leads, note, heading, ask: about, first, top, relatedAs, unread, unlisted } = useMemo(() => find(q), [q]);
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -179,10 +171,13 @@ export function RangePage() {
     if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "instant" });
   }, [layer]);
 
-  let count = found.length === 1 ? "1 item" : `${found.length} items`;
+  // The count and the closest say how the search went, never what an item is.
+  const things = q ? ["match", "matches"] : ["item", "items"];
+  let count = `${found.length} ${things[found.length === 1 ? 0 : 1]}`;
   if (layer) count += ` in ${layer.name.toLowerCase()}`;
   if (q) count += ` for “${q}”`;
-  if (items.length === 0) count = nowhere ? (heading ?? `No exact match for “${q}”.`) : unlisted ? `No exact match for “${q}”. Ask us:` : `Here’s where to go for “${q}”:`;
+  const none = heading ?? (related.length > 0 ? `Closest matches for “${q}”` : "We couldn’t match that wording. Ask us.");
+  if (items.length === 0) count = nowhere || unlisted ? none : `Here’s where to go for “${q}”:`;
 
   return (
     <div className="tbs-range">
@@ -239,7 +234,7 @@ export function RangePage() {
               <div className="tbs-instead">
                 <p>{note}</p>
                 <button type="button" className="tbs-inline" onClick={() => ask(about)}>
-                  {label(about)}
+                  Ask us about this
                 </button>
               </div>
             )}
@@ -251,7 +246,7 @@ export function RangePage() {
             {found.length === 0 && items.length > 0 && (
               <div className="tbs-empty">
                 <h2>
-                  No “{q}” in {layer?.name.toLowerCase()}.
+                  No matches in {layer?.name.toLowerCase()}.
                 </h2>
                 <p>
                   There {items.length === 1 ? "is 1 match" : `are ${items.length} matches`} in the other layers.
@@ -263,7 +258,7 @@ export function RangePage() {
             )}
             {nowhere && (
               <div className="tbs-empty">
-                <h2>{heading ?? `No exact match for “${q}”.`}</h2>
+                <h2>{none}</h2>
                 {unread ? (
                   <>
                     <p>Try a word or a size, like matcha or 5 lb.</p>
@@ -273,10 +268,10 @@ export function RangePage() {
                   </>
                 ) : (
                   <>
-                    {!heading && <p>{note ?? "Ask us about it."}</p>}
+                    {note && <p>{note}</p>}
                     {about && (
                       <button type="button" className="tbs-button" onClick={() => ask(about)}>
-                        {label(about)}
+                        Ask us about this
                       </button>
                     )}
                   </>
@@ -286,10 +281,10 @@ export function RangePage() {
 
             {layers.map((l) => {
               const inLayer = found.filter((p) => p.layer === l.id);
-              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} want={want} top={top} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+              return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
             })}
 
-            {close.length > 0 && <Related items={close} want={want} as={relatedAs} />}
+            {close.length > 0 && <Related items={close} q={q} as={relatedAs} />}
 
             {!q && !layer && (
               <aside className="tbs-more">

@@ -19,6 +19,18 @@ function overlap(i: number): string {
   return here && above ? pct(VIEW[here].top - VIEW[above].bottom) : "0";
 }
 
+/** On wide screens the drink comes apart inside this much room, in pixels above and below where it stands shut. */
+const ROOM = { up: 36, down: 52 };
+
+/** Where one layer sits when layer `at` is held at `y`: the rest move off it, and never past the room there is. */
+function place(i: number, at: number, y: number): number {
+  if (at < 0 || i === at) return y;
+  return Math.round(i < at ? y - (y + ROOM.up) * 0.66 : y + (ROOM.down - y) * 0.52);
+}
+
+/** Space added over the drink on a phone, by history entry, so Back finds the page the height it was. */
+const spaces = new Map<string, number>();
+
 const SHUT = "none";
 const WIDE = "(min-width: 768px)";
 
@@ -180,6 +192,9 @@ export function Drink() {
   // Wide screens start with coffee pulled out, so a closed cup has to say so.
   const open = picked ?? (wide && params.get("layer") !== SHUT ? "coffee" : null);
   const at = open ? ORDER.indexOf(open) : -1;
+  // The picked layer stays under the pointer, wherever the last pick had left it. The others move.
+  const [stand, setStand] = useState({ at, y: 0 });
+  if (stand.at !== at) setStand({ at, y: at < 0 ? stand.y : place(at, stand.at, stand.y) });
 
   function pick(id: BandId, button: HTMLElement) {
     tapped.current = { button, top: button.getBoundingClientRect().top };
@@ -217,17 +232,23 @@ export function Drink() {
     const before = last.current;
     tapped.current = null;
     last.current = { key, open };
-    if (!drink || before.open === open) return;
+    if (!drink) return;
+    const space = spaces.get(key);
+    if (!wide && !held && space) drink.style.paddingTop = `${space}px`;
+    if (before.open === open) return;
     if (!wide) {
       // Settle at full height now, so Back can return to the right place on the page.
       drink.dataset.swap = "";
-      drink.style.paddingTop = "";
+      if (held || !space) drink.style.paddingTop = "";
       const moved = () => (held?.button ?? drink).getBoundingClientRect().top - (held?.top ?? 0);
       const by = moved();
       if (held && Math.abs(by) > 1) window.scrollBy({ top: by, behavior: "instant" });
       // The page can't scroll above its top, so there the lid comes down to the layer instead.
       const short = held ? -moved() : 0;
-      if (short > 1) drink.style.paddingTop = `${short}px`;
+      if (short > 1) {
+        drink.style.paddingTop = `${short}px`;
+        spaces.set(key, short);
+      }
       delete drink.dataset.swap;
     }
     // Back and Forward leave focus on the layer they changed.
@@ -241,6 +262,7 @@ export function Drink() {
       const space = parseFloat(root.current?.style.paddingTop || "0");
       if (!root.current || space === 0 || window.scrollY < space) return;
       root.current.style.paddingTop = "";
+      spaces.delete(window.history.state?.key ?? "default");
       window.scrollBy({ top: -space, behavior: "instant" });
     };
     const later = () => {
@@ -293,7 +315,7 @@ export function Drink() {
             className="tbs-band"
             data-band={id}
             data-state={at < 0 ? "still" : isOpen ? "open" : i < at ? "above" : "below"}
-            style={{ marginTop: overlap(i), zIndex: ORDER.length - i, "--layer": color } as CSSProperties}
+            style={{ marginTop: overlap(i), zIndex: ORDER.length - i, "--layer": color, "--y": `${place(i, stand.at, stand.y)}px` } as CSSProperties}
           >
             <button
               type="button"
