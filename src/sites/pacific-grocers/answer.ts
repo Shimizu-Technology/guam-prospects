@@ -1,9 +1,9 @@
-import { dietRequest } from "../../kit/diet.ts";
+import { dietRequest, saysNo } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
 import { fold } from "../../kit/search.ts";
 import { agrees, takeAmounts, TAKEN, type Amount } from "./amounts.ts";
 import { formatList, PUBLISHED_ITEMS, type PublishedItem } from "./data.ts";
-import { asksClaim, asksContents, FILLER, FILLER_PHRASES, isBusiness, isContext, NEGATIONS, NEUTRAL, publishedFor, QUESTION, TOPIC_WORDS, type Said } from "./words.ts";
+import { asksClaim, asksContents, FILLER, FILLER_PHRASES, isBusiness, isContext, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, TOPIC_WORDS, type Said } from "./words.ts";
 
 /**
  * Reads a request the way a clerk would: each word belongs to an item we've featured, is an amount, is
@@ -86,10 +86,50 @@ function pulledApart(word: string): string[] | undefined {
   return undefined;
 }
 
-/** "leave out beef stew", "keep the treet out", "Armour-free": where in the line the thing they rule out stands. */
-function ruledOut(line: string): [from: number, to: number][] {
+/** "leave out beef stew", "keep the treet out", "Armour-free": where in the line the thing they rule out stands, and all of what says so. */
+function ruledOut(line: string): { thing: [from: number, to: number]; all: [from: number, to: number] }[] {
   const ways = [/\b(?:leave|leaving|keep|keeping|take|taking|cut|cutting)\s+(?:out|off)\s+([^,;.\n]+)/dgi, /\b(?:leave|leaving|keep|keeping)\s+(?!out\b|off\b)([^,;.\n]{2,60}?)\s+(?:out|off)\b/dgi, /([\p{L}]+)-free\b/dgiu];
-  return ways.flatMap((way) => [...line.matchAll(way)].flatMap((found) => (found.indices?.[1] ? [found.indices[1] as [number, number]] : [])));
+  return ways.flatMap((way) => [...line.matchAll(way)].flatMap((found) => (found.indices?.[1] ? [{ thing: found.indices[1] as [number, number], all: found.indices[0] as [number, number] }] : [])));
+}
+/** "No treet left", "we don't have any stew left": the shelf's empty, and they want it back. */
+const RUN_OUT = /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b(?=[^,;.\n]{1,40}\bleft\b(?! (?:off|out)\b))/gi;
+/** "Treet is out", with nothing else said. After a comma it could mean leave it out. */
+const IS_OUT = /^([^,;.\n]+\b(?:is|are|all)) out[.!\s]*$/i;
+/** Ways to pass on something that have no "no" in them. */
+const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|list|menu|order))|(?:steer|stay|keep)(?:ing)? (?:clear|away)|pass(?:ing)? on|(?:i['’]?m|we['’]?re|am|are) (?:so )?(?:over|done with|sick of|tired of)|had enough|scratch|scrap|cancel|drop the|lose the|forget (?:about )?the|quit (?:the|sending)|stop (?:the|sending)|get rid of|can live without)\b/i;
+/**
+ * "Armour, zero interest in stew": a group, then one of its own, with words between them we can't place. They may want
+ * that one or be ruling it out, and no list of phrases covers every way to say so.
+ */
+function oneOfThose(tokens: Token[], named: Named[]): boolean {
+  if (!tokens.some((t) => t.role === "unknown" || (t.role === "context" && !singlesOut(t.words[0], t.typed)))) return false;
+  const loose = tokens.filter((t, i) => t.role === "known" && !named.some((run) => i >= run.from && i <= run.to));
+  // "Canned meats, forget the treet". Not "does the watermelon have real juice".
+  const kind = tokens.findIndex((t) => t === loose[0]) < Math.min(...named.map((run) => run.from)) ? itemsFor(new Set(loose.flatMap((t) => t.words))) : [];
+  const groups = [...named.map((run) => run.items), kind].filter((items) => items.length > 1);
+  const parts = [...named.map((run) => run.items), ...loose.map((t) => PUBLISHED_ITEMS.filter((item) => fold(item.name).split(" ").includes(t.words[0] ?? "")))];
+  return groups.some((group) => parts.some((part) => part.length > 0 && part.length < group.length && part.every((item) => group.includes(item))));
+}
+/** "Treet 5, stew 0": none of those. */
+const NONE = /(?:^|[\s=:(x])0(?=$|[\s,;)]|cs\b|cases?\b)/i;
+/** "Is delivery free" is about the price. */
+const FREE_DELIVERY = /\b(deliver\w*(?:\s+\S+){0,2}?)\s+free\b(?!\s+(?:of|from)\b)/gi;
+/**
+ * True when they say "no" to something and we can't name every bit of it. Each "no" we did read, with one of our own words
+ * after it and nothing strange, is taken out first. If the kit still hears a "no" in what's left, nothing goes on the shelf.
+ */
+function unreadNo(line: string, tokens: Token[]): boolean {
+  let left = line;
+  const drop = (from: number, to: number) => (left = left.slice(0, from) + " ".repeat(to - from) + left.slice(to));
+  const named = (refused: Token[]) => refused.some((t) => t.role === "known") && !refused.some((t) => t.role === "unknown");
+  for (const { thing, all } of ruledOut(line)) if (named(tokens.filter((t) => t.start >= thing[0] && t.end <= thing[1]))) drop(...all);
+  for (const [i, token] of tokens.entries()) {
+    if (token.refused || !(NEGATIONS.has(token.words[0] ?? "") || token.words[0] === "but")) continue;
+    let to = i + 1;
+    while (tokens[to]?.refused || (tokens[to]?.role === "break" && tokens[to + 1]?.refused)) to++;
+    if (named(tokens.slice(i + 1, to))) drop(token.start, tokens[to - 1]?.end ?? token.end);
+  }
+  return PASSING.test(left) || NONE.test(left) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, "").replace(IS_OUT, "$1"), PRINTED);
 }
 
 const JOINS = /^(?:and|or|nor|plus|[&+/])$/i;
@@ -152,11 +192,12 @@ function tokensOf(line: string): Token[] {
   // "not sure if you have treet" and "no. 10 can" rule nothing out.
   let refusing = false;
   const out = ruledOut(line);
+  const empty = new Set([...line.matchAll(RUN_OUT)].map((found) => found.index));
   for (const [i, token] of tokens.entries()) {
-    if (out.some(([from, to]) => token.start >= from && token.end <= to)) token.refused = true;
+    if (out.some(({ thing: [from, to] }) => token.start >= from && token.end <= to)) token.refused = true;
     const [word = ""] = token.words;
     const but = word === "but" && /^(?:any|every)(?:thing)?$|^all$/.test(tokens[i - 1]?.words[0] ?? "");
-    if (but || (NEGATIONS.has(word) && !token.typed.endsWith("."))) refusing = true;
+    if (but || (NEGATIONS.has(word) && !token.typed.endsWith(".") && !empty.has(token.start))) refusing = true;
     else if (token.role === "break" ? !JOINS.test(token.typed) : token.role === "context" || word === "have" || word === "has" || word === "got") refusing = false;
     else if (refusing) token.refused = true;
   }
@@ -341,12 +382,20 @@ export function requestIn(raw: string): Request {
   latest = { typed, named, says: tokens.some((t) => t.role !== "filler" && t.role !== "break"), whole, tokens };
   return latest;
 }
+/** They ruled something out, whether or not we could read what. */
+export function rulesOut(typed: string): boolean {
+  const { tokens, named } = requestIn(typed);
+  const diet = dietRequest(typed, { names: PRINTED, isFood: (word) => FRUIT.has(word) });
+  return (diet !== null && diet.kind !== "contents") || asksClaim(typed) || tokens.some((t) => t.refused) || unreadNo(typed, tokens) || oneOfThose(tokens, named);
+}
 /** It's about hours, delivery, an address or the like, so an offer to ask the price would miss the point. */
 export const isAside = (answer: Answer) => (answer.kind === "question" ? answer.aside : answer.kind === "closest" && answer.said !== null && answer.said !== CANT_TELL);
 export const isQuestion = (typed: string) => QUESTION.test(typed) || /\?\s*$/.test(typed);
 
 const CANT_TELL: Said = { lead: "We can’t tell from here. Ask us.", more: "" };
 const FRUIT = new Set("mango watermelon strawberry lemon lemonade grape cherry fruit".split(" "));
+/** "No watermellon" is read as a food to avoid, as "no watermelon" is: another item could have it inside. */
+const refusedFood = (token: Token) => token.refused === true && token.slipped === true && token.words.some((word) => FRUIT.has(word) || ["beef", "chicken", "pork"].includes(word));
 const PRINTED = [...BRANDS, ...PUBLISHED_ITEMS.flatMap((item) => [item.name, item.short])];
 
 /** `rested`: they've stopped for a good while, or pressed the button, so what's there is all of it. */
@@ -365,10 +414,13 @@ export function answerTo(typed: string, rested = false): Answer {
     if (named.length === 0 && last.role === "known" && HANGING.has(last.words[0] ?? "") && tokens.every((t) => t.role === "known" || t.role === "filler")) return unfinished();
   }
 
+  // The last check: any "no" we can't read, and nothing is shown at all.
+  const unread = unreadNo(typed, tokens) || oneOfThose(tokens, named);
   /** Something in it is still wanted, besides what they rule out. */
   const wants = tokens.some((t) => !t.refused && (t.role === "known" || t.role === "unknown"));
   const diet = dietRequest(typed, { names: PRINTED, isFood: (word) => FRUIT.has(word) });
-  if ((diet && diet.kind !== "contents") || asksClaim(typed)) return { kind: "question", said: CANT_TELL, aside: !wants };
+  if ((diet && diet.kind !== "contents") || asksClaim(typed) || tokens.some(refusedFood)) return { kind: "question", said: CANT_TELL, aside: !wants };
+  if (unread && named.length > 0) return { kind: "question", said: CANT_TELL, aside: !wants };
   const unprinted = diet !== null || asksContents(typed);
   // "Does it contain peanuts" is about one item. It's never answered with four, or with the food itself.
   if (unprinted) named = named.filter((run) => run.items.length <= 2 && !run.items.some((item) => diet?.foods.some((food) => fold(item.name).split(" ").includes(food))));
@@ -381,12 +433,12 @@ export function answerTo(typed: string, rested = false): Answer {
     if (said) return { kind: "question", said, aside: !unprinted };
     // Nothing but a size: "6-pack", "20 fl oz".
     const [size, ...more] = tokens.flatMap((t) => t.amount ?? []);
-    const sized = size && size.kind !== "count" && more.length === 0 && tokens.every((t) => t.role === "amount" || t.role === "filler" || t.role === "neutral") ? PUBLISHED_ITEMS.filter((item) => agrees(item, size)) : [];
+    const sized = !unread && size && size.kind !== "count" && more.length === 0 && tokens.every((t) => t.role === "amount" || t.role === "filler" || t.role === "neutral") ? PUBLISHED_ITEMS.filter((item) => agrees(item, size)) : [];
     if (sized.length > 0) return sized.length > 1 ? { kind: "many", items: sized, asks: 1, also: [] } : { kind: "found", items: sized };
     if (!wants && tokens.some((t) => t.refused)) return { kind: "question", said: CANT_TELL, aside: true };
     const strange = tokens.some((t) => t.role === "unknown" || (t.role === "known" && !t.refused));
     const aside = isBusiness(words, typed, strange);
-    return { kind: "question", said: aside ? NO_ANSWER : NOT_SHOWN, aside };
+    return { kind: "question", said: aside ? NO_ANSWER : unread ? CANT_TELL : NOT_SHOWN, aside };
   }
 
   // With one thing named, a size picks among its items: "arizona 20 oz" is three of the four.

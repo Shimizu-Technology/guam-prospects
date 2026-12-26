@@ -71,6 +71,9 @@ export const asksContents = (typed: string) => /\b(?:ingredients?|nutrition\w*|c
 export const asksClaim = (typed: string) =>
   new RegExp(`\\b(?:organic|unsweetened|sugarless|unsalted|decaf\\w*|low[ -]cal|lower|diet(?! (?:coke|pepsi|sprite|dr|7|mountain|soda|cola|root)))\\b|\\b(?:${HELD_BACK})[ -]?free\\b|\\b(?:no|not|low|less|zero|0|without|reduced|non|light)[ -](?:any |added |in |much )*(?:${HELD_BACK})\\b`, "i").test(typed);
 export const isContext = (word: string) => SENTENCE.has(word) || PACKING.has(word) || NEGATIONS.has(word) || TIME.has(word) || LABEL.has(word) || isPlace(word);
+/** Beside a brand and one of its items ("Arizona, just the mango by Friday"), these don't turn that one away. */
+const ONLY = list("just only also too especially mostly mainly like such as including include includes for to at on by my our this that these those here what which whats how much many is it be deliver delivers delivery delivered price prices pricing cost costs quote thats first second both all every another different if send bring");
+export const singlesOut = (word: string | undefined, typed: string) => (word ? ONLY.has(word) || TIME.has(word) || isPlace(word) || PACKING.has(word) || /^x?\d|^x$/.test(word) : /^[$@%#"'“”‘’]+$/.test(typed));
 export const NEGATIONS = list("no not without except minus dont excluding exclude wo avoid avoiding omit omitting skip nothing never");
 export const QUESTION = /^(?:(?:hi|hello|hey|yo|hafa adai|h[aå]fa adai|good (?:morning|afternoon|evening))\b[\s,!.]*)*(?:do|does|did|can|could|would|will|is|are|have|has|how|hows|what|whats|what['’]s|when|where|wheres|where['’]s|which|who|why)\b/i;
 

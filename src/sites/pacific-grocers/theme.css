@@ -571,6 +571,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
+    /* The lower can stands behind the upper one, and never behind the shelf. */
+    isolation: isolate;
     & .pg-solo + .pg-solo {
       margin-top: calc(-2.05 * var(--cm));
       z-index: -1;
@@ -1905,6 +1907,18 @@
     }
     & .pg-tag .pg-btn {
       min-height: 46px;
+    }
+  }
+  @media (min-width: 700px) and (max-width: 899px) {
+    & .pg-office .pg-office-phone {
+      font-size: min(2.5rem, 4.9vw);
+    }
+    & .pg-office dl > div {
+      grid-template-columns: 6.4rem 1fr;
+      font-size: 1rem;
+    }
+    & .pg-office dd a[href^="mailto"] {
+      font-size: clamp(0.8125rem, 1.9vw, 1rem);
     }
   }
   @media (max-width: 359px) {

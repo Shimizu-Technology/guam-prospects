@@ -4,7 +4,7 @@ import { Art } from "./Art";
 import { Answered, kept, WritingLine } from "./Tag";
 import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
-import { alsoSaid, answerTo, AS_TYPED, askLabel, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
+import { alsoSaid, answerTo, AS_TYPED, askLabel, rulesOut, spokenFor, stillTrue, wordsFor, type Answer } from "./answer";
 import { BRAND_GROUPS, type PublishedItem } from "./data";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -90,8 +90,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const last = useMemo(() => answerTo(heard, heard === given.trim() || (rested && heard === wanted)), [heard, wanted, rested, given]);
   // The moment the words change, what's showing goes unless it still answers them.
   const answer = useMemo(() => (heard === wanted ? last : (stillTrue(last, wanted) ?? WAITING)), [last, heard, wanted]);
-  const results = "items" in answer ? answer.items : answer.kind === "writing" ? answer.likely : [];
   const searching = wanted !== "";
+  // "No beef stew", then Armour: the line stays with the brand, so what they ruled out never comes back.
+  const holding = searching && rulesOut(wanted);
+  const listed = "items" in answer ? answer.items : answer.kind === "writing" ? answer.likely : [];
+  const results = holding && brand !== "All" ? listed.filter((item) => item.brand === brand) : listed;
   // With nothing to stand on the shelf, their own words and the way to ask do.
   const nothing = searching && results.length === 0;
 
@@ -122,7 +125,11 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }
   function selectBrand(next: BrandFilter) {
     if (wanted) keep(wanted);
-    setSearchParams(next === "All" ? {} : { brand: next });
+    setSearchParams({ ...(holding && { q: wanted }), ...(next !== "All" && { brand: next }) });
+  }
+  function showAll() {
+    if (wanted) keep(wanted);
+    setSearchParams({});
   }
 
   // From far down the page, a new answer starts just under the line, not behind it.
@@ -169,7 +176,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <button
               key={b}
               type="button"
-              aria-pressed={!searching && brand === b}
+              aria-pressed={(!searching || holding) && brand === b}
               onClick={() => selectBrand(b)}
             >
               {b}
@@ -200,7 +207,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
                   {askLabel(answer)}
                 </button>
-                <button type="button" className="pg-quiet" onClick={() => selectBrand("All")}>
+                <button type="button" className="pg-quiet" onClick={showAll}>
                   Show all eleven
                 </button>
               </div>

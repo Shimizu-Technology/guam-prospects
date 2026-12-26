@@ -15,7 +15,7 @@ export interface AskDraft {
   about: [label: string, value: string][];
   /** What goes to the office. Left out when they still have to say what they need. */
   question?: string;
-  /** Our plain question, for them to add with one tap when the box opens with their own words. Never added for them. */
+  /** Our plain question, for them to add with one tap when the box opens with their own words. Never added for them. It's here too when the box opens with it, so Remove can take it out. */
   suggest?: string;
   /** The question in the box is ours: they typed nothing. It leaves with the item it's about. */
   ours?: boolean;
@@ -44,7 +44,7 @@ export function askFor(typed: string, item?: PublishedItem): AskDraft {
   const about = item ?? (answer.kind === "found" ? answer.items[0] : undefined);
   const plain = about && inStock(about);
   const question = asTyped(typed);
-  return { subject: about?.short, about: about ? rowsFor(about, typed) : [], question: question ?? plain, ours: !question && about !== undefined, suggest: question && !isAside(answer) ? (plain ?? SUGGEST) : undefined, office: officeFor(typed) };
+  return { subject: about?.short, about: about ? rowsFor(about, typed) : [], question: question ?? plain, ours: !question && about !== undefined, suggest: !question ? plain : isAside(answer) ? undefined : (plain ?? SUGGEST), office: officeFor(typed) };
 }
 
 /** For "Something else" and "Not the one you need?": their words, a neutral title, and nothing about the item they've passed over. */
@@ -58,7 +58,8 @@ export function askAsWritten(typed: string): AskDraft {
 }
 
 export function makeBrandAsk(brand: PublishedItem["brand"]): AskDraft {
-  return { subject: brand, about: [["Brand", brand]], question: `Do you carry other ${brand} products?`, ours: true };
+  const plain = `Do you carry other ${brand} products?`;
+  return { subject: brand, about: [["Brand", brand]], question: plain, suggest: plain, ours: true };
 }
 
 export function makeOfficeAsk(branch: BranchInfo): AskDraft {

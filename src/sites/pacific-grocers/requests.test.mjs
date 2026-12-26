@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { answerTo, askLabel, isAside, requestIn, sameAnswer, sentence, spokenFor, stillTrue, wordsFor } from "./answer.ts";
+import { answerTo, askLabel, isAside, requestIn, sameAnswer, sentence, rulesOut, spokenFor, stillTrue, wordsFor } from "./answer.ts";
 import { askAsWritten, askFor, askForAnother, LABEL, makeBrandAsk, messageFor, withoutItem } from "./ask.ts";
 import { PUBLISHED_ITEMS } from "./data.ts";
 import { getWarehouseStatus } from "./hours.ts";
@@ -103,8 +103,8 @@ test("what they typed is the question, a bare name too, and our plain question i
     if (way === "ask" || way === "tap") assert.equal(/^(?:What does this cost|Do you have )/.test(draft.suggest), !isAside(answerTo(typed, true)), typed);
     else assert.equal(draft.suggest, undefined, typed);
   }
-  // Nothing typed: the button they pressed asks the plain question, and there's nothing left to offer.
-  for (const each of PUBLISHED_ITEMS) assert.deepEqual([askFor("", each).question, askFor("", each).suggest], [standard(each), undefined]);
+  // Nothing typed: the button they pressed asks the plain question, and the sheet knows it as ours, so Remove takes it out.
+  for (const each of PUBLISHED_ITEMS) assert.deepEqual([askFor("", each).question, askFor("", each).suggest], [standard(each), standard(each)]);
   assert.deepEqual([askFor("").question, askFor("").suggest, askForAnother(" ").suggest], [undefined, undefined, undefined]);
 });
 
@@ -245,7 +245,7 @@ test("the item can come off the message, and nothing of it stays", () => {
   const message = messageFor("Guam", withoutItem(tapped).about, words, "Store · 671-555-0100");
   assert.equal(message, `Office: Guam\n\n${LABEL}\n${words}\n\nStore · 671-555-0100`);
   assert.equal(withoutItem(tapped).subject, undefined);
-  assert.deepEqual(makeBrandAsk("Armour"), { subject: "Armour", about: [["Brand", "Armour"]], question: "Do you carry other Armour products?", ours: true });
+  assert.deepEqual(makeBrandAsk("Armour"), { subject: "Armour", about: [["Brand", "Armour"]], question: "Do you carry other Armour products?", suggest: "Do you carry other Armour products?", ours: true });
   assert.deepEqual([askFor("", item("stew")).ours, askFor("beef stew", item("stew")).ours, withoutItem(tapped).suggest], [true, false, undefined]);
 });
 
@@ -283,4 +283,118 @@ test("the clock crosses noon, closing and midnight", () => {
   assert.deepEqual([at(6, 719), at(6, 720)], ["true Closes at 12:00 pm", "false Opens Monday at 8:00 am"]);
   assert.deepEqual([at(1, 479), at(1, 480), at(1, 1019), at(1, 1020)], ["false Opens today at 8:00 am", "true Closes at 5:00 pm", "true Closes at 5:00 pm", "false Opens tomorrow at 8:00 am"]);
   assert.deepEqual([at(5, 1439), at(6, 0), at(0, 700), at(1, 0)], ["false Opens Saturday at 8:00 am", "false Opens today at 8:00 am", "false Opens Monday at 8:00 am", "false Opens today at 8:00 am"]);
+});
+
+/** Three rounds of 25, each written before it was tried, and the ones that got through the first time are why the check reads the way it does. */
+const TURNED_AWAY = [
+  "treet but hold off on the vienna",
+  "armour stuff, beef stew makes me sick",
+  "arizona drinks, my kids hate mango",
+  "vienna sausage, chicken upsets my stomach so not that",
+  "canned meat, never again the potted kind",
+  "all your arizona aside from watermelon",
+  "arizona rather than the lemonade ones",
+  "vienna, chicken's off the table",
+  "nix the mango, arizona only",
+  "armour cans sans potted meat",
+  "luncheon meat, treet is banned at our school",
+  "arizona, we ditch the fruit punch",
+  "armour, can do without the stew",
+  "canned meats, steer clear of vienna",
+  "arizona flavors, watermelon isn't for us",
+  "armour, everything except the potted",
+  "2 cases arizona, neither mango nor punch",
+  "vienna sausage instead of the chicken kind",
+  "armour, pass on the beef stew",
+  "arizona, I'm over watermelon",
+  "canned meat, anything besides treet",
+  "arizona, none of that mango",
+  "vienna, bawal chicken",
+  "armour items, scratch the stew",
+  "arizona, watermelon is a no-go",
+  "arizona, count out the mango",
+  "armour, we've had it with potted meat",
+  "canned meats, forget the treet",
+  "arizona, hard pass, watermelon",
+  "vienna, chicken gives me hives",
+  "armour, zero interest in stew",
+  "treet, vienna is off limits",
+  "arizona, less the punch",
+  "armour, leaving stew aside",
+  "arizona sans punch pls",
+  "armour cans, stew excluded",
+  "arizona, watermelon not needed",
+  "canned meat, but the potted one is a hard no",
+  "vienna 6 pack, not chicken kind",
+  "armour, wife can't stand potted meat",
+  "arizona (mango = no)",
+  "armour, potted meat never",
+  "arizona, skip watermelon and mango",
+  "armour, w/o treet",
+  "arizona, any flavor but mango",
+  "armour, don't send stew",
+  "all arizona flavors, watermelon out",
+  "armour, quit sending treet",
+  "arizona drinks, please no punch or lemonade",
+  "vienna, ✗ chicken",
+  "arizona, we're off mango now",
+  "armour, boss said the stew has to go",
+  "arizona, watermelon gets left behind",
+  "vienna sausage, chicken tastes bad to us",
+  "armour, potted meat sits on our shelf forever",
+  "canned meats please, treet doesn't sell",
+  "arizona, customers complain about the punch",
+  "armour, we already have plenty of stew",
+  "arizona drinks, kids spit out mango",
+  "treet and vienna, but chicken vienna won't move",
+  "armour everything, subtract potted",
+  "vienna (hold chicken)",
+  "armour, delete stew from the order",
+  "arizona, mango's a pass",
+  "clorox and armour, minus treet",
+  "arizona, I'd rather not have punch",
+  "armour, treet can wait",
+  "arizona, mango? nope",
+  "armour, give the stew a miss",
+  "beverages, watermelon allergy here",
+  "arizona, watermelon ew",
+  "armour: stew = 0",
+  "arizona all but the punch",
+  "vienna sausage w/out chicken"
+];
+/** What each one names after its "no", read by hand: every one of our words in the line but the group it's from. */
+const GROUPS = /\b(?:armour|arizona|canned meats?|luncheon meat|clorox|beverages)\b|^(?:treet\b.*?(?=vienna)|vienna(?: sausage)?)\b/gi;
+
+test(`a "no" in any words never shows what they turned away (${TURNED_AWAY.length} wordings)`, () => {
+  for (const typed of TURNED_AWAY) for (const each of [typed, typed.toUpperCase(), `${typed} please`]) {
+    const answer = answerTo(each, true);
+    const turned = ["stew", "mango", "watermelon", "potted", "treet", "punch", "chicken", "lemonade", "vienna"].filter((word) => new RegExp(`\\b${word}`, "i").test(each.replace(GROUPS, " ")));
+    assert.ok(turned.length > 0, each);
+    const shown = "items" in answer ? answer.items.map((one) => one.name.toLowerCase()) : [];
+    assert.deepEqual(shown.filter((name) => turned.some((word) => name.includes(word))), [], each);
+    if (shown.length === 0) assert.equal(sentence(wordsFor(answer)), "We can’t tell from here. Ask us.", each);
+    assert.ok(rulesOut(each), each);
+    assert.equal(askFor(each).question, each);
+  }
+});
+
+test("a misspelled item they turned away stays out, with \"for us\", a second one, or inside an order", () => {
+  for (const [typed, ids] of [
+    ["arizona, no watermellon for us", []], ["arizona without mangoe for me", []], ["vienna no chikcen for me", []], ["arizona no mango or watermellon for us", []], ["arizona no guava", []], ["arizona without kiwi or mango", []],
+    ["armour without stew or viena for us", ["treet", "potted", "premium"]], ["armour no potted meet", ["vienna", "chicken", "stew"]], ["treet, no viena, 3 cases potted meat", ["treet", "potted"]],
+    ["2 cases treet (no beef stew), 3 cases potted meat", []], ["2 cases arizona (no mango), 3 cases vienna sausage", []],
+  ]) {
+    const answer = answerTo(typed, true);
+    const shown = "items" in answer ? answer.items.map((one) => one.id) : [];
+    if (ids.length === 0) assert.deepEqual(shown, [], typed);
+    else for (const [key, id] of Object.entries(ID)) if (/stew|vienna|potted/.test(id)) assert.equal(shown.includes(id), ids.includes(key), `${typed}: ${id}`);
+  }
+});
+
+test("words that only sound like a no still find the item", () => {
+  for (const [typed, id] of [["no rush, 3 cases treet", "treet"], ["do you not have treet", "treet"], ["treet, not today, tomorrow", "treet"], ["we don't have any treet left", "treet"], ["no treet left", "treet"], ["treet is out", "treet"], ["we're out of treet", "treet"], ["treet ran out", "treet"], ["i need treet asap no later than friday", "treet"], ["is delivery free for 5 cases of treet", "treet"], ["armour treet for our store in Yigo", "treet"]]) {
+    assert.deepEqual(answerTo(typed, true).items?.map((one) => one.id), [ID[id]], typed);
+  }
+  assert.match(sentence(wordsFor(answerTo("is delivery free", true))), /^Local delivery is free/);
+  for (const typed of ["treet", "arizona, just the mango by Friday", "do you have armour products like beef stew", "rice", "is delivery free"]) assert.ok(!rulesOut(typed), typed);
 });
