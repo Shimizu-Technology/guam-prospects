@@ -486,7 +486,7 @@ export function makeFinder<T extends Line>(items: readonly T[]) {
   function everyday(w: string): boolean {
     const before = everydays.get(w);
     if (before !== undefined) return before;
-    const now = w.length > 2 && ![w, single(w), single(`${w}s`)].some((x) => known(x) || FOODS.has(x)) && (SCENE.has(w) || (kitKnows(w) && (w.length < 5 || kitKnows(`${w}q`) || kitKnows(`${single(w)}q`))));
+    const now = w.length > 2 && !(w in CLAIMS) && ![w, single(w), single(`${w}s`)].some((x) => known(x) || FOODS.has(x)) && (SCENE.has(w) || (kitKnows(w) && (w.length < 5 || kitKnows(`${w}q`) || kitKnows(`${single(w)}q`))));
     if (everydays.size > 5000) everydays.clear();
     everydays.set(w, now);
     return now;
@@ -812,7 +812,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     drop(/(?<!\d ?)\b(?:per|by the) (?:lbs?|pounds?|oz|ounces?|kg|kilos?|gal|gallons?|pieces?|slices?|unit)\b/g);
     drop(/\b(?:expiration|expiry|best by|use by|sell by|shelf life|container|delivery|shipping|arrival) ?(?:dates?)?\b/g);
     drop(new RegExp(`\\b(?:for|about|around|feeds?|feeding|serves?) \\d+\\b(?! ?-?(?:${units}|per|cases?|/|x)\\b)`, "g"), true);
-    drop(/\b(?:for |about |around |feed(?:ing)? )*\d+(?: ?(?:-|to) ?\d+)? ?(?:people|guests|pax|persons?|ppl|kids|children|students|plates|staff|employees|patients|rooms|covers|days?|weeks?|months?)\b/g, true);
+    drop(/\b(?:for |about |around |feed(?:ing)? )*\d+(?: ?(?:-|to) ?\d+)? ?(?:people|guests|folks|pax|persons?|ppl|kids|children|students|plates|staff|employees|patients|rooms|covers|days?|weeks?|months?)\b/g, true);
     // "bacon x 3", "12 x tomato sauce", "qty 4". "12 x 5 lb" is a pack.
     drop(new RegExp(`\\bx ?\\d{1,3}\\b(?! ?(?:-|\\/|x|\\.|${units}|#|%|"))(?: ?cases?\\b)?|\\b\\d{1,3} ?x (?=[a-z]{3,})(?!(?:${units})\\b)|\\b(?:qty|quantity)\\b[ :.]*\\d{1,3}\\b|\\(\\d{1,3}\\)`, "g"), true);
     // How many to order isn't a pack size: "10 cases of romaine", "6 cans". "24 per case" and "case of 24" are.
@@ -824,7 +824,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     // "3 honeydews" is a count. So far nothing is being left out, so "free" is about money.
     drop(new RegExp(`(?<![#./×x-] ?|\\b(?:no|num|number|of)\\.? )\\b\\d{1,3} (?!(?:${units}|per|each|to|or|x|cans?|cases?|a|size)\\b)(?=[a-z]{3,})`, "g"), true);
     drop(/\bfree\b/g);
-    drop(/\b(?:send|bring|need|want|take|get) (?:us |me )?\d{1,3}(?= *(?:$|[,;]|please|pls|more))/g, true);
+    drop(/\b(?:send|bring|need|want|take|get) (?:us |me )?\d{1,3}(?= *(?:$|[,;]|please|pls|more|on (?:the|your|my|mon|tue|wed|thu|fri|sat|sun)))/g, true);
     drop(/\b(?:around|at|before|after|by) \d{1,2}(?= *(?:$|[,.;]|today|tomorrow|please|pls))/g);
     drop(/\b(?:around|at|before|after|by|during) (?:breakfast|lunch|dinner|closing|opening)(?: ?time)?\b/g);
     text = text.replace(/\b(?:pack|case|carton) sizes?\b|\bsizes?(?= (?:is|are|do|does|the)\b)/g, " ");
@@ -872,7 +872,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   /** "96% fat-free", "less salt", "no sugar added": the few claims some records do print. Null when nothing here prints one. */
   function claimed(text: string): Pick<Heard<T>, "matches" | "near"> | null {
     const words = split(text);
-    const claim = words.find((w) => w in CLAIMS)!;
+    const claim = words.find((w) => w in CLAIMS);
+    if (!claim) return null;
     const percent = takeSizes(text).sizes.find((s) => s.field === "%");
     const food = takeSizes(words.filter((w) => !(w in CLAIMS)).join(" ")).rest.replace(/\b(?:percent|than|or|and)\b/g, " ").trim();
     let among = lines;
@@ -922,7 +923,10 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       .slice(0, bye < 0 ? undefined : bye)
       .map((line) => line.replace(WHERE, " ").split(/((?<=[\p{L}\d]{2}[.!?;])\s+|,\s+|\s+\b(?:and|then)\s+(?=(?:please|pls)\b))/u).map((bit) => (about(bit) ? " " : bit)).join(""))
       .join("\n"));
-    return unsureWords(said, own, splitOrder(said, { names: items.map((it) => it.name) }), (part) => wordsOf(part).some((w) => vocabulary.has(w)));
+    const holds = (part: string) => wordsOf(part).some((w) => vocabulary.has(w));
+    const strange = unsureWords(said, own, splitOrder(said, { names: items.map((it) => it.name) }), holds);
+    // Some turns are only a turn when they're the whole sentence: "can the bacon", "is the bacon required". In an order each part is one.
+    return strange.length > 0 ? strange : said.split(/[,;.!?\n]+/).filter((bit) => wordsOf(bit).some((w) => foods.has(w) && !describes(w))).flatMap((bit) => unsureWords(bit, () => true));
   }
 
   function answered(query: string): Heard<T> & { rest?: string } {
@@ -1121,6 +1125,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     return words.every((w) => describes(w) || w in UNIT || BOXES.has(w)) && !split(low).some(isStrange);
   };
 
+  /** What comes after "for the", "at a" or "for" is where it's going, not what it is. */
+  const goesTo = (text: string, word: string) => /\b(?:(?:for|to|at|from|in|near|by|on) (?:an?|the|my|our|your|his|her|their) (?:[\p{L}'’-]+ ){0,3}|for (?:[\p{L}'’-]+ )?)$/iu.test(text.slice(0, Math.max(0, text.toLowerCase().indexOf(word.toLowerCase()))));
+
   /** What they called something that isn't here, without its amount or its day: "2 flats of eggs by Friday" is "eggs". */
   function calledIt(raw: string): string | null {
     const text = raw.replace(DETAILS, " ").trim();
@@ -1139,9 +1146,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const full = runs.filter((run) => run.length > 0);
     const knows = (run: string[], test: (w: string) => boolean) => run.some((t) => split(t).some((w) => test(w) || test(single(w))));
     const food = full.find((run) => knows(run, (w) => foods.has(w) && !describes(w)));
-    // What comes after "for the" or "at a" is where it's going, not what it is.
-    const place = new RegExp(`\\b(?:for|to|at|from|in|near|by|on) (?:an?|the|my|our|your|his|her|their) (?:[\\p{L}'’-]+ ){0,3}$`, "iu");
-    const goes = (run: string[]) => place.test(text.slice(0, text.indexOf(run[0]!)));
+    const goes = (run: string[]) => SETTING.test(text) || goesTo(text, run[0]!);
     const strange = full.filter((run) => !goes(run)).find((run) => run.length < 4 && knows(run, (w) => w.length > 2 && !known(w)));
     const said = food ?? (amount || text.split(/\s+/).length < 5 ? strange : undefined) ?? (amount ? full.find((run) => run.length < 4 && !goes(run)) : undefined);
     if (said) return said.join(" ");
@@ -1152,7 +1157,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   const isThing = (raw: string) => {
     const words = split(raw.replace(DETAILS, " ")).filter((w) => !/^x?\d/.test(w) && !(w in UNIT) && !COUNTED.has(w));
     const talk = (w: string) => [TALK, TOPICS, NOTES, FILLER].some((set) => set.has(w) || set.has(single(w))) || everyday(w) || DAY.test(w) || new RegExp(`^${MONTH}$`).test(w);
-    return words.length > 0 && words.length < 4 && !words.some(talk) && words.some((w) => w.length > 2 && !BOXES.has(single(w)) && !describes(single(w)));
+    return !SETTING.test(raw) && words.length > 0 && words.length < 4 && !words.some(talk) && words.some((w) => w.length > 2 && !BOXES.has(single(w)) && !describes(single(w)));
   };
 
   interface Part {
@@ -1310,7 +1315,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         // "Dragon fruit", "garbanzo beans": the word that was dropped says which fruit, and it isn't one of these.
         const kind = split(takeSizes(said).rest).some((w, i, all) => HEADS.has(single(all[i + 1] ?? "")) && !split(ask).includes(w) && !describes(single(w)) && !foods.has(single(w)) && /^\p{L}{3,}$/u.test(w) && ![FILLER, TALK, TOPICS, NOTES, LOOKS, COUNTED, BOXES].some((set) => set.has(w) || set.has(single(w))) && !DAY.test(w));
         const named = kind ? calledIt(raw) : null;
-        if (named) return { matches: [], near: matches.slice(0, 4), unlisted: [named], kind: true };
+        if (named && wordsOf(named).length > 1) return { matches: [], near: matches.slice(0, 4), unlisted: [named], kind: true };
         // It found one food and passed over another: "mushrooms sliced pork and beans".
         const shown = new Set(lines.filter((l) => matches.includes(l.item)).flatMap((l) => [...l.said, ...l.kinds, ...l.near.flat()]));
         if (((split(said).some(isStrange) && !split(ask).some(isStrange)) || real(ask).some((w) => foods.has(w) && !describes(w) && !meant(w, false).some((m) => m.split(" ").every((x) => shown.has(x)))))) {
@@ -1320,19 +1325,19 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         // "Bacon kangkong": a word nobody here knows, after a food, may be another one.
         const end = words.reduce((at, w, i) => (foods.has(single(w)) ? i : at), -1);
         const strange: string[] = [];
-        for (let i = end + 1; ask === bare && i < words.length && isStrange(words[i]!); i += 1) strange.push(words[i]!);
+        for (let i = end + 1; ask === bare && i < words.length && isStrange(words[i]!) && !goesTo(raw, words[i]!); i += 1) strange.push(words[i]!);
         // "10 lb tomatoes" is ten pounds of them, not only the ones in a 10 lb. can.
         const byWeight = ask === text && /^\W*\d+(?:\.\d+)? ?(?:lbs?|pounds?|#)/.test(low) ? find(`${rest.trim()} `).matches.filter((it) => it.state === "fresh" && !matches.includes(it)) : [];
         return { matches: [...matches, ...byWeight], several, near: [], unlisted: strange.length > 0 ? [inTheirWords(strange.join(" "), raw)] : [] };
       }
     }
     const several = row ?? (isDish(text) ? null : inARow(said));
-    if (several) return { matches: several.found.flat(), exact: several.found.flat(), several: true, near: [], unlisted: several.missed.map((m) => inTheirWords(m, raw)) };
+    if (several) return { matches: several.found.flat(), exact: several.found.flat(), several: true, near: [], unlisted: several.missed.filter((m) => !goesTo(raw, m.split(" ")[0]!)).map((m) => inTheirWords(m, raw)) };
     if (some.length > 0) return { matches: some, near: [], unlisted: [] };
     const close = [text, rest, bare].map((ask) => (ask.trim() ? closest(ask, find(`${ask.trim()} `)).near : [])).find((near) => near.length > 0) ?? [];
     const name = calledIt(raw);
     // It's on the list under that very name, so something else they said about it was in the way.
-    const here = name && listed.has(wordsOf(name).join(" ")) ? once(`${name} `).matches : [];
+    const here = name && (listed.has(wordsOf(name).join(" ")) || (wordsOf(name).length === 1 && vocabulary.has(wordsOf(name)[0]!))) ? once(`${name} `).matches : [];
     if (here.length > 0) return { matches: [], near: here.slice(0, 4), unlisted: [] };
     return { matches: [], near: close.slice(0, 4), unlisted: name ? [name] : [] };
   }
@@ -1458,10 +1463,12 @@ const JOINED = /\b(?:pork (?:and|n) beans*|mac(?:aroni)? (?:and )?cheese|mac and
 const PAIR = /\b(?:mac(?:aroni)?|salt|peanut butter)\s*(?:and|&|n)\s*(?:cheese|pepper|jelly)\b/i;
 const COUNTED = new Set(list("pcs loave btls bn hd case cs c/s ctn dozen doz dz piece pc ea head bunch tray flat pallet crate loaf loaves roll bx btl pk pkg couple half few lot qty quantity x"));
 /** What an order says besides its foods. */
-const NOTES = new Set(list(`sup sorry quick left enough confirm confirmed confirmation substitution substitute sub advise invoice receipt po attn attention chef kitchen name note notes signature sign signed gate dock door back front side entrance rear leave driver receive receiving contact ready order
+const NOTES = new Set(list(`fast heat goes quiet sup sorry quick left enough confirm confirmed confirmation substitution substitute sub advise invoice receipt po attn attention chef kitchen name note notes signature sign signed gate dock door back front side entrance rear leave driver receive receiving contact ready order
   dont doesnt cant wont either
   lunch dinner supper brunch whatever whichever anyway
   text reply respond response let know if out possible okay ok yes sure total each same usual standing first last mr mrs ms manager mgr dear sir maam team everyone guys morning again new plus also bring drop dropoff off arrive earlier later before between week order# pls plz thx ty regards sincerely`));
+/** "Planning a luau", "what's the damage", "hello friend": how a sentence starts, and never how a food does. */
+const SETTING = /^\W*(?:\p{L}{3,}ing (?:an?|the|my|our)|need to|what['’]?s|hello|hi|hey|we['’]?re|i['’]?m|first)\b/iu;
 /** What a buyer says a food should look like. The records don't, and it's no reason to miss the food. */
 const LOOKS = new Set(list("big large small medium jumbo extra tiny ripe unripe nice good quality premium choice prime local imported fancy new more loose"));
 
@@ -1547,7 +1554,8 @@ const CHAT = [
   /\b(?:that(?:['’]?s| is| are)|already) ready to eat\b|(?<=\b\d+ cases?) enough\b|\bquick one\b|\bso we can (?=(?:order|get|buy)\b)/gi,
   /\binstead of (?:the |our |my )?(?:usual|normal|regular)(?: \d+)?\b|\bin yet\b|\bmaybe \d{1,3}(?= *(?:$|[,.\n]))|\bforgot to (?:add|order|ask for|say|include)\b|\bover here\b|\bfeeds (?=(?:about |around )?\d)|\blunch plates\b/gi,
   /^\W*(?:(?:hi+|he+y+|hello|good (?:morning|day|afternoon|evening)|hafa adai|po)\W+)*(?!(?:not|none|nothing|no)\b)\p{L}+ here(?=[,.!])/iu,
-  /\blet['’]?s do\b|\blet me (?:get|order|have)\b|\bon base\b|\bpor favor\b|\bbut (?=only the \p{L}+ ones?\b)|\bchecking (?=(?:prices?|on|for)\b)|\b(?:swap|move|change|switch) (?:my|our|the) (?:order|delivery) to\b|\bits (?:so |really |super )?(?:hot|cold|rainy) out(?: here| there)?\b|\bto bug you\b|\bwrong number\b/giu,
+  /\b(?:before|after|by|at|around) \d{1,2}(?= *(?:[?.!,;\n]|$))|\b(?:mother|father|sister|brother)s?[- ]in[- ]laws?\b/gi,
+  /\byear[- ]round\b|\b(?:swing|stop) past\b|\bcan (?:i|we) mix\b|\blet['’]?s do\b|\blet me (?:get|order|have)\b|\bon base\b|\bpor favor\b|\bbut (?=only the \p{L}+ ones?\b)|\bchecking (?=(?:prices?|on|for)\b)|\b(?:swap|move|change|switch) (?:my|our|the) (?:order|delivery) to\b|\bits (?:so |really |super )?(?:hot|cold|rainy) out(?: here| there)?\b|\bto bug you\b|\bwrong number\b/giu,
   /\bpick(?:ing)? up\b|\b(?:spoke|talked) (?:with|to) (?:someone|somebody|you|you guys)\b|\bworking overtime\b/gi,
   /\b(?:swing|stop|drop|come|pass) by\b|\b(?:drive|come|head) over\b|\bsent me (?=to\b|for\b)|\bwe use (?=(?:about |around )?\d)|\bfollowing up\b|\bswitch(?:ing)? suppliers?\b|\bfeed (?=(?:the|my|our) )/gi,
   /\bjust moved here\b|\b(?:we|i) go through (?=(?:about |around )?\d)|\bfeed (?=(?:about |around )?\d)|\bfood bank\b|\bwith other (?:items|things|stuff)\b(?: on (?:one|the same) pallet)?/gi,
@@ -1556,7 +1564,7 @@ const CHAT = [
   /\b\d{1,3} of (?=\p{L}{3,}(?:[\s,.]|$))/giu,
   /\b(?:hold|save|(?:set|put) aside) (?=(?:\d+|an?|one|two|three|some) [^\n.;]{1,60}?\b(?:for (?:me|us|pickup)|(?:till?|until) (?:\d|i|we|tomorrow|(?:mon|tues?|wed|thurs?|fri|sat|sun)\w*))\b)/gi,
   /\bthat (?:will |can |would )?holds? up (?=in\b)/gi,
-  /(?<=\b(?:our|an?|the|my|new|small|at|from|for) )(?:coffee|sandwich|snack|salad|juice|pizza|tea|burger|noodle|ramen|soup|taco|fruit|shave ice) (?:shop|bar|truck|house|stand|place|shack)\b/gi,
+  /(?<=\b(?:our|an?|the|my|his|her|their|new|small|at|from|for) )(?:coffee|sandwich|snack|salad|juice|pizza|tea|burger|noodle|ramen|soup|taco|fruit|shave ice) (?:shop|bar|truck|house|stand|stall|place|shack|counter)\b/gi,
 ];
 const withoutChat = (text: string) => {
   const left = CHAT.reduce((rest, chat) => rest.replace(chat, " "), text).replace(/ to go with (?=\p{L})/giu, ", ").replace(/(\p{L}+)\s*,\s*(red|green|yellow|orange|brown|big|small|large|ripe) ones\b(?: (?:if you can|please|pls))?/giu, "$2 $1");
@@ -1565,7 +1573,7 @@ const withoutChat = (text: string) => {
 /** Words that can turn a sentence around, even when they're also in the name of some food or cut. */
 const TURNS = new Set(list("go back less hold stay over was off out drop left leave keep toss can wait rest strip trim gum"));
 /** Everyday words of people, places and chat that the kit doesn't know yet. Never one that can turn a sentence around. */
-const SCENE = new Set(list("tita tito uh uhh um umm popped fast requesting reserve reserved shelf shelves squadron keys reply bento hola easiest firehouse cookoff gender gonna finally steady shipment shipments council budget til hiii hiiii heyy heyyy kinda sum fr lola lolo her his she he yesterday excited overtime function current mostly lol haha bro yo pax carinderia request requests program senior center centre camp theater theatre shelter homeless academy college university diner bistro star snow sakura"));
+const SCENE = new Set(list("tourney regatta canoe chiller tita tito uh uhh um umm popped fast requesting reserve reserved shelf shelves squadron keys reply bento hola easiest firehouse cookoff gender gonna finally steady shipment shipments council budget til hiii hiiii heyy heyyy kinda sum fr lola lolo her his she he yesterday excited overtime function current mostly lol haha bro yo pax carinderia request requests program senior center centre camp theater theatre shelter homeless academy college university diner bistro star snow sakura"));
 /** Everyday words on this list's own rows, and in the island's names for them. */
 const NAMED = new Set(list("pantry siboyas chamorro oj healthy lean value dew ahi napa garbanzo mandarin star snow stix qtr qtrs o ty hormel stroganoff wellington quaker dole tartar stalk snap cuke sweetcorn suger filter grease kamba chandiha aga finu pipinu pina ripoyu maies ilotes llotes donne mames tumates dangkolo sibuyas bigas saging kamatis katne guihan isda mannok manok babui baboy"));
 /** "Drop off Monday", "back door": nothing is dropped, and nothing goes back. */

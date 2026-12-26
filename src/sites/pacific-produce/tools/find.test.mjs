@@ -366,6 +366,8 @@ for (const wording of [...read("./unsure.cases.txt"), ...NOT_PLAIN]) {
 for (const line of read("./plain.cases.txt")) {
   const got = hear(line.replaceAll("\\n", "\n"));
   check(got.kind === "foods" && !got.unsure, `"${line}" waits on ${got.unsure ?? got.kind}`);
+  // Nothing on the list is ever said not to be on it.
+  for (const name of got.unlisted ?? []) check(!hear(name).exact?.length, `"${line}" says ${name} isn't on the list`);
 }
 /* It stays quiet on plain ones: under 2 in 100. */
 const plainOnes = ["./hear.cases.txt", "./orders.cases.txt", "./find.cases.txt"].flatMap((file) => read(file).map((line) => [line.slice(0, line.lastIndexOf(" = ")).replaceAll("\\n", "\n").replaceAll("\\t", "\t"), line]).filter(([, line]) => !/= (?:need|none|question|list)/.test(line)).map(([query]) => query)).map((query) => [query, hear(query)]).filter(([, got]) => got.kind === "foods");
