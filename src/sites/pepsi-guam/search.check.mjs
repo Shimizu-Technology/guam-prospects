@@ -286,6 +286,16 @@ for (const [typed, ...ids] of [["crush, just the strawberry", "strawberry-crush-
   const got = [...f.hits, ...f.beside].map((h) => h.item.id);
   if (got.join() !== ids.join()) fail(typed, `should be only ${ids.join(" ")}: ${rows(f)}`);
 }
+/** "Show what we matched" has only what reads plainly by itself. */
+for (const y of ["mug can wait a bit", "we still have mug", "the mug last time was flat somehow", "mug tastes kinda off to us", "somebody already brought mug", "mug is for someone else"]) {
+  for (const typed of [`pepsi, ${y}`, `${y}, pepsi`, `pepsi only, ${y}`, `2 cases pepsi\n${y}`]) for (const { item } of [...check(typed).hits, ...check(typed).beside]) if (/Mug/.test(item.name)) fail(typed, `offers what they may not want: ${item.name}`);
+}
+/** And "cans only" is about everything named with it. */
+for (const typed of ["pepsi, dr pepper and mug, cans only", "just cans: pepsi, dew", "strictly bottles, pepsi, dr pepper, a&w", "pepsi and dr pepper, just the bottles"]) {
+  const want = /cans/.test(typed) ? "can" : "bottle";
+  const f = check(typed);
+  if (f.hits.length < 2 || [...f.hits, ...f.beside].some((h) => h.item.pack?.form !== want && h.item.id !== "baja-blast")) fail(typed, `isn't only ${want}s: ${rows(f)}`);
+}
 if (lookUp("7up and pepsi cans, no fountain").showing !== "7UP and Pepsi cans") fail("7up and pepsi cans, no fountain", `says ${lookUp("7up and pepsi cans, no fountain").showing}`);
 
 /** And these say "no" to nothing on the list. */

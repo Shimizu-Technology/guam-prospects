@@ -1,6 +1,6 @@
 import { dietRequest, FOODS, saysNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
-import { unsureWords } from "../../kit/plain";
+import { partsToShow, unsureWords } from "../../kit/plain";
 import { LISTED, PRODUCTS, product, type Product } from "./data";
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
@@ -139,6 +139,7 @@ const plain = (typed: string) =>
     .replace(/\bpop[ -]up\b/g, "popup")
     .replace(/\b(?:drop|stop|swing|pass)(?:ping)? by\b/g, "come by")
     .replace(/\bdrop(?:ping|ped)? (?:it |them |us )?off(?= (?:\d|the\b|some\b|an?\b|at\b|my\b|our\b)|$)/g, "deliver")
+    .replace(/\b(drinks?|sodas?|syrups?|flavou?rs?) (?:list|menu|options)$/g, "$1")
     .replace(/\bdropped(?: off)? (?=(?:at|to|by|in|on)\b)/g, "delivered ")
     .replace(/\b(on|off|near) base\b/g, "$1 island")
     .replace(/\bmom(?: and | ?& ?| n )pop\b/g, "mom")
@@ -567,7 +568,7 @@ function saysOut(all: Token[], i: number, kinds: Set<number>): number {
     while (/^(?:the|a|an|any|my|our)$/.test(word(from))) from += 1;
     if (FILLER.has(word(from)) || /^(?:only|just|sure|too)$/.test(word(from))) from = 0;
   }
-  else if (word(i) === "but" && all.slice(Math.max(0, i - 3), i).some((t) => /^(?:any|every|all|anything|everything)$/.test(t.w))) from = i + 1;
+  else if (word(i) === "but" && word(i + 1) !== "not" && all.slice(Math.max(0, i - 3), i).some((t) => /^(?:any|every|all|anything|everything)$/.test(t.w))) from = i + 1;
   else if (word(i) === "for" && word(i - 1) === "save") from = i + 1;
   else if (word(i) === "than" && all.slice(Math.max(0, i - 5), i).some((t) => /^(?:rather|prefer|sooner)$/.test(t.w))) from = i + 1;
   else if (/^(?:than|of|from)$/.test(word(i)) && /^(?:other|rather|instead|apart|aside)$/.test(word(i - 1))) from = i + 1;
@@ -686,7 +687,7 @@ function unreadNo(all: Token[]): boolean {
   }
   const named = new Set(all.map((t) => t.not));
   const done = (t: Token) => (t.not !== undefined && read.has(t.not)) || (t.no !== undefined && t.no.every((n) => read.has(n) || !named.has(n)));
-  const rest = all.map((t) => (t.t === "sep" ? "," : done(t) ? "" : (t.fix ?? t.w))).join(" ");
+  const rest = all.map((t, i) => (t.t === "sep" ? "," : done(t) || (t.w === "but" && all[i + 1] !== undefined && done(all[i + 1]!)) ? "" : (t.fix ?? t.w))).join(" ");
   if (DROPPED.test(rest)) return true;
   return saysNo(ASKING.reduce((left, asking) => left.replace(asking, " "), rest.replace(/ +/g, " ").replace(/\b7up\b/g, "sevenup")), KIT_NAMES);
 }
@@ -814,7 +815,29 @@ export function lookUp(text: string): Found {
   });
   const why = said.change || CHANGE.test(text) ? "change" : "no";
   if (found.hits.length + found.beside.length === 0 ? unread && !found.card : unread) return { ...found, searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why, browse: undefined, showing: undefined, lost: [], without: undefined, rest: undefined, card: undefined, ask: inTheirWords(text.trim(), FITS) };
-  return doubt && !found.unsure && found.hits.length + found.beside.length > 0 ? { ...found, doubt, ask: found.ask ?? inTheirWords(text.trim(), PRICE) } : found;
+  if (!doubt || found.unsure || found.hits.length + found.beside.length === 0) return found;
+  const ask = inTheirWords(text.trim(), PRICE);
+  const plainly = inPlainParts(said.text, text, found);
+  return plainly.hits.length + plainly.beside.length > 0 ? { ...plainly, doubt, ask } : { ...found, searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why, lost: [], without: undefined, showing: undefined, rest: undefined, card: undefined, ask };
+}
+
+/**
+ * What a held search may still show: the parts of it that read plainly by themselves, less anything another part
+ * names. "Mug, Pepsi can wait a bit" has only the Mug to show.
+ */
+function inPlainParts(text: string, typed: string, whole: Found): Found {
+  const parts = splitOrder(text, { names: WHOLE });
+  const names = (part: string) => (part.match(/[a-z]+/g) ?? []).some(named);
+  const kept = new Set(partsToShow(parts.map(spelled), names));
+  const shown = parts.filter((part) => kept.has(spelled(part)));
+  // "Sub A&W for the Mug" is said both ways round, so either one may be what they're done with.
+  if (shown.length === 0 || /\b(?:sub|subs|swap|switch|trade|replace|exchange|substitut\w*)\b/.test(text.toLowerCase())) return { ...whole, hits: [], beside: [] };
+  const rows = (these: string[]) => search({ text: these.join(", "), change: false, who: false }, typed, () => {});
+  const held = parts.filter((part) => !shown.includes(part) && names(spelled(part)));
+  const maybe = new Set(held.flatMap((part) => rows([part])).flatMap((f) => [...f.hits, ...f.beside]).map((h) => h.item));
+  const found = shown.length === parts.length ? whole : rows(shown);
+  const keep = (hits: Hit[]) => hits.filter((h) => !maybe.has(h.item));
+  return { ...found, exact: false, hits: keep(found.hits), beside: keep(found.beside), several: whole.several, lost: whole.lost, rest: undefined };
 }
 
 /** A few words of theirs, with slips read as the drink they meant. */
@@ -848,10 +871,11 @@ function goods({ all }: Part): boolean {
   if (tells(all)) return false;
   const left = all.filter((t) => t.t !== "sep" && !(t.t === "word" && (CHAT.has(t.w) || FILLER.has(t.w))));
   if (left.some((t) => t.t === "qty") || (left[0]?.t !== "word" && left.length > 1)) return true;
-  const own = /^(?:our|my|we|i|he|she|they|it|its|his|her|their|the)$/.test(all[0]?.w ?? "") && all.some((t) => /^(?:take|takes|is|are|was|use|uses|start|starts|run|runs|need|needs|like|likes|has|have|work|works|hold|holds|love|loves)$/.test(t.w));
-  if (own || left.some((t) => DAY.test(t.w) || t.t === "number")) return false;
-  const things = left.filter((t) => t.t === "word" && !AROUND.has(t.w) && !TALK.has(t.w));
-  return things.some((t) => FOODS.has(t.w) || THINGS.has(t.w)) || anywhere(things, others).size > 0 || (things.length > 0 && left.length < 4 && !things.some((t) => /(?:ed|ing|ly)$/.test(t.w)));
+  const own = /^(?:our|my|we|i|he|she|they|it|its|his|her|their|the)$/.test(all[0]?.w ?? "") && all.some((t) => /^(?:take|takes|is|are|was|use|uses|start|starts|run|runs|work|works|hold|holds|love|loves|turn|turns)$/.test(t.w));
+  if (own) return false;
+  const things = left.filter((t) => t.t === "word" && t.w !== "pick" && !AROUND.has(t.w) && !TALK.has(t.w));
+  if (things.some((t) => FOODS.has(t.w) || THINGS.has(t.w)) || anywhere(things, others).size + anywhere(things, notThese).size > 0) return true;
+  return !left.some((t) => DAY.test(t.w) || t.t === "number") && (things.length > 0 && left.length < 4 && !things.some((t) => /(?:ed|ing|ly)$/.test(t.w)));
 }
 /** "We're getting ready to open a second store" tells us something. "5 bags of rice" asks for it. */
 const tells = (part: Token[]) => part.filter((t) => t.t === "word").length > 3 && !part.some((t) => t.t !== "word" || PACK.has(t.w) || t.w === "case" || t.w === "need" || t.w === "want");

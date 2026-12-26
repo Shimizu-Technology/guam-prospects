@@ -70,6 +70,9 @@ const DROPS = /^drop/;
 const SAID_OF =
   /^(.*?\S) (?:(?:is|are|was) )?(?:(?:a |an )?(?:hard |big |definite )?no(?: ?go| thanks| thank you| way)?|not (?:needed|wanted|necessary|required|included)|(?:isnt|arent|wasnt) (?:needed|wanted|necessary|happening|included)(?: anymore)?|no longer (?:needed|wanted|necessary)|(?:we|i) (?:dont|do not|wont) (?:need|want|like|carry|sell|use)(?: any| anymore)?|off (?:the|our) (?:list|menu|table|order)(?: now)?|excluded|can wait|(?:can|has to|have to|gotta|needs to) go|cancell?ed)( (?:this|next) (?:time|week|month|order|round))?(?: (?:please|pls|thanks))?$/;
 
+const PACK_WORD = "(?:in )?(?:the )?(?:(?:12|20) ?oz )?(?:cans?|bottles?|syrups?|bibs?|bag in box|fountain)|(?:12|20) ?oz";
+const ONLY_PACK = new RegExp(`^(?:please )?(?:(?:just|only|strictly|solely) (?:${PACK_WORD})|(?:${PACK_WORD}) (?:only|strictly))(?: please| pls)?$`);
+
 export function rewords(tools: Tools) {
   /** The longest run of drinks at the front of `text`, and where it ends. */
   const take = (text: string): string | undefined => {
@@ -221,8 +224,18 @@ export function rewords(tools: Tools) {
       return whole;
     };
     return text
-      .replace(/(^|[,;\n!?.] *)([^,;\n!?.]+)([,;\n:.] *|- *| but )(?:but )?(?:just|only) (?:the |a )?([^,;\n!?.]+?)(?: ones?| flavou?r| kind)?(?= *(?:$|[,;\n!?.]))/g, (whole, head: string, first: string, _: string, second: string, at: number, all: string) => put(whole, all.slice(0, at), head, first, second))
-      .replace(/(^|[,;\n!?.] *)([^,;\n!?.]+)([,;\n:.] *|- *)(?:the )?([^,;\n!?.]+?)(?: ones?| flavou?r| kind)? only(?= *(?:$|[,;\n!?.]))/g, (whole, head: string, first: string, _: string, second: string, at: number, all: string) => put(whole, all.slice(0, at), head, first, second));
+      .replace(/(^|[,;\n!?.] *)([^,;\n!?.]+)([,;\n:.] *|- *| but )(?:but )?(?:just|only|strictly|solely) (?:the |a )?([^,;\n!?.]+?)(?: ones?| flavou?r| kind)?(?= *(?:$|[,;\n!?.]))/g, (whole, head: string, first: string, _: string, second: string, at: number, all: string) => put(whole, all.slice(0, at), head, first, second))
+      .replace(/(^|[,;\n!?.] *)([^,;\n!?.]+)([,;\n:.] *|- *)(?:the )?([^,;\n!?.]+?)(?: ones?| flavou?r| kind)? (?:only|strictly)(?= *(?:$|[,;\n!?.]))/g, (whole, head: string, first: string, _: string, second: string, at: number, all: string) => put(whole, all.slice(0, at), head, first, second));
+  }
+
+  /** "Pepsi, Dr Pepper and Mug, cans only": the cans are about all of them. */
+  function packs(text: string): string {
+    const parts = text.split(/([,;:\n]| - |\b(?:but|and)\b(?! ?w\b))/);
+    const at = parts.findIndex((part) => ONLY_PACK.test(part.trim()));
+    if (at < 0 || parts.filter((part, i) => i % 2 === 0 && i !== at && tools.names(part)).length < 2) return text;
+    const other = /\b(?:syrups?|bibs?|fountain|bag in box)\b/.test(parts[at]!) ? "cans or bottles" : /\b(?:cans?|12)\b/.test(parts[at]!) ? "bottles or fountain" : "cans or fountain";
+    parts.splice(at === 0 ? 0 : at - 1, 2);
+    return `${parts.join("").trim()}; no ${other}`;
   }
 
   return function reword(typed: string): Reworded {
@@ -250,7 +263,7 @@ export function rewords(tools: Tools) {
     // "Regular soda" is soda that isn't diet. With a diet one in the same order, both are wanted.
     if (!/\b(?:(?<!non[ -]?)diet|zero|sugar|not?|without|just|only)\b/.test(text)) text = text.replace(/\b(?:non ?-?diet|regular|normal|plain|ordinary) ((?:mountain |mtn |mt |dr |root )?(?:sodas?|soft drinks?|pop|colas?|pepsi|dew|pepper|beer|gatorade|7 ?-?up|crush))\b/g, "$1 no diet");
     text = excepts(text);
-    text = narrows(text);
+    text = narrows(packs(text));
     const swapped = swaps(text);
     const turned = turns(swapped);
     const change = turned.cancels || swapped !== text;
