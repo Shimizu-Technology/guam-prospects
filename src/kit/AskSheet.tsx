@@ -265,7 +265,10 @@ export function AskSheet({
             ))}
             <div>
               <dt>Goes to</dt>
-              <dd>{[contact.label, contact.email ?? contact.phone].filter(Boolean).join(" · ")}</dd>
+              <dd>
+                {contact.label}
+                {contact.email ? ` · ${contact.email}` : contact.phone && <> &middot; <span style={{ whiteSpace: "nowrap" }}>{contact.phone}</span></>}
+              </dd>
             </div>
           </dl>
           <label className="kit-field">
