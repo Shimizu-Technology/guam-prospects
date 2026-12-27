@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "milk (-X)", "milk (- X)", "milk [-X]", "milk,-X",
   "I need a quote, not an order, and not X", "not ordering X, just milk", "not an order of X", "not a rush, but no X",
   "no X needed yet", "no X from Cost-U-Less",
   "we bake our own X", "X are handled for us", "X is taken care of", "we have our own X",
