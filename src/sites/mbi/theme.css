@@ -1191,7 +1191,7 @@
     .mbi-hero > .mbi-picture::after {
       background:
         linear-gradient(rgb(36 16 6 / 0.36), transparent 24%),
-        linear-gradient(90deg, rgb(36 16 6 / 0.34) 18%, transparent 36%) 0 0 / 100% 68.8% no-repeat;
+        linear-gradient(90deg, rgb(36 16 6 / 0.46) 28%, transparent 38%) 0 0 / 100% 68.8% no-repeat;
     }
     .mbi-wall {
       position: absolute;
