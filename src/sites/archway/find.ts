@@ -1193,12 +1193,15 @@ function asAWhole(text: string): string[] {
   // An allergy, a diet and a broken machine all have a "no" in them, and each is read elsewhere.
   const told = heard.some((w) => w in DIET || LESS_SUGAR.has(w) || DIET_FACTS.has(w) || MACHINES.has(w) || SERVICE.has(w)) || makerIn(heard) !== undefined || FAULT.test(text) || dietRequest(text, { names: NAMES }) !== null;
   if (!told && /\bitem\b/.test(whole) && saysNo(whole)) return ["no"];
-  return unsureWords(whole, () => true, splitOrder(whole));
+  return unsureWords(whole, () => true, splitOrder(whole), (part) => /\bitem\b/.test(part));
 }
+
+/** "Cold" is a drink here as well, so "please keep cold" looks like keeping one. */
+const KEEP_COLD = /\b(?:please |pls )?keep (?:it |them |everything )?(?:cold|cool|chilled)(?=\s*(?:$|[.,!?;\n]|please\b|pls\b|thanks?\b))/gi;
 
 /** The words of a search that aren't plain searching or ordering, part by part. */
 function doubtful(query: string): string[] {
-  const lines = ruledOut(listing(visible(query).replace(/[a-z]{25,}/gi, "qz").replace(/[^\S\n]+/g, " ").trim()).replace(DATES, " ").replace(PRICED, " ")).text.replace(MARKS, "");
+  const lines = ruledOut(listing(visible(query).replace(/[a-z]{25,}/gi, "qz").replace(/[^\S\n]+/g, " ").trim()).replace(DATES, " ").replace(PRICED, " ")).text.replace(MARKS, "").replace(KEEP_COLD, " ");
   const said = CHATTY.reduce((left, safe) => left.replace(safe, " "), lines.slice(0, 5000).replace(WHO, (us) => (plainly(us) ? " " : us)).replace(/\b(honey) (?=dew\b)|\b(pure) (?=made\b)/gi, "$1$2"));
   const turned = asAWhole(lines);
   if (turned.length > 0) return turned;
