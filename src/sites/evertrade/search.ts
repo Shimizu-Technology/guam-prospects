@@ -41,6 +41,8 @@ export interface Answer {
   parts?: { title: string; answer: Answer }[];
   /** Codes they typed that the list doesn't have. */
   missing?: string[];
+  /** Things they turned down, when nothing above the rows says so. None of the rows is one of them. */
+  out?: string[];
   /** Things asked for that brought nothing back. */
   also?: string[];
   /** Several codes in one request, so it's also sent whole, about no one item. */
@@ -2118,7 +2120,7 @@ const HELD = "We may have read that wrong, so we haven't guessed.";
 const WORDS: Words = {
   names: (text) => namesIn(text),
   kind: (word) => KIND.test(single(word)) || LID_WORD.test(single(word)),
-  tells: (word) => tells(single(word)),
+  tells: (word) => tells(single(word)) || (LID_SHAPE.test(single(word)) && !KIND.test(single(word))),
   code: (word) => wholeCode(word),
   counted: (text) => stripAmounts(text, KNOWN).trim() !== text.trim(),
 };
@@ -2165,18 +2167,25 @@ export function search(query: string, group = ""): Answer {
   const { text, far } = heard(typed, WORDS);
   const turned = turnedDown(text, WORDS);
   let answer: Answer;
-  if (!turned.no.length) answer = typedAs(far ? offIsland(turned.text, far, group) : looked(turned.text === typed ? query : turned.text, group), query.trim());
+  if (!turned.no.length && !turned.unsure) answer = typedAs(far ? offIsland(turned.text, far, group) : looked(turned.text === typed ? query : turned.text, group), query.trim());
   else {
-    const gone = new Set(turned.no.flatMap((one) => rowsOf(searched(one, ""), /\b(?:lids?|covers?|tops?)\b/i.test(one))));
     const rest = /[a-z\d]/i.test(turned.text) ? (far ? offIsland(turned.text, far, group) : looked(turned.text, group)) : undefined;
+    // What only comes close to a thing they turned down goes too, unless it's just what they asked for beside it.
+    const wanted = new Set(rest ? [rest, ...(rest.parts ?? []).map((part) => part.answer)].flatMap((one) => one.found) : []);
+    const gone = new Set(turned.no.flatMap((one) => {
+      const off = searched(one, "");
+      const rows = rowsOf(off, /\b(?:lids?|covers?|tops?)\b/i.test(one));
+      return off.found.length || off.chart || off.parts ? rows : rows.filter((row) => !wanted.has(row));
+    }));
     const kept = rest && some(rest) && leaving(rest, gone);
     const plain = none(read(typed), { core: typed, left: true });
     if (rest?.unclear) answer = { ...rest, held: rest.held && leaving(rest.held, gone) };
     else if (turned.unsure) answer = { ...plain, head: HELD, unclear: true, held: (turned.open && kept) || undefined };
     else answer = kept || (rest && !some(rest) && rest.go ? rest : { ...plain, head: CANT_TELL });
-    answer = typedAs(answer, query.trim());
+    answer = typedAs(some(answer) ? { ...answer, out: turned.no } : answer, query.trim());
   }
-  return answer;
+  // "U got forks, napkins" is headed "forks", not with a word they didn't type.
+  return turned.text === typed || !answer.parts ? answer : { ...answer, parts: answer.parts.map((part) => ({ ...part, title: part.title.replace(LEAD, "").trim() || part.title })) };
 }
 /** Same-day delivery is for Guam, and nothing they post says what happens past it. */
 function offIsland(text: string, far: string, group: string): Answer {

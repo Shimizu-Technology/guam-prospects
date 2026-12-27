@@ -13,6 +13,7 @@ const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
 const byId = new Map(items.map((one) => [one.id, one]));
 
 const ALL = process.argv[2] === "every";
+const PAIRS_ONLY = process.argv[2] === "pairs";
 const wrong = [];
 let count = 0;
 const fail = (query, what) => wrong.push(`${JSON.stringify(query)}: ${what}`);
@@ -53,7 +54,7 @@ function refuses(query, refused, want) {
   if (right.some((one) => !got.includes(one)) || got.some((one) => !right.includes(one))) fail(query, `shows ${got.length} of ${right.length} ${want}: "${heading(answer, "")}"`);
 }
 let turn = 0;
-for (const all of groups)
+for (const all of PAIRS_ONLY ? [] : groups)
   for (const joiner of JOINERS)
     for (const list of spans(all, joiner))
       for (const phrase of PHRASES) {
@@ -129,6 +130,10 @@ for (const [query, ...tests] of [
   ["forks, gloves I don't need", (answer) => !shown(answer).length], ["paper or plastic cups", (answer) => !answer.parts && shown(answer).every((one) => /cup/i.test(one.title))], ["cups or bowls but not foam", (answer) => answer.parts.length === 2 && !shown(answer).some((one) => /foam/i.test(one.title))],
   ...["gloves and napkins got cut from the menu, 2 cs forks please", "napkins? we have tons. send forks", "gloves, napkins: hard no. forks please", "gloves nah, forks", "napkins, we still have plenty, send forks", "gloves and napkins are dead to us, send forks", "gloves aren't happening, forks please"].map((query) => [query, every(/fork|cutlery kit/i), (answer) => titles(answer).length > 9]),
   ["we have tons of guests, send napkins", every(/napkin|kit/i)], ["tons", (answer) => shown(answer).length > 0],
+  ["skip the plastic forks, wooden ones please", (answer) => titles(answer).join() === "Wooden fork"], ["paper cups are out, plastic ones please", (answer) => !shown(answer).some((one) => /^paper/i.test(one.title)), (answer) => titles(answer).length > 9],
+  ["gloves, napkins and forks, just the second one", (answer) => !shown(answer).length], ["2 cs forks, please don't skip the napkins", exact, (answer) => answer.parts.length === 2],
+  ["napkins, scratch the gloves and 2 cs forks please", (answer) => answer.parts.length === 2 && answer.out.join() === "gloves"], ["drop 2 cs napkins from my order, add forks", every(/fork/i)],
+  ["u got forks, napkins", (answer) => answer.parts.map((part) => part.title).join() === "forks,napkins"], ["Napkins - 2 cs", exact], ["scratch pads", (answer) => !answer.out],
   ["scoop 8 or 10 cases", (answer) => !answer.parts],
 ]) {
   const answer = search(query);
@@ -189,7 +194,43 @@ for (const [kind, no, test] of [["gloves", "latex", /latex/i], ["gloves", "vinyl
     const bad = shown(answer).filter((one) => test.test(one.title));
     if (bad.length || !shown(answer).length) fail(list, bad.length ? `shows ${names(bad)}` : `shows nothing: "${heading(answer, "")}"`);
   }
-console.log(`Every pair: ${wrong.length - before[1]} wrong of ${count - before[0]}.`);
+console.log(`Before a no beats a yes: ${wrong.length - before[1]} wrong of ${count - before[0]}.`);
+before[0] = count;
+before[1] = wrong.length;
+/** A or a way to ask, and never what was turned down. Whatever is left out is named on the page. */
+function beats(query, wanted, refused, mayAsk = false) {
+  count += 1;
+  const answer = search(query);
+  const seen = [...shown(answer), ...(answer.held ? shown(answer.held) : [])];
+  const bad = seen.filter((one) => refused.some((kind) => isOf(kind)(one)));
+  if (bad.length) return fail(query, `shows ${names(bad)}`);
+  if (mayAsk && !shown(answer).length) return;
+  const got = found(answer);
+  if (wanted.some((kind) => alone[kind].some((one) => !refused.some((no) => isOf(no)(one)) && !got.includes(one)))) return fail(query, `misses ${wanted}: "${heading(answer, "")}"`);
+  const said = `${answer.title ?? ""} ${heading(answer, "")} ${(answer.out ?? []).join()} ${(answer.also ?? []).join()}`.toLowerCase();
+  if (refused.some((kind) => !said.includes(kind))) fail(query, `leaves out ${refused} without a word`);
+}
+for (const [i, [a, b]] of groups.filter((all) => all.length === 2).entries()) {
+  for (const no of [`${a} or ${b} but no ${b}`, `${a} and ${b}, scratch ${b}`, `${a} and ${b}, drop the ${b}`, `${a} and ${b}, no ${b}`, `${a}, ${b}, skip the ${b}`, `${a} and ${b}. cancel the ${b}`, `${a} and ${b} - forget the ${b}`]) beats(no, [a], [b]);
+  for (const no of [`no thanks on ${a}, ${b} please`, `not a fan of ${a}. ${b} 5 cases`, `we're good on ${a}, just send ${b}`, `I'd pass on ${a}. ${b} 2 cs`]) beats(no, [b], [a]);
+  beats(`we're loaded with ${a} so just the ${b}`, [b], [a], true);
+  beats(`don't bother with the ${a}, need ${b}`, [b], [a], true);
+  count += 1;
+  if (shown(search(`${a} and ${b}, just the second one`)).some(isOf(a))) fail(`${a} and ${b}, just the second one`, "shows both");
+  if (i % 2) continue;
+  for (const order of [`Mosa's - 4 cs ${a}, 2 cs ${b}`, `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`, `PO# 88213: 12 bx ${a}, 6 bx ${b}`]) {
+    wants(order, [a, b]);
+    if (search(order).missing) fail(order, `can't find ${search(order).missing}`);
+  }
+  for (const order of [`can you drop 5 cases ${a} tomorrow`, `no ${a} left, send 4`, `no ${a} on the shelf, need 3 cases`]) wants(order, [a]);
+}
+for (const [a, b, no, test] of [["paper cups", "foam cups", "foam", /foam/i], ["nitrile gloves", "latex gloves", "latex", /latex/i], ["wooden forks", "plastic forks", "plastic", /plastic/i], ["flat lids", "dome lids", "dome", /dome/i], ["paper straws", "plastic straws", "plastic straws", /^(?:flexible|giant) straw/i], ["dinner napkins", "beverage napkins", "beverage", /beverage/i]])
+  for (const list of [`${a} and ${b}, no ${no}`, `${a} or ${b} but no ${no}`, `${a}, ${b}, scratch the ${no}`]) {
+    count += 1;
+    const answer = search(list);
+    if (shown(answer).some((one) => test.test(one.title)) || !shown(answer).length) fail(list, `shows ${names(shown(answer).filter((one) => test.test(one.title))) || "nothing"}`);
+  }
+console.log(`A no beats a yes: ${wrong.length - before[1]} wrong of ${count - before[0]}.`);
 
 /* ---------- 5. Nothing typed over and over stops the page ---------- */
 for (const bit of ["we have ", "we have we got ", "gloves are out ", "gloves or ", "in Saipan, ", "stuff to clean ", "make that ", "account ", "(skip "]) {

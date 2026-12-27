@@ -178,6 +178,11 @@ export function Items() {
                   We don't see <b>{answer.missing.join(", ")}</b> on the list.
                 </p>
               )}
+              {answer.out && (
+                <p>
+                  Left out: <b>{answer.out.join(", ")}</b>
+                </p>
+              )}
               {answer.also && (
                 <p>
                   Also in your question: <b>{answer.also.join(", ")}</b>

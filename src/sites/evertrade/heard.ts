@@ -25,6 +25,7 @@ const SHORT: [RegExp, string][] = [
   [/(?<![\w'’&-]|\d )r(?![\w'’&-])/gi, "are"],
   [/\b(?:do )?you (?:guys )?got\b/gi, "do you have"],
   [/\b(?:(?:we|i) (?:have|get|got|expect) )?(?:tons|lots|loads|plenty) of (?:guests|people|customers|kids|orders|catering|events|parties)\b/gi, " "],
+  [/\b(?:please |pls )?(?:don['’]?t|do not) (?:forget|skip|drop|cancel|leave out|miss)(?: about| to (?:send|add|include|bring))? (?=[a-z\d])/gi, ""],
   // "Something to scoop rice, like a #8 or #10".
   [/\b(?:something|anything|stuff|things?|a tool|tools?)(?: (?:i|we) can use)?(?: to| for) (?:scoop(?:ing)?|dish(?:ing)? out|portion(?:ing)?)(?: (?!(?:like|such|in|size)\b)[a-z]+){0,3}(?=\s*(?:$|[,.;!?\n]|like\b|such\b|in\b|size\b))(?:,? (?:like|such as|maybe|in|size)(?= (?:(?:an?|the|size) )?#?\d))?(?: (?:an?|the|size)(?= #?\d))?/gi, "scoop"],
   [/\b((?:scoop|disher)s? )#?(\d{1,2}) (?:or|and|&) (?:an? )?#?(\d{1,2})\b(?! ?(?:oz|cs|cases?|in|″|"))/gi, "$1#$2, $1#$3"],
@@ -43,6 +44,15 @@ const NAME = "[A-Z][\\p{L}'’]+(?: [A-Z][\\p{L}'’]*\\.?){0,2}";
 /** "- Ben", "Thanks, Ben", "Ben here", "my name is Ben". */
 const SIGNED = new RegExp(`(?:(?<=[.!?,;\\n]\\s*|\\b(?:[Tt]hanks|[Tt]hank you|[Tt]hx|THANKS)[!.,]*\\s*)[-–—~]\\s*|(?<=\\b(?:[Tt]hanks|[Tt]hank you|[Tt]hx|[Rr]egards|[Cc]heers|THANKS)[!.,]*\\s+))(${NAME})(?:,? (?:from|at) ${NAME})?\\s*$`, "u");
 
+/** "Mosa's - 4 cs forks", "P.O. 4471 - 12 bx gloves": who's asking, or their own number, before the order. */
+const WHO_ASKS = /^\s*(\p{Lu}[\p{L}'’&.]*(?: [\p{L}'’&.]+){0,5})\s*(?:\s[-–—]\s|:\s)\s*(?=\d|(?:(?:we|i|please|pls) )?(?:need|want|order|send)\b)/u;
+const THEIR_PO = /(?<![\w-])p\.? ?o\.?(?: ?(?:#|no\.?|number))? ?#?\s?\d[\w-]{0,15}(?:\s*[-–—:,;](?=\s)|\.(?=\s))?/gi;
+const AMOUNT = "(?:\\d+ ?(?:more )?|(?:some |a few )?more ?|another ?\\d* ?)(?:cs|cases?|boxes|box|bx|packs?|bags?|rolls?)?";
+/** "No gloves left, send 4", "no gloves on the shelf, need 3 cases": out of them, so they need them. */
+const NONE_HERE = new RegExp(`\\b(?:no|zero)(?: more)? ((?:[a-z\\d/″".-]+ ){1,4}?)(?:left(?: (?:in|at|on) (?:the |our |my )?[a-z]+)?|(?:in|at|on|behind) (?:the|our|my) [a-z]+)\\s*[,.;!–—-]*\\s*(?:(?:so|and|we|i|pls|please|can|you) )*(?:need|send|get|bring|order|want)(?: us| me)? ${AMOUNT}(?=\\s*(?:$|[.!\\n]|please|pls|asap|today|tomorrow|soon|thanks))`, "gi");
+/** "Can you drop 5 cases forks tomorrow" asks for them. "Drop 5 cases forks from my order" doesn't. */
+const DROP_BY = /\b((?:can|could|will|would) you (?:please |pls )?)drop(?= \d[^,.;!?\n]*)(?![^,.;!?\n]*\b(?:from|off|out)\b)/gi;
+
 /** Where they are, when it isn't Guam. Same-day delivery is for Guam. */
 const FAR = /\b(?:saipan|rota|tinian|cnmi|(?:northern )?marianas|palau|koror|chuuk|pohnpei|kosrae|yap|fsm|micronesia|majuro|marshall islands|hawai['’]?i|honolulu|manila|philippines)\b/gi;
 const FAR_SAID = new RegExp(`(?:\\b(?:we(?:['’]?re| are)|i(?:['’]?m| am)|our (?:[a-z]+ ){1,2}is|located|based)\\b ?)?(?:\\b(?:over |out |down |up )?(?:to|in|on|from|for|at)\\b ?)?(?:\\bthe )?${FAR.source}(?:(?: ?(?:,|&|\\/|and|or) ?)(?=${FAR.source}))?`, "gi");
@@ -57,6 +67,9 @@ export interface Heard {
 export function heard(typed: string, words: Words): Heard {
   let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed.replace(OVER_AND_OVER, "$1")).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
   const left = (next: string) => (/[a-z]{3}/i.test(next.replace(/\b(?:thanks|thank you|thx|please|pls|hi|hello|cases?|need|send)\b/gi, "")) ? next : text);
+  text = left(text.replace(WHO_ASKS, (all, name: string) => (words.names(name) ? all : "")));
+  text = left(text.replace(THEIR_PO, " "));
+  text = text.replace(NONE_HERE, (all, name: string) => (words.names(name) ? `need ${name}` : all)).replace(DROP_BY, "$1send");
   text = left(text.replace(SIGNED, (all, name: string) => (words.names(name) ? all : " ")));
   text = left(
     text.replace(/[^.,;!?\n]+(?:[.!](?=\s|$)|(?=[,;\n]|$))/g, (all) => {
@@ -77,6 +90,15 @@ const NO_AFTER = new RegExp(
 );
 /** "Gloves (skip)", "bowls & lids (skip both)". */
 const NO_IN_BRACKETS = /\s?\(\s*(?:skip|no|none|cancel|out|not (?:needed|now|this time)|no need|no thanks|0)(?: (?:it|this|that|one|(both|all|these|those|them)(?: \w+)?))?\s*\)/gi;
+/** A no said before it that takes it off: "scratch the napkins", "no thanks on gloves", "we're loaded with forks". */
+const NO_BEFORE = /(?<!\b(?:don['’]?t|do not|never|not|can['’]?t|won['’]?t) |\()\b(?:(?:please|pls|actually|just|then|so) )*(?:scratch(?! pads?\b)|drop|skip|cancel|forget(?: about)?|remove|delete|nix|ditch|(?:leave|take|cut) (?:out|off)|no thanks (?:on|to|for)|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:we['’]?re|we are|i['’]?m|i am) (?:all |already |still |really )*(?:good|loaded|stocked|set|fine|full)(?: up)? (?:on|with|for|of)|(?:(?:i|we)(?:['’](?:d|ll))? )?pass on|(?:don['’]?t|do not) bother with) (?=[a-z\d])([^,.;!?\n()]{2,80})/gi;
+/** Where the names after it end. */
+const ENDS = /\s(?:[-–—]\s|(?:so|but|just|only|please|pls|need|send|add|we|i|from|instead|because|since|for|this time|thanks|thx|today|now|and (?:just|only|send|add|get|give|keep|need|\d))\b)/i;
+const OFF_THE_ORDER = /^\s*(?:from|off|on) (?:the|my|our|this|that) (?:order|list|menu|po)\b/i;
+const PLAIN_NO = /\b(?:no|not|without|minus|except|excluding)(?: (?:the|any))? ((?:[a-z\d″"./-]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
+const NO_SORT = /[,.;–—-]?\s*(?:\bbut )?\b(?:no|not|without|scratch|drop|skip|cancel|nix|forget)(?: (?:the|any))? ([a-z]+)(?: (?:ones?|kinds?))?(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
+const JUST_ONE = /[,.;–—-]?\s*\b(?:just|only) (?:the )?(first|former|second|last|latter)(?: (?:one|item|two))?(?: (?:please|pls|thanks))?\s*[.!]*\s*$/i;
+
 /** Out of it, so they need it: "gloves and napkins are sold out here, send 2 cases". */
 const SOLD_OUT = /\s(?:are|is)(?: (?:all|both|completely|almost|now))? (?:sold out|out of stock|all out|all gone|gone|running low|running out|low)(?: (?:here|again|already|now|today|at (?:our|the) \w+|in (?:our|the) \w+|on our end))*(?=\s*(?:$|[,.;!\n]|[-–—] |(?:so|and|please|pls)\b))/gi;
 const MAKE_THAT = /(?:[,.;!\n–—-]\s*|\s)(?:(?:actually|no|sorry|wait|oops),? )*make (?:that|it) (?:just |only )?(?!(?:by|before|on|for|out|to|quick|fast|snappy|stop)\b)(?=[^,.;!\n]*[a-z]{3})/i;
@@ -108,6 +130,13 @@ export function turnedDown(typed: string, words: Words): Turned {
   const no: string[] = [];
   let unsure = false;
   let open = true;
+  /** Takes them out of the text, with whatever joined them to the rest. */
+  const cut = (at: number, to: number): number => {
+    const head = text.slice(0, at).replace(/(?:[ \t,;&+/–—-]|\b(?:and|or|but|plus|so|because|since|though)\b)+$/i, "");
+    const tail = text.slice(to).replace(/^(?:[ \t,;.!&+–—-]|\b(?:and|or|but|so|then)\b)+/i, "");
+    text = `${head}${head && tail && !/[\n.!?]$/.test(head) && !tail.startsWith("\n") ? ", " : head && tail ? " " : ""}${tail}`;
+    return head.length;
+  };
   const named = (piece: string) => wordsOf(piece).some((word) => words.kind(word)) || words.names(piece) !== "" || piece.split(/\s+/).some(words.code);
   const kindIn = (piece: string) => wordsOf(piece).some((word) => words.kind(word));
   /** Names a thing, and not only what it's made of. */
@@ -183,11 +212,71 @@ export function turnedDown(typed: string, words: Words): Turned {
       unsure ||= held || goesOn;
       open &&= !goesOn;
       no.push(...(refused.some((piece) => !wordsOf(piece.said).some((word) => words.kind(word))) ? [plain.join(" and ")] : []), ...plain.filter((one) => wordsOf(one).some((word) => words.kind(word)) || /\d/.test(one)));
-      const head = text.slice(0, at).replace(/(?:[ \t,;&+/–—-]|\b(?:and|or|but|plus|so|because|since|though)\b)+$/i, "");
-      const tail = text.slice(from).replace(/^(?:[ \t,;.!&+–—-]|\b(?:and|or|but|so|then)\b)+/i, "");
-      text = `${head}${head && tail && !/[\n.!?]$/.test(head) && !tail.startsWith("\n") ? ", " : head && tail ? " " : ""}${tail}`;
-      from = head.length;
+      from = cut(at, from);
     }
+  }
+  for (let from = 0; ; ) {
+    NO_BEFORE.lastIndex = from;
+    const hit = NO_BEFORE.exec(text);
+    if (!hit) break;
+    const start = hit.index + hit[0].length - hit[1]!.length;
+    from = start;
+    const said = hit[1]!.slice(0, ENDS.exec(hit[1]!)?.index ?? hit[1]!.length).replace(/\s+(?:and|or)$/i, "");
+    let to = start + said.length;
+    const rest = OFF_THE_ORDER.exec(text.slice(to));
+    if (MAYBE.test(sentenceBefore(text, hit.index)) || /^\s*\?/.test(text.slice(to))) continue;
+    const pieces = piecesOf(said, start);
+    // "Scratch the gloves and 2 cs forks please": an amount starts the order again.
+    const next = pieces.findIndex((piece, i) => i > 0 && asks(piece.said));
+    const mine = next < 0 ? pieces : pieces.slice(0, next);
+    const plain = mine.map((piece) => piece.said.trim().replace(/^(?:(?:the|our|those|these|any|all|my|of)\s+)+/i, ""));
+    if (!plain.length || !plain.every(itemIn) || (words.counted(plain[0]!) && !rest) || /\b(?:order|delivery|holes?|slots?)\b/i.test(plain.join(" "))) continue;
+    if (mine.length < pieces.length) to = mine.at(-1)!.from + mine.at(-1)!.said.length;
+    else if (rest) to += rest[0].length;
+    if (AS_WELL.test(text.slice(to))) [unsure, open] = [true, false];
+    no.push(...plain);
+    from = cut(hit.index, to);
+  }
+  const one = JUST_ONE.exec(text);
+  if (one) {
+    const pieces = piecesOf(text.slice(0, one.index), 0).filter((piece) => named(piece.said));
+    if (pieces.length === 2) {
+      const at = /first|former/i.test(one[1]!) ? 0 : 1;
+      no.push(pieces[1 - at]!.said.trim().replace(/^\d+ ?(?:cs|cases?|bx|boxes)? /i, ""));
+      text = pieces[at]!.said.trim();
+    } else if (pieces.length > 2) [unsure, open] = [true, false];
+  }
+  // "Paper cups and foam cups, drop the foam ones": it takes off the ones it names, and only when others are left.
+  for (const hit of [...text.matchAll(NO_SORT)]) {
+    const sort = hit[1]!.toLowerCase();
+    if (!words.tells(sort)) continue;
+    const pieces = piecesOf(text.slice(0, hit.index), 0).filter((piece) => kindIn(piece.said));
+    const those = pieces.filter((piece) => wordsOf(piece.said).includes(sort));
+    if (!those.length || those.length === pieces.length || those.some((piece) => words.counted(piece.said))) continue;
+    cut(text.indexOf(hit[0]), text.indexOf(hit[0]) + hit[0].length);
+    for (const piece of those.reverse()) {
+      no.push(piece.said.trim());
+      cut(piece.from, piece.from + piece.said.length);
+    }
+  }
+  // "Skip the plastic forks, wooden ones please": the ones are forks.
+  const kind = no.length === 1 ? wordsOf(no[0]!).filter((word) => words.kind(word)).at(-1) : undefined;
+  if (kind && !kindIn(text)) text = text.replace(/\bones?\b/i, kind);
+  // "Gloves and napkins, no napkins": a no beats a yes, wherever else they typed it.
+  for (const hit of [...text.matchAll(PLAIN_NO)]) {
+    const said = hit[1]!;
+    const last = wordsOf(said).at(-1)!;
+    if (!itemIn(said) || !itemIn(last) || /\b(?:only|just|more|than|sure|for|with|in|on|at|to|need)\b/i.test(said)) continue;
+    const again = text.slice(0, hit.index).toLowerCase();
+    if (!again.includes(said.toLowerCase().trim())) continue;
+    no.push(said.trim());
+    cut(text.indexOf(hit[0]), text.indexOf(hit[0]) + hit[0].length);
+  }
+  // "Paper cups and lids, scratch the lids": the first mention goes with the second.
+  for (const one of new Set(no)) {
+    const again = new RegExp(`(^|[,;.!?&+/\\n]|\\b(?:and|or|plus|need|send|want|order))(\\s*(?:\\d+ ?(?:cs|cases?|bx|boxes|packs?|bags?|rolls?)? ?(?:of )?)?)${one.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s*(?:$|[,;.!?&+/\\n]|(?:and|or|plus|please|pls)\\b))`, "i");
+    const hit = again.exec(text);
+    if (hit) cut(hit.index + hit[1]!.length, hit.index + hit[0].length);
   }
   if (!ANY_NO.test(text)) text = text.replace(EITHER, (all, a: string, b: string) => (itemIn(a) && itemIn(b) && a.toLowerCase() !== b.toLowerCase() ? `${a}, ` : all));
   return { text, no: [...new Set(no)], unsure, open };
