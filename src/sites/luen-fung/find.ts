@@ -2122,7 +2122,7 @@ function settle(all: Line[], typed: string, found: Found, rest: string[] | undef
   // A part with nothing under it can't show what they meant to leave out.
   const empty = new Set(read.parts.length > 0 ? rest.filter((part) => read.parts.some((p) => p.lines.length === 0 && (p.typed === part || needOf(p.typed, pages)?.rest === part || ruledOut(p.typed, pages).rest === part))) : []);
   // HORN OF PLENTY, EASY OFF and LEE CHEUNG WO are only brands.
-  turned ??= [...new Set(pages.every.map((l) => l.brand.toLowerCase()))].filter((b) => /\b(?:plenty|enough|off|out|wo|no|not|less|free|go|back|over|stop|cut)\b/.test(b) && b.includes(" "));
+  turned ??= [...new Set(pages.every.map((l) => l.brand.toLowerCase()))].filter((b) => /\b(?:plenty|enough|off|out|wo|no|not|less|free|go|back|over|stop|cut|hah)\b/.test(b) && b.includes(" "));
   const clear = (part: string) => asTyped((turned ?? []).reduce((text, brand) => text.replaceAll(brand, " "), part.toLowerCase())).replace(/\b1[a-z]+\b/g, " ").replace(KNOWN_TOGETHER, " ");
   /** What to do with a sentence that may mean something else: only the pieces that read plainly by themselves can be shown when they ask, and never a line another piece is about. */
   const mayBe = (): Found => {
@@ -2165,7 +2165,7 @@ const TOGETHER = /\b(?:budget on|(?<!\w )can the (?:[a-z]+ ){1,6}orders?(?! (?:b
 const KNOWN_TOGETHER = /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,!]+(?:its|it's|it’s|this is|im|i'm) [a-z]+ (?:from|at|with|of)\b|^(?:yo|bruh|bro|sup)\b|^(?:(?:hi|hello|hey) )?(?:its|it.?s|this is|im|i.?m) (?:tony|ben|joe|john|mike|mark|dave|chris|jay|james|ken|kevin|ray|rob|ron|sam|tom|vince|frank|jesse|jose|juan|pedro|carlos|maria|mary|anna|ann|jen|jenny|joy|grace|liz|lisa|linda|tina|rose|rita|kim|lee|min|yuki|ken|kenji|mei|lin|leo|eric|alex|danny|eddie|george|paul|peter|steve|tess|dee|doris|jackie|marie|carmen|teresa)\b|\b(?:my|our) (?:lola|lolo|tita|tito|nana|nino|nina|saina|kuya)\b|^(?:i.?m|we.?re|i am|we are) (?:a|an|the) (?:[a-z]+ ){0,2}(?:chef|cook|caterer|baker|manager|owner|buyer|teacher|coach)\b|\b(?:the )?(?:spec|spec sheet|label|photos?|pictures?) (?:for|of) (?:the )?|\bclean(?:s|ing)? (?:[a-z]+ ){1,2}off\b|\b(?:beat|match) (?:this|that|the|their|my) price\b|\b(?:best|better|good|great) prices?\b|(?<=\bdo (?:you|u|yall|y.all|ya)(?: guys)? have [a-z ]{3,40}) yet\b|\bcare packages?\b|\b(?:any|a) chance (?:(?:i|we|you|u) (?:can|could|have|got|get|carry)|of getting)\b|\bforgot to (?:order|add|get|ask (?:for|about))\b|\bfollow(?:ing)? up on (?:my|our|the|an) order\b|\bcall (?:me|us) back about\b|\bput on (?:the |my |our )?(?=[a-z]+$)|^add(?:ing)? to (?:(?:my|our|the|last week.?s|yesterday.?s|today.?s) )?order\b|\b(?:swing|stop|come|drop) by (?=for\b|and (?:get|grab|pick))|(?<!\b(?:is|are|was|were|it|its|save|saved|saving) )\bfor (?:a|an|my|our|his|her) (?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over|refund|return|credit|while|change|bit|reason|long|laugh|joke|loss)\b)[a-z]+ ){0,2}(?!(?:old|last|other|refund|return|credit|while|change|bit|reason|laugh|joke|loss|trash|bin|birds)\b)[a-z]+[.!?]*$|\bfor (?:(?:a|an|the|my|our|his|her|this|that) )?(?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over)\b)[a-z]+ ){0,2}(?:party|fiesta|wedding|birthday|dinner|lunch|breakfast|brunch|menu|night|troops|soldiers|tournament|festival|picnic|banquet|shower|reunion|fundraiser|potluck|bbq|cookout|event|camp|game|church|school|team|crew|staff|snack bar|snack shack|food truck)\b|\b(?:uh+|um+|alot|a lot|wanna|gimme|lemme|let me (?:get|have|grab)|re-?order(?:ing)?|dishwashers?|poke)\b|\b(?:(?:set aside|drop off)(?= \d| a | some))|^(?:we|i) (?:sell|serve|make|run|own|cook)\b|\b(?:throw in|gonna|lol|haha|rn|(?:just|newly|recently) opened|(?:run|runn?ing|ran|getting) (?:super |very |really |so )?(?:low|short|out) (?:on|of)(?! (?:patience|reasons))|(?:you|u|ya)(?: guys)? still (?:have|carry|sell|stock|got|get)|we (?:sell|serve|make) (?=[a-z ]+ (?:and|so) (?:we )?(?:need|want))|(?:baby )?back ribs?|(?:less|low|lower|reduced) (?:sodium|salt|sugar|fat)|light (?:soy|sauce|meat|beer|syrup)|trash bags?|garbage bags?|(?:trash|garbage)(?: can)? liners?|to[- ]go|take[- ]?out|bone out|cut up|hard shells?|low mein|deep dish|upside down|point end|(?:un)?till? (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next)|(?:can|could|pls|please) (?:(?:you|u)(?: please)? )?hold (?=\d)|al purpose|(?:do|did) (?:you|u) still (?:have|carry|sell|stock|get))\b/gi;
 function search(all: Line[], typed: string): Searched {
   const pages = bookOf(all);
-  const reading = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? null : readNoes(typed, (before) => printsRegular(before, pages), (a, b, only) => together(a, b, only, pages), (phrase, around, also) => meansNo(phrase, around, also, pages), (phrase, around) => wantedToo(phrase, around, pages), (phrase) => namesIt(phrase, pages), (text) => brandAt(text, pages)?.end ?? 0);
+  const reading = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? null : readNoes(typed, (before) => printsRegular(before, pages), (a, b, only) => together(a, b, only, pages), (phrase, around, also) => meansNo(phrase, around, also, pages), (phrase, around) => wantedToo(phrase, around, pages), (phrase) => namesIt(phrase, pages), (word) => withDash(pages).has(word), (text) => brandAt(text, pages)?.end ?? 0);
   const text = reading?.text ?? typed;
   if (reading?.unsure) return { ...NOTHING, kind: "unsure", no: true };
   const found = searchFor(all, text, reading?.noes ?? []);
@@ -2191,6 +2191,12 @@ const CUT_OUT: [said: RegExp, printed: RegExp][] = [
   [/^shells?(?:[- ]?on)?$/, /\bS-ON\b|S\/ON\b|SHELL(?!-OFF| ?OFF)/], [/^tails?[- ]?on$/, /T-ON|TAIL[- ]ON/],
   [/^(?:lite|light)$/, /\bLITE\b|\bLIGHT\b|(?:LESS|LOW|REDUCED) SODIUM/], [/^regular$/, /\bREG(?:ULAR)?\b/],
 ];
+/** "PORK HOCK REGULAR -CANADA" is a printed name, and "-kikkoman" is a no. */
+let dashed: { of: Line[]; words: Set<string> } | null = null;
+function withDash(pages: Book): Set<string> {
+  if (dashed?.of !== pages.every) dashed = { of: pages.every, words: new Set(pages.every.flatMap((l) => [...l.description.toLowerCase().matchAll(/ -([a-z][a-z0-9]*)/g)].map(([, word = ""]) => word))) };
+  return dashed.words;
+}
 function namesIt(typed: string, pages: Book): { is: Is } | "allergy" | null {
   const phrase = typed.trim().replace(/^(?:(?:the|any|a|an) )+/, "").replace(/(?: (?:brands?|kinds?|types?|ones?|stuff|please|pls))+$/, "");
   const cut = CUT_OUT.find(([said]) => said.test(phrase))?.[1] ?? SAME_AS.find(([said]) => said.test(phrase))?.[1];
@@ -2266,6 +2272,7 @@ const SAME_AS: [RegExp, RegExp][] = [
   [/^(?:all[- ]purpose|a\.?p\.?)(?: flour)?$/, /\bA\.P\.|\bALL[- ]PURPOSE/],
   [/^(?:black )?tigers?(?: shrimps?| prawns?)?$/, /\bB\/T\b|\bTIGER/],
   [/^whites?(?: shrimps?)?$/, /\bWHITE\b/],
+  [/^sobas?$/, /SOBA/],
 ];
 /** Kinds with kinds of their own under them. */
 const WIDE = /^(?:beef|pork|chicken|poultry|fish|seafood|meat|cheeses?|noodles?|beans?|vegetables?|mushrooms?)$/;

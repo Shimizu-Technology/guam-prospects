@@ -71,10 +71,11 @@ const RUN = /^(?:(?!(?<![a-z]),? *(?:and |or |nor |also )*(?:\d+ ?(?:x|cs|cases?
 const OTHERS = /\b(?:or|nor)\b/;
 const EXCEPT = /\b(?:except|exclud|other|minus|without|omit|skip|avoid|w\/)/;
 /** A no to a brand, or to some of what's beside it, and every one that follows it in a list. */
-function named(text: string, free: (from: number, to: number) => boolean, means: Means, wanted: Wanted, loosely: Loosely, lost: () => void, brandTo: (text: string) => number, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
+function named(text: string, free: (from: number, to: number) => boolean, means: Means, wanted: Wanted, loosely: Loosely, printedDash: (word: string) => boolean, lost: () => void, brandTo: (text: string) => number, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
   OPENS.lastIndex = 0;
   for (let m = OPENS.exec(text); m; m = OPENS.exec(text)) {
     let at = m.index + m[0].length;
+    if (/ -$/.test(` ${m[0]}`) && printedDash(text.slice(at).match(/^[a-z0-9]+/)?.[0] ?? "")) continue;
     const phrase = (from: number) => { const brand = brandTo(text.slice(from)); if (brand > 0) return text.slice(from, from + brand) + (/\([^)]*$/.test(text.slice(from, from + brand)) && text[from + brand] === ")" ? ")" : "") + (text.slice(from + brand).match(/^ (?:brands?|kinds?|ones?|stuff)\b/)?.[0] ?? ""); const end = text.slice(from).search(STOPS); return text.slice(from, end < 0 ? text.length : from + end); };
     const before = text.slice(0, m.index).split(/[,;\n!?]|\.(?=\s)|\s-\s|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part)).reverse();
     const after = text.slice(at + phrase(at).length).split(/[,;\n!?]|\.(?=\s)|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part));
@@ -151,7 +152,7 @@ export interface Reading {
 const printed = (l: Line) => `${l.description} ${l.packSize}`.toUpperCase();
 
 /** Puts every "how it comes" no with its item. `regular` says whether the list has a line that prints REGULAR for what's before it. */
-export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, wanted: Wanted, loosely: Loosely, brandTo: (text: string) => number): Reading {
+export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, wanted: Wanted, loosely: Loosely, printedDash: (word: string) => boolean, brandTo: (text: string) => number): Reading {
   // Same length, so every place in one is the same place in the other.
   const text = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\r/g, " ");
   // "Rice, any brand except X", "shrimp, all sizes bar 16/20" is a no to that one of them.
@@ -216,7 +217,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   take(REGULAR, (_, before, more) => (/\b(?:except(?: for)?|excluding|other than|minus|without):?\s*$/.test(before) ? null : !/[a-z]{3}/.test(before) || (more && listed(before)) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   let lost = false;
-  named(same, free, means, wanted, loosely, () => { lost = true; }, brandTo, (from, to, all, own) => {
+  named(same, free, means, wanted, loosely, printedDash, () => { lost = true; }, brandTo, (from, to, all, own) => {
     const unlisted = all.flatMap((one) => one.unlisted ?? []);
     spans.push({ from, to, read: "", is: (l) => all.some((one) => one.is(l)), own, said: saidIn(from, to), unlisted });
   });
