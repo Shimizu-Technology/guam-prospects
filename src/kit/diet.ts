@@ -377,12 +377,16 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
  * Not "pork is out, need 3 cases of chicken".
  */
 export const RAN_OUT = new RegExp([
+  // "no rice left, need more", "no gin left, can you send 3 more cases". Not "no rice left, need more beef".
+  /\bno (?:more )?(?:[\w&]+ ){1,3}left(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:some |\d+ |a few |a lot )?(?:more|another|again)(?: (?:cases?|cs|bags?|box(?:es)?|packs?))?(?= ?(?:$|[,.;!?|]| (?:asap|please|pls|by|for|today|tomorrow|this|thanks|soon|now)\b)))/,
   /\b(?:is|are|were|was) (?:all |completely |totally )?out(?= ?[,.;]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)? ?(?:more |asap |please |pls )?(?:$|[,.;!]|(?:for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b))/,
   /\bno more (?=(?:[\w&]+ ){1,3}(?:on (?:my|our|the) shel(?:f|ves)|at (?:my|our|the) (?:store|shop|restaurant|place)|in (?:my|our) (?:store|shop|kitchen|freezer|stockroom))\b.*\b(?:need|send|order|get)\b)/,
 ].map((said) => said.source).join("|"), "g");
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "we don't have a supplier yet", "won't need it until Friday: 3 cs rice". Not "won't need the rice until Friday"
+  /\b(?:dont|do not) (?:currently |really |even )?have (?:an? |any )?(?:\w+ )?(?:suppliers?|vendors?|distributors?|sales rep|rep|loading dock|forklift)\b(?: (?:yet|right now|at the moment|here|anymore))?|\b(?:wont|will not|dont|do not) (?:really )?need (?:it|them|this|these|any of it|the order|delivery) (?:until|till|til|before)\b/g,
   // "3 cs gin, nothing too expensive", "we never ordered sake before, want to try 2 cases". Not "we never want sake"
   /\bnothing (?:too|super|very|crazy|really) (?:expensive|pricey|costly|fancy|big|crazy)(?= ?(?:[,.;!?)|]|$))|\bnever (?:ordered|tried|bought|carried|had|used|sold)(?= (?:[^\s,.;!?|]+ ){0,4}before\b)/g,
   // "just the taro please, no pricing", "no prices needed"
@@ -530,6 +534,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
     // "powder free gloves" is a kind of glove where a glove is printed that way. Latex can be an allergy, so it's always a no.
     if (printed.includes("powder free")) typed = typed.replaceAll("powder free", " | ");
   }
+  // "rice + tofu - fish", "米＋豆腐－魚": beside a plus, a dash takes away. Not "rice + tofu - deliver Friday".
+  typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)\w*)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
   // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
