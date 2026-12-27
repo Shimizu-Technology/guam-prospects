@@ -59,6 +59,9 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "attn Maria", "c/o Joe Cruz", and the hotels on Guam and Saipan.
+  /\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))/g,
+  /\b(?:marriott|hyatt|hilton|westin|dusit(?: thani| beach)?|nikko|tsubaki|rihga|sheraton|hoshino|risonare|leopalace|crowne plaza|holiday (?:inn|resort)|outrigger|reef hotel|bayview|fiesta resort|kensington|aqua resort)\b/g,
   // CHamoru greetings and thanks.
   /\b(?:biba|si yu?u?os ma ?ase|buenas (?:dias|noches|tat?des)|put fabot?|kao sina|saina ma ?ase)\b/g,
   // "we're outta X, need 3", "omw", "I'm in the parking lot". Not "get it outta here".
