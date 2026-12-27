@@ -3,7 +3,7 @@ import { dayIn, timeIn } from "./days";
 import { dayName, holidayNote, isPast } from "./opening";
 import { clockTime, CLOSES, donutDays, doors, holidayToday, longDate, nextShopDay, OPENS, weekday, type OrderClock } from "./order-clock";
 import { limitLines, rule, type Subject } from "./rules";
-import { cakeNamed, find, isCake, isRegular, linesApart, read, ruledOut, wordsFor } from "./search";
+import { cakeNamed, datesFor, find, isCake, isRegular, read, ruledOut, sameDay, wordsFor } from "./search";
 import site from "./site.json";
 import { aboutSize, sizeFor, SIZES } from "./sizes";
 import type { Asking } from "./state";
@@ -258,7 +258,7 @@ function dayLines(about: Asking, now: OrderClock, { question: words, day: when =
   const page = pageOf(about);
   // In a whole order, the size beside this item is the one that's about it.
   const said = read(page, about.kind === "item" ? wordsFor(about.item, theirs, now) : theirs, now);
-  const day = dayIn(when, dayAt)?.day ?? (said.day ?? dayIn(theirs, now))?.day;
+  const day = dayIn(when, dayAt)?.day ?? (said.day ?? dayIn(theirs, now))?.day ?? (page === "cakes" ? sameDay(theirs, now) : undefined);
   const order = { day, size: (about.kind === "size" ? about.size : chosen) || (said.size ?? sizeFor(said.people))?.name, photo: photo || said.photo, at: now };
 
   if (about.kind === "search") {
@@ -274,8 +274,7 @@ function dayLines(about: Asking, now: OrderClock, { question: words, day: when =
     // The day in the field isn't in their words, so the lines for it are made here.
     if (rows.length > 0 && !held && day !== undefined) return when.trim() ? limitLines(rows, order) : dates;
     // Nothing is listed, and the day still has its rules: "cheesecake tomorrow, no fruit".
-    if (day !== undefined && dated) return linesApart(page, dated, order, true);
-    if (day !== undefined && dates.length > 0 && !when.trim()) return dates;
+    if (day !== undefined && dated) return datesFor(page, dated, order);
     // With no day, a holiday is only near what they name now, not the item they took off or tapped before.
     if (day === undefined && !held && rows.length > 0) return rows.length > 3 ? [] : limitLines(rows, order);
     // A search for a bread we don't list is still an order for bread, most likely for the next day.
