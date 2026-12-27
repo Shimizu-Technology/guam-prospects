@@ -492,7 +492,7 @@ function doubts(asked: string, repair: boolean): string[] {
   if (found.length > 0) return found;
   // "Got burned on hand soap last time" reads the same as "got burned on bleach last time".
   const short = text.replace(LONG_NAMES, "item");
-  return short === text ? [] : unsureWords(short, knows, [short], (part) => /\bitem\b/.test(part) || holds(part)).filter((w) => w.includes(" "));
+  return short === text ? [] : unsureWords(short, (w) => knows(w) || typed.has(w), [short], (part) => /\bitem\b/.test(part) || holds(part)).filter((w) => w.includes(" "));
 }
 
 /** "What do you sell", "menu", "show me everything you got". */
