@@ -450,9 +450,11 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
 
 /** "Mosa's - 4 cs Pepsi", "Tumon Bay Mall: need 2 cs": who's asking, before the first amount. Never one of the site's own words or a word that may be a no. */
 const WHO_ASKS = /^\s*(\p{Lu}[\p{L}'\u2019&.]*(?: [\p{L}'\u2019&.]+){0,5})(?:\s+[-\u2013\u2014]\s+|\s*:\s+)(?=\d|(?:(?:[Ww]e|[Ii]|[Pp]lease|[Pp]ls) )?(?:[Nn]eed|[Ww]ant|[Oo]rder|[Ss]end)\b)/u;
+/** "Unwanted: 2 cs taro", "Overstock: …", "Damaged: …": a list of what they don't want more of, not a customer. */
+const NOT_WHO = /\b(?:un(?:wanted|used|sold|needed|opened)|over(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|returns?|returned|returning|refunds?|credits?|complaints?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|missing|short(?:ed|age)?|wrong|mistakes?|waste|donat\w*|discontinu\w*|sold|out|disposal|dispose|paused?|on pause|postponed?|later|received|have|on hand|in stock)\b/i;
 function whoAsks(text: string, knows: (word: string) => boolean): string {
   const [head = "", name = ""] = WHO_ASKS.exec(text) ?? [];
-  if (!head || saysNo(name) || SPOILS.test(name.toLowerCase()) || wordsOf(name).some((word) => knows(word) || FOODS.has(word))) return "";
+  if (!head || saysNo(name) || NOT_WHO.test(name) || SPOILS.test(name.toLowerCase()) || wordsOf(name).some((word) => knows(word) || FOODS.has(word))) return "";
   return head;
 }
 
