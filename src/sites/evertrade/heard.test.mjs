@@ -127,6 +127,8 @@ for (const [query, ...tests] of [
   ["2 cs gloves, make that 3", (answer) => !answer.parts && every(/glove/i)(answer)], ["2 cs gloves and 1 cs forks, make that 2 cs napkins", (answer) => !shown(answer).length],
   ["2 cs plastic forks, make that wooden forks", (answer) => titles(answer).join() === "Wooden fork"], ["2 cs forks, make it quick please", exact],
   ["forks, gloves I don't need", (answer) => !shown(answer).length], ["paper or plastic cups", (answer) => !answer.parts && shown(answer).every((one) => /cup/i.test(one.title))], ["cups or bowls but not foam", (answer) => answer.parts.length === 2 && !shown(answer).some((one) => /foam/i.test(one.title))],
+  ...["gloves and napkins got cut from the menu, 2 cs forks please", "napkins? we have tons. send forks", "gloves, napkins: hard no. forks please", "gloves nah, forks", "napkins, we still have plenty, send forks", "gloves and napkins are dead to us, send forks", "gloves aren't happening, forks please"].map((query) => [query, every(/fork|cutlery kit/i), (answer) => titles(answer).length > 9]),
+  ["we have tons of guests, send napkins", every(/napkin|kit/i)], ["tons", (answer) => shown(answer).length > 0],
   ["scoop 8 or 10 cases", (answer) => !answer.parts],
 ]) {
   const answer = search(query);

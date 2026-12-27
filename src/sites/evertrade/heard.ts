@@ -24,6 +24,7 @@ const SHORT: [RegExp, string][] = [
   [/(?<![\w'’&-])ur(?![\w'’&-])/gi, "your"],
   [/(?<![\w'’&-]|\d )r(?![\w'’&-])/gi, "are"],
   [/\b(?:do )?you (?:guys )?got\b/gi, "do you have"],
+  [/\b(?:(?:we|i) (?:have|get|got|expect) )?(?:tons|lots|loads|plenty) of (?:guests|people|customers|kids|orders|catering|events|parties)\b/gi, " "],
   // "Something to scoop rice, like a #8 or #10".
   [/\b(?:something|anything|stuff|things?|a tool|tools?)(?: (?:i|we) can use)?(?: to| for) (?:scoop(?:ing)?|dish(?:ing)? out|portion(?:ing)?)(?: (?!(?:like|such|in|size)\b)[a-z]+){0,3}(?=\s*(?:$|[,.;!?\n]|like\b|such\b|in\b|size\b))(?:,? (?:like|such as|maybe|in|size)(?= (?:(?:an?|the|size) )?#?\d))?(?: (?:an?|the|size)(?= #?\d))?/gi, "scoop"],
   [/\b((?:scoop|disher)s? )#?(\d{1,2}) (?:or|and|&) (?:an? )?#?(\d{1,2})\b(?! ?(?:oz|cs|cases?|in|″|"))/gi, "$1#$2, $1#$3"],
@@ -71,7 +72,7 @@ export function heard(typed: string, words: Words): Heard {
 
 /** A no said after what it's about: "gloves are a no go", "lids didn't sell". */
 const NO_AFTER = new RegExp(
-  "\\s(?:(?:are|is|were|was)(?: (?:all|both|now|just|also|totally|definitely|a))? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:hard |big )?no(?:[- ]?go(?:e?s)?)?|pass|out|the ones? (?:that |which )?(?:we|i)(?: all)? (?:do not|don['’]?t) (?:want|need|like)|not (?:needed|wanted|necessary|happening)|no longer (?:needed|wanted)|cancell?ed)|(?:(?:did not|didn['’]?t|do not|don['’]?t|does not|doesn['’]?t) sell|(?:are not|aren['’]?t|is not|isn['’]?t) (?:needed|wanted|selling)|(?:is not|isn['’]?t|are not|aren['’]?t|was not|wasn['’]?t) what (?:we|i|we['’]?re|i['’]?m)(?: all)? (?:want|need|after|looking for|asked for|wanted|needed)|(?:that )?(?:we|i) (?:do not|don['’]?t) (?:want|need))(?: well| much)?)(?: (?:any ?more|this time|for us|for now|here|today|at all|now|right now))*(?=\\s*(?:$|[,.;!\\n)]|[-–—] |(?:so|but|and|please|pls|just)\\b))",
+  "\\s(?:(?:are|is|were|was)(?: (?:all|both|now|just|also|totally|definitely|a))? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:hard |big )?no(?:[- ]?go(?:e?s)?)?|pass|out|the ones? (?:that |which )?(?:we|i)(?: all)? (?:do not|don['’]?t) (?:want|need|like)|dead to us|a mistake|not (?:needed|wanted|necessary|happening)|no longer (?:needed|wanted)|cancell?ed)|(?:(?:did not|didn['’]?t|do not|don['’]?t|does not|doesn['’]?t) sell|(?:are not|aren['’]?t|is not|isn['’]?t) (?:needed|wanted|selling|happening)|(?:is not|isn['’]?t|are not|aren['’]?t|was not|wasn['’]?t) what (?:we|i|we['’]?re|i['’]?m)(?: all)? (?:want|need|after|looking for|asked for|wanted|needed)|(?:that )?(?:we|i) (?:do not|don['’]?t) (?:want|need)|(?:got|were|was|have been|has been) (?:cut|dropped|removed|scratched)(?: from (?:the|our|my) [a-z]+)?|(?:hard no|nah|nope)|(?:we|i) (?:still |already )?have (?:tons|plenty|lots|loads|enough)(?: (?:of (?:those|them|it|these)|left))?)(?: well| much)?)(?: (?:any ?more|this time|for us|for now|here|today|at all|now|right now))*(?=\\s*(?:$|[,.;!\\n)]|[-–—] |(?:so|but|and|please|pls|just)\\b))",
   "gi",
 );
 /** "Gloves (skip)", "bowls & lids (skip both)". */
@@ -146,7 +147,7 @@ export function turnedDown(typed: string, words: Words): Turned {
       const before = all ? text.slice(0, hit.index) : sentenceBefore(text, hit.index);
       if (!before.trim() || MAYBE.test(before) || /^\s*\?/.test(text.slice(from))) continue;
       const start = hit.index - before.length;
-      const pieces = piecesOf(before, start);
+      const pieces = piecesOf(before.replace(/[\s,:?!.–—-]+$/, ""), start);
       const last = pieces.at(-1)!;
       if (POINTS.test(last.said.trim()) || (!brackets && asks(last.said) && !words.counted(last.said))) continue;
       let first = pieces.length - 1;
