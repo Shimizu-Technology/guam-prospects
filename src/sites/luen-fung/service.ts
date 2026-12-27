@@ -12,6 +12,15 @@ const REACH = `Main office, Tamuning: 646-7072 · ${EMAIL}`;
 
 const DELIVERY = /\b(?:deliver(?:y|ies|ed|ing|s)?|drivers?|drop(?:ping|ped)?[- ]?offs?(?= (?:in|at|to|on|for (?:me|us|free)|days?|times?|service)\b)|shipping|shipped|ship(?! biscuits?\b))\b/;
 const HOURS_ASKED = /\b(?:open(?! (?:a|an|our|my)\b)|(?<!\b(?:just|we|i|newly|recently) )opened(?! (?:a|an|our|my)\b)|opens|(?<!\b(?:we|i|we're|we are|i'm|i am|were|im) (?:just |now |newly )?)opening(?! (?:a|an|our|my|up|soon|next|this|in)\b)|close|closed|closes|closing|hours|holidays?)\b/;
+/** Their own opening, or a word that's no question about ours: "grand opening friday", "we close at 9", "open house", "easy open". */
+const OWN_HOURS =
+  /\b(?:grand|soft|store|shop|restaurant|cafe|big|pre|re)[- ]?(?:re[- ]?)?opening\b|(?<!\b(?:you|u|ya|yall|guys|your|when|time|hours|they|store|warehouse|office)\b[^,.;!?]*)\bopening (?=(?:day|night|party|week|weekend|event|ceremony|today|tonight|tomorrow|on|at|(?:mon|tues?|wed|thu|fri|sat|sun)[a-z]*)\b)|\b(?:we|i|we're|i'm|we'll|i'll) (?:(?:are|am|will|be|just|only|still|now|do|don't|dont|usually|always) )*(?:open|opens|opened|opening|close|closed|closes|closing)\b|\b(?:our|my) (?!(?:order|delivery)\b)(?:[a-z]+ ){0,3}(?:open|opens|opened|opening|close|closed|closes|closing|hours)\b|\bopen (?=(?:house|bar|air|mic|flame|fire|kitchen|faced?|top|pit)\b)|(?<=\b(?:easy|pull|quick|wide|ez) )open\b/g;
+/** "Ham for the holidays" is an order. "Open on holidays?" isn't. */
+const HOLIDAY = /\bholidays?\b/g;
+const asksHours = (text: string) => {
+  const left = text.replace(OWN_HOURS, " ");
+  return HOURS_ASKED.test(/\b(?:open|opens|opening|close|closed|closes|closing|hours|deliver\w*|schedules?|work|working|operat\w*|there|around)\b|^\W*(?:[a-z]+ )?holidays?\W*$/.test(left) ? left : left.replace(HOLIDAY, " "));
+};
 const WHERE =
   /\b(?:walk[- ]?ins?|pick(?:ed|ing)?[- ]?ups?|(?:i|we|people|customers|someone) (?:just )?come (?:in|by|over)|^come in$|visit|located|locations?|address|directions? to|warehouses?|distribution cent(?:er|re)|office|parking|where (?:in \w+ )?(?:are|r) (?:you|u|ya)|sell to (?:just |only )?(?:the )?(?:general )?(?:public|anyone|anybody|individuals?|regular (?:people|customers|folks)|walk[- ]?ins|people|families|households|consumers|customers|everyone)|open to (?:the )?public|where is your)\b/;
 /** What's left of an hours question once "open" is out of it. */
@@ -62,7 +71,7 @@ function dayIn(text: string): Day | undefined {
 /** Whether it asks the company something, or names a place, and what's published about that. */
 export function serviceIn(typed: string): Service | null {
   const text = plainText(typed);
-  const asked = ASKED.filter((is) => is.test(text));
+  const asked = ASKED.filter((is) => (is === HOURS_ASKED ? asksHours(text) : is.test(text)));
   const here = ON_GUAM.test(text);
   const elsewhere = ELSEWHERE_NAMED.test(text);
   if (asked.length === 0 && !here && !elsewhere) return null;

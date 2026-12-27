@@ -10,6 +10,14 @@ let search: Search | null = null;
 let lines: Line[] | null = null;
 let loading: Promise<Line[]> | null = null;
 
+/** Getting ready early is only for speed. If it trips, the search still opens. */
+function safely(work: () => void) {
+  try {
+    work();
+  } catch {
+    // The search says so itself when it's asked.
+  }
+}
 let read = false;
 let soon = 0;
 const waiting = new Set<() => void>();
@@ -19,7 +27,7 @@ function step(all: Line[], at = 0) {
   let i = at;
   while (i < all.length && performance.now() < stop) {
     const line = all[i];
-    if (line) search?.readAhead(line);
+    if (line) safely(() => search?.readAhead(line));
     i += 1;
   }
   if (i < all.length) window.setTimeout(step, 4, all, i);
@@ -28,7 +36,7 @@ function step(all: Line[], at = 0) {
 function look(all: Line[], at = 0) {
   const first = search?.FIRST_LOOKS[at];
   if (first) {
-    first(all);
+    safely(() => first(all));
     window.setTimeout(look, 4, all, at + 1);
     return;
   }

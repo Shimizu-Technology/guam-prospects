@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines, caught } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted as findLines, findLines as safely, caught } from "./find"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, caught, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findLines, safely, caught, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -128,7 +128,8 @@ function spoken(typed, a) {
     const odd = a.parts.find((p) => (p.gone ? partSays(p) !== goneSays(p.gone) : !PARTS.test(partSays(p))) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
-    const lost = letters(typed).find((w) => !has.has(w));
+    // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
+    const lost = letters(withoutHeading(typed).replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     if (lost && !a.no && !a.guess) return `lost “${lost}” from the order`;
@@ -368,6 +369,18 @@ group("a no inside one item is about that item, and one by itself about all of t
     const i = firsts.findIndex((is, k) => (is ? !got[k] || !is.test(row(got[k])) : got[k]));
     return i < 0 ? "" : `part ${i + 1} is ${got[i] ? row(got[i]) : "nothing"}`;
   }));
+/** A question with an "if" in it, two and three deep: every one comes back with an answer, or says it can't tell. */
+const ASKED_IF = ["are you open saturday", "do you deliver to Dededo", "can i pick up", "is the oxtail in stock", "do you have rice", "what are your hours"];
+const DEEPER = [" or if ", " and if ", ", if not ", " whether ", " do you know if ", " and do you know if ", " or whether "];
+group("one question inside another always comes back", DEEPER.flatMap((j, i) => ASKED_IF.flatMap((a, k) => [`if ${a}${j}${ASKED_IF[(k + 1) % 6]}`, `do you know if ${a}${j}${ASKED_IF[(k + 2) % 6]}${DEEPER[(i + 1) % 7]}${ASKED_IF[(k + 3) % 6]}`])), (typed) => {
+  try { return findLines(all, typed).kind ? "" : "no answer"; } catch (e) { return `${JSON.stringify(typed)}: ${e.message}`; }
+});
+/** When the search breaks, the page gets the usual "ask us" and not an error. */
+group("a search that breaks says it can’t tell", ["rice", "oxtail, no forks", "do you have rice or if not noodles"], (typed) => {
+  const broken = new Proxy([], { get() { throw new RangeError("Maximum call stack size exceeded"); } });
+  const a = safely(broken, typed);
+  return a.kind === "unsure" && shown(a).length === 0 && heading(a) === "We can’t tell from here." && askUs(typed).question.includes(typed) ? "" : `${a.kind}: ${heading(a)}`;
+});
 /** "Please", "thanks" and "hi" never change what's on the page. */
 const POLITE = [(t) => `${t} please`, (t) => `${t}, thanks`, (t) => `hi ${t}`, (t) => `please ${t}`, (t) => `${t} pls thank you`];
 const same = (a, b) => { const x = shown(a); const y = shown(b); return x.length === y.length && x.every((l) => y.includes(l)); };
@@ -394,6 +407,37 @@ group("and what they can ask to see never has it either", [...KIT_NO, ...REFUSAL
 const held = CHATTY.filter((typed) => { const a = findLines(all, typed); return a.guess || (a.kind === "unsure" && shown(a).length === 0); });
 group(`orders the way people text them: ${held.length} of ${CHATTY.length} wait for a tap`, [held], (list) => (list.length * 20 > CHATTY.length ? list.join(" | ") : ""));
 group("no to a size, a cut, a kind or a number", NOT_THESE, ([typed, never]) => tryOne(typed, (a) => { const l = shows(a, never); return l ? `shows ${row(l)}` : ""; }));
+
+/** Two ordinary things, one wanted and one not: every way of saying no gives the same lines as "Y, no X", whichever comes first. */
+const PAIRS = [["napkins", "forks"], ["oxtail", "short ribs"], ["rice", "paper towels"], ["noodles", "trash bags"], ["tilapia", "oxtail"]].slice(0, Number(process.env.PAIRS ?? 5));
+/** Said with nothing else in it, or with a rice or a milk that can be the thing they want. */
+const NO_ALONE = [...new Set([...KIT_NO, ...REFUSALS])].filter((s) => s.split("X").length === 2 && !COUNT_NO.test(s));
+const DIET_NO = [...readFileSync(path.join(here, "../../../scripts/diet-check.mjs"), "utf8").match(/const SAYS_NO = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`))
+  .filter((s) => (s.match(/\b(?:rye|ube|taro)\b/g) ?? []).length === 1 && !/\b(?:brand|bread|roll|bagel|latex)/i.test(s)).map((s) => s.replace(/\b(?:rye|ube|taro)\b/, "X"));
+const rowsOf = (typed) => visible(findLines(all, typed)).map((l) => l.itemNumber).sort().join(" ");
+/** What the other thing in a sentence is, so it can be the one they want. */
+const OTHER = /\b(?:rice|milk|muffins?|beer|cookies|noodles|chicken|bread|sodas|syrup|cans|vodka|rolls|pork|lemons?|bacon|coffee|pepsi|coke|croissants?|tacos|drinks|donuts|soap|fruit)\b/i;
+// "X, no 24/cs" and "X, no price increase" want the X.
+const STILL_WANTED = /X,? (?:no|not) (?:the )?\d|but no 72|price increase|\b(?:if|unless|bread|mind)\b|make that|peppers|honeydew|celery|24 oz|X wings|(?:hot dog|muffin|bacon|blueberry|big) X/;
+const everyNo = [...NO_ALONE, ...DIET_NO].filter((s) => !OTHER.test(s) && !STILL_WANTED.test(s));
+const sameAs = new Map();
+const BOTH_WAYS = PAIRS.flatMap(([y, x]) => [
+  ...everyNo.flatMap((s) => { const no = s.replace("X", x); return [`${y}, ${no}`, `${no}, just ${y}`, `${no}. need ${y}`]; }),
+  ...NO_ALONE.filter((s) => (s.match(/\b(?:rice|milk)\b/g) ?? []).length === 1).map((s) => s.replace("X", x).replace(/\b(?:rice|milk)\b/, y)),
+].map((typed) => [typed, y, x]));
+/** Never the wrong lines. Where it can't be told, it waits, and no more than one in five may. */
+const waits = [];
+group("every way of saying no, first or last, gives what “Y, no X” does", BOTH_WAYS, ([typed, y, x]) => {
+  if (!sameAs.has(y)) sameAs.set(y, rowsOf(`${y}, no ${x}`));
+  const [same, its] = [sameAs.get(y), rowsOf(typed)];
+  // Where the kit can tell which part they want, so can we.
+  const kit = partsToShow(splitOrder(typed), (part) => part.includes(x) || part.includes(y), undefined, typed);
+  if (!its && kit.length === 1 && kit[0].includes(y) && !kit[0].includes(x)) return `the kit reads ${JSON.stringify(typed)}`;
+  if (!its) waits.push(typed);
+  return !same ? `“${y}, no ${x}” shows nothing` : its && its !== same ? `${JSON.stringify(typed)} shows ${its.split(" ").length} lines, not ${same.split(" ").length}` : "";
+});
+group("every way of saying no is read, and few have to wait", [waits], (list) => (list.length * 5 > BOTH_WAYS.length ? `${list.length} of ${BOTH_WAYS.length} wait` : ""));
+if (process.env.WAITS) console.log(`${waits.length} of ${BOTH_WAYS.length} wait\n${waits.join("\n")}`);
 
 /** Every way of joining a no to its item. */
 const JOINED_BY = [" ", ", ", "\n", " but ", ", but ", "\n\n", " - ", ". "];
