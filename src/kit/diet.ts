@@ -372,6 +372,8 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "just the taro please, no pricing", "no prices needed"
+  /\bno (?:pricing|prices?|quotes?)(?: (?:needed|necessary|required|yet|for now|please|pls))*(?= ?(?:[,.;!?)|]|$))/g,
   // "gin please, not the cheap one"
   /\bnot (?:the |a |any |some )?(?:cheap(?:est|er|o)?|fancy|fanciest|low[- ]end|expensive|priciest) (?:ones?|stuff|kinds?|versions?|types?|brands?)(?= ?(?:[,.;!?)|]|$))/g,
   // "if not too late", "don't worry if it's next week", "advise if anything is not available". Not "if X isn't available"
