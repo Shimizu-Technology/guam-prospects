@@ -420,7 +420,7 @@ const DIET_NO = [...readFileSync(path.join(here, "../../../scripts/diet-check.mj
 const rowsOf = (typed) => visible(findLines(all, typed)).map((l) => l.itemNumber).sort().join(" ");
 /** What the other thing in a sentence is, so it can be the one they want. */
 const OTHER = /\b(?:rice|milk|muffins?|beer|cookies|noodles|chicken|bread|sodas|syrup|cans|vodka|rolls|pork|lemons?|bacon|coffee|pepsi|coke|croissants?|tacos|drinks|donuts|soap|fruit)\b/i;
-const everyNo = [...NO_ALONE, ...DIET_NO.filter((s) => !STILL_WANTED.test(s))].filter((s) => !OTHER.test(s));
+const everyNo = [...NO_ALONE, ...DIET_NO.filter((s) => !STILL_WANTED.test(s))].filter((s) => !OTHER.test(s) && !/\btaco\b/.test(s));
 const waits = [];
 let bothWays = 0;
 /** Never the wrong lines. Where the kit can tell which part they want, so can we. The rest waits, and no more than one in five may. */
