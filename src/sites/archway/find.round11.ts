@@ -33,6 +33,8 @@ const LAVAZZA = ["lavazza-gran-espresso", "lavazza-filtro-classico", "lavazza-su
 const WHEY = ["pb2-original-powdered-peanut-butter", "vanilla-whey-protein", "chocolate-whey-protein"];
 
 export const ROUND_11: [q: string, want: Want][] = [
+  // Their own business first, then what they need
+  ["we deliver coffee to customers in tamuning, need super crema", { n: 1, has: ["lavazza-super-crema"] }], ["we serve coffee, need decaf", { n: 2 }], ["we serve boba in dededo. looking for taro and honeydew", { n: 2, has: ["taro"] }],
   // Claude and Astra
   ["smoothie no fruit juice", { n: 0, near: 0, says: "We can’t find one here without fruit juice. Ask us to check." }], ["smoothie no juice", { n: 0, near: 0 }],
   ["coffee 5 lb no decaf, no dark roast", { n: 1, has: ["colombian-supremo"], left: "decaf|dark roast" }], ["coffee no dark roast", { has: ["kona-fancy", "colombian-supremo"], never: /black-label|french-roast|lavazza/, left: "dark roast" }],

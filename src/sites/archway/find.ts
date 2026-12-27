@@ -1336,11 +1336,18 @@ const ONLY = /\b(?:only|just|strictly|solely|exclusively)\b/i;
 const OPENING_UP = /^(?:(?:hi|hey|hello|hafa adai)[,!.]? )?(?:(?:we['’]?re|we are|i['’]?m|i am|just|finally|soon) )*(?:opening|starting|launching|setting up|running)(?: up)? (?:a|an|my|our|the)? ?(?:[\p{L}'’-]+ ){0,3}(?:truck|caf[eé]|restaurant|hotel|shop|stand|kiosk|bar|bakery|store|place|business)\b[^,.!?\n]{0,40}[,.!]\s+(?=\p{L})/iu;
 const WHO_WE_ARE = /^(?:(?:hi|hey|hello)[,!.]? )?(?:we['’]?re|we are|i['’]?m|i am|i run|we run|i own|we own|i have|we have) an? (?:[\p{L}'’]+ ){0,3}(?:truck|caf[eé]|restaurant|hotel|shop|stand|kiosk|bar|school|church|gym|office|bakery|store)\b[^,.!?\n]{0,30}[,.!]\s+(?=\p{L})/iu;
 
+/** "We deliver coffee to customers in Tamuning, need Super Crema": the first half is their own business. */
+const OUR_TRADE = /^(?:(?:hi|hey|hello|hafa adai)[,!.]? )?(?:we|i) (?:sell|serve|deliver|offer)\b(?:(?!\b(?:no|not|without|only)\b)[^,.;!?\n]){1,60}[,.;!]\s+(?=(?:(?:and|so) )?(?:(?:we|i) )?(?:need|want|looking for)\b)/iu;
+const pastTrade = (text: string) => {
+  const rest = text.replace(OUR_TRADE, "");
+  return rest !== text && isOurs(rest) ? rest : text;
+};
+
 function search(query: string, typed = query.trim()): Found {
   // Nothing here is 25 letters long, and reading one that is would hold up the page.
   const said = visible(query).replace(/[a-z]{25,}/gi, (word) => word.slice(0, 25)).replace(/[^\S\n]+/g, " ").trim();
   // "Jan 15" and "12/31" are days, never a size or a count.
-  const body = listing(said.replace(/^(?:(?:hi|hey|hello)[,!. ]+)?(?:just )?(?:a |one |got a |i have a )?(?:quick|small|one|silly|dumb) (?:q|question|one)\b[\s,:.!-]+/i, "").replace(/([.!?])\s+(?:(?:a |my |our |the )?(?:customers?|guests?|boss|someone|wife|husband|friend) (?:is |was |keeps? |wants? to |are )?(?:asking|asked|wondering|know|knows?))[.!? ]*$/i, "$1").replace(/\b(?:dark|medium|light)(?: roast)? or (?:dark|medium|light) roasts?\b(?: coffees?| beans?)?/gi, "roast coffee").replace(OPENING_UP, "").replace(WHO_WE_ARE, "").replace(/\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b/gi, " "));
+  const body = listing(pastTrade(said).replace(/^(?:(?:hi|hey|hello)[,!. ]+)?(?:just )?(?:a |one |got a |i have a )?(?:quick|small|one|silly|dumb) (?:q|question|one)\b[\s,:.!-]+/i, "").replace(/([.!?])\s+(?:(?:a |my |our |the )?(?:customers?|guests?|boss|someone|wife|husband|friend) (?:is |was |keeps? |wants? to |are )?(?:asking|asked|wondering|know|knows?))[.!? ]*$/i, "$1").replace(/\b(?:dark|medium|light)(?: roast)? or (?:dark|medium|light) roasts?\b(?: coffees?| beans?)?/gi, "roast coffee").replace(OPENING_UP, "").replace(WHO_WE_ARE, "").replace(/\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b/gi, " "));
   const undated = body.replace(DATES, " ").replace(PRICED, " ").replace(/[^\S\n]+/g, " ").trim() || body;
   // A pasted order keeps its lines until it's cut into parts.
   const { text: marked, ...refusals } = ruledOut(undated);
