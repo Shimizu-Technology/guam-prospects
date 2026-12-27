@@ -1285,6 +1285,26 @@ function apart(typed: string): string {
 
 /** A hello or a "please" in front changes nothing. "Hi-C" is a drink. */
 const HELLO = /^\s*(?:(?:hi(?![- ]?c\b)|hello|hey|h[aå]fa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|plz|thanks|thank you|thx)(?: (?:there|po|sir|maam|ma[’']am|guys|team|all))?[\s,.!]+)+(?=[^\s])/i;
+/** A question about what's in something: calories, sugar, caffeine, salt, a label. Nothing here says, whatever the item. */
+const LABEL = "calories?|kcals?|sugars?|caffein\\w*|caffiene|sodium|salt|carbs?|carbohydrates?|protein|fat|dairy|lactose|cholesterol|fib(?:er|re)|vitamins?|preservatives?|additives|aspartame|sweeteners?|corn syrup|msg|dyes?|food colou?ring";
+const NAMED_FOR = /\b(?:zero|no|less|low(?:er)?|reduced|without|free of|non)[- ](?:(?:added|any) )?(?:sugars?|fat|caffein\w*)\b|\b(?:sugar|caffeine|fat|dairy)[- ]?free\b|\bvitamin ?waters?\b|\bprotein ?(?:\+|shakes?|drinks?|coffees?)/gi;
+const WHATS_IN = [
+  new RegExp(`\\b(?:how (?:much|many|high|low)|(?:amount|grams?|mgs?|g|levels?|content) of|is there|are there|any|does (?!any)[^.;\\n]{0,40}?\\b(?:have|contain|got|include)|do (?:the|your|these|those) [^.;\\n]{0,40}?\\b(?:have|contain|include)|is it|contains?)\\b[^.,;\\n]{0,24}?\\b(?:${LABEL})\\b(?! ?free)(?!.*\\bcases?\\b)`, "i"),
+  new RegExp(`\\b(?:${LABEL}) (?:content|amounts?|levels?|info\\w*|counts?|in|per)\\b`, "i"),
+  /\b(?:calories?|kcals?|nutrition(?:al|als)?|nutritional|ingredients?|sodium|carbs?|carbohydrates?|macros)\b/i,
+  /\bwhat(?:[’']?s| is| are)? (?:in|inside|goes in(?:to)?)\b(?! (?:stock|your|the (?:box|case|pack|warehouse|store)|a (?:box|case|pack)|it for|season))|\bwhat (?:is|are|[’']s) .{2,40} made (?:of|with|from)\b/i,
+];
+const asksWhatsIn = (typed: string) => WHATS_IN.some((test) => test.test(typed.replace(NAMED_FOR, " ")));
+/** The words of such a question, without the item. */
+const LABEL_WORDS = new RegExp(`\\b(?:how (?:much|many|high|low)|what(?:[’']?s| is| are)?|is there|are there|does|do the|tell me|can i (?:get|see)|(?:amount|grams?|mgs?|levels?|content)(?= of)|${LABEL}|nutrition(?:al)?|ingredients?|macros|facts?|info(?:rmation)?|labels?|list|content|amounts?|levels?|counts?|made (?:of|with|from)|have|has|contains?|include|any|inside|in|per|of|on|for)\\b`, "gi");
+/** "How many calories in Coke": we can't tell comes first, and the item stands under it to ask about. */
+function whatsIn(typed: string, f: Found): Found {
+  if (!asksWhatsIn(typed) || f.kind === "place") return f;
+  const rest = typed.replace(NAMED_FOR, (all) => (/zero|free/i.test(all) ? all : " ")).replace(LABEL_WORDS, " ").replace(/[?!]/g, " ").replace(/\s+/g, " ").trim();
+  const found = firstOf(f) ? f : rest && !ask(typed).ruled && !ask(typed).strict ? answerTo(rest, []) : f;
+  const rows = f.say === CANT_TELL ? f.close : [...found.items, ...found.close];
+  return { ...f, kind: rows.length > 0 ? "close" : "none", items: [], close: rows, parts: found.parts, held: undefined, head: undefined, sister: undefined, cow: undefined, offices: undefined, say: CANT_TELL, named: rows.length > 0 ? undefined : (f.named ?? found.named) };
+}
 const answers = new Map<string, Found>();
 /** The page, the inquiry and the preview ask about the same words, so the last few answers are kept. */
 export function searchProducts(typed: string): Found {
@@ -1294,7 +1314,7 @@ export function searchProducts(typed: string): Found {
   if (answers.size > 7) answers.clear();
   const { text: each, only } = shared(cokeAndDiet(sameKind(turned(asked(withoutCompany(typed.replace(HELLO, "")))))));
   const text = zeroFirst(apart(each));
-  const found = sayLost(bracketed(text) ?? answerTo(text, only), text);
+  const found = whatsIn(text, sayLost(bracketed(text) ?? answerTo(text, only), text));
   answers.set(typed, found);
   return found;
 }
@@ -1539,6 +1559,8 @@ const askedPlainly = (text: string, plainly: (part: string) => boolean, ours: (p
 const CALLED_OFF = /\bno (?:quotes?|pric(?:es?|ing)) (?:is |are )?(?:needed|necessary|required|wanted) (?:on|for) (?!(?:now|today|this|that|it|me|us|my|our|the (?:orders?|whole|same|usual|list))\b)|^(?:please |pls |just )?can the (?!.*\b(?:be|come|get|go|ship|arrive|include|have|wait)\b)(?:[\w’'%.-]+ ){1,6}orders?\b(?!.*\?)|\bno \d+(?: ?(?:to|thru|[-–/x×]) ?| )\d+\b(?! ?(?:cases?|cs|boxes|bottles|cans|am|pm)\b)|^(?:it|this|that|they)(?:[’']?s|[’']?re| is| are| was| were) (?:(?:so|really|just|too|pretty) )?(?:awful|garbage|terrible|gross|nasty|horrible|trash|disgusting|bad(?= with))\b(?=\s*(?:[,.!]|with\b|at\b|$))|\?\s*(?:maybe |just )?(?:not|never) (?:today|now|right now|this (?:time|week|month)|for (?:us|me)|anymore|again)\b(?!,? (?:but |just |maybe |can you |please )*(?:tomorrow|tmrw?|tmr|next|later|(?:mon|tues|wednes|thurs|fri|satur|sun)day|this (?:weekend|afternoon|evening)|in the (?:morning|afternoon))\b)/i;
 /** The same words, when another day comes right after: "5 cases? Not today, tomorrow." That's a delivery day, not a no. */
 const OTHER_DAY = /\s*\bnot (?:today|now|right now|this (?:week|month|morning|afternoon)|(?:mon|tues|wednes|thurs|fri|satur|sun)day),? (?:but |just |maybe )?(?=(?:tomorrow|tmrw?|tmr|next|later|(?:mon|tues|wednes|thurs|fri|satur|sun)day|this (?:weekend|afternoon|evening)|in the (?:morning|afternoon))\b)/gi;
+/** Whether a brand or an item is named, not only a kind of thing: "my fridge broke" names nobody. */
+const namesBrand = (typed: string) => /\b(?:coca[- ]?cola|foremost)\b/i.test(typed) || read(correct(phrases(plain(typed)))).names.some((w) => !WEAK.test(w) && !VARIANT.has(w) || FLAVOR.test(w) || SHAKE.test(w));
 /** The other way round from every "no" we know: a word that isn't about finding or ordering, beside something of ours, might mean anything. */
 function guarded(typed: string, f: Found): Found {
   // One word by itself is a search, however it's spelled.
@@ -1558,7 +1580,7 @@ function guarded(typed: string, f: Found): Found {
   const about = (part: string) => /\b(?:it[’']?s|that[’']?s|i|im|we|they|he|she|is|are|was|were)\b/i.test(part) || !nothing(read(correct(phrases(plain(part)))));
   const reads = (part: string) => unsureWords(part, knows, partsOf(part), about).length === 0;
   if (!CALLED_OFF.test(typed) && (reads(asked) || askedPlainly(asked, reads, (part) => !nothing(read(correct(phrases(plain(part)))))))) return f;
-  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, say: MISREAD, named: sideOf(f), held: plainly(typed, (part) => !CALLED_OFF.test(part) && reads(part)) };
+  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, say: MISREAD, named: namesBrand(typed) ? sideOf(f) : "both", held: plainly(typed, (part) => !CALLED_OFF.test(part) && reads(part)) };
 }
 
 /**

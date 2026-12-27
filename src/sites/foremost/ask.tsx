@@ -119,7 +119,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const wanted = sideFor(item, words);
   const other = whole(WHO[side === "coke" ? "foremost" : "coke"]);
   const forOther = words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now));
-  if (forOther) offers.push([wanted === "both" ? `Include ${other} in this preview` : `Address this preview to ${whole(WHO[wanted])} only`, { read: words }]);
+  if (forOther) offers.push([wanted === "both" ? `Include ${other} in this preview` : `Address this to ${whole(WHO[wanted])} only`, { read: words }]);
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
@@ -182,9 +182,9 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
           <p>
             <strong>Demo only. Nothing was sent.</strong> This is your message for {whole(WHO[side])}. {contacts.length > 0 ? `Suggested office${contacts.length > 1 ? "s" : ""}: ${offices}.` : "Pick your place to see which office to call."}
           </p>
-          {forOther && wanted === "both" && (
+          {forOther && (
             <div className="sent-too">
-              <p>Your question also names something from {other}.</p>
+              <p>{wanted === "both" ? <>Your question also names something from {other}.</> : <>Your question only names things from {whole(WHO[wanted])}.</>}</p>
               <button
                 type="button"
                 className="kit-suggest"
@@ -193,7 +193,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
                   shown.current?.focus({ preventScroll: true });
                 }}
               >
-                Include {other} in this preview
+                {wanted === "both" ? <>Include {other} in this preview</> : <>Address this to {whole(WHO[wanted])} only</>}
               </button>
             </div>
           )}

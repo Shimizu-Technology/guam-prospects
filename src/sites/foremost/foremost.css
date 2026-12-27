@@ -659,8 +659,8 @@
   .more-names > button { display: none; border-color: #fff; color: #fff; }
   @media (max-width: 639px) {
     .more-names > button { display: inline-flex; }
-    .more-names[data-closed] .tap { display: none; }
-    .more-names .tap { margin-top: 18px; }
+    .more-names[data-closed] .tap li:nth-child(n + 6) { display: none; }
+    .more-names .tap { margin-bottom: 14px; }
   }
   .coke-can .cut { position: relative; height: 100%; transition: transform 220ms var(--ease-out); }
   .hits-half + .hits-half { margin-top: 36px; }
@@ -772,8 +772,8 @@
   .meet-photo { position: relative; height: 80vw; max-height: 340px; overflow: clip; background: var(--shade); }
   .meet-photo img { width: 100%; height: 100%; object-fit: cover; }
   .meet-photo .meet-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--red); stroke-width: 4; stroke-dasharray: 9 7; }
-  /* Her knee patch is so small on a phone that dashes run together. One plain line is clear. */
-  @media (max-width: 639px) { .meet-lines [data-spot="knee"] { stroke-dasharray: none; } }
+  /* Her knee patch is so small on a phone that its outline reads as a red dot, so it goes. */
+  @media (max-width: 639px) { .meet-lines [data-spot="knee"] { display: none; } }
   .meet-photo:has(.meet-art) .meet-lines { display: none; }
   .meet-art { position: absolute; height: 84%; left: 24%; bottom: 6%; }
   .meet-text { padding: 28px var(--pad) 0; display: grid; gap: 14px; }

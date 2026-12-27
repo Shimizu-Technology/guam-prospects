@@ -60,7 +60,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
-        <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : "We supply all of these. Pick yours to ask about ordering."}</p>
+        <p>{one ? aboutPlace(one) : f.places.length === ISLANDS.length ? "We supply ten places. Pick yours to ask about ordering." : `We supply ${f.places.length === 2 ? "both" : "all"} of these. Pick one, or ask about ${f.places.length === 2 ? "both" : "all of them"} at once.`}</p>
         {one ? (
           <>
             {one.id === "guam" || one.id === "saipan" ? (
@@ -86,6 +86,13 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
               </li>
             ))}
           </ul>
+        )}
+        {f.places.length > 1 && f.places.length < ISLANDS.length && (
+          <p className="btns">
+            <button type="button" className="btn-red" onClick={() => ask(`find:${typed}`)}>
+              Ask about this whole request
+            </button>
+          </p>
         )}
       </div>
     );

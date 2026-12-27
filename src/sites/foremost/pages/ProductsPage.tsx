@@ -48,18 +48,18 @@ function Names({ items, id }: { items: Product[]; id?: string }) {
   );
 }
 
-/** On a phone the last list stays closed until it's tapped. The search and the "More brands" filter find every name in it. */
+/** On a phone the last list shows five until it's tapped. The search and the "More brands" filter find every name in it. */
 function MoreNames({ items, open }: { items: Product[]; open: boolean }) {
   const [tapped, setTapped] = useState(false);
   const shown = open || tapped;
   return (
     <div className="more-names" data-closed={shown ? undefined : ""}>
+      <Names items={items} id="more-names" />
       {!open && (
         <button type="button" className="btn-line" aria-expanded={shown} aria-controls="more-names" onClick={() => setTapped(!tapped)}>
-          {shown ? "Close the list" : `Show all ${items.length}`}
+          {shown ? "Show fewer" : `Show all ${items.length}`}
         </button>
       )}
-      <Names items={items} id="more-names" />
     </div>
   );
 }
