@@ -33,6 +33,8 @@ export interface Left {
   food: boolean;
   /** Something on our list is it, so something was really left out. */
   listed: boolean;
+  /** Of the kinds this row comes in, the ones it is, as printed. */
+  kindsOf: (p: Product) => string[];
 }
 
 /** "other": a real thing we don't list. "Kind": how it comes, "iced", "canned", said without its food. */
@@ -46,6 +48,8 @@ interface Term {
   brands?: Set<string>;
   /** Printed with an "and" or a comma of its own: "Kisses and Hugs". */
   joined?: boolean;
+  /** A kind exactly as some row prints it: "Ham & Cheddar". */
+  whole?: boolean;
   /** Whole groups it covers, for a word such as "drinks" or "frozen food". */
   groups?: Set<string>;
 }
@@ -201,15 +205,22 @@ const HOURS = new Set("dawn breakfast lunch afternoon dinner closing".split(" ")
 /** Kinds that are printed as two or three words but are said as one. */
 const FLAVOR_WORDS = "ube taro matcha chocolate strawberry vanilla mango apple orange peach lychee lemon lime raspberry watermelon cherry grape tangerine pomegranate caramel mocha oolong cinnamon truffle nori seaweed langka jackfruit pepperoni meatball cheddar smoked aged blackcurrant lavender charcoal unsalted evaporated powder powdered instant skim spicy hot cookie funfetti mint nacho bbq".split(" ");
 
+/** A row's kinds, less a first word they all share: "Ube Langka" and "Ube Rocky Road" are Langka and Rocky Road. */
+export function shortKinds(p: Product): string[] {
+  const kinds = p.kinds ?? [];
+  const [first = ""] = kinds[0]?.split(" ") ?? [];
+  return kinds.length > 1 && kinds.every((kind) => kind.startsWith(`${first} `)) ? kinds.map((kind) => kind.slice(first.length + 1)) : kinds;
+}
+
 const indexes = new WeakMap<readonly Product[], Map<string, Term>>();
 function indexOf(products: readonly Product[]): Map<string, Term> {
   const known = indexes.get(products);
   if (known) return known;
   const index = new Map<string, Term>();
-  const put = (text: string, term: Omit<Term, "words">) => {
+  const put = (text: string, term: Omit<Term, "words">, printed = false) => {
     const words = list(text.replace("T.Grand", "tgrand"));
     const key = words.join(" ");
-    if (words.length === 0 || (words.length === 1 && (PLAIN.has(key) || key.length < 3 || /^\d/.test(key))) || index.has(key)) return;
+    if (words.length === 0 || (words.length === 1 && ((PLAIN.has(key) && !printed) || key.length < 3 || /^\d/.test(key))) || index.has(key)) return;
     index.set(key, { ...term, words, ...(/[,&]|\band\b|\bn\b/i.test(text) && { joined: true }) });
     // "Coffeemate", "hotpockets".
     if (words.length > 1 && term.type === "brand" && !index.has(words.join(""))) index.set(words.join(""), { ...term, words });
@@ -225,7 +236,7 @@ function indexOf(products: readonly Product[]): Map<string, Term> {
   index.set("water", { type: "thing", words: ["water"] });
   for (const word of FLAVOR_WORDS) put(word, { type: "flavor" });
   for (const same of ALSO.keys()) put(same === "cookie cream" ? "cookies and cream" : same, { type: ["beef", "chicken", "poultry", "pasta", "coffee", "soda"].includes(same) ? "thing" : "flavor" });
-  for (const p of products) for (const kind of p.kinds ?? []) put(kind, { type: "flavor" });
+  for (const p of products) for (const kind of [...(p.kinds ?? []), ...shortKinds(p)]) put(kind, { type: "flavor", whole: true }, true);
   for (const p of products) for (const name of [p.name, ...p.is]) put(name, { type: "thing" });
   // The last word of a thing we list, and the health words, so "no nuts" is read and not passed over.
   for (const word of HEALTH) put(word, { type: "thing" });
@@ -351,17 +362,22 @@ const WANTED = new Set("just only but need want send give get then also plus ins
 const HARMLESS = /^(?:(?:no|not) (?:rush|hurry|problem|worries|later|longer|idea|charge|clue|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|only|too)\b|(?:no|not) (?:mon|tues?|wednes|thurs?|fri|satur|sun)(?:day)?s?\b|(?:dont|do not|didnt) (?:know|remember|see|mind|forget|find|you|have to|need to|hesitate)\b|(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b|stop by\b|save (?:me|us|some|a|an|one|two|the date|money|on|time|space|room|up|\d)\b|hold off (?:until|till)\b|done with (?:my|the|our) (?:order|list)\b|quit (?:smoking|my)\b|not salted\b|no \d)/;
 const AMOUNT_WORD = /^(?:\d+|cs|case|cases|ctn|ctns|carton|box|boxes|bag|bags|dozen|pallet|pallets|lb|lbs|half)$/;
 
+/** A word the kit reads as ordinary English, spelled right. */
+export const everyday = (word: string) => unsureWords(`${word} item`, (one) => one === "item").length === 0;
+/** Said after a flavor without changing which one: "no mint flavor", "not the red ones". */
+const TRAIL = /^(?:flavou?r(?:ed|s)?|scent(?:ed|s)?|kinds?|types?|ones?|versions?|variet(?:y|ies)|variants?|sorts?)$/;
+
 /** After a "no", a near miss is enough: better to leave out one thing too many than to show what they turned down. */
 function meant(index: Map<string, Term>, words: string): Term | undefined {
   // "I don't care for Doritos": an everyday word isn't a slip for "cake".
-  if (words.length < 4 || /\d/.test(words)) return undefined;
-  const everyday = words.length < 6 && unsureWords(words, () => false).length === 0;
+  // Nor is "deal" one for Dial: a word people spell that way on purpose is never a slip.
+  if (words.length < 4 || /\d/.test(words) || words.split(" ").every(everyday)) return undefined;
   let best: Term | undefined;
   let least = words.length >= 7 ? 2.5 : 1.5;
   for (const [key, term] of index) {
     if (key.length < 4 || Math.abs(key.length - words.length) > 2 || (key[0] !== words[0] && words.length < 7)) continue;
     const many = slips(words, key) + (term.type === "brand" ? 0 : 0.25);
-    if (many < least && !(everyday && term.type !== "brand")) [best, least] = [term, many];
+    if (many < least) [best, least] = [term, many];
   }
   return best;
 }
@@ -417,6 +433,9 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       terms.push(next.term);
       to = next.to;
     }
+    while (TRAIL.test(at(to))) to += 1;
+    // "Except rocky bar and langka": a word we can't place doesn't end the list.
+    if (/^\p{L}+$/u.test(at(to)) && !WANTED.has(at(to)) && !FILLER.has(at(to)) && !AMOUNT_WORD.test(at(to)) && /^(?:and|or|nor|&|\/)$/.test(at(to + 1)) && !FORWARD.some((phrase) => reads(to, phrase)) && !BACKWARD.some((phrase) => reads(to, phrase))) to += 1;
     return { terms, from: i, to };
   };
 
@@ -608,7 +627,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   const tests = taken.flatMap(({ terms }) => (terms.length > 1 && !products.some((p) => terms.every((t) => hit(p, t).length > 0)) ? terms.map((t) => [t]) : [terms]));
   const isFood = ({ terms }: Element) => terms.some(({ type, words }) => type !== "brand" && words.some((word) => HEALTH.has(word) || FOODS.has(word)));
   // A flavor is on the row or it isn't, and nobody bakes a bag of Lay's into a pizza. Only the rest could be hidden inside.
-  const holds = taken.filter((e) => !e.maybe && isFood(e) && !e.terms.every(({ words }) => words.join(" ") === "cookie cream") && !e.terms.some(({ type }) => type === "brand") && e.terms.some(({ type, words }) => type !== "flavor" || words.some((word) => HEALTH.has(word) || word === "cheddar")));
+  // Nor is "Milk Chocolate" or "Ham & Cheddar" when that's the name of a kind they can see.
+  const holds = taken.filter((e) => !e.maybe && !e.terms.every(({ whole, words }) => whole && words.length > 1) && isFood(e) && !e.terms.every(({ words }) => words.join(" ") === "cookie cream") && !e.terms.some(({ type }) => type === "brand") && e.terms.some(({ type, words }) => type !== "flavor" || words.some((word) => HEALTH.has(word) || word === "cheddar")));
   /** An assortment that doesn't print what's in it can't be cleared of anything of its sort. */
   const mixed = (p: Product) => /party pack|miniatures|flavors of/i.test(p.name) && !p.kinds;
   const about = new Set(tests.flatMap((terms) => (terms.every(({ type }) => type === "other") ? [] : products.filter((p) => terms.every((t) => hit(p, t).length > 0)).map((p) => p.group))));
@@ -628,9 +648,11 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   };
   const label = ({ terms, from, to }: Element) => {
     const [first] = terms;
-    const typed = text.slice(tokens[from]?.from, tokens[to - 1]?.to);
+    let end = to;
+    while (end - from > 1 && TRAIL.test(at(end - 1))) end -= 1;
+    const typed = text.slice(tokens[from]?.from, tokens[end - 1]?.to);
     return terms.length === 1 && first?.label ? first.label : typed;
   };
-  const left = new Map(taken.filter(({ maybe }) => !maybe).map((e): [string, Left] => [label(e), { name: label(e), words: e.terms.flatMap(({ words }) => words), food: isFood(e), listed: products.some((p) => e.terms.every((t) => hit(p, t).length > 0)) }]));
+  const left = new Map(taken.filter(({ maybe }) => !maybe).map((e): [string, Left] => [label(e), { name: label(e), words: e.terms.flatMap(({ words }) => words), food: isFood(e), listed: products.some((p) => e.terms.every((t) => hit(p, t).length > 0)), kindsOf: (p) => shortKinds(p).filter((_, i) => e.terms.every((t) => { const got = hit(p, t); return got !== "all" && got.includes(p.kinds?.[i] ?? ""); })) }]));
   return { rest, left: [...left.values()], unread: missed, said, maybe, health: taken.some(({ terms, maybe }) => !maybe && terms.some(forHealth)), allow, all };
 }
