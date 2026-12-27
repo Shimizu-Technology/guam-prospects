@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "tried calling but no answer", "I was wondering if", "depends on the price but 2 cs", "had it at a party", "what ever brand", "2 kaso ng" (kaso alone is "but")
+  /\btried (?:calling|to call|texting|emailing|ringing)(?: (?:you|u|guys|earlier|today|twice|yesterday))*(?: (?:but|and))?(?= (?:there was |theres |i got |got )?no ?(?:answer|one|body|reply|response)\b)|\bwas (?:just )?wondering (?=(?:if|whether|about|what|how|do|can|when|where)\b)|\bdepend(?:s|ing)? on (?:the |your )?(?:price|cost|size|pricing|quote|total|lead time|delivery)(?: (?:but|though))?\b|\bhad (?:it|them|this|these|some) (?=(?:at|last|from)\b)|\bwhat ever(?= (?:brand|size|kind|you|u|is|works|flavor|color)\b)|(?<=\d )kaso(?= (?:ng|nang|of)\b)/g,
   // "need the following asap: rice, nori"
   /\b(?:the )?following(?: (?:items?|products?|things|stuff|list|order))?(?: asap| please| pls)?(?= ?:)|\b(?:need|want|order|get|send(?: (?:me|us))?|quote(?: (?:me|us))?|price|looking for|like) the following\b(?! (?:gone|out|off|removed|cut|taken|left|cancel\w*))/g,
   // "we lost our supplier", "lost my old list", "enough to cover the weekend", "we burn through napkins", "like crazy", "been crazy busy"
@@ -318,6 +320,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   });
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
+    // "milk is all good, just need rice", "milk again? really?", "milk? in this economy?"
+    if (/\b(?:is|are) (?:all |still )?(?:good|fine|okay|ok|set) ?$|\beconomy\b/.test(typed) || /\bagain ?\?/i.test(part)) return false;
     return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
