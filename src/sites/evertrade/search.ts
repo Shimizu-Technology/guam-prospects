@@ -2325,9 +2325,11 @@ function strangeNo(text: string): { text: string; no: string[] } | undefined {
   });
   return no.length && namesIn(rest) && reading(text).unsure && !reading(rest).unsure ? { text: rest, no } : undefined;
 }
+/** The same words pasted over and over say it once. */
+const once = (text: string) => (text.length > 1000 ? text.replace(/(?<![\w])(\S[^\n]{3,60}?)(?:[\s,;.]*\1){4,}/g, "$1") : text);
 /** Everything a search brings back, unless the sentence may mean something else. */
 export function search(query: string, group = ""): Answer {
-  const typed = query.trim().slice(0, 6000);
+  const typed = once(query.trim().slice(0, 6000));
   const whole = codesJoined(typed, SPELLING, WORDS);
   if (isName(typed) && whole === typed) return looked(query, group);
   const { text: said, far } = heard(whole, WORDS);
@@ -2337,7 +2339,7 @@ export function search(query: string, group = ""): Answer {
   const strange = strangeNo(turned.text);
   if (strange) turned = { ...turned, text: strange.text };
   let answer: Answer;
-  if (!turned.no.length && !turned.unsure) answer = typedAs(far ? offIsland(turned.text, far, group) : looked(turned.text === typed ? query : turned.text, group), query.trim());
+  if (!turned.no.length && !turned.unsure) answer = typedAs(far ? offIsland(turned.text, far, group) : looked(turned.text === typed && typed === query.trim() ? query : turned.text, group), query.trim());
   else {
     const rest = /[a-z\d]/i.test(turned.text) ? (far ? offIsland(turned.text, far, group) : looked(turned.text, group)) : undefined;
     // What only comes close to a thing they turned down goes too, unless it's just what they asked for beside it.

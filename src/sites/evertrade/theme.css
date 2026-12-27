@@ -3786,7 +3786,7 @@
     }
     & .chart-set {
       display: block;
-      padding-block: 3px 5px;
+      padding-block: 2px 3px;
       border-top: 0.75pt solid var(--ink);
       break-inside: avoid;
     }
@@ -3801,8 +3801,9 @@
         border-left-width: 2.5pt;
       }
       & > p {
-        padding: 1px 0;
-        background: none;
+        padding: 0;
+        border-bottom-width: 1pt;
+        line-height: 1.15;
       }
     }
     & .chart-none {
