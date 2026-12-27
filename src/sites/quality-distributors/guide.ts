@@ -55,7 +55,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "lumpia, spring roll, eggroll wrapper, egg roll wrapper, lumpia wrapper", foods: "egg-rolls" },
   { ask: "gyoza, potsticker, dumpling, siomai, siopao, wonton, wonton wrapper, empanada", hold: "frozen" },
   {
-    ask: "poke, sashimi, sushi, ahi, ahi tuna, ahi poke, tuna steak, tuna loin, tuna poke, fresh tuna, frozen tuna, yellowfin, yellowfin tuna, mahi, mahi mahi, hamachi, yellowtail, skipjack, tilapia, snapper, parrotfish, parrot fish, laggua, emperor fish, emperor, mafute, wahoo, marlin, salmon belly, milkfish, bangus, galunggong, mahimahi, opakapaka, ono, onaga, mackerel, saba, tatakitok, manahak, atulai, achuman, tarakitu, bass, sea bass, swordfish, sole, flounder, grouper, monkfish, perch",
+    ask: "poke, sashimi, sushi, ahi, ahi tuna, ahi poke, tuna steak, tuna loin, tuna poke, fresh tuna, frozen tuna, yellowfin, yellowfin tuna, mahi, mahi mahi, hamachi, yellowtail, skipjack, tilapia, snapper, parrotfish, parrot fish, laggua, reef fish, emperor fish, emperor, mafute, wahoo, marlin, salmon belly, milkfish, bangus, galunggong, mahimahi, opakapaka, ono, onaga, mackerel, saba, tatakitok, manahak, atulai, achuman, tarakitu, bass, sea bass, swordfish, sole, flounder, grouper, monkfish, perch",
     foods: "salmon-fillets halibut-steaks cod",
   },
   { ask: "smoked fish, smoked salmon, smoked trout", foods: "salmon-fillets trout-fillets cod" },
@@ -206,9 +206,15 @@ export const HINTS: readonly Hint[] = [
 
   // Paper, and what isn't
   {
-    ask: "paper, paper product, paper good, paper item, paper supply, wrapping paper, copy paper, napkin, paper napkin, serviette, toilet paper, toilet roll, toilet tissue, bath tissue, tissue, facial tissue, tissue paper, kleenex, tp, paper towel, hand towel, kitchen roll, kitchen towel, paper cup, paper plate, paper bag, paper bowl, paper straw, brown bag, coffee cup, coffee filter, filter, coffee sleeve, cup sleeve, parchment, parchment paper, wax paper, butcher paper, receipt paper, receipt roll, printer paper, baking paper, cupcake liner, doily",
+    ask: "paper, paper platter, plastic platter, disposable platter, foil platter, aluminum platter, platter lid, paper product, paper good, paper item, paper supply, wrapping paper, copy paper, napkin, paper napkin, serviette, toilet paper, toilet roll, toilet tissue, bath tissue, tissue, facial tissue, tissue paper, kleenex, tp, paper towel, hand towel, kitchen roll, kitchen towel, paper cup, paper plate, paper bag, paper bowl, paper straw, brown bag, coffee cup, coffee filter, filter, coffee sleeve, cup sleeve, parchment, parchment paper, wax paper, butcher paper, receipt paper, receipt roll, printer paper, baking paper, cupcake liner, doily",
     hold: "paper",
   },
+  // Food on a platter. A paper one is paper, and says so.
+  { ask: "platter, party platter, deli platter, meat platter, cold cut platter, meat and cheese platter, sandwich platter, charcuterie, charcuterie board", foods: "ham turkey-breast cheese", hold: "chilled", dish: true },
+  { ask: "cheese platter, cheese board, cheese tray", foods: "cheese cream-cheese", hold: "chilled", dish: true },
+  { ask: "fruit platter, fruit tray, fruit basket, fresh fruit platter, veggie platter, vegetable platter, veggie tray, vegetable tray", foods: "produce", hold: "chilled" },
+  { ask: "seafood platter, shrimp platter, seafood tower", foods: "shrimp crab-legs lobster", hold: "frozen", dish: true },
+  { ask: "chicken platter, wing platter", foods: "chicken-wings chicken-tenderloins chicken-nuggets", hold: "frozen", dish: true },
   { ask: "rice paper, rice paper wrapper, spring roll wrapper", hold: "dry" },
   { ask: "cup, lid, cup lid, coffee lid, plate, bowl, straw, bag, box, pizza box, takeout box, take out box, takeout, to go box, to go container, takeout container, food container, container, food tray, tray, packaging, disposable, carton", hold: "paper", flavor: true },
   {
@@ -378,6 +384,8 @@ export const LEAVE_OUT: [RegExp, string][] = [
   [/,?\s*\b(?:no (?:rush|hurry|worries|problem|big deal|subs?|substitut\w+)|not both)\b|\b(?:switch(?:ing)?|chang(?:e|ing)) (?:our |my )?(?:suppliers?|vendors?|distributors?)\b|,?\s*\bnot too (?:thick|thin|big|small|large|spicy|salty|fatt?y?|lean)\b/gi, ""],
   // "Bacon x / eggs ok", but not "wings x 3", "2 x 10 lb" or "x large"
   [new RegExp(`(?<=^|[\\s,;/&.])((?:${NOT_X}[a-z][a-z'’-]* ){0,3}?${NOT_X}[a-z][a-z'’-]*)\\s+x(?=\\s*(?:[,;/.&!]|$)|\\s+(?!(?:large|small|heavy|lean|wide|long)\\b)[a-z])`, "gi"), "no the $1;"],
+  // "Shrimp 86, rice 2 cs"
+  [/(^|[,.;!?]\s*)([a-z][a-z'’ -]*?) 86(?:['’]?d)?\s*(?:$|[,.;!?])/gi, "$1no the $2;"],
   // "Ham or okra? Nah" is neither of them.
   [/^([^\d.;:?!]+ (?:and|or|&) [^\d.;:?!]+)\?\s*(?:no(?:pe)?|nah|not (?:today|now|yet|for us|this \w+)|nvm|never ?mind|pass|skip)[.!]*$/gi, "no the $1"],
   // "Shrimp? Not today" is "shrimp? no".
@@ -416,7 +424,7 @@ export const LEAVE_OUT: [RegExp, string][] = [
   // "Ham, eggs and rice no", "ham, eggs and rice are out"
   [/^((?!.*\b(?:yes|need|want|just|only|but|have|get|send|order)\b)[^\d.;:?!]+ (?:and|or|n|&) [^\d.;:?!,]+?),? (?:no(?:pe)?(?: thanks?| thank you| please)?|are (?:all )?(?:out|a (?:hard )?no(?:[ -]?go)?|off the (?:table|menu|list)))[.!]*$/gi, "no $1"],
   // "Pork is out, chicken only", "prawns are a no-go". "Chicken is out, need 5 cases" has run out of it.
-  [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) (?:a )?(?:(?:hard |big |firm )?(?:no[ -]?go|no|nope|pass)\b|off the (?:table|menu|list)|off[ -]limits|off(?=\s*(?:$|[,.;!?]|(?:this|for|today|now)\b))|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b/gi, "no $1"],
+  [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) (?:a )?(?:(?:hard |big |firm )?(?:no[ -]?go|no|nope|pass)\b|off (?:of )?(?:the|our|my) (?:table|menu|list|order)|off[ -]limits|off(?=\s*(?:$|[,.;!?]|(?:this|for|today|now)\b))|a no|not (?:wanted|needed|allowed|ok|okay|welcome|for us))\b\s*,?/gi, "no the $1;"],
   [/\b((?:(?!(?:but|and|need|want|just|only|so|because|please|the|our|my)\b)[^\s,.;:]+ ){0,4}?(?!(?:it|that|this|they|these|which)\b)[^\s,.;:]+) (?:is|are) out\b(?! of)(?=.*\b(?:only|just|instead)\b)/gi, "no $1"],
   // "Pork? No thanks, chicken thighs": that's the end of the pork. "Pork no, bacon no" can go on.
   [/\b([^\s,.;:?!]+(?: [^\s,.;:?!]+)?)\s?(?:\?\s?no(?:pe)?(?: thanks?| thank you| way| po| please)?|[:,-]?\s?\bno(?:pe)? (?:thanks?|thank you))[.!]*\s*[,;]/gi, "no the $1;"],
@@ -430,7 +438,7 @@ export const LEAVE_OUT: [RegExp, string][] = [
     "no ",
   ],
   [/\bno more (?!than\b)(?!.*\b(?:need|order|left|send|until)\b)(?=\S)/gi, "no "],
-  [/\b(?:(?:do not|don['’]?t|does not|doesn['’]?t|won['’]?t|will not|never) (?:want|need|send|include|add|bring|like|use|take|serve|give|put(?: in)?)|can(?:['’]?t| ?not) (?:do|use|stand|take|serve)) (?:me |us )?(?:any |all |the |more )*(?=\S)/gi, "no "],
+  [/\b(?:(?:do not|don['’]?t|does not|doesn['’]?t|dont|doesnt|wont|won['’]?t|will not|never) (?:want|need|send|include|add|bring|like|use|take|serve|give|eat|touch|consume|put(?: in)?)|can(?:['’]?t| ?not) (?:do|use|stand|take|serve)) (?:me |us )?(?:any |all |the |more )*(?=\S)/gi, "no "],
   // "Not breaded", "no breading on them": the orders do say which ones are.
   [/\b(?:un|non|not)[ -]?breaded\b|\b(?:no|without) (?:any |the )?(?:breading\b|breaded(?=\s*(?:$|[,.;!?])))(?: on (?:the|those|my|them|it))?|\bbread(?:ing|ed)[- ]free\b/gi, "unbreaded"],
 ];
@@ -453,7 +461,10 @@ export const KITCHEN = new Set("applewood hickory crinkle shoestring curly wedge
 /** "2 x 10 lb": the pack they'd like, said back to them beside a brand. */
 export const PACK_SAID = /\b\d+ ?[x×/] ?\d+(?:\.\d+)? ?(?:lbs?|#|oz|kg|ct|gal|pcs?)(?![a-z])|\b\d+\/#10\b/gi;
 /** Left out for an allergy, a diet or a faith, by how it's put. */
-export const FOR_A_DIET = /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:eat|eats|eating|consume|touch|allerg\w*|intoleran\w*|diet\w*|relig\w*)\b|\b(?:can(?:['’]?t| ?not)|cannot) have\b/i;
+export const FOR_A_DIET =
+  /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:allerg\w*|intoleran\w*|diet\w*|relig\w*|faith|muslims?|islam\w*|jewish|jews?|hindus?|adventists?|vegetarians?|vegans?|halal|kosher|celiac|coeliac|pregnan\w*|medical\w*|doctor|react\w*|epi ?pen|anaphyla\w*|hives|makes? (?:me|him|her|them|us) (?:sick|ill))\b|\b(?:can(?:['’]?t| ?not)|cannot|not allowed to|shouldn['’]?t) (?:have|eat|consume|touch)\b/i;
+/** Something they don't eat, with no word of why. */
+export const WONT_EAT = /\b(?:eat|eats|eating|consume|consumes|touch|touches)\b/i;
 /** Foods made of several things. Nobody can say from here that the one they ruled out isn't in them. */
 export const MIGHT_HAVE_MEAT = /egg roll|sausage|lasagna|enchilada|burrito|sandwich|meatloaf|canned (?:goods|chili)|dressing|sauce|pasta/i;
 /** Lard and gelatin come from these, so more could have them in it. */
@@ -463,12 +474,13 @@ export const PLAIN_BAKES = { lard: /waffle|toast/i, cheese: /waffle|toast|dinner
 /** Nobody would look for these in a waffle or a dinner roll, so "no bacon, eggs and waffles" gets both. */
 export const MEATS = /\b(?:bacon|ham|chicken|turkey|poultry|sausage|hot ?dog|frank|shrimp|prawn|lobster|crab|fish|seafood|cod|salmon|tuna|halibut|catfish|steak|ribs?|wings?|thighs?|nuggets?|onions?|tomato(?:es)?|mushrooms?|peppers?)s?\b/i;
 export const MADE_OF_MORE = /breaded|nugget|chicken tenderloin|sausage|waffle|pastr|muffin|roll|toast|crust|tortilla|lasagna|enchilada|burrito|sandwich|meatloaf|canned (?:goods|chili)|candy|cookie|granola|dressing|sauce|cereal|pasta|chips/i;
-/** Asked for one shellfish left out, the others aren't offered in its place. */
-export const SHELLFISH = /shrimp|lobster|crab/i;
 /** Whether it's in, and not what it is. */
 export const STOCK = /\b(?:wh?at(?:['’]?s| is) in for|in stock|on hand|available|availability|(?:this|dis) week|do (?:you|u|ya|yall)(?: guys)?(?: still| currently)? have|have you got|you got|got any|is there|are there)\b/i;
 /** Left out for an allergy, a diet or a faith, however it's put. */
-export const NEVER_A_CHOICE = new Set("shellfish nut peanut almond walnut cashew pecan pistachio hazelnut macadamia sesame soy soya soybean wheat gluten dairy lactose casein whey meat gelatin lard alcohol msg sulfite sulphite nitrate nitrite".split(" "));
+export const NEVER_A_CHOICE = new Set("nut peanut almond walnut cashew pecan pistachio hazelnut macadamia sesame soy soya soybean wheat gluten lactose casein whey gelatin lard alcohol msg sulfite sulphite nitrate nitrite".split(" "));
+
+/** Whole kinds of food. With the rest of an order beside them, they're left out by name and what's inside the others is a question. */
+export const ASK_INSIDE = new Set(["shellfish", "dairy", "meat"]);
 
 /** What a buyer can't do without and the orders don't record, so it's never a match. Foods to leave out are read by the kit. */
 export const NEEDS =
