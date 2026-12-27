@@ -318,7 +318,21 @@ export function BreadsPage() {
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [find, setFind] = useState<Find | null>(ready);
   const [failed, setFailed] = useState(false);
+  /** The word lists are the page's biggest file. With nothing asked yet, they wait until the page is up, or until someone reaches for the box. */
+  const [wanted, setWanted] = useState(query.trim() !== "");
   useEffect(() => {
+    if (wanted) return;
+    let wait = 0;
+    const soon = () => (wait = window.setTimeout(() => setWanted(true), 700));
+    if (document.readyState === "complete") soon();
+    else window.addEventListener("load", soon);
+    return () => {
+      window.clearTimeout(wait);
+      window.removeEventListener("load", soon);
+    };
+  }, [wanted]);
+  useEffect(() => {
+    if (!wanted) return;
     let here = true;
     void loadSearch().then((loaded) => {
       if (!here) return;
@@ -328,7 +342,7 @@ export function BreadsPage() {
     return () => {
       here = false;
     };
-  }, []);
+  }, [wanted]);
   const found = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
   /** The search whose matches they asked to see. Any other search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
@@ -363,6 +377,10 @@ export function BreadsPage() {
     const at = top.current?.getBoundingClientRect().top ?? 0;
     if (at < -1 || (at > 1 && window.innerWidth < 700)) window.scrollTo(0, window.scrollY + at);
   };
+  const reach = () => {
+    setWanted(true);
+    raise();
+  };
   // After the list has changed under it, or a shorter page would leave the box partway down.
   const typing = useRef(false);
   useLayoutEffect(() => {
@@ -371,6 +389,7 @@ export function BreadsPage() {
   }, [query]);
   const type = (next: string) => {
     typing.current = next !== query;
+    setWanted(true);
     setQuery(next);
     setShown(null);
     // Pasted text is already finished.
@@ -399,7 +418,7 @@ export function BreadsPage() {
       <div className="find">
         <div className="id-wrap" role="search">
           <label htmlFor="find">Find an item</label>
-          <FindBox id="find" box={box} value={query} onText={type} onFocus={raise} onEnter={() => box.current?.blur()} />
+          <FindBox id="find" box={box} value={query} onText={type} onFocus={reach} onEnter={() => box.current?.blur()} />
           {query && (
             <button
               type="button"
