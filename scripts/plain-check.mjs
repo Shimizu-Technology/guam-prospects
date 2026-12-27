@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "X no 16 to 20 please", "X no 16-20", "X no 21 thru 25", "X, no 16 20", "X 16/20, no 12 × 1 lb", "X 16/20, no 12 x 1 lb",
   "not after X, after the other one", "not after X", "X has not been selling", "X hasn't been selling, need the other one", "X has not been moving, need milk", "milk excluding: X", "milk excluding - X", "everything except: X", "no: X",
   "no need to quote 24 oz X", "no need for a quote on 24 oz X", "no need to ship 24 oz X", "no need to send a quote for 24 oz X",
   "syrup for everything xcept X", "all of it for the bar cept X", "all sodas for the fiesta xept X", "sodas for lunch service exc X", "all cans ex. X", "all cans ex X", "everything exc. X", "all cans for the bar excep X",
@@ -32,6 +33,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "X no 10 can x 2", "X no. 10 cans 2 cs", "X no 10 - 2 cs",
   "2 cs X, not after 3pm please", "deliver X friday, not after noon", "X please, not before 9am", "2 cs X monday, not after lunch", "X for saturday, not before friday", "X, not after the 15th",
   "no need to quote, 24 oz X 2 cs", "no need to deliver, 24 oz X",
   "Our current supplier can't keep up, we need X every week", "do you guys still make the X? havent seen it in stores", "never ordered before, how do i get X", "no parking in front, deliver to back door. 5 cs X", "can you deliver X to Andersen AFB?", "2 cs ex large X", "ex. lg X 3 cs",
