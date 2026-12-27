@@ -378,7 +378,7 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
  */
 export const RAN_OUT = new RegExp([
   // "don't have enough hamburger buns, send 4 cs". Not "don't have enough eggs, send rice"
-  /\b(?:don['\u2019]?t|do not) have enough (?=(?:[\w&]+ ?){1,4}(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about |like )?(?:\d+|two|three|four|five|six|ten) ?(?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)?(?: more)? ?(?:$|[,.;!]|(?:more|for|by|please|pls|today|tomorrow|asap)\b)))/,
+  /\b(?:don['\u2019]?t|do not) have enough (?=(?:[\w&]+(?![\w&]) ?){1,4}(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about |like )?(?:\d+|two|three|four|five|six|ten) ?(?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)?(?: more)? ?(?:$|[,.;!]|(?:more|for|by|please|pls|today|tomorrow|asap)\b)))/,
   // "we have no more ketchup, please send two cases". Not "we have no more ketchup, send 2 cases mustard".
   /\b(?:have|got|theres|there is|there are) no more (?=(?:[\w&]+ ){0,2}[\w&]+ ?[,.;!] ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve|a few|a couple|some) (?:more ?)?(?:(?:cases?|cs|boxes|box|bags?|packs?|bottles|trays?|dozen) ?)?(?:$|[,.;!?|]|(?:asap|please|pls|by|today|tomorrow|this|thanks|soon|now)\b))/,
   // "no rice left, need more", "no gin left, can you send 3 more cases". Not "no rice left, need more beef".
@@ -387,7 +387,7 @@ export const RAN_OUT = new RegExp([
   /\bno more (?=(?:[\w&]+ ){1,3}(?:on (?:my|our|the) shel(?:f|ves)|at (?:my|our|the) (?:store|shop|restaurant|place)|in (?:my|our) (?:store|shop|kitchen|freezer|stockroom))\b.*\b(?:need|send|order|get)\b)/,
   // "no more Pepsi in the cooler, send 2 boxes", and at the very start "no more Pepsi, need 2 cases". Not "rice, no more Pepsi, need 2 cases"
   /\bno (?:more )?(?=(?:[\w&]+ ){1,3}(?:in|at|on|behind) (?:the|our|my) (?:walk[- ]?in |back |beer |drinks? |front )?(?:cooler|fridge|bar|walk[- ]?in|freezer|stockroom|storeroom|back|pantry|kitchen|store|shop|shelf|shelves|counter|case|chiller|reefer|house|restaurant)(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about |like )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)(?: more)? ?(?:$|[,.;!]|(?:more|for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b)))/,
-  /^\s*(?:(?:hi|hey|hello|hafa adai|good morning|we have|we got|weve got|theres|there is|we|have|got|so|ok) ?[,.!]? ?)*no more (?=(?:[\w&]+ ?){1,3}(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about |like )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)(?: more)? ?(?:$|[,.;!]|(?:more|for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b)))/,
+  /^\s*(?:(?:hi|hey|hello|hafa adai|good morning|weve got|theres|there is|we|have|got|so|ok)\b[ ,.!]*)*no more (?=(?:[\w&]+(?![\w&]) ?){1,3}(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about |like )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)(?: more)? ?(?:$|[,.;!]|(?:more|for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b)))/,
 ].map((said) => said.source).join("|"), "g");
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
@@ -447,6 +447,8 @@ const HARMLESS = [
   /\b(?:store|stores|shop|market|supplier|costco|costless|cost u less|payless|pay less|kmart|donki|vendor|distributor|warehouse|everybody|everyone) (?:is|are|was|were|ran|got) (?:all |sold |completely )?out\b(?= ?(?:$|[,.;!]|of|so|and|again|today))/g,
   // "running low, nothing left in back", "without delay", "no-fee delivery"
   /\b(?:nothing|none|no more) left (?:in|at|on) (?:the |our |my )?(?:back|shelf|shelves|store|shop|kitchen|storeroom|stockroom|freezer|fridge|pantry|warehouse|house|home)\b|\bwithout (?:any |further |more )?delays?\b|\bno[\s-](?:fee|cost|charge)[\s-](?:delivery|shipping|pickup)\b/g,
+  // "could you guys send over a couple cases", "send some brisket over", "yall mind sending 2 cs"
+  /(?<=\b(?:send|sending|bring|bringing|drive|driving|run|running|ship|shipping|come|coming|swing|swinging) (?:[\w&]+ ){0,3})over\b(?! (?:the|my|our) (?:budget|limit))|\b(?:you|u|ya|yall|you guys) mind (?=[a-z]+ing\b)(?!(?:skipping|leaving|dropping|cancel\w*|removing|taking|not|holding|stopping|cutting)\b)/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
