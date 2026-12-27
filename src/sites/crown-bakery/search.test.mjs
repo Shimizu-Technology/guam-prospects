@@ -54,7 +54,7 @@ const FOUND = {
     ["a loaf of rye","Rye",2], ["got any siopao left","Siopao (Chicken - mild and spicy)",1], ["pumpernickel loaf","Pumpernickel",1], ["bread pudding","Bread Pudding w/ Custard",1],
     ["does the rye have wheat in it","Rye",0], ["is the ensaymada made with lard","Ensaymada (Plain/Blueberry)",0], ["vegan dinner rolls","Dinner Rolls (Whole Wheat)",1],
     ["ciabatta by thursday","Ciabatta",1], ["rye for this afternoon","Rye",2], ["can i pick up sourdough at 7 tonight","Sourdough",3], ["bagels for jan 13","Bagels (Plain)",1],
-    ["pan de sal every sunday","Pan de Sal",2], ["do u have pan tosta","Pan Tosta",0], ["3 bags of hotdog buns","Hot Dog Buns",2],
+    ["pan de sal every sunday","Pan de Sal",2], ["do u have pan tosta","Pan Tosta",1], ["3 bags of hotdog buns","Hot Dog Buns",2],
     ["coconut bread","Milkbread with Custard (Plain, Coconut, Strawberry, or Blueberry)",1], ["can you deliver 20 dozen rolls to our restaurant","Pan de Sal",0], ["sour dough bowl","Sourdough",0],
     ["sandwich rolls","Pan de Sal",0], ["can u save me 2 loafs of sourdough for wed","Sourdough",0], ["is there any challah on fridays","Challah (Jewish braided bread)",1],
     ["need 8 dozen dinner rolls for a rosary on saturday","Dinner Rolls (Plain)",0], ["ciabatta and baguettes for thursday dinner party","Ciabatta",0],
@@ -94,9 +94,9 @@ const FOUND = {
     ["artisan bread tomorrow","French Baguette",4], ["artisan bread today","French Baguette",4], ["artisan","French Baguette",4], ["hogie","Hoagies",1], ["baggette","French Baguette",1],
     ["pan de sal, eggs and milk","Pan de Sal",0], ["2 dozen pan de sal, 3 rye and a gallon of milk","Pan de Sal",0], ["cinnamon and raisin bread","Cinnamon Raisin Rolls",2],
     ["hot dog and hamburger buns","Hot Dog Buns",4], ["rolls without pan de sal for me","Dinner Rolls (Plain)",0], ["bread no pumpernickel for us","Pullman White",0],
-    ["3 dozen pandesal & 2 French bread 12in for Monday morning, please slice the wheat","Pan de Sal",0], ["2 dozen dinner rolls (no pan de sal), 3 rye","Dinner Rolls (Plain)",0],
-    ["hold the pan de sal for me","Pan de Sal",0], ["hold 2 dozen pan de sal for me","Pan de Sal",0], ["pandeleche","Pan de Leche",1], ["bagle","Bagels (Plain)",1],
-    ["shopao","Siopao (Chicken - mild and spicy)",1], ["8 inch french bread","French Rolls 4\"",0], ["sour dough","Sourdough",3],
+    ["bread apart from rye","Pullman White",0], ["bread besides rye","Pullman White",0], ["3 dozen pandesal & 2 French bread 12in for Monday morning, please slice the wheat","Pan de Sal",0],
+    ["2 dozen dinner rolls (no pan de sal), 3 rye","Dinner Rolls (Plain)",0], ["hold the pan de sal for me","Pan de Sal",0], ["hold 2 dozen pan de sal for me","Pan de Sal",0],
+    ["pandeleche","Pan de Leche",1], ["bagle","Bagels (Plain)",1], ["shopao","Siopao (Chicken - mild and spicy)",1], ["8 inch french bread","French Rolls 4\"",0], ["sour dough","Sourdough",3],
     ["ensaymada and siopao, nix the bagels","Ensaymada (Plain/Blueberry)",0], ["pan de sal and leave the stuffed ones at the shop","Pan de Sal",0], ["enough pan de sal for 50 people","Pan de Sal",0],
     ["leave at 6 am, siopao to go","Siopao (Chicken - mild and spicy)",0], ["bread for the hospital staff","Pullman White",0], ["weat bread","Whole Wheat",6], ["whole weat","Whole Wheat",6],
     ["whole wheet bread","Whole Wheat",6], ["french bred","French Bread 12\"",4], ["wheet rolls","Dinner Rolls (Whole Wheat)",3], ["no problem if its late, one pullman loaf","Pullman White",0],
@@ -115,7 +115,7 @@ const FOUND = {
     ["is the rye bread good for reubens? need 2 loaves","Rye",0], ["what time does pan de sal come out","Pan de Sal",2], ["what time does the fresh bread come out in the morning","Pullman White",0],
     ["when does the sourdough usually sell out","Sourdough",3], ["does challah sell out","Challah (Jewish braided bread)",0],
     ["do you still make turtle rolls? my kids used to love those","Turtle Rolls",0], ["my uncle is visiting from the states and misses your spanish rolls","Spanish Rolls",0],
-    ["do u still have rye","Rye",0], ["do you guys still sell challah","Challah (Jewish braided bread)",0], ["does they still make pan de sal","Pan de Sal",0],
+    ["do u still have rye","Rye",2], ["do you guys still sell challah","Challah (Jewish braided bread)",0], ["does they still make pan de sal","Pan de Sal",0],
     ["do you still make ensaymada, my lola loves it","Ensaymada (Plain/Blueberry)",0], ["do you still do sliced bread","Pullman White",0], ["hoagies, no thanks. rolls please","Pan de Sal",0],
     ["hoagies, no thanks. pullman please","Pullman White",0], ["no hoagies - pullman and challah only","Pullman White",0], ["86 the hoagies, pan de sal 2 dz","Pan de Sal",0],
     ["challah, if not hoagies","Challah (Jewish braided bread)",2], ["challah, if not, hoagies","Challah (Jewish braided bread)",2], ["challah, otherwise hoagies","Challah (Jewish braided bread)",0],
@@ -186,7 +186,7 @@ const FOUND = {
     ["what time do donuts sell out","Maple Bacon",21], ["when does the ube come out","Ube (with Ube Cream or Toasted Coconut)",1], ["what time are the donuts ready","Maple Bacon",0],
     ["what time do you open and when do donuts sell out","Maple Bacon",0], ["bringing a box of donuts for my coworkers at the base, what do you recommend?","Maple Bacon",0],
     ["bringing donuts to the office tomorrow, any suggestions","Maple Bacon",0], ["what donuts are good for a kids party","Maple Bacon",0], ["did they still have maple bacon","Maple Bacon",0],
-    ["do yall still make ube donuts","Ube (with Ube Cream or Toasted Coconut)",0], ["plain glazed only","Glazed",1], ["choc donut","Chocolate",6], ["choco donut","Chocolate",6],
+    ["do yall still make ube donuts","Ube (with Ube Cream or Toasted Coconut)",1], ["plain glazed only","Glazed",1], ["choc donut","Chocolate",6], ["choco donut","Chocolate",6],
     ["glaze donut","Glazed",9], ["glaze donuts","Glazed",9], ["ube for Thursday","Ube (with Ube Cream or Toasted Coconut)",1], ["ube on friday","Ube (with Ube Cream or Toasted Coconut)",1],
     ["A dozen maple bacon for Wednesday","Maple Bacon",1], ["i want a dozen glazed donuts for tomorrow","Glazed",9], ["maple bacon monday","Maple Bacon",1],
     ["2 dozen assorted donuts for saturday","Glazed",0], ["a dozen glazed","Glazed",9], ["do you have maple bacon today","Maple Bacon",1],
@@ -360,14 +360,14 @@ const CANT = {
     "my auntie is allergic to sesame, which bread", "gluten-free sourdough", "no sesame on challah", "gluten free", "dairy free", "egg free", "any nuts?", "do breads contain eggs?",
     "vegan pan de sal", "are butter rolls vegan", "gluten free vegan", "vegan and gluten free", "no whole wheat", "wheat free", "peanut allergy", "celiac", "no pork", "kosher challah", "halal",
     "egg", "bread with no dairy", "gluten-free sandwich bread", "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery",
-    "low gluten", "does anything have eggs", "which breads have milk or eggs", "i hate raisins", "mom hates pan de sal", "can't stand rye", "bread without rasins", "bread apart from rye",
-    "bread besides rye", "without pumpernikel", "my son hates rasins", "2 cases bagels (no blueberry), 3 cases muffins", "leave the raisins out for me", "walang baboy", "no babui",
-    "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", "2 cases bagels (no bluebery), 3 doz buns", "sourdough. NOT rye. NOT pumpernikel.",
-    "bread, whichever isn't jalapeno", "rolls, no butter, raisin or french", "hold off on the raisins, bread", "pan de sal, already have rye", "rye? no. sourdough", "rye - 0, sourdough - 2",
-    "buns, no fries", "no rye, sourdough", "no rye, 2 sourdough", "leave out the rye, bagels and ciabatta", "leave the bagels, ciabatta and rolls out", "any kind execpt rye",
-    "siopao neither mild nor spicy", "weat free bread", "without weat", "hoagies? pass.", "breakfast no sausage", "muffins? pass.", "rye? pass.", "rye, no thanks. rolls please",
-    "no rye - pullman and challah only", "86 the rye, pan de sal 2 dz", "nix the rye, pan de sal 2 dz tomorrow", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls",
-    "eggless bread", "keto bread", "is the challah kosher", "im allergic to nuts what bread is safe",
+    "low gluten", "does anything have eggs", "which breads have milk or eggs", "i hate raisins", "mom hates pan de sal", "can't stand rye", "bread without rasins", "without pumpernikel",
+    "my son hates rasins", "2 cases bagels (no blueberry), 3 cases muffins", "leave the raisins out for me", "walang baboy", "no babui", "2 dozen rolls, raisin ones make him throw up",
+    "loaf bread but my kids won't touch pumpernickel", "2 cases bagels (no bluebery), 3 doz buns", "sourdough. NOT rye. NOT pumpernikel.", "bread, whichever isn't jalapeno",
+    "rolls, no butter, raisin or french", "hold off on the raisins, bread", "pan de sal, already have rye", "rye? no. sourdough", "rye - 0, sourdough - 2", "buns, no fries", "no rye, sourdough",
+    "no rye, 2 sourdough", "leave out the rye, bagels and ciabatta", "leave the bagels, ciabatta and rolls out", "any kind execpt rye", "siopao neither mild nor spicy", "weat free bread",
+    "without weat", "hoagies? pass.", "breakfast no sausage", "muffins? pass.", "rye? pass.", "rye, no thanks. rolls please", "no rye - pullman and challah only", "86 the rye, pan de sal 2 dz",
+    "nix the rye, pan de sal 2 dz tomorrow", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls", "eggless bread", "keto bread", "is the challah kosher",
+    "im allergic to nuts what bread is safe",
   ],
   donuts: [
     "are the donuts fried in lard", "egg and dairy free", "maple without the bacon", "diabetic friendly donuts", "allergic to coconut", "no sprinkles please",
@@ -1600,4 +1600,88 @@ test("round twelve: tapping an item again puts it back on the message, and not o
     assert.deepEqual([form.off, form.item, form.words], [false, "Carrot Cake", words ?? ""]);
     assert.ok(form.offers.length > 0);
   }
+});
+
+/** The rows on the page, and what the button would show. */
+const shownOr = (page, typed) => {
+  const found = find(page, typed, now);
+  return { found, rows: found.held ? [] : found.rows.map(({ name }) => name), button: matchedIn(page, typed, now)?.rows.map(({ name }) => name) ?? [] };
+};
+test("a no that comes after the names covers every name joined to it", () => {
+  const NAMES = { breads: ["Rye", "Pan de Sal", "9-Grain"], donuts: ["Glazed", "Maple", "Half-Half dozen"], cakes: ["Mango Cake", "Tiramisu", "Jelly Rolls"] };
+  const wanted = { breads: "Hoagies", donuts: "Cinnamon Swirl", cakes: "Eclairs" };
+  for (const [page, names] of Object.entries(NAMES)) for (const no of ["are off the list", "are a no go", "are out", "didn't sell"]) for (const joint of [" and ", " or ", " & ", "/", ", "]) {
+    for (const a of names) for (const b of names) {
+      const c = names.find((name) => name !== a && name !== b);
+      for (const out of a === b ? [] : [[a, b], [a, b, c]]) {
+        const said = out.map((name) => name.toLowerCase()).join(joint);
+        const { rows, button } = shownOr(page, `${said} ${no}`);
+        for (const name of out) assert.ok(!rows.includes(name) && !button.includes(name), `${said} ${no}: ${name}`);
+        const order = shownOr(page, `${said} ${no}, ${wanted[page].toLowerCase()} please`);
+        for (const name of out) assert.ok(!order.rows.includes(name) && !order.button.includes(name), `${said} ${no}, ${wanted[page]}: ${name}`);
+        assert.ok(order.rows.includes(wanted[page]), `${said} ${no}, ${wanted[page]} please`);
+      }
+    }
+  }
+});
+
+test("an order with a no in it shows the rest of the order", () => {
+  const exactly = [
+    ["breads", "rye and pandesal are a no go, send 2 dz baguette", "French Baguette"], ["breads", "rye is the one i don't want. challah please", "Challah"], ["breads", "rye (skip), challah, baguette", "Challah", "French Baguette"],
+    ["breads", "challah, rye (skip), baguette", "Challah", "French Baguette"], ["donuts", "glazed isn't what i want. maple please", "Maple", "Maple Bacon"], ["breads", "rye i don't need. hoagies please", "Hoagies"],
+    ["breads", "rye - the one i don't want - and challah", "Challah"], ["breads", "rye (the one i don't want), challah", "Challah"], ["breads", "french baguette or hoagies but not rye", "French Baguette", "Hoagies"], ["breads", "rye and challah aren't selling, 2 dz hoagies", "Hoagies"],
+    ["breads", "2 dz pandesal, 1 rye for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "Pan de Sal", "Rye", "Stuffed Pan de Sal", "Pumpernickel"], ["breads", "We don't have a wholesale account yet, need 5 dz pandesal", "Pan de Sal", "Stuffed Pan de Sal"],
+    ["cakes", "2 dz tiramisu, 1 dz jelly rolls for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "Tiramisu", "Jelly Rolls"], ["cakes", "We don't have a wholesale account yet, need 5 dz jelly rolls", "Jelly Rolls"], ["cakes", "butter cookies and jelly rolls for our shop", "Butter Cookies", "Peanut Butter Cookies", "Jelly Rolls"],
+    ["cakes", "thinking of doing mini cakes instead of one big one, whats the smallest you make", "Mini cakes"], ["cakes", "last time we got the mango pumpkin cheese pies, are those still around", "Cheese Pies"], ["breads", "mini cakes for our shop"],
+    ["breads", "leave off pandesal and ensaymada, add 1 dz bagels", "Bagels"],
+  ];
+  for (const [page, typed, ...names] of exactly) {
+    const { found, rows } = shownOr(page, typed);
+    assert.deepEqual([rows, found.missing, found.dates], [names, [], []], typed);
+  }
+  const some = [
+    ["breads", "rye and challah are off the list. what else do you have?", ["Hoagies", "Ciabatta"], ["Rye", "Pumpernickel", "Challah"]], ["donuts", "glazed or maple but not jelly", ["Glazed", "Maple"], []], ["cakes", "velvet and mango cake are off the list, chocolate please", ["Chocolate Chiffon Cake"], ["Velvet Cake", "Mango Cake"]],
+    ["donuts", "donuts besides sugar", ["Glazed", "Maple"], ["Sugar", "Cinnamon Sugar"]], ["breads", "any bread but rye", ["Challah", "9-Grain"], ["Rye", "Pumpernickel"]], ["breads", "rye and challah are sold out here, send 2 dz", ["Rye", "Challah"], []], ["cakes", "ultimate chocolate cake with ganache and eclairs are sold out here, send 2 dz", ["Ultimate Chocolate Cake with Ganache", "Eclairs"], []],
+  ];
+  for (const [page, typed, there, not] of some) {
+    const { rows } = shownOr(page, typed);
+    assert.ok(there.every((name) => rows.includes(name)) && !not.some((name) => rows.includes(name)), `${typed}: ${rows}`);
+  }
+  // Both of these may be about the challah or the wheat, so nothing is guessed. Sugar and nuts may be a diet.
+  for (const [page, typed] of [["donuts", "glazed and maple are off the list"], ["breads", "2 dz baguette and rye are off the list"], ["breads", "challah, rye is a no go"], ["breads", "9-grain or siopao but not whole wheat"], ["donuts", "sugar is a no go, glazed please"], ["cakes", "carrot cake or haupia cake but not nuts"], ["breads", "no 9-grain"], ["breads", "bread except gluten"], ["cakes", "no more crinkles or scones for now, cheesecake for saturday"], ["cakes", "no nuts or raisins, coconut"]]) {
+    const { found, rows, button } = shownOr(page, typed);
+    assert.deepEqual([rows, found.held ? button : []], [[], []], typed);
+  }
+});
+
+test("u, ur, r and yall are read as they're meant, and a plain ask is counted", () => {
+  for (const [page, typed, count] of [["breads", "u got pandesal", 2], ["breads", "make that 2 dz pandesal only", 1], ["breads", "do yall have rye", 2], ["breads", "can u send spanish rolls", 1], ["breads", "r u making spanish rolls", 1], ["cakes", "make that 2 dz ultimate chocolate cake only", 1]]) assert.equal(find(page, typed, now).count, count, typed);
+  assert.match(plain(find("breads", "r u open tmrw", now).heading), /open 6 am to 8 pm/);
+  assert.match(plain(find("breads", "are you open jan 15", now).heading), /open 6 am to 8 pm/);
+  // The menu offers delivery and names no island, so no day or price is said for one.
+  for (const place of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) for (const page of ["breads", "donuts", "cakes"]) {
+    const { rows, heading, notes, dates } = find(page, `do u deliver to ${place}`, now);
+    assert.ok(rows.length === 0 && !/\d|free|same day/i.test([heading, ...notes, ...dates].join(" ")), `${place}: ${heading}`);
+  }
+});
+
+test("if the search ever throws, they can still ask in their own words", () => {
+  const was = {};
+  for (const name of ["replace", "matchAll", "match", "split"]) {
+    was[name] = String.prototype[name];
+    String.prototype[name] = function (...given) {
+      if (was.match.call(this, /zzboom/i)) throw new Error("on purpose");
+      return was[name].apply(this, given);
+    };
+  }
+  let shown;
+  try {
+    const typed = "2 dz rye zzboom for friday";
+    const about = { kind: "search", words: typed, page: "breads" };
+    shown = { found: find("breads", typed, now), button: matchedIn("breads", typed, now), doubt: doubtful(typed, now), form: formFor(about, {}, now), picked: formFor({ kind: "item", item: item("Carrot Cake"), typed }, {}, now) };
+  } finally {
+    for (const name of Object.keys(was)) String.prototype[name] = was[name];
+  }
+  assert.deepEqual([shown.found.heading, shown.found.rows, shown.button, shown.doubt], [CANT_TELL, [], null, []]);
+  assert.deepEqual([shown.form.words, shown.picked.words, shown.picked.item], ["2 dz rye zzboom for friday", "2 dz rye zzboom for friday", "Carrot Cake"]);
 });

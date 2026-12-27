@@ -3,6 +3,7 @@ import "@fontsource-variable/cabin/wght.css";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { ConceptShell } from "../../kit/ConceptShell";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { SiteFooter, Storefront } from "./Frame";
 import { Home } from "./Home";
 import { sliderClock } from "./order-clock";
@@ -15,7 +16,11 @@ import "./theme.css";
 
 const TITLES: Record<string, string> = { "": "Bread, donuts and cakes in Barrigada", breads: "Breads", donuts: "Donuts", cakes: "Cakes, pies and pastries", visit: "Visit" };
 
+/** The awning over the door, in three scallops. */
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#114734"/><path fill="#f6ecd2" d="M6 7h5.6L11 20.5a4 4 0 0 1-8 0zM13.2 7h5.6l1.2 13.5a4 4 0 0 1-8 0zM20.4 7H26l3 13.5a4 4 0 0 1-8 0z"/></svg>`;
+
 export default function CrownBakery() {
+  useSiteIcon(ICON);
   const now = useGuamClock();
   const [trial, setTrial] = useState<Trial | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);

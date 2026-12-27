@@ -60,6 +60,19 @@ export interface Form {
 const startsWithTheirs = (asking: Asking) => asking.kind === "search" || !!asking.typed?.trim();
 
 export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
+  try {
+    return readForm(asking, draft, now, tried);
+  } catch {
+    // If their words can't be read, the form still opens with every one of them, and says nothing about them.
+    const plain: Asking = asking.kind === "search" ? { ...asking, words: "" } : { ...asking, typed: "" };
+    const words = draft.words ?? (asking.kind === "search" ? asking.words : (asking.typed ?? ""));
+    const form = readForm(plain, { off: draft.off, to: draft.to, words: "" }, now, tried);
+    const { day, size, flavor, wording, photo } = { ...draft };
+    const kept = Object.fromEntries(Object.entries({ day, size, flavor, wording, photo }).filter(([, value]) => value !== undefined));
+    return { ...form, words, offers: words ? [] : form.offers, fields: { ...form.fields, ...kept } };
+  }
+}
+function readForm(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
   const tapped = picked(asking);
   const off = tapped !== null && !!draft.off;
   const whole = question(asking, now, tried, draft.words);

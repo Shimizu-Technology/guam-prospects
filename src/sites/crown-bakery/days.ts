@@ -19,6 +19,8 @@ export function timeIn(text: string): { minutes: number; typed: string } | null 
   if (!found) return null;
   return { minutes: (Number(found[1]) % 12) * 60 + Number(found[2] ?? 0) + (/^p/i.test(found[3]!) ? 720 : 0), typed: `${found[1]}${found[2] ? `:${found[2]}` : ""} ${found[3]![0]!.toLowerCase()}m` };
 }
+/** When their own place opens: "our new cafe. Opening Jan 15". It isn't the day they'd pick up. "Are you open Jan 15" is another thing. */
+export const OPENING = new RegExp(`(?:\\b(?:grand|we['’]?re|we are|which is|that is|thats|that['’]s)\\s+|(?<=[.!,;(]\\s*|\\b(?:cafe|restaurant|store|shop|place|location|branch|spot|bakery|truck)\\s+))opening\\s+(?:up\\s+)?(?:(?:on|in|this|next)\\s+)?(?:${MONTH}\\.?(?:\\s\\d{1,2}(?:st|nd|rd|th)?)?|\\d{1,2}\\/\\d{1,2}|${WEEKDAY}|soon|month|week|year)\\b(?!\\s*(?:hours|\\?))`, "gi");
 const RELATIVE = /\b(?:the )?day after tomm?orr?ow\b|\b(?:tomm?orr?ow|tmrw?|tmw)(?: (?:morning|afternoon|evening|night))?\b|\btoday\b|\btonight\b|\bright now\b|\bthis (?:morning|afternoon|evening)\b/gi;
 
 const relativeDay = (words: string, today: number) => today + (/after/i.test(words) ? 2 : /^t(?:om|m)/i.test(words) ? 1 : 0);
@@ -54,7 +56,7 @@ const KINDS: [RegExp, (words: string, now: OrderClock) => number | undefined][] 
 /** Reads the day out of what somebody typed. Null when there isn't one. */
 export function dayIn(text: string, now: OrderClock): DayTyped | null {
   const spots: { at: string; day?: number }[] = [];
-  let rest = text;
+  let rest = text.replace(OPENING, " · ");
   for (const [pattern, read] of KINDS) {
     rest = rest.replace(pattern, (at) => {
       spots.push({ at, day: read(at, now) });
