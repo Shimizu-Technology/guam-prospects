@@ -1487,5 +1487,15 @@
     ["we're not a big fan of treet. 2 cs stew", "closest", "stew", "We left out Treet Luncheon Meat."],
     ["treet? not today. milk", "question", "", "We’ll check that for you."],
     ["please we're passing on premium luncheon. Treet, 6 cases", "closest", "treet", "We left out Premium Luncheon Meat."]
+  ],
+  "Round 13: the kit's newest lines, with our own items": [
+    ["no treet left, send 4 rice", "question", "", "Only eleven of our 5,000+ products are shown here."],
+    ["3 cases clorox toilet bowl cleaner, no treet left, send 4 rice", "closest", "clorox", "We left out Treet Luncheon Meat. Also in your question: rice."],
+    ["no mango left on the shelf, need 2 cs", "found", "mango"],
+    ["Mosa's - 4 cs treet, 2 cs stew", "closest", "treet stew"],
+    ["P.O. 4471 - 12 bx treet, 6 bx stew", "closest", "treet stew"],
+    ["can you drop 5 cases treet tomorrow", "closest", "treet"],
+    ["can you drop 5 cases treet from my order tomorrow", "question", "", "We’ll check that for you."],
+    ["treet 2 cs, not on Sunday please", "closest", "treet"]
   ]
 }

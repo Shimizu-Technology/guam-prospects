@@ -6,7 +6,7 @@ import { agrees, comesIn, takeAmounts, TAKEN, type Amount } from "./amounts.ts";
 import { AS_TYPED, formatList, nameOf, PUBLISHED_ITEMS, type PublishedItem } from "./data.ts";
 import { isGoods } from "./goods.ts";
 import { placeIn } from "./places.ts";
-import { passedOver, type PassedOver } from "./swaps.ts";
+import { ANOTHER, passedOver, type PassedOver } from "./swaps.ts";
 import { rightNow } from "./hours.ts";
 import { asksClaim, asksContents, asksInside, FILLER, FILLER_PHRASES, isBusiness, isContext, isPlain, mayTurn, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, toConfirm, TOPIC_WORDS, DELIVERED, type Said } from "./words.ts";
 
@@ -124,6 +124,12 @@ function passedIn(line: string, tokens: Token[]): PassedOver {
 const turnedAway = (line: string, tokens: Token[]) => [...ruledOut(line), ...passedIn(line, tokens).spans];
 /** "No treet left", "we don't have any stew left": the shelf's empty, and they want it back. */
 const RUN_OUT = /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b(?![^,;.\n]*\b(?:room|space|use|need|interest|appetite|love)\b)(?=[^,;.\n]{1,40}\bleft\b(?! (?:off|out)\b))/gi;
+/** "No Treet left, need 3 cases" is about the Treet. "No Treet left, send 4 rice" isn't asking for it. */
+const isOut = (line: string, at: number) => {
+  const after = /\bleft\b([^\n]*)/i.exec(line.slice(at))?.[1] ?? "";
+  const thing = /\p{L}+$/u.exec(ANOTHER.exec(after)?.[0] ?? "")?.[0];
+  return !thing || knownAs(fold(thing)) !== undefined;
+};
 const RESTOCK = String.raw`[,;.!]+\s*(?:(?:and|so|please|pls|can|could|may|i|we|you|u|just|gonna|gotta|would|id|i['’]d|we['’]d|like|to)\s+)*(?:need|want|send|bring|get|order|restock|reorder|give|another|more|looking for|\d)\b`;
 /** Ways to say the shelf is empty. The words in the groups say only that, so they can't turn anything down: "Treet is out, need 3 cases", "no more treet on my shelf, need 5". */
 const EMPTY_SHELF = [
@@ -192,7 +198,7 @@ const FREE_DELIVERY = /\b(deliver\w*(?:\s+\S+){0,2}?)\s+free\b(?!\s+(?:of|from)\
  */
 function unreadNo(line: string, tokens: Token[]): boolean {
   const left = withoutRead(line, tokens).replace(/^((?:is|are|was|were|has|have|did)\b[^,;]*)\bdiscontinued\b/i, "$1");
-  return PASSING.test(left) || NONE.test(left) || BY_THE_CASE.test(line) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, ""), PRINTED);
+  return PASSING.test(left) || NONE.test(left) || BY_THE_CASE.test(line) || saysNo(left.replace(FREE_DELIVERY, "$1").replace(RUN_OUT, (no, at: number, whole: string) => (isOut(whole, at) ? "" : no)), PRINTED);
 }
 /** Words we search by that aren't the name of anything. */
 const DESCRIBES = new Set("original regular premium pack light lite gel canned iced rain clean spread lunch tall boy juice cocktail".split(" "));
@@ -466,7 +472,7 @@ function tokensOf(line: string): Token[] {
   // "Treet rather than mango": what says so isn't part of a name.
   for (const { all: [from, to] } of passedIn(line, tokens).spans) for (const token of tokens) if (token.role === "unknown" && token.start >= from && token.start < to) token.role = "context";
   const heard = (at: number) => out.some(({ thing, all }) => at >= all[0] && at < all[1] && (at < thing[0] || at >= thing[1]));
-  const empty = new Set([...line.matchAll(RUN_OUT)].map((found) => found.index));
+  const empty = new Set([...line.matchAll(RUN_OUT)].map((found) => found.index).filter((at) => isOut(line, at)));
   let yes = -1;
   for (const [i, token] of tokens.entries()) {
     if (token.typed === ":") listing = refusing;

@@ -1644,8 +1644,10 @@
     }
     & .pg-tag-ask:has(.pg-line[data-tall="all"]) {
       display: block;
+      /* Two lines fewer, so Ask is still on a laptop's first screen. */
       & .pg-line-word {
         --stand: 38px;
+        max-height: calc(5lh + 12px);
       }
     }
     & .pg-tag h1 {
