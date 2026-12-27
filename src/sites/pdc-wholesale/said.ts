@@ -104,7 +104,10 @@ export function letGo(text: string): { wanted: string; names: string[]; sure: bo
     }
   }
   // "Hold the milk" may be about what's in the bagels. "Hold the milk, keep the bagels" is two lines of an order.
-  const sure = pieces.some((piece) => yes.test(piece)) || !/\b(?:hold|skip|remove|without|86)\b/i.test(text);
+  // So is "5 cs bagels; hold milk", with an amount on the bagels and the hold on a line of its own.
+  // Nobody holds an order of peanuts or gluten here: that's still about what's in the food.
+  const apart = /[;\n]/.test(text) && !names.some((name) => /nuts?\b|almond|cashew|pecan|soy|wheat|gluten|dairy|lactose|fish|shrimp|sesame|sugar|salt|msg/i.test(name)) && !/\b(?:hold|skip|remove|without|86) (?:the|all|any)\b/i.test(text) && wanted.every((one) => /^\d/.test(one));
+  const sure = apart || pieces.some((piece) => yes.test(piece)) || !/\b(?:hold|skip|remove|without|86)\b/i.test(text);
   return names.length > 0 && wanted.some((one) => /[a-z]{3}/i.test(one)) ? { wanted: wanted.join(", "), names, sure } : undefined;
 }
 

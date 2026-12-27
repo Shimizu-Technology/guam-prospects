@@ -813,10 +813,14 @@ function letOff(items: Item[], query: string): Found | undefined {
   const back = said && cut(said.wanted).filter((part) => !said.names.some((name) => same(part, name)));
   if (said && back && back.length > 0 && back.length < cut(said.wanted).length) return withoutLine(items, query, { wanted: back.join(", "), names: said.names, told: true });
   if (said) {
+    // "5 cs ice cream; cancel vanilla" is a flavor of it, and most names don't say. Without a "keep", that has its own way of being read.
+    const flavors = said.names.map((name) => folded(name).split(" ")).filter((words) => words.every((word) => FLAVOR_STEMS.has(stem(word)) || word === "chocolate"));
+    const flavor = flavors.length > 0 && readPlainly(items, said.wanted).list.some((item) => !isSingle(item) && flavors.some((words) => words.every((word) => has(item, word))));
+    if (flavor && !/\b(?:keep|send|double)\b/i.test(query)) return undefined;
     const refused = said.names.some((name) => IN_FOOD.test(name));
     const found = withoutLine(items, query, { ...said, told: true });
     if (found && refused && !said.sure && ![...found.list, ...found.near.flatMap(({ list }) => list)].every(isSingle)) return undefined;
-    return found && { ...found, foods: found.foods || refused || undefined };
+    return found && { ...found, foods: found.foods || refused || flavor || undefined, over: found.over || flavor };
   }
   const last = lastNo(query);
   if (last) {
