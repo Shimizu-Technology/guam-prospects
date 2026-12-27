@@ -83,6 +83,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Fruit platter: X, rice", "looking for fruit platter items: X", "charcuterie board: X", "platter of X",
   "need X next week", "just checking, X next week?", "need X today, talk later", "just need X, see you next week", "5 cs rice now, 3 cs X next week",
   "X 100s, salamat po", "2 cs X 50s",
   "our regular guy is off island, can you cover 5 cs X", "we go thru a ton of X",

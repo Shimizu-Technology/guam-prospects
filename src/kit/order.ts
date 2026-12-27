@@ -36,6 +36,18 @@ const PEOPLE = "(?:hungry |little |small |big )?(?:people|persons?|pax|adults?|g
 /** A letter nobody types stands in for each character of a phrase that stays whole. */
 const HELD = "\uE000";
 
+const HEADING = /^\s*(?:(?:[\p{L}'\u2019&-]+ ){0,5}?(?:platters?|trays?|boards?|lists?|orders?|items|menu|buffet|specials?|salad|soup|kit|bar|spread|party|banquet|fiesta)|(?:order|list|items|things|stuff|menu|platter|for|making|to make)(?: [\p{L}'\u2019&-]+){1,5})\s*:\s*(?=\S)/iu;
+
+/**
+ * "Fruit platter: melon, pineapple", "Produce list: romaine, onions", "for chili: beans, tomato sauce": the words before the colon say what it's for, not what to buy.
+ * Match on what this returns, and keep the buyer's whole text for Ask. "Chicken: thighs, wings" and anything with a no or an amount before the colon come back as typed.
+ */
+export function withoutHeading(text: string): string {
+  const heading = HEADING.exec(text)?.[0];
+  if (!heading || /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything)\b/i.test(heading)) return text;
+  return text.slice(heading.length);
+}
+
 export function splitOrder(text: string, { names = [] }: OrderOptions = {}): string[] {
   let shape = text;
   const hold = (pattern: RegExp) => {
