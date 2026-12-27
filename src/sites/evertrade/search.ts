@@ -318,7 +318,7 @@ const ENTRY = new Map(ENTRIES.map((entry) => [entry.one.id, entry]));
 /** Words that say nothing about which item. */
 const QUIET = new Set(
   // What it will hold. "Lumpia trays" are trays.
-  ("lumpia pancit kelaguen bbq barbecue halo halohalo adobo tinaktak bistek empanada titiyas latiya poke musubi " +
+  ("thanks thank thx ty kindly lumpia pancit kelaguen bbq barbecue halo halohalo adobo tinaktak bistek empanada titiyas latiya poke musubi " +
     "a an all every and of the for with x in on at to by or my our your some any please size sized type kind kinds item product supply supplie supplies stuff brand restaurant commercial i we you me is are do have that this " +
     "us contain containing made those these want per each pcs pc cheap best quality good new wholesale bulk buy order get rim style great big from it as also set piece pair ones one more " +
     "guam tumon tamuning dededo harmon hagatna agana yigo mangilao barrigada saipan rota tinian today tomorrow tonight asap now friday monday tuesday wednesday thursday saturday sunday week morning afternoon evening noon early latest delivery stock available sale sold overall " +
@@ -454,15 +454,17 @@ const WITH_LID = /\s*(?:\b(?:with|and)|&|\+)\s*(?:(?:matching|the|their|clear|pl
 /** Who it's for: "to our hotel in Tumon", "for the school cafeteria". A "hotel pan" is a pan. */
 const PLACE = /\b(?:(?:this|it) is )?(?:for|to|at|in|stock(?:ing)?|open(?:ing|ed)?|owns?|runs?|we'?re|i'?m|are|is|am|got|have) (?:our|my|the|a) (?:(?:hotel|school|church|office|mom and pop|small|new|boba|ramen|sushi|tea|coffee|catering) )*(?:hotel|fiesta|place|business|school|church|office|cafeteria|cafe|restaurant|store|shop|kitchen|bar|bakery|truck|food truck|daycare|hospital|clinic|resort|canteen|menu|house|home)\b(?!\s+pans?\b)/gi;
 /** A hotel is who they are, not what they want: "hotel wine glasses", "toilet paper for guest rooms". Only a hotel pan is a thing. */
-const WHO = /\b(?:for |at |in )?(?:(?:our|my|the|a|your) )?(?:(?:hotels?|motels?|resorts?)(?!(?:[\s-]+(?:size|sized|style|steam|table|food|full|half|third|quarter|sixth|ninth|long|deep|shallow|stainless|steel|inch|in|\d\S*))*[\s-]+pans?\b)|restaurants?|caf[eé]s?|cafeterias?|canteens?|caterings?|caterers?|food[\s-]?trucks?|schools?|bakery|diner|guest[\s-]?rooms?|(?<=\b(?:for|our|my|the|hotel|your) )rooms?)(?: rooms?)?(?:'s|s)?\b/gi;
+const WHO = /\b(?:for |at |in )?(?:(?:our|my|the|a|your) )?(?:(?:hotels?|motels?|resorts?)(?!(?:[\s-]+(?:size|sized|style|steam|table|food|full|half|third|quarter|sixth|ninth|long|deep|shallow|stainless|steel|inch|in|\d\S*))*[\s-]+pans?\b)|restaurants?|caf[eé]s?|cafeterias?|canteens?|caterings?|caterers?|(?:food[\s-]?)?trucks?|schools?|bakery|diner|guest[\s-]?rooms?|(?<=\b(?:for|our|my|the|hotel|your) )rooms?)(?: rooms?)?(?:'s|s)?\b/gi;
 /** "Under 10 oz", "no bigger than 16 oz", "33 gal or bigger", "12 oz and up". */
-const RANGED = /\b((?:no|not) (?:more|bigger|larger|taller|less|smaller|over|under)(?: than)?|under|below|less than|smaller than|lower than|over|above|more than|bigger than|larger than|greater than|at (?:least|most)|up to|max(?:imum)?(?: of)?|min(?:imum)?(?: of)?|within) (\d+(?:\.\d+)?)(oz|gal|mm|in|mic|mil|lb)\b|(?<![\w.])(\d+(?:\.\d+)?)(oz|gal|mm|in|mic|mil|lb)\s*(?:and|or|&)\s*((?:up|over|above|more|bigger|larger|greater|under|below|less|smaller|down)\b)/g;
+const RANGED = /\b((?:no|not|none|nothing) (?:more|bigger|larger|taller|less|smaller|over|under)(?: than)?|under|below|less than|smaller than|lower than|over|above|more than|bigger than|larger than|greater than|at (?:least|most)|up to|max(?:imum)?(?: of)?|min(?:imum)?(?: of)?|within) (\d+(?:\.\d+)?)(oz|gal|mm|in|mic|mil|lb)\b|(?<![\w.])(\d+(?:\.\d+)?)(oz|gal|mm|in|mic|mil|lb)\s*((?:(?!(?:and|or)\b)[a-z-]+\s+){0,3})(?:and|or|&)\s*((?:up|over|above|more|bigger|larger|greater|under|below|less|smaller|down)\b)/g;
+/** The same words in what they typed, which turn nothing around there: "over 14 oz", "12 oz or less". */
+const RANGE_SAID = /\bbetween(?=\s+\d)|\b(?:(?:no|not|none|nothing) (?:more|bigger|larger|taller|less|smaller|over|under)(?: than)?|under|below|less than|smaller than|lower than|over|above|more than|bigger than|larger than|greater than|at (?:least|most)|up to|max(?:imum)?(?: of)?|min(?:imum)?(?: of)?)(?=\s+\d+(?:[./]\d+)?\s*-?\s*(?:oz|ounces?|gal(?:lons?)?s?|mm|in(?:ch(?:es)?)?|mic|mil|lbs?|"|″)(?![a-z]))|(?<=\d\s*-?\s*(?:oz|ounces?|gal(?:lons?)?s?|mm|in(?:ch(?:es)?)?|mic|mil|lbs?|"|″)\s+(?:[a-z-]+\s+){0,3})(?:and|or|&)\s+(?:up|over|above|more|bigger|larger|greater|under|below|less|smaller|down)\b/gi;
 function read(query: string): Ask {
   let core = tidy(query);
   const bare = core.replace(LEAD, "").replace(TAIL, "").trim();
   if (bare) core = bare;
   const lid = WITH_LID.exec(core);
-  let text = core.replace(/\b(?:hi|hey|hello)\b(?: there\b)?(?![\s-]*ball)/gi, " ").replace(/\b(?:(?:any|some)thing for|do|does|sells?|makes?) shaved? ice\b/gi, " ").replace(/\bhow (?:heavy|thick|thin|big|small|long|short|wide|tall|deep|large) (?=(?:is|are|do|does)\b)/gi, " ").replace(/\b\d+ more\b/gi, " ").replace(/\b(?:i|we|you|u) can\b(?! opener)/gi, " ").replace(/\bcan (?=(?:you|u|ya|yall|i|we|my|he|she|they|someone|somebody|anyone)\b)/gi, " ").replace(/\bfood (?=truck|stand|stall|booth)/gi, " ").replace(/^(?:is|are) there (?:(?:a|an|any) )?/i, "").replace(new RegExp(WITH_LID, "gi"), " ").replace(DATE, " ").replace(DAY, " ").replace(PLACE, " ").replace(WHO, " ");
+  let text = core.replace(/\b(?:hi|hey|hello)\b(?: there\b)?(?![\s-]*ball)/gi, " ").replace(/\b(?:(?:any|some)thing for|do|does|sells?|makes?) shaved? ice\b/gi, " ").replace(/\bhow (?:heavy|thick|thin|big|small|long|short|wide|tall|deep|large) (?=(?:is|are|do|does)\b)/gi, " ").replace(/\b\d+ more\b/gi, " ").replace(/\b(?:i|we|you|u) can\b(?! opener)/gi, " ").replace(/\bcan (?=(?:you|u|ya|yall|i|we|my|he|she|they|someone|somebody|anyone)\b)/gi, " ").replace(WHO, " ").replace(/\bfood (?=stand|stall|booth)/gi, " ").replace(/^(?:is|are) there (?:(?:a|an|any) )?/i, "").replace(new RegExp(WITH_LID, "gi"), " ").replace(DATE, " ").replace(DAY, " ").replace(PLACE, " ").replace(WHO, " ");
   text = stripTimes(text);
   text = text.replace(HOW_MANY, (all, at: number) => (/^\s*(each|ea|packs?|pcs?|pieces?)\s*$/i.test(all) && at === 0 ? all : " "));
   // "Large gloves 2 boxes" is how many boxes of gloves. "2 boxes" alone is boxes.
@@ -475,7 +477,17 @@ function read(query: string): Ask {
   if (pan) for (const [word, part] of [["half", "1/2"], ["third", "1/3"], ["quarter", "1/4"], ["sixth", "1/6"], ["ninth", "1/9"]] as const) text = text.replace(new RegExp(`\\b${word}\\b`, "gi"), ` ${part} `);
   const out: Ask = { raw: query.trim(), core, withLid: lid ? (lid[1] ?? "").toLowerCase().split(/[\s-]+/).filter(Boolean) : undefined, words: [], sizes: [], numbers: [], codes: [], not: [], notCodes: [], range: [], mistyped: [], purpose: [], unknown: [] };
   // "TB-XL(#7)" is one code, not a #7.
-  text = canon(text.replace(/([a-z]-?[a-z]+)\(#(\d+)\)/gi, "$1$2")).replace(/\b(?:not|without|except|no|minus|other than|instead of|anything but)\s+(?:for\s+)?(?:(?:the|a|an|any)\s+)?(?!holes?\b)(x[sl]\b|[a-z0-9][\w-]{2,})((?:\s*(?:,\s*)?\b(?:or|nor)\s+(?:the\s+|any\s+)?[\w-]{3,})*)/g, (all, word: string, more: string) => {
+  text = canon(text.replace(/([a-z]-?[a-z]+)\(#(\d+)\)/gi, "$1$2")).replace(/\bbetween (\d+(?:\.\d+)?)(oz|gal|mm|in|mic|mil|lb)?\s*(?:and|to|-)\s*(\d+(?:\.\d+)?)(oz|gal|mm|in|mic|mil|lb)\b/g, (_all, lo: string, _unit: string, hi: string, unit: string) => {
+    out.range.push({ unit: unit as Unit, lo: Number(lo), hi: Number(hi) });
+    return " ";
+  }).replace(RANGED, (_all, before: string | undefined, n1: string, unit1: string, n2: string, unit2: string, name: string | undefined, after: string | undefined) => {
+    const [n, unit, said] = [Number(n1 ?? n2), (unit1 ?? unit2) as Unit, before ?? after!];
+    const less = (/under|below|less|small|low|up to|most|max|down|within/.test(said) && !/^no/.test(said)) || /^no.* (?:more|big|larg|tall|over)/.test(said);
+    // "Under 10 oz" isn't 10 oz. "Up to 10 oz" is.
+    const open = before !== undefined && !/up to|most|least|max|min|^no|within/.test(before);
+    out.range.push(less ? { unit, lo: 0, hi: open ? n - 0.001 : n } : { unit, lo: open ? n + 0.001 : n, hi: Infinity });
+    return ` ${name ?? ""} `;
+  }).replace(/\b(?:not|without|except|no|minus|other than|instead of|anything but)\s+(?:for\s+)?(?:(?:the|a|an|any)\s+)?(?!(?:straw[ -]?)?(?:holes?|slots?)\b)(x[sl]\b|[a-z0-9][\w-]{2,})((?:\s*(?:,\s*)?\b(?:or|nor)\s+(?:the\s+|any\s+)?[\w-]{3,})*)/g, (all, word: string, more: string) => {
     const names = [word, ...more.split(/\s*(?:,\s*)?\b(?:or|nor)\s+(?:the\s+|any\s+)?/).filter(Boolean)];
     if (names.some((name) => /^\d/.test(name) && !CODES.has(flat(name)))) return all;
     for (const name of names) {
@@ -490,14 +502,6 @@ function read(query: string): Ask {
     out.not.push(allergy[1]!);
     text = text.replace(allergy[0], " ");
   }
-  text = text.replace(RANGED, (_all, before: string | undefined, n1: string, unit1: string, n2: string, unit2: string, after: string | undefined) => {
-    const [n, unit, said] = [Number(n1 ?? n2), (unit1 ?? unit2) as Unit, before ?? after!];
-    const less = /under|below|less|small|low|up to|most|max|down|(?:no|not) (?:more|big|larg|over)/.test(said) && !/(?:no|not) (?:less|small|under)/.test(said);
-    // "Under 10 oz" isn't 10 oz. "Up to 10 oz" is.
-    const open = before !== undefined && !/up to|most|least|max|min|no|within/.test(before);
-    out.range.push(less ? { unit, lo: 0, hi: open ? n - 0.001 : n } : { unit, lo: open ? n + 0.001 : n, hi: Infinity });
-    return " ";
-  });
   text = text.replace(PART, (all) => {
     out.sizes.push(all);
     return " ";
@@ -560,6 +564,11 @@ function mend(ask: Ask): { words: Set<string>[]; plain: string[] } {
   }
   const plain: string[] = [];
   const sets = words.flatMap((word, i): Set<string>[] => {
+    // Wood, wooden and hardwood are one material.
+    if (/^wood(?:en)?$/.test(word)) {
+      plain.push(word);
+      return [new Set(["wood", "wooden", "hardwood"])];
+    }
     if (VOCABULARY.has(word)) {
       plain.push(word);
       return [new Set([word])];
@@ -899,7 +908,7 @@ function general(ask: Ask, group: string): Answer {
     if (kinds.length && kinds.length < 3) hits = [...hits, ...pool.filter((entry) => kinds.some((g) => g.id === entry.one.group) && !hits.includes(entry))];
   }
   // A blade or a rack is only listed when they ask for one, and a dispenser never comes back in what's left after a "no".
-  const loose = ({ one }: Entry) => partOf(one) !== "" && !plain.includes(partOf(one)) && !ask.codes.length && (partOf(one) !== "dispenser" || ask.not.length > 0);
+  const loose = ({ one }: Entry) => (partOf(one) !== "" && !plain.includes(partOf(one)) && !ask.codes.length && (partOf(one) !== "dispenser" || ask.not.length > 0)) || (/plate scraper/.test(one.title) && plain.at(-1) === "plate");
   if (hits.some((entry) => !loose(entry))) hits = hits.filter((entry) => !loose(entry));
   const near = similar.map((entry) => entry.one);
   // "Deep fryer" and "ketchup" are named by things made for them. Those aren't the fryer or the ketchup.
@@ -983,7 +992,7 @@ function matched(query: string, group: string): Answer {
   if (!answer.found.length) return answer;
   const { words } = mend({ ...read(answer.core), unknown: [] });
   const faces = answer.found.flatMap((one) => ENTRY.get(one.id)!.faces);
-  const said = (any: Set<string>) => faces.some((face) => hasWord(face, any)) || answer.found.some((one) => ENTRY.get(one.id)!.codes.some((code) => /\d/.test([...any][0]!) && code.startsWith([...any][0]!))) || /^(sleeve|roll|case|pack|lid|cover|top|no|hole)$/.test([...any][0]!);
+  const said = (any: Set<string>) => faces.some((face) => hasWord(face, any)) || answer.found.some((one) => ENTRY.get(one.id)!.codes.some((code) => /\d/.test([...any][0]!) && code.startsWith([...any][0]!))) || /^(sleeve|roll|case|pack|lid|cover|top|no|hole)$/.test([...any][0]!) || ([...any][0] === "straw" && answer.found.every(isLid));
   return words.every(said) ? answer : { ...answer, left: true };
 }
 
@@ -1096,9 +1105,12 @@ function lend(attr: string, name: string): string {
 }
 
 /** "8, 12 and 16 oz paper cups", once for each size. */
-function listed(text: string): string[] {
+function listed(typed: string): string[] {
+  // "8 12 16 oz paper cups".
+  const text = typed.replace(/(?<![\w.#/×-])(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})(?=\s*-?\s*(?:oz|ounces?|gal)\b)/i, "$1, $2, $3");
   const all = LIST.exec(text)?.[0];
-  if (!all) return [text];
+  // "Between 8 and 12 oz" is every size from one to the other.
+  if (!all || /\bbetween\s*$/i.test(text.slice(0, text.indexOf(all)))) return [text];
   const unit = /[^\d.\s-]+$/.exec(all)![0];
   return all.match(/\d+(?:\.\d+)?/g)!.map((n) => text.replace(all, `${n} ${unit}`));
 }
@@ -1196,10 +1208,10 @@ function runsApart(cut: Cut): Cut[] {
   const ends = (at: number) => heads[at - 1]!.code || (heads[at - 1]!.kind && (heads[at - 1]!.many || /^\d/.test(bare[at]!)));
   /** "Lids for 16 oz" and "large black" wait for the name they belong to. */
   const open = (from: number, to: number) => {
-    if (!heads[to - 1]!.amount && !/\d/.test(bare[to - 1]!) && !DESCRIBING.has(heads[to - 1]!.one) && !/^(?:oz|in|inch|gal|mm|size)$/.test(bare[to - 1]!)) return false;
+    if (!heads[to - 1]!.amount && !/\d/.test(bare[to - 1]!) && !DESCRIBING.has(heads[to - 1]!.one) && !/^(?:oz|in|inch|gal|mm|size|comps?|compts?|compartments?)$/.test(bare[to - 1]!)) return false;
     if (heads[to - 1]!.ends) return false;
     // "9x9 bagasse" is whole as it stands.
-    if (bare.slice(from, to).some((_, i) => boxed(from + i)) && reads(piece(from, to)).fits && !(to < words.length && reads(piece(from, to + 1)).fits)) return false;
+    if (bare.slice(from, to).some((_, i) => boxed(from + i)) && bare.slice(from, to).some((word) => /^(?:bagasse|foam|styrofoam)$/.test(word)) && reads(piece(from, to)).fits && !(to < words.length && reads(piece(from, to + 1)).fits)) return false;
     let last = to - 1;
     while (last >= from && !heads[last]!.ends) last -= 1;
     return last < from || bare.slice(last + 1, to).some((word) => GLUE.test(word));
@@ -1409,7 +1421,7 @@ const wholeCode = (word: string) => flat(word).length > 3 && KNOWN.code(word);
 /** Other ways to say no that the shared check doesn't have. */
 const MORE_NO = /\b(?:in|into|to) the (?:trash|garbage|dumpster)\b(?! (?:cans?|bags?|bins?|liners?))|\blet (?:the|my|our|those|them) [^,;.\n]{2,30} ride\b|\b(?:is|are) on (?:their|its) own\b|\bswimming in\b|\b(?:is|are|been|got) (?:all )?(?:handled|covered|sorted|taken care of)\b|\b(?:hah|pff+t?|pfft|meh|psh+)\b|\b(?:is|are) all good\b(?=\s*[,;.]+\s*(?:just|only|but|we|i|need|send|get)\b)|\bhold (?:the|any)\b(?! (?:order|delivery))|\b(?:itch\w*|rash\w*|hives|react\w*|sensitiv\w*|away from|(?:switch|chang|mov|swap|go|going|convert|transition)\w* (?:[^\n;.]{0,60} )?from(?! (?:you|u|yall|evertrade|them)\b)|tired of|done with|get rid of|anti|ban|bans|quit|quitting|stopped|phas\w* out|against|lose the|scrap the|drop the|noo+|bad|worse|useless|awful|illegal|outlawed|complain\w*|forget|steer clear|hold off|hard pass|pass on|out of the question|aside|problems?|issues?|trouble|needs? to go|other \w+ than|any kind bar)\b|\boff (?:of )?(?:foam|styrofoam|plastic|latex|paper)\b|\b(?:all|any|every)(?: the| of the| your)? [a-z]+ but\b/i;
 /** "Foamless", "non-latex", "nofoam". Not "stainless" or "strawless". */
-const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]+)[- ]?less)\b/gi;
+const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]{3,})[- ]?less)\b/gi;
 /** "Gloves -latex", the way a search engine takes it. A dash that starts a line is only a list. */
 const MINUS = /[^\s] +[-!]([a-z]{3,})|\bbut (?:the |a )?([a-z]{3,})(?=\s*(?:$|[,;.!)\n]|(?:for|please|ones?)\b))/gi;
 /** Said with a material they do want: "gloves, latex if you have it", "cups, plastic is fine". */
@@ -1420,7 +1432,7 @@ const aboutWhat = (word: string) => [word, single(word)].some((one) => DESCRIBIN
 function stillNo(text: string): boolean {
   // A dash that starts a line is only a list: "-forks 2 cs".
   let left = text.replace(/^[ \t]*[-*•–]+[ \t]*/gm, "");
-  for (const pattern of RULES_OUT_NOTHING) left = left.replace(pattern, " ");
+  for (const pattern of [RANGE_SAID, ...RULES_OUT_NOTHING]) left = left.replace(pattern, " ");
   if (MORE_NO.test(left) || [...left.matchAll(MINUS)].some((hit) => aboutWhat(hit[1] ?? hit[2]!)) || [...left.matchAll(LESS)].some((hit) => !/^(?:straw|stem|stick)$/i.test(hit[1] ?? hit[2]!) && !VOCABULARY.has(single(hit[0].toLowerCase())) && VOCABULARY.has(single((hit[1] ?? hit[2]!).toLowerCase())))) return true;
   // "Styrofoam is illegal now": a line about a material that names nothing to buy. It could be for or against.
   const lines = left.split(/[\n,;:&+]|\. | - |\b(?:but|so|because|cause|since)\b/i).map((line) => line.toLowerCase().split(/\s+/).flatMap((word) => (wholeCode(word) ? [word] : word.split(/[^a-z0-9']+/).filter(Boolean).map(single))));
@@ -1572,7 +1584,9 @@ function ruledOut(text: string): Ruled {
       if (!next) break;
       const one = named(next[1]!, end + next[0].lastIndexOf(next[1]!));
       // "No foam and forks" goes on to the next thing.
-      if (/^\s*(?:and\b|&|n\b|'n)/i.test(next[0]) && (KIND.test(one.word) || LID_WORD.test(one.word) || !on(one.word))) break;
+      // "No forks and knives" is neither.
+      const goods = (word: string) => KIND.test(word) || LID_WORD.test(word);
+      if (/^\s*(?:and\b|&|n\b|'n)/i.test(next[0]) && (!on(one.word) || (goods(one.word) && !names.every((before) => !on(before.word) || goods(before.word))))) break;
       if (!on(one.word)) unsure = true;
       side += 1;
       names.push({ ...one, side });
@@ -1592,26 +1606,33 @@ function ruledOut(text: string): Ruled {
     const beside = (one: { side: number }) => known.filter((other) => other.side === one.side);
     // "No dispenser or beverage" is neither. "No latex gloves" is about latex, "no dispenser napkins" about dispenser ones, "no wooden handles" about wood.
     const head = (one: (typeof known)[number]) => (thing(one.word) ? beside(one).filter((other) => thing(other.word)).at(-1) === one : FEATURE.test(one.word)) && beside(one).length > 1;
-    let banned = known.filter((one) => !head(one) && one.word !== "hole");
+    let banned = known.filter((one) => !head(one) && one.word !== "hole" && !(one.word === "exam" && beside(one).some((other) => MATERIAL.test(other.word))));
     const nouns = known.filter((one) => !banned.includes(one));
     const rest = `${left.slice(0, hit.index)} ${left.slice(end)}`.toLowerCase().split(/[^a-z0-9]+/).map(single);
     // Once something else is asked for, a thing named after a "no" is never one more thing they want. "12 oz paper, not foam, cups" is still about cups.
     const clause = /[^\n,;&+]*$/.exec(left.slice(0, hit.index))![0].toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
-    const others = rest.some((word) => KIND.test(word)) && (clause.some((word) => KIND.test(word)) || !clause.some((word) => /\d/.test(word) || DESCRIBING.has(word)));
-    const next = /^[ \t-]+([a-z][a-z'-]*)/i.exec(left.slice(end));
+    const elseAsked = (words: string[]) => words.some((word) => KIND.test(word)) && (clause.some((word) => KIND.test(word)) || !clause.some((word) => /\d/.test(word) || DESCRIBING.has(word)));
+    const others = elseAsked(rest);
+    let next = /^[ \t-]+([a-z][a-z'-]*)/i.exec(left.slice(end));
+    // "No wooden handle" is one refusal, and the handle isn't something they want.
+    if (next && FEATURE.test(single(next[1]!.toLowerCase())) && banned.length) {
+      end += next[0].length;
+      next = /^[ \t-]+([a-z][a-z'-]*)/i.exec(left.slice(end));
+    }
     const after = next ? single(next[1]!.toLowerCase()) : "";
-    if (others && banned.length && !nouns.length && KIND.test(after) && !banned.some((one) => thing(one.word)) && ENTRIES.some((entry) => entry.faces.some((face) => face.words.has(after) && face.words.has(banned.at(-1)!.word)))) {
+    const beyond = next ? `${left.slice(0, hit.index)} ${left.slice(end + next[0].length)}`.toLowerCase().split(/[^a-z0-9]+/).map(single) : [];
+    if (elseAsked(beyond) && banned.length && !nouns.length && KIND.test(after) && !banned.some((one) => thing(one.word)) && ENTRIES.some((entry) => entry.faces.some((face) => face.words.has(after) && face.words.has(banned.at(-1)!.word)))) {
       nouns.push({ from: end + next![0].length - next![1]!.length, word: after, typed: next![1]!, side });
       end += next![0].length;
     }
     // "Napkins, no paper plates": plates aren't wanted at all, so what they're made of says nothing about the napkins.
-    if (others) for (const one of nouns) if (KIND.test(one.word) && !rest.filter((word) => word === one.word).length) banned = [...banned.filter((other) => other.side !== one.side), one];
+    if (others) for (const one of nouns) if (KIND.test(one.word) && !(one.from === end - one.typed.length ? beyond : rest).includes(one.word)) banned = [...banned.filter((other) => other.side !== one.side), one];
     // "No dome lids", with the lids inside the "no" or right after it.
     const lids = nouns.some((one) => LID_WORD.test(one.word)) ? 0 : (/^\s+(?:lids?|covers?|tops?)\b/i.exec(left.slice(end))?.[0].length ?? -1);
     const shape = lids >= 0 && banned.some((one) => LID_SHAPE.test(one.word));
     outs.push({ from: hit.index + /^\s*/.exec(hit[0])![0].length, to: shape ? end + lids : end, words: [...(banned.length ? banned : nouns).map((one) => one.word), ...extra], shape });
     // "Omit latex gloves" is still about gloves, unless gloves were named already.
-    const keep = banned.length && !others ? nouns.filter((one) => !rest.includes(one.word)) : [];
+    const keep = banned.length && !others ? nouns.filter((one) => thing(one.word) && !rest.includes(one.word)) : [];
     let from = hit.index;
     for (const one of keep) {
       blank(from, one.from);
@@ -1631,6 +1652,7 @@ const saySize = (size: string) => (PART.test(size) ? { "1/2": "½", "1/3": "⅓"
 const sayRange = ({ unit, lo, hi }: Range) => {
   const size = (n: number) => saySize(`${round(Math.round(n * 100) / 100)}${unit}`);
   const strict = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) > 0.01;
+  if (lo && hi !== Infinity) return `from ${size(lo)} to ${size(hi)}`;
   return hi === Infinity ? (strict(lo) ? `over ${size(lo)}` : `${size(lo)} and up`) : strict(hi) ? `under ${size(hi)}` : `up to ${size(hi)}`;
 };
 /** What they named, in their own words, put in order: "12 oz clear cups". Nothing that isn't about the item gets in. */
@@ -1640,7 +1662,7 @@ function nameAsked(ask: Ask): string {
   const at = words.lastIndexOf(words.filter((word) => KIND.test(word) || LID_WORD.test(word)).at(-1) ?? "");
   const noun = at < 0 ? "" : words[at]!;
   const rest = words.filter((_, i) => i !== at);
-  const said = [...rest, noun ? plural(noun) : ""].filter(Boolean).map((word) => (word === "shirt" ? "T-shirt" : /^x{1,2}[sl]$/.test(word) ? word.toUpperCase() : BRAND.test(word) || ORIGIN.test(word) ? capital(word) : word.replace(/^(powder|latex|bpa)free$/, "$1-free").replace("platelunch", "plate lunch")));
+  const said = [...rest, noun ? plural(noun) : ""].filter(Boolean).map((word) => (word === "shirt" ? "T-shirt" : /^x{1,2}[sl]$/.test(word) ? word.toUpperCase() : BRAND.test(word) || ORIGIN.test(word) ? capital(word) : word.replace(/^(powder|latex|bpa)free$/, "$1-free").replace("platelunch", "plate lunch").replace(/^go$/, "to-go")));
   const sizes = [...new Set(ask.sizes.map(saySize))];
   const compartments = said.includes("compartment") ? "" : ask.numbers.join(" ");
   return [sizes.length > 1 ? `${sizes.slice(0, -1).join(", ")} and ${sizes.at(-1)}` : sizes[0], compartments, ...said].filter(Boolean).join(" ").replace(/\bcompartment\b/, () => (ask.numbers.length ? `${ask.numbers[0]}-compartment` : "compartment"));
@@ -1656,7 +1678,9 @@ function understood(answer: Answer): string | undefined {
   if (!out.length && !range.length && !eco) return undefined;
   const name = [nameAsked(ask), ...range.map(sayRange)].filter(Boolean).join(" ");
   if (!name || name.length > 60) return undefined;
-  const refused = out.length ? `no ${out.length > 1 ? `${out.slice(0, -1).join(", ")} or ${out.at(-1)}` : out[0]}` : "";
+  // "Not black", but "no foam".
+  const how = not.length && not.every((word) => COLOR.test(word) || /^(?:wrapped|unwrapped|hot|cold|flat|round|square|oval|disposable|reusable|microwavable|perforated)$/.test(word)) && !notCodes.length ? "not" : "no";
+  const refused = out.length ? `${how} ${out.length > 1 ? `${out.slice(0, -1).join(", ")} or ${out.at(-1)}` : out[0]}` : "";
   return [capital(name), refused, eco && "none listed as biodegradable"].filter(Boolean).join(", ");
 }
 
@@ -1750,7 +1774,7 @@ function asOne(text: string): string {
 function unsureIn(text: string): string[] {
   // Codes and sizes aren't words.
   let said = text.replace(/\bnot (?=(?:until|till|before)\b)/gi, " ").replace(DATE, " ");
-  for (const pattern of [...RULES_OUT_NOTHING, ...EXPLAINS]) said = said.replace(pattern, " ");
+  for (const pattern of [RANGE_SAID, ...RULES_OUT_NOTHING, ...EXPLAINS]) said = said.replace(pattern, " ");
   said = said.replace(LEFT_OVER, "$1");
   if (FIT.test(said) || /^\s*(?:can|could|will|would|do|does|which|what|is|are)\b|\?/i.test(said)) said = said.replace(WITH_WHAT, " ");
   const coded = pairsOut(said.replace(/([a-z])['’]s\b/gi, "$1s").replace(/^[ \t]*[-*•–]+[ \t]*/gm, ""))
@@ -1808,7 +1832,19 @@ function plainOnly(raw: string, typed: string, group: string): Answer | undefine
   for (let i = pieces.length - 2; i >= 0; i -= 1) if (pieces[i + 1]!.no && (/(?:\band|&|\+|\bplus)\s*$/i.test(pieces[i]!.said) || !ASKS_ITSELF.test(pieces[i]!.said))) pieces[i]!.no = true;
   // The shared check knows fewer ways to say no than this page does. What this page can't read goes to it as a no.
   const given = pieces.map((piece, i) => `${piece.no ? "cancel " : ""}${piece.said.replace(/[\s,;&+]+$|\s(?:and|plus)\s*$/gi, "")} ${"#".repeat(i + 1)}`);
-  const kept = new Set(partsToShow(given, (piece) => pieces[given.indexOf(piece)]!.listed));
+  const place = (piece: string) => (/#+$/.exec(piece.trim())?.[0].length ?? 0) - 1;
+  // The shared check also asks about a few words at a time, to see where an order starts over.
+  const lists = (part: string) => pieces[place(part)]?.listed ?? (part.match(/[a-z]{3,}/gi) ?? []).some((word) => sells(word.toLowerCase()) || wholeCode(word));
+  const shown = partsToShow(given, lists, (word) => isOurs(word));
+  // "Bacon and rice. Actually, just rice" gives back only its end.
+  for (const part of shown) {
+    const at = place(part);
+    if (!pieces[at] || part === given[at]) continue;
+    const said = part.replace(/\s*#+$/, "");
+    pieces[at] = { ...pieces[at], cut: said, answer: matchedBy(limited(said, limits) + without, group) };
+    given[at] = part;
+  }
+  const kept = new Set(shown);
   // Nothing that a piece left out would list comes back with another: "napkins, yeet the forks" leaves out the kit with a fork in it.
   const listedBy = (answer: Answer): Item[] => [...(answer.found.length ? answer.found : answer.near), ...(answer.parts ?? []).flatMap((part) => listedBy(part.answer)), ...(answer.chart ? [...answer.chart.sold, ...answer.chart.lids, ...answer.chart.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat()].map(itemOf))] : [])];
   const gone = new Set(pieces.filter((_, i) => !kept.has(given[i]!)).flatMap(({ answer }) => listedBy(answer)));

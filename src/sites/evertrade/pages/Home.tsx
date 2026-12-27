@@ -1,7 +1,7 @@
-import { useRef, useState, type FormEvent } from "react";
+import { Fragment, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
-import { covers, fitNote, listedFor, RIMS, rimOf, tally, thing, type Lid, type Rim } from "../fit";
+import { covers, fitNote, listedFor, reach, RIMS, rimOf, tally, thing, type Lid, type Rim } from "../fit";
 import { GlassBench } from "../GlassBench";
 import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
 import { BagNest } from "../Nest";
@@ -112,9 +112,25 @@ function Bench() {
         <div className="wide answer-grid" style={{ ["--rim" as string]: rim.mm }}>
           <CupStack rim={rim} chosen={cupAt} onChoose={(i) => many && pickCup(i)} />
           <div className="answer-lists">
+            <div className="answer-head">
             <h2 aria-live="polite">
               <span>{rim.mm} mm:</span> <span>{tally(rim).split(", ")[0]},</span> <span>{tally(rim).split(", ")[1]}</span>
             </h2>
+            {reach(rim) && (
+              <p className="how-far">
+                {reach(rim)!
+                  .split(/(?<=\.) /)
+                  .map((said, i) => (
+                    <Fragment key={said}>
+                      {i > 0 && " "}
+                      <span>
+                        <Tight>{said}</Tight>
+                      </span>
+                    </Fragment>
+                  ))}
+              </p>
+            )}
+            </div>
             <div className="answer-cols">
               <div className="answer-cups">
                 <h3>{rim.what}</h3>

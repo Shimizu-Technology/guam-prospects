@@ -119,6 +119,17 @@ const COUNTS = ["no", "one", "two", "three", "four", "five"];
 /** "four cup sizes, one lid": a size can have a white and a generic code. */
 export const tally = (rim: Rim) =>
   `${COUNTS[rim.cups.length]} ${thing(rim).replace("food ", "")} size${rim.cups.length === 1 ? "" : "s"}, ${COUNTS[rim.lids.length]} lid${rim.lids.length === 1 ? "" : "s"}${rim.lids.every((lid) => lid.noRim) ? " to ask about" : ""}`;
+/** Beside the count, how far the lids reach, when they don't all fit every cup at this rim. */
+export function reach(rim: Rim): string | undefined {
+  const all = rim.lids.filter((lid) => !lid.noRim && rim.cups.every((cup) => covers(lid, cup)));
+  const some = rim.lids.filter((lid) => !lid.noRim && !all.includes(lid));
+  if (!some.length) return undefined;
+  const [lid] = some as [Lid];
+  const left = rim.cups.filter((cup) => !covers(lid, cup)).map((cup) => cup.size);
+  if (!all.length) return `Lid${some.length > 1 ? "s" : ""} listed for ${listedFor(lid)}. Ask about ${left.join(" and ")}.`;
+  const said = COUNTS[all.length]!;
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)} lids cover all ${COUNTS[rim.cups.length]} sizes. ${some.every((one) => one.kind.startsWith("dome")) ? "Domes" : "The others"} start at ${lid.from} oz.`;
+}
 export const covers = (lid: Lid, cup: Cup) => lid.from <= (cup.low ?? cup.oz) && lid.to >= cup.oz;
 /** What to say beside a lid: its listed sizes, and any cup at the same rim that the listing leaves out. */
 export function fitNote(lid: Lid, rim: Rim): string {
