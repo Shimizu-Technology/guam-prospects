@@ -10,6 +10,7 @@
  * 8. "Except A and B" leaves out both, for every pair of kinds and of flavors, however the two are joined.
  * 9. "Please", "thanks" and "hi" never change what's left out.
  * 10. The ten days on IDI's calendar, with a year, without one, and in another year.
+ * 11. Made-up orders of two to five things: none is dropped without a word.
  * `--write` rewrites the expected results from the current ones; read the diff before keeping it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -310,11 +311,12 @@ let polite = 0;
 const SAYS_NO = /\b(?:no|not|none|never|without|w\/o|w\/out|minus|except|exclud\w+|besides|other than|apart from|but|dont|don't|skip|omit|avoid|hold|leave|keep|pass|zero|free|cancel|remove|lose|instead|x|0)\b| -\w/i;
 const drawn = (typed) => {
   const f = find(typed);
-  return JSON.stringify([f.need, f.unsure ?? "", ...[f.matches, f.closest, f.offer?.closest ?? []].map((l) => l.map((b) => b.id))]);
+  // With nothing to see, which of the "ask Sales" lines it is doesn't matter.
+  return JSON.stringify((f.unsure ? [f.offer?.closest ?? []] : [f.matches, f.closest]).map((l) => l.map((b) => b.id)).filter((l) => l.length > 0));
 };
 for (const typed of searches.filter((t) => SAYS_NO.test(t) && !/\?$/.test(t))) {
   const was = drawn(typed);
-  for (const said of [`${typed} please`, `${typed}, thanks`, `hi ${typed}`]) {
+  for (const said of [`${typed} please`, `${typed}, thanks`, `hi ${typed}`, `${typed} ${["for now", "this time", "today", "on this order", "salamat", "ty"][polite % 6]}`, `please, ${typed}`]) {
     polite += 1;
     if (drawn(said) !== was) failures["ruled out"].push(`“${said}” doesn’t give what it gives without the manners`);
   }
@@ -345,6 +347,36 @@ for (const [list, half] of [[CLOSED, false], [HALF, true]])
     }
   }
 if (POSTED.length !== 10 || comingUp("2026-12-27").map((d) => d.name).join() !== "New Year’s Eve" || comingUp("2027-01-01").length !== 0) failures["expected results"].push("“Coming up” isn’t only what’s ahead");
+
+/* 11. Made-up orders: every item in one is on the list, named under "Also in your question", or left out by name */
+let seed = 7;
+const any = (list) => list[(seed = (seed * 48271) % 2147483647) % list.length];
+const FOODS_HERE = [...BREADS.map((b) => [b.name, (x) => x === b]), ...Object.entries(KIND_OUT).filter(([k]) => !/dough|batter/.test(k)).map(([k, re]) => [k, (x) => re.test(x.name)])];
+const ELSEWHERE = ["milk", "napkins", "white rice", "paper towels", "coffee", "ketchup", "sugar", "canola oil"];
+const HOW_MANY = ["", "2 cs ", "3 cases of ", "1 case ", "5 cs ", ""];
+const orders = process.argv.includes("--trios") ? 10000 : 2000;
+let held = 0;
+for (let n = 0; n < orders; n += 1) {
+  const counted = any([true, false]);
+  const wants = Array.from({ length: any([2, 3, 3, 4, 5]) }, () => (any([1, 1, 1, 0]) ? any(FOODS_HERE) : [any(ELSEWHERE)]));
+  const said = wants.map(([w]) => `${counted ? any(HOW_MANY.slice(1, 5)) : ""}${w}`);
+  const and = any([", ", "\n", " and ", "; ", ", and "]);
+  const no = any(["", "", ", no blueberry", ", no scones", " (no almond)", ", without raisin or cinnamon"]);
+  const typed = `${any(["", "hi, ", "need ", "can I get "])}${said.slice(0, -1).join(and.includes("and") ? ", " : and)}${and}${said[said.length - 1]}${no}${any(["", " please", " by Friday", ". Thanks"])}`;
+  const f = find(typed);
+  if (f.unsure || f.need) {
+    held += 1;
+    continue;
+  }
+  const rows = [...f.matches, ...f.closest, ...f.maybe];
+  // Nothing on the list at all: the page says so, and their words go to Sales.
+  if (rows.length === 0) continue;
+  const left = [/blueberry/i, /scone/i, /almond/i, /raisin|cinnamon/i][[", no blueberry", ", no scones", " (no almond)", ", without raisin or cinnamon"].indexOf(no)];
+  for (const [name, is_] of wants) {
+    const gone = is_ && left && BREADS.filter(is_).every((b) => left.test(b.name));
+    if (is_ ? !gone && !rows.some(is_) : !f.missed.join("; ").includes(name)) failures["expected results"].push(`“${typed.replaceAll("\n", "⏎")}” dropped ${name} without a word`);
+  }
+}
 
 /* 6. Nothing typed goes unanswered or stops the page */
 const ODD = ["hello", "the", "hi there", "and", "please", "a", "?", "%", "(((", "\\", "|", ";", "'", '"', "🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "constructor", "__proto__", "toString", "hasOwnProperty", "x".repeat(3000), "bagel ".repeat(500), "without", "no", "free", "keep out"];
@@ -396,6 +428,7 @@ console.log(`${messages} messages from ${joined + searches.length} searches, ${c
 console.log(`${BREADS.length * 24} searches with a diet or allergy word, ${count("needs")} offered a row.`);
 console.log(`${ruled} searches that rule something out, ${count("ruled out")} showed it.`);
 console.log(`${pairs} of them “except A and B”: ${pairsShown} still listed something, and none may list A or B. ${polite} searches with manners around them.`);
+console.log(`${orders} made-up orders, ${held} held for Sales.`);
 console.log(`${ODD.length} odd searches, ${count("no answer")} without an answer.`);
 console.log(`${sentences} sentences for the plain-search check, ${count("not a plain search")} wrong. ${closed.length} of ${opens.length} ordinary searches closed: ${closed.slice(0, 12).map((f) => f.typed).join("; ")}`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

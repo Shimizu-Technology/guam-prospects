@@ -358,7 +358,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
 
       <div className="tray">
         <p aria-live="polite" data-off={(off && !still) || undefined}>
-          <b>{sheet.name}.</b> <span>{dated(sheet)}</span>
+          <b>{sheet.tag}.</b> <span>{dated(sheet)}</span>
         </p>
         {back}
         {/* One stop for Tab, before the sticker it changes. Arrow keys move between the seven. */}

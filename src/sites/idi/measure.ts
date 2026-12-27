@@ -96,7 +96,9 @@ export function limits(found: Measure[], words: string): string {
     return ` ${mark} `;
   };
   return words
-    .replace(/\s+/g, " ")
+    // A new line stays one: it ends an item the way a comma does.
+    .replace(/\s*\n\s*/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
     .replace(AHEAD, (_, not, less, more, least, _most, mark) => set(mark, less ? (not ? "least" : "under") : more ? (not ? "most" : "over") : least ? "least" : "most"))
     .replace(AFTER, (_, mark, more, less, least) => set(mark, more || least ? "least" : less ? "most" : "most"));
 }

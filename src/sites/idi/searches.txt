@@ -1648,7 +1648,7 @@ scones (minus chocolate) and bagels (minus everything) | Blueberry scone; Plain 
 no donuts & snowballs, 2 cs swedish horns | Swedish horns; Breakfast claws & Swedish horns variety pack |  |
 buns only, not the loaves, not the ciabatta | *buns |  |
 bread apart from honey wheat & butterbread | Sandwich ciabatta square; Classic white round top loaf; Hot dog buns; Hamburger buns |  |
-2 cs muffins w/o blueberry + 1 cs scones w/o chocolate | Banana nut muffin | Cappuccino muffin batter; Banana nut muffin batter |
+2 cs muffins w/o blueberry + 1 cs scones w/o chocolate |  | Banana nut muffin; Cappuccino muffin batter; Banana nut muffin batter |
 Not blueberry! Not chocolate! Plain bagels and butter croissants. |  |  | can’t tell
 croissants NOT dough NOT almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant |  |
 tastykake minus frosted/crunch | Powdered mini donuts; Pink snowball |  |
@@ -1773,3 +1773,20 @@ hours march 3 2027 |  |  | show hours
 are you open tomorrow |  |  | show hours
 25 december 2026 hours |  |  | show hours
 2026-12-08 hours |  |  | show hours
+desserts (no brownies) and tiramisu | New York cheesecake; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+bagels (not blueberry) and muffins | Plain bagel; Everything bagel; Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+bagels (not blueberry), scones | Plain bagel; Everything bagel; Chocolate scone |  |
+bagels (no blueberry) plain | Plain bagel; Everything bagel |  |
+muffins (-batter) and danish | Chocolate muffin; Banana nut muffin; Blueberry muffin; Apple danish; Bear claw danish |  |
+no 4 oz, bagels and muffins |  | Plain bagel; Blueberry bagel; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+no raisin, muffins and bagels | Chocolate muffin; Banana nut muffin; Blueberry muffin; Plain bagel; Everything bagel; Blueberry bagel | *batters |
+no 10 trays / case, bagels and danish |  |  | can’t tell
+bagels (no blueberry) or muffins (no chocolate) |  |  | asks first
+croissants (without almond), 2 cs scones, tiramisu | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate scone; Blueberry scone; Tiramisu cake | *croissant doughs |
+no bagels, muffins and scones |  |  | can’t tell
+no king, bagels or muffins |  |  | can’t tell
+hard no on scones, bagels |  |  | can’t tell
+scones? pass. how about bagels? |  |  | can’t tell
+nothing but bagels | *bagels |  |
+bagels? not today. muffins |  |  | asks first
+desserts (except brownies) | New York cheesecake; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |

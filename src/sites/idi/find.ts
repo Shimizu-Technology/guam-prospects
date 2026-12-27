@@ -297,10 +297,12 @@ function crossedOut(said: string): string {
   return [...words.slice(0, at), "without", ...words.slice(at)].join(" ");
 }
 
+/** Said beside a "no", these never change what it refuses. */
+const MANNERS = "please|pls|plz|thanks|thank you|thank u|thx|ty|salamat|for now|this time|today|on this order";
 const NOT_OK = "(?:not ok(?:ay)?|no|nope|none|nah|zero|0|x|✗|✘|✖|❌)";
 /** "Blueberry 0", "blueberry x", "blueberry bagels: no", "blueberry bagels? no": the mark or the "no" is about what stands before it. */
-const CROSSED = new RegExp(`((?:[a-z][a-z'’-]*[ \\t]+)*?[a-z'’-]{3,})(?:\\s*[:=?–—-]+\\s*${NOT_OK}|[ \\t]+(?:no|x|0|✗|✘|✖|❌))(?:,?\\s+(?:please|pls|thanks|thank you|thx))?(?=\\s*(?:[,;.)\\n/|]|$))(\\s*[,;.\\n/|]\\s*(?=\\S))?`, "giu");
-const TICKED = /((?:[a-z][a-z'’-]*[ \t]+)*?[a-z'’-]{3,})(?:\s*[:=?–—-]+\s*|[ \t]+)(?:yes|yep|yeah|ok|okay|✓|✔|✅)(?:,?\s+(?:please|pls|thanks|thank you|thx))?(?=\s*(?:[,;.)\n/|]|$))/giu;
+const CROSSED = new RegExp(`((?:[a-z][a-z'’-]*[ \\t]+)*?[a-z'’-]{3,})(?:\\s*[:=?–—-]+\\s*${NOT_OK}|[ \\t]+(?:no|x|0|✗|✘|✖|❌))(?:,?\\s+(?:${MANNERS}))?(?=\\s*(?:[,;.)\\n/|]|$))(\\s*[,;.\\n/|]\\s*(?=\\S))?`, "giu");
+const TICKED = new RegExp(`((?:[a-z][a-z'’-]*[ \\t]+)*?[a-z'’-]{3,})(?:\\s*[:=?–—-]+\\s*|[ \\t]+)(?:yes|yep|yeah|ok|okay|✓|✔|✅)(?:,?\\s+(?:${MANNERS}))?(?=\\s*(?:[,;.)\\n/|]|$))`, "giu");
 /** Signs and short forms of "no" that the word reader would drop, put into words first. */
 export const clarify = (text: string) =>
   text
@@ -387,11 +389,23 @@ function carries({ joint, words, tokens, amount, sized, asked, out, except, seri
   if (plainOut) return "new";
   // "Blueberry muffins no batter, butter croissants": that "no" is about the muffins, and the croissants have a flavor of their own.
   // "Muffins, no batter and donuts" could be either. In "bagels, no muffins and scones" it isn't about the bagels, so it's a list of its own.
-  return listed_(about).some((k) => kinds(last).some((m) => k.kinds.has(m) || k.says.has(m))) ? (pure ? "either" : "new") : "no";
+  // "Cinnamon rolls" and "raisin snails" are only what those are called, not a flavor picked out of several.
+  const few = tokens.some((t) => t.means.some((m) => food(m) && LIST.filter((k) => k.kinds.has(m)).length < 3));
+  return listed_(about).some((k) => kinds(last).some((m) => k.kinds.has(m) || k.says.has(m))) ? (pure || few ? "either" : "new") : "no";
 }
 
-/** Splits the request where it names another thing, and sets aside what it rules out. */
+const parsed = new Map<string, ReturnType<typeof parseText>>();
+/** One search reads the same piece many times over. Nothing changes a reading once it's made. */
 function parse(typed: string) {
+  const seen = parsed.get(typed);
+  if (seen) return seen;
+  if (parsed.size > 200) parsed.clear();
+  const fresh = parseText(typed);
+  parsed.set(typed, fresh);
+  return fresh;
+}
+/** Splits the request where it names another thing, and sets aside what it rules out. */
+function parseText(typed: string) {
   const { found, words } = read(typed);
   const list = wordsOf(limits(found, words));
   const meant = (word: string, i: number): Token => ({ word, ...mean(word, i === list.length - 1 && !/\s$/.test(typed)) });
@@ -761,7 +775,7 @@ export function strange(left: string): string[] {
 const CUT = /(\d ?(?:["”″]|in\b|inch(?:es)?\b)) ?, ?(\d+ ?cut\b)/gi;
 
 /** Manners at either end never change the answer. "No thanks" is a no. */
-const POLITE = /^\s*(?:(?:hi|hello|hey|please|pls|plz)\b[\s,!.]*)+(?=\S)|(?:(?<!\b(?:no|not|nah|nope|yes)[,.]?\s*)\b(?:please|pls|plz|thanks|thank you|thank u|thx|ty)\b[\s,!.;]*)+$/gi;
+const POLITE = new RegExp(`^\\s*(?:(?:hi|hello|hey|${MANNERS})\\b[\\s,!.:]*)+(?=\\S)|(?:(?<!\\b(?:no|not|nah|nope|yes|maybe|open|closed|out|off|is|are|it|you)[,.]?\\s*)\\b(?:${MANNERS})\\b[\\s,!.;]*)+$`, "gi");
 
 /** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
 export function find(typed: string): Found {
@@ -885,7 +899,7 @@ function offer(typed: string): Found | undefined {
     const first = wordsOf(piece).filter((w) => !/^(?:the|some|any|a|an|please|then|also)$/.test(w));
     return last !== undefined && names_(last).length > 0 && !STARTS.test(first[0] ?? "") && !first.some((w) => AGAIN.test(w)) && !/^\W*\d/.test(piece);
   };
-  for (let i = 0; i < fine.length; i += 1) if (goesWith(fine[i] as string)) (odd.push(...fine.splice(i, 1)), (i = -1));
+  for (let next = fine.findIndex(goesWith); next >= 0; next = fine.findIndex(goesWith)) odd.push(...fine.splice(next, 1));
   if (fine.length === 0 || (odd.length === 0 && strange(parse(typed).left).some((w) => !aside(typed, w)))) return undefined;
   // "Muffins and scones. The last one can walk the plank."
   if (odd.some((p) => names_(p).length === 0 && /\b(?:it|its|that|thats|this|them|they|those|these|ones?|all|both|none|everything|rest|last|first|other|same|latter|former)\b/i.test(p))) return undefined;
@@ -967,8 +981,8 @@ function missed(typed: string, shown: Bread[]): string[] {
   const out = new Set(parse(typed).bans.flatMap((b) => b.tokens.flatMap((t) => t.means)));
   const known = (w: string) => KIT_FOODS.has(w) || KIT_FOODS.has(single(w)) || FOODS.has(single(w)) || OTHER_BREADS.has(single(w)) || GOODS.has(single(w)) || OTHER_SALES.test(w);
   const tidy = (piece: string) => {
-    const bare = piece.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "");
-    const short = bare.replace(/\s+(?:pls|plz|please|thanks|thank you|thx|po)$/i, "") || bare;
+    const bare = piece.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "").replace(/^(?:(?:can|could|may|i|we|you|get|have|send|need|want|would|like|also|and|plus|please|hi|hello)\s+)+(?=\S)/i, "");
+    const short = bare.replace(/\s+(?:pls|plz|please|thanks|thank you|thx|po)$/i, "").replace(/(?<=[a-z]{3,}.*)\s+(?:for|by|to|at|before|on)\s.*$/i, "") || bare;
     if (/^\d/.test(short) || short.split(/\s+/).length < 4) return short;
     // Out of a longer sentence, only the food itself.
     const runs = short.split(/\s+/).reduce<string[][]>((all, w) => (known(w.toLowerCase().replace(/[^a-z]/g, "")) || DESCRIBE.has(w.toLowerCase()) ? (all[all.length - 1]?.push(w), all) : [...all, []]), [[]]);
@@ -987,7 +1001,9 @@ function missed(typed: string, shown: Bread[]): string[] {
     if (words.every((w) => PACKED.test(w))) return false;
     return words.some(known) || (measures.some((m) => m.type === "amount") && counted(whole) && !words.some((w) => WEEKDAY.test(w) || NOT_GOODS.test(w)));
   };
-  return pieces.filter((piece) => {
+  // "Milk (no almond)" still names milk.
+  const asks = pieces.map((piece) => (NO_WORD.test(piece) ? piece.replace(/[\s([,;]*\b(?:no|not|without|w\/o|minus|except)\b.*$/is, "") : piece)).filter((piece) => /[a-z]/i.test(piece));
+  return asks.filter((piece) => {
     if (!thing(piece)) return false;
     const p = parse(piece);
     // What they ruled out isn't missing.

@@ -56,11 +56,12 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
   if (help === "hours")
     return (
       <div className="answer">
-        <p>
-          Business address: {ADDRESS[0]}, {ADDRESS[1]}. Call Sales to confirm where to collect your order.
-          <a href={SALES.tel}>{SALES.phone}</a>
-        </p>
-        <DesksFor typed={typed} />
+        <DesksFor typed={typed}>
+          <p>
+            Business address: {ADDRESS[0]}, {ADDRESS[1]}. Call Sales to confirm where to collect your order.
+            <a href={SALES.tel}>{SALES.phone}</a>
+          </p>
+        </DesksFor>
         {more}
       </div>
     );

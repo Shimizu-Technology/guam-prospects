@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useGuamNow } from "../../kit/guam-clock";
 import { HOME } from "./data";
@@ -53,11 +54,12 @@ export function RightNow() {
 const hoursOn = (d: Posted) => (d.half ? "half day, 7 am to 12 pm" : "closed");
 
 /** The usual hours, unless they asked about a certain day. What IDI's calendar gives for that date leads; for any other year they need to call. */
-export function DesksFor({ typed }: { typed: string }) {
+export function DesksFor({ typed, children }: { typed: string; children?: ReactNode }) {
   const day = askedDay(typed, useGuamNow().date);
   if (!day)
     return (
       <>
+        {children}
         <Desks />
         <Holidays />
       </>
@@ -74,6 +76,7 @@ export function DesksFor({ typed }: { typed: string }) {
         </p>
       )}
       {posted?.half && call === undefined && <p>We haven&rsquo;t posted pick-up hours for {name}. Call Sales.</p>}
+      {children}
       {!holiday && <Desks />}
       <Holidays />
     </>
