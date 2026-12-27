@@ -1030,9 +1030,9 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
         if (!content(pieces[i + 1]) || pieces[i + 1]!.tokens.length < 2 || !pieces.slice(0, i).some(content)) return;
         lines.add(pieces[i + 1]!);
       }
-      // "No rush, udon" rules nothing out.
+      // "No rush, udon" rules nothing out. "No salt, soy milk or strawberries" does.
       const next = pieces[i + 1];
-      if (!next || !refuses(typed.slice(piece.tokens[0]!.from, next.tokens.at(-1)!.to))) return;
+      if (!next || (!PLAIN.has(next.text) && !refuses(typed.slice(piece.tokens[0]!.from, next.tokens.at(-1)!.to)))) return;
       for (let j = i + 1; j < pieces.length && (listed(pieces[j]!) || (j === i + 1 && amount(pieces[j]))) && !stops(j); j += 1) run.push(j);
     } else if (piece.kind === "notAfter" && japanesePiece(piece)) {
       const all = !BARE_NO.test(piece.text) || /^[はも]$/.test(pieces[i - 1]?.text ?? "");
@@ -1648,7 +1648,7 @@ const KINDS: [RegExp, GoodsId[]][] = [
 const KIND_LIST =
   /^\s*(?:(?<no>no|non|not|nothing)[\s-]+(?<a>frozen|fresh|raw|plastic)(?:\s+(?:stuff|items?|ones?|food|goods|products?))?|(?:only\s+(?<b>frozen|fresh|raw|plastic)|(?<c>frozen|fresh|raw|plastic)(?:\s+(?:stuff|items?|ones?|food|goods|products?))?\s+only)|(?<d>冷凍|生鮮|生|プラスチック|プラ)(?:品|製|製品|もの)?(?:は|の)?(?:(?<not>以外|なし|無し|不可|抜き|不要|はなし|はいりません)|のみ|だけ))\s*[:：]\s*(?<list>.+)$/is;
 /** A greeting in front changes nothing about what follows. */
-const HELLO = /^\s*(?:(?:hi|hello|hey|yo|hafa adai|please|pls|plz|thanks?|thank you|thx|tnx)(?:\s+(?:there|all|guys|team))?(?:[\s,.!]+|$)|(?:すみません|すいません|こんにちは|お願いします|お世話になっております)[\s、。！!]*)+/i;
+const HELLO = /^\s*(?:(?:hi|hello|hey|yo|hafa adai|please|pls|plz|thanks?|thank you|thx|tnx)(?:\s+(?:there|guys|team|all(?=\s*[,.!])))?(?:[\s,.!]+|$)|(?:すみません|すいません|こんにちは|お願いします|お世話になっております)[\s、。！!]*)+/i;
 /** "No frozen: tuna, rice, edamame", "frozen only: tuna, rice": the no, or the only, is about every line. */
 function byKind(typed: string): Result | null {
   const said = KIND_LIST.exec(typed.replace(HELLO, ""))?.groups;
@@ -1701,7 +1701,7 @@ interface Tidied {
   doubt?: boolean;
 }
 const LEFT_ONE =
-  /[\s,;]*(?<open>[(（]\s*)?(?:\b(?:and|but)\s+)?(?<![\w'’])(?<how>no|not|without|w\/o|w\/out)\s+(?:(?:the|any)\s+)?(?<what>[a-z][a-z'’ -]{1,30}?)\s*(?:(?<close>[)）])|(?=\s*(?:$|[.;!\n]|,?\s*(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|asap)\b|,?\s*(?:(?:and|plus|&|also)\s+)?\d)))/i;
+  /[\s,;]*(?<open>[(（]\s*)?(?:\b(?:and|but)\s+)?(?<![\w'’])(?<how>no|not|without|w\/o|w\/out)\s+(?:(?:the|any)\s+)?(?<what>[a-z][a-z'’ -]{1,30}?)\s*(?:(?<close>[)）])|(?=\s*(?:$|[.;!\n]|(?:,\s*|\s+)(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|asap)\b|,?\s*(?:(?:and|plus|&|also)\s+)?\d)))/i;
 const LEFT_ONE_JA = /(?<=[、,。\n])\s*(?<what>[^\s、,。\n\d]{1,12}?)(?:は|も)?(?:なし|無し|抜き|不要|いりません|要りません|いらない)(?:です|で)?(?:お願いします|おねがいします)?(?=\s*(?:$|[。、,\n]))/;
 /**
  * "2 cs udon, no rice, and 2 cs tofu", "5 cs salmon (NOT rice)", "udon, no durian": one line of an order left off it.

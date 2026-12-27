@@ -2646,6 +2646,13 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["辛くないカレー、味噌はいらない", "seasonings"],
   ["餃子5箱、海苔なし、米2袋", "frozen-foods rice"],
   ["餅2箱、キムチなし", "nothing · left out"],
+  ["hi all cans ex. udon", "nothing · left out"],
+  ["hi all, no frozen: tuna, rice", "fish rice"],
+  ["rice 5 cases, no party goods, produce, or maitake", "nothing · left out"],
+  ["2 cs rice, no party goods thanks", "rice"],
+  ["rice 5 cases, no salt, soy milk, or strawberry", "nothing · diet"],
+  ["2 cs rice, no sugar, konbu", "nothing · diet"],
+  ["2 cs rice, no salt, 2 cs konbu", "rice seaweed"],
 ];
 
 /** One thing, however it is written. */
