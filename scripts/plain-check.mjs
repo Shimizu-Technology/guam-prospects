@@ -91,6 +91,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "kid friendly X", "budget friendly X", "need a tech and 2 cs X", "whats the code for X",
   "2 X. Thanks! - Ben", "2 X. Thank you! Ben", "2 X. Thanks! Ben from Jeff's", "2 cs X for our new place in Tumon. Opening Jan 15. Thanks! - Ben",
 
   "We don't have a wholesale account yet, need 15 packs of brisket",
