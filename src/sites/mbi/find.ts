@@ -636,7 +636,10 @@ const NOT_COUNTED = String.raw`(?:cases?|cs|c\/s|ct|count|packs?|pks?|pkts?|pcs?
 const COUNT_FIRST = new RegExp(String.raw`(^\s*|[,;\n&+]\s*|(?<!\p{L})(?:need|want|get|order|and)\s+)(\d{1,3})\s+(?!${NOT_COUNTED})(?=\p{L}{3})`, "giu");
 const COUNT_LAST = new RegExp(String.raw`(?<=(?<!\p{L})(?!(?:for|until|till|from|about|around|table|room|size|apt|unit|suite|route|number|than|over|under|only|last|next|part|item|the|and|with|call|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec|heinz)\s)\p{L}[\p{L}'’]{2,})\s+(?:x\s?)?(\d{1,3})(?=(\s+(?!${NOT_COUNTED})(?=\p{L}{3}[^\d]*\s(?:x\s?)?\d{1,3}(?:\s+\p{L}{3}[^\d]*\s(?:x\s?)?\d{1,3})*\W*$))|\s*(?:$|[,;\n]))`, "giu");
 const COUNT_NEXT = new RegExp(String.raw`(?<=\p{L}[\p{L}'’]{2})\s+(\d{1,3})\s+(?!${NOT_COUNTED})(?=\p{L}{3})`, "giu");
-const counted = (text: string) => (/^\s*\d{1,3}\s+\p{L}{3}[^,;\n]*\p{L}\W*$/u.test(text) && !/^\s*\d+\s+(?:cs|cases?)\b/i.test(text) ? text.replace(COUNT_NEXT, ", $1 cs ") : text).replace(COUNT_FIRST, "$1$2 cs ").replace(COUNT_LAST, (_, many: string, next?: string) => ` ${many} cs${next ? "," : ""}`);
+/** "No 2 Doritos, 3 ketchup": the no is about the thing, whatever number stands between. */
+const NO_COUNT = new RegExp(String.raw`(?<!\p{L}|you |please )(no|not|without|minus|skip|cancel|drop|scratch|remove)\s+\d{1,3}\s+(?!${NOT_COUNTED})(?=\p{L}{3})`, "giu");
+const counted = (text_: string) => countedYes(text_.replace(NO_COUNT, "$1 "));
+const countedYes = (text: string) => (/^\s*\d{1,3}\s+\p{L}{3}[^,;\n]*\p{L}\W*$/u.test(text) && !/^\s*\d+\s+(?:cs|cases?)\b/i.test(text) ? text.replace(COUNT_NEXT, ", $1 cs ") : text).replace(COUNT_FIRST, "$1$2 cs ").replace(COUNT_LAST, (_, many: string, next?: string) => ` ${many} cs${next ? "," : ""}`);
 
 /** What they typed with the short forms spelled out and each "no" where we can read it. Only for looking: the message keeps their words. */
 const asSaid = (text: string) =>

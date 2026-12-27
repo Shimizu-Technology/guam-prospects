@@ -840,6 +840,10 @@ test("what they named beside ours is asked about, never lost", () => {
   }
   assert.ok(!/Lay/.test(rowsFor("chips, everything cept Lay's").rows));
   assert.match(rowsFor("milk and coffee, no milk").rows, /Taster/);
+  for (const typed of ["no 2 Doritos, 3 ketchup", "3 ketchup, no 2 Doritos", "cancel 2 Doritos, 3 ketchup", "ketchup 2, Doritos 0", "Doritos x0, ketchup x2", "take 2 Doritos off, 3 ketchup"]) {
+    const { rows } = rowsFor(typed);
+    assert.ok(/Ketchup/.test(rows) && !/Doritos/.test(rows), typed);
+  }
 });
 test("a picked item is asked about again only when their words turn it down", () => {
   for (const text of ["make that 2 cs ketchup only", "no Doritos, just ketchup", "Doritos is the one I don't want", "skip the Doritos", "ketchup instead"]) assert.ok(turnsDown(products, "doritos-nacho-cheese", text), text);
