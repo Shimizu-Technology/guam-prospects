@@ -210,7 +210,7 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], careful, unroasted, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], careful, unroasted, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -238,19 +238,21 @@ export function RangePage() {
     if (row && chip) row.scrollTo({ left: chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2, behavior: "instant" });
   }, [layer]);
 
+  // "Wholesale price list": there's no page to send them to, only us.
+  const onlyAsk = items.length + related.length === 0 && leads.length > 0 && leads.every((lead) => !lead.to);
   // One line on how the search went. It never says what an item is, and never that it's the one they meant.
   let line = `${found.length} ${found.length === 1 ? "item" : "items"}${layer ? ` in ${layer.name.toLowerCase()}` : ""}`;
   if (heading) line = heading;
   else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our brands. Ask which items and sizes we carry.`;
-  else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = "Here’s where to go:";
+  else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = onlyAsk ? "Ask us." : "Here’s where to go:";
   else if (items.length + related.length === 0) line = "We couldn’t match that wording. Ask us.";
   else if (!understood && !sure) line = "Closest matches. We’ll send your exact words.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
-  const box = q !== "" && answer !== LOADING && ((items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && !leads.some((lead) => lead.ask?.question === q);
+  const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
   // Whatever was left out, not found or not checked, one tap still sends the whole question.
   const partly = left.length + none.length + missing.length + notes.length > 0 || careful || unroasted || byName;
   // What they named is here, so it's counted. The rest of what they wrote still has its own way to us.
-  const ways = !box && (!understood || partly) && q !== "" && !leads.some((lead) => lead.ask?.question === q) ? [askOwn(q), ...leads] : leads;
+  const ways = !box && (!understood || partly) && q !== "" && !leads.some((lead) => lead.ask?.question === q) ? [askOwn(q), ...leads] : box && onlyAsk ? [] : leads;
   // What's gone from the list, in their words, and only what really is.
   const dropped = [...left, ...(careful ? ["items whose pages don’t print ingredients"] : []), ...(unroasted ? ["coffees whose pages don’t print a roast"] : [])];
   const only = partners.length === 1 ? partners[0] : undefined;
@@ -354,6 +356,7 @@ export function RangePage() {
                   {[dropped.length > 0 && `We left out ${dropped.join(", ").replace(/, (?=[^,]*$)/, dropped.length > 1 && (careful || unroasted || dropped.some((one) => / and /.test(one))) ? ", and " : " and ")}.`, ...none, byName && "Some of these pages don’t print ingredients. Ask us to check."].filter(Boolean).join(" ")}
                 </p>
               )}
+              {respelled.length > 0 && <p className="tbs-also">We read {respelled.map(([typedAs, as], i) => `${i === 0 ? "" : i === respelled.length - 1 ? " and " : ", "}“${typedAs}” as ${as}`).join("")}.</p>}
               {notes.map((note) => (
                 <p key={note} className="tbs-also">
                   {note}

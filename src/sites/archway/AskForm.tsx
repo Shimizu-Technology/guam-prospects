@@ -29,7 +29,7 @@ function follow(before: string, after: string, start: number, length: number): n
 /** What they tapped to get here, as the first row. */
 const PICKED = new Set(["Item", "Closest item listed", "Brand", "Maker", "Printing"]);
 /** Rows they chose or typed themselves. Taking the item off leaves these. */
-const THEIRS = new Set(["Name to print", "Need"]);
+const THEIRS = new Set(["Need"]);
 
 /** They tapped Ask on it again, so it's back in the message, however they left it. What they wrote stays. */
 function reopen(key: string, question: string) {
@@ -61,7 +61,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.
   const [off, setOff] = useState(false);
   const picked = about[0] && PICKED.has(about[0][0]) ? about[0][1] : undefined;
-  // The name for the printing is theirs, so it stays when the item goes. It has its own Remove.
+  // The name goes on the thing they print, so it leaves and comes back with it. Its own Remove is for keeping the thing and not the name.
   const toPrint = about.find(([label]) => label === "Name to print")?.[1];
   const [nameless, setNameless] = useState(false);
   const rows = about.filter(([label]) => (!off || THEIRS.has(label)) && !(nameless && label === "Name to print"));
@@ -224,7 +224,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
               Put back “{picked}”
             </button>
           )}
-          {nameless && toPrint && (
+          {nameless && !off && toPrint && (
             <button type="button" className="kit-suggest" onClick={() => dropName(false)}>
               Put back “{toPrint}”
             </button>

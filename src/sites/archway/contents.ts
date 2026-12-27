@@ -1,4 +1,4 @@
-import { FOODS } from "../../kit/diet";
+import { FOODS, foodInEnglish } from "../../kit/diet";
 import { fold } from "../../kit/search";
 import type { Product } from "./data";
 import { INGREDIENTS, MENTIONS } from "./ingredients";
@@ -41,6 +41,8 @@ const MEANS = table<RegExp>({
   sodium: /\b(?:sodium|salt)\b/,
   gum: /\bgum\b/,
   thickener: /\bgum\b|\bpectin\b/,
+  additive: /\bfd c\b|\bcolor\b|\b(?:sucralose|acesulfame|benzoate|sorbate|gum|lecithin|diglycerides|esters|phosphate|propylene|carrageenan|\w+ acid)\b/,
+  fructose: /\b(?:fructose|corn syrup|invert sugar|juice)\b/,
   emulsifier: /\b(?:lecithin|diglycerides|esters)\b/,
   "sugar alcohol": /\berythritol\b/,
   "natural sweetener": /\b(?:sugar|cane|corn syrup|tapioca syrup|dextrose|juice(?: from)? concentrate|stevia|monk fruit|inulin|erythritol)\b/,
@@ -54,7 +56,7 @@ const MEANS = table<RegExp>({
 });
 const SAME_FOOD = table({
   dairy: "milk", lactose: "milk", cheese: "milk", butter: "milk", cream: "milk", whey: "milk", casein: "milk", creme: "milk",
-  soya: "soy", soybean: "soy", lecithin: "soy", cocoa: "chocolate", mocha: "chocolate", espresso: "coffee", matcha: "matcha", nuts: "nut", tree: "nut",
+  soya: "soy", soybean: "soy", lecithin: "soy", cocoa: "chocolate", mocha: "chocolate", espresso: "coffee", matcha: "matcha", nuts: "nut", "tree nut": "nut",
   spearmint: "mint", peppermint: "mint", splenda: "sucralose", "ace k": "acesulfame", sweeteners: "sweetener", sweetened: "sweetener", sweet: "sweetener", "artificial sweeteners": "artificial sweetener", "artificial flavors": "artificial flavor", "artificial flavoring": "artificial flavor",
   preservatives: "preservative", "corn syrup": "corn syrup", berries: "berry", flowers: "flower", floral: "flower", spices: "spice", citrusy: "citrus", nutty: "nut", "food dye": "dye", "color dye": "dye", "artificial color": "dye", "artificial colors": "dye", "artificial coloring": "dye", "artificial dye": "dye", "synthetic dye": "dye",
   "red 4": "red 40", "red dye": "fd c red", "red food dye": "fd c red", "red food coloring": "fd c red", "red coloring": "fd c red", "yellow dye": "fd c yellow", "yellow food coloring": "fd c yellow", "blue dye": "fd c blue", "blue food coloring": "fd c blue",
@@ -63,8 +65,29 @@ const SAME_FOOD = table({
   "seed oil": "oil", "seed oils": "oil", "vegetable oils": "vegetable oil", gums: "gum", thickeners: "thickener", stabilizer: "thickener", stabilizers: "thickener", emulsifiers: "emulsifier", "sugar alcohols": "sugar alcohol", "natural sweeteners": "natural sweetener",
   "natural flavoring": "natural flavor", "natural flavorings": "natural flavor", "artificial ingredient": "artificial", "artificial ingredients": "artificial", "artificial stuff": "artificial", chemicals: "artificial", chemical: "artificial",
 });
+/** Foods the kit reads in Japanese, written either way, and what they're called here. */
+const JAPANESE = table<string>(
+  Object.fromEntries(
+    ("鶏卵 egg,卵 egg,玉子 egg,たまご egg,えっぐ egg,tamago egg,まよねーず egg,mayo egg,mayonezu egg,乳製品 dairy,牛乳 milk,gyunyu milk,乳糖 lactose,乳 milk,みるく milk,ちーず cheese,chiizu cheese,ばたー butter,bata butter,くりーむ cream,小麦粉 wheat,小麦 wheat,komugi wheat,麦 wheat," +
+      "大豆 soy,daizu soy,豆乳 soy,shoyu soy,miso soy,nattsu nut,なっつ nut,木の実 nut,落花生 peanut,ぴーなっつ peanut,piinattsu peanut,あーもんど almond,かしゅーなっつ cashew,くるみ walnut,胡桃 walnut,えび shrimp,海老 shrimp,ebi shrimp,かに crab,蟹 crab,kani crab,いか squid,烏賊 squid,ika squid,たこ octopus,蛸 octopus,tako octopus," +
+      "貝 shellfish,kai shellfish,甲殻 shellfish,牡蠣 oyster,かき oyster,鮭 salmon,さけ salmon,魚 fish,sakana fish,魚介 seafood,しーふーど seafood,豚肉 pork,豚 pork,ぽーく pork,buta pork,butaniku pork,牛肉 beef,牛 beef,びーふ beef,gyuniku beef,鶏肉 chicken,鶏 chicken,ちきん chicken,tori chicken,toriniku chicken,肉 meat,niku meat,べーこん bacon,はむ ham," +
+      "ごま sesame,胡麻 sesame,goma sesame,ぜらちん gelatin,化学調味料 msg,うま味調味料 msg,保存料 preservative,添加物 additive,にんにく garlic,ninniku garlic,玉ねぎ onion,tamanegi onion,ねぎ onion,negi onion,きのこ mushroom,もも peach,ばなな banana,sake alcohol,arukoru alcohol")
+      .split(",")
+      .map((pair) => pair.split(" ") as [string, string]),
+  ),
+);
+/** "牛乳なし", "gyunyu nashi", "walang gatas", "sin leche ni maní": the same no, said in English. */
+const JAPANESE_NO = new RegExp(`(${Object.keys(JAPANESE).sort((a, b) => b.length - a.length).join("|")})(?:類|製品)?[をはが]?\\s?(?:抜き|ぬき|抜いて|なし|無し|不使用|nashi\\b|nuki\\b)`, "giu");
+export const noInEnglish = (text: string): string => {
+  const kana = text.replace(/[\u30a1-\u30f6]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 0x60));
+  const said = JAPANESE_NO.test(kana) ? kana.replace(JAPANESE_NO, (_, food: string) => ` no ${JAPANESE[food.toLowerCase()]} `) : text;
+  JAPANESE_NO.lastIndex = 0;
+  return said.replace(/\bwalang?(?= \p{L})/giu, "no").replace(/(\b(?:sin|no|without)\b[^,.;!?\n]{2,40}?) (?:ni|at|y|o) (?=\p{L})/giu, "$1 or ");
+};
+/** What to look for, and what to call it: "leche" and "牛乳" are milk. */
+export const inEnglish = (word: string): string => JAPANESE[word] ?? foodInEnglish(word);
 /** One name for a food, however they said it: "dairy" is milk. */
-export const foodOf = (word: string): string => SAME_FOOD[word] ?? word;
+export const foodOf = (word: string): string => SAME_FOOD[inEnglish(word)] ?? inEnglish(word);
 /** Handled in the same place as peanuts, tree nuts, wheat, soy and eggs. */
 const SHARED = /^(?:nut|peanut|pistachio|macadamia|hazelnut|almond|walnut|pecan|cashew|soy|egg|wheat|gluten)$/;
 
@@ -141,6 +164,12 @@ const LABELS = [...INGREDIENTS.values(), ...MENTIONS.values()].map((text) => ` $
 /** Foods people leave out that no page here lists, and the kit doesn't. */
 const ELSEWHERE = new Set("honey agave molasses maple palm malt".split(" "));
 
+/** Is it a word these pages can be searched for? Only then can we say they do or don't list it. */
+export const canLookUp = (word: string): boolean => {
+  const food = foodOf(word);
+  return food in MEANS || food in SAME_FOOD || FOODS.has(food) || (/[a-z]/.test(food) && food.split(" ").every((w) => SAID.has(w) || ELSEWHERE.has(w)));
+};
+
 /** "Red 40", "red #40", "FD&C Red No. 40", "red dye 40", "yellow 5". */
 const DYE_NUMBER = /^(?:fd c )?(red|yellow|blue)(?: food)?(?: dye| colou?r(?:ing)?| lake)? ?(?:no |num |number )?(4|40|5|6|1|2|3)$/;
 /** The longest thing at the start of these words that a label may list: "red 40", "cocoa butter", "stevia". How many words it takes, and what it is. */
@@ -150,6 +179,8 @@ export function onLabel(typed: string[]): { long: number; food: string } | undef
     if (!/\p{L}{3}/u.test(words)) continue;
     const dye = DYE_NUMBER.exec(words);
     if (dye) return { long, food: `${dye[1]} ${dye[2]}` };
+    const english = long === 1 ? inEnglish(words) : words;
+    if (english !== words) return { long, food: english };
     const one = words.replace(/ies$/, "y").replace(/s$/, "");
     if (words in MEANS || words in SAME_FOOD) return { long, food: words };
     if (one in MEANS || one in SAME_FOOD) return { long, food: one };

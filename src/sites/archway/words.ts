@@ -95,6 +95,10 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/\bcookies? (?:and |n |& )?cream\b/g, "cookiescream"],
   [/\bpumpkin spice\b/g, "pumpkinspice"],
   [/\bdragon fruit\b/g, "dragonfruit"],
+  // The Hawaiian and Spanish names for it.
+  [/\bliliko i\b|\blilikoi\b|\bmaracuya\b/g, "passion fruit"],
+  // A gourd of its own, and a milk tea flavor. Nothing to do with watermelon.
+  [/\bwinter ?melons?\b/g, "wintermelon"],
   [/\bmonk fruit\b/g, "stevia"],
   [/\bhow much\b/g, "price"],
   [/\bpick ?up\b/g, "pickup"],
@@ -146,8 +150,15 @@ function packed(text: string): string {
     .replace(/[^\S\n]+/g, " ");
 }
 
-/** Without the characters nobody can see, and with every kind of dash as a hyphen. */
-export const visible = (text: string) => text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
+/** Every brand of more than a few letters, with or without the spaces, dots and dashes: "Mo Cafe", "Bigtrain", "Da Vinci", "Dr.Smoothie". */
+const SPACED = [...new Set([...PRODUCTS.map((p) => p.brand), ...PARTNERS, ...MACHINE_BRANDS, "DaVinci"])]
+  .map((name) => [name.replace(/[^\p{L}\p{N}]/gu, ""), name.replace(/[.]/g, "")] as const)
+  .filter(([letters]) => letters.length > 5)
+  .map(([letters, name]) => [new RegExp(`(^|[^\\p{L}\\p{N}])${[...letters].join("[ .-]?")}(?![\\p{L}\\p{N}])`, "giu"), name] as const);
+const branded = (text: string) => SPACED.reduce((all, [is, name]) => all.replace(is, (typed, before: string) => (typed.slice(before.length).toLowerCase() === name.toLowerCase() ? typed : `${before}${name}`)), text);
+
+/** Without the characters nobody can see, with every kind of dash as a hyphen, and with brands spaced the way they are. */
+export const visible = (text: string) => branded(text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " "));
 
 const tidied = new Map<string, readonly string[]>();
 /** One spelling, one spacing and one set of units, before anything is looked up. How many they want is left out. */
