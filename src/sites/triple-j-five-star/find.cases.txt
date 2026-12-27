@@ -750,7 +750,7 @@ free range eggs | no row
 no 10 can tomatoes | no row
 no. 5126 | none; start from the ten
 we have no more beef | none; unclear no
-no eggs left, need 5 cases | none; for sales
+no eggs left, need 5 cases | no row
 need 5 cases of eggs, no rush | no row
 fat free milk | ~ pauls california-sunshine
 sugar free syrup | none; can't tell
@@ -1049,7 +1049,7 @@ is your beef halal certified | none; can't tell
 steak but no tomahawk | ~ ribeye strip t-bone tenderloin
 cheese, not kraft | none; for sales
 ribeye, hold the short ribs | = ribeye
-anything except hormel | none; for sales
+anything except hormel | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
 skip the tyson, just hereford | ~ hereford
 2 cs fries, 1 cs nuggets, 4 cs ice cream | ~ simplot tyson dreyers
 brisket + eggs + rice for Sunday brunch | ~ brisket; also eggs, rice
@@ -1070,38 +1070,38 @@ no brisket, no ribeye, need short rib | ~ short-rib
 2 cases ribeye (no Tyson), 3 cases Kraft | ~ ribeye rib-roast kraft tomahawk
 2 cases ribeye (no brisket), 3 cases Kraft | ~ ribeye kraft
 send everything on the list but the brisket | none; for sales
-ditch the Kraft | none; unclear no
+ditch the Kraft | none; for sales
 Kraft is off the menu, need Pauls | none; unclear no
 cancel the brisket, keep the ribeye | asks first; none
-swap the ribeye for tri-tip | none; can't tell
-replace Tyson with Hormel | none; unclear no
+swap the ribeye for tri-tip | ~ tri-tip
+replace Tyson with Hormel | ~ hormel
 stop sending Kraft | none; unclear no
-86 the brisket | none; can't tell
+86 the brisket | none; for sales
 we are done with Tyson | none; unclear no
 my chef hates short rib | none; unclear no
 not a fan of Hormel, what else | none; unclear no
-anything apart from tomahawk | none; for sales
+anything apart from tomahawk | ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
 steaks besides ribeye | ~ strip t-bone tenderloin
 Hormel makes my kids sick | none; can't tell
 nix the hot dogs | none; unclear no
-brisket is a no-go, tri-tip instead | none; can't tell
+brisket is a no-go, tri-tip instead | ~ tri-tip
 w/out brisket | none; for sales
 steaks -ribeye | none; can't tell
 n0 brisket | none; can't tell
 neither brisket nor ribeye | none; can't tell
 leave the tomahawk off | none; for sales
-remove Simplot from my order | none; unclear no
+remove Simplot from my order | none; for sales
 scratch the T-bone, make it strip loin | ~ strip
 hold the Kraft | none; for sales
 hold off on the brisket | none; unclear no
 can't have Saag's | none; unclear no
-never again Tyson | none; unclear no
+never again Tyson | none; for sales
 Tyson? no thanks | none; for sales
-ribeye yes, brisket no | none; can't tell
+ribeye yes, brisket no | ~ ribeye
 brisket not needed this week, just patties | ~ patties
 instead of tenderloin give me strip | ~ strip
 prefer Hormel over Tyson | none; unclear no
-everything minus the ribeye roast | none; for sales
+everything minus the ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
 we no longer want Pauls | none; unclear no
 please dont send any more Nathan's | none; for sales
 brisket: none | none; unclear no
@@ -1124,11 +1124,11 @@ quit sending us Tyson | none; unclear no
 Tyson is a hard pass | none; for sales
 can you take Kraft off | none; for sales
 we stopped using Hormel | none; unclear no
-lose the brisket | none; unclear no
+lose the brisket | none; for sales
 less brisket, more ribeye | asks first; none
 forget the brisket | none; unclear no
 forget about ribeye, tri-tip only | none; unclear no
-don't bother with the T-bone | none; unclear no
+don't bother with the T-bone | none; for sales
 nobody here eats short rib | none; unclear no
 no more Tyson | none; for sales
 no one orders brisket anymore | none; unclear no
@@ -1141,7 +1141,7 @@ pass on the ribeye | none; for sales
 strip loin rather than ribeye | ~ strip
 nada Tyson | none; unclear no
 we no like Tyson | none; for sales
-not feeling the ribeye today | none; unclear no
+not feeling the ribeye today | none; for sales
 please leave Kraft out of it | none; for sales
 brisket is not for us | none; unclear no
 anything Hormel is a problem for my guests | none; unclear no
@@ -1150,7 +1150,7 @@ we'd prefer if it wasn't Tyson | none; unclear no
 no can do on the tomahawk | none; unclear no
 keep ribeye off the truck | none; for sales
 take the t-bone away | none; for sales
-strike the short rib | none; unclear no
+strike the short rib | none; for sales
 deduct 1 case Kraft | none; unclear no
 return the brisket | asks first; none; can help; see office
 too fatty, no brisket pls | none; for sales
@@ -1159,7 +1159,7 @@ Pauls? nope | none; for sales
 negative on the Pauls | none; unclear no
 no Saags or Nathans, just Hormel | ~ hormel
 ribeye instead of tri tip | ~ ribeye
-every cut but short rib | none; for sales
+every cut but short rib | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone
 beef, though not the brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 I didn't order Kraft | none; unclear no
 can we do without the ribeye roast | none; for sales
@@ -1334,7 +1334,7 @@ scale back on tenderloin | asks first; none
 we overbought brisket | asks first; none
 I regret the T-bones | asks first; none
 Tyson burned us once | asks first; none
-swap the ribeye for something leaner | none; can't tell
+swap the ribeye for something leaner | none; for sales
 the Kraft order was a mistake | asks first; none
 bump the tri-tip to never | none; unclear no
 Saag's went bad on us | asks first; none
@@ -1342,7 +1342,7 @@ drop off everything besides brisket | none; for sales
 anything on earth apart from Nathan's | none; for sales
 brisket's a pass | none; for sales
 ribeye is off limits | none; can't tell
-we're good on brisket | none; unclear no
+we're good on brisket | none; for sales
 our guests can't stand Hormel | none; unclear no
 please disregard the strip loin | asks first; none
 ignore the Tyson line | asks first; none
@@ -1351,13 +1351,13 @@ void the brisket line | none; unclear no
 tenderloin priced us out | none; unclear no
 let's retire the tomahawk | asks first; none
 they sent brisket when we wanted chicken | asks first; none
-the boss nixed the ribeye | asks first; none
+the boss nixed the ribeye | none; for sales
 steer clear of Tyson | none; unclear no
 I'd sooner close than serve Hormel | asks first; none
 brisket belongs to last year's menu | asks first; none
 Dreyer's melted on arrival | asks first; none
 we're up to our ears in fries | asks first; none
-kindly strike the T-bone | none; unclear no
+kindly strike the T-bone | none; for sales
 milk we've got covered | asks first; none
 hey good morning, do you guys carry brisket? smoking one for my dad's 60th | ~ brisket
 hafa adai! need tenderloin for a baptism party next saturday | ~ tenderloin
@@ -1529,9 +1529,9 @@ striploin 0 trim, brisket 0 trim | ~ strip brisket
 Paul's thickened cream | ~ pauls
 this is Maria from the hotel, need 2 cases brisket please | ~ brisket
 changed my mind about Tyson, just Kraft please | ~ kraft
-all set for brisket, just need ribeye | ~ ribeye rib-roast tomahawk
+all set for brisket, just need ribeye | ~ ribeye
 I changed my mind about Tyson, just Kraft please | ~ kraft
-I'm all set for brisket, just need ribeye | ~ ribeye rib-roast tomahawk
+I'm all set for brisket, just need ribeye | ~ ribeye
 the brisket has to go | asks first; none
 beef except ribeye and brisket | ~ tenderloin patties strip tri-tip t-bone short-rib cab
 no ribeye, just tomahawk | ~ tomahawk
@@ -1582,10 +1582,10 @@ sausage, we parted ways with Hormel | asks first; ~ saags
 fries, simplot need not apply | none; unclear no
 beef, we've had our fill of brisket | asks first; ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 steak, ribeye is not happening | none; unclear no
-chicken - tyson = no go | none; unclear no
+chicken - tyson = no go | none; for sales
 beef, cross off the patties | asks first; ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
 tocino, pampanga's need not come | none; unclear no
-steaks, veto the tomahawk | none; unclear no
+steaks, veto the tomahawk | ~ ribeye strip t-bone tenderloin
 hot dogs, spare me the nathan's | asks first; none
 beef, kindly withhold the tri tip | asks first; ~ tenderloin brisket tomahawk patties ribeye rib-roast strip t-bone short-rib cab
 flat iron steak | no row; start from the ten
@@ -1760,11 +1760,11 @@ beef, brisket not needed this week | none; unclear no
 steaks sans ribeye | none; can't tell
 beef, i said no tri tip | asks first; ~ tenderloin brisket tomahawk patties ribeye rib-roast strip t-bone short-rib cab
 tocino, wife hates pampangas | none; unclear no
-beef, lose the short ribs | none; unclear no
+beef, lose the short ribs | = tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone cab
 chicken, no more of that tyson stuff | none; unclear no
 beef, no brisket no tri tip just strip | ~ strip
 milk, california went bad on us | asks first; ~ pauls
-steaks, dont bother with the strip | none; unclear no
+steaks, dont bother with the strip | ~ ribeye t-bone tomahawk tenderloin
 bacon, hormel need not be on there | none; unclear no
 beef, nix brisket nix ribeye | none; unclear no
 water, but not that hawaii one | none; unclear no
@@ -1824,18 +1824,18 @@ tomahawk pass, ribeye yes | ~ ribeye
 we cant do kraft anymore, any cheese | none; unclear no
 steaks w/o tenderloin w/o strip | ~ ribeye t-bone tomahawk
 water, not the hawaii one | none; unclear no
-no thanks on the brisket, tri tip please | none; can't tell
+no thanks on the brisket, tri tip please | none; for sales
 give me any milk thats not california sunshine | ~ pauls
 hot dogs, no nathans pls, saags ok | ~ saags; also hot dogs
 2 cs ribeye. zero brisket | = ribeye
 scratch the tenderloin, 3 cs strip | = strip
-brisket is a no go, send ribeye | none; can't tell
+brisket is a no go, send ribeye | ~ ribeye
 leave the patties off, just short ribs | ~ short-rib
 everything on last order except tyson | none; for sales
 ice cream but not dreyers brand | none; for sales
-swap brisket for tri-tip | none; can't tell
+swap brisket for tri-tip | ~ tri-tip
 not interested in t-bone, only tomahawk | ~ tomahawk
-ribeye yes brisket no | none; can't tell
+ribeye yes brisket no | ~ ribeye
 dont send tyson, dont send simplot | none; for sales
 I would skip the kraft and get hormel | ~ hormel
 nix the short rib, 2 cs brisket | = brisket
@@ -1898,3 +1898,345 @@ no sugar ice cream | none; can't tell
 nothing after lunch but brisket | none; unclear no
 brisket before lunch, no ribeye | ~ brisket
 milk excluding - Kraft | ~ pauls california-sunshine
+
+# Round 12: a no after the name, second choices, swaps, trims, all but one, and orders that mention what has run out
+Tyson? Pass. How about Hormel? | ~ hormel
+Tyson, no thanks. Hormel please | ~ hormel
+Tyson? Nah. Hormel | = hormel
+Tyson? nope, Hormel instead | ~ hormel
+Tyson? not that one. Kraft | ~ kraft
+Tyson, skip it. Hormel please | ~ hormel
+Tyson we'll pass. Hormel | ~ hormel
+Pauls milk only, no substitutions | ~ pauls
+2 cs Pauls milk and 3 cs Tyson wings. Please don't sub | ~ pauls tyson
+2 cs Pauls milk and 3 cs Tyson wings, no substitutions | ~ pauls tyson
+Pauls milk, exact brand only | ~ pauls
+Pauls milk, don't sub | ~ pauls
+Pauls milk no subs | ~ pauls
+strip loin 0 x 1 | ~ strip; trim
+strip loin 0x1 | ~ strip; trim
+brisket not smoked | = brisket; raw only
+tomahawk not grilled | = tomahawk; raw only
+strip loin not kalbi | ~ strip; without Strip loin, kalbi style
+brisket not on focaccia | ~ brisket; without Brisket on focaccia
+patties not loco moco | ~ patties; without Loco moco
+strip loin, if not tenderloin | ~ strip tenderloin
+ribeye if you have it, if not strip loin | ~ ribeye rib-roast strip tomahawk
+strip loin or if not tenderloin | ~ strip tenderloin
+tenderloin if in stock, if not ribeye | ~ tenderloin ribeye rib-roast tomahawk
+ribeye, otherwise strip loin | ~ ribeye rib-roast strip tomahawk
+if you're out, brisket | ~ brisket
+ribeye, if you're out, strip loin | ~ ribeye rib-roast strip tomahawk
+2 cs brisket if you got it, if not 2 cs tri-tip | ~ brisket tri-tip
+instead of ribeye can I get strip loin | ~ strip
+scratch the tenderloin, make it ribeye | ~ ribeye
+I'm not looking for brisket, I need short rib | ~ short-rib
+any steak besides ribeye | ~ strip t-bone tenderloin
+all brands but kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans
+steaks but no tomahawk | ~ ribeye strip t-bone tenderloin
+brisket without the fat cap | ~ brisket; trim
+brisket, not the flat | ~ brisket; trim
+brisket no point | ~ brisket; trim
+tenderloin no silverskin | ~ tenderloin; trim
+brisket no deckle | ~ brisket; trim
+steak frites | no row; start from the ten
+eggs benedict with tenderloin | ~ tenderloin
+prime rib with au jus | ~ rib-roast
+groceries | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+meat and groceries | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+wholesale | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+cuts | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+cuts and brands | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+tomahok | = tomahawk
+edys ice cream | ~ dreyers
+Customer is allergic to shellfish, need 3 cs brisket | none; can't tell
+do you deliver | none; can help; see office
+no pork - beef and chicken only | none; can't tell
+Pauls milk, dont substitute thanks | ~ pauls
+no Tyson | none; for sales
+no ribeye | none; for sales
+nothing from Kraft | none; for sales
+halal | none; can't tell
+ribeye, or else strip loin | ~ ribeye rib-roast strip tomahawk
+ribeye, failing that brisket | ~ ribeye rib-roast brisket tomahawk
+if no brisket, ribeye | ~ brisket ribeye rib-roast tomahawk
+ribeye, or tri-tip if you can't | ~ ribeye rib-roast tri-tip tomahawk
+tomahawk preferred, ribeye is fine too | ~ tomahawk ribeye rib-roast
+first choice tenderloin, second choice strip loin | ~ tenderloin strip
+tenderloin, backup strip loin | = tenderloin strip
+brisket not braised | = brisket; raw only
+short rib not braised | = short-rib; raw only
+short ribs, not Korean style | none; can't tell
+tri-tip not smoked | = tri-tip; raw only
+tenderloin not grilled | = tenderloin; raw only
+ribeye not grilled | = ribeye rib-roast + tomahawk; raw only
+patties not grilled | = patties; raw only
+rib roast not roasted | = rib-roast; raw only
+t-bone not seared | = t-bone; raw only
+strip loin not grilled please | = strip; raw only
+hi, brisket not smoked | = brisket; raw only
+brisket, not smoked thanks | = brisket; raw only
+unsmoked brisket | = brisket; raw only
+raw tomahawk | ~ tomahawk
+brisket but not barbecued | = brisket; raw only
+brisket, i don't want it smoked | = brisket; raw only
+brisket not the smoked one | = brisket; raw only
+tomahawk, not the grilled one please | = tomahawk; raw only
+tenderloin not oscar | none; unclear no
+ribeye not surf and turf | none; unclear no
+menu | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+our portfolio | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+hotels | none; can help; see supply
+who do you supply | none; can help; see supply
+start with the dish | none; start from the ten
+dishes | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+order | none; start from the ten; can help
+ask us | none; start from the ten
+kitchen | none; start from the ten
+Certified Angus Beef cuts | ~ cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+military | none; can help; see supply
+ribeye or strip loin if you're out | ~ ribeye rib-roast strip tomahawk
+no ribeye or strip loin if you can't get it fresh | none; for sales
+tenderloin, strip loin as a backup | ~ tenderloin strip
+tomahawk first choice, ribeye second choice | ~ tomahawk ribeye rib-roast
+Tyson or Hormel if not available | ~ tyson hormel
+chicken, if not Tyson | none; for sales
+no brisket or else | none; for sales
+or else brisket | ~ brisket
+Need 2 cases brisket and 1 case ribeye, no rush, no invoice needed yet | ~ brisket ribeye rib-roast tomahawk; see office
+Hafa adai, we usually get ribeye from Cost-U-Less but they're out, can we get 4 cases today? | ~ ribeye rib-roast tomahawk
+We have no brisket left in the freezer, send 3 cases asap | ~ brisket
+2 cases CAB tenderloin for Guam hotel, no weekend delivery | ~ tenderloin cab; see office
+86 the brisket, ribeye 2 cs | ~ ribeye
+86 the Tyson, Hormel 2 cs | ~ hormel
+attn Maria, 3 cs brisket | = brisket
+c/o Joe 2 cases ribeye | = ribeye rib-roast + tomahawk
+2 cs choc Hawaii Water | ~ hawaii-water
+choc ice cream dreyers | ~ dreyers
+biba! need 2 cs brisket | ~ brisket
+si yu'os ma'ase, 3 cs tomahawk | ~ tomahawk
+We're out of brisket, send 3 cases | ~ brisket
+we have no more ribeye, need 2 cs | = ribeye rib-roast + tomahawk
+no brisket left, need 3 cs asap | = brisket
+Who do you supply | none; can help; see supply
+who do you supply on Guam | none; can help; on Guam; see supply
+who do you supply in Saipan? | none; can help; on Saipan; see supply
+who do you sell to on guam | none; can help; on Guam; see supply
+do you supply hotels on Guam | none; can help; on Guam; see supply
+which restaurants do you supply in Tumon | none; can help; on Guam; see supply
+All brands except Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+all brands except Tyson and Kraft | ~ cab simplot hereford pauls california-sunshine dreyers hormel hawaii-water pampangas saags nathans
+every brand but Kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans
+any brand other than Simplot | ~ cab hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
+everything except Tyson | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+all your brands, not Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+brands apart from Hormel please | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
+86 brisket, ribeye 2 cs | none; can't tell
+86 brisket | none; can't tell
+86 cases brisket | = brisket
+86 the brisket and the ribeye, tomahawk 2 cs | ~ tomahawk
+attn Maria 3 cs brisket | = brisket
+c/o Joe, 2 cases ribeye | = ribeye rib-roast + tomahawk
+2 cases ribeye c/o Joe | = ribeye rib-roast + tomahawk
+brands besides Hormel | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
+brands but not Hormel | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
+brands other than Hormel and Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hawaii-water pampangas saags nathans
+all brands aside from Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+show me every brand except Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+which brands do you have besides Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+anything except Tyson | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+anything but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
+everything but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
+all cuts except brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+all cuts but ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib
+every cut but the ribeye and brisket | ~ tenderloin patties strip tri-tip t-bone short-rib
+any cut besides brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+There's no brisket left in the walk-in. Can you send 2 cases? | ~ brisket
+we got no more Hawaii Water, please bring 5 cases | ~ hawaii-water
+no more brisket on the shelf need 2 cs | = brisket
+no more brisket, send ribeye 3 cs | ~ ribeye
+No more brisket please | none; for sales
+no more brisket, need 2 cs | none; for sales
+we have no brisket left, send ribeye instead | ~ ribeye
+we have no freezer space, send 2 cases brisket Friday | ~ brisket; no episodes
+no Tyson left in the store, need 4 cases chicken wings | ~ tyson
+we usually get ribeye from Costco but they're out | ~ ribeye
+we get our Tyson from Sysco but they are out of it, can you do 5 cs | asks first; none
+we buy ribeye from Payless and they're out. need 2 cs | ~ ribeye
+we ordered Tyson from you but they're out | ~ tyson
+no Tyson left, send Kraft | ~ kraft
+no brisket left, send steaks | ~ ribeye strip t-bone tomahawk tenderloin
+we have no ribeye left, need tomahawk 2 cs | = ribeye rib-roast tomahawk
+no chicken left in the freezer, need 5 cs | ~ tyson
+we have no pork left, need 5 cs | ~ hormel pampangas
+swap the tenderloin line for tomahawk | ~ tomahawk
+can we switch brisket to short rib | ~ short-rib
+change my ribeye to strip loin please | ~ strip
+change ribeye to 4 cases | asks first; none
+change delivery to Friday, 2 cs ribeye | ~ ribeye rib-roast tomahawk; see office
+we're switching to Kraft | ~ kraft
+substitute tomahawk for tenderloin | ~ tomahawk
+switch from Tyson to Hormel | ~ hormel
+Brisket no. 120 | ~ brisket
+no. 5126 brisket | ~ brisket
+is Kraft a no go? | none; for sales
+is Tyson off the menu | none; unclear no
+which brands are covered | none; start from the ten
+brisket, no | none; for sales
+brisket yes, ribeye no, strip yes | ~ brisket strip
+yes to brisket, no to ribeye | ~ brisket
+yes brisket no ribeye | ~ brisket
+remove brisket, add ribeye 2 cs | ~ ribeye
+2 cs ribeye remove bone | none; unclear no
+lose the bone, ribeye 2 cs | none; unclear no
+scrap metal | none; start from the ten
+chicken wings from anyone who isn't Tyson | none; for sales
+Tyson has been off our list since March, what about Hormel | none; unclear no
+scrap the brisket line, bump ribeye to 4 cases | ~ ribeye
+steaks, just leave the T-bones where they are | asks first; ~ ribeye strip tomahawk tenderloin
+we could live without the patties, send tri-tip | ~ tri-tip
+brisket can sit this one out, 2 cs short rib | ~ short-rib
+ice cream yes, Dreyer's no | none; for sales
+Kraft? hard no. Simplot fries yes | ~ simplot
+wouldn't touch the Saag's, but Nathan's is great | asks first; none
+burgers are covered, still need strip loin | asks first; ~ strip
+got a bad batch of Pauls last month so California Sunshine it is | asks first; none
+ribeye > strip loin, so ribeye | ~ ribeye rib-roast strip tomahawk
+remove brisket from my last request, everything else stands | none; can't tell
+no thank you on the short rib, yes on the tri-tip | ~ tri-tip
+Hormel bacon but lose the spam | none; unclear no
+hot dogs, anything Nathan's doesn't make | none; unclear no
+the boss vetoed T-bone, go tomahawk | asks first; none
+Simplot is a no-go, any other fries? | none; for sales
+we're all set on ribeye, need brisket | ~ brisket
+strike Kraft, add Tyson nuggets | ~ tyson
+brisket's not for us. Tri-tip? | ~ tri-tip
+beef cuts minus anything on a bone | none; unclear no
+never again with the Pampanga's, Hormel instead | ~ hormel
+don't bother with patties, rib roast for 40 | ~ rib-roast
+morning! any chance of 2 cases of ribeye by thursday for the bbq cookoff | ~ ribeye rib-roast tomahawk
+hey its Tony again, same as last week, 3 cs brisket and a case of Nathans | ~ brisket nathans
+hi there, opening a new cafe in Dededo and looking for milk and cheese | ~ pauls california-sunshine kraft; on Guam; see office
+Good afternoon, could someone tell me what sizes the tenderloin comes in? | ~ tenderloin
+yo whats good, need wings for the superbowl party lol | ~ tyson
+Hello, my chef wants to try your tomahawk before we put it on the menu | ~ tomahawk
+quick one: do u guys have short ribs for galbi | ~ short-rib
+sorry to bug you but how much is a case of Simplot fries | asks first; none
+we got a wedding for 200 people on the 14th, thinking prime rib | ~ rib-roast
+can you help me figure out how much brisket for 60 people | ~ brisket
+hi good morning po, may tocino ba kayo | ~ pampangas
+im at the store in Tamuning and out of ice cream, 6 tubs vanilla pls | ~ dreyers; on Guam
+Is the Hawaii Water sold by the pallet? | ~ hawaii-water
+my boss told me to ask about bacon and spam | ~ hormel
+We run a food truck, mostly burgers and hot dogs. What would you suggest? | ~ patties nathans
+Could you quote me 5 cs tri tip, 5 cs strip loin and 10 cs water? | ~ tri-tip strip hawaii-water
+hafa adai! looking for something for kelaguen | no row
+need a steak for saturday night special, not too pricey | ~ ribeye strip t-bone tomahawk tenderloin
+Thanks for the last delivery! Same again but double the ribeye | asks first; none; can help; see office
+do yall got that california milk | ~ california-sunshine
+what do the hotels usually order for steak night | ~ ribeye strip t-bone tomahawk tenderloin
+I'd like to feature a tomahawk for Valentine's Day, 40 covers | ~ tomahawk
+our freezer died, need 4 cases of hot dogs for tomorrows game | ~ nathans
+which one is better for smoking, brisket or tri tip? | ~ brisket tri-tip
+what cut do you use for tinala katne | ~ brisket
+hello, is this where I order Kraft mac and cheese for the school cafeteria | ~ kraft
+Ordering for Saipan: 2 cs patties, 1 cs Tyson nuggets | ~ patties tyson; on Saipan
+can i get the marbled one, ribeye i think its called | asks first; none
+Trying to find a roast for Christmas dinner, party of 12 | ~ rib-roast tenderloin brisket
+new customer here, 1 case each of brisket, ribeye and strip please | ~ brisket ribeye rib-roast strip tomahawk; see supply
+ny strip 12oz | ~ strip
+2 cs tomahawk frenched | ~ tomahawk; trim
+usda choice ribeye | ~ ribeye rib-roast tomahawk
+beef for bulgogi | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+whole beef tenderloin psmo | ~ tenderloin
+burger patties 4:1 | ~ patties
+smash burger beef | ~ patties
+drumsticks 40 lb | ~ tyson
+uht milk | ~ pauls california-sunshine
+vanilla ice cream 3 gal | ~ dreyers
+deli ham sliced | ~ hormel
+longganisa skinless | ~ pampangas
+all beef franks 8:1 | ~ nathans
+parmesan | ~ kraft
+bottled water 16.9 oz | ~ hawaii-water
+beef ribs korean cut | ~ short-rib ribeye rib-roast tomahawk
+steak for fajitas | ~ ribeye strip t-bone tomahawk tenderloin
+prime rib au jus | ~ rib-roast
+roast beef for sandwiches | no row; start from the ten
+filet mignon 8 oz portion | ~ tenderloin
+tyson popcorn chicken | ~ tyson
+pack sizes for ribeye | ~ ribeye rib-roast tomahawk
+price per pound brisket | ~ brisket
+the kids won't eat Saag's, get us Nathan's | none; unclear no
+Kraft cheese? No thank you. Dreyer's vanilla? yes | ~ dreyers
+2 cs ribeye instead of the strip we got last week | ~ ribeye
+tomahawk is overkill, strip loin is fine | asks first; ~ strip
+please take Tyson off, keep the Hormel | asks first; none
+steaks but T-bone is out | ~ ribeye strip tomahawk tenderloin
+chicken, though not from Tyson | none; for sales
+rather not do brisket again, short rib please | none; unclear no
+fries -Simplot | none; unclear no
+everything on your list bar the Spam | none; unclear no
+cut brisket from the order, add patties | asks first; none
+Pauls or nothing | none; unclear no
+no on the Hereford, yes on CAB | ~ cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+we're over ribeye, trying tomahawk | asks first; none
+i said ribeye not rib roast | asks first; none
+negative on tri-tip. brisket 3 cs | none; unclear no
+Dreyers x, Kraft ✓ | none; unclear no
+only take Kraft if there's no Tyson | ~ kraft tyson
+drop the ribeye down to 2 cases | none; can't tell
+minus the short ribs, same order as before | none; for sales
+can do without Hawaii Water this week | none; for sales
+not a fan of Saags, whats your other sausage | none; unclear no
+tenderloin's too pricey, what else | asks first; none
+hold off on brisket til next week, ribeye now | none; unclear no
+beef other than burgers | ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
+heyy do you guys carry tater tots by any chance | ~ simplot
+Good morning! We'd love to get a sample of the short rib if possible | ~ short-rib; see office
+its for my moms birthday, she loves prime rib, how big are they | ~ rib-roast
+hello i own a small store in Yigo and want to sell Hawaii Water | ~ hawaii-water; on Guam
+do you have anything for a fiesta, maybe 300 ppl | none; start from the ten
+need to restock: spam, hot dogs, mac n cheese, ice cream | ~ hormel nathans kraft dreyers
+Whats the best cut for steak and eggs on a brunch menu | ~ ribeye strip t-bone tomahawk tenderloin; also eggs
+hi just following up, did my brisket ship | ~ brisket; see office
+can someone from sales come by and talk about burgers for our bar | ~ patties; see office
+we are switching suppliers and need pricing on milk, cheese and chicken | ~ pauls california-sunshine kraft tyson
+im new to smoking meat, which cut should i start with | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+whats the biggest steak you got | ~ ribeye strip t-bone tomahawk tenderloin
+my chef says the tenderloin last time was perfect, send 2 more cs | asks first; none
+do i need an account to order ribeye | ~ ribeye rib-roast tomahawk; see office
+quick q, tri tip whole or sliced? | ~ tri-tip
+any specials on ribeye this month? | ~ ribeye rib-roast tomahawk
+we'd like to do a kalbi night on Fridays | ~ strip tri-tip short-rib
+hey can u do half ribeye half strip | ~ ribeye rib-roast strip tomahawk
+what comes in the CAB line | ~ cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+is saags the one with the pineapple sausage? | ~ saags
+good evening, school lunch program here, need chicken nuggets and fries for 500 | ~ tyson simplot
+my usual: 4 tomahawk 6 strip | ~ tomahawk strip
+how do I keep brisket moist lol, also need 2 | asks first; none
+hi! do you sell wagyu | no row
+looking for beef for beef stew and potatoes | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot
+do you guys have those thin bone in short ribs | ~ short-rib
+planning a tasting menu, curious about tomahawk | ~ tomahawk
+can you do 10 cs of strip by christmas eve | ~ strip
+send me whatever ice cream flavors you have | ~ dreyers
+anyone there? need a price on patties | ~ patties
+short loin | ~ tenderloin strip
+beef brisket packer | ~ brisket
+chuck short rib | ~ short-rib
+striploin choice | ~ strip
+rib eye boneless | ~ ribeye rib-roast; bones
+tenderloin tails | ~ tenderloin
+beef patties 6 oz | ~ patties
+chicken tenders breaded | ~ tyson
+sliced turkey | no row
+ranch dressing gallon | ~ kraft
+5 gallon water | ~ hawaii-water
+filipino breakfast sausage | ~ saags
+beef hot dogs 6 inch | ~ nathans
+santa maria tri tip | ~ tri-tip
+standing rib roast | = rib-roast
+steak tartare | no row; start from the ten
+meat for kabobs | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+holiday roast | ~ rib-roast tenderloin brisket

@@ -333,6 +333,92 @@ for (const dish of ["finadene", "red rice", "kadon pika", "estufao", "lumpia", "
   if (listed(a).length > 0 || a.start || !a.missing) fail("other dishes", dish, "that it isn't listed here, and nothing else", shows(a));
 }
 
+/* ---------------------------------------------------------------- a "no" after the name, a second choice, a swap */
+const leftOut = [];
+const pairsOf = (list) => list.flatMap((one) => list.filter((two) => two !== one).map((two) => [one, two]));
+const PLAIN = ITEMS.filter((i) => i.id !== "cab");
+/** They want `want` and never see `not`. */
+const wants = (test, query, want, not) => {
+  leftOut.push(query);
+  const a = ask(test, query);
+  if (not && listed(a).includes(not.id)) fail(test, query, `${not.id} left out`, shows(a));
+  // Ribeye, the rib roast and the tomahawk come close to each other.
+  if (want && (!listed(a).includes(want.id) || a.asksFirst)) fail(test, query, `${want.id} listed`, shows(a));
+  return a;
+};
+for (const [one, two] of pairsOf(PLAIN)) {
+  const [a, b] = [one, two].map(called);
+  for (const query of [`${a}? Pass. How about ${b}?`, `${a}, no thanks. ${b} please`, `${a}? nah. ${b}`, `${a}? nope, ${b}`, `${a}, skip it. just ${b}`, `${a}? not that one. ${b} please`, `${a}? hard no. ${b} yes`, `${a} is a no-go, ${b} instead`]) wants("passed on", query, two, one);
+  for (const query of [`instead of ${a} can I get ${b}`, `scratch the ${a}, make it ${b}`, `I'm not looking for ${a}, I need ${b}`, `swap the ${a} for ${b}`, `replace ${a} with ${b}`, `86 the ${a}, ${b} 2 cs`, `scrap the ${a}, add ${b}`, `never again with ${a}, ${b} instead`]) wants("swaps", query, two, one);
+}
+for (const [one, two] of pairsOf(CUTS)) {
+  const [a, b] = [one, two].map(called);
+  for (const query of [`${a}, if not ${b}`, `${a} if you have it, if not ${b}`, `${a} or if not ${b}`, `${a}, otherwise ${b}`, `${a}, if you're out, ${b}`, `${a} or else ${b}`, `${a}, failing that ${b}`]) {
+    const got = wants("second choice", query, two);
+    if (listed(got)[0] !== one.id || got.left.length > 0 || got.out.length > 0) fail("second choice", query, `${one.id} first, and nothing said to be left out`, shows(got));
+  }
+}
+/* "Brisket, not smoked" keeps the cut and drops the dish. */
+for (const cut of CUTS)
+  for (const how of ["not smoked", "not grilled", "not cooked", "but not roasted", "not seasoned", "not marinated"]) {
+    const a = wants("not cooked", `${cut.said} ${how}`, cut);
+    if (!a.bare) fail("not cooked", a.query, "the cut without its dishes or pictures", shows(a));
+  }
+for (const cut of CUTS)
+  for (const trim of ["without the fat cap", "not the flat", "no point", "no silverskin", "no deckle", "0 x 1"]) {
+    const a = wants("trims", `${cut.said}, ${trim}`, cut);
+    if (a.left.length > 0 || a.unsure) fail("trims", a.query, "the cut and nothing left out", shows(a));
+  }
+/* "No substitutions" switches off every other brand and hides nothing they named. */
+for (const { id, short } of BRANDS)
+  if (id !== "cab")
+    for (const food of MADE[id])
+      for (const said of ["only, no substitutions", "no subs please", "please don't sub", "exact brand", "- no swaps", "and don't substitute"]) {
+        const a = wants("no substitutions", `${short} ${food} ${said}`, BRANDS.find((b) => b.id === id));
+        if (listed(a).join() !== id) fail("no substitutions", a.query, `${id} and nothing else`, shows(a));
+      }
+/* "All brands but Kraft" is the other twelve, and so on for every one and every two. */
+const others = (query, all, not) => {
+  leftOut.push(query);
+  const a = ask("all but", query);
+  const want = all.filter((i) => !a.out.includes(i.id)).map((i) => i.id);
+  if (a.asksFirst || not.some((i) => listed(a).includes(i.id)) || !want.every((id) => listed(a).includes(id)) || want.length < all.length - not.length - 2) fail("all but", query, `all but ${not.map((i) => i.id).join(" and ")}`, shows(a));
+};
+for (const one of BRANDS) for (const said of ["all brands but", "all brands except", "every brand except", "any brand but", "brands other than", "brands besides", "show me all your brands except", "everything except"]) others(`${said} ${one.short}`, BRANDS, [one]);
+for (const [one, two] of pairsOf(BRANDS)) for (const said of ["all brands except", "any brand but"]) for (const join of ["and", "or"]) others(`${said} ${one.short} ${join} ${two.short}`, BRANDS, [one, two]);
+const STEAK_CUTS = CUTS.filter((c) => ["ribeye", "strip", "t-bone", "tomahawk", "tenderloin"].includes(c.id));
+for (const one of STEAK_CUTS) for (const said of ["any steak besides", "any steak but", "steaks except", "all steaks other than", "steaks but no"]) others(`${said} ${one.said}`, STEAK_CUTS, [one]);
+for (const one of CUTS) for (const said of ["all cuts except", "any cut besides", "every cut but"]) others(`${said} ${one.said}`, CUTS, [one]);
+/* "X except Y and Z", for every name with every two after it. */
+for (const one of ITEMS)
+  for (const [i, two] of ITEMS.entries())
+    for (const three of ITEMS.slice(i + 1)) {
+      if (one === two || one === three) continue;
+      refused(`${called(one)} except ${called(two)} and ${called(three)}`, [two.id, three.id]);
+    }
+/* The words on our own menu and headlines find something. */
+for (const word of ["meat", "groceries", "meat and groceries", "wholesale", "cuts", "brands", "cuts & brands", "dish", "case", "hotels", "restaurants", "retail grocery stores", "who we supply", "meat minutes", "portfolio", "price", "pack sizes", "availability", "military"]) {
+  const a = ask("our own words", word);
+  if (a.rows.length === 0 && !a.see && !a.helps && !a.start) fail("our own words", word, "somewhere to go", shows(a));
+}
+for (const word of ["who do you supply", "who do you supply on Guam", "who do you supply in Saipan?", "who do you sell to", "which hotels do you supply", "do you supply restaurants on Guam"]) if (ask("our own words", word).see !== "supply") fail("our own words", word, "the page about who we supply", shows(answer(word)));
+/* A kind word never changes what's left out. */
+for (const line of fs.readFileSync(path.resolve(import.meta.dirname, "../find.cases.txt"), "utf8").split("\n")) {
+  const [query] = line.split(" | ");
+  if (query && !line.startsWith("#") && /\b(?:no|not|non|without|w\/o|except|but|besides|skip|leave|hold|instead|pass|nope|nah|never|minus|excluding|avoid|omit|scratch|swap)\b/i.test(query)) leftOut.push(query);
+}
+const polite = leftOut.filter((_, i) => i % 3 === 0 || i > leftOut.length - 900);
+for (const query of new Set(polite)) {
+  const was = answer(query);
+  for (const said of [`${query} please`, `${query} thanks`, `hi ${query}`, `Hi, ${query}, thank you`]) {
+    const got = ask("kind words", said);
+    // Held for the office is always safe, and so is asking first.
+    const leaks = listed(got).filter((id) => was.out.includes(id));
+    if (leaks.length > 0) fail("kind words", said, `${leaks.join(" and ")} left out`, shows(got));
+    else if (listed(got).join() !== listed(was).join()) fail("kind words", said, `the same rows as ${JSON.stringify(query)}: ${listed(was).join(" ")}`, shows(got));
+  }
+}
+
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
 for (const name of names) {
   for (const other of ["eggs", "rice", "oxtail", "paper towels", "xyzzy"]) {
