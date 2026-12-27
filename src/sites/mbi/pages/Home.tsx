@@ -48,7 +48,7 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
         </div>
         <div className="mbi-apron">
           <h2>
-            {showing.name}
+            <span>{showing.name}</span>
             {hour === now && <small> Now on Guam</small>}
           </h2>
           <p className="mbi-apron-how">Pick a name to ask if it’s in.</p>

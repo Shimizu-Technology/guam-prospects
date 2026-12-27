@@ -2,10 +2,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { CASES, CHATTY, NEW_SEARCHES, NO_AGAIN, ROUND_5, ORDERED, ROUND_5_CHATTY, ROUND_6, RULED_OUT, TRICKS, UNLISTED } from "./find.cases.mjs";
+import { CASES, CHATTY, NEW_7, NEW_SEARCHES, NO_7, NO_AGAIN, ROUND_5, ORDERED, ROUND_5_CHATTY, ROUND_6, ROUND_7, RULED_OUT, TRICKS, UNLISTED } from "./find.cases.mjs";
 import { find, orderParts } from "./find.ts";
 import { KINDS } from "./kinds.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
+import { shortKinds } from "./refuse.ts";
+import { safely } from "./safely.ts";
+import { respell } from "./spell.ts";
 import { placeIn, placeOf } from "./places.ts";
 import { has, list } from "./words.ts";
 
@@ -558,10 +561,10 @@ test("what was left out is named only when it was, and nothing else on screen is
 
 /* ---------- round 6 ---------- */
 const rowsOf = (typed) => { const got = find(products, typed); return got.unsure ? "held" : [...got.items, ...got.like].map((p) => `${p.id}:${p.kinds ?? ""}`).sort().join(" "); };
-const MANNERS = ["please", "pls", "thanks", "thank you", "ty", "salamat", "for now", "this time", "today", "on this order", "hi"];
+const MANNERS = ["please", "pls", "thanks", "thank you", "ty", "tnx", "salamat", "for now", "this time", "today", "on this order", "hi"];
 const EACH_NAME = [...new Set([...products.map((p) => p.brand).filter(Boolean), ...products.map((p) => p.is[0])])];
 test("manners before or after a “no” never change the rows", () => {
-  const typed = [...new Set([...RULED_OUT.map(([text]) => text), ...NO_AGAIN.map(([text]) => text), ...ROUND_6.map(([text]) => text), ...EACH_NAME.flatMap((a, i) => [`no ${a}`, `no ${a} or ${EACH_NAME[(i * 7 + 3) % EACH_NAME.length]}`, `${EACH_NAME[(i * 5 + 11) % EACH_NAME.length]}, no ${a} or ${EACH_NAME[(i * 7 + 3) % EACH_NAME.length]}`])])];
+  const typed = [...new Set([...RULED_OUT.map(([text]) => text), ...NO_AGAIN.map(([text]) => text), ...ROUND_6.map(([text]) => text), ...NO_7.map(([text]) => text), ...ROUND_7.flatMap(([text, out]) => (out ? [text] : [])), ...EACH_NAME.flatMap((a, i) => [`no ${a}`, `no ${a} or ${EACH_NAME[(i * 7 + 3) % EACH_NAME.length]}`, `${EACH_NAME[(i * 5 + 11) % EACH_NAME.length]}, no ${a} or ${EACH_NAME[(i * 7 + 3) % EACH_NAME.length]}`])])];
   const changed = typed.flatMap((text, i) => {
     const plain = rowsOf(text);
     return [0, 1, 2, 3].map((n) => MANNERS[(i + n * 3) % MANNERS.length]).flatMap((word, n) => (n % 2 ? [`${text} ${word}`, `${text}, ${word}`] : [`${word} ${text}`, `${text} ${word}`])).filter((polite) => rowsOf(polite) !== plain);
@@ -647,4 +650,107 @@ test("a brand stays with its own part of an order", () => {
   const both = find(products, "What's the price of ube ice cream and do you deliver to Saipan?");
   assert.equal(both.service, "delivery");
   assert.ok(both.items.some((p) => p.id === "magnolia-gold-label-ube-ice-cream"));
+});
+
+/* ---------- round 7 ---------- */
+const rowsFor = (typed) => {
+  const got = find(products, typed);
+  return { ...got, rows: [...got.items, ...got.like].map(said).join("\n") };
+};
+test("round 7: every search in the three reports, and 85 fresh ones", () => {
+  const wrong = [];
+  for (const [typed, out, wanted] of [...ROUND_7, ...NO_7.map(([typed, out]) => [typed, out, null]), ...NEW_7.map(([typed, wanted]) => [typed, null, wanted])]) {
+    const { rows, unsure } = rowsFor(typed);
+    if ((out && out.test(rows)) || (wanted && (unsure || !wanted.test(rows)))) wrong.push(`${typed} → ${rows.replaceAll("\n", ", ")}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+test("what was left out is named in full, as printed", () => {
+  for (const [typed, left] of [["Ube ice cream except rocky road and langka", ["Rocky Road", "Langka"]], ["ube ice cream, no rocky road", ["Rocky Road"]], ["UHT milk except low fat", ["Low fat"]], ["ketchup asap or no deal", []]]) assert.deepEqual(find(products, typed).left, left, typed);
+});
+test("no pair of flavors they turn down stays on any row, in every row that has flavors", () => {
+  const leaks = [];
+  const unnamed = [];
+  let tried = 0;
+  for (const p of products.filter((one) => one.kinds)) {
+    const names = shortKinds(p);
+    for (const [i, a] of names.entries()) for (const [k, b] of names.entries()) if (i !== k) for (const no of ["except", "no", "without", "but not", "minus", "hold"]) for (const join of [" and ", " or ", ", ", "/"]) {
+      const typed = `${p.brand} ${p.name} ${no} ${a}${join}${b}`;
+      const got = find(products, typed);
+      const rows = [...got.items, ...got.like];
+      tried += 1;
+      // The rows behind "Show what we matched" are these same rows.
+      if (rows.some((row) => (row.kinds ?? []).some((kind, x) => [a, b].includes(shortKinds(row)[x]) || kind === p.kinds[i] || kind === p.kinds[k]))) leaks.push(typed);
+      if (rows.some((row) => row.id === p.id) && ![a, b].every((name) => got.left.includes(name))) unnamed.push(`${typed}: ${got.left}`);
+    }
+  }
+  console.log(`${tried} pairs of flavors, ${leaks.length} shown`);
+  assert.ok(tried > 6000);
+  assert.deepEqual([leaks, unnamed], [[], []]);
+});
+// Every list of words in the kit's own reader.
+const KIT_WORDS = [...new Set([...fs.readFileSync(new URL("../../kit/plain.ts", import.meta.url), "utf8").matchAll(/"((?:[a-z'’-]+ ){6,}[a-z'’-]*)"/g)].flatMap((all) => all[1].split(" ")).filter((word) => /^[a-z]{3,}$/.test(word)))];
+test(`none of the kit's ${KIT_WORDS.length} everyday words is read as a brand or a flavor`, () => {
+  assert.ok(KIT_WORDS.length > 2500);
+  // Misspelled on purpose in the kit's lists, or short for the thing itself.
+  const SLIPS = new Set("choco chocolatey sause souce chedder mozarella mozerella parmesean potatoe".split(" "));
+  const bare = (text) => text.toLowerCase().normalize("NFKD").replace(/\p{M}|['’]/gu, "");
+  const turned = [];
+  for (const word of KIT_WORDS) {
+    if (SLIPS.has(word)) continue;
+    const fixed = bare(respell(products, `need ${word} today`));
+    if (fixed !== `need ${word} today` && !fixed.includes(word.replace(/s$/, ""))) turned.push(`${word}: ${fixed}`);
+    for (const name of find(products, `ketchup, no ${word}`).left) if (!bare(name).includes(word.replace(/e?s$/, ""))) turned.push(`no ${word}: left out ${name}`);
+  }
+  assert.deepEqual(turned, []);
+});
+test("a question joined to a question joined to a question never breaks the search", () => {
+  const start = ["can you tell me if", "do you know if", "let me know if", "i was wondering if", "just checking if", "any idea if", "not sure if", "wondering whether", "is it true that", "tell me whether", "may i know if", "pls advise if", "my boss wants to know if", "sorry, but", "is there any chance", "what happens if", "why is it that", "hafa adai, is it ok if", "before i drive over,", "quick question,"];
+  const join = ["or if", "and if", "if not", "whether", "do you know if", "can you tell me if", "or whether"];
+  const clause = ["the bakery department is open on Sundays", "you are open", "we can pick up butter", "you deliver to Saipan", "you have ketchup in stock", "no Doritos are left"];
+  for (const [i, open] of start.entries()) for (const [j, by] of join.entries()) for (const [a, one] of clause.entries()) {
+    const two = clause[(a + 1 + ((i + j) % (clause.length - 1))) % clause.length];
+    const three = clause[(a + i + j) % clause.length];
+    for (const typed of [`${open} ${one} ${by} ${two}?`, `${open} ${one} ${by} ${two} ${join[(i + j) % join.length]} ${three}`]) assert.equal(find(products, typed).text, typed);
+  }
+});
+test("if the search ever breaks, their words stay and they can ask", () => {
+  const { error } = console;
+  console.error = () => {};
+  try {
+    const typed = "2 cs ketchup, no Doritos";
+    const got = safely(() => {
+      throw new RangeError("Maximum call stack size exceeded");
+    })(products, typed);
+    assert.deepEqual({ text: got.text, rows: got.items.length + got.like.length, refused: got.refused, left: got.left }, { text: typed, rows: 0, refused: false, left: [] });
+  } finally {
+    console.error = error;
+  }
+});
+test("every heading on the list can be left out, and takes its whole section with it", () => {
+  const wrong = [];
+  for (const { name, groups } of KINDS) for (const [heading, under] of [[name, groups], ...groups.map((group) => [group, [group]])]) for (const typed of [`everything except ${heading}`, `everything but ${heading}`, `everything except ${heading.toLowerCase()} please`, `everything, no ${heading.toLowerCase()}`]) {
+    const { items, like } = find(products, typed);
+    const shown = [...items, ...like];
+    if (shown.length < 30 || shown.some((p) => under.includes(p.group))) wrong.push(`${typed}: ${shown.length}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+test("one word that can only be one thing we list is that thing", () => {
+  for (const [typed, count] of [["Magnolia", 1], ["small carton", 3], ["unsalted macadamias", 1]]) {
+    const { items, like } = find(products, typed);
+    assert.deepEqual([items.length, like.length], [count, 0], typed);
+  }
+});
+test("“Also in your question” names each thing once, by its own name", () => {
+  for (const [typed, named] of [
+    ["ketchup, trays of eggs for our hotel by Friday, trays of eggs", ["trays of eggs"]],
+    ["ketchup x3, laundry zorp x1, forks yeet", ["laundry zorp x1", "forks yeet"]],
+    ["coffee, milk, sugar and cups", ["sugar", "cups"]],
+    ["need Similac, stores are all out", []],
+  ]) assert.deepEqual(find(products, typed).missing, named, typed);
+});
+test("“still have ketchup?” asks us, “we still have ketchup” doesn't want more", () => {
+  for (const typed of ["still have ketchup?", "hello, still have ketchup? need 3 cs", "you still carry ketchup?"]) assert.match(rowsFor(typed).rows, /ketchup/i, typed);
+  for (const typed of ["we still have ketchup", "we still have ketchup, need butter"]) assert.doesNotMatch(rowsFor(typed).rows, /ketchup/i, typed);
 });

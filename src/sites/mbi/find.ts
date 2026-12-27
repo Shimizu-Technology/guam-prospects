@@ -596,10 +596,13 @@ const NO_SALT = /\b(?:no|without|w\/o|minus|not) (?:added |any )?salt(?:ed)?\b/g
 const NEVER_MINE = /\b(?:never|did ?n[o’']?t|have ?n[o’']?t|had ?n[o’']?t) (?:even |ever |actually )?(?:order|ask|request|buy|bought|receiv|get|got|want)/i;
 
 /** Reads a tidied copy: manners off, the usual misspellings put right. What the buyer typed is what's kept, shown and sent. */
+/** "Still have ketchup?" asks us. "We still have ketchup" doesn't want more. */
+const STILL = /(^|[,.;:!?\n]\s*)(?:(?:do )?(?:you|u|y['’]?all) )?still (?:have|got|carry|sell)\b(?=[^.;!\n]*\?)/gi;
+
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
-  const typed = withoutManners(text).replace(/\bpeanut but$/i, "$&ter");
+  const typed = withoutManners(text).replace(/\bpeanut but$/i, "$&ter").replace(STILL, "$1do you have").replace(/\bmini[- ]?bars?(?!\p{L})/giu, "rooms").replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please");
   const said = respell(products, typed);
   const salted = said.replace(NO_SALT, "unsalted");
   const plainer = salted === said || MEDICAL.test(said) ? undefined : reading(products, salted);
@@ -706,9 +709,13 @@ function tidy(found: Found): Found {
     const name = part.replace(FOR_WHOM, " ").replace(/\s+/g, " ").replace(/^[\s\p{P}]+|[\s,.;:!?–—-]+$/gu, "");
     const key = list(name.replace(AMOUNT, " ").replace(SIZE, " ")).filter((w) => !SMALL.has(w) && !/^(?:\d+|x\d+|tray|dozen|bag|box|pack|sack|bottle|jar|carton)$/.test(w)).join(" ");
     // "Hotel" and "delivery" are about the order.
+    // "Stores are all out" is talk: a whole sentence, and nothing in it to buy.
+    if (/\b(?:is|are|was|were)\b/i.test(name) && !key.split(" ").some((w) => FOODS.has(w) || OTHER.has(w))) continue;
     if (!key || onlyOrder(name) || !/\p{L}/u.test(name.replace(ORDER, " ").replace(CHATTER, " "))) continue;
     if (!named.has(key)) named.set(key, name);
   }
+  // "Sugar and cups": cups to buy, not the cups something comes in.
+  if (found.items.length + found.like.length > 0 && /(?:,|&|\n|\band)\s*cups\s*(?:$|[,.\n&]|and\b)/i.test(found.text) && !named.has("cup")) named.set("cup", "cups");
   return { ...found, ...unsalted, missing: [...named.values()] };
 }
 
@@ -894,6 +901,7 @@ const CONTAINER = /^(?:party|hot|fresh|spring|ice|pan|can|box|bag|white|dark|jar
 /** Every heading on the list, and each half of one: "Canned", "Dishes and surfaces", "treats". */
 const HEADINGS = new Map<string, string[]>();
 for (const { name, groups } of KINDS) for (const [heading, under] of [[name, groups], ...groups.map((group) => [group, [group]])] as [string, string[]][]) HEADINGS.set(list(heading).join(" "), under);
+for (const cold of ["cold drinks", "cold beverages"]) HEADINGS.set(list(cold).join(" "), ["Juice", "Cold tea and water"]);
 const AND = new Set([...KINDS.flatMap(({ name, groups }) => [name, ...groups])].filter((name) => / and /.test(name)).map((name) => list(name).join(" ")));
 const HALVES = new Map<string, string[]>();
 for (const group of KINDS.flatMap(({ groups }) => groups)) for (const half of [...group.split(" and "), ...(group.endsWith("frozen treats") ? ["treats"] : [])]) HALVES.set(list(half).join(" "), [...(HALVES.get(list(half).join(" ")) ?? []), group]);
@@ -910,6 +918,8 @@ function look(products: readonly Product[], text: string, ending = true): Found 
   const like = under(HALVES.get(said));
   // The window calls them butter sheets for croissants.
   if (/^(?:frozen )?croissant(?: dough| pastry)?$/.test(said)) like.push(...products.filter((p) => p.is.includes("croissant butter")));
+  // Ours come in a canister, and it's still oatmeal.
+  if (/^(?:oat|oatmeal|cereal|porridge) cup$/.test(said)) like.push(...products.filter((p) => p.is.includes("oatmeal")));
   return like.length > 0 ? { ...got, like, known: false } : got;
 }
 function lookFor(products: readonly Product[], text: string, ending: boolean): Found {

@@ -65,5 +65,16 @@ export function slips(a: string, b: string): number {
   return last[b.length] ?? 0;
 }
 
+/** The kit forgives a slip of the finger, so "kethcup" reads as fine. It only asks us about a word it doesn't have as it's spelled. */
+function spelledRight(word: string): boolean {
+  let asked = false;
+  const unsure = unsureWords(`${word} item`, (one) => {
+    if (one === word) asked = true;
+    return one === "item";
+  });
+  return !asked && unsure.length === 0;
+}
 /** A word the kit reads as ordinary English, spelled right. It's never a slip for a brand or a flavor. */
-export const everyday = (word: string) => unsureWords(`${word} item`, (one) => one === "item").length === 0;
+/** Other makers a letter or two from ours: Ferrero and Glucerna. */
+const NEAR_OURS = new Set(["guerrero", "lucerne"]);
+export const everyday = (word: string) => NEAR_OURS.has(word) || spelledRight(word) || spelledRight(word.replace(/e?s$/, ""));
