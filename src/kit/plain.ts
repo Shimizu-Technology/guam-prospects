@@ -361,7 +361,10 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   });
   const late = putOff(text ?? all.join(" , "));
   const putLater = (part: string) => late.some((put) => part.toLowerCase().replace(/^\W+/, "").startsWith(put));
+  // "rice + milk - carrot cake": cut at the plus, "milk - carrot cake" no longer looks like a no.
+  const dashed = /\S ?\+ ?\S/.test(text ?? all.join(" + ")) && saysNo(text ?? all.join(" + "));
   const clear = (part: string) => {
+    if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
     const typed = wordsOf(part).join(" ");
     if (have && part.includes(have.trim())) return false;
     // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
