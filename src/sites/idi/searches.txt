@@ -1554,3 +1554,24 @@ no need to send a quote for croissants |  |  | can’t tell
 croissants, no price needed for now | *croissants | *croissant doughs |
 no quote for friday, 3 cs bagels | *bagels |  |
 switch vendors with bread and buns | *buns |  |
+croissants 16/20, no 12 x 1 lb |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+croissants 16/20, no 12 × 1 lb |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+croissants, no 12 lb | *croissants | *croissant doughs |
+muffins, no 12 x 1 lb | *muffins | *batters |
+muffin batter, no 2 x 10 lb |  | *muffins |
+bagels no 24 packs |  |  | can’t tell
+everything exc. croissants |  |  | can’t tell
+all muffins ex. blueberry | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+any bagels accept blueberry | Plain bagel; Everything bagel |  |
+croissants exc the almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+Bagels xcept blueberry | Plain bagel; Everything bagel |  |
+Croissants, changed my mind. Muffins only | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate muffin; Banana nut muffin; Blueberry muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter | asks first
+Croissants, changed my mind. Muffins only | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate muffin; Banana nut muffin; Blueberry muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter | asks first
+croissants, changed my mind |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough | asks first
+changed my mind about the croissants, send muffins | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Chocolate muffin; Banana nut muffin; Blueberry muffin | Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter | asks first
+changed my mind, need muffins | *muffins | *batters |
+3 cs bagels, scratch that, 3 cs scones |  |  | can’t tell
+bagels. On second thought, scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  | asks first
+2 cases danish, correction: 3 cases danish |  | Apple danish; Bear claw danish | asks first
+bagels, actually scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone | asks first
+on second thought no bagels, just scones | *scones |  | asks first

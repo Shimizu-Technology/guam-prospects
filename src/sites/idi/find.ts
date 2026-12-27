@@ -1,4 +1,4 @@
-import { dietRequest, FOODS as KIT_FOODS, saysNo } from "../../kit/diet";
+import { dietRequest, FOODS as KIT_FOODS, saysNo, spellNo } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { BREADS, type Bread, type SheetId } from "./data";
@@ -668,8 +668,14 @@ const CUT = /(\d ?(?:["”″]|in\b|inch(?:es)?\b)) ?, ?(\d+ ?cut\b)/gi;
 
 /** The whole search. When a sentence isn't a plain one, it says so instead of guessing, and the page lists nothing until they ask. */
 export function find(typed: string): Found {
-  const read = typed.replace(CUT, "$1 $2");
-  return { ...lastCheck(read, search(read.replace(SENTENCE, "; ").replace(NO_ENDS, "$1; "))), typed };
+  // The kit takes "ex. hot" for "extra hot".
+  const low = typed.toLowerCase().replace(/\bex\.? (?=hot ?dog)/g, "except ");
+  const fixed = spellNo(low);
+  // "All ex. croissants": the kit's own spelling of "except", before that full stop can end a sentence.
+  const read = (fixed === typed.toLowerCase() ? typed : fixed).replace(CUT, "$1 $2");
+  const found = lastCheck(read, search(read.replace(SENTENCE, "; ").replace(NO_ENDS, "$1; ")));
+  // Whatever was tidied for reading, the question that opens is what they typed.
+  return { ...found, typed, offer: found.offer && { ...found.offer, typed } };
 }
 
 const CLAUSE = /[,;.!?\n]+(?!\d)|\b(?:but|though|although|however|instead|just|only|and)\b/i;
@@ -741,6 +747,9 @@ const SENTENCE = /(?<=[a-z]{2}["')]?|\d)(?<!\b(?:oz|lbs?|cs|ct|pkgs?|ea|doz|dz|p
 /** "Bagels no blueberry. Croissants" is no blueberry, not no blueberry croissants. */
 const NO_ENDS = /(\b(?:no|not|without|w\/o)\s+[^.!?;\n]*[a-z]{3})[.!]+\s+(?=[a-z])/gi;
 
+/** "Croissants, changed my mind. Muffins only": what came first may be off again. */
+const CHANGED = /[a-z].*\b(?:changed? (?:my|our|his|her|their) minds?|second thoughts?|scratch that|correction)\b|[a-z], actually (?!\d|make\b|can\b|need\b)[a-z]/is;
+
 function search(typed: string): Found {
   const found = match(typed);
   const rows = found.matches.length + found.closest.length > 0 || found.sheet !== undefined || found.both === true;
@@ -749,6 +758,7 @@ function search(typed: string): Found {
   const left = (whole.bans.length > 0 ? chunks(typed).map((c) => parse(c).left) : [whole.left]).join(" ; ");
   const words = strange(/\?\s*$/.test(typed) ? `${left} ?` : left);
   if (/(?!\p{Script=Latin})\p{L}/u.test(typed.replace(ASKS_JA, ""))) words.push("");
+  if (CHANGED.test(typed)) words.push("");
   if (words.length === 0) return found;
   if (!rows) return { ...found, other: undefined };
   // The start of the last word is enough for the list, and it isn't a strange word until it's finished.

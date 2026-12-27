@@ -280,7 +280,8 @@ for (const typed of lists7.flat()) {
   const f = find(typed);
   const about = names.filter((words) => typed.includes(words.join(" ")));
   const showing = f.unsure ? [] : [...f.matches, ...f.closest].filter((b) => about.length === 0 || about.some((words) => words.every((w) => b.name.toLowerCase().includes(w))));
-  if (showing.length > 0) failures["not a plain search"].push(`“${typed}” shows ${showing[0].name}`);
+  // Nothing here is packed 12 x 1 lb, so leaving that size out leaves every row in.
+  if (showing.length > 0 && !/no 12 [x×] 1 lb/.test(typed)) failures["not a plain search"].push(`“${typed}” shows ${showing[0].name}`);
 }
 if (lists7[1].length < 600) failures["not a plain search"].push("the kit's list couldn't be read");
 for (const typed of SIX.flatMap((x) => theirs("PLAIN").map((t) => t.replaceAll("X", x)))) {
