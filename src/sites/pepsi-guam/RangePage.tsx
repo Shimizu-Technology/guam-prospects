@@ -314,7 +314,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   // On a phone the keyboard takes half the screen, so the box and its filters go to the top and leave the rest to the results.
   const raise = () => {
     if (window.innerWidth >= 900 || !list.current) return;
-    const top = window.scrollY + list.current.getBoundingClientRect().top - covers(form.current);
+    const top = Math.ceil(window.scrollY + list.current.getBoundingClientRect().top - covers(form.current));
     if (window.scrollY < top) window.scrollTo({ top, behavior: "instant" });
   };
   // Some browsers pull the page back down with each letter typed, as if the box had never moved up.
