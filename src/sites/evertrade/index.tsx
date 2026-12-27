@@ -115,7 +115,7 @@ export default function Evertrade() {
         </Routes>
       </AskContext.Provider>
       {subject?.pick && (
-        <div hidden={picked !== null}>
+        <div hidden={picked !== null} inert={picked !== null}>
           <PickSheet key={round} subject={subject} onPick={pick} onClose={closeList} />
         </div>
       )}

@@ -885,9 +885,8 @@
       & .cue {
         margin-bottom: 5px;
       }
-      /* The list's own top line would run behind the cups, and every row keeps to the width beside them. */
+      /* The list's own top line would run behind the cups, so the first row carries it. */
       & .rows {
-        display: flow-root;
         border-top: 0;
       }
       & .row:first-child {
@@ -900,6 +899,12 @@
           & > * {
             display: block;
           }
+        }
+        & .row-size {
+          font-size: 1.125rem;
+        }
+        & .row-code > span {
+          white-space: nowrap;
         }
       }
       & .row-size {
@@ -924,9 +929,15 @@
     & .answer-lids {
       clear: both;
     }
-    /* Only a clear cup that's alone at its rim has its row beside the drawing. Two or more, or two codes to a size, take the full width under it. */
-    & .stack:is([data-kind="paper"], :has(.cup-mark + .cup-mark)) + .answer-lists .answer-cups .rows {
+    /* Beside a tall drawing there's room for the first row. The rest take the full width under it, as all of them do under a short one. */
+    & .stack[data-tall] + .answer-lists .answer-cups .row:nth-child(2),
+    & .stack:not([data-tall]) + .answer-lists .answer-cups .rows {
       clear: both;
+    }
+    @media (max-width: 359px) {
+      & .stack:has(.cup-mark + .cup-mark) + .answer-lists .answer-cups .rows {
+        clear: both;
+      }
     }
     & .cup-mark > :is(path, text) {
       display: none;
@@ -1618,8 +1629,11 @@
     & .flat-well {
       fill: var(--brick-deep);
       fill-opacity: 0.55;
-      stroke: rgb(255 255 255 / 0.5);
+      stroke: rgb(255 255 255 / 0.32);
       stroke-width: 1px;
+    }
+    & .flat-dot {
+      fill: var(--white);
     }
     & .flat-label {
       font-weight: 750;

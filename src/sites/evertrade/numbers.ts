@@ -42,7 +42,7 @@ const FRACTION: Record<string, number> = { "½": 1 / 2, "⅓": 1 / 3, "⅔": 2 /
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const PLAIN = "\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?(?:[ -][1-8]\\/[2-9]\\d?(?!\\d))?(?:\\s?[½⅓⅔¼¾⅙⅑⅜⅞⅛])?|\\.\\d+|[½⅓⅔¼¾⅙⅑⅜⅞⅛]";
 const VALUE = `(?:[1-8]\\/[2-9](?!\\d)|${PLAIN}|(?:one|two|three|four|five|six|single|double|triple)(?=[\\s-]+(?:comp|compartment|section|division|divider)s?\\b)|(?:half|third|quarter|sixth|ninth)\\b)`;
-const UNIT = "(?:fl\\.? ?)?(?:oz|ounces?|gal(?:lon)?s?|mm|millimet(?:er|re)s?|inch(?:es)?|in(?![a-z]|\\s+(?:stock|a|the|white|black|red|green|blue)\\b)|[\"″”“]|''|lbs?|pounds?|ft|feet|foot|mic(?:ron)?s?|mils?|ply|compartments?|compts?|comps?|sections?|divisions?|dividers?|count|ct|pcs?|pieces?|packs?|pk|sheets?|rolls?(?=\\s*(?:$|[,;.!)\\n]|(?:per|a|please)\\b))|(?:per|\\/|a) ?(?:case|cs|box|bx|pack)|deep)(?![a-z])";
+const UNIT = "(?:fl\\.? ?)?(?:oz|ounces?|gal(?:lon)?s?|mm|millimet(?:er|re)s?|inch(?:es)?|in(?![a-z]|\\s+(?:stock|a|the|white|black|red|green|blue)\\b)|[\"″”“]|''|lbs?|pounds?|ft|feet|foot|mic(?:ron)?s?|mils?|ply|compartments?|compts?|comps?|c(?!s|\\w)|sections?|divisions?|dividers?|count|ct|pcs?|pieces?|packs?|pk|sheets?|rolls?(?=\\s*(?:$|[,;.!)\\n]|(?:per|a|please)\\b))|(?:per|\\/|a) ?(?:case|cs|box|bx|pack)|deep)(?![a-z])";
 const ONE = new RegExp(`^\\s*(#\\s?)?(${VALUE})(?:\\s*(?:x|×|by)\\s*(${VALUE})(?:\\s*["″”]?\\s*(?:x|×|by)\\s*(${VALUE}))?|\\s*(?:${UNIT})?\\s*(?:-|–|—|to|thru|through)\\s*(${VALUE}))?(?!\\d)(?:\\s*-?\\s*(${UNIT}))?`, "i");
 /** "No 2 cases" and "not 5 pm" are about how many and when. */
 const NOT_A_SIZE = /^\s*-?\s*(?:cases?|cs|cartons?|ctns?|dozens?|doz|dz|boxes|bags?|rolls?|sleeves?|bundles?|tubes?|people|guests?|pax|persons?|days?|weeks?|hours?|minutes?|[ap]\.?m\b|%|\$|-?[a-z]*\d|:\d|\w*-\d)/i;
@@ -59,7 +59,7 @@ const amount = (text: string): number => {
 const unitOf = (typed: string | undefined): Unit | undefined => {
   if (!typed) return undefined;
   const word = typed.toLowerCase().replace(/^fl\.? ?/, "");
-  return /^o/.test(word) ? "oz" : /^gal/.test(word) ? "gal" : /^(?:mm|millimet)/.test(word) ? "mm" : /^mic/.test(word) ? "mic" : /^mil/.test(word) ? "mil" : /^(?:in|["″”“']|deep)/.test(word) ? "in" : /^(?:lb|pound)/.test(word) ? "lb" : /^f/.test(word) ? "ft" : /^ply/.test(word) ? "ply" : /^(?:comp|sec|div)/.test(word) ? "compartment" : "count";
+  return /^o/.test(word) ? "oz" : /^gal/.test(word) ? "gal" : /^(?:mm|millimet)/.test(word) ? "mm" : /^mic/.test(word) ? "mic" : /^mil/.test(word) ? "mil" : /^(?:in|["″”“']|deep)/.test(word) ? "in" : /^(?:lb|pound)/.test(word) ? "lb" : /^f/.test(word) ? "ft" : /^ply/.test(word) ? "ply" : /^(?:comp|sec|div|c$)/.test(word) ? "compartment" : "count";
 };
 
 interface Spec {

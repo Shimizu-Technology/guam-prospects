@@ -104,6 +104,8 @@ function canon(text: string): string {
     .replace(/(?<!wet[- ])\bnaps\b/g, "napkins")
     .replace(/\bmicro-?wav(?:e|able|eable)(?:[- ]safe)?\b/g, "microwavable")
     .replace(/\b(dishwasher|oven|freezer|food)[- ](safe|grade|proof)\b/g, "$1$2")
+    // "9x9 3c" the way Evertrade's own KE-BHC99-3C is written. "3 cs" is three cases.
+    .replace(/(?<![\w./-])([1-9])(?:c|comps?|compts?)\b/g, "$1 compartment")
     .replace(/\bcompartments?\b|\bcompts?\b|\bcomps?\b/g, "compartment")
     .replace(/\bheavy[- ]duty\b/g, "heavyduty")
     // A paper-wrapped straw isn't a paper straw.
@@ -553,7 +555,7 @@ const stripTimes = (text: string) => (CODES.has(flat(text)) ? text : amountsIn(t
 /** Up to three codes on the list that a mistyped one was likely meant to be: a letter wrong, missing, extra or swapped. */
 function nearCodes(typed: string, alone = true): Item[] {
   const letters = /[a-z]/.test(typed);
-  if (typed.length < 4 || (!letters && !alone) || /^\d+(?:x\d+)+$|^\d{1,3}(?:ct|pc|pcs|pk|comp|compartment|count|case|cases|cs|oz|in|th|st|nd|rd|pack|ply|inch|cup|cups|pan|deep|dz|day|week|am|pm)$/.test(typed)) return [];
+  if (typed.length < 4 || (!letters && !alone) || /^\d+(?:x\d+)+$|^\d{1,3}(?:ct|pc|pcs|pk|c|comp|compartment|count|case|cases|cs|oz|in|th|st|nd|rd|pack|ply|inch|cup|cups|pan|deep|dz|day|week|am|pm)$/.test(typed)) return [];
   if (ENTRIES.some((entry) => entry.codes.some((code) => code.startsWith(typed) || code.startsWith(`c${typed}`)))) return [];
   const limit = typed.length < 6 ? 1.2 : 2;
   const far = (code: string) => (Math.abs(code.length - typed.length) > 2 || !/\d/.test(code) ? 9 : Math.min(slips(typed, code), slips(`c${typed}`, code)));
@@ -1268,7 +1270,7 @@ function runsApart(cut: Cut): Cut[] {
   const ends = (at: number) => heads[at - 1]!.code || (heads[at - 1]!.kind && (heads[at - 1]!.many || /^\d/.test(bare[at]!)));
   /** "Lids for 16 oz" and "large black" wait for the name they belong to. */
   const open = (from: number, to: number) => {
-    if (!heads[to - 1]!.amount && !/\d/.test(bare[to - 1]!) && !DESCRIBING.has(heads[to - 1]!.one) && !/^(?:oz|in|inch|gal|mm|size|comps?|compts?|compartments?)$/.test(bare[to - 1]!)) return false;
+    if (!heads[to - 1]!.amount && !/\d/.test(bare[to - 1]!) && !DESCRIBING.has(heads[to - 1]!.one) && !/^(?:oz|in|inch|gal|mm|size|c|comps?|compts?|compartments?)$/.test(bare[to - 1]!)) return false;
     if (heads[to - 1]!.ends) return false;
     // "9x9 bagasse" is whole as it stands.
     if (bare.slice(from, to).some((_, i) => boxed(from + i)) && bare.slice(from, to).some((word) => /^(?:bagasse|foam|styrofoam)$/.test(word)) && reads(piece(from, to)).fits && !(to < words.length && !boxed(to) && !(to + 1 < words.length && glued(to + 1)) && reads(piece(from, to + 1)).fits)) return false;
@@ -1777,7 +1779,7 @@ function ruledOut(text: string): Ruled {
     const rest = `${left.slice(0, hit.index)} ${left.slice(end)}`.toLowerCase().split(/[^a-z0-9]+/).map(single);
     // Once something else is asked for, a thing named after a "no" is never one more thing they want. "12 oz paper, not foam, cups" is still about cups.
     const clause = /[^\n,;&+]*$/.exec(left.slice(0, hit.index))![0].toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
-    const elseAsked = (words: string[]) => words.some((word) => KIND.test(word)) && (clause.some((word) => KIND.test(word)) || !clause.some((word) => /\d/.test(word) || DESCRIBING.has(word)));
+    const elseAsked = (words: string[]) => words.some(namesOne) && (clause.some(namesOne) || !clause.some((word) => /\d/.test(word) || DESCRIBING.has(word)));
     const others = elseAsked(rest);
     let next = /^[ \t-]+([a-z][a-z'-]*)/i.exec(left.slice(end));
     // "No wooden handle" is one refusal, and the handle isn't something they want.
@@ -1806,6 +1808,18 @@ function ruledOut(text: string): Ruled {
       from = one.from + one.typed.length;
     }
     blank(from, end);
+  }
+  // "16 oz cups, no white 16 oz cups": the same thing said again after a "no" is what the "no" is about, not one more to find.
+  for (const one of outs) {
+    if (one.shape) continue;
+    const again = /^[ \t-]+[^,;.!?\n]*?(?=\s*(?:$|[,;.!?\n]))/.exec(left.slice(one.to))?.[0] ?? "";
+    const said = again.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
+    const before = left.slice(0, one.from).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
+    const noun = said.find(namesOne);
+    if (!noun || said.length > 8 || !said.every((word) => before.some((other) => sameKind(word, other)))) continue;
+    blank(one.to, one.to + again.length);
+    one.of ??= noun;
+    one.to += again.length;
   }
   return { text: left, outs, elsewhere, unsure: unsure || stillNo(left) };
 }
@@ -1952,7 +1966,7 @@ function unsureIn(text: string): string[] {
   said = said.replace(LEFT_OVER, "$1");
   if (FIT.test(said) || /^\s*(?:can|could|will|would|do|does|which|what|is|are)\b|\?/i.test(said)) said = said.replace(WITH_WHAT, " ");
   const coded = pairsOut(said.replace(/([a-z])['’]s\b/gi, "$1s").replace(/^[ \t]*[-*•–]+[ \t]*/gm, ""))
-    .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|"|″)$/i.test(all) ? " itemcode " : all))
+    .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|c|"|″)$/i.test(all) ? " itemcode " : all))
     .replace(TURNED, " itemcode ")
     .replace(/\b([a-z]{3,})z\b/gi, (all, word: string) => (KIND.test(word.toLowerCase()) || LID_WORD.test(word.toLowerCase()) ? `${word}s` : all))
     .replace(/[a-z]{19,}/gi, "zqx")
@@ -2065,7 +2079,7 @@ function oddOnes(typed: string): { text: string; also: string[] } | undefined {
   return also.length && also.length < cuts.length ? { text, also } : undefined;
 }
 /** Shaped like a code, and on no line of the list: "libbey 5139 pint". */
-const NEVER_CODES = /^(?:po|apt|unit|rm|room|bldg|suite|ste|lot|covid|route|rt|hwy)-?\d|^\d+(?:st|nd|rd|th|ct|pcs?|pk|packs?|counts?|cases?|cs|oz|in|inch|mm|cm|ml|gal|lbs?|ft|mic|mil|ply|qt|comp\w*|x\d.*|am|pm|k|yr|hrs?|min|people|pax|sheets?|rolls?|dz|doz|deep|cup)$/i;
+const NEVER_CODES = /^(?:po|apt|unit|rm|room|bldg|suite|ste|lot|covid|route|rt|hwy)-?\d|^\d+(?:st|nd|rd|th|ct|pcs?|pk|packs?|counts?|cases?|cs|oz|in|inch|mm|cm|ml|gal|lbs?|ft|mic|mil|ply|qt|c|comp\w*|x\d.*|am|pm|k|yr|hrs?|min|people|pax|sheets?|rolls?|dz|doz|deep|cup)$/i;
 const ALL_NUMBERS = new Set(ITEMS.flatMap((one) => `${one.title} ${one.size ?? ""} ${one.pack ?? ""} ${one.detail ?? ""} ${(one.codes ?? []).flat().join(" ")}`.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+/g) ?? []));
 function notOnList(typed: string): string[] {
   const out: string[] = [];
@@ -2255,6 +2269,8 @@ function asked(typed: string): string {
   let text = typed.replace(WHO_NEEDS, (all, who: string) => (who.toLowerCase().split(/[^a-z]+/).some((word) => word.length > 2 && VOCABULARY.has(single(word))) ? all : "need".padEnd(all.length)));
   text = TALK.reduce((all, talk) => all.replace(talk, blank), text);
   text = ASKING.reduce((all, [ask, plain]) => all.replace(ask, (hit) => plain.padEnd(hit.length)), text);
+  // "9x9-3C" is a box with three compartments.
+  text = text.replace(/(\d+ ?[x×] ?\d+)-(?=[1-9]-?c(?:omp)?\b)/gi, "$1 ");
   text = text.replace(NONE_LEFT, (all, no: string, what: string) => `${blank(no)} ${what}`.padEnd(all.length));
   return /[a-z]{3}/i.test(text.replace(MORE_OF_IT, "")) ? text.replace(MORE_OF_IT, blank) : text;
 }

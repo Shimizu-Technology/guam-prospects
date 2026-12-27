@@ -197,7 +197,9 @@ function Box({ w, h, state, parts, wall }: Flat & { state: State; parts: 1 | 3; 
   if (state === "inside") {
     // A mark stops short of the wall between compartments.
     const arm = Math.min(1.1, w - wall);
-    const turn = Math.min(0.3, arm * 0.6);
+    // Right beside the wall there's no room for two lines, so the corner itself is marked.
+    if (arm < 0.5) return <circle className="flat-dot" cx={w} cy={-h} r="0.09" />;
+    const turn = 0.3;
     return <path className="flat-corner" d={`M${n(w - arm)} ${-h}H${n(w - turn)}Q${w} ${-h} ${w} ${n(-h + turn)}V${n(-h + arm)}`} />;
   }
   const cell = (x: number, y: number, cw: number, ch: number) => <rect key={`${x}${y}`} className="flat-well" x={x} y={y} width={cw} height={ch} rx="0.42" />;
@@ -233,7 +235,7 @@ export function BoxNest({ value, onChange, parts }: { value: string; onChange: (
       up={9.6}
       every={1}
       labelAt={(s, line) => (s.key === value ? line * 1.5 + 0.3 : line * (tight(s) ? 0.8 : 1.5))}
-      labelIn={(s, state) => (state === "chosen" ? 0.7 : state === "inside" && tight(s) ? -0.52 : undefined)}
+      labelIn={(s, state) => (state === "chosen" ? 0.7 : state === "inside" && tight(s) ? -0.58 : undefined)}
       draw={(s, state) => <Box {...s} state={state} parts={parts} wall={wall} />}
       label={`Takeout boxes from one corner, 5, 6, 7, 8 and 9 inches. ${value} is drawn open, with ${parts === 3 ? "three compartments" : "one compartment"}`}
     />

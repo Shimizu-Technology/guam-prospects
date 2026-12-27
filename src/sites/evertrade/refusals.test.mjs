@@ -24,7 +24,8 @@ const byId = new Map(items.map((one) => [one.id, one]));
 const text = (one) => `${one.title} ${one.size ?? ""} ${one.detail ?? ""}`.toLowerCase();
 const codes = (one) => (one.codes ?? []).map(([, each]) => each);
 const wraps = /\b(?:paper|poly|cello|plastic)[- ]wrap(?:ped)?\b/g;
-const made = (one) => text(one).replace(wraps, "");
+/** What a lid says about plastic is about the cup under it. */
+const made = (one) => (one.group === "lids" ? one.title.toLowerCase().replace(/ for .*/, "") : text(one)).replace(wraps, "");
 
 /* ---------- What each word covers, read by hand off the 398 names ---------- */
 const NOUNS = {
@@ -37,7 +38,7 @@ const SAYS_MATERIAL = /foam|plastic|\bpaper\b|wood|bamboo|coconut stick|steel|al
 const COLORS = ["black", "white", "red", "blue", "green", "yellow", "clear", "brown"];
 const SAYS_COLOR = /\b(?:black|white|red|blue|green|yellow|tan|beige|brown|clear|gr[ae]y|pink|purple|orange|amber|gold|silver|natural|kraft|colou?r(?:s|ed)?|cream|smoke)\b/;
 const BRANDS = { karat: /karat/, cambro: /cambro|camwear/, prestige: /prestige/, dart: /dart/, alegacy: /alegacy/, "el dorado": /el dorado/, "3m": /\b3m\b/ };
-const SAYS_BRAND = /karat|cambro|camwear|prestige|dart|alegacy|el dorado|\b3m\b|scotch|spring grove|convermex|western|safeguard|wetnap|eagleware/;
+const SAYS_BRAND = /karat|cambro|camwear|prestige|dart|alegacy|el dorado|\b3m|scotch|spring grove|convermex|western|safeguard|wetnap|eagleware/;
 const SIZES = { "12 oz": 12, "16 oz": 16, "8 oz": 8 };
 
 const GROUPS = ["cups", "lids", "napkins", "gloves", "straws", "trash bags", "tongs", "containers", "knives", "glasses", "plates", "bowls", "forks", "spoons", "silverware", "flatware", "cutting boards", "pans", "foil", "bags", "boxes", "clamshells", "brushes", "sponges", "tumblers", "pitchers", "mugs", "toothpicks", "stirrers", "dishers", "thermometers", "towels", "tissue", "film wrap", "aprons", "16 oz cups", "98mm lids", "9x9 boxes", "16 oz cups and lids"];
@@ -83,6 +84,8 @@ const only = process.argv[2] ? GROUPS.slice(Number(process.argv[2]), Number(proc
 
 // Several codes to one line: a color or brand that belongs to one code is dropped with that code, so the line can stay.
 const some = (one) => codes(one).length > 1 || / or |assorted|, .*,/.test(text(one));
+/** Portion cups are filed under Plastic Cups. So are some lids, but a lid's own words never say. */
+const filed = (one) => one.group !== "lids" && (one.tags ?? []).includes("plastic");
 const flat = (one) => one.group === "flatware";
 for (const group of only) {
   const self = (hold) => items.filter((one) => hold.test(text(one)));
@@ -94,7 +97,7 @@ for (const group of only) {
     if (!/napkin|fork/.test(noun)) check(ways(group, plural(noun))[3], holds);
   }
   for (const [word, hold] of Object.entries(MATERIALS)) {
-    const holds = (one) => (hold.test(made(one)) && !some(one)) || (word === "plastic" && (one.tags ?? []).includes("plastic")) || (word === "steel" && flat(one));
+    const holds = (one) => (hold.test(made(one)) && !some(one)) || (word === "plastic" && filed(one)) || (word === "steel" && flat(one));
     const says = (one) => /foam$/.test(word) || (one.group !== "lids" && (SAYS_MATERIAL.test(made(one)) || /^(?:glass|flatware)$/.test(one.group) || (one.tags ?? []).some((tag) => /foam|plastic/.test(tag))));
     for (const query of ways(group, word)) check(query, holds, says);
   }
@@ -105,7 +108,7 @@ for (const group of only) {
   }
   for (const [word, hold] of Object.entries(BRANDS)) {
     const holds = (one) => hold.test(text(one)) && !some(one);
-    const says = (one) => SAYS_BRAND.test(text(one)) || codes(one).some((each) => SAYS_BRAND.test(each.toLowerCase())) || (one.codes ?? []).some(([label]) => SAYS_BRAND.test(label.toLowerCase()));
+    const says = (one) => one.group === "glass" || SAYS_BRAND.test(text(one)) || codes(one).some((each) => SAYS_BRAND.test(each.toLowerCase())) || (one.codes ?? []).some(([label]) => SAYS_BRAND.test(label.toLowerCase()));
     for (const query of ways(group, word)) check(query, holds, says);
   }
   for (const [word, oz] of Object.entries(SIZES)) {
@@ -116,7 +119,7 @@ for (const group of only) {
   // Two things after one "no", joined every way.
   for (const [a, b] of [["foam", "plastic"], ["paper", "foam"], ["black", "white"], ["red", "blue"], ["latex", "vinyl"]]) {
     const hold = (word) => MATERIALS[word] ?? new RegExp(`\\b${word}\\b`);
-    const holds = (one) => [a, b].some((word) => hold(word).test(made(one)) || (word === "plastic" && (one.tags ?? []).includes("plastic"))) && !some(one);
+    const holds = (one) => [a, b].some((word) => hold(word).test(made(one)) || (word === "plastic" && filed(one))) && !some(one);
     for (const query of [`${group} no ${a} or ${b}`, `${group} no ${b} or ${a}`, `${group} no ${a}/${b}`, `${group} no ${a} and ${b}`, `${group} no ${a}, no ${b}`]) check(query, holds);
   }
 }

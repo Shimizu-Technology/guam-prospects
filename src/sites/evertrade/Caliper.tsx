@@ -133,6 +133,7 @@ export function CupStack({ rim, chosen, onChoose }: { rim: Rim; chosen: number |
       viewBox={`-7 0 ${rim.mm + 14} ${tallest + 3}`}
       style={{ width: `calc(var(--mm) * ${rim.mm + 14})`, height: `calc(var(--mm) * ${tallest + 3})` }}
       data-kind={rim.kind}
+      data-tall={tallest > 130 ? "" : undefined}
       role="img"
       aria-label={`${rim.cups.map((c) => c.size).join(", ")} drawn from the side at the same ${rim.mm} millimeter rim`}
     >
