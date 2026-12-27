@@ -38,11 +38,7 @@ function Entry({ id, size, name, codes, note, subject }: { id: number; size?: st
 
 const pack = (id: number) => <span className="pack">{packOf(item(id)) || "Ask about the case pack"}</span>;
 
-const cupEntry = (id: number, question?: string) => {
-  const it = item(id);
-  return <Entry key={id} id={id} size={it.size} name={it.title} codes={[[codeOf(id)]]} note={pack(id)} subject={{ ...subjectOf(it), ...(question && { question }) }} />;
-};
-/** How many a lid comes by, then what it fits. The wall print keeps only the fit. */
+/** How many it comes by, then what the list says about its fit. The wall print keeps only the fit. */
 const lidNote = (id: number, fit?: string) => (
   <>
     {pack(id)}
@@ -56,6 +52,10 @@ const lidNote = (id: number, fit?: string) => (
     )}
   </>
 );
+const cupEntry = (id: number, question?: string) => {
+  const it = item(id);
+  return <Entry key={id} id={id} size={it.size} name={it.title} codes={[[codeOf(id)]]} note={lidNote(id, LID_NOTE[id])} subject={{ ...subjectOf(it), ...(question && { question }) }} />;
+};
 const lidEntry = (id: number, note?: string) => {
   const it = item(id);
   return <Entry key={id} id={id} name={it.title} codes={[[codeOf(id)]]} note={lidNote(id, note)} subject={subjectOf(it)} />;

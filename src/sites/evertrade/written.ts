@@ -45,7 +45,7 @@ export interface Spelling {
 
 /** "KE BHC99", "2 cs GN103 BM" and "24 BCT cotton": a code said with spaces is one code. */
 export function codesJoined(text: string, { coded, printed }: Spelling, words: Words): string {
-  const all = [...text.matchAll(/[\w/-]+/g)];
+  const all = [...text.matchAll(/\w[\w/-]*/g)];
   let out = "";
   let from = 0;
   for (let i = 0; i < all.length; i += 1) {

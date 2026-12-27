@@ -2869,6 +2869,7 @@ export function heading(answer: Answer, where: string): string {
     const { cups } = answer.chart;
     if (!cups.length) return "Containers sold with their lids.";
     if (cups.some((cup) => cup.unsaid) && cups.every((cup) => !cup.lids.length)) return "The list doesn't say this about their lids. Ask Evertrade.";
+    if (cups.every((cup) => !cup.lids.length && !cup.ask?.length)) return cups.some((cup) => cup.wants) ? "No lid like that is listed for these. Ask Evertrade." : `No lid is listed for ${cups.length === 1 ? "this" : "these"}. Ask Evertrade.`;
     const open = cups.filter((cup) => cup.open && cup.lids.length).length;
     // Never called a match when the list only gives the same ounces.
     return !open ? "Each cup, with the lids listed for it." : open < cups.length ? "Each cup, with its lids. Where the list doesn't confirm the fit, it says so." : cups.every((cup) => cup.mm) ? "The lid's listing gives no rim size. Ask Evertrade to be sure." : "The list doesn't confirm a lid here. Ask Evertrade before you order.";

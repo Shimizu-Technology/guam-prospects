@@ -492,7 +492,7 @@ for (const a of RIM_SIZES) for (const b of RIM_SIZES) if (a !== b) for (const qu
 // The home page draws the same pairs.
 for (const rim of RIMS) for (const cup of rim.cups) for (const lid of rim.lids) for (const id of cup.ids) if (covers(lid, cup) !== LISTED.get(id).includes(lid.id)) wrong.push(`home: ${codeOf(lid.id)} with ${codeOf(id)}`);
 for (const lid of RIMS.flatMap((rim) => rim.lids)) if (codeOf(lid.id) === "C-KDL96-PP" && /8–16/.test(`${fitNote(lid, RIMS.find((rim) => rim.mm === 96))}`)) wrong.push("C-KDL96-PP says 8–16 oz");
-if (ASK_WHICH.length !== 4 || NO_LID.length !== 6 || Object.keys(LID_NOTE).length !== 5 || listedFor({ from: 8, to: 8 }) !== "8 oz") wrong.push("the chart's other parts changed");
+if (ASK_WHICH.length !== 4 || NO_LID.length !== 6 || Object.keys(LID_NOTE).length !== 6 || listedFor({ from: 8, to: 8 }) !== "8 oz") wrong.push("the chart's other parts changed");
 if (!/^Does /.test(fitQuestion(194, cupNamed([399, 400], "paper cup"), false))) wrong.push("the home page's question");
 
 /* ---------- 8b. Whole orders ---------- */

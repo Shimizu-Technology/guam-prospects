@@ -297,6 +297,7 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
           {one.pack && <span>{packOf(one)}</span>}
         </p>
         {cup.ids.some((id) => versionOf(id) === "generic") && <p className="cup-note">{GENERIC}</p>}
+        {noteOf(one).startsWith("Listed two ways") && <p className="cup-note">{noteOf(one)}</p>}
         <button type="button" className="row-ask" onClick={() => ask(about)} aria-label={`Ask about ${name}`}>
           Ask
         </button>
