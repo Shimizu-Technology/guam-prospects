@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "need the following asap: rice, nori"
+  /\b(?:the )?following(?: (?:items?|products?|things|stuff|list|order))?(?: asap| please| pls)?(?= ?:)|\b(?:need|want|order|get|send(?: (?:me|us))?|quote(?: (?:me|us))?|price|looking for|like) the following\b(?! (?:gone|out|off|removed|cut|taken|left|cancel\w*))/g,
   // "we lost our supplier", "lost my old list", "enough to cover the weekend", "we burn through napkins", "like crazy", "been crazy busy"
   /\blost (?:our|my|the) (?:\w+ ){0,2}(?:supplier|vendor|distributor|list|order form|catalog|price list|sheet|email|number|contact|rep)\b(?! (?:because|over|due))|\benough (?=(?:\w+ ){1,4}to cover (?:the|this|a|our|my|next) (?!cost|budget|bill|price|debt))|\bto cover (?=(?:the|this|a|our|my|next) (?:\w+ ){0,2}(?:weekend|week|month|holidays?|event|party|wedding|banquet|fiesta|rush|shift|season|crowd|function)\b)|\b(?:we|i|they|guests|customers|kids) (?:really |just |always )?(?:burn|go|blow|tear) through (?!(?:\w+ )?(?:budget|money|funds)\b)(?=[^.,;!?]+)|\blike crazy\b|\bspare ?ribs?\b|\b(?:no (?:rush|hurry|worries|problem)|not (?:urgent|a rush|in a (?:rush|hurry)))[ ,.;-]*but (?=(?:how|do|can|could|would|when|what|whats|where|need|we need|i need|id like|wed like|please|pls|send)\b)|^but (?=(?:how (?:much|many|soon|long|big)|(?:can|could|would) (?:you|we|i|u)|when can|we need|i need)\b)|\b(?:(?:its|it has|been|has been|have been|weve been|were|we are) )+(?:so |super |really )?crazy(?: busy)?\b/g,
   // "it's been great working with you", "nice doing business with you", "we never ordered sake before, want to try 2 cases"
@@ -262,7 +264,7 @@ function wordsOf(part: string, ranOut = false): string[] {
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
   const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
-  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
+  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
 }
 
