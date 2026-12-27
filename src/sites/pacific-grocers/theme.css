@@ -2136,7 +2136,7 @@
       min-height: 52px;
     }
     & .pg-shelf {
-      --above: 1.5;
+      --above: -0.7;
     }
     & .pg-tag {
       padding: 10px 14px 8px;
@@ -2174,7 +2174,7 @@
   }
   @media (max-width: 359px) and (max-height: 640px) {
     & .pg-shelf {
-      --above: -5.5;
+      --above: -7.7;
     }
   }
   @media (min-width: 700px) and (max-width: 899px) {

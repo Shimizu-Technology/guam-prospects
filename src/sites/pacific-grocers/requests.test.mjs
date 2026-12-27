@@ -1553,3 +1553,17 @@ test("another sixty searches and 25 ways to say no", () => {
   for (const [typed, ids] of FINDS_11) { const answer = answerTo(typed, true); assert.deepEqual(("items" in answer ? answer.items : []).map(({ id }) => id).sort(), ids.split(" ").filter(Boolean).map((id) => ID[id]).sort(), typed); }
   for (const [typed, ids] of TURNS_AWAY_11) for (const rested of [false, true]) for (const id of ids.split(" ")) assert.ok(!shownFor(typed, rested).includes(ID[id]), `${typed}: ${id}`);
 });
+
+test("a “no” in brackets ends with them: the rest is shown or we ask, and nothing they named is lost", () => {
+  const wrong = [];
+  const only = Object.entries(CALLED).filter(([, [a]]) => shownFor(a).length === 1);
+  assert.ok(only.length > 6, `${only.length} names`);
+  for (const [x, [a]] of only) for (const [y, [b]] of only) for (const [z, [c]] of only) {
+    if (new Set([x, y, z]).size < 3) continue;
+    for (const typed of [`${a} (no ${b}) and ${c}`, `${a} (not ${b}), ${c} please`, `2 cases ${a} (except ${b}) or ${c}`]) {
+      const got = shownFor(typed);
+      if (got.includes(ID[y]) || (got.length > 0 && !(got.includes(ID[x]) && got.includes(ID[z])))) wrong.push(`${typed}: ${got}`);
+    }
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});

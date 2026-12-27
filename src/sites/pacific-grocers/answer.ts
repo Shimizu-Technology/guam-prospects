@@ -365,13 +365,20 @@ function tokensOf(line: string): Token[] {
   // "no chicken, only original", "anything but treet": what they rule out isn't what they're looking for.
   // "not sure if you have treet" and "no. 10 can" rule nothing out.
   let refusing = false;
+  // "Treet (not premium) and beef stew": a "no" said in brackets ends with them.
+  let closes = Infinity;
   const out = ruledOut(line);
   const empty = new Set([...line.matchAll(RUN_OUT)].map((found) => found.index));
   for (const [i, token] of tokens.entries()) {
+    if (token.start >= closes) [refusing, closes] = [false, Infinity];
     if (out.some(({ thing: [from, to] }) => token.start >= from && token.end <= to)) token.refused = true;
     const [word = ""] = token.words;
     const but = word === "but" && /^(?:any|every)(?:thing)?$|^all$/.test(tokens[i - 1]?.words[0] ?? "");
-    if (but || (NEGATIONS.has(word) && !token.typed.endsWith(".") && !empty.has(token.start))) refusing = true;
+    if (but || (NEGATIONS.has(word) && !token.typed.endsWith(".") && !empty.has(token.start))) {
+      refusing = true;
+      const end = line.lastIndexOf("(", token.start) > line.lastIndexOf(")", token.start) ? line.indexOf(")", token.start) : -1;
+      closes = end < 0 ? Infinity : end;
+    }
     else if (crossed(tokens, i)) refusing = true;
     // "Arizona, no 20s": the number on one of our packages, with the ounces left off.
     else if (refusing && !token.amount && bareSize(token.typed)) Object.assign(token, { role: "amount", words: [], refused: true, amount: bareSize(token.typed) });
@@ -851,7 +858,9 @@ function guessFor(typed: string, rested: boolean): Answer {
   if ((diet && diet.kind !== "contents") || asksClaim(typed) || tokens.some(refusedFood)) return { kind: "question", said: named.length > 0 && !asksClaim(typed) && (!diet || (diet.kind === "avoid" && diet.foods.every(isOurs))) && !/allerg|alerg|intoleran/i.test(typed) ? LEAVE_OUT : CANT_TELL, aside: !wants };
   // "Armour, no 5.5 oz": we never print what those cans weigh, so any of them could be it.
   const unweighed = tokens.some((t) => t.refused && t.amount?.kind === "size" && !PUBLISHED_ITEMS.some((item) => packedAs(item, t))) && named.some((run) => run.items.some((item) => !/oz/.test(item.unitShown)));
-  if ((unread || unweighed) && named.length > 0) return { kind: "question", said: LEAVE_OUT, aside: !wants };
+  // "Treet, no 6 or 12 pack": we'd have to know every way it's packed.
+  const severalPacks = tokens.filter((t) => t.refused && t.amount).length > 1 && tokens.some((t) => t.refused && t.amount?.kind === "pack" && !PUBLISHED_ITEMS.some((item) => packedAs(item, t)));
+  if ((unread || unweighed || severalPacks) && named.length > 0) return { kind: "question", said: LEAVE_OUT, aside: !wants };
   const inside = insideOf(typed) ?? natureOf(typed, tokens);
   const unprinted = diet !== null || asksContents(typed) || inside !== null;
   // "Does it contain peanuts" is about one item. It's never answered with four, or with the food itself.
