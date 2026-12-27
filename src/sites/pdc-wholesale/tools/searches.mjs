@@ -191,6 +191,27 @@ export const KEPT = [
   ["Håfa adai! Can I get 40 lb dole bananas, 2 cases romaine and one box limes", /Dole/, { also: null, lines: ["40 lb dole bananas", "2 cases romaine", "one box limes"] }], ["hey do you have 40 lb dole bananas and 50 lb diamond g rice", /Dole/, { also: null }],
   ...["do you deliver to dededo on saturday?", "is delivery free", "can i open an account"].map((typed) => [typed, "topic"]),
   ...["what do you sell", "what do you have", "menu", "everything", "full list", "what flavors do you have"].map((typed) => [typed, /Apple Fuji/, { browse: true }]),
+  // Everything after a "no", in every group on the page
+  ["shrimp no 16/20, 21/25 or 13/15", /Shrimp/, { never: /16\/20|21\/25|13\/15/ }], ["fruit except apples, bananas, mango", /./, { never: /Apple|Banana|Mango/ }], ["dairy, no 30 dozen, 1 L or 64 oz", /./, { never: /30 dozen|1 L\b|64 oz/ }],
+  ["can I please get some chicken wings, no pork, and some garlic", undefined, { lines: ["can I please get some chicken wings", "garlic"], without: ["pork"] }],
+  ["chocolate not dark", /./, { never: /Dark/ }], ["chocolate except dark", /./, { never: /Dark/ }], ["tim tam not dark", /Tim Tam/, { never: /Dark/ }], ["turkey no dark", undefined, { never: /Tails/ }],
+  ["hold off on romaine til next week. iceberg only", /Iceberg/, { never: /Romaine/ }], ["chicken no legs", /Chicken/, { never: /Drumstick|Leg/ }], ["apples not green", /Apple/, { never: /Granny|Green/ }], ["candy my kids can't do gummies", /./, { never: /Gumm|Sour Patch/ }], ["cookies ex tim tam", /Arnott/, { never: /Tim Tam/ }],
+  ["lettuce (- romaine)", /Lettuce/, { never: /Romaine/ }], ["mints no peppermint", /mint/i, { never: /Peppermint/ }],
+  // Mixed flavors, and anything that doesn't say which
+  ["ice cream no vanilla", /./, { never: /Vanilla|Neapolitan|Cookies/ }], ["ice cream except vanilla and strawberry", /./, { never: /Vanilla|Neapolitan|Strawberry/ }], ["ice cream no strawberry", "unsure", { first: /./, never: /Neapolitan|Strawberry|Rainbow/ }], ["candy except cherry", /./, { never: /Skittles|Cherry|Wild|Tropical/ }], ["skittles no cherry", "unsure"], ["ice cream no chocolate", "unsure"],
+  // Orders with a no about this time only, manners and condition
+  ["2 cs romaine, 1 cs iceberg, no red leaf this time", undefined, { lines: ["2 cs romaine", "1 cs iceberg"], without: ["red leaf"] }], ["eggs, large, 5 cases, no xl please", /Large Eggs/, { never: /XL/ }],
+  ["2 cs romaine, 1 cs iceberg, 3 cs eggs, 10 lb ribeye, no garlic this week", "unsure", { first: /./, lines: ["2 cs romaine", "1 cs iceberg", "3 cs eggs", "10 lb ribeye"], without: ["garlic"] }], ["romaine, no brown edges", /Romaine/], ["romaine, no wilted leaves", /Romaine/], ["ribeye, not freezer burned", /Ribeye/], ["bananas, no bruises", /Banana/],
+  // Every line shown or named
+  ["Hafa adai, need 3 cases eggs, 2 bags 50lb Calrose rice, and 1 case garlic", undefined, { lines: ["need 3 cases eggs", "2 bags 50lb Calrose rice", "1 case garlic"] }],
+  ["Just checking if you have Tim Tams, Nutella, and King's Hawaiian rolls", undefined, { lines: ["checking if you have Tim Tams", "Nutella", "King's Hawaiian rolls"] }],
+  ["Snickers, M&M's, Skittles, Orion Turtle Chips, and PRIME", undefined, { lines: ["Snickers", "M&M's", "Skittles", "Orion Turtle Chips", "PRIME"] }], ["2 cases pork butt pancit cut\n1 bag 50lb rice\n3 cases eggs", undefined, { lines: ["2 cases pork butt pancit cut", "1 bag 50lb rice", "3 cases eggs"] }],
+  ["2 cs romaine, 3 cs eggs, 2 cs OKF frobnitz", undefined, { lines: ["2 cs romaine", "3 cs eggs"], also: /OKF frobnitz/ }], ["2 cs lemon 1 cs lime 10 lb ginger and a cs of mint", undefined, { lines: ["2 cs lemon", "1 cs lime", "10 lb ginger", "a cs of mint"] }],
+  ["4 cases C2O coconut water, 2 cases OKF aloe, and Mentos", undefined, { lines: ["4 cases C2O coconut water", "2 cases OKF aloe", "Mentos"] }], ["OKF aloe", { why: "close", near: /OKF/ }], ["live maine lobster", { why: "close", near: /Lobster/ }],
+  ["what are your prices", "topic"], ["what is your pricing", "topic"], ["how much is a case", "topic"], ["how much is a case of eggs", /Eggs/], ["poultry no chicken", "unsure", { first: /Duck|Turkey/, never: /Chicken|Lamb|Wing|Fryer/ }], ["pork butt, hold the fat", /Pork Butt/, { over: true }],
+  ["2 cs eggs. sorry romaine", "doubt"], ["romaine? not today, 2 cs eggs", "doubt"], ["what beef u got", /Beef/], ["filet mignon", { why: "close", near: /Tenderloin/ }],
+  // One letter dropped, doubled or swapped
+  ["rasberries", /Raspberry/], ["whip cream", /Whipping Cream/], ["whipped cream", { why: "confirm", near: /Whipping Cream/ }], ["onoins", /Onion/], ["mandarine oranges", /Mandarin/], ["frozen veg mix", /Mixed Vegetables/], ["prok", /Pork/], ["mago", /Mango/], ["chilli", /Pepper/],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */

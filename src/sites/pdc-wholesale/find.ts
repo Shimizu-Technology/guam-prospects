@@ -312,6 +312,7 @@ function lastLook(items: Item[], query: string, found: Found): Found {
   const clean = (one: Found): Found => ({
     ...one,
     foods,
+    without: one.without?.map((said) => plural(query, said)),
     list: keep(one.list),
     near: groups(one.near),
     lines: one.lines?.map((line) => ({ ...line, list: keep(line.list), near: groups(line.near) })).filter(some),
@@ -423,6 +424,8 @@ function leftOut(items: Item[], no: RuledOut, typed: string): string[] {
   // In an order of several lines, "no garlic" is about the whole order.
   return no.out.filter(({ is }) => all.lines || there.some(is)).map(({ said }) => asPrinted(items, said.replace(/\bkingsize\b/, "king size").replace(/\bxl\b/, "XL")));
 }
+/** "No apples" was read as "apple": it's named the way they said it. */
+const plural = (typed: string, said: string) => (new RegExp(`\\b${said.replace(/[^\w\s]/g, "\\$&")}s\\b`, "i").test(typed) ? `${said}s` : said);
 /** Brands keep their capitals: "We left out Dole by name." */
 const asPrinted = (items: Item[], said: string) => brandsOf(items).find((brand) => brand.toLowerCase() === said.toLowerCase()) ?? said;
 
@@ -476,7 +479,9 @@ function accounted(items: Item[], query: string, typed: string, found: Found): F
   if (pieces.length < 2 || !some(found)) return found;
   const shown = new Set([found, ...(found.lines ?? [])].flatMap(({ list, near }) => [...list, ...near.flatMap((group) => group.list)]));
   const also = [...(found.also ?? [])];
-  for (const piece of pieces) {
+  for (const whole of pieces) {
+    // What's left of it once the lines on the page are off it
+    const piece = (found.lines ?? []).reduce((left, { said }) => left.replace(said, " "), whole).replace(/^[\s:,.-]+|[\s:,-]+$/g, "");
     const request = readRequest(piece);
     const words = folded(request.words).split(" ").filter((word) => word && !FILLER.test(word));
     if (request.topic || words.length === 0 || !(isThing(items, request.words) || isBrand(items, request.words))) continue;
@@ -515,7 +520,7 @@ const ASKS = /\?|\b(?:do|does|can|could|is|are|will|when|where|how|what|who|fees
 /** "Hi, need" in front of "3 cases romaine" */
 const ONLY_ASKING = /^\s*(?:(?:hi|hello|hey|i|we|need|want|please|pls|get|order|can|may|send|us|me|also|buy|give|just)\b[\s!.]*)+$/i;
 
-const TALK = "i|we|my|our|ours|you|your|u|ur|yall|it|its|it's|is|are|am|was|were|be|been|this|that|they|them|their|us|me|he|she|him|her|who|what|when|how|here|there|thanks|thank|thx|salamat|si|yu|us|maase|sorry|hope|let|know|call|text|email|see|talk|please|pls|asap|yes|yeah|no|not|ok|okay|sure|hold|holding|leave|ring|wait|bring|come|coming|came|running|run|substitute|substitutions?|swaps?|receipt|signature|going|gonna|doing|having|making|opening|cooking|feeding|checking|asking|wondering|whatever|party|wedding|fiesta";
+const TALK = "set|aside|thru|through|thats|i|we|my|our|ours|you|your|u|ur|yall|it|its|it's|is|are|am|was|were|be|been|this|that|they|them|their|us|me|he|she|him|her|who|what|when|how|here|there|thanks|thank|thx|salamat|si|yu|us|maase|sorry|hope|let|know|call|text|email|see|talk|please|pls|asap|yes|yeah|no|not|ok|okay|sure|hold|holding|leave|ring|wait|bring|come|coming|came|running|run|substitute|substitutions?|swaps?|receipt|signature|going|gonna|doing|having|making|opening|cooking|feeding|checking|asking|wondering|whatever|party|wedding|fiesta";
 /** What's left of a line once hello, who's asking, how many, where and when are off it, if that could be something to buy. */
 function goodsIn(part: string): string | undefined {
   // "Our dishwasher quit so we're behind" is news, not a line of the order.
@@ -551,7 +556,7 @@ function partsOf(items: Item[], query: string): { parts: string[]; aside?: Topic
   // "Restocking the snack bar: skittles, twix": what it's for, unless it names something here itself
   const intro = /^\s*([^:,;\n\d]{3,60}):\s*(?=[^\s:][^:]*(?:[,;\n]|\sand\s)[^:]*$)/i.exec(query);
   const order = intro?.[1] && !names(items, intro[1]) && !ASKS.test(intro[1]) ? query.slice(intro[0].length) : query;
-  for (const piece of splitOrder(order, { names: [...namesOf(items), "M&Ms", "M&M's", "M & M"] }).flatMap((one) => one.split(SPLIT))) {
+  for (const piece of splitOrder(order, { names: [...namesOf(items), "M&Ms", "M&M's", "M & M"] }).flatMap((one) => one.split(SPLIT)).flatMap((one) => run(items, one))) {
     const part = piece.replace(/^[\s.!?]+(?=[a-z])/i, "").replace(/^\s*(?:only|just)\s+(?=[a-z])/i, "");
     if (ONLY_ASKING.test(part)) {
       waiting = part;
@@ -591,6 +596,17 @@ function partsOf(items: Item[], query: string): { parts: string[]; aside?: Topic
   return { parts: parts.length > 0 ? parts : [query], aside };
 }
 
+/** "Chips n gummies", "skittles snickers nerds": things side by side with only an "n" or a space between them. */
+function run(items: Item[], part: string): string[] {
+  const sides = part.split(/\s+n\s+(?=[a-z\d])/i);
+  if (sides.length > 1 && byName(items, part).list.length === 0) return sides.flatMap((one) => run(items, one));
+  const lead = /^\W*(?:(?:we |i )?(?:need|want|get|send|order|like|have|some|any|the|for|also|us|me|please|pls)\s+)*/i.exec(part)?.[0] ?? "";
+  const said = part.slice(lead.length).trim().split(/\s+/);
+  const alone = (word: string) => isBrand(items, word) || foodsOf(items).has(word) || foodsOf(items).has(stem(folded(word))) || foodsOf(items).has(folded(word).replace(/s$/, ""));
+  const together = (a: string, b: string) => items.some((item) => has(item, folded(a)) && has(item, folded(b)));
+  return said.length > 1 && said.every((word, i) => alone(word) && (i === 0 || !together(said[i - 1] ?? "", word))) ? said : [part];
+}
+
 /** Each part in the buyer's own words, cut out of what they typed. Parts have been tidied for reading, so they're found by their words. */
 function asTyped(parts: string[], typed: string): string[] {
   let from = 0;
@@ -626,7 +642,7 @@ function together(items: Item[], parts: string[], whole: Found, typed: string): 
   const here = each.flatMap((one) => (one.over ? [] : one.list));
   const said = asTyped(parts, typed);
   const lines = each.map((one, i) => ({ said: said[i] ?? "", list: one.list, near: one.near.filter(({ why }) => why !== "name"), over: one.over, request: one.request })).filter(some);
-  return { request, list, near, lines: lines.length > 1 ? lines : undefined, also, sure: here, over: each.some((one) => one.over || one.list.length === 0), cut: cut.length > 0 && cut.length <= 6 ? cut : undefined, asked: each.some(({ asked }) => asked) };
+  return { request, list, near, lines: lines.length > 1 ? lines : undefined, also: [...new Set(also)], sure: here, over: each.some((one) => one.over || one.list.length === 0), cut: cut.length > 0 && cut.length <= 6 ? cut : undefined, asked: each.some(({ asked }) => asked) };
 }
 
 /** The shared reader's answer first, on every search: a wrong match here could hurt someone. */

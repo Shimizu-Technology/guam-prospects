@@ -229,7 +229,7 @@ export function ItemsPage() {
   const showing = opened.includes(`matched:${query}`);
   const found = showing && read.doubt ? read.doubt : read;
   const doubt = Boolean(read.doubt) && !showing;
-  const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without } = found;
+  const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without, foods } = found;
   const [ranked, near, lines] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -473,7 +473,7 @@ export function ItemsPage() {
                   : unsure && query && count + near.length === 0
                     ? gone || UNSURE
                   : query && without && without.length > 0 && count + near.length > 0
-                    ? `${count > 0 ? `${howMany(count)}. ` : ""}We left out ${listed(without)} by name.${unsure ? " Ask us about ingredients or allergies." : ""}`
+                    ? `${count > 0 ? `${howMany(count)}. ` : ""}We left out ${listed(without)} by name.${unsure || foods ? " Ask us about ingredients or allergies." : ""}`
                   : unsure && query
                     ? `${count === 0 ? "" : request.diet || /gluten|celiac|coeliac|\bgf\b/i.test(query) ? `${howMany(count)} that ${count === 1 ? "says" : "say"} so. ` : `${howMany(count)}. `}Ask us about ingredients or allergies.`
                   : query && count + near.length === 0

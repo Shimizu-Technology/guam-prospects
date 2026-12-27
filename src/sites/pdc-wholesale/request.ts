@@ -94,7 +94,7 @@ export function readRequest(query: string): Request {
     const cut = text.replace(LEAD_IN, "").trim();
     if (cut) text = cut;
   }
-  text = text.replace(/^(?:the|some|any|an|a|your)\s+(?=\w{2,}(?! ?(?:case|box|bag|pallet|can|bottle|sack|tray)))/i, "").replace(/^(?:case|box|bag|tub|sack|carton)(?:e?s)? of\s+/i, "");
+  text = text.replace(/^(?:the|some|any|an|a|your)\s+(?=\w{2,}(?! ?(?:case|box|bag|pallet|can|bottle|sack|tray)))/i, "").replace(/^(?:cs|bx|case|box|bag|tub|sack|carton)(?:e?s)? of\s+/i, "");
 
   // "50 lb bag of rice" is a size. The bag is only what it comes in, and a "40 lb case" weighs that in all.
   let packed = "";

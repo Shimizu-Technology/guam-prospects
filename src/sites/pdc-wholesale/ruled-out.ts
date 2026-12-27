@@ -100,6 +100,7 @@ function hold(query: string, names: string[]): string {
   const plain = (text: string) => text.toLowerCase().replace(/’/g, "'");
   const text = plain(query);
   return names
+    .flatMap((name) => (/king size/i.test(name) ? [name, name.replace(/king size/gi, "kingsize")] : [name]))
     .filter((name) => HELD.test(name) && text.includes(plain(name)))
     .sort((a, b) => b.length - a.length)
     .reduce((held, name) => held.replace(new RegExp(`(?<![\\w])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")}(?!\\w)`, "gi"), (same) => `_${same.replace(/\band\b/gi, " ").replace(/[^a-z0-9'’]+/gi, " ").trim().replace(/ /g, "_")}_`), query);
