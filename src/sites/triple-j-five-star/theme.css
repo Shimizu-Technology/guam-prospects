@@ -615,7 +615,8 @@
     --y: calc(var(--star) * 0.48 + 32px - 50cqh);
     --r: calc(-40deg + var(--wait) * 60deg);
     --rx: 0px;
-    --ry: 170px;
+    /* Half the photo's height, so the corner always lands on the meat and not on the board. */
+    --ry: max(120px, (var(--star) + var(--drop) - 43px) / 2);
   }
   .fs-opening .fs-photo {
     /* Down to where the line leaves the picture, with both hats whole. */
@@ -1605,7 +1606,6 @@
       /* No room for the brands link as well without cutting off a chef's head. It's the next thing down. */
       height: calc(100svh - 46px - var(--hd));
       --words: 224px;
-      --ry: 120px;
     }
     .fs-opening h1 {
       font-size: 2.125rem;
@@ -1748,7 +1748,6 @@
       --a: 5deg;
       --peek: 64px;
       --hinge: 300px;
-      --ry: 250px;
       --star: (100cqh - var(--words) - 92px);
       --w: 106cqw;
       --y: calc((100cqh - var(--words)) * 0.5 - 50cqh);
