@@ -1732,6 +1732,7 @@ no more milk. Can you send eggs? | closest | Eggs, !Milk
 no more than 5 cases rice | closest | Rice
 no crab meat | need | !Crab legs
 1/2 & 1/2 | closest | Creamer
+chicken, nothing breaded | closest | Chicken, Chicken breasts, !Chicken nuggets, !Chicken tenderloins
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
