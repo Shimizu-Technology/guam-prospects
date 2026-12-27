@@ -758,7 +758,7 @@ function search(typed: string): Found {
   const left = (whole.bans.length > 0 ? chunks(typed).map((c) => parse(c).left) : [whole.left]).join(" ; ");
   const words = strange(/\?\s*$/.test(typed) ? `${left} ?` : left);
   if (/(?!\p{Script=Latin})\p{L}/u.test(typed.replace(ASKS_JA, ""))) words.push("");
-  if (CHANGED.test(typed)) words.push("");
+  if (CHANGED.test(typed) || /[a-z] ?\?+ *(?:not (?:today|now|yet|really|this|anymore)|nah|nope|no (?:thanks?|thank you|way))\b/i.test(typed)) words.push("");
   if (words.length === 0) return found;
   if (!rows) return { ...found, other: undefined };
   // The start of the last word is enough for the list, and it isn't a strange word until it's finished.

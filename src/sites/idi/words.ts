@@ -30,6 +30,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\bif (you|u|yall|they) (?:dont|do not) (?=(?:have|carry|sell|stock|got)\b)/g, "if $1 "],
   // Run out, so they want more.
   [/\b(?:have|got) no ((?:[a-z]+ ){1,4}?)(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b/g, "$1"],
+  [/\b(?:(?:we|i) )?(?:lost|misplaced) (?:my|our|the|your) (?:(?:old|last|new) )?(?:price ?)?(?:list|sheet)s?\b(?=.*\bhow much\b)/g, " "],
   // Any will do, so it adds nothing to look for.
   [/\b(?:(?:we|i) )?(?:dont|do not) (?:really )?(?:care|mind) (?:about )?(?:which|what) (?:size|brand|kind|type|flavor|one|pack)s?\b/g, " "],
   [/\bno more ((?:[a-z]+ ){1,4}?)(?:on|in|at) (?:my|the|our) (?:shelf|shelves|freezer|cooler|store|shop|kitchen|rack|stockroom)\b/g, "$1"],

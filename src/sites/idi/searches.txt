@@ -1575,3 +1575,9 @@ bagels. On second thought, scones | Plain bagel; Everything bagel; Blueberry bag
 2 cases danish, correction: 3 cases danish |  | Apple danish; Bear claw danish | asks first
 bagels, actually scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone | asks first
 on second thought no bagels, just scones | *scones |  | asks first
+croissants? not today
+bagels? no thanks
+any bagels? no rush
+bagels? not blueberry
+lost my old price list, how much is croissants
+lost my price list

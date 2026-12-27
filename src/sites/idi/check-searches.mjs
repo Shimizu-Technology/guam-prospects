@@ -84,6 +84,7 @@ for (const b of BREADS) {
 let messages = 0;
 const follow = (typed) => {
   const f = find(typed);
+  for (const kept of [f, f.offer]) if (kept && kept.typed !== typed) failures["not their words"].push(`“${typed}” opens as “${kept.typed}”`);
   const rows = [...f.matches, ...f.closest];
   const head = headline(f);
   if (/match(?:es)?\b(?! that wording)|closest(?!\. Preview your question for Sales\.)/i.test(head)) failures["not their words"].push(`“${typed}” is headed “${head}”`);
