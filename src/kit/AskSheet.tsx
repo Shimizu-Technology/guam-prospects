@@ -218,7 +218,7 @@ export function AskSheet({
   onClose: () => void;
 }) {
   // The key the sheet opened with, even if the site changes its props while it's open.
-  const [draftKey] = useState(() => JSON.stringify([conceptKey(), title, about, question]));
+  const [draftKey] = useState(() => JSON.stringify([conceptKey(), title, about, question, typed]));
   const [text, setText] = useState(() => drafts.get(draftKey) ?? question);
   const [business, setBusiness] = useState(() => remembered.get(conceptKey())?.business ?? "");
   const [reply, setReply] = useState(() => remembered.get(conceptKey())?.reply ?? "");
