@@ -2,6 +2,20 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "500 plates 500 forks 500 cups": ["500 plates", "500 forks", "500 cups"],
+  "need 2 brisket 1 taro 3 pita": ["need 2 brisket", "1 taro", "3 pita"],
+  "2 brisket for 40 people": ["2 brisket for 40 people"],
+  "3 compartment plates 9 inch": ["3 compartment plates 9 inch"],
+  "2 cakes for 7 pm": ["2 cakes for 7 pm"],
+  "2 cakes 12 inch round": ["2 cakes 12 inch round"],
+  "plates 500 forks 500": ["plates 500", "forks 500"],
+  "kale 2 taro 3 ginger 1": ["kale 2", "taro 3", "ginger 1"],
+  "need romaine hearts 2 iceberg 3": ["need romaine hearts 2", "iceberg 3"],
+  "party for 12 at table 4": ["party for 12 at table 4"],
+  "open from 9 until 5": ["open from 9 until 5"],
+  "cakes for 20 pickup dec 24": ["cakes for 20 pickup dec 24"],
+  "2 mango 7 up": ["2 mango 7 up"],
+  "1 taro 2 large trays": ["1 taro", "2 large trays"],
   "2 plt taro 3 cs pita": ["2 plt taro", "3 cs pita"],
   "2 ctns taro 3 bxs pita 4 sks rice": ["2 ctns taro", "3 bxs pita", "4 sks rice"],
   "cookies and white rice": ["cookies", "white rice"],
@@ -109,6 +123,7 @@ if (splitOrder("2 cs Half & Half, AT&T", { names: ["AT&T", "Half & Half"] }).len
 if (splitOrder("Arm & Hammer (2 lb) and rice", { names: ["Arm & Hammer (2 lb)"] })[0] !== "Arm & Hammer (2 lb)") say("a name with brackets was cut");
 // Every word typed is in a part, whatever the order.
 const HEADED = {
+  "Hi, this is for Saturday: 3 cs drumsticks": "3 cs drumsticks", "it's for the fiesta: ribs": "ribs",
   "Fruit platter: watermelon, honeydew": "watermelon, honeydew", "Looking for fruit platter items: melon": "melon", "Produce list: romaine, onions": "romaine, onions",
   "Seafood order: mahi, tilapia": "mahi, tilapia", "for chili: beans, tomato sauce": "beans, tomato sauce", "Order for Friday: 2 cs spam": "2 cs spam", "veggie tray: carrots": "carrots",
   "chicken: thighs, wings": "chicken: thighs, wings", "rice: 2 bags, spam: 3 cs": "rice: 2 bags, spam: 3 cs", "don't want list: spam": "don't want list: spam", "leave out of the order: spam": "leave out of the order: spam",
