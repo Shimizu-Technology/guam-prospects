@@ -1387,7 +1387,7 @@ does the tiramisu come frozen and how long is it good for | Tiramisu cake |  |
 quote for 10 cases wonder bread delivered to Dededo | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
 my supervisor wants the price of the variety pack from svenhards | Breakfast claws & Swedish horns variety pack |  |
 i run a food truck and go through 5 cases of hot dog buns a week |  | Hot dog buns |
-hi po, meron ba kayong cheesecake? 2 lang |  | *cheesecakes | asks first
+hi po, meron ba kayong cheesecake? 2 lang |  | *cheesecakes |
 good day, may i know the price of almond croissant, for a hotel in tumon | Almond filled croissant |  |
 need something for a kids party, donuts or cookies ok | Powdered mini donuts; Frosted mini donuts; Crunch mini donuts; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
 we got a ship coming in, need 20 cases of white bread asap | Classic white round top loaf |  |
@@ -1575,9 +1575,10 @@ bagels. On second thought, scones | Plain bagel; Everything bagel; Blueberry bag
 2 cases danish, correction: 3 cases danish |  | Apple danish; Bear claw danish | asks first
 bagels, actually scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone | asks first
 on second thought no bagels, just scones | *scones |  | asks first
-croissants? not today
-bagels? no thanks
-any bagels? no rush
-bagels? not blueberry
-lost my old price list, how much is croissants
-lost my price list
+croissants? not today |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough | asks first
+bagels? no thanks |  |  | can’t tell
+any bagels? no rush | *bagels |  |
+bagels? not blueberry | Plain bagel; Everything bagel |  |
+lost my old price list, how much is croissants | *croissants | *croissant doughs |
+lost my price list |  |  | show sheets
+same day delivery right? croissants | *croissants | *croissant doughs |

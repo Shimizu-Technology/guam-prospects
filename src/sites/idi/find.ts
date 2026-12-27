@@ -672,7 +672,7 @@ export function find(typed: string): Found {
   const low = typed.toLowerCase().replace(/\bex\.? (?=hot ?dog)/g, "except ");
   const fixed = spellNo(low);
   // "All ex. croissants": the kit's own spelling of "except", before that full stop can end a sentence.
-  const read = (fixed === typed.toLowerCase() ? typed : fixed).replace(CUT, "$1 $2");
+  const read = (fixed === typed.toLowerCase() ? typed : fixed).replace(CUT, "$1 $2").replace(/,? right(?= ?\?)/gi, "");
   const found = lastCheck(read, search(read.replace(SENTENCE, "; ").replace(NO_ENDS, "$1; ")));
   // Whatever was tidied for reading, the question that opens is what they typed.
   return { ...found, typed, offer: found.offer && { ...found.offer, typed } };
