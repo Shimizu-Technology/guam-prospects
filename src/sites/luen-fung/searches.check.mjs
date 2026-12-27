@@ -129,7 +129,7 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed).replace(/ ?Opening Jan 15\.| - Ben$/g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed).replace(/^(?:Mosa's|P\.O\. 4471) - /, "").replace(/ ?Opening Jan 15\.| - Ben$/g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
@@ -454,6 +454,8 @@ const PRECHECK = [
   ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"], ["A + B - C", "", "C"],
   ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""], ["We don't have a wholesale account yet, need 5 cs A.", "A", ""],
   ["u got A", "A", ""], ["do yall have A", "A", ""], ["can u send A", "A", ""], ["how much r ur A", "A", ""],
+  ["A or B but no B", "A", "B"], ["A and B, scratch B", "A", "B"], ["A and B, drop the B", "A", "B"], ["no thanks on A, B please", "B", "A"], ["not a fan of A. B 5 cases", "B", "A"], ["we're loaded with A so just the B", "", "A"], ["A and B, just the second one", "", "A"],
+  ["Mosa's - 4 cs A, 2 cs B", "AB", ""], ["P.O. 4471 - 12 bx A, 6 bx B", "AB", ""], ["can you drop 5 cases A tomorrow", "A", ""], ["no A left, send 4", "A", ""], ["no A on the shelf, need 3 cases", "A", ""],
 ];
 const EACH = Number(process.env.EACH ?? 24);
 group("the check before the graders: what's wanted is there, and what's refused never is", PRECHECK.flatMap(([say, there, never]) => Array.from({ length: EACH }, (_, i) => {
@@ -468,6 +470,27 @@ group("the check before the graders: what's wanted is there, and what's refused 
   return gone ? `${typed}: no ${gone}` : a.kind === "order" && /^(?:u got|do yall|can u|how much r)/.test(typed) ? `${typed}: ${heading(a)}` : "";
 }));
 
+const printsAll = (l, words) => words.every((w) => new RegExp(`\\b${w.replace(/(?<=[a-z]{3})(?:es|s)$/, "")}`, "i").test(l.description));
+/** [what's typed, the kind that's there, the kind that never is]. */
+const KINDS_BACK = [["jasmine rice", "calrose rice", "calrose"], ["chicken wings", "chicken thighs", "thighs"], ["white vinegar", "rice vinegar", "rice vinegar"], ["dinner napkins", "cocktail napkins", "cocktail"], ["sesame oil", "olive oil", "olive oil"], ["foam cups", "paper cups", "paper"], ["trash bags", "paper bags", "paper bags"], ["soy sauce", "bbq sauce", "bbq"], ["napkins", "forks", "forks"], ["lids", "straws", "straws"], ["oxtail", "kimchi", "kimchi"], ["shrimp", "rice", "rice"]];
+const BACK = [(a, b, no) => `${a} and ${b}, no ${no}`, (a, b, no) => `${a} or ${b} but no ${no}`, (a, b, no) => `${a}, ${b}, scratch the ${no}`, (a, b, no) => `${b} and ${a}, drop the ${no}`, (a, b, no) => `2 cs ${a}, 1 cs ${b}. cancel the ${no}`, (a, b, no) => `${a}, ${b}, napkins and forks. actually, no ${no}`, (a, b, no) => `${b} and ${a}, take off the ${no} please`];
+group("a no beats a yes: what they take back is never on the page, and it's said", KINDS_BACK.flatMap(([a, b, no]) => BACK.map((say) => [say(a, b, no), a, b])), ([typed, a, b]) => tryOne(typed, (f) => {
+  const own = new Set(findLines(all, a).lines);
+  const l = shown(f).find((l) => !own.has(l) && printsAll(l, b.split(" ")));
+  if (l) return `shows ${row(l)}`;
+  if (!shown(f).some((l) => own.has(l))) return `no ${a}`;
+  const said = letters([...f.leftOut, ...f.parts.map((p) => p.typed)].join(" "));
+  return letters(b).every((w) => said.includes(w)) ? "" : `${b} isn't said to be left out`;
+}));
+/** Every thing they name is on the page, or said to be left out, or has its own line. */
+const NAMED = [(a, b, c) => `${a}, no ${b}`, (a, b, c) => `${a} and ${b}, no ${c}`, (a, b, c) => `${a} and ${b}, scratch ${b}`, (a, b, c) => `${a}, ${b}, no ${c} please`, (a, b, c) => `2 cs ${a}, no ${b} or ${c}`, (a, b, c) => `no thanks on ${a}, ${b} please`, (a, b, c) => `${a} instead of ${b}`, (a, b, c) => `${a} (skip), ${b}, ${c}`];
+group("nothing they name goes without a word", Array.from({ length: Number(process.env.EACH ?? 24) }, (_, i) => NAMED.map((say, k) => { const its = [THINGS[(i * 5 + k) % 24], THINGS[(i * 5 + k + 7 + (i % 3)) % 24], THINGS[(i * 5 + k + 15 + (i % 4)) % 24]]; return [say(...its), its]; })).flat(), ([typed, its]) => tryOne(typed, (a) => {
+  if (a.guess || shown(a).length === 0) return "";
+  const said = letters([...a.leftOut, ...a.parts.map((p) => p.typed)].join(" "));
+  // "No vinegar" may be about what's in it, so nothing's claimed.
+  const lost = its.find((x) => x !== "vinegar" && typed.includes(x) && !letters(x).every((w) => said.includes(w)) && !shown(a).some((l) => findLines(all, x).lines.includes(l)));
+  return lost ? `nothing says what became of the ${lost}` : "";
+}));
 /** Every way of joining a no to its item. */
 const JOINED_BY = [" ", ", ", "\n", " but ", ", but ", "\n\n", " - ", ". "];
 const inAll = (a) => shown(a).map((l) => l.itemNumber).join(" ");
@@ -538,7 +561,6 @@ const kindsOf = (thing) => {
 };
 const FORMS_OF_NO = [(x, k, y) => `${x}, no ${k} ${x}, and ${y}`, (x, k, y) => `${x} and ${y} but no ${k} ${x}`, (x, k, y) => `${x}, not ${k} ${x}, and ${y} please`];
 const against = AGAIN.flatMap((x) => { const [y, isY] = BESIDE_IT.find(([y]) => !letters(y).some((w) => letters(x).includes(w)) && y !== x) ?? BESIDE_IT[0]; return kindsOf(x).flatMap((k) => FORMS_OF_NO.map((form) => ({ typed: form(x, k, y), x, k, y, isY }))); });
-const printsAll = (l, words) => words.every((w) => new RegExp(`\\b${w.replace(/(?<=[a-z]{3})(?:es|s)$/, "")}`, "i").test(l.description));
 group(`a no that says the item's name again, for ${AGAIN.length} foods and every kind of them`, against, ({ typed, x, k, y, isY }) => tryOne(typed, (a) => {
   const bad = shown(a).find((l) => printsAll(l, [k, ...x.split(" ")]));
   if (bad) return `shows ${row(bad)}`;
