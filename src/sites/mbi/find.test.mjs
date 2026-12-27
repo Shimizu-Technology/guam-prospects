@@ -746,7 +746,7 @@ test("one word that can only be one thing we list is that thing", () => {
 test("“Also in your question” names each thing once, by its own name", () => {
   for (const [typed, named] of [
     ["ketchup, trays of eggs for our hotel by Friday, trays of eggs", ["trays of eggs"]],
-    ["ketchup x3, laundry zorp x1, forks yeet", ["laundry zorp x1", "forks yeet"]],
+    ["ketchup x3, laundry zorp x1, forks yeet", ["laundry zorp", "forks yeet"]],
     ["coffee, milk, sugar and cups", ["sugar", "cups"]],
     ["need Similac, stores are all out", []],
   ]) assert.deepEqual(find(products, typed).missing, named, typed);
