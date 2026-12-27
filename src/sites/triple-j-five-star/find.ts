@@ -1081,9 +1081,9 @@ const allowed = (typed: Typed) => (item: Item) => !typed.out.has(item.id) && !ty
 
 /** "Please", "tnx" and "hi" at either end change nothing. "No thanks" and "thanks for nothing" aren't that. */
 const KIND = "(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|ty|hi|hello|hey)(?![\\p{L}\\p{N}’'-])";
-const KIND_FRONT = new RegExp(`^(?:[\\s,!.]*${KIND.replace("|hi|hello|hey", "")}(?! *(?:but|for|to|and|there)\\b))+[\\s,!.]*(?=[\\p{L}\\p{N}])`, "iu");
+const KIND_FRONT = new RegExp(`^(?:(?:hi|hello|hey)[\\s,!.]+)?(?:[\\s,!.]*${KIND.replace("|hi|hello|hey", "")}(?! *(?:but|for|to|and|there)\\b))+[\\s,!.]*(?=[\\p{L}\\p{N}])`, "iu");
 const KIND_END = new RegExp(`(?<=[\\p{L}\\p{N}®’'%")][\\s,!.]*)(?<!(?:^|[^\\p{L}])(?:but|and|or|say|said|says)[\\s,!.]*)(?<!(?:^|[^\\p{L}])no[\\s,!.]*(?=thank|thx))(?<![\\p{L}\\p{N}])${KIND}(?:[\\s,!.]+${KIND})*[\\s!.]*$`, "iu");
-const unkind = (said: string) => said.replace(KIND_FRONT, "").replace(KIND_END, "").trim() || said;
+const unkind = (said: string) => said.replace(KIND_FRONT, "").replace(KIND_END, "").replace(/[\s,]+$/, "").trim() || said;
 
 export function find(said: string): Found {
   const query = unkind(said);
