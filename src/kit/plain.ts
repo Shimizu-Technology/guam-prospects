@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "our regular guy is off island, can you cover 5 cs", "we go thru a ton of rice"
+  /\boff[- ]island\b|\bcan (?:you|u|yall) (?:guys )?(?:please )?(?:cover|fill in)\b(?! (?:up|for|with)\b)|\b(?:go|going|went|run|running) (?:through|thru) (?=(?:about |around )?(?:a (?:ton|lot|bunch|case|bag|box)|tons|lots|\d))/g,
   // "still water", "still and sparkling"
   /\bstill (?=(?:and|or|n|&|\/)? ?(?:sparkling|water|waters|mineral|spring|bottled water|bottled still)\b)|(?<=(?:^|[,.;\n]|\b(?:need|want|cs|cases?|of|some|have|got)) *)still (?=item\b)/g,
   // "abt 5 lb", "3 different kinds of mushrooms", "tilapia already cleaned", "whatever cheese melts best"
