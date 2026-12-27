@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { GoodsId } from "./art/Goods";
 
 /** The search and its word lists. Nothing but Product lines needs them, so they load apart from the rest. */
 type Finder = typeof import("./find");
@@ -38,5 +39,7 @@ export const useFinder = () =>
     },
     () => finder,
   );
+/** Never before the search has loaded: until then nobody is asked anything. */
+export const movedOn = (id: GoodsId, text: string) => typeof finder === "object" && finder.movedOn(id, text);
 /** A line picked from a search was picked with the search loaded. Anything else names no fish. */
 export const noFillets = (text?: string) => typeof finder === "object" && finder.noFillets(text);

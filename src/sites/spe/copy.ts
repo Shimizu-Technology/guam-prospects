@@ -217,6 +217,9 @@ export const ask = {
   remove: p("Remove", "品目を外す"),
   removeLabel: p("Remove {item} from the message", "{item}をお問い合わせから外す"),
   putBack: p("Put back “{item}”", "「{item}」を戻す"),
+  /** They picked one line and then wrote that they want another. */
+  still: p("Are you still asking about “{item}”?", "「{item}」も|お問い合わせに|含めますか？"),
+  keep: p("Keep it", "含める"),
   /** For everything else: 品目 only ever means goods. */
   matter: p("About", "ご用件"),
   goesTo: p("Goes to", "宛先"),

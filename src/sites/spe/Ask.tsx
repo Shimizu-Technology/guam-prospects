@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { ask as copy, CONTACT, fill, ui, type Pair } from "./copy";
-import { noFillets } from "./finder";
+import { loadFinder, movedOn, noFillets, useFinder } from "./finder";
 import { line, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
 import { about, add, message, ourQuestion, starter, type Route } from "./message";
@@ -20,6 +20,8 @@ interface Draft {
   text: string;
   /** The line they tapped, taken off again: the message, like the form, no longer names it. */
   off: boolean;
+  /** They wrote that they want something else, were asked, and kept it. */
+  kept?: boolean;
   /** Where our own plain question starts in the box, or -1. It is followed by place, because a buyer can type the same words. */
   ours: number;
   /** What Remove found in the box and what it left, so Put back can restore it when nothing was written in between. */
@@ -86,9 +88,10 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const [off, setOff] = useState(draft?.off ?? false);
   const [ours, setOurs] = useState(draft?.ours ?? (item && !("text" in subject && subject.text) ? 0 : -1));
   const [cut, setCut] = useState(draft?.cut);
-  const latest = useRef<Draft>({ product, route, text, off, ours, cut });
+  const [kept, setKept] = useState(draft?.kept ?? false);
+  const latest = useRef<Draft>({ product, route, text, off, kept, ours, cut });
   useEffect(() => {
-    latest.current = { product, route, text, off, ours, cut };
+    latest.current = { product, route, text, off, kept, ours, cut };
   });
   const finished = useRef(false);
   useEffect(() => () => void (finished.current ? drafts.delete(key) : drafts.set(key, latest.current)), [key]);
@@ -119,11 +122,21 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     wrap.current?.closest(".kit-panel")?.querySelector(".kit-close")?.setAttribute("aria-label", lang === "ja" ? ui.close.ja : ui.close.en);
   }, [lang]);
 
+  useFinder();
+  const wrote = item !== null && text !== opener;
+  useEffect(() => {
+    if (wrote) void loadFinder();
+  }, [wrote]);
+
   const ja = lang === "ja";
   const colon = ja ? "：" : ": ";
-  const asked: Subject = byName ? { product } : item && off ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
   const pair = ourQuestion(subject);
   const question = pair ? plain(pair) : "";
+  /** Their own words, without our question about "these". */
+  const theirs = ours >= 0 ? without(text, ours, question.length) : text;
+  /** "Make that 2 cases of rice only", with noodles attached. Until they say, the message doesn't name noodles. */
+  const moved = item !== null && !off && !kept && wrote && movedOn(item.id, theirs);
+  const asked: Subject = byName ? { product } : item && (off || moved) ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
   /** Offered under a box that opened with their own words, or empty. */
   const offered = !off && opener !== question ? question : "";
   const opening = topic && subject.topic === "opening";
@@ -178,6 +191,11 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     box.current?.focus();
   }
 
+  function keep() {
+    setKept(true);
+    box.current?.focus();
+  }
+
   /** Everything as it was. Once they have written something else, only the line comes back. */
   function putBack() {
     if (cut && cut.after === text) {
@@ -202,7 +220,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
         {preview ? (
           <div ref={previewRef} tabIndex={-1} className="spe-preview">
             <p>{t(copy.sent)}</p>
-            <p className="kit-message">{message(asked, lang, { route, text, business, reply })}</p>
+            <p className="kit-message">{message(asked, lang, { route, text: moved ? theirs : text, business, reply })}</p>
             <div className="kit-actions">
               <a className="kit-button" href={CONTACT.phoneHref}>
                 {fill(plain(copy.call), { phone: CONTACT.phone })}
@@ -225,7 +243,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                     {"line" in subject && subject.close && <small>{t(copy.closest)}</small>}
                     {about(subject, lang)}
                   </span>
-                  {item && (
+                  {item && !moved && (
                     <button type="button" className="spe-remove" aria-label={fill(plain(copy.removeLabel), { item: about(subject, lang) })} onClick={takeOff}>
                       {t(copy.remove)}
                     </button>
@@ -276,6 +294,22 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 />
               )}
             </Field>
+            {/* Under the box, where they are writing. */}
+            {item && !off && (
+              <div role="status">
+                {moved && (
+                  <div className="spe-moved">
+                    <p>{t(copy.still, { item: about(subject, lang) })}</p>
+                    <button type="button" onClick={keep}>
+                      {t(copy.keep)}
+                    </button>
+                    <button type="button" aria-label={fill(plain(copy.removeLabel), { item: about(subject, lang) })} onClick={takeOff}>
+                      {t(copy.remove)}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             {pair && offered && ours < 0 && !text.includes(offered) && (
               <button type="button" className="kit-suggest" onClick={addOffered}>
                 {t({ en: fill(copy.offer.en, { q: pair.en }), ja: fill(copy.offer.ja, { q: pair.ja }) })}

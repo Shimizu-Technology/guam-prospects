@@ -71,3 +71,69 @@ export function polite(queries: string[], check: (group: string, what: string, g
     for (const frame of japanese ? POLITE_JA : POLITE) check("asked politely", JSON.stringify(frame.replace("{q}", query)), lines(frame.replace("{q}", query)), lines(query));
   }
 }
+
+/** The letters after each one: what has to be shown, and what never may be. "=" is an exact match with nothing left over. */
+const NAMED_FIRST: [frame: string, shown: string, never: string][] = [
+  ...["{a} is the one I don't want. {b} please.", "{a} I don't need. {b} please", "{a} isn't what I want. {b} please"].map((frame) => [frame, "b", "a"] as [string, string, string]),
+  ["{a} and {b} are off the list. What else do you have?", "", "ab"],
+  ["{a} and {b} are a no go, send 2 cs {c}", "c", "ab"],
+  ["{a} & {b} didn't sell, {c} please", "c", "ab"],
+  ...["are out", "didn't sell", "aren't needed", "I don't need", "are covered", "elsewhere", "no thanks", "can wait", "bombed"].flatMap((no) => [[`{a}, {b} and {c} ${no}`, "", "abc"], [`{a} and {b} ${no}`, "", "ab"]] as [string, string, string][]),
+  ["{a} and {b} are sold out here, send 2 cs", "ab=", ""],
+  ["{a}, {b} and {c} are out, please send more", "abc=", ""],
+  ["{a} (skip), {b}, {c}", "bc", "a"],
+  ["{b}, {a} (skip), {c}", "bc", "a"],
+  ["{a} and {b} (skip both), {c}", "c", "ab"],
+  ["{a} or {b} but not {c}", "ab", "c"],
+  ["anything other than {a}", "", "a"],
+  ["something besides {a}", "", "a"],
+  ["any but {a}", "", "a"],
+  ["make that 2 cs {b} only", "b=", ""],
+  ["2 cs {a}, 1 cs {b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "ab=", ""],
+  ["We don't have a wholesale account yet, need 5 cs {a}", "a=", ""],
+  ...["u got {a}", "do yall have {a}", "can u send {a}", "r u able to get {a}"].map((frame) => [frame, "a=", ""] as [string, string, string]),
+];
+const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
+  ["{a}は要りません。{b}をお願いします", "b", "a"],
+  ["{a}と{b}は不要です。{c}をください", "c", "ab"],
+  ["{a}と{b}は売れませんでした。{c}をお願いします", "c", "ab"],
+  ["{a}（不要）、{b}、{c}", "bc", "a"],
+  ["{a}と{b}は別で買います", "", "ab"],
+  ["{a}、{b}、{c}は不要です", "", "abc"],
+  ["{a}・{b}は対象外", "", "ab"],
+];
+
+/** The no comes after the name, or one thing in an order is marked off: every two lines, in each wording. */
+export function afterTheName(check: (group: string, what: string, got: string, want: string) => void, takes: (at: number) => boolean = () => true) {
+  let at = 0;
+  const lines = (query: string) => {
+    const { found, held = [] } = search(query);
+    return { shown: found.map(({ line }) => line.id), all: [...found, ...held].map(({ line }) => line.id) };
+  };
+  for (const [i, one] of LINES.entries())
+    for (const [j, two] of LINES.entries()) {
+      if (one === two) continue;
+      const third = LINES.find((_, k) => k !== i && k !== j && k >= (i + j) % (LINES.length - 2))!;
+      for (const [script, frames] of [NAMED_FIRST, NAMED_FIRST, NAMED_FIRST_JA].entries())
+        for (const [f, [frame, shown, never]] of frames.entries()) {
+          // Our letters take every third wording. One thing alone doesn't need every partner.
+          if ((script === 1 && (i + j + f) % 3) || (!frame.includes("{b}") && (j - i + LINES.length) % LINES.length > 2)) continue;
+          if (!takes((at += 1))) continue;
+          const word = (id: GoodsId, turn: number) => WORDS[id][(f + turn) % 2]![script]!;
+          const names: Record<string, string> = { a: word(one.id, i), b: word(two.id, j), c: word(third.id, 0) };
+          if (new Set(Object.values(names)).size < 3) continue;
+          const query = frame.replace(/\{(\w)\}/g, (_, name: string) => names[name]!);
+          const { shown: got, all } = lines(query);
+          const wanted = new Set([...shown.replace("=", "")].flatMap((name) => lines(names[name]!).shown));
+          const refused = [...never].flatMap((name) => lines(names[name]!).all).filter((id) => !wanted.has(id));
+          // 鮭 without 切り身 has no frozen fish: that card prints it.
+          const off = new Set([...never].flatMap((name) => lines(names[name]!).all));
+          check("no after the name", JSON.stringify(query), all.filter((id) => refused.includes(id)).join(" "), "");
+          check("no after the name", `${JSON.stringify(query)} still shows the rest`, [...wanted].filter((id) => !got.includes(id) && !off.has(id)).join(" "), "");
+          if (!shown.includes("=")) continue;
+          const { exact, also, rest } = search(query);
+          const plainly = Object.values(names).every((name) => search(name).exact);
+          check("no after the name", `${JSON.stringify(query)} is exact`, String((!plainly || exact === true) && !also && !rest), "true");
+        }
+    }
+}

@@ -1,11 +1,11 @@
-import { search } from "../find";
+import { movedOn, search } from "../find";
 import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
 import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
-import { pairs, polite } from "./pairs";
+import { afterTheName, pairs, polite } from "./pairs";
 import { refused } from "./refused";
 import { outcome } from "./outcome";
 
@@ -181,6 +181,18 @@ for (const [frames, items, want] of [
 
 // One of two things on the order ruled out, for every two lines, in each language. And every "leave out" again, asked politely.
 pairs(check, mine);
+// "Rice is the one I don't want. Udon please", "rice (skip), udon", "rice and udon are out".
+afterTheName(check, mine);
+// One line attached, then another asked for: only then does the form ask whether to keep the first.
+const SWAP = ["make that 2 cs {b} only", "actually just {b}", "no {a}, {b} please", "sorry, {b} not {a}", "{b} instead", "change it to {b}", "やっぱり{j}だけお願いします", "{j}に変更してください", "{k}ではなく{j}をお願いします"];
+const NO_SWAP = ["do these come in 5 kg bags?", "for our {b} bowls", "and 2 cs {b}", "also {b} please", "{b} too", "no rush on the {b}", "2 cases a week", "{j}もお願いします", "週に2ケースです", "{j}と一緒に送ってください"];
+for (const { id, short } of LINES)
+  for (const [b, j, own] of [["rice", "米", "rice"], ["nori", "海苔", "seaweed"], ["chopsticks", "箸", "kitchen"]] as const) {
+    if (id === own) continue;
+    const say = (frame: string) => frame.replace("{b}", b).replace("{j}", j).replace("{a}", short.en.toLowerCase()).replace("{k}", short.ja.replaceAll("|", ""));
+    for (const frame of SWAP) check("another line instead", `${id}: ${say(frame)}`, String(movedOn(id, say(frame))), "true");
+    for (const frame of NO_SWAP) check("another line instead", `${id}: ${say(frame)}`, String(movedOn(id, say(frame))), "false");
+  }
 polite([...SEARCHES.filter(([, want]) => /diet|left out/.test(want)).map(([query]) => query), ...ANY_NO.map(([query]) => query), ...NOT_THIS.map(([query]) => query)], check);
 
 // What was ruled out is never the answer.
