@@ -5,6 +5,8 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "we don't have an account for brisket, no brisket",
+  "we don't have a business that sells brisket",
   "fresh out of love for brisket, any taro?", "we need a break from brisket", "taking a break from brisket", "giving the brisket a rest", "last time the brisket was too thin", "I think it was too dry, the brisket",
   "dont have enough brisket, send taro", "dont have enough brisket, send 4 cs taro", "dont have enough room for brisket",
   "no other brisket", "no brisket, no other brands", "brisket no other than taro", "no brisket or other kinds, taro please",
@@ -88,6 +90,12 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "We don't have a wholesale account yet, need 15 packs of brisket",
+  "no business account yet, 10 cases brisket",
+  "we never opened an account, need 5 brisket",
+  "Can we get 20 packs of brisket, not urgent",
+  "we don't have a credit account, 3 cases taro please",
+
   "bimonthly brisket", "canoe club needs 5 brisket", "5 dzn brisket", "2 skds brisket", "4 crt brisket", "Order for St. Anthony school: 5 brisket, 3 taro", "St. Paul's needs 5 brisket", "we ran thru our brisket, need 5 more",
   "brisket whatever u have", "get the same brisket as last time, i think it was angus", "looking 4 brisket anything, whatever you guys have", "on a break, need 2 brisket", "give us a break on 20 cases of brisket",
   "dont have enough brisket, send 4 cs", "we don't have enough brisket, please send 4", "dont have enough brisket so send 2 more", "brisket asst x3",
