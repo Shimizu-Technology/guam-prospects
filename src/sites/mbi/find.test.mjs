@@ -794,7 +794,8 @@ const PRE_CHECK = [
 ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben","AB!",""],["We don't have a wholesale account yet, need 5 cs A.","A",""],["u got A","A=",""],["do yall have A","A=",""],["can u send A","A=",""],["ur A price","A",""],["r A in stock","A",""],
 ["A or B but no B","A?","B"],["A and B, scratch B","A?","B"],["A and B, scratch the B","A?","B"],["A and B, drop the B","A?","B"],["A 2 cs, B 1 cs, cancel A","B","A"],["no thanks on A, B please","B","A"],["not a fan of A. B 5 cases","B","A"],["we're loaded with A so just the B","B?","A"],["A and B, just the second one","B?","A"],["A and B, just the first one","A?","B"],["not on the A, B please","B","A"],["cans, do not include A or B","C?","AB"],
 ["Mosa's - 4 cs A, 2 cs B","AB",""],["P.O. 4471 - 12 bx A, 6 bx B","AB",""],["Tumon Bay Mall - 12 A, 6 B","AB",""],["can you drop 5 cases A tomorrow","A",""],["no A left, send 4","A",""],["no A on the shelf, need 3 cases","A",""],
-["A qty 12","A=",""],["A qty: 12","A=",""],["A quantity 4","A=",""],["A ea 5","A=",""],["A x5","A=",""],["A 10 B 6","AB",""],["A x2 B x3","AB=",""],["A qty 2 B qty 3","AB=",""],["A 2 B 3 C 1","ABC=",""],["2 A 3 B","AB=",""],["2 A","A=",""],["5 A, 3 B and 1 C","ABC=",""],["PO#4471 A 10","A",""],["A qty 5, B qty 6","AB",""],["A w/o B","A?","B"],["5 cs A (NOT B)","A?","B"],["2 cs A, no B, and 2 cs C","AC?","B"],["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?","A!",""],["A or lightbulbs","A",""],["A or paper plates","A",""],["would you mind sending A","A=",""]];
+["A qty 12","A=",""],["A qty: 12","A=",""],["A quantity 4","A=",""],["A ea 5","A=",""],["A x5","A=",""],["A 10 B 6","AB",""],["A x2 B x3","AB=",""],["A qty 2 B qty 3","AB=",""],["A 2 B 3 C 1","ABC=",""],["2 A 3 B","AB=",""],["2 A","A=",""],["5 A, 3 B and 1 C","ABC=",""],["PO#4471 A 10","A",""],["A qty 5, B qty 6","AB",""],["A w/o B","A?","B"],["5 cs A (NOT B)","A?","B"],["2 cs A, no B, and 2 cs C","AC?","B"],["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?","A!",""],["A or lightbulbs","A",""],["A or paper plates","A",""],["would you mind sending A","A=",""],
+["4 cs A, 2 cs B -Joe","AB!",""],["4 cs A, 2 cs B - Joe","AB!",""],["4 cs A, 2 cs B (Joe @ Proa)","AB!",""],["4 cs A, 2 cs B. Thanks! -Joe at Proa","AB!",""],["2 cs A, deliver to 123 Marine Corps Dr","A!",""],["cancel the A keep the B","B","A"],["cancel the A, keep the B","B","A"],["keep the A, cancel the B","A","B"],["nix the A, double the B","B","A"],["hold the A, double the B","B","A"],["5 cs A; hold B","A?","B"],["A x3 B x2","AB=",""],["A x4","A=",""],["A qty 4 large","A",""],["A, no lightbulbs","A",""],["A, no paper plates","A",""],["A, no sriracha","A",""],["A, no Tide","A",""],["A, no batteries","A",""],["A but not shiny","A",""],["A but not fancy","A",""],["bin the A, B please","B?","A"],["A next month, B now","B","A"],["2 boxes A","A",""],["just A: no B","A?","B"]];
 test("the lead's search check: a no after the name, one item in an order, and ordinary orders", () => {
   let seed = 11;
   const pick = () => PRE_NAMES[Math.floor(((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * PRE_NAMES.length)];
@@ -833,6 +834,30 @@ test("every name on Home’s tables finds what it stands for, alone, with a coun
   for (const [id, label] of [...names, ["drumstick-variety-pack", "cones"]]) for (const typed of [label, label.toLowerCase(), `2 cs ${label}`, `Fabuloso, ${label}`]) if (!shownFor(typed).some((p) => p.id === id)) missed.push(typed);
   assert.deepEqual(missed, []);
 });
+test("“only” and “no” in front of a colon are about every line, and “not the ones with” is about the flavor", () => {
+  const brands = (typed) => [...new Set(shownFor(typed).map((p) => p.brand))].sort();
+  assert.deepEqual(brands("Palmolive only: dish soap, hand soap"), ["Palmolive"]);
+  assert.deepEqual(brands("Dial only: hand soap, bar soap"), ["Dial"]);
+  assert.deepEqual(brands("Lay's only: chips, ketchup"), ["Lay's"]);
+  assert.deepEqual(find(products, "Lay's only: chips, ketchup").missing, ["ketchup"]);
+  for (const brand of brands("Anchor only: butter, milk")) assert.match(brand, /^Anchor/);
+  for (const [typed, never, wanted] of [
+    ["unsalted only: butter, macadamias", /Hawaiian Sea Salt|Honey Roasted/, /Unsalted/],
+    ["no lavender: Fabuloso, dish soap", /Lavender/, /Spring Fresh/],
+    ["no chocolate: ice cream, macadamias, gum", /Chocolate|Rocky/, /Wrigley/],
+    ["macadamias, not the ones with chocolate", /Chocolate/, /Honey Roasted/],
+    ["ice cream, not the ones with ube", /Ube/, /Oreo/],
+    ["Fabuloso, not the ones with lavender", /Lavender/, /Spring Fresh/],
+    ["gum, not the ones with cinnamon", /Big Red/, /Doublemint/],
+    ["no 1 L whipping cream, just small carton", /1 L|juice|milk/i, /small carton/],
+    ["no large jar macadamias, just single serve", /jar|tub/i, /Honey Roasted/],
+  ]) {
+    const { rows, unsure } = rowsFor(typed);
+    assert.ok(!unsure && wanted.test(rows) && !never.test(rows), `${typed}: ${rows}`);
+  }
+  // What's in it, no row says.
+  for (const typed of ["ice cream, no gelatin", "pizza without lard", "pizza no yeast", "ice cream, no rum", "corned beef, no nitrates", "ice cream, no Nutella"]) assert.ok(find(products, typed).untold && shownFor(typed).length === 0, typed);
+});
 test("what they named beside ours is asked about, never lost", () => {
   for (const [typed, other] of [["ketchup or lightbulbs", "lightbulbs"], ["ketchup and knives", "knives"], ["ketchup or umbrellas", "umbrellas"], ["Doritos or printer ink", "printer ink"], ["honey x2 Doritos x3", "honey"], ["2 honey 3 Doritos", "honey"]]) {
     const { unsure, missing } = find(products, typed);
@@ -842,7 +867,7 @@ test("what they named beside ours is asked about, never lost", () => {
   assert.match(rowsFor("milk and coffee, no milk").rows, /Taster/);
   for (const typed of ["no 2 Doritos, 3 ketchup", "3 ketchup, no 2 Doritos", "cancel 2 Doritos, 3 ketchup", "ketchup 2, Doritos 0", "Doritos x0, ketchup x2", "take 2 Doritos off, 3 ketchup"]) {
     const { rows } = rowsFor(typed);
-    assert.ok(/Ketchup/.test(rows) && !/Doritos/.test(rows), typed);
+    assert.ok(/ketchup/.test(rows) && !/Doritos/.test(rows), typed);
   }
 });
 test("a picked item is asked about again only when their words turn it down", () => {

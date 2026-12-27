@@ -1,4 +1,4 @@
-import { dietRequest, FOODS, saysNo, withoutHarmless } from "../../kit/diet.ts";
+import { dietRequest, FOODS, saysNo, signature, withoutHarmless } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { searchItems } from "../../kit/search.ts";
@@ -629,6 +629,14 @@ function tookBack(text: string): string {
   }
   return out;
 }
+/** "Cancel the Doritos keep the ketchup", "hold the butter, double the milk": what's kept is what they want. "Keep the dairy out" isn't. */
+const KEPT = /(^|\s*[,.;]\s*|\s+)(?:(?:and|but|just)\s+)?(?:keep|double(?: up on)?)\s+(?:the\s+|my\s+|our\s+)?(?=\p{L}{3})(?!(?:me|us|it|them|this|that|in|an?|your?|out|away|up|up with)(?!\p{L}))(?![^,.;!?\n]*\b(?:out|off|away|behind|cold|frozen|chilled|separate|coming|posted|warm|dry)\b)/giu;
+const CALLED_OFF = /\b(?:cancel|nix|drop|scratch|skip|hold|remove|bin|toss|no|not|minus|lose|cut)\b/i;
+const keptOnly = (text: string) => (CALLED_OFF.test(text) ? text.replace(KEPT, (_, lead: string) => (lead ? ", need " : "need ")) : text);
+/** "Lasagna next month, Doritos now": one is for another order. */
+const PUT_OFF = /^\s*(?:the\s+)?([^,.;!?\n]{3,50}?)\s+(?:next (?:month|week|time|order)|later(?: on)?)\s*[,;]\s*(?:and |but )?([^,.;!?\n]{3,50}?)\s+(?:now|today|this (?:week|time|order)|asap|first)[\s.!]*$/i;
+/** "Macadamias, not the ones with chocolate". */
+const NOT_ONES = /[\s,]*(?:\bbut )?\bnot (?:the |any )?(?:ones?|kinds?|types?|sort) (?:with|in|that (?:has|have|come in|comes in|are|is)|made with|of)\s+(?:the |any )?(?=\p{L})/giu;
 /** "No thanks on the Fabuloso, Doritos please": one of each. After a longer list, the last one is as likely part of it. */
 const oneOfEach = (text: string) => text.replace(/^(\s*(?:hi|hello|hey)?[\s,!]*(?:no (?:thanks|thank you|thx) (?:on|to|for)|not on|not a fan of) [^,.;!?\n]+),(?= [^,.;!?\n]+ (?:please|pls|plz)\W*$)(?! (?:and|or|nor)\b)(?![^\n]*\b(?:or|nor)\b)/i, "$1.");
 /** "2 ketchup", "ketchup x2 Doritos x3", "ketchup 5": a bare number beside a thing is how many cases. Not "for 40", "size 9" or "6 pack". */
@@ -644,7 +652,9 @@ const countedYes = (text: string) => (/^\s*\d{1,3}\s+\p{L}{3}[^,;\n]*\p{L}\W*$/u
 /** What they typed with the short forms spelled out and each "no" where we can read it. Only for looking: the message keeps their words. */
 const asSaid = (text: string) =>
   counted(
-  tookBack(text)
+  tookBack(keptOnly(text))
+    .replace(PUT_OFF, "$2, $1 is excluded")
+    .replace(NOT_ONES, " except ")
     .replace(/(?<![\p{L}\p{N}'’.-])(?:u|ya)(?![\p{L}\p{N}'’.-])/gu, "you")
     .replace(/(?<![\p{L}\p{N}'’.-])ur(?![\p{L}\p{N}'’.-])/gu, "your")
     .replace(/(?<![\p{L}\p{N}'’.&-])r(?![\p{L}\p{N}'’.&-])/gu, "are")
@@ -672,6 +682,8 @@ const asSaid = (text: string) =>
 /** "Thanks! - Ben" at the end is who's writing. A name of ours there is still about the thing. */
 const SIGNED = /(?<=(?:^|[^\p{L}])(?:thanks?|thank you|thx|tnx|ty|salamat|regards|cheers)[\s.!,]*)[-–—~]?\s*(\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?)[\s.!]*$/u;
 const withoutName = (products: readonly Product[], text: string) => {
+  const signed = signature(text);
+  if (signed && !namesOurs(products, signed)) return withoutName(products, text.slice(0, text.length - signed.length).trimEnd());
   const low = text.replace(/\b(?:Thanks?|THANKS|Thank you|Thank You|Thx|Tnx|Ty|Salamat|Regards|Cheers)\b/g, (word) => word.toLowerCase());
   const [tail, name] = SIGNED.exec(low) ?? [];
   if (!tail || !name || /^(?:No|Not|None|Nothing|Never|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Only|Just|Need|Also|And|Please|Send)\b/.test(name) || namesOurs(products, name) || latin(name).some((word) => ownWords(products).has(word))) return text;
@@ -682,7 +694,60 @@ const withoutName = (products: readonly Product[], text: string) => {
 const eitherOne = (products: readonly Product[], text: string) =>
   saysNo(text) ? text : text.replace(/\s+or\s+(?!(?:no|not|none|nothing|never|else|without)\b)(?=((?:\p{L}[\p{L}'’-]*\s?){1,3})\W*$)/giu, (or, last: string) => (list(last).some((word) => ownWords(products).has(word)) || list(last).length === 0 || unsureWords(`${last} item`, () => false).length === 0 ? or : " and "));
 
+/** "Doritos, no batteries", "ketchup, no Tide": something we don't list and that nobody bakes into food, so it rules out nothing here. */
+const NO_ELSE = /(^|[\s,.;]+)(?:but )?(?:no|not|skip|without|w\/o|minus|hold|cancel)\s+(?:the |any )?((?:\p{L}[\p{L}'’-]*\s?){1,3}?)(?=\s*(?:$|[,.;!?\n]))/giu;
+const NEVER_INSIDE = new Set(list("sriracha tabasco wasabi hoisin lumpia pancit shumai siomai tamale hummus detergent softener battery shovel toothpick skewer apron hairnet mask thermometer foil parchment litter bulb lightbulb flashlight umbrella candle ink toner stapler filter flower paper office light glove napkin towel tissue plate fork spoon knife knive straw bleach mop broom bucket sponge diaper razor"));
+/** Nut spreads: someone who says no to one may mean the nuts. */
+const SPREADS = new Set(["nutella", "jif", "skippy", "planter", "planters"]);
+/** Things nobody orders by themselves: they ask what's in it, and no row says. */
+const IN_IT = /\b(?:no|not|without|w\/o|minus|zero|free of|avoid(?:ing)?|can['’]?t (?:have|eat)|do ?n[o’']?t (?:want|eat)) (?:any |added |the )?(?:gelatine?|lard|tallow|yeast|additives?|nitrates?|nitrites?|aspartame|splenda|sucralose|carmine|cochineal|wine|rum|brandy|liquor)\b/i;
+const withoutElse = (products: readonly Product[], text: string) =>
+  text.replace(NO_ELSE, (all: string, lead: string, name: string) => (list(name).length > 0 && list(name).every((w) => ((BRANDS_ELSEWHERE.has(w) && !SPREADS.has(w)) || NEVER_INSIDE.has(w)) && !products.some((p) => printedWords(p).includes(w) || p.is.some((one) => list(one).includes(w))) && dietRequest(`no ${w}`) === null) ? (/[,.;]/.test(lead) ? ", " : " ") : all)).replace(/[\s,;]+$/, "") || text;
+/** "Butter but not fancy": how it looks or feels isn't on the list, so the butter comes as the closest. */
+const LOOKS = /[\s,]*(?:\bbut )?\bnot (?:(?:the|too|so|very|that|any|a|really) )*(?:shiny|fancy|flimsy|cheap|expensive|pricey|bulky|heavy|huge|tiny|thick|thin|crunchy|messy|boring|ugly|colou?rful|bright|stale|damaged|dented|broken|crushed|melted|generic|noisy|slippery)(?: ones?| kinds?| stuff| types?)?(?=\s*(?:$|[,.;!?\n]))/gi;
+/** "Palmolive only: dish soap, hand soap": the word in front is about every line. */
+const ONLY_THESE = /^\s*(?:(?:only|just)\s+([\p{L}'’& -]{3,30}?)|([\p{L}'’& -]{3,30}?)\s+only)\s*[:–—-]\s*(\S[\s\S]*)$/iu;
+
 export function find(products: readonly Product[], query: string): Found {
+  const text = query.trim();
+  const [, first, second, rest] = ONLY_THESE.exec(text) ?? [];
+  const only = (first ?? second)?.trim();
+  if (only && rest && !saysNo(rest)) {
+    const names = list(only).join(" ");
+    const brands = new Set(products.map((p) => p.brand).filter((brand) => [brand, ...familyOf(brand)].some((name) => list(name).join(" ") === names)));
+    const thing = brands.size === 0 && products.some((p) => p.is.some((name) => list(name).join(" ") === names));
+    const lines = orderParts(products, rest);
+    // A brand's line has to be that thing as well: "Lay's only: chips, ketchup" has no ketchup.
+    const each = lines.map((part) => find(products, brands.size > 0 ? part : thing ? `${part} ${only}` : `${only} ${part.replace(AMOUNT, " ").trim()}`));
+    const fits = (p: Product) => brands.size === 0 || brands.has(p.brand);
+    const items = [...new Map(each.flatMap((got) => got.items.filter(fits)).map((p) => [p.id, p])).values()];
+    const like = [...new Map(each.flatMap((got) => (got.items.some(fits) ? [] : got.like.filter(fits))).map((p) => [p.id, p])).values()].filter((p) => !items.some(({ id }) => id === p.id));
+    const none = lines.filter((_, at) => ![...(each[at]?.items ?? []), ...(each[at]?.like ?? [])].some(fits));
+    if (items.length + like.length > 0) return { ...EMPTY, text, items, like, missing: none, whole: none.length === 0 && like.length === 0 };
+  }
+  // "No 1 L whipping cream, just small carton": the same thing, the other way it comes.
+  const [, not = "", instead = ""] = /^\s*no (?:the )?([^,;.!?\n]+?)\s*,\s*(?:just|only)\s+(?:the )?([^,;.!?\n]+?)[\s.!]*$/i.exec(text) ?? [];
+  if (not && instead) {
+    const words = not.split(/\s+/);
+    const isThing = (some: string) => products.some((p) => p.is.some((name) => list(name).join(" ") === list(some).join(" ")));
+    const at = words.findIndex((_, k) => isThing(words.slice(k).join(" ")));
+    if (at > 0 && !list(instead).some((_, k, all) => all.slice(k).some((__, m) => isThing(all.slice(k, k + m + 1).join(" "))))) {
+      const got = findPlain(products, `${instead} ${words.slice(at).join(" ")}`);
+      const gone = list(words.slice(0, at).join(" "));
+      const rows = [...got.items, ...got.like].map((p) => { const kinds = p.kinds?.filter((kind) => list(instead).every((w) => list(kind).includes(w))); return kinds && kinds.length > 0 ? { ...p, kinds } : p; }).filter((p) => !p.kinds || p.kinds.some((kind) => !has(list(kind), gone))).filter((p) => has(printedWords(p), list(instead)) && !has(list(p.name), gone));
+      if (rows.length > 0) return { ...EMPTY, text, items: rows, refused: true };
+    }
+  }
+  if (IN_IT.test(text)) return { ...EMPTY, text, untold: true, refused: true };
+  const plainer = withoutElse(products, text).replace(LOOKS, "");
+  if (plainer !== text && /\p{L}{3}/u.test(plainer)) {
+    const got = find(products, plainer);
+    const looks = withoutElse(products, text) !== plainer;
+    if (!got.untold) return looks ? { ...got, text, items: [], like: [...got.items, ...got.like], whole: false } : { ...got, text };
+  }
+  return findPlain(products, text);
+}
+function findPlain(products: readonly Product[], query: string): Found {
   const text = query.trim();
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
   const typed = eitherOne(products, asSaid(withoutManners(oneOfEach(withoutName(products, text)))));
@@ -856,7 +921,7 @@ const STAPLES = new Set(
   ("sriracha tabasco wasabi miso tempura panko mirin teriyaki hoisin adobo achote achiote finadene kelaguen patis bagoong longanisa tocino chorizo tamale taro cassava breadfruit banana lemon lime orange grape melon watermelon pineapple " +
     "mango coconut mushroom noodle saimin somen soba macaroni oatmeal cornstarch starch vinegar cumin paprika turmeric oregano thyme cayenne chili cinnamon nutmeg vanilla molasses stevia sweetener creamer sprinkle marshmallow " +
     "hummus tahini quinoa lentil couscous tater wonton shumai siomai lumpia pancit bihon canton spareribs rib steak veal goat duck turkey pastrami prosciutto bratwurst jerky eel octopus oyster mussel scallop uni " +
-    "detergent softener battery shovel toothpick skewer apron hairnet mask thermometer foil parchment dog cat pet litter vitamin bulb filter flower supply").split(" "),
+    "detergent softener battery shovel toothpick skewer apron hairnet mask thermometer foil parchment dog cat pet litter vitamin bulb lightbulb flashlight umbrella candle ink toner stapler filter flower supply").split(" "),
 );
 /** Makers people ask a wholesaler for that aren't on our list. Only for saying so. */
 const BRANDS_ELSEWHERE = new Set(list(
