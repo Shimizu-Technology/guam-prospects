@@ -2420,5 +2420,10 @@ export const FIRST_LOOKS: ((all: Line[]) => unknown)[] = [
   () => serviceIn("need rice"),
   (all) => needOf("need rice", bookOf(all)),
   (all) => ruledOut("need rice", bookOf(all)),
+  (all) => clausesOf("need rice, oxtail", bookOf(all)),
+  (all) => unsureWords("need rice, oxtail", knows(bookOf(all), ""), ["need rice"]),
+  (all) => partsToShow(["need rice", "oxtail"], () => true, knows(bookOf(all), "")),
+  (all) => readNoes("need rice", () => false, () => "none", () => null, () => false, () => null, () => false, (text) => brandAt(text, bookOf(all))?.end ?? 0),
+  (all) => lookUp(all, bookOf(all), "rice", false),
   ...["rice", "need rice", "2 rice 1 oxtail"].map((typed) => (all: Line[]) => findLines(all, typed)),
 ];

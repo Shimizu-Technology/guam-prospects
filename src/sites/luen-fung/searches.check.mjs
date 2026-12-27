@@ -139,7 +139,7 @@ function spoken(typed, a) {
     if (ask.about.some(([label]) => !LABELS.has(label))) return `row “${ask.about.map(([l]) => l).join(", ")}”`;
     const { question, suggest } = ask;
     if (question !== typed.trim()) return `asks “${question}”`;
-    if (!PLAIN.test(suggest)) return `offers “${suggest}”`;
+    if (!PLAIN.test(suggest) && (suggest || typed.trim())) return `offers “${suggest}”`;
   }
   return "";
 }
