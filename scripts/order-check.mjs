@@ -2,6 +2,7 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "2 baguettes n 1 boule": ["2 baguettes", "1 boule"], "2 cs taro n 3 cs pita": ["2 cs taro", "3 cs pita"], "grab n go containers 2 cs": ["grab n go containers 2 cs"], "mac n cheese": ["mac n cheese"],
   "honeydew x2 taro x3": ["honeydew x2", "taro x3"],
   "taro qty 2 pita qty 3 honeydew qty 1": ["taro qty 2", "pita qty 3", "honeydew qty 1"],
   "coke x 4 sprite zero x 2": ["coke x 4", "sprite zero x 2"],
