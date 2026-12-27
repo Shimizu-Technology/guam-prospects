@@ -317,5 +317,67 @@ for (const query of ["forks - C-KC16", "-C-KC16", "- forks\n-C-KC16"]) {
   if (!all(search(query)).some((one) => /Clear plastic cup/.test(one.title))) fail(query, "loses the cup");
 }
 
+/* ---------- 9. Talk around an order ---------- */
+const ids = (answer) => [...new Set(each(answer).flatMap((one) => one.found.map((it) => it.id)))].sort((a, b) => a - b).join(" ");
+const NAPKINS = ids(search("napkins", ""));
+for (const query of [
+  "send over 3 cs napkins", "please send over 3 cases of napkins", "bring over 2 cs napkins", "napkins, nothing too expensive", "napkins, nothing fancy", "napkins, no pricing needed", "hi, no pricing, just napkins", "napkins, no rush", "no hurry, napkins", "Proa needs napkins", "Pika's Cafe needs 2 cs napkins",
+  "to whom it may concern, napkins please", "it's been great working with you, need napkins", "the napkins have been great, 2 more cs", "napkins were perfect, send 3 cs more", "napkins not today, tomorrow", "napkins but not on Sunday", "napkins, not after 3pm", "napkins, not before 9 am", "napkins, don't deliver before 9", "napkins, please don't come on Monday",
+  "our cook quit, need napkins", "our supplier closed, need napkins", "switching from our old supplier, need napkins", "we ran out of napkins, can u drop 6 cs", "we're out of napkins", "almost out of napkins", "running low on napkins", "need enough napkins to cover 200 people", "napkins for 80 guests", "last minute party, need napkins right now", "can the napkins make it by Friday", "can the napkins be here by Friday",
+  "no napkins left, need more", "none left, need more napkins", "need the following: napkins", "can u drop off 4 cs napkins", "2x50 napkins",
+]) {
+  count += 1;
+  const answer = search(query, "");
+  if (ids(answer) !== NAPKINS || answer.also || answer.left) fail(query, `not the plain napkins: "${top(answer)}" ${ids(answer)}`);
+}
+// Asked about delivery or paying too: the rows, and where to read about the rest.
+for (const query of ["deliver napkins to Hyatt", "deliver napkins to Andersen", "deliver napkins to Inalåhan", "can you deliver 3 cs napkins to Tumon", "napkins, delivery to Tumon if not too late", "do you accept cards for napkins"]) {
+  count += 1;
+  const answer = search(query, "");
+  if (ids(answer) !== NAPKINS || !answer.go) fail(query, `napkins and a link: "${top(answer)}" ${ids(answer)}`);
+}
+// Still a refusal, or nothing asked for.
+for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "Need: napkins. Don't need: forks", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs"]) {
+  count += 1;
+  const answer = search(query, "");
+  if (shown(answer).length || answer.parts) fail(query, `shows ${ids(answer)}`);
+}
+
+/* ---------- 10. What's known is shown, and what isn't is said ---------- */
+const code1 = (answer) => all(answer).flatMap((one) => (one.codes ?? []).map(([, mine]) => mine)).join(" ");
+for (const [query, ...tests] of [
+  ["hairnets and beard nets", (answer) => ids(answer) === ids(search("hairnets", "")) && answer.also?.join() === "beard nets"],
+  ["2 cs napkins, 1 cs beard nets, 3 cs forks", (answer) => answer.parts.length === 2 && answer.also.join() === "beard nets"],
+  ["napkins, nuke plates, forks", (answer) => shown(answer).length === 0 && !answer.parts],
+  ["ez open can opener", (answer) => /92412/.test(code1(answer))],
+  ["3m scrubbies", (answer) => answer.found.length > 0 && answer.found.every((one) => /3m|scotch/i.test(text(one) + code1({ found: [one], near: [], more: [] })))],
+  ["16oz PET cups and lids", (answer) => cups(answer).length === 1 && codeOf(cups(answer)[0].ids[0]) === "C-KC16" && /which kind/.test(answer.say)],
+  ["16oz PET cups and lids, napkins", (answer) => answer.parts.length === 2 && cups(answer).length === 1],
+  ["libbey 5139 pint", (answer) => answer.missing?.join() === "5139" && code1(answer) === "1639HT"],
+  ["5139", (answer) => answer.missing?.join() === "5139" && !shown(answer).length],
+  ["libbey 1639 pint", (answer) => !answer.missing],
+  ["1440 straws", (answer) => !answer.missing], ["need by 12/20 call 671-555-1234, napkins", (answer) => !answer.missing], ["2,500 napkins", (answer) => !answer.missing], ["napkins for 2027", (answer) => !answer.missing],
+  ["foil pans", (answer) => answer.found.length > 4 && all(answer).every((one) => /^Aluminum .*(?:pan|roaster)/.test(one.title))],
+  ["foil pans with lids", (answer) => all(answer).every((one) => /^Aluminum .*(?:pan|roaster)/.test(one.title))],
+  ["20oz cold cups dome lids boba straws", (answer) => answer.parts.length === 2 && /C9060/.test(code1(answer)) && cups(answer).length === 1],
+  ["20oz cold cups, dome lids, boba straws", (answer) => answer.parts.length === 2 && /C9060/.test(code1(answer))],
+  ["16 oz cups, dome lids, straws, no paper straws", (answer) => answer.parts.length === 2 && cups(answer).some((cup) => codeOf(cup.ids[0]) === "C-K516W")],
+  ["napkins, lids", lines(2)], ["forks, dome lids", lines(2)], ["16 oz cups, napkins, dome lids", lines(3)],
+  ["2x50 napkins 3x40 forks", lines(2)],
+  ["16 oz lids no hole", (answer) => cups(answer).filter((cup) => cup.ids.some((id) => /gourmet/i.test(byId.get(id).title))).every((cup) => !cup.lids.length && cup.ask.length)],
+  ["96mm lids no hole", (answer) => all(answer).length > 0 && cups(answer).every((cup) => !cup.lids.length && cup.ask.length)],
+  ["16 oz lids with holes", (answer) => cups(answer).flatMap((cup) => cup.lids.flat()).every((id) => /straw hole|sipper/i.test(byId.get(id).title))],
+  ["Cups and lids paper only", (answer) => cups(answer).length > 0 && cups(answer).every((cup) => !cup.lids.length) && cups(answer).some((cup) => cup.unsaid === "material")],
+  ["cups no plastic", (answer) => answer.found.every((one) => /^Paper/.test(one.title)) && answer.more[0].items.every((one) => /^Gourmet/.test(one.title))],
+  ["9x9 3c", (answer) => code1(answer) === "KE-BHC99-3C SJ93"], ["9x9-3c", (answer) => code1(answer) === "KE-BHC99-3C SJ93"], ["3 cs 9x9-3C", (answer) => code1(answer) === "KE-BHC99-3C SJ93"], ["9x9 bagasse 1c", (answer) => code1(answer) === "KE-BHC99-1C"],
+  ["9x9 bagasse no 3c", (answer) => code1(answer) === "KE-BHC99-1C"], ["3 cs 9x9", (answer) => answer.found.length === 5], ["3cs 9x9 1c bagasse", (answer) => code1(answer) === "KE-BHC99-1C"],
+]) {
+  const answer = search(query, "");
+  tests.forEach((test, i) => {
+    count += 1;
+    if (!test(answer)) fail(query, `check ${i + 1}: "${top(answer)}" ${code1(answer).slice(0, 160)} also ${answer.also} missing ${answer.missing}`);
+  });
+}
+
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right. ${orders} orders with and without commas, ${trimmed} rows with a size left out.`);
 process.exit(wrong.length ? 1 : 0);

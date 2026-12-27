@@ -2256,7 +2256,7 @@ const ASKING: [RegExp, string][] = [
   [/\b(?:need|want|order|get|like|have) the (?:following|below)(?: items?| things?| stuff)?\b\s*:?/gi, "need"],
   [/\b(?:send|bring|ship)(?: (?:it|them|us|me))? over\b/gi, "send"],
   [/\bdrop(?: off)?(?= (?:\d|some|a few|a couple))/gi, "send"],
-  [/\b(?:we|i)(?:['’]?re| are|['’]?m| am)?(?: just| almost| all| about| nearly)* (?:ran|run|running|out)(?: (?:out|low))?(?: (?:of|on))(?= [a-z\d])(?![^\n]*\binstead\b)/gi, "need"],
+  [/(?:\b(?:we|i)(?:['’]?re| are|['’]?m| am)? |^)(?:(?:just|almost|all|about|nearly) )*(?:ran|run|running|out)(?: (?:out|low))? (?:of|on)(?= [a-z\d])(?![^\n]*\binstead\b)/gi, "need"],
 ];
 /** "No napkins left, need more" is out of napkins. */
 const NONE_LEFT = /\b(no|zero) ((?:[a-z\d/"″-]+ ){1,5}?)left(\s*[,.;!-]*\s*(?:and |so |we |i |pls |please )*(?:need|send|want|get|order|bring)(?: us| me)? )(?:some )?more(?=\s*(?:$|[,.;!\n]|please|pls|asap|soon|today|tomorrow|by))/gi;
