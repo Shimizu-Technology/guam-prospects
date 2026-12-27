@@ -25,6 +25,8 @@ interface Pull {
   door?: { from: number; height: number; set: (p: number) => void };
   /** A finger, which may only be scrolling the page. */
   touch: boolean;
+  /** A quick one, scrolling the page from here, the way it would have anywhere else. */
+  scroll?: { top: number; y: number };
   /** When and where it was first pressed. */
   began: { y: number; t: number };
   /** The last few places it was, to tell a flick from a slow pull. */
@@ -35,6 +37,34 @@ interface Pull {
 const SURE = 10;
 /** A touch shorter than this, in milliseconds, is a scroll that happened to start on the handle. */
 const FLICK = 450;
+/** Pixels a millisecond. A finger going faster than this from the start is scrolling, and a pull on a door is slower. */
+const QUICK = 0.5;
+/** How fast a page let go of comes to rest, in milliseconds. */
+const COAST = 325;
+/** Stops a page that's still coasting. */
+let rest: () => void = () => undefined;
+/** Carries the page on after a quick swipe, slowing down as the phone's own scrolling does. */
+function coast(speed: number) {
+  rest();
+  const from = window.scrollY;
+  const far = -speed * COAST * 1.4;
+  if (Math.abs(far) < 4) return;
+  const began = performance.now();
+  let frame = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const touch of ["pointerdown", "wheel", "keydown"]) window.removeEventListener(touch, stop, true);
+  };
+  const step = (now: number) => {
+    const t = Math.max(0, now - began);
+    window.scrollTo({ top: from + far * (1 - Math.exp(-t / COAST)), behavior: "instant" });
+    if (t < COAST * 5) frame = requestAnimationFrame(step);
+    else stop();
+  };
+  frame = requestAnimationFrame(step);
+  for (const touch of ["pointerdown", "wheel", "keydown"]) window.addEventListener(touch, stop, { capture: true, passive: true });
+  rest = stop;
+}
 
 const place = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? 0;
 const high = (el: Element) => el.getBoundingClientRect().height;
@@ -301,6 +331,19 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     return () => window.removeEventListener("dragstart", no, true);
   }, []);
 
+  /** It turned out to be a quick swipe: the door is back where it was at once, and the page follows the finger. */
+  function justScroll(held: Pull) {
+    let top = window.scrollY;
+    if (held.door && run.current) {
+      top = run.current.to;
+      run.current.stop();
+      run.current = null;
+      held.door = undefined;
+      flushSync(() => (open ? setUnder(false) : setShut(true)));
+    }
+    held.scroll = { top, y: held.began.y };
+  }
+
   /** The browser took the touch for something else, so the door goes back to where it was. */
   function putBack() {
     const held = pull.current;
@@ -314,6 +357,12 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
   function letGo(at?: { y: number; t: number }) {
     const held = pull.current;
     pull.current = null;
+    if (held?.scroll) {
+      const first = held.trail[0];
+      const last = at ?? held.trail.at(-1);
+      if (first && last && last.t > first.t) coast((last.y - first.y) / (last.t - first.t));
+      return;
+    }
     if (!held?.door || !run.current) return;
     // Where it was let go counts too: a quick flick can be over in two moves.
     if (at) held.trail = [...held.trail.filter((p) => at.t - p.t < 90), at];
@@ -349,7 +398,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       if (!held || !e.isPrimary) return;
       // Nothing is pressed, so the release was missed: it isn't being held.
       if (e.buttons === 0) return letGo({ y: e.clientY, t: e.timeStamp });
-      if (!held.door) {
+      if (!held.door && !held.scroll) {
         const along = Math.abs(e.clientY - held.y);
         const across = Math.abs(e.clientX - held.x);
         if (held.aside || Math.max(along, across) < SURE) return;
@@ -359,14 +408,21 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
           return;
         }
         pulled.current = true;
+        if (held.touch && along / Math.max(1, e.timeStamp - held.began.t) > QUICK) justScroll(held);
         // From here the door moves with the hand, so it doesn't jump the few pixels it took to be sure.
-        held.y += Math.sign(e.clientY - held.y) * SURE;
-        take(held);
+        if (!held.scroll) {
+          held.y += Math.sign(e.clientY - held.y) * SURE;
+          take(held);
+        }
       }
-      if (!held.door) return;
+      if (!held.door && !held.scroll) return;
       const lately = held.trail.filter((p) => e.timeStamp - p.t < 90);
       held.trail = [...(lately.length > 0 ? lately : held.trail.slice(-1)), { y: e.clientY, t: e.timeStamp }];
-      held.door.set(held.door.from - (e.clientY - held.y) / held.door.height);
+      // Some start slowly and then go.
+      const first = held.trail[0];
+      if (held.door && held.touch && first && e.timeStamp - held.began.t < FLICK / 2 && e.timeStamp - first.t > 24 && Math.abs(e.clientY - first.y) / (e.timeStamp - first.t) > QUICK * 1.5) justScroll(held);
+      if (held.scroll) return window.scrollTo({ top: held.scroll.top - (e.clientY - held.scroll.y), behavior: "instant" });
+      held.door?.set(held.door.from - (e.clientY - held.y) / held.door.height);
     },
     onPointerUp: (e: PointerEvent<HTMLElement>) => {
       // Pressed, thought better of it, and slid off before letting go. That isn't a press.

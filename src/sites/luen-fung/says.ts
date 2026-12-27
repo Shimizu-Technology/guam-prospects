@@ -33,6 +33,8 @@ export const leftOutSays = (out: string[]) => `Left out: ${listed(out.map((text)
 
 /** The list has it, and all of it is what they said no to. */
 export const goneSays = ({ name, brand }: Gone) => (brand ? `The ${short(name)} on our list ${/[^s]s$/.test(name) ? "are" : "is"} all ${brand}. Ask us about others.` : "Everything we list for that is what you left out. Ask us about others.");
+/** One phrase that couldn't be told apart, said once over all of it and never again under each. */
+export const unclearSays = (phrase: string, of: number) => `We couldn’t narrow down “${[...phrase].length > 60 ? `${[...phrase].slice(0, 58).join("")}…` : phrase}”. Ask us about ${of < 2 ? "it" : of === 2 ? "both items" : `all ${NUMBERS[of] ?? of} items`}.`;
 /** The brand they don't want isn't one of ours. */
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
@@ -82,9 +84,16 @@ function order(parts: OrderPart[]): string {
 }
 
 /** What the list says about the thing that was asked for. */
-export function heading({ kind, lines, parts, produce, missed, browse, gone, cant }: Found): string {
+export function heading({ kind, lines, parts, produce, missed, browse, gone, cant, unclear }: Found): string {
   if (cant) return cantSays(cant);
   if (gone) return goneSays(gone);
+  if (unclear) {
+    const asked = parts.filter((p) => p.kind !== "note");
+    const got = asked.filter((p) => p.lines.length > 0).length;
+    if (asked.length === 0) return `${lines.length > 0 ? `${items(lines.length)}. ` : ""}${unclearSays(unclear, 1)}`;
+    if (got === asked.length) return `Lines for ${got === 1 ? "one item" : got === 2 ? "both items" : `all ${NUMBERS[got] ?? got}`}. ${unclearSays(unclear, 1)}`;
+    return `${got > 0 ? `Lines for ${got} of ${asked.length}. ` : ""}${unclearSays(unclear, asked.length)}`;
+  }
   if (missed) return missedSays(missed);
   if (browse) return WHOLE_LIST(lines.length);
   if (kind === "order") return parts.some((p) => p.kind === "unsure") && parts.every((p) => p.lines.length === 0) ? CANT_TELL : order(parts);

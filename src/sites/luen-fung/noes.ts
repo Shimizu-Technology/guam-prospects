@@ -260,6 +260,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   for (const m of same.matchAll(BUT_NO)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: ", ", own: false, said: "" });
   for (const [a, b] of anyBut) if (free(a, b)) spans.push({ from: a, to: b, read: "without", own: false, said: "" });
   spans.sort((a, b) => a.from - b.from);
+  // "Coke (not diet) and milk": the mark that closes it goes with it.
+  for (const s of spans) if (/^\s*\($/.test(same.slice(s.from, s.from + (same.slice(s.from).match(/^\s*\(/)?.[0].length ?? 0))) && same[s.to] === ")" && free(s.to, s.to + 1)) s.to += 1;
 
   const pieces: { at: number; end: number; from: number; to: number; span: boolean; but?: boolean; all?: boolean }[] = [];
   const noes: No[] = [];

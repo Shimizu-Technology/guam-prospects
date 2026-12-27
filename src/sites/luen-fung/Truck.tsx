@@ -160,7 +160,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
       window.removeEventListener("popstate", drop);
     };
   });
+  /** They typed it, whatever brought them to this page. */
+  const byHand = useRef(false);
   function type(value: string) {
+    byHand.current = true;
     setTyped(value);
     now.current = value;
     sent.current = value;
@@ -182,6 +185,28 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
 
   // Lifting the door by hand shows the whole list behind it before the address gets there.
   const { shut, under, truck, handle } = useDoor(open, home, () => setSeen(WHOLE_LIST));
+
+  /** Puts the rail at the top of the screen, with the count and the first row right under it. */
+  const toResults = (always = false) => {
+    const box = truck.opening.current;
+    if (!box) return;
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    if (always || window.scrollY > top) window.scrollTo({ top, behavior: "instant" });
+  };
+  // A new search or another word starts at its first row, however far down the last one was. Back returns to where it was left.
+  const cameBack = useNavigationType() === "POP";
+  const asked = `${typed.trim()}|${view.under ?? ""}|${view.kind ?? ""}`;
+  const last = useRef({ asked, open });
+  useLayoutEffect(() => {
+    const before = last.current;
+    last.current = { asked, open };
+    if (before.asked === asked) return;
+    const mine = byHand.current || !cameBack;
+    byHand.current = false;
+    if (open && before.open && mine) toResults();
+    // Only when what's asked for changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asked, open]);
 
   // Back from a painted word puts the keyboard on that word again.
   const back = useNavigationType() === "POP";
@@ -206,6 +231,9 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
       const result = document.querySelector<HTMLElement>(".lf-cargo-note");
       if (result) result.focus({ preventScroll: true });
       else input.current?.blur();
+      // The first row may be below what's left of the screen.
+      const row = document.querySelector(".lf-cargo .lf-line");
+      if (row && row.getBoundingClientRect().bottom > (window.visualViewport?.height ?? window.innerHeight)) toResults(true);
     }
   }
 

@@ -273,11 +273,12 @@ function Beside({ title, ...listed }: Listed & { title: string }) {
 }
 
 /** One part of an order: the buyer's words for it, the best line, and the rest behind a button. */
-function Part({ part, ...listed }: { part: OrderPart } & Omit<Listed, "lines">) {
+function Part({ part, quiet, ...listed }: { part: OrderPart; quiet: boolean } & Omit<Listed, "lines">) {
   return (
     <section className="lf-part" data-found={part.lines.length > 0}>
       <h2>“{part.typed}”</h2>
-      <p>{partSays(part)}</p>
+      {/* What couldn't be told is said once, over all of it. */}
+      {!(quiet && part.kind === "unsure" && part.lines.length === 0) && <p>{partSays(part)}</p>}
       {part.lines.length > 0 && <Rows key={listed.visit} {...listed} lines={part.lines} first={1} closest={part.kind === "closest"} />}
     </section>
   );
@@ -411,7 +412,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
       {!list && !failed && <Coming />}
       {lines.length > 0 && <Rows key={asSearched} visit={asSearched} lines={lines} now={asked} closest={answer?.kind === "closest"} headed />}
       {groups.map((part, i) => (
-        <Part key={`${i}|${part.typed}`} part={part} visit={`${view.visit}|${i}|${part.typed}`} now={asked} headed={part === firstFound} />
+        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} visit={`${view.visit}|${i}|${part.typed}`} now={asked} headed={part === firstFound} />
       ))}
       {answer && answer.close.length > 0 && (
         <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest />
