@@ -377,6 +377,8 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
  * Not "pork is out, need 3 cases of chicken".
  */
 export const RAN_OUT = new RegExp([
+  // "don't have enough hamburger buns, send 4 cs". Not "don't have enough eggs, send rice"
+  /\b(?:don['\u2019]?t|do not) have enough (?=(?:[\w&]+ ?){1,4}(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about |like )?(?:\d+|two|three|four|five|six|ten) ?(?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)?(?: more)? ?(?:$|[,.;!]|(?:more|for|by|please|pls|today|tomorrow|asap)\b)))/,
   // "we have no more ketchup, please send two cases". Not "we have no more ketchup, send 2 cases mustard".
   /\b(?:have|got|theres|there is|there are) no more (?=(?:[\w&]+ ){0,2}[\w&]+ ?[,.;!] ?(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve|a few|a couple|some) (?:more ?)?(?:(?:cases?|cs|boxes|box|bags?|packs?|bottles|trays?|dozen) ?)?(?:$|[,.;!?|]|(?:asap|please|pls|by|today|tomorrow|this|thanks|soon|now)\b))/,
   // "no rice left, need more", "no gin left, can you send 3 more cases". Not "no rice left, need more beef".
@@ -390,6 +392,9 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "2 loaves of Roman Meal. No other brands": the one they named is what they want. "Our usual guy is out, need 30 loaves."
+  /\bno (?:others|other (?:brands?|kinds?|types?|sorts?|flavou?rs?|sizes?|ones?))\b(?=\W*(?:(?:please|pls|plz|thanks?|thank you|tnx|thx)\b\W*)*(?:$|[.,;!?\n]))/g,
+  /\b(?:my|our|the) (?:usual|regular|normal|other) (?:guy|supplier|vendor|distributor|driver|source|rep) is (?:out|away|closed|sick)(?! (?:of|on)\b)/g,
   // "not looking for a quote, I just need to know if you sell ketchup", "2 cs ketchup asap or no deal"
   /\bnot (?:looking for|asking for|after|needing) an? (?:quote|price|discount|invoice|bill|receipt|meeting|demo|call)\b|\bor no deal\b(?= ?(?:$|[,.;!?|]))/g,
   // "no price on the tiramisu, how much?", "isn't there a bear claw"
