@@ -472,7 +472,7 @@ const HARMLESS = [
   /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?!off\b)(?:\w+ ){1,4}(?:until|till|til|for(?! now| good| the time))\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
   // An order's notes: "no substitutions", "don't call before 8", "is shipping free", "do you have enough bacon for 200 people"
-  /\b(?:no|without) (?:substitut\w*|subs|replacements?|partials?|back ?orders?|shortages?|exceptions?|signature|deposit|minimum)\b/g,
+  /\b(?:no|without) (?:substitut\w*|subs|replacements?|partials?|back ?orders?|shortages?|exceptions?|signature|deposit|minimum|(?:alternatives?|alternates?|swaps|equivalents?)(?= ?(?:$|[,.;!?|]|please|pls|thanks?)))\b/g,
   // "3 cases blue towels, not 2", "not 2 but 3 cases of"
   /\bnot (?:\d+|one|two|three|four|five|six)(?= ?(?:$|[,.;]))|\bnot (?:\d+|one|two|three|four|five|six) but (?=\d|one|two|three|four|five|six)/g,
   // "its hot out here", "our manager is out sick", "there's no celery anywhere, do you have some"
@@ -574,6 +574,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tues?|wed(?:nes)?|weds|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
   // "fresh out of love for toffee", "we need a break from earl grey", "giving the mocha a rest". Not "we need a break room snack".
   if (/\bout of love (?:for|with)\b|\b(?:need|needs|want|take|taking|having) (?:a |some )?(?:little |long |short )?break from (?=[a-z])|\bgiv(?:e|ing) (?:the |our |my )?(?:\w+ ){1,3}a (?:rest|break)\b(?! room)(?<!\b(?:me|us|him|her|them|yourself|yourselves|staff|crew|team|guys?|kids?) a \w+)/.test(typed)) return true;
+  // "get rid of the rice, add tofu". Not "something to get rid of grease".
+  if (/\b(?:get|gets|getting|got) rid of (?!(?:the |that |this |any |all |bad |hard |your |our )*(?:odou?rs?|smells?|grease|mou?ld|mildew|stains?|ants?|roach\w*|pests?|bugs?|fly|flies|rats?|mice|germs?|rust|scale|limescale|scum|soap|dust|dirt|grime|gum|graffiti|residue|build ?up|bacteria|virus\w*|weeds?|old \w+)\b)[a-z]/.test(typed)) return true;
   // "mentos out of the question, trident ok". Not "out of the question marks".
   if (/\bout of the question\b(?! marks?)/.test(typed)) return true;
   // "no substitutions such as persil", "no alternatives like dentyne". "No substitutions" alone is only a wish.
