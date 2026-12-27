@@ -53,6 +53,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "2 cases X aloe", "live maine X",
   "PO no 4512, X 3 cs and 2 lb milk",
   "I need a quote, not an order, for 2 cases of X", "just a quote, not an order. X 4 cs", "not ordering yet, just pricing on X", "not a rush, X 2 cs", "not a big rush, need X",
   "need 2 cases X, no rush, no invoice needed yet", "2 cs X, no weekend delivery", "X, no same-day delivery needed", "we usually get X from Cost-U-Less but they're out, can we get 4 cases today?",
