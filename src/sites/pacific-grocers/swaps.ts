@@ -84,7 +84,7 @@ export function passedOver(shape: string, names: number): PassedOver {
   return { unclear, spans: spans.map(({ thing, all }) => ({ thing: back(...thing), all: back(...all) })) };
 }
 /** "Need 10 more", "need 5 by Friday": more of what they have. "Need rice" isn't. */
-const ANOTHER = /\b(?:need|want|send|get|give|bring|order|add|take)\s+(?:us\s+|me\s+)?(?:\d+\s*(?:cases?|cs|cans|bags?|boxes|bottles|packs?)?\s*(?:of\s+)?)?(?!(?:\d+|more|another|it|them|those|that|this|the|same|some|please|pls|by|for|before|on|in|to|asap|today|tomorrow|tonight|now|soon|again|extra|cases?|cs|cans|bottles|packs?|and|or|a)\b)\p{L}{3,}/iu;
+const ANOTHER = /(?:\b(?:need|want|send|get|give|bring|order|add|take)\s+(?:us\s+|me\s+)?(?:\d+\s*(?:cases?|cs|cans|bags?|boxes|bottles|packs?)?\s*(?:of\s+)?)?|\b\d+\s*(?:cases?|cs|cans|bags?|boxes|bottles|packs?)\s+(?:of\s+)?)(?!(?:\d+|more|another|it|them|those|that|this|the|same|some|please|pls|by|for|before|on|in|to|asap|today|tomorrow|tonight|now|soon|again|extra|last|next|cases?|cs|cans|bottles|packs?|and|or|a|left|here|already|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b)\p{L}{3,}/iu;
 function readShort(shape: string, names: number): PassedOver {
   const none: PassedOver = { spans: [], unclear: false };
   if (!shape.includes("◆")) return none;
