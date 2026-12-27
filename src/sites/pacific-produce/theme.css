@@ -722,6 +722,9 @@
     text-align: center;
     text-decoration: none;
   }
+  & .pick .narrow {
+    display: none;
+  }
   & .pick-ask {
     display: block;
     font-size: 0.8em;
@@ -1039,16 +1042,8 @@
     height: 76px;
     border-radius: 0;
   }
-  /* What the record prints, for the buyer to see. It comes last in the sheet's markup and first on it, and the message never has it. */
-  & .kit-panel-body:has(.ask-record) {
-    display: flex;
-    flex-direction: column;
-  }
-  & .kit-panel-body > * {
-    flex: none;
-  }
+  /* What the record prints, for the buyer to see. The message never has it. */
   & .kit-panel .ask-record {
-    order: -1;
     margin: 0 0 14px;
     font-size: 0.9375rem;
     line-height: 1.35;
@@ -1061,6 +1056,9 @@
   }
   & .kit-panel-body:has(.kit-message) .ask-record {
     display: none;
+  }
+  & .kit-rows dd {
+    white-space: pre-line;
   }
   & .kit-panel-head:has(.ask-food) h2 {
     flex: 1;
@@ -1115,7 +1113,7 @@
   }
 }
 /* A small phone with its keyboard up: a long order shows two lines at a time, so what it found shows too. */
-@media (max-width: 759px) and (max-height: 640px) {
+@media (max-width: 759px) and (max-height: 700px) {
   [data-site="pacific-produce"].is-searching {
     & .finder .search-box {
       max-height: 80px;
@@ -1904,6 +1902,17 @@
     }
     & .slip {
       padding-top: 5px;
+    }
+  }
+}
+/* Six compartments across a small tablet: "Meat, fish" keeps off the pressed edge, the way "Rice, pasta" does. */
+@media (min-width: 700px) and (max-width: 899px) {
+  [data-site="pacific-produce"] {
+    & .is-strip .pick .wide {
+      display: none;
+    }
+    & .is-strip .pick .narrow {
+      display: inline;
     }
   }
 }

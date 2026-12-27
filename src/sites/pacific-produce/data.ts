@@ -97,7 +97,7 @@ const NO_PACK = "Ask for the pack size";
 export const packOf = (it: Item) => it.pack ?? NO_PACK;
 
 /** Most of the meats are printed "10% less fat". It tells nobody which one to pick, so it only shows when fat is what they asked about. */
-const saysOf = (it: Item, typed: string) => (it.says !== "10% less fat" ? it.says : /\b(?:fat|lean|less)/i.test(typed) ? "Listed as “10% less fat”" : undefined);
+const saysOf = (it: Item, typed: string) => (it.says !== "10% less fat" ? it.says : /\b(?:fat|lean|less|health)/i.test(typed) ? "Listed as “10% less fat”" : undefined);
 
 /** What the public record prints about a line besides its name. */
 export const recordOf = (it: Item, typed = "") => [it.pack, saysOf(it, typed)].filter(Boolean).join(" · ");

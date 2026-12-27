@@ -75,6 +75,11 @@ def serve(name, tray, scene):
         rgb = grade(im[..., :3], **{**scene.get("grade", {}), **p.get("grade", {})}) ** 2.2
         g = np.dstack([rgb * a, a]).astype(np.float32)
         z = p["w"] * u / im.shape[1]
+        if scene.get("soft"):
+            # a knife leaves a wet edge, not a paper one: pull it in a little and let it fade
+            s = scene["soft"] * u / z
+            a = np.clip((cv2.GaussianBlur(np.pad(a[..., 0], 8), (0, 0), s)[8:-8, 8:-8, None] - 0.42) / 0.58, 0, 1)
+            g = np.dstack([rgb * a, a]).astype(np.float32)
         if z < 0.6:
             g, z = cv2.resize(g, None, fx=z, fy=z, interpolation=cv2.INTER_AREA), 1
         r = math.radians(p.get("r", 0))
@@ -101,21 +106,35 @@ def serve(name, tray, scene):
     # each piece: a dark line where it touches, the shadow it throws, and a rounder edge away from the light
     for g, h in layers:
         a = g[..., 3]
-        touch = np.clip(moved(a, h * 0.08, h * 0.11, h * 0.10) * 0.78, 0, 1)
-        throw = np.clip(moved(a, h * 0.5, h * 0.66, h * 0.34) * 0.66, 0, 1)
+        touch = np.clip(moved(a, h * 0.08, h * 0.11, h * 0.10) * scene.get("touch", 0.78), 0, 1)
+        throw = np.clip(moved(a, h * 0.5, h * 0.66, h * 0.34) * scene.get("throw", 0.66), 0, 1)
         img = dark(img, 1 - (1 - touch) * (1 - throw))
         lit = np.clip((moved(a, -h * 0.10, -h * 0.13, h * 0.16) - 0.45) / 0.45, 0, 1)
         img = img * (1 - a[..., None]) + g[..., :3] * (1 - 0.34 * (1 - lit))[..., None]
     write(f"{tray}-{name}", img)
 
 
-def can(name, photo, **g):
-    """A photo of the contents under the rim of the drawn can."""
+def can(name, photo, wet=0, **g):
+    """A photo of the contents under the rim of the drawn can. `wet` brings up the ripples a smooth sauce already has in its photo, and the light on them."""
     if ONLY and name not in ONLY:
         return
     n, r = 1500, 0.4535
     im = grade(cv2.resize(cut(photo)[..., :3], (n, n), interpolation=cv2.INTER_AREA), **g)
     yy, xx = np.mgrid[:n, :n].astype(np.float32) - n / 2 + 0.5
+    if wet:
+        tone = im.mean(-1)
+        fine = cv2.GaussianBlur(tone, (0, 0), 9)
+        ripple = fine - cv2.GaussianBlur(tone, (0, 0), 70)
+        ripple = (ripple / ripple.std()).astype(np.float32)
+        slope = cv2.GaussianBlur(ripple, (0, 0), 8)
+        slope = -(cv2.Sobel(slope, cv2.CV_32F, 1, 0) + 1.3 * cv2.Sobel(slope, cv2.CV_32F, 0, 1))
+        slope /= slope.std()
+        broad = np.exp(-(((xx + 0.13 * n) / (0.26 * n)) ** 2 + ((yy + 0.17 * n) / (0.17 * n)) ** 2))
+        falls = 1.08 - 0.20 * np.clip((xx + yy) / n + 0.35, 0, 1)
+        im = im * (falls * (1 + wet * (0.03 * ripple + 0.03 * slope)))[..., None]
+        glint = np.clip(slope - 1.1, 0, 2.2) / 2.2 * (0.03 + 0.26 * broad) + 0.10 * broad
+        im = np.clip(im, 0, 1)
+        im = im + (1 - im) * (wet * glint)[..., None] * np.array([1.0, 0.86, 0.78], np.float32)
     far = np.hypot(xx, yy) / n
     wall = np.clip((np.hypot(xx - 0.016 * n, yy - 0.020 * n) / n - (r - 0.045)) / 0.05, 0, 1) ** 1.3 * 0.62
     seam = np.clip((far - (r - 0.02)) / 0.02, 0, 1) ** 1.5 * 0.55
@@ -138,7 +157,7 @@ FOODS = {
     "wings": dict(well="protein", h=15, grade=dict(wb=(1.0, 1.02, 1.04), exp=1.12, sat=0.86), pieces=[at("wings", 0, 2, 352, 3)]),
     "broccoli": dict(well="vegetable", h=16, grade=dict(exp=1.06, sat=0.84), pieces=[at("broccoli", 0, 0, 222)]),
     "tomatoes": dict(well="vegetable", h=9, grade=dict(exp=0.92, sat=0.9), pieces=[at("tomatoes", -2, 4, 262, -76)]),
-    "watermelon": dict(well="fruit", h=13, grade=dict(wb=(1.02, 1, 0.95), sat=0.95), pieces=[
+    "watermelon": dict(well="fruit", h=16, soft=0.55, touch=0.92, throw=0.74, grade=dict(wb=(1.02, 1, 0.95), sat=0.95), pieces=[
         at("watermelon-1", -68, -26, 108, -10), at("watermelon-2", 74, -26, 98), at("watermelon-3", 6, -52, 96, 30),
         at("watermelon-4", -16, 42, 112, 6), at("watermelon-5", 72, 48, 100, -8)]),
     "grapes": dict(well="fruit", h=16, grade=dict(exp=1.12), pieces=[at("grapes", 2, 0, 222, turned=True)]),
@@ -155,7 +174,7 @@ serve("macaroni-wide", "desktop", {**FOODS["macaroni"], "well": "fruit", "pieces
 serve("popcorn", "desktop", dict(well="fruit", h=14, grade=dict(wb=(1.0, 1.0, 1.03), exp=0.98, sat=0.92), pieces=[at("popcorn", 0, 0, 236, 4)]))
 can("chili", "chili", wb=(1, 1, 1.05), exp=0.98, sat=0.88)
 can("peanut-butter", "peanut-butter", wb=(1, 1.02, 1.02), sat=0.88)
-can("tomato", "tomato-sauce", wb=(1.0, 0.72, 0.62), exp=0.72, sat=1.0)
+can("tomato", "tomato-sauce", wet=1, wb=(1.0, 0.72, 0.62), exp=0.72, sat=1.0)
 # three of the open cans on the same steel, for the canned goods. They're the finished cans, so they're set last.
 for name in ("chili", "tomato", "peanut-butter"):
     _cuts[f"can-{name}"] = cv2.imread(str(DRAWN / f"can-{name}.png"), -1)[..., [2, 1, 0, 3]].astype(np.float32) / 255

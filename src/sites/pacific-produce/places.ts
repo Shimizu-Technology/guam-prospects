@@ -7,9 +7,9 @@ const LANDS =
   "asia|japan|(?:south )?korea|china|taiwan|thailand|vietnam|indonesia|india|malaysia|singapore|hong kong|(?:the )?philippines|(?:the )?p\\.?i\\.?(?= )|australia|new zealand|canada|mexico|chile|peru|ecuador|brazil|europe|norway|spain|italy|france|hawaii|california|florida|washington|texas|(?:the )?(?:usa|u\\.s\\.a\\.?|u\\.s\\.?|united states|states|mainland)|america|overseas|abroad|off[- ]island|guam|saipan";
 const FROM_A_LAND =
   "asian|japanese|korean|chinese|taiwanese|thai|vietnamese|indonesian|indian|filipino|philippine|pinoy|australian|aussie|canadian|chilean|european|norwegian|american|imported|import|domestic|foreign|stateside|local|locally[- ](?:grown|raised|made|caught)|(?:usa?|u\\.s\\.a?\\.?|guam|america|japan|korea|china|asia)[- ](?:grown|raised|made|caught|produced|sourced|farmed)";
-/** These say which kind of food it is, more than where it's from. They're still never a plain match. */
+/** Dishes, and foods that only share a word with a place. "Korean pears" and "Chinese cabbage" are asked for by place, and no record prints one. */
 const KIND_OF =
-  /\b(?:asian pears?|korean pears?|chinese (?:cabbages?|sausages?|broccoli|eggplants?|noodles?|peas?|food)|american (?:cheese|chop suey)|japanese (?:curry|rice|sweet potato\w*|eggplants?|cucumbers?|mayo\w*|food)|korean (?:bbq|noodles?|food)|filipino (?:food|sausages?)|hawaiian (?:rolls?|bread|punch|pizza)|thai (?:basil|chil\w+|tea|food)|asian (?:salads?|noodles?|greens|food)|american food)\b/i;
+  /\b(?:chinese food|american (?:cheese|chop suey)|japanese (?:curry|food)|korean (?:bbq|food)|filipino food|hawaiian (?:rolls?|bread|punch|pizza)|thai (?:basil|chil\w+|tea|food)|asian (?:salads?|food)|american food)\b/i;
 const PLACE = "restaurant|resto|school|church|club|store|market|mart|bakery|grill|place|bbq|cafe|party|class|embassy|consulate|society|association|community|village|kitchen|hotel|bar|deli|guests?|visitors?|tourists?|customers?|friends?|family|wedding|fiesta|night|day|new year|style|bank|legion|airlines?|memorial|holiday";
 const PEOPLE = /\b(?:guests?|visitors?|tourists?|customers?|friends?|family|relatives|groups?|teams?|crew|people|students?|soldiers?|sailors?|troops|players?|flights?|we|i|chef|who|vendor|supplier|company|cousins?)\b/i;
 
@@ -17,7 +17,7 @@ const BY_KIND = new RegExp(`(?<![\\p{L}\\d'’-])(?:${FROM_A_LAND}|${LANDS})(?=[
 const BY_LAND = new RegExp(`(?<![\\p{L}])(?:(?:come|comes|coming|made|grown|raised|caught|packed|produced|product|farmed|processed|sourced|shipped)s? (?:in|of|from)|(?:is|are) from|from|out of) (?:the )?(?:${LANDS})(?![\\p{L}])`, "giu");
 const AT_THE_END = new RegExp(`[\\s(,-]+(?:the )?(?:${LANDS}|imported|domestic|local|american|asian)(?: only)?\\)?\\s*[?!.]*\\s*$`, "iu");
 /** "Send us beef" isn't about the United States. */
-const US = /(?<=(?:^|[\n,;(\d]|\b(?:need|want|any|have|got|carry|sell|some|the|more|for|of|and|or|about|your|only|fresh|frozen)) *)us(?= (?:beef|chicken|pork|meats?|seafood|fish|produce|fruits?|grown|made|raised|farmed)\b)|(?<=\b(?:from|in) (?:the )?)us(?=\s*(?:$|[?!.,;\n]|please|pls))|(?<=\b(?:beef|chicken|pork|seafood|meat|fish|goods) )US(?=\s*(?:$|[?.,]))/gi;
+const US = /(?<=(?:^|[\n,;(\d]|\b(?:need|want|any|have|got|carry|sell|some|the|more|for|of|and|or|about|your|only|fresh|frozen)) *)us(?= (?:beef|chicken|pork|meats?|seafood|fish|produce|fruits?|grown|made|raised|farmed)\b)|(?<=\b(?:from|in) (?:the )?)(?<!\b(?:no|nope|pass|yes|order|request|hello|hi|love) from )us(?=\s*(?:$|[?!.,;\n]|please|pls))|(?<=\b(?:beef|chicken|pork|seafood|meat|fish|goods) )US(?=\s*(?:$|[?.,]))/gi;
 
 /** "US bananas", in capitals and ahead of the food. "US Grade A" is a grade. */
 const US_FIRST = /(?<!\b(?:send|give|get|bring|sell|ship|for|let|with|call|tell|contact|help|to|at|from|of|and|drop|show|save|deliver|supply|text|email|reach|join|than)\s+(?:to )?)\bUS(?=\s+(?!(?:grade|choice|prime|select|fancy|guys|folks|all|two|too|both|here|at|in|on|a|an|the|some|any|your|and|or|for|to|if|when|is|are|[Ff]\p{L}{1,2}d\p{L}{0,2})\b)\p{L}{3})|^\s*us(?=\s+(?!(?:guys|folks|all|two|too|both|here|some|any|your|and|the|[Ff]\p{L}{1,3}d\p{L}{0,2})\b)\p{L}{3})/gu;

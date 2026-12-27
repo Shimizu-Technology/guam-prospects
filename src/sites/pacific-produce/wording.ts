@@ -38,6 +38,9 @@ const REWRITES: [RegExp, string][] = [
   // The reason after a no: "skip watermelon, too heavy".
   [/(\b(?:no|not|without|skip|leave out|hold the|omit|cancel) [^\n.;,()]{3,40}),\s*(?:(?:it|they)(?:['’]?s|['’]?re| is| are) )?too (?!much|many)\p{L}{3,10}(?=\s*(?:$|[\n.;,)]))/giu, "$1"],
   [/\bbaby[ -]back (?=ribs?\b)/gi, ""],
+  [/\bnothing (frozen|fresh|canned) for (?:the |my |our )?(?=\p{L}{3})/giu, "not $1 "],
+  // "We can pick up in Harmon" has no can in it.
+  [/\bcan (?=(?:also |just |always |still )?(?:pick|come|swing|collect|drive|grab|meet|pay|stop)\b)/gi, "could "],
   // Slips that spell another word.
   [/\bsaus[es]\b(?!s)/gi, "sauce"],
   [/\baple(s?)\b/gi, "apple$1"],
@@ -75,7 +78,9 @@ export const asMeant = (text: string, isFood: (words: string) => boolean) => {
   const all = text.replace(BYE, "");
   const own = all.replace(FIRST, "").replace(EASY, "$1").replace(/^[\s,.;!]+(?=\S)/, "");
   const plain = isFood(own) ? own : all;
-  return FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), plain));
+  // "Cup noodles, no beef flavor": the one that says beef.
+  const flavors = /noodles?\b|\bramen\b/i.test(plain) ? plain.replace(/\b(beef|chicken|shrimp)[ -]flavou?r(?:ed|s)?\b(?=\s*(?:$|[,.;!\n]|(?:and|or|nor|please|pls)\b))/gi, "$1") : plain;
+  return FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), flavors));
 };
 
 const NAY = "no|not|out|skip|remove|cancel|drop|exclude|excluding|except|minus|without|leave out|(?:do not|don['’]?t) (?:need|want|send|include)";

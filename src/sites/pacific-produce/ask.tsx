@@ -23,14 +23,18 @@ function Picture({ id, within }: { id: string; within: HTMLElement | null }) {
 
 /** What the public record prints about the food. It's for the buyer to see, so it stays out of the message. */
 function Record({ item, typed, within }: { item: Item; typed?: string; within: HTMLElement | null }) {
-  const body = within?.querySelector(".kit-panel-body");
-  if (!body) return null;
+  const [host] = useState(() => document.createElement("div"));
+  // Ahead of the form in the page as well as on the screen, so it's read out before the boxes it's about.
+  useEffect(() => {
+    within?.querySelector(".kit-panel-body")?.prepend(host);
+    return () => host.remove();
+  }, [within, host]);
   return createPortal(
     <p className="ask-record">
       <strong>{[recordLine(item, typed), shownCooked(item)].filter(Boolean).join(" · ")}</strong>
       <span>From public supply records, not Pacific Produce’s own catalog. Ask what’s available today.</span>
     </p>,
-    body,
+    host,
   );
 }
 
@@ -64,6 +68,23 @@ function useTakenOff(root: HTMLElement | null, title: string) {
  */
 const again = new Map<string, { times: number; words: string | null }>();
 
+/** The sheet prints "Pacific Produce · info@…" on one line, and on a phone the line breaks right after the dot. The address gets a line of its own. */
+function useOwnLine(root: HTMLElement | null, email: string) {
+  useEffect(() => {
+    if (!root) return;
+    const look = () => {
+      for (const dd of root.querySelectorAll(".kit-rows dd")) {
+        const text = [...dd.childNodes].find((node): node is Text => node instanceof Text && node.data.includes(`· ${email}`));
+        if (text) text.data = `\n${email}`;
+      }
+    };
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(root, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [root, email]);
+}
+
 const AskContext = createContext<(asked: Asked) => void>(() => {});
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -84,6 +105,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   // The kit remembers a sheet by what it opened with, so one opened again needs something new in it. Spaces at the end don't show.
   const title = name ? `Ask about ${titleOf(name)}${" ".repeat(before?.times ?? 0)}` : "Ask a question";
   const off = useTakenOff(root, title);
+  useOwnLine(root, CONTACT.email);
   /** What's in the box, read as it changes. The box is gone by the time the sheet closes from its preview. */
   const words = useRef("");
   const done = useRef(false);

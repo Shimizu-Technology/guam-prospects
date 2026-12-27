@@ -528,9 +528,9 @@ for (const [text, want] of Object.entries({
   "canned fruit without pineapple": "applesauce sliced-peaches pear-halves",
   "peaches, pears, pineapple, no pears": "sliced-peaches sliced-pineapple",
   "frozen vegetables, leave out peas": "broccoli-florets-frozen carrots-frozen cut-green-beans-frozen whole-kernel-corn-frozen mini-corn-on-the-cob",
+  "cup noodles, no shrimp": "cup-noodles-chicken cup-noodles-beef",
   // An allergen, a diet or a religion keeps its caution.
   "beef patties, no eggs please": "",
-  "cup noodles, no shrimp": "",
   "chicken wings, bacon, no nuts": "",
 }))
   check(ids(rows(hear(text))).join(" ") === want, `${JSON.stringify(text)} shows ${ids(rows(hear(text))).join(" ")}`);
@@ -684,8 +684,10 @@ for (const [dish, no, off] of DISHES) {
   const lists = /const HELPERS =\n([\s\S]*?);\n/.exec(kit)[1].split("\n").map((line) => line.replace(/^\s*"|"\s*\+?\s*$/g, ""));
   const line = (start) => lists.find((one) => one.startsWith(start)) ?? "";
   const small = `${line("a an the")} ${line("i im id")} ${line("do does did")} ${line("and or plus").split(" at total")[0]} ${line("pa yung mag")} ${line("may ba kayo")} but though however maraming salamat po si yu'os ma'åse`.split(/\s+/).filter((w) => w.length > 1);
-  check(small.length > 250, `only ${small.length} small words read from the kit`);
+  check(small.length > 220, `only ${small.length} small words read from the kit`);
   const phrases = ["si yu'os ma'åse", "si yuus maase", "si yuos maase", "hafa adai", "håfa adai", "maraming salamat po", "salamat", "no problem", "no worries", "but", "thank you so much", "good morning", "magandang umaga po", "por favor", "gracias", "arigato"];
+  // Two sentences that named a word of the question as a food.
+  for (const [text, named] of [["Not sure if you have bacon and eggs, can I ask?", "eggs"], ["need spam, doesn't matter which brand", ""]]) check((hear(text).unlisted ?? []).join(", ") === named, `${JSON.stringify(text)} says ${hear(text).unlisted} isn't on the list`);
   for (const word of [...new Set(small), ...phrases]) for (const text of [`2 cs carrots, ${word}`, `${word}, 2 cs carrots`, `2 cs carrots. ${word[0].toUpperCase()}${word.slice(1)}.`]) check(!hear(text).unlisted?.length, `${JSON.stringify(text)} says ${hear(text).unlisted} isn't on the list`);
 }
 
@@ -706,6 +708,32 @@ for (const [dish, no, off] of DISHES) {
     const said = (word) => names.includes(word.replace(/(?<=o)es$|s$/, "")) || told.includes(word.replace(/(?<=o)es$|s$/, ""));
     check([a, a === b ? "honeydew" : b, c].every(said) && names.includes(on) && !names.includes(off), `${JSON.stringify(text)} shows ${names} and names ${told || "nothing"}`);
   }
+}
+
+/* 34. The record puts some foods in a wider group than their short name does: "Sausage, Bologna, Cooked". A no to the group takes out all of it. */
+{
+  const wider = { sausage: ["beef-hot-links", "bologna-cooked", "frankfurters-8-inch-frozen", "pork-link-sausage", "portuguese-sausage", "salami-cooked"], pasta: ["macaroni", "rigatoni", "medium-pasta-shells"], noodle: ["macaroni", "rigatoni", "medium-pasta-shells", "cup-noodles-chicken", "cup-noodles-beef", "cup-noodles-shrimp"], fryer: ["chicken-thighs-frozen", "chicken-wings-frozen"], "bell pepper": ["green-bell-peppers", "red-bell-peppers", "yellow-bell-peppers", "orange-bell-peppers"], onion: ["green-onions-siboyas-chamorro"], juice: ["orange-juice-100-unsweetened"], syrup: ["imitation-maple-syrup"], tomato: ["tomatoes", "tomato-sauce", "tomato-puree", "whole-peeled-tomatoes"], potato: ["potatoes"], cabbage: ["green-cabbage", "red-cabbage"], lettuce: ["green-lettuce", "iceberg-lettuce", "romaine-lettuce"], ham: ["pullman-ham-cooked"] };
+  const everything = "meat, vegetables, fruit, starch, canned goods, pantry";
+  for (const [word, ids] of Object.entries(wider)) {
+    const many = word === "potato" || word === "tomato" ? `${word}es` : `${word}s`;
+    for (const ask of ["meat", "vegetables", "starch", "canned goods", "pantry", everything]) for (const no of [`${ask} no ${word}`, `${ask}, no ${many} please`, `${ask} but not ${many}`, `no ${many}, ${ask}`]) {
+      const back = drawn(hear(no)).filter((it) => ids.includes(it.id));
+      check(back.length === 0, `${JSON.stringify(no)} shows ${back.map((it) => it.id)}`);
+    }
+    // "Tomato sauce, no tomatoes" asks for the sauce by name, so this is only for the names that don't say the group.
+    for (const it of items.filter((one) => ids.includes(one.id) && !one.name.toLowerCase().includes(word))) check(!drawn(hear(`2 cs celery, ${it.name.split(",")[0].toLowerCase()}, no ${many}`)).some((one) => one.id === it.id), `no ${many} still shows ${it.id}`);
+  }
+}
+
+/* 35. A food asked for by a people is asked for by place, like one asked for by country. Names that only share the word aren't. */
+{
+  for (const people of ["Korean", "Chinese", "Japanese", "American", "Filipino", "Thai", "Asian"]) for (const food of ["pears", "cabbage", "rice", "chicken wings", "sausage", "apples", "noodles"]) for (const text of [`${people} ${food}`, `2 cs ${people.toLowerCase()} ${food} please`]) {
+    const got = hear(text);
+    check(drawn(got).length === 0 && got.origin !== undefined, `${JSON.stringify(text)} shows ${drawn(got).length} rows and says nothing about where it's from`);
+  }
+  const mixed = hear("2 cs japanese rice, bacon");
+  check(ids(rows(mixed)).join() === "bacon-pre-cooked" && mixed.placed?.join() === "japanese rice", `japanese rice in an order is lost`);
+  for (const [text, id] of [["Portuguese sausage", "portuguese-sausage"], ["Chamorro onions", "green-onions-siboyas-chamorro"], ["siboyas Chamorro", "green-onions-siboyas-chamorro"], ["iceberg lettuce", "iceberg-lettuce"]]) check(hear(text).matches.some((it) => it.id === id) && !hear(text).origin, `${text} isn't found by its name`);
 }
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);

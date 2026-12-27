@@ -9,6 +9,8 @@ const NO =
 const SMALL = `(?:(?:any|of|the|a|an|my|our|your|those|these|that|more|them|in|${COURTESY})\\s+)*`;
 /** Where the words it turns down stop. */
 const STOP = `(?=\\s*(?:$|[\\n.;,!?()+&/:]|\\b(?:but|and|or|nor|n|just|only|instead|for|on(?! the cob)|this|today|tomorrow|until|till|because|cause|so|we|i|need|want|send|give|get|also|plus|if|is|are|though|tho|again|either|at all|anymore|now|${COURTESY})\\b))`;
+/** "No shrimp or beef": the second one is turned down too. */
+const OR = new RegExp(`^\\s*,?\\s*(?:or|nor)\\s+${SMALL}([^\\n.;,!?()+&/:]{2,48}?)${STOP}`, "iu");
 const SAID = new RegExp(`(?<![\\p{L}\\d'’])${NO}\\s+${SMALL}([^\\n.;,!?()+&/:]{2,48}?)${STOP}`, "giu");
 
 export interface TurnedDown {
@@ -31,6 +33,10 @@ export function turnedDownIn(typed: string): { noes: TurnedDown[]; rest: string 
     const own = before.split(/[.;\n]/).at(-1)!;
     noes.push({ text, beside: own.trim().length > 1 ? own : before, ones: /\bones?\b/i.test(found[1]!) });
     from = found.index + found[0].length;
+    for (let next = OR.exec(typed.slice(from)); next; next = OR.exec(typed.slice(from))) {
+      noes.push({ ...noes.at(-1)!, text: next[1]!.replace(/\bones?\b/gi, " ").trim() });
+      from += next[0].length;
+    }
   }
   return { noes, rest: typed.replace(SAID, "\n") };
 }
@@ -72,7 +78,9 @@ const START = "(^|[\\n.;,!]\\s*|\\b(?:stuff|things|ingredients|items|food|everyt
 const FOR = new RegExp(`${START}(?:for|to make) ${THE}${DISH}${FOR_WHOM}\\s*(?::|\\s[-–—]+(?=\\s)|\\n|,?\\s+(?=(?:i|we) (?:will |ll |['’]ll )?(?:need|want)\\b|(?:need|send|get)\\b))`, "giu");
 /** "Making chili tonight, need beans". */
 const MAKING = new RegExp(`(^|[\\n.;,!]\\s*|\\b(?:we['’]?re|we are|i['’]?m|i am|gonna be|be)\\s+)(?:making|make|cooking|cooking up|doing|serving|prepping) ${THE}${DISH}${FOR_WHOM}\\s*(?::|\\s[-–—]+(?=\\s)|[\\n.,;]|\\s+(?=(?:so|and)? ?(?:i |we )?(?:need|want|send|get)\\b))`, "giu");
-const HEAD = new RegExp(`(^|[\\n.;]\\s*)(?:the )?(${DISH})\\s*:(?=\\s*\\p{L})(?=([^\\n.;]*))`, "giu");
+/** "Soup night, chicken base and carrots". */
+const NIGHT = new RegExp(`(^|[\\n.;]\\s*)(?:the |our )?${DISH} (?:night|day|party|special)\\s*,(?=\\s*\\p{L}|\\s*\\d)`, "giu");
+const HEAD = new RegExp(`(^|[\\n.;]\\s*)(?:the )?(${DISH})${FOR_WHOM}\\s*:(?=\\s*\\p{L})(?=([^\\n.;]*))`, "giu");
 
 /**
  * A heading that names a dish says what they're making, not what they're buying. It's no line of the order, and it never joins the word after it.
@@ -82,6 +90,7 @@ export function withoutDishes(text: string, isKind: (label: string, after: strin
   const left = text
     .replace(FOR, (_, start: string) => (/\b(?:stuff|things|ingredients|items|food|everything|need|order)\s+$/i.test(start) ? "\n" : `${start}\n`))
     .replace(MAKING, "$1\n")
+    .replace(NIGHT, "$1\n")
     .replace(HEAD, (all, start: string, label: string, after: string) => (isKind(label, after) ? all : `${start}\n`));
   return /\p{L}{3}/u.test(left) ? left : text;
 }
@@ -102,7 +111,7 @@ export function corrected(text: string): { before: string; now: string; not: str
 const NOT_GOODS = new Set(
   (
     "a an the this these those that some any all each every both another more extra please pls plz thanks thank thx tnx thnx tnks tks thanx ty tysm salamat arigato gracias mahalo hi hello hey hiya yo sup greetings welcome aloha hafa adai buenas dias tardes noches good morning afternoon evening day night sir maam team guys there here dear cheers regards sincerely best " +
-    "true theyre hes shes thats i im id ill ive we were weve wed well us our ours my mine me you your yours u ur ya yall it its he she they them their someone somebody anyone anybody everyone who whose do does did is are be am was can cud could would will may might should have has having had got get need want wanna gotta let lets " +
+    "matter matters search shop most sure doesnt dont didnt isnt arent brand brands ask asking true theyre hes shes thats i im id ill ive we were weve wed well us our ours my mine me you your yours u ur ya yall it its he she they them their someone somebody anyone anybody everyone who whose do does did is are be am was can cud could would will may might should have has having had got get need want wanna gotta let lets " +
     "and or but plus also with without for of to in on at by from near around about per into inside than as if so then too same such eg ie etc vs versus between only just maybe probably possibly actually really very quite either neither nor yet though although tho however because cause since while unless until till before after again anyway otherwise instead still already ever never not no nope nah yes yeah yep yup ok okay sure fine cool great nice alright right problem problems prob worries issue issues rush sorry oops hope wait " +
     "how what whats which where wheres when whens why si yuus yuos yu os us maase maasi maåse mase ma ase saina agradesi put fabot fabor kao guaha guahu guaguan hu un yan pat lao ya gi para taya hunggan ahe ahi adios asta despues " +
     "pa yung mag paki pakisuyo pwede puwede bukas ngayon kailangan nyo ninyo inyo dito namin natin kami lang ulit may ba kayo po ho opo ng ang mga sa si ni at o na pero tsaka saka kasi din rin naman nga maraming marami magandang umaga hapon gabi kumusta kamusta ate kuya tita tito meron mayroon kayong gusto bili bibili pabili sana wala walang hindi huwag oo " +

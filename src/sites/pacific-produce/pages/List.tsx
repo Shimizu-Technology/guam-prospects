@@ -267,7 +267,7 @@ export default function List() {
     // With a phone's keyboard up there's half a screen, so the box goes to the top and what it found comes right under it.
     const typing = document.activeElement === box.current && window.matchMedia("(max-width: 759px)").matches;
     const top = results.getBoundingClientRect().top;
-    if (typing && top > finder.current!.offsetHeight + 1) window.scrollBy({ top: top - finder.current!.offsetHeight, behavior: "instant" });
+    if (typing && Math.abs(top - finder.current!.offsetHeight) > 1) window.scrollBy({ top: top - finder.current!.offsetHeight, behavior: "instant" });
     else if (top < 0) results.scrollIntoView();
   }, [searching, typed, heard]);
 
@@ -370,7 +370,14 @@ export default function List() {
               aria-pressed={picked?.id === g.id}
               onClick={() => pick(picked?.id === g.id ? null : g.id)}
             >
-              {g.short}
+              {g.id === "protein" ? (
+                <span>
+                  Meat<span className="wide"> and</span>
+                  <span className="narrow">,</span> fish
+                </span>
+              ) : (
+                g.short
+              )}
             </button>
           ))}
         </Steel>
