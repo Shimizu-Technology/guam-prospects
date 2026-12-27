@@ -754,3 +754,32 @@ test("“still have ketchup?” asks us, “we still have ketchup” doesn't wan
   for (const typed of ["still have ketchup?", "hello, still have ketchup? need 3 cs", "you still carry ketchup?"]) assert.match(rowsFor(typed).rows, /ketchup/i, typed);
   for (const typed of ["we still have ketchup", "we still have ketchup, need butter"]) assert.doesNotMatch(rowsFor(typed).rows, /ketchup/i, typed);
 });
+test("a no after joined names covers every one of them, and nothing with an amount of its own", () => {
+  const NAMES = [["Doritos", /doritos/i], ["ketchup", /ketchup/i], ["Fabuloso", /fabuloso/i], ["corned beef", /corned/i], ["Kit Kat", /kit kat/i], ["cream cheese", /cream cheese/i]];
+  const AFTER = ["are off the list", "are a no go", "are out", "didn't sell", "are off the menu", "are off the table", "we don't need", "aren't needed", "are cancelled", "not this time", "(skip both)", "are a no", "never again", "can wait till next month"];
+  const wrong = [];
+  let tried = 0;
+  for (const [i, [a, isA]] of NAMES.entries()) for (const [k, [b, isB]] of NAMES.entries()) if (i !== k) for (const [n, after] of AFTER.entries()) for (const join of [" and ", " or ", " & ", "/", ", "]) {
+    const [c, isC] = NAMES[(k + 1 + (n % 4)) % NAMES.length];
+    const three = c === a || c === b || after.includes("both") ? [] : [[`${c}, ${a}${join}${b} ${after}`, [isA, isB, isC]]];
+    for (const [typed, out, wanted] of [[`${a}${join}${b} ${after}`, [isA, isB]], [`${a}${join}${b} ${after}, 2 cs butter sheets`, [isA, isB], /butter sheets/i], [`2 cs butter sheets, ${a}${join}${b} ${after}`, [isA, isB], /butter sheets/i], ...three]) {
+      const { rows } = rowsFor(typed);
+      tried += 1;
+      if (out.some((is) => is.test(rows)) || (wanted && !wanted.test(rows))) wrong.push(typed);
+    }
+  }
+  console.log(`${tried} with the no at the end, ${wrong.length} wrong`);
+  assert.deepEqual(wrong, []);
+  assert.match(rowsFor("ketchup and butter are sold out here, send 2 cases").rows, /ketchup[\s\S]*butter/i);
+  assert.match(rowsFor("we don't have enough ketchup, please send 4").rows, /ketchup/i);
+  assert.match(rowsFor("rice, ketchup (skip), Doritos").rows, /^(?![\s\S]*ketchup)[\s\S]*doritos/i);
+});
+test("the same rows whichever side the no is on, and “do not substitute X with Y” wants the X", () => {
+  const pairs = [["Doritos", "Lay's"], ["ketchup", "BBQ sauce"], ["Fabuloso", "dish soap"], ["Kit Kat", "gum"], ["corned beef", "spaghetti"], ["butter", "milk"]];
+  for (const [x, y] of pairs) {
+    const rows = rowsFor(`${y}, no ${x}`).rows;
+    assert.ok(rows, y);
+    for (const ask of ["how much for", "can I get", "do you have", "need", "price on", "send", "looking for", "what's the price of", "I want", "quote for"]) assert.equal(rowsFor(`no ${x}, ${ask} ${y}`).rows, rows, `no ${x}, ${ask} ${y}`);
+    for (const typed of [`do not substitute ${x} with ${y}`, `don't swap ${x} for ${y}`, `${x}, no substitutions such as ${y}`, `${x} please, ${y} is out of the question`]) assert.equal(rowsFor(typed).rows, rowsFor(`${x}, no ${y}`).rows, typed);
+  }
+});

@@ -586,7 +586,7 @@ function readsPlainly(products: readonly Product[], text: string, started: boole
 
 /** "The butter I never ordered": a complaint about it, not a thing to leave out. */
 /** "We don't have any ketchup left, send 2 cases": they've run out and want more, so the "no" is about their shelf. Not "no ketchup, send 2 cases of mustard". */
-const RUN_OUT = /\b(?:(?:we|i)(?:['’]?(?:ve|re|m)| have| are| am)? ?)?(?:(?:do ?n[o’']?t|do not) have (?:any|no)(?: more)?|(?:have|got) no(?: more)?|(?:(?:have|got|there['’]?s) )?no (?=[^,.;!?]{2,40}\bleft\b)|(?<=^\W*|\b(?:we|have|got|there['’]?s)\W*)no more|(?:just |all |completely |totally )*(?:ran|run|running|almost|nearly)? ?(?:low on|out of)) ((?:[\p{L}&'’-]+ ){0,4}?[\p{L}&'’-]+?)(?: (?:left|anymore|any ?more|at all|now|again|already|in stock|remaining))*\s*[,.;!–—-]?\s*(?=(?:(?:so|and|please|pls|can|could|you|u|we|i|just|yall) )*(?:need|send|get|want|order|bring|deliver) (?:me |us )?(?:(?:another|about|like|maybe) )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve|some|more|a few|a couple)(?: more)?(?: (?:cases?|cs|box(?:es)?|bags?|packs?|bottles?|trays?|dozen|cartons?|ctns?|pallets?))?(?: more)?\s*(?:$|[,.;!?]|(?:asap|please|pls|by|today|tomorrow|tonight|this|thanks?|soon|now|for|on)\b))/giu;
+const RUN_OUT = /\b(?:(?:we|i)(?:['’]?(?:ve|re|m)| have| are| am)? ?)?(?:(?:do ?n[o’']?t|do not) have (?:any|no|enough)(?: more)?|(?:have|got) no(?: more)?|(?:(?:have|got|there['’]?s) )?no (?=[^,.;!?]{2,40}\bleft\b)|(?<=^\W*|\b(?:we|have|got|there['’]?s)\W*)no more|(?:just |all |completely |totally )*(?:ran|run|running|almost|nearly)? ?(?:low on|out of)) ((?:[\p{L}&'’-]+ ){0,4}?[\p{L}&'’-]+?)(?: (?:left|anymore|any ?more|at all|now|again|already|in stock|remaining))*\s*[,.;!–—-]?\s*(?=(?:(?:so|and|please|pls|can|could|you|u|we|i|just|yall) )*(?:need|send|get|want|order|bring|deliver) (?:me |us )?(?:(?:another|about|like|maybe) )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve|some|more|a few|a couple)(?: more)?(?: (?:cases?|cs|box(?:es)?|bags?|packs?|bottles?|trays?|dozen|cartons?|ctns?|pallets?))?(?: more)?\s*(?:$|[,.;!?]|(?:asap|please|pls|by|today|tomorrow|tonight|this|thanks?|soon|now|for|on)\b))/giu;
 const ranOut = (text: string) => text.replace(RUN_OUT, "$1, ");
 const MILKS = /\b(?:milk|uht|gatas|leche)\b/i;
 const LOW_FAT = /\b(?:low|reduced)[ -]?fat\b/gi;
@@ -596,13 +596,19 @@ const NO_SALT = /\b(?:no|without|w\/o|minus|not) (?:added |any )?salt(?:ed)?\b/g
 const NEVER_MINE = /\b(?:never|did ?n[o’']?t|have ?n[o’']?t|had ?n[o’']?t) (?:even |ever |actually )?(?:order|ask|request|buy|bought|receiv|get|got|want)/i;
 
 /** Reads a tidied copy: manners off, the usual misspellings put right. What the buyer typed is what's kept, shown and sent. */
+/** "Do not substitute Doritos with Lay's": the Doritos are wanted, and Lay's aren't. */
+const INSTEAD = /\b(?:(?:please|pls) )?(?:do not|don['’]?t|never) (?:ever )?(?:substitute|sub(?: out)?|swap(?: out)?|switch(?: out)?|replace) (?:the |our |my )?([^,.;!?\n]+?) (?:with|for|by) ([^,.;!?\n]+)/gi;
+const NO_SWAP = /\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|swapping|subbing) (?:such as|like|with|for|using|including|from|eg|to) (?=\p{L})/giu;
+/** "Rice, ketchup (skip), Doritos": in brackets, the no is about what it follows. */
+const BRACKETED = /\s*\((?:skip|no|none|cancel|out|no need|0|not (?:needed|now|this time))(?: (?:it|this|that|one))?\)/gi;
+const SEND = /(^|[,.;!?\n]\s*)send (?:(?:me|us|over|some) )*(?=\p{L})(?!(?:back|it|them|him|her|this|that|these|those|someone|somebody|a (?:quote|price|list|driver|truck|catalog|sample|rep)|the (?:quote|price|list|driver|truck|catalog|invoice|bill))(?!\p{L}))/giu;
 /** "Still have ketchup?" asks us. "We still have ketchup" doesn't want more. */
 const STILL = /(^|[,.;:!?\n]\s*)(?:(?:do )?(?:you|u|y['’]?all) )?still (?:have|got|carry|sell)\b(?=[^.;!\n]*\?)/gi;
 
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
-  const typed = withoutManners(text).replace(/\bpeanut but$/i, "$&ter").replace(STILL, "$1do you have").replace(/\bmini[- ]?bars?(?!\p{L})/giu, "rooms").replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please");
+  const typed = withoutManners(text).replace(/\bpeanut but$/i, "$&ter").replace(STILL, "$1do you have").replace(INSTEAD, "$1, no $2").replace(NO_SWAP, "no ").replace(BRACKETED, " is excluded").replace(SEND, "$1need ").replace(/\bmini[- ]?bars?(?!\p{L})/giu, "rooms").replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please");
   const said = respell(products, typed);
   const salted = said.replace(NO_SALT, "unsalted");
   const plainer = salted === said || MEDICAL.test(said) ? undefined : reading(products, salted);
@@ -709,6 +715,7 @@ function tidy(found: Found): Found {
     const name = part.replace(FOR_WHOM, " ").replace(/\s+/g, " ").replace(/^[\s\p{P}]+|[\s,.;:!?–—-]+$/gu, "");
     const key = list(name.replace(AMOUNT, " ").replace(SIZE, " ")).filter((w) => !SMALL.has(w) && !/^(?:\d+|x\d+|tray|dozen|bag|box|pack|sack|bottle|jar|carton)$/.test(w)).join(" ");
     // "Hotel" and "delivery" are about the order.
+    if (/^(?:tho|though|lol|ok)$/i.test(name)) continue;
     // "Stores are all out" is talk: a whole sentence, and nothing in it to buy.
     if (/\b(?:is|are|was|were)\b/i.test(name) && !key.split(" ").some((w) => FOODS.has(w) || OTHER.has(w))) continue;
     if (!key || onlyOrder(name) || !/\p{L}/u.test(name.replace(ORDER, " ").replace(CHATTER, " "))) continue;

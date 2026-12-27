@@ -356,7 +356,13 @@ const BACKWARD = [
   "free", "out", "off", "is out", "are out", "is a no go", "are a no go", "is no go", "are no go", "a no go", "no go", "is a no", "are a no", "off the table", "is off the table", "are off the table", "off the menu", "off the list", "not wanted", "unwanted", "not allowed", "not welcome", "not needed", "excluded", "banned", "is banned", "are banned", "left out", "aside", "need not apply",
   "didnt sell", "doesnt sell", "dont sell", "wont sell", "isnt selling", "arent selling", "no thanks", "no thank you", "no way", "no", "nope", "not", "too expensive", "is too expensive", "are too expensive", "already", "bawal", "wala",
   "need not come", "neednt come", "need not", "excepted", "exempted", "is a pass", "a pass", "behind", "discontinued", "been discontinued", "has been discontinued", "is discontinued", "was discontinued", "are discontinued", "doesnt work", "dont work", "wont work", "isnt for us", "arent for us", "is not for us", "not for us", "can stay home", "stay home", "0 cs", "0 case", "0 cases", "0 ctn", "0 box", "0 boxes", "0 bags",
+  "we dont need", "i dont need", "we do not need", "isnt needed", "arent needed", "aint needed", "is not needed", "are not needed", "cancelled", "canceled", "is cancelled", "are cancelled", "is canceled", "are canceled", "not this time", "never again",
+  "is excluded", "skip both", "skip all", "skip these", "skip those", "skip them", "skip it", "cancel both", "cancel all", "no to both", "no to all", "neither", "none of them", "none of those", "none of these", "can wait", "we can skip", "are off", "is off",
 ].map((phrase) => phrase.split(" ")).sort((a, b) => b.length - a.length);
+/** These may start the next "no" as well ("ketchup, never again Doritos"), so nothing may follow them. */
+const ENDS = /^(?:no|nope|not|already|wala|bawal|neither|(?:we|i) (?:dont|do not) need|not this time|never again|we can skip|(?:skip|cancel) \w+|no to (?:both|all))$/;
+/** Said of several things at once: "IPA and stout are off the list". */
+const SEVERAL = /\b(?:are|arent|were|both|all|these|those|them|dont|didnt|wont|neither|not this time|never again|can wait)\b/;
 /** Skipped between the "no" and the thing. */
 const FILLER = new Set("on any the a an more of to for from by me us your our that those these this brand brands kind kinds type types anything with want need send include please made stuff like either have ng ang na ni ko sa it other pls even some lang po nga anymore".split(" "));
 /** What follows is wanted again. */
@@ -471,7 +477,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       // "Keep the Doritos out", "leave X off". "Out" by itself is what they've run out of.
       const verb = /^(?:out|off|behind)$/.test(back.join(" ")) ? [1, 2, 3, 4, 5, 6, 7].map((n) => i - n).find((n) => /^(?:keep|leave|take|keeping|leaving|taking)$/.test(at(n))) : undefined;
       if (/^(?:out|off|behind)$/.test(back.join(" ")) && verb === undefined) continue;
-      const alone = /^(?:no|nope|not|already|wala|bawal)$/.test(back.join(" ")) ? !isWord(after) || /^(?:thanks|please|pls|for)$/.test(at(after)) : true;
+      const alone = ENDS.test(back.join(" ")) ? !isWord(after) || /^(?:thanks|please|pls|for|this|anymore|now|today|until|till)$/.test(at(after)) : true;
       const before = (stop: number, slipping: boolean): Element | undefined => {
         for (let n = Math.min(5, stop); n > 0; n -= 1) {
           const got = oneTerm(stop - n, slipping && n <= 2);
@@ -484,13 +490,25 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       let e = alone ? before(end, false) ?? (back[0] === "free" ? undefined : before(end, true)) : undefined;
       if (e) {
         const type = e.terms[0]?.type;
+        // "Ketchup, Doritos? never again" is about the Doritos.
+        const several = !tokens.slice(end, i).some(({ w }) => w === "?") && (SEVERAL.test(back.join(" ")) || tokens.slice(end, i).some(({ w }) => /^(?:are|were)$/.test(w)));
+        const every = /\b(?:both|all|these|those|them|neither)\b/.test(back.join(" "));
+        /** "2 cs chicken, shrimp and rice are out": the chicken has an amount of its own. */
+        const ordered = (one: Element) => /^(?:need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls|some|of)$/.test(at(one.from - 1)) || AMOUNT_WORD.test(at(one.from - 1)) || /^(?:x|pcs|packs?|tubs?|bottles?|jars?|cans?|trays?)$/.test(at(one.from - 1));
         let from = e.from;
         taken.push(e);
-        while (e) {
+        // "X, Y and Z (skip both)" is two of them.
+        let most = /\b(?:both|neither)\b/.test(back.join(" ")) ? 1 : Infinity;
+        while (e && most > 0) {
+          most -= 1;
           let j = from;
-          while (/^(?:,|&|\+|\/|and|or|nor)$/.test(at(j - 1))) j -= 1;
+          while (/^(?:,|&|\+|\/|and|or|nor)$/.test(at(j - 1)) || (every && AMOUNT_WORD.test(at(j - 1)))) j -= 1;
           const wider: Element | undefined = j < from || type === "thing" ? before(j, false) : undefined;
-          if (!wider || (j < from && wider.terms[0]?.type !== type)) break;
+          // One "no" after names joined by "and" is about all of them, and after a list when it's said of several.
+          const joined = j < from && (several || tokens.slice(j, from).some(({ w }) => /^(?:&|\+|\/|and|or|nor)$/.test(w)));
+          // Read from "(skip)", which is about the one it stands behind.
+          if (!joined && back.join(" ") === "is excluded") break;
+          if (!wider || (joined ? !every && ordered(wider) : j < from && wider.terms[0]?.type !== type)) break;
           taken.push(wider);
           from = wider.from;
           e = wider;
