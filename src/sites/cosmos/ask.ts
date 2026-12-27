@@ -99,12 +99,10 @@ export function said(found: Found): { title: string; line: string } | undefined 
 }
 
 const rows = ({ brands, asked, posted }: Found) => brands.reduce((sum, { id }) => sum + (posted.get(id) ?? []).slice(0, asked.get(id)).length, 0);
-/** "2 items", "1 item, in 2 sizes", "31 items from 16 brands" */
-function count({ brands, asked, posted }: Found): string {
-  const items = brands.flatMap((brand) => (posted.get(brand.id) ?? []).slice(0, asked.get(brand.id)).map((item) => fullName(brand, item)));
-  const names = new Set(items).size;
-  const from = brands.length > 1 ? ` from ${brands.length} brands` : names === 1 && items.length > 1 ? `, in ${items.length} sizes` : "";
-  return `${names} ${names === 1 ? "item" : "items"}${from}`;
+/** "2 items", "31 items from 16 brands". One for every button, so a product in two sizes is two. */
+function count(found: Found): string {
+  const all = rows(found);
+  return `${all} ${all === 1 ? "item" : "items"}${found.brands.length > 1 ? ` from ${found.brands.length} brands` : ""}`;
 }
 
 /**

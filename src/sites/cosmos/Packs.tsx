@@ -369,7 +369,6 @@ function SpreadJar() {
       <path d="M12.600 72C16 84 17 94 17 104S16 128 12 140H106C102 128 101 114 101 104S102 84 105.400 72Z" fill="#fffaf0" />
       <path d={body} fill="url(#cz-round)" />
       <Label lines={["Nutella"]} x={59} y={105} w={74} h={34} fill="#a11d1d" />
-      <path d="M22 46Q18 50 19 60" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" strokeOpacity=".7" />
     </>
   );
 }
@@ -1232,10 +1231,10 @@ const PACKS: Record<string, ReactNode> = {
 /** A phone number standing on a shelf of the wall. */
 export function NumberShelf({ text }: { text: string }) {
   return (
-    <svg viewBox="0 0 620 104" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 620 114" aria-hidden="true" focusable="false">
       <Word t={text} x={310} y={41} w={612} cap={56} fill="currentColor" />
-      <path d="M0 92H620V96H0Z" fill="#6d7cc4" />
-      <path d="M0 96H620V104H0Z" fill="#18225c" />
+      <path d="M0 102H620V106H0Z" fill="#6d7cc4" />
+      <path d="M0 106H620V114H0Z" fill="#18225c" />
     </svg>
   );
 }

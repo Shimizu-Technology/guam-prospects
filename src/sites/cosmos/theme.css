@@ -204,6 +204,7 @@
   }
   & .cz-wall {
     position: relative;
+    display: flow-root;
     overflow: hidden;
     /* Not something focus can scroll inside of. */
     overflow: clip;
@@ -239,10 +240,10 @@
     overflow: visible;
   }
   & .cz-all {
-    position: absolute;
-    inset: auto 0 0;
+    position: relative;
     z-index: 3;
     display: flex;
+    width: 100%;
     align-items: center;
     justify-content: center;
     gap: 6px;
@@ -355,7 +356,7 @@
       font: 800 1.4375rem/1.36 var(--d-font-display);
       font-stretch: 84%;
       text-decoration-thickness: 1.5px;
-      text-underline-offset: 0.3em;
+      text-underline-offset: 0.36em;
     }
     & :is(button, a) {
       min-height: 52px;
@@ -427,6 +428,7 @@
   & .cz-counter {
     position: sticky;
     bottom: 0;
+    order: 1;
     z-index: 5;
     padding: 12px var(--pad) max(12px, env(safe-area-inset-bottom));
     background: var(--yellow);
@@ -491,6 +493,10 @@
       font-family: var(--d-font-display);
       font-weight: 800;
     }
+    /* Before the field for a keyboard, after it on the screen. */
+    & .cz-clear {
+      order: 1;
+    }
     & i {
       position: absolute;
       left: 0;
@@ -499,7 +505,8 @@
       background: var(--navy);
     }
     & textarea::placeholder {
-      color: var(--navy);
+      /* Lighter than what they type, and still over 4.5 to 1. */
+      color: #4656a4;
       opacity: 1;
       text-indent: 12px;
     }
@@ -620,6 +627,20 @@
   & .cz-award p + p {
     margin-top: 14px;
   }
+  /* The photos are 612 and 772 px wide, so side by side they stop where they'd start to blur. */
+  & .cz-photos {
+    display: grid;
+    gap: 24px;
+    margin-top: 18px;
+    & img {
+      width: 100%;
+      height: auto;
+    }
+    & figcaption {
+      margin-top: 8px;
+      font-weight: 600;
+    }
+  }
   & :is(.cz-stores, .cz-award, .cz-call, .cz-about, .cz-write) h2 {
     font-size: 2.25rem;
   }
@@ -738,6 +759,13 @@
     padding-right: 10px;
     background: linear-gradient(90deg, rgb(250 219 5 / 0), var(--yellow) 48%);
   }
+  & .cz-further[data-back] {
+    inset: 0 auto 0 0;
+    z-index: 1;
+    place-items: center start;
+    padding: 0 0 0 10px;
+    background: linear-gradient(270deg, rgb(250 219 5 / 0), var(--yellow) 48%);
+  }
   & .cz-chips button {
     flex: none;
     min-width: 44px;
@@ -834,11 +862,6 @@
     margin: -2px 0 10px;
     font-size: 1rem;
   }
-  & .cz-shown {
-    display: grid;
-    justify-items: center;
-    gap: 20px;
-  }
   & :is(.cz-entry, .cz-fold) .cz-items button {
     flex-direction: column;
     justify-content: center;
@@ -903,12 +926,15 @@
       margin-top: 14px;
       max-width: 32em;
     }
+    & .cz-button {
+      margin-top: 22px;
+    }
   }
   & .cz-floor[data-floor="blue"] {
-    background: linear-gradient(to top, #9cc8e4 0 146px, var(--sky) 146px);
+    background: linear-gradient(to top, #9cc8e4 0 74px, var(--sky) 74px);
   }
   & .cz-floor[data-floor="pale"] {
-    background: linear-gradient(to top, #c9ccdf 0 146px, var(--pale) 146px);
+    background: linear-gradient(to top, #c9ccdf 0 74px, var(--pale) 74px);
   }
   & .cz-floor[data-floor="navy"] {
     gap: 0;
@@ -1184,6 +1210,11 @@
         }
       }
     }
+    /* "Show fewer" stays above the yellow bar, however far down the wall goes. */
+    & .cz-all {
+      position: sticky;
+      bottom: var(--counter);
+    }
     & .cz-aisles {
       grid-template-columns: 1fr 1fr;
     }
@@ -1215,8 +1246,14 @@
     & .cz-award {
       grid-template-columns: 1fr 1fr;
       align-items: start;
-      gap: 64px;
+      gap: 40px 64px;
       padding-block: 72px;
+    }
+    & .cz-photos {
+      grid-column: 1 / -1;
+      grid-template-columns: 612fr 907fr;
+      max-width: 1240px;
+      margin-top: 0;
     }
     & :is(.cz-stores, .cz-award, .cz-call, .cz-about, .cz-write, .cz-floor) h2 {
       font-size: clamp(3rem, 4.6vw, 4.5rem);
@@ -1401,7 +1438,7 @@
   }
   @keyframes cz-blink {
     50% {
-      opacity: 0;
+      opacity: 0.35;
     }
   }
 }

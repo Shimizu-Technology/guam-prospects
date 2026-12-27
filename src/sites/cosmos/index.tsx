@@ -1,10 +1,11 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
-import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { getPrivateImage } from "../../lib/privateAssets";
 import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
@@ -165,27 +166,25 @@ interface Group {
 const tall = ({ brand, items }: Group) =>
   Math.max(168, 95 + (brand.last ? 86 : 0) + items.reduce((sum, item) => sum + 48 + (item.name.length > 28 ? 28 : 0) + (item.size ? 24 : 0) + (item.last ? 24 : 0), 0));
 
-/** Down one column, then the next, so the names stay in order. Split where the tallest column comes out shortest. */
+/** Down one column, then the next, so the names stay in order. Split where the tallest column comes out shortest, then where they're most alike. */
 function inColumns(groups: Group[], count: number): Group[][] {
   if (count < 2) return [groups];
   if (groups.length <= count) return groups.map((group) => [group]);
   const highs = groups.map(tall);
-  const fill = (most: number) => {
-    const columns: Group[][] = [[]];
-    let sum = 0;
-    groups.forEach((group, i) => {
-      if (sum > 0 && sum + highs[i]! > most) {
-        columns.push([]);
-        sum = 0;
-      }
-      columns[columns.length - 1]!.push(group);
-      sum += highs[i]!;
-    });
-    return columns;
+  const best = (from: number, left: number): { tallest: number; spread: number; cuts: number[] } => {
+    const sum = (to: number) => highs.slice(from, to).reduce((a, b) => a + b, 0);
+    if (left === 1) return { tallest: sum(groups.length), spread: sum(groups.length) ** 2, cuts: [] };
+    let least = { tallest: Infinity, spread: Infinity, cuts: [] as number[] };
+    for (let to = from + 1; to <= groups.length - left + 1; to += 1) {
+      const rest = best(to, left - 1);
+      const tallest = Math.max(sum(to), rest.tallest);
+      const spread = sum(to) ** 2 + rest.spread;
+      if (tallest < least.tallest || (tallest === least.tallest && spread < least.spread)) least = { tallest, spread, cuts: [to, ...rest.cuts] };
+    }
+    return least;
   };
-  let most = Math.max(...highs);
-  while (fill(most).length > count) most += 8;
-  return fill(most);
+  const cuts = [0, ...best(0, count).cuts, groups.length];
+  return cuts.slice(1).map((to, i) => groups.slice(cuts[i], to));
 }
 
 function Items({ brand, items, found }: Group) {
@@ -311,9 +310,11 @@ function Brands() {
 
   const chips = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
+  const [before, setBefore] = useState(false);
   const look = useCallback(() => {
     const row = chips.current;
     if (row) setMore(row.scrollLeft + row.clientWidth < row.scrollWidth - 24);
+    if (row) setBefore(row.scrollLeft > 24);
   }, []);
   useEffect(() => {
     const row = chips.current;
@@ -449,6 +450,11 @@ function Brands() {
               </button>
             ))}
           </div>
+          {before && (
+            <button type="button" className="cz-further" data-back="" tabIndex={-1} aria-hidden="true" onClick={() => chips.current?.scrollBy({ left: -200, behavior: "smooth" })}>
+              <ChevronLeft size={24} strokeWidth={2.75} />
+            </button>
+          )}
           {more && (
             <button type="button" className="cz-further" tabIndex={-1} aria-hidden="true" onClick={() => chips.current?.scrollBy({ left: 200, behavior: "smooth" })}>
               <ChevronRight size={24} strokeWidth={2.75} />
@@ -555,6 +561,25 @@ function Brands() {
 
 /* ---------- displays ---------- */
 
+/** Two of the displays as they stood, cropped to what Cosmos put there. Without the photos the band is only its words. */
+const PHOTOS = [
+  { name: "payless", caption: "Pay-Less Mangilao, March 2025", alt: "Tubs of SkyFlakes stacked between rows of Best Foods jars, under a bamboo sign that says Biba Mes CHamoru!" },
+  { name: "donki", caption: "Don Don Donki, April 2025", alt: "Rows of red OMO bottles on either side of a white washing machine, under an arch of red, white and blue balloons" },
+];
+function Shown() {
+  if (!PHOTOS.every(({ name }) => getPrivateImage("cosmos", name))) return null;
+  return (
+    <div className="cz-photos">
+      {PHOTOS.map(({ name, caption, alt }) => (
+        <figure key={name} data-photo={name}>
+          <SitePhoto slug="cosmos" name={name} alt={alt} sizes={name === "payless" ? "(min-width: 1280px) 490px, (min-width: 760px) 38vw, 92vw" : "(min-width: 1280px) 730px, (min-width: 760px) 56vw, 92vw"} />
+          <figcaption>{caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+  );
+}
+
 function Displays() {
   const ask = useAsk();
   return (
@@ -563,25 +588,21 @@ function Displays() {
         <div>
           <h1>On the floor at Pay-Less</h1>
           <p>In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.</p>
-        </div>
-        <div className="cz-shown">
-          <Endcap className="cz-endcap" />
           <button type="button" className="cz-button" onClick={() => ask(askLike("Best Foods at Pay-Less Mangilao, March 2025"))}>
             Ask for one like this
           </button>
         </div>
+        <Endcap className="cz-endcap" />
       </section>
       <section className="cz-floor" data-floor="pale">
         <div>
           <h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>
           <p>OMO liquid detergent went on display in April 2025. Buying a bottle gave shoppers a chance to win a washing machine.</p>
-        </div>
-        <div className="cz-shown">
-          <DetergentDisplay className="cz-detergent" />
           <button type="button" className="cz-button" onClick={() => ask(askLike("OMO at Don Don Donki, April 2025"))}>
             Ask for one like this
           </button>
         </div>
+        <DetergentDisplay className="cz-detergent" />
       </section>
       <section className="cz-award">
         <h2>Best in Market Execution</h2>
@@ -589,6 +610,7 @@ function Displays() {
           <p>Unilever gave Cosmos this award at its Singapore conference in September 2023, for the Best Foods “Make Taste Not Waste” campaign.</p>
           <p>Market execution is the work done inside the store: getting a product onto the shelf, on display and in front of shoppers.</p>
         </div>
+        <Shown />
       </section>
       <section className="cz-floor" data-floor="navy">
         <h2>Run a store?</h2>

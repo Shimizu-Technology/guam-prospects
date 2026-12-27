@@ -12,6 +12,8 @@ import { BRANDS, byId, type Brand } from "./names";
 import { Pack } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
 
+/** A hair over, so rounding never leaves a button 43.98 px wide. */
+const TAP = THUMB + 0.5;
 const ORDER = BRANDS.map((brand) => brand.id);
 const PROMPT = "Say the name";
 
@@ -212,8 +214,6 @@ export function Stage() {
   const level = fit.for === fitting ? fit.level : 0;
   const gone = drops.slice(0, level);
   const rows = most - gone.filter((drop) => drop === "item").length;
-  /** Buttons on screen. "1 more" would take the same line as the product itself, so the last one shows instead. */
-  const buttons = rows > 0 && listed - rows > 1 ? rows : listed;
   const space = wide ? room.height - 40 : tight ? room.seen - 28 : room.height - 200;
 
   useLayoutEffect(() => {
@@ -239,7 +239,7 @@ export function Stage() {
     const { width, height, seen } = room;
     if (wide) {
       const inner = Math.min(width, 1440);
-      return alone(id, { x: (width - inner) / 2 + inner * 0.06, width: inner * 0.4, floor: height, height: Math.min(height - 36, 560) }, height);
+      return alone(id, { x: (width - inner) / 2 + inner * 0.06, width: inner * 0.4, floor: height, height: Math.min(height - 36, 400) }, height);
     }
     if (tight) return alone(id, { x: 16, width: width * 0.36, floor: height - 14, height: seen - 40 }, height);
     // On a shelf of its own, clear of the button above and the counter below.
@@ -327,7 +327,7 @@ export function Stage() {
   const wallLine = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
   // Once something is typed, the answer is all there is to read: two sentences, wherever they stand.
   const line = answerText && answered ? (found.also.length > 0 ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
-  const pickOne = typed && isClose(found) ? "" : buttons > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in.";
+  const pickOne = typed && isClose(found) ? "" : listed > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in.";
 
   const size = room.low ? 54 : room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
   // What the magnifying glass takes, and the clear button or the resting caret.
@@ -343,11 +343,42 @@ export function Stage() {
         {told}
       </p>
       <div ref={sizer} className="cz-sizer" aria-hidden="true" />
-      {!clearing && (
-        <button type="button" className="cz-skip" onClick={() => input.current?.focus({ preventScroll: true })}>
-          Skip to the search
-        </button>
-      )}
+      {/* First for a keyboard and last on the screen, so Tab goes from the field up to what it found. */}
+      <form ref={counter} className="cz-counter" role="search" onSubmit={submit}>
+        <div className="cz-status">
+          {line && <p>{line}</p>}
+          {packed && older.length > 0 && (
+            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`} state={{ older: true }}>
+              See the older names
+            </Link>
+          )}
+          {(several || loose(found)) && (
+            <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
+              {main.button}
+            </button>
+          )}
+        </div>
+        <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
+          {text && (
+            <button
+              type="button"
+              className="cz-clear"
+              aria-label="Clear and restock the wall"
+              onClick={() => {
+                clear();
+                if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
+              }}
+            >
+              <X size={30} strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          )}
+          <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
+          <span>
+            {!text && <i aria-hidden="true" />}
+            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
+          </span>
+        </div>
+      </form>
       <div ref={region} className="cz-wall" data-clear={clearing || undefined} style={{ height: shown.height }}>
         {Array.from({ length: ledges }, (_, i) => {
           const y = shown.floors[i];
@@ -361,8 +392,8 @@ export function Stage() {
             const home = wall.spots.get(brand.id) ?? open.spots.get(brand.id)!;
             const { w, h } = sizeOf(brand.id);
             // The button is a thumb wide and tall even when the pack isn't.
-            const slim = (scale: number) => Math.max(0, (THUMB / scale - w) / 2);
-            const low = (scale: number) => Math.max(0, THUMB / scale - h);
+            const slim = (scale: number) => Math.max(0, (TAP / scale - w) / 2);
+            const low = (scale: number) => Math.max(0, TAP / scale - h);
             const lean = ((i * 47) % 29) - 14;
             const style: CSSProperties = spot
               ? { transform: `translate(${spot.x - slim(spot.scale) * spot.scale}px, ${spot.y - low(spot.scale) * spot.scale}px) scale(${spot.scale})`, transitionDelay: clearing ? "0ms" : `${(i * 37) % 130}ms` }
@@ -371,6 +402,8 @@ export function Stage() {
               <li key={brand.id} data-out={spot ? undefined : ""} inert={!spot} style={style}>
                 <button
                   type="button"
+                  // Alone, it does what the button beside it does, so Tab goes on to the first item.
+                  tabIndex={only ? -1 : undefined}
                   aria-label={only ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
                   onClick={() => (only ? asking(main.question) : pick(brand.id))}
@@ -453,48 +486,21 @@ export function Stage() {
             )}
           </div>
         )}
+        {several && (
+          <button type="button" className="cz-skip" onClick={() => asking(main.question)}>
+            {main.button}
+          </button>
+        )}
         {short && !clearing && !found.browse && (
+          <>
+          <div aria-hidden="true" style={{ height: shown.height - STRIP }} />
           <button ref={toggle} type="button" className="cz-all" aria-expanded={full} style={{ height: STRIP }} onClick={toggleWall}>
             {full ? "Show fewer" : `Show all ${BRANDS.length}`}
             {full ? <ChevronUp size={22} strokeWidth={2.75} aria-hidden="true" /> : <ChevronDown size={22} strokeWidth={2.75} aria-hidden="true" />}
           </button>
+          </>
         )}
       </div>
-      <form ref={counter} className="cz-counter" role="search" onSubmit={submit}>
-        <div className="cz-status">
-          {line && <p>{line}</p>}
-          {packed && older.length > 0 && (
-            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`} state={{ older: true }}>
-              See the older names
-            </Link>
-          )}
-          {(several || loose(found)) && (
-            <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
-              {main.button}
-            </button>
-          )}
-        </div>
-        <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
-          <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
-          <span>
-            {!text && <i aria-hidden="true" />}
-            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
-          </span>
-          {text && (
-            <button
-              type="button"
-              className="cz-clear"
-              aria-label="Clear and restock the wall"
-              onClick={() => {
-                clear();
-                if (window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
-              }}
-            >
-              <X size={30} strokeWidth={2.5} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </form>
     </section>
   );
 }

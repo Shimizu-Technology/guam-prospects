@@ -331,6 +331,57 @@ function limits() {
   }
 }
 
+/** A brand and one of its own refused together: all of it goes, whichever comes first and whatever joins them. */
+const KIND_OF = { candy: ["candy", "chocolate", "gum"], pantry: ["cereal", "tea", "crackers", "mayonnaise", "chocolate spread", "snacks"], care: ["shampoo", "conditioner", "soap", "lotion", "deodorant", "body spray"], clean: ["cleaner", "detergent", "soap", "air freshener", "dish soap", "fabric softener"] };
+const FLAVOR_WORDS = /\b(mint|strawberry|green apple|rainbow|peanut|watermelon|tropical|lavender|cardamom|peppermint|spearmint|mango|passion fruit|plum|pineapple|lychee|white|raffaello|chocolate|shea butter|hand wash|hand soap|spray|jar|squeeze|multi grain|milky way|conditioner|sanitizer)\b/gi;
+function together() {
+  part = "a brand and its own";
+  for (const brand of BRANDS) {
+    const kinds = KIND_OF[brand.aisle].filter((kind) => find(kind).brands.includes(brand));
+    const own = [...new Set(brand.posted.flatMap((item) => [item.name, ...(item.name.match(FLAVOR_WORDS) ?? [])]).map((text) => text.toLowerCase()))].filter((text) => fold(text) !== fold(brand.name));
+    const gone = (found) => !found || (!found.brands.includes(brand) && ![...found.older, ...found.more].some((name) => OLDER.find((one) => one.name === name).under === brand.id));
+    for (const kind of kinds.length > 0 ? kinds : [KIND_OF[brand.aisle][0]])
+      for (const item of own)
+        for (const both of [`${brand.name} or ${item}`, `${item} or ${brand.name}`, `${brand.name} and ${item}`, `${item} and ${brand.name}`, `${brand.name}, ${item}`, `${item}, ${brand.name}`, `${brand.name}/${item}`, `${item} / ${brand.name}`])
+          for (const no of ["without", "no", "not", "except"]) check(`${kind} ${no} ${both}`, (found) => gone(found) && gone(found.guess), `still has ${brand.name}`);
+  }
+}
+
+/** A "no" in brackets ends with them, and one about a pack doesn't reach the names after the comma. */
+function brackets() {
+  part = "brackets and packs";
+  const has = (found, name) => found.brands.some((brand) => brand.name === name);
+  const some = BRANDS.filter((_, i) => i % 3 === 0);
+  for (const [first, not, out] of [["Mentos", "mint", /mint/i], ["OMO", "lavender", /lavender/i], ["Dove", "bars", /bar$/i], ["Best Foods", "squeeze", /squeeze/i], ["Lipton", "cardamom", /cardamom/i], ["Cheerios", "multi grain", /multi/i], ["Kinder", "white", /white/i], ["Lysol", "spray", /spray/i]])
+    for (const { name } of some) {
+      if (name === first) continue;
+      for (const typed of [`${first} (not ${not}) and ${name}`, `${first} (no ${not}), ${name}`, `3 cases ${first} (not the ${not} one) and 2 cases ${name}`, `${name}, ${first} (no ${not})`]) check(typed, (found) => (found.kind === "unsure" && found.brands.length === 0) || (has(found, name) && has(found, first) && !found.posted.get(BRANDS.find((one) => one.name === first).id).some((item) => out.test(item.name))), "shows both");
+    }
+  for (const { name } of some) check(`candy (no Skittles) and ${name}`, (found) => (name === "Skittles" || (has(found, name) && !has(found, "Skittles"))), "shows the rest");
+  for (const no of ["no cans", "no jars", "no spray", "no 25 bags", "no family size", "no bars", "no bottles", "no big boxes", "no 6 pack"])
+    some.forEach(({ name }, i) => {
+      const other = some[(i + 5) % some.length].name;
+      for (const typed of [`${no}, ${name} and ${other}`, `${no}, 2 cases ${name}, 3 cases ${other}`, `${no}; ${name}, ${other}`]) check(typed, (found) => has(found, name) === has(found, other) || Boolean(found.also.length), "both or neither");
+    });
+}
+
+/** Two thousand orders put together by the numbers. Each thing named is shown, left out because they said so, or named as something they also asked for. */
+function named() {
+  part = "nothing dropped";
+  let seed = 8;
+  const roll = (most) => (seed = (seed * 48271) % 2147483647) % most;
+  const from = (list) => list[roll(list.length)];
+  const other = UNLISTED.filter((name) => !/water|butter|milk/.test(name));
+  for (let i = 0; i < 2000; i += 1) {
+    const goods = [...new Set(Array.from({ length: 2 + roll(3) }, () => (roll(4) === 0 ? from(other) : from(BRANDS).name)))];
+    const refused = roll(3) === 0 && goods.length > 2 ? goods.pop() : undefined;
+    const typed = `${from(["", "", "Hi, ", "Hafa adai! ", "Good morning, we need ", "Can I get "])}${goods.map((name) => `${from(["", "", "2 cases ", "3 cs of ", "a box of ", "10 "])}${name}`).join(from([", ", " and ", "\n", "; ", " & "]))}${refused ? from([", no ", ", but no ", " (no ", ", not "]).concat(refused) : ""}`.concat("");
+    const line = refused && typed.includes(" (no ") ? `${typed})` : typed;
+    const says = (found) => (goods.length > 0 ? goods.filter((name) => !found.brands.some((brand) => brand.name === name) && !found.also.some((text) => fold(text).includes(fold(name))) && !found.older.some((one) => fold(one).includes(fold(name)))) : []);
+    check(line, (found) => !(refused && [found, found.guess].some((one) => one?.brands.some((brand) => brand.name === refused))) && (["unsure", "guess", "diet", "none"].includes(found.kind) || says(found).length === 0), "drops something");
+  }
+}
+
 const LEAVE_OUT = ["cereal but no general mills", "shampoo no unilever", "candy but no mars wrigley", "no lysol spray, just the hand soap", "all cereals but trix", "cereals w/out trix", "skittles yes, starburst no", "starburst no, skittles yes", "remove axe from my order, keep dove", "we already have cheerios, need lucky charms", "no mint mentos, strawberry", "dove no bars", "gum no 5", "candy, no skittles", "mentos not mint", "no skittles, just trix", "soap except dove and lysol", "everything but candy", "tea without mint", "only dove shampoo", "plain cheerios only", "nutella jar only", "candy other than kinder", "no dove or lysol, axe instead", "lipton no 25 bags"];
 function politely() {
   part = "politely";
@@ -659,6 +710,9 @@ if (asked) {
   every();
   companies();
   limits();
+  together();
+  brackets();
+  named();
   politely();
   sentences();
   long();

@@ -95,9 +95,10 @@ export function frontWall(ids: string[], full: number, height: number, shelves =
   const say = roomToSay(height) ? SAY : 0;
   const edge = side(full);
   const width = full - edge * 2;
-  const least = THUMB / (full < 760 ? 0.62 : 0.7);
-  const count = shelves || Math.max(1, Math.round((height - STRIP - LEDGE - say) / (full < 760 ? 146 : 165)));
+  // The smallest phones get two shelves of smaller packs, not one of three.
+  const count = shelves || Math.max(full < 760 && height >= 296 ? 2 : 1, Math.round((height - STRIP - LEDGE - say) / (full < 760 ? 146 : 165)));
   const space = height - STRIP - LEDGE - 10 - say - (count - 1) * (LEDGE + 6);
+  const least = THUMB / Math.min(full < 760 ? 0.62 : 0.7, space / count / HEADROOM);
   let rows = split(ids.slice(0, count * 2), count, gap, least);
   let spare = 0;
   let best = Infinity;
@@ -141,9 +142,9 @@ export function openWall(ids: string[], front: Arrangement, full: number): Arran
   const gap = 13;
   const edge = side(full);
   const width = full - edge * 2;
-  const least = THUMB / (full < 760 ? 0.62 : 0.7);
   const scales = [...front.spots.values()].map(({ scale }) => scale);
   const usual = scales.reduce((a, b) => a + b, 0) / scales.length;
+  const least = THUMB / Math.min(full < 760 ? 0.62 : 0.7, usual);
   const rest = ids.slice(front.spots.size);
   const off = (rows: string[][]) => Math.max(...rows.map((row) => Math.abs(Math.log(width / span(row, gap, least) / usual))));
   const [rows = [rest]] = [...Array(Math.min(12, rest.length)).keys()].map((n) => split(rest, n + 1, gap, least)).sort((a, b) => off(a) - off(b));
