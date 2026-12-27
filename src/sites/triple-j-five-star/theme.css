@@ -590,9 +590,6 @@
     /* The words need this much, and the photo gets the rest, but never so tall that a chef falls off its side. */
     --words: clamp(260px, 63.5cqw, 284px);
     --drop: ((100cqw - var(--inset)) * tan(var(--a)));
-    /* Below the star's line the navy starts lower down, and a corner of the raw cut shows between them. */
-    --peek: 52px;
-    --hinge: 200px;
     /* The line of words under the star, then the headline. */
     --star: min(100cqh - var(--words) - 88px, 114cqw - var(--drop));
     --sx: (var(--inset) - 50cqw);
@@ -604,13 +601,12 @@
     --y: calc(var(--star) * 0.48 + 32px - 50cqh);
     --r: calc(-40deg + var(--wait) * 60deg);
     --rx: 0px;
-    /* Half the photo's height, so the corner always lands on the meat and not on the board. */
-    --ry: max(120px, (var(--star) + var(--drop) - 43px) / 2);
+    --ry: 0px;
   }
   .fs-opening .fs-photo {
     /* Down to where the line leaves the picture, with both hats whole. */
     height: calc(var(--star) + var(--drop));
-    object-position: 40% 0;
+    object-position: 20% 0;
   }
   /* On the navy, under the star. */
   .fs-opening .fs-stage .fs-hint {
@@ -636,12 +632,10 @@
   .fs-opening .fs-under:has(.fs-photo) {
     /* As it takes over, it comes down into the room the hint had. */
     --low: (var(--star) + var(--shown) * 38px);
-    /* The corner starts past the end of the hint, and closes as the line goes over. */
     clip-path: polygon(
       -3px 0,
       calc(100% + 3px) 0,
-      calc(100% + 3px) calc(var(--low) + var(--drop) + (1 - var(--shown)) * var(--peek)),
-      var(--hinge) calc(var(--low) + (var(--hinge) - var(--inset)) * tan(var(--a))),
+      calc(100% + 3px) calc(var(--low) + var(--drop)),
       -3px calc(var(--low) - var(--inset) * tan(var(--a)))
     );
   }
@@ -745,7 +739,10 @@
     color: var(--navy);
   }
   .fs-tomahawk .fs-stage {
-    --tall: min(100vw, 545px);
+    /* The grilled still is 780 wide, and a phone draws two pixels to one. */
+    --tall: min(92.3vw, 545px);
+    --dish: 0 50%;
+    --close: 0.28;
     --a: 34deg;
     /* Clear of the chef's face, with room to go left. */
     --sx: (50cqw - 104px);
@@ -756,7 +753,7 @@
   }
   .fs-brisket .fs-stage {
     /* Low enough that both pieces fit beside the star. */
-    --tall: min(84vw, 400px);
+    --tall: min(79vw, 400px);
     --dish: 34% 100%;
     --a: 42deg;
     --sx: (50cqw - 92px);
@@ -771,7 +768,7 @@
   }
   /* At rest a closer look at the raw cut fills the corner, then the whole of it comes in. */
   .fs-tomahawk .fs-under .fs-photo {
-    transform: scale(calc(1.42 - 0.42 * var(--shown)));
+    transform: scale(calc(1 + var(--close) * (1 - var(--shown))));
     transform-origin: 0 0;
   }
   .fs-strip .fs-stage {
@@ -854,6 +851,8 @@
   }
   .fs-names .fs-link {
     margin-top: 10px;
+    font-size: 1.125rem;
+    font-weight: 700;
     text-decoration-color: var(--navy);
   }
   @media (hover: hover) {
@@ -1079,6 +1078,10 @@
   .fs-say .fs-diet:has(+ .fs-link) {
     margin-bottom: 6px;
   }
+  /* A whole order leads with its button, and the rows come after. */
+  .fs-say .fs-btn:first-child {
+    margin-bottom: 28px;
+  }
   .fs-say .fs-link {
     margin-block: -4px;
   }
@@ -1096,9 +1099,10 @@
   .fs-list .fs-brandlist li {
     display: grid;
   }
-  /* The odd one out has the whole line. */
-  .fs-list .fs-brandlist li:last-child:nth-child(odd) {
+  /* The beef brand has a line of its own, as it does on the first page, and the other twelve fill an even grid. */
+  .fs-list .fs-brandlist li:first-child:nth-last-child(13) {
     grid-column: 1 / -1;
+    font-size: 1.25em;
   }
   .fs-list .fs-brandlist {
     font-size: 1.5rem;
@@ -1652,6 +1656,15 @@
       height: calc(var(--star) + var(--drop) - 27px);
     }
   }
+  /* On the smallest phones the pan matters more than the tops of the hats. */
+  @media (max-width: 379px) and (max-height: 640px) {
+    .fs-opening .fs-stage {
+      --words: 206px;
+    }
+    .fs-opening .fs-photo {
+      object-position: 20% 100%;
+    }
+  }
   /* The button and the link beside it stay on one line, or they'd run up into the headline. */
   @media (max-width: 389px) {
     .fs-header nav a {
@@ -1668,6 +1681,11 @@
     }
     .fs-go > .fs-quiet {
       padding: 0;
+    }
+  }
+  @media (max-width: 379px) {
+    .fs-list .fs-brandlist {
+      grid-template-columns: 1fr;
     }
   }
   @media (max-width: 374px) {
@@ -1738,6 +1756,7 @@
     /* The raw frame is a thousand pixels across, and at rest it's drawn close up. Any larger and it goes soft. */
     .fs-tomahawk .fs-stage {
       --tall: min(58vw, 580px);
+      --close: 0.42;
       max-width: 580px;
     }
     .fs-brisket .fs-stage {
@@ -1776,12 +1795,6 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 0 32px;
     }
-    .fs-list .fs-brandlist li:last-child:nth-child(odd) {
-      grid-column: auto;
-    }
-    .fs-list .fs-brandlist li:last-child:nth-child(3n + 1) {
-      grid-column: 1 / -1;
-    }
     .fs-list .fs-brandlist {
       font-size: 1.75rem;
     }
@@ -1812,8 +1825,6 @@
       min-height: 640px;
       --words: 262px;
       --a: 5deg;
-      --peek: 64px;
-      --hinge: 300px;
       --star: (100cqh - var(--words) - 92px);
       --w: 106cqw;
       --y: calc((100cqh - var(--words)) * 0.5 - 50cqh);
@@ -2079,12 +2090,6 @@
     .fs-found .fs-rows .fs-brandlist {
       grid-template-columns: 1fr 1fr;
     }
-    .fs-found .fs-rows .fs-brandlist li:last-child {
-      grid-column: auto;
-    }
-    .fs-found .fs-rows .fs-brandlist li:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
-    }
     /* As tall as a name and one line of episodes. */
     .fs-thumb {
       height: 94px;
@@ -2121,8 +2126,11 @@
       padding-block: 80px;
     }
     .fs-military .fs-wrap {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: max-content minmax(0, 1fr);
       gap: 72px;
+    }
+    .fs-military h2 {
+      max-width: 8.6em;
     }
     .fs-series {
       display: grid;
@@ -2206,9 +2214,12 @@
       padding-block: 96px;
     }
     .fs-who .fs-wrap {
-      grid-template-columns: 1.9fr 1fr;
+      grid-template-columns: max-content minmax(0, 1fr);
       align-items: start;
-      gap: 72px;
+      gap: 88px;
+    }
+    .fs-who h2 {
+      max-width: 12em;
     }
     /* Its first line starts level with the top of the heading's letters. */
     .fs-who .fs-wrap > div {

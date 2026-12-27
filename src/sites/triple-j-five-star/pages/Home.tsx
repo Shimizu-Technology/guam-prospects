@@ -151,7 +151,12 @@ function Pairs() {
           after={
             <>
               <h2>Brisket</h2>
-              <p>{CAB}. Meat Minutes also cooks it as Tinala’ katne.</p>
+              <p>
+                {CAB}. Meat Minutes also cooks it as{" "}
+                <Watch id="brisket" dish="Tinala’ katne">
+                  Tinala’ katne
+                </Watch>
+              </p>
             </>
           }
         />
@@ -222,7 +227,6 @@ function Who() {
       <div className="fs-wrap">
         <h2 id="who">We supply hotels, restaurants and grocery stores.</h2>
         <div>
-          <p>Our trade customers include several of Guam’s and Saipan’s top hotels, restaurants and retail grocery stores.</p>
           <p>Triple J’s Institutional Food Services division is an approved supplier for military food service.</p>
           <Link className="fs-link" to={`${BASE}/who-we-supply`}>
             Who we supply
@@ -239,7 +243,7 @@ export function HomePage() {
       <Opening />
       {/* The brands are four pictures down. */}
       <Link className="fs-jump" to="#names">
-        Here for a brand? See all thirteen
+        Here for a brand? See thirteen brands
       </Link>
       <Pairs />
       <Names />

@@ -122,6 +122,8 @@ const ANSWERS = "Sales can answer this one.";
 const HELPS = "Sales can help with that.";
 const WHICH = "We’re not sure what to leave out, so ask sales in your own words.";
 const CLOSE = "These come closest.";
+/** Over the rows for several things at once. "Ribeye" alone can be two rows, so a count would only puzzle them. */
+const FROM_ORDER = "Listed here from your order";
 const AS_TYPED = "Your question goes as you typed it.";
 /** An order we can't read isn't a dead end. */
 const AS_WRITTEN = "Send this to sales as you wrote it.";
@@ -140,13 +142,14 @@ const ASK = "Ask sales";
 /** What the search found, never how many they asked for. */
 const count = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 const called = (items: Item[]) => and.format(items.map((i) => (i.kind === "brand" ? i.short : i.said)));
-function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, asWritten, clash }: Found) {
+function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, asWritten, clash, without, order }: Found) {
   if (browse) return browse;
   if (noBeef) return "Leaving out beef, these are our other brands.";
-  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? UNSURE : helps ? HELPS : why === "no" ? WHICH : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
+  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? UNSURE : helps ? HELPS : why === "no" ? WHICH : without.length > 0 ? `We’ve left out ${without.length > 3 ? "those" : called(without)}. Tell sales what you need.` : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
   const shown = named.length > 0 ? named : closest;
   if (trim && shown.length <= 3) return `We found ${called(shown)}.`;
   if (named.length === 0) return CLOSE;
+  if (order) return FROM_ORDER;
   // Their own words may say more than we can read, but the thing they named comes first.
   if (!whole && named.length <= 3) return and.format(named.map((i) => (i.kind === "brand" ? i.short : i.name)));
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
@@ -248,6 +251,11 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
   return (
     <div className="fs-wrap fs-found">
       <div className="fs-say">
+        {order && (
+          <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
+            Ask about this whole order
+          </button>
+        )}
         <h2 ref={top} tabIndex={-1} className="fs-count">
           {heading(found)}
         </h2>
@@ -260,9 +268,9 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
         {!whole && !browse && <p className="fs-diet">{AS_TYPED}</p>}
         {gone.length > 0 && <p className="fs-diet">Left out, as you asked: {gone.join(", ")}</p>}
         {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
-        {order || asides.length > 0 ? (
+        {order ? null : asides.length > 0 ? (
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
-            {order ? "Ask about this whole order" : ASK}
+            {ASK}
           </button>
         ) : (
           <button type="button" className="fs-link" onClick={() => ask(askFor(typed))}>
@@ -337,7 +345,7 @@ export function CutsPage() {
             <a href={SERIES} target="_blank" rel="noopener noreferrer">
               Meat Minutes
             </a>
-            , our video series with Guam chefs, and the thirteen brands from our portfolio. It isn’t a stock list, so ask us what’s in.
+            , our video series with Guam chefs, and thirteen brands from our portfolio. It isn’t a stock list, so ask us what’s in.
           </p>
         </div>
       </section>

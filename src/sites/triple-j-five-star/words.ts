@@ -277,7 +277,7 @@ for (const [id, names] of [
 cut("tenderloin", "t loin|tenderloin|beef tenderloin|tenderloin steak|tenderloin roast|tender loin");
 cut("tenderloin", "psmo|pismo|whole psmo|whole pismo|eye fillet");
 cut("tenderloin", "filet|fillet|fillet steak|filet steak|beef filet|beef fillet|filet mignon|chateaubriand");
-cut("brisket", "brisket|beef brisket|brisquette|briskette");
+cut("brisket", "brisket|beef brisket|brisquet|brisquette|briskette");
 cut("tomahawk", "tomahawk|tomahawk steak|beef tomahawk|tomahawk chop");
 put("tomahawk ribeye|tomahawk rib eye|tomahawk ribeye steak", { is: "cut", ids: ["tomahawk", "ribeye"] });
 cut("patties", "beef patty|patty|pattie|pattee|patti|beef burger patty|burger patty|hamburger patty");

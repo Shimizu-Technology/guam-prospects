@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router";
 import { Frame, type StillName } from "../Art";
 import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, unwanted, type Ask, type Draft } from "../ask";
@@ -17,6 +17,19 @@ function begin(onCuts: boolean): Draft {
   const search = askSearch(onCuts);
   return last?.search === search.text && last.page === pageNow() ? last.draft : drafts.open(search);
 }
+
+/** The picture stands beside the form, and only a wide screen has room for it. Narrower ones never load it. */
+const WIDE = "(min-width: 1000px)";
+const useWide = () =>
+  useSyncExternalStore(
+    (tell) => {
+      const query = window.matchMedia(WIDE);
+      query.addEventListener("change", tell);
+      return () => query.removeEventListener("change", tell);
+    },
+    () => window.matchMedia(WIDE).matches,
+    () => false,
+  );
 
 /** The preview gets a history entry of its own, so the phone's Back button returns to the form. */
 const STEP = "fsPreview";
@@ -59,6 +72,7 @@ export function AskPage() {
     setDraft(next);
     drafts.save(next);
   };
+  const wide = useWide();
   const others = drafts.others(draft);
   const theirs = draft.text.trim() !== "" && (draft.about === null || draft.text !== draft.start);
   /** Each cut has a question of its own. One written before any cut was picked goes with the first one they pick, unless it names something else. */
@@ -167,7 +181,7 @@ export function AskPage() {
             />
           )}
         </div>
-        {picture && <Frame key={picture} name={picture} className="fs-askpage-art" />}
+        {wide && picture && <Frame key={picture} name={picture} className="fs-askpage-art" />}
         <p className="fs-askpage-note">
           <a href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
             Head office contact page

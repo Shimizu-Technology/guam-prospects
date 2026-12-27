@@ -12,6 +12,7 @@ export const shows = (a) =>
     a.helps && "can help",
     a.part && `can't tell ${a.part}`,
     a.gone && `left ${a.gone}`,
+    a.without?.length > 0 && `left out ${a.without.map((item) => item.id).join(" ")}`,
     a.trim && "trim",
     a.bare && "raw only",
     a.typed.undish.size > 0 && `without ${[...a.typed.undish].join(", ")}`,
