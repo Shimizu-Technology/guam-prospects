@@ -438,6 +438,8 @@ const HARMLESS = [
   /(?<=\d ?(?:cs|cases?|boxes|box|bags?|lbs?|packs?)? ?)next time\b/g,
   // "we dont have any bacon left", not "we dont have any room left"
   /\b(?:dont|do not) have (?:any|much|many) (?:more )?(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)(?:\w+ ){1,3}left\b(?! for)/g,
+  // "delivery is free, right?"
+  /\b(?:delivery|shipping|parking|pick ?up) (?:is |are |was )?(?:still |also )?free\b/g,
   // "see you next time", "last time and next time"
   /\b(?:see (?:you|u)|for|and) next time\b/g,
   // "no pallet", "no delivery on Sunday", "no straws needed", "we don't have an account yet"
