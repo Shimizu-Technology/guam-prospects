@@ -508,7 +508,9 @@ test("each search lists what it should, and counts only when every word was unde
 test("an allergy, a diet or a question about what's in it gets one line and nothing else", () => {
   for (const [page, list] of Object.entries(CANT)) for (const typed of list) {
     const { heading, rows, notes, dates, count } = find(page, typed, now);
-    assert.deepEqual([heading, rows, notes, dates, count], [CANT_TELL, [], [], [], 0], typed);
+    assert.deepEqual([heading, rows, notes, count], [CANT_TELL, [], [], 0], typed);
+    // A day they name still has its rule.
+    if (!/\b(?:today|tonight|tomorrow|now|(?:mon|tues|wednes|thurs|fri|satur|sun)day|wed|sat|jan)\b/i.test(typed)) assert.deepEqual(dates, [], typed);
   }
 });
 
@@ -569,6 +571,11 @@ test("an allergy or a diet beside any item on the menu never lists one, and neve
         const { heading, rows, count, notes } = find(page, typed, now);
         // Or the food the menu does name in this cake, in its own words.
         const [, food, cake] = /^The menu names (.+) in (.+)\. Ask the bakery\.$/.exec(heading) ?? [];
+        // The one thing the menu calls optional.
+        if (/^The menu says rum is optional/.test(heading)) {
+          assert.deepEqual([it.name, /^(?:alcohol free|no rum)$/.test(words), rows, count], ["Tiramisu", true, [], 0], typed);
+          continue;
+        }
         if (food) assert.ok(it.name === cake && food.split(" and ").every((one) => it.about.toLowerCase().includes(one.replace(/s$/, ""))), typed);
         assert.deepEqual([food ? CANT_TELL : heading, rows, count, notes], [CANT_TELL, [], 0, []], typed);
         assert.equal(general(page, typed).asked.text, typed);
@@ -645,7 +652,7 @@ test("a thing they rule out is never on a row, however they say it", () => {
     } else if (rows.length > 0) {
       // "Not ube" is a taste, so the rest can be listed. It says what they don't name, and never that it isn't in them.
       assert.match(heading, /^These don’t name [a-z]+\. Ask the bakery to be sure\.$/, `${page}: ${typed}`);
-      assert.ok(/^(?:not|except) /.test(typed) && count === 0 && !rows.some(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(thing.replace(/s$/, ""))), `${page}: ${typed}`);
+      assert.ok(/^(?:not|except|other than) /.test(typed) && count === 0 && !rows.some(({ full, about = "" }) => `${full} ${about}`.toLowerCase().includes(thing.replace(/s$/, ""))), `${page}: ${typed}`);
     } else assert.deepEqual([heading, rows.map(({ full }) => full)], [CANT_TELL, []], `${page}: ${typed}`);
     assert.equal(general(page, typed).asked.text, typed);
   }
@@ -790,7 +797,8 @@ test("a no the search can't read lists nothing, offers no shortcut, and goes as 
   for (const [page, list] of Object.entries(odd)) for (const typed of list) {
     const { rows, sizes, regular, heading } = find(page, typed, now);
     if (rows.length > 0) {
-      const words = typed.toLowerCase().match(/rye|sourdough|raisin|pumpernickel|ciabatta|butter|ube|nuts|maple|sprinkle|coconut|mango|carrot|guava|mocha|haupia|pumpkin|black forest|cherry|velvet|oreo/g);
+      const words = typed.toLowerCase().match(/rye|sourdough|raisin|pumpernickel|ciabatta|butter|ube|nuts|maple|sprinkle|coconut|mango|carrot|guava|mocha|haupia|pumpkin|black forest|cherry|velvet|oreo|bagel|jalapeno|blueberry|stuffed|oatmeal|pecan|clair/g) ?? [];
+      assert.ok(words.length > 0, `${typed}: lists ${rows.map(({ full }) => full)}`);
       const wrong = rows.filter(({ full, about = "" }) => words.some((word) => `${full} ${about}`.toLowerCase().includes(word)));
       assert.deepEqual(wrong.map(({ full }) => full), [], typed);
     } else assert.deepEqual([heading, sizes, regular], [CANT_TELL, [], false], typed);

@@ -227,8 +227,9 @@ const NOT_A_SLIP = new Set(
     "art part past sand think leave leaves whale sheep feather father mother stick stack sweat sweep tired trick tiger carton change hall apply crime scene scope shore tie " +
     "candle candy cherry berry butler button bottom cotton custody customer cooking cooler coconut raising railing rolling rotten shower meringue mango mocha orange").split(" "),
 );
-/** Letters added, dropped, changed or swapped with the next one to turn one word into the other. */
+/** Letters added, dropped, changed or swapped with the next one to turn one word into the other. Three or more is never a slip, so it isn't counted further. */
 function slips(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return Infinity;
   const cost = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => i || j));
   for (let i = 1; i <= a.length; i++) {
     for (let j = 1; j <= b.length; j++) {
@@ -393,15 +394,17 @@ const FLAVOR = /^(?:ube|choc(?:olate|o)?|vanilla|strawberr(?:y|ies)|blueberr(?:y
  * The thing comes first, and nothing that only shares the flavor.
  */
 function productNamed(page: Page, words: string[]): Hits {
-  const typed = words.map(stem);
-  const run = typed.join("");
-  const called = (item: Item) => [item.name, ...(ONE_WORD[item.name] ?? [])].some((name) => {
+  const run = words.map(stem).join("");
+  const typed = unique(words.map(stem));
+  const isCalled = (item: Item) => [item.name, ...(ONE_WORD[item.name] ?? [])].some((name) => {
     const own = tokens(name).map(stem);
     return own.every((word) => typed.includes(word) || (word.length >= 6 && typed.some((other) => slips(other, word) <= 1))) || (own.length > 1 && run.includes(own.join("")));
   });
-  const said = flavorIn(words.filter((word) => !pages[page].items.some((item) => called(item) && tokens(item.name).map(stem).includes(stem(word)))));
+  const called = pages[page].items.filter(isCalled);
+  const theirs = new Set(called.flatMap(({ name }) => tokens(name).map(stem)));
+  const said = flavorIn(words.filter((word) => !theirs.has(stem(word))));
   if (!said) return NONE;
-  const rows = pages[page].items.filter((item) => item !== custom && !PLAIN_KIND.test(item.name) && called(item));
+  const rows = called.filter((item) => item !== custom && !PLAIN_KIND.test(item.name));
   if (rows.length === 0) return NONE;
   // "Jumbo cupcakes" are cupcakes too.
   const more = pages[page].items.filter((item) => !rows.includes(item) && rows.some(({ name }) => ` ${tokens(item.name).map(stem).join(" ")} `.includes(` ${tokens(name).map(stem).join(" ")} `)));
