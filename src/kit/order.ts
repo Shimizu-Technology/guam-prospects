@@ -48,7 +48,7 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
 
   const cuts: [from: number, to: number][] = [];
   // A comma in "1,200" and a slash in "16/20", "w/o" or "1/2" aren't cuts. "milk/eggs" is.
-  const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
+  const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|(?<=\p{L}{3})\s\/\s(?=\d{1,3}\s+(?!(?:lbs?|pounds?|oz|ounces?|kg|kilos?|gal|gallons?|liters?|count|per)(?!\p{L}))\p{L}{3})|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
 
   // "1. rice 2. eggs"
