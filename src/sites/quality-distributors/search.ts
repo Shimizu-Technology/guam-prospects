@@ -713,7 +713,7 @@ function putStraight(text: string): string {
     .replace(/\bmagkano\b(?: (?:po|naman|ba))+/gi, "magkano")
     .replace(/\bpa-?quote\b(?: (?:po|naman|ba|ang|ng))*/gi, "quote")
     // "We have shrimp coming from Sysco": they're set for that one.
-    .replace(/(^|[,.;\n]\s*)(?:we|i)(?:['’]ve)? (?:already )?(?:have|got|get) (?:some |the |our )?([a-z][a-z' -]*?) (?:coming|on order|on the way|arriving)\b[^,.;\n]*(?=$|[,.;\n])/gi, (say, start: string, food: string) => (isOne(food) ? `${start}no the ${food}` : say))
+    .replace(/(^|[,.;\n]\s*)(?:we|i)(?:['’]ve)? (?:already )?(?:have|got|get) (?:some |the |our )?(?!an? )([a-z][a-z' -]*?) (?:coming|on order|on the way|arriving)\b[^,.;\n]*(?=$|[,.;\n])/gi, (say, start: string, food: string) => (isOne(food) ? `${start}no the ${food}` : say))
     // "No thank you to the shrimp"
     .replace(/\bno,? (?:thanks|thank (?:you|u)|thx|tnx|ty) (?:to|on|for|with) (?:the |any |your |that )?(?=[a-z])/gi, "no ")
     .replace(/\bisang (sako|kahon|kaso)(?:ng)?\b/gi, (_, pack: string) => `1 ${pack === "sako" ? "sack" : pack === "kahon" ? "box" : "case"}`)
@@ -776,7 +776,7 @@ function plainOf(raw: string): string {
   const last = /[.;!?\n](?!\d)\s*[^.;!?\n]*$/.exec(text.replace(/[\s.!?]+$/, ""));
   if (last && /\S/.test(text.slice(0, last.index)) && saysNo(text.slice(0, last.index)) && mentioned(coreOf(last[0]).asked, true).length > 0) return text;
   // "Milk and cookies no, thanks" is still a no to both.
-  const short = text.replace(new RegExp(`(?<=[a-z] )(no|nope),?\\s+${POLITE}[\\s.!]*$`, "i"), "$1").replace(THANKS, "$1");
+  const short = text.replace(new RegExp(`(?<=[a-z] )(no|nope),?\\s+${POLITE}(?:[\\s,.!]+${POLITE})*[\\s.!]*$`, "i"), "$1").replace(THANKS, "$1");
   return /[\p{L}\d]/u.test(short) ? short : raw;
 }
 
