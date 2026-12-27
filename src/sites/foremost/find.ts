@@ -1185,6 +1185,16 @@ const asked = (heard: string) => {
     .replace(/\bin (?:place|lieu) of\b/gi, "instead of")
     .replace(OTHER_DAY, " ")
     .replace(/^\s*(?:just an? )?quick (?:one|question|q)\b[\s:,.–—-]*(?=\S)/i, "")
+    // Asides that hold a "not" and say no to nothing on the list.
+    .replace(/[,;(]? *\b(?:just )?not the (?:cheap|cheaper|cheapest|generic|off[- ]?brand|knock[- ]?off|expensive|fancy|fake|imitation) (?:one|kind|stuff|brand|version|type)s?\b\)?/gi, " ")
+    .replace(/\bif (?:it[’']?s |that[’']?s |its |we[’']?re )?not too late\b,?/gi, " ")
+    .replace(/[,;.]? *\b(?:(?:please|pls|kindly|just) )*(?:advise|let (?:me|us) know|lmk|tell (?:me|us)|call (?:me|us)|text (?:me|us)) if (?:anything|any(?:thing)?(?: of (?:it|them|these|this))?|something|it|they|one|some|either|any items?)(?:[’']?s| is| are)? ?(?:not |n[’']?t |un)(?:available|in stock|in)\b/gi, " ")
+    .replace(/[,;.]? *\b(?:the )?same (?:again|as before)\b(?=(?:,? (?:please|pls|thanks))?[\s.!]*$)/gi, " ")
+    .replace(/\b(?:(?:it[’']?s )?an? )?(?:hard|firm|big|definite|absolute|solid) no (?:on|to|for) (?:the )?/gi, "no ")
+    .replace(/(^|[.,;!\n] *)([a-z0-9’'%. -]{2,40})\? *(?:(?:hard|just|i[’']?ll|we[’']?ll) )*(?:pass|not (?:today|this (?:time|week|month))|no(?: thanks| thank you)?|nah|nope|skip(?: it)?)\b[.,;! ]+(?:(?:how|what) about |(?:and|but|just|maybe) )*(?=[a-z0-9])/gi, (all, before: string, what: string) => {
+      const a = read(correct(phrases(plain(what))));
+      return a.unknown.length === 0 && a.names.length + a.cats.length > 0 ? `${before}no ${what.replace(/^\s*(?:the|any|and|some) /i, "").trim()}, ` : all;
+    })
     // Shipping terms, as an importer writes them.
     .replace(/\b(?:f\.?o\.?b|c\.?i\.?f|c&f|cfr|ex[- ]?works|exw)\b\.?:?(?= )/gi, "to")
     // "A quote, not an order" and "not ordering yet" say no to nothing on the list.
