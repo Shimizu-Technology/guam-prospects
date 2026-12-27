@@ -235,7 +235,7 @@ const LONG_WORD = /([a-z]{40})[a-z]+/g;
 function wordsOf(part: string, ranOut = false): string[] {
   // "Hi, this is Ana. Is shrimp in?": a name, by its capital.
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
-  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
+  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be-mail/g, "email").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
   const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
@@ -300,7 +300,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   return parts.filter((part, at) => {
     if (at < turned) return false;
     if (!clear(part)) refusing = true;
-    else if (/\d|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    else if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) refusing = false;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
     return !refusing && matched(part) && clear(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
   });

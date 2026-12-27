@@ -50,6 +50,9 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp or" goes on in the next line.
   hold(/(?<=(?<![\p{L}\p{N}])(?:no|without|skip|nor)\s[^.;\n\r]{2,60}\s(?:or|nor)[ \t]*)[\n\r]+/giu);
 
+  // "shrimp, no 16/20, 21/25 or 13/15": every size belongs to the no.
+  hold(/(?<=(?<![\p{L}\p{N}])(?:no|not|without|skip|except)\s+)\d+\/\d+(?:(?:\s*,\s*(?:(?:or|and|nor)\s+)?|\s+(?:or|and|nor)\s+)\d+\/\d+)+/giu);
+
   const cuts: [from: number, to: number][] = [];
   // A comma in "1,200" and a slash in "16/20", "w/o" or "1/2" aren't cuts. "milk/eggs" is.
   const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|(?<=\p{L}{3})\s\/\s(?=\d{1,3}\s+(?!(?:lbs?|pounds?|oz|ounces?|kg|kilos?|gal|gallons?|liters?|count|per)(?!\p{L}))\p{L}{3})|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
