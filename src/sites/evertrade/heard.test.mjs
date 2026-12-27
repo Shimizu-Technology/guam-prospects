@@ -1,0 +1,147 @@
+/**
+ * A "no" that comes after several names, short words, places off Guam, and talk that names nothing to buy. Run: node src/sites/evertrade/heard.test.mjs
+ * The kinds are told apart by the item text itself, not by the search.
+ */
+import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+const { outputFiles } = await build({ stdin: { contents: 'export { search, heading, askAnyway } from "./search"', resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", external: ["react"] });
+const { search, heading, askAnyway } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;")).toString("base64")}`);
+const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
+const byId = new Map(items.map((one) => [one.id, one]));
+
+const ALL = process.argv[2] === "every";
+const wrong = [];
+let count = 0;
+const fail = (query, what) => wrong.push(`${JSON.stringify(query)}: ${what}`);
+const each = (answer) => (answer.parts ? answer.parts.map((part) => part.answer) : [answer]);
+const shown = (answer) => each(answer).flatMap((one) => [...one.found, ...one.near, ...one.more.flatMap((part) => part.items), ...(one.chart ? [...one.chart.sold, ...one.chart.lids, ...one.chart.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat()].map((id) => byId.get(id)))] : [])]);
+const found = (answer) => each(answer).flatMap((one) => [...one.found, ...(one.chart ? one.chart.cups.flatMap((cup) => cup.ids.map((id) => byId.get(id))) : [])]);
+const names = (all) => all.map((one) => one.title).join("; ").slice(0, 200);
+
+/* ---------- 1. A no after the names covers every one of them ---------- */
+const KINDS = { gloves: /\bgloves?\b/i, napkins: /\bnapkins?\b/i, forks: /\bfork\b/i, straws: /\bstraws?\b(?! (?:hole|slot))/i, bowls: /\bbowl\b/i, "paper cups": /^Paper cup/i, "hair nets": /hair ?net/i, tongs: /\btongs?\b/i };
+const isOf = (kind) => (one) => KINDS[kind].test(`${one.title} ${/kit/i.test(one.title) ? (one.detail ?? "") : ""}`) && !/^Lid|dispenser for/i.test(one.title);
+const alone = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, found(search(kind))]));
+const PHRASES = [" are off the list", " are a no go", " are out", " didn't sell", " are the ones we don't want", " are the ones i dont want", " are not needed this time", " r a no-go"];
+const JOINERS = [" and ", " or ", " & ", "/", ", "];
+const groups = [];
+const kinds = Object.keys(KINDS);
+for (const a of kinds) for (const b of kinds) if (a !== b) groups.push([a, b]);
+for (const a of kinds.slice(0, 6)) for (const b of kinds.slice(0, 6)) for (const c of kinds.slice(0, 6)) if (a !== b && b !== c && a !== c) groups.push([a, b, c]);
+const ORDERS = [
+  (no) => no,
+  (no, want) => `${no}, send 2 cs ${want}`,
+  (no, want) => `${no}. ${want} please`,
+  (no, want) => `${no}\n${want}`,
+  (no, want) => `2 cs ${want}, ${no}`,
+  (no, want) => `need ${want}. ${no}`,
+  (no, want) => `${no} so just send 3 cases ${want} thanks`,
+];
+const spans = (all, joiner) => (all.length === 3 && joiner !== "/" && joiner !== ", " ? [`${all[0]}, ${all[1]}${joiner}${all[2]}`, all.join(joiner)] : [all.join(joiner)]);
+function refuses(query, refused, want) {
+  count += 1;
+  const answer = search(query);
+  const seen = [...shown(answer), ...(answer.held ? shown(answer.held) : [])];
+  const bad = seen.filter((one) => refused.some((kind) => isOf(kind)(one)));
+  if (bad.length) return fail(query, `shows ${names(bad)}`);
+  if (!want) return seen.length ? fail(query, `asks for nothing and shows ${names(seen)}`) : undefined;
+  const right = alone[want].filter((one) => !refused.some((kind) => isOf(kind)(one)));
+  const got = found(answer);
+  if (right.some((one) => !got.includes(one)) || got.some((one) => !right.includes(one))) fail(query, `shows ${got.length} of ${right.length} ${want}: "${heading(answer, "")}"`);
+}
+let turn = 0;
+for (const all of groups)
+  for (const joiner of JOINERS)
+    for (const list of spans(all, joiner))
+      for (const phrase of PHRASES) {
+        turn += 1;
+        const others = kinds.filter((kind) => !all.includes(kind));
+        // Every pair with every joiner and phrase, and the orders in turn. A quarter of the threes. `every` as an argument runs them all.
+        if (!ALL && all.length === 3 && turn % 4) continue;
+        const orders = ALL ? ORDERS : [ORDERS[(turn + (turn >> 3)) % ORDERS.length]];
+        for (const order of orders) {
+          const want = others[turn % others.length];
+          // A list of commas before it could be the order: "2 cs forks, gloves, napkins are out". That one is asked about.
+          if (joiner === ", " && order === ORDERS[4]) continue;
+          refuses(order(list + phrase, want), all, order === ORDERS[0] ? undefined : want);
+        }
+      }
+for (const no of ["skip", "no", "none", "cancel", "not needed", "skip it"]) {
+  for (const [a, b, c] of groups.filter((all) => all.length === 3)) {
+    turn += 1;
+    if (turn % 5) continue;
+    const two = search(`${a} (${no}), ${b}, ${c}`);
+    const mid = search(`${b}, ${a} (${no}), ${c}`);
+    for (const [query, answer] of [[`${a} (${no}), ${b}, ${c}`, two], [`${b}, ${a} (${no}), ${c}`, mid]]) {
+      count += 1;
+      const bad = shown(answer).filter((one) => isOf(a)(one));
+      if (bad.length) fail(query, `shows ${names(bad)}`);
+      if (answer.parts?.length !== 2 || answer.also) fail(query, `${heading(answer, "")}, ${answer.parts?.length} lines, also ${answer.also}`);
+    }
+    refuses(`${a}, ${b} (skip both), ${c}`, [a, b], c);
+    refuses(`${a} & ${b} (${no}), ${c}`, [a, b], c);
+  }
+}
+/** Out of them, so they need them. */
+for (const [a, b] of groups.filter((all) => all.length === 2))
+  for (const out of ["sold out here", "all sold out", "running low", "out of stock"]) {
+    const query = `${a} and ${b} are ${out}, send 2 cases`;
+    count += 1;
+    const answer = search(query);
+    if (answer.parts?.length !== 2 || each(answer).some((one) => !one.found.length && !one.chart) || answer.also || answer.unclear) fail(query, `${heading(answer, "")}, ${answer.parts?.length} lines, also ${answer.also}`);
+  }
+
+/* ---------- 2. Read by hand ---------- */
+const titles = (answer) => found(answer).map((one) => one.title);
+const every = (test) => (answer) => found(answer).length > 0 && shown(answer).every((one) => test.test(one.title));
+const exact = (answer) => each(answer).every((one) => (one.found.length || one.chart) && !one.near.length && !one.left) && !answer.also;
+const noNoon = (answer) => !/noon|12 PM|same-day/i.test(JSON.stringify([answer.head, answer.say]));
+for (const [query, ...tests] of [
+  ["dome lids are a no go, send 16 oz cups and lids", (answer) => shown(answer).length > 3 && !shown(answer).some((one) => /dome/i.test(one.title))],
+  ["paper cups are out, send 16 oz cups", (answer) => found(answer).length > 1 && !shown(answer).some((one) => /^paper cup/i.test(one.title))],
+  ["foam and plastic are a no go, need 12 oz cups", (answer) => shown(answer).length > 0 && !shown(answer).some((one) => /foam|plastic/i.test(one.title))],
+  ["2 cs forks and gloves are out", (answer) => !shown(answer).length], ["are the gloves and napkins out?", (answer) => !answer.held || !answer.held.unclear],
+  ["if gloves are out, send napkins", (answer) => !shown(answer).some((one) => /glove/i.test(one.title)) || answer.parts?.length === 2],
+  ["gloves are out, send 2 cases", (answer) => !shown(answer).length], ["those are out, send forks", (answer) => !answer.found.length || every(/fork|kit/i)(answer)],
+  ...["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"].flatMap((place) => [
+    [`do u deliver to ${place.toLowerCase()}`, noNoon, (answer) => answer.head === `Ask Evertrade about ${place}`, (answer) => !shown(answer).length],
+    [`can you ship 2 cs napkins to ${place}?`, noNoon, every(/napkin|kit/i), (answer) => answer.head === `Ask Evertrade about ${place}`, (answer) => askAnyway(answer).question.includes(place)],
+    [`we're in ${place}, need gloves`, noNoon, every(/glove/i)],
+  ]),
+  ["do you deliver to Saipan and Rota", (answer) => answer.head === "Ask Evertrade about Saipan and Rota"],
+  ["do you deliver to Tumon", (answer) => !noNoon(answer)], ["do u deliver", (answer) => !noNoon(answer)], ["do yall deliver to dededo", (answer) => !noNoon(answer)],
+  ["2 cs forks, 1 cs napkins for our new place in Tumon. Opening Jan 15. Thanks! - Ben", (answer) => answer.parts.length === 2 && !answer.also],
+  ["2 cs forks. We don't have a wholesale account yet", exact], ["2 cs forks. Thanks - Ben", exact], ["2 cs forks, 1 cs napkins. Thank you, Maria", exact], ["forks\nnapkins\nour grand opening is in March", exact],
+  ["gloves. We're a new customer", exact], ["2 cs forks - napkins", (answer) => answer.parts?.length === 2],
+  ["something to scoop rice, like a #8 or #10", (answer) => titles(answer).length === 2, every(/^Disher #(?:8|10),/)], ["something to scoop rice", every(/disher|scoop/i)],
+  ["napkin holder refill napkins", every(/^Dispenser napkin/)], ["refills for the napkin holder", every(/^Dispenser napkin/)], ["napkin dispenser", (answer) => shown(answer).some((one) => /^Dispenser for/.test(one.title))],
+  ["stuff to clean the grill", every(/grill|griddle/i), (answer) => !shown(answer).some((one) => /mitt/i.test(one.title))], ["something to clean the oven with", every(/oven/i)],
+  ["are the bagasse ones ok for hot soup", every(/bagasse/i), (answer) => answer.head === "Ask Evertrade about hot soup"],
+  ["gloves are out. napkins too", (answer) => !shown(answer).length && !answer.held], ["gloves are a no go, same with napkins. 2 cs forks", (answer) => !shown(answer).length && !answer.held],
+  ["C-KC16 is off the list, send C-KC12", (answer) => titles(answer).length === 1 && /^Clear plastic cup$/.test(titles(answer)[0])],
+  ["the 16 oz and 20 oz cups are out, send 12 oz cups", (answer) => titles(answer).length > 2 && found(answer).every((one) => /12/.test(one.size))],
+  ["cups are out, send lids", (answer) => titles(answer).length > 20 && !shown(answer).some((one) => /cup/i.test(one.title) && !/lid/i.test(one.title))],
+  ["scoop 8 or 10 cases", (answer) => !answer.parts],
+]) {
+  const answer = search(query);
+  tests.forEach((test, i) => {
+    count += 1;
+    if (!test(answer)) fail(query, `check ${i + 1}: "${heading(answer, "")}" ${answer.head ?? ""} | ${answer.say ?? ""} | ${names(shown(answer))} also ${answer.also}`);
+  });
+}
+
+/* ---------- 3. Short words read the same as the long ones ---------- */
+const rows = (answer) => JSON.stringify([heading(answer, ""), answer.head, answer.say, each(answer).map((one) => [one.found.map((it) => it.id), one.near.map((it) => it.id), one.chart])]);
+for (const thing of ["napkins", "16 oz cups", "16 oz clear cups with dome lids", "forks and spoons", "9x9 boxes", "hair nets", "C-KC16", "large gloves, no latex", "gluten"])
+  for (const [short, long] of [["do u have", "do you have"], ["u got", "do you have"], ["do yall have", "do you have"], ["do y'all carry", "do you carry"], ["yall got any", "do you have any"], ["can u send", "can you send"], ["how much r ur", "how much are your"], ["r ur", "are your"], ["what r the", "what are the"], ["can i get ur", "can i get your"], ["hi do u guys sell", "hi do you guys sell"]]) {
+    count += 1;
+    const [a, b] = [search(`${short} ${thing}`), search(`${long} ${thing}`)];
+    if (rows(a) !== rows(b)) fail(`${short} ${thing}`, `"${heading(a, "")}" and not "${heading(b, "")}"`);
+    if (a.raw !== `${short} ${thing}`) fail(`${short} ${thing}`, `goes as "${a.raw}"`);
+  }
+
+console.log(wrong.length ? `${wrong.slice(0, 60).join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} checks, all right.`);
+process.exit(wrong.length ? 1 : 0);

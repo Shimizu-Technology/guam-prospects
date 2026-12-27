@@ -2,6 +2,7 @@ import { saysNo } from "../../kit/diet";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { hasPack, readPacks } from "./packs";
 import { CONTACT, flat, GROUPS, ITEMS, kindOf, PLAIN, SOURCE, STEAM, subjectOf, variantOf, type Item, type Subject } from "./lib";
+import { heard, turnedDown, type Words } from "./heard";
 import { chartFor, FIT, lidsOf, shapeOf, type Chart } from "./lids";
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
@@ -2114,8 +2115,102 @@ function notOnList(typed: string): string[] {
   return out;
 }
 const HELD = "We may have read that wrong, so we haven't guessed.";
+const WORDS: Words = {
+  names: (text) => namesIn(text),
+  kind: (word) => KIND.test(single(word)) || LID_WORD.test(single(word)),
+  tells: (word) => tells(single(word)),
+  code: (word) => wholeCode(word),
+  counted: (text) => stripAmounts(text, KNOWN).trim() !== text.trim(),
+};
+const ASK_THEM = { to: "/contact", say: "How to reach them" };
+/** What goes to Evertrade is always what was typed. */
+const typedAs = (answer: Answer, raw: string): Answer => ({
+  ...answer,
+  raw,
+  ...(answer.parts && { parts: answer.parts.map((part) => ({ ...part, answer: typedAs(part.answer, raw) })) }),
+  ...(answer.held && { held: typedAs(answer.held, raw) }),
+});
+/** Everything one answer lists. The lids beside a cup are left out for "cups are out", which says nothing about them. */
+const rowsOf = (answer: Answer, lids: boolean): Item[] => [
+  ...(answer.found.length ? answer.found : answer.near),
+  ...(answer.parts ?? []).flatMap((part) => rowsOf(part.answer, lids)),
+  ...(answer.chart ? [...answer.chart.cups.flatMap((cup) => [...cup.ids, ...(lids ? cup.lids.flat() : [])].map(itemOf)), ...(lids ? [...answer.chart.sold, ...answer.chart.lids] : [])] : []),
+];
+/** The answer with nothing in it that they turned down. */
+function leaving(answer: Answer, gone: ReadonlySet<Item>): Answer | undefined {
+  const stays = (one: Item) => !gone.has(one);
+  const { chart } = answer;
+  const cups = chart?.cups.map((cup) => ({ ...cup, ids: cup.ids.filter((id) => stays(itemOf(id))), lids: cup.lids.map((ids) => ids.filter((id) => stays(itemOf(id)))).filter((ids) => ids.length) })).filter((cup) => cup.ids.length);
+  const next: Answer = {
+    ...answer,
+    found: answer.found.filter(stays),
+    near: answer.near.filter(stays),
+    more: answer.more.map((part) => ({ ...part, items: part.items.filter(stays) })).filter((part) => part.items.length),
+    ...(chart && { chart: { ...chart, cups: cups!, sold: chart.sold.filter(stays), lids: chart.lids.filter(stays) } }),
+    ...(answer.parts && {
+      parts: answer.parts.flatMap((part) => {
+        const kept = leaving(part.answer, gone);
+        return kept ? [{ ...part, answer: kept }] : [];
+      }),
+    }),
+  };
+  if (next.chart && !next.chart.cups.length && !next.chart.sold.length && !next.chart.lids.length) delete next.chart;
+  if (next.parts && !next.parts.length) delete next.parts;
+  return some(next) ? next : undefined;
+}
 /** Everything a search brings back, unless the sentence may mean something else. */
 export function search(query: string, group = ""): Answer {
+  const typed = query.trim().slice(0, 6000);
+  if (isName(typed)) return looked(query, group);
+  const { text, far } = heard(typed, WORDS);
+  const turned = turnedDown(text, WORDS);
+  let answer: Answer;
+  if (!turned.no.length) answer = typedAs(far ? offIsland(turned.text, far, group) : looked(turned.text === typed ? query : turned.text, group), query.trim());
+  else {
+    const gone = new Set(turned.no.flatMap((one) => rowsOf(searched(one, ""), /\b(?:lids?|covers?|tops?)\b/i.test(one))));
+    const rest = /[a-z\d]/i.test(turned.text) ? (far ? offIsland(turned.text, far, group) : looked(turned.text, group)) : undefined;
+    const kept = rest && some(rest) && leaving(rest, gone);
+    const plain = none(read(typed), { core: typed, left: true });
+    if (rest?.unclear) answer = { ...rest, held: rest.held && leaving(rest.held, gone) };
+    else if (turned.unsure) answer = { ...plain, head: HELD, unclear: true, held: (turned.open && kept) || undefined };
+    else answer = kept || (rest && !some(rest) && rest.go ? rest : { ...plain, head: CANT_TELL });
+    answer = typedAs(answer, query.trim());
+  }
+  return answer;
+}
+/** Same-day delivery is for Guam, and nothing they post says what happens past it. */
+function offIsland(text: string, far: string, group: string): Answer {
+  const rest = text.replace(new RegExp(`${ABOUT_SERVICE.source}|\\b(?:deliver(?:y|ies|s|ed)?|shipping|ship)\\b`, "giu"), " ").replace(/\s+/g, " ").trim();
+  const rows = namesIn(rest) ? looked(rest, group) : undefined;
+  const say = `The list and their pages don't say anything about ${far}.`;
+  if (rows && (some(rows) || rows.unclear)) return { ...rows, say: rows.say ?? say, head: rows.unclear ? rows.head : (rows.head ?? `Ask Evertrade about ${far}`), go: ASK_THEM, left: true };
+  return none(read(text), { core: text, head: `Ask Evertrade about ${far}`, say, go: ASK_THEM, left: true });
+}
+/** "Are the bagasse ones ok for hot soup": the list has them, and only Evertrade can say what they're good for. */
+const GOOD_FOR = /^(?:hi |hello |hey |so |and )*(?:is|are|will|would|can) (?:the |these |those |your |a |an )?([^,;.?!\n]{3,60}?)(?: ones?)? (?:be )?(?:ok|okay|good|fine|safe|strong enough|sturdy enough|alright|hold up|work|ok to use|safe to use)(?: (?:for|with|in|to put|to hold)) (?:the |our |my |a )?([^,;.?!\n]{3,40})[?.! ]*$/i;
+/** "Stuff to clean the grill". */
+const TO_CLEAN = /^(?:(?:do you have|need|i need|we need|looking for|want|got|any|some|have) )*(?:something|anything|stuff|things?|supplies|tools?|what|products?)(?: do you have)?(?: (?:to|for|that))? (?:clean(?:s|ing)?|scrub(?:s|bing)?|scrap(?:e|es|ing)) (?:up |off |down )?(?:the |our |my |a )?([a-z ]{4,30}?)s?(?: with)?[?.! ]*$/i;
+/** The napkins that go in the holder they already have. */
+const REFILL = /\bnapkin (?:holder|dispenser)s? (?:refill )?napkins\b|\bnapkin (?:holder|dispenser) refills?\b|\b(?:refills?|napkins?(?: refills?)?) (?:for|to (?:refill|fill|go in|fit)) (?:the |our |my |a )?napkin (?:holder|dispenser)s?\b/i;
+const HOLDERS: ReadonlySet<Item> = new Set(ITEMS.filter((one) => /^Dispenser for /.test(one.title)));
+function looked(query: string, group: string): Answer {
+  const asks = GOOD_FOR.exec(query.trim());
+  if (asks && !/microwav|freez|oven/i.test(asks[2]!) && !asks[2]!.toLowerCase().split(/[^a-z]+/).some((word) => WORDS.kind(word))) {
+    const rows = lookedUp(asks[1]!, group);
+    if (some(rows) && !rows.near.length) return typedAs({ ...rows, head: `Ask Evertrade about ${asks[2]!.trim()}`, left: true }, query.trim());
+  }
+  const cleans = TO_CLEAN.exec(query.trim());
+  if (cleans && !group) {
+    const rows = lookedUp(cleans[1]!, "cleaning");
+    if (some(rows) && !rows.unclear) return typedAs({ ...rows, found: rows.found.length ? rows.found : rows.near, near: [], left: undefined }, query.trim());
+  }
+  if (REFILL.test(query)) {
+    const rows = lookedUp(query.replace(REFILL, "dispenser napkins"), group);
+    if (some(rows)) return typedAs(leaving(rows, HOLDERS) ?? rows, query.trim());
+  }
+  return lookedUp(query, group);
+}
+function lookedUp(query: string, group: string): Answer {
   const typed = query.trim().slice(0, 6000);
   let answer = PAYING.test(typed) && !namesIn(typed.replace(PAYING, blank)) ? { ...service(read(typed))!, raw: query.trim() } : searched(query, group);
   // "Deliver napkins to Hyatt" asks about delivery and about napkins.

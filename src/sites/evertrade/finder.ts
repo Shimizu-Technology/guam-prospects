@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import type { Item } from "./lib";
+import type { Answer } from "./search";
 
 type Finder = typeof import("./search");
 let ready: Finder | undefined;
@@ -22,6 +24,26 @@ export function loadFinder(): Promise<Finder> {
     },
   );
   return coming;
+}
+/** One search, or null when it breaks. Everything the page draws from an answer is tried here first, so none of it can take the page down. */
+export function looksUp(find: Finder, query: string, group?: string): Answer | null {
+  try {
+    const answer = find.search(query, group);
+    for (const one of [answer, ...(answer.held ? [answer.held] : [])]) {
+      find.heading(one, "");
+      find.askAnyway(one);
+      for (const part of one.parts?.map((each) => each.answer) ?? [one]) for (const row of [...part.found, ...part.near, ...part.more.flatMap((more) => more.items)]) drawn(find, row, part);
+    }
+    return answer;
+  } catch {
+    return null;
+  }
+}
+function drawn(find: Finder, one: Item, answer: Answer) {
+  find.codesLeft(one, answer);
+  find.codesAsked(one, answer);
+  find.askFor(one, answer);
+  find.sizeLeft(one, answer);
 }
 /** For what only shows once there's an answer, so the search is already here. */
 export const finder = () => ready!;

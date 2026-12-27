@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { AskSheet, Sheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { AskContext, CONTACT, glue, PLAIN, type Subject } from "./lib";
 import { Code, Footer, Header } from "./parts";
 import { Contact, NotHere } from "./pages/Contact";
@@ -13,6 +14,9 @@ import site from "./site.json";
 import "./theme.css";
 
 const TITLES: Record<string, string> = { lids: "Cup and lid chart", sizes: "Sizes", items: "All items", contact: "Contact" };
+
+/** The caliper from the first page, closed on a lid. */
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#A61C00" d="M2 3h28v26h-7V11H9v18H2z"/><circle cx="16" cy="21" r="7" fill="#E69138"/></svg>';
 
 /** One item with many codes: pick one, then ask about it. The question opens over this list, so Back returns to it. */
 function PickSheet({ subject, onPick, onClose }: { subject: Subject; onPick: (next: Subject) => void; onClose: () => void }) {
@@ -51,6 +55,7 @@ interface Again {
 const keyOf = (subject: Subject) => JSON.stringify([subject.title ?? subject.name, subject.rows, subject.question]);
 
 export default function Evertrade() {
+  useSiteIcon(ICON);
   const [subject, setSubject] = useState<Subject | null>(null);
   /** The one picked from a list of codes, asked about on top of that list. */
   const [picked, setPicked] = useState<Subject | null>(null);

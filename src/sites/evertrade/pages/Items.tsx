@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigationType, useSearchParams } from "react-router";
 import { GroupArt } from "../GroupArt";
-import { useFinder } from "../finder";
+import { looksUp, useFinder } from "../finder";
 import { BASE, CONTACT, drawnFor, GROUPS, item, ITEMS, PLAIN, SOURCE, useAsk, type Item } from "../lib";
 import { CupRows, FindBox, ItemRow } from "../parts";
 import type { Answer } from "../search";
@@ -67,7 +67,9 @@ export function Items() {
   const query = typing.trim();
   const group = GROUPS.find((g) => g.id === params.get("in"));
   const { find, failed, again } = useFinder();
-  const read = useMemo(() => (query && find ? find.search(query, group?.id) : null), [query, group?.id, find]);
+  // If the search ever breaks on what's typed, the page and the words stay, and they can still ask.
+  const read = useMemo(() => (query && find ? looksUp(find, query, group?.id) : null), [query, group?.id, find]);
+  const broke = Boolean(query && find && !read);
   // What was matched for a sentence that may mean something else, once they've asked to see it. A new search closes it.
   const [opened, setOpened] = useState("");
   // Halfway through a word, the last results stay up. Once they stop typing, or paste a sentence, it's checked.
@@ -155,16 +157,18 @@ export function Items() {
             </button>
           )}
           <p className="items-count" role="status" data-none={answer && !find!.some(answer) ? "" : undefined}>
-            {open ? "A few of each kind. Open one to see all of it." : waiting ? (failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? find!.heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
+            {open ? "A few of each kind. Open one to see all of it." : waiting ? (broke ? "We couldn't search for that. Your words are still here." : failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? find!.heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
           </p>
-          {waiting && failed && (
+          {waiting && (failed || broke) && (
             <div className="items-none">
               <button type="button" className="button" onClick={() => ask({ name: "", title: "Ask a question", rows: [], question: query, suggest: PLAIN, typed: true })}>
                 Ask a question
               </button>
-              <button type="button" className="items-held" onClick={again}>
-                Try the search again
-              </button>
+              {!broke && (
+                <button type="button" className="items-held" onClick={again}>
+                  Try the search again
+                </button>
+              )}
             </div>
           )}
           {answer && (
