@@ -345,6 +345,8 @@ export function misreadTest(cases) {
     const search = line.replaceAll("X", item);
     // Sprite Zero, said the other way round.
     if (search === "zero Sprite") continue;
+    // 7-Up isn't on the list and nothing here is sized in inches, so the item itself still is what they'd like.
+    if (/ no (?:7-up|5 in)$/.test(search)) continue;
     const f = shows(search);
     // What's left once it's out may still be shown: "everything but the X".
     if (f && [...f.items, ...f.close].some((p) => searchProducts(item).items.includes(p))) say(`listed for a refusal: ${search}`);

@@ -114,7 +114,9 @@ export function orderTest(count = 2000, seed = 7) {
       if (process.env.EMPTY) console.log(`QUIET ${JSON.stringify(typed)}: ${f.say}`);
       continue;
     }
-    const gone = things.filter(([name, is]) => !rows.some(row(is)) && !f.missing.some((m) => m.toLowerCase().includes(name)));
+    // After a plus, a dash is a no: "Coke + Sprite - Fanta".
+    const minus = (name) => typed.includes(" + ") && new RegExp(` \\+ [^]* - (?:[^,;+]*? )?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).test(typed);
+    const gone = things.filter(([name, is]) => !minus(name) && !rows.some(row(is)) && !f.missing.some((m) => m.toLowerCase().includes(name)));
     if (gone.length > 0) {
       lost += 1;
       if (lost <= 40) console.log(`LOST ${JSON.stringify(typed)}: ${gone.map(([name]) => name).join(", ")}`);
