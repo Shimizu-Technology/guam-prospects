@@ -67,7 +67,7 @@ const FOUND = {
     ["pan de leche and spanish rolls for nobena","Pan de Leche",0], ["u guys got ciabata today?","Ciabatta",0], ["half dozen siopao, 1 loaf texas toast","Siopao (Chicken - mild and spicy)",2],
     ["sliced whole wheat","Whole Wheat",0], ["buns for 40 burgers saturday","Hamburger Buns",3], ["hot dog buns x 60","Hot Dog Buns",0], ["ensymada blueberry","Ensaymada (Plain/Blueberry)",1],
     ["how much for 5 doz pan de sal","Pan de Sal",2], ["6 in french rolls and 12 in french bread","French Rolls 6\"",2], ["bagles and creme cheese","Bagels (Plain)",0],
-    ["do you slice the rye","Rye",0], ["is the sourdough vegan","Sourdough",2], ["2 baguettes n 1 boule for friday","French Baguette",0], ["rye, pumpernickel, and napkins","Rye",0],
+    ["do you slice the rye","Rye",0], ["is the sourdough vegan","Sourdough",2], ["2 baguettes n 1 boule for friday","French Baguette",2], ["rye, pumpernickel, and napkins","Rye",0],
     ["rye tomorrow","Rye",2], ["ciabatta tomorrow","Ciabatta",1], ["Do you sell rye?","Rye",2], ["Do you have pan de sal?","Pan de Sal",2], ["pån tosta","Pan Tosta",1],
     ["siopow","Siopao (Chicken - mild and spicy)",1], ["2 dozen pan de sal for tomorrow","Pan de Sal",2], ["vegan rolls","Dinner Rolls (Whole Wheat)",4],
     ["How much deposit for a loaf of rye?","Rye",0], ["how much deposit do i put down for 4 loaves of rye","Rye",0], ["pandesal for tomorrow","Pan de Sal",2],
