@@ -26,7 +26,7 @@ const ONLY_STATE = new RegExp(`^(?:(?:please |pls |just |only |but )?(?:(?:not|n
 /** A unit with no amount is an item: "no mini, sleeves". */
 const BARE_UNIT = new RegExp(`^${UNIT}$`, "iu");
 /** Everyday pairs that are one thing. */
-const PAIRS = /\b(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|black|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders|white)\b/giu;
+const PAIRS = /\b(?:(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders)|black\s*(?:and|&|'?n'?)\s*white)\b/giu;
 /** Not a place to cut: "thick and thin", "hot and spicy", "boneless/skinless", "peeled & deveined". Both sides describe one item. */
 const DESCRIBE = "hot|sour|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
 const BOTH_DESCRIBE = new RegExp(`\\b(?:(?:${DESCRIBE})(?:\\s+(?:and|&)\\s+|\\s*[&/]\\s*)(?:${DESCRIBE})|p\\s?&\\s?d|arm\\s*(?:&|and)\\s*hammer|lea\\s*(?:&|and)\\s*perrins|johnson\\s*(?:&|and)\\s*johnson|[a-z]\\s?&\\s?[a-z](?:['’]?s)?(?=\\s|$))\\b`, "giu");
