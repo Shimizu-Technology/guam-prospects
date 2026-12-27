@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "2 cs X, rethinking it", "peppers in every color bar X", "any kind bar X", "we lost our taste for X", "X is almost gone from our menu for good",
   "the X are on their own", "let the X ride", "X and forks can wait", "forks and X can wait", "the X we are swimming in", "X, hah", "X are handled", "X? pfft", "X, forks, jettison all that", "switch to the other one from X",
   "it's awful with milk, X", "this is so bad with rice, X", "it's garbage at the end, X", "any of them accept 100% X", "the X has to go",
   "X no 16 to 20 please", "X no 16-20", "X no 21 thru 25", "X, no 16 20", "X 16/20, no 12 × 1 lb", "X 16/20, no 12 x 1 lb",
@@ -35,6 +36,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we go thru 3 cs X a week", "a customer raved about your X", "50 dollars worth of X", "need enough X to cover 200 plates", "almost gone, need more X", "X is almost gone, send 2 cs", "our supplier lost our order, need 3 cs X", "lost my old price list, how much is X",
   "need X til friday", "bossman wants 4 cs X", "keep us stocked with X, 2 cs a week", "boss insists on X, 3 cs", "switching to you from our old supplier, need X", "X, haha thanks",
   "X and garbage bags",
   "X no 10 can x 2", "X no. 10 cans 2 cs", "X no 10 - 2 cs",
