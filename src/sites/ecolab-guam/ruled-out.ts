@@ -60,7 +60,7 @@ const SOFT_NO = new RegExp(
 );
 /** The same words, when they aren't said about the item: "switch us to bleach", "one more stop", "hold 3 cases until Friday". */
 const ORDINARY = new RegExp(
-  String.raw`\bdont forget\b|\b(?:have|has|got|theres|there is) no (?:\w+ ){1,4}(?:left )?at home\b|\b(?:doesnt|dont) matter\b|\b(?:cook|chef|dishwasher|guy|manager|helper|server) (?:just )?quit\b|\b(?:out|off|home) sick\b|\b(?:switch|swap|chang|mov|convert)\w*(?: (?!${BRANDS}\b)\w+){0,4}? (?:over )?to\b|\b(?:switch|chang)(?:ed|ing)? (?:our |my )?(?:suppliers?|vendors?|distributors?|companies)\b|\b(?:one|1|two|2|another|next|last|first) (?:more )?stops?\b|\bhold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)`,
+  String.raw`\bdont forget\b|\b(?<!\b(?:dont|not|no) )(?:need|want|order|buy|send)(?: me| us)? enough\b|\b(?:have|has|got|theres|there is) no (?:\w+ ){1,4}(?:left )?at home\b|\b(?:doesnt|dont) matter\b|\b(?:cook|chef|dishwasher|guy|manager|helper|server) (?:just )?quit\b|\b(?:out|off|home) sick\b|\b(?:switch|swap|chang|mov|convert)\w*(?: (?!${BRANDS}\b)\w+){0,4}? (?:over )?to\b|\b(?:switch|chang)(?:ed|ing)? (?:our |my )?(?:suppliers?|vendors?|distributors?|companies)\b|\b(?:one|1|two|2|another|next|last|first) (?:more )?stops?\b|\bhold (?=(?:\d+|an?|some|one|two|three) .*\b(?:for (?:me|us)|until|till)\b)`,
   "g",
 );
 /** These say no to a problem, or are part of what a thing is called. */
