@@ -192,14 +192,17 @@ function Items({ brand, items, found }: Group) {
   const ask = useAsk();
   return (
     <ul className="cz-items">
-      {items.map((item, i) => (
+      {items.map((item, i) => {
+        const title = otherTitle(brand, found, i);
+        return (
         <Fragment key={item.name + item.size}>
-          {i > 0 && i === found.asked.get(brand.id) && <li className="cz-other">{otherTitle(brand, found)}</li>}
+          {title && <li className="cz-other">{title}</li>}
           <li>
             <ItemButton item={item} onAsk={() => ask(askItem(brand, item, found))} />
           </li>
         </Fragment>
-      ))}
+        );
+      })}
     </ul>
   );
 }
@@ -209,7 +212,7 @@ function BrandEntry(group: Group) {
   return (
     <li className="cz-entry">
       <span className="cz-thumb" aria-hidden="true">
-        <Pack id={drawingOf(brand, found)} />
+        <Pack id={brand.id} name={brand.name} drawing={drawingOf(brand, found)} />
       </span>
       <div>
         <h3>{brand.name}</h3>
@@ -356,6 +359,7 @@ function Brands() {
       });
       return { ...a, groups };
     })
+    .map((a) => ({ ...a, groups: a.groups.filter(({ items }) => items.length > 0) }))
     .filter((a) => a.groups.length > 0);
   const visibleOlder = all ? older : older.slice(0, 8);
 
@@ -389,7 +393,7 @@ function Brands() {
       <div className="cz-top">
       <section className="cz-title">
         <h1>Every name</h1>
-        <p>From Cosmos’s brands page and past Facebook posts. Ask what’s in today.</p>
+        <p>From Cosmos’s website and past Facebook posts. Ask what’s in today.</p>
       </section>
       <div className="cz-find">
         <form
@@ -460,8 +464,7 @@ function Brands() {
             )}
             <div>
               <h2>{answer.title}</h2>
-              {answer.line && <p>{answer.line}</p>}
-              {found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
+              {found.also.length > 0 ? <p>Also in your question: {found.also.join(", ")}.</p> : answer.line && answer.line !== `${main.button}.` && <p>{answer.line}</p>}
               <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
                 {main.button}
               </button>

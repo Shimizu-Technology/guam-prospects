@@ -36,9 +36,7 @@ export interface Found {
   browse?: boolean;
   /** Pickup or delivery came with the product. */
   handover?: boolean;
-  /** Nothing can be shown for a "no": which pack to leave out isn't clear, or what they want in its place isn't. */
-  unclear?: "leave" | "instead";
-  /** They asked by size, so what else the brand has is "Other sizes". */
+  /** They asked by size, so the same product in another pack is under "Other sizes". */
   sized: boolean;
   /** Parts of an order that found nothing. */
   also: string[];
@@ -55,6 +53,13 @@ export interface Found {
   typed: string;
 }
 
+/** The same product in another pack: "B-ready" twice, or mayonnaise in a jar and in a squeeze bottle. */
+export function samePack(one: Posted, other: Posted): boolean {
+  const [name = "", pack = ""] = one.name.split(", ");
+  const [its = "", more = ""] = other.name.split(", ");
+  const packs = /^(?:|jar|tube|squeeze bottle|single pack)$/;
+  return one !== other && name === its && packs.test(pack) && packs.test(more);
+}
 export const olderOf = (brand: Brand) => OLDER.filter(({ under }) => under === brand.id).map(({ name }) => name);
 
 /** Every brand, before anything has been asked. */

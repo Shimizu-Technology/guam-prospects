@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { olderOf, type Found } from "./found";
+import { olderOf, samePack, type Found } from "./found";
 import { fullName, type Brand, type Posted } from "./names";
 
 export interface Question {
@@ -56,13 +56,16 @@ export function mainAsk(found: Found): { button: string; question: Question } {
     const label = "Could you check the label and tell me what it says?";
     return { button: "Ask Cosmos to check the label", question: picked && brand ? { ...askBrand(brand, found), suggest: label } : askText(typed, label) };
   }
-  if (kind === "older" && older.length === 1 && !missed && !ruled) return { button: "Ask about this one", question: askOlder(older[0]!, found) };
+  // They typed more than its name, and nothing was tapped, so the message is only what they typed.
+  const guessed = isClose(found) && !picked && typed !== "";
+  if (kind === "older" && older.length === 1 && !missed && !ruled) return { button: guessed ? "Ask Cosmos" : "Ask about this one", question: guessed ? askText(typed) : askOlder(older[0]!, found) };
   if (kind === "match" && brand && brands.length === 1 && (picked || (!missed && !ruled && older.every((name) => olderOf(brand).includes(name))))) {
     const items = (posted.get(brand.id) ?? []).slice(0, asked.get(brand.id) ?? 0);
     const [item] = items;
     // One item goes by its own name, with a size only when they gave one.
     const one = item && items.every(({ name }) => name === item.name) ? item : undefined;
     const button = !called ? `Ask about ${brand.name}` : called.length > 22 ? "Ask about this one" : `Ask about ${called}`;
+    if (guessed) return { button, question: askText(typed, askBrand(brand, found).suggest) };
     return { button, question: one ? askItem(brand, one, found, sized && items.length === 1 ? one.size : "") : askBrand(brand, found) };
   }
   // Hours and delivery don't have a price.
@@ -75,7 +78,7 @@ export const plainAsk = (found: Found) => (found.named || found.picked ? mainAsk
 
 export const DATED = (years: string) => `Cosmos posted these in ${years}. Ask if they still carry them.`;
 
-const listing = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+const listing = (names: string[], last: "and" | "or" = "and") => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${last} ${names[names.length - 1]}`);
 
 /** Under a sentence that may mean something else than what it matched. */
 export const SHOW = "Show what we matched";
@@ -83,10 +86,10 @@ const SEND = "Send it to Cosmos as you typed it.";
 /** When no pack answers it: a heading and one line. */
 export function said(found: Found): { title: string; line: string } | undefined {
   const { kind, brands, older, unlisted, called } = found;
-  if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `${listing(unlisted)} ${unlisted.length > 1 ? "aren’t" : "isn’t"} in Cosmos’s posts or brands page.`, line: "" };
+  if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `We didn’t find ${listing(unlisted, "or")} in this list.`, line: "Ask Cosmos." };
   if (kind === "none") return { title: "That wording didn’t match a brand here.", line: SEND };
   if (kind === "guess") return { title: "We may have read that wrong, so we haven’t guessed.", line: SEND };
-  if (kind === "unsure") return { title: found.unclear === "instead" ? "We couldn’t tell what you want instead." : "We couldn’t tell which pack to leave out.", line: "Ask Cosmos with your wording." };
+  if (kind === "unsure") return { title: "Ask Cosmos about this one.", line: "It goes as you wrote it." };
   if (kind === "diet") return { title: "We can’t tell from here.", line: SEND };
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
   if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: `Ask Cosmos which ${called} products are available today.` };
@@ -95,17 +98,22 @@ export function said(found: Found): { title: string; line: string } | undefined 
   return undefined;
 }
 
-/** "2 items.", "1 item, in 2 sizes.", "31 items from 16 brands." */
+const rows = ({ brands, asked, posted }: Found) => brands.reduce((sum, { id }) => sum + (posted.get(id) ?? []).slice(0, asked.get(id)).length, 0);
+/** "2 items", "1 item, in 2 sizes", "31 items from 16 brands" */
 function count({ brands, asked, posted }: Found): string {
   const items = brands.flatMap((brand) => (posted.get(brand.id) ?? []).slice(0, asked.get(brand.id)).map((item) => fullName(brand, item)));
   const names = new Set(items).size;
   const from = brands.length > 1 ? ` from ${brands.length} brands` : names === 1 && items.length > 1 ? `, in ${items.length} sizes` : "";
-  return `${names} ${names === 1 ? "item" : "items"}${from}.`;
+  return `${names} ${names === 1 ? "item" : "items"}${from}`;
 }
 
-/** How many there are when every word was understood. Otherwise, that these come closest and nothing they typed is lost. `most` is how many leftover parts there's room to name. */
+/**
+ * Two sentences at most. The first says how many there are when every word was understood, or that these are the closest.
+ * The second is what else they should know: a part that found nothing, then a delivery, then that their own words go as they are.
+ * `most` is how many leftover parts there's room to name.
+ */
 export function status(found: Found, most = Infinity): string {
-  const { kind, brands, older, typed, picked, also } = found;
+  const { kind, older, typed, picked, also } = found;
   // Tapped and never typed: there's nothing to answer.
   if (!typed) return "";
   if (found.waiting && !picked) return found.waiting === "failed" ? "The search didn’t load. Type again to retry, or ask Cosmos as you typed it." : "Loading the search. You can ask Cosmos without it, as you typed it.";
@@ -114,17 +122,21 @@ export function status(found: Found, most = Infinity): string {
   const rest = also.length > most + 1 ? `${also.slice(0, most).join(", ")} and ${also.length - most} more` : also.join(", ");
   const others = also.length > 0 ? `Also in your question: ${rest}.` : "";
   const answer = kind === "older" ? undefined : said(found);
-  if (answer) return [`${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${answer.line}`.trim(), others].filter(Boolean).join(" ");
-  const catalog = older.length > 0 ? `${older.length} ${older.length === 1 ? "name" : "names"} from a 2014–2020 catalog.` : "";
+  if (answer) return `${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${others || answer.line}`.trim();
   const close = isClose(found);
-  const closest = close ? `${brands.length + older.length === 1 ? "This comes" : "These come"} closest. Your question goes as you typed it.` : "";
-  if (found.handover && kind !== "older") {
-    const clear = kind === "match" && !found.missed && !found.ruled && !found.read;
-    return [clear ? (picked ? "" : count(found)) : closest, "Cosmos can confirm pickup or delivery.", others, catalog].filter(Boolean).join(" ");
-  }
-  return [kind === "older" || close || picked ? "" : count(found), closest, others, catalog].filter(Boolean).join(" ");
+  const catalog = older.length > 0 ? `${older.length} ${older.length === 1 ? "name" : "names"} from a 2014–2020 catalog` : "";
+  const counted = picked || kind === "older" ? "" : count(found);
+  const first = kind === "older" ? [close ? `Closest: ${catalog}` : catalog] : close ? [rows(found) + older.length < 2 ? "Closest match" : "Closest matches", catalog] : [counted, catalog];
+  const handed = found.handover && kind !== "older" ? "Cosmos can confirm pickup or delivery." : "";
+  return [first.filter(Boolean).join(", with "), others || handed || (close ? "Your question goes as you typed it." : "")].map((text) => (text === "" || text.endsWith(".") ? text : `${text}.`)).filter(Boolean).join(" ");
 }
 /** Words that name nothing, like "hello" or "do you sell to restaurants", can still be sent. */
 export const loose = ({ kind, typed }: Found) => kind === "all" && typed !== "";
-/** What else a brand has, under what was asked for. */
-export const otherTitle = (brand: Brand, { sized }: Found) => (sized ? "Other sizes" : `Also from ${brand.name}`);
+/** What stands over a row, when it starts what else the brand has. The same product in another pack comes first, then the rest. */
+export function otherTitle(brand: Brand, { sized, asked, posted }: Found, at: number): string | undefined {
+  const most = asked.get(brand.id);
+  const items = posted.get(brand.id) ?? brand.posted;
+  if (most === undefined || most === 0 || at < most) return undefined;
+  const title = (i: number) => (sized && items.slice(0, most).some((one) => samePack(one, items[i]!)) ? "Other sizes" : `Also from ${brand.name}`);
+  return at === most || title(at) !== title(at - 1) ? title(at) : undefined;
+}

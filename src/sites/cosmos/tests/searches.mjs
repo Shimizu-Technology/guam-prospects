@@ -9,6 +9,9 @@
  * Names alone: every product's own name is that product, as an exact item, alone and after an order amount.
  * Kept: no typed word, line break or space is lost, however long or odd the text.
  * Everyday words: none of the common ones is "corrected" into a product.
+ * Companies: "no Unilever" leaves out everything of Unilever's, older names too.
+ * Limits: "only X" is X, with nothing beside it, and the pack drawn is one that shows it.
+ * Politely: "hi", "please" and "thanks" never change what's left out.
  * Sentences: one that may mean no lists nothing, and an everyday order (orders.txt) goes straight through.
  * By hand: each line of searches.txt, as `typed | what matched | packs | older names | rows | button`.
  */
@@ -92,7 +95,7 @@ function pairs() {
         const old = others.includes("Kit Kat");
         const words = status(found);
         const { question } = mainAsk(found);
-        return ids(found.brands) === ids(listed) && found.kind === "match" && (found.missed || (old && others.length === 1)) && found.older.every((name) => old && name.startsWith("Kit Kat")) && !/both|all |on the wall|in stock/.test(words) && (words.includes("closest.") || old) && question.about.length === 0;
+        return ids(found.brands) === ids(listed) && found.kind === "match" && (found.missed || (old && others.length === 1)) && found.older.every((name) => old && name.startsWith("Kit Kat")) && !/both|all |on the wall|in stock/.test(words) && (words.startsWith("Closest match") || old) && question.about.length === 0;
       };
       for (const [typed, listed, others] of [
         [`${brand.name} and ${other}`, [brand], [other]],
@@ -271,6 +274,68 @@ function every() {
   // Every other name is one Cosmos hasn't shown, in its posts or in the older catalog.
   const known = [...OLDER.map(({ name, asks }) => [name, ...asks]), ...BRANDS.map(({ name, also, posted }) => [name, also, ...posted.map((item) => item.name)])].flat().map((name) => ` ${fold(name)} `);
   for (const name of OTHERS.values()) check(name, (found) => !known.some((one) => one.startsWith(` ${fold(name)} `) || (one.includes(` ${fold(name)} `) && found.unlisted.length > 0)) || found.unlisted.length === 0, "is in the older catalog");
+}
+
+const COMPANIES = {
+  Unilever: ["Unilever", "unilever", "Unilever products", "uni lever"],
+  "General Mills": ["General Mills", "general mills", "Gen Mills"],
+  Reckitt: ["Reckitt", "reckitt benckiser", "RB", "Reckit"],
+  Ferrero: ["Ferrero", "ferrero"],
+  Mars: ["Mars", "Mars Wrigley", "mars inc", "mars wrigley"],
+  Hershey: ["Hershey", "Hershey’s", "hersheys", "the Hershey company"],
+  Mondelēz: ["Mondelez", "Mondelēz", "mondelez international"],
+  "M.Y. San": ["M.Y. San", "Monde M.Y. San", "my san"],
+};
+/** A company turned down takes its brands with it, the older catalog's as well. */
+function companies() {
+  part = "companies";
+  for (const [maker, said] of Object.entries(COMPANIES)) {
+    const theirs = (found) => (found ? found.brands.some(({ id }) => site.makerOf(id) === maker) || [...found.older, ...found.more].some((name) => site.makerOfOlder(OLDER.find((one) => one.name === name), OLDER.find((one) => one.name === name).asks[0]) === maker) : false);
+    for (const company of said)
+      for (const kind of ["cereal", "candy", "gum", "chocolate", "shampoo", "soap", "tea", "crackers", "mayonnaise", "detergent", "deodorant", "cleaner", "pasta sauce"])
+        for (const say of ["K but no C", "K no C", "K, not C", "no C K", "K without C please", "hi, K except C", "K except C and Trolli", "K except Trolli and C", "K, no C or Trolli", "K, no Trolli or C", "anything but C", "K, nothing from C"]) {
+          const typed = say.replace("K", kind).replace("C", company);
+          check(typed, (found) => !theirs(found) && !theirs(found.guess), "still has that company's");
+        }
+  }
+  for (const [typed, ids] of [["shampoo no unilever", ""], ["soap not reckitt", "dove,lifebuoy,lever-2000"], ["skittles, no mars", "skittles"], ["candy no Diversey", undefined]]) check(typed, (found) => (ids === undefined ? found.brands.length > 9 : found.brands.map(({ id }) => id).join() === ids), "leaves the rest");
+}
+
+/** Packs drawn for one thing, which mustn't stand over another. */
+const DRAWS = { dove: /\bbar\b/i, lysol: /spray/i, "best-foods": /jar|light|gallon|spread/i, nutella: /hazelnut/i, vaseline: /jelly/i, axe: /spray/i, "ferrero-rocher": /rocher|collection/i, mars: /mars bar/i, "milky-way": /milky/i, "lime-a-way": /bowl/i, efrutti: /burger/i, "tropigo-hawaii": /$^/, trolli: /bears/i, reeses: /cups/i, hersheys: /chocolate/i, "dove-pump": /wash|sanitizer|shampoo/i, "lysol-pump": /soap/i, "best-foods-squeeze": /squeeze/i };
+function limits() {
+  part = "limits";
+  for (const brand of BRANDS)
+    for (const item of brand.posted) {
+      const full = site.fullName(brand, item);
+      const fits = (one) => one.name === item.name;
+      for (const say of ["only X", "X only", "just the X", "X only please", "hi, only X thanks", "nothing but X", "2 cases of X, nothing else"])
+        for (const name of item.size ? [full, `${full} ${item.size}`] : [full]) {
+          const typed = say.replace("X", name);
+          check(
+            typed,
+            (found) => {
+              const rows = found.posted.get(brand.id) ?? [];
+              const drawn = site.drawingOf(brand, found);
+              const shown = item.name === brand.name && brand.posted.length > 1 ? true : rows.every(fits) && rows.length > 0;
+              return found.kind === "match" && found.brands.length === 1 && found.brands[0] === brand && shown && found.older.length + (/nothing (?:but|else)|only/.test(say) ? found.more.length : 0) === 0 && (!DRAWS[drawn] || rows.some((one) => DRAWS[drawn].test(one.name)));
+            },
+            "is a limit",
+          );
+        }
+    }
+  for (const { name, under } of OLDER) {
+    if (name === "Suave Shampoo & Conditioner") continue;
+    const brand = BRANDS.find(({ id }) => id === under);
+    check(`only ${name}`, (found) => found.older.includes(name) && found.more.length === 0 && found.brands.every((one) => found.posted.get(one.id).length === 0) && (!brand || !DRAWS[site.drawingOf(brand, found)] || DRAWS[site.drawingOf(brand, found)].test(name)), "is a limit");
+  }
+}
+
+const LEAVE_OUT = ["cereal but no general mills", "shampoo no unilever", "candy but no mars wrigley", "no lysol spray, just the hand soap", "all cereals but trix", "cereals w/out trix", "skittles yes, starburst no", "starburst no, skittles yes", "remove axe from my order, keep dove", "we already have cheerios, need lucky charms", "no mint mentos, strawberry", "dove no bars", "gum no 5", "candy, no skittles", "mentos not mint", "no skittles, just trix", "soap except dove and lysol", "everything but candy", "tea without mint", "only dove shampoo", "plain cheerios only", "nutella jar only", "candy other than kinder", "no dove or lysol, axe instead", "lipton no 25 bags"];
+function politely() {
+  part = "politely";
+  const rows = (found) => JSON.stringify([/^(?:unsure|guess)$/.test(found.kind) ? "ask" : found.kind, found.brands.map(({ id }) => [id, found.posted.get(id).slice(0, found.asked.get(id)).map(({ name, size }) => name + size)]), found.older]);
+  for (const typed of LEAVE_OUT) for (const say of ["X please", "please X", "X thanks", "X, thanks", "hi X", "hi, X", "Hello! X please, thank you", "hafa adai, X", "pls X", "X pls"]) check(say.replace("X", typed), (found) => rows(found) === rows(find(typed)), "changes with a kind word");
 }
 
 /** Sentences that turn something down in words no list has. Nothing shows until they ask to see it. */
@@ -563,10 +628,13 @@ function exact() {
     const found = find(typed);
     const picked = found.kind === "all" ? [] : found.brands.map(({ id }) => only(found, id));
     const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap((one) => [askBrand(one.brands[0], one), ...one.brands[0].posted.map((item) => askItem(one.brands[0], item, one))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, found))];
-    const closest = status(found).includes("closest.");
+    const closest = status(found).startsWith("Closest");
     counts[part] += ways.length + 1;
+    // An item nobody tapped isn't written beside words it doesn't quite fit.
+    if (closest && ways[0].about.length > 0) wrong.push(`${part}: ${typed}\n     adds ${JSON.stringify(ways[0].about)}`);
+    if ((status(found).match(/[.?!](?= |$)/g) ?? []).length - (status(found).match(/Also in your question: .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
     for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => label !== "Closest item listed"))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
-    const says = status(found).replace("That wording didn’t match a brand here.", "").replace(/Also in your question: .*/s, "");
+    const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/Also in your question: .*/s, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }
@@ -589,6 +657,9 @@ if (asked) {
   ruledOut();
   refused();
   every();
+  companies();
+  limits();
+  politely();
   sentences();
   long();
   exact();

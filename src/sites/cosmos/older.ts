@@ -76,7 +76,7 @@ export const OLDER: Older[] = [
   ...o("Hershey’s", "hersheys", "", "Cookies ’n’ Creme|cookies n creme,cookies and cream", "Kisses|kisses", "Milk Chocolate with Almonds|milk chocolate"),
   ...o("Kit Kat", "", "candy bar", "", "Extra Crispy", "Minis", "White"),
   ...o("Knorr", "", "bouillon,bouillon cubes,broth cubes", "Bouillon Beef Cubes|beef bouillon", "Bouillon Chicken Cubes|chicken bouillon", "Bouillon Vegetable Cubes|vegetable bouillon"),
-  ...o("Lever 2000", "", "", "Bar Fresh Aloe|bar soap", "Bar Original|bar soap", "Pomegranate/Coconut Water"),
+  ...o("Lever 2000", "lever-2000", "", "Bar Fresh Aloe|bar soap", "Bar Original|bar soap", "Pomegranate/Coconut Water"),
   ...o("Life Savers", "", "", "Big Ring Gummies", "Gum Bunnies & Eggs", "Rolls"),
   ...o("Lion Coffee", "", "coffee", "", "Whole Bean|coffee beans,whole bean coffee"),
   ...o("Lipton", "lipton", "", "Iced Tea Mix|iced tea,iced tea mix"),

@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { fitText } from "./fit";
-import { sizeOf } from "./sizes";
+import { SIGN, sizeOf } from "./sizes";
 
 /*
  * Every pack is drawn here from plain shapes. A pack carries its brand's name in the site's own
@@ -547,6 +547,111 @@ function Jug({ lavender = false, tag = false }: { lavender?: boolean; tag?: bool
   );
 }
 
+/** A slim jug of softener, its handle cut through and its cap a cup. */
+function SoftenerJug() {
+  const outline = "M36 38C20 50 5 66 4 92V178Q4 196 20 196H84Q100 196 100 178V104C100 76 86 56 66 38Z";
+  const hole = "M88 108C88 88 82 74 70 64C64 60 61 65 63 71C69 84 70 94 70 106Q70 114 77 114H82Q88 114 88 108Z";
+  return (
+    <>
+      <path d="M34 6Q34 0 40 0H62Q68 0 68 6L70 40H32Z" fill="#fdf4f8" />
+      <path d="M34 6Q34 0 40 0H62Q68 0 68 6L70 40H32Z" fill="url(#cz-round)" />
+      <path d="M33 30H69" stroke="#a85f7d" strokeOpacity=".45" strokeWidth="1.6" />
+      <path d={outline + hole} fillRule="evenodd" fill="#f3a9c4" />
+      <path d={outline + hole} fillRule="evenodd" fill="url(#cz-matte)" />
+      <path d="M88 108C88 88 82 74 70 64C66 62 63 63 62 67C74 76 80 90 80 114H82Q88 114 88 108Z" fill="#b9577e" />
+      <path d="M4 124Q52 112 100 124V180Q52 192 4 180Z" fill="#fff4f8" />
+      <path d="M10 104C11 80 20 64 32 54L36 59C25 70 18 84 17 104Z" fill="#fff" fillOpacity=".7" />
+      <Label lines={["Comfort"]} x={52} y={152} w={84} h={27} fill="#27337f" />
+    </>
+  );
+}
+
+/** A clear-white jug with a green cap, so it never passes for the red one beside it. */
+function DetergentJug() {
+  const outline = "M44 36C22 46 4 64 4 96V176Q4 194 22 194H108Q126 194 126 176V122C126 82 106 52 82 36Z";
+  const hole = "M104 118C104 92 96 76 82 66C75 62 71 67 74 74C81 88 82 100 82 115Q83 124 90 124H98Q104 124 104 118Z";
+  return (
+    <>
+      <rect x="40" y="4" width="46" height="34" rx="6" fill="#1f9a4c" />
+      <path d="M47 10V35M55 10V35M63 10V35M71 10V35M79 10V35" stroke="#0c5a2a" strokeOpacity=".5" strokeWidth="2" />
+      <rect x="40" y="4" width="46" height="34" rx="6" fill="url(#cz-round)" />
+      <path d={outline + hole} fillRule="evenodd" fill="#f6f8fb" />
+      <path d={outline + hole} fillRule="evenodd" fill="url(#cz-matte)" />
+      <path d="M104 118C104 92 96 76 82 66C76 63 72 65 73 71C88 80 96 98 96 124H98Q104 124 104 118Z" fill="#9aa7bb" />
+      <path d="M4 134Q64 118 126 134V178Q64 192 4 178Z" fill="#8fd0ee" />
+      <path d={outline} fill="none" strokeWidth="1.6" style={ON_WHITE} />
+      <Label lines={["Persil"]} x={65} y={156} w={98} h={34} fill="#c9202f" />
+    </>
+  );
+}
+
+/** Dish soap you can see through, with a push-pull top. */
+function DishBottle() {
+  const body = "M22 34C20 46 6 54 6 74C6 88 12 96 12 110C12 122 4 132 4 148V184Q4 198 16 198H52Q64 198 64 184V148C64 132 56 122 56 110C56 96 62 88 62 74C62 54 48 46 46 34Z";
+  return (
+    <>
+      <rect x="27" y="0" width="14" height="14" rx="4" fill="#fff" />
+      <path d="M21 16Q21 11 27 11H41Q47 11 47 16V35H21Z" fill="#fff" />
+      <path d="M21 16Q21 11 27 11H41Q47 11 47 16V35H21Z" fill="url(#cz-round)" />
+      <path d={body} fill="#ffdf2b" />
+      <path d="M6 72C22 78 46 78 62 70C62 88 56 96 56 110C56 122 64 132 64 148V166Q34 178 4 166V148C4 132 12 122 12 110C12 96 6 88 6 72Z" fill="#2f9e3f" />
+      <path d={body} fill="url(#cz-round)" />
+      <path d="M12 180Q34 188 56 180" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <Label lines={["Sunlight"]} x={34} y={122} w={88} h={27} fill={WHITE} turn={-90} />
+    </>
+  );
+}
+
+/** A deodorant stick: a domed cap over a flat oval tube, and the dial it turns on. */
+function Stick() {
+  return (
+    <>
+      <path d="M5 58V26Q5 0 33 0T61 26V58Z" fill="#ffffff" />
+      <path d="M5 58V26Q5 0 33 0T61 26V58Z" fill="url(#cz-round)" />
+      <rect x="2" y="56" width="62" height="82" rx="6" fill="#1d63b8" />
+      <path d="M2 108Q33 96 64 108V132Q64 138 58 138H8Q2 138 2 132Z" fill="#8ed2f0" />
+      <rect x="2" y="56" width="62" height="82" rx="6" fill="url(#cz-round)" />
+      <rect x="10" y="138" width="46" height="12" rx="3" fill="#dfe6ef" />
+      <path d="M16 139V149M22 139V149M28 139V149M34 139V149M40 139V149M46 139V149M52 139V149" stroke="#7f8ca3" strokeWidth="2" />
+      <path d="M5 58V26Q5 0 33 0T61 26V58" fill="none" strokeWidth="1.6" style={ON_WHITE} />
+      <Label lines={["Rexona"]} x={33} y={82} w={54} h={20} fill={WHITE} />
+    </>
+  );
+}
+
+/** Bars wrapped together, with one out in front. */
+function BarPack() {
+  return (
+    <>
+      <Carton w={152} h={112} c="#1f6fc4" side="#174f94" label={<Label lines={["Lever", "2000"]} x={62} y={42} w={104} h={56} fill={WHITE} gap={7} />}>
+        <path d="M0 84Q70 66 135 82V103H0Z" fill="#7fd6d0" />
+      </Carton>
+      <ellipse cx="116" cy="124" rx="44" ry="4" fill="#141c52" fillOpacity=".3" />
+      <path d="M74 104C74 116 74 126 88 126H146C160 126 160 116 160 104Z" fill="#9fd0cf" />
+      <path d="M88 88H146C164 88 165 116 146 116H88C70 116 70 88 88 88Z" fill="#e4f7f4" strokeWidth="1.6" style={ON_WHITE} />
+      <path d="M86 95Q92 92 110 92" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
+    </>
+  );
+}
+
+/** The brand's name on a card that stands on the shelf, for when no pack drawn here is the one they mean. */
+function NameSign({ name, w, h }: { name: string; w: number; h: number }) {
+  const slim = h > w * 1.7;
+  const words = name.split(" ");
+  const lines = !slim && words.length === 2 ? words : [name];
+  const tall = slim ? h * 0.86 : Math.min(h * 0.8, w * 0.72);
+  const top = h - tall - 8;
+  return (
+    <>
+      <path d={`M${w * 0.16} ${h - 14}h9l4 14h-17ZM${w * 0.84 - 9} ${h - 14}h9l4 14h-17Z`} fill="#8f6233" />
+      <rect x="4" y={top + 4} width={w - 4} height={tall} rx="4" fill={NAVY} fillOpacity=".35" />
+      <rect x="0" y={top} width={w - 4} height={tall} rx="4" fill="#fffdf3" />
+      <rect x="5" y={top + 5} width={w - 14} height={tall - 10} rx="2" fill="none" stroke={NAVY} strokeWidth="2.5" />
+      <Label lines={lines} x={(w - 4) / 2} y={top + tall / 2} w={slim ? tall - 34 : w - 34} h={slim ? w * 0.42 : tall * (lines.length > 1 ? 0.58 : 0.4)} fill={NAVY} turn={slim ? -90 : 0} />
+    </>
+  );
+}
+
 function BowlCleaner() {
   const body = "M30 62C18 72 8 88 8 106V184Q8 197 21 197H79Q92 197 92 184V96C92 80 84 68 74 60Z";
   const neck = "M28 66C34 54 38 46 40 34L70 42C70 50 72 56 77 64Q52 76 28 66Z";
@@ -833,7 +938,7 @@ function FoilBalls() {
   );
 }
 
-function StandUpPouch() {
+function StandUpPouch({ fruit = true }: { fruit?: boolean }) {
   const body = "M5 4Q5 0 9 0H121Q125 0 125 4L130 176Q130 186 118 188Q65 198 12 188Q0 186 0 176Z";
   return (
     <>
@@ -843,6 +948,8 @@ function StandUpPouch() {
       <path d="M10 99H120V111Q120 115 116 115H14Q10 115 10 111Z" fill="#5b3f9a" />
       <path d="M53 11a5 5 0 0 1 5-5h14a5 5 0 0 1 0 10H58a5 5 0 0 1-5-5Z" fill={NAVY} />
       <path d="M4 25H126M4 29H126" stroke="#000" strokeOpacity=".2" strokeWidth="1.500" />
+      {fruit && (
+      <>
       <g transform="translate(41 152) scale(.84)">
         <path d="M-3-26C-12-40-20-38-24-34-16-34-10-30-6-22ZM2-26C2-42 8-48 14-50 12-42 12-34 8-24ZM0-26C-4-42-8-46-12-50-12-40-10-32-4-24Z" fill="#23803f" />
         <ellipse cx="0" cy="4" rx="21" ry="28" fill="#f2922b" />
@@ -857,6 +964,8 @@ function StandUpPouch() {
         <path d="M-9-13Q-2-18 7-16" stroke="#fff" strokeOpacity=".85" strokeWidth="3.500" strokeLinecap="round" fill="none" />
         <path d="M6-22C10-32 20-34 28-30 24-22 14-20 6-22Z" fill="#23803f" />
       </g>
+      </>
+      )}
       <path d="M4 172Q65 160 126 172" stroke="#000" strokeOpacity=".14" strokeWidth="2" fill="none" />
       <path d={body} fill="url(#cz-matte)" />
       <path d="M9 40C6 70 6 110 8 150C12 112 13 72 9 40Z" fill="#fff" fillOpacity=".5" />
@@ -865,9 +974,10 @@ function StandUpPouch() {
   );
 }
 
-function BurgerBag() {
+function BurgerBag({ burger = true }: { burger?: boolean }) {
   return (
     <Bag c="#7a4bc2" hole window="#ffd9e6" label={<Label lines={["eFrutti"]} x={63} y={60} w={94} h={42} fill={WHITE} />}>
+      {burger && (
       <g transform="translate(63 128)">
         <ellipse cx="0" cy="26" rx="40" ry="6" fill="#000" fillOpacity=".16" />
         <path d="M-36 12H36V16Q36 26 24 26H-24Q-36 26-36 16Z" fill="#e79a3c" />
@@ -878,6 +988,7 @@ function BurgerBag() {
         <path d="M36-9Q36-32 6-32Q24-26 22-9Z" fill="#a85a14" fillOpacity=".4" />
         <path d="M-25-19Q-16-27-2-27" stroke="#fff" strokeOpacity=".9" strokeWidth="3.500" strokeLinecap="round" fill="none" />
       </g>
+      )}
     </Bag>
   );
 }
@@ -969,6 +1080,30 @@ const PACKS: Record<string, ReactNode> = {
   "cream-silk": <Bottle shape="upside" c="#f1eef2" cap="#e5246b" name="Cream Silk" lines={["Cream", "Silk"]} ink="#6b2a86" />,
   suave: <Bottle shape="tapered" c="#c21f45" cap="#ffffff" name="Suave" ink={WHITE} />,
   dove: <SoapBoxes />,
+  "dove-pump": (
+    <g transform="translate(37 -2)">
+      <PumpBottle c="#ffffff" pump="#e9eef6" panel="#1f3f8c" lines={["Dove"]} ink={WHITE} />
+    </g>
+  ),
+  "lysol-pump": (
+    <g transform="translate(0 22) scale(.888)">
+      <PumpBottle c="#bfe4f7" pump="#ffffff" panel="#1f8fd6" lines={["Lysol"]} ink={WHITE} />
+    </g>
+  ),
+  "best-foods-squeeze": (
+    <g transform="translate(27.500 0) scale(.886)">
+      <Bottle shape="upside" c="#fbf1d2" cap="#2447b8" name="Best Foods" lines={["Best", "Foods"]} ink="#1d3a9c" band="#ffd21c" />
+    </g>
+  ),
+  comfort: <SoftenerJug />,
+  persil: <DetergentJug />,
+  sunlight: <DishBottle />,
+  rexona: (
+    <g transform="scale(1.2)">
+      <Stick />
+    </g>
+  ),
+  "lever-2000": <BarPack />,
   vaseline: <JellyJars />,
   "vaseline-bottle": (
     <g transform="translate(20 -9)">
@@ -1079,7 +1214,9 @@ const PACKS: Record<string, ReactNode> = {
       </Bag>
   ),
   efrutti: <BurgerBag />,
+  "efrutti-plain": <BurgerBag burger={false} />,
   "tropigo-hawaii": <StandUpPouch />,
+  "tropigo-plain": <StandUpPouch fruit={false} />,
   hersheys: <Bars colors={["#4a2214", "#5a2b1a", "#4a2214", "#5a2b1a"]} name="Hershey’s" ink="#f3e7d8" />,
   mars: <Bars colors={["#1a1a20", "#232329", "#1a1a20", "#232329"]} name="Mars" ink="#ff3b30" stripe="#c99a3c" />,
   "milky-way": <Bars colors={["#2b3f8f", "#334aa3", "#2b3f8f", "#334aa3"]} name="Milky Way" ink="#ffffff" stripe="#8a5a34" />,
@@ -1103,11 +1240,12 @@ export function NumberShelf({ text }: { text: string }) {
   );
 }
 
-export function Pack({ id, className }: { id: string; className?: string }) {
+/** `drawing` is for when the usual pack doesn't show what they asked for. It fills the same box. */
+export function Pack({ id, name = "", drawing = id, className }: { id: string; name?: string; drawing?: string; className?: string }) {
   const { w, h } = sizeOf(id);
   return (
-    <svg className={className} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" focusable="false">
-      <use href={`#cz-p-${id}`} width={w} height={h} />
+    <svg className={className} viewBox={`0 0 ${w} ${h}`} data-drawing={drawing} aria-hidden="true" focusable="false">
+      {drawing === SIGN ? <NameSign name={name} w={w} h={h} /> : <use href={`#cz-p-${drawing}`} width={w} height={h} />}
     </svg>
   );
 }

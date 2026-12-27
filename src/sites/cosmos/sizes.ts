@@ -13,6 +13,14 @@ const SIZES: Record<string, [w: number, h: number]> = {
   "cream-silk": [78, 194],
   suave: [80, 196],
   dove: [164, 196],
+  "dove-pump": [164, 196],
+  "lysol-pump": [80, 198],
+  "best-foods-squeeze": [124, 172],
+  comfort: [104, 196],
+  persil: [130, 194],
+  sunlight: [68, 198],
+  rexona: [80, 180],
+  "lever-2000": [160, 128],
   vaseline: [124, 183],
   "vaseline-bottle": [124, 183],
   axe: [60, 198],
@@ -36,7 +44,9 @@ const SIZES: Record<string, [w: number, h: number]> = {
   trolli: [126, 184],
   "sour-patch-kids": [126, 184],
   efrutti: [126, 184],
+  "efrutti-plain": [126, 184],
   "tropigo-hawaii": [130, 193],
+  "tropigo-plain": [130, 193],
   hersheys: [188, 194],
   mars: [188, 194],
   "milky-way": [188, 194],
@@ -54,11 +64,42 @@ export function sizeOf(id: string): { w: number; h: number } {
   return { w, h };
 }
 
-/** Vaseline is two jars of jelly until somebody asks for its shampoo or a lotion, and Mars is Mars bars until they want a Milky Way. */
-export function drawingOf({ id, posted }: Brand, found: Found): string {
-  if (id === "mars" && found.asked.get(id) === 1 && found.posted.get(id)?.[0]?.name === "Milky Way") return "milky-way";
-  if (id !== "vaseline" || found.kind === "all") return id;
-  const asked = (found.posted.get(id) ?? posted).slice(0, found.asked.get(id));
-  const names = found.asked.has(id) ? asked.map(({ name }) => name) : found.older.length > 0 ? found.older : ["jelly"];
-  return names.some((name) => /jelly/i.test(name)) ? id : "vaseline-bottle";
+/**
+ * Which drawing goes with which products. The first line whose products are all among those shown is drawn.
+ * When none is, the brand's name stands on the shelf in type instead: "Dove, no bars" is no place for a stack of bars.
+ */
+const DRAWN: Record<string, [shows: RegExp[], drawing: string][]> = {
+  dove: [[[/\bbar\b/i], "dove"], [[/wash|sanitizer|shampoo/i], "dove-pump"]],
+  lysol: [[[/disinfectant spray/i], "lysol"], [[/hand soap/i], "lysol-pump"]],
+  "best-foods": [[[/^(?!.*squeeze)/i], "best-foods"], [[/squeeze/i], "best-foods-squeeze"]],
+  nutella: [[[/hazelnut/i], "nutella"]],
+  vaseline: [[[/jelly/i], "vaseline"], [[], "vaseline-bottle"]],
+  mars: [[[/mars bar/i], "mars"], [[/milky way/i], "milky-way"]],
+  "ferrero-rocher": [[[/rocher|collection/i], "ferrero-rocher"]],
+  axe: [[[/spray/i], "axe"]],
+  suave: [[[/shampoo|conditioner|wash|lotion|kids/i], "suave"]],
+  tresemme: [[[/shampoo/i], "tresemme"]],
+  "lime-a-way": [[[/bowl/i], "lime-a-way"]],
+  efrutti: [[[/burger/i], "efrutti"], [[], "efrutti-plain"]],
+  "tropigo-hawaii": [[[/pineapple/i, /mango/i], "tropigo-hawaii"], [[], "tropigo-plain"]],
+  trolli: [[[/bears/i], "trolli"]],
+  hersheys: [[[/chocolate bar|milk chocolate/i], "hersheys"]],
+  reeses: [[[/cups/i], "reeses"]],
+  mms: [[[/^(?!.*chocolate bar)/i], "mms"]],
+  skyflakes: [[[/^crackers$|skyflakes/i], "skyflakes"]],
+  lipton: [[[/^(?!.*iced)/i], "lipton"]],
+  "betty-crocker": [[[/pancake/i], "betty-crocker"]],
+};
+/** The name in type, in the pack's place. */
+export const SIGN = "sign";
+
+export function drawingOf(brand: Brand, found: Found): string {
+  const { id } = brand;
+  const lines = DRAWN[id];
+  if (!lines || found.kind === "all") return id;
+  const asked = found.asked.get(id);
+  const posted = (found.posted.get(id) ?? brand.posted).slice(0, asked).map(({ name }) => name);
+  const names = (asked === undefined && found.kind === "older") || posted.length === 0 ? found.older : posted;
+  if (names.length === 0) return id;
+  return lines.find(([shows]) => shows.every((one) => names.some((name) => one.test(name))))?.[1] ?? SIGN;
 }

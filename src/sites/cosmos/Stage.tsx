@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { askItem, askOlder, askText, DATED, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
+import { askItem, askOlder, askText, DATED, isClose, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
 import { only as onlyThat, shownIf, useEntered, useFind, type Found } from "./found";
@@ -206,7 +206,7 @@ export function Stage() {
   const packed = kind === "match" || kind === "close" || (kind === "diet" && brands.length > 0);
   const listed = packed && only ? (only.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : (found.posted.get(only.id) ?? only.posted).length) : kind === "older" && older.length > 1 ? older.length : 0;
   const most = Math.min(some, listed);
-  const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "line", ...(most > 0 ? ["item"] : []), "guess"];
+  const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "line", ...(most > 0 && kind !== "older" ? ["item"] : []), "guess"];
   const fitting = `${lettered}|${query}|${picked}|${room.width}|${room.height}|${room.seen}`;
   const [fit, setFit] = useState({ for: "", level: 0 });
   const level = fit.for === fitting ? fit.level : 0;
@@ -324,10 +324,10 @@ export function Stage() {
   const told = status(found, 3);
   // A phone says who Cosmos supplies over the first shelf, where it's read first.
   const above = room.width < 760 && roomToSay(room.height);
-  let line = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
-  if (answerText && answered) line = found.also.length > 0 ? told : packed && only ? SOURCE : "Keep typing, or clear it to restock the wall.";
-  else if (only) line = room.low ? told || SOURCE : `${told} ${SOURCE}`.trim();
-  else if (told) line = told;
+  const wallLine = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
+  // Once something is typed, the answer is all there is to read: two sentences, wherever they stand.
+  const line = answerText && answered ? (found.also.length > 0 ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
+  const pickOne = typed && isClose(found) ? "" : buttons > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in.";
 
   const size = room.low ? 54 : room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;
   // What the magnifying glass takes, and the clear button or the resting caret.
@@ -375,7 +375,7 @@ export function Stage() {
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
                   onClick={() => (only ? asking(main.question) : pick(brand.id))}
                 >
-                  <Pack id={drawingOf(brand, found)} />
+                  <Pack id={brand.id} name={brand.name} drawing={drawingOf(brand, found)} />
                 </button>
               </li>
             );
@@ -400,14 +400,14 @@ export function Stage() {
               <>
                 {answerText ? <h2 data-long="">{answerText.title}</h2> : <h2 className="cz-sr">{only.name}</h2>}
                 {listed === 0 && !answerText && <p className="cz-lead">Ask if it’s in, and in what size.</p>}
-                {listed > 0 && !gone.includes("line") && <p>{answerText ? answerText.line : only.last ? DATED(only.last) : buttons > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in."}</p>}
+                {listed > 0 && !gone.includes("line") && (answerText?.line || only.last || pickOne) && <p>{answerText ? answerText.line : only.last ? DATED(only.last) : pickOne}</p>}
                 {rows > 0 && <Items brand={only} found={found} most={rows} onAsk={asking} />}
               </>
             ) : (
               answerText && (
                 <>
                   <h2 data-long={answerText.title.length > 14 || undefined}>{answerText.title}</h2>
-                  {answerText.line && !gone.includes("line") && <p>{answerText.line}</p>}
+                  {answerText.line && answerText.line !== `${main.button}.` && !gone.includes("line") && <p>{answerText.line}</p>}
                   {kind === "older" && older.length === 1 && <p className="cz-older">{older[0]}</p>}
                   {rows > 0 && (
                     <ul className="cz-items" data-names="">
@@ -431,9 +431,9 @@ export function Stage() {
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
-            {packed && older.length + found.more.length > 0 && !gone.includes("older") && (
+            {packed && older.length === 0 && found.more.length > 0 && !gone.includes("older") && (
               <Link className="cz-aside" to={`brands${address(typed, picked).replace("?name=", "?q=")}`}>
-                {older.length > 0 ? `${older[0]}${older.length > 1 ? ` and ${older.length - 1} more` : ""}, in a 2014–2020 catalog` : `${found.more.length} more in a 2014–2020 catalog`}
+                {found.more.length} more in a 2014–2020 catalog
               </Link>
             )}
             {found.guess && (
@@ -462,8 +462,8 @@ export function Stage() {
       </div>
       <form ref={counter} className="cz-counter" role="search" onSubmit={submit}>
         <div className="cz-status">
-          <p>{line}</p>
-          {several && older.length > 0 && (
+          {line && <p>{line}</p>}
+          {packed && older.length > 0 && (
             <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`}>
               See the older names
             </Link>
@@ -511,7 +511,7 @@ function Items({ brand, found, most, onAsk }: { brand: Brand; found: Found; most
     <ul className="cz-items">
       {posted.slice(0, posted.length - rest).map((item, i) => (
         <Fragment key={item.name + item.size}>
-          {i > 0 && i === found.asked.get(brand.id) && <li className="cz-other">{otherTitle(brand, found)}</li>}
+          {otherTitle(brand, found, i) && <li className="cz-other">{otherTitle(brand, found, i)}</li>}
           <li>
             <ItemButton item={item} onAsk={() => onAsk(askItem(brand, item, found))} />
           </li>

@@ -529,6 +529,10 @@
       overflow-wrap: anywhere;
     }
   }
+  /* Outside the text, which scrolls, so a long order never touches the edge of the box. */
+  & :is(.cz-field, .cz-find form):has(textarea[data-long]) {
+    padding-top: 8px;
+  }
   & .cz-field:focus-within {
     box-shadow: 0 0 0 3px var(--navy);
     background: #fff6b0;
