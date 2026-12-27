@@ -4,7 +4,7 @@ import { SitePhoto } from "../../../kit/SitePhoto";
 import { Drawing } from "../art/Drawing";
 import { paintBags, paintFocaccia, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
-import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
+import { BREADS, BUSINESS, GROUPS, packLine, type Bread, type GroupId } from "../data";
 import { loadSearch, ready, type Find } from "../find";
 import site from "../site.json";
 
@@ -42,8 +42,9 @@ function Rows({ items, typed, closest, open }: { items: Bread[]; typed?: string;
       {items.map((b) => (
         <li key={b.name}>
           <button type="button" onClick={() => (open ?? ask)(askAbout(b, typed, closest))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
-            <strong>{b.name}</strong>
-            <span>{b.pack}</span>
+            {/* "4-pack" stays on one line. */}
+            <strong>{b.name.replace("-", "-\u2060")}</strong>
+            <span>{packLine(b)}</span>
             <em aria-hidden="true">Ask</em>
           </button>
         </li>
@@ -77,12 +78,12 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
 
 const NOTE = <p className="ab-wrap ab-photo-note">Bags and packs in our photos may look different today.</p>;
 
-/** The whole list, one kind to a band. The two shortest, at the end, share theirs. */
+/** The whole list, one kind to a band. The four short ones, at the end, go two to a band. */
 function Shelves() {
-  const bands = [...GROUPS.slice(0, -2).map((g) => [g]), GROUPS.slice(-2)];
+  const bands = [...GROUPS.slice(0, 3).map((g) => [g]), GROUPS.slice(3, 5), GROUPS.slice(5)];
   return bands.map((band, i) => (
     <div key={band[0]!.id} className={i % 2 ? "ab-ground" : undefined}>
-      <div className="ab-wrap ab-row" data-pair={band.length > 1 || undefined}>
+      <div className="ab-wrap ab-row" data-pair={band.length > 1 ? (band.every((g) => DRAWN[g.id] ?? PHOTOS[g.id]) ? "halves" : "side") : undefined}>
         {band.map((g) => (
           <Group key={g.id} id={g.id} whole={false} />
         ))}
@@ -135,7 +136,6 @@ export function BreadPage() {
   };
   const type = (words: string) => {
     stopWaiting();
-    setOpened("");
     setByLetter(words.length - box.words.length === 1);
     // The first letter is the step Back undoes, so it's written at once.
     if (!cameFrom()) return write(words);
@@ -175,8 +175,6 @@ export function BreadPage() {
     el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
   }, [box.words]);
   const words = box.words.trim();
-  // "Show what we matched" is for these words only. Any other search closes it again.
-  const [opened, setOpened] = useState("");
   // While a word is still being typed it can look like one we don't know, so the page waits for a pause before it says so.
   // A pasted sentence is finished already.
   const [byLetter, setByLetter] = useState(false);
@@ -209,7 +207,6 @@ export function BreadPage() {
     if (!words || !find) return { found: null, unsure: false };
     const now = find(words);
     if (!now.unsure) return { found: now, unsure: false };
-    if (now.matched && opened === words) return { found: now.matched, unsure: false };
     if (byLetter && paused !== words && /[\p{L}]$/u.test(box.words)) {
       // Until then it keeps the answer to the words before it, which was already on the page.
       const before = words.replace(/\s*\S+$/u, "");
@@ -217,13 +214,7 @@ export function BreadPage() {
       if (then && !then.unsure) return { found: then, unsure: false };
     }
     return { found: now, unsure: true };
-  }, [words, opened, paused, byLetter, box.words, find]);
-  const matches = useRef<HTMLDivElement>(null);
-  const showMatches = () => {
-    setOpened(words);
-    // The button goes, so the next Tab starts from the matches.
-    matches.current?.focus({ preventScroll: true });
-  };
+  }, [words, paused, byLetter, box.words, find]);
 
   return (
     <div className="ab-range" data-searching={words !== "" || undefined}>
@@ -293,7 +284,7 @@ export function BreadPage() {
       )}
       {!words && show && PHOTOS[show] && NOTE}
       {words && (
-        <div ref={matches} className="ab-wrap ab-found" tabIndex={-1}>
+        <div className="ab-wrap ab-found">
           <p className="ab-call">
             <button type="button" className="ab-button" onClick={() => openAsk(askSearch(words))}>
               Ask a question
@@ -302,20 +293,13 @@ export function BreadPage() {
               or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
             </span>
           </p>
-          {unsure && found?.matched && (
-            <button type="button" className="ab-more" onClick={showMatches}>
-              Show what we matched
-            </button>
-          )}
           {found && found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
           {found && found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
           {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
           <p className="ab-diet">{DIET}</p>
-          {!found?.matched && (
-            <button type="button" className="ab-more ab-every" onClick={showAll}>
-              Show all {BREADS.length} items
-            </button>
-          )}
+          <button type="button" className="ab-more ab-every" onClick={showAll}>
+            Show all {BREADS.length} items
+          </button>
         </div>
       )}
     </div>

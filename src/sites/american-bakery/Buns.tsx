@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { askAbout, useAsk } from "./ask";
-import { bread } from "./data";
+import { bread, packLine } from "./data";
 import site from "./site.json";
 
 const BUNS = ["Hot Dog Buns", "Hamburger Buns", "Hamburger Buns with Seeds", "King Hamburger Buns", "Wheat Hot Dog Buns", "Wheat Hamburger Buns"].map(bread);
@@ -21,7 +21,7 @@ export function Buns({ children }: { children: ReactNode }) {
         {BUNS.map((b) => (
           <li key={b.name}>
             <h3>{b.name}</h3>
-            <p>{b.pack}</p>
+            <p>{packLine(b)}</p>
             <button type="button" className="ab-ask" onClick={() => ask(askAbout(b))}>
               Ask<span className="ab-hidden"> about {b.name}</span>
             </button>

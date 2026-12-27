@@ -6,7 +6,6 @@
  *      line the page says, and a second line when the bakery publishes an answer
  *      = breads           (every word describes them, in order)
  *      ~ breads           (the closest, in order)
- *      ? breads           (what waits behind "Show what we matched": the pieces of the order that are plain by themselves)
  * 2. Every bread's own name finds it first.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
@@ -20,7 +19,7 @@
  *     A “no” goes on through its whole list, and every item in an order is on the page or named.
  * 11. No character or word stops the search.
  * 12. In a long order, every bread is shown and everything else is named.
- * 14. A sentence that isn't plainly a search or an order shows no bread until it's asked for, and fewer than 2 in 100 ordinary ones trip that.
+ * 14. A piece that isn't plain shows no bread it could be turning down. It's named beside the breads that are certain, and fewer than 2 in 100 ordinary searches are held back whole.
  * 15. Small talk around an order (`search.chatty.txt`) seldom closes it.
  * 13. What the bakery doesn't publish gets one plain line, never something that sounds like an answer.
  */
@@ -31,13 +30,13 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = await build({
-  stdin: { contents: `export { find } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
+  stdin: { contents: `export { find, movedOn } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
   platform: "node",
 });
-const { find: search, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find: search, movedOn, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 /** The same words always find the same breads, so each search runs once. */
 const answers = new Map();
 const find = (typed) => {
@@ -55,7 +54,6 @@ const describe = (typed) => {
     f.rest,
     f.breads.length && `= ${names(f.breads)}`,
     f.near.length && `~ ${names(f.near)}`,
-    f.matched && `? ${names([...f.matched.breads, ...f.matched.near])}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -73,16 +71,14 @@ if (process.argv[2] === "--write") {
   process.exit(0);
 }
 
-/** What a search finds, also when it waits behind "Show what we matched". */
-const seen = (typed) => find(typed).matched ?? find(typed);
-/** Every row it could ever put on the page for this, and also what waits behind "Show what we matched". */
-const anyRow = (f) => [...f.breads, ...f.near, ...(f.matched ? [...f.matched.breads, ...f.matched.near] : [])];
-/** How many times something they ruled out waited there. It must stay at 0. */
-let behind = 0, searchedNo = 0;
+/** Every row it puts on the page for this: the matches, and the closest. */
+const anyRow = (f) => [...f.breads, ...f.near];
+/** How many times something they ruled out was one of them. It must stay at 0. */
+let shownAnyway = 0, searchedNo = 0;
 const none = (typed, gone, why) => {
   const f = find(typed), is = typeof gone === "function" ? gone : (b) => gone.includes(b);
   searchedNo += 1;
-  if (f.matched && [...f.matched.breads, ...f.matched.near].some(is)) behind += 1;
+  if (anyRow(f).some(is)) shownAnyway += 1;
   check(typed, !anyRow(f).some(is), why);
 };
 
@@ -142,7 +138,7 @@ for (const [i, b] of BREADS.entries()) {
   typedAll.push(...joined);
   for (const typed of joined) {
     // The bread they named is still on the page, unless they asked what's in it.
-    const f = seen(typed);
+    const f = find(typed);
     plainly.push(typed);
     // "Leftover pita" may be what they still have, and "why is pita" may be a complaint.
     if (f.held && /^(?:leftover|why is) /.test(typed)) continue;
@@ -194,7 +190,7 @@ for (const [kindTyped, fits] of Object.entries(KINDS)) {
 }
 
 /* 8. The bread with the size typed comes first, whatever amount or date is beside it, and an amount changes nothing. */
-const list = (typed) => names([...seen(typed).breads, ...seen(typed).near]);
+const list = (typed) => names([...find(typed).breads, ...find(typed).near]);
 for (const b of BREADS) {
   const size = /\d+ (?:oz|inches)/.exec(b.pack)?.[0];
   const n = b.name.toLowerCase().replace(/, (?:regular|uncut loaf)$/, "");
@@ -329,7 +325,7 @@ for (const a of BREADS) {
 /* 10g. "Please", "thanks" and "hi" never change the answer. */
 const whole = (typed) => {
   const f = find(typed);
-  return [f.line, names(f.breads), names(f.near), f.matched ? names([...f.matched.breads, ...f.matched.near]) : "", f.rest ?? "", f.note ?? ""].join("\n");
+  return [f.line, names(f.breads), names(f.near), f.rest ?? "", f.note ?? ""].join("\n");
 };
 const SAYS_NO = /\b(?:no|not|dont|don['’]t|never|without|except|minus|skip|hold|leave|instead|but|only|cancel|remove|drop|w\/o|less|free|out|off)\b/i;
 const leftOut = typedAll.filter((t) => t.length < 400 && SAYS_NO.test(t) && blocks.some((b) => b.startsWith(`» ${t}\n`)));
@@ -381,7 +377,7 @@ for (const kind of ["bread", "loaves", "buns", "rolls", "dinner rolls", "hamburg
 /* 10h. One request, one answer, whichever way round it's said, and however a name is spaced. */
 const rows = (typed) => names([...find(typed).breads, ...find(typed).near]);
 for (const kind of ["hot dog buns", "hamburger buns", "burger buns", "dinner rolls", "english muffins", "pullman", "white bread", "buns"]) {
-  for (const out of ["wheat", "seeds", "sesame seeds"]) {
+  for (const out of ["wheat", "seeds"]) {
     const want = rows(`${kind}, not ${out}`);
     for (const typed of [`${kind} no ${out}`, ...(out === "wheat" ? [] : [`${kind} without ${out}`]), `${kind}, no ${out}`, `${kind} (no ${out})`, `no ${out}, ${kind}`, `no ${out} please, ${kind}`]) {
       typedAll.push(typed);
@@ -390,7 +386,7 @@ for (const kind of ["hot dog buns", "hamburger buns", "burger buns", "dinner rol
     }
     for (const typed of [...(out === "wheat" ? [`${kind} without wheat`, `${kind} with no wheat`, `${kind} w/o wheat`, `wheat free ${kind}`, `wheat-free ${kind}`, `${kind}, wheat free`] : []), `${kind} no ${out} allergy`, `${kind}, no ${out}, celiac`, `${kind}, can't have ${out}`]) {
       typedAll.push(typed);
-      check(typed, rows(typed) === "" && !find(typed).matched, "Nothing listed when it's about their health:");
+      check(typed, rows(typed) === "", "Nothing listed when it's about their health:");
     }
   }
 }
@@ -557,6 +553,251 @@ for (const [items, typed] of orders) {
   if (closed / asked >= 0.06) wrong.push(`${closed} of ${asked} made-up orders show nothing. It should stay under 6 in 100.`);
 }
 
+/* 10m. The number stays part of the "no" through any word in front of it: "skip the big 28 oz ones", "not the regular 6-pack". */
+const LOOKS = ["", "big ", "small ", "regular ", "large ", "usual ", "normal ", "little ", "standard ", "those ", "those big ", "the regular "];
+const NOS = ["no @", "not @", "not the @", "skip the @", "skip @", "without the @", "except the @", "minus the @", "don't want the @", "don't send the @", "leave out the @", "hold the @", "never the @", "instead of the @", "I don't need the @", "please no @", "cancel the @", "take off the @"];
+for (const [unit, of] of SIZES) {
+  for (const n of new Set(BREADS.map(of).filter(Boolean))) {
+    const kinds = { oz: ["pullman", "texas toast", "bread"], inch: ["pies", "pita", "hamburger buns"], pack: ["hot dog buns", "buns", "rolls"] }[unit];
+    const spelledSizes = { oz: [`${n}oz`, `${n} oz`, `${n}oz ones`, `${n} oz loaves`], inch: [`${n} inch`, `${n}" ones`, `${n}-inch`], pack: [`${n}-pack`, `${n} pack`, `${n} packs`, `${n}pk`] }[unit];
+    for (const [i, kind] of kinds.entries()) for (const look of LOOKS) for (const [k, no] of NOS.entries()) {
+      const said = no.replace("@", `${look}${spelledSizes[(k + i) % spelledSizes.length]}`);
+      for (const typed of [`${kind}, ${said}`, `${kind} ${said}`, `${said}, ${kind}`, `I want ${kind}. ${said}`].slice(k % 2, (k % 2) + 3)) {
+        typedAll.push(typed);
+        none(typed, (b) => of(b) === n, `Ruled out ${n} ${unit}:`);
+      }
+    }
+  }
+}
+
+/* 10n. "Pies, no crust" is the pies, without the Pie Crust. */
+for (const pies of ["pies", "pumpkin pie", "custard pies", "2 pumpkin pies", "need 3 pies"]) {
+  for (const no of ["no crust", "no crusts", "without crust", "without the crust", "hold the crust", "skip the crust", "minus the crust", "no pie crust", "no pie crusts", "not the pie crust", "crust off"]) {
+    for (const typed of [`${pies} ${no}`, `${pies}, ${no}`, `${pies}. ${no}.`, `${no}, ${pies}`, `${pies} ${no} please`]) {
+      typedAll.push(typed);
+      none(typed, (b) => b.name === "Pie Crust", "Ruled out the crust:");
+      check(typed, anyRow(find(typed)).some((b) => /(?:Pumpkin|Custard) Pie/.test(b.name)) && anyRow(find(typed)).every((b) => b.group === "pies"), "The pies, and only those:");
+    }
+  }
+}
+
+/* 10o. One slip in a refused word doesn't bring it back: every word a "no" can be about, with every letter dropped, doubled, swapped or wrong. */
+const REFUSED = {
+  "whole wheat": [/wheat|roman meal/i, ["hot dog buns", "hamburger buns", "dinner rolls", "loaf bread"]], wheat: [/wheat/i, ["hot dog buns", "english muffins", "bread"]], brioche: [/brioche/i, ["burger buns", "buns"]], sourdough: [/sourdough/i, ["bread"]], raisin: [/raisin/i, ["rolls", "loaves"]],
+  seeds: [/seeds|king hamburger/i, ["hamburger buns"]], sesame: [/seeds|king hamburger/i, ["hamburger buns"]], "texas toast": [/texas/i, ["bread"]], pullman: [/pullman/i, ["bread"]], taro: [/taro/i, ["rolls"]], spanish: [/spanish/i, ["rolls"]], cinnamon: [/cinnamon/i, ["rolls"]], japanese: [/japanese/i, ["pullman"]],
+  croutons: [/crouton/i, ["pita and bread crumbs"]], focaccia: [/focaccia/i, ["pita and buns"]], "roman meal": [/roman/i, ["bread"]], sungrain: [/sungrain/i, ["wheat bread"]], pumpkin: [/pumpkin/i, ["pies"]], custard: [/custard/i, ["pies"]], butter: [/butter/i, ["toast and rolls"]], "hot dog": [/hot dog/i, ["buns"]], hamburger: [/hamburger/i, ["buns"]], sliced: [(b) => b.group === "loaves" && /(?<!not )sliced/i.test(b.pack), ["texas toast"]], large: [/large/i, ["pan de leche"]], small: [/small/i, ["pan de leche"]], "pan de leche": [/pan de leche/i, ["rolls", "buns"]], "pan de sal": [/pan de sal/i, ["rolls"]],
+};
+for (const [word, [is, kinds]] of Object.entries(REFUSED)) {
+  const at = [...word].map((_, i) => i).filter((i) => i > 0 && word[i] !== " " && word[i - 1] !== " ");
+  const slips = new Set(at.flatMap((i) => {
+    const long = word.split(" ").find((w, k, all) => i < all.slice(0, k + 1).join(" ").length).length > 3;
+    if (!long) return [];
+    const [a, z] = [word.slice(0, i), word.slice(i + 1)];
+    return [a + z, a + word[i] + word[i] + z, a + "qe"[i % 2] + z, ...(z[0] && z[0] !== " " ? [a + z[0] + word[i] + z.slice(1)] : [])];
+  }));
+  slips.delete(word);
+  for (const slip of slips) for (const [k, kind] of kinds.entries()) {
+    for (const typed of [`${kind} not ${slip}`, `${kind}, no ${slip}`, [`${kind} without ${slip}`, `${kind}, skip the ${slip}`, `no ${slip}, ${kind}`][(slip.length + k) % 3]]) {
+      typedAll.push(typed);
+      none(typed, (b) => (typeof is === "function" ? is(b) : is.test(b.name)), `Ruled out ${word}:`);
+    }
+  }
+}
+
+/* 10p. Who's writing is never part of the order, whatever the name is. */
+const PEOPLE = "Ana,Tina,Rosa,Mike,Tony,Mark,Grace,John,Joy,Rose,Rye,Basil,Olive,Maria,Jose,Juan,Carmen,Lola,Ben,Will,Bill,Art,May,June,Taro,Kenji,Yuki,Hiro,Min-jun,Soo,Wei,Pat,Pam,Ray,Rick,Rich,Sandy,Candy,Ginger,Sage,Dill,Frank,Ham,Herb,Star,King,Don,Dolores,Dee,Chris,Christian,Kris,Tess,Vic,Lynn,Bea,Honey,Cherry,Stan,Drew,Jean,Gene,Hope,Faith,Penny,Chuck,Cole,Mary Grace,John Cruz,Chef Mike,Uncle Ben,O'Brien".split(",");
+const PLACES = ["Pika's Cafe", "Lone Star Steakhouse", "Proa", "Hilton", "the Hyatt", "Star Grill", "King's Restaurant", "Pumpkin Patch Cafe", "Texas Grill", "Taro Leaf Hotel", "Sunny Side Up Diner"];
+for (const [i, name] of PEOPLE.entries()) {
+  const place = PLACES[i % PLACES.length];
+  for (const [order, alone] of [["need 10 pullman", "need 10 pullman"], ["20 dinner rolls please", "20 dinner rolls"], ["can I get 10 pita, no brioche", "can I get 10 pita, no brioche"]]) {
+    const want = whole(alone);
+    for (const said of [`This is ${name}, ${order}`, `Hi, this is ${name}. ${order}`, `I'm ${name}, ${order}`, `my name is ${name} and I ${order}`, `${name} here, ${order}`, `This is ${name} from ${place}, ${order}`, `It's ${name} from ${place}. ${order}`, `Hi its ${name} with ${place} ${order}`, `${name} with ${place}, ${order}`, `${name} here from ${place}. ${order}`]) {
+      if (/and I (?:\d|can)/.test(said)) continue;
+      for (const typed of [said, ...(/^(?:Taro|Candy|Ham|Star|King|Cherry|Frank|Don)$/.test(name) || / with /.test(said) ? [] : [said.toLowerCase()])]) {
+        if (/^(?:hi,? )?(?:it['’]?s) /i.test(typed) && /\d/.test(name)) continue;
+        typedAll.push(typed);
+        check(typed, whole(typed) === want, `As without the name:\n${want}\nGot:`);
+      }
+    }
+  }
+}
+for (const place of PLACES) for (const kind of ["hamburger buns", "50 packs dinner rolls", "10 pita", "sourdough"]) {
+  const want = rows(kind);
+  for (const typed of [`${kind} for ${place}`, `${kind} from ${place}`, `for ${place}: ${kind}`, `${kind} at ${place}`, `need ${kind} for ${place.toLowerCase()} on friday`]) {
+    if (!/cafe|house|grill|rest|hotel|diner/i.test(place)) continue;
+    typedAll.push(typed);
+    check(typed, rows(typed) === want, `Exactly as for “${kind}” (${want}):`);
+  }
+}
+/** And these aren't introductions. */
+for (const typed of ["I'm allergic to wheat, need 10 pullman", "I'm vegan, need 10 buns", "im celiac, need bread", "I'm diabetic, need 10 pullman", "it's for a celiac guest, 10 pullman", "I'm over pita, need pita bread gone"]) check(typed, !anyRow(find(typed)).length, "Nothing is listed:");
+
+/* 10q. Hello, please and thanks change nothing, in front or behind, with the "no" first or last. */
+for (const [kind, no] of [["pullman", "skip the big 28oz ones"], ["hot dog buns", "not whole weat"], ["pies", "no crust"], ["buns", "no brioche or king"], ["rolls", "no taro, raisin or spanish"], ["hamburger buns", "hold the seeds"], ["bread", "no 24 oz"], ["cinnamon rolls", "no cream cheese"], ["texas toast", "not the uncut one"], ["pan de leche", "not the large"], ["burger buns", "without brioche"], ["bread", "except sourdough and raisin"]]) {
+  for (const plain of [`${kind}, ${no}`, `${kind} ${no}`, `${no}, ${kind}`]) {
+    for (const polite of ["please", "thanks", "tnx", "hi"]) for (const typed of [`${polite} ${plain}`, `${polite}, ${plain}`, ...(polite === "hi" ? [] : [`${plain} ${polite}`, `${plain}, ${polite}`, `${plain}. ${polite}`])]) {
+      typedAll.push(typed);
+      check(typed, whole(typed) === whole(plain), `The same as without it:\n${whole(plain)}\nGot:`);
+    }
+  }
+}
+
+/* 10s. Sesame is an allergen, and "with seeds" is all their page says. However it's refused, nothing is listed. */
+for (const kind of ["buns", "hamburger buns", "burger buns", "hot dog buns", "bread", "rolls", "10 king hamburger buns", "20 dozen burger buns by friday"]) {
+  for (const typed of [`${kind} no sesame`, `${kind}, no sesame`, `no sesame ${kind}`, `${kind} without sesame`, `${kind} w/o sesame seeds`, `${kind} no sesame seeds please`, `sesame free ${kind}`, `sesame-free ${kind}`, `${kind}, sesame free`, `${kind}, hold the sesame`, `${kind} not sesame`, `${kind}, no brioche or sesame`, `${kind}, no sesame, no wheat`, `${kind} minus the sesame seeds`, `${kind} plain no sesame`, `${kind}, leave off the sesame`, `${kind} no sesme`]) {
+    typedAll.push(typed);
+    check(typed, !anyRow(find(typed)).length && find(typed).line === "We can’t tell from here. Ask us.", "Nothing is listed for no sesame:");
+  }
+}
+
+/* 10t. The kit's own list of ordinary requests, with a bread in it. At least 97 in 100 show that bread. */
+{
+  const ordinary = JSON.parse(readFileSync(join(here, "../../../scripts/plain-check.mjs"), "utf8").match(/const PLAIN = (\[[\s\S]*?\n\]);/)[1].replace(/,\s*\]$/, "]")).filter((said) => /\b(?:X|item)\b/.test(said));
+  const turned = ordinary.map((said) => said.replace(/\bX\b|\bitem\b/g, "pita")).filter((typed) => typedAll.push(typed) && !anyRow(find(typed)).some((b) => b.name === "Pita Bread"));
+  count += ordinary.length;
+  console.log(`Ordinary requests turned away: ${turned.length} of ${ordinary.length}.`);
+  if (turned.length / ordinary.length >= 0.03) wrong.push(`Ordinary requests turned away:\n${turned.join("\n")}`);
+}
+
+/* 10v. The lead's check before the graders start: every pair of these, with a no that comes after the name, in brackets, or behind a dash. */
+const PAIRED = [["pullman", /pullman/i], ["texas toast", /texas/i], ["sourdough", /sourdough/i], ["roman meal", /roman/i], ["croutons", /croutons/i], ["bread crumbs", /crumbs/i], ["hamburger buns", /hamburger/i], ["hot dog buns", /hot dog/i], ["brioche buns", /brioche/i], ["stick buns", /stick/i], ["pan de sal", /pan de sal/i], ["dinner rolls", /dinner/i], ["taro rolls", /taro/i], ["raisin rolls", /raisin roll/i], ["spanish rolls", /spanish/i], ["focaccia", /focaccia/i], ["pita", /pita/i], ["english muffins", /muffin/i], ["cinnamon rolls", /cinnamon/i], ["apple turnovers", /turnover/i], ["pumpkin pies", /pumpkin/i], ["custard pies", /custard/i], ["kababayan", /kababayan/i], ["cream cheese rolls", /cream cheese/i]];
+const FAILED = {};
+const pre = (row, typed, never, want, orAsk) => {
+  typedAll.push(typed);
+  const f = find(typed), shown = [...f.breads, ...f.near].map((b) => b.name);
+  const leaked = never.some((is) => shown.some((n) => is.test(n))), lost = want.some((is) => !shown.some((n) => is.test(n))) && !(orAsk && !shown.length);
+  if (leaked || lost) FAILED[row] = (FAILED[row] ?? 0) + 1;
+  check(typed, !leaked && !lost, leaked ? "Shows what they ruled out:" : "Doesn't show what they asked for:");
+};
+for (const [i, [a, isA]] of PAIRED.entries()) {
+  const [c, isC] = PAIRED[(i * 5 + 7) % PAIRED.length] === PAIRED[i] ? PAIRED[(i + 1) % PAIRED.length] : PAIRED[(i * 5 + 7) % PAIRED.length];
+  for (const u of [`u got ${a}`, `do yall have ${a}`, `can u send ${a}`, `do u have ${a}`, `u guys got ${a}?`, `r u selling ${a}`]) {
+    pre("u, yall", u, [], [isA]);
+    check(u, find(u).near.length === 0 || find(u).breads.length > 0, "Exact, so not \"closest\":");
+  }
+  for (const q of [`We don't have a wholesale account yet, need 5 cs ${a}`, `we dont have an account yet. 5 cs ${a}`]) pre("no account", q, [], [isA]);
+  for (const [b, isB] of PAIRED) {
+    if (a === b) continue;
+    for (const no of ["is the one I don't want.", "are the ones I don't want.", "I don't need.", "isn't what I want.", "aren't what I want."]) for (const want of [`${b} please.`, `2 cs ${b} please`]) pre(`A ${no}`, `${a} ${no} ${want}`, [isA], [isB]);
+    pre("off the list", `${a} and ${b} are off the list. What else do you have?`, [isA, isB], []);
+    pre("sold out here", `${a} and ${b} are sold out here, send 2 cs`, [], [isA, isB]);
+    pre("two for a new place", `2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`, [], [isA, isB]);
+    check(`2 cs ${a}, 1 cs ${b}`, !find(`2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`).rest, "Small talk isn't an item:");
+    if (c === a || c === b) continue;
+    pre("a no go", `${a} and ${b} are a no go, send 2 cs ${c}`, [isA, isB], [isC]);
+    pre("didn't sell", `${a} & ${b} didn't sell, ${c} please`, [isA, isB], [isC]);
+    pre("all three are out", `${a}, ${b} and ${c} are out`, [isA, isB, isC], []);
+    pre("skip in brackets", `${a} (skip), ${b}, ${c}`, [isA], [isB, isC]);
+    pre("skip in brackets", `${b}, ${a} (skip), ${c}`, [isA], [isB, isC]);
+    pre("but not", `${a} or ${b} but not ${c}`, [isC], [isA, isB]);
+    pre("plus and minus", `${a} + ${b} - ${c}`, [isC], [isA, isB], true);
+  }
+}
+for (const [kind, a, isA, inKind] of [["rolls", "taro", /taro/i, /roll|pan de/i], ["rolls", "raisin", /raisin/i, /roll|pan de/i], ["buns", "brioche", /brioche/i, /bun/i], ["buns", "king", /king/i, /bun/i], ["pies", "pumpkin", /pumpkin/i, /pie/i], ["pies", "custard", /custard/i, /pie/i], ["loaves", "sourdough", /sourdough/i, /./], ["loaves", "wheat", /wheat/i, /./], ["muffins", "wheat", /wheat/i, /muffin/i]]) {
+  for (const typed of [`${kind} other than ${a}`, `${kind} besides ${a}`, `${kind}, any but ${a}`, `any ${kind} but ${a}`, `other ${kind} besides ${a}`, `${kind} aside from ${a}`]) pre("the rest of a kind", typed, [isA], [inKind]);
+}
+for (const where of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei", "saipan or rota"]) for (const typed of [`do u deliver to ${where}`, `do you deliver to ${where}?`, `can u ship 10 pan de sal to ${where}`]) {
+  const f = find(typed);
+  check(typed, !/We deliver|most stores/.test([f.line, f.note, f.rest].join(" ")), "Guam's delivery isn't an answer for another island:");
+}
+if (process.env.PRECHECK) console.log(FAILED);
+
+/* 10w. They tapped one bread, then wrote about another. The sheet asks whether the first still belongs before it shows the message, and an ordinary question goes straight on. */
+const MORE_ABOUT_IT = ["need 5 by friday", "10 please", "can I get 3 of them tomorrow", "20 for saturday", "do you have more?", "how long does it last?", "is there a discount for bulk", "not urgent", "no rush, next week is ok", "this is Ana from Hilton, need 12", "we ran out, need 10 more asap", "how many slices", "what size is it", "unsliced possible?", "same price if I take 100?", "our cafe needs bread daily", "do you deliver to Saipan?", "how much for 3 cases?", "is this vegan?", "also 10 pita bread", "5 of these and 10 pita", "plus 2 packs of hot dog buns", "we use it for sandwiches"];
+for (const [a, isA] of PAIRED) {
+  const from = BREADS.find((b) => isA.test(b.name));
+  for (const typed of MORE_ABOUT_IT) check(`${typed} (after tapping ${from.name})`, !movedOn(typed, from), "Asks about a bread they still want:");
+  for (const typed of [`need 5 ${a} by friday`, `${a} please`, `is ${a} in stock?`]) check(`${typed} (after tapping ${from.name})`, !movedOn(typed, from), "Asks about a bread they just named:");
+  for (const typed of [`no ${a}`, `cancel the ${a}`, `forget the ${a}`, `not ${a} anymore`]) check(`${typed} (after tapping ${from.name})`, movedOn(typed, from), "Keeps a bread they turned down:");
+  for (const [b, isB] of PAIRED) {
+    if (a === b || isB.test(from.name)) continue;
+    for (const typed of [`make that 2 cs ${b} only`, `just ${b}`, `actually 10 ${b}`, `${b} instead of ${a}`, `no ${a}, ${b} please`, `forget the ${a}, send ${b}`]) {
+      const f = find(typed);
+      if ([...f.breads, ...f.near].includes(from)) continue;
+      check(`${typed} (after tapping ${from.name})`, movedOn(typed, from), "Doesn't ask whether they still want it:");
+    }
+  }
+}
+
+/* 10x. The lead's second check: a no beats a yes wherever it stands, every way to write an amount is read, and who signed isn't part of the order. */
+{
+  for (const [i, [a, isA]] of PAIRED.entries()) {
+    for (const typed of [`${a} x4`, `${a} qty 12`, `${a} qty: 12`, `${a} quantity 4`, `${a} ea 5`, `${a} x5`, `PO#4471 ${a} 10`, `can you drop 5 cases ${a} tomorrow`, `no ${a} left, send 4`, `no ${a} on the shelf, need 3 cases`, `Hey, could you guys send over a couple cases of ${a} to our restaurant tomorrow morning?`]) pre("amounts", typed, [], [isA]);
+    for (const typed of [`2 cs ${a}, deliver to 123 Marine Corps Dr`, `2 cs ${a}. Deliver to 123 Marine Corps Dr, Tamuning`]) pre("an address", typed, [], [isA]);
+    for (const typed of [`${a}, no lumpia`, `${a}, no croissants`, `${a}, no paper towels`, `${a} no bagels`]) pre("no something not listed", typed, [], [isA]);
+    for (const typed of [`${a} or lumpia`, `${a} or paper towels`]) { pre("or something not listed", typed, [], [isA]); check(typed, /lumpia|paper towels/.test(find(typed).rest ?? ""), "Names what isn't listed:"); }
+    for (const typed of [`${a} but not organic`, `${a} but not imported`]) pre("not a word we don't print", typed, [], [isA]);
+    for (const [k, [b, isB]] of PAIRED.entries()) {
+      if (a === b) continue;
+      const [c, isC] = PAIRED[(k + 5) % PAIRED.length] === PAIRED[i] ? PAIRED[(k + 6) % PAIRED.length] : PAIRED[(k + 5) % PAIRED.length];
+      for (const typed of [`${a} or ${b} but no ${b}`, `${a} and ${b}, scratch ${b}`, `${a} and ${b}, drop the ${b}`, `${a} and ${b}, no ${b}`, `5 cs ${a}; hold ${b}`, `5 cs ${a} (NOT ${b})`, `${a} w/o ${b}`]) pre("A and B, no B", typed, [isB], [isA]);
+      for (const typed of [`no thanks on ${a}, ${b} please`, `not a fan of ${a}. ${b} 5 cases`, `cancel the ${a} keep the ${b}`, `nix the ${a}, double the ${b}`, `hold the ${a}, double the ${b}`, `cancel the ${a}, keep the ${b}`]) pre("no A, B", typed, [isA], [isB]);
+      pre("loaded with A", `we're loaded with ${a} so just the ${b}`, [isA], [isB], true);
+      { const typed = `${a} and ${b}, just the second one`; typedAll.push(typed); check(typed, !anyRow(find(typed)).some((x) => isA.test(x.name)), "Shows the first one:"); }
+      for (const typed of [`4 cs ${a}, 2 cs ${b} -Joe`, `4 cs ${a}, 2 cs ${b} - Joe`, `4 cs ${a}, 2 cs ${b} (Joe @ Proa)`, `4 cs ${a}, 2 cs ${b}. Thanks! -Joe at Proa`, `Mosa's - 4 cs ${a}, 2 cs ${b}`, `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`]) { pre("signed", typed, [], [isA, isB]); check(typed, !find(typed).rest, "The name isn't an item:"); }
+      for (const typed of [`${a} 10 ${b} 6`, `${a} qty 5, ${b} qty 6`, `${a} qty 5 ${b} qty 6`, `${a} x3 ${b} x2`]) pre("amounts", typed, [], [isA, isB]);
+      for (const typed of [`${a} 3 ${b} 2 ${c} 1`]) pre("amounts", typed, [], [isA, isB, isC]);
+      if (c !== a) pre("no B in the middle", `2 cs ${a}, no ${b}, and 2 cs ${c}`, [isB], [isA, isC]);
+    }
+  }
+  const wheatOnes = /wheat|sungrain|roman/i, kinds = [["hamburger buns", /hamburger/i], ["hot dog buns", /hot dog/i], ["dinner rolls", /dinner/i], ["english muffins", /muffin/i], ["japanese pullman", /japanese pullman/i], ["pullman", /pullman/i]];
+  for (const [a, isA] of kinds) for (const [b, isB] of kinds) for (const [c, isC] of kinds) {
+    if (a === b || b === c || a === c) continue;
+    for (const no of ["no wheat: ", "no wheat ", "no whole wheat: ", "without wheat: "]) for (const list of [`${a}, ${b}, ${c}`, `${a}, ${b} and ${c}`]) pre("no kind: list", no + list, [wheatOnes], no.endsWith(": ") ? [isA, isB, isC] : [isA], true);
+    for (const typed of [`wheat only: ${a}, ${b}`, `whole wheat only: ${a}, ${b}`, `only wheat: ${a}, ${b}`]) {
+      pre("kind only: list", typed, [], [isA, isB], true);
+      check(typed, anyRow(find(typed)).every((x) => wheatOnes.test(x.name)), "Only the kind they asked for:");
+    }
+  }
+  for (const [typed, never, want] of [
+    ["pullman, not the ones with wheat", /wheat/i, /pullman/i], ["hamburger buns, not the ones with seeds", /seeds|king/i, /hamburger/i], ["loaves, not the ones with raisin", /raisin/i, /pullman/i],
+    ["wheat hamburger buns and hamburger buns with seeds, no seeds", /seeds|king/i, /wheat hamburger/i], ["texas toast and wheat bread, no wheat", /wheat/i, /texas/i], ["taro rolls and dinner rolls, no wheat rolls", /wheat/i, /taro/i], ["custard pie and pumpkin pie, no pumpkin", /pumpkin/i, /custard/i],
+    ["rolls except taro", /taro/i, /roll/i], ["pies except pumpkin", /pumpkin/i, /custard/i], ["all buns cept brioche", /brioche/i, /bun/i], ["all the buns but the brioche one", /brioche/i, /bun/i], ["all the pies but the pumpkin one", /pumpkin/i, /custard/i],
+    ["can you quote a case each of wheat, brioche and king buns", /^$/, /brioche/i], ["can you quote a case each of pumpkin and custard pie", /^$/, /pumpkin/i], ["can you quote a case each of taro, raisin and spanish rolls", /^$/, /spanish/i],
+    ["no 28 oz pullman, just 24 oz", /^Pullman$/, /pullman, regular/i], ["no 24 oz texas toast, just 28 oz", /texas toast, regular/i, /^texas toast$/i], ["pullman qty 4 24 oz", /^$/, /pullman, regular/i], ["pullman qty 4 28 oz", /^$/, /^pullman$/i], ["2 boxes hamburger buns", /^$/, /hamburger/i], ["2 bags croutons", /^$/, /croutons/i],
+  ]) pre("kinds and sizes", typed, [never], [want]);
+  for (const [typed, isIt, lost] of [["wheat only: pita, focaccia", wheatOnes, /./], ["wheat only: pita, hamburger buns", wheatOnes, /pita/], ["wheat only: 5 croutons, 2 dinner rolls", wheatOnes, /croutons/], ["japanese only: pita, pullman", /japanese/i, /pita/]]) {
+    const f = find(typed);
+    typedAll.push(typed);
+    check(typed, anyRow(f).every((b) => isIt.test(b.name)) && lost.test(f.rest ?? (f.line === "We don’t list that here. Ask us." ? f.line : "")), "Only that kind, and the rest is named:");
+  }
+  if (process.env.PRECHECK) console.log(FAILED);
+}
+
+/* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
+const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
+const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];
+for (const kind of ["hamburger buns", "rolls", "loaves", "buns", "bread", "pullman", "english muffins", "20 packs of dinner rolls"]) for (const [what, is] of ABOUT) for (const bad of COMPLAINTS) {
+  for (const typed of [`${kind}, ${what} ${bad}`, `${what} ${bad}. need ${kind}`]) {
+    typedAll.push(typed);
+    none(typed, is, `Complained about ${what}:`);
+  }
+}
+
+/* 10r. Questions joined two and three deep. They end, and a bread in one of them is still there. */
+for (const a of ["are you open sunday", "can we pick up at the mall", "do you deliver to Tumon", "do you have brioche", "is the bakery open"]) for (const b of ["you deliver on friday", "we can pick up pita", "there are pies left", "I should call first"]) for (const join of ["or if", "and if", "if not", "whether", "do you know if"]) for (const typed of [`can you tell me ${a} ${join} ${b}`, `${a} ${join} ${b} ${join} ${a}`, `do you know if ${a} ${join} ${b} or if you have croutons`]) {
+  typedAll.push(typed);
+  const f = find(typed);
+  count += 1;
+  if (!f.line) wrong.push(`No answer: ${typed}`);
+}
+
+/* 16. If the search ever breaks, the page gets an answer it can show, and their words are still theirs to send. */
+{
+  const broken = await build({
+    stdin: { contents: `export { loadSearch } from "./find";`, resolveDir: here, loader: "ts" },
+    bundle: true, write: false, format: "esm", platform: "node",
+    plugins: [{ name: "broken", setup: (b) => { b.onLoad({ filter: /american-bakery\/search\.ts$/ }, () => ({ contents: `export const find = (q) => { if (q === "deep") return find(q) + 1; throw new Error("broken on purpose"); };`, loader: "ts" })); } }],
+  });
+  const { loadSearch } = await import(`data:text/javascript;base64,${Buffer.from(broken.outputFiles[0].text).toString("base64")}`);
+  const safe = await loadSearch();
+  for (const typed of ["10 pita", "deep"]) {
+    count += 1;
+    const f = safe(typed);
+    if (!/Ask us/.test(f.line) || !f.unsure || f.breads.length || f.near.length) wrong.push(`A broken search should say to ask: ${JSON.stringify(f)}`);
+  }
+}
+
 /* 10e. "No wheat X, regular only": the name carries over, and they see that bread and nothing of another kind. */
 for (const [want, no, gone] of [
   ["Hot Dog Buns", "wheat", "Wheat Hot Dog Buns"],
@@ -628,7 +869,7 @@ for (const typed of NOT_PUBLISHED) {
   check(typed, f.line === "We don’t list that here. Ask us." && !f.breads.length && !f.near.length && !f.note?.includes("deliver"), "One plain line:");
 }
 
-/* 14. Not plainly a search. None of these shows the bread until it's asked for, and then the message is still theirs. */
+/* 14. Not plainly a search. None of these shows the bread, and the message is still theirs. */
 const NOT_PLAIN = [
   "the kids leave @ on the plate", "@ keeps coming home in the lunchboxes", "my wife says @ is finished here", "nobody at the hotel touches the @", "we got burned on @ last time",
   "@ went moldy on us", "the @ was dry, never mind it", "the other bakery does our @", "Costco covers our @ now", "we bake our own @",
@@ -702,14 +943,15 @@ for (const said of NOT_PLAIN) {
     const bare = said.replaceAll("@", what);
     // "Focaccia, no 16, 24 or 28 oz" and "brioche, no 6 or 12 pack": a bread that comes in none of those stays.
     const sizes = /^@,? no ((?:\d+(?:, | or )?)+) (oz|pack)$/.exec(said);
-    const ruledOut = (b) => covers.includes(b.name) && (!sizes || sizes[1].match(/\d+/g).some((n) => new RegExp(`\\b${n} ${sizes[2] === "oz" ? "oz" : "to a pack"}`).test(b.pack)));
+    // "Pan de sal no 50" and "brioche, no 9-grain" too, when the number isn't one of its own.
+    const other = /^(?:no \d+ on the @|@,?(?: \d+)? (?:no|not)(?: the)? \d+(?:[- ](?:grain|inch|in|ply|up))?(?: or \d+)?(?: please)?(?:, milk not \d+)?)$/.test(said);
+    const itsOwn = (b) => /grain|ply|up\b/.test(said) ? false : said.replace(/@ \d+/, "@").match(/\d+/g).some((n) => new RegExp(`\\b${n}\\b`).test(b.pack));
+    const ruledOut = (b) => covers.includes(b.name) && (!other || itsOwn(b)) && (!sizes || sizes[1].match(/\d+/g).some((n) => new RegExp(`\\b${n} ${sizes[2] === "oz" ? "oz" : "to a pack"}`).test(b.pack)));
     // "Hold the pita for us" asks to put it aside.
     for (const typed of [bare, /hold/.test(said) ? bare : `${bare} for us`, `focaccia please. ${bare}`, `20 cinnamon rolls, 10 burger buns, ${bare}, 3 pies`]) {
       typedAll.push(typed);
       const f = find(typed);
       check(typed, ![...f.breads, ...f.near].some(ruledOut), `Not plainly a search for ${what}:`);
-      // "Show what we matched" never brings back something they may have ruled out.
-      check(typed, ![...(f.matched?.breads ?? []), ...(f.matched?.near ?? [])].some(ruledOut), `The button would show ${what}:`);
     }
   }
 }
@@ -742,8 +984,10 @@ for (const typed of new Set(typedAll)) {
   if (whole.question !== typed || whole.about.length || !whole.suggest) wrong.push(`Not what was typed: ${JSON.stringify(whole)}`);
   if (/\b(?:isn’t|aren’t|don’t have|don’t (?:make|sell|bake|carry)|no such|yes|no)\b/i.test(f.line.replace("in our online list", "").replace(/but (?:it isn’t|they aren’t)/, ""))) wrong.push(`Says something doesn’t exist for “${typed}”: ${f.line}`);
   if (/match/i.test(f.line) && f.line !== "We couldn’t match that wording. Ask us.") wrong.push(`Claims a match for “${typed}”: ${f.line}`);
+  // "Also in your question: strawberry?." and "rice only.."
+  if (/[\s.,;:?!]\.$|, *,|: *[,.]/.test(f.rest ?? "")) wrong.push(`Doubled punctuation for “${typed}”: ${f.rest}`);
   sent += 1;
-  for (const b of [...f.breads, ...f.near, ...(f.matched ? [...f.matched.breads, ...f.matched.near] : [])]) {
+  for (const b of anyRow(f)) {
     sent += 1;
     const a = askAbout(b, typed);
     const own = askAbout(b);
@@ -757,4 +1001,4 @@ if (wrong.length) {
   console.error(`${wrong.slice(0, Number(process.env.SHOW ?? 40)).join("\n\n")}\n\n${wrong.length} faults in ${count} searches.`);
   process.exit(1);
 }
-console.log(`All ${count} searches find the right thing. ${sent} messages from ${new Set(typedAll).size} searches, each exactly as typed. ${searchedNo} refusals, and ${behind} of them wait behind “Show what we matched”.`);
+console.log(`All ${count} searches find the right thing. ${sent} messages from ${new Set(typedAll).size} searches, each exactly as typed. ${searchedNo} refusals, and ${shownAnyway} of them show what was ruled out.`);

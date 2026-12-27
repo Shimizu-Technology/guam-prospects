@@ -1,6 +1,22 @@
-import { SitePhoto } from "../../../kit/SitePhoto";
+import { useEffect, useMemo, useState } from "react";
+import { getPrivateImage } from "../../../lib/privateAssets";
+import { Drawing } from "../art/Drawing";
+import { paintStore } from "../art/store";
 import { BUSINESS, STORES } from "../data";
 import site from "../site.json";
+
+function Storefront() {
+  const [mark, setMark] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const src = getPrivateImage(site.slug, "logo")?.src;
+    if (!src) return;
+    const image = new Image();
+    image.onload = () => setMark(image);
+    image.src = src;
+  }, []);
+  const paint = useMemo(() => paintStore(mark), [mark]);
+  return <Drawing paint={paint} label="A drawing of the American Bakery building on Army Drive: a long two-story front with stone at both ends, nine windows over a slatted balcony, and the round sign and name above them." />;
+}
 
 export function StoresPage() {
   return (
@@ -11,8 +27,8 @@ export function StoresPage() {
         </h1>
         <div className="ab-stores-grid">
           <figure className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant-store" alt="The upper front of the American Bakery building on Army Drive, with its round sign and name over a row of windows" sizes="240px" priority />
-            <figcaption>Our main store and factory on Army Drive</figcaption>
+            <Storefront />
+            <figcaption>Our Army Drive store, drawn from a photo</figcaption>
           </figure>
           <ul>
             {STORES.map((s) => (

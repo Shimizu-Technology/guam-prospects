@@ -136,6 +136,76 @@ const patch = (rx: number, ry: number, cy0: number, seed: number, m = 0.05): Pt[
   return [Math.sign(x) * Math.abs(x) ** 0.55 * rx * w, cy0 + Math.sign(y) * Math.abs(y) ** 0.55 * ry * w];
 });
 
+/* ---------- The same face, shared out among its cubes ---------- */
+/** What a cube keeps of the slice's face: each part's outline, with 0 to 1 across the cube and 0 to 1 up it. */
+export interface Skin { layers: (Pt[] | null)[]; holes: Pt[][]; pits: Pt[][]; edge: boolean }
+const LAYERS = [RIM, WARM, CREAM];
+/** The part of a shape inside a cell. The cell has four straight sides. */
+function within(shape: Pt[], box: Pt[]): Pt[] {
+  let out = shape;
+  for (let i = 0; i < 4 && out.length; i++) {
+    const [ax, ay] = box[i]!, [bx, by] = box[(i + 1) % 4]!;
+    const side = ([x, y]: Pt) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    const was = out;
+    out = [];
+    was.forEach((p, j) => {
+      const q = was[(j + 1) % was.length]!, a = side(p), b = side(q);
+      if (a >= 0) out.push(p);
+      if (a >= 0 !== b >= 0) out.push([mix(p[0], q[0], a / (a - b)), mix(p[1], q[1], a / (a - b))]);
+    });
+  }
+  return out;
+}
+/** Where a point is in a cell, found by stepping closer. */
+function inCell([x, y]: Pt, [a, b, d, e]: [Pt, Pt, Pt, Pt]): Pt {
+  let u = 0.5, w = 0.5;
+  for (let i = 0; i < 6; i++) {
+    const at = (k: 0 | 1) => mix(mix(a[k], b[k], u), mix(e[k], d[k], u), w);
+    const du = (k: 0 | 1) => mix(b[k] - a[k], d[k] - e[k], w), dw = (k: 0 | 1) => mix(e[k], d[k], u) - mix(a[k], b[k], u);
+    const ex = x - at(0), ey = y - at(1), det = du(0) * dw(1) - du(1) * dw(0) || 1;
+    u += (ex * dw(1) - ey * dw(0)) / det;
+    w += (ey * du(0) - ex * du(1)) / det;
+  }
+  return [u, w];
+}
+const skins = new Map<number, Skin>();
+export function skinOf(cut: number, gx: number, gy: number): Skin {
+  const key = (cut * GRID + gx) * GRID + gy, had = skins.get(key);
+  if (had) return had;
+  const box: [Pt, Pt, Pt, Pt] = [CELLS[gx]![gy]!, CELLS[gx + 1]![gy]!, CELLS[gx + 1]![gy + 1]!, CELLS[gx]![gy + 1]!];
+  const part = (shape: Pt[]) => { const p = within(shape, box); return p.length > 2 ? p.map((q) => inCell(q, box)) : null; };
+  const oval = (h: Hole, g: number, d: number): Pt[] => Array.from({ length: 7 }, (_, i) => {
+    const t = (i / 7) * Math.PI * 2, ex = Math.cos(t) * h.a * g, ey = Math.sin(t) * h.b * g;
+    return [h.x + ex * Math.cos(h.r) - ey * Math.sin(h.r) + d * 0.8, h.y + ex * Math.sin(h.r) + ey * Math.cos(h.r) + d];
+  });
+  const some = (list: (Pt[] | null)[]) => list.filter((q): q is Pt[] => q !== null);
+  const edge = gx === 0 || gy === 0 || gx === GRID - 1 || gy === GRID - 1;
+  // Only the holes near this cell can reach into it.
+  const near = HOLES[cut]!.filter((h) => { const [u, w] = inCell([h.x, h.y], box); return Math.abs(u - 0.5) < 0.72 && Math.abs(w - 0.5) < 0.72; });
+  const skin: Skin = {
+    edge,
+    // Away from the crust it's cream all over.
+    layers: [...(edge ? LAYERS.map(part) : [null, null, null]), part(patch(0.32, 0.36, 0.54, cut * 1.7, 0.06))],
+    holes: some(near.map((h) => part(oval(h, 1, 0)))),
+    pits: some(near.filter((h) => h.a > 0.014).map((h) => part(oval(h, 0.66, h.a * 0.2)))),
+  };
+  skins.set(key, skin);
+  return skin;
+}
+/** Works out the next slice's worth, so the first cut into cubes doesn't have to do them all at once. */
+let next = 0;
+export function getSkinsReady() {
+  if (next > PIECES) return;
+  for (let i = 0; i < GRID * GRID; i++) skinOf(next, Math.floor(i / GRID), i % GRID);
+  next++;
+}
+/** The colors of a cut face, from the edge in: crust, rim, warm, cream, middle, holes, and the deep of the holes. In shade, in half light and in the light. */
+export const CUT = [
+  ["#8f4a1b", "#b97c3a", "#c99a5a", "#d9ae6c", "#e0ba7c", "#c4934f", "#a8743a"],
+  ["#b46427", "#d99a4b", "#e6bf80", "#f3d9a8", "#f6dfb3", "#d9ae6c", "#bd8443"],
+  ["#b46427", "#d99a4b", "#f2d29a", "#fbe9c4", "#fdf0d3", "#e9c488", "#cf9c58"],
+];
+
 function face(c: Ctx, v: View, at: Place, a: number, cut: number, crusty: boolean, lit: number, grid: number, r = 1) {
   const map = (o: Pt[]) => o.map(([x, y]) => project(v, at(a, x * r, y * r)));
   if (crusty) {

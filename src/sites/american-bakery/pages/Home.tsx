@@ -43,7 +43,7 @@ function Opening() {
             <i aria-hidden="true" />
           </h1>
           <p>
-            Guam restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale</Link>.
+            Guam restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale.</Link>
           </p>
         </div>
         <LoafStage stop={stop} onStop={setStop} label={`A drawing of ${cut.art}, on a blue counter.`} />
@@ -124,17 +124,6 @@ export function HomePage() {
             <Link to="/american-bakery/bread?show=rolls">See all ten rolls</Link>
           </div>
         </div>
-        {/* A little deeper in the middle tones. White stays white. */}
-        <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
-          <filter id="ab-mid" colorInterpolationFilters="sRGB">
-            <feComponentTransfer>
-              <feFuncR type="gamma" exponent="1.3" />
-              <feFuncG type="gamma" exponent="1.3" />
-              <feFuncB type="gamma" exponent="1.3" />
-            </feComponentTransfer>
-            <feColorMatrix type="saturate" values="0.9" />
-          </filter>
-        </svg>
         <Shelf
           items={[
             { image: "pan-de-sal", bread: bread("Pan de Sal") },

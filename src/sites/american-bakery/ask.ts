@@ -9,6 +9,8 @@ export interface Ask {
   suggest?: string;
   /** The question is what they typed, so Remove never takes it out, even when it matches ours. */
   typed?: boolean;
+  /** The bread they tapped. */
+  bread?: Bread;
 }
 
 export const AskContext = createContext<(ask: Ask) => void>(() => undefined);
@@ -31,6 +33,7 @@ export const askAbout = (b: Bread, typed?: string, closest = false): Ask => {
     question: typed ?? plain,
     suggest: plain,
     typed: !!typed,
+    bread: b,
   };
 };
 

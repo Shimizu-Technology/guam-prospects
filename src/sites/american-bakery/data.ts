@@ -181,3 +181,6 @@ export const CUTS: Cut[] = [
     art: "the same loaf as bread crumbs, in a clear bag with a red and a blue stripe",
   },
 ];
+
+/** The pack as it's shown: "4 to a pack" stays on one line. */
+export const packLine = (b: Bread) => b.pack.replace(/\d+ to a pack/, (size) => size.replaceAll(" ", "\u00a0"));

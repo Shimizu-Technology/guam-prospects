@@ -1,5 +1,5 @@
 /** The same slices cut across into croutons, on their way from the loaf to the bag. */
-import { CELLS, GRID, PIECES, placer, pose, THIN, thickOf } from "./slices";
+import { CELLS, CRUST, CUT, GRID, PIECES, placer, pose, skinOf, THIN, thickOf } from "./slices";
 import { clamp, crossed, depth, dot, ease, EYE, facing, LIGHT, mix, poly, project, rnd, span, sub, type Pt, type P3, type View, type Ctx } from "./solid";
 
 /* The bag, seen from the front: x across, y up, from the middle of its foot. */
@@ -72,6 +72,48 @@ export function cube(i: number, gx: number, gy: number, p: number): Cube {
   });
   return { at: pts, crust: [i === THIN, i === 0, gy === GRID - 1, gy === 0, gx === GRID - 1, gx === 0], toast: ease(t * 1.3), d: depth(mid), inside: rest.inside, done: e, id, c: mid };
 }
+/** Until it's toasted, a cube has the crust and the crumb of the slice it was cut from. */
+function asSliced(c: Ctx, v: View, q: Cube, f: number, pts: Pt[], k: number) {
+  const slice = Math.floor(q.id / (GRID * GRID)), gx = Math.floor(q.id / GRID) % GRID, gy = q.id % GRID;
+  // Before the cubes part, nobody sees the sides the knife made.
+  if (f > 1 && !q.crust[f] && q.done === 0) return;
+  // Across the face, then up it. The back of the slice is listed the other way round.
+  const [a, b, d, e] = (f === 1 ? [pts[0]!, pts[3]!, pts[2]!, pts[1]!] : pts) as [Pt, Pt, Pt, Pt];
+  const at = ([x, y]: Pt): Pt => [mix(mix(a[0], b[0], x), mix(e[0], d[0], x), y), mix(mix(a[1], b[1], x), mix(e[1], d[1], x), y)];
+  c.save();
+  c.globalAlpha = Math.min(1, (0.7 - q.toast) * 2);
+  if (q.crust[f]) {
+    for (let i = 0; i < 2; i++) {
+      const x = 0.12 + rnd(q.id * 23 + f * 5 + i) * 0.7, y = 0.15 + rnd(q.id * 29 + f * 3 + i) * 0.7, l = 0.05 + rnd(q.id + i * 3) * 0.08;
+      poly(c, [[x - l, y], [x, y + l * 0.7], [x + l, y + l * 0.1], [x, y - l * 0.6]].map((z) => at(z as Pt)), CRUST[k === 2 ? 4 - i : 1 + k + i]!);
+    }
+  } else {
+    const cut = f > 1, skin = cut ? skinOf((slice + f + gx) % PIECES, 1 + (gx % 2), 1 + (gy % 2)) : skinOf(f ? slice : slice + 1, gx, gy);
+    const [crust, ...tones] = CUT[k]!;
+    if (skin.edge) poly(c, pts, crust!);
+    if (!cut) skin.layers.forEach((shape, i) => shape && poly(c, shape.map(at), tones[i]!, skin.edge ? 0 : 0.6));
+    [skin.holes, q.toast < 0.2 && !cut ? skin.pits : []].forEach((list, i) => {
+      if (!list.length) return;
+      c.beginPath();
+      for (const hole of list) {
+        hole.forEach((z, j) => (j ? c.lineTo(...at(z)) : c.moveTo(...at(z))));
+        c.closePath();
+      }
+      c.fillStyle = tones[4 + i]!;
+      c.fill();
+    });
+    // The line the knife left.
+    if (!cut && q.toast < 0.3) {
+      c.beginPath();
+      pts.forEach((z, i) => (i ? c.lineTo(...z) : c.moveTo(...z)));
+      c.closePath();
+      c.strokeStyle = "#a95a23";
+      c.lineWidth = Math.max(0.6, v.k * 0.005);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
 export function drawCube(c: Ctx, v: View, q: Cube) {
   BOX.forEach(([ix], f) => {
     const [A, B, C] = [q.at[ix[0]!]!, q.at[ix[1]!]!, q.at[ix[2]!]!];
@@ -92,8 +134,9 @@ export function drawCube(c: Ctx, v: View, q: Cube) {
       const two = [dip(0.32, 0), dip(0.7, 5)];
       return [pts[n]!, ...(a < b ? two : two.reverse())];
     });
-    const base = q.crust[f] ? CRUSTY[k]! : hex(CREAMY[k]!, CRUMBY[k]!, q.toast);
+    const base = q.crust[f] ? hex(CRUST[li > 0.8 ? 4 : li > 0.52 ? 3 : li > 0.16 ? 2 : li > -0.12 || q.id % GRID === 0 ? 1 : 0]!, CRUSTY[k]!, q.toast) : hex(CREAMY[k]!, CRUMBY[k]!, q.toast);
     poly(c, edge, base, v.k * 0.022 * q.toast + 0.6);
+    if (q.toast < 0.7) asSliced(c, v, q, f, pts, li > 0.55 ? 2 : k);
     if (q.toast > 0.2 && !q.crust[f]) {
       const m: Pt = [pts.reduce((a, b) => a + b[0], 0) / 4, pts.reduce((a, b) => a + b[1], 0) / 4];
       c.globalAlpha = q.toast;

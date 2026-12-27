@@ -3,6 +3,7 @@ import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { AskContext, type Ask } from "./ask";
 import { BUSINESS, STORES } from "./data";
 import { BreadPage } from "./pages/Bread";
@@ -10,10 +11,15 @@ import { HomePage } from "./pages/Home";
 import { KitchensPage } from "./pages/Kitchens";
 import { MissingPage } from "./pages/Missing";
 import { reopener } from "./reopen";
+import { StillAsking } from "./StillAsking";
 import { StoresPage } from "./pages/Stores";
 import { Stripes } from "./Stripes";
 import site from "./site.json";
 import "./theme.css";
+
+/** A slice from the loaf, for the browser's tab. */
+const SLICE = "M8 29.5Q4.5 29.5 4.5 26V15.5Q1.5 13.5 1.5 9.5C1.5 4 7 2 16 2S30.5 4 30.5 9.5Q30.5 13.5 27.5 15.5V26Q27.5 29.5 24 29.5Z";
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="${SLICE}" fill="#b46427"/><path d="${SLICE}" fill="#fbe9c4" transform="translate(3.7 3.7) scale(.769)"/></svg>`;
 
 const NAV = [
   { to: "/american-bakery/bread", label: "Our bread" },
@@ -144,6 +150,7 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 export default function AmericanBakerySite() {
+  useSiteIcon(ICON);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [reopen] = useState(reopener);
   const close = useCallback(() => {
@@ -204,8 +211,10 @@ export default function AmericanBakerySite() {
         <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
       </Routes>
       {ask && (
-        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onSubmitCapture={reopen.onPreview} onClickCapture={(e) => (reopen.onTap(e), pickUp(e, true))} onInputCapture={() => (untouched.current = false)}>
-          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={close} />
+        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onClickCapture={(e) => (reopen.onTap(e), pickUp(e, true))} onInputCapture={() => (untouched.current = false)}>
+          <StillAsking key={JSON.stringify([ask.title, ask.about, ask.question])} ask={ask} onPreview={reopen.onPreview}>
+            <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={close} />
+          </StillAsking>
         </div>
       )}
     </AskContext.Provider>

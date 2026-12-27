@@ -1,7 +1,7 @@
 /** The whole story in one drawing. `p` runs 0 to 4: whole, thick slices, sandwich slices, croutons, crumbs. Nothing is swapped on the way. */
 import { bagBack, bagFront, bagPath, fill, mound } from "./bag";
 import { cube, drawCube, type Cube } from "./cubes";
-import { GRID, OUT, PIECES, piece, placer, pose, T, thickOf, tight } from "./slices";
+import { getSkinsReady, GRID, OUT, PIECES, piece, placer, pose, T, thickOf, tight } from "./slices";
 import { mix, project, shadow, span, type Ctx, type P3, type View } from "./solid";
 
 export const LAST = 4;
@@ -32,6 +32,7 @@ export function draw(c: Ctx, v: View, p: number, shade: string, { loose = true, 
     const runs = standing(p), grid = span(p, 2, 2.28);
     onFloor(() => runs.forEach((r) => shadow(c, v, corners(r, p), shade)));
     for (const [i, j] of runs) piece(c, v, i, j, p, grid);
+    getSkinsReady();
     return;
   }
   const on = span(p, 2.42, 2.62), open = 1 - span(p, 2.86, 2.99), crumble = span(p, 3.05, 3.8);
