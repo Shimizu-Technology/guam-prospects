@@ -59,9 +59,12 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "hi sales, we need", "attn sales desk: 3 cs", "to whom it may concern"
+  /\b(?:hi|hey|hello|dear|attn|attention|good (?:morning|afternoon|evening|day)|hafa adai|gm|to(?= sales (?:team|desk|dept|department|office)))[ ,:]* (?:the )?(?:sales|orders?|ordering|wholesale|purchasing|customer service)(?: (?:team|desk|dept|department|office|rep|staff|folks|people|guys))?(?=[ ,.;:!]|$)|\bto whom (?:it|this) may concern\b/g,
   // "coke postmix", "2 cs X nlt Friday" (no later than).
   // "we had 2 cs last week, same again", "it's been great", "been using it for years"
   /\b(?:had (?=\d+ (?:cs|cases?|bags?|box(?:es)?|lbs?|packs?|cans?|tubs?|dozen|dz)\b)|(?:has|have|its|theyve|weve|hes|shes|ive) been (?:great|good|excellent|awesome|perfect|popular|selling (?:great|well|fast|good|like crazy))\b(?! (?:without|until|till|but))|(?:have |ive |weve |theyve |has )?been (?:using|buying|ordering|getting|carrying|selling|serving) (?=.{2,40} (?:for (?:years|months|ages|a while|a long time|\d+)|since)\b))/g,
+  /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b/g,
   // "nothing but Pepsi" is only Pepsi. "12OZ CN 24/CS"
   /\bnothing but\b|\bcn(?= ?(?:\d|[,.;]|$))/g,
   /\b(?:load(?:ing)? (?:me|us) up (?:on|with)|(?:drop|dropping) off (?=(?:\S+ ){1,5}(?:at|by|to) (?:the|our|my) (?:dock|gate|door|back|kitchen|loading|side|store|shop|restaurant|office|warehouse|hotel|school|port|pier|house)\b)|(?:has|have|did|if) (?=.{2,40}\blanded\b)|(?<=\b(?:has|have|did|if) .{2,40})landed(?= ?(?:yet|already|today|this week|[?.!,]|$)))/g,
