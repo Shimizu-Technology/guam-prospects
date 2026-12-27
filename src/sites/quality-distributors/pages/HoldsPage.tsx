@@ -250,7 +250,7 @@ export function HoldsPage() {
     <div className="qd-find" data-searching={words ? "" : undefined}>
       <div className="qd-wrap qd-find-head">
         <h1 className="qd-h1">Find an item</h1>
-        <p>We’ve supplied all this food before. <span className="qd-touch">Tap</span><span className="qd-mouse">Click</span> one and ask if it’s in this week.</p>
+        <p>We’ve supplied all this food before. <span className="qd-touch">Tap</span><span className="qd-mouse">Click</span> one to ask about it.</p>
       </div>
 
       <div className="qd-tools" role="search" ref={bar}>
@@ -302,7 +302,7 @@ export function HoldsPage() {
         </div>
       </div>
       <p className="qd-wrap qd-from">
-        Food from our 2007 to 2014 military orders, grouped for browsing
+        Food from our 2007 to 2014 military orders, grouped for browsing. Ask what’s in this week.
       </p>
 
       <p className="sr-only" role="status">

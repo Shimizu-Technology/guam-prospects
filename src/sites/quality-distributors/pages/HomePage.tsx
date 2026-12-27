@@ -24,12 +24,12 @@ export function HomePage() {
               Restaurants, hotels and shops have bought from us
             </h2>
             <p>
-              <strong>By 2011, our 23rd year on Guam,</strong> we were one of the largest food wholesalers on Guam and Saipan. Our customers
-              then were island restaurants, hotels, shops, supermarkets and other wholesalers.
+              <strong>Today the USDA lists us here in Harmon.</strong> Our address has been on its list for imported products since October 2017,
+              and for export certification since August 2018.
             </p>
             <p>
-              Today the USDA lists us here in Harmon. Our address has been on its list for imported products since October 2017, and for export
-              certification since August 2018.
+              By 2011, our 23rd year on Guam, we were one of the largest food wholesalers on Guam and Saipan. Island restaurants, hotels, shops,
+              supermarkets and other wholesalers bought from us.
             </p>
             <Link to={`${BASE}/holds`} className="qd-btn">
               Find an item

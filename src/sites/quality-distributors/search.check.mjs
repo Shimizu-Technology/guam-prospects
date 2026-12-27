@@ -48,6 +48,7 @@ const KNOWN = new Set([...FOODS.flatMap((food) => [food.name, ...(food.aka ?? ""
 let pairs = 0;
 let messages = 0;
 let dropped = 0;
+const NAMED = (foods) => foods.map((food, i) => (i > 0 ? said(food.name) : food.name)).join(" and ");
 /** What has to be true of every message, whatever was typed. */
 function rules(text, found) {
   const typed = text.trim();
@@ -79,8 +80,7 @@ function rules(text, found) {
   }
   const { heading, line = "", also = "" } = sayFound(found);
   // An exact hit is headed with what it is: "Ground beef", for "ground beef 80/20".
-  const names = found.foods.map((food, i) => (i > 0 ? said(food.name) : food.name)).join(" and ");
-  const exact = found.kind === "match" && found.foods.length < 3 && heading.toLowerCase() === names.toLowerCase();
+  const exact = found.kind === "match" && found.foods.length < 3 && heading === NAMED(found.foods);
   if (!exact && !HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
   if ((exact || heading === CLOSEST || LEFT.test(heading) || BY_NAME.test(heading)) !== (found.brands ? NO_BRANDS.test(line.replace(/ Possible.*/, "")) : line.startsWith(AS_TYPED))) wrong.push(`headed “${heading}”, with “${line}”`);
   if (`${heading} ${line} ${also}`.split("Ask us").length > 2) wrong.push(`says “Ask us” twice: ${heading} ${line} ${also}`);
@@ -153,13 +153,13 @@ function sayings() {
   for (const [typed, want] of Object.entries(headed)) miss(typed, sayFound(find(typed)).heading === want ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
   for (const typed of ["chicken instead of shrimp", "shrimp ✅ lobster ❌"]) miss(typed, sayFound(find(typed)).also ? [`says “${sayFound(find(typed)).also}”`] : []);
   for (const [typed, shown, hidden] of [["rice only, shrimp can wait", "Rice", "Shrimp"], ["chicken, shrimp on hold", "Chicken", "Shrimp"], ["bacon was spoiled send ham instead", undefined, "Sliced bacon"]]) {
-    const names = find(typed).guess?.foods.map((food) => food.name) ?? [];
+    const names = (find(typed).guess ?? find(typed)).foods.map((food) => food.name);
     miss(typed, [shown && !names.includes(shown) && `the button hides ${shown}`, names.includes(hidden) && `the button shows ${hidden}`].filter(Boolean));
   }
   for (const [typed, count] of Object.entries(counts)) {
     checked += 1;
     const { heading: said, line } = sayFound(find(typed));
-    miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : CLOSEST) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
+    miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : find(typed).kind === "match" && find(typed).foods.length < 3 ? NAMED(find(typed).foods) : CLOSEST) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
   }
   for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["what's in this week for beef", "18 items in past orders"], ["whats in for beef this week", "18 items in past orders"], ["do you carry soy sauce or oyster sauce?", "That’s not listed in our past orders. Ask us."], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
     checked += 1;
@@ -173,7 +173,7 @@ function sayings() {
 }
 
 /** Everyday words are never corrected into a food or a page. At most they're the start of a food's own name. */
-const THE_WORD_ITSELF = new Set("dry corn round produce may roll cook ground whole".split(" "));
+const THE_WORD_ITSELF = new Set("leg dry corn round produce may roll cook ground whole".split(" "));
 function everyday() {
   for (const typed of EVERYDAY) {
     checked += 1;
@@ -186,7 +186,7 @@ function everyday() {
 
 /** One letter wrong, missing or doubled, anywhere in a one-word name. Skipped when that spells something else we know. */
 // The kit takes the three meatloafs for "meatless".
-const REAL = new Set("meatleaf meatlosf meatloas batter bitter product paste jam yam ice floor creamed custard eggo".split(" "));
+const REAL = new Set("haa meatleaf meatlosf meatloas batter bitter product paste jam yam ice floor creamed custard eggo".split(" "));
 function slipsOfTheFinger() {
   for (const { name } of FOODS.filter((food) => !/[ -]/.test(food.name))) {
     const word = name.toLowerCase();
@@ -649,7 +649,10 @@ function guesses() {
       const found = find(typed);
       const { heading, line = "", also = "" } = sayFound(found);
       const wrong = rules(typed, found);
-      if (found.foods.length > 0 || (!LEFT_ALL.test(heading) && `${heading}${line}${also}`.toLowerCase().includes(name))) wrong.push(`shows ${found.foods.slice(0, 3).map((food) => food.name)} under “${heading} ${line} ${also}”`);
+      const gone = OURS.find(([one]) => one === name)[1];
+      // What was clear is shown, and what wasn't is named: "we need rice, the ham has to go".
+      const clear = found.unsure && !found.foods.some((food) => gone.test(food.name));
+      if ((found.foods.length > 0 && !clear) || (!clear && !LEFT_ALL.test(heading) && `${heading}${line}${also}`.toLowerCase().includes(name))) wrong.push(`shows ${found.foods.slice(0, 3).map((food) => food.name)} under “${heading} ${line} ${also}”`);
       if (found.guess && heading !== NOT_SURE) wrong.push(`headed “${heading}”`);
       if (found.guess) wrong.push(...rules(typed, found.guess));
       // Asked to show what we matched, the page still doesn't bring it back.

@@ -114,6 +114,8 @@ export const HINTS: readonly Hint[] = [
     ask: "pig, whole pig, suckling pig, lechon, pork shoulder, pork butt, boston butt, pulled pork, pork leg, carnitas, kalua pork, pork cutlet, tonkatsu, pork tenderloin, pork steak, pork hock, pork feet, char siu, ham hock, roast pork",
     foods: "pork-loin pork-spareribs diced-pork pork-chops",
   },
+  { ask: "imitation crab, crab stick, imitation crab stick, surimi, kani, kanikama", hold: "frozen" },
+  { ask: "country style rib, country rib", foods: "pork-spareribs pork-loin beef-short-ribs" },
   { ask: "baby back rib, back rib, rib rack, rack of rib, st louis rib", foods: "pork-spareribs" },
   { ask: "hot dog, hotdog, corn dog, frankfurter, frank, wiener, bratwurst, longanisa, longaniza, chorizo, portuguese sausage, chamorro sausage, italian sausage, link sausage, sausage link, breakfast sausage, sausage patty, kielbasa, pepperoni", foods: "pork-sausage" },
   { ask: "deli meat, cold cut, sandwich meat, lunch meat, lunchmeat, bologna, salami, pastrami, prosciutto, mortadella", foods: "ham turkey-breast" },
@@ -339,7 +341,7 @@ export const GREETING =
 /** And how they sign off. "No thanks" is an answer. */
 export const THANKS = /(?<=\S)(?<!\bno)[\s,.!–—-]+(?<!\bno[\s,]+)(?:(?:and )?(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|tnk[sx]|ty|salamat)(?: (?:so|very|much|po|again|in advance|a lot))*[\s,.!]*)+(\??)\s*$/i;
 /** The same said first: "please no wings", "tnx, no shrimp". */
-export const POLITE_FIRST = /^\W*(?:(?:please|pls|plz|kindly|thanks|thank (?:you|u)|thx|tnx|ty|salamat)(?: (?:so much|very much|po))?(?![\w'’])[\s,!.–—-]*)+(?=[a-z\d])/i;
+export const POLITE_FIRST = /^\W*(?:(?:please|pls|plz|kindly|thanks|thank (?:you|u)|thx|tnx|ty|salamat)(?: (?:so much|very much|po))?(?![\w'’])[\s,!.–—-]*)+(?=[a-z\d#])/i;
 export const ENDING = / (?:please|pls|po|thanks|thank you|ty|this week|right now|now|in stock|on hand|in the (?:freezer|warehouse|store)|available|on island|(?:on|in) guam|price|prices|pricing|cost|for sale|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|there|ba|kayo|cost)$/;
 export const ENDS_ASKING = / (?:in stock|on hand|available|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|this week|in this week|on island)(?: (?:right now|now|today|please|this week|currently))*$/;
 /** Who, when and how often. Left out of the match, never out of the message. */
@@ -500,6 +502,7 @@ export const OF_ANY: readonly [RegExp, RegExp][] = [
   [/^(?:patt|burger|meat ?ball|meat ?loaf|nugget|slider)/, /patties|ground|meatloaf|nuggets|sausage/i],
   [/^rib/, /rib(?!eye)/i],
   [/^wing/, /wings/i],
+  [/^(?:leg|drum|thigh|quarter|breast)/, /chicken|turkey|crab/i],
   [/^(?:chop|steak|cutlet)/, /chops|steak|ribeye|swiss/i],
 ];
 /** What to show when nothing else of that animal came up. */

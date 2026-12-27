@@ -102,7 +102,7 @@ export interface Good extends Food {
 export const GOODS: readonly Good[] = [
   { id: "beef-rib", name: "Beef rib", hold: "frozen", group: "Beef", aka: "rib", w: 160, h: 250, x: 34, y: 34, s: 0.8, on: "dark" },
   { id: "beef-loin", name: "Beef loin", hold: "frozen", group: "Beef", aka: "loin", w: 130, h: 250, x: 217, y: 34, s: 0.78, on: "dark" },
-  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef", aka: "ribeye, ribeye roll, beef ribeye roll, ribeye steak, beef ribeye steak, steak, beef steak", says: "boneless frozen", w: 170, h: 160, x: 314, y: 39, s: 0.92, on: "dark" },
+  { id: "beef-ribeye", name: "Beef ribeye", hold: "frozen", group: "Beef", aka: "ribeye, ribeye roll, beef ribeye roll, ribeye steak, beef ribeye steak, steak, beef steak", says: "boneless frozen", w: 170, h: 160, x: 322, y: 39, s: 0.92, on: "dark" },
   { id: "beef-top-round", name: "Beef top round", hold: "frozen", group: "Beef", aka: "top round, round, beef round", says: "boneless cap off cooked frozen", w: 170, h: 270, x: 488, y: 30, s: 0.73, on: "dark" },
   { id: "bacon", name: "Sliced bacon", hold: "frozen", group: "Pork", aka: "bacon", says: "frozen", w: 230, h: 120, x: 26, y: 286, s: 1 },
   { id: "shrimp", name: "Shrimp", hold: "frozen", group: "Seafood", aka: "prawn, uhang, hipon, sugpo, shellfish", says: "whole raw peeled deveined frozen", w: 220, h: 160, x: 318, y: 271.6, s: 0.84 },

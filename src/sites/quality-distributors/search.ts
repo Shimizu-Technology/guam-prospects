@@ -592,8 +592,8 @@ export function find(query: string): Found {
   return all.length <= found.foods.length ? found : all.length < 7 ? { ...found, foods: all } : { ...found, all };
 }
 
-const animalOf = (food: Food) => /chicken|turkey/i.exec(food.name)?.[0].toLowerCase() ?? (food.group === "Beef" || food.id === "corned-beef" ? "beef" : food.group === "Pork" || food.id === "ham" ? "pork" : undefined);
-const A_THING = "(burger patt(?:y|ies)|bacon|ham|sausages?(?: links?)?|hot ?dogs?|franks?(?:furters?)?|wieners?|links?|jerky|patt(?:y|ies)|burgers?|sliders?|meat ?balls?|meat ?loaf|nuggets?|ribs?|wings?|chops?|steaks?|cutlets?)\\b";
+const animalOf = (food: Food) => /chicken|turkey|crab/i.exec(food.name)?.[0].toLowerCase() ?? (food.group === "Beef" || food.id === "corned-beef" ? "beef" : food.group === "Pork" || food.id === "ham" ? "pork" : undefined);
+const A_THING = "(burger patt(?:y|ies)|bacon|ham|sausages?(?: links?)?|hot ?dogs?|franks?(?:furters?)?|wieners?|links?|jerky|patt(?:y|ies)|burgers?|sliders?|meat ?balls?|meat ?loaf|nuggets?|ribs?|wings?|chops?|steaks?|cutlets?|legs?|drumsticks?|thighs?|quarters?|breasts?)\\b";
 const HOW_MADE = "(?:(?:smoked|breakfast|link|italian|polish|cooked|frozen|spicy|raw|lean|thick|cut|baby|back|spare|short|all|100%|pure|burger|hamburger|corn) )*";
 const OF_ONE = [
   new RegExp(`(?<!\\b(?:corned|no|not|or|and|without) )\\b((?:${ANIMALS})(?:(?: ?[,/&] ?| or | and | )(?:${ANIMALS}))*) (?:base )?${HOW_MADE}${A_THING}`, "g"),
@@ -615,7 +615,8 @@ function sameAnimal(found: Found): Found {
   const other = (food: Food) => pairs.some(({ from, same }) => same.test(food.name) && !from.includes(animalOf(food) ?? from[0]!));
   if (!found.foods.some(other)) return found;
   const alone = /[a-z]{3}/.test(rest) ? reading(rest).foods : [];
-  const mixed = (food: Food) => other(food) && !alone.includes(food);
+  const asked = (food: Food) => pairs.some(({ from, same }) => same.test(food.name) && from.includes(animalOf(food) ?? ""));
+  const mixed = (food: Food) => other(food) && !asked(food) && !alone.includes(food);
   const foods = found.foods.filter((food) => !mixed(food));
   if (foods.length === found.foods.length) return found;
   const instead = foods.length > 0 ? foods : pairs.flatMap(({ from }) => from.flatMap((one) => (FROM_ANIMAL[one] ?? "").split(" "))).flatMap((id) => FOODS.filter((food) => food.id === id));
@@ -707,6 +708,11 @@ function putStraight(text: string): string {
     .replace(new RegExp(`\\b(?:please|pls|plz|kindly)\\s+(?=(?:${SAYS_NO}|leave|don['’]?t|do not|hold|cut|drop|cancel|scratch|take|keep|86|never|avoid)\\b)`, "gi"), "")
     .replace(new RegExp(`\\b(${SAYS_NO}|don['’]?t send|do not send)\\s+(?:please|pls|plz)\\s+`, "gi"), "$1 ")
     .replace(new RegExp(`(\\b${SAYS_NO}\\b[^.;,!?\\n]*?),?\\s+${POLITE}(?=\\s*[,;.\\n])`, "gi"), "$1")
+    .replace(/\benough (?:with|of) (?:the |that )?(?=[a-z])/gi, "no ")
+    // "Magkano po ang isang sakong bigas"
+    .replace(/\b(?:magkano|pa-?quote)\b(?: (?:po|naman|ba|ang|ng))*/gi, "how much")
+    .replace(/\bisang (sako|kahon|kaso)(?:ng)?\b/gi, (_, pack: string) => `1 ${pack === "sako" ? "sack" : pack === "kahon" ? "box" : "case"}`)
+    .replace(/\bmaybe (?:some |a few )?(?=[a-z])/gi, "")
     // "Eggs x 2 trays"
     .replace(/(?<=[a-z])\s+x\s?(?=\d+ ?(?:trays?|flats?|cs|cases?|box(?:es)?|bags?|sacks?|cartons?|packs?|tubs?|pails?|dozen)\b)/gi, " ")
     .replace(/(?<=[a-z])\s+(\d+)\s?x\s(?=(?:trays?|flats?|cases?|box(?:es)?|bags?|sacks?|cartons?)\b)/gi, " $1 ")
@@ -764,7 +770,8 @@ function plainOf(raw: string): string {
   const text = /[\p{L}\d]/u.test(hello) ? hello.replace(GREETING, "") : raw;
   const last = /[.;!?\n](?!\d)\s*[^.;!?\n]*$/.exec(text.replace(/[\s.!?]+$/, ""));
   if (last && /\S/.test(text.slice(0, last.index)) && saysNo(text.slice(0, last.index)) && mentioned(coreOf(last[0]).asked, true).length > 0) return text;
-  const short = text.replace(THANKS, "$1");
+  // "Milk and cookies no, thanks" is still a no to both.
+  const short = text.replace(new RegExp(`(?<=[a-z] )(no|nope),?\\s+${POLITE}[\\s.!]*$`, "i"), "$1").replace(THANKS, "$1");
   return /[\p{L}\d]/u.test(short) ? short : raw;
 }
 

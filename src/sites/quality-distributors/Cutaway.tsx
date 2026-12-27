@@ -127,9 +127,10 @@ const Swipe = () => (
   </span>
 );
 
-const Source = () => (
+const Source = ({ next = false }) => (
   <span className="qd-from-line">
     Food from our 2007 to 2014 military orders<span className="qd-long">, grouped for browsing</span>
+    {next && ". Ask what’s in this week."}
   </span>
 );
 /** What a finger does, or a mouse. */
@@ -231,6 +232,8 @@ export function Cutaway() {
     (good: Good, how?: Trip) => {
       const el = view.current;
       if (!el) return;
+      // The first food is beside the bow, so it's seen from the very start.
+      if (good === GOODS[0]) return travel(0, how);
       const wide = el.clientWidth;
       const [center, half] = [centerOf(good) * unitOf(el), (good.w * good.s * unitOf(el)) / 2];
       const [left, right] = nameOf(el, good.id);
@@ -574,9 +577,9 @@ export function Cutaway() {
             ) : (
               <>
                 <span className="qd-do">
-                  <Swipe /> <Tap /> an item to ask if it’s in this week.
+                  <Swipe /> <Tap /> an item to ask about it.
                 </span>{" "}
-                <Source />
+                <Source next />
               </>
             )}
           </p>

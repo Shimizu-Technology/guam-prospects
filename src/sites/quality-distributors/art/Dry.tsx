@@ -38,8 +38,8 @@ export function Pasta() {
         <Shape d="M24 118H70C74 118 74 144 70 144H24C20 144 20 118 24 118Z" f={RED} w={2.6} />
         <Fill d="M54 118H70C74 118 74 144 70 144H50Z" f={HALF} />
       </g>
-      {tube(90, 248, 6)}
-      {tube(132, 252, -14)}
+      {tube(90, 238, 4)}
+      {tube(132, 241, -10)}
     </>
   );
 }
@@ -246,8 +246,8 @@ export function Candy() {
       <Shape d="M20 28C20 18 140 18 140 28V50C140 60 20 60 20 50Z" f={RED} w={3} />
       <Fill d={turn(80, 58, 32, 52, 5, -1.3, 1.45, 22, 1.4)} f={DEEP} />
       <Line d="M20 29C20 38 140 38 140 29" s={BLUSH} w={2} />
-      {wrapped(196, 226, -8, WHITE)}
-      {wrapped(156, 240, 12, RED)}
+      {wrapped(196, 218, -8, WHITE)}
+      {wrapped(156, 230, 5, RED)}
     </>
   );
 }
