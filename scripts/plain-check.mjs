@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "Unwanted: 2 cs X", "Overstock: 2 cs X", "Damaged: 2 X", "Received: 3 cs X", "Overstocked - need 2 cs X picked up",
   "2 cs taco -X", "taco - No X", "no X -Joe", "taco -Skip X from Friday",
   "yall mind leaving out the X",
   "yall mind skipping X, rice please",
