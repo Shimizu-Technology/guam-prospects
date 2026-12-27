@@ -72,6 +72,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "3 plt X", "2cs milk / 4cs X orig / 1cs rice", "2 skids X", "4 sks X", "2 cse X reg",
   "do you have X in stock? need 2 cs", "we have a freezer, need X", "i have a party friday, need X", "I have an order for X, need it Friday", "we got 3 cs X last week, need more",
   "no price on the X, how much?", "isn't there a X",
   "Tried calling but no answer, need 5 cs X asap", "i was wondering if you carry X", "depends on the price but 2 cs X", "2 cs X or what ever you have", "need 3 cs of X, had it at a party last week", "2 kaso ng X",

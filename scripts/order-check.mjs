@@ -2,6 +2,8 @@
 import { splitOrder } from "../src/kit/order.ts";
 
 const CASES = {
+  "2 plt taro 3 cs pita": ["2 plt taro", "3 cs pita"],
+  "2 ctns taro 3 bxs pita 4 sks rice": ["2 ctns taro", "3 bxs pita", "4 sks rice"],
   "cookies and white rice": ["cookies", "white rice"],
   "black and white cookies": ["black and white cookies"],
   "Need: chicken breast 4cs, bacon 2cs. Don't need: rice, eggs": ["Need: chicken breast 4cs", "bacon 2cs", "Don't need: rice, eggs"],
