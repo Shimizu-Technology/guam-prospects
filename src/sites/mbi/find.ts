@@ -461,6 +461,14 @@ const isGoods = (part: string) => {
 /** "2 cases of romaine" is named "romaine". */
 const nameOf = (part: string) => part.replace(new RegExp(`^(?:(?:and|also|or|plus|then)\\s+)?(?:${AMOUNT.source}|\\d+\\s+)?\\s*`, "i"), "").replace(/[,\s]*\b(?:please|pls|plz|thanks|thank you|thx|ty|tnx|salamat)\b[.!\s]*$/i, "").replace(/^[^\p{L}\p{N}#]+/u, "").replace(/[.!?;,\s]+$/, "").trim() || part;
 
+/** Our own words, for the kit's check. The last one may still be half typed. */
+function knowsFor(products: readonly Product[], text: string, started: boolean): (word: string) => boolean {
+  const known = ownWords(products);
+  const last = started ? latin(text).at(-1) : undefined;
+  // "Trash bags" is a thing. "Butter in the trash" isn't an order.
+  return (word) => (known.has(word) && word !== "trash") || (word === last && [...known].some((w) => w.startsWith(word)));
+}
+
 /** Other makers, kinds and everyday words people type beside ours. None can turn a sentence around. */
 const SEARCHED = "lipton wagyu angus condensed cool ranch dawn quick alkaline mint boba gum stage coffeemate kitkat sachet icecream fritolay something daughter son japan frosting gift checkout".split(" ");
 /** Words on our own packs that can also turn a sentence around: "Total" and "Gain" can't, "free" and "less" can. */
@@ -502,10 +510,7 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
   if (/(?!\p{Script=Latin})\p{L}/u.test(text)) return false;
   // One word is a name, however it's spelled. It takes two to say no.
   if (/^\p{L}+$/u.test(said.trim())) return true;
-  const known = ownWords(products);
-  const last = started ? latin(text).at(-1) : undefined;
-  // "Trash bags" is a thing. "Butter in the trash" isn't an order.
-  const knows = (word: string) => (known.has(word) && word !== "trash") || (word === last && [...known].some((w) => w.startsWith(word)));
+  const knows = knowsFor(products, text, started);
   const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
   // "Can the ube ice cream" isn't "can the ube ice cream ship to Rota?"
   const canned = said.match(/^\s*(?:please |pls )?can the ([^?]+)$/i)?.[1];
@@ -589,7 +594,7 @@ export function find(products: readonly Product[], query: string): Found {
     if (!odd && [...found.items, ...found.like].some((p) => list(asked).every((word) => printedWords(p).includes(word)))) return found;
     // Tapping "Show what we matched" lists only the parts that read plainly by themselves.
     const names_ = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
-    const clear = odd ? [] : partsToShow(orderParts(products, text), names_).flatMap((part) => (({ items, like }) => [...items, ...like])(look(products, part)));
+    const clear = odd ? [] : partsToShow(orderParts(products, text), names_, knowsFor(products, text, found.started)).flatMap((part) => (({ items, like }) => [...items, ...like])(look(products, part)));
     const may = (some: Product[]) => some.filter((p) => clear.some(({ id }) => id === p.id));
     const [items, like] = [may(found.items), may(found.like)];
     // "Can I return expired chips" is for them to answer, and nothing on the list does.
