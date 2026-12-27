@@ -1,3 +1,5 @@
+import { FIRST_NAMES } from "./diet.ts";
+
 /**
  * Splits a whole order into its items, in the order typed: "2 cases oxtail, 1 case 16/20 shrimp" is two.
  * Read "no pork" and allergies from the whole text first (diet.ts): "no pork and beef" would otherwise come apart.
@@ -42,14 +44,34 @@ const HELD = "\uE000";
 
 const HEADING = /^\s*(?:(?:[\p{L}'\u2019&-]+ ){0,5}?(?:platters?|trays?|boards?|lists?|orders?|items|menu|buffet|specials?|salad|soup|kit|bar|spread|party|banquet|fiesta)|(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,]+)?(?:this is |it['\u2019]?s |all )?(?:order|list|items|things|stuff|menu|platter|for|making|to make)(?: [\p{L}'\u2019&-]+){1,5})\s*:\s*(?=\S)/iu;
 
+const GREETING = "(?:(?:hi|hello|hey|h[ae\u00e5]fa adai|good (?:morning|afternoon|evening)|buenas|aloha)(?: (?:there|guys|team|all|everyone))?[\\s,!.-]*)*";
+const AT_PLACE = "(?:(?: ?@ ?| (?:from|at|with|of|over at) )[^,.;:!?\\n\\d]{2,45}?)";
+/** What comes after who's writing: a stop, or the start of the order itself. */
+const ORDER_STARTS = "(?:\\s*[,.;:!\\n]\\s*(?:and )?|\\s+[-\u2013\u2014]\\s+|\\s+(?=(?:(?:i|we)(?:['\u2019]?d| would)? (?:need|want|like|love)|need|needs|want|looking|ordering|order|can|could|may|please|pls|\\d)(?![\\p{L}])))(?=\\S)";
+/** "Hi, this is Maria from Hyatt,", "its joe at proa", "Kalani with Meskla here -": who's writing, not something to buy. */
+const INTRODUCTION = [
+  new RegExp(`^\\s*${GREETING}(?:this is|it['\u2019]?s|i['\u2019]?m|i am|my name is|my names|name is) (?:${FIRST_NAMES})(?: \\p{L}[\\p{L}'\u2019]*\\.?)?${AT_PLACE}?(?: (?:here|again))?${ORDER_STARTS}`, "iu"),
+  new RegExp(`^\\s*${GREETING}(?:${FIRST_NAMES})${AT_PLACE}?(?: here)${ORDER_STARTS}`, "iu"),
+  // A name that isn't on the list needs capitals and a place: "This is Kalani from Proa,".
+  /^\s*(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh][a\u00e5]fa [Aa]dai|[Gg]ood (?:morning|afternoon|evening))?[\s,!.-]*(?:[Tt]his is|[Ii]t['\u2019]?s|[Ii]['\u2019]?m|[Mm]y name is) \p{Lu}[\p{L}'\u2019]+(?: \p{Lu}[\p{L}'\u2019]*\.?)?(?: ?@ ?| (?:from|at|with) )(?:the )?\p{Lu}[^,.;:!?\n\d]{1,45}?(?: here)?\s*[,.;:!\n]\s*(?=\S)/u,
+];
+const REFUSES = /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything|allerg\w*)\b/i;
+
 /**
  * "Fruit platter: melon, pineapple", "Produce list: romaine, onions", "for chili: beans, tomato sauce": the words before the colon say what it's for, not what to buy.
+ * "Hi, this is Maria from Hyatt, 3 taro" comes back as "3 taro".
  * Match on what this returns, and keep the buyer's whole text for Ask. "Chicken: thighs, wings" and anything with a no or an amount before the colon come back as typed.
  */
 export function withoutHeading(text: string): string {
+  for (const pattern of INTRODUCTION) {
+    const who = pattern.exec(text)?.[0];
+    if (who && !REFUSES.test(who.replace(/\bhi all\b/i, ""))) {
+      text = text.slice(who.length);
+      break;
+    }
+  }
   const heading = HEADING.exec(text)?.[0];
-  if (!heading || /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything)\b/i.test(heading)) return text;
-  return text.slice(heading.length);
+  return heading && !REFUSES.test(heading) ? text.slice(heading.length) : text;
 }
 
 export function splitOrder(text: string, { names = [] }: OrderOptions = {}): string[] {
