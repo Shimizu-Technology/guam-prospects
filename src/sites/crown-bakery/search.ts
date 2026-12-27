@@ -759,7 +759,7 @@ export function matchedIn(page: Page, query: string, now: OrderClock): Found | n
   const matched = namesOurs(now);
   const parts = splitOrder(typed, { names: PRINTED });
   // The kit's reading lets a part through with a word we don't know in it ("ease up on the rye"), so each has to read plainly alone too.
-  const clear = partsToShow(parts, matched).filter((part) => strangeIn(part, [part], now).length === 0);
+  const clear = partsToShow(parts, matched).filter((part) => [part, part.replace(HARMLESS, " ").replace(PLAINLY, " ")].every((said) => strangeIn(said, [said], now).length === 0));
   const rest = parts.filter((part) => !clear.includes(part));
   // "I doubt it" and "actually make that milk" are about the part before them.
   if (clear.length === 0 || rest.some((part) => /\b(?:it|its|that|thats|them|they|those|these|this|one|ones|same|either|both|all)\b/i.test(part)) || /\ball good\b/i.test(typed)) return null;

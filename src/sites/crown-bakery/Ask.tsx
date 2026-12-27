@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
@@ -86,6 +86,18 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     setPreview(true);
   };
   const box = useRef<HTMLTextAreaElement>(null);
+  /** Where they were typing, when our question has just stepped out from around it. */
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caret.current !== null) box.current?.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [words]);
+  function type({ value, selectionStart: at }: HTMLTextAreaElement, mid = false) {
+    const next = typeWords(asking, draft, form, value, now, mid);
+    const left = next.words ?? value;
+    if (left !== value) caret.current = left.startsWith(value.slice(0, at)) ? at : Math.max(0, left.length - (value.length - at));
+    edit(next);
+  }
   /** The button that was tapped goes, so the next thing to do is the box. */
   function change(next: Draft) {
     edit(next);
@@ -180,7 +192,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           </div>
           <label className="kit-field">
             <span>Your question</span>
-            <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(asking, draft, form, e.target.value, now, (e.nativeEvent as InputEvent).isComposing))} onCompositionEnd={(e) => edit(typeWords(asking, draft, form, e.currentTarget.value, now))} />
+            <textarea ref={box} rows={3} required value={words} onChange={(e) => type(e.target, (e.nativeEvent as InputEvent).isComposing)} onCompositionEnd={(e) => type(e.currentTarget)} />
           </label>
           {elsewhere && (
             <button type="button" className="kit-suggest" onClick={() => change(sendTo(draft, elsewhere))}>
