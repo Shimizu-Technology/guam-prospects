@@ -252,6 +252,8 @@ function secondChoice(all: Piece[]): { list: Piece[]; read: Set<Piece> } {
   const said = all.map((p) => p.words.join(" "));
   const blank = (from: number, to: number) => {
     for (let j = from; j <= to; j += 1) {
+      // "If brisket isn't in stock, ribeye": brisket is still the first choice.
+      if (NAMED(all[j] as Piece)) continue;
       const p = { ...(all[j] as Piece), words: [], is: { is: j === to ? "comma" : "plain" } } as Piece;
       list[j] = p;
       read.add(p);
@@ -900,11 +902,9 @@ export function find(query: string): Found {
   const eats = !typed.chosen && dietRequest(query, { names: NAMES, isFood }) !== null;
   if (typed.no) return { ...nothing, typed, see, helps: see !== undefined && !typed.pieces.some(NAMED), unsure: true, why: eats ? "diet" : "no", asWritten: !typed.refused && amounts, allCab: typed.noCab };
   const all = rowsFor(typed);
-  if (typed.chosen && typed.strange.length === 0 && all.named.length + all.closest.length === 0) {
-    const [, front] = EXCEPT.exec(asked) ?? [];
-    const every = front && BROWSE.find(([said]) => said.test(core(front)));
-    if (every) all.closest = every[1]().map((i) => i.id);
-  }
+  const front = typed.chosen && typed.strange.length === 0 ? EXCEPT.exec(asked)?.[1] : undefined;
+  const every = front && BROWSE.find(([said]) => said.test(core(front)));
+  if (every && all.named.length + all.closest.length === 0) all.closest = every[1]().map((i) => i.id);
   const matched = all.named.length + all.closest.length > 0;
   const asksFirst = matched && typed.strange.length > 0;
   const plain = asksFirst ? plainly(typed.raw) : () => true;
@@ -914,6 +914,7 @@ export function find(query: string): Found {
   const rows = [...named, ...closest];
   const none = rows.length === 0;
   const { food } = typed;
+  const others = front && !none && named.length === 0 && (every || /^steaks?$/.test(core(front)));
   const claim = typed.pieces.some(is("claim"));
   // They only said what they don't want, so there's nothing left to list.
   const unsure = claim || (none && !asksFirst && (typed.refused || typed.only || typed.limit || typed.doubt.size > 0));
@@ -923,6 +924,7 @@ export function find(query: string): Found {
     named,
     closest,
     whole: named.length > 0 && typed.clear,
+    browse: others ? (rows.every((i) => i.kind === "brand") ? "The other brands in our portfolio." : rows.every((i) => i.kind === "cut") ? (every ? "The other cuts." : "The other steaks.") : "Everything else we list.") : undefined,
     order: typed.wants.filter((w) => w.said || w.named.length + w.closest.length > 0).length > 1,
     // Said only of what they named, and only when none of it is on the page.
     left: none ? [] : [...typed.told].filter((id) => typed.out.has(id) && !rows.some((i) => i.id === id)).map(itemById),

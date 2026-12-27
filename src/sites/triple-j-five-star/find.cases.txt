@@ -975,7 +975,7 @@ no brisket. Just Kraft please | ~ kraft
 tināla’ kåtne | = brisket
 Wellington | = tenderloin
 Muffuletta | = brisket
-steak not ribeye | ~ strip t-bone tenderloin
+steak not ribeye | ~ strip t-bone tenderloin; browsing
 gluten free | none; can't tell
 do you not have brisket | ~ brisket
 5 cases brisket 2 cases ribeye | = brisket ribeye rib-roast + tomahawk
@@ -1046,10 +1046,10 @@ pork belly for lechon | no row
 beef tongue 10 lb | no row; start from the ten
 pork free sausage | none; can't tell
 is your beef halal certified | none; can't tell
-steak but no tomahawk | ~ ribeye strip t-bone tenderloin
+steak but no tomahawk | ~ ribeye strip t-bone tenderloin; browsing
 cheese, not kraft | none; for sales
 ribeye, hold the short ribs | = ribeye
-anything except hormel | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
+anything except hormel | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans; browsing
 skip the tyson, just hereford | ~ hereford
 2 cs fries, 1 cs nuggets, 4 cs ice cream | ~ simplot tyson dreyers
 brisket + eggs + rice for Sunday brunch | ~ brisket; also eggs, rice
@@ -1061,7 +1061,7 @@ do you supply Andersen commissary | none; can help; see supply
 no brisquet, just ribeye | ~ ribeye
 without tysn, need nuggets | none; for sales
 no hormle please | none; for sales
-steak but no tomahok | ~ ribeye strip t-bone tenderloin
+steak but no tomahok | ~ ribeye strip t-bone tenderloin; browsing
 no tenderlion for me | none; for sales
 no Tyson for us | none; for sales
 no brisket or ribeye for me | none; for sales
@@ -1080,8 +1080,8 @@ stop sending Kraft | none; unclear no
 we are done with Tyson | none; unclear no
 my chef hates short rib | none; unclear no
 not a fan of Hormel, what else | none; unclear no
-anything apart from tomahawk | ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
-steaks besides ribeye | ~ strip t-bone tenderloin
+anything apart from tomahawk | ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+steaks besides ribeye | ~ strip t-bone tenderloin; browsing
 Hormel makes my kids sick | none; can't tell
 nix the hot dogs | none; unclear no
 brisket is a no-go, tri-tip instead | ~ tri-tip
@@ -1101,7 +1101,7 @@ ribeye yes, brisket no | ~ ribeye
 brisket not needed this week, just patties | ~ patties
 instead of tenderloin give me strip | ~ strip
 prefer Hormel over Tyson | none; unclear no
-everything minus the ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
+everything minus the ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
 we no longer want Pauls | none; unclear no
 please dont send any more Nathan's | none; for sales
 brisket: none | none; unclear no
@@ -1159,7 +1159,7 @@ Pauls? nope | none; for sales
 negative on the Pauls | none; unclear no
 no Saags or Nathans, just Hormel | ~ hormel
 ribeye instead of tri tip | ~ ribeye
-every cut but short rib | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone
+every cut but short rib | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone; browsing
 beef, though not the brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 I didn't order Kraft | none; unclear no
 can we do without the ribeye roast | none; for sales
@@ -1237,7 +1237,7 @@ no Hormel spam & no Kraft mayo, 3 cs Tyson wings | ~ tyson
 Nathan's not allowed here | none; unclear no
 guests complain about Tyson | none; unclear no
 kids can't eat Hormel | none; for sales
-any brand not Tyson or Simplot | ~ cab hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
+any brand not Tyson or Simplot | ~ cab hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
 without Kraft singles or Pauls milk please | none; for sales
 no tri-tip roast or short rib plates | none; for sales
 leave the Tyson nuggets off my order | none; unclear no
@@ -1671,7 +1671,7 @@ just checking if you have brisket | ~ brisket
 just need ribeye and brisket | ~ ribeye rib-roast brisket tomahawk
 brisket only for Friday | ~ brisket
 strictly business, need ribeye | ~ ribeye rib-roast tomahawk
-steaks but not the ribeye ones | ~ strip t-bone tenderloin
+steaks but not the ribeye ones | ~ strip t-bone tenderloin; browsing
 don't send the ribeye one | none; for sales
 beef, not the bone-in ones | none; unclear no
 do you deliver to dededo on saturday? | none; can help; on Guam; see office
@@ -1752,7 +1752,7 @@ ice cream, i can't stand dreyers | none; unclear no
 milk no pauls either | ~ california-sunshine
 beef no patties no short rib | ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone cab
 sausage no hormel no saags | none; for sales
-steak no ribeye no tomahawk no t bone | ~ strip tenderloin
+steak no ribeye no tomahawk no t bone | ~ strip tenderloin; browsing
 hot dogs, pass on the nathans | none; for sales
 beef, tomahawk is overkill | asks first; ~ tenderloin brisket patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 cheese, not a fan of kraft | none; unclear no
@@ -1819,7 +1819,7 @@ Tyson wings for superbowl, 10 cases | ~ tyson
 milk, pauls isnt for us | none; unclear no
 fries but the chef hates simplot | none; unclear no
 no tyson no hormel just pampangas | ~ pampangas
-beef cuts minus the brisket minus the short rib | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone cab
+beef cuts minus the brisket minus the short rib | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone cab; browsing
 tomahawk pass, ribeye yes | ~ ribeye
 we cant do kraft anymore, any cheese | none; unclear no
 steaks w/o tenderloin w/o strip | ~ ribeye t-bone tomahawk
@@ -1931,9 +1931,9 @@ ribeye, if you're out, strip loin | ~ ribeye rib-roast strip tomahawk
 instead of ribeye can I get strip loin | ~ strip
 scratch the tenderloin, make it ribeye | ~ ribeye
 I'm not looking for brisket, I need short rib | ~ short-rib
-any steak besides ribeye | ~ strip t-bone tenderloin
-all brands but kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans
-steaks but no tomahawk | ~ ribeye strip t-bone tenderloin
+any steak besides ribeye | ~ strip t-bone tenderloin; browsing
+all brands but kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans; browsing
+steaks but no tomahawk | ~ ribeye strip t-bone tenderloin; browsing
 brisket without the fat cap | ~ brisket; trim
 brisket, not the flat | ~ brisket; trim
 brisket no point | ~ brisket; trim
@@ -2024,13 +2024,13 @@ who do you supply in Saipan? | none; can help; on Saipan; see supply
 who do you sell to on guam | none; can help; on Guam; see supply
 do you supply hotels on Guam | none; can help; on Guam; see supply
 which restaurants do you supply in Tumon | none; can help; on Guam; see supply
-All brands except Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-all brands except Tyson and Kraft | ~ cab simplot hereford pauls california-sunshine dreyers hormel hawaii-water pampangas saags nathans
-every brand but Kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans
-any brand other than Simplot | ~ cab hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
-everything except Tyson | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-all your brands, not Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-brands apart from Hormel please | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
+All brands except Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+all brands except Tyson and Kraft | ~ cab simplot hereford pauls california-sunshine dreyers hormel hawaii-water pampangas saags nathans; browsing
+every brand but Kraft | ~ cab simplot hereford pauls california-sunshine tyson dreyers hormel hawaii-water pampangas saags nathans; browsing
+any brand other than Simplot | ~ cab hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+everything except Tyson | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+all your brands, not Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+brands apart from Hormel please | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans; browsing
 86 brisket, ribeye 2 cs | none; can't tell
 86 brisket | none; can't tell
 86 cases brisket | = brisket
@@ -2038,19 +2038,19 @@ brands apart from Hormel please | ~ cab simplot hereford pauls california-sunshi
 attn Maria 3 cs brisket | = brisket
 c/o Joe, 2 cases ribeye | = ribeye rib-roast + tomahawk
 2 cases ribeye c/o Joe | = ribeye rib-roast + tomahawk
-brands besides Hormel | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
-brands but not Hormel | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans
-brands other than Hormel and Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hawaii-water pampangas saags nathans
-all brands aside from Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-show me every brand except Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-which brands do you have besides Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-anything except Tyson | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans
-anything but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
-everything but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
-all cuts except brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
-all cuts but ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib
-every cut but the ribeye and brisket | ~ tenderloin patties strip tri-tip t-bone short-rib
-any cut besides brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
+brands besides Hormel | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans; browsing
+brands but not Hormel | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hawaii-water pampangas saags nathans; browsing
+brands other than Hormel and Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hawaii-water pampangas saags nathans; browsing
+all brands aside from Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+show me every brand except Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+which brands do you have besides Tyson | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+anything except Tyson | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+anything but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+everything but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+all cuts except brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+all cuts but ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib; browsing
+every cut but the ribeye and brisket | ~ tenderloin patties strip tri-tip t-bone short-rib; browsing
+any cut besides brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
 There's no brisket left in the walk-in. Can you send 2 cases? | ~ brisket
 we got no more Hawaii Water, please bring 5 cases | ~ hawaii-water
 no more brisket on the shelf need 2 cs | = brisket
@@ -2172,7 +2172,7 @@ Kraft cheese? No thank you. Dreyer's vanilla? yes | ~ dreyers
 2 cs ribeye instead of the strip we got last week | ~ ribeye
 tomahawk is overkill, strip loin is fine | asks first; ~ strip
 please take Tyson off, keep the Hormel | asks first; none
-steaks but T-bone is out | ~ ribeye strip tomahawk tenderloin
+steaks but T-bone is out | ~ ribeye strip tomahawk tenderloin; browsing
 chicken, though not from Tyson | none; for sales
 rather not do brisket again, short rib please | none; unclear no
 fries -Simplot | none; unclear no
@@ -2259,7 +2259,7 @@ burgers? naw. steaks? yeah | ~ ribeye strip t-bone tomahawk tenderloin
 2 cs brisket, scratch that, 2 cs ribeye | none; unclear no
 2 cs Tyson, actually no, Hormel | none; unclear no
 any beef that is not brisket or short rib | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone cab
-all the brands minus Kraft and Tyson | ~ cab simplot hereford pauls california-sunshine dreyers hormel hawaii-water pampangas saags nathans
+all the brands minus Kraft and Tyson | ~ cab simplot hereford pauls california-sunshine dreyers hormel hawaii-water pampangas saags nathans; browsing
 chicken but please no Tyson, thank you | none; for sales
 hi can we skip the Saag's this time, just Nathan's please | ~ nathans
 Hawaii Water isn't needed, only Dreyer's | ~ dreyers
