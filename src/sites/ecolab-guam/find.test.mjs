@@ -1950,6 +1950,9 @@ test("what round eleven asked for", () => {
   assert.ok(rows("no bleach left, need more").includes("ultra-san"));
   assert.ok(!rows("no bleach left, need more soap").includes("ultra-san"));
   for (const ask of ["2 cs bleach 50s", "blue towels 100s, salamat po", "oasis 146 100s"]) assert.deepEqual([rows(ask).length, honest(ask).unsure], [1, []], ask);
+  for (const ask of ["bleach asap or no deal", "whatever smartpower u got", "we have no more bleach, send 2 cases", "we have no more bleach, send 2 cases of bleach"]) assert.deepEqual([rows(ask).length, honest(ask).unsure], [1, []], ask);
+  for (const ask of ["blue towels, no substitutions such as bleach", "we have no more bleach, send 2 cases blue towels"]) assert.deepEqual(rows(ask), ["blue-towel"], ask);
+  for (const ask of ["no substitutes like orange force", "we have no more bleach, send 2 cases rice"]) assert.deepEqual([rows(ask), honest(ask).unread], [[], true], ask);
   assert.deepEqual([rows("cover up the bleach"), honest("cover up the bleach").unread], [[], true]);
   for (const ask of ["remove the following: hand soap", "cancel the following: oasis 146"]) assert.deepEqual([rows(ask), honest(ask).unread], [[], true], ask);
   // The "or" in "floor" doesn't join two things.

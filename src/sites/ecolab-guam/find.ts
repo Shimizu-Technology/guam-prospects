@@ -477,7 +477,7 @@ function doubts(asked: string, repair: boolean): string[] {
     .replace(FROM_A_PLACE, "$1")
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
     .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
-  const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/(?<=\b\d{2,3})s\b/gi, "").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
+  const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/(?<=\b\d{2,3})s\b/gi, "").replace(/,? ?\bor no deal\b(?=\s*(?:$|[,.;!?]))|\bwhatever (?=(?:[\w&]+ ){1,3}(?:you|u|yall) (?:guys )?(?:have|got|get|carry|sell)\b)/gi, "").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
   const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;
