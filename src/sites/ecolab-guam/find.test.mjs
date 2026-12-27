@@ -2085,7 +2085,7 @@ test("a no that only describes a thing still shows the thing, and says which par
   const rows = (typed) => honest(typed).rows.map((p) => p.id);
   for (const ask of ["dish detergent not for machine", "dish soap not for the dishwasher"]) assert.deepEqual(rows(ask), ["hand-dishwashing"], ask);
   for (const ask of ["only the dry wipes not wet", "towels, skip the wet ones", "wipes, skip the blue", "wipes that are not wet"]) assert.deepEqual([rows(ask), [...honest(ask).refused]], [["dry-wipe"], ["blue-towel"]], ask);
-  for (const [ask, id, ...cant] of [["pest control but no spray", "pest-elimination", "spray"], ["bar mats not black", "bar-mat", "black"], ["bar mats, not the small ones", "bar-mat", "small"], ["bleach but no spray", "ultra-san", "spray"]]) {
+  for (const [ask, id, ...cant] of [["pest control but no spray", "pest-elimination", "no spray"], ["bar mats not black", "bar-mat", "not black"], ["bar mats, not the small ones", "bar-mat", "not small"], ["bleach but no spray", "ultra-san", "no spray"], ["hand sanitizer foam not gel", "hand-care", "not gel"], ["degreaser not concentrated", "orange-force", "not concentrated"], ["degreaser not liquid", "orange-force", "not liquid"], ["hand soap, not foam", "hand-care", "not foam"]]) {
     const found = honest(ask);
     assert.deepEqual([rows(ask), found.cant, found.exact, found.understood, found.unread, found.unsure], [[id], cant, false, false, false, []], ask);
   }
@@ -2098,7 +2098,9 @@ test("a no that only describes a thing still shows the thing, and says which par
 
 test("two things that aren't here are named, and a name inside a row is said on it", () => {
   for (const [ask, ...none] of [["grill cleaner or fryer boil out", "grill cleaner", "fryer boil out"], ["gloves and hairnets", "gloves", "hairnets"], ["trash bags, cups and lids", "trash bags", "cups", "lids"]]) assert.deepEqual([honest(ask).none, honest(ask).rows, honest(ask).unread], [none, [], false], ask);
-  for (const ask of ["gloves", "bleach and gloves", "my wife and my daughter", "no gloves or hairnets"]) assert.deepEqual(honest(ask).none, [], ask);
+  for (const [ask, says] of [["ice machine cleaner", "ice machine cleaner"], ["oven cleaner not caustic", "oven cleaner"], ["2 cs oven cleaner", "oven cleaner"], ["window cleaner, no ammonia", "window cleaner"]]) assert.deepEqual([honest(ask).none, honest(ask).rows, honest(ask).unread, honest(ask).unsure], [[says], [], false, []], ask);
+  // A slip, a person's skin or a sentence isn't goods we can say we don't list.
+  for (const ask of ["flibber cleaner", "skin cleaner", "eye wash", "sanitizer for the ice machine", "gloves", "bleach and gloves", "my wife and my daughter", "no gloves or hairnets"]) assert.deepEqual(honest(ask).none, [], ask);
   for (const [ask, id, ...names] of [["Lime away", "hand-dishwashing", "Lime-A-Way"], ["delimer for the dishwasher", "hand-dishwashing", "Lime-A-Way"], ["solid lime a way", "hand-dishwashing", "Solid Lime-A-Way"], ["pantastic", "hand-dishwashing", "PanTastic"], ["hotel protect", "pest-elimination", "Hotel Protect"], ["EHT", "dishmachines", "EHT"]]) assert.deepEqual(honest(ask).inside.get(id), names, ask);
   for (const ask of ["dish soap", "pest control", "ultra san", "orange force"]) assert.equal(honest(ask).inside.size, 0, ask);
   // Only names that are printed on the row.
@@ -2215,4 +2217,118 @@ test("a no to one part of a row leaves the rest of it, and nothing on the row sa
       if (p) assert.doesNotMatch([p.name, p.what, ...(p.packs ?? []).map((k) => k.size)].join(" "), gone, typed);
     }
   }
+});
+
+/* ---------- What the next pass asked for ---------- */
+
+const KINDS = [["ultra-san", "bleach"], ["oasis-146", "quat"], ["oasis-146", "oasis 146"], ["oasis-146", "quat sanitizer"], ["sink-surface", "sink and surface"], ["orange-force", "degreaser"], ["dry-wipe", "dry wipes"], ["blue-towel", "blue towels"], ["bar-glass", "bar glass detergent"], ["aquanomic", "laundry detergent"], ["bar-mat", "bar mats"], ["stainless", "stainless polish"], ["pest-elimination", "pest control"], ["smartpower", "smartpower"], ["hand-care", "hand soap"], ["floor-care", "floor cleaner"], ["restrooms", "restroom cleaner"], ["filtration", "water filters"], ["stainblaster", "stain remover"], ["dishmachines", "dish machine"], ["hand-dishwashing", "dish soap"], ["solid-brilliance", "rinse aid"]];
+
+test("who's writing isn't a no, after every kind", () => {
+  const rows = (typed) => find(typed).rows.map((p) => p.id).sort();
+  for (const [, name] of KINDS)
+    for (const sign of [" -Joe", " - Joe", " (Joe @ Proa)", " Thanks! -Joe at Proa", ", Maria from Hyatt", "\nJoe", " 2 cs -Joe"]) {
+      const found = honest(name + sign);
+      assert.deepEqual([rows(name + sign), found.unread, found.unsure, found.also], [rows(name), false, [], []], name + sign);
+    }
+  assert.deepEqual(rows("no bleach, need quat 2 cs -Joe"), ["oasis-146"]);
+  // A thing of ours after the dash is still a no, whatever letter it starts with.
+  for (const ask of ["sanitizer -Bleach", "sanitizer -Bleach at Proa", "quat, towels -Quat"]) assert.ok(!honest(ask).rows.some((p) => p.id === (/Bleach/.test(ask) ? "ultra-san" : "oasis-146")), ask);
+});
+
+test("an amount after a name ends that item, for every pair", () => {
+  const ids = new Map(KINDS.map(([, name]) => [name, find(name).rows.map((p) => p.id)]));
+  KINDS.forEach(([, a], i) =>
+    KINDS.forEach(([, b], j) => {
+      if (i === j) return;
+      const way = ["A (2) B (4)", "A x2 B x4", "A qty 2 B qty 4", "A 2 cs B 4 cs", "A 2 cs B", "A x2 B", "A (2) B"][(i + j) % 7];
+      const typed = way.replace("A", a).replace("B", b);
+      const found = honest(typed);
+      // "Sanitizer 2 cs quat" is one item, so the narrower of the two is enough.
+      const [one, two] = [ids.get(a), ids.get(b)];
+      const within = one.every((id) => two.includes(id)) || two.every((id) => one.includes(id));
+      for (const id of within ? one.filter((x) => two.includes(x)) : [...one, ...two]) assert.ok(found.rows.some((p) => p.id === id), `${typed}: ${id}`);
+    }),
+  );
+  assert.deepEqual(honest("hand soap (2) sanitizer (4)").rows.map((p) => p.id), ["hand-care", "ultra-san", "oasis-146", "sink-surface", "smartpower"]);
+});
+
+test("everything except one kind is every other kind", () => {
+  for (const [id, name] of KINDS)
+    for (const all of ["everything except X", "all but the X", "everything but X", "the whole list minus X", "all but the X, send a quote"]) {
+      const found = honest(all.replace("X", name));
+      const gone = new Set(find(name).rows.map((p) => p.id));
+      const shown = found.rows.map((p) => p.id);
+      assert.deepEqual([found.others, found.unread, shown.includes(id)], [true, false, false], all + name);
+      // SMARTPOWER's sanitizer is chlorine.
+      for (const p of PRODUCTS) assert.ok(gone.has(p.id) || shown.includes(p.id) || (id === "ultra-san" && p.id === "smartpower"), `${all} ${name}: ${p.id}`);
+    }
+  assert.deepEqual(honest("everything except the bar stuff and laundry").rows.filter((p) => ["bar", "laundry"].includes(p.pad)), []);
+  // What came, or a part that can't be read, isn't that order.
+  for (const ask of ["we have everything except bleach", "everything but the bleach arrived", "everything except laundry, 2 cs bleach", "everything except the ammonia"]) assert.ok(honest(ask).unread && honest(ask).rows.length === 0, ask);
+});
+
+test("softener is one part of a laundry program, and a swap shows what they want", () => {
+  const seen = (ask) => [honest(ask).rows.map((p) => p.id), honest(ask).softener, honest(ask).unread];
+  for (const ask of ["laundry detergent no softener", "laundry soap without fabric softener", "no softener, laundry detergent"]) assert.deepEqual(seen(ask), [["aquanomic", "biocare"], true, false], ask);
+  for (const [ask, id, out] of [["no more quat, chlorine sanitizer instead", "ultra-san", "oasis-146"], ["no more bleach, quat instead", "oasis-146", "ultra-san"], ["chlorine instead of quat", "ultra-san", "oasis-146"], ["swap quat for chlorine", "ultra-san", "oasis-146"], ["switching from bleach to quat", "oasis-146", "ultra-san"], ["swap sanitizer for bleach", "ultra-san", "oasis-146"]]) {
+    assert.deepEqual([honest(ask).rows.map((p) => p.id), honest(ask).refused.has(out)], [[id], true], ask);
+  }
+  assert.ok(!honest("no more bleach, smartpower instead").rows.length);
+  // The wide one in place of the narrow one never brings it back.
+  for (const [id, narrow] of [["ultra-san", "bleach"], ["ultra-san", "ultra san"], ["oasis-146", "quat"], ["orange-force", "degreaser"], ["bar-glass", "bar glass detergent"], ["aquanomic", "laundry detergent"], ["stainless", "stainless cleaner"]])
+    for (const wide of ["sanitizer", "detergent", "cleaner", "chemicals"])
+      for (const way of ["B instead of A", "B rather than A", "no more A, B instead", "swap A for B", "switching from A to B"]) {
+        const ask = way.replace("A", narrow).replace("B", wide);
+        assert.ok(![...honest(ask).rows, ...honest(ask).maybe].some((p) => p.id === id), ask);
+      }
+});
+
+test("adding to an order isn't adding to a bucket", () => {
+  for (const [ask, ...ids] of [["add toilet bowl cleaner and take off the hand sanitizer", "restrooms"], ["take off the hand sanitizer and add toilet bowl cleaner", "restrooms"], ["please add quat and remove the degreaser", "oasis-146"], ["add 4 degreaser and 2 quat", "orange-force", "oasis-146"]]) assert.deepEqual([honest(ask).rows.map((p) => p.id), honest(ask).needs, couldBe(ask)], [ids, [], false], ask);
+  // These all still open the first aid, or say not to mix them.
+  const mixing = [
+    "added bleach and take off the lid",
+    "added bleach and take off the lid now it smells",
+    "added bleach to the delimer and now it stinks",
+    "added quat to the bleach bucket",
+    "added bleach on top of the degreaser",
+    "added toilet bowl cleaner and bleach and we're coughing",
+    "added toilet bowl cleaner to the bleach",
+    "added lime away to the bleach water",
+    "added vinegar and bleach to clean the drain",
+    "added ammonia to the mop bucket with bleach",
+    "added the wrong chemical to the machine and it's smoking",
+    "added bleach and quat together",
+    "added degreaser and bleach, take off the lid?",
+    "added bleach and remove the cover it fizzed",
+    "I added bleach and took off the lid",
+    "I added bleach to the quat sink",
+    "I added toilet cleaner and then bleach",
+    "I added delimer and the machine is making fumes",
+    "I added too much bleach and my eyes burn",
+    "I added ammonia and bleach what do i do",
+    "I added bleach and quat is that ok",
+    "I added the hand sanitizer to the bleach",
+    "i added oasis to the ultra san jug",
+    "add bleach and vinegar to the bucket",
+    "add bleach to the delimer?",
+    "add bleach and toilet bowl cleaner in the same bucket",
+    "add quat and bleach together",
+    "add toilet bowl cleaner and bleach and take off the lid",
+    "add bleach and lime away to the toilet and take off the seat",
+    "add ultra san with sink and surface",
+    "add toilet bowl cleaner then bleach",
+    "add bleach, take off the lid, it smells",
+    "add delimer and take off the bleach smell",
+    "add toilet bowl cleaner to the hand sanitizer",
+    "add degreaser and quat to the mop water",
+  ];
+  assert.ok(mixing.length >= 30);
+  for (const ask of mixing) {
+    const first = danger(ask);
+    const found = find(ask);
+    assert.ok(first || couldBe(ask) || (couldBeAnything(ask) && found.rows.length === 0 && !found.strips && found.needs.length === 0 && found.maybe.length === 0), ask);
+  }
+  // With chlorine in it, it could be something done at a sink.
+  for (const ask of ["add bleach and take off the degreaser", "add 2 bleach and 3 quat", "add degreaser and quat", "add quat and degreaser to the bucket"]) assert.equal(danger(ask)?.need, "mix", ask);
 });

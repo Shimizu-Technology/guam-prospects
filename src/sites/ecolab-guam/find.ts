@@ -287,8 +287,12 @@ export interface Found {
   notHere: string[];
   /** Products that are both what they asked for and what they said no to. */
   both: Product[];
-  /** Two or more things, when none of them is listed. */
+  /** Goods we don't list, when nothing they asked for is here. */
   none: string[];
+  /** "Everything except laundry": every other row is here. */
+  others: boolean;
+  /** They said no softener, and the laundry programs have it. */
+  softener: boolean;
   /** The names inside a row that the words were about, by the row's id. */
   inside: Map<string, string[]>;
   /** Every row was typed by its name, model or code, whatever else was said. */
@@ -564,6 +568,11 @@ const GOES_BY: [RegExp, string][] = [
   [/\bsilver power\b/, "Solid Silver Power"],
 ];
 
+/** "Oven cleaner", "ice machine cleaner": ends in what kind of goods it is, and every word is a real one. Never what goes on a person. */
+const GOODS = /^(?:[a-z]+[ -]){1,3}(?:cleaners?|removers?|polish|soaps?|sanitizers?|disinfectants?|shampoos?|wash|detergents?|deodorizers?|strippers?|sealers?|fresheners?|openers?|conditioners?)$/i;
+const isGoods = (said: string) => GOODS.test(said) && !/\b(?:skin|wounds?|faces?|eyes?|body|hair|mouth|teeth|human|people|person)\b/i.test(said) && !SOMEONE.test(plain(said)) && plain(said).split(" ").every((w) => OURS.has(w) || OURS.has(single(w)) || REAL_WORDS.has(w) || THEIRS.has(w));
+/** What gets cleaned that isn't in our own words. */
+const THEIRS = new Set("ice oven pizza fryer grill griddle microwave window windows pool spa carpet rug car truck boat vegetable veggie veggies fruit produce fridge freezer cooler refrigerator drain grout brick deck driveway tire wheel engine brass copper silver jewelry leather upholstery couch furniture wood marble granite keyboard screen lens coffee espresso machine maker brewer kettle dog cat pet aquarium tank cistern bbq barbecue hood vent chimney stove hot tub jacuzzi water jug mold mildew rust paint glue sticker graffiti gum wax tar ink odor pressure washer gutter roof concrete patio".split(" "));
 const SOMEONE = /\b(?:wife|husband|sons?|daughters?|kids?|child|children|baby|babies|mom|dad|nana|tata|dogs?|cats?|pets?|toddlers?|boys?|girls?)\b/;
 
 /** Null when nothing was asked, which shows everything. Any mark at all is a question. */
@@ -572,8 +581,13 @@ export function find(query: string): Found | null {
   if (!asked) return null;
 
   const need = needs(asked);
-  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
-  const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no, cant, notHere, both } = ruledOut(asked);
+  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], others: false, softener: false, inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
+  const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no, cant: said, notHere, both, others } = ruledOut(asked);
+  const cant = [...said];
+  if (others && !no && need.length === 0) {
+    const rows = PRODUCTS.filter((p) => !refused.has(p.id)).map((p) => partsOnly(leftOf(p, refused, without, only), outs, asked));
+    return { asked, maybe: [], maybeStrips: false, rows, strips: false, unsure: [], needs: [], routes: [], without, refused, cant: [], notHere, both: [], none: [], others: true, softener: false, inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: false };
+  }
   // "We use a Hobart, which rinse aid fits": the machine is where it goes.
   const items = parts(wish);
   const where = items.length > 1 ? items.filter((part) => /^(?:(?:hi|hello|so) )?(?:we|i)(?: have| use| got| run| own|ve got)(?: got)? (?:a|an|the|our|one)?\s*(?:\S+ )?dish machine$/.test(spell(corrected(part)))) : [];
@@ -638,6 +652,7 @@ export function find(query: string): Found | null {
   // Their labels say to keep them off skin, so they're no answer to what's for skin.
   const forSkin = /\b(?:on|for|to) (?:the |my |our |your )?(?:skin|hands?)\b(?! (?:soaps?|sanitizer|towels?|care|dish\w*|wash\w*|wip\w*|dryers?|lotion|held))/.test(text) && !/\bany (?:\w+ ){1,5}on hand\b/.test(text);
   if (forSkin && found && /\bsanitizer\b/.test(text)) rows.push(byId("hand-care"));
+  const before = rows;
   rows = [...new Set(rows)].filter((p) => !refused.has(p.id) && !(low(p) && (hot || hands || need.includes("silver"))) && !(forSkin && OFF_SKIN.has(p.id)));
   // A size only decides the order. It never picks a pack.
   const fits = (p: Product) => Number(!!p.packs?.some((k) => hasSize(asked, k.size)));
@@ -654,8 +669,14 @@ export function find(query: string): Found | null {
 
   // "Grill cleaner or fryer boil out": two things, and neither is here.
   const goodsOnly = !unread && need.length === 0 && rows.length === 0 && !strips && refused.size === 0 && unknown.length === 0 && !SOMEONE.test(text) ? [...new Set(lost.map(goods))].filter(Boolean) : [];
-  const none = goodsOnly.length > 1 ? goodsOnly : [];
-  const exact = cant.length === 0 && both.size === 0 && rows.length > 0 && !strips && rows.every((p) => named.includes(p));
+  // "Ice machine cleaner", "oven cleaner not caustic": plainly goods, and not ours.
+  const askedFor = (part: string) => goods(part.replace(COUNT, " ").replace(/^\W*(?:(?:do|does|can|could|would|did) )?(?:you|u|yall|ecolab) (?:guys |all )?(?:have|carry|sell|got|get|stock|offer)\s+(?:any |an? |the |some )?/i, "").replace(/\s+(?:in stock|here|on guam|available|please|pls)\W*$/i, "").replace(/\W+$/, "").trim());
+  const plainGoods = rows.length === 0 && !strips && need.length === 0 && unknown.length === 0 && !couldBe(asked) && !SOMEONE.test(text) && read.length > 0 && read.every((r) => r.code.rows.length === 0 && (r.notFor || r.groups.every((g) => g.size === 0)) && isGoods(askedFor(r.part)));
+  const none = plainGoods ? [...new Set(read.map((r) => askedFor(r.part)))] : goodsOnly.length > 1 ? goodsOnly : [];
+  // A form or a color that some rows print and the ones they asked for don't.
+  if (rows.length > 0) for (const o of new Set(outs)) if (/^(?:solid|liquid|blue|wet|dry|orange)$/.test(o) && !before.some((p) => refused.has(p.id)) && both.size === 0 && !(/^(?:solid|liquid)$/.test(o) && /\b(?:solid|liquid)s?\b/i.test(wish))) cant.push(`not ${o}`);
+  const softener = outs.some((o) => /\bsoftener$/.test(o)) && rows.some((p) => p.id === "aquanomic" || p.id === "biocare");
+  const exact = cant.length === 0 && !softener && both.size === 0 && rows.length > 0 && !strips && rows.every((p) => named.includes(p));
   const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === tidy(asked) && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
   // "Does Ultra San give off fumes?" has the first aid open above it, and the row is what it's about.
   const asks = couldBe(asked) && /^(?:does|do|is|are|can|will|how|what|whats)\b/.test(text);
@@ -674,7 +695,7 @@ export function find(query: string): Found | null {
     if (says.length > 0) inside.set(p.id, says);
   }
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
-  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, cant: rows.length > 0 ? cant : [], notHere, both: rows.filter((p) => both.has(p.id)), none, inside, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
+  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, cant: rows.length > 0 ? cant : [], notHere, both: rows.filter((p) => both.has(p.id)), none, others: false, softener, inside, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: none.length === 0 && (unread || nothingLeft), understood: understood && unsure.length === 0, all: false };
 }
 
 const listed = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
@@ -682,7 +703,7 @@ const start = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 /** "Hand soap, no sanitizer": what a row with several things on it says when some of them were ruled out. */
 const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (left: string[]) => Partial<Product> }> = {
   "hand-care": {
-    parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\b(?:sanitizer|gel)\b/], ["touch-free dispensers", /\bdispens/]],
+    parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\b(?:sanitizer|gel|foam)\b/], ["touch-free dispensers", /\bdispens/]],
     say: (left) => ({ what: `${start(listed(left))}.` }),
   },
   smartpower: {

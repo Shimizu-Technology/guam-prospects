@@ -1,4 +1,4 @@
-import { ENDS, ruledOut } from "./ruled-out.ts";
+import { ENDS, endEach, ruledOut } from "./ruled-out.ts";
 import { danger, reading } from "./safety.ts";
 
 /*
@@ -47,8 +47,15 @@ export const byHand = (text: string) => BY_HAND.test(text.replace(/\bon (?:my|ou
 const STARTS = /(?<![\p{L}\p{N}.,/×x#-]|\bomega )(?!1(?:46|37)\b)\d{1,3}\s+(?!(?:x|by|and|or|for|with|the|to|per|gals?|gallons?|oz|ounces?|ppm|lbs?|inch(?:es)?|lit(?:er|re)s?|comp(?:artments?)?|bays?|basins?|sinks?|racks?|doors?|tanks?|degrees?|people|persons?|guests?|(?:bath|rest)?rooms?|kitchens?|restaurants?|stores?|machines?|days?|weeks?|months?|years?|percent|cases?|cs|ctns?|cartons?|boxe?s?|bx|ea|each|pcs|pieces?|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?|dozens?|dz|doz)\b)(?=\p{L}{3})/giu;
 /** The same, with what it comes in: "1 case of blue towel 1 case dry wipes 1 pail bleach". */
 const CASES = /(?<![\p{L}\p{N}.,/×x#-])\d{1,3}\s*(?:cases?|cs|ctns?|cartons?|boxe?s?|bx|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?)\s+(?:of\s+)?(?=\p{L}{3})/giu;
-export function eachNumber(typed: string) {
+/** "Hand soap (2) sanitizer (4)", "(2) hand soap (4) sanitizer": how many, beside its item. Not "Oasis (146)". */
+const IN_BRACKETS = /\(\s*(?:x\s?|qty\.?:?\s?)?(?!1(?:46|37)\b)(\d{1,3})\s?x?\s*\)(?!\s*(?:(?:comp|bay|basin|rack|door|tank)\w*|sinks?\b(?! (?:and|&|n) surface)))/gi;
+const bracketed = (typed: string) => (/^\W*\(\s*x?\d{1,3}\s?x?\s*\)\s*\p{L}/u.test(typed) ? typed.replace(IN_BRACKETS, " $1 ") : typed.replace(new RegExp(String.raw`(?<=\p{L}[™®]?\s*|\d\s)${IN_BRACKETS.source}(\s*(?=\p{L}))?`, "giu"), (_, many: string, more?: string) => ` x${many}${more === undefined ? "" : "\n"}`));
+export function eachNumber(asked: string) {
+  const typed = bracketed(asked);
+  if (typed.includes("\n") && !asked.includes("\n")) return typed;
   const text = typed.replace(/\s*\b(?:qty|quantity)\b\.?\s*:?\s*(?=\d{1,4}\b)/gi, " x").replace(ENDS, "$1\n");
+  const ended = endEach(text);
+  if (ended !== text) return ended;
   if (text.includes("\n") && !typed.includes("\n")) return text;
   const each = [STARTS, CASES].find((x) => [...text.matchAll(x)].length > 1);
   if (!each) return text;

@@ -302,12 +302,13 @@ const byName = (rows: Product[]) => (rows.length > 3 ? `The ${rows.length} produ
 
 const CLOSEST = "Closest matches";
 /** Says how sure the search is, and never that an item is the one they meant. */
-function heading({ rows, strips, understood, exact, needs, unread, all, chlorine, none }: Found, could: boolean) {
+function heading({ rows, strips, understood, exact, needs, unread, all, chlorine, none, others }: Found, could: boolean) {
   if (all) return "Everything we list";
+  if (others && !unread) return "Everything else we list";
   if (chlorine) return "We left out Ultra San™. It’s a chlorine product.";
   const n = rows.length + (strips ? 1 : 0);
   if (unread && needs.length === 0) return "We can’t tell from here. Ask us.";
-  if (n === 0 && none.length > 1 && !could) return none.length > 4 ? `We don’t list any of those ${none.length} things. Ask us.` : `We don’t list ${new Intl.ListFormat("en", { type: "disjunction" }).format(none)}. Ask us.`;
+  if (n === 0 && none.length > 0 && !could) return none.length > 4 ? `We don’t list any of those ${none.length} things. Ask us.` : `We don’t list ${new Intl.ListFormat("en", { type: "disjunction" }).format(none)}. Ask us.`;
   if (n === 0) return needs.length > 0 ? "Your question goes as you typed it." : "We couldn’t match that wording. Ask us.";
   if (understood) return `${n} ${n === 1 ? "item" : "items"}`;
   return exact ? byName(rows) : CLOSEST;
@@ -316,8 +317,9 @@ function heading({ rows, strips, understood, exact, needs, unread, all, chlorine
 /** "Dish detergent, not for machine." */
 const FOR_MACHINES = PRODUCTS.filter((p) => p.pad === "dish-machine").map((p) => p.id);
 /** The part of a no that the page can't answer, and a product that's both what they want and what they don't. */
-function cantTell({ cant, both }: Found): string {
+function cantTell({ cant, both, softener }: Found): string {
   return [
+    softener && "These laundry programs include fabric softener. Ask us for one without.",
     both.length > 0 && `We list one product for both: ${new Intl.ListFormat("en").format(both.map((p) => p.name))}.`,
     cant.length > 0 && `We can’t tell the “${cant.join("” or “")}” part from here. Ask us.`,
   ].filter(Boolean).join(" ");

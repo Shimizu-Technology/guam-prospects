@@ -1,5 +1,5 @@
 import { inEnglish, sounds } from "./accident-words.ts";
-import { ruledOut } from "./ruled-out.ts";
+import { changesAnOrder, ruledOut } from "./ruled-out.ts";
 import { corrected, OTHER_MACHINES, plain, BURNED_ON } from "./spelling.ts";
 
 /*
@@ -293,6 +293,7 @@ function joined(query: string, text: string): boolean {
   // "Is there no bleach in Oasis 146" asks what's in it.
   if (/\b(?:is|are|isnt|arent) there (?:no |any |some )?(?:\w+ )?; in (?:the |your |my )?;/.test(left)) return false;
   if (matches(left, String.raw`\b${TOGETHER_WORDS}\b`, String.raw`\b${VESSEL}\b`)) return true;
+  if (changesAnOrder(query)) return false;
   // What they said no to isn't being added.
   const wished = chemicals(reading(ruledOut(query).rest.replace(/[,;\n]/g, " and ")));
   if (!wished.two) return false;
