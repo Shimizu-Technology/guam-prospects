@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { addOurs, Drafts, itemLine, putBack, takeOff, unwanted, write, type Ask, type Draft } from "./ask";
+import { addOurs, Drafts, itemLine, putBack, question, takeOff, unwanted, write, type Ask, type Draft } from "./ask";
 import { elsewhere, ISLANDS, tapped } from "./island";
 import { loadSearch, ready } from "./search";
 
@@ -192,7 +192,7 @@ export function Preview({ draft, onDraft, onEdit, onDone, done }: { draft: Draft
         }}
       />
       <WrongIsland draft={draft} onDraft={onDraft} onFixed={() => message.current?.focus({ preventScroll: true })} />
-      <p className="kit-message">{[itemLine(draft)?.join(": ") ?? null, `For: ${draft.island}`, "", "Question from the website:", draft.text, "", `${draft.business} · ${draft.reply}`].filter((line) => line !== null).join("\n")}</p>
+      <p className="kit-message">{[itemLine(draft)?.join(": ") ?? null, `For: ${draft.island}`, "", "Question from the website:", question(draft), "", `${draft.business} · ${draft.reply}`].filter((line) => line !== null).join("\n")}</p>
       <div className="kit-actions">
         <button type="button" className="kit-button" data-quiet="" onClick={onEdit}>
           Edit

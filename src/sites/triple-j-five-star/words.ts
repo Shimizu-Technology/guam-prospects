@@ -91,7 +91,7 @@ export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
     [["hormel", "pampangas"], "pork|baboy|babui", "meat product"],
     [["hawaii-water"], "water|bottled water|drinking water|purified water|water bottle", "bottle bottled drinking purified pure still jug artesian"],
     [["pampangas"], "tocino|tosino|longganisa|longanisa|longaniza|longanissa|filipino sausage", "pork chicken sweet garlic skinless filipino hamonado spicy jalapeno"],
-    [["saags"], "sausage|hot link|smoked link|sausage link|deli meat|cold cut|bratwurst|brat|italian sausage|lunch meat|kielbasa", "italian smoked beef pork breakfast link mild hot sweet polish german dinner deli patty chicken apple slice sliced jalapeno spicy cheddar"],
+    [["saags"], "sausage|hot link|smoked link|sausage link|deli meat|cold cut|bratwurst|brat|italian sausage|lunch meat|kielbasa", "italian smoked beef pork breakfast link mild hot sweet polish portuguese german dinner deli patty chicken apple slice sliced jalapeno spicy cheddar"],
     [["nathans"], "hot dog|hotdog|beef hot dog|frank|beef frank|frankfurter|wiener|all beef hot dog", "beef all skinless foot long footlong natural casing bun length jumbo cocktail dog"],
   ] as [string[], string, string][]
 ).map(([brands, heads, mods]) => ({ brands, heads, with: new Set(mods.split(" ").map(single)) }));
@@ -261,7 +261,7 @@ for (const [id, names] of [
   ["simplot", "simplot"],
   ["hereford", "hereford"],
   ["pauls", "pauls|paul"],
-  ["california-sunshine", "california sunshine milk|california sunshine|sunshine milk|california milk|california|cali sunshine|cali milk|cali"],
+  ["california-sunshine", "california sunshine milk|california sunshine|sunshine milk|california milk|california|cali sunshine|cali sunshine milk|cali milk|cali|calif sunshine milk|calif sunshine|calif milk|calif|ca sunshine milk|ca sunshine|cal sunshine milk|cal sunshine"],
   ["tyson", "tyson|tyson foods"],
   ["dreyers", "dreyers|dreyer"],
   ["kraft", "kraft|kraft foods"],
@@ -277,7 +277,7 @@ for (const [id, names] of [
 cut("tenderloin", "t loin|tenderloin|beef tenderloin|tenderloin steak|tenderloin roast|tender loin");
 cut("tenderloin", "psmo|pismo|whole psmo|whole pismo|eye fillet");
 cut("tenderloin", "filet|fillet|fillet steak|filet steak|beef filet|beef fillet|filet mignon|chateaubriand");
-cut("brisket", "brisket|beef brisket");
+cut("brisket", "brisket|beef brisket|brisquette|briskette");
 cut("tomahawk", "tomahawk|tomahawk steak|beef tomahawk|tomahawk chop");
 put("tomahawk ribeye|tomahawk rib eye|tomahawk ribeye steak", { is: "cut", ids: ["tomahawk", "ribeye"] });
 cut("patties", "beef patty|patty|pattie|pattee|patti|beef burger patty|burger patty|hamburger patty");
@@ -291,7 +291,7 @@ put("rib", { is: "cut", ids: ["short-rib", "ribeye", "rib-roast"], near: ["tomah
 put("beef rib", { is: "cut", ids: ["short-rib"], near: ["ribeye", "rib-roast", "tomahawk"] });
 put("loin|beef loin", { is: "cut", ids: ["tenderloin", "strip"], loose: true });
 cut("strip", "strip loin|striploin|strip|beef strip loin|strip loin steak|strip loin roast");
-cut("strip", "NY strip|NY strip steak|NY steak");
+cut("strip", "NY strip|NY strip steak|NY steak|NY striploin|NY strip loin|striploin NY|strip loin NY|strip NY|New York striploin|New York strip loin|striploin New York|strip loin New York|strip New York");
 cut("strip", "New York strip|New York strip steak|New York steak|New York");
 cut("strip", "strip steak");
 cut("tri-tip", "tri tip|beef tri tip|tri tip steak|tri tip roast");

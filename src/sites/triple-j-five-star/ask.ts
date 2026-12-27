@@ -78,7 +78,7 @@ export interface Draft {
   near?: boolean;
   /** They took the item off. It can be put back, and the message leaves it out. */
   off?: boolean;
-  /** They were asked whether they still want it, and they do. */
+  /** They were asked whether they still want it, and they do. It holds until they turn it down again. */
   keep?: boolean;
   /** What it opened with, so we know which questions are theirs. */
   start: string;
@@ -143,9 +143,32 @@ export function write(draft: Draft, text: string): Draft {
   let at = ours ? follow(draft.text, text, ours.at, ours.said.length) : -1;
   // A paste or autocorrect can change both sides at once. If our question was the only copy and it's still there whole, it's still ours.
   if (ours && at < 0 && draft.text.indexOf(ours.said) === draft.text.lastIndexOf(ours.said)) at = text.indexOf(ours.said);
-  // Asked once, not at every letter. If they turn it down again later, we ask again.
-  const keep = draft.keep && unwanted({ ...draft, text, keep: false });
+  // Asked once, not at every letter. If they turn it down again, we ask again.
+  const keep = draft.keep && unwanted({ ...draft, text, keep: false }) && !turnedDownAgain(draft, text);
   return { ...draft, text, keep, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
+}
+/** What an edit put in, with the whole of any word it touched. Nothing when it only took words out. */
+function putIn(before: string, after: string): string {
+  let from = 0;
+  while (from < before.length && from < after.length && before[from] === after[from]) from++;
+  let tail = 0;
+  while (tail < before.length - from && tail < after.length - from && before[before.length - 1 - tail] === after[after.length - 1 - tail]) tail++;
+  let to = after.length - tail;
+  if (from === to) return "";
+  const word = /[\p{L}\p{N}’']/u;
+  while (from > 0 && word.test(after[from] as string) && word.test(after[from - 1] as string)) from--;
+  while (to < after.length && word.test(after[to - 1] as string) && word.test(after[to] as string)) to++;
+  return after.slice(from, to);
+}
+/** They said they still want it, then wrote another "no", named it again, or changed what they had so it's plainly out. "2 cs, for Friday" isn't that. */
+function turnedDownAgain({ about, text: before }: Draft, text: string): boolean {
+  const id = ITEMS.find((i) => i.name === about)?.id;
+  const search = ready();
+  if (!id || !search) return false;
+  const said = putIn(before, text);
+  // "No" may be the start of "north".
+  const half = /^not?$/i.test(said) && text.endsWith(said);
+  return (!half && search.turns(said, id) !== false) || (search.read(text)?.out.has(id) === true && search.read(before)?.out.has(id) !== true);
 }
 /** Where the question goes back after more typing. An edit right over the spot leaves it at the end of what's there. */
 function moved(cut: Cut, before: string, after: string): Cut {
@@ -168,14 +191,19 @@ export function takeOff(draft: Draft): Draft {
   return { ...draft, off: true, text: head + gap + tail, ours: undefined, cut: { said: ours.said, piece, at: head.length, gap, first: !head, last: !tail } };
 }
 /** The item comes back with our question where it was, around anything they've typed since. If they've written the same question, theirs is enough. */
-export function putBack({ cut, ...draft }: Draft): Draft {
-  if (!cut || draft.text.includes(cut.said)) return { ...draft, off: false, keep: true };
+export function putBack(draft: Draft): Draft {
+  const next = returned(draft);
+  // It answers what they've written so far. With no "no" in it yet, a later one still gets asked about.
+  return { ...next, keep: unwanted({ ...next, keep: false }) };
+}
+function returned({ cut, ...draft }: Draft): Draft {
+  if (!cut || draft.text.includes(cut.said)) return { ...draft, off: false };
   const head = draft.text.slice(0, cut.at);
   const tail = draft.text.slice(cut.at + cut.gap.length);
   const before = cut.first && /\S$/.test(head) ? "\n" : "";
   const after = cut.last && /^\S/.test(tail) ? "\n" : "";
   const at = head.length + before.length + cut.piece.indexOf(cut.said);
-  return { ...draft, off: false, keep: true, text: head + before + cut.piece + after + tail, ours: { said: cut.said, at } };
+  return { ...draft, off: false, text: head + before + cut.piece + after + tail, ours: { said: cut.said, at } };
 }
 /** They picked tenderloin, then wrote "make that 2 cs brisket only". We ask before the message says anything about tenderloin. */
 const CHANGED = /\b(?:only|just|instead|rather|(?:make|change|switch|swap) (?:it|that|this|to))\b/i;
@@ -188,4 +216,6 @@ export function unwanted({ about, off, keep, start, text }: Draft): boolean {
 }
 /** The item's own line in the message. */
 export const itemLine = (draft: Draft) => (draft.about && !draft.off && !unwanted(draft) ? itemOf(draft) : null);
+/** The question in the message. Until they've said whether they still want the item, our own question about it waits. Every word of theirs stays. */
+export const question = (draft: Draft) => (draft.ours && draft.ours.said !== draft.suggest && unwanted(draft) ? takeOff(draft).text : draft.text);
 const itemOf = ({ about, near }: Draft) => (about ? ([near ? "Closest item listed" : "About", about] as const) : null);
