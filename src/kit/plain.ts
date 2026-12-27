@@ -396,9 +396,30 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     }
   });
   const newSentence = (part: string) => text !== undefined && /[.!?;\n]\s*$/.test(text.slice(0, Math.max(0, text.indexOf(part))));
+  // "IPA and stout are off the list": the no covers every name joined to it, up to one with an amount or an ask of its own.
+  parts.forEach((part, at) => {
+    if (clear(part) || !/^\W*(?!(?:i|we|you|u|they|he|she|it|my|please|pls|no|not|dont|don['\u2019]t|sorry|but|so)\b)(?:[\p{L}\d'\u2019-]+ ){1,4}(?:are|r|were|aren['\u2019]?t|weren['\u2019]?t|have|haven['\u2019]?t|do|don['\u2019]?t|didn['\u2019]?t|won['\u2019]?t|can|can['\u2019]?t|need|needs|has|gotta|got|get|both|all|is|isn['\u2019]?t)\b/iu.test(part)) return;
+    for (let i = at - 1; i >= 0 && !newSentence(parts[i + 1] ?? ""); i--) {
+      if (/\d|\?|\b(?:one|two|three|four|five|six|eight|ten|twelve|case|box|bag|couple|few|dozen|some|need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls)\b/i.test(parts[i] ?? "")) break;
+      freed.add(i);
+    }
+  });
+  // "gin, rum (skip), vodka": in brackets, the no is about that one, and about what "and" ties to it. "(skip both)" is about everything before it.
+  const bracketed = new Set<number>();
+  parts.forEach((part, at) => {
+    const [, no = "", all] = /[\p{L}\d] ?(\((?:skip|no|none|cancel|out|not (?:needed|now|this time)|no need|0)(?: (?:it|this|that|one|(both|all|these|those|them)(?: \w+)?))?\))\W*$/iu.exec(part) ?? [];
+    if (!no || clear(part) || !clear(part.slice(0, part.lastIndexOf(no)))) return;
+    bracketed.add(at);
+    for (let i = at - 1; i >= 0; i--) {
+      const from = text?.lastIndexOf(parts[i + 1] ?? "") ?? -1;
+      if (!all && from > 0 && !/(?:\b(?:and|n|or)|[&+/])\s*$/i.test((text ?? "").slice(0, from))) break;
+      freed.add(i);
+    }
+  });
   return parts.filter((part, at) => {
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (putLater(part)) return false;
+    if (bracketed.has(at)) return false;
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
@@ -414,6 +435,13 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   });
 }
 
+/** "Thanks! - Ben", "Thank you. Maria from Jeff's": who's writing. Only with a capital, and never one of the site's own words or a word that may be a no. */
+const SIGNED = /(?<=\b(?:[Tt]hanks?|THANKS|[Tt]hank [Yy]ou|[Tt]hx|[Tt]nx|[Tt]y|[Ss]alamat|[Mm]a['\u2019]?[aå]se['\u2019]?|[Rr]egards|[Cc]heers)(?: (?:so much|again|a lot|very much|po))?[\s.!,]*)(?:[\s.!,]|[-\u2013\u2014~]\s)[-\u2013\u2014~]?\s*(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Refrain|Abstain|Stay|Free|Only|Just|Actually)\b)\p{Lu}[\p{L}'\u2019.]+(?: \p{Lu}[\p{L}'\u2019.]*)?(?:,? (?:from|at|with|of) (?:the )?\p{Lu}[\p{L}'\u2019&. -]{1,40})?[\s.!]*$/u;
+function signOff(text: string, knows: (word: string) => boolean): string {
+  const tail = SIGNED.exec(text)?.[0] ?? "";
+  return tail && tail.length < text.length && !wordsOf(tail).some(knows) ? tail : "";
+}
+
 /**
  * The words we don't know, or [] when the text reads as a plain search or order.
  * `knows` says whether a word is one of the site's own: every word in its names, brands, descriptions and search words.
@@ -421,6 +449,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
  * doesn't list ("3 dragonfruit"), not a sentence, so it doesn't count. Pass `matched` to say whether a part holds a listed item.
  */
 export function unsureWords(text: string, knows: (word: string) => boolean, parts: readonly string[] = [text], matched: (part: string) => boolean = () => true): string[] {
+  const signed = signOff(text, knows);
+  if (signed) return unsureWords(text.slice(0, -signed.length), knows, parts.map((part, at) => (at === parts.length - 1 && part.endsWith(signed.trimEnd()) ? part.slice(0, -signed.trimEnd().length) : part)).filter((part) => /[\p{L}\d]/u.test(part)), matched);
   // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
   const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
   const words = (part: string) => wordsOf(part, ranOut);
