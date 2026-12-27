@@ -51,7 +51,7 @@ export function pairs(check: (group: string, what: string, got: string, want: st
           const query = frame.replaceAll("{a}", a).replaceAll("{b}", b).replaceAll("{c}", c);
           const wanted = new Set([...lines(a), ...(frame.includes("{c}") ? lines(c) : [])]);
           const shared = lines(b).filter((id) => !wanted.has(id));
-          check(process.env.FRAMES ? frame : "one of two ruled out", JSON.stringify(query), lines(query).filter((id) => shared.includes(id)).join(" "), "");
+          check("one of two ruled out", JSON.stringify(query), lines(query).filter((id) => shared.includes(id)).join(" "), "");
         }
     }
 }

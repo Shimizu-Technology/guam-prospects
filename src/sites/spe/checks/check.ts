@@ -5,6 +5,7 @@ import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
 import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
+import { pairs, polite } from "./pairs";
 import { refused } from "./refused";
 import { outcome } from "./outcome";
 
@@ -172,6 +173,10 @@ for (const [frames, items, want] of [
     }
   }
 }
+
+// One of two things on the order ruled out, for every two lines, in each language. And every "leave out" again, asked politely.
+pairs(check);
+polite([...SEARCHES.filter(([, want]) => /diet|left out/.test(want)).map(([query]) => query), ...ANY_NO.map(([query]) => query), ...NOT_THIS.map(([query]) => query)], check);
 
 // What was ruled out is never the answer.
 for (const [query, never] of NOT_THIS) check("ruled out", `"${query}" without ${never}`, String(ids(query).split(" ").includes(never)), "false");

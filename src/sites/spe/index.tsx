@@ -86,11 +86,28 @@ function LanguageSwitch() {
   );
 }
 
+const menuOpen = () => (window.history.state as { speMenu?: boolean } | null)?.speMenu === true;
+
 function Header() {
-  const { t, plain } = useSite();
-  const [open, setOpen] = useState(false);
+  const { t, plain, lang } = useSite();
+  // Open is an entry of its own in the history, so Back closes the menu before it leaves the page.
+  const [open, setOpen] = useState(menuOpen);
   const header = useRef<HTMLElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const pop = () => setOpen(menuOpen());
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+  // The language can change under an open menu, and that is a new entry too.
+  useEffect(() => {
+    if (open && !menuOpen()) window.history.pushState({ ...window.history.state, speMenu: true }, "");
+  }, [open, lang]);
+  const close = () => {
+    setOpen(false);
+    if (menuOpen()) window.history.back();
+  };
 
   // Open, the menu starts at its first link. Escape closes it from anywhere, and so does going on to something behind it.
   useEffect(() => {
@@ -98,11 +115,11 @@ function Header() {
     header.current?.querySelector<HTMLElement>("nav a")?.focus({ preventScroll: true });
     const escape = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setOpen(false);
+      close();
       button.current?.focus();
     };
     const away = (e: Event) => {
-      if (!header.current?.contains(e.target as Node)) setOpen(false);
+      if (!header.current?.contains(e.target as Node)) close();
     };
     document.addEventListener("keydown", escape);
     document.addEventListener("focusin", away);
@@ -121,13 +138,13 @@ function Header() {
       </SiteLink>
       <nav id="spe-nav" aria-label={plain(ui.mainNav)}>
         {NAV.map(([to, label]) => (
-          <SiteLink key={to} to={to} nav onClick={() => setOpen(false)}>
+          <SiteLink key={to} to={to} nav replace={open} onClick={() => setOpen(false)}>
             {t(label)}
           </SiteLink>
         ))}
       </nav>
       <LanguageSwitch />
-      <button ref={button} type="button" className="spe-menu-button" aria-expanded={open} aria-controls="spe-nav" onClick={() => setOpen(!open)}>
+      <button ref={button} type="button" className="spe-menu-button" aria-expanded={open} aria-controls="spe-nav" onClick={() => (open ? close() : setOpen(true))}>
         <span className="spe-menu-lines" aria-hidden="true" />
         <span className="spe-visually-hidden">{t(ui.menu)}</span>
       </button>

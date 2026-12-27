@@ -26,6 +26,8 @@ export function Scene() {
   const [picked, setPicked] = useState<GoodsId | null>(() => visits.get(key)?.picked ?? null);
   const [trip, setTrip] = useState(0);
   const item = picked ? line(picked) : null;
+  /** The line on the shelf that a tap on a small hold was for. */
+  const [pointed, setPointed] = useState<GoodsId | null>(null);
 
   // Switching language gives the visit a new key, so it is written down under whichever one it has now.
   const visit = useRef({ picked, moved: visits.get(key)?.moved ?? 0 });
@@ -41,6 +43,7 @@ export function Scene() {
   const stood = useRef<number>(undefined);
   const [turn, setTurn] = useState(0);
   function pick(id: GoodsId) {
+    setPointed(null);
     stood.current = shelf.current?.getBoundingClientRect().top;
     // The picked line again takes the pick back, and the page is as it was at first.
     if (id === picked) setPicked(null);
@@ -68,8 +71,12 @@ export function Scene() {
     window.scrollTo({ top: target, behavior: still ? "auto" : "smooth" });
   }
 
-  /** The hold was tapped where its bays are too small to choose from: bring that line on the shelf into view and mark it. */
+  /**
+   * The hold was tapped where its bays are too small to choose from: bring that line on the shelf into view and mark it.
+   * The same place again loads it, and a loaded hold has one thing in it, so a tap takes that back.
+   */
   function point(id: GoodsId) {
+    if (id === picked || id === pointed) return pick(id);
     const button = shelf.current?.children[PICKS.indexOf(id)]?.querySelector("button");
     if (!button) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -77,7 +84,6 @@ export function Scene() {
     button.scrollIntoView({ block: "nearest", inline: "center", behavior: still ? "auto" : "smooth" });
     setPointed(id);
   }
-  const [pointed, setPointed] = useState<GoodsId | null>(null);
 
   /** From the keyboard, the next stop after a pick is its own "Ask us", and the one after that is the next line. */
   const across = useRef(false);
@@ -137,7 +143,7 @@ export function Scene() {
           </>
         ) : (
           <>
-            <p className="spe-lead">{t(copy.service)}</p>
+            <p className="spe-lead">{t(pointed ? copy.outlined : copy.service)}</p>
             <p>{t(copy.buyers)}</p>
           </>
         )}
@@ -187,7 +193,8 @@ function Holds({ cargo, pick, point }: { cargo: GoodsId[]; pick: (id: GoodsId) =
     point(cargo[Math.max(0, Math.min(cargo.length - 1, at))]!);
   };
   return (
-    <div className="spe-holds" aria-hidden="true" data-bays={cargo.length}>
+    // The focus stays on the outlined line, so a second tap here still knows which one it was.
+    <div className="spe-holds" aria-hidden="true" data-bays={cargo.length} onMouseDown={(e) => e.preventDefault()}>
       <div>
         {cargo.map((id, i) => (
           <button key={i} type="button" tabIndex={-1} onClick={() => pick(id)} />

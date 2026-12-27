@@ -506,11 +506,20 @@ html:has([data-site="spe"]) {
     display: none;
   }
 }
-@container (min-width: 179.4px) {
+/* The ship's bays are wide enough sooner, at 179px, but it waits for the plane so that both holds work alike. */
+@container (min-width: 223.9px) {
   .spe-holds[data-bays="4"] > div {
     display: grid;
   }
   .spe-holds[data-bays="4"] > button {
+    display: none;
+  }
+}
+@container (min-width: 217.8px) {
+  :lang(ja) .spe-holds[data-bays="4"] > div {
+    display: grid;
+  }
+  :lang(ja) .spe-holds[data-bays="4"] > button {
     display: none;
   }
 }

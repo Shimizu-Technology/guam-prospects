@@ -56,6 +56,8 @@ export const home = {
   search: p("Search products", "品目を検索"),
   /** Under a pick. We don't know how each line travels, so it says to ask. */
   picked: p("Our Tokyo parent exports this line. Ask our Harmon warehouse how it ships.", "東京の親会社が|輸出している|品目です。|輸送方法については、|お問い合わせください。"),
+  /** After a tap on a hold too small to choose from. */
+  outlined: p("Tap the outlined item to load it.", "枠で囲まれた品目を|タップすると、|積み込まれます。"),
   ask: p("Ask us", "お問い合わせ"),
   /** Beside a picked line, whose own button already says "Ask us". */
   askOther: p("General question", "その他のお問い合わせ"),
