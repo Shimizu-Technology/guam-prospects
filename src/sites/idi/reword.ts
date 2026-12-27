@@ -113,3 +113,51 @@ export const BY_PLACE = /\b(?:just|only) (?:the )?(?:first|second|third|1st|2nd|
 
 /** "Mosa's - 4 cs muffins", "P.O. 4471 - 12 bx": who's asking, or their number, before the first amount. */
 export const WHO_ASKS = /^\s*(?:(\p{Lu}[\p{L}'’&.]*(?: [\p{L}'’&.]+){0,5})|p\.?\s?o\.?(?: ?(?:#|no\.?|number))? ?\d{3,})(?:\s+[-–—]\s+|\s*:\s+)(?=\d|(?:(?:we|i|please|pls) )?(?:need|want|order|send)\b)/iu;
+
+/** ", deliver to 123 Marine Corps Dr" and "from Proa" at the very end: where it goes and who's asking. `isName` says the words can't be food. */
+const STREET = "(?:st|street|ave?|avenue|rd|road|dr|drive|blvd|boulevard|hwy|highway|ln|lane|ct|court|route|rte|way|loop|pl|place)";
+const WHERE_TO = new RegExp(`[\\s,;.\\n]+(?:(?:please|pls) )?(?:(?:deliver(?:y|ed)?|ship(?:ped)?|send|bring|drop(?:ped)? off)(?: (?:it|them|this|everything|is))?(?: to| at)?|to|at)[: ]+(\\d{1,5}[a-z]? (?:(?:[a-z.'’-]+ ){0,4}?${STREET}\\b\\.?(?: \\d{1,3}\\b)?|chalan(?: [a-z.'’-]+){1,3})(?:[ ,]+(?:unit|suite|ste|bldg|room|rm|apt) ?\\w{1,4}\\b)?(?:[ ,]+[a-z.'’-]+){0,3})(?=[\\s.!]*$)`, "i");
+const FROM_WHOM = /[\s,]+from (?:the )?([\p{L}'’&. -]{2,40}?)[\s.!]*$/iu;
+/** Said of where something was made, "from" isn't who's asking. */
+const COUNTRY = /\b(?:france|french|italy|japan|korea|china|taiwan|thailand|vietnam|philippines|manila|indonesia|malaysia|singapore|india|australia|new zealand|usa?|u\.s\.?a?|america|mexico|canada|spain|germany|sweden|denmark|england|uk|ireland|holland|netherlands|belgium|switzerland|austria|greece|turkey|brazil|california|hawaii|texas|new york|chicago|seattle|san francisco|los angeles|saipan|rota|tinian|guam|majuro|palau|chuuk|pohnpei|yap|kosrae|scratch|frozen|here|there|you|stock)\b/i;
+/** "2 cs bagels -Mia", "-- Vic", "(Pat, Reef Hotel)": a name the shared list doesn't have. After one dash it has to be a first name, since "-Nutella" is a no. */
+const FIRST = "(?:Aaron|Abby|Abigail|Adam|Adrian|Al|Alejandro|Alice|Alicia|Allison|Alvin|Amber|Angel|Angelo|Antonio|Ariel|Audrey|Ava|Bea|Bella|Bernie|Bert|Bonnie|Brad|Brenda|Brittany|Bruce|Caleb|Cameron|Carlo|Caroline|Cassie|Cecilia|Cesar|Charlene|Charles|Charlie|Chelsea|Chloe|Cora|Crystal|Curtis|Dana|Danielle|Darlene|Darren|Dean|Deb|Debbie|Deborah|Derrick|Desiree|Dominic|Dylan|Edgar|Edwin|Eli|Ella|Ellen|Emma|Enrique|Erin|Ernesto|Esther|Ethan|Eugene|Faith|Felix|Fernando|Frances|Gabe|Gabriel|Gavin|Geoff|Gerry|Gilbert|Glen|Glenn|Gordon|Hector|Herman|Holly|Howard|Isaac|Isabella|Jackie|Jaime|Jamie|Janice|Jasmine|Jean|Jeanette|Jerome|Jill|Joan|Joanna|Joanne|Jocelyn|Jodi|Joel|Johnny|Jordan|Jorge|Juanita|Judy|Kai|Kaitlyn|Kara|Kayla|Kelly|Kelvin|Kristen|Kristine|Lance|Lea|Leah|Lee|Lena|Lily|Lito|Logan|Lola|Lorna|Lyn|Lynn|Marc|Margaret|Marie|Marilyn|Mario|Marissa|Marlon|Martha|Martin|Mateo|Max|Maya|Mia|Mina|Miranda|Mitch|Molly|Nadia|Naomi|Nathan|Neil|Nelson|Noah|Noel|Noelle|Oliver|Olivia|Oscar|Owen|Pablo|Penny|Rafael|Ray|Rex|Rey|Richard|Robin|Rocky|Romeo|Ron|Rosa|Rosario|Rose|Rosie|Ruben|Ruby|Ruth|Sabrina|Seth|Shane|Shannon|Sheryl|Simon|Sofia|Stan|Stella|Stacy|Sylvia|Tammy|Tanya|Tara|Taylor|Trevor|Tyler|Val|Valerie|Vic|Virginia|Vivian|Warren|Wendy|Wes|Xavier|Zoe)";
+const SIGNED = new RegExp(`\\s*(?:(?:\\s?[-–] ?(?=${FIRST}\\b)|[-–]{2,}\\s*|—\\s*)(\\p{Lu}[\\p{L}'’]+(?: \\p{Lu}[\\p{L}'’]*\\.?)?)|\\((\\p{Lu}[\\p{L}'’]+(?:,| at| from| @|\\/) ?\\p{Lu}[\\p{L}'’& ]{2,40})\\))[\\s.!]*$`, "u");
+/** "It's Dan from Cove Bakery, need 3 cs scones." */
+const ITS_ME = /^\s*(?:(?:hi|hello|hey|good (?:morning|afternoon|evening)|morning|hafa adai)[\s,!.]+)?(?:(?:it['’]?s|this is|i['’]?m|my name is)\s+([\p{L}'’]+(?: here)?(?:,? (?:from|at|with|of|@) (?:the )?[\p{L}'’& ]{2,40}?)?)|(\p{Lu}[\p{L}'’]+(?: here)?,? (?:from|at|with|@) (?:the )?\p{Lu}[\p{L}'’& ]{2,40}?))\s*(?:[,.:;!\n]|\s[-–—]\s)\s*(?=\S)/iu;
+/** "to the Dededo store": where it goes. */
+const TO_PLACE = /[\s,]+(?:to|for) (?:the|our|my) ([a-z'’ ]{0,30}?(?:store|shop|restaurant|cafe|café|hotel|kitchen|bakery|location|branch|office|warehouse|dock))[\s.!]*$/i;
+export const whoAndWhere = (typed: string, isName: (name: string) => boolean) => {
+  const counted = /\d/.test(typed);
+  const signed = counted || /\b(?:no|not|w\/o|without|except|skip|minus|need|please|pls)\b/i.test(typed) ? SIGNED.exec(typed) : null;
+  const ended = signed && isName(signed[1] ?? signed[2] ?? "") ? typed.slice(0, signed.index) : typed;
+  const me = counted ? ITS_ME.exec(ended) : null;
+  const begun = me && isName((me[1] ?? me[2] ?? "").replace(/\b(?:here|from|at|with|of|the)\b/gi, " ")) ? ended.slice(me[0].length) : ended;
+  const to = counted ? TO_PLACE.exec(begun) : null;
+  const text = to && /\d/.test(begun.slice(0, to.index)) && isName((to[1] ?? "").replace(/\b(?:store|shop|restaurant|cafe|café|hotel|kitchen|bakery|location|branch|office|warehouse|dock)$/i, " ")) ? begun.slice(0, to.index) : begun;
+  const there = WHERE_TO.exec(text);
+  const rest = there && there.index > 0 && isName((there[1] ?? "").replace(/\d+/g, "")) ? text.slice(0, there.index) : text;
+  const who = FROM_WHOM.exec(rest);
+  const name = who?.[1] ?? "";
+  return who && /\d/.test(rest.slice(0, who.index)) && !COUNTRY.test(name) && name.trim().split(/\s+/).length < 5 && isName(name) ? rest.slice(0, who.index) : rest;
+};
+
+const SIZE = "\\d+(?:\\.\\d+)? ?-?(?:oz|ounces?|lbs?|pounds?|ct|count|ea|in|inch(?:es)?|[\"”″])";
+const CASES = "(?:cases?|cs|box(?:es)?|bx|trays?|bags?|packs?|dozen|dz)";
+/** Everyday turns of an order, said the plain way. */
+export const orderly = (text: string) =>
+  text
+    // "A case each of plain, everything and blueberry bagels", "2 cs of each: plain and blueberry bagels".
+    .replace(new RegExp(`\\b(?:quote (?:me |us )?)?(?:an?|one|two|three|\\d+) ${CASES} (?:each(?: of)?|of each|apiece(?: of)?)\\b:? (?=[a-z])`, "gi"), "need ")
+    // "No 4 oz croissants, just 3 oz": the croissants are wanted, at 3 oz.
+    .replace(new RegExp(`\\b(?:no|not|skip|without)(?: the| any)? (${SIZE}) ([a-z][a-z' -]*?)\\s*[,;]?\\s*(?:but )?(?:just|only|make it)(?: the)? (${SIZE})(?: ones?)?(?=\\s*(?:$|[,;.!\\n]|please|pls|thanks?))`, "gi"), "$3 $2, no $1 $2")
+    // "Cancel the bagels keep the scones", "nix the bagels, double the scones".
+    .replace(/(^|[.;,\n]\s*)(?:please |pls )?(?:cancel|nix|scratch|drop|skip|ditch) (?:the |my |our )?([a-z][^,;.\n]{2,60}?)(?:\s*[,;.]\s*|\s+)(?:and |but )?(?:keep|double(?: up)?(?: on)?(?= (?:the|my|our)\b)) (?:the |my |our )?(?=[a-z])/gi, "$1no $2 ; need ")
+    // "Croissants, not the ones with cheese", "except for those with cheese".
+    .replace(/[,;]?\s*\b(?:but )?(?:not|no|except(?: for)?|excluding|minus|other than|skip) (?:any of )?(?:the )?(?:ones?|those|kinds?) (?:with|that (?:have|has|come with|are|is)|containing|in) (?:the |any )?(?=[a-z])/gi, " without ")
+    // "Buns; hold hot dog buns."
+    .replace(/(^|[;,.\n]\s*|\band )hold (?=[a-z])(?!(?:the|off|on|it|that|this|them|back|for|until|till|my|our|your|your|up)\b)(?![^,;.\n]*\b(?:until|till|til|for)\b)/gi, "$1no ")
+    // "All the bagels but the blueberry one."
+    .replace(/\b(all|any|every)(?: of)? (?:the|your|our|my) ([a-z]+(?: [a-z]+){0,2}?) but (?:not )?(?:the |any )?(?=[a-z])/gi, "$1 $2 without ")
+    // Beside the loaves they're the buns: "5 wonder white, 10 hotdog, 10 hamburger".
+    .replace(new RegExp(`(\\b\\d+ ?(?:x|${CASES})? ?)(hot ?dogs?|hamburgers?|burgers?)(?=\\s*(?:$|[,;.\\n]))`, "gi"), (all, n: string, bun: string) => (/\b(?:wonder|white|wheat|loa(?:f|ves)|butterbread|buns?)\b/i.test(text) ? `${n}${bun.replace(/s$/i, "")} buns` : all));

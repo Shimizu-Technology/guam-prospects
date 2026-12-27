@@ -17,6 +17,8 @@
  * 15. Every "no" with every way to say a count, a dash or a 0 for none, each sheet's own name, a "no" of its own for every item, and "non-" with every flavor: the same rows as the plain way of saying it.
  * 16. "A and B are off the list", every brand left out of the whole list, and questions joined two and three deep.
  * 17. A "no" after the name, one item skipped out of several, "other than" within a kind, and everyday orders with a note around them.
+ * 18. Every food word written beside `AS_OF` leads to its own sheet, and a food on no sheet leads to Sales.
+ * `IDI_SHEETS=<folder> … --sheets` reads IDI's seven sheets as text (produce.txt, air.txt and so on) and checks that every food word is printed on its sheet, and that the foods we send to Sales are on none.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
  */
@@ -27,13 +29,35 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./find"; export * from "./asks"; export { askedDay, comingUp, POSTED } from "./time"; export { BREADS, SHEETS, sheetById } from "./data";', resolveDir: here, loader: "ts" },
+  stdin: { contents: 'export * from "./find"; export * from "./asks"; export { askedDay, comingUp, POSTED } from "./time"; export { BREADS, SHEET_FOODS, SHEETS, sheetById } from "./data"; export { NO_SHEET, SHEET_SAME } from "./words";', resolveDir: here, loader: "ts" },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { find, namesAnother, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { find, namesAnother, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, NO_SHEET, SHEET_SAME } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
+
+/** "green-bean" is two words, printed "Beans, round green". These are typed as one here. */
+const TWO = { frenchfry: "french fr(?:y|ies)", hashbrown: "hash ?browns?", tatertot: "tater ?tots?", dragonfruit: "dragon ?fruits?", swedishfish: "swedish fish", bittermelon: "bitter ?melons?", veggieburger: "veggie ?burgers?", breadfruit: "bread ?fruits?" };
+/** Printed on a sheet only as part of another food. */
+const BUT = { chip: /chocolate chip|semi sweet chips/, pea: /snow peas/, cherry: /tomato cherry/, oyster: /mushroom oyster/, goat: /goat cheese/, hazelnut: /cappuccino hazelnut/ };
+const foodWords = Object.entries(SHEET_FOODS).flatMap(([id, words]) => words.split(" ").map((w) => [id, w]));
+if (process.argv.includes("--sheets")) {
+  const folder = process.env.IDI_SHEETS;
+  if (!folder) {
+    console.log("Not compared: set IDI_SHEETS to a folder with the seven sheets as text.");
+    process.exit(2);
+  }
+  const text = Object.fromEntries(SHEETS.map(({ id }) => [id, readFileSync(join(folder, `${id}.txt`), "utf8").toLowerCase().replaceAll("ñ", "n").replace(/[^a-z]+/g, " ")]));
+  const says = (id, w) => new RegExp(`\\b(?:${TWO[w] ?? w.replace(/y$/, "(?:y|ie)")})(?:e?s)?\\b`).test(text[id]);
+  const wrong = [
+    ...foodWords.filter(([id, w]) => !w.split("-").every((x) => says(id, x))).map(([id, w]) => `“${w}” isn’t printed on ${id}`),
+    ...[...NO_SHEET].flatMap((w) => SHEETS.filter(({ id }) => says(id, w) && !BUT[w]?.test(text[id])).map(({ id }) => `“${w}” is printed on ${id}, and we send it to Sales`)),
+  ];
+  for (const w of wrong) console.log(`✗ ${w}`);
+  console.log(`${foodWords.length} food words on their own sheet and ${NO_SHEET.size} on none, ${wrong.length} wrong.`);
+  process.exit(wrong.length > 0 ? 1 : 0);
+}
 
 const [part, of] = (/--part=(\d+)\/(\d+)/.exec(process.argv.join(" ")) ?? [0, 1, 1]).slice(1).map(Number);
 let turn = 0;
@@ -324,7 +348,7 @@ for (const [typed, want] of [
 // Peanut butter and banana nut are flavors here only beside the thing they come in, and never beside an allergy.
 for (const typed of ["no peanut butter", "bagels, no peanut butter", "cookies, no peanut butter, we have an allergy", "muffins, allergic to banana nut", "muffins, no nuts", "cookies no peanuts", "nut-free cookies, no peanut butter"]) if (find(typed).need !== "diet" || order(typed).length > 0) failures.needs.push(typed);
 // Each kind of "nothing to show" has its own words.
-for (const [typed, want] of [["no bagels", "Tell Sales what to leave out."], ["no bagels or muffins please", "Tell Sales what to leave out."], ["gluten free bagels", "We can’t tell from here. Ask us."], ["do the muffins contain nuts", "We can’t tell from here. Ask us."], ["milk (-croissants)", "We couldn’t match the whole order. Ask Sales with your exact wording."], ["ribeye", "This list is breads and pastries. Ask Sales about ribeye."], ["ahi tuna", "This list is breads and pastries. Ask Sales about ahi tuna."], ["longanisa", "This list is breads and pastries. Ask Sales about longanisa."]])
+for (const [typed, want] of [["no bagels", "Tell Sales what to leave out."], ["no bagels or muffins please", "Tell Sales what to leave out."], ["gluten free bagels", "We can’t tell from here. Ask us."], ["do the muffins contain nuts", "We can’t tell from here. Ask us."], ["milk (-croissants)", "We couldn’t match the whole order. Ask Sales with your exact wording."], ["ribeye", "The Freeze sheet covers meat, seafood and cheese."], ["ahi tuna", "This list is breads and pastries. Ask Sales about ahi tuna."], ["longanisa", "This list is breads and pastries. Ask Sales about longanisa."]])
   if (headline(find(typed)) !== want) failures["expected results"].push(`“${typed}” is headed “${headline(find(typed))}”`);
 
 /* 9. Manners */
@@ -470,7 +494,7 @@ for (const [list, ways] of [[SIZES, NO_SIZE], [COUNTS.map((n) => [n, "ct"]), NO_
           never(typed, holds(n, unit));
           if (lead && shownOf(typed).length > 0) sizesShown += 1;
         }
-for (const [typed, want] of [["bagels no 4 oz packs", "2 bagels, leaving out 4 oz"], ["Wonder buns no 13 oz packs", "1 bun, leaving out 13 oz"], ["I need croissants, but no 72 ea packs please", "5 croissants, leaving out 72 ct"], ["scones no blueberry", "1 scone, leaving out blueberry"], ["5 cs hamburger buns, 5 cs hotdog buns, 2 cs Wonder white, tysm!!", "3 items on the list. Ask Sales about your order."], ["Muffins, no raw batter", "3 muffins, leaving out batter"]])
+for (const [typed, want] of [["bagels no 4 oz packs", "2 bagels, leaving out 4 oz"], ["Wonder buns no 13 oz packs", "1 bun, leaving out 13 oz"], ["I need croissants, but no 72 ea packs please", "5 croissants, leaving out 72 ea"], ["scones no blueberry", "1 scone, leaving out blueberry"], ["5 cs hamburger buns, 5 cs hotdog buns, 2 cs Wonder white, tysm!!", "3 items on the list. Ask Sales about your order."], ["Muffins, no raw batter", "3 muffins, leaving out batter"]])
   if (headline(find(typed)) !== want) failures["expected results"].push(`“${typed}” is headed “${headline(find(typed))}”`);
 // The note about what's in them goes with a food they left out, not with a size.
 if (find("bagels no 4 oz packs").byName || !find("scones no blueberry").byName) failures["expected results"].push("the note about ingredients is on the wrong search");
@@ -702,6 +726,10 @@ let precheck = 0;
     // The amount on either side, the "no" however it's typed, and something else beside it.
     ["A qty 12", "A", ""], ["A qty: 12", "A", ""], ["A quantity 4", "A", ""], ["A ea 5", "A", ""], ["A x5", "A", ""], ["A 10 B 6", "AB", ""], ["PO#4471 A 10", "A", ""], ["A qty 5, B qty 6", "AB*", ""],
     ["A w/o B", "", "B"], ["5 cs A (NOT B)", "A", "B"], ["2 cs A, no B, and 2 cs C", "AC", "B"], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A*", ""],
+    // Signed, addressed, held, and a "no" for something that isn't on the list.
+    ["4 cs A, 2 cs B -Joe", "AB*", ""], ["4 cs A, 2 cs B - Joe", "AB*", ""], ["4 cs A, 2 cs B (Joe @ Proa)", "AB*", ""], ["4 cs A, 2 cs B. Thanks! -Joe at Proa", "AB*", ""], ["4 cs A, 2 cs B from Proa", "AB*", ""], ["4 cs A, 2 cs B -Mia", "AB*", ""], ["4 cs A, 2 cs B -- Vic", "AB*", ""],
+    ["It's Dan from Cove Bakery, need 3 cs A", "A*", ""], ["2 cs A, deliver to 123 Marine Corps Dr", "A*", ""], ["2 cs A, 1 cs B, deliver to 45 Route 4", "AB*", ""], ["5 cs A; hold B", "A", "B"], ["5 cs A, no mangoes", "A", ""], ["A, no toilet paper", "A", ""], ["cancel the A keep the B", "B", "A"], ["nix the A, double the B", "B", "A"],
+    ["A 3 B 2 C 1", "ABC", ""], ["A x3 B x2", "AB", ""], ["A x4", "A", ""], ["A qty 4", "A", ""], ["2 boxes A", "A", ""], ["can you quote a case each of A, B and C", "ABC", ""], ["order: 5 A, 5 B, 10 C", "ABC", ""],
     ["A or mangoes", "A?", ""], ["A or toilet paper", "A?", ""],
   ];
   for (let round = 0; round < 200; round += 1) {
@@ -756,6 +784,22 @@ let precheck = 0;
     if (!on.includes(a)) failures["expected results"].push(`“${typed}” doesn’t show ${a.name} (${headline(f)})`);
   }
   for (const island of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) for (const typed of [`do u deliver to ${island}`, `do you deliver to ${island}?`, `can u ship to ${island}`]) if (find(typed).help !== "islands") failures["expected results"].push(`${typed}: ${headline(find(typed))}`);
+}
+
+/* 18. The sheet that covers each food, and Sales for a food on none. */
+{
+  const flavors = /^(?:almond|apple|banana|blueberry|chocolate|cheese|cinnamon|garlic|onion|nut|cranberry|macaroon)$/;
+  for (const [id, w] of [...foodWords, ...Object.entries(SHEET_SAME).map(([w, as]) => [foodWords.find(([, x]) => x === as)?.[0], w])]) {
+    const typed = w.replace("-", " ");
+    const f = find(typed);
+    // A flavor lists its breads, and may name the sheet as well.
+    if (f.sheet !== id && !(flavors.test(w) && f.matches.length + f.closest.length > 0)) failures["expected results"].push(`“${typed}” gives ${f.sheet ?? headline(f)}, not ${id}`);
+    if (/in stock|we have|available/i.test(headline(f))) failures["expected results"].push(`“${typed}” says it’s in stock`);
+  }
+  for (const w of NO_SHEET) {
+    const f = find(w);
+    if (f.sheet || f.sheets || !(f.other || (w === "chip" && f.closest.length > 0))) failures["expected results"].push(`“${w}” gives ${f.sheet ?? headline(f)}, not Sales`);
+  }
 }
 
 for (const [what, list] of Object.entries(failures)) for (const f of list.slice(0, 40)) console.log(`✗ ${what}: ${f}`);

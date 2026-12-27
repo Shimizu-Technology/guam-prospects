@@ -50,7 +50,7 @@ const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", addre
 const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croissant: "croissants", donut: "donuts", cookie: "cookies", scone: "scones", bun: "buns", loaf: "loaves", batter: "batters", brownie: "brownies", cheesecake: "cheesecakes" };
 
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, unsure }: Found): string {
+export function headline({ matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure }: Found): string {
   if (need === "leave") return "Tell Sales what to leave out.";
   if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";
   if (need) return "We can’t tell from here. Ask us.";
@@ -62,14 +62,14 @@ export function headline({ matches, all, clear, without, kind, browse, sheets, u
     // "Blueberry muffins, and croissants with no blueberry": one row here does say it.
     const left = (without ?? []).every((w) => !matches.some((b) => brandName(b) === w || b.name.toLowerCase().includes(w.replace(/s$/, ""))));
     if (without && without.length > 0 && left) return `${n} ${kind ? (n === 1 ? kind : KINDS[kind]) : n === 1 ? "item" : "items"}, leaving out ${new Intl.ListFormat("en-US").format(without.map((w) => w.replace("hotdog", "hot dog").replace("newyork", "New York")))}`;
-    return `${n} ${n === 1 ? "item" : "items"} on the list. Ask Sales about your order.`;
+    return `${n} ${n === 1 ? "item" : "items"} on the list.${order ? " Ask Sales about your order." : ""}`;
   }
   if (all) return matches.length === 0 ? "1 price sheet" : `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
   if (matches.length + closest.length > 0) return "These come closest. Ask Sales if you don’t see yours.";
   if (sheet && named) return "1 price sheet";
   if (unlisted) return "Not on this list. Ask Sales.";
-  if (sheet) return `Not on this list. Ask about the ${sheetById(sheet)?.inline} sheet.`;
+  if (sheet) return `The ${sheetById(sheet)?.name} sheet covers ${sheetById(sheet)?.covers}.`;
   if (help) return ANSWERS[help];
-  if (other) return `This list is breads and pastries. Ask Sales about ${other === "egg" ? "eggs" : other}.`;
+  if (other) return `This list is breads and pastries. Ask Sales about ${other}.`;
   return "We couldn’t match that wording. Ask us.";
 }

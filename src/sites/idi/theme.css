@@ -70,24 +70,13 @@
   letter-spacing: -0.012em;
   text-wrap: balance;
 }
-/* The display face fills in at small sizes, so a heading under 32px is Gabarito */
-[data-site="idi"] :is(.said h2, .said-next, .reach h2, .desks h3, .holidays h3, .sheet-card h3, .answer h3, .unposted, .kit-panel-head h2, .label[data-still] h2) {
+/* The display face fills in below 36px, so anything that gets that small, and any title that's there to be looked up, is Gabarito at its heaviest.
+   So is a title beside a sticker, whose own lettering leads. */
+[data-site="idi"]
+  :is(.said h2, .said-next, .reach h2, #hours, .desks h3, .holidays h3, .sheet-card h3, .answer h3, .unposted, .kit-panel-head h2, .label h2, .group-label h2, .band h2, .id-footer-name) {
   font-family: var(--d-font-sans);
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: -0.015em;
-}
-/* Beside a sticker, the plain bold face at every size, so each sticker's own lettering leads */
-[data-site="idi"] .band h2 {
-  font-family: var(--d-font-sans);
-  font-weight: 800;
-  letter-spacing: -0.015em;
-}
-@media (max-width: 699px), (max-height: 479px) {
-  [data-site="idi"] .label h2 {
-    font-family: var(--d-font-sans);
-    font-weight: 800;
-    letter-spacing: -0.015em;
-  }
 }
 [data-site="idi"] .id-wrap {
   width: 100%;
@@ -268,18 +257,18 @@
   [data-site="idi"] .stage:has([data-sheet="air"].stage-now) {
     --dy: 0.18;
   }
+  /* The nuts and the sugar start below the words */
+  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
+    --dy: 0.4;
+  }
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
-    --dy: 0.1;
+    --dy: 0.2;
   }
 }
-/* The lid's dark grooves run under the menu, so it gets a little light there */
-[data-site="idi"] .stage-now[data-sheet="specialty"]::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: 100px;
-  background: linear-gradient(rgb(250 196 92 / 0.62) 62%, transparent);
+@media (max-width: 389px) {
+  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
+    --dy: 0.52;
+  }
 }
 [data-site="idi"] .stage-art .surface {
   position: absolute;
@@ -727,10 +716,10 @@
     --dy: 0.3;
   }
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
-    --dy: 0.62;
+    --dy: 0.4;
   }
   [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.25;
+    --dy: 0.6;
   }
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.52;
@@ -746,6 +735,12 @@
   }
   [data-site="idi"] .tray-row {
     margin-top: 2px;
+  }
+}
+/* The words take three lines here */
+@media (max-width: 359px) {
+  [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
+    --dy: 0.84;
   }
 }
 /* The card says the dates, so the tray's line has room for the way back */
@@ -1176,6 +1171,14 @@
 [data-site="idi"] .bands .surface {
   z-index: -1;
 }
+/* Plain ice-blue behind the words, so no bright edge of a cube runs through them */
+[data-site="idi"] .bands [data-sheet="freeze"]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ground) 36%, transparent 62%);
+}
 [data-site="idi"] .bands .st {
   position: absolute;
   width: var(--size);
@@ -1187,32 +1190,13 @@
 [data-site="idi"] [data-sheet="specialty"] {
   --lit: rgb(250 196 92 / 0.5);
 }
-/* The lid sits so its whole ring pull shows, above the sticker on phones and beside it on wide screens */
-[data-site="idi"] .bands [data-sheet="specialty"] {
-  /* The picture has to reach past the right edge: (1 - ox) * iw * k is more than the 90px behind the sticker's middle */
-  --k: 108px;
-  --ox: 0.77;
-  --oy: 0.63;
-  --cy: 64%;
-}
-[data-site="idi"] .bands [data-sheet="specialty"] .surface {
-  mask-image: linear-gradient(90deg, transparent, #000 16%);
-}
 @media (max-width: 359px) {
   [data-site="idi"] .bands li {
     --cx: calc(100% - 70px);
     --size: 112px;
   }
 }
-/* The bag sits lower, so its zigzag seal stays in the picture */
-[data-site="idi"] .bands [data-sheet="snack"] {
-  --cy: 62%;
-}
 @media (max-width: 359px) {
-  [data-site="idi"] .bands [data-sheet="specialty"] {
-    --k: 84px;
-    --ox: 0.78;
-  }
   [data-site="idi"] .find .id-wrap {
     column-gap: 8px;
   }
@@ -1237,12 +1221,15 @@
   [data-site="idi"] .bands [data-sheet="freeze"] {
     --ox: 0.6;
   }
-  [data-site="idi"] .bands [data-sheet="specialty"] .surface {
-    mask-image: linear-gradient(90deg, transparent 14%, #000 30%);
+  [data-site="idi"] .bands [data-sheet="specialty"] {
+    --ox: 0.53;
+  }
+  [data-site="idi"] .bands [data-sheet="snack"] {
+    --ox: 0.6;
   }
 }
 @media (max-width: 389px) {
-  [data-site="idi"] .bands li:not([data-sheet="specialty"]) {
+  [data-site="idi"] .bands li {
     --k: 128px;
   }
   [data-site="idi"] .band > *.press {
@@ -1253,7 +1240,7 @@
   }
 }
 @media (max-width: 359px) {
-  [data-site="idi"] .bands li:not([data-sheet="specialty"]) {
+  [data-site="idi"] .bands li {
     --k: 116px;
   }
   [data-site="idi"] .bands [data-sheet="produce"] {
@@ -1366,7 +1353,7 @@ html:has([data-site="idi"] .find) {
 }
 [data-site="idi"] .strip-low h1 {
   max-width: none;
-  font-size: clamp(2.125rem, 9.4vw, 5.25rem);
+  font-size: clamp(2.25rem, 9.4vw, 5.25rem);
 }
 [data-site="idi"] .strip-low p {
   margin-top: 8px;
@@ -1754,7 +1741,8 @@ html:has([data-site="idi"] .find) {
   gap: 18px;
 }
 [data-site="idi"] .id-footer-name {
-  font: 400 clamp(2rem, 1.6rem + 1.4vw, 2.5rem) / 1.02 var(--d-font-display);
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.5rem);
+  line-height: 1.02;
   text-wrap: balance;
 }
 [data-site="idi"] .id-footer address {
@@ -1811,11 +1799,6 @@ html:has([data-site="idi"] .find) {
   /* The picture's paper runs on into the band */
   [data-site="idi"] .bands li[data-sheet] {
     --k: 22vw;
-  }
-  [data-site="idi"] .bands [data-sheet="specialty"] {
-    --ox: 0.57;
-    --oy: 0.31;
-    --cy: 50%;
   }
   [data-site="idi"] .bands .surface {
     mask-image: linear-gradient(90deg, transparent, #000 16%);
@@ -1900,11 +1883,10 @@ html:has([data-site="idi"] .find) {
     --ox: 0.52;
   }
   [data-site="idi"] .bands li[data-sheet="specialty"] {
-    --ox: 0.594;
-    --oy: 0.5;
+    --ox: 0.505;
   }
   [data-site="idi"] .bands li[data-sheet="snack"] {
-    --cy: 54%;
+    --ox: 0.6;
   }
   [data-site="idi"] .bands li:not(:first-child) .band {
     margin: 0;
@@ -2052,7 +2034,7 @@ html:has([data-site="idi"] .find) {
     --dy: 0.27;
   }
   [data-site="idi"] .stage:has([data-sheet="specialty"].stage-now) {
-    --dy: 0.3;
+    --dy: 0.66;
   }
   [data-site="idi"] .stage:has([data-sheet="snack"].stage-now) {
     --dy: 0.44;
@@ -2093,6 +2075,21 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .stage-art [data-sheet="air"] .surface {
     --ox: 0.57;
+  }
+  /* The nuts keep clear of the headline, and the slab of the menu */
+  [data-site="idi"] .stage:has(:is([data-sheet="specialty"], [data-sheet="snack"]).stage-now) {
+    /* Bigger, so it still reaches the top */
+    --k: max(var(--u), 31vw, min(55svh, 585px), 312px);
+    --dy: 0.12;
+  }
+  [data-site="idi"] .stage-art [data-sheet="specialty"] .surface {
+    --ox: 0.53;
+    mask-image: linear-gradient(90deg, transparent, #000 14%), linear-gradient(transparent 7%, #000 9.5%);
+    mask-composite: intersect;
+  }
+  [data-site="idi"] .stage-art [data-sheet="snack"] .surface {
+    --ox: 0.61;
+    mask-image: linear-gradient(90deg, transparent, #000 14%);
   }
   [data-site="idi"] .stage-words {
     inset: auto 48% calc(142px + var(--note) + 5svh) var(--side);
@@ -2151,6 +2148,11 @@ html:has([data-site="idi"] .find) {
   }
   [data-site="idi"] .still-sticker {
     width: calc(var(--u) * 0.8);
+  }
+}
+@media (min-width: 700px) and (max-width: 1100px) and (orientation: landscape) {
+  [data-site="idi"] .stage-art [data-sheet="specialty"] .surface {
+    --ox: 0.5;
   }
 }
 @media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {

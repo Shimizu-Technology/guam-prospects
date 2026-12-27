@@ -100,6 +100,8 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(?:french |curly |steak |waffle )?fr(?:ies|ys)\b|\bfrench fry\b/g, "frenchfry"],
   [/\bhash ?browns?\b/g, "hashbrown"],
   [/\btater tots?\b/g, "tatertot"],
+  [/\bwhite chips\b/g, "white chocolate chips"],
+  [/\bswedish fish\b/g, "swedishfish"],
   [/\bbutter bread\b/g, "butterbread"],
   [/\b(cinnamon|sticky) buns?\b/g, "$1 roll"],
   [/\bprice ?(?:sheet|list)s?\b|\bpricing sheets?\b/g, "pricesheet"],
@@ -162,7 +164,7 @@ export const OTHER_AFTER = list("flour crumb crumbs tin tins pan pans mix mixes 
 /** Breads and pastries a kitchen may ask for that aren't printed here. They only point at the bakery sheet. */
 export const OTHER_BREADS = list(
   "pandesal pandeleche ensaymada ensaimada sourdough brioche naan pita focaccia baguette batard boule rye pumpernickel challah flatbread lavash roti chapati paratha panettone stollen babka biscuit pretzel crumpet hopia monay malasada empanada " +
-    "eclair profiterole macaron macaroon tart strudel cannoli churro turnover cobbler pie tortilla titiyas titiya crouton breadstick breadroll kaiser hoagie bolillo toast waffle pancake cupcake cornbread englishmuffin creampuff phyllo filo panini",
+    "eclair profiterole tart strudel cannoli churro turnover cobbler pie tortilla titiyas titiya crouton breadstick breadroll kaiser hoagie bolillo toast waffle pancake cupcake cornbread englishmuffin creampuff phyllo filo panini",
 );
 
 /** The ones printed on IDI's Le Chef sheet. The rest are on neither bread sheet. */
@@ -176,21 +178,20 @@ export const KIN: Record<string, string> = {
   phyllo: "puff", filo: "puff", toast: "loaf", panini: "ciabatta", focaccia: "ciabatta", hoagie: "ciabatta", baguette: "ciabatta", breadroll: "bun", cupcake: "muffin", turnover: "danish", strudel: "danish", brioche: "bun",
 };
 
-const PRODUCE =
-  "fruit vegetable veggie veg greens romaine lettuce iceberg tomato onion scallion shallot leek potato carrot celery cabbage broccoli cauliflower cucumber zucchini squash pumpkin eggplant pepper capsicum jalapeno ginger garlic mushroom spinach kale chard arugula herb cilantro parsley basil mint thyme rosemary corn asparagus radish daikon beet bokchoy choy orange lemon lime grape melon watermelon cantaloupe honeydew pineapple mango papaya banana avocado strawberry blueberry raspberry blackberry berry cherry peach plum pear nectarine apricot kiwi pomegranate grapefruit tangerine mandarin apple calamansi kalamansi kangkong dragonfruit donne taro yam cassava breadfruit lemongrass okra pechay ampalaya bittermelon sitaw coconut guava lychee longan rambutan tamarind soursop jackfruit starfruit persimmon jicama malunggay plantain watercress";
-/** Food words that belong with another price sheet. They only choose which sheet to show; the page never says an item is on it. */
-export const SHEET_FOODS = {
-  snack: list("chip candy cracker popcorn"),
-  cheese: list("cheddar mozzarella parmesan provolone swiss gouda feta brie ricotta gruyere havarti cheese"),
-  produce: list(PRODUCE),
-  freeze: list("frenchfry hashbrown tatertot"),
-};
+/** Other ways to say a word that's printed on a sheet. */
+export const SHEET_SAME: Record<string, string> = { veggie: "vegetable", veg: "vegetable", scallion: "onion", prawn: "shrimp", steak: "beef", seafood: "fish", berry: "blackberry", macaron: "macaroon", shiitake: "shitaki", mozarella: "mozzarella", bokchoy: "choy", capsicum: "pepper", frankfurter: "frank" };
+/** Foods on none of the seven sheets when we read them, so it's Sales they ask. */
+export const NO_SHEET = list(
+  "frenchfry hashbrown tatertot chip swedishfish candy cracker popcorn iceberg veggieburger pumpkin corn pea peach plum nectarine cherry pomegranate tangerine calamansi kalamansi kangkong dragonfruit donne cassava breadfruit lemongrass okra pechay ampalaya bittermelon sitaw coconut guava lychee longan rambutan tamarind soursop jackfruit starfruit papaya persimmon jicama malunggay plantain watercress ricotta havarti tuna crab lobster squid octopus scallop clam oyster duck hazelnut goat ham jerky spam",
+);
 /** Words that describe one of those foods without turning it into something else. "Juice" and "sauce" aren't here. */
 export const DESCRIBE = list(
-  "fresh whole red green yellow white purple baby sweet organic local ripe seedless large small medium jumbo kettle corn bell russet roma vine gala fuji navel yukon gold napa butter blue goat cream american string snap hot bok tortilla airflown salad mixed",
+  "fresh whole red green yellow white purple baby sweet organic local ripe seedless large small medium jumbo kettle corn bell russet roma vine gala fuji navel yukon gold napa butter blue goat cream american string snap hot bok tortilla airflown salad mixed smoked ground boneless skinless cooked raw peeled cherry button oyster round fuji honeycrisp granny smith delicious white dark semisweet bittersweet dijon whole grain instant",
 );
+/** What a food is made into, which no sheet prints: "potato salad", "chicken sandwich", "garlic powder". */
+export const MADE_INTO = /^(?:salads?|sandwich(?:es)?|soups?|stews?|rolls?|sticks?|rings?|nuggets?|wraps?|pizzas?|pies?|powders?|juices?|sauces?|spreads?)$/;
 /** These can follow it: "romaine hearts", "cheddar block". */
-export const CUTS = list("leaf heart hearts slice sliced block wheel diced shredded grated bunch crumbled lb box case");
+export const CUTS = list("leaf heart hearts slice sliced block wheel diced shredded grated bunch crumbled powder lb box case");
 
 /** Real words that are near a word on this page, or start one, but mean something else. */
 export const REAL = list(
@@ -203,7 +204,7 @@ export const REAL = list(
 
 /** Things people order beside food. With the foods, they're what an unanswered part of an order is worth naming for. */
 export const GOODS = list(
-  "napkin towel tissue paper cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray candle tablecloth soap bleach detergent " +
+  "napkin towel tissue toilet paper cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray candle tablecloth soap bleach detergent " +
     "rice noodle ramen pasta spaghetti macaroni flour sugar salt pepper oil vinegar sauce ketchup relish mustard mayo mayonnaise dressing syrup jam jelly honey spice soup broth cereal oatmeal bean lentil spam corned jerky " +
     "milk cream yogurt juice soda coke pepsi sprite water tea coffee beer wine drink ice creamer popsicle gelato ube kimchi tofu lumpia dumpling pizza taco burrito nacho fry fries nugget patty burger salad snack chip cracker popcorn candy gum",
 );
@@ -214,6 +215,9 @@ export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", 
 
 /** Names that don't say a flavor many of them have. With that flavor ruled out, these are left out and the page says why. */
 export const MAYBE: Record<string, string[]> = { chocolate: ["frosted", "snowball", "tiramisu"], almond: ["claw"] };
+
+/** Things nobody bakes into a bread, so a "no" to one of these takes nothing off the list. */
+export const BESIDE = /^(?:napkin|towel|tissue|toilet|paper|cup|plate|bowl|lid|straw|fork|spoon|knife|utensil|glove|foil|candle|tablecloth|soap|bleach|detergent|rice|noodle|ramen|pasta|spaghetti|soda|coke|pepsi|sprite|beer)$/;
 
 /** Eggs, meat and seafood. IDI's own sign-up form lists them; this page's list is breads and pastries. */
 export const OTHER_SALES =

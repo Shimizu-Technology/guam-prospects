@@ -53,12 +53,12 @@ do you have any oreo cheesecake left | Oreo cookie cheesecake |  |
 white bread sliced |  | Classic white round top loaf |
 15x23 croissant sheet | Croissant dough sheet |  |
 cheese price sheet |  |  | cheese sheet
-air flown strawberries |  |  | air sheet
+air flown strawberries |  |  | produce sheet
 romaine hearts |  |  | produce sheet
 titiyas |  |  |
-calamansi |  |  | produce sheet
-kangkong |  |  | produce sheet
-dragon fruit |  |  | produce sheet
+calamansi |  |  | ask Sales about calamansi
+kangkong |  |  | ask Sales about kangkong
+dragon fruit |  |  | ask Sales about dragon fruit
 croissant | *croissants | *croissant doughs |
 muffin | *muffins | *batters |
 snacks | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Pink snowball; Breakfast claw; Crunch mini donuts |  | snack sheet
@@ -75,7 +75,7 @@ Can I get 12 blueberry bagels for tomorrow? | Blueberry bagel |  |
 ciabatta 4x4 | Sandwich ciabatta square |  |
 croissant sheets 15x23 | Croissant dough sheet |  |
 kelaguen |  |  |
-fish cake |  |  | ask Sales about fish
+fish cake |  |  | freeze sheet
 cake flour |  |  |
 pizza dough |  |  |
 dinner rolls |  | *buns |
@@ -84,8 +84,8 @@ dinner rolls |  | *buns |
 10 lb batter | *batters |  |
 croissants by 12/31 | *croissants | *croissant doughs |
 bagels Jan 15 | *bagels |  |
-frozen blueberries |  |  | freeze sheet
-frozen chicken |  |  | ask Sales about chicken
+frozen blueberries |  |  | ask Sales about frozen blueberries
+frozen chicken |  |  | freeze sheet
 cheese |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough | cheese sheet
 cream cheese |  | Blueberry cream cheese croissant; Cream cheese filled croissant dough | cheese sheet
 butter |  | Butter croissant; Peanut butter cookie |
@@ -193,7 +193,7 @@ danish | Apple danish; Bear claw danish |  |
 apple danish | Apple danish |  |
 bear claw | Bear claw danish |  |
 napoleon | Jesuit breakfast Napoleon |  |
-apple pie |  |  |
+apple pie |  |  | ask Sales about apple pie
 pan de sal |  |  |
 pandesal |  |  |
 do you have naan? |  |  |
@@ -207,48 +207,48 @@ bread flour |  |  |
 bread crumbs |  |  |
 pita |  |  |
 tortillas |  |  |
-tortilla chips |  |  | snack sheet
-potato chips |  |  | snack sheet
-chocolate chips |  | Chocolate chip cookie; Double chocolate chip muffin batter |
-chips |  | Chocolate chip cookie; Double chocolate chip muffin batter | snack sheet
-candy |  |  | snack sheet
-crackers |  |  | snack sheet
+tortilla chips |  |  | ask Sales about tortilla chips
+potato chips |  |  | ask Sales about potato chips
+chocolate chips |  | Chocolate chip cookie; Double chocolate chip muffin batter | specialty sheet
+chips |  | Chocolate chip cookie; Double chocolate chip muffin batter |
+candy |  |  | ask Sales about candy
+crackers |  |  | ask Sales about crackers
 romaine |  |  | produce sheet
 romaine lettuce |  |  | produce sheet
 tomato |  |  | produce sheet
 tomatos |  |  | produce sheet
 cherry tomatoes |  |  | produce sheet
-tomato sauce |  |  |
-potato salad |  |  |
-orange juice |  |  |
+tomato sauce |  |  | ask Sales about tomato sauce
+potato salad |  |  | ask Sales about potato salad
+orange juice |  |  | ask Sales about orange juice
 oranges |  |  | produce sheet
 grapes |  |  | produce sheet
-grape soda |  |  |
-sweet potato fries |  |  | freeze sheet
-onion rings |  |  |
+grape soda |  |  | ask Sales about grape soda
+sweet potato fries |  |  | ask Sales about sweet potato french fries
+onion rings |  |  | ask Sales about onion rings
 black pepper |  |  |
-garlic powder |  |  |
+garlic powder |  |  | ask Sales about garlic powder
 corn dogs |  |  |
 sal |  |  |
-salt |  |  |
+salt |  |  | ask Sales about salt
 brocoli |  |  | produce sheet
 bananas |  | Banana nut muffin; Banana nut muffin batter | produce sheet
 banana |  | Banana nut muffin; Banana nut muffin batter | produce sheet
-blueberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+blueberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
 apples |  | Apple danish | produce sheet
 cheddar |  |  | cheese sheet
 shredded mozzarella |  |  | cheese sheet
-cheese pizza |  |  |
+cheese pizza |  |  | ask Sales about cheese pizza
 frozen |  |  | freeze sheet
-frozen fries |  |  | freeze sheet
-frozen vegetables |  |  | freeze sheet
-eggs |  |  | ask Sales about eggs
-milk |  |  |
-chicken |  |  | ask Sales about chicken
-beef |  |  | ask Sales about beef
-rice |  |  |
+frozen fries |  |  | ask Sales about frozen french fries
+frozen vegetables |  |  | ask Sales about frozen vegetables
+eggs |  |  | produce sheet
+milk |  |  | ask Sales about milk
+chicken |  |  | freeze sheet
+beef |  |  | freeze sheet
+rice |  |  | ask Sales about rice
 plastic wrap |  |  |
-paper towels |  |  |
+paper towels |  |  | ask Sales about paper towels
 xyzzy |  |  |
 english muffins |  |  |
 hawaiian rolls |  | *buns |
@@ -260,30 +260,30 @@ svenhards | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variet
 cinnamon raisin bagels |  | *bagels |
 croissants 3oz | Butter croissant |  |
 decaf coffee |  |  |
-large eggs |  |  | ask Sales about eggs
+large eggs |  |  | produce sheet
 ciabatta rolls |  | Sandwich ciabatta square |
 bok choy |  |  | produce sheet
 honey wheat | Honey wheat loaf |  |
-kettle chips |  |  | snack sheet
+kettle chips |  |  | ask Sales about kettle chips
 donut holes |  | *donuts |
 bread sticks |  |  |
 ham and cheese croissant |  | *croissants |
 carrot cake |  | *cakes |
-swedish fish |  |  | ask Sales about fish
+swedish fish |  |  | ask Sales about Swedish Fish
 hot dog rolls | Hot dog buns |  |
 crossiant | *croissants | *croissant doughs |
-popcorn |  |  | snack sheet
+popcorn |  |  | ask Sales about popcorn
 raspberry danish |  | Apple danish; Bear claw danish |
 chocolate croissants | Chocolate bar croissant; Rectangle chocolate fudge croissant |  |
 hot dogs |  | Hot dog buns |
 feta cheese |  |  | cheese sheet
-blue cheese dressing |  |  |
+blue cheese dressing |  |  | ask Sales about blue cheese dressing
 whipped cream |  |  |
 sub rolls |  | Sandwich ciabatta square; Hot dog buns; Hamburger buns | lechef sheet
 do you have croissants? | *croissants | *croissant doughs |
 do you carry bagels | *bagels |  |
-can I get frozen blueberries |  |  | freeze sheet
-do you sell eggs |  |  | ask Sales about eggs
+can I get frozen blueberries |  |  | ask Sales about frozen blueberries
+do you sell eggs |  |  | produce sheet
 any muffin batter for hotel breakfast |  | *batters |
 do you carry gluten free bread |  |  | can’t tell
 do you sell burger buns for a restaurant | Hamburger buns |  |
@@ -307,7 +307,7 @@ bagles | *bagels |  |
 tiramasu | Tiramisu cake |  |
 cinamon roll | Large cinnamon roll |  |
 danishes | Apple danish; Bear claw danish |  |
-bluberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+bluberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
 sweet bread |  | *breads |
 hotdog |  | Hot dog buns |
 burger bun | Hamburger buns |  |
@@ -316,11 +316,11 @@ lettuce |  |  | produce sheet
 avocado |  |  | produce sheet
 strawberries |  |  | produce sheet
 mozzarella |  |  | cheese sheet
-french fries |  |  | freeze sheet
-shrimp |  |  | ask Sales about shrimp
+french fries |  |  | ask Sales about french fries
+shrimp |  |  | freeze sheet
 olive oil |  |  |
 truffle oil |  |  |
-paper napkins |  |  |
+paper napkins |  |  | ask Sales about paper napkins
 how much is a case of wonder bread | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
 crossiants | *croissants | *croissant doughs |
 blubery muffin | Blueberry muffin | Blueberry muffin batter |
@@ -336,8 +336,8 @@ parmesan |  |  | cheese sheet
 cilantro |  |  | produce sheet
 hopia |  |  |
 ensaimada |  |  |
-frozen shrimp |  |  | ask Sales about shrimp
-spam |  |  |
+frozen shrimp |  |  | freeze sheet
+spam |  |  | ask Sales about spam
 LeChef Bakery | Plain bagel; Everything bagel … 34 |  |
 Wonder 20 oz | Classic white round top loaf |  |
 Do you have blueberry muffins in stock? | Blueberry muffin | Blueberry muffin batter |
@@ -404,9 +404,9 @@ mooncake |  |  |
 bread box |  |  |
 cake boxes |  |  |
 muffin liners |  |  |
-butternut squash |  |  |
+butternut squash |  |  | produce sheet
 pancake mix |  |  |
-hot sauce |  |  |
+hot sauce |  |  | ask Sales about hot sauce
 cookies and cream ice cream |  | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Oreo cookie cheesecake |
 King's Hawaiian rolls |  | *buns |
 Entenmann's donuts |  | *donuts |
@@ -418,7 +418,7 @@ cupcakes |  | *muffins |
 turnovers |  | Apple danish; Bear claw danish |
 apple strudel |  | Apple danish; Bear claw danish |
 sticky buns |  |  |
-sausage rolls |  |  | ask Sales about sausage
+sausage rolls |  |  | ask Sales about sausage rolls
 bear claws | Bear claw danish |  |
 cinnamonroll | Large cinnamon roll |  |
 hotdog buns | Hot dog buns |  |
@@ -458,8 +458,8 @@ are you open on new years |  |  | show hours
 2 bagels | *bagels |  |
 large |  | Large cinnamon roll |
 mini |  | *donuts |
-white rice |  |  |
-chocolate milk |  |  |
+white rice |  |  | ask Sales about white rice
+chocolate milk |  |  | ask Sales about chocolate milk
 bagels croissants muffins |  | Plain bagel; Everything bagel … 18 |
 bagels/croissants | Plain bagel; Everything bagel; Blueberry bagel; Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
 blueberry bagels chocolate muffins |  | Blueberry bagel; Chocolate muffin; Double chocolate chip muffin batter |
@@ -524,10 +524,10 @@ egg allergy what can i order |  |  | can’t tell
 halal bread |  |  | can’t tell
 bread without milk |  |  | can’t tell
 do you have ube bread |  | *breads |
-taro rolls |  |  |
+taro rolls |  |  | ask Sales about taro rolls
 king cake |  | *cakes |
 fresh strawberries |  |  | produce sheet
-frozen mango |  |  | freeze sheet
+frozen mango |  |  | ask Sales about frozen mango
 romaine 24 ct |  |  | produce sheet
 swiss cheese slices |  |  | cheese sheet
 who handles invoices |  |  | show accounts
@@ -544,7 +544,7 @@ le chef price list |  |  | lechef sheet
 whats new this week |  |  |
 doritos |  |  |
 coca cola |  |  |
-paper plates |  |  |
+paper plates |  |  | ask Sales about paper plates
 mini croissants |  | *croissants |
 croissant sandwich |  | *croissants |
 2 cases of butter croissants and 1 case plain bagels | Butter croissant; Plain bagel |  |
@@ -602,11 +602,11 @@ almond allergy croissants |  |  | can’t tell
 banana bread |  | Banana nut muffin; Banana nut muffin batter |
 raisin bread |  | Cinnamon oat raisin cookie; Custard cream raisin roll; Raisin snails |
 banana loaf |  | Banana nut muffin; Banana nut muffin batter |
-do you have eggs? |  |  | ask Sales about eggs
+do you have eggs? |  |  | produce sheet
 eggs and plain bagels |  | Plain bagel |
-ground beef |  |  | ask Sales about ground beef
-fresh salmon fillets |  |  | ask Sales about salmon
-eggplant |  |  | produce sheet
+ground beef |  |  | freeze sheet
+fresh salmon fillets |  |  | freeze sheet
+eggplant |  |  | air sheet
 choclate muffin baatter | Double chocolate chip muffin batter |  |
 blubery scones and tirimisu | Blueberry scone; Tiramisu cake |  |
 2 cases plain bagels, 1 case everything bagels | Plain bagel; Everything bagel |  |
@@ -616,7 +616,7 @@ Can I get 3 cases of hot-dog buns for Friday? | Hot dog buns |  |
 bluebery mufins | Blueberry muffin | Blueberry muffin batter |
 blueberry muffins | Blueberry muffin | Blueberry muffin batter |
 Plain bagel | Plain bagel |  |
-red rice |  |  |
+red rice |  |  | ask Sales about red rice
 when is pickup? |  |  | show hours
 what time does pickup close on Saturday |  |  | show hours
 Can we get 4 cases of plain bagels and 2 cases of butter croissants delivered Tuesday morning? | Plain bagel; Butter croissant |  |
@@ -685,9 +685,9 @@ peanut free cookies |  |  | can’t tell
 is the tiramisu halal |  |  | can’t tell
 cookies for a kid allergic to nuts |  |  | can’t tell
 crab legs |  |  | ask Sales about crab
-turkey breast |  |  | ask Sales about turkey
+turkey breast |  |  | freeze sheet
 lettuce and tomatoes |  |  | produce sheet
-10 lb bag of ice |  |  |
+10 lb bag of ice |  |  | ask Sales about ice
 swiss cheese and plain bagels |  | Plain bagel |
 where do I pick up my order |  |  | show hours
 are you closed on new year's day |  |  | show hours
@@ -872,7 +872,7 @@ forget the scones, 3 cases of muffins | *muffins | *batters |
 3 cs muffins none w/ chocolate or banana for me, 1 cs scones |  |  | can’t tell
 not interested in tastykake, need donuts |  |  | can’t tell
 customers hate raisins: danish and cookies |  |  | can’t tell
-ditch the blueberry bagels, keep plain |  | Plain bagel |
+ditch the blueberry bagels, keep plain | Plain bagel |  |
 muffins, blueberry is a no | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
 croissants — absolutely zero chocolate or almond for me | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 everything bagel no more, plain bagel yes |  |  | can’t tell
@@ -904,7 +904,7 @@ pain au chocolat | Chocolate bar croissant |  |
 2 cases hamburger buns, 1 honey wheat | Hamburger buns; Honey wheat loaf |  |
 12 ea bagels | *bagels |  |
 24 ea muffin |  | Chocolate muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin; Blueberry muffin; Banana nut muffin batter |
-fries |  |  | freeze sheet
+fries |  |  | ask Sales about french fries
 lechef bakery bagels | *bagels |  |
 chocolatine | Chocolate bar croissant |  |
 snoballs | Pink snowball |  |
@@ -942,7 +942,7 @@ no bagels, muffins or scones |  |  | can’t tell
 muffins, no blueberry, chocolate or banana |  | Cappuccino muffin batter |
 croissants, no almond, chocolate and butter |  |  | can’t tell
 no almond, chocolate or butter croissants |  |  | can’t tell
-snack packs, no svenhards, tastykake |  |  | snack sheet
+snack packs, no svenhards, tastykake |  |  | can’t tell
 pastries, no danish, claws or horns | Almond filled croissant; Chocolate bar croissant … 12 |  |
 bagels no plain, blueberry | Everything bagel |  |
 no danish, no scones, just cookies | *cookies | Oreo cookie cheesecake |
@@ -972,12 +972,12 @@ tastykake donuts frosted, hold the powdered ones | Frosted mini donuts |  |
 is everything bagel vegan |  |  | can’t tell
 does the banana muffin have walnuts |  |  | can’t tell
 celery and carrots |  |  | produce sheet
-frozen french fries |  |  | freeze sheet
+frozen french fries |  |  | ask Sales about frozen french fries
 do you do deliveries to tinian |  |  | show islands
 r u open sat |  |  | show hours
 what time can i pick up on monday |  |  | show hours
 who do i talk to about my invoice |  |  | show accounts
-fresh basil, strawberries |  |  | produce sheet
+fresh basil, strawberries |  |  | air + produce sheets
 cheddar cheese slices |  |  | cheese sheet
 5 cases apple danish 3 cases bear claws 1 case scones | Apple danish; Bear claw danish; Chocolate scone; Blueberry scone |  |
 no more plain bagels, send everything bagels instead | Everything bagel |  |
@@ -996,13 +996,13 @@ ciabatta squares 4x4 | Sandwich ciabatta square |  |
 I'd like to open an account |  |  | show join
 fax number please |  |  | show contact
 where is your warehouse |  |  | show address
-price of eggs |  |  | ask Sales about eggs
+price of eggs |  |  | produce sheet
 swedish horns raisin snails variety |  | Swedish horns; Breakfast claws & Swedish horns variety pack; Raisin snails |
 donuts minus the crunch | Powdered mini donuts; Frosted mini donuts |  |
 pink snowballs 12 ct |  | Pink snowball |
 napoleons | Jesuit breakfast Napoleon |  |
 cheese bread |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough |
-turkey for thanksgiving |  |  | ask Sales about turkey
+turkey for thanksgiving |  |  | freeze sheet
 new years day pickup? |  |  | show hours
 le chef bakery sheet |  |  | lechef sheet
 latest cheese price list |  |  | cheese sheet
@@ -1061,7 +1061,7 @@ only baked croissants, please |  | *croissants |
 Plain bagels, blueberry muffins no batter, butter croissants | Plain bagel; Blueberry muffin; Butter croissant |  |
 Plain bagels, blueberry muffins, butter croissants, no batter | Plain bagel; Blueberry muffin; Butter croissant |  |
 blueberry muffin mix | Blueberry muffin batter |  |
-anything with blueberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+anything with blueberry |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
 donut powder | Powdered mini donuts |  |
 no more bagels left, need 3 cases | *bagels |  |
 already got bagels, need muffins | *muffins | *batters |
@@ -1119,7 +1119,7 @@ mini donuts powdered | Powdered mini donuts |  |
 wonder hot dog buns 8 count | Hot dog buns |  |
 chocolate chip cookies 30 ea | Chocolate chip cookie |  |
 fresh fruit |  |  | produce sheet
-blueberry anything |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+blueberry anything |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
 ciabatta sandwich bread | Sandwich ciabatta square |  |
 danish or cinnamon rolls | Apple danish; Bear claw danish; Large cinnamon roll |  |
 batter for muffins |  | *batters |
@@ -1185,9 +1185,9 @@ what time do you open |  |  | show hours
 2 cases croissants, no blueberry, and 1 case bagels, no plain | Almond filled croissant; Chocolate bar croissant; Butter croissant; Rectangle chocolate fudge croissant; Everything bagel | Croissant dough sheet; Cream cheese filled croissant dough |
 2 cs croissants no blueberry | Almond filled croissant; Chocolate bar croissant; Butter croissant; Rectangle chocolate fudge croissant | Croissant dough sheet; Cream cheese filled croissant dough |
 air flown price sheet |  |  | air sheet
-almond flour |  |  |
+almond flour |  |  | specialty sheet
 anything chocolate and paper plates |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
-anything chocolate for a 50 person meeting at Hyatt |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+anything chocolate for a 50 person meeting at Hyatt |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 anything with cinnamon |  | Cinnamon oat raisin cookie; Large cinnamon roll |
 apple for the school |  | Apple danish | produce sheet
 apples for the school |  | Apple danish | produce sheet
@@ -1198,32 +1198,32 @@ bagels, 3 cases ube |  | *bagels |
 bagels, danish, "rice" |  | Plain bagel; Everything bagel; Blueberry bagel; Apple danish; Bear claw danish |
 bagels, invoice to our Dededo branch | *bagels |  |
 banana leaf |  |  | produce sheet
-blueberry stuff for the office |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+blueberry stuff for the office |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
 butter croissants, hafa adai, thanks Jen | Butter croissant |  |
 butter for our kitchen |  | Butter croissant; Peanut butter cookie |
 cheese for a party |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough | cheese sheet
 cheese grater |  |  |
 chocolate bar | Chocolate bar croissant |  |
-chocolate candy for halloween |  |  |
-chocolate for our hotel |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+chocolate candy for halloween |  |  | ask Sales about chocolate candy
+chocolate for our hotel |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 cinnamon sticks |  |  |
 danish no almond | Apple danish |  |
 desserts, no chocolate | New York cheesecake; Peanut butter cookie; Cinnamon oat raisin cookie |  |
 do you carry croissants and red rice? |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
-do you have chocolate? |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+do you have chocolate? |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 donuts no choc, 1 case bagels | Powdered mini donuts; Crunch mini donuts; Plain bagel; Everything bagel; Blueberry bagel |  |
 donuts no chocolate | Powdered mini donuts; Crunch mini donuts |  |
 freeze price sheet |  |  | freeze sheet
 frosted donuts no chocolate |  | Powdered mini donuts; Crunch mini donuts |
 good morning, need hot dog buns for BBQ at Ypao Beach | Hot dog buns |  |
-got anything with almonds |  | Almond filled croissant |
-honey for tea |  |  |
+got anything with almonds |  | Almond filled croissant | specialty sheet
+honey for tea |  |  | ask Sales about honey
 honey wheat loaf and honey | Honey wheat loaf |  |
 le chef price sheet |  |  | lechef sheet
 plain bagels, no rush, for Friday | Plain bagel |  |
-snack packs no chocolate |  | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw; Crunch mini donuts | snack sheet
+snack packs no chocolate | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw; Crunch mini donuts |  |
 snack price sheet |  |  | snack sheet
-something blueberry for hotel breakfast |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | produce sheet
+something blueberry for hotel breakfast |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
 specialty price sheet |  |  | specialty sheet
 
 # Round 6: 30 more new searches
@@ -1236,11 +1236,11 @@ croissants no cheese + bagels no sesame | Almond filled croissant; Chocolate bar
 scones and muffins but no chocolate in either one | Blueberry scone; Banana nut muffin; Blueberry muffin | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |
 5 cases croissants, no almond, 2 cases danish | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Apple danish | *croissant doughs |
 any raisin pastries for a brunch at the church | Custard cream raisin roll; Raisin snails |  |
-looking for something with almond for my boss |  | Almond filled croissant |
+looking for something with almond for my boss |  | Almond filled croissant | specialty sheet
 we want cheese pastries for a board meeting | Blueberry cream cheese croissant |  |
 do you guys have anything lemon |  |  | produce sheet
 anything with banana, we have 40 kids coming |  | Banana nut muffin; Banana nut muffin batter |
-chocolate stuff for valentines day |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+chocolate stuff for valentines day |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 apple anything |  | Apple danish | produce sheet
 something sweet for a baby shower |  |  |
 hi! bagels, croissants, and orange juice pls |  | Plain bagel; Everything bagel … 11 |
@@ -1251,7 +1251,7 @@ hafa adai, 2 cases brownies for Saturday, thank you po | Fudge nut brownie |  |
 plain bagel 3.5 oz / 12 ea | Plain bagel |  |
 bagels, and can you call me after 3 | *bagels |  |
 2 cases honey wheat, 1 case butter |  | Honey wheat loaf; Butter croissant; Peanut butter cookie |
-snack packs no chocolate please |  | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw; Crunch mini donuts | snack sheet
+snack packs no chocolate please | Swedish horns; Powdered mini donuts; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw; Crunch mini donuts |  |
 muffins, no fruit, no chocolate |  | Cappuccino muffin batter |
 do the frosted donuts have chocolate |  |  | can’t tell
 cookies without chocolate and brownies |  | Peanut butter cookie; Cinnamon oat raisin cookie |
@@ -1321,7 +1321,7 @@ can i open an account |  |  | show join
 no fruit |  |  | can’t tell
 no dessert |  |  | can’t tell
 bagels, dont need price | *bagels |  |
-bagels, any of them really, except those with blueberry |  | Plain bagel; Everything bagel | asks first
+bagels, any of them really, except those with blueberry | Plain bagel; Everything bagel |  | asks first
 we can live without the raisin snails, send danish | Apple danish; Bear claw danish |  |
 hold off on batter this time but we need muffins | *muffins |  |
 muffins yes but the banana nut one can stay home |  | Banana nut muffin; Banana nut muffin batter | asks first
@@ -1444,7 +1444,7 @@ what's available | Plain bagel; Everything bagel … 47 |  |
 what can i order | Plain bagel; Everything bagel … 47 |  |
 everything bagels | Everything bagel |  |
 bagels everything | Everything bagel |  |
-everything you have in chocolate |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+everything you have in chocolate |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 open late |  |  | show hours
 bagels free delivery |  | *bagels |
 free delivery |  |  | show islands
@@ -1609,11 +1609,11 @@ natures own butter bread | Butterbread loaf |  |
 puff pastry sheet 15x23x4mm | Puff pastry sheets |  |
 no bagels |  |  | can’t tell
 no bagels or muffins please |  |  | can’t tell
-Ribeye |  |  | ask Sales about ribeye
+Ribeye |  |  | freeze sheet
 ahi tuna |  |  | ask Sales about ahi tuna
 longanisa |  |  | ask Sales about longanisa
 tilapia |  |  | ask Sales about tilapia
-bacon |  |  | ask Sales about bacon
+bacon |  |  | freeze sheet
 bagels (-blueberry) | Plain bagel; Everything bagel |  |
 muffins (-batter) | *muffins |  |
 bread (-Wonder) | Sandwich ciabatta square; Honey wheat loaf; Butterbread loaf |  |
@@ -1827,7 +1827,7 @@ bread and snack price sheet |  |  | snack sheet
 all price sheets |  |  | show sheets
 price sheets except cheese |  |  | show sheets
 cheese and frozen |  |  | cheese + freeze sheets
-price sheet for lettuce and fries |  |  | produce + freeze sheets
+price sheet for lettuce and fries |  |  | produce sheet
 cwasant | *croissants | *croissant doughs |
 streudel |  | Apple danish; Bear claw danish |
 croissants and streudel |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
@@ -1836,7 +1836,7 @@ leave out chocolate croissants |  |  | can’t tell
 skip blueberry muffins |  |  | can’t tell
 croissant non chocolate |  |  | can’t tell
 strudel |  | Apple danish; Bear claw danish |
-2 cs blueberry, 3 cs chocolate and 1 cs plain bagels |  | Blueberry bagel; Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone; Plain bagel |
+2 cs blueberry, 3 cs chocolate and 1 cs plain bagels |  | Blueberry bagel; Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone; Plain bagel | specialty sheet
 2 cs chocolate and 3 cs blueberry muffins | Chocolate muffin; Blueberry muffin | Double chocolate chip muffin batter; Blueberry muffin batter |
 produce price sheet and bagels |  | *bagels | produce sheet
 send me the cheese pdf and 3 cases croissants |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough | cheese sheet
@@ -1960,13 +1960,13 @@ no plain bagels, send blueberry | Blueberry bagel |  |
 got enough plain bagels, send blueberry | Blueberry bagel |  |
 2 cs plain bagels and 1 cs blueberry | Plain bagel; Blueberry bagel |  |
 blueberry bagels, no plain, send everything | Blueberry bagel; Everything bagel |  |
-2 cs croissants, 1 cs blueberries |  | Almond filled croissant; Chocolate bar croissant … 12 | produce sheet
+2 cs croissants, 1 cs blueberries |  | Almond filled croissant; Chocolate bar croissant … 12 | air sheet
 2 cs bagels, no plain, 1 cs blueberry | Everything bagel; Blueberry bagel |  |
 3 plain bagels and 2 cs chocolate chip cookies | Plain bagel; Chocolate chip cookie |  |
 2 cs plain bagels, 1 cs blueberry, 1 cs everything | Plain bagel; Blueberry bagel; Everything bagel |  |
 2 cs chocolate muffins and 1 cs blueberry no batter |  | Chocolate muffin; Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin; Blueberry scone |
 no bagels, need blueberry |  | Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone |
-1 cs plain bagels, 2 cs chocolate |  | Plain bagel; Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+1 cs plain bagels, 2 cs chocolate |  | Plain bagel; Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 bagels, muffins, blueberry only | Blueberry bagel; Blueberry muffin | Blueberry muffin batter |
 Hi, we don't have a supplier yet, need croissants and rice |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 keep us stocked with croissants, 2 cs a week | *croissants | *croissant doughs |
@@ -2039,7 +2039,7 @@ we're opening a coffee stand in yigo, need muffins and scones every tuesday | Ch
 first time ordering! 1 cs each plain and everything bagels | Plain bagel; Everything bagel |  |
 can the puff pastry sheets ship to saipan frozen | Puff pastry sheets |  |
 whats the difference between the two breakfast claw packs |  | Breakfast claw; Breakfast claws & Swedish horns variety pack |
-need something chocolate for a school fundraiser |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+need something chocolate for a school fundraiser |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
 3cs bluebery scones 1cs choclate scones thx | Blueberry scone; Chocolate scone |  |
 hi! the honey wheat, is that the 20 oz loaf? | Honey wheat loaf |  |
 pickup friday 9am: 4 cs hot dog buns, 1 cs swedish horns | Hot dog buns; Swedish horns; Breakfast claws & Swedish horns variety pack |  |
@@ -2380,3 +2380,159 @@ plain bagels qty 4 3.5 oz | Plain bagel |  |
 croissants x4 4 oz | Almond filled croissant; Chocolate bar croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
 2 boxes donuts | *donuts |  |
 2 boxes powdered donuts | Powdered mini donuts |  |
+
+# Round 11: every search in the three reviews, the foods on and off the seven sheets, and 60 new ones: signed or addressed orders, foods that aren't breads, and a "no"
+cocoa powder |  |  | specialty sheet
+sour cream |  |  | cheese sheet
+monterey jack cheese |  |  | cheese sheet
+snow peas |  |  | produce sheet
+shrimp and strawberries |  |  | freeze + produce sheets
+4 cs plain bagels, 2 cs butter croissants -Joe | Plain bagel; Butter croissant |  |
+4 cs plain bagels, 2 cs butter croissants. Thanks! -Joe at Proa | Plain bagel; Butter croissant |  |
+4 cs plain bagels, 2 cs butter croissants - Joe | Plain bagel; Butter croissant |  |
+2 cs plain bagels, 1 cs blueberry muffins from Proa | Plain bagel; Blueberry muffin | Blueberry muffin batter |
+2 cs plain bagels, 1 cs blueberry muffins (Joe @ Proa) | Plain bagel; Blueberry muffin | Blueberry muffin batter |
+2 cs bagels, deliver to 123 Marine Corps Dr | *bagels |  |
+5 cs hamburger buns; hold hot dog buns | Hamburger buns |  |
+all the bagels but the blueberry one | Plain bagel; Everything bagel |  |
+order: 5 wonder white, 5 honey wheat, 10 hotdog, 10 hamburger | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns |  |
+shelf life of muffins | *muffins | *batters |
+what's in the variety pack | Breakfast claws & Swedish horns variety pack |  |
+Can you quote a case each of plain, everything and blueberry bagels? | *bagels |  |
+no 4 oz croissants, just 3 oz | Butter croissant |  |
+1 case of croissants, not the ones with cheese | Almond filled croissant; Chocolate bar croissant; Butter croissant; Rectangle chocolate fudge croissant | Croissant dough sheet |
+1 case of croissants, except for those with cheese | Almond filled croissant; Chocolate bar croissant; Butter croissant; Rectangle chocolate fudge croissant | Croissant dough sheet |
+Svenhard’s 9 trays | Raisin snails |  |
+butter croissnts | Butter croissant |  |
+Wonder hot-dog buns | Hot dog buns |  |
+Looking for 10" cheesecake and 2.7 oz cookies | New York cheesecake; Oreo cookie cheesecake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+snack packs without raisins | Swedish horns; Powdered mini donuts; Breakfast claws & Swedish horns variety pack; Frosted mini donuts; Pink snowball; Breakfast claw; Crunch mini donuts |  |
+snack packs no svenhards | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+croissants no 72 ct | *croissants | Croissant dough sheet |
+frozen strawberries |  |  | ask Sales about frozen strawberries
+chicken wings |  |  | freeze sheet
+pistachio |  |  | specialty sheet
+mustard |  |  | specialty sheet
+chocolate |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone | specialty sheet
+nuts |  | Fudge nut brownie; Banana nut muffin; Banana nut muffin batter | specialty sheet
+fruit puree |  |  | specialty sheet
+mango puree |  |  | specialty sheet
+coffee |  |  | ask Sales about coffee
+blueberries |  | Blueberry bagel; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Blueberry muffin batter; Blueberry muffin; Blueberry scone | air sheet
+macaroons |  |  | specialty sheet
+green beans |  |  | air sheet
+brisket |  |  | ask Sales about brisket
+pork belly |  |  | freeze sheet
+shrimp and rice |  |  | freeze sheet
+rice and milk |  |  | ask Sales about rice and milk
+do you have ground beef for a bbq at the beach |  |  | freeze sheet
+dried mango |  |  | ask Sales about dried mango
+frozen food |  |  | freeze sheet
+napkins |  |  | ask Sales about napkins
+almond milk |  |  | ask Sales about almond milk
+2 cs shrimp |  |  | freeze sheet
+2 cases rice, 1 case milk |  |  | ask Sales about rice and milk
+flour |  |  | ask Sales about flour
+sugar |  |  | ask Sales about sugar
+apple |  | Apple danish | produce sheet
+potato |  |  | produce sheet
+fish |  |  | freeze sheet
+tuna |  |  | ask Sales about tuna
+chicken salad |  |  | ask Sales about chicken salad
+chicken sandwich |  |  | ask Sales about chicken sandwich
+cheese sticks |  |  | ask Sales about cheese sticks
+lemon juice |  |  | ask Sales about lemon juice
+chip |  | Chocolate chip cookie; Double chocolate chip muffin batter |
+snap peas |  |  | ask Sales about snap peas
+goat cheese |  |  | cheese sheet
+oyster mushrooms |  |  | produce sheet
+cherries |  |  | ask Sales about cherries
+oysters |  |  | ask Sales about oysters
+3 cs plain bagels, 2 cs everything bagels -Mia | Plain bagel; Everything bagel |  |
+3 cs plain bagels, 2 cs everything bagels - Mia | Plain bagel; Everything bagel |  |
+3 cs plain bagels, 2 cs everything bagels. Thanks, Mia | Plain bagel; Everything bagel |  |
+hi its Dan from Cove Bakery, need 3 cs blueberry scones | Blueberry scone |  |
+1 cs pita bread, 2 cs hoagie rolls. Drop off at 45 Route 4 |  | *breads | lechef sheet
+1 cs pita bread, 2 cs hoagie rolls |  | *breads | lechef sheet
+4 blueberry muffin, 4 banana nut muffin, 2 chocolate chip cookie -- Vic | Blueberry muffin; Banana nut muffin; Chocolate chip cookie | Blueberry muffin batter; Banana nut muffin batter |
+4 blueberry muffin, 4 banana nut muffin, 2 chocolate chip cookie | Blueberry muffin; Banana nut muffin; Chocolate chip cookie | Blueberry muffin batter; Banana nut muffin batter |
+2 cs ny cheesecake (Pat, Reef Hotel) | New York cheesecake |  |
+2 cs ny cheesecake (Pat at Reef Hotel) | New York cheesecake |  |
+send 3 cs hamburger buns to the Dededo store -Al | Hamburger buns |  |
+bagels w/o blueberry -Mia | Plain bagel; Everything bagel |  |
+2 cs croissants -Nutella |  |  | can’t tell
+2 cs muffins -Dairy |  |  | can’t tell
+2 cs muffins -Vegan |  |  | can’t tell
+2 cs muffins -Soy |  |  | can’t tell
+2 cs muffins -Blueberry | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+2 cs muffins -Peanuts |  |  | can’t tell
+hazelnut spread |  |  | ask Sales about hazelnut spread
+white chips |  | Chocolate chip cookie; Double chocolate chip muffin batter | specialty sheet
+instant noodles |  |  | ask Sales about instant noodles
+lamb chops |  |  | freeze sheet
+pork chops |  |  | freeze sheet
+cookies minus the oatmeal | Chocolate chip cookie; Peanut butter cookie | Oreo cookie cheesecake |
+cookies minus the oat | Chocolate chip cookie; Peanut butter cookie | Oreo cookie cheesecake |
+2 cs muffins (Gluten, Dairy) |  |  | can’t tell
+need plain bagels -Mia | Plain bagel |  |
+bagels no blueberry - Vic | Plain bagel; Everything bagel |  |
+need muffins -Nutella |  |  | can’t tell
+plain bagel, no napkins |  | Plain bagel |
+plain bagel, no paper towels |  | Plain bagel |
+plain bagel, no toilet paper |  | Plain bagel |
+plain bagel, no paper cups |  | Plain bagel |
+plain bagel, no milk |  |  | can’t tell
+plain bagel, no rice |  | Plain bagel |
+plain bagel, no fries |  | Plain bagel |
+plain bagel, no potato chips |  | Plain bagel |
+plain bagel, no soda |  | Plain bagel |
+toilet paper |  |  | ask Sales about toilet paper
+1 case banana nut muffins (Rey @ Luna Cafe) | Banana nut muffin | Banana nut muffin batter |
+4 cs hamburger buns, 4 cs hot dog buns from Harbor Grill | Hamburger buns; Hot dog buns |  |
+2 cs butter croissants, deliver to 88 Pale San Vitores Rd | Butter croissant |  |
+order: 6 honey wheat loaf, 6 white round top. Tess, Blue Reef Inn | Honey wheat loaf; Classic white round top loaf |  |
+5 cs glazed donuts for Marlin Cafe, Tamuning |  | *donuts |
+2 cs powdered mini donuts, 1 cs crunch mini donuts. Ship to 210 Chalan Santo Papa, Hagatna | Powdered mini donuts; Crunch mini donuts |  |
+3 cs chocolate muffins & 2 cs blueberry muffins - thx, Lou | Chocolate muffin; Blueberry muffin | Double chocolate chip muffin batter; Blueberry muffin batter |
+Attn Sales: 10 cs plain bagel, PO 5512, Sandy | Plain bagel |  |
+2 cases almond croissants, bill to Palm Court | Almond filled croissant |  |
+from Sunrise Deli: 3 cs everything bagels | Everything bagel |  |
+Good morning, 2 cs cinnamon rolls and 1 cs cheese danish please. Regards, Kim |  | Large cinnamon roll; Apple danish; Bear claw danish |
+12 honey wheat, 12 wonder white from Tanaka Market | Honey wheat loaf; Classic white round top loaf |  |
+1 cs brioche buns, 1 cs sub rolls for pickup Friday, Jo at Ola Grill |  | *buns | lechef sheet
+need 5 cs plain bagels by Thursday, deliver to Unit 4, 120 Marine Corps Dr | Plain bagel |  |
+ground pork |  |  | freeze sheet
+lobster tails |  |  | ask Sales about lobster tails
+fresh basil |  |  | air sheet
+cheddar blocks |  |  | cheese sheet
+frozen corn |  |  | ask Sales about frozen corn
+cucumbers |  |  | produce sheet
+dried cranberries |  |  | specialty sheet
+paper cups |  |  | ask Sales about paper cups
+sweet potatoes |  |  | produce sheet
+frozen peas |  |  | ask Sales about frozen peas
+bagels no plain | Everything bagel; Blueberry bagel |  |
+muffins but no banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
+croissants, nothing with chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+all the scones except blueberry | Chocolate scone |  |
+buns, not hot dog | Hamburger buns |  |
+3 cs bagels, skip the everything | Plain bagel; Blueberry bagel |  |
+2 cs muffins without nuts please |  |  | can’t tell
+white bread, no wonder |  | Sandwich ciabatta square; Honey wheat loaf; Butterbread loaf |
+mini donuts, not powdered | Frosted mini donuts; Crunch mini donuts |  |
+no blueberry bagels, just plain | Plain bagel |  |
+cheesecakes, hold the oreo | New York cheesecake |  |
+loaves but not honey wheat | Classic white round top loaf; Butterbread loaf |  |
+no chocolate muffins, 3 cs banana nut | Banana nut muffin | Banana nut muffin batter |
+croissants that aren't almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+everything but the bagels |  |  | can’t tell
+2 cs plain bagels, no cheese danish this time | Plain bagel |  |
+no tastykake |  |  | can’t tell
+don't send muffins, just scones | *scones |  |
+2 cs plain bagels, 3 cs croissants, no mango |  | Plain bagel; Almond filled croissant … 9 |
+Need: bagels 2cs. Don't need: fries, cheesecake |  |  | asks first
+bagels, no rice, cheesecake |  |  | asks first
+Need: milk 2cs. Don't need: rice, cheesecake |  |  | asks first
+no fries, cheesecake |  |  | asks first
+2 cases blueberry bagels, 1 case fudge nut brownies, pick up Saturday at 10 | Blueberry bagel; Fudge nut brownie |  |
+Hi Sales, we need 3 cases for Friday. Can we pick up Saturday at 9:30 am? |  |  | show hours

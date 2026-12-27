@@ -48,6 +48,8 @@ export function AskProvider({ children }: { children: ReactNode }) {
   /** They tapped one thing and wrote about another. Before Preview, it's theirs to say whether the first one stays. */
   const [check, setCheck] = useState<HTMLElement | null>(null);
   const kept = useRef("");
+  /** The line between the item and a question that came from a search. Without the item there's nothing to set apart. */
+  const [apart, setApart] = useState(true);
   const start = useCallback((ask: Ask) => {
     words.current = "";
     done.current = false;
@@ -99,6 +101,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
             }
             words.current = sheet.current?.querySelector("textarea")?.value ?? "";
             const there = sheet.current?.querySelector(".kit-remove");
+            setApart(Boolean(there));
             if (there && kept.current !== words.current && words.current.trim() !== open.ask.typed?.trim() && namesAnother(words.current, open.ask.about[0]?.[1] ?? "")) {
               e.preventDefault();
               e.stopPropagation();
@@ -122,7 +125,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
             title={open.ask.title}
             about={marked(open.ask, open.name, open.times)}
             question={open.words ?? open.ask.question}
-            messageLabel={open.ask.typed ? "Question from the website:" : undefined}
+            messageLabel={open.ask.typed && apart ? "Question from the website:" : undefined}
             suggest={open.ask.suggest}
             typed={open.words !== undefined || Boolean(open.ask.typed?.trim())}
             contact={SALES}

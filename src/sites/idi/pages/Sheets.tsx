@@ -21,7 +21,7 @@ export function SheetsPage() {
       </div>
       <ul className="bands">
         {SHEETS.map((s, i) => (
-          <li key={s.id} style={{ "--on": s.ink, background: s.ground } as CSSProperties} data-sheet={s.id}>
+          <li key={s.id} style={{ "--on": s.ink, "--ground": s.ground, background: s.ground } as CSSProperties} data-sheet={s.id}>
             {(i === 0 || first) && <Surface sheet={s} wideOnly priority={i === 0} onDone={i === 0 ? painted : undefined} />}
             {(i === 0 || first) && <Sticker id={s.id} light={lightFor(s.art)} lazy />}
             {/* The button's own hit area covers the sticker too (see .band .press::after) */}

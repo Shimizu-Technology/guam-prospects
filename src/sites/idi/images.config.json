@@ -115,8 +115,8 @@
     ],
     "quality": 50
   },
-  "can-phone": {
-    "file": "render/out/can-phone.png",
+  "chocolate-phone": {
+    "file": "render/out/chocolate-phone.png",
     "kind": "photo",
     "widths": [
       600,
@@ -125,8 +125,8 @@
     ],
     "quality": 46
   },
-  "can-wide": {
-    "file": "render/out/can-wide.png",
+  "chocolate-wide": {
+    "file": "render/out/chocolate-wide.png",
     "kind": "photo",
     "widths": [
       760,
@@ -136,8 +136,8 @@
     ],
     "quality": 50
   },
-  "can-light": {
-    "file": "render/out/can-light.png",
+  "chocolate-light": {
+    "file": "render/out/chocolate-light.png",
     "kind": "photo",
     "widths": [
       512
@@ -173,8 +173,8 @@
     ],
     "quality": 50
   },
-  "bag-phone": {
-    "file": "render/out/bag-phone.png",
+  "donuts-phone": {
+    "file": "render/out/donuts-phone.png",
     "kind": "photo",
     "widths": [
       600,
@@ -183,8 +183,8 @@
     ],
     "quality": 46
   },
-  "bag-wide": {
-    "file": "render/out/bag-wide.png",
+  "donuts-wide": {
+    "file": "render/out/donuts-wide.png",
     "kind": "photo",
     "widths": [
       760,
@@ -194,8 +194,8 @@
     ],
     "quality": 50
   },
-  "bag-light": {
-    "file": "render/out/bag-light.png",
+  "donuts-light": {
+    "file": "render/out/donuts-light.png",
     "kind": "photo",
     "widths": [
       512

@@ -15,10 +15,26 @@ export const MAP = `https://www.google.com/maps/search/?api=1&query=${encodeURIC
 /** "December 24 to 30" as "Dec 24 to 30". */
 export const short = (day: string) => day.replace(/^([A-Z][a-z]{2})[a-z]+/, "$1");
 
-/** The day the sheet dates below were read off IDI's own site. */
-export const AS_OF = "December 25";
+/** The day the sheet dates and the food words below were read off IDI's own site. */
+export const AS_OF = "December 28";
 
 export type SheetId = "produce" | "air" | "cheese" | "freeze" | "specialty" | "lechef" | "snack";
+
+/**
+ * The foods printed on each sheet on that day, as plain words. They only choose which sheet to show: the page never says an item is on it or in stock.
+ * One sheet each, the one it mostly belongs to; "sour-cream" is two words. When the sheets change, read them again and run
+ * `IDI_SHEETS=<folder of the seven as text> node src/sites/idi/check-searches.mjs --sheets`.
+ */
+export const SHEET_FOODS: Partial<Record<SheetId, string>> = {
+  produce:
+    "fruit vegetable apple avocado banana grape grapefruit kiwi lemon lime mandarin mango melon cantaloupe honeydew watermelon orange pear pineapple strawberry " +
+    "asparagus beet pepper broccolini broccoli cabbage choy carrot brussel sprout cauliflower celery chili jalapeno poblano serrano tomatillo cilantro parsley cucumber garlic ginger kale lettuce romaine spring-mix mushroom portabella " +
+    "onion leek potato radish daikon taro salad shallot snow-pea spinach squash butternut kabocha zucchini tomato yam egg",
+  air: "blackberry blueberry raspberry artichoke chard collard eggplant endive fennel escarole frisee radicchio shitaki arugula basil chive dill mint oregano rosemary tarragon thyme marjoram sage habanero anaheim herb alfalfa green-bean mustard-green",
+  cheese: "cheese asiago boursin brie cheddar edam feta gorgonzola gouda gruyere jarlsberg kasseri manchego mascarpone monterey monterey-jack pepper-jack sour-cream mozzarella parmesan pecorino romano provolone swiss",
+  freeze: "shellfish fish meat poultry mussel hamachi izumidai salmon snapper shrimp beef patty ribeye bacon pork rib sausage chicken wing thigh turkey lamb frank",
+  specialty: "chocolate cocoa marmalade puree cranberry apricot pistachio almond pecan walnut nut macaroon gelatin granola mustard almond-flour chocolate-chip sundried-tomato",
+};
 
 export interface Sheet {
   id: SheetId;
@@ -28,6 +44,8 @@ export interface Sheet {
   tag: string;
   /** Mid-sentence: "the current produce sheet". */
   inline: string;
+  /** What the sheet is for, never what's in stock: "The Freeze sheet covers meat, seafood and cheese." */
+  covers: string;
   /** The date IDI prints on the sheet, in its words. Cheese and Air-flown print only an order deadline and a delivery day, so theirs is the day the file was posted. */
   dated: [word: "Prices" | "Effective" | "Posted", day: string];
   /** Private image stem: <art>-phone, <art>-wide, <art>-light. */
@@ -42,13 +60,13 @@ export interface Sheet {
 }
 
 export const SHEETS: Sheet[] = [
-  { id: "produce", name: "Produce", tag: "Produce", inline: "produce", dated: ["Prices", "December 24 to 30"], art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
-  { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", dated: ["Posted", "December 23"], art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
-  { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", dated: ["Posted", "November 28"], art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
-  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", dated: ["Effective", "December 28"], art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
-  { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", dated: ["Effective", "November 23"], art: "can", picture: "A gold can lid with a ring pull", ink: "#140A00", ground: "#EEB43F", print: "#3A1050" },
-  { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", dated: ["Effective", "November 23"], art: "croissant", picture: "A whole croissant and a few flakes", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
-  { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", dated: ["Effective", "August 10"], art: "bag", picture: "A shiny pink snack bag", ink: "#26000F", ground: "#EBB62C", print: "#1A2BD8" },
+  { id: "produce", name: "Produce", tag: "Produce", inline: "produce", covers: "fresh fruit, vegetables and eggs", dated: ["Prices", "December 24 to 30"], art: "orange", picture: "An orange, close up, with its stem scar", ink: "#180600", ground: "#EFA451", print: "#17307C" },
+  { id: "air", name: "Air-flown produce", tag: "Air-flown", inline: "air-flown produce", covers: "berries, herbs and vegetables", dated: ["Posted", "December 23"], art: "grapes", picture: "Green grapes on the stem", ink: "#172200", ground: "#DFE6A0", print: "#1B4FD1" },
+  { id: "cheese", name: "Cheese", tag: "Cheese", inline: "cheese", covers: "cheese and sour cream", dated: ["Posted", "November 28"], art: "cheese", picture: "A block of cheese with round holes and its rind, close up", ink: "#2B1600", ground: "#F0E0C2", print: "#A50F1A" },
+  { id: "freeze", name: "Freeze", tag: "Freeze", inline: "freeze", covers: "meat, seafood and cheese", dated: ["Effective", "December 28"], art: "ice", picture: "Clear ice cubes", ink: "#04193A", ground: "#B2DCEB", print: "#C22A05" },
+  { id: "specialty", name: "Specialty", tag: "Specialty", inline: "specialty", covers: "chocolate, nuts and fruit puree", dated: ["Effective", "November 23"], art: "chocolate", picture: "A broken slab of dark chocolate with almonds and pistachios", ink: "#140A00", ground: "#EFB241", print: "#3A1050" },
+  { id: "lechef", name: "Le Chef bakery", tag: "Le Chef", inline: "Le Chef bakery", covers: "breads, pastries and desserts", dated: ["Effective", "November 23"], art: "croissant", picture: "A whole croissant and a few flakes", ink: "#2A1002", ground: "#EDD1A9", print: "#12306E" },
+  { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", covers: "bread, buns, mini donuts and pastries", dated: ["Effective", "August 10"], art: "donuts", picture: "Mini donuts under powdered sugar", ink: "#1E1000", ground: "#E9AB1A", print: "#1A2BD8" },
 ];
 
 /** The sheet's own date. The day we read it is said once, above the seven, and again beside each question. */

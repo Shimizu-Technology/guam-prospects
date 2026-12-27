@@ -20,7 +20,7 @@ const INKS: Record<string, [paper: string, print: string]> = {
   Croissants: ["#c4330f", "#ffffff"],
   Desserts: ["#5b1a4a", "#ffffff"],
   Muffins: ["#1b5fc4", "#ffffff"],
-  Pastries: ["#ffb3c9", "#5b0f2c"],
+  Pastries: ["#e6b27a", "#381402"],
   "Snack packs": ["#0b6b36", "#ffffff"],
 };
 const idOf = (group: string) => group.toLowerCase().replace(/ /g, "-");
@@ -169,11 +169,11 @@ function Whole({ found, open }: { found: Found; open: (ask: Ask) => void }) {
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
   const { typed, matches, all, clear, several, closest, help, byName, maybe, missed, pickup } = found;
   const sheet = sheetById(found.sheet ?? null);
-  // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
+  // A bakery sheet follows the breads it belongs with, and so does Specialty when "chocolate" lists some; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
   const rows = matches.length + closest.length > 0;
   const two = found.sheets?.map((id) => sheetById(id)).map((s) => s && <SheetCard key={s.id} sheet={s} typed={typed} open={open} />);
-  const after = sheet?.id === "lechef" || sheet?.id === "snack";
+  const after = sheet?.id === "lechef" || sheet?.id === "snack" || (sheet?.id === "specialty" && rows && !found.named);
   const whole = (label: string) => (
     <button type="button" className="press" onClick={() => open(askAnything(typed))}>
       {label}
@@ -313,6 +313,10 @@ function Jump() {
   );
 }
 
+/** Partway through a "no": "bagels but n", "bagels but no", "bagels but no blueb". */
+const NO = "(?:no|not|non|none|without|w\\/o|minus|except|excluding|skip|hold|nix|scratch|cancel|omit|avoid|leave|drop|but|don['’]?t)";
+const HALFWAY = new RegExp(`(?:^|[\\s,;.])(?:n|${NO}\\s*|(?:${NO}\\b[^,;.!?\\n]*[\\s-]|-)[\\p{L}'’/]+)$`, "iu");
+
 export function BreadsPage() {
   const ask = useAsk();
   const [params] = useSearchParams();
@@ -344,13 +348,17 @@ export function BreadsPage() {
       here = false;
     };
   }, [wanted]);
-  const found = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
+  const read = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
   /** The search whose matches they asked to see. Any other search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
   /** Halfway through a word, the list stays as it was rather than closing and opening on every letter. */
   const [midWord, setMidWord] = useState(false);
+  /** After a "no", what was showing stays until they pause or finish the word, so nothing is left out for half of one. */
+  const [kept, setKept] = useState<{ was: Found | null } | null>(null);
   const pause = useRef(0);
   const list = useRef<HTMLDivElement>(null);
+  // The rows are the last ones, and the question is still what they've typed.
+  const found = kept ? kept.was && { ...kept.was, typed: query } : read;
   const unsure = found?.unsure !== undefined && shown !== query && !(found.unsure === "last" && midWord);
   const top = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -388,15 +396,21 @@ export function BreadsPage() {
     if (typing.current) raise();
     typing.current = false;
   }, [query]);
+  const finish = () => {
+    setMidWord(false);
+    setKept(null);
+  };
   const type = (next: string) => {
     typing.current = next !== query;
     setWanted(true);
     setQuery(next);
     setShown(null);
     // Pasted text is already finished.
-    setMidWord(Math.abs(next.length - query.length) === 1);
+    const letter = Math.abs(next.length - query.length) === 1;
+    setMidWord(letter);
+    setKept((now) => (letter && find && HALFWAY.test(next) ? (now ?? { was: found }) : null));
     window.clearTimeout(pause.current);
-    pause.current = window.setTimeout(() => setMidWord(false), 700);
+    pause.current = window.setTimeout(finish, 700);
     latest.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(settle, 250);
@@ -419,7 +433,10 @@ export function BreadsPage() {
       <div className="find">
         <div className="id-wrap" role="search">
           <label htmlFor="find">Find an item</label>
-          <FindBox id="find" box={box} value={query} onText={type} onFocus={reach} onEnter={() => box.current?.blur()} />
+          <FindBox id="find" box={box} value={query} onText={type} onFocus={reach} onEnter={() => {
+              finish();
+              box.current?.blur();
+            }} />
           {query && (
             <button
               type="button"
@@ -442,7 +459,7 @@ export function BreadsPage() {
           <Whole found={found} open={open} />
         ) : found ? (
           <Results found={found.unsure ? { ...((shown === query && found.offer) || found), unsure: undefined } : found} open={open} />
-        ) : query.trim() ? (
+        ) : query.trim() && !kept ? (
           failed && (
             <NoSearch
               onAsk={() => open(askAnything(query))}
@@ -453,7 +470,7 @@ export function BreadsPage() {
             />
           )
         ) : (
-          <Groups open={open} />
+          <Groups found={kept ? { typed: query, matches: [], all: false, several: false, closest: [], byName: false, maybe: [], need: false, missed: [] } : undefined} open={open} />
         )}
       </div>
     </Page>
