@@ -83,7 +83,9 @@ function BrandNames({ items, typed, near }: { items: Brand[]; near?: (item: Item
         {items.map((b) => (
           <li key={b.id}>
             <button type="button" aria-label={`Ask about ${b.name}`} onClick={() => ask(askAbout(b, typed, near?.(b)))}>
-              <BrandName name={b.name} />
+              <span className="fs-line">
+                <BrandName name={b.name} />
+              </span>
             </button>
           </li>
         ))}

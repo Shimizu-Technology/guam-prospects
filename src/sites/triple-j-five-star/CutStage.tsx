@@ -128,7 +128,11 @@ export function CutStage({
   function down(e: PointerEvent<HTMLDivElement>) {
     dragged.current = false;
     if (e.button !== 0 || !stage.current) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some browsers refuse. The drag still works while the pointer stays on the star.
+    }
     const el = stage.current;
     const box = el.getBoundingClientRect();
     // A stage can have a border, and everything in it is placed from inside that.

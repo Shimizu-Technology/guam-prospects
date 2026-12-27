@@ -595,14 +595,17 @@
     height: calc(100svh - 46px - var(--hd) - 52px);
     min-height: 470px;
     max-height: 790px;
-    /* Flat enough that the roast on the board stays in the picture. */
-    --a: 12deg;
+    /* Flat enough that the pan stays in the picture. */
+    --a: 9deg;
     --top: 84px;
     /* The words need this much, and the photo gets the rest, but never so tall that a chef falls off its side. */
     --words: clamp(260px, 63.5cqw, 284px);
     --drop: ((100cqw - var(--inset)) * tan(var(--a)));
+    /* Below the star's line the navy starts lower down, and a corner of the raw cut shows between them. */
+    --peek: 52px;
+    --hinge: 200px;
     /* The line of words under the star, then the headline. */
-    --star: min(100cqh - var(--words) - 72px, 114cqw - var(--drop));
+    --star: min(100cqh - var(--words) - 88px, 114cqw - var(--drop));
     --sx: (var(--inset) - 50cqw);
     --sy: (var(--star) - 50cqh);
     --w: min(112cqw, max(78cqw, 1.2 * var(--star)));
@@ -611,11 +614,13 @@
     --x: calc(var(--wait) * -120cqw);
     --y: calc(var(--star) * 0.48 + 32px - 50cqh);
     --r: calc(-40deg + var(--wait) * 60deg);
+    --rx: 0px;
+    --ry: 170px;
   }
   .fs-opening .fs-photo {
-    /* Down to where the line leaves the picture. On a short phone more of the photo's width shows, so both chefs and the food always do. */
+    /* Down to where the line leaves the picture, with both hats whole. */
     height: calc(var(--star) + var(--drop));
-    object-position: 60% 0;
+    object-position: 40% 0;
   }
   /* On the navy, under the star. */
   .fs-opening .fs-stage .fs-hint {
@@ -623,23 +628,26 @@
     right: auto;
     top: calc(var(--star) + 40px);
     padding: 0;
+    background: none;
   }
   .fs-opening .fs-under .fs-photo {
     /* As tall as the dish was, so it's never blown up to fill the words' side too. */
     object-position: 0 50%;
   }
-  /* The raw cut takes the dish's place exactly: it stops at the line the star rests on, and the words keep their navy. */
+  /* The raw cut stops a little under the line the star rests on, and the words keep their navy. */
   .fs-opening .fs-under:has(.fs-photo) {
-    --px: (50cqw + var(--sx));
-    --py: (50cqh + var(--sy));
-    --cx: (1800px * cos(var(--a)));
-    --cy: (1800px * sin(var(--a)));
+    /* The corner starts past the end of the hint, and closes as the line goes over. */
     clip-path: polygon(
-      calc(var(--px) - var(--cx)) calc(var(--py) - var(--cy)),
-      calc(var(--px) + var(--cx)) calc(var(--py) + var(--cy)),
-      calc(var(--px) + var(--cx) + var(--cy)) calc(var(--py) + var(--cy) - var(--cx)),
-      calc(var(--px) - var(--cx) + var(--cy)) calc(var(--py) - var(--cy) - var(--cx))
+      0 0,
+      100% 0,
+      100% calc(var(--star) + var(--drop) + (1 - var(--shown)) * var(--peek)),
+      var(--hinge) calc(var(--star) + (var(--hinge) - var(--inset)) * tan(var(--a))),
+      0 calc(var(--star) - var(--inset) * tan(var(--a)))
     );
+  }
+  /* At rest the cut waits where that corner is, then goes to its place. */
+  .fs-opening .fs-under .fs-photo {
+    transform: translate(calc((1 - var(--shown)) * var(--rx)), calc((1 - var(--shown)) * var(--ry)));
   }
   .fs-opening .fs-credit {
     top: 0;
@@ -662,9 +670,6 @@
   .fs-opening h2 {
     font-size: clamp(3.25rem, 17vw, 4.5rem);
     line-height: 0.9;
-  }
-  .fs-opening .fs-face + .fs-face {
-    align-self: start;
   }
   .fs-dish:has(> .fs-drawn, > .fs-spread) {
     background: var(--cream);
@@ -725,8 +730,8 @@
     --tall: min(100vw, 545px);
     --a: 34deg;
     /* Clear of the chef's face, with room to go left. */
-    --sx: 5cqw;
-    --sy: 11.2cqh;
+    --sx: (50cqw - 104px);
+    --sy: (50cqh - 84px);
   }
   .fs-two {
     border-top: 7px solid var(--gold);
@@ -746,6 +751,11 @@
   .fs-tomahawk .fs-under .fs-drawn {
     transform: translate(calc((1 - var(--shown)) * 60cqw), calc((1 - var(--shown)) * 42cqh));
   }
+  /* At rest a closer look at the raw cut fills the corner, then the whole of it comes in. */
+  .fs-tomahawk .fs-under .fs-photo {
+    transform: scale(calc(1.42 - 0.42 * var(--shown)));
+    transform-origin: 0 0;
+  }
   .fs-strip .fs-stage {
     --tall: min(64vw, 400px);
     --dish: 50% 50%;
@@ -754,7 +764,10 @@
     --sy: (62px - 50cqh);
   }
   .fs-strip {
+    --ring: var(--royal);
     border-top: 7px solid var(--gold);
+    background: var(--cream);
+    color: var(--navy);
   }
   .fs-strip .fs-credit,
   .fs-tomahawk .fs-credit {
@@ -798,10 +811,14 @@
     white-space: nowrap;
     letter-spacing: -0.015em;
     text-align: left;
-    /* Under the tails of p, y and g, not through them. */
-    text-decoration: underline max(2px, 0.045em);
-    text-underline-offset: 0.27em;
-    text-decoration-skip-ink: auto;
+  }
+  /* Drawn under the whole name, so it doesn't step up at the ®. Clear of the tails of p, y and g. */
+  .fs-line {
+    --thick: max(2px, 0.045em);
+    padding-bottom: 0.1em;
+    background: linear-gradient(var(--under, currentColor) 0 0) 0 100% / 100% var(--thick) no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
   .fs-names li svg {
     flex: none;
@@ -818,8 +835,8 @@
     text-decoration-color: var(--navy);
   }
   @media (hover: hover) {
-    .fs-names li button:hover {
-      text-decoration-thickness: 0.11em;
+    .fs-names li button:hover .fs-line {
+      --thick: 0.11em;
     }
   }
 
@@ -1061,8 +1078,7 @@
     font: 800 1.5rem/1 var(--d-font-display);
     letter-spacing: -0.01em;
     text-align: left;
-    text-decoration: underline 2px var(--gold);
-    text-underline-offset: 5px;
+    --under: var(--gold);
   }
   /* Said aloud, never shown. */
   .fs-heard {
@@ -1104,8 +1120,8 @@
       background: var(--beef);
       color: #fff;
     }
-    .fs-brandlist button:hover {
-      text-decoration-thickness: 5px;
+    .fs-brandlist button:hover .fs-line {
+      --thick: 5px;
     }
   }
 
@@ -1585,6 +1601,7 @@
       /* No room for the brands link as well without cutting off a chef's head. It's the next thing down. */
       height: calc(100svh - 46px - var(--hd));
       --words: 224px;
+      --ry: 120px;
     }
     .fs-opening h1 {
       font-size: 2.125rem;
@@ -1667,6 +1684,10 @@
     .fs-show-text {
       padding-block: 18px;
     }
+    /* Beside the picture, the words stay with their button. */
+    .fs-show .fs-face {
+      align-self: end;
+    }
     .fs-tomahawk .fs-stage {
       --tall: min(58vw, 720px);
       max-width: 720px;
@@ -1720,14 +1741,17 @@
     .fs-opening .fs-stage {
       min-height: 640px;
       --words: 262px;
-      --a: 6deg;
-      --star: (100cqh - var(--words) - 72px);
+      --a: 5deg;
+      --peek: 64px;
+      --hinge: 300px;
+      --ry: 250px;
+      --star: (100cqh - var(--words) - 92px);
       --w: 106cqw;
       --y: calc((100cqh - var(--words)) * 0.5 - 50cqh);
       --r: calc(-20deg + var(--wait) * 26deg);
     }
     .fs-opening .fs-photo {
-      object-position: 62% 0;
+      object-position: 50% 0;
     }
     /* Clear of the first chef's hat, which nearly touches the top. */
     .fs-opening .fs-credit {
@@ -1766,6 +1790,8 @@
       --a: 66deg;
       /* Where the line crosses the middle of the stage, measured from the left. */
       --cross: max(50cqw + 40px, 100cqw - 1080px);
+      --rx: -190px;
+      --ry: 47cqh;
       /* The star waits up beside the pillar, clear of both chefs. */
       --sy: (80px - 50cqh);
       --sx: (var(--cross) - 50cqw + var(--sy) / tan(var(--a)));
@@ -1776,16 +1802,25 @@
       --r: -25deg;
     }
     .fs-opening .fs-photo {
-      left: auto;
-      right: min(0px, calc(50cqw - 840px));
-      width: 1280px;
-      height: 720px;
-      object-position: 50% 0;
+      left: max(calc(var(--cross) - 245px), calc(100cqw - 170cqh));
+      width: auto;
+      height: 117cqh;
+    }
+    /* Down the line to just above the buttons, then out along the bottom. The corner closes as the line goes over. */
+    .fs-opening .fs-under:has(.fs-photo) {
+      --foot: (var(--cross) + 50cqh / tan(var(--a)));
+      --bend: 66cqh;
+      clip-path: polygon(
+        calc(var(--cross) - 50cqh / tan(var(--a))) 0,
+        100% 0,
+        100% 100%,
+        calc(var(--foot) - (1 - var(--shown)) * 240px) 100%,
+        calc(var(--cross) + (var(--bend) - 50cqh) / tan(var(--a))) var(--bend)
+      );
     }
     /* The whole width of the frame, from where the line crosses the middle. Never larger than it was filmed. */
     .fs-opening .fs-under .fs-photo {
       left: calc(var(--cross) - 170px);
-      right: auto;
       width: auto;
       height: 100%;
     }
@@ -1812,9 +1847,12 @@
     .fs-face {
       gap: 16px;
     }
+    /* The star ends in the top corner, so this keeps to the bottom one. */
     .fs-opening .fs-credit {
-      left: auto;
+      top: auto;
       right: 0;
+      bottom: 0;
+      left: auto;
       padding-inline: 16px var(--pad);
     }
     .fs-opening h1 {
@@ -1873,6 +1911,15 @@
     .fs-two .fs-show {
       display: block;
       border: 0;
+    }
+    /* The two share one band here. */
+    .fs-two .fs-strip {
+      --ring: var(--gold);
+      background: none;
+      color: inherit;
+    }
+    .fs-two .fs-face {
+      align-self: start;
     }
     .fs-two .fs-stage {
       max-width: none;
@@ -2104,13 +2151,32 @@
       --x: calc(24cqw - var(--wait) * 30cqw);
       --y: calc(var(--wait) * 80cqh);
       --r: -25deg;
+      --rx: -12cqw;
+      --ry: 38cqh;
     }
     .fs-opening .fs-photo {
       left: auto;
       right: 0;
+      top: 0;
       width: 66cqw;
       height: 100%;
       object-position: 50% 30%;
+    }
+    /* The raw cut keeps to its own side of the line, with a small corner of it past the buttons. */
+    .fs-opening .fs-under:has(.fs-photo) {
+      --foot: (var(--cross) + 50cqh / tan(var(--a)));
+      --bend: 68cqh;
+      clip-path: polygon(
+        calc(var(--cross) - 50cqh / tan(var(--a))) 0,
+        100% 0,
+        100% 100%,
+        calc(var(--foot) - (1 - var(--shown)) * 76px) 100%,
+        calc(var(--cross) + (var(--bend) - 50cqh) / tan(var(--a))) var(--bend)
+      );
+    }
+    .fs-opening .fs-under .fs-photo {
+      width: 62cqw;
+      object-position: 0 50%;
     }
     .fs-opening .fs-text {
       right: auto;
@@ -2154,6 +2220,9 @@
     .fs-opening .fs-photo {
       width: 54cqw;
       object-position: 50% 12%;
+    }
+    .fs-opening h2 {
+      font-size: 3.5rem;
     }
   }
 }

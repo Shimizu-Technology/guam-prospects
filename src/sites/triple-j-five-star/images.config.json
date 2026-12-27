@@ -1,10 +1,10 @@
 {
-  "tenderloin": { "file": "tenderloin.jpg", "kind": "photo", "widths": [1280], "quality": 60 },
-  "tenderloin-phone": { "file": "tenderloin.jpg", "kind": "photo", "widths": [1160], "quality": 50, "extract": { "left": 60, "top": 0, "width": 1160, "height": 720 } },
+  "tenderloin": { "file": "stills/rU1CQ02ZJCI_174.56s.jpg", "kind": "photo", "widths": [1240], "quality": 60, "extract": { "left": 420, "top": 50, "width": 1500, "height": 1030 } },
+  "tenderloin-phone": { "file": "stills/rU1CQ02ZJCI_174.56s.jpg", "kind": "photo", "widths": [900], "quality": 56, "extract": { "left": 500, "top": 50, "width": 1250, "height": 1030 } },
   "tenderloin-raw": { "file": "stills/fchkXxvickQ_51.4s.jpg", "kind": "photo", "widths": [1600], "quality": 58, "extract": { "left": 0, "top": 60, "width": 1760, "height": 990 } },
   "tenderloin-raw-phone": { "file": "stills/fchkXxvickQ_51.4s.jpg", "kind": "photo", "widths": [900], "quality": 56, "extract": { "left": 200, "top": 60, "width": 1000, "height": 990 } },
   "tomahawk-grilled": { "file": "stills/wma4lj4kbqk_maxresdefault.jpg", "kind": "photo", "widths": [720], "quality": 62, "extract": { "left": 0, "top": 0, "width": 720, "height": 720 } },
-  "tomahawk-raw": { "file": "stills/wma4lj4kbqk_81.3s.jpg", "kind": "photo", "widths": [720], "quality": 62, "extract": { "left": 565, "top": 30, "width": 1000, "height": 1000 } },
+  "tomahawk-raw": { "file": "stills/wma4lj4kbqk_81.3s.jpg", "kind": "photo", "widths": [1000], "quality": 62, "extract": { "left": 565, "top": 30, "width": 1000, "height": 1000 } },
   "brisket-smoked": { "file": "stills/bcZ0pU7svd8_126.45s.jpg", "kind": "photo", "widths": [1060], "quality": 68, "extract": { "left": 360, "top": 430, "width": 1060, "height": 640 } },
   "brisket-raw": { "file": "stills/5R5kn0T_4IQ_62.4s.jpg", "kind": "photo", "widths": [900], "quality": 60, "extract": { "left": 470, "top": 278, "width": 1220, "height": 622 } },
   "strip-grilled": { "file": "stills/EeUD04PYsnE_112.37s.jpg", "kind": "photo", "widths": [760], "quality": 72, "extract": { "left": 800, "top": 440, "width": 760, "height": 500 } },

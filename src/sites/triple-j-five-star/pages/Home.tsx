@@ -195,7 +195,9 @@ function Names() {
             <li key={b.id}>
               <Star />
               <button type="button" onClick={() => ask(askAbout(b))}>
-                <BrandName name={b.name} />
+                <span className="fs-line">
+                  <BrandName name={b.name} />
+                </span>
               </button>
             </li>
           ))}
