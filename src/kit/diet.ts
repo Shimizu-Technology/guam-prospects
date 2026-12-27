@@ -372,6 +372,8 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "nothing but Pepsi" is only Pepsi
+  /\bnothing but\b/g,
   // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
   /\bnot (?:an? (?:actual |real |firm )?|the )?(?:order|po)(?: yet| today| right now)?(?= ?(?:[,.;!?)|]|$))|\bnot (?:ordering|buying) (?:yet|today|now|right now|just yet|anything yet)(?= ?(?:[,.;!?)|]|$)| (?:just|only|but)\b)|\bnot (?:(?:really |in )?an? (?:big |huge |real )?(?:rush|hurry))\b/g,
   // "no invoice needed yet", "no weekend delivery", "Cost-U-Less"
