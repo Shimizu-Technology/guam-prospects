@@ -237,8 +237,9 @@ const SIMPLER = "Try one drink at a time, or send it as you wrote it.";
 const COLORS = "We can’t tell the colors from here. Ask us.";
 const CHANGE = "Send us this change as you typed it.";
 const BROWSE = "Here’s our list. Ask us about any of it.";
+const START = "Tell us what you need.";
 const noMatch = (found: Found) =>
-  found.question ? found.question : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.why === "color" ? COLORS : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
+  found.question ? found.question : found.start ? START : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.why === "color" ? COLORS : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
 const NO_SEARCH = "The search didn’t load. Ask us.";
 /** An empty box, or a search that isn't here yet. */
 const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
@@ -343,14 +344,14 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   }, [show]);
 
   // How many, or how near. Never what they are.
-  const near = !found.exact && hits.length > 0;
+  const near = found.near === true && hits.length > 0;
   const count = `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
   // Said of what is on screen, so it holds under every filter.
   const without = found.showing && hits.length === found.hits.length ? `Showing ${found.showing}.` : found.without ? `We left out ${found.without}.` : "";
   // They asked for cases of a drink that comes both ways, and said neither.
   const either = !found.differs && !found.several && found.lost.length === 0 && beside.length === 0 && hits.length === 2 && hits[0]!.item.name === hits[1]!.item.name && ["can", "bottle"].every((form) => hits.some((h) => h.item.pack?.form === form));
   const heading = either ? "Cans or bottles?" : found.rest ? without : near ? `${found.differs ? `${found.differs} ` : ""}These come closest${under}.` : count;
-  const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
+  const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", found.unseen && `We don’t see ${found.unseen} here.`, without].filter(Boolean).join(" ");
   // Under a filter with nothing in it, the question still has somewhere to go.
   const asking = found.ask ?? (hits.length === 0 ? inTheirWords(query, "Do you have this now, and what would it cost us?") : undefined);
   const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt || (found.why === "no" && found.hits.length === 0) ? `${DOUBT} ${SIMPLER}` : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
