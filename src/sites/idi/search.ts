@@ -18,10 +18,23 @@ const safely =
     }
   };
 
+let another: ((typed: string, tapped: string) => boolean) | null = null;
+/** Whether what they wrote names another thing than the one they tapped. When the search isn't here, or can't tell, nobody is asked. */
+export const namesAnother = (typed: string, tapped: string): boolean => {
+  try {
+    return another?.(typed, tapped) ?? false;
+  } catch {
+    return false;
+  }
+};
+
 /** Null when it couldn't load. The page then offers to try again, and asking still works. */
 export const loadSearch = (): Promise<Find | null> =>
   import("./find").then(
-    (m) => (search = safely(m.find)),
+    (m) => {
+      another = m.namesAnother;
+      return (search = safely(m.find));
+    },
     () => null,
   );
 

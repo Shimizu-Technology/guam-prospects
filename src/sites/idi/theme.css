@@ -44,6 +44,18 @@
   min-height: 0;
   background: none;
 }
+/* Above the Preview button, where they just tapped. */
+.id-sheet .still {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  order: -1;
+  gap: 10px;
+}
+.id-sheet .still p {
+  flex: 1 0 100%;
+  font-weight: 600;
+}
 [data-site="idi"] :where(h1, h2, h3, p, ul, dl, dd, form) {
   margin: 0;
   padding: 0;

@@ -14,7 +14,7 @@ const COUNT = [
   new RegExp(`(?<![\\d.\\/])\\b(\\d+) ?(?:${EACH} ?)?(?:in|to|per|a|\\/) ?(?:(?:an?|each|the|every|one) )?${PACKS}\\b`, "gi"),
   new RegExp(`(?<![\\d.\\/])\\b(\\d+)[ -]?(?:${EACH}[ -]?)?(?:packs?|pks?|packages?)\\b(?! ?\\/| per\\b)`, "gi"),
   new RegExp(`(?<![\\d.\\/])\\b(\\d+)[ -]?${EACH}\\b`, "gi"),
-  /(?<![\d.\/])\b(\d+)['’]?s\b/gi,
+  /(?<![\d./])\b(\d+)['’]?s\b/gi,
 ];
 const counted = (text: string) => COUNT.reduce((t, re) => t.replace(re, "$1 ct"), text);
 
@@ -35,7 +35,7 @@ export function refusedCounts(text: string): string {
     let read = counted(all);
     if (!/\d+ ct\b/.test(read)) return all;
     // "Packs of 18 or 72": the second number is a count too.
-    for (let last = ""; last !== read; ) [last, read] = [read, read.replace(/(\d+ ct(?: ?(?:,|\/|&|or|and|nor) ?(?:or |no |not )?)+)(\d+)(?=\s*(?:$|or\b|and\b|nor\b|[\/&]))/gi, "$1$2 ct")];
+    for (let last = ""; last !== read; ) [last, read] = [read, read.replace(/(\d+ ct(?: ?(?:,|\/|&|or|and|nor) ?(?:or |no |not )?)+)(\d+)(?=\s*(?:$|or\b|and\b|nor\b|[/&]))/gi, "$1$2 ct")];
     return read.replace(new RegExp(`^${NO}(?: ${LINK})*\\s+(?=\\d+ ct\\b)`, "i"), "no ");
   });
   // "18 packs: no", "packs of 18 excluded".

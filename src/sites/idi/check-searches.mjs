@@ -32,7 +32,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { find, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { find, namesAnother, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
 
 const [part, of] = (/--part=(\d+)\/(\d+)/.exec(process.argv.join(" ")) ?? [0, 1, 1]).slice(1).map(Number);
@@ -712,6 +712,16 @@ let precheck = 0;
       if (want.includes("!") && !f.matches.includes(of_("A")[0])) failures["expected results"].push(`“${typed}” is only close (${headline(f)})`);
       if (/leaving out/.test(headline(f)) && of_(want.replace(/\W/g, "")).some((b) => headline(f).toLowerCase().split("leaving out")[1].includes(b.name.toLowerCase()))) failures["ruled out"].push(`“${typed}” is headed “${headline(f)}”`);
     }
+  }
+  // They tapped A and wrote about B: Preview asks first. It never asks when their words name A too, or nothing at all.
+  for (let round = 0; round < 200; round += 1) {
+    const [x, y] = trio();
+    if (!mine()) continue;
+    precheck += 1;
+    // "Chocolate muffin" could still be the double chocolate one.
+    if (tame[y].split(" ").every((w) => tame[x].includes(w))) continue;
+    for (const typed of [`make that 2 cs ${tame[y]} only`, `no ${tame[x]}, 2 cs ${tame[y]}`]) if (!namesAnother(typed, BREADS[x].name)) failures["expected results"].push(`“${typed}” goes out with ${BREADS[x].name}`);
+    for (const typed of [`2 cs ${tame[x]} and 1 cs ${tame[y]}`, "2 cs please, for Friday", "do they come sliced?"]) if (namesAnother(typed, BREADS[x].name)) failures["expected results"].push(`“${typed}” asks about ${BREADS[x].name}`);
   }
   const FAMILY = { bagels: /bagel$/, muffins: /muffin$/, croissants: /croissant$/, donuts: /donuts$/, scones: /scone$/, cookies: /cookie$/ };
   for (const [kind, re] of Object.entries(FAMILY)) for (const b of BREADS.filter((x) => re.test(x.name) && !/cheesecake/.test(x.name))) {

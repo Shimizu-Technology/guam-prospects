@@ -1,7 +1,7 @@
 import { dietRequest, FOODS as KIT_FOODS, saysNo, spellNo } from "../../kit/diet";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
-import { brandName, BREADS, type Bread, type SheetId } from "./data";
+import { brandName, BREADS, SHEETS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
 import { MANNERS, noneOrdered, refusedCounts, yesAndNo } from "./reword";
 import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, IMPLIES, KIN, KINDS, MAYBE, ON_LECHEF, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
@@ -1269,6 +1269,23 @@ function lastCheck(typed: string, found: Found): Found {
   const near = found.matches.length > 0 ? found.closest.filter((b) => !wrong(b)) : found.closest;
   if (![...found.matches, ...near].some(wrong)) return { ...found, closest: near, offer: kept };
   return { ...found, matches: [], closest: [], unsure: "yes", all: false, clear: false, several: false, missed: [], maybe: [], sheet: undefined, offer: kept };
+}
+
+/** Whether a question they wrote is about another item or sheet than the one they tapped: "make that 2 cases of plain bagels only", from the croissant. */
+export function namesAnother(typed: string, tapped: string): boolean {
+  const found = find(typed);
+  const bread = BREADS.find((b) => b.name === tapped);
+  if (!bread) {
+    const asked = found.sheets ?? (found.sheet && found.named ? [found.sheet] : []);
+    const sheet = SHEETS.find((s) => s.name === tapped);
+    return sheet !== undefined && asked.length > 0 && !asked.includes(sheet.id);
+  }
+  if (!found.unsure && (found.matches.includes(bread) || found.closest.includes(bread))) return false;
+  const { no, yes } = sides(sentences(clarify(typed)));
+  const goods = (part: Token[]) => part.some((t) => t.means.some((m) => food(m) && !/^(?:pack|sheet)$/.test(m)));
+  const wants = yes.filter((want) => goods(want) && listed_(want).length > 0);
+  if (wants.some((want) => namedBy(bread, want))) return false;
+  return no.some((out) => goods(out) && namedBy(bread, out)) || wants.length > 0;
 }
 
 /** A word we don't know that only says who or where it's for: "croissants for my cousin's shindig". */

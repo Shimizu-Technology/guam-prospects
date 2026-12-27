@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AskSheet } from "../../kit/AskSheet";
 import type { Ask } from "./asks";
 import { SALES, SLUG } from "./data";
+import { loadSearch, namesAnother } from "./search";
 
 const AskContext = createContext<(ask: Ask) => void>(() => {});
 
@@ -20,6 +22,21 @@ const visits = new Map<string, { times: number; words?: string }>();
 const TAKEN_OFF = "Ask a question";
 const marked = (ask: Ask, name: string, times: number) => ask.about.map(([label, value], i) => (i === 0 ? [label, value, name, times] : [label, value])) as unknown as Ask["about"];
 
+/** "Make that 2 cases of plain bagels only", written about the croissant they tapped. */
+function StillThis({ name, answer }: { name: string; answer: (keep: boolean) => void }) {
+  return (
+    <div className="still" role="group" aria-labelledby="still-this">
+      <p id="still-this">Your question names something else. Keep &ldquo;{name}&rdquo; on the message?</p>
+      <button type="button" className="kit-button" data-quiet="" ref={(el) => el?.focus()} onClick={() => answer(true)}>
+        Keep
+      </button>
+      <button type="button" className="kit-button" data-quiet="" onClick={() => answer(false)}>
+        Remove
+      </button>
+    </div>
+  );
+}
+
 /** One question about one thing, always to Sales. Nothing is sent. */
 export function AskProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState<{ ask: Ask; name: string; times: number; words?: string } | null>(null);
@@ -28,10 +45,16 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const words = useRef("");
   const done = useRef(false);
   const now = useRef<Ask | null>(null);
+  /** They tapped one thing and wrote about another. Before Preview, it's theirs to say whether the first one stays. */
+  const [check, setCheck] = useState<HTMLElement | null>(null);
+  const kept = useRef("");
   const start = useCallback((ask: Ask) => {
     words.current = "";
     done.current = false;
     now.current = ask;
+    kept.current = "";
+    setCheck(null);
+    void loadSearch();
     const name = nameOf(ask);
     setOpen({ ask, name, times: 0, ...visits.get(name) });
   }, []);
@@ -47,6 +70,14 @@ export function AskProvider({ children }: { children: ReactNode }) {
     setOpen(null);
   }, []);
   const fields = () => [...(sheet.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input") ?? [])];
+  const answer = (keep: boolean) => {
+    const form = check?.closest("form");
+    if (keep) kept.current = words.current;
+    else sheet.current?.querySelector<HTMLButtonElement>(".kit-remove")?.click();
+    setCheck(null);
+    // Either answer goes on to the message they asked to see, once the sheet has taken it in.
+    window.setTimeout(() => form?.requestSubmit(), 0);
+  };
   const settled = () => fields().forEach((f) => f.setCustomValidity(""));
   return (
     <AskContext value={start}>
@@ -67,10 +98,21 @@ export function AskProvider({ children }: { children: ReactNode }) {
               return;
             }
             words.current = sheet.current?.querySelector("textarea")?.value ?? "";
+            const there = sheet.current?.querySelector(".kit-remove");
+            if (there && kept.current !== words.current && words.current.trim() !== open.ask.typed?.trim() && namesAnother(words.current, open.ask.about[0]?.[1] ?? "")) {
+              e.preventDefault();
+              e.stopPropagation();
+              setCheck(sheet.current?.querySelector<HTMLElement>(".kit-actions") ?? null);
+              return;
+            }
+            setCheck(null);
           }}
           onInputCapture={settled}
+          // After the sheet has the new words. Any sooner, and drawing it again would put the old ones back.
+          onInput={() => setCheck(null)}
           onClickCapture={(e) => {
             settled();
+            if ((e.target as HTMLElement).closest(".kit-remove")) setCheck(null);
             done.current = (e.target as HTMLElement).closest("button")?.textContent === "Done";
           }}
           onKeyDownCapture={settled}
@@ -86,6 +128,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
             contact={SALES}
             onClose={close}
           />
+          {check && createPortal(<StillThis name={open.ask.about[0]?.[1] ?? ""} answer={answer} />, check)}
         </div>
       )}
     </AskContext>
