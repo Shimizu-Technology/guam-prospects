@@ -929,6 +929,8 @@ const AROUND_JA =
   /の?やつ|\d+人前|それぞれ|(?<=\d)(?:キロ|kg|g)?袋|ずつ|[\u30a0-\u30ff]*(?:フェア|キャンペーン)|タモン|タムニング|デデド|ハガニア|アガニア|アガナ|マンギラオ|バリガダ|ジーゴ|アガット|メリッソ|イナラハン|[月火水木金土日]曜日?|朝|昼|夕方|夜|午前|午後|\d+時半?|また(?=\d|お)|\d+\s?(?:つ|食分|人分|名分|個分|回分)|どちら(?:も|か|でも)?|どれ(?:も|か)?|始める|お?世話(?:に)?(?:なって)?(?:い|おり)?(?:ます)?|初めまして|はじめまして|おはよう(?:ございます)?|こんばんは|いつも|ありがとう(?:ございます|ございました)?|よろしく|宜しく|お願い(?:いた|致)?(?:し(?:ます|たい)?|できます|申し上げます)?|(?:です|の)?(?:が|けど)?、?在庫(?:は|が)?|見積(?:もり|り)?|(?:お)?手数(?:です)?|恐れ入ります(?:が)?|至急|急ぎ(?:です)?|以上(?:です)?|と申します|株式会社|有限会社|の?(?:居酒屋|レストラン|ホテル|食堂|カフェ|寿司屋|ラーメン屋|うどん屋|そば屋|和食店|日本料理店|料理店|飲食店|担当)(?:です|の)?|店長|料理長|様$|さん$|開店|開業|オープン|予定|について|(?:を)?(?:考えて|検討して)(?:い|おり)ます|(?:です|ます|ました|でした|ません|ください|下さい)|のですが|んですが/g;
 /** Someone's name, or a place: "thanks Maria", "from Nikko", "this is Ken". */
 const SIGNED = /^\W*(?:(?:many )?thanks?(?: you| so much| again)*|thx|ty|cheers|best|(?:kind |best |warm )?regards|sincerely|attn|attention|from|this is|it'?s|i'?m|my name is|name is|deliver to|ship to|for)[\s,:—–-]+[\p{L}'’.]+(?:[\s,]+[\p{L}'’.]+){0,4}\W*$/iu;
+/** "Typhoon prep order: 10 cases", "Harmon Industrial Park": a heading or an address, with nothing to buy in it. */
+const HEADING = /^\W*(?:[\w'’&.-]+\s+){0,4}(?:order|list|prep|restock|(?:industrial |business )?park|plaza|resort|hotel|building|bldg|village|mall|center|centre|road|rd|street|st|avenue|ave)\s*:?\s*(?:\d+\s*[a-z]+\s*)?$/i;
 /** What is left of a part that matched nothing, if it could be something to buy. */
 function leftover(part: string): string | null {
   const text = bare(part);
@@ -936,6 +938,7 @@ function leftover(part: string): string | null {
   if (!isJapanese(part) && SIGNED.test(part) && !pieces.some(({ kind }) => ["product", "elsewhere", "other", "alcohol"].includes(kind))) return null;
   // "We go through 20 boxes a month" says how much, not what.
   if (!isJapanese(part) && TELLS_EN.test(part) && !pieces.some(({ kind }) => ["elsewhere", "other", "alcohol"].includes(kind))) return null;
+  if (!isJapanese(part) && HEADING.test(part) && !pieces.some(({ kind }) => ["product", "elsewhere", "other", "alcohol"].includes(kind))) return null;
   if (isJapanese(text)) {
     if (/^[\u3041-\u3096ー]{1,2}$/.test(text)) return null;
     const around = text.normalize("NFKC").replace(AROUND_JA, " ");
