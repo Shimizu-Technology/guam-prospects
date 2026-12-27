@@ -944,7 +944,7 @@ export function find(typed: string): Found {
   // "All ex. croissants": the kit's own spelling of "except", before that full stop can end a sentence.
   const own = (fixed === typed.toLowerCase() ? typed : fixed).replace(CUT, "$1 $2").replace(/,? right(?= ?\?)/gi, "");
   const text = sentences(clarify(own.replace(TO_WHOM, "").replace(TO_THEM, "$1").replace(POLITE, "").replace(TO_WHOM, "").replace(FOR_WHOM, aPlace)));
-  const found = lastCheck(text, search(text, own));
+  const found = lastCheck(text, search(text, own.replace(POLITE, (manners, at: number) => (at === 0 ? manners : ""))));
   // Whatever was tidied for reading, the question that opens is what they typed.
   return { ...found, typed, offer: found.offer && { ...found.offer, typed } };
 }
