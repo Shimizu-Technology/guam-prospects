@@ -1185,6 +1185,8 @@ const asked = (heard: string) => {
     .replace(/\bin (?:place|lieu) of\b/gi, "instead of")
     .replace(OTHER_DAY, " ")
     .replace(/^\s*(?:just an? )?quick (?:one|question|q)\b[\s:,.–—-]*(?=\S)/i, "")
+    // Our own printed names have a comma in them: "Foremost whole milk, quart".
+    .replace(/\b((?:whole|low[- ]?fat) milk|purified water|blend iced coffee), (?=(?:gallon pack|quart|250 ?ml|6 ?l|1\.5 ?l|600 ?ml|20 ?oz|350 ?ml|classic|cappuccino|mocha|espresso)\b)/gi, "$1 ")
     // Asides that hold a "not" and say no to nothing on the list.
     .replace(/[,;(]? *\b(?:just )?not the (?:cheap|cheaper|cheapest|generic|off[- ]?brand|knock[- ]?off|expensive|fancy|fake|imitation) (?:one|kind|stuff|brand|version|type)s?\b\)?/gi, " ")
     .replace(/\bif (?:it[’']?s |that[’']?s |its |we[’']?re )?not too late\b,?/gi, " ")
@@ -1198,8 +1200,8 @@ const asked = (heard: string) => {
     // Shipping terms, as an importer writes them.
     .replace(/\b(?:f\.?o\.?b|c\.?i\.?f|c&f|cfr|ex[- ]?works|exw)\b\.?:?(?= )/gi, "to")
     // "A quote, not an order" and "not ordering yet" say no to nothing on the list.
-    .replace(/[,;-]? *\b(?:not|isn[’']?t) (?:(?:an? |the )?(?:actual |real |firm )?order(?: yet| now)?|ordering(?: (?:anything|yet|now|today|just))*|buying(?: (?:yet|now|today))+|(?:in )?an? (?:big )?(?:rush|hurry))\b(?! (?:of|for|the|any|more)\b)/gi, ", ")
-    .replace(/\(\s*[-–—]\s*(?=[a-z])/gi, "(no ")
+    .replace(/[,;-]? *\b(?:not|isn[’']?t) (?:(?:an? |the )?(?:actual |real |firm )?order(?: yet| now)?|ordering(?: (?:anything|yet|now|today|just))*|buying(?: (?:yet|now|today))+|(?:in )?an? (?:big )?(?:rush|hurry))\b(?=\s*(?:[,.;:!?)\n–—-]|$|(?:but|just|please|pls|thanks|only a|at this)\b(?! (?:the )?[a-z0-9]+$)))/gi, ", ")
+    .replace(/([([]\s*)[-–—−]\s*(?=[a-z])|([,;]\s*)[-−](?=[a-z])/gi, (_, open?: string, mark?: string) => `${open ?? mark ?? ""}no `)
     .replace(/^(.*)$/s, (all) => (/\b(?:coke|cola|cok)\b/i.test(all) ? all.replace(/\bdt\b/gi, "diet") : all))
     // "Cans not bottles coke" is about the container, and the Coke is still wanted.
     .replace(CONTAINER_NOT, (all, first: string, second: string) => (containerOf(first) === containerOf(second) ? all : first))
