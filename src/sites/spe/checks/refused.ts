@@ -25,9 +25,10 @@ const card = ({ name, short, detail }: Line) => [name, short, detail].flatMap((p
 const ids = (query: string) => search(query).found.map(({ line }) => line.id as string);
 
 /** Every line, every name on its card and everything in its picture, ruled out in every wording. Nothing shown may print it or picture it, or be there only because it was named. */
-export function refused(check: (group: string, what: string, got: string, want: string) => void) {
+export function refused(check: (group: string, what: string, got: string, want: string) => void, mine: (at: number) => boolean) {
   const script = (word: string) => (/[a-z]/i.test(word) ? "en" : "ja");
   LINES.forEach((entry, at) => {
+    if (!mine(at)) return;
     const own = [entry.name.en, entry.short.en, entry.name.ja, entry.short.ja].map((name) => name.replaceAll("|", ""));
     const each = [...new Set([...own, ...words(entry.drawn), ...words(entry.words).filter((_, i) => i % 9 === 0)])].filter((word) => !/^(?:sugar|salt|塩|砂糖|梨|nashi)$/.test(word));
     const wanted = (from: Line, lang: string, skip: string) => words(from.words).find((word) => script(word) === lang && word !== skip && ids(word).length > 0 && !written(word).some((form) => written(skip).some((other) => form.includes(other) || other.includes(form))));

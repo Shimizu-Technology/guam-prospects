@@ -33,7 +33,7 @@ const KNOWN: Record<GoodsId, Known> = {
       "sushi rice, sticky rice, mochi rice, brown rice, short grain rice, barley, gohan, kome, お米, こめ, ごはん, ご飯, もち米, 玄米, 雑穀, 麦, koshihikari, white rice, glutinous rice, multigrain, 白米, 精米, 無洗米, 新米, 寿司米, すし米, 業務用米, 雑穀米, 押し麦, 大麦, コシヒカリ, koshi hikari, akitakomachi, あきたこまち, hitomebore, ひとめぼれ, sasanishiki, ササニシキ, yumepirika, ゆめぴりか, nanatsuboshi, ななつぼし, tsuyahime, つや姫, タイ米, ジャスミンライス, jasmine rice, okome, おこめ, calrose, カルローズ, genmai, mochigome, もちごめ, haigamai, short grain, medium grain rice, ライス",
     maybe:
       "flour, wheat flour, bread flour, cake flour, rice flour, 小麦粉, こむぎこ, 薄力粉, 強力粉, 米粉, 上新粉, もち粉, 粉, 白玉粉, mochiko, cake mix, pancake mix, ホットケーキミックス",
-    drawn: "rice, gohan, 米, お米, ごはん, ご飯, 茶碗, bowl, rice bowl, soup bowl, donburi, tableware, bag, sack, 丼, どんぶり, 椀, お椀, 器, 食器, 茶わん, 袋, 米袋",
+    drawn: "rice, gohan, 米, お米, ごはん, ご飯, 茶碗, bowl, rice bowl, soup bowl, donburi, tableware, bag, sack, 丼, どんぶり, 椀, お椀, 器, 食器, 茶わん, 袋",
   },
   soy: {
     words:

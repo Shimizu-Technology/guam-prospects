@@ -11,6 +11,10 @@ import { outcome } from "./outcome";
 
 let wrong = 0;
 const counts: Record<string, number> = {};
+/** Which of the parts this run does, for the long loops. The rest is quick and always runs. */
+const [part = 0, parts = 1] = ((globalThis as { CHECK_PART?: string }).CHECK_PART ?? "0/1").split("/").map(Number);
+const mine = (at: number) => at % parts === part;
+
 function check(group: string, what: string, got: string, want: string) {
   counts[group] = (counts[group] ?? 0) + 1;
   if (got === want) return;
@@ -81,7 +85,7 @@ for (const entry of LINES) {
 
 // A food to leave out: list nothing, say so, and send the buyer's words. Sugar and salt are printed facts, not foods to avoid.
 for (const entry of LINES) {
-  if (entry.group !== "food") continue;
+  if (entry.group !== "food" || !mine(LINES.indexOf(entry))) continue;
   for (const word of [...words(entry.words), ...words(entry.maybe)]) {
     // "Non-alcoholic" is no food to leave out.
     if (/^(?:sugar|salt|砂糖|塩|しお|さとう|non alcohol(?:ic)?|ノンアル(?:コール)?)$/i.test(word)) continue;
@@ -97,7 +101,7 @@ for (const entry of LINES) {
 
 // The same exclusions in our letters: every food of ours that is typed that way.
 for (const entry of LINES) {
-  if (entry.group !== "food") continue;
+  if (entry.group !== "food" || !mine(LINES.indexOf(entry))) continue;
   for (const word of [...words(entry.words), ...words(entry.maybe)]) {
     if (!/^[a-z' ]+$/i.test(word) || /^(?:sugar|salt|nashi|non alcohol(?:ic)?)$/.test(word)) continue;
     for (const frame of LEAVE_OUT_ROMAJI) {
@@ -114,6 +118,7 @@ const JOINS: [frame: string, stranger: string][] = [
   ["{a}、{b}、松露", "松露"], ["{a}\n{b}\n松露", "松露"], ["{a}5箱 {b}3箱 松露1箱", "松露1箱"], ["{a} 5箱、{b} 3箱、松露 1箱", "松露 1箱"],
 ];
 for (const a of LINES) {
+  if (!mine(LINES.indexOf(a))) continue;
   for (const b of LINES) {
     if (a === b) continue;
     for (const [frame, stranger] of JOINS) {
@@ -155,7 +160,7 @@ for (const word of new Set(every)) {
 }
 
 // Every line, every name on its card and everything in its picture, ruled out in every wording.
-refused(check);
+refused(check, mine);
 
 // Not a plain search: nothing is shown, and nothing about it is said, until the buyer asks. An ordinary one is answered.
 for (const [frames, items, want] of [
@@ -175,7 +180,7 @@ for (const [frames, items, want] of [
 }
 
 // One of two things on the order ruled out, for every two lines, in each language. And every "leave out" again, asked politely.
-pairs(check);
+pairs(check, mine);
 polite([...SEARCHES.filter(([, want]) => /diet|left out/.test(want)).map(([query]) => query), ...ANY_NO.map(([query]) => query), ...NOT_THIS.map(([query]) => query)], check);
 
 // What was ruled out is never the answer.
@@ -216,6 +221,7 @@ const fill = (frame: string, parts: Record<string, string>) => Object.entries(pa
 for (const latin of [true, false]) {
   const pool = LINES.flatMap(({ id, words: own }) => words(own).filter((word) => /^[a-z' ]+$/i.test(word) === latin && ids(word) === id && !/^(?:sugar|salt|砂糖|塩|なし|梨|nashi)$/.test(word)).map((word) => ({ id, word })));
   pool.forEach((one, i) => {
+    if (!mine(i)) return;
     const trio = [one, pool[(i + 37) % pool.length]!, pool[(i + 83) % pool.length]!];
     const [a, b, c] = trio.map(({ word }) => word) as [string, string, string];
     for (const frame of NO_TRIO.filter((text) => /[a-z]{2}/.test(text) === latin)) {
@@ -242,7 +248,8 @@ const keep = (query: string) => {
   const wrongs = problem(query);
   if (wrongs) lost.push(`${query}: ${wrongs}`);
 };
-for (const word of new Set(every)) {
+for (const [at, word] of [...new Set(every)].entries()) {
+  if (!mine(at)) continue;
   keep(word);
   for (const frame of LEFTOVERS) keep(frame.replace("{x}", word));
 }

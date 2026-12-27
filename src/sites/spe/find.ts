@@ -1478,7 +1478,7 @@ const browses = (typed: string) => {
 };
 
 /** What our goods are drawn in or on. We don't list these, so no reader takes them for something ruled out: "rice, no bag". */
-const PACKING = list("whole fish, ice, styrofoam, foam box, bag, sack, bottle, tub, barrel, bone, can, jar, rice bowl, 氷, 発泡スチロール, 袋, 米袋, 瓶, ボトル, 樽, 桶, 骨, 缶");
+const PACKING = list("whole fish, ice, styrofoam, foam box, bag, sack, bottle, tub, barrel, bone, can, jar, rice bowl, 氷, 発泡スチロール, 袋, 瓶, ボトル, 樽, 桶, 骨, 缶");
 const LEAVES_OUT = /\b(?:no|not|without|minus|hold|skip|free|except|instead)\b|(?:^|\s)[-−–]\s?\S|フリー|やっぱ|やはり|不要|いら|要ら|抜|なし|無し|以外|ない/i;
 function unpacked(typed: string, result: Result): Result {
   if (!(result.no || LEAVES_OUT.test(typed)) || !(result.found.length || result.held?.length)) return result;
@@ -1525,7 +1525,9 @@ function answered(typed: string): Result {
   if (browses(typed)) return { found: LINES.map(({ id }) => row(id, typed, true)), other: { topic: "general", text: typed }, exact: true, browse: true };
   // プラスチック -容器 isn't the name プラスチック容器.
   const name = byName(typed) && !/\s[-−–‐—－]\S/.test(typed);
-  const { rest: kept, gone } = name ? { rest: typed, gone: [] } : struck(typed);
+  // "Soybeans -whole fish": the word in between only says which fish.
+  const typedPlainly = typed.replace(/(\s[-−–])(?:whole|fresh|frozen|raw|large|small|big)\s+(?=[a-z])/gi, "$1");
+  const { rest: kept, gone } = name ? { rest: typed, gone: [] } : struck(typedPlainly);
   const ordered = name ? kept : aboutThem(kept, gone.length > 0);
   if (gone.length && !goodsIn(ordered).length && leftover(ordered) === null) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
   const { said: spelled, undo } = name ? { said: typed, undo: [] } : spell(ordered);
