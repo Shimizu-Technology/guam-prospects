@@ -329,8 +329,8 @@
     .big { top: 9%; height: 76%; }
     .big-text { top: 13.8%; }
     :is(.big-spot, .on-wide) path { transform: matrix(0.99, -0.0365, 0.0012, 1.1951, -6.7967, -13.2884); }
-    /* Narrower than on a computer, so its rim stays clear of Rota. */
-    .grown { width: 69.5%; }
+    /* Narrower than on a computer, so its rim stays clear of Rota and her nose. */
+    .grown { width: 68.6%; }
     .grown-text { top: 18%; }
     .big p { max-width: 41.5cqw; line-height: 1.38; }
     .big h1 { font-size: max(4.4cqw, 29px); }

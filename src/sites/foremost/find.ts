@@ -1171,7 +1171,7 @@ const asked = (heard: string) => {
     // "No Sprite this time" is "no Sprite". The last words of a no, wherever they stand, change nothing.
     .replace(/^.*$/s, (all) => (SAYS_NO.test(all) ? all.replace(THIS_TIME, "$1") : all))
     // "No more Dasani, Quench please" needs its please to say what they'd like.
-    .replace(/^(.*[^\s,;.–-])[\s,;.–-]+(?:please|pls|plz|thanks|thank you|thx|ty)[\s.!]*$/is, (all, said: string) => (SAYS_NO.test(said) && (!/\bno more\b/i.test(said) || /\b(?:only|just|instead|from now on)\b/i.test(said)) ? said : all))
+    .replace(/^(.*[^\s,;.–-])[\s,;.–-]+(?:please|pls|plz|thanks|thank you|thx|ty)[\s.!]*$/is, (all, said: string) => (SAYS_NO.test(said) && !/[?] *no$/i.test(said) && (!/\bno more\b/i.test(said) || /\b(?:only|just|instead|from now on)\b/i.test(said)) ? said : all))
     .replace(/^\s*(?:why|how come)(?: (?:is|are) there| do (?:you|u) have| have you(?: got)?)? no (?=[^,.;]*$)/i, "do you have ")
     .replace(new RegExp(`\\b(?:no|zero)[ -]sugar (coke|coca[ -]?cola|sprite|powerade)\\b(?= *(?:,|and\\b|plus\\b|&))`, "gi"), "$1 zero")
     // "Regular Sprite, not sugar free" and "non-diet Coke" are the plain ones.
