@@ -443,6 +443,8 @@ const HARMLESS = [
   /\b(?:we|i|u|you)(?:ve)? (?:have|got) no (?:[\w&]+ ){1,3}(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b|\b(?:no|without) (?:a |an |any |the )?(?:(?:wholesale|business|credit|customer|company|store|restaurant|trade|online|vendor|resale) )?(?:deposit|down payment|minimum|accounts?|appointment|reservation|contract|membership)\b/g,
   // "the grocery store was out, need brisket"
   /\b(?:store|stores|shop|market|supplier|costco|costless|cost u less|payless|pay less|kmart|donki|vendor|distributor|warehouse|everybody|everyone) (?:is|are|was|were|ran|got) (?:all |sold |completely )?out\b(?= ?(?:$|[,.;!]|of|so|and|again|today))/g,
+  // "running low, nothing left in back", "without delay", "no-fee delivery"
+  /\b(?:nothing|none|no more) left (?:in|at|on) (?:the |our |my )?(?:back|shelf|shelves|store|shop|kitchen|storeroom|stockroom|freezer|fridge|pantry|warehouse|house|home)\b|\bwithout (?:any |further |more )?delays?\b|\bno[\s-](?:fee|cost|charge)[\s-](?:delivery|shipping|pickup)\b/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
