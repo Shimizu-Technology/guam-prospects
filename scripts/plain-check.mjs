@@ -5,6 +5,8 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "subtract X", "please deduct X", "delete the X", "eliminate X", "withhold X please", "strike X",
+  "who told you we want X, it's fruit punch", "X we now buy from the navy exchange, still need the other one", "we now get X from sysco", "we buy X from the co-op now", "wag nyo isama yung X", "wala nang X", "ayaw na namin ng X", "huwag na ang X",
   "no X right?", "you left off the X right?", "delivery is free but X free please",
   "X? not today", "X? not this time.", "I'm off X", "we used to get X from you but not now",
   "2 cs X, rethinking it", "peppers in every color bar X", "any kind bar X", "we lost our taste for X", "X is almost gone from our menu for good",
@@ -38,6 +40,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "pa-order ng 2 case X", "available pa ba yung X?", "may X pa ba", "pwede ba mag order ng X", "paki deliver ng X bukas", "kailangan ko ng X", "meron pa kayong X?", "we now order X from you every week",
   "2 cs X. Free delivery right?", "2 cs X, delivery is free right?", "same day delivery right? X",
   "we ran through our X faster than expected, can you send 6 cases", "the navy used to get X from you", "customer is waiting, 2 cs X",
   "we go thru 3 cs X a week", "a customer raved about your X", "50 dollars worth of X", "need enough X to cover 200 plates", "almost gone, need more X", "X is almost gone, send 2 cs", "our supplier lost our order, need 3 cs X", "lost my old price list, how much is X",
@@ -87,6 +90,7 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
+  "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
   "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
