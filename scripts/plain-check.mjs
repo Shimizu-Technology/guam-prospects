@@ -5,6 +5,10 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "Thanks! No X", "2 cs. Thanks! Ditch X", "Thanks! Skip X", "Thanks, Ditch the X",
+  "we don't have an account for brisket, no brisket",
+  "we don't have a business that sells brisket",
+  "fresh out of love for brisket, any taro?", "we need a break from brisket", "taking a break from brisket", "giving the brisket a rest", "last time the brisket was too thin", "I think it was too dry, the brisket",
   "dont have enough brisket, send taro", "dont have enough brisket, send 4 cs taro", "dont have enough room for brisket",
   "no other brisket", "no brisket, no other brands", "brisket no other than taro", "no brisket or other kinds, taro please",
   "rice only, no substitutions such as X", "rice, no substitutes like X", "rice, no alternatives such as X", "do not substitute rice with X", "do not sub rice with X", "X out of the question, rice ok", "X is off limits", "we have no more X, send 2 cases rice",
@@ -87,6 +91,16 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "2 X. Thanks! - Ben", "2 X. Thank you! Ben", "2 X. Thanks! Ben from Jeff's", "2 cs X for our new place in Tumon. Opening Jan 15. Thanks! - Ben",
+
+  "We don't have a wholesale account yet, need 15 packs of brisket",
+  "no business account yet, 10 cases brisket",
+  "we never opened an account, need 5 brisket",
+  "Can we get 20 packs of brisket, not urgent",
+  "we don't have a credit account, 3 cases taro please",
+
+  "bimonthly brisket", "canoe club needs 5 brisket", "5 dzn brisket", "2 skds brisket", "4 crt brisket", "Order for St. Anthony school: 5 brisket, 3 taro", "St. Paul's needs 5 brisket", "we ran thru our brisket, need 5 more",
+  "brisket whatever u have", "get the same brisket as last time, i think it was angus", "looking 4 brisket anything, whatever you guys have", "on a break, need 2 brisket", "give us a break on 20 cases of brisket",
   "dont have enough brisket, send 4 cs", "we don't have enough brisket, please send 4", "dont have enough brisket so send 2 more", "brisket asst x3",
   "I'm looking for 2 loaves of brisket. No other brands.", "brisket, no other brand", "brisket, no other flavors please", "brisket and no others", "our usual guy is out, need 30 brisket by tomorrow", "Mike with Lone Star Steakhouse, 50 packs brisket", "Can you hold 2 bags of brisket for me?", "Do you have any brisket left for today or are you sold out?",
   "whatever X u got", "whatever X you have", "grand opening Friday need X", "6 btl X", "4 pkt X", "we have no more X, please send two cases", "we have no more X. need 3 cases by Friday", "X, no substitutions", "not looking for a quote, I just need to know if you sell X", "X asap or no deal",
@@ -196,6 +210,19 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
+  "Shrimp is the one I don't want. Rice please.": "Rice please.", "Shrimp I don't need. 2 cs rice please": "2 cs rice please", "I don't want shrimp. Or rice please": "",
+  "Shrimp and rice are off the list. What else do you have?": "",
+  "rice and shrimp are off the list, 2 cs chicken": "2 cs chicken",
+  "shrimp and rice are a no go, send chicken": "send chicken",
+  "shrimp, rice and chicken are off the table": "",
+  "2 cs chicken, shrimp and rice are out": "2 cs chicken",
+  "shrimp & rice didn't sell, 2 cs chicken": "2 cs chicken",
+  "send chicken, shrimp and rice are off the menu": "send chicken",
+  "rice, shrimp (skip), chicken": "rice | chicken",
+  "shrimp (skip), rice, chicken": "rice | chicken",
+  "rice and shrimp (skip), chicken": "chicken",
+  "rice, shrimp (skip both), chicken": "chicken",
+  "5 rice, 3 shrimp (cancel all), 2 chicken": "2 chicken",
   "Shrimp and rice. Actually, just rice.": "rice.", "shrimp and rice, make that just rice": "rice", "shrimp and rice make it just rice": "rice", "shrimp and rice... just rice": "just rice", "shrimp and rice, just the rice": "just the rice",
   "shrimp and rice. rice only": "rice only", "shrimp and rice sorry just rice": "rice", "shrimp, no wait rice": "rice", "shrimp or rice, let's do rice": "rice", "shrimp and rice. let me change that to rice": "rice", "shrimp and rice. I meant rice": "rice",
   "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
