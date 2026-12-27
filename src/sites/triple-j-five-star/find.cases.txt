@@ -2363,7 +2363,7 @@ we stopped using Hormel bacon, need cheese | none; unclear no
 sin brisket, solo ribeye | none; can't tell
 please hold off on the milk | none; unclear no
 the T-bones were a flop, give me strip | asks first; ~ strip
-tri-tip was a miss, brisket please | asks first; ~ brisket
+tri-tip was a miss, brisket please | asks first; none
 cut Dreyer's from the list and keep Pauls | asks first; none
 skip smoked, I want raw brisket | ~ brisket; raw only
 no peanuts anywhere, got ice cream? | none; can't tell
@@ -2506,3 +2506,50 @@ no t bone steaks | none; for sales
 don't want any T bones | none; for sales
 bones out of the brisket please | ~ brisket; bones
 kalbi no bones | ~ strip tri-tip; bones
+get the Tyson outta here | asks first; none
+it's garbage at the end, brisket | asks first; none
+Tyson hasn't been selling, need the other one | asks first; none
+no need to individually wrap the brisket | = brisket
+hi this is walter from harmon, need 2 cs Tyson dino bites | ~ tyson
+it's joe from the food truck, need 2 cs brisket | = brisket
+2 cs ribeye. sorry, chicken patties not ribeye | ~ tyson
+2 cs rice + milk – fries | none; unclear no
+RoastWorks potatoes simplot | ~ simplot
+Tyson been a pain | asks first; none
+let Tyson go | asks first; none
+is Tyson mandatory | asks first; none
+boo chicken tyson | asks first; none
+we already have brisket, need rice | none; for sales
+Tyson and garbage bags | ~ tyson
+Tyson keeps giving my cooks a rash | none; can't tell
+Kraft tastes like cardboard now | asks first; none
+we moved on from Hormel | asks first; none
+Simplot's box was crushed | none; can help; see office
+Saag's freaked my kid out | none; unclear no
+Pauls arrived warm | asks first; none
+nathans? hard pass | none; for sales
+Dreyers melted on the way here | asks first; none
+my customers can't stand Tyson | none; unclear no; see supply
+Tyson over my dead body | asks first; none
+Hormel makes me gag | asks first; none
+tyson, thumbs down | none; unclear no
+lets phase kraft out | none; unclear no
+bump Simplot from the order | asks first; none
+Pampanga's Best was a letdown | asks first; none
+Hawaii Water leaked everywhere | asks first; none
+Kraft is a pass this month | asks first; none
+tired of Tyson, what else you got | none; unclear no
+Hereford looked gray | asks first; none
+swear off Hormel | asks first; none
+Tyson crispy strips 4 cs | ~ tyson strip
+kraft singles and simplot tater gems | ~ kraft simplot
+hormel pillow pack pepperoni 2 cs | ~ hormel
+pauls thickened cream 1L | ~ pauls
+saags beer brats for saturday | ~ saags
+dreyers rocky road tubs | ~ dreyers
+tyson panko tenderloins, 3 boxes | ~ tyson tenderloin
+nathans skinless 5:1 | ~ nathans
+pampangas best hamonado 10 packs pls | ~ pampangas
+simplot sweet potato waffle, how much | ~ simplot
+short rib box 2 cs | x
+instead of short rib can I get Tyson | x

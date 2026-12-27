@@ -188,6 +188,10 @@ const lines = (name) => JSON.parse(`[${kitCheck.split(`const ${name} = [`)[1].sp
 for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"]) {
   for (const line of lines("NOT_PLAIN")) {
     const a = ask("not plain", line.replaceAll("X", item));
+    // "3 cs milk, actually take out X": milk is listed, X isn't, and the page says X is left out.
+    const milk = answer("milk").rows.map((row) => row.id);
+    const gone = answer(item).rows.map((row) => row.id).filter((id) => a.out.includes(id));
+    if (/\bmilk\b/.test(line) && a.rows.length > 0 && a.rows.every((row) => milk.includes(row.id)) && (gone.length > 0 || a.rows.every((row) => !answer(item).rows.some((own) => own.id === row.id)))) continue;
     // "No need for a quote on X, just milk", "X? not today. milk" and "milk in place of X" ask for milk, and this page can say so.
     if (/, just milk$|^milk excluding - X$|(?:\. |then |send )milk$|^milk in place of X$|^milk, but can you leave out the X$/.test(line)) {
       const own = answer(item).rows.map((row) => row.id);

@@ -4,7 +4,7 @@ import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { BRANDS, CUTS, EPISODES, itemById, ITEMS, type Item } from "./data";
 import type { Island } from "./island";
-import { HARSH, sour } from "./sour";
+import { COMMON, HARSH, sour } from "./sour";
 import { begins, guess, inFull, isFood, KINDS, keyOf, KNOWN, LONGEST, plainWord, senseOf, single, type Sense } from "./words";
 
 /** One stretch of what was typed, and what it means. `text` is always the buyer's own spelling. */
@@ -471,7 +471,9 @@ function ruledOut(list: Piece[], passed: { out: Set<Piece>; by: Set<Piece> }, te
     const swapped = /^(?:instead|rather|in place of|in lieu of)$/.test(word);
     const line = swapped ? said.findIndex((_, j) => j > at && is("comma")(list[j] as Piece)) : asked ? said.findIndex((_, j) => j > at && is("comma")(list[j - 1] as Piece) && THING(list[j] as Piece) && OUT.test(said[j + 1] ?? "")) : -1;
     const scope = line > 0 ? reach(list.slice(0, line), said, at, stops) : reach(list, said, at, stops);
-    if (have && !list.slice(at).some((p) => is("cut", "dish", "brand", "kind")(p) && !scope.over.includes(p))) return;
+    // "We already have brisket, need rice"
+    const needs = said.findIndex((w, j) => j > at && /\b(?:need|want|send|get|order|looking for)$/.test(w));
+    if (have && !list.slice(at).some((p, j) => (is("cut", "dish", "brand", "kind")(p) || (needs > 0 && at + j > needs && is("other", "animal", "use")(p))) && !scope.over.includes(p))) return;
     scope.over.forEach((p) => (is("comma")(p) || THING(p) ? out : by).add(p));
     // "Ribeye, no roast" and "chicken, no beef": beef in general is something we can leave out, once they've said what they do want.
     const wanted = list.slice(0, i).some((p) => is("cut", "dish", "brand", "kind")(p) && !out.has(p));
@@ -609,8 +611,8 @@ function understood(group: Piece[]): boolean {
   return fine && amounts.length <= 1;
 }
 
-/** A few ways to say it that the kit's check doesn't know. */
-const MORE_NO = /\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of (?:our|my|the) (?:budget|price range)|over (?:our |my )?budget|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|\b(?:was|were) (?:\w+ )?(?:great|good|fine|perfect|ok|okay|nice|better) (?:until|till|til|before)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
+/** A few ways to say it that the kit's check doesn't know. The first is "rice + milk - fries", where the kit takes "fries" for Friday. */
+const MORE_NO = /\+ ?[^+,.;|]{1,40}? [-–—−] (?=fries\b|fried\b|satay\b)|\bthumbs down\b|\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of (?:our|my|the) (?:budget|price range)|over (?:our |my )?budget|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|\b(?:was|were) (?:\w+ )?(?:great|good|fine|perfect|ok|okay|nice|better) (?:until|till|til|before)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
 
 /** "Brisket なし", "🙅 brisket". 骨なし is boneless. */
 const SIGNS_NO = /(?<!骨)(?:なし|ナシ|無し|抜き|ぬき|ヌキ)|[🙅🤢🤮⛔🛑❎]/u;
@@ -702,9 +704,11 @@ function isProduct(text: string, all: Piece[], answered: Set<Piece>, strange: st
   if (!left.some(is("brand", "cab")) || /\p{L}/u.test(strange.join("").replace(/\p{Script=Latin}/gu, "")) || /[!👎]/u.test(text)) return false;
   const words = text.toLowerCase().match(/[\p{L}’'‘-]+/gu) ?? [];
   if (words.some((w) => sour(w) || GOING.test(w))) return false;
+  // "Tyson collects dust", "let Tyson go", "downsize our Tyson"
+  const ordinary = (w: string) => COMMON.has(fold(w).replace(/ /g, "")) || COMMON.has(fold(w).replace(/ ?s$/, "")) || SAYING.test(fold(w));
   const odd = new Set(strange.map((w) => fold(w).replace(/ /g, "")));
   const names = left.filter((p) => p.words.some((w) => odd.has(w)) || strange.some((w) => fold(p.text).replace(/ /g, "").includes(fold(w).replace(/ /g, ""))));
-  if (names.length === 0) return false;
+  if (names.length === 0 || names.some((p) => p.words.some(ordinary))) return false;
   const fits = names.every((p) => {
     const at = left.indexOf(p);
     for (let i = at - 1; i >= 0; i -= 1) {
@@ -713,10 +717,13 @@ function isProduct(text: string, all: Piece[], answered: Set<Piece>, strange: st
         // "Tyson axed" and "Kraft slipping": alone after the name, those say what happened to it.
         return !(i === at - 1 && /(?:ed|ing)$/.test(p.words.at(-1) as string) && !left.slice(at + 1).some((r) => is("unknown", "kind", "other", "animal", "use")(r)));
       }
-      if (is("number")(q) || (is("unit")(q) && left[i - 1] && is("number")(left[i - 1] as Piece)) || (is("filler")(q) && /\b(?:need|want|have|get|buy|order|carry|sell|stock|like|looking for|any|some|of)$/.test(q.words.join(" ")))) return true;
+      if (is("number")(q) || (is("unit")(q) && left[i - 1] && is("number")(left[i - 1] as Piece)) || (is("filler")(q) && /\b(?:need|want|have|get|buy|order|carry|sell|stock|like|looking for|any|some|of)$/.test(q.words.join(" ")) && !/^to$/.test((left[i + 1] as Piece).words.join(" ")))) return true;
       if (is("comma", "and", "filler", "service", "date", "island", "for")(q) || q.words.some((w) => SAYING.test(w))) return false;
     }
-    return false;
+    // "RoastWorks potatoes Simplot": a name, a food and the brand, and nothing said about any of them.
+    const upTo = left.findIndex((q, j) => j > at && is("brand")(q));
+    const between = left.slice(at + 1, Math.max(upTo, at + 1));
+    return between.some(is("kind", "other")) && between.every(is("kind", "other", "unknown", "spec"));
   });
   if (!fits) return false;
   const plain = [...names].sort((a, b) => b.at - a.at).reduce((said, p) => said.slice(0, p.at) + " ".repeat(p.text.length) + said.slice(p.at + p.text.length), calm(text));
@@ -875,7 +882,7 @@ export function read(text: string): Typed {
   const answered = new Set([...ruled, ...by, ...limits, ...all.filter((_, i) => limits.includes(all[i + 1] as Piece))]);
   let strange = strangeWords(text, all, answered);
   // "Tyson downer": the kit takes that for a slip in an ordinary word.
-  if (strange.length === 0) strange = all.filter((p) => is("unknown")(p) && !answered.has(p) && list.some(is("brand", "cab"))).flatMap((p) => p.words.filter((w) => HARSH.has(w)));
+  if (strange.length === 0) strange = all.filter((p, i) => is("unknown")(p) && !answered.has(p) && [all[i - 1], all[i + 1]].some((q) => q && is("brand", "cab")(q))).flatMap((p) => p.words.filter((w) => HARSH.has(w)));
   const product = strange.length > 0 && !no && isProduct(text, all, answered, strange);
   if (product) strange = [];
   // A part of the sentence that says something we can't read keeps what it names off the page, whatever the rest asks for.
@@ -1052,7 +1059,7 @@ const EXCEPT = /^(.+?) (?:but(?: not| no)?|except(?: for)?|besides|other than|ap
 const ABOUT_ORDERS = /^(?:how much|prices?|pricing|price list|costs?|rates?|quotes?|pack sizes?|sizes?|case sizes?|availability|order|ordering|how (?:do|can) (?:i|we) (?:order|buy)|ask|ask sales|sales|help)$/;
 
 /** Something went wrong with an order. */
-const COMPLAINT = /\b(?:complain\w*|refunds?|refunded|returns?(?= (?:polic\w*|form|process|\w+ (?:cases?|box|boxes|order|product|items?)|please|pls|it|them|this|these|that|those|\W*$))|(?:want|need|have|how (?:do|can) (?:i|we)|can (?:i|we)|like) to return|(?:how (?:do|can) (?:i|we)|can (?:i|we)) return|returning|returned|on arrival|recall(?:s|ed)?|(?:expired|spoiled|rotten|mou?ldy|damaged|defective|crushed|leaking|contaminated|tainted|thawed|melted|freezer[ -]burn(?:t|ed)?|torn|broken|busted|dented|wrong|missing|short(?:ed)?|bad|late)(?: \w+){0,2} (?:products?|goods|items?|orders?|cases?|box(?:es)?|deliver\w*|shipments?|packag\w*|cans?|invoice|batch)|(?:came|arrived|was|were|is|are|got|showed up|came in|delivered|received) (?:\w+ )?(?:expired|spoiled|rotten|mou?ldy|damaged|defective|crushed|leaking|contaminated|tainted|thawed|melted|torn|broken|dented|past (?:its|the|their) date)|damages?|quality (?:issue|problem|control|concern)|credit memo|report a problem|problem with (?:my|our|an?|the) (?:\w+ )?(?:order|delivery|invoice|product))\b/i;
+const COMPLAINT = /\b(?:complain\w*|refunds?|refunded|returns?(?= (?:polic\w*|form|process|\w+ (?:cases?|box|boxes|order|product|items?)|please|pls|it|them|this|these|that|those|\W*$))|(?:want|need|have|how (?:do|can) (?:i|we)|can (?:i|we)|like) to return|(?:how (?:do|can) (?:i|we)|can (?:i|we)) return|returning|returned|on arrival|recall(?:s|ed)?|(?:expired|spoiled|rotten|mou?ldy|damaged|defective|crushed|leaking|contaminated|tainted|thawed|melted|freezer[ -]burn(?:t|ed)?|torn|broken|busted|dented|wrong|missing|short(?:ed)?(?![ -]?ribs?\b)|bad|late)(?: \w+){0,2} (?:products?|goods|items?|orders?|cases?|box(?:es)?|deliver\w*|shipments?|packag\w*|cans?(?! (?:i|we|you|u|they)\b)|invoice|batch)|(?:came|arrived|was|were|is|are|got|showed up|came in|delivered|received) (?:\w+ )?(?:expired|spoiled|rotten|mou?ldy|damaged|defective|crushed|leaking|contaminated|tainted|thawed|melted|torn|broken|dented|past (?:its|the|their) date)|damages?|quality (?:issue|problem|control|concern)|credit memo|report a problem|problem with (?:my|our|an?|the) (?:\w+ )?(?:order|delivery|invoice|product))\b/i;
 /** "No returns" and "no damaged boxes please" ask for care, and the rest of the order still reads. */
 const NO_COMPLAINT = /\b(?:no|without|avoid|never|not) (?:any |more )?(?:complain\w*|returns?|refunds?|damage\w*|dented|broken|expired|crushed)\b/i;
 
