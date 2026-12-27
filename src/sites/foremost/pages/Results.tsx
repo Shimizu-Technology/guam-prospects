@@ -95,6 +95,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
       <div className="none">
         <h2>{headline(f)}</h2>
         {f.say && f.say !== CANT_TELL && f.say !== MISREAD && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say.replace(`${headline(f)} `, "")}</p>}
+        {(f.say === MISREAD || (f.kind === "none" && !f.say && f.gone.length === 0)) && <p>Try one product name, or ask us with your exact words.</p>}
         {f.cow ? (
           <p>
             She’s the Foremost cow. <Link to={cow}>Read how she got her name</Link>.

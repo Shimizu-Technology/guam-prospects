@@ -30,7 +30,7 @@ export function ChamooritaPage() {
         <div className="meet-text">
           <h1>Chamoorita</h1>
           <p className="meet-joke">That’s “chamorrita,” the local word for a little Chamorro girl, with a “moo” in the middle.</p>
-          <p>A five-year-old’s entry won her the name in 1984, in an islandwide contest among public elementary schools. The prize was a red BMX bike. Today her statue greets people at our office in Barrigada Heights.</p>
+          <p>A five-year-old’s entry won her the name in 1984, in an islandwide contest among public elementary schools. She won a red BMX bike and treats. Today her statue greets people at our office in Barrigada Heights.</p>
           <p>The black spots across this site are five of her patches, traced from a photo of her.</p>
         </div>
       </section>

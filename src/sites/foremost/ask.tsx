@@ -4,15 +4,13 @@ import { Sheet } from "../../kit/AskSheet";
 import { placesIn, searchProducts, sideFor, sideOf } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
-import { pickPlace, usePlace } from "./useAsk";
+import { KEPT, pickPlace, requestOf, takenOff, usePlace } from "./useAsk";
 
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
 const who = { business: "", reply: "" };
 
 /** What they wrote, kept for that item and that search only. A new search starts fresh. */
 const drafts = new Map<string, string>();
-/** Where they took the tapped item off, so reopening one doesn't bring it back. */
-const takenOff = new Set<string>();
 /** Where our plain question starts in the box, or -1 once it's gone or edited. They can type the same words, and those stay. */
 const ours = new Map<string, number>();
 /** What Remove cut and where it was, and what it left, so Put back restores it exactly if nothing changed in between. */
@@ -36,7 +34,6 @@ function follow(before: string, after: string, start: number, length: number): n
  * The question they were last writing, so a reload in the same tab doesn't lose it. It's kept by the browser until the
  * tab closes. Their business and their reply address never are, and neither is a question with a number or an email in it.
  */
-const KEPT = "foremost-question";
 const PERSONAL = /@|\d{3}\W*\d{4}/;
 function keepDraft(request: string) {
   try {
@@ -48,11 +45,10 @@ function keepDraft(request: string) {
   }
 }
 try {
-  const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { request?: unknown; text?: unknown; ours?: unknown; off?: unknown } | null;
+  const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { request?: unknown; text?: unknown; ours?: unknown } | null;
   if (typeof kept?.request === "string") {
     if (typeof kept.text === "string") drafts.set(kept.request, kept.text);
     if (typeof kept.ours === "number") ours.set(kept.request, kept.ours);
-    if (kept.off === true) takenOff.add(kept.request);
   }
 } catch {
   // Nothing kept, or not allowed to look.
@@ -74,7 +70,7 @@ const names = (places: Island[]) => listed(places.map((i) => i.name));
 function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry; onClose: () => void }) {
   const known = usePlace();
   const [text, setText] = useState(drafts.get(request) ?? inquiry.question);
-  const [settled, setSettled] = useState<Settled>(decisions.get(request) ?? { picked: null, heard: inquiry.places ?? [], read: inquiry.question });
+  const [settled, setSettled] = useState<Settled>(decisions.get(request) ?? { picked: null, heard: inquiry.places ?? [], read: takenOff.has(request) ? (drafts.get(request) ?? "") : inquiry.question });
   function decide(next: Partial<Settled>) {
     const all = { ...settled, ...next };
     decisions.set(request, all);
@@ -90,25 +86,6 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const box = useRef<HTMLTextAreaElement>(null);
   const seen = useRef(false);
   const picker = useId();
-
-  // Tapping Ask on an item always opens that item. Removing it lasts until they close this, and through a reload.
-  useEffect(
-    () => () => {
-      if (!takenOff.delete(request)) return;
-      const gone = cut.get(request);
-      cut.delete(request);
-      if (gone && gone.after === (drafts.get(request) ?? "")) {
-        drafts.set(request, gone.before);
-        ours.set(request, gone.start);
-      } else if (!drafts.get(request)?.trim()) {
-        drafts.delete(request);
-        ours.delete(request);
-      }
-      decisions.delete(request);
-      keepDraft(request);
-    },
-    [request],
-  );
 
   useEffect(() => {
     if (!preview) {
@@ -142,7 +119,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const wanted = sideFor(item, words);
   const other = whole(WHO[side === "coke" ? "foremost" : "coke"]);
   const forOther = words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now));
-  if (forOther) offers.push([wanted === "both" ? `Send it to ${other} too` : `Send it to ${whole(WHO[wanted])} only`, { read: words }]);
+  if (forOther) offers.push([wanted === "both" ? `Include ${other} in this preview` : `Address this preview to ${whole(WHO[wanted])} only`, { read: words }]);
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
@@ -366,14 +343,15 @@ export function AskHost() {
   const what = params.get("ask");
   const typed = params.get("q")?.trim() ?? "";
   const inquiry = what ? sheetFor(what, typed) : null;
+  const request = requestOf(what ?? "", typed, (state as { turn?: number } | null)?.turn);
   if (!inquiry) {
     closing.current = false;
     return null;
   }
   return (
     <Form
-      key={`${what}|${typed}`}
-      request={`${what}|${typed}`}
+      key={request}
+      request={request}
       inquiry={inquiry}
       onClose={() => {
         if (closing.current) return;

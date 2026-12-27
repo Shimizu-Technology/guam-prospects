@@ -39,6 +39,31 @@ export function usePlace() {
   return islandFor(chosen ?? params.get("place"));
 }
 
+/** Where the browser keeps the question they were last writing. See ask.tsx. */
+export const KEPT = "foremost-question";
+/** Where they took the tapped item off a question. It stays off through Back, Forward and a reload, until they put it back. */
+export const takenOff = new Set<string>();
+/** How many times they've started over on a question, because they'd taken its item off and then tapped Ask on that item again. */
+const turns = new Map<string, number>();
+export const requestOf = (what: string, typed: string, turn = 0) => `${what}|${typed}|${turn}`;
+try {
+  const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { request?: unknown; off?: unknown } | null;
+  if (typeof kept?.request === "string") {
+    const at = kept.request.lastIndexOf("|");
+    turns.set(kept.request.slice(0, at), Number(kept.request.slice(at + 1)) || 0);
+    if (kept.off === true) takenOff.add(kept.request);
+  }
+} catch {
+  // Nothing kept, or not allowed to look.
+}
+/** A new tap on an item always asks about that item. If they took it off last time, that question stays as it was and this is a new one. */
+function turnOf(what: string, typed: string): number {
+  const base = `${what}|${typed}`;
+  const turn = (turns.get(base) ?? 0) + Number(takenOff.has(requestOf(what, typed, turns.get(base))));
+  turns.set(base, turn);
+  return turn;
+}
+
 /**
  * The open inquiry lives in the address (?ask=...), so the phone's Back button closes it.
  * Values: a product id, "island:<id>", "find:<what they typed>", "dispensers" or "general".
@@ -50,7 +75,7 @@ export function useAsk() {
     (what: string) => {
       const next = new URLSearchParams(window.location.search);
       next.set("ask", what);
-      navigate(`${pathname}?${next}`, { state: { asked: true }, preventScrollReset: true });
+      navigate(`${pathname}?${next}`, { state: { asked: true, turn: turnOf(what, next.get("q")?.trim() ?? "") }, preventScrollReset: true });
     },
     [navigate, pathname],
   );

@@ -33,10 +33,10 @@ function Shelf({ items }: { items: Product[] }) {
 }
 
 /** Brands with no published items or sizes: only names, and the note above says what a tap does. */
-function Names({ items }: { items: Product[] }) {
+function Names({ items, id }: { items: Product[]; id?: string }) {
   const ask = useAsk();
   return (
-    <ul className="tap">
+    <ul className="tap" id={id}>
       {items.map((p) => (
         <li key={p.id}>
           <button type="button" onClick={() => ask(p.id)}>
@@ -48,7 +48,23 @@ function Names({ items }: { items: Product[] }) {
   );
 }
 
-function Section({ group, items, children }: { group: Group; items: Product[]; children?: ReactNode }) {
+/** On a phone the last list stays closed until it's tapped. The search and the "More brands" filter find every name in it. */
+function MoreNames({ items, open }: { items: Product[]; open: boolean }) {
+  const [tapped, setTapped] = useState(false);
+  const shown = open || tapped;
+  return (
+    <div className="more-names" data-closed={shown ? undefined : ""}>
+      {!open && (
+        <button type="button" className="btn-line" aria-expanded={shown} aria-controls="more-names" onClick={() => setTapped(!tapped)}>
+          {shown ? "Close the list" : `Show all ${items.length}`}
+        </button>
+      )}
+      <Names items={items} id="more-names" />
+    </div>
+  );
+}
+
+function Section({ group, items, lead, open = false, children }: { group: Group; items: Product[]; lead?: ReactNode; open?: boolean; children?: ReactNode }) {
   const packs = items.filter((p) => p.cut);
   const names = group.id === "more" ? items : group.id === "dairy" ? items.filter((p) => !p.cut) : [];
   return (
@@ -65,16 +81,19 @@ function Section({ group, items, children }: { group: Group; items: Product[]; c
           </p>
         )}
       </div>
+      {lead}
       {packs.length > 0 && <Shelf items={packs} />}
       {group.id === "dairy" && names.length > 0 && <p className="grp-also">We also carry two dairy brands. Tap one to ask which items we bring in.</p>}
-      {names.length > 0 && <Names items={names} />}
+      {names.length > 0 && (group.id === "more" ? <MoreNames items={names} open={open} /> : <Names items={names} />)}
       {packs.length === 0 && names.length === 0 && <Named items={items} />}
     </section>
   );
 }
 
-/** The can the company's own site shows, which is on this list. A build without the photo shows its outline. */
-function CokeCan() {
+/** The two that open the packaged drinks. The list below leaves them out, so each is here once. */
+const LEADS = ["coke-cans", "powerade-blast-bottles"];
+/** The can the company's own site shows, and a bottle drawn as its size. A build without the photo shows the can's outline. */
+function Leads() {
   const ask = useAsk();
   return (
     <div className="coke-row">
@@ -86,6 +105,19 @@ function CokeCan() {
         <span className="coke-say">
           <strong>{whole("Coca-Cola")} Classic</strong>
           <span className="shelf-pack">12 oz cans, 24 to a box</span>
+          <span className="ask">Ask</span>
+        </span>
+      </button>
+      <button type="button" onClick={() => ask("powerade-blast-bottles")}>
+        <span className="coke-can" data-size="">
+          <Spot shape="cheek" flip />
+          <span aria-hidden="true">
+            20 <small>oz</small>
+          </span>
+        </span>
+        <span className="coke-say">
+          <strong>Powerade Mountain Blast</strong>
+          <span className="shelf-pack">20 oz bottles, 24 to a box</span>
           <span className="ask">Ask</span>
         </span>
       </button>
@@ -313,9 +345,8 @@ export function ProductsPage() {
                 </p>
               )}
             </div>
-            {h.side === "coke" && !show && <CokeCan />}
             {h.shown.map((group) => (
-              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id)}>
+              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && !LEADS.includes(p.id))} lead={group.id === "packaged" && <Leads />} open={show === group.id}>
                 {group.id === "water" && (
                   <>
                     Dasani, Smartwater and Topo Chico Sabores are under <Link to={keep(`${pathname}#coca-cola`)}>{whole("Coca-Cola")}</Link>.

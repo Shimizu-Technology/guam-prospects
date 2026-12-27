@@ -261,11 +261,13 @@
 
   /* Four short lines on the smallest phones, where three would run off her cheek. */
   @media (max-width: 379px) {
-    .hide-in { height: 200vw; }
-    .big { top: 8.2%; height: 53.3%; }
-    .big p { max-width: min(74cqw, 262px); line-height: 1.3; }
+    /* All ten places fit a 740 pixel screen. */
+    .hide-in { height: 190vw; }
+    .big { top: 8.2%; height: 53.7%; }
+    .big p { max-width: min(74cqw, 262px); margin-top: 2.4cqw; line-height: 1.3; }
+    .big .btns { margin-top: 2.2cqw; }
     .big h1 { font-size: 8.3cqw; }
-    .big-text { top: 12.4%; }
+    .big-text { top: 12.3%; }
     .big-spot path { transform: matrix(1.1242, -0.0681, -0.2304, -1.0107, -6.095, 107.6113); }
     .isles li:nth-child(5) button { top: 61%; width: 21.5%; }
     .isles li:nth-child(6) button { left: 4%; top: 70.4%; width: 19%; height: 44px; aspect-ratio: auto !important; }
@@ -276,6 +278,8 @@
     .hide-in { height: 208vw; }
     .big { top: 9%; height: 53.5%; }
     .big-text { top: 13%; }
+    .big p { margin-top: 3cqw; }
+    .big .btns { margin-top: 3.4cqw; }
     .isles button { left: var(--sx); width: var(--sw); }
     /* Palau, Yap and Chuuk stand clear of each other. */
     .isles li:nth-child(5) button { left: 2.4%; top: 62.2%; width: 23.6%; }
@@ -639,14 +643,25 @@
   .side-coke .ask { color: #fff; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
   .rows .rows-sizes { padding: 10px 0 2px; }
   .rows .rows-sizes button { min-height: 44px; padding: 2px 0; }
-  /* The can, before the names. */
-  .coke-row { max-width: 1360px; margin-inline: auto; padding: 14px var(--pad) 22px; }
-  .coke-row button { display: grid; grid-template-columns: 44% minmax(0, 1fr); align-items: center; gap: 20px; width: 100%; max-width: 420px; padding: 0; border: 0; background: none; text-align: left; }
+  /* The can and the bottle, before the names. */
+  .coke-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding: 0 0 24px; }
+  .coke-row button { display: grid; align-content: start; gap: 12px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
   .coke-say { display: grid; justify-items: start; gap: 2px; }
-  .coke-row strong { font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+  .coke-row strong { font-size: 1.125rem; font-weight: 800; line-height: 1.25; }
   .coke-row .shelf-pack { color: #c9cfd1; font-size: 1rem; line-height: 1.35; }
   .coke-can { position: relative; display: flex; justify-content: center; width: 100%; height: 46vw; max-height: 230px; }
   .coke-can .spot { position: absolute; left: 0; top: 12%; width: 100%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
+  /* Drawn as its size, since there's no photo of it: the number is what tells it from the 12 oz can. */
+  .coke-can[data-size] { align-items: center; }
+  .coke-can[data-size] .spot { fill: var(--sky); }
+  .coke-can[data-size] > span { position: relative; color: var(--spot); font: 400 clamp(2.5rem, 13vw, 5.75rem)/1 var(--d-font-display); letter-spacing: -0.02em; white-space: nowrap; }
+  .coke-can[data-size] small { margin-left: -0.35em; font-size: 0.42em; letter-spacing: 0; }
+  .more-names > button { display: none; border-color: #fff; color: #fff; }
+  @media (max-width: 639px) {
+    .more-names > button { display: inline-flex; }
+    .more-names[data-closed] .tap { display: none; }
+    .more-names .tap { margin-top: 18px; }
+  }
   .coke-can .cut { position: relative; height: 100%; transition: transform 220ms var(--ease-out); }
   .hits-half + .hits-half { margin-top: 36px; }
   .hits-half > h2 { margin-bottom: 10px; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); }
@@ -738,9 +753,10 @@
     .shelf[data-shelf="ice-cream"] .shelf-lead .ask { text-decoration-color: var(--red); text-decoration-thickness: 3px; }
     .shelf[data-shelf="ice-cream"] .shelf-lead strong { font-size: 1.375rem; }
     .grp { padding-block: 10px 36px; }
-    .coke-row button { grid-template-columns: 300px minmax(0, 1fr); gap: 36px; max-width: 640px; }
+    .coke-row { gap: 48px; padding-block: 8px 34px; }
+    .coke-row button { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: center; align-content: normal; gap: 32px; }
     .coke-row strong { font-size: 1.75rem; }
-    .coke-can { height: 300px; max-height: none; }
+    .coke-can { height: 280px; max-height: none; }
     .grp-head { grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 10px; }
     .rows { columns: 2; column-gap: 64px; border-top: 0; }
     .rows li { break-inside: avoid; }
