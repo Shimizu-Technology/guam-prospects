@@ -813,7 +813,8 @@ function generated(fail: Fail): string[] {
       for (const not of [`${name} no ${one}`, `${name} without ${one}`]) {
         made.push(not);
         const got = find(not);
-        if (got.items.includes(p) || got.related.includes(p)) fail(not, "lists it");
+        // Named by its whole name, with only a flavor turned down, it's here with what its page says.
+        if ((got.items.includes(p) || got.related.includes(p)) && !mayStay(one, not, p, got, true)) fail(not, "lists it");
       }
     // Two things in one search: both are there, and either one takes the whole text.
     const other = PRODUCTS[(i + 17) % PRODUCTS.length]!;
