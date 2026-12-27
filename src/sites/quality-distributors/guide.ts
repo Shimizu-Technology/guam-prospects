@@ -400,7 +400,7 @@ export const LEAVE_OUT: [RegExp, string][] = [
   [/\bno to (?!go\b)(?:the |any )?/gi, "no "],
   [/[,;.]? (?:and |but )?yes to (?:the )?/gi, "; "],
   [/\bno more (?=[a-z])/gi, "no "],
-  [/\bnothing (?=(?:breaded|battered|frozen|smoked|raw)\b)/gi, "not "],
+  [/\bnothing (?=(?:breaded|battered)\b)/gi, "not "],
   // "Rice only. We already have chicken"
   [/[.;,] (?:(?:and|but|because|since|cuz) )?we(?:['’]ve)? already (?:have|got) (?:the |some |enough )?(?!(?:an?|your|our|accounts?|credit|it|that|them|one)\b)([^,.;]+)/gi, "; no the $1"],
   // "The chicken has to go"
