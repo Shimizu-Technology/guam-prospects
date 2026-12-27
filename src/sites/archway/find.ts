@@ -827,7 +827,8 @@ function refusal(typed: string[], raw: string, allergic: boolean, strict = aller
   // "Coconut syrup, no coconut water": the water isn't here, and the syrup isn't it.
   const made = allergic ? 0 : [1, 2, 3, 4].find((at) => typed.length > at && (ANOTHER.has(single(tidy(typed[at]!)[0] ?? "")) || /^ice cream$/i.test(typed.slice(at, at + 2).join(" ")))) ?? 0;
   const flavored = typed.slice(0, made);
-  if (made > 0 && flavored.some((w) => FLAVOR_WORDS.has(single(tidy(w)[0] ?? "")) || FLAVOR_WORDS.has(tidy(w)[0] ?? "") || FLAVORS.has(tidy(w)[0] ?? "")) && flavored.every((w) => ((one) => !kindOf(one) && (hit(ITEM_WORDS, one, true) || hit(ITEM_WORDS, single(one), true) || FLAVORS.has(one) || /^(?:de|sugar)$/.test(one)))(tidy(w)[0] ?? "de"))) {
+  // White grape juice is on some labels, so that one is an ingredient.
+  if (made > 0 && (onLabel(typed)?.long ?? 0) <= made && flavored.some((w) => FLAVOR_WORDS.has(single(tidy(w)[0] ?? "")) || FLAVOR_WORDS.has(tidy(w)[0] ?? "") || FLAVORS.has(tidy(w)[0] ?? "")) && flavored.every((w) => ((one) => !kindOf(one) && (hit(ITEM_WORDS, one, true) || hit(ITEM_WORDS, single(one), true) || FLAVORS.has(one) || /^(?:de|sugar)$/.test(one)))(tidy(w)[0] ?? "de"))) {
     const long = made + (/^ice$/i.test(typed[made]!) ? 2 : 1);
     const both = tidy(typed.slice(0, long).join(" ")).map(single);
     return { label: typed.slice(0, long).join(" ").toLowerCase(), is: (p) => both.every((w) => tokens(p).own.some((own) => single(own) === w)), long };
@@ -1932,10 +1933,12 @@ const LISTED = new RegExp(`^${ONES} *(?:([:=]|--?(?= ))|[,(\n]|(?= )) *`, "iu");
 function onlyOf(text: string): { only: Only; list: string; sure: boolean; loose?: boolean } | undefined {
   if (!ONLY.test(text)) return undefined;
   // "Deliver Friday, puremade only: vanilla, mango"
-  const said = text.trim().replace(/^(?:[^,.;:!\n]{3,60}[,.;!\n]+\s*)(?=\S)/, (first) => (!ONLY.test(first) && (asksOnly(first) || talk(first)) ? "" : first));
+  const said = text.trim().replace(/^(?:[^,.;:!\n]{3,60}[,.;!\n]+\s*)(?=\S)/, (first) => (!ONLY.test(first) && !read(first).all.some(isItem) && (asksOnly(first) || talk(first)) ? "" : first));
   const listed = (only: Only, rest: string, always: boolean) => {
     const gap = LISTED.exec(rest);
     const list = gap && rest.slice(gap[0].length).replace(/[)\s]+$/, "");
+    // "Just regular vanilla" is one thing, and is read as that.
+    if (!always && gap?.[0].trim() === "" && list && cut(list).length < 2 && tidy(list).filter((w) => FLAVOR_WORDS.has(w)).length < 2) return undefined;
     return list && /\p{L}{3}/u.test(list) && !new RegExp(`\\b${ONLYS}\\b`, "i").test(list) ? { only, list, sure: always || gap[1] !== undefined } : undefined;
   };
   const first = ONLY_FIRST.exec(said);
