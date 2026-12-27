@@ -9,6 +9,8 @@ const episode = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 export interface Dish {
   name: string;
+  /** Beside the cut's own name, where saying it again only takes room. */
+  short?: string;
   watch: string;
 }
 
@@ -39,6 +41,8 @@ export interface Episode {
   name: string;
   said: string;
   watch: string;
+  /** The beef cut up in the video. Rule that out and the video goes too. */
+  shows: string[];
 }
 
 export type Item = Cut | Brand | Episode;
@@ -61,8 +65,8 @@ export const CUTS: Cut[] = [
     name: "Brisket",
     said: "brisket",
     dishes: [
-      { name: "Smoked brisket", watch: episode("bcZ0pU7svd8") },
-      { name: "Brisket on focaccia", watch: episode("AYnybjVMlIA") },
+      { name: "Smoked brisket", short: "Smoked", watch: episode("bcZ0pU7svd8") },
+      { name: "Brisket on focaccia", short: "On focaccia", watch: episode("AYnybjVMlIA") },
       { name: "Tinala’ katne", watch: episode("5R5kn0T_4IQ") },
       { name: "Muffuletta", watch: episode("0UYvU-ErVkU") },
     ],
@@ -100,14 +104,16 @@ export const BRANDS: Brand[] = [
   { kind: "brand", id: "hawaii-water", name: "Hawaii Water", short: "Hawaii Water", itself: "Hawaii Water" },
   { kind: "brand", id: "pampangas", name: "Pampanga’s Best", short: "Pampanga’s Best" },
   { kind: "brand", id: "saags", name: "Saag’s", short: "Saag’s" },
-  { kind: "brand", id: "nathans", name: "Nathan’s famous hotdogs", short: "Nathan’s", itself: "Nathan’s famous hotdogs" },
+  { kind: "brand", id: "nathans", name: "Nathan’s Famous hotdogs", short: "Nathan’s", itself: "Nathan’s Famous hotdogs" },
 ];
 
 export const EPISODES: Episode[] = [
-  { kind: "episode", id: "carpaccio", name: "Carpaccio", said: "carpaccio", watch: episode("fchkXxvickQ") },
-  { kind: "episode", id: "lasagna", name: "Lasagna", said: "lasagna", watch: episode("EAD2m5gEICM") },
+  { kind: "episode", id: "carpaccio", name: "Carpaccio", said: "carpaccio", watch: episode("fchkXxvickQ"), shows: ["tenderloin", "cab"] },
+  { kind: "episode", id: "lasagna", name: "Lasagna", said: "lasagna", watch: episode("EAD2m5gEICM"), shows: ["patties", "cab"] },
 ];
 
 export const ITEMS: Item[] = [...CUTS, ...BRANDS, ...EPISODES];
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id) as Item;
+/** The episodes a cut is listed with, less any they've turned down. */
+export const dishesFor = (cut: Cut, undish?: Set<string>, alone = false) => (alone ? [] : cut.dishes.filter((d) => !undish?.has(d.name)));
 export const cutById = (id: string) => CUTS.find((c) => c.id === id) as Cut;

@@ -6,3 +6,11 @@ export function Star({ className }: { className?: string }) {
     </svg>
   );
 }
+/** After a name that opens its question. */
+export function Arrow() {
+  return (
+    <svg className="fs-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M3 12h17M13 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2.6" />
+    </svg>
+  );
+}

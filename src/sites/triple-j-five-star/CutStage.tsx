@@ -66,8 +66,8 @@ export function CutStage({
   onAt: (next: number) => void;
   /** What the star does, for a screen reader. */
   label: string;
-  /** What's showing at the start, near the middle and at the end, and what the percentage counts. */
-  says: [start: string, middle: string, end: string, counts: string];
+  /** What's showing at each end. Every stop between says how much of it is raw and how much is cooked. */
+  says: [cooked: string, raw: string];
   hint?: string;
   dish: ReactNode;
   /** Painted on the second side, holding still while the line passes over it. */
@@ -101,6 +101,23 @@ export function CutStage({
   function go(next: number) {
     learn();
     onAt(within(next, 0, 1));
+  }
+
+  /**
+   * On a tall picture in a short window, the star can come to rest off the top. Once it's been let go, the page
+   * moves just enough to bring it back. Never while it's held, and never for the buttons, which have to stay under the thumb.
+   */
+  function follow(next: number) {
+    const el = stage.current;
+    if (!el) return;
+    const { along, across, rest, end } = layout();
+    const css = getComputedStyle(rail.current as Element);
+    const [first, last] = ["--fs-from", "--fs-to"].map((name) => parseFloat(css.getPropertyValue(name))) as Point;
+    const box = el.getBoundingClientRect();
+    const middle = box.top + el.clientTop + el.clientHeight / 2 + (first + (last - first) * next) * along[1] + (rest + (end - rest) * next) * across[1];
+    const room = 50;
+    const off = middle < room ? middle - room : middle > window.innerHeight - room ? middle - window.innerHeight + room : 0;
+    if (off !== 0) window.scrollBy({ top: off, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   /** The line's angle and its stopping places, in pixels, as the stylesheet has them right now. */
@@ -201,8 +218,9 @@ export function CutStage({
     const travel = toward(h, moved);
     // The last thing the finger did decides. If it had stopped, the whole drag does.
     const way = Math.abs(h.drift) > 4 ? h.drift : travel;
-    if (Math.abs(travel) < 12) return;
-    go(way > 0 ? 1 : 0);
+    const next = Math.abs(travel) < 12 ? at : way > 0 ? 1 : 0;
+    if (Math.abs(travel) >= 12) go(next);
+    follow(next);
   }
 
   function key(e: KeyboardEvent<HTMLDivElement>) {
@@ -225,6 +243,7 @@ export function CutStage({
     if (to === undefined) return;
     e.preventDefault();
     go(to);
+    follow(within(to, 0, 1));
   }
 
   const share = Math.round(at * 100);
@@ -253,14 +272,17 @@ export function CutStage({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={share}
-          aria-valuetext={share <= 0 ? says[0] : share >= 100 ? says[2] : Math.abs(share - 50) <= 10 ? says[1] : `${share} percent ${says[3]}`}
+          aria-valuetext={share <= 0 ? says[0] : share >= 100 ? says[1] : share === 50 ? "Half cooked, half raw" : `${share} percent raw, ${100 - share} percent cooked`}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
           onKeyDown={key}
           onClick={() => {
-            if (!dragged.current) go(at > 0.5 ? 0 : 1);
+            if (dragged.current) return;
+            const next = at > 0.5 ? 0 : 1;
+            go(next);
+            follow(next);
           }}
         >
           <Star />

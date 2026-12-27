@@ -51,13 +51,41 @@ export function single(word: string): string {
 }
 export const keyOf = (words: string[]) => words.map(single).join("");
 
+/** How a kitchen shortens a word on an order. Only for finding things: the message keeps the way they wrote it. */
+const SHORT = new Map(
+  Object.entries({
+    chicken: "chix chkn chx chik chikn chickn ckn chiken chikken chickin checken",
+    brisket: "brskt brskts brsket briskt",
+    tenderloin: "tloin",
+    breast: "brst brsts",
+    thigh: "thgh thghs",
+    quarter: "qtr qtrs qrtr qtrd",
+    wing: "wngs wng",
+    boneless: "bnls bnlss bls",
+    bonein: "bnin",
+    skinless: "sknls sknlss",
+    frozen: "frzn frz",
+    ground: "grnd",
+    steak: "stk stks",
+    bacon: "bacn baken",
+    burgers: "brgr brgrs hmbrgr",
+    sausage: "ssg sausg",
+    cheese: "chz chs",
+    potato: "pots",
+    smoked: "smkd",
+  }).flatMap(([word, short]) => short.split(" ").map((s) => [s, word] as const)),
+);
+/** "MB4", "BMS 6+" and "MS5" grade the marbling. */
+const GRADE = /^(?:mb|ms|bms|mbs|aus)\d{1,2}$/;
+export const inFull = (word: string) => (GRADE.test(word) ? "grade" : (SHORT.get(word) ?? word));
+
 /** Foods a brand is known for. The brand is only suggested when every word fits: "chicken wings" does, "chicken broth" doesn't. */
 export const KINDS: { brands: string[]; heads: string; with: Set<string> }[] = (
   [
-    [["tyson"], "chicken|manok|mannok|mannuk|poultry|chicken wing|wing|chicken nugget|nugget|chicken thigh|chicken breast|drumstick|chicken tender|chicken strip|chicken patty|popcorn chicken|chicken leg|chicken leg quarter|leg quarter|chicken tenderloin|whole chicken|fried chicken", "breast thigh leg quarter tender tenderloin strip patty popcorn breaded skinless fried buffalo crispy spicy fillet filet party part piece battered hot honey bbq ground wing nugget chicken drumstick stick flat drumette halve breasts"],
+    [["tyson"], "chicken|manok|mannok|mannuk|poultry|chicken wing|wing|chicken nugget|nugget|chicken thigh|chicken breast|drumstick|chicken tender|chicken strip|chicken patty|popcorn chicken|chicken leg|chicken leg quarter|leg quarter|chicken quarter|quarter leg|chicken tenderloin|whole chicken|fried chicken", "breast thigh leg quarter tender tenderloin strip patty popcorn breaded skinless fried buffalo crispy spicy fillet filet party part piece battered hot honey bbq ground wing nugget chicken drumstick stick flat drumette halve breasts"],
     [["simplot"], "potato|fry|french fry|hash brown|tater tot|tot|potato wedge|wedge|steak fry|sweet potato fry|curly fry|waffle fry", "steakhouse steak cut crosscut battered frozen oven home style homestyle thick thin sweet wedge waffle curly crinkle shoestring seasoned skin on mashed diced baked straight coated russet french hash brown patty tot tater"],
     [["pauls", "california-sunshine"], "milk|gatas|dairy|whole milk|fresh milk|uht milk|long life milk", "whole skim low fat lowfat nonfat non reduced uht long life full cream 2 1 percent chocolate strawberry white shelf stable"],
-    [["dreyers"], "ice cream|sherbet|frozen dessert", "vanilla bean chocolate strawberry cooky cookie and cream mint chip coffee mango rocky road butter pecan dough neapolitan french scoop flavor tub slow churned double fudge caramel cherry pistachio"],
+    [["dreyers"], "ice cream|sherbet|frozen dessert|cookies and cream|cookies n cream|cookies and creme|mint and chip|strawberries and cream|peaches and cream|berries and cream|rum and raisin|chocolate and peanut butter|peanut butter and chocolate", "vanilla bean chocolate strawberry cooky cookie and cream mint chip coffee mango rocky road butter pecan dough neapolitan french scoop flavor tub slow churned double fudge caramel cherry pistachio"],
     [["kraft"], "cheese|mayo|mayonnaise|mac and cheese|mac n cheese|mac cheese|macaroni and cheese|salad dressing|ranch dressing|cheese single|cheese slice|american cheese|cream cheese|parmesan|mozzarella|cheddar|cheddar cheese|mozzarella cheese", "american cup cheddar slice shredded grated cream parmesan mozzarella swiss block yellow white salad ranch italian caesar thousand island real light dressing single macaroni mac jack monterey pepper sharp mild"],
     [["hormel"], "spam|bacon|ham|pepperoni|black label", "slice sliced strip bit crumble spiral lite light classic turkey deli honey glazed low sodium thick cut black label applewood canadian pork cooked precooked hickory"],
     [["hormel", "pampangas"], "pork|baboy|babui", "meat product"],
@@ -74,7 +102,7 @@ export const KNOWN = new Set<string>();
 /** Small words that only count when they're typed as one, so "no T-bone" isn't "not bone". */
 const ALONE = new Set<string>();
 const put = (phrases: string, sense: Sense | ((phrase: string) => Sense)) => {
-  for (const phrase of phrases.split("|")) {
+  for (const phrase of phrases.split("|").flatMap((p) => (/ and /.test(p) ? [p, p.replace(/ and /g, " n ")] : [p]))) {
     const words = fold(phrase).split(" ");
     words.forEach((w) => KNOWN.add(single(w)));
     if (words.length === 1 && typeof sense !== "function" && /^(?:plain|filler|number|unit|date)$/.test(sense.is)) ALONE.add(keyOf(words));
@@ -107,7 +135,7 @@ put(
 );
 /** Beef cuts with no row here. */
 put(
-  "sirloin|sirloin steak|ground sirloin steak|top sirloin|top sirloin steak|flank steak|flank|beef flank|skirt steak|skirt|outside skirt|inside skirt|hanger steak|hanger|flat iron steak|flat iron|chuck|beef chuck|chuck eye|chuck steak|chuck roast|pot roast|rump roast|rump|round|beef round|eye of round|eye of round roast|top round|top round roast|bottom round|bottom round roast|" +
+  "beef bone|bones for soup|bones for broth|dog bone|sirloin|sirloin steak|ground sirloin steak|top sirloin|top sirloin steak|flank steak|flank|beef flank|skirt steak|skirt|outside skirt|inside skirt|hanger steak|hanger|flat iron steak|flat iron|chuck|beef chuck|chuck eye|chuck steak|chuck roast|pot roast|rump roast|rump|round|beef round|eye of round|eye of round roast|top round|top round roast|bottom round|bottom round roast|" +
     "london broil|beef shank|shank|osso buco|picanha|coulotte|denver steak|bavette|teres major|stew meat|beef stew meat|beef cube|cube steak|corned beef|roast beef|oxtail|ox tail|beef oxtail|beef tongue|tongue|lengua|tripe|beef tripe|tuwalya|beef cheek|cheek|beef tendon|tendon|steak tip|carne asada meat|stir fry beef|beef strip",
   { is: "other", beef: true },
 );
@@ -140,7 +168,7 @@ put(
 put("boneless|bone less|deboned|bone in|bonein|on the bone|one bone|two bone|single bone|double bone", { is: "spec" });
 /* What the kit's own reader leaves to each site: claims about how a food was made or what was left out of it. */
 put(
-  "organic|sugar free|low sodium|low salt|no salt|no salt added|unsalted|non gmo|grass fed|grassfed|pasture raised|hormone free|no hormone|antibiotic free|no antibiotic|nitrate free|uncured|keto|low carb|diabetic",
+  "organic|sugar free|low sodium|low salt|no salt|no salt added|unsalted|non gmo|grass fed|grassfed|pasture raised|hormone free|no hormone|antibiotic free|no antibiotic|nitrate free|less sodium|reduced sodium|lower sodium|low in sodium|lite sodium|light sodium|less salt|reduced salt|lower salt|low sugar|less sugar|reduced sugar|uncured|keto|low carb|diabetic",
   { is: "claim" },
 );
 /* Short on purpose. "Per", "every", "price", "how much" and "in stock" all say something, so they stay in the message. */
@@ -161,7 +189,10 @@ put(
     "ng|na|ba|kayo|po|may|meron|mayroon|mayron|magkano|ang|sa|para|pang|gusto|ko|namin|kami|wala|ni|sang|yan|yung|un|guaha|guaha hao|hao|hamyo|kao|gi|ya|yan",
   { is: "plain" },
 );
+put("mb|bms|mbs|marble score|marbling score", { is: "plain" });
 put("strictly|solely|exclusively", { is: "plain" });
+/* A flavor with "and" in it is one name. */
+put("salt and pepper|salt n pepper|salt and vinegar|salt n vinegar|sour cream and onion|cheddar and sour cream|sweet and sour|sweet n sour|sweet and spicy|sweet n spicy|sweet and salty|hot and spicy|hot n spicy|garlic and herb|herb and garlic|garlic and parmesan|garlic and butter|honey and garlic|honey and mustard|lemon and pepper|lemon and herb|butter and garlic|chili and lime|chile and lime|onion and chive|chive and onion|black and white", { is: "plain" });
 put("waiter|waitress|server|new supplier|switch supplier|switching supplier|change supplier|changing supplier", { is: "plain" });
 /* How a butcher trims it. "No chain" is a way to buy tenderloin, not a "no" to it. */
 const TRIMS = "chain|side muscle|lip|cap|fat cap|deckle|silver skin|silverskin|flat|point|point end|flat end|tail|tail end|membrane|sinew|spinalis|bark|extra fat|excess fat|rind".split("|");
@@ -193,6 +224,7 @@ put(
   "steak frite|surf n turf|taco|burrito|fajita|carne asada|birria|barbacoa|stew|beef stew|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|cheesesteak|philly cheesesteak|french dip|pot pie|hot pot|shabu shabu|sukiyaki|tartare|surf and turf",
   { is: "use", beef: true },
 );
+put("to grill|for the grill|on the grill|for grilling|to bbq|to barbecue|to smoke|for smoking", { is: "plain" });
 /* Local dishes made with beef, or named with it. */
 put(
   "beef kelaguen|kelaguen beef|kelaguen katne|katne kelaguen|kelaguen guaka|tinaktak katne|beef tinaktak|estufao katne|beef estufao|kadon katne|katne kadon|kadun katne|" +
@@ -223,7 +255,7 @@ put("beef|baka|guaka|baca|karne ng baka|karne baka|katne guaka|katnen guaka|kaht
 put("katne|karne|kahtne|katni|meat|meats|beef cut|beef item|meat cut|cut of meat|protein", { is: "meat" });
 put("steak|beef steak", { is: "steak" });
 put("roast|beef roast|holiday roast", { is: "roast" });
-put("certified angus beef|certified angus|cab|angus|angus beef|black angus|black angus beef", { is: "cab" });
+put("certified angus beef|certified angus|cab|angus|angus beef|black angus|black angus beef|anguss|anguss beef|angas|angas beef|angis|angis beef|angous", { is: "cab" });
 for (const [id, names] of [
   ["simplot", "simplot"],
   ["hereford", "hereford"],
@@ -241,7 +273,7 @@ for (const [id, names] of [
   put(names, { is: "brand", id });
 
 /* ---------------------------------------------------------------- the ten cuts, last so nothing overwrites them */
-cut("tenderloin", "tenderloin|beef tenderloin|tenderloin steak|tenderloin roast|tender loin");
+cut("tenderloin", "t loin|tenderloin|beef tenderloin|tenderloin steak|tenderloin roast|tender loin");
 cut("tenderloin", "psmo|pismo|whole psmo|whole pismo|eye fillet");
 cut("tenderloin", "filet|fillet|fillet steak|filet steak|beef filet|beef fillet|filet mignon|chateaubriand");
 cut("brisket", "brisket|beef brisket");
@@ -279,11 +311,11 @@ dish(["brisket"], "tinala|tinalak");
 dish(["tomahawk"], "grilled tomahawk|two bone tomahawk");
 dish(["patties"], "loco moco");
 dish(["rib-roast"], "holiday rib roast|holiday prime rib");
-dish(["ribeye"], "teppanyaki|tappanyaki|teppan");
+dish(["ribeye"], "teppanyaki|tappanyaki|teppan|tepan|tepanyaki|teppanaki|tepanaki|teppenyaki|tepenyaki");
 dish(["ribeye"], "ribeye teppanyaki");
 dish(["strip"], "strip loin kalbi|strip loin kalbi style|strip kalbi");
 dish(["tri-tip"], "tri tip kalbi|tri tip galbi");
-dish(["strip", "tri-tip"], "kalbi|kalbi style", ["short-rib"]);
+dish(["strip", "tri-tip"], "kalbi|kalbi style|kalbee|kalbe|kalbie|galbee|galbie|calbi", ["short-rib"]);
 dish(["strip", "tri-tip"], "galbi|la galbi|korean kalbi|beef kalbi|kalbi beef|korean galbi|kalbi marinated beef", ["short-rib"]);
 dish(["t-bone"], "t bone over live fire|live fire|live fire t bone");
 dish(["short-rib"], "short rib bourguignon|beef bourguignon|boeuf bourguignon");
@@ -303,7 +335,7 @@ export const senseOf = (key: string, words = 1) => (words > 1 && ALONE.has(key) 
 export const LONGEST = 6;
 
 /** Letters added, dropped, changed or swapped with a neighbor to turn one word into the other. */
-function slips(a: string, b: string): number {
+export function slips(a: string, b: string): number {
   const rows: number[][] = [Array.from({ length: b.length + 1 }, (_, j) => j)];
   for (let i = 1; i <= a.length; i += 1) {
     const row = [i];

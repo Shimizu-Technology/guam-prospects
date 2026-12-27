@@ -16,7 +16,11 @@ import site from "./site.json";
 import { Star } from "./Star";
 import "./theme.css";
 
+/** The Ask page hears about it when it was opened from the cuts page, so a search goes along only from there. */
+const useCuts = () => useLocation().pathname.replace(/\/$/, "") === `${BASE}/cuts`;
+
 function Header() {
+  const onCuts = useCuts();
   return (
     <header className="fs-header">
       <div className="fs-wrap">
@@ -35,7 +39,9 @@ function Header() {
           <NavLink to={`${BASE}/who-we-supply`}>
             Who we supply
           </NavLink>
-          <NavLink to={`${BASE}/ask`}>Ask</NavLink>
+          <NavLink to={`${BASE}/ask`} state={{ onCuts }}>
+            Ask
+          </NavLink>
         </nav>
       </div>
     </header>
@@ -45,13 +51,14 @@ function Header() {
 function Footer() {
   const ask = useAsk();
   const { pathname } = useLocation();
+  const onCuts = useCuts();
   return (
     <footer className="fs-footer">
       <div className="fs-wrap">
         {pathname.replace(/\/$/, "") !== `${BASE}/ask` && (
           <div className="fs-footer-ask">
             <p>What are you cooking?</p>
-            <button type="button" className="fs-btn" onClick={() => ask(askSearch())}>
+            <button type="button" className="fs-btn" onClick={() => ask(askSearch(onCuts))}>
               Ask sales
             </button>
           </div>
@@ -59,7 +66,9 @@ function Footer() {
         <nav aria-label="Footer">
           <Link to={`${BASE}/cuts`}>Cuts & brands</Link>
           <Link to={`${BASE}/who-we-supply`}>Who we supply</Link>
-          <Link to={`${BASE}/ask`}>Ask sales</Link>
+          <Link to={`${BASE}/ask`} state={{ onCuts }}>
+            Ask sales
+          </Link>
           <a href={SERIES} target="_blank" rel="noopener noreferrer">
             Meat Minutes
           </a>

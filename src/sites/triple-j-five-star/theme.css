@@ -296,31 +296,20 @@
       gap: 0;
     }
   }
-  /* Episodes under a cut's name. Each has its 44px to tap, and the words sit at the near side of it, so the lines read as one short list. Wider than this, two fit on a line. */
+  /* Episodes under a cut's name, on two lines at most. Each has its 44px to tap, and the words sit at the near side of it, so the lines read as one short list. */
   @media (max-width: 415px) {
     .fs-cut:has(.fs-thumb) .fs-dishes {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      justify-items: start;
       margin-top: -12px;
     }
     .fs-cut:has(.fs-thumb) .fs-dishes a {
-      grid-column: 1 / -1;
       padding-block: 5px;
     }
-    /* Two lines or three, they're the same distance apart. */
-    .fs-cut:has(.fs-thumb) .fs-dishes a:first-child:not(:only-child) {
+    .fs-cut:has(.fs-thumb) .fs-dishes a:not(:only-child) {
       align-items: end;
     }
-    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(4),
-    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(3) {
+    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(2):last-child,
+    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(n + 3) {
       align-items: start;
-    }
-    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(3) {
-      grid-column: 1;
-    }
-    .fs-cut:has(.fs-thumb) .fs-dishes a:nth-child(4) {
-      grid-column: 2;
     }
   }
   /* A tablet has room for one cut to a line, so its episodes all fit on one line too. */
@@ -631,19 +620,29 @@
     padding: 0;
     background: none;
   }
+  /* With the line all the way over, nothing of the dish is left above it, not even a hat. */
+  .fs-opening .fs-dish {
+    opacity: calc((1 - var(--shown)) * 7);
+  }
   .fs-opening .fs-under .fs-photo {
+    /* A little past both sides, so no edge of it shows on the turned slab. */
+    left: -3px;
+    width: calc(100% + 6px);
+    height: calc(var(--star) + var(--drop) + 38px);
     /* As tall as the dish was, so it's never blown up to fill the words' side too. */
     object-position: 0 50%;
   }
   /* The raw cut stops a little under the line the star rests on, and the words keep their navy. */
   .fs-opening .fs-under:has(.fs-photo) {
+    /* As it takes over, it comes down into the room the hint had. */
+    --low: (var(--star) + var(--shown) * 38px);
     /* The corner starts past the end of the hint, and closes as the line goes over. */
     clip-path: polygon(
-      0 0,
-      100% 0,
-      100% calc(var(--star) + var(--drop) + (1 - var(--shown)) * var(--peek)),
-      var(--hinge) calc(var(--star) + (var(--hinge) - var(--inset)) * tan(var(--a))),
-      0 calc(var(--star) - var(--inset) * tan(var(--a)))
+      -3px 0,
+      calc(100% + 3px) 0,
+      calc(100% + 3px) calc(var(--low) + var(--drop) + (1 - var(--shown)) * var(--peek)),
+      var(--hinge) calc(var(--low) + (var(--hinge) - var(--inset)) * tan(var(--a))),
+      -3px calc(var(--low) - var(--inset) * tan(var(--a)))
     );
   }
   /* At rest the cut waits where that corner is, then goes to its place. */
@@ -669,8 +668,22 @@
   }
   /* The cut's name takes the headline's place, larger. */
   .fs-opening h2 {
-    font-size: clamp(3.25rem, 17vw, 4.5rem);
-    line-height: 0.9;
+    font-size: clamp(3.5rem, 20.5vw, 5.5rem);
+    line-height: 0.86;
+  }
+  .fs-watch {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
+    margin-block: -10px -8px;
+  }
+  .fs-watch a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 4px;
   }
   .fs-dish:has(> .fs-drawn, > .fs-spread) {
     background: var(--cream);
@@ -792,43 +805,47 @@
     font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
     line-height: 1.07;
   }
-  .fs-names ul {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    /* Every name brings the star before it. At the start of a line that star falls outside the
-       box and is clipped, so stars only ever sit between two names. */
-    --star: clamp(17px, 2vw, 28px);
-    margin: 22px 0 26px -10px;
-    padding-left: 10px;
-    overflow-x: clip;
-  }
-  .fs-names li {
+  /* A name to a cell, on a thin rule, with an arrow to say it opens. The rule thickens under the one they're on.
+     It belongs to the cell and not to the letters, so it never touches a name, however many lines that takes. */
+  .fs-grid li button {
+    position: relative;
     display: flex;
     align-items: center;
+    justify-content: space-between;
     gap: 12px;
-    margin-left: calc(-12px - var(--star));
-    padding-right: calc(24px + var(--star));
-  }
-  .fs-names li button {
-    min-height: 52px;
-    font: 800 clamp(1.75rem, 1.1rem + 3.7vw, 4.75rem) / 1.12 var(--d-font-display);
-    white-space: nowrap;
+    width: 100%;
+    font: 800 1em/1.08 var(--d-font-display);
     letter-spacing: -0.015em;
     text-align: left;
   }
-  /* Drawn under the whole name, so it doesn't step up at the ®. Clear of the tails of p, y and g. */
-  .fs-line {
-    --thick: max(2px, 0.045em);
-    padding-bottom: 0.1em;
-    background: linear-gradient(var(--under, currentColor) 0 0) 0 100% / 100% var(--thick) no-repeat;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+  .fs-grid li button::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 5px;
+    background: var(--under, var(--navy));
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 180ms cubic-bezier(0.2, 0.86, 0.24, 1);
   }
-  .fs-names li svg {
+  .fs-grid li button:focus-visible::after {
+    transform: none;
+  }
+  .fs-arrow {
     flex: none;
-    width: var(--star);
-    color: var(--navy);
+    width: clamp(20px, 0.62em, 32px);
+  }
+  .fs-names ul {
+    margin: 20px 0 26px;
+    font-size: clamp(1.75rem, 1.05rem + 3.6vw, 2.25rem);
+    border-bottom: 2px solid var(--navy);
+  }
+  .fs-names li {
+    border-top: 2px solid var(--navy);
+  }
+  .fs-names li button {
+    min-height: 58px;
+    padding-block: 6px 9px;
   }
   .fs-r {
     font-size: 0.5em;
@@ -840,8 +857,11 @@
     text-decoration-color: var(--navy);
   }
   @media (hover: hover) {
-    .fs-names li button:hover .fs-line {
-      --thick: 0.11em;
+    .fs-grid li button:hover::after {
+      transform: none;
+    }
+    .fs-grid li button:hover .fs-arrow {
+      transform: translateX(4px);
     }
   }
 
@@ -1076,14 +1096,17 @@
   .fs-list .fs-brandlist li {
     display: grid;
   }
-  .fs-brandlist button {
-    display: block;
-    min-height: 68px;
-    padding-block: 10px 14px;
-    font: 800 1.5rem/1 var(--d-font-display);
-    letter-spacing: -0.01em;
-    text-align: left;
+  /* The odd one out has the whole line. */
+  .fs-list .fs-brandlist li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .fs-list .fs-brandlist {
+    font-size: 1.5rem;
     --under: var(--gold);
+  }
+  .fs-brandlist button {
+    min-height: 68px;
+    padding-block: 8px 12px;
   }
   /* Said aloud, never shown. */
   .fs-heard {
@@ -1124,9 +1147,6 @@
     .fs-brand button:hover em {
       background: var(--beef);
       color: #fff;
-    }
-    .fs-brandlist button:hover .fs-line {
-      --thick: 5px;
     }
   }
 
@@ -1662,15 +1682,34 @@
     .fs-cut h3 {
       font-size: 1.5rem;
     }
+    .fs-dishes {
+      column-gap: 12px;
+    }
+    .fs-dishes a {
+      font-size: 0.9375rem;
+    }
     .fs-cut .fs-ask {
       min-width: 58px;
     }
     /* The longest name fits its line. */
-    .fs-names li button {
-      font-size: 1.5625rem;
+    .fs-names ul {
+      font-size: 1.5rem;
     }
     .fs-quick button {
       font-size: 1.3125rem;
+    }
+    /* The links under it say as much. */
+    .fs-cooked {
+      display: none;
+    }
+    .fs-opening h2 {
+      font-size: 3.5rem;
+    }
+    .fs-watch {
+      column-gap: 14px;
+    }
+    .fs-watch a {
+      font-size: 0.9375rem;
     }
   }
   @media (min-width: 375px) {
@@ -1692,9 +1731,10 @@
     .fs-show .fs-face {
       align-self: end;
     }
+    /* The raw frame is a thousand pixels across, and at rest it's drawn close up. Any larger and it goes soft. */
     .fs-tomahawk .fs-stage {
-      --tall: min(58vw, 720px);
-      max-width: 720px;
+      --tall: min(58vw, 580px);
+      max-width: 580px;
     }
     .fs-brisket .fs-stage {
       --tall: min(47vw, 440px);
@@ -1732,9 +1772,31 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 0 32px;
     }
+    .fs-list .fs-brandlist li:last-child:nth-child(odd) {
+      grid-column: auto;
+    }
+    .fs-list .fs-brandlist li:last-child:nth-child(3n + 1) {
+      grid-column: 1 / -1;
+    }
+    .fs-list .fs-brandlist {
+      font-size: 1.75rem;
+    }
     .fs-brandlist button {
-      font-size: 1.875rem;
-      min-height: 84px;
+      min-height: 76px;
+    }
+    /* The beef brand on a line of its own, and the other twelve in pairs under it. */
+    .fs-names ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 36px;
+      font-size: clamp(1.75rem, 0.6rem + 2.7vw, 3rem);
+    }
+    .fs-names li:first-child {
+      grid-column: 1 / -1;
+      font-size: 1.4em;
+    }
+    .fs-names li button {
+      min-height: 72px;
     }
     .fs-opening h1 {
       font-size: 3.5rem;
@@ -1793,8 +1855,8 @@
       --a: 66deg;
       /* Where the line crosses the middle of the stage, measured from the left. */
       --cross: max(50cqw + 40px, 100cqw - 1080px);
-      --rx: -190px;
-      --ry: 47cqh;
+      --rx: 0px;
+      --ry: 0px;
       /* The star waits up beside the pillar, clear of both chefs. */
       --sy: (80px - 50cqh);
       --sx: (var(--cross) - 50cqw + var(--sy) / tan(var(--a)));
@@ -1809,23 +1871,16 @@
       width: auto;
       height: 117cqh;
     }
-    /* Down the line to just above the buttons, then out along the bottom. The corner closes as the line goes over. */
+    /* The raw cut's own edge lies along the gold line, so at rest there's navy, the line, and the dish. */
     .fs-opening .fs-under:has(.fs-photo) {
-      --foot: (var(--cross) + 50cqh / tan(var(--a)));
-      --bend: 66cqh;
-      clip-path: polygon(
-        calc(var(--cross) - 50cqh / tan(var(--a))) 0,
-        100% 0,
-        100% 100%,
-        calc(var(--foot) - (1 - var(--shown)) * 240px) 100%,
-        calc(var(--cross) + (var(--bend) - 50cqh) / tan(var(--a))) var(--bend)
-      );
+      clip-path: polygon(calc(var(--cross) - 50cqh / tan(var(--a))) 0, calc(100% + 3px) 0, calc(100% + 3px) 100%, calc(var(--cross) + 50cqh / tan(var(--a))) 100%);
     }
-    /* The whole width of the frame, from where the line crosses the middle. Never larger than it was filmed. */
+    /* The cut end starts where the line crosses the middle, and the counter under the board falls below the picture. Never larger than it was filmed. */
     .fs-opening .fs-under .fs-photo {
-      left: calc(var(--cross) - 170px);
+      left: calc(var(--cross) - 190px);
+      top: -3cqh;
       width: auto;
-      height: 100%;
+      height: 125%;
     }
     .fs-opening .fs-spread {
       right: max(0px, calc(50cqw - 700px));
@@ -1875,10 +1930,21 @@
       gap: 20px;
     }
     .fs-opening h2 {
-      font-size: clamp(5.5rem, 8.4vw, 7.5rem);
+      font-size: clamp(5.5rem, 12.6vw - 18px, 9.5rem);
+    }
+    /* A line each, so what follows the cut's name fills the room the headline had. */
+    .fs-watch {
+      display: grid;
+      justify-items: start;
+      margin: -4px 0 0;
+    }
+    .fs-watch a {
+      min-height: 50px;
+      font: 800 1.875rem/1 var(--d-font-display);
+      text-underline-offset: 6px;
     }
     .fs-opening h2 + p {
-      font-size: 1.75rem;
+      font-size: 1.5rem;
     }
 
     .fs-jump {
@@ -1886,12 +1952,12 @@
     }
     /* From here up, each picture stays under its own size. */
     .fs-tomahawk {
-      grid-template-columns: min(54vw, 720px) minmax(0, 1fr);
+      grid-template-columns: min(54vw, 580px) minmax(0, 1fr);
       padding: 64px max(var(--pad), 50vw - 640px);
     }
     /* Never taller than the screen has room for, so the star stays in reach. */
     .fs-tomahawk .fs-stage {
-      --tall: clamp(480px, 100svh - var(--hd) - 40px, min(54vw, 720px));
+      --tall: clamp(480px, 100svh - var(--hd) - 40px, min(54vw, 580px));
     }
     .fs-tomahawk h2 {
       font-size: clamp(3.75rem, 6.2vw, 5rem);
@@ -1986,10 +2052,12 @@
       gap: 0 22px;
       padding-block: 16px;
     }
+    .fs-list .fs-brandlist {
+      font-size: 2.125rem;
+    }
     .fs-brandlist button {
-      min-height: 104px;
-      padding-block: 14px 20px;
-      font-size: 2.5rem;
+      min-height: 88px;
+      padding-block: 12px 16px;
     }
     /* The answer and the way on from it stand beside the rows. */
     .fs-found {
@@ -2006,6 +2074,12 @@
     }
     .fs-found .fs-rows .fs-brandlist {
       grid-template-columns: 1fr 1fr;
+    }
+    .fs-found .fs-rows .fs-brandlist li:last-child {
+      grid-column: auto;
+    }
+    .fs-found .fs-rows .fs-brandlist li:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
     }
     /* As tall as a name and one line of episodes. */
     .fs-thumb {
@@ -2140,6 +2214,29 @@
       padding-block: 88px 72px;
     }
   }
+  /* On a laptop the whole form is there without scrolling, down to its button. */
+  @media (min-width: 1000px) and (max-height: 900px) {
+    .fs-askpage {
+      padding-block: 24px 48px;
+    }
+    .fs-askpage .fs-wrap {
+      row-gap: 14px;
+    }
+    .fs-askpage-main {
+      gap: 16px;
+    }
+    .fs-askpage-art {
+      min-height: 176px;
+    }
+    .fs-askpage-form {
+      padding-block: 22px 20px;
+    }
+  }
+  @media (min-width: 1000px) and (max-height: 760px) {
+    .fs-askpage-art {
+      min-height: 100px;
+    }
+  }
   /* A phone on its side: every picture fits the screen, so a star is never carried off the top of it. The words go beside the photo. */
   @media (min-width: 560px) and (max-width: 999px) and (max-height: 520px) {
     --hd: 56px;
@@ -2154,8 +2251,8 @@
       --x: calc(24cqw - var(--wait) * 30cqw);
       --y: calc(var(--wait) * 80cqh);
       --r: -25deg;
-      --rx: -12cqw;
-      --ry: 38cqh;
+      --rx: 0px;
+      --ry: 0px;
     }
     .fs-opening .fs-photo {
       left: auto;
@@ -2165,20 +2262,15 @@
       height: 100%;
       object-position: 50% 30%;
     }
-    /* The raw cut keeps to its own side of the line, with a small corner of it past the buttons. */
+    /* The raw cut keeps to its own side of the line. */
     .fs-opening .fs-under:has(.fs-photo) {
-      --foot: (var(--cross) + 50cqh / tan(var(--a)));
-      --bend: 68cqh;
-      clip-path: polygon(
-        calc(var(--cross) - 50cqh / tan(var(--a))) 0,
-        100% 0,
-        100% 100%,
-        calc(var(--foot) - (1 - var(--shown)) * 76px) 100%,
-        calc(var(--cross) + (var(--bend) - 50cqh) / tan(var(--a))) var(--bend)
-      );
+      clip-path: polygon(calc(var(--cross) - 50cqh / tan(var(--a))) 0, calc(100% + 3px) 0, calc(100% + 3px) 100%, calc(var(--cross) + 50cqh / tan(var(--a))) 100%);
     }
     .fs-opening .fs-under .fs-photo {
+      left: auto;
+      right: -3px;
       width: 62cqw;
+      height: 128%;
       object-position: 0 50%;
     }
     .fs-opening .fs-text {
@@ -2191,6 +2283,9 @@
     }
     .fs-opening h1 {
       font-size: 2.125rem;
+    }
+    .fs-opening h2 {
+      font-size: 4.25rem;
     }
     /* No room for the hint beside the headline. "See it raw" says it too. */
     .fs-opening .fs-stage .fs-hint {

@@ -42,9 +42,9 @@ export function askAbout(item: Item, typed?: Typed, near = false): Ask {
 }
 /** Their own text and nothing else. */
 export const askFor = (typed: Pick<Typed, "raw" | "island">): Ask => ({ title: "Ask a question", about: null, text: typed.raw, suggest: HELP, island: typed.island });
-/** The general Ask starts from whatever is in the search box, like every other way in. */
-export function askSearch(): Ask {
-  const raw = (kept(SEARCH) ?? "").trim();
+/** The general Ask. Pressed on the cuts page it starts from what's in the search box. A search stays with the page it was typed on, so everywhere else it starts empty. */
+export function askSearch(onCuts: boolean): Ask {
+  const raw = onCuts ? (kept(SEARCH) ?? "").trim() : "";
   return raw ? askFor({ raw, island: ready()?.read(raw).island ?? null }) : { title: "Ask sales", about: null, text: "" };
 }
 

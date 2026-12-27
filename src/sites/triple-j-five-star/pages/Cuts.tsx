@@ -3,10 +3,11 @@ import { Link } from "react-router";
 import { Still, type StillName } from "../Art";
 import { askAbout, askFor, clear, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
-import { BASE, BRANDS, CAB, CUTS, HEAD_OFFICE, SERIES, type Brand, type Cut, type Episode, type Item } from "../data";
+import { BASE, BRANDS, CAB, CUTS, dishesFor, HEAD_OFFICE, SERIES, type Brand, type Cut, type Episode, type Item } from "../data";
 import type { Found, Typed } from "../find";
 import { keep, kept, SEARCH } from "../kept";
 import { useSearch } from "../search";
+import { Arrow } from "../Star";
 
 /** The search that led to a row, so the question carries what they asked for. `near` when the row only comes close to it. */
 interface From {
@@ -19,7 +20,7 @@ interface From {
 function CutRow({ cut, typed, near, alone }: { cut: Cut } & From) {
   const ask = useAsk();
   // A dish they turned down goes, and so does the picture when it's of that dish.
-  const dishes = alone ? [] : cut.dishes.filter((d) => !typed?.undish.has(d.name));
+  const dishes = dishesFor(cut, typed?.undish, alone);
   const pictured = dishes.length > 0 && dishes[0] === cut.dishes[0];
   return (
     <li className="fs-cut">
@@ -32,7 +33,7 @@ function CutRow({ cut, typed, near, alone }: { cut: Cut } & From) {
         <p className="fs-dishes">
           {dishes.map((d) => (
             <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
-              {d.name}
+              {d.short ?? d.name}
             </a>
           ))}
         </p>
@@ -79,13 +80,14 @@ function BrandNames({ items, typed, near }: { items: Brand[]; near?: (item: Item
   return (
     <>
       <p className="fs-pick">Pick a name to ask about it.</p>
-      <ul className="fs-brandlist">
+      <ul className="fs-grid fs-brandlist">
         {items.map((b) => (
           <li key={b.id}>
             <button type="button" aria-label={`Ask about ${b.name}`} onClick={() => ask(askAbout(b, typed, near?.(b)))}>
-              <span className="fs-line">
+              <span>
                 <BrandName name={b.name} />
               </span>
+              <Arrow />
             </button>
           </li>
         ))}
@@ -125,17 +127,22 @@ const AS_TYPED = "Your question goes as you typed it.";
 const AS_WRITTEN = "Send this to sales as you wrote it.";
 const and = new Intl.ListFormat("en", { type: "conjunction" });
 /** The sentence says something we don't know, so it may not ask for what we matched. */
+/** They turned down the one and asked for the other. */
+const SAME = { tomahawk: "A tomahawk is a bone-in ribeye.", "rib-roast": "A ribeye roast is ribeye too." };
 const UNREAD = "We may have read that wrong, so we haven’t guessed.";
+/** Letters we can’t make a word of. */
+const NO_MATCH = "We couldn’t match that wording.";
 const NOT_HERE = "The search didn’t load.";
 /** The one way on from any of those. */
 const CHECK = "Ask sales to check this request";
 const ASK = "Ask sales";
-const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+/** What the search found, never how many they asked for. */
+const count = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 const called = (items: Item[]) => and.format(items.map((i) => (i.kind === "brand" ? i.short : i.said)));
-function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, asWritten }: Found) {
+function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, asWritten, clash }: Found) {
   if (browse) return browse;
   if (noBeef) return "Leaving out beef, these are our other brands.";
-  if (named.length + closest.length === 0) return allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? UNSURE : helps ? HELPS : why === "no" ? WHICH : missing ? "We haven’t listed that here." : ANSWERS;
+  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? UNSURE : helps ? HELPS : why === "no" ? WHICH : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
   const shown = named.length > 0 ? named : closest;
   if (trim && shown.length <= 3) return `We found ${called(shown)}.`;
   if (named.length === 0) return CLOSE;
@@ -144,13 +151,16 @@ function heading({ named, closest, whole, unsure, why, helps, browse, trim, allC
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
 /** What they asked about these rows that nothing here can answer. */
-const notes = ({ unsure, trim, boneless, fresh, cooking, noBeef }: Found) => [
+const notes = ({ named, closest, allCab, clash, unsure, trim, boneless, fresh, cooking, noBeef }: Found) => [
+  clash && `${SAME[clash]} Ask sales.`,
+  allCab && `Every cut listed here is ${CAB}.`,
   noBeef && "We can’t tell from here which of their products have beef in them. Ask us.",
   unsure && `${UNSURE} Ask us.`,
   trim && "Ask sales to confirm the trim.",
-  boneless && "Ask sales which cuts come boneless.",
+  boneless && (named.length + closest.length === 1 ? "Ask sales whether this comes boneless." : "Ask sales which cuts come boneless."),
   fresh && "Ask sales what comes fresh and what comes frozen.",
-  cooking && "We can’t tell from here what each episode cooks with, so we’ve left the dishes out. Ask us.",
+  cooking &&
+    ([...named, ...closest].some((i) => i.kind === "cut") ? "We can’t tell from here what each episode cooks with, so we’ve left the dishes out. Ask us." : "We can’t tell from here what’s in each product. Ask us."),
 ].filter((note) => typeof note === "string");
 
 type Find = (query: string) => Found;
@@ -373,7 +383,7 @@ export function CutsPage() {
           <div className="fs-wrap fs-columns">
             <section aria-labelledby="cuts">
               <h2 id="cuts">
-                <BrandName name={CAB} /> cuts, and the episodes they’re in
+                <BrandName name={CAB} /> items, and the episodes they’re in
               </h2>
               <Rows items={CUTS} />
             </section>

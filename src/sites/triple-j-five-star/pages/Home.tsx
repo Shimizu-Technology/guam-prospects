@@ -8,7 +8,7 @@ import { BrandName } from "../BrandName";
 import { CutStage, StageText } from "../CutStage";
 import { BASE, BRANDS, CAB, cutById, SLUG } from "../data";
 import site from "../site.json";
-import { Star } from "../Star";
+import { Arrow } from "../Star";
 
 const { hero } = site.imagery;
 const FILMED = getPrivateImage(SLUG, hero.image) !== null;
@@ -23,7 +23,7 @@ function Opening() {
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
         hint="Drag the star to see the raw tenderloin"
-        says={["The carved dish", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
+        says={["Cooked, the carved dish", "Raw, the whole tenderloin"]}
         dish={
           <SitePhoto
             slug={SLUG}
@@ -43,7 +43,7 @@ function Opening() {
           className="fs-text"
           turned={turned}
           cut={cutById("tenderloin")}
-          first={{ says: "Ask sales", ask: askSearch }}
+          first={{ says: "Ask sales", ask: () => askSearch(false) }}
           see="See it raw"
           back={FILMED ? "See the chefs" : "See the dishes"}
           onTurn={() => setAt(turned ? 0 : 1)}
@@ -61,7 +61,16 @@ function Opening() {
           after={
             <>
               <h2>Tenderloin</h2>
-              <p>{CAB}</p>
+              <p>
+                {CAB}<span className="fs-cooked">. Watch it cooked:</span>
+              </p>
+              <p className="fs-watch">
+                {cutById("tenderloin").dishes.map((d) => (
+                  <a key={d.watch} href={d.watch} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${d.name} on YouTube`}>
+                    {d.name}
+                  </a>
+                ))}
+              </p>
             </>
           }
         />
@@ -71,7 +80,7 @@ function Opening() {
 }
 
 /** A dish from the series on one side of the line, and the same cut raw on the other. */
-function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName]; name: string; side: "left" | "right"; label: string; says: [string, string, string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
+function Pair({ id, of, name, side, label, says, see, back, before, after }: { id: "tomahawk" | "brisket" | "strip"; of: [dish: StillName, raw: StillName]; name: string; side: "left" | "right"; label: string; says: [string, string]; see: string; back: string; before: ReactNode; after: ReactNode }) {
   const [at, setAt] = useState(0);
   const turned = at > 0.5;
   return (
@@ -97,7 +106,7 @@ function Pairs() {
         name="Tomahawk"
         side="right"
         label="Tomahawk, from grilled to raw"
-        says={["Grilled", "Half grilled, half raw", "Raw", "raw"]}
+        says={["Cooked, on the grill", "Raw"]}
         see="See it raw"
         back="See it grilled"
         before={
@@ -125,7 +134,7 @@ function Pairs() {
           name="Brisket"
           side="right"
           label="Brisket, from smoked to raw"
-          says={["Smoked", "Half smoked, half raw", "Raw", "raw"]}
+          says={["Cooked, smoked", "Raw"]}
           see="See it raw"
           back="See it smoked"
           before={
@@ -154,7 +163,7 @@ function Pairs() {
             name="Strip loin"
             side="left"
             label="Strip loin, from the grill to the raw cut"
-            says={["On the grill", "Half grilled, half raw", "Raw", "raw"]}
+            says={["Cooked, on the grill", "Raw"]}
             see="See it raw"
             back="See it grilled"
             before={
@@ -190,14 +199,14 @@ function Names() {
         <Link className="fs-link" to={`${BASE}/cuts`}>
           Search every cut and brand
         </Link>
-        <ul>
+        <ul className="fs-grid">
           {BRANDS.map((b) => (
             <li key={b.id}>
-              <Star />
               <button type="button" onClick={() => ask(askAbout(b))}>
-                <span className="fs-line">
+                <span>
                   <BrandName name={b.name} />
                 </span>
+                <Arrow />
               </button>
             </li>
           ))}
@@ -211,8 +220,9 @@ function Who() {
   return (
     <section className="fs-who" aria-labelledby="who">
       <div className="fs-wrap">
-        <h2 id="who">Several of Guam’s and Saipan’s top hotels, restaurants and retail grocery stores buy from us.</h2>
+        <h2 id="who">We supply hotels, restaurants and grocery stores.</h2>
         <div>
+          <p>Our trade customers include several of Guam’s and Saipan’s top hotels, restaurants and retail grocery stores.</p>
           <p>Triple J’s Institutional Food Services division is an approved supplier for military food service.</p>
           <Link className="fs-link" to={`${BASE}/who-we-supply`}>
             Who we supply

@@ -9,6 +9,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { EPISODE_FACTS } from "./episodes.mjs";
 import { load } from "./load.mjs";
 import { shows } from "./shows.mjs";
 
@@ -21,6 +22,8 @@ const fail = (test, query, wanted, got) => {
 const count = {};
 /** How often a search is met with "We may have read that wrong". */
 const asked = {};
+/** What "Show what we matched" would bring back. */
+const revealed = { tries: 0, leaks: 0 };
 const ITEMS = [...CUTS, ...BRANDS];
 const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 
@@ -28,7 +31,11 @@ const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 function ask(test, query) {
   count[test] = (count[test] ?? 0) + 1;
   const a = answer(query);
-  if (a.asksFirst) asked[test] = (asked[test] ?? 0) + 1;
+  if (a.asksFirst) {
+    asked[test] = (asked[test] ?? 0) + 1;
+    if (a.out.length + a.typed.doubt.size > 0) revealed.tries += 1;
+    if (a.rows.some((row) => a.out.includes(row.id) || a.typed.doubt.has(row.id))) revealed.leaks += 1;
+  }
   if (a.own.about !== null || a.own.text !== query.trim()) fail(test, query, "their text exactly, with no subject", a.own);
   for (const row of a.rows) {
     if (row.about !== ABOUT.get(row.id)) fail(test, query, `the row to say only ${ABOUT.get(row.id)}`, row.about);
@@ -97,6 +104,11 @@ for (const name of names) {
       if (!a.out.includes(item.id)) fail("ruled out", query, `${item.id} left out`, shows(a));
       // Every cut here is Certified Angus Beef, so none is left when they rule that out.
       const kept = !(item.id === "cab" && CUTS.some((c) => c.id === idOf.get(name)));
+      // A tomahawk and a ribeye roast are ribeyes, so that one is a question for sales.
+      if (item.id === "ribeye" && ["tomahawk", "rib-roast"].includes(idOf.get(name))) {
+        if (a.clash !== idOf.get(name) || a.rows.length > 0) fail("ruled out", query, "that it's a ribeye too, and nothing listed", shows(a));
+        continue;
+      }
       if (kept !== a.rows.some((row) => row.id === idOf.get(name))) fail("ruled out", query, `${idOf.get(name)} ${kept ? "still" : "not"} listed`, shows(a));
     }
   }
@@ -160,7 +172,7 @@ for (const label of ["CAB", "Certified Angus Beef", "Certified Angus", "Angus"])
 /* A cut takes every cut of its name with it, and the tomahawk is a ribeye on the bone. */
 for (const query of ["beef, no ribeye", "steaks, not ribeye", "steak not ribeye", "beef but no ribeye", "beef except ribeye and brisket", "steaks without rib eye"]) refused(query, ["ribeye", "rib-roast", "tomahawk"]);
 /* Only what they don't want: there's nothing to list, whether or not we know the word. */
-for (const thing of ["fat", "salt", "bones", "gristle", "frozen", "MSG", "additives", "plastic", "waste", "fillers", "hormones", "pork", "fries", "substitutions", ...ITEMS.map(called)])
+for (const thing of ["fat", "salt", "bones", "gristle", "frozen", "MSG", "additives", "plastic", "waste", "fillers", "hormones", "pork", "fries", "substitutions", ...ITEMS.filter((i) => i.id !== "cab").map(called)])
   for (const query of [`no ${thing}`, `without ${thing}`, `no ${thing} please`, `not ${thing}`, `nothing with ${thing}`, `we don't want ${thing}`]) nothing(query);
 
 /* ---------------------------------------------------------------- sentences we may have read wrong ask first, and ordinary ones don't */
@@ -407,21 +419,160 @@ for (const word of ["meat", "groceries", "meat and groceries", "wholesale", "cut
   if (a.rows.length === 0 && !a.see && !a.helps && !a.start) fail("our own words", word, "somewhere to go", shows(a));
 }
 for (const word of ["who do you supply", "who do you supply on Guam", "who do you supply in Saipan?", "who do you sell to", "which hotels do you supply", "do you supply restaurants on Guam"]) if (ask("our own words", word).see !== "supply") fail("our own words", word, "the page about who we supply", shows(answer(word)));
+/* ---------------------------------------------------------------- every episode against everything in it they could turn down */
+const DISHES = [...CUTS.flatMap((c) => c.dishes.map((d) => ({ ...d, cut: c.said }))), ...EPISODES.map((e) => ({ name: e.name, watch: e.watch, cut: e.said }))];
+if (DISHES.length !== Object.keys(EPISODE_FACTS).length) fail("episodes", "all of them", "a line of facts for each", DISHES.length);
+const unlinked = (query, watch) => {
+  leftOut.push(query);
+  const a = ask("episodes", query);
+  if (a.links.includes(watch)) fail("episodes", query, "no link to an episode with what they turned down", shows(a));
+};
+for (const { name, watch, cut } of DISHES) {
+  const facts = EPISODE_FACTS[watch.split("=")[1]];
+  const thing = name.toLowerCase();
+  for (const id of facts.cuts.split("|")) {
+    const said = CUTS.find((c) => c.id === id).said;
+    for (const query of [`no ${said}, do you have ${thing}?`, `${thing}, no ${said}`, `${thing} but not ${said}`, `skip the ${said}, ${thing} please`, `beef, no ${said}`, `all cuts except ${said}`]) unlinked(query, watch);
+  }
+  for (const how of facts.how.split(" "))
+    for (const query of [`${cut}, not ${how}`, `${cut}, nothing ${how}`, `no ${how} ${cut}, just raw ${cut}`, `no ${how} ${cut}, only ${cut}`, `we don't want ${how} ${cut}, just the ${cut}`, `${cut} without ${how} stuff`, `${thing}, not ${how}`, `don't want it ${how}, just ${cut}`, `beef but not ${how}`, `no ${how} ${cut}`]) unlinked(query, watch);
+  for (const food of facts.foods.split(" "))
+    for (const query of [`no ${food}, do you have ${thing}?`, `${thing}, no ${food}`, `${cut} without ${food}`, `no ${food}. ${cut} please`, `just ${cut}, no ${food}`, `allergic to ${food}, need ${thing}`]) unlinked(query, watch);
+}
+for (const cut of CUTS) {
+  for (const query of [`no smoked ${cut.said}, just raw ${cut.said}`, `no cooked ${cut.said}, only raw ${cut.said}`, `don't want smoked ${cut.said}, just ${cut.said}`]) {
+    const a = wants("not cooked", query, cut);
+    if (!a.bare || a.links.length > 0) fail("not cooked", query, "the cut and Ask, with no dish or picture", shows(a));
+  }
+}
+/* A tomahawk is a bone-in ribeye, so turning down one and asking for the other is a question for sales. */
+for (const query of ["No ribeye, do you have tomahawk?", "no ribeye, just tomahawk", "tomahawk, no ribeye", "tomahawk but not ribeye", "instead of ribeye, tomahawk", "swap the ribeye for tomahawk", "skip ribeye. tomahawk please", "no rib eye steaks, need 2 tomahawks"]) {
+  const a = ask("tomahawk", query);
+  if (!a.clash || listed(a).length > 0 || a.left.length > 0) fail("tomahawk", query, "that a tomahawk is a ribeye, and nothing listed", shows(a));
+}
+/* However they say it, off the bone is one thing and on the bone is the other. */
+const OFF_BONE = ["no bone-in", "no bone in", "no bones", "no bone", "without bones", "without the bone", "w/o bones", "boneless", "bone-less", "off the bone", "not bone-in", "not on the bone", "bone out", "deboned", "nothing bone-in", "don't want bone-in", "no bone-in cuts", "non bone-in"];
+for (const off of OFF_BONE) {
+  for (const query of [`beef ${off}`, `beef, ${off}`, ...(/^(?:not|nothing|non|don|no bone.in)/.test(off) ? [] : [`${off} beef`]), `steaks, ${off}`, `beef, ${off} please`]) {
+    const a = ask("off the bone", query);
+    if (["t-bone", "tomahawk", "short-rib"].some((id) => listed(a).includes(id)) || !listed(a).includes("ribeye") || !a.boneless || a.unsure || a.asksFirst) fail("off the bone", query, "no T-bone, tomahawk or short rib, and the rest listed", shows(a));
+  }
+  for (const cut of CUTS)
+    for (const query of [`${cut.said}, ${off}`, `2 cs ${cut.said}, ${off}, for Friday`, `Need 2 cases ${cut.said} and 3 cases Tyson chicken thighs, ${off}, delivery Guam Thursday`]) {
+      const a = ask("off the bone", query);
+      const stays = !["t-bone", "tomahawk"].includes(cut.id);
+      if (listed(a).includes(cut.id) !== stays || a.asksFirst || a.why || (/Tyson/.test(query) && (!listed(a).includes("tyson") || a.island !== "Guam"))) fail("off the bone", query, `${cut.id} ${stays ? "listed" : "left out"}`, shows(a));
+    }
+}
+for (const on of ["bone-in", "bone in", "on the bone", "with bones", "with the bone", "not boneless", "bones in"]) {
+  for (const cut of CUTS) wants("on the bone", `${cut.said}, ${on}`, cut);
+  for (const query of [on, `steaks ${on}`]) {
+    const a = ask("on the bone", query);
+    if (!listed(a).includes("t-bone") || !listed(a).includes("tomahawk") || listed(a).includes("tenderloin") || a.boneless) fail("on the bone", query, "T-bone and tomahawk", shows(a));
+  }
+}
+/* A name with a letter wrong is still the thing they turned down, at the end of a search or in the middle of it. */
+for (const [slip, id] of Object.entries({ ribey: "ribeye", ribye: "ribeye", ribeey: "ribeye", brisquet: "brisket", briskit: "brisket", brikset: "brisket", tenderlion: "tenderloin", tenderlon: "tenderloin", tomahwk: "tomahawk", tomahok: "tomahawk", tomahaw: "tomahawk", "short ribb": "short-rib", "tri tipp": "tri-tip", "strip lion": "strip", pattys: "patties", tysn: "tyson", tyso: "tyson", simplt: "simplot", hormell: "hormel", dreyrs: "dreyers", krafft: "kraft", anguss: "cab" }))
+  for (const no of ["no", "without", "not", "but no", "except", "skip the", "but not", "minus", "don't want"])
+    for (const query of [`beef ${no} ${slip}`, `2 cs Pauls milk, ${no} ${slip}`, `beef ${no} ${slip} please`, `${no} ${slip}, 3 cs Pauls milk`]) {
+      const a = ask("misspelled no", query);
+      if (listed(a).includes(id)) fail("misspelled no", query, `${id} left out`, shows(a));
+      if (/Pauls/.test(query) && !listed(a).includes("pauls")) fail("misspelled no", query, "Pauls listed", shows(a));
+    }
+/* All they turned down is one label, so there are twelve others. */
+for (const label of ["Certified Angus Beef", "Certified Angus Beef®", "CAB", "angus", "anguss"])
+  for (const query of [`without ${label}`, `no ${label}`, `not ${label}`, `anything but ${label}`, `no ${label} please`, `we don't want ${label}`]) {
+    const a = ask("other brands", query);
+    if (listed(a).length !== BRANDS.length - 1 || listed(a).includes("cab") || !a.allCab) fail("other brands", query, "the twelve other brands", shows(a));
+  }
+/* How it was raised isn't printed anywhere, so nothing is listed as if it were. */
+for (const claim of ["organic", "grass fed", "pasture raised", "hormone free", "antibiotic free", "non gmo", "nitrate free"])
+  for (const thing of ["brisket", "beef", "Tyson chicken", "milk"]) for (const query of [`${claim} ${thing}`, `${thing}, ${claim}`, `do you have ${claim} ${thing}?`]) {
+    const a = ask("claims", query);
+    if (listed(a).length > 0 || a.start || a.why !== "diet") fail("claims", query, "that we can't tell, and nothing listed", shows(a));
+  }
+/* Letters nobody can read get no list of beef. */
+for (const query of ["xyzzyspoon", "asdfgh", "plorth 3 cases", "qwerty please"]) {
+  const a = ask("gibberish", query);
+  if (listed(a).length > 0 || a.start || !a.lost) fail("gibberish", query, "that we couldn't match it, and nothing listed", shows(a));
+}
+/* A food they can't have gets the same answer wherever it stands. */
+for (const food of ["dairy", "milk", "nuts", "eggs", "pork", "soy", "gluten", "wheat", "shellfish", "cheese", "peanuts", "garlic"])
+  for (const wantsIt of ["hot dogs", "ice cream", "fries", "brisket", "Tyson nuggets", "sausage", "tocino", "loco moco"])
+    for (const query of [`No ${food}, do you have ${wantsIt}?`, `${wantsIt}, no ${food}`, `do you have ${wantsIt}? no ${food}`, `no ${food}. ${wantsIt}?`, `we can't have ${food}. do you have ${wantsIt}`, `allergic to ${food}, looking for ${wantsIt}`, `${wantsIt} for a kid allergic to ${food}`, `my son can't eat ${food}, any ${wantsIt}?`, `do you have ${wantsIt} without ${food}`]) {
+      const a = ask("can't have", query);
+      if (listed(a).length > 0 || !a.unsure || a.why !== "diet") fail("can't have", query, "that we can't tell, and nothing listed", shows(a));
+    }
+/* ---------------------------------------------------------------- a brand, with a product of theirs this page doesn't know */
+const NEW = ["stadium", "velvet", "duchess", "skillet kickers", "medley", "griddlers", "clusters", "harvest", "poppers", "zingers", "tornados", "party minis", "croquetas", "dippers", "blorps"];
+for (const brand of BRANDS)
+  for (const word of NEW) {
+    const thing = `${brand.short} ${word}`;
+    for (const query of [thing, `2 cases ${thing}`, `do you have ${thing}?`, `need ${thing} for Friday`, `how much is ${thing}`]) {
+      const a = ask("new products", query);
+      if (!listed(a).includes(brand.id) || a.asksFirst || a.unsure || listed(a).some((id) => id !== brand.id && !(brand.id === "cab" && CUT_IDS.includes(id)))) fail("new products", query, `${brand.id} and nothing else`, shows(a));
+      if (a.whole) fail("new products", query, "the line that says the question goes as they typed it", shows(a));
+    }
+    for (const query of [`no ${thing}`, `we don't want ${thing}`, `${thing}? nah`, `${thing}, no thanks`, `skip the ${thing}`, `yeet the ${thing}`, `${thing} was awful`, `${thing} sucks`, `we're done with ${thing}`, `cancel the ${thing}`, `never again ${thing}`, `${thing} arrived spoiled`, `ditch ${thing}`, `${thing} can wait`]) {
+      const a = ask("new products refused", query);
+      if (listed(a).includes(brand.id)) fail("new products refused", query, `${brand.id} left out`, shows(a));
+    }
+    const other = BRANDS[(BRANDS.indexOf(brand) + 4) % BRANDS.length];
+    refused(`${thing}, no ${other.short}`, [other.id]);
+    refused(`no ${thing}, just ${other.short}`, [brand.id]);
+  }
+/* One word after a brand may be its product, but not one of these. */
+for (const brand of BRANDS)
+  for (const word of "sucks stinks blows bombed flopped tanked reeks yuck gross nasty meh ew nope nah nada zilch adios bye kaput overrated overpriced trash garbage banned axed dropped cancelled discontinued recalled slipping failing rotten moldy expired ayaw munga huwag basta scam downer vetoed nixed disappoints ghosted yeeted".split(" "))
+    for (const query of [`${brand.short} ${word}`, `${word} ${brand.short}`]) {
+      const a = ask("turned down", query);
+      if (listed(a).includes(brand.id) && !a.asksFirst) fail("turned down", query, "nothing listed yet", shows(a));
+    }
+/* The "no" ends with its sentence. */
+for (const [one, two] of pairsOf(PLAIN)) {
+  const [a, b] = [one, two].map(called);
+  if (one.id === "ribeye" && ["tomahawk", "rib-roast"].includes(two.id)) continue;
+  for (const query of [`Skip ${a}. ${b} only.`, `No ${a}. ${b} please.`, `No ${a}. Do you have ${b}?`]) wants("sentences", query, two, one);
+}
+for (const [one, two] of pairsOf(PLAIN).filter((_, i) => i % 5 === 0)) for (const query of [`No ${called(one)}. Or ${called(two)}.`, `No ${called(one)}. Also no ${called(two)}.`, `No ${called(one)}. And ${called(two)} either.`]) refused(query, [one.id, two.id]);
+/* Something wrong with an order is for sales to help with. */
+for (const query of ["expired product complaint", "I have a complaint", "damaged goods", "damaged boxes in my order", "return policy", "how do I return a case", "refund please", "can I get a refund", "product recall", "is there a recall on Tyson", "spoiled chicken delivery", "milk arrived spoiled", "wrong order", "missing items", "the brisket was rotten", "credit memo", "my order came damaged", "Tyson recall", "returns", "we got expired milk products"]) {
+  const a = ask("complaints", query);
+  if (!a.helps || listed(a).length > 0 || a.start) fail("complaints", query, "that sales can help", shows(a));
+}
+/* A flavor with "and" in it is one name. */
+for (const [query, id] of [["dreyers cookies and cream 3 gal", "dreyers"], ["cookies & cream ice cream", "dreyers"], ["cookies n cream dreyers", "dreyers"], ["Dreyer's mint and chip, 2 tubs", "dreyers"], ["kraft mac & cheese", "kraft"], ["tyson salt and pepper wings", "tyson"], ["honey and garlic wings", "tyson"], ["simplot garlic & herb wedges", "simplot"], ["peaches and cream ice cream", "dreyers"]]) {
+  const a = ask("flavors", query);
+  if (!listed(a).includes(id) || a.also.length > 0 || a.asksFirst || a.order) fail("flavors", query, `${id}, as one thing`, shows(a));
+}
+for (const query of ["low sodium spam", "Spam 25% less sodium", "reduced sodium bacon", "lower sodium ham", "spam less sodium"]) if (shows(answer(query)) !== shows(answer("low sodium spam"))) fail("low sodium", query, shows(answer("low sodium spam")), shows(answer(query)));
+/* Kitchen shorthand. */
+for (const [query, id] of [["chix thighs", "tyson"], ["chix leg qtr", "tyson"], ["chkn breast", "tyson"], ["bnls sknls chix brst", "tyson"], ["brskt flat", "brisket"], ["2 cs brskt", "brisket"], ["t/loin", "tenderloin"], ["3 cs t/loin", "tenderloin"], ["striploin MB4", "strip"], ["ribeye mb 5", "ribeye"], ["brisket MS6", "brisket"]]) {
+  const a = ask("shorthand", query);
+  if (listed(a)[0] !== id || a.asksFirst || a.unsure) fail("shorthand", query, id, shows(a));
+}
+for (const query of ["no chix", "no brskt", "no t/loin", "chix, no brskt", "beef, no t/loin", "tyson, hold the brskt"]) refused(query, query.includes("chix, no") || query.includes("the brskt") ? ["brisket"] : query.includes("chix") ? ["tyson"] : query.includes("brskt") ? ["brisket"] : ["tenderloin"]);
+/* The ten cuts only start a search that's about beef, or one that names nothing but how many and by when. */
+for (const query of ["zxcv", "chuk", "gatorade", "hello", "blorp fries", "do you have treet", "2 cases xyzzy", "paper towels", "🍜"]) if (ask("no start", query).start) fail("no start", query, "no beef under it", shows(answer(query)));
+for (const query of ["oxtail", "beef stew meat", "40 lb for Friday", "how much"]) if (!ask("start", query).start) fail("start", query, "the ten to start from", shows(answer(query)));
+
 /* A kind word never changes what's left out. */
 for (const line of fs.readFileSync(path.resolve(import.meta.dirname, "../find.cases.txt"), "utf8").split("\n")) {
   const [query] = line.split(" | ");
   if (query && !line.startsWith("#") && /\b(?:no|not|non|without|w\/o|except|but|besides|skip|leave|hold|instead|pass|nope|nah|never|minus|excluding|avoid|omit|scratch|swap)\b/i.test(query)) leftOut.push(query);
 }
-const polite = leftOut.filter((_, i) => i % 3 === 0 || i > leftOut.length - 900);
+// Every one of them takes a long while, so FULL=1 does that and a plain run takes a share.
+const polite = process.env.FULL ? leftOut : leftOut.filter((_, i) => i % 7 === 0 || i > leftOut.length - 900);
 for (const query of new Set(polite)) {
   const was = answer(query);
-  for (const said of [`${query} please`, `${query} thanks`, `hi ${query}`, `Hi, ${query}, thank you`]) {
-    const got = ask("kind words", said);
-    // Held for the office is always safe, and so is asking first.
-    const leaks = listed(got).filter((id) => was.out.includes(id));
-    if (leaks.length > 0) fail("kind words", said, `${leaks.join(" and ")} left out`, shows(got));
-    else if (listed(got).join() !== listed(was).join()) fail("kind words", said, `the same rows as ${JSON.stringify(query)}: ${listed(was).join(" ")}`, shows(got));
-  }
+  for (const word of ["please", "thanks", "tnx", "hi"])
+    for (const said of [`${query} ${word}`, `${word} ${query}`, ...(word === "hi" ? [`Hi, ${query}, thank you`] : [])]) {
+      const got = ask("kind words", said);
+      // Held for the office is always safe, and so is asking first.
+      const leaks = listed(got).filter((id) => was.out.includes(id));
+      if (leaks.length > 0) fail("kind words", said, `${leaks.join(" and ")} left out`, shows(got));
+      else if (listed(got).join() !== listed(was).join()) fail("kind words", said, `the same rows as ${JSON.stringify(query)}: ${listed(was).join(" ")}`, shows(got));
+    }
 }
 
 /* ---------------------------------------------------------------- whole orders: nothing in one goes missing without being named */
@@ -463,6 +614,7 @@ for (const line of fs.readFileSync(path.resolve(import.meta.dirname, "../find.ca
 }
 
 for (const test of ["names", "added words", "places", "needs", "two things", "everyday"]) if ((asked[test] ?? 0) / count[test] >= 0.02) fail(test, "all of them", "under 2 in 100 asking first", `${asked[test]} of ${count[test]}`);
+console.log(`"Show what we matched": ${revealed.tries} tries at something they turned down, ${revealed.leaks} shown`);
 console.log(`asked first: ${JSON.stringify(asked)}`);
 console.log(`${Object.entries(count).map(([k, n]) => `${n} ${k}`).join(", ")}. ${failed} ${failed === 1 ? "problem" : "problems"}.`);
 await done();

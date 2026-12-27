@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Frame, type StillName } from "../Art";
 import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
@@ -13,8 +13,8 @@ const drafts = new Drafts();
 const BLANK: Ask = { title: "", about: null, text: "" };
 /** Leaving the page to look something up keeps the question that was open, unless they searched again or cleared the search. */
 let last: { search: string; page: number; draft: Draft } | undefined;
-function begin(): Draft {
-  const search = askSearch();
+function begin(onCuts: boolean): Draft {
+  const search = askSearch(onCuts);
   return last?.search === search.text && last.page === pageNow() ? last.draft : drafts.open(search);
 }
 
@@ -46,12 +46,13 @@ function usePreview(onBack: () => void) {
 }
 
 export function AskPage() {
-  const [draft, setDraft] = useState(begin);
+  const onCuts = (useLocation().state as { onCuts?: boolean } | null)?.onCuts === true;
+  const [draft, setDraft] = useState(() => begin(onCuts));
   useEffect(() => {
-    last = { search: askSearch().text, page: pageNow(), draft };
-  }, [draft]);
+    last = { search: askSearch(onCuts).text, page: pageNow(), draft };
+  }, [draft, onCuts]);
   // Opened again with a search in the box, the page may be here before the search is. It never changes what they've picked or written.
-  useEffect(() => readKept(() => setDraft((d) => (d.about === null && !d.island && d.text === d.start ? { ...d, island: askSearch().island ?? null } : d))), []);
+  useEffect(() => readKept(() => setDraft((d) => (d.about === null && !d.island && d.text === d.start ? { ...d, island: askSearch(onCuts).island ?? null } : d))), [onCuts]);
   const change = (next: Draft) => {
     // Read before they pick a cut, so we know whether what they wrote is about that cut.
     if (next.about === null && next.text.trim()) loadSearch().catch(() => {});

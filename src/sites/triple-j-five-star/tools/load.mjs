@@ -9,14 +9,16 @@ export async function load() {
   const { find } = await vite.ssrLoadModule(`${site}/find.ts`);
   const { askAbout, askFor } = await vite.ssrLoadModule(`${site}/ask.ts`);
   const { elsewhere } = await vite.ssrLoadModule(`${site}/island.ts`);
-  const { CUTS, BRANDS, EPISODES } = await vite.ssrLoadModule(`${site}/data.ts`);
+  const { CUTS, BRANDS, EPISODES, dishesFor } = await vite.ssrLoadModule(`${site}/data.ts`);
   /** One search in full: what it shows, and what every Ask on the screen would open with. */
   function answer(query) {
     const found = find(query);
     const { typed, named, closest } = found;
     const items = [...named, ...closest, ...(found.start ? CUTS : [])];
     const rows = items.map((item) => ({ id: item.id, ...askAbout(item, typed, !named.includes(item)) }));
-    return { ...found, query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), island: typed.island, out: [...typed.out], rows, own: askFor(typed) };
+    /** Every episode the answer would link to. */
+    const links = items.flatMap((i) => (i.kind === "cut" ? dishesFor(i, typed.undish, found.cooking || found.bare).map((d) => d.watch) : i.kind === "episode" ? [i.watch] : []));
+    return { ...found, links, query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), island: typed.island, out: [...typed.out], rows, own: askFor(typed) };
   }
   return { answer, elsewhere, CUTS, BRANDS, EPISODES, done: () => vite.close() };
 }
