@@ -2,7 +2,7 @@
 import { splitOrder } from "../src/kit/order.ts";
 
 const CASES = {
-  "cake for 12 kids and 10 grownups, 2 dz rolls": ["cake for 12 kids and 10 grownups", "2 dz rolls"],
+  "cake for 12 kids and 10 grownups, 2 dz donuts": ["cake for 12 kids and 10 grownups", "2 dz donuts"],
   "cake for 6 aunties, 3 uncles and 4 cousins": ["cake for 6 aunties, 3 uncles and 4 cousins"],
   "12 kids sandwiches and 10 cakes": ["12 kids sandwiches", "10 cakes"],
   "12 kids menus and 10 kids cups": ["12 kids menus", "10 kids cups"],
