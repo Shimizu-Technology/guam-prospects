@@ -141,16 +141,16 @@ can you match the price i get for davinci caramel
 const MADE_UP = ["blorp", "zindle", "frobnak", "quastel", "mivvet", "trundic", "yoglar", "sneppit", "vorgal", "plimsy"];
 /** Two words, one food. */
 const PAIRS = ["tree nuts", "peanut butter", "corn syrup", "cane sugar", "citric acid", "whey protein", "xanthan gum", "natural flavors", "artificial flavors", "artificial colors", "caramel color", "food coloring", "fruit juice", "vegetable juice", "white chocolate", "dark chocolate", "brown sugar", "passion fruit", "green tea", "black tea", "potassium sorbate", "sodium benzoate", "red 40", "blue 1", "yellow 6", "soy lecithin", "coconut oil", "palm oil", "maple syrup", "sea salt", "ice cream", "cream cheese", "soy sauce", "oat milk", "almond milk", "red dye"];
-const FLAVORS = ["vanilla", "caramel", "hazelnut", "strawberry", "raspberry", "blueberry", "coconut", "mango", "matcha", "macadamia", "watermelon", "honeydew", "pistachio", "peach", "banana", "chocolate", "mocha", "chai", "taro", "cinnamon", "toffee", "peppermint"];
-const SIZES: [x: string, is: RegExp][] = [["3 lb", /(?:^|[^.\d])3 lb/], ["3.5 lb", /3\.5 lb/], ["5 lb", /(?:^|[^.\d])5 lb/], ["2.2 lb", /2\.2 lb/], ["1.1 lb", /1\.1 lb/], ["3 gallon", /\b3.?gal/], ["1 gallon", /(?:^|[^.\d])1.?gal/], ["46 oz", /46 oz/], ["64 oz", /64 oz/]];
-const packed = (p: Product) => p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, " ").replace(/-/g, " ");
-const plain = (name: string) => name.replace(/[“”]/g, "").replace(/, .*$/, "");
+export const FLAVORS = ["vanilla", "caramel", "hazelnut", "strawberry", "raspberry", "blueberry", "coconut", "mango", "matcha", "macadamia", "watermelon", "honeydew", "pistachio", "peach", "banana", "chocolate", "mocha", "chai", "taro", "cinnamon", "toffee", "peppermint"];
+export const SIZES: [x: string, is: RegExp][] = [["3 lb", /(?:^|[^.\d])3 lb/], ["3.5 lb", /3\.5 lb/], ["5 lb", /(?:^|[^.\d])5 lb/], ["2.2 lb", /2\.2 lb/], ["1.1 lb", /1\.1 lb/], ["3 gallon", /\b3.?gal/], ["1 gallon", /(?:^|[^.\d])1.?gal/], ["46 oz", /46 oz/], ["64 oz", /64 oz/]];
+export const packed = (p: Product) => p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, " ").replace(/-/g, " ");
+export const plain = (name: string) => name.replace(/[“”]/g, "").replace(/, .*$/, "");
 
-const listed = (found: Found) => [...found.items, ...found.related, ...(found.shown?.items ?? []), ...(found.shown?.related ?? [])];
+export const listed = (found: Found) => [...found.items, ...found.related, ...(found.shown?.items ?? []), ...(found.shown?.related ?? [])];
 const ids = (found: Found) => listed(found).map((p) => p.id).sort().join(" ");
-const told = (found: Found) => [found.heading, ...(found.left ?? []), ...(found.none ?? []), ...(found.notes ?? []), ...(found.missing ?? [])].filter(Boolean).join(" ").toLowerCase();
+export const told = (found: Found) => [found.heading, ...(found.left ?? []), ...(found.none ?? []), ...(found.notes ?? []), ...(found.missing ?? [])].filter(Boolean).join(" ").toLowerCase();
 /** How a page would print a food, worked out here and not taken from the search. */
-const prints = (food: string) => {
+export const prints = (food: string) => {
   const milk = /^(?:milk|dairy|lactose|whey|casein|cheese|butter|cream)$/.test(food);
   if (food === "cream" || food === "butter" || food === "cheese") return new RegExp(`\\b${food}\\b`);
   if (milk) return /\b(?:milk|whey|casein|yogurt|cream|butter)\b/;
