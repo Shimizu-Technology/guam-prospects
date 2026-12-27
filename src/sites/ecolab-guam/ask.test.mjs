@@ -662,6 +662,56 @@ for (const engine of ["chromium", "webkit"]) {
       }
     });
 
+    test("what's said aloud for somebody hurt is on the card, for every product and every injury", async () => {
+      const page = await open(engine, products());
+      const names = [...PRODUCTS.flatMap((p) => [p.name.replace(/[™®]/g, ""), ...(p.names ?? [])]), "Oasis 146", "bleach", "it"];
+      const block = page.locator(".eg-never[data-hurt]");
+      const status = page.locator("[role=status]");
+      let last = "";
+      for (const name of new Set(names)) {
+        for (const typed of [`kid drank ${name}`, `${name} splashed in my eye`, `my arm is burned from ${name}`, `coworker breathed in ${name} fumes`, `my son swallowed ${name} and got it in his eyes`]) {
+          await search(page, typed);
+          await block.waitFor();
+          const said = squash(await status.textContent()).trim();
+          const card = squash(await block.innerText());
+          const whole = said.split(/(?<=\.)\s+/).filter((line) => !card.includes(line.replace(/^(Eyes|Skin or clothes|Swallowed|Breathed in): /, "$1 ")));
+          assert.deepEqual(whole, [], `${typed}: ${said}`);
+          assert.ok(said.includes("Call 911.") && said !== last, typed);
+          if (/^kid drank Sink/.test(typed)) assert.doesNotMatch(said, /vomiting/);
+          last = said;
+        }
+      }
+      await page.close();
+    });
+
+    test("Back brings the words, the results and the place, and an accident stays out of the address", async () => {
+      for (const width of [390, 1280]) {
+        for (const [typed, shown, address] of [["bleach", "#ultra-san", "bleach"], ["sanitizer, towels, bar mats, pest control, laundry", "#bar-mat", "sanitizer, towels, bar mats, pest control, laundry"], ["bleach in my eye", ".eg-never[data-hurt]", null], ["Does Ultra San give off fumes?", "#ultra-san", null]]) {
+          for (const wait of [0, 600]) {
+            const page = await open(engine, products(), width);
+            await search(page, typed);
+            await page.locator(shown).waitFor();
+            await page.waitForTimeout(wait);
+            if (wait) await page.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+            await page.waitForTimeout(wait);
+            const was = await page.evaluate(() => Math.round(window.scrollY));
+            assert.equal(new URL(page.url()).searchParams.get("q"), wait ? address : new URL(page.url()).searchParams.get("q"));
+            await page.locator('header a[href$="/ranges"]').first().evaluate((a) => a.click());
+            await page.waitForURL(/ranges/);
+            await page.goBack();
+            await page.locator(shown).waitFor();
+            assert.equal(await box(page).inputValue(), typed, `${width}, after ${wait} ms`);
+            assert.equal(new URL(page.url()).searchParams.get("q"), address);
+            if (wait) {
+              await page.waitForTimeout(400);
+              assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - was) <= 2, `${width}: ${typed} was at ${was}`);
+            }
+            await page.close();
+          }
+        }
+      }
+    });
+
     test("steps from another label say so before anything else about them", async () => {
       const page = await open(engine, products("I got Orange Force in my eye"));
       const said = squash(await page.locator(".eg-never[data-hurt]").innerText());

@@ -6,7 +6,7 @@ import { aboutPaid, brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, nee
 import { FINE, ruledOut, tidy } from "./ruled-out.ts";
 import { couldBe, danger, reading, type Route } from "./safety.ts";
 import { hasSize, sameSize, withoutSize } from "./sizes.ts";
-import { corrected, LONG_NAMES, plain, single, spell, tokens } from "./spelling.ts";
+import { corrected, LONG_NAMES, plain, single, spell, tokens, BURNED_ON } from "./spelling.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
 /*
@@ -364,7 +364,7 @@ const OURS = new Set([
     "truck van pickup dock forklift pallet pallets shelf storage closet basement attic upstairs downstairs corner nearby close closest nearest near walking drive driving parking map directions address suite unit floor level gate hangar pier wharf " +
     "job jobs shift crew worker workers dishwashers dishies prep line cook server host hostess maid maids housekeeper housekeepers janitor janitors custodian custodians cleaner cleaners tenant tenants landlord landlady neighbor renter renters customer supervisor foreman receptionist accountant bookkeeper purchaser purchasing procurement purchases " +
     "email mail text texting whatsapp messenger message messages voicemail phone calling called calls reply respond response follow following followup talk talking chat meet meeting visit receipt receipts invoice statement balance account tax taxes gst exempt deposit payment payments paid pay card venmo paypal zelle " +
-    "tarnish tarnished teach yesterday washable shiny slick eco friendly ecofriendly biodegradable expiring loyalty fuzz unscented hazmat program web page sparkly coupon coupons link links website hii heyy hiii jaja engine rust pic picture pictures photo tuesday name names yo lol haha hehe hey boba checking opened opening hosting she he her his him sippy install mopping painted sign signs mechanic mechanics pastry pastries lasagna memorial cma jackson champion ads insinger noble meiko winterhalter okay door doors elevator approach spot spots spotting mark marks shine finish wax stripper trap tab tabs tablet tablets espresso hardness prep formulated printed automatic disinfecting temperature temp brush dropping droppings live eucalyptus gentle sensitive face shield shields spill mat mats compare pump pumps hobart fixes repair repairs service pine sol grey gray strip strips ring rings teststrips scales table washer carpet replacement " +
+    "tarnish tarnished teach yesterday washable shiny slick eco friendly ecofriendly biodegradable expiring loyalty fuzz unscented hazmat program web page sparkly coupon coupons link links website hii heyy hiii jaja engine rust pic picture pictures photo tuesday name names yo lol haha hehe hey boba checking opened opening hosting she he her his him sippy install mopping painted sign signs mechanic mechanics pastry pastries lasagna memorial cma jackson champion ads insinger noble meiko winterhalter okay door doors motor motors elevator approach spot spots spotting mark marks shine finish wax stripper trap tab tabs tablet tablets espresso hardness prep formulated printed automatic disinfecting temperature temp brush dropping droppings live eucalyptus gentle sensitive face shield shields spill mat mats compare pump pumps hobart fixes repair repairs service pine sol grey gray strip strips ring rings teststrips scales table washer carpet replacement " +
     "spotty streaky cloudy greasy grimy sticky slippery dirty dusty stinky smelly rusty moldy mildew mold soap scum scuff scuffs mark limescale calcium buildup build fingerprint fingerprints handprint handprints crumbs residue film algae slime gunk " +
     "demo demos trial training inspector permit license apartment apartments condo condos building buildings garage patio hallway hall stairs elevator lanai gazebo barracks dorm dorms airport plane bus buses van vans car cars golf course villa villas airbnb rental rentals nursing nurse dental dentist gas station factory plant site jobsite yard garden outdoor outdoors indoor indoors " +
     "basket baskets blender blenders mixer mixers grill grills griddle griddles hotplate wok woks pan pans pot pots skillet sheetpan sheetpans keg kegs tap taps faucet faucets pipe pipes toilet toilets urinal urinals tub tubs shower showers mirror mirrors window windows wall walls ceiling floor floors counter counters countertop countertops shelf shelves cabinet cabinets drawer drawers chair chairs seat seats booth booths highchair highchairs menu tabletop tabletops steamer kettle carafe carafes mug mugs pitcher pitchers wineglass wineglasses stemware goblet goblets tumbler tumblers chopsticks ware dishware glassware cookware bakeware smallwares slicer slicers scoop scoops tong tongs ladle rack racks conveyor undercounter hood door single tank flight pass thru passthrough " +
@@ -379,6 +379,7 @@ const OURS = new Set([
 const TOGETHER_FINE = new RegExp(
   [
     String.raw`(?:what|which) (?:\w+ ){1,3}goes in(?:to)?`,
+    String.raw`burn(?:t|ed|ing|s)?(?: on| off| up)?(?: to| the| our| my)? ${BURNED_ON}|burn(?:t|ed) on|burning smells?|smell(?:s|ing)? (?:like )?(?:something )?burn(?:ing|t)|what takes (?:it|them|that|this) off|(?:at|on|in) the bottom`,
     String.raw`burn(?:s|ing)? (?:through|off)|hot water burn|eye level|acid(?:ic)? (?=cleaner|descaler|delimer|limeaway|lime|based)|(?:ant|roach|cockroach|fly|rat|pest|bug|insect|germ|weed|termite) killers?`,
     String.raw`(?:do you|do u|you|got|have|need|want|is there) (?:have |got |sell |carry )?anything (?:for|to|that)`,
     String.raw`behind (?:the |our |a )?(?:bar|counter|walk ?in|fryer|dry|sink|machine|line|stove)`,
@@ -609,18 +610,81 @@ export function find(query: string): Found | null {
   const unsure = (rows.length > 0 || strips) && !unread ? doubts(asks ? wish.replace(/\bgiv(?:e|es|ing) off\b/gi, " ") : wish, need.includes("repair")).filter((w) => !asks || !sounds(plain(w))) : [];
   also = [...new Set([...also.map(goods), ...(unread ? [] : unproven)])].filter(Boolean);
   // The last look at everything, just before it's drawn: nothing they said no to is on a row, in a pack or beside one.
-  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => handsOnly(leftOf(p, refused, without, only), outs));
+  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => partsOnly(leftOf(p, refused, without, only), outs, asked));
+  // "Liquid detergent, no solid": SMARTPOWER is both, so what is only liquid comes first.
+  if (outs.some((o) => /^(?:solid|liquid)$/.test(o))) rows.sort((a, b) => Number(a.id === "smartpower") - Number(b.id === "smartpower"));
   rows = kept(rows);
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
   return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
 }
 
-/** "Hand soap, no sanitizer": the row has three things on it, and only says the ones they'd take. */
-function handsOnly(p: Product, outs: string[]): Product {
-  if (p.id !== "hand-care" || outs.length === 0) return p;
-  const left = [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\bsanitizer\b/], ["touch-free dispensers", /\bdispens/]].flatMap(([says, out]) => (outs.some((o) => (out as RegExp).test(o)) ? [] : [says as string]));
-  const what = left.join(" and ");
-  return left.length === 3 || left.length === 0 ? p : { ...p, what: `${what[0]!.toUpperCase()}${what.slice(1)}.` };
+const listed = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
+const start = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
+/** "Hand soap, no sanitizer": what a row with several things on it says when some of them were ruled out. */
+const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (left: string[]) => Partial<Product> }> = {
+  "hand-care": {
+    parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\bsanitizer\b/], ["touch-free dispensers", /\bdispens/]],
+    say: (left) => ({ what: `${start(listed(left))}.` }),
+  },
+  smartpower: {
+    parts: [["detergents", /\b(?:detergent|soap)\b/], ["presoaks", /\bpresoak\b/], ["rinse additives", /\brinse (?:additive|aid|agent)\b/], ["solid sanitizers", /\bsanitizer\b/]],
+    say: (left) => ({ what: `Dishwashing program: ${listed(left)}.` }),
+  },
+  "hand-dishwashing": {
+    parts: [["detergents", /\b(?:detergent|soap|liquid)\b/], ["presoaks", /\bpresoak\b/], ["delimers", /\b(?:lime|delimer|scale|descaler)\b/]],
+    say: (left) => ({ what: `${start(listed(left))} for hand dishwashing.`, names: [] }),
+  },
+  "floor-care": { parts: [["cleaners", /\b(?:cleaner|soap)\b/], ["tools", /\b(?:tool|mop)\b/]], say: (left) => ({ what: `${start(listed(left))} for commercial floors.` }) },
+  restrooms: { parts: [["cleaners", /\bcleaner\b/], ["supplies", /\bsuppl/]], say: (left) => ({ what: `${start(listed(left))} for commercial restrooms.` }) },
+  aquanomic: { parts: [["solid", /\bsolid\b/], ["liquid", /\bliquid\b/]], say: ([left]) => ({ what: `Commercial laundry program, ${left}.` }) },
+  "bar-mat": {
+    parts: [["mats", /\bmat(?:ting)?$/], ["strips", /\bstrip$/]],
+    say: ([left]) =>
+      left === "mats"
+        ? { name: "Interlocking Bar Mat", be: "Is the", what: "For larger areas like beverage and wait stations, safe in the dish machine." }
+        : { name: "Interlocking Strips", be: "Are the", what: "For speed rails, under beer taps and in bar-top troughs." },
+  },
+  "dry-wipe": {
+    parts: [["wipes", /\b(?:wipe|roll|refill)$/], ["canisters", /\bcanister$/]],
+    say: ([left]) =>
+      left === "wipes"
+        ? { what: "Rolls of dry wipes, to use with your own cleaner, sanitizer or disinfectant." }
+        : { name: "Reusable canisters", be: "Are the", what: "To use with your own cleaner, sanitizer or disinfectant." },
+  },
+  dishmachines: {
+    parts: [["low-temp", /\blow temp\b/], ["high-temp", /\bhigh temp\b/], ["single-rack", /^(?:single )?rack\b/], ["double-rack", /^(?:double )?rack\b/], ["conveyor", /\bconveyor\b/], ["undercounter", /\bundercounter\b/]],
+    say: (left) => {
+      const temps = left.filter((says) => says.endsWith("temp"));
+      const types = left.filter((says) => !says.endsWith("temp"));
+      return { what: `${start(listed(temps.length > 0 ? temps : types))}${temps.length > 0 && types.length > 0 ? `, in ${listed(types)} types` : ""}. Ask Harmon which models are on Guam.`, models: [] };
+    },
+  },
+  "pest-elimination": {
+    parts: [["cockroaches", /\b(?:cock)?roach\b|\bipis\b/], ["rodents", /\b(?:rat|mouse|mice|rodent|daga)\b/], ["large and small flies", /fly\b|\blangaw\b/], ["bed bugs", /\bbed bug\b|\bsurot\b/], ["ants", /\bant\b|\blanggam\b/], ["termites", /\btermite\b|\banay\b/]],
+    say: (left) => ({ what: `Food Protect, Hotel Protect and Ecolab Pest Intelligence, for ${listed(left)}. Ask whether they run on Guam.` }),
+  },
+};
+const NOT_PAID = /\b(?:no|not|without|don['’]?t (?:need|want)|do not (?:need|want)|skip)\s+(?:(?:to|a|an|any|the|staff)\s+)*(leas|rent|training)/gi;
+function partsOnly(row: Product, outs: string[], asked: string): Product {
+  const p = lessOf(row, outs);
+  if (p.id !== "dishmachines") return p;
+  const no = [...asked.matchAll(NOT_PAID)].map((m) => m[1]!.toLowerCase());
+  const [lease, training] = [!no.some((n) => n !== "training"), !no.includes("training")];
+  const about = lease ? "leasing" : "staff training";
+  return lease && training ? p : { ...p, what: p.what!.replace(" Ask Harmon about leasing and staff training on Guam.", lease || training ? ` Ask Harmon about ${about} on Guam.` : "") };
+}
+function lessOf(p: Product, outs: string[]): Product {
+  const no = (words: RegExp) => outs.some((o) => words.test(o));
+  if (no(/\bsanitizer$/) && p.id === "blue-towel") return { ...p, what: p.what!.replace(" and works well with sanitizer", "").replace("use, rinses", "use and rinses") };
+  if (no(/\bsanitizer$/) && p.id === "dry-wipe") return lessOf({ ...p, what: p.what!.replace("cleaner, sanitizer or", "cleaner or") }, outs.filter((o) => !/\bsanitizer$/.test(o)));
+  if (no(/^solid$/) && p.id === "hand-dishwashing") return { ...p, what: "Detergents, presoaks and delimers: PanTastic, Lime-A-Way, Dip-It XP and Scout.", names: p.names!.filter((n) => !/^Solid/.test(n)) };
+  const row = IN_PARTS[p.id];
+  if (!row || outs.length === 0) return p;
+  // SMARTPOWER is solid and liquid, and nothing says which of its products are which.
+  const solid = outs.some((o) => /\bsolid$/.test(o));
+  if (p.id === "smartpower" && (solid || outs.some((o) => /\bliquid$/.test(o)))) return { ...p, what: `Dishwashing program with ${solid ? "liquid" : "solid"} products. Ask Harmon which ones.` };
+  const left = row.parts.flatMap(([says, out]) => (outs.some((o) => out.test(o)) ? [] : [says]));
+  return left.length === row.parts.length || left.length === 0 ? p : { ...p, ...row.say(left) };
 }
 
 /** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */

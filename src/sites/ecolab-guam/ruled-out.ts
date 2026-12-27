@@ -16,7 +16,7 @@ const NO = String.raw`(?<!\b(?:we|i|have|has|got|is|are|theres|there's|there)\s)
 const THE = String.raw`(?:(?:the|any|a|an|our|your|in|from)\s+){0,2}`;
 const JOINED = new RegExp(String.raw`^\s*(?:,?\s*n?or\b|and\b|&|\/)\s*(?:no\s+)?${THE}`, "i");
 /** "No A, B or C": the comma is inside the no. */
-const LISTED = new RegExp(String.raw`^\s*,\s*(?=[^.;?!\n]*?\s*n?or\s)(?:no\s+)?${THE}`, "i");
+const LISTED = new RegExp(String.raw`^\s*,\s*(?=[^.;?!\n]*?\bn?or\s)(?:no\s+)?${THE}`, "i");
 /** "No A, B and C" could be a no to all three, or an order for the last two. */
 const COULD_BE = /^\s*,(?![^.;?!\n]*\d)[^,.;?!\n]+?(?:,[^,.;?!\n]+?)*\s(?:and|&)\s/i;
 const SIZED = String.raw`(?:\d+\s*(?:x|×|by|-)\s*)?\d+(?:\.\d+)?\s*-?\s*(?:g|gal|gals|gallons?|oz|ounces?|l|liters?)\b(?:\s+(?:ones?|sizes?|packs?|pails?|bottles?|jugs?|drums?|buckets?))?`;
@@ -107,13 +107,39 @@ for (const words of ["bleach", "chlorine", "chlorine sanitizer", "chlorinated", 
 for (const words of ["dispenser", "automatic dispenser", "dispensing system"]) rule(words, "ultra-san");
 /** The test strips answer goes too. */
 for (const words of STRIPS.is) rule(words, "strips");
-/** Two things on one row, with a pack each: no to one of them leaves the other. */
-const HALVES: { id: string; words: RegExp; has: RegExp; code: string }[] = [
-  { id: "bar-mat", words: /^(?:(?:bar|bar mat|mat|speed rail) )?strips?$/, has: /\b(?:strips?|rails?|taps?|troughs?)\b/i, code: "92972074" },
+/** The parts of a row that covers more than one thing: no to one of them leaves the others, and its pack goes. */
+const PARTS: { id: string; words: RegExp; has: RegExp; code?: string }[] = [
+  { id: "bar-mat", words: /^(?:(?:bar|bar mat|mat|speed rail|interlocking) )?strips?$/, has: /\b(?:strips?|rails?|taps?|troughs?)\b/i, code: "92972074" },
   { id: "bar-mat", words: /\bmat(?:s|ting)?$/, has: /\bmats?\b/i, code: "92972082" },
-  { id: "dry-wipe", words: /\bcanisters?$/, has: /\b(?:wipes?|rolls?)\b/i, code: SHARED_CODE.code },
-  { id: "dry-wipe", words: /\b(?:wipes?|rolls?|refills?)$/, has: /\bcanisters?\b/i, code: "6102274" },
+  { id: "dry-wipe", words: /\bcanisters?$/, has: /\bcanisters?\b/i, code: SHARED_CODE.code },
+  { id: "dry-wipe", words: /\b(?:wipes?|rolls?|refills?)$/, has: /\b(?:wipes?|rolls?)\b/i, code: "6102274" },
+  { id: "smartpower", words: /^(?:dish machine )?(?:detergent|soap)$/, has: /\b(?:detergents?|soap)\b/i },
+  { id: "smartpower", words: /^presoak$/, has: /\bpre-?soak\w*/i },
+  { id: "smartpower", words: /^rinse (?:additive|aid|agent)$/, has: /\brinse[ -](?:additives?|aids?|agents?)\b/i },
+  { id: "smartpower", words: /^(?:solid |dish machine )?sanitizer$/, has: /\bsanitizers?\b/i },
+  { id: "hand-dishwashing", words: /^(?:detergent|(?:dish|dishwashing|hand dish|sink) (?:soap|detergent)|dish(?:washing)? liquid)$/, has: /\b(?:dish\w*|detergents?|soap)\b/i },
+  { id: "hand-dishwashing", words: /^presoak$/, has: /\bpre-?soak\w*/i },
+  { id: "hand-dishwashing", words: /^(?:delimer|descaler|lime(?: scale)?(?: remover)?|(?:lime )?scale remover)$/, has: /\b(?:de-?lim\w*|descal\w*|lime|scale)\b/i },
+  { id: "floor-care", words: /^(?:mop(?: head| bucket)?|floor(?: cleaning)? tool|tool)$/, has: /\b(?:mops?|tools?)\b/i },
+  { id: "floor-care", words: /^(?:(?:hard )?floor )?(?:cleaner|soap)$/, has: /\b(?:cleaners?|soap)\b/i },
+  { id: "restrooms", words: /^(?:restroom )?suppl(?:y|ies)$/, has: /\bsuppl\w+/i },
+  { id: "restrooms", words: /^(?:(?:restroom|bathroom|toilet(?: bowl)?) )?cleaner$/, has: /\bcleaners?\b/i },
+  { id: "dishmachines", words: /^high temp(?: machine| dish machine)?$/, has: /\b(?:low[ -]?temp\w*|machines?|dish ?washers?)\b/i },
+  { id: "dishmachines", words: /^low temp(?: machine| dish machine)?$/, has: /\b(?:high[ -]?temp\w*|machines?|dish ?washers?)\b/i },
+  { id: "dishmachines", words: /^(?:conveyor|undercounter|rack|(?:single|double) rack)(?: dish machine)?$/, has: /\b(?:conveyors?|under-?counters?|racks?|machines?|dish ?washers?)\b/i },
+  { id: "pest-elimination", words: /^(?:cockroach|roach|ipis)$/, has: /\b(?:cockroach\w*|roach\w*|ipis|pests?|bugs?|exterminat\w+)\b/i },
+  { id: "pest-elimination", words: /^(?:rat|mouse|mice|rodent|daga)$/, has: /\b(?:rats?|mouse|mice|rodents?|daga|pests?|exterminat\w+)\b/i },
+  { id: "pest-elimination", words: /^(?:(?:fruit|small|large) fly|fly|drainfly|langaw)$/, has: /\b(?:fly|flies|langaw|pests?|bugs?|exterminat\w+)\b/i },
+  { id: "pest-elimination", words: /^(?:ant|langgam)$/, has: /\b(?:ants?|langgam|pests?|bugs?|exterminat\w+)\b/i },
+  { id: "pest-elimination", words: /^(?:termite|anay)$/, has: /\b(?:termites?|anay|pests?|bugs?|exterminat\w+)\b/i },
+  { id: "pest-elimination", words: /^(?:bed bug|surot)$/, has: /\b(?:bed ?bugs?|surot|pests?|exterminat\w+)\b/i },
 ];
+/** What each of those packs is called when "only" leaves it out. */
+const OTHER_HALF: Record<string, string> = { "92972074": "strip", "92972082": "mat", [SHARED_CODE.code]: "canister", "6102274": "wipe" };
+/** What's only a part of some rows is all there is to these. */
+for (const id of ["solid-power-xl", "bar-glass", "aquanomic", "biocare"]) for (const words of ["detergent", "soap"]) rule(words, id);
+for (const id of ["orange-force", "stainless", "sink-surface"]) rule("cleaner", id);
+for (const words of ["presoak", "tool"]) rule(words);
 const ONLY_NEAR = /\b(?:only|just|strictly)\b/i;
 const CODE = String.raw`\d{4}-\d\d-\d\d|\d{7,8}`;
 const WISH = String.raw`(?:(?:want|need|take|send|in|the|a|an|your|our|code|number|#)\s+){0,3}`;
@@ -180,6 +206,15 @@ const NONE_OF = /(?<![\w&™®-])((?:[\w&™®-]+\s+){0,4}[\w&™®-]+)\s*(?:\s[
 const FREE_ITEM = /(^|[,;\n]\s*|\b(?:and|need|want|order|get|some)\s+)([a-z]+)[ -]free ((?:[a-z]+ ){0,3}?[a-z]{3,})(?=\s*(?:[,;\n]|\band\b))/gi;
 /** "Bleach + quat free": the one before the "and" is out as well. A count before it makes it an item. */
 const BOTH_FREE = /(^|[^\w]|\s)((?:(?!and\b|or\b|n\b)[a-z]+ (?:\d{2,3} )?){0,3}?(?!and\b|or\b|n\b)[a-z]+(?: \d{2,3})?)(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*((?:(?!and\b|or\b|n\b)[a-z]+ ){0,2}[a-z]+(?: \d{2,3})?)[ -]free\b/gi;
+/** The same with two names in full: "SMARTPOWER and ES-2000HT free". */
+const IN_FULL = [...PRODUCTS.flatMap((p) => [...(p.inAsk ? [] : [p.name.replace(/\(.*\)/, "")]), ...(p.names ?? []), ...(p.models ?? [])]), "Sink and Surface", "Oasis 146", "Aquanomic 2.0", "bleach", "chlorine", "quat", ...NOT_SAID]
+  .map((name) => name.replace(/[™®]/g, "").trim())
+  .sort((a, b) => b.length - a.length)
+  .map((name) => name.split(/[\s-]+/).map((w) => (w === "&" ? "(?:&|and)" : w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("[\\s-]*"))
+  .join("|");
+const TWO_NAMES = new RegExp(String.raw`(?<![\w-])(${IN_FULL})™?(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*(${IN_FULL})™?[ -]free\b`, "gi");
+/** A count before a name makes it an item. */
+const COUNTED = /\d\s*(?:cases?|cs|pails?|box(?:es)?|x)?\s*(?:of\s*)?$/i;
 /** "No more Ultra San. Please send Oasis 146." */
 const NO_MORE = new RegExp(String.raw`\bno more\s+(?:of\s+)?(?:the\s+|your\s+)?(${FEW})\s*[,;.!\n]\s*`, "gi");
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
@@ -238,6 +273,15 @@ function read(query: string, no: boolean): RuledOut {
     takeOut(same(corrected(words.slice(at).join(" "))));
     return `${words.slice(0, at).join(" ")} `;
   });
+  rest = rest.replace(TWO_NAMES, (all, first: string, second: string, at: number, whole: string) => {
+    if (COUNTED.test(whole.slice(0, at))) return all;
+    for (const said of [first, second]) {
+      const key = named(said, true);
+      if (key) takeOut(key);
+      else unread = true;
+    }
+    return " ";
+  });
   rest = rest.replace(BOTH_FREE, (all, before: string, first: string, second: string, at: number, whole: string) => {
     const one = named(first, true);
     const two = [second, second.split(" ").slice(-1)[0]!].map((said) => same(corrected(said))).find((key) => RULES.has(key));
@@ -273,14 +317,15 @@ function read(query: string, no: boolean): RuledOut {
     for (let n = 0; n < words.length; n += 1) {
       const key = same(corrected(words.slice(n).join(" ")));
       const found = RULES.get(key);
-      if (!found || [...found].some((id) => EQUIPMENT.has(id))) continue;
+      if (!found) continue;
+      if ([...found].some((id) => EQUIPMENT.has(id))) return all;
       takeOut(key);
       return `${words.slice(0, n).join(" ")} `;
     }
     return all;
   });
   // "Keep the bleach out", "chlorine-free".
-  for (const around of [/\b(?:remove|take|drop|delete|leave|cut|pull|strike)\s+(?:off\s+)?(?:the\s+|any\s+|all\s+)?([\w -]{3,40}?)\s+(?:off|from|out)(?:\s+of)?\s+(?:the|my|our|this|that)\s+(?:\w+\s+)?(?:order|list|cart|quote|invoice|delivery)\b/gi, /\b(?:keep|leave)\s+(?:the\s+|any\s+)?([\w -]{3,40}?)\s+out\b/gi, /(?<!\bis )\b(?!hands?\b|touch\b)([a-z]{3,}(?: \d{2,3})?)[ -]free\b/gi, /\b((?:ultra|solid|smart|orange|sink and|lime a|dip) ?[a-z]+(?: \d{2,3})?)[ -]free\b/gi]) {
+  for (const around of [/\b(?:remove|take|drop|delete|leave|cut|pull|strike)\s+(?:off\s+)?(?:the\s+|any\s+|all\s+)?([\w -]{3,40}?)\s+(?:off|from|out)(?:\s+of)?\s+(?:the|my|our|this|that)\s+(?:\w+\s+)?(?:order|list|cart|quote|invoice|delivery)\b/gi, /\b(?:keep|leave)\s+(?:the\s+|any\s+)?([\w -]{3,40}?)\s+out\b/gi, /(?<!\bis |\bhand )\b(?!hands?\b|touch\b)([a-z]{3,}(?: \d{2,3})?)[ -]free\b(?! (?:of|from)\b)/gi, /\b((?:ultra|solid|smart|orange|sink and|lime a|dip) ?[a-z]+(?: \d{2,3})?)[ -]free\b/gi]) {
     rest = rest.replace(around, (all, said: string) => {
       const found = RULES.get(same(corrected(said)));
       if (!found) return all;
@@ -336,12 +381,15 @@ function read(query: string, no: boolean): RuledOut {
     rest = `${rest.slice(0, m.index)} ${left}`;
     start.lastIndex = m.index;
   }
-  for (const { id, words, code } of HALVES) {
-    if (!outs.some((o) => words.test(o))) continue;
-    // "Bar mats, no strips" keeps the mats.
-    if (ids.has(id) && !HALVES.some((h) => h.id === id && h.code !== code && h.has.test(rest) && !outs.some((o) => h.words.test(o)))) continue;
+  for (const id of new Set(PARTS.map((part) => part.id))) {
+    const parts = PARTS.filter((part) => part.id === id);
+    const gone = parts.filter(({ words }) => outs.some((o) => words.test(o)));
+    if (gone.length === 0) continue;
+    // "Bar mats, no strips" keeps the mats. "No strips, no SMARTPOWER" keeps none of it.
+    const whole = outs.some((o) => RULES.get(o)?.has(id) && !gone.some(({ words }) => words.test(o)));
+    if (ids.has(id) && (whole || !parts.some((part) => !gone.includes(part) && part.has.test(rest)))) continue;
     ids.delete(id);
-    packs.add(code);
+    for (const { code } of gone) if (code) packs.add(code);
   }
   // "Only 6117781", "bar mat strips only", "one gallon only": the rest of what's on that row can't be tapped.
   rest = rest.replace(ONLY_CODE, (all, a?: string, b?: string) => {
@@ -353,14 +401,19 @@ function read(query: string, no: boolean): RuledOut {
   rest = rest.replace(ONLY_KIND, (all, a?: string, b?: string) => {
     const said = plain(a ?? b!);
     if (/\b(?:test|quat|chlorine|bleach|sanitizer) strips?$/.test(said)) return all;
-    const half = HALVES.find(({ words, id }) => said.split(" ").some((_, n, w) => words.test(w.slice(n).join(" "))) && (id !== "bar-mat" || /\b(?:bar|mats?|rails?)\b/i.test(rest)));
+    const half = PARTS.find(({ words, id, code }) => code && said.split(" ").some((_, n, w) => words.test(w.slice(n).join(" "))) && (id !== "bar-mat" || /\b(?:bar|mats?|rails?)\b/i.test(rest)));
     if (!half) return all;
-    for (const h of HALVES) if (h.id === half.id && h.code !== half.code) packs.add(h.code);
+    for (const h of PARTS) if (h.id === half.id && h.code && h.code !== half.code) {
+      packs.add(h.code);
+      outs.push(OTHER_HALF[h.code]!);
+    }
     return ` ${a ?? b} `;
   });
   rest = rest.replace(new RegExp(String.raw`\b(${NUMBERS.join("|")})(?=[\s-]*(?:gal|gals|gallons?|oz|ounces?|l|lit(?:er|re)s?)\b)`, "gi"), (n) => (ONLY_NEAR.test(rest) ? String(NUMBERS.indexOf(n.toLowerCase())) : n));
   for (const m of rest.matchAll(ONLY)) only.push(m[1] ?? m[2]!);
   if (only.length > 0) rest = rest.replace(ONLY, " ");
+  // SMARTPOWER's sanitizers are the solid ones.
+  if (outs.some((o) => /^solid(?: sanitizer)?$/.test(o)) && /\bsanitizers?\b/i.test(rest) && !/\b(?:detergents?|soap|smart ?power)\b/i.test(rest)) ids.add("smartpower");
   // "Hand soap, no dispenser."
   if (/\bdispens/.test(outs.join(" ")) && /\b(?:soap|sanitizer)\b/i.test(rest)) ids.delete("hand-care");
   // "Hand soap, not hand sanitizer": both are on the one row, and they want the row.

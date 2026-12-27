@@ -61,10 +61,15 @@ const FAULT = new RegExp(
   [
     String.raw`\b(?:wont|not|never|cannot|cant|doesnt|isnt|arent|didnt|wouldnt|no longer|stops|stopped|quit|keeps)\b(?! (?:on the|for|sure|in stock|listed|available|expensive|too|need|have|want|know|find|buy|get|rent|lease|afford|see))`,
     String.raw`\b(?:down|broke|dead|died|stuck|jam\w*|clog\w*|block(?:ed|age)|leak\w*|errors?|alarms?|beep\w*|faults?|flash\w*|blink\w*|tripp\w*|overflow\w*|flood\w*|f[ae]ll(?:en)? off|came off|snapped|cracked|smok(?:e|es|ing)|spark\w*|nois\w+|loud|rattl\w*|gaskets?|seals?|malfunction\w*|trouble|problems?|issues?|frozen?|acting up|low pressure|cold water(?! (?:glass|wash|laundry|detergent|soap|machine|dish))|shut(?:s|ting)? (?:off|down)|hoses?|thermostats?|only (?:gets|goes|reaches|heats)|(?:is |went |goes |are )?out$|temp\w* (?:is |too |is too |keeps )?(?:low|dropping|drops|dropped)|e ?\d{1,2}(?= |$)(?! ppm))\b`,
+    String.raw`\bburn(?:t|ing) (?:\w+ )?(?:smells?|odou?rs?)\b|\bsmell(?:s|ing|ed)? (?:like )?(?:its |it is |something )?burn(?:t|ing)?\b`,
     String.raw`\bno (?:hot )?(?:water|power|heat|pressure|steam|sanitizer|soap|suds|detergent|chemicals?)\b`,
     String.raw`\bcode [a-z]? ?\d+\b`,
   ].join("|"),
 );
+/** "Dish machine detergent, no sanitizer" is an order. */
+const GOODS = String.raw`dish machine (?:detergent|soap|chemicals?|sanitizer|presoak|rinse (?:aid|additive|agent))`;
+const LEFT_OUT = String.raw`(?:(?:and|but|with) )?no (?:sanitizer|soap|detergent|chemicals?)`;
+const AN_ORDER = new RegExp(`^(?:.* )?${GOODS} ${LEFT_OUT}$|^${LEFT_OUT} (?:.* )?${GOODS}$`);
 /** Said like this, something needs a visit, whatever it is. */
 const VISIT =
   /\b(?:broken(?! (?:glass|tile|plate))|broke down|repair\w*|fix(?:ed|es|ing)?|not working|isnt working|doesnt work|stopped working|(?:wont|not|stopped|isnt|doesnt|quit) (?:start|turn\w* on|drain|work|fill|heat|run|clos|open|dispens|pump|spray|wash|rins|com(?!\w* (?:off|out|clean))|mak|clean|dry)\w*|not hot|no (?:hot |more )?(?:water|heat|power|sanitizer|soap|chemical|detergent|suds|pressure) (?:is )?(?:coming|in the|at the|from)|out of order|malfunction\w*|leak\w*|error codes?|technicians?|(?:a|need|send|have|get|your) techs?|techs? (?:needed|asap|please)|maintenance|servicem[ae]n|servicing|service (?:calls?|visits?|techs?|technicians?|departments?|contracts?|my|our|the|on|for (?:my|our|the|a)))\b|\b(?:need|needs|request|requesting|schedule|book|for|call|get|due for|want) (?:a |some )?service\b|^services?$/;
@@ -73,7 +78,7 @@ const OTHER_SERVICE = /\b(?:food|bar|customer|room|table|self|lunch|dinner|cater
 function broken(text: string) {
   // "Hand soap that won't dry skin."
   const said = text.replace(OTHER_SERVICE, " ").replace(/\b(?:wont|doesnt|dont|not|isnt) dry(?:s|ing)? (?:out )?(?:\w+ ){0,2}?(?:skin|hands?)\b/g, " ");
-  return VISIT.test(said) || ((DISH_MACHINE.test(said) || EQUIPMENT.test(said)) && FAULT.test(said));
+  return VISIT.test(said) || ((DISH_MACHINE.test(said) || EQUIPMENT.test(said)) && !AN_ORDER.test(said) && FAULT.test(said));
 }
 /** The row that has the thing that broke, when there is one. */
 export const brokenRow = (text: string) => (DISH_MACHINE.test(text) ? "dishmachines" : /\bwater filt|\bfiltration\b/.test(text) ? "filtration" : undefined);

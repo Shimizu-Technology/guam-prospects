@@ -286,6 +286,19 @@ test("before a number is chosen, the pad is off the scale", async () => {
   }
 });
 
+test("on the lowest number, the pad keeps clear of the paper's end", async () => {
+  for (const width of [320, 390, 768]) {
+    for (const id of Object.keys(TESTS)) {
+      const { page } = await open("chromium", width, id, { reducedMotion: "reduce" });
+      await page.locator(".eg-band").nth(5).click();
+      await page.waitForTimeout(100);
+      const [pad, paper] = await page.evaluate(() => [".eg-pad", ".eg-paper"].map((s) => document.querySelector(s).getBoundingClientRect().bottom));
+      assert.ok(paper - pad >= 4.5 && paper - pad <= 7, `${width}, ${id}: ${paper - pad}px`);
+      await page.close();
+    }
+  }
+});
+
 test("the keyboard reaches every number, the arrows go the way they look, and only Enter or Space chooses", async () => {
   for (const engine of ["chromium", "webkit"]) {
     for (const width of [390, 1280]) {
@@ -463,7 +476,8 @@ test("switching strips never moves the numbers", async () => {
   for (const engine of ["chromium", "webkit"]) {
     for (const width of [320, 360, 390, 600, 768, 960, 1024, 1280]) {
       const { page } = await open(engine, width, "chlorine", { height: SIZES[width] ?? 844 });
-      const at = async () => (await layout(page)).bands.map((b) => Math.round(b.top));
+      // The numbers, and everything under them: the notes, then the next part of the page.
+      const at = async () => [...(await layout(page)).bands.map((b) => Math.round(b.top)), ...(await page.evaluate(() => [...document.querySelectorAll(".eg-note:not([inert]) p, .eg-places")].map((el) => Math.round(el.getBoundingClientRect().top + window.scrollY))))];
       const was = await at();
       for (const n of [1, 0, 1]) {
         await page.locator(".eg-switch button").nth(n).click();

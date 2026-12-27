@@ -507,8 +507,9 @@
 }
 .eg-pad {
   position: absolute;
-  inset: calc((var(--p) + 0.04) * var(--one)) 7px auto;
-  height: calc(var(--row) * 0.92);
+  /* Inside the paper's own edge at either end. */
+  inset: calc(var(--p) * var(--one) + 5px) 7px auto;
+  height: calc(var(--row) - 10px);
   background:
     var(--speck),
     radial-gradient(120% 130% at 50% 46%, transparent 62%, rgb(20 10 40 / 0.2)),
@@ -640,7 +641,7 @@
 }
 /* What to do is strong. The limits under it are one smaller block. */
 .eg-below .eg-for,
-.eg-below + .eg-sr + .eg-note {
+.eg-below + .eg-sr + .eg-notes {
   color: var(--soft);
   font-size: 15.5px;
 }
@@ -660,6 +661,16 @@
   gap: 8px;
   padding: 10px var(--edge) 0;
   text-wrap: pretty;
+}
+.eg-notes {
+  display: grid;
+}
+.eg-notes > * {
+  grid-area: 1 / 1;
+  align-content: start;
+}
+.eg-notes > [inert] {
+  visibility: hidden;
 }
 .eg-note p + p {
   color: var(--soft);
@@ -2022,9 +2033,19 @@
   align-items: center;
   min-height: 48px;
   font-weight: 700;
+  white-space: nowrap;
+}
+.eg-never .eg-never-bar > a,
+.eg-never-bar button span {
   text-decoration: underline;
   text-underline-offset: 3px;
-  white-space: nowrap;
+}
+/* The line runs under all three words. */
+.eg-never-bar button span {
+  text-decoration-skip-ink: none;
+}
+.eg-never-bar button span + span {
+  display: none;
 }
 .eg-never-bar button {
   gap: 0.3em;
@@ -2085,6 +2106,9 @@
 @media (max-width: 359px) {
   .eg-never-bar button span {
     display: none;
+  }
+  .eg-never-bar button span + span {
+    display: inline;
   }
 }
 .eg-never[data-hurt] {

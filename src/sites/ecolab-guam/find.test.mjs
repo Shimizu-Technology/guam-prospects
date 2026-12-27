@@ -1235,7 +1235,7 @@ non-toxic sanitizer for kitchen | - | ultra-san, oasis-146, sink-surface
 Need sanitizer without harsh fumes for the third sink | - | oasis-146
 laundry without Aquanomic 2.0 | - | biocare, stainblaster
 dish detergent no solid | - | hand-dishwashing
-liquid detergent not solid | - | smartpower
+liquid detergent not solid | - | bar-glass, smartpower
 surface cleaner without orange | - | sink-surface
 bar items excluding bar mat | - | bar-glass, filtration
 cleaners -bleach | - | sink-surface, orange-force, stainless, dry-wipe, floor-care, restrooms
@@ -1491,7 +1491,7 @@ office huge gun similar death score forward stretch experience rose allow fear w
 total deal determine evening hoe rope cotton apple detail entire corn substance smell tool condition cow track arrive locate sir seat division effect underline view couple servings
 `.trim().split(/\s+/);
 /** The everyday words that do name something here. */
-const OURS = new Set("water hand open problem ship fly surface machine test blue job glass third cloth ice floor scale broken roll control clean insect position steel".split(" "));
+const OURS = new Set("water hand open problem ship fly surface machine test blue job glass third cloth ice floor scale broken roll control clean insect position steel wall".split(" "));
 
 test("an everyday word is never turned into a product, a brand or a page", () => {
   for (const w of COMMON) {
@@ -1967,4 +1967,103 @@ test("manners before or after never change what's found", () => {
   };
   const lines = ["need bleach and ammonia free glass cleaner", "bleach + quat free sanitizer", "Oasis 146 one gallon only", "bar mat strips only", "hand soap no sanitizer", "sanitizer, no bleach", "oasis 146 no 15 gal", "towels and mats, no strips", "sanitizer except ultra san and smartpower", "degreaser, not orange force", "No more Ultra San. Please send Oasis 146"];
   for (const line of lines) for (const polite of ["please", "thanks", "hi", "salamat", "thank you", "for now", "this time"]) for (const typed of [`${polite}, ${line}`, `${line} ${polite}`, `${line}, ${polite}`]) assert.deepEqual(seen(typed), seen(line), typed);
+});
+
+test("burned food isn't an accident, and a burned person always is", () => {
+  const soil = [
+    "need degreaser for burning grease off the grill",
+    "burned on food presoak",
+    "burning smell from dish machine motor",
+    "burnt on grease remover",
+    "something for burned on sugar in our pans",
+    "burned-on carbon on the flat top",
+    "degreaser for burnt oil in the fryer",
+    "burnt pans, what takes it off",
+    "burned grease on hood filters",
+    "the grill has burned on fat, orange force?",
+    "burnt rice at the bottom of the pot",
+    "pan soak for burned cheese",
+    "cleaner for burned on milk",
+    "burnt sauce on sheet pans",
+    "dish machine smells like burning",
+    "burning smell coming from the booster heater",
+    "burning off old grease in the oven",
+    "baked and burned on food on trays",
+    "our cook burned the pots again, need a soak",
+    "fryer with burned on batter, 2 cases orange force",
+  ];
+  for (const typed of soil) {
+    assert.equal(danger(typed), undefined, typed);
+    assert.ok(!couldBe(typed), typed);
+  }
+  for (const typed of ["need degreaser for burning grease off the grill", "burned on food presoak"]) assert.ok(honest(typed).rows.length > 0, typed);
+  for (const typed of ["burning smell from dish machine motor", "burning smell coming from the booster heater"]) assert.deepEqual(honest(typed).needs, ["repair"], typed);
+  const people = [
+    "burned my hand on the grill",
+    "degreaser burned my arm",
+    "its burning my eyes",
+    "burning oil splashed on my arm",
+    "grease burned his face",
+    "the oven cleaner is burning her skin",
+    "hot oil burned my fingers",
+    "burned on my wrist by the delimer",
+    "he burned his hand on a hot pan",
+    "bleach burning my nose",
+    "burnt my arm on the fryer",
+    "her hands are burning from the presoak",
+    "cook got burned by steam",
+    "chemical burned through my glove and my finger hurts",
+    "my skin burns after orange force",
+    "burned her leg with hot grease",
+    "grill cleaner burned my eyes",
+    "im burned",
+    "the fumes are burning our throats",
+  ];
+  for (const typed of people) assert.equal(danger(typed)?.need, "hurt", typed);
+  assert.ok(danger("sanitizer burns on my cuts") || couldBe("sanitizer burns on my cuts"));
+});
+
+test("a no to one part of a row leaves the rest of it, and nothing on the row says the part again", () => {
+  const row = (typed, id) => honest(typed).rows.find((p) => p.id === id);
+  for (const typed of ["bar mat without strips", "bar mat only, no strips", "just the bar mats", "bar mats, blue towels, no strips"]) {
+    assert.deepEqual(row(typed, "bar-mat").packs.map((k) => k.code), ["92972082"], typed);
+    assert.doesNotMatch(row(typed, "bar-mat").name + row(typed, "bar-mat").what, /strip/i, typed);
+  }
+  const liquid = honest("liquid detergent, no solid").rows;
+  assert.equal(liquid[0].id, "bar-glass");
+  // Each part that can be said by itself, with another part of the same row that's still wanted.
+  for (const [id, want, no, gone] of [
+    ["bar-mat", "bar strips", "mats", /\bmats?\b/i],
+    ["dry-wipe", "dry wipes", "canisters", /canister/i],
+    ["dry-wipe", "empty canisters", "wipes", /\b(?:rolls?|56)\b/i],
+    ["smartpower", "dish machine detergent", "solid", /solid/i],
+    ["smartpower", "dish machine detergent", "liquid", /liquid/i],
+    ["smartpower", "rinse aid", "detergent", /detergent/i],
+    ["smartpower", "dish machine detergent", "rinse aid", /rinse/i],
+    ["smartpower", "dish machine detergent", "sanitizer", /sanitizer/i],
+    ["hand-dishwashing", "dish soap", "presoak", /presoak/i],
+    ["hand-dishwashing", "dish soap", "lime remover", /lime/i],
+    ["hand-dishwashing", "lime remover", "detergent", /detergent/i],
+    ["hand-dishwashing", "detergent", "solid", /solid/i],
+    ["floor-care", "floor cleaner", "tools", /tool/i],
+    ["floor-care", "floor tools", "cleaner", /clean/i],
+    ["hand-care", "hand soap", "sanitizer", /sanitizer/i],
+    ["hand-care", "hand sanitizer", "soap", /soap/i],
+    ["hand-care", "hand soap", "dispenser", /dispenser/i],
+    ["aquanomic", "liquid laundry detergent", "solid", /solid/i],
+    ["aquanomic", "solid laundry detergent", "liquid", /liquid/i],
+    ["dishmachines", "dish machine", "high temp", /high/i],
+    ["dishmachines", "dish machine", "conveyor", /conveyor/i],
+    ["dishmachines", "dish machine", "lease", /leas/i],
+    ["pest-elimination", "pest control", "rodents", /rodent/i],
+    ["pest-elimination", "roaches", "ants", /\bants\b/i],
+    ["blue-towel", "towels", "sanitizer", /sanitizer/i],
+  ]) {
+    for (const typed of [`${want}, no ${no}`, `${want} without ${no}`, `no ${no}, ${want}`, `${want} but not ${no} please`]) {
+      const found = honest(typed);
+      const p = [...found.rows, ...found.maybe].find((x) => x.id === id);
+      if (typed.startsWith(`${want}, no`)) assert.ok(p, typed);
+      if (p) assert.doesNotMatch([p.name, p.what, ...(p.packs ?? []).map((k) => k.size)].join(" "), gone, typed);
+    }
+  }
 });

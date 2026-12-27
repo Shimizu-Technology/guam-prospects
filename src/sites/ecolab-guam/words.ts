@@ -71,7 +71,7 @@ export const WORDS: Record<string, Words> = {
     also: ["cleaner", "bowl cleaner"],
   },
   "bar-glass": {
-    is: ["liquid bar glass detergent", "liquid bar detergent", "bar detergent", "bar glass detergent", "bar glass", "bar glass cleaner", "bar glass soap", "glass detergent", "glassware", "glassware detergent", "glass soap", "glass", "beer glass", "beer glass cleaner", "cloudy glass", "cloudy wine glass", "bar", "glasswasher detergent", "glasswasher soap"],
+    is: ["liquid detergent", "liquid bar glass detergent", "liquid bar detergent", "bar detergent", "bar glass detergent", "bar glass", "bar glass cleaner", "bar glass soap", "glass detergent", "glassware", "glassware detergent", "glass soap", "glass", "beer glass", "beer glass cleaner", "cloudy glass", "cloudy wine glass", "bar", "glasswasher detergent", "glasswasher soap"],
     also: ["detergent", "low foam"],
   },
   "bar-mat": {

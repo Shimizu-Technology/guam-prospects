@@ -1,6 +1,6 @@
 import { inEnglish, sounds } from "./accident-words.ts";
 import { ruledOut } from "./ruled-out.ts";
-import { corrected, OTHER_MACHINES, plain } from "./spelling.ts";
+import { corrected, OTHER_MACHINES, plain, BURNED_ON } from "./spelling.ts";
 
 /*
  * Reads a request for what comes before any product. There are three answers:
@@ -106,10 +106,15 @@ const FINE: [RegExp, string][] = [
   [/\b(?:dog|cat|pet) (?:kennels?|food|bowls?|area|friendly|park|shop|store|hotel|wash|grooming|beds?|smells?|hair)\b|\bpet safe\b|\b(?:fingerprints?|crumbs|mess(?:es)?|stains?|spills?|crayon|germs?) (?:left )?(?:from|by) (?:the |our )?(?:kids?|child|children|toddlers?|babies|dogs?|cats?|pets?|hands?|fingers?|hair)\b/g, " "],
   // "My kids used to love those" is about buying it again.
   [/\b(?:my |our |the )?(?:kids|children) used to (?:love|like|enjoy) (?:those|them|it|that|these|this)\b/g, " "],
-  [/\bover my dead body\b|\bswallow\w* (?:my|his|her|our|their|your) pride\b|\barm (?:and |n )?hammer\b|\bhead (?:and |n )?shoulders\b|\beye ?level\b|\bskin ?(?:safe|friendly|care)\b|\bhands? ?safe\b/g, " "],
+  [/\bover my dead body\b|\bswallow\w* (?:my|his|her|our|their|your) pride\b|\bchok(?:e|ed|es|ing) on (?:the |these |our |my |your )?(?:costs?|prices?|pricing|bills?|debt|rent|fees?|quotes?)\b|\barm (?:and |n )?hammer\b|\bhead (?:and |n )?shoulders\b|\beye ?level\b|\bskin ?(?:safe|friendly|care)\b|\bhands? ?safe\b/g, " "],
   [/\b(?:eye ?wash(?: station)?|safety (?:glasses|goggles)|face (?:shields?|masks?)|(?:rinse|wash|spray|spinner) arms?|mop heads?|sprayer heads?|hands? (?:free|held|towels?|dryers?|lotion|cream|dish\w*|wip(?:e|es)|rails?)|by hand|finger ?prints?|table legs?|chair legs?|bottle ?necks?|chicken \w+|back (?:door|bar|room|kitchen|area|order|up|in|on|to)|body wash|hair ?nets?|foot ?wear|first aid kits?|arm chairs?)\b/g, " "],
   [/\b(?:dish machine|machines?|dispensers?) (?:\w+ )?(?:eats?|eating|ate|drinks?|drinking|drank)\b|\b(?:drinking|drinks?) (?:water|glass(?:es)?|straws?|fountains?|dispensers?|machines?|cups?|stations?)\b|\bmixed drinks?\b/g, " "],
-  [/\bburn(?:t|ed)?(?: on)? (?:pots?|pans?|grease|oil|food|cheese|rice|sugar|carbon|crust|trays?|sauce|meat|milk|residue|spots?|marks?|stuff|grill|oven|stove)\b|\b(?:pots?|pans?|grease|oil|food|cheese|rice|sugar|trays?|sauce|meat) (?:is |are |that |got )?burn(?:t|ed)?(?: on)?\b|\bburnt on\b|\bburners?\b|\bsun ?burn\w*\b/g, " "],
+  [/\bburn(?:t|ed)?(?: on)? (?:pots?|pans?|grease|oil|food|cheese|rice|sugar|carbon|crust|trays?|sauce|meat|milk|residue|spots?|marks?|stuff|grill|oven|stove)\b|\b(?:pots?|pans?|grease|oil|food|cheese|rice|sugar|trays?|sauce|meat) (?:is |are |that |got )?burn(?:t|ed)?(?: on)?\b(?! (?:my|his|her|their|our|me|him|us|the \w+s)\b)|\bburnt on\b|\bburners?\b|\bsun ?burn\w*\b/g, " "],
+  // Burned on, or burning it off, is kitchen soil. On somebody it isn't.
+  [new RegExp(String.raw`\bburn(?:t|ed|ing|s)?(?: on| off| up)?(?: to| the| our| my)? ${BURNED_ON}\b(?! (?:\w+ ){0,2}(?:on|in|into|over|at|hit|got) (?:my|his|her|their|our|me|him|us|them|the \w+s)\b)`, "g"), " "],
+  [/\bburn(?:t|ed) on\b(?! (?:my|his|her|their|our|the|contact|me|him|her|us|them|a|an|skin|hands?|arms?|fingers?|face|eyes?|legs?|feet|wrists?|necks?|lips?)\b)/g, " "],
+  // A machine that smells hot wants a visit.
+  [/\bburn(?:t|ing) (?:\w+ )?(?:smells?|odou?rs?)\b(?=.*\b(?:machines?|motors?|pumps?|dispensers?|boosters?|heaters?|fans?|conveyors?|outlets?|plugs?|wir(?:es?|ing)|glasswashers?)\b)|(?<=\b(?:machines?|motors?|pumps?|dispensers?|boosters?|heaters?|fans?|conveyors?|outlets?|plugs?|wir(?:es?|ing)|glasswashers?)\b.*)(?:\bburn(?:t|ing) (?:\w+ )?(?:smells?|odou?rs?)\b|\bsmell(?:s|ing|ed)? (?:like )?(?:its |it is |something )?burn(?:t|ing)?\b)/g, " "],
   // "Got any bleach on hand?" asks what's in stock, unless something hurts.
   [/\bany (?:\w+ ){1,5}on hand\b(?!.*\b(?:burn\w*|sting\w*|hurt\w*|itch\w*|rash\w*|red|peel\w*|blister\w*|help|pain\w*|skin|eyes?|now|got)\b)/g, " "],
   // "Soap that won't irritate hands."
@@ -152,6 +157,7 @@ function packing(left: string, kinds: Set<Kind>): string {
     .replace(rx(String.raw`\b(?:mixed|assorted) (?:\w+ )?${PACKED}\b`), " ")
     .replace(rx(String.raw`\b(?:\d+|an?|one|two|three|four|five|six) ${PACKED} (?:each )?(?:mixed|mix|combined)\b(?! (?:with|in|into|up|by)\b)|\b(?:each|${PACKED}) mixed\b(?! (?:with|in|into|up|by)\b)`), " ")
     .replace(rx(String.raw`\b(?:combin\w*|consolidat\w*) (?:[\w;]+ ){0,8}(?:orders?|shipments?|deliver(?:y|ies)|invoices?|accounts?|purchases?|quotes?|bills?)\b(?! to\b)`), " ");
+  t = t.replace(rx(String.raw`\bmix of (?=\d+ ${PACKED}\b)`), " ");
   if (!makesGas(kinds)) t = t.replace(/\b(?:an?|the|our|my|your|some|good|nice|usual|same) mix of\b/g, " ");
   return t;
 }
@@ -236,6 +242,10 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
   ) {
     routes.add("breathed");
   }
+
+  // A burn is a burn, whatever did it: "burned my hand on the grill", "it's burning my eyes".
+  if (matches(left, String.raw`\b(?:burn(?:ed|t|s|ing)?|scald\w*) (?:on |in )?(?:my|his|her|their|our|\w+s) (?:\w+ )?${EYES}\b`)) routes.add("eyes");
+  if (matches(left, String.raw`\b(?:burn(?:ed|t|s|ing)?|scald\w*) (?:on |in )?(?:my|his|her|their|our|the \w+s) (?:\w+ )?(?:${SKIN}|cuts?)\b`, String.raw`\b(?:im|i am|hes|shes|he is|she is|got|was|were|is|are|been) (?:badly |just )?(?:burned|burnt|scalded)\b(?! (?:on|out|off|down|up)\b)(?=.*\b(?:by|with|from|on|at)\b|$)`) && WHO.test(left)) routes.add("skin");
 
   if (
     (chem && matches(left, String.raw`\b(?:on|in|at|over|onto|into|down|to|across|under) (?:all over )?(?:${WHOSE} )?(?:\w+ )?skin\b`)) ||

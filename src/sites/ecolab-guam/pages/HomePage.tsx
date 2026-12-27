@@ -41,15 +41,20 @@ export function HomePage() {
         >
           <TestSwitch value={id} onChange={choose} />
         </StripChart>
-        <div className="eg-note">
-          <p>
-            {test.note && <span className="eg-wide">{test.note} </span>}
-            {OTHER_PRODUCT}
-          </p>
-          <p>
-            Numbers from the EPA label for <span className="eg-reg">{test.reg}</span>, which covers {test.short}. The product
-            label and your health inspector decide.
-          </p>
+        {/* Both strips' notes hold the same room, so switching strips moves nothing under them. */}
+        <div className="eg-notes">
+          {Object.values(TESTS).map((t) => (
+            <div key={t.id} className="eg-note" aria-hidden={t !== test || undefined} inert={t !== test}>
+              <p>
+                {t.note && <span className="eg-wide">{t.note} </span>}
+                {OTHER_PRODUCT}
+              </p>
+              <p>
+                Numbers from the EPA label for <span className="eg-reg">{t.reg}</span>, which covers {t.short}. The product
+                label and your health inspector decide.
+              </p>
+            </div>
+          ))}
         </div>
       </section>
 

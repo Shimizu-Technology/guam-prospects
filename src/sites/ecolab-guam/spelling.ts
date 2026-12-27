@@ -9,6 +9,8 @@ import { STRIPS, WORDS } from "./words.ts";
 
 /** Another maker's dish machine, unless they mean its mixer or slicer. We don't sell it: it only says what the soap is for. */
 export const OTHER_MACHINES = /\b(?:hobart|insinger|meiko|winterhalter|moyer diebel)\b(?! (?:mixers?|slicers?|ovens?|fryers?|grinders?|scales?|peelers?|saws?|steamers?|proofers?))(?: (?=dish|ware|glass))?(?: ?(?:dish|ware|glass) ?wash(?:er|ers|ing machines?)?(?! (?:soap|detergent))| (?:dish )?machines?)?/g;
+/** What a kitchen burns onto its pans, and what it burns it on. */
+export const BURNED_ON = String.raw`(?:(?:old|black|baked|hard|hardened|thick|stubborn|caked|heavy|bacon|cooking|frying|fry)(?: on)? )*(?:grease|food|oil|carbon|sugar|syrup|fat|crud|gunk|grime|residue|crust|crumbs|buildup|build up|stuff|spots?|marks?|stains?|sauce|cheese|eggs?|rice|meat|milk|butter|batter|flour|pans?|pots?|trays?|wok|woks|skillets?|sheet pans?|grills?|griddles?|fryers?|ovens?|stoves?|broilers?|hoods?|flat ?tops?|bottoms?)`;
 /** One spelling for each thing. Runs on the row's words and on what's typed, so both agree. */
 const SPELLINGS: [RegExp, string][] = [
   [/\b3rd\b/g, "third"],
@@ -61,6 +63,7 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bpots? ?(?:wash(?:ing|er)?|scrubbing)\b/g, "pot"],
   [/\blime ?scales?\b/g, "lime scale"],
   [/\bpre ?soaks?\b/g, "presoak"],
+  [/\bburn(?:ed|t) (?:on )?(?=(?:food|milk|rice|cheese|sugar|eggs?|sauce|syrup|batter)\b)(?!.*\b(?:presoak|soak)\b)/g, "presoak "],
   [/\bsmart ?power\b/g, "smartpower"],
   [/\bultra ?san\b/g, "ultrasan"],
   [/\bstain ?blasters?\b/g, "stainblaster"],

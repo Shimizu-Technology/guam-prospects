@@ -1,5 +1,9 @@
 import { EMERGENCY, FIRST_AID, LABEL_ROUTES } from "../data";
 
+const SWALLOWED = "Swallowed (Ultra San™, Oasis™ 146)";
+/** The same lines, for the pages that need to say them aloud. */
+export const FIRST_AID_LINES = Object.entries(FIRST_AID).map(([route, { from, short }]) => ({ from: route === "swallowed" ? SWALLOWED : from, says: short }));
+
 /**
  * The first aid printed on the sanitizers' own labels, a line for each way a chemical can reach someone, the
  * same on every page and on the wall. Fresh air isn't on those labels, so the CDC's line stands apart.

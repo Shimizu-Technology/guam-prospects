@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { FirstAid } from "../components/FirstAid";
+import { FIRST_AID_LINES, FirstAid } from "../components/FirstAid";
 import { PadArt } from "../components/PadArt";
 import { AVAILABILITY, BASE, BRANCH, EMERGENCY, FIRST_AID, NO_SPILL_LINE, NO_SWALLOW_LINE, PADS, PRODUCTS, ROUTES, SHARED_CODE, SPILL_LINE, twoPacks, type Product } from "../data";
 import type { Found } from "../find";
@@ -119,6 +119,25 @@ const ALL_LABELS = "Ultra San™, Oasis™ 146 and Sink & Surface";
 const COULD_BE = "Did someone swallow it, breathe it in or get it on them? Do this first.";
 const OTHER_LABELS = "These steps come from other Ecolab labels. Follow the label on your bottle.";
 
+/** What to do for somebody hurt: what the card shows, and what a screen reader hears. Both come from here. */
+function firstAid(routes: Route[], asked: string) {
+  // Only the labels that have steps for swallowing are quoted for it.
+  const named = labelled(asked);
+  const all = routes.length === 0;
+  const steps = (all ? ROUTES : routes).map((r) => {
+    const none = r === "swallowed" && named.length === 1 && named[0] === "sink-surface";
+    const { first, then } = none ? NO_SWALLOW_LINE : FIRST_AID[r];
+    return { from: FIRST_AID[r].from, says: all && !none ? FIRST_AID[r].short : first, then: all && !none && r !== "breathed" ? "" : then };
+  });
+  return {
+    all,
+    steps,
+    /** Something with a name of its own, and no first aid from its label here. */
+    other: named.length === 0 && ANOTHER.test(reading(asked)),
+  };
+}
+const MAY_BE = FIRST_AID_LINES.map(({ from, says }) => `${from}: ${says}`).join(" ");
+
 /**
  * Above the results whatever is typed, because no search can spot every dangerous question: a short bar, with
  * the steps a tap away. When it could be an accident, the steps are open and the results are under them. When
@@ -128,26 +147,21 @@ const OTHER_LABELS = "These steps come from other Ecolab labels. Follow the labe
 function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: boolean; asked?: string }) {
   const ask = useAsk();
   const [open, setOpen] = useState(could);
-  // Only the labels that have steps for swallowing are quoted for it.
-  const named = labelled(asked);
-  const aid = (r: Route) => (r === "swallowed" && named.length === 1 && named[0] === "sink-surface" ? NO_SWALLOW_LINE : FIRST_AID[r]);
   if (hurt) {
-    const all = hurt.length === 0;
-    // Something with a name of its own, and no first aid from its label here.
-    const other = named.length === 0 && ANOTHER.test(reading(asked));
+    const { all, steps, other } = firstAid(hurt, asked);
     return (
       <section className="eg-never" data-hurt="" aria-label="First aid">
         <dl className="eg-aid" data-all={all ? "" : undefined}>
-          {(all ? ROUTES : hurt).map((r) => (
-            <div key={r}>
-              <dt>{FIRST_AID[r].from}</dt>
-              <dd>{all ? FIRST_AID[r].short : aid(r).first}</dd>
+          {steps.map(({ from, says }) => (
+            <div key={from}>
+              <dt>{from}</dt>
+              <dd>{says}</dd>
             </div>
           ))}
         </dl>
         <CallForHelp first="911" />
         {other && <p className="eg-aid-from">{OTHER_LABELS}</p>}
-        {(all ? (["breathed"] as const) : hurt).map((r) => aid(r).then && <p key={r}>{aid(r).then}</p>)}
+        {steps.map(({ from, then }) => then && <p key={from}>{then}</p>)}
         <p>
           The labels say to call a poison control center or doctor for treatment advice. {EMERGENCY.line} is their emergency
           medical information line. Have the container or label with you.
@@ -171,7 +185,8 @@ function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: bo
         <a href="tel:911">Call 911</a>
         <a href={EMERGENCY.href}>{EMERGENCY.line}</a>
         <button type="button" aria-expanded={open} aria-controls="eg-steps" onClick={() => setOpen(!open)}>
-          First aid<span> steps</span>
+          <span>First aid steps</span>
+          <span>First aid</span>
         </button>
       </div>
       <div id="eg-steps" className="eg-never-steps">
@@ -289,7 +304,10 @@ const UNSURE = "We may have read that wrong, so we haven’t guessed.";
 export function ProductsPage() {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(() => params.get("q") ?? "");
+  const location = useLocation();
+  const [query, setQuery] = useState(() => (location.state as { typed?: string } | null)?.typed ?? params.get("q") ?? "");
+  /** What was there at the last pause in the typing. */
+  const [rested, setRested] = useState(query);
   const results = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   /** What was typed, letter for letter, spaces and line breaks included. */
@@ -322,7 +340,7 @@ export function ProductsPage() {
   const waiting = !!typed && !search;
   const hurt = first?.need === "hurt";
   const sounds = useMemo(() => !!typed && couldBe(query.trim().replace(/[^\S\n]+/g, " ")), [query, typed]);
-  const steps = first?.routes.length ? first.routes : ROUTES;
+  const aid = hurt ? firstAid(first.routes, typed) : undefined;
   /** They asked to see what an unsure search matched. The next search closes it. */
   const [shown, setShown] = useState(false);
   const unsure = !!found?.unsure.length;
@@ -334,7 +352,7 @@ export function ProductsPage() {
   const strips = shown ? !!found?.maybeStrips : !held && !!found?.strips;
   // Something happened, and there's nothing here to show for it. Asked once they've stopped typing.
   const lost = !!found && !found.all && !maybe && !found.strips && found.rows.length === 0 && found.needs.length === 0;
-  const could = sounds || (lost && (params.get("q") ?? "") === typed && couldBeAnything(query));
+  const could = sounds || (lost && rested === typed && couldBeAnything(query));
   const heard = useRef<HTMLHeadingElement>(null);
   // The button they tapped is gone, so a keyboard or a screen reader goes on from the heading.
   useEffect(() => {
@@ -351,11 +369,27 @@ export function ProductsPage() {
   const unsaved = useRef<string | null>(null);
   function save() {
     window.clearTimeout(later.current);
-    if (unsaved.current === null) return;
-    setParams(unsaved.current ? { q: unsaved.current } : {}, { replace: true });
+    const words = unsaved.current;
+    if (words === null) return;
     unsaved.current = null;
+    setRested(words);
+    // Nobody's accident goes in the address, where it could be copied or read over a shoulder. Back still has the words.
+    const theirs = !!words && (!!danger(words) || couldBe(words) || couldBeAnything(words));
+    setParams(words && !theirs ? { q: words } : {}, { replace: true, state: theirs ? { typed: words } : null });
   }
-  useEffect(() => () => window.clearTimeout(later.current), []);
+  /** A link anywhere on the page keeps what was typed for Back, however soon it's tapped. */
+  const keep = useRef(save);
+  useEffect(() => {
+    keep.current = save;
+  });
+  useEffect(() => {
+    const now = () => keep.current();
+    window.addEventListener("click", now, true);
+    return () => {
+      window.removeEventListener("click", now, true);
+      window.clearTimeout(later.current);
+    };
+  }, []);
 
   /** Puts the results right under the search, which stays at the top of the screen. */
   function toResults() {
@@ -395,7 +429,7 @@ export function ProductsPage() {
   );
 
   return (
-    <div className="eg-products" onClickCapture={save}>
+    <div className="eg-products">
       <div className="eg-products-head">
         <h1>Products</h1>
         <div>
@@ -449,8 +483,8 @@ export function ProductsPage() {
         )}
       </div>
       <p className="eg-sr" role="status">
-        {hurt && `${steps.map((r) => `${FIRST_AID[r].from}: ${FIRST_AID[r].short}`).join(" ")} Call 911 or ${EMERGENCY.line}.`}
-        {could && !hurt && `${COULD_BE} ${ROUTES.map((r) => `${FIRST_AID[r].from}: ${FIRST_AID[r].short}`).join(" ")} `}
+        {aid && [...aid.steps.map(({ from, says }) => `${from}: ${says}`), `Call 911. Call ${EMERGENCY.line}.`, aid.other && OTHER_LABELS, ...aid.steps.map(({ then }) => then)].filter(Boolean).join(" ")}
+        {could && !hurt && `${COULD_BE} ${MAY_BE} `}
         {waiting && !hurt && [first && first.need !== "hurt" && SAYS[first.need].title, failed && "The search didn’t load. You can still ask."].filter(Boolean).join(" ")}
         {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), held ? UNSURE : shown ? CLOSEST : heading(found)].filter(Boolean).join(" ")}
       </p>

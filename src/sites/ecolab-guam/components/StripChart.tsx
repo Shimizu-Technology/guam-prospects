@@ -300,6 +300,15 @@ export function StripChart({ test, intro, children }: { test: StripTest; intro: 
               <Answer test={test} reading={r} />
             </div>
           ))}
+          {/* The other strip's answers hold their room, so switching strips moves nothing under them. */}
+          {Object.values(TESTS)
+            .filter((t) => t.id !== test.id)
+            .flatMap((t) => [<Waiting key="wait" test={t} asked={0} note />, ...t.readings.map((r, i) => <Answer key={i} test={t} reading={r} />)])
+            .map((held, i) => (
+              <div key={`other ${i}`} className="eg-answer" aria-hidden="true" inert>
+                {held}
+              </div>
+            ))}
         </div>
       )}
       <p className="eg-sr" role="status" aria-atomic="true">
