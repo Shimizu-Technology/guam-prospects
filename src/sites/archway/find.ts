@@ -752,7 +752,14 @@ function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { 
   const originals = ORIGINALS.exec(text)?.[0];
   if (originals) return found({ label: "the original syrups", trait: true, is: (p) => p.group === "Original Syrups" }, originals.split(" ").length);
   const size = allergic ? undefined : sizeAt(typed);
-  if (size) return { ...size, is: (p) => tokens(p).pack.includes(size.size) || tokens(p).name.includes(size.size) };
+  if (size) {
+    const inSize = (p: Product) => tokens(p).pack.includes(size.size) || tokens(p).name.includes(size.size);
+    // "No 5 lb colombian" is that one, in that size. "No 24 oz taro" is no taro: it doesn't come in one.
+    const it = size.long < typed.length && !/^(?:or|and|nor|but)$/i.test(typed[size.long]!) ? refusal(typed.slice(size.long).filter((w, i) => i > 0 || !/^of$/i.test(w)), raw, allergic) : undefined;
+    if (!it || it.size) return { ...size, is: inSize };
+    const both = PRODUCTS.some((p) => inSize(p) && it.is(p));
+    return { label: `${size.label.replace(/^the | size$/g, "")} ${it.label}`, trait: true, long: size.long + it.long + (/^of$/i.test(typed[size.long]!) ? 1 : 0), is: (p) => (both ? inSize(p) && it.is(p) : tokens(p).own.some((w) => tidy(it.label).includes(w)) && it.is(p)) };
+  }
   const [word = ""] = read(typed[0] ?? "").all;
   if (word === "caffeinefree") return found({ label: "decaf", trait: true, is: (p) => hit(tokens(p).own, "decaf", true) || DIET.caffeinefree!.includes(p.id) }, 1);
   if (SHORT.has(word)) {
@@ -1396,6 +1403,7 @@ const shorter = (text: string) =>
     .replace(/\b(?:(?:we['’]?re|we are|i['’]?m|i am) )?(?:switching|moving|changing|coming)(?: over| away)? from ([^,.;!?\n]{3,40})[,.;!?]\s*/gi, (all, from: string) => (tidy(from).some((w) => RIVALS.has(w)) ? " " : all))
     .replace(/^(?:(?:do you |u |you )?(?:got|have|get) )?any (?:new |other |good |fun )?flavou?rs?(?: for [\p{L} ]{3,15})?\?+\s*(?:(?:we['’]?re |i['’]?m )?thinking )?/iu, (all, at: number, whole: string) => (isOurs(whole.slice(at + all.length)) ? "" : all))
     .replace(/\b(1\.1|2\.2|3\.5)\b(?! ?(?:-|–|to\b|lbs?\b|pounds?|kgs?\b|oz|ounces?|gal|g\b|grams?|ml|%|x\b))/gi, "$1 lb")
+    .replace(/\b(?:sin|no|walang) (?:az[uú]car|asukal)\b/giu, "sugar free")
     .replace(/\bpuremade zero\b(?![- ]?sugar)/gi, "puremade zero sugar")
     .replace(COMPARED, (all, one: string, other: string) => (isOurs(one) && isOurs(other) ? `${one}, ${other}` : all))
     .replace(POWDER_OR, (all, of: string, one: string, other: string) => (isOurs(of) ? `${of} ${one}, ${of} ${other}` : all));
