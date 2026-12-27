@@ -7,6 +7,9 @@ import { COKE_LINES } from "../data";
 import { SLUG } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 
+/** Turned so its widest part is low, behind the smallest bottle. */
+const UNDER_WATER = [-0.9165, 0.5989, -0.4767, -0.9345, 120.0388, 71.8411];
+
 /** The names buyers ask for first. The rest are one tap away. */
 const TOP = ["Coca-Cola Classic", "Diet Coke", "Coke Zero Sugar", "Sprite", "Fanta Orange", "Barq’s Root Beer", "Powerade Mountain Blast", "Dasani"];
 const FORMS: Record<string, string> = { Cans: "cans", Bottles: "bottles", packaged: "packaged" };
@@ -59,7 +62,7 @@ export function Halves({ pictures }: { pictures: boolean }) {
           )}
         </OwnLine>
         <OwnLine className="own-water" to="water" title="Water" text="Quench purified water, from a 350&nbsp;mL bottle to a 6&nbsp;L jug." link="See water">
-          <Spot shape="cheek" />
+          <Spot shape="cheek" m={UNDER_WATER} />
           {pictures && (
             <>
               <Cutout name="quench-6l" tint="#a9d0ec" alt="Quench 6 liter jug" />

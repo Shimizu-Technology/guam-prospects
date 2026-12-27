@@ -1015,10 +1015,15 @@ function sameKind(typed: string): string {
     return at >= 0 && words.slice(at).join(" ").includes(plain(kind));
   };
   if (!clauses.some(said)) return typed;
+  // Rocky Road is no Fanta.
+  const made = (flavor: string) => {
+    const a = read(phrases(plain(`${flavor} ${kind}`)));
+    return LIST.some((e) => a.names.every((w) => e.words.has(w)) && a.cats.every((c) => inCat(e, c)));
+  };
   return clauses.map((clause) => {
     if (no(clause)) return clause;
     const a = read(phrases(plain(clause.replace(FLAVORS, " "))));
-    return a.names.length + a.cats.length + a.forms.length > 0 ? clause : clause.replace(FLAVORS, `$& ${kind}`);
+    return a.names.length + a.cats.length + a.forms.length > 0 ? clause : clause.replace(FLAVORS, (flavor) => (made(flavor) ? `${flavor} ${kind}` : flavor));
   }).join("");
 }
 /** "Coke and diet", "2 coke 2 diet" and "one coke, one diet" are Coca-Cola Classic and Diet Coke. */
@@ -1174,7 +1179,7 @@ export const CAFFEINE_SAY = "This one says Caffeine Free in the name.";
 /** "Coke cans and tea, no caffeine" is about all of it. "2 Sprite and 3 caffeine free Diet Coke" is about one, and is read as a name. */
 function noCaffeine(typed: string): Found | undefined {
   if (!typed.match(CAFFEINE)) return undefined;
-  const thing = (text: string) => !nothing(read(correct(phrases(plain(text)))));
+  const thing = (text: string) => !nothing(read(correct(phrases(plain(text.replace(/\b(?:sugar|calories?)\b/gi, " "))))));
   const bare = typed.split(/[,;:.\n()]|\s[-–—]\s|\b(?:but|and|or)\b/).some((part) => part.match(CAFFEINE) && !thing(part.replace(CAFFEINE, " ")));
   const ends = typed.replace(/(?:[\s,.!]|\b(?:please|pls|thanks|thank you|at all|in (?:it|them|any|either)|for (?:me|us|any|either|both|all)(?: of them)?))+$/i, "");
   const last = [...ends.matchAll(CAFFEINE)].at(-1);

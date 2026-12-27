@@ -27,6 +27,29 @@ const SHARED = [
 ];
 const BOTH = [["Coke", "Sprite", "coke-", "sprite-"], ["Sprite", "Coke", "sprite-", "coke-"], ["Coke", "Fanta Orange", "coke-", "fanta-orange"], ["Fanta Strawberry", "Sprite", "fanta-strawberry", "sprite-"]];
 
+/** A caffeine rule covers the whole order. Only what prints Caffeine Free may show. */
+const CAFFEINE = [
+  "X, no caffeine", "X no caffeine", "X, without caffeine", "X, caffeine free", "X - no caffeine", "X (no caffeine)", "X. No caffeine please.", "no caffeine, X", "no caffeine please: X", "X but no caffeine", "X and Y, no caffeine", "X, Y, no caffeine for either", "5 cases X, 3 cases Y, no caffeine please", "5 cases X\n3 cases Y\nno caffeine", "X, nothing with caffeine",
+  "X, we can’t have caffeine", "we can’t have caffeine, X please", "X, I don’t want any caffeine", "X, decaf", "X, decaf please", "X, avoid caffeine", "X for my mom, no caffeine", "X, zero caffeine", "X, no caffiene", "X and Y without any caffeine", "X, uncaffeinated", "X, nothing caffeinated", "X, low caffeine", "X, no caffeine or sugar", "X, no sugar and no caffeine", "X, caffeine-free please", "X, it has to be caffeine free", "X, must be caffeine free", "X, is any of it caffeine free?", "X, not caffeinated", "X, we don’t do caffeine", "X, caffeine free only", "X, no caffeine, 5 cases",
+];
+const KINDS = ["coke cans", "coke", "Coke Zero", "sprite", "soda", "tea", "coffee", "iced coffee", "milk", "water", "root beer", "ice cream", "f’real shakes", "Super Coffee", "Gold Peak", "drinks", "fountain syrup", "powerade", "juice", "vitaminwater"];
+export function caffeineTest(verbose) {
+  let count = 0;
+  let wrong = 0;
+  for (const how of CAFFEINE) for (const [i, x] of KINDS.entries()) {
+    const typed = how.replace("X", x).replace("Y", KINDS[(i + 3) % KINDS.length]);
+    const f = searchProducts(typed);
+    count += 1;
+    const left = shown(f).filter((p) => p.id !== "diet-coke-caffeine-free").map((p) => p.id);
+    const odd = shown(f).length > 0 && /^(?:tea|coffee|iced coffee|milk|water|ice cream|Super Coffee|f’real shakes|Gold Peak|juice|vitaminwater|powerade)$/.test(x) && !how.includes("Y");
+    if (left.length === 0 && !odd) continue;
+    wrong += 1;
+    if (verbose || wrong < 30) console.log(`✗ ${typed.replaceAll("\n", "⏎")}: shows ${shown(f).slice(0, 5).map((p) => p.id).join(" ")}`);
+  }
+  console.log(`${count} searches with no caffeine: ${wrong} wrong`);
+  return wrong;
+}
+
 export function bothTest(verbose = false, part = 4) {
   let count = 0;
   let wrong = 0;
@@ -72,5 +95,5 @@ export function bothTest(verbose = false, part = 4) {
     for (const line of list.slice(0, verbose ? 6 : 2)) console.log(`    ${line}`);
   }
   console.log(`${count} searches with two things left out, or one restriction for two drinks: ${wrong} wrong. ${empty} of ${two} list nothing and offer Ask`);
-  return wrong;
+  return wrong + caffeineTest(verbose);
 }
