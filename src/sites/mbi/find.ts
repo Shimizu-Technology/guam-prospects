@@ -759,9 +759,10 @@ function look(products: readonly Product[], text: string, ending = true): Found 
   const got = overlooked(products, lookAll(products, text, ending), text);
   // "Ora" is the start of oral care, and of orange.
   if (ending && got.started && got.items.length > 0 && list(text).length === 1) return { ...got, items: [...new Set([...got.items, ...complete(products, text)])] };
-  if (!ending || got.untold || got.items.length + got.like.length > 0) return got;
+  // "Peanut butte" is nearly there, not misspelled.
+  if (!ending || got.untold || (!got.respelled && got.items.length + got.like.length > 0)) return got;
   const like = complete(products, text);
-  return like.length > 0 ? { ...got, like, started: true, known: false, whole: false } : got;
+  return like.length > 0 ? { ...got, items: [], like, started: true, respelled: false, known: false, whole: false } : got;
 }
 
 function lookAll(products: readonly Product[], text: string, ending: boolean): Found {

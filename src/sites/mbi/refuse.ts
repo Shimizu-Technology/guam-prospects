@@ -522,13 +522,14 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   }
 
   // Read once more, whatever the reading above made of it: everything up to the last "or" after a "no" stays out.
+  // The very last word may still be half typed ("do" for Doritos), so it never ends the list.
   let maybe = false;
   for (const [from_, i] of marks) {
     const run: { term: Term; from: number; to: number }[] = [];
     let or = -1;
     let k = i;
     for (; k < tokens.length; k += 1) {
-      if (/^(?:[.;!?\n]|but)$/.test(at(k)) || (WANTED.has(at(k)) && !FILLER.has(at(k)) && !/^(?:please|on|for|by|with|what|which|if)$/.test(at(k)))) break;
+      if (/^(?:[.;!?\n]|but)$/.test(at(k)) || (k < tokens.length - 1 && WANTED.has(at(k)) && !FILLER.has(at(k)) && !/^(?:please|on|for|by|with|what|which|if)$/.test(at(k)))) break;
       if (/^(?:or|nor)$/.test(at(k))) or = run.length;
       const got = oneTerm(k, false);
       if (!got) continue;
