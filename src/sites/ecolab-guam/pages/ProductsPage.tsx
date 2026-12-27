@@ -50,7 +50,7 @@ function Row({ p, typed, closest, hint, wide }: { p: Product; typed?: string; cl
             {packs.map(({ size, code = SHARED_CODE.code, also }) => (
               <li key={size}>
                 <button type="button" aria-label={`Ask about ${p.name}, ${size}, code ${code}`} data-typed={typed && digits(typed).includes(digits(code)) ? "" : undefined} onClick={() => ask(about(p, typed, { size, code, also }, closest))}>
-                  <span>{size}</span> <b>{code}</b>
+                  <span>{size.replace(/\d+(?:\.\d+)? × \d+ in\./, (all) => all.replaceAll(" ", "\u00a0"))}</span> <b>{code}</b>
                 </button>
               </li>
             ))}
@@ -132,6 +132,8 @@ function firstAid(routes: Route[], asked: string) {
   return {
     all,
     steps,
+    /** Whether a label has a step for it. */
+    any: steps.some(({ says }) => says !== NO_SWALLOW_LINE.first),
     /** Something with a name of its own, and no first aid from its label here. */
     other: named.length === 0 && ANOTHER.test(reading(asked)),
   };
@@ -148,7 +150,7 @@ function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: bo
   const ask = useAsk();
   const [open, setOpen] = useState(could);
   if (hurt) {
-    const { all, steps, other } = firstAid(hurt, asked);
+    const { all, any, steps, other } = firstAid(hurt, asked);
     return (
       <section className="eg-never" data-hurt="" aria-label="First aid">
         <dl className="eg-aid" data-all={all ? "" : undefined}>
@@ -163,12 +165,14 @@ function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: bo
         {other && <p className="eg-aid-from">{OTHER_LABELS}</p>}
         {steps.map(({ from, then }) => then && <p key={from}>{then}</p>)}
         <p>
-          The labels say to call a poison control center or doctor for treatment advice. {EMERGENCY.line} is their emergency
+          The labels say to call a poison control center or doctor for treatment advice. <span className="eg-reg">{EMERGENCY.line}</span> is their emergency
           medical information line. Have the container or label with you.
         </p>
-        <p>
-          The steps are from the {ALL_LABELS} labels.{!other && " For another product, follow its own label."}
-        </p>
+        {any && (
+          <p>
+            The steps are from the {ALL_LABELS} labels.{!other && " For another product, follow its own label."}
+          </p>
+        )}
         <ThenHarmon />
         <button type="button" className="eg-link" onClick={() => ask(askAnything(asked, false))}>
           Ask Harmon a question
@@ -361,8 +365,17 @@ export function ProductsPage() {
   /** One line tall until there's more, for a whole order pasted in. */
   useLayoutEffect(() => {
     const el = field.current!;
-    el.style.height = "";
-    if (el.scrollHeight > el.clientHeight + 4) el.style.height = `${el.scrollHeight + 3}px`;
+    const fit = () => {
+      el.style.height = "";
+      if (el.scrollHeight > el.clientHeight + 4) el.style.height = `${el.scrollHeight + 3}px`;
+    };
+    fit();
+    // The page's own letters are wider than the ones shown while they load.
+    let here = true;
+    if (document.fonts.status !== "loaded") void document.fonts.ready.then(() => here && fit());
+    return () => {
+      here = false;
+    };
   }, [query]);
   /** The address follows the typing after a pause, not letter by letter. */
   const later = useRef(0);
