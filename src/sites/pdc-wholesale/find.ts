@@ -319,6 +319,8 @@ interface Read {
 const MANNER = "(?:po|please|pls|plz|thanks?(?: (?:you|u|again|so much|a lot))*|thx|tnx|tnks|tks|salamat(?: po)?|hi|hello|hey|h[aå]fa adai|si yu['’]?us ma['’]?[aå]se['’]?)(?![\\w'’-])";
 const MANNERS_FIRST = new RegExp(`^\\s*(?:${MANNER}[\\s,.!]*)+`, "i");
 const MANNERS_LAST = new RegExp(`(?:[\\s,.!]+${MANNER})+[\\s.!]*$`, "i");
+const EITHER_WAY = /(?<!\b(?:no|not|without|neither|except|skip|avoid|hold|(?:no|not|n['’]?t) (?:want|need))\b(?: the| any)* )\b(?:the )?(?:fresh|frozen|chilled) (?:or|vs\.?|versus)(?: the)? (?:fresh|frozen|chilled)\b/gi;
+const WHOSE = /^\W*(?:i|we)(?:['’]?re| am| are)? (?:run|own|manage|operate|opening|starting) (?:an?|our|my) [a-z ]{2,30}[,.;]\s*(?=what (?:do|can|all)\b)/i;
 const shortNames = new WeakMap<Item[], string[]>();
 function asRead(items: Item[], query: string): Read {
   type Edit = [start: number, end: number, full: string];
@@ -341,6 +343,14 @@ function asRead(items: Item[], query: string): Read {
     const edit: Edit | undefined = found && found[0].length > 0 ? [found.index, found.index + found[0].length, ""] : undefined;
     if (edit && clear(edit) && /[a-z\d]/i.test(query.slice(0, edit[0]) + query.slice(edit[1]))) edits.push(edit);
   }
+  // "What's cheaper, the frozen or chilled chuck roll": either one, so it leaves nothing out.
+  for (const [start, end] of matches(EITHER_WAY, query)) {
+    const edit: Edit = [start, end, /\b(?:cheaper|better|which)\b[\w ,]*$/i.test(query.slice(0, start)) ? "," : " "];
+    if (clear(edit)) edits.push(edit);
+  }
+  // "We own a small cafe, what do you carry": who's asking, then the question.
+  const whose = WHOSE.exec(query);
+  if (whose && clear([0, whose[0].length, ""])) edits.push([0, whose[0].length, ""]);
   // "Meron ba kayong hipon at bangus": do you have shrimp and milkfish.
   const tagalog = /\b(?:meron|mayroon)(?: po)?(?: ba)?(?: po)?(?: kayo(?:ng)?)?(?=\s)/i.exec(query);
   if (tagalog) {
@@ -416,7 +426,7 @@ const STATES: [said: string, is: (item: Item) => boolean][] = [
 ];
 function notThisWay(query: string): ((item: Item) => boolean)[] {
   return STATES.flatMap(([said, is]) => {
-    const refused = new RegExp(`\\b${NEVER}(?:${said})\\b`, "gi");
+    const refused = new RegExp(`\\b${NEVER}(?:(?:${STATES.map(([one]) => one).join("|")}) (?:or|nor) )?(?:${said})\\b`, "gi");
     // "Frozen corn, and ribeye, not frozen": one line wants what the other doesn't, so each is read by itself.
     return refused.test(query) && !new RegExp(`\\b(?:${said})\\b`, "i").test(query.replace(refused, " ")) ? [is] : [];
   });

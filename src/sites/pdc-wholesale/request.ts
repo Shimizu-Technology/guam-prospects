@@ -167,8 +167,6 @@ export function readRequest(query: string): Request {
     .replace(/^(ground (?:beef|pork|chicken|turkey)) (?:tubes?|chubs?|logs?|bricks?|bulk)$/, "$1")
     .replace(/^(beef|ox) tail$/, "oxtail")
     .replace(/^cole ?slaw( mix)?$/, "shredded cabbage");
-  // "Which is cheaper, the frozen or the chilled chuck roll": they're asking about both.
-  words = words.replace(/\b(fresh|frozen|chilled) (?:or|vs|versus|and)(?: the)? (?!\1)(?:fresh|frozen|chilled)\b/, " ").replace(/\s+/g, " ").trim();
   let state: Request["state"];
   if (!/\b(mity|sure|pure) fresh\b|fresh (feet|hocks|spearmint|watermelon)|watercress/.test(words)) {
     const said = /\b(unfrozen|fresh|frozen|chilled|refrigerated)(ly)?\b/.exec(words)?.[1];

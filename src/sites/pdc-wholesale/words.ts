@@ -245,7 +245,7 @@ export const KITCHEN = ("eye presliced slider sliders shabu scoop scoops scoopin
 export const REAL_WORDS = new Set(
   ("salmon squid octopus shrimp snapper cod haddock halibut sardines anchovies herring trout catfish bass sole eel caviar pasta noodles spaghetti macaroni penne lasagna couscous quinoa barley oats oatmeal cereal granola flour yeast starch syrup molasses " +
     "vinegar oil shortening lard margarine ghee tofu tempeh miso kimchi seaweed nori wasabi curry cumin paprika oregano nutmeg cloves cardamom saffron sesame mustard relish pickles olives capers salsa guacamole hummus tahini gravy broth stock soup " +
-    "crackers pretzels popcorn nuts cashews walnuts pecans pistachios raisins dates figs prunes apricots cranberries plums nectarines plantain breadfruit lemmai durian jackfruit soursop guava " +
+    "crackers pretzels popcorn nuts cashews walnuts pecans pistachios raisins dates figs prunes apricots cranberries plums nectarines plantain breadfruit lemmai durian jackfruit soursop guava wintermelon frito wiener puree guldens " +
     "beer wine vodka whiskey sake soju tequila cider lager liquor soda sprite fanta gatorade powerade tea matcha cocoa napkins towels tissue plates cups lids straws forks spoons knives containers trays foil wrap gloves soap bleach detergent sponge broom bucket candles " +
     "bacon pepperoni salami prosciutto bologna longanisa tocino chorizo spam jerky veal venison goat mutton rabbit quail goose peking burrito taco pizza sandwich waffle pancake muffin donut doughnut croissant pretzel brownie pie pudding custard jelly jam " +
     "beans lentils chickpeas edamame sprouts artichoke okra turnip rutabaga endives cucumber cucumbers pasteles bagoong patis sitaw ampalaya kangkong malunggay tuyo tinapa bangus pusit tahong balut " +
@@ -270,6 +270,8 @@ function oneSlip(a: string, b: string): boolean {
   const [long, short] = a.length > b.length ? [a, b] : [b, a];
   return long.slice(at + 1) === short.slice(at);
 }
+/** Ordinary words one letter from something listed: "friends" isn't fried, and "trip" isn't tripe. */
+const NOT_SLIPS = new Set("part will goods triple supper marine friend chuuk bitter bland trip niece waiter intern raffle shack halls lotte hear heat storing hubby hubbies rookie rookies spare reduce freed loaves".split(" "));
 /** A listed word this is plainly a slip for, or nothing. A guess that lands on another food is worse than none. */
 export function slip(typed: string, known: Set<string>): string {
   // A letter typed twice: "broccolii" is broccoli, not broccolini.
@@ -277,7 +279,7 @@ export function slip(typed: string, known: Set<string>): string {
     const once = typed.slice(0, i) + typed.slice(i + 1);
     if (/^[a-z]+$/.test(typed) && !REAL_WORDS.has(typed) && typed[i] === typed[i - 1] && once.length >= 4 && (known.has(once) || known.has(once.replace(/s$/, "")))) return once;
   }
-  if (typed.length < 4 || /\d/.test(typed) || MADE.test(typed) || REAL_WORDS.has(typed) || REAL_WORDS.has(typed.replace(/s$/, ""))) return "";
+  if (typed.length < 4 || /\d/.test(typed) || MADE.test(typed) || NOT_SLIPS.has(typed) || NOT_SLIPS.has(typed.replace(/s$/, "")) || REAL_WORDS.has(typed) || REAL_WORDS.has(typed.replace(/s$/, ""))) return "";
   const mine = bones(typed);
   let best = "";
   let top = 0;
