@@ -542,13 +542,27 @@ function plain(text: string) {
     .replace(/\b(latex|powder)[\s-]?(?:free|less)\b/g, "$1 free").replace(/\s+/g, " ").trim();
 }
 
+/** Everyday first names, for reading a signature. None that is also a food, a drink or a brand (Ginger, Rosemary, Jack, Marie, Oscar). */
+const FIRST_NAMES =
+  "Joe|Joey|Joseph|Jose|Juan|Juana|John|Johnathan|Jon|Jonathan|Jason|James|Jim|Jeff|Jeffrey|Jerry|Jesse|Jessica|Jessie|Jen|Jenny|Jennifer|Jane|Janet|Jay|Jared|Jeremy|Josh|Joshua|Joy|Joyce|Julie|Julia|Julian|Justin|Maria|Mary|Mark|Marcus|Marco|Matt|Matthew|Mike|Michael|Michelle|Mel|Melissa|Megan|Ben|Benny|Benjamin|Bob|Bobby|Bill|Billy|Brian|Bryan|Brandon|Barbara|Beth|Becky|Ana|Anna|Anne|Annie|Ann|Andrea|Andrew|Andy|Anthony|Tony|Arthur|Alex|Alexis|Alan|Allen|Albert|Alfred|Amy|Amanda|Angela|Ashley|Carl|Carlos|Carla|Carol|Carmen|Cathy|Catherine|Cindy|Christina|Christine|Christian|Chris|Craig|Connie|Claire|Dan|Daniel|Danny|David|Dave|Dennis|Denise|Derek|Diana|Diane|Don|Donald|Donna|Doris|Doug|Ed|Eddie|Edward|Eduardo|Elaine|Elena|Elizabeth|Emily|Eric|Erica|Erika|Ernie|Eva|Evelyn|Francisco|Frank|Franklin|Fred|Gary|Gene|George|Gerald|Gina|Gloria|Grace|Greg|Gregory|Hannah|Harry|Heather|Helen|Henry|Ian|Irene|Isabel|Ivan|Jake|Jacob|Karen|Kathy|Kate|Katie|Keith|Ken|Kenny|Kenneth|Kevin|Kiko|Kim|Kyle|Larry|Laura|Lauren|Leo|Leon|Linda|Lisa|Liz|Lorenzo|Louis|Lou|Lucas|Lucy|Luis|Luke|Manny|Manuel|Marvin|Miguel|Monica|Nancy|Natalie|Nate|Nick|Nicole|Nicholas|Nina|Norma|Pam|Pamela|Pat|Patricia|Patrick|Patty|Paul|Paula|Pedro|Pete|Peter|Phil|Philip|Rachel|Ralph|Ramon|Randy|Raymond|Rebecca|Ricardo|Rick|Ricky|Rita|Rob|Robert|Rodney|Roger|Roland|Ron|Ronald|Roy|Russell|Ryan|Sally|Sam|Samantha|Sandra|Sandy|Sara|Sarah|Scott|Sean|Sharon|Shawn|Sheila|Sophia|Stephanie|Stephen|Steve|Steven|Sue|Susan|Tasi|Ted|Teresa|Theresa|Terry|Tess|Thomas|Tim|Timothy|Tina|Todd|Tom|Tommy|Tricia|Troy|Vanessa|Vera|Vicky|Victor|Victoria|Vince|Vincent|Walter|Wayne|Will|William|Yolanda|Yvonne|Zach";
+const PLACE = "(?: ?@ ?| (?:from|at|with|of) )(?:the )?\\p{Lu}[\\p{L}\\d'\u2019&. -]{1,40}?";
+const NOT_A_NAME = "(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Free|Only|Just|Actually|Pick|Deliver|Ship|Same|All|Any|Extra)\\b)";
+/**
+ * "-Joe", "- Joe", ", Maria from Jeff's", "- Kalani at Proa", "(Joe @ Proa)" at the very end: who's writing. Returns it, or "".
+ * One word alone after a dash is only a name when it's a common first name: "rice -Milk" leaves milk out.
+ */
+const SIGNATURE = new RegExp(`(?<=[\\p{L}\\d.!,)]\\s*)(?:\\s*[-\u2013\u2014~]+\\s*(?:${NOT_A_NAME}\\p{Lu}[\\p{L}'\u2019]+${PLACE}|(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:, \\p{Lu}[\\p{L}'\u2019& ]{2,40})?)|[,.!\\n]\\s*(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:${PLACE})?|\\s*\\(${NOT_A_NAME}\\p{Lu}[\\p{L}'\u2019]+${PLACE}\\)|\\s*\\((?:${FIRST_NAMES})\\))[\\s.!]*$`, "u");
+export function signature(text: string): string {
+  return SIGNATURE.exec(text)?.[0] ?? "";
+}
+
 /**
  * True when a search says "no" to something, however it's worded. It doesn't say what.
  * Use it last: when `dietRequest` and the site's own "leave out" reading both found nothing but this is true,
  * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
  */
 export function saysNo(text: string, names: Iterable<string> = []): boolean {
-  let typed = ` ${plain(text)} `;
+  let typed = ` ${plain(text.slice(0, text.length - signature(text).length))} `;
   for (const name of names) {
     // The same steps as the text, or "PORK HOCK -CANADA" would never match itself.
     const printed = plain(name);
