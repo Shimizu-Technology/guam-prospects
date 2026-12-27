@@ -732,8 +732,9 @@
     border-top: 7px solid var(--gold);
   }
   .fs-brisket .fs-stage {
-    --tall: min(100vw, 400px);
-    --dish: 50% 100%;
+    /* Low enough that both pieces fit beside the star. */
+    --tall: min(84vw, 400px);
+    --dish: 34% 100%;
     --a: 42deg;
     --sx: (50cqw - 92px);
     --sy: (50cqh - 72px);
@@ -1671,7 +1672,7 @@
       max-width: 720px;
     }
     .fs-brisket .fs-stage {
-      --tall: min(58vw, 440px);
+      --tall: min(47vw, 440px);
     }
     .fs-strip .fs-stage {
       --tall: min(38vw, 400px);
