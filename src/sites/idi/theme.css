@@ -211,9 +211,11 @@
   /* As big as fits with the words above still on clear ground */
   /* What shows of the next section, so the page reads as going on */
   --peek: 84px;
-  --u: max(225px, min(76vw, (100svh - 371px - var(--peek)) / 1.36, 340px));
+  /* "Dates checked", on a line of its own under the seven */
+  --note: 17px;
+  --u: max(225px, min(76vw, (100svh - 371px - var(--note) - var(--peek)) / 1.36, 340px));
   /* Big enough that the picture reaches the top of the stage */
-  --tall: 660px;
+  --tall: calc(660px + var(--note));
   --cover: calc((max(var(--tall), min(1000px, 100svh - var(--peek))) - var(--tray) - var(--u) * 0.5 - var(--under, 26px)) / (1.728 - var(--dy)) + 3px);
   --k: max(var(--u), 67.4vw, var(--cover));
   /* How far the food slides down under the sticker, in stickers */
@@ -223,7 +225,7 @@
   --ox: 0.5;
   --oy: 0.54;
   --ax: 50%;
-  --tray: 138px;
+  --tray: calc(138px + var(--note));
   --ay: calc(100% - var(--tray) - var(--u) * 0.5 - var(--under, 26px));
   position: relative;
   height: calc(100svh - var(--peek));
@@ -518,7 +520,7 @@
 
 /* Reduced motion: the sticker with its details under it, nothing to peel */
 [data-site="idi"] .stage[data-still] {
-  --tall: 752px;
+  --tall: calc(752px + var(--note));
   /* The sticker, and the height of the card under it */
   --still: clamp(128px, 62svh - 383px, var(--u) * 0.86);
   --card: 162px;
@@ -620,6 +622,16 @@
   transform: translateY(-4px) scale(1.12) rotate(-5deg);
 }
 
+[data-site="idi"] .tray .tray-note {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+@media (min-width: 431px) {
+  [data-site="idi"] .tray .tray-note {
+    margin-top: 7px;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   [data-site="idi"] .stage-now[data-turn] {
     animation: id-turn 340ms var(--ease-out);
@@ -688,8 +700,8 @@
 /* Most phones, once the browser's own bars are up */
 @media (max-height: 759px) and (max-width: 699px) {
   [data-site="idi"] .stage {
-    --tall: 600px;
-    --tray: 134px;
+    --tall: calc(600px + var(--note));
+    --tray: calc(134px + var(--note));
     --under: 20px;
     --dy: 0.12;
   }
@@ -728,8 +740,8 @@
 /* Phones: the seven small stickers in two rows, four and three, so each has its room */
 @media (max-width: 430px) {
   [data-site="idi"] .stage {
-    --u: max(205px, min(76vw, (100svh - 405px - var(--peek)) / 1.36, 340px));
-    --tray: 172px;
+    --u: max(205px, min(76vw, (100svh - 405px - var(--note) - var(--peek)) / 1.36, 340px));
+    --tray: calc(172px + var(--note));
     --under: 20px;
   }
   [data-site="idi"] .tray {
@@ -764,8 +776,8 @@
 }
 @media (max-width: 430px) and (max-height: 759px) {
   [data-site="idi"] .stage {
-    --tall: 618px;
-    --tray: 154px;
+    --tall: calc(618px + var(--note));
+    --tray: calc(154px + var(--note));
     --under: 12px;
   }
   [data-site="idi"] .tray-row button {
@@ -780,8 +792,8 @@
 @media (max-width: 359px) {
   [data-site="idi"] .stage {
     --u: 190px;
-    --tall: 597px;
-    --tray: 162px;
+    --tall: calc(597px + var(--note));
+    --tray: calc(162px + var(--note));
     --under: 6px;
     --dy: 0.25;
   }
@@ -1309,6 +1321,7 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .strip-low p {
     max-width: calc(100% - 158px);
   }
+  /* "Pastries" on a line of its own, clear of the croissant */
   [data-site="idi"] .strip-low h1 .breaks {
     display: block;
   }
@@ -2032,7 +2045,7 @@ html:has([data-site="idi"] .find) {
     --ih: 2.3;
     --ox: 0.66;
     --oy: 0.5;
-    --ax: 71%;
+    --ax: 72%;
     --ay: 56%;
     --tray: 0px;
     min-height: 560px;
@@ -2040,7 +2053,12 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .stage:has([data-sheet="cheese"].stage-now) {
     --dy: 0.065;
   }
-  /* These two start past the end of the headline, and their paper runs on into the page */
+  /* The orange starts past the end of the headline, and its shade runs on into the page */
+  [data-site="idi"] .stage-art [data-sheet="produce"] .surface {
+    --ox: 0.585;
+    mask-image: linear-gradient(90deg, transparent, #000 14%);
+  }
+  /* So do these two */
   [data-site="idi"] .stage-art :is([data-sheet="cheese"], [data-sheet="air"]) .surface {
     --ox: 0.505;
     mask-image: linear-gradient(90deg, transparent, #000 16%);
@@ -2049,10 +2067,10 @@ html:has([data-site="idi"] .find) {
     --ox: 0.57;
   }
   [data-site="idi"] .stage-words {
-    inset: auto 48% calc(136px + 5svh) var(--side);
+    inset: auto 48% calc(142px + var(--note) + 5svh) var(--side);
   }
   [data-site="idi"] .stage-words h1 {
-    font-size: min(6.7vw, 13.4svh, 108px);
+    font-size: min(6.1vw, 12.6svh, 108px);
     line-height: 0.93;
     text-wrap: nowrap;
   }
@@ -2067,7 +2085,7 @@ html:has([data-site="idi"] .find) {
   [data-site="idi"] .tray {
     inset: auto auto 28px var(--side);
     height: auto;
-    padding: 12px 18px 8px;
+    padding: 12px 18px 10px;
     border-radius: 20px;
     box-shadow: 0 1px 2px rgb(40 15 0 / 0.3), 0 10px 26px rgb(40 15 0 / 0.2);
   }
@@ -2087,8 +2105,10 @@ html:has([data-site="idi"] .find) {
     left: 50%;
     display: grid;
     align-items: center;
-    padding: 0 12px;
+    padding: 0 16px;
     border-radius: 999px;
+    background: var(--liner);
+    box-shadow: 0 1px 2px rgb(40 15 0 / 0.3), 0 4px 10px rgb(40 15 0 / 0.18);
     translate: -50%;
     font-size: 1.0625rem;
   }
@@ -2108,7 +2128,7 @@ html:has([data-site="idi"] .find) {
 @media (min-width: 700px) and (max-width: 1100px) and (orientation: portrait) {
   [data-site="idi"] .stage {
     --u: min(52vw, 39svh, 480px);
-    --tray: 156px;
+    --tray: calc(156px + var(--note));
     --under: 14px;
     max-height: 1100px;
   }

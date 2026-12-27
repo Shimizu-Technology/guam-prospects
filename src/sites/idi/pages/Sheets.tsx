@@ -17,7 +17,7 @@ export function SheetsPage() {
     <Page title="Price sheets">
       <div className="id-wrap lead">
         <h1>Seven price sheets</h1>
-        <p>Pick one and ask Sales for the current copy. The date is the one printed on the sheet, or the day we posted it. Dates checked {AS_OF}.</p>
+        <p>Pick one and ask Sales for the current copy. The date is the one printed on the sheet, or the day it was posted. Dates checked {AS_OF}.</p>
       </div>
       <ul className="bands">
         {SHEETS.map((s, i) => (

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
-import { dated, SHEETS, short, type Sheet } from "./data";
+import { AS_OF, dated, SHEETS, short, type Sheet } from "./data";
 import { Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
@@ -260,8 +260,8 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
   const off = peeled === sheet.id;
   /** A sheet chosen while one was peeled: its address waits until that step has been taken back. */
   const waiting = useRef<Sheet | null>(null);
-  /** They used the button or Escape, so focus goes to the sticker. Safari doesn't focus a button it's tapping, so where focus is can't tell. */
-  const asked = useRef(false);
+  /** They used the button or Escape, so focus goes to the sticker. Safari doesn't focus a button it's tapping, so this keeps where focus was then. */
+  const asked = useRef<Element | null | undefined>(undefined);
   /** Counts the times a sticker was put back. Each gets a new one, so an old peel still playing can't take it away again. */
   const [round, setRound] = useState(0);
 
@@ -275,9 +275,14 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
       setGone(id);
       if (id !== null) return;
       setRound((n) => n + 1);
-      const at = document.activeElement;
-      if (at === null || at === document.body || asked.current || spot.current?.contains(at)) requestAnimationFrame(() => spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true }));
-      asked.current = false;
+      // The way back leaves with the label, so focus has nowhere to be. By the time the new sticker is there they may have chosen something else, and that keeps it.
+      const from = asked.current;
+      asked.current = undefined;
+      requestAnimationFrame(() => {
+        const at = document.activeElement;
+        const free = at === null || at === document.body || spot.current?.contains(at) || at === from;
+        if (free) spot.current?.querySelector<HTMLElement>(".peel-hit")?.focus({ preventScroll: true });
+      });
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -299,7 +304,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
     [sheet, onSheet],
   );
   const putBack = useCallback(() => {
-    asked.current = true;
+    asked.current = document.activeElement;
     if (bare(sheet.id)) return window.history.back();
     setPeeled(null);
     setGone(null);
@@ -399,6 +404,7 @@ export function Stage({ sheet, onSheet }: { sheet: Sheet; onSheet: (next: Sheet)
             </button>
           ))}
         </div>
+        <p className="tray-note">Dates checked {AS_OF}.</p>
       </div>
 
       <div className="spot" ref={spot} key={sheet.id} data-turn={last ? "" : undefined}>

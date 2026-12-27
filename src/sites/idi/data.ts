@@ -28,7 +28,7 @@ export interface Sheet {
   tag: string;
   /** Mid-sentence: "the current produce sheet". */
   inline: string;
-  /** The date IDI prints on the sheet, in its words. Cheese prints none, and Air-flown prints only an order deadline and a delivery day, so theirs is the day the file was posted. */
+  /** The date IDI prints on the sheet, in its words. Cheese and Air-flown print only an order deadline and a delivery day, so theirs is the day the file was posted. */
   dated: [word: "Prices" | "Effective" | "Posted", day: string];
   /** Private image stem: <art>-phone, <art>-wide, <art>-light. */
   art: string;
