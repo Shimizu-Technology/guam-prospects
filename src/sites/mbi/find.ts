@@ -7,7 +7,7 @@ import { KINDS } from "./kinds.ts";
 import { PLACE_WORDS, withoutPlaces } from "./places.ts";
 import { familyOf, refusals, withoutManners, type Left } from "./refuse.ts";
 import { respell, synonym } from "./spell.ts";
-import { digits, has, list, OTHER, SIZE, sizesIn, slips, UNIT } from "./words.ts";
+import { digits, everyday, has, list, OTHER, SIZE, sizesIn, slips, UNIT } from "./words.ts";
 
 /**
  * Two jobs, kept apart. This file finds products: it may tidy what was typed, because nothing it tidies is ever
@@ -177,7 +177,7 @@ function vocabulary(products: readonly Product[]): Set<string> {
 export function nearest(products: readonly Product[], word: string): string | undefined {
   const known = vocabulary(products);
   if (products.some((p) => printedWords(p).includes(word))) return undefined;
-  if (word.length < 5 || /\d/.test(word) || known.has(word) || OTHER.has(word) || WHICH.has(word) || CUT.has(word) || SMALL.has(word) || NOT_A_SLIP.has(word) || CLEANUP.has(word)) return undefined;
+  if (word.length < 5 || /\d/.test(word) || known.has(word) || OTHER.has(word) || WHICH.has(word) || CUT.has(word) || SMALL.has(word) || NOT_A_SLIP.has(word) || CLEANUP.has(word) || everyday(word)) return undefined;
   if (list(word.replace(ORDER, " ")).length === 0) return undefined;
   let best: string | undefined;
   const most = word.length >= 7 ? 3 : 2;
@@ -216,9 +216,6 @@ function lookUp(products: readonly Product[], query: string): Hits {
   let said = list(bare).filter((w) => !SMALL.has(w));
   const numbers = said.filter((w) => /^\d+$/.test(w));
   said = minus(said, numbers);
-  const asSaid = said.join(" ");
-  if (said.length > 1 && HOLDER.has(said.at(-1) ?? "") && !AISLE.has(said.at(-2) ?? "")) said = said.slice(0, -1);
-  const phrase = said.join(" ");
   /** The size asked for is one this product is listed in. No size listed is no match: ask. */
   const fits = (p: Product) => {
     if (perCase) return false;
@@ -227,6 +224,14 @@ function lookUp(products: readonly Product[], query: string): Hits {
     return sizes.every((s) => packs.includes(s)) && numbers.every((n) => counts.includes(n));
   };
   const answer = (items: Product[], like: Product[] = []): Hits => ({ items, like, respelled: false, started: false });
+  const asSaid = said.join(" ");
+  // "Small carton" is a pack, whatever comes in it.
+  if (said.length > 1 && HOLDER.has(said.at(-1) ?? "") && said.slice(0, -1).every((w) => WHICH.has(w))) {
+    const packed = products.filter((p) => has(printedWords(p), said) && fits(p));
+    if (packed.length > 0) return answer(packed);
+  }
+  if (said.length > 1 && HOLDER.has(said.at(-1) ?? "") && !AISLE.has(said.at(-2) ?? "")) said = said.slice(0, -1);
+  const phrase = said.join(" ");
 
   if (said.length === 0) {
     // Only a size: the packs listed in exactly that size.
@@ -294,6 +299,10 @@ function lookUp(products: readonly Product[], query: string): Hits {
   // A soap's scent only counts from its first word: "spring water" isn't laundry crystals.
   const says = (p: Product) => has(list(p.brand), said) || has(list(p.name), said) || (p.kinds ?? []).some((kind) => (SCENTED.has(p.group) ? `${list(kind).join(" ")} `.startsWith(`${phrase} `) : has(list(kind), said)));
   const saying = phrase !== "chocolate chip" && (said.length > 1 || !NO_HELP.has(phrase)) ? products.filter(says) : [];
+  // "Magnolia" is Magnolia Gold Label: the first word of a brand is its name.
+  const first = (p: Product) => list(p.brand)[0] === phrase;
+  const called = products.every((p) => first(p) || !printedWords(p).includes(phrase)) ? saying.filter((p) => first(p) && fits(p)) : [];
+  if (called.length > 0) return answer(called, saying.filter((p) => !called.includes(p)));
   if (saying.length > 0 && !(said.length === 1 && FLAVORS.has(phrase))) return answer([], saying);
 
   if (said.length === 1 && FLAVORS.has(phrase)) {
@@ -528,7 +537,18 @@ function namesOurs(products: readonly Product[], part: string): boolean {
   return words.some((_, from) => [1, 2, 3, 4].some((size) => from + size <= words.length && things.has(words.slice(from, from + size).join(" "))));
 }
 /** Every word is one people use to look for things or to order them, or is on our list. Anything else might mean the opposite. */
+let checking = false;
 function plainly(products: readonly Product[], text: string, started: boolean): boolean {
+  // It looks up the parts of a sentence, and a look can ask it about them. Inside one check the answer is no, so the two never go round.
+  if (checking) return false;
+  checking = true;
+  try {
+    return readsPlainly(products, text, started);
+  } finally {
+    checking = false;
+  }
+}
+function readsPlainly(products: readonly Product[], text: string, started: boolean): boolean {
   const said = text.replace(/\bnot salted\b/gi, "unsalted").replace(/\b(?:ic cream|ice cre(?:me?|am))\b/gi, "ice cream").replace(ORDER_NO, " ").replace(TEXTING, " ").replace(/\bshelf[ -]stable\b/gi, " ").replace(/\bchocolate[ -]covered\b/gi, "chocolate");
   // The kit reads Latin letters. Other writing beside something we list could say anything about it.
   if (/(?!\p{Script=Latin})\p{L}/u.test(text)) return false;
@@ -570,6 +590,9 @@ const RUN_OUT = /\b(?:(?:we|i)(?:['’]?(?:ve|re|m)| have| are| am)? ?)?(?:(?:do
 const ranOut = (text: string) => text.replace(RUN_OUT, "$1, ");
 const MILKS = /\b(?:milk|uht|gatas|leche)\b/i;
 const LOW_FAT = /\b(?:low|reduced)[ -]?fat\b/gi;
+const DIETING = /\b(?:diet\w*|diabet\w*|doctor|calori\w*|healthy)\b/i;
+/** "Macadamias, no salt" asks for the unsalted ones. */
+const NO_SALT = /\b(?:no|without|w\/o|minus|not) (?:added |any )?salt(?:ed)?\b/gi;
 const NEVER_MINE = /\b(?:never|did ?n[o’']?t|have ?n[o’']?t|had ?n[o’']?t) (?:even |ever |actually )?(?:order|ask|request|buy|bought|receiv|get|got|want)/i;
 
 /** Reads a tidied copy: manners off, the usual misspellings put right. What the buyer typed is what's kept, shown and sent. */
@@ -578,7 +601,9 @@ export function find(products: readonly Product[], query: string): Found {
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
   const typed = withoutManners(text).replace(/\bpeanut but$/i, "$&ter");
   const said = respell(products, typed);
-  const read = reading(products, said);
+  const salted = said.replace(NO_SALT, "unsalted");
+  const plainer = salted === said || MEDICAL.test(said) ? undefined : reading(products, salted);
+  const read = tidy(plainer?.whole ? { ...plainer, refused: true } : reading(products, said));
   // "Open today" is a question about today.
   const service = read.service ?? (typed.startsWith(text) || read.items.length + read.like.length > 0 ? undefined : serviceIn(text));
   const found = service ? { ...read, service } : read;
@@ -593,7 +618,7 @@ function reading(products: readonly Product[], typed: string): Found {
   const text = ranOut(typed);
   const plain = text.replace(/\bnon ?dairy\b/gi, "non-dairy");
   // Beside a milk of ours, low fat is the kind, as full cream is. By itself, or beside anything else, it may be a diet.
-  const milky = MILKS.test(plain) && !MEDICAL.test(plain) && !/\b(?:diet\w*|diabet\w*|doctor|calori\w*|healthy)\b/i.test(plain);
+  const milky = MILKS.test(plain) && !MEDICAL.test(plain) && !DIETING.test(plain);
   const ownKind = (words_: string) => (milky ? words_.replace(LOW_FAT, "full cream") : words_);
   const reads = (words_: string) => dietRequest(ownKind(words_), { names, isFood: (word) => foods.has(word) });
   const read = refusals(products, plain);
@@ -645,20 +670,46 @@ function reading(products: readonly Product[], typed: string): Found {
     if (!odd && [...found.items, ...found.like].some((p) => list(asked).every((word) => printedWords(p).includes(word)))) return found;
     // Tapping "Show what we matched" lists only the parts that read plainly by themselves.
     const names_ = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
-    const clear = odd ? [] : partsToShow(orderParts(products, text), names_, knowsFor(products, text, found.started), text).flatMap((part) => (({ items, like }) => [...items, ...like])(look(products, part)));
+    const lines = orderParts(products, text);
+    const shown = odd ? [] : partsToShow(lines, names_, knowsFor(products, text, found.started), text);
+    const clear = shown.flatMap((part) => (({ items, like }) => [...items, ...like])(look(products, part)));
     const may = (some: Product[]) => some.filter((p) => clear.some(({ id }) => id === p.id));
     const [items, like] = [may(found.items), may(found.like)];
     // "Can I return expired chips" is for them to answer, and nothing on the list does.
-    return { ...found, items, like, unsure: !found.service || items.length + like.length > 0, whole: false };
+    // Every line that isn't shown is named, unless it's one they turned down.
+    const dropped = items.length + like.length === 0 ? [] : lines.filter((part) => !shown.includes(part) && refusals(products, part).said.length === 0);
+    return { ...found, items, like, missing: [...found.missing, ...dropped.map((part) => (part.split(/\s+/).length > 5 ? part : nameOf(part)))], unsure: !found.service || items.length + like.length > 0, whole: false };
   };
   const wants = /[\p{L}\p{N}]/u.test(asked.replace(CHATTER, " ").replace(/\b(?:any|every|all)(?:thing|one)?\b/gi, " "));
-  const listing = browsing(products, wants ? asked : all ? "everything" : asked);
+  const whole = (all && !wants) || /^\W*(?:all(?: of (?:it|them|the list))?|everything(?: on the list| you have)?|the (?:whole|full|entire) (?:list|lot|range))\W*$/i.test(asked);
+  const listing = browsing(products, whole && ruled ? "everything" : asked);
   // "Breakfast items, skip the coffee" is the rest of breakfast. Everything we list, less one thing, has to be asked for in those words.
-  const browsed = !ruled || all || !listing?.browse ? listing : undefined;
+  const browsed = !ruled || all || whole || !listing?.browse ? listing : undefined;
   const seen = browsed ?? look(products, ruled && !wants ? "" : asked);
   if (!ruled) return browsed ?? sure(only ? (gate(drumsticks(products, seen)) ?? nothing) : drumsticks(products, seen));
   const found = gate({ ...drumsticks(products, seen), whole: false, known: false, refused: true }, Boolean(browsed));
   return found ? (browsed ? found : sure(found)) : nothing;
+}
+
+/** "Unsalted macadamias": the jar comes in two kinds, and only one is that. */
+function unsaltedOnly(p: Product): Product {
+  const kinds = p.kinds?.filter((kind) => !/(?<!un)salt/i.test(kind));
+  return kinds && kinds.length > 0 && kinds.length < (p.kinds ?? []).length ? { ...p, kinds } : p;
+}
+/** Who it's for and when, after a thing: "trays of eggs for our hotel by Friday". */
+const FOR_WHOM = new RegExp(String.raw`(?:^|\s+)(?:for|by|to|at|on|before|until|from|in)\s+(?:(?:our|my|the|a|an|this|next|your)\s+)*(?:[\p{L}’']+\s+)?(?:hotels?|restaurants?|stores?|shops?|caf[eé]s?|kitchens?|bakery|office|school|party|event|wedding|fiesta|weekend|week|month|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight|guam|saipan|tinian|rota)(?!\p{L})`, "giu");
+/** The parts that found nothing, each once, by its own name. */
+function tidy(found: Found): Found {
+  const unsalted = /\bunsalted\b/i.test(found.text) ? { items: found.items.map(unsaltedOnly), like: found.like.map(unsaltedOnly) } : {};
+  const named = new Map<string, string>();
+  for (const part of found.missing) {
+    const name = part.replace(FOR_WHOM, " ").replace(/\s+/g, " ").replace(/^[\s\p{P}]+|[\s,.;:!?–—-]+$/gu, "");
+    const key = list(name.replace(AMOUNT, " ").replace(SIZE, " ")).filter((w) => !SMALL.has(w) && !/^(?:\d+|x\d+|tray|dozen|bag|box|pack|sack|bottle|jar|carton)$/.test(w)).join(" ");
+    // "Hotel" and "delivery" are about the order.
+    if (!key || onlyOrder(name) || !/\p{L}/u.test(name.replace(ORDER, " ").replace(CHATTER, " "))) continue;
+    if (!named.has(key)) named.set(key, name);
+  }
+  return { ...found, ...unsalted, missing: [...named.values()] };
 }
 
 /** "Rocky" is Rocky Road on the row it came off, so that is what it's called. Something no one kind is called stays in their words. */
@@ -887,6 +938,8 @@ function lookAll(products: readonly Product[], text: string, ending: boolean): F
   const all = findOne(products, asked);
   const facts = plain.match(PRINTED);
   if (facts) {
+    // "Low fat diet, any milk" is about them, not about the milk.
+    if (DIETING.test(plain)) return { ...result(nothing, false), untold: true };
     // "Low fat milk" is printed on two of ours. "Sugar free" is on none.
     const says = (p: Product) => facts.every((fact) => has(list(printed(p)), list(fact)));
     const told = { ...all, items: all.items.filter(says), like: all.like.filter(says) };

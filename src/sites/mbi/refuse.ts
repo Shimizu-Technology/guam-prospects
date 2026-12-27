@@ -1,7 +1,7 @@
 import { FOODS } from "../../kit/diet.ts";
-import { unsureWords } from "../../kit/plain.ts";
 import type { Product } from "./hours";
-import { has, list, OTHER, slips } from "./words.ts";
+import { KINDS } from "./kinds.ts";
+import { everyday, has, list, OTHER, slips } from "./words.ts";
 
 /**
  * What a buyer turned down. One reader, word by word: find the "no", then everything it covers, then take that out
@@ -194,7 +194,8 @@ const AISLES: [words: string, groups: string[]][] = [
   ["frozen meal, frozen dinner, frozen entree", ["Pizza and meals"]],
   ["canned, canned food, canned good, canned item, canned meat, tinned food", ["Canned"]],
   ["baby food, baby item, baby stuff, baby product, baby", ["Baby food"]],
-  ["cleaning, cleaning supply, cleaning item, cleaning product, cleaning stuff, household, household item, janitorial, janitorial supply, chemical", ["Dishes and surfaces", "Laundry"]],
+  // The aisle is called Cleaning and care, so without cleaning none of it is left standing.
+  ["cleaning, cleaning supply, cleaning item, cleaning product, cleaning stuff, household, household item, janitorial, janitorial supply, chemical", ["Dishes and surfaces", "Laundry", "Hands and body"]],
   ["laundry, laundry item, laundry stuff", ["Laundry"]],
   ["wash", ["Hands and body", "Laundry", "Dishes and surfaces"]],
   ["toiletries, toiletry, personal care, personal care item, hygiene product, bath product", ["Hands and body"]],
@@ -233,6 +234,8 @@ function indexOf(products: readonly Product[]): Map<string, Term> {
     const words = list(one);
     index.set(words.join(" "), { type: "thing", words, groups: new Set(groups) });
   }
+  // The headings on the list, as printed: "everything except cleaning and care".
+  for (const { name, groups } of KINDS) for (const [heading, under] of [[name, groups], ...groups.map((group) => [group, [group]])] as [string, string[]][]) if (/ and /.test(heading)) put(heading, { type: "thing", label: heading, groups: new Set(under) });
   index.set("water", { type: "thing", words: ["water"] });
   for (const word of FLAVOR_WORDS) put(word, { type: "flavor" });
   for (const same of ALSO.keys()) put(same === "cookie cream" ? "cookies and cream" : same, { type: ["beef", "chicken", "poultry", "pasta", "coffee", "soda"].includes(same) ? "thing" : "flavor" });
@@ -270,7 +273,7 @@ const SALTS = new Set(["Butter and cream", "Macadamias", "Chips"]);
 function hit(p: Product, term: Term): "all" | string[] {
   if (term.groups?.has(p.group)) return "all";
   // "No salted": a row that doesn't print "unsalted" can't be cleared of it.
-  if (term.words.join(" ") === "salted" && SALTS.has(p.group) && !/cream/i.test(p.name)) {
+  if (term.words.join(" ") === "salted" && (SALTS.has(p.group) || /macadamia/i.test(p.name)) && !/cream/i.test(p.name)) {
     if (/unsalted/i.test(p.name)) return [];
     return p.kinds?.some((kind) => /unsalted/i.test(kind)) ? p.kinds.filter((kind) => !/unsalted/i.test(kind)) : "all";
   }
@@ -362,8 +365,6 @@ const WANTED = new Set("just only but need want send give get then also plus ins
 const HARMLESS = /^(?:(?:no|not) (?:rush|hurry|problem|worries|later|longer|idea|charge|clue|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|only|too)\b|(?:no|not) (?:mon|tues?|wednes|thurs?|fri|satur|sun)(?:day)?s?\b|(?:dont|do not|didnt) (?:know|remember|see|mind|forget|find|you|have to|need to|hesitate)\b|(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b|stop by\b|save (?:me|us|some|a|an|one|two|the date|money|on|time|space|room|up|\d)\b|hold off (?:until|till)\b|done with (?:my|the|our) (?:order|list)\b|quit (?:smoking|my)\b|not salted\b|no \d)/;
 const AMOUNT_WORD = /^(?:\d+|cs|case|cases|ctn|ctns|carton|box|boxes|bag|bags|dozen|pallet|pallets|lb|lbs|half)$/;
 
-/** A word the kit reads as ordinary English, spelled right. */
-export const everyday = (word: string) => unsureWords(`${word} item`, (one) => one === "item").length === 0;
 /** Said after a flavor without changing which one: "no mint flavor", "not the red ones". */
 const TRAIL = /^(?:flavou?r(?:ed|s)?|scent(?:ed|s)?|kinds?|types?|ones?|versions?|variet(?:y|ies)|variants?|sorts?)$/;
 
@@ -624,7 +625,9 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   rest += text.slice(done);
 
   // Each element is a brand and a thing together ("Dial bar soap"), or, when no row is both, each by itself.
-  const tests = taken.flatMap(({ terms }) => (terms.length > 1 && !products.some((p) => terms.every((t) => hit(p, t).length > 0)) ? terms.map((t) => [t]) : [terms]));
+  // A heading is each of its halves too: no "chocolate and candy" is no chocolate milk either.
+  const halves = taken.flatMap(({ terms }) => terms.flatMap(({ joined, groups, words }) => (joined && groups ? words.flatMap((word) => index.get(word) ?? []).map((term) => [term]) : [])));
+  const tests = taken.flatMap(({ terms }) => (terms.length > 1 && !products.some((p) => terms.every((t) => hit(p, t).length > 0)) ? terms.map((t) => [t]) : [terms])).concat(halves);
   const isFood = ({ terms }: Element) => terms.some(({ type, words }) => type !== "brand" && words.some((word) => HEALTH.has(word) || FOODS.has(word)));
   // A flavor is on the row or it isn't, and nobody bakes a bag of Lay's into a pizza. Only the rest could be hidden inside.
   // Nor is "Milk Chocolate" or "Ham & Cheddar" when that's the name of a kind they can see.

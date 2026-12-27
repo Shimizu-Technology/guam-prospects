@@ -37,13 +37,27 @@ const ease = (f: number) => {
   return c * c * (3 - 2 * c);
 };
 
+/** A tap on another hour: the table it leaves, the one it goes to, and where the light set out from. */
+interface Glide {
+  from: number;
+  to: number;
+  start: number;
+  /** Set off while the last one was still on its way, so the table changes in one blink instead of a long dissolve. */
+  late: boolean;
+}
+
 /** Only paintings that have arrived are ever shown. An hour still on its way is passed over. */
-function sceneAt(t: number, ready: readonly number[], gliding: boolean): Scene {
+function sceneAt(t: number, ready: readonly number[], glide: Glide | undefined): Scene {
+  // Straight from one table to the other, whatever hours the light passes.
+  if (glide) {
+    const f = (t - glide.start) / (glide.to - glide.start);
+    return { under: glide.from, over: glide.to, mix: glide.from === glide.to ? 0 : glide.late ? Number(f >= 0.5) : ease((f - 0.2) / 0.6) };
+  }
   const under = ready.filter((i) => i <= t).at(-1) ?? ready[0] ?? 0;
   const over = ready.find((i) => i >= t) ?? under;
   const f = over > under ? (t - under) / (over - under) : 0;
-  // A glide to another hour dissolves gently. Under a finger it's always one table or the other, wherever the sun is held.
-  return { under, over, mix: gliding ? ease((f - 0.2) / 0.6) : Number(f >= 0.5) };
+  // Under a finger it's always one table or the other, wherever the sun is held.
+  return { under, over, mix: Number(f >= 0.5) };
 }
 
 /**
@@ -57,7 +71,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const [t, setT] = useState(hour);
   const [dragging, setDragging] = useState(false);
-  const [gliding, setGliding] = useState(false);
+  const [glide, setGlide] = useState<Glide>();
   const [touched, setTouched] = useState(false);
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set());
   const now = useRef(t);
@@ -76,8 +90,12 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     const timer = window.setTimeout(() => setPainted(true), 200);
     return () => window.clearTimeout(timer);
   }, [first, painted]);
-  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready, gliding);
+  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready, glide);
   const shown = scene.mix < 0.5 ? scene.under : scene.over;
+  const onTable = useRef(shown);
+  useLayoutEffect(() => {
+    onTable.current = shown;
+  }, [shown]);
   // The wall darkens with the light, so type on it turns pale at the same moment.
   const from = Number(hourAt(scene.under).dark);
   const shade = from + (Number(hourAt(scene.over).dark) - from) * scene.mix;
@@ -93,12 +111,12 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   useEffect(() => {
     if (dragging || !here || now.current === hour) return;
     const start = now.current;
-    const span = still ? 0 : 420 + 260 * Math.abs(hour - start);
+    const span = still ? 0 : 560 + 120 * Math.abs(hour - start);
     const began = performance.now();
-    // Let go between two hours, and it settles the way it was held.
-    const fromRest = Number.isInteger(start);
+    const from = onTable.current;
+    const late = !Number.isInteger(start);
     let frame = requestAnimationFrame(function step(at) {
-      if (fromRest) setGliding(true);
+      setGlide({ from, to: hour, start, late });
       const f = span === 0 ? 1 : Math.min(1, Math.max(0, at - began) / span);
       moveTo(f === 1 ? hour : start + (hour - start) * (1 - (1 - f) ** 3));
       if (f < 1) frame = requestAnimationFrame(step);
@@ -118,7 +136,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     e.currentTarget.setPointerCapture(e.pointerId);
     before.current = hour;
     setDragging(true);
-    setGliding(false);
+    setGlide(undefined);
     setTouched(true);
     follow(e);
   }
@@ -144,7 +162,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   };
 
   return (
-    <div className="mbi-picture" data-waiting={!here || undefined} data-held={!gliding || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
+    <div className="mbi-picture" data-waiting={!here || undefined} data-held={!glide || glide.late || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
       <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} orb />
       <div className="mbi-tables">
         {HOURS.map(

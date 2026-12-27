@@ -1,11 +1,13 @@
-import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import type { find as Find, Found, Service } from "../find";
 import type { placeIn as PlaceIn } from "../places";
 import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
 import { askAbout, askFor, kindsOf, pack, type Ask } from "../message";
+import { useMedia } from "../light";
 import { Painting } from "../Painting";
+import { safely, unread } from "../safely";
 
 function Row({ product: p, found, ask }: { product: Product; found?: Found; ask: (ask: Ask, product: Product) => void }) {
   const detail = [kindsOf(p), pack(p)].filter(Boolean).join(" · ");
@@ -31,24 +33,21 @@ let reader: typeof PlaceIn | undefined;
 const loadFinder = () =>
   Promise.all([import("../find"), import("../places")]).then(([{ find }, { placeIn }]) => {
     reader = placeIn;
-    finder = find;
-    return find;
+    finder = safely(find);
+    return finder;
   });
 if (new URLSearchParams(window.location.search).get("q")) void loadFinder().catch(() => {});
-
-/** What they typed, before the search is here to read it: nothing listed, nothing lost. */
-const unread = (text: string): Found => ({ text, items: [], like: [], respelled: false, started: false, whole: false, untold: false, unsure: false, known: false, refused: true, left: [], food: false, none: false, browse: false, tool: false, missing: [] });
 
 /** How many of each kind the full list opens with. */
 const FEW = 4;
 
 /** One stretch of the list: everything of a kind, everything for an hour, or everything found. The full list opens with a few of each kind. */
-function Stretch({ id, name, products: all, found, ask, open = true, onOpen }: { id?: string; name?: string; products: Product[]; found?: Found; ask: (ask: Ask, product: Product) => void; open?: boolean; onOpen?: () => void }) {
+function Stretch({ id, name, products: all, found, searched = Boolean(found), ask, open = true, onOpen }: { id?: string; name?: string; products: Product[]; found?: Found; searched?: boolean; ask: (ask: Ask, product: Product) => void; open?: boolean; onOpen?: () => void }) {
   const root = useRef<HTMLElement>(null);
   const products = open || all.length <= FEW + 1 ? all : all.slice(0, FEW);
   const groups = [...new Set(products.map((p) => p.group))];
-  // A search that lands in one group needs one heading, and the first result comes up sooner.
-  const title = found && groups.length === 1 ? undefined : name;
+  // A search that lands in one group needs one heading, and the first result comes up sooner. Without snacks, "Snacks and baby food" is only baby food.
+  const title = searched && groups.length === 1 ? undefined : name;
   const Group = title ? "h3" : "h2";
   return (
     <section ref={root} className="mbi-stretch" id={id} aria-label={name}>
@@ -185,6 +184,7 @@ export function RangePage() {
   const box = useRef<HTMLTextAreaElement>(null);
   const note = useRef<HTMLDivElement>(null);
 
+  const wide = useMedia("(min-width: 1200px)");
   const [find, setFind] = useState(() => finder);
   const [lost, setLost] = useState(false);
   const [wanted, setWanted] = useState(typed !== "");
@@ -250,6 +250,25 @@ export function RangePage() {
     else if (newView && top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
   }, [view, looked]);
 
+  // As tall as what's in it, up to five lines, by the browser's own measure of a line. Then it scrolls, and stays with the end of the order.
+  useLayoutEffect(() => {
+    const at = box.current;
+    if (!at) return;
+    const fit = () => {
+      at.style.height = "";
+      const frame = at.offsetHeight - at.clientHeight;
+      at.style.height = `${at.scrollHeight + frame}px`;
+      if (at.scrollHeight > at.clientHeight && (document.activeElement !== at || at.selectionEnd === at.value.length)) at.scrollTop = at.scrollHeight;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    at.addEventListener("blur", fit);
+    return () => {
+      window.removeEventListener("resize", fit);
+      at.removeEventListener("blur", fit);
+    };
+  }, [query]);
+
   const pickHour = (id: string) => {
     typing.current = false;
     if (found?.refused || found?.unsure) setParams({ hour: id, q: query });
@@ -264,7 +283,7 @@ export function RangePage() {
     else if (found.browse) status = items.length < PRODUCTS.length ? `${items.length} of our ${PRODUCTS.length} listings. Ask what’s in today.` : EVERYTHING;
     else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
     else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
-    else if (items.length + like.length > 0 && found.left.length > 0) status = found.food ? "Ask us what’s in the rest." : "";
+    else if (items.length + like.length > 0 && found.left.length > 0) status = "";
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
     else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
     else if (found.service) status = "";
@@ -305,6 +324,19 @@ export function RangePage() {
     </div>
   );
 
+  const hours = (
+    <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
+      <button type="button" aria-pressed={view === "all" || (looked !== "" && !within)} onClick={() => setParams(within ? { q: query } : {})}>
+        <b>All</b> <span>{PRODUCTS.length} listed</span>
+      </button>
+      {HOURS.map((h) => (
+        <button key={h.id} type="button" aria-pressed={view === h.id || within?.id === h.id} onClick={() => pickHour(h.id)}>
+          <b>{h.time}</b> <span>{h.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="mbi-range">
       <div className="mbi-band">
@@ -321,7 +353,7 @@ export function RangePage() {
             <textarea
               id="mbi-find"
               ref={box}
-              rows={Math.min(6, query.split("\n").length)}
+              rows={1}
               value={query}
               placeholder="Butter, ketchup, soap…"
               enterKeyHint="search"
@@ -357,27 +389,31 @@ export function RangePage() {
               </button>
             )}
           </div>
+          {wide && hours}
         </form>
       </search>
-      <div className="mbi-ways">
-        <div className="mbi-wrap">
-          <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
-            <button type="button" aria-pressed={view === "all" || (looked !== "" && !within)} onClick={() => setParams(within ? { q: query } : {})}>
-              <b>All</b> <span>{PRODUCTS.length} listed</span>
-            </button>
-            {HOURS.map((h) => (
-              <button key={h.id} type="button" aria-pressed={view === h.id || within?.id === h.id} onClick={() => pickHour(h.id)}>
-                <b>{h.time}</b> <span>{h.name}</span>
-              </button>
-            ))}
-          </div>
+      {!wide && (
+        <div className="mbi-ways">
+          <div className="mbi-wrap">{hours}</div>
         </div>
-      </div>
+      )}
 
       <div className="mbi-wrap mbi-list" ref={results}>
         {found && !holding && (found.service || found.browse) && <Answer service={found.service ?? "contact"} text={looked} />}
         <div className="mbi-list-note" role="status" ref={note} tabIndex={-1}>
-          {(leftOut || status) && <p>{[leftOut, status].filter(Boolean).join(" ")}</p>}
+          {(leftOut || status) && (
+            <p>
+              {[leftOut, status].filter(Boolean).join(" ")}
+              {found && leftOut && !status && found.food && (
+                <>
+                  {" "}
+                  <button type="button" className="mbi-rest" onClick={() => ask(askFor(found))}>
+                    Ask us what’s in the rest.
+                  </button>
+                </>
+              )}
+            </p>
+          )}
           {!found && (
             <button type="button" className="mbi-button" onClick={() => ask({ title: "Ask a question", about: [], question: "" })}>
               Ask us
@@ -405,7 +441,7 @@ export function RangePage() {
           </nav>
         )}
         {view === "all" || looked ? (
-          (found && !found.browse ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found?.browse ? undefined : found} ask={askRow} open={Boolean(found && !found.browse) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
+          (found && !found.browse ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found?.browse ? undefined : found} searched={Boolean(found && (!found.browse || found.left.length > 0))} ask={askRow} open={Boolean(found && !found.browse) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
         ) : (
           <Stretch products={items} ask={askRow} />
         )}

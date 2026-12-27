@@ -197,6 +197,13 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   const why = island || !(asked || unsure) ? "" : place ? `Your ${said ? "message" : "details"} ${said?.no ? "mentions" : said ? "says" : "say"} ${place.name}. Pick the office that should reply.` : "Pick the office that should reply.";
   const note = [moved, why].filter(Boolean).join(" ");
 
+  // Tapping Ask on an item means they want it, even if they took it off the last time. What they wrote stays as they left it.
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    const back = [...(root.current?.querySelectorAll<HTMLButtonElement>(".kit-suggest") ?? [])].find((button) => /^Put back/.test(button.textContent));
+    back?.click();
+    if (back && at instanceof HTMLElement) at.focus({ preventScroll: true });
+  }, []);
   useLayoutEffect(() => {
     const place_ = document.createElement("div");
     const box = root.current?.querySelector("textarea");

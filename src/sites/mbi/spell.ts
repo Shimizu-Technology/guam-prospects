@@ -1,7 +1,7 @@
 import { FOODS } from "../../kit/diet.ts";
 import type { Product } from "./hours";
 import { PLACE_WORDS } from "./places.ts";
-import { list, OTHER, slips } from "./words.ts";
+import { everyday, list, OTHER, slips } from "./words.ts";
 
 /** The usual misspellings of what's on our list, for the ones more than a letter away or too short to guess at. */
 const USUAL: Record<string, string> = {
@@ -124,8 +124,8 @@ export function fix(products: readonly Product[], typed: string): string {
   const { ours, stems } = vocabulary(products);
   const word = flat(typed);
   const one = list(word)[0] ?? word;
-    let right = typed;
-  if (word.length > 3 && !stems.has(one) && !REAL.has(word) && !OTHER.has(one) && !FOODS.has(one) && !PLACE_WORDS.has(word)) {
+  let right = typed;
+  if (word.length > 3 && !stems.has(one) && !REAL.has(word) && !OTHER.has(one) && !FOODS.has(one) && !PLACE_WORDS.has(word) && !everyday(word)) {
     for (const [target, printed] of ours) {
       if (target[0] !== word[0] || Math.abs(target.length - word.length) > 1 || slips(word, target) > 1) continue;
       right = printed;

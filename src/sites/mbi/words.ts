@@ -1,3 +1,4 @@
+import { unsureWords } from "../../kit/plain.ts";
 import { fold } from "../../kit/search.ts";
 
 /** Words and sizes, read the same way by the search and by the message. */
@@ -63,3 +64,6 @@ export function slips(a: string, b: string): number {
   }
   return last[b.length] ?? 0;
 }
+
+/** A word the kit reads as ordinary English, spelled right. It's never a slip for a brand or a flavor. */
+export const everyday = (word: string) => unsureWords(`${word} item`, (one) => one === "item").length === 0;

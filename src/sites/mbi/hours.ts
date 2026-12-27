@@ -24,8 +24,8 @@ export interface Hour {
   time: string;
   /** Wall behind the header is dark at this hour, so type on it goes light. */
   dark: boolean;
-  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. `also` is asked about with it, `kind` is the one shown. */
-  on: { id: string; label: string; x: number; by?: string; also?: string; kind?: string }[];
+  /** What stands on the table: the product, what to call it, and where it is across the desktop picture. `at` is where its name stands, when that has to make room for the next one. `also` is asked about with it, `kind` is the one shown. */
+  on: { id: string; label: string; x: number; at?: number; by?: string; also?: string; kind?: string }[];
   picture: string;
   /** Three or four words for what this hour holds. */
   gist: string;
@@ -99,8 +99,8 @@ export const HOURS: Hour[] = [
     dark: true,
     on: [
       { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.278 },
-      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.739 },
-      { id: "drumstick-variety-pack", label: "Variety pack of cones", x: 0.882 },
+      { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.739, at: 0.7 },
+      { id: "drumstick-variety-pack", label: "Variety pack of cones", x: 0.882, at: 0.895 },
     ],
     picture: "A red baking dish of lasagna with one square on a plate, a bowl of purple ube ice cream and a frozen cone with a nutty chocolate top on a plate under a warm lamp",
     gist: "Lasagna, fish, beef, ice cream",
