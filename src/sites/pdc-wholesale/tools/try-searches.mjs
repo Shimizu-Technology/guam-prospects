@@ -75,6 +75,7 @@ function honest(typed, found) {
   return problems;
 }
 function everyWay(typed, found) {
+  if (process.env.FAST) return [];
   const problems = honest(typed, found);
   const { list, near } = found.doubt ?? found;
   const all = [...new Set([...list.slice(0, 3), ...near.flatMap((group) => group.list.slice(0, 2))])];
@@ -386,6 +387,106 @@ else {
           }
         }
       }
+    }
+  });
+  const things = ["ribeye", "brisket", "oxtail", "tripe", "romaine", "iceberg", "kale", "cilantro", "limes", "snickers", "skittles", "bagels", "milk", "eggs", "garlic", "carrots", "bananas", "tilapia", "pork belly", "chicken thighs", "cream cheese", "hot sauce", "blueberries", "ginger", "onions", "taro", "chuck roll", "shrimp", "calrose", "ketchup"];
+  const alone = new Map(things.map((thing) => [thing, findItems(items, thing).list]));
+  /** Every line they want has a row it has by itself, or it's named. Nothing they ruled out is anywhere, and nothing is made up. */
+  const judge = (typed, yes, no, { ask = false, plain = false } = {}) => {
+    const rowsOf = (thing) => alone.get(thing) ?? findItems(items, thing).list;
+    const found = findItems(items, typed);
+    const refused = no.flatMap(rowsOf);
+    const shown = onScreen(found);
+    const bad = [...shown, ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => refused.includes(item));
+    // What may have it in it is a question for the office, and it says so or names the line.
+    const inFood = ask === "food" && no.some((thing) => /^(?:milk|eggs|cream cheese|garlic|onions|shrimp|tilapia|ginger)$/.test(thing));
+    const held = (thing) => (ask === true && shown.length === 0) || (inFood && (found.unsure || (found.also ?? []).some((one) => one.includes(thing))) && rowsOf(thing).some((item) => !/^(?:fruit|vegetables|air-flown|bananas|beef|pork|poultry|seafood|philippine|frozen-veg)$/.test(item.category)));
+    const missing = yes.filter((thing) => rowsOf(thing).some((item) => !refused.includes(item)) && !rowsOf(thing).some((item) => !refused.includes(item) && shown.includes(item)));
+    const most = Math.max(...yes.map((thing) => rowsOf(thing).length), 3) * yes.length + 6;
+    const also = found.also ?? [];
+    return [
+      bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`,
+      missing.length > 0 && !missing.every(held) && `doesn't list ${missing.join(", ")}`,
+      yes.length > 0 && found.list.length > most && `lists ${found.list.length}`,
+      yes.length > 0 && also.some((one) => !/[a-z]{3}/i.test(one.replace(/\b(?:\d+|cs|cases?|now|today|po|p\.o\.|order|asap|please|pls)\b/gi, "")) || yes.some((thing) => one.toLowerCase().includes(thing) && !held(thing))) && `"Also in your question": ${also.join(", ")}`,
+      plain && found.over && "says closest",
+    ].filter(Boolean);
+  };
+  /** Every pair that's near enough to try: each thing with six others, near and far. */
+  const each = (run) => things.forEach((a, i) => (process.env.FAST ? [[1, 4, 9, 14, 20, 27][i % 6]] : [1, 4, 9, 14, 20, 27]).forEach((far) => run(a, things[(i + far) % things.length], things[(i + far * 2 + 1) % things.length])));
+  // However it's said, what one part rules out isn't on the page because another part asks for it
+  count("A no beats a yes", () => {
+    const ways = [
+      [(a, b) => `${a} or ${b} but no ${b}`, "a", "b"], [(a, b) => `${a} and ${b}, scratch ${b}`, "a", "b"], [(a, b) => `${a} and ${b}, drop the ${b}`, "a", "b"], [(a, b) => `no thanks on ${a}, ${b} please`, "b", "a"],
+      [(a, b) => `not a fan of ${a}. ${b} 5 cases`, "b", "a"], [(a, b) => `we're loaded with ${a} so just the ${b}`, "b", "a", true], [(a, b) => `${a}, no lactaid`, "a", ""], [(a, b) => `${a}, no frobnitz`, "a", ""],
+      [(a, b) => `we're all good on ${a} just ${b}`, "b", "a"], [(a, b) => `cancel the ${a}, double the ${b}`, "b", "a"], [(a, b) => `nix the ${a}, double the ${b}`, "b", "a"], [(a) => `${a} but not wilted`, "a", ""],
+      [(a, b) => `4 cs ${a}, 2 cs ${b} -Joe`, "ab", ""], [(a, b) => `4 cs ${a}, 2 cs ${b} - Joe`, "ab", ""], [(a, b) => `4 cs ${a}, 2 cs ${b} (Joe @ Proa)`, "ab", ""], [(a, b) => `4 cs ${a}, 2 cs ${b}. Thanks! -Joe at Proa`, "ab", ""],
+      [(a) => `2 cs ${a}, deliver to 123 Marine Corps Dr`, "a", ""], [(a, b) => `5 cs ${a}; hold ${b}`, "a", "b"], [(a) => `2 boxes ${a}`, "a", ""],
+      [(a, b) => `hold off on ${a} til january. ${b} 4 cs now`, "b", "a"], [(a, b) => `${a} (skip), ${b}`, "b", "a"], [(a, b) => `${b}, ${a} (skip)`, "b", "a"],
+      [(a, b) => `${a}, ${b} not till friday`, "a", "b"], [(a, b) => `${b} next month, ${a} now`, "a", "b"], [(a, b) => `i'm good on ${a}, just the ${b}`, "b", "a"], [(a, b) => `Hi, this is Maria from Hyatt, 3 ${a} and 2 ${b}`, "ab", ""], [(a) => `its joe at proa, need 2 ${a}`, "a", ""], [(a) => `${a} x4`, "a", ""],
+      ...["cancel", "hold", "drop", "lose", "nix", "scratch"].flatMap((no) => [[(a, b) => `${no} the ${a} keep the ${b}`, "b", "a"], [(a, b) => `keep the ${b} ${no} the ${a}`, "b", "a"], [(a, b) => `${no} the ${a}, keep the ${b}`, "b", "a"], [(a, b) => `keep the ${b}, ${no} the ${a}`, "b", "a"]]),
+    ];
+    for (const [say, yes, no, ask] of ways) each((a, b, c) => { const it = { a, b, c }; const typed = say(a, b, c); report([...judge(typed, [...yes].map((x) => it[x]), [...no].map((x) => it[x]), { ask }), ...everyWay(typed, findItems(items, typed))], typed); });
+    each((a, b) => { const typed = `${a} and ${b}, just the second one`; const shown = onScreen(findItems(items, typed)); report([shown.length > 0 && !shown.every((item) => alone.get(b).includes(item)) && "shows both together"].filter(Boolean), typed); });
+  });
+  // Said once, in front of the list or after it, and it's about every line
+  count("Only one kind, on every line", () => {
+    const prints = {
+      frozen: [/\bfrozen\b|\biqf\b/i, /\bchill(?:ed)?\b/i, ["mango", "strawberries", "peas", "ribeye", "brisket", "chuck roll", "tilapia", "corn"]], chilled: [/\bchill(?:ed)?\b/i, /\bfrozen\b|\biqf\b/i, ["ribeye", "brisket", "chuck roll", "top round", "flank steak"]],
+      fresh: [/./, /\bfrozen\b|\biqf\b/i, ["mango", "strawberries", "peas", "corn", "carrots", "broccoli"]], boneless: [/\bboneless\b/i, /bone[- ]in/i, ["pork butt", "chicken thighs", "chicken breast", "pork loin"]], "bone-in": [/bone[- ]in/i, /\bboneless\b/i, ["pork butt", "chicken thighs"]],
+      US: [/\bU\.?S\.?(?![a-z])/, /\bNZ\b/, ["chuck roll", "flank steak", "ground beef", "oxtail", "stew meat"]], NZ: [/\bNZ\b/, /\bU\.?S\.?(?![a-z])/, ["chuck roll", "flank steak", "stew meat"]],
+    };
+    const brands = { Lucerne: ["ice cream", "cheese", "cream cheese"], Franz: ["bread", "bagels"], "Mity Fresh": ["carrots", "broccoli", "corn", "peas"], "Mars Masterfoods": ["ketchup", "mustard", "mayo"], "Fedilani": ["shrimp", "black tiger shrimp"], OKF: ["coffee", "melon drink"], Tyson: ["chicken", "wings"] };
+    const ways = (kind, list) => [`${kind} only: ${list.join(", ")}`, `${kind} only ${list.join(", ")}`, `only ${kind}: ${list.join(", ")}`, `only ${kind} ${list.slice(0, -1).join(", ")} and ${list.at(-1)}`, `${list.join(", ")}, ${kind} only`, `${list.join(", ")} - ${kind} only`, `${list.join(", ")} (${kind} only)`, `${list.join(", ")}. ${kind} only`, `${list.join(", ")}, all ${kind}`, `2 cs ${list.join(", 2 cs ")}, only ${kind}`];
+    for (const [kind, [, other, lines]] of Object.entries(prints)) for (let i = 0; i < lines.length; i += 1) for (const long of [2, 3]) {
+      const list = [...new Set([0, 1, 2].slice(0, long).map((k) => lines[(i + k) % lines.length]))];
+      for (const typed of ways(kind, list)) {
+        const found = findItems(items, typed);
+        const isOff = (item) => other.test(label(item)) || (kind === "frozen" && /^(?:fruit|vegetables|air-flown|bananas)$/.test(item.category)) || (kind === "fresh" && item.category === "frozen-veg");
+        const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter(isOff);
+        const missing = list.filter((thing) => { const it = findItems(items, `${kind} ${thing}`).list.filter((item) => prints[kind][0].test(label(item)) && !isOff(item)); return it.length > 0 && !it.some((item) => onScreen(found).includes(item)); });
+        report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`, missing.length > 0 && `doesn't list ${missing.join(", ")}`, ...everyWay(typed, found)].filter(Boolean), typed);
+      }
+    }
+    for (const [brand, list] of Object.entries(brands)) for (const typed of ways(brand, list)) {
+      const found = findItems(items, typed);
+      const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => item.brand !== brand);
+      report([bad.length > 0 && `shows ${label(bad[0])}`, onScreen(found).length === 0 && "shows nothing"].filter(Boolean), typed);
+    }
+    // "No pork: ribs, ground, belly": the pork is off every line, and the rest of each is shown
+    const made = { pork: /pork|\bham\b|bacon/i, beef: /\bbeef\b/i, chicken: /chicken|party wings|drumette|thigh/i };
+    for (const [no, is] of Object.entries(made)) for (const list of [["ribs", "ground", "belly"], ["ribs", "ground"], ["ground", "thighs", "ribs"], ["feet", "ground meat", "liver"]]) for (const typed of [`no ${no}: ${list.join(", ")}`, `no ${no}, ${list.join(", ")}`, `no ${no} ${list.join(", ")}`, `${list.join(", ")}, no ${no}`]) {
+      const found = findItems(items, typed);
+      const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => is.test(item.name) || (item.category === no && no !== "chicken"));
+      const missing = list.filter((thing) => { const it = findItems(items, thing).list.filter((item) => !is.test(item.name) && item.category !== no); return it.length > 0 && !it.some((item) => onScreen(found).includes(item)); });
+      report([bad.length > 0 && `shows ${label(bad[0])}`, !/^no [a-z]+,? [a-z]/.test(typed) && missing.length > 0 && `doesn't list ${missing.join(", ")}`].filter(Boolean), typed);
+    }
+  });
+  count("Ordinary orders", () => {
+    const ways = [
+      [(a, b) => `Mosa's - 4 cs ${a}, 2 cs ${b}`, "ab"], [(a, b) => `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`, "ab"], [(a) => `${a} qty 12`, "a"], [(a) => `${a} qty: 12`, "a"], [(a) => `${a} quantity 4`, "a"], [(a) => `${a} ea 5`, "a"], [(a) => `${a} x5`, "a"],
+      [(a, b) => `${a} 10 ${b} 6`, "ab"], [(a) => `PO#4471 ${a} 10`, "a"], [(a, b) => `${a} qty 5, ${b} qty 6`, "ab"], [(a, b) => `${a} w/o ${b}`, "a", "b", true], [(a, b) => `5 cs ${a} (NOT ${b})`, "a", "b", "food"], [(a, b, c) => `2 cs ${a}, no ${b}, and 2 cs ${c}`, "ac", "b", "food"],
+      [(a) => `Hey, could you guys send over a couple cases of ${a} to our restaurant tomorrow morning?`, "a"], [(a) => `${a} or frobnitz`, "a"], [(a) => `can you drop 5 cases ${a} tomorrow`, "a"], [(a) => `no ${a} left, send 4`, "a"], [(a) => `no ${a} on the shelf, need 3 cases`, "a"],
+      [(a, b) => `2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`, "ab"], [(a) => `We don't have a wholesale account yet, need 5 cs ${a}`, "a"],
+      [(a) => `${a} 2 cs asap po 5521`, "a"], [(a) => `${a} 2 cs PO# 5521`, "a"], [(a) => `invoice 4471 ${a} 2 cs`, "a"], [(a) => `order #5521: ${a} 2 cs`, "a"], [(a) => `${a} 2 cs account number 20031`, "a"], [(a) => `acct 20031 ${a} 2 cs`, "a"], [(a, b) => `P.O. 881 ${a}, ${b} 3 cs`, "ab"], [(a, b) => `${a} 2 cs, ${b} 1 cs, invoice # 8812`, "ab"],
+    ];
+    for (const [say, yes, no = "", ask] of ways) each((a, b, c) => { const it = { a, b, c }; const typed = say(a, b, c); report([...judge(typed, [...yes].map((x) => it[x]), [...no].map((x) => it[x]), { ask }), ...everyWay(typed, findItems(items, typed))], typed); });
+    for (const say of [(a) => `u got ${a}`, (a) => `do yall have ${a}`, (a) => `can u send ${a}`]) for (const a of things) report(judge(say(a), [a], [], { plain: true }), say(a));
+  });
+  // "Onion red 3 onion yellow 2 garlic 1": three things with nothing but how many between them
+  count("Three things, how many after each", () => {
+    const names = [...things, "onion red", "onion yellow", "lettuce romaine", "potato russet", "cabbage green", "beef brisket", "maitake", "shiitake mushrooms", "pork spareribs", "red cabbage", "thai basil", "napa cabbage", "yellow onions", "green onions", "spinach", "celery", "salmon", "broccoli", "avocado", "limes"];
+    for (let i = 0; i < 240; i += 1) {
+      const three = [0, 1, 2].map((k) => names[(i * 7 + k * (11 + (i % 5) * 6) + k) % names.length]);
+      if (new Set(three).size < 3) continue;
+      const typed = three.map((name, k) => [`${name} ${k + 1}`, `${name} x${k + 2}`, `${name} qty ${k + 1}`, `${name} ${k + 2} cs`][i % 4]).join(" ");
+      const found = findItems(items, typed);
+      const lost = three.filter((name) => {
+        const by = findItems(items, name);
+        const own = by.list.length > 0 ? by.list : by.near.flatMap(({ list }) => list);
+        return !own.some((item) => onScreen(found).includes(item)) && !found.also?.some((one) => one.toLowerCase().includes(name));
+      });
+      report([lost.length > 0 && `loses ${lost.join(", ")}`, ...everyWay(typed, found)].filter(Boolean), typed);
     }
   });
   // How many, said after it: the same items as without it, wherever it stands

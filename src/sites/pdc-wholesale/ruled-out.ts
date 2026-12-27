@@ -88,7 +88,7 @@ const skipLast = (query: string) => {
   return `${kept}${kept ? ", " : ""}${skipped.map((name) => `no ${name}`).join(", ")}`;
 };
 /** What goes in food without its name saying so. "Eggs are a no go" may be about more than the eggs. */
-const IN_FOOD = /\b(?:eggs?|milk|dairy|cheese|butter|cream|nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|wheat|flour|gluten|soy|sesame|fish|shellfish|shrimps?|prawns?|crabs?|lobsters?|clams?|mussels?|oysters?|pork|sugar|msg)\b/i;
+export const IN_FOOD = /\b(?:eggs?|milk|dairy|cheese|butter|cream|nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|wheat|flour|gluten|soy|sesame|fish|shellfish|shrimps?|prawns?|crabs?|lobsters?|clams?|mussels?|oysters?|pork|sugar|msg)\b/i;
 /** "Ribeye and brisket are off the list. Oxtail too": and that's a third. */
 const THIRD = new RegExp(`(${JOINED_NO.source}|(?:^|[.;!?\\n]\\s*)${NAMED} (?:i|we) (?:don['’]?t|do not) (?:want|need))\\s*[.,;!]+\\s*(?:and |same with )?(${NAMED}),? (?:too|as well|also)(?=\\W*$)`, "gi");
 const noThird = (...said: string[]) => (NOT_NAMES.test(said[4] ?? "") ? (said[0] ?? "") : `${said[1]}, no ${said[4]}`);
