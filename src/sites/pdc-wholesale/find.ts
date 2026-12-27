@@ -12,7 +12,7 @@ import { hasSize } from "./sizes";
 import {
   type Topic,
   ABOUT_SERVICE, ALSO, CHANGES, COMES_IN, DESCRIBES, DIET, DIET_PROOF, DISHES, FLAVOR_STEMS, FLAVORED, folded, FOODS, IN_NAME_ONLY, KINDS_OF, KITCHEN, LAST_RESORT, LEADS, leanWords, LOCAL, MADE, MAYBE_DAY, MIGHT_BE, NEAREST, NOT_LISTED, OFFICE_ONE, plainMs, REAL_WORDS,
-  isHot, SHELF_WORDS, shipping, slip, stem, WHEN, WHERE_ALONE,
+  isHot, SHELF_WORDS, shipping, shortSlip, slip, stem, WHEN, WHERE_ALONE,
 } from "./words";
 
 /** What's printed for an item: brand, name, pack. */
@@ -953,7 +953,7 @@ function byName(items: Item[], query: string): Match {
     const starts = items.filter((item) => typed.slice(0, -1).every((word) => has(item, word)) && wordsOf(item).split(" ").some((token) => token.startsWith(last)));
     if (starts.length > 0) return { list: searchItems(starts, words, textOf).filter((item) => starts.includes(item)).concat(starts).filter((item, i, all) => all.indexOf(item) === i), near: [], guess: "start" };
   }
-  const meant = typed.map((word) => (items.some((item) => has(item, word)) ? word : slip(word, known)));
+  const meant = typed.map((word) => (items.some((item) => has(item, word)) ? word : slip(word, known) || (typed.length === 1 ? shortSlip(word, known) : "")));
   if (meant.includes("")) return NOTHING;
   const fixed = whole(meant);
   return fixed.length > 0 ? { ...sort(fixed, meant.join(" ")), guess: "spelling" } : NOTHING;

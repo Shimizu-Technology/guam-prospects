@@ -43,7 +43,7 @@ export const GROUPS: Group[] = [
   { said: said("fruit(?:s|y)?"), has: orHides((item) => /^(?:fruit|air-flown|bananas|frozen-veg)$/.test(item.category) && FRESH_FRUIT.test(text(item))) },
   { said: said("vegetables?|veggies|veg"), has: orHides((item) => item.category === "vegetables" || (/^(?:air-flown|frozen-veg)$/.test(item.category) && !FRESH_FRUIT.test(text(item)))) },
   { said: said("squash(?:es)?"), has: named(/squash|zucchini|kabocha/) },
-  { said: said("(?:spear|pepper|winter)?mints?|minty"), has: (item) => /mint|winterf|polar ice/i.test(item.name) || (item.category === "gum" && !/melon|razz|cinnamon|fruit|strawberr|grape|bubble|hubba/i.test(text(item))) || assorted(item) },
+  { said: said("mints?|minty"), has: (item) => /mint|winterf|polar ice/i.test(item.name) || (item.category === "gum" && !/melon|razz|cinnamon|fruit|strawberr|grape|bubble|hubba/i.test(text(item))) || assorted(item) },
   { said: said("red meats?"), has: (item) => /^(?:beef|pork)$/.test(item.category) || /lamb|duck/i.test(item.name) },
   { said: said("poultry|birds?"), has: (item) => (item.category === "poultry" && !/lamb/i.test(item.name)) || /chicken/i.test(item.name) },
   { said: said("processed(?: meats?| foods?)?"), has: (item) => /corned|patties|franks|links|ham\b|nuggets|processed/i.test(item.name) || !/^(?:beef|pork|poultry|seafood|philippine|fruit|vegetables|air-flown|bananas)$/.test(item.category) },

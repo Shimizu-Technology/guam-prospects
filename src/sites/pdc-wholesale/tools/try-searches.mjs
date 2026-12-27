@@ -258,6 +258,70 @@ else {
       tryNo([`no ${a}, ${b} or ${c}`, `no ${a}, ${b} and ${c}`, `no ${a}, no ${b} and no ${c}`][i % 3], (one) => names.includes(fullName(one)));
     });
   });
+  const onScreen = ({ list, near, lines = [] }) => [...new Set([...list, ...near.flatMap((group) => group.list), ...lines.flatMap((line) => [...line.list, ...line.near.flatMap((group) => group.list)])])];
+  const NOUNS = { vegetables: "vegetables", fruit: "fruit", dairy: "dairy", juice: "juice", "ice-cream": "ice cream", "frozen-veg": "mity fresh", beef: "beef", pork: "pork", poultry: "chicken", seafood: "shrimp", sauces: "mars masterfoods", bread: "franz", cookies: "cookies", chips: "chips", chocolate: "chocolate", candy: "candy", gum: "gum", drinks: "okf", rice: "rice" };
+  // One, two and three sizes they don't want, however the list is written
+  count("Sizes they refuse", () => {
+    const size = (item) => {
+      const pair = item.category === "seafood" && /\b\d+\/\d+\b(?! ?%)/.exec(item.name)?.[0];
+      const pack = /(\d[\d.]*(?:–\d+)?) ?(oz|lb|g|ml|L|ct|kg|dozen|gal)\b[^×]*$/.exec(item.pack);
+      return pair || (pack ? `${pack[1].replace("–", "-")} ${pack[2]}` : "");
+    };
+    const lists = [(a) => a, (a, b) => `${a} or ${b}`, (a, b) => `${a} and ${b}`, (a, b) => `${a}, ${b}`, (a, b) => `${a} / ${b}`, (a, b, c) => `${a}, ${b} or ${c}`, (a, b, c) => `${a}, ${b}, ${c}`, (a, b, c) => `${a}, ${b} and ${c}`, (a, b, c) => `${a}/${b}/${c}`, (a, b, c) => `${a} or ${b} or ${c}`];
+    for (const [shelf, noun] of Object.entries(NOUNS)) {
+      const there = onScreen(findItems(items, noun)).filter((item) => item.category === shelf && size(item));
+      const sizes = [...new Set(there.map(size))];
+      sizes.forEach((_, k) => {
+        for (const list of lists) {
+          if (sizes.length < list.length) continue;
+          const refused = [0, 1, 2].slice(0, list.length).map((d) => sizes[(k + d) % sizes.length]);
+          for (const no of ["no", "except"]) {
+            const typed = `${noun}, ${no} ${list(...refused)}`;
+            const found = findItems(items, typed);
+            const shown = onScreen(found.doubt ?? found);
+            const bad = shown.filter((item) => there.includes(item) && refused.includes(size(item)));
+            report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`, shown.length === 0 && there.some((item) => !refused.includes(size(item))) && "lists nothing"].filter(Boolean), typed);
+          }
+        }
+      });
+    }
+  });
+  // "Fruit except X and Y", for every product
+  count("All of it except", () => {
+    items.forEach((item, i) => {
+      const noun = NOUNS[item.category] ?? "snacks";
+      const other = items.filter(({ category }) => category === item.category);
+      const [a, b] = [item, other[(other.indexOf(item) + 1) % other.length]].map(fullName);
+      for (const typed of [`${noun} except ${a} and ${b}`, `${noun} except ${b}, ${a}`, `${noun}, no ${a} or ${b}`, `${noun} but not ${b} or ${a} please`].filter((_, k) => k % 2 === i % 2)) {
+        const found = findItems(items, typed);
+        const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((one) => [a, b].includes(fullName(one)));
+        report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`].filter(Boolean), typed);
+      }
+    });
+  });
+  // Manners never change the answer
+  count("With a please", () => {
+    const all = [...KEPT, ...Object.values(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).flat()].map(([typed]) => typed);
+    for (const typed of new Set(all.filter((one) => outOf(items, one).out.length > 0))) {
+      const same = ({ doubt, ...found }) => JSON.stringify([onScreen(found).map(({ id }) => id), doubt ? onScreen(doubt).map(({ id }) => id) : []]);
+      const before = same(findItems(items, typed));
+      for (const now of [`${typed} please`, `${typed} thanks`, `hi ${typed}`]) report([same(findItems(items, now)) !== before && "changes what's listed"].filter(Boolean), now);
+    }
+  });
+  // Every way of saying no that we know of, beside something they do want: neither the page nor the button may show it
+  count("Through the button", () => {
+    const [, list] = fs.readFileSync(path.join(site, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = (\[[\s\S]*?\n\]);/);
+    for (const said of JSON.parse(list.replace(/,\s*\]$/, "]"))) {
+      for (const [word, name, want] of [["romaine", /Romaine/, "2 cs eggs"], ["shrimp", /Shrimp/, "3 cases bananas"], ["Skittles", /Skittles/, "iceberg only"]]) {
+        const no = said.replaceAll("X", word);
+        for (const typed of [`${want}. ${no}`, `${no}, ${want}`]) {
+          const found = findItems(items, typed);
+          const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => name.test(label(item)));
+          report([bad.length > 0 && `${found.doubt ? "the button" : "the page"} shows ${bad.slice(0, 2).map(label).join(", ")}`].filter(Boolean), typed);
+        }
+      }
+    }
+  });
   // A pasted order of 1,200 characters and more, whose last words are the ones that matter, and every shelf's first item
   count("Long orders", () => {
     const firsts = [...new Map(items.map((item) => [item.category, item])).values()];

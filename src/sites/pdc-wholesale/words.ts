@@ -262,6 +262,12 @@ export function slip(typed: string, known: Set<string>): string {
   }
   return best;
 }
+/** "Mago", "appe": four letters could be a name or a word of its own, so only when it's all they typed and only one food fits. */
+export function shortSlip(typed: string, known: Set<string>): string {
+  if (typed.length !== 4 || !/^[a-z]+$/.test(typed) || REAL_WORDS.has(typed)) return "";
+  const near = [...known].filter((word) => word.length === 5 && word[0] === typed[0] && oneSlip(typed, word));
+  return near.length === 1 ? (near[0] ?? "") : "";
+}
 /** Letters two words share, in order. */
 function shared(a: string, b: string): number {
   let row = Array<number>(b.length + 1).fill(0);

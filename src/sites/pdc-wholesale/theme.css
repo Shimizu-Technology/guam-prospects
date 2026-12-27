@@ -1200,6 +1200,12 @@
   .browsing {
     margin: 4px 0 18px;
   }
+  .results section h2:has(> .num) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+  }
   .results section h2 .num {
     font-weight: 400;
     font-size: 1.0625rem;
@@ -2247,7 +2253,9 @@
       height: 0;
     }
     .cut-kinds span {
-      padding: 12px 24px 14px max(var(--pad), calc((100vw - 1286px) / 2));
+      border-top: 0;
+      border-bottom: 6px solid transparent;
+      padding: 14px 24px 12px calc(max(0px, (100vw - 1440px) / 2) + var(--pad));
     }
     .cut-card {
       align-content: center;
