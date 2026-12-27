@@ -854,7 +854,7 @@ export const RULED_OUT: [typed: string, never: RegExp][] = [
   ["rice, jasmine - 0", /JASMINE/],
   ["rice, stop jasmine", /JASMINE/],
   ["oxtail, no blarg", /./],
-  ["sausage no chorizo", /./],
+  ["sausage no chorizo", /CHORIZO|CHAMORRO/],
 ];
 
 /** Sentences that say no without a word the search reads as one. X is something on the list, and none of it may show. */
