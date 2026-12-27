@@ -734,9 +734,12 @@
 .lf .lf-cargo-note:focus {
   outline: none;
 }
-.lf .lf-cargo-note:focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 4px;
+/* Enter moves the focus here. On a phone there's nothing to do with it, so no box is drawn. */
+@media (hover: hover) and (pointer: fine) {
+  .lf .lf-cargo-note:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 4px;
+  }
 }
 .lf .lf-cargo-call {
   margin-top: 4px;

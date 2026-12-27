@@ -2067,7 +2067,9 @@ export function findLines(all: Line[], asked: string): Found {
   const { words, again, wish } = reworded(typed, pages);
   const said = look(words.text);
   const own = words.changed ? { ...said, parts: said.parts.map((p) => ({ ...p, typed: words.typedFor(p.typed) })), leftOut: said.leftOut.map((text) => again?.beside.get(plainText(text).toLowerCase().trim()) ?? words.typedFor(text)) } : said;
-  const kept = withoutMixes(wished(leftOutKinds(own, again, pages), wish), typed, pages);
+  const mixed = withoutMixes(wished(leftOutKinds(own, again, pages), wish), typed, pages);
+  // "No jasmine rice or calrose rice" asks for nothing, so there's nothing we couldn't find.
+  const kept = mixed.kind === "none" && (/\b(?:to|for) (?:the|your|their) other \w+\W*$/i.test(typed) || (mixed.leftOut.length > 0 && /^\W*(?:(?:just|and|but|ok|so) )*(?:no|not|without|skip|except|nothing|don'?t|do not|never)\b/i.test(typed))) ? { ...mixed, kind: "unsure" as const, leftOut: [] } : mixed;
   return lastLook(withNumbers(whatIsUnclear(safeGloves(kept, typed), typed, pages), typed, pages), typed, pages);
 }
 
@@ -2086,12 +2088,12 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   // "All beef franks" are beef franks.
   [/\ball[- ](?=(?:beef|pork|chicken|turkey|meat)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Oxtail for our hotel kitchen", "rice for our store and restaurant": where it's going isn't what it is.
-  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:,|and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?![a-z' -]*[a-z])`, "gi"), (words, at, m) => words.put(at, at + m[0].length, "")],
-  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?= (?:in|at|on|by|this|next|tomorrow|today|tonight|please|pls|asap|and|plus|no|not|without|every|here|near|before)\\b| *[,;.\\n!?)])`, "gi"), (words, at, m) => words.put(at, at + m[0].length, "")],
+  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?!(?:the|your|their) other )(?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:,|and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?![a-z' -]*[a-z])`, "gi"), (words, at, m) => words.put(at, at + m[0].length, "")],
+  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?!(?:the|your|their) other )(?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?= (?:in|at|on|by|this|next|tomorrow|today|tonight|please|pls|asap|and|plus|no|not|without|every|here|near|before)\\b| *[,;.\\n!?)])`, "gi"), (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Shrimp no tails 16/20": the count is the shrimp's, whichever side of the no it's on.
   [new RegExp(`(?<=[a-z\\d)][ ,]+)(?:(?:but|and|with) )?(?:no|not|without|w/o|minus) (?:(?:the|any|with) )*(?:(?:heads?|shells?|tails?|skins?|bones?)(?:[- ]?(?:on|off|in|less))?|headless|peeled)( +)(${COUNT})(?= *(?:$|[a-z,;.\\n!?)&]))`, "gi"), (words, at, m) => { const from = at + m[0].length - (m[2]?.length ?? 0); words.put(from - (m[1]?.length ?? 1), from, ""); const count = from - (m[1]?.length ?? 1); words.forward(count, count + (m[2]?.length ?? 0), at); words.put(at + (m[2]?.length ?? 0), at + (m[2]?.length ?? 0), " "); }],
   // "12oz cups with lids" is both.
-  [/(?<=\bcups?\b(?: \d+ ?oz)?) (?:with|w\/?)(?= ?(?:matching |the |their )?lids?\b)/gi, (words, at, m) => words.put(at, at + m[0].length, " and")],
+  [/(?<=\bcups?\b(?: \d+ ?oz)?) (?:with|w\/?)(?= ?(?:matching |the |their )?lids?\b)/gi, (words, at, m) => words.put(at, at, ",")],
   // "Leche" is milk, and DULCE DE LECHE is a pudding.
   [/(?<!\b(?:de|con|al) )\b(?:leche|queso|huevos?|pollo|cerdo|puerco|pescado|camaron(?:es)?|mariscos?|cacahuates?|nueces)\b(?! (?:de|con|asad|flan|fresco))/gi, (words, at, m) => words.put(at, at + m[0].length, foodInEnglish(m[0]))],
   [/\bhook (?:me|us) up (?:with|w)(?= )/gi, (words, at, m) => words.put(at, at + m[0].length, "send me")],
@@ -2306,7 +2308,9 @@ function withNumbers(found: Found, typed: string, pages: Book): Found {
   if (!/\d{3}[ -]?\d{2,3}/.test(typed)) return found;
   const lower = typed.toLowerCase().replace(/[’‘`]/g, "'");
   if (lower.length !== typed.length || ABOUT_THEM.test(lower.replace(CLAIMED, " "))) return found;
-  const free = lower.match(CLAIMED)?.map((said) => said.replace(/[- ]?free$/, "")) ?? [];
+  const free = (lower.match(CLAIMED) ?? []).map((said) => said.replace(/[- ]?free$/, ""));
+  // "928391, lamb free": whatever is free, a line that prints it isn't.
+  for (const [, said = ""] of lower.matchAll(/\b([a-z]{3,})[- ]free\b/g)) if (pages.words.has(single(said))) free.push(single(said));
   const shown = new Set(found.guess ? [] : [...found.lines, ...found.parts.flatMap((p) => p.lines)]);
   const noes = saidNoes(lower, pages);
   const pieces = [...lower.matchAll(/(?:(?!\s\/\s|\s(?:and|plus|&)\s)[^,;\n])+/g)].map((m) => ({ at: m.index, text: m[0], number: joinNumber(m[0].replace(CLAIMED, " ")).match(ONLY_NUMBER)?.[1]?.replace(/\D/g, "") }));
@@ -2328,7 +2332,7 @@ function withNumbers(found: Found, typed: string, pages: Book): Found {
   const mine = (text: string) => [...theirs].find(([said]) => said === text.trim() || text.includes(said) || said.includes(text.trim()))?.[1];
   const things = clauses.filter((c) => !c.note || mine(c.typed));
   const diet = free.length > 0 || needOf(typed.trim(), pages)?.diet;
-  const [no] = noes;
+  const no = noes.find((n) => needOf(`no ${lower.slice(n.at, n.to).trim()}`, pages) !== null);
   const unclear = diet && no ? typed.slice(no.from, no.to).replace(/^[\s,;:.(–—-]+|\s+$/g, "").replace(/^(?:and|but) /i, "") : undefined;
   if (things.length < 2) return { ...NOTHING, facts: found.facts, to: found.to, no: found.no, kind: diet ? "unsure" : "all", lines: [...theirs.values()].flat(), unclear };
   const parts = things.map((c): OrderPart => {
@@ -2541,7 +2545,7 @@ function search(all: Line[], typed: string): Searched {
 /** One of a list of things that are all out: every line that names it, so none of them is left on the page. */
 const CUT_OUT: [said: RegExp, printed: RegExp][] = [
   [/^(?:skins?|rinds?)(?:[- ]?on)?$/, /\bSKI?N(?:-| )ON\b|\bRIND-ON\b|S-ON\b|\bSKINS?\b(?!-OFF| ?OFF| ?LESS)/], [/^(?:heads?)(?:[- ]?on)?$/, /\bH(?:EAD)?S?-ON\b|\bHEADS?\b(?!-OFF| ?LESS)|\bWHOLE\b/],
-  [/^bone(?:s|[- ]?in)?$/, /\bB\/I\b|BONE[- ]IN|\bBONES?\b(?!LESS)/], [/^bone[- ]?less$/, /BNLS|BONELESS|\bBL\//], [/^skin[- ]?(?:less|off)$/, /SKLS|SKIN ?LESS|SKI?N-OFF|\/SL\b/],
+  [/^bone(?:s|[- ]?in)?$/, /\bB\/I\b|BONE[- ]IN|\bBONES?\b(?!LESS)/], [/^bone[- ]?less$/, /BNLS|BONELESS|\bBL\//], [/^skin[- ]?(?:less|off)$/, /SKLS|SKIN ?LESS|SKI?N[- ]OFF|\/SL\b/],
   [/^shells?(?:[- ]?on)?$/, /\bS-ON\b|S\/ON\b|SHELL(?!-OFF| ?OFF)/], [/^tails?[- ]?on$/, /T-ON|TAIL[- ]ON/],
   [/^(?:lite|light)$/, /\bLITE\b|\bLIGHT\b|(?:LESS|LOW|REDUCED) SODIUM/], [/^regular$/, /\bREG(?:ULAR)?\b/],
 ];

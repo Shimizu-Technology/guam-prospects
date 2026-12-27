@@ -93,7 +93,7 @@ export function tradeMarks(d: string): string {
     [/\bT-ON\b/.test(d), "1tailon"],
     [/\bT-OFF\b/.test(d), "1tailoff"],
     [/\bSKI?N?-ON\b|\bRIND-ON\b|\bSKIN ON\b|^PORK.*\bSKINS\b/.test(d) || /^FISH.* S-ON\b/.test(d), "1skinon"],
-    [/\bSKLS\b|\bSKIN ?LESS\b|\bSKI?N-OFF\b|\bBL\/SL\b/.test(d), "1skinoff"],
+    [/\bSKLS\b|\bSKIN ?LESS\b|\bSKI?N[- ]OFF\b|\bBL\/SL\b/.test(d), "1skinoff"],
     [/\bRAW\b|UNCOOKED/.test(d), "1raw"],
     [COOKED_MARK.test(d) && !/\bRAW\b/.test(d), "1cooked"],
     [HOT_MARK.test(d) && !/\bMILD\b(?!\/HOT)/.test(d), "1hot"],

@@ -68,7 +68,7 @@ const CUT = `(?:${PART}[- ]?(?:on|off|in|less)|boneless|skinless|headless|unpeel
 const HOW_CUT = new RegExp(`^${CUT}$`);
 const LIQUID = /^in (?:the )?(?:[a-z]+ )?(?:water|oil|brine|syrup|juice|vinegar|sauce)$/;
 
-const SMALL = new Set("that this it them those these all everything the a an any of in on with for and or some my our your ones one kind kinds type types brand brands stuff please".split(" "));
+const SMALL = new Set("that this it them those these all everything the a an any of in on with for and or some my our your ones one kind kinds type types brand brands stuff please thru through lb lbs oz ct count kg gm gal ml".split(" "));
 export const thingsIn = (text: string): string[] => (text.toLowerCase().match(/[a-z][a-z'’]+/g) ?? []).map((w) => single(w.replace(/['’]/g, ""))).filter((w) => w.length > 1 && !SMALL.has(w));
 
 export interface Refused {
@@ -135,7 +135,9 @@ export function saidAgain(words: Reworded, known: Known): Again | null {
   if (noes.length === 0) return null;
   const refused: Refused[] = [];
   const either: Refused[] = [];
-  const outside = noes.reduceRight((text, n) => `${text.slice(0, n.from)} , ${text.slice(n.to)}`, lower);
+  // What's after the "or" of a no is refused with it, so it's nothing they want.
+  const alsoOut = (after: string) => after.match(/^(?: ?(?:or|nor) (?!(?:i|we|just|only|need|want|send|give|please|\d+ (?:cs|cases?|box|bags?))\b)[^,;:.\n!?()]+)/)?.[0].length ?? 0;
+  const outside = noes.reduceRight((text, n) => `${text.slice(0, n.from)} , ${text.slice(n.to + alsoOut(lower.slice(n.to)))}`, lower);
   const wanted = new Set(thingsIn(`${outside} ${known.numbersIn(outside)}`).filter((w) => !known.onlyHow(w)));
   /** The word it shares with an item, and what's left of it. */
   const apart = (phrase: string): { noun: string; kind: string } | null => {

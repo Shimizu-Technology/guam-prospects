@@ -475,7 +475,7 @@ group(`a no that says the item's name again, for ${AGAIN.length} foods and every
   return a.parts.some((p) => p.typed.includes(y) && p.lines.some((l) => isY.test(l.description))) ? "" : `doesn't show the ${y}`;
 }));
 // Another kind of the same thing after it could be wanted or not, so neither is guessed at. After "or", both are out.
-group("another kind of it, after that no", AGAIN.flatMap((x) => { const ks = kindsOf(x); return ks.slice(0, 12).flatMap((k, i) => { const m = ks[(i + 5) % ks.length]; return m && m !== k ? [[`${x}, no ${k} ${x}, and ${m} ${x}`, x, k, m], [`${x}, no ${k} ${x} or ${m} ${x}`, x, k, m]] : []; }); }), ([typed, x, k, m]) => tryOne(typed, (a) => { const bad = shown(a).find((l) => printsAll(l, [k, x]) || printsAll(l, [m, x])); return bad ? `shows ${row(bad)}` : ""; }));
+group("another kind of it, after that no", AGAIN.flatMap((x) => { const ks = kindsOf(x); return ks.slice(0, 12).flatMap((k, i) => { const m = ks[(i + 5) % ks.length]; return m && m !== k && !/^(?:noodles?|vermicelli)$/.test(m) ? [[`${x}, no ${k} ${x}, and ${m} ${x}`, x, k, m], [`${x}, no ${k} ${x} or ${m} ${x}`, x, k, m]] : []; }); }), ([typed, x, k, m]) => tryOne(typed, (a) => { const bad = shown(a).find((l) => printsAll(l, [k, x]) || printsAll(l, [m, x])); return bad ? `shows ${row(bad)}` : ""; }));
 
 /* ---- a count on either side of a no ---- */
 

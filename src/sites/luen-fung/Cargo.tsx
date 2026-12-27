@@ -1,5 +1,5 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askAbout, askProduce, askUs, useAsk } from "./ask";
 import { useGuamNow } from "../../kit/guam-clock";
 import { BASE, daySays, TEL } from "./facts";
@@ -287,11 +287,37 @@ function Part({ part, quiet, ...listed }: { part: OrderPart; quiet: boolean } & 
   );
 }
 
+/** How far down each address in the browser's history was left. */
+const leftAt = new Map<string, number>();
+
+/** The rows come a moment after the address, and Safari loses the place when they're swapped. So once they're in, Back goes to it again. */
+function usePlaceKept(wanted: string, shown: string) {
+  const { key } = useLocation();
+  const cameBack = useNavigationType() === "POP";
+  const aim = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    aim.current = cameBack && wanted !== shown ? (leftAt.get(key) ?? null) : null;
+    const remember = () => {
+      if ((window.history.state?.key ?? "default") === key) leftAt.set(key, window.scrollY);
+    };
+    window.addEventListener("scroll", remember, { passive: true });
+    return () => window.removeEventListener("scroll", remember);
+    // Only when the address changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  useLayoutEffect(() => {
+    if (aim.current === null || wanted !== shown) return;
+    window.scrollTo({ top: aim.current, behavior: "instant" });
+    aim.current = null;
+  }, [wanted, shown]);
+}
+
 /** What's behind the door: the lines for a painted word, for whatever was typed, or all of them. */
 export function Cargo({ view, still, now }: { view: View; still: boolean; now: () => string }) {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const typed = useDeferredValue(view.typed);
+  usePlaceKept(params.get("q") ?? "", typed);
   const query = typed.trim();
   const { list: all, failed, retry } = useList(true);
   const findLines = useSearch(query !== "");
