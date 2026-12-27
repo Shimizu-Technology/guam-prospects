@@ -53,7 +53,7 @@ const INTRODUCTION = [
   new RegExp(`^\\s*${GREETING}(?:this is|it['\u2019]?s|i['\u2019]?m|i am|my name is|my names|name is) (?:${FIRST_NAMES})(?: \\p{L}[\\p{L}'\u2019]*\\.?)?${AT_PLACE}?(?: (?:here|again))?${ORDER_STARTS}`, "iu"),
   new RegExp(`^\\s*${GREETING}(?:${FIRST_NAMES})${AT_PLACE}?(?: here)${ORDER_STARTS}`, "iu"),
   // A name that isn't on the list needs capitals and a place: "This is Kalani from Proa,".
-  /^\s*(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh][a\u00e5]fa [Aa]dai|[Gg]ood (?:morning|afternoon|evening))?[\s,!.-]*(?:[Tt]his is|[Ii]t['\u2019]?s|[Ii]['\u2019]?m|[Mm]y name is) \p{Lu}[\p{L}'\u2019]+(?: \p{Lu}[\p{L}'\u2019]*\.?)?(?: ?@ ?| (?:from|at|with) )(?:the )?\p{Lu}[^,.;:!?\n\d]{1,45}?(?: here)?\s*[,.;:!\n]\s*(?=\S)/u,
+  /^\s*(?:(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh][a\u00e5]fa [Aa]dai|[Gg]ood (?:morning|afternoon|evening))[\s,!.-]*){0,3}(?:[Tt]his is|[Ii]t['\u2019]?s|[Ii]['\u2019]?m|[Mm]y name is) \p{Lu}[\p{L}'\u2019]+(?: \p{Lu}[\p{L}'\u2019]*\.?)?(?: ?@ ?| (?:from|at|with) )(?:the )?\p{Lu}[^,.;:!?\n\d]{1,45}?(?: here)?\s*[,.;:!\n]\s*(?=\S)/u,
 ];
 const REFUSES = /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything|allerg\w*)\b/i;
 
@@ -104,6 +104,14 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp. Rice please": the no ends with its sentence.
   for (const found of shape.matchAll(/[.!]\s+(?=\p{L})/gu)) if (/(?:^|[.!;\n\r])\s*(?:no|without|skip|hold the|leave out)\s[^.!;\n\r]{2,80}$/i.test(shape.slice(Math.max(0, found.index - 100), found.index)) && !/\b(?:no|bldg|st|oz|lb|lbs|cs|ct)$/i.test(shape.slice(0, found.index))) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(/[.!]\s+(?=(?:don['’]?t|do not) (?:need|want|send|include)\b)/giu)) cuts.push([found.index, found.index + found[0].length]);
+  // "taro: no pita: yes", "taro (no) pita (yes)", "taro no pita yes": each no and yes belongs to what's before it.
+  const marks = [...shape.matchAll(/(?<=\p{L}\s?\(\s?)(?:no|yes)\s?\)|(?<=\p{L}\s?[:=]\s?)(?:no|yes)(?![\p{L}\p{N}])/giu)];
+  const ends = marks.length > 1 ? marks : /^\s*(?!no\b|yes\b)(?:(?:(?!no\b|yes\b)[\p{L}'\u2019&-]+\s+){1,4}(?:no|yes)\b[\s,.!]*){2,}$/iu.test(shape) && /\bno\b/i.test(shape) && /\byes\b/i.test(shape) ? [...shape.matchAll(/(?<=\s)(?:no|yes)(?![\p{L}\p{N}])/giu)] : [];
+  for (const found of ends) if (/^\s+[\p{L}\p{N}]/u.test(shape.slice(found.index + found[0].length))) cuts.push([found.index + found[0].length, found.index + found[0].length]);
+  // "minus taro: 2 cs pita, 2 cs ribs": the no ends at the colon when amounts come after it.
+  for (const found of shape.matchAll(/(?<=(?:^|[.;\n]\s*)(?:no|minus|without|w\/o|skip|hold(?: the)?|leave out|except)\s+[\p{L}'\u2019&-]+(?:\s[\p{L}'\u2019&-]+){0,3}\s?):\s*(?=[^.;\n]*(?<![\p{L}\p{N}])\d)/giu)) cuts.push([found.index, found.index + found[0].length]);
+  // "pita instead of taro", "instead of taro can we get pita", "swap taro for pita": what they want and what they don't are two pieces.
+  for (const found of shape.matchAll(/(?<=[\p{L}\p{N})]\s?)(?<!^\s*(?:so|but|and|please|pls|hi|hello|hey)\s?)(?<!(?<![\p{L}])(?:got|received|why|sent|gave|came|delivered|arrived|shipped)\s[^.;!?\n]{0,60})\s(?=instead of\s+\p{L})|(?<=(?:^|[.!;\n])\s*(?:(?:so|but|and|please|pls|hi|hello|hey)\s+)?instead of\s+(?:(?!(?:can|could|may|we|i|you|give|send|get|let|just|please|pls|do)\b)[\p{L}'\u2019&-]+\s){1,4})(?=(?:can|could|may|we|i|you|give|send|get|let|just|please|pls)\s)|(?<=(?<![\p{L}\p{N}])(?<!(?:don['\u2019]?t|not|never|no|won['\u2019]?t|can['\u2019]?t|cannot|without)\s(?:[\p{L}'\u2019]+\s){0,3})(?:swap|switch|replace|trade|change)\s+(?!(?:us|me|our|it|that|this|them|over|you|your|things|everything)\b)(?:(?!(?:for|with|to|and|or|out)\b)[\p{L}'\u2019&-]+\s){1,4})(?=(?:for|with|to)\s+\p{L})/giu)) cuts.push([found.index, found.index]);
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
   // "2x50lb rice 3x40lb chicken thighs" cuts before each amount after the first. "rice 2x50lb" on its own has nothing to cut.
   const packs = [...shape.matchAll(/(?<![\p{L}\d.])\d{1,3}\s?x\s?\d{1,3}(?:\.\d+)?\s?(?:lbs?|oz|kg|gal|ct|pc)(?=\s+\p{L}{3})/giu)];
