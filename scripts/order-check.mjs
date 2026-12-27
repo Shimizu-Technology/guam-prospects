@@ -2,6 +2,15 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "500 plates 500 forks 500 cups": ["500 plates", "500 forks", "500 cups"],
+  "need 2 brisket 1 taro 3 pita": ["need 2 brisket", "1 taro", "3 pita"],
+  "2 brisket for 40 people": ["2 brisket for 40 people"],
+  "3 compartment plates 9 inch": ["3 compartment plates 9 inch"],
+  "2 cakes for 7 pm": ["2 cakes for 7 pm"],
+  "2 cakes 12 inch round": ["2 cakes 12 inch round"],
+  "plates 500 forks 500": ["plates 500 forks 500"],
+  "2 mango 7 up": ["2 mango 7 up"],
+  "1 taro 2 large trays": ["1 taro", "2 large trays"],
   "2 plt taro 3 cs pita": ["2 plt taro", "3 cs pita"],
   "2 ctns taro 3 bxs pita 4 sks rice": ["2 ctns taro", "3 bxs pita", "4 sks rice"],
   "cookies and white rice": ["cookies", "white rice"],
