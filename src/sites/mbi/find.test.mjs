@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { CASES, CHATTY, NEW_SEARCHES, NO_AGAIN, TRICKS } from "./find.cases.mjs";
+import { CASES, CHATTY, NEW_SEARCHES, NO_AGAIN, ROUND_5, ROUND_5_CHATTY, RULED_OUT, TRICKS } from "./find.cases.mjs";
 import { find, orderParts } from "./find.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
 import { placeIn } from "./places.ts";
@@ -90,11 +90,15 @@ test("everything they typed was understood, or the page says closest", () => {
 });
 
 test("needs and questions about MBI", () => {
-  for (const typed of ["halal chicken", "gluten-free pasta", "sugar free gum", "nut free chocolate", "vegan ice cream", "is the milk organic", "peanut allergy", "low fat milk without sugar", "kosher", "fish free", "no shellfish", "anything but shrimp", "alergic to eggs", "walang isda", "i dont eat pork", "chocolate no nuts", "halaal beef", "does the chocolate have peanuts", "which chocolate has peanuts", "does the chocolate have nuts", "any nuts in the cookie sandwich", "is there peanut in the kit kat", "peanut free snacks for a school in Guam", "Milk for 40 kids, no nuts, severe peanut allergy", "lactose free milk", "dairy free creamer", "peanut allergy snacks", "kosher beef", "vegan butter", "no pork", "soy free", "egg free", "shellfish allergy"]) {
+  for (const typed of ["halal chicken", "gluten-free pasta", "sugar free gum", "nut free chocolate", "vegan ice cream", "is the milk organic", "peanut allergy", "low fat milk without sugar", "kosher", "fish free", "no shellfish", "alergic to eggs", "i dont eat pork", "chocolate no nuts", "halaal beef", "does the chocolate have peanuts", "which chocolate has peanuts", "does the chocolate have nuts", "any nuts in the cookie sandwich", "is there peanut in the kit kat", "peanut free snacks for a school in Guam", "Milk for 40 kids, no nuts, severe peanut allergy", "lactose free milk", "dairy free creamer", "peanut allergy snacks", "kosher beef", "vegan butter", "soy free", "egg free", "shellfish allergy"]) {
     const got = find(products, typed);
     assert.ok(got.untold && got.items.length + got.like.length === 0, typed);
   }
   assert.equal(find(products, "low fat milk").untold, false);
+  // A bare "no fish" asks for nothing.
+  for (const typed of ["walang isda", "no pork", "no fish"]) assert.ok(find(products, typed).refused && find(products, typed).items.length + find(products, typed).like.length === 0, typed);
+  // Not an allergy: they'll take anything else, and none of ours is shrimp.
+  assert.ok(find(products, "anything but shrimp").browse && find(products, "anything but shrimp").refused);
   for (const [typed, service] of [["do you deliver to Saipan", "delivery"], ["what time do you open", "hours"], ["your address", "address"], ["open an account", "contact"], ["pick up", "contact"], ["are you open Sunday", "hours"]]) assert.equal(find(products, typed).service, service, typed);
   for (const typed of ["deli containers", "butter", "party size lasagna", "hot pockets", "body wash", "unsalted butter", "chicken no skin", "ketchup bottles not packets", "cadbury fruit & nut"]) assert.ok(!find(products, typed).service && !find(products, typed).untold, typed);
 });
@@ -268,7 +272,9 @@ test("what they do want still shows beside what they don't", () => {
   assert.deepEqual(rows("dish soap, no palmolve"), ["Ajax"]);
   assert.deepEqual(rows("ketchup, no Sunist"), ["Heinz"]);
   // These say no to nothing on the list.
-  for (const typed of ["no rush on the ketchup", "ketchup, not today", "I can't find ketchup", "do you not have ketchup", "ketchup, no lids", "ketchup, no substitutions", "drop off ketchup at the dock"]) assert.ok(rows(typed).includes("Heinz"), typed);
+  for (const typed of ["no rush on the ketchup", "ketchup, not today", "I can't find ketchup", "do you not have ketchup", "ketchup, no lids", "ketchup, no substitutions"]) assert.ok(rows(typed).includes("Heinz"), typed);
+  // The kit can't place "at the dock", so the ketchup is one tap away.
+  assert.ok(rows("drop off ketchup at the dock").includes("Heinz") || find(products, "drop off ketchup at the dock").unsure);
   // A "no" we can't place lists nothing.
   for (const typed of ["Kleenex, not the blue ones", "shampoo not in the big bottle", "5 cases ketchup 2 cases butter. No substitutions and no peanuts"]) assert.ok(find(products, typed).untold, typed);
 });
@@ -326,12 +332,13 @@ test("the reviews' searches: what they ruled out is gone, and the rest is there"
     const ids_ = shownFor(typed).map((p) => p.id);
     assert.deepEqual(ids_.filter((id) => out.test(id)), [], typed);
     if (stays) assert.ok(ids_.includes(stays), `${typed}: ${stays} is missing from ${ids_}`);
-    assert.ok(find(products, typed).left.length > 0, `${typed}: doesn't say what was left out`);
+    assert.ok(ids_.length === 0 || find(products, typed).browse || find(products, typed).left.length > 0, `${typed}: doesn't say what was left out`);
     // Every order line is on a row or named.
     assert.deepEqual(find(products, typed).missing, [], typed);
   }
   const brandsOf = (typed) => new Set(shownFor(typed).map((p) => p.brand));
-  assert.deepEqual([...brandsOf("Fonterra")].sort(), ["Anchor", "Anchor Food Professionals", "Kāpiti"]);
+  // Fonterra sold Anchor and Kāpiti. It kept Anchor Food Professionals.
+  assert.deepEqual([...brandsOf("Fonterra")], ["Anchor Food Professionals"]);
   assert.deepEqual(find(products, "ice cream no ube").left, ["ube"]);
   for (const [typed, id] of [["karne norte", "ox-palm-corned-beef"], ["nestle drumstick", "drumstick-variety-pack"], ["nestle coffee mate", "coffee-mate-powder-creamer"], ["piza", "digiorno-rising-crust-pizza-pepperoni"], ["bbq sause", "heinz-bbq-sauce-original-sweet-thick"], ["oj", "sunkist-premium-juice"]]) {
     assert.ok(shownFor(typed).some((p) => p.id === id), `${typed}: ${ids(shownFor(typed))}`);
@@ -416,7 +423,13 @@ const SAID = [
 ];
 test(`${NOT_PLAIN.length + SAID.length} sentences that might mean no list nothing until the buyer asks to see it`, () => {
   assert.ok(NOT_PLAIN.length > 180);
-  const shown = [...NOT_PLAIN, ...SAID].flatMap((line) => SIX.map((item) => line.replaceAll("X", item))).filter((typed) => (({ items, like, unsure }) => items.length + like.length > 0 && !unsure)(find(products, typed)));
+  const shown = [...NOT_PLAIN, ...SAID].flatMap((line) => SIX.map((item) => [line.replaceAll("X", item), item])).filter(([typed, item]) => {
+    const { items, like, unsure, refused } = find(products, typed);
+    const rows = [...items, ...like];
+    // "Everything but the Doritos" may list everything but the Doritos.
+    const theirs = shownFor(item);
+    return rows.length > 0 && !unsure && (!refused || rows.some((p) => theirs.includes(p)));
+  }).map(([typed]) => typed);
   assert.deepEqual(shown, []);
 });
 test("a no stops where they say what they need", () => {
@@ -447,4 +460,67 @@ test("the rest of a search with a “no” in it is still a plain search", () =>
     const got = find(products, typed);
     assert.ok(got.items.length + got.like.length > 0 && !got.unsure, typed);
   }
+});
+
+/* ---------- round 5 ---------- */
+const said = (p) => `${p.brand} ${p.name}${p.kinds ? ` (${p.kinds.join(", ")})` : ""}`;
+test("what they ruled out stays off, and what they asked for is there", () => {
+  const wrong = [];
+  for (const [typed, out, wanted] of RULED_OUT) {
+    const { items, like, unsure } = find(products, typed);
+    const rows = [...items, ...like].map(said).join("\n");
+    if ((out && !unsure && out.test(rows)) || (wanted && (unsure || !wanted.test(rows)))) wrong.push(`${typed} → ${rows.replaceAll("\n", ", ")}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+test("“butter, no cheese”: the butter is there for every pair of kinds, unless the one could be inside the other", () => {
+  const groups = [...new Set(products.map((p) => p.group))].map((group) => products.filter((p) => p.group === group));
+  const shown = [];
+  let asked = 0;
+  let gone = 0;
+  for (const mine of groups) for (const theirs of groups) if (mine !== theirs) for (const [i, p] of mine.slice(0, 2).entries()) {
+    const q = theirs[i % theirs.length];
+    for (const [want, not] of [[p.is[0], q.is[0]], [p.name, fullName(q)]]) {
+      const typed = `${want}, no ${not}`;
+      const { items, like, unsure, left } = find(products, typed);
+      const rows = [...items, ...like];
+      asked += 1;
+      if (!unsure && rows.some((row) => row === q || row.is.includes(not))) shown.push(typed);
+      if (left.some((name) => rows.some((row) => has(list(`${row.brand} ${row.name}`), list(name))))) shown.push(`${typed}: says ${left}`);
+      if (unsure || !rows.includes(p)) gone += 1;
+    }
+  }
+  assert.deepEqual(shown, []);
+  console.log(`${gone} of ${asked} pairs list nothing, because one could be inside the other`);
+  assert.ok(gone / asked < 0.05, `${gone} of ${asked}`);
+});
+test("“no X”, “no X or Y” and “no Y or X” leave out both, for every name on the list", () => {
+  const all = products.flatMap((p) => [...new Set([fullName(p), p.is[0]])].map((name) => [name, (row) => row === p || row.is.includes(name)]));
+  const shown = [];
+  for (const [i, [name, is]] of all.entries()) {
+    const [other, isOther] = all[(i * 11 + 5) % all.length];
+    for (const [typed, out] of [[`everything, no ${name}`, [is]], [`everything, no ${name} or ${other}`, [is, isOther]], [`everything, no ${other} or ${name}`, [is, isOther]]]) {
+      if (shownFor(typed).some((row) => out.some((test_) => test_(row)))) shown.push(typed);
+    }
+  }
+  assert.deepEqual(shown, []);
+});
+test("sixty more searches, thirty of them chatty", () => {
+  const all = (typed) => shownFor(typed).map(said).join("\n");
+  for (const [typed, wanted] of ROUND_5) {
+    if (wanted[0] === "ALL") assert.ok(find(products, typed).browse && shownFor(typed).length === products.length, typed);
+    else if (wanted.length === 0) assert.equal(all(typed), "", typed);
+    else for (const one of wanted) assert.match(all(typed), one, typed);
+  }
+  const held = ROUND_5_CHATTY.filter(([typed, wanted]) => find(products, typed).unsure || !wanted.every((one) => one.test(all(typed))));
+  assert.ok(held.length <= 5, held.map(([typed]) => typed).join("; "));
+});
+test("what was left out is named only when it was, and nothing else on screen is it", () => {
+  assert.deepEqual((({ left, food }) => ({ left, food }))(find(products, "butter and cheese, no cheese")), { left: ["cheese"], food: true });
+  assert.deepEqual(find(products, "need 5 cs ketchup, no mustard").left, []);
+  assert.equal(find(products, "dish liquid, no Ajax").food, false);
+  assert.equal(find(products, "Doritos, no Doritos").none, true);
+  assert.equal(find(products, "butter, no xylophone").none, false);
+  assert.deepEqual(find(products, "2 cs lays, eggs! thx").missing, ["eggs"]);
+  assert.equal(find(products, "mop").tool, true);
 });

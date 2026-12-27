@@ -42,8 +42,8 @@ function sceneAt(t: number, ready: readonly number[], gliding: boolean): Scene {
   const under = ready.filter((i) => i <= t).at(-1) ?? ready[0] ?? 0;
   const over = ready.find((i) => i >= t) ?? under;
   const f = over > under ? (t - under) / (over - under) : 0;
-  // A glide to another hour dissolves gently. Under a finger one table always has the room, so the change is quick and halfway.
-  return { under, over, mix: gliding ? ease((f - 0.2) / 0.6) : ease((f - 0.46) / 0.08) };
+  // A glide to another hour dissolves gently. Under a finger it's always one table or the other, wherever the sun is held.
+  return { under, over, mix: gliding ? ease((f - 0.2) / 0.6) : Number(f >= 0.5) };
 }
 
 /**
@@ -106,8 +106,9 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     return () => cancelAnimationFrame(frame);
   }, [hour, here, dragging, still, moveTo]);
 
-  // A finger that lands on the window may be scrolling the page. It drags the sun after 8 px sideways, or picks an hour with a clean tap.
+  // A finger that lands on the window may be scrolling the page. It drags the sun after 10 px sideways, or picks an hour with a clean tap.
   const finger = useRef<{ x: number; y: number } | null>(null);
+  const before = useRef(hour);
   const timeUnder = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     return timeAt((e.clientX - box.left) / box.width, picture);
@@ -115,6 +116,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   function take(e: PointerEvent<HTMLDivElement>) {
     finger.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
+    before.current = hour;
     setDragging(true);
     setGliding(false);
     setTouched(true);
@@ -142,7 +144,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   };
 
   return (
-    <div className="mbi-picture" data-waiting={!here || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
+    <div className="mbi-picture" data-waiting={!here || undefined} data-held={!gliding || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
       <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} orb />
       <div className="mbi-tables">
         {HOURS.map(
@@ -184,8 +186,8 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
           if (!from) return;
           const across = Math.abs(e.clientX - from.x);
           const down = Math.abs(e.clientY - from.y);
-          if (across >= 8 && across > down) take(e);
-          else if (down >= 8) finger.current = null;
+          if (across >= 10 && across > down) take(e);
+          else if (down >= 10) finger.current = null;
         }}
         onPointerUp={(e) => {
           if (finger.current) {
@@ -195,8 +197,10 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
           finger.current = null;
           setDragging(false);
         }}
+        // The page took the finger for a scroll, so the hour goes back to what it was.
         onPointerCancel={() => {
           finger.current = null;
+          if (dragging) onHour(before.current);
           setDragging(false);
         }}
       />

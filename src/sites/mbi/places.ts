@@ -53,7 +53,7 @@ function named(text: string, names: string[]): string | undefined {
 const written = (name: string) =>
   name
     .split(" ")
-    .map((word) => (/^(?:cnmi|nmi|fsm)$/i.test(word) ? word.toUpperCase() : word.replace(/^\p{L}/u, (first) => first.toUpperCase())))
+    .map((word, i) => (/^(?:cnmi|nmi|fsm)$/i.test(word) ? word.toUpperCase() : i > 0 && /^(?:and|of|the)$/i.test(word) ? word.toLowerCase() : word.replace(/^\p{L}/u, (first) => first.toUpperCase())))
     .join(" ");
 
 /** Any "no" at all. Wider than the kit's, because here a wrong yes sends the message to the wrong office. */

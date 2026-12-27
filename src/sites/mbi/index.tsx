@@ -71,9 +71,9 @@ function Header({ onWall, dark }: { onWall: boolean; dark: boolean }) {
               {n.label}
             </NavLink>
           ))}
-          <Link to="/mbi/contact" className="mbi-nav-wide" onClick={() => setOpenAt(null)}>
+          <NavLink to="/mbi/contact" className="mbi-nav-wide" onClick={() => setOpenAt(null)}>
             Call Guam or Saipan
-          </Link>
+          </NavLink>
           {[
             { name: "Guam", ...GUAM },
             { name: "Saipan and the Northern Marianas", ...CNMI },

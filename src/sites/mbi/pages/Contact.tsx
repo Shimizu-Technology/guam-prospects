@@ -51,6 +51,12 @@ export function ContactPage() {
             </button>
           </section>
         ))}
+        <p className="mbi-contact-note">
+          Email for both offices:{" "}
+          <a className="mbi-textlink" href="mailto:info@servingtheislands.com">
+            info@servingtheislands.com
+          </a>
+        </p>
         <p className="mbi-contact-note">Asking about a product? Have its name and the size you use ready. For opening hours, call.</p>
       </div>
     </>

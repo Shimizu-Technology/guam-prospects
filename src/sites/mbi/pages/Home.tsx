@@ -10,7 +10,7 @@ import { StillTable, Table, type Shown } from "../Table";
 const BRANDS: { name: string; what: string }[] = [
   { name: "Heinz", what: "Tomato ketchup and BBQ sauce" },
   { name: "Ox & Palm", what: "Corned beef" },
-  { name: "Fonterra", what: "Anchor butter, cream and milk, and Kāpiti cheese" },
+  { name: "Fonterra", what: "Anchor Food Professionals butter sheets and cream cheese" },
   { name: "Nestlé", what: "Ice cream" },
   { name: "Colgate-Palmolive", what: "Toothpaste, dish liquid and hand wash" },
   { name: "Abbott Nutrition", what: "Infant formula and nutrition shakes" },
@@ -91,7 +91,7 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
         </div>
         <div className="mbi-plate-words">
           <h2>Fish, poultry, US beef.</h2>
-          <p>Chilled and frozen fish, poultry and US beef. Tell us what’s going on the plate, and we’ll talk cuts and case weights.</p>
+          <p>Tell us what’s going on the plate, and we’ll talk cuts and case weights.</p>
           <p className="mbi-plate-ask" id="mbi-plate-ask">
             Ask about
           </p>
@@ -124,7 +124,7 @@ export function HomePage({ hour, now, onHour, scene, onScene }: HomeProps) {
           {HOURS.map((h, i) => (
             <li key={h.id} data-dark={h.dark || undefined}>
               <Link to={`/mbi/range?hour=${h.id}`}>
-                <StillTable hour={i} picture="phone" painted={scene.painted} sizes="(max-width: 759px) 50vw, (max-width: 1099px) 33vw, 17vw" />
+                <StillTable hour={i} picture="phone" painted={scene.painted} sizes="(max-width: 759px) 50vw, (max-width: 1199px) 33vw, 17vw" />
                 <span>
                   <strong>{h.name}</strong>
                   <span>{h.gist}</span>

@@ -37,7 +37,7 @@ const loadFinder = () =>
 if (new URLSearchParams(window.location.search).get("q")) void loadFinder().catch(() => {});
 
 /** What they typed, before the search is here to read it: nothing listed, nothing lost. */
-const unread = (text: string): Found => ({ text, items: [], like: [], respelled: false, started: false, whole: false, untold: false, unsure: false, known: false, refused: true, left: [], missing: [] });
+const unread = (text: string): Found => ({ text, items: [], like: [], respelled: false, started: false, whole: false, untold: false, unsure: false, known: false, refused: true, left: [], food: false, none: false, browse: false, tool: false, missing: [] });
 
 /** How many of each kind the full list opens with. */
 const FEW = 4;
@@ -236,25 +236,29 @@ export function RangePage() {
   if (found) {
     if (!find) status = lost ? "The search didn’t load. Ask us." : "Looking…";
     else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
+    else if (found.browse) status = EVERYTHING;
+    else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
     else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
+    else if (items.length + like.length > 0 && found.left.length > 0) status = found.food ? "Ask us what’s in the rest." : "";
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
     else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
     else if (found.service) status = "";
     else if (found.untold) status = "We can’t tell from here. Ask us.";
-    else if (found.left.length > 0) status = "Nothing else on this list fits. Ask us.";
+    else if (found.none && found.missing.length === 0) status = "Nothing else on this list fits. Ask us.";
+    else if (found.refused) status = "We couldn’t match the whole request. Ask MBI about it.";
     else status = found.known ? "That’s not on this list. Ask us, we may still have it." : "We couldn’t match that wording. Ask us.";
   }
   const leftOut = found && found.left.length > 0 ? `We left out ${listed(found.left)}.` : "";
 
   // Nothing here is the thing itself, so asking comes before what's only close.
-  const askFirst = found !== undefined && items.length === 0;
+  const askFirst = found !== undefined && (items.length === 0 || found.browse);
   const askUs = (
     <div className="mbi-ask-typed" data-first={askFirst || undefined}>
-      {items.length > 0 && <p>{STOCK}</p>}
+      {items.length > 0 && !found?.browse && <p>{STOCK}</p>}
       <button type="button" className="mbi-button" onClick={() => found && ask(askFor(found))}>
         Ask us
       </button>
-      {holding && (
+      {holding && seenFor && seenFor.items.length + seenFor.like.length > 0 && (
         <button
           type="button"
           className="mbi-show"
@@ -288,7 +292,7 @@ export function RangePage() {
               ref={box}
               rows={Math.min(6, query.split("\n").length)}
               value={query}
-              placeholder="Butter, ketchup, detergent…"
+              placeholder="Butter, ketchup, soap…"
               enterKeyHint="search"
               autoComplete="off"
               onKeyDown={(e) => {
@@ -319,10 +323,10 @@ export function RangePage() {
           </div>
         </form>
       </search>
-      <div className="mbi-ways" data-folded={looked !== "" || undefined}>
+      <div className="mbi-ways">
         <div className="mbi-wrap">
           <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
-            <button type="button" aria-pressed={view === "all"} onClick={() => setParams(within ? { q: query } : {})}>
+            <button type="button" aria-pressed={view === "all" || (looked !== "" && !within)} onClick={() => setParams(within ? { q: query } : {})}>
               <b>All</b> <span>{PRODUCTS.length} listed</span>
             </button>
             {HOURS.map((h) => (
@@ -335,7 +339,7 @@ export function RangePage() {
       </div>
 
       <div className="mbi-wrap mbi-list">
-        {found?.service && !holding && <Answer service={found.service} text={looked} />}
+        {found && !holding && (found.service || found.browse) && <Answer service={found.service ?? "contact"} text={looked} />}
         <div className="mbi-list-note" role="status" ref={note} tabIndex={-1}>
           {(leftOut || status) && <p>{[leftOut, status].filter(Boolean).join(" ")}</p>}
           {!found && (
@@ -343,7 +347,16 @@ export function RangePage() {
               Ask us
             </button>
           )}
-          {found && found.missing.length > 0 && <p>Also in your question: {found.missing.join(", ")}.</p>}
+          {found && found.missing.length > 0 && (
+            <div className="mbi-also">
+              <p>Also in your question: {found.missing.join(", ")}.</p>
+              {!askFirst && (
+                <button type="button" className="mbi-button" onClick={() => ask(askFor(found))}>
+                  Ask us
+                </button>
+              )}
+            </div>
+          )}
         </div>
         {askFirst && askUs}
         {view === "all" && (
@@ -356,7 +369,7 @@ export function RangePage() {
           </nav>
         )}
         {view === "all" || looked ? (
-          (found ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found} ask={ask} open={Boolean(found) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
+          (found && !found.browse ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found?.browse ? undefined : found} ask={ask} open={Boolean(found && !found.browse) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
         ) : (
           <Stretch products={items} ask={ask} />
         )}

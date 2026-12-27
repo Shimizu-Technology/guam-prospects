@@ -18,11 +18,14 @@ export interface Ask {
 
 export const fullName = (p: Product): string => p.full ?? (p.brand && p.brand !== p.name ? `${p.brand} ${p.name}` : p.name);
 
+/** A shape goes on in lower case. A size keeps its liter: "1 L". */
+const inline = (kind: string) => (/\d/.test(kind) ? kind : kind.toLowerCase());
+
 /** Flavors in a row, but one size or shape or another: "1 L or small carton". */
 export const kindsOf = (p: Product): string => {
   const kinds = p.kinds ?? [];
   const shapes = kinds.length > 1 && kinds.every((kind) => /^(?:[\d.]+ ?\w+|(?:small |large )?(?:carton|bottle|can|cone|bar|cup|jar|tub))$/i.test(kind));
-  return shapes ? `${kinds.slice(0, -1).join(", ")} or ${kinds.at(-1)?.toLowerCase()}` : kinds.join(", ");
+  return shapes ? `${[kinds[0], ...kinds.slice(1, -1).map(inline)].join(", ")} or ${inline(kinds.at(-1) ?? "")}` : kinds.join(", ");
 };
 
 /** A size stays on one line: "8 fl oz", "170 g". */

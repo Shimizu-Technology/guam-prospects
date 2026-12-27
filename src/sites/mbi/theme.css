@@ -379,6 +379,13 @@
     opacity: var(--shade, 0);
     pointer-events: none;
   }
+  /* Under a finger the table changes at halfway, in a blink, and stays changed however long the sun is held there. */
+  @media (prefers-reduced-motion: no-preference) {
+    .mbi-hero > .mbi-picture[data-held] img,
+    .mbi-hero > .mbi-picture[data-held]::after {
+      transition: opacity 180ms linear;
+    }
+  }
   /* The lettering flips in one frame, at the point in the dissolve where both colors read on the wall. */
   .mbi-wall {
     color: #2a1409;
@@ -399,7 +406,7 @@
     letter-spacing: -0.022em;
   }
   .mbi-wall > p {
-    top: calc(var(--head) + 25.6vw);
+    top: calc(var(--head) + 25.6vw + 8px);
     font-size: clamp(1rem, 4.1vw, 1.5rem);
     font-weight: 600;
     line-height: 1.17;
@@ -817,6 +824,16 @@
   .mbi-list-note > .mbi-button {
     margin-top: 12px;
   }
+  .mbi-also {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+    margin-top: 10px;
+  }
+  .mbi-also > p {
+    flex: 0 1 auto;
+  }
   .mbi-ask-typed {
     margin-top: 16px;
   }
@@ -1062,22 +1079,8 @@
     .mbi-ways b {
       font-size: 1.0625rem;
     }
-    /* While they search, the hours fold into one row that slides, so the first result is on the first screen. */
     .mbi-range .mbi-band {
       height: 70px;
-    }
-    .mbi-ways[data-folded] .mbi-hours {
-      display: flex;
-      margin-inline: calc(var(--side) * -1);
-      padding-inline: calc(var(--side) - 10px);
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
-    }
-    .mbi-ways[data-folded] .mbi-hours button {
-      flex: none;
-      padding-inline: 10px;
-      scroll-margin-inline: 40px;
     }
     .mbi-apron {
       position: relative;
@@ -1128,11 +1131,11 @@
     --head: 54px;
 
     .mbi-wall h1 {
-      top: calc(var(--head) - 2px);
-      font-size: 13.4vw;
+      top: var(--head);
+      font-size: 12.9vw;
     }
     .mbi-wall > p {
-      top: calc(var(--head) + 23.4vw);
+      top: calc(var(--head) + 23.4vw + 8px);
       font-size: clamp(0.875rem, 4.15vw, 1rem);
       line-height: 1.18;
     }
@@ -1192,9 +1195,9 @@
     }
     .mbi-wall {
       position: absolute;
-      top: var(--head);
+      top: calc(var(--head) + 0.75vw);
       left: var(--side);
-      width: 28.8vw;
+      width: 30.2vw;
     }
     .mbi-wall h1,
     .mbi-wall > p {
@@ -1205,7 +1208,7 @@
       line-height: 0.84;
     }
     .mbi-wall > p {
-      margin-top: 0.7vw;
+      margin-top: 0.9vw;
       font-size: clamp(1rem, 1.36vw, 1.5rem);
       line-height: 1.25;
     }
@@ -1218,10 +1221,19 @@
       }
     }
     .mbi-wall .mbi-hours {
-      grid-template-columns: repeat(3, auto);
+      grid-template-columns: repeat(6, auto);
       justify-content: start;
-      gap: 0 0.6vw;
-      margin: 0.45vw 0 0 -10px;
+      gap: 0 0.15vw;
+      margin: 1.5vw 0 0 -0.45vw;
+    }
+    .mbi-wall .mbi-hours button {
+      padding-inline: 0.45vw;
+    }
+    .mbi-wall .mbi-hours b {
+      font-size: clamp(1rem, 1.2vw, 1.375rem);
+    }
+    .mbi-wall .mbi-hours button span {
+      font-size: clamp(1rem, 1.3vw, 1.5rem);
     }
     .mbi-hours button {
       align-items: flex-start;
@@ -1437,18 +1449,21 @@
     }
   }
   /* Tablets: the wall is too small for the hour list, so it runs along the table's edge as on phones. */
-  @media (min-width: 760px) and (max-width: 1099px) {
+  @media (min-width: 760px) and (max-width: 1199px) {
     /* Four lines of small type reach the lighter foot of the wall. */
     .mbi-hero > .mbi-picture::after {
       background:
         linear-gradient(rgb(36 16 6 / 0.36), transparent 24%),
         linear-gradient(90deg, rgb(36 16 6 / 0.46) 20%, transparent 36%) 0 0 / 100% 68.8% no-repeat;
     }
-    /* Two short lines, so the name stops well before the window. */
+    .mbi-brand img,
+    .mbi-brand b {
+      width: 46px;
+      height: 46px;
+    }
     .mbi-brand span {
-      width: min-content;
       font-size: 1.4375rem;
-      line-height: 0.88;
+      white-space: nowrap;
     }
     .mbi-wall {
       position: static;
@@ -1460,12 +1475,12 @@
       right: auto;
     }
     .mbi-wall h1 {
-      top: var(--head);
+      top: calc(var(--head) + 3px);
       width: 28.5vw;
-      font-size: 6vw;
+      font-size: 5.6vw;
     }
     .mbi-wall > p {
-      top: calc(var(--head) + 10.2vw);
+      top: calc(var(--head) + 9.4vw + 8px);
       width: 27.5vw;
       line-height: 1.18;
     }
@@ -1495,17 +1510,28 @@
     .mbi-plate img {
       object-position: 50% 58%;
     }
-    /* Under its own picture, like the wide table. Each name may take the room up to its neighbors, on two or three lines. */
+    /* The hours sit between the painting and the names, so the names are three even columns and point at nothing. */
     .mbi-apron ul {
-      height: 112px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0 20px;
+      height: auto;
+      margin-inline: 0;
     }
     .mbi-apron li {
-      width: calc(var(--w) * 100% - 4px);
+      position: static;
+      width: auto;
       min-width: 0;
+      transform: none;
     }
     .mbi-apron li button {
-      padding: 12px 0 6px;
+      height: 100%;
+      padding: 12px 0 14px;
       line-height: 1.2;
+      text-align: left;
+    }
+    .mbi-apron li button::before {
+      display: none;
     }
     .mbi-apron strong {
       font-size: 1.4375rem;
@@ -1517,7 +1543,7 @@
       font-size: 1rem;
     }
   }
-  @media (min-width: 1100px) {
+  @media (min-width: 1200px) {
     .mbi-plate {
       position: relative;
       grid-template-columns: 1.05fr 1fr;

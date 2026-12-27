@@ -35,3 +35,14 @@ export const SIZE = new RegExp(String.raw`(?<!\d)(\d+(?:\.\d+)?)[\s-]*(?:fl\.?\s
 export const digits = (text: string) => text.replace(/#\s*(\d+)/g, " number$1 ").replace(/(\d\s*|\s)[x×]\s*(?=\d)/gi, "$1 ").replace(/\b100\s*%/g, " ").replace(/(\d)\s*%/g, "$1percent ").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/(^|\s)\.(\d)/g, "$10.$2");
 export const sizesIn = (text: string) => [...digits(text).matchAll(SIZE)].map((m) => `${Number(m[1])}${UNIT.get((m[2] ?? "").toLowerCase())}`);
 
+/** Real things we don't list, so never a slip of the finger or the start of another word. */
+export const OTHER = new Set<string>(
+  ("almond fruit nacho anchovy cheesecake chickpea splenda bleach soda toilet dishwasher tissue paper towel napkin cup lid fork straw plate foil wrap glove bag trash onion garlic salt sugar honey oil olive ham bacon pork lamb egg rice bread bun tortilla flour yeast corn bean " +
+    "pea peanut mustard mayo mayonnaise vinegar soy shoyu syrup jam jelly cracker popcorn pretzel tuna sardine spam shrimp crab lobster squid clam lettuce tomato potato carrot cabbage pepper ice bar cone fresh " +
+    "spring party hot white dark royal pure original premium cookie cake donut bagel wine beer rum vodka soju sake coke pepsi sprite tofu ramen cocoa can pan candle conditioner lotion razor deodorant sanitizer " +
+    "wipe diaper battery mop broom bucket sponge meatball pepperoni parmesan mozzarella bar jar tub pouch carton bottle box ginger cinnamon curry salsa pickle relish broth soup stew steamer grill knife spoon " +
+    "chopstick tray cream-of-tartar gelatin sour yogurt margarine lard shortening water-filter cracker granola waffle pancake sausage hotdog nugget fries fry dumpling lumpia gyoza kimchi seaweed nori spice " +
+    "tilapia snapper mahi marlin wahoo cod trout halibut mackerel catfish barramundi pollock swordfish grouper basa swai bangus milkfish luncheon meatloaf " +
+    "romaine iceberg spinach kale cucumber zucchini eggplant okra broccoli cauliflower scallion cilantro parsley basil rosemary udon salami papaya avocado blueberry plum kiwi pita muffin gravy bouillon " +
+    "straws cooler charcoal lighter glass gel air freshener").split(" "),
+);
