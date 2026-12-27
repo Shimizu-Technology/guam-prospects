@@ -1944,6 +1944,14 @@ test("what round eleven asked for", () => {
     assert.ok(![...found.rows, ...found.maybe].some((p) => ["ultra-san", "oasis-146", "smartpower"].includes(p.id)), ask);
   }
   assert.ok(rows("need degreaser and bleach free sanitizer").includes("orange-force"));
+  assert.ok(rows("2 cases blue towels and bleach free cleaner").includes("blue-towel"));
+  for (const [ask, gone] of [["ELT and dry wipes free detergent", ["dishmachines", "dry-wipe"]], ["dry wipes and ELT free detergent", ["dishmachines", "dry-wipe"]], ["blue towels + bar mats free sanitizer", ["blue-towel", "bar-mat"]]]) assert.ok(![...honest(ask).rows, ...honest(ask).maybe].some((p) => gone.includes(p.id)), ask);
+  // Running out of it is an order for it, and a list to take off isn't one.
+  assert.ok(rows("no bleach left, need more").includes("ultra-san"));
+  assert.ok(!rows("no bleach left, need more soap").includes("ultra-san"));
+  for (const ask of ["remove the following: hand soap", "cancel the following: oasis 146"]) assert.deepEqual([rows(ask), honest(ask).unread], [[], true], ask);
+  // The "or" in "floor" doesn't join two things.
+  assert.ok(rows("no bleach, floor cleaner").includes("floor-care"));
   assert.ok(![...honest("need bleach and ammonia free glass cleaner, 2 bottles").rows, ...honest("need bleach and ammonia free glass cleaner, 2 bottles").maybe].some((p) => p.id === "ultra-san"));
   assert.doesNotMatch(honest("hand soap no sanitizer").rows.find((p) => p.id === "hand-care").what, /sanitizer/i);
   assert.deepEqual(rows("No more Ultra San. Please send Oasis 146."), ["oasis-146"]);
@@ -2020,6 +2028,7 @@ test("burned food isn't an accident, and a burned person always is", () => {
     "the fumes are burning our throats",
   ];
   for (const typed of people) assert.equal(danger(typed)?.need, "hurt", typed);
+  for (const typed of ["choking on the prices lol, cheapest detergent?", "mix of 2 cases oasis and 2 cases sink and surface"]) assert.equal(danger(typed), undefined, typed);
   assert.ok(danger("sanitizer burns on my cuts") || couldBe("sanitizer burns on my cuts"));
 });
 

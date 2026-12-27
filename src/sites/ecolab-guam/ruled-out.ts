@@ -207,14 +207,25 @@ const FREE_ITEM = /(^|[,;\n]\s*|\b(?:and|need|want|order|get|some)\s+)([a-z]+)[ 
 /** "Bleach + quat free": the one before the "and" is out as well. A count before it makes it an item. */
 const BOTH_FREE = /(^|[^\w]|\s)((?:(?!and\b|or\b|n\b)[a-z]+ (?:\d{2,3} )?){0,3}?(?!and\b|or\b|n\b)[a-z]+(?: \d{2,3})?)(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*((?:(?!and\b|or\b|n\b)[a-z]+ ){0,2}[a-z]+(?: \d{2,3})?)[ -]free\b/gi;
 /** The same with two names in full: "SMARTPOWER and ES-2000HT free". */
-const IN_FULL = [...PRODUCTS.flatMap((p) => [...(p.inAsk ? [] : [p.name.replace(/\(.*\)/, "")]), ...(p.names ?? []), ...(p.models ?? [])]), "Sink and Surface", "Oasis 146", "Aquanomic 2.0", "bleach", "chlorine", "quat", ...NOT_SAID]
-  .map((name) => name.replace(/[™®]/g, "").trim())
-  .sort((a, b) => b.length - a.length)
-  .map((name) => name.split(/[\s-]+/).map((w) => (w === "&" ? "(?:&|and)" : w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("[\\s-]*"))
-  .join("|");
-const TWO_NAMES = new RegExp(String.raw`(?<![\w-])(${IN_FULL})™?(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*(${IN_FULL})™?[ -]free\b`, "gi");
+const anyOf = (names: string[]) =>
+  [...new Set(names.map((name) => name.replace(/[™®]/g, "").trim()))]
+    .sort((a, b) => b.length - a.length)
+    .map((name) => name.split(/[\s-]+/).map((w) => (w === "&" ? "(?:&|and)" : w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("[\\s-]*"))
+    .join("|");
+const PRODUCT_NAMES = [...PRODUCTS.flatMap((p) => [...(p.inAsk ? [] : [p.name.replace(/\(.*\)/, "")]), ...(p.names ?? []), ...(p.models ?? [])]), "Sink and Surface", "Oasis 146", "Aquanomic 2.0", "BioCare"];
+const IN_FULL = anyOf([...PRODUCT_NAMES, "bleach", "chlorine", "quat", ...NOT_SAID]);
+/** What a row goes by in a kitchen: "dry wipes", "bar mats". */
+const GOES_BY = `(?:${anyOf(PRODUCTS.flatMap((p) => WORDS[p.id]!.is))})(?:e?s)?`;
+const JOINS = String.raw`(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*`;
+const TWO_NAMES = new RegExp(String.raw`(?<![\w-])(${IN_FULL})™?${JOINS}(${IN_FULL}|${GOES_BY})™?[ -]free\b`, "gi");
+/** "Dry wipes and ELT free": the first could be an order, so nothing is listed until they say. */
+const ONE_NAME = new RegExp(String.raw`(?<![\w-])(${GOES_BY})${JOINS}(${anyOf(PRODUCT_NAMES)}|(?:${anyOf(PRODUCTS.flatMap((p) => WORDS[p.id]!.is.filter((words) => words.includes(" "))).concat("restroom"))})s?)™?[ -]free\b`, "gi");
 /** A count before a name makes it an item. */
 const COUNTED = /\d\s*(?:cases?|cs|pails?|box(?:es)?|x)?\s*(?:of\s*)?$/i;
+/** "No bleach left, need more" is an order for it. "No bleach left, need more soap" isn't. */
+const NONE_LEFT = /\bno (?:more )?((?:[\w&]+ ){1,4})left[\s,.;!]*(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:some |\d+ |a few |a lot )?(?:more|another|again)(?: (?:cases?|cs|pails?|box(?:es)?|packs?))?(?=\s*(?:$|[,.;!?\n]|(?:asap|please|pls|by|for|today|tomorrow|this|thanks|soon|now)\b))/gi;
+/** "Remove the following: hand soap." */
+const THE_FOLLOWING = /\b(?:remov|delet|cancel|omit|drop|skip|exclud|tak|leav)\w* (?:off |out )?(?:the )?following\b/i;
 /** "No more Ultra San. Please send Oasis 146." */
 const NO_MORE = new RegExp(String.raw`\bno more\s+(?:of\s+)?(?:the\s+|your\s+)?(${FEW})\s*[,;.!\n]\s*`, "gi");
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
@@ -227,7 +238,7 @@ function read(query: string, no: boolean): RuledOut {
   let unread = false;
   const only: string[] = [];
   const unproven: string[] = [];
-  let rest = tidy(query).replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
+  let rest = tidy(query).replace(NONE_LEFT, "$1").replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
     // "No need to ship 24 oz bleach" turns down the bleach, not only that size.
     .replace(/\b(no need to (?:ship|send|deliver|bring|quote) )(?:me |us )?\d[\d.]* ?-?(?:fl )?(?:oz|ounces?|gal|gallons?|qt|quarts?|lbs?|pounds?|ml|l|liters?) (?:of )?(?=[a-z])/gi, "$1");
   /** A code is one pack of its row. A name is the row. */
@@ -280,6 +291,14 @@ function read(query: string, no: boolean): RuledOut {
       if (key) takeOut(key);
       else unread = true;
     }
+    return " ";
+  });
+  rest = rest.replace(ONE_NAME, (all, first: string, second: string, at: number, whole: string) => {
+    const [a, b] = [named(first, true), named(second, true)];
+    if (!a || !b || COUNTED.test(whole.slice(0, at))) return all;
+    takeOut(a);
+    takeOut(b);
+    unread = true;
     return " ";
   });
   rest = rest.replace(BOTH_FREE, (all, before: string, first: string, second: string, at: number, whole: string) => {
@@ -417,11 +436,11 @@ function read(query: string, no: boolean): RuledOut {
   // "Hand soap, no dispenser."
   if (/\bdispens/.test(outs.join(" ")) && /\b(?:soap|sanitizer)\b/i.test(rest)) ids.delete("hand-care");
   // "Hand soap, not hand sanitizer": both are on the one row, and they want the row.
-  if (/\bhand ?soaps?\b/i.test(rest)) ids.delete("hand-care");
+  if (/\bhand ?soaps?\b/i.test(rest) && !outs.some((o) => /^(?:foam |antibacterial )?hand soap$/.test(o))) ids.delete("hand-care");
   const said = plainly(query);
   const diet = dietRequest(said, { names: PRINTED });
   if (diet && diet.kind !== "contents") unread = true;
-  if (UNSAID.test(said) || NOT_THIS.test(said)) unread = true;
+  if (UNSAID.test(said) || NOT_THIS.test(said) || THE_FOLLOWING.test(said)) unread = true;
   if (rest.replace(FINE[DROPPED]!, " ").split(/[,;?!\n]|\.(?!\d)/).some((said) => SOFT_NO.test(plain(corrected(said)).replace(ORDINARY, " ")))) unread = true;
   const left = [...FINE, BARS].reduce((t, fine) => t.replace(fine, " | "), rest);
   // "Maybe Oasis 146 next time" reads the same as "maybe bleach next time".
