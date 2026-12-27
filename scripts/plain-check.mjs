@@ -5,6 +5,14 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "no X right?", "you left off the X right?", "delivery is free but X free please",
+  "X? not today", "X? not this time.", "I'm off X", "we used to get X from you but not now",
+  "2 cs X, rethinking it", "peppers in every color bar X", "any kind bar X", "we lost our taste for X", "X is almost gone from our menu for good",
+  "the X are on their own", "let the X ride", "X and forks can wait", "forks and X can wait", "the X we are swimming in", "X, hah", "X are handled", "X? pfft", "X, forks, jettison all that", "switch to the other one from X",
+  "it's awful with milk, X", "this is so bad with rice, X", "it's garbage at the end, X", "any of them accept 100% X", "the X has to go",
+  "X no 16 to 20 please", "X no 16-20", "X no 21 thru 25", "X, no 16 20", "X 16/20, no 12 × 1 lb", "X 16/20, no 12 x 1 lb",
+  "not after X, after the other one", "not after X", "X has not been selling", "X hasn't been selling, need the other one", "X has not been moving, need milk", "milk excluding: X", "milk excluding - X", "everything except: X", "no: X",
+  "no need to quote 24 oz X", "no need for a quote on 24 oz X", "no need to ship 24 oz X", "no need to send a quote for 24 oz X",
   "syrup for everything xcept X", "all of it for the bar cept X", "all sodas for the fiesta xept X", "sodas for lunch service exc X", "all cans ex. X", "all cans ex X", "everything exc. X", "all cans for the bar excep X",
   "burned through our budget on X", "blew our whole budget on X", "X in the trash",
   "our manager nixed X", "X gave us trouble", "is the X back on the truck", "i was told not to order X", "want the X to go back", "we'll keep the X in our cooler and send back the rest",
@@ -30,6 +38,14 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "2 cs X. Free delivery right?", "2 cs X, delivery is free right?", "same day delivery right? X",
+  "we ran through our X faster than expected, can you send 6 cases", "the navy used to get X from you", "customer is waiting, 2 cs X",
+  "we go thru 3 cs X a week", "a customer raved about your X", "50 dollars worth of X", "need enough X to cover 200 plates", "almost gone, need more X", "X is almost gone, send 2 cs", "our supplier lost our order, need 3 cs X", "lost my old price list, how much is X",
+  "need X til friday", "bossman wants 4 cs X", "keep us stocked with X, 2 cs a week", "boss insists on X, 3 cs", "switching to you from our old supplier, need X", "X, haha thanks",
+  "X and garbage bags",
+  "X no 10 can x 2", "X no. 10 cans 2 cs", "X no 10 - 2 cs",
+  "2 cs X, not after 3pm please", "deliver X friday, not after noon", "X please, not before 9am", "2 cs X monday, not after lunch", "X for saturday, not before friday", "X, not after the 15th",
+  "no need to quote, 24 oz X 2 cs", "no need to deliver, 24 oz X",
   "Our current supplier can't keep up, we need X every week", "do you guys still make the X? havent seen it in stores", "never ordered before, how do i get X", "no parking in front, deliver to back door. 5 cs X", "can you deliver X to Andersen AFB?", "2 cs ex large X", "ex. lg X 3 cs",
   "deliver X to Inalåhan", "X to Humåtak", "X for Assan-Maina", "X and 33 gal trash liners", "is X and trash bags available",
   "sorry im late replying, yes to the 5 cases of X", "yo is the X back", "is the X back yet", "hello, I was told to ask here about the X for our bar", "we're a dive shop, want to keep X in our cooler for customers",
@@ -66,8 +82,8 @@ for (const item of listed) {
   for (const text of PLAIN) if (!reads(text.replaceAll("X", item), item)) say(`a plain search wasn't read: ${text.replaceAll("X", item)} [${unsureWords(text.replaceAll("X", item), (word) => word === item)}]`);
 }
 // A brand or a kitchen word in front of a food is still a plain search.
-for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
-for (const text of ["we cut Hormel item", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
+for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
+for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
@@ -78,6 +94,7 @@ for (const [text, want] of Object.entries({
 // Processor time, not the clock: a busy computer must not fail this.
 const before = process.cpuUsage().user;
 unsureWords("qzxwv ".repeat(400), () => false);
+unsureWords(`${"a".repeat(20000)} item`, (word) => word === "item");
 const spent = Math.round((process.cpuUsage().user - before) / 1000);
 if (spent > 400) say(`slow on long text: ${spent} ms`);
 console.log(bad ? `${bad} problems` : `plain: ${(NOT_PLAIN.length + PLAIN.length) * listed.length} sentences read correctly`);
