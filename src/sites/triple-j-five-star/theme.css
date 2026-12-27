@@ -1873,7 +1873,7 @@
     }
     /* The raw cut's own edge lies along the gold line, so at rest there's navy, the line, and the dish. */
     .fs-opening .fs-under:has(.fs-photo) {
-      clip-path: polygon(calc(var(--cross) - 50cqh / tan(var(--a))) 0, calc(100% + 3px) 0, calc(100% + 3px) 100%, calc(var(--cross) + 50cqh / tan(var(--a))) 100%);
+      clip-path: polygon(calc(var(--cross) - (50cqh + 3px) / tan(var(--a))) -3px, calc(100% + 3px) -3px, calc(100% + 3px) calc(100% + 3px), calc(var(--cross) + (50cqh + 3px) / tan(var(--a))) calc(100% + 3px));
     }
     /* The cut end starts where the line crosses the middle, and the counter under the board falls below the picture. Never larger than it was filmed. */
     .fs-opening .fs-under .fs-photo {
@@ -2264,12 +2264,13 @@
     }
     /* The raw cut keeps to its own side of the line. */
     .fs-opening .fs-under:has(.fs-photo) {
-      clip-path: polygon(calc(var(--cross) - 50cqh / tan(var(--a))) 0, calc(100% + 3px) 0, calc(100% + 3px) 100%, calc(var(--cross) + 50cqh / tan(var(--a))) 100%);
+      clip-path: polygon(calc(var(--cross) - (50cqh + 3px) / tan(var(--a))) -3px, calc(100% + 3px) -3px, calc(100% + 3px) calc(100% + 3px), calc(var(--cross) + (50cqh + 3px) / tan(var(--a))) calc(100% + 3px));
     }
     .fs-opening .fs-under .fs-photo {
       left: auto;
       right: -3px;
       width: 62cqw;
+      top: -3px;
       height: 128%;
       object-position: 0 50%;
     }

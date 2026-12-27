@@ -160,6 +160,11 @@ ITEMS.forEach((one, i) =>
       // Every cut here is Certified Angus Beef, so without it there's no cut to show.
       const gone = third.kind === "cut" && (one.id === "cab" || two.id === "cab");
       const got = answer(query);
+      // A tomahawk and a ribeye roast are ribeyes, so without ribeye that one is a question for sales.
+      if ((one.id === "ribeye" || two.id === "ribeye") && ["tomahawk", "rib-roast"].includes(third.id) && !gone) {
+        if (got.clash !== third.id) fail("refused", query, "that it's a ribeye too", shows(got));
+        continue;
+      }
       if (gone === got.rows.some((row) => row.id === third.id)) fail("refused", query, `${third.id} ${gone ? "left out" : "listed"}`, shows(got));
     }
   }),
