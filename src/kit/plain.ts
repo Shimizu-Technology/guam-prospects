@@ -19,12 +19,12 @@ const HELPERS =
   "i im id ill ive we were weve wed well us our ours my mine me you your yours u ur ya yall it its they them their someone somebody anyone anybody who " +
   "do does did is are be am can cud wud shud cld wld shld could would will may might should have has having got get getting gotta need needs needed needing want wants wanted wanting wanna looking look find finding search searching shop shopping interested " +
   "buy buying purchase purchasing order orders ordering ordered reorder restock stock stocked instock carry sell sells selling supply supplies supplying supplier suppliers offer offers provide deliver delivers delivered delivery deliveries ship shipped shipping send sending bring pick pickup picking collect give gimme add adding include including included " +
-  "take make makes made making start starting set help know tell show see check ask asking quote quotes quotation price prices pricing priced cost costs much many long often soon asap urgent rush how what whats which where wheres when whens why kind kinds type types sort sorts size sizes sized brand brands flavor flavors flavour flavours color colors options option choice choices selection variety varieties assorted mix mixed match list menu catalog catalogue catalogs brochure sample samples sampler info information details detail item items product products line lines goods stuff things thing " +
+  "take make makes made making start starting set help know tell show see check ask asking quote quotes quotation price prices pricing priced cost costs much many long often soon asap urgent rush how what whats which where wheres when whens why kind kinds type types sort sorts size sizes sized brand brands flavor flavors flavour flavours color colors options option choice choices selection variety varieties assorted asst mix mixed match list menu catalog catalogue catalogs brochure sample samples sampler info information details detail item items product products line lines goods stuff things thing " +
   "and or plus also with for of to in on at by from near around about per into inside than as if so then too same similar like such eg ie etc vs versus between only just maybe probably possibly actually really very quite exactly approx approximately roughly up least most max maximum minimum min at total altogether together separate separately either " +
   "one two three four five six seven eight nine ten eleven twelve twenty thirty forty fifty hundred dozen dozens half halves quarter quarters third couple few several single singles double triple pair pairs set sets lot lots bunch enough plenty amount amounts quantity quantities qty number numbers no# " +
-  "case cases cs box boxes boxed bx carton cartons ctn ctns crate crates pack packs pk pks packed packs packaged packaging package packages pkg pkgs bg bgs bag bags bagged sack sacks sacked bundle bundles bin bins bulk pallet pallets container containers can cans canned bottle bottles bottled jar jars jug jugs tub tubs tube tubes tin tins tray trays flat flats sheet sheets roll rolls sleeve sleeves stick sticks bar bars piece pieces pcs pc pce ea unit units count ct ctn loaf loaves slice slices sliced block blocks brick bricks wheel cup cups bowl bowls plate plates head heads bib bibs keg kegs tank tanks drum drums pail pails bucket buckets cylinder cylinders refill refills pouch pouches packet packets portion portions portioned serving servings " +
+  "case cases cs csa crt crts skd skds dzn box boxes boxed bx carton cartons ctn ctns crate crates pack packs pk pks packed packs packaged packaging package packages pkg pkgs bg bgs bag bags bagged sack sacks sacked bundle bundles bin bins bulk pallet pallets container containers can cans canned bottle bottles bottled jar jars jug jugs tub tubs tube tubes tin tins tray trays flat flats sheet sheets roll rolls sleeve sleeves stick sticks bar bars piece pieces pcs pc pce ea unit units count ct ctn loaf loaves slice slices sliced block blocks brick bricks wheel cup cups bowl bowls plate plates head heads bib bibs keg kegs tank tanks drum drums pail pails bucket buckets cylinder cylinders refill refills pouch pouches packet packets portion portions portioned serving servings " +
   "oz ozs ounce ounces lb lbs pound pounds pounder g gr gram grams kg kgs kilo kilos kilogram ton tons gal gals gallon gallons qt qts quart quarts pt pint pints l lt ltr liter liters litre litres ml cl fl in inch inches ft feet foot cm mm sq x by dz doz pk wt weight weigh weighs " +
-  "bossman am pm noon midnight today tonight tomorrow tmr tmrw now later week weeks weekly weekend weekends month months monthly year years yearly daily next every hour hours minute minutes early late before after until till til during monday tuesday wednesday thursday friday saturday sunday mon tue tues wed weds thu thur thurs fri sat sun mondays tuesdays wednesdays thursdays fridays saturdays sundays january february march april june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec christmas xmas thanksgiving easter eve halloween valentines fourth holiday holidays season seasonal new years summer lent liberation " +
+  "bossman am pm noon midnight today tonight tomorrow tmr tmrw now later week weeks weekly weekend weekends month months monthly bimonthly year years yearly daily next every hour hours minute minutes early late before after until till til during monday tuesday wednesday thursday friday saturday sunday mon tue tues wed weds thu thur thurs fri sat sun mondays tuesdays wednesdays thursdays fridays saturdays sundays january february march april june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec christmas xmas thanksgiving easter eve halloween valentines fourth holiday holidays season seasonal new years summer lent liberation " +
   "breakfast lunch dinner brunch supper snack snacks dessert desserts meal meals party parties wedding weddings birthday birthdays christening baptism baptismal fiesta fiestas nobena novena rosary funeral fundraiser fundraisers event events festival fair carnival bbq bbqs barbecue barbeque picnic beach graduation reunion shower baby anniversary potluck banquet buffet catering cater cocktail reception conference meeting concert game games tournament sale " +
   "restaurant restaurants resto cafe cafes coffee shop shops store stores market markets supermarket supermarkets grocery groceries mart minimart hotel hotels motel resort resorts bar bars club clubs pub kitchen kitchens bakery bakeries school schools daycare preschool church churches hospital clinic clinics office offices company business businesses base military navy army marine marines corps airforce coast guard government gov govguam agency agencies boat boats ship ships truck trucks foodtruck cart stand stands stall booth gym gyms spa salon laundry laundromat farm ranch team teams crew staff employees workers people persons person guests guest customers customer kids kid children child students student families family friends adults adult head bowling alley pool poolside room rooms bathroom bathrooms restroom restrooms lobby front desk vending machine machines cooler coolers freezer freezers fridge fridges refrigerator warehouse warehouses home house housekeeping cafeteria canteen deli counter " +
   "guam guams saipan tinian rota cnmi palau yap chuuk pohnpei kosrae majuro kwajalein marshall marshalls micronesia fsm hagatna agana tamuning tumon harmon dededo yigo mangilao barrigada mongmong toto maite sinajana agat santa rita asan piti chalan pago ordot yona talofofo afb nctams nsa inarajan inalahan humatak assan maina hagatna tomhom tumhom sumai dedidu barigada malojloj merizo umatac malesso hagat island islands islandwide local locally village villages north south central upper lower downtown route road street marine drive address location located map directions " +
@@ -59,6 +59,10 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "St. Anthony school: 5 cs", "we ran thru our milk, need 5 more", "canoe club"
+  /\bst\.? ?(?:anthony|john|paul|joseph|jude|francis|fidelis|peter|mary|teresa|therese|michael|andrew)(?:['\u2019]?s)?\b|\bst\.? ?[a-z]+(?:['\u2019]?s)? (?=(?:[a-z]+ )?(?:school|church|parish|academy|hospital|clinic|cafeteria)\b)|\bran (?:thru|through) (?=(?:our|my|the|all)\b)|\b(?:canoe|paddling) (?=club\b)/g,
+  // "mango anything, whatever u have", "same coffee as last time, I think it was Colombian"
+  /\bwhatever (?:you|u|ya|yall) (?:guys )?(?:have|got|carry|sell)\b|\ba (?:price )?break on (?=(?:the |a )?(?:price|pricing|case|\d))|\bi (?:think|believe) (?:it|that|they) (?:was|were)\b(?! (?:too|so|bad|gross|stale|old|dry|awful|off|not|no|nasty|spoiled|expired|terrible|the worst|over\w*|under\w*)\b)/g,
   // "whatever Trident u got", "grand opening Friday need ice cream"
   /\bwhatever (?=(?:[\w&']+ ){1,3}(?:you|u|ya|yall) (?:guys )?(?:have|got|get|carry|sell)\b)|\bgrand (?=(?:re ?)?opening\b)/g,
   // "our regular guy is off island, can you cover 5 cs", "we go thru a ton of rice"
@@ -135,7 +139,7 @@ const SAFE = [
   /\bc ?(?:&|and|n) ?h (?=[a-z])/g,
   // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
   /^(?:(?:(?:hi|hello|hey|yo) there|hi|hello|hey|yo|hafa adai|good morning|good afternoon|good evening)[ ,!]*)?(?!(?:this is |its )?(?:(?:so|very|just|really|too|pretty|kinda?|all|always) )?(?:awful|bad|worse|worst|horrible|terrible|gross|nasty|disgusting|garbage|trash|rubbish|junk|waste|sick|mush\w*|dry|bland|stale|soggy|bitter|weird|useless|pointless|too|not|no|off|out|dead|done|over)\b)(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n]|$)(?<=\b(?:here|this is|its) .*)/g,
-  /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq)\b/g,
+  /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq|steak ?house|eatery|pizzeria|catering|tavern|lodge|inn)\b/g,
   /(?:^|[.!?,;\n] ?)(?:getting |we are |were )?low on\b/g,
   /\b(?:would|will|does|do|can) (?:the |it |this |that )?(?:\w+ )?work (?=(?:in|for|with|on) )/g,
   /\b[a-z]+ [a-z]+ (?:said|says|told (?:me|us)) (?:that )?(?=(?:youre|you (?:are|have|sell|carry|stock)|to (?:call|ask|try))\b)/g,
@@ -215,7 +219,7 @@ const MORE =
   "prep via tower regency industrial suites plaza centre plt plts skid skids cse cses sk sks orig reg whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
-  "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf beens";
+  "tech techs code codes friendly grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf beens";
 for (const word of MORE.split(" ")) KNOWN.add(word);
 
 /**
@@ -280,7 +284,7 @@ function wordsOf(part: string, ranOut = false): string[] {
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
   const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d)s\b/g, "").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
-  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?(?:(?:hi|hey|hello|we have|we got|weve got|theres|there is|we|have|got|so|ok)[ ,.!]*)*no more (?=.* (?:on|at|in|behind) |(?:[\w&]+ ?){1,3}$)|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
+  const said = ranOut ? typed.replace(/^ ?(?:(?:hi|hey|hello|we|i|so|ok|sorry)[ ,.!]*)*(?:dont|do not) have enough (?=(?:[\w&]+ ?){1,4}$)|\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?(?:(?:hi|hey|hello|we have|we got|weve got|theres|there is|we|have|got|so|ok)[ ,.!]*)*no more (?=.* (?:on|at|in|behind) |(?:[\w&]+ ?){1,3}$)|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
 }
 
@@ -350,7 +354,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
         const [first = "", second = ""] = said;
         if (said.length !== 2) return [piece];
         if (putOff(text ?? all.join(" , ")).some((put) => second.toLowerCase().startsWith(put) || first.toLowerCase().trim().startsWith(put))) return said;
-        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b/i.test(second) && matched(second) ? said : [piece];
+        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$/i.test(second) && matched(second) ? said : [piece];
       })
       // "no milk just ice cream"
       .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
@@ -392,9 +396,30 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     }
   });
   const newSentence = (part: string) => text !== undefined && /[.!?;\n]\s*$/.test(text.slice(0, Math.max(0, text.indexOf(part))));
+  // "IPA and stout are off the list": the no covers every name joined to it, up to one with an amount or an ask of its own.
+  parts.forEach((part, at) => {
+    if (clear(part) || !/^\W*(?!(?:i|we|you|u|they|he|she|it|my|please|pls|no|not|dont|don['\u2019]t|sorry|but|so)\b)(?:[\p{L}\d'\u2019-]+ ){1,4}(?:are|r|were|aren['\u2019]?t|weren['\u2019]?t|have|haven['\u2019]?t|do|don['\u2019]?t|didn['\u2019]?t|won['\u2019]?t|can|can['\u2019]?t|need|needs|has|gotta|got|get|both|all|is|isn['\u2019]?t)\b/iu.test(part)) return;
+    for (let i = at - 1; i >= 0 && !newSentence(parts[i + 1] ?? ""); i--) {
+      if (/\d|\?|\b(?:one|two|three|four|five|six|eight|ten|twelve|case|box|bag|couple|few|dozen|some|need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls)\b/i.test(parts[i] ?? "")) break;
+      freed.add(i);
+    }
+  });
+  // "gin, rum (skip), vodka": in brackets, the no is about that one, and about what "and" ties to it. "(skip both)" is about everything before it.
+  const bracketed = new Set<number>();
+  parts.forEach((part, at) => {
+    const [, no = "", all] = /[\p{L}\d] ?(\((?:skip|no|none|cancel|out|not (?:needed|now|this time)|no need|0)(?: (?:it|this|that|one|(both|all|these|those|them)(?: \w+)?))?\))\W*$/iu.exec(part) ?? [];
+    if (!no || clear(part) || !clear(part.slice(0, part.lastIndexOf(no)))) return;
+    bracketed.add(at);
+    for (let i = at - 1; i >= 0; i--) {
+      const from = text?.lastIndexOf(parts[i + 1] ?? "") ?? -1;
+      if (!all && from > 0 && !/(?:\b(?:and|n|or)|[&+/])\s*$/i.test((text ?? "").slice(0, from))) break;
+      freed.add(i);
+    }
+  });
   return parts.filter((part, at) => {
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (putLater(part)) return false;
+    if (bracketed.has(at)) return false;
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
@@ -410,6 +435,13 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   });
 }
 
+/** "Thanks! - Ben", "Thank you. Maria from Jeff's": who's writing. Only with a capital, and never one of the site's own words or a word that may be a no. */
+const SIGNED = /(?<=\b(?:[Tt]hanks?|THANKS|[Tt]hank [Yy]ou|[Tt]hx|[Tt]nx|[Tt]y|[Ss]alamat|[Mm]a['\u2019]?[aå]se['\u2019]?|[Rr]egards|[Cc]heers)(?: (?:so much|again|a lot|very much|po))?[\s.!,]*)(?:[\s.!,]|[-\u2013\u2014~]\s)[-\u2013\u2014~]?\s*(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Refrain|Abstain|Stay|Free|Only|Just|Actually)\b)\p{Lu}[\p{L}'\u2019.]+(?: \p{Lu}[\p{L}'\u2019.]*)?(?:,? (?:from|at|with|of) (?:the )?\p{Lu}[\p{L}'\u2019&. -]{1,40})?[\s.!]*$/u;
+function signOff(text: string, knows: (word: string) => boolean): string {
+  const tail = SIGNED.exec(text)?.[0] ?? "";
+  return tail && tail.length < text.length && !wordsOf(tail).some(knows) ? tail : "";
+}
+
 /**
  * The words we don't know, or [] when the text reads as a plain search or order.
  * `knows` says whether a word is one of the site's own: every word in its names, brands, descriptions and search words.
@@ -417,6 +449,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
  * doesn't list ("3 dragonfruit"), not a sentence, so it doesn't count. Pass `matched` to say whether a part holds a listed item.
  */
 export function unsureWords(text: string, knows: (word: string) => boolean, parts: readonly string[] = [text], matched: (part: string) => boolean = () => true): string[] {
+  const signed = signOff(text, knows);
+  if (signed) return unsureWords(text.slice(0, -signed.length), knows, parts.map((part, at) => (at === parts.length - 1 && part.endsWith(signed.trimEnd()) ? part.slice(0, -signed.trimEnd().length) : part)).filter((part) => /[\p{L}\d]/u.test(part)), matched);
   // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
   const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
   const words = (part: string) => wordsOf(part, ranOut);
