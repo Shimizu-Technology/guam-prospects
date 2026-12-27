@@ -551,7 +551,7 @@ const NOT_A_NAME = "(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|St
  * "-Joe", "- Joe", ", Maria from Jeff's", "- Kalani at Proa", "(Joe @ Proa)" at the very end: who's writing. Returns it, or "".
  * One word alone after a dash is only a name when it's a common first name: "rice -Milk" leaves milk out.
  */
-const SIGNATURE = new RegExp(`(?<=[\\p{L}\\d.!,)]\\s*)(?:\\s*[-\u2013\u2014~]+\\s*(?:${NOT_A_NAME}\\p{Lu}(?!\\p{Lu})[\\p{L}'\u2019]+${PLACE}|(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:, \\p{Lu}[\\p{L}'\u2019& ]{2,40})?)|[,.!\\n]\\s*(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:${PLACE})?|\\s*\\(${NOT_A_NAME}\\p{Lu}(?!\\p{Lu})[\\p{L}'\u2019]+${PLACE}\\)|\\s*\\((?:${FIRST_NAMES})(?:, ?\\p{Lu}[\\p{L}'\u2019&. -]{1,40})?\\))[\\s.!]*$`, "u");
+const SIGNATURE = new RegExp(`(?<=[\\p{L}\\d.!,)]\\s*)(?:\\s*[-\u2013\u2014~]+\\s*(?:${NOT_A_NAME}\\p{Lu}(?!\\p{Lu})[\\p{L}'\u2019]+${PLACE}|(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:, \\p{Lu}[\\p{L}'\u2019& ]{2,40})?|(?:Ray|Rosa|Robin|Wendy|Art), \\p{Lu}[\\p{L}'\u2019]+ \\p{Lu}[\\p{L}'\u2019& ]{1,40})|[,.!\\n]\\s*(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:${PLACE})?|\\s*\\(${NOT_A_NAME}\\p{Lu}(?!\\p{Lu})[\\p{L}'\u2019]+${PLACE}\\)|\\s*\\((?:${FIRST_NAMES})(?:, ?\\p{Lu}[\\p{L}'\u2019&. -]{1,40})?\\))[\\s.!]*$`, "u");
 export function signature(text: string): string {
   return SIGNATURE.exec(text)?.[0] ?? "";
 }
