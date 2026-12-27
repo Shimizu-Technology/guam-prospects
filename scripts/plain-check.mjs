@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "rice only, no substitutions such as X", "rice, no substitutes like X", "rice, no alternatives such as X", "do not substitute rice with X", "do not sub rice with X", "X out of the question, rice ok", "X is off limits", "we have no more X, send 2 cases rice",
   "rice, zilch X", "zilch X please",
   "rice only. X next month", "X later, just rice for now", "rice now, X next week", "rice only, X another time", "X next month please, rice now", "rice today, X later on",
   "had it with X", "last X was soggy", "cover up the X",
@@ -84,6 +85,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "whatever X u got", "whatever X you have", "grand opening Friday need X", "6 btl X", "4 pkt X", "we have no more X, please send two cases", "we have no more X. need 3 cases by Friday", "X, no substitutions", "not looking for a quote, I just need to know if you sell X", "X asap or no deal",
   "Fruit platter: X, rice", "looking for fruit platter items: X", "charcuterie board: X", "platter of X",
   "need X next week", "just checking, X next week?", "need X today, talk later", "just need X, see you next week", "5 cs rice now, 3 cs X next week",
   "X 100s, salamat po", "2 cs X 50s",
