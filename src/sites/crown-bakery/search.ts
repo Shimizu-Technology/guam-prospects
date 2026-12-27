@@ -1026,7 +1026,9 @@ export function find(page: Page, query: string, now: OrderClock): Found {
   const clean = out.length > 0 ? { ...found, rows, count: rows.length < found.rows.length ? 0 : found.count, notes: found.notes.filter((line) => /^The menu has a (?:mild|spicy)/.test(line) || !mentions(line, out)), missing: found.missing.filter((part) => !mentions(part, out)) } : found;
   // "Cheese pies (not chiffon cake) and haupia cake": the haupia cake is a chiffon cake they asked for by name. It isn't dropped without a word.
   const wanted = ` ${tokens(keep).map(singular).join(" ")} `;
-  if (rows.length > 0 && [...refused].some(({ name }) => tokens(name).length > 1 && wanted.includes(` ${tokens(name).map(singular).join(" ")} `))) return { ...NOTHING, heading: CANT_TELL, only: true, dates: clean.dates };
+  // So are the crinkles in "crinkles (not velvet cake) and jelly rolls", unless another one by that name is still there.
+  const partly = (name: string) => orderParts(keep, now).some(({ text }) => meant(text).map(stem).join(" ") === tokens(name).map(stem).join(" ")) && !rows.some((item) => item.name === name);
+  if (rows.length > 0 && [...refused].some(({ name }) => (tokens(name).length > 1 ? wanted.includes(` ${tokens(name).map(singular).join(" ")} `) : partly(name)))) return { ...NOTHING, heading: CANT_TELL, only: true, dates: clean.dates };
   // With nothing listed, the dates still stand, and name nothing we may have misread.
   if (rows.length > 0 && doubtful(query, now).length > 0) return { ...clean, held: true, dates: datesApart(page, typed, now, refused, false).dates };
   return clean;

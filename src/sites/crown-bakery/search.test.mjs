@@ -1238,7 +1238,7 @@ test("X, no other kind of X, and Y: the kind is out, and X and Y are both there 
     ["breads", "tried calling but no answer, need 3 dozen dinner rolls", ["Dinner Rolls"]],
   ]) for (const name of want) assert.ok(find(page, typed, now).rows.some((it) => it.name === name), `${typed}: ${name}`);
   // It could be either, so it's held.
-  for (const [page, typed] of [["cakes", "haupia cake, no guava cake, and velvet cake"], ["breads", "no rye, and sourdough"], ["breads", "bagels walang gatas"], ["cakes", "tiramisu sin leche"], ["donuts", "donuts no blorp"], ["breads", "no rye and bagels on this order"], ["breads", "no rye or bagels this week please thanks"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [CANT_TELL, []], typed);
+  for (const [page, typed] of [["cakes", "haupia cake, no guava cake, and velvet cake"], ["cakes", "crinkles (not velvet cake) and jelly rolls"], ["cakes", "custard pie (not cupcake cakes) and cupcakes"], ["breads", "no rye, and sourdough"], ["breads", "bagels walang gatas"], ["cakes", "tiramisu sin leche"], ["donuts", "donuts no blorp"], ["breads", "no rye and bagels on this order"], ["breads", "no rye or bagels this week please thanks"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [CANT_TELL, []], typed);
 });
 
 test("a printed name from another page points there, and nothing here comes close to it", () => {
