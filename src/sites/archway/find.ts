@@ -1408,7 +1408,7 @@ const shorter = (text: string) =>
     .replace(COMPARED, (all, one: string, other: string) => (isOurs(one) && isOurs(other) ? `${one}, ${other}` : all))
     .replace(POWDER_OR, (all, of: string, one: string, other: string) => (isOurs(of) ? `${of} ${one}, ${of} ${other}` : all));
 const RAN_OUT = [
-  /^(?:the |our |my )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:all |completely |totally |now )?(?:out(?: again)?(?=\s*(?:$|[,.;!]| and | so ))|(?:gone|finished)(?=\s*(?:[,.;!]|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|want|send|get|order|restock|\d)))/iu,
+  /^(?:the |our |my )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:all |completely |totally |now )?(?:out(?: again)?|gone|finished)(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|want|send|get|order|restock|\d))/iu,
   /^(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?) (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck)(?=\s*(?:$|[,.;!]| and | so ))/iu,
   /^(?:we|i) (?:do ?n['’]?t|do not) have (?:any |much )?(?:more )?([^,.;:!?\n]{3,40}?) left(?=\s*(?:$|[,.;!]| and | so ))/iu,
   /^(?:we|i) (?:usually|normally|always) (?:get|buy|order) (?:our |the )?([^,.;:!?\n]{3,40}?) (?:from|at) [^,.;:!?\n]{2,30}? but (?:they['’]?re|they are|it['’]?s|theyre) (?:all |sold )?out/iu,
@@ -1418,7 +1418,8 @@ const RAN_OUT = [
 function restock(text: string): string {
   const short = text
     .replace(/^(?:the |our )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:totally |completely |just )?out of the question\b/iu, (all, what: string) => (isOurs(what) ? `no ${what}` : all))
-    .replace(/[,.?!]?\s*\bnot (?:today|tonight|now|tomorrow|this week|(?:after|before|until) (?:the )?(?:\d{1,2}(?:st|nd|rd|th)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|noon|lunch))(?=\s*(?:$|[,.;!]))/giu, "")
+    .replace(/^([^\d,.;:!?\n]{3,40}?),? not (?:today|now|right now|this time|this week)[\s.!]*$/iu, (all, what: string) => (isOurs(what) ? `no ${what}` : all))
+    .replace(/[,.?!]?\s*\bnot (?:(?:today|tonight)(?=,? (?:but )?(?:tomorrow|on |next |(?:mon|tues|wednes|thurs|fri|satur|sun)day))|(?:after|before|until) (?:the )?(?:\d{1,2}(?:st|nd|rd|th)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|noon|lunch)(?=\s*(?:$|[,.;!])))/giu, "")
     .replace(/\b(?:can|could) (?:you|u) (?:please )?hold (?=\d+ (?:cases?|cs|bags?|boxe?s?|bottles?|jugs?|jars?)\b[^,.;!?\n]* for (?:me|us)\b)/giu, "send ");
   for (const form of RAN_OUT) {
     const said = form.exec(short);
