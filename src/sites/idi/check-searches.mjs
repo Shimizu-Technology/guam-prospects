@@ -15,6 +15,7 @@
  * 13. Every size and count on the 47 rows, refused in seven ways: no row that holds it.
  * 14. "We're good on X, need Y" and six more shapes over every two kinds and flavors.
  * 15. Every "no" with every way to say a count, a dash or a 0 for none, each sheet's own name, a "no" of its own for every item, and "non-" with every flavor: the same rows as the plain way of saying it.
+ * 16. "A and B are off the list", every brand left out of the whole list, and questions joined two and three deep.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
  */
@@ -468,7 +469,7 @@ for (const [list, ways] of [[SIZES, NO_SIZE], [COUNTS.map((n) => [n, "ct"]), NO_
           never(typed, holds(n, unit));
           if (lead && shownOf(typed).length > 0) sizesShown += 1;
         }
-for (const [typed, want] of [["bagels no 4 oz packs", "2 bagels, leaving out 4 oz"], ["Wonder buns no 13 oz packs", "1 bun, leaving out 13 oz"], ["I need croissants, but no 72 ea packs please", "5 croissants, leaving out 72 ea"], ["scones no blueberry", "1 scone, leaving out blueberry"], ["5 cs hamburger buns, 5 cs hotdog buns, 2 cs Wonder white, tysm!!", "3 items on the list. Ask Sales about your order."], ["Muffins, no raw batter", "3 muffins, leaving out batter"]])
+for (const [typed, want] of [["bagels no 4 oz packs", "2 bagels, leaving out 4 oz"], ["Wonder buns no 13 oz packs", "1 bun, leaving out 13 oz"], ["I need croissants, but no 72 ea packs please", "5 croissants, leaving out 72 ct"], ["scones no blueberry", "1 scone, leaving out blueberry"], ["5 cs hamburger buns, 5 cs hotdog buns, 2 cs Wonder white, tysm!!", "3 items on the list. Ask Sales about your order."], ["Muffins, no raw batter", "3 muffins, leaving out batter"]])
   if (headline(find(typed)) !== want) failures["expected results"].push(`“${typed}” is headed “${headline(find(typed))}”`);
 // The note about what's in them goes with a food they left out, not with a size.
 if (find("bagels no 4 oz packs").byName || !find("scones no blueberry").byName) failures["expected results"].push("the note about ingredients is on the wrong search");
@@ -584,6 +585,49 @@ for (const kind of new Set(BREADS.map(kindOf).filter(Boolean))) for (const w of 
   for (const typed of [`non-${w} ${many}`, `non ${w} ${many}`]) {
     same(typed, `${many}, not ${w}`);
     never(typed, (b) => kindOf(b) === kind && b.name.toLowerCase().includes(w));
+  }
+}
+
+/* 16. A "no" after two or three names covers all of them, however they're joined. Run out and wanting more is still an order. */
+const JOINS = [" and ", " or ", " & ", " / ", ", "];
+const AFTERWARDS = ["are off the list", "are a no go", "are out", "didn't sell", "are not needed", "are both a no"];
+const KINDS_SAID = ["muffins", "scones", "croissants", "brownies", "hot dog buns", "tiramisu"];
+const rowsOf = (noun) => (b) => b.name.toLowerCase().includes(noun.replace(/s$/, ""));
+for (const a of KINDS_SAID) for (const c of KINDS_SAID) {
+  if (a === c) continue;
+  for (const join of JOINS) for (const no of AFTERWARDS) {
+    never(`${a}${join}${c} ${no}`, (b) => rowsOf(a)(b) || rowsOf(c)(b));
+    never(`2 cs plain bagels, ${a}${join}${c} ${no}`, (b) => rowsOf(a)(b) || rowsOf(c)(b));
+    never(`${a}${join === ", " ? ", " : join}${c}${join}cookies ${no}`, (b) => rowsOf(a)(b) || rowsOf(c)(b) || rowsOf("cookies")(b));
+  }
+  if (!mine()) continue;
+  const f = find(`${a} and ${c} are sold out here, send 2 cases`);
+  const got = [...f.matches, ...f.closest];
+  if (!got.some(rowsOf(a)) || !got.some(rowsOf(c))) failures["expected results"].push(`${a} and ${c} are sold out here: ${headline(f)}`);
+}
+for (const [kind, flavors] of Object.entries(FLAVORS_OF)) for (const a of flavors) for (const c of flavors) {
+  if (a === c || flavors.length < 3) continue;
+  for (const join of JOINS) for (const no of AFTERWARDS) for (const typed of [`${kind}, ${a}${join}${c} ${no}`, `${a}${join}${c} ${kind} ${no}`]) never(typed, (b) => rowsOf(kind)(b) && (other(a)(b) || other(c)(b)));
+}
+/* Every brand left out of the whole list, and out of the bakery. */
+for (const brand of new Set(BREADS.map((b) => b.brand.replace("’", "'").replace(/ Bakery$/, ""))))
+  for (const say of [(x) => `bakery without ${x}`, (x) => `items not from ${x}`, (x) => `everything except ${x}`, (x) => `all items but no ${x}`, (x) => `any brand but ${x}`, (x) => `products other than ${x}`, (x) => `bakery items, no ${x}`]) {
+    if (!mine()) continue;
+    twice += 1;
+    const rest = BREADS.filter((b) => !b.brand.replace("’", "'").startsWith(brand));
+    const f = find(say(brand));
+    if (f.matches.length !== rest.length || !rest.every((b) => f.matches.includes(b)) || f.closest.length > 0) failures["ruled out"].push(`“${say(brand)}” shows ${f.matches.length} of ${rest.length} (${headline(f)})`);
+  }
+/* Joined questions, two and three deep: always an answer or a way to ask, and the item in them is shown. */
+const CLAUSES = ["the office is open saturday", "we can pick up on friday", "you deliver to saipan", "you have scones"];
+for (const start of ["do you know if", "can you tell me if", "not sure whether", "wondering if"]) for (const a of CLAUSES) for (const join of [" or if ", " and if ", ", if not, whether ", " and whether "]) for (const c of CLAUSES) {
+  if (a === c) continue;
+  for (const typed of [`${start} ${a}${join}${c}`, `${start} ${a}${join}${c}${join}${CLAUSES.find((x) => x !== a && x !== c)}`]) {
+    if (!mine()) continue;
+    twice += 1;
+    const f = find(typed);
+    const got = [...f.matches, ...f.closest];
+    if (!headline(f) || (typed.includes("scones") && !f.need && !got.some((b) => /scone$/.test(b.name)))) failures["no answer"].push(`${typed}: ${headline(f)}`);
   }
 }
 

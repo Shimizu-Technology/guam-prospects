@@ -22,7 +22,7 @@ export const ASKING = list(
 export const SAME: Record<string, string> = {
   krosant: "croissant", krossant: "croissant", kroissant: "croissant", krosont: "croissant", krasant: "croissant", cooky: "cookie", cookys: "cookie", cookey: "cookie",
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", lechef: "lechef",
-  cwasant: "croissant", cwassant: "croissant", cwasont: "croissant", kwasant: "croissant", kwassant: "croissant", quasant: "croissant", crossant: "croissant", snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
+  cwasant: "croissant", cwassant: "croissant", cwasont: "croissant", kwasant: "croissant", kwassant: "croissant", quasant: "croissant", crossant: "croissant", snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", puf: "puff", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
 
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
@@ -40,6 +40,8 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) (?!(?:room|space|use|time|need|money|budget)\b)((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
   [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],
   [/\b(?:(?:we|i|weve|ive) (?:have |ve )?)?already (?:have|got|had|bought|ordered) (?:(?:the|my|our|some|enough|all) )*/g, "without "],
+  [/\b(?:not|nothing|none|no) (?:(?:one|ones|items?|products?) )?(?:from|by|made by) (?=[a-z])/g, "without "],
+  [/\b(?:(?:we |i )?(?:are |am |ran |run |fell |falling )?out of love (?:for|with)|(?:taking |need |want )?a break from) (?:the )?(?=[a-z])/g, "without "],
   [/\bwith the exception of\b|\b(?:barring|excepting|aside from)\b/g, "except"],
   // Here "bar" and "proof" aren't the chocolate bar and the proofing of dough.
   [/\b(everything|anything|all|list|order|menu|lot|rest)((?: [a-z]+){0,4}) (?<!(?:chocolate|candy|granola|snack|breakfast|salad|coffee) )bar (?=[a-z])/g, "$1$2 barring "],
@@ -82,6 +84,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(bagel|muffin|croissant|scone|cookie|danish|donut|brownie|cheesecake)(s?) ((?:(?!(?:no|not|without|except|allbut|minus)\b)[a-z;]+ ){1,4}?the [a-z]+) ones?\b/g, "$1$2 $3 $1"],
   // What the bread is for.
   [/\b(?:grilled cheese|cheese ?steaks?|(?:ham|egg|bacon) (?:and|n) cheese|peanut butter (?:and |n )?(?:jelly|jam)|pb ?(?:and )?j)s?(?: (?:sandwich(?:es)?|sandos?))?\b/g, "sandwiches"],
+  [/\bpb\b/g, "peanut butter"],
   [/\bpancake (?=(?:breakfast|supper|social)s?\b)/g, ""],
   [/\bstrictly (?!no|zero)/g, "only "],
   // Wishes about the order. They never rule an item out.

@@ -45,8 +45,8 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
   );
 }
 
-/** The chef's hat lifts at the foot: the usual corner would fold over the end of "Le Chef". */
-const RESTS: Partial<Record<Sheet["id"], Rest>> = { lechef: { x: -0.74, y: -0.67, line: 0.15 } };
+/** The chef's hat lifts at the foot: the usual corner would fold over the end of "Le Chef". Snack folds one whole point of its star. */
+const RESTS: Partial<Record<Sheet["id"], Rest>> = { lechef: { x: -0.74, y: -0.67, line: 0.15 }, snack: { x: -0.74, y: 0.67, line: 0.16 } };
 /** Where each lifted corner is, so a finger on the curl itself takes hold. */
 const CURL: Partial<Record<Sheet["id"], [x: number, y: number]>> = { lechef: [810, 880] };
 /** The sticker's own outline, a finger's width wider, plus the curl. Measured in a box 1.24 stickers across. */

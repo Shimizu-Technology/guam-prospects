@@ -780,7 +780,7 @@ almond croissants free delivery |  | Almond filled croissant |
 bagels free of sesame |  |  | can’t tell
 muffins, avoid blueberry and banana | Chocolate muffin | Cappuccino muffin batter; Double chocolate chip muffin batter |
 muffins, avoid blueberry or chocolate | Banana nut muffin | Cappuccino muffin batter; Banana nut muffin batter |
-everything except le chef |  |  | can’t tell
+everything except le chef | Classic white round top loaf; Honey wheat loaf … 13 |  |
 no chocolate and blueberry muffins |  |  | can’t tell
 muffins without nuts and blueberry bagels |  |  | can’t tell
 
@@ -835,7 +835,7 @@ why dont you carry bagels | *bagels |  |
 no rush, 3 cases bagels | *bagels |  |
 3 cases bagels, 2 cases romaine, 1 case eggs |  | *bagels |
 cannot pick up before 3, what are your hours |  |  | show hours
-no pickup, deliver to Rota |  |  | show hours
+no pickup, deliver to Rota |  |  | show islands
 are you closed new year's day |  |  | show hours
 open christmas |  |  | show hours
 thanksgiving hours |  |  | show hours
@@ -848,7 +848,7 @@ bagels but the everything ones no | Plain bagel; Blueberry bagel |  | asks first
 muffins minus banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
 muffins, hold off on the chocolate for me | Banana nut muffin; Blueberry muffin | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |
 croissants, scratch the almond or chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
-we ran out of love for raisin, send danish |  | Apple danish; Bear claw danish |
+we ran out of love for raisin, send danish | Apple danish; Bear claw danish |  |
 danish, pass on raisin or cheese for me | Apple danish; Bear claw danish |  |
 bagels, not a fan of blueberry | Plain bagel; Everything bagel |  |
 bagels, I'd rather not have everything or blueberry | Plain bagel |  |
@@ -1641,7 +1641,7 @@ snack packs save for the snowballs |  |  | can’t tell
 cookies & brownies, hold the oatmeal | Chocolate chip cookie; Peanut butter cookie; Fudge nut brownie | Oreo cookie cheesecake |
 bagels: plain / everything (no blueberry) | Plain bagel; Everything bagel |  |
 send danish, leave the bear claw & the raisin snails | Apple danish; Bear claw danish; Raisin snails |  | asks first
-muffins but blueberry and banana nut are out |  |  | can’t tell
+muffins but blueberry and banana nut are out | Chocolate muffin | Cappuccino muffin batter; Double chocolate chip muffin batter |
 we do desserts, never cheesecake or tiramisu |  |  | can’t tell
 4 cs croissants, except: almond, chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 scones (minus chocolate) and bagels (minus everything) | Blueberry scone; Plain bagel; Blueberry bagel |  |
@@ -2274,3 +2274,46 @@ i think you guys sent me the wrong bagels |  |  | show contact
 quick q do you sell to individuals or just businesses |  |  |
 sup need the snack price list asap |  |  | snack sheet
 can u match costco on hot dog buns | Hot dog buns |  |
+delivery schedule to Saipan |  |  | show islands
+when is the next boat to rota |  |  | show islands
+shipping schedule guam |  |  | show islands
+bakery without Le Chef | Classic white round top loaf; Honey wheat loaf … 13 |  |
+items not from Le Chef | Classic white round top loaf; Honey wheat loaf … 13 |  |
+bakery no wonder | Plain bagel; Everything bagel … 44 |  |
+everything except svenhards | Plain bagel; Everything bagel … 43 |  |
+products not from Tastykake | Plain bagel; Everything bagel … 43 |  |
+anything but nature's own | Plain bagel; Everything bagel … 45 |  |
+all items besides Wonder and Tastykake | Plain bagel; Everything bagel … 40 |  |
+bread without le chef | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf |  |
+no le chef |  |  | can’t tell
+puf pastry | Puff pastry sheets |  |
+puff pastery | Puff pastry sheets |  |
+pb cookie | Peanut butter cookie |  |
+pb cookies 2 cs | Peanut butter cookie |  |
+cookies no pb | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+what r ur hours |  |  | show hours
+do yall deliver |  |  | show islands
+plain and blueberry bagels are off the list |  |  | can’t tell
+bagels, plain and blueberry are off the list | Everything bagel |  |
+croissants. almond or fudge are a no go | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+muffins, chocolate & blueberry didn't sell | Banana nut muffin | Cappuccino muffin batter; Banana nut muffin batter |
+bagels, plain, blueberry are out | Everything bagel |  |
+muffins and scones are off the list |  |  | can’t tell
+muffins and scones are sold out here, send 2 cases | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone | *batters |
+plain bagels are the one I don't want. blueberry bagels please | Blueberry bagel |  |
+do you know if you're open saturday and if you have scones | *scones |  | show hours
+can you tell me if the office is open or if we can pick up croissants | *croissants | *croissant doughs | show hours
+if not open saturday, do you deliver bagels |  | *bagels | show hours
+can i pick up on saturday, and if not whether you deliver to tinian |  |  | show islands
+do you know if you have muffins or if not scones | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone | *batters |
+do not substitute rice with cheesecake |  |  | can’t tell
+rice only, no substitutions such as croissants |  |  | can’t tell
+rice, no substitutes like hot dog buns |  |  | can’t tell
+do not substitute bagels with muffins | *bagels |  |
+don't sub muffins for bagels | *bagels |  |
+we have no more hot dog buns, please send two cases | Hot dog buns |  |
+almond croissants out of the question, butter croissants please |  |  | can’t tell
+muffins. blueberry yes chocolate no for now | Blueberry muffin | Blueberry muffin batter |
+scones: chocolate no, blueberry yes, hi | Blueberry scone |  |
+Produce sheet and Air-flown produce sheet |  |  | produce + air sheets
+price sheets for Air-flown produce and Produce |  |  | air + produce sheets
