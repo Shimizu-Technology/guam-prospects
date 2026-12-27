@@ -187,6 +187,8 @@ const BESIDE = new Set((
   "hellmanns hidden ranch frenchs grey poupon philadelphia sargento velveeta borden dannon yoplait chobani haagen dazs dreyers breyers eggo aunt jemima bisquick pillsbury crocker betty bobs mill goya bumble bee starkist chicken sea jimmy dean johnsonville farmer " +
   "farmland boars wagyu angus ibp excel cargill jbs seaboard hatfield swanson gordon tysons hormels rich richs sara otis spunkmeyer wonder kings hawaiian dixie solo dart georgia pacific kleenex scott charmin clorox lysol reynolds ziploc torani monin ghirardelli hersheys " +
   "applewood hickory maple crinkle shoestring waffle curly wedge steakhouse tater parboiled calrose jasmine basmati russet yukon idaho iqf vac vacuum packed jumbo colossal deveined peeled ppd pd shredded diced sliced minced crumbled marinated seasoned breaded panko " +
+  "roma vine beefsteak heirloom campari kumato plum fuji granny smith braeburn honeycrisp pink lady mcintosh navel valencia cara satsuma clementine mandarin cavendish ataulfo champagne haas hass bartlett bosc anjou concord thompson globe vidalia maui walla bermuda cipollini shallot kennebec fingerling creamer romaine iceberg butterhead bibb crimini cremini portobello shiitake enoki oyster button persian english kirby napa savoy bok choy tri tricolor bicolor assorted arborio koshihikari glutinous sushi " +
+  "sause sauses souce rise ryce meet meets grn grnd portagee portugee portugeese chedder cheder mozarella mozerella parmesean mayonaise mayonnaise ketsup catsup vinager vinigar bannana bananna letuce lettuse brocolli brocoli cauliflour potatoe tomatoe " +
   "boneless skinless bonein precooked parcooked halved quartered butterflied portioned center style thick thin side whole john"
 ).split(/\s+/));
 
@@ -292,7 +294,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   return parts.filter((part, at) => {
     if (at < turned) return false;
     if (!clear(part)) refusing = true;
-    else if (/\d|\b(?:need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    else if (/\d|\b(?:yes|need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
     return !refusing && matched(part) && clear(part);
   });
 }
