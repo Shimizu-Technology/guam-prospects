@@ -1080,6 +1080,8 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   }
   // "Fish -frozen", "plasticless containers", プラスチックフリー容器: only where the word is one we can place. A dash that starts a line is a bullet.
   const placed = (word: string) => ["product", "attr", "alcohol"].includes(DICTIONARY.get(squeeze(word))?.kind ?? "") || PLAIN.has(squeeze(word)) || (word.length > 3 && LINES.some((card) => prints(card, [squeeze(word)]))) || dietRequest(`no ${word}`, { names: PRINTED, isFood }) !== null;
+  // "Milk (-towels)", "milk,-towels".
+  said = change(said, /(?:[([（]\s*[-−–—－]\s*|[,、，][-−–—－])([a-z\u3041-\u9fff][^()[\]（）,、，;\n]*?)\s*(?=[)\]）,、，;\n]|$)[)\]）]?/gi, (whole, word) => (placed(word!) ? (isJapanese(word!) ? `（${word}なし）` : ` (no ${word})`) : whole!));
   said = change(said, /(?<=[^\s,、，;・][^\S\n])[-−–‐—－]([^\s\d,、，;・−–‐—－-][^\s,、，;]*)((?:[^\S\n][a-z]+){0,3})/gi, (whole, word, more) => {
     // "-hand soap" is two words of one thing.
     const next = more!.split(" ").filter(Boolean);
@@ -1138,11 +1140,12 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   said = change(said, /(?<![a-z])(?:we|i) (?:do not|don['’]?t) have any(?: more)? ((?:[\w&'’]+ ){1,4})left(?![a-z])(?! for)/gi, (_, what) => `we're out of ${what!.trim()}`);
   said = change(said, /(?<![a-z])(?:we|i) (?:just )?spilled (?:an?|one|some|half an?|our last) (?:case|box|bag|bottle)[\s,.;]+(?:so |and )?(?=(?:we |i )?need more(?![a-z]))/gi, () => "");
   said = change(said, /^\s*(?:(?:we|i)(?:['’]?ve| have)? )?never (?:ordered|bought)(?: from (?:you(?: guys)?|here))?(?: before)?\s*[,.;]\s*(?=\S)/i, () => "");
+  said = change(said, /(?<![a-z])not (?:in )?(?:a |an )?(?:big |huge |real |super )?(?:rush|hurry)(?![a-z])[\s,.;]*(?:but |so )?/gi, () => "");
   said = change(said, /^\s*still (?=(?:have|got|carry|sell)(?![a-z])[^,.;\n]*\?\s*$)/gi, () => "do you still ");
   // "Kome to nori" is two things.
   if (!/\b(?:add|change|switch|swap|from|prefer|convert|turn|next|compare|go|over|close)\b/i.test(said))
     said = change(said, /(?<![a-z])([a-z]+)\s+to\s+(?=([a-z]+)(?![a-z]))/gi, (whole, a, b) => (ROMAJI.has(a!.toLowerCase()) && ROMAJI.has(b!.toLowerCase()) ? `${a} and ` : whole!));
-  return { said: said === typed ? typed : said.replace(/[^\S\n]+/g, " ").replace(/、\s*(?=$|[、,\n])/g, "").trim(), undo };
+  return { said: said === typed ? typed : said.replace(/[^\S\n]+/g, " ").replace(/、\s*(?=$|[、,\n])/g, "").trim() || typed, undo };
 }
 
 /** Every way a word is written: 歯ブラシ, はぶらし, haburashi. */

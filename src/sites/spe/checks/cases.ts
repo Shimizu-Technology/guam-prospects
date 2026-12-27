@@ -1777,7 +1777,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon ng", "nothing · diet"],
   ["can you e-mail me about udon", "noodles · close"],
   ["never ordered before, how do i get udon", "noodles"],
-  ["nothing but udon", "nothing · diet"],
+  ["nothing but udon", "noodles · close"],
   ["udon? Not today. miso", "nothing · diet"],
   ["hard no on udon", "nothing · diet"],
   ["udon? Pass. How about miso?", "nothing · diet"],
@@ -1791,6 +1791,17 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon, otherwise soba", "noodles · close"],
   ["no fish - rice and miso only", "nothing · diet"],
   ["bacon and rice. actually, just rice", "rice · close"],
+  ["milk,-udon", "nothing · diet"],
+  ["milk (-towels)", "nothing · diet"],
+  ["milk (- towels)", "nothing · diet"],
+  ["milk [-towels]", "nothing · diet"],
+  ["rice (-nori), miso", "nothing · diet"],
+  ["うどん（-海老）", "nothing · diet"],
+  ["not a big rush, need udon", "noodles"],
+  ["udon 2 cs, not a rush", "noodles"],
+  ["not a rush", "nothing"],
+  ["udon (2-3 cases)", "noodles"],
+  ["rice,-miso,tofu", "nothing · diet"],
 ];
 
 /** One thing, however it is written. */
