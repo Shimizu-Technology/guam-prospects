@@ -543,7 +543,7 @@ const SENTENCES = [
 ];
 const ALTERNATIVES = ["X alternative", "X alternatives", "X replacement", "alternatives to X", "alternative for X", "a substitute for X", "X substitute", "X equivalent", "something like X", "similar to X", "X dupe", "X knockoff", "generic X", "an X competitor", "cheaper than X", "X-style", "in place of X", "other brands like X", "replace X", "comparable to X"];
 /** The kit's own list of refusals, tried with six names from here. */
-const NOT_PLAIN = [...(/NOT_PLAIN = \[(.*?)\n\];/s.exec(readFileSync(fileURLToPath(new URL("../../../../scripts/plain-check.mjs", import.meta.url)), "utf8"))?.[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, line]) => line);
+const NOT_PLAIN = [...(/NOT_PLAIN = \[(.*?)\n\];/s.exec(readFileSync(fileURLToPath(new URL("../../../../scripts/plain-check.mjs", import.meta.url)), "utf8"))?.[1] ?? "").matchAll(/"(?:[^"\\]|\\.)*"/g)].map(([line]) => JSON.parse(line));
 /** Ordinary ones, which have to go straight through. */
 const PLAIN = [
   "we need more Skittles for the store",
