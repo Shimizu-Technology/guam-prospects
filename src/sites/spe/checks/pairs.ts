@@ -102,6 +102,13 @@ const NAMED_FIRST: [frame: string, shown: string, never: string][] = [
   ["2 cs {a}, 1 cs {b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "ab=", ""],
   ["We don't have a wholesale account yet, need 5 cs {a}", "a=", ""],
   ...["u got {a}", "do yall have {a}", "can u send {a}", "r u able to get {a}"].map((frame) => [frame, "a=", ""] as [string, string, string]),
+  // Who signed it and where it goes aren't items.
+  ...["4 cs {a}, 2 cs {b} -Joe", "4 cs {a}, 2 cs {b} (Joe @ Proa)", "4 cs {a}, 2 cs {b}. Thanks! -Joe at Proa", "4 cs {a}, 2 cs {b}, deliver to 123 Marine Corps Dr", "{a} x3 {b} x2", "{a} qty 5, {b} qty 6"].map((frame) => [frame, "ab=", ""] as [string, string, string]),
+  ["{a} 3 {b} 2 {c} 1", "abc=", ""],
+  ...["cancel the {a} keep the {b}", "hold the {a}, double the {b}", "nix the {a}, double the {b}"].map((frame) => [frame, "b", "a"] as [string, string, string]),
+  ["5 cs {a}; hold {b}", "a", "b"],
+  ["{a}, no durian", "a", ""],
+  ["PO#4471 {a} 10", "a=", ""],
 ];
 const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["{a}は要りません。{b}をお願いします", "b", "a"],
@@ -122,6 +129,12 @@ const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["注文番号4471 - {a}12箱、{b}6箱", "ab=", ""],
   ["{a}が残っていないので4ケース送ってください", "a", ""],
   ["店頭に{a}がないので、3ケースお願いします", "a", ""],
+  ["{a}4ケース、{b}2ケース　田中より", "ab=", ""],
+  ["{a}4ケース、{b}2ケース（田中＠プロア）", "ab=", ""],
+  ["{a}はキャンセル、{b}はそのままで", "b", "a"],
+  ["{a}をキャンセルして{b}は残してください", "b", "a"],
+  ["{a}は保留、{b}は2倍で", "b", "a"],
+  ["{a}×3 {b}×2", "ab=", ""],
 ];
 
 /** The no comes after the name, or one thing in an order is marked off: every two lines, in each wording. */
@@ -156,7 +169,7 @@ export function afterTheName(check: (group: string, what: string, got: string, w
           const said = [...off, ...quoted];
           const gone = !all.length ? [] : [...new Set(frame.match(/(?<=\{)\w/g))].map((name) => names[name]!).filter((name) => !said.some((words) => words.includes(name)) && !lines(name).all.some((id) => all.includes(id)));
           check("no after the name", `${JSON.stringify(query)} loses nothing`, gone.join(", "), "");
-          check("no after the name", `${JSON.stringify(query)} leaves off only what they turned down`, held.length ? "" : off.filter((words) => ![...never].some((name) => words.includes(names[name]!) || names[name]!.includes(words))).join(", "), "");
+          check("no after the name", `${JSON.stringify(query)} leaves off only what they turned down`, held.length ? "" : off.filter((words) => words !== "durian" && ![...never].some((name) => words.includes(names[name]!) || names[name]!.includes(words))).join(", "), "");
           if (!shown.includes("=")) continue;
           const { exact, also, rest } = search(query);
           const plainly = Object.values(names).every((name) => search(name).exact);
