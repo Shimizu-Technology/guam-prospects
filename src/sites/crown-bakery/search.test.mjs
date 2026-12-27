@@ -1528,6 +1528,9 @@ test("round twelve: whatever follows a no, in brackets or after a comma, keeps i
   for (const typed of ["no hoagies, and one pullman", "no hoagies and one pullman", "hard no on hoagies, 2 pullman"]) assert.deepEqual(names(typed), ["Pullman White"], typed);
   for (const typed of ["muffins? pass. How about rolls?", "hoagies, no thanks. rolls please", "hoagies? not today. rolls"]) assert.ok(names(typed).includes("Pan de Sal") && (typed.startsWith("muffins") || !names(typed).includes("Hoagies")), typed);
   assert.deepEqual(names("nothing but hoagies"), ["Hoagies"]);
+  assert.deepEqual(find("cakes", "cheese pies (not chiffon cake) and haupia cake", now).rows, []);
+  assert.ok(find("donuts", "chocolate and vanilla donuts", now).rows.length > 5);
+  for (const [page, typed, both] of [["breads", "ciabatta and slider buns", ["Ciabatta", "Slider Buns"]], ["breads", "whole wheat, hamburger buns", ["Whole Wheat", "Hamburger Buns"]], ["cakes", "ube and carrot cake", ["Ube Cheesecake", "Carrot Cake"]], ["breads", "3 pumpkin pie; a sourdough boule for friday", ["Sourdough Boule"]], ["breads", "rye and whole wheat rolls", ["Rye"]]]) assert.deepEqual(find(page, typed, now).rows.slice(0, both.length).map(({ name }) => name), both, typed);
 });
 
 test("round twelve: tapping an item again puts it back on the message, and not our question in the box", () => {

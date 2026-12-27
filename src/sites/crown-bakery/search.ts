@@ -994,7 +994,7 @@ const NOTHING: Found = { rows: [], heading: NO_MATCH, count: 0, close: false, da
 export function find(page: Page, query: string, now: OrderClock): Found {
   learn();
   const typed = tidy(joined(query));
-  const { out } = ruledOut(typed, now);
+  const { out, keep } = ruledOut(typed, now);
   const refused = out.length > 0 && !isPrinted(page, typed) ? refusedOn(page, out) : NOBODY;
   const any = search(page, query, now, refused);
   // The size they don't want is in their question, and not on the list.
@@ -1002,6 +1002,9 @@ export function find(page: Page, query: string, now: OrderClock): Found {
   // One last look before anything is drawn.
   const rows = refused.size > 0 ? found.rows.filter((item) => !refused.has(item)) : found.rows;
   const clean = out.length > 0 ? { ...found, rows, count: rows.length < found.rows.length ? 0 : found.count, notes: found.notes.filter((line) => /^The menu has a (?:mild|spicy)/.test(line) || !mentions(line, out)), missing: found.missing.filter((part) => !mentions(part, out)) } : found;
+  // "Cheese pies (not chiffon cake) and haupia cake": the haupia cake is a chiffon cake they asked for by name. It isn't dropped without a word.
+  const wanted = ` ${tokens(keep).map(singular).join(" ")} `;
+  if (rows.length > 0 && [...refused].some(({ name }) => tokens(name).length > 1 && wanted.includes(` ${tokens(name).map(singular).join(" ")} `))) return { ...NOTHING, heading: CANT_TELL, only: true, dates: clean.dates };
   // With nothing listed, the dates still stand, and name nothing we may have misread.
   if (rows.length > 0 && doubtful(query, now).length > 0) return { ...clean, held: true, dates: datesApart(page, typed, now, refused, false).dates };
   return clean;
