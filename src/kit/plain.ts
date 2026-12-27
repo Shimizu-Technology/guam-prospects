@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "it's been great working with you", "nice doing business with you", "we never ordered sake before, want to try 2 cases"
+  /\b(?:(?:its|it has|has|have) been (?:a |so |really )?)?(?:great|good|nice|pleasure|love|loved|enjoyed|enjoy) (?:working|doing business|dealing) with (?:you|u|yall|your team)\b|\bnever (?:ordered|tried|bought|carried|had|used|sold)(?= (?:[^\s,.;!?|]+ ){0,4}before\b)|\bnothing (?:too|super|very|crazy|really) (?:expensive|pricey|costly|fancy|big|crazy)(?= ?(?:[,.;!?)|]|$))/g,
   // "Proa needs 4 cases", "Denny's in Harmon wants a quote"
   /^(?!(?:no|non|nobody|none|nothing|neither|never|hardly|barely|nah|nope|not|zero|who|which|what|noone|nada|wala|few|any\w*|every\w*|some\w*)\b)[a-z]+(?: (?:in|at|from) [a-z]+)? (?:needs|wants|would like|is looking for)(?= )/g,
   // "hi sales, we need", "attn sales desk: 3 cs", "to whom it may concern"
