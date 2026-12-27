@@ -1079,8 +1079,15 @@ const NO_COMPLAINT = /\b(?:no|without|avoid|never|not) (?:any |more )?(?:complai
 /** The last look before anything is drawn: nothing of what they ruled out, whatever put it there. */
 const allowed = (typed: Typed) => (item: Item) => !typed.out.has(item.id) && !typed.doubt.has(item.id);
 
-export function find(query: string): Found {
-  const typed = read(query);
+/** "Please", "tnx" and "hi" at either end change nothing. "No thanks" and "thanks for nothing" aren't that. */
+const KIND = "(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|ty|hi|hello|hey)(?![\\p{L}\\p{N}’'-])";
+const KIND_FRONT = new RegExp(`^(?:[\\s,!.]*${KIND}(?! *(?:but|for|to|no|not|and|there)\\b))+[\\s,!.]*(?=[\\p{L}\\p{N}])`, "iu");
+const KIND_END = new RegExp(`(?<=[\\p{L}\\p{N}®’'%")][\\s,!.]*)(?<!(?:^|[^\\p{L}])(?:no|nope|nah|not|but|and|or|say|said|says)[\\s,!.]*)(?<![\\p{L}\\p{N}])${KIND}(?:[\\s,!.]+${KIND})*[\\s!.]*$`, "iu");
+const unkind = (said: string) => said.replace(KIND_FRONT, "").replace(KIND_END, "").trim() || said;
+
+export function find(said: string): Found {
+  const query = unkind(said);
+  const typed = { ...read(query), raw: said.trim() };
   const bare = typed.uncooked;
   const nothing = { named: [], closest: [], whole: false, order: false, left: [], also: [], unsure: false, asWritten: false, boneless: false, fresh: false, cooking: false, clash: typed.clash, bare, allCab: false, noBeef: false, asksFirst: false, missing: false, lost: false, start: false };
   const asked = core(query);

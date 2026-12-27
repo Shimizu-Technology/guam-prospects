@@ -2379,7 +2379,7 @@ we go thru about 6 cs of hot dogs a month, whats ur best price | ~ nathans
 for my daughters graduation party need 40 lbs of beef | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 is the ribeye good for grilling or nah | ~ ribeye rib-roast tomahawk
 whats the diff between tri tip and strip loin | ~ tri-tip strip
-hey its joe from the food truck need 2 cs burger patties by friday | ~ patties
+hey its joe from the food truck need 2 cs burger patties by friday | = patties
 can i get the same stuff they used in the loco moco video | ~ patties
 opening a cafe in tamuning need milk and ice cream | ~ pauls california-sunshine dreyers; on Guam; see office
 do yall got steak i can slice for breakfast | ~ ribeye strip t-bone tomahawk tenderloin
@@ -2583,3 +2583,6 @@ hormel bacon bits pouches | ~ hormel
 dreyers slow churned vanilla | ~ dreyers
 cuts & brands | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
 meat & groceries | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+brisket without smoked stuff tnx | = brisket; raw only
+beef, no brisket tnx | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+tnx any cut besides ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib; browsing
