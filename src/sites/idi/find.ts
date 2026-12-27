@@ -320,9 +320,17 @@ const WORDS = "(?:(?!(?:no|not|without|except|but|and|or|need|send|want|give|get
 /** What follows once they've said what they don't need: it's wanted, whatever joins it. */
 const GO_ON = "(?:\\s*[,;.\\n]\\s*(?=[a-z\\d])(?!(?:and|or|but|no|not|nor|without)\\b))?";
 const on = (all: string) => (/[,;.\n]\s*$/.test(all) ? "; need " : "");
+/** They've run out and want more: "no more bagels in the cooler, send 2 cases", and at the very start "no more bagels, need 2 cases". Without an amount for it, "no more bagels" is a no. */
+const SEND_MORE = "\\s*[,.;!]?\\s*(?:(?:so|and|we|i|please|pls|can|could|u|you)\\s+)*(?:need|send|get|want|order|bring) (?:me |us )?((?:another |about |like )?\\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pkgs?|pcs|pieces|trays?|dozen)\\b(?: more)?)(?=\\s*(?:$|[,.;!\\n]|(?:more|for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?|thank)\\b))";
+const AT_OURS = "(?:in|at|on|behind) (?:the|our|my) (?:(?:walk[- ]?in|back|front) )?(?:cooler|fridge|bar|walk[- ]?in|freezer|stockroom|storeroom|back|pantry|kitchen|store|shop|shelf|shelves|counter|case|chiller|reefer|house|restaurant|rack)";
+const RUN_OUT = [new RegExp(`\\bno more (${WORDS}) ${AT_OURS}${SEND_MORE}`, "gi"), new RegExp(`(?<=^\\s*(?:(?:hi|hey|hello|hafa adai|we have|we['’]?ve got|we got|there['’]?s|there is|we|have|got|so|ok)[\\s,.!]*)*)no more (${WORDS})${SEND_MORE}`, "gi")];
+
 /** "We're good on bagels, need X", "got enough buns, send Y", "Z not needed", "all the donuts but not W", "only V, no other flavors". */
 const shapes = (text: string) =>
-  text
+  RUN_OUT.reduce((t, re) => t.replace(re, (all, x: string, n: string) => (/\b(?:on|in|at|from|for|left)\b/i.test(x) ? all : `need ${n} ${x}`)), text)
+    // "Bagels no. 73" is a number on some list, and not a no.
+    .replace(/(?<=[a-z]\s+)no\. ?\d{1,5}(?=\s*(?:$|[,;)\n]))/gi, "")
+    .replace(/\bno\. ?(?=\d[\d.]* ?-?(?:oz|lbs?|ct|ea)\b)/gi, "no ")
     .replace(/\babt(?= ?\d)/gi, "about")
     // "Not 4 oz but 3.5 oz."
     .replace(/\bnot (?:the )?\d[\d.]* ?-?(oz|lb|ct|in|inch|ea) but (?:rather |just |only )?(?:the )?(?=\d[\d.]* ?-?\1\b)/gi, "")

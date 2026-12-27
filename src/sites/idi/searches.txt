@@ -1509,7 +1509,7 @@ hi looking for croissants, don't care which size | *croissants | *croissant doug
 tray | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
 trays | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
 we don't have any blueberry bagels left | Blueberry bagel |  |
-no more muffins on the shelf | *muffins | *batters |
+no more muffins on the shelf |  |  | can’t tell
 C&H cheesecake |  | *cheesecakes |
 still have cheesecake? | *cheesecakes |  |
 can your driver drop 2 cases of cheesecake at the back gate |  | *cheesecakes |
@@ -2092,3 +2092,26 @@ Order for St. Anthony School: 2 cs hamburger buns, no hot dog buns | Hamburger b
 our cafe in tumon needs plain bagels | Plain bagel |  |
 the hotel wants croissants without chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 order for cronuts: 2 cs, muffins 1 cs | *muffins | *batters |
+no more croissants in the cooler |  |  | can’t tell
+no more croissants |  |  | can’t tell
+no more croissants, need 2 cases | *croissants | *croissant doughs |
+no more croissants in the cooler, send 2 cases rice |  |  | can’t tell
+no more plain bagels at the bar, send 2 cases | Plain bagel |  |
+hi, no more hot dog buns, can you send 3 cs please | Hot dog buns |  |
+no more bagels, need 2 cases muffins | *muffins | *batters |
+muffins, no more bagels, need 2 cases | *muffins | *batters |
+croissants no. 73 | *croissants | *croissant doughs |
+croissants no. 2 cs muffins | *muffins | *batters |
+bagels no 12 |  |  | can’t tell
+muffins no 72 |  |  | can’t tell
+bagels no 73 |  |  | can’t tell
+cookies no 72, 10 |  |  | can’t tell
+cancel bagels, add muffins |  | Chocolate muffin; Banana nut muffin; Blueberry muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter; Banana nut muffin batter |
+cancel bagels, add to it muffins | *muffins | *batters |
+bagels no. 4 oz | Plain bagel; Blueberry bagel |  |
+bagels no 4 |  |  | can’t tell
+abt 5 lb croissants |  | Almond filled croissant; Chocolate bar croissant; Croissant dough sheet; Butter croissant; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough; Rectangle chocolate fudge croissant |
+abt 5 cs muffins no batter | *muffins |  |
+tiramisu already sliced |  | Tiramisu cake |
+muffins 3 cs choc 2 cs blueberry |  | Chocolate muffin; Banana nut muffin … 15 |
+sandwich shop bread | Sandwich ciabatta square | Classic white round top loaf; Honey wheat loaf; Hot dog buns; Hamburger buns; Butterbread loaf |

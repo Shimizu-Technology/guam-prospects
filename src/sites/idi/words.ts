@@ -36,7 +36,6 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(?:(?:we|i) )?(?:lost|misplaced) (?:my|our|the|your) (?:(?:old|last|new) )?(?:price ?)?(?:list|sheet)s?\b(?=.*\bhow much\b)/g, " "],
   // Any will do, so it adds nothing to look for.
   [/\b(?:(?:we|i) )?(?:dont|do not) (?:really )?(?:care|mind) (?:about )?(?:which|what) (?:size|brand|kind|type|flavor|one|pack)s?\b/g, " "],
-  [/\bno more ((?:[a-z]+ ){1,4}?)(?:on|in|at) (?:my|the|our) (?:shelf|shelves|freezer|cooler|store|shop|kitchen|rack|stockroom)\b/g, "$1"],
   [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) (?!(?:room|space|use|time|need|money|budget)\b)((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
   [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],
   [/\b(?:(?:we|i|weve|ive) (?:have |ve )?)?already (?:have|got|had|bought|ordered) (?:(?:the|my|our|some|enough|all) )*/g, "without "],
