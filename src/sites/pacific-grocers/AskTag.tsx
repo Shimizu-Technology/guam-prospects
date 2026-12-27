@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { follow, messageFor, withoutItem, withoutOurs, type AskDraft } from "./ask";
 import { BRANCHES, CONTACT, telHref, type BranchInfo } from "./data";
@@ -92,6 +92,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  /** Until they've been in the box, Tab puts the cursor after the words already there. A tap puts it where they tap. */
+  const entered = useRef(false);
   const businessBox = useRef<HTMLInputElement>(null);
   const replyBox = useRef<HTMLInputElement>(null);
   const officesRef = useRef<HTMLFieldSetElement>(null);
@@ -148,6 +150,11 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     (mustAnswer ? previewButton : box).current?.focus();
   }
 
+  function toTheEnd(e: FocusEvent<HTMLTextAreaElement>) {
+    if (entered.current) return;
+    entered.current = true;
+    e.currentTarget.setSelectionRange(text.length, text.length);
+  }
   /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
   function addSuggestion() {
     if (!ask.suggest) return;
@@ -295,7 +302,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
         {putBack}
         <label className="kit-field">
           <span>{opened.question || picked ? "Your question" : "What do you need?"}</span>
-          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size, and how many cases"} value={text} onChange={(e) => write(e.target.value)} {...flag("text")} />
+          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size, and how many cases"} value={text} onChange={(e) => write(e.target.value)} onPointerDown={() => (entered.current = true)} onFocus={toTheEnd} {...flag("text")} />
         </label>
         {say("text", "Write what you need first.")}
         {suggestion}

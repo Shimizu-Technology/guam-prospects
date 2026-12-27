@@ -63,7 +63,7 @@ const HAS = [
 ];
 const NOT = String.raw`(?:(?:do|did|would|wo|will|ca|can|could)(?:n['’]?t| not)|cannot|never|no longer)`;
 const WISH = "(?:want|need|like|care for|use|order|take|buy)";
-const REST = String.raw`(?:\s+(?:it|them|any|anymore|any more|more|again|at all|now|right now|today|yet|either|that|(?:this|for this|on this) (?:time|week|month|order|round|one|run)|for (?:us|me|now)|(?:from|for|says?|said) (?:(?:my|our|the) )?(?:boss|manager|owner|chef|customers|wife|husband)))*`;
+const REST = String.raw`(?:\s+(?:it|them|any|anymore|any more|more|again|at all|now|right now|today|yet|either|that|(?:this|for this|on this) (?:time|week|month|order|round|one|run)|for (?:us|me|now|a (?:bit|while))|last (?:time|week|month|order|year)|next (?:time|week|month|order|year)|(?:un)?till? (?:(?:next|the|after) )?[a-z]+|(?:from|for|says?|said) (?:(?:my|our|the) )?(?:boss|manager|owner|chef|customers|wife|husband)))*`;
 /** Where a "no" ends. Tighter than ENDS: with another item straight after it, the "no" could be about either. */
 const STOPS = String.raw`(?=\s*(?:$|[,;.!?\n)(–—-]|\b(?:but|so|and(?!\s+(?:the\s+)?◆)|just|send|give|bring|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat)\b))`;
 /** What says no to the item it follows. */
@@ -89,7 +89,7 @@ const AFTER = [
 /** The same, said first, in a clause with nothing else of ours in it: "I don't want mango. Watermelon please." */
 const BEFORE = [
   // "We're done with mango", "no need for treet this round", "forget the lemonade"
-  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:please|pls|just|and|but|so)\s+)*(?:(?:i|we)(?:['’]?re| are|['’]?m| am|['’]?ll| will)?\s+)?(?:(?:please|pls|really|actually|just|also)\s+)*(?:(?:all\s+)?(?:done|finished|through) with|passing on|pass on|skipping|dropping|cutting|leaving out|not (?:really )?(?:interested in|a (?:big |huge )?fan of|after|looking for|in need of)|(?:have |got )?no (?:need|use|room|call|interest|demand) (?:for|in|of)|no more|(?:said|say) no(?: to)?|forget(?: about)?|(?:do(?:n['’]?t| not)|no need to) (?:bother|worry) (?:with|about))\s+(?:(?:any|more|the|that)\s+)*${LIST}${REST}${STOPS}`),
+  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:please|pls|just|and|but|so)\s+)*(?:(?:i|we)(?:['’]?re| are|['’]?m| am|['’]?ll| will)?\s+)?(?:(?:please|pls|really|actually|just|also)\s+)*(?:(?:all\s+)?(?:done|finished|through) with|passing on|pass on|skipping|dropping|cutting|leaving out|not (?:really )?(?:interested in|a (?:big |huge )?fan of|after|looking for|in need of)|(?:have |got )?no (?:need|use|room|call|interest|demand) (?:for|in|of)|no more|(?:said|say) no(?: to)?|(?:no (?:thanks?|thank you)|(?:hard )?pass|nope) (?:on|to|for)|(?:got|get|been|were|was) burned (?:on|by|with)|hold(?:ing)? off(?: on)?|(?:scratch|scrap|drop|lose|nix|ditch|axe|kill|cancel|remove|delete|strike|kick)(?: (?:out|off))?(?!\s+(?:\d|off\b))|forget(?: about)?|(?:do(?:n['’]?t| not)|no need to) (?:bother|worry) (?:with|about))\s+(?:(?:any|more|the|that)\s+)*${LIST}${REST}${STOPS}`),
   way(String.raw`\btake\s+(?:the\s+)?${LIST}\s+(?:off|out)(?:\s+(?:the|my|our)\s+(?:list|order))?${STOPS}`),
   way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:i|we|please|pls|really|actually|just)\s+)*(?:do(?:n['’]?t| not))\s+(?:(?:really|actually)\s+)?(?:want|need|send|bring|get|include|add|like|give|order|ship)(?:\s+(?:me|us))?(?:\s+(?:any|more|the|that))*\s+${LIST}${REST}${STOPS}`),
   way(String.raw`\b(?:the (?:ones?|thing|item|kind)|what)(?: that)?\s+(?:i|we)\s+(?:do(?:n['’]?t| not))\s+(?:want|need)\s+(?:is|are)\s+${LIST}${STOPS}`),
@@ -152,6 +152,7 @@ function readShort(shape: string, names: number): PassedOver {
   };
   take(AFTER, alone);
   take(BEFORE);
+  const turned = spans.length > 0;
   take(SWAPS);
   // "No more fruit punch for us, switching to watermelon": the no is read, so what's left is only what they want.
   if (spans.length > 0) left = left.replace(/\b(?:switch|chang|mov|go)ing (?:over )?to(?=\s+(?:the\s+|\d+\s+\w+\s+)?◆)/gi, (words) => " ".repeat(words.length));
@@ -161,6 +162,8 @@ function readShort(shape: string, names: number): PassedOver {
     const start = Math.max(...[",", ";", ".", "!", "?", "\n"].map((mark) => left.lastIndexOf(mark, (found.index ?? 0) - 1))) + 1;
     const end = (found.index ?? 0) + found[0].length;
     // "We don't have any Treet left", "if you're out of Treet, Vienna is fine"
+    // "Got burned on potted meat last time. Treet is fine": beside a plain no, that one will do.
+    if (turned && /\bis\s+(?:fine|ok|okay)$/i.test(found[0].trim())) return false;
     if (/n['’]?t\s*$|\b(?:not|never|no longer)\s*$/i.test(left.slice(start, found.index)) || (/\b(?:if|or)\b[^.;\n]*$/i.test(left.slice(0, found.index)) && /\b(?:fine|good|ok|okay)\b/i.test(found[0]))) return false;
     return !ASKED.test(left.slice(start, end)) && !/^[^,;.!\n]*\?/.test(left.slice(end));
   });

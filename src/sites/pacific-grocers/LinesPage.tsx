@@ -48,7 +48,11 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
             {item.short}
           </span>
           {item.rest && <span className="pg-facing-unit">{item.rest}</span>}
-          <span className="pg-facing-ask">{named ? `Ask about ${item.short}` : "Ask"}</span>
+          <span className="pg-facing-ask">
+            Ask
+            {/* A phone has no room for the name twice. It's still read out. */}
+            {named && <span className="pg-facing-about">{` about ${item.short}`}</span>}
+          </span>
         </span>
       </button>
     </li>
@@ -112,6 +116,9 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const results = holding && brand !== "All" ? listed.filter((item) => item.brand === brand) : listed;
   // With nothing to stand on the shelf, their own words and the way to ask do.
   const nothing = searching && results.length === 0;
+  // "AriZona no mango", then Armour: what they searched for is under another brand, and what they ruled out stays out.
+  const elsewhere = nothing && listed.length > 0;
+  const from = listed.every((item) => item.brand === listed[0]?.brand) ? ` ${listed[0]?.brand}` : "";
 
   /**
    * The address follows the line after a short pause, in the entry they're on, so Back returns to these words. It's written
@@ -150,6 +157,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     if (wanted) keep(wanted);
     setSearchParams({});
   }
+  function showMatches() {
+    chose.current = true;
+    setSearchParams({ q: wanted });
+  }
 
   // From far down the page, a new answer or another brand starts just under the line, not behind it.
   const shown = useRef<HTMLDivElement>(null);
@@ -180,6 +191,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // Some of a longer order is here. The strip says how much of it, and what isn't.
   const partly = answer.kind === "closest" && !published && answer.asks > 1 && answer.also.length + answer.missed.length > 0;
   const heading = answer.kind === "closest" && (answer.exact || answer.also.length + answer.missed.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
+  const { size, but } = answer.kind === "closest" ? answer : { size: undefined, but: "" };
+  // What was left out is the news, so it leads.
+  const told = alsoSaid(answer);
+  const [leftOut = ""] = /^We left out [^.]+\./.exec(told) ?? [];
   const asWritten = answer.kind === "closest" || together;
 
   /** The keyboard's search key puts the keyboard away and shows what's here. Asking is always a button of its own. */
@@ -218,7 +233,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
           ))}
         </div>
         <span className="pg-sr" role="status">
-          {answer.kind === "writing" ? "" : spokenFor(answer, wanted)}
+          {answer.kind === "writing" ? "" : elsewhere ? `No ${brand} items match this search.` : spokenFor(answer, wanted)}
         </span>
       </form>
 
@@ -236,12 +251,16 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </div>
             <div className="pg-missing-tag">
               <h2 data-long={wanted.length > 32 || wanted.includes("\n")}>“{wanted}”</h2>
-              <Answered words={said} />
+              <Answered words={elsewhere ? { before: "", lead: `No ${brand} items match this search.`, more: alsoSaid(answer) } : said} />
               <div className="pg-tag-do">
                 <button type="button" className="pg-btn" onClick={() => send(askFor(query))}>
                   {askLabel(answer, wanted)}
                 </button>
-                {answer.kind === "question" && answer.guess ? (
+                {elsewhere ? (
+                  <button type="button" className="pg-quiet" onClick={showMatches}>
+                    {`See ${listed.length}${from} match${listed.length === 1 ? "" : "es"}`}
+                  </button>
+                ) : answer.kind === "question" && answer.guess ? (
                   <button type="button" className="pg-quiet" onClick={() => setOpenFor(wanted)}>
                     {SHOW_GUESS}
                   </button>
@@ -260,8 +279,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {heading && <h2 className="pg-count">{heading}</h2>}
                 {asWritten && (
                   <Strip
-                    lead={published?.lead ?? (partly ? (said.before ? sentence(said) : said.lead) : AS_TYPED)}
-                    words={partly ? (said.before ? "" : said.more) : [published?.more, alsoSaid(answer), answer.kind === "closest" && answer.but && `We’ve featured ${results.length === 1 ? "it" : "them"} ${answer.but}.`].filter(Boolean).join(" ")}
+                    lead={published?.lead ?? (partly ? (said.before ? sentence(said) : said.lead) : (size?.ours ?? (leftOut || AS_TYPED)))}
+                    words={partly ? (said.before ? "" : said.more) : [published?.more, published || size ? told : told.slice(leftOut.length).trim(), size?.theirs, but && `We’ve featured ${results.length === 1 ? "it" : "them"} ${but}.`, !published && !size && leftOut && AS_TYPED].filter(Boolean).join(" ")}
                     ask={askLabel(answer, wanted)}
                     onClick={() => send(askFor(query))}
                   />

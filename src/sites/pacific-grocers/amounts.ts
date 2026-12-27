@@ -47,6 +47,27 @@ export function takeAmounts(typed: string): { found: AmountAt[]; rest: string } 
   return { found, rest };
 }
 
+const blank = (words: string) => " ".repeat(words.length);
+const NUMBER = String.raw`(?:\d|(?:${WORDS.join("|")})\b)`;
+const QTY = String.raw`(?:qtys?|qnty|qnt|qy|quant|quantity|quantities|amt|count)\b`;
+const EACH = "(?:ea|each|cases?|cs|cse|ctns?|cartons?|boxes|box|bxs?|units?|pcs?|pieces?)";
+/** What stands between an item and how many, on either side: "treet qty: 12", "12 qty treet", "treet ea 5", "treet cs x 5", "treet=5". */
+const AROUND: RegExp[] = [
+  new RegExp(String.raw`\b${QTY}\.?\s*(?:of\s+)?[:=#x×*@-]*\s*(?=${NUMBER})`, "gi"),
+  new RegExp(String.raw`(?<=\d\s*)(?:in )?${QTY}\.?(?:\s+of\b)?`, "gi"),
+  new RegExp(String.raw`(?<=\p{L}{3,}[\s,:(-]*)\b(?<!\b(?:\d+|${WORDS.join("|")}|an?|per|by|the|half|couple|few|many|no|of)[\s-]*)${EACH}\.?\s*[:=#x×*@-]*\s*(?=\d+(?![\d./]|\s*-?\s*(?:oz|fl|ounces?|ml|gal|lbs?|pks?|packs?|cases?|cs|cans?|bottles?|ctns?)\b))`, "giu"),
+  /(?<=[\p{L})]\s*)[=*×@~]+(?=\s*\d)/gu,
+  /(?<=[\p{L})])#(?=\d+(?!\d|\s*cans?\b))/gu,
+];
+const NUMBERED = String.raw`(?:(?:no|num|number)\b\.?\s*[#:]*|:?\s*#+:?|:(?=\s*[\p{L}-]{0,4}\d{3}))`;
+/** A purchase order, account or invoice number: "PO#4471", "acct 2231 -", "invoice no. 5567:". "Order 5 Treet" has no "#", and is an order. */
+const REFERENCE = new RegExp(
+  String.raw`(?<![\p{L}\d#])(?:(?:our|my|per|re|ref|see|on|for)\b[:\s]*)?(?:(?:p\.?\s?o\.?|purchase order|acc(?:oun)?t|a\/c|inv(?:oice)?)\s*(?:${NUMBERED}\s*(?=[\p{L}-]{0,4}\d)|(?=[\p{L}-]{0,4}\d{3}))|(?:customer|cust|order|ref(?:erence)?|req|ticket|quote|vendor|store)\s*${NUMBERED}\s*(?=[\p{L}-]{0,4}\d))[\p{L}]{0,3}-?\d[\d-]*(?:\p{L}{1,2}(?!\p{L}))?(?![\p{L}\d-]|\s*(?:cases?|cs|cse|ctns?|cans?|bottles?|box(?:es)?|bxs?|packs?|pallets?|dozen|lbs?|oz|ml)\b)(?:\s*[-–—:,;.)]+(?=\s|$))?`,
+  "giu",
+);
+/** The line with only what a clerk would read past taken out, and every other word where it was. */
+export const plainly = (line: string): string => AROUND.reduce((left, way) => left.replace(way, blank), line.replace(REFERENCE, blank));
+
 /** What each package is, for checking a size against it. The labels give milliliters as well. */
 const PACKAGE: Record<string, { holder: string; oz?: number; ml?: number; pack?: number }> = {
   "armour-treet": { holder: "can" },
