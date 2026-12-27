@@ -88,6 +88,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "bimonthly brisket", "canoe club needs 5 brisket", "5 dzn brisket", "2 skds brisket", "4 crt brisket", "Order for St. Anthony school: 5 brisket, 3 taro", "St. Paul's needs 5 brisket", "we ran thru our brisket, need 5 more",
   "brisket whatever u have", "get the same brisket as last time, i think it was angus", "looking 4 brisket anything, whatever you guys have", "on a break, need 2 brisket", "give us a break on 20 cases of brisket",
   "dont have enough brisket, send 4 cs", "we don't have enough brisket, please send 4", "dont have enough brisket so send 2 more", "brisket asst x3",
   "I'm looking for 2 loaves of brisket. No other brands.", "brisket, no other brand", "brisket, no other flavors please", "brisket and no others", "our usual guy is out, need 30 brisket by tomorrow", "Mike with Lone Star Steakhouse, 50 packs brisket", "Can you hold 2 bags of brisket for me?", "Do you have any brisket left for today or are you sold out?",
