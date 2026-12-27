@@ -95,7 +95,7 @@ export const BRANDS: Brand[] = [
     p("Hand wash", "soap handwash liquid"),
     p("Nourishing Hand Sanitizer", "sanitizer sanitiser", undefined, IN_2024),
   ),
-  b("mms", "M&M’s", "candy", { also: "MMs,M and Ms", slips: "mnm,mnms,m n ms,eminem,emandems", is: "candy chocolate chocolates" }, p("Chocolate", "plain"), p("Peanut", "")),
+  b("mms", "M&M’s", "candy", { also: "MMs,M and Ms,m n ms", slips: "mnm,mnms,eminem,emandems", is: "candy chocolate chocolates" }, p("Chocolate", "plain"), p("Peanut", "")),
   b("axe", "Axe", "care", {}, p("Apollo body spray", "bodyspray")),
   b("lipton", "Lipton", "pantry", { slips: "liptons,lipten", is: "tea teabags" }, p("Yellow Label", "black plain", "25 bags"), p("Black Tea Mint", "", "25 bags"), p("Black Tea Cardamom", "", "25 bags"), p("Black Tea bags", "plain", "100 bags", IN_2024)),
   b("snickers", "Snickers", "candy", { slips: "snikers", is: "candy chocolate chocolates" }, p("Snickers bar", "candybar")),

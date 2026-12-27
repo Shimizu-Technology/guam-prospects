@@ -1084,7 +1084,7 @@ const GOES_BY = new Map([
   ["dairy", ["milk", "butter"]],
 ]);
 const NO_SERVICE =
-  /\b(?:no need (?:for|to)|(?:(?:i|we) )?(?:dont|don[’']t|do not) (?:need|want)(?: to)?|no|not|without|skip|minus)\s+(?:an? |any |the |your )?(?:home |same[- ]day |free |special )?(?:deliver(?:y|ies|ed)?|pick ?-?up|shipping|shipped|rush|hurry|receipts?|invoices?|calls?|calling)(?= *(?:[.,;!?\n]|$|and\b|just\b|but\b|for\b|to\b|please\b|pls\b|needed\b|required\b|necessary\b|thanks\b|today\b|this\b))(?: (?:needed|required|necessary|please|pls))?|\b(?:delivery|pick ?-?up|shipping)(?: is|[’']s)? ?(?:not|isn[’']?t) (?:needed|required|necessary)\b/gi;
+  /\b(?:no need (?:for|to)|(?:(?:i|we) )?(?:dont|don[’']t|do not) (?:need|want)(?: to)?|no|not|without|skip|minus)\s+(?:an? |any |the |your )?(?:home |same[- ]day |free |special )?(?:deliver(?:y|ies|ed)?|pick ?-?up|shipping|shipped|rush|hurry|(?:further )?delays?|receipts?|invoices?|calls?|calling)(?= *(?:[.,;!?\n]|$|and\b|just\b|but\b|for\b|to\b|please\b|pls\b|needed\b|required\b|necessary\b|thanks\b|today\b|this\b))(?: (?:needed|required|necessary|please|pls))?|\b(?:delivery|pick ?-?up|shipping)(?: is|[’']s)? ?(?:not|isn[’']?t) (?:needed|required|necessary)\b/gi;
 /** Something listed is named in it, by brand or by kind. */
 const asks = (text: string) => tokens(text).some((token, i, list) => nameAt(list, i) || KINDS.includes(single(word(token))));
 const starts = (text: string) => nameAt(tokens(text), 0) !== undefined || KINDS.includes(single(word(tokens(text)[0])));
@@ -1223,10 +1223,14 @@ function yesOrNo(typed: string): string {
   }
   return answered ? [...wanted.filter(Boolean), ...not.map((what) => `no ${what}`)].join(", ") : typed;
 }
+/** The rest of an order names something: one of ours, or "send 4 rice". */
+const elsewhere = (text: string) => tokens(text).some((_, i, list) => nameAt(list, i)) || (text.toLowerCase().match(/[a-z’'-]{3,}/g) ?? []).some((said) => !talk(said) && !PLAINLY.has(said) && !FORMS.has(single(said)));
 const turned = (text: string) =>
-  leftOut(text)
+  // "Gum no 5 hi": a greeting on the end says nothing about the gum.
+  leftOut(text.replace(/\b(?:tnx|thnx|tnks|tks|thanx)\b/gi, "thanks").replace(/(?<=\S)[ ,.!]+(?:hi|hello|hey)[ .!]*$/i, ""))
     .replace(/\b(?:maraming |daghang )?salamat(?: po| kaayo)?\b/gi, "thanks")
     .replace(/\bswap meets?\b/gi, "market")
+    .replace(/\bno[ -](?:fee|cost|charge)[ -](?=deliver|shipping|pick)/gi, "")
     .replace(/\b(?:can|could) (?:you|u|ya|yall) (?:please |pls )?send(?: me| us| over)?\b/gi, "need")
     .replace(/\b(?:double|triple) (?:that|it|this|up|the order|my order|our order)\b/gi, " more ")
     // In the Philippines a comfort room is the bathroom.
@@ -1254,7 +1258,7 @@ const turned = (text: string) =>
     // How it gets there isn't which pack.
     .replace(NO_SERVICE, " , ")
     // "We have no soap left, send Dove": they're out of it, so it's what they need.
-    .replace(/\b(?:(?:we|i)(?:[’']ve| have| got|[’']ve got| have got)? )?(?:no|zero) ((?:\bSt\.|[^.,;!?\n]){2,30}?) left\b/gi, (_, what: string, _at: number, all: string) => (tokens(all.replace(/\b(?:no|zero) (?:\bSt\.|[^.,;!?\n]){2,30}? left\b/gi, " ")).some((_one, i, list) => nameAt(list, i)) ? " , " : what))
+    .replace(/\b(?:(?:we|i)(?:[’']ve| have| got|[’']ve got| have got)? )?(?:no|zero) ((?:\bSt\.|[^.,;!?\n]){2,30}?) left\b/gi, (_, what: string, _at: number, all: string) => (elsewhere(all.replace(/\b(?:no|zero) (?:\bSt\.|[^.,;!?\n]){2,30}? left\b/gi, " ")) ? " , " : what))
     .replace(/\bmin\.? (?=orders?\b|qty\b|quantit|purchase)/gi, "minimum ")
     .replace(/\b(orders?|qty|quantity|purchase) min\b/gi, "$1 minimum")
     .replace(/\bfood[ -]service\b/gi, "foodservice")

@@ -46,7 +46,7 @@ function catalog() {
     for (const name of names) check(name, alone, "should leave one brand standing");
     for (const slip of brand.slips.split(",").filter(Boolean)) check(slip, (found) => alone(found) && found.read, "should be read as the brand");
     check(spoken(brand.name), alone, "should leave one brand standing");
-    check(`Can we get a store display for ${brand.name}?`, (found) => found.kind === "display" && found.brands[0]?.id === brand.id, "should be a display question");
+    check(`Can we get a store display for ${brand.name}?`, (found) => alone(found) && found.display, "should show the brand and offer the display question");
     check(`does ${brand.name} contain peanuts?`, (found) => found.kind === "diet" && found.brands.every(({ id }) => id === brand.id), "should be a label question");
     for (const item of brand.posted) {
       const first = (found) => alone(found) && found.posted.get(brand.id)[0].name === item.name;
@@ -770,7 +770,8 @@ function sentences() {
   part = "sentences";
   for (const id of ["mentos", "dove", "lipton", "skittles", "lysol", "best-foods"]) {
     const { name } = BRANDS.find((brand) => brand.id === id);
-    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN]) check(say.replaceAll("X", name), (found) => !shows(found).some((one) => one.includes(name)), "may be turned down");
+    // "Skittles no 7-up" turns down 7-Up, which isn't ours, and still wants the Skittles.
+    for (const say of [...SENTENCES, ...ALTERNATIVES, ...NOT_PLAIN.filter((line) => line !== "X no 7-up")]) check(say.replaceAll("X", name), (found) => !shows(found).some((one) => one.includes(name)), "may be turned down");
   }
   for (const typed of [...PLAIN, ...lines("orders.txt")]) check(typed, (found) => !/^(?:guess|unsure)$/.test(found.kind), "is a plain search or order");
   for (const typed of ["everything except candy", "candy other than chocolate", "gum no mint", "Anything but Mentos"]) check(typed, (found) => found.kind === "match", "isn't about a label");
