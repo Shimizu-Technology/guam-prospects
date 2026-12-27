@@ -1,5 +1,5 @@
 /** Checks src/kit/order.ts: how a pasted order is cut into items. `node scripts/order-check.mjs` */
-import { splitOrder } from "../src/kit/order.ts";
+import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
   "2 plt taro 3 cs pita": ["2 plt taro", "3 cs pita"],
@@ -108,6 +108,13 @@ for (const [text, want] of Object.entries(CASES)) {
 if (splitOrder("2 cs Half & Half, AT&T", { names: ["AT&T", "Half & Half"] }).length !== 2) say("printed names were cut");
 if (splitOrder("Arm & Hammer (2 lb) and rice", { names: ["Arm & Hammer (2 lb)"] })[0] !== "Arm & Hammer (2 lb)") say("a name with brackets was cut");
 // Every word typed is in a part, whatever the order.
+const HEADED = {
+  "Fruit platter: watermelon, honeydew": "watermelon, honeydew", "Looking for fruit platter items: melon": "melon", "Produce list: romaine, onions": "romaine, onions",
+  "Seafood order: mahi, tilapia": "mahi, tilapia", "for chili: beans, tomato sauce": "beans, tomato sauce", "Order for Friday: 2 cs spam": "2 cs spam", "veggie tray: carrots": "carrots",
+  "chicken: thighs, wings": "chicken: thighs, wings", "rice: 2 bags, spam: 3 cs": "rice: 2 bags, spam: 3 cs", "don't want list: spam": "don't want list: spam", "leave out of the order: spam": "leave out of the order: spam",
+  "take off my list: spam": "take off my list: spam", "no items: spam": "no items: spam", "tray liners": "tray liners", "deliver by 10:30, 2 cs rice": "deliver by 10:30, 2 cs rice",
+};
+for (const [typed, want] of Object.entries(HEADED)) if (withoutHeading(typed) !== want) say(`heading: ${JSON.stringify(typed)} => ${JSON.stringify(withoutHeading(typed))}`);
 const words = "oxtail|16/20 shrimp|2 cases|jasmine rice|, |\n| and | & | + |1,200 cups|w/o egg|mac and cheese|50 lb|5 cs| / |🍜|卵|constructor|%|(((".split("|");
 let seed = 7;
 const pick = () => words[(seed = (seed * 48271) % 2147483647) % words.length];
