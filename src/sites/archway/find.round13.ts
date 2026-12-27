@@ -42,7 +42,7 @@ export const ROUND_13: [q: string, want: Want][] = [
   ["Do you sell wholesale coffee beans and syrups for a new restaurant?", { n: 38, counted: true }], ["Just checking prices on Kona Fancy and Jamaican Blue Mountain, 1 lb whole bean", { n: 2, near: 0, has: ["kona-fancy", "jamaican-blue-mountain"], missing: "" }],
   ["Do you have sugar free vanilla and caramel syrup, plus decaf espresso?", { n: 5, has: ["lavazza-dek-decaf-espresso"], missing: "", counted: true }], ["coffee beans, not 5 lb, prefer 1 lb or 2.2 lb", { n: 5, left: "the 5 lb size", never: /colombian/ }],
   ["diabetic friendly syrup", { n: 0, near: 7 }], ["diabetic syrup", { n: 0, near: 7 }], ["2 cases super crema and 1 decaf, wait actually no decaf", { n: 1, near: 0, has: ["lavazza-super-crema"], left: "decaf", missing: "" }],
-  ["Hey need 2 boxes Harney tropical green 1 gal and 1 case Frozen Bean vanilla bean, no milk in the frappe if possible", { n: 1, near: 0, none: "Tropical Green Iced Tea’s page doesn’t list milk." }], ["2 jugs of Lotus strawberry? and 3 cases ube", { n: 1, missing: "" }],
+  ["Hey need 2 boxes Harney tropical green 1 gal and 1 case Frozen Bean vanilla bean, no milk in the frappe if possible", { n: 1, near: 0, none: "Tropical Green Iced Tea’s page doesn’t list milk.", missing: "" }], ["2 jugs of Lotus strawberry? and 3 cases ube", { n: 1, missing: "" }],
   // The lead's list, with ours in it
   ["taro and matcha are off the list", { n: 0, near: 0, says: NOW_ADD }], ["taro, matcha and chai are a no go, need honeydew", { n: 1, has: ["honeydew-creme"], none: "This one isn’t taro, matcha or chai." }], ["taro & matcha didn't sell", { n: 0, near: 0 }], ["taro/matcha are out", { n: 0, near: 0 }],
   ["vanilla (skip), taro", { n: 1, near: 0, has: ["taro"] }], ["taro is the one I don't want. honeydew please", { n: 1, near: 0, has: ["honeydew-creme"] }], ["taro and matcha are sold out here, send 2 cs", { n: 3, has: ["taro", "green-tea-matcha"] }],
@@ -273,7 +273,7 @@ export function round13(note: Fail, others: string[]): { cases: number; refused:
       const q = `${kind} no ${flavor}`;
       const found = say(q);
       for (const p of listed(found)) if (has(p, flavor) || prints(flavor).test(page(p))) note(q, `lists ${p.id}`);
-      const rest = theirs.filter((p) => !has(p, flavor) && !(flavor === "peppermint" && /mint/.test(`${p.id} ${page(p)}`)) && !(flavor === "chocolate" && /cocoa/.test(page(p))) && !prints(flavor).test(page(p)) && !(kind === "tea" && /matcha|chai/.test(p.id)));
+      const rest = theirs.filter((p) => !has(p, flavor) && !page(p).includes(flavor) && !(flavor === "peppermint" && /mint/.test(`${p.id} ${page(p)}`)) && !(flavor === "chocolate" && /cocoa/.test(page(p))) && !prints(flavor).test(page(p)) && !(kind === "tea" && /matcha|chai/.test(p.id)));
       const nut = /hazelnut|pistachio|macadamia/.test(flavor);
       if (!nut) for (const p of rest) if (!listed(found).includes(p)) note(q, `drops ${p.id}, which says nothing about ${flavor}`);
       if (!nut && !/taro|honeydew|matcha|chai/.test(flavor) && !found.heading && rest.some((p) => !INGREDIENTS.has(p.id)) && !told(found).includes("print ingredients")) note(q, "doesn't say some pages print no ingredients");

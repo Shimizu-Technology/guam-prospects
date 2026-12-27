@@ -1539,7 +1539,7 @@ function dropped(query: string, { items, related, heading, missing = [], notes =
     if (names.length === 0 && kinds.length > 0 && heard.every((w) => kindOf(w) !== undefined || around(w)) && !missing.some((one) => one.includes(part) || part.includes(one))) return !all.some((p) => kinds.some((kind) => KINDS[kind]!(p, true) > 0));
     // They took it back, and it's said that it's left out.
     if (names.length > 0 && PRODUCTS.filter((p) => names.every((w) => hit(tokens(p).own, w, true))).every((p) => refused.itself(p)) && !/\d/.test(phrase ?? "")) return false;
-    if (names.length === 0 || missing.some((one) => one.includes(part) || part.includes(one)) || notes.some((note) => note.includes(part) || PRODUCTS.some((p) => note.includes(`Our ${p.name} `) && names.every((w) => hit(tokens(p).own, w, true))))) return false;
+    if (names.length === 0 || missing.some((one) => one.includes(part) || part.includes(one)) || notes.some((note) => note.includes(part) || (/“([^”]+)”/.exec(note)?.[1] !== undefined && part.startsWith(/“([^”]+)”/.exec(note)![1]!)) || PRODUCTS.some((p) => note.includes(`Our ${p.name} `) && names.every((w) => hit(tokens(p).own, w, true))))) return false;
     return !all.some((p) => (phrase ? names.every((w) => hit(tokens(p).own, w, true)) : names.some((w) => hit(tokens(p).own, w, true) || holds(p, w))));
   });
 }
