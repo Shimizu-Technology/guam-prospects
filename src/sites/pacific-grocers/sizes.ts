@@ -20,9 +20,12 @@ export const SOLO: Record<string, CSSProperties> = Object.fromEntries(
   Object.entries(cm).map(([id, [w, h, k]]) => [id, { "--w": w + 4.8, "--h": h + 3.6, "--k": k } as CSSProperties]),
 );
 
+/** The smallest can stands two high on its own shelf, as a store would stack it. */
+export const highOf = (id: string) => (id === "armour-potted-meat" ? 2 : 1);
+
 /** A row is only as tall as the tallest thing standing on it. */
 export function rowHeight(items: readonly { id: string }[]): CSSProperties {
-  const tallest = Math.max(...items.map(({ id }) => (cm[id]?.[1] ?? 0) * (cm[id]?.[2] ?? 1)));
+  const tallest = Math.max(...items.map(({ id }) => (cm[id]?.[1] ?? 0) * (cm[id]?.[2] ?? 1) * highOf(id)));
   return { "--tallest": tallest } as CSSProperties;
 }
 
@@ -32,6 +35,12 @@ export const STACKED: Record<string, CSSProperties> = Object.fromEntries(Object.
 
 /** What the gap holds with air at each side, so nothing touches the cans and tins beside it. */
 const WIDTH = 23.5;
+/** Three of one thing side by side, one deep. */
+export function rowOf(id: string): { columns: string[][]; style: CSSProperties } {
+  const across = 3 * (cm[id]?.[0] ?? 0);
+  const fit = Math.min(1.5, WIDTH / (across + 1));
+  return { columns: [[id], [id], [id]], style: { "--fit": fit, "--between": 0.5 } as CSSProperties };
+}
 /**
  * How a few of them stand together in the gap. Cans go two
  * high, the way a store would stack them. When there still isn't the width, bottles stand partly behind each other.

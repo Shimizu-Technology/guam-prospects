@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Art } from "./Art";
-import { STACKED, together } from "./sizes";
+import { rowOf, STACKED, together } from "./sizes";
 
 /**
  * What the visitor has written on the tag: nothing, half a word, something we've featured (looking,
@@ -27,15 +27,17 @@ function Goods({ id, on, onArrive }: { id: string; on: boolean; onArrive: (id: s
   // Things that were never drawn together stand next to each other, at one scale.
   const each = id.split("+");
   // At the narrowest there's room for one bowl cleaner, not a row of the same bottle.
-  const alone = id === "clorox-toilet-bowl-bleach" && window.matchMedia("(max-width: 359px)").matches;
-  const { columns, style } = together(each);
+  const bottles = id === "clorox-toilet-bowl-bleach";
+  const alone = bottles && window.matchMedia("(max-width: 359px)").matches;
+  const { columns, style } = bottles && !alone ? rowOf(id) : together(each);
+  const apart = each.length > 1 || bottles;
   return (
-    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={each.length > 1 || alone} style={each.length > 1 || alone ? style : undefined}>
-      {each.length === 1 && !alone ? (
+    <span ref={box} className="pg-gap-goods" data-on={on} data-apart={apart} style={apart ? style : undefined}>
+      {!apart ? (
         <Art name={`fill-${id}`} sizes="380px" priority />
       ) : (
-        columns.map((column) => (
-          <span key={column.join()} className="pg-stack">
+        columns.map((column, i) => (
+          <span key={i} className="pg-stack">
             {column.map((one) => (
               <span key={one} className="pg-solo" style={STACKED[one]}>
                 <Art name={`solo-${one}`} sizes="240px" priority />

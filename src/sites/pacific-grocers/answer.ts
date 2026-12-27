@@ -1,4 +1,4 @@
-import { dietRequest, saysNo } from "../../kit/diet.ts";
+import { dietRequest, saysNo, withoutHarmless } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { fold } from "../../kit/search.ts";
@@ -214,6 +214,11 @@ function withoutRead(line: string, tokens: Token[]): string {
   for (const { thing, all } of turnedAway(line, tokens)) if (named(tokens.filter((t) => t.start >= thing[0] && t.start < thing[1]))) drop(all[0] - (/\bbut\s+$/i.exec(line.slice(0, all[0]))?.[0].length ?? 0), all[1]);
   for (const [i, token] of tokens.entries()) {
     if (token.refused || !(NEGATIONS.has(token.words[0] ?? "") || token.words[0] === "but")) continue;
+    const yes = token.words[0] === "but" ? 0 : harmlessTo(tokens, i);
+    if (yes > 0) {
+      drop(token.start, tokens[yes]?.end ?? token.end);
+      continue;
+    }
     let to = i + 1;
     while (tokens[to]?.refused || (tokens[to]?.role === "break" && tokens[to + 1]?.refused)) to++;
     // "Armour, but not the vienna": the "but" goes with what follows it.
@@ -357,6 +362,30 @@ const natureOf = (line: string, tokens: Token[]) => {
 /** A stop after one of these belongs to the word. */
 const SHORTENED = /^(?:\p{L}|excl|exc|ex|incl|approx|fl|ozs?|lbs?|cs|ct|pcs?|pkgs?|pks?|doz|ctns?|btls?|st|dr|mrs?|ms|jr|sr|ave|blvd|rd|vs|etc|inc|co|corp|ltd|max|min|qty|orig|reg|prem|choc|tel|ph|ext|attn|(?:\p{L}\.)+\p{L}?)\.$/iu;
 const COUNTER = /^(?:[bcdfghjklmnpqrstvwxyz]{2,5}|ea|each|csa|csae|caes|caese|csse|cass|cae)$/i;
+/** "Don't skip the Treet", "never leave out the stew": two that make a yes. */
+const DOUBLE_NO = /^(?:dont|do not|never) (?:ever )?(?:skip|omit|miss|leave (?:out|off)|cancel|run out of|skimp on)\b/;
+/**
+ * "Don't forget", "without delay", "no-fee delivery": a "no" that turns nothing down, by the kit's reading of the words up to the
+ * next thing they name. It gives the last of those words, or 0. What comes after them is still wanted.
+ */
+function harmlessTo(tokens: Token[], no: number): number {
+  const apart = tokens[no]?.words[0] === "not" && tokens[no - 1]?.words[0] === "do";
+  const first = apart ? "dont" : (tokens[no]?.words[0] ?? "");
+  const [second = ""] = tokens[no + 1]?.words ?? [];
+  // "Treet? Not today" and "no substitutes like Treet" may be harmless to a kitchen, and here they'd still turn the item down.
+  if (!/^(?:dont|never|without|nothing)$/.test(first) && !(first === "no" && /^(?:fee|charge|cost|delays?|more|less)$/.test(second))) return 0;
+  let to = no;
+  while (to - no < 5 && tokens[to + 1] && !["break", "known", "amount"].includes(tokens[to + 1]?.role ?? "") && !/^\d/.test(tokens[to + 1]?.typed ?? "")) to++;
+  const word = (t: Token | undefined) => fold(t?.typed ?? "").replace(/ /g, "");
+  if (tokens.slice(no, to + 1).some((t) => /^(?:sub|swap|switch|like|such)/.test(word(t)))) return 0;
+  // With something after it, the last word doesn't end the thought.
+  const next = tokens[to + 1] && tokens[to + 1]?.role !== "break" ? " x" : "";
+  for (let end = to; end > no; end--) {
+    const said = [first, ...tokens.slice(no + 1, end + 1).map(word)].join(" ").replace(/(?<= )any (?=(?:further|more) )/, "");
+    if (DOUBLE_NO.exec(said)?.[0] === said || /^\W*$/.test(withoutHarmless(` ${said}${end === to ? next : " x"} `).replace(/\bx\b/, ""))) return end;
+  }
+  return 0;
+}
 function tokensOf(line: string): Token[] {
   const { found, rest } = takeAmounts(line);
   const tokens: Token[] = found.map(({ amount, start, end }) => ({ role: "amount", start, end, words: [], typed: line.slice(start, end), amount }));
@@ -435,12 +464,23 @@ function tokensOf(line: string): Token[] {
   for (const { all: [from, to] } of passedIn(line, tokens).spans) for (const token of tokens) if (token.role === "unknown" && token.start >= from && token.start < to) token.role = "context";
   const heard = (at: number) => out.some(({ thing, all }) => at >= all[0] && at < all[1] && (at < thing[0] || at >= thing[1]));
   const empty = new Set([...line.matchAll(RUN_OUT)].map((found) => found.index));
+  let yes = -1;
   for (const [i, token] of tokens.entries()) {
     if (token.typed === ":") listing = refusing;
     else if (/^[.;\n?!]$/.test(token.typed)) listing = false;
     if (token.start >= closes) [refusing, closes] = [false, Infinity];
     if (out.some(({ thing: [from, to] }) => token.start >= from && token.start < to)) token.refused = true;
     const [word = ""] = token.words;
+    if (NEGATIONS.has(word) && i > yes) {
+      yes = harmlessTo(tokens, i) || yes;
+      for (const said of yes > i ? tokens.slice(i, yes + 1) : []) if (said.role === "unknown") said.role = "context";
+      // "No-fee delivery" asks after free delivery.
+      if (yes > i && /^(?:fee|charge|cost)$/.test(tokens[i + 1]?.words[0] ?? "")) token.role = "filler";
+    }
+    if (i <= yes) {
+      refusing = false;
+      continue;
+    }
     const but = word === "but" && anyBut(tokens, i);
     if (but || (NEGATIONS.has(word) && !token.typed.endsWith(".") && !empty.has(token.start) && !heard(token.start))) {
       refusing = true;
@@ -855,7 +895,8 @@ export interface Request {
 
 let latest: Request | undefined;
 export function requestIn(raw: string): Request {
-  const typed = raw.trim();
+  // A long gap says no more than a short one. What they typed is never changed, only how it's read.
+  const typed = raw.trim().replace(/[^\S\n]{4,}/g, "   ").replace(/\n{4,}/g, "\n\n\n");
   if (latest?.typed === typed) return latest;
   const line = heardAs(typed);
   const tokens = tokensOf(line);
@@ -940,7 +981,8 @@ const refusedFood = (token: Token) => token.refused === true && token.slipped ==
 const PRINTED = [...BRANDS, ...PUBLISHED_ITEMS.flatMap((item) => [item.name, item.short])];
 
 /** `rested`: they've stopped for a good while, or pressed the button, so what's there is all of it. */
-export function answerTo(typed: string, rested = false): Answer {
+export function answerTo(raw: string, rested = false): Answer {
+  const typed = raw.replace(/[^\S\n]{4,}/g, "   ").replace(/\n{4,}/g, "\n\n\n");
   const guess = guessFor(typed, rested);
   const { line, tokens } = requestIn(typed);
   const mention = "items" in guess ? [] : mentioned(guess, line, tokens);
@@ -1187,7 +1229,7 @@ const NO_SWAPS = /\b(?:please )?(?:no|don['’]?t|do not|never)\s+(?:(?:sub|subs
  */
 export function movedOn(text: string, id: string): boolean {
   const { line, tokens, named } = requestIn(text.replace(NO_SWAPS, " "));
-  if ([...refusedIn(tokens)].some((item) => item.id === id) || NOT_THIS.test(line)) return true;
+  if ([...refusedIn(tokens)].some((item) => item.id === id) || NOT_THIS.test(withoutRead(line, tokens))) return true;
   // A swap we couldn't read, with the item in it: only they know which way it goes.
   const both = named.some((run) => run.items.some((item) => item.id === id)) && named.some((run) => !run.items.some((item) => item.id === id));
   if (both && (passedIn(line, tokens).unclear || PASSING.test(withoutRead(line, tokens)) || /\binstead\b(?! of)/i.test(line))) return true;

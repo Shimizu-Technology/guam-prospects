@@ -271,7 +271,9 @@ test("the tag claims nothing about what we don't carry", () => {
 });
 
 test("while they're still writing, the shelf waits", () => {
-  for (const typed of ["", "t", "tr", "do you have", "need", "toilet", "fruit", "wat", "water", "pot", "vienna sausages 24", "vienna sausages 24 pa", "treet 5", "treet $3", "case of", "beef st", "deliv"]) assert.equal(answerTo(typed).kind, "writing", typed);
+  for (const typed of ["", "t", "tr", "do you have", "need", "toile", "fruit", "wat", "water", "pot", "vienna sausages 24", "vienna sausages 24 pa", "treet 5", "treet $3", "case of", "beef st", "deliv"]) assert.equal(answerTo(typed).kind, "writing", typed);
+  // One thing here is for it, so there's no need to wait for the rest.
+  assert.deepEqual(answerTo("toilet").items?.map(({ id }) => id), [ID.clorox]);
   assert.ok(sameAnswer(answerTo("beef stew"), answerTo("beef stew ")));
   assert.deepEqual(askFor("  ").about, []);
 });
@@ -1981,7 +1983,7 @@ test("“We left out” is only ever said of something they named, and never of 
   for (const typed of everything) {
     const answer = answerTo(typed, true);
     for (const each of [answer, answer.guess]) for (const { id } of each?.out ?? []) {
-      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"));
+      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"), "original", "regular", "can");
       if (each.items.some((shown) => shown.id === id) || !movedOn(typed, id)) wrong.push(`${typed}: ${id}`);
       else if (!requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
     }

@@ -199,12 +199,6 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     ))}
                   </span>
                 ))}
-                {/* A phone gives Clorox a shelf to itself, and three of them fill it as they fill the gap. */}
-                {group.brand === "Clorox" && (
-                  <span className="pg-three">
-                    <Art name="fill-clorox-toilet-bowl-bleach" sizes="380px" />
-                  </span>
-                )}
               </span>
               <span className="pg-rail">
                 <span className="pg-rail-tag">
@@ -254,7 +248,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <section className="pg-who" aria-labelledby="pg-who-title">
         <div className="pg-wrap">
           <h2 id="pg-who-title" className="pg-grow">
-            <span>From small hot dog stands,</span> <span>cafes and bakeries,</span> <span>gas stations, caterers,</span> <span>restaurants, hotels,</span> <span>food retailers on base</span> <span>and grocery stores</span>{" "}
+            <span>From small hot dog stands, cafes</span> <span>and bakeries, gas stations,</span> <span>caterers, restaurants, hotels,</span> <span>food retailers on base</span> <span>and grocery stores</span>{" "}
             <span>to large chain</span> <span>supermarkets.</span>
           </h2>
           <div className="pg-stockers">

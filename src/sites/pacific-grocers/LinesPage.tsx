@@ -8,7 +8,7 @@ import { type Answer } from "./answer";
 import { AS_TYPED, BRAND_GROUPS, SHOW_GUESS, type PublishedItem } from "./data";
 import { useWarehouseStatus } from "./hours";
 import { loadReading, UNREAD, useReading } from "./reading";
-import { rowHeight, SOLO } from "./sizes";
+import { highOf, rowHeight, SOLO } from "./sizes";
 
 const BRAND_FILTERS = ["All", "Armour", "AriZona", "Clorox"] as const;
 type BrandFilter = (typeof BRAND_FILTERS)[number];
@@ -34,9 +34,11 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
         <span className="pg-facing-deck">
           {(faced ? ACROSS : [0]).map((i) => (
             <span key={i} className="pg-stack" aria-hidden={i > 0}>
-              <span className="pg-solo" style={SOLO[item.id]}>
-                <Art name={`solo-${item.id}`} sizes={showsAt(item.id)} />
-              </span>
+              {Array.from({ length: highOf(item.id) }, (_, n) => (
+                <span key={n} className="pg-solo" style={SOLO[item.id]}>
+                  <Art name={`solo-${item.id}`} sizes={showsAt(item.id)} />
+                </span>
+              ))}
             </span>
           ))}
         </span>
@@ -140,6 +142,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   function selectBrand(next: BrandFilter) {
     // The one that's on already. Another entry for it would leave Back with nothing to show for itself.
     if (next === showing) return;
+    chose.current = true;
     if (wanted) keep(wanted);
     setSearchParams({ ...(holding && { q: wanted }), ...(next !== "All" && { brand: next }) });
   }
@@ -148,14 +151,18 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     setSearchParams({});
   }
 
-  // From far down the page, a new answer starts just under the line, not behind it.
+  // From far down the page, a new answer or another brand starts just under the line, not behind it.
   const shown = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
-  const answered = useRef({ heard, times: 0 });
+  const bar = useRef<HTMLFormElement>(null);
+  const answered = useRef({ heard, times: 0, brand });
+  // Back and Forward go to where they were, so only a tap on a brand counts.
+  const chose = useRef(false);
   useEffect(() => {
     const pressed = answered.current.times !== entered.times;
-    if (answered.current.heard === heard && !pressed) return;
-    answered.current = { heard, times: entered.times };
+    const turned = chose.current && answered.current.brand !== brand;
+    if (answered.current.heard === heard && !pressed && !turned) return;
+    answered.current = { heard, times: entered.times, brand };
+    chose.current = false;
     const under = bar.current?.getBoundingClientRect().bottom ?? 0;
     const top = shown.current?.getBoundingClientRect().top ?? under;
     if (top < under - 1) window.scrollBy(0, top - under);
@@ -164,7 +171,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     const first = shown.current?.querySelector(".pg-facing-deck, .pg-missing-tag .pg-btn")?.getBoundingClientRect().bottom ?? 0;
     const above = bar.current?.getBoundingClientRect().top ?? 0;
     if (first > window.innerHeight && above > 0) window.scrollBy(0, above);
-  }, [heard, entered.times]);
+  }, [heard, entered.times, brand]);
 
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
   const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted && read !== UNREAD ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
@@ -192,8 +199,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <p className="pg-drawn">Package drawings are illustrations.</p>
       </section>
 
-      <form className="pg-find" onSubmit={submit} role="search">
-        <div className="pg-find-bar" ref={bar}>
+      <form className="pg-find" ref={bar} onSubmit={submit} role="search">
+        <div className="pg-find-bar">
           <div className="pg-find-tag">
             <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="Search items or ask us" enter="search" />
           </div>

@@ -84,15 +84,21 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const [pressedAt, setPressedAt] = useState<string | null>(null);
   const unsure = left(settledWords) || (pressedAt === theirs && left(theirs));
   const [mustAnswer, setMustAnswer] = useState(false);
+  // Pressing Preview with a box still empty says so beside each one. Each goes as soon as there's something in it.
+  const [pressed, setPressed] = useState(false);
+  const empty = { text: text.trim() === "", business: business.trim() === "", reply: reply.trim() === "" };
   const keepButton = useRef<HTMLButtonElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const businessBox = useRef<HTMLInputElement>(null);
+  const replyBox = useRef<HTMLInputElement>(null);
   const officesRef = useRef<HTMLFieldSetElement>(null);
   const missingId = useId();
   const officesId = useId();
   const answerId = useId();
+  const emptyId = useId();
   useEffect(() => {
     if (preview) {
       previewed.current = true;
@@ -100,16 +106,17 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     } else if (previewed.current) previewButton.current?.focus();
   }, [preview]);
 
-  // While that's open the item is in nobody's message, from the letter that raised it.
-  const inDoubt = unsure || left(theirs);
+  // The item is in nobody's message from the letter that raised it, and back from the letter that settled it.
+  const inDoubt = left(theirs);
   const byPhone = branch !== null && !branch.email;
   const verb = byPhone ? "Call" : "Ask";
   const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : opened.question && !branch ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
   const message = messageFor(branch?.island ?? "", inDoubt ? [] : ask.about, text, `${business} · ${reply}`);
 
-  /** The office comes first, and says so beside the choice, before the browser points at any other box. */
+  /** What's still missing is said beside each box, and the cursor goes to the first of them. The office comes first. */
   function check(e: { preventDefault: () => void }) {
+    setPressed(true);
     if (!branch) {
       e.preventDefault();
       setUnchosen(true);
@@ -120,6 +127,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
       setPressedAt(theirs);
       setMustAnswer(true);
       if (unsure) keepButton.current?.focus();
+    } else if (empty.text || empty.business || empty.reply) {
+      e.preventDefault();
+      (empty.text ? box : empty.business ? businessBox : replyBox).current?.focus();
     }
   }
   useEffect(() => {
@@ -127,7 +137,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   }, [mustAnswer, unsure]);
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (branch && !byPhone && text.trim() && !left(theirs)) setPreview(true);
+    if (!branch || byPhone || empty.text || empty.business || empty.reply || left(theirs)) return;
+    setPressed(false);
+    setPreview(true);
   }
   /** Keep changes nothing they wrote. They go on to Preview if that's what asked. */
   function keep() {
@@ -163,8 +175,17 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     (mustAnswer ? previewButton : box).current?.focus();
     setMustAnswer(false);
   }
-  // On the phone they say what's in the box, and our question already stands there as the example.
-  const suggestion = !byPhone && ask.suggest && !text.includes(ask.suggest) && (
+  const missing = (which: keyof typeof empty) => pressed && !byPhone && empty[which];
+  /** For the box itself, and what stands under it. */
+  const flag = (which: keyof typeof empty) => ({ "aria-invalid": missing(which) || undefined, "aria-describedby": missing(which) ? `${emptyId}-${which}` : undefined });
+  const say = (which: keyof typeof empty, words: string) =>
+    missing(which) && (
+      <p id={`${emptyId}-${which}`} className="pg-empty">
+        {words}
+      </p>
+    );
+  // On the phone they say what's in the box, and our question already stands there as the example. It asks for the item, so it waits while they say whether they still want that.
+  const suggestion = !byPhone && !unsure && ask.suggest && !text.includes(ask.suggest) && (
     <button type="button" className="kit-suggest" onClick={addSuggestion}>
       Add “{ask.suggest}”
     </button>
@@ -228,7 +249,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
 
   return (
     <Sheet title={title} onClose={onClose} step={false} onStepBack={() => setPreview(false)}>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <fieldset ref={officesRef} className="pg-where" data-missing={unchosen && !branch} aria-labelledby={officesId} aria-describedby={unchosen && !branch ? missingId : undefined}>
           <div>
             <p id={officesId}>Which office?</p>
@@ -274,8 +295,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
         {putBack}
         <label className="kit-field">
           <span>{opened.question || picked ? "Your question" : "What do you need?"}</span>
-          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size, and how many cases"} value={text} onChange={(e) => write(e.target.value)} />
+          <textarea ref={box} rows={tall} required autoComplete="off" placeholder={picked ? "4 cases by Friday" : "Item, size, and how many cases"} value={text} onChange={(e) => write(e.target.value)} {...flag("text")} />
         </label>
+        {say("text", "Write what you need first.")}
         {suggestion}
         {byPhone ? (
           <div className="pg-callup" data-item={picked !== undefined && !off}>
@@ -294,12 +316,14 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
           <>
             <label className="kit-field">
               <span>Your business</span>
-              <input type="text" required autoComplete="organization" value={business} onChange={(e) => sign({ business: e.target.value, reply })} />
+              <input ref={businessBox} type="text" required autoComplete="organization" value={business} onChange={(e) => sign({ business: e.target.value, reply })} {...flag("business")} />
             </label>
+            {say("business", "Add your business, so we know who’s asking.")}
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" required autoComplete="off" value={reply} onChange={(e) => sign({ business, reply: e.target.value })} />
+              <input ref={replyBox} type="text" required autoComplete="off" value={reply} onChange={(e) => sign({ business, reply: e.target.value })} {...flag("reply")} />
             </label>
+            {say("reply", "Add a phone number or email, so we can answer.")}
             <div className="kit-actions">
               {/* Keep and Remove move the cursor here. A held Enter doesn't carry on into Preview. */}
               <button ref={previewButton} type="submit" className="kit-button" onClick={check} onKeyDown={(e) => e.repeat && e.preventDefault()}>

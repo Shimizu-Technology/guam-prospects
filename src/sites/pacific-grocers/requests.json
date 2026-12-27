@@ -1457,5 +1457,26 @@
     ["Hello, we want to order for our canteen every week, how does it work", "question", "", "Only eleven of our 5,000+ products are shown here."],
     ["thx so much for yesterday!!", "question", "", "We don’t have that answer here."],
     ["2 treet 2 stew 1 mango, same address as last time", "closest", "treet stew mango"]
+  ],
+  "Neon's round 13: a \"no\" that turns nothing down": [
+    ["Running out of clorox toilet bowl cleaner, nothing left in back", "closest", "clorox"],
+    ["Without delay, can you send 3 cases treet to Dededo?", "closest", "treet"],
+    ["Do you have no-fee delivery to Yigo for 4 cases of treet?", "closest", "treet"],
+    ["Don't forget 2 cases fruit punch for our Tumon restaurant", "closest", "punch"],
+    ["Don't forget 3 cs beef stew for the Agat store", "closest", "stew"],
+    ["Please don't forget the mango for our cafe in Barrigada", "closest", "mango"],
+    ["don't forget to send 5 cases treet to Mangilao", "closest", "treet"],
+    ["Dont forget clorox toilet bowl cleaner for the Tamuning hotel", "closest", "clorox"],
+    ["Pls dont forget our vienna original, 4 cases, Merizo school", "closest", "vienna"],
+    ["And don't forget the golden bear lemonade for Santa Rita, 2 cases", "closest", "lemonade"],
+    ["Without any further delay please bring 2 cs potted meat to Talofofo", "closest", "potted"],
+    ["we need no charge delivery to Inarajan, 6 cs watermelon", "closest", "watermelon"],
+    ["down to our last premium luncheon meat, nothing left on the shelf. 3 cs to Sinajana", "closest", "premium"],
+    ["don't skip the treet this time, 2 cases", "closest", "treet"],
+    ["no more than 3 cases treet", "closest", "treet"],
+    ["not one treet please", "question", "", "We can’t tell from here. Ask us."],
+    ["don't forget no mango", "question", "", "We can’t tell from here. Ask us."],
+    ["don't forget to leave out the mango, watermelon please", "closest", "watermelon", "We left out Mucho Mango."],
+    ["do you have no-fee delivery", "question", "", "Local delivery is free anywhere on Guam."]
   ]
 }

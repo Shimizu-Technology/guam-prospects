@@ -223,7 +223,7 @@ const TOPICS: Topic[] = [
   {
     name: "hours",
     is: list("hours open opens opening openings close closes closed closing sunday sundays"),
-    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new good year years eve black`),
+    may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now rn right currently guys until usual regular normal holiday holidays new good year years eve black`),
     say: ({ has, typed, alone }) => {
       if (alone && ASKS_NOW.test(typed)) return { ...rightNow(), now: true };
       const both = alone ? "The same on Guam and Saipan. Call ahead on holidays." : "";
