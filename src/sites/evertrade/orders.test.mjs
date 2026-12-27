@@ -307,6 +307,15 @@ for (const [query, label] of [["steam table pans, ditch the perforated", /perfor
   const answer = search(query);
   if (!answer.found.length || answer.found.some((one) => codesLeft(one, answer).some(([name]) => label.test(name)))) fail(query, "still offers it");
 }
+// A minus against a code takes it out. A dash with a space each side, or one that starts a line, is only a list.
+for (const query of ["clear cups -C-KC16", "clear cups (- C-KC16)", "C-KC20, -C-KC16", "forks [-C-KC16]"]) {
+  count += 1;
+  if (all(search(query)).length) fail(query, "shows rows for a code taken out");
+}
+for (const query of ["forks - C-KC16", "-C-KC16", "- forks\n-C-KC16"]) {
+  count += 1;
+  if (!all(search(query)).some((one) => /Clear plastic cup/.test(one.title))) fail(query, "loses the cup");
+}
 
 console.log(wrong.length ? `${wrong.join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} searches, all right. ${orders} orders with and without commas, ${trimmed} rows with a size left out.`);
 process.exit(wrong.length ? 1 : 0);

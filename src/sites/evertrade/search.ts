@@ -1473,6 +1473,8 @@ const LESS = /\b(?:no(?:n[- ]?)?([a-z]{3,})|([a-z]{3,})[- ]?less)\b/gi;
 const MINUS = /[^\s] +[-!]([a-z]{3,})|\bbut (?:the |a )?([a-z]{3,})(?=\s*(?:$|[,;.!)\n]|(?:for|please|ones?)\b))/gi;
 /** Said with a material they do want: "gloves, latex if you have it", "cups, plastic is fine". */
 const SAID_OK = /^(?:only|just|fine|ok|okay|good|preferred|prefer|preferably|please|pls|thank|thanks|if|possible|instead|then|both|either|too|also|would|will|be|must|should|need|like|can|could|case|cs|dozen|dz|ideally|maybe|oz|ounce|inch|gal|gallon|mm|kind|ones?|mostly|all|exam|comp|sleeve|pack|per|grade|safe|hi|hello)$/;
+/** "Clear cups -C-KC16", "clear cups (- C-KC16)": a code taken out. "Forks - C-KC16" is two things. */
+const MINUS_CODE = /(?<=[^\s][ \t,]+|[^\s],)[-\u2212](?=\S*\d)([\w-]+)|(?<=[^\s][ \t]*)[([][ \t]*[-\u2212][ \t]*(?=\S*\d)([\w-]+)/g;
 /** A material, a color, a maker or a lid's shape: what someone would rule out. */
 const aboutWhat = (word: string) => [word, single(word)].some((one) => DESCRIBING.has(one.toLowerCase()) || BRAND.test(one.toLowerCase()) || /^(?:dome|sipper)$/i.test(one));
 /** A "no" in what's left that nothing above could read. */
@@ -1480,6 +1482,7 @@ function stillNo(text: string): boolean {
   // A dash that starts a line is only a list: "-forks 2 cs".
   let left = text.replace(/^[ \t]*[-*•–]+[ \t]*/gm, "");
   for (const pattern of [RANGE_SAID, ...RULES_OUT_NOTHING]) left = left.replace(pattern, " ");
+  if ([...left.matchAll(MINUS_CODE)].some((hit) => wholeCode(hit[1] ?? hit[2]!))) return true;
   if (MORE_NO.test(left) || [...left.matchAll(MINUS)].some((hit) => aboutWhat(hit[1] ?? hit[2]!)) || [...left.matchAll(LESS)].some((hit) => !/^(?:straw|stem|stick)$/i.test(hit[1] ?? hit[2]!) && !VOCABULARY.has(single(hit[0].toLowerCase())) && VOCABULARY.has(single((hit[1] ?? hit[2]!).toLowerCase())))) return true;
   // "Styrofoam is illegal now": a line about a material that names nothing to buy. It could be for or against.
   const lines = left.split(/[\n,;:&+]|\. | - |\b(?:but|so|because|cause|since)\b/i).map((line) => line.toLowerCase().split(/\s+/).flatMap((word) => (wholeCode(word) ? [word] : word.split(/[^a-z0-9']+/).filter(Boolean).map(single))));
