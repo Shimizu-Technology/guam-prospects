@@ -59,6 +59,14 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "abt 5 lb", "3 different kinds of mushrooms", "tilapia already cleaned", "whatever cheese melts best"
+  /\babt(?= ?\d)|\b(?:\d+|two|three|four|five|six|few|couple|some|any|of) different (?=(?:kinds?|types?|sizes?|flavou?rs?|colou?rs?|brands?|varieties|styles?|cuts?|items?|ones)\b)|\balready (?=(?:cleaned|cut|sliced|peeled|cooked|chopped|diced|shredded|frozen|thawed|packed|portioned|marinated|deveined|seasoned|washed|deboned|filleted|ground|mixed|made|baked|boxed|wrapped|bagged)\b)|\bmelts? (?=(?:best|well|good|nice|nicely|easy|easily)\b)/g,
+  // "Andersen Air Force Base needs X", "ran short on X", "Dr. Santos clinic needs X", "I'd like X, but if you're out, Y works"
+  /\bair force(?= (?:base|station|commissary|exchange|dining|galley|ball|unit|squadron)\b)|\b(?:ran|run|running|getting|came up) (?:a (?:bit|little) |really |very |super )?short (?:on|of)\b|\b(?:dr|doc)\.? (?!pep)[a-z]+s? (?=(?:\w+ )?(?:clinic|office|dental|practice|surgery center)\b)|\bbut (?=if (?:you|u|ya|yall|they) ?(?:a?re|r)? ?(?:all )?(?:sold )?out\b)|(?<=\bif (?:you|u|ya|yall|they) ?(?:are|re|r)? ?(?:all )?(?:sold )?out,? (?:[a-z]+ ){1,4})works?(?: (?:too|also|fine|for (?:us|me)|instead))?(?= ?(?:$|[.,;!?]))|(?<=^\s*(?!(?:nothing|nobody|none|no|never|if|as|like|sure|who|what|it|that|this)\b)(?:[a-z]+ ){1,3})(?:would |will |also )?works?(?: (?:too|also|fine|for (?:us|me)|instead))?(?= ?[.!]?$)/g,
+  // "we ran completely out of X, need 6 cases", "Do you still carry X? We used to order 10 cases a month"
+  /\b(?:ran|run|running) (?:(?:just|all|almost|nearly|completely|totally|clean|plum) )+out of\b|\b(?:we|i) used to (?:order|get|buy|carry|take) (?:about |around )?\d+ (?:cases?|cs|boxes|bags?|packs?|bottles|lbs?)(?: (?:a|per|every|each) \w+)?(?= ?(?:$|[.,;!?]))/g,
+  // "Hyatt Regency Guam bakery needs 2 cases": before the hotel's name is taken out below.
+  /^\s*(?!(?:no|non|nobody|none|nothing|neither|never|who|which|what|any\w*|every\w*|some\w*)\b)(?=(?:\w+ ){0,3}(?:marriott|hyatt|hilton|westin|dusit|nikko|tsubaki|rihga|sheraton|hotel|resort|restaurant|cafe|bakery|catering|kitchen|school|market|store|mart|grill|bar|deli)\b)(?:[a-z&]+ ){1,6}(?:needs|wants|would like|is looking for)(?= )/g,
   // "tried calling but no answer", "I was wondering if", "depends on the price but 2 cs", "had it at a party", "what ever brand", "2 kaso ng" (kaso alone is "but")
   /\btried (?:calling|to call|texting|emailing|ringing)(?: (?:you|u|guys|earlier|today|twice|yesterday))*(?: (?:but|and))?(?= (?:there was |theres |i got |got )?no ?(?:answer|one|body|reply|response)\b)|\bwas (?:just )?wondering (?=(?:if|whether|about|what|how|do|can|when|where)\b)|\bdepend(?:s|ing)? on (?:the |your )?(?:price|cost|size|pricing|quote|total|lead time|delivery)(?: (?:but|though))?\b|\bhad (?:it|them|this|these|some) (?=(?:at|last|from)\b)|\bwhat ever(?= (?:brand|size|kind|you|u|is|works|flavor|color)\b)|(?<=\d )kaso(?= (?:ng|nang|of)\b)/g,
   // "need the following asap: rice, nori"
@@ -198,7 +206,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
 
 /** Everyday words builders and graders met in real orders. None can turn an item away. */
 const MORE =
-  "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
+  "prep via tower regency industrial suites plaza centre plt plts skid skids cse cses sk sks orig reg whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
   "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf beens";
@@ -271,7 +279,7 @@ function wordsOf(part: string, ranOut = false): string[] {
 }
 
 /** "Sorry, chicken patties not beef", "actually, just rice", "make that just rice", "sorry, only rice", "change it to rice", "actually rice": what came before is no longer wanted. */
-const INSTEAD = /\b(?:sorry|oops|whoops|my bad|i mean|i meant|we meant)\b[\s,.:-]*(?=[^.;!?\n]{2,60}\bnot\b)|\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait|hmm+|second thoughts?|lets (?:do|go with)|let['’]s (?:do|go with)|make (?:it|that|them)|i mean|i meant|we meant)\b[\s,.:-]*(?:(?:make (?:it|that|them)|lets (?:do|go with)|let['’]s (?:do|go with)|it['’]?s|i|we|ill|i['’]ll|need|want|take|get|please|pls|maybe|can|do) )*(?:just|only)|(?:make (?:it|that|them)|chang(?:e|ing) (?:it|that|them|those|my order|our order|the order) to|(?:i|we) meant(?! to))|no,? wait|wait,? no|(?:lets|let['’]s) (?:do|go with)|actually(?: make (?:it|that|them))?)\b[\s,.:]*(?!\d|just\b|only\b)(?=[a-z])/g;
+const INSTEAD = /\b(?:sorry|oops|whoops|my bad|i mean|i meant|we meant)\b[\s,.:-]*(?=[^.;!?\n]{2,60}\bnot\b)|\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait|hmm+|second thoughts?|lets (?:do|go with)|let['’]s (?:do|go with)|make (?:it|that|them)|i mean|i meant|we meant)\b[\s,.:-]*(?:(?:make (?:it|that|them)|lets (?:do|go with)|let['’]s (?:do|go with)|it['’]?s|i|we|ill|i['’]ll|need|want|take|get|please|pls|maybe|can|do) )*(?:just|only)|(?:make (?:it|that|them)|chang(?:e|ing) (?:it|that|them|those|my order|our order|the order) to|(?:i|we) meant(?! to))|no,? wait|wait,? no|(?:lets|let['’]s) (?:do|go with)|(?<!\b(?:any ?one|any ?body|some ?one|people|customers|guests|kids|no ?body|no one|who|is|are|was|were|does|did|do|has|that|it|they|never|not) )actually(?: make (?:it|that|them))?)\b[\s,.:]*(?!\d|just\b|only\b)(?=[a-z])/g;
 /** "…and rice, just the rice", "… rice. Rice only": counts only when it names again one of the things asked for. */
 const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-z])/g;
 const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
@@ -301,12 +309,15 @@ function startsOver(text: string, matched: (part: string) => boolean): number {
 }
 
 /** "I have mango in stock. need watermelon": what they have isn't what they're asking for. Not "I have an order for mango, need it Friday". */
-const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b)/i;
+const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b(?! (?:(?:me|us|we|i|you|u|get|send|have|some|a few|\d+) )*(?:more|another)(?: (?:cases?|cs|boxes|bags?|packs?|asap|please|pls|today|tomorrow|soon|by \w+|for \w+))*[ .!?]*$))/i;
 const NOT_STOCK = /\b(?:orders?|requests?|quotes?|events?|part(?:y|ies)|customers?|guests?|weddings?|asking|for|coming|people|left|been|used|bought|ordered|\d+)\b/i;
 function whatTheyHave(text: string, matched: (part: string) => boolean): string | null {
   const said = THEY_HAVE.exec(text)?.[1];
   return said && !NOT_STOCK.test(said) && matched(said) ? said : null;
 }
+
+/** "2 cs eggs. sorry romaine": each sentence is read alone too. */
+const sentences = (text: string) => { const all = text.split(/[.!?;\n]+\s+|\n+/).filter((said) => /[a-z]{2}/i.test(said)); return all.length > 1 ? all : []; };
 
 /** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
 const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|banish\w*|purg(?:e|es|ed|ing)|shun\w*|str(?:ike|iking|uck|icken)(?! anywhere)|rescind\w*|retract\w*|evict\w*|weed(?:ed|ing)? out|(?:has|have|gotta|needs?) to go(?! (?:to|out|with|in|on|by)\b)|reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
@@ -315,8 +326,9 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
  * Pass `knows`, the same one `unsureWords` gets, so a part with a word nobody knows stays out too.
+ * Pass the whole `text` last, so "No shrimp. Rice please" can show rice; without it "no shrimp and rice please" looks the same, and neither does.
  */
-export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean): string[] {
+export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean, text?: string): string[] {
   const have = whatTheyHave(all.join(" , "), matched);
   const over = startsOver(all.join(" , "), matched);
   let end = -3;
@@ -332,7 +344,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     if (have && part.includes(have.trim())) return false;
     // "milk is all good, just need rice", "milk again? really?", "milk? in this economy?"
     if (/\b(?:is|are) (?:all |still )?(?:good|fine|okay|ok|set) ?$|\beconomy\b/.test(typed) || /\bagain ?\?/i.test(part)) return false;
-    return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
+    return !saysNo(part) && !SPOILS.test(typed) && !sentences(part).some((said) => TOGETHER.test(wordsOf(said).join(" "))) && !TOGETHER.test(typed) && !DOUBT.test(typed);
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
   if (parts.some((part) => !matched(part) && !clear(part))) return [];
@@ -344,7 +356,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
   // "Tyson? Pass. How about Hormel?": what follows the refusal in the same piece still counts.
   const after = bare > 0 ? (parts[bare] ?? "").replace(BARE_NO, "").trim() : "";
-  if (after) return partsToShow([after, ...parts.slice(bare + 1)], matched, knows);
+  if (after) return partsToShow([after, ...parts.slice(bare + 1)], matched, knows, text);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
   // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
@@ -358,6 +370,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       if (/\d|\b(?:one|two|three|four|five|six|eight|ten|twelve|case|box|bag|couple|few|dozen|some)\b/i.test(parts[i] ?? "")) break;
     }
   });
+  const newSentence = (part: string) => text !== undefined && /[.!?;\n]\s*$/.test(text.slice(0, Math.max(0, text.indexOf(part))));
   return parts.filter((part, at) => {
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (!clear(part)) {
@@ -365,7 +378,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
       return false;
     }
-    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) {
+    // A closing "please", or "on this order", isn't an ask of its own: "no rice and shrimp please", "no rice and shrimp on this order".
+    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
       if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;
@@ -408,7 +422,7 @@ export function unsureWords(text: string, knows: (word: string) => boolean, part
     unsure.push(...strange);
   }
   // Once over the whole text and once over each item: "lettuce 2 cs, can the bacon, onions 3 cs".
-  const together = [text, ...(parts.length > 1 ? parts : [])].map((part) => words(part).join(" ").match(TOGETHER)?.[0]).filter((found) => found !== undefined).slice(0, 1);
+  const together = [text, ...(parts.length > 1 ? parts : []), ...sentences(text).filter((said) => matched(said))].map((part) => words(part).join(" ").match(TOGETHER)?.[0]).filter((found) => found !== undefined).slice(0, 1);
   if (unsure.length && !together.length && asked()) return [];
   if (!unsure.length) unsure.push(...together);
   return unsure;
