@@ -464,7 +464,7 @@ export function Stage() {
         <div className="cz-status">
           {line && <p>{line}</p>}
           {packed && older.length > 0 && (
-            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`}>
+            <Link className="cz-aside" to={`brands?q=${encodeURIComponent(query)}`} state={{ older: true }}>
               See the older names
             </Link>
           )}

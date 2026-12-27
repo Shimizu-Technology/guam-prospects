@@ -371,6 +371,25 @@ function Brands() {
     if (cameBack && spot !== undefined) window.scrollTo(0, spot);
   }, [key, cameBack]);
 
+  /** The older names come after every match, so whoever asks for them is taken there. */
+  const toOlder = () => {
+    const title = document.getElementById("cz-older");
+    if (!title) return;
+    // What stays in view above the list: the field and the aisles on a phone, the aisles alone on a wide screen.
+    const stuck = chips.current?.closest<HTMLElement>(".cz-find")?.offsetHeight || 60;
+    window.scrollBy(0, title.getBoundingClientRect().top - stuck - 24);
+    title.focus({ preventScroll: true });
+  };
+  const wanted = useRef(!cameBack && Boolean((state as { older?: boolean } | null)?.older));
+  const listed = older.length > 0;
+  useEffect(() => {
+    if (!wanted.current || !listed) return;
+    wanted.current = false;
+    // After the page has gone to its top, as every new page does.
+    const frame = requestAnimationFrame(toOlder);
+    return () => cancelAnimationFrame(frame);
+  }, [listed]);
+
   const field = useRef<HTMLTextAreaElement>(null);
   const answers = useRef<HTMLDivElement>(null);
   const enter = useEntered(found, () => answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus());
@@ -445,6 +464,11 @@ function Brands() {
         {(packed || kind === "older" || loose(found)) && (
           <div className="cz-found">
             {found.typed && <p>{status(found)}</p>}
+            {packed && found.older.length > 0 && (
+              <button type="button" className="cz-aside" onClick={toOlder}>
+                See the older names
+              </button>
+            )}
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
@@ -506,7 +530,7 @@ function Brands() {
         </AskContext.Provider>
         {query && older.length > 0 && (
           <section className="cz-older-list" aria-labelledby="cz-older">
-            <h2 id="cz-older">From an older catalog</h2>
+            <h2 id="cz-older" tabIndex={-1}>From an older catalog</h2>
             <p>Cosmos listed {older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Pick one to ask if they still carry it.</p>
             <ul>
               {visibleOlder.map((name) => (
