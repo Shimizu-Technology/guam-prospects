@@ -129,7 +129,7 @@ export function AboutPage() {
         <div className="lf-wrap">
           <h2 id="lf-three-title">Two locations on Guam, one on Saipan</h2>
           <p className="lf-three-say">
-            One of our Guam locations is a <span className="lf-whole">USDA-approved</span> facility.
+            Our Guam locations include a <span className="lf-whole">USDA-approved</span> facility.
           </p>
           <ul>
             {PLACES.map((p) => (

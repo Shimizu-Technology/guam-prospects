@@ -9,7 +9,7 @@ import type { Line } from "./read";
 /** Every way of saying no that can come before one. */
 const NO =
   "(?:(?:(?:i|we) )?(?:do not|don'?t|dont|doesn'?t|doesnt|never|did not|didn'?t|would not|wouldn'?t|cannot|can'?t|won'?t) (?:want|need|like|send|give|bring|use|take|include|have|get|order|do)(?: (?:me|us|it|them))?|" +
-  "not looking for|not interested in|no need for|not (?:with|the kind with)|(?:leave|keep|take|cut) (?:out|off)|(?:i|we)(?:'?d| would) (?:rather|prefer) not(?: have)?|(?:any|anything|all|everything|every one|whatever) but|(?<=\\b(?:any|all|every|anything|everything)\\b[^,;\\n]{0,40})but|nothing|none|never|not|no|without|w\\/ ?o|w\\/ ?out|minus|except(?: for)?|skip|omit|avoid|exclud(?:e|ing)|sans|nix|hold)";
+  "not looking for|not interested in|no need for|not (?:with|the kind with)|(?:leave|keep|take|cut) (?:out|off)|(?:i|we)(?:'?d| would) (?:rather|prefer) not(?: have)?|(?:any|anything|all|everything|every one|whatever) but|(?<=\\b(?:any|all|every|anything|everything)\\b[^,;\\n]{0,40})but|nothing|none|never|not|no|without|w\\/ ?o|w\\/ ?out|minus|except(?: for)?|skip|omit|avoid|exclud(?:e|ing)|(?<!\b(?:something|anything|some|any|one|ones|brands?|kinds?|types?|options?|cheaper|better) )other than|sans|nix|hold)";
 const SOFT = "(?:(?:please|pls|plz|and|but|just|also|only|or|with|ones?|that(?:'?s)?|is|are|it|they|must be|should be|preferably|definitely|absolutely) )*";
 const THE = "(?:(?:the|any|a|its|their|with|of|ones?|kind|that(?:'?s| is| are)?|too|have|has|having) )*";
 /** What can come after it, up to a comma, an amount or the end. */
@@ -28,9 +28,9 @@ const UNITS: Record<string, string> = {
   g: "GMS?", gm: "GMS?", gram: "GMS?", grams: "GMS?", ml: "ML", l: "(?:L|LTR|LITERS?)", liter: "(?:L|LTR|LITERS?)", liters: "(?:L|LTR|LITERS?)",
   ct: "(?:CT|COUNT)", count: "(?:CT|COUNT)", pack: "(?:PK|PACK)", pk: "(?:PK|PACK)", packs: "(?:PK|PACK)", inch: '(?:"|IN\\b|INCH)', in: '(?:"|IN\\b|INCH)',
 };
-const PACK = `(?:\\d+/)?\\d+(?:\\.\\d+)?[- ]?(?:${Object.keys(UNITS).filter((u) => u !== "#").sort((a, b) => b.length - a.length).join("|")}|#)(?![a-z])`;
+const PACK = `(?:\\d+(?:/| ?[x×] ?))?\\d+(?:\\.\\d+)?[- ]?(?:${Object.keys(UNITS).filter((u) => u !== "#").sort((a, b) => b.length - a.length).join("|")}|#)(?![a-z])`;
 const PACKS = `${PACK}(?: (?:bags?|cases?|boxes|box|packs?|cans?|tubs?|pails?|jugs?|sizes?|sacks?|ones?|rice|trays?))?`;
-const RANGE = "\\d{1,3} ?[/-] ?\\d{1,3}(?!\\d| ?[/x]| ?(?:lbs?|oz|ct ?/|gal|kg|gm?|ml|#))(?: ?(?:ct|count|size))?";
+const RANGE = "\\d{1,3} ?(?:[/–-]|to\\b|thru\\b|through\\b) ?\\d{1,3}(?!\\d| ?[/x]| ?(?:people|guests|days?|weeks?|hours?|minutes|cases?|cs|am|pm|lbs?|oz|ct ?/|gal|kg|gm?|ml|#))(?: ?(?:ct|count|size))?";
 /** The plain one isn't any of these. */
 const LIGHTER = "\\b(?:LITE|LIGHT|DIET|DECAF|ZERO)\\b|\\b(?:LESS|LOW|REDUCED) (?:SODIUM|SALT|FAT|SUGAR)|GLUTEN[- ]?FREE|SUGAR[- ]?FREE|NO SALT";
 const LITE: Record<string, string> = {
@@ -42,7 +42,7 @@ const LIGHT = `(?:the )?(?:${Object.keys(LITE).join("|").replace(/ /g, "[- ]")})
 const PLAIN = "(?:(?:just|only) )?(?:the )?(?:regular|plain|original|normal)(?: (?:kind|one|ones|type|stuff|version))?(?: only)?";
 
 const listOf = (one: string) => `${one}(?:${AGAIN}${one})*`;
-const spanning = (what: string, no = NO) => new RegExp(`${BEFORE}${SOFT}${no} ${THE}(${what})${DONE}`, "g");
+const spanning = (what: string, no = NO) => new RegExp(`${BEFORE}${SOFT}${no}(?: ?[:–—]| -+)? ${THE}(${what})${DONE}`, "g");
 const CUTS = spanning(listOf(CUT));
 const NUMBERS = spanning(listOf(NUMBERED), NO);
 const SIZES = spanning(listOf(PACKS));
@@ -61,6 +61,40 @@ const BUT_NO = new RegExp(`(?<=[a-z0-9)])(?<!\\b(?:anything|nothing|everything|a
 const ONLY_FIRST = /^((?:(?:and|but|please|pls) )*(?:only|just|strictly|exclusively|nothing but)(?: the| in)? )(?=[a-z])/;
 const ONLY_LAST = /( +(?:only|strictly|exclusively|please only|only please))$/;
 
+/** Any no, with a mark after it or not: "no", "excluding:", "minus -", "other brand than". */
+const OPENS = new RegExp(`${BEFORE}${SOFT}(?:(?:(?:any|some|an) )?other (?:brands?|kinds?|types?|ones?) than|${NO})(?: ?[:–—]| -+)? ${THE}`, "g");
+/** Where what they don't want ends. */
+const STOPS = /[,;:\n!?()&+/–—]|(?<!\b[a-z])\.(?=\s|$)|\s-\s|\s(?:please|pls|plz|and|or|nor|but|for|with|thanks|thank|is|are|to|if|unless|because|no|not|without|except|plus|also|only|just|this|that|these|those|today|tomorrow|need|needs|want|send|x?\d+x? ?(?:cs|cases?|box(?:es)?|bags?))\b/;
+const NEXT = /^ *(?:,|\/|&|\+|\n|\band\b|\bor\b|\bnor\b) *(?:(?:and|or|nor|also) +)?(?:(?:not|no|without) +)?(?:(?:the|any|a) +)?/;
+/** A no to a brand, or to some of what's beside it, and every one that follows it in a list. */
+function named(text: string, free: (from: number, to: number) => boolean, means: Means, brandTo: (text: string) => number, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
+  OPENS.lastIndex = 0;
+  for (let m = OPENS.exec(text); m; m = OPENS.exec(text)) {
+    let at = m.index + m[0].length;
+    const phrase = (from: number) => { const brand = brandTo(text.slice(from)); if (brand > 0) return text.slice(from, from + brand) + (text.slice(from + brand).match(/^ (?:brands?|kinds?|ones?|stuff)\b/)?.[0] ?? ""); const end = text.slice(from).search(STOPS); return text.slice(from, end < 0 ? text.length : from + end); };
+    const before = text.slice(0, m.index).split(/[,;\n!?]|\.(?=\s)|\s-\s|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part)).reverse();
+    const after = text.slice(at + phrase(at).length).split(/[,;\n!?]|\.(?=\s)|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part));
+    const first = means(phrase(at), [...before, ...after], false);
+    if (!first) continue;
+    const all = [first];
+    let end = at + phrase(at).length;
+    for (let next = text.slice(end).match(NEXT); next; next = text.slice(end).match(NEXT)) {
+      at = end + next[0].length;
+      if (/^\d/.test(text.slice(at))) break;
+      const also = means(phrase(at), before.length > 0 ? before : after, true);
+      if (!also) break;
+      all.push(also);
+      end = at + phrase(at).length;
+    }
+    // "Please" and "this time" go with it.
+    end += text.slice(end).match(/^,? *(?:please|pls|plz|thanks?|thank you|this time|at all)\b(?= *(?:$|[,;:.\n!?)]))/)?.[0].length ?? 0;
+    if (!free(m.index, end)) continue;
+    // In an order with amounts, a no is about the item it's beside. Otherwise it's about all of them.
+    take(m.index, end, all, /\d ?(?:cs|cases?|x|box|bags?|lbs?)?\b/.test(text.slice(0, m.index)) && before.length > 1);
+    OPENS.lastIndex = Math.max(end, m.index + 1);
+  }
+}
+
 export type Is = (line: Line) => boolean;
 export interface No {
   /** Where it is in the reading, so it goes with the item it's on. */
@@ -70,7 +104,14 @@ export interface No {
   own: boolean;
   /** The buyer's own words for it, when it's a no. "Regular only" isn't one. */
   said: string;
+  /** Where that is in what they typed. */
+  from: number;
+  to: number;
+  /** A brand they don't want that isn't on the list. */
+  unlisted: string[];
 }
+/** What a no is about, where that's sure: a brand, or some of the lines of what's asked for beside it. `also` is for the next one in a list of them. */
+export type Means = (phrase: string, around: string[], also: boolean) => { is: Is; unlisted?: string } | null;
 export interface Reading {
   /** What was typed, with each of these put beside its item or taken out. */
   text: string;
@@ -86,14 +127,15 @@ export interface Reading {
 const printed = (l: Line) => `${l.description} ${l.packSize}`.toUpperCase();
 
 /** Puts every "how it comes" no with its item. `regular` says whether the list has a line that prints REGULAR for what's before it. */
-export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none"): Reading {
+export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, brandTo: (text: string) => number): Reading {
   // Same length, so every place in one is the same place in the other.
   const text = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\r/g, " ");
   // "Rice, any brand except X", "shrimp, all sizes bar 16/20" is a no to that one of them.
   const ANY = /(?<=[a-z]{3}[^\n;]*(?:[,;:(–—\n]| -) *)(?:(?:in|i.?ll take|we.?ll take|i can take|we can take) )?\b(?:any|all|every)(?:thing|one)?(?: (?:the|of|them|other|others?|brands?|kinds?|types?|sizes?|ones?|cuts?|flavou?rs?|you|have|got|carry|sell))* (?:except(?:ing)?(?: for)?|but|bar|other than|besides|apart from|aside from|excluding|minus)(?= )/g;
   const anyBut = text.length === typed.length ? [...text.matchAll(ANY)].map((m) => [m.index, m.index + m[0].length] as const) : [];
   const same = text.length === typed.length ? text.replace(ANY, (all) => "without".padStart(all.length)) : typed;
-  const spans: { from: number; to: number; read: string; is?: Is; own: boolean; said: string }[] = [];
+  const spans: { from: number; to: number; read: string; is?: Is; own: boolean; said: string; unlisted?: string[] }[] = [];
+  const saidIn = (from: number, to: number) => typed.slice(from, to).replace(/^[\s,;:.(–—-]+|[\s,;:)(–—-]+$|(?<!\b[a-z])\.$/g, "").replace(/^(?:but|and|or) /i, "").replace(/,? (?:please|pls|plz|thanks?|thank you)$/i, "");
   const free = (from: number, to: number) => spans.every((s) => to <= s.from || from >= s.to);
   const take = (pattern: RegExp, make: (what: string, before: string, more: boolean) => { read: string; is?: Is; own?: boolean } | null) => {
     for (const m of same.matchAll(pattern)) {
@@ -103,7 +145,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
       // "No lite, milder or bean": the rest of the list still needs its no, so the words stay.
       const more = /^ *(?:,(?! *(?:no|not|without)\b)[^,;:.\n\d]+)*,? *(?:or|nor) /.test(same.slice(to));
       const made = make(m[1] ?? "", same.slice(0, from), more);
-      if (made) spans.push({ from, to, read: more && made.is ? same.slice(from, to) : made.read, is: made.is, own: made.own ?? true, said: typed.slice(from, to).replace(/^[\s,;:.(–—-]+|[\s,;:.(–—-]+$/g, "").replace(/^(?:but|and|or) /i, "").replace(/,? (?:please|pls|plz|thanks?|thank you)$/i, "") });
+      if (made) spans.push({ from, to, read: more && made.is ? same.slice(from, to) : made.read, is: made.is, own: made.own ?? true, said: saidIn(from, to) });
     }
   };
   take(NUMBERS, (what, before) => {
@@ -114,12 +156,14 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   });
   take(PACKED, (what) => {
     const liquids = what.match(new RegExp(LIQUID, "g")) ?? [];
-    return { read: "", is: (l) => liquids.some((w) => new RegExp(`\\bIN (?:[A-Z]+ )?${w.toUpperCase()}\\b`).test(l.description)) };
+    return { read: "", is: (l) => liquids.some((w) => /^tomato/.test(w) ? /TOMATO/.test(l.description) : new RegExp(`\\bIN (?:[A-Z]+ )?${w.toUpperCase()}\\b`).test(l.description)) };
   });
   take(SIZES, (what) => {
-    const sizes = [...what.matchAll(new RegExp(PACK, "g"))].map(([size]) => size.match(/^(?:(\d+)\/)?(\d+(?:\.\d+)?)[- ]?(.+)$/)).filter((m) => m !== null);
+    const sizes = [...what.matchAll(new RegExp(PACK, "g"))].map(([size]) => size.match(/^(?:(\d+)(?:\/| ?[x×] ?))?(\d+(?:\.\d+)?)[- ]?(.+)$/)).filter((m) => m !== null);
     const each = sizes.map(([, many, size, unit = ""]) =>
       /^p(?:ac)?ks?$/.test(unit) ? new RegExp(`(?<![\\d./])${size}(?: ?(?:PK|PACK)|/)`) : new RegExp(`${many ? `(?<!\\d)${many}/` : "(?<![\\d.])"}${size?.replace(".", "\\.")} ?${UNITS[unit]}`));
+    // "4/1 gal" is printed as 4/128 OZ too.
+    for (const [, many, size, unit = ""] of sizes) if (/^gal/.test(unit)) each.push(new RegExp(`${many ? `(?<!\\d)${many}/` : "(?<![\\d.])"}${Number(size) * 128} ?OZ`));
     return { read: "", is: (l) => each.some((one) => one.test(printed(l))) };
   });
   take(LITES, (what) => {
@@ -128,7 +172,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
     return { read: "", is: (l) => is.test(l.description.toUpperCase()) };
   });
   take(COUNTS, (what) => {
-    const each = [...what.matchAll(/(\d+) ?[/-] ?(\d+)/g)].map(([, a, b]) => new RegExp(`(?<![\\d/])${a} ?[/-] ?${b}(?![\\d/])`));
+    const each = [...what.matchAll(/(\d+) ?(?:[/–-]|to|thru|through) ?(\d+)/g)].map(([, a, b]) => new RegExp(`(?<![\\d/])${a} ?[/-] ?${b}(?![\\d/])`));
     return { read: "", is: (l) => each.some((one) => one.test(l.description)) };
   });
   const said = (cut: string) => ` no ${cut.replace("rind", "skin")}`;
@@ -142,6 +186,15 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   const listed = (before: string) => /\b(?:no|not|without|minus) [^;:.\n]*$/.test(before);
   take(REGULAR, (_, before, more) => (!/[a-z]{3}/.test(before) || (more && listed(before)) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
+  named(same, free, means, brandTo, (from, to, all, own) => {
+    const unlisted = all.flatMap((one) => one.unlisted ?? []);
+    spans.push({ from, to, read: "", is: (l) => all.some((one) => one.is(l)), own, said: saidIn(from, to), unlisted });
+  });
+  // "16 to 20" and "16 thru 20" are 16/20, where it's a count.
+  for (const m of same.matchAll(/(?<![\d/.-])(\d{1,3}) ?(?:to|thru|through|[–—]) ?(\d{1,3})(?![\d/.-]| ?(?:cases?|cs|boxes|bags|days?|weeks?|months?|hours?|minutes?|people|guests|pax|am|pm|years?|lbs?|%))/g))
+    if (Number(m[1]) < Number(m[2]) && means(`${m[1]}/${m[2]}`, [], false) && free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: `${m[1]}/${m[2]}`, own: false, said: "" });
+  // "35 lb or so".
+  for (const m of same.matchAll(/(?<=\d ?(?:[a-z]+|#)?) (?:or so|or thereabouts|give or take)\b/g)) if (free(m.index, m.index + m[0].length)) spans.push({ from: m.index, to: m.index + m[0].length, read: "", own: false, said: "" });
   let never = false;
   const asked = [...same.matchAll(/(?:(?! - )[^,;\n])+/g)].map((m) => ({ from: m.index + (m[0].length - m[0].trimStart().length), text: m[0].trim() })).filter((p) => /[a-z]/.test(p.text));
   for (const [i, b] of asked.entries()) {
@@ -197,7 +250,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
     from = s.to;
     if (first) from += (typed.slice(from).match(/^[\s,;:.)]*/)?.[0] ?? "").length;
     if (s.read.startsWith(" no ")) cuts.push(at);
-    if (s.is) noes.push({ at, is: s.is, own: s.own, said: /\b(?:regular|plain|original|normal)\b/i.test(s.said) ? "" : s.said });
+    if (s.is) noes.push({ at, is: s.is, own: s.own, from: s.from, to: s.to, unlisted: s.unlisted ?? [], said: /\b(?:regular|plain|original|normal)\b/i.test(s.said) ? "" : s.said });
   }
   copy(typed.length);
   const typedFor = (a: number, b: number) => {

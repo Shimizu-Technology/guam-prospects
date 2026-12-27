@@ -1,12 +1,13 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useSearchParams } from "react-router";
 import { askAbout, askProduce, askUs, useAsk } from "./ask";
-import { BASE, TEL } from "./facts";
+import { useGuamNow } from "../../kit/guam-clock";
+import { BASE, daySays, TEL } from "./facts";
 import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
+import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -116,8 +117,8 @@ function Rows({ lines, visit, first = FIRST, now, closest, headed = false }: Lis
   );
 }
 
-/** Where a row of words runs past the edge, shows only the ones that fit whole, and which side has more. */
-function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown) {
+/** Where a row of words runs past the edge, shows only the ones that fit whole, and which side has more. With `peek`, the next one shows its edge. */
+function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown, peek = false) {
   useEffect(() => {
     const el = row.current;
     const strip = el?.parentElement;
@@ -137,6 +138,11 @@ function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown) {
       const last = whole[whole.length - 1];
       strip.toggleAttribute("data-before", before);
       strip.toggleAttribute("data-after", after);
+      if (peek) {
+        el.style.setProperty("--from", before ? "20px" : "0px");
+        el.style.setProperty("--to", after ? "calc(100% - 20px)" : "100%");
+        return;
+      }
       el.style.setProperty("--from", before && first ? `${first.offsetLeft - scrollLeft - 1}px` : "0px");
       el.style.setProperty("--to", after && last ? `${last.offsetLeft + last.offsetWidth - scrollLeft + 1}px` : "100%");
     };
@@ -149,13 +155,13 @@ function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown) {
       size.disconnect();
       el.removeEventListener("scroll", fit);
     };
-  }, [row, changes]);
+  }, [row, changes, peek]);
 }
 
 function Kinds({ place, kind, pick }: { place: Place; kind: Kind | undefined; pick: (id: string | null) => void }) {
   const row = useRef<HTMLDivElement>(null);
   const [all, setAll] = useState(false);
-  useWholeWords(row, place.id);
+  useWholeWords(row, place.id, true);
   return (
     <div className="lf-strip">
       <div
@@ -296,6 +302,8 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   };
   const found = answer?.lines ?? [];
   const asked = query ? now : undefined;
+  const guam = useGuamNow();
+  const facts = answer?.day ? [daySays(answer.day, guam), ...answer.facts] : (answer?.facts ?? []);
   // A hello, a day or "please call back" isn't something to find. It's in the message, and nowhere on the list.
   const groups = answer?.parts.filter((p) => p.kind !== "note") ?? [];
   const firstFound = groups.find((p) => p.lines.length > 0);
@@ -321,7 +329,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
     if (held) return MISREAD;
-    if (answer) return answer.facts[0] ?? heading(answer);
+    if (answer) return facts[0] ?? heading(answer);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
     if (place?.id === "rest") return `${items(inPlace.length)} the words on the truck don’t clearly cover.`;
     return place ? `${items(inPlace.length)}.` : WHOLE_LIST(meta.total);
@@ -347,7 +355,8 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
             )}
           </p>
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
-          {answer?.facts.slice(held ? 0 : 1).map((fact) => (
+          {answer?.unlisted && !held && <p className="lf-cargo-fact">{unlistedSays(answer.unlisted)}</p>}
+          {facts.slice(held ? 0 : 1).map((fact) => (
             <p key={fact} className="lf-cargo-fact">
               {fact}
             </p>

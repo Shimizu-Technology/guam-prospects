@@ -10,6 +10,8 @@ export interface Expect {
   every?: RegExp;
   /** How many lines. */
   n?: number;
+  /** How many rows in all, under every heading. */
+  count?: number;
   /** Not what was asked for, only near it: these lead under "Closest matches". */
   near?: true;
   /** What leads under "Closest matches", with or without matches above it. */
@@ -1112,7 +1114,17 @@ const UNSEEN_9: Search[] = [
   ["where is your office", null, { n: 0 }],
 ];
 
-export const SEARCHES: Search[] = [...REPORTED, ...KEPT, ...NEW, ...NOT_SOLD, ...ROUND_5, ...TRIED, ...ROUND_6, ...ROUND_7, ...UNSEEN_8, ...UNSEEN, ...ROUND_8, ...UNSEEN_9];
+export const SEARCHES: Search[] = [
+  ["Hi, I need 10 cs chicken leg quarters, 2 cs cooking oil and shrimp 21/25 peeled. Can you bring Saturday morning?", /LEG QUARTERS/, { says: /Lines for all three/, asks: /Saturday morning/ }],
+  ["We're out of chicken leg quarters, need 10 cs asap", /LEG QUARTERS/, { near: true, count: 1 }],
+  ["chicken leg quarters, need 5 cases by friday", /LEG QUARTERS/, { near: true, count: 1 }],
+  ["need 10 cs asap", null, { says: /can’t tell/, count: 0 }],
+  ["need 5 cases by friday", null, { says: /can’t tell/, count: 0 }],
+  ["my supplier ran out of oxtail, can you cover 5 cases this week", /TAILS/, { near: true, count: 1 }],
+  ["we ran out of trash bags, need them by monday", /TRASH BAG/, { near: true }],
+  ["do you guys have those long udon noodles, the frozen ones", /UDON/, { near: true }],
+  ["got tofu? firm if possible", /TOFU FIRM/, { near: true }],
+  ["need 3 bags jasmine rice and 2 cs butter", /RICE JASMINE/, { parts: [/RICE JASMINE/, /BUTTER/], says: /Lines for both/ }],...REPORTED, ...KEPT, ...NEW, ...NOT_SOLD, ...ROUND_5, ...TRIED, ...ROUND_6, ...ROUND_7, ...UNSEEN_8, ...UNSEEN, ...ROUND_8, ...UNSEEN_9];
 
 /** Ways of asking. The answer has to be the same as for the thing by itself. */
 export const SENTENCES = [
@@ -1690,3 +1702,43 @@ SEARCHES.push(
   ["menu", /./, { n: 2239, says: /2,239 items we may carry/ }],
   ["beef short ribs, bone in only", /SHORTRIBS.*B\/I/, { n: 3 }],
 );
+
+/** A no that's plain: what's first after it, what's never there, and how many lines are left. */
+export const PLAIN_NOES: [typed: string, first: RegExp, never?: RegExp, lines?: number][] = [
+  ["sardines but not in tomato sauce", /SARDINES KABA/, /TOMATO/, 1],
+  ["sardines, not in tomato sauce please", /SARDINES KABA/, /TOMATO/, 1],
+  ["mackerel not in tomato sauce", /MACK/, /TOMATO/],
+  ["flour, not all purpose flour", /^FLOUR/, /A\.P\.|ALL PURPOSE/],
+  ["flour no a.p.", /^FLOUR/, /A\.P\.|ALL PURPOSE/],
+  ["rice other brand than golden phoenix", /^RICE/, /GOLDEN PHOENIX/],
+  ["shrimp except white and black tiger", /SHRIMP/, /WHITE|B\/T|TIGER/, 5],
+  ["shrimp except black tiger", /^SHRIMP/, /B\/T|TIGER/],
+  ["shrimp except: black tiger", /^SHRIMP/, /B\/T|TIGER/],
+  ["french fries but not Lamb Weston brand", /^FRIES/, /LAMB WESTON/],
+  ["shrimp no 16 to 20 please", /^SHRIMP/, /16\/20/, 52],
+  ["shrimp no 16-20", /^SHRIMP/, /16\/20/, 52],
+  ["shrimp no 16 thru 20", /^SHRIMP/, /16\/20/, 52],
+  ["shrimp, excluding: 16/20 and 21/25", /^SHRIMP/, /16\/20|21\/25/],
+  ["shrimp 16/20, no 12 × 1 lb", /^SHRIMP.*16\/20/, /12\/1 ?LB/, 7],
+  ["shrimp 16/20, no 12 x 1 lb", /^SHRIMP.*16\/20/, /12\/1 ?LB/, 7],
+  ["shrimp 16/20, no 12/1 lb", /^SHRIMP.*16\/20/, /12\/1 ?LB/, 7],
+  ["beef, no tripe", /^BEEF/, /TRIPE/],
+  ["beef but not tongue", /^BEEF/, /TONGUE/],
+  ["fish, no tilapia", /^FISH/, /TILAPIA/],
+  ["fish but no milkfish", /^FISH/, /MILKFISH/],
+  ["cheese excluding cheddar and mozzarella", /^CHEESE/, /CHEDDAR|MOZZ/],
+  ["soy sauce, no Kikkoman, and rice", /^SOY SAUCE/, /KIKKOMAN/, 24],
+  ["soy sauce and rice, no Kikkoman", /^SOY SAUCE/, /KIKKOMAN/, 24],
+  ["soy sauce, no kikkoman, rice", /^SOY SAUCE/, /KIKKOMAN/, 24],
+  ["soy sauce\nno kikkoman\nrice", /^SOY SAUCE/, /KIKKOMAN/, 24],
+  ["no kikkoman, soy sauce and rice please", /^SOY SAUCE/, /KIKKOMAN/, 24],
+  ["mayo, not the 4/1 gal", /MAYONNAISE/, /\| 4\/(?:1 GAL|128)/],
+];
+/** Foods with none like them on the list, and what they'd wrongly find by the last word alone. */
+export const TWO_WORDS: [typed: string, never: RegExp][] = [
+  ...["fish cake", "fish cakes", "crab cake", "carrot cake", "ice cream cake", "cheese cake", "coffee cake", "10 cs fish cake", "can i get fish cakes and crab sticks for a hot pot place"].map((t): [string, RegExp] => [t, /CAKE|MUFFIN/]),
+  ...["almond butter", "apple butter", "cookie butter"].map((t): [string, RegExp] => [t, /^BUTTER/]),
+  ...["goat milk", "rice milk", "soy milk", "strawberry milk"].map((t): [string, RegExp] => [t, /^MILK/]),
+  ...["fish burger", "chicken burger", "turkey burger"].map((t): [string, RegExp] => [t, /BEEF/]),
+  ["goat cheese", /CHEESE/], ["duck egg", /EGG/], ["fish oil", /OIL/], ["almond flour", /FLOUR/], ["turkey bacon", /BACON/], ["snow cone", /CRAB|CONE/], ["rice cooker", /RICE/], ["ginger ale", /GINGER/], ["rice pudding", /PUDDING/], ["fish tank", /./],
+];

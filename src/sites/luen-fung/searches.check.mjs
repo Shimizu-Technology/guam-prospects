@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS } from "./searches"; export { openNow } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, openNow, catalog } = await import(pathToFileURL(file).href);
+const { findLines, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, openNow, daySays, goneSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -104,7 +104,7 @@ const FACTS = [
 ];
 const HEADINGS = ["These are the closest we found. We’ll get your question exactly as you typed it.", "We couldn’t find that on our list.", "We can’t tell from here.", "We carry chilled fruits and vegetables too, but the list doesn’t show them."];
 /** Over a whole order. The only words in it that aren't ours are the names of its parts. */
-const ORDER = /^(?:Lines for (?:both|all \d+), in the order you typed them\.|(?:[\d,]+ .{1,30} lines?\. |Lines for \d+ of \d+\. )?Nothing here for (?:.+|\d+ of them, named below)\. Ask about (?:both|all \d+)\.)$/su;
+const ORDER = /^(?:Lines for (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten)), in the order you typed them\.|Lines for \d+ of \d+\. (?:The .+ on our list (?:is|are) all .+\.|Everything we list for that is what you left out\.) Ask us about others\.|(?:[\d,]+ .{1,30} lines?\. |Lines for \d+ of \d+\. )?Nothing here for (?:.+|\d+ of them, named below)\. Ask about (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten))\.)$/su;
 const MISSED = /^We matched only part of that\. Not matched: .+\.$/;
 const PARTS = /^(?:We matched only part of that\. Not matched: .+\.|[\d,]+ items?|These come closest\.|(?:Not on our list by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. )?It goes with your question\.)$/;
 /** What they can add with a tap. */
@@ -119,12 +119,12 @@ function spoken(typed, a) {
   const n = a.lines.length;
   const says = heading(a);
   const allowed = [`${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`, ...(a.browse ? [WHOLE_LIST(n)] : []), ...HEADINGS];
-  if (a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.length === 1 && MISSED.test(says)) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says) && !(a.missed && MISSED.test(says))) return `says “${says}”`;
+  if (a.gone ? says !== goneSays(a.gone) : a.kind === "order" ? !ORDER.test(says) && !HEADINGS.includes(says) && !(a.parts.length === 1 && MISSED.test(says)) && !(a.parts.filter((p) => p.kind !== "note").length === 1 && /^[\d,]+ items?$/.test(says)) : !allowed.includes(says) && !(a.missed && MISSED.test(says))) return `says “${says}”`;
   if (a.facts.some((f) => !FACTS.includes(f))) return `says “${a.facts.join(" ")}”`;
   if (a.kind === "all" && n === 0) return "no items, and says it understood";
   if (new Set([...a.lines, ...a.close]).size < a.lines.length + a.close.length) return "a line twice";
   if (a.kind === "order") {
-    const odd = a.parts.find((p) => !PARTS.test(partSays(p)) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
+    const odd = a.parts.find((p) => (p.gone ? partSays(p) !== goneSays(p.gone) : !PARTS.test(partSays(p))) || !p.typed.trim() || new Set(p.lines).size < p.lines.length);
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     const lost = letters(typed).find((w) => !has.has(w));
@@ -336,6 +336,29 @@ const kinds = [...Map.groupBy(all.flatMap((l) => { const [first, second] = l.des
 group("three kinds of a thing said no to in one breath, none shown", kinds.flatMap(([first, l]) => l.map((_, i) => [first, [l[i], l[(i + 1) % l.length], l[(i + 2) % l.length]]])), ([first, three]) =>
   tryOne(`${first}, no ${three[0]}, ${three[1]}${[" or ", ", or ", " nor "][three[0].length % 3]}${three[2]}`.toLowerCase(), (a) => { const l = shown(a).find((s) => three.some((w) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-)\\b${w}\\b(?! LESS)`).test(s.description))); return l ? `shows ${row(l)}` : ""; }));
 
+/** Every no, every way round, over names, brands, counts and packs. Nothing they refused is on the page, opened up or under "More". */
+const NAY = [(x, y) => `no ${x}`, (x, y) => `no ${x} or ${y}`, (x, y) => `no ${y} or ${x}`, (x, y) => `except ${x} and ${y}`, (x, y) => `but not ${x}`, (x, y) => `other than ${x} and ${y}`, (x, y) => `excluding: ${x} and ${y}`];
+const refusing = (list, is, thing) => list.flatMap((x, i) => { const y = list[(i * 3 + 1) % list.length]; return NAY.map((say, k) => [`${thing(x, i)}${k % 2 || k === 6 ? ", " : " "}${say(x, y)}`, x, (l) => is(l, x) || (/ (?:and|or) /.test(say("", "")) && is(l, y))]); });
+const cleared = ([typed, , is]) => tryOne(typed, (a) => { const l = shown(a).find(is); return l ? `shows ${row(l)}` : a.leftOut.length > 0 && shown(a).length === 0 ? "left out, with nothing shown" : ""; });
+const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+for (const [first, seconds] of kinds.filter(([, l]) => l.length > 3))
+  group(`${first.toLowerCase()}, except: none of it shown`, refusing(seconds.map((s) => s.toLowerCase()), (l, x) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${x}\\b(?! LESS)`, "i").test(l.description), () => first.toLowerCase()), cleared);
+group("brands, except: none of theirs shown", refusing(ofBrand.map((b) => b.brand.toLowerCase()), (l, x) => l.brand.toLowerCase() === x, (x, i) => ofBrand[i].thing), cleared);
+const COUNTED = [...new Set(all.filter((l) => /^SHRIMP/.test(l.description)).flatMap((l) => l.description.match(/(?<!\d)\d{1,3}\/\d{1,3}(?!\d)/g) ?? []))].filter((c) => Number(c.split("/")[0]) < Number(c.split("/")[1]));
+const SPELLED = [(c) => c, (c) => c.replace("/", "-"), (c) => c.replace("/", " to "), (c) => c.replace("/", " thru ")];
+group("shrimp counts, every spelling, except: none shown", SPELLED.flatMap((as) => refusing(COUNTED.map(as), (l, x) => COUNTED.some((c) => as(c) === x && new RegExp(`(?<![\\d/])${c}(?![\\d/])`).test(l.description)), () => "shrimp")), cleared);
+const SHRIMP_PACKS = [...new Set(all.filter((l) => /^SHRIMP/.test(l.description)).map((l) => l.packSize))].filter((p) => /^\d+\/\d+(?:\.\d+)? ?LB$/i.test(p));
+const PACKED = [(p) => p.toLowerCase(), (p) => p.toLowerCase().replace("/", " x "), (p) => p.toLowerCase().replace("/", " × ")];
+group("shrimp packs, every spelling, except: none shown", PACKED.flatMap((as) => refusing(SHRIMP_PACKS.map(as), (l, x) => /^SHRIMP/.test(l.description) && as(l.packSize) === x, () => "shrimp")), cleared);
+/** A plain no leaves the rest on the page. */
+group("a plain no still shows the rest", PLAIN_NOES, ([typed, first, never, n]) =>
+  tryOne(typed, (a) => { const on = shown(a); const bad = never && on.find((l) => never.test(row(l))); return bad ? `shows ${row(bad)}` : !on[0] || !first.test(row(on[0])) ? `first is ${on[0] ? row(on[0]) : "nothing"}` : n !== undefined && on.length !== n ? `${on.length} lines, not ${n}` : new Set(on).size !== on.length ? "one line twice" : ""; }));
+group("a brand that isn't on the list is said so, and changes nothing else", [["chicken wings no tyson", "Tyson"], ["10 cs chicken leg quarters, 2 cs cooking oil, no tyson", "Tyson"], ["butter, no land o lakes", "Land O Lakes"], ["mayo, not best foods", "Best Foods"]], ([typed, brand]) =>
+  tryOne(typed, (a) => (shown(a).length === 0 ? "shows nothing" : !a.unlisted?.length ? "doesn’t say so" : unlistedSays(a.unlisted) === `We don’t see ${brand} on our list.` ? "" : unlistedSays(a.unlisted))));
+group("when the no takes all of it, it says so", [["peanut butter, not the Peter Pan brand", "The peanut butter on our list is all Peter Pan. Ask us about others."], ["peanut butter no peter pan", "The peanut butter on our list is all Peter Pan. Ask us about others."]], ([typed, says]) => tryOne(typed, (a) => (shown(a).length > 0 ? "shows lines" : heading(a) === says ? "" : heading(a))));
+/** Two words that are one food never show what only the last of them is. */
+group("a fish cake is no funnel cake", TWO_WORDS, ([typed, never]) => tryOne(typed, (a) => { const l = shown(a).find((x) => never.test(x.description)); return l ? `shows ${row(l)}` : ""; }));
+
 /* ---- a sentence that might be a no ---- */
 
 /** What's on the page before anybody asks to see what was matched. */
@@ -443,6 +466,17 @@ const CLOCK = [
 ];
 group("open or closed, across noon, closing time and midnight", CLOCK, ([d, h, m, says]) => (at(d, h, m) === says ? "" : `${d} ${h}:${m} says ${at(d, h, m)}`));
 
+const COMING = [
+  ["can i pick up today", 0, 600, "We’re closed on Sundays. We open Monday at 8 am."], ["can i pick up today", 1, 420, "We’re usually closed now. We open today at 8 am."], ["can i pick up today", 1, 600, "We’re usually open until 5 pm today."],
+  ["can i pick up today", 1, 1020, "We’re usually closed by now. We open tomorrow at 8 am."], ["can i pick up today", 6, 780, "We’re usually closed by now. We open Monday at 8 am."], ["can i pick up today", 5, 1100, "We’re usually closed by now. We open tomorrow at 8 am."],
+  ["are you open sunday", 3, 600, "We’re closed on Sundays. We open Mondays at 8 am."], ["can i come by tomorrow", 6, 600, "We’re closed on Sundays. We open Monday at 8 am."], ["are you open saturday", 3, 600, "We’re usually open Saturday, 8 am to 1 pm."],
+  ["can i pick up at 6 pm today", 2, 600, "We’re usually closed at 6 pm. Usual hours today are 8 am to 5 pm."], ["can i pick up saturday at 2pm", 2, 600, "We’re usually closed at 2 pm. Usual hours Saturday are 8 am to 1 pm."],
+  ["can i pick up 2 cases of butter today", 0, 600, "We’re closed on Sundays. We open Monday at 8 am."], ["are you open thanksgiving day", 4, 600, ""], ["do you deliver today", 1, 600, ""],
+];
+group("coming by when it's closed", COMING, ([typed, weekday, minutes, says]) => { const { day } = findLines(all, typed); const said = day ? daySays(day, { weekday, minutes }).replaceAll("\u00a0", " ") : ""; return said === says ? "" : `${typed} on day ${weekday} at ${minutes}: ${said}`; });
+const ONES = "sardines sardine,anchovies anchovy,cookies cookie,patties patty,tomatoes tomato,knives knife,leaves leaf,boxes box,radishes radish,cheeses cheese,sauces sauce,gloves glove,fries fries,french fries french fries,ribs rib,leg quarters leg quarter,noodles noodle,asparagus asparagus,octopus octopus,peaches peach,strawberries strawberry,pies pie,olives olive,peas pea,rice rice,eggs egg".split(",").map((s) => { const w = s.split(" "); return [w.slice(0, w.length / 2).join(" "), w.slice(w.length / 2).join(" ")]; });
+group("“4 sardine lines”", ONES, ([many, one]) => (oneOf(many) === one ? "" : `${many} is ${oneOf(many)}`));
+
 /* ---- written by hand ---- */
 
 group("written by hand, in searches.ts", SEARCHES, ([typed, lead, more = {}]) => {
@@ -465,6 +499,7 @@ group("written by hand, in searches.ts", SEARCHES, ([typed, lead, more = {}]) =>
   const odd = more.every && a.kind === "all" && a.lines.find((l) => !more.every.test(l.description) && !more.every.test(row(l)));
   if (odd) why.push(`has ${row(odd)}`);
   if (more.close && !(near[0] && more.close.test(row(near[0])))) why.push(`close: ${near[0] ? row(near[0]) : "none"}`);
+  if (more.count !== undefined && on.length !== more.count) why.push(`${on.length} rows, not ${more.count}`);
   if (more.asks) {
     const message = written(on[0] ? askAbout(on[0], typed) : askUs(typed));
     if (!more.asks.test(message)) why.push(`asks: ${message.replace(/\n+/g, " / ")}`);

@@ -1,4 +1,4 @@
-import { ADDRESS, EMAIL, EMAILS, HOURS } from "./facts";
+import { ADDRESS, EMAIL, EMAILS, HOURS, type Day } from "./facts";
 import { plainText } from "./read";
 import { CANT_TELL } from "./says";
 import { ELSEWHERE_NAMED, ON_GUAM, PLACED_IN } from "./words";
@@ -43,9 +43,22 @@ export interface Service {
   facts: string[];
   /** The desk it goes to, where they publish one. */
   to?: string;
+  /** The day they'd come by, where they named one. */
+  day?: Day;
   /** What was typed without the words that made it a question for the company, and without the place. */
   rest: string;
 }
+const WEEK = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+/** The day they'd come, and the time. */
+function dayIn(text: string): Day | undefined {
+  const named = text.match(/\b(?:(today|now|tonight|this (?:morning|afternoon|evening)|same day)|(tomorrow|tmrw|tmr)|(sun|mon|tue|wed|thu|fri|sat)(?:s|nes|rs|ur)?(?:days?)?)\b/);
+  const time = text.match(/\b(1[0-2]|[1-9])(?::([0-5]\d))? ?(a\.?m|p\.?m)\b/);
+  const at = time ? (Number(time[1]) % 12) * 60 + Number(time[2] ?? 0) + (time[3]?.startsWith("p") ? 720 : 0) : undefined;
+  if (!named) return undefined;
+  const on = named[1] ? "today" : named[2] ? "tomorrow" : WEEK.indexOf(named[3] ?? "");
+  return { on, ...(at === undefined ? {} : { at }) };
+}
+
 /** Whether it asks the company something, or names a place, and what's published about that. */
 export function serviceIn(typed: string): Service | null {
   const text = plainText(typed);
@@ -89,5 +102,7 @@ export function serviceIn(typed: string): Service | null {
   if (has(WHERE)) facts.push(OFFICE);
   if (has(CONTACT)) facts.push(REACH);
   if (facts.length === 0) facts.push(asked.length > 0 ? CANT_TELL : SITED.test(text) || (/\bguam\b/.test(text) && !ON_GUAM.test(text.replace(/\bguam\b/g, " "))) ? "" : DELIVERS);
-  return { facts: facts.filter(Boolean), rest };
+  // Their holiday hours aren't published, so a day that may be one isn't answered.
+  const day = (has(HOURS_ASKED) || has(WHERE)) && !facts.includes(CANT_TELL) && !facts.includes(NOT_HARMON) ? dayIn(text) : undefined;
+  return { facts: facts.filter(Boolean), rest, ...(day ? { day } : {}) };
 }
