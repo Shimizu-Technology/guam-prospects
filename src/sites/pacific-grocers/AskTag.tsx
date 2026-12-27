@@ -153,7 +153,11 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   function toTheEnd(e: FocusEvent<HTMLTextAreaElement>) {
     if (entered.current) return;
     entered.current = true;
-    e.currentTarget.setSelectionRange(text.length, text.length);
+    const field = e.currentTarget;
+    const end = () => field.setSelectionRange(text.length, text.length);
+    end();
+    // Safari puts the cursor back at the start once the focus has landed.
+    setTimeout(() => field.selectionStart === 0 && field.selectionEnd === 0 && field.value === text && end(), 0);
   }
   /** Their own words stay first. The button goes once it's used, so the cursor moves to what it changed. */
   function addSuggestion() {
