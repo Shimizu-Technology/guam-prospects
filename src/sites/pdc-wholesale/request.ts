@@ -152,6 +152,8 @@ export function readRequest(query: string): Request {
     .replace(/\b(?:uncooked|not cooked)\b/g, "raw")
     .replace(/\b(?:pre|fully )cooked\b|\bnot raw\b/g, "cooked")
     .replace(/\bking size\b/g, "kingsize")
+    .replace(/\bmandarine?s? oranges?\b/g, "mandarin")
+    .replace(/^(frozen )?(?:(?:mixed )?veg(?:gies?|s|etables?)? (?:mix|medley|blend)|mix(?:ed)? veg(?:gies?|s)?)( frozen)?$/, "$1mixed vegetables$2")
     .replace(/\bc20\b/g, "c2o")
     .split(" ")
     .map((word) => LOCAL.get(word) ?? word)

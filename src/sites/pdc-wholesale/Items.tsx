@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askItem, askSource } from "./asks";
 import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
@@ -16,6 +16,8 @@ const NOT_YET: Found = { request: { raw: "", words: "" } as Found["request"], li
 const findItems = (items: Item[] | null, words: string) => (items && finding ? finding.findItems(items, words) : NOT_YET);
 
 const FIRST = 8;
+/** Rows from each shelf when the whole list opens on a desktop, where the names of the shelves are down the left side. */
+const FIRST_OPEN = 4;
 /** Rows under each line of an order. The rest is one tap away. */
 const FIRST_LINE = 3;
 /** Enough to scan on a search. The rest is one tap away. */
@@ -124,7 +126,17 @@ function CutLinks({ cut, asked }: { cut: CutTo[]; asked?: boolean }) {
   );
 }
 
+const WIDE = "(min-width: 900px)";
+const watchWide = (changed: () => void) => {
+  const wide = window.matchMedia(WIDE);
+  wide.addEventListener("change", changed);
+  return () => wide.removeEventListener("change", changed);
+};
+/** Wide enough for the shelves to stand beside the list. */
+const useWide = () => useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
+
 export function ItemsPage() {
+  const wide = useWide();
   const openAsk = useAsk();
   const [params, setParams] = useSearchParams();
   const shelfId = params.get("shelf") ?? "";
@@ -137,6 +149,9 @@ export function ItemsPage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const finder = useRef<HTMLDivElement>(null);
   const past = useScrolledPast();
+  /** While they're in it, the box has a row to itself on a phone. It gives it back a moment after, so nothing moves under a tap. */
+  const [inBox, setInBox] = useState(false);
+  const leaving = useRef(0);
   const { open: menuOpen, setOpen: setMenu } = useMenu();
 
   useEffect(() => {
@@ -231,9 +246,12 @@ export function ItemsPage() {
   const nearElsewhere = query && count + near.length + matches.length === 0 ? found.near.length : 0;
   const { topic } = request;
   /** Nothing to list. The heading below says so, and the line above it is only for screen readers. */
+  const gone = found.gone && without && !doubt ? `We left out ${listed(without)} by name, and that was all we list for it. Ask us.` : "";
   const none = Boolean(items && count === 0 && (near.length === 0 || everywhere > 0));
-  // The whole list is a long way down, so it's names and counts until one is picked, and the range shows at once.
-  const folds = byShelf.length > 2;
+  // The whole list is a long way down. On a phone it's names and counts until one is picked, and the range shows at once.
+  // On a desktop the names are at the side already, so it opens on a few real items from each.
+  const many = byShelf.length > 2;
+  const folds = many && !wide;
   const filtered = Boolean(shelfId || roomId);
   const where = shelfOf(shelfId)?.label ?? ROOMS.find((room) => room.id === roomId)?.name;
 
@@ -245,13 +263,23 @@ export function ItemsPage() {
     const top = results.current?.getBoundingClientRect().top ?? 0;
     if (top < (finder.current?.getBoundingClientRect().bottom ?? 0) - 1) results.current?.scrollIntoView();
   }
-  // One line, until they paste or type more.
+  // One line, until they paste or type more. Then whole lines, so none is ever cut through the middle.
   useLayoutEffect(() => {
     const box = input.current;
     if (!box) return;
-    box.style.height = "";
-    if (text) box.style.height = `${Math.max(box.offsetHeight, box.scrollHeight + box.offsetHeight - box.clientHeight)}px`;
-  }, [text, past]);
+    const fit = () => {
+      box.style.height = "";
+      if (!box.value) return;
+      const { lineHeight, paddingTop } = getComputedStyle(box);
+      const [line, above, one] = [parseFloat(lineHeight), parseFloat(paddingTop), box.offsetHeight];
+      const most = past && !inBox ? 2 : Math.max(2, Math.min(6, Math.floor((window.innerHeight * 0.3) / line)));
+      const lines = Math.round((box.scrollHeight - above) / line);
+      if (box.scrollHeight > one + 1) box.style.height = `${above + line * Math.min(lines, most)}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [text, past, inBox]);
   useLayoutEffect(() => {
     if (!typing.current) return;
     typing.current = false;
@@ -299,6 +327,7 @@ export function ItemsPage() {
           className="wrap"
           role="search"
           data-past={past || undefined}
+          data-typing={inBox || undefined}
           onSubmit={(e) => {
             e.preventDefault();
             toResults();
@@ -319,6 +348,13 @@ export function ItemsPage() {
               placeholder={past ? "Find an item" : "Item, brand or pack"}
               value={text}
               onChange={(e) => type(e.target.value)}
+              onFocus={() => {
+                window.clearTimeout(leaving.current);
+                setInBox(true);
+              }}
+              onBlur={() => {
+                leaving.current = window.setTimeout(() => setInBox(false), 350);
+              }}
               onKeyDown={(e) => {
                 // Enter searches. Shift and Enter starts another line, for an order.
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -435,7 +471,7 @@ export function ItemsPage() {
                   : doubt && query
                     ? DOUBT
                   : unsure && query && count + near.length === 0
-                    ? UNSURE
+                    ? gone || UNSURE
                   : query && without && without.length > 0 && count + near.length > 0
                     ? `${count > 0 ? `${howMany(count)}. ` : ""}We left out ${listed(without)} by name.${unsure ? " Ask us about ingredients or allergies." : ""}`
                   : unsure && query
@@ -511,7 +547,8 @@ export function ItemsPage() {
           {query && !none && !rest && <Source pick={source} unsure={unsure} />}
           {byShelf.map(({ shelf, items: list }) => {
             const shut = folds && !opened.includes(`shelf:${shelf.id}`);
-            const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= FIRST + 2;
+            const first = many && wide ? FIRST_OPEN : FIRST;
+            const all = Boolean(shelfId) || opened.includes(shelf.id) || list.length <= first + (first === FIRST ? 2 : 1);
             return (
               <section key={shelf.id} aria-labelledby={`shelf-${shelf.id}`} data-shut={shut || undefined}>
                 {folds ? (
@@ -530,7 +567,15 @@ export function ItemsPage() {
                     </button>
                   </h2>
                 ) : (
-                  <h2 id={`shelf-${shelf.id}`}>{shelf.label}</h2>
+                  <h2 id={`shelf-${shelf.id}`}>
+                    {shelf.label}
+                    {many && (
+                      <span className="num">
+                        {list.length}
+                        <span className="sr"> items</span>
+                      </span>
+                    )}
+                  </h2>
                 )}
                 {!shut && (
                   <>
@@ -544,13 +589,13 @@ export function ItemsPage() {
                       </p>
                     )}
                     <ul className="item-list">
-                      {(all ? list : list.slice(0, FIRST)).map((item) => (
+                      {(all ? list : list.slice(0, first)).map((item) => (
                         <ItemRow key={item.id} item={item} pick={pick} />
                       ))}
                     </ul>
                     {!all && (
-                      <button type="button" className="more" onClick={() => open(shelf.id)}>
-                        Show all {list.length}
+                      <button type="button" className="more" onClick={() => (many ? go({ shelf: shelf.id }) : open(shelf.id))}>
+                        {many ? `See all ${list.length} in ${shelf.label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}` : `Show all ${list.length}`}
                       </button>
                     )}
                   </>
@@ -598,7 +643,7 @@ export function ItemsPage() {
           )}
           {none && query && !brand && !topic && (
             <div className="none">
-              <h2>{doubt ? DOUBT : unsure ? UNSURE : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
+              <h2>{doubt ? DOUBT : unsure ? gone || UNSURE : everywhere + nearElsewhere > 0 ? `We couldn’t match that in ${where ?? "this part"}` : "We couldn’t match that wording. Ask us."}</h2>
               {!unsure && everywhere + nearElsewhere > 0 ? (
                 <>
                   <p>

@@ -222,9 +222,9 @@ export function RollDoor({ mark, children }: { mark: string; children: ReactNode
   const drag = useRef<{ y: number; lift: number; moved: boolean; last: { y: number; at: number }; speed: number } | null>(null);
   const isOpen = lift > 0.62;
 
-  /** A mouse can take the door anywhere. A finger on the slats scrolls the page, so it takes the handle. */
+  /** A mouse can take the door anywhere. A finger only taps it, so a swipe that starts on it, or on its handle, scrolls the page. */
   function start(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || (e.pointerType === "touch" && !(e.target as Element).closest(".roll-pull"))) return;
+    if (e.button !== 0 || e.pointerType !== "mouse") return;
     drag.current = { y: e.clientY, lift, moved: false, last: { y: e.clientY, at: e.timeStamp }, speed: 0 };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
@@ -262,7 +262,7 @@ export function RollDoor({ mark, children }: { mark: string; children: ReactNode
   return (
     <div className="roll" ref={frame} data-dragging={dragging || undefined}>
       <div className="roll-room">{children}</div>
-      {/* The whole door answers a tap. The button is the way in for a keyboard, and the handle to drag. */}
+      {/* The whole door answers a tap. The button is the way in for a keyboard, and says what a tap does. */}
       <div
         className="roll-door"
         style={{ transform: `translateY(max(${-lift * 100}%, 54px - 100%))` }}

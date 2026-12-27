@@ -57,14 +57,15 @@ export function askCut(kind: Kind, order: Order): Ask {
   const told = (id: string) => (ways.some((way) => way.id === id) ? (order.tells[id] ?? "").trim() : "");
   // A cut of their own goes by the name they gave it. Without one there's nothing to say yet.
   const wanted = ways.flatMap(({ id, label, ours, tell }) => (tell?.must ? (told(id) ? [told(id)] : []) : [ours ?? label])).map((said, i) => (i === 0 ? said.charAt(0).toUpperCase() : said.charAt(0).toLowerCase()) + said.slice(1));
+  // "For" and "To" rows stay on the message when they take the cut off it. They're the buyer's own words and choices.
   const rows: Rows = [
     ["Cut to order", order.item || KINDS[kind].label],
     ["Listed pack", (order.item === order.listed?.name && order.listed?.pack) || ""],
-    ["We want it", wanted.join(", ")],
-    ["Blend", told("grind")],
-    [kind === "meat" ? "Size or weight" : "Size", order.size.trim()],
-    ["Chilled or frozen", order.keep],
-    ["How much, and when", order.much.trim()],
+    ["To prepare", wanted.join(", ")],
+    ["For the blend", told("grind")],
+    ["To size", order.size.trim()],
+    ["To arrive", order.keep],
+    ["To order", order.much.trim()],
   ];
   // Once they've written around our question it stays as it was, whatever they change on the form.
   const plain = order.ours || `${order.item || wanted.length > 0 ? "Can you do this" : "What would you suggest"}, and what’s the price${kind === "meat" ? " per pound" : ""}?`;

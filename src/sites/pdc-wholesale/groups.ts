@@ -9,10 +9,12 @@ import { FLAVORED } from "./words";
 export interface Group {
   /** What they call it, folded, after a "no". */
   said: RegExp;
+  /** Only when the rest of what they typed says this: "dark" is thighs beside chicken, and a kind of chocolate elsewhere. */
+  beside?: RegExp;
   has: (item: Item) => boolean;
 }
 
-const text = (item: Item) => `${item.brand} ${item.name}`.toLowerCase();
+const text = (item: Item) => `${item.brand} ${item.name}`.trim().toLowerCase();
 const named = (pattern: RegExp, shelf = /./) => (item: Item) => shelf.test(item.category) && pattern.test(text(item));
 const on = (shelf: RegExp) => (item: Item) => shelf.test(item.category);
 
@@ -28,8 +30,9 @@ const orHides = (has: Group["has"]) => (item: Item) => has(item) || HIDES(item);
 const FLAVOR = "(?: (?:flavou?r(?:ed|s)?|kinds?|types?|ones?))?";
 const said = (words: string) => new RegExp(`^(?:${words})${FLAVOR}$`);
 export const GROUPS: Group[] = [
-  { said: said("dark(?: meats?)?|dark chicken(?: meat)?"), has: (item) => /^(?:poultry|frozen-meals)$/.test(item.category) && !/breast|\bwings?\b|drumette|waffle/i.test(item.name) },
-  { said: said("white meats?|white chicken(?: meat)?"), has: (item) => /^(?:poultry|frozen-meals)$/.test(item.category) && !/thigh|drumstick|\bleg|gizzard|liver|feet|tails|waffle/i.test(item.name) },
+  { said: said("dark(?: meats?)?|dark chicken(?: meat)?"), beside: /\b(?:meats?|chicken|turkey|poultry|manok)\b(?!.*\bchocolat)/, has: (item) => /^(?:poultry|frozen-meals)$/.test(item.category) && !/breast|\bwings?\b|drumette|waffle/i.test(item.name) },
+  { said: said("white(?: meats?)?|white chicken(?: meat)?"), beside: /\b(?:meats?|chicken|turkey|poultry|manok)\b(?!.*\bchocolat)/, has: (item) => /^(?:poultry|frozen-meals)$/.test(item.category) && !/thigh|drumstick|\bleg|gizzard|liver|feet|tails|waffle/i.test(item.name) },
+  { said: said("(?:loose )?leaf(?: lettuces?)?"), beside: /\blettuces?\b/, has: named(/lettuce .*leaf/) },
   { said: said("(?:leafy|salad) (?:greens?|vegetables?|veggies|things?)|greens|leaf(?:y)?(?: greens?)?|leaves"), has: orHides(named(LEAVES, PRODUCE)) },
   { said: said("(?:fresh )?herbs?"), has: orHides(named(HERBS, PRODUCE)) },
   { said: said("root (?:vegetables?|veggies|veg|crops?)|roots?|tubers?"), has: orHides(named(/beets|carrot|celeriac|daikon|ginger|jicama|parsnip|potato|radish|taro|\byam|onion|garlic|shallot|lobok/, PRODUCE)) },
@@ -40,7 +43,7 @@ export const GROUPS: Group[] = [
   { said: said("fruit(?:s|y)?"), has: orHides((item) => /^(?:fruit|air-flown|bananas|frozen-veg)$/.test(item.category) && FRESH_FRUIT.test(text(item))) },
   { said: said("vegetables?|veggies|veg"), has: orHides((item) => item.category === "vegetables" || (/^(?:air-flown|frozen-veg)$/.test(item.category) && !FRESH_FRUIT.test(text(item)))) },
   { said: said("squash(?:es)?"), has: named(/squash|zucchini|kabocha/) },
-  { said: said("mints?"), has: orHides(named(/mint|wintergreen|winterf|polar ice/)) },
+  { said: said("(?:spear|pepper|winter)?mints?|minty"), has: (item) => /mint|winterf|polar ice/i.test(item.name) || (item.category === "gum" && !/melon|razz|cinnamon|fruit|strawberr|grape|bubble|hubba/i.test(text(item))) || assorted(item) },
   { said: said("red meats?"), has: (item) => /^(?:beef|pork)$/.test(item.category) || /lamb|duck/i.test(item.name) },
   { said: said("poultry|birds?"), has: (item) => (item.category === "poultry" && !/lamb/i.test(item.name)) || /chicken/i.test(item.name) },
   { said: said("processed(?: meats?| foods?)?"), has: (item) => /corned|patties|franks|links|ham\b|nuggets|processed/i.test(item.name) || !/^(?:beef|pork|poultry|seafood|philippine|fruit|vegetables|air-flown|bananas)$/.test(item.category) },
@@ -55,7 +58,65 @@ export const GROUPS: Group[] = [
   { said: said("drinks?|beverages?"), has: (item) => /^(?:drinks|juice)$/.test(item.category) || /juice/i.test(item.name) },
   { said: said("(?:sparkling|fizzy|carbonated|soda|sodas|pop)(?: (?:drinks?|water|ones?))?"), has: named(/sparkling/) },
 ];
-export const groupFor = (words: string): Group | undefined => GROUPS.find((group) => group.said.test(words));
+export const groupFor = (words: string, typed: string): Group | undefined => GROUPS.find((group) => group.said.test(words) && (group.beside?.test(typed) ?? true));
+
+/** All of one color, when what they asked for is a whole shelf ("vegetables, no green"). */
+const COLORS: Record<string, RegExp> = {
+  green: /\bgreen\b|granny|^lime\b|honeydew|kiwi|avocado|lettuce (?!red)|kale|spinach|bokchoy|gai lan|cabbage chinese|watercress|arugula|endive|basil|bay leaves|cilantro|mint clam|parsley|rosemary|thyme|sprouts?\b|broccol|celery|zucchini|kabocha|acorn|chayote|asparagus|beans french|peas\b|okra|jalapeno|poblano|serrano|anaheim|tomatillo|leek/,
+  red: /\bred\b|fuji|gala|strawberr|raspberr|^tomato\b|beets (?!golden)|radicchio|watermelon|radish/,
+  yellow: /\byellow\b|^lemon|banana|pineapple|^mango|gold|corn\b|squash spaghetti|butternut/,
+  orange: /\borange\b|mandarin|carrot|cantaloupe|papaya|butternut|potato sweet|kabocha/,
+  white: /\bwhite\b|^cauliflower$|daikon|lobok|jicama|parsnip|garlic|mushroom button|taro|fennel/,
+  purple: /\bpurple\b|eggplant|(?:cabbage|onion) red|radicchio|beets red|passion/,
+  brown: /\bbrown\b|russet|shiitake|portobello|maitake|ginger|taro/,
+};
+const WHOLE_SHELF = /\b(?:fruits?|vegetables?|veg|veggies?|produce|gulay|prutas)\b/;
+/**
+ * What belongs to a word without its name saying so: Granny Smith is green, a leg quarter is a leg and a thigh, and
+ * Sour Patch Kids are gummies. By the stem of the word. Only read after a "no", so nothing here ever finds an item.
+ */
+const BELONGS: Record<string, Group["has"]> = {
+  green: named(/^apple granny|^pepper (?:anaheim|jalapeno|poblano|serrano)|^squash (?:kabocha|hard acorn|chayote)|^kabocha|^zucchini/),
+  red: named(/^apple (?:red|fuji)|^tomato|ketchup/),
+  yellow: named(/^potato (?:yukon|fingerling)|^squash (?:spaghetti|butternut)/),
+  gold: named(/yukon|golden/),
+  golden: named(/yukon|\bgold\b/),
+  white: named(/^mushroom button|^cauliflower$/),
+  brown: named(/^potato russet|^mushroom (?:shiitake|portobello|maitake|king)/),
+  purple: named(/^(?:cabbage|onion) red|^radicchio|^beets red/),
+  leg: named(/drumstick|\bleg\b/, /poultry/),
+  drumstick: named(/leg quarters/),
+  thigh: named(/leg quarters/),
+  quarter: named(/leg quarters/),
+  whole: (item) => (item.category === "poultry" && /fryer|stewing|duck/i.test(item.name)) || (item.category === "philippine" && !/prawn/i.test(item.name)) || /parrot fish|pompano/i.test(item.name),
+  steak: named(/ribeye|striploin|sirloin|short loin|flank/, /beef/),
+  roast: named(/chuck roll|top round|knuckle|clod|brisket|pork butt|pork loin/),
+  shoulder: named(/clod|chuck roll|pork butt/),
+  loin: named(/loin|center cut \(bone/),
+  chop: named(/center cut \(bone/),
+  hard: named(/jolly rancher|(?:blow|drop|push|ring) pop|baby bottle|spree|sweetarts rolls|nerds (?!gummy)/, /candy/),
+  large: named(/jumbo|colossal/, /vegetables/),
+  gummi: named(/gumm|sour patch|sour punch|o['’](?:jelly|sour)/),
+  chewi: named(/chew|gumm|sour patch|sour punch|skittles (?!gumm)|starburst|mamba|mike & ike|o['’](?:jelly|sour)/, /candy/),
+  chew: named(/chew|gumm|sour patch|sour punch|skittles|starburst|mamba|mike & ike|o['’](?:jelly|sour)/, /candy/),
+  lollipop: named(/(?:blow|drop|push|ring) pop|baby bottle/),
+  sucker: named(/(?:blow|drop|push|ring) pop|baby bottle/),
+  gum: named(/blow pop|\bgum\b/),
+  sour: named(/sour|sweetarts|juicy drop/, /candy/),
+  caramel: named(/caramel|snickers|milky way|twix|sugar bab|milk duds/),
+  big: named(/jumbo|large|colossal|\bking\b(?!'s| oyster)|\bxl\b|mega|\bbig\b/),
+  small: named(/\bsmall\b|\bsm\b|\bminis?\b/),
+  mini: named(/\bminis?\b/),
+  slice: named(/slice|\biws\b/),
+  sliced: named(/slice|\biws\b/),
+  popsicl: named(/popsicle|bomb pop|italian ice/),
+};
+/** Is this a word for a kind, whether or not the list ever says it? */
+export const isKind = (word: string) => word in BELONGS;
+export function belongs(item: Item, word: string, typed: string): boolean {
+  const color = COLORS[word];
+  return Boolean(BELONGS[word]?.(item)) || Boolean(color && WHOLE_SHELF.test(typed) && PRODUCE.test(item.category) && color.test(text(item)));
+}
 
 /** A flavor they don't want may be in anything that comes assorted. */
 export const assorted = (item: Item) => HIDES(item) && /assorted|variety|\bmix(?:ed)?\b/i.test(item.name);

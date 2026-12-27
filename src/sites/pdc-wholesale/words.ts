@@ -36,7 +36,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/vegetables/, /onion green/, "scallion spring onion"],
   [/fruit/, /apple granny/, "smith"],
   // "Only king size" is a size of bar, and never King's rolls
-  [/./, /\bking (?:size|bar)/, "kingsize"],
+  [/./, /\bking (?:size|bar|coconut)/, "kingsize"],
   [/vegetables/, /bokchoy/, "pechay pak choi bok choi"],
   [/fruit|air-flown|frozen-veg/, /berry|berries/, "berries"],
   [/vegetables/, /cilantro/, "coriander"],
@@ -55,6 +55,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/vegetables/, /pepper (jalapeno|serrano|habanero)/, "hot peppers sili donne donni"],
   [/vegetables/, /basil|bay leaves|cilantro|mint|parsley|rosemary|thyme/, "herbs"],
   [/fruit/, /cantaloupe|honeydew|watermelon/, "melon"],
+  [/air-flown/, /berry|berries|mango|longan|papaya|lychee/, "fruit"],
   [/frozen-veg/, /mango|strawberr|pineapple|peaches|blueberr/, "fruit"],
   [/frozen-veg/, /broccoli|corn|beans|peas|okra|carrots|italian blend|oriental/, "vegetables veggies"],
   [/frozen-veg/, /corn/, "sweet"],
@@ -95,6 +96,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/gum/, /\bsf\b/, "sugar free sugarless"],
   [/drinks|ice-cream/, /zero sugar/, "sugar free sugarless"],
   [/dairy/, /cheddar|colby|monterey/, "cheese"],
+  [/dairy/, /whipping cream/, "whip"],
   [/dairy/, /cheese (iws|sliced)/, "sliced cheese slices"],
   [/ice-cream/, /sherbet/, "sherbert"],
   [/ice-cream/, /baskin/, "br 31"],
@@ -105,7 +107,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
 
 /** Tagalog and CHamoru words for things the catalog lists. Read before any guess at spelling. */
 const LOCAL_WORDS = {
-  mahimahi: "mahi", diary: "dairy", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
+  mandarine: "mandarin", mandarines: "mandarin", mahimahi: "mahi", diary: "dairy", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
@@ -120,7 +122,7 @@ export const MIGHT_BE: [query: RegExp, instead: string][] = [
   [/\bnapp?a( cabbages?)?\b/, "cabbage chinese"],
   [/\b(whole|full cream|vitamin d) milk\b/, "homogenized milk"],
   [/\b(two percent|low ?fat|lowfat)( reduced fat)? milk\b/, "reduced fat milk"],
-  [/\bheavy (whipping )?cream\b/, "whipping cream"],
+  [/\b(?:heavy (?:whip(?:ping|ped)? )?|whipped |whip )creams?\b/, "whipping cream"],
   [/\bred groupers?\b/, "lapu lapu red"],
   [/\bgroupers?\b/, "lapu lapu"],
   [/\b(boston butts?|pork shoulders?|pork boston butts?)\b/, "pork butt"],
@@ -159,6 +161,7 @@ export const NEAREST: [query: RegExp, instead: string[]][] = [
   [/^tomato sauce$/, ["tomato ketchup"]],
   [/^(canned|cream) corn$/, ["corn"]],
   [/^chili sauce$/, ["hot sauce"]],
+  [/^(?:beef )?(?:filet|fillet) mignons?$|^tenderloins? steaks?$/, ["pork tenderloins"]],
 ];
 
 /** Dishes: things that could go into one, never something PDC says it makes. */
@@ -216,24 +219,44 @@ export const REAL_WORDS = new Set(
     "portable theatre maintain battle bytes remain colors firms montana winner romance bits editing strange plane brings giant mining producer blind chairs burning passing serves cloudy maria sealed fred billy roles " +
     "shoot shore moments strap proceed tales mistake steering mins neutral ultimately bearing brad violent drunk starring tongue chains pitch mounting mario lover strain radius clouds absent spirits float monetary " +
     "butler fired chances reduces burton cheers monaco minus slides lindsay smell luis favors sewing munich dealt boating louise accent pockets sally whale radios mines groove blake tiles mambo blond wiley bored " +
-    "ricky " +
+    "ricky carb carbs " +
     "fee fees charge charges batteries charcoal paper bags boxes labels scale freezer cooler truck pallet cigarettes tobacco vitamins medicine shampoo diapers formula")
     .split(" "),
 );
 
 /** The sounds that carry a word: "brocolli" and "broccoli" share them, "bawang" and "batang" don't. */
 const bones = (word: string) => word.replace(/ph/g, "f").replace(/c(?=[ei])/g, "s").replace(/ck|c|q/g, "k").replace(/z/g, "s").replace(/(?<=\w)[aeiouy]/g, "").replace(/(.)\1+/g, "$1");
+/** One letter dropped, one too many, or two side by side swapped: "rasberry", "onnion", "onoin". */
+function oneSlip(a: string, b: string): boolean {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) at += 1;
+  if (a.length === b.length) return a[at] === b[at + 1] && a[at + 1] === b[at] && a.slice(at + 2) === b.slice(at + 2);
+  const [long, short] = a.length > b.length ? [a, b] : [b, a];
+  return long.slice(at + 1) === short.slice(at);
+}
 /** A listed word this is plainly a slip for, or nothing. A guess that lands on another food is worse than none. */
 export function slip(typed: string, known: Set<string>): string {
   if (typed.length < 4 || /\d/.test(typed) || MADE.test(typed) || REAL_WORDS.has(typed) || REAL_WORDS.has(typed.replace(/s$/, ""))) return "";
   const mine = bones(typed);
   let best = "";
   let top = 0;
+  // "Rasberries" is measured against "raspberry", and "onoins" against "onion".
+  const one = typed.replace(/ies$/, "y").replace(/(?<=[^s])s$/, "");
+  if (one !== typed && one.length >= 4) {
+    best = known.has(one) ? one : slip(one, known);
+    if (best) return best;
+  }
   for (const word of known) {
     if (word.length < 4 || word[0] !== typed[0] || Math.abs(word.length - typed.length) > 2) continue;
     const score = shared(typed, word) / Math.max(typed.length, word.length);
     const theirs = bones(word);
     const oneOff = Math.min(typed.length, word.length) >= 6 && Math.abs(mine.length - theirs.length) === 1 && shared(mine, theirs) === Math.min(mine.length, theirs.length);
+    // "Carlos" isn't "Charlos", and "whit" could be anything: only longer words, and never a plural that's a word of its own
+    if (word.length >= 5 && typed.length >= 5 && oneSlip(typed, word) && score >= top) {
+      [best, top] = [word, score];
+      continue;
+    }
     const swapped = typed.length >= 5 && mine.length === theirs.length && [...mine].sort().join("") === [...theirs].sort().join("");
     if (score > top && (score >= 0.8 ? mine === theirs || oneOff || swapped : score >= 0.7 && typed.length >= 6 && mine === theirs)) [best, top] = [word, score];
   }
@@ -266,8 +289,10 @@ export const MADE =
   /^(?:powder|sauce|paste|starch|mix|beans?|syrup|bits|chips|salt|oil|soda|beer|ale|soup|seasoning|cooker|rack|rolls?|rings?|tots|browns|hash|salad|sandwich(?:es)?|cakes?|pies?|spread|seeds?|sticks|balls|extract|vinegar|fries|flavou?r(?:ing)?|marinade|rub|dip|buns?|cups?|boxes|bags|tongue|bones?)$/;
 /** What something comes in. It names no food: "ground beef 5 lb tubes" isn't candy in a tube. */
 export const COMES_IN = /^(?:tubes?|chubs?|pouch(?:es)?|sleeves?|pails?|buckets?|jugs?|packets?|pkts?|loaf|loaves|bricks?|slabs?|flats?|tins?|portions?)$/;
-/** What a listing would say if it were hot. */
-export const SPICY = /\b(?:spic(?:y|ed)|hot|chil[ie]|wasabi|mala|habanero|jalapeno|serrano|pepper|flamin|flaming|fuego|fire|korean)\b/i;
+const HEAT = /\b(?:spic(?:y|ed)|hot|chil[ie]|wasabi|mala|habanero|jalapeno|serrano|pepper|flamin|flaming|fuego|fire|korean)\b/i;
+
+/** What a listing would say if it were hot. A bell pepper isn't. */
+export const isHot = (name: string) => HEAT.test(name) && !/^\s*(?:bell pepper|pepper mini sweet)/i.test(name);
 
 /** One word that fits many shelves: what a buyer most likely means goes first, and the rest keep their order. */
 export const LEADS: [query: RegExp, shelf: RegExp, name: RegExp][] = [
