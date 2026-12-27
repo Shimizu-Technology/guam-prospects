@@ -2078,7 +2078,7 @@ function thingsNamed(piece: string, pages: Book, any = false): string[] | null {
     for (let long = run.length; long > (strong ? 0 : 1) && !name; long--) for (let at = 0; at + long <= run.length && !name; at++) {
       const some = run.slice(at, at + long);
       // Nothing that could name a thing is left off either end.
-      if ([...run.slice(0, at), ...run.slice(at + long)].every(weak) && exact(some.join(" "))) name = some.join(" ");
+      if ((any || [...run.slice(0, at), ...run.slice(at + long)].every(weak)) && some.some((w) => !weak(w) || (long > 1 && HOLDS.has(single(w)))) && exact(some.join(" "))) name = some.join(" ");
     }
     if (name) sure.push(name);
     if (name || strong) named.push(name || run.join(" "));
@@ -2103,20 +2103,20 @@ const DONE_WITH: RegExp[] = [
  * What they do want, where a no was too much for the search: put the one way it always reads, "napkins, no forks", so every
  * way of saying it gets the same lines, and an allergy is still an allergy. Null when the two can't be told apart for certain.
  */
-function theirNo(typed: string, pages: Book): { text: string; leftOut: string[] } | null {
+function theirNo(typed: string, pages: Book): TheirNo | null {
   const linesOf = (name: string) => lookUp(pages.every, pages, name, false)?.found ?? [];
-  const put = (wanted: string[], not: string, sure = false): { text: string; leftOut: string[] } | null => {
+  const put = (wanted: string[], not: string, sure = false): TheirNo | null => {
     const pieces = not.split(/[,;\n|]+|[.!]+(?=\s|$)/).map((said) => said.trim()).filter((said) => /[a-z]/i.test(said));
     const named = pieces.map((said) => thingsNamed(said, pages, true));
     // What's left has to say no itself, or be held back by itself. "3 cs napkins" and "need napkins" are neither.
-    const isNo = (said: string) => { if (saysNo(said) || /[a-z)] ?x? ?0\b/i.test(said) || putOff(typed).some((late) => said.toLowerCase().startsWith(late))) return true; const alone = findOnce(pages.every, said); return alone.guess || cameToNothing(alone); };
+    const isNo = (said: string) => { if (saysNo(said) || HAS_IT.test(said) || /[a-z)] ?x? ?0\b/i.test(said) || putOff(typed).some((late) => said.toLowerCase().startsWith(late))) return true; const alone = findOnce(pages.every, said); return alone.guess || cameToNothing(alone); };
     if (!sure && pieces.some((said, i) => named[i]?.length && !isNo(said))) return null;
     const no = named.flatMap((names) => names ?? []);
     const theirs = wanted.map((said) => thingsNamed(said, pages));
-    if (no.length === 0 || no.some((name) => name.split(" ").some((w) => MAY_BE_ALLERGY.test(single(w)))) || theirs.some((names) => !names?.length)) return null;
+    if (no.length === 0 || no.some(mayHurt) || theirs.some((names) => !names?.length)) return null;
     const want = new Set(theirs.flatMap((names) => (names ?? []).flatMap(linesOf)));
     if (no.some((name) => linesOf(name).some((l) => want.has(l)))) return null;
-    return { text: `${wanted.map((said) => said.trim().replace(ASKING_FIRST, "")).join(", ")}, ${no.map((name) => `no ${name}`).join(", ")}`, leftOut: pieces.filter((_, i) => named[i]?.length) };
+    return inWords(wanted, no, pieces.filter((_, i) => named[i]?.length));
   };
   for (const said of DONE_WITH) {
     const { yes, no } = typed.match(said)?.groups ?? {};
@@ -2124,17 +2124,18 @@ function theirNo(typed: string, pages: Book): { text: string; leftOut: string[] 
   }
   // "Forks? Hard pass", "no: forks", "forks-free": about the forks and nothing else.
   const turnedOff = typed
+    .replace(/\b(?:(?:all|any) (?:items?|of it|of them)|everything|all)? ?\bex(?:c|cl|cept)?\. (?=[a-z]{3})/gi, " no ")
     .replace(/\bwhat(?:['’]?s| is| do| does| are)? (?:the |your )?([a-z][a-z '-]*?) (?:cost|run|go for|going for|sell for)\b(?: (?:me|us|these days|now))?/gi, "how much for $1")
     .replace(/(^|[,.;!\n]\s*)(?:and |but )?(yes|no) to (?=[a-z]{3})/gi, (_, before: string, said: string) => (/^y/i.test(said) ? before : `${before}no `))
-    .replace(/(?<=^|[,.;!?\n]\s*)(?:(?:do (?:we|i)|we|i) )?(?:(?:need|want|buy|order|get) )?([^,.;!?\n]+)\?+ ?(?:not me|over my dead body|hard no|(?:nah|no),? not (?:us|me)|asking so (?:i|we) can avoid (?:it|them)|nope|nah|nah,? thanks|no|no,? thanks?(?: you)?|(?:hard|ill|i'll|we'll|we’ll|gonna) pass|pass|not (?:today|tonight|now|this (?:time|week|month|order))|not for (?:us|me)|yuck|ew+|pfft|ugh)(?=[\s.!]*(?:$|[,.;!?\n]))/gi, (all, thing: string) => (thingsNamed(thing, pages)?.length === 1 && !saysNo(thing) && !/\b(?:need|want|send|order)\b/i.test(thing) ? ` no ${thing.trim()}` : all))
+    .replace(/(?<=^|[,.;!?\n]\s*)(?:(?:do (?:we|i)|we|i) )?(?:(?:need|want|buy|order|get) )?([^,.;!?\n]+)\?+ ?(?:not me|over my dead body|hard no|(?:nah|no),? not (?:us|me)|asking so (?:i|we) can avoid (?:it|them)|nope|nah|nah,? thanks|really\?*|seriously\?*|no|no,? thanks?(?: you)?|(?:hard|ill|i'll|we'll|we’ll|gonna) pass|pass|not (?:today|tonight|now|this (?:time|week|month|order))|not for (?:us|me)|yuck|ew+|pfft|ugh)(?=[\s.!]*(?:$|[,.;!?\n]))/gi, (all, thing: string) => (thingsNamed(thing, pages)?.length === 1 && !saysNo(thing) && !/\b(?:need|want|send|order)\b/i.test(thing) ? ` no ${thing.trim()}` : all))
     .replace(/(^|[,.;!\n]\s*)(?:no|not|do(?:n['’]?t| not) (?:need|want|send)|skip|without)\s*:\s*(?=[a-z][^,\n]*(?:$|[,.;\n]\s*(?:just|only|need|send|want)\b))/gi, "$1no ")
     .replace(/(^|[,.;!\n]\s*)(?:keep it )?([a-z]+)-free(?=[\s.!]*(?:$|[,.;\n]))/gi, (all, before: string, thing: string) => (thingsNamed(thing, pages)?.length === 1 && !MAY_BE_ALLERGY.test(single(thing.toLowerCase())) ? `${before}no ${thing}` : all));
   if (turnedOff !== typed) return theirNo(turnedOff, pages) ?? (cameToNothing(findOnce(pages.every, turnedOff)) ? null : { text: turnedOff, leftOut: [] });
   // "Napkins except dinner" is every napkin but the dinner napkins.
-  const { of, kind } = typed.match(BUT_ONE_KIND)?.groups ?? {};
+  const { of, kind } = (typed.match(BUT_ONE_KIND) ?? typed.match(ANY_BUT))?.groups ?? {};
   const noun = of && thingsNamed(of, pages)?.length === 1 ? thingsIn(of).at(-1) : undefined;
-  if (of && kind && noun && !saysNo(of) && !thingsIn(kind).some((w) => MAY_BE_ALLERGY.test(w) || isSafety(w)) && [...claimsIn(`no ${kind}`).claims].every((claim) => claim === `no ${kind.toLowerCase()}`) && wholeIs(noun, kind.toLowerCase(), pages)) return { text: `${of}, not ${kind} ${noun}`, leftOut: [typed.slice(typed.indexOf(of) + of.length).replace(/^[\s,]+|[\s.!]+$/g, "")] };
-  const matched = (piece: string) => (thingsNamed(piece, pages) ?? []).length > 0;
+  if (of && kind && noun && !saysNo(of) && !thingsIn(kind).some((w) => MAY_BE_ALLERGY.test(w) || isSafety(w)) && [...claimsIn(`no ${kind}`).claims].every((claim) => claim === `no ${kind.toLowerCase()}`) && wholeIs(noun, kind.toLowerCase(), pages)) return { text: `${of}, not ${kind} ${noun}`, leftOut: [typed.slice(typed.indexOf(of) + of.length).replace(/^[\s,]+|[\s.!]+$/g, "")], kinds: true };
+  const matched = (piece: string) => (thingsNamed(piece, pages, true) ?? []).length > 0;
   // "Our forks order was wrong. Need napkins": each sentence is read alone, and only the plain ask is an ask.
   const sentences = typed.split(/(?<=[a-z\d)])[.!?]+\s+(?=\S)(?<!\b(?:no|oz|lbs?|pcs?|pkgs?|cs|ct|doz|dz|st|dr|mrs?|ms|excl?|incl?|approx|ea|gal|ex|exc)\.\s+)|\s*\n\s*/i).filter((said) => /[a-z]/i.test(said));
   if (sentences.length > 1 && sentences.length < 6 && !HANGS.test(typed)) {
@@ -2147,7 +2148,7 @@ function theirNo(typed: string, pages: Book): { text: string; leftOut: string[] 
     }
   }
   if (HANGS.test(typed)) return null;
-  const wanted = partsToShow(splitOrder(typed).flatMap((part) => part.split(/\s+but\s+(?=(?:please |pls |can you |could you )?(?:hold|no|not|skip|without|don['’]?t|do not|leave|never|forget|pause|cancel|minus)\b)/i)).flatMap((part) => part.split(/(?<=[a-z\d)][.!;]+)\s+(?=[a-z\d])(?<!\b(?:no|oz|lbs?|pcs?|pkgs?|cs|ct|doz|dz|st|dr|mrs?|ms|excl?|incl?|approx|ea|gal|btls?|pkts?|ctns?|dets?)\.\s+)/i)), matched, knows(pages, typed), typed);
+  const wanted = partsToShow(splitOrder(typed).flatMap((part) => part.split(/\s+but\s+(?=(?:please |pls |can you |could you )?(?:hold|no|not(?! (?:now|anymore|any more|today|yet|this)\b)|skip|without|don['’]?t|do not|leave|never|forget|pause|cancel|minus)\b)/i)).flatMap((part) => part.split(/(?<=[a-z\d)][.!;]+)\s+(?=[a-z\d])(?<!\b(?:no|oz|lbs?|pcs?|pkgs?|cs|ct|doz|dz|st|dr|mrs?|ms|excl?|incl?|approx|ea|gal|btls?|pkts?|ctns?|dets?)\.\s+)/i)), matched, knows(pages, typed), typed);
   // "We ran out of room for ramen": by itself it's held back, so it's nothing they want here.
   const plain = wanted.length > 1 ? wanted.filter((said) => { const alone = findOnce(pages.every, said); return !alone.guess && !cameToNothing(alone); }) : wanted;
   if (plain.length === 0) return null;
@@ -2156,8 +2157,12 @@ function theirNo(typed: string, pages: Book): { text: string; leftOut: string[] 
   return put(plain, left);
 }
 const ASKING_FIRST = /^\W*(?:(?:so|and|but|we|i|just|also|now|then|ok|please|pls|instead|can|could|you|u|do|will|let['’]?s|lets|need|want|send|get|give|bring|order|quote|take|me|us|have|sell|carry|how much (?:for|is|are)|price (?:on|for|of)) )+(?=[a-z\d]{2})/i;
-const ASKS_FOR_IT = /^\W*(?:(?:so|and|but|we|i|just|also|now|then|ok|instead) )*(?:need|want|send|get me|get us|give me|give us|bring|looking for|just|only|how much|quote|can (?:i|we) (?:get|have)|do you (?:have|sell|carry))\b/i;
+const ASKS_FOR_IT = /\b(?:please|pls|plz)[\s.!]*$|^\W*(?:(?:so|and|but|we|i|just|also|now|then|ok|instead) )*(?:need|want|send|get me|get us|give me|give us|bring|looking for|just|only|how much|quote|can (?:i|we) (?:get|have)|do you (?:have|sell|carry))\b/i;
 const BUT_ONE_KIND = /^\W*(?:(?:all|any|every|all the) )?(?<of>[^,.;!?\n]+?),? (?:(?:but )?(?:not?|without|minus|skip)|except(?: for)?|excluding|other than|besides|apart from|aside from|anything but)(?: (?:the|any|for))* (?<kind>[a-z][a-z' -]*?)(?: (?:ones?|kinds?|types?|sizes?))?[\s.!]*$/i;
+const ANY_BUT = /^\W*(?:any|all|every|all the) (?<of>[^,.;!?\n]+?),? but (?:the )?(?<kind>[a-z][a-z' -]*?)(?: (?:ones?|kinds?|types?))?[\s.!]*$/i;
+/** A no to chicken may be an allergy. A no to chicken thighs is about which cut. */
+const HAS_IT = /^\W*(?:(?:hi|hey|hello)\W+)?(?:(?:we|i)(?:['’]ve)? )?(?:already |still )?(?:have|got)\b|\b(?:is|are) (?:all )?(?:good|fine|set)\W*$|\bnot (?:now|anymore|any more)\b|\bex(?:c|cl|cept)?\. /i;
+const mayHurt = (name: string) => { const words = thingsIn(name); return words.some((w) => MAY_BE_ALLERGY.test(single(w)) || isSafety(w)) && !(words.length > 1 && words.some((w) => CUTS.has(single(w)))); };
 /** What's in it can make someone ill, so a line that doesn't say is no answer. */
 const isSafety = (w: string) => /^(?:latex|powder|powdered|sulfite|bpa|palm|yeast|corn|caffeine|preservative|mustard|coconut|celery|lupin)s?$/.test(w);
 /** Nothing on the page, and they said no to something: it may only be the way they said it. */
@@ -2166,7 +2171,9 @@ const cameToNothing = (found: Found) => found.kind !== "service" && found.kind !
 /** Search the list. Whatever goes wrong in here, the page stays up with what they typed, and they can ask us. */
 export function findLines(all: Line[], asked: string): Found {
   try {
-    return findWanted(all, asked);
+    const found = findWanted(all, asked);
+    // "Forks." is the end of their sentence, and "forks" is the thing.
+    return found.parts.some((p) => /[a-z\d)][\s.,;:!]+$/i.test(p.typed)) ? { ...found, parts: found.parts.map((p) => ({ ...p, typed: p.typed.replace(/(?<=[a-z\d)])[\s.,;:!]+$/i, "") })) } : found;
   } catch {
     return { ...NOTHING, kind: "unsure" };
   }
@@ -2184,20 +2191,78 @@ function asAlone(all: Line[], found: Found, typed: string): Found {
   if (found.kind === "closest" && !found.browse && !found.byName && offSubject(typed, [...found.lines, ...found.close], bookOf(all))) return { ...NOTHING, facts: found.facts, to: found.to, kind: "unsure", no: true };
   if (found.kind !== "order" || found.guess || found.parts.length < 2) return found;
   const parts = found.parts.map((p) => {
-    if (p.kind === "closest" && offSubject(p.typed, p.lines, bookOf(all))) return { ...p, kind: "unsure" as const, lines: [], missed: undefined };
+    if (p.kind === "closest" && offSubject(p.typed, p.lines, bookOf(all))) return { ...p, name: p.typed.replace(/[\s.,;:!?]+$/, ""), kind: "unsure" as const, lines: [], missed: undefined };
     if (p.kind !== "closest" || p.lines.length === 0 || p.typed.trim().split(/\s+/).length < 3) return p;
     const alone = findOnce(all, p.typed);
-    return alone.guess || (alone.kind === "unsure" && alone.lines.length + alone.close.length + alone.parts.length === 0) ? { ...p, kind: "unsure" as const, lines: [], missed: undefined } : p;
+    return alone.guess || (alone.kind === "unsure" && alone.lines.length + alone.close.length + alone.parts.length === 0) ? { ...p, name: p.typed.replace(/[\s.,;:!?]+$/, ""), kind: "unsure" as const, lines: [], missed: undefined } : p;
   });
   return parts.some((p, i) => p !== found.parts[i]) ? { ...found, parts, no: true } : found;
 }
+/** "Napkins and forks are a no go, send 2 cs lids": what's said at the end is about all of them. "Sold out here, send 2 cs" is an order for them. */
+interface TheirNo {
+  text: string;
+  leftOut: string[];
+  kinds?: boolean;
+  /** What they want, and each thing they don't, by themselves. */
+  want?: string;
+  not?: string[];
+}
+const inWords = (wanted: string[], not: string[], leftOut: string[]): TheirNo => {
+  const want = wanted.map((said) => said.trim().replace(ASKING_FIRST, "").replace(/[\s,]*(?:please|pls|plz)?[\s.!?]*$/i, "")).join(", ");
+  return { text: `${want}, ${not.map((name) => `no ${name}`).join(", ")}`, leftOut, want, not };
+};
+/** "Oxtail, no kimchi": where no line of one is any of the other, and nobody's allergic to it, it's the oxtail. */
+function lessTheirs(all: Line[], { text, want, not }: TheirNo, pages: Book): Found {
+  const read = findOnce(all, text);
+  const whole = !cameToNothing(read) && !read.guess && !read.unclear && read.parts.every((p) => p.kind === "note" || p.lines.length > 0 || p.kind === "produce" || p.kind === "none");
+  if (whole || !want || !not || not.some(mayHurt)) return read;
+  const theirs = new Set(not.flatMap((name) => { const its = lookUp(pages.every, pages, name, false); return its ? [...its.found, ...its.close] : []; }));
+  return lessLines(findOnce(all, want), (l) => theirs.has(l) || /\b(?:MIX|MIXED|ASSORTED|ASST|COMBO|VARIETY)\b/.test(l.description));
+}
+const LIST_END = new RegExp(
+  "^\\W*(?<list>[a-z][^.;!?\\n\\d]*?),? (?:(?:(?:is|are|were|was) (?:all |both )?(?<out>a no[- ]go|no[- ]gos?|a no|off(?: (?:the|our|my) (?:list|menu|order|table|truck))?|not (?:needed|wanted|what (?:i|we) (?:want|need|like))|no good|cancel+ed|out|sold out|all gone|gone)|(?:is|are|was)n['’]?t (?:what (?:i|we) (?:want|need|like)|needed|wanted)|(?:is|are) the ones? (?:i|we) (?:don['’]?t|do not) (?:want|need|like)|(?:did|do|does)(?:n['’]?t| not) (?:sell|move)|(?:i|we) (?:don['’]?t|do not) (?:need|want|like))(?<here> (?:here|over here|at (?:my|our) [a-z]+))?)(?:\\s*[,.;!\\n]\\s*(?:(?:so|but|and|just) )*(?<rest>.*))?$",
+  "is"
+);
+/** Puts a no like that where it always reads. Null when it says nothing of the kind, "nothing" when nothing's asked for. */
+function noAtTheEnd(asked: string, pages: Book): TheirNo | { want: string } | "nothing" | null {
+  // "Napkins or forks but not lids".
+  const or = asked.match(/^\W*([^,.;!?\n]+?) or ([^,.;!?\n]+?),? but (?:not|no) ([^,.;!?\n]+?)[\s.!]*$/i);
+  const single = (piece: string) => (thingsNamed(piece, pages) ?? []).length === 1;
+  if (or && [or[1], or[2], or[3]].every((piece) => piece && single(piece) && !saysNo(piece))) return inWords([or[1] ?? "", or[2] ?? ""], [or[3] ?? ""], []);
+  // "Forks? Really? Just napkins".
+  const why = asked.match(/^\W*([^,.;!?\n]+?)(?: again)?\?+ ?(?:really|seriously)\?*[\s,.!]+(.*[a-z]{3}.*)$/i);
+  if (why?.[1] && why[2] && single(why[1]) && (thingsNamed(why[2], pages) ?? []).length > 0 && !saysNo(why[2])) return inWords([why[2]], [why[1]], []);
+  // "Kimchi (skip), oxtail, salmon".
+  const skipped = [...asked.matchAll(/([^,;.()\n]+?) ?[([] ?(?:skip(?: (?:it|this|that))?|no|none|cancel(?:l?ed)?|pass|not (?:today|needed|wanted|now|this (?:time|week|order))|out|hold|x|0|don['’]?t send|leave (?:it )?off) ?[)\]]/gi)];
+  if (skipped.length > 0 && skipped.every((m) => single(m[1] ?? ""))) {
+    const left = skipped.reduce((text, m) => text.replace(m[0], ""), asked).replace(/^[\s,;.]+|[\s,;]+$/g, "").replace(/([,;])(?:\s*[,;])+/g, "$1");
+    return /[a-z]{3}/i.test(left) ? inWords([left], skipped.map((m) => (m[1] ?? "").trim().replace(/^(?:and|or) /i, "")), []) : "nothing";
+  }
+  const { list, out, here, rest = "" } = asked.match(LIST_END)?.groups ?? {};
+  // "Tilapia only, salmon is off the menu": only the last of them.
+  if (!list || saysNo(list) || /\b(?:only|just|need|want|send|get|please|pls|yes|ok|okay|now)\b/i.test(list) || (list.includes(",") && !/\band\b|&|\bor\b|\bn\b/i.test(list))) return null;
+  const things = list.split(/,|\band\b|&|\bor\b|\+/i).map((piece) => piece.trim()).filter(Boolean);
+  if (things.length === 0 || !things.every(single)) return null;
+  const amount = /^(?:please |pls )?(?:send|need|bring|get|want|we need|i need)(?: (?:me|us))? (?:about )?\d{1,3}(?: ?[a-z]+)?(?: (?:of )?(?:each|more|of (?:them|it|those)))?(?: (?:please|pls))?[\s.!]*$/i.test(rest) && !(thingsNamed(rest, pages) ?? []).length;
+  const gone = /^(?:out|sold out|all gone|gone)$/i.test(out ?? "");
+  if (gone && amount) return { want: things.join(", ") };
+  // "Rice is out, need oxtail" may be about their shelf or their order. Left to the rest of the search.
+  if (gone && (here || (things.length === 1 && rest))) return null;
+  if (!/[a-z]{3}/i.test(rest) || /^(?:what|which|anything|got anything)\b.*\b(?:else|other)\b/i.test(rest)) return "nothing";
+  if ((thingsNamed(rest, pages, true) ?? []).length === 0 || saysNo(rest)) return null;
+  return inWords([rest], things, []);
+}
 /** The search itself. The check runs this one, so nothing that goes wrong is hidden by the net above. */
 export function findWanted(all: Line[], asked: string): Found {
+  const pages = bookOf(all);
+  const tail = noAtTheEnd(asked, pages);
+  if (tail === "nothing") return { ...NOTHING, kind: "unsure", no: true };
+  if (tail) return "text" in tail ? { ...lessTheirs(all, tail, pages), facts: [], no: true } : findOnce(all, tail.want);
   const first = asAlone(all, findOnce(all, asked), asked);
   if (!first.guess && !cameToNothing(first)) return first;
-  const plain = theirNo(unpleased(asked), bookOf(all));
-  const again = plain && findOnce(all, plain.text);
-  return again && !cameToNothing(again) ? { ...again, facts: first.facts, to: first.to, leftOut: plain.leftOut } : first;
+  const plain = theirNo(asked.replace(/[\s,.!]*\b(?:thanks|thank (?:you|u)|thx|salamat)\b(?: (?:so much|very much|a lot|in advance|po|guys|all))?[\s.!]*$/i, ""), pages);
+  const again = plain && lessTheirs(all, plain, pages);
+  return again && !cameToNothing(again) ? { ...again, facts: first.facts, to: first.to, leftOut: plain.kinds || again.leftOut.length > 0 ? plain.leftOut : [] } : first;
 }
 function findOnce(all: Line[], asked: string): Found {
   const pages = bookOf(all);
@@ -2256,6 +2321,18 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   [/ (?:with|on|in|for) (?:the|our|your) next (?:truck|delivery|order|load|run|trip|drop|shipment)\b/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Leche" is milk, and DULCE DE LECHE is a pudding.
   [/(?<!\b(?:de|con|al) )\b(?:leche|queso|huevos?|pollo|cerdo|puerco|pescado|camaron(?:es)?|mariscos?|cacahuates?|nueces)\b(?! (?:de|con|asad|flan|fresco))/gi, (words, at, m) => words.put(at, at + m[0].length, foodInEnglish(m[0]))],
+  // "Do yall have", "can u send", "how much r ur napkins".
+  [/\by['’]?all\b/gi, (words, at, m) => words.put(at, at + m[0].length, "you")],
+  [/\bu\b(?![.&])(?= (?:guys|got|have|sell|carry|send|deliver|get|bring|do|can|stock|guy|ship|still|open|r|are)\b)|(?<=\b(?:do|can|could|would|will|did|r|are|have|thank|if|when|what|where|how|you) )u\b(?![.&])/gi, (words, at) => words.put(at, at + 1, "you")],
+  [/(?<=\b(?:how much|what|where|when|how|why) )r\b|\br(?= (?:you|u|ya|there|the|your|ur|these|those)\b)/gi, (words, at) => words.put(at, at + 1, "are")],
+  // "Can you send oxtail", "make that 2 cases": they need it.
+  [/^\W*(?:can|could|will|would) you (?:please )?(?:send|bring|get|ship)(?: (?:me|us))? (?=[^,;\n]{3,60}$)(?!(?:it|this|that|them|those|back|over|somebody|someone|a pic\w*|pics?|photos?|the (?:list|menu|catalog))\b)(?!.*\b(?:to|back|away|elsewhere|instead|if|when)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, "need ")],
+  [/^\W*make (?:that|it) (?=\d)/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
+  // "We don't have a wholesale account yet, need 5 cs oxtail": the question goes with it, and it's no thing to find.
+  [/(?<=^|[.!\n;,]\s*)(?:(?:hi|hello|hey)[ ,]+)?(?:(?:i|we) (?:don['’]?t|do not) have (?:a |an |any )?(?:wholesale |business )?account|(?:i|we)(?:['’]?(?:m|re)| am| are) (?:a )?new (?:customers?|here)|no account)(?: (?:with (?:you|yall)|yet|set up))*\s*(?:[,.;!\n]|\b(?:but|and|so)\b)+\s*(?=[^\n]*[a-z]{3})/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
+  // "Thanks! - Ben", and "Opening Jan 15.": who and when.
+  [/(?<=[a-z\d.!?,\n)]\s*)[\s.!,]*(?:[Tt]hanks|THANKS|[Tt]hank you|[Tt]hx|[Tt]y|[Bb]est|[Rr]egards|[Cc]heers|[Ss]alamat)\b(?: so much| a lot| again)?[\s!.,]*(?:[-–—~] ?)?[A-Z][a-z]+(?: [A-Z][a-z]*\.?)?[\s.!]*$/g, (words, at, m) => words.put(at, at + m[0].length, "")],
+  [/(?<=^|[.!\n,;]\s*)(?:(?:we(?:['’]re| are)?|i['’]?m) )?(?:re-?)?opening (?:up )?(?:on |in |this |next |around )?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?: \d{1,2}(?:st|nd|rd|th)?)?|soon|(?:the )?\d{1,2}(?:st|nd|rd|th)|\d{1,2}\/\d{1,2}|month|week)\s*(?:[.!,;\n]+\s*|$)/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Morning! do u carry", "sum trash bags", "4 my restaurant".
   [/^\s*(?:(?:good )?(?:morning|afternoon|evening)|gm|yo|sup)\b[\s,.!]+(?=(?:do|can|could|need|i|we|got|have|is|are|what|how|looking|pls|please)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   [/\bsum(?= [a-z]{3})(?! (?:total|of)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, "some")],

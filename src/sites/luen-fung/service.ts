@@ -92,7 +92,8 @@ export function serviceIn(typed: string): Service | null {
   if (toDesk) return { facts: [`${toDesk.label}: ${toDesk.address}`], to: toDesk.address, rest };
 
   const deliver = has(DELIVERY);
-  if (elsewhere) return { facts: [CANT_TELL, ...(deliver ? [DELIVERS] : [])], rest };
+  // What they say about delivery is about Guam.
+  if (elsewhere) return { facts: [CANT_TELL], rest };
   const facts: string[] = [];
   if (deliver) {
     if (has(HOURS_ASKED) || TIMES.test(text)) facts.push(NO_TIMES);

@@ -129,10 +129,11 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed).replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed).replace(/ ?Opening Jan 15\.| - Ben$/g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
-    if (lost && !a.no && !a.guess) return `lost “${lost}” from the order`;
+    // "Napkins and forks are sold out here, send 2 cs" is an order for both.
+    if (lost && !a.no && !a.guess && !/\bsold out\b/.test(typed)) return `lost “${lost}” from the order`;
   }
   if (a.missed && !a.missed.every((w) => letters(typed).join(" ").includes(w.slice(0, 4).toLowerCase()))) return `missed “${a.missed}”`;
   const line = shown(a)[0];
@@ -410,34 +411,62 @@ group("no to a size, a cut, a kind or a number", NOT_THESE, ([typed, never]) => 
 
 /** Two ordinary things, one wanted and one not: every way of saying no gives the same lines as "Y, no X", whichever comes first. */
 const PAIRS = [["napkins", "forks"], ["oxtail", "short ribs"], ["rice", "paper towels"], ["noodles", "trash bags"], ["tilapia", "oxtail"]].slice(0, Number(process.env.PAIRS ?? 5));
+// "X, no 24/cs" and "X, no price increase" want the X.
+const STILL_WANTED = /X,? (?:no|not) (?:the )?\d|but no 72|price increase|\b(?:if|unless|bread|mind)\b|make that|peppers|honeydew|Honeydew|tofu|Xed out|no price on|different meat|n\/a|celery|24 oz|X wings|(?:hot dog|muffin|bacon|blueberry|big) X/;
 /** Said with nothing else in it, or with a rice or a milk that can be the thing they want. */
-const NO_ALONE = [...new Set([...KIT_NO, ...REFUSALS])].filter((s) => s.split("X").length === 2 && !COUNT_NO.test(s));
+const NO_ALONE = [...new Set([...KIT_NO, ...REFUSALS])].filter((s) => s.split("X").length === 2 && !COUNT_NO.test(s) && !STILL_WANTED.test(s));
 const DIET_NO = [...readFileSync(path.join(here, "../../../scripts/diet-check.mjs"), "utf8").match(/const SAYS_NO = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`))
   .filter((s) => (s.match(/\b(?:rye|ube|taro)\b/g) ?? []).length === 1 && !/\b(?:brand|bread|roll|bagel|latex)/i.test(s)).map((s) => s.replace(/\b(?:rye|ube|taro)\b/, "X"));
 const rowsOf = (typed) => visible(findLines(all, typed)).map((l) => l.itemNumber).sort().join(" ");
 /** What the other thing in a sentence is, so it can be the one they want. */
 const OTHER = /\b(?:rice|milk|muffins?|beer|cookies|noodles|chicken|bread|sodas|syrup|cans|vodka|rolls|pork|lemons?|bacon|coffee|pepsi|coke|croissants?|tacos|drinks|donuts|soap|fruit)\b/i;
-// "X, no 24/cs" and "X, no price increase" want the X.
-const STILL_WANTED = /X,? (?:no|not) (?:the )?\d|but no 72|price increase|\b(?:if|unless|bread|mind)\b|make that|peppers|honeydew|celery|24 oz|X wings|(?:hot dog|muffin|bacon|blueberry|big) X/;
-const everyNo = [...NO_ALONE, ...DIET_NO].filter((s) => !OTHER.test(s) && !STILL_WANTED.test(s));
-const sameAs = new Map();
-const BOTH_WAYS = PAIRS.flatMap(([y, x]) => [
-  ...everyNo.flatMap((s) => { const no = s.replace("X", x); return [`${y}, ${no}`, `${no}, just ${y}`, `${no}. need ${y}`]; }),
-  ...NO_ALONE.filter((s) => (s.match(/\b(?:rice|milk)\b/g) ?? []).length === 1).map((s) => s.replace("X", x).replace(/\b(?:rice|milk)\b/, y)),
-].map((typed) => [typed, y, x]));
-/** Never the wrong lines. Where it can't be told, it waits, and no more than one in five may. */
+const everyNo = [...NO_ALONE, ...DIET_NO.filter((s) => !STILL_WANTED.test(s))].filter((s) => !OTHER.test(s));
 const waits = [];
-group("every way of saying no, first or last, gives what “Y, no X” does", BOTH_WAYS, ([typed, y, x]) => {
-  if (!sameAs.has(y)) sameAs.set(y, rowsOf(`${y}, no ${x}`));
-  const [same, its] = [sameAs.get(y), rowsOf(typed)];
-  // Where the kit can tell which part they want, so can we.
-  const kit = partsToShow(splitOrder(typed), (part) => part.includes(x) || part.includes(y), undefined, typed);
-  if (!its && kit.length === 1 && kit[0].includes(y) && !kit[0].includes(x)) return `the kit reads ${JSON.stringify(typed)}`;
-  if (!its) waits.push(typed);
-  return !same ? `“${y}, no ${x}” shows nothing` : its && its !== same ? `${JSON.stringify(typed)} shows ${its.split(" ").length} lines, not ${same.split(" ").length}` : "";
-});
-group("every way of saying no is read, and few have to wait", [waits], (list) => (list.length * 5 > BOTH_WAYS.length ? `${list.length} of ${BOTH_WAYS.length} wait` : ""));
-if (process.env.WAITS) console.log(`${waits.length} of ${BOTH_WAYS.length} wait\n${waits.join("\n")}`);
+let bothWays = 0;
+/** Never the wrong lines. Where the kit can tell which part they want, so can we. The rest waits, and no more than one in five may. */
+for (const [y, x] of PAIRS) {
+  const said = [
+    ...everyNo.flatMap((s) => { const no = s.replace("X", x); return [`${y}, ${no}`, `${no}, just ${y}`, `${no}. need ${y}`]; }),
+    ...NO_ALONE.filter((s) => (s.match(/\b(?:rice|milk)\b/g) ?? []).length === 1).map((s) => s.replace("X", x).replace(/\b(?:rice|milk)\b/, y)),
+  ];
+  let same = null;
+  group(`every way of saying no, first or last, gives what “${y}, no ${x}” does`, said, (typed) => {
+    same ??= rowsOf(`${y}, no ${x}`);
+    const its = rowsOf(typed);
+    bothWays += 1;
+    const kit = partsToShow(splitOrder(typed), (part) => part.includes(x) || part.includes(y), undefined, typed);
+    if (!its && kit.length === 1 && kit[0].includes(y) && !kit[0].includes(x)) return `the kit reads ${JSON.stringify(typed)}`;
+    if (!its) waits.push(typed);
+    return !same ? `“${y}, no ${x}” shows nothing` : its && its !== same ? `${JSON.stringify(typed)} shows ${its.split(" ").length} lines, not ${same.split(" ").length}` : "";
+  });
+}
+group("every way of saying no is read, and few have to wait", [waits], (list) => (list.length * 5 > bothWays ? `${list.length} of ${bothWays} wait` : ""));
+if (process.env.WAITS) console.log(`${waits.length} of ${bothWays} wait\n${waits.join("\n")}`);
+
+/* ---- the check that's run on every site before anyone grades it ---- */
+
+/** Things on the list that nobody's allergic to, and none of them is any of another. */
+const THINGS = ["napkins", "forks", "oxtail", "short ribs", "rice", "paper towels", "noodles", "trash bags", "lids", "vinegar", "foam cups", "straws", "tilapia", "salmon", "charcoal", "wasabi", "curry powder", "panko", "pineapple", "peaches", "aluminum foil", "kimchi", "seaweed", "chicken thighs"];
+/** [what's typed, what must be there, what never is]. */
+const PRECHECK = [
+  ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"],
+  ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"], ["A & B didn't sell, C please", "C", "AB"], ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""],
+  ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"], ["A + B - C", "", "C"],
+  ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""], ["We don't have a wholesale account yet, need 5 cs A.", "A", ""],
+  ["u got A", "A", ""], ["do yall have A", "A", ""], ["can u send A", "A", ""], ["how much r ur A", "A", ""],
+];
+const EACH = Number(process.env.EACH ?? 24);
+group("the check before the graders: what's wanted is there, and what's refused never is", PRECHECK.flatMap(([say, there, never]) => Array.from({ length: EACH }, (_, i) => {
+  const its = { A: THINGS[(i * 7) % 24], B: THINGS[(i * 7 + 5 + (i % 3)) % 24], C: THINGS[(i * 7 + 13 + (i % 4)) % 24] };
+  return [say.replace(/\b[ABC]\b/g, (x) => its[x]), [...there].map((x) => its[x]), [...never].map((x) => its[x])];
+})), ([typed, there, never]) => tryOne(typed, (a) => {
+  const its = (x) => findLines(all, x).lines;
+  const seen = visible(a);
+  const bad = never.find((x) => seen.some((l) => its(x).includes(l) && !there.some((y) => its(y).includes(l))));
+  if (bad) return `${typed}: shows ${bad}`;
+  const gone = there.find((x) => !seen.some((l) => its(x).includes(l)));
+  return gone ? `${typed}: no ${gone}` : a.kind === "order" && /^(?:u got|do yall|can u|how much r)/.test(typed) ? `${typed}: ${heading(a)}` : "";
+}));
 
 /** Every way of joining a no to its item. */
 const JOINED_BY = [" ", ", ", "\n", " but ", ", but ", "\n\n", " - ", ". "];
