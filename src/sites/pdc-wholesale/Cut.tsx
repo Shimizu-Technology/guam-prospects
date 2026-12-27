@@ -112,7 +112,7 @@ export function CutPage() {
             </label>
             <fieldset className="cut-ways">
               <legend>
-                We want it <small>pick any that fit</small>
+                How you want it <small>pick any that fit</small>
               </legend>
               {ways.map(({ id, label }) => (
                 <label key={id}>

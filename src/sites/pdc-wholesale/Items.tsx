@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askItem, askSource } from "./asks";
-import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
+import { ABOUT_TOTAL, BASE, countRoom, fullName, itemsNow, loadItems, NAME, OFFICE, ROOMS, shelfOf, TOTAL, type Item } from "./data";
 import type { Found, Line, Why } from "./find";
 import type { CutTo } from "./cutting";
 import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
@@ -277,11 +277,11 @@ export function ItemsPage() {
     const fit = () => {
       box.style.height = "";
       if (!box.value) return;
-      const { lineHeight, paddingTop } = getComputedStyle(box);
-      const [line, above, one] = [parseFloat(lineHeight), parseFloat(paddingTop), box.offsetHeight];
+      const { lineHeight, paddingTop, paddingBottom } = getComputedStyle(box);
+      const [line, around, one] = [parseFloat(lineHeight), parseFloat(paddingTop) + parseFloat(paddingBottom), box.offsetHeight];
       const most = past && !inBox ? 2 : Math.max(2, Math.min(6, Math.floor((window.innerHeight * 0.3) / line)));
-      const lines = Math.round((box.scrollHeight - above) / line);
-      if (box.scrollHeight > one + 1) box.style.height = `${above + line * Math.min(lines, most)}px`;
+      const lines = Math.round((box.scrollHeight - around) / line);
+      if (box.scrollHeight > one + 1) box.style.height = `${around + line * Math.min(lines, most)}px`;
     };
     fit();
     window.addEventListener("resize", fit);
@@ -340,6 +340,11 @@ export function ItemsPage() {
             toResults();
           }}
         >
+          {past && (
+            <Link className="find-home" to={BASE} aria-label={`${NAME}, front page`}>
+              PDC
+            </Link>
+          )}
           <label htmlFor="pdc-find" className="sr">
             Search by item, brand or pack size
           </label>
@@ -421,7 +426,6 @@ export function ItemsPage() {
           {/* The page's header is far above by now, so its links come down here. */}
           {past && (
             <nav className="find-links" aria-label="Main, while scrolling">
-              <Link to={BASE}>Front page</Link>
               <Link to={`${BASE}/cut`}>Cut to order</Link>
               <Link to={`${BASE}/contact`}>Contact</Link>
             </nav>

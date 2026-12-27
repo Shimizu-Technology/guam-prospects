@@ -932,6 +932,10 @@
     background: var(--rack);
     border-bottom: 4px solid var(--night);
   }
+  /* The names going by underneath stay clear of its edge */
+  .finder:has([data-past]) {
+    box-shadow: 0 5px 12px -2px rgb(15 35 39 / 0.22);
+  }
   .finder form {
     position: relative;
     display: grid;
@@ -949,11 +953,19 @@
     color: var(--night);
     font: 650 1.1875rem/23px var(--d-font-sans);
   }
-  /* The box draws the edge and the room at the foot, so the text inside it ends on a whole line */
   .find-box {
+    --foot: 11px;
     position: relative;
     grid-column: 1 / -1;
-    padding-bottom: 11px;
+  }
+  /* Covers the room at the foot, so a long order in the box ends on a whole line */
+  .find-box::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--foot);
+    background: #fff;
+    pointer-events: none;
   }
   .find-box:focus-within:has(textarea:focus-visible) {
     outline: 3px solid var(--ring);
@@ -962,8 +974,8 @@
   .find-box textarea {
     display: block;
     width: 100%;
-    height: 39px;
-    padding: 16px 56px 0 14px;
+    height: 50px;
+    padding: 16px 56px var(--foot) 14px;
     border: 0;
     border-radius: 0;
     outline: none;
@@ -1013,7 +1025,8 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .find-links {
+  .find-links,
+  .find-home {
     display: none;
   }
   .find-links a,
@@ -1034,13 +1047,13 @@
       padding-block: 6px;
     }
     .finder [data-past] .find-box {
-      padding-bottom: 8px;
+      --foot: 8px;
       font-size: 1.0625rem;
       line-height: 21px;
     }
     .finder [data-past] textarea {
-      height: 36px;
-      padding: 15px 44px 0 12px;
+      height: 44px;
+      padding: 15px 44px var(--foot) 12px;
     }
     .finder [data-past] select {
       grid-column: auto;
@@ -1735,6 +1748,58 @@
     .all-link {
       display: none !important;
     }
+    /* The walk is long on a phone, so the rooms stand a little closer together. */
+    .ripening-in {
+      gap: 24px;
+      padding-block: 58px 36px;
+    }
+    .roll {
+      height: 340px;
+    }
+    #cold .scene,
+    #dry .scene {
+      height: 300px;
+    }
+    #fleet .scene {
+      height: min(80vw, 380px);
+    }
+    .meat-photo {
+      height: 220px;
+    }
+    .veg-photo :is(img, .drawn) {
+      height: 270px;
+    }
+    .stock,
+    .dry,
+    .fish .wrap,
+    .fleet-in {
+      padding-block: 30px 32px;
+    }
+    .meat-text,
+    .veg-text {
+      padding-block: 30px 26px;
+    }
+    .meat-text {
+      padding-bottom: 4px;
+    }
+    .four {
+      padding-block: 22px 28px;
+    }
+    .four button {
+      padding: 9px 0 5px;
+    }
+    .four svg {
+      height: 48px;
+    }
+    .ft {
+      padding-top: 36px;
+    }
+    .ft-in {
+      gap: 18px;
+    }
+    .ft-end {
+      margin-top: 14px;
+    }
   }
   @media (min-width: 700px) {
     .all-cell {
@@ -1746,18 +1811,19 @@
     .aisles {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      column-gap: 22px;
+      column-gap: 30px;
     }
     .shelves[data-pairs] a,
     .aisles a {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 14px;
       height: 100%;
-      min-height: 50px;
-      padding: 6px 0 3px;
-      font-size: 1.0625rem;
+      min-height: 48px;
+      padding: 5px 0 2px;
+      font-size: 1rem;
+      text-wrap: balance;
       line-height: 1.12;
     }
     .shelves[data-pairs] li,
@@ -1782,7 +1848,7 @@
     }
     .shelves[data-pairs] .num,
     .aisles .num {
-      font-size: 1rem;
+      font-size: 0.9375rem;
     }
   }
   @media (min-width: 480px) {
@@ -2125,6 +2191,29 @@
     .finder form:not([data-past]) {
       column-gap: 0;
     }
+    /* The same yellow slat as the bar on the other pages, with the search in it */
+    .finder:has([data-past]) {
+      background: linear-gradient(var(--door-line), var(--door-line)) 0 5px / 100% 1px no-repeat, linear-gradient(var(--door-line), var(--door-line)) 0 calc(100% - 5px) / 100% 1px no-repeat, var(--door);
+      box-shadow: none;
+    }
+    .finder form[data-past] {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .find-home {
+      display: flex;
+      align-items: center;
+      margin: -12px 8px -12px calc(var(--edge) * -1);
+      padding: 3px 24px 0 var(--edge);
+      background: var(--slate);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: 0.01em;
+      --ring: #fffdf8;
+    }
+    .find-home:focus-visible {
+      outline-offset: -5px;
+    }
     .find-links {
       display: flex;
     }
@@ -2141,13 +2230,13 @@
       display: none;
     }
     .find-box {
-      padding-bottom: 12px;
+      --foot: 12px;
       font-size: 1.375rem;
       line-height: 27px;
     }
     .find-box textarea {
-      height: 44px;
-      padding: 17px 60px 0 18px;
+      height: 56px;
+      padding: 17px 60px var(--foot) 18px;
     }
     .items-body {
       display: grid;
