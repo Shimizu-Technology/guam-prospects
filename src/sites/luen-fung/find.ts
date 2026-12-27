@@ -2162,7 +2162,7 @@ const TOGETHER = /\b(?:budget on|(?<!\w )can the (?:[a-z]+ ){1,6}orders?(?! (?:b
 const KNOWN_TOGETHER = /^(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,!]+(?:its|it's|it’s|this is|im|i'm) [a-z]+ (?:from|at|with|of)\b|^(?:yo|bruh|bro|sup)\b|^(?:(?:hi|hello|hey) )?(?:its|it.?s|this is|im|i.?m) (?:tony|ben|joe|john|mike|mark|dave|chris|jay|james|ken|kevin|ray|rob|ron|sam|tom|vince|frank|jesse|jose|juan|pedro|carlos|maria|mary|anna|ann|jen|jenny|joy|grace|liz|lisa|linda|tina|rose|rita|kim|lee|min|yuki|ken|kenji|mei|lin|leo|eric|alex|danny|eddie|george|paul|peter|steve|tess|dee|doris|jackie|marie|carmen|teresa)\b|\b(?:my|our) (?:lola|lolo|tita|tito|nana|nino|nina|saina|kuya)\b|^(?:i.?m|we.?re|i am|we are) (?:a|an|the) (?:[a-z]+ ){0,2}(?:chef|cook|caterer|baker|manager|owner|buyer|teacher|coach)\b|\b(?:the )?(?:spec|spec sheet|label|photos?|pictures?) (?:for|of) (?:the )?|\bclean(?:s|ing)? (?:[a-z]+ ){1,2}off\b|\b(?:beat|match) (?:this|that|the|their|my) price\b|\b(?:best|better|good|great) prices?\b|(?<=\bdo (?:you|u|yall|y.all|ya)(?: guys)? have [a-z ]{3,40}) yet\b|\bcare packages?\b|\b(?:any|a) chance (?:(?:i|we|you|u) (?:can|could|have|got|get|carry)|of getting)\b|\bforgot to (?:order|add|get|ask (?:for|about))\b|\bfollow(?:ing)? up on (?:my|our|the|an) order\b|\bcall (?:me|us) back about\b|\bput on (?:the |my |our )?(?=[a-z]+$)|^add(?:ing)? to (?:(?:my|our|the|last week.?s|yesterday.?s|today.?s) )?order\b|\b(?:swing|stop|come|drop) by (?=for\b|and (?:get|grab|pick))|(?<!\b(?:is|are|was|were|it|its|save|saved|saving) )\bfor (?:a|an|my|our|his|her) (?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over|refund|return|credit|while|change|bit|reason|long|laugh|joke|loss)\b)[a-z]+ ){0,2}(?!(?:old|last|other|refund|return|credit|while|change|bit|reason|laugh|joke|loss|trash|bin|birds)\b)[a-z]+[.!?]*$|\bfor (?:(?:a|an|the|my|our|his|her|this|that) )?(?:(?!(?:old|last|other|former|closed|cancell?ed|no|not|never|less|dead|over)\b)[a-z]+ ){0,2}(?:party|fiesta|wedding|birthday|dinner|lunch|breakfast|brunch|menu|night|troops|soldiers|tournament|festival|picnic|banquet|shower|reunion|fundraiser|potluck|bbq|cookout|event|camp|game|church|school|team|crew|staff|snack bar|snack shack|food truck)\b|\b(?:uh+|um+|alot|a lot|wanna|gimme|lemme|let me (?:get|have|grab)|re-?order(?:ing)?|dishwashers?|poke)\b|\b(?:(?:set aside|drop off)(?= \d| a | some))|^(?:we|i) (?:sell|serve|make|run|own|cook)\b|\b(?:throw in|gonna|lol|haha|rn|(?:just|newly|recently) opened|(?:run|runn?ing|ran|getting) (?:super |very |really |so )?(?:low|short|out) (?:on|of)(?! (?:patience|reasons))|(?:you|u|ya)(?: guys)? still (?:have|carry|sell|stock|got|get)|we (?:sell|serve|make) (?=[a-z ]+ (?:and|so) (?:we )?(?:need|want))|(?:baby )?back ribs?|(?:less|low|lower|reduced) (?:sodium|salt|sugar|fat)|light (?:soy|sauce|meat|beer|syrup)|trash bags?|garbage bags?|(?:trash|garbage)(?: can)? liners?|to[- ]go|take[- ]?out|bone out|cut up|hard shells?|low mein|deep dish|upside down|point end|(?:un)?till? (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|next)|(?:can|could|pls|please) (?:(?:you|u)(?: please)? )?hold (?=\d)|al purpose|(?:do|did) (?:you|u) still (?:have|carry|sell|stock|get))\b/gi;
 function search(all: Line[], typed: string): Searched {
   const pages = bookOf(all);
-  const reading = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? null : readNoes(typed, (before) => printsRegular(before, pages), (a, b, only) => together(a, b, only, pages), (phrase, around, also) => meansNo(phrase, around, also, pages), (text) => brandAt(text, pages)?.end ?? 0);
+  const reading = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? null : readNoes(typed, (before) => printsRegular(before, pages), (a, b, only) => together(a, b, only, pages), (phrase, around, also) => meansNo(phrase, around, also, pages), (phrase, around) => wantedToo(phrase, around, pages), (phrase) => namesIt(phrase, pages), (text) => brandAt(text, pages)?.end ?? 0);
   const text = reading?.text ?? typed;
   if (reading?.unsure) return { ...NOTHING, kind: "unsure", no: true };
   const found = searchFor(all, text, reading?.noes ?? []);
@@ -2181,6 +2181,32 @@ function search(all: Line[], typed: string): Searched {
   return { ...found, noes: reading.noes, ...(unlisted.length > 0 ? { unlisted } : {}), no: found.no || reading.noes.length > 0, parts, leftOut: [...found.leftOut.map((said) => (typed.includes(said) ? said : reading.typedFor(text.indexOf(said), text.indexOf(said) + said.length) || said)), ...(found.kind === "unsure" ? [] : reading.noes.map((n) => n.said).filter(Boolean))] };
 }
 /** What a refused phrase is, where that's sure: a brand, on the list or not, or some of the lines of a thing asked for beside it. */
+/** One of a list of things that are all out: every line that names it, so none of them is left on the page. */
+const CUT_OUT: [said: RegExp, printed: RegExp][] = [
+  [/^(?:skins?|rinds?)(?:[- ]?on)?$/, /\bSKI?N(?:-| )ON\b|\bRIND-ON\b|S-ON\b|\bSKINS?\b(?!-OFF| ?OFF| ?LESS)/], [/^(?:heads?)(?:[- ]?on)?$/, /\bH(?:EAD)?S?-ON\b|\bHEADS?\b(?!-OFF| ?LESS)|\bWHOLE\b/],
+  [/^bone(?:s|[- ]?in)?$/, /\bB\/I\b|BONE[- ]IN|\bBONES?\b(?!LESS)/], [/^bone[- ]?less$/, /BNLS|BONELESS|\bBL\//], [/^skin[- ]?(?:less|off)$/, /SKLS|SKIN ?LESS|SKI?N-OFF|\/SL\b/],
+  [/^shells?(?:[- ]?on)?$/, /\bS-ON\b|S\/ON\b|SHELL(?!-OFF| ?OFF)/], [/^tails?[- ]?on$/, /T-ON|TAIL[- ]ON/],
+];
+function namesIt(typed: string, pages: Book): { is: Is } | null {
+  const phrase = typed.trim().replace(/^(?:(?:the|any|a|an) )+/, "").replace(/(?: (?:brands?|kinds?|types?|ones?|stuff|please|pls))+$/, "");
+  const cut = CUT_OUT.find(([said]) => said.test(phrase))?.[1] ?? SAME_AS.find(([said]) => said.test(phrase))?.[1];
+  if (cut) return { is: (l) => cut.test(l.description) };
+  const word = single(phrase);
+  if (!/[a-z]{3}/.test(phrase) || MAY_BE_ALLERGY.test(word) || ABOUT_THE_ORDER.test(phrase)) return null;
+  const found = whichAre(phrase, pages);
+  return found === UNREAD || found === NOT_LISTED ? null : { is: (l) => found(l) || (word.length > 3 && !/ /.test(word) && new RegExp(`\\b${word}`, "i").test(`${l.brand} ${l.description}`)) };
+}
+
+function wantedToo(typed: string, around: string[], pages: Book): boolean {
+  const linesOf = (part: string) => lookUp(pages.every, pages, hear(withoutMany(withoutDate(part).replace(HOW_MANY, " "))).core, false)?.found ?? [];
+  const its = linesOf(typed);
+  if (its.length === 0 || brandsOf(pages.every).whole.has(plainTokens(typed).map((t) => t.key).join(""))) return false;
+  const beside = new Set(around.flatMap(linesOf));
+  // RICE is a thing, and so is oxtail, which is printed as TAILS. FEET are some of the PORK FEET.
+  const word = new RegExp(`\\b${single(withoutMany(typed).trim().split(" ")[0] ?? "")}`, "i");
+  return !its.some((l) => beside.has(l)) && its.filter((l) => l.description.search(word) > 0).length * 2 <= its.length;
+}
+
 function meansNo(typed: string, around: string[], also: boolean | "or", pages: Book): { is: Is; unlisted?: string } | null {
   // A count that's printed: "16/20".
   if (/^\d+\/\d+$/.test(typed)) return pages.every.some((l) => new RegExp(`(?<![\\d/])${typed}(?![\\d/])`).test(l.description)) ? { is: NOT_LISTED } : null;

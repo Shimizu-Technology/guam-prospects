@@ -66,24 +66,35 @@ const OPENS = new RegExp(`${BEFORE}${SOFT}(?:(?:(?:(?:any|some|an) )?other (?:br
 /** Where what they don't want ends. */
 const STOPS = /[,;:\n!?()&+/–—]|(?<!\b[a-z])\.(?=\s|$)|\s-\s|\s(?:please|pls|plz|and|or|nor|but|for|with|thanks|thank|is|are|to|if|unless|because|no|not|without|except|plus|also|only|just|this|that|these|those|today|tomorrow|need|needs|want|send|x?\d+x? ?(?:cs|cases?|box(?:es)?|bags?))\b/;
 const NEXT = /^ *(?:,|\/|&|\+|\n|\band\b|\bor\b|\bnor\b) *(?:(?:and|or|nor|also) +)?(?:(?:not|no|without) +)?(?:(?:the|any|a) +)?/;
+/** The rest of a list, up to an amount, another no or the end of the sentence. */
+const RUN = /^(?:(?!,? *(?:and |or |nor |also )*(?:\d+ ?(?:x|cs|cases?|box(?:es)?|bags?|lbs?)\b|(?:no|not|without|except|but|please|pls|thanks?|thank you|only|for|this|today|tomorrow|need|send|i|we)\b))[^.;:!?()–—])*/;
+const OTHERS = /\b(?:or|nor)\b/;
+const EXCEPT = /\b(?:except|exclud|other|minus|without|omit|skip|avoid|w\/)/;
 /** A no to a brand, or to some of what's beside it, and every one that follows it in a list. */
-function named(text: string, free: (from: number, to: number) => boolean, means: Means, brandTo: (text: string) => number, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
+function named(text: string, free: (from: number, to: number) => boolean, means: Means, wanted: Wanted, loosely: Loosely, lost: () => void, brandTo: (text: string) => number, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
   OPENS.lastIndex = 0;
   for (let m = OPENS.exec(text); m; m = OPENS.exec(text)) {
     let at = m.index + m[0].length;
     const phrase = (from: number) => { const brand = brandTo(text.slice(from)); if (brand > 0) return text.slice(from, from + brand) + (/\([^)]*$/.test(text.slice(from, from + brand)) && text[from + brand] === ")" ? ")" : "") + (text.slice(from + brand).match(/^ (?:brands?|kinds?|ones?|stuff)\b/)?.[0] ?? ""); const end = text.slice(from).search(STOPS); return text.slice(from, end < 0 ? text.length : from + end); };
     const before = text.slice(0, m.index).split(/[,;\n!?]|\.(?=\s)|\s-\s|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part)).reverse();
     const after = text.slice(at + phrase(at).length).split(/[,;\n!?]|\.(?=\s)|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part));
-    const first = means(phrase(at), [...before, ...after], false);
+    const listed = OTHERS.test(text.slice(at + phrase(at).length).match(RUN)?.[0] ?? "") || (EXCEPT.test(m[0]) && /\band [a-z]/.test(text.slice(at + phrase(at).length).match(RUN)?.[0] ?? ""));
+    const first = means(phrase(at), [...before, ...after], false) ?? (listed && before.length > 0 ? loosely(phrase(at)) : null);
     if (!first) continue;
     const all = [first];
     let end = at + phrase(at).length;
     for (let next = text.slice(end).match(NEXT); next; next = text.slice(end).match(NEXT)) {
       at = end + next[0].length;
       if (/^\d/.test(text.slice(at)) && !brandTo(text.slice(at))) break;
-      const also = means(phrase(at), before.length > 0 ? before : after, /\b(?:or|nor)\b/.test(next[0]) ? "or" : true);
-      // "No aro or squid": both are out, and what the second is can't be told, so neither is read here.
-      if (!also && /[a-z]{3}/.test(phrase(at)) && /\b(?:or|nor)\b/.test(next[0])) all.length = 0;
+      const rest = text.slice(end).match(RUN)?.[0] ?? "";
+      // "No tongue, tripe or tails", "except white and black tiger": all of it is out.
+      const out = OTHERS.test(rest) || (EXCEPT.test(m[0]) && /\band\b/.test(rest) && !/,/.test(rest));
+      let also = means(phrase(at), before.length > 0 ? before : after, out ? "or" : true);
+      // "No kikkoman, and rice" wants the rice. "No wings, thighs, feet" doesn't, and where that can't be told none of it is read here.
+      if (!also && (out ? /[a-z]{3}/.test(phrase(at)) : before.length > 0 && !rest.split(/,|\/|&|\+|\n|\band\b/).map((part) => part.replace(/^(?: *(?:and|or|nor|also|the|any|a)\b)* */, "").trim()).filter((part) => /[a-z]{3}/.test(part)).every((part) => wanted(part, before)))) {
+        also = before.length > 0 ? loosely(phrase(at)) : null;
+        if (!also) { all.length = 0; if (before.length > 0) lost(); }
+      }
       if (!also) break;
       all.push(also);
       end = at + phrase(at).length;
@@ -117,6 +128,10 @@ export interface No {
 }
 /** What a no is about, where that's sure: a brand, or some of the lines of what's asked for beside it. `also` is for the next one in a list of them. */
 export type Means = (phrase: string, around: string[], also: boolean | "or") => { is: Is; unlisted?: string } | null;
+/** After a no and a comma, whether this is another thing they want: it's on the list by itself, and none of it is what's beside the no. */
+export type Wanted = (phrase: string, around: string[]) => boolean;
+/** Every line that so much as names it, for one of a list of things that are all out. Nothing when it may be an allergy, or it isn't on the list. */
+export type Loosely = (phrase: string) => { is: Is } | null;
 export interface Reading {
   /** What was typed, with each of these put beside its item or taken out. */
   text: string;
@@ -132,7 +147,7 @@ export interface Reading {
 const printed = (l: Line) => `${l.description} ${l.packSize}`.toUpperCase();
 
 /** Puts every "how it comes" no with its item. `regular` says whether the list has a line that prints REGULAR for what's before it. */
-export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, brandTo: (text: string) => number): Reading {
+export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, wanted: Wanted, loosely: Loosely, brandTo: (text: string) => number): Reading {
   // Same length, so every place in one is the same place in the other.
   const text = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\r/g, " ");
   // "Rice, any brand except X", "shrimp, all sizes bar 16/20" is a no to that one of them.
@@ -142,14 +157,14 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   const spans: { from: number; to: number; read: string; is?: Is; own: boolean; said: string; unlisted?: string[] }[] = [];
   const saidIn = (from: number, to: number) => typed.slice(from, to).replace(/^[\s,;:.(–—-]+|[\s,;:)(–—-]+$|(?<!\b[a-z])\.$/g, "").replace(/^(?:but|and|or) /i, "").replace(/,? (?:please|pls|plz|thanks?|thank you)$/i, "");
   const free = (from: number, to: number) => spans.every((s) => to <= s.from || from >= s.to);
-  const take = (pattern: RegExp, make: (what: string, before: string, more: boolean) => { read: string; is?: Is; own?: boolean } | null) => {
+  const take = (pattern: RegExp, make: (what: string, before: string, more: boolean, after: string, all: string) => { read: string; is?: Is; own?: boolean } | null) => {
     for (const m of same.matchAll(pattern)) {
       const from = m.index;
       const to = from + m[0].length;
       if (to === from || !free(from, to)) continue;
       // "No lite, milder or bean": the rest of the list still needs its no, so the words stay.
       const more = /^ *(?:,(?! *(?:no|not|without)\b)[^,;:.\n\d]+)*,? *(?:or|nor) /.test(same.slice(to));
-      const made = make(m[1] ?? "", same.slice(0, from), more);
+      const made = make(m[1] ?? "", same.slice(0, from), more, same.slice(to), m[0]);
       if (made) spans.push({ from, to, read: more && made.is ? same.slice(from, to) : made.read, is: made.is, own: made.own ?? true, said: saidIn(from, to) });
     }
   };
@@ -183,7 +198,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
     return { read: "", is: (l) => each.some((one) => one.test(l.description)) };
   });
   const said = (cut: string) => ` no ${cut.replace("rind", "skin")}`;
-  take(CUTS, (what) => ({ read: (what.match(new RegExp(CUT, "g")) ?? []).map(said).join("") }));
+  // "Except skin and dried" is one list, and it's read as one.
+  take(CUTS, (what, before, more, after, all) => /^,? *(?:or|nor) (?!(?:no|not|without)\b)[a-z]{3}/.test(after) || (EXCEPT.test(all) && /^ and [a-z]{3}/.test(after)) || (more && /[a-z]{3}/.test(before)) ? null : ({ read: (what.match(new RegExp(CUT, "g")) ?? []).map(said).join("") }));
   take(CUT_THEN, (what) => ({ read: said(what) }));
   take(CUT_FREE, (what) => ({ read: said(what) }));
   // "Bone in only" is the bone in.
@@ -193,7 +209,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   const listed = (before: string) => /\b(?:no|not|without|minus) [^;:.\n]*$/.test(before);
   take(REGULAR, (_, before, more) => (!/[a-z]{3}/.test(before) || (more && listed(before)) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
-  named(same, free, means, brandTo, (from, to, all, own) => {
+  let lost = false;
+  named(same, free, means, wanted, loosely, () => { lost = true; }, brandTo, (from, to, all, own) => {
     const unlisted = all.flatMap((one) => one.unlisted ?? []);
     spans.push({ from, to, read: "", is: (l) => all.some((one) => one.is(l)), own, said: saidIn(from, to), unlisted });
   });
@@ -272,5 +289,5 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
       .replace(/^[\s,;:]+|[\s,;:]+$/g, "");
   };
   const start = spans[0]?.from === 0 && spans[0].is ? same.slice(spans[0].to) : "";
-  return { text: out, unsure: never || /^[ ,]*[a-z ]+ (?:or|nor) [a-z ]+$/.test(start), noes, cuts, typedFor };
+  return { text: out, unsure: never || lost || /^[ ,]*[a-z ]+ (?:or|nor) [a-z ]+$/.test(start), noes, cuts, typedFor };
 }
