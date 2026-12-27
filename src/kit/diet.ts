@@ -576,6 +576,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\bswitch(?:ing|ed)? to (?!(?:you|yall|your)\b).{2,40}? from (?!(?:you|your|yall|us|another|a different|our)\b)/g, "no ");
   // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "bread no 9-grain", "no 5-inch", "no 2 ply", "no 7up". Not "no 10-can".
+  typed = typed.replace(/\bno (?=\d[\d.]*(?:-(?!(?:cans?|tins?|[a-z]?\d)\b)[a-z]{2,}| ?-? ?(?:inch(?:es)?|in|grains?|ply|layers?|tiers?|up|way|piece)\b(?! (?:the|my|our)\b)| ?["\u201d\u2033]))/g, "not no ");
   // "no 72 ea packs", "no 6 per case", "no 24/cs", "no 12 slice".
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:ea\b|each\b|per (?:cs|case|box|bag|pack|tray|carton)\b|(?:\/|a) ?(?:cs|case|box|bag|pk|pack|tray|carton)\b|slices?\b|sliced\b|sheets?\b|rolls?\b|dozen\b|dz\b))/g, "not no ");
   // "bread, no 16, 24 or 28 oz": one unit at the end of the list.
