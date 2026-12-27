@@ -7,6 +7,7 @@ import { askPrint, PRINTABLE } from "./print";
 import { FRESH_11, mayStay, ROUND_11, round11 } from "./find.round11";
 import { FRESH_12, ROUND_12, round12 } from "./find.round12";
 import { FRESH_13, ROUND_13, round13 } from "./find.round13";
+import { FRESH_14, ROUND_14, round14 } from "./find.round14";
 import kitCheck from "../../../scripts/plain-check.mjs?raw";
 
 /**
@@ -856,14 +857,15 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   const refused = leftOut(note);
   const later = round11(note, [...RULED_OUT.map(([q]) => q), ...LEFT.map(([q]) => q), ...NOES_10.map(({ q }) => q)]);
   const latest = round12(note, FRESH_12);
-  const newest = round13(note, [...FRESH_13, ...RULED_OUT.map(([q]) => q), ...LEFT.map(([q]) => q), ...FRESH_11, ...FRESH_12, ...ROUND_11.map(([q]) => q), ...ROUND_12.map(([q]) => q)]);
+  round14(note);
+  const newest = round13(note, [...FRESH_14.map(([q]) => q), ...ROUND_14.map(([q]) => q), ...FRESH_13, ...RULED_OUT.map(([q]) => q), ...LEFT.map(([q]) => q), ...FRESH_11, ...FRESH_12, ...ROUND_11.map(([q]) => q), ...ROUND_12.map(([q]) => q)]);
   // Everyday words are never a misspelling of something here.
   for (const word of EVERYDAY) {
     if (respelled(word)) note(word, "is read as another word");
     const page = find(`${word} of taro`).leads.find((lead) => lead.to?.includes("#"));
     if (page && !/^(?:parts?|services?)$/.test(word)) note(word, `goes to ${page.title}`);
   }
-  const words = lostWords([...ROUND_13.map(([q]) => q), ...FRESH_13, ...ROUND_12.map(([q]) => q), ...FRESH_12, ...ROUND_11.map(([q]) => q), ...FRESH_11, ...all.map(({ q }) => q).filter((q) => q.trim()), ...ODD, ...made], note);
+  const words = lostWords([...ROUND_14.map(([q]) => q), ...FRESH_14.map(([q]) => q), ...ROUND_13.map(([q]) => q), ...FRESH_13, ...ROUND_12.map(([q]) => q), ...FRESH_12, ...ROUND_11.map(([q]) => q), ...FRESH_11, ...all.map(({ q }) => q).filter((q) => q.trim()), ...ODD, ...made], note);
 
   // With nothing typed, the box opens with a question of ours, or empty with a hint.
   for (const ask of [...PRODUCTS.map((p) => askProduct(p)), ...onward("/archway/machines"), ...onward("/archway/printing")])
