@@ -124,6 +124,9 @@ for (const [query, ...tests] of [
   ["C-KC16 is off the list, send C-KC12", (answer) => titles(answer).length === 1 && /^Clear plastic cup$/.test(titles(answer)[0])],
   ["the 16 oz and 20 oz cups are out, send 12 oz cups", (answer) => titles(answer).length > 2 && found(answer).every((one) => /12/.test(one.size))],
   ["cups are out, send lids", (answer) => titles(answer).length > 20 && !shown(answer).some((one) => /cup/i.test(one.title) && !/lid/i.test(one.title))],
+  ["2 cs gloves, make that 3", (answer) => !answer.parts && every(/glove/i)(answer)], ["2 cs gloves and 1 cs forks, make that 2 cs napkins", (answer) => !shown(answer).length],
+  ["2 cs plastic forks, make that wooden forks", (answer) => titles(answer).join() === "Wooden fork"], ["2 cs forks, make it quick please", exact],
+  ["forks, gloves I don't need", (answer) => !shown(answer).length], ["paper or plastic cups", (answer) => !answer.parts && shown(answer).every((one) => /cup/i.test(one.title))], ["cups or bowls but not foam", (answer) => answer.parts.length === 2 && !shown(answer).some((one) => /foam/i.test(one.title))],
   ["scoop 8 or 10 cases", (answer) => !answer.parts],
 ]) {
   const answer = search(query);
@@ -143,5 +146,57 @@ for (const thing of ["napkins", "16 oz cups", "16 oz clear cups with dome lids",
     if (a.raw !== `${short} ${thing}`) fail(`${short} ${thing}`, `goes as "${a.raw}"`);
   }
 
-console.log(wrong.length ? `${wrong.slice(0, 60).join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} checks, all right.`);
+/* ---------- 4. Every pair, one line at a time ---------- */
+const before = [count, wrong.length];
+/** Shows both, each on its own line or all together, with nothing said to be missing. */
+function wants(query, wanted, refused = []) {
+  count += 1;
+  const answer = search(query);
+  const bad = shown(answer).filter((one) => refused.some((kind) => isOf(kind)(one)));
+  if (bad.length) return fail(query, `shows ${names(bad)}`);
+  const got = found(answer);
+  const short = wanted.filter((kind) => alone[kind].some((one) => !refused.some((no) => isOf(no)(one)) && !got.includes(one)));
+  if (short.length || answer.also || each(answer).some((one) => one.near.length)) return fail(query, `misses ${short}: "${heading(answer, "")}" also ${answer.also}`);
+  for (const part of answer.parts ?? []) if (/[.,;?!&+(-]$|^[.,;?!&+)-]|[?!.,]{2}/.test(part.title.trim())) return fail(query, `names a line "${part.title}"`);
+}
+for (const [i, [a, b]] of groups.filter((all) => all.length === 2).entries()) {
+  const rest = kinds.filter((kind) => kind !== a && kind !== b);
+  const c = rest[i % rest.length];
+  for (const no of [`${a} is the one I don't want. ${b} please.`, `${a} are the ones i dont want, ${b} please`, `${a} I don't need. ${b} please`, `${a} i dont want, ${b} please`, `${a} isn't what I want. ${b} please`, `${a} aren't what we need. ${b} please`]) refuses(no, [a], b);
+  refuses(`${a} and ${b} are off the list. What else do you have?`, [a, b]);
+  refuses(`${a} and ${b} are a no go, send 2 cs ${c}`, [a, b], c);
+  refuses(`${a} & ${b} didn't sell, ${c} please`, [a, b], c);
+  refuses(`${a}, ${b} and ${c} are out`, [a, b, c]);
+  wants(`${a} and ${b} are sold out here, send 2 cs`, [a, b]);
+  wants(`${a} (skip), ${b}, ${c}`, [b, c], [a]);
+  wants(`${b}, ${a} (skip), ${c}`, [b, c], [a]);
+  wants(`${a} or ${b}`, [a, b]);
+  wants(`${a} or ${b} but not ${c}`, [a, b], [c]);
+  wants(`2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`, [a, b]);
+  if (i % 7 === 0) for (const said of ["We don't have a wholesale account yet, need 5 cs", "u got", "do yall have", "can u send"]) wants(`${said} ${a}`, [a]);
+  for (const list of [`${a} + ${b} - ${c}`, `${a} + ${b} – ${c}`, `2 cs ${a}, make that 2 cs ${b} only`]) {
+    count += 1;
+    const bad = shown(search(list)).filter((one) => isOf(/make that/.test(list) ? a : c)(one));
+    if (bad.length) fail(list, `shows ${names(bad)}`);
+  }
+}
+for (const [kind, no, test] of [["gloves", "latex", /latex/i], ["gloves", "vinyl", /vinyl/i], ["cups", "foam", /foam/i], ["cups", "paper", /^paper cup/i], ["straws", "paper", /^paper straw/i], ["forks", "wooden", /wood/i], ["napkins", "beverage", /beverage/i], ["cutlery", "forks", /\bfork/i], ["boxes", "bagasse", /bagasse/i], ["lids", "dome", /dome/i]])
+  for (const list of [`${kind} other than ${no}`, `${kind} besides ${no}`, `any ${kind} but ${no}`, `any ${kind} but the ${no} ones`, `${kind}, anything but ${no}`]) {
+    count += 1;
+    const answer = search(list);
+    const bad = shown(answer).filter((one) => test.test(one.title));
+    if (bad.length || !shown(answer).length) fail(list, bad.length ? `shows ${names(bad)}` : `shows nothing: "${heading(answer, "")}"`);
+  }
+console.log(`Every pair: ${wrong.length - before[1]} wrong of ${count - before[0]}.`);
+
+/* ---------- 5. Nothing typed over and over stops the page ---------- */
+for (const bit of ["we have ", "we have we got ", "gloves are out ", "gloves or ", "in Saipan, ", "stuff to clean ", "make that ", "account ", "(skip "]) {
+  count += 1;
+  const start = process.cpuUsage();
+  search(bit.repeat(Math.ceil(800 / bit.length)));
+  const took = process.cpuUsage(start).user / 1000;
+  if (took > 2000) fail(bit.repeat(3), `takes ${Math.round(took)} ms`);
+}
+
+console.log(wrong.length ? `${wrong.slice(0, 400).join("\n")}\n\n${wrong.length} wrong of ${count}` : `${count} checks, all right.`);
 process.exit(wrong.length ? 1 : 0);

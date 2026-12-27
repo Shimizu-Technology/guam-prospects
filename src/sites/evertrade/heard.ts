@@ -29,6 +29,9 @@ const SHORT: [RegExp, string][] = [
   [/\b((?:scoop|disher)s? )#?(\d{1,2}) (?:or|and|&) (?:an? )?#?(\d{1,2})\b(?! ?(?:oz|cs|cases?|in|″|"))/gi, "$1#$2, $1#$3"],
 ];
 
+/** The same words four times over or more say it once. Read whole, a long run of them would stop the page. */
+const OVER_AND_OVER = /(\b[a-z'’]{1,15}(?: [a-z'’]{1,15}){0,5}[\s,]{1,3})\1{3,}/gi;
+
 const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 const DATED = new RegExp(`\\b${MONTH}\\b|\\b(?:soon|next (?:week|month|year)|this (?:week|month|year|spring|summer|fall|winter)|\\d{1,2}\\/\\d{1,2})\\b`, "i");
 /** Every word a clause about a date has. "Opening Jan 15", "our grand opening is in March". */
@@ -51,7 +54,7 @@ export interface Heard {
 }
 /** The search in plain words. Anything it takes out names nothing on the list, and what's sent is always as typed. */
 export function heard(typed: string, words: Words): Heard {
-  let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
+  let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed.replace(OVER_AND_OVER, "$1")).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
   const left = (next: string) => (/[a-z]{3}/i.test(next.replace(/\b(?:thanks|thank you|thx|please|pls|hi|hello|cases?|need|send)\b/gi, "")) ? next : text);
   text = left(text.replace(SIGNED, (all, name: string) => (words.names(name) ? all : " ")));
   text = left(
@@ -68,13 +71,21 @@ export function heard(typed: string, words: Words): Heard {
 
 /** A no said after what it's about: "gloves are a no go", "lids didn't sell". */
 const NO_AFTER = new RegExp(
-  "\\s(?:(?:are|is|were|was)(?: (?:all|both|now|just|also|totally|definitely|a))? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:hard |big )?no(?:[- ]?go(?:e?s)?)?|pass|out|the ones? (?:that |which )?(?:we|i)(?: all)? (?:do not|don['’]?t) (?:want|need|like)|not (?:needed|wanted|necessary|happening)|no longer (?:needed|wanted)|cancell?ed)|(?:(?:did not|didn['’]?t|do not|don['’]?t|does not|doesn['’]?t) sell|(?:are not|aren['’]?t|is not|isn['’]?t) (?:needed|wanted|selling))(?: well| much)?)(?: (?:any ?more|this time|for us|for now|here|today|at all|now|right now))*(?=\\s*(?:$|[,.;!\\n)]|[-–—] |(?:so|but|and|please|pls|just)\\b))",
+  "\\s(?:(?:are|is|were|was)(?: (?:all|both|now|just|also|totally|definitely|a))? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:hard |big )?no(?:[- ]?go(?:e?s)?)?|pass|out|the ones? (?:that |which )?(?:we|i)(?: all)? (?:do not|don['’]?t) (?:want|need|like)|not (?:needed|wanted|necessary|happening)|no longer (?:needed|wanted)|cancell?ed)|(?:(?:did not|didn['’]?t|do not|don['’]?t|does not|doesn['’]?t) sell|(?:are not|aren['’]?t|is not|isn['’]?t) (?:needed|wanted|selling)|(?:is not|isn['’]?t|are not|aren['’]?t|was not|wasn['’]?t) what (?:we|i|we['’]?re|i['’]?m)(?: all)? (?:want|need|after|looking for|asked for|wanted|needed)|(?:that )?(?:we|i) (?:do not|don['’]?t) (?:want|need))(?: well| much)?)(?: (?:any ?more|this time|for us|for now|here|today|at all|now|right now))*(?=\\s*(?:$|[,.;!\\n)]|[-–—] |(?:so|but|and|please|pls|just)\\b))",
   "gi",
 );
 /** "Gloves (skip)", "bowls & lids (skip both)". */
 const NO_IN_BRACKETS = /\s?\(\s*(?:skip|no|none|cancel|out|not (?:needed|now|this time)|no need|no thanks|0)(?: (?:it|this|that|one|(both|all|these|those|them)(?: \w+)?))?\s*\)/gi;
 /** Out of it, so they need it: "gloves and napkins are sold out here, send 2 cases". */
 const SOLD_OUT = /\s(?:are|is)(?: (?:all|both|completely|almost|now))? (?:sold out|out of stock|all out|all gone|gone|running low|running out|low)(?: (?:here|again|already|now|today|at (?:our|the) \w+|in (?:our|the) \w+|on our end))*(?=\s*(?:$|[,.;!\n]|[-–—] |(?:so|and|please|pls)\b))/gi;
+const MAKE_THAT = /(?:[,.;!\n–—-]\s*|\s)(?:(?:actually|no|sorry|wait|oops),? )*make (?:that|it) (?:just |only )?(?!(?:by|before|on|for|out|to|quick|fast|snappy|stop)\b)(?=[^,.;!\n]*[a-z]{3})/i;
+const EITHER_BUT = /\b((?:[a-z\d″"./-]+ ){0,3}[a-z\d-]+) or ((?:[a-z\d″"./-]+ ){0,3}[a-z\d-]+),? but (?:not|no) (?!only)((?:the |any )?(?:[a-z]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n]))/gi;
+/** "Napkins or straws", with no "no" anywhere near it. */
+const EITHER = /\b([a-z]+) or (?=(?:[a-z\d″"./-]+ ){0,3}?([a-z]+)\s*(?:$|[,.;!?\n]))/gi;
+const ANY_NO = /\b(?:no|not|nor|never|none|without|skip|except|but|other than|besides|instead|rather|hold|cancel|leave|drop|avoid|minus|free|\w+n['’]?t|only|just)\b|w\/o/i;
+const HOW_MANY_NOW = /[,.;–—-]?\s*\b(?:actually,? )?make (?:that|it) \d+(?: ?(?:cs|cases?|boxes|bxs?|packs?))?(?: (?:instead|please|pls))?(?=\s*(?:$|[,.;!?\n]))/gi;
+const ALL_BUT = /\b((?:any|all|every)(?: of)?(?: the| your)? (?:[a-z]+ )?([a-z]+)),? but (?=(?:the )?[a-z]+(?: (?:ones?|kind))?\s*(?:$|[,.;!?\n]))/gi;
+const PLUS_LESS = /(\+[^\n.;!?]{1,60}?) ?[-–—] ?((?:[a-z]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n+]))/gi;
 const MAYBE = /\b(?:if|unless|when|whether|in case|until|till|once)\b/i;
 const ASKED_FOR = /\b(?:need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls|some|few|couple|have|do|can|could|would|how)\b/i;
 const POINTS = /^(?:it|they|them|those|these|this|that|both|all|everything|the rest|we|i|you|he|she|which|what|who)$/i;
@@ -97,7 +108,33 @@ export function turnedDown(typed: string, words: Words): Turned {
   let unsure = false;
   let open = true;
   const named = (piece: string) => wordsOf(piece).some((word) => words.kind(word)) || words.names(piece) !== "" || piece.split(/\s+/).some(words.code);
+  const kindIn = (piece: string) => wordsOf(piece).some((word) => words.kind(word));
+  /** Names a thing, and not only what it's made of. */
+  const itemIn = (piece: string) => kindIn(piece) || words.names(piece).split(" ").some((word) => word && !words.tells(word));
   const asks = (piece: string) => words.counted(piece) || ASKED_FOR.test(piece);
+  // "2 cs forks, make that 2 cs napkins only": what came before it is no longer wanted.
+  const change = MAKE_THAT.exec(text);
+  if (change && named(text.slice(change.index + change[0].length))) {
+    const [before, after] = [text.slice(0, change.index), text.slice(change.index + change[0].length)];
+    const again = new Set(words.names(after).split(" "));
+    const pieces = piecesOf(before, 0).map((piece) => piece.said.trim()).filter(named);
+    if (pieces.length > 1 && !/\b(?:only|just|instead)\b/i.test(change[0] + after)) [unsure, open] = [true, false];
+    no.push(...pieces.filter((piece) => !words.names(piece).split(" ").some((word) => again.has(word))));
+    text = after.replace(/\s*\b(?:only|instead)\b(?=\W*$)/i, "");
+  }
+  // "Gloves or forks but not straws" wants two things, and "forks + napkins - gloves" takes one off.
+  const off = (less: string) => {
+    const said = less.trim().replace(/^(?:the|any) /i, "");
+    if (!itemIn(said)) return false;
+    no.push(said);
+    return true;
+  };
+  text = text.replace(HOW_MANY_NOW, "");
+  text = text.replace(EITHER_BUT, (all, a: string, b: string, less: string) => (itemIn(a) && itemIn(b) ? `${a}, ${b}${off(less) ? "" : `, no ${less}`}` : all));
+  text = text.replace(PLUS_LESS, (all, before: string, less: string) => (itemIn(less) && !words.counted(less) && !ASKED_FOR.test(less) && off(less) ? before : all));
+  text = text.replace(ALL_BUT, (all, before: string, kind: string) => (kindIn(kind) ? `${before} other than ` : all));
+  // "Forks + napkins - gloves": after a plus, a dash takes something off.
+  text = text.replace(PLUS_LESS, (all, before: string, less: string) => (kindIn(less) && !words.counted(less) && !ASKED_FOR.test(less) ? `${before}, no ${less}` : all));
   for (const [pattern, brackets] of [[NO_IN_BRACKETS, true], [NO_AFTER, false]] as const) {
     let from = 0;
     for (;;) {
@@ -128,6 +165,8 @@ export function turnedDown(typed: string, words: Words): Turned {
         }
       // "Gloves are out. Napkins too" goes on to the next thing.
       const goesOn = AS_WELL.test(text.slice(from));
+      // "Forks, gloves I don't need" may be about the gloves alone.
+      if (!brackets && first < pieces.length - 1 && /^\s(?:that )?(?:we|i)\b/i.test(hit[0]) && /^\s*,\s*$/.test(pieces.at(-1)!.join)) held = true;
       const refused = pieces.slice(first);
       if (!refused.some((piece) => named(piece.said))) continue;
       // "Foam and plastic are out" is about what things are made of, and "no foam or plastic" is read already.
@@ -149,6 +188,7 @@ export function turnedDown(typed: string, words: Words): Turned {
       from = head.length;
     }
   }
+  if (!ANY_NO.test(text)) text = text.replace(EITHER, (all, a: string, b: string) => (itemIn(a) && itemIn(b) && a.toLowerCase() !== b.toLowerCase() ? `${a}, ` : all));
   return { text, no: [...new Set(no)], unsure, open };
 }
 function sentenceBefore(text: string, at: number): string {
