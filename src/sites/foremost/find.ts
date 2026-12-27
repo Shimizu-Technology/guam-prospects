@@ -1310,6 +1310,7 @@ const asked = (heard: string) => {
     .replace(/\bwhether(?: or not)?\b/gi, "if")
     // "We have no more Sprite, need 2 cases": they ran out, and want two.
     .replace(/^\s*(?:(?:we|i)(?:[’']ve)? )?(?:have|got|there(?:[’']s|s| is| are)) no more ([^,.;!?\n]+?)[,.;!]? (?:(?:so|and|we|i|please|pls|can you|can we) )*(?:need|send|get|want|order|bring) (?:us |me )?((?:\d+|two|three|four|five|six|ten) (?:more )?(?:cases?|cs|boxes|box|bags?|packs?))(?: more)?[\s.!]*(?=(?:(?:please|pls|asap|today|tomorrow|thanks)[\s.!]*|(?:by|for|on|before) (?:the )?(?:\w+day|weekend|tomorrow|tonight|next week)[\s.!]*)*$)/i, "need $2 $1 ")
+    .replace(/\b(?:(?:we|i) )?(?:don[’']?t|do not) have enough (?=[a-z0-9])(?!(?:room|space|money|time|staff|people|storage)\b)/gi, "need ")
     // "Sprite n Fanta", "coke sprite royal", "CO2 almost out".
     .replace(/(?<=[a-z0-9%.])(?<!\bcookies?) [’']?n[’']? (?=[a-z0-9])/gi, " and ")
     .replace(/\bi?e cream(?=s?\b)/gi, "ice cream").replace(/\bcoca[- ]?coal\b/gi, "coca cola").replace(/\bcookies? [’'] cream\b/gi, "cookies and cream")

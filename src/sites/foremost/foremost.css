@@ -228,10 +228,10 @@
   /* Only the words take taps, so the places around its edge stay in reach. */
   .grown, .red-spot { pointer-events: none; }
   .grown-text > * { pointer-events: auto; }
-  .grown { position: absolute; left: -18%; top: 9.9%; width: 136%; height: 50.2%; }
+  .grown { position: absolute; left: -23%; top: 9.9%; width: 141%; height: 50.2%; }
   .red-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
   .red-spot.on-wide { display: none; }
-  .grown-text { position: absolute; left: 17.7%; top: 13%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
+  .grown-text { position: absolute; left: 20.6%; top: 13%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
   .grown-text h2 { margin-bottom: 0.08em; font-size: 13cqw; line-height: 1.02; outline: none; }
   .grown-text p { max-width: 80cqw; font-size: max(16px, 4.1cqw); line-height: 1.36; }
   .grown[data-flies] .grown-text { animation: foremost-rise 180ms 120ms var(--ease-out) backwards; }
