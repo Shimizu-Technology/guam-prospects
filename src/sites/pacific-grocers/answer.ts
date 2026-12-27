@@ -819,6 +819,8 @@ function surely(line: string, tokens: Token[]): Answer | undefined {
   const others = all.filter((part) => !holds(part)).map(tokensOf);
   if (others.some((said) => said.some((t) => ONLY.test(t.typed)) && said.some((t) => t.role === "unknown"))) return undefined;
   // "Treet, chuck it" is about the Treet.
+  // "Treet again? Really?", "Treet? In this economy?": what follows the question mark is what they think of it.
+  if ([...line.matchAll(/\?\s*(?=\p{L})([^?\n]+)/gu)].some(([, after = ""]) => !holds(after))) return undefined;
   if (parts.length === 0 || all.some((part) => !parts.includes(part) && !holds(part) && BACK.test(part))) return undefined;
   const answer = guessFor(parts.join("\n"), true);
   const refused = refusedIn(tokens);

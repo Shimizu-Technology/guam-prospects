@@ -301,7 +301,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
               <input type="text" required autoComplete="off" value={reply} onChange={(e) => sign({ business, reply: e.target.value })} />
             </label>
             <div className="kit-actions">
-              <button ref={previewButton} type="submit" className="kit-button" onClick={check}>
+              {/* Keep and Remove move the cursor here. A held Enter doesn't carry on into Preview. */}
+              <button ref={previewButton} type="submit" className="kit-button" onClick={check} onKeyDown={(e) => e.repeat && e.preventDefault()}>
                 Preview message
               </button>
             </div>
