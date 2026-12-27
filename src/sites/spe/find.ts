@@ -1015,7 +1015,7 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
 }
 
 /** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
-const NO_MORE = /\bawful\b|\bgarbage (?:at|by|with|after)\b|\bfor (?:somebody|someone|people|anyone|those) (?:who|that) (?:actually |really )?(?:cares?|gives? an?)\b|\bgiv(?:e|ing)\b.*\ba (?:miss|pass|rest|skip|break|swerve)\b|\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|(?:leave|strike|veto\w*|scratch) the|gone off|so last year|last year (?:it )?was|spill\w*|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|can go(?= *$)|let (?:the )?(?:\w+ ){1,3}go|later maybe|maybe later|was last (?:year|month)|we r good|in hot water|free kitchen|ng|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
+const NO_MORE = /\bawful\b|\bgarbage (?:at|by|with|after)\b|\bfor (?:somebody|someone|people|anyone|those) (?:who|that) (?:actually |really )?(?:cares?|gives? an?)\b|\bgiv(?:e|ing)\b.*\ba (?:miss|pass|rest|skip|break|swerve)\b|\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|(?:leave|strike|veto\w*|scratch) the|gone off|so last year|last year (?:it )?was|spill\w*|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|can go(?= *$)|let (?:the )?(?:\w+ ){1,3}go|later maybe|maybe later|was last (?:year|month)|we r good|in hot water|free kitchen|ng(?! (?!desu|da|de)[a-z])|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
 const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
 /** ありませんか asks for it, 足りない is running short of it, and 急ぎません is about time. None of them rules a thing out. */
 const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|(?:を|が)(?:もう)?切らして(?:い|おり)?ます(?:ので|が)?|在庫(?:が|も)?(?:もう)?(?:ない|ありません|切れ(?:です)?|を?切らして(?:い|おり)?ます)(?:ので|ため|の?です(?:が|けど)?|んです(?:が|けど)?)?|かもしれ(?:ません|ない)|問題ない/g;
@@ -1137,6 +1137,7 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   said = change(said, /(?<![a-z])no more (?=(?:[\w&'’]+ ){1,4}(?:on|in|at) (?:my|our|the) (?:shel(?:f|ves)|store|shop|restaurant|place|kitchen|freezer|stockroom)(?![a-z]).*(?<![a-z])(?:need|send|order|get)(?![a-z]))/gi, () => "out of ");
   said = change(said, /(?<![a-z])(?:we|i) (?:do not|don['’]?t) have any(?: more)? ((?:[\w&'’]+ ){1,4})left(?![a-z])(?! for)/gi, (_, what) => `we're out of ${what!.trim()}`);
   said = change(said, /(?<![a-z])(?:we|i) (?:just )?spilled (?:an?|one|some|half an?|our last) (?:case|box|bag|bottle)[\s,.;]+(?:so |and )?(?=(?:we |i )?need more(?![a-z]))/gi, () => "");
+  said = change(said, /^\s*(?:(?:we|i)(?:['’]?ve| have)? )?never (?:ordered|bought)(?: from (?:you(?: guys)?|here))?(?: before)?\s*[,.;]\s*(?=\S)/i, () => "");
   said = change(said, /^\s*still (?=(?:have|got|carry|sell)(?![a-z])[^,.;\n]*\?\s*$)/gi, () => "do you still ");
   // "Kome to nori" is two things.
   if (!/\b(?:add|change|switch|swap|from|prefer|convert|turn|next|compare|go|over|close)\b/i.test(said))
@@ -1423,7 +1424,7 @@ function inEnglish(part: string, last: boolean, refusal: boolean): string {
   const typing = latin.at(-1);
   if (last && typing?.kind === "left" && typing === pieces.at(-1) && /[a-z]$/i.test(part) && !TURNS_ROUND.test(typing.text) && !/^(?:wa|ga|ni|mo|wo|o)$/.test(latin.at(-2)?.text ?? "") && [...OURS].some((word) => word.startsWith(typing.text))) latin.pop();
   const said = latin.map((piece) => (piece.kind === "product" || piece.tokens.some(({ slip }) => slip) ? "item" : part.slice(piece.tokens[0]!.from, piece.tokens.at(-1)!.to))).join(" ");
-  return said.replace(BY_NAME, " ").replace(SAFE_WHOLE, " ").replace(/\b(?:less|fewer|more) than (?=\d)|\benough (?=.*\bfor \d)/gi, "");
+  return said.replace(/\be[- ]mail/gi, "email").replace(BY_NAME, " ").replace(SAFE_WHOLE, " ").replace(/\b(?:less|fewer|more) than (?=\d)|\benough (?=.*\bfor \d)/gi, "");
 }
 /** What is left of a Japanese part once everything that is plainly searching or ordering is taken out. */
 function strange(part: string, matched: boolean, refusal: boolean, asks: boolean): boolean {
@@ -1489,12 +1490,11 @@ const ROMAJI_DOUBT = /\b(?:wa|mo)\b(?!.*\b(?:ka|kudasai|onegai\w*|hoshii\w*)\W*$
 function toShow(found: Found[], parts: OpenPart[], holds: (text: string) => boolean, knows: (word: string) => boolean, refusal: boolean): Found[] {
   // Two parts can read the same once their goods are "item", so each carries its place in spaces.
   const placed = parts.map(({ english: said }, i) => said + " ".repeat(i));
-  const english = partsToShow(placed, (said) => holds(said.trimEnd()) || parts[placed.indexOf(said)]?.matched === true);
-  const reads = ({ text, matched, english: said }: OpenPart, i: number) => {
+  const english = partsToShow(placed, (said) => holds(said.trimEnd()) || parts[placed.indexOf(said)]?.matched === true, knows);
+  const reads = ({ text, matched }: OpenPart, i: number) => {
     const written = text.normalize("NFKC");
     if (isJapanese(text)) return !JA_AGAINST.test(written) && !JA_DOUBT.test(written) && !HAVE.test(written) && (JA_ASKS.test(written.trim()) || !strange(text, matched, refusal, false));
-    // "Tofu tastes like cardboard" asks for nothing, so it has to read plainly by itself.
-    return !ROMAJI_DOUBT.test(text) && (!matched || (english.includes(placed[i]!) && (ASKED_FOR.test(said) || cover(mend(tokenize(text))).some(amount) || !unsureWords(said, knows, [said], holds).length)));
+    return !ROMAJI_DOUBT.test(text) && (!matched || english.includes(placed[i]!));
   };
   if (!english.length || parts.some((part, i) => !part.matched && !reads(part, i))) return [];
   // After something that may be a no, a bare item may belong to it, until they ask again.
