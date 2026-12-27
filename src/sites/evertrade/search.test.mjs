@@ -1368,7 +1368,7 @@ for (const query of CHATTY) {
 if (closed > CHATTY.length / 7) wrong.push(`${closed} of ${CHATTY.length} everyday orders were held back`);
 // Behind the button is only what read plainly on its own, and it still carries every word.
 for (const [query, shows, hides] of [
-  ["napkins only, straws can wait", "napkin", "straw"], ["3 cases napkins, yeet the forks", "napkin", "fork|kit"], ["forks 2 cs, napkins, let's bin the straws", "fork", "straw"],
+  ["napkins only, straws can wait", "napkin", "straw"], ["3 cases napkins, yeet the forks", "napkin", "fork|kit"], ["napkins and forks can wait, need 2 cs trash bags", "trash bag", "napkin|fork"], ["forks 2 cs, napkins, let's bin the straws", "fork", "straw"],
   ["foam plates we're drowning in, need 3 cases napkins", "napkin", "plate"], ["no foam, bossman wants 12 oz cups, 2 cases napkins", "napkin", "foam"],
 ]) {
   count += 1;
@@ -1377,7 +1377,7 @@ for (const [query, shows, hides] of [
   if (!rows.some((one) => new RegExp(shows, "i").test(one.title)) || rows.some((one) => new RegExp(hides, "i").test(one.title)) || lost(query, askFor(rows[0], behind))) wrong.push(`${query}: ${rows.length} rows behind the button`);
 }
 // When no piece is plain, there's no button.
-for (const query of ["napkins can wait", "the napkins have to go", "yeet the napkins", "we have foam plates covered", "napkins, forks, jettison all that", "napkins and forks can wait, need 2 cs trash bags", "napkins, forks and straws can wait", "napkins, not until Friday, wave off the forks", "2 cs napkins and forks can wait"]) {
+for (const query of ["napkins can wait", "the napkins have to go", "yeet the napkins", "napkins in the trash", "we have foam plates covered", "napkins, forks, jettison all that", "napkins, forks and straws can wait", "napkins, not until Friday, wave off the forks", "2 cs napkins and forks can wait"]) {
   count += 1;
   const answer = searched(query);
   if (!quiet(answer) || answer.held) wrong.push(`${query}: something to show`);
