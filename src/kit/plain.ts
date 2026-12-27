@@ -15,7 +15,7 @@ import { FOODS, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
-  "a an the this these those some any all each every both another more extra please pls plz thanks thank thx salamat arigato hi hello hey hafa adai buenas good morning afternoon evening day sir maam team guys there here " +
+  "a an the this these those some any all each every both another more extra please pls plz thanks thank thx tnx thnx tnks tks thanx salamat arigato hi hello hey hafa adai buenas good morning afternoon evening day sir maam team guys there here " +
   "i im id ill ive we were weve wed well us our ours my mine me you your yours u ur ya yall it its they them their someone somebody anyone anybody who " +
   "do does did is are be am can cud wud shud cld wld shld could would will may might should have has having got get getting gotta need needs needed needing want wants wanted wanting wanna looking look find finding search searching shop shopping interested " +
   "buy buying purchase purchasing order orders ordering ordered reorder restock stock stocked instock carry sell sells selling supply supplies supplying supplier suppliers offer offers provide deliver delivers delivered delivery deliveries ship shipped shipping send sending bring pick pickup picking collect give gimme add adding include including included " +

@@ -35,8 +35,19 @@ export const FOODS = new Set(
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
-    "babui guaka katne mannok guihan uhang chada leche").split(" "),
+    "babui guaka katne mannok guihan uhang chada leche " +
+    // Spanish
+    "huevo queso pescado marisco mariscos camaron camarones cacahuate cacahuates nueces cerdo puerco pollo carne").split(" "),
 );
+
+/** What to call one of the words above in a sentence: "no leche" is about milk, so never print "its page doesn't list leche". Match on this too. */
+const IN_ENGLISH = new Map(
+  ("baboy pork,babui pork,cerdo pork,puerco pork,baka beef,guaka beef,manok chicken,mannok chicken,pollo chicken,hipon shrimp,uhang shrimp,camaron shrimp,camarones shrimp," +
+    "isda fish,guihan fish,pescado fish,alimango crab,pusit squid,marisco shellfish,mariscos shellfish,itlog egg,chada egg,huevo egg,gatas milk,leche milk,keso cheese,queso cheese," +
+    "mani peanut,cacahuate peanut,cacahuates peanut,nueces nut,toyo soy,trigo wheat,karne meat,katne meat,carne meat").split(",").map((pair) => pair.split(" ") as [string, string]),
+);
+/** The English for a Tagalog, CHamoru or Spanish food word, or the word itself. */
+export const foodInEnglish = (word: string) => IN_ENGLISH.get(word.toLowerCase()) ?? IN_ENGLISH.get(word.toLowerCase().replace(/s$/, "")) ?? word;
 
 /** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
 /** After "any nuts in": a pack or a place, so they're shopping. */
