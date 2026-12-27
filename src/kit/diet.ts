@@ -516,7 +516,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
   typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
   // "shrimp? not today"
-  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$)/g, " no ");
+  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$|[ .!,;]+(?!(?:but |maybe |just )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|the|(?:mon|tues?|wed|thu|fri|sat|sun)\w*)\b)[a-z\d])/g, " no ");
   // "peppers in every color bar red"
   typed = typed.replace(/\b(?:all|any|every|each) (?:\w+ )?(?:colou?rs?|kinds?|types?|sizes?|flavou?rs?|brands?|varieties|variety|styles?|cuts?) bar (?=[a-z\d])(?!(?:soap|stools?|mix\w*|food|snacks?|suppl\w*)\b)/g, "no ");
   // "switch to paper cups from foam". Not "switch to you from Sysco".

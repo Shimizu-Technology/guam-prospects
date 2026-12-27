@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "X? not today. milk", "X? not this time, just milk",
   "hard no on X", "no on X", "firm no on the X, just milk",
   "milk in place of X", "no more X please send milk",
   "X, no 16, 24 or 28 oz", "X no 16 or 24 oz", "X, no 6 or 12 pack",
@@ -55,6 +56,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Can you bring 5 cases X? not today, tomorrow",
   "drop off X at the dock", "load me up on X", "just checking if the X landed", "not on Sunday, X 2 cs",
   "1 pallet X FOB Majuro", "2 cs dt X cans",
   "2 cases X aloe", "live maine X",
