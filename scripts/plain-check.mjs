@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "rice only. X next month", "X later, just rice for now", "rice now, X next week", "rice only, X another time", "X next month please, rice now", "rice today, X later on",
   "had it with X", "last X was soggy", "cover up the X",
   "hold X until next month, rice 4 cases now", "hold X until january, need rice", "rice 5 / X 0 / milk 2",
   "X no 73", "X not 80", "X 115 not 140", "X no 50, milk not 5", "X no 73%", "X no 50 please", "X not the 90", "X no 50 or 25", "no 73 on the X",
@@ -82,6 +83,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "need X next week", "just checking, X next week?", "need X today, talk later", "just need X, see you next week", "5 cs rice now, 3 cs X next week",
   "X 100s, salamat po", "2 cs X 50s",
   "our regular guy is off island, can you cover 5 cs X", "we go thru a ton of X",
   "still water, 2 cs X", "still and sparkling water and X", "hold my order until friday, 3 cs X", "hold 5 cs X until friday",
@@ -200,7 +202,7 @@ for (const [text, want] of Object.entries({
   "rice. is anyone actually buying shrimp": "", "2 cs rice. sorry shrimp": "",
   "cancel shrimp, add rice": "add rice", "no shrimp, then add chicken": "then add chicken", "no shrimp, don't add rice": "", "no shrimp, add to it rice": "",
   "no shrimp just rice": "just rice", "hold shrimp until next month, rice 4 cases now": "rice 4 cases now", "not just shrimp": "", "no shrimp only rice and chicken": "only rice | chicken",
-  "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
+  "rice only. shrimp next month": "rice only.", "rice only. shrimp and chicken next month": "rice only.", "shrimp later, just rice for now": "just rice for now", "shrimp next month please, rice now": "rice now", "no shrimp, how much for rice": "how much for rice", "we dont do shrimp here. need rice 40 lb": "need rice 40 lb", "we dont do shrimp here. rice either": "", "no shrimp. rice too": "", "rice today, shrimp later on. chicken 2 cs": "rice today | chicken 2 cs", "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
   "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
