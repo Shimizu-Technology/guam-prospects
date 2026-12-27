@@ -317,6 +317,7 @@ function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece
   const said = calm(text);
   const stops = [...said.matchAll(STOP)].map((m) => m.index);
   const thing = (p: Piece) => NAMED(p) || GENERAL(p);
+  const small = (p: Piece) => is("filler")(p) || /^(?:our|my|your|this|that|these|those|all|both|sorry)$/.test(p.words.join(" "));
   const ways = [...[...said.matchAll(AFTER)].map((m) => ({ m, whole: true })), ...[...said.matchAll(PASSED)].map((m) => ({ m, whole: false }))];
   for (const { m, whole } of ways) {
     const from = m.index;
@@ -333,7 +334,7 @@ function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece
     // "Tyson wings? Pass."
     const named = new Set<Piece>();
     const near = stops.filter((stop) => stop < nearest.at).at(-1) ?? -1;
-    for (; i >= 0 && (before[i] as Piece).at > near && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) if (THING(before[i] as Piece)) named.add(before[i] as Piece);
+    for (; i >= 0 && (before[i] as Piece).at > near && (thing(before[i] as Piece) || small(before[i] as Piece)); i -= 1) if (THING(before[i] as Piece)) named.add(before[i] as Piece);
     const verb = whole ? !/^\(/.test(m[0]) || /\b(?:both|all|these|those|them)\b/i.test(m[0]) : /^(?:(?:it |that )?(?:is|are)\b|’s|’re)/i.test(m[0]);
     if (verb) {
       // "Brisket, ribeye and tri-tip are off the list" is about all three, up to one with an amount or an ask of its own.
@@ -349,15 +350,17 @@ function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece
         }
         if (i === joint) break;
         const run: Piece[] = [];
-        for (; i >= 0 && (before[i] as Piece).at > near && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) run.push(before[i] as Piece);
+        for (; i >= 0 && (before[i] as Piece).at > near && (thing(before[i] as Piece) || small(before[i] as Piece)); i -= 1) run.push(before[i] as Piece);
         const more = run.filter(thing);
+        // "Brisket for tacos, ribeye and tri-tip are off the list": the first could be in it too.
+        if (more.length === 0) lost ||= tied && before.slice(0, i + 1).some((p) => p.at > near && NAMED(p));
         if (more.length === 0 || stops.some((stop) => stop > (more[0] as Piece).at && stop < last.at)) break;
         tied ||= ties;
         if (!tied && !many) break;
-        const asked = (i >= 0 && (before[i] as Piece).at > near && is("number", "unit")(before[i] as Piece)) || run.some((p) => is("filler")(p) && !BETWEEN.test(p.words.join(" "))) || run.some((p) => /\b(?:need|want|send|get)\b/.test(p.words.join(" ")));
+        const asked = (i >= 0 && (before[i] as Piece).at > near && is("number", "unit")(before[i] as Piece)) || run.some((p) => /\b(?:need|want|send|get|have|got|buy|order|like|looking|carry|sell|stock)\b/.test(p.words.join(" ")));
         // "2 cs brisket and ribeye are a no go", "ribeye, patties are off the list": it could be one of them or both.
         if (asked || (!tied && /s$/i.test(nearest.text))) {
-          lost ||= ties || (!asked && !tied);
+          lost ||= ties || (!asked && !tied) || run.some((p) => /\b(?:have|got)\b/.test(p.words.join(" ")));
           break;
         }
         more.forEach((p) => named.add(p));
