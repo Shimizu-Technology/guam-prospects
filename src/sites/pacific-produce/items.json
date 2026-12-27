@@ -17,7 +17,7 @@
   {"id": "chicken-wings-frozen", "name": "Chicken wings, frozen", "group": "protein", "state": "frozen", "names": ["chicken wing", "wing", "chicken", "chicken part", "fryer", "fryer part", "chicken fryer"], "kinds": ["poultry", "meat"], "near": ["buffalo", "drumette"]},
   {"id": "ground-turkey", "name": "Ground turkey", "group": "protein", "says": "10% less fat", "names": ["ground turkey", "turkey"], "more": ["minced", "mince"], "kinds": ["poultry", "meat"]},
   {"id": "fish-sticks", "name": "Fish sticks", "group": "protein", "says": "Frozen", "state": "frozen", "names": ["fish stick", "fish finger", "fish"], "kinds": ["seafood"], "near": ["breaded", "battered"]},
-  {"id": "green-onions-siboyas-chamorro", "name": "Green onions (siboyas Chamorro)", "group": "vegetable", "state": "fresh", "names": ["green onion", "onion", "scallion", "spring onion", "siboyas", "siboyas chamorro", "siboyas halom"], "kinds": ["vegetable", "produce"]},
+  {"id": "green-onions-siboyas-chamorro", "name": "Green onions (siboyas Chamorro)", "group": "vegetable", "state": "fresh", "names": ["green onion", "scallion", "spring onion", "siboyas", "siboyas chamorro", "siboyas halom"], "kinds": ["vegetable", "produce"], "near": ["onion"]},
   {"id": "broccoli", "name": "Broccoli", "group": "vegetable", "state": "fresh", "names": ["broccoli"], "kinds": ["vegetable", "produce"], "near": ["floret", "crown"]},
   {"id": "green-cabbage", "name": "Green cabbage", "group": "vegetable", "state": "fresh", "names": ["cabbage", "repollo"], "kinds": ["vegetable", "produce"]},
   {"id": "red-cabbage", "name": "Red cabbage", "group": "vegetable", "state": "fresh", "names": ["cabbage", "purple cabbage"], "kinds": ["vegetable", "produce"]},
@@ -89,9 +89,9 @@
   {"id": "shortening", "name": "Shortening", "group": "pantry", "pack": "5 lb., 12 per case", "names": ["shortening"], "near": ["lard", "crisco", "vegetable shortening"]},
   {"id": "brown-sugar", "name": "Brown sugar", "group": "pantry", "pack": "1 lb. box, 24 per case", "names": ["sugar", "brown sugar"]},
   {"id": "powdered-sugar", "name": "Powdered sugar", "group": "pantry", "pack": "1 lb., 24 per case", "names": ["sugar", "powdered sugar", "powder sugar", "icing sugar", "confectioner sugar"]},
-  {"id": "raisins", "name": "Raisins", "group": "pantry", "names": ["raisin", "dried fruit"], "more": ["dried"], "kinds": ["snack"], "near": ["golden"]},
+  {"id": "raisins", "name": "Raisins", "group": "pantry", "names": ["raisin"], "more": ["dried"], "kinds": ["snack"], "near": ["golden", "dried fruit"]},
   {"id": "fruit-snacks-individual-packs", "name": "Fruit snacks, individual packs", "group": "pantry", "pack": "36 or 40 ct. value pack", "names": ["fruit snack", "snack"], "near": ["gummy"]},
   {"id": "fruit-snacks-assorted", "name": "Fruit snacks, assorted", "group": "pantry", "pack": "90 ct. value pack", "names": ["fruit snack", "snack"], "near": ["gummy"]},
-  {"id": "popcorn-lite-butter", "name": "Popcorn, lite butter", "group": "pantry", "names": ["popcorn"], "more": ["natural", "light"], "kinds": ["snack"], "near": ["microwave", "kernel"], "flavor": ["butter"]},
+  {"id": "popcorn-lite-butter", "name": "Popcorn, natural lite or lite butter", "group": "pantry", "names": ["popcorn"], "more": ["natural", "light"], "kinds": ["snack"], "near": ["microwave", "kernel"], "flavor": ["butter"]},
   {"id": "soup-bowls-ready-to-eat-variety-pack", "name": "Soup bowls, ready to eat, variety pack", "group": "pantry", "pack": "7.5 oz. or 15.5 oz., 8 or 12 pack", "names": ["soup", "soup bowl"], "more": ["microwave", "microwavable"]}
 ]

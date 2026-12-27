@@ -73,11 +73,21 @@ const FIRST = /^\W*(?:(?:hi+|hello|hey+|please|pls|plz|thanks|thank you|thx|tnx|
 /** "No problem, 2 cs carrots": said to a person. */
 const EASY = /(^|[\n.;,!?]\s*)(?:no (?:big )?(?:problem|prob|worries|issue|rush|biggie|deal|sweat)s?|not (?:a|an) (?:problem|issue|big deal))(?=\s*(?:$|[.,;!\n]))/gi;
 
+/** "Carrots and broccoli, both fresh", "all of it canned", "everything frozen please": one word about every food in the order, the same as "fresh only". */
+const EVERY = /([\n.;,:(]\s*|\s[-–—]\s*|\s|^)(?:(?:and|but|make|want|need|they|these|those|it)(?:['’]?s)? )*(?:both|all|everything|every ?one|every item|each|the lot|the whole (?:order|thing))(?: of (?:it|them|those|these|that|the order))?(?: (?:to be|should be|must be|(?:has|have) to be|needs? to be|is|are|in|as|preferably|please|pls))* (fresh|frozen|canned|tinned|dry|dried)(?: (?:please|pls|ones?|stuff|only|items?))*(?=\s*(?:$|[\n.,;:!)]|\b(?:please|pls|plz|thanks|thank|thx|tnx|if|for|by)\b))/giu;
+const forAll = (text: string, isFood: (words: string) => boolean) =>
+  text.replace(EVERY, (all: string, before: string, how: string, at: number) => (isFood(`${text.slice(0, at)} ${text.slice(at + all.length)}`) ? `${/^\s*$/.test(text.slice(0, at)) ? "" : before.trim() ? before : ", "}${how} only` : all));
+
+/** How it's served, in front of what's on it: "fiesta plates chicken and ribs", "hotel pans of chili". A paper plate is something to buy. */
+const SERVED = /(?<!\b(?:paper|plastic|foam|styrofoam|foil|alumin\p{L}+|tin|disposable|compostable|baking|sheet|cake|pie|muffin|cooking|sauce|frying|roasting|serving|metal|steel|glass|empty)[ -])(?:\b(?:fiesta|party|lunch|dinner|breakfast|catering|catered|banquet|buffet|wedding|mixed|hotel|steam(?: table)?|half|full|big|large|small)[ -])*\b(?:plates?|platters?|trays?|bento(?: box(?:es)?)?s?|pans?|chafing dish(?:es)?)(?: (?:of|with|w\/|full of))?\s*:?\s+(?=((?:[\p{L}'’-]+\s*){1,3}))/giu;
+const servedOn = (text: string, isFood: (words: string) => boolean) =>
+  text.replace(SERVED, (all: string, next: string, at: number) => (/^(?:for|and|or|to|the|liners?|covers?|lids?|racks?|with|please|pls)\b/i.test(next) || !isFood(next) ? all : /\d\s*$/.test(text.slice(0, at)) || !text.slice(0, at).trim() ? " " : ", "));
+
 /** What they meant, in words the list knows. */
 export const asMeant = (text: string, isFood: (words: string) => boolean) => {
   const all = text.replace(BYE, "");
   const own = all.replace(FIRST, "").replace(EASY, "$1").replace(/^[\s,.;!]+(?=\S)/, "");
-  const plain = isFood(own) ? own : all;
+  const plain = servedOn(forAll(isFood(own) ? own : all, isFood), isFood);
   // "Cup noodles, no beef flavor": the one that says beef.
   const flavors = /noodles?\b|\bramen\b/i.test(plain) ? plain.replace(/\b(beef|chicken|shrimp)[ -]flavou?r(?:ed|s)?\b(?=\s*(?:$|[,.;!\n]|(?:and|or|nor|please|pls)\b))/gi, "$1") : plain;
   return FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), flavors));
@@ -111,6 +121,14 @@ export function labelled(text: string): { wanted: string; refused: string[] } | 
   return refused.length > 0 ? { wanted, refused } : null;
 }
 
+/** "Don't want 5 gallon oil": the size is what they don't want, so it reads "oil, not the 5 gallon ones" when the order has oil in another size. */
+const NO_SIZED = /\b(?:no more|no|not|without|skip|(?:(?:we|i) )?(?:don['’]?t|do not) (?:send|want|need|include))(?: the| any| your)? (\d+(?:\.\d+)?[ -]?(?:gal(?:lon)?s?|lbs?|pounds?|oz|ounces?|ct|count|inch)\b\.?)(?: (?:bags?|cans?|jugs?|box(?:es)?|packs?|packages?|containers?|buckets?))?(?: of)? ((?:(?!(?:and|or|but|just|only|please|pls|thanks|ones?|for|this|sizes?)\b)\p{L}[\p{L}-]*\s*){1,3})(?=$|[\n,.;!)]|(?:just|only|but|please|pls|thanks|and)\b)/iu;
+/** Null when no size is turned down with its food. */
+export function notThatSize(text: string): { before: string; size: string; food: string; after: string } | null {
+  const found = NO_SIZED.exec(text);
+  return found && { before: text.slice(0, found.index), size: found[1]!, food: found[2]!.trim(), after: text.slice(found.index + found[0].length) };
+}
+
 /** "Not the 5 gallon" reads like "not the 5 gallon ones". */
 export const sizesAsOnes = (text: string) =>
   // "1 gal not 5": the second number is the same kind of size.
@@ -122,6 +140,8 @@ export const sizesAsOnes = (text: string) =>
 const WHAT = "((?:(?:the |any |our )?pork (?:and|&|n) beans?|(?:(?!(?:but|and|or|so|just|only|yes)\\b)[\\p{L}-]{1,24}(?![\\p{L}-]) ?){1,4}?))";
 /** Other ways to turn a food down, each said the plain way. They only count beside a food. */
 const TURNED_DOWN: RegExp[] = [
+  // "We don't do pork here." Said of eating it, that's a diet, and it's read as one.
+  new RegExp(`\\b(?:we|i) (?:don['’]?t|do not) (?:do|use|carry|serve|sell|stock|buy|order|take|cook|cook with) ${WHAT}(?: (?:here|anymore|any more|at all|at our \\p{L}+|in our \\p{L}+))?(?=$|[\\n.;,!?]| (?:but|so|just|please|pls)\\b)`, "giu"),
   new RegExp(`\\b(?:nix(?:ing)?|forget(?: about)?|scrap|ditch|axe) ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|and|please|pls|this|til+|until)\\b)`, "giu"),
   new RegExp(`(?<=^|[\\n.;,!?] ?|\\bso )(?:the )?${WHAT} (?:is|are) off (?:the |my |our |this )?(?:menu|list|order)\\b`, "giu"),
   new RegExp(`(?<=^|[\\n.;,!?] ?|\\bso )(?:the )?${WHAT}(?:['’]s| is| are)(?: gonna be)? (?:an? )?(?:hard |big )?(?:pass|nope|no|no[ -]go|nah)\\b(?! (?:problem|longer|more|good))`, "giu"),

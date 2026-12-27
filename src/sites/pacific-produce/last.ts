@@ -95,6 +95,34 @@ export function withoutDishes(text: string, isKind: (label: string, after: strin
   return /\p{L}{3}/u.test(left) ? left : text;
 }
 
+/* ---------- the "no" first, and then what they do want ---------- */
+
+const NAY =
+  "(?:no more|not interested in|no|not|without|w\\/o|skip|leave (?:out|off)|omit|cancel|drop|remove|scratch|nix|nothing|(?:(?:we|i) )?(?:do not|don['’]?t) (?:send|want|need|include|add|bring|give|get|put|like)(?: me| us)?)";
+const HELLO = "(?:(?:hi+|hello|hey+|hafa adai|good (?:morning|afternoon|evening)|please|pls|plz|thanks|thx|tnx|ok|okay|so)[\\s,.!]+)*";
+/** The start of a clear ask. "Chicken thighs please" has its asking word at the end, so that one is read apart. */
+const ASKING =
+  "(?:(?:and|but|so|then|instead|just|only|maybe|pls|please)[ ,]+)*(?:how much|how about|what about|what['’]?s? (?:is )?(?:the |your )?(?:price|cost)|price|quote|cost|(?:can|could|may) (?:i|we|you|u)|do (?:you|u|ya)|(?:you|u) (?:have|got)|got any|have any|looking for|(?:i|we)['’]?(?:ll| will) (?:take|have|get|go with)|(?:i|we)(?:['’]?d| would)? (?:like|love|want|need|take)|need|want|send|give|gimme|get|bring|order|add|let me (?:get|have)|let['’]?s (?:do|get|go with)|let us (?:do|get)|rather|prefer|instead|just|only|yes to|\\d|x ?\\d)(?![\\p{L}])";
+const NO_THEN = new RegExp(`^(\\W*${HELLO})((?:${NAY}\\s+[^\\n.;,!?]{2,48}?)(?:\\s*(?:,|,?\\s*\\b(?:and|or|nor)\\b)\\s*(?:${NAY})\\s+[^\\n.;,!?]{2,48}?)*)(?:\\s*[,.;!\\n]\\s*|\\s+[-–—]+\\s+|\\s+(?=(?:but|just|only|instead)\\b))(?=\\S)([^]+)$`, "iu");
+
+export interface NoFirst {
+  hello: string;
+  /** "No wings", word for word. */
+  no: string;
+  /** What comes after it. */
+  then: string;
+  /** The rest starts the way an order does. Otherwise it's only an ask if it's another kind of the same food. */
+  asks: boolean;
+}
+
+/** "No wings, how much for chicken thighs": the "no" and what they ask for after it, or null. */
+export function noThenAsk(text: string): NoFirst | null {
+  const found = NO_THEN.exec(text);
+  if (!found) return null;
+  const then = found[3]!.trim();
+  return { hello: found[1]!, no: found[2]!.trim(), then, asks: new RegExp(`^${ASKING}`, "iu").test(then) };
+}
+
 /* ---------- a change of mind ---------- */
 
 const SORRY = /(?:^|[\n.;,!?]|\s[-–—]+)\s*(?:oh |oops |ah |ugh )?(?:so )?(?:sorry|oops|my bad|my mistake|i mean|i meant|correction|make that)\b[\s,.:!-]*(?:i (?:mean|meant) |make (?:that|it) |should be |it['’]?s )?((?:(?!not\b)[\p{L}\d'’-]+ ){0,5}?(?:(?!not\b)[\p{L}\d'’-]+)),? (?:not|instead of) (?:the )?([\p{L}'’ -]{3,30}?)[\s.!]*$/iu;

@@ -10,7 +10,7 @@ a ?(?:&|and|n) ?w
 arm (?:and|&|n|\\+)? ?hammers? = baking powder
 (?<!\\b(?:the|a|at|our|my) )ball ?parks? = frankfurters
 welchs? = fruit snacks
-motts? = fruit snacks
+motts? = applesauce, fruit snacks
 sunny select = popcorn
 dinty moore = soup bowls
 campbells? = soup bowls
