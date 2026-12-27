@@ -790,6 +790,86 @@ function net() {
   }
 }
 
+/** The no comes after the name, one item in an order is crossed off, and ordinary orders aren't turned away. [typed, shown, never shown] */
+const AFTERWARDS = [
+  ["A is the one I don't want. B please.", "B", "A"],
+  ["A I don't need. B please", "B", "A"],
+  ["A isn't what I want. B please", "B", "A"],
+  ["A and B are off the list. What else do you have?", "", "AB"],
+  ["A and B are a no go, send 2 cs C", "C", "AB"],
+  ["A & B didn't sell, C please", "C", "AB"],
+  ["A, B and C are out", "", "ABC"],
+  ["A and B are sold out here, send 2 cs", "AB", ""],
+  ["A (skip), B, C", "BC", "A"],
+  ["B, A (skip), C", "BC", "A"],
+  ["A or B but not C", "AB", "C"],
+  ["A + B - C", "", "C"],
+  ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""],
+  ["We don't have a wholesale account yet, need 5 cs A.", "A", "", true],
+  ["u got A", "A", "", true],
+  ["do yall have A", "A", "", true],
+  ["can u send A", "A", "", true],
+  ["make that 2 cs B only", "B", "A"],
+];
+function precheck() {
+  const foods = FOODS.filter((food) => food.hold !== "paper");
+  // Nothing we say has a cut-up piece of their words in it, or two marks in a row.
+  const tidy = (typed, found) => {
+    const { heading, line = "", also = "" } = sayFound(found);
+    const wrong = rules(typed, found);
+    const says = `${heading} ${line} ${also}`;
+    if (/[?!.,;:]\s*[?!.,;:]/.test(says.replace(/ B\.V\./g, ""))) wrong.push(`two marks in a row: “${says}”`);
+    const words = ` ${typed.toLowerCase().replace(/[^a-z0-9'’-]+/g, " ")} `;
+    for (const one of [...(found.others ?? []), ...(found.unsure ?? [])]) if (!words.includes(` ${one.toLowerCase().replace(/[^a-z0-9'’-]+/g, " ").trim()} `)) wrong.push(`says “${one}”, which they didn't type`);
+    return wrong;
+  };
+  foods.forEach((a, i) => {
+    for (const step of [23, 58]) {
+      const [b, c] = [foods[(i + step) % foods.length], foods[(i + step + 31) % foods.length]];
+      const by = { A: a, B: b, C: c };
+      for (const [say, shown, never, exact] of AFTERWARDS) {
+        const typed = say.replace(/\b[ABC]\b/g, (one) => by[one].name.toLowerCase());
+        checked += 1;
+        const found = find(typed);
+        const wrong = tidy(typed, found);
+        const there = [...found.foods, ...(found.guess?.foods ?? [])];
+        for (const one of shown) if (!found.foods.includes(by[one])) wrong.push(`no ${by[one].name}`);
+        for (const one of never) {
+          if (there.includes(by[one])) wrong.push(`shows ${by[one].name}`);
+          if (!isDropped(by[one], typed)) wrong.push(`opens ${by[one].name} without asking`);
+        }
+        for (const one of shown) if (isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
+        const { heading, also = "" } = sayFound(found);
+        if (say.startsWith("2 cs A") && also.includes("Also in your question")) wrong.push(`says “${also}”`);
+        if (exact) {
+          const plainly = say.startsWith("We") ? `need 5 cs ${by.A.name.toLowerCase()}` : typed.replace(/^u |\bu\b|\byall\b/, (one) => one.replace(/u|yall/, "you"));
+          if (heading !== sayFound(find(plainly)).heading) wrong.push(`headed “${heading}”, and “${plainly}” isn't`);
+        }
+        miss(typed, wrong);
+      }
+    }
+  });
+  for (const [kind, ones] of Object.entries(KINDS_OF))
+    for (const one of ones)
+      for (const say of ["X other than Y", "X besides Y", "any X but Y"]) {
+        const typed = say.replace("X", kind).replace("Y", one);
+        const [all, gone] = [find(kind).foods, find(one).foods];
+        const found = find(typed);
+        const wrong = tidy(typed, found);
+        checked += 1;
+        for (const food of found.foods) if (gone.includes(food)) wrong.push(`shows ${food.name}`);
+        if (found.foods.length === 0 && all.some((food) => !gone.includes(food))) wrong.push(`shows nothing: ${sayFound(found).heading}`);
+        miss(typed, wrong);
+      }
+  for (const place of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"])
+    for (const say of ["do u deliver to @", "do you deliver to @?", "can yall ship 5 cs rice to @"]) {
+      const typed = say.replace("@", place);
+      const found = find(typed);
+      checked += 1;
+      miss(typed, [...tidy(typed, found), ...(found.kind === "question" && !found.answer ? [] : [`answered: ${sayFound(found).heading}`])]);
+    }
+}
+
 function guesses() {
   for (const say of NOT_PLAIN)
     for (const [name] of OURS.slice(0, 6)) {
@@ -2180,6 +2260,7 @@ besideRice();
 justThat();
 parties();
 net();
+precheck();
 oddWords();
 sayings();
 everyday();

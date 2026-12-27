@@ -318,7 +318,7 @@ export const ASKING = new RegExp(
     [
       "(?:(?:can|could|would) (?:you|i|we|u) |(?:i|we|id|wed) (?:need|want|would like|like) |need |want )?(?:please )?(?:(?:send|give|email|get|text|quote|share|see) )?(?:(?:me|us) )?(?:(?:a|an|your|the|some|this weeks) )?(?:(?:current|latest|best|case|full) )?(?:price|prices|pricing|quote|quotes|quotation|cost|costs|price list|list) (?:for|of|on)",
       "(?:does )?(?:anyone|anybody|someone|your (?:store|company|warehouse))(?: there| here)? (?:have|sell|carry|stock)",
-      "(?:do|does|did|can|could|would|will) (?:you|u|ya|yall|i|we|they)(?: guys| all| still| also| currently| ever| usually| normally)* (?:have|has|sell|carry|stock|get|got|buy|order|supply|offer|purchase|find|keep)",
+      "(?:do|does|did|can|could|would|will) (?:you|u|ya|yall|i|we|they)(?: guys| all| still| also| currently| ever| usually| normally)* (?:have|has|sell|carry|stock|get|got|buy|order|supply|offer|purchase|find|keep|send|bring)",
       "(?:have |has )?(?:you|u|ya|yall)(?: guys| all| still| currently)* (?:got|have)|(?:(?:our|my|the) \\w+ (?:is|are) |(?:we|were|we are|im|i am|kitchens?|its|are) )?(?:(?:running|getting|almost|a bit|a little|pretty) )*(?:(?:low|short) on|out of)|(?:we|i) go through(?: (?:a lot|lots|plenty) of)?|available(?: po)?(?: ba)?(?: (?:ang|yung|si))?|(?:looking to |need to |time to |trying to )?(?:restock|stock up|refill)(?: on)?|got|guaha|guaha hamyu",
       "(?:meron|mayroon|may)(?: po)?(?: ba)?(?: kayong| kayo ng| kayo| po)?(?: ba)?",
       "(?:magkano|kuanto)(?: po)?(?: ba)?(?: ang| i)?",
@@ -371,7 +371,7 @@ export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" | "ho
     answer: "call",
   },
   {
-    about: /\b(?:deliver|delivers|delivered|delivery|deliveries|delivering|shipping|shipment|ship (?:to|it|them|this|orders?)|you ship|freight|saipan|tinian|cnmi|palau|chuuk|yap|pohnpei|kosrae|kwajalein|marshall islands)\b/,
+    about: /\b(?:deliver|delivers|delivered|delivery|deliveries|delivering|shipping|shipment|ship (?:to|it|them|this|orders?)|you ship|freight|saipan|tinian|rota|luta|cnmi|palau|chuuk|yap|pohnpei|kosrae|kwajalein|marshall islands)\b/,
   },
   { about: /\b(?:cancel\w*|change|changing|track\w*|where(?:s| is)|status of|update|updating|late with) (?:my|our|the|an?|this|that|yesterdays|todays) (?:\w+ )?(?:order|account|invoice)s?\b/ },
   { about: /\b(?:pick ?up|picking up|will call|(?<!\b(?:our|my|the) )walk ins?|come by|drop by|come in|stop by|visit)\b/ },

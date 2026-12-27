@@ -3,12 +3,17 @@ import { createPortal, flushSync } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { Hatches } from "./art/Marks";
 import { AskContext, BoxContext, askAnything, askWords, useAsk, type Ask, type Box } from "./ask";
 import { BASE, CONTACT, said, type Food } from "./data";
 import { load, searchNow } from "./loadSearch";
 
 const TITLES: Record<string, string | undefined> = { "": undefined, holds: "Find an item", contact: "Contact" };
+
+/** The tab: the cutaway at its smallest, a hull with three holds open and red below the waterline. */
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#fff" d="M0 0h32v32H0z"/><path fill="#0a2342" d="M1 5h30l-3.4 15H4.4z"/><path fill="#c72035" d="M4.4 20h23.2L26 27H6z"/><path fill="#d7e8f4" d="M6 9h5v8H7.8zM13.5 9h5v8h-5zM21 9h5l-1.8 8H21z"/></svg>';
 
 function Footer({ page }: { page: string }) {
   const ask = useAsk();
@@ -124,6 +129,7 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
 /** One frame for every page, so the ask sheet and the header never remount. */
 export function Shell({ children }: { children: ReactNode }) {
   const page = useLocation().pathname.replace(/\/$/, "").slice(BASE.length + 1);
+  useSiteIcon(ICON);
   const [ask, setAsk] = useState<Ask | null>(null);
   const close = useCallback(() => setAsk(null), []);
   const box = useRef<Box | null>(null);
