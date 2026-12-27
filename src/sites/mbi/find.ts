@@ -631,8 +631,16 @@ function tookBack(text: string): string {
 }
 /** "No thanks on the Fabuloso, Doritos please": one of each. After a longer list, the last one is as likely part of it. */
 const oneOfEach = (text: string) => text.replace(/^(\s*(?:hi|hello|hey)?[\s,!]*(?:no (?:thanks|thank you|thx) (?:on|to|for)|not on|not a fan of) [^,.;!?\n]+),(?= [^,.;!?\n]+ (?:please|pls|plz)\W*$)(?! (?:and|or|nor)\b)(?![^\n]*\b(?:or|nor)\b)/i, "$1.");
+/** "2 ketchup", "ketchup x2 Doritos x3", "ketchup 5": a bare number beside a thing is how many cases. Not "for 40", "size 9" or "6 pack". */
+const NOT_COUNTED = String.raw`(?:cases?|cs|c\/s|ct|count|packs?|pks?|pkts?|pcs?|pieces?|percent|inch(?:es)?|lbs?|pounds?|oz|ounces?|kgs?|kilos?|grams?|ml|lit(?:er|re)s?|gal(?:lons?)?|box(?:es)?|bx|bags?|bottles?|btls?|cans?|jars?|tubs?|trays?|cartons?|ctns?|pallets?|dozens?|sacks?|tins?|pouch(?:es)?|sleeves?|people|persons?|guests|kids|pax|students|staff|adults|rooms?|stores?|locations?|days?|weeks?|months?|years?|hours?|hrs?|min(?:ute)?s?|times?|more|and|each|total|per|ply|way|different|kinds?|types?|flavou?rs?|sizes?|brands?|items?|things?|orders?|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)(?!\p{L})`;
+const COUNT_FIRST = new RegExp(String.raw`(^\s*|[,;\n&+]\s*|(?<!\p{L})(?:need|want|get|order|and)\s+)(\d{1,3})\s+(?!${NOT_COUNTED})(?=\p{L}{3})`, "giu");
+const COUNT_LAST = new RegExp(String.raw`(?<=(?<!\p{L})(?!(?:for|until|till|from|about|around|table|room|size|apt|unit|suite|route|number|than|over|under|only|last|next|part|item|the|and|with|call|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec|heinz)\s)\p{L}[\p{L}'’]{2,})\s+(?:x\s?)?(\d{1,3})(?=(\s+(?!${NOT_COUNTED})(?=\p{L}{3}[^\d]*\s(?:x\s?)?\d{1,3}(?:\s+\p{L}{3}[^\d]*\s(?:x\s?)?\d{1,3})*\W*$))|\s*(?:$|[,;\n]))`, "giu");
+const COUNT_NEXT = new RegExp(String.raw`(?<=\p{L}[\p{L}'’]{2})\s+(\d{1,3})\s+(?!${NOT_COUNTED})(?=\p{L}{3})`, "giu");
+const counted = (text: string) => (/^\s*\d{1,3}\s+\p{L}{3}[^,;\n]*\p{L}\W*$/u.test(text) && !/^\s*\d+\s+(?:cs|cases?)\b/i.test(text) ? text.replace(COUNT_NEXT, ", $1 cs ") : text).replace(COUNT_FIRST, "$1$2 cs ").replace(COUNT_LAST, (_, many: string, next?: string) => ` ${many} cs${next ? "," : ""}`);
+
 /** What they typed with the short forms spelled out and each "no" where we can read it. Only for looking: the message keeps their words. */
 const asSaid = (text: string) =>
+  counted(
   tookBack(text)
     .replace(/(?<![\p{L}\p{N}'’.-])(?:u|ya)(?![\p{L}\p{N}'’.-])/gu, "you")
     .replace(/(?<![\p{L}\p{N}'’.-])ur(?![\p{L}\p{N}'’.-])/gu, "your")
@@ -641,6 +649,8 @@ const asSaid = (text: string) =>
     .replace(YOU_DELIVER, "need $1, do you deliver $2")
     .replace(/\bwould you mind (?:sending|bringing|dropping off|delivering)(?: (?:me|us|over))*(?= [\p{L}\d])/giu, "need")
     .replace(YOU_SEND, "need ")
+    // The cones on Home are the Drumsticks. A waffle cone or a paper cone isn't.
+    .replace(/((?:^|[,;&+\n]|(?<!\p{L})and|(?<!\p{L})need|\d\s*(?:cs|cases?|boxes|bx)?(?: of)?)\s*)cones?(?=\s*(?:$|[,;.!?&+\n]|x?\s?\d|and(?!\p{L})))/giu, "$1ice cream cones")
     .replace(/(?<!\p{L})['’]?(?:x?cept|exept|excpt)(?!\p{L})/giu, "except")
     // "Lasagna qty: 12", "pizza ea 5": how many, after the thing.
     .replace(/(?<=\p{L}[\p{L}'’]*)[\s,:-]+(?:qty|qnty|quantity|ea|each)\.?[\s:]*(\d+)(?![\d.]*\s?(?:oz|g|kg|lb|lbs|ml|l)\b)/giu, " $1")
@@ -654,7 +664,8 @@ const asSaid = (text: string) =>
     .replace(BRACKETED, " is excluded")
     .replace(SEND, "$1need ")
     .replace(/\bmini[- ]?bars?(?!\p{L})/giu, "rooms")
-    .replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please");
+    .replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please"),
+  );
 /** "Thanks! - Ben" at the end is who's writing. A name of ours there is still about the thing. */
 const SIGNED = /(?<=(?:^|[^\p{L}])(?:thanks?|thank you|thx|tnx|ty|salamat|regards|cheers)[\s.!,]*)[-–—~]?\s*(\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?)[\s.!]*$/u;
 const withoutName = (products: readonly Product[], text: string) => {
@@ -678,7 +689,9 @@ export function find(products: readonly Product[], query: string): Found {
   const read = tidy(plainer?.whole ? { ...plainer, refused: true } : reading(products, said));
   // "Open today" is a question about today.
   const service = read.service ?? (typed.startsWith(text) || read.items.length + read.like.length > 0 ? undefined : serviceIn(text));
-  const found = service ? { ...read, service } : read;
+  const found = service ? { ...read, service } : { ...read };
+  // "Honey x2": named in their words, not with the "cs" we put there to look.
+  found.missing = found.missing.map((name) => (text.includes(name) ? name : name.replace(/(?:^|\s+)\d{1,3} cs(?=\s|$)/g, "").trim() || name));
   if (said === synonym(typed)) return { ...found, text };
   // A diet or an allergy is read in their own spelling too.
   if (!found.untold && found.items.length + found.like.length > 0 && dietRequest(typed, printedFoods(products)) && !dietRequest(said, printedFoods(products))) return { ...EMPTY, text, untold: true, refused: true };

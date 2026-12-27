@@ -794,7 +794,7 @@ const PRE_CHECK = [
 ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben","AB!",""],["We don't have a wholesale account yet, need 5 cs A.","A",""],["u got A","A=",""],["do yall have A","A=",""],["can u send A","A=",""],["ur A price","A",""],["r A in stock","A",""],
 ["A or B but no B","A?","B"],["A and B, scratch B","A?","B"],["A and B, scratch the B","A?","B"],["A and B, drop the B","A?","B"],["A 2 cs, B 1 cs, cancel A","B","A"],["no thanks on A, B please","B","A"],["not a fan of A. B 5 cases","B","A"],["we're loaded with A so just the B","B?","A"],["A and B, just the second one","B?","A"],["A and B, just the first one","A?","B"],["not on the A, B please","B","A"],["cans, do not include A or B","C?","AB"],
 ["Mosa's - 4 cs A, 2 cs B","AB",""],["P.O. 4471 - 12 bx A, 6 bx B","AB",""],["Tumon Bay Mall - 12 A, 6 B","AB",""],["can you drop 5 cases A tomorrow","A",""],["no A left, send 4","A",""],["no A on the shelf, need 3 cases","A",""],
-["A qty 12","A",""],["A qty: 12","A",""],["A quantity 4","A",""],["A ea 5","A",""],["A x5","A",""],["A 10 B 6","AB",""],["PO#4471 A 10","A",""],["A qty 5, B qty 6","AB",""],["A w/o B","A?","B"],["5 cs A (NOT B)","A?","B"],["2 cs A, no B, and 2 cs C","AC?","B"],["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?","A!",""],["A or lightbulbs","A",""],["A or paper plates","A",""],["would you mind sending A","A=",""]];
+["A qty 12","A=",""],["A qty: 12","A=",""],["A quantity 4","A=",""],["A ea 5","A=",""],["A x5","A=",""],["A 10 B 6","AB",""],["A x2 B x3","AB=",""],["A qty 2 B qty 3","AB=",""],["A 2 B 3 C 1","ABC=",""],["2 A 3 B","AB=",""],["2 A","A=",""],["5 A, 3 B and 1 C","ABC=",""],["PO#4471 A 10","A",""],["A qty 5, B qty 6","AB",""],["A w/o B","A?","B"],["5 cs A (NOT B)","A?","B"],["2 cs A, no B, and 2 cs C","AC?","B"],["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?","A!",""],["A or lightbulbs","A",""],["A or paper plates","A",""],["would you mind sending A","A=",""]];
 test("the lead's search check: a no after the name, one item in an order, and ordinary orders", () => {
   let seed = 11;
   const pick = () => PRE_NAMES[Math.floor(((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * PRE_NAMES.length)];
@@ -825,8 +825,16 @@ test("the lead's search check: a no after the name, one item in an order, and or
   }
   assert.deepEqual(wrong, []);
 });
+test("every name on Home’s tables finds what it stands for, alone, with a count and beside something else", () => {
+  const source = fs.readFileSync(new URL("./hours.ts", import.meta.url), "utf8");
+  const names = [...source.matchAll(/id: "([^"]+)", label: "([^"]+)"/g)].map(([, id, label]) => [id, label]);
+  assert.ok(names.length >= 18, String(names.length));
+  const missed = [];
+  for (const [id, label] of [...names, ["drumstick-variety-pack", "cones"]]) for (const typed of [label, label.toLowerCase(), `2 cs ${label}`, `Fabuloso, ${label}`]) if (!shownFor(typed).some((p) => p.id === id)) missed.push(typed);
+  assert.deepEqual(missed, []);
+});
 test("what they named beside ours is asked about, never lost", () => {
-  for (const [typed, other] of [["ketchup or lightbulbs", "lightbulbs"], ["ketchup and knives", "knives"], ["ketchup or umbrellas", "umbrellas"], ["Doritos or printer ink", "printer ink"]]) {
+  for (const [typed, other] of [["ketchup or lightbulbs", "lightbulbs"], ["ketchup and knives", "knives"], ["ketchup or umbrellas", "umbrellas"], ["Doritos or printer ink", "printer ink"], ["honey x2 Doritos x3", "honey"], ["2 honey 3 Doritos", "honey"]]) {
     const { unsure, missing } = find(products, typed);
     assert.deepEqual([unsure, missing], [false, [other]], typed);
   }
