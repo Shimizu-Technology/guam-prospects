@@ -888,6 +888,8 @@ const otherScript = (text: string) => /[^\p{Script=Latin}\p{Script=Common}\p{Scr
  * ruled out. `as` is the reading they picked when we asked which they meant. Their own words are still what gets sent.
  */
 export function lookUp(text: string, as?: string): Found {
+  // "Supplies for our new restaurant" names nothing, and the list is what they're after.
+  if (as === undefined && SUPPLIES.test(text.trim()) && !read(text).some((t) => t.t === "word" && t.w !== "for" && !FILLER.has(t.w) && NAME_WORDS.has(t.w))) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, ask: inTheirWords(text.trim(), HAVE) };
   if (as === undefined && STARTS.test(text.trim())) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, start: true, ask: inTheirWords(text.trim(), HAVE) };
   const found = readOf(text, as);
   if (as !== undefined || found.question || (!found.doubt && !found.why)) return found;
@@ -898,6 +900,8 @@ export function lookUp(text: string, as?: string): Found {
 
 /** "I want to order", "how do I place an order": they haven't said what yet. */
 const STARTS = /^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,.!]*)?(?:(?:(?:can|could|may) (?:i|we) (?:please )?|(?:i|we)(?:['’]?d| would)? ?(?:['’]?re |['’]?m |are |am )?(?:like|want|need|wanna|ready|looking|trying|here)(?: to)? ?|how (?:do|can) (?:i|we) |id like to |wanna )?(?:(?:place|make|start|put in|submit|do) )?(?:an? |my |our |new |another |some |the |first |drinks? )*order(?:ing)?(?: (?:some )?(?:drinks?|stuff|something|online|here|from (?:you|u|yall)))?)(?: (?:please|pls|now|today|again|thanks))*[ .!?]*$/i;
+
+const SUPPLIES = /^(?:(?:hi|hello|hey|hafa adai)[ ,.!]*)?(?:(?:i|we)(?:['’]?re|['’]?m| are| am)? )?(?:(?:need|want|get|looking for|look for|shopping for) )?(?:some |a few |new )?(?:supplies|supply|stuff|things|products?|items|inventory|stock|vendors?|suppliers?) (?:for|to (?:stock|open|run|sell)) (?!no\b|not\b)[a-z' ’]+[.!?]*$/i;
 
 /** Names a drink goes by, or a sort of drink said the way a name is. */
 const CALLS = (text: string) => {
@@ -1582,6 +1586,8 @@ function separate(kept: Token[], together: Answer, out: Outs): Answer[] {
   return some.flatMap((p, i) => {
     if (told(p, i)) return [];
     if (packOnly(p)) {
+      // "A&W cans, 2 each" is still cans.
+      if (i > 0 && p.every((t) => t.t === "qty" || t.t === "number") && some[i - 1]!.some((t) => t.t === "size" || (t.t === "word" && PACK.has(said(t))))) return [];
       const from = some.slice(0, i).map(named).filter((n) => n.length > 0).at(-1);
       if (from) return answer([...from, ...p], out);
       // "10 cases cans, 1 CO2": no CO2 comes in cans, so the cans are any cans.

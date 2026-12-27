@@ -38,14 +38,14 @@ const JANUARY = `${LOCAL}, ${SEAL}, january 2026, jan 2026, january listing, jan
 const SPORT = "sports drink, sport drink, electrolyte, electrolyte drink, isotonic";
 const COKE = "coke, coca cola, coca, coka cola, coco cola, coke cola, coke classic, rc cola, rc, vanilla coke";
 const CITRUS = "sprite, sprit, spirte, sprtie, starry, sierra mist, mist twst, squirt, fresca";
-const ORANGE = "fanta, phanta, fanata, sunkist, mirinda, slice";
+const ORANGE = "fanta orange, orange fanta, sunkist orange, orange sunkist, orange slice, mirinda orange, orange mirinda, fanta, phanta, fanata, sunkist, mirinda, slice";
 const FRUITY = "grape crush, pineapple crush, peach crush, grape fanta, grape soda, pineapple soda, peach soda, grape, pineapple, peach";
 const SPORTY = "powerade, poweraid, power ade, bodyarmor, body armor, propel, pedialyte, electrolit";
 const WATERS = "dasani, desani, aquafina, aqua fina, evian, fiji, fiji water, arrowhead, smartwater, smart water, vitamin water, vitaminwater, crystal geyser";
 const TEAS = "nestea, snapple, arizona, pure leaf, gold peak, fuze, ito en";
 const JUICY = "hic, kool aid, fruit juice, juice";
 /** Drinks other companies sell. When that's all they typed, we can say it isn't on this list. */
-export const OTHERS = [COKE, CITRUS, ORANGE, SPORTY, WATERS, TEAS, "hawaiian sun, aloha maid, kool aid, minute maid, country time, barqs, barq, mr pibb, pibb, mello yello, mellow yellow, red bull, monster energy, diet coke, coke zero, diet sprite, sprite zero, powerade zero"].join(", ");
+export const OTHERS = ["strawberry fanta, fanta strawberry, grape fanta, fanta grape, pineapple fanta, fanta pineapple, strawberry sunkist, sunkist strawberry, sunkist grape, grape sunkist", COKE, CITRUS, ORANGE, SPORTY, WATERS, TEAS, "hawaiian sun, aloha maid, kool aid, minute maid, country time, barqs, barq, mr pibb, pibb, mello yello, mellow yellow, red bull, monster energy, diet coke, coke zero, diet sprite, sprite zero, powerade zero"].join(", ");
 const BOXED = "syrup, bib, fountain, fountain drink, soda fountain, postmix, postmix syrup";
 const POST = "concentrate";
 
