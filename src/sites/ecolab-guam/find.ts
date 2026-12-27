@@ -463,7 +463,11 @@ const isListed = (said: string) => parts(said).map(readPart).some((r) => r.group
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
 function doubts(asked: string, repair: boolean): string[] {
   // One combined order is still an order.
-  const wish = asked.replace(/\bstrictly\b/gi, "only").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
+  // "This is Ana.", "attn Maria" and "S&W" are names, by how they're written.
+  const unnamed = asked
+    .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
+    .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
+  const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
   const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;

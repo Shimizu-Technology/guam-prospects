@@ -123,7 +123,7 @@ const IN_PIECES = [...PACK_CODES.values()].map((code) => [new RegExp(`${AT_LEAST
 /** For matching only: "witout" and "-bleach" say no, and "6117-781" is one code. A list with a dash on each line says no to nothing. */
 export function tidy(query: string): string {
   const listed = (query.match(/^\s*[-•*]\s*(?=\S)/gm) ?? []).length > 1 ? query.replace(/^(\s*)[-•*]\s*(?=\S)/gm, "$1") : query;
-  return IN_PIECES.reduce((t, [pieces, code]) => t.replace(pieces, code), spellNo(listed).replace(/(^|[^\w])['’]?cept\b/gi, "$1except").replace(/(?<=\S[^\S\n]+)[-\u2212](?=[a-z]{3})/gi, "no "));
+  return IN_PIECES.reduce((t, [pieces, code]) => t.replace(pieces, code), spellNo(listed).replace(/(^|[^\w])['’]?cept\b/gi, "$1except").replace(/\bc\/s\b/gi, "cs").replace(/\bif (?:you|u|yall) (?:have|got|carry|stock) (?:it|them|that|those|any)\b[\s,.;]+if not,?\s+/gi, ", or ").replace(/(?<=\S[^\S\n]+)[-\u2212](?=[a-z]{3})/gi, "no "));
 }
 
 interface RuledOut {
