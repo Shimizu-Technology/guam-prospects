@@ -15,6 +15,7 @@ import { Footer, Header } from "./parts";
 import { KeepDraft } from "./KeepDraft";
 import { isTyped, opensWith } from "./ourWords";
 import { SheetCut } from "./SheetCut";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import "./theme.css";
 
 const TITLES: Record<string, string | undefined> = {
@@ -49,7 +50,11 @@ function NoRoom() {
   );
 }
 
+/** The yellow dock door, part way up. */
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#22333b" d="M0 0h32v32H0z"/><path fill="#ffd040" d="M4 4h24v6H4zM4 12h24v6H4z"/><path fill="#e3ae32" d="M4 18h24v2H4z"/><path fill="#fffdf8" d="M4 28h24v4H4z"/></svg>';
+
 export default function PdcWholesale() {
+  useSiteIcon(ICON);
   const page = useLocation().pathname.slice(BASE.length).replace(/^\/|\/$/g, "");
   const [asking, setAsking] = useState<(Ask & { on: string }) | null>(null);
   const ask = useCallback((next: Ask) => setAsking({ ...next, on: page }), [page]);
