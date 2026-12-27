@@ -40,7 +40,7 @@ const LEAD_IN = /\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|
 /** A letter nobody types stands in for each character of a phrase that stays whole. */
 const HELD = "\uE000";
 
-const HEADING = /^\s*(?:(?:[\p{L}'\u2019&-]+ ){0,5}?(?:platters?|trays?|boards?|lists?|orders?|items|menu|buffet|specials?|salad|soup|kit|bar|spread|party|banquet|fiesta)|(?:order|list|items|things|stuff|menu|platter|for|making|to make)(?: [\p{L}'\u2019&-]+){1,5})\s*:\s*(?=\S)/iu;
+const HEADING = /^\s*(?:(?:[\p{L}'\u2019&-]+ ){0,5}?(?:platters?|trays?|boards?|lists?|orders?|items|menu|buffet|specials?|salad|soup|kit|bar|spread|party|banquet|fiesta)|(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,]+)?(?:this is |it['\u2019]?s |all )?(?:order|list|items|things|stuff|menu|platter|for|making|to make)(?: [\p{L}'\u2019&-]+){1,5})\s*:\s*(?=\S)/iu;
 
 /**
  * "Fruit platter: melon, pineapple", "Produce list: romaine, onions", "for chili: beans, tomato sauce": the words before the colon say what it's for, not what to buy.
@@ -105,6 +105,14 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
     // "500 plates 500 forks 500 cups": only when every number in it counts a thing.
     const bare = amounts.length || weights.length ? [] : [...shape.slice(start, from).matchAll(BARE_AMOUNT)];
     if (bare.length > 1 && bare.length === (shape.slice(start, from).match(/\d+/g) ?? []).length && !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, start + bare[0]!.index).replace(LEAD_IN, ""))) for (const found of bare.slice(1)) cuts.push([start + found.index, start + found.index]);
+    // "kale 2 taro 3 ginger 1": it opens with a thing and closes with a number.
+    const trails = amounts.length || weights.length ? undefined : /^[^\d\uE000]*\p{L}{3}\s+\d{1,4}(?:\s+[^\d\uE000]*\p{L}{3}\s+\d{1,4})+(?=\s*[.!?]*\s*$)/u.exec(shape.slice(start, from));
+    if (trails && bare.length + 1 === trails[0].match(/\d+/g)!.length && !/(?<!\p{L})(?:for|until|till|from|about|around|table|room|rm|size|apt|unit|bldg|suite|route|number|than|over|under|only|last|next|dec|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|the|and|with|part|item)\s+\d/iu.test(trails[0])) for (const found of [...trails[0].matchAll(/\d+/g)].slice(0, -1)) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
+    // "honeydew x2 taro x3", "taro qty 2 pita qty 3": the same, and the sign says which way it goes.
+    if (/^[^\d\uE000]*\p{L}{3}/u.test(shape.slice(start, from))) {
+      const signed = [...shape.slice(start, from).matchAll(/(?<=\p{L}{3}\s)(?:x\s?|qty\.?:?\s?|quantity:?\s)\d{1,4}(?![\p{L}\p{N}/.-]|\s?(?:x\s?\d|lbs?|oz|ct|kg|gal|ml|in)(?!\p{L}))/giu)];
+      for (const found of signed) if (/^\s+(?!no\b|not\b|without\b|for\b|please\b|by\b|each\b|total\b|only\b|if\b|on\b|to\b|in\b|at\b|with\b|cases?\b)\p{L}{3}.*?(?:x\s?|qty\.?:?\s?|quantity:?\s)\d/iu.test(shape.slice(start + found.index + found[0].length, from))) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
+    }
     // "butter 5 lb cheese 10 lb": each weight ends its item. "ribeye 12 oz steak 10 lb" is one.
     const after = amounts.length || weightLeads ? [] : [...shape.slice(start, from).matchAll(TRAILING_WEIGHT)];
     if (after.length > 1 && /^\s*$/.test(shape.slice(start + after.at(-1)!.index + after.at(-1)![0].length, from))) for (const found of after.slice(0, -1)) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
