@@ -1540,3 +1540,17 @@ no 10", 14 cut or Plain bagel |  |  | can’t tell
 no 10", 14 cut or almond |  |  | can’t tell
 10", 14 cut | *cakes |  |
 cheesecake 10", 14 cut | *cheesecakes |  |
+no smaller than 14 lb croissants |  |  | can’t tell
+no smaller than 4 oz muffins | *muffins | *batters |
+looking to switch suppliers for croissants | *croissants | *croissant doughs |
+looking to switch vendors for bread | *breads |  |
+no need for a quote on croissants, just milk |  |  | can’t tell
+no quote needed on croissants |  |  | can’t tell
+no quote needed, 3 cases bagels | *bagels |  |
+bagels, dont need price | *bagels |  |
+Please quote for bagels, don't need delivery | *bagels |  |
+bagels, no need to send a quote | *bagels |  |
+no need to send a quote for croissants |  |  | can’t tell
+croissants, no price needed for now | *croissants | *croissant doughs |
+no quote for friday, 3 cs bagels | *bagels |  |
+switch vendors with bread and buns | *buns |  |

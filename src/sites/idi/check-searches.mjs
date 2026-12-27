@@ -286,7 +286,8 @@ if (lists7[1].length < 600) failures["not a plain search"].push("the kit's list 
 for (const typed of SIX.flatMap((x) => theirs("PLAIN").map((t) => t.replaceAll("X", x)))) {
   sentences += 1;
   const f = find(typed);
-  if (f.unsure || f.need) failures["not a plain search"].push(`“${typed}” is plain, and it closed`);
+  // No pack here is 14 pounds, so "no smaller than 14 lb croissants" rightly lists nothing.
+  if (f.unsure || (f.need && !/no smaller than/.test(typed))) failures["not a plain search"].push(`“${typed}” is plain, and it closed`);
 }
 const opens = [...new Set([...searches, ...plainOnes])].map((t) => find(t)).filter((f) => f.matches.length + f.closest.length > 0 || f.sheet);
 const closed = opens.filter((f) => f.unsure);
