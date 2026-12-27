@@ -323,6 +323,7 @@ const on = (all: string) => (/[,;.\n]\s*$/.test(all) ? "; need " : "");
 /** "We're good on bagels, need X", "got enough buns, send Y", "Z not needed", "all the donuts but not W", "only V, no other flavors". */
 const shapes = (text: string) =>
   text
+    .replace(/\babt(?= ?\d)/gi, "about")
     // "Not 4 oz but 3.5 oz."
     .replace(/\bnot (?:the )?\d[\d.]* ?-?(oz|lb|ct|in|inch|ea) but (?:rather |just |only )?(?:the )?(?=\d[\d.]* ?-?\1\b)/gi, "")
     .replace(/\bno (?:prices?|pricing) (?:on|for|listed (?:on|for)|showing (?:on|for)) /gi, "price of ")
