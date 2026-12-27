@@ -2192,10 +2192,10 @@ const CUT_OUT: [said: RegExp, printed: RegExp][] = [
   [/^(?:lite|light)$/, /\bLITE\b|\bLIGHT\b|(?:LESS|LOW|REDUCED) SODIUM/], [/^regular$/, /\bREG(?:ULAR)?\b/],
 ];
 /** "PORK HOCK REGULAR -CANADA" is a printed name, and "-kikkoman" is a no. */
-let dashed: { of: Line[]; words: Set<string> } | null = null;
+let inDashes: { of: Line[]; words: Set<string> } | null = null;
 function withDash(pages: Book): Set<string> {
-  if (dashed?.of !== pages.every) dashed = { of: pages.every, words: new Set(pages.every.flatMap((l) => [...l.description.toLowerCase().matchAll(/ -([a-z][a-z0-9]*)/g)].map(([, word = ""]) => word))) };
-  return dashed.words;
+  if (inDashes?.of !== pages.every) inDashes = { of: pages.every, words: new Set(pages.every.flatMap((l) => [...l.description.toLowerCase().matchAll(/ -([a-z][a-z0-9]*)/g)].map(([, word = ""]) => word))) };
+  return inDashes.words;
 }
 function namesIt(typed: string, pages: Book): { is: Is } | "allergy" | null {
   const phrase = typed.trim().replace(/^(?:(?:the|any|a|an) )+/, "").replace(/(?: (?:brands?|kinds?|types?|ones?|stuff|please|pls))+$/, "");
