@@ -47,10 +47,10 @@ function Rows({ items, short = false, typed = "", closest = false, canSize = fal
 
 const isBigCan = (it: Item) => /10 lb\. size can/.test(it.pack ?? "");
 
-/** Said once for a whole set of rows, not on every line. */
+/** Said once: under the search box for the whole list, or under the rows a search found. */
 function NoSize({ items }: { items: Item[] }) {
   if (items.every((it) => it.pack)) return null;
-  return <p className="no-size">{items.some((it) => it.pack) ? "Where no size shows, ask for the pack size." : items.length === 1 ? "Ask for the pack size." : "Ask for the pack sizes."}</p>;
+  return <p className="no-size">{items.length === 1 ? "Ask for the pack size." : "Where no size shows, ask. Some records were unclear."}</p>;
 }
 
 function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
@@ -66,7 +66,6 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
   };
   return (
     <div ref={box} className={all.length > 10 ? undefined : "is-few"}>
-      <NoSize items={all} />
       <Rows items={all} short={short} />
       {short && (
         <button type="button" className="text-link show-all" onClick={show}>
@@ -92,7 +91,7 @@ function published(typed: string): ReactNode {
 }
 
 const NOTHING = "Not on this list. Ask Pacific Produce.";
-const REQUEST = "Ask about your request.";
+const REQUEST = "Send it as you typed it.";
 const CAN_SIZE = "The records say “10 lb. size can.” Ask Pacific Produce to confirm the can size.";
 /** What the company publishes about each line of food, for a search that names a place. */
 const FROM = {
@@ -112,14 +111,20 @@ const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).j
 const them = (names: string[]) => (names.length > 1 || /(?:[^siu]|ie|oe)s$/i.test(names[0]?.trim() ?? "") ? "them" : "it");
 const notListed = (names: string[]) => `Not on this list: ${names.join(", ")}. Ask Pacific Produce about ${them(names)}.`;
 
+/** "Vegetable oil, 5 gallon" says its size. "Fruit snacks, assorted" needs it added. */
+const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.name) ? ` (${it.pack.replace(/\.$/, "")})` : ""}`;
+
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
-function alsoAsked({ unlisted = [], asked = [], held = [], placed = [], canSize, seafood }: Heard<Item>): string[] {
+function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], bySize = [], placed = [], canSize, seafood }: Heard<Item>): string[] {
   return [
     canSize && CAN_SIZE,
     unlisted.length > 0 && notListed(unlisted),
     placed.length > 0 && `This list doesn’t show where a food comes from, so ask about ${inWords(placed)}.`,
     // Never which food they said no to. That stays in their question.
     asked.length > 0 && `You also asked for ${inWords(asked)}. We can’t tell from here if what you said no to is in ${them(asked)}.`,
+    lost.length > 0 && `You also asked for ${inWords(lost)}. Ask Pacific Produce about ${them(lost)}.`,
+    // The one thing they turned down that the page does name: which size it took "the big one" to be.
+    bySize.length > 0 && `Left out: ${inWords(bySize.map((it) => sized(it)))}.`,
     held.length > 0 && `Left off, because what you said no to may be in ${held.length > 1 ? "them" : "it"}: ${inWords(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase()))}.`,
     seafood && SEAFOOD_LINE,
   ].filter((line): line is string => Boolean(line));
@@ -242,6 +247,7 @@ export default function List() {
     if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView();
   };
 
+  const finder = useRef<HTMLDivElement>(null);
   /** Clears the words first, then the group. */
   const box = useRef<HTMLTextAreaElement>(null);
   const clear = () => {
@@ -257,11 +263,15 @@ export default function List() {
   // A search from further down the page starts at its first result.
   useEffect(() => {
     const results = document.getElementById("results");
-    if (searching && results && results.getBoundingClientRect().top < 0) results.scrollIntoView();
-  }, [searching, typed]);
+    if (!searching || !results) return;
+    // With a phone's keyboard up there's half a screen, so the box goes to the top and what it found comes right under it.
+    const typing = document.activeElement === box.current && window.matchMedia("(max-width: 759px)").matches;
+    const top = results.getBoundingClientRect().top;
+    if (typing && top > finder.current!.offsetHeight + 1) window.scrollBy({ top: top - finder.current!.offsetHeight, behavior: "instant" });
+    else if (top < 0) results.scrollIntoView();
+  }, [searching, typed, heard]);
 
   // The strip stays on screen, and everything that stops under it needs its real height.
-  const finder = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const strip = finder.current!;
     const page = strip.closest<HTMLElement>("[data-site]")!;
@@ -349,6 +359,7 @@ export default function List() {
       </div>
 
       <div className="counter list-tray">
+        {!searching && <NoSize items={picked ? ITEMS.filter((it) => it.group === picked.id) : ITEMS} />}
         <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority turns="strip">
           {GROUPS.map((g) => (
             <button

@@ -81,6 +81,10 @@ export interface Refused {
   label?: boolean;
   /** Rows already picked out: "peppers, but not the red ones". */
   rows?: string[];
+  /** Picked out by their size: "oil, not the big one". */
+  bySize?: boolean;
+  /** What stands between the "no" before it, or the last full stop, and this one: the foods "no red" is about. */
+  beside?: string;
 }
 
 const THE = "(?:(?:from|the|our|my|any|all|your|that|those) )*";
@@ -171,7 +175,9 @@ export function withoutNoes(text: string, leave: Leave): { wanted: string; refus
     wanted += rest.slice(0, no.index);
     if (!words.trim() || leave(words, `${no[0]}${words}`)) wanted += `${no[0]}${words}`;
     else {
-      refused.push(...each(words, true).map((one) => ({ ...one, ordered, within: /without|w\/o|with no|nothing with|sans/i.test(no[0]), except: /except|exclu|excl|\bnot\b/i.test(no[0]), apart: /[.\n;]\s*$/.test(wanted + (/^\s*/.exec(no[0])?.[0] ?? "")) && /^\s*(?:$|[.\n;!])/.test(tail.slice(stop)) })));
+      // "Cabbage, no red. Peppers, no green": each one is about the food beside it.
+      const beside = wanted.split(/[\n.;]/).filter((bit) => /\p{L}{3}/u.test(bit)).at(-1);
+      refused.push(...each(words, true).map((one) => ({ ...one, beside, ordered, within: /without|w\/o|with no|nothing with|sans/i.test(no[0]), except: /except|exclu|excl|\bnot\b/i.test(no[0]), apart: /[.\n;]\s*$/.test(wanted + (/^\s*/.exec(no[0])?.[0] ?? "")) && /^\s*(?:$|[.\n;!])/.test(tail.slice(stop)) })));
       wanted += "\n";
     }
     rest = tail.slice(stop);

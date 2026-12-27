@@ -600,6 +600,114 @@ for (const name of SPELLINGS) {
 }
 for (const [text, id] of Object.entries({ spamm: "luncheon-meat", Spam: "luncheon-meat", "S&W pork and beans": "pork-and-beans", "S & W tomatoes": "whole-peeled-tomatoes", "B&M pork and beans": "pork-and-beans", "2 cs spamm, 1 cs bacon": "luncheon-meat", "a case of crisco and some bacon": "shortening" })) check(hear(text).brand && ids(rows(hear(text))).some((x) => x.startsWith(id)), `"${text}" shows ${ids(rows(hear(text))).join(" ")}${hear(text).brand ? "" : ", no brand note"}`);
 
+/* 28. "Not the big one", "not the red ones", "but not frozen ones", at the end and in the middle, for every food with two rows or more. */
+const COUNTABLE = { "vegetable oil": ["vegetable-oil-5-gallon", "vegetable-oil-1-gallon"], oil: ["vegetable-oil-5-gallon", "vegetable-oil-1-gallon"], "fruit snack": ["fruit-snacks-assorted", "fruit-snacks-individual-packs"] };
+const TWO_ROWS = [...new Set(items.flatMap((it) => [...it.names, plainName(it)]))].filter((name) => {
+  const found = hear(name);
+  return found.kind === "foods" && !found.whole && found.matches.length > 1;
+});
+COUNTABLE["cooking oil"] = COUNTABLE.oil;
+const plural = (name) => (/(?:s|corn|cabbage|lettuce|broccoli|turkey|chicken|beef|fish|pasta|pork|sausage|ham|juice|syrup|sauce|base|sugar|oil|rice|meat|goods)$/.test(name) ? name : `${name}s`);
+const TAILS = [["bacon", "bacon-pre-cooked"], ["bananas", "bananas"]];
+check(TWO_ROWS.length > 25, `only ${TWO_ROWS.length} foods have two rows`);
+for (const food of TWO_ROWS) {
+  const all = rows(hear(food));
+  const [after, afterId] = TAILS.find(([, id]) => !all.some((it) => it.id === id)) ?? [];
+  if (!after) continue;
+  const said = (no) => [`${plural(food)}, ${no}`, `2 cs ${plural(food)}, ${no}, and 3 cs ${after}`, `${plural(food)} but ${no}. 3 cs ${after}`];
+  for (const [i, no] of ["not the big one", "not the small one"].entries()) {
+    for (const text of said(no)) {
+      const got = hear(text);
+      const pair = COUNTABLE[food];
+      check(pair ? !drawn(got).some((it) => it.id === pair[i]) && ids(rows(got)).includes(pair[1 - i]) && got.bySize?.[0]?.id === pair[i] : drawn(got).length === 0, `"${text}" shows ${ids(drawn(got)).join(" ") || "nothing"}`);
+    }
+  }
+  for (const text of said("not frozen ones")) {
+    const got = hear(text);
+    check(!drawn(got).some((it) => it.state === "frozen"), `"${text}" shows frozen ${ids(drawn(got).filter((it) => it.state === "frozen")).join(" ")}`);
+    if (text.includes(after)) check(ids(rows(got)).includes(afterId), `"${text}" loses ${after}`);
+  }
+  // Every word that tells one of its rows from another.
+  const kinds = new Set(all.flatMap((it) => it.name.toLowerCase().replace(/\(.*\)/, "").split(/[^a-zé]+/)).filter((w) => /^(?:red|green|yellow|orange|iceberg|romaine|brown|powdered|frozen|sliced|ground|chicken|beef|shrimp|whole|mini|assorted|individual|pork|portuguese)$/.test(w)));
+  for (const kind of kinds) {
+    const has = (it) => it.name.toLowerCase().includes(kind);
+    if (food.includes(kind) || all.every(has)) continue;
+    for (const text of said(`not the ${kind} ones`)) {
+      const got = hear(text);
+      check(!drawn(got).some((it) => has(it) && all.includes(it) && it.id !== afterId), `"${text}" shows ${ids(drawn(got).filter(has)).join(" ")}`);
+      if (text.includes(after) && got.kind === "foods") check(ids(rows(got)).includes(afterId), `"${text}" loses ${after}`);
+    }
+  }
+}
+
+/* 29. A dish says what they're making. It adds no row, never joins the next word, and what comes after "not" stays off. */
+const DISHES = [["chili", "canned chili", /chili/i], ["soup", "canned soup", /soup/i], ["burgers", "the patties", /patt/i], ["salad", "iceberg", /iceberg/i], ["beef stew", "stew meat", /stew/i], ["spaghetti", "rigatoni", /rigatoni/i], ["tacos", "beef", /beef/i], ["chicken salad", "chicken wings", /wings/i], ["fried rice", "brown rice", /rice/i], ["fruit salad", "fruit cocktail", /cocktail/i]];
+for (const [dish, no, off] of DISHES) {
+  for (const list of ["celery, tomatoes", "carrots, cabbage", "bananas, green peppers"]) {
+    const plain = ids(rows(hear(list))).filter((id) => !off.test(id.replaceAll("-", " "))).sort().join();
+    for (const text of [`for ${dish}: ${list}. not ${no}`, `making ${dish}: ${list}. no ${no}`, `${dish}: ${list}. Not ${no} though.`, `for ${dish}\n${list}\nno ${no}`, `we're making ${dish}, need ${list}, not ${no}`]) {
+      const got = hear(text);
+      check(ids(rows(got)).sort().join() === plain, `${JSON.stringify(text)} shows ${ids(rows(got)).join(" ")}, not ${plain}`);
+    }
+  }
+}
+
+/* 30. A greeting or a "please", before or after, never changes what's left out. */
+{
+  const noes = [...read("./no.cases.txt").map((wording) => wording.replace("X", "bananas")), "2 cs celery, no carrots", "peppers, no red or green", "lettuce, no iceberg", "cup noodles, no shrimp", "2 cases of chicken wings, no drumsticks", "oil, not the big one", "tuna in water not oil", "no bacon, ham only", "carrots and broccoli, not frozen", "cabbage, no red. lettuce, no iceberg. peppers, no green."];
+  const seen = (heard) => `${heard.kind} ${ids(rows(heard)).sort().join()}`;
+  for (const no of noes) {
+    const plain = seen(hear(no));
+    for (const text of ["please", "thanks", "tnx", "hi"].flatMap((w) => [`${w} ${no}`, `${w}, ${no}`, `${no} ${w}`, `${no}, ${w}`])) check(seen(hear(text)) === plain, `"${text}" shows ${seen(hear(text))}, not ${plain}`);
+  }
+}
+
+/* 31. Nothing after a "no" is behind "Show what we matched" either. The button lists what `matches` and `near` hold while the page waits. */
+{
+  let waits = 0;
+  const back = [];
+  for (const wording of [...read("./no.cases.txt"), ...read("./unsure.cases.txt").map((line) => line.split(" = ")[0])].filter((line) => /\bX\b/.test(line))) {
+    for (const [own, name] of LISTED) {
+      for (const text of [wording.replace("X", name), `2 cs oranges. ${wording.replace("X", name)}`]) {
+        const got = hear(text);
+        if (got.unsure) waits += 1;
+        if (drawn(got).some((it) => it.name.toLowerCase().includes(own))) back.push(text);
+      }
+    }
+  }
+  check(back.length === 0, `${back.length} of ${waits} refusals come back: ${back.slice(0, 5).join(" | ")}`);
+}
+
+/* 32. Only a word that could be a food is ever said to be missing. Every greeting, thanks and joining word the kit knows, in English, CHamoru and Tagalog. */
+{
+  const kit = fs.readFileSync(new URL("../../../kit/plain.ts", import.meta.url), "utf8");
+  const lists = /const HELPERS =\n([\s\S]*?);\n/.exec(kit)[1].split("\n").map((line) => line.replace(/^\s*"|"\s*\+?\s*$/g, ""));
+  const line = (start) => lists.find((one) => one.startsWith(start)) ?? "";
+  const small = `${line("a an the")} ${line("i im id")} ${line("do does did")} ${line("and or plus").split(" at total")[0]} ${line("pa yung mag")} ${line("may ba kayo")} but though however maraming salamat po si yu'os ma'åse`.split(/\s+/).filter((w) => w.length > 1);
+  check(small.length > 250, `only ${small.length} small words read from the kit`);
+  const phrases = ["si yu'os ma'åse", "si yuus maase", "si yuos maase", "hafa adai", "håfa adai", "maraming salamat po", "salamat", "no problem", "no worries", "but", "thank you so much", "good morning", "magandang umaga po", "por favor", "gracias", "arigato"];
+  for (const word of [...new Set(small), ...phrases]) for (const text of [`2 cs carrots, ${word}`, `${word}, 2 cs carrots`, `2 cs carrots. ${word[0].toUpperCase()}${word.slice(1)}.`]) check(!hear(text).unlisted?.length, `${JSON.stringify(text)} says ${hear(text).unlisted} isn't on the list`);
+}
+
+/* 33. Every food in an order is shown, left out, or named: 2,000 made-up orders with a "no" in each. */
+{
+  const fresh = ["celery", "bananas", "tomatoes", "carrots", "cauliflower", "potatoes", "oranges", "bacon", "macaroni", "brown sugar", "raisins", "beef base"];
+  const other = ["bread", "eggs", "shrimp", "spinach", "ketchup"];
+  const noes = [["peppers, no red", "red bell", "green bell"], ["lettuce but not iceberg", "iceberg", "romaine"], ["cabbage, not the green one", "green cabbage", "red cabbage"], ["chicken wings, no drumsticks", "thighs", "wings"], ["cup noodles without shrimp", "shrimp", "cup noodles, beef"], ["oil, not the small one", "1 gallon", "5 gallon"], ["broccoli, not frozen", "florets", "broccoli"], ["tuna in water not oil", "vegetable oil", "tuna"]];
+  for (let n = 0; n < 2000; n += 1) {
+    const [a, b, c] = [fresh[n % 12], fresh[(n * 5 + 7 + Math.floor(n / 12)) % 12], other[n % 5]];
+    const [no, off, on] = noes[n % 8];
+    const bits = [`2 cs ${a}`, no, a === b ? "3 cs honeydew" : `${1 + (n % 9)} cases ${b}`, `1 case ${c}`];
+    const turn = bits.slice(n % 4).concat(bits.slice(0, n % 4));
+    const text = turn.join([". ", "\n", "; "][n % 3]);
+    const got = hear(text);
+    const names = rows(got).map((it) => it.name.toLowerCase()).join(" | ");
+    const told = [...(got.unlisted ?? []), ...(got.asked ?? []), ...(got.lost ?? [])].join(" ").toLowerCase();
+    const said = (word) => names.includes(word.replace(/(?<=o)es$|s$/, "")) || told.includes(word.replace(/(?<=o)es$|s$/, ""));
+    check([a, a === b ? "honeydew" : b, c].every(said) && names.includes(on) && !names.includes(off), `${JSON.stringify(text)} shows ${names} and names ${told || "nothing"}`);
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);

@@ -69,7 +69,7 @@
   {"id": "tomato-puree", "name": "Tomato purée", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["tomato puree", "puree"], "near": ["tomato"]},
   {"id": "whole-peeled-tomatoes", "name": "Whole peeled tomatoes", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["tomato", "peeled tomato", "whole tomato"]},
   {"id": "applesauce", "name": "Applesauce", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["applesauce"], "kinds": ["fruit"], "near": ["apple"]},
-  {"id": "fruit-cocktail", "name": "Fruit cocktail", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["fruit cocktail", "mixed fruit"], "kinds": ["fruit"], "near": ["salad"]},
+  {"id": "fruit-cocktail", "name": "Fruit cocktail", "group": "canned", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["fruit cocktail", "mixed fruit"], "kinds": ["fruit"]},
   {"id": "sliced-peaches", "name": "Sliced peaches", "group": "canned", "says": "Light syrup", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["peach"], "more": ["slice"], "kinds": ["fruit"]},
   {"id": "pear-halves", "name": "Pear halves", "group": "canned", "says": "Light syrup", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["pear", "pear half"], "kinds": ["fruit"]},
   {"id": "sliced-pineapple", "name": "Sliced pineapple", "group": "canned", "says": "Light syrup", "pack": "10 lb. size can, 6 per case", "state": "canned", "names": ["pineapple"], "more": ["slice"], "kinds": ["fruit"], "near": ["ring", "chunk", "tidbit", "crushed"]},

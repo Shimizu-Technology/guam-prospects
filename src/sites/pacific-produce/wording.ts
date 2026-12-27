@@ -32,6 +32,12 @@ const REWRITES: [RegExp, string][] = [
   // The list has four colors of bell pepper, so "mixed" is all of them.
   [new RegExp(`\\b${MANY}(?:[ -]?(?:colou?r(?:ed|s)?|pack|case))?,?(?: of)? (?=${PEPPERS})`, "gi"), ""],
   [new RegExp(`\\b(${PEPPERS})[\\s,(-]*(?:in )?${MANY}(?:[ -]?colou?r(?:ed|s)?)?\\b\\)?(?=\\s*(?:$|[,.;\\n]|please|pls|thanks|for|and))`, "gi"), "$1"],
+  // "Half fresh carrots, half frozen": two lines of the order.
+  [/[,;]?\s*(?:and )?\bhalf (?=(?:fresh|frozen|canned|red|green|yellow|orange|brown|powdered)\b)/gi, ", "],
+  [/\b(?:neither|none)(?: one| of (?:them|those|these|it))?,? (?:is |are |to be )?(?=(?:canned|frozen|fresh)\b)/gi, "not "],
+  // The reason after a no: "skip watermelon, too heavy".
+  [/(\b(?:no|not|without|skip|leave out|hold the|omit|cancel) [^\n.;,()]{3,40}),\s*(?:(?:it|they)(?:['’]?s|['’]?re| is| are) )?too (?!much|many)\p{L}{3,10}(?=\s*(?:$|[\n.;,)]))/giu, "$1"],
+  [/\bbaby[ -]back (?=ribs?\b)/gi, ""],
   // Slips that spell another word.
   [/\bsaus[es]\b(?!s)/gi, "sauce"],
   [/\baple(s?)\b/gi, "apple$1"],
@@ -43,6 +49,8 @@ const REWRITES: [RegExp, string][] = [
   // "Frozen vegetables, specifically peas": the ones they name are the ones they want.
   [/\b(?:(frozen|fresh|canned) )?(?:vegetables?|veggies|veg|fruits?|produce|meats?|snacks?|goods|foods?|items|pastas?)\b[,:]?\s*(?:specifically|especially|particularly|in particular|namely|mainly|mostly|like|such as|e\.?g\.?,?)[,:]?\s+(?=\p{L}{3})/giu, "$1 "],
   [/\bbut (?=(?:only|just)\b)/gi, ""],
+  // "Tuna in water, not oil" is about how it's packed.
+  [/(\b(?:packed )?in water\b)[,;]?\s*(?:and |but )?(?:not|no) (?:in |the )?oil\b/gi, "$1"],
   [/\bfrench[ -]cut (?=\p{L}{3})/giu, "cut "],
   [/\b(?:no|not|except|skip) (?:the )?(beef|chicken|shrimp)[ -]flavou?r(?:ed|s)? ((?:cups? (?:of )?)?noodles?|ramen)/gi, "$2 except $1"],
   [/(?<=\p{L}{3}),? though(?=\s*(?:$|[.,;!\n]))/giu, ""],
@@ -55,11 +63,20 @@ const REWRITES: [RegExp, string][] = [
 ];
 
 /** Thanks at the very end. "Celery, no thanks" is a no, so that one stays. */
-const BYE = /(?<!\b(?:no|nah|nope|not)[,.]?\s*)(?<=[\p{L}\d).]{2})[\s,.!;-]+(?:(?:many )?thanks|thank you|thx|ty|please|pls|plz|po|salamat|si yu['’]?us ma['’]?ase['’]?)(?: (?:so much|very much|again|a lot))?[\s.!]*$/iu;
+const BYE = /(?<!\b(?:no|nah|nope|not)[,.]?\s*)(?<=[\p{L}\d).]{2})[\s,.!;-]+(?:(?:many )?thanks|thank you|thx|tnx|thnx|tnks|tks|thanx|ty|please|pls|plz|hi|hello|hey|po|salamat|si yu['’]?[ou]s ma['’]?[aå]?se['’]?)(?: (?:so much|very much|again|a lot))?[\s.!]*$/iu;
+
+/** A greeting or a "please" ahead of everything else. It never changes what comes after it. */
+const FIRST = /^\W*(?:(?:hi+|hello|hey+|please|pls|plz|thanks|thank you|thx|tnx|thnx|tnks|tks|thanx|ty|salamat po|salamat|po(?=[ ,]+\p{L})|hafa adai|(?:good )?(?:morning|afternoon|evening)|kumusta|buenas)\b[\s,.!-]*)+(?=\p{L}{2}|\d)(?!(?:its|it['’]s|this|from|back|for|so|again|very|to|team|all|everyone|guys|there)\b)/iu;
+/** "No problem, 2 cs carrots": said to a person. */
+const EASY = /(^|[\n.;,!?]\s*)(?:no (?:big )?(?:problem|prob|worries|issue|rush|biggie|deal|sweat)s?|not (?:a|an) (?:problem|issue|big deal))(?=\s*(?:$|[.,;!\n]))/gi;
 
 /** What they meant, in words the list knows. */
-export const asMeant = (text: string) =>
-  FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), text.replace(BYE, "")));
+export const asMeant = (text: string, isFood: (words: string) => boolean) => {
+  const all = text.replace(BYE, "");
+  const own = all.replace(FIRST, "").replace(EASY, "$1").replace(/^[\s,.;!]+(?=\S)/, "");
+  const plain = isFood(own) ? own : all;
+  return FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), plain));
+};
 
 const NAY = "no|not|out|skip|remove|cancel|drop|exclude|excluding|except|minus|without|leave out|(?:do not|don['’]?t) (?:need|want|send|include)";
 const YEA = "yes|in|need|want|send|add|include|including|keep|ok|okay";
@@ -108,9 +125,12 @@ const TURNED_DOWN: RegExp[] = [
   new RegExp(`\\bscratch(?:ing)? ${WHAT} off(?: (?:the|my|our|this) (?:list|order))?`, "giu"),
 ];
 const MUST = new RegExp(`(?<=^|[\\n.;,!?] ?|\\bbut )${WHAT} (?:is|are) (?:an? )?(?:must|essential)(?:[- ]have)?\\b`, "giu");
+/** "Already have ketchup and mayo, need peanut butter": they don't need the first two. */
+const HAVE = /(?<=^|[\n.;,!?] ?|\bso )(?:(?:we|i)(?:['’]ve| have)? )?(?:already|still) (?:have |got |have got )?(?:plenty of |enough |lots of |some |the )?((?:(?!(?:but|so|need|want|send)\b)[\p{L}'’-]+(?:,? |, ?)?){1,8}?)(?:[,.;\n]\s*|\s+)(?:so |but |and |just |now |we |i |only |we['’]re |please )*(?=(?:need|want|send|get|give|looking|out of|\d)\b)/giu;
+
 /** "We're done with corned beef" reads like "skip corned beef". */
 export const plainNoes = (text: string, isFood: (words: string) => boolean) =>
-  TURNED_DOWN.reduce((left, said) => left.replace(said, (all: string, what: string) => (isFood(what) ? ` skip ${what.trim()}, ` : all)), text)
+  TURNED_DOWN.reduce((left, said) => left.replace(said, (all: string, what: string) => (isFood(what) ? ` skip ${what.trim()}, ` : all)), text.replace(HAVE, (all: string, what: string) => (isFood(what) ? `skip ${what.replace(/[\s,]+$/, "")}. ` : all)))
     .replace(/(\bskip [^\n.;,]{3,40}, ) *(?:til+|until) (?:next|later|further|we|i)\b[^\n.;,]*/gi, "$1")
     .replace(/(\bskip [^\n.;,]{3,40}, ) *(?:(?:this|for this) (?:week|time|order|month|round)|for now|today|right now)\b/gi, "$1")
     .replace(/(\bskip [^\n.;,]{3,40},)(?:\s*,)+/gi, "$1")
