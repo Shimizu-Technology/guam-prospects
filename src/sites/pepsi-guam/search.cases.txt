@@ -3736,3 +3736,13 @@ tropicana fruit punch 6 cases | = tropicana-punch
 ornage crush | = orange-crush-cans
 gatoraide lemon lime | = gatorade-lemon-lime
 7-up 12 oz | = 7up-cans
+no substitutions such as dr pepper, pepsi cans | ~ pepsi-cans
+pepsi is out of the question, send dew | ~ dew-cans dew-bib // baja-blast
+zilch pepsi | = 31 rows
+mug only. dew next month | = mug-bib
+we dont do pepsi here. need dew | ~ dew-cans dew-bib // baja-blast
+no more pepsi, send two cases | ~ pepsi-20oz pepsi-cans
+keep the pepsi coming | = pepsi-20oz pepsi-cans pepsi-bib
+sodas that arent dr pepper or mug | ~ 13 rows
+no crush, gatorade, or tropicana, just cool blue | nothing ? no
+no pepsi, just diet pepsi | ~ diet-pepsi-3gal diet-pepsi-5gal

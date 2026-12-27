@@ -131,6 +131,11 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  [/\bno (?:subs|substitutes|substitutions?|swaps|replacements) (?:such as|like|including|with) ([^,;.!?\n]+)[,;.]? ?/g, "no $1; "],
+  [/(^|[,;.!?\n] ?)(?:the )?([^,;.!?\n]{2,30}?) (?:is|are) out of the question\b/g, "$1no $2"],
+  [/\bzilch (?:on |for )?(?=(?:the )?[a-z\d])/g, "no "],
+  [/\b((?:we|i) )dont (?:do|sell|carry|serve) ([^,;.!?\n]{2,30}?) (?:here|at our (?:place|store|shop)|in our (?:place|store|shop)|anymore)(?= *(?:$|[,;.!?\n]))/g, "no $2"],
+  [/(\bonly) ?[.;,] ?[^,;.!?\n]{2,30} (?:next|another|some other) (?:month|week|time|order|day)(?= *(?:$|[.!]$))/g, "$1"],
   // The one name on the list with a comma in it.
   [/\bpepsi free, diet\b/g, "diet pepsi free"],
   // "The smallest order I can get" isn't about a can.
