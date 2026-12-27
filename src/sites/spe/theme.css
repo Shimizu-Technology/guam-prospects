@@ -532,7 +532,7 @@ html:has([data-site="spe"]) {
 /* Clear of "by sea." all the way in, so a little smaller and lower than the plane would suggest. */
 .spe-ship {
   left: calc(104 * var(--u) + var(--spare) * 0.6);
-  top: calc(301 * var(--u));
+  top: calc(301 * var(--u) + 2px);
   width: calc(280 * var(--u));
 }
 .spe-cloud-a {
