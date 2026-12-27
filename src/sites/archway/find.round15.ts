@@ -15,6 +15,8 @@ export const ROUND_15: [q: string, want: Want][] = [
   ["nix the torani, keep the lavazza", { n: 4, near: 0, left: "Torani", counted: true }], ["lose the sugar free vanilla, add regular vanilla", { n: 3, never: /^(?:sugar-free|puremade-zero)/, left: "sugar free vanilla" }], ["cancel the vanilla, keep the sugar free vanilla", { n: 2, never: /^(?!sugar-free|puremade-zero)/, left: "the other vanilla" }],
   ["hold the coconut, send thai tea", { n: 1, has: ["thai-tea"], left: "" }], ["hold the milk, double the honeydew", { n: 0, near: 0 }], ["cancel the red velvet, double the cotton candy and add a java chip", { n: 2, has: ["cotton-candy", "java-chip"], left: "Red Velvet" }],
   ...["no taro, keep the honeydew", "skip the taro, double the honeydew", "no taro keep the honeydew", "no taro and double the honeydew"].map((q): [string, Want] => [q, { n: 1, near: 0, has: ["honeydew-creme"] }]),
+  // A dash right before the name is a no, and "100%" starts one
+  ["2 cs taro -100% crushed mango", { n: 1, has: ["taro"], never: /crushed-mango/ }], ["2 cs taco -100% crushed mango", { never: /crushed-mango/ }],
   // None of these is a no to the taro
   ["can you hold 3 cases of taro for me and send 2 honeydew", { n: 2, has: ["taro", "honeydew-creme"], left: "" }], ["drop off 2 taro and add honeydew", { n: 2, has: ["taro"], left: "" }], ["are you good on taro", { n: 1, held: true }], ["don't cancel the taro, add honeydew", { left: "" }],
   // They have it

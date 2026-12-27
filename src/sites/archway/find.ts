@@ -775,7 +775,7 @@ function asNo(asked: string): string {
     .replace(/[,.?!]*\s+if not,?\s+(?=\p{L})/giu, ", ")
     .replace(/\bw\/ ?o(?:ut)?\b/gi, "without")
     // "Smoothie -banana". A dash at the start of a line is a list.
-    .replace(/(\S[^\S\n]+)-(?=\p{L}[\p{L}\d])/gu, "$1no ")
+    .replace(/(\S[^\S\n]+)-(?=\p{L}[\p{L}\d]|100 ?%)/gu, "$1no ")
     .replace(/\b(?:free (?:of|from)|with no|with zero|that (?:do|does)(?:n['’]?t| not) (?:have|contain|include|list|use)|(?:do|does)n['’]?t contain)\s+(?:any\s+)?(?!charge)/gi, "no ")
     .replace(/\bzero (?!sug|added|fat|cal|carb|caffeine)(?=\p{L}{3})/giu, "no ")
     .replace(/\bnon[- ](?!dairy|gmo|fat|alcohol|caffein|sweeten|profit|stop|slip|stick)(?=\p{L}{3})/giu, "no ")
