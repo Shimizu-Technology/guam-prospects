@@ -32,6 +32,8 @@ export interface Request {
   /** All of them, when there's more than one: "sugar free, caffeine free". */
   diets: string[];
   state?: "fresh" | "frozen" | "chilled" | "unfrozen";
+  /** "Chilled preferred, frozen ok": both will do. */
+  either?: boolean;
   topic?: Topic;
   /** "Yigo", in "do you deliver to Yigo". */
   place?: string;
@@ -168,6 +170,12 @@ export function readRequest(query: string): Request {
     .replace(/^(beef|ox) tail$/, "oxtail")
     .replace(/^cole ?slaw( mix)?$/, "shredded cabbage");
   let state: Request["state"];
+  let either = false;
+  const prefers = /\b(?:fresh|chilled|frozen)\b[ ,]*(?:is |are )?(?:preferred|preferably|ideally|first|if possible)?[ ,;.]*(?:but |or |and )?\b(?:fresh|chilled|frozen)\b (?:is |are |would be )?(?:ok|okay|fine|works|acceptable)\b/i;
+  if (prefers.test(raw)) {
+    either = true;
+    words = words.replace(/\b(?:preferred|preferably|ideally|first|if possible|is|are|but|would be|ok|okay|fine|works|acceptable)\b/g, " ").replace(/\s+/g, " ").trim();
+  }
   if (!/\b(mity|sure|pure) fresh\b|fresh (feet|hocks|spearmint|watermelon)|watercress/.test(words)) {
     const said = /\b(unfrozen|fresh|frozen|chilled|refrigerated)(ly)?\b/.exec(words)?.[1];
     if (said) {
@@ -192,6 +200,7 @@ export function readRequest(query: string): Request {
     diet,
     diets,
     state,
+    either,
     topic,
     place,
   };

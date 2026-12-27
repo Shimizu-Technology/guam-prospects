@@ -388,6 +388,60 @@ else {
       }
     }
   });
+  // How many, said after it: the same items as without it, wherever it stands
+  count("How many, after the item", () => {
+    const things = ["black tiger 13/15", "top round chilled", "flank steak", "calrose 50 lb", "romaine", "eggs", "oxtail", "shrimp 16/20", "chicken thighs", "limes", "snickers", "cream cheese 8 oz", "ground beef 80%", "whole milk", "tomato 5x5", "OKF sparkling peach", "pork belly", "russet potatoes 70 ct"];
+    const alone = new Map(things.map((thing) => [thing, findItems(items, thing).list]));
+    things.forEach((a, i) => {
+      const b = things[(i + 5) % things.length];
+      for (const many of ["x4", "x 4", "qty 4", "quantity 4", "4 ea"]) {
+        for (const [typed, ...want] of [[`${a} ${many}`, a], [`${a} ${many}, ${b} ${many}`, a, b], [`${b} for friday, ${a} ${many}`, b, a], [`need ${a} ${many} please`, a], [`${a} ${many}\n${b} ${many}`, a, b]]) {
+          const found = findItems(items, typed);
+          const shown = onScreen(found);
+          const missing = want.filter((name) => !alone.get(name).every((item) => shown.includes(item)));
+          const more = found.list.filter((item) => !want.some((name) => alone.get(name).includes(item)));
+          report([missing.length > 0 && `doesn't list ${missing.join(", ")}`, more.length > 0 && `lists ${label(more[0])}`, ...everyWay(typed, found)].filter(Boolean), typed);
+        }
+      }
+    });
+  });
+  // One flavor off a brand: nothing that names it, and every other one whose name says what it is
+  count("A brand without one flavor", () => {
+    const flavors = "almond apple blueberry calamansi cappuccino cherry chives cinnamon garlic ginger grape guava habanero jamocha kiwi lemon lime mala mango melon mint mustard neapolitan orange peach peppermint pineapple pomegranate raspberry sour spearmint strawberry strawberries tropical truffle vanilla vinegar wasabi watermelon yuzu".split(" ");
+    /** Nothing else of theirs says what flavor it is, so these ask. */
+    const asks = /^(?:Topps, no raspberry|Eclipse, no mint|Mike & Ike, no cinnamon|PRIME, no orange)$/;
+    for (const brand of new Set(items.map((item) => item.brand).filter(Boolean))) {
+      const theirs = items.filter((item) => item.brand === brand);
+      for (const flavor of flavors) {
+        const says = new RegExp(`\\b${flavor}`, "i");
+        if (theirs.length < 3 || !theirs.some(({ name }) => says.test(name)) || theirs.every(({ name }) => says.test(name))) continue;
+        for (const typed of [`${brand}, no ${flavor}`, `${brand} except ${flavor}`]) {
+          const found = findItems(items, typed);
+          const shown = onScreen(found);
+          const bad = [...shown, ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => says.test(item.name));
+          const others = shown.filter((item) => item.brand !== brand);
+          report([bad.length > 0 && `shows ${label(bad[0])}`, others.length > 0 && `shows ${label(others[0])}`, shown.length === 0 && !asks.test(`${brand}, no ${flavor}`) && "shows nothing"].filter(Boolean), typed);
+        }
+      }
+    }
+  });
+  // Two words that are in only one name here find it, by themselves and as a line of an order
+  count("A short name only one item has", () => {
+    const runs = new Map();
+    for (const item of items) {
+      const words = item.name.toLowerCase().replace(/[()]/g, " ").split(/\s+/);
+      for (let i = 0; i + 2 <= words.length; i += 1) {
+        const two = words.slice(i, i + 2);
+        if (two.every((word) => /^[a-z][a-z.'’-]{2,}$/.test(word) && !/^(?:and|with|the|for|out|drop)$/.test(word))) runs.set(two.join(" "), new Set([...(runs.get(two.join(" ")) ?? []), item]));
+      }
+    }
+    /** Cut out of the middle of a name, these read as something else or say only how it comes. */
+    const other = /^(?:non driscolls|duds candy|fruit lime|orange fruit|seedless u\.s\.|select chilled|reduced fat)$/;
+    [...runs].filter(([said, found]) => found.size === 1 && !other.test(said)).forEach(([said, [item]], i) => {
+      const typed = [said, `2 cs ${said}`, `4 cs eggs, 2 cs ${said}`, `4 cs eggs + 2 cs ${said}`][i % 4];
+      report([!onScreen(findItems(items, typed)).includes(item) && `doesn't find ${label(item)}`].filter(Boolean), typed);
+    });
+  });
   // The no after the name, one item of an order, and who's asking: what they do want is listed, and what they don't never is
   count("A no after the name", () => {
     const things = ["ribeye", "brisket", "oxtail", "romaine", "iceberg", "kale", "cilantro", "limes", "snickers", "skittles", "bagels", "milk", "eggs", "garlic", "carrots", "bananas", "tilapia", "pork belly", "chicken thighs", "cream cheese", "hot sauce", "blueberries", "ginger", "onions"];

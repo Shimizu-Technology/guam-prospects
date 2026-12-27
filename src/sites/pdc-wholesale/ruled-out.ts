@@ -110,7 +110,9 @@ export function setAside(query: string): { wanted: string; names: string[] } | u
 }
 /** "Romaine + eggs - bacon": beside a plus, the dash takes away. */
 const plusMinus = (query: string) => (/[a-z] ?\+ ?[a-z\d]/i.test(query) ? query.replace(/(?<=[a-z\d)]) [-\u2013\u2014] ?(?=[a-z])/gi, ", no ") : query);
-export const tidyNo = (query: string) => plusMinus(skipLast(query).replace(THIRD, noThird)).replace(HELLO, "").replace(MANNERS, "").replace(JOINED_NO, eachNo).replace(NOT_THIS, notThis).replace(DONT_SWAP, dontSwap).replace(NO_SUBS, ", no ").replace(NO_GOOD, noGood).replace(/\b(?:hard|firm|big|definite|absolute|solid|total|strong|flat|huge|clear|absolutely|definitely) (?=(?:no|nope|pass)\b(?! \w))/gi, "").replace(HEADED, underIt).replace(EX, "except").replace(/\bking[ -]sized?\b/gi, "kingsize").replace(new RegExp(`(\\b${NO_WORD}(?: the| any)?) (?:extra|x)[ -]?large\\b`, "gi"), "$1 xl").replace(LATER, "$1").replace(AND_SOME, "$1. need ");
+/** "Bagels, blueberry excluded": the no comes last. */
+const LEFT_OUT = new RegExp(`([,;(]\\s*(?:and )?)(?:the |any )?(${NAMED}) (?:excluded|omitted|left out|not included)(?=\\W*$|[,;.)])`, "gi");
+export const tidyNo = (query: string) => plusMinus(skipLast(query.replace(LEFT_OUT, "$1no $2")).replace(THIRD, noThird)).replace(HELLO, "").replace(MANNERS, "").replace(JOINED_NO, eachNo).replace(NOT_THIS, notThis).replace(DONT_SWAP, dontSwap).replace(NO_SUBS, ", no ").replace(NO_GOOD, noGood).replace(/\b(?:hard|firm|big|definite|absolute|solid|total|strong|flat|huge|clear|absolutely|definitely) (?=(?:no|nope|pass)\b(?! \w))/gi, "").replace(HEADED, underIt).replace(EX, "except").replace(/\bking[ -]sized?\b/gi, "kingsize").replace(new RegExp(`(\\b${NO_WORD}(?: the| any)?) (?:extra|x)[ -]?large\\b`, "gi"), "$1 xl").replace(LATER, "$1").replace(AND_SOME, "$1. need ");
 /** What ends it: a comma, or the start of what they do want. */
 const STOP = "$|[,;.?!()\\n]|\\s+-(?=[a-z]{3})|\\s+(?:no|not|without|but|just|only|need|give|send|want|i|we|instead|for|with|please|pls|then|because|since|thanks?|thank you|delivered|by|to|here|and (?:\\d+|send|need|give|i|we))\\b|\\s+(?:and )?\\d+ ?(?:cases?|cs|box(?:es)?|bags?|sacks?|lbs?|pounds?|pallets?)\\b";
 /** "No Skiba, Tyson and Vion" is no to all three. "No Skiba, 2 cases eggs and milk" and "no Skiba, just Vion and Tyson" aren't. */
@@ -166,7 +168,7 @@ function hold(query: string, names: string[]): string {
     .flatMap((name) => (/king size/i.test(name) ? [name, name.replace(/king size/gi, "kingsize")] : [name]))
     .filter((name) => HELD.test(name) && text.includes(plain(name)))
     .sort((a, b) => b.length - a.length)
-    .reduce((held, name) => held.replace(new RegExp(`(?<![\\w])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")}(?!\\w)`, "gi"), (same) => `_${same.replace(/\band\b/gi, " ").replace(/[^a-z0-9'’]+/gi, " ").trim().replace(/ /g, "_")}_`), query);
+    .reduce((held, name) => held.replace(new RegExp(`(?<![\\w])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]")}(?!\\w)`, "gi"), (same) => `_${same.replace(/\band\b/gi, " ").replace(/[^a-z0-9'’]+/gi, " ").trim().replace(/ /g, "_").replace(/\bm_m['’]?s(?![a-z])/i, "MMs")}_`), query);
 }
 
 interface List {

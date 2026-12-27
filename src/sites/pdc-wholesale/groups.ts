@@ -27,6 +27,9 @@ const HIDES = (item: Item) => FLAVORED.has(item.category) || /yogurt|bagel|assor
 /** Belongs to it by name, or could and doesn't say. Both stay off. */
 const orHides = (has: Group["has"]) => (item: Item) => has(item) || HIDES(item);
 
+/** The same, and one that names its own flavor isn't hiding another: a "Watermelon" gum has no berries in its name to leave out. */
+const orMayHide = (has: Group["has"]) => (item: Item) => has(item) || (HIDES(item) && (assorted(item) || !SAYS_WHICH.test(item.name)));
+
 const FLAVOR = "(?: (?:flavou?r(?:ed|s)?|kinds?|types?|ones?))?";
 const said = (words: string) => new RegExp(`^(?:${words})${FLAVOR}$`);
 export const GROUPS: Group[] = [
@@ -36,12 +39,15 @@ export const GROUPS: Group[] = [
   { said: said("(?:leafy|salad) (?:greens?|vegetables?|veggies|things?)|greens|leaf(?:y)?(?: greens?)?|leaves"), has: orHides(named(LEAVES, PRODUCE)) },
   { said: said("(?:fresh )?herbs?"), has: orHides(named(HERBS, PRODUCE)) },
   { said: said("root (?:vegetables?|veggies|veg|crops?)|roots?|tubers?"), has: orHides(named(/beets|carrot|celeriac|daikon|ginger|jicama|parsnip|potato|radish|taro|\byam|onion|garlic|shallot|lobok/, PRODUCE)) },
-  { said: said("tropicals?(?: fruits?)?|exotics?(?: fruits?)?"), has: orHides(named(/mango|papaya|pineapple|passion|dragon|lychee|longan|banana|kiwi|avocado|guava|calamansi|coconut|tropical/)) },
-  { said: said("citrus(?: fruits?)?"), has: orHides(named(/^(?!.*bell pepper).*(?:orange|lemon|lime|grapefruit|mandarin|calamansi|yuzu|citrus)/)) },
-  { said: said("berr(?:y|ies)"), has: orHides(named(/berr(?:y|ies)/)) },
-  { said: said("melons?"), has: orHides(named(/melon|cantaloupe|honeydew/)) },
+  { said: said("tropicals?(?: fruits?)?|exotics?(?: fruits?)?"), beside: /\b(?:fruits?|produce|smoothies?|juices?|drinks?)\b/, has: orHides(named(/mango|papaya|pineapple|passion|dragon|lychee|longan|banana|kiwi|avocado|guava|calamansi|coconut|tropical/)) },
+  { said: said("citrus(?: fruits?)?"), has: orMayHide(named(/^(?!.*bell pepper).*(?:orange|lemon|lime|grapefruit|mandarin|calamansi|yuzu|citrus)/)) },
+  { said: said("berr(?:y|ies)"), has: orMayHide(named(/berr(?:y|ies)/)) },
+  { said: said("melons?"), has: orMayHide(named(/melon|cantaloupe|honeydew/)) },
   { said: said("fruit(?:s|y)?"), has: orHides((item) => /^(?:fruit|air-flown|bananas|frozen-veg)$/.test(item.category) && FRESH_FRUIT.test(text(item))) },
   { said: said("vegetables?|veggies|veg"), has: orHides((item) => item.category === "vegetables" || (/^(?:air-flown|frozen-veg)$/.test(item.category) && !FRESH_FRUIT.test(text(item)))) },
+  // The small ones, cut short and peeled.
+  { said: said("baby(?:[- ]cut)? carrots?"), has: named(/carrots shortcut/) },
+  { said: said("baby(?:[- ]cut)?"), beside: /\bcarrots?\b/, has: named(/carrots shortcut/) },
   { said: said("squash(?:es)?"), has: named(/squash|zucchini|kabocha/) },
   { said: said("mints?|minty"), has: (item) => /mint|winterf|polar ice/i.test(item.name) || (item.category === "gum" && !/melon|razz|cinnamon|fruit|strawberr|grape|bubble|hubba/i.test(text(item))) || assorted(item) },
   { said: said("red meats?"), has: (item) => /^(?:beef|pork)$/.test(item.category) || /lamb|duck/i.test(item.name) },
@@ -105,6 +111,8 @@ const BELONGS: Record<string, Group["has"]> = {
   chew: named(/chew|gumm|sour patch|sour punch|skittles|starburst|mamba|mike & ike|o['’](?:jelly|sour)/, /candy/),
   lollipop: named(/(?:blow|drop|push|ring) pop|baby bottle/),
   sucker: named(/(?:blow|drop|push|ring) pop|baby bottle/),
+  yogurt: named(/yogurt|yogo|lacto/),
+  lemon: named(/lemon/),
   gum: named(/blow pop|\bgum\b/),
   sour: named(/sour|sweetarts|juicy drop/, /candy/),
   caramel: named(/caramel|snickers|milky way|twix|sugar bab|milk duds/),
@@ -121,6 +129,9 @@ export function belongs(item: Item, word: string, typed: string): boolean {
   const color = COLORS[word];
   return Boolean(BELONGS[word]?.(item)) || Boolean(color && WHOLE_SHELF.test(typed) && PRODUCE.test(item.category) && color.test(text(item)));
 }
+
+/** What a maker calls one of its own, and not something it's made of. */
+export const VARIETY = /^(?:tropical|original|rainbow|wild|classic)$/;
 
 /** One flavor, and the name says which. */
 const ONE_FLAVOR = /watermelon|peach|kiwi|grape|green apple|o['’]sour soda|cinnamon|razz|raspberr|cherry lemonade|strawberry (?!vanilla)|strawberry$/i;
@@ -139,7 +150,7 @@ export function assorted(item: Item): boolean {
 }
 
 /** The name itself says which one it is: "Lemon Crisp", "Calamansi Hot Sauce", "Snickers Original". */
-const SAYS_WHICH = /original|plain|vanilla|caramel|coconut|almond|peanut|hazelnut|butter\b|mint|lemon|lime|yuzu|honey|calamansi|habanero|donne|pepper|truffle|seaweed|salt|vinegar|chives|bacon|corn\b|wasabi|mala|chil[il]|chicken|cappuccino|latte|cold brew|mango|peach|apple|grape|orange|melon|kiwi|pineapple|guava|pomegranate|pear|berr|razz|cherry|cinnamon|ginger|mustard|ranch|caesar|italian|french|chocolate|fuego|yogurt with|punch/i;
+const SAYS_WHICH = /original|plain|vanilla|caramel|coconut|almond|peanut|hazelnut|butter\b|mint|lemon|lime|yuzu|honey|calamansi|habanero|donne|pepper|truffle|seaweed|salt|vinegar|chives|bacon|corn\b|wasabi|mala|chil[il]|chicken|cappuccino|latte|cold brew|mango|peach|apple|grape|orange|melon|kiwi|pineapple|guava|pomegranate|pear|berr|razz|cherry|cinnamon|ginger|mustard|ketchup|soy sauce|ranch|caesar|italian|french|chocolate|fuego|yogurt with|punch/i;
 /** Assorted, unless what they don't want is only whether it's sour: a "Wild Berry" isn't the sour one. */
 const ANY_KIND = /original|tropical|berry|watermelon|peach|grape|kiwi|green apple|cherry|cinnamon|fuego/i;
 /**
@@ -149,5 +160,7 @@ const ANY_KIND = /original|tropical|berry|watermelon|peach|grape|kiwi|green appl
 export function namesAnother(item: Item, refused: string[]): boolean {
   const name = refused.reduce((left, word) => left.replace(new RegExp(`\\b${word}\\w*`, "gi"), " "), `${item.name} `);
   if (refused.join(" ") === "sour") return !/sour|assorted|\bmix\b/i.test(name) && ANY_KIND.test(name);
+  // "Skittles except tropical": the name of one of them, and nothing that's in the rest.
+  if (refused.every((word) => VARIETY.test(word))) return !/assorted|variety|gift set/i.test(name);
   return !assorted(item) && !/assorted|variety|\bmix(?:ed)?\b|gift set/i.test(name) && SAYS_WHICH.test(name);
 }
