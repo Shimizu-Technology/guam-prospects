@@ -447,6 +447,8 @@ const HARMLESS = [
   /\b(?:store|stores|shop|market|supplier|costco|costless|cost u less|payless|pay less|kmart|donki|vendor|distributor|warehouse|everybody|everyone) (?:is|are|was|were|ran|got) (?:all |sold |completely )?out\b(?= ?(?:$|[,.;!]|of|so|and|again|today))/g,
   // "running low, nothing left in back", "without delay", "no-fee delivery"
   /\b(?:nothing|none|no more) left (?:in|at|on) (?:the |our |my )?(?:back|shelf|shelves|store|shop|kitchen|storeroom|stockroom|freezer|fridge|pantry|warehouse|house|home)\b|\bwithout (?:any |further |more )?delays?\b|\bno[\s-](?:fee|cost|charge)[\s-](?:delivery|shipping|pickup)\b/g,
+  // "could you guys send over a couple cases", "send some brisket over", "yall mind sending 2 cs"
+  /(?<=\b(?:send|sending|bring|bringing|drive|driving|run|running|ship|shipping|come|coming|swing|swinging) (?:[\w&]+ ){0,3})over\b(?! (?:the|my|our) (?:budget|limit))|\b(?:you|u|ya|yall|you guys) mind (?=[a-z]+ing\b)(?!(?:skipping|leaving|dropping|cancel\w*|removing|taking|not|holding|stopping|cutting)\b)/g,
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
