@@ -2588,8 +2588,14 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   [/(?:^|(?<=[,;\n]\s*))(?:qty|quantity)\s*[:.=]?\s*(?=\d{1,3} [a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Napkins qty: 12", "foam cups quantity 4 12 oz", "napkins ea 5".
   [/(?<=[a-z\d)] )(?:qty|quantity|ea)\s*[:.=]?\s*(?=\d{1,3}\b(?! ?(?:oz|lbs?|ct|gal|kg|ml)\b))/gi, (words, at, m) => words.put(at, at + m[0].length, "x")],
+  // "Need 2 napkins" is how many. "Need 2 ply napkins" isn't.
+  [/(?<=\b(?:need|send|bring|order|get|want)(?: (?:me|us|about|another))? )[1-9]\d? (?=[a-z]{3})(?!(?:ply|inch(?:es)?|ounces?|pounds?|gallons?|gal|liters?|litres?|ltrs?|count|pieces?|pcs|pks?|compartments?|comp|cases?|packs?|stars?|holes?|lbs?|kgs?|gms?|box(?:es)?|bags?|btls?|bottles?|cans?|ctns?|cartons?|trays?|doz(?:en)?|rolls?|tubs?|pails?|buckets?|jars?|sacks?|flats?|pallets?|more|or|to|and|of|day|days|week|weeks|spice|minute|way)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, `${m[0].trim()} cases `)],
+  // "Send 4 cs noodles" asks for what "need 4 cs noodles" does.
+  [/(?<=^\W*(?:(?:please|pls|can|could|you|just|so|and) )*)(?:send|bring)(?: (?:me|us))?(?= \d{1,3} ?[a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "need")],
+  // "2 napkins, 3 forks". "5 spice" is a powder.
+  [/(?<=(?:^|[,;\n]|\band)\s*)[1-9] (?=[a-z]{3,}s\b)(?!(?:ounces|pounds|gallons|liters|litres|ltrs|pieces|pcs|pks|compartments|cases|packs|stars|holes|lbs|kgs|gms|boxes|bags|btls|bottles|cans|ctns|cartons|trays|rolls|tubs|pails|buckets|jars|sacks|flats|pallets|days|weeks|spices|minutes|ways|dozens?|inches|counts|cups|is|less|this)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, `${m[0].trim()} cases `)],
   // "Shrimp 31/40 x6", "foam cups 12 oz x4".
-  [/(?<=\d(?:\/\d{1,3}| ?(?:oz|lbs?|gal|ct|count))) x\d{1,3}(?=\s*(?:$|[,;\n]))/gi, (words, at, m) => { if (/[,;\n]/.test(words.text) || (words.text.match(/\bx ?\d{1,3}\b/gi) ?? []).length === 1) words.put(at, at + m[0].length, ""); }],
+  [/(?<=\d(?:\/\d{1,3}| ?(?:oz|lbs?|gal|ct|count))) x\d{1,3}(?=\s*(?:$|[,;\n]))/gi, (words, at, m) => { if (/[,;\n]/.test(words.text) || (words.text.match(/\bx ?\d{1,3}\b/gi) ?? []).length === 1) words.put(at, at + m[0].length, ` ${m[0].replace(/\D/g, "")} cases`); }],
   [/(?<=[a-z\d)] )x ?\d{1,3} (?=\d+(?:\.\d+)?[ -]?(?:oz|lbs?|gal|ml|kg)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   [/(?<=[a-z] )(?<!\ball of it\b[^,;.\n]*)cept(?= [a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "except")],
   // "Can you drop 5 cases napkins tomorrow": it's a delivery.
