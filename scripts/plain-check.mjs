@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "rice, zilch X", "zilch X please",
   "rice only. X next month", "X later, just rice for now", "rice now, X next week", "rice only, X another time", "X next month please, rice now", "rice today, X later on",
   "had it with X", "last X was soggy", "cover up the X",
   "hold X until next month, rice 4 cases now", "hold X until january, need rice", "rice 5 / X 0 / milk 2",
