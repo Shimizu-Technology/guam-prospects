@@ -2,6 +2,15 @@
 import { splitOrder } from "../src/kit/order.ts";
 
 const CASES = {
+  "2 plt taro 3 cs pita": ["2 plt taro", "3 cs pita"],
+  "2 ctns taro 3 bxs pita 4 sks rice": ["2 ctns taro", "3 bxs pita", "4 sks rice"],
+  "cookies and white rice": ["cookies", "white rice"],
+  "black and white cookies": ["black and white cookies"],
+  "Need: chicken breast 4cs, bacon 2cs. Don't need: rice, eggs": ["Need: chicken breast 4cs", "bacon 2cs", "Don't need: rice, eggs"],
+  "NO: celery, carrots / YES: rice": ["NO: celery, carrots", "YES: rice"],
+  "2x50lb rice 3x40lb chicken thighs deliver to Dededo": ["2x50lb rice", "3x40lb chicken thighs deliver to Dededo"],
+  "need 2 x 50 lb rice 3 x 40 lb thighs": ["need 2 x 50 lb rice", "3 x 40 lb thighs"],
+  "rice 2x50lb for the Dededo store": ["rice 2x50lb for the Dededo store"],
   "cake for 12 kids and 10 grownups, 2 dz donuts": ["cake for 12 kids and 10 grownups", "2 dz donuts"],
   "cake for 6 aunties, 3 uncles and 4 cousins": ["cake for 6 aunties, 3 uncles and 4 cousins"],
   "12 kids sandwiches and 10 cakes": ["12 kids sandwiches", "10 cakes"],
