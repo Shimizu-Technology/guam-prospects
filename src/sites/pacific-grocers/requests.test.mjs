@@ -2151,3 +2151,60 @@ test("a no beats a yes, for every two of the eleven", () => {
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });
+
+// ---------- round 15 ----------
+
+/** Each item by its own name, and the names that mean more than one. */
+const BY_NAME = { ...Object.fromEntries(Object.entries(SAID_AS).map(([key, name]) => [name, [ID[key]]])), vienna: [ID.vienna, ID.chicken], bleach: [ID.clorox], arizona: [ID.punch, ID.watermelon, ID.mango, ID.lemonade] };
+const apartPairs = Object.entries(BY_NAME).flatMap(([a, ofA]) => Object.entries(BY_NAME).filter(([, ofB]) => !ofA.some((id) => ofB.includes(id))).map(([b, ofB]) => [a, b, ofB]));
+
+test("hold, drop, lose, nix or scratch one, and keep, double, send, add or just the other", () => {
+  const wrong = [];
+  const ways = ["hold", "drop", "lose", "nix", "scratch", "cancel"].flatMap((no) => ["keep", "double", "send", "add", "just"].flatMap((yes) => [`${no} the A, ${yes} the B`, `${yes} the B, ${no} the A`, `${no} A ${yes} B`]));
+  for (const [i, [a, b, wanted]] of apartPairs.entries()) for (const [j, way] of ways.entries()) {
+    // Every pair, and over the pairs every way many times.
+    if ((i + j) % 6) continue;
+    const typed = way.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
+    if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("good on, set on or loaded with one is a no to that one and nothing else, ours or not", () => {
+  const wrong = [];
+  const ways = ["im good on", "I'm good on", "we're all good on", "we're set on", "loaded with", "we're loaded with"].flatMap((had) => [`${had} A just the B`, `${had} A, send B`, `just the B, ${had} A`]);
+  const pairs = [...apartPairs, ...["tea", "rice", "paper towels", "eggs"].flatMap((a) => Object.entries(BY_NAME).map(([b, wanted]) => [a, b, wanted]))];
+  for (const [i, [a, b, wanted]] of pairs.entries()) for (const [j, way] of ways.entries()) {
+    if ((i + j) % 3) continue;
+    const typed = way.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
+    if ([...shownFor(typed)].sort().join() !== [...wanted].sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("a brand or kind ruled out ahead of a list comes off every line of it, and the rest is shown", () => {
+  const armour = [ID.treet, ID.premium, ID.potted, ID.vienna, ID.chicken, ID.stew];
+  const KIND = { armour, arizona: BY_NAME.arizona, clorox: [ID.clorox], drinks: BY_NAME.arizona, juice: BY_NAME.arizona, "canned meat": armour, "canned goods": armour, cans: [...armour, ID.lemonade], bottles: [ID.punch, ID.watermelon, ID.mango, ID.clorox], vienna: BY_NAME.vienna };
+  const wrong = [];
+  for (const [kind, out] of Object.entries(KIND)) for (const [a, A] of Object.entries(SAID_AS)) for (const [b, B] of Object.entries(SAID_AS)) if (a !== b) {
+    const typed = `no ${kind}: ${A}, ${B}`;
+    const wanted = [ID[a], ID[b]].filter((id) => !out.includes(id));
+    if ([...shownFor(typed)].sort().join() !== wanted.sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+    if (wanted.length === 1 && !/We left out/.test(sentence(wordsFor(answerTo(typed, true))))) wrong.push(`${typed}: the other goes unsaid`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+  for (const typed of ["no pork: treet, vienna", "no soy: treet, stew", "no chicken: vienna, treet", "no nuts: treet, mango", "no sugar: mango, treet"]) assert.deepEqual(shownFor(typed), [], typed);
+});
+
+test("an order number at the end isn't something they're still typing", () => {
+  for (const name of Object.values(SAID_AS)) for (const ref of ["po 5521", "PO#5521", "PO: 5521", "invoice 5521", "acct 5521", "inv# 5521"]) {
+    const [plain, typed] = [answerTo(`${name} 5 cs`, false), answerTo(`${name} 5 cs ${ref}`, false)];
+    assert.deepEqual([typed.kind, shownFor(`${name} 5 cs ${ref}`, false)], [plain.kind, shownFor(`${name} 5 cs`, false)], `${name} ${ref}`);
+  }
+});
+
+test("a no to a kind of the cleaner we don't show changes nothing", () => {
+  for (const base of ["clorox", "bleach 121 oz", "toilet bowl cleaner"]) for (const no of [", not splashless", " not the splashless", ", not the pine one"]) assert.deepEqual([answerTo(base + no, true).kind, shownFor(base + no)], [answerTo(base, true).kind, shownFor(base)], base + no);
+  assert.equal(sentence(wordsFor(answerTo("bleach 121 oz not the small one", true))), sentence(wordsFor(answerTo("bleach 121 oz", true))));
+  for (const typed of ["clorox, no bleach", "clorox, not scented", "clorox not working", "clorox, no lemon", "clorox, no peanuts", "treet, not the peanut one", "treet, not turkey", "treet, no pork"]) assert.deepEqual(shownFor(typed), [], typed);
+});

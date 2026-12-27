@@ -16,7 +16,7 @@ export interface PassedOver {
 const ONE = String.raw`(?:(?:the|my|our|your|any|all|some|of|that|those|this|usual|extra|leftover|more)\s+|\d+\s*(?:cases?|cs|cans|bottles|packs?|ctns?|boxes)\s+|\d+\s+)*◆`;
 const LIST = String.raw`(${ONE}(?:\s*,\s*${ONE})*(?:\s*,?\s*(?:and|or|&|n)\s+${ONE})|${ONE})`;
 /** Where a thought ends, or the next one starts. */
-const ENDS = String.raw`(?=\s*(?:$|[,;.!:\n)(–—-]|\b(?:but|so|and (?!◆)|just|need|want|only|now|then|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat|hi|send|get|give|bring|order|i|we|can|could|gonna|\d+)\b))`;
+const ENDS = String.raw`(?=\s*(?:$|[,;.!:\n)(–—-]|\b(?:but|so|and (?!◆)|just|need|want|only|now|then|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat|hi|send|get|give|bring|add|double|order|i|we|can|could|gonna|\d+)\b))`;
 const SOON = "(?:already|still|left|here|in|now|today|yesterday|this week|last week|covered|delivered|handled|ordered|coming|for now|on hand|in stock|(?:out |over |up )?(?:in|on|at) (?:the|our|my) (?:back|shelf|shelves|store|shop|cooler|freezer|pantry|kitchen|warehouse|stockroom|storeroom)|from (?:last|the last) (?:time|week|order|month)|from (?:mon|tues|wednes|thurs|fri|satur)day|to last)";
 const MUCH = String.raw`(?:(?:still|already|currently|also|more than|just|like|about)\s+|(?:enough|plenty|lots|tons|loads|a lot|a bunch|too much|too many|a ton|some)(?:\s+of)?\s+)*`;
 const HAVE = "(?:have|has|hv|got|carry)";
@@ -65,7 +65,7 @@ const NOT = String.raw`(?:(?:do|did|would|wo|will|ca|can|could)(?:n['’]?t| not
 const WISH = "(?:want|need|like|care for|use|order|take|buy)";
 const REST = String.raw`(?:\s+(?:it|them|any|anymore|any more|more|again|at all|now|right now|today|yet|either|that|(?:this|for this|on this) (?:time|week|month|order|round|one|run)|for (?:us|me|now|a (?:bit|while))|last (?:time|week|month|order|year)|next (?:time|week|month|order|year)|(?:un)?till? (?:(?:next|the|after) )?[a-z]+|(?:from|for|says?|said) (?:(?:my|our|the) )?(?:boss|manager|owner|chef|customers|wife|husband)))*`;
 /** Where a "no" ends. Tighter than ENDS: with another item straight after it, the "no" could be about either. */
-const STOPS = String.raw`(?=\s*(?:$|[,;.!?\n)(–—-]|\b(?:but|so|and(?!\s+(?:the\s+)?◆)|just|send|give|bring|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat)\b))`;
+const STOPS = String.raw`(?=\s*(?:$|[,;.!?\n)(–—-]|\b(?:but|so|and(?!\s+(?:the\s+)?◆)|just|send|give|bring|add|double|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat)\b))`;
 /** What says no to the item it follows. */
 const SAID_NO = [
   // "Mango is the one I don't want", "mango we don't need", "treet I won't be needing"
