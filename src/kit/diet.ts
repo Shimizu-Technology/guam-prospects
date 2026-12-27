@@ -35,8 +35,19 @@ export const FOODS = new Set(
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
-    "babui guaka katne mannok guihan uhang chada leche").split(" "),
+    "babui guaka katne mannok guihan uhang chada leche " +
+    // Spanish
+    "huevo queso pescado marisco mariscos camaron camarones cacahuate cacahuates nueces cerdo puerco pollo carne").split(" "),
 );
+
+/** What to call one of the words above in a sentence: "no leche" is about milk, so never print "its page doesn't list leche". Match on this too. */
+const IN_ENGLISH = new Map(
+  ("baboy pork,babui pork,cerdo pork,puerco pork,baka beef,guaka beef,manok chicken,mannok chicken,pollo chicken,hipon shrimp,uhang shrimp,camaron shrimp,camarones shrimp," +
+    "isda fish,guihan fish,pescado fish,alimango crab,pusit squid,marisco shellfish,mariscos shellfish,itlog egg,chada egg,huevo egg,gatas milk,leche milk,keso cheese,queso cheese," +
+    "mani peanut,cacahuate peanut,cacahuates peanut,nueces nut,toyo soy,trigo wheat,karne meat,katne meat,carne meat").split(",").map((pair) => pair.split(" ") as [string, string]),
+);
+/** The English for a Tagalog, CHamoru or Spanish food word, or the word itself. */
+export const foodInEnglish = (word: string) => IN_ENGLISH.get(word.toLowerCase()) ?? IN_ENGLISH.get(word.toLowerCase().replace(/s$/, "")) ?? word;
 
 /** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
 /** After "any nuts in": a pack or a place, so they're shopping. */
@@ -372,6 +383,8 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "3 cs gin, nothing too expensive", "we never ordered sake before, want to try 2 cases". Not "we never want sake"
+  /\bnothing (?:too|super|very|crazy|really) (?:expensive|pricey|costly|fancy|big|crazy)(?= ?(?:[,.;!?)|]|$))|\bnever (?:ordered|tried|bought|carried|had|used|sold)(?= (?:[^\s,.;!?|]+ ){0,4}before\b)/g,
   // "just the taro please, no pricing", "no prices needed"
   /\bno (?:pricing|prices?|quotes?)(?: (?:needed|necessary|required|yet|for now|please|pls))*(?= ?(?:[,.;!?)|]|$))/g,
   // "gin please, not the cheap one"
@@ -445,7 +458,7 @@ const HARMLESS = [
   // "dont need it delivered"
   /\b(?:dont|do not) (?:need|want) (?:it |them |this |these |any )?deliver(?:y|ed)\b/g,
   // "no need to call", "you dont have to rush", "no need to send an invoice". Not "no need to send the milk".
-  /\b(?:no need|(?:dont|do not|doesnt|didnt|not) (?:have|need)) (?:to |for (?:you|u) to )(?:(?:call|text|email|rush|hurry|wait|worry|confirm|reply|respond|answer|follow up|sign|knock|unload|(?:deliver|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|bag|wrap|box|cut|slice|chop|trim|peel|label|stack|be|come|go|know|apologi[sz]e|explain|repeat|check|ask|pay|tell|say|match|go over|write|invoice|charge|discount|expedite)\b(?: (?:back|ahead|first|again|us|me))*|(?:send|include|give|bring|make|print|attach|add) (?:me |us )?(?:a |an |any |the |your |another |extra )?(?:receipts?|invoices?|quotes?|samples?|statements?|bills?|someone|anyone|anybody|somebody|drivers?|people|help|reply|confirmation|call|text|email|utensils|bags?|paperwork|catalogs?|brochures?|photos?|pictures?|note|notes)\b(?! (?:on|for|of|about|regarding) (?:the |any |that |our |my |your )?(?!(?:me|us|this|today|tomorrow|now|later|approval|reference|\w+day)\b)[a-z\d]))/g,
+  /\b(?:no need|(?:dont|do not|doesnt|didnt|not) (?:have|need)) (?:to |for (?:you|u) to )(?:individually |separately |pre ?)?(?:(?:call|text|email|rush|hurry|wait|worry|confirm|reply|respond|answer|follow up|sign|knock|unload|(?:deliver|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|bag|wrap|box|cut|slice|chop|trim|peel|label|stack|be|come|go|know|apologi[sz]e|explain|repeat|check|ask|pay|tell|say|match|go over|write|invoice|charge|discount|expedite)\b(?: (?:back|ahead|first|again|us|me))*|(?:send|include|give|bring|make|print|attach|add) (?:me |us )?(?:a |an |any |the |your |another |extra )?(?:receipts?|invoices?|quotes?|samples?|statements?|bills?|someone|anyone|anybody|somebody|drivers?|people|help|reply|confirmation|call|text|email|utensils|bags?|paperwork|catalogs?|brochures?|photos?|pictures?|note|notes)\b(?! (?:on|for|of|about|regarding) (?:the |any |that |our |my |your )?(?!(?:me|us|this|today|tomorrow|now|later|approval|reference|\w+day)\b)[a-z\d]))/g,
   /\bno need (?:for |to |of )?(?:(?:deliver\w*|shipping|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|(?:a |an |any )?(?:receipt|invoice|call|bags?|utensils|rush|hurry|reply|quote|sample))\b(?! (?:on|of|about|regarding|for (?!(?:me|us|this|today|tomorrow|now)\b)) ?[a-z\d])(?<!\bto quote(?= (?:the |any |that |our |my )?(?!(?:me|us|it|this|now|yet|today|please|pls|thanks|just|and|but|or|only|i|we|because|until|again|right|here)\b)[a-z\d]))/g,
   /\b(?:dont|do not) need (?:delivery|shipping|(?:a |any )?(?:receipt|invoice|bags?|utensils)\b)/g,
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,

@@ -63,6 +63,9 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp. Rice please": the no ends with its sentence.
   for (const found of shape.matchAll(/[.!]\s+(?=\p{L})/gu)) if (/(?:^|[.!;\n\r])\s*(?:no|without|skip|hold the|leave out)\s[^.!;\n\r]{2,80}$/i.test(shape.slice(Math.max(0, found.index - 100), found.index)) && !/\b(?:no|bldg|st|oz|lb|lbs|cs|ct)$/i.test(shape.slice(0, found.index))) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
+  // "2x50lb rice 3x40lb chicken thighs" cuts before each amount after the first. "rice 2x50lb" on its own has nothing to cut.
+  const packs = [...shape.matchAll(/(?<![\p{L}\d.])\d{1,3}\s?x\s?\d{1,3}(?:\.\d+)?\s?(?:lbs?|oz|kg|gal|ct|pc)(?=\s+\p{L}{3})/giu)];
+  if (packs.length > 1 && /(?:^|[,;:.!?\n]|\b(?:need|want|send|get|order|me|us|please|pls|for|like))\s*$/i.test(shape.slice(0, packs[0]!.index))) for (const found of packs.slice(1)) if (/\p{L}{3}\s+$/u.test(shape.slice(0, found.index))) cuts.push([found.index, found.index]);
 
   // "1. rice 2. eggs"
   const numbered = [...shape.matchAll(/(?<![\p{L}\p{N}.,])\d{1,2}[.)]\s+(?=[\p{L}\d])/gu)];

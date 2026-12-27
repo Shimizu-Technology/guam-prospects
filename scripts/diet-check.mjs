@@ -1,7 +1,8 @@
 /** Checks src/kit/diet.ts: which searches ask to leave a food out. `node scripts/diet-check.mjs` */
-import { dietRequest, saysNo } from "../src/kit/diet.ts";
+import { dietRequest, foodInEnglish, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "cookies no huevos": "huevo", "rice sin mariscos": "marisco", "syrup no cacahuate": "cacahuate", "taco sin queso": "queso",
   "86 the shrimp, tuna 2 cs": "shrimp", "no pork, chicken wings 3 cases": "pork", "no pork, or beef 2 cs": "pork beef",
   "no pork - beef and chicken only": "pork", "without shrimp — lobster and crab only": "shrimp", "no pork. beef and chicken only please": "pork",
   "muffins −walnuts": "walnut", "muffins –walnuts": "walnut",
@@ -109,5 +110,6 @@ if (saysNo("powder-free gloves large", ["Vinyl gloves, powder free"])) say("a pr
 if (!saysNo("latex free powder free gloves", ["Vinyl gloves, powder free"])) say("latex free was missed beside powder free");
 if (saysNo("2 cs PORK HOCK REGULAR -CANADA", ["PORK HOCK REGULAR -CANADA"])) say("a printed name with a dash was read as a no");
 if (!saysNo("pork hock regular -canada, no beef", ["PORK HOCK REGULAR -CANADA"])) say("a no beside a printed name with a dash was missed");
+if (foodInEnglish("leche") !== "milk" || foodInEnglish("huevos") !== "egg" || foodInEnglish("shrimp") !== "shrimp") say("a food word has the wrong English");
 console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + SAYS_NO.length + SAYS_NOTHING_OF_THE_KIND.length + 12} searches read correctly`);
 process.exit(bad ? 1 : 0);

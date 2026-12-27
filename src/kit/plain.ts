@@ -15,7 +15,7 @@ import { FOODS, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
-  "a an the this these those some any all each every both another more extra please pls plz thanks thank thx salamat arigato hi hello hey hafa adai buenas good morning afternoon evening day sir maam team guys there here " +
+  "a an the this these those some any all each every both another more extra please pls plz thanks thank thx tnx thnx tnks tks thanx salamat arigato hi hello hey hafa adai buenas good morning afternoon evening day sir maam team guys there here " +
   "i im id ill ive we were weve wed well us our ours my mine me you your yours u ur ya yall it its they them their someone somebody anyone anybody who " +
   "do does did is are be am can cud wud shud cld wld shld could would will may might should have has having got get getting gotta need needs needed needing want wants wanted wanting wanna looking look find finding search searching shop shopping interested " +
   "buy buying purchase purchasing order orders ordering ordered reorder restock stock stocked instock carry sell sells selling supply supplies supplying supplier suppliers offer offers provide deliver delivers delivered delivery deliveries ship shipped shipping send sending bring pick pickup picking collect give gimme add adding include including included " +
@@ -59,6 +59,10 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "we lost our supplier", "lost my old list", "enough to cover the weekend", "we burn through napkins", "like crazy", "been crazy busy"
+  /\blost (?:our|my|the) (?:\w+ ){0,2}(?:supplier|vendor|distributor|list|order form|catalog|price list|sheet|email|number|contact|rep)\b(?! (?:because|over|due))|\benough (?=(?:\w+ ){1,4}to cover (?:the|this|a|our|my|next) (?!cost|budget|bill|price|debt))|\bto cover (?=(?:the|this|a|our|my|next) (?:\w+ ){0,2}(?:weekend|week|month|holidays?|event|party|wedding|banquet|fiesta|rush|shift|season|crowd|function)\b)|\b(?:we|i|they|guests|customers|kids) (?:really |just |always )?(?:burn|go|blow|tear) through (?!(?:\w+ )?(?:budget|money|funds)\b)(?=[^.,;!?]+)|\blike crazy\b|\b(?:(?:its|it has|been|has been|have been|weve been|were|we are) )+(?:so |super |really )?crazy(?: busy)?\b/g,
+  // "it's been great working with you", "nice doing business with you", "we never ordered sake before, want to try 2 cases"
+  /\b(?:(?:its|it has|has|have) been (?:a |so |really )?)?(?:great|good|nice|pleasure|love|loved|enjoyed|enjoy) (?:working|doing business|dealing) with (?:you|u|yall|your team)\b|\bnever (?:ordered|tried|bought|carried|had|used|sold)(?= (?:[^\s,.;!?|]+ ){0,4}before\b)|\bnothing (?:too|super|very|crazy|really) (?:expensive|pricey|costly|fancy|big|crazy)(?= ?(?:[,.;!?)|]|$))/g,
   // "Proa needs 4 cases", "Denny's in Harmon wants a quote"
   /^(?!(?:no|non|nobody|none|nothing|neither|never|hardly|barely|nah|nope|not|zero|who|which|what|noone|nada|wala|few|any\w*|every\w*|some\w*)\b)[a-z]+(?: (?:in|at|from) [a-z]+)? (?:needs|wants|would like|is looking for)(?= )/g,
   // "hi sales, we need", "attn sales desk: 3 cs", "to whom it may concern"
