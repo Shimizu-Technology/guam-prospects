@@ -31,7 +31,9 @@ export function mixTest(every = 1) {
       if ((turn += 1) % every) continue;
       n += 1;
       const f = searchProducts(typed);
-      const bad = shown(f).filter((p) => isA.test(p.id) || isB.test(p.id));
+      // "Milk, no 1%, whole" would leave nothing if it refused both, so the whole milk is what they'd like.
+      const wish = left.length === 0 && mark === ", ";
+      const bad = shown(f).filter((p) => isA.test(p.id) || (!wish && isB.test(p.id)));
       if (bad.length > 0) {
         wrong += 1;
         if (wrong <= 40) console.log(`MIXED ${typed}: ${bad.map((p) => p.id).slice(0, 4).join(" ")}`);
@@ -123,7 +125,7 @@ export function orderTest(count = 2000, seed = 7) {
 }
 
 /** "Please", "thanks" and "hi" in front, or a last word like "today", change nothing about what they leave out. */
-const AFTER = [" please", ", thanks", " today", " this time", " for now", " on this order"];
+const AFTER = [" please", ", thanks", " tnx", " please thanks", ", hi", " in the order", " this week", " today", " this time", " for now", " on this order"];
 export function politeTest(searches, every = 1) {
   const says = searches.filter((s) => s.length < 160 && !/^(?:please|pls|hi|hello|hey|thanks|good \w+|hafa adai)\b/i.test(s) && /\b(?:no|not|nor|without|except|besides|minus|skip|hold|avoid|instead|rather|don[’']?t|remove|cancel|stop|but)\b|\bfree\b/i.test(s)).filter((_, i) => i % every === 0);
   const key = (f) => `${shown(f).map((p) => p.id).sort().join(" ")}`;
@@ -133,7 +135,7 @@ export function politeTest(searches, every = 1) {
     const plain = key(searchProducts(search));
     const end = search.replace(/[\s.!]+$/, "");
     const after = /[?)\]]$|\b(?:please|pls|plz|thanks|thank you|today|now|time)$/i.test(end) ? [] : AFTER;
-    for (const said of [...["please ", "thanks, ", "hi, "].map((before) => `${before}${search}`), ...after.map((last) => `${end}${last}`)]) {
+    for (const said of [...["please ", "thanks, ", "tnx, ", "hi, "].map((before) => `${before}${search}`), ...after.map((last) => `${end}${last}`)]) {
       n += 1;
       const other = key(searchProducts(said));
       if (other === plain) continue;
@@ -254,4 +256,51 @@ export function spellingTest() {
   }
   console.log(`${n} slips in ${SAID.length} brands and flavors, ${missed.length} missed: ${missed.join("; ")}`);
   return missed.length;
+}
+
+/** "No A or B free": the "free" is refused too, never a wish. Every kind, both companies, both ways round. */
+const FREES = ["sugar free", "sugar-free", "diet", "zero", "zero sugar", "fat free", "fat-free"];
+export function freeTest(every = 5) {
+  let turn = 0;
+  const kinds = [...HEADS, ["soda", /^(?:coke|diet-coke|cherry-coke|sprite|mello|fanta|barqs|fresca|seagrams)/, [["coke", /coke/], ["sprite", /sprite/], ["fanta", /^fanta/]]], ["iced coffee", /^(?:blend|super)/, [["mocha", /mocha|super-protein/], ["vanilla", /vanilla/], ["espresso", /espresso/]]], ["shakes", /^freal/, [["vanilla", /vanilla|mystery/], ["snickers", /snickers|mystery/], ["oreo", /oreo|mystery/]]], ["2 cases of vitaminwater", /^vitaminwater/, [["bottles", /^$/]]], ["coke and sprite", /coke|sprite/, [["cherry", /cherry/], ["cans", /-cans/]]], ["soda for a fiesta", /./, [["fanta", /^fanta/], ["coke", /coke/]]]];
+  let n = 0;
+  let wrong = 0;
+  let empty = 0;
+  for (const [head, , pieces] of kinds) for (const [a, isA] of [...pieces, ["diet", /diet/], ["zero", /zero/]]) for (const b of FREES) {
+    if (a === b) continue;
+    for (const [x, y] of [[a, b], [b, a]]) for (const join of [" or ", " nor ", ", or ", " and "]) for (const typed of [`${head}, no ${x}${join}${y}`, `${head} no ${x}${join}${y} please`]) {
+      if ((turn += 1) % every) continue;
+      n += 1;
+      const f = searchProducts(typed);
+      const bad = shown(f).filter((p) => isA.test(p.id) || (/^(?:sugar|zero)/.test(b) && /zero/.test(p.id)) || (/^(?:sugar|diet)/.test(b) && /diet/.test(p.id)));
+      if (bad.length > 0) {
+        wrong += 1;
+        if (wrong <= 40) console.log(`FREE ${typed}: ${bad.map((p) => p.id).slice(0, 4).join(" ")}`);
+      } else if (shown(f).length === 0) {
+        empty += 1;
+        if (process.env.EMPTY) console.log(`EMPTY ${typed}: ${f.say}`);
+      }
+    }
+  }
+  console.log(`${n} searches with "no A or B free", ${wrong} show one of them, ${empty} where nothing was listed`);
+  return wrong;
+}
+
+/** Every heading and drink word with two letters the wrong way round finds the same rows. */
+const WORDS = ["water", "milk", "coffee", "iced coffee", "ice cream", "fountain", "syrup", "fountain syrup", "soda", "juice", "sports drink", "shakes", "smoothie", "cans", "bottles", "sparkling water", "still water", "ginger ale", "root beer", "dispenser", "dispensers", "lemonade", "concentrate", "carbon dioxide", "packaged drinks", "drinks", "milkshake", "protein", "equipment"];
+export function swapTest() {
+  const key = (f) => shown(f).map((p) => p.id).join(" ");
+  let n = 0;
+  let missed = 0;
+  for (const word of new Set([...WORDS, ...PRODUCTS.map((p) => p.name.toLowerCase().replace(/[’']/g, "").replace(/,? \d.*$|, .*$/, ""))])) for (let i = 1; i < word.length - 1; i += 1) {
+    const [a, b] = [word[i], word[i + 1]];
+    if (!/[a-z]/.test(a) || !/[a-z]/.test(b) || a === b) continue;
+    n += 1;
+    const typed = `${word.slice(0, i)}${b}${a}${word.slice(i + 2)}`;
+    if (key(searchProducts(typed)) === key(searchProducts(word)) && key(searchProducts(word)) !== "") continue;
+    missed += 1;
+    console.log(`SWAPPED ${typed}`);
+  }
+  console.log(`${n} names and headings with two letters swapped, ${missed} missed`);
+  return missed;
 }

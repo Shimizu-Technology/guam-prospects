@@ -90,14 +90,13 @@ function Section({ group, items, lead, open = false, children }: { group: Group;
   );
 }
 
-/** The two that open the packaged drinks. The list below leaves them out, so each is here once. */
-const LEADS = ["coke-cans", "powerade-blast-bottles"];
-/** The can the company's own site shows, and a bottle drawn as its size. A build without the photo shows the can's outline. */
-function Leads() {
+/** The can the company's own site shows opens the packaged drinks. The list below leaves it out, so it's here once. A build without the photo shows its outline. */
+const LEAD = "coke-cans";
+function Lead() {
   const ask = useAsk();
   return (
     <div className="coke-row">
-      <button type="button" onClick={() => ask("coke-cans")}>
+      <button type="button" onClick={() => ask(LEAD)}>
         <span className="coke-can">
           <Spot shape="cheek" />
           <Cutout name="coke-can" tint="#e81820" alt="" />
@@ -105,19 +104,6 @@ function Leads() {
         <span className="coke-say">
           <strong>{whole("Coca-Cola")} Classic</strong>
           <span className="shelf-pack">12 oz cans, 24 to a box</span>
-          <span className="ask">Ask</span>
-        </span>
-      </button>
-      <button type="button" onClick={() => ask("powerade-blast-bottles")}>
-        <span className="coke-can" data-size="">
-          <Spot shape="cheek" flip />
-          <span aria-hidden="true">
-            20 <small>oz</small>
-          </span>
-        </span>
-        <span className="coke-say">
-          <strong>Powerade Mountain Blast</strong>
-          <span className="shelf-pack">20 oz bottles, 24 to a box</span>
           <span className="ask">Ask</span>
         </span>
       </button>
@@ -346,7 +332,7 @@ export function ProductsPage() {
               )}
             </div>
             {h.shown.map((group) => (
-              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && !LEADS.includes(p.id))} lead={group.id === "packaged" && <Leads />} open={show === group.id}>
+              <Section key={group.id} group={group} items={PRODUCTS.filter((p) => p.group === group.id && p.id !== LEAD)} lead={group.id === "packaged" && <Lead />} open={show === group.id}>
                 {group.id === "water" && (
                   <>
                     Dasani, Smartwater and Topo Chico Sabores are under <Link to={keep(`${pathname}#coca-cola`)}>{whole("Coca-Cola")}</Link>.

@@ -1,5 +1,5 @@
 import { GROUPS, PRODUCTS, type Product } from "./data";
-import { CANT_TELL, placesIn, searchProducts, sideFor } from "./find";
+import { CANT_TELL, placesIn, searchProducts, sideFor, UNSORTED } from "./find";
 import { islandFor, type Island, type Side } from "./places";
 
 export interface Sheet {
@@ -57,7 +57,7 @@ const boxWith = (typed: string, ours: string) => (typed ? { question: typed, sug
 export function plainFor(text: string): string {
   const f = searchProducts(text);
   if (f.kind === "place") return "How do we order there?";
-  return f.kind === "service" || f.say === CANT_TELL ? "Can someone get back to us about this?" : "Can we get this, and what does it cost?";
+  return f.kind === "service" || f.say === CANT_TELL || f.say === UNSORTED ? "Can someone get back to us about this?" : "Can we get this, and what does it cost?";
 }
 
 /** The item they tapped on its own rows, and their words exactly as typed. The rows never carry anything worked out from the words. */

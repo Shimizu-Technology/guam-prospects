@@ -84,6 +84,7 @@ const PHRASES: [RegExp, string][] = [
   [/\bbags? ?(?:in|n) ?(?:a |the )?box(?:es)?\b|\bb i b\b|\bbibs\b/g, "bib"],
   [/\bpost ?mix\b/g, "syrup"], [/\b(?:versus|against|compared (?:to|with))\b/g, "vs"],
   [/\b(?:soda ?waters?|club ?sodas?|seltzers?(?: waters?)?)\b/g, "seltzer"],
+  [/\bstill (?=(?:and|or|,|plus) sparkling\b)/g, "stillwater "], [/\bsparkling (?:waters? )?(and|or|,|plus) still\b(?: waters?)?/g, "sparkling $1 stillwater"], [/\bstill waters?\b|\bwaters? (?:, )?still\b(?= ,|$)/g, "stillwater"],
   [/\bsparkling(?: mineral)?(?: waters?)?\b|\b(?:carbonated|fizzy)(?: waters?)?\b|\bmineral waters?\b/g, "sparkling"],
   [/\bhalf (?:and|n) half\b/g, "halfandhalf"],
 ];

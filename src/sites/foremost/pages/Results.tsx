@@ -2,7 +2,7 @@
 import { Link } from "react-router";
 import { Spot } from "../art/art";
 import type { Product } from "../data";
-import { CANT_TELL, firstOf, headline, MISREAD, NOT_LISTED, sideOf, sideOfItem, WE_SUPPLY, type Found } from "../find";
+import { CANT_TELL, firstOf, headline, MISREAD, NOT_LISTED, sideOf, sideOfItem, UNSORTED, WE_SUPPLY, type Found } from "../find";
 import { aboutPlace, GUAM, ISLANDS, SAIPAN, SLUG, tel, whole, type Island, type Office as OfficeAddress } from "../places";
 import { useAsk, useKeep } from "../useAsk";
 import { Office, Rows } from "./Rows";
@@ -101,7 +101,7 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
     return (
       <div className="none">
         <h2>{headline(f)}</h2>
-        {f.say && f.say !== CANT_TELL && f.say !== MISREAD && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say.replace(`${headline(f)} `, "")}</p>}
+        {f.say && f.say !== CANT_TELL && f.say !== UNSORTED && f.say !== MISREAD && <p>{NOT_LISTED.test(f.say) ? WE_SUPPLY : f.say.replace(`${headline(f)} `, "")}</p>}
         {(f.say === MISREAD || (f.kind === "none" && !f.say && f.gone.length === 0)) && <p>Try one product name, or ask us with your exact words.</p>}
         {f.cow ? (
           <p>
@@ -132,9 +132,9 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
   const onlyClose = f.items.length === 0;
   return (
     <div className="hits">
-      {(f.sister || (f.say && f.say !== CANT_TELL)) && (
+      {(f.sister || (f.say && f.say !== CANT_TELL && f.say !== UNSORTED)) && (
         <p className="hits-say">
-          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say}
+          {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say !== UNSORTED && f.say}
         </p>
       )}
       {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}

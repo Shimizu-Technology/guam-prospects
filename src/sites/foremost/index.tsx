@@ -108,18 +108,21 @@ function Footer() {
   return (
     <footer className="ft on-dark">
       <div className="ft-in">
-        <div className="ft-call">
-          <p>
-            <span>Guam</span>
-            <a href={tel(GUAM.phone)}>{GUAM.phone}</a>
-            <small>{whole(GUAM.letters)}</small>
-          </p>
-          <p>
-            <span>Saipan</span>
-            <a href={tel(SAIPAN.phone)}>{SAIPAN.phone}</a>
-            <small>{whole(SAIPAN.letters)}</small>
-          </p>
-        </div>
+        {/* Contact opens with both numbers, so they aren't said again under it. */}
+        {!pathname.endsWith("/contact") && (
+          <div className="ft-call">
+            <p>
+              <span>Guam</span>
+              <a href={tel(GUAM.phone)}>{GUAM.phone}</a>
+              <small>{whole(GUAM.letters)}</small>
+            </p>
+            <p>
+              <span>Saipan</span>
+              <a href={tel(SAIPAN.phone)}>{SAIPAN.phone}</a>
+              <small>{whole(SAIPAN.letters)}</small>
+            </p>
+          </div>
+        )}
         <div className="ft-small">
           <p>
             Foremost Foods, Inc.

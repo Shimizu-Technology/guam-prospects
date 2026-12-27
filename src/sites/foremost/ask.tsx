@@ -4,17 +4,10 @@ import { Sheet } from "../../kit/AskSheet";
 import { placesIn, searchProducts, sideFor, sideOf } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
-import { KEPT, pickPlace, requestOf, takenOff, usePlace } from "./useAsk";
+import { cut, decisions, drafts, keepDraft, ours, pickPlace, putBack, requestOf, takenOff, usePlace, type Settled } from "./useAsk";
 
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
 const who = { business: "", reply: "" };
-
-/** What they wrote, kept for that item and that search only. A new search starts fresh. */
-const drafts = new Map<string, string>();
-/** Where our plain question starts in the box, or -1 once it's gone or edited. They can type the same words, and those stay. */
-const ours = new Map<string, number>();
-/** What Remove cut and where it was, and what it left, so Put back restores it exactly if nothing changed in between. */
-const cut = new Map<string, { before: string; after: string; start: number }>();
 
 /** Follows our question as they write around it: it moves with what's typed before it, and it's theirs once they change it. */
 function follow(before: string, after: string, start: number, length: number): number {
@@ -30,40 +23,6 @@ function follow(before: string, after: string, start: number, length: number): n
   return before.indexOf(ourWords) === before.lastIndexOf(ourWords) ? after.indexOf(ourWords) : -1;
 }
 
-/**
- * The question they were last writing, so a reload in the same tab doesn't lose it. It's kept by the browser until the
- * tab closes. Their business and their reply address never are, and neither is a question with a number or an email in it.
- */
-const PERSONAL = /@|\d{3}\W*\d{4}/;
-function keepDraft(request: string) {
-  try {
-    const text = drafts.get(request) ?? null;
-    if (PERSONAL.test(`${request}${text}`)) sessionStorage.removeItem(KEPT);
-    else sessionStorage.setItem(KEPT, JSON.stringify({ request, text, ours: ours.get(request) ?? null, off: takenOff.has(request) }));
-  } catch {
-    // Some private windows allow no storage. The draft still lasts until a reload.
-  }
-}
-try {
-  const kept = JSON.parse(sessionStorage.getItem(KEPT) ?? "null") as { request?: unknown; text?: unknown; ours?: unknown } | null;
-  if (typeof kept?.request === "string") {
-    if (typeof kept.text === "string") drafts.set(kept.request, kept.text);
-    if (typeof kept.ours === "number") ours.set(kept.request, kept.ours);
-  }
-} catch {
-  // Nothing kept, or not allowed to look.
-}
-
-/** What the place and the company were last set from. Typing never changes them; a tap does. */
-interface Settled {
-  /** The place picked here. "" is none. */
-  picked: string | null;
-  /** The places their words named when they opened it or tapped to use them. */
-  heard: Island[];
-  /** The words the company was worked out from. */
-  read: string;
-}
-const decisions = new Map<string, Settled>();
 const names = (places: Island[]) => listed(places.map((i) => i.name));
 
 /** One question about one thing. The place decides which office gets it, and the message says so. */
@@ -142,16 +101,12 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
         cut.set(request, { before: text, after: left, start: at });
         write(left, -1);
       }
+      keepDraft(request);
     } else {
-      takenOff.delete(request);
-      const gone = cut.get(request);
-      cut.delete(request);
-      if (gone?.after === text) {
-        write(gone.before, gone.start);
-        left = gone.before;
-      }
+      putBack(request);
+      left = drafts.get(request) ?? inquiry.question;
+      setText(left);
     }
-    keepDraft(request);
     // They changed what it's about, so the company is worked out again.
     decide({ read: left });
     // The button they tapped is gone, so the next thing to do is the box.
@@ -343,7 +298,7 @@ export function AskHost() {
   const what = params.get("ask");
   const typed = params.get("q")?.trim() ?? "";
   const inquiry = what ? sheetFor(what, typed) : null;
-  const request = requestOf(what ?? "", typed, (state as { turn?: number } | null)?.turn);
+  const request = requestOf(what ?? "", typed);
   if (!inquiry) {
     closing.current = false;
     return null;
