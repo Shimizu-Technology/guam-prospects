@@ -2541,7 +2541,7 @@ Kraft is a pass this month | asks first; none
 tired of Tyson, what else you got | none; unclear no
 Hereford looked gray | asks first; none
 swear off Hormel | asks first; none
-Tyson crispy strips 4 cs | ~ tyson strip
+Tyson crispy strips 4 cs | ~ tyson
 kraft singles and simplot tater gems | ~ kraft simplot
 hormel pillow pack pepperoni 2 cs | ~ hormel
 pauls thickened cream 1L | ~ pauls
@@ -2551,5 +2551,35 @@ tyson panko tenderloins, 3 boxes | ~ tyson tenderloin
 nathans skinless 5:1 | ~ nathans
 pampangas best hamonado 10 packs pls | ~ pampangas
 simplot sweet potato waffle, how much | ~ simplot
-short rib box 2 cs | x
-instead of short rib can I get Tyson | x
+short rib box 2 cs | ~ short-rib
+instead of short rib can I get Tyson | ~ tyson
+changed my mind about ribeye, just tomahawk please | none; for sales
+ribeye was garbage last time, just ribeye roast | none; for sales
+swap the ribeye for tomahawk | none; for sales
+tyson homestyle strips 2 cs | ~ tyson
+Nathans got pricey | none; unclear no
+Kraft made two of my guests sick | asks first; none
+Tyson? eh | none; unclear no
+Simplot is dead to me | asks first; none
+hormel belongs in the bin | asks first; none
+the kraft stuff nobody finished | none; unclear no
+Tyson gets returned every time | none; can help; see office
+we're drowning in Kraft | asks first; none
+Saag's went downhill | asks first; none
+less Tyson more Kraft | asks first; none
+i can live without dreyers | none; for sales
+any brand that is not simplot fries | ~ cab hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans
+Pauls gone bad, credit please | asks first; none; can help; see office
+Tyson nugs, scratch that | none; unclear no
+kraft slices were moldy | none; can help; see office
+wish i never bought Tyson | none; unclear no
+Hormel recalled again? | none; can help; see office
+Tyson went up again, ribeye instead | asks first; none
+give Tyson a rest | asks first; none
+Kraft doesn't fit our menu | none; unclear no
+simplot thunder crunch 6/5lb | ~ simplot
+kraft philly tubs 3 | ~ kraft
+hormel bacon bits pouches | ~ hormel
+dreyers slow churned vanilla | ~ dreyers
+cuts & brands | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+meat & groceries | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing

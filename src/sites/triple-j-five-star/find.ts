@@ -612,7 +612,7 @@ function understood(group: Piece[]): boolean {
 }
 
 /** A few ways to say it that the kit's check doesn't know. The first is "rice + milk - fries", where the kit takes "fries" for Friday. */
-const MORE_NO = /\+ ?[^+,.;|]{1,40}? [-–—−] (?=fries\b|fried\b|satay\b)|\bthumbs down\b|\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of (?:our|my|the) (?:budget|price range)|over (?:our |my )?budget|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|\b(?:was|were) (?:\w+ )?(?:great|good|fine|perfect|ok|okay|nice|better) (?:until|till|til|before)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
+const MORE_NO = /\+ ?[^+,.;|]{1,40}? [-–—−] (?=fries\b|fried\b|satay\b)|\bthumbs down\b|\bgot (?:too |so |really |pretty )?(?:pric(?:e)?y|expensive|costly|worse|bad)\b|\? *(?:eh|meh|nah|bleh)\b|\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of (?:our|my|the) (?:budget|price range)|over (?:our |my )?budget|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|\b(?:was|were) (?:\w+ )?(?:great|good|fine|perfect|ok|okay|nice|better) (?:until|till|til|before)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
 
 /** "Brisket なし", "🙅 brisket". 骨なし is boneless. */
 const SIGNS_NO = /(?<!骨)(?:なし|ナシ|無し|抜き|ぬき|ヌキ)|[🙅🤢🤮⛔🛑❎]/u;
@@ -775,6 +775,12 @@ const refuses = (said: string) => {
 
 /** "Beef no ribey": an unfinished word may get longer in a search, but after a "no" it's a misspelling, or it could be any of them. */
 function settled(p: Piece, i: number, list: Piece[]): Piece {
+  // "Tyson homestyle strips" are Tyson's, not strip loins.
+  if (is("cut")(p) && /^strips$/i.test(p.text)) {
+    let from = i - 1;
+    while (list[from] && is("unknown", "kind", "spec", "plain")(list[from] as Piece)) from -= 1;
+    if (list[from] && is("brand")(list[from] as Piece)) return { ...p, is: { is: "unknown" } };
+  }
   if (p.is.is !== "part") return p;
   let at = i - 1;
   while (list[at] && (BETWEEN.test((list[at] as Piece).words.join(" ")) || is("filler")(list[at] as Piece))) at -= 1;
@@ -828,7 +834,7 @@ export function read(text: string): Typed {
   const against = (kind: Sense["is"]) => [...ruled].some(is(kind));
   // "No steak, do you have a tomahawk?" and "no beef, just brisket" ask for the thing they turned down.
   const same = (id: string) => against("beef") || (against("steak") && /^(?:t-bone|tomahawk|ribeye)$/.test(id)) || (against("roast") && id === "rib-roast");
-  const clash = unwanted.has("ribeye") ? (["tomahawk", "rib-roast"] as const).find((id) => !unwanted.has(id) && list.map(first).includes(id)) : undefined;
+  let clash = unwanted.has("ribeye") ? (["tomahawk", "rib-roast"] as const).find((id) => !unwanted.has(id) && list.map(first).includes(id)) : undefined;
   for (const id of list.map(first)) if (id && !unwanted.has(id) && !same(id) && !(unwanted.has("ribeye") && RIBEYES.includes(id))) out.delete(id);
   // Lasagna is cooked, whatever else it is.
   if (uncooked(text)) out.add("lasagna");
@@ -904,6 +910,13 @@ export function read(text: string): Typed {
       kept = list.filter((p) => !dirty.some((c) => p.at >= c.from && p.at < c.to));
       // "Changed my mind about ribeye, just tomahawk": near as they are, tomahawk is the one they asked for.
       kept.map(first).forEach((id) => id && !dirty.some((c) => c.named.some((p) => first(p) === id)) && doubt.delete(id));
+      // "Changed my mind about ribeye, just tomahawk please" has the same answer as "no ribeye, just tomahawk".
+      const both = (["tomahawk", "rib-roast"] as const).find((id) => kept.some((p) => first(p) === id));
+      if (both && dirty.some((c) => c.named.some((p) => first(p) === "ribeye"))) {
+        clash = both;
+        told.add("ribeye");
+        ["ribeye", ...RIBEYES].forEach((id) => out.add(id));
+      }
     }
   }
   // "5 cases brisket 2 cases ribeye" has nothing between the two but an amount. The kit knows where to cut.
@@ -1046,7 +1059,7 @@ const core = (query: string) =>
     .trim();
 /** The words on our own menu and headlines, and the ways people ask to see everything. */
 const BROWSE: [RegExp, () => Item[], string][] = [
-  [/^(?:menu|catalog(?:ue)?|everything|anything|anything else|list|full list|items?|item list|products?|product list|inventory|stock|stock list|foods?|wholesale|wholesale foods?|meats? and groceries|groceries and meats?|(?:beef )?cuts and brands|brands and cuts|(?:do |can )?(?:you|u|yall|you guys)(?: guys)? (?:do )?(?:have|sell|carry|stock|supply|offer|got)|have|got|for sale)$/, () => [...CUTS, ...BRANDS], "Ten beef items and thirteen brands."],
+  [/^(?:menu|catalog(?:ue)?|everything|anything|anything else|list|full list|items?|item list|products?|product list|inventory|stock|stock list|foods?|wholesale|wholesale foods?|meats? (?:and )?groceries|groceries (?:and )?meats?|(?:beef )?cuts? (?:and |or )?brands?|brands? (?:and |or )?cuts?|(?:do |can )?(?:you|u|yall|you guys)(?: guys)? (?:do )?(?:have|sell|carry|stock|supply|offer|got)|have|got|for sale)$/, () => [...CUTS, ...BRANDS], "Ten beef items and thirteen brands."],
   [/^(?:cuts?|beef cuts?|beef items?|cuts? of (?:beef|meat)|meat cuts?|dish|dishes|episodes?|videos?|video series|series|meat minutes|chefs?|guam chefs|recipes?)$/, () => CUTS, "Ten beef items from Meat Minutes."],
   [/^(?:brands?|food brands?|brand list|list of brands|portfolio|names|groceries|grocery|grocery items?|grocery brands?|(?:what |which )?brands? (?:do|can) (?:you|u|yall) (?:have|carry|sell|stock|get|offer)|brands? (?:are|is) there)$/, () => BRANDS, "Thirteen brands from our portfolio."],
 ];

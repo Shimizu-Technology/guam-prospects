@@ -232,12 +232,20 @@ for (const name of names) {
 
 /* ---------------------------------------------------------------- a sentence that turns on one thing never brings it back, and still gives them the other */
 const listed = (a) => a.rows.map((row) => row.id);
+/** Ribeye is off and they name another ribeye. The page says it's one too and lists nothing. */
+const bothRibeye = (out, want) => out?.id === "ribeye" && ["tomahawk", "rib-roast"].includes(want?.id);
+const saysSo = (test, a, want) => (a.rows.length > 0 || a.clash !== want.id) && fail(test, a.query, `that ${want.id} is a ribeye too, and nothing listed`, shows(a));
 for (const one of ITEMS)
   for (const two of ITEMS) {
     if (one === two || one.id === "cab" || two.id === "cab") continue;
     const [a, b] = [one, two].map(called);
     for (const query of [`changed my mind about ${a}, just ${b} please`, `I'm all set for ${a}, just need ${b}`, `${a} was garbage last time, just ${b}`]) {
-      const got = listed(ask("turned on one", query));
+      const a = ask("turned on one", query);
+      const got = listed(a);
+      if (bothRibeye(one, two)) {
+        saysSo("turned on one", a, two);
+        continue;
+      }
       if (got.includes(one.id)) fail("turned on one", query, `${one.id} left out`, got);
       // Tomahawk is a ribeye on the bone, so the two come close to each other.
       if (!got.includes(two.id)) fail("turned on one", query, `${two.id} listed`, got);
@@ -357,6 +365,10 @@ for (const one of ITEMS)
     const [a, b] = [one, two].map(called);
     for (const query of [`2 cs ${a}, dont include the ${b}`, `no ${b} please, ${a} instead`, `i already have ${b}, need ${a}`, `scratch the ${b}, 3 cs ${a}`, `2 cs ${a}. zero ${b}`, `4 cs ${a}, no subs, no ${b}`]) {
       const got = ask("yes and no", query);
+      if (bothRibeye(two, one)) {
+        saysSo("yes and no", got, one);
+        continue;
+      }
       if (!listed(got).includes(one.id) || listed(got).includes(two.id) || got.asksFirst || got.unsure || !got.left.some((i) => i.id === two.id)) fail("yes and no", query, `${one.id}, and ${two.id} named as left out`, shows(got));
     }
     for (const query of [`no need for a quote on ${b}, just ${a}`, `no need to quote ${b}`]) if (listed(ask("yes and no", query)).includes(two.id)) fail("yes and no", query, `${two.id} left out`, shows(answer(query)));
@@ -376,8 +388,8 @@ const wants = (test, query, want, not) => {
   leftOut.push(query);
   const a = ask(test, query);
   if (not && listed(a).includes(not.id)) fail(test, query, `${not.id} left out`, shows(a));
-  // Ribeye, the rib roast and the tomahawk come close to each other.
-  if (want && (!listed(a).includes(want.id) || a.asksFirst)) fail(test, query, `${want.id} listed`, shows(a));
+  if (bothRibeye(not, want)) saysSo(test, a, want);
+  else if (want && (!listed(a).includes(want.id) || a.asksFirst)) fail(test, query, `${want.id} listed`, shows(a));
   return a;
 };
 for (const [one, two] of pairsOf(PLAIN)) {
