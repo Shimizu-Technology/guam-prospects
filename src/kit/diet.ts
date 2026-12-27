@@ -542,6 +542,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
   typed = typed.replace(/\b(?:need|want|get) (?:[\w%]+ ){1,4}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
+  // "send fruit punch in lieu of mango", "in place of the rye"
+  typed = typed.replace(/\b(?:in (?:lieu|place)|as (?:a |the )?(?:replacement|substitute|sub)) (?:of|for)\b/g, "instead of");
   // "3 cs milk, actually take out napkins"
   typed = typed.replace(/(?<=[a-z\d][,;.!] ?)(?:actually|and|but) take out (?=[a-z])/g, "no ");
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
