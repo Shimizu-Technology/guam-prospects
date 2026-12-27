@@ -157,6 +157,7 @@ for (const it of items) {
 
 /* 9. Every food in an order: with an amount, a size no row prints, a date, a second food, a food to avoid. The food is found and the whole request comes first. */
 const AMOUNTS = [(n) => `3 cs ${n}`, (n) => `3cs ${n}`, (n) => `${n}, 2 cs`, (n) => `${n} x 3`, (n) => `12 x ${n}`, (n) => `${n} (4)`, (n) => `qty 6 ${n}`, (n) => `4 cases ${n}`, (n) => `4 cases of ${n} by Tuesday`, (n) => `${n} for 40 on Monday`, (n) => `${n} for Jan 9`, (n) => `need ${n} tomorrow`, (n) => `${n}, 37 lb`, (n) => `17 lb ${n}`, (n) => `${n} in 33 oz bags`];
+const MAY_BE_PORK = new Set("pullman-ham-cooked bacon-pre-cooked beef-hot-links bologna-cooked frankfurters-8-inch-frozen pork-link-sausage portuguese-sausage salami-cooked chili-con-carne chili-with-beans pork-and-beans luncheon-meat-lite-or-25-less-salt soup-bowls-ready-to-eat-variety-pack".split(" "));
 for (const it of items) {
   const name = it.name.toLowerCase();
   for (const form of AMOUNTS) {
@@ -175,9 +176,9 @@ for (const it of items) {
     }
   }
   check(hear(`${name} but no peanuts`).kind === "need", `"${name} but no peanuts" offers a food`);
-  // Produce and plain rice are only what they're called. Anything made could have pork in it.
-  const plain = it.state === "fresh" || PLAIN.has(it.id);
-  check(plain ? ids(hear(`${name}, no pork`).matches).includes(it.id) : hear(`${name}, no pork`).kind === "need", `"${name}, no pork" gets it wrong`);
+  // Pork, and anything ground, stuffed or stewed that may have it inside, stays off. The rest is shown, and the page says to ask what's in it.
+  const none = hear(`${name}, no pork`);
+  check(MAY_BE_PORK.has(it.id) ? none.kind === "need" : ids(none.matches).includes(it.id), `"${name}, no pork" gets it wrong`);
   if (it.state) {
     const text = `not frozen ${name.replace(/, frozen/, "")}`;
     const got = hear(text);
@@ -879,6 +880,56 @@ for (const no of ["pork", "beef", "seafood", "fish", "poultry"]) for (const text
   if (/pork|beef|poultry/.test(no)) check(!drawn(got).some((it) => /bologna|salami|frankfurters|luncheon|portuguese|hot-links/.test(it.id)), `"${text}" shows a blend`);
 }
 for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "pork free chicken wings", "muslim school, no pork, need chicken"]) check(rows(hear(text)).length === 0, `"${text}" lists ${reach(text)}`);
+
+/* 47. The "no" said after the food ("bacon is the one I don't want"), in brackets, or as a minus, over pairs from all over the list. */
+{
+  const NAMES = "bacon,romaine,celery,bananas,tuna,macaroni,popcorn,broccoli,carrots,salami,bologna,potatoes,kiwi,watermelon,honeydew,oranges,pears,red apples,grapes,cauliflower,cucumbers,green cabbage,iceberg,chicken thighs,chicken wings,beef patties,stew meat,ground turkey,turkey roll,brown rice,oatmeal,raisins,fruit snacks,peanut butter,mayonnaise,fish sticks,applesauce,fruit cocktail,cornstarch,shortening,brown sugar,hot dogs,portuguese sausage,pullman ham,tomato sauce,mushrooms,olives,corned beef hash,spam,rigatoni,maple syrup,peas,green beans,mixed vegetables,green onions,vegetable oil,orange juice,beef base,red bell peppers,pork and beans,chili with beans".split(",");
+  const own = new Map(NAMES.map((name) => [name, ids(rows(hear(name)))]));
+  const words = (name) => name.split(" ");
+  const apart = (a, b) => !own.get(a).some((id) => own.get(b).includes(id)) && !words(a).some((w) => words(b).includes(w));
+  // What's shown, what's never shown.
+  const SAID = [
+    ["A is the one I don't want. B please.", "B", "A"],
+    ["A are the ones we don't want, B please", "B", "A"],
+    ["A I don't need. B please", "B", "A"],
+    ["A isn't what I want. B please", "B", "A"],
+    ["A and B are off the list. What else do you have?", "", "AB"],
+    ["A and B are a no go, send 2 cs C", "C", "AB"],
+    ["A & B didn't sell, C please", "C", "AB"],
+    ["A, B and C are out", "", "ABC"],
+    ["A and B are sold out here, send 2 cs", "AB", ""],
+    ["A (skip), B, C", "BC", "A"],
+    ["B, A (skip), C", "BC", "A"],
+    ["A or B but not C", "AB", "C"],
+    ["A + B - C", "AB", "C"],
+    ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""],
+  ];
+  let seed = 11;
+  const pick = () => NAMES[Math.floor(((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x80000000) * NAMES.length)];
+  for (const [form, want, no] of SAID)
+    for (let i = 0; i < 40; i += 1) {
+      let [A, B, C] = [pick(), pick(), pick()];
+      while (!apart(A, B) || !apart(A, C) || !apart(B, C)) [A, B, C] = [pick(), pick(), pick()];
+      const foods = { A, B, C };
+      const text = form.replace(/\b[ABC]\b/g, (x) => foods[x]);
+      const got = hear(text);
+      const seen = ids(rows(got));
+      check([...no].every((x) => !own.get(foods[x]).some((id) => seen.includes(id))), `${JSON.stringify(text)} shows what they turned down: ${seen}`);
+      // A mix of vegetables, fruit or meat may hold what they said no to. Then it's left off, and named.
+      const mixed = (name) => ["mixed vegetables", "fruit cocktail", "fruit snacks", "chili with beans", "pork and beans", "corned beef hash", "salami", "bologna", "hot dogs", "spam", "portuguese sausage", "mayonnaise", "beef base", "fish sticks", "beef patties"].includes(name) && no;
+      check([...want].every((x) => mixed(foods[x]) || own.get(foods[x]).some((id) => seen.includes(id))), `${JSON.stringify(text)} loses ${want}: ${got.kind} ${seen}`);
+      if (/Ben$/.test(form)) check(!got.unlisted?.length, `${JSON.stringify(text)} names ${got.unlisted}`);
+    }
+  for (const name of NAMES) {
+    const plain = hear(name);
+    for (const form of ["u got A", "do yall have A", "can u send A"]) {
+      const got = hear(form.replace("A", name));
+      check(ids(got.matches).join() === ids(plain.matches).join() && !got.unsure && !got.unlisted?.length, `"${form.replace("A", name)}" isn't "${name}"`);
+    }
+    check(own.get(name).some((id) => ids(rows(hear(`We don't have a wholesale account yet, need 5 cs ${name}.`))).includes(id)), `no account yet loses ${name}`);
+  }
+  for (const place of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) for (const text of [`do u deliver to ${place}`, `do you deliver to ${place}?`, `can u ship to ${place}`]) check(hear(text).kind === "question", `${text} isn't a question`);
+}
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);

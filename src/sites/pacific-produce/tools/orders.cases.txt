@@ -141,3 +141,12 @@ Potatoes 5cs, onions green 1cs, garlic 1 cs, ginger 1 cs, no tomatoes, no cucumb
 italian sausage, 2 cs bananas = bananas | italian sausage
 summer sausage, bacon = bacon | summer sausage
 2 cs dragon fruit, bacon = bacon | dragon fruit
+// Round 13: what's named as not found.
+corn and green beans, all of it canned = whole-kernel-corn-frozen mini-corn-on-the-cob cut-green-beans-frozen pork-and-beans | canned corn green beans
+fiesta plates chicken and ribs and red rice for 300 pax = chicken-patties chicken-thighs-frozen chicken-wings-frozen beef-stew-meat-2-inch-cubes pork-link-sausage | ribs red rice
+red rice, finadene, chicken kelaguen, and short ribs for fiesta = chicken-thighs-frozen chicken-wings-frozen chicken-patties beef-stew-meat-2-inch-cubes beef-top-round | red rice finadene chicken kelaguen short ribs
+red rice, finadene, chicken kelaguen, and short ribs = chicken-thighs-frozen chicken-wings-frozen chicken-patties beef-stew-meat-2-inch-cubes beef-top-round | red rice finadene chicken kelaguen short ribs
+aloha maid orange juice = orange-juice-100-unsweetened | aloha maid orange juice
+hey its the cafe on marine corps dr, we ran out of bacon and eggs lol = bacon-pre-cooked | eggs
+2 cs hormel chili, 2 cs spam, 1 cs vienna sausage, thank u = chili-con-carne chili-with-beans luncheon-meat-lite-or-25-less-salt frankfurters-8-inch-frozen pork-link-sausage beef-hot-links portuguese-sausage | vienna sausage
+team bbq on sunday: patties, buns, lettuce, tomatoes, onions = beef-patties chicken-patties green-lettuce iceberg-lettuce romaine-lettuce tomatoes whole-peeled-tomatoes green-onions-siboyas-chamorro | buns

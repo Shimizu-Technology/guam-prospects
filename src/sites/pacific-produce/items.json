@@ -17,7 +17,7 @@
   {"id": "chicken-wings-frozen", "name": "Chicken wings, frozen", "group": "protein", "state": "frozen", "names": ["chicken wing", "wing", "chicken", "chicken part", "fryer", "fryer part", "chicken fryer"], "kinds": ["poultry", "meat"], "near": ["buffalo", "drumette"]},
   {"id": "ground-turkey", "name": "Ground turkey", "group": "protein", "says": "10% less fat", "names": ["ground turkey", "turkey"], "more": ["minced", "mince"], "kinds": ["poultry", "meat"]},
   {"id": "fish-sticks", "name": "Fish sticks", "group": "protein", "says": "Frozen", "state": "frozen", "names": ["fish stick", "fish finger", "fish"], "kinds": ["seafood"], "near": ["breaded", "battered"]},
-  {"id": "green-onions-siboyas-chamorro", "name": "Green onions (siboyas Chamorro)", "group": "vegetable", "state": "fresh", "names": ["green onion", "scallion", "spring onion", "siboyas", "siboyas chamorro", "siboyas halom"], "kinds": ["vegetable", "produce"], "near": ["onion"]},
+  {"id": "green-onions-siboyas-chamorro", "name": "Green onions (siboyas Chamorro)", "group": "vegetable", "state": "fresh", "names": ["green onion", "scallion", "spring onion", "siboyas", "siboyas chamorro", "chamorro onion", "siboyas halom"], "kinds": ["vegetable", "produce"], "near": ["onion"]},
   {"id": "broccoli", "name": "Broccoli", "group": "vegetable", "state": "fresh", "names": ["broccoli"], "kinds": ["vegetable", "produce"], "near": ["floret", "crown"]},
   {"id": "green-cabbage", "name": "Green cabbage", "group": "vegetable", "state": "fresh", "names": ["cabbage", "repollo"], "kinds": ["vegetable", "produce"]},
   {"id": "red-cabbage", "name": "Red cabbage", "group": "vegetable", "state": "fresh", "names": ["cabbage", "purple cabbage"], "kinds": ["vegetable", "produce"]},

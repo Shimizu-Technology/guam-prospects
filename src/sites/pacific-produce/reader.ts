@@ -2,4 +2,13 @@ import { ITEMS } from "./data";
 import { makeFinder } from "./find";
 
 /** What reads a search. It's bigger than the page around it, so it has its own file and loads when somebody reaches for the box. */
-export const { hear } = makeFinder(ITEMS);
+const finder = makeFinder(ITEMS);
+
+/** If a search ever trips it, the page says it couldn't match the request, keeps their words and still lets them ask. */
+export const hear: typeof finder.hear = (typed) => {
+  try {
+    return finder.hear(typed);
+  } catch {
+    return { kind: "need", matches: [], near: [] };
+  }
+};

@@ -95,8 +95,50 @@ const SERVED = /(?<!\b(?:paper|plastic|foam|styrofoam|foil|alumin\p{L}+|tin|disp
 const servedOn = (text: string, isFood: (words: string) => boolean) =>
   text.replace(SERVED, (all: string, next: string, at: number) => (/^(?:for|and|or|to|the|liners?|covers?|lids?|racks?|with|please|pls)\b/i.test(next) || !isFood(next) ? all : /\d\s*$/.test(text.slice(0, at)) || !text.slice(0, at).trim() ? " " : ", "));
 
+const DONT = "(?:do not|don['’]?t|did not|didn['’]?t)";
+/** A "no" that comes after the food: "bacon is the one I don't want", "wings and ham didn't sell". `out` is only one when nothing asks for more of it. */
+const NO_AFTER = new RegExp(
+  `(^|[\\n.;!?]\\s*)([^\\n.;!?]{2,120}?),?\\s*(?:(?:\\b(?:is|are|was|were)|(?<=\\p{L})['’]s) (?:(?:the|a|an) )?(?:only )?(?:ones?|things?|items?|kinds?) (?:that |which )?(?:i|we) (?:really |actually )?${DONT} (?:want|need|like|use)|\\b(?:that |which )?(?:i|we) (?:really |actually )?(?:do not|don['’]?t) (?:want|need)|\\b(?:is not|isn['’]?t|are not|aren['’]?t) what (?:i|we)(?:['’]?(?:re|m)| are| am)? (?:want|need|after|looking for|asked for|ordered)|\\b(?:is|are) (?:a |an )?(?:(?:big |hard |total )?(?:no[- ]?go|nope)|off (?:the|my|our|this) (?:list|menu|order))|\\b(?:did not|didn['’]?t|never) (?:sell|move)|\\b(?<out>(?:is|are) (?:all )?out))(?: (?:any ?more|at all|well|here|for us|this time|today|right now|this week))?(?=\\s*(?:$|[\\n.;,!?]))[.,;!?]*`,
+  "giu",
+);
+const BARE = /\d|\b(?:need|want|send|get|give|order|add|please|pls|no|not|skip|without)\b/i;
+const SKIPPED = /(?:\b\d+ *(?:cs|cases?|bx|box(?:es)?|lbs?|bags?|ctns?|pcs?)? *(?:of )?)?([^,;.\n()\d]{2,48}?)\s*\((?:please |pls )?(?:skip(?: it| this| that)?|none|no|omit|leave (?:it )?out|not needed|(?:do not|don['’]?t) (?:need|want|send)(?: it)?)\)/giu;
+
+/** Each food turned down after its name is moved to the end as a plain "no", so what they do want is read first. */
+export function noAfterName(text: string, isFood: (words: string) => boolean): string {
+  const noes: string[] = [];
+  const left = text
+    .replace(NO_AFTER, (all: string, start: string, said: string, ...found: unknown[]) => {
+      const out = (found.at(-1) as { out?: string }).out;
+      const at = found.find((it) => typeof it === "number") as number;
+      const after = text.slice(at + all.length);
+      if (out && after.trim() && !isFood(after)) return all;
+      const pieces = said.replace(/\bpork (?:and|&|n|'n'?) beans\b/gi, "pork beans").split(/(\s*(?:,|&|\+|\band\b|\bor\b)\s*)/i);
+      // "Romaine, bacon I don't need" is only about the bacon. "Romaine and bacon" is about both.
+      const joined = /&|\+|and|or/i.test(pieces.at(-2) ?? "") || /\bare\b|aren/i.test(all.slice(start.length + said.length));
+      const refused: string[] = [];
+      while (pieces.length > 0) {
+        const piece = pieces.at(-1)!.trim();
+        if (!piece || BARE.test(piece) || !isFood(piece)) break;
+        refused.unshift(piece);
+        pieces.splice(-2);
+        if (!joined) break;
+      }
+      if (refused.length === 0) return all;
+      noes.push(...refused);
+      return `${start}${pieces.join("").replace(/[\s,&+]+$/, "")}${pieces.length > 0 ? "\n" : ""}`;
+    })
+    .replace(SKIPPED, (all: string, what: string) => (isFood(what) ? (noes.push(what.trim().replace(/^(?:and|&)\s+/i, "")), " ") : all))
+    .replace(/(\+[^\n;]*?)\s+[-–—]\s*(?=(\p{L}[\p{L} ]{1,40}))/giu, (all: string, before: string, what: string) => (isFood(what) ? `${before}\nno ` : all));
+  if (noes.length === 0) return left;
+  const rest = left.replace(/^[\s,.;]+/, "").replace(/(?:\s*,){2,}/g, ",").replace(/[\s,;.!]+$/, "");
+  return `${rest}${rest ? ", " : ""}${noes.map((no) => `no ${no}`).join(", ")}`;
+}
+
 /** What they meant, in words the list knows. */
-export const asMeant = (text: string, isFood: (words: string) => boolean) => {
+export const asMeant = (typed: string, isFood: (words: string) => boolean) => {
+  // "Both carrots and broccoli frozen" is the same as "carrots and broccoli, both frozen".
+  const text = noAfterName(typed, isFood).replace(/\bboth ([\p{L} ]{3,40}? (?:and|&|n) [\p{L} ]{3,40}?) (fresh|frozen|canned)\b/giu, "$1, both $2");
   const all = text.replace(BYE, "");
   const own = all.replace(FIRST, "").replace(EASY, "$1").replace(/^[\s,.;!]+(?=\S)/, "");
   const plain = servedOn(forAll(isFood(own) || /^no\. ?\d/i.test(own) ? own : all, isFood), isFood);

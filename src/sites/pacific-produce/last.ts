@@ -7,8 +7,8 @@ const COURTESY = "please|pls|plz|hi|hello|hey|thanks|thank|thx|tnx|thnx|tnks|tks
 const NO =
   "(?:no more|not interested in|no|not|without|w\\/o|except(?: for)?|excluding|exclude|minus|hold the|skip|leave (?:out|off)|omit|avoid|cancel|drop|remove|scratch|nix|nothing|sans|other than|instead of|rather than|(?:do not|don['’]?t) (?:send|want|need|include|add|bring|give|get|put)(?: me| us)?)";
 const SMALL = `(?:(?:any|of|the|a|an|my|our|your|those|these|that|more|them|in|${COURTESY})\\s+)*`;
-/** Where the words it turns down stop. */
-const STOP = `(?=\\s*(?:$|[\\n.;,!?()+&/:]|\\b(?:but|and|or|nor|n|just|only|instead|for|on(?! the cob)|this|today|tomorrow|until|till|because|cause|so|we|i|need|want|send|give|get|also|plus|if|is|are|though|tho|again|either|at all|anymore|now|${COURTESY})\\b))`;
+/** Where the words it turns down stop. "Pork and beans" is one food. */
+const STOP = `(?=\\s*(?:$|[\\n.;,!?()+&/:]|\\b(?:but|and(?! beans\\b)|or|nor|n(?! beans\\b)|just|only|instead|for|on(?! the cob)|this|today|tomorrow|until|till|because|cause|so|we|i|need|want|send|give|get|also|plus|if|is|are|though|tho|again|either|at all|anymore|now|${COURTESY})\\b))`;
 /** "No shrimp or beef": the second one is turned down too. */
 const OR = new RegExp(`^\\s*,?\\s*(?:or|nor)\\s+${SMALL}([^\\n.;,!?()+&/:]{2,48}?)${STOP}`, "iu");
 const SAID = new RegExp(`(?<![\\p{L}\\d'’])${NO}\\s+${SMALL}([^\\n.;,!?()+&/:]{2,48}?)${STOP}`, "giu");
