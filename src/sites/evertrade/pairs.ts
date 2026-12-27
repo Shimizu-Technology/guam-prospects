@@ -17,7 +17,7 @@ export interface CupLids {
   /** The list gives the same ounces for these lids, and doesn't say they fit. */
   open?: boolean;
   /** Its lids are left out, because the list doesn't say what they're made of and the buyer ruled something out. */
-  unsaid?: "material" | "color" | "opening";
+  unsaid?: "material" | "kind of plastic" | "color" | "origin" | "brand" | "opening";
   /** They asked about the opening, and these lids are listed with nothing about one. */
   ask?: number[][];
   /** The kind of lid they asked for: "flat". */

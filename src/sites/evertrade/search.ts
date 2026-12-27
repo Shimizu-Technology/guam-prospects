@@ -5,7 +5,7 @@ import { CONTACT, flat, GROUPS, ITEMS, kindOf, PLAIN, SOURCE, STEAM, subjectOf, 
 import { chartFor, FIT, lidsOf, shapeOf, type Chart } from "./lids";
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
-import { pairSubject } from "./pairs";
+import { pairSubject, type CupLids } from "./pairs";
 
 /**
  * Finds items the way a kitchen asks for them. Words, measurements and codes are matched separately:
@@ -669,6 +669,8 @@ function facesLeft(entry: Entry, { not, notCodes, range }: Pick<Ask, "not" | "no
   return entry.faces.filter((face) => (beside || range.every((one) => within(face, one))) && !numbers.some((one) => prints(face, one)) && !not.some((word) => coveredBy(word).some((each) => face.words.has(each)) && !choice(word) && !/^(?:for|with|lid|cover|top)$/.test(word)) && !notCodes.some((code) => (entry.faces.length === 1 ? entry.codes.includes(code) : [face.code, ...face.code.split(/, | or |[():]/)].some((mine) => flat(mine) === code))));
 }
 const itemOf = (id: number) => ENTRY.get(id)!.one;
+/** Every maker the list names, the two-word ones by the word that's kept for them. */
+const BRANDED = /^(?:karat|cambro|camwear|libbey|alegacy|dart|convermex|prestige|western|safeguard|wetnap|eagleware|dorado|grove|threem|scotch)$/;
 const ORIGIN = /^(?:china|chinese|japan|japanese|taiwan|taiwanese)$/;
 /** What a listing can leave out, so nobody can tell whether it's what they ruled out. */
 interface Gap {
@@ -677,12 +679,13 @@ interface Gap {
   head: (one: boolean) => string;
   says: (one: Item) => boolean;
 }
-const GAPS: { about: (word: string) => boolean; gap: Gap }[] = [
+const GAPS: { about: (word: string) => boolean; gap: Gap; name: NonNullable<CupLids["unsaid"]> }[] = [
   // Foam has a kind of its own on the list, so whatever isn't filed there isn't foam.
-  { about: (word) => MATERIAL.test(word) && !/foam$/.test(word), gap: { title: "Material not listed: ask Evertrade", head: (one) => `The list doesn't say what ${one ? "this is" : "these are"} made of. Ask Evertrade.`, says: saysMaterial } },
-  { about: (word) => RESIN.test(word), gap: { title: "Kind of plastic not listed: ask Evertrade", head: () => "The list doesn't say which kind of plastic. Ask Evertrade.", says: (one) => namesResin(one) || (!isPlastic(one) && one.group !== "lids") } },
-  { about: (word) => COLOR.test(word), gap: { title: "Color not listed: ask Evertrade", head: (one) => `The list doesn't say what color ${one ? "this is" : "these are"}. Ask Evertrade.`, says: (one) => ENTRY.get(one.id)!.faces.some((face) => [...face.words].some((word) => COLOR.test(word) || word === "color")) } },
-  { about: (word) => ORIGIN.test(word), gap: { title: "Origin not listed: ask Evertrade", head: (one) => `The list doesn't say where ${one ? "this is" : "these are"} made. Ask Evertrade.`, says: (one) => /\((?:China|Japan|Taiwan)\)/.test(one.title) } },
+  { about: (word) => MATERIAL.test(word) && !/foam$/.test(word), gap: { title: "Material not listed: ask Evertrade", head: (one) => `The list doesn't say what ${one ? "this is" : "these are"} made of. Ask Evertrade.`, says: saysMaterial }, name: "material" },
+  { about: (word) => RESIN.test(word), gap: { title: "Kind of plastic not listed: ask Evertrade", head: () => "The list doesn't say which kind of plastic. Ask Evertrade.", says: (one) => namesResin(one) || (!isPlastic(one) && saysMaterial(one)) }, name: "kind of plastic" },
+  { about: (word) => COLOR.test(word), gap: { title: "Color not listed: ask Evertrade", head: (one) => `The list doesn't say what color ${one ? "this is" : "these are"}. Ask Evertrade.`, says: (one) => ENTRY.get(one.id)!.faces.some((face) => [...face.words].some((word) => COLOR.test(word) || word === "color")) }, name: "color" },
+  { about: (word) => ORIGIN.test(word), gap: { title: "Origin not listed: ask Evertrade", head: (one) => `The list doesn't say where ${one ? "this is" : "these are"} made. Ask Evertrade.`, says: (one) => /\((?:China|Japan|Taiwan)\)/.test(one.title) }, name: "origin" },
+  { about: (word) => BRANDED.test(word), gap: { title: "Brand not listed: ask Evertrade", head: (one) => `The list doesn't say what brand ${one ? "this is" : "these are"}. Ask Evertrade.`, says: (one) => ENTRY.get(one.id)!.faces.every((face) => [...face.words].some((word) => BRANDED.test(word))) }, name: "brand" },
 ];
 /**
  * The last word on every "no". It goes over everything a search is about to show, whatever put it there.
@@ -706,7 +709,7 @@ function obeyed(answer: Answer): Answer {
       .map((one) => {
         const lids = one.lids.map((ids) => ids.filter((id) => kept(itemOf(id), true))).filter((ids) => ids.length);
         const said = lids.filter((ids) => !open(itemOf(ids[0]!)));
-        return { ...one, ids: one.ids.filter(cup), lids: said, ask: one.ask?.map((ids) => ids.filter((id) => kept(itemOf(id), true) && !open(itemOf(id)))).filter((ids) => ids.length), unsaid: said.length < lids.length ? (made ? ("material" as const) : ("color" as const)) : one.unsaid };
+        return { ...one, ids: one.ids.filter(cup), lids: said, ask: one.ask?.map((ids) => ids.filter((id) => kept(itemOf(id), true) && !open(itemOf(id)))).filter((ids) => ids.length), unsaid: said.length < lids.length ? GAPS.find(({ gap }) => lids.some((ids) => open(itemOf(ids[0]!)) === gap))!.name : one.unsaid };
       }),
     sold: answer.chart.sold.filter(clear),
     lids: answer.chart.lids.filter(clear),
@@ -716,7 +719,9 @@ function obeyed(answer: Answer): Answer {
   const near = answer.near.filter(clear);
   const more = answer.more.map((part) => ({ ...part, items: part.items.filter(clear) })).filter((part) => part.items.length);
   const bare = !found.length && !near.length && !more.length && !charted;
-  const rest = { ...answer, chart: charted, found, near, more };
+  // The cups stay beside their lids, with a line that says what the list leaves out about them.
+  const cupGap = charted?.cups.map((one) => open(itemOf(one.ids[0]!))).find(Boolean);
+  const rest = { ...answer, chart: charted, found, near, more, ...(cupGap && { say: answer.say ?? cupGap.head(charted!.cups.length === 1), left: true }) };
   if (!unsaid.length) {
     // "Microwavable containers without lids": every one of them is sold with its lid.
     const lidded = bare && ask.not.some((word) => /^(?:lid|cover|top)$/.test(word)) && [...answer.found, ...answer.near].some((one) => WITH_ITS_LID.test(one.title));
@@ -755,7 +760,7 @@ const matching = (entry: Entry, want: Wants) => entry.faces.filter((face) => wan
 const PAN_COVER = /^Aluminum pan cover/;
 const isLid = (one: Item) => one.group === "lids" || one.title.startsWith("Aluminum pan cover");
 /** A dispenser or a spare part goes with something else, so it follows that thing unless it was asked for. */
-const partOf = (one: Item) => (one.title.startsWith("Dispenser for") ? "dispenser" : (/^Cutting board (rack)|^Can opener (blade)|^Knife (holder) part/.exec(one.title)?.slice(1).find(Boolean) ?? ""));
+const partOf = (one: Item) => (one.title.startsWith("Dispenser for") ? "dispenser" : one.title.startsWith("Economy triple glass brush") ? "brush" : (/^Cutting board (rack)|^Can opener (blade)|^Knife (holder) part/.exec(one.title)?.slice(1).find(Boolean) ?? ""));
 
 function rank(entries: Entry[], plain: string[], pan: boolean): Item[] {
   const noun = plain.filter((word) => !DESCRIBING.has(word)).at(-1) ?? plain.at(-1) ?? "";
@@ -1083,7 +1088,8 @@ function find(query: string, group: string): Answer {
   const whole = CODES.has(flat(ask.core)) || (TITLES.has(flat(ask.core)) && !/^lid for/i.test(ask.core));
   if (!whole && !ask.mistyped.length && (!group || /^(?:lids|cups|takeout)$/.test(group))) {
     const text = stripTimes(ask.core).replace(WHO, " ").replace(DATE, " ").replace(DAY, " ").replace(HOW_MANY, " ").replace(/[a-z]{4,}/gi, mended);
-    const chart = chartFor(text);
+    // Which plastic a cup is isn't on the list, so "no PET" never drops the clear ones here. What's shown says so instead.
+    const chart = chartFor(text.replace(/ not (?:pete?|pp|ps|polypropylene|polystyrene|polycarbonate)\b/g, ""));
     if (chart) return none(ask, { chart, left: chart.closest });
     const shaped = lidsOf(text);
     if (shaped) return shaped.found.length ? none(ask, { found: shaped.found, more: shaped.unsaid.length ? [{ title: NO_OPENING, items: shaped.unsaid }] : [] }) : none(ask, { near: shaped.unsaid, nearTitle: NO_OPENING, left: true });
@@ -1300,6 +1306,9 @@ const ONES = /^(?:in )?(?:the |a )?(.+?) (?:ones?|sized?)$|^the ((?:big|small|la
 const STARTING = /^(?:(?:we|i)(?:['’]re|['’]?m| are| am)? )?(?:opening|starting|running|catering|hosting|planning|moving|throwing|having)\b/i;
 
 /** What a search asks for, thing by thing. A word on its own ("large", "lids") belongs to the thing beside it. */
+/** Nothing here takes a lid. */
+const NO_LID = /^(?:napkin|tissue|glove|straw|stirrer|fork|spoon|knife|spork|cutlery|utensil|tong|plate|bag|liner|trashbag|towel|skewer|toothpick|pick|chopstick|film|foil|wrap|apron|hairnet|scrubber|sponge|mop|broom|silverware|flatware|bib|doily|scoop|ladle|whisk|spatula|disher)$/;
+const LIDDED = /\s+with\s+[^,;]*\b(?:lids?|covers?|tops?)\b/i;
 function thingsIn(raw: string): Thing[] {
   const cuts = cutsOf(raw, KNOWN).flatMap((cut, i, all): Cut[] => {
     // "2 oz portion cups and lids C-KC16 forks": the lids are for the cups before them.
@@ -1369,6 +1378,12 @@ function thingsIn(raw: string): Thing[] {
     if (kind === "lids" && last && !waiting.length && /^(?:lids?|covers?)$/i.test(text.trim()) && cut.counted && /\bpans?\b/i.test(last.texts.at(-1)!)) {
       // "Aluminum pans x 2 cases, covers x 2 cases" is two things. A cup's lids stay with the cup.
       out.push({ from: cut.from, to: cut.to, counted: true, texts: [`${/\b(?:full|half|third|quarter)\b/i.exec(last.texts.at(-1)!)?.[0] ?? ""} pan cover`.trim()] });
+      continue;
+    }
+    if (kind === "lids" && last && !waiting.length && NO_LID.test(read(last.texts.at(-1)!).words.at(-1) ?? "")) {
+      // "Napkins, lids" is two things. "16 oz cups, napkins, dome lids" asks for the cups' lids.
+      const cup = [...out].reverse().find((each) => /\b(?:cups?|bowls?|containers?|tubs?)\b/i.test(each.texts.at(-1)!));
+      out.push({ from: cut.from, to: cut.to, counted: cut.counted, texts: [cup ? `${cup.texts.at(-1)!.replace(LIDDED, "")} ${text}` : text] });
       continue;
     }
     if (kind === "lids" && last && !waiting.length) {
@@ -2336,9 +2351,10 @@ function matchedBy(query: string, group = ""): Answer {
     return own(some(answer) && left.length ? { ...answer, also: left, left: true, order: true } : answer);
   }
   const flatText = limited(text.replace(/\s+/g, " ").trim(), limits.filter(({ kind }) => !kind)) + every;
+  const endOf = (one: Thing) => read(one.texts.at(-1)!).words.at(-1) ?? "";
   // One name with a comma or an "and" in it, or one question about what goes with what.
   if (!lines && things.filter((one) => one.counted).length < 2) {
-    const answer = FIT.test(flatText) || !things.some((one) => one.aside) && !things.every((one) => namesOne(read(one.texts.at(-1)!).words.at(-1) ?? "") || read(one.texts.at(-1)!).codes.length) ? oneThing(flatText, group) : undefined;
+    const answer = FIT.test(flatText) || !things.some((one) => one.aside) && !(things.every((one) => namesOne(endOf(one)) || read(one.texts.at(-1)!).codes.length) && !(things.some((one) => LID_WORD.test(endOf(one))) && things.every((one) => /^(?:cup|lid|cover|top)$/.test(endOf(one))))) ? oneThing(flatText, group) : undefined;
     if (answer && missing(answer).length === 0 && (whole(answer) || (answer.chart && FIT.test(flatText)))) return own(answer);
   }
   const parts: { title: string; answer: Answer }[] = [];
