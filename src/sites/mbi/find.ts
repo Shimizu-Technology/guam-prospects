@@ -631,7 +631,7 @@ function tookBack(text: string): string {
 }
 /** "Cancel the Doritos keep the ketchup", "hold the butter, double the milk": what's kept is what they want. "Keep the dairy out" isn't. */
 const KEPT = /(^|\s*[,.;]\s*|\s+)(?:(?:and|but|just)\s+)?(?:keep|double(?: up on)?)\s+(?:the\s+|my\s+|our\s+)?(?=\p{L}{3})(?!(?:me|us|it|them|this|that|in|an?|your?|out|away|up|up with)(?!\p{L}))(?![^,.;!?\n]*\b(?:out|off|away|behind|cold|frozen|chilled|separate|coming|posted|warm|dry)\b)/giu;
-const CALLED_OFF = /\b(?:cancel|nix|drop|scratch|skip|hold|remove|bin|toss|no|not|minus|lose|cut)\b/i;
+const CALLED_OFF = /\b(?:cancel|ditch|nix|drop|scratch|skip|hold|remove|bin|toss|no|not|minus|lose|cut)\b/i;
 const keptOnly = (text: string) => (CALLED_OFF.test(text) ? text.replace(KEPT, (_, lead: string) => (lead ? ", need " : "need ")) : text);
 /** "Lasagna next month, Doritos now": one is for another order. */
 const PUT_OFF = /^\s*(?:the\s+)?([^,.;!?\n]{3,50}?)\s+(?:next (?:month|week|time|order)|later(?: on)?)\s*[,;]\s*(?:and |but )?([^,.;!?\n]{3,50}?)\s+(?:now|today|this (?:week|time|order)|asap|first)[\s.!]*$/i;
