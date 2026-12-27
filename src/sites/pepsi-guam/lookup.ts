@@ -1025,7 +1025,8 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
   // Any part of an order with no row of its own is named, so nothing they asked for goes quiet.
   const answered = new Set(answers.flatMap((a) => a.matches.flatMap((m) => [...m.covered].map((i) => a.tokens[i]!))));
   // "Pepsi, Mug, Dew - scratch the Dew": the first Dew is left out, not lost.
-  const takenBack = (part: Part) => out.length > 0 && ((found) => found.length > 0 && found.every((m) => ruledOut(m.entry, out)))(answer(part.all.filter((t) => kept.includes(t) && !t.not && !t.no), []).matches);
+  const drinksOut = out.filter((thing) => !thing.every((w) => PACK.has(w)));
+  const takenBack = (part: Part) => drinksOut.length > 0 && ((found) => found.length > 0 && found.every((m) => ruledOut(m.entry, drinksOut)))(answer(part.all.filter((t) => kept.includes(t) && !t.not && !t.no), []).matches);
   const lost = parts.length > 1 ? parts.filter((part) => !takenBack(part) && part.all.some((t, i) => t.t === "word" && !t.not && !t.no && kept.includes(t) && !CHAT.has(t.w) && !(t.w === "can" && /^(?:i|we|you|u)$/.test(part.all[i + 1]?.w ?? "")) && !(part.all.some((u) => u.not) && (AROUND.has(t.w) || /^(?:all|said|say|told)$/.test(t.w)))) && !ABOUT_IT.test(part.text) && !part.all.some((t) => answered.has(t)) && goods(part)).map((part) => inTheirSpelling(pastManners(part.text), typed)).filter((part) => part !== "") : [];
   const found: Found = { searched: true, exact, hits, beside, several, unsure: false, lost, without: leftOut(out, gone), showing: showing(out, gone, hits), differs: exact ? undefined : differs(answers), change: change && out.some((thing) => PRODUCTS.some((p) => ruledOut(entryOf(p), [thing]))) };
   if (exact && !several) return found;

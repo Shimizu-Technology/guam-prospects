@@ -2149,7 +2149,7 @@ Dr Pepper but no diet | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 No diet Dr Pepper, regular Dr Pepper only | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 Dr Pepper, hold the diet | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 skip pepsi and bring me mountain dew | ~ dew-cans dew-bib // baja-blast
-pepsi and water but leave out pepsi | ~ sealed-water drinking-water hanom-water + pepsi
+pepsi and water but leave out pepsi | ~ sealed-water drinking-water hanom-water
 no pepsi cans, dr pepper bottles please | nothing ? no
 no pepsi or dr pepper just 7up | ~ 7up-cans 7up-loose
 no pepsi, just water and ice please | = sealed-water drinking-water hanom-water ice
@@ -2282,7 +2282,7 @@ Dr Pepper instead, remove Pepsi | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib 
 No more Pepsi. Just Dr Pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 Dr Pepper and ice. Please don't include Pepsi | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib ice // diet-dr-pepper-cans
 we don't want the pepsi anymore, only water | ~ sealed-water drinking-water hanom-water
-Pepsi and ice minus the Pepsi | ~ ice + Pepsi
+Pepsi and ice minus the Pepsi | ~ ice
 exclude the Pepsi | = 31 rows
 Pepsi excluded | = 31 rows
 Dr Pepper excluding Pepsi | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
@@ -2362,8 +2362,8 @@ No Pepsi no Diet Pepsi | = 31 rows
 no pepsi regular or diet just dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 Can I get Pepsi, ice, no Dr Pepper | = pepsi-20oz pepsi-cans pepsi-bib ice
 Can I order Pepsi please? | = pepsi-20oz pepsi-cans pepsi-bib
-Pepsi and Mountain Dew. No Pepsi after all. | ~ dew-cans dew-bib // baja-blast + Pepsi
-Pepsi cans, scratch the Pepsi, make it 7up | ~ 7up-cans 7up-loose + Pepsi cans
+Pepsi and Mountain Dew. No Pepsi after all. | ~ dew-cans dew-bib // baja-blast
+Pepsi cans, scratch the Pepsi, make it 7up | ~ 7up-cans 7up-loose
 pepsi; changed my mind, no pepsi, only ice | ~ ice
 no pepsi or pepsi zero | = 31 rows
 no regular Pepsi | = 31 rows

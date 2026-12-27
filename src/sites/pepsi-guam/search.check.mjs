@@ -46,7 +46,7 @@ const NEED = /\b(?:halal|kosher|vegan|gluten|dairy|peanuts?|nuts?|allerg\w+|aspa
 const LEAVE_OUT = /\b(?:diabet\w+|keto|sodium|no salt|sucralose|phenylalanine|pku|red 40|yellow 5|halal|kosher|vegan|gluten|allerg\w+|(?:dairy|nut|peanut|soy|dye|aspartame)[ -]free|(?:no|without) (?:dye|aspartame|nuts|dairy))\b/i;
 const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
 /** Two drinks in one search, so only one of them need be sugar-free. */
-const TWO = /,|\/| and | n |\b\d+ .*[a-z] \d+ (?!oz|gal|pack|pk|ct)[a-z]|\b(pepper|lime) .*\1\b/i;
+const TWO = /,|\/| and | n |\b\d+ .*[a-z] \d+ (?!oz|gal|pack|pk|ct)[a-z]|\b(pepsi|pepper|lime) .*\1\b/i;
 
 /** True of every answer, whatever was typed. */
 function check(typed) {
