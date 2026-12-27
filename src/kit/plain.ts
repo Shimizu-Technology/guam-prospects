@@ -230,7 +230,7 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
 const LONG_WORD = /([a-z]{40})[a-z]+/g;
 
 function wordsOf(part: string, ranOut = false): string[] {
-  const typed = spellNo(part.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before")
+  const typed = spellNo(part.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\bc\/s\b/g, "cs")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
   const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];

@@ -9,7 +9,7 @@ interface OrderOptions {
 }
 
 const UNIT =
-  "(?:cases?|cs|ctns?|cartons?|boxe?s?|bx|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
+  "(?:cases?|cs|c\\/s|ctns?|cartons?|boxe?s?|bx|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
 const NUMBER = "(?:\\d+(?:[.,]\\d+)?|[½¼¾]|an?|one|two|three|four|five|six|seven|eight|nine|ten|half an?)";
 /** Starts an item: "3 cases", "2 cs", "1 1/2 dozen". */
 const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d/\\d|${NUMBER})\\s?${UNIT}(?![\\p{L}\\p{N}])`, "giu");

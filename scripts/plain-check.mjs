@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "please don't deliver any X", "don't deliver X", "do not deliver the X this time", "X, please don't deliver it",
   "X can stay in your freezer", "X can stay where it is", "keep X in your freezer", "keep the X in your warehouse", "X is out of our budget", "the X is over our budget",
   "subtract X", "please deduct X", "delete the X", "eliminate X", "withhold X please", "strike X",
   "who told you we want X, it's fruit punch", "X we now buy from the navy exchange, still need the other one", "we now get X from sysco", "we buy X from the co-op now", "wag nyo isama yung X", "wala nang X", "ayaw na namin ng X", "huwag na ang X",
@@ -41,6 +42,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "2 cs X, don't deliver Monday", "X, don't deliver until Friday", "don't deliver the X before 9", "X, please don't deliver it on Sunday", "1 c/s X",
   "roma X", "3 cs vine ripe X", "granny smith X", "X, 2 cs navel X", "vidalia X",
   "checking if you still carry X", "just checking if you still have X", "wondering if u still sell X", "our cook quit, need X", "can the public buy X", "X, please keep cold",
   "pa-order ng 2 case X", "available pa ba yung X?", "may X pa ba", "pwede ba mag order ng X", "paki deliver ng X bukas", "kailangan ko ng X", "meron pa kayong X?", "we now order X from you every week",
