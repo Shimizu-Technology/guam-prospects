@@ -340,9 +340,11 @@ group("three kinds of a thing said no to in one breath, none shown", kinds.flatM
 const NAY = [(x, y) => `no ${x}`, (x, y) => `no ${x} or ${y}`, (x, y) => `no ${y} or ${x}`, (x, y) => `except ${x} and ${y}`, (x, y) => `but not ${x}`, (x, y) => `other than ${x} and ${y}`, (x, y) => `excluding: ${x} and ${y}`];
 const refusing = (list, is, thing) => list.flatMap((x, i) => { const y = list[(i * 3 + 1) % list.length]; return NAY.map((say, k) => [`${thing(x, i)}${k % 2 || k === 6 ? ", " : " "}${say(x, y)}`, x, (l) => is(l, x) || (/ (?:and|or) /.test(say("", "")) && is(l, y))]); });
 const cleared = ([typed, , is]) => tryOne(typed, (a) => { const l = shown(a).find(is); return l ? `shows ${row(l)}` : a.leftOut.length > 0 && shown(a).length === 0 ? "left out, with nothing shown" : ""; });
+/** "No 16 to 20" is a count, so what comes in no counts still shows. */
+const COUNT_NO = /\bno (?:\d+ ?(?:to|thru|-) ?\d+|12 [x×] 1 lb)/;
 const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 for (const [first, seconds] of kinds.filter(([, l]) => l.length > 3))
-  group(`${first.toLowerCase()}, except: none of it shown`, refusing(seconds.map((s) => s.toLowerCase()), (l, x) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${x}\\b(?! LESS)`, "i").test(l.description), () => first.toLowerCase()), cleared);
+  group(`${first.toLowerCase()}, except: none of it shown`, refusing(seconds.map((s) => s.toLowerCase()), (l, x) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${x}\\b(?! LESS|-OFF)`, "i").test(l.description), () => first.toLowerCase()), cleared);
 group("brands, except: none of theirs shown", refusing(ofBrand.map((b) => b.brand.toLowerCase()), (l, x) => l.brand.toLowerCase() === x, (x, i) => ofBrand[i].thing), cleared);
 const COUNTED = [...new Set(all.filter((l) => /^SHRIMP/.test(l.description)).flatMap((l) => l.description.match(/(?<!\d)\d{1,3}\/\d{1,3}(?!\d)/g) ?? []))].filter((c) => Number(c.split("/")[0]) < Number(c.split("/")[1]));
 const SPELLED = [(c) => c, (c) => c.replace("/", "-"), (c) => c.replace("/", " to "), (c) => c.replace("/", " thru ")];
@@ -384,9 +386,9 @@ const visible = (a) => (a.guess ? [] : shown(a));
 const KIT_NO = [...readFileSync(path.join(here, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
 // One says to send rice, and one asks for fruit.
 const OURS = ["oxtail", "jasmine rice", "pork belly", "soy sauce", "napkins", "tilapia"];
-group("a sentence that might be a no shows nothing until it's asked for", [...KIT_NO, ...REFUSALS].flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
+group("a sentence that might be a no shows nothing until it's asked for", [...KIT_NO, ...REFUSALS].filter((s) => !COUNT_NO.test(s)).flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
   tryOne(typed, (a) => { const l = visible(a).find((l) => !/^less X/.test(typed) && findLines(all, x).lines.includes(l)); return l ? `shows ${row(l)}` : ""; }));
-group("and what they can ask to see never has it either", [...KIT_NO, ...REFUSALS].flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
+group("and what they can ask to see never has it either", [...KIT_NO, ...REFUSALS].filter((s) => !COUNT_NO.test(s)).flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
   tryOne(typed, (a) => { const l = shown(a).find((l) => !/^less X/.test(typed) && findLines(all, x).lines.includes(l)); return l ? `shows ${row(l)}` : ""; }));
 const held = CHATTY.filter((typed) => { const a = findLines(all, typed); return a.guess || (a.kind === "unsure" && shown(a).length === 0); });
 group(`orders the way people text them: ${held.length} of ${CHATTY.length} wait for a tap`, [held], (list) => (list.length * 20 > CHATTY.length ? list.join(" | ") : ""));

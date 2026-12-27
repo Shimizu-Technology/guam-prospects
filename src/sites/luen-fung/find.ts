@@ -1954,6 +1954,7 @@ function bansIn(typed: string, pages: Book): Ban[] {
 /** The last check before anything's drawn. A line that's something they said no to is never on the page, however it got there. */
 function lastCheck(found: Found, typed: string, rest: string[], noes: No[], pages: Book): Found {
   const bans = [...bansIn(typed.replace(HOLDING, "save "), pages), ...noes.map((n): Ban => ({ from: n.from, to: n.to, is: n.is, kind: n.own ? "pack" : "thing", what: "\n" }))];
+  if (found.leftOut.length > 0 && found.lines.length + found.close.length === 0 && found.parts.every((p) => p.lines.length === 0)) found = { ...found, leftOut: [] };
   if (bans.length === 0) return found.leftOut.length > 0 ? { ...found, leftOut: found.leftOut.filter((said) => said.length > 0 && !/\b(?:substitut|replace|swap)/i.test(said)) } : found;
   const lower = typed.toLowerCase();
   const wantedToo = bans.reduce((text, b) => text.slice(0, b.from) + " ".repeat(b.to - b.from) + text.slice(b.to), lower);
@@ -2033,7 +2034,7 @@ const ABOUT_THEM = /\b(?:allerg\w*|halal|haram|kosher|muslims?|islamic|jewish|ad
 /** "5 cases shrimp no tail, 2 cases oyster sauce no msg, 1 case toilet paper": the msg is about the oyster sauce, so the rest is looked up as if it weren't there. */
 function itemByItem(all: Line[], typed: string): Found | null {
   const lower = typed.toLowerCase().replace(/[’‘`]/g, "'");
-  if (!/[,;\n]| and /.test(lower) || !/\b(?:no|not|without|w\/o|non|free|less|minus)\b/.test(lower) || ABOUT_THEM.test(lower)) return null;
+  if (!/[,;\n]| and /.test(lower) || !/\b(?:no|not|without|w\/o|non|free|less|minus)\b/.test(lower) || ABOUT_THEM.test(lower) || /\b(?:no|not|without|w\/o|minus) [^;\n\d]*\b(?:or|nor)\b/.test(lower)) return null;
   const pages = bookOf(all);
   if (!needOf(typed.trim().replace(/\s+/g, " "), pages)?.diet) return null;
   const clauses = clausesOf(typed.trim(), pages);
@@ -2046,6 +2047,8 @@ function itemByItem(all: Line[], typed: string): Found | null {
     if (!need?.diet) continue;
     // By itself, or in the last item without an amount of its own, it's about everything.
     const rest = need.rest.replace(HOW_MANY, " ").replace(/^\W*(?:no|not|without)\b/i, " ");
+    // "Noodles without udon, soba and ramen" is which noodles, and no allergy.
+    if (ONE_KIND.test(single(c.typed.match(/\b(?:no|not|without|w\/o|minus) ([a-z]+)\W*$/i)?.[1]?.toLowerCase() ?? "none"))) return null;
     if (c.note || c.refusal || /[,;\n]/.test(c.typed) || !oneThing(pages.every, pages, hear(rest).core)) return null;
     if (c === last && !(/\b(?:msg|sugar|sodium|salt|gluten|powder|latex)\b/i.test(c.typed) && /^\W*(?:\d|(?:a|one|two|three|four|five|six) (?:cases?|box|bags?)\b)/i.test(c.typed))) return null;
     own.add(c);
@@ -2064,7 +2067,7 @@ function itemByItem(all: Line[], typed: string): Found | null {
 /** Every word on a line of plain raw meat or fish: what it is, its cut, how it's packed. Anything seasoned, breaded, basted, cooked, ground or mixed has another. */
 const RAW_WORDS = new Set("CHICKEN TURKEY DUCK DUCKLING CORNISH GAME HEN BEEF VEAL LAMB FISH TILAPIA SALMON SHRIMP WHITE WHOLE BNLS SKLS BL SL SK SKN SKIN LESS BONELESS BONE BONES IN ON OFF B T I BREAST THIGH THIGHMEAT LEG LEGS QUARTERS DRUMSTICK WING WINGS PARTY SECTION TRAY PACK PK P BULK JUMBO SIZE CT CUT UP PC PCS PAWS FEET BACK TAIL TAILS NECK FRYER FRYERS STEWING WOG GIZZARDS LIVER RAW REGULAR ECO MEAT PORTION IQF IPW MOUNTAIRE OZ LB LBS KG GM HD FT CHOICE CHUCK ROUND RIBEYE STEER SIRLOIN STRIPLOIN TENDERLOIN SHORTRIBS SHORTLOIN SHORTRIB RIB RIBS ROLL NZ IW TOP BOTTOM BUTT BRISKET FLANK FLAP SHANK SHANKS SHOULDER CLOD KNUCKLE EYE TONGUE TRIPE TENDON HONEYCOMB OMASUM RACK RACKS FILLET S H L O D AND W".split(" "));
 const isRaw = (l: Line) => /^(?:CHICKEN|TURKEY|DUCK|CORNISH|BEEF|VEAL|LAMB|FISH TILAPIA|FISH SALMON|SHRIMP)/.test(l.description) && l.places.some((p) => ["poultry", "beef", "seafood"].includes(p)) && (l.description.replace(/ -.*\d.*$|#\S+/g, " ").match(/[A-Z]+/g) ?? []).every((w) => RAW_WORDS.has(w));
-const NO_PORK = /(?:[\s,;:.–—-]+(?:and |but |just )*|^)(?:no|not|without|w\/o|minus|except|skip the|leave out the|leave out) (?:any |the )?pork\b(?: at all)?(?=\s*(?:$|[,;.!\n]))/gi;
+const NO_PORK = /(?:[\s,;:.–—-]+(?:and |but |just )*|^)(?:no|not|without|w\/o|minus|except|skip the|leave out the|leave out) (?:any |the )?pork\b(?: at all)?(?=\s*(?:$|[,;.!\n]))(?!,[^.;\n\d]*\b(?:or|nor)\b)/gi;
 /** "4 cases chicken wings and 2 cases turkey tail, no pork": plain raw meat of another kind has none, and nothing else can be told. */
 function withoutPork(all: Line[], typed: string): Found | null {
   const lower = typed.toLowerCase().replace(/[’‘`]/g, "'");
@@ -2186,13 +2189,15 @@ const CUT_OUT: [said: RegExp, printed: RegExp][] = [
   [/^(?:skins?|rinds?)(?:[- ]?on)?$/, /\bSKI?N(?:-| )ON\b|\bRIND-ON\b|S-ON\b|\bSKINS?\b(?!-OFF| ?OFF| ?LESS)/], [/^(?:heads?)(?:[- ]?on)?$/, /\bH(?:EAD)?S?-ON\b|\bHEADS?\b(?!-OFF| ?LESS)|\bWHOLE\b/],
   [/^bone(?:s|[- ]?in)?$/, /\bB\/I\b|BONE[- ]IN|\bBONES?\b(?!LESS)/], [/^bone[- ]?less$/, /BNLS|BONELESS|\bBL\//], [/^skin[- ]?(?:less|off)$/, /SKLS|SKIN ?LESS|SKI?N-OFF|\/SL\b/],
   [/^shells?(?:[- ]?on)?$/, /\bS-ON\b|S\/ON\b|SHELL(?!-OFF| ?OFF)/], [/^tails?[- ]?on$/, /T-ON|TAIL[- ]ON/],
+  [/^(?:lite|light)$/, /\bLITE\b|\bLIGHT\b|(?:LESS|LOW|REDUCED) SODIUM/], [/^regular$/, /\bREG(?:ULAR)?\b/],
 ];
-function namesIt(typed: string, pages: Book): { is: Is } | null {
+function namesIt(typed: string, pages: Book): { is: Is } | "allergy" | null {
   const phrase = typed.trim().replace(/^(?:(?:the|any|a|an) )+/, "").replace(/(?: (?:brands?|kinds?|types?|ones?|stuff|please|pls))+$/, "");
   const cut = CUT_OUT.find(([said]) => said.test(phrase))?.[1] ?? SAME_AS.find(([said]) => said.test(phrase))?.[1];
   if (cut) return { is: (l) => cut.test(l.description) };
   const word = single(phrase);
-  if (!/[a-z]{3}/.test(phrase) || MAY_BE_ALLERGY.test(word) || ABOUT_THE_ORDER.test(phrase)) return null;
+  if (MAY_BE_ALLERGY.test(word)) return "allergy";
+  if (!/[a-z]{3}/.test(phrase) || (ABOUT_THE_ORDER.test(phrase) && phrase !== "crushed")) return null;
   const found = whichAre(phrase, pages);
   return found === UNREAD || found === NOT_LISTED ? null : { is: (l) => found(l) || (word.length > 3 && !/ /.test(word) && new RegExp(`\\b${word}`, "i").test(`${l.brand} ${l.description}`)) };
 }
