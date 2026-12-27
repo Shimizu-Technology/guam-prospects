@@ -881,7 +881,7 @@ function settled(p: Piece, i: number, list: Piece[]): Piece {
 }
 
 /** How something is made or cut. Nothing here prints any of it. Never a word that says whether they liked it. */
-const DESCRIBED = "(?:spic(?:y|ed)|breaded|breading|battered|batter|marinated|marinade|seasoned|seasoning|sauced|sauces?|gravy|lean|fatty|marbled|thick|thin|big|small|large|jumbo|mini|slices?|singles|sticks?|links?|cubes?|cubed|chunks?|chunky|shredded|shreds?|sliced|diced|minced|halves|whole|raw|cooked|pre-?cooked|salty|salted|sweet|sour|hot|mild|crispy|crunchy|crinkle(?: cut)?|curly|peppered|cured|smoky|injected|enhanced|aged|wagyu|imported|skins?|skin[ -]on|skinless|gristle|membrane|flavou?red|plain)";
+const DESCRIBED = "(?:spic(?:y|ed)|breaded|breading|battered|batter|marinated|marinade|seasoned|seasoning|sauced|sauces?|gravy|lean|fatty|marbled|thick|thin|big|small|large|jumbo|mini|slices?|singles|sticks?|links?|cubes?|cubed|chunks?|chunky|shredded|shreds?|sliced|diced|minced|halves|whole|pre-?cooked|salty|salted|sweet|sour|hot|mild|crispy|crunchy|crinkle(?: cut)?|curly|peppered|cured|smoky|injected|enhanced|aged|wagyu|imported|skins?|skin[ -]on|skinless|gristle|membrane|flavou?red|plain)";
 const SIZE = "\\d[\\d./]*[ -]?(?:oz|ounces?|lbs?|pounds?|inch(?:es)?|\")\\.?";
 const APART = new RegExp(`(?:\\s*[,;]\\s*|\\s+)((?:(?:but|and|just|only)\\s+)?(?:not|no|without|w/o|except(?: for)?|besides|minus)\\s+(?:(?:the|any|a|too|so|very|super|overly)\\s+)*(?:(?:ones?|kinds?|stuff)\\s+(?:(?:with|in|that(?:[’']s| is| are))\\s+)?(?:(?:the|any|a)\\s+)?)?([\\p{L}’'-]+(?: [\\p{L}’'-]+)?))(?:\\s+(?:ones?|kinds?|stuff))?(?=\\s*(?:[,.;!?\\n]|$))`, "giu");
 const ONLY_DESCRIBED = new RegExp(`^${DESCRIBED}(?: (?:ones?|kinds?|stuff))?$`, "i");
@@ -1310,7 +1310,7 @@ function answer(said: string): Found {
     boneless: typed.boneless && cuts,
     fresh: typed.fresh && !none,
     trim: typed.trim && cuts,
-    cooking: (typed.cooking || (gone !== undefined && !/^ox/i.test(gone) && ELSEWHERE.test(gone))) && !none && (cuts || !claim),
+    cooking: (typed.cooking || gone !== undefined || /\b(?:gravy|sauce)/i.test(part ?? "")) && !none && (cuts || !claim),
     bare,
     helps: none && !unsure && see !== undefined,
     allCab: typed.noCab && (none || others !== false && others !== undefined && rows.every((i) => i.kind === "brand")),

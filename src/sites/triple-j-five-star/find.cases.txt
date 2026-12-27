@@ -792,7 +792,7 @@ no, brisket please | none; can't tell
 fries no salt | ~ simplot; can't tell
 walang baboy na longganisa | none; can't tell
 wala bang baka | none; unclear no
-chicken wings no sauce | ~ tyson; can't tell no sauce
+chicken wings no sauce | ~ tyson; can't tell no sauce; no episodes
 milk and chocolate milk | ~ pauls california-sunshine
 2 cases milk and chocolate milk | ~ pauls california-sunshine
 eggs and egg rolls | no row
@@ -2338,7 +2338,7 @@ no smoked brisket, ribeye please | none; for sales; raw only
 ribeye, nothing grilled | = ribeye rib-roast + tomahawk; raw only
 no grilled strip loin, only raw | ~ strip; raw only
 lasagna, no pork | none; can't tell
-carpaccio, not raw | ~ carpaccio; can't tell not raw
+carpaccio, not raw | none; unclear no
 carpaccio, no cheese | none; can't tell
 muffuletta, no pork | none; can't tell
 beef wellington no mushrooms | none; can't tell
@@ -2913,7 +2913,7 @@ no smoked: brisket, tri tip | ~ brisket tri-tip; raw only
 Kraft except the slices | ~ kraft; can't tell except the slices
 Hormel except spam | ~ hormel; can't tell except spam
 steaks except ribeye | ~ strip t-bone tenderloin; browsing
-brisket, no oxtail | ~ brisket; left oxtail
+brisket, no oxtail | ~ brisket; left oxtail; no episodes
 brisket, no lobster | ~ brisket; left lobster; no episodes
 tyson, no lobster | ~ tyson; left lobster; no episodes
 brisket, no xyzzy | none; unclear no
@@ -2968,3 +2968,33 @@ brisket or lobster | ~ brisket; also lobster
 tyson or lobster | ~ tyson; also lobster
 brisket or oxtail | ~ brisket; also oxtail
 do u deliver to Rota | none; can help; see office
+tri tip has been slow for us, brisket 2 cs please | asks first; ~ brisket
+2 cs brisket and hold the short rib this time | none; unclear no
+ribeye - not needed. tenderloin - 1 cs | none; unclear no
+tyson yes, hormel no way | none; unclear no
+kraft is a hard pass from the chef, pauls 2 cs | none; unclear no
+swap out the t-bone, strip loin instead | none; unclear no
+we'd rather have tenderloin than ribeye | ~ tenderloin
+short rib isn't worth it, brisket 3 cs | none; unclear no
+simplot can wait til next month, saags 2 cs now | asks first; ~ saags
+ribeye, tomahawk, just not the strip loin | ~ ribeye tomahawk
+chef vetoed the patties. brisket 1 cs | ~ brisket
+please remove dreyers from my order, add nathans | ~ nathans
+i'm not taking the tri tip, only the short rib | ~ short-rib
+hormel is not what the kitchen ordered, tyson 2 cs | none; unclear no
+brisket - none this week, ribeye 1 cs | none; unclear no
+brisket came back twice so ribeye 2 cs instead | asks first; none
+leave the kraft off, tyson 4 cs -Maria | ~ tyson
+2 cs tri tip, zero ribeye | = tri-tip
+strip loin 3, tenderloin 0, brisket 2 | none; unclear no
+patties are done for us, short rib 1 cs | asks first; ~ short-rib
+i'd skip the hormel. saags 2 cs please | ~ saags
+hold tyson, send 3 cs simplot (Ben @ Proa) | ~ simplot
+t-bone out, tomahawk in | none; unclear no
+brisket yes. ribeye definitely not | none; unclear no
+we don't do ribeye anymore, need 2 cs tri tip | none; unclear no
+scratch my last on dreyers, make it pauls | none; unclear no
+nathans 2 cs but please not the hormel | asks first; none
+short rib isn't on special so brisket 2 cs | none; unclear no
+everything beef except the patties and ribeye | ~ tenderloin brisket strip tri-tip t-bone short-rib cab
+only the tenderloin this time, forget the strip loin | ~ tenderloin
