@@ -58,6 +58,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "we ran through our eggs faster than expected", "the navy used to get X from you", "customer is waiting"
+  /\bran thr(?:u|ough) (?:all )?(?:our|my|the) (?!(?:budget|money|funds|cash|patience)\b)(?=.{2,40}(?:faster|quicker|sooner|already|need|send|more))|\b(?:faster|quicker|sooner) than (?:we |i )?(?:expected|planned|thought)\b|\bused to (?:get|buy|order) (?=.{2,40} from (?:you|yall|here)\b(?! (?:but|until|till|before)))|\b(?:customers?|guests?|crew|boss|chef)(?: is| are)? waiting\b/g,
   // "we go thru 3 cs a week", "$50 worth of taro", "enough to cover 200 plates", "almost gone, send 2 cs", "they lost our order"
   /\b(?:go|going|goes|went) thr(?:u|ough)(?= (?:about |around |like |at least )?\d)|\braved? about\b|\bworth of\b|\benough (?=(?:\w+ ){1,4}to cover \d)|\bto cover (?=\d)|\balmost gone\b(?! from)|\blost (?:our|my|the) (?:\w+ )?(?:order|price ?list|list|invoice|number|receipt|paperwork|phone)\b/g,
   // "keep us stocked with napkins", "the boss insists on napkins"
