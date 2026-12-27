@@ -235,6 +235,14 @@ for (const item of listed) {
 // A brand or a kitchen word in front of a food is still a plain search.
 for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
 for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
+// The same words over and over must not hang the page. A bad pattern takes minutes here, a good one milliseconds.
+for (const again of ["we have ", "don't have enough ", "no more ", "is out need ", "2 cs ", "no more abcdefghijklmnopqrstuvwxyzabcdefghijkl "]) {
+  const text = again.repeat(12);
+  const from = performance.now();
+  unsureWords(text, (word) => word === "rice", splitOrder(text));
+  if (performance.now() - from > 5000) say(`took ${Math.round(performance.now() - from)} ms over: ${text}`);
+}
+
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
