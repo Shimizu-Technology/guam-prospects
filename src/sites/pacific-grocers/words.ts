@@ -83,6 +83,8 @@ export interface Said {
   more: string;
   /** What the button says, when the plain one would be vague. */
   ask?: string;
+  /** `more` is what's still theirs to ask, so it's said last. */
+  asks?: boolean;
 }
 /** What they named, and when. */
 interface Asked {
@@ -104,7 +106,26 @@ interface Topic {
   say: (asked: Asked) => Said;
 }
 const AROUND = "around your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
-const REST = "Ask us the rest.";
+const COUNTS = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
+const DAY = /\b(?:(by|for|on|this|next)\s+)?(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:(by|for)\s+)?(today|tomorrow)\b/gi;
+/**
+ * What they still have to ask, in their own terms: "Ask Guam to confirm four cases for Friday." A number or a day is said
+ * only when it's the one number or the one day in the line, and nothing around it could make it mean something else.
+ */
+export function toConfirm(typed: string, who: string): string {
+  const plain = !/\b(?:no|not|don['’]?t|never|or|about|around|maybe|between|before|after|until|till?|since|last|every|each|except|instead|\d+\s*(?:-|–|to)\s*\d+)\b|[/$?½¼¾]|\d[.,]\d/i.test(typed);
+  const numbers = typed.match(new RegExp(String.raw`\d+|\b(?:${COUNTS.slice(1).join("|")})\b`, "gi")) ?? [];
+  const [, n = ""] = new RegExp(String.raw`(?<![\w#@-])(\d{1,2}|${COUNTS.slice(1).join("|")})\s*(?:cases?|cs|cse)\b`, "i").exec(typed) ?? [];
+  const count = plain && numbers.length === 1 && n && Number(n) !== 0 ? `${COUNTS[Number(n)] ?? n.toLowerCase()} case${/^(?:1|one)$/i.test(n) ? "" : "s"}` : "";
+  const days = [...typed.matchAll(DAY)];
+  const [[, how, , near, soon] = []] = days;
+  const [[day = ""] = []] = days;
+  const named = day.replace(/^\s*(?:by|for|on|this|next)\s+/i, "").toLowerCase();
+  const when = plain && days.length === 1 && (how ?? near ?? "for").toLowerCase();
+  const said = !when ? "" : `${when === "by" ? "by" : when === "next" ? "for next" : "for"} ${soon ? named : named.charAt(0).toUpperCase() + named.slice(1)}`;
+  const what = [count, said].filter(Boolean).join(" ");
+  return what ? `Ask ${who} to confirm ${count ? what : `it ${what}`}.` : `Ask ${who} to confirm the details.`;
+}
 const ISLANDS = "We export to Saipan, Chuuk, Kosrae, and Pohnpei.";
 const GUAM_ADDRESS = "196 Juan C. Fejeran St., Barrigada, GU 96913.";
 const SAIPAN_MAIL = "PMB 717 Box 10000, Saipan, MP 96950.";
@@ -128,8 +149,10 @@ const delivering = (asked: Asked): Said => {
   // The published words are about local orders from a business, so a home is the office's to confirm.
   if (has(...HOME)) return { lead: "“We charge NO delivery fees for all local orders.”", more: "That’s what we publish for Guam. Ask the office to confirm your address." };
   const simple = !has("how", "much", "minimum", "minimums", "when", "what", "whats", "or", "time", "hours") && !/\d/.test(typed.replace(/\b969\d\d\b/g, "")) && !namesTime(has);
-  return { lead: "Local delivery is free anywhere on Guam.", more: `Emergency runs included.${simple ? "" : ` ${REST}`}` };
+  return { lead: "Local delivery is free anywhere on Guam.", more: `Emergency runs included.${simple ? "" : ` ${toConfirm(typed, "us")}`}`, asks: !simple };
 };
+/** An order that says where on Guam it goes. */
+export const DELIVERED: Said = { lead: "Local delivery is free anywhere on Guam.", more: "", asks: true };
 const HOME = "home homes house houses apartment apartments condo residence residential residences doorstep door".split(" ");
 
 const TOPICS: Topic[] = [
@@ -177,7 +200,7 @@ const TOPICS: Topic[] = [
     name: "merchandising",
     is: list("merchandising merchandise merchandiser merchandisers restocking restock restocks"),
     may: list(`${AROUND} help support service services shelf shelves store supermarket have can could team staff people`),
-    say: () => ({ lead: "Our merchandisers restock and organize the shelves that hold our goods.", more: "In local supermarkets. Ask us about yours." }),
+    say: () => ({ lead: "Our merchandisers restock and organize the shelves that hold our goods in local supermarkets.", more: "Ask us about yours." }),
   },
   {
     name: "sampling",
@@ -241,6 +264,6 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   };
   const [lead, ...rest] = asked.sort((a, b) => first(a) - first(b)).map((topic) => topic.say(about)).filter((said) => said.lead);
   if (!lead) return null;
-  return { ask: asked.length === 1 ? lead.ask : undefined, lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ").replace(/Ask us[^.]*\.\s*(?=.*Ask us)/g, "") };
+  return { ask: asked.length === 1 ? lead.ask : undefined, asks: rest.length === 0 ? lead.asks : undefined, lead: lead.lead, more: [lead.more, ...rest.flatMap((said) => [said.lead, said.more])].map((said) => said.trim()).filter(Boolean).join(" ").replace(/Ask us[^.]*\.\s*(?=.*Ask us)/g, "") };
 }
 export const TOPIC_WORDS = TOPICS.flatMap((topic) => [...topic.is]);
