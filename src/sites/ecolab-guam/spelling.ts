@@ -72,6 +72,10 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bsilver ?plate[ds]?\b/g, "silver plate"],
   [/\b(low|high|hi)(?: ?temp(?:erature)?)\b/g, "$1 temp"],
   [/\bhi temp\b/g, "high temp"],
+  // What goes in the machine, not the machine.
+  [/\b(low|high) temp dish machine (?=(?:detergent|soap|sanitizer)s?\b)/g, "$1 temp "],
+  [/\b(?:(?:low|high) temp|conveyor|undercounter|rack) dish machine (?=(?:detergent|soap|chemical|rinse|presoak|sanitizer)s?\b)/g, "dish machine "],
+  [/\bkill(?:s|ing)? (?:the |my |our |all |all the |some )?(?=(?:cock)?roach|ants?\b|flies\b|fly\b|rats?\b|mice\b|bugs?\b|bed ?bugs?\b|termites?\b|insects?\b|pests?\b)/g, ""],
   [/\bmult(?:i|y)? ?(surface|purpose|quat)\b/g, "multi $1"],
   [/\blangaws?\b/g, "langaw"],
 ];

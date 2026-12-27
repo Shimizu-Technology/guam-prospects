@@ -103,7 +103,7 @@ export const WORDS: Record<string, Words> = {
   },
   "pest-elimination": {
     is: [
-      "pest", "pest control", "pest elimination", "pest management", "pest program", "exterminator", "cockroach", "roach", "ipis", "daga", "langaw", "langgam", "anay", "surot", "rat", "mouse", "mice", "rodent", "fly", "fruit fly", "small fly", "large fly", "drainfly", "ant", "termite", "bed bug", "insect", "bug", "kill roach", "kill cockroach", "kill ant", "kill fly", "kill rat", "kill bug",
+      "pest", "pest control", "pest elimination", "pest management", "pest program", "exterminator", "cockroach", "roach", "ipis", "daga", "langaw", "langgam", "anay", "surot", "rat", "mouse", "mice", "rodent", "fly", "fruit fly", "small fly", "large fly", "drainfly", "ant", "termite", "bed bug", "insect", "bug",
       "foodprotect", "hotelprotect", "pest intelligence", "ecolab pest intelligence", "hotel", "hotel pest control",
     ],
     also: ["control", "problem", "infestation", "resort"],

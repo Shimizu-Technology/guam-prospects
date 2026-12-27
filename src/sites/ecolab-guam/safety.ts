@@ -370,7 +370,7 @@ function read(query: string): Answer {
   const gas: Route[] = already || poured || put || slipped ? ["breathed"] : [];
 
   const routes = hurt(text, left, kinds);
-  if (gas.length > 0 ? two || WHO.test(left) : routes && plainly(left)) return { danger: { need: "hurt", routes: [...new Set([...(routes ?? []), ...gas])] } };
+  if (gas.length > 0 ? two || slipped || WHO.test(left) : routes && plainly(left)) return { danger: { need: "hurt", routes: [...new Set([...(routes ?? []), ...gas])] } };
   const maybe = !!routes || gas.length > 0 || sounds(text) || telling(text, left) || (kinds.size > 0 && !SHOPPING.test(text) && !COUNTED.test(text) && rx(SMALL_ONE).test(left));
 
   // "The last case leaked in the box, can you send another."

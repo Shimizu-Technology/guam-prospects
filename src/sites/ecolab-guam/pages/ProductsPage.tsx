@@ -357,19 +357,25 @@ export function ProductsPage() {
   }
   useEffect(() => () => window.clearTimeout(later.current), []);
 
+  /** Puts the results right under the search, which stays at the top of the screen. */
+  function toResults() {
+    const box = field.current!.closest(".eg-search")!;
+    const height = Math.max(box.getBoundingClientRect().height, box.parentElement!.getBoundingClientRect().height);
+    window.scrollBy({ top: results.current!.getBoundingClientRect().top - height, behavior: "instant" });
+  }
+  /** Something was typed, and what it found isn't on the screen yet. */
+  const fresh = useRef(false);
   /** Enter was pressed before the search arrived. It counts when it does, if nothing else was typed since. */
   const entered = useRef(false);
-  /** One product's own name or code goes straight to asking about it. */
-  function enter(by: Search) {
-    const only = by.onlyNames(typed);
-    if (only) ask(by.askAboutProduct(only.p, typed));
-    return !!only;
-  }
-  useEffect(() => {
-    if (search && entered.current) enter(search);
+  useLayoutEffect(() => {
+    if (!fresh.current && !entered.current) return;
+    // Typed from far down the list: what it found would be behind the search, or above the screen.
+    const box = field.current!.closest(".eg-search")!;
+    if (entered.current || results.current!.getBoundingClientRect().top < Math.max(box.getBoundingClientRect().bottom, box.parentElement!.getBoundingClientRect().bottom) - 2) toResults();
+    if (!search) return;
+    fresh.current = false;
     entered.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the search arrives
-  }, [search]);
+  }, [query, search]);
 
   function type(next: string) {
     load();
@@ -379,8 +385,7 @@ export function ProductsPage() {
     unsaved.current = next.trim() ? next : "";
     window.clearTimeout(later.current);
     later.current = window.setTimeout(save, 250);
-    // Typing from far down the list would otherwise leave the results above the screen.
-    if (results.current && results.current.getBoundingClientRect().top < 0) results.current.scrollIntoView();
+    fresh.current = true;
   }
 
   const showMatched = (
@@ -413,9 +418,9 @@ export function ProductsPage() {
               e.preventDefault();
               save();
               entered.current = !search;
-              if (search && enter(search)) return;
-              // The results are already there, under a phone's keyboard.
+              // The results are already there: a phone's keyboard goes away, and they come up under the search.
               if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+              toResults();
             }}
             autoComplete="off"
             enterKeyHint="search"

@@ -263,17 +263,6 @@ export function namedIn(text: string): Name[] {
   return found.filter((a, i) => found.findIndex((b) => b.says === a.says) === i);
 }
 
-/** Set when nothing was typed but one thing's own name, or its code. */
-export function onlyNames(query: string): Name | undefined {
-  const asked = query.trim();
-  if (/^#?[\d\s-]+$/.test(asked)) {
-    const found = CODES.get(digits(asked));
-    return found?.length === 1 ? { p: found[0]!, says: found[0]!.name } : undefined;
-  }
-  const key = keyOf(pieces(corrected(asked)));
-  return NAMES.get(key) ?? NAMES.get(RUN_ON.get(key.replace(/ /g, "")) ?? "");
-}
-
 export interface Found {
   asked: string;
   rows: Product[];
@@ -321,7 +310,7 @@ const AROUND_AN_ORDER = new Set(
 /** "Maria at the Fern Cafe": who's asking. */
 const PLACE = String.raw`(?:cafe|café|restaurant|hotel|grill|bakery|diner|resort|deli|catering|bistro|pizzeria|lounge|pub|inn|school|church|salon|spa|clinic|hospital|market|store|shop|kitchen|bar)`;
 const NOBODY = String.raw`(?!(?:we|i|you|they|he|she|it|our|my|no|not|dont|the|a|an|for|to|in|on|and|or|with|without|need|needs|want|send)\b)`;
-const FROM_A_PLACE = new RegExp(String.raw`(^|[.,;!\n]\s*|\b(?:from|at|is|for)\s+)(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\b(?! (?:glass|mats?|towels?|soap|cleaner|supplies|sinks?))`, "giu");
+const FROM_A_PLACE = new RegExp(String.raw`(^|[.,;!\n]\s*|\b(?:from|at|is|for)\s+)(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\b(?! (?:glass|mats?|towels?|soap|cleaner|supplies|sinks?|was|were|is|are|had|has|ran|said|told|uses?)\b)`, "giu");
 const WHO_ASKS = new RegExp(String.raw`^(?:(?:hi|hello|hey|this is|its|it's|im|i'm)\W+)*(?:${NOBODY}[\p{L}'’&-]+\s+){0,2}(?:from|at|with)\s+(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\W*(?:in \w+)?\W*$`, "iu");
 /** "Is there no bleach in Oasis 146?" */
 const WHATS_IN = /\b(?:is|are|isnt|arent) there (?:no |any |some )?(?:\w+ ){1,2}in (?:the |your )?(?:ultrasan|oasis|sink|orange|smartpower|solid|lime|hand)\b/;

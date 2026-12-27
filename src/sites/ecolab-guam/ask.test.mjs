@@ -298,13 +298,13 @@ for (const engine of ["chromium", "webkit"]) {
         await box(page).press("Enter");
         if (more) await box(page).pressSequentially(more);
         let_go();
-        if (more) {
-          await page.locator("[data-waiting]").waitFor({ state: "detached" });
-          assert.equal(await page.locator(".kit-panel").count(), 0);
-        } else {
-          await question(page).waitFor();
-          assert.equal(await question(page).inputValue(), "6117718");
-        }
+        await page.locator("[data-waiting]").waitFor({ state: "detached" });
+        await page.waitForTimeout(100);
+        assert.equal(await page.locator(".kit-panel").count(), 0);
+        assert.equal(await page.locator(".eg-row").count(), more ? 0 : 1);
+        // As far up as so short a page goes, unless more was typed.
+        const [down, most] = await page.evaluate(() => [window.scrollY, document.documentElement.scrollHeight - window.innerHeight]);
+        assert.ok(more ? down === 0 : most <= 0 || down > 0, `${more}: ${down} of ${most}`);
         await page.close();
       }
     });
@@ -681,7 +681,7 @@ for (const engine of ["chromium", "webkit"]) {
         if (!path) {
           assert.doesNotMatch(await page.locator("main").innerText(), /Log the number/);
           await page.locator(".eg-band").nth(3).click();
-          await page.locator(".eg-below").getByText(/Log the number/).first().waitFor();
+          await page.locator(".eg-below .eg-answer[data-on]").getByText(/Log the number/).first().waitFor();
         }
         await page.close();
       }
@@ -832,13 +832,43 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
-    test("Enter on a whole code opens its question", async () => {
-      const page = await open(engine, products(), 1280);
-      await search(page, "6117718");
-      await box(page).press("Enter");
-      await question(page).waitFor();
-      assert.equal(await question(page).inputValue(), "6117718");
-      await page.close();
+    test("Enter shows the results right under the search, from the top or from far down the list, and never opens the form", async () => {
+      for (const [width, height] of [[320, 568], [390, 700], [390, 844], [1280, 800]]) {
+        for (const from of [0, 2000]) {
+          const page = await open(engine, products(), width);
+          await page.setViewportSize({ width, height });
+          await page.locator(".eg-group .eg-row").last().waitFor();
+          const down = async () => {
+            await page.evaluate((y) => window.scrollTo(0, y), from);
+            await page.waitForTimeout(150);
+          };
+          const look = () =>
+            page.evaluate(() => {
+              const at = (s) => document.querySelector(s)?.getBoundingClientRect();
+              return { bar: Math.max(at(".eg-search").bottom, at(".eg-finder").bottom), block: at(".eg-never").top, count: at(".eg-results-head h2"), row: at(".eg-row h3") };
+            });
+          for (const typed of ["orange force", "6117718", "dish machine", "bleach in my eyes", "zzyzx"]) {
+            await box(page).fill("");
+            await down();
+            // Letter by letter, as anyone does it: what it finds is never behind the search.
+            await box(page).pressSequentially(typed);
+            await page.waitForTimeout(120);
+            const typing = await look();
+            assert.ok(typing.block >= typing.bar - 2, `${width}, from ${from}, ${typed}: ${JSON.stringify(typing)}`);
+            await box(page).press("Enter");
+            await page.waitForTimeout(200);
+            const at = `${width}x${height}, from ${from}, ${typed}`;
+            assert.equal(await page.locator(".kit-panel").count(), 0, at);
+            const seen = await look();
+            assert.ok(seen.block >= seen.bar - 2 && seen.block <= seen.bar + 40, `${at}: ${JSON.stringify(seen)}`);
+            if (typed === "bleach in my eyes") assert.ok(await page.locator(".eg-never[data-hurt] a[href='tel:911']").isVisible(), at);
+            else assert.ok(seen.count.top >= seen.bar && seen.count.bottom <= height, `${at}: ${JSON.stringify(seen)}`);
+            if (seen.row) assert.ok(seen.row.top >= seen.bar && seen.row.bottom <= height, `${at}: ${JSON.stringify(seen)}`);
+            assert.equal(await box(page).evaluate((el) => el === document.activeElement), width === 1280, "a phone's keyboard is put away");
+          }
+          await page.close();
+        }
+      }
     });
 
     test("the address isn't written letter by letter, and is there by the time a sheet opens", async () => {

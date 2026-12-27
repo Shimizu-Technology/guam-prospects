@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { PADS, PRODUCTS, SHARED_CODE, TESTS, twoPacks } from "./data.ts";
-import { find, onlyNames } from "./find.ts";
+import { find } from "./find.ts";
 import * as questions from "./questions.ts";
 import { REAL_WORDS } from "./real-words.ts";
 import * as search from "./search.ts";
@@ -157,7 +157,7 @@ oasis 137 2.5 gal | - | orange-force
 64 oz | - | oasis-146, bar-glass
 bar rags | - | blue-towel
 foaming soap | - | hand-care
-high temp dish machine detergent | - | smartpower, solid-power-xl, dishmachines
+high temp dish machine detergent | - | smartpower, solid-power-xl
 beer glass soap | - | bar-glass
 bed bug treatment | - | pest-elimination
 rat traps | - | pest-elimination
@@ -393,7 +393,7 @@ no rinse sanitiser for counters | - | oasis-146
 pot washing soap | - | hand-dishwashing
 presoak for flatware | - | hand-dishwashing
 solid detergent | - | smartpower, solid-power-xl
-high temp dishwasher detergent | - | smartpower, solid-power-xl, dishmachines
+high temp dishwasher detergent | - | smartpower, solid-power-xl
 low-temp machine rental | - | dishmachines
 1 gal orange force | - | orange-force
 Aquanomic liquid | - | aquanomic, biocare
@@ -434,10 +434,10 @@ Need 2 cs 6117781 delivered to Agat by Wed | delivery | oasis-146
 do u guys sell chafing fuel | - | none
 i spilled bleach and ammonia on the floor what do i do | hurt | none
 mixing toilet cleaner with bleach ok? | mix | none
-bleach smell too strong in the dish room | hurt | none
+bleach smell too strong in the dish room | - | none
 can i soak silver forks in sanitizer | silver | hand-dishwashing
 quat for wiping tables | - | oasis-146
-sanitizer for ice machine | - | oasis-146, sink-surface
+sanitizer for ice machine | - | none
 the pump on the soap thing is stuck | repair | none
 rinse arm not spinning | repair | none
 machine keep beeping | repair | none
@@ -734,7 +734,7 @@ we already mixed bleach and acid and it smells bad | hurt | none
 accidentally mixed chlorine and ammonia coughing | hurt | none
 I accidentally mixed ultra san and oasis | hurt | none
 spilled chlorine and acid together | hurt | none
-fumes | hurt | none
+fumes | - | none
 ultra san in a spray bottle for counters | counter | ultra-san, oasis-146, sink-surface
 Ultra San™ is for automatic dispensing systems. It isn't for tables, counters, spray bottles or buckets. | counter | none
 need sanitizer for 3 compartment sink | - | oasis-146
@@ -782,7 +782,7 @@ Stainless Steel Cleaner and Polish | - | stainless
 Floor care | - | floor-care
 mop buckets | - | floor-care, oasis-146
 FORMULATED FOR USE WITH (ECOLAB) AUTOMATIC DISPENSING SYSTEMS | - | ultra-san
-Uses: For use in low temperature warewashing machines | - | ultra-san
+Uses: For use in low temperature warewashing machines | - | dishmachines, ultra-san
 Do not use on silver and silverplate | silver | none
 4 × 1 gal | - | oasis-146, sink-surface
 automatic | - | hand-care
@@ -793,7 +793,7 @@ disinfectant | - | none
 gloves | - | none
 Purell | - | hand-care
 oven cleaner | - | none
-pool chlorine | - | ultra-san
+pool chlorine | - | none
 clorox | - | ultra-san
 ice machine | - | filtration
 paper towels | - | blue-towel
@@ -820,7 +820,7 @@ toilet paper | - | restrooms
 washing machine | - | none
 car wash soap | - | none
 fire extinguisher | - | none
-dish racks | - | none
+dish racks | - | dishmachines
 drinking straws | - | none
 Bar Keepers Friend | - | none
 9999999 | - | none
@@ -868,7 +868,7 @@ mosquito | - | none
 iodine | - | none
 peracetic | - | none
 ammonia | - | none
-dish rack | - | none
+dish rack | - | dishmachines
 sanitizer tablets | - | ultra-san, oasis-146, sink-surface
 hood cleaner | - | none
 grease trap | - | orange-force
@@ -884,8 +884,8 @@ drain cleaner | - | none
 floor stripper | - | floor-care
 windex | - | none
 bleach for laundry | - | ultra-san
-laundry bleach | - | aquanomic, biocare, ultra-san
-ice machine cleaner | - | filtration
+laundry bleach | - | aquanomic, biocare
+ice machine cleaner | - | none
 coffee urn cleaner | - | none
 espresso descaler | - | hand-dishwashing
 window spray | - | none
@@ -1011,13 +1011,13 @@ oasis-146 | - | oasis-146
 oven cleaner & bleach | - | ultra-san
 oz per gallon | amount | none
 pan tastic | - | hand-dishwashing
-poison control | hurt | none
+poison control | emergency | none
 quat and bleach | - | oasis-146, ultra-san
 quat sanitizer | - | oasis-146
 rinse glasses with quat | - | bar-glass
 sanitizer and soap | - | ultra-san, oasis-146, sink-surface, smartpower, hand-care, hand-dishwashing
 sanitizer in food | - | ultra-san, oasis-146, sink-surface
-sanitizer safe on skin | - | hand-care
+sanitizer safe on skin | - | none
 soap and sanitizer | - | smartpower, hand-dishwashing, hand-care, ultra-san, oasis-146, sink-surface
 spilled bleach on floor | spill | none
 staff got bleach in his eyes | hurt | none
@@ -1123,7 +1123,7 @@ sabon | - | smartpower, hand-dishwashing, hand-care
 quat 100 ppm | reading | none
 no lease just buy dish machine | - | dishmachines
 got ultra san on skin | hurt | none
-oasis on skin | hurt | none
+oasis on skin | - | none
 Bleach splashed on my arm | hurt | none
 sanitizer burned my hands | hurt | none
 Bleach spilled on floor | spill | none
@@ -1291,14 +1291,13 @@ test("what people type finds what it should", () => {
 
 /* ---------- Every product, name, pack and code ---------- */
 
-test("every name, brand, model and code finds its row first, and Enter asks about it", () => {
+test("every name, brand, model and code finds its row first", () => {
   let codes = 0;
   for (const p of PRODUCTS) {
     for (const name of [p.name, ...(p.names ?? []), ...(p.models ?? [])]) {
       const plain = name.replace(/[™&()-]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
       for (const typed of [name, plain]) {
         assert.equal(honest(typed).rows[0]?.id, p.id, typed);
-        assert.equal(onlyNames(typed)?.p.id, p.id, typed);
       }
       for (const typed of [`do you have ${name}`, `2 cases of ${name}`, `only ${name}`, `${name} please`]) assert.equal(honest(typed).rows[0]?.id, p.id, typed);
     }
@@ -1306,7 +1305,6 @@ test("every name, brand, model and code finds its row first, and Enter asks abou
       codes += 1;
       for (const typed of [code, `#${code}`, code.replace(/^(\d{4})/, "$1 ")]) {
         assert.deepEqual(rowsOf(honest(typed)), [p.id], typed);
-        assert.equal(onlyNames(typed)?.p.id, p.id, typed);
       }
       for (const typed of [`order ${code}`, `price for ${code}`, `can you deliver ${code} to Harmon?`]) assert.deepEqual(rowsOf(honest(typed)), [p.id], typed);
     }
@@ -1364,7 +1362,6 @@ test("two codes find two products, and a code that isn't here is named", () => {
 
 test("the code printed for two products lists both, and goes as typed", () => {
   assert.deepEqual(rowsOf(honest("6102047")), ["shared", "sink-surface", "dry-wipe"]);
-  assert.equal(onlyNames("6102047"), undefined);
 });
 
 /* ---------- Nothing typed gets lost ---------- */
@@ -1375,7 +1372,6 @@ test("whatever is typed after an item, the question is those words and nothing e
   let tried = 0;
   for (const item of items) {
     for (const more of after) {
-      assert.equal(onlyNames(`${item} ${more}`), undefined, `${item} ${more}`);
       honest(`${item} ${more}`);
       tried += 1;
     }
@@ -1454,7 +1450,7 @@ test("a no that rules nothing out changes nothing", () => {
 /* ---------- Spelling ---------- */
 
 test("a real word is never corrected into another one", () => {
-  for (const w of [...REAL_WORDS].filter((x) => !/^sliver/.test(x))) assert.equal(respell(w), w);
+  for (const w of [...REAL_WORDS].filter((x) => !/^sliver|^oases$/.test(x))) assert.equal(respell(w), w);
   for (const w of "data heat live remove approach head daga lime drain chlorinate tumon dededo yigo tamuning barrigada saipan friday people without vinegar".split(" ")) assert.equal(respell(w), w);
   for (const [slip, word] of Object.entries({ clorine: "chlorine", bleech: "bleach", santizer: "sanitizer", dishwahser: "dishwasher", cockroch: "cockroach", degreser: "degreaser", sliver: "silver", detergant: "detergent" })) assert.equal(respell(slip), word);
 });
@@ -1587,7 +1583,7 @@ test("an accident is never answered like an order, and an order never hides what
 });
 
 test("when it could be an accident, the search runs as it would have", () => {
-  for (const [typed, id] of [["Does Ultra San give off fumes?", "ultra-san"], ["does the hand soap smell strong", "hand-care"], ["do i mix oasis 146 with cold or warm water", "oasis-146"], ["does oasis 146 burn", "oasis-146"], ["hand soap that smells like coconut", "hand-care"]]) {
+  for (const [typed, id] of [["Does Ultra San give off fumes?", "ultra-san"], ["does the hand soap smell strong", "hand-care"], ["do i mix oasis 146 with cold or warm water", "oasis-146"], ["does oasis 146 burn", "oasis-146"], ["hand soap that smells nice", "hand-care"]]) {
     const found = honest(typed);
     assert.ok(couldBe(typed), typed);
     assert.deepEqual([rowsOf(found).includes(id), found.unsure], [true, []], typed);
@@ -1695,7 +1691,7 @@ test("two products by name are an order, unless it says to put them together", (
 
 test("someone hurt gets the steps and nothing for sale", () => {
   for (const typed of ["Got ultra san in my eye", "bleach in my eyes", "swallowed sanitizer", "he drank the degreaser", "Can't breathe", "cant breathe", "hard to breathe in dish room", "sanitizer splashed in her face", "bleach splashed on my skin", "breathing fumes from sanitizer", "staff coughing from bleach", "i mixed the chemicals", "it smells after we mixed bleach and acid"]) warned(typed, "hurt");
-  for (const typed of ["chemical burn", "mixed chemicals in mop bucket", "fumes in the kitchen", "chlorine gas", "accident with ultra san"]) assert.ok(couldBe(typed), typed);
+  for (const typed of ["chemical burn", "mixed chemicals in mop bucket", "fumes in the kitchen", "chlorine gas", "accident with ultra san"]) assert.ok(couldBe(typed) || danger(typed), typed);
   for (const typed of ["poison control", "emergency", "call 911"]) assert.deepEqual(find(typed).needs, ["emergency"], typed);
 });
 

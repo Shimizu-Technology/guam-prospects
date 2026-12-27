@@ -381,7 +381,7 @@ stain remover and laundry soap | stainblaster aquanomic
 bleach, bar mats, and quat strips | ultra-san bar-mat strips
 pest control and floor cleaner | pest-elimination floor-care
 is chlorine cheaper than quat | ultra-san oasis-146
-descaler and sanitizer for ice machine | hand-dishwashing oasis-146
+descaler and sanitizer for ice machine | hand-dishwashing
 one case each bleach, degreaser, stainless cleaner | ultra-san orange-force stainless
 can i order bleach and vinegar | ultra-san
 get me ultra san and lime-a-way same delivery | ultra-san hand-dishwashing

@@ -127,7 +127,7 @@ const sized = (said: string) => PRODUCTS.flatMap((p) => p.packs ?? []).filter((k
 
 const AT_LEAST = "(?<![\\d-])";
 const IN_PIECES = [...PACK_CODES.values()].map((code) => [new RegExp(`${AT_LEAST}${[...code.replace(/\D/g, "")].join("[\\s-]?")}(?![\\d]|-\\d)`, "g"), code] as const);
-const HELLO = /^\s*(?:hi|hello|hey|hafa adai|please|pls|plz|thanks|thank you|thx|ty|salamat(?: po)?)(?: there)?(?=[\s,.!:;-])[\s,.!:;-]*(?=\S)/i;
+const HELLO = /^\s*(?:hi|hello|hey|hafa adai|please|pls|plz|thanks|thank you|thx|ty|salamat(?: po)?)(?: (?:there|sales(?: (?:team|desk|dep(?:t|artment)|office|reps?))?|team|guys|folks|ecolab|everyone))?(?=[\s,.!:;-])[\s,.!:;-]*(?=\S)/i;
 const THANKS = /(?<!\b(?:not|not for|but|or|and|say)\b)(?:[\s,.!;:-]+)(?:please|pls|plz|(?<!\bno\W+)(?:many )?thanks(?: so much| a lot| again)?|(?<!\bno\W+)thank you(?: so much| very much)?|thx|ty|salamat(?: po)?|si yu['’]?us ma['’]?[aå]se['’]?|for now|this time|today|on this order|hi|hello)[\s.!]*$/i;
 /** Manners, before or after, never change what's asked for. */
 function plainly(query: string): string {

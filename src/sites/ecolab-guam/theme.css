@@ -1916,7 +1916,6 @@
 }
 .eg-results {
   padding-bottom: 40px;
-  scroll-margin-top: calc(100px - 16px - var(--hdr));
 }
 .eg-group {
   position: relative;
