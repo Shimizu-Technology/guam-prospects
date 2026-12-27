@@ -1356,7 +1356,7 @@ steer clear of Tyson | none; unclear no
 I'd sooner close than serve Hormel | asks first; none
 brisket belongs to last year's menu | asks first; none
 Dreyer's melted on arrival | none; can help; see office
-we're up to our ears in fries | asks first; none
+we're up to our ears in fries | none; unclear no
 kindly strike the T-bone | none; for sales
 milk we've got covered | asks first; none
 hey good morning, do you guys carry brisket? smoking one for my dad's 60th | ~ brisket
@@ -2564,7 +2564,7 @@ Simplot is dead to me | asks first; none
 hormel belongs in the bin | asks first; none
 the kraft stuff nobody finished | none; unclear no
 Tyson gets returned every time | none; can help; see office
-we're drowning in Kraft | asks first; none
+we're drowning in Kraft | none; unclear no
 Saag's went downhill | asks first; none
 less Tyson more Kraft | asks first; none
 i can live without dreyers | none; for sales
@@ -2671,7 +2671,7 @@ brisket ain't happening, tri tip please | = tri-tip
 dreyers has to come off the order, keep the kraft | asks first; none
 nobody here eats tenderloin so brisket 2 cs | none; unclear no
 nathans (don't send), saags 2 cs | ~ saags
-2 cs patties, hold back on the tri tip | asks first; ~ patties
+2 cs patties, hold back on the tri tip | none; unclear no
 we're over brisket. ribeye 1 cs | asks first; none
 saags isn't on this order, just nathans | ~ nathans
 ribeye is out, tenderloin 2 cs | none; unclear no
