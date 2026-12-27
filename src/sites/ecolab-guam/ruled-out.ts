@@ -82,7 +82,7 @@ export const FINE = [
   /\b(?:we|i|they|you|there)(?:['’]?s| is| are| have| has| got)? no\b(?! longer)|\b(?:we|i|they|you) (?:do ?n['’]?t|do not) have\b(?! (?:any |the |much |enough )?(?:room|space|use|need|time|budget|storage|money)\b)/gi,
   /\b(?:no|not|dont want (?:to|a)|don['’]?t want (?:to|a)|without(?: a)?) (?:leas\w+|rent\w*|training|contract|delivery|install\w*)\b/gi,
   /\bno sub(?:s|stitut\w*)?\b|\bnothing (?:works|cuts|gets|removes|takes)\b|\bnot (?:enough|clean|clear|shiny|dry|drying|hot|cold|fresh|strong|getting|coming|too|very|working|so|good|bad)\b(?: out\b)?|\bwhy not\b|\bn['’]?t forget\b/gi,
-  /\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|came|coming|bring|pull)\b(?! out of\b)[^,;.\n]{0,40}\bout\b/gi,
+  new RegExp(String.raw`\b(?:get|gets|getting|take|takes|taking|wash|washes|come|comes|came|coming|bring|pull)\b(?! out of\b)(?!(?<=\b(?:actually|sorry|wait|please|pls|and|also|just) (?:take|pull)) out (?:the )?${BRANDS}\b)[^,;.\n]{0,40}\bout\b`, "gi"),
   // "Grease that won't come off." With a chemical named after it, it's about the chemical.
   /\b(?:wo|does|ca|is|are|do)(?:n?['’]?t|nnot) (?:come|get|go|clean|wash|dry|rinse|cut|shine|lather|hurt|harm|damage|ruin|scratch|slip|streak|smear|fade|peel|stick|budge|fit|reach)\b(?!.*\b(?:bleach|chlorin\w*|quat|ammonia|oasis|ultra ?san)\b)/gi,
   // Removing stains, lime or roaches is the job. Removing the bleach isn't.
@@ -214,6 +214,9 @@ const anyOf = (names: string[]) =>
     .join("|");
 const PRODUCT_NAMES = [...PRODUCTS.flatMap((p) => [...(p.inAsk ? [] : [p.name.replace(/\(.*\)/, "")]), ...(p.names ?? []), ...(p.models ?? [])]), "Sink and Surface", "Oasis 146", "Aquanomic 2.0", "BioCare"];
 const IN_FULL = anyOf([...PRODUCT_NAMES, "bleach", "chlorine", "quat", ...NOT_SAID]);
+/** "Please take out the bleach", not "a filter to take out chlorine". */
+const TAKE_OUT = new RegExp(String.raw`(?<!\b(?:to|that|which|can|will|does|do|it|filters?) )\b(?:take|pull) (?:out (?:the |my |any )?(${IN_FULL}|hand soap)|(?:the |my |any )?(${IN_FULL}|hand soap) out\b(?! of\b))(?![\w-])`, "gi");
+const IN_STOCK = new RegExp(String.raw`(?:^|(?<=[,.;!\n]))\s*(?:(?:we|i)(?:['’]ve)?\s+)?(?:have|got)\s+(?:the |some |enough |our )?(${IN_FULL}|hand soap|blue towels?|dry wipes?|bar mats?)™?\s*(?:in stock|here|on hand)?\s*[,.;!\n]\s*(?=(?:(?:so|but|and|we|i|just|please|pls|can|u|you)\s+)*(?:need|want|send|order|get|bring)\b(?!(?:\s+(?:\d+|a|some|few|another|more))*\s+(?:more|another|cases?|cs|pails?|box(?:es)?)\b(?!\s+(?:of\s+)?(?!(?:please|pls|thanks|asap|today|now|by|for)\b)\w)))`, "gi");
 /** What a row goes by in a kitchen: "dry wipes", "bar mats". */
 const GOES_BY = `(?:${anyOf(PRODUCTS.flatMap((p) => WORDS[p.id]!.is))})(?:e?s)?`;
 const JOINS = String.raw`(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*`;
@@ -273,6 +276,13 @@ function read(query: string, no: boolean): RuledOut {
   rest = rest.replace(HAVE, (all, said: string) => {
     const key = same(corrected(said));
     if (!RULES.has(key)) return all;
+    takeOut(key);
+    return " ";
+  });
+  // "I have Oasis 146 in stock. Need towels."
+  rest = rest.replace(IN_STOCK, (all, said: string) => {
+    const key = named(said, true);
+    if (!key) return all;
     takeOut(key);
     return " ";
   });
@@ -352,6 +362,12 @@ function read(query: string, no: boolean): RuledOut {
       return " ";
     });
   }
+  rest = rest.replace(TAKE_OUT, (all, a?: string, b?: string) => {
+    const key = named((a ?? b)!, true);
+    if (!key) return all;
+    takeOut(key);
+    return " ";
+  });
   const start = no ? STARTS.all : STARTS.named;
   start.lastIndex = 0;
   for (let m = start.exec(rest); m; m = start.exec(rest)) {
