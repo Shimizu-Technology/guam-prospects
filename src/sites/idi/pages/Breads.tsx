@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
+import { askAnything, askBread, askSheet, headline, wordsFor, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, dated, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
 import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
@@ -26,7 +26,7 @@ const INKS: Record<string, [paper: string, print: string]> = {
 const idOf = (group: string) => group.toLowerCase().replace(/ /g, "-");
 const inks = (group: string) => ({ "--paper": INKS[group]?.[0], "--print": INKS[group]?.[1] }) as CSSProperties;
 
-function Rows({ breads, typed = "", close = false, open }: { breads: Bread[]; typed?: string; close?: boolean; open: (ask: Ask) => void }) {
+function Rows({ breads, found, close = false, open }: { breads: Bread[]; found?: Found; close?: boolean; open: (ask: Ask) => void }) {
   return (
     <ul>
       {breads.map((bread) => (
@@ -36,7 +36,7 @@ function Rows({ breads, typed = "", close = false, open }: { breads: Bread[]; ty
             <p>{[bread.brand, bread.size].filter(Boolean).join(", ")}</p>
           </div>
           <p className="row-pack">{bread.pack}</p>
-          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, typed, close))}>
+          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, found ? wordsFor(found, bread) : "", close))}>
             Ask
           </button>
         </li>
@@ -127,8 +127,8 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
   );
 }
 
-/** The whole list, group by group. `typed` is what they asked, when a question brought it up. */
-function Groups({ typed, open }: { typed?: string; open: (ask: Ask) => void }) {
+/** The whole list, group by group. `found` is what they asked, when a question brought it up. */
+function Groups({ found, open }: { found?: Found; open: (ask: Ask) => void }) {
   return BREAD_GROUPS.map((g) => {
     const breads = BREADS.filter((b) => b.group === g);
     return (
@@ -137,7 +137,7 @@ function Groups({ typed, open }: { typed?: string; open: (ask: Ask) => void }) {
           <h2 tabIndex={-1}>{g}</h2>
           <span>{breads.length} items</span>
         </div>
-        <Rows breads={breads} typed={typed} open={open} />
+        <Rows breads={breads} found={found} open={open} />
       </section>
     );
   });
@@ -161,7 +161,7 @@ function Whole({ found, open }: { found: Found; open: (ask: Ask) => void }) {
           See the seven price sheets
         </Link>
       </div>
-      <Groups typed={found.typed} open={open} />
+      <Groups found={found} open={open} />
     </>
   );
 }
@@ -172,7 +172,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
   // A bakery sheet follows the breads it belongs with; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
   const rows = matches.length + closest.length > 0;
-  const two = found.both === true && [sheetById("lechef"), sheetById("snack")].map((s) => s && <SheetCard key={s.id} sheet={s} typed={typed} open={open} />);
+  const two = found.sheets?.map((id) => sheetById(id)).map((s) => s && <SheetCard key={s.id} sheet={s} typed={typed} open={open} />);
   const after = sheet?.id === "lechef" || sheet?.id === "snack";
   const whole = (label: string) => (
     <button type="button" className="press" onClick={() => open(askAnything(typed))}>
@@ -185,18 +185,18 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
         <h2 tabIndex={-1}>{headline(found)}</h2>
         {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
         {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
-        {maybe.length > 0 && <p>We can&rsquo;t tell about {new Intl.ListFormat("en-US").format(maybe.map((b) => b.name))}, so we left them out.</p>}
+        {maybe.length > 0 && <p>We can&rsquo;t tell about {new Intl.ListFormat("en-US").format(maybe.map((b) => b.name))}, so we left {maybe.length === 1 ? "it" : "them"} out.</p>}
       </div>
       {several && whole("Ask about all of this")}
       {help && <Answer help={help} typed={typed} />}
       {two}
       {!after && card}
-      {matches.length > 0 && <Rows breads={matches} typed={typed} close={!all && !clear} open={open} />}
+      {matches.length > 0 && <Rows breads={matches} found={found} close={!all && !clear} open={open} />}
       {pickup && clear && <PickupLine />}
       {closest.length > 0 && (
         <>
           {(all || clear) && <h2 className="said-next">Also on the list</h2>}
-          <Rows breads={closest} typed={typed} close open={open} />
+          <Rows breads={closest} found={found} close open={open} />
         </>
       )}
       {pickup && !clear && <PickupLine />}
@@ -413,7 +413,7 @@ export function BreadsPage() {
   return (
     <Page title="Breads and pastries" sheet={lechef}>
       <Strip sheet={lechef} title="Breads and pastries" low>
-        <p>{BREADS.length} items, with the brand and the pack. Preview a question for Sales about any one.</p>
+        <p>{BREADS.length} items, with the brand and the pack. Ask Sales about any item.</p>
       </Strip>
       <div ref={top} />
       <div className="find">

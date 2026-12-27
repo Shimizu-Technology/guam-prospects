@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import { useAsk } from "./ask";
 import { askSheet } from "./asks";
-import { AS_OF, dated, SHEETS, short, type Sheet } from "./data";
+import { dated, SHEETS, short, type Sheet } from "./data";
 import { Surface, useStill } from "./parts";
 import { ROOM, type PeelEngine, type Rest } from "./peel/engine";
 import { lightFor } from "./peel/light";
@@ -30,12 +30,10 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
         </h2>
         <p>
           <span className="label-big">
-            {sheet.dated[0]} {sheet.dated[1]} <span className="label-date">(checked {AS_OF})</span>
+            {sheet.dated[0]} {sheet.dated[1]}
           </span>
           <span className="label-small">
-            <span>
-              {sheet.dated[0]} {short(sheet.dated[1])}
-            </span> <span>(checked {short(AS_OF)})</span>
+            {sheet.dated[0]} {short(sheet.dated[1])}
           </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>
@@ -60,32 +58,63 @@ function going(dx: number, dy: number): "" | "pull" | "scroll" {
   return Math.abs(dx) > Math.abs(dy) * 0.9 ? "pull" : "scroll";
 }
 
-/** A sideways finger pulls the sticker and the page holds still. Any other scrolls the page. */
+/** A sideways finger pulls the sticker and the page holds still. Any other scrolls the page, also when it began as a pull. */
 function holdStill(button: HTMLButtonElement | null) {
   if (!button) return;
   let from: { x: number; y: number } | null = null;
-  let held = false;
+  let way: "" | "pull" | "scroll" = "";
+  /** It held the page once and then turned, so the page is moved from here. */
+  let turned = false;
+  let last = { y: 0, at: 0 };
+  let speed = 0;
+  let glide = 0;
   const start = (e: TouchEvent) => {
+    cancelAnimationFrame(glide);
     const t = e.touches[0];
     from = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
-    held = false;
+    way = "";
+    turned = false;
+    speed = 0;
   };
   const move = (e: TouchEvent) => {
     const t = e.touches[0];
     if (!from || !t) return;
-    const way = held ? "pull" : going(t.clientX - from.x, t.clientY - from.y);
-    // Once the page has begun to scroll the browser won't be stopped, so the first few pixels settle it.
-    if (way === "scroll" || !e.cancelable) from = null;
-    else if (way === "pull") {
-      held = true;
-      e.preventDefault();
+    const was = way;
+    if (way !== "scroll") way = going(t.clientX - from.x, t.clientY - from.y) || way;
+    if (way === "scroll" && was === "pull") {
+      turned = true;
+      last = { y: t.clientY, at: e.timeStamp };
     }
+    // Once the page has begun to scroll the browser won't be stopped, so the first few pixels settle it.
+    if (!e.cancelable || (way === "scroll" && !turned)) from = null;
+    else if (way !== "") e.preventDefault();
+    if (!from || !turned) return;
+    // Safari never starts a scroll in a touch it was once kept from scrolling, so the finger moves the page here.
+    const by = last.y - t.clientY;
+    const ms = Math.max(e.timeStamp - last.at, 1);
+    window.scrollBy({ top: by, behavior: "instant" });
+    speed = by === 0 ? speed : speed * 0.4 + (by / ms) * 0.6;
+    last = { y: t.clientY, at: e.timeStamp };
+  };
+  const end = (e: TouchEvent) => {
+    if (!turned || e.timeStamp - last.at > 60) return;
+    let at = performance.now();
+    const on = (now: number) => {
+      window.scrollBy({ top: speed * Math.min(now - at, 40), behavior: "instant" });
+      speed *= 0.996 ** (now - at);
+      at = now;
+      if (Math.abs(speed) > 0.03) glide = requestAnimationFrame(on);
+    };
+    glide = requestAnimationFrame(on);
   };
   button.addEventListener("touchstart", start, { passive: true });
   button.addEventListener("touchmove", move, { passive: false });
+  button.addEventListener("touchend", end, { passive: true });
   return () => {
+    cancelAnimationFrame(glide);
     button.removeEventListener("touchstart", start);
     button.removeEventListener("touchmove", move);
+    button.removeEventListener("touchend", end);
   };
 }
 

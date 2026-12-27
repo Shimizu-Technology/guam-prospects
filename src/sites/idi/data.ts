@@ -51,8 +51,8 @@ export const SHEETS: Sheet[] = [
   { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", dated: ["Effective", "August 10"], art: "bag", picture: "A shiny pink snack bag", ink: "#26000F", ground: "#EBB62C", print: "#1A2BD8" },
 ];
 
-/** Always both halves: the sheet's own date, and when that was checked. "Effective Dec 28 (checked Dec 25)" reads forward either way. */
-export const dated = (s: Sheet) => `${s.dated[0]} ${short(s.dated[1])} (checked ${short(AS_OF)})`.replace(/(checked|to|[A-Z][a-z]{2}|[Pp]rices|Effective|Posted|\d+(?= to)) /g, "$1\u00a0");
+/** The sheet's own date. The day we read it is said once, above the seven, and again beside each question. */
+export const dated = (s: Sheet) => `${s.dated[0]} ${short(s.dated[1])}`.replace(/(to|[A-Z][a-z]{2}|[Pp]rices|Effective|Posted|\d+(?= to)) /g, "$1\u00a0");
 
 export const sheetById = (id: string | null) => SHEETS.find((s) => s.id === id);
 
@@ -77,5 +77,8 @@ export const BREADS: Bread[] = catalog.items.map((item) => ({
   pack: item.packSize,
   group: GROUPS[item.category] ?? item.category,
 }));
+
+/** As people say it: "Le Chef", not "Le Chef Bakery". */
+export const brandName = (b: Bread) => b.brand.replace(/ Bakery$/, "");
 
 export const BREAD_GROUPS = [...new Set(BREADS.map((b) => b.group))];

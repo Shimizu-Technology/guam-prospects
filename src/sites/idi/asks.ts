@@ -1,4 +1,4 @@
-import { AS_OF, sheetById, type Bread, type Sheet } from "./data";
+import { AS_OF, brandName, BREADS, sheetById, type Bread, type Sheet } from "./data";
 import type { Found, Help } from "./find";
 
 /** If the buyer typed anything, the question is exactly that. A plain one opens only when they typed nothing. */
@@ -41,6 +41,9 @@ export const askBread = (b: Bread, typed = "", close = false): Ask => ({
   ...question(typed, PLAIN),
 });
 
+/** What they typed, for the question about a row. Its own name by itself isn't a question, so that one opens with ours. */
+export const wordsFor = (f: Found, b: Bread) => (f.called?.includes(b) ? "" : f.typed);
+
 /** With no item beside it, "What does this cost" would point at nothing, so there's no suggestion. */
 export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim(), typed });
 
@@ -50,22 +53,24 @@ const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", addre
 const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croissant: "croissants", donut: "donuts", cookie: "cookies", scone: "scones", bun: "buns", loaf: "loaves", batter: "batters", brownie: "brownies", cheesecake: "cheesecakes" };
 
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ matches, all, clear, without, kind, browse, both, unlisted, closest, need, sheet, named, help, other, unsure }: Found): string {
+export function headline({ matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, unsure }: Found): string {
   if (need === "leave") return "Tell Sales what to leave out.";
   if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";
   if (need) return "We can’t tell from here. Ask us.";
   if (unsure) return "We may have read that wrong, so we haven’t guessed.";
   if (browse) return `${matches.length} breads and pastries. Ask Sales about anything else.`;
-  if (both) return "2 price sheets";
+  if (sheets && matches.length + closest.length === 0) return `${sheets.length} price sheets`;
   if (clear) {
     const n = matches.length;
     // "Blueberry muffins, and croissants with no blueberry": one row here does say it.
-    const left = (without ?? []).every((w) => !matches.some((b) => b.name.toLowerCase().includes(w.replace(/s$/, ""))));
-    if (without && without.length > 0 && left) return `${n} ${kind ? (n === 1 ? kind : KINDS[kind]) : n === 1 ? "item" : "items"} listed without ${new Intl.ListFormat("en-US", { type: "disjunction" }).format(without.map((w) => `“${w.replace("hotdog", "hot dog").replace("newyork", "New York")}”`))} in the name`;
+    const left = (without ?? []).every((w) => !matches.some((b) => brandName(b) === w || b.name.toLowerCase().includes(w.replace(/s$/, ""))));
+    // A brand isn't in the name, it's beside it.
+    const where = (without ?? []).some((w) => BREADS.some((b) => brandName(b) === w)) ? "" : " in the name";
+    if (without && without.length > 0 && left) return `${n} ${kind ? (n === 1 ? kind : KINDS[kind]) : n === 1 ? "item" : "items"} listed without ${new Intl.ListFormat("en-US", { type: "disjunction" }).format(without.map((w) => `“${w.replace("hotdog", "hot dog").replace("newyork", "New York")}”`))}${where}`;
     return `${n} ${n === 1 ? "item" : "items"} on the list. Ask Sales about your order.`;
   }
   if (all) return matches.length === 0 ? "1 price sheet" : `${matches.length} ${matches.length === 1 ? "item" : "items"}`;
-  if (matches.length + closest.length > 0) return "These come closest. Preview your question for Sales.";
+  if (matches.length + closest.length > 0) return "These come closest. Ask Sales if you don’t see yours.";
   if (sheet && named) return "1 price sheet";
   if (unlisted) return "Not on this list. Ask Sales.";
   if (sheet) return `Not on this list. Ask about the ${sheetById(sheet)?.inline} sheet.`;

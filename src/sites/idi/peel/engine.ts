@@ -123,6 +123,8 @@ const FLICK_SPEED = 1.2;
 const FLICK_MIN = 0.07;
 /** A slower pull this far, in stickers, comes loose. Anything less settles back. */
 const LET_GO = 0.34;
+/** However far the hand goes, the sheet stays on by this much until it's let go. */
+const HELD = 0.57;
 
 type Phase = "rest" | "drag" | "pull" | "back" | "fly" | "gone";
 
@@ -372,7 +374,9 @@ export class PeelEngine {
     // A hand that stopped before letting go isn't flicking.
     const moving = from && last && at - last.at < 70;
     const speed = moving ? Math.hypot(last.x - from.x, last.y - from.y) / Math.max((last.at - from.at) / 1000, 0.016) : 0;
-    const flick = far > FLICK_MIN && speed > FLICK_SPEED;
+    // Flicked away from where it was taken hold of. Coming back fast is putting it back.
+    const away = from && last ? (last.x - from.x) * mx + (last.y - from.y) * my > 0 : false;
+    const flick = away && far > FLICK_MIN && speed > FLICK_SPEED;
     // Judged by the hand alone. The curl trails it by more on a slow screen, and the same pull should end the same way.
     if (!flick && far < LET_GO) return this.settle("back");
     if (flick) this.dir = { x: mx / far, y: my / far };
@@ -434,7 +438,8 @@ export class PeelEngine {
       const phase = (this.line * 7) % 1;
       const grip = 0.55 + 0.45 * Math.abs(phase * 2 - 1);
       this.line += (this.want - this.line) * (1 - Math.exp(-dt * 26 * grip));
-      if (this.line > reach * 0.57) this.settle("fly");
+      // Still in the hand, so they can still change their mind.
+      this.line = Math.min(this.line, reach * HELD);
     } else if (this.phase === "pull") {
       const k = Math.min(1, this.since / (this.flick ? FLICK : PULL));
       // A held breath, then it goes. A flick is already going.

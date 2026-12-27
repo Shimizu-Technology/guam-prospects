@@ -10,7 +10,7 @@ export const FILLER = list(" a an the do does you have got carry sell any some p
 /** Everyday question words. They don't stop a match being a match, but they do stay in the message. */
 export const TALK = list(
   "what whats which kind kinds type types sort flavor flavors is are was how much many price prices pricing cost costs can could would will i im id get where wheres find there to order buy want looking look for size sizes " +
-    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam po opo check know if on this that they them with anyone someone anything something stuff item items product products per each one ones only just instead",
+    "come comes in left available stock today now guys hi hello hey hafa adai thanks thank us me my our your it its like still all show tell about right sir maam po opo check know if on this that they them with anyone someone anything something stuff item items product products per each one ones only just instead sales team desk idi boss attn attention dept",
 );
 
 /** More words of asking. They are never a misspelled item, and they keep the text as typed. */
@@ -21,7 +21,7 @@ export const ASKING = list(
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", lechef: "lechef",
-  snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
+  cwasant: "croissant", cwassant: "croissant", cwasont: "croissant", kwasant: "croissant", kwassant: "croissant", quasant: "croissant", crossant: "croissant", snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
 
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
@@ -100,6 +100,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\bair ?-?(?:flown|freight(?:ed)?)\b/g, "airflown"],
   [/\bpan de (sal|leche)\b/g, "pande$1"],
   [/\benglish muffins?\b/g, "englishmuffin"],
+  [/\bstr(?:eudel|udle|uddle|oodle|udel)(s?)\b/g, "strudel$1"],
   [/\bcream puffs?\b/g, "creampuff"],
   [/\bbread ?sticks?\b/g, "breadstick"],
   [/\b(?:egg|spring|sushi|lumpia|california) rolls?\b/g, "otherroll"],

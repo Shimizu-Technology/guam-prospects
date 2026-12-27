@@ -386,14 +386,8 @@
   gap: 8px;
   width: 74%;
 }
-[data-site="idi"] .label-date {
-  display: inline-block;
-}
 [data-site="idi"] .label-small {
   display: none;
-}
-[data-site="idi"] .label-small span {
-  display: inline-block;
 }
 [data-site="idi"] .label h2 {
   font-size: calc(var(--u) * 0.098);
