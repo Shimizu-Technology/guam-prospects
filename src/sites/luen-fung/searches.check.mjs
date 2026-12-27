@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findLines } from "./find"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { findLines, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, openNow, daySays, goneSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { findLines, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -102,16 +102,16 @@ const FACTS = [
   "Retail sales: sales@luenfungent.com",
   "We can’t tell from here.",
 ];
-const HEADINGS = ["These are the closest we found. We’ll get your question exactly as you typed it.", "We couldn’t find that on our list.", "We can’t tell from here.", "We carry chilled fruits and vegetables too, but the list doesn’t show them."];
+const HEADINGS = ["These are the closest we found. We’ll get your question exactly as you typed it.", "We couldn’t find that on our list.", "We can’t tell from here.", "We can’t tell which ones come without skin.", "We can’t tell which ones come without bones.", "We carry chilled fruits and vegetables too, but the list doesn’t show them."];
 /** Over a whole order. The only words in it that aren't ours are the names of its parts. */
-const ORDER = /^(?:Lines for (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten)), in the order you typed them\.|Lines for \d+ of \d+\. (?:The .+ on our list (?:is|are) all .+\.|Everything we list for that is what you left out\.) Ask us about others\.|(?:[\d,]+ .{1,30} lines?\. |Lines for \d+ of \d+\. )?Nothing here for (?:.+|\d+ of them, named below)\. Ask about (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten))\.)$/su;
-const MISSED = /^We matched only part of that\. Not matched: .+\.$/;
-const PARTS = /^(?:We matched only part of that\. Not matched: .+\.|[\d,]+ items?|These come closest\.|(?:Not on our list by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. )?It goes with your question\.)$/;
+const ORDER = /^(?:Lines for (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten)), in the order you typed them\.|Lines for \d+ of \d+\. (?:The .+ on our list (?:is|are) all .+\.|Everything we list for that is what you left out\.) Ask us about others\.|Lines for \d+ of \d+\. We can’t tell from here about .+\.(?: Nothing here for .+\.)? Ask about (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten))\.|(?:[\d,]+ .{1,30} lines?\. |Lines for \d+ of \d+\. )?Nothing here for (?:.+|\d+ of them, named below)\. Ask about (?:both|all (?:\d+|three|four|five|six|seven|eight|nine|ten))\.)$/su;
+const MISSED = /^We don’t see .+ on our list\. These are the closest\.$/;
+const PARTS = /^(?:We don’t see .+ on our list\. These are the closest\.|We can’t tell which ones come without (?:skin|bones)\. It goes with your question\.|[\d,]+ items?|These come closest\.|(?:Not on our list by that name\. |We can’t tell from here\. |Chilled produce isn’t on this list\. )?It goes with your question\.)$/;
 /** What they can add with a tap. */
 const PLAIN = /^(?:Do you have this in stock, and what is the price (?:per (?:case|pound|box|dozen|piece|each)|for the pack listed)\?|What can you tell me about this\?|Which chilled fruits and vegetables do you have, and how are they packed\?)$/;
 const LABELS = new Set(["Item", "Closest item listed", "That is", "From", "Pack size", "Sold", "Brand, no.", "Item number", "About"]);
 /** Every letter and number of an order, to see that none of it went missing. */
-const letters = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter((w) => !/^(?:and|plus|also|or|n|yan|tsaka)$/.test(w));
+const letters = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim().split(" ").filter((w) => !/^(?:and|plus|also|or|n|yan|tsaka|please|pls|plz|thanks|thank|thx|ty|you|ok|okay|po|salamat|hi|hello|hey|hafa|adai)$/.test(w));
 let answered = 0;
 /** What's wrong with anything the page or a message says about a search. Empty when it's all from the fixed set. */
 function spoken(typed, a) {
@@ -132,7 +132,7 @@ function spoken(typed, a) {
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     if (lost && !a.no && !a.guess) return `lost “${lost}” from the order`;
   }
-  if (a.missed && !a.missed.every((w) => letters(typed).join(" ").includes(w.slice(0, 4)))) return `missed “${a.missed}”`;
+  if (a.missed && !a.missed.every((w) => letters(typed).join(" ").includes(w.slice(0, 4).toLowerCase()))) return `missed “${a.missed}”`;
   const line = shown(a)[0];
   for (const ask of [askUs(typed, a.to), askProduce(typed), ...(line ? [askAbout(line, typed), askAbout(line, typed, true)] : [])]) {
     if (!/^Ask (?:a question|about this item|about fruit and vegetables)$/.test(ask.title)) return `title “${ask.title}”`;
@@ -353,9 +353,26 @@ group("shrimp packs, every spelling, except: none shown", PACKED.flatMap((as) =>
 /** A plain no leaves the rest on the page. */
 group("a plain no still shows the rest", PLAIN_NOES, ([typed, first, never, n]) =>
   tryOne(typed, (a) => { const on = shown(a); const bad = never && on.find((l) => never.test(row(l))); return bad ? `shows ${row(bad)}` : !on[0] || !first.test(row(on[0])) ? `first is ${on[0] ? row(on[0]) : "nothing"}` : n !== undefined && on.length !== n ? `${on.length} lines, not ${n}` : new Set(on).size !== on.length ? "one line twice" : ""; }));
-group("a brand that isn't on the list is said so, and changes nothing else", [["chicken wings no tyson", "Tyson"], ["10 cs chicken leg quarters, 2 cs cooking oil, no tyson", "Tyson"], ["butter, no land o lakes", "Land O Lakes"], ["mayo, not best foods", "Best Foods"]], ([typed, brand]) =>
+group("a brand that isn't on the list is said so, and changes nothing else", [["chicken wings no tyson", "Tyson"], ["10 cs chicken leg quarters, 2 cs cooking oil, no tyson", "Tyson"], ["butter, no land o lakes", "Land O Lakes"], ["mayo, not hellmanns", "Hellmanns"]], ([typed, brand]) =>
   tryOne(typed, (a) => (shown(a).length === 0 ? "shows nothing" : !a.unlisted?.length ? "doesn’t say so" : unlistedSays(a.unlisted) === `We don’t see ${brand} on our list.` ? "" : unlistedSays(a.unlisted))));
 group("when the no takes all of it, it says so", [["peanut butter, not the Peter Pan brand", "The peanut butter on our list is all Peter Pan. Ask us about others."], ["peanut butter no peter pan", "The peanut butter on our list is all Peter Pan. Ask us about others."]], ([typed, says]) => tryOne(typed, (a) => (shown(a).length > 0 ? "shows lines" : heading(a) === says ? "" : heading(a))));
+group("a no inside one item is about that item, and one by itself about all of them", ITS_OWN, ([typed, firsts, never]) =>
+  tryOne(typed, (a) => {
+    const got = a.parts.length > 0 ? a.parts.filter((p) => p.kind !== "note").map((p) => p.lines[0]) : [a.lines[0]];
+    const bad = never && shown(a).find((l) => never.test(row(l)));
+    if (bad) return `shows ${row(bad)}`;
+    if (got.length !== firsts.length) return `${got.length} parts, not ${firsts.length}`;
+    const i = firsts.findIndex((is, k) => (is ? !got[k] || !is.test(row(got[k])) : got[k]));
+    return i < 0 ? "" : `part ${i + 1} is ${got[i] ? row(got[i]) : "nothing"}`;
+  }));
+/** "Please", "thanks" and "hi" never change what's on the page. */
+const POLITE = [(t) => `${t} please`, (t) => `${t}, thanks`, (t) => `hi ${t}`, (t) => `please ${t}`, (t) => `${t} pls thank you`];
+const same = (a, b) => { const x = shown(a); const y = shown(b); return x.length === y.length && x.every((l) => y.includes(l)); };
+group("“please” never changes the answer", uniq([...PLAIN_NOES, ...ITS_OWN, ...RULED_OUT, ...NOT_THESE, ...SEARCHES.filter((_, i) => i % 6 === 0)].map(([typed]) => ({ typed }))).filter(({ typed }) => !/please|pls|thank|^(?:hi|hello|hey|good|hafa)\b/i.test(typed)).flatMap(({ typed }, i) => [POLITE[i % 5], POLITE[(i + 1) % 5], POLITE[(i + 2) % 5]].map((say) => [typed, say(typed)])), ([typed, polite]) => {
+  const a = findLines(all, typed);
+  const b = findLines(all, polite);
+  return same(a, b) ? "" : `${JSON.stringify(polite)}: ${shown(a).length} lines without it, ${shown(b).length} with`;
+});
 /** Two words that are one food never show what only the last of them is. */
 group("a fish cake is no funnel cake", TWO_WORDS, ([typed, never]) => tryOne(typed, (a) => { const l = shown(a).find((x) => never.test(x.description)); return l ? `shows ${row(l)}` : ""; }));
 

@@ -39,7 +39,7 @@ export const askAbout = (item: Line, typed = "", closest = false): Ask => ({
 });
 
 /** What was typed, with no item beside it. `to` is the desk it's for, where they publish one. */
-export const askUs = (typed: string, to?: string): Ask => ({ title: "Ask a question", about: [], ...asking(typed, "What can you tell me about this?"), to });
+export const askUs = (typed: string, to?: string): Ask => ({ title: "Ask a question", about: [], ...asking(typed, typed.trim() ? "What can you tell me about this?" : ""), to });
 
 /** About the chilled produce, which the list leaves out. It goes to their produce address. */
 export const askProduce = (typed: string): Ask => ({

@@ -7,7 +7,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
+import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -117,8 +117,24 @@ function Rows({ lines, visit, first = FIRST, now, closest, headed = false }: Lis
   );
 }
 
-/** Where a row of words runs past the edge, shows only the ones that fit whole, and which side has more. With `peek`, the next one shows its edge. */
-function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown, peek = false) {
+/** At either end of a row that runs on: a tap brings the next few along. */
+function Along({ row }: { row: RefObject<HTMLElement | null> }) {
+  const go = (way: 1 | -1) =>
+    row.current?.scrollBy({ left: way * row.current.clientWidth * 0.7, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  return (
+    <>
+      <button type="button" className="lf-along lf-along-back" aria-label="Words before these" onClick={() => go(-1)}>
+        ‹
+      </button>
+      <button type="button" className="lf-along lf-along-on" aria-label="More words" onClick={() => go(1)}>
+        ›
+      </button>
+    </>
+  );
+}
+
+/** Where a row of words runs past the edge, says which side has more, and lets the next one show its edge there. */
+function useRunsOn(row: RefObject<HTMLElement | null>, changes: unknown) {
   useEffect(() => {
     const el = row.current;
     const strip = el?.parentElement;
@@ -128,23 +144,13 @@ function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown, pee
       const runsOn = scrollWidth > clientWidth + 2;
       const before = runsOn && scrollLeft > 4;
       const after = runsOn && scrollLeft + clientWidth < scrollWidth - 4;
-      // Leave room for the arrow on a side that has more.
-      const left = scrollLeft + (before ? 18 : 0);
-      const right = scrollLeft + clientWidth - (after ? 18 : 0);
-      const whole = (Array.from(el.children) as HTMLElement[]).filter(
-        (c) => c.offsetWidth > 0 && c.offsetLeft >= left - 4 && c.offsetLeft + c.offsetWidth <= right + 4
-      );
-      const first = whole[0];
-      const last = whole[whole.length - 1];
       strip.toggleAttribute("data-before", before);
       strip.toggleAttribute("data-after", after);
-      if (peek) {
-        el.style.setProperty("--from", before ? "20px" : "0px");
-        el.style.setProperty("--to", after ? "calc(100% - 20px)" : "100%");
-        return;
-      }
-      el.style.setProperty("--from", before && first ? `${first.offsetLeft - scrollLeft - 1}px` : "0px");
-      el.style.setProperty("--to", after && last ? `${last.offsetLeft + last.offsetWidth - scrollLeft + 1}px` : "100%");
+      // The next one fades out under the arrow.
+      el.style.setProperty("--from", before ? "26px" : "0px");
+      el.style.setProperty("--to", after ? "calc(100% - 26px)" : "100%");
+      el.style.setProperty("--soft-from", before ? "22px" : "0px");
+      el.style.setProperty("--soft-to", after ? "22px" : "0px");
     };
     fit();
     const size = new ResizeObserver(fit);
@@ -155,13 +161,13 @@ function useWholeWords(row: RefObject<HTMLElement | null>, changes: unknown, pee
       size.disconnect();
       el.removeEventListener("scroll", fit);
     };
-  }, [row, changes, peek]);
+  }, [row, changes]);
 }
 
 function Kinds({ place, kind, pick }: { place: Place; kind: Kind | undefined; pick: (id: string | null) => void }) {
   const row = useRef<HTMLDivElement>(null);
   const [all, setAll] = useState(false);
-  useWholeWords(row, place.id, true);
+  useRunsOn(row, place.id);
   return (
     <div className="lf-strip">
       <div
@@ -184,6 +190,7 @@ function Kinds({ place, kind, pick }: { place: Place; kind: Kind | undefined; pi
           {all ? "Fewer" : "More"}
         </button>
       </div>
+      <Along row={row} />
     </div>
   );
 }
@@ -195,7 +202,7 @@ function WordRow({ current }: { current: PlaceId | "all" | "" }) {
     if (row.current)
       row.current.scrollLeft = here ? here.offsetLeft - (row.current.clientWidth - here.offsetWidth) / 2 : 0;
   }, [current]);
-  useWholeWords(row, current);
+  useRunsOn(row, current);
   return (
     <nav className="lf-strip" aria-label="Words on the truck">
       <div className="lf-words" ref={row}>
@@ -208,6 +215,7 @@ function WordRow({ current }: { current: PlaceId | "all" | "" }) {
           </Link>
         ))}
       </div>
+      <Along row={row} />
     </nav>
   );
 }
@@ -355,6 +363,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
             )}
           </p>
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
+          {answer?.byName && !held && <p className="lf-cargo-fact">{NO_PORK}</p>}
           {answer?.unlisted && !held && <p className="lf-cargo-fact">{unlistedSays(answer.unlisted)}</p>}
           {facts.slice(held ? 0 : 1).map((fact) => (
             <p key={fact} className="lf-cargo-fact">

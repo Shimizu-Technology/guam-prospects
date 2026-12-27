@@ -62,7 +62,7 @@ const ONLY_FIRST = /^((?:(?:and|but|please|pls) )*(?:only|just|strictly|exclusiv
 const ONLY_LAST = /( +(?:only|strictly|exclusively|please only|only please))$/;
 
 /** Any no, with a mark after it or not: "no", "excluding:", "minus -", "other brand than". */
-const OPENS = new RegExp(`${BEFORE}${SOFT}(?:(?:(?:any|some|an) )?other (?:brands?|kinds?|types?|ones?) than|${NO})(?: ?[:–—]| -+)? ${THE}`, "g");
+const OPENS = new RegExp(`${BEFORE}${SOFT}(?:(?:(?:(?:any|some|an) )?other (?:brands?|kinds?|types?|ones?) than|${NO})(?: ?[:–—]| -+)? |(?<= )-(?=[a-z]))${THE}`, "g");
 /** Where what they don't want ends. */
 const STOPS = /[,;:\n!?()&+/–—]|(?<!\b[a-z])\.(?=\s|$)|\s-\s|\s(?:please|pls|plz|and|or|nor|but|for|with|thanks|thank|is|are|to|if|unless|because|no|not|without|except|plus|also|only|just|this|that|these|those|today|tomorrow|need|needs|want|send|x?\d+x? ?(?:cs|cases?|box(?:es)?|bags?))\b/;
 const NEXT = /^ *(?:,|\/|&|\+|\n|\band\b|\bor\b|\bnor\b) *(?:(?:and|or|nor|also) +)?(?:(?:not|no|without) +)?(?:(?:the|any|a) +)?/;
@@ -71,7 +71,7 @@ function named(text: string, free: (from: number, to: number) => boolean, means:
   OPENS.lastIndex = 0;
   for (let m = OPENS.exec(text); m; m = OPENS.exec(text)) {
     let at = m.index + m[0].length;
-    const phrase = (from: number) => { const brand = brandTo(text.slice(from)); if (brand > 0) return text.slice(from, from + brand) + (text.slice(from + brand).match(/^ (?:brands?|kinds?|ones?|stuff)\b/)?.[0] ?? ""); const end = text.slice(from).search(STOPS); return text.slice(from, end < 0 ? text.length : from + end); };
+    const phrase = (from: number) => { const brand = brandTo(text.slice(from)); if (brand > 0) return text.slice(from, from + brand) + (/\([^)]*$/.test(text.slice(from, from + brand)) && text[from + brand] === ")" ? ")" : "") + (text.slice(from + brand).match(/^ (?:brands?|kinds?|ones?|stuff)\b/)?.[0] ?? ""); const end = text.slice(from).search(STOPS); return text.slice(from, end < 0 ? text.length : from + end); };
     const before = text.slice(0, m.index).split(/[,;\n!?]|\.(?=\s)|\s-\s|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part)).reverse();
     const after = text.slice(at + phrase(at).length).split(/[,;\n!?]|\.(?=\s)|\s(?:and|plus|&)\s/).filter((part) => /[a-z]{3}/.test(part));
     const first = means(phrase(at), [...before, ...after], false);
@@ -80,17 +80,22 @@ function named(text: string, free: (from: number, to: number) => boolean, means:
     let end = at + phrase(at).length;
     for (let next = text.slice(end).match(NEXT); next; next = text.slice(end).match(NEXT)) {
       at = end + next[0].length;
-      if (/^\d/.test(text.slice(at))) break;
+      if (/^\d/.test(text.slice(at)) && !brandTo(text.slice(at))) break;
       const also = means(phrase(at), before.length > 0 ? before : after, true);
+      // "No aro or squid": both are out, and what the second is can't be told, so neither is read here.
+      if (!also && /[a-z]{3}/.test(phrase(at)) && /\b(?:or|nor)\b/.test(next[0])) all.length = 0;
       if (!also) break;
       all.push(also);
       end = at + phrase(at).length;
     }
+    if (all.length === 0) continue;
     // "Please" and "this time" go with it.
     end += text.slice(end).match(/^,? *(?:please|pls|plz|thanks?|thank you|this time|at all)\b(?= *(?:$|[,;:.\n!?)]))/)?.[0].length ?? 0;
     if (!free(m.index, end)) continue;
     // In an order with amounts, a no is about the item it's beside. Otherwise it's about all of them.
-    take(m.index, end, all, /\d ?(?:cs|cases?|x|box|bags?|lbs?)?\b/.test(text.slice(0, m.index)) && before.length > 1);
+    // Inside an item with more after it, a no is about that item. By itself, or at the end, it's about all of them.
+    const inside = !/^\W*[,;:\n–—]/.test(m[0]) && before.length > 0 && /[a-z]{3}/.test(text.slice(end)) && /^\s*(?:[,;\n&+]|and\b|plus\b|\d)/.test(text.slice(end));
+    take(m.index, end, all, inside);
     OPENS.lastIndex = Math.max(end, m.index + 1);
   }
 }
@@ -230,7 +235,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   for (const [a, b] of anyBut) if (free(a, b)) spans.push({ from: a, to: b, read: "without", own: false, said: "" });
   spans.sort((a, b) => a.from - b.from);
 
-  const pieces: { at: number; end: number; from: number; to: number; span: boolean; but?: boolean }[] = [];
+  const pieces: { at: number; end: number; from: number; to: number; span: boolean; but?: boolean; all?: boolean }[] = [];
   const noes: No[] = [];
   const cuts: number[] = [];
   let out = "";
@@ -246,7 +251,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
     // With nothing before it on its line, it's about what comes next: "no tail please, shrimp".
     const first = !/[a-z0-9]/i.test(typed.slice(0, s.from));
     out += first && s.read ? `${s.read.trim()} ` : s.read;
-    pieces.push({ at, end: out.length, from: s.from, to: s.to, span: true, but: s.read === ", " });
+    pieces.push({ at, end: out.length, from: s.from, to: s.to, span: true, but: s.read === ", ", all: !!s.is && !s.own && !s.read });
     from = s.to;
     if (first) from += (typed.slice(from).match(/^[\s,;:.)]*/)?.[0] ?? "").length;
     if (s.read.startsWith(" no ")) cuts.push(at);
@@ -255,7 +260,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   copy(typed.length);
   const typedFor = (a: number, b: number) => {
     // Its own words, and any no that comes straight after.
-    const touching = pieces.filter((p) => (p.but ? p.end === a : p.span ? p.at >= a && p.at <= b && (p.at < b || p.end === p.at || p.end <= b) : p.at < b && p.end > a));
+    // One about everything isn't a word of the item it happens to follow.
+    const touching = pieces.filter((p) => !p.all).filter((p) => (p.but ? p.end === a : p.span ? p.at >= a && p.at <= b && (p.at < b || p.end === p.at || p.end <= b) : p.at < b && p.end > a));
     const start = touching[0];
     const last = touching.at(-1);
     if (!start || !last) return out.slice(a, b);

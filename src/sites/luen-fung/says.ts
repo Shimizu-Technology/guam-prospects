@@ -22,8 +22,12 @@ export const WHOLE_LIST = (n: number) => `${items(n)} we may carry, in the order
 const short = (name: string) => (name.length > 40 ? `“${[...name].slice(0, 38).join("")}…”` : name);
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
-/** What the lines don't answer, when more than one thing was asked for and the search only found its way to some of it. */
-export const missedSays = (missed: string[]) => `We matched only part of that. Not matched: ${listed(missed.map(short))}.`;
+/** What isn't on the list, over the nearest that is. */
+export const missedSays = (missed: string[]) => `We don’t see ${missed.map(short).join(" or ")} on our list. These are the closest.`;
+/** They want it without skin, and the list doesn't print which ones are. */
+export const cantSays = (cant: "skin" | "bones") => `We can’t tell which ones come without ${cant}.`;
+/** Under "no pork", when what's shown is plain meat of another kind. */
+export const NO_PORK = "We left out pork by name. Ask us about anything else.";
 /** What they said no to. It isn't something they're ordering, so it's a line under the heading and never one of its own. */
 export const leftOutSays = (out: string[]) => `Left out: ${listed(out.map((text) => `“${[...text].length > 60 ? `${[...text].slice(0, 58).join("")}…` : text}”`))}.`;
 
@@ -33,7 +37,8 @@ export const goneSays = ({ name, brand }: Gone) => (brand ? `The ${short(name)} 
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
 /** What a part of an order that isn't just a count of lines says under its heading. */
-export function partSays({ kind, lines, missed, gone }: OrderPart): string {
+export function partSays({ kind, lines, missed, gone, cant }: OrderPart): string {
+  if (cant) return `${cantSays(cant)} It goes with your question.`;
   if (gone) return goneSays(gone);
   if (missed) return missedSays(missed);
   if (kind === "note") return "It goes with your question.";
@@ -56,13 +61,18 @@ const NUMBERS = ["", "", "", "three", "four", "five", "six", "seven", "eight", "
 function order(parts: OrderPart[]): string {
   const asked = parts.filter((p) => p.kind !== "note");
   const got = asked.filter((p) => p.lines.length > 0);
-  const missing = asked.filter((p) => p.lines.length === 0 && !p.gone);
+  const untold = asked.filter((p) => p.kind === "unsure" && p.lines.length === 0 && !p.gone);
+  const missing = asked.filter((p) => p.lines.length === 0 && !p.gone && !untold.includes(p));
   const gone = asked.filter((p) => p.gone);
   if (got.length === 0 && asked.every((p) => p.kind === "produce")) return PRODUCE_TOO;
   const [only] = asked;
   if (only?.gone && asked.length === 1) return goneSays(only.gone);
   if (only && asked.length === 1) return only.kind === "closest" ? CLOSEST : only.lines.length > 0 ? items(only.lines.length) : only.kind === "produce" ? PRODUCE_TOO : CANT_MATCH;
   const both = asked.length === 2 ? "both" : `all ${NUMBERS[asked.length] ?? asked.length}`;
+  if (untold.length > 0) {
+    const also = missing.length > 0 ? ` Nothing here for ${listed(missing.map((p) => short(p.name)))}.` : "";
+    return `Lines for ${got.length} of ${asked.length}. We can’t tell from here about ${listed(untold.map((p) => short(p.name)))}.${also} Ask about ${both}.`;
+  }
   if (missing.length === 0 && gone[0]?.gone) return `Lines for ${got.length} of ${asked.length}. ${goneSays(gone[0].gone)}`;
   if (missing.length === 0) return `Lines for ${both}, in the order you typed them.`;
   const one = got.length === 1 && got[0]?.kind === "all" && !/\d/.test(got[0].name) && got[0].name.length < 30 ? got[0] : null;
@@ -72,11 +82,12 @@ function order(parts: OrderPart[]): string {
 }
 
 /** What the list says about the thing that was asked for. */
-export function heading({ kind, lines, parts, produce, missed, browse, gone }: Found): string {
+export function heading({ kind, lines, parts, produce, missed, browse, gone, cant }: Found): string {
+  if (cant) return cantSays(cant);
   if (gone) return goneSays(gone);
   if (missed) return missedSays(missed);
   if (browse) return WHOLE_LIST(lines.length);
-  if (kind === "order") return parts.some((p) => p.kind === "unsure") ? CANT_TELL : order(parts);
+  if (kind === "order") return parts.some((p) => p.kind === "unsure") && parts.every((p) => p.lines.length === 0) ? CANT_TELL : order(parts);
   if (kind === "all") return items(lines.length);
   if (kind === "closest") return CLOSEST;
   if (kind === "none") return produce ? PRODUCE_TOO : CANT_MATCH;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { AskContext, type Ask } from "./ask";
@@ -17,15 +17,17 @@ const NAV = [
 ];
 
 /** The blue metal top of their building. Away from the truck it carries their sign. */
-function Header({ signed }: { signed: boolean }) {
+function Header({ signed, listing }: { signed: boolean; listing: boolean }) {
+  const here = useLocation().pathname.replace(/\/+$/, "");
   return (
     <header className="lf-eave" data-signed={signed}>
       <div className="lf-eave-row">
         <nav aria-label="Main">
           {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to}>
+            // A search from the home page opens the list there.
+            <Link key={n.to} to={n.to} aria-current={(n.to.endsWith("/list") ? listing : here === n.to) ? "page" : undefined}>
               {n.label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <a className="lf-eave-phone" href={TEL}>
@@ -185,7 +187,7 @@ export default function LuenFungSite() {
         themeColor="#124f80"
         title={truck || page === "about" || page === "contact" ? title : "Page not found"}
         className="lf"
-        header={<Header signed={!truck} />}
+        header={<Header signed={!truck} listing={listing} />}
         footer={<Footer brief={page === "contact"} />}
       >
         <BristleDefs />

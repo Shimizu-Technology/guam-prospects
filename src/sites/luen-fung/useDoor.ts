@@ -23,6 +23,8 @@ interface Pull {
   aside?: boolean;
   /** Once it's moving the door: how far up the door was, how tall it is, and how to move it. */
   door?: { from: number; height: number; set: (p: number) => void };
+  /** A finger, which may only be scrolling the page. */
+  touch: boolean;
   /** When and where it was first pressed. */
   began: { y: number; t: number };
   /** The last few places it was, to tell a flick from a slow pull. */
@@ -31,6 +33,8 @@ interface Pull {
 
 /** How far a finger goes before it's a pull and not a press. */
 const SURE = 10;
+/** A touch shorter than this, in milliseconds, is a scroll that happened to start on the handle. */
+const FLICK = 450;
 
 const place = (el: Element | null | undefined) => el?.getBoundingClientRect().top ?? 0;
 const high = (el: Element) => el.getBoundingClientRect().height;
@@ -319,8 +323,11 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
     const quick = !!last && last.t - held.began.t < 350 && Math.abs(moved) >= 24;
     const speed = last && before && last.t > before.t ? (last.y - before.y) / (last.t - before.t) : 0;
     const far = held.door.from - ((last?.y ?? held.y) - held.y) / held.door.height;
-    // A flick or a short quick pull says which way. Otherwise a third of the way there is enough.
-    const up = Math.abs(speed) > 0.35 ? speed < 0 : quick ? moved < 0 : held.door.from > 0.5 ? far > 0.67 : far > 0.33;
+    const third = held.door.from > 0.5 ? far > 0.67 : far > 0.33;
+    // A thumb flicking past means to scroll the page, so the door settles back. Only a pull that takes its time moves it for good.
+    const flicked = held.touch && !!last && (last.t - held.began.t < FLICK || Math.abs(speed) > 0.7);
+    // With a mouse, a flick or a short quick pull says which way. Otherwise a third of the way there is enough.
+    const up = flicked ? open : held.touch ? third : Math.abs(speed) > 0.35 ? speed < 0 : quick ? moved < 0 : third;
     const { to } = run.current;
     if (up === open) swing(open, () => to);
     else if (up && held.door.from > 0) reopen();
@@ -333,7 +340,7 @@ export function useDoor(open: boolean, home: boolean, onLift: () => void) {
       pulled.current = false;
       if (e.button !== 0 || !e.isPrimary) return;
       const at = { y: e.clientY, t: e.timeStamp };
-      pull.current = { x: e.clientX, y: e.clientY, began: at, trail: [at] };
+      pull.current = { x: e.clientX, y: e.clientY, touch: e.pointerType === "touch", began: at, trail: [at] };
       // From here on every move and the release come to the handle, wherever the pointer gets to.
       if (e.currentTarget.isConnected) e.currentTarget.setPointerCapture(e.pointerId);
     },
