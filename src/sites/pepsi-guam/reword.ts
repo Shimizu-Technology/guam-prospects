@@ -112,10 +112,10 @@ const TAKING = "(?:need|want|take|carry|sell|buy|order|stock|serve|use|drink|lik
 /** After a comma, these start on what they do want. Anything else may be more of what they don't. */
 const ASKS = /^(?:and |but |so |then |also |ok |please |pls )*(?:i|we|ill|well|id|wed|lets|can|could|send|give|bring|add|want|need|like|get|order|buy|just|only|keep|make|do|go|use|try|what|other|instead|yes|(?:\d+|one|two|three|a) (?:cases?|cs|boxe?s?|bags?|bibs?|tanks?|pallets?))\b/;
 /** Taking something off an order. */
-const CANCELS = `cancel(?:l?ing)?|remov(?:e|ing)|delet(?:e|ing)|scratch|scrap|drop(?:ping)?|stop ${SENDING}(?: us| me)?|quit ${SENDING}|discontinu(?:e|ing)|cut(?:ting)?(?: out)?|take off|taking off`;
+const CANCELS = `strike|cancel(?:l?ing)?|remov(?:e|ing)|delet(?:e|ing)|scratch|scrap|drop(?:ping)?|stop ${SENDING}(?: us| me)?|quit ${SENDING}|discontinu(?:e|ing)|cut(?:ting)?(?: out)?|take off|taking off`;
 /** Not wanting it. */
 const DECLINES = [
-  "forget(?: about)?|never ?mind|disregard|ignore|ditch(?:ing)?|nix|skip(?:ping)?|omit|exclud(?:e|ing)|eliminate|lose|pass(?:ing)? on|hold(?:ing)? off on|lay off|leav(?:e|ing) (?:off|out)|keep out",
+  "forget(?: about)?|never ?mind|disregard|ignore|ditch(?:ing)?|nix|skip(?:ping)?|omit|exclud(?:e|ing)|eliminate|lose|pass(?:ing)? on|hold(?:ing)? (?:off|back) on|lay off|leav(?:e|ing) (?:off|out)|keep out",
   `no longer ${TAKING}(?:ing)?|(?:dont|do not|doesnt|wont|will not) (?:include|add|put|throw in|${TAKING.slice(3, -1)}|care for|bring|send|give us|give me)(?: us| me)?(?: any more| any| more)?`,
   `stopped ${SENDING}|done with|finished with|through with|sick of|tired of|fed up with|hates?|cant stand|not into|not feeling|not a fan of|(?:nobody|no ?one) (?:here )?(?:drinks|buys|wants|likes|orders|ordered|touches|asks for)`,
   "(?:have|has|got|have got) (?:more than |way )?(?:enough|plenty of|plenty|too much|too many)|too (?:much|many)|already (?:have|got|bought)(?: enough| plenty of)?|overstocked (?:on|with)|(?:all )?(?:good|set) (?:on|for|with)|full on|covered on|loaded up on|stocked up on|(?:can )?(?:live|do|go) without|say no to",
@@ -131,6 +131,29 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  // "The smallest order I can get" isn't about a can.
+  [/\b(i|we|you|u|they|he|she|who|it) can (?=(?:get|order|talk|call|buy|have|use|pick|find|ask|afford|see)\b)/g, "$1 could "],
+  // Nearly out of it is wanting it.
+  [/\b(?:almost|nearly|about|running|bone|all|completely|getting|kinda|pretty) dry (?:on|of) /g, "low on "],
+  [/\b((?:[a-z&]+ ){0,3}[a-z\d&]+) (?:just )?(?:ran|runs|run|running) out mid[ -]?(?:shift|service|day|week|rush|lunch|dinner)\b/g, "$1 ran out"],
+  // Setting some aside, not turning it down.
+  [/\b(?:hold|save|set aside) ((?:\d+|a few|some|a couple|a (?:case|box|bag)) [^,;.!?\n]*?) (?:aside|for (?:me|us|him|her|them|pick ?up))\b(?: (?:til|till|until|by|at) [^,;.!?\n]+)?/g, "need $1"],
+  [/\b((?:we|i) )?(?:switched|changed|updated|redid|moved) (?:over )?(?:our|the|my) (?:whole )?menus?(?: over)?(?: to [^,;.!?\n]*?)?(?= so\b| *[,;.!?\n]|$)/g, ""],
+  [/\b(?:do|can|could|would|will|should) (?:i|we|you|u) get out of\b/g, "come in"],
+  [/\bwhat(?:s| is) good with [^,;.!?\n]+?(?=[,;.!?\n]| lol\b| we\b| i\b|$)/g, ""],
+  // More ways to turn one down.
+  [/\bsans (?=[a-z\d])/g, "without "],
+  [/\b(without|no|not) ([^,;.!?\n]{2,30}?) and \1 (?=[a-z\d])/g, "$1 $2 or "],
+  [/\b(?:and |but )?none of (?:that|those|this|these|the|your|any) (?=[a-z\d])/g, "no "],
+  [/\b(?:do not|dont) (?:even )?(?:think|dream|joke) (?:about|of) (?:sending|bringing|giving(?: us| me)?|adding|loading|putting(?: in)?) /g, "dont send "],
+  [/\bkeep (?:the |all the |any |all )?([^,;.!?\n]{2,30}?)(?: (?:stuff|ones|things|drinks|sodas))? (?:far )?away(?: from (?:me|us|here|my \w+|our \w+|the \w+))?(?= *(?:$|[,;.!?\n]))/g, "no $1"],
+  [/\b(?:(?:and |so )?(?:what|anything) else (?:do |have )?(?:you|u|yall|ya)(?: guys)? (?:got|have|sell|carry))(?= *(?:$|[?.!]))/g, ""],
+  [/\b(no|not) ((?:12|20) ?oz|cans|bottles|diet) of (?:anything|any kind|any)\b/g, "$1 $2"],
+  [/\b(?:were|we are|im|i am|this is|it is|its|we run|i run) (?:a|an) no[ -](diet|zero|sugar[ -]free|crush|pepsi|gatorade|dew|dr pepper|can|bottle)s? (?:house|place|shop|store|restaurant|kitchen|family|office|bar)\b/g, "no $1"],
+  [/\b(?:my |our |the )?(?:customers|guests|kids|people|staff|regulars|crew|guys) (?:always |all |keep |really )?complain(?:ed|ing|s)? about (?:the )?([^,;.!?\n]+?)(?: so)? (?:no more of (?:that|it|those)|(?:please )?stop (?:sending|bringing) (?:it|that|them))(?= *(?:$|[,;.!?\n]))/g, "no $1"],
+  [/\b(cans|bottles|sodas?|drinks?|syrups?)(?: of (?:anything|everything|whatever))? (?:that |which )?(?:isnt|is not|arent|are not|aint) ([^,;.!?\n]+)/g, "$1 except $2"],
+  [/\b(?:anything|everything|something|whatever) (?:that |which )?(?:isnt|is not|arent|are not|aint) ([^,;.!?\n]+)/g, "anything but $1"],
+  [/\bkeep (?:the |that |all the )?([^,;.!?\n]{2,30}?) (?:coming|flowing)\b/g, "need $1"],
   // Cut short. A straw on its own is for drinking through.
   [/\bstraw(?= (?:crush|gatorade|watermelon|sodas?|flavou?r)\b)/g, "strawberry"],
   [/\b((?:crush|gatorade)\b[^.;\n]*?) straw\b(?!-)/g, "$1 strawberry"],
