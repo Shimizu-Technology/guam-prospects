@@ -169,7 +169,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
 
 /** Everyday words builders and graders met in real orders. None can turn an item away. */
 const MORE =
-  "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
+  "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
   "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse";
@@ -247,6 +247,9 @@ const INSTEAD = /\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait
 const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-z])/g;
 const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
 
+/** "nah.", "no thanks.", "pass": a no that names nothing. */
+const BARE_NO = /^\s*(?:(?:no|nah|nope|naw|never ?mind|nvm|not (?:today|tonight|now|this time|really)|no (?:thanks?|thank you|more|way|need|good)|(?:i['’]?ll |we['’]?ll |hard |gonna )?pass)[\s,]*(?:thanks?|thank you|please|pls|po)?)\s*(?:$|[.!?;,])/i;
+
 /** Where the order starts over ("bacon and rice. Actually, just rice"), or -1. `matched` says whether a piece holds a listed item. */
 function startsOver(text: string, matched: (part: string) => boolean): number {
   const typed = text.toLowerCase();
@@ -295,14 +298,25 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const MIND = /\b(?:changed? (?:my|our|his|her|their) minds?|(?:on|having) second thoughts?|actually|scratch that|correction)\b/;
   const turned = parts.reduce((last, part, at) => (MIND.test(part.toLowerCase()) ? at : last), -1);
   if (turned >= 0 && /\b(?:minds?|thoughts?) (?:about|on)\b/i.test(parts[turned] ?? "")) return [];
+  // "Tyson, no thanks. Hormel please": a bare refusal is about what came before it, and we can't tell how much of it.
+  const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
+  // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
+  let hanging = false;
   return parts.filter((part, at) => {
-    if (at < turned) return false;
-    if (!clear(part)) refusing = true;
-    else if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    if (at < turned || at <= bare) return false;
+    if (!clear(part)) {
+      refusing = true;
+      hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
+      return false;
+    }
+    if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) {
+      if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
+      refusing = false;
+    } else if (refusing && matched(part)) hanging = true;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
-    return !refusing && matched(part) && clear(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
+    return !refusing && matched(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
   });
 }
 
