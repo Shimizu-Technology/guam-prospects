@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "coke postmix", "2 cs X nlt Friday" (no later than).
+  /\b(?:post ?mix|nlt|n l t)\b/g,
   // "add X to the order I sent yesterday".
   /\b(?:order|list|email|text|message|po|request|quote)(?: that)? (?:i|we) (?:just |already )?(?:sent|emailed|texted|placed|made)(?: (?:in|over|you|guys|earlier|already|yesterday|today|this morning|last night))*/g,
   // "attn Maria", "c/o Joe Cruz", and the hotels on Guam and Saipan.

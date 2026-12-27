@@ -49,6 +49,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "X postmix 5 gal", "2 cs X nlt friday",
   "can you add X to the order i sent yesterday", "please add 2 X to the list we just emailed",
   "please send X to Marriott front desk, attn Maria", "deliver 3 X to the Hyatt loading dock c/o Joe", "2 cs X, attn: Chef Ben Cruz", "need X for the Hotel Nikko",
   "biba! 5 cs X for the fiesta", "si yu'os ma'ase, 3 cs X", "si yu'us ma'åse 3 cs X", "buenas dias, 2 X", "put fabot 2 cs X", "kao siña 2 cs X", "choc X", "glaze X",
