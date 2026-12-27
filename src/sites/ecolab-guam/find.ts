@@ -276,6 +276,8 @@ export interface Found {
   without: Set<string>;
   /** The items they said no to, so no advice names one. */
   refused: Set<string>;
+  /** Every dish machine sanitizer here is a chlorine product, and they said no chlorine. */
+  chlorine?: boolean;
   /** Every row was typed by its name, model or code, whatever else was said. */
   exact: boolean;
   /** The code printed for two things was typed. */
@@ -481,7 +483,7 @@ function doubts(asked: string, repair: boolean): string[] {
     .replace(FROM_A_PLACE, "$1")
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
     .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
-  const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/(?<=\b\d{2,3})s\b/gi, "").replace(/,? ?\bor no deal\b(?=\s*(?:$|[,.;!?]))|\bwhatever (?=(?:[\w&]+ ){1,3}(?:you|u|yall) (?:guys )?(?:have|got|get|carry|sell)\b)/gi, "").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
+  const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/(?<=\b\d{2,3})s\b/gi, "").replace(/\b(?:(?:i|we) )?(?:do ?n['’]?t|do not) need (?:a |the |any )?(?:quote|receipt|invoice)s?\b(?=\s*[,.;])/gi, "").replace(/,? ?\bor no deal\b(?=\s*(?:$|[,.;!?]))|\bwhatever (?=(?:[\w&]+ ){1,3}(?:you|u|yall) (?:guys )?(?:have|got|get|carry|sell)\b)/gi, "").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
   const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;
@@ -604,6 +606,9 @@ export function find(query: string): Found | null {
   const comes = (p: Product) => !!p.packs?.some((k) => only.some((size) => sameSize(size, k.size) || (k.also && sameSize(size, k.also))));
   if (only.length > 0 && rows.some(comes)) rows = rows.filter((p) => comes(p) || !p.packs);
   if (refused.has("strips")) strips = false;
+  // "Towels, not blue": there's only the blue one, and the dry wipes are what comes closest.
+  if (rows.length === 0 && need.length === 0 && refused.has("blue-towel") && !refused.has("dry-wipe") && /\btowels?\b/i.test(wish)) rows = [byId("dry-wipe")];
+  const chlorine = rows.length === 0 && need.length === 0 && refused.has("ultra-san") && outs.some((o) => /\b(?:bleach|chlorin\w*|clorox)\b/.test(o)) && /\bsanitiz\w*|\bdestain/.test(plain(corrected(wish))) && /\b(?:dish ?(?:wash(?:er|ing)? )?machine|dishwasher|low temp|final rinse)\b/.test(spell(corrected(wish)));
   // All that was found is what they ruled out.
   const nothingLeft = refused.size > 0 && rows.length === 0 && !strips;
 
@@ -619,7 +624,7 @@ export function find(query: string): Found | null {
   if (outs.some((o) => /^(?:solid|liquid)$/.test(o))) rows.sort((a, b) => Number(a.id === "smartpower") - Number(b.id === "smartpower"));
   rows = kept(rows);
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
-  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
+  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
 }
 
 const listed = (items: string[]) => new Intl.ListFormat("en-GB").format(items);

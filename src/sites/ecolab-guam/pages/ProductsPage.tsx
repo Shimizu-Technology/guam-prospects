@@ -299,13 +299,23 @@ const byName = (rows: Product[]) => (rows.length > 3 ? `The ${rows.length} produ
 
 const CLOSEST = "Closest matches";
 /** Says how sure the search is, and never that an item is the one they meant. */
-function heading({ rows, strips, understood, exact, needs, unread, all }: Found) {
+function heading({ rows, strips, understood, exact, needs, unread, all, chlorine }: Found) {
   if (all) return "Everything we list";
+  if (chlorine) return "We left out Ultra San™. It’s a chlorine product.";
   const n = rows.length + (strips ? 1 : 0);
   if (unread && needs.length === 0) return "We can’t tell from here. Ask us.";
   if (n === 0) return needs.length > 0 ? "Your question goes as you typed it." : "We couldn’t match that wording. Ask us.";
   if (understood) return `${n} ${n === 1 ? "item" : "items"}`;
   return exact ? byName(rows) : CLOSEST;
+}
+
+/** What they said no to, so nothing they named is gone without a word. */
+function leftOut({ refused, chlorine, needs }: Found): string {
+  if (chlorine) return "SMARTPOWER™’s sanitizer is chlorine too. Ask Harmon what else your machine can use.";
+  const names = [...PRODUCTS.filter((p) => refused.has(p.id) && !(p.id === "filtration" && needs.includes("repair"))).map((p) => p.name), ...(refused.has("strips") ? ["Test strips"] : [])];
+  // "No water at the dish machine" is a fault, not a no to a filter.
+  if (names.length === 0) return "";
+  return names.length > 3 ? `We left out ${names.length} items you said no to.` : `We left out ${new Intl.ListFormat("en").format(names)}.`;
 }
 
 /** The ones with packs first, a line each. The rest go two to a line where there's room, and an odd one takes the whole line. */
@@ -558,6 +568,7 @@ export function ProductsPage() {
               {shown ? CLOSEST : heading(found)}
             </h2>
             {found.exact && !found.understood && !shown && <p>Your question goes as you typed it.</p>}
+            {leftOut(found) && <p>{leftOut(found)}</p>}
             {!shown && found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
             {!shown && found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
             {!shown && found.shared && <p>Ecolab’s bar sheet prints {SHARED_CODE.code} for both of these. Tap the pack you mean.</p>}

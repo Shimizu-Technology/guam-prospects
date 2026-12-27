@@ -1982,6 +1982,11 @@ test("a no that comes after the name leaves that one out, for every pair", () =>
     ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"], ["A & B didn't sell, C please", "C", "AB"],
     ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""], ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"],
     ["A or B but not C", "AB", "C"], ["A + B - C", "AB", "C"], ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""],
+    ["A or B but no B", "A", "B"], ["A and B, scratch B", "A", "B"], ["A and B, drop the B", "A", "B"], ["2 cs A, 3 cs B. cancel the B", "A", "B"], ["no thanks on A, B please", "B", "A"],
+    ["not a fan of A. B 5 cases", "B", "A"], ["we're loaded with A so just the B", "B", "A"], ["we're all good on A. send 4 cs B", "B", "A"], ["got burned on A last time. B 2 cs", "B", "A"],
+    ["A and B, just the second one", "B", "A"], ["A and B, just the first one", "A", "B"],
+    ["Mosa's - 4 cs A, 2 cs B", "AB", ""], ["P.O. 4471 - 12 bx A, 6 bx B", "AB", ""],
+    ["can you drop 5 cases A tomorrow", "A", ""], ["no A left, send 4", "A", ""], ["no A on the shelf, need 3 cases", "A", ""],
   ];
   for (const [way, shown, never] of ways)
     for (const [i, a] of items.entries())
@@ -1991,10 +1996,19 @@ test("a no that comes after the name leaves that one out, for every pair", () =>
         const is = { A: a, B: b, C: c };
         const ask = way.replace(/\b[ABC]\b/g, (letter) => is[letter][1]);
         const found = honest(ask);
+        // Nothing they named is gone without a word.
+        for (const letter of "ABC") if (new RegExp(`\\b${letter}\\b`).test(way)) assert.ok(found.rows.some((p) => p.id === is[letter][0]) || found.refused.has(is[letter][0]), ask);
         for (const letter of never) assert.ok(![...found.rows, ...found.maybe].some((p) => p.id === is[letter][0]), ask);
         for (const letter of shown) assert.ok(found.rows.some((p) => p.id === is[letter][0]), ask);
         if (shown) assert.deepEqual([found.unsure, found.also], [[], []], ask);
       }
+  // Dish machine sanitizers here are all chlorine, and the page says so. The only towel is the blue one.
+  assert.deepEqual([honest("Dish machine sanitizer no bleach").chlorine, honest("Dish machine sanitizer no bleach").rows.length], [true, 0]);
+  assert.ok(!honest("no bleach").chlorine);
+  assert.deepEqual([honest("Towels not blue").rows.map((p) => p.id), [...honest("Towels not blue").refused]], [["dry-wipe"], ["blue-towel"]]);
+  // Kitchen soil, a delivery and a repair aren't a no. A burned person is read first.
+  for (const [ask, id] of [["we're loaded with grease, need degreaser", "orange-force"], ["drop the bleach at the back door", "ultra-san"], ["remove grease from hood", "orange-force"], ["Bleach - 4 cs", "ultra-san"], ["PO 6117781 - 2 cs", "oasis-146"]]) assert.ok(honest(ask).rows.some((p) => p.id === id), ask);
+  for (const ask of ["Mosa's - kid drank bleach", "no bleach left, my eyes burn", "got burned on hand soap last time. bleach 2 cs"]) assert.deepEqual([honest(ask).needs.includes("hurt"), honest(ask).rows.length], [true, 0], ask);
   // However it's asked, a thing by its own word is found and not only close.
   for (const [, says] of items) for (const way of ["u got A", "do yall have A", "can u send A", "r u out of A"]) assert.ok(honest(way.replace("A", says)).understood || honest(way.replace("A", says)).exact, `${way} ${says}`);
   // A machine that's out is a repair, and what doesn't sell isn't always a no.

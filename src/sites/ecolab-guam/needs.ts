@@ -62,7 +62,7 @@ const FAULT = new RegExp(
     String.raw`\b(?:wont|not|never|cannot|cant|doesnt|isnt|arent|didnt|wouldnt|no longer|stops|stopped|quit|keeps)\b(?! (?:on the|for|sure|in stock|listed|available|expensive|too|need|have|want|know|find|buy|get|rent|lease|afford|see))`,
     String.raw`\b(?:down|broke|dead|died|stuck|jam\w*|clog\w*|block(?:ed|age)|leak\w*|errors?|alarms?|beep\w*|faults?|flash\w*|blink\w*|tripp\w*|overflow\w*|flood\w*|f[ae]ll(?:en)? off|came off|snapped|cracked|smok(?:e|es|ing)|spark\w*|nois\w+|loud|rattl\w*|gaskets?|seals?|malfunction\w*|trouble|problems?|issues?|frozen?|acting up|low pressure|cold water(?! (?:glass|wash|laundry|detergent|soap|machine|dish))|shut(?:s|ting)? (?:off|down)|hoses?|thermostats?|only (?:gets|goes|reaches|heats)|(?:is |went |goes |are )?out$|temp\w* (?:is |too |is too |keeps )?(?:low|dropping|drops|dropped)|e ?\d{1,2}(?= |$)(?! ppm))\b`,
     String.raw`\bburn(?:t|ing) (?:\w+ )?(?:smells?|odou?rs?)\b|\bsmell(?:s|ing|ed)? (?:like )?(?:its |it is |something )?burn(?:t|ing)?\b`,
-    String.raw`\bno (?:hot )?(?:water|power|heat|pressure|steam|sanitizer|soap|suds|detergent|chemicals?)\b`,
+    String.raw`\bno (?:hot )?(?:water(?! (?:filt|treat|soften))|power|heat|pressure|steam|sanitizer|soap|suds|detergent|chemicals?)\b`,
     String.raw`\bcode [a-z]? ?\d+\b`,
   ].join("|"),
 );
