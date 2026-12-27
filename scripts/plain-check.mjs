@@ -5,6 +5,8 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "we lost the X", "we lost customers over the X", "we lost our supplier over the X", "the X died", "the X can stay home", "X makes people crazy",
+  "we never want X", "we never order X", "never liked X before", "never had luck with X, just milk",
   "nobody needs X", "none in Harmon wants X", "X, no price increase",
   "not the cheap X", "rice, not the cheap X brand",
   "don't worry about the X", "advise if X is not available", "tell us if X isn't in stock, then milk",
@@ -60,6 +62,8 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we lost our supplier, need 3 cs X", "need enough X to cover the weekend", "need to cover a party of 50, 3 cs X", "we burn through X, send 4 cases", "we go through X like crazy, need 5 cs", "its been crazy busy, need 2 cs X",
+  "looking for 3 cs X, nothing too expensive", "we never ordered X before, want to try 2 cases", "weve never tried X before, 2 cs please", "2 cs X — it's been great working with you",
   "Proa needs X", "Denny's in Harmon needs 2 cs X", "just X please, no pricing", "2 cs X, no pricing needed",
   "hi sales we need 4 cases of X for Tumon hotel tomorrow morning", "hi sales desk can we get 3 cs X", "attn sales: 3 cs X", "hello orders team, 2 cs X", "to whom it may concern 2 cs X",
   "X please, not the cheap one", "2 cs X, not the cheap stuff", "X (not the cheapest kind), need 4",
