@@ -368,6 +368,8 @@ const HARMLESS = [
   RAN_OUT,
   // "can u drop 6 cs", "not too fatty", "no smaller than 14 lb", "late notice", "looking to switch suppliers for beef", "send over pricing"
   /\b(?:can|could|will|would) (?:u|you|ya|yall) (?:please |pls )?drop (?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b ?(?:$|[?,.!]|(?:today|tomorrow|tmrw|by|at|this|please|pls|asap|on|\w+day)\b)(?!.* (?:from|off|out)\b))|\bnot (?:too|so|super|very) (?:expensive|pricey|costly|fatty|lean|thick|thin|big|small|large|heavy|tough|chewy|hard|soft)\b|\bno (?:smaller|bigger|larger|less|more|fewer|thicker|thinner|heavier|lighter|older|later|earlier) than (?=\d|an? (?:inch|pound|week|day)|noon)|\b(?:late|short|last minute) notice\b|\b(?:switch|switching|change|changing) (?:suppliers?|vendors?|distributors?)\b/g,
+  // "our current supplier can't keep up", "never ordered before, how do I", "no parking in front", "havent seen it in stores"
+  /\b(?:supplier|vendor|distributor|warehouse|kitchen|store|they) (?:cant|cannot|can not) (?:keep up|supply us|deliver (?:on time|to us)|fill (?:our|my) orders?)\b|\b(?:cant|cannot) keep up with (?:demand|orders|the orders|our orders)\b|\b(?:i |we |ive |weve )?(?:have )?never (?:ordered|bought|done this|used you(?: guys)?|purchased) (?:from (?:you(?: guys| all)?|yall|u|here) )?(?:before|online)\b(?!.*\b(?:and|never) (?:never|wont|will not)\b)|\bno parking\b|\b(?:havent|have not) seen (?:it|them|that|those|one|any) (?:in|at) (?:the )?(?:stores?|shops?|payless|market|town)\b/g,
   // "no quote needed", "dont need a quote, 2 cs". Not "no quote needed on tyson"
   /\bno (?:quotes?|samples?) (?:needed|necessary|required)\b(?! (?:on|for|of)\b)|\b(?:dont|do not) need (?:an? |any )?(?:quotes?|samples?)(?= ?(?:$|[,.;!]|(?:just|please|thanks)\b))/g,
   // "what time does the pan de sal come out", "when do the donuts sell out"
@@ -458,7 +460,9 @@ const SAYS_NO = new RegExp(
 
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
-  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|expect(?= for\b))\b/g, "except")
+  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
+    // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
+    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
     .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z])(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");

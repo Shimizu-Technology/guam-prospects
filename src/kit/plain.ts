@@ -27,7 +27,7 @@ const HELPERS =
   "am pm noon midnight today tonight tomorrow tmr tmrw now later week weeks weekly weekend weekends month months monthly year years yearly daily next every hour hours minute minutes early late before after until till during monday tuesday wednesday thursday friday saturday sunday mon tue tues wed weds thu thur thurs fri sat sun mondays tuesdays wednesdays thursdays fridays saturdays sundays january february march april june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec christmas xmas thanksgiving easter eve halloween valentines fourth holiday holidays season seasonal new years summer lent liberation " +
   "breakfast lunch dinner brunch supper snack snacks dessert desserts meal meals party parties wedding weddings birthday birthdays christening baptism baptismal fiesta fiestas nobena novena rosary funeral fundraiser fundraisers event events festival fair carnival bbq bbqs barbecue barbeque picnic beach graduation reunion shower baby anniversary potluck banquet buffet catering cater cocktail reception conference meeting concert game games tournament sale " +
   "restaurant restaurants resto cafe cafes coffee shop shops store stores market markets supermarket supermarkets grocery groceries mart minimart hotel hotels motel resort resorts bar bars club clubs pub kitchen kitchens bakery bakeries school schools daycare preschool church churches hospital clinic clinics office offices company business businesses base military navy army marine marines corps airforce coast guard government gov govguam agency agencies boat boats ship ships truck trucks foodtruck cart stand stands stall booth gym gyms spa salon laundry laundromat farm ranch team teams crew staff employees workers people persons person guests guest customers customer kids kid children child students student families family friends adults adult head bowling alley pool poolside room rooms bathroom bathrooms restroom restrooms lobby front desk vending machine machines cooler coolers freezer freezers fridge fridges refrigerator warehouse warehouses home house housekeeping cafeteria canteen deli counter " +
-  "guam guams saipan tinian rota cnmi palau yap chuuk pohnpei kosrae majuro kwajalein marshall marshalls micronesia fsm hagatna agana tamuning tumon harmon dededo yigo mangilao barrigada mongmong toto maite sinajana agat santa rita asan piti chalan pago ordot yona talofofo inarajan inalahan humatak assan maina hagatna tomhom tumhom sumai dedidu barigada malojloj merizo umatac malesso hagat island islands islandwide local locally village villages north south central upper lower downtown route road street marine drive address location located map directions " +
+  "guam guams saipan tinian rota cnmi palau yap chuuk pohnpei kosrae majuro kwajalein marshall marshalls micronesia fsm hagatna agana tamuning tumon harmon dededo yigo mangilao barrigada mongmong toto maite sinajana agat santa rita asan piti chalan pago ordot yona talofofo afb nctams nsa inarajan inalahan humatak assan maina hagatna tomhom tumhom sumai dedidu barigada malojloj merizo umatac malesso hagat island islands islandwide local locally village villages north south central upper lower downtown route road street marine drive address location located map directions " +
   "open opens opening closed close closing owner manager chef chefs cook cooks buyer buyers account accounts credit card cards cash check cheque invoice invoices terms payment pay net wholesale wholesaler wholesalers retail distributor distributors discount discounts deal deals special specials promo promotion promotions cheap cheaper cheapest affordable budget best better popular favorite favourites top quality premium standard regular basic classic original traditional usual normal real whole complete full empty " +
   "phone telephone number call text email contact talk speak message website online facebook instagram whatsapp " +
   "large lg big bigger biggest huge giant jumbo xl xxl extra medium med md small sm smaller smallest mini tiny little short shorter tall taller thick thicker thin thinner wide wider narrow long longer longest heavy light round square rectangular oval flat deep shallow high low high heavyweight lightweight duty individual individually wrapped family king super mega regular " +
@@ -58,6 +58,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "ex. large"
+  /\bex\.? ?(?=(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin)\b)/g,
   // "is trash bags available", "33 gal trash liners"
   /\b(?:trash|garbage) (?=(?:bag|can|liner|bin|sack)s?\b)/g,
   // "sorry im late replying, yes to the 5 cases", "yo is the baja blast back", "I was told to ask here about", "want to keep water in our cooler"
@@ -231,9 +233,14 @@ export function partsToShow(parts: readonly string[], matched: (part: string) =>
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
   if (parts.some((part) => !matched(part) && !clear(part))) return [];
+  // "Pepsi, changed my mind. Dr Pepper only": what came before the change is no longer wanted.
+  const MIND = /\b(?:changed? (?:my|our|his|her|their) minds?|(?:on|having) second thoughts?|actually|scratch that|correction)\b/;
+  const turned = parts.reduce((last, part, at) => (MIND.test(part.toLowerCase()) ? at : last), -1);
+  if (turned >= 0 && /\b(?:minds?|thoughts?) (?:about|on)\b/i.test(parts[turned] ?? "")) return [];
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
-  return parts.filter((part) => {
+  return parts.filter((part, at) => {
+    if (at < turned) return false;
     if (!clear(part)) refusing = true;
     else if (/\d|\b(?:need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
     return !refusing && matched(part) && clear(part);
