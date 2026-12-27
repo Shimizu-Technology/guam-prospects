@@ -189,8 +189,19 @@ export function RangePage() {
 
   const [search, setSearch] = useState(searching);
   const [failed, setFailed] = useState(false);
+  // The whole list needs no search. It's fetched at their first touch, scroll or key, so it's here before they type and the page opens light.
   useEffect(() => {
-    if (search) return;
+    if (searching()) return;
+    const stop = new AbortController();
+    const fetchIt = () => {
+      stop.abort();
+      window.setTimeout(() => void loadSearch().catch(() => undefined), 200);
+    };
+    for (const sign of ["pointerdown", "pointermove", "keydown", "scroll"]) window.addEventListener(sign, fetchIt, { passive: true, signal: stop.signal });
+    return () => stop.abort();
+  }, []);
+  useEffect(() => {
+    if (search || q === "") return;
     let here = true;
     loadSearch().then(
       (found) => here && setSearch(found),
@@ -200,7 +211,7 @@ export function RangePage() {
       here = false;
     };
   }, [search, q]);
-  const answer = useMemo(() => (search ? search.find(q) : q === "" ? EVERYTHING : failed ? FAILED : LOADING), [search, failed, q]);
+  const answer = useMemo(() => (q === "" ? EVERYTHING : search ? search.find(q) : failed ? FAILED : LOADING), [search, failed, q]);
   // A sentence that may mean anything shows nothing of what it matched until they ask, and then only the parts that read plainly on their own. A new search closes it again.
   const [opened, setOpened] = useState<string>();
   if (opened !== undefined && opened !== q) setOpened(undefined);
