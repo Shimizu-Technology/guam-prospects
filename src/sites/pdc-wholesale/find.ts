@@ -329,11 +329,18 @@ const MEAT = /(?<!\b(?:no|not|without|w\/o|except|skip|minus|hold|avoid|hates?|n
 const BOTH = /[\s,.;(-]+(?:both|all(?: of (?:it|them))?|everything)(?: (?:of them|are|is|in|as|must be|has to be|have to be|should be|to be|needs? to be))* (fresh|frozen|chilled|boneless|skinless|organic|halal|kosher|(?:sugar|gluten|dairy|nut)[- ]free)\b(?: only)?[\s.!)]*$/i;
 const WHOSE = /^\W*(?:i|we)(?:['’]?re| am| are)? (?:run|own|manage|operate|opening|starting) (?:an?|our|my) [a-z ]{2,30}[,.;]\s*(?=what (?:do|can|all)\b)/i;
 const shortNames = new WeakMap<Item[], string[]>();
+type Edit = [start: number, end: number, full: string];
+const matches = (pattern: RegExp, text: string) => [...text.matchAll(pattern)].map((found) => [found.index, found.index + found[0].length] as const);
+const clearOf = (edits: Edit[]) => ([start, end]: Edit) => !edits.some(([a, b]) => start < b && end > a);
+/** Short words and manners first, so everything after reads the same with or without them. */
 function asRead(items: Item[], query: string): Read {
-  type Edit = [start: number, end: number, full: string];
+  const spelled = edited(query, spelling(items, query));
+  const read = edited(spelled.text, meaning(items, spelled.text));
+  return { text: read.text, theirs: (piece) => spelled.theirs(read.theirs(piece)) };
+}
+function spelling(items: Item[], query: string): Edit[] {
   const edits: Edit[] = [];
-  const clear = ([start, end]: Edit) => !edits.some(([a, b]) => start < b && end > a);
-  const matches = (pattern: RegExp, text: string) => [...text.matchAll(pattern)].map((found) => [found.index, found.index + found[0].length] as const);
+  const clear = clearOf(edits);
   // "Turtle Chips Choco Churros" is the name, short word and all.
   let printedShort = shortNames.get(items);
   if (!printedShort) shortNames.set(items, (printedShort = namesOf(items).filter((name) => shortWords(name).some(([short]) => name.search(short) >= 0))));
@@ -350,12 +357,14 @@ function asRead(items: Item[], query: string): Read {
     const edit: Edit | undefined = found && found[0].length > 0 ? [found.index, found.index + found[0].length, ""] : undefined;
     if (edit && clear(edit) && /[a-z\d]/i.test(query.slice(0, edit[0]) + query.slice(edit[1]))) edits.push(edit);
   }
+  return edits;
+}
+function meaning(items: Item[], query: string): Edit[] {
+  const edits: Edit[] = [];
+  const clear = clearOf(edits);
   // "Fruit platter: melon, pineapple" and "platter of melon, pineapple": what it's for, and then the order.
   const heading = query.length - withoutHeading(query).length || (PLATTER_OF.exec(query)?.[0].length ?? 0);
-  if (heading > 0) {
-    for (let i = edits.length; i--; ) if ((edits[i]?.[0] ?? 0) < heading) edits.splice(i, 1);
-    edits.push([0, heading, ""]);
-  }
+  if (heading > 0) edits.push([0, heading, ""]);
   // "White meat chicken" is chicken with no dark meat in it, and the other way around.
   const meats = matches(MEAT, query);
   const [meat] = meats;
@@ -368,16 +377,15 @@ function asRead(items: Item[], query: string): Read {
     if (clear(edit)) edits.push(edit);
   }
   // "Carrots and broccoli, both fresh": it's said once, for each of them.
-  const end = Math.min(query.length, ...edits.filter(([, to]) => to === query.length).map(([from]) => from));
-  const both = BOTH.exec(query.slice(0, end));
-  if (both && clear([both.index, end, ""])) {
+  const both = BOTH.exec(query);
+  if (both && clear([both.index, query.length, ""])) {
     const before = query.slice(heading, both.index);
     const parts = splitOrder(before, { names: namesOf(items) });
     let at = heading;
     const starts = parts.map((part) => (at = query.indexOf(part, at)));
     if (parts.length > 1 && !starts.includes(-1) && !parts.some((part) => /\b(?:fresh|frozen|chilled|not?|without)\b/i.test(part))) {
       for (const start of starts) edits.push([start, start, `${both[1]} `]);
-      edits.push([both.index, end, ""]);
+      edits.push([both.index, query.length, ""]);
     }
   }
   // "What's cheaper, the frozen or chilled chuck roll": either one, so it leaves nothing out.
@@ -396,6 +404,10 @@ function asRead(items: Item[], query: string): Read {
     for (const [start, end] of matches(/\bat\b/gi, query)) edits.push([start, end, "and"]);
   }
   for (const at of linesByNumber(items, query)) edits.push([at, at, ","]);
+  return edits;
+}
+/** The text with every edit made, and the way back to what they typed. */
+function edited(query: string, edits: Edit[]): Read {
   edits.sort((a, b) => a[0] - b[0]);
   if (edits.length === 0) return { text: query, theirs: (piece) => piece };
   let text = "";
@@ -428,7 +440,10 @@ function asRead(items: Item[], query: string): Read {
 }
 /** "2 romaine 1 iceberg 1 cilantro 30ct": with nothing but a number between them, each number in front of a thing starts a line. */
 function linesByNumber(items: Item[], query: string): number[] {
-  const starts = [...query.matchAll(/(?<=[a-z\d][.)]?) +(?=\d{1,3} ?(?:x )?[a-z]{3,})/gi)].map(({ index }) => index);
+  // "5 Gum 5 PTP Cobalt" is one name, number and all.
+  const said = query.toLowerCase();
+  const inName = namesOf(items).filter((name) => / \d/.test(name) && said.includes(name.toLowerCase())).map((name) => [said.indexOf(name.toLowerCase()), name.length] as const);
+  const starts = [...query.matchAll(/(?<=[a-z\d][.)]?) +(?=\d{1,3} ?(?:x )?[a-z]{3,})/gi)].map(({ index }) => index).filter((at) => !inName.some(([from, long]) => at > from && at < from + long));
   if (starts.length === 0 || !/^[^\d]{0,40}\d/.test(query)) return [];
   const thing = (from: number, to: number) => {
     // "2 to 3 cases bananas" is one amount.
@@ -658,8 +673,8 @@ function leftOut(items: Item[], no: RuledOut, typed: string): string[] {
 }
 /** "No apples" was read as "apple": it's named the way they said it. */
 const plural = (typed: string, said: string) => (new RegExp(`\\b${said.replace(/[^\w\s]/g, "\\$&")}s\\b`, "i").test(typed) ? `${said}s` : said);
-/** Brands keep their capitals: "We left out Dole by name." */
-const asPrinted = (items: Item[], said: string) => brandsOf(items).find((brand) => brand.toLowerCase() === said.toLowerCase()) ?? said;
+/** Brands and whole names keep their capitals: "We left out Dole by name." */
+const asPrinted = (items: Item[], said: string) => [...brandsOf(items), ...namesOf(items)].find((name) => name.toLowerCase() === said.toLowerCase()) ?? said;
 
 /** The word on the list for one a buyer typed, or nothing. */
 function onList(items: Item[], word: string): string {

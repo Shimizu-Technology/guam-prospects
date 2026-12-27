@@ -65,7 +65,7 @@ function honest(typed, found) {
   const problems = [];
   for (const page of [found, ...(found.doubt ? [found.doubt] : [])]) {
     for (const said of page.without ?? []) {
-      const word = new RegExp(`\\b${said.toLowerCase().replace(/[^\w\s]/g, "\\$&").replace(/s$/, "")}(?:s|es)?\\b`);
+      const word = new RegExp(`\\b${said.toLowerCase().replace(/[^\w\s]/g, "\\$&").replace(/s$/, "")}(?:s|es)?\\b${/^\d+$/.test(said) ? "(?!\\.\\d)" : ""}`);
       // "Strawberry Air (Non Driscolls)" says whose they aren't
       const seen = onScreen(page).filter((item) => word.test(printed(item).replace(/\(non \w+\)/, "")));
       if (seen.length > 0) problems.push(`says it left out ${said} and shows ${label(seen[0])}`);
