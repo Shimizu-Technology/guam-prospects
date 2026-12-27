@@ -231,9 +231,11 @@ function leaveOut() {
 const LEFT_OUT = new Set("beef bacon shrimp chicken lobster crab cod milk butter cheese egg pasta cereal candy pork salmon halibut catfish pollock haddock trout fish turkey ham rice flour tuna pineapple bean raisin cookie mustard ketchup yogurt potato tortilla lasagna okra waffle pastry muffin".split(" "));
 
 /** The other ways people say no. What they rule out is never listed, whoever it's for, with a second food or in the middle of an order. */
-const NOES =
+const NOES = (
   "take a rain check on the @|@ didn't sell so don't bring it|we're phasing out @|kindly omit @ from the delivery|@ can stay in your warehouse|nobody here eats @ anymore|@ is a no for us this month|we got stuck with too much @ last time so skip it|please strike the @|@ no longer needed|not in the market for @|we switched away from @|do not load @ on the truck|leave @ for the next guy|we'll sit out the @ this week|@ - cancel that|@ got cut from our menu|let's not do @ this round|hold back the @|our chef vetoed the @|the @ order is off|we won't be needing @|@ - not this week|keep your @|didn't ask for @|@ out of the question|the @ is out of the question|@ is off limits|no substitutions such as @|no substitutes like @|no alternatives such as @|@? hard no|@: absolutely not|please pull the @|@ was a hard sell, leave it out|the @ can wait|not feeling the @ this week|don't you dare send @|we're staying away from @|our @ freezer is full, no need|86 list: @|banned list: @|" +
-  "we have @ coming from sysco|no thank you to the @|no thanks to @|retire the @ from our order|enough with the @|@ gets a hard pass from me|we already get @ from someone else|scratch the @ this time|we're all set on @|hold off on the @|everything except for the @|please don't put any @ in the order|@ isn't something we want|we've got plenty of @, skip it|take @ off my order|not a single case of @|zero @|count me out for @|my crew won't touch @|we stopped buying @|@ is banned here|absolutely no @|definitely not @|under no circumstances @|we're done with @|@ makes my dad sick|@ gives me hives|I'd rather not get @|never @ again|@? nah|@ we can do without|don't bother with @|we quit serving @|get rid of the @|not @, please|you can keep the @|@ is a hard no|86 @|cancel the @|drop the @|stop sending us @|no more @|no need @|@ no|munga @|taya @|ti ya-hu @|ayaw ko ng @|no need for @|@ is out|@ are a no-go|no thanks on the @|w/o @|n0 @|nothing but @".split("|").slice(0, -1);
+  "we have @ coming from sysco|no thank you to the @|no thanks to @|retire the @ from our order|enough with the @|@ gets a hard pass from me|we already get @ from someone else|scratch the @ this time|we're all set on @|hold off on the @|everything except for the @|please don't put any @ in the order|@ isn't something we want|we've got plenty of @, skip it|take @ off my order|not a single case of @|zero @|count me out for @|my crew won't touch @|we stopped buying @|@ is banned here|absolutely no @|definitely not @|under no circumstances @|we're done with @|@ makes my dad sick|@ gives me hives|I'd rather not get @|never @ again|@? nah|@ we can do without|don't bother with @|we quit serving @|get rid of the @|not @, please|you can keep the @|@ is a hard no|86 @|cancel the @|drop the @|stop sending us @|no more @|no need @|@ no|munga @|taya @|ti ya-hu @|ayaw ko ng @|no need for @|@ is out|@ are a no-go|no thanks on the @|w/o @|n0 @|nothing but @"
+).split("|").slice(0, -1);
+if (NOES.length < 91) throw new Error("The list of ways to say no is broken.");
 const OURS = [["ham", /^ham$/i], ["lobster", /lobster/i], ["corned beef", /corned/i], ["okra", /okra/i], ["yogurt", /yogurt/i], ["butter", /^butter/i], ["turkey", /turkey/i], ["shrimp", /shrimp/i], ["pork", /pork|bacon|^ham$/i]];
 function noes() {
   for (const say of NOES)
@@ -571,7 +573,7 @@ no wings, how much for chicken thighs | Chicken thighs | We’ve left out wings.
 egg rolls. need rice | Rice, Egg rolls | These come closest.
 just steak. 2 cases rice | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak, Rice | These come closest.
 need rice asap 10 bags | Rice | 1 item
-1 case okra 2 case catfish. tell your driver to use the back gate | Okra, Catfish fillets | These come closest.
+1 case okra 2 case catfish. tell your driver to use the back gate | Okra, Catfish fillets | 2 items
 taco tuesday, tortillas and cheese | Tortillas, Cheese, Cream cheese | These come closest.
 doing tacos so tortillas ground beef and cheese pls | Ground beef, Cheese, Cream cheese, Tortillas | These come closest.
 do u have the breaded fish squares | Breaded fish portions, Pollock fillets | These come closest.
@@ -811,7 +813,25 @@ const AFTERWARDS = [
   ["can u send A", "A", "", true],
   ["make that 2 cs B only", "B", "A"],
 ];
-function precheck() {
+/** A "no" beats a "yes", wherever it's said. The last column is one that can't show both. */
+const NO_WINS = [
+  ["A or B but no B", "A", "B"],
+  ["A and B, scratch B", "A", "B"],
+  ["A and B, drop the B", "A", "B"],
+  ["scratch B. A and B", "", "B"],
+  ["2 cs A, 3 cs B, 1 cs C, cancel the C", "AB", "C"],
+  ["no thanks on A, B please", "B", "A"],
+  ["not a fan of A. B 5 cases", "B", "A"],
+  ["we're loaded with A so just the B", "", "A"],
+  ["A and B, just the second one", "", "A"],
+  ["A and B, only the first one please", "", "B"],
+  ["Mosa's - 4 cs A, 2 cs B", "AB", ""],
+  ["P.O. 4471 - 12 bx A, 6 bx B", "AB", ""],
+  ["can you drop 5 cases A tomorrow", "A", ""],
+  ["no A left, send 4", "A", ""],
+  ["no A on the shelf, need 3 cases", "A", ""],
+];
+function precheck(rows = [...AFTERWARDS, ...NO_WINS]) {
   const foods = FOODS.filter((food) => food.hold !== "paper");
   // Nothing we say has a cut-up piece of their words in it, or two marks in a row.
   const tidy = (typed, found) => {
@@ -827,7 +847,7 @@ function precheck() {
     for (const step of [23, 58]) {
       const [b, c] = [foods[(i + step) % foods.length], foods[(i + step + 31) % foods.length]];
       const by = { A: a, B: b, C: c };
-      for (const [say, shown, never, exact] of AFTERWARDS) {
+      for (const [say, shown, never, exact] of rows) {
         const typed = say.replace(/\b[ABC]\b/g, (one) => by[one].name.toLowerCase());
         checked += 1;
         const found = find(typed);
@@ -839,6 +859,9 @@ function precheck() {
           if (!isDropped(by[one], typed)) wrong.push(`opens ${by[one].name} without asking`);
         }
         for (const one of shown) if (isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
+        // Everything they named is on the page, left out by name, or in "Also in your question".
+        const says = Object.values(sayFound(found)).join(" ").toLowerCase();
+        if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out")) wrong.push(`${by[one].name} is gone without a word`);
         const { heading, also = "" } = sayFound(found);
         if (say.startsWith("2 cs A") && also.includes("Also in your question")) wrong.push(`says “${also}”`);
         if (exact) {
@@ -849,6 +872,21 @@ function precheck() {
       }
     }
   });
+  // "Chicken wings and chicken nuggets, no nuggets"
+  for (const a of foods)
+    for (const b of foods) {
+      const [kind, ...own] = b.name.toLowerCase().split(" ");
+      if (a === b || own.length === 0 || a.name.toLowerCase() === kind || a.name.toLowerCase().split(" ")[0] !== kind || !/^(?:beef|chicken|pork|turkey|canned)$/.test(kind) || a.name.toLowerCase().includes(own.join(" "))) continue;
+      for (const say of ["A and B, no OWN", "A and B, scratch the OWN", "no OWN. A and B", "2 cs A, 1 cs B, no OWN"]) {
+        const typed = say.replace("OWN", own.join(" ")).replace("A", a.name.toLowerCase()).replace("B", b.name.toLowerCase());
+        const found = find(typed);
+        const wrong = tidy(typed, found);
+        checked += 1;
+        if (!found.foods.includes(a) && !say.startsWith("no")) wrong.push(`no ${a.name}`);
+        if ([...found.foods, ...(found.all ?? []), ...(found.guess?.foods ?? [])].includes(b)) wrong.push(`shows ${b.name}`);
+        miss(typed, wrong);
+      }
+    }
   for (const [kind, ones] of Object.entries(KINDS_OF))
     for (const one of ones)
       for (const say of ["X other than Y", "X besides Y", "any X but Y"]) {
