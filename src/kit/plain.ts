@@ -305,7 +305,7 @@ function startsOver(text: string, matched: (part: string) => boolean): number {
 }
 
 /** "I have mango in stock. need watermelon": what they have isn't what they're asking for. Not "I have an order for mango, need it Friday". */
-const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b)/i;
+const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b(?! (?:(?:me|us|we|i|you|u|get|send|have|some|a few|\d+) )*(?:more|another)(?: (?:cases?|cs|boxes|bags?|packs?|asap|please|pls|today|tomorrow|soon|by \w+|for \w+))*[ .!?]*$))/i;
 const NOT_STOCK = /\b(?:orders?|requests?|quotes?|events?|part(?:y|ies)|customers?|guests?|weddings?|asking|for|coming|people|left|been|used|bought|ordered|\d+)\b/i;
 function whatTheyHave(text: string, matched: (part: string) => boolean): string | null {
   const said = THEY_HAVE.exec(text)?.[1];

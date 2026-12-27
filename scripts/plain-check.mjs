@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "we have X, need more rice",
   "we used to order 10 cases of X, now just rice", "we used to order X",
   "no hotel wants X", "our hotel never wants X",
   "send rice in lieu of X", "rice in place of X", "rice as a replacement for X", "I have X in stock. need rice.", "we already have X, need rice", "got X here, need rice", "hi, we have X. can you send rice",
@@ -74,6 +75,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we have X, need more", "we have X, can you send 2 more cases please",
   "We ran completely out of X and rice, need 6 cases today", "typhoon prep order: 50 cases X, 30 cases rice", "Tinian store asking if you ship X and rice via Saipan", "Do you still carry X? We used to order 10 cases a month",
   "Hyatt Regency Guam bakery needs 2 cases X and 1 case rice", "Sending order for Tsubaki Tower: 3 cs X, 2 cs milk", "Order for Harmon Industrial Park: 2 cs X, 2 cs rice", "Hilton Guam kitchen needs X",
   "3 plt X", "2cs milk / 4cs X orig / 1cs rice", "2 skids X", "4 sks X", "2 cse X reg",
