@@ -70,7 +70,7 @@
   font-weight: 800;
   letter-spacing: -0.015em;
 }
-@media (max-width: 699px) {
+@media (max-width: 699px), (max-height: 479px) {
   [data-site="idi"] .label h2 {
     font-family: var(--d-font-sans);
     font-weight: 800;
@@ -809,12 +809,6 @@
   [data-site="idi"] .label[data-sheet="specialty"]:not([data-still]) .press {
     min-height: 44px;
   }
-  /* The band of the hat is narrow here, and its dotted line shows on both sides */
-  [data-site="idi"] .label[data-sheet="lechef"]:not([data-still]) .press {
-    padding-inline: 8px;
-    font-size: 0.9375rem;
-    letter-spacing: -0.01em;
-  }
   [data-site="idi"] .tray p b {
     display: block;
   }
@@ -831,6 +825,14 @@
   }
   [data-site="idi"] .tray-row .st {
     width: 34px;
+  }
+}
+/* The band of the hat is narrow on these, and its dotted line shows on both sides of the button */
+@media (max-width: 359px), (max-height: 479px) {
+  [data-site="idi"] .label[data-sheet="lechef"]:not([data-still]) .press {
+    padding-inline: 8px;
+    font-size: 0.9375rem;
+    letter-spacing: -0.01em;
   }
 }
 /* The orange's stem stands just clear above the sticker, whatever size either one is.
