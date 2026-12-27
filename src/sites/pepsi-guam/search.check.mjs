@@ -673,6 +673,35 @@ for (const [i, a] of words.entries()) for (const [j, b] of words.entries()) {
   for (const { item } of [...check(typed).hits, ...check(typed).beside]) if (isNamed(item, b)) fail(typed, `offers what they ruled out: ${item.name}`);
 }
 
+/** The "no" comes after the name, or in the middle of an order: what is typed, what has to be there, what never is. */
+const LATE = [
+  ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"], ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"],
+  ["A & B didn't sell, C please", "C", "AB"], ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""], ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"],
+  ["drinks other than A", "", "A"], ["sodas besides A", "", "A"], ["any drink but A", "", "A"], ["A, make that 2 cs B only", "B", "A"], ["A + B - C", "", "C"],
+  ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""], ["We don't have a wholesale account yet, need 5 cs A.", "A", ""], ["u got A", "A", ""], ["do yall have A", "A", ""], ["can u send A", "A", ""],
+];
+let late = 0;
+for (const [i, a] of words.entries()) for (const [j, b] of words.entries()) {
+  const c = words.slice((i + j + 3) % words.length).concat(words).find((w) => w !== a && w !== b && !overlaps(w, a) && !overlaps(w, b));
+  if (a === b || overlaps(a, b)) continue;
+  for (const [make, shows, hides] of LATE) {
+    if (!/\bB\b/.test(make) && j !== (i === 0 ? 1 : 0)) continue;
+    const by = { A: a, B: b, C: c };
+    const typed = make.replace(/\b[ABC]\b/g, (letter) => by[letter]);
+    const f = check(typed);
+    late += 1;
+    const all = [...f.hits, ...f.beside].map((h) => h.item);
+    const out = [...hides].find((letter) => all.some((item) => isNamed(item, by[letter])));
+    if (out) fail(typed, `offers the ${by[out]} they ruled out: ${rows(f)}`);
+    const gone = [...shows].find((letter) => !f.hits.some((h) => isNamed(h.item, by[letter])));
+    if (gone) fail(typed, `hides the ${by[gone]} they want: ${rows(f)}`);
+    if (/Jan 15/.test(make) && f.lost.length > 0) fail(typed, `names a part that isn't one: ${f.lost.join("; ")}`);
+    if (/^(?:u got|do yall|can u)/.test(make) && f.near) fail(typed, "says it only comes close");
+    if (/other than|besides|but A/.test(make) && f.hits.length === 0) fail(typed, `shows nothing of the rest: ${rows(f)}`);
+  }
+}
+console.log(`${late} with the no after the name, or beside it`);
+
 /** An everyday word a letter from a drink isn't that drink. The kit's own list of them is the longer one. */
 const EVERYDAY = "rush back order need pick case week fresh stock truck dock store price quote late soon open close large small light dark clean clear free extra same usual morning party school".split(" ");
 const MORE = (readFileSync(join(here, "../../kit/plain.ts"), "utf8").match(/const MORE =([\s\S]*?);\n/)?.[1].match(/[a-z]+/g) ?? []);

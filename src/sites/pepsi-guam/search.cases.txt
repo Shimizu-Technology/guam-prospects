@@ -3360,7 +3360,7 @@ over mug, want a&w | ! ~ aw-root-beer-20oz aw-root-beer-cans
 sick of dew | = 31 rows
 tired of pepsi | = 31 rows
 cant sell the dew | = 31 rows
-dew doesnt sell, give me crush | nothing ? no
+dew doesnt sell, give me crush | ~ orange-crush-cans strawberry-crush-cans
 too much dew, need pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 plenty of dew already. low on pepsi | nothing ? no
 we have enough mug, need pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -3752,3 +3752,20 @@ a break from pepsi, mug please | asks: Did you want Mug? Yes, Mug / No Mug
 whatever u have | the whole list
 our usual guy is out, pepsi 4 | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi over ice | nothing ? no
+A&W is the one I don't want. Pepsi please. | ~ pepsi-20oz pepsi-cans pepsi-bib
+Pepsi and Dew are off the list. What else do you have? | = 28 rows
+Pepsi & Dew didn't sell, Mug please | ~ mug-bib
+Pepsi (skip), Dew, Mug | = dew-cans dew-bib mug-bib // baja-blast
+Pepsi + Dew - Mug | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+pepsi + mug - ice for friday | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
+pepsi + dew - mug and ice | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+ice & co2 didn't sell, tropicana please | ~ tropicana-punch
+pepsi, make that 2 cs 7up only | = 7up-cans 7up-loose
+pepsi and orange are sold out here, send 2 cs | ~ pepsi-20oz pepsi-cans pepsi-bib orange-crush-cans gatorade-orange // orange-lemon-lime-base + 2 cs
+pepsi - 5 cases | = pepsi-20oz pepsi-cans
+do u deliver to Rota | call
+do u deliver to Palau | call
+do u deliver to Pohnpei | call
+can u deliver 5 cs pepsi to saipan | ~ pepsi-20oz pepsi-cans
+u got pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+do yall have dew | ~ dew-cans dew-bib // baja-blast

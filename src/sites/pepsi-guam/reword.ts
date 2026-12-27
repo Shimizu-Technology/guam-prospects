@@ -131,6 +131,10 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  // 7UP starts with a number, and "make that 2 cs" on its own is only how many.
+  [/\bmake (?:that|it) \d+ ?(?:cases?|cs|boxe?s?|bx)? ?(?:of )?(?=7 ?-?up\b)/g, "make that "],
+  // Sold out at their place, with more to be sent, is an order.
+  [/(^|[,;.!?\n] ?)([^,;.!?\n]{2,60}?) (?:(?:is|are|has|have) )?(?:all |totally |completely )?(?:sold out|ran out|run out)(?: (?:here|again|today|already|at (?:the|our|my) \w+))* ?[,;.] ?(?=(?:please |pls |so |can (?:you|u) )*(?:send|need|bring|get|add|order)\b)/g, "$1low on $2, "],
   // Not enough of it left is wanting it, when they go on to say so.
   [/\b(?:(?:we|i) )?(?:dont|do not|didnt) have enough (?:of )?(?:the )?([^,;.!?\n]{2,30}?) ?[,;.] ?(?=(?:please |pls |so |can (?:you|u) |could (?:you|u) )*(?:send|need|bring|we need|i need|add|get|order)\b)/g, "low on $1, "],
   [/\b(?:(?:we are |were |im |i am )?(?:out of love for|taking a break from)|(?:need |want |take )?a break from) (?:the )?(?=[a-z\d&])/g, "no "],
@@ -233,6 +237,10 @@ const PLAINLY: [RegExp, string][] = [
   [/\b(?:i was |im |just |was )?wondering (?:about|if you (?:have|had|carry|sell)) /g, "do you have "],
   [/\bout of ((?:[a-z\d&]+ ){0,3}?[a-z\d&]+) mid[ -]?(?:shift|service|day|week|rush|lunch|dinner)\b/g, "out of $1"],
 ];
+
+/** A "no" said after the drink. Not "we didn't sell", which is about them. */
+const LATER =
+  /(^|[,;.!?\n] ?)(?!(?:i|we|you|u|they|he|she|who|what|why|which|where|when|did|does|do)\b)((?:the )?[^,;.!?\n]{2,60}?) (?:(?:is|are|was|were) (?:the|a) (?:ones?|kinds?|flavou?rs?|drinks?|things?) (?:that |which )?(?:i|we|they) (?:dont|do not|didnt|wont|cant) (?:want|need|like|sell|drink|order|carry|use)|(?:isnt|arent|is not|are not|wasnt) (?:what|the one|one|something) (?:that )?(?:i|we) (?:want|need|asked for|ordered|meant|like|order|sell|carry|drink)(?:ed)?|(?:didnt|dont|doesnt|did not|do not|does not|never|wont) (?:really |even )?(?:sell|sold|move|go over)(?: (?:well|here|at all|for us|too well|much|anymore|last \w+))*)(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g;
 
 /** Taking back what they just said. "Never mind" and "sorry" only do when a pause follows. */
 const TURN =
@@ -971,6 +979,12 @@ export function rewords(tools: Tools) {
       .replace(/(^|[,;.!\n] ?)((?:the |any )?[^,;.!?\n]+)\? *(?:(?:hard |big )?(?:pass|no|nah|nope)|not (?:today|now|this (?:time|week|month))|skip(?: it| that)?|no way)(?: thanks| thank you)?(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
       // "Dew sucks, Pepsi please".
       .replace(/(^|[,;.!\n] ?)((?:the )?[^,;.!?\n]+?) (?:sucks?|stinks|(?:is|tastes) (?:gross|nasty|terrible|awful|the worst))(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
+      // "Pepsi is the one I don't want", "Pepsi isn't what I need", "Pepsi and Dew didn't sell".
+      .replace(LATER, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what).replace(/ (?:and|&) /g, " or ")}; ` : whole))
+      // "Pepsi (skip), Dew, Mug" turns down the one it stands beside.
+      .replace(/(^|[,;.!?\n] ?)([^,;.!?\n()]+?) ?\((?:skip|no|none|nope|cancel(?:led)?|out|remove|omit|drop|pass|zero|x|hold(?: off)?|not (?:this (?:time|week)|needed|now|today)|dont (?:need|want|send))(?: (?:it|this|that|one|thanks|please))*\)[,;. ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
+      // "Pepsi + Dew - Mug" is adding up.
+      .replace(/^([^,;.!?\n]+ \+ [^,;.!?\n]+?) - ([^,;.!?\n+-]+?)(?= *(?:$|[,;.!?\n+-]| (?:for|by|on|to|this|next|today|tomorrow|now)\b))/g, (whole, sum: string, what: string) => (tools.drinks(what) && !/^\d+ (?!up\b)/.test(what) ? `${sum}, no ${bare(what).replace(/ (?:and|&) /g, " or ")};` : whole))
       // "Don't deliver any Mug" is a no. "Don't deliver the Mug before 9" isn't.
       .replace(/\b(?:dont|do not) (?:deliver|ship) (?:us |me )?(?:any (?:more )?|more |the |our |my )*(?=(.+))/g, (whole, rest: string) => ((what) => (what && (/\b(?:any|more)\b/.test(whole) || rest.length > what.length) && !/^ (?:until|till?|before|after|on|at|to|in|by|yet|now|today|tonight|tomorrow|this|next|if|when|without|early|late)\b/.test(rest.slice(what.length)) ? "no " : whole))(take(rest)));
     const turned = corrects(includes(enough(formOf(PLAINLY.reduce((left, [said, plain]) => left.replace(said, plain), start)))));

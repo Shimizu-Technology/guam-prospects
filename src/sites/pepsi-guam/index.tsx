@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { FountainPage } from "./FountainPage";
 import { HarmonPage } from "./HarmonPage";
 import { HomePage } from "./HomePage";
@@ -21,6 +22,10 @@ export interface AskRequest {
   /** How many times the item was taken off before they asked about it again. */
   again?: number;
 }
+
+/** The glass from the counter, for the browser's tab. */
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#12307c"/><path d="M7 4H25L22.5 28.5H9.5Z" fill="#eaf3fc"/><path d="M8.6 9.5H23.4L21.6 26.5H10.4Z" fill="#4a1d0c"/><path d="M8.3 7H23.7L23.2 12H8.8Z" fill="#f0d3a0"/><path d="M11 14.5L12 24" stroke="#fff" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 const TITLES: Record<string, string | undefined> = {
   "/pepsi-guam": undefined,
@@ -46,6 +51,7 @@ function NotFound() {
 }
 
 export default function PepsiGuamSite() {
+  useSiteIcon(ICON);
   const path = useLocation().pathname.replace(/\/+$/, "");
   const [ask, setAsk] = useState<AskRequest | null>(null);
   // The sheet's step in the history is made with the tap, so Back closes the sheet even while it is still opening.

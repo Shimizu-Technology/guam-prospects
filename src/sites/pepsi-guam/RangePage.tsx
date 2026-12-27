@@ -261,7 +261,16 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const { lookUp, failed } = useSearch(query);
   // Which of two readings they picked, for those words only.
   const [picked, setPicked] = useState<{ query: string; reading: string }>();
-  const found = query && lookUp ? lookUp(query, picked?.query === query ? picked.reading : undefined) : NOTHING;
+  // If a search ever breaks on their words, the page stays up and the words can still go to us.
+  const read = (): Found => {
+    if (!query || !lookUp) return NOTHING;
+    try {
+      return lookUp(query, picked?.query === query ? picked.reading : undefined);
+    } catch {
+      return { ...NOTHING, searched: true, ask: inTheirWords(query, "Do you have this now, and what would it cost us?") };
+    }
+  };
+  const found = read();
   const waiting = query !== "" && !lookUp;
   // Asking to see the matches holds for those words only. Another search closes them again.
   const [shownFor, setShownFor] = useState<string>();
