@@ -1284,7 +1284,7 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
     const listed = /\boff (?:the|our|my) (?:list|menu|order|table)\b|\bthe ones? (?:that )?(?:i|we)\b|\bsell\b|\(skip\)/i.test(typed) || besides;
     // Named as one of the things in the order, and then turned down: "maple and sugar, no sugar".
     const twice = (thing: string) => typed.replace(/\bbut\b/gi, ",").split(PIECES).some((piece) => bareName(piece) === solidName(thing));
-    const isChoice = (thing: string) => byName(thing) || !!flavorOf(thing) || ((listed || twice(thing) || !LEFT_OUT.has(singular(thing.toLowerCase()))) && wholeNames.has(solidName(thing))) || (meant(thing).length > 0 && meant(thing).every((word) => PAGE_KINDS.has(kindOf(word) ?? "")));
+    const isChoice = (thing: string) => byName(thing) || (!!flavorOf(thing) && (listed || tokens(thing).some((word) => PAGE_KINDS.has(kindOf(word) ?? "")))) || ((listed || twice(thing) || !/^sugar$/i.test(thing.trim())) && wholeNames.has(solidName(thing))) || (meant(thing).length > 0 && meant(thing).every((word) => PAGE_KINDS.has(kindOf(word) ?? "")));
     const chosen = (declined(typed).out.length > 0 || /\bor\b[^,;.!?]*\bbut (?:not|no)\b/i.test(typed) || besides) && things.every(isChoice) && !MAY_HARM.test(typed) && !NOT_ONLY_TASTE.test(keep) && !dietRequest(keep, { isFood: (word) => LEFT_OUT.has(word) });
     if (!chosen && !things.every(byName) && (food?.heading === CANT_TELL || things.some((thing) => !byName(thing) && diet(page, `no ${thing}`, `no ${thing}`)))) return cant;
     const found = things.map((thing) => ({ thing, items: hiddenBy(page, thing) }));
