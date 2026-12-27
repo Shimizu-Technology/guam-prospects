@@ -120,7 +120,7 @@ export const joined = (text: string) =>
     .replace(/\br\b(?=\s+\p{L})/giu, "are")
     .replace(/\by['’]?all\b/gi, "you")
     .replace(/^make (?:that|it)\s+(?=\d|an?\b|half\b)/i, "")
-    .replace(/\b((?:can|could|will|would) you|please|pls)((?: please| pls)?) drop(?: off)?\s+(?=(?:(?:us|me)\s+)?(?:\d|an?\s|some\s))(?![^.;]*\b(?:from|off)\b)/gi, "$1$2 send ")
+    .replace(/\b((?:can|could|will|would) you|please|pls)((?: please| pls)?) drop(?: off)?\s+(?=(?:(?:us|me)\s+)?(?:\d|an?\s|some\s))(?=[^.;]*\b(?:today|tonight|tomorrow|tmrw?|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|by|to|at|here|this week|next week)\b)(?![^.;]*\b(?:from|off)\b)/gi, "$1$2 send ")
     // "No rye left, send 4" is an order for rye.
     .replace(/\bno (?:more )?([^,.;!?]+?) (?:left|(?:on|in) (?:the|our) (?:shel(?:f|ves)|case|store|shop|freezer)|in stock|on hand)(?: here)?\s*[,.;]?\s+(?=(?:(?:so|please|pls|and|can you|we|i)\s+)*(?:send|need|bring|want|get)\s+(?:(?:us|me)\s+)?(?:\d+|some|more|another)(?:\s+(?:more|dz|doz|dozens?|cases?|box(?:es)?|packs?|loaves|trays?|please|pls|thanks|today|tomorrow))*\s*[.!]*$)/gi, (all: string, name: string) => (learn(), onlyNames(name) ? `${name}, ` : all))
     // When their own place opens isn't a pickup day, and who's writing isn't an item.

@@ -1714,6 +1714,6 @@ test("a no beats a yes, wherever each one stands", () => {
   assert.deepEqual([find("breads", "rye is off the list, carrot cake please", now).heading, find("breads", "rye is off the list, carrot cake please", now).left], [NO_MATCH, ["Rye"]]);
   assert.deepEqual(shownOr("cakes", "rye is off the list, carrot cake please").rows, ["Carrot Cake"]);
   // One more name after a comma may be one more to leave out.
-  for (const typed of ["leave out the rye, bagels and ciabatta", "drop the rye, challah", "skip the rye, i'll be there friday", "can you drop the rye from my order"]) assert.deepEqual(shownOr("breads", typed).rows, [], typed);
+  for (const typed of ["leave out the rye, bagels and ciabatta", "drop the rye, challah", "skip the rye, i'll be there friday", "can you drop the rye from my order", "can you drop 2 cs rye"]) assert.deepEqual(shownOr("breads", typed).rows, [], typed);
   assert.deepEqual(shownOr("cakes", "we're good on carrot cake, just velvet").rows, ["Velvet Cake", "Crinkles"]);
 });
