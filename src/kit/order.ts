@@ -9,7 +9,7 @@ interface OrderOptions {
 }
 
 const UNIT =
-  "(?:cases?|cs|c\\/s|ctns?|cartons?|boxe?s?|bx|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
+  "(?:cases?|cse?s?|c\\/s|ctns?|cartons?|boxe?s?|bxs?|plts?|skids?|sks?|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
 const NUMBER = "(?:\\d+(?:[.,]\\d+)?|[½¼¾]|an?|one|two|three|four|five|six|seven|eight|nine|ten|half an?)";
 /** Starts an item: "3 cases", "2 cs", "1 1/2 dozen". */
 const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d/\\d|${NUMBER})\\s?${UNIT}(?![\\p{L}\\p{N}])`, "giu");
@@ -26,7 +26,7 @@ const ONLY_STATE = new RegExp(`^(?:(?:please |pls |just |only |but )?(?:(?:not|n
 /** A unit with no amount is an item: "no mini, sleeves". */
 const BARE_UNIT = new RegExp(`^${UNIT}$`, "iu");
 /** Everyday pairs that are one thing. */
-const PAIRS = /\b(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|black|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders|white)\b/giu;
+const PAIRS = /\b(?:(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders)|black\s*(?:and|&|'?n'?)\s*white)\b/giu;
 /** Not a place to cut: "thick and thin", "hot and spicy", "boneless/skinless", "peeled & deveined". Both sides describe one item. */
 const DESCRIBE = "hot|sour|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
 const BOTH_DESCRIBE = new RegExp(`\\b(?:(?:${DESCRIBE})(?:\\s+(?:and|&)\\s+|\\s*[&/]\\s*)(?:${DESCRIBE})|p\\s?&\\s?d|arm\\s*(?:&|and)\\s*hammer|lea\\s*(?:&|and)\\s*perrins|johnson\\s*(?:&|and)\\s*johnson|[a-z]\\s?&\\s?[a-z](?:['’]?s)?(?=\\s|$))\\b`, "giu");
@@ -52,6 +52,8 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp or" goes on in the next line.
   hold(/(?<=(?<![\p{L}\p{N}])(?:no|without|skip|nor)\s[^.;\n\r]{2,60}\s(?:or|nor)[ \t]*)[\n\r]+/giu);
 
+  // "Need: bacon, ham. Don't need: rice, eggs": one list each, and the second is all a no. It runs to the end of its sentence.
+  hold(/(?<=(?<![\p{L}\p{N}])(?:(?:don['’]?t|do not) (?:need|want|send|include)|no|not needed|skip|leave out|without)\s*:\s*)(?=\S)[^.;/\n\r]+?(?=\s*(?:[.;/\n\r]|$))/giu);
   // "cake for 12 kids and 10 grownups": one party.
   hold(new RegExp(`(?<![\\p{L}\\p{N}])\\d+ ${PEOPLE}(?:(?:\\s*[,+&]\\s*|\\s+)(?:(?:and|plus|n)\\s+)?\\d+ ${PEOPLE})+(?![\\p{L}\\p{N}])`, "giu"));
   // "shrimp, no 16/20, 21/25 or 13/15": every size belongs to the no.
@@ -62,6 +64,7 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|(?<=\p{L}{3})\s\/\s(?=\d{1,3}\s+(?!(?:lbs?|pounds?|oz|ounces?|kg|kilos?|gal|gallons?|liters?|count|per)(?!\p{L}))\p{L}{3})|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
   // "No shrimp. Rice please": the no ends with its sentence.
   for (const found of shape.matchAll(/[.!]\s+(?=\p{L})/gu)) if (/(?:^|[.!;\n\r])\s*(?:no|without|skip|hold the|leave out)\s[^.!;\n\r]{2,80}$/i.test(shape.slice(Math.max(0, found.index - 100), found.index)) && !/\b(?:no|bldg|st|oz|lb|lbs|cs|ct)$/i.test(shape.slice(0, found.index))) cuts.push([found.index, found.index + found[0].length]);
+  for (const found of shape.matchAll(/[.!]\s+(?=(?:don['’]?t|do not) (?:need|want|send|include)\b)/giu)) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
   // "2x50lb rice 3x40lb chicken thighs" cuts before each amount after the first. "rice 2x50lb" on its own has nothing to cut.
   const packs = [...shape.matchAll(/(?<![\p{L}\d.])\d{1,3}\s?x\s?\d{1,3}(?:\.\d+)?\s?(?:lbs?|oz|kg|gal|ct|pc)(?=\s+\p{L}{3})/giu)];
