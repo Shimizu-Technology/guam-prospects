@@ -140,10 +140,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               </>
             }
             back={
-              <>
-                <Sides behind={!drink.bagInBox} front={<>This box and this CO2 feed the nozzle<span className="pg-another"> out front</span>.{another}</>} back={<>Ask how this base is packed.{another}</>} />
-                <span className="pg-drawn">The boxes, hoses and tank are drawings.</span>
-              </>
+              <Sides behind={!drink.bagInBox} front={<>This box and this CO2 feed the nozzle<span className="pg-another"> out front</span>.{another}</>} back={<>Ask how this base is packed.{another}</>} />
             }
           />
         </div>

@@ -144,15 +144,15 @@ export const PRODUCTS: Product[] = [
   {
     id: "gatorade-2025",
     name: "Gatorade",
-    detail: "Fierce Blue Cherry and Strawberry Watermelon",
+    detail: "Strawberry Watermelon and Fierce Blue Cherry",
     group: "more",
     art: "glass",
     liquid: "punch",
     older: true,
     ordered: "2025",
     many: true,
-    says: "Gatorade Fierce Blue Cherry and Strawberry Watermelon",
-    question: "Do you have Gatorade Fierce Blue Cherry or Strawberry Watermelon now? If so, in which sizes, and what would they cost us?",
+    says: "Gatorade Strawberry Watermelon and Fierce Blue Cherry",
+    question: "Do you have Gatorade Strawberry Watermelon or Fierce Blue Cherry now? If so, in which sizes, and what would they cost us?",
   },
   flavor("Cool Blue", "coolBlue"),
   flavor("Fruit Punch", "punch"),
@@ -165,7 +165,7 @@ export const PRODUCTS: Product[] = [
   flavor("Zero", "coolBlue", { sugarFree: true }),
   loose({ id: "baja-blast", name: "Mountain Dew Baja Blast", detail: PACKED, group: "more", art: "glass", liquid: "baja" }),
   loose({ id: "brisk-raspberry", name: "Lipton Brisk Raspberry Tea", detail: PACKED, group: "more", art: "glass", liquid: "raspberryTea", vessel: "tea" }),
-  loose({ id: "tropicana-punch", name: "Tropicana Fruit Punch", detail: PACKED, group: "more", art: "glass", liquid: "punch", vessel: "low" }),
+  loose({ id: "tropicana-punch", name: "Tropicana Fruit Punch", detail: PACKED, group: "more", art: "glass", liquid: "fruitPunch", vessel: "tall" }),
   {
     ...past("lemon-lime-soda", "Lemon-lime soda", BRANDS_TOO, undefined, "lemonLime", "more"),
     question: "Which lemon-lime soda do you have now, how is it packed, and what would it cost us?",
@@ -178,7 +178,7 @@ export const PRODUCTS: Product[] = [
   loose({ id: "chamorro-cha", name: "Chamorro Cha Lemon Tea", detail: "Launched in March 2015", group: "local", art: "glass", liquid: "tea", vessel: "tea", older: true, ask: SIZES }),
   sealed("sealed-water", "Locally bottled water", "Guam Product Seal, January and March 2026", "water", { vessel: "water", apart: true, seal: undefined }),
   loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "jug", apart: true, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
-  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "low", apart: true, older: true, ordered: "June 2025", ask: SIZES }),
+  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "stem", apart: true, older: true, ordered: "June 2025", ask: SIZES }),
   loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, January 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
   sealed("sealed-tea", "Locally bottled or packaged tea", BRANDS_TOO, "tea", { vessel: "tea", searchOnly: true }),
   sealed("sealed-soda", "Locally bottled or packaged soft drinks", BRANDS_TOO, "cola", {
@@ -253,7 +253,7 @@ export const GROUPS: { id: Group; label: string; title: string; note?: string }[
   { id: "cans", label: "Cans & bottles", title: "Cans and bottles" },
   { id: "more", label: "Gatorade & more", title: "Gatorade and more" },
   { id: "local", label: "Local & ice", title: "Local drinks", note: "Our March 2026 Guam Product Seal listing names Chamorro Punch." },
-  { id: "fountain", label: "Fountain & CO2", title: "For the fountain", note: "The orders for all four syrups were 5-gallon bag-in-box." },
+  { id: "fountain", label: "Fountain & CO2", title: "For the fountain" },
 ];
 
 /** The pack said first and large, the count after it: "20 oz bottles" then "24 per box". */

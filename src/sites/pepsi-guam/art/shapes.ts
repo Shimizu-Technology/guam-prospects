@@ -92,7 +92,7 @@ export function wet(seed: number, many: number, from: number, to: number, half: 
   for (let i = 0; i < many; i += 1) {
     const y = from + (to - from) * rand() ** 0.8;
     const across = (rand() * 2 - 1) * 0.93;
-    const r = 0.9 + rand() ** 3.2 * 4.3;
+    const r = 0.9 + rand() ** 2.7 * 5;
     const ran = rand();
     if (!clear(y)) continue;
     const x = 75 + across * half(y);

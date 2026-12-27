@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { FountainPage } from "./FountainPage";
@@ -18,6 +18,8 @@ export interface AskRequest {
   suggest?: string;
   /** The box holds what they typed. Our question, when it opens with that, is ours to take off again. */
   typed?: boolean;
+  /** How many times the item was taken off before they asked about it again. */
+  again?: number;
 }
 
 const TITLES: Record<string, string | undefined> = {
@@ -48,17 +50,37 @@ export default function PepsiGuamSite() {
   const [ask, setAsk] = useState<AskRequest | null>(null);
   // The sheet's step in the history is made with the tap, so Back closes the sheet even while it is still opening.
   // AskSheet takes over an entry marked this way instead of adding its own.
-  const open = (request: AskRequest) => {
+  const sheet = useRef<HTMLDivElement>(null);
+  const opened = useRef<{ key: string; again: number } | null>(null);
+  const seen = useRef({ text: "", off: false });
+  // An item they took off comes back when they tap its Ask again. What they wrote stays as they left it.
+  const takenOff = useRef(new Map<string, { again: number; text?: string }>());
+  const look = () => {
+    const box = sheet.current?.querySelector<HTMLTextAreaElement>('textarea[name="question"]');
+    if (box) seen.current = { text: box.value, off: [...sheet.current!.querySelectorAll(".kit-suggest")].some((b) => b.textContent?.startsWith("Put back")) };
+  };
+  const shut = () => {
+    look();
+    if (opened.current && seen.current.off) takenOff.current.set(opened.current.key, { again: opened.current.again + 1, text: seen.current.text });
+    opened.current = null;
+    setAsk(null);
+  };
+  const open = (asked: AskRequest) => {
+    const key = JSON.stringify(asked);
+    const left = takenOff.current.get(key);
+    const request = left?.text === undefined ? { ...asked, again: left?.again } : { ...asked, question: left.text, suggest: asked.typed ? asked.suggest : asked.question, typed: true, again: left.again };
+    opened.current = { key, again: left?.again ?? 0 };
+    seen.current = { text: request.question, off: false };
     if (!window.history.state?.kitSheet) window.history.pushState({ ...window.history.state, kitSheet: `ask-${Date.now()}` }, "");
     setAsk(request);
   };
   useEffect(() => {
     const onPop = () => {
-      if (!window.history.state?.kitSheet) setAsk(null);
+      if (!window.history.state?.kitSheet) shut();
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  });
   const onAsk = (p: Product) => open(requestFor(p));
 
   return (
@@ -70,7 +92,24 @@ export default function PepsiGuamSite() {
         <Route path="harmon" element={<HarmonPage onAskAbout={open} />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {ask && <AskSheet title={ask.title} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" onClose={() => setAsk(null)} />}
+      {ask && (
+        <div
+          ref={sheet}
+          style={{ display: "contents" }}
+          onSubmitCapture={look}
+          onClickCapture={(e) => {
+            // Done ends this question, so the next one starts clean.
+            if (opened.current && (e.target as Element).closest("button")?.textContent === "Done") {
+              // The sheet remembers the first title too, so once a second one has been used the next is a new one again.
+              if (opened.current.again > 0) takenOff.current.set(opened.current.key, { again: opened.current.again + 1 });
+              opened.current = null;
+            }
+          }}
+        >
+          {/* The sheet keeps a removed item off for the same title. A space after it is a new one, and nobody sees it. */}
+          <AskSheet title={ask.title + " ".repeat(ask.again ?? 0)} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" onClose={shut} />
+        </div>
+      )}
     </SiteFrame>
   );
 }

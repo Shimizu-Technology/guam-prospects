@@ -18,22 +18,28 @@ export interface Liquid {
   fizz: number;
 }
 
-const BASE_Y = 650;
-const HEEL_Y = 592;
+/** Where every glass stands. */
+const FLOOR = 650;
+/** From the bottom of the drink to the bottom of the glass. */
+const THICK = 58;
 const WALL = 11;
 const CX = 200;
 
-/** Rim height, drink level, and half the width at the rim and the foot. All of them stand on the same shelf. */
+/** Rim height, drink level, the bottom of the glass, and half the width at the rim and the foot. All of them stand on the same shelf. */
 const SHAPES = {
-  fountain: { RIM_Y: 86, LEVEL: 158, RIM_X: 180, BASE_X: 134 },
+  fountain: { RIM_Y: 86, LEVEL: 158, BASE_Y: FLOOR, RIM_X: 180, BASE_X: 134 },
   /** Tall and slim, for iced tea, with a slice of lemon on the rim. */
-  tea: { RIM_Y: 112, LEVEL: 184, RIM_X: 132, BASE_X: 108 },
+  tea: { RIM_Y: 112, LEVEL: 184, BASE_Y: FLOOR, RIM_X: 132, BASE_X: 108 },
   /** Straight and plain, for water. */
-  water: { RIM_Y: 196, LEVEL: 262, RIM_X: 138, BASE_X: 122 },
+  water: { RIM_Y: 196, LEVEL: 262, BASE_Y: FLOOR, RIM_X: 138, BASE_X: 122 },
   /** Low and wide, for punch over ice. */
-  low: { RIM_Y: 296, LEVEL: 356, RIM_X: 188, BASE_X: 160 },
+  low: { RIM_Y: 296, LEVEL: 356, BASE_Y: FLOOR, RIM_X: 188, BASE_X: 160 },
   /** A jug with a handle, wider at the foot, for water by the table. */
-  jug: { RIM_Y: 116, LEVEL: 226, RIM_X: 104, BASE_X: 146 },
+  jug: { RIM_Y: 116, LEVEL: 226, BASE_Y: FLOOR, RIM_X: 104, BASE_X: 146 },
+  /** Tall and straight-sided, for the other punch. */
+  tall: { RIM_Y: 92, LEVEL: 166, BASE_Y: FLOOR, RIM_X: 128, BASE_X: 118 },
+  /** On a stem, as water is set at a table. */
+  stem: { RIM_Y: 150, LEVEL: 214, BASE_Y: 470, RIM_X: 148, BASE_X: 96 },
 } as const;
 export type GlassShape = keyof typeof SHAPES;
 
@@ -135,7 +141,8 @@ export function Glass({
   const id = useId().replace(/[^a-z0-9]/gi, "");
   const url = (name: string) => `url(#${id}${name})`;
 
-  const { RIM_Y, LEVEL, RIM_X, BASE_X } = SHAPES[shape];
+  const { RIM_Y, LEVEL, BASE_Y, RIM_X, BASE_X } = SHAPES[shape];
+  const HEEL_Y = BASE_Y - THICK;
   /** Half width of the outside of the glass at a height. */
   const half = (y: number) => lerp(RIM_X, BASE_X, (y - RIM_Y) / (BASE_Y - RIM_Y));
   const slim = (RIM_X + BASE_X) / (SHAPES.fountain.RIM_X + SHAPES.fountain.BASE_X);
@@ -146,7 +153,8 @@ export function Glass({
   const sunk = ICE_SUNK.map(settle).filter(inGlass);
 
   const { bubbles, beads, foam } = useMemo(() => {
-    const { RIM_Y, LEVEL, RIM_X, BASE_X } = SHAPES[shape];
+    const { RIM_Y, LEVEL, BASE_Y, RIM_X, BASE_X } = SHAPES[shape];
+    const HEEL_Y = BASE_Y - THICK;
     const half = (y: number) => lerp(RIM_X, BASE_X, (y - RIM_Y) / (BASE_Y - RIM_Y));
     const rand = seeded(seed);
     const bubbles = Array.from({ length: lite ? liquid.fizz / 5 : liquid.fizz }, () => {
@@ -261,9 +269,17 @@ export function Glass({
         </radialGradient>
       </defs>
 
-      <ellipse cx={CX} cy={BASE_Y + 14} rx={BASE_X + 60} ry="25" fill={url("cast")} />
-      <ellipse cx={CX} cy={BASE_Y + 7} rx={BASE_X + 8} ry="17" fill={url("shadow")} />
+      <ellipse cx={CX} cy={FLOOR + 14} rx={BASE_X + 60} ry="25" fill={url("cast")} />
+      <ellipse cx={CX} cy={FLOOR + 7} rx={BASE_X + 8} ry="17" fill={url("shadow")} />
 
+      {shape === "stem" && (
+        <g>
+          <ellipse cx={CX} cy={FLOOR - 4} rx={BASE_X + 2} ry="19" fill={url("heel")} stroke={edgeInk} strokeOpacity="0.6" strokeWidth="2.5" />
+          <path d={`M${CX - 30} ${BASE_Y + 4}C${CX - 13} ${BASE_Y + 34} ${CX - 11} ${FLOOR - 70} ${CX - 13} ${FLOOR - 44}Q${CX - 16} ${FLOOR - 18} ${CX - 52} ${FLOOR - 9}Q${CX} ${FLOOR + 3} ${CX + 52} ${FLOOR - 9}Q${CX + 16} ${FLOOR - 18} ${CX + 13} ${FLOOR - 44}C${CX + 11} ${FLOOR - 70} ${CX + 13} ${BASE_Y + 34} ${CX + 30} ${BASE_Y + 4}Z`} fill={dark ? "#7f9cc4" : "#c3d1e0"} stroke={edgeInk} strokeOpacity="0.6" strokeWidth="2.5" />
+          <path d={`M${CX - 5} ${BASE_Y + 26}V${FLOOR - 34}`} stroke="#fff" strokeOpacity="0.9" strokeWidth="6" strokeLinecap="round" />
+          <path d={`M${CX - BASE_X + 8} ${FLOOR}Q${CX} ${FLOOR + 20} ${CX + BASE_X - 8} ${FLOOR}`} fill="none" stroke="#fff" strokeOpacity="0.9" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      )}
       {shape === "jug" && (
         <g fill="none" strokeLinecap="round">
           <path d="M302 200C392 176 398 268 376 344C360 400 344 424 330 440" stroke={edgeInk} strokeOpacity={dark ? 0.8 : 0.5} strokeWidth="27" />
@@ -373,8 +389,8 @@ export function Glass({
           {b.r > 2 && <circle cx={r1(b.x - b.r * 0.3)} cy={r1(b.y - b.long * 0.42)} r={r1(b.r * 0.26)} fill="#fff" />}
         </g>
       ))}
-      <path d={`M${CX - 128 * slim} ${RIM_Y + 40}Q${CX - 124 * slim} ${RIM_Y + 30} ${CX - 114 * slim} ${RIM_Y + 32}L${CX - 98 * slim} ${RIM_Y + 36}L${CX - 78 * slim} 560Q${CX - 90 * slim} 568 ${CX - 96 * slim} 556Z`} fill={url("window")} />
-      <path d={`M${CX + 122 * slim} ${RIM_Y + 60}L${CX + 130 * slim} ${RIM_Y + 60}L${CX + 100 * slim} 520L${CX + 95 * slim} 520Z`} fill={url("window")} opacity="0.75" />
+      <path d={`M${CX - 128 * slim} ${RIM_Y + 40}Q${CX - 124 * slim} ${RIM_Y + 30} ${CX - 114 * slim} ${RIM_Y + 32}L${CX - 98 * slim} ${RIM_Y + 36}L${CX - 78 * slim} ${HEEL_Y - 32}Q${CX - 90 * slim} ${HEEL_Y - 24} ${CX - 96 * slim} ${HEEL_Y - 36}Z`} fill={url("window")} />
+      <path d={`M${CX + 122 * slim} ${RIM_Y + 60}L${CX + 130 * slim} ${RIM_Y + 60}L${CX + 100 * slim} ${HEEL_Y - 72}L${CX + 95 * slim} ${HEEL_Y - 72}Z`} fill={url("window")} opacity="0.75" />
       <path d={outer} fill="none" stroke={edgeInk} strokeOpacity={dark ? 0.75 : 0.6} strokeWidth="2.5" />
 
       {/* Front lip */}

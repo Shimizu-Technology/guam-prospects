@@ -1223,9 +1223,8 @@ button.pg-tank::after {
 .pg-tag {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: auto 1fr;
-  gap: 4px 6px;
+  grid-template-rows: auto 1fr auto;
+  gap: 4px;
   height: 100%;
   padding: 9px 8px 8px 10px;
   border-top: 5px solid var(--c);
@@ -1235,7 +1234,6 @@ button.pg-tank::after {
 }
 .pg-tag strong {
   text-wrap: balance;
-  grid-column: 1 / -1;
   font: 800 1.375rem/0.95 var(--d-font-display);
   text-transform: uppercase;
 }
@@ -1253,14 +1251,7 @@ button.pg-tank::after {
 .pg-tag .pg-btn {
   align-self: end;
   min-height: 44px;
-  padding: 0 11px;
-}
-/* Too narrow for the pack and the button side by side */
-@media (max-width: 374px), (min-width: 1024px) and (max-width: 1199px) {
-  .pg-tag .pg-btn {
-    grid-column: 1 / -1;
-    margin-top: 4px;
-  }
+  margin-top: 4px;
 }
 /* The whole tag is the button */
 .pg-tag .pg-btn::after {
@@ -1713,25 +1704,17 @@ button.pg-tank::after {
 .pg-lines ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 9px;
+  gap: 10px 8px;
 }
 .pg-lines li {
-  flex: 1 1 29%;
-}
-.pg-lines [data-drink="pepsi"] {
-  flex-basis: 20%;
-}
-.pg-lines [data-drink="dr-pepper"] {
-  flex-basis: 25%;
-}
-.pg-lines [data-drink="mug"] {
-  flex-basis: 15.8%;
+  flex: 1 1 auto;
 }
 .pg-lines .pg-plate {
   --plate-font: clamp(1rem, 4.9vw, 1.35rem);
   height: 46px;
+  min-width: 44px;
   margin: 0;
-  padding: 0;
+  padding: 0 8px;
 }
 .pg-lines .pg-plate .pg-name:is([data-lines="2"], [data-long]) {
   font-size: clamp(0.875rem, 4.3vw, 1.125rem);
@@ -1740,6 +1723,12 @@ button.pg-tank::after {
   box-shadow:
     0 0 0 2px #fff,
     0 0 0 5px var(--ink);
+}
+/* Still four and three where more would fit */
+@media (min-width: 480px) and (max-width: 699px) {
+  .pg-lines li {
+    flex-basis: 22%;
+  }
 }
 @media (min-width: 700px) {
   .pg-lines .pg-lines-in li {
@@ -1774,6 +1763,13 @@ button.pg-tank::after {
   }
   .pg-cut-title {
     padding-block: 11px 8px;
+  }
+  .pg-lines ul {
+    column-gap: 6px;
+  }
+  .pg-lines .pg-plate {
+    --plate-font: 0.9375rem;
+    border-width: 2px;
   }
 }
 /* The shortest phones get the glass on the first screen here too */
@@ -1930,6 +1926,33 @@ button.pg-tank::after {
 }
 .pg-search {
   position: relative;
+}
+/* On a phone the box alone stays at the top, and the filters scroll away with the page */
+@media (max-width: 899px) {
+  .pg-finder,
+  .pg-finder > .pg-wrap {
+    display: contents;
+  }
+  .pg-search {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    padding: 6px 20px;
+    background:
+      repeating-linear-gradient(90deg, rgb(70 92 120 / 0.07) 0 1px, transparent 1px 4px),
+      linear-gradient(#fff, #e6edf5 12%, #d3dde9);
+    box-shadow: 0 1px 0 #93a4b9;
+  }
+  .pg-finder .pg-search button {
+    right: 24px;
+    top: 7px;
+  }
+  .pg-filterbar {
+    padding: 5px 20px 7px;
+    background:
+      repeating-linear-gradient(90deg, rgb(70 92 120 / 0.07) 0 1px, transparent 1px 4px),
+      linear-gradient(#d3dde9, #cbd6e3 80%, #93a4b9);
+  }
 }
 /* One line tall until an order of several lines is pasted in, then up to four */
 .pg-search textarea {
@@ -2145,11 +2168,9 @@ button.pg-tank::after {
   flex-basis: 100%;
   font-size: 0.9375rem;
 }
-/* The date stands beside the size, and quieter than it */
+/* The date has the line under the pack, and is quieter than it */
 .pg-pack .pg-when {
-  flex-basis: auto;
-  font-size: 0.8125rem;
-  white-space: nowrap;
+  font-size: 0.875rem;
   color: color-mix(in srgb, currentColor 78%, transparent);
 }
 .pg-whole {
@@ -2275,6 +2296,13 @@ button.pg-tank::after {
 }
 
 @media (min-width: 700px) and (max-width: 899px) {
+  .pg-search,
+  .pg-filterbar {
+    padding-inline: 40px;
+  }
+  .pg-finder .pg-search button {
+    right: 44px;
+  }
   .pg-filters {
     margin-inline: 0;
     padding-inline: 0;
@@ -2292,9 +2320,6 @@ button.pg-tank::after {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-  .pg-pack .pg-when {
-    font-size: 0.78125rem;
   }
   .pg-pack p {
     column-gap: 6px;
@@ -2318,22 +2343,6 @@ button.pg-tank::after {
   .pg-rows strong {
     font-size: 1.4375rem;
     line-height: 1.02;
-  }
-}
-/* The date goes on the size's own line, and the count under both. A narrower phone has room for the count there instead */
-@media (min-width: 380px) and (max-width: 599px) {
-  .pg-pack .pg-when {
-    order: 1;
-  }
-  .pg-pack .pg-count {
-    order: 2;
-    flex-basis: 100%;
-  }
-  .pg-count::first-letter {
-    text-transform: uppercase;
-  }
-  .pg-pack p > small:not(.pg-when) {
-    order: 3;
   }
 }
 @media (max-width: 379px) {
@@ -2502,13 +2511,9 @@ button.pg-tank::after {
   }
 }
 
-/* Said beside every picture of the back room */
+/* Said once, under the wall */
 .pg-drawn {
   font-size: 0.9375rem;
-}
-.pg-counter-say .pg-drawn {
-  display: block;
-  margin-top: 4px;
 }
 
 .pg-lost {
@@ -2568,6 +2573,16 @@ button.pg-tank::after {
   align-items: center;
   justify-content: space-between;
   gap: 10px 40px;
+}
+/* Two lines on a wide screen: us and the phone, then the note and the credit */
+@media (min-width: 700px) {
+  .pg-footer-in {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .pg-footer-in > :nth-child(even) {
+    justify-self: end;
+  }
 }
 .pg-footer a {
   display: inline-flex;

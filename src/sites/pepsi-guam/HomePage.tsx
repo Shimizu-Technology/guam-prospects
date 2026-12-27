@@ -87,7 +87,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
           </ul>
         </div>
         <Link className="pg-btn pg-btn-line" to="/pepsi-guam/range">
-          Find a drink
+          See all drinks
         </Link>
       </div>
     </section>

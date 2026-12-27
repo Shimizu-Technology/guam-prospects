@@ -10,6 +10,8 @@ export const LIQUIDS = {
   lemonLime: { deep: "#a3bfc2", glow: "#f6fffb", top: "#dcebe8", foam: "#ffffff", foamShade: "#8fa9ba", head: 10, body: 0.46, fizz: 210 },
   lemonade: { deep: "#efd65a", glow: "#fff3a0", top: "#f8e784", foam: "#fffbe0", foamShade: "#e3cf74", head: 0, body: 0.86, fizz: 0 },
   punch: { deep: "#a30a14", glow: "#f2402f", top: "#d0202a", foam: "#ffd0c8", foamShade: "#e06a62", head: 0, body: 0.92, fizz: 0 },
+  /** Lighter and pinker than the other punch, so the two are told apart. */
+  fruitPunch: { deep: "#d42a4e", glow: "#ff9480", top: "#ea5468", foam: "#ffdcd6", foamShade: "#ee8f8c", head: 0, body: 0.86, fizz: 0 },
   orange: { deep: "#e0660a", glow: "#ffb04a", top: "#f28a24", foam: "#ffe6c8", foamShade: "#e6a566", head: 12, body: 0.88, fizz: 110 },
   tea: { deep: "#8a3a08", glow: "#f0982c", top: "#c56a16", foam: "#ffe7bd", foamShade: "#d79a48", head: 0, body: 0.9, fizz: 0 },
   water: { deep: "#a9c8e8", glow: "#ffffff", top: "#e3f1ff", foam: "#ffffff", foamShade: "#bcd6f0", head: 0, body: 0.26, fizz: 0 },

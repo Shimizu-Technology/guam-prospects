@@ -21,14 +21,14 @@ export interface Words {
   beside?: string[];
 }
 
-const PEPSI = "pepsi, pepsi cola, peps, pesi, pepsy";
-const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep, dr pepr, dr peppr, dr pepp, dr ppper, dp, dr ppr";
+const PEPSI = "pepsi, pepsi cola, peps, pesi, pepsy, bepsi, pepci, bebsi, pepsie";
+const DR = "dr pepper, doctor pepper, drpepper, dr p, d pepper, dr pep, dr pepr, dr peppr, dr pepp, dr ppper, dp, dr ppr, drp, dr peppa, doctor peppa, dokter pepper, dokter peppa, doktor pepper, docta pepper, doc pepper";
 const DEW = "mountain dew, mtn dew, mt dew, mnt dew, mntn dew, dew, mtn due, mt due, mountain due, mountain doo";
 const GATORADE = "gatorade, gator, gateraid, gatoraid, gatoraide, gaterade";
 const CHAMORRO = "chamorro, chamoru, chammoro, chamoro";
 const SODA = "soda, soft drink, pop, soda pop, carbonated drink, carbonated soda, carbonated beverage";
 const COLA = `cola, kola, ${SODA}`;
-const ROOT = `root beer, rootbeer, root ber, rut beer, root bear, ${SODA}`;
+const ROOT = `root beer, rootbeer, root ber, rut beer, rute beer, root bear, ${SODA}`;
 const TEA = "tea, iced tea, sweet tea, black tea";
 const LOCAL = "local, local drink, made in guam, made on guam, guam made, locally made, packaged on guam, packaged in guam, locally packaged";
 const BOTTLED = "bottled on guam, bottled in guam, locally bottled";
@@ -88,7 +88,7 @@ export const WORDS: Record<string, Words> = {
   "sealed-water": { kinds: `water, drinking water, bottled water, purified water, local water, ${MARCH}, ${JANUARY}`, near: WATERS },
   "hanom-water": { names: "hanom, hanum", kinds: "water, drinking water" },
   "drinking-water": { kinds: "water, drinking water", near: WATERS },
-  ice: { kinds: `ice, ice cube, cube ice, cube, bag ice, bagged ice, ice bag, ${JANUARY}` },
+  ice: { kinds: `ice, iice, icce, ice cube, cube ice, cube, bag ice, bagged ice, ice bag, ${JANUARY}` },
   "sealed-tea": { must: `${MARCH}, local tea, bottled tea`, kinds: `tea, iced tea, ${MARCH}` },
   "sealed-soda": { must: `${MARCH}, local soda, local soft drink`, kinds: `${SODA}, ${MARCH}` },
   "pepsi-bib": { names: PEPSI, kinds: `${COLA}, ${BOXED}`, near: COKE, loose: POST },
@@ -97,10 +97,10 @@ export const WORDS: Record<string, Words> = {
   "dew-bib": { names: DEW, kinds: `${SODA}, ${BOXED}`, near: `mello yello, mellow yellow, mello yellow`, loose: POST },
   "sugar-free-cola-base": { kinds: `sugar free, ${COLA}, fountain, fountain drink`, near: "diet pepsi, diet cola, pepsi zero, pepsi max, diet coke, coke zero, cola zero, diet rc" },
   "lemon-lime-base": { kinds: "lemon lime, fountain, fountain drink", near: CITRUS },
-  "lemonade-base": { kinds: "lemonade, fountain, fountain drink", near: "minute maid, minute made, country time, pink lemonade, simply lemonade" },
+  "lemonade-base": { kinds: "lemonade, lemon ade, fountain, fountain drink", near: "minute maid, minute made, country time, pink lemonade, simply lemonade" },
   "orange-lemon-lime-base": { changes: "orange", kinds: "sugar free, fountain, fountain drink", near: "sprite zero, diet sprite, diet 7up, diet orange, fanta zero, diet crush" },
   "7up-loose": { names: "7up", kinds: `lemon lime, ${SODA}`, near: CITRUS, loose: "7up fountain, 7up for fountain, fountain 7up, 7up syrup, syrup 7up, 7up bib, bib 7up, 7up postmix" },
-  co2: { names: "co2, carbon dioxide, carbondioxide", kinds: "fountain, fountain system, soda fountain", loose: "co2 gas, gas, tank, cylinder, canister, carbonation, carb gas" },
+  co2: { names: "co2, cco2, coo2, co22, carbon dioxide, carbondioxide", kinds: "fountain, fountain system, soda fountain", loose: "co2 gas, gas, tank, cylinder, canister, carbonation, carb gas" },
 
   "diet-pepsi-3gal": DIET_PEPSI,
   "diet-pepsi-5gal": DIET_PEPSI,

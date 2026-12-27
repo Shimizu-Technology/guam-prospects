@@ -44,7 +44,7 @@ function Name({ label, middle, wide, turn = 0 }: { label: Label; middle: number;
 
 function Drops({ id, water }: { id: string; water: Wet }) {
   return (
-    <g>
+    <g clipPath={`url(#${id}skin)`}>
       <path d={water.runs} stroke="#fff" strokeOpacity="0.34" strokeWidth="3" strokeLinecap="round" fill="none" />
       <path d={water.body} fill={`url(#${id}bead)`} />
       <path d={water.shade} stroke="#050b18" strokeOpacity="0.55" strokeWidth="0.9" fill="none" />
@@ -70,6 +70,13 @@ function RoundDefs({ id }: { id: string }) {
         <stop offset="0.93" stopColor="#000" stopOpacity="0.26" />
         <stop offset="0.965" stopColor="#fff" stopOpacity="0.34" />
         <stop offset="1" stopColor="#000" stopOpacity="0.6" />
+      </linearGradient>
+      {/* The strip light, as it shows in the side of the poured glass: sharp at its edges, brightest near the top */}
+      <linearGradient id={`${id}window`} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.3" />
+        <stop offset="0.14" stopColor="#fff" stopOpacity="0.85" />
+        <stop offset="0.6" stopColor="#fff" stopOpacity="0.4" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0" />
       </linearGradient>
       <linearGradient id={`${id}bead`} x1="0" x2="0" y1="0" y2="1">
         <stop offset="0" stopColor="#fff" stopOpacity="0.36" />
@@ -189,7 +196,7 @@ function BottleArt({ id, liquid, label }: { id: string; liquid: Liquid; label: L
       {/* A film label is never quite flat */}
       <path d={`M${75 + band * 0.42} 262C${75 + band * 0.5} 292 ${75 + band * 0.34} 318 ${75 + band * 0.44} 362`} stroke="#fff" strokeOpacity="0.16" strokeWidth="3" fill="none" />
       <path d={`M${75 - band} 255Q75 269 ${75 + band} 255`} stroke="#fff" strokeOpacity="0.75" strokeWidth="1.8" fill="none" />
-      <path d={mold.light} fill="#fff" opacity="0.66" />
+      <path d={mold.light} fill={`url(#${id}window)`} />
       <path d={mold.far} fill={liquid.foam} opacity="0.42" />
       <path d={mold.body} fill={`url(#${id}mist)`} />
       <path d={mold.body} fill="none" stroke="#1a0c06" strokeOpacity="0.55" strokeWidth="2" />
@@ -315,6 +322,8 @@ function CanArt({ id, label, turn = 0 }: { id: string; label: Label; turn?: numb
       </g>
       <path d={SIDE} fill={`url(#${id}round)`} />
       <path d={SIDE} fill={`url(#${id}mist)`} />
+      <path d="M25 66Q26 58 32 59L42 61V196Q35 206 25 196Z" fill={`url(#${id}window)`} />
+      <path d="M125 62L130 61V188L125 190Z" fill={`url(#${id}window)`} opacity="0.7" />
       {/* Neck: in from the side to the rim, brightest across its shoulder */}
       <path d="M23 15C23 30 10 31 10 46Q75 60 140 46C140 31 127 30 127 15Q75 27 23 15Z" fill={`url(#${id}can)`} />
       {inked && (
@@ -329,7 +338,9 @@ function CanArt({ id, label, turn = 0 }: { id: string; label: Label; turn?: numb
       <path d="M10 224Q75 239 140 224" stroke="#fff" strokeOpacity="0.45" strokeWidth="1.6" fill="none" />
       {/* Lid: a rolled rim, the sunk panel inside it, and the tab */}
       <ellipse cx="75" cy="13" rx="53" ry="10" fill={`url(#${id}rim)`} stroke="#4f5e74" strokeWidth="1.4" />
-      <ellipse cx="75" cy="13.4" rx="46" ry="7.2" fill="#74849a" />
+      <path d="M22.5 14.5A53 10 0 0 0 127.5 14.5" fill="none" stroke="#fff" strokeWidth="2.6" />
+      <path d="M23 19.5A53 10 0 0 0 127 19.5" fill="none" stroke="#1d2c44" strokeOpacity="0.45" strokeWidth="2.4" />
+      <ellipse cx="75" cy="13.4" rx="46" ry="7.2" fill="#5c6c83" />
       <ellipse cx="75" cy="15" rx="43" ry="5.6" fill="#c3cedb" />
       <g transform={label.can === "silver" || label.can === "splash" ? "translate(150 0) scale(-1 1)" : undefined}>
         <ellipse cx="66" cy="15.6" rx="13" ry="2.6" fill="#8595aa" />
@@ -346,6 +357,10 @@ function Defs({ id, kind, label }: { id: string; kind: Kind; label: Label }) {
   return (
     <>
       <RoundDefs id={id} />
+      {/* The bottle narrows upward, so a drop's track stops at its edge */}
+      <clipPath id={`${id}skin`}>
+        <path d={kind === "bottle" ? SHAPED[label.mold ?? "curved"].body : SIDE} />
+      </clipPath>
       {kind === "bottle" ? <BottleDefs id={id} liquid={LIQUIDS[label.liquid]} cap={label.cap ?? [label.color, label.dark]} /> : <CanDefs id={id} metal={METAL} label={label} />}
     </>
   );
@@ -396,13 +411,10 @@ export function Bay({ kind, label: name, seed, across }: { kind: Kind; label: La
   const front = Array.from({ length: across }, (_, i) => 4 + i * STEP);
   const between = front.slice(1).map((x) => x - STEP / 2);
   // Every one in front is wet in its own way: the lower row, then the upper.
-  const drops = useMemo(() => Array.from({ length: across * 2 }, (_, i) => water(kind, label, seed * 31 + i * 7, kind === "bottle" ? 66 : 54)), [kind, label, seed, across]);
+  const drops = useMemo(() => Array.from({ length: across * 2 }, (_, i) => water(kind, label, seed * 31 + i * 7, kind === "bottle" ? 96 : 84)), [kind, label, seed, across]);
   const turned = kind === "can" && label.can !== undefined && label.can !== "silver";
   const back = (x: number, y: number) => (
-    <g key={`${x} ${y}`} transform={`translate(${x + 6} ${y}) scale(0.92)`}>
-      <use href={`#${id}one`} />
-      <Name label={label} middle={MIDDLE[kind]} wide={WIDE[kind]} />
-    </g>
+    <use key={`${x} ${y}`} href={`#${id}one`} transform={`translate(${x + 6} ${y}) scale(0.92)`} />
   );
   const one = (x: number, y: number, n: number): ReactNode => (
     <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
@@ -446,7 +458,7 @@ export function Bay({ kind, label: name, seed, across }: { kind: Kind; label: La
       {WIRES.slice(0, across * 4).map((x) => (
         <path key={x} d={`M${x} 470V542`} stroke="#9fb6d4" strokeOpacity="0.45" strokeWidth="2.5" />
       ))}
-      {/* The next row back, out of the light */}
+      {/* The next row back, out of the light. Only slivers of it show, so its names are left off: half a word reads as a mistake. */}
       {kind === "bottle" ? (
         between.map((x) => back(x, 32))
       ) : (

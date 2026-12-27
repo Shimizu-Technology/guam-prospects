@@ -73,8 +73,6 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
               const said = whenOrdered(item);
               const date = said.find((words) => words.startsWith("Ordered"));
               const ask = said.find((words) => words !== date);
-              // On one line with the size, even on a phone, so the month is short.
-              const when = date?.replace(/(?<= in [A-Z][a-z]{2})[a-z]+/, "");
               return (
                 <div key={item.id} className="pg-pack">
                   <p>
@@ -85,7 +83,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
                         {count}
                       </span>
                     )}
-                    {when && <small className="pg-when">{when}</small>}
+                    {date && <small className="pg-when">{date}</small>}
                     {found && item.seal && <small>{item.seal}</small>}
                     {ask && <small>{ask}.</small>}
                   </p>
@@ -101,14 +99,11 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
 }
 
 /** The page's introduction says these are past orders, so a heading only adds what is true of its own rows. */
-function GroupWords({ id, title, note, drawn = false }: { id: string; title: string; note?: string; drawn?: boolean }) {
+function GroupWords({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
     <div className="pg-group-words">
       <h2 id={id}>{title}</h2>
-      <div>
-        {note && <p>{note}</p>}
-        {drawn && <p className="pg-drawn">The boxes, cartons and tank are drawings.</p>}
-      </div>
+      {note && <p>{note}</p>}
     </div>
   );
 }
@@ -188,6 +183,7 @@ function useLookup() {
  * With `onWhole` we couldn't tell what they turned down, and the whole list is one tap away.
  */
 function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { found: Found; title?: string; onAskAbout: (r: AskRequest) => void; onShow?: () => void; onWhole?: () => void; onReading?: (reading: string) => void }) {
+  const said = title ? title : onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found);
   return (
     <div className="pg-none">
       {found.card === "address" ? (
@@ -196,7 +192,10 @@ function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { foun
           <p>{BUSINESS.city}</p>
         </>
       ) : (
-        <h2>{title ? title : onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found)}</h2>
+        <>
+          <h2>{said}</h2>
+          {said === DOUBT && <p>{SIMPLER}</p>}
+        </>
       )}
       <div data-call={found.card !== undefined || undefined}>
         {onReading &&
@@ -233,18 +232,24 @@ function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { foun
 
 const UNSURE = "We can’t tell from here. Ask us.";
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
+/** How to put it so we can read it. */
+const SIMPLER = "Try one drink at a time, or send it as you wrote it.";
+const COLORS = "We can’t tell the colors from here. Ask us.";
 const CHANGE = "Send us this change as you typed it.";
 const BROWSE = "Here’s our list. Ask us about any of it.";
 const noMatch = (found: Found) =>
-  found.question ? found.question : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
+  found.question ? found.question : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.why === "color" ? COLORS : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
 const NO_SEARCH = "The search didn’t load. Ask us.";
 /** An empty box, or a search that isn't here yet. */
 const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
 
+/** How much of the page the search covers. On a phone only the box stays up, and the bar round it has no size of its own. */
+const covers = (form: HTMLElement | null) => form?.closest<HTMLElement>(".pg-finder")?.offsetHeight || form?.offsetHeight || 0;
+
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   const { text, show, type, settle, choose } = useLookup();
   const list = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   useStripEdges(strip);
@@ -286,8 +291,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const ask: Ask = (item) => askAbout([...found.hits, ...found.beside].find((h) => h.item === item)?.ask ?? requestFor(item, query));
   // Coming from far down the list, start the new one at its top, clear of the search bar.
   const toTop = () => {
-    if (!list.current || !bar.current) return;
-    const covered = bar.current.offsetHeight - list.current.getBoundingClientRect().top;
+    if (!list.current) return;
+    const covered = covers(form.current) - list.current.getBoundingClientRect().top;
     if (covered > 0) window.scrollBy({ top: -covered, behavior: "instant" });
   };
   const pick = (g: Group | null) => {
@@ -304,8 +309,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
 
   // On a phone the keyboard takes half the screen, so the box goes to the top and leaves the rest to the results.
   const raise = () => {
-    if (window.innerWidth >= 900 || !list.current || !bar.current) return;
-    const top = window.scrollY + list.current.getBoundingClientRect().top - bar.current.offsetHeight;
+    if (window.innerWidth >= 900 || !list.current) return;
+    const top = window.scrollY + list.current.getBoundingClientRect().top - covers(form.current);
     if (window.scrollY < top) window.scrollTo({ top, behavior: "instant" });
   };
   // Some browsers pull the page back down with each letter typed, as if the box had never moved up.
@@ -316,12 +321,12 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   }, [text]);
   // A pasted order makes the bar taller once it's drawn, so what it now covers comes back out from under it.
   useEffect(() => {
-    const el = bar.current;
+    const el = form.current;
     if (!el) return;
-    let height = el.offsetHeight;
+    let height = covers(form.current);
     const watch = new ResizeObserver(() => {
-      const grew = el.offsetHeight - height;
-      height = el.offsetHeight;
+      const grew = covers(form.current) - height;
+      height = covers(form.current);
       if (!grew || !list.current) return;
       const covered = height - list.current.getBoundingClientRect().top;
       // Far down the list, the rows stay where they are.
@@ -342,11 +347,13 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const count = `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
   // Said of what is on screen, so it holds under every filter.
   const without = found.showing && hits.length === found.hits.length ? `Showing ${found.showing}.` : found.without ? `We left out ${found.without}.` : "";
-  const heading = found.rest ? without : near ? `${found.differs ? `${found.differs} ` : ""}These come closest${under}.` : count;
+  // They asked for cases of a drink that comes both ways, and said neither.
+  const either = !found.differs && !found.several && found.lost.length === 0 && beside.length === 0 && hits.length === 2 && hits[0]!.item.name === hits[1]!.item.name && ["can", "bottle"].every((form) => hits.some((h) => h.item.pack?.form === form));
+  const heading = either ? "Cans or bottles?" : found.rest ? without : near ? `${found.differs ? `${found.differs} ` : ""}These come closest${under}.` : count;
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
   // Under a filter with nothing in it, the question still has somewhere to go.
   const asking = found.ask ?? (hits.length === 0 ? inTheirWords(query, "Do you have this now, and what would it cost us?") : undefined);
-  const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt ? DOUBT : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
+  const status = !query || waiting ? (failed && query ? NO_SEARCH : "") : doubt || (found.why === "no" && found.hits.length === 0) ? `${DOUBT} ${SIMPLER}` : found.hits.length > 0 ? `${heading} ${asTyped}`.trim() : found.card === "address" ? `${BUSINESS.street}, ${BUSINESS.city}` : found.card ? "Call us, or ask." : noMatch(found);
 
   return (
     <div className="pg-drinks">
@@ -367,9 +374,10 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         </div>
       </section>
 
-      <div ref={bar} className="pg-finder">
+      <div className="pg-finder">
         <div className="pg-wrap">
           <form
+            ref={form}
             className="pg-search"
             role="search"
             onSubmit={(e) => {
@@ -410,20 +418,22 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               </button>
             )}
           </form>
-          <div ref={strip} className="pg-filters" role="group" aria-label="Show">
-            <button type="button" aria-pressed={!show} onClick={() => pick(null)}>
-              All<span className="sr-only"> on this list</span>
-            </button>
-            {FILTERS.map((g) => (
-              <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
-                {/* On a phone the short name leaves room for all five. A screen reader still hears it whole. */}
-                {g.label.split(/(?= &)/).map((words, i) => (
-                  <span key={words} className={i > 0 ? "pg-rest" : undefined}>
-                    {words}
-                  </span>
-                ))}
+          <div className="pg-filterbar">
+            <div ref={strip} className="pg-filters" role="group" aria-label="Show">
+              <button type="button" aria-pressed={!show} onClick={() => pick(null)}>
+                All<span className="sr-only"> on this list</span>
               </button>
-            ))}
+              {FILTERS.map((g) => (
+                <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
+                  {/* On a phone the short name leaves room for all five. A screen reader still hears it whole. */}
+                  {g.label.split(/(?= &)/).map((words, i) => (
+                    <span key={words} className={i > 0 ? "pg-rest" : undefined}>
+                      {words}
+                    </span>
+                  ))}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -515,7 +525,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               <section key={g.id} className="pg-group" data-behind={behind || undefined} data-group={g.id} aria-labelledby={`pg-g-${g.id}`}>
                 {behind && <Blocks />}
                 <div className="pg-wrap">
-                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} drawn={behind} />
+                  <GroupWords id={`pg-g-${g.id}`} title={g.title} note={g.note} />
                   <Rows items={items} onAsk={ask} dark={behind} />
                 </div>
               </section>

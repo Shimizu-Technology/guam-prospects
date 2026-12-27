@@ -56,6 +56,7 @@ export function SiteFrame({ title, children }: { title?: string; children: React
               {BUSINESS.street}, {BUSINESS.city}
             </p>
             <a href={BUSINESS.phoneHref}>{BUSINESS.phone}</a>
+            <p>Drinks, boxes and the tank are drawings.</p>
             <ShimizuCredit slug="pepsi-guam" className="pg-credit" />
           </div>
         </footer>
