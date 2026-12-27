@@ -397,6 +397,49 @@ for (const [one, two] of pairsOf(PLAIN)) {
   for (const query of [`${a}? Pass. How about ${b}?`, `${a}, no thanks. ${b} please`, `${a}? nah. ${b}`, `${a}? nope, ${b}`, `${a}, skip it. just ${b}`, `${a}? not that one. ${b} please`, `${a}? hard no. ${b} yes`, `${a} is a no-go, ${b} instead`]) wants("passed on", query, two, one);
   for (const query of [`instead of ${a} can I get ${b}`, `scratch the ${a}, make it ${b}`, `I'm not looking for ${a}, I need ${b}`, `swap the ${a} for ${b}`, `replace ${a} with ${b}`, `86 the ${a}, ${b} 2 cs`, `scrap the ${a}, add ${b}`, `never again with ${a}, ${b} instead`]) wants("swaps", query, two, one);
 }
+/* The no comes after the name: "brisket is the one I don't want. Ribeye please". It belongs to its own item, never to the next one. */
+const sameMeat = (x, y) => bothRibeye(x, y) || bothRibeye(y, x);
+const none = (query, ids) => {
+  leftOut.push(query);
+  const a = ask("no after the name", query);
+  if (listed(a).some((id) => ids.includes(id))) fail("no after the name", query, `${ids.join(" and ")} left out`, shows(a));
+  return a;
+};
+for (const [one, two] of pairsOf(PLAIN)) {
+  const [a, b] = [one, two].map(called);
+  for (const query of [`${a} is the one I don't want. ${b} please`, `${a} I don't need. ${b} please`, `${a} isn't what I want. ${b} please`, `${a} is not the one I want, ${b} please`, `${a} didn't sell, ${b} please`, `${a} is off the list. ${b} please`, `${a} we can skip, ${b} please`, `${a}, we don't want it. ${b} please`, `${a} (skip), ${b}`, `${b}, ${a} (skip)`])
+    wants("no after the name", query, two, one);
+  // Any third thing, a different one for each pair.
+  const rest = PLAIN.filter((i) => i !== one && i !== two && !sameMeat(i, two) && !sameMeat(i, one));
+  const three = rest[(PLAIN.indexOf(one) * 5 + PLAIN.indexOf(two)) % rest.length];
+  const c = called(three);
+  for (const query of [`${a} and ${c} are a no go, send 2 cs ${b}`, `${a} & ${c} didn't sell, ${b} please`, `${a} and ${c} are off the list, ${b} please`]) {
+    wants("no after the name", query, two, one);
+    none(query, [three.id]);
+  }
+  none(`${a} and ${c} are off the list. What else do you have?`, [one.id, three.id]);
+  for (const query of [`${a}, ${b} and ${c} are out`, `${a}, ${b} and ${c} are a no go`]) none(query, [one.id, two.id, three.id]);
+  for (const query of [`${a} (skip), ${b}, ${c}`, `${b}, ${a} (skip), ${c}`, `${b} or ${c} but not ${a}`]) {
+    if (!sameMeat(one, two)) wants("no after the name", query, two, one);
+    const got = wants("no after the name", query, three, one);
+    // A tomahawk is a ribeye too, so it's named and not listed.
+    if (bothRibeye(one, two) && !got.also.join(" ").includes(b)) fail("no after the name", query, `${two.id} named`, shows(got));
+  }
+  none(`${b} + ${c} - ${a}`, [one.id]);
+  if (sameMeat(one, two)) continue;
+  for (const query of [`${a} and ${b} are sold out here, send 2 cs`, `2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`]) {
+    const got = ask("ordinary orders", query);
+    if (got.asksFirst || got.also.length > 0 || ![one, two].every((i) => listed(got).includes(i.id))) fail("ordinary orders", query, `${one.id} and ${two.id}, and nothing under "Also"`, shows(got));
+  }
+}
+for (const item of ITEMS) {
+  const name = called(item);
+  const plain = shows(ask("ordinary orders", `do you have ${name}`));
+  for (const said of ["u got", "do yall have", "do ya'll have", "can u send", "do u have"]) if (shows(ask("ordinary orders", `${said} ${name}`)) !== plain) fail("ordinary orders", `${said} ${name}`, plain, shows(answer(`${said} ${name}`)));
+  const query = `We don't have a wholesale account yet, need 5 cs ${name}`;
+  const got = ask("ordinary orders", query);
+  if (got.asksFirst || !listed(got).includes(item.id)) fail("ordinary orders", query, `${item.id} listed`, shows(got));
+}
 for (const [one, two] of pairsOf(CUTS)) {
   const [a, b] = [one, two].map(called);
   for (const query of [`${a}, if not ${b}`, `${a} if you have it, if not ${b}`, `${a} or if not ${b}`, `${a}, otherwise ${b}`, `${a}, if you're out, ${b}`, `${a} or else ${b}`, `${a}, failing that ${b}`]) {

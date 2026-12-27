@@ -45,13 +45,13 @@ export const askFor = (typed: Pick<Typed, "raw" | "island">): Ask => ({ title: "
 /** The general Ask. Pressed on the cuts page it starts from what's in the search box. A search stays with the page it was typed on, so everywhere else it starts empty. */
 export function askSearch(onCuts: boolean): Ask {
   const raw = onCuts ? (kept(SEARCH) ?? "").trim() : "";
-  return raw ? askFor({ raw, island: ready()?.read(raw).island ?? null }) : { title: "Ask sales", about: null, text: "" };
+  return raw ? askFor({ raw, island: ready()?.read(raw)?.island ?? null }) : { title: "Ask sales", about: null, text: "" };
 }
 
 /** "5 cases brisket for Friday" isn't a question about tomahawk. Before the search has loaded, only the names themselves can say so. */
 export function suits(text: string, item: Item): boolean {
-  const search = ready();
-  if (search) return search.suits(text, item.id);
+  const suited = ready()?.suits(text, item.id);
+  if (typeof suited === "boolean") return suited;
   const has = (i: Item) => text.toLowerCase().includes((i.kind === "brand" ? i.short : i.name).toLowerCase());
   return has(item) || !ITEMS.some(has);
 }
@@ -78,6 +78,8 @@ export interface Draft {
   near?: boolean;
   /** They took the item off. It can be put back, and the message leaves it out. */
   off?: boolean;
+  /** They were asked whether they still want it, and they do. */
+  keep?: boolean;
   /** What it opened with, so we know which questions are theirs. */
   start: string;
   text: string;
@@ -141,7 +143,9 @@ export function write(draft: Draft, text: string): Draft {
   let at = ours ? follow(draft.text, text, ours.at, ours.said.length) : -1;
   // A paste or autocorrect can change both sides at once. If our question was the only copy and it's still there whole, it's still ours.
   if (ours && at < 0 && draft.text.indexOf(ours.said) === draft.text.lastIndexOf(ours.said)) at = text.indexOf(ours.said);
-  return { ...draft, text, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
+  // Asked once, not at every letter. If they turn it down again later, we ask again.
+  const keep = draft.keep && unwanted({ ...draft, text, keep: false });
+  return { ...draft, text, keep, ours: ours && at >= 0 ? { ...ours, at } : undefined, cut: cut && moved(cut, draft.text, text) };
 }
 /** Where the question goes back after more typing. An edit right over the spot leaves it at the end of what's there. */
 function moved(cut: Cut, before: string, after: string): Cut {
@@ -165,13 +169,23 @@ export function takeOff(draft: Draft): Draft {
 }
 /** The item comes back with our question where it was, around anything they've typed since. If they've written the same question, theirs is enough. */
 export function putBack({ cut, ...draft }: Draft): Draft {
-  if (!cut || draft.text.includes(cut.said)) return { ...draft, off: false };
+  if (!cut || draft.text.includes(cut.said)) return { ...draft, off: false, keep: true };
   const head = draft.text.slice(0, cut.at);
   const tail = draft.text.slice(cut.at + cut.gap.length);
   const before = cut.first && /\S$/.test(head) ? "\n" : "";
   const after = cut.last && /^\S/.test(tail) ? "\n" : "";
   const at = head.length + before.length + cut.piece.indexOf(cut.said);
-  return { ...draft, off: false, text: head + before + cut.piece + after + tail, ours: { said: cut.said, at } };
+  return { ...draft, off: false, keep: true, text: head + before + cut.piece + after + tail, ours: { said: cut.said, at } };
+}
+/** They picked tenderloin, then wrote "make that 2 cs brisket only". We ask before the message says anything about tenderloin. */
+const CHANGED = /\b(?:only|just|instead|rather|(?:make|change|switch|swap) (?:it|that|this|to))\b/i;
+export function unwanted({ about, off, keep, start, text }: Draft): boolean {
+  if (!about || off || keep || text === start) return false;
+  const item = ITEMS.find((i) => i.name === about);
+  const said = item && ready()?.read(text);
+  if (!item || !said) return false;
+  return said.out.has(item.id) || said.doubt.has(item.id) || (CHANGED.test(text) && !suits(text, item));
 }
 /** The item's own line in the message. */
-export const itemLine = ({ about, near, off }: Draft) => (about && !off ? ([near ? "Closest item listed" : "About", about] as const) : null);
+export const itemLine = (draft: Draft) => (draft.about && !draft.off && !unwanted(draft) ? itemOf(draft) : null);
+const itemOf = ({ about, near }: Draft) => (about ? ([near ? "Closest item listed" : "About", about] as const) : null);

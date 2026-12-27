@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Sheet } from "../../kit/AskSheet";
-import { addOurs, Drafts, itemLine, putBack, takeOff, write, type Ask, type Draft } from "./ask";
+import { addOurs, Drafts, itemLine, putBack, takeOff, unwanted, write, type Ask, type Draft } from "./ask";
 import { elsewhere, ISLANDS, tapped } from "./island";
+import { loadSearch, ready } from "./search";
 
 /** Their words name one island and the form says the other. Both screens say so, and one tap fixes it. The button goes then, so `onFixed` moves the keyboard somewhere that's still there. */
 function WrongIsland({ draft, onDraft, onFixed }: { draft: Draft; onDraft: (next: Draft) => void; onFixed: () => void }) {
@@ -23,6 +24,30 @@ function WrongIsland({ draft, onDraft, onFixed }: { draft: Draft; onDraft: (next
             }}
           >
             Switch to {found.island}
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Their words turned down the item they picked, or asked for another one only. The message leaves it out until they say to keep it. */
+function StillWant({ draft, onDraft }: { draft: Draft; onDraft: (next: Draft) => void }) {
+  const [, here] = useState(ready() !== null);
+  const wrote = draft.about !== null && draft.text !== draft.start;
+  useEffect(() => {
+    if (wrote && !ready()) loadSearch().then(() => here(true), () => {});
+  }, [wrote, draft.text]);
+  return (
+    <div role="status">
+      {unwanted(draft) && (
+        <p className="fs-wrong fs-still">
+          <span>Do you still want {draft.about}?</span>
+          <button type="button" onClick={() => onDraft({ ...draft, keep: true })} aria-label={`Keep ${draft.about} in the message`}>
+            Keep
+          </button>
+          <button type="button" onClick={() => onDraft(takeOff(draft))} aria-label={`Remove ${draft.about} from the message`}>
+            Remove
           </button>
         </p>
       )}
@@ -95,6 +120,7 @@ export function QuestionForm({ draft, onDraft, landing, onPreview }: { draft: Dr
           </button>
         </p>
       )}
+      <StillWant draft={draft} onDraft={andWrite} />
       {draft.off && (
         <button type="button" className="kit-suggest fs-back" onClick={() => andWrite(putBack(draft))}>
           Put back “{draft.about}”
@@ -158,6 +184,13 @@ export function Preview({ draft, onDraft, onEdit, onDone, done }: { draft: Draft
       <p>
         <strong>Demo only. Nothing was sent.</strong> This is what sales would get:
       </p>
+      <StillWant
+        draft={draft}
+        onDraft={(next) => {
+          onDraft(next);
+          message.current?.focus({ preventScroll: true });
+        }}
+      />
       <WrongIsland draft={draft} onDraft={onDraft} onFixed={() => message.current?.focus({ preventScroll: true })} />
       <p className="kit-message">{[itemLine(draft)?.join(": ") ?? null, `For: ${draft.island}`, "", "Question from the website:", draft.text, "", `${draft.business} · ${draft.reply}`].filter((line) => line !== null).join("\n")}</p>
       <div className="kit-actions">

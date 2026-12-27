@@ -1030,7 +1030,7 @@ smash burger patties 4 oz | ~ patties
 hamburger steak for loco moco | ~ patties
 brisket flat only | ~ brisket; trim
 point end brisket, 3 pcs | ~ brisket; trim
-do u carry tomahawks | ~ tomahawk
+do u carry tomahawks | = tomahawk
 can i get t bones by thursday | = t-bone
 new york steak 12 oz | ~ strip
 ny strip 10oz portion cut | ~ strip
@@ -1071,7 +1071,7 @@ no brisket, no ribeye, need short rib | ~ short-rib
 2 cases ribeye (no brisket), 3 cases Kraft | ~ ribeye kraft
 send everything on the list but the brisket | none; for sales
 ditch the Kraft | none; for sales
-Kraft is off the menu, need Pauls | none; unclear no
+Kraft is off the menu, need Pauls | ~ pauls
 cancel the brisket, keep the ribeye | asks first; none
 swap the ribeye for tri-tip | ~ tri-tip
 replace Tyson with Hormel | ~ hormel
@@ -1216,7 +1216,7 @@ price list please | none; start from the ten; can help
 min order for delivery to Saipan? | none; can help; on Saipan; see office
 do you sell to food trucks | none
 who do I call about my invoice | none; can help; see office
-Tyson doesn't work for us | none; unclear no; see office
+Tyson doesn't work for us | none; for sales; see office
 not carrying Kraft anymore, what's next | none; unclear no
 no Kraft whatsoever | none; for sales
 ribeye out of the question | none; unclear no
@@ -1369,7 +1369,7 @@ looking for short ribs for kelaguen night at my auntie's | ~ short-rib
 is there any chance you got flank steak in stock this week | no row; start from the ten
 our food truck goes through a lot of ground beef, who do i talk to | ~ patties
 got a rosary coming up and need brisket for like 80 people | ~ brisket
-opening a new burger spot in dededo, need fries and beef | ~ patties tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab simplot; on Guam; see office
+opening a new burger spot in dededo, need fries and beef | ~ patties tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab simplot; on Guam
 yo how much is a case of nathan's hot dogs | ~ nathans
 the kids love dreyer's, can i order some for a school party | ~ dreyers
 planning my sister's baby shower, want something easy like hormel ham | ~ hormel
@@ -1790,7 +1790,7 @@ bbq fiesta meat | ~ brisket short-rib
 hot dog 8 to 1 | ~ nathans
 CAB strip loin choice or prime | ~ strip cab
 hey good morning, can you quote me 3 cs brisket and 1 cs ribeye for next friday | ~ brisket ribeye rib-roast tomahawk
-we're opening a food truck in Harmon and need patties every week | ~ patties; on Guam; see office
+we're opening a food truck in Harmon and need patties every week | ~ patties; on Guam
 my chef wants a tomahawk special for valentines, whats the price | ~ tomahawk
 do you guys have any brisket left for this weekend | ~ brisket
 how much for a case of simplot fries and do they come crinkle cut | ~ simplot
@@ -1861,7 +1861,7 @@ milk for school | ~ pauls california-sunshine
 angus burgers | = patties cab
 spam low sodium | ~ hormel; can't tell
 hey can someone quote me 5 cs tenderloin psmo and 3 cs strip for a wedding on the 14th | ~ tenderloin strip
-good morning, opening a small cafe in tamuning next month and need milk, cheese and bacon every week | ~ pauls california-sunshine kraft hormel; on Guam; see office
+good morning, opening a small cafe in tamuning next month and need milk, cheese and bacon every week | ~ pauls california-sunshine kraft hormel; on Guam
 do you guys do weekly standing orders for chicken wings? like 10 cases | ~ tyson
 whats the smallest order you take, i just want 1 case ribeye | ~ ribeye rib-roast tomahawk
 need something for steak night, 60 covers, budget friendly | ~ ribeye strip t-bone tomahawk tenderloin
@@ -2051,7 +2051,7 @@ all cuts except brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip t
 all cuts but ribeye | ~ tenderloin brisket patties strip tri-tip t-bone short-rib; browsing
 every cut but the ribeye and brisket | ~ tenderloin patties strip tri-tip t-bone short-rib; browsing
 any cut besides brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
-There's no brisket left in the walk-in. Can you send 2 cases? | ~ brisket
+There's no brisket left in the walk-in. Can you send 2 cases? | = brisket
 we got no more Hawaii Water, please bring 5 cases | ~ hawaii-water
 no more brisket on the shelf need 2 cs | = brisket
 no more brisket, send ribeye 3 cs | ~ ribeye
@@ -2116,7 +2116,7 @@ never again with the Pampanga's, Hormel instead | ~ hormel
 don't bother with patties, rib roast for 40 | ~ rib-roast
 morning! any chance of 2 cases of ribeye by thursday for the bbq cookoff | ~ ribeye rib-roast tomahawk
 hey its Tony again, same as last week, 3 cs brisket and a case of Nathans | ~ brisket nathans
-hi there, opening a new cafe in Dededo and looking for milk and cheese | ~ pauls california-sunshine kraft; on Guam; see office
+hi there, opening a new cafe in Dededo and looking for milk and cheese | ~ pauls california-sunshine kraft; on Guam
 Good afternoon, could someone tell me what sizes the tenderloin comes in? | ~ tenderloin
 yo whats good, need wings for the superbowl party lol | ~ tyson
 Hello, my chef wants to try your tomahawk before we put it on the menu | ~ tomahawk
@@ -2381,7 +2381,7 @@ is the ribeye good for grilling or nah | ~ ribeye rib-roast tomahawk
 whats the diff between tri tip and strip loin | ~ tri-tip strip
 hey its joe from the food truck need 2 cs burger patties by friday | ~ patties
 can i get the same stuff they used in the loco moco video | ~ patties
-opening a cafe in tamuning need milk and ice cream | ~ pauls california-sunshine dreyers; on Guam; see office
+opening a cafe in tamuning need milk and ice cream | ~ pauls california-sunshine dreyers; on Guam
 do yall got steak i can slice for breakfast | ~ ribeye strip t-bone tomahawk tenderloin
 trying to make beef wellington for 20 ppl what do i need | ~ tenderloin
 got any spam? | ~ hormel
@@ -2508,7 +2508,7 @@ bones out of the brisket please | ~ brisket; bones
 kalbi no bones | ~ strip tri-tip; bones
 get the Tyson outta here | asks first; none
 it's garbage at the end, brisket | asks first; none
-Tyson hasn't been selling, need the other one | asks first; none
+Tyson hasn't been selling, need the other one | none; for sales
 no need to individually wrap the brisket | = brisket
 hi this is walter from harmon, need 2 cs Tyson dino bites | ~ tyson
 it's joe from the food truck, need 2 cs brisket | = brisket
@@ -2591,3 +2591,71 @@ please no beef | ~ simplot pauls california-sunshine tyson dreyers kraft hormel 
 tnx not Certified Angus Beef | ~ simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing; all angus
 is the ribeye good for grilling or nah thanks | ~ ribeye rib-roast tomahawk
 Tyson, no thanks | none; for sales
+2 cs brisket and ribeye are a no go | none; unclear no
+2 cs brisket, 1 cs ribeye for our new place in Tumon. Opening Jan 15. Thanks! - Ben | ~ brisket ribeye rib-roast tomahawk; on Guam
+2 cs brisket, ribeye is a no go | ~ brisket
+We don't have a wholesale account yet, need 5 cs brisket | ~ brisket; see office
+any beef but brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+are you open sunday | none; can help; see office
+beef besides brisket | = tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+beef other than brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+brisket & ribeye didn't sell, tenderloin please | ~ tenderloin
+brisket (skip), ribeye, tenderloin | ~ ribeye tenderloin
+brisket + ribeye - tenderloin | none; unclear no
+brisket and ribeye (skip), tenderloin | none; unclear no
+brisket and ribeye are a no go, send 2 cs tri tip | ~ tri-tip
+brisket and ribeye are off the list. What else do you have? | none; for sales
+brisket and ribeye are sold out here, send 2 cs | ~ brisket ribeye rib-roast tomahawk
+brisket and ribeye didn't sell, tenderloin please | ~ tenderloin
+brisket for our grand opening | ~ brisket
+brisket i don't need ribeye | ~ brisket
+brisket i don't need. ribeye please | ~ ribeye
+brisket is not the one. tri tip please | ~ tri-tip
+brisket is the one i don't want. ribeye please | ~ ribeye
+brisket is the one i don't want. tyson please | ~ tyson
+brisket is the one i want. ribeye is the one i don't want | ~ brisket
+brisket isn't what i want. ribeye please | ~ ribeye
+brisket never sells, ribeye please | ~ ribeye
+brisket or ribeye but not tenderloin | ~ brisket ribeye
+brisket we can skip, ribeye please | ~ ribeye
+brisket, i don't need ribeye | ~ brisket
+brisket, ribeye (skip both), tenderloin | ~ tenderloin
+brisket, ribeye and tenderloin are out | none; unclear no
+brisket. we don't want it. ribeye please | ~ ribeye
+brisket. we don't want ribeye | ~ brisket
+can u send 2 cs brisket | = brisket
+can u send brisket | = brisket
+do u deliver brisket to Chuuk | ~ brisket; see office
+do u deliver to Palau | none; can help; see office
+do u deliver to Rota | none; can help; see office
+do u deliver to Saipan | none; can help; on Saipan; see office
+do u deliver to Tinian | none; can help; see office
+do u deliver to chuuk | none; can help; see office
+do u deliver to pohnpei | none; can help; see office
+do u have tri tip | = tri-tip
+do ya'll have ribeye | = ribeye rib-roast + tomahawk
+do yall have brisket | = brisket
+do yall have ribeye | = ribeye rib-roast + tomahawk
+do you have brisket | = brisket
+make that 2 cs brisket only | ~ brisket
+make that 2 cs ribeye only | ~ ribeye
+need brisket for opening day | ~ brisket
+opening jan 15, need 2 cs brisket | ~ brisket
+r u out of brisket | ~ brisket
+r u selling brisket | = brisket
+ribeye, brisket (skip), tenderloin | ~ ribeye tenderloin
+send brisket, ribeye and tri tip are off the list | none; for sales
+the one i don't want is brisket. ribeye please | ~ ribeye
+tyson & kraft? pass. hormel please | none; unclear no
+tyson and kraft are off the list. What else do you have? | none; for sales
+tyson and spam are off the list, brisket please | ~ brisket
+u got brisket | = brisket
+u got brisket and ribeye | = brisket ribeye rib-roast + tomahawk
+u got tyson | = tyson
+ur brisket | ~ brisket
+ur brisket price | ~ brisket
+we're opening a new cafe next month, need brisket | ~ brisket
+what are your opening hours | none; can help; see office
+what i don't want is brisket. ribeye please | ~ ribeye
+when do you open | none; can help; see office
+yall got spam | ~ hormel

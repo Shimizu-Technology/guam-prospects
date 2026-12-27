@@ -266,7 +266,7 @@ const THING = is("cut", "dish", "brand", "brands", "kind", "beef", "meat", "stea
 const OUT = /^(?:non|no|not|dnt|dnot|donot|than|in place of|in lieu of|nor|never|nothing|dont|cant|without|except|minus|besides|excluding|exclude|omit|omitting|avoid|avoiding|skip|instead|rather|walang|wala|hindi|huwag|scratch|nix|zero|drop|cancel|scrap|strike|veto|vetoed|remove|lose|ditch|nix|nixed|delete)$/;
 /** The longer ways to start one: "don't bother with the patties", "no thank you on the short rib", "we're all set on ribeye". */
 const OUT_PHRASE = /^(?:(?:dont|not|no need to) bother(?: with)?|never again(?: with)?|no (?:thank you|thanks|thank) (?:on|to|for)|no to|(?:(?:we ?re|were|im|i am|we are)(?: all)?|all) (?:set|good|covered) (?:on|for|with)|no need for|not (?:interested in|feeling|into))$/;
-const BETWEEN = /^(?:the|an?|any|more|some|want|need|like|use|eat|of|than|from|by|with|on|(?:im |i am |we are |were )?looking for|interested in)$/;
+const BETWEEN = /^(?:is|are|the|an?|any|more|some|want|need|like|use|eat|of|than|from|by|with|on|(?:im |i am |we are |were )?looking for|interested in)$/;
 const JOINS = (p: Piece) => is("comma", "and")(p) || p.words.join(" ") === "or";
 const NAMED = is("cut", "brand", "cab", "dish");
 /** "Just ribeye", "only Kraft", "need tri-tip": after a "no", they've started asking again. */
@@ -275,25 +275,83 @@ const AGAIN = /^(?:bump|add|double|increase|up|yes on|yes to|go|do|use|try|lets 
 const GENERAL = is("beef", "meat", "steak", "roast", "kind", "other");
 /** "Tyson? Pass.", "Tyson, no thanks.", "Tyson, skip it": a "no" to what was just named. */
 const PASSED = /(?<=^|[\s,;:.?!-]|\p{L}(?=’s))(?:(?:(?:i|we)(?:’?ll| will)? |gonna |hard )?pass(?: on (?:that|it|them)(?: one)?)?|nah+|nope|naw|no,? ?(?:thanks?(?: you)?|thx|ty)|not (?:that|this) (?:one|brand)|skip (?:it|that|them)(?: one)?|not interested|(?<=\?\s*)not (?:today|tonight|now|this (?:time|week|month))|(?<=\p{L} )not this (?:time|week|month|year|round)|(?:(?:it |that )?(?:’s|is|are|’re) )?(?:a |an )?(?:hard |big |absolute |total )?(?:no[ -]go|(?<=(?:hard|big|absolute|total) )no|nono|no[ -]no)|(?:’s| is| are|’re) (?:not|never) (?:for|working for) (?:us|me)|(?:can |should |gets to )?sit(?:s|ting)?(?: (?:this|that) (?:one|week|time))? out|(?:’s| is| are|’re) (?:vetoed|covered|off (?:the|our|my) (?:list|menu|table))|(?<=\?\s*)no|(?<=\p{L}[ ,]+)no(?=(?: (?:please|pls|thanks?|thank you|thx))?\s*(?:[.,;!\n](?!\s*\d)|$)))(?=\s*(?:[.,;:!?\n-]|$|(?:instead|just|only|how about|what about|please|pls)\b))/giu;
+const WONT = "(?:(?:really|just|definitely|actually|def) )?(?:do ?n’?t|do not|did ?n’?t|did not|wo ?n’?t|will not|ca ?n’?t|can ?not|would ?n’?t|would not|no longer|never)(?: (?:really|ever|even|actually))?";
+const TAKE = "(?:want(?:ed)?|need(?:ed)?|like|use|take|order(?:ed)?|buy|eat|serve|sell|carry|care for|ask(?:ed)? for|have room for|get|go for)";
+const BE = "(?:is|are|was|were|’s|’re|ain’?t|(?<=s) r)";
+const TAIL = "(?: (?:at all|any ?more|any longer|right now|now|today|this (?:time|week|month|year|round)|at the moment|for now|here|there|anyways?|last (?:time|week|month|year)|so well|too well|very well|well|much|again|either|thanks?|tho|though|sorry|lately|for (?:us|me)))*";
+const THEN = "(?=\\s*(?:[.,;:!?\\n-]|$|(?:instead|just|only|how about|what about|please|pls|so|but|send|need|want|give|get|can|could|we need|i need|we want|i want|do you|what else)\\b))";
+/** The no comes after the name and says it in a whole sentence: "brisket is the one I don't want", "brisket and ribeye didn't sell". */
+const AFTER = new RegExp(
+  `(?<=^|[\\s,&+/]|\\p{L}(?=’))(?:(?:both |all |all of them )?(?:${[
+    `${BE} (?:both |all )?(?:the |a |an )?(?:only |last |first |other )?(?:one|ones|thing|things|brand|brands|cut|cuts|item|items|two|three|stuff|what|something)(?: thing| things)?(?: (?:that|which))? (?:i|we|they) ${WONT} ${TAKE}`,
+    `${BE}(?: ?n’?t| not)(?: (?:quite|really|exactly))? (?:(?:what|(?:the|a) (?:one|ones|brand|cut|item|thing|kind)(?: that| which)?) (?:i|we)(?:’m|’re|’d|’ve| am| are| would| have)? (?:want(?:ed)?|need(?:ed)?|like|order(?:ed)?|ask(?:ed)? for|looking for|after|prefer|use|get)|the ones?|wanted|needed|required|necessary)`,
+    `(?:did|does|do|is|are|was|were|has|have|wo|ca)(?: ?n’?t| not) (?:been |really |even |ever )*(?:sell(?:ing)?|sold|mov(?:e|ing|ed)|work(?:ing|ed)?(?: out)?|go(?:ing)? over well|do(?:ing)?(?: so| very| too)? well)`,
+    "never (?:sells?|sold|moves?|moved)",
+    `${BE} (?:both |all )?(?:off|not on) (?:the|our|my) (?:list|menu|table|order|truck)`,
+    `${BE} (?:both |all )?(?:a |an )?(?:hard |big |absolute |total )?no[ -]?go(?:e?s)?`,
+  ].join("|")})|(?:that )?(?:(?:i|we) ${WONT} ${TAKE}|(?:i|we|you) can (?:skip|do without|live without|leave out|leave off|drop|pass on))|(?:i|we) ${WONT} ${TAKE} (?:it|that|that one|them|those|these|either)|\\((?:skip|no|none|cancel|out|no need|0|not (?:needed|now|today|this time))(?: (?:it|this|that|one|this one|that one|both|all|these|those|them)(?: \\w+)?)?\\))${TAIL}${THEN}`,
+  "giu",
+);
+/** "And", "&" and "plus" tie two names together. A comma alone may start a new line. */
+const TIES = (p: Piece) => (is("comma")(p) ? /^[&+/]$/.test(p.text) : JOINS(p) || /^(?:nor|plus|n)$/.test(p.words.join(" ")));
 /** The one before each of those, and the words that said so. `lost` when it could be about more than one. */
 function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece>; lost: boolean } {
   const out = new Set<Piece>();
   const by = new Set<Piece>();
   let lost = false;
-  for (const m of calm(text).matchAll(PASSED)) {
+  const said = calm(text);
+  const stops = [...said.matchAll(STOP)].map((m) => m.index);
+  const thing = (p: Piece) => NAMED(p) || GENERAL(p);
+  const ways = [...[...said.matchAll(AFTER)].map((m) => ({ m, whole: true })), ...[...said.matchAll(PASSED)].map((m) => ({ m, whole: false }))];
+  for (const { m, whole } of ways) {
     const from = m.index;
     const before = list.filter((p) => p.at < from);
+    if (list.some((p) => by.has(p) && p.at >= from && p.at < from + m[0].length)) continue;
     let i = before.length - 1;
     while (i >= 0 && (is("comma", "filler", "plain", "number", "unit")(before[i] as Piece) || by.has(before[i] as Piece))) i -= 1;
-    if (i < 0 || !(NAMED(before[i] as Piece) || GENERAL(before[i] as Piece))) continue;
+    if (i < 0 || !thing(before[i] as Piece)) continue;
+    const nearest = before[i] as Piece;
+    const gap = said.slice(nearest.at + nearest.text.length, from);
+    // "Brisket I don't need." is about brisket. "Brisket, I don't need ..." and "send brisket. We don't want ..." start again.
+    const it = /\b(?:it|that|one|them|those|these|either)(?: |$)/.test(m[0]);
+    if (whole && !(/^(?:that )?(?:i|we|you) /i.test(m[0]) && !it ? /^\s*$/ : /^[\s,.!?;-]*$/).test(gap)) continue;
     // "Tyson wings? Pass."
-    const said = new Set<Piece>();
-    for (; i >= 0 && (NAMED(before[i] as Piece) || GENERAL(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) if (THING(before[i] as Piece)) said.add(before[i] as Piece);
+    const named = new Set<Piece>();
+    for (; i >= 0 && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) if (THING(before[i] as Piece)) named.add(before[i] as Piece);
+    const verb = whole ? !/^\(/.test(m[0]) || /\b(?:both|all|these|those|them)\b/i.test(m[0]) : /^(?:(?:it |that )?(?:is|are)\b|’s|’re)/i.test(m[0]);
+    if (verb) {
+      // "Brisket, ribeye and tri-tip are off the list" is about all three, up to one with an amount or an ask of its own.
+      const many = /^(?:both|all|are|were|’re|\()|\b(?:them|those|these|both|either)\b/i.test(m[0]);
+      let tied = false;
+      while (i >= 0) {
+        const last = [...named].at(-1) as Piece;
+        let ties = false;
+        const joint = i;
+        while (i >= 0 && (is("comma")(before[i] as Piece) || TIES(before[i] as Piece))) {
+          ties ||= TIES(before[i] as Piece);
+          i -= 1;
+        }
+        if (i === joint) break;
+        const run: Piece[] = [];
+        for (; i >= 0 && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) run.push(before[i] as Piece);
+        const more = run.filter(thing);
+        if (more.length === 0 || stops.some((stop) => stop > (more[0] as Piece).at && stop < last.at)) break;
+        tied ||= ties;
+        if (!tied && !many) break;
+        const asked = (i >= 0 && is("number", "unit")(before[i] as Piece)) || run.some((p) => is("filler")(p) && !BETWEEN.test(p.words.join(" "))) || run.some((p) => /\b(?:need|want|send|get)\b/.test(p.words.join(" ")));
+        // "2 cs brisket and ribeye are a no go", "ribeye, patties are off the list": it could be one of them or both.
+        if (asked || (!tied && /s$/i.test(nearest.text))) {
+          lost ||= ties || (!asked && !tied);
+          break;
+        }
+        more.forEach((p) => named.add(p));
+      }
+    }
     // "Tyson and Kraft? Pass." could be about one or both.
-    if (i >= 0 && !is("comma")(before[i] as Piece) && JOINS(before[i] as Piece)) lost = true;
+    else if (i >= 0 && TIES(before[i] as Piece)) lost = true;
     // "No pass": it's part of another "no".
     if (i >= 0 && OUT.test((before[i] as Piece).words.join(" "))) continue;
-    said.forEach((p) => out.add(p));
+    named.forEach((p) => out.add(p));
     list.filter((p) => p.at >= from && p.at < from + m[0].length).forEach((p) => by.add(p));
   }
   return { out, by, lost };
@@ -612,7 +670,7 @@ function understood(group: Piece[]): boolean {
 }
 
 /** A few ways to say it that the kit's check doesn't know. The first is "rice + milk - fries", where the kit takes "fries" for Friday. */
-const MORE_NO = /\+ ?[^+,.;|]{1,40}? [-–—−] (?=fries\b|fried\b|satay\b)|\bthumbs down\b|\bgot (?:too |so |really |pretty )?(?:pric(?:e)?y|expensive|costly|worse|bad)\b|\? *(?:eh|meh|nah|bleh)\b|\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of (?:our|my|the) (?:budget|price range)|over (?:our |my )?budget|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|\b(?:was|were) (?:\w+ )?(?:great|good|fine|perfect|ok|okay|nice|better) (?:until|till|til|before)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
+const MORE_NO = /\+ ?[^+,.;|]{1,40}? [-–—−] (?=fries\b|fried\b|satay\b|t[- ]?bones?\b)|\bthumbs down\b|\bgot (?:too |so |really |pretty )?(?:pric(?:e)?y|expensive|costly|worse|bad)\b|\? *(?:eh|meh|nah|bleh)\b|\bhold (?:the|on|off)\b|\b(?:done|enough|finished|fed up|through) with\b|\bswitch\w* (?:away )?from\b|\boff (?:the|my|our) (?:menu|list|order)\b|\b(?:nobody|nada|void|lose|quit|stopped|hard pass|(?:did|was|were)(?:n.?t| not)|strike|deduct|negative|is a problem|out of (?:our|my|the) (?:budget|price range)|over (?:our |my )?budget|out of the question|behind|dropped|complain\w*|can stay (?:in|with|at|on|there|home|put))\b|\bin hot water\b|\b(?:was|were) (?:\w+ )?(?:great|good|fine|perfect|ok|okay|nice|better) (?:until|till|til|before)\b|(?<!(?:don.?t|never|not) )\bforget\b|\w bar the (?!code)/i;
 
 /** "Brisket なし", "🙅 brisket". 骨なし is boneless. */
 const SIGNS_NO = /(?<!骨)(?:なし|ナシ|無し|抜き|ぬき|ヌキ)|[🙅🤢🤮⛔🛑❎]/u;
@@ -794,8 +852,8 @@ function settled(p: Piece, i: number, list: Piece[]): Piece {
 }
 
 export function read(text: string): Typed {
-  // "Kalbi plates" are a dish, not something to eat it off.
-  const typed = pieces(text).map((p, i, list): Piece => (/^plates?$/.test(p.words.join()) && list[i - 1] && is("dish", "use", "kind", "cut")(list[i - 1] as Piece) ? { ...p, is: { is: "plain" } } : p));
+  // "Kalbi plates" are a dish, not something to eat it off. "Opening Jan 15" is their news, not a question about our hours.
+  const typed = pieces(text).map((p, i, list): Piece => (/^plates?$/.test(p.words.join()) && list[i - 1] && is("dish", "use", "kind", "cut")(list[i - 1] as Piece) ? { ...p, is: { is: "plain" } } : p)).map((p, i, list): Piece => (p.words.join() === "opening" && (/^(?:grand|soft|for|our|were|we are|im)$/.test(list[i - 1]?.words.join(" ") ?? "") || (list[i + 1] && (is("date", "number")(list[i + 1] as Piece) || /^(?:in|on|by|next|this|soon|a|our|up|day|week|party)$/.test((list[i + 1] as Piece).words.join(" "))))) ? { ...p, is: { is: "plain" } } : p));
   const second = secondChoice(typed.map(settled));
   const all = second.list;
   const passed = passedOn(all, text);

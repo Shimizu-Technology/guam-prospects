@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Frame, type StillName } from "../Art";
-import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, type Ask, type Draft } from "../ask";
+import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, unwanted, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE, type Cut } from "../data";
 import { loadSearch, readKept, ready } from "../search";
@@ -63,7 +63,7 @@ export function AskPage() {
   const theirs = draft.text.trim() !== "" && (draft.about === null || draft.text !== draft.start);
   /** Each cut has a question of its own. One written before any cut was picked goes with the first one they pick, unless it names something else. */
   function pick(cut: Cut, ask: Ask) {
-    if (draft.about === ask.about) return draft.off && change(putBack(draft));
+    if (draft.about === ask.about) return (draft.off || unwanted(draft)) && change(draft.off ? putBack(draft) : { ...draft, keep: true });
     const apart = theirs && draft.about === null && !suits(draft.text, cut);
     if (apart) drafts.save(draft);
     if (draft.about !== null || !theirs || apart) return setDraft(others.find((d) => d.about === ask.about) ?? drafts.open(ask));
@@ -79,8 +79,9 @@ export function AskPage() {
   });
   const sheet = useRef<HTMLDivElement>(null);
   const said = ready()?.read(draft.text);
-  /** With no cut picked, a picture of one they haven't ruled out. */
-  const picked = QUICK.find((q) => q.ask.about === draft.about)?.cut ?? ["tomahawk", "tenderloin", "strip", "brisket"].map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id));
+  /** With no cut picked, a picture of one they haven't ruled out. None when we couldn't read what they wrote. */
+  const asking = unwanted(draft);
+  const picked = (asking ? undefined : QUICK.find((q) => q.ask.about === draft.about)?.cut) ?? (said === null ? [] : ["tomahawk", "tenderloin", "strip", "brisket"]).map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id) && (!asking || suits(draft.text, cut)));
   /** "Brisket, not smoked" gets the raw one. */
   const picture = picked && ((said?.uncooked || said?.undish.size ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
   /** Something outside the form was pressed, so the form comes back if the message was showing. */

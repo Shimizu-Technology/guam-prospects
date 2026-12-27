@@ -173,7 +173,8 @@ put(
 );
 /* Short on purpose. "Per", "every", "price", "how much" and "in stock" all say something, so they stay in the message. */
 put(
-  "do you have|do you guys have|do you all have|do u have|do you have any|do you guys have any|do you have some|do you have the|do you carry|do you sell|do you stock|do you got|do you guys sell|do you guys carry|you have|you got|have you got|got any|have|any|" +
+  "u got|u have|u carry|u sell|ya got|yall got|yall have|yall carry|yall sell|do yall have|do yall have any|do yall carry|do yall sell|do yall got|do yall stock|do u have any|do u carry|do u sell|do u got|do u stock|can u send|can u get|can u send me|can u get me|can you send|can you get|can you send me|can you get me|could u send|r u selling|" +
+    "do you have|do you guys have|do you all have|do u have|do you have any|do you guys have any|do you have some|do you have the|do you carry|do you sell|do you stock|do you got|do you guys sell|do you guys carry|you have|you got|have you got|got any|have|any|" +
     "can i get|can i buy|can i order|can we get|can we buy|can we order|can i have|can we have|could i get|could we get|may i have|may i order|id like|i would like|we would like|i need|we need|need|i want|we want|want|looking for|im looking for|i am looking for|we are looking for|were looking for|" +
     "please|pls|thank|thank you|hi|hello|hafa adai|some|i|we|the|a|an|of|no later than|not later than|no rush|no hurry|no worries|not urgent|whenever|when you can|when you get a chance",
   { is: "filler" },

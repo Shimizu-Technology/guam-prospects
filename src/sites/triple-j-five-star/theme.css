@@ -1552,7 +1552,11 @@
   .fs-wrong span {
     flex: 1 1 14rem;
   }
+  .fs-still span {
+    flex-basis: 10rem;
+  }
   .fs-wrong button {
+    min-width: 44px;
     min-height: 44px;
     font-weight: 700;
     text-decoration: underline 2px var(--gold);

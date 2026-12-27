@@ -133,6 +133,7 @@ const UNREAD = "We may have read that wrong, so we haven’t guessed.";
 /** Letters we can’t make a word of. */
 const NO_MATCH = "We couldn’t match that wording.";
 const NOT_HERE = "The search didn’t load.";
+const STUCK = "The search couldn’t read that.";
 /** The one way on from any of those. */
 const CHECK = "Ask sales to check this request";
 const ASK = "Ask sales";
@@ -163,15 +164,15 @@ const notes = ({ named, closest, allCab, clash, unsure, trim, boneless, fresh, c
     ([...named, ...closest].some((i) => i.kind === "cut") ? "We can’t tell from here what each episode cooks with, so we’ve left the dishes out. Ask us." : "We can’t tell from here what’s in each product. Ask us."),
 ].filter((note) => typeof note === "string");
 
-type Find = (query: string) => Found;
+type Find = (query: string) => Found | null;
 
-/** The words are safe in the box and in Ask, whether the search is still loading or never came. */
-function Waiting({ query, failed }: { query: string; failed: boolean }) {
+/** The words are safe in the box and in Ask, whether the search is still loading, never came, or tripped over them. */
+function Waiting({ query, says }: { query: string; says: string }) {
   const ask = useAsk();
   return (
     <div className="fs-wrap">
       <div className="fs-none">
-        <h2>{failed ? NOT_HERE : "Searching…"}</h2>
+        <h2>{says}</h2>
         <button type="button" className="fs-btn" onClick={() => ask(askFor({ raw: query, island: null }))}>
           {CHECK}
         </button>
@@ -180,14 +181,18 @@ function Waiting({ query, failed }: { query: string; failed: boolean }) {
   );
 }
 
-function Results({ query, find, anyway, onAnyway }: { query: string; find: Find; anyway: boolean; onAnyway: () => void }) {
+function Results({ query, find, ...shown }: { query: string; find: Find; anyway: boolean; onAnyway: () => void }) {
+  const found = useMemo(() => find(query), [find, query]);
+  return found ? <Answer found={found} {...shown} /> : <Waiting query={query} says={STUCK} />;
+}
+
+function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; onAnyway: () => void }) {
   const ask = useAsk();
   const top = useRef<HTMLHeadingElement>(null);
   // The button they pressed is gone, so the keyboard goes to what it opened.
   useEffect(() => {
     if (anyway) top.current?.focus();
   }, [anyway]);
-  const found = useMemo(() => find(query), [find, query]);
   const { typed, named, closest, whole, order, left, also, missing, start, see, browse } = found;
   const alone = found.cooking || found.bare;
   const asides = notes(found);
@@ -284,6 +289,7 @@ function Count({ query, find, failed }: { query: string; find?: Find; failed: bo
     const timer = window.setTimeout(() => {
       const found = query ? find?.(query) : undefined;
       if (query && failed) return say(NOT_HERE);
+      if (query && find && !found) return say(STUCK);
       say(found?.asksFirst ? UNREAD : found ? `${heading(found)}${found.whole && found.named.length === 1 ? `, ${count(1)}` : ""}` : "");
     }, 500);
     return () => window.clearTimeout(timer);
@@ -377,7 +383,7 @@ export function CutsPage() {
           reader ? (
             <Results query={query} find={reader.find} anyway={anyway} onAnyway={() => setAnyway(true)} />
           ) : (
-            <Waiting query={query} failed={failed} />
+            <Waiting query={query} says={failed ? NOT_HERE : "Searching…"} />
           )
         ) : (
           <div className="fs-wrap fs-columns">
