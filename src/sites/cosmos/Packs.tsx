@@ -90,6 +90,9 @@ export function PackDefs() {
 
 const CAP = 0.71;
 
+/** In this face a capital S or C is hardly taller than a small one, and "Skittles" reads as "skittles", so those open a size up. Sunsilk writes its own name small. */
+const TALL_FIRST = /^[SC][a-z]/;
+
 function Word({ t, x, y, w, cap, fill, widest }: { t: string; x: number; y: number; w: number; cap: number; fill: string; widest?: number }) {
   const { size, stretch, length } = fitText(t, w, cap / CAP, widest);
   return (
@@ -102,10 +105,10 @@ function Word({ t, x, y, w, cap, fill, widest }: { t: string; x: number; y: numb
       fill={fill}
       style={{ fontFamily: "var(--d-font-display)", fontWeight: 800, fontSize: size, fontStretch: `${stretch}%` }}
     >
-      {/* In this face a capital S is hardly taller than a small one, and beside an l and a k it reads as "silk". */}
-      {t === "Silk" ? (
+      {TALL_FIRST.test(t) && t !== "Sunsilk" ? (
         <>
-          <tspan fontSize="1.2em">S</tspan>ilk
+          <tspan fontSize="1.2em">{t[0]}</tspan>
+          {t.slice(1)}
         </>
       ) : (
         t
@@ -829,7 +832,11 @@ function Chew({ x, y, a, c }: { x: number; y: number; a: number; c: string }) {
 
 function ChewBag() {
   return (
-    <Bag c="#ffcb1f" label={<Label lines={["Starburst"]} x={63} y={62} w={104} h={42} fill="#c21f4b" />}>
+    <Bag c="#ffcb1f" label={
+        <g transform="matrix(1 0 0 1.1 0 -6.1)">
+          <Label lines={["Starburst"]} x={63} y={61} w={112} h={52} fill="#c21f4b" />
+        </g>
+      }>
       <path d="M2 112Q40 94 63 104T124 98V170H2Z" fill="#f47aa8" />
       {(
         [

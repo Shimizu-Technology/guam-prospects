@@ -34,12 +34,16 @@ export interface Found {
   called?: string;
   /** They want the whole list: "what do you sell", "menu". */
   browse?: boolean;
+  /** They want it for a display, so that question is offered beside the product. */
+  display?: boolean;
   /** Pickup or delivery came with the product. */
   handover?: boolean;
   /** They asked by size, so the same product in another pack is under "Other sizes". */
   sized: boolean;
   /** Parts of an order that found nothing. */
   also: string[];
+  /** After "Show what we matched": brands named in a part we couldn't read, which aren't shown. */
+  held?: string[];
   /** All they asked for, when it's names Cosmos hasn't shown: Tide. */
   unlisted: string[];
   /** Typed before the search was in, or it never came. Nothing has been read yet. */
@@ -74,10 +78,18 @@ function again(): Promise<{ find: Find }> {
   const file = document.querySelector<HTMLLinkElement>('link[rel="modulepreload"][href*="/find-"]')?.href;
   return tries > 0 && file ? (import(/* @vite-ignore */ `${file}?${tries}`) as Promise<{ find: Find }>) : import("./find");
 }
+/** If reading ever fails, the page and their words stay, and it can still be asked as it is. */
+const safely = (find: Find): Find => (typed) => {
+  try {
+    return find(typed);
+  } catch {
+    return { ...START, kind: "unsure", brands: [], posted: new Map(), left: true, ruled: true, typed };
+  }
+};
 const load = () =>
   (loading ??= again().then(
     ({ find }) => {
-      loaded = find;
+      loaded = safely(find);
     },
     () => {
       // The next letter typed tries again.

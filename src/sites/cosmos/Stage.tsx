@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
-import { askItem, askOlder, askText, DATED, isClose, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
+import { askDisplay, askItem, askOlder, askText, DATED, isClose, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
 import { only as onlyThat, shownIf, useEntered, useFind, type Found } from "./found";
@@ -80,6 +80,8 @@ export function Stage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const wallScroll = useRef(0);
+  /** Tab has been pressed, so there's a keyboard to give the focus back to. */
+  const tabbed = useRef(false);
 
   const [room, setRoom] = useState<Room>(() => ({ width: document.documentElement.clientWidth, height: 560, seen: 560 }));
   const [fieldWidth, setFieldWidth] = useState(320);
@@ -208,13 +210,13 @@ export function Stage() {
   const packed = kind === "match" || kind === "close" || (kind === "diet" && brands.length > 0);
   const listed = packed && only ? (only.posted.length === 1 && only.posted[0]?.name === only.name ? 0 : (found.posted.get(only.id) ?? only.posted).length) : kind === "older" && older.length > 1 ? older.length : 0;
   const most = Math.min(some, listed);
-  const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), "older", "line", ...(most > 0 && kind !== "older" ? ["item"] : []), "guess"];
+  const drops = [...Array<string>(Math.max(0, most - 1)).fill("item"), ...(tight ? ["line", "older"] : ["older", "line"]), ...(most > 0 && kind !== "older" ? ["item"] : []), "guess"];
   const fitting = `${lettered}|${query}|${picked}|${room.width}|${room.height}|${room.seen}`;
   const [fit, setFit] = useState({ for: "", level: 0 });
   const level = fit.for === fitting ? fit.level : 0;
   const gone = drops.slice(0, level);
   const rows = most - gone.filter((drop) => drop === "item").length;
-  const space = wide ? room.height - 40 : tight ? room.seen - 28 : room.height - 200;
+  const space = wide ? room.height - 40 : tight ? room.seen - 14 : room.height - 200;
 
   useLayoutEffect(() => {
     if (!answer.current) return;
@@ -264,6 +266,19 @@ export function Stage() {
     }
   }, [clearing]);
 
+  /* ---------- Back puts the keyboard on the pack it came from, or in the field if that's where it started ---------- */
+
+  const before = useRef({ picked, clearing });
+  useEffect(() => {
+    const from = before.current;
+    before.current = { picked, clearing };
+    const put = from.picked !== "" && picked === "";
+    if (!(put || (from.clearing && !clearing)) || (document.activeElement && document.activeElement !== document.body)) return;
+    const pack = put ? list.current?.children[ORDER.indexOf(from.picked)]?.querySelector("button") : undefined;
+    if (pack && !pack.closest("[inert]")) pack.focus({ preventScroll: true });
+    else if (tabbed.current || window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
+  }, [picked, clearing]);
+
   /* ---------- on a computer, just start typing, and Escape restocks from anywhere ---------- */
 
   const clearNow = useRef(clear);
@@ -272,6 +287,7 @@ export function Stage() {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab") tabbed.current = true;
       if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) {
         if (input.current?.value) input.current.focus({ preventScroll: true });
         return clearNow.current();
@@ -320,6 +336,11 @@ export function Stage() {
 
   const main = mainAsk(found);
   const answerText = said(found);
+  const offered = found.display && kind !== "display" && (
+    <button type="button" className="cz-aside" onClick={() => asking(askDisplay(typed))}>
+      Ask about a display
+    </button>
+  );
   const several = clearing && brands.length > 1;
   const told = status(found, 3);
   // A phone says who Cosmos supplies over the first shelf, where it's read first.
@@ -335,6 +356,8 @@ export function Stage() {
   const lettering = fitText(text || PROMPT, fieldWidth - beside, size, text ? 110 : 105);
   // Past a few words, squeezing it onto one line only makes it hard to read.
   const long = lettering.size < size * 0.7 || text.includes("\n");
+  // Between the two there's a middle size, for words that fit on two lines of it.
+  const middle = long && !text.includes("\n") && text.length * 0.56 * (room.width >= 760 ? 36 : 24) < (fieldWidth - beside) * 1.8 && !room.low;
 
   return (
     <section className="cz-stage" ref={stage} aria-label="Brands on the wall">
@@ -357,6 +380,7 @@ export function Stage() {
               {main.button}
             </button>
           )}
+          {several && offered}
         </div>
         <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
           {text && (
@@ -375,7 +399,7 @@ export function Stage() {
           <Search className="cz-mark" strokeWidth={3} aria-hidden="true" onClick={() => input.current?.focus()} />
           <span>
             {!text && <i aria-hidden="true" />}
-            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
+            <Field field={input} aria-label="Type a brand or a product" placeholder={PROMPT} value={text} long={long} middle={middle} style={long ? undefined : { fontSize: lettering.size, fontStretch: `${lettering.stretch}%` }} onText={type} onEnter={submit} />
           </span>
         </div>
       </form>
@@ -404,7 +428,7 @@ export function Stage() {
                   type="button"
                   // Alone, it does what the button beside it does, so Tab goes on to the first item.
                   tabIndex={only ? -1 : undefined}
-                  aria-label={only ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
+                  aria-label={only?.id === brand.id ? main.button : brand.id === "ferrero-rocher" ? "Ferrero Rocher" : brand.name}
                   style={{ width: w, height: h, paddingInline: slim((spot ?? home).scale), paddingTop: low((spot ?? home).scale), boxSizing: "content-box" }}
                   onClick={() => (only ? asking(main.question) : pick(brand.id))}
                 >
@@ -464,6 +488,7 @@ export function Stage() {
             <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
               {main.button}
             </button>
+            {offered}
             {packed && older.length === 0 && found.more.length > 0 && !gone.includes("older") && (
               <Link className="cz-aside" to={`brands${address(typed, picked).replace("?name=", "?q=")}`}>
                 {found.more.length} more in a 2014–2020 catalog

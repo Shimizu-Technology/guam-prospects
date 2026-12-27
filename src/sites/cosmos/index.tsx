@@ -42,6 +42,17 @@ function Mark() {
 
 const TITLES: Record<string, string | undefined> = { "": undefined, brands: "Brands", displays: "Displays", contact: "Contact" };
 
+/** An item taken off a question comes back when they ask about it again. The form keeps their words, and this presses its "Put back". */
+function PutBack() {
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    const back = [...document.querySelectorAll<HTMLButtonElement>("[role=dialog] .kit-suggest")].find((button) => button.textContent?.startsWith("Put back"));
+    back?.click();
+    if (back && at instanceof HTMLElement) at.focus({ preventScroll: true });
+  }, []);
+  return null;
+}
+
 function Frame({ children }: { children: ReactNode }) {
   const page = useLocation().pathname.split("/")[2] ?? "";
   const [question, setQuestion] = useState<Question | null>(null);
@@ -86,6 +97,7 @@ function Frame({ children }: { children: ReactNode }) {
       {question && (
         <div data-site="cosmos" className="cz-ask">
           <AskSheet key={question.title} title={question.title} about={question.about} question={question.question} messageLabel={question.label} suggest={question.suggest} typed={question.typed} contact={CONTACT} onClose={() => setQuestion(null)} />
+          <PutBack key={JSON.stringify(question)} />
         </div>
       )}
     </AskContext.Provider>
@@ -148,44 +160,21 @@ function Home() {
 
 /* ---------- every name, as a list ---------- */
 
-const MIDDLE = "(min-width: 760px)";
 const WIDE = "(min-width: 1140px)";
 function onResize(change: () => void) {
-  const queries = [MIDDLE, WIDE].map((query) => window.matchMedia(query));
-  for (const query of queries) query.addEventListener("change", change);
-  return () => queries.forEach((query) => query.removeEventListener("change", change));
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
 }
-const columnsNow = () => (window.matchMedia(WIDE).matches ? 3 : window.matchMedia(MIDDLE).matches ? 2 : 1);
+const isWide = () => window.matchMedia(WIDE).matches;
 
 interface Group {
   brand: Brand;
   items: Posted[];
   found: Found;
 }
-/** About how tall an entry comes out on a computer. The drawing sets the least it can be. */
-const tall = ({ brand, items }: Group) =>
-  Math.max(168, 95 + (brand.last ? 86 : 0) + items.reduce((sum, item) => sum + 48 + (item.name.length > 28 ? 28 : 0) + (item.size ? 24 : 0) + (item.last ? 24 : 0), 0));
-
-/** Down one column, then the next, so the names stay in order. Split where the tallest column comes out shortest, then where they're most alike. */
-function inColumns(groups: Group[], count: number): Group[][] {
-  if (count < 2) return [groups];
-  if (groups.length <= count) return groups.map((group) => [group]);
-  const highs = groups.map(tall);
-  const best = (from: number, left: number): { tallest: number; spread: number; cuts: number[] } => {
-    const sum = (to: number) => highs.slice(from, to).reduce((a, b) => a + b, 0);
-    if (left === 1) return { tallest: sum(groups.length), spread: sum(groups.length) ** 2, cuts: [] };
-    let least = { tallest: Infinity, spread: Infinity, cuts: [] as number[] };
-    for (let to = from + 1; to <= groups.length - left + 1; to += 1) {
-      const rest = best(to, left - 1);
-      const tallest = Math.max(sum(to), rest.tallest);
-      const spread = sum(to) ** 2 + rest.spread;
-      if (tallest < least.tallest || (tallest === least.tallest && spread < least.spread)) least = { tallest, spread, cuts: [to, ...rest.cuts] };
-    }
-    return least;
-  };
-  const cuts = [0, ...best(0, count).cuts, groups.length];
-  return cuts.slice(1).map((to, i) => groups.slice(cuts[i], to));
-}
+/** Its one product is the brand's own name again, so the heading can be the button. */
+const itself = (brand: Brand, items: Posted[]) => items.length === 1 && items[0]!.name === brand.name && !items[0]!.size && !items[0]!.last && !items[0]!.kinds;
 
 function Items({ brand, items, found }: Group) {
   const ask = useAsk();
@@ -207,16 +196,26 @@ function Items({ brand, items, found }: Group) {
 }
 
 function BrandEntry(group: Group) {
-  const { brand, found } = group;
+  const { brand, items, found } = group;
+  const ask = useAsk();
+  const alone = itself(brand, items) && !otherTitle(brand, found, 0);
   return (
     <li className="cz-entry">
       <span className="cz-thumb" aria-hidden="true">
         <Pack id={brand.id} name={brand.name} drawing={drawingOf(brand, found)} />
       </span>
       <div>
-        <h3>{brand.name}</h3>
+        <h3>
+          {alone ? (
+            <button type="button" onClick={() => ask(askItem(brand, items[0]!, found))}>
+              {brand.name}
+            </button>
+          ) : (
+            brand.name
+          )}
+        </h3>
         {brand.last && <p className="cz-last">{DATED(brand.last)}</p>}
-        <Items {...group} />
+        {!alone && <Items {...group} />}
       </div>
     </li>
   );
@@ -345,10 +344,10 @@ function Brands() {
   const packed = kind === "match" || kind === "close";
   const answer = kind === "older" ? undefined : said(found);
   const main = mainAsk(found);
-  const columns = useSyncExternalStore(onResize, columnsNow);
+  const wide = useSyncExternalStore(onResize, isWide);
   // An aisle narrows a search and never drops it, or a "no Skittles" would be forgotten. New words look through every aisle again.
   const shownAisle = query === start ? aisle : undefined;
-  const folded = kind === "all" && !shownAisle && columns < 3;
+  const folded = kind === "all" && !shownAisle && !wide;
   const sections = AISLES.filter((a) => !shownAisle || a.id === shownAisle)
     .map((a) => {
       const brands = found.brands.filter((brand) => brand.aisle === a.id);
@@ -483,6 +482,11 @@ function Brands() {
                 Not it? Ask Cosmos
               </button>
             )}
+            {found.display && (
+              <button type="button" className="cz-aside" onClick={() => asking(askDisplay(query))}>
+                Ask about a display
+              </button>
+            )}
           </div>
         )}
         {answer && (
@@ -525,11 +529,7 @@ function Brands() {
                 <h2 id={`cz-${a.id}`}>{a.title}</h2>
               </div>
               <div className="cz-entries" data-folded={folded || undefined}>
-                {inColumns(a.groups, columns === 3 && a.groups.length === 4 ? 4 : columns).map((column, i) => (
-                  <ul key={i}>
-                    {column.map((group) => (folded ? <BrandRow key={group.brand.id} {...group} /> : <BrandEntry key={group.brand.id} {...group} />))}
-                  </ul>
-                ))}
+                <ul>{a.groups.map((group) => (folded ? <BrandRow key={group.brand.id} {...group} /> : <BrandEntry key={group.brand.id} {...group} />))}</ul>
               </div>
             </section>
           ))}
@@ -561,22 +561,33 @@ function Brands() {
 
 /* ---------- displays ---------- */
 
-/** Two of the displays as they stood, cropped to what Cosmos put there. Without the photos the band is only its words. */
-const PHOTOS = [
-  { name: "payless", caption: "Pay-Less Mangilao, March 2025", alt: "Tubs of SkyFlakes stacked between rows of Best Foods jars, under a bamboo sign that says Biba Mes CHamoru!" },
-  { name: "donki", caption: "Don Don Donki, April 2025", alt: "Rows of red OMO bottles on either side of a white washing machine, under an arch of red, white and blue balloons" },
-];
-function Shown() {
-  if (!PHOTOS.every(({ name }) => getPrivateImage("cosmos", name))) return null;
+/** Two displays, each as it stood and as a drawing. The photos are cropped to what Cosmos put there; without one, the drawing stands alone. */
+const PHOTOS = {
+  payless: { caption: "Pay-Less Mangilao, March 2025", alt: "Tubs of SkyFlakes stacked between rows of Best Foods jars, under a bamboo sign that says Biba Mes CHamoru!" },
+  donki: { caption: "Don Don Donki, April 2025", alt: "Rows of red OMO bottles beside a white washing machine, under an arch of red, white and blue balloons" },
+};
+function Floor({ photo, tone, heading, like, drawing, children }: { photo: keyof typeof PHOTOS; tone: string; heading: ReactNode; like: string; drawing: ReactNode; children: ReactNode }) {
+  const ask = useAsk();
+  const paired = Boolean(getPrivateImage("cosmos", photo));
   return (
-    <div className="cz-photos">
-      {PHOTOS.map(({ name, caption, alt }) => (
-        <figure key={name} data-photo={name}>
-          <SitePhoto slug="cosmos" name={name} alt={alt} sizes={name === "payless" ? "(min-width: 1280px) 490px, (min-width: 760px) 38vw, 92vw" : "(min-width: 1280px) 730px, (min-width: 760px) 56vw, 92vw"} />
-          <figcaption>{caption}</figcaption>
+    <section className="cz-floor" data-floor={tone} data-paired={paired || undefined}>
+      <div className="cz-said">
+        {heading}
+        <div>
+          <p>{children}</p>
+          <button type="button" className="cz-button" onClick={() => ask(askLike(like))}>
+            Ask for one like this
+          </button>
+        </div>
+      </div>
+      {paired && (
+        <figure>
+          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes="(min-width: 1000px) 540px, (min-width: 760px) 46vw, 92vw" />
+          <figcaption>{PHOTOS[photo].caption}</figcaption>
         </figure>
-      ))}
-    </div>
+      )}
+      {drawing}
+    </section>
   );
 }
 
@@ -584,33 +595,18 @@ function Displays() {
   const ask = useAsk();
   return (
     <>
-      <section className="cz-floor" data-floor="blue">
-        <div>
-          <h1>On the floor at Pay-Less</h1>
-          <p>In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.</p>
-          <button type="button" className="cz-button" onClick={() => ask(askLike("Best Foods at Pay-Less Mangilao, March 2025"))}>
-            Ask for one like this
-          </button>
-        </div>
-        <Endcap className="cz-endcap" />
-      </section>
-      <section className="cz-floor" data-floor="pale">
-        <div>
-          <h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>
-          <p>OMO liquid detergent went on display in April 2025. Buying a bottle gave shoppers a chance to win a washing machine.</p>
-          <button type="button" className="cz-button" onClick={() => ask(askLike("OMO at Don Don Donki, April 2025"))}>
-            Ask for one like this
-          </button>
-        </div>
-        <DetergentDisplay className="cz-detergent" />
-      </section>
+      <Floor photo="payless" tone="blue" heading={<h1>On the floor at Pay-Less</h1>} like="Best Foods at Pay-Less Mangilao, March 2025" drawing={<Endcap className="cz-endcap" />}>
+        In March 2025, Best Foods went on display at Pay-Less in Mangilao, Micromall, Sumay and Yigo. This is Mangilao’s, with SkyFlakes stacked up the middle.
+      </Floor>
+      <Floor photo="donki" tone="pale" heading={<h2>{"And at Don\u00a0Don\u00a0Donki"}</h2>} like="OMO at Don Don Donki, April 2025" drawing={<DetergentDisplay className="cz-detergent" />}>
+        OMO liquid detergent went on display in April 2025. Buying a bottle gave shoppers a chance to win a washing machine.
+      </Floor>
       <section className="cz-award">
         <h2>Best in Market Execution</h2>
         <div>
           <p>Unilever gave Cosmos this award at its Singapore conference in September 2023, for the Best Foods “Make Taste Not Waste” campaign.</p>
           <p>Market execution is the work done inside the store: getting a product onto the shelf, on display and in front of shoppers.</p>
         </div>
-        <Shown />
       </section>
       <section className="cz-floor" data-floor="navy">
         <h2>Run a store?</h2>

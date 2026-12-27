@@ -401,6 +401,103 @@ function courtesy() {
       for (const typed of [`${one}, no ${kind}, and ${other}`, `${one} and ${other} but no ${kind}`, `${one}, not ${kind}, and ${other}`, `${other} and ${one}, no ${kind}`]) check(typed, (found) => found.brands.length > 1 && found.brands.some(({ name }) => name === other) && !found.brands.some(({ id }) => found.posted.get(id).some(({ name }) => out.test(name))), "leaves out that kind and nothing else");
 }
 
+const fill = (say, names) => say.replace(/\b[A-Z]\b/g, (one) => names[one] ?? one);
+/** Rows as they'd be drawn, the buttons only. */
+const drawn = (found) => `${found.kind} ${found.brands.map(({ id }) => `${id} ${(found.posted.get(id) ?? []).slice(0, found.asked.get(id)).map(({ name, size }) => name + size)}`)} ${found.older}`;
+/** Nothing of this brand anywhere: rows, older names, suggestions, the button or the drawing. */
+const without = (found, brand) => [found, found.guess].every((one) => !one || (!one.brands.includes(brand) && ![...one.older, ...one.more].some((name) => OLDER.find((old) => old.name === name).under === brand.id) && one.offer?.id !== brand.id));
+
+/** "Do not substitute X with Y": X is wanted, Y never. Every pair of names, and every wording for some of them. */
+const NO_SWAPS = [
+  "do not substitute X with Y", "need 5 cs X. do not substitute with Y", "do not sub X with Y", "don't swap X with Y", "do not switch X to Y please", "please do not replace X with Y", "X only, no substitutions such as Y", "X, no alternatives like Y",
+  "X, no alternatives such as Y", "X, no substitutes like Y", "Y out of the question, X ok", "2 cases X, no replacements like Y thanks", "do not swap X for Y", "never replace X by Y", "don't switch X for Y", "do not replace X for Y",
+  "3 cs X, do not sub with Y", "X, don't replace it with Y", "X, no substitution of Y for X", "3 cs X, do not substitute Y for X", "no substitutes for X like Y", "X. Y is out of the question", "hi, do not substitute X with Y, tnx",
+];
+function swaps() {
+  part = "swaps";
+  const right = (x, y) => (found) => found.brands.includes(x) && without(found, y);
+  BRANDS.forEach((x, i) =>
+    BRANDS.forEach((y, j) => {
+      if (x === y) return;
+      const all = (i + 1) % BRANDS.length === j ? NO_SWAPS : [NO_SWAPS[(i * 5 + j) % NO_SWAPS.length], NO_SWAPS[(i + j * 7 + 3) % NO_SWAPS.length]];
+      for (const say of new Set(all)) check(fill(say, { X: x.name, Y: y.name }), right(x, y), `wants ${x.name}, never ${y.name}`);
+      // Said both ways round, so neither is guessed at.
+      if ((i + j) % 3 === 0) check(`do not substitute ${x.name} for ${y.name}`, (found) => found.brands.length === 0, "is held");
+    }),
+  );
+  // A list of what won't do is all refused.
+  BRANDS.forEach((x, i) => {
+    const [a, b, c] = [7, 16, 29].map((n) => BRANDS[(i + n) % BRANDS.length]);
+    for (const say of ["X, no substitutes like A, B or C", "2 cs X. no substitutions such as A, B, C", "X only, no alternatives like A or B", "do not substitute X with A, B or C", "X, no subs for X like A", "do not swap X for A or B please"]) {
+      const typed = say.replace(/\b[XABC]\b/g, (one) => ({ X: x, A: a, B: b, C: c })[one].name);
+      check(typed, (found) => found.brands.includes(x) && [[a, "A"], [b, "B"], [c, "C"]].every(([y, one]) => !new RegExp(`\\b${one}\\b`).test(say) || without(found, y)), `wants ${x.name} alone`);
+    }
+  });
+}
+
+/** Every flavor, scent and kind a brand's names tell apart. */
+const APART = BRANDS.flatMap((brand) => {
+  const words = [...new Set(brand.posted.flatMap(({ name, is }) => `${name} ${is}`.toLowerCase().match(/[a-z&]+(?: [a-z]+)?/g) ?? []))];
+  return [...new Set([...brand.posted.flatMap(({ name }) => name.toLowerCase().match(FLAVOR_WORDS) ?? []), ...words.filter((text) => /^(?:mint|strawberry|rainbow|peanut|watermelon|tropical|lavender|cardamom|peppermint|spearmint|mango|plum|pineapple|lychee|white|lemon|cinnamon|cherry)$/.test(text))])].map((flavor) => ({ brand, flavor: flavor === "chocolate" && brand.id === "mms" ? "plain" : flavor }));
+}).filter(({ brand, flavor }) => brand.posted.length > 1 && !(brand.id === "trident" && flavor === "white") && find(`${brand.name} ${flavor}`).brands.length === 1);
+/** "No mint flavor" is "no mint", on the rows, the suggestions, the drawing and behind the button. */
+function flavors() {
+  part = "flavor words";
+  if (APART.length < 25) throw new Error("too few flavors found");
+  for (const { brand, flavor } of APART)
+    for (const [thing, kind] of [[brand.name, false], [KIND_OF[brand.aisle].find((one) => find(one).brands.includes(brand)), true]]) {
+      if (!thing) continue;
+      for (const no of ["T no F", "T, no F please", "T without the F", "T but not the F"]) {
+        const bare = fill(no, { T: thing, F: flavor });
+        const want = find(bare);
+        for (const word of ["flavor", "flavored", "flavors", "scent", "scented", "kind", "type", "one", "ones"].filter((_, i) => !kind || i % 3 === 0))
+          check(fill(no, { T: thing, F: `${flavor} ${word}` }), (found) => drawn(found) === drawn(want) && (found.brands.length === 0 || site.drawingOf(found.brands[0], found) === site.drawingOf(want.brands[0], want)) && Boolean(found.guess) === Boolean(want.guess), `the same as "${bare}"`);
+      }
+    }
+}
+/** "M&M's, plain only", "OMO (the lavender one)": the piece is about the name before it, and brings nobody else in. */
+function pieces() {
+  part = "short pieces";
+  APART.forEach(({ brand, flavor }, i) => {
+    const want = (found) => (found.posted.get(brand.id) ?? []).slice(0, found.asked.get(brand.id)).map(({ name, size }) => name + size).join();
+    const right = want(find(`${brand.name} ${flavor}`));
+    const other = BRANDS[(BRANDS.indexOf(brand) + 9 + (i % 5)) % BRANDS.length];
+    for (const say of ["B, F only", "B, only the F", "B (F)", "B (the F one)", "B, the F ones", "2 cs B (the F one) please", "B, just the F kind", "hi, B, F only thanks", "B; F ones only", `2 cs B (F only), 3 cs ${other.name}`, `${other.name}, B (the F one)`]) {
+      const typed = fill(say, { B: brand.name, F: flavor });
+      check(typed, (found) => found.brands.every((one) => one === brand || (one === other && say.includes(other.name))) && found.brands.length === (say.includes(other.name) ? 2 : 1) && want(found) === right, `only ${brand.name}: ${right}`);
+    }
+  });
+  for (const [bare, plain] of [["M&Ms, plain only", "M&M's plain only"], ["Mms, plain only", "M&M's plain only"], ["Dove, small ones", "Dove"], ["Skittles, lavender", "Skittles"]]) check(bare, (found) => found.brands.map(({ id }) => id).join() === find(plain).brands.map(({ id }) => id).join(), "stays with its brand");
+}
+
+/** One letter dropped, doubled or swapped with the next, in the words for what a product is. */
+function slipped() {
+  part = "product words";
+  for (const right of ["dishwashing liquid", "toilet bowl cleaner", "deodorant", "laundry detergent", "shampoo", "conditioner", "fabric softener", "lavatory cleaner", "hand sanitizer", "mayonnaise"]) {
+    const want = new Set(find(right).brands.map(({ id }) => id));
+    right.split(" ").forEach((word, at, all) => {
+      if (word.length < 6) return;
+      for (let i = 1; i < word.length; i += 1)
+        for (const slip of [word.slice(0, i) + word.slice(i + 1), word.slice(0, i) + word[i] + word.slice(i), i < word.length - 1 ? word.slice(0, i) + word[i + 1] + word[i] + word.slice(i + 2) : word]) {
+          const typed = all.map((one, j) => (j === at ? slip : one)).join(" ");
+          check(typed, (found) => found.brands.some(({ id }) => want.has(id)), `finds what "${right}" does`);
+        }
+    });
+  }
+}
+
+/** An order with one part nobody can read: every brand in it is shown or named. */
+function accounted() {
+  part = "every name answered";
+  BRANDS.forEach((one, i) => {
+    const [two, three] = [BRANDS[(i + 11) % BRANDS.length], BRANDS[(i + 23) % BRANDS.length]];
+    for (const say of ["5 cs A, 2 cs B, whatever C u have", "A, B, whatever C u got", "5 cs A, 2 cs B, zib blorp C", "A 5, B 2, the C last time were weird", "A, B and C if the wife agrees", "C hmm idk, A, 3 B"]) {
+      const typed = fill(say, { A: one.name, B: two.name, C: three.name });
+      check(typed, (found) => [found.guess ?? found].every((shown) => (["guess", "unsure"].includes(shown.kind) && !found.guess) || [one, two, three].every((brand) => shown.brands.includes(brand) || shown.held?.includes(brand.name))) && (!/whatever/.test(say) || found.brands.length === 3), "shows or names all three");
+    }
+  });
+}
+
 const LEAVE_OUT = ["cereal but no general mills", "shampoo no unilever", "candy but no mars wrigley", "no lysol spray, just the hand soap", "all cereals but trix", "cereals w/out trix", "skittles yes, starburst no", "starburst no, skittles yes", "remove axe from my order, keep dove", "we already have cheerios, need lucky charms", "no mint mentos, strawberry", "dove no bars", "gum no 5", "candy, no skittles", "mentos not mint", "no skittles, just trix", "soap except dove and lysol", "everything but candy", "tea without mint", "only dove shampoo", "plain cheerios only", "nutella jar only", "candy other than kinder", "no dove or lysol, axe instead", "lipton no 25 bags"];
 function politely() {
   part = "politely";
@@ -733,6 +830,11 @@ if (asked) {
   brackets();
   named();
   courtesy();
+  swaps();
+  flavors();
+  pieces();
+  slipped();
+  accounted();
   politely();
   sentences();
   long();

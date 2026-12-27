@@ -133,7 +133,7 @@ export const BRANDS: Brand[] = [
   b("ferrero-rocher", "Ferrero", "candy", { also: "Ferrero Rocher", slips: "ferero,ferraro,fererro,ferrerro", is: "candy chocolate chocolates hazelnut" }, p("Ferrero Rocher", ""), p("Grand Ferrero Rocher", "", undefined, IN_2023), p("Raffaello", "rafaello raffaelo coconut", undefined, { ...IN_2023, own: true })),
   b("lever-2000", "Lever 2000", "care", { also: "Lever", slips: "leaver" }, p("Bar soap", "barsoap soap bath", undefined, HOME_PAGE)),
   b("golden-grahams", "Golden Grahams", "pantry", { also: "Golden Graham" }, p("Golden Grahams, Family Size", CEREAL)),
-  b("lime-a-way", "Lime-A-Way", "clean", { also: "Lime Away", is: "bathroom cleaning clean toilet cleaner lime remover limescale descaler" }, p("Toilet Bowl Cleaner", ""), p("Trigger spray cleaner", "", undefined, IN_2023)),
+  b("lime-a-way", "Lime-A-Way", "clean", { also: "Lime Away", is: "bathroom cleaning clean cleaner lime remover limescale descaler" }, p("Toilet Bowl Cleaner", ""), p("Trigger spray cleaner", "", undefined, IN_2023)),
   b("reeses", "Reese’s", "candy", { slips: "reeces,reesees,reesie", is: "candy chocolate chocolates" }, p("2 Peanut Butter Cups", "", "42 g")),
   b("chex-mix", "Chex Mix", "pantry", { also: "Chex" }, p("Traditional", "snack snacks snackmix")),
   b("trident", "Trident", "candy", { slips: "tridant,tridnet", is: "gum chewing" }, p("Perfect Peppermint", "mint"), p("Original Flavor", ""), p("Watermelon Twist", "", undefined, IN_2023), p("White Spearmint", "mint", "9 packs of 16", { last: "Posted before August 2023" })),

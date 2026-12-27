@@ -6,11 +6,13 @@ type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange"> & {
   onEnter: () => void;
   /** Whether it reads as a sentence. Left out, it does as soon as it no longer fits on one line. */
   long?: boolean;
+  /** Long, and short enough for the middle size. */
+  middle?: boolean;
   field?: Ref<HTMLTextAreaElement>;
 };
 
 /** One line of large type for a name. A whole question or a pasted order wraps in ordinary type instead, line by line, so both ends can be read. Shift and Enter adds a line. */
-export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
+export function Field({ value, onText, onEnter, long, middle, field, ...rest }: Props) {
   const own = useRef<HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
     const el = own.current;
@@ -28,11 +30,18 @@ export function Field({ value, onText, onEnter, long, field, ...rest }: Props) {
     };
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, [value, long]);
+    // The lines break elsewhere once the fonts are in.
+    let live = true;
+    void document.fonts.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      window.removeEventListener("resize", fit);
+    };
+  }, [value, long, middle]);
   return (
     <textarea
       {...rest}
+      data-mid={middle || undefined}
       ref={(el) => {
         own.current = el;
         if (typeof field === "function") field(el);

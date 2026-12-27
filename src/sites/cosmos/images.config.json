@@ -1,5 +1,5 @@
 {
   "logo": { "file": "cosmos-logo.png", "kind": "logo", "widths": [240, 480] },
   "payless": { "file": "cosmos-display-payless-mangilao.jpg", "kind": "photo", "widths": [400, 612], "extract": { "left": 156, "top": 84, "width": 612, "height": 618 } },
-  "donki": { "file": "cosmos-omo-display-donki.jpg", "kind": "photo", "widths": [480, 772], "extract": { "left": 120, "top": 296, "width": 772, "height": 526 } }
+  "donki": { "file": "cosmos-omo-display-donki.jpg", "kind": "photo", "widths": [480, 578], "extract": { "left": 118, "top": 296, "width": 578, "height": 526 } }
 }

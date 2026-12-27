@@ -85,15 +85,16 @@ export const SHOW = "Show what we matched";
 const SEND = "Send it to Cosmos as you typed it.";
 /** When no pack answers it: a heading and one line. */
 export function said(found: Found): { title: string; line: string } | undefined {
-  const { kind, brands, older, unlisted, called } = found;
+  const { kind, older, unlisted, called, typed } = found;
   if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `We didn’t find ${listing(unlisted, "or")} in this list.`, line: "Ask Cosmos." };
+  if ((kind === "none" || kind === "guess") && /^\S+$/.test(typed)) return { title: "We’re not sure what that is.", line: "Ask Cosmos." };
   if (kind === "none") return { title: "That wording didn’t match a brand here.", line: SEND };
   if (kind === "guess") return { title: "We may have read that wrong, so we haven’t guessed.", line: SEND };
   if (kind === "unsure") return { title: "Ask Cosmos about this one.", line: "It goes as you wrote it." };
   if (kind === "diet") return { title: "We can’t tell from here.", line: SEND };
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
   if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: `Ask Cosmos which ${called} products are available today.` };
-  if (kind === "display") return { title: "A display in your store", line: brands.length > 0 ? "Ask what it takes." : "Ask which brands could go on display, and what it takes." };
+  if (kind === "display") return { title: "A display in your store", line: "Ask which brands could go on display, and what it takes." };
   if (kind === "older") return { title: "In an older catalog", line: `Cosmos listed ${older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Ask if ${older.length > 1 ? "they’re" : "it’s"} still around.` };
   return undefined;
 }
@@ -118,7 +119,7 @@ export function status(found: Found, most = Infinity): string {
   if (kind === "all" && found.browse) return "Here’s every name. Your question goes as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
   const rest = also.length > most + 1 ? `${also.slice(0, most).join(", ")} and ${also.length - most} more` : also.join(", ");
-  const others = also.length > 0 ? `Also in your question: ${rest}.` : "";
+  const others = also.length > 0 ? `Also in your question: ${rest}.` : found.held?.length ? `Not shown: ${listing(found.held)}.` : "";
   const answer = kind === "older" ? undefined : said(found);
   if (answer) return `${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${others || answer.line}`.trim();
   const close = isClose(found);
