@@ -1893,3 +1893,8 @@ thanks for last week, same again: 3 cs ribeye 2 cs patties | ~ ribeye rib-roast 
 need raw brisket not cooked | ~ brisket
 3 cases brisket, not smoked, raw | ~ brisket
 no sugar ice cream | none; can't tell
+2 cs brisket monday, not after lunch | ~ brisket
+2 cs brisket, not before breakfast | ~ brisket
+nothing after lunch but brisket | none; can't tell
+brisket before lunch, no ribeye | ~ brisket
+milk excluding - Kraft | ~ pauls california-sunshine

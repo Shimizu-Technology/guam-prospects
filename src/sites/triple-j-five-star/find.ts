@@ -152,6 +152,8 @@ function pieces(typed: string): Piece[] {
       if (best) hit = make(best.n, best.sense);
     }
     hit ??= make(1, { is: "unknown" });
+    // "Not after lunch" and "before the dinner rush" say when.
+    if (/^(?:breakfast|brunch|lunch|dinner|supper)$/.test(hit.words.join(" ")) && /\b(?:after|before|until|till?|during) (?:the )?$/i.test(text.slice(0, hit.at))) hit = { ...hit, is: { is: "date" } };
     out.push(hit);
     i += hit.words.length;
   }

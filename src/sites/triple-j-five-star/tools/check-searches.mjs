@@ -169,10 +169,10 @@ const lines = (name) => JSON.parse(`[${kitCheck.split(`const ${name} = [`)[1].sp
 for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"]) {
   for (const line of lines("NOT_PLAIN")) {
     const a = ask("not plain", line.replaceAll("X", item));
-    // "No need for a quote on X, just milk" asks for milk, and this page can say so.
-    if (/, just milk$/.test(line)) {
+    // "No need for a quote on X, just milk" and "milk excluding - X" ask for milk, and this page can say so.
+    if (/, just milk$|^milk excluding - X$/.test(line)) {
       const own = answer(item).rows.map((row) => row.id);
-      if (!a.rows.some((row) => row.id === "pauls") || a.rows.some((row) => own.includes(row.id))) fail("not plain", a.query, "milk and nothing else", shows(a));
+      if (((a.rows.length > 0 || /, just/.test(line)) && !a.rows.some((row) => row.id === "pauls")) || a.rows.some((row) => own.includes(row.id))) fail("not plain", a.query, "milk and nothing else", shows(a));
       continue;
     }
     if ((a.rows.length > 0 || a.start) && !a.asksFirst) fail("not plain", a.query, "nothing listed yet", shows(a));
