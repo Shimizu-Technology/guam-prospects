@@ -83,6 +83,16 @@ function OrderLine({ line, id, all, more, pick }: { line: Line; id: string; all:
           <span className="sr"> for {line.said}</span>
         </button>
       )}
+      {line.maybe && line.list.length > 0 && group && (
+        <>
+          <h3>{headingFor(group.why, line)}</h3>
+          <ul className="item-list">
+            {group.list.map((item) => (
+              <ItemRow key={item.id} item={item} showShelf pick={pick} />
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   );
 }

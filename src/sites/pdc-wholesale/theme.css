@@ -1190,6 +1190,13 @@
     gap: 2px 16px;
     overflow-wrap: anywhere;
   }
+  .results .order-line h3 {
+    padding-top: 14px;
+    color: #47575a;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: 0;
+  }
   .results .order-line small {
     color: #47575a;
     font-weight: 600;

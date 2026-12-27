@@ -436,7 +436,7 @@ else {
       }
     }
     /** Cut out of the middle of a name, these read as something else or say only how it comes. */
-    const other = /^(?:non driscolls|duds candy|fruit lime|orange fruit|seedless u\.s\.|select chilled|reduced fat)$/;
+    const other = /^(?:non driscolls|pepper hot|duds candy|fruit lime|orange fruit|seedless u\.s\.|select chilled|reduced fat)$/;
     [...runs].filter(([said, found]) => found.size === 1 && !other.test(said)).forEach(([said, [item]], i) => {
       const typed = [said, `2 cs ${said}`, `4 cs eggs, 2 cs ${said}`, `4 cs eggs + 2 cs ${said}`][i % 4];
       report([!onScreen(findItems(items, typed)).includes(item) && `doesn't find ${label(item)}`].filter(Boolean), typed);

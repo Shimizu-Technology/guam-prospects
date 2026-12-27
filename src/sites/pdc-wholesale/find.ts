@@ -111,6 +111,8 @@ export interface Line {
   list: Item[];
   near: Near[];
   over?: boolean;
+  /** The near ones go under the ones listed: they might be it too, and their names don't say. */
+  maybe?: boolean;
   request: Request;
 }
 export interface Found {
@@ -431,13 +433,15 @@ function meaning(items: Item[], query: string): Edit[] {
     const [, times] = /^\s*x ?(\d+)/i.exec(found[0]) ?? [];
     if (pack && times && !/[/\u2013-]\d+ ?$/.test(query.slice(0, start)) && items.some((item) => new RegExp(`(?<!\\d)${pack[1]} × ${times}(?!\\d)`).test(item.pack))) continue;
     const next = query.slice(end).split(/[,;\n]|\s+(?:x ?\d|qty|quantity|\d+ ?ea)/i)[0] ?? "";
-    const edit: Edit = [start, end, start > 0 && !HOW_IT_COMES.test(next) && goods(next) ? ", " : " "];
+    // "Taro qty 2 pita qty 3": the pita has its own count, on the list or not.
+    const counted = /^\s*[a-z]{3}/i.test(next) && /^\s*(?:x ?\d|qty|quantity|\d+ ?ea)/i.test(query.slice(end + next.length));
+    const edit: Edit = [start, end, start > 0 && !HOW_IT_COMES.test(next) && (counted || goods(next)) ? ", " : " "];
     if (clear(edit)) edits.push(edit);
   }
   // "Juicy drop pops" is a candy's name, and nobody is dropping the pops.
   for (const [start, end] of matches(/(?<!topps )\bjuicy drop (?=pops?\b|gumm|knock)/gi, query)) edits.push([start, end, "Topps Juicy Drop "]);
   // "Anything in ice cream besides chocolate" is the ice cream.
-  const shelf = /^\W*(?:(?:do you have|have|got|need|want|show me|i|we|you)\s+)*(?:anything|everything|something|whatever(?: you have)?) in (?:the )?(?=[a-z])/i.exec(query);
+  const shelf = /^\W*(?:(?:do you have|have|got|need|want|show me|i|we|you)\s+)*(?:anything|everything|whatever(?: you have)?) in (?!place|lieu|stead|exchange|return|addition|front|with)(?:the )?(?=[a-z])/i.exec(query);
   if (shelf && goods(query.slice(shelf[0].length).split(/\b(?:besides|but|except|other|not|no|without|that)\b|[,;.?!]/i)[0] ?? "")) edits.push([0, shelf[0].length, ""]);
   // "Whipping cream and half and half": the last of it is one thing, and there's none here to list.
   const halves = /[\s,;&+]+(?:and |plus )?half ?(?:and|&|n|-and-) ?half\b/i.exec(query);
@@ -671,7 +675,7 @@ function byPrint(items: Item[], query: string): Found | undefined {
     const found = one && asks.length === 1 ? { ...all, ...sorted(all, one.fits), over: false } : undefined;
     return found && some(found) ? { ...lastLook(items, wanted, found), cut: found.cut?.map((cut) => ({ ...cut, to: withDraft(cut.to, query) })) } : { request: all.request, ...NOTHING, unsure: true };
   }
-  const lines = all.lines.map((line) => { const ask = askFor(line.said); return ask ? { ...line, said: whole.length === parts.length ? (whole.find((part) => folded(part).startsWith(folded(line.said))) ?? line.said) : line.said, ...sorted(line, ask.fits), over: false } : line; });
+  const lines = all.lines.map((line) => { const ask = askFor(line.said); return ask ? { ...line, said: whole.length === parts.length ? (whole.find((part) => folded(part).startsWith(folded(line.said))) ?? line.said) : line.said, ...sorted(line, ask.fits), over: false, maybe: true } : line; });
   if (!lines.every(some)) return undefined;
   const rows = [...new Set(lines.flatMap(({ list }) => list))];
   const near = ORDER.flatMap((why) => apart(why, [...new Set(lines.flatMap((line) => line.near.filter((group) => group.why === why).flatMap(({ list }) => list)))].filter((item) => !rows.includes(item))));
