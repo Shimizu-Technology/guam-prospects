@@ -2073,8 +2073,9 @@ export function findLines(all: Line[], asked: string): Found {
   const had = typed.match(/^\W*(?:(?:i|we) )?had ([^,.;\n]+)[,.;\n]+ ?(?:(?:i|we|so|just|now) )*(?:need|want)\b/i)?.[1];
   const hadIs = had ? wholeIs("", had.toLowerCase(), pages) : null;
   const less = hadIs ? lessLines(mixed, hadIs) : mixed;
-  // "Napkins, not today": the last of it is no thing to find.
-  const other = less.parts.some((p) => /^(?:no|not)$/i.test(p.name)) ? { ...less, parts: less.parts.map((p) => (/^(?:no|not)$/i.test(p.name) ? { ...p, kind: "note" as const, lines: [] } : p)) } : less;
+  // "Napkins, not today": the last of it is no thing to find, and what's before it waits.
+  const later = (p: OrderPart | undefined) => !!p && /^(?:no|not)$/i.test(p.name);
+  const other = less.parts.some(later) ? { ...less, parts: less.parts.map((p, i) => (later(p) ? { ...p, kind: "note" as const, lines: [] } : later(less.parts[i + 1]) ? { ...p, kind: "unsure" as const, lines: [] } : p)) } : less;
   const kept = other.kind === "none" && (/\b(?:to|for) (?:the|your|their) other \w+\W*$/i.test(typed) || (other.leftOut.length > 0 && /^\W*(?:(?:just|and|but|ok|so) )*(?:no|not|without|skip|except|nothing|don'?t|do not|never)\b/i.test(typed))) ? { ...other, kind: "unsure" as const, leftOut: [] } : other;
   return lastLook(withNumbers(whatIsUnclear(safeGloves(kept, typed), typed, pages), typed, pages), typed, pages);
 }
