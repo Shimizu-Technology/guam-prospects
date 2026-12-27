@@ -1169,8 +1169,8 @@ const allowed = (typed: Typed) => (item: Item) => !typed.out.has(item.id) && !ty
 const KIND = "(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|ty|hi|hello|hey)(?![\\p{L}\\p{N}’'-])";
 const KIND_FRONT = new RegExp(`^(?:(?:hi|hello|hey)[\\s,!.]+)?(?:[\\s,!.]*${KIND.replace("|hi|hello|hey", "")}(?! *(?:but|for|to|and|there)\\b))+[\\s,!.]*(?=[\\p{L}\\p{N}])`, "iu");
 const KIND_END = new RegExp(`(?<=[\\p{L}\\p{N}®’'%")][\\s,!.]*)(?<!(?:^|[^\\p{L}])(?:but|and|or|say|said|says)[\\s,!.]*)(?<!(?:^|[^\\p{L}])no[\\s,!.]*(?=thank|thx))(?<![\\p{L}\\p{N}])${KIND}(?:[\\s,!.]+${KIND})*[\\s!.]*$`, "iu");
-/** "Sorry, brisket is a no go" is about brisket. "Sorry about the brisket" is something else. */
-const sorry = (said: string) => said.replace(/^(?:(?:hi|hello|hey)[\s,!.]+)?sorry[\s,!.]+(?=(\S.*))/is, (front: string, rest: string) => (pieces(rest).slice(0, 1).some(NAMED) ? "" : front));
+/** "Sorry, brisket is a no go" is about brisket. "Sorry about the brisket" is something else, and "sorry, brisket" may be a no of its own. */
+const sorry = (said: string) => said.replace(/^(?:(?:hi|hello|hey)[\s,!.]+)?sorry[\s,!.]+(?=(\S.*))/is, (front: string, rest: string) => (pieces(rest).slice(0, 1).some(NAMED) && passedOn(pieces(rest), rest).out.size > 0 ? "" : front));
 const unkind = (said: string) => sorry(said.replace(KIND_FRONT, "")).replace(KIND_END, "").replace(/[\s,]+$/, "").trim() || said;
 
 /** The last check on what's about to be drawn: nothing they ruled out, whatever put it there. The rows, the count, the pictures and "Show what we matched" all come from here, and the picked item reads the same list. */

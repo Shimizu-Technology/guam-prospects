@@ -2887,3 +2887,4 @@ our brisket, our tri tip and our kraft are off the list | none; for sales
 2 cs brisket for tacos, ribeye and tri tip are off the list | none; unclear no
 need brisket, ribeye and tri tip are off the list | ~ brisket
 2 cs brisket, ribeye and tri tip are off the list | ~ brisket
+sorry brisket | asks first; none
