@@ -279,6 +279,7 @@ const TOPICS = words(
 
 /** Said along with the thing, not the thing. */
 const FILLER = words(
+  "meron mayroon kayo kayong kayang sana naman nga magkano mga yung nalang " +
   "add adding instead strictly solely exclusively sup po pabili ng ang isang a an and or of the for with some any do does did you your u have has carry sell stock got need needs want wants would like im i am we us our my me looking look get buy buying find please thanks thank in on by per to is are there can could best cheap good guam bulk size sizes sized each supplier suppliers supply supplies cafe cafes shop store restaurant hotel blend blends hi hello hey much many how what whats which who where when it its this that these those if so also just really over under about than then there here into onto through until during while before after since without within around anything something nothing everything someone somebody anyone anybody everyone thing things one ones going come comes coming make makes making made use uses using used work works working worked ask asking tell know think time times way maybe please kindly currently regularly usually always still already again too very more most less other another same different both every all only not dont doesnt cant wont im ive id weve wed were was been being start starting business new brand people customers customer guests kids serving servings yield yields portion portions couple pair few several handful bunch dozen stuff month months monthly weekly daily year yearly out small smaller bigger biggest large little lot lots bit good ok okay safe suitable right fit fits better great nice decent high low quick friday monday tuesday wednesday thursday today tomorrow asap week next available show give send list lists ur r cheapest cheaper selection kind kinds type types brand brands product products item items from at be yall guys free rush hurry worries sure son daughter wife husband mom mother dad father kid child children baby friend regular normal hafa adai thx ty tysm buenas gracias morning afternoon evening",
 );
 /** Fine to leave out when nothing says it: "hot tea" is tea. */
@@ -576,6 +577,8 @@ const refusedWord = (raw: string) => {
   const [, word = ""] = /\b(?:no|without|sin|walang|minus|except|not)\s+(?:any\s+)?([\p{L}'’-]{3,})[\s.!?]*$/iu.exec(raw) ?? [];
   return word !== "" && !known(fold(word)) && !canLookUp(fold(word));
 };
+/** "The original line" is the fifteen that aren't Puremade or sugar free. */
+const ORIGINALS = /^originals?(?: (?:line|syrups?|ones?|range|torani))?(?=\s|$)/i;
 /** Two words for one ingredient. Any other pair is an item's name. */
 const ONE_FOOD = /^(?:brown sugar|passion fruit|peanut butter)$/;
 /** "No toffee coffee" is coffee without the toffee. "No green tea" is the green tea. */
@@ -666,6 +669,16 @@ const sooner = (text: string) =>
   caffeinated(text)
     .replace(HAVE_IT, (all, had: string, ask: string) => (isOurs(had) ? ` no ${ITEM}${had}; ${ask}` : all))
     .replace(NOT_THIS_BUT, (all, no: string, yes: string) => (isOurs(no) && isOurs(yes) ? ` no ${ITEM}${no.trim()}; ${yes}` : all))
+    // "Earl grey is fine but not chamomile", "white chocolate is a hard pass", "nobody wants the dark italian".
+    .replace(/ (?:is|are) (?:fine|ok(?:ay)?|good|great|cool),? but not\b/gi, " but not")
+    .replace(/(^|[,;.!?\n]|\bbut\b|\band\b)\s*((?:(?!\b(?:but|and)\b)[^,.;:!?\n]){3,40}?)(?:['’]?s| is| are| can)(?: a)?(?: (?:hard|big|firm|definite|total))? (?:pass|no|nope|no[- ]go|stay home|stay behind)(?: (?:for|from) (?:us|me|now|today))?(?=\s*(?:$|[,.;!\n]))/gi, (all, before: string, what: string) => (isOurs(what) ? `${/^[a-z]/i.test(before) ? "" : before} no ${what}` : all))
+    .replace(/\b(?:nobody|no[- ]?one)(?: here)? (?:wants?|likes?|drinks?|buys?|orders?) (?=\p{L})/giu, " no ")
+    .replace(/\b(?:made by anyone but|not made by|not (?=from (?:aiya|torani|lavazza|big train|cappuccine))from) /gi, "no ")
+    .replace(/\b(?:we|i) (?:don['’]?t|do not|dont) do ([^,.;:!?\n]{3,40})/gi, (all, what: string) => (canLookUp(foodOf(fold(what))) && !isOurs(what) ? ` no ${what}` : isOurs(what) ? ` no ${ITEM}${what}` : all))
+    .replace(/\b(?:(?:fresh|fell|fallen|falling|feeling) )?out of love (?:for|with) /gi, ` no ${ITEM}`)
+    .replace(/\blose the ([^,.;:!?\n]{3,40}?)(?: (?:from|on|off|in) (?:the|my|our|last|this) [^,.;!?\n]{3,20})?(?:[,.;!]+(?: but| and)?(?: (?:just )?keep(?: the)?)?|\n|$)/gi, (all, what: string) => (isOurs(what) ? ` no ${ITEM}${what};` : all))
+    .replace(/\bno more ([^,.;:!?\n]{3,30}?)(?: (?:for|at|in|here|now)(?: [^,.;!?\n]{2,15})?)?,\s*([^,.;:!?\n]{3,40}?) instead\b/gi, (all, what: string, other: string) => (isOurs(what) && isOurs(other) ? ` no ${ITEM}${what}; ${other}` : all))
+    .replace(/(^|[,;.!?\n])\s*([\p{L} ]{3,30}?) ayaw(?: ko| namin| na namin)?\s*(?:$|[,.;!?\n])((?:[^,.;!?\n]{3,40}(?= na ?lang\b))?)(?:\s+na ?lang\b)?/giu, (all, before: string, what: string, other: string) => (isOurs(what) ? `${before} no ${ITEM}${what}; ${other}` : all))
     .replace(PASSED, (all, no: string) => (isOurs(thing(no)) ? ` no ${ITEM}${thing(no)}; ` : all));
 
 /** Not sending it is not wanting it. "Don't forget the taro" isn't here. */
@@ -736,6 +749,8 @@ function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { 
 
   const brand = BRAND_STARTS.find(([, start]) => starts(start))?.[0];
   if (brand) return found({ label: brand, brand, is: (p) => p.brand === brand }, brand.split(" ").length);
+  const originals = ORIGINALS.exec(text)?.[0];
+  if (originals) return found({ label: "the original syrups", trait: true, is: (p) => p.group === "Original Syrups" }, originals.split(" ").length);
   const size = allergic ? undefined : sizeAt(typed);
   if (size) return { ...size, is: (p) => tokens(p).pack.includes(size.size) || tokens(p).name.includes(size.size) };
   const [word = ""] = read(typed[0] ?? "").all;
@@ -1371,6 +1386,19 @@ function dropped(query: string, { items, related, heading, missing = [], notes =
   });
 }
 
+const COMPARED = /([^,.;:!?\n]{3,50}?),? (?:the )?(?:same (?:thing )?as|versus|vs\.?|or is it|compared (?:to|with)) (?!last\b)([^,.;:!?\n]{3,50})/gi;
+/** "Which is more like coconut, the powder or syrup": both of them, and both coconut. */
+const POWDER_OR = /([^,.;:!?\n]{3,60}), (?:the |a |in |as a )?(powder|syrup|sauce|puree)s? or (?:the |a )?(powder|syrup|sauce|puree)s?(?=\s*(?:$|[.!?]))/i;
+/** What the rest of this reads, from what they typed: the same thing in fewer words. The message keeps theirs. */
+const shorter = (text: string) =>
+  freeOf(text)
+    .replace(/^sorry (?:for|about) (?:the |my |this |such a )?(?:late|long|short|slow) (?:msg|message|text|notice|reply|order|email)s?\b[\s,.!]*/i, "")
+    .replace(/\b(?:(?:we['’]?re|we are|i['’]?m|i am) )?(?:switching|moving|changing|coming)(?: over| away)? from ([^,.;!?\n]{3,40})[,.;!?]\s*/gi, (all, from: string) => (tidy(from).some((w) => RIVALS.has(w)) ? " " : all))
+    .replace(/^(?:(?:do you |u |you )?(?:got|have|get) )?any (?:new |other |good |fun )?flavou?rs?(?: for [\p{L} ]{3,15})?\?+\s*(?:(?:we['’]?re |i['’]?m )?thinking )?/iu, (all, at: number, whole: string) => (isOurs(whole.slice(at + all.length)) ? "" : all))
+    .replace(/\b(1\.1|2\.2|3\.5)\b(?! ?(?:-|–|to\b|lbs?\b|pounds?|kgs?\b|oz|ounces?|gal|g\b|grams?|ml|%|x\b))/gi, "$1 lb")
+    .replace(/\bpuremade zero\b(?![- ]?sugar)/gi, "puremade zero sugar")
+    .replace(COMPARED, (all, one: string, other: string) => (isOurs(one) && isOurs(other) ? `${one}, ${other}` : all))
+    .replace(POWDER_OR, (all, of: string, one: string, other: string) => (isOurs(of) ? `${of} ${one}, ${of} ${other}` : all));
 /** "Free of peanuts" is "peanut free", and "sugar free or regular vanilla" is every vanilla. */
 const freeOf = (text: string) => text.replace(/\b(?:(?:sugar[- ]?free|zero[- ]sugar) (?:or|and) (?:regular|original|normal)|(?:regular|original|normal) (?:or|and) (?:sugar[- ]?free|zero[- ]sugar))\b(?= \p{L})/giu, " ").replace(/\bfree (?:of|from) (?:any |all )?(tree nuts?|\p{L}+)(?![\p{L}'’])/giu, (all, food: string) => (/^tree/i.test(food) || FOODS.has(single(food.toLowerCase())) || FOODS.has(food.toLowerCase()) ? `${food.replace(/s$/i, "")}-free` : all));
 
@@ -1387,7 +1415,7 @@ function unroastedToo(text: string, found: Found, out: (p: Product) => boolean):
 
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(asked: string, typed = asked.trim()): Found {
-  const query = freeOf(WHO.test(asked) ? asked : mannerly(asked));
+  const query = shorter(WHO.test(asked) ? asked : mannerly(asked));
   const first = search(query, typed);
   const near = first.items.length + first.related.length > 0 ? first : { ...first, related: named(query, first) };
   const said = full(query, near, typed);
@@ -1396,6 +1424,13 @@ export function find(asked: string, typed = asked.trim()): Found {
   const kept = (p: Product) => !refusals.out(p, "");
   const found = { ...said, items: said.items.filter(kept), related: said.related.filter(kept), top: said.top && kept(said.top) ? said.top : undefined };
   if (found.items.length === 0) found.sure = false;
+  // Something is left after all, only not quite what they named.
+  if (found.heading === NOTHING_LEFT && found.related.length > 0) found.heading = `Nothing here is quite that. ${found.related.length === 1 ? "This one" : `These ${COUNTS[found.related.length] ?? found.related.length}`} may help.`;
+  // Nothing to show, and nothing said yet. "None of these pages" would be about no pages.
+  if (found.items.length + found.related.length === 0 && (found.none ?? []).length > 0) {
+    found.none = undefined;
+    if (!found.heading && !found.leads.some((lead) => lead.to)) found.heading = UNKNOWN_FOOD;
+  }
   if (found.items.length + found.related.length === 1) found.none = found.none?.map((line) => line.replace(/^None of these pages list (.*)$/, "Its page doesn’t list $1").replace(/^None of these are /, "This one isn’t "));
   found.missing = [...(found.missing ?? []), ...dropped(query, found)];
   found.respelled = respellings(refusals.text, [...found.items, ...found.related]);

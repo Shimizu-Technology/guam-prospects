@@ -30,12 +30,105 @@ export const ROUND_12: [q: string, want: Want][] = [
   ["pls send price for java chip 5 bags and taro 2 bags tnx", { n: 2, has: ["java-chip", "taro"], counted: true, missing: "" }],
   ["we're opening a cafe in Tumon next month and need syrups, matcha, espresso beans and cups", { n: 33, has: ["green-tea-matcha", "matcha-zen-cafe-blend", "vanilla-syrup", "lavazza-super-crema"].filter((id) => PRODUCTS.some((p) => p.id === id)), to: [PRINTING], missing: "" }],
   ["wholesale price list", { n: 0, near: 0 }], ["in hawaii we used to get kona coffee, need some", { n: 1, has: ["kona-fancy"] }],
+  // The first 25 "no"s and 60 searches of this round that weren't right the first time
+  ["torani syrup but hazelnut can stay home", { n: 24, never: /hazelnut/, left: "hazelnut" }], ["iced tea bags other than tropical passion", { near: 5, never: /passion/ }], ["we don't do pistachio. any other nut syrups?", { n: 5, never: /pistachio/ }], ["sauce, but white chocolate is a hard pass", { n: 2, never: /white/ }],
+  ["matcha, anything not made by Aiya", { n: 1, has: ["green-tea-matcha"] }], ["no more blueberry for the shop, raspberry instead", { n: 3, never: /blueberry/ }], ["fresh out of love for toffee, any caramel latte?", { n: 2, never: /toffee/ }], ["lose the coconut creme from last order, keep honeydew", { n: 1, has: ["honeydew-creme"] }],
+  ["earl grey is fine but not chamomile", { n: 1, has: ["organic-earl-grey"] }], ["all torani apart from the original line", { n: 16, has: ["puremade-vanilla-syrup", "sugar-free-vanilla-syrup"], never: /^(?:vanilla|peach|hazelnut|caramel)-syrup/, left: "the original syrups" }], ["taro ayaw ko, honeydew na lang", { n: 1, has: ["honeydew-creme"] }], ["coffee nobody wants the dark italian, what else is there", { never: /italian/, left: "dark Italian" }],
+  ["super crema 2.2", { n: 1 }], ["puremade zero", { n: 3 }], ["good pm po, meron ba kayong matcha powder? 2 bags sana", { never: /melon|honeydew/ }], ["is the white chocolate sauce the same as the latte powder", { has: ["puremade-white-chocolate-sauce", "white-chocolate-latte"] }], ["which one tastes more like coconut, the powder or syrup", { n: 2 }],
+  ["hello we are switching from starbucks beans, whats closest to a dark roast", { near: 2, has: ["black-label"] }], ["i have a food truck, need frappe base that doesnt need milk", { n: 0, near: 0, says: UNKNOWN }], ["got any new flavors for summer? thinking watermelon or honeydew", { n: 2 }], ["sorry for the late msg, need 4 super crema and 2 gran espresso by thurs", { n: 2, missing: "" }],
   // Already right, and staying so
   ["lavaza super crema", { n: 1 }], ["toranni hazlenut", { n: 4 }], ["5-lb coffee", { n: 4 }], ["Need espresso beans (not decaf) and regular vanilla syrup (not sugar free)", { n: 3, left: "decaf", none: "None of these are sugar-free." }], ["peanut free", { n: 0, near: 0, says: "We can’t check for peanuts from here. Ask us." }], ["peanut-free", { n: 0, near: 0, says: "We can’t check for peanuts from here. Ask us." }], ["espresso or filter coffee", { n: 4 }], ["sugar free or regular vanilla syrup", { n: 3 }],
    ["PB2 454g", { n: 1 }], ["need super crema and taro by friday, we're in tumon", { n: 2, counted: true }],
 ];
 
-export const FRESH_12: string[] = [];
+/** 25 untried ways to say no, then 60 more searches, 30 of them chatty. 24 of the 25 were safe and 48 of the 60 right before anything was changed for them; none lost a word. */
+export const FRESH_12 = `
+frappe powders, skip anything with chocolate
+got plenty of kona, just send colombian
+syrups besides the sugar free ones
+the 3 lb frappes, 86 the red velvet
+torani syrup but hazelnut can stay home
+coffee that isn't espresso
+iced tea bags other than tropical passion
+we don't do pistachio. any other nut syrups?
+pass on the peach, two watermelon please
+sauce, but white chocolate is a hard pass
+matcha, anything not made by Aiya
+don't need decaf, need super crema 4 cases
+no more blueberry for the shop, raspberry instead
+tea, avoid hibiscus
+coffee nobody wants the dark italian, what else is there
+smoothie base sans banana
+vanilla frappe not syrup
+fresh out of love for toffee, any caramel latte?
+lose the coconut creme from last order, keep honeydew
+hold the java chip, send thai tea
+syrup with zero artificial flavors
+earl grey is fine but not chamomile
+all torani apart from the original line
+powder without caffeine
+taro ayaw ko, honeydew na lang
+super crema 2.2
+gran espresso case price
+puremade zero
+caramel sauce
+thai tea powder
+peach tea
+black tea 3 gal
+jasmine
+cotton candy
+honeydew bubble tea
+cold brew
+sugar free caramel
+chocolate protein
+strawberry banana
+lotus
+nescafe
+ground coffee 5lb
+english breakfast 50
+tart yogurt powder
+macadamia
+toffee
+java jackets printed
+turbo air cooler service
+wilbur curtis brewer
+espresso grinder
+passion iced tea 1.5 gallon
+kids drink
+pumpkin spice
+cups 16 oz
+free delivery minimum
+hey can i add 2 more taro to the order from this morning
+good pm po, meron ba kayong matcha powder? 2 bags sana
+we go through a ton of vanilla, do u do bulk pricing on syrup
+my espresso machine wont heat up and i open at 6 tmrw help
+what's a good powder for a purple drink
+is the white chocolate sauce the same as the latte powder
+hi this is the snack bar at the high school, looking for slushy stuff
+can someone call me about a rancilio for my new shop in dededo
+do your chai powders have black tea in them
+need: 1 black label 5lb ground, 1 kona whole bean, 2 mojito mint
+hoping to get printed tumblers for our 10th anniversary, how many minimum
+boss says get the same coffee as last time, i think it was colombian
+u guys got anything w pistachio for xmas
+yo need brown sugar syrup for boba asap
+we r a hotel in tumon, 300 rooms, need tea bags for the rooms
+which one tastes more like coconut, the powder or syrup
+can i swing by at 1230 to grab a bag of french roast
+hello we are switching from starbucks beans, whats closest to a dark roast
+do i need an account to buy just one bottle of raspberry syrup
+looking 4 mango anything, syrup puree powder whatever u have
+pls quote 10 cs crushed strawberry deliver to saipan
+is the matcha ceremonial grade or for blending
+our blender broke, do you sell those too
+need napkins w logo + java jackets + 3 cs hot cocoa for xmas market
+how long do the lotus concentrates last once open
+hafa! whats ur cheapest coffee per lb
+i have a food truck, need frappe base that doesnt need milk
+got any new flavors for summer? thinking watermelon or honeydew
+sorry for the late msg, need 4 super crema and 2 gran espresso by thurs
+can you match the price i get for davinci caramel
+`.trim().split("\n");
 
 const MADE_UP = ["blorp", "zindle", "frobnak", "quastel", "mivvet", "trundic", "yoglar", "sneppit", "vorgal", "plimsy"];
 /** Two words, one food. */
