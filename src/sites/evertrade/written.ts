@@ -198,6 +198,10 @@ const LONG = "large|larger|big|bigger|deep|deeper|long|longer|tall|taller|wide|w
 /** Ways people put a thing in passing, said the way the rest of this reads it. */
 const IN_PASSING: [RegExp, string][] = [
   [/\b(?:we['’]?re |we are |i['’]?m )?(?:down to|on) (?:our|my|the) last (?:(?:few|couple|two|2|one) )?(?:sleeves?|cases?|box(?:es)?|packs?|bags?|rolls?)? ?(?:of )?(?=[a-z\d])/gi, "need "],
+  // "12 oz paper cups, can you send 2 cases plus lids that fit".
+  [/,? (?:can|could|will|would) (?:you|u) (?:please |pls )?(?:send|get|bring)(?: us| me| over)* (\d+ ?(?:cases?|cs|boxes|bxs?|packs?|sleeves?)) (?=(?:plus|and|with|&) )/gi, " $1 "],
+  // "Square containers only".
+  [/\b(round|square|rectangular|oval) ((?:[a-z]+ ){0,2}[a-z]{3,}) only\b/gi, "$2 $1 only"],
   // "Gloves, none with powder", "tongs that don't have plastic handles", "I don't want compartments".
   [/\bnone (?:with|that (?:has|have)|made (?:of|with)) (?:an? |any )?(?=[a-z])/gi, "no "],
   [/\b(?:that |which |and )?(?:(?:do not|don['’]?t|does not|doesn['’]?t) (?:have|come with)|(?:i |we )?(?:do not|don['’]?t) want) (?:an? |any )?(?=(?:[a-z]+ )?(?:handles?|compartments?|dividers?|lids?|holes?|powder|wrap(?:per)?s?|stems?|coating)\b)/gi, "no "],

@@ -672,6 +672,35 @@ for (const [query, never, atLeast] of [["gloves, none with powder", /latex|poly/
   const slip = rows.find((one) => never.test(`${one.title} ${one.size ?? ""}`));
   if (slip || rows.length < atLeast) wrong.push(`${query}: ${rows.length} rows${slip ? `, ${slip.title} among them` : ""}`);
 }
+/* ---------- 8c-1c. "Only" something the listing never says ---------- */
+{
+  const COLORS = /\b(?:red|green|blue|white|black|clear|yellow|brown|tan|cream|kraft|orange|purple|pink|gray|silver|gold|natural|color|colors|mustard|ketchup)\b/i;
+  const MADE = /foam|plastic|paper|wood|bamboo|stick|steel|alumin|\btin\b|wire|glass|vinyl|nitrile|latex|poly|bagasse|nylon|cotton|rayon|rubber|silicone|pvc|\babs\b|napkin|tissue|foil/i;
+  const rowsIn = (answer) => ({ sure: answersIn(answer).flatMap((one) => one.found.map(({ id }) => items.find((it) => it.id === id))), all: answersIn(answer).flatMap((one) => groups(one).flat().map(({ id }) => items.find((it) => it.id === id))) });
+  for (const [group, names] of [["gloves", ["nitrile gloves", "poly gloves", "housekeeping gloves"]], ["tumblers", ["newport tumblers"]], ["tools", ["cambro tongs"]]])
+    for (const name of names) {
+      const words = name.replace(/s$/, "").split(" ");
+      const mine = items.filter((one) => one.group === group && words.every((word) => new RegExp(`\\b${word}`, "i").test(one.title)));
+      if (!mine.length) wrong.push(`${name}: names nothing in ${group}`);
+      for (const [word, says] of [["large", (one) => /\b(?:XS|S|M|L|XL)\b|\d/.test(one.size ?? "")], ["green", (one) => COLORS.test(`${one.title} ${one.detail ?? ""} ${(one.codes ?? []).map(([label]) => label).join(" ")}`)], ["rubber", (one) => MADE.test(`${one.title} ${one.detail ?? ""}`)]])
+        for (const typed of [`${name} ${word} only`, `${name}, ${word} only`]) {
+          const open = mine.filter((one) => !says(one));
+          if (!open.length || (word === "large" && group !== "gloves")) continue;
+          count += 1;
+          const { sure, all } = rowsIn(search(typed));
+          if (open.some((one) => !all.includes(one) || sure.includes(one))) wrong.push(`${typed}: not set apart to ask about`);
+        }
+    }
+  // A bowl is round, a liner isn't a pan, and foil half pans are only close to steam table pans.
+  for (const [typed, test, never, near] of [["containers 32 oz not round", null, /bowl|round/i, /Styrofoam food container/], ["containers with lids, not round", null, /bowl|round/i, /Styrofoam food container/], ["sheet pans full size", /liner/i, null, /liner/i], ["sheet pans", /liner/i, null, /liner/i], ["sheet pans half size, 2 cs forks", /liner/i, null, /liner/i], ["steam table pans half size", /Aluminum/, null, /Aluminum pan, half/], ["steam table pans half size, no aluminum", null, /Aluminum/, /Steam table/]]) {
+    count += 1;
+    const { sure, all } = rowsIn(search(typed));
+    const slip = (test && sure.find((one) => test.test(one.title))) || (never && all.find((one) => never.test(one.title)));
+    if (slip || !all.some((one) => near.test(one.title))) wrong.push(`${typed}: ${slip?.title ?? "the close ones are missing"}`);
+  }
+  count += 1;
+  if (!/pizza cutter, bench scraper or whisk/.test(search("pizza cutter, bench scraper and a whisk").head)) wrong.push("pizza cutter, bench scraper and a whisk: not named");
+}
 /* ---------- 8c-2. Misspelled, with a second one after it, and inside an order ---------- */
 /** Everything on the page for one search, or for the parts of an order that are about this kind of thing. */
 const onPage = (answer) => answersIn(answer).flatMap((one) => [...groups(one).flat(), ...(one.chart?.cups ?? []).flatMap((cup) => [cup.ids[0], ...cup.lids.flat()].map((id) => items.find((it) => it.id === id)))]);
@@ -1071,7 +1100,7 @@ for (const [query, want] of Object.entries({
   "gloves med and lg vinyl, 3 bxs each": { found: "GE-Vinyl-M GN103-BM ..." },
   "4 cases 9x9 3 comp foam + 2 cs plastic forks + napkins": { parts: "4 cases 9x9 3 comp foam|2 cs plastic forks|napkins", also: "" },
   "sheet pan liners full size": { found: "PL1624" },
-  "1/2 size 4 inch deep steam pans, 3 pcs": { found: "", near: "88002" },
+  "1/2 size 4 inch deep steam pans, 3 pcs": { found: "", near: "88002 5132PSS 5132AP" },
   "50 ft foil roll": { found: "", near: "216" },
   '18" film wrap 2 rolls': { n: 2 },
   "green handle disher": { found: "AL12612" },
@@ -1417,7 +1446,8 @@ for (const [query, hides] of [
   if (rows.some((one) => one.title.toLowerCase().includes(hides))) wrong.push(`${query}: shows ${hides}`);
 }
 // "Only", "just" and "strictly" are about the whole request, on either side of a comma.
-const under = (word) => (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => word.test(one.title));
+// What the listing leaves out stands apart, to ask about, and is never one that says it's something else.
+const under = (word) => (answer) => !answer.held && answer.found.length > 0 && answersIn(answer).every((one) => [...one.found, ...(/ not listed: ask/.test(one.nearTitle ?? "") ? [] : one.near), ...one.more.filter((part) => !/ not listed: ask/.test(part.title)).flatMap((part) => part.items)].every((row) => word.test(row.title)));
 for (const [query, word] of [
   ["cups, paper only", /^paper cup/i], ["gloves, nitrile only", /nitrile/i], ["plates, cups, paper only", /^paper/i], ["only paper, 12 oz cups", /^paper cup/i], ["strictly paper, 12 oz cups", /^paper cup/i],
   ["12 oz cups, just paper", /^paper cup/i], ["cups 12 oz, 16 oz, paper only", /^paper cup/i], ["forks and knives, strictly plastic", /^plastic/i], ["hinged boxes, only bagasse", /bagasse/i], ["only bagasse: plates, bowls", /bagasse/i],

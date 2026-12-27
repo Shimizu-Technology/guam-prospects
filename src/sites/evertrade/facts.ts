@@ -16,6 +16,8 @@ interface Listed {
   heavy: boolean;
   nonstick: boolean;
   madeIn?: string;
+  /** "Round", "square", "rectangular", "oval", or "box" for a box that doesn't say which. */
+  shape?: string;
   /** Every word of its name and its note, one way each: "handles" is "handle". */
   words: ReadonlySet<string>;
   /** A dispenser, a rack or a blade: it goes with the thing and isn't one. */
@@ -23,6 +25,15 @@ interface Listed {
 }
 const plain = (word: string) => (/(?:ss|us|is)$/.test(word) || word.length < 4 ? word : word.replace(/ies$/, "y").replace(/(ch|sh|x|ss)es$/, "$1").replace(/s$/, "")).replace(/^(?:wooden|hardwood)$/, "wood").replace(/^pebbled$/, "pebble").replace(/^styrofoam$/, "foam").replace(/^knive$/, "knife");
 const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(plain);
+/** What its name and size say of its shape. A bowl or a cup is round, and so is whatever has a rim in millimeters, unless its name says otherwise. */
+function shapeOf(one: Item): string | undefined {
+  const named = /\b(round|square|rectang(?:ular|le)|oval)\b/i.exec(one.title)?.[1]?.toLowerCase();
+  if (named) return named.replace("rectangle", "rectangular");
+  if (one.group === "napkins" || one.group === "knives" || one.group === "gloves") return undefined;
+  if (/\b(?:bowls?|cups?|tumblers?|glass)\b/i.test(one.title.replace(/\bfor\b.*/i, "")) || /\bmm rim\b/.test(one.detail ?? "") || (one.group === "lids" && /^\d+ mm$/.test(one.size ?? ""))) return "round";
+  const sides = /^([\d.]+)[″"]? × ([\d.]+)/.exec(one.size ?? "");
+  return sides ? (sides[1] === sides[2] ? "square" : "rectangular") : /\bbox\b/i.test(one.title.split(",")[0]!) ? "box" : undefined;
+}
 const FACTS = new Map<number, Listed>(
   ITEMS.map((one) => {
     const said = `${one.title}. ${one.detail ?? ""}`;
@@ -35,6 +46,7 @@ const FACTS = new Map<number, Listed>(
         heavy: /heavy duty|extra heavy/i.test(said),
         nonstick: /non-stick/i.test(said),
         madeIn: /\((China|Japan|Taiwan)\)/.exec(said)?.[1],
+        shape: shapeOf(one),
         words: new Set(wordsOf(said)),
         part: /^(?:Dispenser for|Knife holder part|Can opener blade|Cutting board rack|Parchment pan liner)/.test(one.title),
       },
@@ -79,6 +91,22 @@ const NAMED: { said: RegExp; fact: (hit: RegExpExecArray) => Fact; only?: boolea
   { said: /^pocket(?![a-z])/i, fact: () => ({ name: "pocket", are: "pocket", says: (one) => factsOf(one).words.has("pocket") }) },
   { said: /^pebbled?(?![a-z])/i, fact: () => ({ name: "pebble", are: "pebble", says: (one) => factsOf(one).words.has("pebble") }) },
   { said: /^non[ -]?stick(?![a-z])/i, fact: () => ({ name: "non-stick", are: "non-stick", says: (one) => factsOf(one).nonstick }) },
+  {
+    said: /^(round|square|rectangular|rectangle|oval)(?:[ -]shaped?)?(?![a-z])/i,
+    fact: (hit) => {
+      const name = hit[1]!.toLowerCase().replace("rectangle", "rectangular");
+      return {
+        name,
+        are: name,
+        says: (one) => {
+          const { shape } = factsOf(one);
+          // A box has corners, whichever kind it is.
+          return shape === undefined || (shape === "box" && !/round|oval/.test(name)) ? undefined : shape === name;
+        },
+        gap: gap("Shape", "what shape these are"),
+      };
+    },
+  },
   {
     said: /^(?:(?:made|from) (?:in |from )?)?(china|chinese|japan|japanese|taiwan|taiwanese)(?:[- ]made)?(?![a-z])/i,
     fact: (hit) => {
@@ -234,5 +262,5 @@ export const codesKept = (codes: [string, string][], rules: Rule[]) =>
 export const sayRules = (rules: Rule[]) => {
   const none = [...new Set(rules.filter((one) => one.no).map((one) => one.name))];
   const only = [...new Set(rules.filter((one) => !one.no).map((one) => (one.name === "wrap" ? "wrapped" : one.name)))];
-  return [none.length ? `no ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none.at(-1)}` : none[0]}`.replace(/no (?=made in|powder free|non-stick)/, "not ") : "", only.length ? `${only.join(", ")} only` : ""].filter(Boolean).join(", ");
+  return [none.length ? `no ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none.at(-1)}` : none[0]}`.replace(/no (?=made in|powder free|non-stick|round|square|rectangular|oval)/, "not ") : "", only.length ? `${only.join(", ")} only` : ""].filter(Boolean).join(", ");
 };

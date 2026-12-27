@@ -78,7 +78,7 @@ export function heard(typed: string, words: Words): Heard {
   if (/\b(?:this is|it['’]?s|i['’]?m|i am|name is|names|here)\b/i.test(who) && !words.names(who)) text = left(order);
   // "2 cs napkins -Joe", "(Joe @ Proa)".
   const by = signature(text);
-  if (by && !/\d/.test(by) && !words.names(by) && !words.code(/\S*$/.exec(text.slice(0, text.length - by.length))![0] + by.trim().split(/\s/)[0]!)) text = left(text.slice(0, text.length - by.length));
+  if (by && !words.names(by)) text = left(text.slice(0, text.length - by.length));
   text = left(text.replace(TO_THEM, ""));
   text = left(text.replace(SIGNED, (all, name: string) => (words.names(name) ? all : " ")));
   text = left(
@@ -127,6 +127,14 @@ const ASKED_FOR = /\b(?:need|want|get|send|give|order|bring|like|take|just|only|
 const POINTS = /^(?:it|they|them|those|these|this|that|both|all|everything|the rest|we|i|you|he|she|which|what|who)$/i;
 const JOIN = /\s*,\s*(?:(?:and|or|plus|&)\s+)?|\s*[&+]\s*|(?<=[a-z])\s*\/\s*(?=[a-z])|\s+(?:and|or|n|plus|nor)\s+/gi;
 
+/** "Next month", "later", "in January": not on this order. */
+const LATER = new RegExp(`(?:\\b(?:(?:are|is|can|could|will|we['’]?ll|i['’]?ll|to|should|please|pls|maybe|probably) )*(?:(?:be|wait|do|get|need|order|come|go|for|until|till|not until) )*)?\\b(?:next (?:week|month|year|time|order|quarter)|later(?: on)?|some ?other (?:time|day)|another (?:time|day|week|month)|in (?:a (?:few )?|a couple (?:of )?|\\d+ |two |three )(?:days?|weeks?|months?)|(?:in|after|till|until) ${MONTH})\\b(?: (?:please|pls|thanks|instead))?`, "i");
+/** "Napkins for next week's party" are for now. */
+const NOT_YET = /\bfor (?:the |our )?next (?:week|month|year)\b|\bnext (?:week|month|year|time)['’]s\b/i;
+const NOW = /\b(?:right now|now|today|asap|this (?:week|month|order|time)|right away|immediately|tomorrow)\b/i;
+/** What a clause about an order names, without who's ordering or how many: "we need 2 cs forks". */
+const JUST_NAME = /^\W*(?:(?:hi|hello|please|pls|we|i|need|want|order|get|send|do|just|the|our|my|some|and|but|then|also|us|me|\d+|cs|cases?|boxes|box|bx|packs?|of) )*/i;
+
 const AS_WELL = /^[\s,.;!&–—-]*(?:(?:and|or) )?(?:[^\s,.;!?\n]+ ){0,4}(?:too|also|as well|same|either|neither|likewise|ditto)\b|^[\s,.;!&–—-]*(?:and )?(?:so (?:are|is)|nor|neither|either|also|same)\b/i;
 export interface Turned {
   /** What's left to look for. */
@@ -156,6 +164,20 @@ export function turnedDown(typed: string, words: Words): Turned {
   /** Names a thing, and not only what it's made of. */
   const itemIn = (piece: string) => kindIn(piece) || words.names(piece).split(" ").some((word) => word && !words.tells(word));
   const asks = (piece: string) => words.counted(piece) || ASKED_FOR.test(piece);
+  // "Forks next month, napkins now": the later one isn't on this order.
+  if (LATER.test(text)) {
+    const now = NOW.test(text);
+    const split = (said: string) => (now && NOW.test(said) && LATER.test(said) ? said.split(/\s*\b(?:and|but|then)\b\s*/i) : [said]);
+    const clauses = text.split(/\s*(?:[,;\n]|\.(?=\s|$)|\s[-–—]\s)\s*/).flatMap(split).filter((one) => /[a-z\d]/i.test(one));
+    const isLater = clauses.map((one) => LATER.test(one) && itemIn(one.replace(LATER, " ")) && !NOT_YET.test(one) && !ANY_NO.test(one.replace(LATER, " ")));
+    // "Forks, knives and spoons next month, napkins now": the whole list before it is for later.
+    if (now) for (let i = clauses.length - 1; i > 0; i -= 1) if (isLater[i] && /\band\b/i.test(clauses[i]!) && !NOW.test(clauses[i - 1]!) && itemIn(clauses[i - 1]!)) isLater[i - 1] = true;
+    const rest = clauses.filter((_, i) => !isLater[i]);
+    if (rest.length < clauses.length && rest.some((one) => named(one) && !ANY_NO.test(one))) {
+      no.push(...clauses.filter((_, i) => isLater[i]).flatMap((one) => one.replace(LATER, " ").split(JOIN)).map((one) => one.trim().replace(JUST_NAME, "").trim()).filter(named));
+      text = rest.map((one) => one.replace(new RegExp(`,?\\s*${NOW.source}(?=\\W*$)`, "i"), "").replace(new RegExp(`^${NOW.source},?\\s+`, "i"), "")).join(", ");
+    }
+  }
   // "2 cs forks, make that 2 cs napkins only": what came before it is no longer wanted.
   const change = MAKE_THAT.exec(text);
   if (change && named(text.slice(change.index + change[0].length))) {
