@@ -51,8 +51,8 @@ export function onlyKind(text: string, kinds: string): { kind: string; rest: str
 
 /** "No pork: ribs, ground, belly": it's off every line under it. Not "no: ribs, ground", which is a list of what they don't want. */
 const NO_FOR_ALL = /^\s*(?:(?:hi|hello|hey|please|pls)[\s,]+)*(?:absolutely |definitely )?(?:no|not|without|skip(?: the)?|hold the)\s+((?!(?:these|the following|list|items?|need)\b)[a-z][a-z'’-]*(?: [a-z][a-z'’-]*){0,2})(?: (?:please|pls|for (?:any|all)(?: of (?:it|these|them))?))?\s*(?::|\s[-–—]\s)\s*(?=[a-z\d])/i;
-/** "Chuck roll, flank steak, no NZ": after a comma, it's about both. */
-const NOT_FROM_LAST = /^(.*[a-z\d)]\s*[,.;–—-]\s*)(?:(?:and|but|please|pls) )*(?:no|not|nothing|none)(?: from)?(?: the)? (u\.?s\.?a?\.?|american|n\.?z\.?|new zealand)(?: ones?| beef)?(?:[\s,]+(?:please|pls|thanks?))*[\s.!]*$/i;
+/** "Chuck roll, flank steak, no NZ": after a comma, it’s about both, the same as it is in front. */
+const NOT_FROM_LAST = /^(.*[a-z\d)]\s*[,.;–—-]\s*)(?:(?:and|but|please|pls) )*(?:no|not|nothing|none)(?: from)?(?: the)? (u\.?s\.?a?\.?|american|n\.?z\.?|new zealand|boneless|bone[- ]in)(?: ones?| beef)?(?:[\s,]+(?:please|pls|thanks?))*[\s.!]*$/i;
 /** "Ribs, ground, belly, no pork" */
 const NO_MEAT_LAST = /^(.*[a-z\d)])[\s,.;–—-]+(?:(?:and|but|please|pls) )*(?:no|not|without) (pork|beef|chicken|turkey|lamb)(?:[\s,]+(?:please|pls|thanks?|at all))*[\s.!]*$/i;
 /** "No pork ground, thighs, ribs": every one of them is only a cut, so the pork is off them all. */

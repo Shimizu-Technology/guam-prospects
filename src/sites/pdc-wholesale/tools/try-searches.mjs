@@ -453,6 +453,14 @@ else {
       const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => item.brand !== brand);
       report([bad.length > 0 && `shows ${label(bad[0])}`, onScreen(found).length === 0 && "shows nothing"].filter(Boolean), typed);
     }
+    // Eggs and rice have no bone to say either way, so they stay
+    for (const [said, off] of [["boneless", /\bboneless\b/i], ["bone-in", /\bbone[- ]in\b/i]]) for (const cut of ["pork butt", "chicken thighs", "chicken breast"]) for (const other of ["eggs", "rice", "romaine", "ketchup"]) {
+      for (const [typed, no] of [[`no ${said}: ${other}, ${cut}`, true], [`${other}, ${cut}, no ${said}`, true], [`${cut}, ${other}, no ${said}`, true], [`${said} only: ${other}, ${cut}`, false], [`${cut}, ${other}, ${said} only`, false]]) {
+        const found = findItems(items, typed);
+        const bad = onScreen(found).filter((item) => (no ? off.test(label(item)) : /\bboneless\b|\bbone[- ]in\b/i.test(label(item)) && !off.test(label(item))));
+        report([bad.length > 0 && `shows ${label(bad[0])}`, !findItems(items, other).list.some((item) => onScreen(found).includes(item)) && `doesn't list ${other}`].filter(Boolean), typed);
+      }
+    }
     // "No pork: ribs, ground, belly": the pork is off every line, and the rest of each is shown
     const made = { pork: /pork|\bham\b|bacon/i, beef: /\bbeef\b/i, chicken: /chicken|party wings|drumette|thigh/i };
     for (const [no, is] of Object.entries(made)) for (const list of [["ribs", "ground", "belly"], ["ribs", "ground"], ["ground", "thighs", "ribs"], ["feet", "ground meat", "liver"]]) for (const typed of [`no ${no}: ${list.join(", ")}`, `no ${no}, ${list.join(", ")}`, `no ${no} ${list.join(", ")}`, `${list.join(", ")}, no ${no}`]) {

@@ -833,7 +833,8 @@ function letOff(items: Item[], query: string): Found | undefined {
 /** "2 cs skittles, no chicken thighs, and 2 cs ketchup": a cut of meat is a line of its own, and not something in the candy. */
 function besideIt(items: Item[], query: string): Found | undefined {
   const names: string[] = [];
-  const wanted = query.replace(/(?:^|[\s,;(]+)(?:(?:and|but) )?(?:no|not|skip|without)(?: the| any)? ([a-z]+(?: [a-z]+){1,2})\)?(?=\s*(?:$|[;\n]|,\s*(?:(?:and|plus|also) )*\d|,?\s+(?:and|plus|also) \d))/gi, (all: string, name: string) => {
+  // "Rice + cilantro - chicken thighs": with a plus in front, that dash is a no.
+  const wanted = query.replace(/^([^,;\n]*\S \+ [^,;\n]*\S) - (?=[a-z ]+$)/i, "$1 no ").replace(/(?:^|[\s,;(]+)(?:(?:and|but) )?(?:no|not|skip|without)(?: the| any)? ([a-z]+(?: [a-z]+){1,2})\)?(?=\s*(?:$|[;\n]|,\s*(?:(?:and|plus|also) )*\d|,?\s+(?:and|plus|also) \d))/gi, (all: string, name: string) => {
     const { list, guess, over } = findOne(items, readRequest(name), name);
     if (guess || over || list.length === 0 || !list.every((item) => RAW_MEAT.test(item.category) && isSingle(item) && folded(name).split(" ").every((word) => has(item, word)))) return all;
     names.push(name);
@@ -961,7 +962,9 @@ function noneOf(items: Item[], query: string): Found | undefined {
   // "No US: chuck roll, flank steak"
   const state = EVERY.find(([said]) => new RegExp(`^(?:${said})(?: ones?| stuff| items?)?$`, "i").test(no));
   if (state) {
-    const found = everyLine(items, query, rest, (item) => { const says = state[1](item); return says === undefined ? undefined : !says; });
+    // Eggs have no bone or skin to say either way.
+    const cuts = /bone|skin/.test(state[0]);
+    const found = everyLine(items, query, rest, (item) => { const says = cuts && !RAW_MEAT.test(item.category) ? false : state[1](item); return says === undefined ? undefined : !says; });
     return found && shownOnly({ ...found, without: [...(found.without ?? []), no] });
   }
   const refused = noIn(items, `no ${no}`);
