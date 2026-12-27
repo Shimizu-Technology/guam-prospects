@@ -121,7 +121,28 @@ function passedIn(line: string, tokens: Token[]): PassedOver {
   return shape.length === line.length ? passedOver(shape, names) : { spans: [], unclear: false };
 }
 /** Everything they turn down, swap or have already, wherever it's needed. */
-const turnedAway = (line: string, tokens: Token[]) => [...ruledOut(line), ...passedIn(line, tokens).spans];
+const turnedAway = (line: string, tokens: Token[]) => [...ruledOut(line), ...passedIn(line, tokens).spans, ...outsideOf(line, tokens)];
+/** "Armour only: treet, mango": the "only" covers every line, so the mango isn't in it. */
+function outsideOf(line: string, tokens: Token[]): PassedOver["spans"] {
+  const [head, kind = ""] = /^\s*(?:just\s+)?([\p{L}\s]{3,30}?)\s+only\s*(?:[:,–—-]|\n)/iu.exec(line) ?? /^\s*(?:only|just)\s+([\p{L}\s]{3,30}?)\s*:/iu.exec(line) ?? /\s[–—(-]\s*([\p{L}\s]{3,30}?)\s+only[)\s.!]*$/iu.exec(line) ?? [];
+  if (!head) return [];
+  const [from, to] = line.startsWith(head) ? [head.length, line.length] : [0, line.length - head.length];
+  const words = fold(kind).split(" ").map((word) => knownAs(word) ?? word);
+  const drinks = words.some((word) => /^(?:drinks?|beverages?|juices?)$/.test(word));
+  const canned = words.includes("canned") || words.some((word) => /^meats?$/.test(word));
+  const inside = drinks || canned ? PUBLISHED_ITEMS.filter((item) => item.category === (drinks ? "Beverages" : "Canned Meats")) : itemsFor(new Set(words));
+  if (inside.length < 2 && !words.includes("clorox")) return [];
+  const runs: Token[][] = [];
+  for (const [i, token] of tokens.entries()) if (token.start >= from && token.end <= to && token.role === "known") (tokens[i - 1]?.role === "known" && runs.length > 0 ? runs[runs.length - 1] : (runs.push([]), runs[runs.length - 1]))?.push(token);
+  const found = runs.map((run) => itemsFor(new Set(run.flatMap((token) => token.words))));
+  // "Treet - AriZona only" is two things, not a list and its kind.
+  if (from === 0 && !found.some((items) => items.some((item) => inside.includes(item)))) return [];
+  return runs.flatMap((run, i) => {
+    const items = found[i] ?? [];
+    const span: [number, number] = [run[0]?.start ?? 0, run[run.length - 1]?.end ?? 0];
+    return items.length > 0 && !items.some((item) => inside.includes(item)) ? [{ thing: span, all: span }] : [];
+  });
+}
 /** "No treet left", "we don't have any stew left": the shelf's empty, and they want it back. */
 const RUN_OUT = /\b(?:no|not|don['’]?t|haven['’]?t|do not)\b(?![^,;.\n]*\b(?:room|space|use|need|interest|appetite|love)\b)(?=[^,;.\n]{1,40}\bleft\b(?! (?:off|out)\b))/gi;
 /** "No Treet left, need 3 cases" is about the Treet. "No Treet left, send 4 rice" isn't asking for it. */
@@ -147,6 +168,11 @@ function heardAs(typed: string): string {
   // "2 cs stew -Joe": who's writing.
   const signed = signature(line);
   if (signed && signed.length < line.trim().length && !tokensOf(signed).some((t) => t.role === "known" || isGoods(t.words[0] ?? ""))) line = line.slice(0, line.length - signed.length) + " ".repeat(signed.length);
+  // "Cancel the mango, keep the punch": keep is send. Not "keep the treet out", or "do you keep treet".
+  line = line.replace(KEEPING, "send");
+  // "AriZona, not the ones with mango" is "not mango".
+  line = line.replace(/\b(not|no|skip|except)( (?:the )?(?:ones?|kinds?|flavou?rs?) (?:with|that (?:has|have))(?: the)?)(?=\s+(?:mango|watermelon|lemonade|fruit punch|punch)\b)/gi, (_, no: string, rest: string) => no + " ".repeat(rest.length));
+  line = pastExtras(line);
   for (const [i, way] of EMPTY_SHELF.entries())
     for (const found of typed.matchAll(way)) {
       const end = found.index + found[0].length;
@@ -167,6 +193,22 @@ function heardAs(typed: string): string {
   line = line.replace(/(?<=\p{L}\s+)(?:that |which )?(?:the|my|our) (?:kids|customers|guys|staff|crew|regulars) (?:always |really |all )?(?:like|likes|love|loves|buy|ask for)(?=\s*(?:$|[,;.!?\n]))/giu, (words) => " ".repeat(words.length));
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
+}
+const KEEPING = /(?<!\b(?:not|to|you|u|we|i|they|can|could|will|who|what|which|where)\s+|n['’]?t\s+)\bkeep\b(?=\s+(?:(?:the|my|our)\s+)?\p{L})(?!\s+(?:it|them|that|this|me|us|in|on|going|sending|your|a|an)\b)(?![^,;.!?\n]*\b(?:out|off|away|cold|frozen|fresh|from|separate|apart|back|aside|waiting|low|under|down|until|till)\b)/giu;
+/** Things beside a can or a bottle on an order that nobody would look for inside one. */
+const EXTRAS = String.raw`(?:spam|rice|corned beef|tuna|sardines|hot ?dogs?|(?:paper |hand )?towels?|toilet paper|tissues?|napkins|(?:trash|garbage) bags?|chips|noodles|ramen|coffee|bottled water|ice|coke|pepsi|sprite|sodas?|beer|(?:paper |foam )?(?:plates|cups)|wipes|detergent|dish soap|(?:green|sweet|black|white) tea|arnold palmer)`;
+/** "Treet, no rice": turned down, and nothing we show. */
+const NO_EXTRA = new RegExp(String.raw`(?<=\S)(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?(?:(?:no|not|skip|minus|hold)(?: the| any| more)?|(?:do(?:n['’]?t| not)) (?:need|want|send)(?: the| any| more)*)\s+${EXTRAS}(?:\s+(?:please|pls|thanks|today|this (?:time|week)))?\)?(?=\s*(?:$|[.!;\n]|,(?!\s*(?:and|or|&)\b)))`, "gi");
+/** "Treet but not spicy": about one item, and more than its label tells. */
+const NOT_LIKE = /(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?not\s+(?:(?:the|too|so|very|a|any)\s+)*(?:spicy|smoked|smoky|carbonated|fizzy|sparkling|dented|damaged|crushed|expired|big|bigger|large|larger|small|smaller|huge|tiny|giant|jumbo|mini)(?:\s+(?:ones?|kinds?|cans?|bottles?|sizes?|packs?))?\)?(?=\s*[.!]*\s*$)/i;
+const blankly = (words: string) => " ".repeat(words.length);
+function pastExtras(line: string): string {
+  if (REACTS.test(line) || CANT_HAVE.test(line)) return line;
+  const past = line.replace(NO_EXTRA, blankly);
+  const like = past.replace(NOT_LIKE, blankly);
+  if (like === past) return past;
+  const runs = namedIn(tokensOf(like));
+  return runs.length === 1 && runs[0]?.items.length === 1 ? like : past;
 }
 const EXCEPTING = new RegExp(String.raw`\b(?:other than|aside from|apart from|outside of|besides)(\s+(?:the |any |your |a )?(?=[\p{L}]))`, "giu");
 /** Ways to pass on something that have no "no" in them. */
@@ -1013,7 +1055,11 @@ const PRINTED = [...BRANDS, ...PUBLISHED_ITEMS.flatMap((item) => [item.name, ite
 
 /** `rested`: they've stopped for a good while, or pressed the button, so what's there is all of it. */
 export function answerTo(raw: string, rested = false): Answer {
-  const answer = readAs(raw, rested);
+  const read = readAs(raw, rested);
+  // "Treet, no rice", "Treet but not spicy": it's the Treet, and there was more to it than that.
+  const kept = "items" in read && read.kind !== "closest" && (NO_EXTRA.test(raw) || NOT_LIKE.test(raw)) ? closest({ items: read.items, asks: read.kind === "many" ? read.asks : 1, said: null, also: [] }, raw) : read;
+  NO_EXTRA.lastIndex = 0;
+  const answer = kept.kind === "closest" && !kept.said && !kept.note && NOT_LIKE.test(raw) ? { ...kept, exact: false, note: "We’ll check the rest for you." } : kept;
   // "Only eleven of our 5,000+ products are shown here" is never said of a line that names one of the eleven.
   return answer.kind === "question" && answer.said === NOT_SHOWN && namesOurs(requestIn(raw).tokens) ? { ...answer, said: LEAVE_OUT } : answer;
 }

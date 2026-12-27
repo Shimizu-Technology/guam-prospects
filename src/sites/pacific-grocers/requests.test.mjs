@@ -2134,3 +2134,20 @@ test("an order for so many Vienna, no chicken, is the Original, and says to ask 
   }
   for (const typed of ["vienna, no chicken", "vienna original no chicken", "vienna x5, allergic to chicken", "vienna x5, no chicken allergy", "2 cs vienna w/o chicken", "5 cs treet, no chicken"]) assert.deepEqual(shownFor(typed), [], typed);
 });
+
+test("a no beats a yes, for every two of the eleven", () => {
+  const FIRST = ["A or B but no B", "A and B, scratch B", "A and B, drop the B", "5 cs A; hold B", "A but bin the B", "A, forgt the B", "keep the A, cancel the B"];
+  const SECOND = ["no thanks on A, B please", "not a fan of A. B 5 cases", "we're loaded with A so just the B", "cancel the A keep the B", "cancel the A, keep the B", "nix the A, double the B", "hold the A, double the B"];
+  const BOTH = ["4 cs A, 2 cs B -Joe", "4 cs A, 2 cs B - Joe", "4 cs A, 2 cs B (Joe @ Proa)", "4 cs A, 2 cs B. Thanks! -Joe at Proa", "4 cs A, 2 cs B, deliver to 123 Marine Corps Dr", "A x3 B x2", "A 3 B 2", "keep the A, double the B"];
+  const wrong = [];
+  for (const [a, A] of Object.entries(SAID_AS)) for (const [b, B] of Object.entries(SAID_AS)) if (a !== b)
+    for (const [ways, wanted] of [[FIRST, [a]], [SECOND, [b]], [BOTH, [a, b]]]) for (const way of ways) {
+      const typed = way.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? A : B));
+      if ([...shownFor(typed)].sort().join() !== wanted.map((key) => ID[key]).sort().join()) wrong.push(`${typed}: ${shownFor(typed)}`);
+    }
+  for (const [a, A] of Object.entries(SAID_AS)) for (const way of ["2 cs A, deliver to 123 Marine Corps Dr", "A, no spam", "A, no rice", "A x3, no paper towels", "A but not spicy", "A but not the big one", "keep the A"]) {
+    const typed = way.replace(/\bA\b/, A);
+    if (shownFor(typed).join() !== ID[a]) wrong.push(`${typed}: ${shownFor(typed)}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
