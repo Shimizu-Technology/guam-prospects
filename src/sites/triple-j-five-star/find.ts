@@ -125,7 +125,13 @@ const isCaller = (said: string) => {
 const WHO = /^\s*\p{Lu}[\p{L}’'&.]*(?: [\p{L}’'&.]+){0,5}(?=(?:\s+[-–—]\s+|\s*:\s+)(?:\d|(?:(?:we|i|please|pls) )?(?:need|want|order|send)\b))/iu;
 /** "Unwanted: 2 cs Kraft", "Too much - 2 cs Kraft": a heading over what they don't want, not who's asking. */
 const HEADING = /^\s*(?:(?:the|my|our|still|way|all) )?(?:too (?:much|many)|(?:more than )?enough|last time|sen[dt](?:ing)? back|tak(?:e|ing) (?:out|off)|leav(?:e|ing) (?:out|off)|hold(?:ing)? off|over it|problems?|issues?|short(?:s|ages?|[ -]dated)?|wast(?:e|ed|age)|unwanted|un(?:used|sold|needed)|over ?stock(?:ed)?|left ?overs?|pull(?:ed|s)?|reject\w*|mistakes?|surplus|excess|extras?|(?:dead|old) stock|slow (?:movers?|sellers?)|returns?|damag\w*|expired|bad|wrong|duplicates?)\s*(?::|[-–—](?=\s))/i;
+/** Read many times over for one search, so the last answer is kept. */
+let calmed = { text: "", said: "" };
 const calm = (text: string) => {
+  if (calmed.text !== text) calmed = { text, said: calmDown(text) };
+  return calmed.said;
+};
+const calmDown = (text: string) => {
   const blank = (said: string) => " ".repeat(said.length);
   let said = oneBone(plain(text))
     .replace(HARMLESS, blank)
@@ -889,6 +895,7 @@ const ONLY_DESCRIBED = new RegExp(`^${DESCRIBED}(?: (?:ones?|kinds?|stuff))?$`, 
 const ELSEWHERE = /^(?:lobsters?|crabs?|shrimps?|prawns?|salmon|tuna|mahi(?: mahi)?|clams?|oysters?|mussels?|squid|octopus|ox ?tails?)$/i;
 interface Aside {
   text: string;
+  typed: Typed;
   /** What they said about how it comes, in their words. The page says it can't tell. */
   part?: string;
   /** Something they turned down that has no row here. */
@@ -910,7 +917,7 @@ function setAside(said: string): Aside {
     return `${what} ${other}`;
   });
   const whole = reads(text);
-  if (!whole.no && whole.strange.length === 0) return { text, part };
+  if (!whole.no && whole.strange.length === 0) return { text, typed: whole, part };
   for (const m of text.matchAll(APART)) {
     const what = m[2] as string;
     const front = text.slice(0, m.index);
@@ -925,13 +932,13 @@ function setAside(said: string): Aside {
     if (!some && !described && !food) continue;
     const left = reads(rest);
     if (left.no || left.strange.length > 0) continue;
-    return food ? { text: rest, part, gone: what } : { text: rest, part: (m[1] as string).replace(/^(?:but|and|just|only)\s+/i, "") };
+    return food ? { text: rest, typed: left, part, gone: what } : { text: rest, typed: left, part: (m[1] as string).replace(/^(?:but|and|just|only)\s+/i, "") };
   }
-  return { text, part };
+  return { text, typed: whole, part };
 }
 /** What they typed, with anything this page can't answer set to one side. Every page reads it here, so the rows, the picked item and the message agree. */
 export function read(text: string): Typed {
-  return { ...reads(setAside(text).text), raw: text.trim() };
+  return { ...setAside(text).typed, raw: text.trim() };
 }
 
 function reads(text: string): Typed {
@@ -1248,8 +1255,8 @@ export function find(said: string): Found {
 }
 
 function answer(said: string): Found {
-  const { text: query, part, gone } = setAside(unkind(said));
-  const typed = { ...reads(query), raw: said.trim() };
+  const { text: query, typed: heard, part, gone } = setAside(unkind(said));
+  const typed = { ...heard, raw: said.trim() };
   const bare = typed.uncooked;
   const nothing = { named: [], closest: [], whole: false, order: false, left: [], also: [], unsure: false, asWritten: false, boneless: false, fresh: false, cooking: false, clash: typed.clash, bare, allCab: false, noBeef: false, asksFirst: false, missing: false, lost: false, start: false };
   const asked = core(query);
