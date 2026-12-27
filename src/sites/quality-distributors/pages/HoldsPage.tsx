@@ -20,7 +20,7 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
           {drawn.map((good) => (
             <li key={good.id}>
               <button type="button" onClick={() => ask(askFood(good, found))} aria-label={`Ask about ${said(good.name)}`}>
-                <GoodArt good={good} />
+                <GoodArt good={good} inside />
                 <span>{good.name}</span>
               </button>
             </li>
@@ -82,7 +82,7 @@ function AskTyped({ found, link }: { found: Pick<Found, "typed"> & Partial<Found
 }
 
 /** Where to find us, when that's the question. */
-function Known({ answer }: { answer: "place" | "call" | "list" }) {
+function Known({ answer }: { answer: NonNullable<Found["answer"]> }) {
   return (
     <div className="qd-answer">
       {answer === "place" ? (
@@ -184,6 +184,16 @@ export function HoldsPage() {
     changed.current = false;
   }, [params]);
 
+  // Back to another hold: a keyboard left on a food far down the page goes to the hold that came back.
+  const was = useRef(only);
+  useLayoutEffect(() => {
+    if (was.current === only) return;
+    was.current = only;
+    const now = document.activeElement;
+    if (!wentBack || !(now === document.body || results.current?.contains(now) || bar.current?.querySelector(".qd-tabs")?.contains(now))) return;
+    bar.current?.querySelector<HTMLElement>('.qd-tabs [aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, [only, wentBack]);
+
   const words = query.trim();
   const { search, late } = useSearch(query);
   const first = words ? search?.find(words) : undefined;
@@ -239,7 +249,7 @@ export function HoldsPage() {
     <div className="qd-find" data-searching={words ? "" : undefined}>
       <div className="qd-wrap qd-find-head">
         <h1 className="qd-h1">Find an item</h1>
-        <p>We’ve supplied all this food before. Tap one and ask if it’s in this week.</p>
+        <p>We’ve supplied all this food before. <span className="qd-touch">Tap</span><span className="qd-mouse">Click</span> one and ask if it’s in this week.</p>
       </div>
 
       <div className="qd-tools" role="search" ref={bar}>

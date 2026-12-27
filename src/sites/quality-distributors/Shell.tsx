@@ -64,7 +64,11 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
     // Most of the time it's already here by the time they've written anything.
     if (ask.food) load().catch(() => {});
   }, [ask.food]);
-  useEffect(() => words.current?.focus(), [at]);
+  useEffect(() => {
+    words.current?.focus({ preventScroll: true });
+    // The question and both its answers, whole, however short the phone.
+    words.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [at]);
 
   function check(e: FormEvent) {
     const form = e.target as HTMLFormElement;

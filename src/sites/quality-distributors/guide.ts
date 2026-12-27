@@ -306,7 +306,7 @@ export const ASKING = new RegExp(
       "(?:(?:can|could|would) (?:you|i|we|u) |(?:i|we|id|wed) (?:need|want|would like|like) |need |want )?(?:please )?(?:(?:send|give|email|get|text|quote|share|see) )?(?:(?:me|us) )?(?:(?:a|an|your|the|some|this weeks) )?(?:(?:current|latest|best|case|full) )?(?:price|prices|pricing|quote|quotes|quotation|cost|costs|price list|list) (?:for|of|on)",
       "(?:does )?(?:anyone|anybody|someone|your (?:store|company|warehouse))(?: there| here)? (?:have|sell|carry|stock)",
       "(?:do|does|did|can|could|would|will) (?:you|u|ya|yall|i|we|they)(?: guys| all| still| also| currently| ever| usually| normally)* (?:have|has|sell|carry|stock|get|got|buy|order|supply|offer|purchase|find|keep)",
-      "(?:have|has) you got|you got|you have|yall got|got|guaha|guaha hamyu",
+      "(?:have |has )?(?:you|u|ya|yall)(?: guys| all| still| currently)* (?:got|have)|(?:(?:our|my|the) \\w+ (?:is|are) |(?:we|were|we are|im|i am|kitchens?|its|are) )?(?:(?:running|getting|almost|a bit|a little|pretty) )*(?:(?:low|short) on|out of)|(?:we|i) go through(?: (?:a lot|lots|plenty) of)?|available(?: po)?(?: ba)?(?: (?:ang|yung|si))?|(?:looking to |need to |time to |trying to )?(?:restock|stock up|refill)(?: on)?|got|guaha|guaha hamyu",
       "(?:meron|mayroon|may)(?: po)?(?: ba)?(?: kayong| kayo ng| kayo| po)?(?: ba)?",
       "(?:magkano|kuanto)(?: po)?(?: ba)?(?: ang| i)?",
       "(?:i|we|im|were|id|wed)(?: am| are| do| just| also| currently| really| will| would)* (?:need|want|like|have to buy|looking for|look for|looking to (?:buy|order|get)|searching for|trying to (?:find|get|buy))(?: to (?:buy|order|get|find))?",
@@ -321,7 +321,12 @@ export const ASKING = new RegExp(
 );
 /** These only make a request together with an ending such as "do you have" or "in stock". */
 export const ASKING_IF = new RegExp(`^${HELLO}(?:(?:what|which)(?: other)?(?: kinds?| types?| sorts?)?(?: of)?|is there|are there|is|are)${ANY} `);
-export const ANY_OF = /^(?:any|some) /;
+export const ANY_OF = new RegExp(`^${HELLO}(?:any|some) `);
+/** "Hey boss", "good morning team", "yo bro": a greeting, whoever it's to. It never changes what they're asking for. */
+export const GREETING =
+  /^\W*(?:(?:(?:hi(?![- ]?c\b)|hey|hello|yo|sup|hoy|hola|buenas|good (?:morning|afternoon|evening|day)|(?:morning|afternoon|evening|aloha)(?=\s*[,!.])|(?:hafa|h[åa]fa) adai)(?![\w'’])[\s,!.–—-]*)+(?:(?:there|again|boss|bossman|man|bro|brah|dude|friends?|team|guys|folks|everyone|sir|ma['’]?am|par|pare|primo|che['’]?lu|kuya|ate|bud|buddy|yall|y['’]all|po)(?![\w'’])[\s,!.–—-]*)*|(?:boss|bossman|bro|chef|sir|ma['’]?am|guys)\s*,\s*|dear [a-z' ]{2,30},\s*)(?=[\s\S]*[a-z\d])/i;
+/** And how they sign off. "No thanks" is an answer. */
+export const THANKS = /(?<=\S)(?<!\bno)[\s,.!–—-]+(?<!\bno[\s,]+)(?:(?:and )?(?:please|pls|plz|thanks|thank (?:you|u)|thx|ty|salamat)(?: (?:so|very|much|po|again|in advance|a lot))*[\s,.!]*)+(\??)\s*$/i;
 export const ENDING = / (?:please|pls|po|thanks|thank you|ty|this week|right now|now|in stock|on hand|in the (?:freezer|warehouse|store)|available|on island|(?:on|in) guam|price|prices|pricing|cost|for sale|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|there|ba|kayo|cost)$/;
 export const ENDS_ASKING = / (?:in stock|on hand|available|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|this week|in this week|on island)(?: (?:right now|now|today|please|this week|currently))*$/;
 /** Who, when and how often. Left out of the match, never out of the message. */
@@ -337,23 +342,24 @@ export const BROWSING = new RegExp(
     `|(?:(?:the|your|ur|a|full|whole|entire|complete|product|products|food|item|all) )*(?:menu|catalog|catalogue|list|inventory|products|items|foods|selection|everything|options)(?: (?:you|u|yall)(?: guys)? (?:have|got|sell|carry))?` +
     `)(?: (?:this week|today|now|right now|in stock|available|there|please|pls|for sale))*$`,
 );
-export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" }[] = [
+export const BUSINESS: readonly { about: RegExp; answer?: "place" | "call" | "hours" }[] = [
   {
-    about: /^(?!.*\bwhere).*\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|wh?[au]t time|when do you|(?:you|u) close)\b/,
+    answer: "hours",
+    about: /^(?!.*\b(?:where|address|deliver\w*|pick ?up)\b).*\b(?:hours|open (?:on|today|now|tomorrow|late|at|until|sat\w*|sun\w*|mon\w*|week\w*|to the public)|(?:you|u|store|warehouse|office) open|opening (?:hours?|times?)|closed|closing|wh?[au]t time|when do you|(?:you|u) close)\b/,
   },
   {
-    about: /\b(?:(?:where (?:are|is|r)|wheres) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|address|directions|warehouse|(?<!\b(?:our|my|their|an?|school) )office|your store|store located)\b/,
+    about: /\b(?:where (?:can|do|could|would) (?:i|we) (?:find|visit|see|meet|go|come)(?: to)?(?: (?:you|u|yall|ur|your)\b.*)?$|how (?:do|can|would) (?:i|we) (?:get|drive) (?:to|there)|(?:do|does) (?:you|u|yall)(?: guys)? have an? (?:\w+ )?(?:store|shop|showroom|location|warehouse|office)|(?:where (?:are|is|r)|wheres|whats|what is) (?:you|u|yall|(?:your|the) (?:\w+ )?(?:place|business|company|building|warehouse|office|store|shop)|your$)|located|location|(?<!\b(?:our|my|same|their|this|new|the delivery|delivery|email) )address(?! (?:is|as)\b)|directions|(?<!\b(?:our|my) )warehouse|(?:your|ur|main|head|sales) office|^office$|your store|store located)\b/,
     answer: "place",
   },
   {
-    about: /\b(?:who (?:handles|do i|do we|can i|should i|should we|is (?:my|our|the|your)|to)|contact|telephone|phone number|your (?:phone|number|email)|call you|email|e mail|speak (?:to|with)|talk to|sales (?:rep|person|team|contact|manager)|salesman)\b/,
+    about: /\b(?:(?:how|where) (?:do|can|could|should|would) (?:i|we) (?:reach|contact|call|message|text|get (?:a )?hold|get in touch|talk|speak|email)|(?:reach|contact|call|message|text) (?:you|u|yall|someone|somebody)(?= |$)|get in touch|get (?:a )?hold of (?:you|u|yall|someone)|(?:your|ur|the) (?:cell|phone|contact|whatsapp)|who (?:handles|do i|do we|can i|should i|should we|is (?:my|our|the|your)|to)|(?:can|could|have) (?:you|u|yall|someone|somebody) (?:please )?call (?:me|us)|contact|telephone|phone number|your (?:phone|number|email)|call you|email|e mail|speak (?:to|with)|talk to|sales (?:rep|person|team|contact|manager)|salesman)\b/,
     answer: "call",
   },
   {
     about: /\b(?:deliver|delivers|delivered|delivery|deliveries|delivering|shipping|shipment|ship (?:to|it|them|this|orders?)|you ship|freight|saipan|tinian|cnmi|palau|chuuk|yap|pohnpei|kosrae|kwajalein|marshall islands)\b/,
   },
   { about: /\b(?:cancel\w*|change|changing|track\w*|where(?:s| is)|status of|update|updating|late with) (?:my|our|the|an?|this|that|yesterdays|todays) (?:\w+ )?(?:order|account|invoice)s?\b/ },
-  { about: /\b(?:pick ?up|picking up|will call|walk ins?|walk in|come by|drop by|come in|stop by|visit)\b/ },
+  { about: /\b(?:pick ?up|picking up|will call|(?<!\b(?:our|my|the) )walk ins?|come by|drop by|come in|stop by|visit)\b/ },
   {
     about: /\b(?:accounts?|credit|net 30|net thirty|payment|pay (?:by|with|in|on|for)|cash|credit card|invoices?|invoicing|tax|license|sign up|register|apply|application|become a (?:customer|distributor|dealer)|set up (?:an?|our))\b/,
   },
@@ -381,6 +387,8 @@ const NOT_X = "(?!(?:ok|okay|yes|x|and|but|or|need|want|just|no|not|brand)\\b)";
 
 /** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
+  // "But not breaded shrimp" is the breaded one, and "not breaded" is how they'd like it.
+  [/\bbut not breaded (?=(?:shrimps?|prawns?|fish)\b)/gi, "but no the breaded "],
   [/,?\s*\b(?:no (?:rush|hurry|worries|problem|big deal|subs?|substitut\w+)|not both)\b|\b(?:switch(?:ing)?|chang(?:e|ing)) (?:our |my )?(?:suppliers?|vendors?|distributors?)\b|,?\s*\bnot too (?:thick|thin|big|small|large|spicy|salty|fatt?y?|lean)\b/gi, ""],
   // "Bacon x / eggs ok", but not "wings x 3", "2 x 10 lb" or "x large"
   [new RegExp(`(?<=^|[\\s,;/&.])((?:${NOT_X}[a-z][a-z'’-]* ){0,3}?${NOT_X}[a-z][a-z'’-]*)\\s+x(?=\\s*(?:[,;/.&!]|$)|\\s+(?!(?:large|small|heavy|lean|wide|long)\\b)[a-z])`, "gi"), "no the $1;"],
@@ -457,7 +465,7 @@ export const NOT_ALWAYS_BRANDS = new Set("ida oscar monte sams hills arizona fij
 /** Brand names only right in front of a food: "mission tortillas", but not "a mission lunch" or "whole birds". */
 export const BEFORE_A_FOOD = new Set("palm arm hammer sunny select minute maid mission domino nature valley post general crystal pierre koch wayne birds eye viking trident hebrew national lion log cabin peter pan challenge snake river deer park harris snowdrift international delight king arthur miguel bays pilgrims planters alexia argo own".split(" "));
 /** The kit counts these with brands, since they stand in front of a food the same way. */
-export const KITCHEN = new Set("applewood hickory crinkle shoestring curly wedge tater parboiled calrose jasmine basmati russet yukon idaho iqf vac vacuum colossal ppd pd crumbled panko parcooked butterflied center side wagyu bisquick sriracha ibp".split(" "));
+export const KITCHEN = new Set("sause sauses souce rise ryce meet meets grn grnd portagee portugee portugeese chedder cheder mozarella mozerella parmesean mayonaise mayonnaise ketsup catsup vinager vinigar bananna bannana letuce lettuse brocolli brocoli cauliflour potatoe tomatoe chkn chkin ckn chix chx prem premo lunchmeat veg vegs frsh frzn frz bnls sknls applewood hickory crinkle shoestring curly wedge tater parboiled calrose jasmine basmati russet yukon idaho iqf vac vacuum colossal ppd pd crumbled panko parcooked butterflied center side wagyu bisquick sriracha ibp".split(" "));
 /** "2 x 10 lb": the pack they'd like, said back to them beside a brand. */
 export const PACK_SAID = /\b\d+ ?[x×/] ?\d+(?:\.\d+)? ?(?:lbs?|#|oz|kg|ct|gal|pcs?)(?![a-z])|\b\d+\/#10\b/gi;
 /** Left out for an allergy, a diet or a faith, by how it's put. */

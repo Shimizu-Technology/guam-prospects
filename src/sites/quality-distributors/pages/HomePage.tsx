@@ -21,12 +21,15 @@ export function HomePage() {
         <div className="qd-wrap">
           <div>
             <h2 id="qd-isles" className="qd-h2">
-              Today the USDA lists us here in Harmon
+              Restaurants, hotels and shops have bought from us
             </h2>
-            <p>Our address has been on its list for imported products since October 2017, and for export certification since August 2018.</p>
             <p>
-              <strong>By 2011, our 23rd year on Guam,</strong> we were one of the largest food wholesalers on Guam and Saipan, supplying
-              restaurants, hotels, shops, supermarkets and other wholesalers.
+              <strong>By 2011, our 23rd year on Guam,</strong> we were one of the largest food wholesalers on Guam and Saipan. Our customers
+              then were island restaurants, hotels, shops, supermarkets and other wholesalers.
+            </p>
+            <p>
+              Today the USDA lists us here in Harmon. Our address has been on its list for imported products since October 2017, and for export
+              certification since August 2018.
             </p>
             <Link to={`${BASE}/holds`} className="qd-btn">
               Find an item

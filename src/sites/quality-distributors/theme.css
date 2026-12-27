@@ -412,8 +412,8 @@ html:not([data-qd]) body::after {
   }
   .qd-sea-in {
     display: grid;
-    gap: 12px;
-    padding-block: 4px 20px;
+    gap: 8px;
+    padding-block: 4px 18px;
   }
   .qd-tabs {
     display: flex;
@@ -438,8 +438,20 @@ html:not([data-qd]) body::after {
     outline-color: #fff;
   }
   .qd-says {
-    min-height: 4.5em;
+    display: contents;
     font-size: 1rem;
+  }
+  .qd-do {
+    min-height: 3em;
+  }
+  /* What's here comes first, then the button, then where the list is from. */
+  .qd-from-line {
+    order: 1;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+  .qd-from-line .qd-long {
+    display: none;
   }
   .qd-mouse {
     display: none;
@@ -861,6 +873,11 @@ html:not([data-qd]) body::after {
   .qd-which p:focus {
     outline: none;
   }
+  /* Keep and Remove both go on to the message, so there's nothing left for Preview to do. */
+  .kit-actions:has(.qd-which) > [type="submit"],
+  .kit-panel:has(.qd-which) .qd-source {
+    display: none;
+  }
   .qd-source {
     flex: none;
     padding: 9px 20px 11px;
@@ -1114,9 +1131,6 @@ html:not([data-qd]) body::after {
     .qd-do {
       min-height: 2.8em;
     }
-    .qd-from-line {
-      order: 1;
-    }
     .qd-good span {
       padding-block: 0;
       line-height: 1.2;
@@ -1128,7 +1142,6 @@ html:not([data-qd]) body::after {
       margin-top: -3px;
     }
     .qd-says {
-      display: contents;
       font-size: 0.9375rem;
       line-height: 1.4;
     }
@@ -1186,9 +1199,17 @@ html:not([data-qd]) body::after {
       font-size: 1.6rem;
     }
     .qd-says {
+      font-size: 1.0625rem;
+    }
+    .qd-do {
       min-height: 0;
       max-width: 40rem;
-      font-size: 1.0625rem;
+    }
+    .qd-from-line {
+      grid-column: 1 / -1;
+    }
+    .qd-from-line .qd-long {
+      display: inline;
     }
 
     .qd-isles .qd-wrap {
@@ -1393,8 +1414,11 @@ html:not([data-qd]) body::after {
     }
     .qd-sea-in {
       grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: 16px clamp(24px, 4vw, 64px);
-      padding-block: 14px 24px;
+      gap: 6px clamp(24px, 4vw, 64px);
+      padding-block: 14px 18px;
+    }
+    .qd-from-line {
+      justify-self: end;
     }
     .qd-sea .qd-btn {
       grid-area: auto;

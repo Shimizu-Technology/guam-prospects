@@ -36,9 +36,10 @@ export function GoodShapes({ good }: { good: Good }) {
   return Art ? <Art /> : null;
 }
 
-export function GoodArt({ good }: { good: Good }) {
+/** On the ship a crab leg hangs over the edge of its shelf. `inside` keeps it above the name. */
+export function GoodArt({ good, inside }: { good: Good; inside?: boolean }) {
   return (
-    <svg className="qd-art" viewBox={`0 0 ${good.w} ${good.h}`} aria-hidden="true" focusable="false">
+    <svg className="qd-art" viewBox={`0 0 ${good.w} ${inside && good.id === "crab-legs" ? good.h + 20 : good.h}`} aria-hidden="true" focusable="false">
       <GoodShapes good={good} />
     </svg>
   );

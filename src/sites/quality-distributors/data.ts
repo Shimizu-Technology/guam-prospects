@@ -63,7 +63,6 @@ export const HOLDS: readonly Hold[] = [
 /** Paper products are something to ask about, not something we list. */
 export const PAPER_LINE = "Paper products aren’t listed in these orders. Ask us what we carry.";
 /** Every food listed is from here, and says so wherever it can be picked or asked about. Paper products aren't. */
-export const SOURCE_LINE = "Food from our 2007 to 2014 military orders.";
 /** Beside the question, for the buyer to read. It isn't part of what they send. */
 export const SOURCE_NOTE = "From Quality Distributors’ military orders, 2007 to 2014.";
 

@@ -3,7 +3,7 @@ import { useLocation, useNavigationType, useSearchParams } from "react-router";
 import { GoodArt } from "./art";
 import { SHIP, ShipDrawing } from "./art/Ship";
 import { askFood, askHold, useAsk } from "./ask";
-import { GOODS, HOLDS, SOURCE_LINE, goodOf, holdOf, isHold, many, said, type Good, type HoldId } from "./data";
+import { GOODS, HOLDS, goodOf, holdOf, isHold, many, said, type Good, type HoldId } from "./data";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -11,6 +11,19 @@ const quick = (t: number) => 1 - (1 - t) ** 3;
 /** Drawing units to the pixel. Narrow screens stop short of the open sea, so it's the drawing that's measured. */
 const unitOf = (el: HTMLElement) => (el.querySelector(".qd-ship-art")?.getBoundingClientRect().width ?? SHIP.width) / SHIP.width;
 const lastOf = (el: HTMLElement) => el.scrollWidth - el.clientWidth;
+/** How much of something is on the screen, from a place on the ship. */
+const seenFrom = (el: HTMLElement, at: number) => {
+  const u = unitOf(el);
+  const [from, to] = [at / u + SHIP.left, (at + el.clientWidth) / u + SHIP.left];
+  return ({ x, w }: { x: number; w: number }) => Math.min(to, x + w) - Math.max(from, x);
+};
+/** The hold filling most of the view. */
+const seenAt = (el: HTMLElement, at: number): HoldId => {
+  // The stern is the paper hold, however much of dry a wide, low screen has beside it.
+  if (at >= lastOf(el) - 2) return "paper";
+  const seen = seenFrom(el, at);
+  return HOLDS.reduce((most, one) => (seen(one) > seen(most) ? one : most)).id;
+};
 /** What the edge of the screen mustn't cut: each food's name, and the draft marks on the bow. From the bow to where each begins and ends. */
 const whole = (el: HTMLElement) => Array.from(el.querySelectorAll(".qd-good > span, .qd-draft"), (part) => edges(el, part));
 function edges(el: HTMLElement, part: Element): [number, number] {
@@ -49,6 +62,8 @@ function clear(el: HTMLElement, to: number, from: number, until: number): number
   return undefined;
 }
 /** Close enough to the bow to be the bow: less than half way to the first food's name. */
+/** The shortest trip an arrow is worth, in pixels. */
+const STEP = 60;
 const atBow = (el: HTMLElement, at: number) => at < nameOf(el, "beef-rib")[0] / 2;
 function near(el: HTMLElement, to: number): number {
   return clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? clear(el, to, 0, lastOf(el)) ?? to;
@@ -61,7 +76,8 @@ function restOf(el: HTMLElement, id: HoldId): number {
   const from = (w + 40) * u <= el.clientWidth ? (x - SHIP.left + w / 2) * u - el.clientWidth / 2 : (x - SHIP.left - 20) * u;
   // Paper's one name is at the far side of its hold, so that hold is seen from as far on as it takes to read it.
   const at = id === "paper" ? Math.max(from, nameOf(el, "paper-products")[1] + 10 - el.clientWidth) : from;
-  return near(el, Math.max(0, Math.min(lastOf(el), at)));
+  const rest = near(el, Math.max(0, Math.min(lastOf(el), at)));
+  return lastOf(el) - rest < STEP ? lastOf(el) : rest;
 }
 /**
  * Every place the ship stops: the bow, each hold, the stern, and enough between them that no name is passed by.
@@ -73,7 +89,10 @@ function stopsOf(el: HTMLElement): number[] {
   for (let at = 0; at < last - 2; ) {
     const next = Math.min(last, ...names.filter(([left, right]) => right > at + wide && left > at + 2).map(([left]) => left));
     // A tap is worth at least a quarter of the screen, when there's a clear place that far on.
+    const from = at;
     at = next >= last ? last : (clear(el, next, at + wide / 4, next) ?? clear(el, next, at + 2, next) ?? next);
+    // Short of the stern by a hair, it stops sooner, so the last tap still goes somewhere.
+    if (at < last && last - at < STEP) at = clear(el, last - STEP, from + STEP, last - STEP) ?? at;
     stops.push(at);
   }
   return [...new Set([...stops, ...HOLDS.map(({ id }) => restOf(el, id))])].sort((a, b) => a - b);
@@ -106,6 +125,19 @@ const Swipe = () => (
     <span className="qd-touch">Swipe</span>
     <span className="qd-mouse">Drag</span> the ship.
   </span>
+);
+
+const Source = () => (
+  <span className="qd-from-line">
+    Food from our 2007 to 2014 military orders<span className="qd-long">, grouped for browsing</span>
+  </span>
+);
+/** What a finger does, or a mouse. */
+const Tap = () => (
+  <>
+    <span className="qd-touch">Tap</span>
+    <span className="qd-mouse">Click</span>
+  </>
 );
 
 type Trip = "jump" | "quick" | "ease" | "glide";
@@ -313,16 +345,13 @@ export function Cutaway() {
     }
     if (aimed.current) return;
     // A chosen food keeps its hold for as long as it can be seen. After that it's the hold filling most of the view.
-    const u = unitOf(el);
-    const from = el.scrollLeft / u + SHIP.left;
-    const to = from + el.clientWidth / u;
-    const seen = ({ x, w }: { x: number; w: number }) => Math.min(to, x + w) - Math.max(from, x);
+    const seen = seenFrom(el, el.scrollLeft);
     if (mine) {
       const wide = mine.w * mine.s;
       if (seen({ x: holdOf(mine.hold).x + mine.x, w: wide }) > wide / 4) return;
     }
-    const at = HOLDS.reduce((most, one) => (seen(one) > seen(most) ? one : most));
-    if (mine || at.id !== here.hold) look(at.id, null);
+    const at = seenAt(el, el.scrollLeft);
+    if (mine || at !== here.hold) look(at, null);
   }
   // Turning a phone changes the ship's size. Stay in the same place on it.
   useEffect(() => {
@@ -441,18 +470,24 @@ export function Cutaway() {
     if (cut) toFood(good, "quick");
   }
 
-  /** On to the furthest stop that passes no name by, and back the same way. */
+  /** On to the furthest stop that passes no name by, and back the same way. Every hold gets its turn on the way. */
   function along(by: 1 | -1) {
     const el = view.current;
     if (!el) return;
     const wide = el.clientWidth;
     const at = trip.current ? goal.current : el.scrollLeft;
     const names = whole(el);
-    const ahead = stopsNow(el).filter((stop) => (stop - at) * by > 2);
+    const all = stopsNow(el).filter((stop) => (stop - at) * by > 2);
+    const far = all.filter((stop) => (stop - at) * by >= STEP);
+    const ahead = far.length > 0 ? far : all;
     const reach = by > 0 ? Math.min(Infinity, ...names.filter(([, right]) => right > at + wide + 1).map(([left]) => left)) : Math.max(0, ...names.filter(([left]) => left < at - 1).map(([, right]) => right - wide));
-    const [near, ...far] = by > 0 ? ahead : ahead.reverse();
-    if (near === undefined) return;
-    travel(([near, ...far].filter((stop) => (reach - stop) * by >= 0).at(-1) ?? near) + wide / 2, "glide", false);
+    if (by < 0) ahead.reverse();
+    if (ahead[0] === undefined) return;
+    const to = ahead.filter((stop) => (reach - stop) * by >= 0).at(-1) ?? ahead[0];
+    // Never past the next hold without a stop there.
+    const next = HOLDS[HOLDS.findIndex(({ id }) => id === (trip.current ? seenAt(el, at) : hold.id)) + by];
+    const turn = next && restOf(el, next.id);
+    travel((turn !== undefined && (to - turn) * by > 0 && (turn - at) * by >= STEP ? turn : to) + wide / 2, "glide", false);
   }
 
   return (
@@ -525,7 +560,7 @@ export function Cutaway() {
             {hold.id === "paper" ? (
               <>
                 <span className="qd-do">
-                  <Swipe /> Tap the paper to ask what we carry.
+                  <Swipe /> <Tap /> the paper to ask what we carry.
                 </span>{" "}
                 <span className="qd-from-line">Our 2007 to 2014 orders don’t list any.</span>
               </>
@@ -534,14 +569,14 @@ export function Cutaway() {
                 <span className="qd-do">
                   <strong>{mine.name}.</strong> {many(mine.name) ? "Are they" : "Is it"} in this week?
                 </span>{" "}
-                <span className="qd-from-line">{SOURCE_LINE}</span>
+                <Source />
               </>
             ) : (
               <>
                 <span className="qd-do">
-                  <Swipe /> Tap an item to ask if it’s in this week.
+                  <Swipe /> <Tap /> an item to ask if it’s in this week.
                 </span>{" "}
-                <span className="qd-from-line">{SOURCE_LINE}</span>
+                <Source />
               </>
             )}
           </p>
