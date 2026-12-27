@@ -48,7 +48,7 @@ export const ROUND_13: [q: string, want: Want][] = [
   ["vanilla (skip), taro", { n: 1, near: 0, has: ["taro"] }], ["taro is the one I don't want. honeydew please", { n: 1, near: 0, has: ["honeydew-creme"] }], ["taro and matcha are sold out here, send 2 cs", { n: 3, has: ["taro", "green-tea-matcha"] }],
   ["make that 2 cs matcha only", { n: 2, near: 0 }], ["any syrup but vanilla", { never: /vanilla/ }], ["syrup besides peach", { never: /peach/ }], ["2 cs taro, 1 cs java chip for our new place in Tumon. Opening Jan 15. Thanks! - Ben", { n: 2, missing: "", counted: true }],
   ["2 taro. Thanks! Ben from Jeff's", { n: 1, missing: "" }], ["2 taro. Thank you! Ben", { n: 1, missing: "" }], ["Hi Ben, need taro", { n: 1, missing: "", counted: true }], ["we have no more taro, please send two cases", { n: 1 }],
-  // These five took the search down, until this round's own test found them
+  // These took the search down, until this round's own test found them
   ["trade out the watermelon for blueberry syrup", { never: /watermelon/, has: ["blueberry-syrup"] }], ["fresh out of love for toffee, any caramel latte?", { n: 2, never: /toffee/ }], ["we have enough caramel, send hazelnut syrup", { n: 4, never: /caramel/ }], ["no more blueberry for the shop, raspberry instead", { n: 3, never: /blueberry/ }],
   // The first of this round's fresh ones that weren't right the first time
   ["taro? nah. java chip yes", { n: 1, near: 0, has: ["java-chip"] }], ["send earl grey, leave jasmine at the warehouse", { n: 1, has: ["organic-earl-grey"] }], ["hold off on super crema until we finish what we have, need gran espresso", { n: 1, has: ["lavazza-gran-espresso"] }],
