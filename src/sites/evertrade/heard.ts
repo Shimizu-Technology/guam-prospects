@@ -95,7 +95,7 @@ const NO_BEFORE = /(?<!\b(?:don['’]?t|do not|never|not|can['’]?t|won['’]?t
 /** Where the names after it end. */
 const ENDS = /\s(?:[-–—]\s|(?:so|but|just|only|please|pls|need|send|add|we|i|from|instead|because|since|for|this time|thanks|thx|today|now|and (?:just|only|send|add|get|give|keep|need|\d))\b)/i;
 const OFF_THE_ORDER = /^\s*(?:from|off|on) (?:the|my|our|this|that) (?:order|list|menu|po)\b/i;
-const PLAIN_NO = /\b(?:no|not|without|minus|except|excluding)(?: (?:the|any))? ((?:[a-z\d″"./-]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
+const PLAIN_NO = /\b(?:no|not|without|minus|except|excluding)(?: (?:the|any))? ((?:[a-z\d″"./-]+ ){0,3}?[a-z]{3,})(?=\s*(?:$|[,.;!?\n]|please|pls|plz|thanks|thank|thx|tnx|ty\b))/gi;
 const NO_SORT = /[,.;–—-]?\s*(?:\bbut )?\b(?:no|not|without|scratch|drop|skip|cancel|nix|forget)(?: (?:the|any))? ([a-z]+)(?: (?:ones?|kinds?))?(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
 const BUYS = /^\d+ ?(?:(?:cs|cases?|bx|boxes|packs?|bags?|rolls?) (?:of )?)/i;
 const JUST_ONE = /[,.;–—-]?\s*\b(?:just|only) (?:the )?(first|former|second|last|latter)(?: (?:one|item|two))?(?: (?:please|pls|thanks))?\s*[.!]*\s*$/i;
