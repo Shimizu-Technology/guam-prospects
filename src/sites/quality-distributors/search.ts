@@ -665,6 +665,9 @@ function reading(query: string): Found {
     .replace(/\bp ?(?:&|and|n) ?d\b/gi, "peeled deveined")
     .replace(/\bt[ -]?bone/gi, "t-bone")
     .replace(/\bshell[ -]fish/gi, "shellfish")
+    .replace(/\b1\/2 ?(?:&|and|n|\+) ?1\/2(?!\d)/gi, "half and half")
+    // "No crab meat" is the crab, and "no meat" is every meat.
+    .replace(/\b(no|not|without|skip|except|and|or|nor)( any| the)? (crab|lobster|shrimp) ?meat\b/gi, "$1$2 $3")
     // The percentage isn't in the orders, and low fat is.
     .replace(/\b(no|not|without|skip|except) [12] ?(?:%|percent)(?: milk)?(?=\W|$)/gi, "$1 low fat milk")
     // "Soy or oyster sauce" is two sauces, and "beef or chicken broth" two broths.

@@ -1710,6 +1710,28 @@ Hey boss, you guys got chicken wings, ranch, and potatoes this week? | match | C
 Looking to restock our kitchen — 4 cases boneless chicken breasts, 2 cases pork spareribs, 50lb rice, salad oil | closest | Chicken breasts, Pork spareribs, Rice, Salad oil, !Chicken thighs
 skip shrimp. Rice and 1 case of eggs | closest | Rice, Eggs, !Shrimp
 shrimp 86, rice 2 cs | closest | Rice, !Shrimp
+yo, what's good for a bbq saturday? need ribs and hot dogs | closest | Pork spareribs, Pork sausage
+Hi, we're a daycare in Dededo and we go through a lot of milk, cereal and apple juice | closest | Milk, Cereal
+Our restaurant is out of salmon and cod, can you help? | closest | Salmon fillets, Cod fillets
+We're doing breakfast for 200: eggs, sausage, pancakes, syrup | closest | Eggs, Pork sausage, Waffles
+Good pm, available po ba ang chicken quarters at pork chops? | closest | Chicken quarters, Pork chops
+Dear sales team, kindly provide pricing for beef brisket and pork loin | closest | Beef brisket, Pork loin
+do you deliver? need seafood, my kid is allergic to shrimp | need | !Shrimp, !Lobster
+what's good this week? need fish, no salmon | closest | Cod fillets, !Salmon fillets
+no chicken please, beef instead | closest | Beef rib, !Chicken
+not shrimp, chicken instead | closest | Chicken, !Shrimp
+take shrimp off and put chicken on | closest | Chicken, !Shrimp
+rice but let's drop the chicken | closest | Rice, !Chicken
+can you leave out the chicken and send just rice instead | closest | Rice, !Chicken
+don't quote me for shrimp, just chicken | closest | Chicken, !Shrimp
+no to the shrimp, yes to rice | closest | Rice, !Shrimp
+NO: beef, pork, shrimp. YES: rice | closest | Rice, !Beef rib, !Pork loin, !Shrimp
+rice only. we already have chicken | closest | Rice, !Chicken
+need rice. we already have an account | question | Rice
+no more milk. Can you send eggs? | closest | Eggs, !Milk
+no more than 5 cases rice | closest | Rice
+no crab meat | need | !Crab legs
+1/2 & 1/2 | closest | Creamer
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);

@@ -387,6 +387,23 @@ const NOT_X = "(?!(?:ok|okay|yes|x|and|but|or|need|want|just|no|not|brand)\\b)";
 
 /** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
+  // "Not shrimp, chicken instead"
+  [/^(?:no|not|skip)(?: the| any)? ([^,.;]+?)(?: please)?[,;.] (?:(?:just|only|send|give us|give me|get us) )*([^,.;]+?) instead(?=(?: please| thanks| thank you)?[.!]*$)/gi, "no the $1; just $2"],
+  [/(\bleave out [^,.;]+? and (?:send|get|give) [^,.;]+?) instead(?=(?: please| thanks| thank you)?[.!]*$)/gi, "$1"],
+  // "Take shrimp off and put chicken on"
+  [/\btake (?:the |any )?([^.,;]+?) off(?: (?:the|my|our) (?:list|order))?(?:,| and| then|, and) (?:put|add) ([^.,;]+?)(?: on)?(?=(?: please| thanks| thank you)?[.!]*$)/gi, "no the $1; $2"],
+  // "Rice but let's drop the chicken"
+  [/\b(?:let['’]?s|go ahead and) (?=(?:drop|skip|scratch|cancel|remove|cut|cross|leave out|leave off)\b)/gi, ""],
+  [/\b(?:do not|don['’]?t) quote(?: (?:me|us))?(?: (?:for|on))? (?!(?:until|till|before|yet|that|this|it|me|us)\b)(?=[a-z])/gi, "no "],
+  // "No to the shrimp, yes to rice", "NO: beef, pork. YES: rice"
+  [/^no: ?([^.;:]+?)[.;,]? yes: ?/gi, "omit $1; just "],
+  [/\bno to (?!go\b)(?:the |any )?/gi, "no "],
+  [/[,;.]? (?:and |but )?yes to (?:the )?/gi, "; "],
+  [/\bno more (?=[a-z])/gi, "no "],
+  // "Rice only. We already have chicken"
+  [/[.;,] (?:(?:and|but|because|since|cuz) )?we(?:['’]ve)? already (?:have|got) (?:the |some |enough )?(?!(?:an?|your|our|accounts?|credit|it|that|them|one)\b)([^,.;]+)/gi, "; no the $1"],
+  // "The chicken has to go"
+  [/^(?:the )?([^\d,.;:?!]+?) (?:has|have|needs?|gotta) (?:got )?(?:to )?go[.!]*$/gi, "no the $1"],
   // "But not breaded shrimp" is the breaded one, and "not breaded" is how they'd like it.
   [/\bbut not breaded (?=(?:shrimps?|prawns?|fish)\b)/gi, "but no the breaded "],
   [/,?\s*\b(?:no (?:rush|hurry|worries|problem|big deal|subs?|substitut\w+)|not both)\b|\b(?:switch(?:ing)?|chang(?:e|ing)) (?:our |my )?(?:suppliers?|vendors?|distributors?)\b|,?\s*\bnot too (?:thick|thin|big|small|large|spicy|salty|fatt?y?|lean)\b/gi, ""],
