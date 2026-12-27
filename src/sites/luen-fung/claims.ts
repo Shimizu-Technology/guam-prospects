@@ -56,7 +56,7 @@ export function claimsOn(description: string): Set<string> {
 /** Whether a line prints it. Several lines say LESS SODIUM and none say LOW SODIUM, so one brings up the other, name and all. */
 function prints(description: string, claim: string): boolean {
   const on = claimsOn(description);
-  return on.has(claim) || (/^(?:low|reduced) sodium$/.test(claim) && on.has("less sodium"));
+  return on.has(claim) || (/^(?:low|reduced) sodium$/.test(claim) && on.has("less sodium")) || (claim === "no salt" && /\bUNSALTED\b/.test(description));
 }
 /** Every claim that's printed somewhere on the list. */
 let anywhere: Set<string> | null = null;

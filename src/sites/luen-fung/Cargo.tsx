@@ -7,7 +7,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
+import { FROZEN, heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -24,7 +24,7 @@ type Now = () => string;
 /** "H-ON/S-ON" stays on one line where the name wraps. */
 const unbroken = (name: string) => name.split(/(\S*-\S*)/).map((piece, i) => (i % 2 && piece.length < 16 ? <span key={i} className="lf-whole">{piece}</span> : piece));
 
-function Row({ line, now, closest = false }: { line: Line; now?: Now; closest?: boolean }) {
+function Row({ line, now, closest = false, alive = false }: { line: Line; now?: Now; closest?: boolean; alive?: boolean }) {
   const ask = useAsk();
   const plain = spellOut(line.description);
   const pack = readPack(line);
@@ -34,6 +34,7 @@ function Row({ line, now, closest = false }: { line: Line; now?: Now; closest?: 
         <span className="lf-line-what">
           <span className="lf-line-name">{unbroken(line.description)}</span>
           {plain && <span className="lf-line-plain">{plain}</span>}
+          {alive && line.id.startsWith("frz") && <span className="lf-line-plain">{FROZEN}</span>}
         </span>
         <span className="lf-line-pack">
           <b>{line.packSize}</b>
@@ -72,11 +73,13 @@ interface Listed {
   now?: Now;
   /** These aren't quite what was typed, so a message about one says that. */
   closest?: boolean;
+  /** They asked for it live or fresh, so a row off the frozen list says that it is. */
+  alive?: boolean;
   /** Headings over the columns, on a screen wide enough to have columns. */
   headed?: boolean;
 }
 
-function Rows({ lines, visit, first = FIRST, now, closest, headed = false }: Listed) {
+function Rows({ lines, visit, first = FIRST, now, closest, alive, headed = false }: Listed) {
   const [shown, setShown] = useState(openedTo.get(visit) ?? first);
   const list = useRef<HTMLOListElement>(null);
   const rest = lines.length - shown;
@@ -93,7 +96,7 @@ function Rows({ lines, visit, first = FIRST, now, closest, headed = false }: Lis
       )}
       <ol className="lf-lines" ref={list}>
         {lines.slice(0, shown).map((line) => (
-          <Row key={line.id} line={line} now={now} closest={closest} />
+          <Row key={line.id} line={line} now={now} closest={closest} alive={alive} />
         ))}
       </ol>
       {rest > 0 && (
@@ -311,6 +314,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   };
   const found = answer?.lines ?? [];
   const asked = query ? now : undefined;
+  const alive = /\b(?:live|alive|fresh|chilled|never frozen|not frozen)\b/i.test(query);
   const guam = useGuamNow();
   const facts = answer?.day ? [daySays(answer.day, guam), ...answer.facts] : (answer?.facts ?? []);
   // A hello, a day or "please call back" isn't something to find. It's in the message, and nowhere on the list.
@@ -410,12 +414,12 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         </div>
       )}
       {!list && !failed && <Coming />}
-      {lines.length > 0 && <Rows key={asSearched} visit={asSearched} lines={lines} now={asked} closest={answer?.kind === "closest"} headed />}
+      {lines.length > 0 && <Rows key={asSearched} visit={asSearched} lines={lines} now={asked} closest={answer?.kind === "closest"} alive={alive} headed />}
       {groups.map((part, i) => (
-        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} visit={`${view.visit}|${i}|${part.typed}`} now={asked} headed={part === firstFound} />
+        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} visit={`${view.visit}|${i}|${part.typed}`} now={asked} alive={alive} headed={part === firstFound} />
       ))}
       {answer && answer.close.length > 0 && (
-        <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest />
+        <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest alive={alive} />
       )}
       {/* An exact match has only its own Ask on each row, and what they're after may not be one of them. */}
       {lines.length + groups.length > 0 && !held && !onlyProduce && (

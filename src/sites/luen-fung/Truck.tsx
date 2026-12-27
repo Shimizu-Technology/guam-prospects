@@ -61,14 +61,14 @@ function Sign() {
       <ul className="lf-menu">
         {WORDS.map((w) => (
           <Fragment key={w.id}>
-            <li data-end={w.end}>
+            <li data-end={w.end} data-word={w.id}>
               <Link to={`${BASE}/list?under=${w.id}`} draggable={false} onPointerEnter={get} onPointerDown={get} onFocus={get}>
                 <Painted word={w.id as Lettering} className={w.id === "dry" ? "lf-wide-only" : ""} />
                 {w.id === "dry" && <Painted word="dry-narrow" className="lf-phone-only" />}
                 <span className="lf-sr">{w.says}</span>
               </Link>
             </li>
-            {w.end && <li className="lf-break" data-end={w.end} aria-hidden="true" />}
+            {w.end && <li className="lf-break" data-end={w.end} data-word={w.id} aria-hidden="true" />}
           </Fragment>
         ))}
       </ul>

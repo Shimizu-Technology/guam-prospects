@@ -93,7 +93,8 @@ export function serviceIn(typed: string): Service | null {
     if (has(CONTACT)) facts.push(REACH);
     return { facts, rest };
   }
-  if (/\bharmon\b/.test(text) && (has(HOURS_ASKED) || has(WHERE) || has(CONTACT))) facts.push(NOT_HARMON);
+  // By itself, it's their distribution center they mean.
+  if (/\bharmon\b/.test(text) && (/^\W*(?:(?:the|in|at|your) )*harmon(?: guam)?(?: (?:branch|store|center|location|site))?\W*$/.test(text) || has(HOURS_ASKED) || has(WHERE) || has(CONTACT))) facts.push(NOT_HARMON);
   if (has(HOURS_ASKED)) {
     // Their holiday hours aren't published.
     if (/\bholidays?\b|thanksgiving|christmas|new year|easter|labor day|memorial day|liberation day|fourth of july/.test(text)) facts.push(CANT_TELL);

@@ -12,6 +12,8 @@ export const CLOSEST = "These are the closest we found. We’ll get your questio
 /** The sentence has words in it that aren't plain searching or ordering, so nothing's shown until they ask for it. */
 export const MISREAD = "We may have read that wrong, so we haven’t guessed.";
 export const SHOW_IT = "Show what we matched";
+/** On a row, when they asked for it live or fresh. */
+export const FROZEN = "From our frozen list";
 export const MORE = "More from the list";
 export const items = (n: number) => `${n.toLocaleString("en-US")} ${n === 1 ? "item" : "items"}`;
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -109,6 +109,13 @@ function Footer({ brief }: { brief: boolean }) {
 
 /** The slip you ask on. */
 function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
+  // A line that's tapped afresh is on the slip, even if it was taken off the last time. What they'd written stays.
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    const back = [...document.querySelectorAll<HTMLButtonElement>("[role=dialog] .kit-suggest")].find((b) => /^Put back/.test(b.textContent));
+    back?.click();
+    if (back && at instanceof HTMLElement) at.focus({ preventScroll: true });
+  }, []);
   return (
     <div data-site={site.slug} className="kit-root lf lf-slip">
       <AskSheet

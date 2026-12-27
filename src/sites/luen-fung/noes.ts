@@ -71,7 +71,7 @@ const RUN = /^(?:(?!(?<![a-z]),? *(?:and |or |nor |also )*(?:\d+ ?(?:x|cs|cases?
 const OTHERS = /\b(?:or|nor)\b/;
 const EXCEPT = /\b(?:except|exclud|other|minus|without|omit|skip|avoid|w\/)/;
 /** A no to a brand, or to some of what's beside it, and every one that follows it in a list. */
-function named(text: string, free: (from: number, to: number) => boolean, means: Means, wanted: Wanted, loosely: Loosely, printedDash: (word: string) => boolean, lost: () => void, brandTo: (text: string) => number, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
+function named(text: string, free: (from: number, to: number) => boolean, means: Means, wanted: Wanted, loosely: Loosely, printedDash: (word: string) => boolean, lost: () => void, brandTo: (text: string) => number, onlyHow: (phrase: string) => boolean, take: (from: number, to: number, all: { is: Is; unlisted?: string }[], own: boolean) => void) {
   OPENS.lastIndex = 0;
   for (let m = OPENS.exec(text); m; m = OPENS.exec(text)) {
     let at = m.index + m[0].length;
@@ -85,6 +85,7 @@ function named(text: string, free: (from: number, to: number) => boolean, means:
     if (named === "allergy") lost();
     if (!named || named === "allergy") continue;
     const first = named;
+    const start = at;
     const all = [first];
     let end = at + phrase(at).length;
     for (let next = text.slice(end).match(NEXT); next; next = text.slice(end).match(NEXT)) {
@@ -93,6 +94,8 @@ function named(text: string, free: (from: number, to: number) => boolean, means:
       const rest = text.slice(end).match(RUN)?.[0] ?? "";
       // "No tongue, tripe or tails", "except white and black tiger": all of it is out.
       const out = OTHERS.test(rest) || (EXCEPT.test(m[0]) && /\band\b/.test(rest) && !/,/.test(rest));
+      // "Beef, not ground, and oxtail": ground is how it comes, and oxtail is something to send.
+      if (!out && /^ *, *and\b/.test(next[0]) && onlyHow(phrase(start)) && !onlyHow(phrase(at)) && !brandTo(text.slice(at))) break;
       let also = means(phrase(at), before.length > 0 ? before : after, out ? "or" : true);
       // "No kikkoman, and rice" wants the rice. "No wings, thighs, feet" doesn't, and where that can't be told none of it is read here.
       if (!also && (out ? /[a-z]{3}/.test(phrase(at)) : before.length > 0 && !rest.split(/,|\/|&|\+|\n|\band\b/).map((part) => part.replace(/^(?: *(?:and|or|nor|also|the|any|a)\b)* */, "").trim()).filter((part) => /[a-z]{3}/.test(part)).every((part) => wanted(part, before)))) {
@@ -152,7 +155,7 @@ export interface Reading {
 const printed = (l: Line) => `${l.description} ${l.packSize}`.toUpperCase();
 
 /** Puts every "how it comes" no with its item. `regular` says whether the list has a line that prints REGULAR for what's before it. */
-export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, wanted: Wanted, loosely: Loosely, printedDash: (word: string) => boolean, brandTo: (text: string) => number): Reading {
+export function readNoes(typed: string, regular: (before: string) => boolean, together: (a: string, b: string, only: string) => "one" | "two" | "none", means: Means, wanted: Wanted, loosely: Loosely, printedDash: (word: string) => boolean, brandTo: (text: string) => number, onlyHow: (phrase: string) => boolean): Reading {
   // Same length, so every place in one is the same place in the other.
   const text = typed.toLowerCase().replace(/[’‘`]/g, "'").replace(/\r/g, " ");
   // "Rice, any brand except X", "shrimp, all sizes bar 16/20" is a no to that one of them.
@@ -217,7 +220,7 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
   take(REGULAR, (_, before, more) => (/\b(?:except(?: for)?|excluding|other than|minus|without):?\s*$/.test(before) ? null : !/[a-z]{3}/.test(before) || (more && listed(before)) ? null : regular(before) ? { read: " regular" } : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   take(/\b(?:regular|normal) (?=(soy sauce|shoyu|sodas?|colas?|coke|pepsi|sprite|milk|mayo(?:nnaise)?|ketchup|coffee|salt|syrup)\b)/g, (thing) => (regular(thing) ? null : { read: "", is: (l) => lighter.test(l.description.toUpperCase()) }));
   let lost = false;
-  named(same, free, means, wanted, loosely, printedDash, () => { lost = true; }, brandTo, (from, to, all, own) => {
+  named(same, free, means, wanted, loosely, printedDash, () => { lost = true; }, brandTo, onlyHow, (from, to, all, own) => {
     const unlisted = all.flatMap((one) => one.unlisted ?? []);
     spans.push({ from, to, read: "", is: (l) => all.some((one) => one.is(l)), own, said: saidIn(from, to), unlisted });
   });

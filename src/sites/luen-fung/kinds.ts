@@ -68,7 +68,7 @@ const CUT = `(?:${PART}[- ]?(?:on|off|in|less)|boneless|skinless|headless|unpeel
 const HOW_CUT = new RegExp(`^${CUT}$`);
 const LIQUID = /^in (?:the )?(?:[a-z]+ )?(?:water|oil|brine|syrup|juice|vinegar|sauce)$/;
 
-const SMALL = new Set("the a an any of in on with for and or some my our your ones one kind kinds type types brand brands stuff please".split(" "));
+const SMALL = new Set("that this it them those these all everything the a an any of in on with for and or some my our your ones one kind kinds type types brand brands stuff please".split(" "));
 export const thingsIn = (text: string): string[] => (text.toLowerCase().match(/[a-z][a-z'’]+/g) ?? []).map((w) => single(w.replace(/['’]/g, ""))).filter((w) => w.length > 1 && !SMALL.has(w));
 
 export interface Refused {
@@ -96,6 +96,8 @@ export interface Known {
   numbersIn: (text: string) => string;
   /** Whether a line prints all of it. */
   onOne: (noun: string, kind: string) => boolean;
+  /** Whether it's one of a whole group they asked for: turkey, of the poultry. */
+  under: (wanted: string[], phrase: string) => boolean;
   /** Words that are about what someone can't eat. */
   mayHurt: (word: string) => boolean;
 }
@@ -139,6 +141,7 @@ export function saidAgain(words: Reworded, known: Known): Again | null {
   const apart = (phrase: string): { noun: string; kind: string } | null => {
     const all = phrase.split(/\s+/).filter(Boolean);
     const shared = all.filter((w) => thingsIn(w).some((x) => wanted.has(x)));
+    if (known.under([...wanted], phrase.replace(/^(?:(?:the|any|a|an) )+/, "").trim())) return { noun: "", kind: phrase.replace(/^(?:(?:the|any|a|an) )+/, "").trim() };
     const kind = all.filter((w) => !shared.includes(w)).join(" ").replace(/^(?:(?:the|any|a|an|of) )+/, "").replace(/(?: (?:ones?|kinds?|types?|brands?|stuff))+$/, "").trim();
     return shared.length > 0 && kind && all.length < 8 ? { noun: thingsIn(shared.join(" ")).join(" "), kind } : null;
   };
