@@ -2177,7 +2177,7 @@ chicken, though not from Tyson | none; for sales
 rather not do brisket again, short rib please | none; unclear no
 fries -Simplot | none; unclear no
 everything on your list bar the Spam | none; unclear no
-cut brisket from the order, add patties | asks first; none
+cut brisket from the order, add patties | asks first; ~ patties
 Pauls or nothing | none; unclear no
 no on the Hereford, yes on CAB | ~ cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
 we're over ribeye, trying tomahawk | asks first; none
@@ -2379,7 +2379,7 @@ we go thru about 6 cs of hot dogs a month, whats ur best price | ~ nathans
 for my daughters graduation party need 40 lbs of beef | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 is the ribeye good for grilling or nah | ~ ribeye rib-roast tomahawk
 whats the diff between tri tip and strip loin | ~ tri-tip strip
-hey its joe from the food truck need 2 cs burger patties by friday | = patties
+hey its joe from the food truck need 2 cs burger patties by friday | ~ patties
 can i get the same stuff they used in the loco moco video | ~ patties
 opening a cafe in tamuning need milk and ice cream | ~ pauls california-sunshine dreyers; on Guam; see office
 do yall got steak i can slice for breakfast | ~ ribeye strip t-bone tomahawk tenderloin
@@ -2512,7 +2512,7 @@ Tyson hasn't been selling, need the other one | asks first; none
 no need to individually wrap the brisket | = brisket
 hi this is walter from harmon, need 2 cs Tyson dino bites | ~ tyson
 it's joe from the food truck, need 2 cs brisket | = brisket
-2 cs ribeye. sorry, chicken patties not ribeye | ~ tyson
+2 cs ribeye. sorry, chicken patties not ribeye | asks first; none
 2 cs rice + milk – fries | none; unclear no
 RoastWorks potatoes simplot | ~ simplot
 Tyson been a pain | asks first; none

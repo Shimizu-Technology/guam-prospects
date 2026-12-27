@@ -97,7 +97,7 @@ const oneBone = (said: string) => BONES.reduce((left, [way, means]) => left.repl
 const plain = (text: string) => text.replace(/['’‘`´]/g, "’").replace(/[‐‑‒–—―−﹣－]/g, "-");
 
 /** Words that sound like a "no" and aren't, blanked so nothing changes place: "never ordered Hereford before", "nothing fancy", "not just ribeye", "no subs". */
-const HARMLESS = /\b(?:have |had )?never (?=(?:ordered|tried|bought|made|cooked|used|had|done|grilled|smoked|eaten)\b[^,.;!?\n]{1,40}\b(?:before|yet)\b)|\bnothing (?:too )?(?:fancy|crazy|special|major|big|huge)\b|\b(?:no|without) (?:substitut\w*|subs?|swaps?|swapping|replacements?)\b(?! (?:for|to|of)\b)|\b(?:do ?n’?t|do not|never) (?:sub|substitute|swap)\b(?: (?:it|them|anything|brands?))?(?=\s*(?:[.,;:!?\n]|$|please|pls|thank|thx))|\bnot (?:just|only)\b(?= )|\bfor (?:a|the|our|my) grill[ -]?outs?\b|\b(?:the )?exact(?:ly)? (?:that |this |the |same )?(?:brands?|match|items?|one)\b|\bor (?:nah|nope|no|not)(?=\s*[?.!]*\s*$)|\bno need to (?:individually|separately) (?:wrap|bag|pack|package|box|seal|slice|cut|label)\b/gi;
+const HARMLESS = /\b(?:have |had )?never (?=(?:ordered|tried|bought|made|cooked|used|had|done|grilled|smoked|eaten)\b[^,.;!?\n]{1,40}\b(?:before|yet)\b)|\bnothing (?:too )?(?:fancy|crazy|special|major|big|huge)\b|\b(?:no|without) (?:substitut\w*|subs?|swaps?|swapping|replacements?)\b(?! (?:for|to|of|such as|like|as|with|from|by)\b)|\b(?:do ?n’?t|do not|never) (?:sub|substitute|swap)\b(?: (?:it|them|anything|brands?))?(?=\s*(?:[.,;:!?\n]|$|please|pls|thank|thx))|\bnot (?:just|only)\b(?= )|\bfor (?:a|the|our|my) grill[ -]?outs?\b|\b(?:the )?exact(?:ly)? (?:that |this |the |same )?(?:brands?|match|items?|one)\b|\bor (?:nah|nope|no|not)(?=\s*[?.!]*\s*$)|\bstill(?= (?:(?:and|or|&) sparkling )?(?:mineral |spring |bottled |drinking )?water\b)|\bno need to (?:individually|separately) (?:wrap|bag|pack|package|box|seal|slice|cut|label)\b/gi;
 /** "Brisket, not smoked, raw" is the cut itself. Bacon that isn't smoked is another matter. */
 const COOKED = "(?:cooked|smoked|grilled|roasted|seasoned|marinated|prepared|braised|seared|charred|fried|barbecued|barbequed|bbq(?:’?d)?|sauced|baked|broiled|stewed|blackened|toasted|spiced|torched)";
 const WANTS = "(?:do ?n’?t|do not|did ?n’?t|did not) (?:want|need|like|send|bring|give (?:me|us))|(?:would |’d )?rather not(?: have)?|(?:do ?n’?t|do not) have to be";
@@ -1081,7 +1081,7 @@ const allowed = (typed: Typed) => (item: Item) => !typed.out.has(item.id) && !ty
 
 /** "Please", "tnx" and "hi" at either end change nothing. "No thanks" and "thanks for nothing" aren't that. */
 const KIND = "(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|ty|hi|hello|hey)(?![\\p{L}\\p{N}’'-])";
-const KIND_FRONT = new RegExp(`^(?:[\\s,!.]*${KIND}(?! *(?:but|for|to|no|not|and|there)\\b))+[\\s,!.]*(?=[\\p{L}\\p{N}])`, "iu");
+const KIND_FRONT = new RegExp(`^(?:[\\s,!.]*${KIND.replace("|hi|hello|hey", "")}(?! *(?:but|for|to|no|not|and|there)\\b))+[\\s,!.]*(?=[\\p{L}\\p{N}])`, "iu");
 const KIND_END = new RegExp(`(?<=[\\p{L}\\p{N}®’'%")][\\s,!.]*)(?<!(?:^|[^\\p{L}])(?:no|nope|nah|not|but|and|or|say|said|says)[\\s,!.]*)(?<![\\p{L}\\p{N}])${KIND}(?:[\\s,!.]+${KIND})*[\\s!.]*$`, "iu");
 const unkind = (said: string) => said.replace(KIND_FRONT, "").replace(KIND_END, "").trim() || said;
 
