@@ -126,7 +126,7 @@ for (const group of only) {
 
 /* ---------- The other shapes, by hand ---------- */
 const has = (pattern) => (one) => pattern.test(text(one));
-if (!process.argv[2]) {
+if (!process.argv[2] || process.argv[2] === "hand") {
   for (const query of ["silverware no spoons", "silverware without spoons", "flatware no spoon", "silverware, no spoons please", "cutlery no spoons"]) check(query, has(/spoon|spork/));
   for (const joined of ["no holes or domes", "no domes or holes", "no dome or hole", "no holes, no domes", "no holes/domes", "no domes/holes", "no holes and domes", "no domes and holes", "no holes, domes"])
     for (const group of ["98mm lids", "lids", "16 oz clear cups and lids", "lids for 20 oz clear cups"])

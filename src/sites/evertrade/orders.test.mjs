@@ -371,6 +371,23 @@ for (const [query, ...tests] of [
   ["cups no plastic", (answer) => answer.found.every((one) => /^Paper/.test(one.title)) && answer.more[0].items.every((one) => /^Gourmet/.test(one.title))],
   ["9x9 3c", (answer) => code1(answer) === "KE-BHC99-3C SJ93"], ["9x9-3c", (answer) => code1(answer) === "KE-BHC99-3C SJ93"], ["3 cs 9x9-3C", (answer) => code1(answer) === "KE-BHC99-3C SJ93"], ["9x9 bagasse 1c", (answer) => code1(answer) === "KE-BHC99-1C"],
   ["9x9 bagasse no 3c", (answer) => code1(answer) === "KE-BHC99-1C"], ["3 cs 9x9", (answer) => answer.found.length === 5], ["3cs 9x9 1c bagasse", (answer) => code1(answer) === "KE-BHC99-1C"],
+  ["9x9 without dividers", (answer) => answer.found.length === 3 && answer.found.every((one) => /1 compartment/.test(one.title))],
+  ["lids no straw", (answer) => answer.found.every((one) => /no hole/.test(one.title)) && /Opening not listed/.test(answer.more[0].title)],
+  ["lids without straws", (answer) => answer.found.every((one) => /no hole/.test(one.title))],
+  ["u have the lids that dont need a straw?", (answer) => answer.found.length === 2 && answer.found.every((one) => /sipper/.test(one.title))],
+  ["16 oz cups and lids no straws", (answer) => cups(answer).length > 0 && all(answer).every((one) => !/^(?:Boba|Jumbo|Giant) straw/.test(one.title))],
+  ["burger flipper", (answer) => answer.found.length === 1 && /turner/.test(answer.found[0].title)],
+  ["pans no aluminum", (answer) => answer.found.concat(...answer.more.map((part) => part.items)).every((one) => !/dust pan|liner|^Aluminum/.test(one.title))],
+  ["pans", (answer) => answer.found.every((one) => !/dust pan|liner/.test(one.title))], ["dust pan", (answer) => answer.found.length === 2], ["pan liners", (answer) => answer.found.length === 2],
+  ["boxes no kraft", (answer) => all(answer).every((one) => !/kraft|foil|fork|spoon/i.test(one.title))],
+  ["12oz double wall coffee cups", (answer) => code1(answer) === "C-K512W C-K512" && answer.also.join() === "double wall"],
+  ["Good morning, this is Maria from the bakery. Could we please get 2 cases of 9x9 boxes?", (answer) => answer.found.length === 5 && !answer.parts],
+  ["how many come in a case of 16oz clear cups", (answer) => /C-KC16/.test(code1(answer))],
+  ["napkins, the fluffy dinner kind", (answer) => answer.also.join() === "the fluffy dinner kind" && !/knife/i.test(all(answer).map((one) => one.title).join())],
+  ["napkins, the dinner kind", (answer) => code1(answer) === "KN-D1517-2W"],
+  ["the health inspector wants us to have a thermometer in the fridge", (answer) => answer.found.length === 2 && answer.found.every((one) => /^Refrigerator/.test(one.title))],
+  ["is there a cheaper option than bagasse for togo boxes", (answer) => answer.found.length > 4 && answer.found.every((one) => !/bagasse/i.test(one.title))],
+  ["Looking to buy in bulk: hot cups 12oz, sleeves, lids", (answer) => answer.also.join() === "sleeves" && cups(answer).length === 1],
 ]) {
   const answer = search(query, "");
   tests.forEach((test, i) => {

@@ -214,6 +214,7 @@ const ALSO: [RegExp, string][] = [
   [/^Pocket test|^Digital thermometer/, "food thermometer meat thermometer probe thermometer"],
   [/fry thermometer/, "fryer thermometer"],
   [/^Cook's knife/, "chef knife"],
+  [/^Hamburger turner/, "burger"],
   [/^Square end|^Turner|^Stiff turner|^Hamburger turner|^Perforated turner/, "spatula flipper"],
 ];
 /** Other tools for the same job. They're offered as close, never as a match. */
@@ -322,7 +323,7 @@ const ENTRY = new Map(ENTRIES.map((entry) => [entry.one.id, entry]));
 /** Words that say nothing about which item. */
 const QUIET = new Set(
   // What it will hold. "Lumpia trays" are trays.
-  ("thanks thank thx ty kindly so then anybody anyone lumpia pancit kelaguen bbq barbecue halo halohalo adobo tinaktak bistek empanada titiyas latiya poke musubi " +
+  ("thanks thank thx tnx thnx tanx tks tysm plz ty kindly so then anybody anyone lumpia pancit kelaguen bbq barbecue halo halohalo adobo tinaktak bistek empanada titiyas latiya poke musubi " +
     "a an all every and of the for with x in on at to by or my our your some any please size sized type kind kinds item product supply supplie supplies stuff brand restaurant commercial i we you me is are do have that this " +
     "us contain containing made those these want per each pcs pc cheap best quality good new wholesale bulk buy order get rim style great big from it as also set piece pair ones one more " +
     "guam tumon tamuning dededo harmon hagatna agana yigo mangilao barrigada saipan rota tinian today tomorrow tonight asap now friday monday tuesday wednesday thursday saturday sunday week morning afternoon evening noon early latest delivery stock available sale sold overall " +
@@ -762,7 +763,7 @@ const matching = (entry: Entry, want: Wants) => entry.faces.filter((face) => wan
 const PAN_COVER = /^Aluminum pan cover/;
 const isLid = (one: Item) => one.group === "lids" || one.title.startsWith("Aluminum pan cover");
 /** A dispenser or a spare part goes with something else, so it follows that thing unless it was asked for. */
-const partOf = (one: Item) => (one.title.startsWith("Dispenser for") ? "dispenser" : one.title.startsWith("Economy triple glass brush") ? "brush" : (/^Cutting board (rack)|^Can opener (blade)|^Knife (holder) part/.exec(one.title)?.slice(1).find(Boolean) ?? ""));
+const partOf = (one: Item) => (one.title.startsWith("Dispenser for") ? "dispenser" : one.title.startsWith("Economy triple glass brush") ? "brush" : /dust pan$/.test(one.title) ? "dust" : /^Parchment pan liner/.test(one.title) ? "liner" : (/^Cutting board (rack)|^Can opener (blade)|^Knife (holder) part/.exec(one.title)?.slice(1).find(Boolean) ?? ""));
 
 function rank(entries: Entry[], plain: string[], pan: boolean): Item[] {
   const noun = plain.filter((word) => !DESCRIBING.has(word)).at(-1) ?? plain.at(-1) ?? "";
@@ -959,7 +960,7 @@ function general(ask: Ask, group: string): Answer {
     if (kinds.length && kinds.length < 3 && !(hits.length && plain.length > 1 && KIND.test(plain.at(-1)!))) hits = [...hits, ...pool.filter((entry) => kinds.some((g) => g.id === entry.one.group) && !hits.includes(entry))];
   }
   // A blade or a rack is only listed when they ask for one, and a dispenser never comes back in what's left after a "no".
-  const loose = ({ one }: Entry) => (partOf(one) !== "" && !plain.includes(partOf(one)) && !ask.codes.length && (partOf(one) !== "dispenser" || ask.not.length > 0)) || (/plate scraper/.test(one.title) && plain.at(-1) === "plate");
+  const loose = ({ one }: Entry) => (partOf(one) !== "" && !plain.includes(partOf(one)) && !ask.codes.length && (partOf(one) !== "dispenser" || ask.not.length > 0)) || (/plate scraper/.test(one.title) && plain.at(-1) === "plate") || (plain.at(-1) === "box" && one.group !== "takeout" && plain.slice(0, -1).every((word) => DESCRIBING.has(word)));
   if (hits.some((entry) => !loose(entry))) hits = hits.filter((entry) => !loose(entry));
   const near = similar.map((entry) => entry.one);
   // "Deep fryer" and "ketchup" are named by things made for them. Those aren't the fryer or the ketchup.
@@ -1303,7 +1304,7 @@ function runsApart(cut: Cut): Cut[] {
 }
 
 /** "The 9 inch ones", "medium size", "the big roll": more about what's already named. */
-const ONES = /^(?:in )?(?:the |a )?(.+?) (?:ones?|sized?)$|^the ((?:big|small|large|long|wide|tall|good|other|regular) (?:roll|pack|box|bag|kind))$/i;
+const ONES = /^(?:in )?(?:the |a )?(.+?) (?:ones?|sized?)$|^the ((?:big|small|large|long|wide|tall|good|other|regular) (?:roll|pack|box|bag|kind))$|^the (.+) (?:kind|type)$/i;
 /** What they're doing, before what they need: "opening a coffee cart next month". */
 const STARTING = /^(?:(?:we|i)(?:['’]re|['’]?m| are| am)? )?(?:opening|starting|running|catering|hosting|planning|moving|throwing|having)\b/i;
 
@@ -1323,10 +1324,13 @@ function thingsIn(raw: string): Thing[] {
   let waiting: { from: number; to: number; text: string; counted: boolean }[] = [];
   const kinds = cuts.map((cut): { cut: Cut; text: string; kind: string; every?: boolean } => {
     const text = stripAmounts(cut.text, KNOWN).replace(/\s+x$/i, "");
-    const only = ONES.exec(text)?.slice(1).find(Boolean);
+    const sort = ONES.exec(text);
+    const only = sort?.slice(1).find(Boolean);
     if (only && cuts.length > 1) {
       const about = read(only);
       if (about.sizes.length || /^(?:small|medium|large|xl)$/i.test(only) || (about.words.length && about.words.every((word) => tells(word)))) return { cut, text: only, kind: "refine" };
+      // "Napkins, the fluffy dinner kind": still about the napkins, so it's shown as theirs and not looked up alone.
+      if (sort?.[3] && !about.sizes.length && !about.codes.length && !about.words.some((word) => KIND.test(word)) && only.toLowerCase().split(/[^a-z]+/).some((word) => word && !isOurs(word))) return { cut, text, kind: "aside" };
       if (/^(?:big|small|large|good|long|wide|tall|other|regular)(?: \w+)?$/i.test(only)) return { cut, text, kind: "aside" };
     }
     if (cuts.length > 1 && STARTING.test(text) && !read(text).words.some((word) => KIND.test(word) || LID_WORD.test(word))) return { cut, text, kind: "aside" };
@@ -1382,7 +1386,8 @@ function thingsIn(raw: string): Thing[] {
       out.push({ from: cut.from, to: cut.to, counted: true, texts: [`${/\b(?:full|half|third|quarter)\b/i.exec(last.texts.at(-1)!)?.[0] ?? ""} pan cover`.trim()] });
       continue;
     }
-    if (kind === "lids" && last && !waiting.length && NO_LID.test(read(last.texts.at(-1)!).words.at(-1) ?? "")) {
+    const under = last && !waiting.length ? read(last.texts.at(-1)!) : undefined;
+    if (kind === "lids" && last && under && (NO_LID.test(under.words.at(-1) ?? "") || (/^[a-z]+$/i.test(last.texts.at(-1)!.trim()) && !under.codes.length && !under.words.some((word) => KIND.test(word)) && out.some((each) => /\bcups?\b/i.test(each.texts.at(-1)!))))) {
       // "Napkins, lids" is two things. "16 oz cups, napkins, dome lids" asks for the cups' lids.
       const cup = [...out].reverse().find((each) => /\b(?:cups?|bowls?|containers?|tubs?)\b/i.test(each.texts.at(-1)!));
       out.push({ from: cut.from, to: cut.to, counted: cut.counted, texts: [cup ? `${cup.texts.at(-1)!.replace(LIDDED, "")} ${text}` : text] });
@@ -1723,7 +1728,7 @@ function ruledOut(text: string): Ruled {
     const spec = numbersAt(hit[1]!, pans);
     if (spec && spec.all[0]!.unit) drop(hit.index, hit.index + hit[0].length, spelled(spec.all));
   }
-  for (const hit of left.matchAll(NO_WALLS)) if (/\b(?:box|boxes|containers?|clamshells?|plates?|trays?|bento)\b/i.test(text)) drop(hit.index, hit.index + hit[0].length, [DIVIDED]);
+  for (const hit of left.matchAll(NO_WALLS)) if (/\b(?:box|boxes|containers?|clamshells?|plates?|trays?|bento)\b|\d ?[x×] ?\d/i.test(text)) drop(hit.index, hit.index + hit[0].length, [DIVIDED]);
   for (const hit of left.matchAll(NOT_CODE)) {
     const codes = [hit[1]!, ...hit[2]!.split(/\s*(?:,\s*)?\b(?:or|nor)\s+/i).filter(Boolean)];
     if (!codes.every(wholeCode)) continue;
@@ -2116,7 +2121,14 @@ export function search(query: string, group = ""): Answer {
 }
 const PAYING = /\b(?:do you |do u |can we |can i )?(?:accept|take|pay (?:with|by)) (?:a |an |my |our |credit |debit |company )*(?:cards?|cash|checks?|visa|mastercard|apple pay)\b/i;
 const ABOUT_SERVICE = /\b(?:(?:do|can|could|will|would) (?:you|u|yall)(?: guys)? )?(?:deliver(?:y|ed|ies)?|ship(?:ping)?|accept|take)(?= )|(?<=\b(?:deliver|delivery|delivered|ship|shipping)\b[^,;.\n]*) (?:to|in) (?:the |our |my )?[\p{L}'’-]+(?: [\p{Lu}][\p{L}'’-]*)*|\b(?:credit |debit )?cards?\b(?= for)|\b(?:cash|checks?|visa|mastercard|apple pay)\b(?= for)/giu;
+/** No cup on the list says how its wall is made, so "double wall 12 oz cups" finds the 12 oz cups and the wall is asked about. */
+const WALLS = /\b(?:(?:double|triple|single)[- ]?walls?(?:ed)?|rippled?(?:[- ]walls?(?:ed)?)?|insulated)\b/gi;
 function searched(query: string, group: string): Answer {
+  const walls = query.length <= 6000 && /\bcups?\b/i.test(query) && !/\b(?:no|not|without|non)\b/i.test(query) ? query.match(WALLS) : null;
+  if (walls) {
+    const known = searched(query.replace(WALLS, blank), group);
+    if (some(known)) return { ...known, raw: query.trim(), parts: known.parts?.map((part) => ({ ...part, answer: { ...part.answer, raw: query.trim() } })), also: [...(known.also ?? []), ...new Set(walls.map((word) => word.toLowerCase()))], left: true };
+  }
   const answer = matchedBy(query, group);
   if (!(some(answer) || answer.parts)) return answer;
   const raw = query.trim();
@@ -2228,7 +2240,7 @@ const YES_NO = /\b([a-z]+) yes(\s*[,;]\s*(?:and |but )?)([a-z]+) no(?=\s*(?:$|[,
 /** "Cheaper than nitrile" names what they have, not what they want or refuse. */
 const THAN = /(?<=\b(?:cheaper|better|stronger|tougher|thicker|thinner|heavier|lighter|softer|nicer|safer|bigger|larger|smaller|longer|sturdier)(?: [^,.;\n]{0,30})? )than (?:the |our |my )?[a-z]+(?=\s*(?:$|[,.;?!\n]|for\b))/gi;
 /** Good manners at either end of a search. "Foam, no thanks" isn't that. */
-const MANNERS = /^(?:(?:hi|hello|hey|hafa adai|please|pls|thanks|thank you)\b[\s,!.]*)+|(?<!\b(?:no|not|nah)\b[\s,]*)[\s,.!]+(?:please|pls|plz|thanks|thank you|thx|ty)[\s.!]*$/gi;
+const MANNERS = /^(?:(?:hi|hello|hey|hafa adai|please|pls|plz|thanks|thank you|thx|tnx|thnx|tks|ty)\b[\s,!.]*)+|(?<!\b(?:no|not|nah)\b[\s,]*)[\s,.!]+(?:please|pls|plz|thanks|thank you|thx|tnx|thnx|tks|ty)[\s.!]*$/gi;
 /** What the tongs are for isn't on this list. */
 const FOR_FOOD = /\bfor (?:raw|cooked|frozen|fried|fresh) [a-z]+/gi;
 const WHEN = "(?:today|tonight|tomorrow|tmrw|the weekend|weekends?|(?:this|next) (?:week|month)|(?:in )?the (?:morning|afternoon|evening)|noon|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|\\d{1,2}(?::\\d\\d)?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.|o'?clock)|\\d{1,2}(?=\\s*(?:$|[,.;!\\n])))";
@@ -2249,12 +2261,19 @@ const TALK = [
   /\blast[- ]minute(?: (?:party|event|order|wedding|thing|request|fiesta|catering))?\b|\bright (?:now|away)\b/gi,
   /\benough(?= [a-z])|\b(?:to (?:cover|serve|feed|last)|for) (?:(?:about|around|like|maybe|over) )?\d[\d,]* (?:people|persons|guests?|pax|heads?|customers|plates|meals|kids|students|staff|days|weeks|months)\b/gi,
   new RegExp(`\\b(?:make it|get here|be here|be ready|be delivered|arrive|come in|get to us)(?: here)? (?:by|before|on|in time for|this|next)(?: ${WHEN})?(?![a-z])`, "gi"),
+  /\bthis is (?:(?!\b(?:for|what|the|a|about|my|our)\b)[a-z'’]+ ){1,3}(?:from|with|at|over at) (?:the |a )?[a-z'’&]+(?: [a-z'’&]+){0,3}(?=\s*(?:$|[,.!;\n]))/gi,
+  /\bhow many (?:do (?:i|we|you) get|come|are(?: there)?|is) (?:in|to|per) (?:a|each|the|one|1)?\s*(?:case|box|pack|sleeve|bag|roll)(?: of)?\b/gi,
+  /\b(?:is there |are there |do (?:you|u) have |got )?(?:a |an |any )?(?:cheaper|better|nicer|stronger|sturdier) (?:options?|alternatives?|choices?)(?: (?:than|to) (?:the |our |my )?(?:foam|styrofoam|plastic|paper|bagasse|latex|vinyl|nitrile|wood)(?: ones?)?)?\b(?= for\b)/gi,
+  /\b(?:(?:i|we) )?(?:tried|keep|kept|been) calling(?:,| but| and)? (?:no answer|no luck|(?:nobody|no one) (?:answers|answered|picks up|picked up))\b/gi,
   /\bnone left\b(?=[^\n]*\bneed (?:more|some)\b)/gi,
 ];
 /** "Need the following:", "we ran out of", "can u drop 6 cs": all of them ask. */
 const ASKING: [RegExp, string][] = [
   [/\b(?:need|want|order|get|like|have) the (?:following|below)(?: items?| things?| stuff)?\b\s*:?/gi, "need"],
   [/\b(?:send|bring|ship)(?: (?:it|them|us|me))? over\b/gi, "send"],
+  [/\b(?:the )?health (?:inspector|department|dept)(?: (?:wants|says|said|told|needs|requires|makes|asked))(?: (?:us|me|we))?(?: (?:to )?(?:have|get|use|buy|need))?\b/gi, "need"],
+  [/\b(?:my|our|the) (?:wife|husband|boss|mom|dad|manager|chef|cook|partner|auntie|uncle|sister|brother) (?:said|says|told me|told us|wants|asked)(?: (?:me|us))?(?: to)?(?: (?:get|buy|order|have))?\b(?! (?:no|not|never|don))/gi, "need"],
+  [/\b(?:that |which )?(?:do not|don['’]?t|does not|doesn['’]?t) (?:need|use|take|require) (?:a |any )?straws?\b(?! hole)/gi, "strawless"],
   [/\bdrop(?: off)?(?= (?:\d|some|a few|a couple))/gi, "send"],
   [/(?:\b(?:we|i)(?:['’]?re| are|['’]?m| am)? |^)(?:(?:just|almost|all|about|nearly) )*(?:ran|run|running|out)(?: (?:out|low))? (?:of|on)(?= [a-z\d])(?![^\n]*\binstead\b)/gi, "need"],
 ];
@@ -2267,11 +2286,16 @@ const WHO_NEEDS = /^([A-Z][\w'’]*(?: (?:[A-Z][\w'’]*|of|and|&|the)){0,3}) (?
 const blank = (all: string) => " ".repeat(all.length);
 function asked(typed: string): string {
   let text = typed.replace(WHO_NEEDS, (all, who: string) => (who.toLowerCase().split(/[^a-z]+/).some((word) => word.length > 2 && VOCABULARY.has(single(word))) ? all : "need".padEnd(all.length)));
+  // "A cheaper option than bagasse" is something that isn't bagasse. Nothing here says what costs less.
+  text = text.replace(/(\b(?:cheaper|better|nicer|stronger|sturdier) (?:[a-z]+ ){1,3})(?:than|to) (?:the |our |my )?(foam|styrofoam|plastic|paper|bagasse|latex|vinyl|nitrile|wood)(?: ones?)?\b/gi, (all, before: string, what: string) => `${/(?:option|alternative|choice|one|kind)s? $/i.test(before) ? "" : before}no ${what}`.padEnd(all.length));
   text = TALK.reduce((all, talk) => all.replace(talk, blank), text);
   text = ASKING.reduce((all, [ask, plain]) => all.replace(ask, (hit) => plain.padEnd(hit.length)), text);
   // "9x9-3C" is a box with three compartments.
   text = text.replace(/(\d+ ?[x×] ?\d+)-(?=[1-9]-?c(?:omp)?\b)/gi, "$1 ");
   text = text.replace(NONE_LEFT, (all, no: string, what: string) => `${blank(no)} ${what}`.padEnd(all.length));
+  // "Lids no straw", with no cups beside them, is about the opening. "Cups and lids, no straws" only leaves the straws out.
+  if (/^\W*(?:\w+ ){0,3}?lids?\b[^,;\n]*$/i.test(text) && !/\b(?:cups?|containers?)\b/i.test(text)) text = text.replace(/\b(?:no|without|w\/o) straws?\b(?!\s*(?:hole|slot|needed))/gi, (all) => "no hole".padEnd(all.length));
+  if (/\bthermometers?\b/i.test(text)) text = text.replace(/\b(?:in|for) (?:the|our|my) (?:fridge|refrigerator)\b/gi, (all) => "refrigerator".padEnd(all.length));
   return /[a-z]{3}/i.test(text.replace(MORE_OF_IT, "")) ? text.replace(MORE_OF_IT, blank) : text;
 }
 const tells = (word: string) => MATERIAL.test(word) || COLOR.test(word) || BRAND.test(word) || ECO.test(word);
