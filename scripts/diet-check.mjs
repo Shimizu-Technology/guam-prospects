@@ -2,6 +2,7 @@
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "no pork - beef and chicken only": "pork", "without shrimp — lobster and crab only": "shrimp", "no pork. beef and chicken only please": "pork",
   "muffins −walnuts": "walnut", "muffins –walnuts": "walnut",
   "strawberry reaction smoothie base": "", "egg reaction, need muffins": "egg",
   "rice instead of pork": "pork", "chicken rather than pork": "pork", "instead of beef, chicken": "beef", "if no nuts, muffins are fine": "nut", "Instead of shrimp, crab legs": "shrimp", "instead of beef, pork loin": "beef", "hi, instead of bacon, ham please": "bacon", "instead of shrimp, crab or lobster, send fish": "shrimp crab lobster",
@@ -71,6 +72,7 @@ const SAYS_NO = ["shrimp, no 16/20", "beer, take out stout", "actually take out 
   "bread, never rye", "not the rye", "I can't do ube", "we don't want the taro one", "everything but the rye", "instead of rye", "taro free", "ube is out", "nothing ube", "walang ube", "no eggs", "allergic to taro", "chicken, not frozen", "ube is a no", "muffins w/o batter", "タロ以外",
 ];
 const SAYS_NOTHING_OF_THE_KIND = [
+  "strip loin 0 x 1", "ribeye 0 x 0, 3 cs",
   "hopefully you can send me a price", "we will send our driver", "Dave's Killer bread", "leave it at the shop", "leave the order at the warehouse", "bread to help lose weight", "Skippy peanut butter", "skipjack tuna", "refuse bags 55 gal", "any bar soap", "candy bar", "bar stools", "drop the ube at our store", "drop it at the back", "non-slip mats", "non-stick pan", "non-dairy creamer", "nonfat milk", "non-alcoholic beer", "non-woven bags", "Nong Shim", "two different sizes", "foregost ube", "eggs ×5", "3×5 cards", "ube × 10 cases", "2 cases ube, no substitutions", "ube, don't call before 8", "is shipping free on ube", "do you have enough bacon for 200 people", "sin city ube", "お米の在庫がないので急ぎです", "we have no soap left, send dove", "other than that, 2 cs dove", "the store beside the church needs ube", "2 cases of ube and no delivery", "ube, pickup not delivery", "3 cases ube, not 2", "not 2 but 3 cases of ube", "ube x 10", "two cases of ube, no need for delivery", "ube x3, no need to call", "ube!", "ube! taro! bread!", "hello!ube please", "米は金曜日で大丈夫ですか", "配達は金曜日は大丈夫です、米10袋", "支払いは現金で大丈夫ですか", "no preference on shipping, just need ube", "ube, take out containers", "take out boxes and ube", "do you do take out", "we do take out orders, need ube", "2 cases no 10 cans of ube", "うどんはありませんか", "醤油が足りない", "すみません、うどん10箱", "うどんはないですか", "見積もりをいただけませんか", "keep the milk out of the sun",
   "I'm done with my order, 5 cases ube", "granada syrup", "Canada dry", "strike anywhere matches", "ube sold 5 off the truck",
   "jalapeño ube", "crème brûlée", "がんばる",
