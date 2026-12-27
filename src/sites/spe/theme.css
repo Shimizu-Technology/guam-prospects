@@ -401,7 +401,7 @@ html:has([data-site="spe"]) {
 /* --u is one drawing unit: 390 of them across a phone, 1280 across a desktop. */
 .spe-scene {
   /* The drawing gives way to the shelf, so its last line is on a phone's first screen. */
-  --u: min(100vw / 390, 1.5px, max(0.68px, (100svh - 452px) / 428));
+  --u: min(100vw / 390, 1.5px, max(0.68px, (100svh - 460px) / 428));
   --spare: max(0px, 100vw - 390 * var(--u));
   --sky-h: calc(226 * var(--u));
   background: linear-gradient(var(--sky) var(--sky-h), var(--sea) var(--sky-h));
@@ -409,7 +409,7 @@ html:has([data-site="spe"]) {
 /* On a short phone the drawing gets smaller once a line is picked, so the loaded plane, the ship and the shelf are all in view. */
 @media (max-width: 899px) and (max-height: 743px) {
   .spe-scene:has([data-picked]) {
-    --rest: 382px;
+    --rest: 390px;
     --u: min(100vw / 390, 0.68px, (100svh - var(--rest)) / 428);
   }
 }
@@ -434,7 +434,7 @@ html:has([data-site="spe"]) {
     white-space: nowrap;
   }
   & > span:first-child {
-    top: calc(-2 * var(--u));
+    top: calc(-8 * var(--u));
   }
   & > span:last-child {
     top: calc(227 * var(--u));
@@ -534,9 +534,10 @@ html:has([data-site="spe"]) {
   width: calc(166 * var(--u));
 }
 .spe-plane {
-  left: calc(112 * var(--u) + var(--spare) * 0.6);
-  top: calc(56 * var(--u));
-  width: calc(256 * var(--u));
+  /* Its tail keeps clear of the comma above, and its engine of the roof below. */
+  left: calc(119 * var(--u) + var(--spare) * 0.6);
+  top: calc(65 * var(--u));
+  width: calc(244 * var(--u));
 }
 /* Clear of "by sea." all the way in, so a little smaller and lower than the plane would suggest. */
 .spe-ship {
@@ -587,8 +588,9 @@ html:has([data-site="spe"]) {
   align-content: start;
   gap: 2px 20px;
   /* A heading, and three lines beside a button, so picking never moves the shelf below. */
-  min-height: 117px;
-  padding: 6px var(--pad) 12px;
+  min-height: 125px;
+  /* A name keeps clear of the waves above it. */
+  padding: 14px var(--pad) 12px;
   background: var(--sea);
   color: #fff;
 
@@ -789,10 +791,10 @@ html:has([data-site="spe"]) {
     top: calc(2 * var(--u));
   }
   :lang(en) .spe-say {
-    min-height: 142px;
+    min-height: 150px;
   }
   .spe-scene:has([data-picked]) {
-    --rest: 404px;
+    --rest: 412px;
   }
   .spe-pick-head p {
     column-gap: 14px;
@@ -821,6 +823,7 @@ html:has([data-site="spe"]) {
   }
   .spe-say {
     column-gap: 12px;
+    padding-top: 16px;
 
     & .spe-button {
       padding-inline: 14px;
@@ -836,7 +839,8 @@ html:has([data-site="spe"]) {
 @media (min-width: 900px) {
   .spe-scene {
     /* Stops growing where the page column does, so the words keep clear of the plane. */
-    --u: max(0.7px, min(100vw / 1280, (100svh - 268px) / 552, 1.12px));
+    /* The whole opening, shelf included, is on the screen, so a pick never moves the page. */
+    --u: max(0.7px, min(100vw / 1280, (100svh - 264px) / 558, (100svh - 410px) / 424, 1.12px));
     --sky-h: calc(296 * var(--u));
     position: relative;
   }
@@ -1091,7 +1095,7 @@ html:has([data-site="spe"]) {
     transition: transform 180ms var(--ease-out);
     transform-origin: 50% 100%;
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     .spe-shelf button:hover .spe-shelf-art svg,
     .spe-pick li button:hover svg {
       transform: translateY(-6px);
@@ -1641,9 +1645,12 @@ html:has([data-site="spe"]) {
     stroke-width: 3px;
   }
 }
-.spe-shelf button:hover .spe-shelf-name {
-  text-decoration: underline var(--sea) 2px;
-  text-underline-offset: 4px;
+/* A phone keeps "hover" on whatever was tapped last. */
+@media (hover: hover) and (pointer: fine) {
+  .spe-shelf button:hover .spe-shelf-name {
+    text-decoration: underline var(--sea) 2px;
+    text-underline-offset: 4px;
+  }
 }
 .spe-shelf-other {
   margin-top: 4px;
@@ -2174,9 +2181,11 @@ html:has([data-site="spe"]) {
     align-items: center;
     min-height: 44px;
   }
-  & a:hover {
-    text-decoration: underline;
-    text-underline-offset: 5px;
+  @media (hover: hover) and (pointer: fine) {
+    & a:hover {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
   }
   & :focus-visible {
     outline-color: #fff;
@@ -2231,6 +2240,18 @@ html:has([data-site="spe"]) {
   }
   & .kit-panel-head h2 {
     font-size: 1.75rem;
+  }
+  /* Labels, boxes and errors each share a line, whichever of the two has an error or a longer label. */
+  @media (min-width: 640px) {
+    & .kit-pair {
+      row-gap: 0;
+      align-items: start;
+    }
+    & .kit-pair > .kit-field {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
   }
   & .kit-field textarea {
     display: block;

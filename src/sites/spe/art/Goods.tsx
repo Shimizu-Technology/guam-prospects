@@ -259,22 +259,29 @@ function Snacks() {
 function Drinks() {
   return (
     <>
-      {/* tea tin */}
-      <path d="M6 32h28v49a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill={C.forest} />
-      <path d="M5 23a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v11H5z" fill="#39705a" />
-      <path d="M6 46h28v24H6z" fill={C.cream} />
-      <path d="M20 65c-6-3-7-10-2-15 5 4 7 10 2 15zM20 65c0-5 4-9 9-9 0 5-4 9-9 9z" fill={C.leaf} />
-      {/* bottle */}
-      <path d="M46 20h12v7c0 4 6 6 6 12v41a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4V39c0-6 6-8 6-12z" fill="#9dbd5b" />
+      {/* coffee tin */}
+      <path d="M6 32h28v49a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill={C.soy} />
+      <path d="M5 23a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v11H5z" fill="#6b3a2e" />
+      <path d="M6 44h28v27H6z" fill={C.cream} />
+      <g transform="rotate(28 20 57.5)">
+        <ellipse cx="20" cy="57.5" rx="7" ry="10" fill="#6b3a2e" />
+        <path d="M20 47.5c-4 6 4 13 0 20" stroke={C.cream} strokeWidth="2" fill="none" />
+      </g>
+      {/* a child's orange drink */}
+      <path d="M46 20h12v7c0 4 6 6 6 12v41a4 4 0 0 1-4 4H44a4 4 0 0 1-4-4V39c0-6 6-8 6-12z" fill={C.orange} />
       <rect x="44.5" y="11" width="15" height="10" rx="2" fill={C.white} />
       <path d="M40 46h24v22H40z" fill={C.yellow} />
-      <path d="M40 46h24v4H40zM40 64h24v4H40z" fill={C.leaf} />
-      <path d="M44 38c0-4 4-6 5-9" stroke="#d5e7a6" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-      {/* cup */}
-      <path d="M75 50c-3-5 3-7 0-13M83 50c-3-5 3-7 0-13" stroke={C.white} strokeWidth="2.6" strokeLinecap="round" fill="none" />
-      <path d="M69 56h23l-2 25a3 3 0 0 1-3 3H74a3 3 0 0 1-3-3z" fill={C.logo} />
-      <path d="M69.5 62h22l-.4 5H69.9zM70.6 74h19.7l-.3 4H71z" fill={C.white} />
-      <ellipse cx="80.5" cy="56" rx="11.5" ry="2.8" fill="#c5d489" />
+      <path d="M40 46h24v3.5H40zM40 64.5h24V68H40z" fill={C.red} />
+      <circle cx="52" cy="57" r="5" fill={C.orange} />
+      <path d="M44 38c0-4 4-6 5-9" stroke="#fbd6b2" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      {/* black tea, with the bag still in it */}
+      <path d="M76 50c-3-5 3-7 0-13M84 50c-3-5 3-7 0-13" stroke={C.white} strokeWidth="2.6" strokeLinecap="round" fill="none" />
+      <path d="M88 62c8-2 8 12-1 11" stroke={C.logo} strokeWidth="3.4" fill="none" />
+      <path d="M68 57h22c0 12-1 20-6 24H74c-5-4-6-12-6-24z" fill={C.logo} />
+      <path d="M67 81h24a3 3 0 0 1-3 3H70a3 3 0 0 1-3-3z" fill={C.white} />
+      <ellipse cx="79" cy="57" rx="11" ry="2.8" fill="#9c4420" />
+      <path d="M74 58c-1 3-1 5-1 7" stroke={C.white} strokeWidth="1.4" fill="none" />
+      <path d="M69.5 65h7v8h-7z" fill={C.yellow} />
     </>
   );
 }

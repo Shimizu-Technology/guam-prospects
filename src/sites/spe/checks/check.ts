@@ -3,7 +3,7 @@ import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, SAME, SEARCHES } from "./cases";
+import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
 import { pairs, polite } from "./pairs";
 import { refused } from "./refused";
@@ -187,6 +187,7 @@ for (const [query, never] of ANY_NO) {
   check("any other no", `"${query}" keeps its words`, String(problem(query)), "null");
 }
 for (const [query, lines] of ON_TAP) check("on the tap", `"${query}"`, (search(query).held ?? [{ line: { id: "no held state" } }]).map(({ line: { id } }) => id).join(" "), lines);
+for (const [openings, orders] of [[OPENINGS, ORDERS], [OPENINGS_ENGLISH, ORDERS_ENGLISH]] as const) for (const opening of openings) for (const order of orders) check("who is writing", `"${opening}${order}"`, outcome(opening + order), outcome(order));
 for (const query of NOT_A_NO) check("any other no", `"${query}" asks for something`, String(search(query).found.length > 0), "true");
 
 // The same with a letter missing from the food, in English: "no edammame", "without rammen for us".

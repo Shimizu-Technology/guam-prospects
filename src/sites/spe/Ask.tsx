@@ -271,7 +271,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                   rows={Math.max(opening || (offered && ours >= 0) ? 5 : 3, opener.split("\n").length + 2)}
                   required={!byName}
                   value={text}
-                  placeholder={opening || (opener && !off) ? undefined : plain(copy.questionHint)}
+                  placeholder={opening || (opener && !off) ? undefined : plain(byName || (item && !off) ? copy.questionHintItem : copy.questionHint)}
                   onChange={(e) => write(e.target.value)}
                 />
               )}

@@ -74,7 +74,7 @@ export const home = {
   pastNow: p("For today’s shipments, ask Harmon.", "現在の|輸送スケジュールについては、|お問い合わせください。"),
 
   openTitle: p("Opening a restaurant?", "日本食レストランを|開業される方へ"),
-  openBody: p("The S.P.E. group helps new Japanese restaurants, mainly in Guam and Saipan, get the fixtures and equipment they need to open.", "S.P.E. グループでは、|グアム・サイパンを|中心に、|日本食レストランなどの|新規開店に|必要な|什器・備品の|手配を|お手伝いします。"),
+  openBody: p("The S.P.E. group helps new Japanese restaurants, mainly in Guam and Saipan, get the fixtures and equipment they need to open.", "S.P.E. グループでは、|グアム・サイパンを|中心に、|日本食レストランなどの|新規開店に|必要な|什器・備品の|手配を|お手伝いしております。"),
   openLink: p("What we can help with", "サポート内容を見る"),
 };
 
@@ -163,7 +163,7 @@ export const store = {
 
 export const opening = {
   title: p("Opening a restaurant?", "日本食レストランを|開業される方へ"),
-  lead: p("The S.P.E. group helps new Japanese restaurants, mainly in Guam and Saipan, get the fixtures and equipment they need to open.", "S.P.E. グループでは、|グアム・サイパンを|中心に、|日本食レストランなどの|新規開店に|必要な|什器・備品の|手配を|お手伝いします。"),
+  lead: p("The S.P.E. group helps new Japanese restaurants, mainly in Guam and Saipan, get the fixtures and equipment they need to open.", "S.P.E. グループでは、|グアム・サイパンを|中心に、|日本食レストランなどの|新規開店に|必要な|什器・備品の|手配を|お手伝いしております。"),
   ask: p("Tell us about your restaurant", "開業について|お問い合わせ"),
   drawing: p("A small Japanese restaurant with its front wall removed, showing the kitchen on one side and the counter on the other", "正面の壁を外して、厨房とカウンターが見える小さな日本食レストランのイラスト"),
   equipTitle: p("For the kitchen and the counter", "厨房機器・|容器など"),
@@ -177,7 +177,7 @@ export const opening = {
     p("What you still need: fixtures, kitchen equipment, containers, ingredients", "必要な品目|（什器、|厨房機器、|容器、|食材など）"),
     p("When you hope to open", "開業予定の時期"),
   ],
-  saipan: p("Opening in Saipan? Our sister company, S.P.E. (Saipan) Inc., does the same wholesale work there.", "サイパンでの|開業を|ご予定ですか？|現地では、|姉妹会社の |S.P.E. (Saipan) Inc. が|同様の卸売を|行っております。"),
+  saipan: p("Opening in Saipan? Our sister company, S.P.E. (Saipan) Inc., does the same wholesale work there.", "サイパンでの|開業を|ご予定の場合は、|姉妹会社の |S.P.E. (Saipan) Inc. が|同様の卸売を|行っております。"),
   stock: p("Then the food: browse product lines", "食材の|品目一覧を見る"),
 };
 
@@ -255,7 +255,9 @@ export const ask = {
   ),
   /** Above the box, so none of it is in their message. */
   openingHint: p("It helps to say where the restaurant is, the size of the kitchen, what you plan to serve, what you need and when you hope to open.", "店舗の所在地、|厨房の広さ、|提供予定の|メニュー、|必要な品目、|開業予定の|時期などを|お書きください。"),
-  questionHint: p("What you need, how much, and when", "数量・ご希望の時期など"),
+  /** With nothing attached, the box also has to ask what it's about. */
+  questionHint: p("What you need, how much, and when", "商品名・数量・|ご希望の時期など"),
+  questionHintItem: p("What you need, how much, and when", "数量・ご希望の時期など"),
   needProduct: p("Enter the product name.", "商品名を|ご入力ください。"),
   needQuestion: p("Write your question.", "お問い合わせ内容を|ご入力ください。"),
   needBusiness: p("Enter your business name.", "貴社名または店名を|ご入力ください。"),
