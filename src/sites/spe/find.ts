@@ -1252,7 +1252,10 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
     if (request && (request.kind === "suitable" || PERSON.test(clause.text) || /\b(?:eats?|eating|free|contain\w*|in it|in them|inside)\b|食べ|含/i.test(clause.text))) return null;
     if (!clause.goods.length) continue;
     const own = takeOut(clause.text);
-    if (own) denied.push(...own.denied), plain.add(clause);
+    if (own) {
+      denied.push(...own.denied);
+      plain.add(clause);
+    }
     const rest = (own ? own.rest : clause.text).replace(LEAD, "");
     const goods = own ? goodsIn(rest) : clause.goods;
     // An item of the order taken back, or one with a 0 beside it.
