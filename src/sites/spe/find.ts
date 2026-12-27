@@ -1545,8 +1545,10 @@ function aboutThem(typed: string): string {
       const said = clause.normalize("NFKC");
       if (goodsIn(own).length || /[?？]/.test(said) || NOT_ONLY_THEM.test(said) || contents(said) || JA_AGAINST.test(said.replace(/たばかり/g, "た")) || refuses(own)) break;
       at += clause.length;
-      // "We're a sushi shop", 寿司屋です, says as much as opening one does.
-      const shop = own !== clause && /^\s*(?:です|でございます|と申します|の者です)?(?:が|けど)?[、,\s]*$/.test(own);
+      // "We're a sushi shop", 寿司屋です, says as much as opening one does. "Kitchen" on a line of its own is on the list.
+      const shop =
+        own !== clause &&
+        (/^\s*(?:です|でございます|と申します|の者です)(?:が|けど)?[、,\s]*$|^\s*(?:(?:hi|hello|hey)[\s,!]*)?(?:we(?:['’]?re| are)|this is|i['’]?m(?: at| with| from)?)\s*(?:an?|the)?[\s,]*$/i.test(own) || (!own.trim() && clause === sentence.replace(/[.。]\s*$/, "") && clause !== sentence && !DICTIONARY.has(squeeze(clause))));
       if (shop || (OPENS.test(said) && (isJapanese(said) || own !== clause || /\bopen/i.test(said)))) end = at;
     }
     rest += sentence.slice(end).replace(end ? /^[。.!！\s]+/ : /^(?!)/, "");
