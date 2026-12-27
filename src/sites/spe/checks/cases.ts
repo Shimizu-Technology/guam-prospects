@@ -1698,7 +1698,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["miso, nori only, shrimp can wait", "soy seaweed"],
   ["udon 5 cases, gyoza sat in the freezer all month", "nothing · unsure"],
   ["udon 5 cases, still sitting on gyoza", "nothing · unsure"],
-  ["need rice, up to my ears in nori", "nothing · unsure"],
+  ["need rice, up to my ears in nori", "rice"],
   ["need rice, nori is collecting dust", "rice"],
   ["rice, but the nori was stale", "rice"],
   ["soba, udon was a hard sell", "nothing · left out"],
