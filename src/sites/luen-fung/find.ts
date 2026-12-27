@@ -2113,7 +2113,7 @@ function theirNo(typed: string, pages: Book): TheirNo | null {
     const pieces = not.split(/[,;\n|]+|[.!]+(?=\s|$)/).map((said) => said.trim()).filter((said) => /[a-z]/i.test(said));
     const named = pieces.map((said) => thingsNamed(said, pages, true));
     // What's left has to say no itself, or be held back by itself. "3 cs napkins" and "need napkins" are neither.
-    const isNo = (said: string) => { if (saysNo(said) || /\b(?:good ?bye|bye|good riddance|ew+|yuck|nil|eliminate|subtract|deduct|strike|yank|undo|kill|ignore|sin|sorry)\b/i.test(said) || HAS_IT.test(said) || /[a-z)] ?x? ?0\b/i.test(said) || putOff(typed).some((late) => said.toLowerCase().startsWith(late))) return true; const alone = findOnce(pages.every, said); return alone.guess || cameToNothing(alone); };
+    const isNo = (said: string) => { if (saysNo(said) || /\b(?:good ?bye|bye|good riddance|ew+|yuck|nil|eliminate|subtract|deduct|strike|yank|undo|kill|ignore|sin|sorry|recall(?:ed)?|rethinking|refund(?:ed)?|wrong|bad|had|can the)\b/i.test(said) || HAS_IT.test(said) || /[a-z)] ?x? ?0\b/i.test(said) || putOff(typed).some((late) => said.toLowerCase().startsWith(late))) return true; const alone = findOnce(pages.every, said); return alone.guess || cameToNothing(alone); };
     if (!sure && pieces.some((said, i) => named[i]?.length && !isNo(said))) return null;
     // "Not Cock Globe" is a brand, and brands are read elsewhere.
     if (pieces.some((said) => saidNoes(said.toLowerCase(), pages).some((n) => brandAt(said.slice(n.at, n.to), pages)))) return null;
@@ -2191,9 +2191,9 @@ export function findLines(all: Line[], asked: string): Found {
 }
 /** "Forks ruined the party" names forks, and party wings aren't any. */
 function offSubject(typed: string, lines: Line[], pages: Book): boolean {
-  if (lines.length === 0 || /\d{4}/.test(typed) || typed.trim().split(/\s+/).length < 3) return false;
+  if (lines.length === 0 || /\d{4}/.test(typed) || typed.trim().split(/\s+/).length < 3 || /\b(?:cheaper|better|other|nicer|bigger|smaller) than\b/i.test(typed)) return false;
   // "Soy sauce -kikkoman" names no Kikkoman.
-  typed = typed.replace(/(?<=\s)-(?=[a-z]{3})[a-z']+/gi, " ");
+  typed = typed.replace(/\bw\/o (?:the |any )?(?:tails?|heads?|shells?|skins?|bones?)\b/gi, " ").replace(/(?<=\s)-(?=[a-z]{3})[a-z']+/gi, " ");
   // "How much is Peter Pan" is about the brand, and never a pan.
   const brand = brandIn(pages.every, typed, pages);
   if (brand && !brand.partly && lines.some((l) => brand.lines.includes(l))) return false;
@@ -2201,7 +2201,7 @@ function offSubject(typed: string, lines: Line[], pages: Book): boolean {
   if (!named || named.length === 0) return false;
   const theirs = new Set(named.flatMap((name) => { const its = lookUp(pages.every, pages, name, false); return its ? [...its.found, ...its.close] : []; }));
   // "Corn dogs" is only read as corn, and CORN DOGS prints it.
-  return !lines.some((l) => theirs.has(l) || named.some((name) => thingsIn(name).every((w) => new RegExp(`\\b${w}`, "i").test(l.description))));
+  return !lines.some((l) => theirs.has(l) || named.some((name) => { const words = thingsIn(name).filter((w, _, its) => its.length === 1 || !/^(?:cooked|raw|frozen|fresh|dried|sliced|whole)$/.test(w)); return words.length > 0 && words.every((w) => new RegExp(`\\b${w}`, "i").test(l.description)); }));
 }
 /** "Napkins, cover up the forks": an item that by itself may be a no is one in an order too. */
 function asAlone(all: Line[], found: Found, typed: string): Found {
@@ -2274,6 +2274,7 @@ function takenBack(asked: string, pages: Book): TheirNo | null {
 }
 /** "No napkins left, send 4": it's what they've run out of, so it's what they need. */
 const NONE_LEFT = /^\W*(?:(?:we|i)(?:['’]ve| have)? (?:have|got|have got)? ?)?(?:there(?:['’]?s| is| are) )?no (?:more )?(?<thing>[a-z][^,.;!?\n\d]*?) (?:left|in stock|(?:on|in|at) (?:the|our|my) (?:shelf|shelves|cooler|fridge|freezer|back|pantry|kitchen|store|shop|stockroom|storeroom|case|chiller|walk-?in))(?: (?:here|now|today))?[\s,.;!]+(?:(?:so|and|we|i|please|pls|can|could|you|u) )*(?:need|send|get|bring|order|want)(?: (?:me|us))? (?:about |another )?(?:\d{1,3}|one|two|three|four|five|six|a few|a couple|some)(?: more)?(?: ?(?:cases?|cs|box(?:es)?|bx|bags?|packs?))?(?: more)?(?: (?:please|pls|asap|today|tomorrow|thanks))*[\s.!]*$/i;
+const NOT_AN_ORDER = /^\W*(?:(?:please|pls|hi|hey|our|the|for) )*(?:un(?:wanted|used|sold|needed|opened)|over ?(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|returns?|returned|returning|refunds?|credits?|complaints?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|short(?:ed|age)|wrong|mistakes?|waste|donations?|discontinued|sold|disposal|paused?|on pause|postponed|received|on hand|in stock|cancel+ed)(?: items?| product| stuff)?\s*(?::|\s[-–—])\s+(?<no>[^.;!?\n]+)(?:[.;!?\n]+\s*(?:(?:please|pls|we|i|just|but|also|and) )*(?:need|send|want|order|get) (?<yes>[^.;!?\n]+))?[\s.!]*$/i;
 const TO_STREET = /[\s,.;]+(?:to|at) \d{1,5}[a-z]? (?:[a-z.]+ ){0,4}(?:(?:dr|drive|st|street|rd|road|ave|avenue|blvd|way|ln|lane)\b|(?:route|rte|hwy|highway|marine corps) \d{1,3}\b)[^;\n?\d]*$/i;
 const TO_ADDRESS = /[\s,.;]*\b(?:(?:please|pls|can you|and) )*(?:deliver(?:ed)?|delivery|drop(?:ped)?(?: (?:it|them|this))?(?: off)?|send (?:it|them|this)|ship(?:ped)?(?: (?:it|them|this))?|bring (?:it|them|this)) (?:to|at) \d{1,5}[a-z]? [a-z][^,;\n?]*(?:, ?[a-z]+)?[\s.!]*$/i;
 /** "Mosa's - 4 cs napkins", "P.O. 4471 - 12 bx forks": who's asking, or the number they file it under, is no part of the order. */
@@ -2289,7 +2290,7 @@ function withoutWho(typed: string, pages: Book): string {
   const po = asked.match(/^\W*(?:(?:hi|hey|hello|please|pls)\b\W*)*(?:p\.? ?o\.?|purchase order|order|ref|invoice)(?: ?(?:#|no\.?|number|num))? ?:? ?#?[a-z]{0,3}-?\d[\w-]*\s*(?:[-–—:,]\s*|\s)(?=\d{1,3} ?[a-z]|(?:need|want|send|please|we need)\b|[a-z][a-z ]{2,40} (?:x ?)?\d{1,3}\b)/i)?.[0];
   if (po) return asked.slice(po.length);
   const [head = "", name = ""] = asked.match(/^\s*((?:\p{Lu}[\p{L}'’&.]*|[\p{L}]+['’]s)(?: [\p{L}'’&.]+){0,5})(?:\s+[-–—]\s+|\s*:\s+)(?=\d|(?:(?:we|i|please|pls) )?(?:need|want|order|send)\b)/iu) ?? [];
-  return head && !/^\p{Ll}(?!.*['’]s\b)/u.test(name) && !saysNo(name) && (thingsNamed(name, pages, true) ?? []).length === 0 ? asked.slice(head.length) : asked;
+  return head && !NOT_AN_ORDER.test(asked) && !/^(?:have|got|skip|remove|cancel|delete)$/i.test(name.trim()) && !/^\p{Ll}(?!.*['’]s\b)/u.test(name) && !saysNo(name) && (thingsNamed(name, pages, true) ?? []).length === 0 ? asked.slice(head.length) : asked;
 }
 const MATERIAL = "foam|styrofoam|plastic|paper|wooden|wood|bamboo|metal|aluminum|foil|glass";
 const SWAPS = /^\W*(?:(?:hi|hey|hello|please|pls|can you|actually|ok) )*(?:cancel|nix|hold(?! (?:off|fire|back|on|up)\b)|drop(?! off)|scratch|skip|lose|remove|86|forget|ditch|kill|cut) (?:the |any |my |our )?(?<no>[a-z][^,.;!?\n\d]*?)(?:\s*[,.;!\n]\s*|\s+)(?:(?:and|but|then|just) )*(?:keep|double|leave|send|add|bring|make|up|need|want) (?:up )?(?:the |on |my |our |more |some )?(?<yes>[a-z][^,.;!?\n]*?)[\s.!]*$/i;
@@ -2302,13 +2303,21 @@ function noAtTheEnd(asked: string, pages: Book): TheirNo | { want: string; out?:
   const back = takenBack(asked, pages);
   if (back) return back;
   const single = (piece: string) => (thingsNamed(piece, pages) ?? []).length === 1;
+  // "Overstock: 2 cs forks. Need napkins": what's under that heading is what they have too much of.
+  const over = asked.match(NOT_AN_ORDER)?.groups;
+  if (over?.no) return over.yes && single(over.no) && single(over.yes) && !saysNo(over.yes) ? inWords([over.yes], thingsNamed(over.no, pages) ?? [], []) : "nothing";
   // "Rice, sorry trash bags".
   const sorry = asked.match(/^\W*(?<yes>[^,.;!?\n]+?)\s*[,.;]\s*(?:sorry,? (?:the |no )?|can the )(?<no>[^,.;!?\n]+?)[\s.!]*$/i)?.groups
     // "We have trash bags, need more noodles", "trash bags would bankrupt us, just noodles".
     ?? asked.match(/^\W*(?:(?:hi|hey|hello)\W+)?(?:(?:we|i)(?:['’]ve)? )?(?:already |still )?(?:have|got) (?<no>[^,.;!?\n\d]+?)(?: (?:here|in stock|already))*\s*[,.;]\s*(?:(?:just|we|i|so|but|can you|could you|please) )*(?:need|send|get|want|order)(?: more)? (?<yes>[^,.;!?\n]+?)[\s.!]*$/i)?.groups
     ?? asked.match(/^[^,.;!?\n]*\b(?:don['’]?t|do not) bother (?:with|about) (?:the |any )?(?<no>[^,.;!?\n\d]+?)\s*[,.;]\s*(?:(?:just|we|i|so|but|need|send) )*(?<yes>[^,.;!?\n]+?)[\s.!]*$/i)?.groups
     ?? asked.match(/^\W*(?<no>[^,.;!?\n\d]+?) would (?:bankrupt|ruin|kill|sink) us\s*[,.;]\s*(?:(?:just|we|i|so|but|need|send) )*(?<yes>[^,.;!?\n]+?)[\s.!]*$/i)?.groups;
-  if (sorry?.no && sorry.yes && single(sorry.yes) && single(sorry.no) && !saysNo(sorry.yes) && !saysNo(sorry.no) && !mayHurt(sorry.no)) return inWords([sorry.yes], [sorry.no], []);
+  if (sorry?.no && sorry.yes && single(sorry.yes) && single(sorry.no) && !saysNo(sorry.yes) && !saysNo(sorry.no) && !mayHurt(sorry.no)) return inWords([sorry.yes], thingsNamed(sorry.no, pages) ?? [], []);
+  // "I'm good on chicken thighs, just the noodles", "noodles, chicken thighs not till friday": it's about when, never what they can't eat.
+  const off = (asked.match(/^\W*(?:(?:hi|hey|hello)\W+)?(?:(?:i|we)(?:['’]?(?:m|re)| am| are) )?(?:all |still )?(?:good|set|fine|ok|okay|stocked) (?:on|for) (?<no>[^,.;!?\n\d]+?)\s*[,.;]\s*(?:(?:just|only|we|i|so|but|need|send) )+(?:the )?(?<yes>[^,.;!?\n]+?)[\s.!]*$/i)
+    ?? asked.match(/^\W*(?<yes>[^,.;!?\n]+?)\s*[,.;]\s*(?<no>[^,.;!?\n\d]+?) not (?:till?|until|before) [a-z][^,.;!?\n]*[\s.!]*$/i)
+    ?? asked.match(/^\W*(?<no>[^,.;!?\n\d]+?) (?:next (?:month|week|time|order)|later|tomorrow|another (?:day|time))\s*[,.;]\s*(?:(?:just|only|need|send) )*(?<yes>[^,.;!?\n]+?) (?:now|today|for now|right now)[\s.!]*$/i))?.groups;
+  if (off?.no && off.yes && single(off.yes) && single(off.no) && !saysNo(off.yes) && !saysNo(off.no)) return { ...inWords([off.yes], thingsNamed(off.no, pages) ?? [], []), ...(mayHurt(off.no) || mayHurt(off.yes) ? { back: true as const } : {}) };
   // "Cancel the forks keep the napkins", "hold the forks, double the napkins".
   const swap = asked.match(SWAPS)?.groups;
   if (swap?.no && swap.yes && !/\b(?:until|till?|for|from|about|following)\b/i.test(swap.no) && single(swap.no) && single(swap.yes) && !saysNo(swap.yes)) return { ...inWords([swap.yes], [swap.no], []), ...(mayHurt(swap.no) ? { back: true as const } : {}) };
@@ -2378,7 +2387,7 @@ function noBeatsYes(first: Found, asked: string, not: string[], pages: Book): Fo
   const brands = phrases.flatMap((said) => brandAt(said, pages) ?? []);
   // "Rice only, jasmine rice another time".
   const later = putOff(asked).flatMap((said) => { const named = thingsNamed(said, pages); return named?.length === 1 ? named : []; });
-  const names = [...new Set([...not, ...read, ...later])];
+  const names = [...new Set([...not.filter((said) => !/^(?:heads?|shells?|tails?|skins?|rinds?|bones?)$/i.test(said)), ...read, ...later])];
   // It's on the list, and it isn't for now, so nobody's told there's none.
   const isLater = (p: OrderPart) => p.kind === "none" && putOff(asked).some((said) => p.typed.toLowerCase().includes(said));
   if (later.length > 0 && found.parts.some(isLater)) return noBeatsYes({ ...found, parts: found.parts.map((p) => (isLater(p) ? { ...p, kind: "unsure" as const, missed: undefined } : p)) }, asked, not, pages);
@@ -2498,7 +2507,10 @@ function findOnce(all: Line[], asked: string): Found {
   const look = (typed: string) => itemByItem(all, typed) ?? withoutPork(all, typed) ?? findAll(all, typed);
   if (byName(all, pages, asked.trim().replace(/\s+/g, " "))) return look(asked);
   // "Fruit platter: melon, pineapple": what it's for is no paper platter.
-  const typed = unpleased(withoutHeading(asked));
+  const ask = unpleased(withoutHeading(asked));
+  // "5 cases bacon 8 cases tilapia" is the same order with a comma in it.
+  const each = /[,;\n&+]|\b(?:and|or|no|not|without)\b|[.!?]\s/i.test(ask) ? [] : byQuantity(ask, pages).filter((part) => /\S/.test(part));
+  const typed = each.length > 1 ? each.map((part) => part.trim()).join(", ") : ask;
   const { words, again, wish } = reworded(typed, pages);
   const said = look(words.text);
   const own = words.changed ? { ...said, parts: said.parts.map((p) => ({ ...p, typed: words.typedFor(p.typed) })), leftOut: said.leftOut.map((text) => again?.beside.get(plainText(text).toLowerCase().trim()) ?? words.typedFor(text)) } : said;
