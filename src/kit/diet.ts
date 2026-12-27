@@ -35,8 +35,19 @@ export const FOODS = new Set(
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
-    "babui guaka katne mannok guihan uhang chada leche").split(" "),
+    "babui guaka katne mannok guihan uhang chada leche " +
+    // Spanish
+    "huevo queso pescado marisco mariscos camaron camarones cacahuate cacahuates nueces cerdo puerco pollo carne").split(" "),
 );
+
+/** What to call one of the words above in a sentence: "no leche" is about milk, so never print "its page doesn't list leche". Match on this too. */
+const IN_ENGLISH = new Map(
+  ("baboy pork,babui pork,cerdo pork,puerco pork,baka beef,guaka beef,manok chicken,mannok chicken,pollo chicken,hipon shrimp,uhang shrimp,camaron shrimp,camarones shrimp," +
+    "isda fish,guihan fish,pescado fish,alimango crab,pusit squid,marisco shellfish,mariscos shellfish,itlog egg,chada egg,huevo egg,gatas milk,leche milk,keso cheese,queso cheese," +
+    "mani peanut,cacahuate peanut,cacahuates peanut,nueces nut,toyo soy,trigo wheat,karne meat,katne meat,carne meat").split(",").map((pair) => pair.split(" ") as [string, string]),
+);
+/** The English for a Tagalog, CHamoru or Spanish food word, or the word itself. */
+export const foodInEnglish = (word: string) => IN_ENGLISH.get(word.toLowerCase()) ?? IN_ENGLISH.get(word.toLowerCase().replace(/s$/, "")) ?? word;
 
 /** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
 /** After "any nuts in": a pack or a place, so they're shopping. */
@@ -366,6 +377,8 @@ export function dietRequest(text: string, { names = [], isFood }: Options = {}):
  * Not "pork is out, need 3 cases of chicken".
  */
 export const RAN_OUT = new RegExp([
+  // "no rice left, need more", "no gin left, can you send 3 more cases". Not "no rice left, need more beef".
+  /\bno (?:more )?(?:[\w&]+ ){1,3}left(?= ?[,.;!]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:some |\d+ |a few |a lot )?(?:more|another|again)(?: (?:cases?|cs|bags?|box(?:es)?|packs?))?(?= ?(?:$|[,.;!?|]| (?:asap|please|pls|by|for|today|tomorrow|this|thanks|soon|now)\b)))/,
   /\b(?:is|are|were|was) (?:all |completely |totally )?out(?= ?[,.;]? ?(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:another |about )?\d+ (?:more )?(?:cases?|cs|boxes|box|bags?|packs?|pcs|pieces|trays?|lbs?|dozen)? ?(?:more |asap |please |pls )?(?:$|[,.;!]|(?:for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?)\b))/,
   /\bno more (?=(?:[\w&]+ ){1,3}(?:on (?:my|our|the) shel(?:f|ves)|at (?:my|our|the) (?:store|shop|restaurant|place)|in (?:my|our) (?:store|shop|kitchen|freezer|stockroom))\b.*\b(?:need|send|order|get)\b)/,
 ].map((said) => said.source).join("|"), "g");
@@ -519,6 +532,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
     // "powder free gloves" is a kind of glove where a glove is printed that way. Latex can be an allergy, so it's always a no.
     if (printed.includes("powder free")) typed = typed.replaceAll("powder free", " | ");
   }
+  // "rice + tofu - fish", "米＋豆腐－魚": beside a plus, a dash takes away. Not "rice + tofu - deliver Friday".
+  typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)\w*)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
   // "keep the shrimp out of the gyoza". Not "keep the milk out of the sun".
   typed = typed.replace(/\b(?:keep|leave) (?:\w+ ){1,3}out of (?!(?:the |direct )?(?:sun|sunlight|rain|heat|cold|light|reach|way|freezer|fridge)\b)/g, "no ");
   // "need the milk out of my walk-in", "how do we get out of the milk order"
