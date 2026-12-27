@@ -578,11 +578,25 @@ test("nothing named after a “no” is on a row, in any hour, or behind “Show
       // The rows behind the button are these same rows, and picking an hour only narrows them.
       const { items, like, unsure } = find(products, typed);
       if (unsure) behind += 1;
-      if ([...items, ...like].some((row) => out.some((is) => is(row)))) shown.push(typed);
+      // "Everything except Raisinets" may keep the row they come on, once the Raisinets are off it.
+      const whole = (row) => products.find((p) => p.id === row.id);
+      if ([...items, ...like].some((row) => out.some((is) => is(row) && !((row.kinds ?? []).length < (whole(row).kinds ?? []).length && typed.includes("except"))))) shown.push(typed);
     }
   }
   console.log(`${every.length * 6} refusals, ${behind} behind the button, ${shown.length} shown`);
   assert.deepEqual(shown, []);
+});
+test("a word for a whole aisle leaves out the aisle", () => {
+  const aisles = { drinks: ["Juice", "Cold tea and water", "Coffee and creamer", "Shakes"], beverages: ["Juice", "Cold tea and water"], "cold drinks": ["Juice", "Cold tea and water"], snacks: ["Chips", "Macadamias", "Chocolate and candy", "Gum"], candy: ["Chocolate and candy", "Gum"], sweets: ["Chocolate and candy", "Ice cream and frozen treats"], dessert: ["Ice cream and frozen treats"], desserts: ["Ice cream and frozen treats"], treats: ["Ice cream and frozen treats"], frozen: ["Pizza and meals", "Ice cream and frozen treats"], "frozen food": ["Pizza and meals", "Ice cream and frozen treats"], "canned goods": ["Canned"], "baby food": ["Baby food"], "cleaning supplies": ["Dishes and surfaces", "Laundry"], cleaning: ["Dishes and surfaces"], laundry: ["Laundry"], toiletries: ["Hands and body"], sauces: ["Sauces"], condiments: ["Sauces"] };
+  const shown = [];
+  for (const [word, groups] of Object.entries(aisles)) for (const typed of [`everything except ${word}`, `everything except ketchup and ${word}`, `everything except ${word}, Doritos and ketchup`, `everything except ketchup, ${word} and Doritos`, `anything but ketchup and ${word}`, `no ${word}`, `no Doritos or ${word}`, `no ketchup, ${word} or Doritos`, `all of it except ketchup and ${word} please`, `chips and juice, no ketchup or ${word}`, `NO: ketchup, ${word}`]) {
+    const { items, like } = find(products, typed);
+    if ([...items, ...like].some((p) => groups.includes(p.group))) shown.push(typed);
+  }
+  assert.deepEqual(shown, []);
+  assert.ok(shownFor("everything except drinks").length > 60);
+  assert.ok(!shownFor("everything except ketchup and water").some((p) => p.is.includes("water")));
+  assert.deepEqual(shownFor("everything except ketchup and breakfast"), []);
 });
 test("one flavor under two names goes out together", () => {
   for (const [typed, gone] of [["ice cream cones, no caramel", /dulce|caramel/i], ["ice cream, no toffee", /dulce|caramel/i], ["ice cream, no dulce de leche", /caramel|dulce/i], ["iced coffee, no chocolate", /mocha/i], ["iced coffee, no coffee flavor mocha", /mocha/i], ["ube ice cream, no jackfruit", /langka/i], ["ube ice cream, no coconut", /macapuno/i], ["chips, no seaweed", /nori/i], ["gum, no cinnamon", /big red/i], ["gum, no mint", /mint|winterfresh|eclipse/i], ["tea, no green tea", /honey green/i], ["ice cream, no marshmallow", /rocky|lucky/i], ["ice cream, no chocolate", /cookies.*cream|oreo|rocky|drumstick/i], ["butter but no salted", /spreadable/i], ["butter, no salted butter", /spreadable/i], ["macadamias, no salted", /sea salt|honey roasted|garlic/i]]) assert.doesNotMatch(shownFor(typed).map(said).join("\n"), gone, typed);

@@ -496,6 +496,17 @@ function shorten(products: readonly Product[], text: string): string {
   }
   return text.replace(long, (name) => name.split(" ").at(-1) ?? name);
 }
+const thingNames = new WeakMap<readonly Product[], Set<string>>();
+/** One of our things, by its own name, anywhere in these words. */
+function namesOurs(products: readonly Product[], part: string): boolean {
+  let things = thingNames.get(products);
+  if (!things) {
+    things = new Set(products.flatMap((p) => p.is.map((name) => list(name).join(" "))).filter((name) => !AISLE.has(name)));
+    thingNames.set(products, things);
+  }
+  const words = list(part);
+  return words.some((_, from) => [1, 2, 3, 4].some((size) => from + size <= words.length && things.has(words.slice(from, from + size).join(" "))));
+}
 /** Every word is one people use to look for things or to order them, or is on our list. Anything else might mean the opposite. */
 function plainly(products: readonly Product[], text: string, started: boolean): boolean {
   const said = text.replace(/\bnot salted\b/gi, "unsalted").replace(/\b(?:ic cream|ice cre(?:me?|am))\b/gi, "ice cream").replace(ORDER_NO, " ").replace(TEXTING, " ").replace(/\bshelf[ -]stable\b/gi, " ").replace(/\bchocolate[ -]covered\b/gi, "chocolate");
@@ -504,7 +515,8 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
   // One word is a name, however it's spelled. It takes two to say no.
   if (/^\p{L}+$/u.test(said.trim())) return true;
   const knows = knowsFor(products, text, started);
-  const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
+  // "Ketchup ruined the party" finds nothing as a search, and still names our ketchup.
+  const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part)) || namesOurs(products, part);
   // "Can the ube ice cream" isn't "can the ube ice cream ship to Rota?"
   const canned = said.match(/^\s*(?:please |pls )?can the ([^?]+)$/i)?.[1];
   if (canned && look(products, canned).whole) return false;
@@ -773,6 +785,8 @@ function overlooked(products: readonly Product[], found: Found, text: string): F
     else if (!named && segments.length > 1 && isGoods(goods) && words.some((w) => FOODS.has(w)) && !words.some((w) => [...shown, ...more].some((p) => [...printedWords(p), ...p.is.flatMap((name) => list(name))].includes(w))) && !missing.includes(goods)) missing.push(goods);
   }
   if (more.length === 0 && (nothing || missing.length === found.missing.length)) return found;
+  // Nothing was read the first time, so these rows haven't been asked about yet: "great, ketchup ruined the party".
+  if (nothing && !plainly(products, text, found.started)) return { ...found, missing, known: false, whole: false, unsure: true };
   return { ...found, like: [...new Set([...found.like, ...more])], missing, known: false, whole: false };
 }
 /** Words that say how a thing is packed or sold, not what it is. */

@@ -46,6 +46,8 @@ interface Term {
   brands?: Set<string>;
   /** Printed with an "and" or a comma of its own: "Kisses and Hugs". */
   joined?: boolean;
+  /** Whole groups it covers, for a word such as "drinks" or "frozen food". */
+  groups?: Set<string>;
 }
 
 /** Brands under one roof, from their makers' own sites. "No Nestlé" leaves out all of its brands on our list. */
@@ -177,6 +179,25 @@ const PLAIN = new Set(
     "hand body dish wash triple action single serve cup jar tub flavor flavored drink double house host lil everyday ice light long life shelf stable dry canned bottled frozen liquid surface floor wash washing cleaning baking dental oral shower bath hair " +
     "chilled full traditional fresh spring water strength hawaiian sea roasted choice variety pack brand with and or of the in on ct oz ml l g kg sweet milky dessert snack beverage").split(" "),
 );
+/** Words for a whole aisle. Turned down, everything in it goes, whatever each row prints. */
+const AISLES: [words: string, groups: string[]][] = [
+  ["drink, beverage, soft drink, cold drink, bottled drink, canned drink, iced drink, drink item", ["Juice", "Cold tea and water", "Coffee and creamer", "Shakes", "Milk"]],
+  ["snack, snack food, junk food", ["Chips", "Macadamias", "Chocolate and candy", "Gum"]],
+  ["candy, confectionery", ["Chocolate and candy", "Gum"]],
+  ["sweet, sweet stuff", ["Chocolate and candy", "Gum", "Ice cream and frozen treats"]],
+  ["dessert, treat, frozen treat, frozen dessert", ["Ice cream and frozen treats"]],
+  ["frozen, frozen food, frozen item, frozen good, frozen product, frozen stuff, freezer item, frozen section", ["Pizza and meals", "Ice cream and frozen treats", "Chilled and frozen"]],
+  ["frozen meal, frozen dinner, frozen entree", ["Pizza and meals"]],
+  ["canned, canned food, canned good, canned item, canned meat, tinned food", ["Canned"]],
+  ["baby food, baby item, baby stuff, baby product, baby", ["Baby food"]],
+  ["cleaning, cleaning supply, cleaning item, cleaning product, cleaning stuff, household, household item, janitorial, janitorial supply, chemical", ["Dishes and surfaces", "Laundry"]],
+  ["laundry, laundry item, laundry stuff", ["Laundry"]],
+  ["wash", ["Hands and body", "Laundry", "Dishes and surfaces"]],
+  ["toiletries, toiletry, personal care, personal care item, hygiene product, bath product", ["Hands and body"]],
+  ["sauce, condiment", ["Sauces"]],
+  ["baking, baking supply, baking item, baking stuff", ["Butter and cream", "Baking mix"]],
+];
+const HOURS = new Set("dawn breakfast lunch afternoon dinner closing".split(" "));
 /** Kinds that are printed as two or three words but are said as one. */
 const FLAVOR_WORDS = "ube taro matcha chocolate strawberry vanilla mango apple orange peach lychee lemon lime raspberry watermelon cherry grape tangerine pomegranate caramel mocha oolong cinnamon truffle nori seaweed langka jackfruit pepperoni meatball cheddar smoked aged blackcurrant lavender charcoal unsalted evaporated powder powdered instant skim spicy hot cookie funfetti mint nacho bbq".split(" ");
 
@@ -196,6 +217,12 @@ function indexOf(products: readonly Product[]): Map<string, Term> {
   for (const [name, brands] of FAMILIES) put(name, { type: "brand", label: name === "Hershey" ? "Hershey's" : ({ Coffeemate: "Coffee-mate", Digiornos: "DiGiorno" })[name] ?? name, brands: new Set(brands) });
   for (const p of products) if (p.brand) put(p.brand, { type: "brand", label: p.brand, brands: new Set([p.brand]) });
   for (const p of products) if (p.maker) put(p.maker, { type: "brand", label: p.maker, brands: new Set(products.filter((q) => q.maker === p.maker).map((q) => q.brand)) });
+  // These come before the rest: some are everyday words that say nothing on a pack.
+  for (const [said, groups] of AISLES) for (const one of said.split(", ")) {
+    const words = list(one);
+    index.set(words.join(" "), { type: "thing", words, groups: new Set(groups) });
+  }
+  index.set("water", { type: "thing", words: ["water"] });
   for (const word of FLAVOR_WORDS) put(word, { type: "flavor" });
   for (const same of ALSO.keys()) put(same === "cookie cream" ? "cookies and cream" : same, { type: ["beef", "chicken", "poultry", "pasta", "coffee", "soda"].includes(same) ? "thing" : "flavor" });
   for (const p of products) for (const kind of p.kinds ?? []) put(kind, { type: "flavor" });
@@ -230,6 +257,7 @@ function without(printed: { name: string[]; is: string[][]; kinds: string[][] },
 const SALTS = new Set(["Butter and cream", "Macadamias", "Chips"]);
 /** "all": the row is this. A list: only these of its flavors are. */
 function hit(p: Product, term: Term): "all" | string[] {
+  if (term.groups?.has(p.group)) return "all";
   // "No salted": a row that doesn't print "unsalted" can't be cleared of it.
   if (term.words.join(" ") === "salted" && SALTS.has(p.group) && !/cream/i.test(p.name)) {
     if (/unsalted/i.test(p.name)) return [];
@@ -470,6 +498,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     first.without = WITHOUT.has(marker[0] ?? "");
     const allBut = /^(?:any(?:thing)?|every(?:thing)?|all) (?:but|except)$/.test(marker.join(" "));
     if (allBut) all = true;
+    // "All of it except ketchup and drinks", "snacks other than Lay's and Doritos": the whole list after it is what they don't want. So does a heading, "NO: celery, ketchup".
+    const except = allBut || at(i + marker.length) === ":" || /^(?:except|excepting|exclud|excl$|other than|apart from|aside from|besides|(?:with )?(?:the )?exception of|all but|(?:any|every)(?: \w+)? but)/.test(marker.join(" "));
     // "Butter, no cheese, milk or cream": something was asked for before the no, so the whole list after it is what they don't want.
     const asked = tokens.slice(0, i).some((_, n) => !cut.some(([from, to]) => n >= from && n < to) && oneTerm(n, false) !== undefined);
     const swap = /^(?:instead of|rather than|swap|replace)/.test(marker.join(" "));
@@ -496,6 +526,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
         while (past < tokens.length && isWord(past) && !WANTED.has(at(past)) && !/^(?:and|or|nor)$/.test(at(past)) && past - k < 3) past += 1;
         // "No creamer or whatever that is": the "or" still says no, to something we can't read.
         if (join.or && past > k && !joinsAt(past)) missed.push("or");
+        // "Everything except ketchup and breakfast": a word of ours that names no one thing. Nothing shown is safer than the wrong half.
+        else if ((except || joinsAt(past)) && tokens.slice(k, past).some(({ w }) => list(w).some((one) => PLAIN.has(one) || HOURS.has(one)))) missed.push("and");
         if (past === k || !joinsAt(past)) break;
         e = { terms: [], from: k, to: past };
       }
@@ -511,7 +543,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       const kind = e.terms[0]?.type;
       const wanted = /^(?:instead|yes|ok|okay|fine|only)$/.test(at(e.to));
       // "Everything except cream and tea" leaves out both.
-      const carries = !wanted && (allBut || n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
+      const carries = !wanted && (except || n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
       // One that isn't on our list says nothing by itself. What follows it decides.
       if (e.terms.length === 0 && !wanted) continue;
       if (!carries) break;
