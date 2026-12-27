@@ -527,7 +527,7 @@ const SAYS_NO = new RegExp(
 
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
-  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
+  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:forgt|foget|frget|fogret|forgett|forgat)\b/g, "forget").replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|just|then) )bin (?=(?:the |that |those )?[a-z]{3})(?!(?:liners?|bags?|lids?|covers?|labels?|scoops?|size|number)\b)/g, "$1drop ").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
     .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
@@ -542,13 +542,27 @@ function plain(text: string) {
     .replace(/\b(latex|powder)[\s-]?(?:free|less)\b/g, "$1 free").replace(/\s+/g, " ").trim();
 }
 
+/** Everyday first names, for reading a signature. None that is also a food, a drink or a brand (Ginger, Rosemary, Jack, Marie, Oscar). */
+export const FIRST_NAMES =
+  "Joe|Joey|Joseph|Jose|Juan|Juana|John|Johnathan|Jon|Jonathan|Jason|James|Jim|Jeff|Jeffrey|Jerry|Jesse|Jessica|Jessie|Jen|Jenny|Jennifer|Jane|Janet|Jay|Jared|Jeremy|Josh|Joshua|Joy|Joyce|Julie|Julia|Julian|Justin|Maria|Mary|Mark|Marcus|Marco|Matt|Matthew|Mike|Michael|Michelle|Mel|Melissa|Megan|Ben|Benny|Benjamin|Bob|Bobby|Bill|Billy|Brian|Bryan|Brandon|Barbara|Beth|Becky|Ana|Anna|Anne|Annie|Ann|Andrea|Andrew|Andy|Anthony|Tony|Arthur|Alex|Alexis|Alan|Allen|Albert|Alfred|Amy|Amanda|Angela|Ashley|Carl|Carlos|Carla|Carol|Carmen|Cathy|Catherine|Cindy|Christina|Christine|Christian|Chris|Craig|Connie|Claire|Dan|Daniel|Danny|David|Dave|Dennis|Denise|Derek|Diana|Diane|Don|Donald|Donna|Doris|Doug|Ed|Eddie|Edward|Eduardo|Elaine|Elena|Elizabeth|Emily|Eric|Erica|Erika|Ernie|Eva|Evelyn|Francisco|Frank|Franklin|Fred|Gary|Gene|George|Gerald|Gina|Gloria|Grace|Greg|Gregory|Hannah|Harry|Heather|Helen|Henry|Ian|Irene|Isabel|Ivan|Jake|Jacob|Karen|Kathy|Kate|Katie|Keith|Ken|Kenny|Kenneth|Kevin|Kiko|Kim|Kyle|Larry|Laura|Lauren|Leo|Leon|Linda|Lisa|Liz|Lorenzo|Louis|Lou|Lucas|Lucy|Luis|Luke|Manny|Manuel|Marvin|Miguel|Monica|Nancy|Natalie|Nate|Nick|Nicole|Nicholas|Nina|Norma|Pam|Pamela|Pat|Patricia|Patrick|Patty|Paul|Paula|Pedro|Pete|Peter|Phil|Philip|Rachel|Ralph|Ramon|Randy|Raymond|Rebecca|Ricardo|Rick|Ricky|Rita|Rob|Robert|Rodney|Roger|Roland|Ron|Ronald|Roy|Russell|Ryan|Sally|Sam|Samantha|Sandra|Sandy|Sara|Sarah|Scott|Sean|Sharon|Shawn|Sheila|Sophia|Stephanie|Stephen|Steve|Steven|Sue|Susan|Tasi|Ted|Teresa|Theresa|Terry|Tess|Thomas|Tim|Timothy|Tina|Todd|Tom|Tommy|Tricia|Troy|Vanessa|Vera|Vicky|Victor|Victoria|Vince|Vincent|Walter|Wayne|Will|William|Yolanda|Yvonne|Zach";
+const PLACE = "(?: ?@ ?| (?:from|at|with|of) )(?:the )?\\p{Lu}[\\p{L}\\d'\u2019&. -]{1,40}?";
+const NOT_A_NAME = "(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Free|Only|Just|Actually|Pick|Deliver|Ship|Same|All|Any|Extra)\\b)";
+/**
+ * "-Joe", "- Joe", ", Maria from Jeff's", "- Kalani at Proa", "(Joe @ Proa)" at the very end: who's writing. Returns it, or "".
+ * One word alone after a dash is only a name when it's a common first name: "rice -Milk" leaves milk out.
+ */
+const SIGNATURE = new RegExp(`(?<=[\\p{L}\\d.!,)]\\s*)(?:\\s*[-\u2013\u2014~]+\\s*(?:${NOT_A_NAME}\\p{Lu}(?!\\p{Lu})[\\p{L}'\u2019]+${PLACE}|(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:, \\p{Lu}[\\p{L}'\u2019& ]{2,40})?)|[,.!\\n]\\s*(?:${FIRST_NAMES})(?: \\p{Lu}[\\p{L}'\u2019]*\\.?)?(?:${PLACE})?|\\s*\\(${NOT_A_NAME}\\p{Lu}(?!\\p{Lu})[\\p{L}'\u2019]+${PLACE}\\)|\\s*\\((?:${FIRST_NAMES})\\))[\\s.!]*$`, "u");
+export function signature(text: string): string {
+  return SIGNATURE.exec(text)?.[0] ?? "";
+}
+
 /**
  * True when a search says "no" to something, however it's worded. It doesn't say what.
  * Use it last: when `dietRequest` and the site's own "leave out" reading both found nothing but this is true,
  * list no items, say "We can't tell from here. Ask us." and send their text. Showing the food they ruled out is the worst answer there is.
  */
 export function saysNo(text: string, names: Iterable<string> = []): boolean {
-  let typed = ` ${plain(text)} `;
+  let typed = ` ${plain(text.slice(0, text.length - signature(text).length))} `;
   for (const name of names) {
     // The same steps as the text, or "PORK HOCK -CANADA" would never match itself.
     const printed = plain(name);
@@ -612,7 +626,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
  * "Need bacon next week" on its own is an order, and so is a piece with an amount or an ask in it.
  */
 export function putOff(text: string): string[] {
-  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?)\b)[\w&'\u2019%-]+ ){1,4}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
+  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?)\b)[\w&'\u2019%-]+ |(?<=[a-z] )\d[\d.]*[ -]?(?:gallons?|gal|oz|ounces?|lbs?|pounds?|kg|ct|count|inch|%) ){1,6}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
   const NOW = /\b(?:only|(?:for|right) now|now|today|this (?:week|month|time|order))\b|\bjust (?!check\w*|wonder\w*|ask\w*|curious|looking|planning|a |like|in |so |want)/;
   const ASKS = /\d|\b(?:need|want|send|order|get|have|can|could|please|quote|how|price)\b/;
   const late: string[] = [];
