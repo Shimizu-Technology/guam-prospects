@@ -816,7 +816,7 @@ const SERVICE: [RegExp, string, string][] = [
   [/\b(?:hours?|open(?:ing)? (?:today|now|late|sunday|saturday|on)|closed?|closing|what time)\b/i, "Open Monday to Saturday", "Monday to Thursday 8:30 AM to 4:00 PM, Friday to 5:00 PM, Saturday to 12:30 PM."],
   [/\b(?:address|location|located|directions|where are you|pick ?up|park(?:ing)?)\b/i, "In Harmon", `${CONTACT.street}, ${CONTACT.city}`],
   [/\b(?:phone|email|fax|contact)\b/i, `Call ${CONTACT.phone}`, `Fax and email are on the contact page.`],
-  [/\b(?:jobs?|hiring|career|repair|fix|broken|install(?:ation)?|parts|rental?|rent|lease|credit|account|invoice|payment|pay|returns?|refund|price list|catalog(?:ue)?|discounts?|terms|minimum order|samples?|warranty)\b/i, "Ask Evertrade about that", "This list only covers items. Send the question as you typed it, or call."],
+  [/\b(?:jobs?|hiring|career|repair|fix|broken|install(?:ation)?|parts|rental?|rent|lease|credit|account|invoice|payment|pay|returns?|refund|price list|catalog(?:ue)?|discounts?|terms|minimum order|samples?|warranty)\b|\b(?:cards?|cash|checks?|visa|mastercard|apple pay)\b/i, "Ask Evertrade about that", "This list only covers items. Send the question as you typed it, or call."],
 ];
 
 function service(ask: Ask): Answer | null {
@@ -2074,11 +2074,19 @@ const HELD = "We may have read that wrong, so we haven't guessed.";
 /** Everything a search brings back, unless the sentence may mean something else. */
 export function search(query: string, group = ""): Answer {
   const typed = query.trim().slice(0, 6000);
-  const answer = searched(query, group);
+  let answer = PAYING.test(typed) && !namesIn(typed.replace(PAYING, blank)) ? { ...service(read(typed))!, raw: query.trim() } : searched(query, group);
+  // "Deliver napkins to Hyatt" asks about delivery and about napkins.
+  if (answer.go && !some(answer)) {
+    const rest = typed.replace(ABOUT_SERVICE, blank);
+    const rows = namesIn(rest) ? searched(rest, group) : undefined;
+    if (rows && some(rows) && !rows.go) answer = { ...rows, raw: answer.raw, go: answer.go, say: rows.say ?? answer.say, left: true };
+  }
   const missing = isName(typed) ? [] : notOnList(typed);
   // An answer built on something else still isn't the code they typed.
   return missing.length ? { ...answer, missing, left: true } : answer;
 }
+const PAYING = /\b(?:do you |do u |can we |can i )?(?:accept|take|pay (?:with|by)) (?:a |an |my |our |credit |debit |company )*(?:cards?|cash|checks?|visa|mastercard|apple pay)\b/i;
+const ABOUT_SERVICE = /\b(?:(?:do|can|could|will|would) (?:you|u|yall)(?: guys)? )?(?:deliver(?:y|ed|ies)?|ship(?:ping)?|accept|take)(?= )|(?<=\b(?:deliver|delivery|delivered|ship|shipping)\b[^,;.\n]*) (?:to|in) (?:the |our |my )?[\p{L}'’-]+(?: [\p{Lu}][\p{L}'’-]*)*|\b(?:credit |debit )?cards?\b(?= for)|\b(?:cash|checks?|visa|mastercard|apple pay)\b(?= for)/giu;
 function searched(query: string, group: string): Answer {
   const answer = matchedBy(query, group);
   if (!(some(answer) || answer.parts)) return answer;
@@ -2194,9 +2202,50 @@ const THAN = /(?<=\b(?:cheaper|better|stronger|tougher|thicker|thinner|heavier|l
 const MANNERS = /^(?:(?:hi|hello|hey|hafa adai|please|pls|thanks|thank you)\b[\s,!.]*)+|(?<!\b(?:no|not|nah)\b[\s,]*)[\s,.!]+(?:please|pls|plz|thanks|thank you|thx|ty)[\s.!]*$/gi;
 /** What the tongs are for isn't on this list. */
 const FOR_FOOD = /\bfor (?:raw|cooked|frozen|fried|fresh) [a-z]+/gi;
+const WHEN = "(?:today|tonight|tomorrow|tmrw|the weekend|weekends?|(?:this|next) (?:week|month)|(?:in )?the (?:morning|afternoon|evening)|noon|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|\\d{1,2}(?::\\d\\d)?\\s*(?:am|pm|a\\.m\\.|p\\.m\\.|o'?clock)|\\d{1,2}(?=\\s*(?:$|[,.;!\\n])))";
+const AMOUNT = "\\d+ (?:more )?(?:cases?|cs|cartons?|packs?|pks?|boxes|box|bags?|rolls?|sleeves?|dozens?|dz)";
+/** Talk around an order that names nothing to find. Blanked, so a "no" in it is never read as turning something down. */
+const TALK = [
+  /\b(?:can|could|will|would) (?=(?:the|my|our|you|u|it|they|we)\b[^,;.\n]{0,40}\b(?:make it|be here|get here|be ready|be delivered|arrive|come in)\b)/gi,
+  /\b(?:please )?to whom(?:so)?ever it may concern\b|\bto whom it may concern\b/gi,
+  /\bnothing (?:too |very |super |that |overly )?(?:expensive|pricey|costly|fancy|crazy)\b/gi,
+  /\bno (?:prices?|pricing|quotes?|rush|hurry|worries|pressure|stress)(?: (?:is |are )?(?:needed|necessary|required|yet|at all|on (?:this|it)))?\b(?! (?:under|over|above|below))/gi,
+  /\b(?:it(?:['’]?s| has) )?been (?:so )?(?:great|good|nice|lovely|wonderful|a pleasure) (?:working|doing business|dealing|ordering) with (?:you|u|evertrade)(?: guys| all)?\b/gi,
+  /\b(?:have|has|had|were|was) (?:been )?(?:so |really |very )?(?:great|good|perfect|excellent|awesome|amazing|a hit|working (?:great|well|out))\b/gi,
+  /\bif (?:(?:it(?:['’]?s| is)|we(?:['’]?re| are)) )?not too (?:late|much trouble|busy)\b/gi,
+  new RegExp(`\\b(?:but )?not (?:(?:(?:on|after|before|until|till|by|at|for|later than|earlier than) )+${WHEN}|today|tonight|tomorrow|this week|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|right (?:now|away)|yet)(?![a-z])`, "gi"),
+  new RegExp(`\\b(?:please )?(?:don['’]?t|do not) (?:deliver|bring|come|ship|drop off|drop|send|call)(?: (?:it|them|us|by))? (?:(?:before|after|until|till|on|at|in) )+${WHEN}(?![a-z])`, "gi"),
+  /\b(?:our|my|the) (?:\w+ )?(?:cook|chef|dishwasher|manager|supplier|vendor|driver|distributor|helper|boss) (?:just |has |is )*(?:quit|left|retired|closed(?: down)?|out sick|sick|gone|away|on (?:leave|vacation))\b/gi,
+  /\b(?:(?:we(?:['’]?re| are)|i(?:['’]?m| am)) )?(?:switching|changing|moving)(?: over)? from (?:our|my|the|another|a|an)(?: (?:old|other|current|previous|last|former|different|usual))? (?:supplier|vendor|distributor|store|place|company)\b/gi,
+  /\blast[- ]minute(?: (?:party|event|order|wedding|thing|request|fiesta|catering))?\b|\bright (?:now|away)\b/gi,
+  /\benough(?= [a-z])|\b(?:to (?:cover|serve|feed|last)|for) (?:(?:about|around|like|maybe|over) )?\d[\d,]* (?:people|persons|guests?|pax|heads?|customers|plates|meals|kids|students|staff|days|weeks|months)\b/gi,
+  new RegExp(`\\b(?:make it|get here|be here|be ready|be delivered|arrive|come in|get to us)(?: here)? (?:by|before|on|in time for|this|next)(?: ${WHEN})?(?![a-z])`, "gi"),
+  /\bnone left\b(?=[^\n]*\bneed (?:more|some)\b)/gi,
+];
+/** "Need the following:", "we ran out of", "can u drop 6 cs": all of them ask. */
+const ASKING: [RegExp, string][] = [
+  [/\b(?:need|want|order|get|like|have) the (?:following|below)(?: items?| things?| stuff)?\b\s*:?/gi, "need"],
+  [/\b(?:send|bring|ship)(?: (?:it|them|us|me))? over\b/gi, "send"],
+  [/\bdrop(?: off)?(?= (?:\d|some|a few|a couple))/gi, "send"],
+  [/\b(?:we|i)(?:['’]?re| are|['’]?m| am)?(?: just| almost| all| about| nearly)* (?:ran|run|running|out)(?: (?:out|low))?(?: (?:of|on))(?= [a-z\d])(?![^\n]*\binstead\b)/gi, "need"],
+];
+/** "No napkins left, need more" is out of napkins. */
+const NONE_LEFT = /\b(no|zero) ((?:[a-z\d/"″-]+ ){1,5}?)left(\s*[,.;!-]*\s*(?:and |so |we |i |pls |please )*(?:need|send|want|get|order|bring)(?: us| me)? )(?:some )?more(?=\s*(?:$|[,.;!\n]|please|pls|asap|soon|today|tomorrow|by))/gi;
+/** "The napkins have been great, 2 more cs" says how many of what it already named. */
+const MORE_OF_IT = new RegExp(`(?<=[a-z][^\\n]*)[,.;?!]\\s*(?:(?:(?:can|could) (?:you|u) )?(?:please )?(?:need|send|get|bring|want|give us|order)(?: us| me)?(?: over)?\\s+)?${AMOUNT}(?: more)?\\s*[.!?]*\\s*$`, "i");
+/** "Proa needs napkins" says who's asking. */
+const WHO_NEEDS = /^([A-Z][\w'’]*(?: (?:[A-Z][\w'’]*|of|and|&|the)){0,3}) (?:needs|wants|is out of|is looking for|would like)\b/;
+const blank = (all: string) => " ".repeat(all.length);
+function asked(typed: string): string {
+  let text = typed.replace(WHO_NEEDS, (all, who: string) => (who.toLowerCase().split(/[^a-z]+/).some((word) => word.length > 2 && VOCABULARY.has(single(word))) ? all : "need".padEnd(all.length)));
+  text = TALK.reduce((all, talk) => all.replace(talk, blank), text);
+  text = ASKING.reduce((all, [ask, plain]) => all.replace(ask, (hit) => plain.padEnd(hit.length)), text);
+  text = text.replace(NONE_LEFT, (all, no: string, what: string) => `${blank(no)} ${what}`.padEnd(all.length));
+  return /[a-z]{3}/i.test(text.replace(MORE_OF_IT, "")) ? text.replace(MORE_OF_IT, blank) : text;
+}
 const tells = (word: string) => MATERIAL.test(word) || COLOR.test(word) || BRAND.test(word) || ECO.test(word);
 const spoken = (typed: string) =>
-  typed
+  asked(typed)
     .replace(MANNERS, (all) => (all.length < typed.trim().length ? " ".repeat(all.length) : all))
     .replace(TURNS_DOWN, (all, word: string, ones?: string) => {
       const one = single(word.toLowerCase());

@@ -70,6 +70,9 @@ export function amountsIn(text: string, known: Known): Span[] {
     if (!coded && /^\d+\s+\d+\s+\d/.test(text.slice(hit.index))) continue;
     add(hit.index, hit[0].length);
   }
+  // "2x50 napkins 3x40 forks": before a name, and nothing measures that.
+  const packs = [...text.matchAll(/(?<![\w.#/×-])(\d{1,2})\s*[x×]\s*(\d{2,4})(?=\s+(?!oz\b|ounce|mm\b|inch|in\b|gal|lbs?\b|x\b)[a-z]{3,})/gi)].filter(([, n, of]) => !known.pair(`${n}x${of}`) && Number(of) >= Math.max(20, Number(n) * 5) && (Number(of) % 5 === 0 || Number(of) % 12 === 0));
+  for (const hit of packs) add(hit.index, hit[0].length);
   return out.sort((a, b) => a.from - b.from);
 }
 export const stripAmounts = (text: string, known: Known) => amountsIn(text, known).reduceRight((all, { from, to }) => `${all.slice(0, from)} ${all.slice(to)}`, text).replace(/[^\S\n]+/g, " ").trim();
