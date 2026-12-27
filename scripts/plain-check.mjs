@@ -5,6 +5,15 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "yall mind leaving out the X",
+  "yall mind skipping X, rice please",
+  "we're over X, send rice",
+  "not on the X, rice please",
+  "rice and X, scratch X",
+  "rice and X, just the first one",
+  "can you drop 5 cases X from my order tomorrow",
+  "no X left, send 4 rice",
+  "no X on the shelf, need 3 cases rice",
   "not a big fan of X but rice is good",
   "we're loaded with X so just the rice",
   "got burned on X last time",
@@ -100,6 +109,17 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Hey, could you guys send over a couple cases of the X to our restaurant tomorrow morning?",
+  "could someone run over 3 cases of X this morning",
+  "yall mind sending over some X",
+  "send some X over to Harmon please",
+  "Mosa's - 4 cs X, 2 cs rice",
+  "Tumon Bay Mall - 12 X, 6 rice",
+  "P.O. 4471 - 12 bx X, 6 bx rice",
+  "can you drop 5 cases X tomorrow",
+  "no X left, send 4",
+  "no X on the shelf, need 3 cases",
+  "X 2 cs, not on Sunday please",
   "Running out of X, nothing left in back",
   "Without delay, can you send 3 cases X to Dededo?",
   "Do you have no-fee delivery to Yigo for 4 cases of X?",
@@ -222,9 +242,21 @@ for (const item of listed) {
 // A brand or a kitchen word in front of a food is still a plain search.
 for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
 for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
+// The same words over and over must not hang the page. A bad pattern takes minutes here, a good one milliseconds.
+for (const again of ["we have ", "don't have enough ", "no more ", "is out need ", "2 cs ", "no more abcdefghijklmnopqrstuvwxyzabcdefghijkl "]) {
+  const text = again.repeat(12);
+  const from = performance.now();
+  unsureWords(text, (word) => word === "rice", splitOrder(text));
+  if (performance.now() - from > 5000) say(`took ${Math.round(performance.now() - from)} ms over: ${text}`);
+}
+
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
+  "shrimp and rice, drop the shrimp": "rice",
+  "shrimp and rice, scratch shrimp": "rice",
+  "rice 2 cs, shrimp 1 cs, cancel shrimp": "rice 2 cs",
+  "shrimp and rice, just the second one": "",
   "not a fan of shrimp. rice 5 cases": "rice 5 cases",
   "drowning in shrimp here. 3 cs rice": "3 cs rice",
   "we're loaded with shrimp so just the rice": "",
