@@ -655,6 +655,10 @@ Hi, this is Maria from Hyatt, 4 cs yogurt, 2 cs rice | Yogurt, Rice | 2 items
 Received: 3 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
 Have: rice. Need: yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
 Missing: 2 cs yogurt | Yogurt | 1 item
+rice: no yogurt: yes | Yogurt | We’ve left out rice. Yogurt comes closest.
+yogurt (yes) rice (no) | Yogurt | We’ve left out rice. Yogurt comes closest.
+rice no yogurt yes | Yogurt | We’ve left out rice. Yogurt comes closest.
+hi good morning its Mika from Lotte 2 cs yogurt | Yogurt | 1 item
 Unwanted: 2 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
 Overstock: rice, yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
 Unwanted: rice. Need 2 cs yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
@@ -873,6 +877,15 @@ const ORDERLY = [
   ["A, no tofu", "A", ""],
   ["A, no kimchi", "A", ""],
   ["A but not the sticky ones", "A", ""],
+  ["A: no B: yes", "B", "A"],
+  ["A (yes) B (no)", "A", "B"],
+  ["A no B yes", "B", "A"],
+  ["A instead of B", "A", "B"],
+  ["swap A for B", "B", "A"],
+  ["no A, B instead", "B", "A"],
+  ["minus A: 2 cs B", "B", "A"],
+  ["Unwanted: 2 cs A. Need 3 cs B", "B", "A"],
+  ["A and B, get rid of the B", "A", "B"],
 ];
 /** A "no" or an "only" in front of a list covers every line of it, and "each" gives every one of them the last word. */
 const LISTED = `
