@@ -91,7 +91,7 @@ function fold(text: string): string[] {
     .replace(/(?<=[a-z](?:\s+[-\u2013\u2014]\s+|\s*[;.:\n]\s*))(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes|just|only|the|if)\b)((?:[a-z]+,? ){1,6}?)only\b(?=[\s.!]*(?:please|pls|thanks?|thank you|po)?[\s.!]*$)/g, "just $1")
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
-    .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
+    .replace(/(^|[\s([{,;:])[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})|([([{])[-\u2212\u2013\u2014\uff0d] (?=[a-z]{3})/g, "$1$2no ")
     .replace(/\bn0(?= )/g, "no").replace(/\b(?:x|s)?cept(?= [a-z])/g, "except")
     // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
     .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
@@ -405,7 +405,7 @@ const HARMLESS = [
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
-  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|(?<=\bnot )on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|forget|find|you)\b/g,
   // "Please don't substitute." Not "don't substitute chicken".
   /\b(?:dont|do not) (?:sub|substitute|swap)(?: (?:it|them|this|anything|any|please|pls|thanks?))*(?= ?(?:$|[,.;!?|]))/g,
@@ -490,7 +490,7 @@ export function spellNo(typed: string): string {
 
 /** "tåya'" is "taya". Only Latin letters lose their marks: が must stay が. */
 function plain(text: string) {
-  return spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")).normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no")
+  return spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")).normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|[\s([{,;:])[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})|([([{])[-\u2212\u2013\u2014\uff0d] (?=[a-z]{3})/g, "$1$2no ").replace(/\bn0(?= )/g, "no")
     // "latexfree", "powder-less"
     .replace(/\b(latex|powder)[\s-]?(?:free|less)\b/g, "$1 free").replace(/\s+/g, " ").trim();
 }
@@ -516,13 +516,15 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
   typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
   // "shrimp? not today"
-  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$)/g, " no ");
+  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$|[ .!,;]+(?!(?:but |maybe |just )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|the|(?:mon|tues?|wed|thu|fri|sat|sun)\w*)\b)[a-z\d])/g, " no ");
   // "peppers in every color bar red"
   typed = typed.replace(/\b(?:all|any|every|each) (?:\w+ )?(?:colou?rs?|kinds?|types?|sizes?|flavou?rs?|brands?|varieties|variety|styles?|cuts?) bar (?=[a-z\d])(?!(?:soap|stools?|mix\w*|food|snacks?|suppl\w*)\b)/g, "no ");
   // "switch to paper cups from foam". Not "switch to you from Sysco".
   typed = typed.replace(/\bswitch(?:ing|ed)? to (?!(?:you|yall|your)\b).{2,40}? from (?!(?:you|your|yall|us|another|a different|our)\b)/g, "no ");
   // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "bread, no 16, 24 or 28 oz": one unit at the end of the list.
+  typed = typed.replace(/\bno (?=\d[\d.]*(?: ?, ?\d[\d.]*)*,? (?:or|and|nor) \d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|packs?|pks?|ct|count|inch(?:es)?|in)\b))/g, "not no ");
   // "strip loin 0 x 1" is a trim.
   typed = typed.replace(/(?<![\d.])0 ?[x×] ?\d(?![\d.])/g, " | ");
   // "Tyson? Pass. How about Hormel?", "we'll pass". Not "pass this to sales".
