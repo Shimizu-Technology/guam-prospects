@@ -5,6 +5,18 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "not on the X, rice please",
+  "rice and X, scratch X",
+  "rice and X, just the first one",
+  "can you drop 5 cases X from my order tomorrow",
+  "no X left, send 4 rice",
+  "no X on the shelf, need 3 cases rice",
+  "not a big fan of X but rice is good",
+  "we're loaded with X so just the rice",
+  "got burned on X last time",
+  "drowning in X here. send rice",
+  "hold back on the X, we're loaded",
+  "we're up to our ears in X, rice please",
   "2 cases taro without X, and no delay please",
   "nothing with X left in it",
   "X no 9-grain", "X, no 5-inch", "X no 9 grain please", "X no 2-ply", "X no 5 in", "X no 7-up",
@@ -94,6 +106,13 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Mosa's - 4 cs X, 2 cs rice",
+  "Tumon Bay Mall - 12 X, 6 rice",
+  "P.O. 4471 - 12 bx X, 6 bx rice",
+  "can you drop 5 cases X tomorrow",
+  "no X left, send 4",
+  "no X on the shelf, need 3 cases",
+  "X 2 cs, not on Sunday please",
   "Running out of X, nothing left in back",
   "Without delay, can you send 3 cases X to Dededo?",
   "Do you have no-fee delivery to Yigo for 4 cases of X?",
@@ -219,6 +238,13 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
+  "shrimp and rice, drop the shrimp": "rice",
+  "shrimp and rice, scratch shrimp": "rice",
+  "rice 2 cs, shrimp 1 cs, cancel shrimp": "rice 2 cs",
+  "shrimp and rice, just the second one": "",
+  "not a fan of shrimp. rice 5 cases": "rice 5 cases",
+  "drowning in shrimp here. 3 cs rice": "3 cs rice",
+  "we're loaded with shrimp so just the rice": "",
   "Shrimp is the one I don't want. Rice please.": "Rice please.", "Shrimp I don't need. 2 cs rice please": "2 cs rice please", "I don't want shrimp. Or rice please": "",
   "rice + chicken - shrimp": "rice", "rice + chicken - fries": "rice", "rice + chicken - satay": "rice", "rice + chicken - friday": "rice | chicken - friday",
   "Shrimp and rice are off the list. What else do you have?": "",
