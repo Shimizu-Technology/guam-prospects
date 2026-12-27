@@ -525,7 +525,7 @@ const long = Array.from({ length: 60 }, (_, i) => `${i + 1} cases ${SAYS[i % 14]
 group("odd characters, 3,000 letters and a 1,200 character order", [...ODD, `${long}, no substitutions and no peanuts`, `${long}, last of all two cases of oxtail`], (typed) =>
   tryOne(typed, (a) => {
     if (typed.trim() && a.kind === "all" && a.lines.length === all.length) return "the whole list";
-    if (/no peanuts$/.test(typed) && heading(a) !== "We can’t tell from here.") return "lost the peanuts";
+    if (/no peanuts$/.test(typed) && !/^(?:Lines for \d+ of \d+\. )?We can’t tell from here/.test(heading(a))) return `lost the peanuts: ${heading(a)}`;
     return /of oxtail$/.test(typed) && !/TAILS/.test(a.parts.at(-1)?.lines[0]?.description ?? "") ? "lost the last part" : "";
   })
 );

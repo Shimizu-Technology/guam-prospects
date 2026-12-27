@@ -2193,7 +2193,7 @@ function wholeIs(noun: string, kind: string, pages: Book): Is | null {
   const is = rest ? whichAre(rest, pages) : null;
   if (is === UNREAD || is === NOT_LISTED) return null;
   const also = SAME_AS.find(([said]) => said.test(rest))?.[1];
-  const theirs: Is = (l) => names.every((w) => printsWord(l, w)) && cuts.every((cut) => cut.test(l.description)) && (!liquid || new RegExp(`\\bIN (?:[A-Z]+ )?${liquid.toUpperCase()}\\b`).test(l.description)) && (!is || is(l) || !!also?.test(l.description) || rest.split(" ").every((w) => new RegExp(`\\b${single(w).replace(/[^a-z\d]/g, "")}`, "i").test(l.description)));
+  const theirs: Is = (l) => names.every((w) => printsWord(l, w)) && cuts.every((cut) => cut.test(l.description)) && (!liquid || new RegExp(`\\bIN (?:[A-Z]+ )?${liquid.toUpperCase()}\\b`).test(l.description)) && (!is || is(l) || !!also?.test(l.description) || rest.split(" ").every((w) => new RegExp(`\\b${single(w).replace(/[^a-z\d]/g, "")}`, "i").test(`${l.brand} ${l.description}`)));
   if ((cuts.length > 0 || liquid || rest) && pages.every.some(theirs)) return theirs;
   // "Cooking oil, not peanut oil": there's peanut butter on the list and no peanut oil, so only a blend that doesn't say could be one.
   const known = rest.split(" ").every((w) => pages.words.get(single(w))?.food && !HOW.has(single(w)) && !VAGUE.has(single(w)) && !isEveryday(w));
