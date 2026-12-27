@@ -14,7 +14,7 @@ const { outputFiles } = await build({
   format: "esm",
   logLevel: "error",
 });
-const { goodOf, find, isDropped, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { goodOf, find, isDropped, isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const CLOSEST = "These come closest.";
 const AS_TYPED = "Your question goes as you typed it.";
@@ -78,8 +78,11 @@ function rules(text, found) {
     if (found.foods.some((food) => food.name.toLowerCase() === name)) wrong.push(`says it left out ${name}, and shows it`);
   }
   const { heading, line = "", also = "" } = sayFound(found);
-  if (!HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
-  if ((heading === CLOSEST || LEFT.test(heading) || BY_NAME.test(heading)) !== (found.brands ? NO_BRANDS.test(line.replace(/ Possible.*/, "")) : line.startsWith(AS_TYPED))) wrong.push(`headed “${heading}”, with “${line}”`);
+  // An exact hit is headed with what it is: "Ground beef", for "ground beef 80/20".
+  const names = found.foods.map((food, i) => (i > 0 ? said(food.name) : food.name)).join(" and ");
+  const exact = found.kind === "match" && found.foods.length < 3 && heading.toLowerCase() === names.toLowerCase();
+  if (!exact && !HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
+  if ((exact || heading === CLOSEST || LEFT.test(heading) || BY_NAME.test(heading)) !== (found.brands ? NO_BRANDS.test(line.replace(/ Possible.*/, "")) : line.startsWith(AS_TYPED))) wrong.push(`headed “${heading}”, with “${line}”`);
   if (`${heading} ${line} ${also}`.split("Ask us").length > 2) wrong.push(`says “Ask us” twice: ${heading} ${line} ${also}`);
   return wrong;
 }
@@ -366,20 +369,273 @@ function laidOut() {
     });
 }
 
-/** "Please", "thanks" and "hi" change nothing. */
+/** "Please", "thanks", "tnx" and "hi" change nothing, in front or behind, whichever way they say no. */
 function politely() {
-  for (const text of CASES.split("\n").filter((one) => one.includes("| ") && one.includes("!"))) {
-    const typed = text.split("|")[0].trim().replaceAll("⏎", "\n");
+  const cases = CASES.split("\n").filter((one) => one.includes("| ") && one.includes("!")).map((text) => text.split("|")[0].trim().replaceAll("⏎", "\n"));
+  const fill = (say, ...foods) => ["X", "Y", "ZZ", "Z"].reduce((now, at, i) => now.replace(new RegExp(`\\b${at}\\b`), foods[i]), say);
+  const said = [
+    ...NOES.map((say, i) => say.replace("@", OURS[i % OURS.length][0])),
+    ...HOW_MUCH.map((say) => fill(say, "shrimp", "bacon")),
+    ...LAID_OUT.map((say) => fill(say, "shrimp", "bacon", "hot sauce", "rice")),
+    ...LISTS.map((say) => ["ham", "milk", "cookies"].reduce((now, food, i) => now.replace(new RegExp(`\\b${"ABC"[i]}\\b`), food), say)),
+  ];
+  for (const typed of new Set([...cases, ...said])) {
     // As a sentence of its own, "beef please" is how we know they want it.
     if (typed === "no pork. beef and chicken") continue;
     const rows = (one) => find(one).foods.map((food) => food.name).join(", ");
     const plain = rows(typed);
-    for (const say of [`hi, ${typed}`, `hello ${typed}`, `${typed}${/[a-z]$/i.test(typed) ? " please" : ""}`, `${typed}${/[a-z]$/i.test(typed) ? ", thanks" : " thanks"}`]) {
+    const bare = /[a-z]$/i.test(typed);
+    for (const say of [`hi, ${typed}`, `hi ${typed}`, `hello ${typed}`, `please ${typed}`, `${typed} please`, `${typed}${bare ? ", thanks" : " thanks"}`, `${typed} tnx`, `${typed}, tnx`]) {
       checked += 1;
       const now = rows(say);
       miss(say, now === plain ? [] : [`${now || "nothing"}, not ${plain || "nothing"}`]);
     }
   }
+}
+
+/** "No breaded or raw shrimp" is both kinds of shrimp, in either order, and "only cooked" after it brings neither back. */
+const HOW_ITS_CUT = [["breaded", "raw"], ["raw", "frozen"], ["cooked", "breaded"], ["peeled", "deveined"], ["boneless", "skinless"], ["smoked", "sliced"]];
+function eachKind() {
+  for (const [at, food] of FOODS.filter((one) => one.hold !== "paper").entries()) {
+    const name = food.name.toLowerCase();
+    const own = [...new Set([...(food.says ?? "").split(/;? /), ...name.split(" ")])].filter((word) => /^(?:raw|breaded|frozen|chilled|cooked|boneless|peeled|deveined|smoked|sliced|diced|whole|canned|ground|nonfat|lowfat|skim)$/.test(word));
+    const thing = name.split(" ").filter((word) => !own.includes(word)).join(" ") || name;
+    const twos = own.flatMap((a, i) => own.slice(i + 1).map((b) => [a, b]));
+    for (const [a, b] of [...twos, HOW_ITS_CUT[at % HOW_ITS_CUT.length], HOW_ITS_CUT[(at + 1) % HOW_ITS_CUT.length]])
+      for (const end of ["", " only cooked", ", only fresh", ", cooked only"]) {
+        const [one, two] = [`no ${a} or ${b} ${thing}${end}`, `no ${b} or ${a} ${thing}${end}`];
+        const rows = [one, two].map((typed) => {
+          checked += 1;
+          const found = find(typed);
+          const wrong = rules(typed, found);
+          for (const row of [...found.foods, ...(found.guess?.foods ?? [])]) if (row === food || isRefused(row, typed)) wrong.push(`shows ${row.name}`);
+          if (/^\d/.test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
+          miss(typed, wrong);
+          return found.foods.map((row) => row.name).join(", ");
+        });
+        if (rows[0] !== rows[1]) miss(one, [`${rows[0] || "nothing"} one way round, ${rows[1] || "nothing"} the other`]);
+      }
+  }
+}
+
+/** A cut that comes inside something bigger takes the bigger one out too, however they say it. */
+const INSIDE_OF = {
+  drumsticks: ["Chicken", "Chicken quarters", "Eight-cut chicken"],
+  legs: ["Chicken", "Chicken quarters", "Eight-cut chicken"],
+  "leg quarters": ["Chicken", "Chicken quarters", "Eight-cut chicken"],
+  wings: ["Chicken", "Chicken wings", "Eight-cut chicken"],
+  thighs: ["Chicken", "Chicken thighs", "Chicken quarters", "Eight-cut chicken"],
+  "breast meat": ["Chicken", "Chicken breasts", "Eight-cut chicken"],
+  "dark meat": ["Chicken", "Chicken thighs", "Chicken quarters", "Eight-cut chicken"],
+  "white meat": ["Chicken", "Chicken breasts", "Chicken tenderloins", "Eight-cut chicken"],
+};
+function inside() {
+  for (const [cut, gone] of Object.entries(INSIDE_OF))
+    for (const say of ["chicken no @", "chicken, no @", "chicken but not @", "chicken without @", "chicken but please leave out the @", "chicken, but no @ please", "no @, just chicken", "2 cs rice, chicken no @", "any chicken except @", "chicken (no @)", "chicken\nno @"]) {
+      const typed = say.replace("@", cut);
+      checked += 1;
+      const found = find(typed);
+      const wrong = rules(typed, found);
+      const names = found.foods.map((food) => food.name);
+      for (const name of gone) {
+        if (names.includes(name)) wrong.push(`shows ${name}`);
+        if (!isRefused(FOODS.find((food) => food.name === name), typed)) wrong.push(`opens ${name} without asking`);
+      }
+      if (!found.foods.some((food) => /^Chicken/.test(food.name))) wrong.push("no chicken left");
+      if (!sayFound(found).heading.startsWith(`We’ve left out ${cut}`)) wrong.push(`headed “${sayFound(found).heading}”`);
+      miss(typed, wrong);
+    }
+}
+
+/** A kind of apple or onion is produce, and never one of the brands we ask about. */
+const GROWN = {
+  tomatoes: "roma vine beefsteak heirloom campari kumato plum",
+  apples: "fuji gala granny-smith braeburn honeycrisp pink-lady mcintosh",
+  oranges: "navel valencia cara-cara satsuma",
+  mangoes: "ataulfo champagne",
+  avocados: "haas hass",
+  pears: "bartlett bosc anjou",
+  grapes: "concord thompson globe",
+  onions: "vidalia maui walla-walla bermuda cipollini red yellow sweet",
+  potatoes: "kennebec fingerling yukon-gold",
+  lettuce: "romaine iceberg butterhead bibb",
+  mushrooms: "crimini cremini portobello shiitake enoki oyster button",
+  cucumbers: "persian english kirby",
+  cabbage: "napa savoy",
+  bananas: "cavendish",
+  peppers: "tricolor bicolor assorted",
+};
+function varieties() {
+  const brandless = (typed, found) => [...rules(typed, found), ...(/brand/i.test(Object.values(sayFound(found)).join(" ")) ? [`says “${Object.values(sayFound(found)).join(" ")}”`] : [])];
+  for (const [fruit, kinds] of Object.entries(GROWN))
+    for (const kind of kinds.split(" ").map((one) => one.replace("-", " ")))
+      for (const typed of [`${kind} ${fruit}`, `2 cases of ${kind} ${fruit.replace(/(?<!u)(?:oe)?s$/, (end) => (end === "oes" ? "o" : ""))}`, `do you have ${kind} ${fruit}?`]) {
+        checked += 1;
+        const found = find(typed);
+        miss(typed, [...brandless(typed, found), ...((found.foods[0]?.name === "Produce" || (fruit === "potatoes" && found.foods[0]?.name === "Potatoes")) ? [] : [`${found.foods[0]?.name ?? "nothing"}, not Produce`])]);
+      }
+  for (const kind of VARIETIES) {
+    checked += 1;
+    miss(kind, brandless(kind, find(kind)));
+  }
+}
+
+/** They said which animal, so the same thing from another one never comes up, whatever's around it. */
+const FROM = { beef: /chicken|turkey|pork|bacon|^ham$|sausage/i, chicken: /beef|turkey|pork|bacon|^ham$|sausage|rib|steak|chops/i, turkey: /beef|chicken|pork|bacon|^ham$|sausage|rib|steak|chops/i, pork: /beef|chicken|turkey|steak/i };
+function animals() {
+  for (const [animal, others] of Object.entries(FROM))
+    for (const thing of ["bacon", "sausage", "sausages", "sausage links", "ham", "ribs", "patties", "burger patties", "burgers", "hot dogs", "hotdogs", "franks", "meatballs", "wings", "chops", "nuggets"])
+      for (const say of ["A T", "do you have A T?", "2 cases of A T for friday", "smoked A T", "T (A)", "T made from A", "rice, 3 cs A T, eggs"]) {
+        const typed = say.replace("A", animal).replace("T", thing);
+        checked += 1;
+        const found = find(typed);
+        const wrong = rules(typed, found);
+        for (const food of [...found.foods, ...(found.guess?.foods ?? [])]) if (others.test(food.name) && !(animal === "beef" && food.name === "Corned beef")) wrong.push(`offers ${food.name}`);
+        if (say.startsWith("rice") && !["Rice", "Eggs"].every((name) => found.foods.some((food) => food.name === name))) wrong.push("no rice or eggs");
+        miss(typed, wrong);
+      }
+}
+
+/** Rice and canned meat by the names on the bag and the tin. */
+const ON_THE_SHELF = {
+  Rice: "Kokuho Rose|Hinode|Tamanishiki|Nishiki|Botan|Homai|Shirakiku|Sunrice|Sunwhite|Tamaki|Kokuho|Diamond G|Royal Umbrella|Golden Phoenix|Pacific Rose|Three Ladies|Mahatma|Dynasty|Elephant|Uncle Bens",
+  "Corned beef": "Hereford|Palm|Ox and Palm|Argentina|Purefoods|Exeter|Highlands|Delimondo|Libbys|Pacific",
+  "Luncheon meat": "Spam|Tulip|Treet|Ma Ling|Maling|Dak|Bristol|Celebrity|Armour|Hormel",
+};
+function onTheShelf() {
+  for (const [food, names] of Object.entries(ON_THE_SHELF))
+    for (const name of names.split("|"))
+      for (const typed of [`${name} ${food.toLowerCase()}`, `${name.toLowerCase()} ${food.toLowerCase()}`, `need 5 cs ${name.toLowerCase()} ${food.toLowerCase()} by friday`, `eggs, 2 cs ${name.toLowerCase()} ${food.toLowerCase()}`]) {
+        checked += 1;
+        const found = find(typed);
+        const wrong = rules(typed, found);
+        if (!found.foods.some((one) => one.name === (food === "Luncheon meat" ? "Canned goods" : food))) wrong.push(`${found.foods[0]?.name ?? "nothing"}, not ${food}`);
+        if (!(sayFound(found).line ?? "").includes(`Ask us about ${name}.`)) wrong.push(`says “${sayFound(found).line}”`);
+        miss(typed, wrong);
+      }
+}
+
+/** Round eleven, as three buyers typed it: exactly these foods, in this order, under exactly this heading. */
+const PINNED = `
+no breaded or raw shrimp only cooked | nothing | We’ve left out breaded shrimp and raw shrimp. Ask us what else is in.
+no raw or breaded shrimp only cooked | nothing | We’ve left out raw shrimp and breaded shrimp. Ask us what else is in.
+no breaded or raw fish | nothing | We’ve left out breaded fish and raw fish. Ask us what else is in.
+no raw or breaded fish | nothing | We’ve left out raw fish and breaded fish. Ask us what else is in.
+no raw or breaded shrimp, cooked only | nothing | We’ve left out raw shrimp and breaded shrimp. Ask us what else is in.
+chicken no drumsticks | Chicken breasts, Chicken thighs, Chicken wings, Chicken tenderloins, Chicken nuggets | We’ve left out drumsticks. These come closest.
+chicken no legs | Chicken breasts, Chicken thighs, Chicken wings, Chicken tenderloins, Chicken nuggets | We’ve left out legs. These come closest.
+chicken no wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out wings. These come closest.
+chicken no thighs | Chicken breasts, Chicken wings, Chicken tenderloins, Chicken nuggets | We’ve left out thighs. These come closest.
+chicken no breast | Chicken thighs, Chicken wings, Chicken nuggets | We’ve left out breast. These come closest.
+beef no ribs | Beef loin, Beef ribeye, Beef top round, Ground beef +12 | We’ve left out ribs. These come closest.
+beef no shank | Beef rib, Beef loin, Beef ribeye, Beef top round +13 | We’ve left out shank. These come closest.
+pork no ribs | Sliced bacon, Pork loin, Pork chops, Diced pork, Pork sausage | We’ve left out ribs. These come closest.
+chicken no dark meat | Chicken breasts, Chicken wings, Chicken tenderloins | We’ve left out dark meat. These come closest.
+chicken no white meat | Chicken thighs | We’ve left out white meat. Chicken thighs come closest.
+no red meat, beef or pork | nothing | We’ve left out red meat, beef and pork. Ask us what else is in.
+no breaded seafood | nothing | We’ve left out breaded seafood. Ask us what else is in.
+no beef, just steak | nothing | We may have read that wrong, so we haven’t guessed.
+no beef, just burgers | nothing | We may have read that wrong, so we haven’t guessed.
+rice yes, shrimp nope | Rice | We’ve left out shrimp. Rice comes closest.
+rice yes | Rice | 1 item
+nope | nothing | We can’t tell from here. Ask us.
+no | nothing | We can’t tell from here. Ask us.
+yes | nothing | We couldn’t match that wording. Ask us.
+2 cs pork chops, no pork loin, 1 cs eggs | Pork chops, Eggs, Liquid eggs | We’ve left out pork loin. These come closest.
+pork chops not pork loin | Pork chops | We’ve left out pork loin. Pork chops come closest.
+pork loin no pork chops | Pork loin | We’ve left out pork chops. Pork loin comes closest.
+chicken but please leave out the wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out wings. These come closest.
+chicken but not wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out wings. These come closest.
+4 cs bacon / 2 cs unsalted butter / no eggs | Sliced bacon, Butter | We’ve left out eggs. Sliced bacon and butter come closest.
+bacon is out, ham is in | Ham | We’ve left out bacon. Ham comes closest.
+Need: chicken breast 4cs, bacon 2cs. Don't need: rice, eggs | Chicken breasts, Sliced bacon | We’ve left out rice and eggs. Chicken breasts and sliced bacon come closest.
+cancel the bacon, add eggs and sausage | Eggs, Liquid eggs, Pork sausage | We’ve left out bacon. These come closest.
+crab leggs | Crab legs | 1 item
+chicken leggs | Eight-cut chicken, Chicken quarters, Chicken | These come closest.
+AP flour | Flour | These come closest.
+bf patty | Beef patties | 1 item
+3 bg AP flour, 2 cs eggs, 1 cs butter | Flour, Eggs, Liquid eggs, Butter | These come closest.
+roma tomatoes | Produce | These come closest.
+granny smith apples | Produce | These come closest.
+fuji apples | Produce | These come closest.
+honeycrisp apples | Produce | These come closest.
+vidalia onions | Produce | These come closest.
+maui onions | Produce | These come closest.
+cavendish bananas | Produce | These come closest.
+persian cucumber | Produce | These come closest.
+eggs x 2 trays | Eggs, Liquid eggs | 2 items
+2 trays of eggs | Eggs, Liquid eggs | 2 items
+eggs 2 trays | Eggs, Liquid eggs | 2 items
+no breast meat, thighs only | Chicken thighs | We’ve left out breast meat. Chicken thighs come closest.
+ground beef 80/20 | Ground beef | Ground beef
+how much is a case of chicken wings | Chicken wings | Chicken wings
+2x50lb rice 3x40lb chicken thighs deliver to Dededo | Chicken thighs, Rice | These come closest.
+2x50lb rice 3x40lb chicken thighs | Rice, Chicken thighs | Rice and chicken thighs
+products please | nothing | Here’s our list from past orders.
+86 the shrimp | nothing | We’ve left out shrimp. Ask us what else is in.
+walang baboy | nothing | We’ve left out pork. Ask us what else is in.
+munga babui | nothing | We’ve left out pork. Ask us what else is in.
+no shirmp just cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
+bacon ✖ ham ✔ | Ham | We’ve left out bacon. Ham comes closest.
+walang gatas | nothing | We’ve left out gatas. Ask us what else is in.
+sin mariscos | nothing | We can’t confirm ingredients or allergens here. Ask us.
+no leche | nothing | We’ve left out leche. Ask us what else is in.
+no huevos | nothing | We’ve left out eggs. Ask us what else is in.
+chicken (no wings) and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out wings. These come closest.
+napkins, not dinner napkins | nothing | Paper products aren’t listed in these orders. Ask us what we carry.
+chicken breast, no skin-on breast | Chicken breasts | These come closest.
+shrimp and chicken but no chicken wings | Shrimp, Breaded shrimp, Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out chicken wings. These come closest.
+chicken, no chicken wings, and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out chicken wings. These come closest.
+beef bacon | Beef rib, Beef loin, Beef ribeye, Beef top round +14 | These come closest.
+beef sausage | Beef rib, Beef loin, Beef ribeye, Beef top round +14 | These come closest.
+chicken sausage | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | These come closest.
+turkey bacon | Turkey breast, Turkey roast | These come closest.
+turkey sausage links | Turkey breast, Turkey roast, Whole turkey | These come closest.
+beef hot dogs | Ground beef, Beef patties | These come closest.
+turkey patties | Turkey breast, Turkey roast, Whole turkey | These come closest.
+kokuho rose rice | Rice | These come closest.
+hinode rice | Rice | These come closest.
+kokuho rose | Rice | These come closest.
+dak ham | Canned goods, Ham | These come closest.
+breast meat | Chicken breasts, Turkey breast | 2 items
+leggs | Eggs, Chicken quarters, Eight-cut chicken, Crab legs | These come closest.
+no drumsticks | nothing | We’ve left out drumsticks. Ask us what else is in.
+no legs | nothing | We’ve left out legs. Ask us what else is in.
+wings x 3 | Chicken wings | Chicken wings
+Håfa adai! Please quote rice. And 2 trays of eggs. | Rice, Eggs, Liquid eggs | These come closest.
+No beef. Just eggs please. | Eggs, Liquid eggs | We’ve left out beef. Eggs and liquid eggs come closest.
+drop the milk, keep butter and cheese | nothing | We may have read that wrong, so we haven’t guessed.
+no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken. Chicken thighs come closest.
+breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.
+❌ shrimp ✅ cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
+2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs, Beef rib, Beef loin, Beef ribeye, Beef top round | These come closest.
+`;
+function pinned() {
+  for (const text of PINNED.trim().split("\n")) {
+    const [typed, want, headed] = text.split(" | ");
+    checked += 1;
+    const found = find(typed);
+    const names = found.foods.map((food) => food.name);
+    const got = names.length > 6 ? `${names.slice(0, 4).join(", ")} +${names.length - 4}` : names.join(", ") || "nothing";
+    const { heading } = sayFound(found);
+    miss(typed, [...rules(typed, found), ...(got === want ? [] : [`${got}, not ${want}`]), ...(heading === headed ? [] : [`headed “${heading}”`])]);
+  }
+}
+
+/** Before the preview: a food they've turned down is asked about again even if they never touched the box, and one we list isn't. */
+function lastLook() {
+  for (const text of CASES.split("\n").filter((one) => one.includes("|") && !one.startsWith("# "))) {
+    const [typed] = text.replaceAll("⏎", "\n").split("|").map((part) => part.trim());
+    const found = find(typed);
+    checked += 1;
+    miss(typed, found.foods.filter((food) => isRefused(food, typed)).map((food) => `asks again about ${food.name}, which it lists`));
+  }
+  for (const [name, is] of OURS)
+    for (const say of [...HOW_MUCH, "no X, rice please", "rice yes, X nope", "X no thanks, rice yes"]) {
+      const typed = say.replace(/\bX\b/, name).replace(/\bY\b/, "salmon");
+      checked += 1;
+      miss(typed, FOODS.filter((food) => food.hold !== "paper" && is.test(food.name) && (name !== "pork" || /pork/i.test(food.name)) && !isRefused(food, typed)).map((food) => `opens ${food.name} without asking`));
+    }
 }
 
 /** Sentences that aren't plain searches list nothing until the buyer asks to see it. Plain ones aren't held up. */
@@ -976,8 +1232,8 @@ pork chops-free | need | !Pork chops
 milk fat free | match
 leave out the bacon, just rice | closest | Rice, !Sliced bacon
 no bacon, just rice | closest | Rice, !Sliced bacon
-chicken, omit the wings | closest | Chicken, !Chicken wings
-chicken, leave out the thighs please | closest | Chicken, !Chicken thighs
+chicken, omit the wings | closest | Chicken breasts, !Chicken, !Chicken wings
+chicken, leave out the thighs please | closest | Chicken breasts, !Chicken, !Chicken thighs
 rice and beans, leave out the kidney beans | closest | Rice, !Canned kidney beans
 beef but keep the patties out | closest | Beef rib, !Beef patties
 beef, hold the patties | closest | Beef rib, !Beef patties
@@ -1377,8 +1633,8 @@ bread but no milk | need | !Dinner rolls, !Milk
 beef without bones | match | Beef ribeye, !Beef rib, !Beef short ribs
 beef, no ground beef | closest | Beef rib, !Ground beef, !Beef patties
 beef, no steak or ground beef | closest | Beef rib, !Beef ribeye, !Ground beef, !T-bone steaks
-3 cases chicken no wings please | closest | Chicken, !Chicken wings
-chicken without wings | closest | Chicken, !Chicken wings
+3 cases chicken no wings please | closest | Chicken breasts, !Chicken, !Chicken wings
+chicken without wings | closest | Chicken breasts, !Chicken, !Chicken wings
 chicken no Tyson | need | !Chicken
 shrimp not breaded | closest | Shrimp, !Breaded shrimp
 cookies with no peanuts | need | !Cookies
@@ -1516,7 +1772,7 @@ peeled | match | Shrimp
 meat -pork | closest | Beef rib, !Pork loin, !Sliced bacon, !Ham
 seafood -shrimp | closest | Lobster, !Shrimp, !Breaded shrimp
 fish -cod | closest | Salmon fillets, !Cod fillets
-chicken -wings | closest | Chicken, !Chicken wings
+chicken -wings | closest | Chicken breasts, !Chicken, !Chicken wings
 beef -bacon | closest | Beef rib, !Sliced bacon
 # Typed fresh in round 7
 6 cases halibut and 2 cases catfish for lent | match | Halibut steaks, Catfish fillets
@@ -1638,7 +1894,7 @@ rice, eggs, shrimp ❌ | closest | Rice, Eggs, !Shrimp
 head on shrimp ❌ peeled shrimp ✅ | need | !Shrimp
 steaks other than ribeye and tbone | closest | Striploin steaks, Swiss steak, !T-bone steaks, !Beef ribeye
 bacon was spoiled send ham instead | need | !Sliced bacon
-chicken nothighs | closest | Chicken, !Chicken thighs
+chicken nothighs | closest | Chicken breasts, !Chicken, !Chicken thighs
 canned goods no beans | need | !Canned goods, !Canned kidney beans
 canned goods no corn | need | !Canned goods
 canned goods except pineapple | need | !Canned goods, !Canned pineapple
@@ -1659,7 +1915,7 @@ beef plate ribs | closest | Beef short ribs
 paper plates | paper
 lunch plates | paper
 beef stir fry strips | closest | Beef fajita strips
-all beef hot dogs | closest | Pork sausage, !Ground beef
+all beef hot dogs | closest | Ground beef, Beef patties, !Pork sausage
 Diamond G rice | closest | Rice | Our past orders don’t list brands. Ask us about Diamond G.
 gold medal flour | closest | Flour | Our past orders don’t list brands. Ask us about Gold Medal.
 i already have shrimp just need cod | closest | Cod fillets, !Shrimp
@@ -1749,6 +2005,13 @@ lists();
 howMuch();
 laidOut();
 politely();
+eachKind();
+inside();
+pinned();
+varieties();
+animals();
+onTheShelf();
+lastLook();
 nothingLost();
 makers();
 guesses();

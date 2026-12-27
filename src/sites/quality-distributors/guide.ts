@@ -95,6 +95,9 @@ export const HINTS: readonly Hint[] = [
   { ask: "meatball", foods: "ground-beef meatloaf" },
   { ask: "ground chicken, ground turkey, ground pork, ground lamb", hold: "frozen" },
   { ask: "ground meat, minced meat", foods: "ground-beef" },
+  { ask: "leg, leg piece", foods: "chicken-quarters eight-cut-chicken crab-legs" },
+  { ask: "dark meat, chicken dark meat", foods: "chicken-thighs chicken-quarters eight-cut-chicken" },
+  { ask: "white meat, chicken white meat", foods: "chicken-breasts chicken-tenderloins turkey-breast" },
   { ask: "lamb, lamb chop, goat, veal, mutton, venison, bison, rabbit, rack of lamb", hold: "frozen" },
   { ask: "duck, goose, quail, pheasant", hold: "frozen" },
   // One order line is cut short at "CORNISH H", so nobody can say it isn't there.
@@ -114,7 +117,10 @@ export const HINTS: readonly Hint[] = [
   { ask: "baby back rib, back rib, rib rack, rack of rib, st louis rib", foods: "pork-spareribs" },
   { ask: "hot dog, hotdog, corn dog, frankfurter, frank, wiener, bratwurst, longanisa, longaniza, chorizo, portuguese sausage, chamorro sausage, italian sausage, link sausage, sausage link, breakfast sausage, sausage patty, kielbasa, pepperoni", foods: "pork-sausage" },
   { ask: "deli meat, cold cut, sandwich meat, lunch meat, lunchmeat, bologna, salami, pastrami, prosciutto, mortadella", foods: "ham turkey-breast" },
-  { ask: "spam, luncheon meat, tulip, vienna sausage, canned meat, canned ham, canned beef, canned chicken, sardine, canned mackerel", foods: "canned", hold: "dry" },
+  { ask: "beefsteak tomato, globe grape, champagne mango, navel orange, oyster mushroom, tricolor pepper, bicolor pepper, assorted pepper", foods: "produce", flavor: true },
+  { ask: "kokuho rose, kokuho, hinode, tamanishiki, nishiki, botan, homai, shirakiku, sunrice, sunwhite, tamaki", foods: "rice" },
+  { ask: "ox and palm, ox palm", foods: "corned-beef" },
+  { ask: "treet, ma ling, maling, dak, spam, luncheon meat, tulip, vienna sausage, canned meat, canned ham, canned beef, canned chicken, sardine, canned mackerel", foods: "canned", hold: "dry" },
   { ask: "corned beef hash, canned corned beef, corned beef can", foods: "corned-beef canned" },
   { ask: "canned tuna, tuna can, tuna pouch, albacore, white tuna, canned fish, canned salmon", foods: "light-tuna" },
 
@@ -230,6 +236,7 @@ export const BONELESS = /\b(?:(?:without|with no|no|w\/?o) (?:the |any )?bones?\
 export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bkahon\b/g, "box"],
   [/\bleggs?\b/g, "leg"],
+  [/\b(breast|thigh|wing|leg|drumstick|chicken|beef|pork|turkey)s? meat\b/g, "$1"],
   [/\bbf\b/g, "beef"],
   [/\bap (?=flour)/g, "all purpose "],
   [/\bb ?s\b|\bbnls sknls\b/g, "boneless skinless"],
@@ -483,9 +490,20 @@ export const EITHER_WAY = /\bsubstitut\w* \S.* (?:for|with|by)\b/i;
  * The orders print no brand, so nobody can say from here that a food is theirs, or that it isn't.
  */
 export const BRANDS =
-  "arm (?:&|and) hammer|birds eye|crystal geyser|deer park|diamond (?:g|crystal)|gold medal|harris ranch|king arthur|la banderita|lea (?:&|and) perrins|log cabin|nature valley|ocean spray|snake river|sun ?maid|minute maid|hillshire farms?|egglands best|hebrew national|chef boyardee|general mills|marie callenders?|wayne farms|sanderson farms|van de kamps|fisher boy|lynden farms|don miguel|de cecco|wish ?bone|newmans own|mrs\\.? butterworths|international delight|dr ?pepper|greater omaha|national beef|peter pan|lamb weston|chicken of the sea|bumble ?bee|land o ?lakes|hidden valley|farmer johns?|oscar (?:mayer|meyer)|best foods|bar s|great value|members? mark|green giant|kings hawaiian|uncle bens?|blue bonnet|blue diamond|sunny fresh|dairy pure|perfect fit|simply orange|richs|foster farms?|meadow gold|del monte|sara lee|jimmy dean|betty crocker|aunt jemima|bobs red mill|jack daniels?|grey poupon|huy fong|silver swan|datu puti|mama sitas?|hills bros|kirkland signature|wonder bread(?= \\w)|frito lays?|gordons|jennie o|ore ida|frenchs|c ?& ?h|swiss miss(?= \\w)|marufuku";
+  "arm (?:&|and) hammer|birds eye|crystal geyser|deer park|diamond (?:g|crystal)|gold medal|harris ranch|king arthur|la banderita|lea (?:&|and) perrins|log cabin|nature valley|ocean spray|snake river|sun ?maid|minute maid|hillshire farms?|egglands best|hebrew national|chef boyardee|general mills|marie callenders?|wayne farms|sanderson farms|van de kamps|fisher boy|lynden farms|don miguel|de cecco|wish ?bone|newmans own|mrs\\.? butterworths|international delight|dr ?pepper|greater omaha|national beef|peter pan|lamb weston|chicken of the sea|bumble ?bee|land o ?lakes|hidden valley|farmer johns?|oscar (?:mayer|meyer)|best foods|bar s|great value|members? mark|green giant|kings hawaiian|uncle bens?|blue bonnet|blue diamond|sunny fresh|dairy pure|perfect fit|simply orange|richs|foster farms?|meadow gold|del monte|sara lee|jimmy dean|betty crocker|aunt jemima|bobs red mill|jack daniels?|grey poupon|huy fong|silver swan|datu puti|mama sitas?|hills bros|kirkland signature|wonder bread(?= \\w)|frito lays?|gordons|jennie o|ore ida|frenchs|c ?& ?h|swiss miss(?= \\w)|marufuku|royal umbrella|golden phoenix|pacific rose|three ladies|bens original|dynasty(?= \\w)|elephant(?= rice)|hereford(?= corned)|ox (?:&|and) palm(?= corned)|palm(?= corned)|argentina(?= corned)|pacific(?= corned)|exeter(?= corned)|highlands(?= corned)|delimondo|ligo|555(?= sardine| tuna)|hokkaido(?= sardine)|century(?= tuna| corned)|dinty moore|underwood(?= dev)|celebrity(?= ham| lunch| canned)|bristol(?= ham| lunch| canned)";
 /** And the ones with a place of their own in HINTS. "No Coke" can't mean any soda here is safe to offer. */
-export const HINT_BRANDS = "kikkoman|tabasco|spam|tulip|coffee ?mate|crisco|kewpie|splenda|ajinomoto|doritos?|cheetos?|pringles?|oreos?|nutella|snickers?|kit kats?|m ?& ?ms?|reeses?|skittles?|twix|red bull|monster(?= energy|$)|rockstar|gatorade|powerade|diet coke|coke|coca cola|pepsi|sprite|7 ?up|hawaiian punch|swiss miss|kleenex|saran wrap|ziploc|cheerios?|eggo";
+export const HINT_BRANDS = "kikkoman|tabasco|spam|tulip|coffee ?mate|crisco|kewpie|kokuho rose|kokuho|hinode|tamanishiki|nishiki|botan|homai|shirakiku|sunrice|sunwhite|tamaki|treet|ma ?ling|dak|ox and palm|ox & palm|splenda|ajinomoto|doritos?|cheetos?|pringles?|oreos?|nutella|snickers?|kit kats?|m ?& ?ms?|reeses?|skittles?|twix|red bull|monster(?= energy|$)|rockstar|gatorade|powerade|diet coke|coke|coca cola|pepsi|sprite|7 ?up|hawaiian punch|swiss miss|kleenex|saran wrap|ziploc|cheerios?|eggo";
+/** Things made of more than one animal. "Beef bacon" is never answered with pork, or "turkey patties" with beef. */
+export const ANIMALS = "beef|chicken|turkey|pork";
+export const OF_ANY: readonly [RegExp, RegExp][] = [
+  [/^(?:bacon|ham|sausage|hot ?dog|frank|wiener|link|jerky|spam|luncheon)/, /bacon|^ham$|sausage/i],
+  [/^(?:patt|burger|meat ?ball|meat ?loaf|nugget|slider)/, /patties|ground|meatloaf|nuggets|sausage/i],
+  [/^rib/, /rib(?!eye)/i],
+  [/^wing/, /wings/i],
+  [/^(?:chop|steak|cutlet)/, /chops|steak|ribeye|swiss/i],
+];
+/** What to show when nothing else of that animal came up. */
+export const FROM_ANIMAL: Record<string, string> = { beef: "ground-beef beef-patties", chicken: "chicken-tenderloins chicken-nuggets chicken-thighs", turkey: "turkey-breast turkey-roast whole-turkey", pork: "pork-sausage diced-pork pork-chops" };
 /** People and everyday things as often as brands: "it's Scott from the food truck". */
 export const NOT_ALWAYS_BRANDS = new Set("ida oscar monte sams hills arizona fiji lee mama aloha hidden grey philadelphia betty bobs mill sea jimmy dean farmer farmland gordon rich richs sara georgia pacific scott excel center side john magnolia argentina solo dart kum shin land lakes".split(" "));
 /** Brand names only right in front of a food: "mission tortillas", but not "a mission lunch" or "whole birds". */
