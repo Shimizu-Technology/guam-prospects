@@ -49,14 +49,18 @@ const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", addre
 
 const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croissant: "croissants", donut: "donuts", cookie: "cookies", scone: "scones", bun: "buns", loaf: "loaves", batter: "batters", brownie: "brownies", cheesecake: "cheesecakes" };
 
+/** Read as one word; this is how they're written. */
+const WRITTEN: Record<string, string> = { breadstick: "bread stick", breadroll: "bread roll", englishmuffin: "English muffin", creampuff: "cream puff", pandesal: "pan de sal", pandeleche: "pan de leche" };
 /** Says how much of the search was understood, and never what an item is. */
-export function headline({ matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure }: Found): string {
+export function headline({ matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure, unsaid, absent }: Found): string {
   if (need === "leave") return "Tell Sales what to leave out.";
   if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";
   if (need) return "We can’t tell from here. Ask us.";
   if (unsure) return "We may have read that wrong, so we haven’t guessed.";
   if (browse) return `${matches.length} breads and pastries. Ask Sales about anything else.`;
   if (sheets && matches.length + closest.length === 0) return `${sheets.length} price sheets`;
+  if (absent) return `There’s no ${WRITTEN[absent] ?? absent} on this list. Ask Sales.`;
+  if (unsaid) return `The list doesn’t say ${unsaid}. Ask Sales.`;
   if (clear) {
     const n = matches.length;
     // "Blueberry muffins, and croissants with no blueberry": one row here does say it.

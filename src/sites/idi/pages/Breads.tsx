@@ -127,15 +127,15 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
   );
 }
 
-/** The whole list, group by group. `found` is what they asked, when a question brought it up. */
-function Groups({ found, open }: { found?: Found; open: (ask: Ask) => void }) {
+/** The list, or what they left of it, group by group. `found` is what they asked, when a question brought it up. */
+function Groups({ breads: from = BREADS, found, open }: { breads?: Bread[]; found?: Found; open: (ask: Ask) => void }) {
   return BREAD_GROUPS.map((g) => {
-    const breads = BREADS.filter((b) => b.group === g);
-    return (
+    const breads = from.filter((b) => b.group === g);
+    return breads.length > 0 && (
       <section key={g} id={idOf(g)} className="group" style={inks(g)}>
         <div className="group-label">
           <h2 tabIndex={-1}>{g}</h2>
-          <span>{breads.length} items</span>
+          <span>{breads.length} {breads.length === 1 ? "item" : "items"}</span>
         </div>
         <Rows breads={breads} found={found} open={open} />
       </section>
@@ -167,13 +167,14 @@ function Whole({ found, open }: { found: Found; open: (ask: Ask) => void }) {
 }
 
 function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
-  const { typed, matches, all, clear, several, closest, help, byName, maybe, missed, pickup } = found;
+  const { typed, matches, all, clear, several, closest, help, byName, maybe, missed, pickup, grouped, wheat, absent } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with, and so does Specialty when "chocolate" lists some; any other sheet is the better answer, so it leads.
   const card = sheet && <SheetCard sheet={sheet} typed={typed} open={open} />;
   const rows = matches.length + closest.length > 0;
   const two = found.sheets?.map((id) => sheetById(id)).map((s) => s && <SheetCard key={s.id} sheet={s} typed={typed} open={open} />);
   const after = sheet?.id === "lechef" || sheet?.id === "snack" || (sheet?.id === "specialty" && rows && !found.named);
+  const caution = byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>;
   const whole = (label: string) => (
     <button type="button" className="press" onClick={() => open(askAnything(typed))}>
       {label}
@@ -184,14 +185,16 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       <div role="status" className="said">
         <h2 tabIndex={-1}>{headline(found)}</h2>
         {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
-        {byName && <p>We&rsquo;re going by names only. Ask us what&rsquo;s in them.</p>}
+        {absent && closest.length > 0 && <p>{closest.length === 1 ? "This comes" : "These come"} closest.</p>}
+        {!wheat && caution}
         {maybe.length > 0 && <p>We can&rsquo;t tell about {new Intl.ListFormat("en-US").format(maybe.map((b) => b.name))}, so we left {maybe.length === 1 ? "it" : "them"} out.</p>}
       </div>
       {several && whole("Ask about all of this")}
       {help && <Answer help={help} typed={typed} />}
       {two}
       {!after && card}
-      {matches.length > 0 && <Rows breads={matches} found={found} close={!all && !clear} open={open} />}
+      {grouped ? <Groups breads={matches} found={found} open={open} /> : matches.length > 0 && <Rows breads={matches} found={found} close={!all && !clear} open={open} />}
+      {wheat && <div className="said">{caution}</div>}
       {pickup && clear && <PickupLine />}
       {closest.length > 0 && (
         <>

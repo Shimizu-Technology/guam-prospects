@@ -222,3 +222,9 @@ export const BESIDE = /^(?:napkin|towel|tissue|toilet|paper|cup|plate|bowl|lid|s
 /** Eggs, meat and seafood. IDI's own sign-up form lists them; this page's list is breads and pastries. */
 export const OTHER_SALES =
   /\b(?:eggs?|rib ?eyes?|sirloin|t bones?|porterhouse|tenderloin|filet mignon|(?:short|spare|baby back) ?ribs?|oxtails?|pork (?:belly|chops?|butt|shoulder|loin)|lechon|longani[sz]as?|tocino|chorizo|kielbasa|turkey tails?|(?:chicken )?(?:wings|thighs|drumsticks|leg quarters)|duck|goat|veal|ahi(?: tuna)?|mahi(?: mahi)?|marlin|wahoo|ono|snapper|grouper|parrot ?fish|milk ?fish|bangus|mackerel|sardines?|cod|halibut|catfish|swordfish|calamari|crawfish|sashimi|poke|(?:ground )?(?:beef|pork|turkey|chicken|lamb)|chickens?|poultry|meats?|seafood|shellfish|steaks?|ribs|brisket|bacon|ham|sausages?|salmon|tuna|fish|shrimps?|prawns?|crabs?|lobsters?|squid|octopus|scallops?|mussels?|clams?|oysters?|tilapia|mahi)\b/;
+
+/** How something comes, which the list doesn't print for anything: things on or around it, and what it's like. Nothing here is in the food, except icing. */
+export const TOPPINGS = list("icing frosting glaze sprinkle sprinkles topping toppings drizzle crust crusts wrapper wrappers wrapping packaging sticker stickers label labels logo logos plastic");
+export const LOOKS = list("sliced unsliced presliced cut precut uncut split scored frozen thawed defrosted refrigerated chilled iced glazed toasted grilled parbaked proofed preproofed wrapped unwrapped bagged fresh stale old warm hot cold soft hard dry moist dense fluffy flaky crusty crispy chewy crumbly sticky gooey burnt burned dark overbaked underbaked thick thin tall flat long short big small huge tiny organic local imported homemade handmade artisan broken crushed smashed squashed expired greasy oily heavy rich");
+/** Rows whose names say they're iced. */
+export const ICED = /\bfrosted\b/i;

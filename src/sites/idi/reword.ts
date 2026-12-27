@@ -120,9 +120,9 @@ const WHERE_TO = new RegExp(`[\\s,;.\\n]+(?:(?:please|pls) )?(?:(?:deliver(?:y|e
 const FROM_WHOM = /[\s,]+from (?:the )?([\p{L}'’&. -]{2,40}?)[\s.!]*$/iu;
 /** Said of where something was made, "from" isn't who's asking. */
 const COUNTRY = /\b(?:france|french|italy|japan|korea|china|taiwan|thailand|vietnam|philippines|manila|indonesia|malaysia|singapore|india|australia|new zealand|usa?|u\.s\.?a?|america|mexico|canada|spain|germany|sweden|denmark|england|uk|ireland|holland|netherlands|belgium|switzerland|austria|greece|turkey|brazil|california|hawaii|texas|new york|chicago|seattle|san francisco|los angeles|saipan|rota|tinian|guam|majuro|palau|chuuk|pohnpei|yap|kosrae|scratch|frozen|here|there|you|stock)\b/i;
-/** "2 cs bagels -Mia", "-- Vic", "(Pat, Reef Hotel)": a name the shared list doesn't have. After one dash it has to be a first name, since "-Nutella" is a no. */
-const FIRST = "(?:Aaron|Abby|Abigail|Adam|Adrian|Al|Alejandro|Alice|Alicia|Allison|Alvin|Amber|Angel|Angelo|Antonio|Ariel|Audrey|Ava|Bea|Bella|Bernie|Bert|Bonnie|Brad|Brenda|Brittany|Bruce|Caleb|Cameron|Carlo|Caroline|Cassie|Cecilia|Cesar|Charlene|Charles|Charlie|Chelsea|Chloe|Cora|Crystal|Curtis|Dana|Danielle|Darlene|Darren|Dean|Deb|Debbie|Deborah|Derrick|Desiree|Dominic|Dylan|Edgar|Edwin|Eli|Ella|Ellen|Emma|Enrique|Erin|Ernesto|Esther|Ethan|Eugene|Faith|Felix|Fernando|Frances|Gabe|Gabriel|Gavin|Geoff|Gerry|Gilbert|Glen|Glenn|Gordon|Hector|Herman|Holly|Howard|Isaac|Isabella|Jackie|Jaime|Jamie|Janice|Jasmine|Jean|Jeanette|Jerome|Jill|Joan|Joanna|Joanne|Jocelyn|Jodi|Joel|Johnny|Jordan|Jorge|Juanita|Judy|Kai|Kaitlyn|Kara|Kayla|Kelly|Kelvin|Kristen|Kristine|Lance|Lea|Leah|Lee|Lena|Lily|Lito|Logan|Lola|Lorna|Lyn|Lynn|Marc|Margaret|Marie|Marilyn|Mario|Marissa|Marlon|Martha|Martin|Mateo|Max|Maya|Mia|Mina|Miranda|Mitch|Molly|Nadia|Naomi|Nathan|Neil|Nelson|Noah|Noel|Noelle|Oliver|Olivia|Oscar|Owen|Pablo|Penny|Rafael|Ray|Rex|Rey|Richard|Robin|Rocky|Romeo|Ron|Rosa|Rosario|Rose|Rosie|Ruben|Ruby|Ruth|Sabrina|Seth|Shane|Shannon|Sheryl|Simon|Sofia|Stan|Stella|Stacy|Sylvia|Tammy|Tanya|Tara|Taylor|Trevor|Tyler|Val|Valerie|Vic|Virginia|Vivian|Warren|Wendy|Wes|Xavier|Zoe)";
-const SIGNED = new RegExp(`\\s*(?:(?:\\s?[-–] ?(?=${FIRST}\\b)|[-–]{2,}\\s*|—\\s*)(\\p{Lu}[\\p{L}'’]+(?: \\p{Lu}[\\p{L}'’]*\\.?)?)|\\((\\p{Lu}[\\p{L}'’]+(?:,| at| from| @|\\/) ?\\p{Lu}[\\p{L}'’& ]{2,40})\\))[\\s.!]*$`, "u");
+/** "2 cs bagels -Judy", "-- Rosa": a first name the shared list doesn't have. After one dash it has to be a first name, since "-Nutella" is a no. */
+const FIRST = "(?:Abigail|Adam|Alejandro|Alice|Alicia|Allison|Alvin|Amber|Angel|Angelo|Antonio|Ariel|Audrey|Ava|Bea|Bella|Bonnie|Brad|Brenda|Brittany|Bruce|Caleb|Cameron|Carlo|Caroline|Cassie|Cecilia|Charlene|Charles|Chelsea|Chloe|Cora|Crystal|Curtis|Dana|Danielle|Darlene|Darren|Deb|Debbie|Deborah|Derrick|Desiree|Dominic|Edgar|Edwin|Eli|Ella|Ellen|Enrique|Erin|Ernesto|Esther|Eugene|Faith|Fernando|Frances|Gabriel|Gavin|Geoff|Gerry|Gilbert|Glen|Gordon|Herman|Holly|Isaac|Isabella|Jackie|Jaime|Jamie|Janice|Jasmine|Jean|Jeanette|Jerome|Jill|Joan|Joanna|Joanne|Jocelyn|Jodi|Joel|Jorge|Juanita|Judy|Kaitlyn|Kara|Kayla|Kelly|Kelvin|Kristen|Lance|Lea|Leah|Lee|Lily|Lito|Logan|Lola|Lorna|Lyn|Marc|Margaret|Marie|Marilyn|Mario|Marissa|Martha|Martin|Mateo|Maya|Mina|Miranda|Mitch|Molly|Nadia|Naomi|Nathan|Nelson|Noah|Noelle|Oliver|Olivia|Oscar|Pablo|Penny|Rafael|Ray|Rex|Richard|Robin|Rocky|Romeo|Rosa|Rosario|Rose|Rosie|Ruby|Sabrina|Seth|Shannon|Sheryl|Sofia|Stella|Stacy|Sylvia|Tammy|Tanya|Tara|Taylor|Trevor|Val|Valerie|Virginia|Warren|Wendy|Xavier|Zoe)";
+const SIGNED = new RegExp(`\\s*(?:(?:\\s?[-–] ?(?=${FIRST}\\b)|[-–]{2,}\\s*|—\\s*)(\\p{Lu}[\\p{L}'’]+(?: \\p{Lu}[\\p{L}'’]*\\.?)?))[\\s.!]*$`, "u");
 /** "It's Dan from Cove Bakery, need 3 cs scones." */
 const ITS_ME = /^\s*(?:(?:hi|hello|hey|good (?:morning|afternoon|evening)|morning|hafa adai)[\s,!.]+)?(?:(?:it['’]?s|this is|i['’]?m|my name is)\s+([\p{L}'’]+(?: here)?(?:,? (?:from|at|with|of|@) (?:the )?[\p{L}'’& ]{2,40}?)?)|(\p{Lu}[\p{L}'’]+(?: here)?,? (?:from|at|with|@) (?:the )?\p{Lu}[\p{L}'’& ]{2,40}?))\s*(?:[,.:;!\n]|\s[-–—]\s)\s*(?=\S)/iu;
 /** "to the Dededo store": where it goes. */
@@ -130,7 +130,7 @@ const TO_PLACE = /[\s,]+(?:to|for) (?:the|our|my) ([a-z'’ ]{0,30}?(?:store|sho
 export const whoAndWhere = (typed: string, isName: (name: string) => boolean) => {
   const counted = /\d/.test(typed);
   const signed = counted || /\b(?:no|not|w\/o|without|except|skip|minus|need|please|pls)\b/i.test(typed) ? SIGNED.exec(typed) : null;
-  const ended = signed && isName(signed[1] ?? signed[2] ?? "") ? typed.slice(0, signed.index) : typed;
+  const ended = signed && isName(signed[1] ?? "") ? typed.slice(0, signed.index) : typed;
   const me = counted ? ITS_ME.exec(ended) : null;
   const begun = me && isName((me[1] ?? me[2] ?? "").replace(/\b(?:here|from|at|with|of|the)\b/gi, " ")) ? ended.slice(me[0].length) : ended;
   const to = counted ? TO_PLACE.exec(begun) : null;
@@ -161,3 +161,90 @@ export const orderly = (text: string) =>
     .replace(/\b(all|any|every)(?: of)? (?:the|your|our|my) ([a-z]+(?: [a-z]+){0,2}?) but (?:not )?(?:the |any )?(?=[a-z])/gi, "$1 $2 without ")
     // Beside the loaves they're the buns: "5 wonder white, 10 hotdog, 10 hamburger".
     .replace(new RegExp(`(\\b\\d+ ?(?:x|${CASES})? ?)(hot ?dogs?|hamburgers?|burgers?)(?=\\s*(?:$|[,;.\\n]))`, "gi"), (all, n: string, bun: string) => (/\b(?:wonder|white|wheat|loa(?:f|ves)|butterbread|buns?)\b/i.test(text) ? `${n}${bun.replace(/s$/i, "")} buns` : all));
+
+/** Two ways an order changes: "hold the bagels, double the croissants" and "muffins next month, bagels now". `names` says whether words are only things on the list. */
+type Names = (words: string) => boolean;
+const LEAD = /^(?:[\s,;.!:–—-]+|(?:and|but|so|then|also|please|pls|can|could|you|we|i|me|us|just|only|send|need|want|give|order|get|bring|for|the|my|our|your|all|those|any|some|more|do|have)\b)+/i;
+const TAIL = /(?:[\s,;.!:–—-]+|\b(?:and|but|so|then|also|please|pls|instead|for now|right now|now|already|this time|this week|today|tomorrow|asap|at the moment|(?:for|by|on) (?:this |next )?\w+day|(?:until|till|til) [a-z ]+|to (?:my|our|the|this) (?:order|list)))+$/i;
+const bare = (words: string) => words.replace(LEAD, "").replace(TAIL, "").trim();
+const eachOf = (words: string) => words.split(/\s*[,;]\s*(?:(?:and|or) )?|\s+(?:and|or|&)\s+/i).map(bare).filter(Boolean);
+/** Muffin batter isn't a muffin, so "hold the muffins, double the muffin batter" only needs the batter. */
+const stillRaw = (no: string, yes: string[]) => yes.some((y) => new RegExp(`\\b${no.replace(/s$/i, "")}s? (?:batter|dough)`, "i").test(y)) && !/\s/.test(no);
+const said = (no: string[], yes: string[]) => [...no.flatMap(eachOf).filter((x) => !stillRaw(x, yes) && !yes.flatMap(eachOf).some((y) => y.replace(/^\d+ \w+ /, "") === x.replace(/^\d+ \w+ /, ""))).map((x) => `no ${x}`), ...yes.map((x) => `need ${x}`)].join(" ; ");
+
+const OFF = "(?:(?:(?:we|i)(?:['’]?(?:re|m|ve)| are| am)? )?(?:(?:already|still|all|pretty|now|fully|really) )*(?:good|set|fine|covered|stocked(?: up)?|loaded(?: up)?) (?:on|with)|hold(?: off on| back on)?(?! \\d)|cancel|nix|drop(?! \\d)|lose|scratch|skip|ditch|remove|no)";
+const ON = "(?:(?:just|only)(?: (?:send|need|want|do|get|give))?|keep|double(?! choc)(?: up)?(?: on)?|send|add|need|want|bring|give)(?: (?:me|us))?";
+const CUE = new RegExp(`(?:^|[\\s,;.!–—-]+)(?:(?:and|but|so|then|also|please|pls|we|i)[\\s,]+)*?(?:(${OFF})|(${ON}))(?=\\s)`, "gi");
+function onAndOff(text: string, names: Names): string {
+  const cues = [...text.matchAll(CUE)];
+  if (!cues.some((c) => c[1] && !/^no$/i.test(c[1])) || !cues.some((c) => c[2])) return text;
+  const no: string[] = [];
+  const yes: string[] = [];
+  const first = bare(text.slice(0, cues[0]?.index));
+  if (first) yes.push(first);
+  for (const [i, c] of cues.entries()) {
+    const words = bare(text.slice(c.index + c[0].length, cues[i + 1]?.index));
+    // "Just send scones": the first verb has nothing of its own.
+    if (words) (c[1] ? no : yes).push(words);
+    else if (c[1]) return text;
+  }
+  // "Cancel the cheesecakes, keep everything else."
+  if (no.length > 0 && yes.length === 1 && /^(?:(?:everything|all) else|rest|others)(?: of (?:it|them|the (?:list|order)))?$/i.test(yes[0] ?? "") && no.flatMap(eachOf).every(names)) return `everything except ${no.flatMap(eachOf).join(" and ")}`;
+  return no.length > 0 && yes.length > 0 && [...no, ...yes].flatMap(eachOf).every(names) ? said(no, yes) : text;
+}
+
+const DAY = "(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|(?:the )?(?:weekend|holidays|new year)|january|february|march|april|may|june|july|august|september|october|november|december)";
+const WAIT = `(?:not|hold(?: off)?|wait|waiting) (?:until|untill|till|til|before) (?:next )?(?:week|month|year|later|${DAY})|(?:can|could|will) wait(?: (?:until|till|til) (?:next )?(?:week|month|year|later|${DAY}))?`;
+export const LATER = new RegExp(`\\b(?:${WAIT}|(?:for |in |on )?(?:the )?next (?:week|month|year|time|order|delivery)|(?:for )?later(?: on)?|in (?:a|two|three|\\d|a few|a couple(?: of)?) (?:weeks?|months?))\\b`, "i");
+const NOW = "(?:for |right )?(?:now|today|tonight)|asap|right away|this (?:week|order|morning|afternoon)";
+const WHEN = new RegExp(`${LATER.source}|\\b(?:${NOW})\\b`, "gi");
+function nowAndLater(text: string, names: Names): string {
+  const whens = [...text.matchAll(WHEN)];
+  const waits = (w: string) => new RegExp(`^${WAIT}$`, "i").test(w);
+  const later = whens.filter((w) => LATER.test(w[0]));
+  if (later.length === 0 || (later.length === whens.length && !later.some((w) => waits(w[0])))) return text;
+  // The words between one time and the next.
+  const between = [...whens, undefined].map((w, i) => text.slice(i === 0 ? 0 : (whens[i - 1]?.index ?? 0) + (whens[i - 1]?.[0].length ?? 0), w?.index));
+  const no: string[] = [];
+  const yes: string[] = [];
+  const used = new Set<number>();
+  for (const [i, w] of whens.entries()) {
+    const at = !used.has(i) && bare(between[i] ?? "") ? i : i + 1;
+    const words = bare(between[at] ?? "");
+    // "Bagels now, today."
+    if (!words && i > 0 && !LATER.test(w[0]) && !LATER.test(whens[i - 1]?.[0] ?? "")) continue;
+    if (!words || used.has(at)) return text;
+    used.add(at);
+    // "Bagels, muffins next month": only the muffins, or both?
+    if (LATER.test(w[0]) && /[,;]/.test(words)) return text;
+    // "2 cases this week, 3 cases next week" is two orders.
+    if (LATER.test(w[0]) && /\d/.test(words) && whens.some((x) => /^this week$/i.test(x[0]))) return text;
+    (LATER.test(w[0]) ? no : yes).push(words);
+  }
+  for (const [i, b] of between.entries()) if (!used.has(i) && bare(b)) yes.push(bare(b));
+  return no.length > 0 && yes.length > 0 && [...no, ...yes].flatMap(eachOf).every(names) ? said(no, yes) : text;
+}
+export const changes = (text: string, names: Names) => nowAndLater(onAndOff(text, names), names);
+
+/** "4 inch, not 5" is not 5 inch. */
+export const sameUnit = (text: string) => text.replace(/(\d+(?:\.\d+)?)( ?-?(?:inch(?:es)?|in|oz|ounces?|lbs?|pounds?|["”″]))(,? (?:but )?not (?:the )?)(\d+(?:\.\d+)?)(?=\s*(?:$|[,;.!?\n)]|please|pls|thanks?))/gi, "$1$2$3$4$2");
+
+/** "Everything you have but", "the whole list except": all one way of saying it. */
+export const restOf = (text: string) => text.replace(/\b(?:everything|anything|all|(?:the |your )?(?:whole|entire|full) (?:list|menu|lineup|selection|catalog(?:ue)?))(?: (?:of )?(?:the |your )?(?:items?|products?|breads and pastries))?(?: (?:that(?:['’]s)? |which )?(?:(?:is )?(?:on|in|from) (?:the|your|this) (?:list|menu|page|site|catalog(?:ue)?)|(?:you|u|yall)(?:['’]ve)? (?:have|got|sell|carry|make|list)))?,? (?:except(?: for)?|but|other than|besides|minus|excluding|apart from|aside from) (?:the |any |all )?(?=[a-z])/gi, "everything except ");
+
+const NOT_SO = "(?:no|not|without|w\\/ ?o(?:ut)?|minus|(?:(?:that|which) )?(?:aren['’]?t|isn['’]?t|are not|is not)|hold the|skip the)";
+const HOW = "(?:(?:any|the|a|too|very|so|already|all|individually|pre|with|come|ones|extra)[ -]+)*";
+/**
+ * "Cinnamon rolls w/o icing", "bagels not sliced", "no icing on the cinnamon rolls": a "no" about how something comes, which the list doesn't print.
+ * Gives the request without it, and those words. `before` says whether the words ahead of it name something.
+ */
+export function details(text: string, words: Iterable<string>, names: Names): { text: string; about: string[] } {
+  const word = `(?:${[...words].join("|")})`;
+  const run = `${HOW}${word}(?:\\s*(?:,|\\/|&|and|or|nor)+\\s*(?:${NOT_SO}\\s+)?${HOW}${word})*`;
+  const about: string[] = [];
+  const keep = (said_: string) => about.push(...(said_.toLowerCase().match(new RegExp(`\\b(?:pre-?)?${word}\\b`, "g")) ?? []));
+  const out = text
+    .replace(new RegExp(`(^|[,;.\\n]\\s*)${NOT_SO} (${run}) (?:on|in|with|for) (?:the |my |our |any |your )?([a-z][^,;.\\n]*)`, "gi"), (all, before: string, how: string, item: string) => (names(item) ? (keep(how), before + item) : all))
+    .replace(new RegExp(`[\\s,;(–—-]+(?:but |and |please |pls )*${NOT_SO} (${run})\\)?(?=\\s*(?:$|[,;.!?\\n]|(?:and|but|please|pls|thanks?|for)\\b))`, "gi"), (all, how: string, at: number, whole: string) => (names(whole.slice(0, at)) ? (keep(how), "") : all));
+  return { text: out, about: [...new Set(about)] };
+}
