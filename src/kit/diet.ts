@@ -567,12 +567,14 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\bno (?=\d[\d.]*(?: ?, ?\d[\d.]*)*,? (?:or|and|nor) \d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|packs?|pks?|ct|count|inch(?:es)?|in)\b))/g, "not no ");
   // "ground beef no 73", "lemons not 140", "rice no 50 or 25": a size said without its unit. Not "tomatoes no 10", "potatoes no 1", "item no 73", "no 5126".
   typed = typed.replace(/(?<!\b(?:po|p o|item|items|sku|code|invoice|order|ref|reference|account|acct|style|size|part|model|product|tel|phone|fax|room|gate|suite|unit|lot|store|customer|license|permit|dock|bldg|building|route|ticket|quote|contract|us) )\b(?:not (?:the )?(?!\d{1,3},? but \d)(?!(?<=\b\d+ ?(?:cases?|cs|bags?|box(?:es)?|packs?|cans?|bottles?|lbs?|pcs?|pieces|trays?|dozen)\b[^.;!?|]{0,60})(?:\d|1[0-2])(?![\d%.]))|no (?!(?:1|2|10)(?!\d|%|\.\d| ?%)))(?=\d{1,3}(?:\.\d+)?(?: ?%)?(?:(?: ?, ?| ?\/ ?| )(?:or |and |nor |no |not )?\d{1,3}(?:\.\d+)?(?: ?%)?)* ?(?:$|[,.;!?|)]|(?:please|pls|plz|thanks?|thx|tnx|and|but|just|only|ones?|for|i|we|if|this|on|today|though|tho)\b))/g, "not no ");
+  // "hold sprite until next month, coke 4 cases now". Not "hold 5 cases of sprite until Friday", "hold my order until Friday, 3 cs coke".
+  typed = typed.replace(/\bhold (?!(?:the |my |our |that |this )?(?:order|delivery|truck|phone|line|on|off|it|them)\b)(?=(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b.*\b(?:now|instead|need|send|want|give|get|only|just)\b)/g, "not no ");
   // "strip loin 0 x 1" is a trim.
   typed = typed.replace(/(?<![\d.])0 ?[x×] ?\d(?![\d.])/g, " | ");
   // "Tyson? Pass. How about Hormel?", "we'll pass". Not "pass this to sales".
   if (/(?:^ ?|[,;.!?|:] ?|\b(?:hard|ill|well|gonna|gotta|will|to|a|and|just|think) )pass ?(?:$|[,;.!?|])/.test(typed)) return true;
   // "milk 6, ice cream 0", "coke x5, sprite x0". "Coke 0" alone may be Coke Zero.
-  if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
+  if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|\/ ?[a-z]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
   // "milk again? really?", "milk? in this economy?"
   if (/\bagain ?\?+ ?(?:really|seriously|come on|smh|ugh|cmon)\b|\bin this economy\b/.test(typed)) return true;
   // "ultra san x0 oasis x2"
