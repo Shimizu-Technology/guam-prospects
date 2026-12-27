@@ -135,7 +135,7 @@ const SAFE = [
   /\bc ?(?:&|and|n) ?h (?=[a-z])/g,
   // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
   /^(?:(?:(?:hi|hello|hey|yo) there|hi|hello|hey|yo|hafa adai|good morning|good afternoon|good evening)[ ,!]*)?(?!(?:this is |its )?(?:(?:so|very|just|really|too|pretty|kinda?|all|always) )?(?:awful|bad|worse|worst|horrible|terrible|gross|nasty|disgusting|garbage|trash|rubbish|junk|waste|sick|mush\w*|dry|bland|stale|soggy|bitter|weird|useless|pointless|too|not|no|off|out|dead|done|over)\b)(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n]|$)(?<=\b(?:here|this is|its) .*)/g,
-  /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq)\b/g,
+  /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq|steak ?house|eatery|pizzeria|catering|tavern|lodge|inn)\b/g,
   /(?:^|[.!?,;\n] ?)(?:getting |we are |were )?low on\b/g,
   /\b(?:would|will|does|do|can) (?:the |it |this |that )?(?:\w+ )?work (?=(?:in|for|with|on) )/g,
   /\b[a-z]+ [a-z]+ (?:said|says|told (?:me|us)) (?:that )?(?=(?:youre|you (?:are|have|sell|carry|stock)|to (?:call|ask|try))\b)/g,
