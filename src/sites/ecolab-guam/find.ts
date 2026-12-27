@@ -177,7 +177,7 @@ const alongWith = (text: string) => (/\b(?:buy|need|order|price|want|quote|get|s
 
 /** A whole order, one item at a time. Names with an "and" in them aren't two things. */
 const parts = (text: string) =>
-  splitOrder(alongWith(between(eachNumber(text.replace(/(?<=\d)\+(?=\p{L})/gu, " + ")))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) });
+  splitOrder(alongWith(between(eachNumber(text.replace(/\s+(?:compared (?:to|with)|versus|vs\.?)\s+/gi, " and ").replace(/(?<=\d)\+(?=\p{L})/gu, " + ")))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) });
 
 /** "3 cases of", "20 ctn", "2 boxes", "x3": how many, which is the buyer's to say. */
 const COUNT =
@@ -331,6 +331,8 @@ const goods = (part: string) =>
     .replace(/^(?:(?:hi|hello|hey|hafa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|also|and|i|we|you|u|need|want|get|some|a|an|the|order|send|looking|for|do|have|got|sell|carry|can|could|would|like|to|any|our|my|us|me|1|one)\b[\s,!.]*)+(?=\S)/i, "")
     .replace(/\s+(?:for|to|by|on|in|at)\s+(?:(?:the|our|my)\s+)?(?:tumon|tamuning|dededo|yigo|hagatna|agana|barrigada|mangilao|yona|talofofo|inarajan|merizo|umatac|agat|piti|asan|sinajana|ordot|harmon|guam|saipan|tinian|rota|today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b.*$/i, "")
     .replace(/^(?:thanks?(?: you)?|thx|salamat|si yu'?us ma'?[aå]se)\b.*$/i, "")
+    .replace(/^(?:\d+ of (?:em|them|those|these)|(?:and )?(?:nothing|not?thing|no one) else|thats (?:it|all))\b.*$/i, "")
+    .replace(/^(?:(?:good )?morning\W+)?\p{Lu}\p{L}+ here\b.*$/u, "")
     .replace(/^(?:something|anything|stuff) (?:for|to clean) (?:the |our |my )?/i, "")
     .trim()
     .replace(/^["'“‘(](.+)["'”’)]$/, "$1"));
@@ -360,7 +362,7 @@ const OURS = new Set([
     .flatMap((says) => [...plain(says).split(" "), ...tokens(corrected(says))])
     .filter((w) => !COULD_TURN.has(w)),
   ...("something smart epa reg solution pit poison poisoning german cartridge silverware flatware bay comp compartment storeroom storage hood hoods vent vents exhaust oven stove fryer makeup lipstick blood rust berry berries tablecloth tablecloths uniform uniforms linen linens inspection dilute dilution ratio dose bait maker parts hose gasket log burnt soak soaking msds sds safety data daga wall mounted marble tile grout " +
-    "gm gn omg btw fyi lmk idk tho tbh ok k hmm um oh ah wow so chance chances luck candle candles loading private handle handles covers cover pantry dude bro sis bruh fam yall smth sth folks buddy friend friends uncle " +
+    "gm gn omg btw fyi lmk idk tho tbh ok k hmm um oh ah wow so chance chances luck candle candles loading private handle handles covers cover prob smthing pantry dude bro sis bruh fam yall smth sth folks buddy friend friends uncle " +
     "wheres hows whos whens thats theres heres whats lets somehow kinda sorta gonna gotta wanna prolly maybe honestly basically literally seriously super pretty totally definitely especially mostly mainly almost nearly about roughly currently recently lately finally newly right now asap soonish later tonight weekdays weekday weeknight noon lunchtime " +
     "busy crowded messy stubborn tough heavy light heavyduty thick tiny huge giant bulk backup emergency urgent important necessary required require requires requirement requirements legal approved approval certified license licensed registered compliant code codes violation score grade grades passing visit " +
     "sauce spaghetti rice noodles seafood chicken beef pork fish kelaguen soot ash smoke smoky ice icecream espresso boba matcha smoothie juice bar wine beer lipstick crayon marker pen pencil glue tape sticker stickers residue wallpaper bandage " +
@@ -420,7 +422,12 @@ const TOGETHER_FINE = new RegExp(
     String.raw`(?:training|safety|demo) videos?`,
     String.raw`do (?:(?:these|the|those|your) )?(?:\w+ ){1,3}expire`,
     String.raw`switch(?:ing)? (?:over )?to`,
-    String.raw`whatever (?:you|yall) (?:guys )?(?:use|have|recommend|suggest)`,
+    String.raw`whatever (?:you|u|yall) (?:guys )?(?:use|have|recommend|suggest)`,
+    String.raw`(?:is|are|r) (?:all )?(?:shot|worn(?: out)?|falling apart|beat up)`,
+    String.raw`(?:idk|i dont know|not sure of|forgot|i forget|dont remember|cant remember) (?:the |its |what the )?(?:name|code|number)(?: of it)?(?: but)?`,
+    String.raw`leave (?:it |them |everything )?(?:at|by|with|in) (?:the |our )?(?:loading|back|front|side|dock|gate|guard|lobby|reception|security|door|office)`,
+    String.raw`(?:rush|night|week|weekend|day|shift|season|lunch|dinner|breakfast) (?:was|is|has been|been) (?:so |super |really )?(?:nuts|crazy|busy|insane|wild|rough|slow|packed)`,
+    String.raw`(?:you|u|guys|yall) still (?:doing|have|having|got|carry|carrying|sell|selling|stock|stocking)`,
     String.raw`making (?:a |an )?(?:loud |weird |strange |funny |grinding |rattling )*noises?`,
     String.raw`that (?:turned|went|came out) (?:gray|grey|yellow|dingy|pink)`,
     String.raw`(?:swing|stop|drop|come|pass|drive|roll) by`,
@@ -482,6 +489,7 @@ function doubts(asked: string, repair: boolean): string[] {
   const unnamed = (signed && !isListed(signed) && !tokens(signed).some((w) => OURS.has(w)) ? asked.slice(0, -signed.length) : asked)
     .replace(FROM_A_PLACE, "$1")
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
+    .replace(/(?<=^|[.,!\n]\s*)[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)? here\b/g, " ")
     .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
   const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/(?<=\b\d{2,3})s\b/gi, "").replace(/\b(?:(?:i|we) )?(?:do ?n['’]?t|do not) need (?:a |the |any )?(?:quote|receipt|invoice)s?\b(?=\s*[,.;])/gi, "").replace(/,? ?\bor no deal\b(?=\s*(?:$|[,.;!?]))|\bwhatever (?=(?:[\w&]+ ){1,3}(?:you|u|yall) (?:guys )?(?:have|got|get|carry|sell)\b)/gi, "").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
   const read = parts(wish).map(readPart);
@@ -590,7 +598,7 @@ export function find(query: string): Found | null {
     } else also = missed(looking);
   }
   if (need.includes("ranges") && !/\b(?:strips?|paper|kit)\b/.test(text)) strips = false;
-  if (/\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !unread && !need.some((n) => n === "reading" || n === "mix" || n === "hurt" || n === "spill")) strips = true;
+  if (/\bstrips?\b.*\btest(?:ing)?\b|\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !unread && !need.some((n) => n === "reading" || n === "mix" || n === "hurt" || n === "spill")) strips = true;
 
   const hot = need.includes("heat") || (highTemp(text) && !/\blow ?temp/.test(text));
   // For an item of its own in a list, it stays. For "sanitizer" and a table in one breath, it doesn't.

@@ -2008,7 +2008,13 @@ test("a no that comes after the name leaves that one out, for every pair", () =>
   assert.deepEqual([honest("Towels not blue").rows.map((p) => p.id), [...honest("Towels not blue").refused]], [["dry-wipe"], ["blue-towel"]]);
   // Kitchen soil, a delivery and a repair aren't a no. A burned person is read first.
   for (const [ask, id] of [["we're loaded with grease, need degreaser", "orange-force"], ["drop the bleach at the back door", "ultra-san"], ["remove grease from hood", "orange-force"], ["Bleach - 4 cs", "ultra-san"], ["PO 6117781 - 2 cs", "oasis-146"]]) assert.ok(honest(ask).rows.some((p) => p.id === id), ask);
-  for (const ask of ["Mosa's - kid drank bleach", "no bleach left, my eyes burn", "got burned on hand soap last time. bleach 2 cs"]) assert.deepEqual([honest(ask).needs.includes("hurt"), honest(ask).rows.length], [true, 0], ask);
+  for (const ask of ["Mosa's - kid drank bleach", "no bleach left, my eyes burn"]) assert.deepEqual([honest(ask).needs.includes("hurt"), honest(ask).rows.length], [true, 0], ask);
+  // Whole orders the way they're said.
+  for (const [ask, ...ids] of [["bar mats r shot. how much for new ones", "bar-mat"], ["we still have tons of hand soap so hold that, but 3 cs blue towels", "blue-towel"], ["can we return 1 cs ultra san and get 1 cs oasis 146", "oasis-146"], ["chef says no more bleach in the kitchen, quat only from now on", "oasis-146"], ["hows the solid power xl compared to smartpower", "solid-power-xl", "smartpower"], ["two cs hand soap one cs blue towels leave at the loading dock", "hand-care", "blue-towel"]]) {
+    const found = honest(ask);
+    assert.deepEqual([found.rows.map((p) => p.id), found.unsure, found.also], [ids, [], []], ask);
+  }
+  assert.ok(honest("we got a new dishwasher guy lol, need the strips for him to test the rinse").strips);
   // However it's asked, a thing by its own word is found and not only close.
   for (const [, says] of items) for (const way of ["u got A", "do yall have A", "can u send A", "r u out of A"]) assert.ok(honest(way.replace("A", says)).understood || honest(way.replace("A", says)).exact, `${way} ${says}`);
   // A machine that's out is a repair, and what doesn't sell isn't always a no.

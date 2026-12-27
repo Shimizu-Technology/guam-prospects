@@ -205,7 +205,7 @@ export function ruledOut(query: string, { no = true } = {}): RuledOut {
 const FEW = String.raw`[^,;.\n]{3,60}?`;
 const INSTEAD = new RegExp(String.raw`\b(?:replac(?:e|ing)|swap(?:ping)?|trad(?:e|ing)|chang(?:e|ing)|switch(?:ing)?)(?: out| from)?\s+(${FEW})\s+(with|for|to|by)\s+(\S+(?: \S+){0,3})`, "gi");
 const OVER = new RegExp(String.raw`\b(?:prefer|like|want|take|choose|rather (?:have|use|get|buy))\s+(${FEW})\s+(?:over|to|than)\s+(\S+(?: \S+){0,3})`, "gi");
-const HAVE = new RegExp(String.raw`(?:\b(?:we|i)(?:['’]ve)?\s+)?\b(?:(?:already|still) (?:have|got|have got|bought)|have (?:enough|plenty(?: of)?|lots of))\s+(?:enough |plenty of |lots of |some |the |our )?(${FEW})\s*(?:[,;.]|\b(?:but|so|and|just)\b)\s*(?=[^\n]*?\b(?:need|want|looking|only|send|order|get)\b(?! (?:more|another)\b))`, "gi");
+const HAVE = new RegExp(String.raw`(?:\b(?:we|i)(?:['’]ve)?\s+)?\b(?:(?:already|still) (?:have|got|have got|bought)|have (?:enough|plenty(?: of)?|lots of))\s+(?:enough |plenty of |(?:lots|tons|loads) of |a (?:ton|lot|bunch) of |some |the |our )?(${FEW})\s*(?:[,;.]|\b(?:but|so|and|just)\b)\s*(?=[^\n]*?\b(?:need|want|looking|only|send|order|get|\d+ (?:cases?|cs|pails?|box(?:es)?|packs?))\b(?! (?:more|another)\b))`, "gi");
 const NONE_OF = /(?<![\w&™®-])((?:[\w&™®-]+\s+){0,4}[\w&™®-]+)\s*(?:\s[x×*]\s?0|\s?(?:qty|quantity)\s?:?\s?0|\s?[:=]\s?0|\s-\s0)(?![\d.]|\s?ppm)/gi;
 const FREE_ITEM = /(^|[,;\n]\s*|\b(?:and|need|want|order|get|some)\s+)([a-z]+)[ -]free ((?:[a-z]+ ){0,3}?[a-z]{3,})(?=\s*(?:[,;\n]|\band\b))/gi;
 /** "Bleach + quat free": the one before the "and" is out as well. A count before it makes it an item. */
@@ -279,7 +279,7 @@ function read(query: string, no: boolean): RuledOut {
   let unread = false;
   const only: string[] = [];
   const unproven: string[] = [];
-  let rest = tidy(query).replace(NONE_LEFT, "$1").replace(NONE_THERE, "$1").replace(DROP_OFF, "send ").replace(BURNED_BEFORE, "without $1").replace(NOT_ENOUGH, "$1").replace(NO_SWAP, "without ").replace(OUT_OF_ONE, "").replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
+  let rest = tidy(query).replace(NONE_LEFT, "$1").replace(NONE_THERE, "$1").replace(DROP_OFF, "send ").replace(BURNED_BEFORE, "without $1").replace(NOT_ENOUGH, "$1").replace(NO_SWAP, "without ").replace(/(?<=\b(?:says?|said|wants?|told (?:me|us)) )no more (?=[a-z])/gi, "without ").replace(/\b(?:(?:we|i) )?(?:just )?(?:got|have|hired) a new (?:\w+ )?(?:guy|girl|person|hire|kid)\b/gi, " ").replace(OUT_OF_ONE, "").replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
     // "No need to ship 24 oz bleach" turns down the bleach, not only that size.
     .replace(/\b(no need to (?:ship|send|deliver|bring|quote) )(?:me |us )?\d[\d.]* ?-?(?:fl )?(?:oz|ounces?|gal|gallons?|qt|quarts?|lbs?|pounds?|ml|l|liters?) (?:of )?(?=[a-z])/gi, "$1");
   /** A code is one pack of its row. A name is the row. */
@@ -366,6 +366,15 @@ function read(query: string, no: boolean): RuledOut {
   rest = rest.replace(HAVE, (all, said: string) => {
     const key = same(corrected(said));
     if (!RULES.has(key)) return all;
+    takeOut(key);
+    return " ";
+  });
+  // "..., so hold that."
+  if (outs.length > 0) rest = rest.replace(/^[\s,]*(?:so |and |but )?(?:we |i )?(?:can )?(?:hold|skip|wait on) (?:that|those|it|them)\b[\s,]*(?:but\b)?/i, " ");
+  // "Return 1 cs Ultra San and get 1 cs Oasis 146."
+  rest = rest.replace(/\b(?:return|send back|exchange)\s+([^,;.\n]{3,60}?)\s+(?:and (?=(?:get|need|want|order|send|buy|take)\b)|for (?=\d|some\b|the\b|an?\b|[a-z]))/gi, (all, said: string) => {
+    const key = named(said, true);
+    if (!key) return all;
     takeOut(key);
     return " ";
   });
