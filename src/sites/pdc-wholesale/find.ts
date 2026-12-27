@@ -1,5 +1,5 @@
 import { dietRequest, FOODS as COMMON, saysNo, type DietRequest } from "../../kit/diet";
-import { splitOrder } from "../../kit/order";
+import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
 import { asking } from "./asks";
@@ -214,11 +214,15 @@ const KIND_OF_IT = /\b(frozen|fresh|chilled|refrigerated|bone[ -]?in|boneless|sk
 /** "No bones" is boneless, "nothing with chocolate" is no chocolate, "no sugar" is sugar free. */
 /** "Mild peppers" are the ones that aren't hot. */
 const MILD = /\bmild((?:er)?(?: [a-z]+)? (?:peppers?|chil(?:i|e|ie)s?|sili|sauces?|salsa|chips?|links?|sausages?|drizzles?))\b/i;
+const NOTHING_WITH = "(?:[\\s,]*\\b(?:and |but |just )?(?:nothing|anything but|none|not(?: any(?:thing)?)?)(?: (?:with|that has|that have|that contains?|containing|that['’]?s|on|has))+|\\b(?:with(?:out| no)|w\\/o|no|minus|not|sans|(?:do not|don['’]?t|dont) (?:want|need|send|like)(?: me| us)?))\\s+(?:the |any |its )?";
 const plainly = (query: string) =>
   leanWords(cutAway(tidyNo(query.replace(KIND_OF_IT, "$1").replace(MILD, (_, rest: string) => `${rest.replace(/^er/, "").trim()}, not spicy`).replace(/\bu\b(?!\.)/gi, "you").replace(/\bur\b/gi, "your").replace(SHAPE_IT_IS_IN, " ").replace(/\b(?:no|not|nothing) raw(?: ones?)?\b/gi, "cooked").replace(/\b(?:no|not)(?: the| any)? fresh(?: ones?)?(?=$|[\s,.;!?])(?! ?(?:feet|hocks|spearmint|watermelon))/gi, "frozen")).replace(/\b(?:single|individual)[ -]serv(?:ings?|ed)\b/gi, "single serve").replace(ORDER_FOR, "").replace(DROP_AT, " ").replace(/\b(?:maybe|perhaps|possibly)\s+(?=[a-z\d])/gi, " ").replace(/\bstrictly\b/gi, "only").replace(/[\s,]*\bif (?:at all |it['’]?s )?possible\b/gi, " ")).replace(RAN_OUT, (_, what: string, many: string) => `${many} ${what.replace(/ (?:left )?in (?:the|our) .*$/i, "")}`).replace(WANTED, ", ").replace(/\bprefer (.+?) (?:to|over|than) (.+)$/i, "$1, no $2").replace(CHANGED_MIND, "$2, no $1").replace(LAST_SAID, "$2, no $1"))
     .replace(/[\s,]*\b(?:(?:but |and |just )*(?:not|never|non|no)[ -]+(?:the |any )?frozen(?: ones?\b)?|unfrozen)\b/gi, " unfrozen")
-    .replace(/\b(?:with(?:out| no)|w\/o|no|minus|not)\s+(?:the |any )?bones?(?:[ -]in)?\b|\bbones? (?:out|off|removed)\b/gi, "boneless")
-    .replace(/\b(?:with(?:out| no)|w\/o|no|minus)\s+(?:the |any )?skins?(?:[ -]on)?\b|\bnot skin[ -]on\b|\bskins? (?:off|removed)\b/gi, "skinless")
+    .replace(new RegExp(`${NOTHING_WITH}bones?(?:[ -]in)?(?: (?:it|them|in (?:it|them)))?\\b|\\bbones? (?:out|off|removed)\\b|\\b(?:bones?[ -]free|free of bones?|zero bones?)\\b`, "gi"), " boneless")
+    .replace(new RegExp(`${NOTHING_WITH}skins?(?:[ -]on)?\\b|\\b(?:skin[ -]free|free of skin)\\b`, "gi"), " skinless")
+    // "Chicken, no dark meat, no bones": the boneless chicken, with no dark meat in it.
+    .replace(/((?:[\s,]*\b(?:no|not|without) (?:the |any )?(?:dark|white)(?: meat)?\b)+)((?:[\s,]*\b(?:and |but )?(?:boneless|skinless|bone in|skin on)\b)+)/gi, " $2$1")
+    .replace(/\bnot skin[ -]on\b|\bskins? (?:off|removed)\b/gi, "skinless")
     .replace(/\bwith (?:the |its |their )?skins?(?: (?:still )?on)?\b|\bskins? (?:left |still |stays? )on\b/gi, "skin on")
     .replace(/\bwith (?:the |its |their )?bones?(?: (?:still )?in)?\b|\bon the bone\b|\bbones? (?:left |still |stays? )in\b/gi, "bone in")
     .replace(/\b(head|shell)s? (?:off|removed)\b/gi, "no $1")
@@ -320,6 +324,9 @@ const MANNER = "(?:po|please|pls|plz|thanks?(?: (?:you|u|again|so much|a lot))*|
 const MANNERS_FIRST = new RegExp(`^\\s*(?:${MANNER}[\\s,.!]*)+`, "i");
 const MANNERS_LAST = new RegExp(`(?:[\\s,.!]+${MANNER})+[\\s.!]*$`, "i");
 const EITHER_WAY = /(?<!\b(?:no|not|without|neither|except|skip|avoid|hold|(?:no|not|n['’]?t) (?:want|need))\b(?: the| any)* )\b(?:the )?(?:fresh|frozen|chilled) (?:or|vs\.?|versus)(?: the)? (?:fresh|frozen|chilled)\b/gi;
+const PLATTER_OF = /^\W*(?:(?:we|i|need|want|making|make|doing|looking|for|an?|the|[a-z]+) ){0,4}?(?:platters?|charcuterie(?: boards?)?) (?:of|with) (?=[a-z\d])/i;
+const MEAT = /(?<!\b(?:no|not|without|w\/o|except|skip|minus|hold|avoid|hates?|n['’]?t (?:want|need|like|eat))\s(?:the |any )?)(?:\b(chicken|turkey|poultry|manok)[, ]+)?(?:\b(?:all|only|just|the) )?\b(?:white|dark)[- ]meat\b(?: only)?(?: (chicken|turkey|poultry|manok)\b)?(?: only)?/gi;
+const BOTH = /[\s,.;(-]+(?:both|all(?: of (?:it|them))?|everything)(?: (?:of them|are|is|in|as|must be|has to be|have to be|should be|to be|needs? to be))* (fresh|frozen|chilled|boneless|skinless|organic|halal|kosher|(?:sugar|gluten|dairy|nut)[- ]free)\b(?: only)?[\s.!)]*$/i;
 const WHOSE = /^\W*(?:i|we)(?:['’]?re| am| are)? (?:run|own|manage|operate|opening|starting) (?:an?|our|my) [a-z ]{2,30}[,.;]\s*(?=what (?:do|can|all)\b)/i;
 const shortNames = new WeakMap<Item[], string[]>();
 function asRead(items: Item[], query: string): Read {
@@ -342,6 +349,36 @@ function asRead(items: Item[], query: string): Read {
     const found = pattern.exec(query);
     const edit: Edit | undefined = found && found[0].length > 0 ? [found.index, found.index + found[0].length, ""] : undefined;
     if (edit && clear(edit) && /[a-z\d]/i.test(query.slice(0, edit[0]) + query.slice(edit[1]))) edits.push(edit);
+  }
+  // "Fruit platter: melon, pineapple" and "platter of melon, pineapple": what it's for, and then the order.
+  const heading = query.length - withoutHeading(query).length || (PLATTER_OF.exec(query)?.[0].length ?? 0);
+  if (heading > 0) {
+    for (let i = edits.length; i--; ) if ((edits[i]?.[0] ?? 0) < heading) edits.splice(i, 1);
+    edits.push([0, heading, ""]);
+  }
+  // "White meat chicken" is chicken with no dark meat in it, and the other way around.
+  const meats = matches(MEAT, query);
+  const [meat] = meats;
+  // "No wings or dark meat" is a no to both.
+  const alsoNo = meat && /\b(?:no|not|without|except|skip|minus|avoid)\b[^,;.]*\b(?:and|or|nor)\W*(?:the |any )?$/i.test(query.slice(0, meat[0]));
+  if (meat && !alsoNo && meats.length === 1 && (/\b(?:chicken|turkey|poultry|manok|birds?)\b/i.test(query) || /^\W*\w+ meat\W*$/i.test(query))) {
+    const [, bird = "", bird2 = ""] = new RegExp(MEAT.source, "i").exec(query.slice(...meat)) ?? [];
+    const other = /white/i.test(query.slice(...meat)) ? "dark" : "white";
+    const edit: Edit = [...meat, `${bird || bird2 || (/\b(?:chicken|turkey|poultry|manok|birds?)\b/i.test(query) ? "" : "chicken")} no ${other} meat`];
+    if (clear(edit)) edits.push(edit);
+  }
+  // "Carrots and broccoli, both fresh": it's said once, for each of them.
+  const end = Math.min(query.length, ...edits.filter(([, to]) => to === query.length).map(([from]) => from));
+  const both = BOTH.exec(query.slice(0, end));
+  if (both && clear([both.index, end, ""])) {
+    const before = query.slice(heading, both.index);
+    const parts = splitOrder(before, { names: namesOf(items) });
+    let at = heading;
+    const starts = parts.map((part) => (at = query.indexOf(part, at)));
+    if (parts.length > 1 && !starts.includes(-1) && !parts.some((part) => /\b(?:fresh|frozen|chilled|not?|without)\b/i.test(part))) {
+      for (const start of starts) edits.push([start, start, `${both[1]} `]);
+      edits.push([both.index, end, ""]);
+    }
   }
   // "What's cheaper, the frozen or chilled chuck roll": either one, so it leaves nothing out.
   for (const [start, end] of matches(EITHER_WAY, query)) {
@@ -443,7 +480,11 @@ function lastLook(items: Item[], query: string, found: Found): Found {
   const foods = out.some(({ food }) => food) || undefined;
   const bad = (item: Item) => out.some(({ is }) => is(item)) || states.some((is) => is(item)) || (mild && isHot(printed(item)));
   const keep = (list: Item[]) => list.filter((item) => !bad(item));
-  const groups = (near: Near[]) => near.flatMap(({ why, list }) => apart(why, keep(list)));
+  /** With something left out of raw food, "only in the name or flavor" is raw food too: no chicken chips under "chicken, no dark meat". */
+  const groups = (near: Near[], main: Item[]) => {
+    const raw = [...main, ...near.filter(({ why }) => why !== "name").flatMap(({ list }) => list)].some(isSingle);
+    return near.flatMap(({ why, list }) => apart(why, keep(list).filter((item) => why !== "name" || !raw || isSingle(item))));
+  };
   const from = (name: string) => items.filter((item) => cutBase(item) === name);
   /** "Eggs and rice, no eggs": the eggs aren't something else in their question. */
   const refused = (said: string) => {
@@ -452,12 +493,12 @@ function lastLook(items: Item[], query: string, found: Found): Found {
     return out.some((one) => (one.words.length > 0 ? one.words.every((word) => words.some((theirs) => stem(theirs) === stem(word))) : items.some((item) => words.every((word) => has(item, word))) && items.every((item) => !words.every((word) => has(item, word)) || one.is(item))));
   };
   const clean = (one: Found): Found => {
-    const lines = one.lines?.map((line) => ({ ...line, list: keep(line.list), near: groups(line.near) }));
+    const lines = one.lines?.map((line) => ({ ...line, list: keep(line.list), near: groups(line.near, line.list) }));
     const next = {
       ...one,
       foods,
       list: keep(one.list),
-      near: groups(one.near),
+      near: groups(one.near, one.list),
       lines: lines?.filter(some),
       also: [...(one.also ?? []), ...(lines ?? []).filter((line) => !some(line)).map(({ said }) => said)].filter((said) => !refused(said)),
       sure: one.sure && keep(one.sure),

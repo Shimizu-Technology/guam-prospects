@@ -175,6 +175,8 @@ export function readRequest(query: string): Request {
       words = words.replace(/\b(unfrozen|fresh|frozen|chilled|refrigerated)(ly)?\b/g, " ").replace(/\s+/g, " ").trim() || "produce";
     }
   }
+  // "Beef cuts", "snack items", "chicken options": the food is the search.
+  words = words.replace(/^(beef|pork|meat|chicken|poultry|turkey|duck|lamb|fish|seafood) cuts$/, "$1").replace(/^cuts of (?=[a-z]+$)/, "").replace(/^(.*[a-z]{3}) (?:items?|stuff|options?|choices|things)$/, "$1");
   words = words.replace(/\b(sizes?|count|per|dozens?|packs?|packages?)\b/g, " ").replace(/\s+/g, " ").trim();
   // "duck 5 ca" is on its way to "5 cases", so the duck stays on the page.
   if (/\d (c|cas?|b|ba|bo|p|pal{0,2}e?)$/i.test(text)) words = words.replace(/ ?[a-z]+$/, "");
