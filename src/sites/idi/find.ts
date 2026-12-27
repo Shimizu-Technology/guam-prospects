@@ -528,6 +528,8 @@ export const clarify = (text: string) =>
   counts(shapes(kindFirst(noneOrdered(yesAndNo(refusedCounts(noAfter(minus(nameNumber(roundabout(text)).replace(SKIPPED, skipped).replace(NON, nonFlavor)))))))))
     // "No. 9 croissants" is a number too, and not "no 9 oz".
     .replace(/\bno\. ?\d+ (?=[a-z]{3})(?!(?:oz|ounces?|lbs?|pounds?|inch(?:es)?|ct|count|cs|cases?|box(?:es)?|bags?|packs?|pkgs?|trays?|cans?|tins?|pcs?|pieces?|slices?|dozen|grain)\b)/gi, "")
+    // "Plain bagels qty 5" is "plain bagels 5".
+    .replace(/\b(?:qty|quantity|qnty)\.?\s*[:=]?\s*(?=\d)/gi, "")
     // "PO no 4512" is a number.
     .replace(/\b(p\.?o\.?|purchase order|order|invoice|ref(?:erence)?|account|acct|quote)\s*(?:no\.?|num(?:ber)?|#)\s*:?\s*#?\s*\d[\d-]{2,}(?! ?(?:x\b|cs|case|box|bag|pack|pkg|tray|oz|lb|ea\b|ct))/gi, "$1 ")
     .replace(/\bc\/s\b/gi, "cs")

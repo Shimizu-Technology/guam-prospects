@@ -2365,8 +2365,18 @@ already loaded with buns so just bagels | *bagels |  |
 scones 10 muffins 5 bagels 2 | Chocolate scone; Blueberry scone; Chocolate muffin; Banana nut muffin; Blueberry muffin; Plain bagel; Everything bagel; Blueberry bagel | *batters |
 plain bagels or mangoes |  | Plain bagel |
 PO#4471 plain bagels 10 | Plain bagel |  |
-plain bagels qty 5, scones qty 6 |  | Plain bagel; Chocolate scone; Blueberry scone |
+plain bagels qty 5, scones qty 6 | Plain bagel; Chocolate scone; Blueberry scone |  |
 Mosa's - 4 cs plain bagels, 2 cs scones | Plain bagel; Chocolate scone; Blueberry scone |  |
 all bagels cept blueberry | Plain bagel; Everything bagel |  |
 5 cs scones (NOT muffins) | *scones |  |
 toilet paper or plain bagels |  | Plain bagel |
+no chocolate: muffins, scones, croissants | Banana nut muffin; Blueberry muffin; Blueberry scone; Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+no blueberry: bagels, muffins, scones | Plain bagel; Everything bagel; Chocolate muffin; Banana nut muffin; Chocolate scone | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+no chocolate muffins, scones, croissants |  |  | asks first
+tastykake except powdered | Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+le chef except blueberry | Plain bagel; Everything bagel … 28 |  |
+svenhard's except raisin | Swedish horns; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+plain bagels qty 4 3.5 oz | Plain bagel |  |
+croissants x4 4 oz | Almond filled croissant; Chocolate bar croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+2 boxes donuts | *donuts |  |
+2 boxes powdered donuts | Powdered mini donuts |  |
