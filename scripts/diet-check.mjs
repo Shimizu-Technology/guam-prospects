@@ -2,6 +2,7 @@
 import { dietRequest, saysNo } from "../src/kit/diet.ts";
 
 const YES = {
+  "86 the shrimp, tuna 2 cs": "shrimp", "no pork, chicken wings 3 cases": "pork", "no pork, or beef 2 cs": "pork beef",
   "no pork - beef and chicken only": "pork", "without shrimp — lobster and crab only": "shrimp", "no pork. beef and chicken only please": "pork",
   "muffins −walnuts": "walnut", "muffins –walnuts": "walnut",
   "strawberry reaction smoothie base": "", "egg reaction, need muffins": "egg",

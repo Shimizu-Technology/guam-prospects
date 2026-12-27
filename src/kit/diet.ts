@@ -85,6 +85,8 @@ function fold(text: string): string[] {
     .replace(/(?<=[,.;]\s*)(?!(?:no|walang?|hindi|ayaw|huwag|wag|and|or)\b)((?:[a-z]+ ){0,3}?[a-z]+) (?:na ?lang|lang|lamang)\b/g, "just $1")
     // "No beef or pork. Chicken please": a new sentence that asks is what they want.
     .replace(/(?<=[a-z][.!?]\s+)(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes)\b)(?=(?:[a-z]+ ){1,3}(?:please|pls|plz)\b)(?!(?:[a-z]+ ){0,3}(?:too|either|also|free|out|off|no|not)\b)/g, "need ")
+    // "86 the shrimp, tuna 2 cs": an amount makes it an order.
+    .replace(/(?<=[a-z],\s*)(?!(?:no|not|nor|or|and|also|without|any|skip|hold|leave|avoid|keep|remove|than|need)\b)(?=(?:[a-z]+ ){1,3}\d+ ?(?:cs|c\/s|cases?|bags?|box(?:es)?|ctns?|dz|dozens?)\b)/g, "need ")
     // "no pork - beef and chicken only", "without shrimp. Lobster and crab only": what follows is all they want.
     .replace(/(?<=[a-z](?:\s+[-\u2013\u2014]\s+|\s*[;.:\n]\s*))(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes|just|only|the|if)\b)((?:[a-z]+,? ){1,6}?)only\b(?=[\s.!]*(?:please|pls|thanks?|thank you|po)?[\s.!]*$)/g, "just $1")
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
@@ -474,7 +476,7 @@ const SAYS_NO = new RegExp(
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
-    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
+    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
     .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z]|\d+%)(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
