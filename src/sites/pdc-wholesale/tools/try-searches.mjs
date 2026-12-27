@@ -35,7 +35,7 @@ function report(problems, line) {
 /* ---- The lost-words test: on every way into Ask, all they typed is there, and nothing else ---- */
 
 const lost = (typed, text) => typed.trim().split(/\s+/).filter((word) => !text.includes(word));
-const ROWS = new Set(["Item", "Closest item listed", "Pack", "Also sold", "Order rule", "Brand", "Cut to order", "Listed pack"]);
+const ROWS = new Set(["Item", "Closest item listed", "Pack", "Order rule", "Brand", "Cut to order", "Listed pack"]);
 function rules(typed, ask, item) {
   const problems = [];
   const need = (ok, problem) => ok || problems.push(problem);
@@ -58,8 +58,24 @@ function viaForm(typed, to) {
   if ([...params.keys()].some((key) => !/^(kind|item|for|listed|pack)$/.test(key))) problems.push(`the form is filled in for them: ${to}`);
   return problems;
 }
-function everyWay(typed, found) {
+const onScreen = ({ list, near, lines = [] }) => [...new Set([...list, ...near.flatMap((group) => group.list), ...lines.flatMap((line) => [...line.list, ...line.near.flatMap((group) => group.list)])])];
+const printed = ({ brand, name, pack }) => `${brand} ${name} ${pack}`.toLowerCase();
+/** "We left out X" is true: none of X is in sight, and X isn't named as something else they asked for. */
+function honest(typed, found) {
   const problems = [];
+  for (const page of [found, ...(found.doubt ? [found.doubt] : [])]) {
+    for (const said of page.without ?? []) {
+      const word = new RegExp(`\\b${said.toLowerCase().replace(/[^\w\s]/g, "\\$&").replace(/s$/, "")}(?:s|es)?\\b`);
+      // "Strawberry Air (Non Driscolls)" says whose they aren't
+      const seen = onScreen(page).filter((item) => word.test(printed(item).replace(/\(non \w+\)/, "")));
+      if (seen.length > 0) problems.push(`says it left out ${said} and shows ${label(seen[0])}`);
+      if (page.also?.some((one) => word.test(one.toLowerCase()))) problems.push(`left out ${said} and names it as something else`);
+    }
+  }
+  return problems;
+}
+function everyWay(typed, found) {
+  const problems = honest(typed, found);
   const { list, near } = found.doubt ?? found;
   const all = [...new Set([...list.slice(0, 3), ...near.flatMap((group) => group.list.slice(0, 2))])];
   for (const item of all) {
@@ -261,7 +277,6 @@ else {
       tryNo([`no ${a}, ${b} or ${c}`, `no ${a}, ${b} and ${c}`, `no ${a}, no ${b} and no ${c}`][i % 3], (one) => names.includes(fullName(one)));
     });
   });
-  const onScreen = ({ list, near, lines = [] }) => [...new Set([...list, ...near.flatMap((group) => group.list), ...lines.flatMap((line) => [...line.list, ...line.near.flatMap((group) => group.list)])])];
   const NOUNS = { vegetables: "vegetables", fruit: "fruit", dairy: "dairy", juice: "juice", "ice-cream": "ice cream", "frozen-veg": "mity fresh", beef: "beef", pork: "pork", poultry: "chicken", seafood: "shrimp", sauces: "mars masterfoods", bread: "franz", cookies: "cookies", chips: "chips", chocolate: "chocolate", candy: "candy", gum: "gum", drinks: "okf", rice: "rice" };
   // One, two and three sizes they don't want, however the list is written
   count("Sizes they refuse", () => {
@@ -289,6 +304,77 @@ else {
       });
     }
   });
+  // A bare number after a "no" is the size, the count or the percent printed on it: every number in every name and pack
+  count("Numbers they refuse", () => {
+    const numbers = (item) => [...new Set((printed(item).match(/\d+(?:\.\d+)?/g) ?? []).map(Number))];
+    const byName = new Map();
+    for (const item of items) {
+      const short = item.name.replace(/\(.*?\)/g, " ").split(/[\d#/,]/)[0].replace(/\s+/g, " ").trim().toLowerCase();
+      if (/[a-z]{3}/.test(short) && !/\d/.test(item.brand)) byName.set(short, [...(byName.get(short) ?? []), item]);
+    }
+    for (const x of byName.keys()) {
+      const plain = findItems(items, x);
+      const here = onScreen(plain.doubt ?? plain);
+      const all = [...new Set(here.flatMap(numbers))];
+      all.forEach((n, i) => {
+        const m = all[(i + 1) % all.length];
+        const forms = [[`${x} no ${n}`, [n]], [`${x} not ${n}`, [n]], [`${x}, no ${n}`, [n]], ...(m === n ? [] : [[`${x} ${m} not ${n}`, [n]], [`${x}, no ${n} or ${m}`, [n, m]], [`${x} not ${m} or ${n}`, [n, m]]])];
+        for (const [typed, refused] of forms) {
+          const found = findItems(items, typed);
+          const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => refused.some((one) => numbers(item).includes(one)));
+          // "No 10" may be the can, when nothing here by that name has a 10
+          const pass = plain.list.filter((item) => (!typed.includes(`${m} not ${n}`) || numbers(item).includes(m)) && !refused.some((one) => numbers(item).includes(one)));
+          report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`, !found.doubt && onScreen(found).length === 0 && pass.length > 0 && `lists nothing, not even ${label(pass[0])}`, ...honest(typed, found)].filter(Boolean), typed);
+        }
+      });
+    }
+  });
+  // "No choc", "no pb", "2 cs chx": a short word is read as the whole one, so it finds and leaves out the very same rows
+  count("Short words", () => {
+    const SHORT = { chocolate: ["choc", "choco"], "peanut butter": ["pb"], chicken: ["chx", "chix"], quarters: ["qtrs"], breast: ["brst"], frozen: ["froz", "frzn"], boneless: ["bnls"], skinless: ["sknls"], organic: ["org"], regular: ["reg"], large: ["lg"], medium: ["med"], small: ["sm"] };
+    const noun = { chocolate: ["cookies", "ice cream", "snacks", "tim tam", "candy", "drinks"], "peanut butter": ["snickers", "m&ms", "violet crumble", "chocolate", "ice cream"], chicken: ["poultry", "ground", "chips"], quarters: ["chicken", "poultry"], breast: ["chicken", "ground chicken"], frozen: ["ribeye", "brisket", "strawberries", "chuck roll"], boneless: ["chicken thighs", "pork butt", "pork chop"], skinless: ["chicken thighs", "chicken breast"], organic: ["raspberries"], regular: ["eggs"], large: ["eggs", "asparagus"], medium: ["onions", "asparagus"], small: ["ham hocks", "pork"] };
+    const whole = Object.entries(noun).flatMap(([word, nouns]) => nouns.flatMap((n) => [`${n} no ${word}`, `${n}, no ${word}`, `${n} not ${word}`, `${n} w/o ${word}`, `${n} without ${word} please`, `${n} except ${word}`, `${n} and eggs, no ${word}`, `${word} ${n}`, `2 cs ${word} ${n}`]));
+    const kept = [...cases.KEPT, ...Object.values(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).flat()].map(([typed]) => typed).filter((typed) => outOf(items, typed).out.length > 0);
+    const page = (found) => JSON.stringify([onScreen(found).map(({ id }) => id), found.doubt ? onScreen(found.doubt).map(({ id }) => id) : [], found.without]);
+    for (const typed of new Set([...whole, ...kept])) {
+      for (const [word, shorts] of Object.entries(SHORT)) {
+        const at = new RegExp(`\\b${word}\\b(?! ?[a-z]*(?:bar|cubes|churros))`, "i");
+        if (!at.test(typed) || items.some((item) => typed.toLowerCase().includes(fullName(item).toLowerCase()) && at.test(fullName(item)))) continue;
+        for (const short of shorts) {
+          const now = typed.replace(at, short);
+          report([page(findItems(items, now)) !== page(findItems(items, typed)) && `not the same as "${typed}"`, ...honest(now, findItems(items, now))].filter(Boolean), now);
+        }
+      }
+    }
+  });
+  // "Not the frozen kind", "no bone-in", "I don't want chilled": one that says so itself is never shown
+  count("How it comes, refused", () => {
+    const FROZEN = ({ name, category }) => /\bfrozen\b|\biqf\b/i.test(name) || /^(?:frozen-veg|frozen-meals|ice-cream)$/.test(category);
+    const says = (word) => ({ name }) => new RegExp(`\\b${word}\\b`, "i").test(name);
+    const states = { frozen: FROZEN, fresh: (item) => /^(?:vegetables|fruit|air-flown|bananas|flowers|philippine)$/.test(item.category) || says("fresh")(item), chilled: says("chill(?:ed)?"), "bone-in": says("bone[- ]in"), boneless: says("boneless"), "skin-on": says("skin[- ]on"), skinless: says("skinless") };
+    const says_no = [(x, s) => `${x}, not the ${s} kind`, (x, s) => `${x} not ${s}`, (x, s) => `${x}, no ${s}`, (x, s) => `${x} no ${s} ones`, (x, s) => `${x} but not the ${s} one`, (x, s) => `${x}, don't want ${s}`, (x, s) => `any ${x} except ${s}?`, (x, s) => `${x} not the ${s} type please`, (x, s) => `maybe ${x} or eggs, not the ${s} kind`, (x, s) => `2 cs ${x}, 1 cs rice, no ${s}`];
+    for (const x of ["ribeye", "brisket", "chuck roll", "short loin", "top round", "flank steak", "striploin", "chicken thighs", "chicken breast", "pork butt", "pork chops", "pork loin", "strawberries", "mango", "pineapple", "corn", "peas", "tuna", "shrimp", "wings"]) {
+      for (const [state, is] of Object.entries(states)) for (const say of says_no) {
+        const typed = say(x, state);
+        const found = findItems(items, typed);
+        const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => is(item) && !/rice/i.test(item.name));
+        report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`, ...honest(typed, found)].filter(Boolean), typed);
+      }
+    }
+  });
+  // "2 romaine 1 iceberg 1 cilantro 30ct": two to five things with only a number between them, each on its own line
+  count("Only a number between", () => {
+    const things = ["romaine", "iceberg", "cilantro 30ct", "eggs", "garlic", "yellow onions", "ribeye", "brisket", "pork belly", "chicken thighs", "oxtail", "bananas", "limes", "lemons 115ct", "skittles", "ground beef", "wheat bread", "shrimp 16/20", "russet potatoes", "carrots", "ginger", "hot sauce", "tilapia", "spinach", "cream cheese"];
+    for (let i = 0; i < 400; i += 1) {
+      const some = Array.from({ length: 2 + (i % 4) }, (_, k) => things[(i * 7 + k * (3 + (i % 5))) % things.length]);
+      if (new Set(some).size < some.length) continue;
+      const typed = `${["", "", "need ", "hi can i get "][i % 4]}${some.map((thing, k) => `${1 + ((i + k) % 9)}${i % 5 === 4 ? "x" : ""} ${thing}`).join(" ")}`;
+      const found = findItems(items, typed);
+      const shown = onScreen(found);
+      const lost = some.filter((thing) => !onScreen(findItems(items, thing)).some((item) => shown.includes(item)));
+      report([lost.length > 0 && `lost ${lost.join(" + ")}`, found.lines?.length !== some.length && `${found.lines?.length ?? 0} lines`, ...rules(typed, askSource(typed))].filter(Boolean), typed);
+    }
+  });
   // "Fruit except X and Y", for every product
   count("All of it except", () => {
     items.forEach((item, i) => {
@@ -308,7 +394,7 @@ else {
     for (const typed of new Set(all.filter((one) => outOf(items, one).out.length > 0))) {
       const same = ({ doubt, ...found }) => JSON.stringify([onScreen(found).map(({ id }) => id), doubt ? onScreen(doubt).map(({ id }) => id) : []]);
       const before = same(findItems(items, typed));
-      for (const now of [`${typed} please`, `${typed} thanks`, `hi ${typed}`]) report([same(findItems(items, now)) !== before && "changes what's listed"].filter(Boolean), now);
+      for (const word of ["please", "thanks", "tnx", "hi"]) for (const now of [`${typed} ${word}`, `${word} ${typed}`]) report([same(findItems(items, now)) !== before && "changes what's listed"].filter(Boolean), now);
     }
   });
   // Two to six things, written the way orders are written. Every one of them is on the page, or named under "Also in your question".

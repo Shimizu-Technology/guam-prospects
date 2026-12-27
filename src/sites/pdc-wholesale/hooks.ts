@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
+import type { Draft } from "./ourWords";
 
 /**
  * The question sheet a buyer left for the cutting form, by the sheet's own step in the history. Back lands on that step,
@@ -19,21 +20,13 @@ export interface Ask {
   typed?: boolean;
   /** There's no item on it to take off. */
   built?: boolean;
-  /** For the cutting form: the question as they left it when the sheet closes, or nothing once they're done with it. */
-  keep?: (text: string | undefined) => void;
+  /** For the cutting form: the question box as it was last left. */
+  draft?: Draft;
+  /** For the cutting form: the box as they leave it when the sheet closes, or nothing once they're done with it. */
+  keep?: (draft: Draft | undefined) => void;
   /** Where this item can be cut to order. */
   cut?: string;
 }
-/** The question without our plain one in it, wherever they wrote around it. Joined as the shared sheet joins it on Remove. */
-export function without(text: string, ours: string) {
-  const at = text.indexOf(ours);
-  if (!ours || at < 0) return text;
-  const head = text.slice(0, at);
-  const tail = text.slice(at + ours.length);
-  const gap = head.trim() && tail.trim() ? (/\n\s*$/.test(head) || /^\s*\n/.test(tail) ? "\n" : " ") : "";
-  return head.trimEnd() + gap + tail.trimStart();
-}
-
 export const AskContext = createContext<(ask: Ask) => void>(() => {});
 export const useAsk = () => useContext(AskContext);
 

@@ -160,8 +160,11 @@ export interface Order {
   much: string;
   /** Their question, word for word: what they typed on the list, or what they left in the question sheet. It outlasts any change on the form. */
   typed: string;
-  /** Our plain question, while it's still inside theirs. */
+  /** Our plain question, while it's still inside theirs, and where it starts. */
   ours: string;
+  at: number;
+  /** What they took off the message. The form starts from nothing until they put it back or pick again. */
+  off?: { item: string; listed?: { name: string; pack: string }; gone?: { before: string; after: string; at: number } };
 }
 /** The same link with the question as it stands in the sheet, even when they've emptied it. Undefined leaves it out. */
 export function withDraft(to: string, draft: string | undefined) {
@@ -169,6 +172,13 @@ export function withDraft(to: string, draft: string | undefined) {
   const params = new URLSearchParams(asked);
   if (draft === undefined) params.delete("for");
   else params.set("for", draft);
+  return `${page}?${params}`;
+}
+/** The same link once they've taken the item off the message. */
+export function withoutItem(to: string) {
+  const [page = "", asked = ""] = to.split("?");
+  const params = new URLSearchParams(asked);
+  for (const one of ["item", "listed", "pack"]) params.delete(one);
   return `${page}?${params}`;
 }
 /** The form as a link from the list opens it. */

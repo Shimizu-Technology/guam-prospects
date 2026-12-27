@@ -105,6 +105,8 @@ const listed = (words: string[]) => [...new Set(words)].join(", ").replace(/, ([
 const CLOSEST = "These come closest. Your question goes as you typed it.";
 const CLOSEST_LINES = "These come closest, line by line. Your question goes as you typed it.";
 const UNSURE = "We can’t tell from here. Ask us.";
+/** They want what no listing here claims, like "unsweetened". */
+const SILENT = "The catalog doesn’t say. Ask us.";
 /** The sentence has words we don't know, so it could mean the opposite. Nothing is listed until they ask to see it. */
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 
@@ -202,8 +204,8 @@ export function ItemsPage() {
   // Every way in starts from what's in the box now, even if the list is a word behind.
   const pick = (item: Item) => ask(askItem(item, text, finding?.isClosest(findItems(items, text), item)));
   const source = () => {
-    const { unsure, request, doubt, browse } = findItems(items, text);
-    ask(finding?.askBrand(text) ?? askSource(text, unsure ? "diet" : request.topic || doubt || browse ? "office" : "item"));
+    const { unsure, request, doubt, browse, only } = findItems(items, text);
+    ask(finding?.askBrand(text) ?? askSource(text, only ? "brand" : unsure ? "diet" : request.topic || doubt || browse ? "office" : "item"));
   };
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
   const inAddress = params.get("q") ?? "";
@@ -246,7 +248,12 @@ export function ItemsPage() {
   const nearElsewhere = query && count + near.length + matches.length === 0 ? found.near.length : 0;
   const { topic } = request;
   /** Nothing to list. The heading below says so, and the line above it is only for screen readers. */
-  const gone = found.gone && without && !doubt ? `We left out ${listed(without)} by name, and that was all we list for it. Ask us.` : "";
+  const { only } = found;
+  const gone = only && !doubt
+    ? `Everything we list for “${only.what}” is ${only.brand}. Ask us about another brand.`
+    : request.diet && unsure && !doubt && !without?.length
+    ? SILENT
+    : found.gone && without && !doubt ? `We left out ${listed(without)} by name, and that was all we list for it. Ask us.` : "";
   const none = Boolean(items && count === 0 && (near.length === 0 || everywhere > 0));
   // The whole list is a long way down. On a phone it's names and counts until one is picked, and the range shows at once.
   // On a desktop the names are at the side already, so it opens on a few real items from each.

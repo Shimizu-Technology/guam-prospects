@@ -97,10 +97,25 @@ export function ContactPage() {
         </div>
       </section>
 
-      <section className="floor export">
-        <div className="wrap split">
-          <h2>Shipping past Guam</h2>
+      {/* The sign on one side, and who they are and how far they ship on the other. */}
+      <section className="about">
+        <SitePhoto
+          slug={SLUG}
+          name="sign"
+          alt="The PDC Wholesale sign on Mendioka Street, with a latte stone and palms beside it and the warehouse behind"
+          sizes="(max-width: 899px) 200vw, 90vw"
+          className="about-photo"
+          fallback={<DrawnSign />}
+        />
+        <div className="about-text">
           <div>
+            <h2>
+              Part of <span className="nowrap">Pay-Less</span> Markets
+            </h2>
+            <p>We opened in 2016 as the wholesale division of Pay-Less Markets, which has sold groceries on Guam since 1950 and runs eight stores. Our Dededo building is 50,000 square feet, with another 15,000 in Tamuning. A 70,000 square foot facility in Tiyan is planned for 2028 to 2029.</p>
+          </div>
+          <div>
+            <h2>Shipping past Guam</h2>
             <p>We ship to the CNMI, the Federated States of Micronesia and the Marshall Islands. We handle compliance in-house, including the Buy American Act.</p>
             <button
               type="button"
@@ -115,25 +130,6 @@ export function ContactPage() {
             >
               Ask about export
             </button>
-          </div>
-        </div>
-      </section>
-
-      <section className="about">
-        <SitePhoto
-          slug={SLUG}
-          name="sign"
-          alt="The PDC Wholesale sign on Mendioka Street, with a latte stone and palms beside it and the warehouse behind"
-          sizes="(max-width: 699px) 200vw, 100vw"
-          className="about-photo"
-          fallback={<DrawnSign />}
-        />
-        <div className="wrap split">
-          <h2>
-            Part of <span className="nowrap">Pay-Less</span> Markets
-          </h2>
-          <div>
-            <p>We opened in 2016 as the wholesale division of Pay-Less Markets, which has sold groceries on Guam since 1950 and runs eight stores. Our Dededo building is 50,000 square feet, with another 15,000 in Tamuning. A 70,000 square foot facility in Tiyan is planned for 2028 to 2029.</p>
           </div>
         </div>
       </section>

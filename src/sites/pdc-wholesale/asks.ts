@@ -34,7 +34,6 @@ export function askItem(item: Item, typed = "", closest = false): Ask {
     about: [
       [closest ? "Closest item listed" : "Item", name],
       ...(item.pack ? ([["Pack", item.pack]] as Rows) : []),
-      ...(item.volume && !only ? ([["Also sold", item.volume.pallet ? "By the pallet" : `At ${item.volume.cases}+ cases`]] as Rows) : []),
       ...(fish ? ([["Order rule", FISH_RULE]] as Rows) : []),
     ],
     cut: base && cutFrom(item, base, typed),
@@ -43,13 +42,13 @@ export function askItem(item: Item, typed = "", closest = false): Ask {
 }
 
 /** No item picked. What's offered fits what they were after: a thing to buy, one for someone with an allergy, or a word with the office. */
-export const askSource = (typed: string, about: "item" | "diet" | "office" = "item"): Ask => ({
+export const askSource = (typed: string, about: "item" | "brand" | "diet" | "office" = "item"): Ask => ({
   title: "Ask a question",
   about: [],
-  ...asking(typed, about === "item" ? "Can you get this, and what’s the price?" : about === "diet" ? "Which items would work for this?" : "Can someone call me about this?"),
+  ...asking(typed, about === "item" ? "Can you get this, and what’s the price?" : about === "brand" ? "Can you get this from another brand, and what’s the price?" : about === "diet" ? "Which items would work for this?" : "Can someone call me about this?"),
 });
 
-export const BLANK: Order = { item: "", ways: [], tells: {}, size: "", keep: "", much: "", typed: "", ours: "" };
+export const BLANK: Order = { item: "", ways: [], tells: {}, size: "", keep: "", much: "", typed: "", ours: "", at: -1 };
 
 /** Only what they picked or filled in. A box they left alone isn't in the message. */
 export function askCut(kind: Kind, order: Order): Ask {
@@ -57,10 +56,12 @@ export function askCut(kind: Kind, order: Order): Ask {
   const told = (id: string) => (ways.some((way) => way.id === id) ? (order.tells[id] ?? "").trim() : "");
   // A cut of their own goes by the name they gave it. Without one there's nothing to say yet.
   const wanted = ways.flatMap(({ id, label, ours, tell }) => (tell?.must ? (told(id) ? [told(id)] : []) : [ours ?? label])).map((said, i) => (i === 0 ? said.charAt(0).toUpperCase() : said.charAt(0).toLowerCase()) + said.slice(1));
+  // Taken off the message, it's still there to put back.
+  const { item, listed } = order.off ?? order;
   // "For" and "To" rows stay on the message when they take the cut off it. They're the buyer's own words and choices.
   const rows: Rows = [
-    ["Cut to order", order.item || KINDS[kind].label],
-    ["Listed pack", (order.item === order.listed?.name && order.listed?.pack) || ""],
+    ["Cut to order", item || KINDS[kind].label],
+    ["Listed pack", (item === listed?.name && listed?.pack) || ""],
     ["To prepare", wanted.join(", ")],
     ["For the blend", told("grind")],
     ["To size", order.size.trim()],
@@ -68,12 +69,14 @@ export function askCut(kind: Kind, order: Order): Ask {
     ["To order", order.much.trim()],
   ];
   // Once they've written around our question it stays as it was, whatever they change on the form.
-  const plain = order.ours || `${order.item || wanted.length > 0 ? "Can you do this" : "What would you suggest"}, and what’s the price${kind === "meat" ? " per pound" : ""}?`;
+  const plain = (order.at >= 0 || order.off?.gone ? order.ours : "") || `${item || wanted.length > 0 ? "Can you do this" : "What would you suggest"}, and what’s the price${kind === "meat" ? " per pound" : ""}?`;
+  const question = order.typed.trim() || order.off ? order.typed : plain;
   return {
-    title: `${order.item || KINDS[kind].label}, cut to order`,
+    title: `${item || KINDS[kind].label}, cut to order`,
     about: rows.filter(([, value]) => value),
-    question: order.typed.trim() ? order.typed : plain,
+    question,
     suggest: plain,
-    typed: order.typed.trim() !== "" && !order.ours,
+    typed: order.typed.trim() !== "" && order.at < 0,
+    draft: { text: question, at: question === plain && !order.typed.trim() ? 0 : order.at, off: Boolean(order.off), gone: order.off?.gone },
   };
 }

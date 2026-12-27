@@ -85,6 +85,8 @@ const BELONGS: Record<string, Group["has"]> = {
   white: named(/^mushroom (?:button|cello)|^cauliflower$/),
   brown: named(/^potato russet|^mushroom (?:shiitake|portobello|maitake|king|cello)/),
   purple: named(/^(?:cabbage|onion) red|^radicchio|^beets red/),
+  // Tim Tams, fudge and a cookies and cream are all part chocolate.
+  chocolate: named(/choco|tim tam|fudge|mocha|rocky road|cookies? (?:& cream|monster)|twix|snickers|milky way|musketeers|m&m|mars pods|nutella|arnott's delta/),
   chicken: (item) => item.category === "poultry" && !/duck|lamb|turkey/i.test(item.name),
   leg: named(/drumstick|\bleg\b/, /poultry/),
   drumstick: named(/leg quarters/),
@@ -134,4 +136,18 @@ export function assorted(item: Item): boolean {
   if (item.category === "candy") return !ONE_FLAVOR.test(item.name);
   if (item.category === "gum") return /juicy fruit|cobalt|\brain\b|ascent|red fruit|bubble gum tape|outrageous/i.test(text(item));
   return item.category === "ice-cream" && !ICE_CREAM_SAYS.test(item.name);
+}
+
+/** The name itself says which one it is: "Lemon Crisp", "Calamansi Hot Sauce", "Snickers Original". */
+const SAYS_WHICH = /original|plain|vanilla|caramel|coconut|almond|peanut|hazelnut|butter\b|mint|lemon|lime|yuzu|honey|calamansi|habanero|donne|pepper|truffle|seaweed|salt|vinegar|chives|bacon|corn\b|wasabi|mala|chil[il]|chicken|cappuccino|latte|cold brew|mango|peach|apple|grape|orange|melon|kiwi|pineapple|guava|pomegranate|pear|berr|razz|cherry|cinnamon|ginger|mustard|ranch|caesar|italian|french|chocolate|fuego|yogurt with|punch/i;
+/** Assorted, unless what they don't want is only whether it's sour: a "Wild Berry" isn't the sour one. */
+const ANY_KIND = /original|tropical|berry|watermelon|peach|grape|kiwi|green apple|cherry|cinnamon|fuego/i;
+/**
+ * "Cookies, no chocolate", "Skittles, no sour": does its own name say it's another flavor or another kind? One that doesn't say,
+ * or has several in it, stays off.
+ */
+export function namesAnother(item: Item, refused: string[]): boolean {
+  const name = refused.reduce((left, word) => left.replace(new RegExp(`\\b${word}\\w*`, "gi"), " "), `${item.name} `);
+  if (refused.join(" ") === "sour") return !/sour|assorted|\bmix\b/i.test(name) && ANY_KIND.test(name);
+  return !assorted(item) && !/assorted|variety|\bmix(?:ed)?\b|gift set/i.test(name) && SAYS_WHICH.test(name);
 }

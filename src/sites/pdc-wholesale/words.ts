@@ -68,6 +68,8 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/beef/, /franks/, "hot dog hotdog frankfurter"],
   [/pork/, /spareribs/, "ribs spare"],
   [/pork/, /babyback/, "baby back"],
+  [/pork/, /baby back/, "babyback"],
+  [/air-flown/, /endive belgium/, "belgian"],
   [/pork/, /hot links/, "sausage"],
   [/pork/, /belly/, "liempo"],
   [/pork/, /feet|ears|snout|stomach|hocks/, "pig"],
@@ -76,6 +78,11 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/poultry/, /^(?!.*\blamb\b)/, "poultry"],
   [/poultry/, /bone in thigh/, "chicken"],
   [/seafood/, /shrimp/, "prawn"],
+  // The list shortens these itself, and a buyer's short word is read as the whole one
+  [/./, /\bchoco\b/, "chocolate"],
+  [/ice-cream/, /\bpb\b/, "peanut butter"],
+  [/seafood|pork/, /\bsm\b/, "small"],
+  [/seafood/, /\bmed\b/, "medium"],
   [/seafood/, /ezp/, "easy peel"],
   [/seafood/, /pnd/, "peeled deveined"],
   [/seafood/, /mahi|tilapia|tuna|hamachi|parrot|pompano/, "fish"],
@@ -113,10 +120,37 @@ const LOCAL_WORDS = {
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
   queso: "cheese", leche: "milk", pollo: "chicken",
-  bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken", chkn: "chicken", chikn: "chicken", chckn: "chicken", chiken: "chicken", kama: "collars", romain: "romaine", romane: "romaine", zucini: "zucchini", zuchini: "zucchini", zuchinni: "zucchini", zuccini: "zucchini", courgette: "zucchini", courgettes: "zucchini", mozz: "mozzarella",
+  drum: "drumsticks", drums: "drumsticks", bnls: "boneless", bonless: "boneless", sknls: "skinless", brst: "breast", chix: "chicken", chkn: "chicken", chikn: "chicken", chckn: "chicken", chiken: "chicken", kama: "collars", romain: "romaine", romane: "romaine", zucini: "zucchini", zuchini: "zucchini", zuchinni: "zucchini", zuccini: "zucchini", courgette: "zucchini", courgettes: "zucchini", mozz: "mozzarella",
 };
 /** A map, so "constructor" is only a word. */
 export const LOCAL = new Map(Object.entries(LOCAL_WORDS));
+
+/** How an order shortens a word. Read as the whole word before anything else is, so "no choc" is no chocolate on every row. */
+const SHORT: [short: RegExp, full: string][] = [
+  [/\b(?:chocs?|choco|choccy|chocolat)\b/gi, "chocolate"],
+  [/\bpb\b/gi, "peanut butter"],
+  [/\b(?:chx|chix|chk|chkn|ckn|chckn|chikn)\b/gi, "chicken"],
+  // "3 qtr inch" is a size.
+  [/(?<!\d ?)\b(?:qtrs?|qrtrs?|qtrd)\b(?! ?(?:in|inch|pallet|case|cs|lb)\b)/gi, "quarters"],
+  [/\b(?:brsts?|brests?)\b/gi, "breast"],
+  [/\b(?:froz|frzn?|frzen)\b/gi, "frozen"],
+  [/\bb\/s\b(?= )/gi, "boneless skinless"],
+  [/\b(?:bnlss?|bnless|bonls|bls)\b(?: ?\/ ?(?=s))?(?:\.(?= ?[a-z]))?/gi, "boneless "],
+  [/\b(?:sknlss?|sknless|sknl|skls)\b(?:\.(?= ?[a-z]))?/gi, "skinless"],
+  [/\b(?:org|orgnc)\b(?:\.(?= ?[a-z]))?/gi, "organic"],
+  [/\breg\b(?:\.(?= ?[a-z]))?/gi, "regular"],
+  [/\b(?:lge?|lrg)\b(?:\.(?= ?[a-z]))?/gi, "large"],
+  [/\bmed\b(?:\.(?= ?[a-z]))?/gi, "medium"],
+  [/\bsml?\b(?:\.(?= ?[a-z]))?/gi, "small"],
+];
+/** A van is also what brings it, and a straw what it's drunk through. */
+const FLAVOR_SHORT: typeof SHORT = [
+  [/(?<!\b(?:the|a|my|our|your|by|delivery|cargo) )\bvan\b/gi, "vanilla"],
+  [/\bstraw\b(?! ?mushrooms?)/gi, "strawberry"],
+];
+const HAS_FLAVORS = /\b(?:ice cream|yogh?urt|sherbet|coffee|cookies?|bagels?|okf|milk|drinks?|gum|candy|tim ?tams?|mentos|nerds|chocolate|bars?)\b|\bvan\b.*\bstraw\b|\bstraw\b.*\bvan\b/i;
+/** Every short word in it, whole, with what it was, so the page can show them their own. */
+export const shortWords = (text: string): typeof SHORT => (HAS_FLAVORS.test(text) ? [...SHORT, ...FLAVOR_SHORT] : SHORT);
 
 /** Might be the same, but the listing doesn't say so. Shown apart, with the buyer's own word in the message for PDC to confirm. */
 export const MIGHT_BE: [query: RegExp, instead: string][] = [
@@ -412,11 +446,13 @@ export const WHERE = new RegExp(`\\b(?:(?:deliver(?:y|ed|s)?|ship(?:ping|ped|men
  * Printed facts a listing has to say itself: sugar, salt, caffeine, and how it was grown. Allergies, diets, religious
  * rules and foods to leave out are read by the shared reader, not here.
  */
-export const DIET = /\b((?:sugar|salt|sodium|fat|caffeine|calorie|preservative|cage|hormone|antibiotic)s?[ -]?free|keto|organic|non[ -]?gmo|sugarless|zero sugar|low[ -](?:sodium|salt|carb|sugar|calorie|fat)(?! milk)|unsalted|unsweetened|decaf(?:feinated)?|diabetics?|sf|gf)\b/i;
+export const DIET = /\b((?:sugar|salt|sodium|fat|caffeine|calorie|preservative|cage|hormone|antibiotic)s?[ -]?free|keto|organic|grass[ -]?fed|free[ -]?range|pasture[ -]?raised|non[ -]?gmo|sugarless|zero sugar|low[ -](?:sodium|salt|carb|sugar|calorie|fat)(?! milk)|unsalted|unsweetened|decaf(?:feinated)?|diabetics?|sf|gf)\b/i;
 export const DIET_PROOF: [need: RegExp, printed: RegExp][] = [
   [/gluten|\bgf\b|celiac|coeliac/, /\bGF\b|gluten free/i],
-  [/^(sugar|sf$|zero sugar|unsweetened)/, /\bSF\b|zero sugar|sugar free|unsweetened/i],
-  [/^low sugar/, /\bSF\b|(?:zero|low|less|reduced) sugar|sugar free|unsweetened/i],
+  [/^(sugar|sf$|zero sugar)/, /\bSF\b|zero sugar|sugar free/i],
+  // "Zero Sugar" says nothing about another sweetener.
+  [/^unsweetened/, /unsweetened/i],
+  [/^low sugar/, /\bSF\b|(?:zero|low|less|reduced) sugar|sugar free/i],
   [/^(salt|sodium) free|^unsalted/, /unsalted|salt free|no salt/i],
   [/^low (salt|sodium)/, /unsalted|(?:low|less|reduced) (?:salt|sodium)/i],
   [/^fat free/, /fat free|non ?fat/i],

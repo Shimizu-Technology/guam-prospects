@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
-import { withDraft } from "./cutting";
-import { leftFor, sheetStep, without, type Ask } from "./hooks";
+import { withDraft, withoutItem } from "./cutting";
+import { leftFor, sheetStep, type Ask } from "./hooks";
+import { draftNow, theirsIn } from "./ourWords";
 
 /**
  * "Need it cut? Cut to order", as one more row in the question sheet. The shared sheet has no place for a link,
@@ -14,7 +15,7 @@ export function SheetCut({ ask, to }: { ask: Ask; to: string }) {
   const here = useRef<HTMLSpanElement>(null);
   const [rows, setRows] = useState<Element | null>(null);
   useLayoutEffect(() => {
-    const body = here.current?.previousElementSibling?.querySelector(".kit-panel-body");
+    const body = here.current?.parentElement?.querySelector(".kit-panel-body");
     if (!body) return;
     const find = () => setRows(body.querySelector(".kit-rows"));
     find();
@@ -35,13 +36,12 @@ export function SheetCut({ ask, to }: { ask: Ask; to: string }) {
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                   e.preventDefault();
-                  const draft = rows.closest("form")?.querySelector("textarea")?.value;
                   const step = sheetStep();
                   if (step) leftFor.set(step, ask);
-                  // Our own plain question is about the item as it comes, so it stays behind. Their words never do.
-                  const ours = ask.typed && ask.question?.includes(ask.suggest ?? "") ? "" : (ask.suggest ?? "");
-                  const theirs = without(draft ?? "", ours);
-                  navigate(withDraft(to, theirs === "" && draft !== "" ? undefined : theirs));
+                  // Our own plain question is about the item as it comes, so it stays behind. Their words never do, even when they're the same.
+                  const { text, at, off } = draftNow() ?? { text: ask.question ?? "", at: -1, off: false };
+                  const theirs = theirsIn(text, at, ask.suggest?.length ?? 0);
+                  navigate(withDraft(off ? withoutItem(to) : to, theirs === "" && (at >= 0 || off) ? undefined : theirs));
                 }}
               >
                 Cut to order

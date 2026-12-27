@@ -13,6 +13,7 @@ import { ItemsPage } from "./Items";
 import { AskContext, leftFor, MenuContext, sheetStep, type Ask } from "./hooks";
 import { Footer, Header } from "./parts";
 import { KeepDraft } from "./KeepDraft";
+import { isTyped, opensWith } from "./ourWords";
 import { SheetCut } from "./SheetCut";
 import "./theme.css";
 
@@ -80,17 +81,16 @@ export default function PdcWholesale() {
           <AskSheet
             title={asking.title}
             about={asking.about}
-            question={asking.keep ? asking.suggest : asking.question}
+            question={opensWith(asking)}
             suggest={asking.suggest}
-            // The sheet remembers a Remove by this too, so on the cutting form it's only set when they typed our own sentence themselves.
-            typed={asking.typed && (!asking.keep || asking.question?.includes(asking.suggest ?? ""))}
+            typed={isTyped(asking)}
             messageLabel="Question from the website:"
             removable={!asking.built}
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
             onClose={() => setAsking(null)}
           />
+          <KeepDraft ask={asking} />
           {asking.cut && <SheetCut ask={asking} to={asking.cut} />}
-          {asking.keep && <KeepDraft ask={asking} />}
           </>
         )}
       </ConceptShell>

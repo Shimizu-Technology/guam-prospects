@@ -1,6 +1,6 @@
 import { saysNo } from "../../kit/diet";
 import type { Item } from "./data";
-import { assorted, belongs, groupFor, isKind } from "./groups";
+import { assorted, belongs, groupFor, isKind, namesAnother } from "./groups";
 import { hasSize, readSizes } from "./sizes";
 import { CHANGES, COMES_IN, DESCRIBES, DIET, FLAVOR_STEMS, folded, KINDS_OF, stem } from "./words";
 
@@ -55,7 +55,10 @@ const underIt = (_: string, before: string, list: string) => `${before}except ${
 /** "Hi", in front of a no, and "please" and "thanks" at the end are only manners. */
 const HELLO = /^\s*(?:(?:hi|hello|hey|h[aå]fa adai|buenas|good (?:morning|afternoon|evening|day))\b[\s,.!]*)+(?=(?:no|not|nothing|without|skip|hold|avoid|omit|don['’]?t|do not|[a-z]+ is)\b)/i;
 const MANNERS = /[\s,.!]*\b(?:please|pls|plz|thanks?(?: (?:you|u|again|so much|a lot))*|thx|ty|salamat(?: po)?|si yu['’]?us ma['’]?[aå]se['’]?|po)[\s.!]*$/i;
-export const tidyNo = (query: string) => query.replace(HELLO, "").replace(MANNERS, "").replace(/\b(?:hard|firm|big|definite|absolute|solid|total|strong|flat|huge|clear|absolutely|definitely) (?=(?:no|nope|pass)\b(?! \w))/gi, "").replace(HEADED, underIt).replace(EX, "except").replace(/\bking[ -]sized?\b/gi, "kingsize").replace(new RegExp(`(\\b${NO_WORD}(?: the| any)?) (?:extra|x)[ -]?large\\b`, "gi"), "$1 xl").replace(LATER, "$1").replace(AND_SOME, "$1. need ");
+/** "Calrose rice, 15 lb is no good", "bagels, blueberry is out": said after the thing they do want. */
+const NO_GOOD = /^(.*[a-z].*?)[,;.]\s+(?:the |but )?([a-z\d][\w /#.'’-]{1,28}?) (?:is|are|isn['’]?t|aren['’]?t|(?:is|are) not) (?:a )?(?:no good|no go|no use|out|for (?:us|me|them)|any good|what we (?:want|need))[\s.!]*$/is;
+const noGood = (all: string, wanted: string, said: string) => (/\b(?:is|are) (?:for|any good|what)/i.test(all) || /\b(?:it|that|this|they|he|she|we|i|you|order|truck|office|phone|power)$/i.test(said) ? all : `${wanted}, no ${said}`);
+export const tidyNo = (query: string) => query.replace(HELLO, "").replace(MANNERS, "").replace(NO_GOOD, noGood).replace(/\b(?:hard|firm|big|definite|absolute|solid|total|strong|flat|huge|clear|absolutely|definitely) (?=(?:no|nope|pass)\b(?! \w))/gi, "").replace(HEADED, underIt).replace(EX, "except").replace(/\bking[ -]sized?\b/gi, "kingsize").replace(new RegExp(`(\\b${NO_WORD}(?: the| any)?) (?:extra|x)[ -]?large\\b`, "gi"), "$1 xl").replace(LATER, "$1").replace(AND_SOME, "$1. need ");
 /** What ends it: a comma, or the start of what they do want. */
 const STOP = "$|[,;.?!()\\n]|\\s+-(?=[a-z]{3})|\\s+(?:no|not|without|but|just|only|need|give|send|want|i|we|instead|for|with|please|pls|then|because|since|thanks?|thank you|delivered|by|to|here|and (?:\\d+|send|need|give|i|we))\\b|\\s+(?:and )?\\d+ ?(?:cases?|cs|box(?:es)?|bags?|sacks?|lbs?|pounds?|pallets?)\\b";
 /** "No Skiba, Tyson and Vion" is no to all three. "No Skiba, 2 cases eggs and milk" and "no Skiba, just Vion and Tyson" aren't. */
@@ -92,8 +95,16 @@ const letGo = (text: string) => text.replace(/_/g, " ").replace(/ {2,}/g, " ");
 const SIZE = "(?:\\d+(?:\\.\\d+)?\\s?[/x×]\\s?\\d+(?:\\.\\d+)?(?![\\d/])(?:\\s?(?:lbs?|oz|cts?|count|l|ml|g|kg)\\b)?|\\d+(?:\\.\\d+)?(?:\\s?-\\s?\\d+)?\\s?-?(?:#|%|(?:lbs?|pounds?|oz|ounces?|cts?|count|pks?|packs?|dozen|doz|dz|kgs?|kilos?|gal|gallons?|liters?|l|ml|g|inch|in)\\b\\.?))(?:\\s(?:bags?|sacks?|box(?:es)?|cases?|tubs?|packs?|sizes?|bottles?|cans?|ones?)\\b)?";
 const AFTER_NO = "(?<=\\b(?:no|not|without|w\\/o|except(?: for)?|excluding|minus|skip|omit|avoid|or|nor|and|than|of|but)(?: [a-z]+)? (?:the |any |in )?)";
 const SIZED = new RegExp(`${AFTER_NO}${SIZE}`, "gi");
+/**
+ * "Ground beef no 73", "lemons 115 not 140", "rice, don't want 50": a number by itself, which is the size, the count or the
+ * percent printed on that product. Never how many they want, a day, or the start of another line.
+ */
+const BARE = "#?\\d{1,4}(?:\\.\\d+)?(?:['’]?s\\b)?(?![\\w%#./×-]*\\d|[%#\\w])(?!\\s*(?:x|×|to|thru)\\s*\\d|\\s*(?:cases?|cs|cse?|bags?|sacks?|box(?:es)?|bxs?|pallets?|trays?|cans?|days?|weeks?|months?|hours?|people|guests|am|pm|more|less|or more|a|per|each)\\b)";
+const BARE_NO = "(?<=\\b(?:no|not|without|w\\/o|except(?: for)?|exclud(?:e|ing)|minus|skip|omit|avoid|nor|hold|other than|(?:do not|don['’]?t|dont) (?:want|need|send|give|like|take|get)(?: me| us)?|(?:any(?:thing)?|all) but)(?: (?:the|any|those|that|in|a|size|count|number))* )";
+const BARED = new RegExp(`${BARE_NO}${BARE}`, "gi");
+const numbersIn = ({ brand, name, pack }: Item) => (`${brand} ${name} ${pack}`.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 /** The rest of a list of sizes: "no 16/20, 21/25 or 13/15". Not "no 16/20, 10 lb ribeye", where the last one starts another line. */
-const MORE_SIZES = new RegExp(`(_size\\d+_)\\s*(?:,\\s*(?:(?:or|nor|and)\\s+)?|/\\s*|&\\s*|\\b(?:or|nor|and)\\s+)(?:no |not |any |the )*(${SIZE})(?=\\s*(?:$|[,.;:)!?/&+\\n]|\\b(?:or|nor|and|please|pls|thanks?|either|size)\\b))`, "i");
+const MORE_SIZES = new RegExp(`(_size\\d+_)\\s*(?:,\\s*(?:(?:or|nor|and)\\s+)?|/\\s*|&\\s*|\\b(?:or|nor|and)\\s+)(?:no |not |any |the )*(${SIZE}|${BARE})(?=\\s*(?:$|[,.;:)!?/&+\\n]|\\b(?:or|nor|and|please|pls|thanks?|either|size)\\b))`, "i");
 /** "No 5, 10 or 15 lb": the unit is said once, for all of them. */
 const SHARED_UNIT = /((?:\b\d+(?:\.\d+)?(?:\s?,\s?(?:or |and )?|\s?\/\s?|\s(?:or|and|nor)\s))+)(\d+(?:\.\d+)?)\s?(lbs?|pounds?|#|oz|cts?|kgs?|gal|ml|l|pks?|packs?|dozen|doz|dz)(?![a-z])/gi;
 function hold(query: string, names: string[]): string {
@@ -115,6 +126,16 @@ interface List {
   brands: string[];
   isFood: (word: string) => boolean;
 }
+const pairsIn = new WeakMap<Item, string>();
+/** "No babyback" is no baby back: two words of a name typed as one. */
+function joined(item: Item): string {
+  let all = pairsIn.get(item);
+  if (all === undefined) {
+    const words = folded(`${item.brand} ${item.name}`).split(" ");
+    pairsIn.set(item, (all = ` ${words.slice(1).map((word, i) => stem(`${words[i] ?? ""}${word}`)).join(" ")} `));
+  }
+  return all;
+}
 /** Head on, feet on. */
 const HOFO = /\bhofo\b/i;
 export function ruledOut(query: string, { items, find, has, names, brands, isFood }: List): RuledOut {
@@ -123,10 +144,23 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
   const nos = /\b(?:no|not|without|w\/o|except|minus|skip|omit|avoid|nor|than|instead of|but)\b/i;
   // Only after a "no" of some kind: "16/20 or 21/25" is what they want.
   const keep = (size: string) => `_size${sizes.push(size.trim()) - 1}_`;
+  const near = folded(query);
+  /** The word is in its name, or it's one of those without saying so. */
+  const owns = (item: Item, word: string) => has(item, word) || belongs(item, stem(word), near) || (word.length > 6 && joined(item).includes(` ${stem(word)} `));
+  const known = (word: string) => find(word) || (isKind(stem(word)) ? word : "");
+  /** What a plain name on the list covers, or nothing when it isn't one. */
+  const wanted = (text: string): Unwanted["is"] | undefined => {
+    const [last = ""] = text.split(/[,;.\n]|\b(?:and|or)\b/).map((one) => one.trim()).filter((one) => /[a-z]{2}/i.test(one)).slice(-1);
+    const words = folded(last.replace(/_size\d+_/g, " ")).split(" ").filter((word) => word && !SMALL.test(word) && !COMES_IN.test(word) && !/^(?:\d+|cs|cases?|lbs?|bags?|box(?:es)?|need|want|get|send|please|pls|can|hi|hello|but|with|just|only|have|you|do|order|give|show)$/.test(word)).map(known);
+    const group = groupFor(words.join(" "), near);
+    return words.length === 0 || words.includes("") ? undefined : group ? group.has : (item) => words.every((word) => owns(item, word));
+  };
   let held = hold(query, [...names, ...brands])
     .replace(SHARED_UNIT, (same: string, more: string, last: string, unit: string, at: number, all: string) => (nos.test(all.slice(0, at)) && !names.some((name) => name.includes(same)) && !/^\s*\d+\/\d+\s*$/.test(`${more}${last}`) ? `${more.replace(/\d+(?:\.\d+)?/g, (one) => `${one} ${unit}`)}${last} ${unit}` : same))
     .replace(/(\d+\/\d+)\/(?=\d+\/\d+)/g, "$1, ")
-    .replace(SIZED, (size: string, at: number, all: string) => (nos.test(all.slice(0, at)) ? keep(size) : size));
+    .replace(SIZED, (size: string, at: number, all: string) => (nos.test(all.slice(0, at)) ? keep(size) : size))
+    // "Tomatoes no 10" is the can, unless some tomato here is printed with a 10.
+    .replace(BARED, (size: string, at: number, all: string) => (/^(?:1|2|10)$/.test(size) && /\bno\s*$/i.test(all.slice(0, at)) && !items.some((item) => numbersIn(item).includes(+size) && wanted(all.slice(0, at).replace(/\W*\bno\s*$/i, ""))?.(item)) ? size : keep(size)));
   for (let last = ""; last !== held; ) [last, held] = [held, held.replace(MORE_SIZES, (_, one: string, more: string) => `${one} or ${keep(more)}`)];
   /** Sizes go back as they were typed. */
   const free = (text: string) => letGo(text.replace(/_size(\d+)_/g, (_, at: string) => sizes[+at] ?? ""));
@@ -137,10 +171,6 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
   let fixed = left;
   const out: Unwanted[] = [];
   let [mild, unread, spoken, open] = [false, false, false, false];
-  const near = folded(query);
-  /** The word is in its name, or it's one of those without saying so. */
-  const owns = (item: Item, word: string) => has(item, word) || belongs(item, stem(word), near);
-  const known = (word: string) => find(word) || (isKind(stem(word)) ? word : "");
   /** "No Dole" and "no Tyson" turn down a maker, not a food. */
   const ownBrand = (said: string) => brands.some((brand) => folded(brand).split(" ").includes(said) || folded(brand) === said);
   /** Reads one thing they said no to. False when it isn't a word on the list. */
@@ -153,10 +183,11 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
       const add = (unwanted: Unwanted) => (items.some(unwanted.is) ? out.push(unwanted) > 0 : (all = false));
       if (size) {
         const typed = sizes[+(size[1] ?? 0)] ?? "";
-        const not = readSizes(typed.replace(/\s(?:bags?|sacks?|box(?:es)?|cases?|tubs?|sizes?)$/i, "")).sizes;
+        const not = readSizes(typed.replace(/^#|['’]?s$/gi, "").replace(/\s(?:bags?|sacks?|box(?:es)?|cases?|tubs?|sizes?)$/i, "")).sizes;
+        const bare = /^#?\d+(?:\.\d+)?(?:['’]?s)?$/i.test(typed) ? parseFloat(typed.replace("#", "")) : undefined;
         const on = folded(plain).split(" ").filter((part) => part && !SMALL.test(part) && !COMES_IN.test(part)).map(known);
         if (on.includes("") || not.length === 0) all = false;
-        else add({ said: typed, words: on, is: (item) => on.every((word) => owns(item, word)) && not.some((one) => hasSize(`${item.brand} ${item.name} ${item.pack}`, one)) });
+        else add({ said: typed, words: on, is: (item) => on.every((word) => owns(item, word)) && (not.some((one) => hasSize(`${item.brand} ${item.name} ${item.pack}`, one)) || (bare !== undefined && numbersIn(item).includes(bare))) });
         continue;
       }
       const group = groupFor(folded(one).split(" ").filter((part) => part && !SMALL.test(part)).join(" "), near);
@@ -175,7 +206,7 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
       else if (said.some(([, there]) => there) && said.every(([, there]) => !there || items.some((item) => owns(item, there)))) {
         const on = said.flatMap(([, there]) => (there ? [there] : []));
         const flavor = on.every((word) => FLAVOR_STEMS.has(stem(word)));
-        add({ said: on.join(" "), words: on, food: flavor || on.some(isFood) || !(ownBrand(on.join(" ")) || on.every((word) => KINDS_OF.has(word) || DESCRIBES.has(word) || CHANGES.has(word) || /^(?:frozen|chilled|fresh)$/.test(word))), is: (item) => on.every((word) => owns(item, word) || (HOFO.test(item.name) && /^(?:heads?|feet)$/.test(word))) || (flavor && assorted(item)) });
+        add({ said: on.join(" "), words: on, food: flavor || on.some(isFood) || !(ownBrand(on.join(" ")) || on.every((word) => KINDS_OF.has(word) || DESCRIBES.has(word) || CHANGES.has(word) || /^(?:frozen|chilled|fresh)$/.test(word))), is: (item) => on.every((word) => owns(item, word) || (HOFO.test(item.name) && /^(?:heads?|feet)$/.test(word))) || (flavor && (on.join(" ") === "sour" && item.category === "candy" ? !namesAnother(item, on) : assorted(item))) });
       }
       for (const { word, on } of meant) {
         const [[part = "", there = ""] = []] = on;
@@ -183,13 +214,6 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
       }
     }
     return all && body.trim() !== "";
-  };
-  /** What a plain name on the list covers, or nothing when it isn't one. */
-  const wanted = (text: string): Unwanted["is"] | undefined => {
-    const [last = ""] = text.split(/[,;.\n]|\b(?:and|or)\b/).map((one) => one.trim()).filter((one) => /[a-z]{2}/i.test(one)).slice(-1);
-    const words = folded(last.replace(/_size\d+_/g, " ")).split(" ").filter((word) => word && !SMALL.test(word) && !COMES_IN.test(word) && !/^(?:\d+|cs|cases?|lbs?|bags?|box(?:es)?|need|want|get|send|please|pls|can|hi|hello|but|with|just|only|have|you|do|order|give|show)$/.test(word)).map(known);
-    const group = groupFor(words.join(" "), near);
-    return words.length === 0 || words.includes("") ? undefined : group ? group.has : (item) => words.every((word) => owns(item, word));
   };
   for (let turn = 0; turn < 40; turn += 1) {
     const around = AROUND.map((pattern) => pattern.exec(left.replace(new RegExp(`${DIET.source}|\\b(?:gluten|wheat|dairy|nut|peanut|egg|soy)[ -]?free\\b`, "gi"), (same) => "_".repeat(same.length)))).find(Boolean);

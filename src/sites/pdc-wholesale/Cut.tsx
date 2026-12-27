@@ -6,6 +6,7 @@ import { KINDS, startCut, type Kind, type Order } from "./cutting";
 import { SLUG } from "./data";
 import { DrawnCrate, DrawnFloor, DrawnSaw } from "./Drawn";
 import { useAsk } from "./hooks";
+import { follow } from "./ourWords";
 import { Scene } from "./Scene";
 
 const KEEP = ["Chilled", "Frozen", "Either"];
@@ -39,18 +40,26 @@ export function CutPage() {
   }, [key, orders, kind]);
   const order = orders[kind];
   const set = (next: Partial<Order>) => setOrders((now) => ({ ...now, [kind]: { ...now[kind], ...next } }));
-  /** The sheet, with a way to hand the question back when it closes, so no change on the form can lose it. */
+  /** The sheet, with a way to hand the box back when it closes, so no change on the form can lose a word. */
   const open = () => {
     const next = askCut(kind, order);
     const { suggest = "" } = next;
-    const theirs = next.typed && next.question?.includes(suggest);
     ask({
       ...next,
-      keep: (text) => {
+      keep: (draft) => {
+        const { item, listed } = order.off ?? order;
         // Done with it, so the next one starts from what they typed on the list.
-        const typed = text ?? params.get("for") ?? "";
-        const plain = typed.trim() === "" || (typed === suggest && !theirs);
-        const left = { typed: plain ? "" : typed, ours: !plain && !theirs && typed.includes(suggest) ? suggest : "" };
+        const { text, at, off, gone } = draft ?? { text: params.get("for") ?? "", at: -1, off: Boolean(order.off), gone: undefined };
+        const plain = text.trim() === "" || (at === 0 && text === suggest);
+        const left: Partial<Order> = {
+          typed: plain ? "" : text,
+          ours: (!plain && at >= 0) || gone ? suggest : "",
+          at: plain ? -1 : at,
+          // What the form starts from is what the message says.
+          item: off ? "" : item,
+          listed,
+          off: off && draft ? { item, listed, gone } : undefined,
+        };
         set(left);
         // The page may be going too, when they step back past it.
         const now = last ?? orders;
@@ -87,7 +96,7 @@ export function CutPage() {
           >
             <label className="cut-field">
               <span>Start with</span>
-              <select value={order.item} onChange={(e) => set({ item: e.target.value })}>
+              <select value={order.item} onChange={(e) => set({ item: e.target.value, off: undefined })}>
                 <option value="">I’m not sure yet</option>
                 {order.listed && (
                   <option value={order.listed.name}>{[order.listed.name, order.listed.pack].filter(Boolean).join(", ")}</option>
@@ -162,7 +171,12 @@ export function CutPage() {
                 <span>
                   Your question <small>word for word in the message</small>
                 </span>
-                <textarea rows={2} autoComplete="off" value={order.typed} onChange={(e) => set({ typed: e.target.value, ours: order.ours && e.target.value.includes(order.ours) ? order.ours : "" })} />
+                <textarea rows={2} autoComplete="off" value={order.typed} onChange={(e) => {
+                    // Emptied here, it starts over.
+                    if (e.target.value.trim() === "") return set({ typed: e.target.value, at: -1, ours: "", off: undefined });
+                    const at = follow(order.typed, e.target.value, order.at, order.ours.length);
+                    set({ typed: e.target.value, at, ours: at >= 0 || order.off?.gone ? order.ours : "" });
+                  }} />
               </label>
             )}
             <button type="submit" className="btn">
