@@ -45,10 +45,14 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   }
   hold(PAIRS);
   hold(BOTH_DESCRIBE);
+  // "No shrimp or" goes on in the next line.
+  hold(/(?<=(?<![\p{L}\p{N}])(?:no|without|skip|nor)\s[^.;\n\r]{2,60}\s(?:or|nor)[ \t]*)[\n\r]+/giu);
 
   const cuts: [from: number, to: number][] = [];
   // A comma in "1,200" and a slash in "16/20", "w/o" or "1/2" aren't cuts. "milk/eggs" is.
   const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|(?<=\p{L}{3})\s\/\s(?=\d{1,3}\s+(?!(?:lbs?|pounds?|oz|ounces?|kg|kilos?|gal|gallons?|liters?|count|per)(?!\p{L}))\p{L}{3})|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
+  // "No shrimp. Rice please": the no ends with its sentence.
+  for (const found of shape.matchAll(/[.!]\s+(?=\p{L})/gu)) if (/(?:^|[.!;\n\r])\s*(?:no|without|skip|hold the|leave out)\s[^.!;\n\r]{2,80}$/i.test(shape.slice(Math.max(0, found.index - 100), found.index)) && !/\b(?:no|bldg|st|oz|lb|lbs|cs|ct)$/i.test(shape.slice(0, found.index))) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
 
   // "1. rice 2. eggs"
