@@ -156,3 +156,8 @@ serve("popcorn", "desktop", dict(well="fruit", h=14, grade=dict(wb=(1.0, 1.0, 1.
 can("chili", "chili", wb=(1, 1, 1.05), exp=0.98, sat=0.88)
 can("peanut-butter", "peanut-butter", wb=(1, 1.02, 1.02), sat=0.88)
 can("tomato", "tomato-sauce", wb=(1.0, 0.72, 0.62), exp=0.72, sat=1.0)
+# three of the open cans on the same steel, for the canned goods. They're the finished cans, so they're set last.
+for name in ("chili", "tomato", "peanut-butter"):
+    _cuts[f"can-{name}"] = cv2.imread(str(DRAWN / f"can-{name}.png"), -1)[..., [2, 1, 0, 3]].astype(np.float32) / 255
+serve("cans", "desktop", dict(well="fruit", h=24, grade=dict(exp=0.97), pieces=[
+    at("can-tomato", -55, -40, 106), at("can-chili", 55, -38, 106), at("can-peanut-butter", 1, 52, 106)]))

@@ -85,8 +85,7 @@ export function Art({
 
 /** The food that stands for a group. */
 export function GroupArt({ group, sizes }: { group: Group; sizes: string }) {
-  const closed = group.id === "canned";
-  return <Art desktop={closed ? group.art : `desktop-${group.art}`} sizes={sizes} className={closed ? "group-art is-closed" : "group-art"} />;
+  return <Art desktop={`desktop-${group.art}`} sizes={sizes} className="group-art" />;
 }
 
 /** A stamped tray that sets the size of everything laid on it. Plain steel color shows until the drawing arrives, so text on it can always be read. */

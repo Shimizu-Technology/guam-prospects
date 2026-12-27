@@ -68,6 +68,13 @@ struct Set {
     put(block, 54, out(r.range(-0.08, 0.08), 0, 1.5), c * r.range(1.08, 1.24), scale: V3(r.range(0.16, 0.24), h / 2 + 0.01, 0.015), turn: t)
     if r.range(0, 1) > 0.35 { put(block, 54, out(w * (r.range(0, 1) > 0.5 ? 0.27 : -0.27), h * r.range(-0.22, 0.12), 1.505), V3(0.86, 0.87, 0.88), scale: V3(w * r.range(0.10, 0.15), h * 0.11, 0.012), turn: t) }
   }
+  /// A foam cooler with a lid that sits proud of it, held shut with tape.
+  mutating func cooler(_ x: Float, _ y: Float, _ z: Float, w: Float, h: Float, shade: Float) {
+    let foam = V3(0.90, 0.92, 0.93) * shade, lid = h * 0.26, t = r.range(-0.03, 0.03)
+    put(carton, 50, V3(x, y + (h - lid) / 2, z - 0.06), foam, scale: V3((w - 0.16) / 4, (h - lid) / 2.7, 1), turn: t)
+    put(carton, 50, V3(x, y + h - lid / 2, z), foam * 1.05, scale: V3(w / 4, lid / 2.7, 1), turn: t)
+    for q: Float in [-0.28, 0.28] { put(block, 54, V3(x + w * q, y + h - lid, z + 1.52), V3(0.62, 0.70, 0.74), scale: V3(0.13, lid * 0.85, 0.02), turn: t) }
+  }
   mutating func pallet(_ x: Float, _ y: Float, half: Float = 5.6, z: Float = -0.6) { let wood = r.range(0.82, 1.12); for q in 0..<3 { slab(V3(x - (half - 0.9) + Float(q) * (half - 0.9), y + 0.5, z), V3(0.5, 0.42, 3.9), V3(0.44, 0.33, 0.22) * wood, 50) }; slab(V3(x, y + 1.06, z), V3(half, 0.13, 4.0), V3(0.50, 0.38, 0.26) * wood, 50) }
 }
 
@@ -120,7 +127,14 @@ func container(_ loads: [Int]) -> ([Mesh], [Placed]) {
       // The top row is a few short, and the next load shows behind it.
       let gone = j == rows - 1 && (n + i) % 3 == 1; let at = V3(x0 + x + lean * Float(j) * h * 0.35 + s.r.range(-0.05, 0.05), -hh + 0.34 + Float(j) * (h + 0.012), front + s.r.range(-0.16, 0.16))
       let shade = s.r.range(0.80, 1.04), plain = (i * 5 + j * 3 + n * 2) % 7 == 0
-      if !gone { s.box(at.x, at.y, at.z, board[k] * shade, w: w, h: h, printed: plain ? nil : load == 4 ? 8 : k * 2 + (long ? 1 : 0), shade: shade, slack: 0.028) }
+      // Seafood comes packed all sorts of ways: about four in ten say so, and the rest are waxed, taped or foam.
+      if k == 0 && !gone { let wide = load == 4 ? 8 : (long ? 1 : 0), way = [0, 2, 1, 0, 3, 0, 2, 0, 1, 3, 0, 1, 0, 2, 1][(j * 4 + i * 7 + n * 5) % 15]
+        switch way {
+        case 0: s.box(at.x, at.y, at.z, board[0] * shade, w: w, h: h, printed: wide, shade: shade, slack: 0.028)
+        case 1: s.box(at.x, at.y, at.z, V3(0.74, 0.80, 0.84) * shade, w: w, h: h, mat: 55)
+        case 2: s.box(at.x, at.y, at.z, (j % 3 == 0 ? board[1] * 1.12 : V3(0.62, 0.69, 0.73)) * shade, w: w, h: h, slack: 0.028)
+        default: s.cooler(at.x, at.y, at.z, w: w, h: h, shade: s.r.range(0.92, 1.04)) }
+      } else if !gone { s.box(at.x, at.y, at.z, board[k] * shade, w: w, h: h, printed: plain ? nil : load == 4 ? 8 : k * 2 + (long ? 1 : 0), shade: shade, slack: 0.028) }
       if j >= rows - 2 { s.box(x0 + x, at.y - 0.3, front - 3.6, board[k] * 0.8, w: w, h: h) } } } }
   return (s.m, s.out)
 }

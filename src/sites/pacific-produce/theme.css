@@ -444,6 +444,9 @@
     font-size: 1.125rem;
     line-height: 1.15;
   }
+  & .slip-name .spare {
+    font-style: normal;
+  }
   & .slip-name span {
     display: block;
     color: var(--ink-2);
@@ -536,10 +539,6 @@
     font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
-  }
-  /* The closed cans stand on steel like the rest of the food. */
-  & .group-art.is-closed {
-    background: linear-gradient(165deg, #dbe0e4, #aeb7be);
   }
   & .shelf-links .group-art {
     grid-column: 1 / -1;
@@ -1865,7 +1864,12 @@
 }
 /* The smallest phones keep the sentence to two lines. */
 @media (max-width: 345px) {
-  [data-site="pacific-produce"] .tray-text p {
-    font-size: 14px;
+  [data-site="pacific-produce"] {
+    & .tray-text p {
+      font-size: 14px;
+    }
+    & .slip-name .spare {
+      display: none;
+    }
   }
 }

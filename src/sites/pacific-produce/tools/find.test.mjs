@@ -33,8 +33,11 @@ const idFor = (short) => {
 const PLAIN = new Set("broccoli-florets-frozen carrots-frozen cut-green-beans-frozen peas-frozen whole-kernel-corn-frozen mini-corn-on-the-cob brown-rice-enriched".split(" "));
 const same = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
 const rows = (heard) => [...heard.matches, ...heard.near];
-/** Everything the buyer sees printed about one line. */
+const drawn = (heard) => [...rows(heard), ...(heard.exact ?? [])];
 const rowText = (it) => `${it.name} ${it.says ?? ""} ${it.pack ?? ""}`;
+const plainName = (it) => it.name.toLowerCase().replace(/ \(.*\)/, "").replace(/,.*| or .*/, "").replace("purée", "puree");
+const sameFood = (it, x) => x.toLowerCase().split(/[^a-zé]+/).every((w) => new RegExp(`\\b${w.replace(/(?<=o|ch)es$|s$/, "")}(?:e?s)?\\b`).test(rowText(it).toLowerCase().replace("purée", "puree")));
+/** Everything the buyer sees printed about one line. */
 
 /* 1. Every name typed in full comes first, in any case, with or without its punctuation. */
 for (const it of items) {
@@ -79,7 +82,7 @@ for (const line of read("./find.cases.txt")) {
 /* 5. Everything printed on a row, and everything a kitchen calls it, finds that row from the page's own search box. */
 /** A word that means a whole group first. */
 const BROAD = new Set(["vegetable", "fruit", "orange"]);
-const SMALL = new Set("a an and or of to in per with for case cases size sized each lb oz ct gal inch count can box sack package pack packs up on the free less".split(" "));
+const SMALL = new Set("packed a an and or of to in per with for case cases size sized each lb oz ct gal inch count can box sack package pack packs up on the free less".split(" "));
 for (const it of items) {
   for (const name of [it.name, ...it.names]) {
     for (const text of [name, /[a-z]{3}$/i.test(name) ? `${name}s` : name, `do you have ${name}?`, `how much is a case of ${name}`, `need 5 cases of ${name} by Friday`, `${name} please`, `cost of ${name}`, `${name} price per lb`, `$20 ${name}`, `${name} by 12/31`, `${name} for Jan 15`]) {
@@ -88,7 +91,8 @@ for (const it of items) {
       if (name === it.name) check(got.matches[0]?.id === it.id, `"${text}" doesn't put ${it.name} first`);
     }
   }
-  const printed = rowText(it).toLowerCase().replace(/[^a-zé% -]/g, " ").split(/[\s-]+/).filter((w) => w.length > 2 && !SMALL.has(w));
+  // Only words in its name: "water" and "syrup" are from a pack note, and they mean other things on their own.
+  const printed = it.name.toLowerCase().replace(/[^a-zé% -]/g, " ").split(/[\s-]+/).filter((w) => w.length > 2 && !SMALL.has(w));
   for (const word of printed) if (!["salt", "water", "eat"].includes(word) && !(BROAD.has(word) && it.kinds?.[0] !== word)) check(ids(rows(hear(word))).includes(it.id), `the printed word "${word}" doesn't find ${it.name}`);
   for (const text of [it.pack, it.says, ...(it.says?.split(", ") ?? [])].filter(Boolean)) {
     check(ids(hear(text).matches).includes(it.id), `the printed "${text}" doesn't find ${it.name}`);
@@ -179,7 +183,11 @@ for (const it of items) {
     check(rows(got).every((row) => row.state !== "frozen"), `"${text}" offers a frozen one`);
     if (it.state === "fresh") check(ids(got.matches).includes(it.id), `"${text}" doesn't find the fresh one`);
   }
-  if (/size can/.test(it.pack ?? "")) for (const text of [`#10 can ${name}`, `number 10 cans of ${name}`, `6/#10 ${name}`]) check(ids(hear(text).matches).includes(it.id), `"${text}" loses its can`);
+  if (/size can/.test(it.pack ?? "")) for (const text of [`#10 can ${name}`, `number 10 cans of ${name}`, `6/#10 ${name}`]) {
+    // The records say "10 lb. size can", never "#10". So it's close, and the page asks them to confirm.
+    const got = hear(text);
+    check(ids(got.near).includes(it.id) && got.canSize && !got.exact?.length, `"${text}" loses its can, or calls it #10`);
+  }
 }
 check(find("").matches.length === items.length && find("  ").matches.length === items.length, "an empty search is the whole list");
 
@@ -354,7 +362,6 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
 
 /* 18. A sentence that isn't a plain search or order shows no row until they ask. These are ours and every one the kit keeps. */
 /** Everything a page could draw or send for a search. */
-const drawn = (heard) => [...rows(heard), ...(heard.exact ?? [])];
 const kitCheck = fs.readFileSync(new URL("../../../../scripts/plain-check.mjs", import.meta.url), "utf8");
 const NOT_PLAIN = Function(`return ${/NOT_PLAIN = (\[[\s\S]*?\n\]);/.exec(kitCheck)[1]}`)();
 for (const wording of [...read("./unsure.cases.txt"), ...NOT_PLAIN]) {
@@ -368,7 +375,7 @@ for (const wording of [...read("./unsure.cases.txt"), ...NOT_PLAIN]) {
 }
 for (const line of read("./plain.cases.txt")) {
   const got = hear(line.replaceAll("\\n", "\n"));
-  check(got.kind === "foods" && !got.unsure, `"${line}" waits on ${got.unsure ?? got.kind}`);
+  check((got.kind === "foods" && !got.unsure) || got.origin, `"${line}" waits on ${got.unsure ?? got.kind}`);
   // Nothing on the list is ever said not to be on it.
   for (const name of got.unlisted ?? []) check(!hear(name).exact?.length, `"${line}" says ${name} isn't on the list`);
 }
@@ -381,8 +388,6 @@ const loud = plainOnes.filter(([, got]) => got.unsure);
 check(loud.length / plainOnes.length < 0.02, `${loud.length} of ${plainOnes.length} plain searches wait: ${loud.map(([query]) => query).join(" | ")}`);
 
 /* 19. "One" and "ones" mean the food just named, "only" reaches the close rows too, and nothing refused is on the page in any form. Read off each row's own name, not off the search. */
-const plainName = (it) => it.name.toLowerCase().replace(/ \(.*\)/, "").replace(/,.*| or .*/, "").replace("purée", "puree");
-const sameFood = (it, x) => x.toLowerCase().split(/[^a-zé]+/).every((w) => new RegExp(`\\b${w.replace(/(?<=o|ch)es$|s$/, "")}(?:e?s)?\\b`).test(rowText(it).toLowerCase().replace("purée", "puree")));
 for (const [i, it] of items.entries()) {
   const name = plainName(it);
   const other = plainName(items.slice(i + 40).concat(items).find((x) => x.group !== it.group && !sameFood(x, name) && !sameFood(it, plainName(x))));
@@ -472,6 +477,128 @@ for (const it of items) {
 }
 for (const text of ["4 bg brown rice", "4 bgs brown rice", "2 cs bacon, 3 cs chicken wings, 4 bg brown rice"]) check(hear(text).exact?.some((it) => it.id === "brown-rice-enriched"), `"${text}" isn't exact`);
 for (const text of ["no problem if frozen, need broccoli and carrots", "broccoli and carrots, frozen is fine"]) check(rows(hear(text)).every((it) => /broccoli|carrots/.test(it.id)), `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+
+/* 24. A food turned down comes off and the rest stays: over every name, both ways round, and as a "NO: / YES:" list. */
+const SURE = items.filter((it) => PLAIN.has(it.id) || it.state === "fresh");
+/** Whatever is refused, these may show only what's left. A made food may be held back, but then the page says so. */
+for (const [i, it] of items.entries()) {
+  const name = plainName(it);
+  const apart = (x) => !sameFood(x, name) && !sameFood(it, plainName(x));
+  const [a, b] = SURE.slice(i % SURE.length).concat(SURE).filter((x) => apart(x)).filter((x, _, all) => x === all[0] || (!sameFood(x, plainName(all[0])) && !sameFood(all[0], plainName(x)))).slice(0, 2);
+  const [y, z] = [a, b].map(plainName);
+  const own = items.filter((x) => sameFood(x, name));
+  const other = SURE.slice((i + 9) % SURE.length).concat(SURE).find((x) => ![a, b].includes(x) && apart(x) && [y, z].every((n) => !sameFood(x, n)) && ![a, b].some((n) => sameFood(n, plainName(x))));
+  const also = plainName(other);
+  const both = [...own, ...items.filter((x) => sameFood(x, also))];
+  const caution = /shrimp|peanut|pork|fish|egg|milk/.test(name);
+  for (const [text, gone] of [
+    [`${y}, ${z}, no ${name}`, own],
+    [`${y} and ${z}, no ${name} or ${also}`, both],
+    [`${y} and ${z}, no ${also} or ${name}`, both],
+    [`${y}, ${z}, everything except ${name} and ${also}`, both],
+    [`NO: ${name} / YES: ${y}, ${z}`, own],
+    [`NO: ${name}\nYES: ${y}, ${z}`, own],
+    [`Yes: ${y}, ${z}\nNo: ${name}, ${also}`, both],
+    [`Out: ${name}\nIn: ${y}, ${z}`, own],
+  ]) {
+    const got = hear(text);
+    check(!drawn(got).some((x) => gone.includes(x)), `${JSON.stringify(text)} offers ${name} or ${also}`);
+    if (!caution && !/everything except/.test(text)) check([a, b].every((x) => rows(got).includes(x)), `${JSON.stringify(text)} loses one: ${got.kind} ${ids(rows(got)).join(" ")}`);
+  }
+}
+for (const [text, want] of Object.entries({
+  "NO: corn, potatoes / YES: carrots, celery": "carrots carrots-frozen celery",
+  "NO: bacon\nYES: ham, salami, bologna": "pullman-ham-cooked salami-cooked bologna-cooked",
+  "10 cs spam and no buns": "luncheon-meat-lite-or-25-less-salt",
+  "2 cs bacon, 1 cs rice, no turkey": "bacon-pre-cooked brown-rice-enriched",
+  "2 cs bacon… no turkey": "bacon-pre-cooked",
+  "Lunch menu: beef patties, tomatoes, lettuce. No milk.": "beef-patties tomatoes whole-peeled-tomatoes green-lettuce iceberg-lettuce romaine-lettuce",
+  "no rice just bacon": "bacon-pre-cooked",
+  "bacon but no rice or broccoli": "bacon-pre-cooked",
+  "bacon but no broccoli or rice": "bacon-pre-cooked",
+  "I just need bacon. Please leave out the eggs and rice.": "bacon-pre-cooked",
+  "pasta except rigatoni": "macaroni medium-pasta-shells",
+  "pasta, no shells": "macaroni rigatoni",
+  "cup noodles except shrimp": "cup-noodles-chicken cup-noodles-beef",
+  "cup noodles, no beef flavor": "cup-noodles-chicken cup-noodles-shrimp",
+  "1 gallon vegetable oil not 5 gallon": "vegetable-oil-1-gallon",
+  "vegetable oil, no 5 gallon": "vegetable-oil-1-gallon",
+  "vegetable oil, not the 1 gallon": "vegetable-oil-5-gallon",
+  "oil but only the 5 gallon": "vegetable-oil-5-gallon",
+  "canned fruit without pineapple": "applesauce sliced-peaches pear-halves",
+  "peaches, pears, pineapple, no pears": "sliced-peaches sliced-pineapple",
+  "frozen vegetables, leave out peas": "broccoli-florets-frozen carrots-frozen cut-green-beans-frozen whole-kernel-corn-frozen mini-corn-on-the-cob",
+  // An allergen, a diet or a religion keeps its caution.
+  "beef patties, no eggs please": "",
+  "cup noodles, no shrimp": "",
+  "chicken wings, bacon, no nuts": "",
+}))
+  check(ids(rows(hear(text))).join(" ") === want, `${JSON.stringify(text)} shows ${ids(rows(hear(text))).join(" ")}`);
+for (const [text, off, held] of [["canned goods, no olives or mushrooms", ["olives-pitted", "mushrooms-sliced"], []], ["all meat except turkey", ["whole-turkey-16-to-20-lb", "turkey-roll", "ground-turkey"], ["bologna-cooked", "salami-cooked"]], ["canned goods except tuna", ["tuna-water-packed"], []], ["frozen vegetables, leave out peas", ["peas-frozen"], ["mixed-vegetables-frozen"]], ["frozen vegetables, no corn", ["whole-kernel-corn-frozen", "mini-corn-on-the-cob"], ["mixed-vegetables-frozen"]], ["fruit, skip pineapple", ["sliced-pineapple"], ["fruit-cocktail"]]]) {
+  const got = hear(text);
+  check(rows(got).length > 3 && ![...off, ...held].some((id) => ids(drawn(got)).includes(id)) && held.every((id) => ids(got.held ?? []).includes(id)), `"${text}" shows ${ids(rows(got)).join(" ")}, holds ${ids(got.held ?? []).join(" ")}`);
+}
+// An order that starts over: nothing from before it comes back, with or without the button.
+for (const [text, want] of [["Bacon and rice. Actually, just rice.", "brown-rice"], ["bacon and rice, make that just rice", "brown-rice"], ["bacon, no wait, rice", "brown-rice"], ["bacon and rice. I changed my mind, just rice", "brown-rice"], ["2 cs bacon and rice, no broccoli. Actually, just rice.", "brown-rice"], ["ham, bacon and celery. Sorry, only celery", "celery"]]) check(ids(drawn(hear(text))).every((id) => id.startsWith(want)), `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+// Good manners never change the answer.
+for (const text of ["leave out the bacon, 2 cs celery", "leave out bananas", "fruit, leave out the apples", "frozen vegetables, leave out peas", "pasta except rigatoni", "carrots and celery, no corn", "canned fruit without pineapple", "NO: corn / YES: carrots, celery", "bacon but no rice", "vegetable oil, no 5 gallon", "cup noodles except shrimp"]) {
+  const plain = hear(text);
+  for (const said of [`please ${text}`, `Hi, ${text}`, `hi ${text}`, `${text} please`, `${text}, thanks`, `${text} thank you`, `${text} pls`, `ok ${text}`, `Thanks, ${text}`]) check(ids(rows(hear(said))).join() === ids(rows(plain)).join() && hear(said).kind === plain.kind, `"${said}" shows ${hear(said).kind} ${ids(rows(hear(said))).join(" ")}`);
+}
+
+/* 25. A kind, a color or a slip never hides the food. */
+for (const it of SURE) {
+  const name = plainName(it);
+  for (const kind of ["heirloom", "jumbo", "hothouse"])
+    for (const text of [`${kind} ${name}`, `2 cs ${kind} ${name}`, `2 cs ${kind} ${name}, 1 cs bacon`]) {
+      const got = hear(text);
+      check(got.kind === "foods" && !got.unsure && rows(got).includes(it), `"${text}" shows ${got.kind} ${got.unsure ?? ""} ${ids(rows(got)).join(" ")}`);
+    }
+}
+for (const [id, kinds] of Object.entries({ tomatoes: ["roma", "vine ripe", "beefsteak", "hothouse"], "red-apples": ["fuji", "granny smith", "gala"], oranges: ["navel", "valencia"], potatoes: ["russet", "yukon gold", "idaho"], "green-lettuce": ["crisp"], "oatmeal-regular": ["rolled"] })) {
+  const food = { "red-apples": "apples", "green-lettuce": "lettuce", "oatmeal-regular": "oats" }[id] ?? id;
+  for (const kind of kinds) for (const text of [`${kind} ${food}`, `3 cs ${kind} ${food}`]) check(ids(hear(text).near).includes(id) && hear(text).matches.length === 0 && !hear(text).unsure && !hear(text).unlisted?.length, `"${text}" isn't just close to ${id}`);
+}
+for (const [text, id] of Object.entries({ russets: "potatoes", romas: "tomatoes", fuji: "red-apples", navels: "oranges" })) for (const said of [text, `50 lb ${text}`, `2 cs ${text}, 1 cs bacon`]) check(ids(hear(said).near).includes(id) && !hear(said).unsure, `"${said}" isn't close to ${id}`);
+{
+  const got = hear("2 cs roma tomatoes, 1 cs iceberg, 3 bags yellow onions, 50 lb russets, 1 cs bacon");
+  check(["tomatoes", "iceberg-lettuce", "potatoes", "bacon-pre-cooked"].every((id) => ids(rows(got)).includes(id)) && (got.unlisted ?? []).join() === "yellow onions", `the long order shows ${ids(rows(got)).join(" ")} and names ${got.unlisted}`);
+}
+const PEPPERS = "green-bell-peppers red-bell-peppers yellow-bell-peppers orange-bell-peppers";
+for (const text of ["mixed bell peppers", "assorted bell peppers", "tri color bell peppers", "tri-color peppers", "bell peppers mixed colors", "bell peppers, assorted colors", "2 cs mixed bell peppers", "mixed color bell peppers", "peppers, mixed"]) check(ids(rows(hear(text))).join(" ") === PEPPERS, `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+for (const text of ["fresh ahi", "frozen ahi", "canned ahi", "ahi", "fresh opah", "frozen marlin"]) check(hear(text).kind === "none" && hear(text).seafood, `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+for (const [text, want] of Object.entries({ "aple sause": "applesauce", "tomato sause": "tomato-sauce", "brown rise": "brown-rice-enriched", "luncheon meet": "luncheon-meat-lite-or-25-less-salt", "grn onion": "green-onions-siboyas-chamorro", "portagee sausage": "portuguese-sausage", "corned bef": "corned-beef corned-beef-hash", "frozen vegetables, specifically broccoli florets and peas in 2 lb bags": "broccoli-florets-frozen peas-frozen" })) check(ids(hear(text).matches).join(" ") === want, `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+for (const text of ["water", "bottled water", "red rice achiote"]) check(hear(text).kind === "none", `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+for (const [text, want] of [["need bananas, red apples, oranges, and orange juice every Tuesday", "bananas red-apples oranges orange-juice-100-unsweetened"], ["We run a small cafe in Tamuning and need bananas, red apples, oranges, and orange juice every Tuesday", "bananas red-apples oranges orange-juice-100-unsweetened"], ["Good morning! Checking availability on pullman ham, turkey roll, salami, and bologna for deli sandwiches", "pullman-ham-cooked turkey-roll salami-cooked bologna-cooked"]]) check(ids(hear(text).matches).join(" ") === want && hear(text).near.length === 0, `"${text}" shows ${ids(hear(text).matches).join(" ")} ~ ${ids(hear(text).near).join(" ")}`);
+for (const it of items) for (const text of [`We run a small cafe in Tamuning and need ${plainName(it)}, kiwi and cornstarch every Tuesday`, `Good morning! Checking availability on ${plainName(it)}, kiwi and cornstarch for lunch`]) check(ids(hear(text).matches).includes(it.id) || !ids(hear(plainName(it)).matches).includes(it.id), `"${text}" shows ${ids(hear(text).matches).join(" ")} ~ ${ids(hear(text).near).join(" ")}`);
+
+/* 26. Where a food comes from is on no row, so a place never lists one as a match. */
+for (const it of items) for (const text of [`${plainName(it)} from asia`, `asian ${plainName(it)}`, `US ${plainName(it)}`, `${plainName(it)} from the USA`, `imported ${plainName(it)}`, `american ${plainName(it)}`, `${plainName(it)} from Japan or Korea`, `do you have ${plainName(it)} from the Philippines?`]) check(hear(text).matches.length === 0 && !hear(text).exact?.length, `"${text}" lists ${ids(hear(text).matches).join(" ")}`);
+for (const [text, line] of Object.entries({ "seafood from asia": "seafood", "asian seafood": "seafood", "fish sticks from asia": "seafood", "canned goods from asia": "canned", "US beef": "meat", "american chicken": "meat", "pork from the United States": "meat", "beef, chicken and pork from the US": "meat", "imported seafood": "seafood", "bananas from the Philippines": "any", "where is your seafood from?": "seafood" })) check(hear(text).kind === "none" && hear(text).origin === line && drawn(hear(text)).length === 0, `"${text}" is ${hear(text).kind} ${hear(text).origin}`);
+{
+  const got = hear("5 cs bacon, 2 cs fish sticks from asia, 3 cs brown rice");
+  check(ids(got.matches).join(" ") === "bacon-pre-cooked brown-rice-enriched" && got.placed?.join() === "fish sticks from asia", `the mixed order shows ${ids(rows(got)).join(" ")} and names ${got.placed}`);
+}
+// "Us" is us, and a guest from Japan isn't a food from Japan.
+for (const text of ["send us beef patties", "can you get us bacon", "bacon for guests from Japan", "Hi this is the Japanese restaurant in Tumon, need bacon", "bacon delivered in Guam", "do you deliver bacon to Saipan"]) check(hear(text).matches.length > 0, `"${text}" lists nothing`);
+
+/* 27. Every brand we know, right or one letter wrong, keeps its note. */
+const { SPELLINGS, OWN_WORDS } = await import("../brands.ts");
+/** One letter away from these is another word. */
+const REAL = /^(?:a and|b and|bar|br s|ba s|baes|bays?|days|tree|treat|cisco|c {1,2}h|c &.*|c && h|jennie|u foods|us food|best food|bird eye|l choy|swansea|stage|.{1,3})\s*$/;
+for (const name of SPELLINGS) {
+  if (name === "quaker" || name === "miller") continue; // "Quaker oats" and "Miller hot dogs" are read. "Quaker" in front of anything else may be a church, and a miller is a person.
+  check(hear(`${name} pork and beans`).brand, `"${name}" isn't taken for a brand`);
+  for (const at of [1, Math.floor(name.length / 2), name.length - 1]) {
+    if (name[at] === " " || name.length < 4) continue;
+    for (const slip of [name.slice(0, at) + name[at] + name.slice(at), name.slice(0, at) + name.slice(at + 1), `${name.slice(0, at)}${name[at] === "e" ? "i" : "e"}${name.slice(at + 1)}`]) {
+      if (REAL.test(slip) || OWN_WORDS.has(slip.trim()) || slip === name) continue;
+      const got = hear(`${slip} pork and beans`);
+      check(got.brand, `"${slip}" loses the note for ${name}: ${ids(rows(got)).join(" ")}`);
+    }
+  }
+}
+for (const [text, id] of Object.entries({ spamm: "luncheon-meat", Spam: "luncheon-meat", "S&W pork and beans": "pork-and-beans", "S & W tomatoes": "whole-peeled-tomatoes", "B&M pork and beans": "pork-and-beans", "2 cs spamm, 1 cs bacon": "luncheon-meat", "a case of crisco and some bacon": "shortening" })) check(hear(text).brand && ids(rows(hear(text))).some((x) => x.startsWith(id)), `"${text}" shows ${ids(rows(hear(text))).join(" ")}${hear(text).brand ? "" : ", no brand note"}`);
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);

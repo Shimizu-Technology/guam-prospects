@@ -73,6 +73,12 @@ export interface Refused {
   ordered?: boolean;
   /** "Without bacon" is about what's in it, more than "no bacon" is. */
   within?: boolean;
+  /** "Cup noodles except shrimp": one kind of what they do want. */
+  except?: boolean;
+  /** A sentence of its own, after the foods: "Beef patties, tomatoes. No milk." */
+  apart?: boolean;
+  /** On a list headed "NO:". */
+  label?: boolean;
   /** Rows already picked out: "peppers, but not the red ones". */
   rows?: string[];
 }
@@ -146,19 +152,26 @@ export function withoutNoes(text: string, leave: Leave): { wanted: string; refus
     NOES.lastIndex = 0;
     const no = NOES.exec(rest);
     if (!no) break;
-    const tail = rest.slice(no.index + no[0].length);
+    let tail = rest.slice(no.index + no[0].length);
     const again = new RegExp(NOES.source, "iu").exec(tail);
     const end = tail.search(GOES_ON);
     let stop = Math.min(end < 0 ? tail.length : end, again ? again.index : tail.length);
     // "No rice, bacon only": the last food in the list is the one they do want.
     const wants = /^[\s,]*(?:only|instead)\b\s*(?:$|[\n.;,!]|please|pls|thanks)/i.test(tail.slice(stop)) ? tail.slice(0, stop).lastIndexOf(",") : -1;
     if (wants > 0) stop = wants;
+    // "Skip bananas, grapes still good": the list ends where one of them is fine.
+    const FINE = /(?<=\p{L}{3}.*)\b(?:still (?:good|fine|ok|okay|on)|stays?(?: on)?|(?:is|are) (?:good|fine|ok|okay|on))\s*$/iu;
+    const fine = [...tail.slice(0, stop).matchAll(/,([^,]*)/g)].find((piece) => FINE.test(piece[1]!));
+    if (fine) {
+      stop = fine.index;
+      tail = tail.slice(0, stop) + fine[0].replace(FINE, "") + tail.slice(stop + fine[0].length);
+    }
     const ordered = !MAYBE_INSIDE.test(no[0]) || wants > 0 || /^[\s,.;]*(?:just|only|(?:i |we )?(?:need|want|send|give|get))\b/i.test(tail.slice(stop));
     const words = tail.slice(0, stop);
     wanted += rest.slice(0, no.index);
     if (!words.trim() || leave(words, `${no[0]}${words}`)) wanted += `${no[0]}${words}`;
     else {
-      refused.push(...each(words, true).map((one) => ({ ...one, ordered, within: /without|w\/o|with no|nothing with|sans/i.test(no[0]) })));
+      refused.push(...each(words, true).map((one) => ({ ...one, ordered, within: /without|w\/o|with no|nothing with|sans/i.test(no[0]), except: /except|exclu|excl|\bnot\b/i.test(no[0]), apart: /[.\n;]\s*$/.test(wanted + (/^\s*/.exec(no[0])?.[0] ?? "")) && /^\s*(?:$|[.\n;!])/.test(tail.slice(stop)) })));
       wanted += "\n";
     }
     rest = tail.slice(stop);

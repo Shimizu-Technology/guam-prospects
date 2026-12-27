@@ -26,6 +26,7 @@
   "desktop-macaroni-wide": {"file": "art/desktop-macaroni-wide.webp", "kind": "photo", "widths": [320, 627, 835], "quality": 60},
   "desktop-tomatoes-wide": {"file": "art/desktop-tomatoes-wide.webp", "kind": "photo", "widths": [320, 627, 835], "quality": 60},
   "desktop-popcorn": {"file": "art/desktop-popcorn.webp", "kind": "photo", "widths": [320, 627, 835], "quality": 60},
+  "desktop-cans": {"file": "art/desktop-cans.webp", "kind": "photo", "widths": [320, 627, 835], "quality": 60},
   "can-chili": {"file": "art/can-chili.webp", "kind": "photo", "widths": [260, 420, 800], "quality": 64},
   "can-peanut-butter": {"file": "art/can-peanut-butter.webp", "kind": "photo", "widths": [260, 420, 800], "quality": 64},
   "can-tomato": {"file": "art/can-tomato.webp", "kind": "photo", "widths": [260, 420, 800], "quality": 64},

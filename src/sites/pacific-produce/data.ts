@@ -40,7 +40,7 @@ export const GROUPS: Group[] = [
   { id: "vegetable", name: "Vegetables", short: "Vegetables", noun: "vegetables", art: "tomatoes-wide" },
   { id: "fruit", name: "Fresh fruit", short: "Fruit", noun: "fruits", art: "grapes" },
   { id: "starch", name: "Rice, pasta and oatmeal", short: "Rice, pasta", noun: "rice, pasta and oatmeal items", art: "macaroni-wide" },
-  { id: "canned", name: "Canned goods", short: "Canned", noun: "canned goods", art: "origin-cans-phone" },
+  { id: "canned", name: "Canned goods", short: "Canned", noun: "canned goods", art: "cans" },
   { id: "pantry", name: "Pantry and snacks", short: "Pantry", noun: "pantry items and snacks", art: "popcorn" },
 ];
 
@@ -84,6 +84,10 @@ export const PICTURES: Record<string, string> = Object.fromEntries([
   ...WELLS.flatMap((w) => w.servings.map((s) => [s.item.id, `desktop-${s.art}`])),
   ...CANS.map((s) => [s.item.id, `can-${s.art}`]),
 ]);
+
+/** The only cleared photo of wings is of cooked ones, and the line on the list is frozen wings, so the page says which it shows. */
+const COOKED = new Set(["chicken-wings-frozen"]);
+export const shownCooked = (it: Item) => (COOKED.has(it.id) ? "Shown cooked" : "");
 
 /** Said once on each page that shows the foods. The Ask sheet has its own form of it, outside the message. */
 export const SOURCE = "These foods and pack sizes come from public supply records, not Pacific Produce’s own catalog. Ask what’s available today.";

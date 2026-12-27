@@ -1,11 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AskSheet } from "../../kit/AskSheet";
 import { Art } from "./art";
-import { CONTACT, PICTURES, recordLine, SLUG, type Item } from "./data";
+import { CONTACT, PICTURES, recordLine, shownCooked, SLUG, type Item } from "./data";
 
 /** A line on the list, what they typed, or both. `typed` is sent as it stands. `closest` says the line is only near what they typed. `about` is for a whole kind of food, with its question already written. */
-export type Asked = { item?: Item; typed?: string; closest?: boolean } | { about: string; question: string };
+export type Asked = { item?: Item; typed?: string; closest?: boolean; canSize?: boolean } | { about: string; question: string };
 
 /** Mid-sentence, only names keep their capital. */
 const inSentence = (name: string) => (/^(Pullman|Portuguese)\b|^.[A-Z]/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
@@ -27,7 +27,7 @@ function Record({ item, typed, within }: { item: Item; typed?: string; within: H
   if (!body) return null;
   return createPortal(
     <p className="ask-record">
-      <strong>{recordLine(item, typed)}</strong>
+      <strong>{[recordLine(item, typed), shownCooked(item)].filter(Boolean).join(" · ")}</strong>
       <span>From public supply records, not Pacific Produce’s own catalog. Ask what’s available today.</span>
     </p>,
     body,
@@ -36,6 +36,8 @@ function Record({ item, typed, within }: { item: Item; typed?: string; within: H
 
 /** What the box opens with when they only tapped a food. When they typed something, it's offered under the box and never added for them. */
 const ABOUT_ITEM = "Do you have this now? What pack sizes does it come in, and what do they cost?";
+/** For a buyer who said #10, which the records don't. */
+const ABOUT_CAN = "Is this a #10 can? Please confirm the can size, how many come in a case, and the price.";
 /** Offered when no one food is picked. It fits an order, an allergy or a question about delivery. */
 const ABOUT_ANY = "What do you have now? What are the pack sizes and prices?";
 
@@ -56,6 +58,12 @@ function useTakenOff(root: HTMLElement | null, title: string) {
   return off;
 }
 
+/**
+ * Foods taken off a message on a sheet that was then closed, with the words left in its box. Tapping Ask on one again is asking
+ * about it again, so it goes back on. Their words are kept, and our question is only offered, since they took that off too.
+ */
+const again = new Map<string, { times: number; words: string | null }>();
+
 const AskContext = createContext<(asked: Asked) => void>(() => {});
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -64,16 +72,46 @@ export const useAsk = () => useContext(AskContext);
 /** One question, from anywhere on the site. The item stands on its own row and never replaces their words. */
 export function AskProvider({ children }: { children: ReactNode }) {
   const [asked, setAsked] = useState<Asked | null>(null);
-  const close = useCallback(() => setAsked(null), []);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const item = asked && "item" in asked ? asked.item : undefined;
   const name = asked && "about" in asked ? asked.about : item?.name;
   const typed = asked && "typed" in asked ? asked.typed : undefined;
-  const plain = asked && "about" in asked ? asked.question : item ? ABOUT_ITEM : ABOUT_ANY;
+  const plain = asked && "about" in asked ? asked.question : item ? (asked && "canSize" in asked && asked.canSize ? ABOUT_CAN : ABOUT_ITEM) : ABOUT_ANY;
   // Anything here is printed in the message, so it's only the food's name. A food that's only near what they typed says so.
   const rows: [string, string][] = name ? [[asked && "closest" in asked && asked.closest ? "Closest item listed" : "Item", name]] : [];
-  const title = name ? `Ask about ${titleOf(name)}` : "Ask a question";
+  const key = JSON.stringify([name, rows, typed]);
+  const before = again.get(key);
+  // The kit remembers a sheet by what it opened with, so one opened again needs something new in it. Spaces at the end don't show.
+  const title = name ? `Ask about ${titleOf(name)}${" ".repeat(before?.times ?? 0)}` : "Ask a question";
   const off = useTakenOff(root, title);
+  /** What's in the box, read as it changes. The box is gone by the time the sheet closes from its preview. */
+  const words = useRef("");
+  const done = useRef(false);
+  useEffect(() => {
+    if (!root) return;
+    const look = () => {
+      const box = root.querySelector<HTMLTextAreaElement>('textarea[name="question"]');
+      if (box) words.current = box.value;
+    };
+    // "Done" after the preview finishes with this message, so its words don't come back.
+    const press = (e: Event) => {
+      done.current = (e.target as HTMLElement).closest("button")?.textContent === "Done";
+    };
+    look();
+    const watch = new MutationObserver(look);
+    watch.observe(root, { childList: true, subtree: true });
+    root.addEventListener("input", look);
+    root.addEventListener("click", press, true);
+    return () => {
+      watch.disconnect();
+      root.removeEventListener("input", look);
+      root.removeEventListener("click", press, true);
+    };
+  }, [root]);
+  const close = useCallback(() => {
+    if (off && name) again.set(key, { times: (again.get(key)?.times ?? 0) + 1, words: done.current ? null : words.current });
+    setAsked(null);
+  }, [off, name, key]);
   return (
     <AskContext value={setAsked}>
       {children}
@@ -84,9 +122,9 @@ export function AskProvider({ children }: { children: ReactNode }) {
             title={title}
             about={rows}
             contact={{ label: CONTACT.label, email: CONTACT.email, phone: CONTACT.phone }}
-            question={typed || plain}
+            question={before?.words ?? (typed || plain)}
             suggest={plain}
-            typed={Boolean(typed)}
+            typed={Boolean(typed) || typeof before?.words === "string"}
             messageLabel="Question from the website:"
             onClose={close}
           />

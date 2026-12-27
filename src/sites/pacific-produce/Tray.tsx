@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Serving, Steel } from "./art";
 import { useAsk } from "./ask";
-import { ITEMS, packOf, SLUG, SOURCE, WELLS, type WellId } from "./data";
+import { ITEMS, packOf, shownCooked, SLUG, SOURCE, WELLS, type WellId } from "./data";
 import { place } from "./layout";
 
 interface Served {
@@ -94,7 +94,17 @@ export function Tray() {
                 <div ref={card} className="slip" style={text}>
                   <p className="slip-name">
                     <strong>{item.name}</strong>
-                    <span>{packOf(item)}</span>
+                    <span>
+                      {/* On the smallest phones there's room for one of the two, and Ask already asks about pack sizes. */}
+                      {shownCooked(item) ? (
+                        <>
+                          <i className="spare">{packOf(item)} · </i>
+                          {shownCooked(item)}
+                        </>
+                      ) : (
+                        packOf(item)
+                      )}
+                    </span>
                   </p>
                   <button type="button" className="button" onClick={() => ask({ item })}>
                     Ask

@@ -20,7 +20,7 @@ const stateOf = (it: Item, typed: string): State | undefined =>
   it.state && /\b(?:fresh|frozen|canned|tinned|raw)\b/i.test(typed) && !new RegExp(it.state === "canned" ? "can" : it.state, "i").test(`${it.name} ${recordOf(it)}`) ? it.state : undefined;
 
 /** `typed` is the search that found them. It goes in the message, as it is, with the row they pick. `closest` rows are only near it, and the message says so. */
-function Rows({ items, short = false, typed = "", closest = false }: { items: Item[]; short?: boolean; typed?: string; closest?: boolean }) {
+function Rows({ items, short = false, typed = "", closest = false, canSize = false }: { items: Item[]; short?: boolean; typed?: string; closest?: boolean; canSize?: boolean }) {
   const ask = useAsk();
   return (
     <ul className={short ? "rows is-short" : "rows"}>
@@ -29,7 +29,7 @@ function Rows({ items, short = false, typed = "", closest = false }: { items: It
         const record = [recordOf(it, typed), state && state[0]!.toUpperCase() + state.slice(1)].filter(Boolean).join(" · ");
         return (
           <li key={it.id}>
-            <button type="button" onClick={() => ask({ item: it, typed, closest })}>
+            <button type="button" onClick={() => ask({ item: it, typed, closest, canSize: canSize && isBigCan(it) })}>
               <span className="row-name">
                 {it.name}
                 {record && <span className="row-pack">{record}</span>}
@@ -44,6 +44,8 @@ function Rows({ items, short = false, typed = "", closest = false }: { items: It
     </ul>
   );
 }
+
+const isBigCan = (it: Item) => /10 lb\. size can/.test(it.pack ?? "");
 
 /** Said once for a whole set of rows, not on every line. */
 function NoSize({ items }: { items: Item[] }) {
@@ -77,6 +79,8 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
 
 const has = (typed: string, words: string) => new RegExp(`\\b(?:${words})\\b`, "i").test(typed);
 
+const SEAFOOD_LINE = "Seafood from Asia is one of Pacific Produce’s main lines.";
+
 /** What the company already publishes about a question that isn't about a food. */
 function published(typed: string): ReactNode {
   if (has(typed, "containers?|shipments?")) return "Containers arrive regularly from around the world.";
@@ -88,26 +92,42 @@ function published(typed: string): ReactNode {
 }
 
 const NOTHING = "Not on this list. Ask Pacific Produce.";
+const REQUEST = "Ask about your request.";
+const CAN_SIZE = "The records say “10 lb. size can.” Ask Pacific Produce to confirm the can size.";
+/** What the company publishes about each line of food, for a search that names a place. */
+const FROM = {
+  seafood: SEAFOOD_LINE,
+  canned: "Canned goods from Asia and the United States are one of Pacific Produce’s main lines.",
+  meat: "Beef, chicken and pork from the United States are among Pacific Produce’s main lines.",
+  all: "Pacific Produce’s main lines: beef, chicken and pork from the United States, seafood from Asia, and canned goods from both.",
+  any: "This list doesn’t show where a food comes from. Ask Pacific Produce.",
+};
 const UNSURE = "We may have read that wrong, so we haven’t guessed.";
 const AS_TYPED = "Your question goes as you typed it.";
 const BRAND = "Ask Pacific Produce to confirm the brand.";
-const SEAFOOD = "Seafood from Asia is one of Pacific Produce’s main lines.";
 
 const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(""));
 
+/** "Eggs" and "eggs, milk" are them. "Ahi" and "asparagus" are it. */
+const them = (names: string[]) => (names.length > 1 || /(?:[^siu]|ie|oe)s$/i.test(names[0]?.trim() ?? "") ? "them" : "it");
+const notListed = (names: string[]) => `Not on this list: ${names.join(", ")}. Ask Pacific Produce about ${them(names)}.`;
+
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
-function alsoAsked({ unlisted = [], asked = [], seafood }: Heard<Item>): string[] {
+function alsoAsked({ unlisted = [], asked = [], held = [], placed = [], canSize, seafood }: Heard<Item>): string[] {
   return [
-    unlisted.length > 0 && `Not on this list: ${unlisted.join(", ")}. Ask Pacific Produce about ${unlisted.length > 1 ? "them" : "it"}.`,
+    canSize && CAN_SIZE,
+    unlisted.length > 0 && notListed(unlisted),
+    placed.length > 0 && `This list doesn’t show where a food comes from, so ask about ${inWords(placed)}.`,
     // Never which food they said no to. That stays in their question.
-    asked.length > 0 && `You also asked for ${inWords(asked)}. We can’t tell from here if what you said no to is in ${asked.length > 1 ? "them" : "it"}.`,
-    seafood && SEAFOOD,
+    asked.length > 0 && `You also asked for ${inWords(asked)}. We can’t tell from here if what you said no to is in ${them(asked)}.`,
+    held.length > 0 && `Left off, because what you said no to may be in ${held.length > 1 ? "them" : "it"}: ${inWords(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase()))}.`,
+    seafood && SEAFOOD_LINE,
   ].filter((line): line is string => Boolean(line));
 }
 
 /** The heading over a search with no rows. It's also what a screen reader hears. Only an allergy, a diet or an ingredient is something nobody can tell from here. */
-const missed = ({ kind, diet, brand }: Heard<Item>) =>
-  kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : "Send this as you typed it.") : kind === "question" ? "That’s one for Pacific Produce." : brand ? BRAND : NOTHING;
+const missed = ({ kind, diet, brand, origin, unlisted }: Heard<Item>) =>
+  kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
 
 /** Shown when a search has no rows. None of these say what a food is or isn't. `onShow` is only there when part of what they typed reads plainly on its own. */
 function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void }) {
@@ -119,7 +139,7 @@ function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed
       {kind === "question" && <p>{published(typed)}</p>}
       {kind === "none" && (
         <p>
-          {heard.brand ? "" : heard.seafood ? SEAFOOD : `These ${ITEMS.length} foods are only examples.`} {AS_TYPED}
+          {heard.brand ? "" : heard.origin ? (heard.origin === "any" ? "" : "This list doesn’t show where a food comes from.") : heard.seafood ? SEAFOOD_LINE : `These ${ITEMS.length} foods are only examples.`} {AS_TYPED}
         </p>
       )}
       {unsure && <p>{AS_TYPED}</p>}
@@ -150,6 +170,8 @@ function useSearch() {
   const [now, setNow] = useState(inAddress);
   const [seen, setSeen] = useState(location.key);
   const timer = useRef(0);
+  /** What the address was last told. The page can be a step behind it, and Clear right after typing must not trust the page. */
+  const told = useRef<string | null>(null);
 
   // Take the address's word for it only when the visitor went somewhere, not when it's our own change catching up.
   if (seen !== location.key) {
@@ -160,8 +182,17 @@ function useSearch() {
   const save = ({ text, group }: typeof now, replace: boolean) => {
     window.clearTimeout(timer.current);
     const { search, state } = searchPlace(text, group);
-    if (search !== params.toString() || (state.text ?? "") !== ((location.state as { text?: string } | null)?.text ?? "")) setParams(new URLSearchParams(search), { replace, preventScrollReset: true, state });
+    const now = `${search}\n${state.text ?? ""}`;
+    const before = told.current ?? `${params.toString()}\n${(location.state as { text?: string } | null)?.text ?? ""}`;
+    if (now === before) return;
+    told.current = now;
+    // A search that starts from a picked group is a step of its own, so Back returns to the group. After that, typing stays on the same step.
+    const starts = text.trim() !== "" && /^group=[^&\n]*\n$/.test(before);
+    setParams(new URLSearchParams(search), { replace: replace && !starts, preventScrollReset: true, state });
   };
+  useEffect(() => {
+    told.current = null;
+  }, [location.key]);
   const latest = useRef(save);
   useEffect(() => {
     latest.current = save;
@@ -273,9 +304,10 @@ export default function List() {
   const askFirst = Boolean(heard.leftover || heard.several);
   const empty = searching && (waits || heard.kind !== "foods");
   const total = heard.matches.length;
-  const closest = !heard.exact?.length;
+  const closest = total === 0 || !heard.exact?.length;
   // The rows don't say whose they are, so a brand is always a question.
   const asClose = closest || Boolean(heard.brand);
+  const canSize = Boolean(heard.canSize);
   const lines = alsoAsked(heard);
   // Nothing they typed has a row, and one or two of these are close to it.
   const onlyNear = all && Boolean(heard.unlisted?.length);
@@ -385,11 +417,11 @@ export default function List() {
                 <Rows items={elsewhere} typed={typed} closest={asClose} />
               </section>
             )}
-            {!empty && near.length > 0 && all && !onlyNear && <Rows items={near} typed={typed} closest />}
+            {!empty && near.length > 0 && all && !onlyNear && <Rows items={near} typed={typed} closest canSize={canSize} />}
             {!empty && near.length > 0 && (!all || onlyNear) && (
               <section aria-labelledby="near">
                 <h3 id="near">Not the same, but close</h3>
-                <Rows items={near} typed={typed} closest />
+                <Rows items={near} typed={typed} closest canSize={canSize} />
               </section>
             )}
             {!empty && <NoSize items={shownRows} />}

@@ -1,0 +1,120 @@
+/** Small rewrites for matching only. What gets sent is always the buyer's own words. */
+
+/** A kind of a food, typed on its own: "50 lb russets", "2 cs romas". */
+const ALONE: [string, string][] = [
+  ["russets?|idahos?|yukons?|yukon golds?|fingerlings?", "potatoes"],
+  ["romas?|beefsteaks?|cherry toms|grape toms", "tomatoes"],
+  ["fujis?|galas?|granny smiths?|honeycrisps?|red delicious|golden delicious|pink ladys?|pink ladies|mcintosh", "apples"],
+  ["navels?|valencias?", "oranges"],
+  ["cavendish", "bananas"],
+  ["boscs?|anjous?|bartletts?", "pears"],
+  ["vidalias?", "onions"],
+];
+const FOOD_OF = ALONE.map(([kinds, food]): [RegExp, string] => {
+  const one = food.replace(/(?:(?<=o)es|s)$/, "");
+  return [new RegExp(`(?<![\\p{L}'’-])(${kinds})(?![\\p{L}'’-])(?!(?:[ ,-]+\\p{L}+){0,2}[ ,-]+${one})(?<!\\b${one}(?:es|s)?,? (?:${kinds}))`, "giu"), food];
+});
+
+/** Every name of a kind, for knowing one when it's typed. */
+export const KINDS = new Set(
+  "russet idaho yukon fingerling roma beefsteak campari heirloom hothouse vine cherry grape fuji gala granny smith honeycrisp delicious mcintosh pink lady navel valencia cavendish bosc anjou bartlett vidalia crisp rolled hothouse greenhouse"
+    .split(" ")
+    .flatMap((w) => [w, w.endsWith("y") ? `${w.slice(0, -1)}ies` : `${w}s`]),
+);
+
+const MANY = "(?:mix(?:ed)?|assort(?:ed|ment)?|tri|three|3|multi|different|all|rainbow|stop ?light|variety)";
+const PEPPERS = "(?:(?:sweet |bell )*peppers?|capsicums?)";
+
+const REWRITES: [RegExp, string][] = [
+  [/\bchil+i(?:e?s)? (?:but )?(?:with )?(?:no|without|w\/o) (?:any |the )?beans?\b/gi, "chili con carne"],
+  [/\b(?:less|minus) the (?=(?:red|green|yellow|orange) ?(?:$|[\n.,;]|ones?\b))/gi, "except the "],
+  [/\b(?:yellow ?fin|blue ?fin|big ?eye|skipjack|albacore) (?=tuna)/gi, "ahi "],
+  // The list has four colors of bell pepper, so "mixed" is all of them.
+  [new RegExp(`\\b${MANY}(?:[ -]?(?:colou?r(?:ed|s)?|pack|case))?,?(?: of)? (?=${PEPPERS})`, "gi"), ""],
+  [new RegExp(`\\b(${PEPPERS})[\\s,(-]*(?:in )?${MANY}(?:[ -]?colou?r(?:ed|s)?)?\\b\\)?(?=\\s*(?:$|[,.;\\n]|please|pls|thanks|for|and))`, "gi"), "$1"],
+  // Slips that spell another word.
+  [/\bsaus[es]\b(?!s)/gi, "sauce"],
+  [/\baple(s?)\b/gi, "apple$1"],
+  [/(?<=\b(?:brown|white|wild|jasmine|calrose|lb|lbs|sacks?|bags?) )rise\b/gi, "rice"],
+  [/(?<=\b(?:luncheon|lunch|deli|stew|beef|beef stew|ground) )meet\b/gi, "meat"],
+  [/\bgrn\b/gi, "green"],
+  [/\b(?:bef|beff|beeef|befe|baef)\b/gi, "beef"],
+  [/\bportag(?:ee|i|ie|ee?s)\b/gi, "portuguese"],
+  // "Frozen vegetables, specifically peas": the ones they name are the ones they want.
+  [/\b(?:(frozen|fresh|canned) )?(?:vegetables?|veggies|veg|fruits?|produce|meats?|snacks?|goods|foods?|items|pastas?)\b[,:]?\s*(?:specifically|especially|particularly|in particular|namely|mainly|mostly|like|such as|e\.?g\.?,?)[,:]?\s+(?=\p{L}{3})/giu, "$1 "],
+  [/\bbut (?=(?:only|just)\b)/gi, ""],
+  [/\bfrench[ -]cut (?=\p{L}{3})/giu, "cut "],
+  [/\b(?:no|not|except|skip) (?:the )?(beef|chicken|shrimp)[ -]flavou?r(?:ed|s)? ((?:cups? (?:of )?)?noodles?|ramen)/gi, "$2 except $1"],
+  [/(?<=\p{L}{3}),? though(?=\s*(?:$|[.,;!\n]))/giu, ""],
+  // "Everything canned but the chili."
+  [/\b((?:every(?:thing)?|any(?:thing)?|all)\b[^,.;\n]{0,40}?) but (?=(?:the |your |any )?(?!not\b|no\b|only\b|just\b|we\b|i\b|please\b|don|can|it\b|they\b|skip\b|leave\b|hold\b|make\b|send\b|need\b|with)\p{L}{3,} ?\p{L}* ?\p{L}*\s*(?:$|[.,;!\n]|please|pls|thanks))/giu, "$1 except "],
+  [/\b(?:everything|anything|all) canned(?= (?:except|but|besides|minus)\b|\s*$)/gi, "canned goods"],
+  // A party, not the cut of pork.
+  [/(?<!\bpork )\bpicnic\b(?! (?:ham|shoulder|roast|cut|pork))/gi, "party"],
+  [/\blookin['’]?(?= (?:for|to)\b)/gi, "looking"],
+];
+
+/** Thanks at the very end. "Celery, no thanks" is a no, so that one stays. */
+const BYE = /(?<!\b(?:no|nah|nope|not)[,.]?\s*)(?<=[\p{L}\d).]{2})[\s,.!;-]+(?:(?:many )?thanks|thank you|thx|ty|please|pls|plz|po|salamat|si yu['’]?us ma['’]?ase['’]?)(?: (?:so much|very much|again|a lot))?[\s.!]*$/iu;
+
+/** What they meant, in words the list knows. */
+export const asMeant = (text: string) =>
+  FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), text.replace(BYE, "")));
+
+const NAY = "no|not|out|skip|remove|cancel|drop|exclude|excluding|except|minus|without|leave out|(?:do not|don['’]?t) (?:need|want|send|include)";
+const YEA = "yes|in|need|want|send|add|include|including|keep|ok|okay";
+const LABEL = new RegExp(`(^|[\\n;,./|]|\\s[-–—]|\\s(?=(?:exclud|except|minus|without|yes|no)))\\s*(?:(${NAY})|(${YEA}))\\s*(?::|=|\\s[-–—](?=\\s))\\s*(?!\\d)`, "giu");
+
+/**
+ * "NO: corn, potatoes / YES: carrots, celery". A label speaks for its whole line, or for every line under it, until the next label.
+ * Null when there's no such list.
+ */
+export function labelled(text: string): { wanted: string; refused: string[] } | null {
+  const marks = [...text.matchAll(LABEL)];
+  if (!marks.some((mark) => mark[2])) return null;
+  const refused: string[] = [];
+  let wanted = text.slice(0, marks[0]!.index);
+  marks.forEach((mark, i) => {
+    const said = text.slice(mark.index + mark[0].length, marks[i + 1]?.index ?? text.length);
+    if (!mark[2]) {
+      wanted += `\n${said}`;
+      return;
+    }
+    // The list stops where the line or the sentence does.
+    const stop = said.trimStart().search(/\n|[.;](?=\s|$)|\s[/|]\s/);
+    const list = stop < 0 ? said : said.trimStart().slice(0, stop);
+    refused.push(...list.split(/\s*(?:[,/&+]|\b(?:and|or|nor)\b)\s*/i).map((one) => one.replace(/\b(?:please|pls|thanks|thank you|any|the)\b/gi, " ").trim()).filter((one) => /\p{L}{2}/u.test(one)));
+    if (stop >= 0) wanted += `\n${said.trimStart().slice(stop + 1)}`;
+  });
+  return refused.length > 0 ? { wanted, refused } : null;
+}
+
+/** "Not the 5 gallon" reads like "not the 5 gallon ones". */
+export const sizesAsOnes = (text: string) =>
+  // "1 gal not 5": the second number is the same kind of size.
+  text.replace(/(\d+(?:\.\d+)?[ -]?(gal(?:lon)?s?|lbs?|pounds?|oz|ounces?|ct|count|inch)\b\.?[ ,]*(?:please )?(?:and )?)(not|no|instead of|rather than)( the| a)? (\d+(?:\.\d+)?)(?=\s*(?:$|[,.;!)\n]|please|pls|thanks|ones?\b))/gi, "$1$3$4 $5 $2").replace(
+    /\b(no|not|except(?: for)?|excluding|minus|without|skip|instead of|rather than|other than|(?:don['’]?t|do not) (?:send|want|need|include)|leave out)( the| any)? (\d+(?:\.\d+)?[ -]?(?:gal(?:lon)?s?|lbs?|pounds?|oz|ounces?|ct|count|inch)\.?)(?: (?:bags?|cans?|jugs?|box(?:es)?|packs?|packages?|sizes?|containers?|buckets?))?(?=\s*(?:$|[,.;!)\n]|please|pls|thanks))/gi,
+    "$1$2 $3 ones",
+  );
+
+const WHAT = "((?:(?:the |any |our )?pork (?:and|&|n) beans?|(?:(?!(?:but|and|or|so|just|only|yes)\\b)[\\p{L}-]{1,24}(?![\\p{L}-]) ?){1,4}?))";
+/** Other ways to turn a food down, each said the plain way. They only count beside a food. */
+const TURNED_DOWN: RegExp[] = [
+  new RegExp(`\\b(?:nix(?:ing)?|forget(?: about)?|scrap|ditch|axe) ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|and|please|pls|this|til+|until)\\b)`, "giu"),
+  new RegExp(`(?<=^|[\\n.;,!?] ?|\\bso )(?:the )?${WHAT} (?:is|are) off (?:the |my |our |this )?(?:menu|list|order)\\b`, "giu"),
+  new RegExp(`(?<=^|[\\n.;,!?] ?|\\bso )(?:the )?${WHAT}(?:['’]s| is| are)(?: gonna be)? (?:an? )?(?:hard |big )?(?:pass|nope|no|no[ -]go|nah)\\b(?! (?:problem|longer|more|good))`, "giu"),
+  new RegExp(`\\b(?:(?:we|i) )?(?:can|could) do without ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|and|please|pls|this|til+|until)\\b)`, "giu"),
+  new RegExp(`\\b(?:hold up on|spare (?:us|me)|(?:(?:we|i)['’]?(?:re|m)? |we are |i am )?not feeling|cut(?:ting)? out|(?:we['’]?re |i['’]?m |we are |i am )?(?:all )?done with) ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|please|pls|this|til+|until)\\b)`, "giu"),
+  new RegExp(`\\bscratch(?:ing)? ${WHAT} off(?: (?:the|my|our|this) (?:list|order))?`, "giu"),
+];
+const MUST = new RegExp(`(?<=^|[\\n.;,!?] ?|\\bbut )${WHAT} (?:is|are) (?:an? )?(?:must|essential)(?:[- ]have)?\\b`, "giu");
+/** "We're done with corned beef" reads like "skip corned beef". */
+export const plainNoes = (text: string, isFood: (words: string) => boolean) =>
+  TURNED_DOWN.reduce((left, said) => left.replace(said, (all: string, what: string) => (isFood(what) ? ` skip ${what.trim()}, ` : all)), text)
+    .replace(/(\bskip [^\n.;,]{3,40}, ) *(?:til+|until) (?:next|later|further|we|i)\b[^\n.;,]*/gi, "$1")
+    .replace(/(\bskip [^\n.;,]{3,40}, ) *(?:(?:this|for this) (?:week|time|order|month|round)|for now|today|right now)\b/gi, "$1")
+    .replace(/(\bskip [^\n.;,]{3,40},)(?:\s*,)+/gi, "$1")
+    .replace(/(?<=[,;.] *)(\p{L}[\p{L} ]{2,30}?) (?:is|are)(?: back)? on(?: the (?:menu|list))?(?=\s*(?:$|[.,;!\n]))/giu, (all: string, what: string) => (isFood(what) ? `need ${what}` : all))
+    .replace(/(?<=[,;.] *)(?:switch|change|move) (?:us|me|that|it) to (?=\p{L}{3})/giu, "send ")
+    .replace(/(?<=[,;.] *)put in (?=\p{L}{3})/giu, "send ")
+    .replace(MUST, (all: string, what: string) => (isFood(what) ? `need ${what.trim()}` : all));
