@@ -131,8 +131,23 @@ export function Range() {
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    // Our letters are narrower than the ones that stand in until they load.
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    document.fonts?.addEventListener("loadingdone", later);
+    void document.fonts?.ready.then(later);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.fonts?.removeEventListener("loadingdone", later);
+    };
   }, [query, lang]);
 
   /** Enter searches, Shift and Enter starts a new line. Enter that ends a Japanese word is neither. */
