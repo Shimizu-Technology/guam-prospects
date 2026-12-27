@@ -123,7 +123,7 @@ export const range = {
   emptyTitle: p("We couldn’t match that wording.", "一致する品目が|見つかりませんでした。"),
   emptyBody: p("This page shows kinds of goods, not every product. Ask us, and your words go in the message.", "このページに|掲載しているのは、|商品の大まかな|分類のみです。|一覧にない商品も、|ご入力内容のまま|お問い合わせいただけます。"),
   /** Something they don't want, and nothing about what is in it. */
-  leftOutTitle: p("We’ll use your exact wording.", "除外のご希望を含むため、|品目は|表示しておりません。"),
+  leftOutTitle: p("We’ll use your exact wording.", "除外のご希望を|含むため、品目は|表示しておりません。"),
   leftOutBody: p("Ask about availability.", "ご入力内容のまま、|お問い合わせください。"),
   /** An allergy, a diet, or what is in it. */
   dietBody: p("Ingredients, allergens and other product details aren’t listed here. Ask us, and your words go in the message.", "原材料や|アレルギー対応などの|詳細は|掲載しておりませんので、|ご入力内容のまま|お問い合わせください。"),
