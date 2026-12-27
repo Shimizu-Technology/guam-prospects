@@ -130,6 +130,10 @@ if (splitOrder("2 cs Half & Half, AT&T", { names: ["AT&T", "Half & Half"] }).len
 if (splitOrder("Arm & Hammer (2 lb) and rice", { names: ["Arm & Hammer (2 lb)"] })[0] !== "Arm & Hammer (2 lb)") say("a name with brackets was cut");
 // Every word typed is in a part, whatever the order.
 const HEADED = {
+  "Hi this is Maria from Hyatt, 3 taro and 2 pita": "3 taro and 2 pita", "Hi, this is Maria from Hyatt. 3 taro": "3 taro", "its joe at proa, need 2 taro": "need 2 taro",
+  "this is Joe from the Rice House we need 2 cs ribs": "we need 2 cs ribs", "Maria from Hyatt here, 3 taro": "3 taro", "Hafa adai! This is Kalani from Proa: ribs": "ribs", "hey its mike, order for Friday: spam": "spam",
+  "this is Rice from Calrose": "this is Rice from Calrose", "it's for the hotel, 3 taro": "it's for the hotel, 3 taro", "this is what I need, 3 taro": "this is what I need, 3 taro",
+  "I'm allergic to milk, 3 taro": "I'm allergic to milk, 3 taro", "im good on taro, just the pita": "im good on taro, just the pita", "this is Joe, no pork": "no pork", "this is Joe no pork, 3 taro": "this is Joe no pork, 3 taro",
   "Hi, this is for Saturday: 3 cs drumsticks": "3 cs drumsticks", "it's for the fiesta: ribs": "ribs",
   "Fruit platter: watermelon, honeydew": "watermelon, honeydew", "Looking for fruit platter items: melon": "melon", "Produce list: romaine, onions": "romaine, onions",
   "Seafood order: mahi, tilapia": "mahi, tilapia", "for chili: beans, tomato sauce": "beans, tomato sauce", "Order for Friday: 2 cs spam": "2 cs spam", "veggie tray: carrots": "carrots",
