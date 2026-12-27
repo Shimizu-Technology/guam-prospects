@@ -1210,8 +1210,9 @@ const asked = (heard: string) => {
       const a = read(correct(phrases(plain(what))));
       return a.unknown.length === 0 && a.names.length + a.cats.length > 0 ? `${before}no ${what.replace(/^\s*(?:the|any|and|some) /i, "").trim()}, ` : all;
     })
-    .replace(/(?:(?:there[’']?s |theres )?no need|(?:(?:you|u) )?(?:don[’']?t|do not) (?:have|need)) to (?:call|rush|hurry|reply|respond|text|email|deliver|come|explain|wait)(?: (?:back|us|me|it|them|today|here|over|in))*(?=\s*(?:[,.;:!?\n]|$))/gi, " ")
+    .replace(/(?:(?:there[’']?s |theres )?no need|(?:(?:you|u) )?(?:don[’']?t|do not) (?:have|need)) to (?:call|rush|hurry|reply|respond|text|email|deliver|come|explain|wait|(?:individually )?(?:wrap|label|repack|price|stack|unload|invoice))(?: (?:back|us|me|it|them|today|here|over|in))*(?=\s*(?:[,.;:!?\n]|$))/gi, " ")
     .replace(/\bexcluding\b/gi, "except")
+    .replace(/\b((?:(?:don[’']?t|do not) )?(?:need|want)) *: */gi, "$1 ")
     // "No need to send Dasani" is "no Dasani". "No need to call" isn't about an item.
     .replace(/\b(?:(?:there[’']?s |theres )?no need|(?:(?:you|u) )?(?:don[’']?t|do not) (?:have|need)) (?:to (?:send|bring|add|include|deliver|order|ship|pack|supply|put)|for)(?: us| me)?(?: (?:in|any|the|more|some))* (?=(?!to\b|it\b|them\b|a\b|an\b|by\b|until\b|before\b|on\b|at\b)[a-z0-9][^\n]*(?:[,.;!] *[a-z0-9]|\b(?:just|only|but|instead)\b))/gi, "no ")
     // "No cans, Coke and Sprite" wants both, in something else. A container is no brand, so the no ends at the comma.
