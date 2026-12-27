@@ -59,6 +59,10 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "our regular guy is off island, can you cover 5 cs", "we go thru a ton of rice"
+  /\boff[- ]island\b|\bcan (?:you|u|yall) (?:guys )?(?:please )?(?:cover|fill in)\b(?! (?:up|for|with)\b)|\b(?:go|going|went|run|running) (?:through|thru) (?=(?:about |around )?(?:a (?:ton|lot|bunch|case|bag|box)|tons|lots|\d))/g,
+  // "still water", "still and sparkling"
+  /\bstill (?=(?:and|or|n|&|\/)? ?(?:sparkling|water|waters|mineral|spring|bottled water|bottled still)\b)|(?<=(?:^|[,.;\n]|\b(?:need|want|cs|cases?|of|some|have|got)) *)still (?=item\b)/g,
   // "abt 5 lb", "3 different kinds of mushrooms", "tilapia already cleaned", "whatever cheese melts best"
   /\babt(?= ?\d)|\b(?:\d+|two|three|four|five|six|few|couple|some|any|of) different (?=(?:kinds?|types?|sizes?|flavou?rs?|colou?rs?|brands?|varieties|styles?|cuts?|items?|ones)\b)|\balready (?=(?:cleaned|cut|sliced|peeled|cooked|chopped|diced|shredded|frozen|thawed|packed|portioned|marinated|deveined|seasoned|washed|deboned|filleted|ground|mixed|made|baked|boxed|wrapped|bagged)\b)|\bmelts? (?=(?:best|well|good|nice|nicely|easy|easily)\b)/g,
   // "Andersen Air Force Base needs X", "ran short on X", "Dr. Santos clinic needs X", "I'd like X, but if you're out, Y works"
@@ -272,7 +276,7 @@ const LONG_WORD = /([a-z]{40})[a-z]+/g;
 function wordsOf(part: string, ranOut = false): string[] {
   // "Hi, this is Ana. Is shrimp in?": a name, by its capital.
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
-  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
+  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d)s\b/g, "").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
   const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?(?:(?:hi|hey|hello|we have|we got|weve got|theres|there is|we|have|got|so|ok)[ ,.!]*)*no more (?=.* (?:on|at|in|behind) |(?:[\w&]+ ?){1,3}$)|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
@@ -337,11 +341,15 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     end = start + part.length;
     if (end <= over) return [];
     // "Tyson? Pass." comes as one piece.
-    return (start < over ? part.slice(over - start) : part).split(/(?<=\?)\s+(?=\S)/);
+    return (start < over ? part.slice(over - start) : part).split(/(?<=\?)\s+(?=\S)/)
+      // "no milk just ice cream"
+      .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
   });
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
     if (have && part.includes(have.trim())) return false;
+    // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
+    if (parts.length > 1 && (/\bhold (?!(?:my|our|the) (?:order|delivery)\b)(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b/i.test(part) || (/[a-z)] ?x?0\W*$/i.test(part) && parts.some((other) => other !== part && /(?<![\d.])[1-9]/.test(other))))) return false;
     // "milk is all good, just need rice", "milk again? really?", "milk? in this economy?"
     if (/\b(?:is|are) (?:all |still )?(?:good|fine|okay|ok|set) ?$|\beconomy\b/.test(typed) || /\bagain ?\?/i.test(part)) return false;
     return !saysNo(part) && !SPOILS.test(typed) && !sentences(part).some((said) => TOGETHER.test(wordsOf(said).join(" "))) && !TOGETHER.test(typed) && !DOUBT.test(typed);
