@@ -1681,5 +1681,14 @@
     ["watermelon x4 - forget about the fruit punch", "closest", "watermelon", "We left out Fruit Punch."],
     ["we return the potted meat last time, send treet", "question", "", "We may have read that wrong, so we haven’t guessed."],
     ["beef stew not needed, clorox needed", "closest", "clorox", "We left out Beef Stew."]
+  ],
+  "Round 14: who signed it": [
+    ["2 cs stew -Joe", "found", "stew"],
+    ["4 cs treet, 2 cs stew -Joe", "many", "treet stew"],
+    ["4 cs treet, 2 cs stew - Joe", "many", "treet stew"],
+    ["3 cs mango --Maria", "found", "mango"],
+    ["2 cs stew (Joe @ Proa)", "found", "stew"],
+    ["treet x5 -Rice", "question", "", "We’ll check that for you."],
+    ["treet, potted meat -Mango", "question", "", "We’ll check that for you."]
   ]
 }

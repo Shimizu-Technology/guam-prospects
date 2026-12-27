@@ -1,4 +1,4 @@
-import { dietRequest, saysNo, withoutHarmless } from "../../kit/diet.ts";
+import { dietRequest, saysNo, signature, withoutHarmless } from "../../kit/diet.ts";
 import { splitOrder } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { fold } from "../../kit/search.ts";
@@ -144,6 +144,9 @@ const EMPTY_SHELF = [
  */
 function heardAs(typed: string): string {
   let line = plainly(typed);
+  // "2 cs stew -Joe": who's writing.
+  const signed = signature(line);
+  if (signed && signed.length < line.trim().length && !tokensOf(signed).some((t) => t.role === "known" || isGoods(t.words[0] ?? ""))) line = line.slice(0, line.length - signed.length) + " ".repeat(signed.length);
   for (const [i, way] of EMPTY_SHELF.entries())
     for (const found of typed.matchAll(way)) {
       const end = found.index + found[0].length;
