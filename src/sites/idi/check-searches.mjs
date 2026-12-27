@@ -699,6 +699,10 @@ let precheck = 0;
     ["A or B but no B", "A", "B"], ["A and B, scratch B", "A", "B"], ["A and B, drop the B", "A", "B"], ["no thanks on A, B please", "B", "A"], ["not a fan of A. B 5 cases", "B", "A"],
     ["we're loaded with A so just the B", "", "A"], ["A and B, just the second one", "", "A"], ["got burned on A last time. 2 cs B", "B", "A"], ["drowning in A here. 3 cs B", "B", "A"], ["hold back on the A, B please", "B", "A"], ["B 2 cs, A 1 cs, cancel A", "B", "A"],
     ["Mosa's - 4 cs A, 2 cs B", "AB*", ""], ["P.O. 4471 - 12 bx A, 6 bx B", "AB*", ""], ["Tumon Bay Mall - 12 A, 6 B", "AB*", ""], ["can you drop 5 cases A tomorrow", "A", ""], ["no A left, send 4", "A", ""], ["no A on the shelf, need 3 cases", "A", ""], ["no A left, send 4 cs B", "B", ""],
+    // The amount on either side, the "no" however it's typed, and something else beside it.
+    ["A qty 12", "A", ""], ["A qty: 12", "A", ""], ["A quantity 4", "A", ""], ["A ea 5", "A", ""], ["A x5", "A", ""], ["A 10 B 6", "AB", ""], ["PO#4471 A 10", "A", ""], ["A qty 5, B qty 6", "AB*", ""],
+    ["A w/o B", "", "B"], ["5 cs A (NOT B)", "A", "B"], ["2 cs A, no B, and 2 cs C", "AC", "B"], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A*", ""],
+    ["A or mangoes", "A?", ""], ["A or toilet paper", "A?", ""],
   ];
   for (let round = 0; round < 200; round += 1) {
     const t = trio();
@@ -713,7 +717,8 @@ let precheck = 0;
       for (const b of of_(out)) if (on.includes(b) || behind.includes(b)) failures["ruled out"].push(`“${typed}” shows ${b.name}`);
       for (const b of of_(want.replace(/\W/g, ""))) if (!on.includes(b)) failures["expected results"].push(`“${typed}” doesn’t show ${b.name} (${headline(f)})`);
       if (want.includes("*") && f.missed.length > 0) failures["expected results"].push(`“${typed}” also names ${f.missed.join(", ")}`);
-      if (want.includes("!") && !f.matches.includes(of_("A")[0])) failures["expected results"].push(`“${typed}” is only close (${headline(f)})`);
+      if (want.includes("?") && !f.missed.some((m) => /mango|toilet paper/i.test(m))) failures["expected results"].push(`“${typed}” drops the other thing (${headline(f)})`);
+    if (want.includes("!") && !f.matches.includes(of_("A")[0])) failures["expected results"].push(`“${typed}” is only close (${headline(f)})`);
       if (/leaving out/.test(headline(f)) && of_(want.replace(/\W/g, "")).some((b) => headline(f).toLowerCase().split("leaving out")[1].includes(b.name.toLowerCase()))) failures["ruled out"].push(`“${typed}” is headed “${headline(f)}”`);
     }
   }
@@ -730,7 +735,7 @@ let precheck = 0;
   const FAMILY = { bagels: /bagel$/, muffins: /muffin$/, croissants: /croissant$/, donuts: /donuts$/, scones: /scone$/, cookies: /cookie$/ };
   for (const [kind, re] of Object.entries(FAMILY)) for (const b of BREADS.filter((x) => re.test(x.name) && !/cheesecake/.test(x.name))) {
     const flavor = b.name.toLowerCase().replace(re, "").trim();
-    for (const shape of ["K other than F", "K besides F", "any K but F", "K, any but F", "K, any but the F ones", "K (no F)", "K apart from the F"]) {
+    for (const shape of ["K other than F", "K besides F", "any K but F", "K, any but F", "K, any but the F ones", "all K cept F", "K (no F)", "K apart from the F"]) {
       if (!mine()) continue;
       precheck += 1;
       const typed = shape.replace("K", kind).replace("F", flavor);

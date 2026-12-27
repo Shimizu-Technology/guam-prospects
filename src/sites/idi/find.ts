@@ -70,7 +70,7 @@ export function single(w: string): string {
   if (/(?:cook|brown|smooth)ies$/.test(w)) return w.slice(0, -1);
   if (w.endsWith("ies")) return `${w.slice(0, -3)}y`;
   if (w === "loaves") return "loaf";
-  if (/(?:tomato|potato|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
+  if (/(?:tomato|potato|mango|x|z|ch|sh)es$/.test(w)) return w.slice(0, -2);
   return w.endsWith("s") && !w.endsWith("us") ? w.slice(0, -1) : w;
 }
 
@@ -509,6 +509,12 @@ function kindFirst(text: string): string {
   return first && (seen > 1 || pieces.length === 1) ? out.join("") : text;
 }
 
+/** "Cinnamon rolls 10 butterbread 6": the number after each name is its amount, and ends it. */
+const NAME_NUMBER = /^\s*(?:[a-z][a-z'’& -]*?\s+\d+\s+){1,20}[a-z][a-z'’& -]*?\s+\d+\s*$/i;
+const nameNumber = (text: string) =>
+  text.length < 400 && NAME_NUMBER.test(text) && !NO_WORD.test(text) && text.split(/\s+\d+\s*/).filter(Boolean).every((name) => names_(name).some((t) => t.means.some(food)))
+    ? text.replace(/(\s\d+)\s+(?=[a-z])/gi, "$1, ")
+    : text;
 const skipped = (all: string, before: string, said: string, after?: string) => {
   const names = wordsOf(said).map(token).some((t) => t.means.length > 0);
   // "Muffins (no)" says it of the muffins; "bagels, blueberry (skip)" says it of the blueberry.
@@ -519,7 +525,7 @@ const minus = (text: string) => (/\S\s*\+\s*\S/.test(text) ? text.replace(/\s+[-
 
 /** Signs and short forms of "no" that the word reader would drop, put into words first. */
 export const clarify = (text: string) =>
-  counts(shapes(kindFirst(noneOrdered(yesAndNo(refusedCounts(noAfter(minus(roundabout(text).replace(SKIPPED, skipped).replace(NON, nonFlavor)))))))))
+  counts(shapes(kindFirst(noneOrdered(yesAndNo(refusedCounts(noAfter(minus(nameNumber(roundabout(text)).replace(SKIPPED, skipped).replace(NON, nonFlavor)))))))))
     // "No. 9 croissants" is a number too, and not "no 9 oz".
     .replace(/\bno\. ?\d+ (?=[a-z]{3})(?!(?:oz|ounces?|lbs?|pounds?|inch(?:es)?|ct|count|cs|cases?|box(?:es)?|bags?|packs?|pkgs?|trays?|cans?|tins?|pcs?|pieces?|slices?|dozen|grain)\b)/gi, "")
     // "PO no 4512" is a number.
@@ -1417,7 +1423,7 @@ function missed(typed: string, shown: Bread[], sheets: SheetId[]): string[] {
   };
   // "Cookies and white rice" comes as one piece, and the rice is still an item.
   const pieces = splitOrder(typed, { names: NAMES }).flatMap((piece) => {
-    const halves = piece.split(/\s+and\s+/i);
+    const halves = piece.split(/\s+(?:and|or)\s+/i);
     return halves.some(goods) && halves.some((h) => names_(h).length > 0) ? halves : [piece];
   });
   if (pieces.length < 2) return [];

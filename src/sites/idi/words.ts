@@ -203,7 +203,7 @@ export const REAL = list(
 
 /** Things people order beside food. With the foods, they're what an unanswered part of an order is worth naming for. */
 export const GOODS = list(
-  "napkin towel tissue cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray candle tablecloth soap bleach detergent " +
+  "napkin towel tissue paper cup plate bowl lid straw fork spoon knife utensil glove foil wrap container bag box tray candle tablecloth soap bleach detergent " +
     "rice noodle ramen pasta spaghetti macaroni flour sugar salt pepper oil vinegar sauce ketchup relish mustard mayo mayonnaise dressing syrup jam jelly honey spice soup broth cereal oatmeal bean lentil spam corned jerky " +
     "milk cream yogurt juice soda coke pepsi sprite water tea coffee beer wine drink ice creamer popsicle gelato ube kimchi tofu lumpia dumpling pizza taco burrito nacho fry fries nugget patty burger salad snack chip cracker popcorn candy gum",
 );
