@@ -1665,7 +1665,7 @@ function notSeen(words: string[], core: string, pages: Book): string[] | undefin
   if (real.length === 0) return undefined;
   const brand = real.filter((w) => UNLISTED.has(w));
   if (brand.length > 0) return brand.map(typedBrand);
-  return real.every((w) => !pages.words.has(single(w)) && !pages.words.has(w)) ? real : [core.length < 41 ? core : real.join(" ")];
+  return real.every((w) => !pages.words.has(single(w)) && !pages.words.has(w)) ? real : [core.length < 41 ? core.replace(/^(?:(?:that|those|this|these|some|any|the|your|an?|good|nice) )+/, "") : real.join(" ")];
 }
 const NOT_LISTED_FOOD = /^(?:goat|almond|apple|coffee|cookie|oat|rice|soy|cashew|turkey|carrot|pumpkin|cranberry|snow|icecream|rose|birthday|wedding|pound|sponge|crab)$/;
 
@@ -2015,7 +2015,7 @@ function noneLeft(found: Found, typed: string, rest: string[], noes: No[], pages
 export function unpleased(typed: string): string {
   const less = typed
     .replace(/(^|[\s,.;:!?(])(?:please|pls|plz)(?=$|[\s,.;:!?)])/gi, "$1")
-    .replace(/([\s,.;!?]+)(?:(?:many |ok |okay )?(?:thanks|thank (?:you|u)|thx|ty|salamat)(?: (?:so much|very much|a lot|in advance|again|po|guys|all))?|(?<=[,.;!?\n]\s*)(?:ok|okay)|po)(?=[\s.!]*$)/gi, "")
+    .replace(/([\s,.;!?]+)(?:(?:many |ok |okay )?(?:thanks|thank (?:you|u)|thx|ty|salamat)(?: (?:so much|very much|a lot|in advance|again|po|guys|all))?|(?<=[,.;!?\n]\s*)(?:ok|okay)|po(?: salamat)?)(?=[\s.!]*$)/gi, "")
     .replace(/^(?:ok|okay|thanks|thank you)[\s,.!]+(?=\S)/i, "")
     .replace(/^(?:hi|hello|hey|hafa adai)[\s,.!]+(?=\S)(?!(?:its|it['’]?s|this|i['’]?m|my name|there|how|guys|team|boss|sir|maam|everyone|all|c|chew)\b)/i, "");
   if (less === typed || !/[a-z0-9]/i.test(less)) return typed;
@@ -2096,7 +2096,7 @@ function cantTell(found: Found, typed: string): Found {
     const cant = found.lines.length > 0 && !/\d{4}/.test(typed) ? without(typed) : undefined;
     return cant && !found.lines.some((l) => says(l, cant)) ? { ...found, kind: "unsure", lines: [], close: [], missed: undefined, leftOut: [], cant } : found;
   }
-  return { ...found, parts: parts.map((p) => { const cant = p.lines.length > 0 && !/\d{4}/.test(p.typed) ? without(p.typed) : undefined; return cant && !p.lines.some((l) => says(l, cant)) ? { ...p, kind: "unsure" as const, lines: [], missed: undefined, cant } : p; }) };
+  return { ...found, parts: parts.map((p) => { const cant = p.lines.length > 0 && !/\d{4}/.test(p.typed) ? without(p.typed) : undefined; return cant && !p.lines.some((l) => says(l, cant)) ? { ...p, name: withoutMany(p.typed.replace(HOW_MANY, " ")).trim() || p.name, kind: "unsure" as const, lines: [], missed: undefined, cant } : p; }) };
 }
 /** Holds back what might mean something else, and anything a no wasn't read in. */
 function settle(all: Line[], typed: string, found: Found, rest: string[] | undefined): Found {
@@ -2181,7 +2181,7 @@ function search(all: Line[], typed: string): Searched {
   return { ...found, noes: reading.noes, ...(unlisted.length > 0 ? { unlisted } : {}), no: found.no || reading.noes.length > 0, parts, leftOut: [...found.leftOut.map((said) => (typed.includes(said) ? said : reading.typedFor(text.indexOf(said), text.indexOf(said) + said.length) || said)), ...(found.kind === "unsure" ? [] : reading.noes.map((n) => n.said).filter(Boolean))] };
 }
 /** What a refused phrase is, where that's sure: a brand, on the list or not, or some of the lines of a thing asked for beside it. */
-function meansNo(typed: string, around: string[], also: boolean, pages: Book): { is: Is; unlisted?: string } | null {
+function meansNo(typed: string, around: string[], also: boolean | "or", pages: Book): { is: Is; unlisted?: string } | null {
   // A count that's printed: "16/20".
   if (/^\d+\/\d+$/.test(typed)) return pages.every.some((l) => new RegExp(`(?<![\\d/])${typed}(?![\\d/])`).test(l.description)) ? { is: NOT_LISTED } : null;
   const phrase = typed.trim().replace(/^(?:(?:the|any|a|an|by|from|made by|made with|brand|include|have|stuff from) )+/, "").replace(/(?: (?:brands?|kinds?|types?|ones?|stuff|variety|varieties|products?|at all|either|this time|please|pls))+$/, "");
@@ -2225,7 +2225,7 @@ function meansNo(typed: string, around: string[], also: boolean, pages: Book): {
   }
   if (!rows.some((lines) => lines.some(is))) return !also && rows.length > 0 && ONE_KIND.test(single(phrase)) ? { is } : null;
   // "Soy sauce, no Kikkoman, and rice": rice isn't some of the soy sauce, so it's something they want.
-  if (also) {
+  if (also === true) {
     const its = lookUp(pages.every, pages, hear(phrase).core, false)?.found ?? [];
     if (its.length > 0 && !synonym && !rows.some((lines) => its.filter((l) => lines.includes(l)).length * 2 > its.length)) return null;
   }

@@ -19,7 +19,7 @@ const WHEN = /\b(?:(?:what|which) (?:times?|days?)|times?|days?|when|how late|ho
 const CONTACT = /\b(?:e-?mails?(?: address(?:es)?)?|phone(?: numbers?)?|telephone|contact|call you|reach you|whatsapp)\b/;
 /** Questions they publish nothing about. */
 const UNPUBLISHED =
-  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|(?:take|accept)(?:ing)? (?:cash|checks?|cheques?|cards?|visa|mastercard|amex|venmo|paypal|zelle|apple pay|debit)|(?:by|with|in) (?:(?:a|my|our) )?(?:cards?|checks?|cash)|net (?:\d{2}|terms|days)|payment terms|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|(?<!\b(?:no|not|without|non|except|but) )retail(?! (?:pack|size|box|bag)\w*)|cater(?:ing)?|repairs?)\b/;
+  /\b(?:on sale|sales?(?! rep)|specials?|discounts?|deals?|promos?|promotions?|hiring|hire|jobs?|careers?|apply|application|accounts?|credit|(?:take|accept)(?:ing)? (?:cash|checks?|cheques?|cards?|visa|mastercard|amex|venmo|paypal|zelle|apple pay|debit)|(?:by|with|in) (?:(?:a|my|our) )?(?:cards?|checks?|cash)|net (?:\d{2}|terms|days)|payment terms|minimums?|cut[- ]?offs?|payments?|pay|paying|invoices?|refunds?|returns?|exchange|samples?|catalog(?:ue)?s?|managers?|wholesale (?:price|account)s?|membership|(?:single|individual) (?:cans?|pieces?|items?|units?|packs?|bottles?)(?= or\b)|(?:only |just )?by the case$|(?:split|break(?: open)?) (?:a |the )?cases?(?! of\b)|(?<!\b(?:no|not|without|non|except|but) )retail(?! (?:pack|size|box|bag)\w*)|cater(?:ing)?|repairs?)\b/;
 const ASKED = [DELIVERY, HOURS_ASKED, WHERE, CONTACT, UNPUBLISHED];
 
 /** The desks with an address of their own, by the words a buyer has for them. */
@@ -77,7 +77,7 @@ export function serviceIn(typed: string): Service | null {
   if (asked.includes(DELIVERY)) rest = rest.replace(new RegExp(TO_WHERE.source, "g"), " ").replace(new RegExp(TERMS.source, "g"), " ");
   // "Deliver to Dededo restaurant", "for our hotel in Tumon".
   if (asked.includes(DELIVERY) || here) rest = rest.replace(PLACED_IN, " ").replace(/\b(?:(?:to|at|for) )?(?:(?:my|our|the|a) )?(?:restaurants?|hotels?|cafes?)\b/g, " ");
-  rest = rest.replace(PLACED_IN, " ").replace(/\s+/g, " ").trim();
+  rest = rest.replace(PLACED_IN, " ").replace(asked.length + (here ? 1 : 0) > 0 ? /\b(?:on |by |for )?(?:mon|tues?|wed|thurs?|fri|sat|sun)\b(?=[\s.!?]*$)/ : /$^/, " ").replace(/\s+/g, " ").trim();
 
   const toDesk = EMAILS.find((e) => e.label === desk);
   if (toDesk) return { facts: [`${toDesk.label}: ${toDesk.address}`], to: toDesk.address, rest };

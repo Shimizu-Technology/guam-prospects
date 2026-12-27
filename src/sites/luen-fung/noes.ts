@@ -81,7 +81,7 @@ function named(text: string, free: (from: number, to: number) => boolean, means:
     for (let next = text.slice(end).match(NEXT); next; next = text.slice(end).match(NEXT)) {
       at = end + next[0].length;
       if (/^\d/.test(text.slice(at)) && !brandTo(text.slice(at))) break;
-      const also = means(phrase(at), before.length > 0 ? before : after, true);
+      const also = means(phrase(at), before.length > 0 ? before : after, /\b(?:or|nor)\b/.test(next[0]) ? "or" : true);
       // "No aro or squid": both are out, and what the second is can't be told, so neither is read here.
       if (!also && /[a-z]{3}/.test(phrase(at)) && /\b(?:or|nor)\b/.test(next[0])) all.length = 0;
       if (!also) break;
@@ -116,7 +116,7 @@ export interface No {
   unlisted: string[];
 }
 /** What a no is about, where that's sure: a brand, or some of the lines of what's asked for beside it. `also` is for the next one in a list of them. */
-export type Means = (phrase: string, around: string[], also: boolean) => { is: Is; unlisted?: string } | null;
+export type Means = (phrase: string, around: string[], also: boolean | "or") => { is: Is; unlisted?: string } | null;
 export interface Reading {
   /** What was typed, with each of these put beside its item or taken out. */
   text: string;
@@ -168,6 +168,8 @@ export function readNoes(typed: string, regular: (before: string) => boolean, to
     const each = sizes.map(([, many, size, unit = ""]) =>
       /^p(?:ac)?ks?$/.test(unit) ? new RegExp(`(?<![\\d./])${size}(?: ?(?:PK|PACK)|/)`) : new RegExp(`${many ? `(?<!\\d)${many}/` : "(?<![\\d.])"}${size?.replace(".", "\\.")} ?${UNITS[unit]}`));
     // "4/1 gal" is printed as 4/128 OZ too.
+    // "55 gallon" is printed as 55-60 GAL.
+    for (const [, many, size, unit = ""] of sizes) if (!many && size && UNITS[unit]) each.push(new RegExp(`(?<![\\d./])${size.replace(".", "\\.")}-\\d+ ?${UNITS[unit]}`));
     for (const [, many, size, unit = ""] of sizes) if (/^gal/.test(unit)) each.push(new RegExp(`${many ? `(?<!\\d)${many}/` : "(?<![\\d.])"}${Number(size) * 128} ?OZ`));
     return { read: "", is: (l) => each.some((one) => one.test(printed(l))) };
   });

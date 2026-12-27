@@ -1115,6 +1115,13 @@ const UNSEEN_9: Search[] = [
 ];
 
 export const SEARCHES: Search[] = [
+  ["trash bags not the 55 gallon", /TRASH BAG/, { near: true, count: 8 }],
+  ["noodles, no soba or udon thanks", /NOODLE/, { near: true }],
+  ["5 cs wings 3 cs pork belly no skin 2 cs rice", /WING/, { parts: [/WING/, null, /^RICE/], says: /can’t tell from here about pork belly no skin/ }],
+  ["good afternoon! can we get 3 cs chicken drumsticks, 1 cs panko, and 2 cs cooking oil? delivery to mangilao wed", /DRUMSTICK/, { says: /Lines for all three/ }],
+  ["got any of that green tea ice cream", /VANILLA|ICE BAR/, { near: true, says: /We don’t see green tea ice cream on our list/ }],
+  ["do you sell single cans or only by the case", null, { facts: /can’t tell/ }],
+  ["hi, 2 cs ox tail 1 cs ox tongue po salamat", /TAILS/, { parts: [/TAILS/, /TONGUE/], says: /both/ }],
   ["Hi, I need 10 cs chicken leg quarters, 2 cs cooking oil and shrimp 21/25 peeled. Can you bring Saturday morning?", /LEG QUARTERS/, { says: /Lines for all three/, asks: /Saturday morning/ }],
   ["We're out of chicken leg quarters, need 10 cs asap", /LEG QUARTERS/, { near: true, count: 1 }],
   ["chicken leg quarters, need 5 cases by friday", /LEG QUARTERS/, { near: true, count: 1 }],
