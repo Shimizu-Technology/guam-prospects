@@ -440,7 +440,7 @@ const HARMLESS = [
   // "dont care which size". Not "dont care for taro" or "dont care about taro".
   /\b(?:dont|do not|doesnt) (?:really )?(?:care|mind) (?:about )?(?:which|what|whether|how|the|if its)(?: (?:size|brand|kind|type|color|colour|flavor|pack|one|big|small|much|shape|frozen|fresh))+\b/g,
   // "we have no bread at home, need sliced white", "without a deposit"
-  /\b(?:we|i|u|you)(?:ve)? (?:have|got) no (?:[\w&]+ ){1,3}(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b|\b(?:no|without) (?:a |an |any |the )?(?:deposit|down payment|minimum|account|appointment|reservation|contract|membership)\b/g,
+  /\b(?:we|i|u|you)(?:ve)? (?:have|got) no (?:[\w&]+ ){1,3}(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b|\b(?:no|without) (?:a |an |any |the )?(?:(?:wholesale|business|credit|customer|company|store|restaurant|trade|online|vendor|resale) )?(?:deposit|down payment|minimum|accounts?|appointment|reservation|contract|membership)\b/g,
   // "the grocery store was out, need brisket"
   /\b(?:store|stores|shop|market|supplier|costco|costless|cost u less|payless|pay less|kmart|donki|vendor|distributor|warehouse|everybody|everyone) (?:is|are|was|were|ran|got) (?:all |sold |completely )?out\b(?= ?(?:$|[,.;!]|of|so|and|again|today))/g,
   // "nothing fancy, just need regular M&Ms"
@@ -502,7 +502,7 @@ const HARMLESS = [
   // "see you next time", "last time and next time"
   /\b(?:see (?:you|u)|for|and) next time\b/g,
   // "no pallet", "no delivery on Sunday", "no straws needed", "we don't have an account yet"
-  /\b(?:no|without) (?:pallets?|deliver(?:y|ies) (?:on|before|after|during|this|next|today|tomorrow|until|till|please)|(?:straws?|utensils|bags?|receipts?|signatures?|delivery|help|reply) (?:needed|necessary)|po box|answer)\b|\b(?:dont|do not) have (?:an? |any |our |the )?(?:account|login|invoice|po|purchase order|forklift|loading dock|dock)\b/g,
+  /\b(?:no|without) (?:pallets?|deliver(?:y|ies) (?:on|before|after|during|this|next|today|tomorrow|until|till|please)|(?:straws?|utensils|bags?|receipts?|signatures?|delivery|help|reply) (?:needed|necessary)|po box|answer)\b|\b(?:dont|do not|didnt|never) (?:have|set up|open|opened|get|got) (?:an? |any |our |the |my )?(?:(?:wholesale|business|credit|customer|company|store|restaurant|trade|online|vendor|resale) )?(?:accounts?|login|invoice|po|purchase order|forklift|loading dock|dock|license|permit)\b/g,
   // "nobody answered the phone", "is there one without too much sugar", "drop by with a quote", "pricing out a proposal"
   /\b(?:nobody|no one) (?:answers|answered|picked up|picks up|called|replied)\b|\bwithout (?:too much|a lot of|so much) (?:sugar|fat|salt|sodium|caffeine)\b|\b(?:drop|dropping|swing) by\b|\bpricing out\b|\b(?:find|finding|found|figure|figuring) out\b|\bswitch(?:ing)? (?:our|my|the|up our|up the) menu(?: up)?\b|\b(?:prices?|costs?) (?=(?:\w+ ){1,4}drop\b)|\b(?:sizes?|colou?rs?|flavou?rs?|kinds?|types?|brands?|options?) (?=(?:\w+ ){1,8}besides\b)|\bbesides (?:the )?(?:large|medium|small|plain|regular|that size|these)$|\bdrop if (?:i|we) (?:get|buy|order|take)\b|\bcost u less\b|\bhelp(?:ing)? (?:me|us) out\b/g,
   // "no swaps", "no invoice yet", "or salmon if you're out", "sorry, can't make it Friday", "don't drop them at the gate"
@@ -552,6 +552,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   }
   // "rice + tofu - fish", "米＋豆腐－魚": beside a plus, a dash takes away. Not "rice + tofu - deliver Friday".
   typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)\w*)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
+  // "fresh out of love for toffee", "we need a break from earl grey", "giving the mocha a rest". Not "we need a break room snack".
+  if (/\bout of love (?:for|with)\b|\b(?:need|needs|want|take|taking|having) (?:a |some )?(?:little |long |short )?break from (?=[a-z])|\bgiv(?:e|ing) (?:the |our |my )?(?:\w+ ){1,3}a (?:rest|break)\b(?! room)(?<!\b(?:me|us|him|her|them|yourself|yourselves|staff|crew|team|guys?|kids?) a \w+)/.test(typed)) return true;
   // "mentos out of the question, trident ok". Not "out of the question marks".
   if (/\bout of the question\b(?! marks?)/.test(typed)) return true;
   // "no substitutions such as persil", "no alternatives like dentyne". "No substitutions" alone is only a wish.
