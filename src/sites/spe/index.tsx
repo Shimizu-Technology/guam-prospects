@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from "react-router";
 import "@fontsource-variable/jost/wght.css";
 import "./theme.css";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { COMPANY, CONTACT, contact, home, missing, opening, range, store, ui, type Pair } from "./copy";
 import { SiteContext, useLanguage, useSite, type Subject } from "./lang";
 import { SiteLink } from "./SiteLink";
@@ -29,8 +30,13 @@ const TITLES: Record<string, Pair> = {
   contact: contact.title,
 };
 
+// The horizon from the first screen: a plane above it, a ship below.
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#8fb3d3"/><path d="M0 17h32v10a5 5 0 0 1-5 5H5a5 5 0 0 1-5-5z" fill="#1f4a78"/><path d="M4 12.5 7 4h4l4 5h11a3.5 3.5 0 0 1 0 5H8z" fill="#ffffff"/><path d="M4 20h24l-5 8H8z" fill="#f7db2e"/></svg>';
+
 export default function SpeSite() {
   const { lang, setLang } = useLanguage();
+  useSiteIcon(ICON);
   const [subject, setSubject] = useState<Subject | null>(null);
   return (
     <SiteContext.Provider value={{ lang, setLang, ask: setSubject }}>
