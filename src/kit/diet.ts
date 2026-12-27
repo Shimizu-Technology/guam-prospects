@@ -85,6 +85,10 @@ function fold(text: string): string[] {
     .replace(/(?<=[,.;]\s*)(?!(?:no|walang?|hindi|ayaw|huwag|wag|and|or)\b)((?:[a-z]+ ){0,3}?[a-z]+) (?:na ?lang|lang|lamang)\b/g, "just $1")
     // "No beef or pork. Chicken please": a new sentence that asks is what they want.
     .replace(/(?<=[a-z][.!?]\s+)(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes)\b)(?=(?:[a-z]+ ){1,3}(?:please|pls|plz)\b)(?!(?:[a-z]+ ){0,3}(?:too|either|also|free|out|off|no|not)\b)/g, "need ")
+    // "86 the shrimp, tuna 2 cs": an amount makes it an order.
+    .replace(/(?<=[a-z],\s*)(?!(?:no|not|nor|or|and|also|without|any|skip|hold|leave|avoid|keep|remove|than|need)\b)(?=(?:[a-z]+ ){1,3}\d+ ?(?:cs|c\/s|cases?|bags?|box(?:es)?|ctns?|dz|dozens?)\b)/g, "need ")
+    // "no pork - beef and chicken only", "without shrimp. Lobster and crab only": what follows is all they want.
+    .replace(/(?<=[a-z](?:\s+[-\u2013\u2014]\s+|\s*[;.:\n]\s*))(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes|just|only|the|if)\b)((?:[a-z]+,? ){1,6}?)only\b(?=[\s.!]*(?:please|pls|thanks?|thank you|po)?[\s.!]*$)/g, "just $1")
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
     .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
@@ -368,6 +372,10 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "no invoice needed yet", "no weekend delivery", "Cost-U-Less"
+  /\bno (?:invoices?|receipts?|signatures?|po|paperwork|samples?) (?:is |are )?(?:needed|necessary|required)(?: yet| today| for now| right now)?\b|\bno (?:(?:weekend|weekday|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?s?|same[- ]day|next[- ]day|early|late|morning|afternoon|evening|night|holiday) deliver(?:y|ies)(?: (?:needed|necessary|required))?\b|\bcost[- ]?u[- ]?less\b/g,
+  // "we usually get ribeye from Costco but they're out, can we get 4 cases?"
+  /\bbut (?<=\b(?:get|buy|got|bought|order|ordered)\b.{3,80}\bfrom\b.{3,40}but )they ?(?:re|are|were|r) (?:all |sold |always |usually )?out(?= ?(?:[,.;!?|]|$)| (?:so|and|can|again|today|this week|right now|now)\b)(?: (?:again|today|this week|right now|now))?/g,
   FALLBACK,
   RAN_OUT,
   // "can u drop 6 cs", "not too fatty", "no smaller than 14 lb", "late notice", "looking to switch suppliers for beef", "send over pricing"
@@ -412,7 +420,7 @@ const HARMLESS = [
   /\bfree (?:delivery|shipping|samples?|pickup|range|refills?|trial|parking|gift)\b|\bfor free\b/g,
   /\b(?:fat|sugar|suger|sugr|shugar|salt|caffeine|duty|toll|lead|acid)[\s-]free\b|\bno (?:sugar|suger|sugr|salt|fat|sodium)\b/g,
   // "hold the chicken until Friday", "forget the last email", "we already have an account"
-  /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?:\w+ ){1,4}(?:until|till|til|for(?! now| good| the time))\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
+  /\bhold (?:the |my |our |that |this )?(?:order|line|phone|call|delivery|door)\b|\bhold (?!off\b)(?:\w+ ){1,4}(?:until|till|til|for(?! now| good| the time))\b|\bforget (?:the last|my last|what|to|how|which|the name)\b|\balready (?:have|got) (?:an? )?(?:account|order|invoice|quote|login)\b/g,
   /\b(?:sick|tired) of (?:waiting|driving|calling|looking|searching|paying)\b|\bdidnt (?:get|receive|sell out)\b/g,
   // An order's notes: "no substitutions", "don't call before 8", "is shipping free", "do you have enough bacon for 200 people"
   /\b(?:no|without) (?:substitut\w*|subs|replacements?|partials?|back ?orders?|shortages?|exceptions?|signature|deposit|minimum)\b/g,
@@ -472,7 +480,7 @@ const SAYS_NO = new RegExp(
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
-    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
+    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
     .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z]|\d+%)(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
@@ -513,6 +521,10 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\bswitch(?:ing|ed)? to (?!(?:you|yall|your)\b).{2,40}? from (?!(?:you|your|yall|us|another|a different|our)\b)/g, "no ");
   // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "strip loin 0 x 1" is a trim.
+  typed = typed.replace(/(?<![\d.])0 ?[x×] ?\d(?![\d.])/g, " | ");
+  // "Tyson? Pass. How about Hormel?", "we'll pass". Not "pass this to sales".
+  if (/(?:^ ?|[,;.!?|:] ?|\b(?:hard|ill|well|gonna|gotta|will|to|a|and|just|think) )pass ?(?:$|[,;.!?|])/.test(typed)) return true;
   // "milk 6, ice cream 0", "coke x5, sprite x0". "Coke 0" alone may be Coke Zero.
   if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
   // "ultra san x0 oasis x2"
