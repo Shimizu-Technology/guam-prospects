@@ -220,7 +220,7 @@ for (const [i, [a, b]] of groups.filter((all) => all.length === 2).entries()) {
   beats(`we're loaded with ${a} so just the ${b}`, [b], [a], true);
   beats(`don't bother with the ${a}, need ${b}`, [b], [a], true);
   for (const no of [`cancel the ${a} keep the ${b}`, `nix the ${a}, double the ${b}`, `5 cs ${b}; hold the ${a}`, `5 cs ${b}, hold the ${a}`]) beats(no, [b], [a]);
-  for (const order of [`4 cs ${a}, 2 cs ${b} -Joe`, `4 cs ${a}, 2 cs ${b} - Joe`, `4 cs ${a}, 2 cs ${b} (Joe @ Proa)`, `4 cs ${a}, 2 cs ${b}. Thanks! -Joe at Proa`, `2 cs ${a}, 1 cs ${b}, deliver to 123 Marine Corps Dr`, `${a} 3 ${b} 2`, `${a} x3 ${b} x2`]) wants(order, [a, b]);
+  for (const order of [`4 cs ${a}, 2 cs ${b} -Joe`, `4 cs ${a}, 2 cs ${b} - Joe`, `4 cs ${a}, 2 cs ${b} (Joe @ Proa)`, `4 cs ${a}, 2 cs ${b}. Thanks! -Joe at Proa`, `2 cs ${a}, 1 cs ${b}, deliver to 123 Marine Corps Dr`, `${a} 3 ${b} 2`, `${a} x3 ${b} x2`, `Hi, this is Maria from Hyatt, 4 cs ${a}, 2 cs ${b}`, `Maria from Hyatt here, need 4 cs ${a}, 2 cs ${b}`]) wants(order, [a, b]);
   count += 1;
   if (shown(search(`${a} and ${b}, just the second one`)).some(isOf(a))) fail(`${a} and ${b}, just the second one`, "shows both");
   if (i % 2) continue;

@@ -3,6 +3,7 @@
  * and a "no" that comes after several names read as a no to every one of them.
  */
 import { signature } from "../../kit/diet";
+import { withoutHeading } from "../../kit/order";
 
 /** What the list knows. */
 export interface Words {
@@ -71,6 +72,10 @@ export function heard(typed: string, words: Words): Heard {
   text = left(text.replace(WHO_ASKS, (all, name: string) => (words.names(name) ? all : "")));
   text = left(text.replace(THEIR_PO, " "));
   text = text.replace(NONE_HERE, (all, name: string) => (words.names(name) ? `need ${name}` : all)).replace(DROP_BY, "$1send");
+  // "Maria from Hyatt here, need 2 cs forks".
+  const order = withoutHeading(text);
+  const who = text.endsWith(order) ? text.slice(0, text.length - order.length) : "";
+  if (/\b(?:this is|it['’]?s|i['’]?m|i am|name is|names|here)\b/i.test(who) && !words.names(who)) text = left(order);
   // "2 cs napkins -Joe", "(Joe @ Proa)".
   const by = signature(text);
   if (by && !/\d/.test(by) && !words.names(by) && !words.code(/\S*$/.exec(text.slice(0, text.length - by.length))![0] + by.trim().split(/\s/)[0]!)) text = left(text.slice(0, text.length - by.length));
