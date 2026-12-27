@@ -396,7 +396,7 @@ else {
       [(a, b) => `${a} and ${b} are off the list. What else do you have?`, "ab", ""], [(a, b, c) => `${a} and ${b} are a no go, send 2 cs ${c}`, "ab", "c"], [(a, b, c) => `${a} & ${b} didn't sell, ${c} please`, "ab", "c"],
       [(a, b, c) => `${a}, ${b} and ${c} are out`, "abc", ""], [(a, b) => `${a} and ${b} are sold out here, send 2 cs`, "", "ab"],
       [(a, b, c) => `${a} (skip), ${b}, ${c}`, "a", "bc"], [(a, b, c) => `${b}, ${a} (skip), ${c}`, "a", "bc"], [(a, b, c) => `${a} or ${b} but not ${c}`, "c", "ab"], [(a, b, c) => `${a} + ${b} - ${c}`, "c", "ab"],
-      [(a, b) => `2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`, "", "ab"], [(a) => `We don't have a wholesale account yet, need 5 cs ${a}`, "", "a"], [(a) => `u got ${a}`, "", "a"], [(a) => `do yall have ${a}`, "", "a"], [(a) => `can u send ${a}`, "", "a"], [(a) => `make that 2 cs ${a} only`, "", "a"],
+      [(a, b) => `2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`, "", "ab"], [(a) => `We don't have a wholesale account yet, need 5 cs ${a}`, "", "a"], [(a) => `u got ${a}`, "", "a"], [(a) => `do yall have ${a}`, "", "a"], [(a) => `can u send ${a}`, "", "a"], [(a) => `make that 2 cs ${a} only`, "", "a"], [(a, b, c) => `2 cs ${a}, do not include ${b} or ${c}`, "bc", ""], [(a, b, c) => `${a} and ${b} didn't sell, ${c} too please`, "abc", ""],
     ];
     const alone = new Map(things.map((thing) => [thing, findItems(items, thing).list]));
     things.forEach((a, i) => {

@@ -606,7 +606,8 @@ function withoutLine(items: Item[], query: string): Found | undefined {
   if (!some(found) || found.lines?.some((line) => !some(line))) return undefined;
   const shown = [...all.list, ...all.near.flatMap(({ list }) => list), ...(all.lines ?? []).flatMap((line) => [...line.list, ...line.near.flatMap(({ list }) => list)])];
   const without = no.out.filter(({ is }) => shown.some((item) => refused(item) && is(item))).map(({ said }) => asPrinted(items, said));
-  return { ...found, without: [...(found.without ?? []), ...without] };
+  // The form still gets every word they typed.
+  return { ...found, cut: found.cut?.map((one) => ({ ...one, to: withDraft(one.to, query) })), without: [...(found.without ?? []), ...without] };
 }
 function readPlainly(items: Item[], query: string): Found {
   const found = readItems(items, query);

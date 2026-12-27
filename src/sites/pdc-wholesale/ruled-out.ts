@@ -70,7 +70,7 @@ const NOT_NAMES = /\b(?:no|not|without|except|need|want|send|give|get|have|only|
 const noEach = (names: string) => names.split(new RegExp(JOIN, "i")).map((name) => `no ${name.trim()}`).join(", ");
 const eachNo = (all: string, before: string, names: string) => (NOT_NAMES.test(names) || (/^\s*(?:is|isn['’]?t)\b/i.test(all.slice(before.length + names.length)) && !/\b(?:and|or|n)\b|[&/+]/i.test(names)) ? all : `${before}${noEach(names)}`);
 /** "Bacon and ham didn't sell, eggs please": once they ask, it's something they do want. */
-const ASKING = "(?=[^.!?\\n]*\\b(?:please|pls|plz)\\W*$)";
+const ASKING = "(?![^.!?\\n]*\\b(?:too|also|as well|same|either|neither)\\b)(?=[^.!?\\n]*\\b(?:please|pls|plz)\\b(?:\\W+(?:thanks?(?: (?:you|u|again|so much|a lot))*|thx|tnx|tnks|hi|hello|hey|po|salamat))*\\W*$)";
 export const THEN = new RegExp(`(${JOINED_NO.source})\\s*[,.;!]+\\s*(?!(?:and|or|nor|also|no|not|same)\\b)${ASKING}`, "gi");
 /** "Ribeye is the one I don't want. Brisket please", "romaine I don't need. Eggs please": the no comes after its name. */
 const NOT_THIS = new RegExp(`(^|[.;!?\\n]\\s*)((?:[a-z][a-z'’ -]{1,28}?${JOIN})*[a-z][a-z'’ -]{1,28}?),? (?:(?:(?:is|are) (?:the ones?|something|what) (?:that )?)?(?:i|we) (?:don['’]?t|do not) (?:want|need)|(?:isn['’]?t|aren['’]?t|is not|are not) (?:the ones? |something )?(?:what |that )?(?:i|we)(?: (?:want|need)|['’]?(?:m| am|re| are) (?:after|looking for)))\\s*(?:$|[.,;!]+\\s*(?=(.*)))`, "gis");

@@ -819,7 +819,7 @@
     ["dont want whole tilapia just fillets","items",2,"Mahi Portion Fillet [12 kg]"],
     ["beef, hold the brisket","items",33,"Beef Back Ribs"],
     ["cheese that isn't sliced","items",7,"Lucerne Cream Cheese [36 × 8 oz]"],
-    ["scratch romaine, sub green leaf","doubt",0,""]
+    ["scratch romaine, sub green leaf","unsure",0,""]
   ],
   "Short and long, written before they were tried": [
     ["cherry tomatoes 10 flats","closest",2,"Tomato Cherry"],
@@ -888,7 +888,7 @@
     ["shrimp can wait","doubt",0,""],
     ["we ran out of patience with party wings, send thighs","doubt",0,""],
     ["keep the sweet potatoes, I only want russets","doubt",0,""],
-    ["scratch romaine, sub green leaf","doubt",0,""],
+    ["scratch romaine, sub green leaf","unsure",0,""],
     ["pork chops but please no bone-in","items",1,"Pork Chop Boneless"],
     ["okf, mango only","close",4,"Mango (Mexico)"],
     ["only okf, mango","close",4,"Mango (Mexico)"],
