@@ -108,6 +108,11 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
     // "kale 2 taro 3 ginger 1": it opens with a thing and closes with a number.
     const trails = amounts.length || weights.length ? undefined : /^[^\d\uE000]*\p{L}{3}\s+\d{1,4}(?:\s+[^\d\uE000]*\p{L}{3}\s+\d{1,4})+(?=\s*[.!?]*\s*$)/u.exec(shape.slice(start, from));
     if (trails && bare.length + 1 === trails[0].match(/\d+/g)!.length && !/(?<!\p{L})(?:for|until|till|from|about|around|table|room|rm|size|apt|unit|bldg|suite|route|number|than|over|under|only|last|next|dec|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|the|and|with|part|item)\s+\d/iu.test(trails[0])) for (const found of [...trails[0].matchAll(/\d+/g)].slice(0, -1)) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
+    // "honeydew x2 taro x3", "taro qty 2 pita qty 3": the same, and the sign says which way it goes.
+    if (/^[^\d\uE000]*\p{L}{3}/u.test(shape.slice(start, from))) {
+      const signed = [...shape.slice(start, from).matchAll(/(?<=\p{L}{3}\s)(?:x\s?|qty\.?:?\s?|quantity:?\s)\d{1,4}(?![\p{L}\p{N}/.-]|\s?(?:x\s?\d|lbs?|oz|ct|kg|gal|ml|in)(?!\p{L}))/giu)];
+      for (const found of signed) if (/^\s+(?!no\b|not\b|without\b|for\b|please\b|by\b|each\b|total\b|only\b|if\b|on\b|to\b|in\b|at\b|with\b|cases?\b)\p{L}{3}.*?(?:x\s?|qty\.?:?\s?|quantity:?\s)\d/iu.test(shape.slice(start + found.index + found[0].length, from))) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
+    }
     // "butter 5 lb cheese 10 lb": each weight ends its item. "ribeye 12 oz steak 10 lb" is one.
     const after = amounts.length || weightLeads ? [] : [...shape.slice(start, from).matchAll(TRAILING_WEIGHT)];
     if (after.length > 1 && /^\s*$/.test(shape.slice(start + after.at(-1)!.index + after.at(-1)![0].length, from))) for (const found of after.slice(0, -1)) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
