@@ -43,6 +43,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Hi, this is Ana. Is X in this week? Need 4 cases.", "Hello I'm Jun from Jeff's, need 2 cs X", "X lang po",
   "we're outta X, need 3 cs", "2 cs X, omw", "I'm in the parking lot, 2 X please",
   "2 cs X, don't deliver Monday", "X, don't deliver until Friday", "don't deliver the X before 9", "X, please don't deliver it on Sunday", "1 c/s X",
   "roma X", "3 cs vine ripe X", "granny smith X", "X, 2 cs navel X", "vidalia X",
@@ -102,6 +103,7 @@ for (const [text, want] of Object.entries({
   "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
   "NO: shrimp / YES: rice, chicken": "YES: rice | chicken",
   "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
+  "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
