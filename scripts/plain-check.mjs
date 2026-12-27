@@ -5,6 +5,20 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "not on the X, rice please",
+  "rice and X, scratch X",
+  "rice and X, just the first one",
+  "can you drop 5 cases X from my order tomorrow",
+  "no X left, send 4 rice",
+  "no X on the shelf, need 3 cases rice",
+  "not a big fan of X but rice is good",
+  "we're loaded with X so just the rice",
+  "got burned on X last time",
+  "drowning in X here. send rice",
+  "hold back on the X, we're loaded",
+  "we're up to our ears in X, rice please",
+  "2 cases taro without X, and no delay please",
+  "nothing with X left in it",
   "X no 9-grain", "X, no 5-inch", "X no 9 grain please", "X no 2-ply", "X no 5 in", "X no 7-up",
   "Thanks! No X", "2 cs. Thanks! Ditch X", "Thanks! Skip X", "Thanks, Ditch the X",
   "we don't have an account for brisket, no brisket",
@@ -92,6 +106,17 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "Mosa's - 4 cs X, 2 cs rice",
+  "Tumon Bay Mall - 12 X, 6 rice",
+  "P.O. 4471 - 12 bx X, 6 bx rice",
+  "can you drop 5 cases X tomorrow",
+  "no X left, send 4",
+  "no X on the shelf, need 3 cases",
+  "X 2 cs, not on Sunday please",
+  "Running out of X, nothing left in back",
+  "Without delay, can you send 3 cases X to Dededo?",
+  "Do you have no-fee delivery to Yigo for 4 cases of X?",
+  "Don't forget 2 cases X for our Tumon restaurant",
   "no. 9 X", "X item no 5126",
   "kid friendly X", "budget friendly X", "need a tech and 2 cs X", "whats the code for X",
   "2 X. Thanks! - Ben", "2 X. Thank you! Ben", "2 X. Thanks! Ben from Jeff's", "2 cs X for our new place in Tumon. Opening Jan 15. Thanks! - Ben",
@@ -210,9 +235,24 @@ for (const item of listed) {
 // A brand or a kitchen word in front of a food is still a plain search.
 for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
 for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
+// The same words over and over must not hang the page. A bad pattern takes minutes here, a good one milliseconds.
+for (const again of ["we have ", "don't have enough ", "no more ", "is out need ", "2 cs ", "no more abcdefghijklmnopqrstuvwxyzabcdefghijkl "]) {
+  const text = again.repeat(12);
+  const from = performance.now();
+  unsureWords(text, (word) => word === "rice", splitOrder(text));
+  if (performance.now() - from > 5000) say(`took ${Math.round(performance.now() - from)} ms over: ${text}`);
+}
+
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
+  "shrimp and rice, drop the shrimp": "rice",
+  "shrimp and rice, scratch shrimp": "rice",
+  "rice 2 cs, shrimp 1 cs, cancel shrimp": "rice 2 cs",
+  "shrimp and rice, just the second one": "",
+  "not a fan of shrimp. rice 5 cases": "rice 5 cases",
+  "drowning in shrimp here. 3 cs rice": "3 cs rice",
+  "we're loaded with shrimp so just the rice": "",
   "Shrimp is the one I don't want. Rice please.": "Rice please.", "Shrimp I don't need. 2 cs rice please": "2 cs rice please", "I don't want shrimp. Or rice please": "",
   "rice + chicken - shrimp": "rice", "rice + chicken - fries": "rice", "rice + chicken - satay": "rice", "rice + chicken - friday": "rice | chicken - friday",
   "Shrimp and rice are off the list. What else do you have?": "",
