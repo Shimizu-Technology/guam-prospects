@@ -144,7 +144,8 @@ export function Scene() {
         ) : (
           <>
             <p className="spe-lead">{t(pointed ? copy.outlined : copy.service)}</p>
-            <p>{t(copy.buyers)}</p>
+            {/* The hint is two lines in Japanese, and the shelf below mustn't move. */}
+            {!pointed && <p>{t(copy.buyers)}</p>}
           </>
         )}
       </div>

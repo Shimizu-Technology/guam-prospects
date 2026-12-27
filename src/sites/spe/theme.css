@@ -507,20 +507,32 @@ html:has([data-site="spe"]) {
   }
 }
 /* The ship's bays are wide enough sooner, at 179px, but it waits for the plane so that both holds work alike. */
-@container (min-width: 223.9px) {
-  .spe-holds[data-bays="4"] > div {
-    display: grid;
+@media (max-width: 899px) {
+  @container (min-width: 234.9px) {
+    :lang(en) .spe-holds[data-bays="4"] > div {
+      display: grid;
+    }
+    :lang(en) .spe-holds[data-bays="4"] > button {
+      display: none;
+    }
   }
-  .spe-holds[data-bays="4"] > button {
-    display: none;
+  @container (min-width: 217.8px) {
+    :lang(ja) .spe-holds[data-bays="4"] > div {
+      display: grid;
+    }
+    :lang(ja) .spe-holds[data-bays="4"] > button {
+      display: none;
+    }
   }
 }
-@container (min-width: 217.8px) {
-  :lang(ja) .spe-holds[data-bays="4"] > div {
-    display: grid;
-  }
-  :lang(ja) .spe-holds[data-bays="4"] > button {
-    display: none;
+@media (min-width: 900px) {
+  @container (min-width: 220.5px) {
+    .spe-holds[data-bays="4"] > div {
+      display: grid;
+    }
+    .spe-holds[data-bays="4"] > button {
+      display: none;
+    }
   }
 }
 .spe-tokyo {
