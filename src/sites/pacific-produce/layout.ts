@@ -24,6 +24,11 @@ export interface Stamp {
 export const WIDE = "(min-width: 1000px)";
 /** The opening tray and the food list's turn on their side a little sooner. */
 export const EARLY = "(min-width: 900px)";
+/** The food list's tray is one row of labels, so it lies flat as soon as they fit. */
+export const STRIP = "(min-width: 700px)";
+/** When a picture with two shapes turns on its side. */
+export type Turns = "early" | "strip";
+export const TURNS = { early: EARLY, strip: STRIP };
 
 const pct = (n: number) => `${+(n * 100).toFixed(3)}%`;
 

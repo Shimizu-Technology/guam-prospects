@@ -15,22 +15,22 @@ func line(_ text: String, _ font: CTFont, _ color: CGColor, spacing: CGFloat = 0
 }
 func gray(_ v: CGFloat, _ a: CGFloat = 1) -> CGColor { CGColor(red: v, green: v, blue: v, alpha: a) }
 
-/// The printed end of a carton. The texture is square; the carton end is 4 by 2.7, so everything is drawn stretched to suit.
+/// What's printed on a carton: its short end or its long side. The texture is square, so everything is drawn stretched to suit `wide`, the face's width over its height.
 let cartonFaces = ["SEAFOOD", "BEEF", "CHICKEN", "PORK"]
-func cartonFace(_ k: Int) {
-  let board: [[CGFloat]] = [[0.93, 0.95, 0.96], [0.76, 0.58, 0.39], [0.93, 0.94, 0.94], [0.79, 0.62, 0.43]], ink: [[CGFloat]] = [[0.05, 0.27, 0.43], [0.42, 0.07, 0.06], [0.05, 0.27, 0.43], [0.42, 0.07, 0.06]]
-  let s = CGFloat(side), wide: CGFloat = 4.0 / 2.7
-  fill(colorMap, 2 + k) { c in
+func cartonFace(_ layer: Int, _ k: Int, wide: CGFloat, side long: Bool) {
+  let board: [[CGFloat]] = [[0.90, 0.93, 0.95], [0.76, 0.58, 0.39], [0.93, 0.94, 0.93], [0.70, 0.54, 0.38]], ink: [[CGFloat]] = [[0.05, 0.27, 0.43], [0.42, 0.07, 0.06], [0.05, 0.27, 0.43], [0.33, 0.08, 0.08]]
+  let s = CGFloat(side)
+  fill(colorMap, layer) { c in
     c.setFillColor(CGColor(red: board[k][0], green: board[k][1], blue: board[k][2], alpha: 1)); c.fill(CGRect(x: 0, y: 0, width: s, height: s))
     let color = CGColor(red: ink[k][0], green: ink[k][1], blue: ink[k][2], alpha: 1)
     c.scaleBy(x: 1 / wide, y: 1); let W = s * wide
-    c.setFillColor(color); c.fill(CGRect(x: 0, y: s * 0.10, width: W, height: s * 0.05))
-    var size = s * 0.42; var l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color); let w0 = CTLineGetTypographicBounds(l, nil, nil, nil)
-    if w0 > Double(W * 0.86) { size *= W * 0.86 / CGFloat(w0); l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color) }
-    let w = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)); c.textPosition = CGPoint(x: (W - w) / 2, y: s * 0.40); CTLineDraw(l, c)
+    c.setFillColor(color); c.fill(long ? CGRect(x: 0, y: 0, width: W * 0.045, height: s) : CGRect(x: 0, y: s * 0.10, width: W, height: s * 0.045))
+    let room = W * (long ? 0.62 : 0.84); var size = s * (wide > 2 ? 0.52 : 0.40); var l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color); let w0 = CTLineGetTypographicBounds(l, nil, nil, nil)
+    if w0 > Double(room) { size *= room / CGFloat(w0); l = line(cartonFaces[k], lettering(size, weight: 700, width: 88), color) }
+    let w = CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)); c.textPosition = CGPoint(x: long ? W * 0.10 : (W - w) / 2, y: s * (k == 0 ? 0.36 : 0.41)); CTLineDraw(l, c)
     // The source calls the meats frozen. It doesn't say so for the seafood.
     if k == 0 { return }
-    let sub = line("KEEP FROZEN", lettering(s * 0.115, weight: 600, width: 100), color, spacing: s * 0.008); c.textPosition = CGPoint(x: (W - CGFloat(CTLineGetTypographicBounds(sub, nil, nil, nil))) / 2, y: s * 0.215); CTLineDraw(sub, c)
+    let sub = line("KEEP FROZEN", lettering(s * 0.115, weight: 600, width: 100), color, spacing: s * 0.008); c.textPosition = CGPoint(x: long ? W * 0.10 : (W - CGFloat(CTLineGetTypographicBounds(sub, nil, nil, nil))) / 2, y: s * 0.225); CTLineDraw(sub, c)
   }
 }
 
@@ -57,49 +57,71 @@ struct Set {
   mutating func put(_ mesh: Int, _ mat: UInt32, _ p: V3, _ c: V3 = V3(1, 1, 1), scale s: V3 = V3(1, 1, 1), turn a: Float = 0, about: V3 = V3(0, 1, 0), w: Float = 1) {
     var k = simd_float4x4(simd_quatf(angle: a, axis: about)) * simd_float4x4(diagonal: SIMD4(s.x, s.y, s.z, 1)); k.columns.3 = SIMD4(p.x, p.y, p.z, 1); out.append(Placed(mesh: mesh, mat: mat, m: k, seed: r.next(), tint: SIMD4(c.x, c.y, c.z, w))) }
   mutating func slab(_ c: V3, _ h: V3, _ col: V3, _ mat: UInt32 = 51) { put(block, mat, c, col, scale: h) }
-  /// A carton with its seam of tape and a blank paper label, or a printed end.
-  mutating func box(_ x: Float, _ y: Float, _ z: Float, _ c: V3, mat: UInt32 = 50, printed: Int? = nil) { let t = r.range(-0.03, 0.03); put(carton, mat, V3(x, y + 1.35, z), c, turn: t)
-    if let k = printed { put(face, 61, V3(x + 1.506 * sin(t), y + 1.35, z + 1.506 * cos(t)), V3(Float(2 + k), 0, 0), scale: V3(1.94, 1.29, 1), turn: t) }
-    else { put(block, 54, V3(x, y + 1.35, z + 1.5), c * 1.18, scale: V3(0.22, 1.36, 0.015), turn: t); put(block, 54, V3(x - 1.0, y + 0.75, z + 1.505), V3(0.86, 0.87, 0.88), scale: V3(0.55, 0.3, 0.012), turn: t) } }
-  mutating func pallet(_ x: Float, _ y: Float) { for q in 0..<3 { slab(V3(x - 4.7 + Float(q) * 4.7, y + 0.5, -0.6), V3(0.5, 0.42, 3.9), V3(0.44, 0.33, 0.22), 50) }; slab(V3(x, y + 1.06, -0.6), V3(5.6, 0.13, 4.0), V3(0.50, 0.38, 0.26), 50) }
+  /// A carton of any size, its front at z + 1.5. Printed, or plain with its seam of tape and sometimes a paper label.
+  mutating func box(_ x: Float, _ y: Float, _ z: Float, _ c: V3, w: Float = 4, h: Float = 2.7, mat: UInt32 = 50, printed layer: Int? = nil, shade: Float = 1, slack: Float = 0.03) {
+    let t = r.range(-slack, slack), mid = V3(x, y + h / 2, z); func out(_ dx: Float, _ dy: Float, _ up: Float) -> V3 { mid + V3(dx * cos(t) + up * sin(t), dy, up * cos(t) - dx * sin(t)) }
+    put(carton, mat, mid, c, scale: V3(w / 4, h / 2.7, 1), turn: t); if mat == 55 { return }
+    if let k = layer {
+      put(face, 61, out(0, 0, 1.506), V3(Float(k), shade, 0), scale: V3(w * 0.485, h * 0.477, 1), turn: t)
+      if r.range(0, 1) > 0.45 { put(block, 54, out(r.range(-0.12, 0.12), h * 0.5 - 0.2, 1.505), V3(0.72, 0.66, 0.55) * r.range(0.85, 1.1), scale: V3(0.2, r.range(0.14, 0.22), 0.012), turn: t) }
+      return }
+    put(block, 54, out(r.range(-0.08, 0.08), 0, 1.5), c * r.range(1.08, 1.24), scale: V3(r.range(0.16, 0.24), h / 2 + 0.01, 0.015), turn: t)
+    if r.range(0, 1) > 0.35 { put(block, 54, out(w * (r.range(0, 1) > 0.5 ? 0.27 : -0.27), h * r.range(-0.22, 0.12), 1.505), V3(0.86, 0.87, 0.88), scale: V3(w * r.range(0.10, 0.15), h * 0.11, 0.012), turn: t) }
+  }
+  mutating func pallet(_ x: Float, _ y: Float, half: Float = 5.6, z: Float = -0.6) { let wood = r.range(0.82, 1.12); for q in 0..<3 { slab(V3(x - (half - 0.9) + Float(q) * (half - 0.9), y + 0.5, z), V3(0.5, 0.42, 3.9), V3(0.44, 0.33, 0.22) * wood, 50) }; slab(V3(x, y + 1.06, z), V3(half, 0.13, 4.0), V3(0.50, 0.38, 0.26) * wood, 50) }
 }
 
 /// Racks either side of the door, cooler units on the wall above it.
 func coldStore() -> ([Mesh], [Placed]) {
   var s = Set(); let W: Float = 25.2, tiers: [Float] = [1.6, 13.2, 24.4], bays = 7
   let steelBlue = V3(0.05, 0.12, 0.20), beam = V3(0.60, 0.68, 0.74), kraft = V3(0.50, 0.35, 0.21), white = V3(0.78, 0.81, 0.83), pale = V3(0.42, 0.57, 0.68), panel = V3(0.72, 0.78, 0.82)
+  // What stands in each bay, from the floor up, left and right. -1 is an empty place.
+  let loads = [[[0, 4], [3, 2], [1, 5]], [[2, 0], [5, 1], [4, 3]], [[5, 1], [4, 0], [3, 2]], [[0, 2], [3, 5], [1, 4]], [[4, 5], [0, 3], [2, 1]], [[1, 0], [2, 4], [5, 3]]]
   s.put(s.wall, 56, V3(0, 0, -9), panel); s.slab(V3(0, -1.0, 4), V3(300, 1.0, 40), V3(0.27, 0.32, 0.36), 52); s.slab(V3(0, 0.6, -8.8), V3(300, 0.6, 0.35), V3(0.35, 0.40, 0.44))
   for b in 0...bays { let x = (Float(b) - Float(bays) / 2) * W; for z: Float in [3.6, -5.6] { s.slab(V3(x, 20, z), V3(0.42, 22, 0.42), steelBlue) }; for k in 0..<8 { s.slab(V3(x, 3 + Float(k) * 5, -1), V3(0.16, 0.16, 4.4), steelBlue) } }
   for b in 0..<bays where b != bays / 2 { let x0 = (Float(b) - Float(bays) / 2) * W + 0.42
     for (ti, y) in tiers.enumerated() { if ti > 0 { s.slab(V3(x0 + W / 2 - 0.42, y - 0.75, 3.7), V3(W / 2 - 0.42, 0.55, 0.22), beam); s.slab(V3(x0 + W / 2 - 0.42, y - 0.12, -1), V3(W / 2 - 0.42, 0.06, 4.4), beam * 0.6) }
-      for half in 0..<2 { let px = x0 + 6.7 + Float(half) * 12.1, floor = y + 1.2; let kind = (b * 5 + ti * 3 + half * 2) % 5; s.pallet(px, y); let wrapped = kind == 1 || kind == 3; let c = [kraft, white, kraft, pale, white][kind]; let rows = wrapped ? 3 : 2 + kind % 2
-        for j in 0..<rows { for i in 0..<(!wrapped && j == rows - 1 && rows > 2 ? 2 : 3) { for d in 0..<2 { let q = c * s.r.range(0.92, 1.05); let x = px - 4.05 + Float(i) * (wrapped ? 4.01 : 4.08), y = floor + Float(j) * 2.71, z: Float = 1.6 - Float(d) * 3.05
-          if wrapped { s.put(s.carton, 55, V3(x, y + 1.35, z), q) } else { s.box(x, y, z, q) } } } } } } }
+      for half in 0..<2 { let px = x0 + 6.7 + Float(half) * 12.1 + s.r.range(-0.35, 0.35), floor = y + 1.2, kind = loads[b < bays / 2 ? b : b - 1][ti][half]; if kind < 0 { continue }; s.pallet(px, y)
+        // Each load has its own carton, and is stacked its own way: 0 kraft, 1 white in film, 2 low kraft, 3 pale in film, 4 tall white, 5 dark kraft.
+        let (c, w, h, rows): (V3, Float, Float, Int) = [(kraft, 4.05, 2.7, 3), (white, 4.0, 2.45, 3), (kraft * 1.12, 6.1, 1.75, 4), (pale, 6.0, 2.95, 2), (white, 3.05, 3.6, 2), (kraft * 0.80, 4.05, 2.2, 3)][kind]
+        let wrapped = kind == 1 || kind == 3, across = w > 5 ? 2 : w > 3.5 ? 3 : 4, short = s.r.range(0, 1) > 0.5 ? 1 : 0
+        for j in 0..<rows { let top = !wrapped && j == rows - 1; for i in 0..<across { if top && (short == 1 ? i == across - 1 : i == 0) && kind != 4 { continue }; for d in 0..<2 {
+          let x = px + (Float(i) - Float(across - 1) / 2) * (w + 0.05) + (wrapped ? 0 : s.r.range(-0.07, 0.07)), z = 1.6 - Float(d) * 3.05 + (wrapped ? 0 : s.r.range(-0.14, 0.10))
+          s.box(x, floor + Float(j) * (h + 0.01), z, c * s.r.range(wrapped ? 0.95 : 0.84, 1.06), w: w, h: h, mat: wrapped ? 55 : 50) } } } } } }
   // the door bay
-  let doorW: Float = 7.2; s.slab(V3(0, 11, -8.7), V3(doorW + 0.7, 11.4, 0.35), V3(0.50, 0.57, 0.62)); s.slab(V3(-0.2, 10.8, -8.1), V3(doorW, 10.6, 0.45), V3(0.84, 0.88, 0.90)); s.slab(V3(-doorW + 1.4, 11, -7.4), V3(0.16, 1.5, 0.16), V3(0.10, 0.13, 0.16)); s.slab(V3(-0.2, 2.2, -7.62), V3(doorW - 0.3, 1.9, 0.04), V3(0.45, 0.50, 0.54), 54)
-  s.slab(V3(0, 22.8, -7.8), V3(doorW + 3.6, 0.35, 0.35), V3(0.42, 0.48, 0.53))
+  let doorW: Float = 7.2, dx: Float = -4.7; s.slab(V3(dx, 11, -8.7), V3(doorW + 0.7, 11.4, 0.35), V3(0.50, 0.57, 0.62)); s.slab(V3(dx - 0.2, 10.8, -8.1), V3(doorW, 10.6, 0.45), V3(0.84, 0.88, 0.90)); s.slab(V3(dx + doorW - 1.8, 11, -7.4), V3(0.16, 1.5, 0.16), V3(0.10, 0.13, 0.16)); s.slab(V3(dx - 0.2, 2.2, -7.62), V3(doorW - 0.3, 1.9, 0.04), V3(0.45, 0.50, 0.54), 54)
+  s.slab(V3(dx, 22.8, -7.8), V3(doorW + 0.9, 0.35, 0.35), V3(0.42, 0.48, 0.53))
   // one evaporator, three fans, iced along its lower edge
   let ey: Float = 30.6; s.slab(V3(0, ey, -5.6), V3(10.6, 3.3, 2.7), V3(0.80, 0.84, 0.86)); s.slab(V3(0, ey - 3.6, -5.6), V3(10.9, 0.3, 3.0), V3(0.66, 0.72, 0.76))
   for x: Float in [-6.9, 0, 6.9] { s.put(s.block, 51, V3(x, ey, -2.92), V3(0.020, 0.028, 0.036), scale: V3(2.75, 2.75, 0.05)); s.put(s.fan, 51, V3(x, ey, -2.6), V3(0.36, 0.41, 0.46), scale: V3(2.7, 2.7, 1.2), turn: x, about: V3(0, 0, 1)); s.put(s.ring, 51, V3(x, ey, -2.4), V3(0.72, 0.78, 0.82), scale: V3(2.75, 2.75, 2)) }
-  // a pallet waiting at the door, wrapped
-  s.pallet(2.6, 0); for j in 0..<4 { for i in 0..<3 { for d in 0..<2 { s.put(s.carton, 55, V3(2.6 - 4.01 + Float(i) * 4.01, 1.2 + 1.35 + Float(j) * 2.71, 1.6 - Float(d) * 3.05), (j % 2 == 0 ? white : pale) * s.r.range(0.94, 1.04)) } } }
+  // a part load waiting beside the door, which stays clear
+  s.pallet(7.6, 0, half: 4.2, z: -2.6); for j in 0..<3 { for i in 0..<2 { if j == 2 && i == 1 { continue }; for d in 0..<2 { s.box(7.6 - 2.05 + Float(i) * 4.1, 1.2 + Float(j) * 2.72, -0.5 - Float(d) * 3.05, (j == 1 ? white : kraft) * s.r.range(0.86, 1.04), h: 2.7, slack: 0.05) } } }
   return (s.m, s.out)
 }
 
 /// The back of a refrigerated container, doors open, stacked with cartons.
-func container(_ kinds: [Int]) -> ([Mesh], [Placed]) {
-  for k in 0..<4 { cartonFace(k) }
-  var s = Set(); let hw: Float = 13.2, hh: Float = 10.6, deep: Float = 14; let shell = V3(0.80, 0.84, 0.86), post = V3(0.70, 0.75, 0.78)
+func container(_ loads: [Int]) -> ([Mesh], [Placed]) {
+  // height of each kind's carton, as its load is stacked. Seafood comes in flat ones and in taller ones.
+  for (k, h) in [1.66, 2.95, 2.2, 2.5].enumerated() { cartonFace(k * 2, k, wide: (k == 2 ? 4.1 : 3.45) / h, side: false); cartonFace(k * 2 + 1, k, wide: 4.75 / h, side: true) }
+  cartonFace(8, 0, wide: 4.1 / 2.52, side: false)
+  var s = Set(); let hw: Float = 13.2, hh: Float = 10.6, deep: Float = 22; let shell = V3(0.80, 0.84, 0.86), post = V3(0.70, 0.75, 0.78)
   s.slab(V3(0, 0, -deep * 2), V3(hw + 1, hh + 1, 0.2), shell); for x: Float in [-1, 1] { s.slab(V3(x * (hw + 0.35), 0, -deep), V3(0.35, hh + 1, deep), shell); s.slab(V3(x * (hw + 0.75), 0, 0.1), V3(0.80, hh + 1.4, 0.5), post) }
   for y: Float in [-1, 1] { s.slab(V3(0, y * (hh + 0.35), -deep), V3(hw + 0.7, 0.35, deep), y < 0 ? V3(0.55, 0.60, 0.64) : shell); s.slab(V3(0, y * (hh + 0.75), 0.1), V3(hw + 1.5, 0.75, 0.5), post) }
   // the ribbed floor's ends
   for i in 0..<44 { s.slab(V3(-hw + 0.3 + Float(i) * 0.6, -hh + 0.16, -2), V3(0.12, 0.16, 2.3), V3(0.62, 0.66, 0.69)) }
   // doors folded back, each with two lock rods
   for x: Float in [-1, 1] { let a: Float = 0.20; let mid = V3(x * (hw + 1.5 + 3.1), 0, 1.4 + 0.5); s.put(s.block, 51, mid, V3(0.86, 0.89, 0.91), scale: V3(3.2, hh + 1.1, 0.38), turn: x * a); for q: Float in [-1.2, 1.35] { let p = mid + V3(q, 0, 0.72 - x * q * sin(a)); s.put(s.block, 51, p, V3(0.45, 0.50, 0.54), scale: V3(0.13, hh + 1.0, 0.13)); for y: Float in [-0.72, 0, 0.72] { s.put(s.block, 51, p + V3(0, y * hh, -0.1), V3(0.38, 0.43, 0.47), scale: V3(0.36, 0.32, 0.2)) } } }
-  // six across, seven high
-  for j in 0..<7 { for i in 0..<6 { let k = kinds[i * kinds.count / 6]; let board = [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k]
-    s.box(-10.4 + Float(i) * 4.16, -hh + 0.34 + Float(j) * 2.72, -2.6 + s.r.range(-0.10, 0.10), board * s.r.range(0.95, 1.03), printed: k) } }
-  for i in 0..<6 { let k = kinds[i * kinds.count / 6]; for j in 5..<7 { s.box(-10.4 + Float(i) * 4.16, -hh + 0.34 + Float(j) * 2.72, -5.9, [V3(0.78, 0.82, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.80), V3(0.54, 0.38, 0.22)][k], printed: k) } }
+  // Three loads across, each stacked its own way. Loads that interlock turn every other row, long side then short end.
+  let board = [V3(0.76, 0.81, 0.84), V3(0.50, 0.34, 0.20), V3(0.78, 0.80, 0.79), V3(0.42, 0.29, 0.18)]
+  for (n, load) in loads.enumerated() { let (h, rows): (Float, Int) = [(1.66, 10), (2.95, 6), (2.2, 8), (2.5, 7), (2.52, 7)][load], k = load == 4 ? 0 : load
+    let x0 = -8.42 + Float(n) * 8.42 + s.r.range(-0.08, 0.08), lean = s.r.range(-0.022, 0.022), front = -4.3 + s.r.range(-0.35, 0.25), locked = load != 2 && load != 4
+    for j in 0..<rows { let flip = j % 2 == 1; for i in 0..<2 {
+      let long = locked && (i == 0) != flip, w: Float = locked ? (long ? 4.75 : 3.45) : 4.1; let x = locked ? (i == 0 ? -4.12 + w / 2 : 4.12 - w / 2) : (Float(i) - 0.5) * 4.14
+      // The top row is a few short, and the next load shows behind it.
+      let gone = j == rows - 1 && (n + i) % 3 == 1; let at = V3(x0 + x + lean * Float(j) * h * 0.35 + s.r.range(-0.05, 0.05), -hh + 0.34 + Float(j) * (h + 0.012), front + s.r.range(-0.16, 0.16))
+      let shade = s.r.range(0.80, 1.04), plain = (i * 5 + j * 3 + n * 2) % 7 == 0
+      if !gone { s.box(at.x, at.y, at.z, board[k] * shade, w: w, h: h, printed: plain ? nil : load == 4 ? 8 : k * 2 + (long ? 1 : 0), shade: shade, slack: 0.028) }
+      if j >= rows - 2 { s.box(x0 + x, at.y - 0.3, front - 3.6, board[k] * 0.8, w: w, h: h) } } } }
   return (s.m, s.out)
 }
 
@@ -156,7 +178,7 @@ func scene(_ name: String) {
   switch name {
   case "store-wide": shot(coldStore(), 1440, 112, 38, top: 37.2, eye: V3(0, 17, 120), exposure: 0.74, tint: cold)
   case "store-tall": shot(coldStore(), 480, 44, 38, cx: 7, top: 37.2, eye: V3(7, 17, 95), exposure: 0.74, tint: cold)
-  case "origin-asia": shot(container([0]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
+  case "origin-asia": shot(container([0, 4, 0]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
   case "origin-us": shot(container([1, 2, 3]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
   case "origin-cans": shot(canShelf(26), 1256, 40, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 60))
   case "origin-cans-phone": shot(canShelf(8, whole: true), 390, 14.0, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))

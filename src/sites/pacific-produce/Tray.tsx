@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Serving, Steel } from "./art";
 import { useAsk } from "./ask";
@@ -21,6 +21,7 @@ export function Tray() {
   const [warm, setWarm] = useState(false);
   const [touched, setTouched] = useState(false);
   const ask = useAsk();
+  const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     kept = state;
@@ -42,6 +43,8 @@ export function Tray() {
     setState((s) =>
       s.served[id].now === index ? { ...s, picked: id } : { served: { ...s.served, [id]: { now: index, last: s.served[id].now } }, picked: id },
     );
+    // On a phone held sideways the card is below the fold. Where it already shows, this does nothing.
+    requestAnimationFrame(() => card.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
   };
 
   const picked = WELLS.find((w) => w.id === state.picked)!;
@@ -52,7 +55,7 @@ export function Tray() {
 
   return (
     <div className="service">
-      <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority early>
+      <Steel phone="phone" desktop="desktop" className="tray" sizes="100vw" priority turns="early">
         <div className="tray-text on-steel" style={text}>
           <h1>
             One tray, <br />
@@ -88,7 +91,7 @@ export function Tray() {
               </button>
               {/* Right after its food, so Ask is the next stop on a keyboard. It always sits in the same place. */}
               {picked === w && (
-                <div className="slip" style={text}>
+                <div ref={card} className="slip" style={text}>
                   <p className="slip-name">
                     <strong>{item.name}</strong>
                     <span>{packOf(item)}</span>

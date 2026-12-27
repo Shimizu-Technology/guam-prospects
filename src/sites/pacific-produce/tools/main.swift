@@ -17,7 +17,7 @@ let layouts = try JSONDecoder().decode([String: Layout].self, from: Data(content
 let gpu = MTLCreateSystemDefaultDevice()!, queue = gpu.makeCommandQueue()!
 /// The printed carton faces, one layer each.
 let side = 2048
-func layers() -> MTLTexture { let d = MTLTextureDescriptor(); d.textureType = .type2DArray; d.pixelFormat = .rgba8Unorm_srgb; d.width = side; d.height = side; d.arrayLength = 8; d.usage = .shaderRead; d.storageMode = .shared; return gpu.makeTexture(descriptor: d)! }
+func layers() -> MTLTexture { let d = MTLTextureDescriptor(); d.textureType = .type2DArray; d.pixelFormat = .rgba8Unorm_srgb; d.width = side; d.height = side; d.arrayLength = 9; d.usage = .shaderRead; d.storageMode = .shared; return gpu.makeTexture(descriptor: d)! }
 let colorMap = layers()
 func fill(_ t: MTLTexture, _ layer: Int, _ draw: (CGContext) -> Void) {
   var px = [UInt8](repeating: 255, count: side * side * 4); let c = CGContext(data: &px, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!

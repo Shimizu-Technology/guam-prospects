@@ -162,7 +162,9 @@ kernel void trace(uint2 grid [[thread_position_in_grid]],
       float3 nb = normalize(no - (g - no * dot(g, no)));
       if (m == LABEL) {
         float2 u0 = float2(uvs[in.vertexStart + i0]), u1 = float2(uvs[in.vertexStart + i1]), u2 = float2(uvs[in.vertexStart + i2]); float2 uv = u0 * w0 + u1 * bc.x + u2 * bc.y; uint layer = uint(in.tint.x);
-        mt.color = colorMap.sample(smp, uv, layer).rgb;
+        // tint.y is how light this carton's board is, with a little scuffing toward its edges
+        float2 edge = min(uv, 1 - uv); float worn = fbm(float3(uv * float2(7, 5), in.seed * 40), 3);
+        mt.color = colorMap.sample(smp, uv, layer).rgb * in.tint.y * (0.93 + 0.12 * worn) * mix(0.90, 1.0, smoothstep(0.0, 0.05, min(edge.x, edge.y)));
       }
       float3 N = normalize(float3(dot(in.n0.xyz, nb), dot(in.n1.xyz, nb), dot(in.n2.xyz, nb)));
       float3 Ng = normalize(float3(dot(in.n0.xyz, go), dot(in.n1.xyz, go), dot(in.n2.xyz, go)));

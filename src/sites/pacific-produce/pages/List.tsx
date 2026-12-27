@@ -90,7 +90,7 @@ function published(typed: string): ReactNode {
 const NOTHING = "Not on this list. Ask Pacific Produce.";
 const UNSURE = "We may have read that wrong, so we haven’t guessed.";
 const AS_TYPED = "Your question goes as you typed it.";
-const CLOSEST = `These come closest. ${AS_TYPED}`;
+const BRAND = "Ask Pacific Produce to confirm the brand.";
 const SEAFOOD = "Seafood from Asia is one of Pacific Produce’s main lines.";
 
 const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(""));
@@ -105,22 +105,24 @@ function alsoAsked({ unlisted = [], asked = [], seafood }: Heard<Item>): string[
   ].filter((line): line is string => Boolean(line));
 }
 
-/** The heading over a search with no rows. It's also what a screen reader hears. */
-const missed = (kind: Heard<Item>["kind"]) => (kind === "need" ? "We can’t tell from here. Ask Pacific Produce." : kind === "question" ? "That’s one for Pacific Produce." : NOTHING);
+/** The heading over a search with no rows. It's also what a screen reader hears. Only an allergy, a diet or an ingredient is something nobody can tell from here. */
+const missed = ({ kind, diet, brand }: Heard<Item>) =>
+  kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : "Send this as you typed it.") : kind === "question" ? "That’s one for Pacific Produce." : brand ? BRAND : NOTHING;
 
-/** Shown when a search has no rows. None of these say what a food is or isn't. */
+/** Shown when a search has no rows. None of these say what a food is or isn't. `onShow` is only there when part of what they typed reads plainly on its own. */
 function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void }) {
   const { kind } = heard;
+  const unsure = kind === "foods";
   return (
     <div className="none">
-      <h2>{onShow ? UNSURE : missed(kind)}</h2>
+      <h2>{unsure ? UNSURE : missed(heard)}</h2>
       {kind === "question" && <p>{published(typed)}</p>}
       {kind === "none" && (
         <p>
-          {heard.seafood ? SEAFOOD : `These ${ITEMS.length} foods are only examples.`} {AS_TYPED}
+          {heard.brand ? "" : heard.seafood ? SEAFOOD : `These ${ITEMS.length} foods are only examples.`} {AS_TYPED}
         </p>
       )}
-      {onShow && <p>{AS_TYPED}</p>}
+      {unsure && <p>{AS_TYPED}</p>}
       <div className="none-ask">
         <button type="button" className="button" onClick={onAsk}>
           {kind === "question" ? "Ask Pacific Produce" : "Ask about this"}
@@ -272,10 +274,12 @@ export default function List() {
   const empty = searching && (waits || heard.kind !== "foods");
   const total = heard.matches.length;
   const closest = !heard.exact?.length;
+  // The rows don't say whose they are, so a brand is always a question.
+  const asClose = closest || Boolean(heard.brand);
   const lines = alsoAsked(heard);
   // Nothing they typed has a row, and one or two of these are close to it.
   const onlyNear = all && Boolean(heard.unlisted?.length);
-  const found = onlyNear ? lines.shift()! : closest ? CLOSEST : `${total} ${total === 1 ? "item" : "items"}${heard.leftover ? `. ${AS_TYPED}` : ""}`;
+  const found = onlyNear ? lines.shift()! : asClose ? (total + near.length === 1 ? "This comes closest." : "These come closest.") : `${total} ${total === 1 ? "item" : "items"}`;
   const also = lines.join(" ");
   const shownRows = searching && !empty ? [...matches, ...elsewhere, ...near] : [];
   const askTyped = () => ask({ typed });
@@ -313,7 +317,7 @@ export default function List() {
       </div>
 
       <div className="counter list-tray">
-        <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority early>
+        <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority turns="strip">
           {GROUPS.map((g) => (
             <button
               key={g.id}
@@ -340,8 +344,8 @@ export default function List() {
                 ? ""
                 : waits
                 ? UNSURE
-                : missed(heard.kind)
-              : `${found} ${also}`.trim()}
+                : missed(heard)
+              : [found, also, heard.brand && BRAND].filter(Boolean).join(" ")}
         </p>
         {searching ? (
           <>
@@ -356,8 +360,8 @@ export default function List() {
                 </div>
               </div>
             )}
-            {empty && !loading && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits ? () => setShown(reading) : undefined} />}
-            {!empty && <h2 className={heard.leftover || closest ? "found is-said" : "found"}>{found}</h2>}
+            {empty && !loading && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits && total + heard.near.length > 0 ? () => setShown(reading) : undefined} />}
+            {!empty && <h2 className={onlyNear ? "found is-said" : "found"}>{found}</h2>}
             {!empty &&
               lines.map((line) => (
                 <p key={line} className="also">
@@ -369,15 +373,16 @@ export default function List() {
                 <button type="button" className="button" onClick={askTyped}>
                   {typed.split(/\s+/).length > 2 ? "Ask about this whole request" : "Ask Pacific Produce"}
                 </button>
+                {(heard.leftover || closest) && <p className="as-typed">{AS_TYPED}</p>}
                 {call}
               </div>
             )}
             {!empty && matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
-            {!empty && matches.length > 0 && <Rows items={matches} typed={typed} closest={closest} />}
+            {!empty && matches.length > 0 && <Rows items={matches} typed={typed} closest={asClose} />}
             {!empty && elsewhere.length > 0 && picked && (
               <section aria-labelledby="elsewhere">
                 <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : "Found elsewhere on the list"}</h3>
-                <Rows items={elsewhere} typed={typed} closest={closest} />
+                <Rows items={elsewhere} typed={typed} closest={asClose} />
               </section>
             )}
             {!empty && near.length > 0 && all && !onlyNear && <Rows items={near} typed={typed} closest />}
@@ -388,6 +393,7 @@ export default function List() {
               </section>
             )}
             {!empty && <NoSize items={shownRows} />}
+            {!empty && heard.brand && <p className="also">{BRAND}</p>}
             {!empty && !askFirst && (
               <p className="not-it">
                 Something else?{" "}

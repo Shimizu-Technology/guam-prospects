@@ -94,7 +94,7 @@ leave out beef stew = need
 keep the dairy out = need
 cancel the bananas = need
 instead of bananas, apples = only red-apples
-bacon, omit ham = need
+bacon, omit ham = bacon |
 no bacon, just limes = need
 
 // Labels, slashes, #10, zeros, swaps and noes, the way a school, a hotel or a small store pastes them.

@@ -68,9 +68,9 @@
     }
   },
   "fromAsia": {
-    "width": 143, "height": 96, "unitsPerCm": 15, "radius": 28,
+    "width": 390, "height": 96, "unitsPerCm": 15, "radius": 28,
     "wells": {
-      "seafood": { "x": 12, "y": 12, "w": 119, "h": 72, "r": 20, "flat": true }
+      "seafood": { "x": 12, "y": 12, "w": 366, "h": 72, "r": 20, "flat": true }
     }
   },
   "fromUs": {

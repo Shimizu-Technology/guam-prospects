@@ -17,7 +17,7 @@ function useAskLine() {
 function Lines({ tray, lines }: { tray: TrayName; lines: [id: string, name: string][] }) {
   const ask = useAskLine();
   return (
-    <Steel phone={tray} desktop={tray} className={`lines has-${lines.length}`} sizes={lines.length === 1 ? "(min-width: 760px) 17vw, 37vw" : HALF}>
+    <Steel phone={tray} desktop={tray} className={`lines has-${lines.length}`} sizes={HALF}>
       {lines.map(([id, name]) => (
         <button key={id} type="button" className="pick" style={place([tray, id], [tray, id])} onClick={() => ask(name)}>
           <span>
@@ -63,7 +63,7 @@ export default function Origins() {
           <h2 id="from-both">Canned goods from both</h2>
           <div>
             <Link to={`/${SLUG}/list?group=canned`} className="text-link">
-              See {ITEMS.filter((it) => it.group === "canned").length} canned goods from public supply records
+              See {ITEMS.filter((it) => it.group === "canned").length} from public supply records
             </Link>
             <button type="button" className="button" onClick={() => askLine("Canned goods")}>
               Ask about canned goods

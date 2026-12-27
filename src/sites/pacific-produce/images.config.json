@@ -5,7 +5,7 @@
   "phone-tray": {"file": "art/phone-tray.webp", "kind": "photo", "widths": [640, 820, 1170], "quality": 58},
   "contactPhone-tray": {"file": "art/contactPhone-tray.webp", "kind": "photo", "widths": [640, 820, 1170], "quality": 58},
   "listPhone-tray": {"file": "art/listPhone-tray.webp", "kind": "photo", "widths": [640, 820, 1170], "quality": 58},
-  "fromAsia-tray": {"file": "art/fromAsia-tray.webp", "kind": "photo", "widths": [286, 429, 715], "quality": 58},
+  "fromAsia-tray": {"file": "art/fromAsia-tray.webp", "kind": "photo", "widths": [640, 820, 1170], "quality": 58},
   "fromUs-tray": {"file": "art/fromUs-tray.webp", "kind": "photo", "widths": [640, 820, 1170], "quality": 58},
   "phone-bacon": {"file": "art/phone-bacon.webp", "kind": "photo", "widths": [330, 510, 791], "quality": 64},
   "phone-wings": {"file": "art/phone-wings.webp", "kind": "photo", "widths": [330, 510, 791], "quality": 64},

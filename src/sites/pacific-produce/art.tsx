@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { SLUG, type Group, type WellId } from "./data";
-import { EARLY, trays, WIDE, type TrayName } from "./layout";
+import { trays, TURNS, WIDE, type TrayName, type Turns } from "./layout";
 
 const Traced = lazy(() => import("./Traced"));
 
@@ -26,7 +26,7 @@ export function Art({
   alt = "",
   sizes,
   priority = false,
-  early = false,
+  turns,
   className,
   style,
   onReady,
@@ -36,7 +36,7 @@ export function Art({
   alt?: string;
   sizes: string;
   priority?: boolean;
-  early?: boolean;
+  turns?: Turns;
   className?: string;
   style?: CSSProperties;
   onReady?: () => void;
@@ -62,7 +62,7 @@ export function Art({
     <picture style={{ display: "contents" }}>
       {tall &&
         wide.srcSets.map((s) => (
-          <source key={`w-${s.type}`} style={{ display: "none" }} media={early ? EARLY : WIDE} type={s.type} srcSet={s.srcSet} sizes={sizes} />
+          <source key={`w-${s.type}`} style={{ display: "none" }} media={turns ? TURNS[turns] : WIDE} type={s.type} srcSet={s.srcSet} sizes={sizes} />
         ))}
       {(tall ?? wide).srcSets.map((s) => (
         <source key={s.type} style={{ display: "none" }} type={s.type} srcSet={s.srcSet} sizes={sizes} />
@@ -96,7 +96,7 @@ export function Steel({
   className = "",
   sizes,
   priority,
-  early,
+  turns,
   children,
 }: {
   phone: TrayName;
@@ -104,13 +104,13 @@ export function Steel({
   className?: string;
   sizes: string;
   priority?: boolean;
-  early?: boolean;
+  turns?: Turns;
   children: ReactNode;
 }) {
   const [a, b] = [trays[phone], trays[desktop]];
   return (
     <div
-      className={`steel ${early ? "is-early" : ""} ${className}`}
+      className={`steel ${turns ? `is-${turns}` : ""} ${className}`}
       style={
         {
           "--p-ratio": `${a.width} / ${a.height}`,
@@ -120,7 +120,7 @@ export function Steel({
         } as CSSProperties
       }
     >
-      <Art phone={phone === desktop ? undefined : `${phone}-tray`} desktop={`${desktop}-tray`} sizes={sizes} priority={priority} early={early} className="steel-art" />
+      <Art phone={phone === desktop ? undefined : `${phone}-tray`} desktop={`${desktop}-tray`} sizes={sizes} priority={priority} turns={turns} className="steel-art" />
       {children}
     </div>
   );
@@ -137,7 +137,7 @@ const WELL_SIZES = {
 /** Food in one compartment. The next picture lands on top of the last one, so there is never a gap. */
 export function Serving({ well, art, last, next }: { well: WellId; art: string; last?: string; next?: string }) {
   const [ready, setReady] = useState(false);
-  const food = (name: string) => ({ phone: `phone-${name}`, desktop: `desktop-${name}`, sizes: WELL_SIZES[well], priority: true, early: true });
+  const food = (name: string) => ({ phone: `phone-${name}`, desktop: `desktop-${name}`, sizes: WELL_SIZES[well], priority: true, turns: "early" as const });
   return (
     <>
       {next && next !== last && <Art {...food(next)} className="food" style={{ opacity: 0 }} />}

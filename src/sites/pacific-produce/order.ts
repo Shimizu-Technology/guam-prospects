@@ -69,6 +69,12 @@ export interface Refused {
   text: string;
   /** "No bacon" may be about what's in the food. "Bananas x0" and "romaine for iceberg" are only about which one to send. */
   inside: boolean;
+  /** Said the way an order turns one thing down for another: "skip ham", "not wings", "no turkey, just ham". */
+  ordered?: boolean;
+  /** "Without bacon" is about what's in it, more than "no bacon" is. */
+  within?: boolean;
+  /** Rows already picked out: "peppers, but not the red ones". */
+  rows?: string[];
 }
 
 const THE = "(?:(?:from|the|our|my|any|all|your|that|those) )*";
@@ -90,10 +96,12 @@ const ZERO = `(?:x ?0|0 ?x|0|zero|none|nil)(?![\\d./]| ?%)`;
 const ZERO_AFTER = new RegExp(`(?<=^|[\\n;,])([^\\n;,]*?\\p{L}{3}[^\\n;,\\d]*?)(?:\\s*(?:\\d+ ?\\/ ?)?#\\s?10(?: cans?)?)?\\s*[-–:=(x]*\\s*(?<![\\d.])\\b${ZERO}(?: ?${PACKS})?\\b\\)?\\s*(?=$|[\\n;,.])`, "giu");
 const ZERO_BEFORE = new RegExp(`(?<=^|[\\n;,]|\\band\\b)\\s*(?:x ?0|0 ?x|0|zero)(?![\\d./]| ?%)(?: ?${PACKS}\\b)?(?: of)?[-–\\s]+(\\p{L}[^\\n;,\\d]*)(?=$|[\\n;,\\d])`, "giu");
 
-const NO = "(?:no more|no|not|without|w\\/o|except(?: for)?|excluding|exclude|excl\\.?|minus|hold the|skip the|leave (?:out|off)|omit|avoid|nothing with|(?:do not|don['’]?t) (?:send|want|need|include|add|bring)(?: us| me)?|cancel|drop|remove|sans)";
+const NO = "(?:no more|not interested in|hold off on|no|not|without|w\\/o|except(?: for)?|excluding|exclude|excl\\.?|minus|hold the|skip the|leave (?:out|off)|omit|avoid|nothing with|(?:do not|don['’]?t) (?:send|want|need|include|add|bring)(?: us| me)?(?: any)?(?: more)?|cancel|drop|remove|skip|scratch|sans)";
+/** These may be about what's in the food. The others are only about which one to send. */
+const MAYBE_INSIDE = /^\W*(?:(?:but|and|or|with|please|pls)\s+)*(?:no(?! more|t)|without|w\/o|minus|except|exclud|excl|omit|avoid|nothing with|sans)/i;
 const NOES = new RegExp(`(?:[,(]\\s*|\\s)?(?:\\b(?:but|and|or|with|please|pls) )*(?<![\\p{L}\\d'’])${NO} (?!\\d)${THE}`, "giu");
 /** Where a list of noes stops and the order goes on. */
-const GOES_ON = /[\n.;)]|(?<![#\d])\d|,?\s*\b(?:but|just|only|add|want|need|send|give|get|also|plus)\b|\+/i;
+const GOES_ON = /[\n.;)]|,?\s*\b(?:any |the )?(?:other|different) (?:colou?rs?|kinds?|types?|sizes?|foods?)\b|(?<![#\d])\d|,?\s*\b(?:but|just|only|add|want|need|send|give|get|also|plus)\b|\+/i;
 const POLITE = /\b(?:please|pls|plz|thanks|thank you|thx|ty|for (?:us|me|now|this order|this one)|this (?:time|week|order)|today|at all|whatsoever|either|again|anymore|any more|whatever)\b|[!?"“”()]/gi;
 
 /** Says a "no" is about the order or how a food comes, so it stays in the text. */
@@ -141,15 +149,92 @@ export function withoutNoes(text: string, leave: Leave): { wanted: string; refus
     const tail = rest.slice(no.index + no[0].length);
     const again = new RegExp(NOES.source, "iu").exec(tail);
     const end = tail.search(GOES_ON);
-    const stop = Math.min(end < 0 ? tail.length : end, again ? again.index : tail.length);
+    let stop = Math.min(end < 0 ? tail.length : end, again ? again.index : tail.length);
+    // "No rice, bacon only": the last food in the list is the one they do want.
+    const wants = /^[\s,]*(?:only|instead)\b\s*(?:$|[\n.;,!]|please|pls|thanks)/i.test(tail.slice(stop)) ? tail.slice(0, stop).lastIndexOf(",") : -1;
+    if (wants > 0) stop = wants;
+    const ordered = !MAYBE_INSIDE.test(no[0]) || wants > 0 || /^[\s,.;]*(?:just|only|(?:i |we )?(?:need|want|send|give|get))\b/i.test(tail.slice(stop));
     const words = tail.slice(0, stop);
     wanted += rest.slice(0, no.index);
     if (!words.trim() || leave(words, `${no[0]}${words}`)) wanted += `${no[0]}${words}`;
     else {
-      refused.push(...each(words, true));
+      refused.push(...each(words, true).map((one) => ({ ...one, ordered, within: /without|w\/o|with no|nothing with|sans/i.test(no[0]) })));
       wanted += "\n";
     }
     rest = tail.slice(stop);
   }
   return { wanted: `${wanted}${rest}`.replace(/\n\s*[,.;)]+/g, "\n"), refused };
+}
+
+/* ---------- what's left when no other reading works ---------- */
+
+/** "Lose the celery, keep the carrots": where one thing said ends and the next one starts. */
+const CLAUSE = /\s*(?:[,;\n]|[.!?](?=\s|$)|\s[-–—]+\s|(?<!\b(?:any|every|no|all)(?:thing)?)\s+but\s+|\s+and\s+(?=(?:then )?(?:just|only|still|keep|send|give|get|need|want|leave|i|we|yes|yeah)\b)|\s+as long as\s+|\s+(?=(?:so(?! (?:none|no|not|don|skip|leave|drop|take|cancel|hold|pass)\b)|not the)\b)|\s+(?=(?:that|which|if it|if they)(?: is| are)?(?: ?isn| ?aren| not)))\s*/i;
+/** Said about what they do want. After a "no", nothing else is taken for one. */
+const YES = /^\W*so\b|\b(?:in|stays?)\W*$|\b(?:yes|yeah|yep|yup|need|want|send|keep|give|instead|works?|ok|okay|fine|(?:just|only)(?! (?:got|had|have|ordered|bought|received|about|a)\b)|\d+ ?(?:cs|cases?|bx|box(?:es)?|ctns?|lbs?|bags?))\b|\bx ?\d/i;
+/** About what's in a food, or in a pot of it. Only the label could say. */
+const IN_IT = /\b(?:with|without|w\/o|in (?:it|them|the|my|our|your)|on (?:it|them)|inside|made|contain\w*|free)\b/i;
+/** "We've gone off turkey." */
+const WENT_OFF = /\b(?:we|i)(?:['’]?(?:re|m|ve)| are| am| have)? (?:gone |going )?off (?=\p{L}{3})/iu;
+
+/** What they turned down, and the foods named before it: "sugar, the brown not the powdered". `whole` when it names a food by itself. */
+interface Against {
+  text: string;
+  foods: string[];
+  whole: boolean;
+  /** Only "no X" or "without X", which might be about what's in the food they want. */
+  plain: boolean;
+}
+
+interface Said {
+  /** Names a food. */
+  isFood: (word: string) => boolean;
+  /** Says which one: a color, a cut, how it comes. */
+  saysWhich: (word: string) => boolean;
+  saysNo: (text: string) => boolean;
+}
+
+/** "Grapes? Nah", "pears, no thanks", "rather ham than turkey", "peaches yes pears no", each said the plain way round. */
+const plainly = (text: string) =>
+  text
+    .replace(/([^.,;?!\n]+)\?+\s*(?:no|nah|nope)\b/gi, "no $1")
+    .replace(/(?<![\p{L}'’])((?:(?!(?:but|and|so)\b)[\p{L}'’]+ ){0,2}\b[\p{L}'’]+)\s*,\s*no (?:thanks|thank you|thx)\b/giu, "no more $1")
+    .replace(/\brather (?:have |get |take )?([^.,;\n]+?) than ([^.,;\n]+)/gi, "want $1, no more $2")
+    .replace(/\b(yes|no|in|out) (?=(?:[\p{L}]+ ){1,2}(?:yes|no|in|out)\b)/giu, "$1, ")
+    .replace(/\b(?:(?:don['’]?t|do not) bother|enough|done|finished) with\b/gi, "skip");
+
+/**
+ * One thing said about each food: "potatoes in, tomatoes out", "celery is a no go this week, just carrots".
+ * Null unless every part is plainly for or against, so nothing here ever guesses.
+ */
+export function eachSaid(text: string, { isFood, saysWhich, saysNo }: Said): { wanted: string; refused: Against[] } | null {
+  const refused: Against[] = [];
+  const wanted: string[] = [];
+  const before: string[] = [];
+  for (const clause of plainly(text).split(CLAUSE)) {
+    if (!clause?.trim()) continue;
+    const words = clause.toLowerCase().split(/([:/()]|[^\p{L}\p{N}'’:/()]+)/u).filter((word) => word.trim() && !/^ones?$/.test(word));
+    const runs: string[][] = [[]];
+    for (const word of words) {
+      if (/^[:/()]$/.test(word)) runs.push([]);
+      else if (!/['’]|^can$/.test(word) && (isFood(word) || saysWhich(word))) runs.at(-1)!.push(word);
+      else if (runs.at(-1)!.length > 0) runs.push([]);
+    }
+    const foods = runs.filter((run) => run.some(isFood)).map((run) => run.join(" "));
+    const which = runs.filter((run) => run.length > 0).map((run) => run.join(" "));
+    const against = saysNo(clause) || WENT_OFF.test(clause);
+    if (against || (refused.length > 0 && foods.length > 0 && !YES.test(clause))) {
+      if (IN_IT.test(clause) || which.length === 0) return null;
+      if (foods.length === 0 && before.length === 0) return null;
+const plain = /^\W*(?:(?:but|and|please|pls)\s+)*(?:no|non|without|not(?! the\b))[ -]+(?!more\b|longer\b|go\b|need\b)/i.test(clause);
+      // Every word that says which one counts: "no brown and powdered" is both sugars.
+      refused.push(...which.map((name) => ({ text: name, foods: [...foods.filter((food) => food !== name), ...[...before].reverse()], whole: foods.includes(name), plain })));
+    } else {
+      // "Forget both of those", "the same for the other": it can't be told what it means.
+      if (which.length === 0 && /\b(?:it|them|those|these|that|both|same|other|rest)\b/i.test(clause)) return null;
+      wanted.push(clause.replace(/\s+but$/i, ""));
+    }
+    before.push(...foods);
+  }
+  return refused.length > 0 && wanted.length > 0 ? { wanted: wanted.join(", "), refused } : null;
 }

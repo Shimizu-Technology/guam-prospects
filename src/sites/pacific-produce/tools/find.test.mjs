@@ -82,7 +82,7 @@ const BROAD = new Set(["vegetable", "fruit", "orange"]);
 const SMALL = new Set("a an and or of to in per with for case cases size sized each lb oz ct gal inch count can box sack package pack packs up on the free less".split(" "));
 for (const it of items) {
   for (const name of [it.name, ...it.names]) {
-    for (const text of [name, name.length > 2 ? `${name}s` : name, `do you have ${name}?`, `how much is a case of ${name}`, `need 5 cases of ${name} by Friday`, `${name} please`, `cost of ${name}`, `${name} price per lb`, `$20 ${name}`, `${name} by 12/31`, `${name} for Jan 15`]) {
+    for (const text of [name, /[a-z]{3}$/i.test(name) ? `${name}s` : name, `do you have ${name}?`, `how much is a case of ${name}`, `need 5 cases of ${name} by Friday`, `${name} please`, `cost of ${name}`, `${name} price per lb`, `$20 ${name}`, `${name} by 12/31`, `${name} for Jan 15`]) {
       const got = hear(text);
       check(got.kind === "foods" && ids(got.matches).includes(it.id), `"${text}" doesn't find ${it.name}`);
       if (name === it.name) check(got.matches[0]?.id === it.id, `"${text}" doesn't put ${it.name} first`);
@@ -183,7 +183,7 @@ for (const it of items) {
 }
 check(find("").matches.length === items.length && find("  ").matches.length === items.length, "an empty search is the whole list");
 
-/* 8. Whole orders. */
+/* 10. Whole orders. */
 for (const line of read("./orders.cases.txt")) {
   const at = line.lastIndexOf(" = ");
   const query = line.slice(0, at).replaceAll("\\n", "\n").replaceAll("\\t", "\t");
@@ -203,7 +203,7 @@ for (const line of read("./orders.cases.txt")) {
   check(named.every((name) => said.some((s) => s.includes(name))) && said.every((s) => named.some((name) => s.includes(name))), `${JSON.stringify(query)} names: ${show}`);
 }
 
-/* 9. Orders made from the list: every separator, or none, with amounts, days and one food that isn't here. */
+/* 11. Orders made from the list: every separator, or none, with amounts, days and one food that isn't here. */
 let seed = 2026;
 const roll = (n) => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -235,7 +235,7 @@ for (let k = 0; k < 1800; k += 1) {
   check(other ? said.length === 1 && other.split(" ").every((w) => said[0].toLowerCase().includes(w)) : said.length === 0, `${JSON.stringify(text)} names ${said.join(", ") || "nothing"}`);
 }
 
-/* 10. Nothing typed may stop the page. */
+/* 12. Nothing typed may stop the page. */
 const ODD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "[", "*", "+", "?", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "(".repeat(3000), "1 ".repeat(1500), "bacon ".repeat(500)];
 for (const odd of ODD) {
   for (const text of [odd, `bacon ${odd}`, `2 cs ${odd}, 3 cs bacon`, `bacon\n${odd}\nromaine`, `no ${odd}`, `${odd} free`, `96% ${odd}`]) {
@@ -251,7 +251,7 @@ for (const odd of ODD) {
 const long = `${"5 cases bananas for the dining room, ".repeat(40)}2 cases romaine and 3 lobster tails, no substitutions`;
 check(long.length > 1200 && ids(rows(hear(long))).includes(idFor("romaine")), "the end of a long order is lost");
 
-/* 11. A food they rule out is never shown: any wording, spelled right or a letter off, alone, with a second one, or in the middle of an order. */
+/* 13. A food they rule out is never shown: any wording, spelled right or a letter off, alone, with a second one, or in the middle of an order. */
 const RULED = { banana: "bananas", celery: "celery", bacon: "bacon", raisin: "raisins", watermelon: "watermelon", broccoli: "broccoli", "corned beef": "corned beef", macaroni: "macaroni", carrot: "carrots", salami: "salami", popcorn: "popcorn", mayonnaise: "mayonnaise" };
 const aLetterOff = (word) => word.replace(/^(.{3}).(.+)$/, "$1$2");
 const SHAPES = ["{}", "{} for me", "{} for us", "2 cs limes, {}", "2 cases tomatoes\n{}\n3 cases oranges", "2 cases tomatoes ({}), 3 cases oranges"];
@@ -271,7 +271,7 @@ read("no.cases.txt").forEach((wording, i) => {
   }
 });
 
-/* 12. "No A, B or C" carries through every comma, "and" and "or". A brand or kind they refuse is never shown or named back. */
+/* 14. "No A, B or C" carries through every comma, "and" and "or". A brand or kind they refuse is never shown or named back. */
 const named = (heard) => (heard.unlisted ?? []).join(" ").toLowerCase();
 const LISTED = Object.entries(RULED);
 LISTED.forEach(([own, name], i) => {
@@ -291,7 +291,7 @@ for (const [food, refused] of [["luncheon meat", "spam"], ["peanut butter", "jif
   }
 }
 
-/* 13. Colors, cuts and kinds share a noun: "bell peppers no red or orange", "orange and yellow bell peppers". */
+/* 15. Colors, cuts and kinds share a noun: "bell peppers no red or orange", "orange and yellow bell peppers". */
 const KINDS = [
   ["bell peppers", { green: "green-bell-peppers", red: "red-bell-peppers", yellow: "yellow-bell-peppers", orange: "orange-bell-peppers" }],
   ["cabbage", { green: "green-cabbage", red: "red-cabbage" }],
@@ -328,7 +328,7 @@ for (const [noun, kinds] of KINDS) {
   }
 }
 
-/* 14. Swaps and zeros on every row: what they swap away or want none of is never offered. */
+/* 16. Swaps and zeros on every row: what they swap away or want none of is never offered. */
 for (const [i, it] of items.entries()) {
   const other = items.slice(i + 1).concat(items).find((x) => x.group !== it.group && !ids(hear(it.name).matches).includes(x.id) && !ids(hear(x.name).matches).includes(it.id));
   const [a, b] = [it, other].map((x) => x.name.toLowerCase().replace(/,? \(.*\)|,.*| or .*/, ""));
@@ -339,7 +339,7 @@ for (const [i, it] of items.entries()) {
   }
 }
 
-/* 15. Every food typed is in a row or in the list of what wasn't found: every search and order in these files, split by the kit. */
+/* 17. Every food typed is in a row or in the list of what wasn't found: every search and order in these files, split by the kit. */
 const FOODS = new Set("eggs egg milk toast coffee bread butter cheese garlic ginger onion onions flour tofu shrimp salmon crab ketchup mustard spam yogurt cream salt water tea soda juice napkins ube kangkong spinach kale parmesan sugar vienna grapes bacon romaine celery bananas oranges carrots potatoes tomatoes raisins popcorn macaroni oatmeal".split(" "));
 for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
   for (const line of read(file)) {
@@ -352,14 +352,17 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
   }
 }
 
-/* 16. A sentence that isn't a plain search or order shows no row until they ask. These are ours and every one the kit keeps. */
+/* 18. A sentence that isn't a plain search or order shows no row until they ask. These are ours and every one the kit keeps. */
+/** Everything a page could draw or send for a search. */
+const drawn = (heard) => [...rows(heard), ...(heard.exact ?? [])];
 const kitCheck = fs.readFileSync(new URL("../../../../scripts/plain-check.mjs", import.meta.url), "utf8");
 const NOT_PLAIN = Function(`return ${/NOT_PLAIN = (\[[\s\S]*?\n\]);/.exec(kitCheck)[1]}`)();
 for (const wording of [...read("./unsure.cases.txt"), ...NOT_PLAIN]) {
   for (const name of ["bananas", "celery", "bacon", "tuna", "macaroni", "popcorn"]) {
     for (const text of [wording.replaceAll("X", name), `2 cs tomatoes, ${wording.replaceAll("X", name)}`]) {
       const got = hear(text);
-      check(got.unsure || !rows(got).some((it) => it.name.toLowerCase().includes(name.replace(/s$/, ""))), `"${text}" offers ${name}`);
+      // Not behind "Show what we matched" either: that only has what the other parts plainly ask for.
+      check(!drawn(got).some((it) => it.name.toLowerCase().includes(name.replace(/s$/, ""))), `"${text}" offers ${name}`);
     }
   }
 }
@@ -376,6 +379,99 @@ check(!hear("2 cs bacon, 1 cs celery for the tournament, maybe").unlisted?.lengt
 const plainOnes = ["./hear.cases.txt", "./orders.cases.txt", "./find.cases.txt"].flatMap((file) => read(file).map((line) => [line.slice(0, line.lastIndexOf(" = ")).replaceAll("\\n", "\n").replaceAll("\\t", "\t"), line]).filter(([, line]) => !/= (?:need|none|question|list)/.test(line)).map(([query]) => query)).map((query) => [query, hear(query)]).filter(([, got]) => got.kind === "foods");
 const loud = plainOnes.filter(([, got]) => got.unsure);
 check(loud.length / plainOnes.length < 0.02, `${loud.length} of ${plainOnes.length} plain searches wait: ${loud.map(([query]) => query).join(" | ")}`);
+
+/* 19. "One" and "ones" mean the food just named, "only" reaches the close rows too, and nothing refused is on the page in any form. Read off each row's own name, not off the search. */
+const plainName = (it) => it.name.toLowerCase().replace(/ \(.*\)/, "").replace(/,.*| or .*/, "").replace("purée", "puree");
+const sameFood = (it, x) => x.toLowerCase().split(/[^a-zé]+/).every((w) => new RegExp(`\\b${w.replace(/(?<=o|ch)es$|s$/, "")}(?:e?s)?\\b`).test(rowText(it).toLowerCase().replace("purée", "puree")));
+for (const [i, it] of items.entries()) {
+  const name = plainName(it);
+  const other = plainName(items.slice(i + 40).concat(items).find((x) => x.group !== it.group && !sameFood(x, name) && !sameFood(it, plainName(x))));
+  const want = plainName(items.slice(i + 23).concat(items).find((x) => x.group === "fruit" && x !== it && !sameFood(x, name) && !sameFood(it, plainName(x)) && plainName(x) !== other));
+  const one = items.filter((x) => sameFood(x, name));
+  const two = items.filter((x) => sameFood(x, name) || sameFood(x, other));
+  for (const text of [`no ${name}`, `don't send ${name}`, `${want}, no ${name}`, `${want} but not ${name}`, `2 cs ${want}, skip the ${name}`, `${want}. No ${name} please`]) {
+    const got = hear(text);
+    check(!drawn(got).some((x) => one.includes(x)), `"${text}" offers ${name}`);
+    check(!(got.unlisted ?? []).some((x) => sameFood(it, x)), `"${text}" names ${name}`);
+  }
+  for (const text of [`no ${name} or ${other}`, `no ${other} or ${name}`, `${want}, no ${name} or ${other}`, `${want}, no ${other} or ${name}`, `${want} without ${other} and ${name}`]) check(!drawn(hear(text)).some((x) => two.includes(x)), `"${text}" offers one of them`);
+}
+/** A kind and the rows it means, straight from the names. */
+const KIND_OF = [
+  ...["bell peppers", "peppers", "cabbage", "lettuce", "apples", "grapes", "onions", "sugar", "tomatoes", "carrots", "broccoli", "corn", "peas", "sausage", "cup noodles", "noodles", "vegetable oil", "fruit snacks", "chili", "chicken", "turkey", "pears", "peaches", "pineapple", "mushrooms", "olives", "potatoes", "celery"].flatMap((noun) =>
+    ["green", "red", "yellow", "orange", "brown", "powdered", "fresh", "frozen", "canned", "iceberg", "romaine", "chicken", "beef", "shrimp", "assorted", "whole", "sliced", "ground"].flatMap((kind) => {
+      const own = items.filter((it) => sameFood(it, noun.replace(/bell |cup |vegetable |fruit /, "")));
+      const gone = own.filter((it) => (["fresh", "frozen", "canned"].includes(kind) ? it.state === kind : new RegExp(`\\b${kind}\\b`, "i").test(it.name)));
+      return gone.length > 0 && gone.length < own.length ? [[noun, kind, gone, own.filter((it) => !gone.includes(it))]] : [];
+    }),
+  ),
+];
+for (const [noun, kind, gone, stay] of KIND_OF) {
+  for (const text of [`${noun}, not the ${kind} ones`, `${noun} but not the ${kind} ones`, `${noun}, no ${kind} ones`, `${noun} except the ${kind} ones`, `I need ${noun}, but don't send the ${kind} ones`, `${noun} but not the ${kind} one`, `any ${noun}, just not the ${kind} ones please`, `2 cs ${noun}, not ${kind} ones, and 3 cs kiwi`, `not the ${kind} ${noun}`, `${noun}, anything but the ${kind} ones`]) {
+    const got = hear(text);
+    check(!drawn(got).some((it) => gone.includes(it)), `"${text}" offers ${ids(drawn(got).filter((it) => gone.includes(it))).join(" ")}`);
+    check(!(got.unlisted ?? []).some((x) => x.includes(kind)), `"${text}" names ${got.unlisted}`);
+    if (/pepper|cabbage|lettuce|carrot|broccoli/.test(noun) && !text.startsWith("not")) check(stay.filter((it) => it.state === "fresh").every((it) => got.matches.includes(it)) || kind === "fresh", `"${text}" loses ${ids(stay).join(" ")}`);
+  }
+  for (const text of [`${noun}, ${kind} only`, `only ${kind} ${noun}`, `${noun}, only the ${kind} ones`, `just the ${kind} ${noun} please`]) {
+    const got = hear(text);
+    const state = ["fresh", "frozen", "canned"].includes(kind);
+    if (state) check(!drawn(got).some((it) => it.state && it.state !== kind), `"${text}" offers ${ids(drawn(got).filter((it) => it.state && it.state !== kind)).join(" ")}`);
+    check(gone.every((it) => rows(got).includes(it) || /sauce|pur/.test(it.name)), `"${text}" loses ${ids(gone.filter((it) => !rows(got).includes(it))).join(" ")}`);
+  }
+}
+// Which food it is can't be told, so nothing is listed.
+for (const text of ["not that one", "no, not the other ones", "bananas, not the zorp ones", "the same ones but not the bad ones", "not the red ones"]) check(drawn(hear(text)).length === 0, `"${text}" guesses`);
+
+/* 20. "We can't tell from here" is only for allergies, diets and what's in a food. */
+for (const text of ["peanut allergy, need snacks", "gluten free pasta", "is there pork in the chili?", "chicken wings without msg", "halal chicken", "vegan snacks", "no pork please, need sausage", "does the soup have shellfish", "sugar free fruit", "dairy-free"]) check(hear(text).diet, `"${text}" isn't taken for a diet`);
+for (const text of ["no bananas", "not the red ones", "bananas, not the zorp ones", "no frozen", "don't send celery", "cancel the bacon"]) {
+  const got = hear(text);
+  check(got.kind === "need" && !got.diet, `"${text}" is ${got.kind}${got.diet ? ", a diet" : ""}`);
+}
+
+/* 21. A brand is read whole and taken off the food. It's never said to be missing, and never said to be here. */
+for (const [text, id] of Object.entries({ "Arm & Hammer baking powder": "baking-powder", "Arm and Hammer": "baking-powder", "Welch's fruit snacks 40 ct": "fruit-snacks-individual-packs", "Welchs fruit snacks": "fruit-snacks-assorted", "Ball Park hot dogs": "frankfurters-8-inch-frozen", "ballpark franks": "frankfurters-8-inch-frozen", "Huffy hot dogs": "frankfurters-8-inch-frozen", "Mott's applesauce": "applesauce", "Sunny Select tuna": "tuna-water-packed", "Dinty Moore beef stew": "beef-stew-meat-2-inch-cubes", "Hormel chili": "chili-con-carne", "Dole pineapple": "sliced-pineapple", "Quaker oats": "oatmeal-regular", Skippy: "peanut-butter", Crisco: "shortening", "best foods mayo": "mayonnaise" })) {
+  const got = hear(text);
+  check(got.brand && ids(got.matches).includes(id) && !got.unlisted?.length, `"${text}" shows ${ids(rows(got)).join(" ")} and names ${got.unlisted}`);
+  const refused = hear(`2 cs kiwi, no ${text}`);
+  check(!ids(drawn(refused)).includes(id), `"no ${text}" offers it`);
+}
+
+/* 22. "Show what we matched" lists only the parts that read plainly on their own, and "only" covers every food beside it. */
+for (const [text, want] of Object.entries({
+  "rice only, raisins can wait": "brown-rice-enriched",
+  "bananas only, bacon can wait": "bananas",
+  "rice only, shrimp can wait": "brown-rice-enriched",
+  "ham we still have, send bacon": "bacon-pre-cooked",
+  "carrots can wait": "",
+  "rethinking bacon, 2 cs celery": "celery",
+  "2 cs celery, rethinking it": "",
+  "bacon 🤢, ham": "",
+  "carrots, broccoli, fresh only": "carrots broccoli",
+  "only fresh: carrots, broccoli": "carrots broccoli",
+  "fresh only: carrots, broccoli": "carrots broccoli",
+  "carrots, broccoli, must be fresh": "carrots broccoli",
+  "no frozen stuff: carrots, broccoli": "carrots broccoli",
+  "no frozen: carrots, broccoli": "carrots broccoli",
+  "carrots, broccoli, no frozen": "carrots broccoli",
+  "carrots and broccoli, not frozen": "carrots broccoli",
+  "carrots, broccoli, strictly fresh": "carrots broccoli",
+  "bell peppers, cabbage, red only": "red-bell-peppers red-cabbage",
+  "bell peppers and cabbage, red only": "red-bell-peppers red-cabbage",
+  "corned beef and only fresh tomatoes": "corned-beef corned-beef-hash tomatoes",
+  "AriZona, Watermelon only": "watermelon",
+}))
+  check(ids(rows(hear(text))).join(" ") === want, `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+
+/* 23. Who it's for, how often, how it's counted and "frozen is fine" never change which food it is. */
+for (const it of items) {
+  const name = it.name.toLowerCase();
+  const plain = ids(hear(name).matches);
+  for (const text of [`${name} for the hotel breakfast buffet`, `we need weekly delivery of ${name}`]) check(ids(hear(text).matches).includes(it.id) || !plain.includes(it.id), `"${text}" shows ${ids(hear(text).matches).join(" ")}`);
+}
+for (const text of ["4 bg brown rice", "4 bgs brown rice", "2 cs bacon, 3 cs chicken wings, 4 bg brown rice"]) check(hear(text).exact?.some((it) => it.id === "brown-rice-enriched"), `"${text}" isn't exact`);
+for (const text of ["no problem if frozen, need broccoli and carrots", "broccoli and carrots, frozen is fine"]) check(rows(hear(text)).every((it) => /broccoli|carrots/.test(it.id)), `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
