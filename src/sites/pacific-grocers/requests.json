@@ -1667,7 +1667,7 @@
     ["5 cs fruit punch (no watermelon this time)", "closest", "punch", "We left out Watermelon."],
     ["please don't bring any more potted meat. beef stew x3", "closest", "stew", "We left out Potted Meat."],
     ["no clorox this week, 6 cs treet only", "closest", "treet", "We left out Toilet Bowl Cleaner."],
-    ["cancel the mango, keep the punch", "question", "", "We may have read that wrong, so we haven’t guessed."],
+    ["cancel the mango, keep the punch", "closest", "punch", "We left out Mucho Mango."],
     ["I'd rather have beef stew than treet", "closest", "stew", "We left out Treet Luncheon Meat."],
     ["skip vienna. 3 potted 3 stew", "closest", "potted stew", "We left out Vienna Sausage Original and Chicken Vienna Sausage."],
     ["treet but hold the stew", "closest", "treet", "We left out Beef Stew."],

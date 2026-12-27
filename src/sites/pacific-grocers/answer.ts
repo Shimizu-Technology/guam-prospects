@@ -124,7 +124,8 @@ function passedIn(line: string, tokens: Token[]): PassedOver {
 const turnedAway = (line: string, tokens: Token[]) => [...ruledOut(line), ...passedIn(line, tokens).spans, ...outsideOf(line, tokens)];
 /** "Armour only: treet, mango": the "only" covers every line, so the mango isn't in it. */
 function outsideOf(line: string, tokens: Token[]): PassedOver["spans"] {
-  const [head, kind = ""] = /^\s*(?:just\s+)?([\p{L}\s]{3,30}?)\s+only\s*(?:[:,–—-]|\n)/iu.exec(line) ?? /^\s*(?:only|just)\s+([\p{L}\s]{3,30}?)\s*:/iu.exec(line) ?? /\s[–—(-]\s*([\p{L}\s]{3,30}?)\s+only[)\s.!]*$/iu.exec(line) ?? [];
+  const hi = String.raw`(?:(?:hi|hey|hello|please|pls|plz|thanks|thank you|thx|tnx|ty|ok|so)\b[\s,!.]*)*`;
+  const [head, kind = ""] = new RegExp(String.raw`^\s*${hi}(?:just\s+)?([\p{L}\s]{3,30}?)\s+only\s*(?:${hi})(?:[:,–—-]|\n)`, "iu").exec(line) ?? new RegExp(String.raw`^\s*${hi}(?:only|just)\s+([\p{L}\s]{3,30}?)\s*:`, "iu").exec(line) ?? new RegExp(String.raw`\s[–—(-]\s*([\p{L}\s]{3,30}?)\s+only[)\s.!,]*${hi}$`, "iu").exec(line) ?? [];
   if (!head) return [];
   const [from, to] = line.startsWith(head) ? [head.length, line.length] : [0, line.length - head.length];
   const words = fold(kind).split(" ").map((word) => knownAs(word) ?? word);
@@ -194,7 +195,7 @@ function heardAs(typed: string): string {
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
-const KEEPING = /(?<!\b(?:not|to|you|u|we|i|they|can|could|will|who|what|which|where)\s+|n['’]?t\s+)\bkeep\b(?=\s+(?:(?:the|my|our)\s+)?\p{L})(?!\s+(?:it|them|that|this|me|us|in|on|going|sending|your|a|an)\b)(?![^,;.!?\n]*\b(?:out|off|away|cold|frozen|fresh|from|separate|apart|back|aside|waiting|low|under|down|until|till)\b)/giu;
+const KEEPING = /(?<!\b(?:not|to|you|u|we|i|they|can|could|will|who|what|which|where)\s+|n['’]?t\s+)\bkeep\b(?=\s+(?:(?:the|my|our)\s+)?\p{L})(?!\s+(?:it|them|that|this|me|us|in|on|going|sending|your|a|an)\b)(?![^,;.!?\n]*\b(?:out|off|away|cold|frozen|fresh|from|separate|apart|back|aside|waiting|low|under|down|until|till|in|at|on|your|clear|hold)\b)/giu;
 /** Things beside a can or a bottle on an order that nobody would look for inside one. */
 const EXTRAS = String.raw`(?:spam|rice|corned beef|tuna|sardines|hot ?dogs?|(?:paper |hand )?towels?|toilet paper|tissues?|napkins|(?:trash|garbage) bags?|chips|noodles|ramen|coffee|bottled water|ice|coke|pepsi|sprite|sodas?|beer|(?:paper |foam )?(?:plates|cups)|wipes|detergent|dish soap|(?:green|sweet|black|white) tea|arnold palmer)`;
 /** "Treet, no rice": turned down, and nothing we show. */
