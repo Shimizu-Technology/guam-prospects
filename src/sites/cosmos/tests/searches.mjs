@@ -940,6 +940,23 @@ const BEFORE_REPORT = [
   ["A or B but not C", "AB", "C"],
   ["make that 2 cs B only", "B", ""],
   ["A + B - C", "?AB", "C"],
+  ["A: no B: yes", "B", "A"],
+  ["A no B yes", "B", "A"],
+  ["B: yes A: no", "B", "A"],
+  ["A - no B - yes", "B", "A"],
+  ["A: no B: yes C: yes", "BC", "A"],
+  ["A: no C: no B: yes", "B", "AC"],
+  ["minus A: 2 cs B", "B", "A"],
+  ["no A, B instead", "B", "A"],
+  ["B instead of A", "B", "A"],
+  ["swap A for B", "B", "A"],
+  ["get rid of A, send B", "?B", "A"],
+  ["Unwanted: 2 cs A", "?", "A"],
+  ["Overstock: A", "?", "A"],
+  ["Damaged: 2 A", "?", "A"],
+  ["Received: 3 cs A", "?", "A"],
+  ["Returns: A", "?", "A"],
+  ["2 cs A, 3 cs B - Ray, Harbor Grill", "AB", ""],
 ];
 function beforeReport() {
   part = "before a report";

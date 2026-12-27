@@ -1015,6 +1015,8 @@ const STOP =
 const THUMBS_DOWN = /[👎🚫❌🙅🤮🤢✖]|なし|無し|抜き|以外|不要|要らない|いらない|いりません|嫌い|やめ|ダメ|だめ|없이|없는|말고|빼고|안 |싫|不想|不买|不買|别|別|除了/u;
 /** A line that starts with an X and no number: a tick, a count left off, or a line crossed out. */
 const CROSSED = /(?:^|[\n,;])[ \t]*(?:[-*•] *)?(?:\[ *x *\]|\( *x *\)|x|[✗✘×☒])[ \t]+(?!(?:large|small|tra|mas)\b)\p{L}/iu;
+/** "Unwanted: 2 cs Dove", "Damaged: 2 Lysol": what's under that heading is going back, or came already. */
+const GOING_BACK = /(?:^|[\n.;])\s*(?:unwanted|over ?stock(?:ed|s)?|surplus|damaged|defective|received|returns?|returned|returning|rejected|refused|expired|recalled|cancel(?:l?ed|lations?)?|not (?:needed|wanted|ordered)|did(?:n[’']?t| not) order|wrong (?:items?|order)|left ?overs?)(?: (?:items?|goods|products?|stock|cases))?\s*(?::|[-–—]\s|\n)/i;
 const FOREIGN = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 /** Asking politely, in Japanese, Korean and Chinese. Anything else in another script may be a "no". */
 const POLITE = /お願い(?:します|いたします)?|おねがいします|ください|下さい|ありますか|あります|ある|在庫|注文|したい|欲しい|ほしい|です|ですか|こんにちは|ありがとう(?:ございます)?|[がはのをとも個箱本袋か]|주세요|있나요|있어요|주문|안녕하세요|감사합니다|박스|你好|谢谢|謝謝|请问|請問|有|吗|嗎|我要|想要|我想买|箱/gu;
@@ -1247,10 +1249,12 @@ function leftOut(typed: string): string {
         });
   return yesOrNo(kept.replace(ASKED_FOR, (all, no: string, before: string | undefined, what: string, after: string | undefined) => ((before || after || /^\d/.test(what)) && starts(what.replace(/^\d+(?: (?:cs|cases?|box(?:es)?|packs?|bags?|pcs|dozen))?(?: of)? /i, "")) ? `${no}need ${what}` : all)));
 }
+/** "Dove: no Lipton: yes": each answer goes with the name in front of it. */
+const ANSWERS = /[^\s,;:.\n] *(?:[:–-] *(?:no|nope|nah) [^,;.:\n]+?[:–-] *(?:yes|yeah|yep|ok|okay|no|nope|nah)|(?:no|nope|nah) [^,;.:\n]+? (?:yes|yeah|yep))\b[ .!]*(?:$|[,;.\n]|and\b|but\b|[\p{L}])/iu;
 /** "Skittles yes, Starburst no", "yes to Skittles, no to Starburst": what they want, then what they don't. Every part that names something has to say which. */
 function yesOrNo(typed: string): string {
   const line = typed.replace(/^(?:\s*(?:hi|hello|hey|hafa adai|buenas|good (?:morning|afternoon|evening)|please|pls|thanks|thank you)\b[ ,.!]*)+/i, "").replace(/\b(yes|no) (?:to|on) ([^,;.\n]+?)(?= *(?:[,;.\n]|$|(?:and|but) (?:yes|no)\b))/gi, (all, said: string, what: string) => (starts(what) ? `${what} ${said}` : all));
-  if (!/[^\s,;:.\n] *[:–-]? *\b(?:no|nope|nah)\b(?: thanks?| thank you| please| pls)* *(?:[,;.!\n]|$|(?:and|but)\b)/i.test(line)) return typed;
+  if (!/[^\s,;:.\n] *[:–-]? *\b(?:no|nope|nah)\b(?: thanks?| thank you| please| pls)* *(?:[,;.!\n]|$|(?:and|but)\b)/i.test(line) && !ANSWERS.test(line)) return typed;
   const parts = line
     // "Skittles yes Starburst no", "Trix no but Cheerios yes": each answer ends its part.
     .replace(/\b(yes|yeah|yep|ok|okay|no|nope|nah) (?:and |but )?(?=(.*))/gi, (all, said: string, after: string, at: number) => (at > 0 && starts(after) && !(/^n/i.test(said) && /(?:^|[,;.\n])\s*$/.test(line.slice(0, at))) ? `${said}, ` : all))
@@ -1633,7 +1637,7 @@ function readAll(raw: string): Read {
   if (diet && leaves) return checked(base, diet, cut(spelled(list) ?? list), line);
   const unsure: Found = { ...base, kind: "unsure", brands: [], left: true, ruled: true };
   // "x snickers" may be a line they crossed out.
-  if (CROSSED.test(typed) || swapLeft(line)) return unsure;
+  if (CROSSED.test(typed) || GOING_BACK.test(typed) || swapLeft(line)) return unsure;
 
   const display = DISPLAY.test(line) && !NO_DISPLAY.test(line);
   const either = line.replace(EITHER, " ");

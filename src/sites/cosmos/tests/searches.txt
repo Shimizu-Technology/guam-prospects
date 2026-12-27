@@ -1840,3 +1840,11 @@ who is your shipper for guam | service (more said) |  |  |  | Ask Cosmos
 shipper for candy | display (more said) |  |  |  | Ask about a display
 shipper for lipton | match (more said) | Lipton |  |  | Ask about Lipton
 shipper display for gum | display (more said) |  |  |  | Ask about a display
+Unwanted: 2 cs Dove | unsure (more said) |  |  |  | Ask Cosmos
+Overstocked - need 2 cs Dove picked up | unsure (more said) |  |  |  | Ask Cosmos
+dove: no lipton: yes | match (more said) | Lipton |  |  | Ask Cosmos
+dove no lipton yes | match (more said) | Lipton |  |  | Ask Cosmos
+Dove: no bars | match (more said) | Dove [Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer] |  |  | Ask Cosmos
+mentos: no mint | match (more said) | Mentos [Strawberry; Green Apple; Rainbow] |  |  | Ask Cosmos
+2 cs Dove, 3 cs Lysol - Ray, Harbor Grill | match | Dove, Lysol |  |  | Ask Cosmos
+pita instead of dove | unsure (more said) |  |  |  | Ask Cosmos
