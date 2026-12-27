@@ -1903,8 +1903,8 @@ test("an ordinary search or order is never held back, or hardly ever", () => {
   for (const item of ["bleach", "oasis 146", "orange force", "smartpower", "hand soap", "blue towels"]) {
     // "Can I mix bleach with other items on one pallet" is asked about a chemical here, so it gets the warning, "who do I
     // call about bleach" gets the phone number and "what time does bleach come out" the office hours.
-    // A spilled case is a spill, whatever else is asked for. C&H is a sugar.
-    const plain = kitList("PLAIN").filter((l) => !/C&H/.test(l)).map((l) => l.replaceAll("X", item)).filter((l) => !find(l).needs.some((n) => n === "mix" || n === "contact" || n === "spill" || n === "hours"));
+    // A spilled case is a spill, whatever else is asked for. C&H is a sugar. Some of the kit's own lines name a food.
+    const plain = kitList("PLAIN").map((l) => l.replace(/\bbrisket\b/g, "X")).filter((l) => /X/.test(l) && !/C&H/.test(l)).map((l) => l.replaceAll("X", item)).filter((l) => !find(l).needs.some((n) => n === "mix" || n === "contact" || n === "spill" || n === "hours"));
     assert.deepEqual(plain.filter((l) => !shownFor(l)), [], item);
   }
   const ordinary = [...new Set([...saidIn(TYPED), ...saidIn(ORDERS), ...saidIn(NOT_ACCIDENTS), ...saidIn(EVERYDAY)])].filter((l) => matched(find(l)));
