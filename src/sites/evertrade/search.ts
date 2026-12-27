@@ -2294,6 +2294,7 @@ const ASKING: [RegExp, string][] = [
   [/\b(?:that |which )?(?:do not|don['’]?t|does not|doesn['’]?t) (?:need|use|take|require) (?:a |any )?straws?\b(?! hole)/gi, "strawless"],
   // "Drop 2 cs napkins from my order" takes them off it.
   [/\bdrop off(?= (?:\d|some|a few|a couple))|\bdrop(?= \d+ ?(?:cs|cases?|bxs?|boxes|packs?)?\s*(?:$|[,.;!?\n]|please|pls|tomorrow|today))/gi, "send"],
+  [/\bcover up\b/gi, "jettison"],
   [/\bactually,? take out(?= [a-z\d])/gi, "leave out"],
   [/\blookin['’]?g? for\b/gi, "need"],
   [/\b(?:how much|what) (?:do|would) (?:you|u|yall|you guys) charge for\b/gi, "price of"],
@@ -2305,6 +2306,8 @@ const ASKING: [RegExp, string][] = [
 ];
 /** "No napkins left, need more" is out of napkins. */
 const NONE_LEFT = /\b(no|zero) ((?:[a-z\d/"″-]+ ){1,5}?)left(\s*[,.;!-]*\s*(?:and |so |we |i |pls |please )*(?:need|send|want|get|order|bring)(?: us| me)? )(?:some )?more(?=\s*(?:$|[,.;!\n]|please|pls|asap|soon|today|tomorrow|by))/gi;
+/** "No more napkins at the bar, send 2 cases" is out of them too, when nothing else is named after it. */
+const OUT_OF = new RegExp(`\\bno more ((?:[a-z\\d/"″-]+ ){0,4}?[a-z\\d/"″-]+)((?: (?:in|at|on) (?:the|my|our) [a-z]+)?)(?=\\s*[,.;!]\\s*(?:(?:so |pls |please |we |i |can (?:you|u) )*)(?:need|send|get|bring|order)(?: us| me)? ${AMOUNT}(?: more)?(?: please| pls)?\\s*[.!?]*\\s*$)`, "gi");
 /** "The napkins have been great, 2 more cs" says how many of what it already named. */
 const MORE_OF_IT = new RegExp(`(?<=[a-z][^\\n]*)[,.;?!]\\s*(?:(?:(?:can|could) (?:you|u) )?(?:please )?(?:need|send|get|bring|want|give us|order)(?: us| me)?(?: over)?\\s+)?${AMOUNT}(?: more)?\\s*[.!?]*\\s*$`, "i");
 /** "Proa needs napkins" says who's asking. */
@@ -2318,11 +2321,14 @@ function asked(typed: string): string {
   text = ASKING.reduce((all, [ask, plain]) => all.replace(ask, (hit) => plain.padEnd(hit.length)), text);
   // "9x9-3C" is a box with three compartments.
   text = text.replace(/(\d+ ?[x×] ?\d+)-(?=[1-9]-?c(?:omp)?\b)/gi, "$1 ");
+  text = text.replace(OUT_OF, (all, what: string, where: string) => `${what}${blank(where)}`.padStart(all.length));
   text = text.replace(NONE_LEFT, (all, no: string, what: string) => `${blank(no)} ${what}`.padEnd(all.length));
   // "Lids no straw", with no cups beside them, is about the opening. "Cups and lids, no straws" only leaves the straws out.
   if (/^\W*(?:\w+ ){0,3}?lids?\b[^,;\n]*$/i.test(text) && !/\b(?:cups?|containers?)\b/i.test(text)) text = text.replace(/\b(?:no|without|w\/o) straws?\b(?!\s*(?:hole|slot|needed))/gi, (all) => "no hole".padEnd(all.length));
   // "16 oz foam cups, lids for those cups".
   text = text.replace(/(\blids? (?:for|to fit|that fit) (?:both |all )?(?:of )?(?:those|these))( cups?| bowls?| containers?)\b/gi, (all, lids: string) => lids.padEnd(all.length));
+  // "Scoop no 8" is a number 8 scoop. "Scoops, no 8" isn't.
+  text = text.replace(/(\b(?:scoop(?:er)?|disher) )no\.? (?=\d{1,2}\b(?!\s*(?:oz|″|"|in\b)))/gi, (all, tool: string) => `${tool}${"#".padStart(all.length - tool.length)}`);
   // "No black film wrap": one thing with two names for it, so the "no" doesn't stop at the first.
   if (/\b(?:no|not|without)\b/i.test(text)) text = text.replace(/\bfilm wraps?\b/gi, (all) => "film".padEnd(all.length));
   if (/\bthermometers?\b/i.test(text)) text = text.replace(/\b(?:in|for) (?:the|our|my) (?:fridge|refrigerator)\b/gi, (all) => "refrigerator".padEnd(all.length));

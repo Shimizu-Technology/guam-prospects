@@ -325,7 +325,7 @@ for (const query of [
   "to whom it may concern, napkins please", "it's been great working with you, need napkins", "the napkins have been great, 2 more cs", "napkins were perfect, send 3 cs more", "napkins not today, tomorrow", "napkins but not on Sunday", "napkins, not after 3pm", "napkins, not before 9 am", "napkins, don't deliver before 9", "napkins, please don't come on Monday",
   "our cook quit, need napkins", "our supplier closed, need napkins", "switching from our old supplier, need napkins", "we ran out of napkins, can u drop 6 cs", "we're out of napkins", "almost out of napkins", "running low on napkins", "need enough napkins to cover 200 people", "napkins for 80 guests", "last minute party, need napkins right now", "can the napkins make it by Friday", "can the napkins be here by Friday",
   "no napkins left, need more", "none left, need more napkins", "need the following: napkins", "can u drop off 4 cs napkins", "2x50 napkins",
-  "tnx, napkins", "lookin for napkins", "how much do you charge for napkins", "is there a minimum order for napkins", "what's the lead time for napkins", "write up a quote for napkins", "Do you still carry napkins? We used to order 10 cases a month", "opening a small burger spot in Tamuning, need napkins", "need enough napkins for 200 people", "hi this is Joe from Proa, need napkins",
+  "no more napkins at the bar, send 2 cases", "no more napkins, need 2 cases", "tnx, napkins", "lookin for napkins", "how much do you charge for napkins", "is there a minimum order for napkins", "what's the lead time for napkins", "write up a quote for napkins", "Do you still carry napkins? We used to order 10 cases a month", "opening a small burger spot in Tamuning, need napkins", "need enough napkins for 200 people", "hi this is Joe from Proa, need napkins",
 ]) {
   count += 1;
   const answer = search(query, "");
@@ -338,7 +338,7 @@ for (const query of ["deliver napkins to Hyatt", "deliver napkins to Andersen", 
   if (ids(answer) !== NAPKINS || !answer.go) fail(query, `napkins and a link: "${top(answer)}" ${ids(answer)}`);
 }
 // Still a refusal, or nothing asked for.
-for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "Need: napkins. Don't need: forks", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs", "napkins, no price increase", "napkins? not today", "no quote needed on napkins", "can you drop 2 cs napkins from my order", "enough napkins to last a year", "this is so bad with rice, napkins", "can you ship our napkins to the dump", "hi, we have C-KC16. can you send rice", "we have napkins, need more forks"]) {
+for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "Need: napkins. Don't need: forks", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs", "no more napkins", "cover up the napkins", "napkins, no price increase", "napkins? not today", "no quote needed on napkins", "can you drop 2 cs napkins from my order", "enough napkins to last a year", "this is so bad with rice, napkins", "can you ship our napkins to the dump", "hi, we have C-KC16. can you send rice", "we have napkins, need more forks"]) {
   count += 1;
   const answer = search(query, "");
   if (shown(answer).length || answer.parts) fail(query, `shows ${ids(answer)}`);
