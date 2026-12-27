@@ -1044,7 +1044,7 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
 }
 
 /** "Is it in bottles", "all three", "200 people": said of what they asked for, and nothing more to send. */
-const ABOUT_IT = /^(?:is|are|does|do) (?:it|they|that|those)\b|^(?:(?:i |we )?(?:need|want) )?all (?:\d|two|three|four|five|of (?:it|them))$|^(?:about |around |for )?\d+ (?:people|guests|persons|pax|kids|students|employees)$/i;
+const ABOUT_IT = /^(?:please |pls |plz )?(?:dont|don['’]t|do not|no) sub(?:s|stitut\w*)?(?: (?:please|anything|thanks))?$|^(?:(?:hi|hello|hey|hafa adai) )?this is (?!(?:an?|the|for|rice|bread|milk|eggs)\b)[a-z]+(?: (?:from|at|with|over at) .+)?$|^(?:is|are|does|do) (?:it|they|that|those)\b|^(?:(?:i |we )?(?:need|want) )?all (?:\d|two|three|four|five|of (?:it|them))$|^(?:about |around |for )?\d+ (?:people|guests|persons|pax|kids|students|employees)$/i;
 /** "Hi can you send eggs" asks for eggs. */
 const pastManners = (part: string) => {
   const words = part.trim().split(/\s+/);

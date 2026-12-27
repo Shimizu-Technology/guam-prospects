@@ -96,6 +96,7 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  [/,? (?:otherwise|or else|if not) (?=(?:the |some )?(?:cans|bottles|\d+ ?oz)\b)/g, " or "],
   // Leaving something out.
   [/\b(?:absolutely|definitely|certainly|positively|strictly|really) (?=(?:no|not)\b)/g, ""],
   [/\b(no|not|without|minus|except|besides) any ?thing (?=[a-z\d])(?!(?:else|like|with|but|from|in)\b)/g, "$1 "],

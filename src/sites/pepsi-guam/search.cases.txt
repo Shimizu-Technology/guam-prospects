@@ -2667,7 +2667,7 @@ no mug or 7up. need dew cans | ~ dew-cans
 no dr. pepper. dew please | ~ dew-cans dew-bib // baja-blast
 the mug can stay in your warehouse | nothing ? no
 7up is out of our budget | nothing ? no
-we're outta pepsi, need 3 boxes | nothing ? no
+we're outta pepsi, need 3 boxes | ~ pepsi-20oz pepsi-cans pepsi-bib
 omw, need co2 | ~ co2
 checking if you still have a&w cans | ~ aw-root-beer-cans
 5 c/s dew and 2 c/s 7up | ~ dew-cans dew-bib 7up-cans 7up-loose // baja-blast
@@ -2718,3 +2718,26 @@ water and ice, just ice | = ice
 don't deliver any pepsi cans, bottles are fine | nothing ? no
 please do not ship us any more 7up | = 32 rows
 don't deliver the ice or water, just the co2 | ~ co2
+pepsi lang | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi cans lang po | ~ pepsi-cans
+hindi pepsi, dew | nothing ?
+hindi po mug, pepsi lang | nothing ?
+hold off on mug until next week, send pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+hold off on the pepsi until next week | = 31 rows
+no mug - pepsi and dew only | nothing ? no
+pepsi? pass. how about dew? | nothing ? no
+dr pepper? pass. how about mug syrup? | nothing ? no
+pepsi, otherwise dew | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+pepsi cans, otherwise bottles | = pepsi-cans pepsi-20oz
+no pepsi, and some dew | nothing ? no
+no mug, and 3 cases of dew | ~ dew-cans // baja-blast
+0 x 1 pepsi | nothing ? no
+pepsi 0, dew 3 | ~ dew-cans dew-bib // baja-blast
+please don't substitute, 3 cases pepsi cans | ~ pepsi-cans
+need dew, please dont sub | ~ dew-cans dew-bib // baja-blast
+no 12 oz, 20 oz pepsi only | ~ pepsi-20oz
+no cans, no 2 liters, 20 oz pepsi | nothing ? no
+email me about pepsi syrup | ~ pepsi-bib
+a&w lang | ~ aw-root-beer-20oz aw-root-beer-cans
+this is ben, need pepsi syrup | ~ pepsi-bib
+hello this is maria from the cafe, 3 dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
