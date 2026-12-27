@@ -222,7 +222,10 @@ for (const engine of ["chromium", "webkit"]) {
         await page.locator(".eg-results-head").waitFor();
         await page.waitForTimeout(60);
         const said = (await page.locator(".eg-heads-up, .eg-results-head, .eg-found").allInnerTexts()).join(" ");
-        assert.doesNotMatch(said, gone, typed);
+        // It's named once, as what was left out, and nowhere else.
+        const out = /We left out .*?\.(?=\s|$)/;
+        assert.match(said.match(out)?.[0] ?? "", gone, typed);
+        assert.doesNotMatch(said.replace(out, ""), gone, typed);
         assert.doesNotMatch(await page.locator("[role=status]").innerText(), gone, typed);
       }
       await page.close();
