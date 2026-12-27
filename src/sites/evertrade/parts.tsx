@@ -254,6 +254,11 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
   const { askForPair } = finder();
   const about = askForPair(cup.ids, answer);
   const name = nameOf(kinds.length > 1 ? { ...one, title: one.title.replace(/, white$/, "") } : one);
+  const lidRow = (ids: number[], open?: boolean) => {
+    const lid = item(ids[0]!);
+    const note = noteOf(lid);
+    return <Row key={ids[0]} size={lid.size} name={ids.length > 1 ? "Sipper dome lid, white or black" : rowName(lid)} detail={note ? { text: note, always: true } : undefined} code={<Code>{lid.codes![0]![1]}</Code>} pack={packOf(lid)} subject={askForPair(ids, answer)} open={open} />;
+  };
   return (
     <section className="cup-rows">
       <div className="cup-head">
@@ -277,17 +282,18 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
       </div>
       {cup.open && cup.lids.length > 0 && <p className="cup-open">{cup.mm ? "Rim unconfirmed" : "Same size, fit unconfirmed"}</p>}
       {cup.lids.length ? (
-        <ul className="rows">
-          {cup.lids.map((ids) => {
-            const lid = item(ids[0]!);
-            const note = noteOf(lid);
-            return <Row key={ids[0]} size={lid.size} name={ids.length > 1 ? "Sipper dome lid, white or black" : rowName(lid)} detail={note ? { text: note, always: true } : undefined} code={<Code>{lid.codes![0]![1]}</Code>} pack={packOf(lid)} subject={askForPair(ids, answer)} open={cup.open} />;
-          })}
-        </ul>
+        <ul className="rows">{cup.lids.map((ids) => lidRow(ids, cup.open))}</ul>
       ) : (
         // A lid the buyer ruled out is still on the list.
-        <p className="cup-none">{cup.unsaid ? `Its lids are listed with no ${cup.unsaid}. Ask.` : cup.wants ? `No ${cup.wants} lid listed. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
+        !cup.ask?.length && <p className="cup-none">{cup.unsaid ? `Its lids are listed with no ${cup.unsaid}. Ask.` : cup.wants ? `No ${cup.wants} lid listed. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
       )}
+      {cup.ask && cup.ask.length > 0 && (
+        <>
+          <p className="cup-open">Opening not listed</p>
+          <ul className="rows">{cup.ask.map((ids) => lidRow(ids, true))}</ul>
+        </>
+      )}
+      {cup.unsaid === "opening" && cup.lids.length > 0 && <p className="cup-none">The other lids are listed with no opening. Ask.</p>}
     </section>
   );
 }

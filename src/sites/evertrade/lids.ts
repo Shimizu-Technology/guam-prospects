@@ -1,7 +1,7 @@
 import { LID_NOTE } from "./fit";
 import { codeOf, decimal, flat, item, ITEMS, type Item } from "./lib";
 import { refusedIn } from "./numbers";
-import { LID_KIND, PAIRS, type CupLids, type Family } from "./pairs";
+import { LID_KIND, openingOf, PAIRS, type CupLids, type Family } from "./pairs";
 
 /**
  * A search about cups or containers and their lids. It never says what fits. It works out which cups were named
@@ -44,7 +44,7 @@ const STYLE = list<(kind: Kind) => boolean>({
   strawless: (k) => k === "sipper",
   straw: (k) => k === "straw" || k === "flat" || k === "dome",
 });
-const SAID_AS = list<string>({ domed: "dome", domes: "dome", sippy: "sipper", sip: "sipper", hole: "straw", holes: "straw", slot: "straw", straws: "straw" });
+const SAID_AS = list<string>({ domed: "dome", domes: "dome", sippy: "sipper", sip: "sipper", hole: "straw", holes: "straw", slot: "straw", slots: "straw" });
 /** Makers printed in a name. */
 const BRAND = /^(?:karat|dart|convermex)$/;
 /** Words that say nothing about which cup or lid. */
@@ -126,6 +126,8 @@ function read(query: string): Reading {
   text = text
     .replace(/\b(?:no|not|non|without|w\/o|minus|zero)[- ]+(?:(?:a|the|any|with|have) )*(?:straw[- ])?(?:holes?|slots?|openings?)\b(?: for (?:a |the )?straws?\b)?|\b(?:hole|slot)[- ]?less\b|\bhole[- ]free\b|\bsolid\b|\bclosed\b/g, " nohole ")
     .replace(/\bstraw[- ]?less\b/g, " strawless ")
+    // "Lids for straws" have a hole for one. "Lids and straws" is two things.
+    .replace(/\b(?:for|with)[- ]+(?:a |the )?straws\b/g, " straw ")
     .replace(/\bto[- ]go\b/g, " ")
     // Milk tea and iced tea go in a cold cup. "Hot tea" and "tea" don't.
     .replace(/\b(?<!hot )(?:milk|bubble|boba|iced?|cold|thai|fruit)[- ]?teas?\b/g, "boba")
@@ -379,25 +381,35 @@ export function chartFor(query: string): Chart | null {
   // "Which cups does C-KDL626 fit" is the chart from the lid's side.
   if (!cups.length && !sold.length) PAIRS.filter((cup) => cup.lids.some((ids) => lidCodes.some((lid) => lid.includes(ids[0]!)))).forEach(add);
   const out = (id: number) => ask.banned.includes(id) || madeOf(ask.anti, id) || ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title)));
-  /** "Without holes" rules out every lid that has one, or doesn't say. */
-  const closed = ask.style.includes("nohole");
+  /** "Without holes" and "with holes" keep the lids that say so. A lid that says nothing about it is one to ask about. */
+  const opening = openingAsked(ask.style);
+  const styles = ask.style.filter((word) => !/^(?:nohole|straw)$/.test(word));
   const barred = ask.anti.flatMap((word) => MATERIAL.find(([test]) => test.test(word))?.[1] ?? []);
   const brands = ask.anti.filter((word) => BRAND.test(word));
   /** The lid they typed by its code comes first. All the others listed for the cup stay. */
   const first = (ids: number[]) => Number(!lidCodes.some((lid) => lid.includes(ids[0]!)));
   const either = /\bor\b/.test(said);
   /** "Flat lids" is only the flat ones, and "black lids" only the black. */
-  const wanted = (id: number) => (!ask.style.length || (either ? ask.style.some.bind(ask.style) : ask.style.every.bind(ask.style))((word) => STYLE[word]!(LID_KIND.get(id)!))) && (!ask.color || new RegExp(`, ${ask.color}$`, "i").test(item(id).title));
-  const narrow = ask.style.length > 0 || ask.color !== undefined;
-  const all = cups
+  const wanted = (id: number) => (!styles.length || (either ? styles.some.bind(styles) : styles.every.bind(styles))((word) => STYLE[word]!(LID_KIND.get(id)!))) && (!ask.color || new RegExp(`, ${ask.color}$`, "i").test(item(id).title));
+  const narrow = styles.length > 0 || ask.color !== undefined;
+  const all: CupLids[] = cups
     .filter((cup) => !barred.includes(cup.family) && !madeOf(ask.anti, cup.ids[0]!) && !brands.some((word) => new RegExp(`\\b${word}\\b`, "i").test(item(cup.ids[0]!).title)) && cup.ids.some((id) => !ask.banned.includes(id)))
-    .map((cup) => ({ ...cup, ids: cup.ids.filter((id) => !ask.banned.includes(id)), lids: cup.lids.map((ids) => ids.filter((id) => !out(id) && (!closed || STYLE.nohole!(LID_KIND.get(id)!)))).filter((ids) => ids.length).sort((a, b) => first(a) - first(b)) }));
+    .map((cup) => {
+      const listed = cup.lids.map((ids) => ids.filter((id) => !out(id))).filter((ids) => ids.length).sort((a, b) => first(a) - first(b));
+      const mine = { ...cup, ids: cup.ids.filter((id) => !ask.banned.includes(id)), lids: listed };
+      if (!opening) return mine;
+      const lids = listed.filter((ids) => openingOf(ids[0]!) === opening || lidCodes.some((lid) => lid.includes(ids[0]!)));
+      const unsaid = listed.filter((ids) => openingOf(ids[0]!) === undefined && !lids.includes(ids) && wanted(ids[0]!));
+      return { ...mine, lids, wants: opening === "none" ? "closed" : "straw-hole", ...(unsaid.length && { unsaid: "opening" as const, ...(!lids.length && { ask: unsaid }) }) };
+    });
   // "16 oz cups, 98mm flat lids" is about the cups with that rim.
   const rimmed = all.filter((cup) => cup.mm !== undefined && ask.rims.includes(cup.mm));
   closest ||= ask.rims.length > 0 && all.length > 0 && !rimmed.length;
   const ofRim = rimmed.length ? rimmed : all;
-  const fits = narrow && ofRim.some((cup) => cup.lids.some((ids) => ids.some(wanted)));
-  const rows = !fits ? ofRim : ofRim.map((cup) => ({ ...cup, lids: cup.lids.map((ids) => ids.filter((id) => wanted(id) || lidCodes.some((lid) => lid.includes(id)))).filter((ids) => ids.length), wants: [ask.color, ...ask.style.map((word) => (word === "nohole" ? "closed" : word === "strawless" ? "sipper" : word))].filter(Boolean).join(" ") })).sort((a, b) => Number(!a.lids.length) - Number(!b.lids.length));
+  const fits = narrow && ofRim.some((cup) => [...cup.lids, ...(cup.ask ?? [])].some((ids) => ids.some(wanted)));
+  const rows: CupLids[] = !fits ? [...ofRim] : ofRim.map((cup) => ({ ...cup, lids: cup.lids.map((ids) => ids.filter((id) => wanted(id) || lidCodes.some((lid) => lid.includes(id)))).filter((ids) => ids.length), wants: [ask.color, ...ask.style.map((word) => (word === "nohole" ? "closed" : word === "straw" ? "straw-hole" : word === "strawless" ? "sipper" : word))].filter(Boolean).join(" ") }));
+  // Cups with a lid listed for what they asked come first, then the ones to ask about.
+  if (fits || opening) rows.sort((a, b) => Number(!a.lids.length) - Number(!b.lids.length) || Number(!a.ask) - Number(!b.ask));
   // A size alone ("C-KDL516 24 oz") brings the kind of cup that lid is for first.
   const byCode = clauses.flatMap((one) => one.cups);
   const kin = new Set(PAIRS.filter((cup) => cup.lids.some((ids) => lidCodes.some((lid) => lid.includes(ids[0]!)))).map((cup) => cup.family));
@@ -412,11 +424,16 @@ export function chartFor(query: string): Chart | null {
   return { cups: rows, sold: left, lids, closest };
 }
 
-/** Lids asked for by their shape alone: "dome lid no hole", "black lids". */
-export function lidsOf(query: string): Item[] | null {
+/** What they asked of the opening: a lid without a hole, or one with a hole for a straw. */
+const openingAsked = (style: string[]) => (style.includes("nohole") ? "none" : style.includes("straw") ? "straw" : undefined);
+/** Lids asked for by their shape alone: "dome lid no hole", "black lids". The ones whose listing leaves out the opening stand apart. */
+export function lidsOf(query: string): { found: Item[]; unsaid: Item[] } | null {
   const ask = read(query);
   if (!ask.lidWord || ask.clauses.length || ask.lidCodes.length || ask.odd.length || !(ask.style.length || ask.color || ask.anti.length)) return null;
-  const right = (id: number) => !madeOf(ask.anti, id) && ask.style.every((word) => STYLE[word]!(LID_KIND.get(id)!)) && !ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title))) && (!ask.color || new RegExp(`, ${ask.color}$`, "i").test(item(id).title));
+  const right = (id: number) => !madeOf(ask.anti, id) && ask.style.every((word) => /^(?:nohole|straw)$/.test(word) || STYLE[word]!(LID_KIND.get(id)!)) && !ask.anti.some((word) => (STYLE[word] ? STYLE[word]!(LID_KIND.get(id)!) : new RegExp(`, ${word}$`, "i").test(item(id).title))) && (!ask.color || new RegExp(`, ${ask.color}$`, "i").test(item(id).title));
   const all = ITEMS.filter((one) => LID_KIND.has(one.id) && right(one.id));
-  return all.length ? all : null;
+  const opening = openingAsked(ask.style);
+  if (!opening) return all.length ? { found: all, unsaid: [] } : null;
+  const [found, unsaid] = [all.filter((one) => openingOf(one.id) === opening), all.filter((one) => openingOf(one.id) === undefined)];
+  return found.length || unsaid.length ? { found, unsaid } : null;
 }

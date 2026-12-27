@@ -17,7 +17,9 @@ export interface CupLids {
   /** The list gives the same ounces for these lids, and doesn't say they fit. */
   open?: boolean;
   /** Its lids are left out, because the list doesn't say what they're made of and the buyer ruled something out. */
-  unsaid?: "material" | "color";
+  unsaid?: "material" | "color" | "opening";
+  /** They asked about the opening, and these lids are listed with nothing about one. */
+  ask?: number[][];
   /** The kind of lid they asked for: "flat". */
   wants?: string;
 }
@@ -37,6 +39,12 @@ export const LID_KIND = new Map<number, LidKind | "straw" | "plain">([
   ...PAIRS.flatMap((cup) => cup.lids.flat()).map((id) => [id, /straw hole/.test(item(id).title) ? "straw" : "plain"] as const),
   ...RIMS.flatMap((rim) => rim.lids.flatMap((lid) => lid.ids.map((id) => [id, lid.kind] as const))),
 ]);
+
+/** What a lid's own listing says about its opening. Most say nothing. */
+export function openingOf(id: number): "none" | "straw" | "sip" | undefined {
+  const { title } = item(id);
+  return /\bno hole\b/i.test(title) ? "none" : /\bstraw hole\b/i.test(title) ? "straw" : /\bsipper\b/i.test(title) ? "sip" : undefined;
+}
 
 /* ---------- Asking about a cup or lid with two versions ---------- */
 

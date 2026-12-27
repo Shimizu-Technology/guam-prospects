@@ -169,6 +169,11 @@ export function Items() {
           )}
           {answer && (
             <div className="items-none">
+              {answer.missing && (
+                <p>
+                  We don't see <b>{answer.missing.join(", ")}</b> on the list.
+                </p>
+              )}
               {answer.also && (
                 <p>
                   Also in your question: <b>{answer.also.join(", ")}</b>
