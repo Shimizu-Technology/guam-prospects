@@ -2070,7 +2070,7 @@ export function findLines(all: Line[], asked: string): Found {
   const mixed = withoutMixes(wished(leftOutKinds(own, again, pages), wish), typed, pages);
   // "No jasmine rice or calrose rice" asks for nothing, so there's nothing we couldn't find.
   // "Had jasmine rice, need rice": it's another rice they're after.
-  const had = typed.match(/^\W*(?:(?:i|we) )?had ([^,.;\n]+)[,.;\n]+ ?(?:(?:i|we|so|just|now) )*(?:need|want)\b/i)?.[1];
+  const had = typed.match(/^\W*(?:(?:i|we) )?had ([^,.;\n]+)[,.;\n]+ ?(?:(?:i|we|so|just|now) )*(?:need|want)\b/i)?.[1] ?? (mixed.guess ? typed.match(/[,.;\n]\s*(?:(?:i|we|we're|were|already|all) )*(?:sorry|stocked up on),? (?:the )?([^,.;\n]+?)[\s.!]*$/i)?.[1] : undefined);
   const hadIs = had ? wholeIs("", had.toLowerCase(), pages) : null;
   const less = hadIs ? lessLines(mixed, hadIs) : mixed;
   // "Napkins, not today": the last of it is no thing to find, and what's before it waits.
