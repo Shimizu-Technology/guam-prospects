@@ -168,8 +168,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const together = answer.kind === "many" && answer.asks > 1;
   const published = answer.kind === "closest" ? answer.said : null;
   // Some of a longer order is here. The strip says how much of it, and what isn't.
-  const partly = answer.kind === "closest" && !published && answer.asks > 1 && answer.also.length > 0;
-  const heading = answer.kind === "closest" && (answer.exact || answer.also.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
+  const partly = answer.kind === "closest" && !published && answer.asks > 1 && answer.also.length + answer.missed.length > 0;
+  const heading = answer.kind === "closest" && (answer.exact || answer.also.length + answer.missed.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
   const asWritten = answer.kind === "closest" || together;
 
   /** The keyboard's search key puts the keyboard away and shows what's here. Asking is always a button of its own. */

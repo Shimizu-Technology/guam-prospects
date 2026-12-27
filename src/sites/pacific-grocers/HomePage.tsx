@@ -24,7 +24,7 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
     ["armour-potted-meat", "armour-beef-stew"],
   ],
   AriZona: [["arizona-fruit-punch"], ["arizona-watermelon"], ["arizona-mucho-mango"], ["arizona-golden-bear"]],
-  Clorox: [["clorox-toilet-bowl-bleach"]],
+  Clorox: [["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"], ["clorox-toilet-bowl-bleach"]],
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
@@ -34,7 +34,7 @@ const FEATURED = "We’ve featured these";
 function headingFor(state: TagState, answer: Answer, written: string): string {
   if (state === "found") return "Is this it?";
   if (state === "many" && answer.kind === "many") return answer.asks === 1 ? `${COUNTS[answer.items.length] ?? answer.items.length} items` : FEATURED;
-  if (state === "closest" && answer.kind === "closest" && !answer.said) return answer.also.length > 0 ? "Some of these" : !answer.exact ? "The closest" : answer.items.length > 1 ? FEATURED : "Is this it?";
+  if (state === "closest" && answer.kind === "closest" && !answer.said) return answer.also.length + answer.missed.length > 0 ? "Some of these" : !answer.exact ? "The closest" : answer.items.length > 1 ? FEATURED : "Is this it?";
   if (state === "closest" || (state === "asking" && reading().isQuestion(written))) return "You asked";
   return "What ran out?";
 }

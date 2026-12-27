@@ -21,7 +21,7 @@ const UNITS: [pattern: string, unit: string][] = [
 ];
 const HOLDER = "cans?|tins?|bottles?|btls?";
 /** Whatever they count it by. None of these is a size. */
-const COUNTED = "cases?|c/s|cs|cse|ctns?|cartons?|dozens?|doz|dzn?|bxs?|box(?:es)?|plts?|pallets?|skids?|crates?|flats?|trays?|sks?|sacks?|bundles?|bdls?";
+const COUNTED = "cases?|c/s|cs|cse|ctns?|cartons?|dozens?|doz|dzn?|bxs?|box(?:es)?|plts?|pallets?|skids?|crates?|flats?|trays?|sks?|sacks?|bundles?|bdls?|units?|ea|each|layers?|rows?|drums?";
 const PATTERN = new RegExp(`${N}(?:(?:${UNITS.map(([unit]) => `(${unit})`).join("|")})\\b\\.?(?:[\\s-]*(${HOLDER})\\b)?|(packs?|pks?|packets?)\\b|(${HOLDER}|${COUNTED})\\b)(?:\\s+of\\b)?`, "gi");
 const holderOf = (text?: string) => (text ? (/^b(?:ot|tl)/i.test(text) ? "bottle" : /^(?:can|tin)/i.test(text) ? "can" : undefined) : undefined);
 

@@ -22,7 +22,7 @@ const written = Object.values(groups).flat().map(([typed]) => typed);
 
 /** The only words a message may leave out. Written here by hand, apart from the site's own list. */
 const MAY_DROP = new Set(
-  ("do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls thanks thank hi hello hey yo hafa adai in of to is are there " +
+  ("do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls plz thanks thank thx tnx ty tysm salamat hi hello hey yo hafa adai in of to is are there " +
     "looking for ran run running out low on good morning afternoon evening can could may would like id wed").split(" "),
 );
 const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "");
@@ -306,7 +306,7 @@ test("a long order arrives whole, its lines as they were pasted", () => {
 });
 
 test("no search can stop the page", () => {
-  for (const typed of ["🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n"]) {
+  for (const typed of ["🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n", "treet, ".repeat(400), "3 cases of treet, ".repeat(150), "we have treet ".repeat(200), "no treet and ".repeat(200)]) {
     const from = process.cpuUsage();
     for (const rested of [false, true]) sentence(wordsFor(answerTo(typed, rested)));
     for (const [, draft] of drafts(typed, ["treet"])) if (typed.trim()) assert.equal(draft.question, typed.trim());
@@ -1006,14 +1006,14 @@ test("and it stays quiet on ordinary searches", () => {
 
 test("a misspelled item they turned away stays out, with \"for us\", a second one, or inside an order", () => {
   for (const [typed, ids] of [
-    ["arizona, no watermellon for us", []], ["arizona without mangoe for me", []], ["vienna no chikcen for me", ["vienna"]], ["arizona no mango or watermellon for us", []], ["arizona no guava", []], ["arizona without kiwi or mango", []],
+    ["arizona, no watermellon for us", ["punch", "mango", "lemonade"]], ["arizona without mangoe for me", []], ["vienna no chikcen for me", []], ["arizona no mango or watermellon for us", ["punch", "lemonade"]], ["arizona no guava", []], ["arizona without kiwi or mango", []],
     ["armour without stew or viena for us", ["treet", "potted", "premium"]], ["armour no potted meet", ["vienna", "chicken", "stew"]], ["treet, no viena, 3 cases potted meat", ["treet", "potted"]],
-    ["2 cases treet (no beef stew), 3 cases potted meat", ["treet", "potted"]], ["2 cases arizona (no mango), 3 cases vienna sausage", []],
+    ["2 cases treet (no beef stew), 3 cases potted meat", ["treet", "potted"]], ["2 cases arizona (no mango), 3 cases vienna sausage", ["punch", "watermelon", "lemonade", "vienna", "chicken"]],
   ]) {
     const answer = answerTo(typed, true);
     const shown = "items" in answer ? answer.items.map((one) => one.id) : [];
     if (ids.length === 0) assert.deepEqual(shown, [], typed);
-    else for (const [key, id] of Object.entries(ID)) if (/stew|vienna|potted/.test(id)) assert.equal(shown.includes(id), ids.includes(key), `${typed}: ${id}`);
+    else for (const [key, id] of Object.entries(ID)) if (/stew|vienna|potted|arizona/.test(id)) assert.equal(shown.includes(id), ids.includes(key), `${typed}: ${id}`);
   }
 });
 
@@ -1429,7 +1429,7 @@ test("“closest” is only for another size, package or product", () => {
 const REFUSALS = [...new Set([...written.filter((typed) => requestIn(typed).tokens.some((token) => token.refused)), ...TURNED_AWAY, ...TURNED_AWAY_AGAIN, ...TURNS_AWAY.map(([typed]) => typed)])];
 test(`"please", "thanks" and "hi" never change what a refusal shows (${REFUSALS.length} of them)`, () => {
   const wrong = [];
-  for (const typed of REFUSALS) for (const each of [`${typed} please`, `${typed} thanks`, `hi ${typed}`, `please ${typed}`, `thanks, ${typed}`]) {
+  for (const typed of REFUSALS) for (const each of [`${typed} please`, `${typed} thanks`, `${typed} tnx`, `hi ${typed}`, `please ${typed}`, `thanks, ${typed}`, `tnx, ${typed}`]) {
     const [a, b] = [typed, each].map((one) => { const answer = answerTo(one, true); return ("items" in answer ? answer.items : []).map(({ id }) => id).join(); });
     if (a !== b) wrong.push(`${each}: ${b} (${a})`);
   }
@@ -1565,5 +1565,322 @@ test("a “no” in brackets ends with them: the rest is shown or we ask, and no
       if (got.includes(ID[y]) || (got.length > 0 && !(got.includes(ID[x]) && got.includes(ID[z])))) wrong.push(`${typed}: ${got}`);
     }
   }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+// ---------- round 12 ----------
+
+const NAMED = Object.entries({ treet: "treet", premium: "premium luncheon meat", potted: "potted meat", vienna: "original vienna", chicken: "chicken vienna", stew: "beef stew", punch: "fruit punch", watermelon: "watermelon", mango: "mango", lemonade: "golden bear", clorox: "toilet bowl cleaner" });
+const PAIRS = NAMED.flatMap((out) => NAMED.filter((wanted) => wanted !== out).map((wanted) => [out, wanted]));
+/** OUT is what they're giving up, and IN is what they want for it. The first forty were written before the code, the rest after it. */
+const SWAPPED = [
+  "send IN in lieu of OUT",
+  "IN in lieu of OUT",
+  "in lieu of OUT, send IN",
+  "in lieu of OUT send IN please",
+  "IN in place of OUT",
+  "in place of OUT, IN please",
+  "IN rather than OUT",
+  "rather than OUT, get us IN",
+  "3 cases IN instead of OUT",
+  "instead of OUT send IN",
+  "switch OUT to IN",
+  "switch the OUT to IN please",
+  "switch from OUT to IN",
+  "please switch us from OUT to IN",
+  "switching from OUT to IN",
+  "swap OUT for IN",
+  "swap the OUT for IN",
+  "swap out the OUT for IN",
+  "swap in IN for OUT",
+  "trade OUT for IN",
+  "trade my OUT for IN",
+  "can we trade the OUT for IN",
+  "exchange OUT for IN",
+  "exchange the OUT with IN",
+  "change OUT to IN",
+  "change the OUT to IN",
+  "change my order from OUT to IN",
+  "replace OUT with IN",
+  "replace the OUT with IN pls",
+  "IN to replace OUT",
+  "OUT → IN",
+  "OUT -> IN",
+  "OUT => IN",
+  "not OUT but IN",
+  "IN not OUT",
+  "OUT out, IN in",
+  "out with the OUT, in with the IN",
+  "IN as a replacement for OUT",
+  "we want IN over OUT",
+  "drop OUT and send IN",
+  "give me IN where you'd normally send OUT",
+  "sub IN for OUT",
+  "substitute IN for the OUT",
+  "IN as a sub for OUT",
+  "change of plans, IN and not OUT",
+  "OUT > IN",
+  "make the OUT a IN",
+  "can the OUT become IN",
+  "flip OUT to IN",
+  "IN this time, not the usual OUT",
+  "we'd rather have IN than OUT",
+  "going with IN over OUT this week",
+  "no more OUT, moving to IN",
+  "replacing our OUT with IN",
+  "OUT is being replaced by IN, 3 cs",
+  "convert our OUT order to IN",
+  "put IN where the OUT was",
+  "IN instead of the usual OUT",
+  "swap 2 cs OUT for 2 cs IN",
+  "used to get OUT, now want IN",
+];
+/** OUT is on their shelf already. */
+const ON_HAND = [
+  "I have OUT in stock. need IN.",
+  "I have OUT, need IN",
+  "we have OUT, need IN",
+  "we have OUT already, send IN",
+  "already have OUT, need IN",
+  "we still have OUT, need IN",
+  "still have OUT. 3 cases IN",
+  "got OUT already, just IN",
+  "we got plenty of OUT, need IN",
+  "plenty of OUT here, need IN",
+  "we have plenty OUT, send IN",
+  "have enough OUT, need IN",
+  "we have enough OUT but need IN",
+  "we're stocked on OUT, need IN",
+  "stocked up on OUT, send 2 cases IN",
+  "OUT is stocked, need IN",
+  "our OUT is fine, need IN",
+  "our OUT is good, send IN",
+  "OUT is still on the shelf, need IN",
+  "OUT still on the shelf. IN please",
+  "we have OUT on the shelf, bring IN",
+  "OUT just came in, need IN",
+  "OUT came in yesterday, now we need IN",
+  "just got OUT in, need IN",
+  "we just got OUT delivered, need IN",
+  "OUT arrived, still need IN",
+  "good on OUT, need IN",
+  "we're good on OUT. IN 4 cases",
+  "all set on OUT, need IN",
+  "OUT is covered, order IN",
+  "I have lots of OUT but no IN",
+  "we have 5 cases OUT left, need IN",
+  "there's plenty of OUT in the back, need IN",
+  "OUT in stock here, need IN",
+  "need IN, we have OUT",
+  "need IN. OUT we have",
+  "send IN, still got OUT",
+  "2 cases IN, our OUT is ok",
+  "got enough OUT in the back, just need IN",
+  "we've got OUT covered, need IN",
+  "OUT we're fine on, need IN",
+  "we have a ton of OUT, need IN",
+  "loaded up on OUT, send IN",
+  "enough OUT for now, need IN",
+  "OUT is in the freezer already, send IN",
+  "shelf is full of OUT, need IN",
+  "we bought OUT last week, need IN",
+  "there's still OUT here, get us IN",
+  "OUT: have. IN: need",
+  "we're sitting on 10 cases of OUT, need IN",
+  "don't worry about OUT, we have it. need IN",
+  "OUT got delivered yesterday, IN next please",
+  "OUT check. need IN",
+  "we're heavy on OUT, send IN",
+  "not short on OUT, short on IN",
+  "I've already got OUT so just IN",
+  "my OUT is still good, need IN",
+  "OUT is on hand, IN is not",
+  "received the OUT, still waiting on IN",
+  "OUT hasn't run out yet, IN has",
+];
+test(`what they swap or have already is never shown, and a picked one has to be kept or removed (${SWAPPED.length} and ${ON_HAND.length} wordings, all ${PAIRS.length} pairs, both offices)`, () => {
+  const wrong = [];
+  let [shown, tried] = [0, 0];
+  for (const wording of [...SWAPPED, ...ON_HAND]) for (const [[out, a], [wanted, b]] of PAIRS) {
+    const typed = wording.replaceAll("OUT", a).replaceAll("IN", b);
+    const got = shownFor(typed);
+    tried++;
+    if (got.includes(ID[wanted])) shown++;
+    // Never the one they gave up, and never only half of what's left without a word.
+    if (got.includes(ID[out]) || (got.length > 0 && !got.includes(ID[wanted]))) wrong.push(`${typed}: ${got}`);
+    if (!movedOn(typed, ID[out])) wrong.push(`not asked: ${typed}`);
+    // While it's asked, the item is in neither office's message, and their words are whole.
+    for (const [office, message] of sent({ about: [], question: typed })) if (message.includes(FULL[out]) || lost(typed, message).length > 0) wrong.push(`${office}: ${typed}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+  assert.ok(shown > tried * 0.7, `${shown} of ${tried}`);
+});
+
+test("“X, no [kind] and Y”: the kind goes, and Y is shown, or nothing is and they can ask", () => {
+  const wrong = [];
+  for (const [x, kind, , outs] of [["treet", "premium", "treet", ["premium"]], ["chicken vienna", "original", "chicken", ["vienna"]], ["vienna", "original", "chicken", ["vienna"]], ["premium luncheon meat", "original", "premium", []], ["vienna", "chicken", "vienna", ["chicken"]]]) for (const [y, name] of NAMED) for (const no of ["not", "no", ", no", "but not", "except"]) for (const and of ["and", "&", "and 2 cases"]) {
+    if (x.includes(name) || outs.includes(y) || /vienna/.test(name)) continue;
+    const typed = `${x} ${no} ${kind} ${and} ${name}`.replace(" ,", ",");
+    const answer = answerTo(typed, true);
+    const got = shownFor(typed);
+    if (outs.some((id) => got.includes(ID[id]))) wrong.push(`${typed}: ${got}`);
+    if (got.length > 0 && !got.includes(ID[y]) && !sentence(wordsFor(answer)).includes(item(y).short)) wrong.push(`${typed}: ${got}, and nothing said of ${name}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("every way to leave one flavor or can out shows the others, and says what was left out", () => {
+  const wrong = [];
+  const GROUP = { arizona: ARIZONA, "all arizona": ARIZONA, "arizona, any flavor": ARIZONA, armour: ARMOUR, "armour cans": ARMOUR };
+  for (const [kind, ids] of Object.entries(GROUP)) for (const id of ids) for (const no of [" no", ", no", " except", " but not", " minus", " but no", ", not"]) for (const after of ["", " please", " thanks", " tnx"]) for (const before of ["", "hi ", "2 cases "]) {
+    const name = NAMED.find(([key]) => key === id)[1];
+    const typed = `${before}${kind}${no} ${name}${after}`;
+    const got = shownFor(typed);
+    const left = ids.filter((each) => each !== id && !(kind === "armour cans" && item(each).brand !== "Armour")).map((each) => ID[each]);
+    if (got.sort().join() !== left.sort().join() || !sentence(wordsFor(answerTo(typed, true))).includes(`We left out ${item(id).short}.`)) wrong.push(`${typed}: ${got} ${sentence(wordsFor(answerTo(typed, true)))}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("a no to what could be inside brings out nothing, for all eleven", () => {
+  const wrong = [];
+  for (const word of ["chicken", "pork", "beef", "meat", "bleach", "sugar", "lemon"]) for (const [, name] of NAMED) for (const typed of [`${name} no ${word}`, `${name}, no ${word} please`, `no ${word} ${name}`.replace(/^no (chicken|beef|pork|bleach|sugar|lemon|meat) /, "no $1, "), `${name} without ${word}`, `${name} w/o ${word}`, `${name}, skip ${word}`, `${name} minus ${word}`, `${word} free ${name}`, `${name}, ${word}-free`, `${name}, can't have ${word}`, `can't have ${word}, need ${name}`, `2 cases ${name} no ${word}, and rice`, `${name} but not ${word}`]) {
+    const answer = answerTo(typed, true);
+    const said = sentence(wordsFor(answer));
+    if (answer.kind !== "question" || answer.guess || shownFor(typed).length > 0 || !said.startsWith("We can’t tell from here. Ask us.") || PUBLISHED_ITEMS.some((each) => said.includes(each.short))) wrong.push(`${typed}: ${answer.kind} ${shownFor(typed)} ${said}`);
+  }
+  assert.deepEqual(wrong.slice(0, 30), [], `${wrong.length} wrong`);
+});
+
+test("a kind turned down by the item's own name is only that item", () => {
+  for (const typed of ["Vienna, not the Chicken Vienna", "vienna, no chicken vienna", "vienna original only", "vienna, original only", "vienna, not the chicken one", "vienna sausage, not the chicken kind"]) assert.deepEqual(shownFor(typed), [ID.vienna], typed);
+});
+
+test("an order is told what to confirm, and only a number or a day there's no mistaking", () => {
+  for (const [typed, says] of [
+    ["4 cases treet to Yigo Friday", "Ask Guam to confirm four cases for Friday."],
+    ["2 cases beef stew to Dededo by Tuesday", "Ask Guam to confirm two cases by Tuesday."],
+    ["treet to Yigo tomorrow", "Ask Guam to confirm it for tomorrow."],
+    ["deliver 4-5 cases treet to Yigo Friday", "Ask"],
+    ["4 cases treet and 2 cases stew to Yigo Friday or Saturday", "Ask Guam to confirm the details."],
+  ]) {
+    const said = sentence(wordsFor(answerTo(typed, true)));
+    assert.ok(said.includes(says), `${typed}: ${said}`);
+    assert.ok(!/Ask us the rest/.test(said), typed);
+  }
+});
+
+test("a line of an order that stays behind the button is said in their words", () => {
+  for (const typed of ["2cs treet / 4cs blorp vienna zonk / 1cs clorox toilet", "3 cases treet, snorf the mango, 2 cases beef stew"]) {
+    const { guess } = answerTo(typed, true);
+    if (!guess) continue;
+    assert.match(sentence(wordsFor(guess)), /We couldn’t match: /, typed);
+  }
+});
+
+test("no sentence ends with two stops", () => {
+  for (const typed of everything) for (const each of [typed, `${typed}.`]) assert.doesNotMatch(sentence(wordsFor(answerTo(each, true))), /(?<!\.)\.\.(?!\.)|,\./, each);
+});
+
+/** Round 12's own, written before they were tried. */
+const TURNS_AWAY_12 = [
+  ["arizona for the cooler but the mango can stay home", "mango"],
+  ["skip treet this round, 5 cs vienna", "treet"],
+  ["the watermelon isn't selling, give me fruit punch", "watermelon"],
+  ["vienna original yes, chicken vienna no", "chicken"],
+  ["no to potted meat, yes to beef stew", "potted"],
+  ["don't put any clorox on this one, just treet", "clorox"],
+  ["we're not doing golden bear anymore, 3 cs mango", "lemonade"],
+  ["arizona everything besides fruit punch", "punch"],
+  ["armour cans, leave the stew off", "stew"],
+  ["i don't need more treet, i need premium", "treet"],
+  ["hold the mango on this order please, watermelon 2 cs", "mango"],
+  ["2 cs punch. zero watermelon", "watermelon"],
+  ["customers complained about the potted meat so only treet", "potted"],
+  ["wala na the treet, just vienna", "treet"],
+  ["arizona, all but the lemonade", "lemonade"],
+  ["beef stew yes. treet? nope", "treet"],
+  ["treet not the premium one", "premium"],
+  ["last thing i want is more fruit punch. mango pls", "punch"],
+  ["can you do arizona without the mango ones", "mango"],
+  ["pull the clorox from my order and add 2 cs stew", "clorox"],
+  ["no longer stocking vienna, need potted meat", "vienna chicken"],
+  ["quit bringing us watermelon, bring punch", "watermelon"],
+  ["armour except vienna and stew", "vienna chicken stew"],
+  ["swap my usual treet with beef stew", "treet"],
+  ["only the chicken vienna, the original just sits there", "vienna"],
+];
+const FINDS_12 = [
+  ["armour treet 12 pack case", "treet"],
+  ["vienna sausages 6 pk", "vienna chicken"],
+  ["arizona golden bear strawberry", "lemonade"],
+  ["4 ctns mucho mango", "mango"],
+  ["clorox toilet cleaner", "clorox"],
+  ["armour potted meat x3", "potted"],
+  ["beef stew can", "stew"],
+  ["punch 20oz arizona", "punch"],
+  ["tall boy mango", "mango"],
+  ["chicken vienna 6 pack", "chicken"],
+  ["premium lunch meat", "premium"],
+  ["treet and premium", "treet premium"],
+  ["watermelon arizona by the case", "watermelon"],
+  ["arizona strawberry lemonade 22 oz", "lemonade"],
+  ["vienna regular", "vienna"],
+  ["10 cs treet 10 cs stew", "treet stew"],
+  ["rain clean toilet bowl", "clorox"],
+  ["fruit punch + mango + watermelon", "punch mango watermelon"],
+  ["armour cans", "treet premium potted vienna chicken stew"],
+  ["1 plt vienna original", "vienna"],
+  ["treet luncheon", "treet"],
+  ["dish soap 5 gallon", ""],
+  ["frozen chicken thighs", ""],
+  ["coffee creamer", ""],
+  ["pocari sweat", ""],
+  ["napkins case", ""],
+  ["soy sauce gallon", ""],
+  ["tuna in oil", ""],
+  ["trash bags 55 gal", ""],
+  ["instant ramen", ""],
+  ["Hi, this is Tess from Two Lovers Cafe. Could we get 3 cases of AriZona Fruit Punch by Thursday?", "punch"],
+  ["morning! can u add beef stew x4 to our order pls", "stew"],
+  ["Hafa adai, we're catering a rosary on Friday and need 2 cs vienna original and 2 cs treet", "vienna treet"],
+  ["yo any deals on arizona rn", "punch watermelon mango lemonade"],
+  ["Hello, I'm putting together a quote for our school canteen: potted meat, vienna sausage and fruit punch", "potted vienna chicken punch"],
+  ["my supplier ran out, can you guys cover 10 cases armour treet this week", "treet"],
+  ["hey is the golden bear one with jack nicklaus still around", "lemonade"],
+  ["Boss says get clorox for the toilets, 2 cs, need it before inspection Monday", "clorox"],
+  ["Do you deliver watermelon arizona to Mangilao? we need 5 cases", "watermelon"],
+  ["Hi po magkano ang isang case ng treet?", "treet"],
+  ["good pm, do you have stock of premium luncheon meat and beef stew", "premium stew"],
+  ["we're a new minimart in Yona looking for canned goods like vienna and potted meat", "vienna chicken potted"],
+  ["Can I swing by Saturday morning and grab 2 cases mucho mango", "mango"],
+  ["weekly order: 5 treet, 3 vienna original, 2 beef stew", "treet vienna stew"],
+  ["hey whats the diff between treet and premium", "treet premium"],
+  ["the kids at the pool love the punch and watermelon, 4 cs each please", "punch watermelon"],
+  ["sorry for the late msg, need 6 cs of chicken vienna for tmrw", "chicken"],
+  ["Looking for toilet bowl cleaner for a 40 room motel, how many in a case", "clorox"],
+  ["do u carry the lite lemonade strawberry in bottles", "lemonade"],
+  ["Please quote 15 cases treet shipped to our store in Saipan", "treet"],
+  ["is it ok to mix a pallet, half beef stew half potted meat", "stew potted"],
+  ["ordering for the canoe club: 3 cs mango 3 cs punch", "mango punch"],
+  ["Hi I left a voicemail about 8 cases of vienna sausage, any update", "vienna chicken"],
+  ["can your sales rep come by, we want to add armour and arizona to our shelves", "treet premium potted vienna chicken stew punch watermelon mango lemonade"],
+  ["need sumthin sweet n cold for the bbq, arizona watermelon 2 cs", "watermelon"],
+  ["how long is the shelf life on the beef stew? we want 5 cases for typhoon season", "stew"],
+  ["Greetings, kindly send price list for Armour Treet and Armour Potted Meat", "treet potted"],
+  ["lunch wagon here, down to our last can of treet, send 3", "treet"],
+  ["Ran short on toilet cleaner at the clinic, 1 case clorox asap", "clorox"],
+  ["could you hold 4 cases of fruit punch for pickup tomorrow under Ben", "punch"],
+];
+test("round 12's sixty searches and 25 ways to say no", () => {
+  for (const [typed, ids] of FINDS_12) assert.deepEqual(shownFor(typed).sort(), ids.split(" ").filter(Boolean).map((id) => ID[id]).sort(), typed);
+  for (const [typed, ids] of TURNS_AWAY_12) for (const rested of [false, true]) for (const id of ids.split(" ")) assert.ok(!shownFor(typed, rested).includes(ID[id]), `${typed}: ${id}`);
+});
+
+test("a courtesy word before or behind never changes what a refusal, a swap or stock on hand shows", () => {
+  const wrong = [];
+  const lines = [...TURNS_AWAY_11, ...TURNS_AWAY_12].map(([typed]) => typed).concat([...SWAPPED, ...ON_HAND].map((wording) => wording.replaceAll("OUT", "mango").replaceAll("IN", "beef stew")));
+  const rows = (typed) => { const answer = answerTo(typed, true); return ("items" in answer ? answer.items : []).map(({ id }) => id).join(); };
+  for (const typed of lines) for (const each of [`${typed} please`, `${typed} thanks`, `${typed} tnx`, `hi ${typed}`, `please ${typed}`, `thanks, ${typed}`, `hi, ${typed}`]) if (rows(each) !== rows(typed)) wrong.push(`${each}: ${rows(each)} (${rows(typed)})`);
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
 });

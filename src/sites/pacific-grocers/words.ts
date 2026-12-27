@@ -5,7 +5,7 @@ import { ELSEWHERE, EXPORTS, isPlace, list, placeIn } from "./places.ts";
 
 /** Said around any request. Any other word beside an item, and it only comes close. `requests.test.mjs` holds the same list, so it can't grow unnoticed. */
 export const FILLER = list(
-  "do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls thanks thank hi hello hey yo hafa adai in of to is are there",
+  "do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls plz thanks thank thx tnx ty tysm salamat hi hello hey yo hafa adai in of to is are there",
 );
 /** Filler only when it's said together: "looking for" is, "for 300 people" isn't. */
 export const FILLER_PHRASES = [
@@ -29,7 +29,7 @@ const SENTENCE = list(
     "line lines ordered orders ordering reorder delay delayed missing wrong damaged return refund replace replaced confirm confirmed asap mr mrs ms maam sir good ok okay yes hope having think wondering wonder help helping using use used cook cooking serve serving like likes prefer usual usually regular if " +
     "needed needing required require accept accepts take takes took taking taken go goes going gone went come coming came start starts starting put puts find found looking look looks try trying tried change changed changes set sets add added sorry hey maybe perhaps actually already almost always never sometimes often later sooner quick quickly fast rush ready happy great nice new old first second third next previous same total amount number both half full whole part rest set able unable must could well youre youve theyre thats theres isnt arent wasnt werent havent hasnt havent ill ive hes shes were problem question questions issue reply answer respond response back forward please regards sincerely attn dear team folks anybody everybody somebody nobody somewhere ebt snap wic visa mastercard amex venmo zelle paypal credit receipt receipts vat gst per plus including include includes included such like similar equivalent alternative alternatives substitute substitutes option options kind type usd dollar dollars buck bucks cent cents under below above between near nearest close far roughly approximately approx total " +
     "cards invoicing refunds returns apply application resume vacancy parking website online app portal login instagram facebook whatsapp owner owners membership member members donation donations sponsor sponsorship insurance license permit w9 certificate coupon coupons financing loan statement statements wholesaler distributor zip code discontinued recall recalled dock loading forklift barbecue bbq jalapeno buffalo individual individuals public " +
-    "lol lmao haha hahaha hehe lmk omg btw fyi tho thru tmrw b4 po opo ko na ang lang naman din nga nangga siguro bro bruh sis cuz dude boss hubby wifey tita tito nino nina ate kuya lola lolo nephew niece pic pics photo photos gcash cashapp apple gonna gotta wanna kinda sorta love loves loving corner downstairs upstairs yesterday hii hiii gm lil lemme tryna trynna layaway surprise display displays supplier booth feed feeds airport cargo kayo ba may meron saw ad ads n nd thx tnx ty restock restocking crazy ppl coop waiting maam/sir chance machine vending cafeteria highschool plates grab double thru busy them mixed assorted kao guaha guahu pabili appointment strictly solely exclusively purely olny onyl whichever whatever either getting",
+    "lol lmao haha hahaha hehe lmk omg btw fyi tho thru tmrw b4 po opo ko na ang lang naman din nga nangga siguro bro bruh sis cuz dude boss hubby wifey tita tito nino nina ate kuya lola lolo nephew niece pic pics photo photos gcash cashapp apple gonna gotta wanna kinda sorta love loves loving corner downstairs upstairs yesterday hii hiii gm lil lemme tryna trynna layaway surprise display displays supplier booth feed feeds airport cargo kayo ba may meron saw ad ads n nd thx tnx ty restock restocking crazy ppl coop waiting maam/sir chance machine vending cafeteria highschool plates grab double thru busy them mixed assorted kao guaha guahu pabili pahingi magkano isang dalawang tatlong ng nang appointment strictly solely exclusively purely olny onyl whichever whatever either getting",
 );
 /** How it's packed. On its own it's still something they want to buy. */
 const PACKING = list(
@@ -199,7 +199,7 @@ const TOPICS: Topic[] = [
   {
     name: "merchandising",
     is: list("merchandising merchandise merchandiser merchandisers restocking restock restocks"),
-    may: list(`${AROUND} help support service services shelf shelves store supermarket have can could team staff people`),
+    may: list(`${AROUND} stock stocks stocking help support service services shelf shelves store stores supermarket supermarkets have can could team staff people`),
     say: () => ({ lead: "Our merchandisers restock and organize the shelves that hold our goods in local supermarkets.", more: "Ask us about yours." }),
   },
   {
@@ -235,6 +235,8 @@ const namesTime = (has: Asked["has"]) => has(...[...TIME].filter((word) => !NOT_
 export function publishedFor(words: readonly string[], typed: string, known: (word: string) => boolean): Said | null {
   const has = (...some: string[]) => some.some((word) => words.includes(word));
   let asked = TOPICS.filter((topic) => words.some((word) => topic.is.has(word)));
+  // "Do you stock our shelves"
+  if (/\bstock(?:s|ing)? (?:(?:our|the|my|your) )?shel(?:f|ves)\b/i.test(typed)) asked = [...asked, ...TOPICS.filter((topic) => topic.name === "merchandising" && !asked.includes(topic))];
   const names = (name: Topic["name"]) => asked.some((topic) => topic.name === name);
   // An island or a village by itself: whether we get there is the likeliest question.
   if (asked.length === 0 && words.length > 0 && words.every(isPlace)) asked = TOPICS.filter((topic) => topic.name === "deliver");
