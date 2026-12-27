@@ -111,6 +111,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "circle k tamuning X 2 cs", "2 cs X, no alternatives",
   "5 cs X. Invoice to Joe's Diner", "im a private chef need 2 X", "2 cs X, bill it to Reef Hotel",
   "4 cs X -Joe", "4 cs X - Joe", "4 cs X. Thanks! -Joe at Proa", "2 cs X (Joe @ Proa)", "2 cs X - Kalani at Proa", "2 cs X, Maria from Hyatt", "X (Joe)", "2 cs X\nJoe",
   "2 cs X, deliver to 123 Marine Corps Dr", "deliver 2 cs X to 123 Marine Corps Dr", "ship to 145 Chalan San Antonio, 2 cs X", "2 cs X to our store at 12 Harmon Loop Rd",
