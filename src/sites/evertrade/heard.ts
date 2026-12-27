@@ -2,6 +2,7 @@
  * What's typed, before anything is looked up: short words read as the long ones, talk that names nothing to buy taken out,
  * and a "no" that comes after several names read as a no to every one of them.
  */
+import { signature } from "../../kit/diet";
 
 /** What the list knows. */
 export interface Words {
@@ -55,6 +56,9 @@ const FAR = /\b(?:saipan|rota|tinian|cnmi|(?:northern )?marianas|palau|koror|chu
 const FAR_SAID = new RegExp(`(?:\\b(?:we(?:['’]?re| are)|i(?:['’]?m| am)|our (?:[a-z]+ ){1,2}is|located|based)\\b ?)?(?:\\b(?:over |out |down |up )?(?:to|in|on|from|for|at)\\b ?)?(?:\\bthe )?${FAR.source}(?:(?: ?(?:,|&|\\/|and|or) ?)(?=${FAR.source}))?`, "gi");
 const NAMED_FAR: Record<string, string> = { cnmi: "the CNMI", fsm: "the FSM", philippines: "the Philippines", "marshall islands": "the Marshall Islands", marianas: "the Marianas", "northern marianas": "the Northern Marianas" };
 
+/** "Deliver to 123 Marine Corps Dr": where it goes. */
+const TO_THEM = /[,;.–—-]?\s*(?:\b(?:and|please|pls|can you|could you) )*\b(?:deliver|delivered|delivery|ship|send|drop off|bring)(?: (?:it|this|them|that|all|everything))?(?: (?:over|all))? (?:to|at) (?:us at )?#?\d{1,5}[A-Z]? (?:[NSEW]\.? )?(?:\p{Lu}[\p{L}'’.]*(?: |(?=\W|$))){1,6}(?:, ?(?:Tamuning|Tumon|Dededo|Harmon|Hag[aå]t[nñ]a|Mangilao|Barrigada|Yigo|Mongmong|Maite|Piti|Agat|Yona|Sinajana|Guam|GU)(?: \d{5})?)*/gu;
+
 export interface Heard {
   text: string;
   /** Places off Guam they named: "Saipan and Rota". */
@@ -67,6 +71,10 @@ export function heard(typed: string, words: Words): Heard {
   text = left(text.replace(WHO_ASKS, (all, name: string) => (words.names(name) ? all : "")));
   text = left(text.replace(THEIR_PO, " "));
   text = text.replace(NONE_HERE, (all, name: string) => (words.names(name) ? `need ${name}` : all)).replace(DROP_BY, "$1send");
+  // "2 cs napkins -Joe", "(Joe @ Proa)".
+  const by = signature(text);
+  if (by && !words.names(by)) text = left(text.slice(0, text.length - by.length));
+  text = left(text.replace(TO_THEM, ""));
   text = left(text.replace(SIGNED, (all, name: string) => (words.names(name) ? all : " ")));
   text = left(
     text.replace(/[^.,;!?\n]+(?:[.!](?=\s|$)|(?=[,;\n]|$))/g, (all) => {

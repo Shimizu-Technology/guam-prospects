@@ -774,7 +774,11 @@ function unrecorded(query: string, group: string): Answer | null {
   if (all.some((one) => ENTRY.get(one.id)!.faces.some((face) => face.words.has(feature)))) return null;
   const kind = ask.words.filter((word) => KIND.test(word) || LID_WORD.test(word)).at(-1);
   const name = /^(?:bpa|pfas|pfoa)$/.test(feature) ? feature.toUpperCase() : MASS.test(feature) || feature === "foot" ? feature.replace("foot", "feet") : plural(feature);
-  return none(ask, { head: all.length ? `The list doesn't say which ${kind ? plural(kind) : "ones"} have ${name}. Ask Evertrade.` : answer.head, left: true });
+  // A goblet has a stem whether or not the list says so. A logo is only something to ask about.
+  const visible = /^(?:stem|handle|foot)$/.test(feature);
+  const says = `The list doesn't say which ${kind ? plural(kind) : "ones"} have ${name}. Ask Evertrade.`;
+  if (answer.chart && !visible) return { ...answer, raw: ask.raw, core: ask.core, say: says, left: true };
+  return none(ask, { ...(!visible && { near: all }), head: all.length ? says : answer.head, left: true });
 }
 const plural = (word: string) => (/^(?:foil|film|wrap|cutlery|glassware|silverware|flatware|tissue|paper|parchment|stainless)$/.test(word) || /[^s]s$/.test(word) ? word : /^knife$/.test(word) ? "knives" : /(?:s|x|ch|sh)$/.test(word) ? `${word}es` : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`);
 
@@ -2301,6 +2305,23 @@ function leaving(answer: Answer, gone: ReadonlySet<Item>): Answer | undefined {
   if (next.parts && !next.parts.length) delete next.parts;
   return some(next) ? next : undefined;
 }
+/** "Napkins, no fountain pens", "napkins but not scented": a no to something the list never names. */
+const NOT_A_THING = /^(?:need|more|anymore|longer|today|tonight|tomorrow|yet|now|again|price|cost|increase|change|charge|fee|extra|time|way|idea|sure|problem|worry|rush|hurry|thank|matter|later|really|much|many|too|enough|good|bad|great|happy|there|here|that|this|it|one|other|else|working|available|sale|order|delivery)$/;
+const STRANGE_NO = /(?:\s*[,;(–—-])?\s*(?:\b(?:but|and) )?\b(?:no|not|without|w\/o|except|nothing)\s+(?:the |any |too )?((?:[a-z'’-]+ ){0,3}[a-z'’-]{3,})\)?(?=\s*(?:$|[,;.!?\n]))/gi;
+function strangeNo(text: string): { text: string; no: string[] } | undefined {
+  if (!STRANGE_NO.test(text)) return undefined;
+  STRANGE_NO.lastIndex = 0;
+  const no: string[] = [];
+  const rest = text.replace(STRANGE_NO, (all, typed: string) => {
+    const said = typed.replace(/(?: (?:please|pls|plz|thanks|thank you|thx|for (?:me|us)|at all|ones?|kinds?))+$/i, "");
+    const words = said.toLowerCase().split(/[\s-]+/).map(single);
+    // A slip in a word of theirs may be the one thing that matters.
+    if (VOCABULARY.has(words.at(-1)!) || words.some((word) => NOT_A_THING.test(word) || aboutWhat(word) || namesOne(word) || CLAIM.test(word) || (!VOCABULARY.has(word) && respell(word)))) return all;
+    no.push(said);
+    return "";
+  });
+  return no.length && namesIn(rest) && reading(text).unsure && !reading(rest).unsure ? { text: rest, no } : undefined;
+}
 /** Everything a search brings back, unless the sentence may mean something else. */
 export function search(query: string, group = ""): Answer {
   const typed = query.trim().slice(0, 6000);
@@ -2309,7 +2330,9 @@ export function search(query: string, group = ""): Answer {
   const { text: said, far } = heard(whole, WORDS);
   const { text: plainly, also, slips, title } = written(said, WORDS, SPELLING);
   const { text, rules } = rulesIn(plainly, WORDS, SPELLING.thing);
-  const turned = turnedDown(text, WORDS);
+  let turned = turnedDown(text, WORDS);
+  const strange = strangeNo(turned.text);
+  if (strange) turned = { ...turned, text: strange.text };
   let answer: Answer;
   if (!turned.no.length && !turned.unsure) answer = typedAs(far ? offIsland(turned.text, far, group) : looked(turned.text === typed ? query : turned.text, group), query.trim());
   else {
@@ -2331,6 +2354,7 @@ export function search(query: string, group = ""): Answer {
   answer = checked(answer, rules);
   if (also.length && some(answer)) answer = { ...answer, also: [...(answer.also ?? []), ...also], left: true };
   if (title && answer.parts) answer = { ...answer, title };
+  if (strange && some(answer) && !answer.unclear) answer = { ...answer, ...(!answer.near.length && { found: [], near: answer.found }), title: undefined, say: answer.say ?? `The list doesn't say anything about “${strange.no.join("” or “")}”, so we can't tell that part.`, left: true };
   // "U got forks, napkins" is headed "forks", not with a word they didn't type.
   return turned.text === typed ? answer : inTheirWords(answer, slips);
 }
