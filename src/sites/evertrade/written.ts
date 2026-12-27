@@ -210,8 +210,9 @@ export function written(typed: string, words: Words, spelling: Spelling): Writte
   let text = spelled(typed, spelling, slips)
     // "Cancel the forks keep the napkins", "nix the forks, double the napkins".
     .replace(/\b(cancel|hold|scratch|drop|skip|nix|kill|lose|remove) ((?:the |our |my )?[a-z][a-z -]{2,30}?)(?:\s*[,;.]|\s+(?:and|but))?\s+(?:just )?(?:keep|double up on|double) (?=(?:the |our |my )?[a-z])/gi, "$1 $2, ")
+    .replace(/((?:^|[,;.\n–—-]|\b(?:and|but|please|pls))\s*)(?:bin|toss|axe|kill|lose|chuck) the (?=[a-z])/gi, "$1cancel the ")
     // "5 cs napkins; hold the forks".
-    .replace(/((?:^|[,;.\n–—-]|\b(?:and|but))\s*)hold the (?=[a-z])/gi, "$1cancel the ")
+    .replace(/((?:^|[,;.\n–—-]|\b(?:and|but))\s*)hold (?:the )?(?!(?:off|on|up|out|my|our|your|it|them|that|this|all|until|till|for|down|by|a|an|please|pls|order|orders)\b)(?=[a-z])/gi, "$1cancel the ")
     .replace(new RegExp(`\\bcancel the (?=(?:${MATERIAL}|black|white|clear)(?: ones?| kind)?\\s*(?:$|[,;.!?\\n]))`, "gi"), "no ")
     .replace(/\bnot the ones? (?:with|that (?:has|have|say|says)|in) (?=[a-z])/gi, "no ")
     .replace(/\beps\b(?! ?\d)/gi, "foam")

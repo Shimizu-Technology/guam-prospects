@@ -73,7 +73,7 @@ export function heard(typed: string, words: Words): Heard {
   text = text.replace(NONE_HERE, (all, name: string) => (words.names(name) ? `need ${name}` : all)).replace(DROP_BY, "$1send");
   // "2 cs napkins -Joe", "(Joe @ Proa)".
   const by = signature(text);
-  if (by && !words.names(by)) text = left(text.slice(0, text.length - by.length));
+  if (by && !/\d/.test(by) && !words.names(by) && !words.code(/\S*$/.exec(text.slice(0, text.length - by.length))![0] + by.trim().split(/\s/)[0]!)) text = left(text.slice(0, text.length - by.length));
   text = left(text.replace(TO_THEM, ""));
   text = left(text.replace(SIGNED, (all, name: string) => (words.names(name) ? all : " ")));
   text = left(

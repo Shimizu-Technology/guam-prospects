@@ -2214,7 +2214,7 @@ const SPELLING: Spelling = {
     const meant = kin.filter((known) => known.length > 3 && !/\d/.test(known) && known[0] === one[0] && Math.abs(known.length - one.length) < 3).map((known) => ({ known, far: slips(one, known) })).filter(({ far }) => far <= (one.length > 4 ? 1.25 : 1)).sort((a, b) => a.far - b.far)[0]?.known;
     return meant && (one === word ? meant : plural(meant));
   },
-  thing: (word) => THING.test(single(word)),
+  thing: (word) => THING.test(single(word)) || /^(?:net|goblet|cleaver|cooler|screen|flute|head)$/.test(single(word)),
   elsewhere: (word) => real(single(word)) && !names(word),
   range: (a, b, unit) => PRINTED_RANGES.has(`${a}–${b} ${/^o/i.test(unit) ? "oz" : /^g/i.test(unit) ? "gal" : unit}`),
   either: (word, thing) => {
@@ -2306,13 +2306,16 @@ function leaving(answer: Answer, gone: ReadonlySet<Item>): Answer | undefined {
   return some(next) ? next : undefined;
 }
 /** "Napkins, no fountain pens", "napkins but not scented": a no to something the list never names. */
-const NOT_A_THING = /^(?:need|more|anymore|longer|today|tonight|tomorrow|yet|now|again|price|cost|increase|change|charge|fee|extra|time|way|idea|sure|problem|worry|rush|hurry|thank|matter|later|really|much|many|too|enough|good|bad|great|happy|there|here|that|this|it|one|other|else|working|available|sale|order|delivery)$/;
+const NOT_A_THING = /^(?:our|my|your|their|wait|option|thing|apply|allowed|wanted|welcome|ideal|favorite|favourite|choice|recommended|popular|worth|useful|helpful|interested|acceptable|cheap|need|more|anymore|longer|today|tonight|tomorrow|yet|now|again|price|cost|increase|change|charge|fee|extra|time|way|idea|sure|problem|worry|rush|hurry|thank|matter|later|really|much|many|too|enough|good|bad|great|happy|there|here|that|this|it|one|other|else|working|available|sale|order|delivery)$/;
 const STRANGE_NO = /(?:\s*[,;(–—-])?\s*(?:\b(?:but|and) )?\b(?:no|not|without|w\/o|except|nothing)\s+(?:the |any |too )?((?:[a-z'’-]+ ){0,3}[a-z'’-]{3,})\)?(?=\s*(?:$|[,;.!?\n]))/gi;
 function strangeNo(text: string): { text: string; no: string[] } | undefined {
   if (!STRANGE_NO.test(text)) return undefined;
   STRANGE_NO.lastIndex = 0;
   const no: string[] = [];
-  const rest = text.replace(STRANGE_NO, (all, typed: string) => {
+  const rest = text.replace(STRANGE_NO, (all, typed: string, at: number) => {
+    // "Napkins, Karat not our thing" and "foam is not an option" are a no to what comes before it.
+    const before = text.slice(0, at).split(/[,;.!?\n]/).at(-1)!.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
+    if (/^\s*not\b/i.test(all) && before.length && (!before.some(namesOne) || before.some(aboutWhat))) return all;
     const said = typed.replace(/(?: (?:please|pls|plz|thanks|thank you|thx|for (?:me|us)|at all|ones?|kinds?))+$/i, "");
     const words = said.toLowerCase().split(/[\s-]+/).map(single);
     // A slip in a word of theirs may be the one thing that matters.
