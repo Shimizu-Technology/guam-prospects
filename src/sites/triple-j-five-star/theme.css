@@ -1593,6 +1593,13 @@
     }
   }
   @media (max-width: 699px) {
+    /* Two short lines, so the gold line passes over the end of them and not through it. */
+    .fs-opening .fs-stage .fs-hint {
+      top: calc(var(--star) + 33px);
+      max-width: 11.25rem;
+      line-height: 1.15;
+      white-space: normal;
+    }
     /* Who filmed it has a line of its own, above both hats. */
     .fs-opening .fs-photo {
       top: 27px;
