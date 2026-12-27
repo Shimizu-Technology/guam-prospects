@@ -118,18 +118,19 @@ const FOUND = {
     ["breakfast but no hotdog","Siopao (Chicken - mild and spicy)",0], ["breakfast but no hot dog","Siopao (Chicken - mild and spicy)",0],
     ["breakfast no franks","Siopao (Chicken - mild and spicy)",0], ["one dozen plain pan de sal only","Pan de Sal",1], ["sourdough loaf tomorrow","Sourdough",3], ["rye 5 am tomorrow","Rye",2],
     ["biba! 5 dozen dinner rolls for rosary","Dinner Rolls (Plain)",0], ["si yu'os ma'ase 3 dz pandesal","Pan de Sal",0], ["buenas dias 2 dozen pan de sal","Pan de Sal",0],
-    ["challah, if not rye","Challah (Jewish braided bread)",3], ["challah, otherwise rye","Challah (Jewish braided bread)",0], ["is there egg wash on the challah","Challah (Jewish braided bread)",0],
-    ["whole grain bread","9-Grain",0], ["fresh bread right now","Pullman White",0], ["texas toast by 5pm today","Texas Toast",1], ["is the bread baked daily","Pullman White",0],
-    ["ordering for a funeral 200 rolls saturday","Pan de Sal",0], ["baguette for next week","French Baguette",1], ["do you have bread on new years","Pullman White",41],
-    ["hot pandesal","Pan de Sal",0], ["garlic rolls","Pan de Sal",0], ["order 10 pullman loaves","Pullman White",1], ["what breads can i get today","Pullman White",37],
-    ["are the bagels boiled","Bagels (Plain)",0], ["pulman","Pullman White",1], ["brown bread for tues","Whole Wheat",1], ["is your bread sliced","Pullman White",0],
-    ["50 whole wheat hot-dog buns for Friday","Hot Dog Buns (Whole Wheat)",1], ["Sourdough boule for Sunday","Sourdough Boule",1], ["sourdough boule for monday","Sourdough Boule",1],
-    ["pork siopao","Siopao (Chicken - mild and spicy)",0], ["what breads do you have today","Pullman White",37], ["how much is a loaf of rye","Rye",2], ["rye and croissant","Rye",0],
-    ["sliced sourdough","Sourdough",0], ["warm pan de sal","Pan de Sal",0], ["fresh bread","Pullman White",0], ["hamburger bun","Hamburger Buns",2], ["french bread 12\"","French Bread 12\"",1],
-    ["french toast","French Bread 12\"",0], ["bread for sandwiches","Pullman White",2], ["sandwich bread","Pullman White",2], ["does the sourdough have milk","Sourdough",0],
-    ["100 pan de sal for tomorrow","Pan de Sal",2], ["pan de sal tomorrow","Pan de Sal",2], ["rye today","Rye",2], ["pan de sal every morning","Pan de Sal",2],
-    ["10 dozen pan de sal every monday and thursday","Pan de Sal",2], ["i need 20 dozen hamburger buns for my restaurant","Hamburger Buns",0], ["artisan bread","French Baguette",4],
-    ["whole grain","9-Grain",0], ["multigrain","9-Grain",1], ["whole wheat bread","Whole Wheat",6], ["bread","Pullman White",41], ["hafa adai do you have ensaymada","Ensaymada (Plain/Blueberry)",1],
+    ["challah, if not rye","Challah (Jewish braided bread)",3], ["challah, otherwise rye","Challah (Jewish braided bread)",0], ["nix the rye, pan de sal 2 dz tomorrow","Pan de Sal",0],
+    ["is there egg wash on the challah","Challah (Jewish braided bread)",0], ["whole grain bread","9-Grain",0], ["fresh bread right now","Pullman White",0],
+    ["texas toast by 5pm today","Texas Toast",1], ["is the bread baked daily","Pullman White",0], ["ordering for a funeral 200 rolls saturday","Pan de Sal",0],
+    ["baguette for next week","French Baguette",1], ["do you have bread on new years","Pullman White",41], ["hot pandesal","Pan de Sal",0], ["garlic rolls","Pan de Sal",0],
+    ["order 10 pullman loaves","Pullman White",1], ["what breads can i get today","Pullman White",37], ["are the bagels boiled","Bagels (Plain)",0], ["pulman","Pullman White",1],
+    ["brown bread for tues","Whole Wheat",1], ["is your bread sliced","Pullman White",0], ["50 whole wheat hot-dog buns for Friday","Hot Dog Buns (Whole Wheat)",1],
+    ["Sourdough boule for Sunday","Sourdough Boule",1], ["sourdough boule for monday","Sourdough Boule",1], ["pork siopao","Siopao (Chicken - mild and spicy)",0],
+    ["what breads do you have today","Pullman White",37], ["how much is a loaf of rye","Rye",2], ["rye and croissant","Rye",0], ["sliced sourdough","Sourdough",0], ["warm pan de sal","Pan de Sal",0],
+    ["fresh bread","Pullman White",0], ["hamburger bun","Hamburger Buns",2], ["french bread 12\"","French Bread 12\"",1], ["french toast","French Bread 12\"",0],
+    ["bread for sandwiches","Pullman White",2], ["sandwich bread","Pullman White",2], ["does the sourdough have milk","Sourdough",0], ["100 pan de sal for tomorrow","Pan de Sal",2],
+    ["pan de sal tomorrow","Pan de Sal",2], ["rye today","Rye",2], ["pan de sal every morning","Pan de Sal",2], ["10 dozen pan de sal every monday and thursday","Pan de Sal",2],
+    ["i need 20 dozen hamburger buns for my restaurant","Hamburger Buns",0], ["artisan bread","French Baguette",4], ["whole grain","9-Grain",0], ["multigrain","9-Grain",1],
+    ["whole wheat bread","Whole Wheat",6], ["bread","Pullman White",41], ["hafa adai do you have ensaymada","Ensaymada (Plain/Blueberry)",1],
     ["ensaymada for new years","Ensaymada (Plain/Blueberry)",1], ["4 inch rolls","French Rolls 4\"",1], ["bagels for sunday morning at 8am","Bagels (Plain)",0],
   ],
   donuts: [
@@ -366,9 +367,8 @@ const CANT = {
     "bread, whichever isn't jalapeno", "rolls, no butter, raisin or french", "hold off on the raisins, bread", "pan de sal, already have rye", "rye? no. sourdough", "rye - 0, sourdough - 2",
     "buns, no fries", "no rye, sourdough", "no rye, 2 sourdough", "leave out the rye, bagels and ciabatta", "leave the bagels, ciabatta and rolls out", "any kind execpt rye",
     "siopao neither mild nor spicy", "weat free bread", "without weat", "hoagies? pass.", "breakfast no sausage", "muffins? pass.", "rye? pass.", "rye, no thanks. rolls please",
-    "no rye - pullman and challah only", "86 the rye, pan de sal 2 dz", "nix the rye, pan de sal 2 dz tomorrow", "any bread thats not made with milk", "my kid is celiac which bread is ok",
-    "yeast free", "bread w/o eggs", "nut-free bakery", "low gluten", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls", "eggless bread", "keto bread", "is the challah kosher",
-    "im allergic to nuts what bread is safe",
+    "no rye - pullman and challah only", "86 the rye, pan de sal 2 dz", "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery",
+    "low gluten", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls", "eggless bread", "keto bread", "is the challah kosher", "im allergic to nuts what bread is safe",
   ],
   donuts: [
     "are the donuts fried in lard", "egg and dairy free", "maple without the bacon", "diabetic friendly donuts", "allergic to coconut", "no sprinkles please",
@@ -1718,4 +1718,42 @@ test("a no beats a yes, wherever each one stands", () => {
   // One more name after a comma may be one more to leave out.
   for (const typed of ["leave out the rye, bagels and ciabatta", "drop the rye, challah", "skip the rye, i'll be there friday", "can you drop the rye from my order", "can you drop 2 cs rye"]) assert.deepEqual(shownOr("breads", typed).rows, [], typed);
   assert.deepEqual(shownOr("cakes", "we're good on carrot cake, just velvet").rows, ["Velvet Cake", "Crinkles"]);
+});
+
+test("who signed it, where it goes, and a no or an only that covers the whole list", () => {
+  const NAMES = { breads: ["Challah", "Pan de Sal", "Hoagies"], donuts: ["Maple", "Half-Half dozen", "Apple Fritter"], cakes: ["Carrot Cake", "Tiramisu", "Jelly Rolls"] };
+  for (const [page, names] of Object.entries(NAMES)) for (const a of names) for (const b of names) {
+    if (a === b) continue;
+    const [A, B] = [a.toLowerCase(), b.toLowerCase()];
+    const both = [`4 dz ${A}, 2 dz ${B} -Joe`, `4 dz ${A}, 2 dz ${B} - Joe`, `4 dz ${A}, 2 dz ${B} (Joe @ Proa)`, `4 dz ${A}, 2 dz ${B}. Thanks! -Joe at Proa`, `2 dz ${A}, 1 dz ${B}, deliver to 123 Marine Corps Dr`, `${A} x3 ${B} x2`, `${A} qty 5, ${B} qty 6`, `${A} 10 ${B} 6`];
+    for (const typed of both) {
+      const { found, rows } = shownOr(page, typed);
+      assert.ok(rows.includes(a) && rows.includes(b) && found.missing.length === 0 && found.dates.length === 0, `${typed}: ${rows} ${found.missing}`);
+    }
+    for (const typed of [`cancel the ${A} keep the ${B}`, `hold the ${A}, double the ${B}`, `nix the ${A}, double the ${B}`, `5 dz ${B}; hold ${A}`, `5 dz ${B} (NOT ${A})`]) {
+      const { found, rows, button } = shownOr(page, typed);
+      assert.ok(rows.includes(b) && !rows.includes(a) && !button.includes(a), `${typed}: ${rows}`);
+      assert.ok(found.left?.join() === a || found.heading.includes(A), typed);
+    }
+    const c = names.find((name) => name !== a && name !== b);
+    const struck = shownOr(page, `2 dz ${A}, no ${B}, and 2 dz ${c.toLowerCase()}`).rows;
+    assert.ok(struck.includes(a) && struck.includes(c) && !struck.includes(b), `${A}, no ${B}, and ${c}: ${struck}`);
+  }
+  for (const [page, names] of Object.entries(NAMES)) for (const a of names) {
+    for (const typed of [`${a.toLowerCase()} x4`, `${a.toLowerCase()} qty: 12`, `PO#4471 ${a.toLowerCase()} 10`, `2 boxes ${a.toLowerCase()}`]) assert.ok(shownOr(page, typed).rows.includes(a), typed);
+    // The part we can't answer is said, and the item stays.
+    for (const word of ["pickles", "shrimp"]) assert.deepEqual([shownOr(page, `${a.toLowerCase()}, no ${word}`).rows.includes(a), find(page, `${a.toLowerCase()}, no ${word}`, now).notes[0]], [true, `The menu doesn’t mention “${word}”. Ask the bakery about that part.`]);
+    assert.ok(shownOr(page, `${a.toLowerCase()} but not crunchy`).rows.includes(a));
+    assert.deepEqual([shownOr(page, `${a.toLowerCase()} or lumpia`).rows.includes(a), find(page, `${a.toLowerCase()} or lumpia`, now).missing], [true, ["lumpia"]]);
+    const rest = shownOr(page, `all the ${{ breads: "bread", donuts: "donuts", cakes: "cakes" }[page]} but the ${a.toLowerCase()} one`).rows;
+    assert.ok(rest.length > 5 && !rest.includes(a), a);
+  }
+  const full = (page, typed) => find(page, typed, now).rows.map((one) => plain(one.full));
+  assert.deepEqual(full("breads", "whole wheat only: hamburger buns, hot dog buns"), ["Hamburger Buns (Whole Wheat)", "Hot Dog Buns (Whole Wheat)"]);
+  const listed = find("donuts", "no chocolate: maple, glazed, twist donuts", now).rows;
+  assert.ok(["Maple", "Glazed", "Twist Donuts"].every((name) => listed.some((one) => one.name === name)) && !listed.some((one) => /choc|cocoa/i.test(one.full)));
+  for (const typed of ["vanilla glazed, not the ones with nuts", "vanilla glazed but not the coconut"]) assert.ok(full("donuts", typed)[0].startsWith("Vanilla Glazed (plain") && !full("donuts", typed).some((name) => /nuts|coconut/i.test(name)), typed);
+  assert.deepEqual(find("cakes", "mango and guava cake", now).rows.map(({ name }) => name), ["Haupia Sunrise Cake", "Cheesecake", "Guava Cake"]);
+  // Any of these may be in the dough, or be an allergy, so nothing is listed.
+  for (const [page, typed] of [["breads", "pandesal no lard"], ["cakes", "carrot cake no eggs"], ["cakes", "carrot cake no penuts"], ["cakes", "carrot cake, no yeast"], ["cakes", "carrot cake, allergic to shrimp"], ["donuts", "no nuts: maple, glazed"]]) assert.deepEqual(shownOr(page, typed).rows, [], typed);
 });
