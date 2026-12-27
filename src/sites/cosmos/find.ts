@@ -1142,9 +1142,24 @@ function later(text: string): string {
     }, short),
   );
 }
+/** What's said about every name before it: "Lysol, Cheerios and Rexona are a no go", "Dove, Suave didn't sell". */
+const OF_ALL = /^(.*?[^\s,])\s*(?=\s(?:(?:both|all) )?(?:are|arent|aren[’']t|were|werent|weren[’']t|didnt|didn[’']t|dont|don[’']t|wont|won[’']t|havent|haven[’']t|never|cant|can[’']t|have|both|all)\b)/i;
+/** Those names are joined by "and" then, so a "no" after the last is about each of them. */
+const asOne = (text: string) =>
+  text
+    .replace(/\bSt\.(?= ?I)/gi, "St")
+    .split(/([.;!?\n]+)/)
+    .map((said) =>
+      said.replace(OF_ALL, (names: string) => {
+        const parts = names.split(/(\s*,\s*(?:(?:and|or|&)\s+)?|\s+(?:and|or|&)\s+|\s*[&/]\s*)/);
+        for (let i = parts.length - 1; i > 0 && goodsOnly(parts[i]!.trim()) && goodsOnly(parts[i - 2]!.trim()); i -= 2) parts[i - 1] = " and ";
+        return parts.join("");
+      }),
+    )
+    .join("");
 /** The ways an order says what to leave out, put as a plain "no" before anything else reads it. */
 function leftOut(typed: string): string {
-  const text = later(kindly(unswapped(ranOut(typed))));
+  const text = later(kindly(unswapped(asOne(ranOut(typed)))));
   const others = (all: string, at: number, whole: string) => `${whole.slice(0, at)} , ${whole.slice(at + all.length)}`;
   const refuse = (all: string, what: string, at: number, whole: string) => (goodsOnly(what) && asks(others(all, at, whole)) ? noTo(what, whole.slice(at + all.length)) : all);
   const answered = (all: string, what: string, at: number, whole: string) => (goodsOnly(what) && asks(others(all, at, whole)) ? ` , no ${what} , ` : all);
