@@ -106,7 +106,7 @@ const FINE: [RegExp, string][] = [
   [/\b(?:dog|cat|pet) (?:kennels?|food|bowls?|area|friendly|park|shop|store|hotel|wash|grooming|beds?|smells?|hair)\b|\bpet safe\b|\b(?:fingerprints?|crumbs|mess(?:es)?|stains?|spills?|crayon|germs?) (?:left )?(?:from|by) (?:the |our )?(?:kids?|child|children|toddlers?|babies|dogs?|cats?|pets?|hands?|fingers?|hair)\b/g, " "],
   // "My kids used to love those" is about buying it again.
   [/\b(?:my |our |the )?(?:kids|children) used to (?:love|like|enjoy) (?:those|them|it|that|these|this)\b/g, " "],
-  [/\bover my dead body\b|\bswallow\w* (?:my|his|her|our|their|your) pride\b|\bchok(?:e|ed|es|ing) on (?:the |these |our |my |your )?(?:costs?|prices?|pricing|bills?|debt|rent|fees?|quotes?)\b|\barm (?:and |n )?hammer\b|\bhead (?:and |n )?shoulders\b|\beye ?level\b|\bskin ?(?:safe|friendly|care)\b|\bhands? ?safe\b/g, " "],
+  [/\bover my dead body\b|\bbr(?:oke|eak|eaking) up\b|\bswallow\w* (?:my|his|her|our|their|your) pride\b|\bchok(?:e|ed|es|ing) on (?:the |these |our |my |your )?(?:costs?|prices?|pricing|bills?|debt|rent|fees?|quotes?)\b|\barm (?:and |n )?hammer\b|\bhead (?:and |n )?shoulders\b|\beye ?level\b|\bskin ?(?:safe|friendly|care)\b|\bhands? ?safe\b/g, " "],
   [/\b(?:eye ?wash(?: station)?|safety (?:glasses|goggles)|face (?:shields?|masks?)|(?:rinse|wash|spray|spinner) arms?|mop heads?|sprayer heads?|hands? (?:free|held|towels?|dryers?|lotion|cream|dish\w*|wip(?:e|es)|rails?)|by hand|finger ?prints?|table legs?|chair legs?|bottle ?necks?|chicken \w+|back (?:door|bar|room|kitchen|area|order|up|in|on|to)|body wash|hair ?nets?|foot ?wear|first aid kits?|arm chairs?)\b/g, " "],
   [/\b(?:dish machine|machines?|dispensers?) (?:\w+ )?(?:eats?|eating|ate|drinks?|drinking|drank)\b|\b(?:drinking|drinks?) (?:water|glass(?:es)?|straws?|fountains?|dispensers?|machines?|cups?|stations?)\b|\bmixed drinks?\b/g, " "],
   [/\bburn(?:t|ed)?(?: on)? (?:pots?|pans?|grease|oil|food|cheese|rice|sugar|carbon|crust|trays?|sauce|meat|milk|residue|spots?|marks?|stuff|grill|oven|stove)\b|\b(?:pots?|pans?|grease|oil|food|cheese|rice|sugar|trays?|sauce|meat) (?:is |are |that |got )?burn(?:t|ed)?(?: on)?\b(?! (?:my|his|her|their|our|me|him|us|the \w+s)\b)|\bburnt on\b|\bburners?\b|\bsun ?burn\w*\b/g, " "],
@@ -222,7 +222,7 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
     (matches(left, String.raw`\b(?:i|we|he|she|they|${PERSON}|child) (?:(?!need|want|and\b|who\b|that\b)\w+ ){0,3}(?:drank|drunk|licked|sipped|gulped|chugged)\b(?! (?:us|too|a lot|all night|here|last night)\b)`) && !rx(String.raw`\b${BEVERAGE}\b`).test(left) && !SHOPPING.test(text)) ||
     // "Delimer in the ice machine, guests already had drinks."
     (chem && matches(left, String.raw`; (?:\w+ ){0,3}(?:in|into|on|onto) (?:the |some |our |a )?(?:ice|food|drinks?|soup|coffee|tea|juice|pitchers?|salad|water jug|cooler)\b`) && /\b(?:already|served|had|ate|drank|guests?|customers?|people)\b/.test(left) && !SHOPPING.test(left.replace(/\bhave\b/g, " "))) ||
-    matches(left, String.raw`\b(?:in|into) (?:my|his|her|their|(?:the |my |our |a )?${PERSON}s) mouth\b`) ||
+    matches(left, String.raw`\b(?:in|into) (?:my|his|her|their|(?:the |my |our |a )?${PERSON}s) (?:${EYES} (?:and|or) )?mouth\b`) ||
     matches(left, String.raw`\b(?:swallow\w*|ingest\w*)\b`, String.raw`\b${PERSON} (?:\w+ ){0,2}(?:drank|ate|licked|chewed|swallowed|sipped) (?:something|some stuff|stuff|what was|whatever)\b`, String.raw`\b(?:i|we|he|she|they|you|${PERSON}) (?:\w+ ){0,2}taste (?:the |like |some )?;`) ||
     (chem &&
       (matches(left, String.raw`\b${swallowed}\b(?! (?:like|at|here|there|outside|inside|lunch|dinner|breakfast|brunch|all day|together)\b)`, String.raw`\b(?:drinks?|drinking|eats?|eating) (?:from )?${W(3)};`, String.raw`\bserve[ds]? ${W(3)};(?! (?:on|to|for)\b)(?= |$).*(?:instead|by|to) `) ||
@@ -263,6 +263,7 @@ function hurt(text: string, left: string, kinds: Set<Kind>): Route[] | undefined
     (chem && matches(left, String.raw`\b(?:splash\w*|splatter\w*|squirt\w*|spray(?:ed|ing)|spill\w*|spilt|drip\w*|soak\w*|hit|burn(?:ed|t|s|ing)?|touch(?:ed|es)|scald\w*) (?:\w+ )?${WHOSE} (?:\w+ )?(?:${SKIN}|${WORN}|${EYES})\b`)) ||
     (chem && !SHOPPING.test(text) && /\bcuts? (?:my|him|her|them|our|his|their)\w*\b/.test(left)) ||
     // Whatever it was, it's on them: "splashed on arm".
+    (routes.size > 0 && matches(left, String.raw`\b(?:got|spilled|splashed|poured) (?:it|some|them) (?:\w+ )?(?:on|over) (?:all over )?${WHOSE} (?:\w+ )?${SKIN}\b`)) ||
     matches(left, String.raw`\b(?:splash\w*|squirted|sprayed) (?:on|in|onto|over|all over) (?:(?:${WHOSE}|the) )?(?:\w+ )?${SKIN}\b`) ||
     (chem && matches(left, String.raw`\b(?:rash(?:es)?|hives|blisters?|irritation|itch(?:y|ing)?|burns?) (?:\w+ ){0,2}(?:from|after|because of|caused by) ${W(3)};`)) ||
     (chem && matches(left, String.raw`\b${PERSON} (?:\w+ )?(?:splashed|sprayed|burned|burnt|soaked|doused|drenched|hurt|injured|blistered)\b`, String.raw`\b(?:burn(?:ed|t|s|ing)?|hurt|injured|splash\w*|spray(?:ed|ing)|squirt\w*|soak(?:ed|ing)|drench\w*|dous\w*) (?:our |my |the |a )?(?:\w+ )?${PERSON}\b`)) ||
@@ -342,7 +343,8 @@ export const couldBe = (query: string) => !!answer(query).maybe || UNREADABLE.te
  */
 const HAPPENING = /\b(?:i|ive|we|me|us|was|were|got|went|gave|took|\w{3,}ed|after|when|ako|siya|sya|niya|nya|ko|namin|yung|se|le|mi)\b/;
 export const couldBeAnything = (query: string) => {
-  const text = reading(inEnglish(query));
+  // "Burned-on carbon on the flat top" is kitchen soil, whatever finds it.
+  const text = reading(inEnglish(query)).replace(/\bburn(?:ed|t) on\b(?! (?:my|his|her|their|our|me|him|us|them)\b)/g, "");
   return text.split(" ").length > 3 && HAPPENING.test(text) && !BUYING.test(text);
 };
 
@@ -364,7 +366,12 @@ const PUT = /\bput\b/;
 
 function read(query: string): Answer {
   const took = ATE.exec(reading(inEnglish(query)).replace(/\b(?:rats?|mice|mouse|ants?|roach\w*|cockroach\w*|bugs?|flies|termites?)\b(?= (?:\w+ ){0,2}(?:ate|eat|eats|eating|got))/g, "it"))?.[0];
-  if (took && (!PUT.test(took) || /\b(?:in|into) (?:her|his|their|my) mouth\b/.test(query))) return NOT_YET.test(took) || (NOT_YET.test(reading(query)) && !BY_SOMEBODY.test(took)) ? { maybe: true } : { danger: { need: "hurt", routes: ["swallowed"] } };
+  if (took && (!PUT.test(took) || /\b(?:in|into) (?:her|his|their|my) mouth\b/.test(query))) {
+    if (NOT_YET.test(took) || (NOT_YET.test(reading(query)) && !BY_SOMEBODY.test(took))) return { maybe: true };
+    // "Swallowed bleach and got it in his eyes" is both.
+    const all = chemicals(reading(inEnglish(query)));
+    return { danger: { need: "hurt", routes: [...new Set<Route>(["swallowed", ...(hurt(all.left, all.left, all.kinds) ?? [])])] } };
+  }
   const text = FINE.reduce((t, [fine, to]) => t.replace(fine, to), reading(inEnglish(query))).replace(/\s+/g, " ").trim();
   const { kinds, two, left } = chemicals(besidesTheSmell(query, text));
   const plural = /\b(?:cleaners|chemicals|sanitizers|products|soaps|detergents|them|stuff|bottles|jugs)\b/.test(plain(query));

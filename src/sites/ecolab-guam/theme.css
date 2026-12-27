@@ -762,8 +762,11 @@
   .eg-products-head p {
     margin-top: 8px;
   }
+  .eg-hero h1 {
+    font-size: 7.9vw;
+  }
   .eg-what {
-    margin-bottom: 2px;
+    margin-bottom: 9px;
     font-size: 15px;
     line-height: 1.2;
   }

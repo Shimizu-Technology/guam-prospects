@@ -2029,6 +2029,9 @@ test("burned food isn't an accident, and a burned person always is", () => {
   ];
   for (const typed of people) assert.equal(danger(typed)?.need, "hurt", typed);
   for (const typed of ["choking on the prices lol, cheapest detergent?", "mix of 2 cases oasis and 2 cases sink and surface"]) assert.equal(danger(typed), undefined, typed);
+  // Swallowed and in the eyes is both.
+  assert.deepEqual(danger("my son swallowed bleach and got it in his eyes").routes, ["swallowed", "eyes"]);
+  assert.deepEqual(danger("bleach in his eyes and mouth").routes, ["eyes", "swallowed"]);
   assert.ok(danger("sanitizer burns on my cuts") || couldBe("sanitizer burns on my cuts"));
 });
 
