@@ -20,7 +20,7 @@ const UNITS: [pattern: string, unit: string][] = [
   ["lbs?|pounds?|kgs?|kilos?", "lb"],
 ];
 const HOLDER = "cans?|tins?|bottles?|btls?";
-const PATTERN = new RegExp(`${N}(?:(?:${UNITS.map(([unit]) => `(${unit})`).join("|")})\\b\\.?(?:[\\s-]*(${HOLDER})\\b)?|(packs?|pks?|packets?)\\b|(${HOLDER}|cases?|cs|pallets?)\\b)(?:\\s+of\\b)?`, "gi");
+const PATTERN = new RegExp(`${N}(?:(?:${UNITS.map(([unit]) => `(${unit})`).join("|")})\\b\\.?(?:[\\s-]*(${HOLDER})\\b)?|(packs?|pks?|packets?)\\b|(${HOLDER}|cases?|c/s|cs|pallets?)\\b)(?:\\s+of\\b)?`, "gi");
 const holderOf = (text?: string) => (text ? (/^b/i.test(text) ? "bottle" : /^(?:can|tin)/i.test(text) ? "can" : undefined) : undefined);
 
 /** An amount where they wrote it. */
@@ -69,7 +69,7 @@ export function agrees(item: PublishedItem, { kind, n, unit, holder }: Amount): 
 
 const HELD_IN: [words: string[], own: (own: { holder: string; pack?: number }) => boolean][] = [
   [["can", "cans", "canned", "tin", "tins"], (own) => own.holder === "can"],
-  [["bottle", "bottles", "btl", "btls"], (own) => own.holder === "bottle"],
+  [["bottle", "bottles", "bottled", "btl", "btls"], (own) => own.holder === "bottle"],
   [["pack", "packs"], (own) => own.pack !== undefined],
 ];
 /** "No cans", "no bottles": which items come that way. Undefined for any other word. */

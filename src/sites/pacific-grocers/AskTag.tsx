@@ -98,11 +98,13 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     } else if (previewed.current) previewButton.current?.focus();
   }, [preview]);
 
+  // While that's open the item is in nobody's message, from the letter that raised it.
+  const inDoubt = unsure || left(theirs);
   const byPhone = branch !== null && !branch.email;
   const verb = byPhone ? "Call" : "Ask";
   const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : opened.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
-  const message = messageFor(branch?.island ?? "", ask.about, text, `${business} · ${reply}`);
+  const message = messageFor(branch?.island ?? "", inDoubt ? [] : ask.about, text, `${business} · ${reply}`);
 
   /** The office comes first, and says so beside the choice, before the browser points at any other box. */
   function check(e: { preventDefault: () => void }) {
@@ -140,7 +142,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
     setOurs(next.length - ask.suggest.length);
     box.current?.focus();
   }
-  /** Our question asks about the item, so it leaves and comes back with it. Their own words never do. The button they pressed is gone, so they carry on in the box. */
+  /** Our question asks about the item, so it leaves and comes back with it. Their own words never do. Putting it back says they want it, whatever they've written so far. The button they pressed is gone, so they carry on in the box. */
   function takeOff(next: boolean) {
     setOff(next);
     if (next && ours >= 0 && plain) {
@@ -148,7 +150,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
       setCut({ before: text, after, ours });
       setText(after);
       setOurs(-1);
-    } else if (!next && cut) {
+    } else if (!next) setKeptAt(theirs);
+    if (!next && cut) {
       if (cut.after === text) {
         setText(cut.before);
         setOurs(cut.ours);
@@ -275,7 +278,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
             <p>Call our {branch.island} office. {text.trim() ? "You could say:" : "For example:"}</p>
             <blockquote>
               {/* "2 cases by Friday" says nothing on its own. The item goes beside their words, never in them. */}
-              {picked && !off && !unsure && text.trim() && !(plain && text.includes(plain)) && <span className="pg-callup-item">About {unbroken(picked[1])}:</span>}“{text.trim() || ask.suggest || EXAMPLE}”
+              {picked && !off && !inDoubt && text.trim() && !(plain && text.includes(plain)) && <span className="pg-callup-item">About {unbroken(picked[1])}:</span>}“{text.trim() || ask.suggest || EXAMPLE}”
             </blockquote>
             <div className="kit-actions">
               <a className="kit-button" href={telHref(branch.primaryPhone)}>

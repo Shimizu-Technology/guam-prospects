@@ -28,11 +28,13 @@ const STACKS: Record<PublishedItem["brand"], string[][]> = {
 };
 
 const COUNTS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven"];
+/** Said over the names of two or more, in place of the same words under the line. */
+const FEATURED = "We’ve featured these";
 /** The line they wrote on finishes it: "Two items" vienna, "You asked" do you deliver to Yigo. It never says more than that. */
 function headingFor(state: TagState, answer: Answer, written: string): string {
   if (state === "found") return "Is this it?";
-  if (state === "many" && answer.kind === "many" && answer.asks === 1) return `${COUNTS[answer.items.length] ?? answer.items.length} items`;
-  if (state === "closest" && answer.kind === "closest" && !answer.said) return "The closest";
+  if (state === "many" && answer.kind === "many") return answer.asks === 1 ? `${COUNTS[answer.items.length] ?? answer.items.length} items` : FEATURED;
+  if (state === "closest" && answer.kind === "closest" && !answer.said) return answer.also.length > 0 ? "Some of these" : !answer.exact ? "The closest" : answer.items.length > 1 ? FEATURED : "Is this it?";
   if (state === "closest" || (state === "asking" && reading().isQuestion(written))) return "You asked";
   return "What ran out?";
 }
@@ -83,8 +85,9 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const picture = "items" in answer ? pictureFor(answer.items) : null;
   const state: TagState = wanted ? stateFor(answer, picture !== null && arrived.includes(picture)) : "empty";
   const spoken = useSettled(state === "found" || state === "many" || state === "closest" || state === "asking" ? spokenFor(answer, heard) : "", 150);
-  const said = wordsFor(answer);
   const heading = headingFor(state, answer, wanted);
+  const words = wordsFor(answer);
+  const said = heading === FEATURED ? { ...words, before: "", lead: words.lead.replace(/^all/, "All"), more: words.more.replace(/^\. /, "") } : words;
   const picking = state === "many" && answer.kind === "many" && answer.asks === 1;
   const saipan = officeFor(wanted) === "saipan";
   const list = `${BASE}/lines?q=${encodeURIComponent(wanted)}`;
@@ -122,7 +125,9 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
         <Shelf state={state} picture={picture} likely={likely} onArrive={onArrive} reaching={focused || wanted.length > 0}>
           <form className="pg-tag" data-state={state} onSubmit={submit}>
             <div className="pg-tag-ask">
-              <h1 id="pg-title">{heading}</h1>
+              <h1 id="pg-title" data-long={heading === FEATURED}>
+                {heading}
+              </h1>
               <WritingLine
                 value={written}
                 onChange={write}
@@ -178,7 +183,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
 
       <section className="pg-brands" aria-labelledby="pg-brands-title">
         <h2 id="pg-brands-title" className="pg-wrap">
-          Three featured brands, out of over 5,000 products.
+          Three brands we’ve featured. Over 5,000 products in all.
         </h2>
         <div className="pg-brand-row pg-wrap">
           {BRAND_GROUPS.map((group) => (

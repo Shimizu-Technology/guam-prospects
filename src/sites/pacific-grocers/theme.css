@@ -308,10 +308,18 @@
       0 18px 34px rgb(3 16 44 / 0.5);
   }
   & .pg-tag h1 {
-    font-size: min(3.25rem, 13.4vw);
+    --h1: min(3.25rem, 13.4vw);
+    --h1-line: 0.98;
+    font-size: var(--h1);
+    line-height: var(--h1-line);
     margin-bottom: 7px;
     letter-spacing: -0.01em;
     white-space: nowrap;
+    /* Smaller, on the same line, so nothing under it moves. */
+    &[data-long="true"] {
+      font-size: calc(var(--h1) * 0.66);
+      line-height: calc(var(--h1) * var(--h1-line));
+    }
   }
   /* A place to write: paler than the tag, pressed into it, and outlined while you're in it. */
   & .pg-line {
@@ -918,7 +926,7 @@
     position: relative;
     isolation: isolate;
   }
-  /* Every shelf has a light back to it, so the packages lead: warm paper behind the cans, pale pegboard behind the bottles. */
+  /* Every shelf has a light back to it, so the packages lead: warm paper behind the cans, pale pegboard behind the drinks, and bathroom tile behind the toilet bowl cleaner. */
   & .pg-bay {
     padding-block: 26px 28px;
     &::before {
@@ -934,6 +942,12 @@
       background:
         radial-gradient(circle at 50% 50%, #bfd3ee 0 2px, transparent 2.6px) 50% 0 / 26px 26px,
         #d9e6f7;
+    }
+    &[data-brand="Clorox"]::before {
+      background:
+        linear-gradient(#a9d5cd 0 2px, transparent 2px) 50% 0 / 52px 52px,
+        linear-gradient(90deg, #a9d5cd 0 2px, transparent 2px) 50% 0 / 52px 52px,
+        #e3f4ef;
     }
   }
   & .pg-bay[data-brand="Armour"] {
@@ -1542,8 +1556,8 @@
       }
     }
     & .pg-tag h1 {
-      font-size: 3.5rem;
-      line-height: 1.02;
+      --h1: 3.5rem;
+      --h1-line: 1.02;
     }
     & .pg-tag-say {
       min-height: 5.8em;
@@ -1746,16 +1760,18 @@
       align-items: center;
       justify-content: space-between;
       gap: 28px;
-      align-self: flex-end;
-      margin: 0 0 9px 28px;
-      padding: 24px 32px 26px;
+      /* It stands on the shelf beside the bottle, so the label below keeps the rail to itself. */
+      align-self: flex-start;
+      height: calc(var(--deck) - 40px);
+      margin: 16px 0 0 28px;
+      padding: 20px min(4vw, 56px);
       & p {
-        font-size: 1.25rem;
+        font-size: min(2vw, 1.375rem);
       }
       & strong {
-        font-size: min(3.6vw, 3.25rem);
-        line-height: 0.98;
-        margin-bottom: 10px;
+        font-size: min(4.6vw, 3.9rem);
+        line-height: 0.95;
+        margin-bottom: min(2vw, 18px);
       }
       & .pg-btn {
         flex: none;
@@ -1837,7 +1853,7 @@
 
   @media (min-width: 700px) and (max-width: 939px) {
     & .pg-tag h1 {
-      font-size: 2.75rem;
+      --h1: 2.75rem;
       padding-top: 6px;
     }
     & .pg-tag-ask .pg-line {
@@ -2033,7 +2049,7 @@
       padding: 10px 14px 8px;
     }
     & .pg-tag h1 {
-      font-size: min(2.75rem, 12vw);
+      --h1: min(2.75rem, 12vw);
     }
     & .pg-tag-say {
       min-height: 5.3em;

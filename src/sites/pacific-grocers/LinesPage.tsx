@@ -129,6 +129,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     if (!value.trim()) keep("");
   }
   function selectBrand(next: BrandFilter) {
+    // The one that's on already. Another entry for it would leave Back with nothing to show for itself.
+    if (next === brand && (!searching || holding)) return;
     if (wanted) keep(wanted);
     setSearchParams({ ...(holding && { q: wanted }), ...(next !== "All" && { brand: next }) });
   }
@@ -155,7 +157,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const published = answer.kind === "closest" ? answer.said : null;
   // Some of a longer order is here. The strip says how much of it, and what isn't.
   const partly = answer.kind === "closest" && !published && answer.asks > 1 && answer.also.length > 0;
-  const heading = answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
+  const heading = answer.kind === "closest" && (answer.exact || answer.also.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
   const asWritten = answer.kind === "closest" || together;
 
   function submit(e: FormEvent) {
@@ -235,7 +237,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                 {asWritten && (
                   <Strip
                     lead={published?.lead ?? (partly ? (said.before ? sentence(said) : said.lead) : AS_TYPED)}
-                    words={partly ? (said.before ? "" : said.more) : [published?.more, alsoSaid(answer)].filter(Boolean).join(" ")}
+                    words={partly ? (said.before ? "" : said.more) : [published?.more, alsoSaid(answer), answer.kind === "closest" && answer.but && `We’ve featured ${results.length === 1 ? "it" : "them"} ${answer.but}.`].filter(Boolean).join(" ")}
                     ask={askLabel(answer, wanted)}
                     onClick={() => send(askFor(query))}
                   />
