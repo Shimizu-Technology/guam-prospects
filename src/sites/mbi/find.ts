@@ -698,7 +698,7 @@ const withoutName = (products: readonly Product[], text: string) => {
 const eitherOne = (products: readonly Product[], text: string) =>
   saysNo(text) ? text : text.replace(/\s+or\s+(?!(?:no|not|none|nothing|never|else|without)\b)(?=((?:\p{L}[\p{L}'’-]*\s?){1,3})\W*$)/giu, (or, last: string) => (list(last).some((word) => ownWords(products).has(word)) || list(last).length === 0 || unsureWords(`${last} item`, () => false).length === 0 ? or : " and "));
 
-/** "Doritos, no batteries", "ketchup, no Tide": something we don't list and that nobody bakes into food, so it rules out nothing here. */
+/** "Doritos, no batteries", "ketchup, no Tide": something we don't list and that nobody bakes into food, so it rules out nothing here. "Milk, no straw" may be on its way to strawberry, so that one isn't. */
 const NO_ELSE = /(^|[\s,.;]+)(?:but )?(?:no|not|skip|without|w\/o|minus|hold|cancel)\s+(?:the |any )?((?:\p{L}[\p{L}'’-]*\s?){1,3}?)(?=\s*(?:$|[,.;!?\n]))/giu;
 const NEVER_INSIDE = new Set(list("sriracha tabasco wasabi hoisin lumpia pancit shumai siomai tamale hummus detergent softener battery shovel toothpick skewer apron hairnet mask thermometer foil parchment litter bulb lightbulb flashlight umbrella candle ink toner stapler filter flower paper office light glove napkin towel tissue plate fork spoon knife knive straw bleach mop broom bucket sponge diaper razor"));
 /** Nut spreads: someone who says no to one may mean the nuts. */
@@ -706,7 +706,7 @@ const SPREADS = new Set(["nutella", "jif", "skippy", "planter", "planters"]);
 /** Things nobody orders by themselves: they ask what's in it, and no row says. */
 const IN_IT = /\b(?:no|not|without|w\/o|minus|zero|free of|avoid(?:ing)?|can['’]?t (?:have|eat)|do ?n[o’']?t (?:want|eat)) (?:any |added |the )?(?:gelatine?|lard|tallow|yeast|additives?|nitrates?|nitrites?|aspartame|splenda|sucralose|carmine|cochineal|wine|rum|brandy|liquor)\b/i;
 const withoutElse = (products: readonly Product[], text: string) =>
-  text.replace(NO_ELSE, (all: string, lead: string, name: string) => (list(name).length > 0 && list(name).every((w) => ((BRANDS_ELSEWHERE.has(w) && !SPREADS.has(w)) || NEVER_INSIDE.has(w)) && !products.some((p) => printedWords(p).includes(w) || p.is.some((one) => list(one).includes(w))) && dietRequest(`no ${w}`) === null) ? (/[,.;]/.test(lead) ? ", " : " ") : all)).replace(/[\s,;]+$/, "") || text;
+  text.replace(NO_ELSE, (all: string, lead: string, name: string) => (list(name).length > 0 && list(name).every((w) => ((BRANDS_ELSEWHERE.has(w) && !SPREADS.has(w)) || NEVER_INSIDE.has(w)) && !products.some((p) => printedWords(p).some((one) => one.startsWith(w)) || p.is.some((one) => list(one).includes(w))) && dietRequest(`no ${w}`) === null) ? (/[,.;]/.test(lead) ? ", " : " ") : all)).replace(/[\s,;]+$/, "") || text;
 /** "Butter but not fancy": how it looks or feels isn't on the list, so the butter comes as the closest. */
 const LOOKS = /[\s,]*(?:\bbut )?\bnot (?:(?:the|too|so|very|that|any|a|really) )*(?:shiny|fancy|flimsy|cheap|expensive|pricey|bulky|heavy|huge|tiny|thick|thin|crunchy|messy|boring|ugly|colou?rful|bright|stale|damaged|dented|broken|crushed|melted|generic|noisy|slippery)(?: ones?| kinds?| stuff| types?)?(?=\s*(?:$|[,.;!?\n]))/gi;
 /** "Palmolive only: dish soap, hand soap": the word in front is about every line. */
