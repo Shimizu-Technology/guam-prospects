@@ -559,7 +559,7 @@ const LISTED = /\s*(?:,|&|\/|\+|\b(?:or|nor|and)\b)\s*(?:(?:or|nor|and|no|not)\b
 const RULED_OUT = [
   /\b(?:leave|keep|take|cut)\s+(?:out |off )?(?:(?:the|any|all)\s+)?((?!out\b|off\b)[^;.!?\d]+?)\s+(?:out|off)\b/giu,
   new RegExp(
-    "(?<!\\bif )\\b(?:(?:any(?:thing)?|every(?:thing)?|all|nothing|something|with)\\s+)?(?:(?<=nothing )(?:with|containing|that has)|(?<=(?:any|anything|everything|all) )but|with no|without|w\\/o|w\\/out|(?:(?:hard|firm|flat|big|strong|absolute) )?no (?:on|to)|no|not(?! (?:sure|too|very|so|only|just|yet)\\b)|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|exclud(?:e|ing)|skip(?:ping)?|hold (?:the|off(?: on)?)|leav(?:e|ing) (?:out|off)|keep out|take (?:out|off) (?:the|any)|other th[ae]n|besides|apart from|aside from|instead of|rather than|(?:do(?:n['’]?t| not)|can(?:['’]?t|not)) (?:want|like|need|put|add|include|have|eat|use))\\s+(?:(?:any|all|the|an?|of|with|in|more|such)\\s+)*([^,;.!?()]+?" + STOP + CARRIED + ")",
+    "(?<!\\bif )\\b(?:(?:any(?:thing)?|every(?:thing)?|all|nothing|something|with)\\s+)?(?:(?<=nothing )(?:with|containing|that has)|(?<=(?:any|anything|everything|all) )but|(?<=\\b(?:any|every|all)(?: the| your)? \\p{L}+ )but(?!\\s+(?:" + FRESH + "|not|no|it|if|when|she|he|they|my|our|the)\\b)|with no|without|w\\/o|w\\/out|(?:(?:hard|firm|flat|big|strong|absolute) )?no (?:on|to)|no|not(?! (?:sure|too|very|so|only|just|yet)\\b)|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|exclud(?:e|ing)|skip(?:ping)?|hold (?:the|off(?: on)?)|leav(?:e|ing) (?:out|off)|keep out|take (?:out|off) (?:the|any)|other th[ae]n|besides|apart from|aside from|instead of|rather than|(?:do(?:n['’]?t| not)|can(?:['’]?t|not)) (?:want|like|need|put|add|include|have|eat|use))\\s+(?:(?:any|all|the|an?|of|with|in|more|such)\\s+)*([^,;.!?()]+?" + STOP + CARRIED + ")",
     "giu",
   ),
 ];
@@ -574,7 +574,7 @@ function freeOf(said: string): string {
   return words.map((_, i) => words.slice(i).join(" ")).find((end) => names.has(fold(end)) || names.has(bare(end))) ?? words.at(-1)!;
 }
 /** Asked for by name on the menu, or kept for someone, so it isn't ruled out. */
-const NOT_RULED_OUT = /\bpreserv|\b(?:un)?till?\b/i;
+const NOT_RULED_OUT = /\bpreserv|\bat home\b|\b(?:un)?till?\b/i;
 /** Left off a cake without changing what's in it. Anything else that can't be placed may be a food. */
 const NOT_FOOD = new Set("hot frozen fresh big small large huge giant tiny rush hurry writing words message name names photo picture candle candles topper decoration decorations theme box bag delivery pickup crust slicing cutting slices plastic wrap paper colors color design bow ribbon flowers stand".split(" "));
 /** The same words after a "no", which then rules out nothing on the menu: "no writing", "not frozen". */
@@ -888,7 +888,7 @@ const flavorless = (all: Item[]) => {
 };
 const WHIPPED = SAME_FOOD[0]!;
 /** "Anything but ube", "glazed not chocolate": a taste, and the rest can be listed. */
-const DISLIKE = /\b(?:(?:any|every|all|some)(?:thing)?\b.*\b(?:but|except(?: for)?|other th[ae]n|besides|apart from|aside from)|but not|not|except(?: for)?)\b/i;
+const DISLIKE = /\b(?:(?:any|every|all|some)(?:thing)?\b.*\b(?:but|except(?: for)?|other th[ae]n|besides|apart from|aside from)|but not|not|except(?: for)?|besides|other th[ae]n|apart from|aside from)\b/i;
 /** Any of these beside it may be an allergy, a diet or a sentence with more in it, and then nothing is. */
 const NOT_ONLY_TASTE = /\b(?:no|never|none|without|free|w\/o|wo|minus|avoid\w*|can(?:no|['’]?)t|cant|do(?:n['’]?t| not)|does(?:n['’]?t| not)|wo(?:n['’]?t)|is(?:n['’]?t| not)|are(?:n['’]?t| not)|allerg\w*|react\w*|intoleran\w*|sensitiv\w*|doctor|sick|safe|diet\w*|vegan|hates?|not (?:sure|too|so|very|only|just|yet))\b/i;
 
@@ -1092,7 +1092,7 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
     // "Carrot cake (no walnuts) and velvet cake": the other one isn't dropped without a word.
     const others = orderParts(keep.replace(/[()[\]]/g, " "), now).filter(({ search }) => cakeNamed(search) !== cake).map(({ text }) => tidy(text));
     if (cake && things.every((thing) => tokens(thing).length <= 3 && holds(cake, thing))) return { ...cant, missing: others, heading: `The menu names ${unique(things.flatMap((thing) => holds(cake, thing)!)).join(" and ")} in ${cake.name}. Ask the bakery.` };
-    const flavors = things.map((thing) => (WHIPPED.said.test(wordsOnly(thing)) ? { said: "whipped cream", printed: WHIPPED.printed } : FLAVORS.find(({ said }) => said === tokens(thing).map(singular).join(" "))));
+    const flavors = things.map((thing) => (WHIPPED.said.test(wordsOnly(thing)) ? { said: "whipped cream", printed: WHIPPED.printed } : FLAVORS.find(({ said }) => said === tokens(thing).filter((word) => !/^(?:ones?|flavou?rs?)$/.test(word)).map(singular).join(" "))));
     // Whipped cream is on a cake or it isn't, so a plain "no" to it can be answered from the list.
     const whipOnly = flavors.every((flavor) => flavor?.said === "whipped cream") && !NOT_ONLY_TASTE.test(keep);
     if (flavors.every((flavor) => flavor !== undefined) && (whipOnly || (DISLIKE.test(typed) && !NOT_ONLY_TASTE.test(typed))) && dietRequest(typed, { isFood: (word) => LEFT_OUT.has(word) })?.kind !== "suitable" && !dietRequest(keep)) {
