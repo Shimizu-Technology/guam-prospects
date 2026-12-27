@@ -125,6 +125,24 @@ const SOME = "couple|pair|few|several|handful|bunch|dozen";
 const QUANTITY = new RegExp(`\\b(?:(?:\\d+|half|a|an|another|some|(?:${SOME})(?: of)?) )+(?:more )?(?:${VESSEL}) (?:of )?(?=[a-z]|\\d+pct|\\d+(?:p\\d+)? ?(?:lbs?|pounds?|oz|ounces?|gal|gall?ons?|kgs?|kilos?|g|ml)\\b)(?!per\\b|each\\b|a case|of\\b)`, "g");
 const LOOSELY = new RegExp(`\\b(?:a |some )?(?:${SOME})(?: more)? of (?=[a-z])`, "g");
 
+const MEASURE = "lbs?|pounds?|oz|ounces?|kgs?|kilos?|g|grams?|gal|gallons?|ml|l|liters?";
+const FULL = new Set(PRODUCTS.flatMap((p) => {
+  const count = /(\d+) (?:jars? |bags? |bottles? )?per case/.exec(p.pack.replace(/[\u00a0\u2060]/g, " "))?.[1];
+  const size = /^([\d.]+)\s*(\w+)/.exec(p.pack.replace(/[\u00a0\u2060]/g, " "));
+  return count && size ? [`${count}x${size[1]}${unit(size[2]!) ?? size[2]}`] : [];
+}));
+/** "6 x 2.2 lb", "6/2.2 lb" and "2.2 lb x 6" are a case of six 2.2 lb bags, when that's how something is packed. Otherwise the first number is how many they want. */
+function packed(text: string): string {
+  const say = (all: string, count: string, size: string, measure: string) => {
+    const is = `${count}x${size}${unit(measure.toLowerCase()) ?? measure}`;
+    return FULL.has(is) ? ` ${size} ${measure} ${count} per case ` : /[x×*]/i.test(all) ? ` ${size} ${measure} ` : all;
+  };
+  return text
+    .replace(new RegExp(`(?:^|\\b)(\\d{1,3})\\s?(?:(?:cans?|bags?|bottles?|btls?|jars?|jugs?|packs?|pk|ct|count|pcs)\\s?)?(?:[x×*/]|of)\\s?(\\d+(?:\\.\\d+)?)\\s?-?(${MEASURE})\\b`, "gi"), say)
+    .replace(new RegExp(`\\b(\\d+(?:\\.\\d+)?)\\s?(${MEASURE})\\b(?: (?:bags?|bottles?|jars?|jugs?))?\\s?[x×*/]\\s?(\\d{1,3})\\b(?!\\s?(?:${MEASURE})\\b)`, "gi"), (all, size: string, measure: string, count: string) => say(all, count, size, measure))
+    .replace(/[^\S\n]+/g, " ");
+}
+
 /** Without the characters nobody can see, and with every kind of dash as a hyphen. */
 export const visible = (text: string) => text.replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ");
 
@@ -141,7 +159,7 @@ export function tidy(text: string): string[] {
 function tidyUp(text: string): string[] {
   let folded = space(
     fold(
-      visible(text)
+      packed(visible(text))
         .replace(/(\d) ?(?:-|to) ?(\d+) ?(?=oz|ounce|lb|pound|gal)/gi, "$1to$2")
         .replace(/½|\b1\/2\b/g, "half")
         // "100% crushed" is part of a name. It isn't a hundred of anything.
@@ -211,6 +229,8 @@ export const SAME = table<string>({
   frapucino: "frappe",
   camomile: "chamomile",
   strawbery: "strawberry",
+  fruity: "fruit",
+  fruits: "fruit",
   blk: "black",
   choc: "chocolate",
   choco: "chocolate",
@@ -262,6 +282,15 @@ const OPENERS: RegExp[] = [
 ];
 const CLOSERS = /[\s,]+(?:please|thanks|thank you|pls)$/i;
 const TIMES = /[\s,]+(?:in stock|available|for sale|by (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow|this week|next week|asap)$/i;
+
+/** "Please", "thanks" and "hi" never change what's found: "buns, no taro please" is "buns, no taro". The message keeps them. */
+const MANNERS = /\b(?:please+|pls+|plz+|thanks+|thank you|thank u|thx|tysm|many thanks)(?: (?:so|very) much| a lot| again| in advance)?\b|(?:^|[\s,])(?:po|sir|ma['’]?am)(?=[\s?.!,]*$)/gi;
+const GREETING = /^\s*(?:hi+|hey+|hello+|yo|buenas|h[aå]fa adai|good (?:morning|afternoon|evening|day))\b(?: (?:there|guys|team|all|everyone|folks|po|sir|ma['’]?am)\b)?[\s,!.]*/iu;
+export function mannerly(text: string): string {
+  const left = text.replace(MANNERS, " ").replace(GREETING, "").replace(/[^\S\n]+/g, " ").replace(/ (?=[,.;:?!\n]|$)/g, "").replace(/^[\s,.;:!]+|[\s,;]+$/g, "");
+  // Nothing but manners is still something they typed.
+  return /[\p{L}\p{N}]/u.test(left) ? left : text;
+}
 
 /** The thing itself: no "do you have", no "please", no question mark. Only for finding it; the message keeps every word. */
 export function thing(text: string, times = true): string {
