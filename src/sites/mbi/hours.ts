@@ -100,7 +100,7 @@ export const HOURS: Hour[] = [
     on: [
       { id: "stouffers-lasagna-with-meat-sauce-party-size", label: "Party-size lasagna", x: 0.51 },
       { id: "magnolia-gold-label-ube-ice-cream", label: "Ube ice cream", x: 0.739 },
-      { id: "drumstick-variety-pack", label: "Ice cream cones", x: 0.882 },
+      { id: "drumstick-variety-pack", label: "Variety pack of cones", x: 0.882 },
     ],
     picture: "A red baking dish of lasagna with one square on a plate, a bowl of purple ube ice cream and a frozen cone with a nutty chocolate top on a plate under a warm lamp",
     gist: "Lasagna, fish, beef, ice cream",

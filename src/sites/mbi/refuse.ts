@@ -1,7 +1,7 @@
 import { FOODS } from "../../kit/diet.ts";
 import { unsureWords } from "../../kit/plain.ts";
 import type { Product } from "./hours";
-import { has, list, OTHER } from "./words.ts";
+import { has, list, OTHER, slips } from "./words.ts";
 
 /**
  * What a buyer turned down. One reader, word by word: find the "no", then everything it covers, then take that out
@@ -17,6 +17,8 @@ export interface Refusal {
   unread: string[];
   /** Every "no" word that was read, placed or not. */
   said: string[];
+  /** The last word after a "no" may still be on its way, so everything it could become is left out. */
+  maybe: boolean;
   /** One of them is a food people are allergic to. Then nothing is listed either. */
   health: boolean;
   /** The product, without the flavors they turned down. "gone": it's what they turned down. "inside": that could be in it, and the row can't say. */
@@ -73,14 +75,33 @@ export const familyOf = (brand: string) => FAMILIES.filter(([, brands]) => brand
 const ALSO = new Map<string, { words: string[]; brands?: string[] }>(
   Object.entries({
     spicy: { words: ["hot spicy", "spicy", "flamin hot", "hot cheeto"] },
-    chocolate: { words: ["chocolate", "cocoa", "mocha", "rocky road", "kit kat", "cookie creme", "cookie cream", "special dark", "royal dark", "crunch bar"], brands: ["Hershey's", "Reese's", "Cadbury", "Ferrero", "Oreo", "Drumstick", "Hawaiian Host", "Nestlé Toll House"] },
+    chocolate: { words: ["chocolate", "cocoa", "mocha", "fudge", "brownie", "rocky road", "kit kat", "cookie creme", "cookie cream", "special dark", "royal dark", "crunch bar"], brands: ["Hershey's", "Reese's", "Cadbury", "Ferrero", "Oreo", "Drumstick", "Hawaiian Host", "Nestlé Toll House"] },
     cookie: { words: ["cookie"], brands: ["Oreo", "Nestlé Toll House"] },
     "cookie cream": { words: ["cookie cream", "cookie creme"], brands: ["Oreo"] },
     beef: { words: ["beef", "meat sauce", "meatball", "pepperoni", "steak"] },
     chicken: { words: ["chicken", "poultry"] },
     poultry: { words: ["chicken", "poultry"] },
     pasta: { words: ["pasta", "spaghetti", "macaroni", "lasagna"] },
-    coffee: { words: ["coffee", "mocha"] },
+    coffee: { words: ["coffee", "mocha", "espresso", "latte", "cappuccino"] },
+    // The same thing under another name.
+    caramel: { words: ["caramel", "dulce de leche", "baby ruth"] },
+    langka: { words: ["langka", "jackfruit"] },
+    macapuno: { words: ["macapuno", "coconut"] },
+    coconut: { words: ["coconut", "macapuno", "almond joy"] },
+    ube: { words: ["ube"] },
+    nori: { words: ["nori", "seaweed"] },
+    matcha: { words: ["matcha", "green tea"] },
+    "green tea": { words: ["green tea", "matcha", "honey green"] },
+    "black tea": { words: ["black tea", "assam"] },
+    mint: { words: ["mint", "doublemint", "spearmint", "winterfresh"], brands: ["Eclipse"] },
+    cinnamon: { words: ["cinnamon", "big red"] },
+    marshmallow: { words: ["marshmallow", "rocky road", "lucky charm"] },
+    raisin: { words: ["raisin", "raisinet"] },
+    funfetti: { words: ["funfetti"] },
+    citrus: { words: ["orange", "lemon", "lime", "tangerine"] },
+    berry: { words: ["strawberry", "raspberry", "blackcurrant"] },
+    "white chocolate": { words: ["white chocolate", "white miniature", "hug", "cookie creme"] },
+    "dark chocolate": { words: ["dark chocolate", "special dark", "royal dark"] },
     bbq: { words: ["bbq", "barbecue"] },
     soda: { words: ["soda"] },
     creamer: { words: ["creamer", "cold foam", "coffee mate"], brands: ["Coffee-mate"] },
@@ -94,7 +115,11 @@ const ALSO = new Map<string, { words: string[]; brands?: string[] }>(
     bottled: { words: ["bottled", "bottle"] },
   }),
 );
-for (const same of ["hot", "hot spicy", "flamin hot"]) ALSO.set(same, ALSO.get("spicy")!);
+for (const [name, same] of Object.entries({
+  spicy: ["hot", "hot spicy", "flamin hot"], caramel: ["dulce de leche", "dulce", "cajeta", "toffee", "butterscotch"], langka: ["jackfruit", "nangka"], macapuno: [], coconut: ["buko", "niyog"], ube: ["purple yam", "halaya"], nori: ["seaweed"],
+  mint: ["peppermint", "minty"], cinnamon: ["cinnamony"], coffee: ["espresso", "latte", "cappuccino"], funfetti: ["confetti", "birthday cake", "sprinkle"], blackcurrant: [], "cookie cream": ["cookie creme"],
+}))
+  for (const other of same) ALSO.set(other, ALSO.get(name)!);
 /** "Full cream milk" isn't cream, and peanut butter isn't butter. */
 const NOT_IT = new Map<string, string[]>([
   ["cream", ["full cream", "ice cream", "cookie cream"]],
@@ -172,7 +197,7 @@ function indexOf(products: readonly Product[]): Map<string, Term> {
   for (const p of products) if (p.brand) put(p.brand, { type: "brand", label: p.brand, brands: new Set([p.brand]) });
   for (const p of products) if (p.maker) put(p.maker, { type: "brand", label: p.maker, brands: new Set(products.filter((q) => q.maker === p.maker).map((q) => q.brand)) });
   for (const word of FLAVOR_WORDS) put(word, { type: "flavor" });
-  for (const same of ALSO.keys()) put(same, { type: ["beef", "chicken", "poultry", "pasta", "coffee", "soda"].includes(same) ? "thing" : "flavor" });
+  for (const same of ALSO.keys()) put(same === "cookie cream" ? "cookies and cream" : same, { type: ["beef", "chicken", "poultry", "pasta", "coffee", "soda"].includes(same) ? "thing" : "flavor" });
   for (const p of products) for (const kind of p.kinds ?? []) put(kind, { type: "flavor" });
   for (const p of products) for (const name of [p.name, ...p.is]) put(name, { type: "thing" });
   // The last word of a thing we list, and the health words, so "no nuts" is read and not passed over.
@@ -201,8 +226,15 @@ function without(printed: { name: string[]; is: string[][]; kinds: string[][] },
   const less = (words: string[]) => not.reduce((left, phrase) => left.replace(` ${list(phrase).join(" ")} `, " "), ` ${words.join(" ")} `).split(" ").filter(Boolean);
   return { name: less(printed.name), is: printed.is.map(less), kinds: printed.kinds.map(less) };
 }
+/** Things that come salted unless the pack says otherwise. */
+const SALTS = new Set(["Butter and cream", "Macadamias", "Chips"]);
 /** "all": the row is this. A list: only these of its flavors are. */
 function hit(p: Product, term: Term): "all" | string[] {
+  // "No salted": a row that doesn't print "unsalted" can't be cleared of it.
+  if (term.words.join(" ") === "salted" && SALTS.has(p.group) && !/cream/i.test(p.name)) {
+    if (/unsalted/i.test(p.name)) return [];
+    return p.kinds?.some((kind) => /unsalted/i.test(kind)) ? p.kinds.filter((kind) => !/unsalted/i.test(kind)) : "all";
+  }
   const { name, is, kinds } = without(row(p), NOT_IT.get(term.words.join(" ")));
   const also = ALSO.get(term.words.join(" "));
   const phrases = also ? also.words.map((words) => list(words)) : [term.words];
@@ -253,6 +285,17 @@ function tokensOf(text: string): Token[] {
   return tokens.filter((t) => !(t.w === "-" && t.glued));
 }
 
+/** Manners and "for now" never change what a "no" covers. "No thanks", "not today" and "not this time" are a no of their own. */
+const MANNERS = String.raw`(?<!\p{L})(?<!\b(?:no|not|nah|nope),?\s)(?:please|pleas|pls|plz|thanks|thank (?:you|u)|thx|tnx|tks|ty|tysm|salamat(?: po)?|for now|this time|today|on this order|(?:hi|hello|hey)(?! (?:bud|man|guys|there|sis|bro|boss|u|you)(?!\p{L}))|h[aå]fa adai)(?!['’]?\p{L})`;
+const FIRST = new RegExp(String.raw`^(?:[\s,.!;:-]*${MANNERS})+(?:\s*[,.!;:]+)?\s*`, "iu");
+const LAST = new RegExp(String.raw`(?:[\s,.!;:]*${MANNERS})+[\s.!,;]*$`, "iu");
+const BESIDE_LIST = new RegExp(String.raw`(?:\s*${MANNERS})+(?=\s*,?\s*(?:(?:or|nor|and|just|only|but)(?!\p{L})|[&/]))|(?<=(?<!\p{L})(?:or|nor|and|no)\s)(?:${MANNERS}\s+)+`, "giu");
+const INSIDE_LIST = new RegExp(MANNERS, "giu");
+export function withoutManners(text: string): string {
+  const bare = text.replace(FIRST, "").replace(LAST, "").replace(BESIDE_LIST, "").replace(INSIDE_LIST, (word) => (/^(?:hi|hello|hey|h)/i.test(word) ? word : "please"));
+  return /[\p{L}\p{N}]/u.test(bare) ? bare : text;
+}
+
 /** The "no" words. The longest that fits is read first. */
 const FORWARD = [
   "no", "not", "non", "nope", "without", "minus", "except", "except for", "excepting", "excluding", "exclude", "excludes", "excl", "but not", "but no", "other than", "apart from", "aside from", "besides", "instead of", "rather than",
@@ -278,21 +321,6 @@ const WANTED = new Set("just only but need want send give get then also plus ins
 const HARMLESS = /^(?:(?:no|not) (?:rush|hurry|problem|worries|later|longer|idea|charge|clue|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|only|too)\b|(?:no|not) (?:mon|tues?|wednes|thurs?|fri|satur|sun)(?:day)?s?\b|(?:dont|do not|didnt) (?:know|remember|see|mind|forget|find|you|have to|need to|hesitate)\b|(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b|stop by\b|save (?:me|us|some|a|an|one|two|the date|money|on|time|space|room|up|\d)\b|hold off (?:until|till)\b|done with (?:my|the|our) (?:order|list)\b|quit (?:smoking|my)\b|not salted\b|no \d)/;
 const AMOUNT_WORD = /^(?:\d+|cs|case|cases|ctn|ctns|carton|box|boxes|bag|bags|dozen|pallet|pallets|lb|lbs|half)$/;
 
-function slips(a: string, b: string): number {
-  let before: number[] = [];
-  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i += 1) {
-    const now = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      let best = Math.min((last[j] ?? 0) + 1, (now[j - 1] ?? 0) + 1, (last[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, (before[j - 2] ?? 0) + 1);
-      now.push(best);
-    }
-    before = last;
-    last = now;
-  }
-  return last[b.length] ?? 0;
-}
 /** After a "no", a near miss is enough: better to leave out one thing too many than to show what they turned down. */
 function meant(index: Map<string, Term>, words: string): Term | undefined {
   // "I don't care for Doritos": an everyday word isn't a slip for "cake".
@@ -315,10 +343,12 @@ interface Element {
   to: number;
   /** "Without milk": about what's in it. */
   without?: boolean;
+  /** Only what a half-typed word could still become. It leaves things out and is never named. */
+  maybe?: boolean;
 }
 
 export function refusals(products: readonly Product[], text: string): Refusal {
-  const none: Refusal = { rest: text, left: [], unread: [], said: [], health: false, allow: (p) => p, all: false };
+  const none: Refusal = { rest: text, left: [], unread: [], said: [], maybe: false, health: false, allow: (p) => p, all: false };
   const index = indexOf(products);
   const tokens = tokensOf(text);
   if (tokens.length === 0 || tokens.length > 1500) return none;
@@ -364,6 +394,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   const cut: [from: number, to: number][] = [];
   const missed: string[] = [];
   const said: string[] = [];
+  /** Where each "no" starts and ends. */
+  const marks: [from: number, to: number][] = [];
   let all = false;
 
   const joinsAt = (i: number): { to: number; or: boolean } | undefined => {
@@ -428,6 +460,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     while (j < tokens.length && (FILLER.has(at(j)) || /^["“”(:]$/.test(at(j))) && !oneTerm(j, false)) j += 1;
     const first = element(j);
     said.push(marker.join(" "));
+    if (first || !WEAK.has(marker[0] ?? "")) marks.push([i, i + marker.length]);
     if (!first) {
       if (!WEAK.has(marker[0] ?? "") && !ORDER_NO.test(at(j))) missed.push(marker.join(" "));
       continue;
@@ -473,7 +506,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     for (const [n, { e }] of found.entries()) {
       if (n === 0) continue;
       const kind = e.terms[0]?.type;
-      const wanted = /^(?:instead|yes|ok|okay|fine|please|only)$/.test(at(e.to));
+      const wanted = /^(?:instead|yes|ok|okay|fine|only)$/.test(at(e.to));
       const carries = !wanted && (n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
       // One that isn't on our list says nothing by itself. What follows it decides.
       if (e.terms.length === 0 && !wanted) continue;
@@ -488,6 +521,39 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     i = to - 1;
   }
 
+  // Read once more, whatever the reading above made of it: everything up to the last "or" after a "no" stays out.
+  let maybe = false;
+  for (const [from_, i] of marks) {
+    const run: { term: Term; from: number; to: number }[] = [];
+    let or = -1;
+    let k = i;
+    for (; k < tokens.length; k += 1) {
+      if (/^(?:[.;!?\n]|but)$/.test(at(k)) || (WANTED.has(at(k)) && !FILLER.has(at(k)) && !/^(?:please|on|for|by|with|what|which|if)$/.test(at(k)))) break;
+      if (/^(?:or|nor)$/.test(at(k))) or = run.length;
+      const got = oneTerm(k, false);
+      if (!got) continue;
+      run.push({ term: got.term, from: k, to: got.to });
+      k = got.to - 1;
+    }
+    const covered = (from: number) => cut.some(([start, end]) => from >= start && from < end);
+    for (const { term, from, to } of or < 0 ? [] : run.slice(0, or + 1)) if (!covered(from)) {
+      taken.push({ terms: [term], from, to });
+      cut.push([from, to]);
+    }
+    // "Milk, no straw" may be on its way to strawberry, so what it could become stays out too.
+    const last = at(tokens.length - 1);
+    if (k < tokens.length || !/^\p{L}+$/u.test(last)) continue;
+    // Only right after the "no", or as the next thing on its list.
+    let before = tokens.length - 2;
+    while (before >= i && FILLER.has(at(before))) before -= 1;
+    const listing = before >= i && /^(?:,|\/|&|\+|and|or|nor)$/.test(at(before));
+    if (before >= i && !(listing && covered(before - 1) && (/^(?:or|nor)$/.test(at(before)) || !oneTerm(tokens.length - 1, false)))) continue;
+    for (const [key, term] of index) if (key.length > last.length && key.startsWith(last) && key[last.length] !== " ") {
+      taken.push({ terms: [term], from: tokens.length - 1, to: tokens.length, maybe: true });
+      if (!covered(tokens.length - 1)) cut.push([k - 1 === i ? from_ : tokens.length - 1, tokens.length]);
+      maybe = true;
+    }
+  }
   if (taken.length === 0 && missed.length === 0) return none;
 
   let rest = "";
@@ -504,7 +570,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   const tests = taken.flatMap(({ terms }) => (terms.length > 1 && !products.some((p) => terms.every((t) => hit(p, t).length > 0)) ? terms.map((t) => [t]) : [terms]));
   const isFood = ({ terms }: Element) => terms.some(({ type, words }) => type !== "brand" && words.some((word) => HEALTH.has(word) || FOODS.has(word)));
   // A flavor is on the row or it isn't, and nobody bakes a bag of Lay's into a pizza. Only the rest could be hidden inside.
-  const holds = taken.filter((e) => isFood(e) && !e.terms.some(({ type }) => type === "brand") && e.terms.some(({ type, words }) => type !== "flavor" || words.some((word) => HEALTH.has(word) || word === "cheddar")));
+  const holds = taken.filter((e) => !e.maybe && isFood(e) && !e.terms.every(({ words }) => words.join(" ") === "cookie cream") && !e.terms.some(({ type }) => type === "brand") && e.terms.some(({ type, words }) => type !== "flavor" || words.some((word) => HEALTH.has(word) || word === "cheddar")));
   /** An assortment that doesn't print what's in it can't be cleared of anything of its sort. */
   const mixed = (p: Product) => /party pack|miniatures|flavors of/i.test(p.name) && !p.kinds;
   const about = new Set(tests.flatMap((terms) => (terms.every(({ type }) => type === "other") ? [] : products.filter((p) => terms.every((t) => hit(p, t).length > 0)).map((p) => p.group))));
@@ -527,6 +593,6 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     const typed = text.slice(tokens[from]?.from, tokens[to - 1]?.to);
     return terms.length === 1 && first?.label ? first.label : typed;
   };
-  const left = new Map(taken.map((e): [string, Left] => [label(e), { name: label(e), words: e.terms.flatMap(({ words }) => words), food: isFood(e), listed: products.some((p) => e.terms.every((t) => hit(p, t).length > 0)) }]));
-  return { rest, left: [...left.values()], unread: missed, said, health: taken.some(({ terms }) => terms.some(forHealth)), allow, all };
+  const left = new Map(taken.filter(({ maybe }) => !maybe).map((e): [string, Left] => [label(e), { name: label(e), words: e.terms.flatMap(({ words }) => words), food: isFood(e), listed: products.some((p) => e.terms.every((t) => hit(p, t).length > 0)) }]));
+  return { rest, left: [...left.values()], unread: missed, said, maybe, health: taken.some(({ terms, maybe }) => !maybe && terms.some(forHealth)), allow, all };
 }

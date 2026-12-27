@@ -46,3 +46,20 @@ export const OTHER = new Set<string>(
     "romaine iceberg spinach kale cucumber zucchini eggplant okra broccoli cauliflower scallion cilantro parsley basil rosemary udon salami papaya avocado blueberry plum kiwi pita muffin gravy bouillon " +
     "straws cooler charcoal lighter glass gel air freshener").split(" "),
 );
+
+/** Letters added, dropped, changed or swapped with a neighbor. */
+export function slips(a: string, b: string): number {
+  let before: number[] = [];
+  let last = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      let best = Math.min((last[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, (last[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, (before[j - 2] ?? 0) + 1);
+      row.push(best);
+    }
+    before = last;
+    last = row;
+  }
+  return last[b.length] ?? 0;
+}

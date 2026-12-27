@@ -7,11 +7,11 @@ import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } 
 import { askAbout, askFor, kindsOf, pack, type Ask } from "../message";
 import { Painting } from "../Painting";
 
-function Row({ product: p, found, ask }: { product: Product; found?: Found; ask: (ask: Ask) => void }) {
+function Row({ product: p, found, ask }: { product: Product; found?: Found; ask: (ask: Ask, product: Product) => void }) {
   const detail = [kindsOf(p), pack(p)].filter(Boolean).join(" · ");
   return (
     <li>
-      <button type="button" onClick={() => ask(askAbout(p, found))}>
+      <button type="button" onClick={() => ask(askAbout(p, found), p)}>
         <strong>{p.name}</strong>
         <span className="mbi-row-meta">
           {p.brand !== p.name && <span className="mbi-row-brand">{p.brand || "Ask which cuts and case weights"}</span>}
@@ -43,7 +43,7 @@ const unread = (text: string): Found => ({ text, items: [], like: [], respelled:
 const FEW = 4;
 
 /** One stretch of the list: everything of a kind, everything for an hour, or everything found. The full list opens with a few of each kind. */
-function Stretch({ id, name, products: all, found, ask, open = true, onOpen }: { id?: string; name?: string; products: Product[]; found?: Found; ask: (ask: Ask) => void; open?: boolean; onOpen?: () => void }) {
+function Stretch({ id, name, products: all, found, ask, open = true, onOpen }: { id?: string; name?: string; products: Product[]; found?: Found; ask: (ask: Ask, product: Product) => void; open?: boolean; onOpen?: () => void }) {
   const root = useRef<HTMLElement>(null);
   const products = open || all.length <= FEW + 1 ? all : all.slice(0, FEW);
   const groups = [...new Set(products.map((p) => p.group))];
@@ -199,6 +199,12 @@ export function RangePage() {
   }, [find, wanted]);
 
   const seenFor = useMemo(() => (looked ? (find?.(PRODUCTS, looked) ?? unread(looked)) : undefined), [find, looked]);
+  // "Ice cr" may be on its way to ice cream, so nothing is called missing until the typing stops.
+  const [rested, setRested] = useState(typed);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRested(typed), 1000);
+    return () => window.clearTimeout(timer);
+  }, [typed]);
   // A sentence that might mean the opposite lists nothing until they ask to see it. A new search closes it again.
   const [shownFor, setShownFor] = useState("");
   const holding = Boolean(seenFor?.unsure) && shownFor !== looked;
@@ -235,6 +241,7 @@ export function RangePage() {
   let status = hour ? `${hour.name}: ${items.length} ${FROM}. Ask what’s in today.` : EVERYTHING;
   if (found) {
     if (!find) status = lost ? "The search didn’t load. Ask us." : "Looking…";
+    else if (rested !== typed && items.length + like.length === 0 && !found.service) status = "Looking…";
     else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
     else if (found.browse) status = EVERYTHING;
     else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
@@ -248,6 +255,12 @@ export function RangePage() {
     else if (found.refused) status = "We couldn’t match the whole request. Ask MBI about it.";
     else status = found.known ? "That’s not on this list. Ask us, we may still have it." : "We couldn’t match that wording. Ask us.";
   }
+  /** What's in the box may be a letter ahead of the list, and a "no" may be in that letter. */
+  const askRow = (next: Ask, p: Product) => {
+    const now = find && typed !== looked ? find(PRODUCTS, typed) : undefined;
+    const gone = now && ![...(now.unsure ? [] : [...now.items, ...now.like])].some(({ id }) => id === p.id);
+    ask(gone ? askFor(now) : next);
+  };
   const leftOut = found && found.left.length > 0 ? `We left out ${listed(found.left)}.` : "";
 
   // Nothing here is the thing itself, so asking comes before what's only close.
@@ -369,9 +382,9 @@ export function RangePage() {
           </nav>
         )}
         {view === "all" || looked ? (
-          (found && !found.browse ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found?.browse ? undefined : found} ask={ask} open={Boolean(found && !found.browse) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
+          (found && !found.browse ? byRank([...items, ...like]) : byKind(items)).map(({ kind, items: some }) => <Stretch key={kind.id} id={view === "all" ? kind.id : undefined} name={kind.name} products={some} found={found?.browse ? undefined : found} ask={askRow} open={Boolean(found && !found.browse) || opened.includes(kind.id)} onOpen={() => setOpened((now) => [...now, kind.id])} />)
         ) : (
-          <Stretch products={items} ask={ask} />
+          <Stretch products={items} ask={askRow} />
         )}
         {found && !askFirst && askUs}
       </div>
