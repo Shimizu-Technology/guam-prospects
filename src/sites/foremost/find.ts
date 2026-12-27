@@ -999,10 +999,10 @@ function saying(word: "zero" | "caffeinefree", query: string): Product[] {
 }
 
 const REGULAR = /\b(?:regular|normal|original|ordinary|sugary|(?:full|real|regular)[- ]sugar|non[- ]?diet)(?: fountain| canned| bottled)? (?:sodas?|soft ?drinks?|pop|colas?|drinks?|syrups?)\b|\b(?:sodas?|soft ?drinks?|pop),? (?:with (?:real |full |the |regular )?sugar|(?:the )?regular|non[- ]?diet)\b/i;
-const FLAVORS = /\b(?:rocky road|cookies? (?:and|n|&) cream|mint choc(?:olate)? chip|(?:pb|peanut butter) cups?|strawberry banana|birthday cake(?: batter)?|chocolate|vanilla|strawberry|banana|mint|oreo|snickers|mango|acai|mocha|cappuccino|espresso|orange|grape|pineapple)\b/gi;
+const FLAVORS = /\b(?:rocky road|cookies? (?:and|n|&) cream|mint choc(?:olate)? chip|(?:pb|peanut butter) cups?|strawberry banana|birthday cake(?: batter)?|chocolate|vanilla|strawberry|banana|mint|oreo|snickers|mango|acai|mocha|cappuccino|espresso|orange|grape|pineapple|classic)\b/gi;
 /** "Skip the chocolate ice cream, we want vanilla and strawberry" is still about ice cream. */
 function sameKind(typed: string): string {
-  const kinds = new Set([...typed.matchAll(/\b(?:ice ?creams?|(?:iced )?coffees?|(?:milk ?)?shakes?|smoothies?|fantas?)\b/gi)].map((m) => m[0].toLowerCase()));
+  const kinds = new Set([...typed.matchAll(/\b(?:ice ?creams?|(?:iced )?coffees?|(?:milk ?)?shakes?|smoothies?|fantas?|blends?)\b/gi)].map((m) => m[0].toLowerCase()));
   const [kind] = kinds;
   if (!kind || kinds.size > 1) return typed;
   const clauses = typed.split(/([,.;:\n]+|\s[-–—]+\s|\bbut\b|\s(?=(?:we|i)(?:[’']d)? (?:want|need|like)\b))/i);
@@ -1094,6 +1094,7 @@ const asked = (typed: string) =>
     .replace(/\bcaff?(?:ie|ei|e|i)n(?:e(?!a))?\b/gi, "caffeine")
     .replace(/\b(?:un|non|de)[- ]?caff?(?:ei|ie)nated\b/gi, "caffeine free")
     .replace(/\b(nothing|none|not|no) (?:that[’']?s |thats |that is |that are )?caff?(?:ei|ie)nated\b/gi, "no caffeine")
+    .replace(/(?:,? (?:and )?)\b(?:all|both|everything|each|only|just)(?: of (?:them|it|those))?,? (?:the )?(?:zero[- ]?sugar|sugar[- ]?free|zero)(?=(?: ones?| kinds?| versions?)?(?: please| pls)?[\s.!]*$)/gi, ", no sugar")
     // A mom and pop store isn't about soda.
     .replace(/\bmom(?:ma)?(?:[’']?s)?[\s-]*(?:and|&|\+|[’']?n[’']?)[\s-]*pop(?:[’']?s)?\b(?:[- ]*(?:owned|run|style|type))?(?:[- ]+(?:shops?|stores?|marts?|places?|markets?|business(?:es)?|restaurants?|diners?|grocer(?:y|ies)(?: stores?)?))?/gi, "store")
     .replace(/\b(?:small|little|tiny|big|large|busy) (?=(?:(?:family|local|corner|neighborhood|village|beach|coffee|convenience|grocery|sari-sari) )*(?:stores?|shops?|restaurants?|caf[eé]s?|baker(?:y|ies)|business|markets?|schools?|church|diners?|offices?|hotels?|bars?|trucks?|kitchens?)\b)/gi, "")
@@ -1185,7 +1186,7 @@ function noCaffeine(typed: string): Found | undefined {
   const last = [...ends.matchAll(CAFFEINE)].at(-1);
   const atEnd = last && last.index + last[0].length === ends.length && !/free$|^decaf/i.test(last[0]);
   const rest = typed.replace(CAFFEINE, " ").replace(/\b(?:but|and|or|with)\s*(?=[,;.!]|$)/gi, " ").replace(/^[\s,;.:-]+|[\s,;-]+$/g, "");
-  if (!(bare || atEnd || /\b(?:low(?:er)?|less) caffeine/i.test(typed)) || !thing(rest)) return undefined;
+  if (!(bare || atEnd || /\b(?:low(?:er)?|less) caffeine|\b(?:no|without|zero) caffeine (?:on|in|for|with) /i.test(typed)) || !thing(rest)) return undefined;
   const f = gate(rest, [], guarded(rest, sure(rest, findOrder(rest) ?? findNear(rest))));
   const none = { ...f, kind: "none" as const, items: [], close: [], parts: [], sister: undefined, held: undefined, head: undefined, say: f.say === MISREAD ? MISREAD : CANT_TELL, named: sideOf(f) };
   if (!firstOf(f)) return none;
