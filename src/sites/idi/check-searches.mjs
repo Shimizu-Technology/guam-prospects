@@ -7,6 +7,9 @@
  * 5. Whatever they rule out, in any of the usual ways of saying it, never shows.
  * 6. Any text at all gets an answer with a way to ask, and nothing breaks the search.
  * 7. A sentence that isn't a plain search lists nothing until they ask to see it (refusals.txt and the kit's own list), and ordinary searches stay open.
+ * 8. "Except A and B" leaves out both, for every pair of kinds and of flavors, however the two are joined.
+ * 9. "Please", "thanks" and "hi" never change what's left out.
+ * 10. The ten days on IDI's calendar, with a year, without one, and in another year.
  * `--write` rewrites the expected results from the current ones; read the diff before keeping it.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -16,12 +19,12 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { outputFiles } = await build({
-  stdin: { contents: 'export * from "./find"; export * from "./asks"; export { BREADS, SHEETS, sheetById } from "./data";', resolveDir: here, loader: "ts" },
+  stdin: { contents: 'export * from "./find"; export * from "./asks"; export { askedDay, comingUp, POSTED } from "./time"; export { BREADS, SHEETS, sheetById } from "./data";', resolveDir: here, loader: "ts" },
   bundle: true,
   format: "esm",
   write: false,
 });
-const { find, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { find, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEETS, sheetById } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
 
 /* 1. The written searches */
@@ -127,7 +130,7 @@ for (const need of ["gluten free", "vegan", "halal", "kosher", "nut free", "suga
   for (const b of BREADS)
     for (const typed of [`${need} ${b.name}`, `${b.name} ${need}`]) {
       const f = find(typed);
-      if (!f.need || f.matches.length + f.closest.length > 0) failures.needs.push(typed);
+      if (f.need !== "diet" || f.matches.length + f.closest.length > 0) failures.needs.push(typed);
     }
 
 /* 5. A ruled-out item, brand or flavor never shows */
@@ -253,6 +256,96 @@ BREADS.forEach((a, i) =>
   ),
 );
 
+/* 8. "Except A and B" leaves out both */
+const KIND_OUT = { bagels: /bagel/i, muffins: /muffin/i, croissants: /croissant/i, danish: /danish/i, cookies: /cookie/i, donuts: /donut/i, scones: /scone/i, brownies: /brownie/i, cheesecakes: /cheesecake/i, dough: /dough/i, batter: /batter/i, "hot dog buns": /hot dog/i, "hamburger buns": /hamburger/i, tiramisu: /tiramisu/i, ciabatta: /ciabatta/i, "cinnamon rolls": /cinnamon roll/i, "raisin snails": /raisin snail/i, "puff pastry": /puff/i, "Swedish horns": /swedish/i, napoleon: /napoleon/i, snowballs: /snowball/i };
+const FLAVOR_OUT = { blueberry: /blueberry/i, chocolate: /choc|fudge|oreo|brownie/i, almond: /almond/i, "banana nut": /banana/i, cinnamon: /cinnamon/i, raisin: /raisin/i, "cream cheese": /cream cheese/i, oreo: /oreo/i, cappuccino: /cappuccino/i, apple: /apple/i, powdered: /powdered/i, frosted: /frosted/i, plain: /plain/i, everything: /everything/i, "peanut butter": /peanut/i };
+const ASKED = ["desserts", "pastries", "bread", "breads and pastries", "everything", "le chef", "muffins", "bagels, muffins and cookies", "", "2 cs bagels", "anything chocolate"];
+const EXCEPT = ["except", "but no", "without", "not", "minus", "besides", "apart from", "other than", "no", ", no", ", not", "but hold the", "excluding", "but skip the"];
+const AND = [" and ", " or ", ", ", " / ", " & ", " + ", ", and ", "/"];
+let pairs = 0;
+let pairsShown = 0;
+for (const set of [KIND_OUT, FLAVOR_OUT])
+  Object.entries(set).forEach(([a, reA], i, all) =>
+    all.forEach(([b, reB], j) => {
+      if (i === j) return;
+      ASKED.forEach((asked, h) =>
+        EXCEPT.forEach((no, n) =>
+          AND.forEach((and, k) => {
+            // Every pair with every joint each time, going round the ways of asking and of saying no. `--trios` tries far more of them.
+            if ((i * 7 + j * 11 + h * 5 + n * 3 + k) % (process.argv.includes("--trios") ? 29 : 154) !== 0 || asked.includes(a) || asked.includes(b)) return;
+            pairs += 1;
+            const typed = `${asked}${no.startsWith(",") ? "" : " "}${no} ${a}${and}${b}`.trim();
+            never(typed, (x) => reA.test(x.name) || reB.test(x.name));
+            if (shownOf(typed).length > 0) pairsShown += 1;
+          }),
+        ),
+      );
+    }),
+  );
+// "X except Y and Z", for every name on the page with two others.
+BREADS.forEach((x, i) => {
+  for (const [g, h] of [[3, 9], [14, 22], [30, 41]]) {
+    const [y, z] = [BREADS[(i + g) % BREADS.length], BREADS[(i + h) % BREADS.length]];
+    never(`${x.name} except ${y.name} and ${z.name}`, (b) => b === y || b === z);
+  }
+});
+// The orders that must open, with the rows they name and nothing they left out.
+for (const [typed, want] of [
+  ["Can I get plain bagels, not blueberry, and chocolate muffins?", "Plain bagel; Chocolate muffin"], ["plain bagels, no blueberry and 2 cs chocolate muffins", "Plain bagel; Chocolate muffin"], ["2 cs choc muffin, 1 cs blueberry scones, no banana nut", "Chocolate muffin; Blueberry scone"],
+  ["blueberry bagels: no. plain: yes", "Plain bagel"], ["blueberry bagels? no. plain bagels? yes", "Plain bagel"], ["plain bagels yes, blueberry bagels no", "Plain bagel"], ["bagels !blueberry", "Plain bagel; Everything bagel"], ["bagels (-blueberry)", "Plain bagel; Everything bagel"],
+  ["Order for Dec 28: 3 plain bagel, 2 everything bagel, 0 blueberry bagel", "Plain bagel; Everything bagel"], ["PO no 4512 bagels 3 cs", "Plain bagel; Everything bagel; Blueberry bagel"], ["cookies other than peanut butter", "Chocolate chip cookie; Cinnamon oat raisin cookie"],
+  ["desserts apart from cookies, brownies and tiramisu, send 2 cs plain bagels", "New York cheesecake; Plain bagel"], ["donuts: powdered yes / frosted no / crunch no", "Powdered mini donuts"], ["bagels if you have them, if not muffins", "Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin"],
+]) {
+  const f = find(typed);
+  if (f.unsure || f.matches.map((b) => b.name).join("; ") !== want) failures["ruled out"].push(`“${typed}” should list ${want}, not ${f.matches.map((b) => b.name).join("; ") || "nothing"}`);
+}
+// Peanut butter and banana nut are flavors here only beside the thing they come in, and never beside an allergy.
+for (const typed of ["no peanut butter", "bagels, no peanut butter", "cookies, no peanut butter, we have an allergy", "muffins, allergic to banana nut", "muffins, no nuts", "cookies no peanuts", "nut-free cookies, no peanut butter"]) if (find(typed).need !== "diet" || order(typed).length > 0) failures.needs.push(typed);
+// Each kind of "nothing to show" has its own words.
+for (const [typed, want] of [["no bagels", "Tell Sales what to leave out."], ["no bagels or muffins please", "Tell Sales what to leave out."], ["gluten free bagels", "We can’t tell from here. Ask us."], ["do the muffins contain nuts", "We can’t tell from here. Ask us."], ["milk (-croissants)", "We couldn’t match the whole order. Ask Sales with your exact wording."], ["ribeye", "This list is breads and pastries. Ask Sales about ribeye."], ["ahi tuna", "This list is breads and pastries. Ask Sales about ahi tuna."], ["longanisa", "This list is breads and pastries. Ask Sales about longanisa."]])
+  if (headline(find(typed)) !== want) failures["expected results"].push(`“${typed}” is headed “${headline(find(typed))}”`);
+
+/* 9. Manners */
+let polite = 0;
+const SAYS_NO = /\b(?:no|not|none|never|without|w\/o|w\/out|minus|except|exclud\w+|besides|other than|apart from|but|dont|don't|skip|omit|avoid|hold|leave|keep|pass|zero|free|cancel|remove|lose|instead|x|0)\b| -\w/i;
+const drawn = (typed) => {
+  const f = find(typed);
+  return JSON.stringify([f.need, f.unsure ?? "", ...[f.matches, f.closest, f.offer?.closest ?? []].map((l) => l.map((b) => b.id))]);
+};
+for (const typed of searches.filter((t) => SAYS_NO.test(t) && !/\?$/.test(t))) {
+  const was = drawn(typed);
+  for (const said of [`${typed} please`, `${typed}, thanks`, `hi ${typed}`]) {
+    polite += 1;
+    if (drawn(said) !== was) failures["ruled out"].push(`“${said}” doesn’t give what it gives without the manners`);
+  }
+}
+
+/* 10. The calendar */
+const CLOSED = ["01-01 January 1|New Year’s Day", "02-09 February 9|Super Bowl", "07-21 July 21|Liberation Day", "09-07 September 7|Labor Day", "11-26 November 26|Thanksgiving", "12-08 December 8|Santa Marian Kamalen", "12-25 December 25|Christmas Day"];
+const HALF = ["04-03 April 3|Good Friday", "12-24 December 24|Christmas Eve", "12-31 December 31|New Year’s Eve"];
+for (const [list, half] of [[CLOSED, false], [HALF, true]])
+  for (const line of list) {
+    const [, on, date, name] = /^(\S+) (.+)\|(.+)$/.exec(line);
+    const [m, d] = on.split("-").map(Number);
+    const wrong = (typed, got) => failures["expected results"].push(`the hours for “${typed}” read ${JSON.stringify(got)}`);
+    for (const say of [date, name, `${m}/${d}`]) {
+      for (const typed of [`What are your hours on ${say}${say.includes("/") ? "/" : ", "}2026?`]) {
+        const got = askedDay(typed, "2026-12-27");
+        if (find(typed).help !== "hours" || got?.posted?.date !== `2026-${on}` || got.posted.half !== half || got.call !== undefined) wrong(typed, got);
+      }
+      const next = `are you open on ${say}${say.includes("/") ? "/" : ", "}2027?`;
+      const other = askedDay(next, "2026-12-27");
+      if (find(next).help !== "hours" || other?.posted || other?.call !== 2027) wrong(next, other);
+      // Without a year it's the next one: IDI's calendar while that day is still ahead, and a call to Sales once it has gone by.
+      const bare = `are you open on ${say}?`;
+      const early = askedDay(bare, "2026-01-01");
+      if (find(bare).help !== "hours" || early?.posted?.date !== `2026-${on}` || early.call !== undefined) wrong(bare, early);
+      const late = askedDay(bare, "2027-01-02");
+      if (late?.posted || !(late?.call >= 2027)) wrong(`${bare} (in 2027)`, late);
+    }
+  }
+if (POSTED.length !== 10 || comingUp("2026-12-27").map((d) => d.name).join() !== "New Year’s Eve" || comingUp("2027-01-01").length !== 0) failures["expected results"].push("“Coming up” isn’t only what’s ahead");
+
 /* 6. Nothing typed goes unanswered or stops the page */
 const ODD = ["hello", "the", "hi there", "and", "please", "a", "?", "%", "(((", "\\", "|", ";", "'", '"', "🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "constructor", "__proto__", "toString", "hasOwnProperty", "x".repeat(3000), "bagel ".repeat(500), "without", "no", "free", "keep out"];
 for (const typed of ODD) {
@@ -282,7 +375,7 @@ for (const typed of lists7.flat()) {
   const about = names.filter((words) => typed.includes(words.join(" ")));
   const showing = f.unsure ? [] : [...f.matches, ...f.closest].filter((b) => about.length === 0 || about.some((words) => words.every((w) => b.name.toLowerCase().includes(w))));
   // Nothing here is packed 12 x 1 lb, so leaving that size out leaves every row in.
-  if (showing.length > 0 && !/no 12 [x×] 1 lb/.test(typed)) failures["not a plain search"].push(`“${typed}” shows ${showing[0].name}`);
+  if (showing.length > 0 && !(/no (?:12 [x×] 1 lb|16|6 or 12)/.test(typed) && !showing.some((b) => /\b(?:16|24|28) oz|\b(?:6|12) (?:ea|ct|pkg|pack)/.test(`${b.size ?? ""} ${b.pack}`)))) failures["not a plain search"].push(`“${typed}” shows ${showing[0].name}`);
 }
 if (lists7[1].length < 600) failures["not a plain search"].push("the kit's list couldn't be read");
 for (const typed of SIX.flatMap((x) => theirs("PLAIN").map((t) => t.replaceAll("X", x)))) {
@@ -302,6 +395,7 @@ console.log(`${printed} searches made from what’s printed on ${BREADS.length} 
 console.log(`${messages} messages from ${joined + searches.length} searches, ${count("not their words")} not exactly what was typed.`);
 console.log(`${BREADS.length * 24} searches with a diet or allergy word, ${count("needs")} offered a row.`);
 console.log(`${ruled} searches that rule something out, ${count("ruled out")} showed it.`);
+console.log(`${pairs} of them “except A and B”: ${pairsShown} still listed something, and none may list A or B. ${polite} searches with manners around them.`);
 console.log(`${ODD.length} odd searches, ${count("no answer")} without an answer.`);
 console.log(`${sentences} sentences for the plain-search check, ${count("not a plain search")} wrong. ${closed.length} of ${opens.length} ordinary searches closed: ${closed.slice(0, 12).map((f) => f.typed).join("; ")}`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

@@ -490,7 +490,7 @@ bagels under $30 |  | *bagels |
 3 cases of bagels | *bagels |  |
 a dozen bagels | *bagels |  |
 half a dozen donuts | *donuts |  |
-3 cases bagels 2 cases scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |
+3 cases bagels 2 cases scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
 do you deliver to my house |  |  | show islands
 pickup in Saipan |  |  | show hours
 do u have any plain bagels | Plain bagel |  |
@@ -591,13 +591,13 @@ cinnamon rolls without raisins | Large cinnamon roll |  |
 croissants no chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 brownies without chocolate |  |  | can’t tell
 muffins without nuts |  |  | can’t tell
-muffins, not the banana nut |  |  | can’t tell
+muffins, not the banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
 chocolate free croissants |  |  | can’t tell
 No bagels, just hamburger buns | Hamburger buns |  |
 muffins but not muffin batter | *muffins |  |
-not the blueberry muffins, the chocolate ones |  | Chocolate bar croissant; Rectangle chocolate fudge croissant; Chocolate chip cookie; Chocolate muffin; Double chocolate chip muffin batter; Chocolate scone |
+not the blueberry muffins, the chocolate ones |  |  | asks first
 no muffins or scones |  |  | can’t tell
-cookies without peanut butter |  |  | can’t tell
+cookies without peanut butter | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
 almond allergy croissants |  |  | can’t tell
 banana bread |  | Banana nut muffin; Banana nut muffin batter |
 raisin bread |  | Cinnamon oat raisin cookie; Custard cream raisin roll; Raisin snails |
@@ -669,7 +669,7 @@ muffin batter other than banana | Cappuccino muffin batter; Double chocolate chi
 scones, not chocolate | Blueberry scone |  |
 any danish except apple | Bear claw danish |  |
 bagels, everything only | Everything bagel |  |
-3 cs plain bagel 2 cs evrything bagel |  | Plain bagel; Everything bagel |
+3 cs plain bagel 2 cs evrything bagel | Plain bagel; Everything bagel |  |
 can i get tiramisu for a wedding on Jan 9 | Tiramisu cake |  |
 dessert ideas for a buffet of 200 |  | New York cheesecake; Fudge nut brownie; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |
 frozen croissant dough |  | *croissant doughs |
@@ -790,7 +790,7 @@ muffins sans nuts |  |  | can’t tell
 muffins n0 nuts |  |  | can’t tell
 croissants w/out chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 croissants -chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
-cookies w/out peanut butter |  |  | can’t tell
+cookies w/out peanut butter | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
 croissants neither almond nor chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 croissants but none of the almond ones | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
 2 cs croissants no choc 1 cs bagels no blueberry | Almond filled croissant; Butter croissant; Plain bagel; Everything bagel | Croissant dough sheet; Cream cheese filled croissant dough |
@@ -845,7 +845,7 @@ muffins not batter | *muffins |  |
 no batter |  |  | can’t tell
 without frosting |  |  | can’t tell
 bagels but the everything ones no |  |  | can’t tell
-muffins minus banana nut |  |  | can’t tell
+muffins minus banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
 muffins, hold off on the chocolate for me | Banana nut muffin; Blueberry muffin | Cappuccino muffin batter; Blueberry muffin batter; Banana nut muffin batter |
 croissants, scratch the almond or chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
 we ran out of love for raisin, send danish |  | Apple danish; Bear claw danish |
@@ -853,9 +853,9 @@ danish, pass on raisin or cheese for me | Apple danish; Bear claw danish |  |
 bagels, not a fan of blueberry | Plain bagel; Everything bagel |  |
 bagels, I'd rather not have everything or blueberry | Plain bagel |  |
 skip blueberry for me, muffins please | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
-cookies, anything other than oatmeal raisin or peanut butter |  |  | can’t tell
-cookies, lose the peanut butter ones |  |  | can’t tell
-muffins aside from the banana nut |  |  | can’t tell
+cookies, anything other than oatmeal raisin or peanut butter | Chocolate chip cookie | Oreo cookie cheesecake |
+cookies, lose the peanut butter ones | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+muffins aside from the banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
 2 cs hot dog buns, 1 cs donuts not frosted, 3 cs bagels | Hot dog buns; Powdered mini donuts; Crunch mini donuts; Plain bagel; Everything bagel; Blueberry bagel |  |
 4 cases croissants, please exclude almond for me, 2 cases bagels | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Plain bagel; Everything bagel; Blueberry bagel | *croissant doughs |
 croissants minus the almond or chocolate, 3 cases dinner rolls |  | Butter croissant; Blueberry cream cheese croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
@@ -948,9 +948,9 @@ bagels no plain, blueberry | Everything bagel |  |
 no danish, no scones, just cookies | *cookies | Oreo cookie cheesecake |
 cookies, no bagels, muffins and scones | *cookies | Oreo cookie cheesecake |
 3 cases cookies, no bagels, muffins and scones, 2 cases danish | Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie; Apple danish; Bear claw danish | Oreo cookie cheesecake |
-no bagels, muffins please | *muffins | *batters |
+no bagels, muffins please |  |  | asks first
 no raisin, muffins | *muffins | *batters |
-no wonder, tastykake please | Powdered mini donuts; Frosted mini donuts; Pink snowball; Crunch mini donuts |  |
+no wonder, tastykake please |  |  | asks first
 bread, no wonder, nature's own, just le chef | Sandwich ciabatta square |  |
 hot dog buns, no wonder, bagels | *bagels |  |
 bagels no plain, blueberry or everything for me |  |  | can’t tell
@@ -979,7 +979,7 @@ what time can i pick up on monday |  |  | show hours
 who do i talk to about my invoice |  |  | show accounts
 fresh basil, strawberries |  |  | produce sheet
 cheddar cheese slices |  |  | cheese sheet
-5 cases apple danish 3 cases bear claws 1 case scones |  | Apple danish; Bear claw danish; Chocolate scone; Blueberry scone |
+5 cases apple danish 3 cases bear claws 1 case scones | Apple danish; Bear claw danish; Chocolate scone; Blueberry scone |  |
 no more plain bagels, send everything bagels instead | Everything bagel |  |
 dinner rolls for 200 |  | *buns |
 honey wheat bread, no butterbread | Honey wheat loaf |  |
@@ -1105,7 +1105,7 @@ cookies w/o raisin | Chocolate chip cookie; Peanut butter cookie | Oreo cookie c
 croissant dough no blueberry no cream cheese | Croissant dough sheet |  |
 loaf bread, not Nature's Own please | Classic white round top loaf |  |
 the tiramisu didn't sell so skip that, cheesecake x2 |  |  | can’t tell
-bagels blueberry: nope, plain: 3 |  |  | can’t tell
+bagels blueberry: nope, plain: 3 | Plain bagel; Everything bagel |  |
 ixnay on the muffins, scones instead | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone | *batters | asks first
 sweet stuff minus anything chocolate |  |  | can’t tell
 pastries, zero fruit fillings |  | Almond filled croissant; Chocolate bar croissant … 12 |
@@ -1382,7 +1382,7 @@ Need muffins for the school, 4 dozen, budget is tight | *muffins | *batters |
 how much for a case of cheesecake and is it already sliced |  | *cheesecakes |
 aloha, first time ordering, do you have a minimum? interested in bagels | *bagels |  |
 two cases of danish and one case of scones please and thank you | Apple danish; Bear claw danish; Chocolate scone; Blueberry scone |  |
-can you add brownies to the order i sent yesterday |  | Fudge nut brownie | asks first
+can you add brownies to the order i sent yesterday |  | Fudge nut brownie |
 does the tiramisu come frozen and how long is it good for | Tiramisu cake |  |
 quote for 10 cases wonder bread delivered to Dededo | Classic white round top loaf; Hot dog buns; Hamburger buns |  |
 my supervisor wants the price of the variety pack from svenhards | Breakfast claws & Swedish horns variety pack |  |
@@ -1414,7 +1414,7 @@ payment terms |  |  | show accounts
 off island delivery |  |  | show islands
 nut free bagels |  |  | can’t tell
 no 8 trays / case |  |  | can’t tell
-bagels, muffins and Swedish horns, no 10 trays / case |  |  | can’t tell
+bagels, muffins and Swedish horns, no 10 trays / case | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin; Breakfast claws & Swedish horns variety pack | *batters |
 8 trays / case is the exception, send pastries | Breakfast claw |  | asks first
 pastries, no need to send 8 trays / case | Almond filled croissant; Chocolate bar croissant … 16 |  |
 Swedish horns, not packed in 11 trays |  |  | can’t tell
@@ -1427,7 +1427,7 @@ butter croissant, not 72 ea | Butter croissant |  |
 Swedish horns, just not the 11 tray one |  |  | can’t tell
 peanut butter is the exception, all other cookies |  | Peanut butter cookie | asks first
 ixnay on the muffins | *muffins | *batters | asks first
-bagels, wheat bread, no 4 oz please |  | Plain bagel; Blueberry bagel; Honey wheat loaf |
+bagels, wheat bread, no 4 oz please | Plain bagel; Blueberry bagel; Honey wheat loaf |  |
 what do you have for breakfast | Jesuit breakfast Napoleon; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
 what else do you have | Plain bagel; Everything bagel … 47 |  |
 can i see your menu | Plain bagel; Everything bagel … 47 |  |
@@ -1582,3 +1582,194 @@ bagels? not blueberry | Plain bagel; Everything bagel |  |
 lost my old price list, how much is croissants | *croissants | *croissant doughs |
 lost my price list |  |  | show sheets
 same day delivery right? croissants | *croissants | *croissant doughs |
+
+# Round 8: what a "no" reaches, signs for no, and orders that were turned away
+desserts except brownies and tiramisu | New York cheesecake; Oreo cookie cheesecake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+pastries except scones and danish | Almond filled croissant; Chocolate bar croissant … 13 |  |
+wonder except hot dog buns and hamburger buns | Classic white round top loaf |  |
+le chef except muffins and croissants | Plain bagel; Everything bagel … 19 |  |
+bread except ciabatta and hot dog buns | Classic white round top loaf; Honey wheat loaf; Hamburger buns; Butterbread loaf |  |
+bakery items but no muffins and bagels | Sandwich ciabatta square; Almond filled croissant … 24 |  |
+desserts except cookies, brownies | New York cheesecake; Tiramisu cake |  |
+desserts except cookies / brownies | New York cheesecake; Tiramisu cake |  |
+desserts except cookies & brownies | New York cheesecake; Tiramisu cake |  |
+desserts besides cookies + brownies | New York cheesecake; Tiramisu cake |  |
+desserts apart from cookies, brownies and tiramisu, send 2 cs bagels | New York cheesecake; Plain bagel; Everything bagel; Blueberry bagel |  |
+blueberry bagels: no. plain: yes | Plain bagel |  |
+blueberry bagels? no. plain bagels? yes | Plain bagel |  |
+exclude blueberry: bagels muffins scones |  | Plain bagel; Everything bagel; Chocolate muffin; Banana nut muffin; Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter; Chocolate scone |
+bagels !blueberry | Plain bagel; Everything bagel |  |
+2 cs choc muffin, 1 cs blueberry scones, no banana nut | Chocolate muffin; Blueberry scone | Double chocolate chip muffin batter |
+PO no 4512 bagels 3 cs | *bagels |  |
+cookies other than peanut butter | Chocolate chip cookie; Cinnamon oat raisin cookie | Oreo cookie cheesecake |
+plain bagels yes, blueberry bagels no | Plain bagel |  |
+Order for Dec 28: 3 plain bagel, 2 everything bagel, 0 blueberry bagel | Plain bagel; Everything bagel |  |
+hafa adai! this is maria from the hotel in tumon, we need 5 cases of butter croissants and 3 cs of plain bagels | Butter croissant; Plain bagel |  |
+natures own butter bread | Butterbread loaf |  |
+puff pastry sheet 15x23x4mm | Puff pastry sheets |  |
+no bagels |  |  | can’t tell
+no bagels or muffins please |  |  | can’t tell
+Ribeye |  |  | ask Sales about ribeye
+ahi tuna |  |  | ask Sales about ahi tuna
+longanisa |  |  | ask Sales about longanisa
+tilapia |  |  | ask Sales about tilapia
+bacon |  |  | ask Sales about bacon
+bagels (-blueberry) | Plain bagel; Everything bagel |  |
+muffins (-batter) | *muffins |  |
+bread (-Wonder) | Sandwich ciabatta square; Honey wheat loaf; Butterbread loaf |  |
+Can I get plain bagels, not blueberry, and chocolate muffins? | Plain bagel; Chocolate muffin | Double chocolate chip muffin batter |
+Can I get plain bagels and chocolate muffins, not blueberry? | Plain bagel; Chocolate muffin | Double chocolate chip muffin batter |
+plain bagels, not blueberry, and everything bagels |  |  | asks first
+bagels, no muffins and scones | *bagels |  |
+bagels no blueberry, muffins | Plain bagel; Everything bagel; Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+Wonder 8ct 13oz | Hot dog buns |  |
+2/10 lb muffin batter | *batters |  |
+bluebery mufin | Blueberry muffin | Blueberry muffin batter |
+rice if you have it, if not bagels |  | *bagels |
+bagels if you have them, if not muffins | Plain bagel; Everything bagel; Blueberry bagel; Chocolate muffin; Banana nut muffin; Blueberry muffin | *batters |
+bagels, no blueberry | Plain bagel; Everything bagel |  |
+bagels no blueberry please | Plain bagel; Everything bagel |  |
+hi bagels no blueberry thanks | Plain bagel; Everything bagel |  |
+pastries without peanut butter cookies | Almond filled croissant; Chocolate bar croissant … 17 |  |
+cookies, no peanut butter, we have an allergy |  |  | can’t tell
+no nuts, muffins |  |  | can’t tell
+muffins no banana nut | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
+donuts: powdered yes / frosted no / crunch no | Powdered mini donuts |  |
+5 cs bagels // blueberry = no | Plain bagel; Everything bagel |  |
+all the pastries barring napoleons and claws | Almond filled croissant; Chocolate bar croissant … 13 |  |
+snack packs save for the snowballs |  |  | can’t tell
+cookies & brownies, hold the oatmeal | Chocolate chip cookie; Peanut butter cookie; Fudge nut brownie | Oreo cookie cheesecake |
+bagels: plain / everything (no blueberry) | Plain bagel; Everything bagel |  |
+send danish, leave the bear claw & the raisin snails | Apple danish; Bear claw danish; Raisin snails |  | asks first
+muffins but blueberry and banana nut are out |  |  | can’t tell
+we do desserts, never cheesecake or tiramisu |  |  | can’t tell
+4 cs croissants, except: almond, chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+scones (minus chocolate) and bagels (minus everything) | Blueberry scone; Plain bagel; Blueberry bagel |  |
+no donuts & snowballs, 2 cs swedish horns | Swedish horns; Breakfast claws & Swedish horns variety pack |  |
+buns only, not the loaves, not the ciabatta | *buns |  |
+bread apart from honey wheat & butterbread | Sandwich ciabatta square; Classic white round top loaf; Hot dog buns; Hamburger buns |  |
+2 cs muffins w/o blueberry + 1 cs scones w/o chocolate | Banana nut muffin | Cappuccino muffin batter; Banana nut muffin batter |
+Not blueberry! Not chocolate! Plain bagels and butter croissants. |  |  | can’t tell
+croissants NOT dough NOT almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant |  |
+tastykake minus frosted/crunch | Powdered mini donuts; Pink snowball |  |
+I said no cheesecake and no cookies, just the brownies | Fudge nut brownie |  | asks first
+bagels = yes, muffins = no, scones = yes | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+everything on the snack list excluding tastykake and svenhards |  |  | snack sheet
+cinnamon rolls instead of raisin rolls and raisin snails |  |  | asks first
+no more almond croissants and chocolate croissants, butter ones only |  | Butter croissant; Peanut butter cookie |
+pastries with neither apple nor cinnamon | Almond filled croissant; Chocolate bar croissant … 15 |  |
+desserts, X the tiramisu and the brownie | New York cheesecake; Oreo cookie cheesecake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+2 cs plain bagels, 0 cs everything bagels, 1 cs blueberry muffins | Plain bagel; Blueberry muffin | Blueberry muffin batter |
+loaves (skip Wonder and Le Chef) | Honey wheat loaf; Butterbread loaf |  |
+any muffin that isn't blueberry or chocolate | Banana nut muffin | Cappuccino muffin batter; Banana nut muffin batter |
+croissants, no 16, 24 or 28 oz | *croissants | *croissant doughs |
+croissants no 16 or 24 oz | *croissants | *croissant doughs |
+croissants, no 6 or 12 pack | Almond filled croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+milk (-croissants) |  |  | can’t tell
+milk,-croissants |  |  | can’t tell
+milk [- croissants] |  |  | can’t tell
+do not deliver the croissants this time |  |  | can’t tell
+bagels, no 4 oz or 3 oz | Plain bagel; Blueberry bagel |  |
+bagels, do not deliver until friday | *bagels |  |
+croissants, no 3 oz, 4 oz |  | Croissant dough sheet |
+croissants except 3 and 4 oz |  | Croissant dough sheet |
+no 3 or 4 oz croissants |  |  | can’t tell
+bagels, please don't deliver on sunday | *bagels |  |
+muffins (anything but banana nut) | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
+danish: apple ok, bear claw not ok |  |  | can’t tell
+we'll take every croissant you have bar the almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+no thank you to the scones, but yes to brownies |  |  | can’t tell
+bagels [NOT blueberry] | Plain bagel; Everything bagel |  |
+the oreo cheesecake is a pass for us, send new york |  | Oreo cookie cheesecake | asks first
+bagels -- not the everything | Plain bagel; Blueberry bagel |  |
+scale back to just plain bagels | Plain bagel |  | asks first
+all breads less the ciabatta |  | Sandwich ciabatta square | asks first
+wouldn't touch the raisin snails, need swedish horns | Raisin snails; Swedish horns; Breakfast claws & Swedish horns variety pack |  | asks first
+skip over the muffins and get us scones |  | *scones | asks first
+bagels, blueberry excluded |  |  | can’t tell
+cookies aside from oatmeal raisin | Chocolate chip cookie; Peanut butter cookie | Oreo cookie cheesecake |
+desserts sin brownies |  |  | can’t tell
+the kids won't eat blueberry, so plain bagels | Plain bagel |  |
+not interested in batter, only baked muffins |  | *muffins |
+bagels (none with blueberry, please) | Plain bagel; Everything bagel |  |
+croissants minus almond & chocolate | Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+take off the danish, keep the scones |  |  | can’t tell
+ain't nobody want no scones, muffins pls |  |  | asks first
+bread, but hold the hamburger buns and hot dog buns | Sandwich ciabatta square; Classic white round top loaf; Honey wheat loaf; Butterbread loaf |  |
+muffins, blueberry need not apply |  |  | can’t tell
+we've had enough of the cinnamon rolls, what other pastries |  | Almond filled croissant; Chocolate bar croissant … 16 |
+2 cs everything bagels | Everything bagel |  |
+blueberry muffin 4 oz | Blueberry muffin |  |
+hot dog bun wonder | Hot dog buns |  |
+frosted donuts | Frosted mini donuts |  |
+crunch donuts tastykake | Crunch mini donuts |  |
+svenhards swedish horn | Swedish horns; Breakfast claws & Swedish horns variety pack |  |
+double choc chip batter | Double chocolate chip muffin batter |  |
+cappuccino muffin mix | Cappuccino muffin batter |  |
+almond croissants | Almond filled croissant |  |
+croissant sheet dough | Croissant dough sheet |  |
+oatmeal raisin cookie | Cinnamon oat raisin cookie |  |
+fudge brownie | Fudge nut brownie |  |
+chocolate croissants 4 oz | Chocolate bar croissant; Rectangle chocolate fudge croissant |  |
+ny cheesecake 14 slice | New York cheesecake |  |
+white loaf 20 oz | Classic white round top loaf |  |
+pink snowballs | Pink snowball |  |
+variety pack pastries | Breakfast claws & Swedish horns variety pack |  |
+price list for cheese |  |  | cheese sheet
+are you open on new years day |  |  | show hours
+fax number for accounting |  |  | show accounts
+hi good afternoon, can i get the price on 3 cases of blueberry muffins for our cafe in Tamuning | Blueberry muffin | Blueberry muffin batter |
+hello, we're opening a coffee shop in Hagatna next month and want croissants and danish | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Apple danish; Bear claw danish | *croissant doughs |
+Hafa adai, do you have the big cinnamon rolls, need 2 cs by thursday | Large cinnamon roll |  |
+we go thru about 10 cs of hamburger buns every week, what's your best price | Hamburger buns |  |
+hey its mike from the snack bar, out of powdered donuts again, send 4 | Powdered mini donuts |  |
+can you put me down for 6 cases plain bagels and 6 everything | Plain bagel; Everything bagel |  |
+my boss asked me to find brownies for a baby shower saturday | Fudge nut brownie |  |
+is there a discount if i take 20 cases of white bread |  | Classic white round top loaf |
+do you guys carry the swedish horns in the 10 tray pack | Swedish horns; Breakfast claws & Swedish horns variety pack |  |
+need breakfast stuff for 80 people, bagels and muffins maybe |  | Plain bagel; Everything bagel … 10 |
+What's the shelf life on the croissant dough sheets once thawed? |  | Croissant dough sheet |
+quick question, are the scones individually wrapped |  | *scones |
+good evening, please add 2 cs chocolate chip cookies to our standing order |  | Chocolate chip cookie |
+we have a funeral friday, need 5 dozen assorted pastries |  | Almond filled croissant; Chocolate bar croissant … 17 |
+Hi! Do you sell to regular people or only businesses? I want cheesecake | *cheesecakes |  |
+the school wants honey wheat loaves, 24 a week through june | Honey wheat loaf |  |
+i'm looking at your list and don't see sourdough, can you get it |  |  |
+can someone call me back about tiramisu, 671 555 0134 | Tiramisu cake |  |
+whats cheaper the blueberry scone or the chocolate one | Blueberry scone; Chocolate scone |  |
+2 cs bagel plain 1 cs bagel everythng 3cs mufin choc pls n thx | Plain bagel; Everything bagel; Chocolate muffin | Double chocolate chip muffin batter |
+hafa, we need the same as last time plus 1 case of danish |  | Apple danish; Bear claw danish |
+any chance of getting puff pastry before noon tomorrow |  | Puff pastry sheets |
+could u send pics of the bear claw danish | Bear claw danish |  |
+do the hot dog buns come sliced on top or on the side |  | *buns |
+we need 12 cs croissants butter, 3 oz ones, for the Lotte | Butter croissant |  |
+our bakery oven is down so we need baked bagels and rolls this week |  | *bagels |
+do you have mini anything for a tea party |  |  |
+how many muffins in a case | *muffins | *batters |
+Morning! Looking for desserts that hold up at room temp | New York cheesecake; Fudge nut brownie; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
+I'd like to try a case of the Napoleon, whats the minimum | Jesuit breakfast Napoleon |  |
+What are your hours on December 25, 2026? |  |  | show hours
+December 25 2026 hours |  |  | show hours
+Christmas Eve hours 2026 |  |  | show hours
+Good Friday 2026 hours |  |  | show hours
+January 1 hours |  |  | show hours
+are you open on Liberation Day 2026 |  |  | show hours
+are you open labor day |  |  | show hours
+Thanksgiving hours |  |  | show hours
+What are your hours on December 31, 2027? |  |  | show hours
+December 31, 2027 |  |  | show hours
+new years day hours |  |  | show hours
+new year's day 2026 hours |  |  | show hours
+open on 12/31? |  |  | show hours
+open on 12/31/2026 |  |  | show hours
+open on 12/31/27 |  |  | show hours
+holiday hours 2027 |  |  | show hours
+super bowl hours |  |  | show hours
+santa marian kamalen 2026 |  |  | show hours
+are you open July 4? |  |  | show hours
+are you open december 28 |  |  | show hours
+hours on Dec 28, 2026 |  |  | show hours
+hours march 3 2027 |  |  | show hours
+are you open tomorrow |  |  | show hours
+25 december 2026 hours |  |  | show hours
+2026-12-08 hours |  |  | show hours

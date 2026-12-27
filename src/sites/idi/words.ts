@@ -28,6 +28,8 @@ export const SAME: Record<string, string> = {
 export const PAIRS: [RegExp, string][] = [
   [/\b(do|did|are|is|will|can) (you|they|we) not (?=(?:have|carry|sell|stock|offer|open|get|deliver|ship)\b)/g, "$1 $2 "],
   [/\bif (you|u|yall|they) (?:dont|do not) (?=(?:have|carry|sell|stock|got)\b)/g, "if $1 "],
+  // "Rice if you have it, if not bagels": the second is their second choice.
+  [/\b(if (?:you|u|yall|they) (?:(?:do|still|got) )?(?:have|carry|sell|stock|got)\b(?: (?:it|them|any|some|that|those|in stock))*)(?: ;)? if not\b/g, "$1 ;"],
   // Run out, so they want more.
   [/\b(?:have|got) no ((?:[a-z]+ ){1,4}?)(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b/g, "$1"],
   [/\b(?:(?:we|i) )?(?:lost|misplaced) (?:my|our|the|your) (?:(?:old|last|new) )?(?:price ?)?(?:list|sheet)s?\b(?=.*\bhow much\b)/g, " "],
@@ -37,18 +39,19 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(?:no more|no|not any|dont have any(?: more)?|(?:almost |nearly |all )?out of) (?!(?:room|space|use|time|need|money|budget)\b)((?:[a-z]+ ){1,4}?)left\b(?! out)/g, "$1"],
   [/\b(?:(?:we|i|weve|ive) )?(?:have |has |got |have got )all the ([a-z]+(?: [a-z]+){0,3}?) (?:we|i|they) (?:need|want|can (?:use|sell))\b/g, "without $1 ; need"],
   [/\b(?:(?:we|i|weve|ive) (?:have |ve )?)?already (?:have|got|had|bought|ordered) (?:(?:the|my|our|some|enough|all) )*/g, "without "],
-  [/\bwith the exception of\b/g, "except"],
+  [/\bwith the exception of\b|\b(?:barring|excepting|aside from)\b/g, "except"],
   // Here "bar" and "proof" aren't the chocolate bar and the proofing of dough.
   [/\b(everything|anything|all|list|order|menu|lot|rest)((?: [a-z]+){0,4}) (?<!(?:chocolate|candy|granola|snack|breakfast|salad|coffee) )bar (?=[a-z])/g, "$1$2 barring "],
+  [/(?<!\b(?:chocolate|candy|granola|snack|breakfast|salad|coffee|juice|sushi|wine) )\bbar (?=(?:the|any) )/g, "without "],
   // "Do the cinnamon rolls come iced or plain?" isn't about the plain bagel.
-  [/\b(iced|glazed|frosted|topped|filled|seeded|sliced) or plain\b(?! [a-z])|\bplain or (iced|glazed|frosted|topped|filled|seeded|sliced)\b(?! [a-z])/g, "$1$2"],
+  [/(?<!\b(?:no|not|without|except|excluding|exclude|minus|besides|than|from|for|skip|hold|omit|avoid|the)(?: [a-z]+)? )\b(iced|glazed|frosted|topped|filled|seeded|sliced) or plain\b(?! [a-z])|\bplain or (iced|glazed|frosted|topped|filled|seeded|sliced)\b(?! [a-z])/g, "$1$2"],
   [/\b(for|make|making|our) subs\b/g, "$1 sandwiches"],
   [/\bsub (?=(?:rolls?|buns?|breads?|loaf|loaves)\b)/g, "hoagie "],
   [/\bproof\b(?= (?:and|or|them|it|time|times|box|the|at|overnight|before)\b)/g, "proofed"],
   // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
   [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
   [/\b(?:replace|swap|switch|trade)(?: out)? (?!(?:us|me|over|back)\b|(?:our |my )?(?:suppliers?|vendors?|distributors?|wholesalers?)\b)(?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
-  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this|(?:an? |our |any )*accounts?)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! [\ue000-\uf8ff]| (?:a|an|one|two|three|four|five|half) | off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
+  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|deliver|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this|on|until|till|til|before|after|yet|today|tomorrow|(?:an? |our |any )*accounts?)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! [\ue000-\uf8ff]| (?:a|an|one|two|three|four|five|half) | off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
   // "Danish that isn't raisin", "bagels that aren't blueberry".
   [/\b(?:that|which) (?:isnt|arent|is not|are not|dont have|doesnt have)\b/g, "without"],
@@ -71,6 +74,9 @@ export const PAIRS: [RegExp, string][] = [
   [/\bbreads? and snacks?\b/g, "snack"],
   // A place, not the snack packs.
   [/\b(for|at|to|in|our|my|the|a|new|school|hotel) snack (?:bars?|shops?|stands?|shacks?|trucks?|rooms?|counters?)\b/g, "$1 cafe"],
+  [/\bcoffee (?:shops?|houses?|stands?|trucks?|bars?)\b/g, "cafe"],
+  // "The blueberry scone or the chocolate one" is two scones.
+  [/\b(bagel|muffin|croissant|scone|cookie|danish|donut|brownie|cheesecake)(s?) ((?:(?!(?:no|not|without|except|allbut|minus)\b)[a-z;]+ ){1,4}?the [a-z]+) ones?\b/g, "$1$2 $3 $1"],
   // What the bread is for.
   [/\b(?:grilled cheese|cheese ?steaks?|(?:ham|egg|bacon) (?:and|n) cheese|peanut butter (?:and |n )?(?:jelly|jam)|pb ?(?:and )?j)s?(?: (?:sandwich(?:es)?|sandos?))?\b/g, "sandwiches"],
   [/\bpancake (?=(?:breakfast|supper|social)s?\b)/g, ""],
@@ -98,6 +104,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\bbread ?sticks?\b/g, "breadstick"],
   [/\b(?:egg|spring|sushi|lumpia|california) rolls?\b/g, "otherroll"],
   [/\bdragon ?fruits?\b/g, "dragonfruit"],
+  [/\bbitter ?melons?\b/g, "bittermelon"],
   [/\bpick(?:ing)? ?-?up\b/g, "pickup"],
   [/\b(dinner|hawaiian|kaiser|potato|soft|sub|hoagie|bread|sweet|french|italian|ciabatta) rolls?\b/g, "$1 breadroll"],
 ];
@@ -163,7 +170,7 @@ export const KIN: Record<string, string> = {
 };
 
 const PRODUCE =
-  "fruit vegetable veggie veg greens romaine lettuce iceberg tomato onion scallion shallot leek potato carrot celery cabbage broccoli cauliflower cucumber zucchini squash pumpkin eggplant pepper capsicum jalapeno ginger garlic mushroom spinach kale chard arugula herb cilantro parsley basil mint thyme rosemary corn asparagus radish daikon beet bokchoy choy orange lemon lime grape melon watermelon cantaloupe honeydew pineapple mango papaya banana avocado strawberry blueberry raspberry blackberry berry cherry peach plum pear nectarine apricot kiwi pomegranate grapefruit tangerine mandarin apple calamansi kalamansi kangkong dragonfruit donne taro yam cassava breadfruit lemongrass okra";
+  "fruit vegetable veggie veg greens romaine lettuce iceberg tomato onion scallion shallot leek potato carrot celery cabbage broccoli cauliflower cucumber zucchini squash pumpkin eggplant pepper capsicum jalapeno ginger garlic mushroom spinach kale chard arugula herb cilantro parsley basil mint thyme rosemary corn asparagus radish daikon beet bokchoy choy orange lemon lime grape melon watermelon cantaloupe honeydew pineapple mango papaya banana avocado strawberry blueberry raspberry blackberry berry cherry peach plum pear nectarine apricot kiwi pomegranate grapefruit tangerine mandarin apple calamansi kalamansi kangkong dragonfruit donne taro yam cassava breadfruit lemongrass okra pechay ampalaya bittermelon sitaw coconut guava lychee longan rambutan tamarind soursop jackfruit starfruit persimmon jicama malunggay plantain watercress";
 /** Food words that belong with another price sheet. They only choose which sheet to show; the page never says an item is on it. */
 export const SHEET_FOODS = {
   snack: list("chip candy cracker popcorn"),
@@ -194,7 +201,6 @@ export const GOODS = list(
     "milk cream yogurt juice soda coke pepsi sprite water tea coffee beer wine drink ice creamer popsicle gelato ube kimchi tofu lumpia dumpling pizza taco burrito nacho fry fries nugget patty burger salad snack chip cracker popcorn candy gum",
 );
 
-export const MONTHS = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 /** Leaving one of these out also leaves out the names that all but say it. */
 export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] };
@@ -204,4 +210,4 @@ export const MAYBE: Record<string, string[]> = { chocolate: ["frosted", "snowbal
 
 /** Eggs, meat and seafood. IDI's own sign-up form lists them; this page's list is breads and pastries. */
 export const OTHER_SALES =
-  /\b(?:eggs?|(?:ground )?(?:beef|pork|turkey|chicken|lamb)|chickens?|poultry|meats?|seafood|shellfish|steaks?|ribs|brisket|bacon|ham|sausages?|salmon|tuna|fish|shrimps?|prawns?|crabs?|lobsters?|squid|octopus|scallops?|mussels?|clams?|oysters?|tilapia|mahi)\b/;
+  /\b(?:eggs?|rib ?eyes?|sirloin|t bones?|porterhouse|tenderloin|filet mignon|(?:short|spare|baby back) ?ribs?|oxtails?|pork (?:belly|chops?|butt|shoulder|loin)|lechon|longani[sz]as?|tocino|chorizo|kielbasa|turkey tails?|(?:chicken )?(?:wings|thighs|drumsticks|leg quarters)|duck|goat|veal|ahi(?: tuna)?|mahi(?: mahi)?|marlin|wahoo|ono|snapper|grouper|parrot ?fish|milk ?fish|bangus|mackerel|sardines?|cod|halibut|catfish|swordfish|calamari|crawfish|sashimi|poke|(?:ground )?(?:beef|pork|turkey|chicken|lamb)|chickens?|poultry|meats?|seafood|shellfish|steaks?|ribs|brisket|bacon|ham|sausages?|salmon|tuna|fish|shrimps?|prawns?|crabs?|lobsters?|squid|octopus|scallops?|mussels?|clams?|oysters?|tilapia|mahi)\b/;

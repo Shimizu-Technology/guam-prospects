@@ -203,7 +203,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       {!all && !several && (
         <div className="own-words">
           {(rows || card || two) && <p>Something else in mind?</p>}
-          {whole(rows || card || two || help ? "Ask a question" : "Ask us")}
+          {whole(rows || card || two || help ? "Ask a question" : found.need === "order" ? "Ask about this order" : "Ask us")}
         </div>
       )}
     </>
@@ -288,8 +288,8 @@ function Jump() {
   useEffect(() => {
     const at = row.current;
     const mark = at?.querySelector<HTMLElement>("[aria-current]");
-    // Sideways only: scrollIntoView could move the page too.
-    if (at && mark) at.scrollLeft = mark.offsetLeft - at.offsetLeft - (at.clientWidth - mark.offsetWidth) / 2;
+    // Sideways only: scrollIntoView could move the page too. Above the first group none is marked, and the strip goes back to its start.
+    if (at) at.scrollLeft = mark ? mark.offsetLeft - at.offsetLeft - (at.clientWidth - mark.offsetWidth) / 2 : 0;
   }, [now]);
   return (
     <nav className="jump" aria-label="Groups of breads and pastries" data-end={end || undefined}>

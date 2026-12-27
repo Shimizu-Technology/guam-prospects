@@ -51,8 +51,8 @@ export const SHEETS: Sheet[] = [
   { id: "snack", name: "Bread and snack", tag: "Snack", inline: "bread and snack", dated: ["Effective", "August 10"], art: "bag", picture: "A shiny pink snack bag", ink: "#26000F", ground: "#EBB62C", print: "#1A2BD8" },
 ];
 
-/** Always both halves: the sheet's own date, and when that was checked. */
-export const dated = (s: Sheet) => `${s.dated[0]} ${short(s.dated[1])}, as of ${short(AS_OF)}`.replace(/(as|of|to|[A-Z][a-z]{2}|[Pp]rices|Effective|Posted|\d+(?= to)) /g, "$1\u00a0");
+/** Always both halves: the sheet's own date, and when that was checked. "Effective Dec 28 (checked Dec 25)" reads forward either way. */
+export const dated = (s: Sheet) => `${s.dated[0]} ${short(s.dated[1])} (checked ${short(AS_OF)})`.replace(/(checked|to|[A-Z][a-z]{2}|[Pp]rices|Effective|Posted|\d+(?= to)) /g, "$1\u00a0");
 
 export const sheetById = (id: string | null) => SHEETS.find((s) => s.id === id);
 

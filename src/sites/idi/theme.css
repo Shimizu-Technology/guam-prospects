@@ -1093,12 +1093,24 @@
   font-weight: 600;
   line-height: 1.35;
 }
-[data-site="idi"] .strip a {
+/* Links inside a sentence: the tap area is 44px, and the line keeps its height. */
+[data-site="idi"] :is(.strip p a, .after-bands .go, .pickup-line .go) {
+  position: relative;
   display: inline-block;
-  padding-block: 10px;
+  min-height: 0;
   color: inherit;
-  text-underline-offset: 5px;
   text-decoration: underline;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+[data-site="idi"] :is(.strip p a, .after-bands .go, .pickup-line .go)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -4px;
+  left: -4px;
+  height: 44px;
+  transform: translateY(-50%);
 }
 [data-site="idi"] .lead {
   padding-block: calc(var(--hd) + 26px) 30px;

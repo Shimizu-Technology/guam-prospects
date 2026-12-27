@@ -30,12 +30,12 @@ function Label({ sheet, hidden, still }: { sheet: Sheet; hidden: boolean; still:
         </h2>
         <p>
           <span className="label-big">
-            {sheet.dated[0]} {sheet.dated[1]}, <span className="label-date">as of {AS_OF}.</span>
+            {sheet.dated[0]} {sheet.dated[1]} <span className="label-date">(checked {AS_OF})</span>
           </span>
           <span className="label-small">
             <span>
-              {sheet.dated[0]} {short(sheet.dated[1])},
-            </span> <span>as of {short(AS_OF)}</span>
+              {sheet.dated[0]} {short(sheet.dated[1])}
+            </span> <span>(checked {short(AS_OF)})</span>
           </span>
         </p>
         <button type="button" className="press" onClick={() => ask(askSheet(sheet))}>

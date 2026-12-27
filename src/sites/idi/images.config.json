@@ -152,7 +152,7 @@
       860,
       1170
     ],
-    "quality": 46
+    "quality": 54
   },
   "croissant-wide": {
     "file": "render/out/croissant-wide.png",
@@ -163,7 +163,7 @@
       1900,
       2400
     ],
-    "quality": 50
+    "quality": 56
   },
   "croissant-light": {
     "file": "render/out/croissant-light.png",

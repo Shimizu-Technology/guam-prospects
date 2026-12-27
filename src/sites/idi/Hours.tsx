@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { useGuamNow } from "../../kit/guam-clock";
 import { HOME } from "./data";
-import { askedDay, comingUp, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid } from "./time";
+import { askedDay, comingUp, DAY_NAMES, deskStatus, longDate, OFFICE, PICKUP, pickupUnsaid, type Posted } from "./time";
 
 /** Office and pick-up, each with what to expect right now on Guam's clock. */
 export function Desks() {
@@ -50,7 +50,9 @@ export function RightNow() {
   );
 }
 
-/** The usual hours, unless they asked about a holiday. A posted one leads; for any other they need to call. */
+const hoursOn = (d: Posted) => (d.half ? "half day, 7 am to 12 pm" : "closed");
+
+/** The usual hours, unless they asked about a certain day. What IDI's calendar gives for that date leads; for any other year they need to call. */
 export function DesksFor({ typed }: { typed: string }) {
   const day = askedDay(typed, useGuamNow().date);
   if (!day)
@@ -60,13 +62,20 @@ export function DesksFor({ typed }: { typed: string }) {
         <Holidays />
       </>
     );
+  const { name, posted, call, dated } = day;
+  const holiday = DAY_NAMES.has(name);
+  const when = call === undefined ? "" : !name ? String(call) : `${name}${holiday ? " " : ", "}${call}`;
   return (
     <>
-      {day.posted ? <Holidays /> : null}
-      <p className={day.posted ? undefined : "unposted"}>
-        We haven&rsquo;t posted {day.posted && "pick-up "}hours for {day.name}. Call Sales.
-      </p>
-      {day.posted ? null : <Holidays />}
+      {call !== undefined && <p className="unposted">Call Sales to confirm hours for {when}.</p>}
+      {posted && (
+        <p className={call === undefined ? "unposted" : undefined}>
+          {call === undefined ? `${name}, ${longDate(posted.date, dated)}: ${hoursOn(posted)}.` : `In 2026, ${name} was ${longDate(posted.date)}: ${hoursOn(posted)}.`}
+        </p>
+      )}
+      {posted?.half && call === undefined && <p>We haven&rsquo;t posted pick-up hours for {name}. Call Sales.</p>}
+      {!holiday && <Desks />}
+      <Holidays />
     </>
   );
 }
@@ -111,7 +120,7 @@ export function Holidays() {
         {days.map((d) => (
           <li key={d.date}>
             <b>{d.date === now.date ? "Today" : longDate(d.date)}</b>
-            {d.name}: {d.half ? "half day, 7 am to 12 pm" : "closed"}
+            {d.name}: {hoursOn(d)}
           </li>
         ))}
       </ul>

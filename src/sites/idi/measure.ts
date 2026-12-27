@@ -1,4 +1,4 @@
-import { MONTHS } from "./words";
+import { MONTHS } from "./months";
 
 /**
  * Sizes, packs, amounts and dates, however they're spaced or punctuated: `15" x 23"`, "15x23", "12 / case", "72 pcs".
@@ -32,7 +32,7 @@ const BY = String.raw`\s*(?:x|by)\s*`;
 
 const num = (n: string) => String(Number(n));
 const READERS: [RegExp, (m: string[]) => Measure][] = [
-  [new RegExp(String.raw`\b(?:${MONTHS})\.?\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:by|on|before|until|till)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}(?::\d\d)?\s*(?:am|pm)\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b`), () => ({ type: "date", keys: [] })],
+  [new RegExp(String.raw`\b(?:${MONTHS})\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+20\d\d\b)?|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:${MONTHS})\b\.?(?:,?\s+20\d\d\b)?|\b20\d\d-\d\d?-\d\d?\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:by|on|before|until|till)\s+\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?\b|\b\d{1,2}(?::\d\d)?\s*(?:am|pm)\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b`), () => ({ type: "date", keys: [] })],
   // 2 / 10 lb, 2x10lb
   [new RegExp(String.raw`${N}\s*(?:/|x)\s*${N}\s*-?\s*(ounces?|oz|lbs?|pounds?)${END}`), (m) => ({ type: "size", keys: [`${num(m[1] ?? "")}/${num(m[2] ?? "")}${UNIT[m[3] ?? ""]}`] })],
   // 15" x 23" x 4mm

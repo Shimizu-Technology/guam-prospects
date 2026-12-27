@@ -19,7 +19,7 @@ export const askSheet = (s: Sheet, typed = ""): Ask => ({
   title: `Ask about the ${s.inline} sheet`,
   about: [
     ["Price sheet", s.name],
-    [s.dated[0], `${s.dated[1]}, as of ${AS_OF}`],
+    [s.dated[0], `${s.dated[1]} (checked ${AS_OF})`],
   ],
   ...question(typed, `Please send me the current ${s.inline} price sheet.`),
 });
@@ -51,6 +51,8 @@ const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croi
 
 /** Says how much of the search was understood, and never what an item is. */
 export function headline({ matches, all, clear, without, kind, browse, both, unlisted, closest, need, sheet, named, help, other, unsure }: Found): string {
+  if (need === "leave") return "Tell Sales what to leave out.";
+  if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";
   if (need) return "We can’t tell from here. Ask us.";
   if (unsure) return "We may have read that wrong, so we haven’t guessed.";
   if (browse) return `${matches.length} breads and pastries. Ask Sales about anything else.`;

@@ -1,4 +1,5 @@
 import { guamNow, type GuamNow } from "../../kit/guam-clock";
+import { MONTHS } from "./months";
 
 type Span = readonly [open: number, close: number];
 const at = (h: number, m = 0) => h * 60 + m;
@@ -33,39 +34,93 @@ export const PICKUP: Desk = {
   saturday: [at(9), at(11, 30)],
 };
 
-/** The days IDI has posted. Past ones drop off by themselves (see `comingUp`). */
-const POSTED = [
+export interface Posted {
+  date: string;
+  name: string;
+  /** 7 am to 12 pm. The others are closed all day. */
+  half: boolean;
+}
+/** IDI's holiday calendar, whole: https://www.idiguam.com/holiday-hours, read December 27, 2026. It covers 2026 only. */
+export const POSTED: Posted[] = [
+  { date: "2026-01-01", name: "New Year’s Day", half: false },
+  { date: "2026-02-09", name: "Super Bowl", half: false },
+  { date: "2026-04-03", name: "Good Friday", half: true },
+  { date: "2026-07-21", name: "Liberation Day", half: false },
+  { date: "2026-09-07", name: "Labor Day", half: false },
+  { date: "2026-11-26", name: "Thanksgiving", half: false },
+  { date: "2026-12-08", name: "Santa Marian Kamalen", half: false },
   { date: "2026-12-24", name: "Christmas Eve", half: true },
   { date: "2026-12-25", name: "Christmas Day", half: false },
   { date: "2026-12-31", name: "New Year’s Eve", half: true },
 ];
+const POSTED_YEAR = 2026;
 
+/** Only what's still ahead. Past days drop off by themselves. */
 export const comingUp = (today: string) => POSTED.filter((d) => d.date >= today);
 
-export function longDate(date: string): string {
-  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+export function longDate(date: string, year = false): string {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: year ? "numeric" : undefined, timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}
+const dayAndMonth = (monthDay: string) => new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", timeZone: "UTC" }).format(new Date(`2028-${monthDay}T00:00:00Z`));
+
+/** Days people ask about by name, with the date for the ones that never move. */
+const DAYS: [RegExp, string, string?][] = [
+  [/\bnew ?year(?:s|\s?s)? eve\b|\bnye\b/, "New Year’s Eve", "12-31"],
+  [/\b(?:christmas|xmas) eve\b/, "Christmas Eve", "12-24"],
+  [/\bnew ?years?\b/, "New Year’s Day", "01-01"],
+  [/\bchristmas\b|\bxmas\b/, "Christmas Day", "12-25"],
+  [/\bthanksgiving\b/, "Thanksgiving"],
+  [/\bliberation day\b/, "Liberation Day", "07-21"],
+  [/\bindependence day\b|\b(?:4th|fourth) of july\b/, "Independence Day", "07-04"],
+  [/\blabor day\b/, "Labor Day"],
+  [/\bmemorial day\b/, "Memorial Day"],
+  [/\bveterans day\b/, "Veterans Day", "11-11"],
+  [/\bgood friday\b/, "Good Friday"],
+  [/\beaster\b/, "Easter"],
+  [/\bsuper ?bowl\b/, "Super Bowl"],
+  [/\b(?:santa marian? )?kamalen\b|\bimmaculate conception\b/, "Santa Marian Kamalen", "12-08"],
+];
+export const DAY_NAMES = new Set([...DAYS.map((d) => d[1]), ...POSTED.map((d) => d.name)]);
+const MONTH = new RegExp(`\\b(${MONTHS})\\b\\.?`);
+/** "December 25", "25 Dec", "12/25", with or without a year. */
+function dateIn(text: string): string | undefined {
+  const at = (m: string | undefined, d: string | undefined) => (Number(m) >= 1 && Number(m) <= 12 && Number(d) >= 1 && Number(d) <= 31 ? `${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : undefined);
+  const iso = /\b20\d\d-(\d\d?)-(\d\d?)\b/.exec(text) ?? /(?<![\d/])(\d\d?)[/](\d\d?)(?![\d/]*[a-z\d]*(?:oz|lb))(?=\D|$)/.exec(text);
+  if (iso) return at(iso[1], iso[2]);
+  const month = MONTH.exec(text);
+  if (!month) return undefined;
+  const n = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ").indexOf((month[1] ?? "").slice(0, 3)) + 1;
+  const day = /^\s*(\d\d?)(?:st|nd|rd|th)?(?!\d)/.exec(text.slice(month.index + month[0].length)) ?? /(?<!\d)(\d\d?)(?:st|nd|rd|th)?\s+(?:of\s+)?$/.exec(text.slice(0, month.index));
+  return at(String(n), day?.[1]);
 }
 
-/** Days people ask about by name. Only `POSTED` ones have hours here. */
-const DAYS: [RegExp, string, string][] = [
-  [/\bnew ?year(?:s|\s?s)? eve\b|\bnye\b|\bdec(?:ember)?\.? 31(?:st)?\b|(?<![\d/])12\/31\b/, "New Year’s Eve", "12-31"],
-  [/\bchristmas eve\b|\bxmas eve\b|\bdec(?:ember)?\.? 24(?:th)?\b|(?<![\d/])12\/24\b/, "Christmas Eve", "12-24"],
-  [/\bnew ?years?\b|\bjan(?:uary)?\.? 1(?:st)?\b|\b(?:1st|first) (?:of )?jan(?:uary)?\b|(?<![\d/])0?1\/0?1\b/, "January 1", "01-01"],
-  [/\bchristmas\b|\bxmas\b|\bdec(?:ember)?\.? 25(?:th)?\b|(?<![\d/])12\/25\b/, "Christmas Day", "12-25"],
-  [/\bthanksgiving\b/, "Thanksgiving", ""],
-  [/\bliberation day\b|\bjuly 21(?:st)?\b/, "Liberation Day", ""],
-  [/\bindependence day\b|\b(?:4th|fourth) of july\b|\bjuly 4(?:th)?\b/, "Independence Day", ""],
-  [/\blabor day\b/, "Labor Day", ""],
-  [/\bmemorial day\b/, "Memorial Day", ""],
-  [/\bveterans day\b/, "Veterans Day", ""],
-  [/\bgood friday\b/, "Good Friday", ""],
-  [/\beaster\b/, "Easter", ""],
-];
-/** A day they asked about by name, and whether IDI has posted it. On either, the usual hours aren't the answer. */
-export function askedDay(typed: string, today: string): { name: string; posted: boolean } | null {
+export interface AskedDay {
+  /** "Christmas Day", "January 5", or only a year. */
+  name: string;
+  /** What IDI's calendar gives for it. */
+  posted?: Posted;
+  /** They named the year. */
+  dated: boolean;
+  /** The year they'd need to call about: it isn't on the calendar, or this year's has gone by. */
+  call?: number;
+}
+/** The day they asked about, matched on its whole date. A date outside the calendar's year is never answered from it. */
+export function askedDay(typed: string, today: string): AskedDay | null {
   const text = typed.toLowerCase().replace(/['’‘`]/g, "");
+  const said = /\b(20\d\d)\b/.exec(text)?.[1] ?? /(?<![\d/])\d\d?\/\d\d?\/(\d\d)(?!\d)/.exec(text)?.[1];
+  const year = said === undefined ? undefined : Number(said) + (said.length === 2 ? 2000 : 0);
   const day = DAYS.find(([re]) => re.test(text));
-  return day ? { name: day[1], posted: comingUp(today).some((d) => day[2] !== "" && d.date.endsWith(day[2])) } : null;
+  const date = day ? day[2] : dateIn(text);
+  const thisYear = Number(today.slice(0, 4));
+  if (!day && !date) return year !== undefined && year !== POSTED_YEAR ? { name: "", dated: true, call: year } : null;
+  const posted = POSTED.find((d) => (day ? d.name === day[1] : d.date.endsWith(`-${date}`)));
+  const name = posted?.name ?? day?.[1] ?? dayAndMonth(date as string);
+  if (year !== undefined) return year !== POSTED_YEAR ? { name, dated: true, call: year } : posted ? { name, posted, dated: true } : day ? { name, dated: true, call: year } : null;
+  // No year: they mean the next one.
+  if (posted && posted.date >= today) return { name, posted, dated: false };
+  if (posted) return { name, posted: thisYear === POSTED_YEAR ? posted : undefined, dated: false, call: `${thisYear}${posted.date.slice(4)}` >= today ? thisYear : thisYear + 1 };
+  const next = date && `${thisYear}-${date}` < today ? thisYear + 1 : thisYear;
+  return day || next !== POSTED_YEAR ? { name, dated: false, call: next } : null;
 }
 
 export function clock(minutes: number): string {
@@ -74,8 +129,8 @@ export function clock(minutes: number): string {
   return `${((h + 11) % 12) + 1}${past} ${h < 12 ? "am" : "pm"}`;
 }
 
-/** The one half day still to come gives office hours only. New Year's Day isn't posted at all. */
-const unsaid = (date: string) => date.endsWith("-01-01") || POSTED.some((d) => d.date === date && d.half);
+/** The half days give office hours only, and New Year's Day of the next year isn't posted yet. */
+const unsaid = (date: string) => (date.endsWith("-01-01") && !POSTED.some((d) => d.date === date)) || POSTED.some((d) => d.date === date && d.half);
 const NEXT_WEEK = [0, 1, 2, 3, 4, 5, 6, 7];
 const day = (now: GuamNow, step: number) => guamNow(Date.parse(`${now.date}T02:00:00Z`) + step * 86_400_000);
 
