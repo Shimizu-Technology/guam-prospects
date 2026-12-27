@@ -372,6 +372,8 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
+  /\bnot (?:an? (?:actual |real |firm )?|the )?(?:order|po)(?: yet| today| right now)?(?= ?(?:[,.;!?)|]|$))|\bnot (?:ordering|buying) (?:yet|today|now|right now|just yet|anything yet)(?= ?(?:[,.;!?)|]|$)| (?:just|only|but)\b)|\bnot (?:(?:really |in )?an? (?:big |huge |real )?(?:rush|hurry))\b/g,
   // "no invoice needed yet", "no weekend delivery", "Cost-U-Less"
   /\bno (?:invoices?|receipts?|signatures?|po|paperwork|samples?) (?:is |are )?(?:needed|necessary|required)(?: yet| today| for now| right now)?\b|\bno (?:(?:weekend|weekday|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?s?|same[- ]day|next[- ]day|early|late|morning|afternoon|evening|night|holiday) deliver(?:y|ies)(?: (?:needed|necessary|required))?\b|\bcost[- ]?u[- ]?less\b/g,
   // "we usually get ribeye from Costco but they're out, can we get 4 cases?"
