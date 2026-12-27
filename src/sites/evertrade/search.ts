@@ -198,7 +198,7 @@ const ALSO: [RegExp, string][] = [
   [/^Stainless steel (sponge|scrubber)/, "steel wool"],
   [/^Fold-To-Go/, "takeout box take out box togo box food container"],
   [/food (container|bowl)/, "soup container soup bowl to go noodle saimin ramen container"],
-  [/^Cutlery kit/, "utensil set cutlery set"],
+  [/^Cutlery kit/, "utensil set cutlery set disposable cutlery"],
   [/^Plastic (fork|spoon|knife|spork)|^Wooden (fork|spoon)/, "disposable cutlery utensil"],
   [/^Housekeeping gloves/, "rubber gloves cleaning gloves"],
   [/[Ss]crub|[Ss]couring|sponge/, "scrubber sponge scrub pad scouring"],
@@ -843,7 +843,7 @@ const CLAIM = /free$|safe$|grade$|proof$|^(allerg\w*|halal|kosher|organic|vegan|
 /** What to say beside the nearest rows when nothing on them answers a claim. */
 const unclaimed = (word: string): string | undefined => (!word ? undefined : /^(?:latex|allerg)/.test(word) ? FOR_ALLERGY : `The list doesn't say these are ${word.replace(/(free|safe|grade|proof)$/, " $1").replace(/^bpa/, "BPA").replace(/^nsf$/, "NSF listed").replace(/^eco$/, "eco friendly").replace(/^bio$/, "biodegradable").trim()}. Ask Evertrade.`);
 /** Real things made for or named with something that is on the list. */
-const UNLISTED = /\b(pizza|cake|cupcake|donut|egg|tool|tackle) (box|carton|container|tray)|\b(toilet|paint|tooth|basting|pastry) brush|\b(mop|ice|champagne) bucket|\b(trash|garbage|soda|beer|recycling) (can|bin)$|\bbaking (tray|sheet|pan)$|\b(wine|letter) opener|\b(can|pot|tumbler|jar|mug|bin|bucket) lid$|\blid\b.*\b(tumbler|mug|jar|pot|bucket|glass)$|\b(wax|deli|butcher|sandwich|freezer|copy|printer) paper$|\bbus tub$|\bcoffee (filter|pot|maker|machine)|\bice (scoop|machine|cooler|cube|bag)|\b(cookie|mason|glass) jar|\b(rice|slow|pressure) cooker|\bsugar packet|\b(paper|receipt|thermal|register) roll$/;
+const UNLISTED = /\bchina cap$|\b(pizza|cake|cupcake|donut|egg|tool|tackle) (box|carton|container|tray)|\b(toilet|paint|tooth|basting|pastry) brush|\b(mop|ice|champagne) bucket|\b(trash|garbage|soda|beer|recycling) (can|bin)$|\bbaking (tray|sheet|pan)$|\b(wine|letter) opener|\b(can|pot|tumbler|jar|mug|bin|bucket) lid$|\blid\b.*\b(tumbler|mug|jar|pot|bucket|glass)$|\b(wax|deli|butcher|sandwich|freezer|copy|printer) paper$|\bbus tub$|\bcoffee (filter|pot|maker|machine)|\bice (scoop|machine|cooler|cube|bag)|\b(cookie|mason|glass) jar|\b(rice|slow|pressure) cooker|\bsugar packet|\b(paper|receipt|thermal|register) roll$/;
 
 const none = (ask: Ask, more: Partial<Answer> = {}): Answer => ({ raw: ask.raw, core: ask.core, found: [], near: [], more: [], ...more });
 /** Nothing close. A thing the list is known not to have is said to be missing. Anything else wasn't understood. */
@@ -2360,13 +2360,15 @@ export function search(query: string, group = ""): Answer {
   if (also.length && some(answer)) answer = { ...answer, also: [...(answer.also ?? []), ...also], left: true };
   if (title && answer.parts) answer = { ...answer, title };
   if (strange && some(answer) && !answer.unclear) answer = { ...answer, ...(!answer.near.length && { found: [], near: answer.found }), title: undefined, say: answer.say ?? `The list doesn't say anything about “${strange.no.join("” or “")}”, so we can't tell that part.`, left: true };
+  if (answer.also) answer = { ...answer, also: tidied(answer.also) };
   // "U got forks, napkins" is headed "forks", not with a word they didn't type.
   return turned.text === typed ? answer : inTheirWords(answer, slips);
 }
+const tidied = (also: string[]) => also.map((one) => asWritten(one).replace(/^[\s.,;:!?&+–—-]+/, "").trim()).filter(Boolean);
 const inTheirWords = (answer: Answer, slips: [string, string][] = []): Answer => ({
   ...answer,
   ...(answer.parts && { parts: answer.parts.map((part) => ({ ...part, title: slips.reduce((said, [typed, meant]) => said.replace(new RegExp(`\\b${meant}\\b`), typed), asWritten(part.title.replace(LEAD, "").trim() || part.title).trim()) })) }),
-  ...(answer.also && { also: answer.also.map((one) => asWritten(one).trim()) }),
+  ...(answer.also && { also: tidied(answer.also) }),
   ...(answer.held && { held: inTheirWords(answer.held, slips) }),
 });
 /** Same-day delivery is for Guam, and nothing they post says what happens past it. */

@@ -193,6 +193,55 @@ const SHOPS: [RegExp, string, string][] = [
 ];
 const FOR_A_SHOP = /^\W*(?:(?:i|we|need|want|do you have|looking for|get me|quote|please) )*(?:everything|all|all the stuff|all the supplies|supplies|stuff|whatever|what)(?: (?:i|we|you)(?: need| have)?)? (?:for|to open|to start|to set up) (?:a|an|my|our|the)?(?: ?(?:new|small|little))* ?(boba|bubble tea|milk ?tea|coffee|espresso) (?:shop|stand|place|cart|truck|bar|spot|store|cafe)s?\W*$/i;
 
+const HUE = "white|black|clear|red|blue|green|brown|yellow|tan|cream";
+const LONG = "large|larger|big|bigger|deep|deeper|long|longer|tall|taller|wide|wider";
+/** Ways people put a thing in passing, said the way the rest of this reads it. */
+const IN_PASSING: [RegExp, string][] = [
+  [/\b(?:we['’]?re |we are |i['’]?m )?(?:down to|on) (?:our|my|the) last (?:(?:few|couple|two|2|one) )?(?:sleeves?|cases?|box(?:es)?|packs?|bags?|rolls?)? ?(?:of )?(?=[a-z\d])/gi, "need "],
+  // "Gloves, none with powder", "tongs that don't have plastic handles", "I don't want compartments".
+  [/\bnone (?:with|that (?:has|have)|made (?:of|with)) (?:an? |any )?(?=[a-z])/gi, "no "],
+  [/\b(?:that |which |and )?(?:(?:do not|don['’]?t|does not|doesn['’]?t) (?:have|come with)|(?:i |we )?(?:do not|don['’]?t) want) (?:an? |any )?(?=(?:[a-z]+ )?(?:handles?|compartments?|dividers?|lids?|holes?|powder|wrap(?:per)?s?|stems?|coating)\b)/gi, "no "],
+  [/\bnon[ -]?stick coat(?:ing|ed)\b/gi, "non-stick"],
+  [/\b(no|not|without) non[ -]?stick\b/gi, "not non-stick"],
+  // "No larger than 33 gallons".
+  [new RegExp(`\\b(?:no|not|nothing|none|never) (?:any )?(?:(?:${LONG}|more) than|over|above) (?=\\d+(?:\\.\\d+)?[ -]?(?:oz|ounces?|gal|gallons?|in|inch|inches|"|″|mm)(?![a-z]))`, "gi"), "up to "],
+  [/\b(?:no|not|nothing|none) (?:bigger|larger|over|above)(?: than)? (?:an? )?(?:medium|med|m)\b/gi, "no large, no xl"],
+  [/\b(?:no|not|nothing|none) (?:bigger|larger|over|above)(?: than)? (?:an? )?(?:small|s)\b/gi, "no medium, no large, no xl"],
+  [/\b(?:no|not|nothing|none) (?:smaller|under|below)(?: than)? (?:an? )?(?:medium|med|m)\b/gi, "no small"],
+  [/\b(?:no|not|nothing|none) (?:smaller|under|below)(?: than)? (?:an? )?(?:large|l)\b/gi, "no small, no medium"],
+  // "Not the tiny 2 oz ones", "not the heavy duty stuff".
+  [/\b(no|not|without|skip) the (?:tiny|little|small|big|huge|giant|dinky|puny) (?=\d)/gi, "$1 "],
+  [/\b(no|not|without|skip)( the)? ((?:[a-z-]+ ){1,2})stuff\b/gi, "$1 $3ones"],
+  [/\bbend(?:y|ing|able)\b(?= (?:ones?|straws?|kind|type)|\s*(?:$|[,;.!?\n]))/gi, "flexible"],
+  [/(?<=\blids?\b[^,;.\n]*),? (?:but )?not for hot cups?\b/gi, " for cold cups"],
+  [/(?<=\blids?\b[^,;.\n]*),? (?:but )?not for cold cups?\b/gi, " for hot cups"],
+  // "Foil, heavy duty if you have it".
+  [/,? (heavy duty|non-stick|wrapped|unwrapped|powder free|perforated)(?:,? if (?:you|u) (?:have|got|carry|stock) (?:it|them|any|some)| if possible| if you can)\b/gi, " $1"],
+  [/(\d) ?(oz|ounces?|gal|in|inch(?:es)?)[ -]?ish\b/gi, "$1 $2"],
+  [/(\d)[ -]?ish (?=oz|ounces?|gal|in\b|inch)/gi, "$1 "],
+  [/\bwhat (?:do you|you) (?:have|got) for (?:hot )?(?:soups?|stews?|chowder|broth) (?:to go|togo|to-go|takeout)\b/gi, "soup containers"],
+  [/\bfridge (?=thermometers?\b)/gi, "refrigerator "],
+  [/\b(?:something|anything|a thing|a tool) (?:to|for) (?:scoop(?:ing)?|serv(?:e|ing)|get(?:ting)?) (?:the |up )?ice\b/gi, "ice scoop"],
+  // "Takeout boxes for plate lunch, 3 compartment".
+  [/(?<=\b(?:box(?:es)?|containers?|clamshells?|plates?|trays?)\b[^,;.\n]*), (\d[ -]?(?:comp|compartments?|compts?)\b)(?=\s*(?:$|[,;.\n]))/gi, " $1"],
+];
+function said(typed: string, words: Words): string {
+  let text = IN_PASSING.reduce((all, [ask, plainly]) => all.replace(ask, plainly), typed);
+  // "Mop bucket, 2 mop heads and a handle".
+  if (/\bmops?\b/i.test(text)) text = text.replace(/(,|\band|\bplus|&)( (?:\d+|an?|one|two))? (handles?)(?=\s*(?:$|[,;.!?\n]|and\b))/gi, "$1$2 mop $3");
+  // "Cutting boards red, 2 green, 1 yellow": only the color is new.
+  text = text.replace(new RegExp(`(?<=\\b(?:${HUE})\\b[^,;\\n]*(?:,|\\band) *(?:and )?)\\d{1,3} (?=(?:${HUE})\\s*(?:$|[,;.!?\\n]|and\\b))`, "gi"), "");
+  // "Black trash bags 33 gal, also clear ones 2 cs".
+  text = text.replace(new RegExp(`(?:,|\\band)? ?\\b(?:also|plus|and) (?:some |the |\\d+ (?:cs |cases? )?)?(${HUE}) ones\\b`, "gi"), (all, hue: string, at: number) => {
+    const before = text.slice(0, at).toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const kind = before.map((word) => words.kind(word)).lastIndexOf(true);
+    if (kind < 0) return all;
+    const first = before[kind - 1];
+    return `, ${hue} ${first && /^(?:trash|garbage|portion|cold|hot|paper|plastic|cutting|mop)$/.test(first) ? `${first} ` : ""}${before[kind]}`;
+  });
+  return text;
+}
+
 export interface Written {
   text: string;
   /** Things in it that the list doesn't have, said as one choice of two: "gloves or shrimp". */
@@ -207,7 +256,8 @@ export function written(typed: string, words: Words, spelling: Spelling): Writte
   if (set) return { text: set, also: [], slips: [], title };
   const also: string[] = [];
   const slips: [string, string][] = [];
-  let text = spelled(typed, spelling, slips)
+  if (/\bfridge thermometers?\b/i.test(typed)) slips.push(["fridge", "refrigerator"]);
+  let text = said(spelled(typed, spelling, slips), words)
     // "Cancel the forks keep the napkins", "nix the forks, double the napkins".
     .replace(/\b(cancel|hold|scratch|drop|skip|nix|kill|lose|remove) ((?:the |our |my )?[a-z][a-z -]{2,30}?)(?:\s*[,;.]|\s+(?:and|but))?\s+(?:just )?(?:keep|double up on|double) (?=(?:the |our |my )?[a-z])/gi, "$1 $2, ")
     .replace(/((?:^|[,;.\n–—-]|\b(?:and|but|please|pls))\s*)(?:bin|toss|axe|kill|lose|chuck) the (?=[a-z])/gi, "$1cancel the ")

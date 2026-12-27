@@ -94,7 +94,9 @@ const TOGETHER = new Set(
     return heads.flatMap((words, at) => words.slice(1).flatMap((word, i) => (at > 0 || i + 2 < words.length ? [`${words[i]} ${word}`] : [])));
   }),
 );
-const generic = (run: string[], said: string): Fact => ({ name: said, are: said, says: (one) => !factsOf(one).part && run.every((word) => factsOf(one).words.has(word)) });
+/** "Plastic handles": a plastic tong has one, whether or not its title names the handle. */
+const throughout = (one: Item, run: string[]) => run.length === 2 && run[1] === "handle" && MADE_OF.test(run[0]!) && !factsOf(one).words.has("handle") && factsOf(one).words.has(run[0]!);
+const generic = (run: string[], said: string): Fact => ({ name: said, are: said, says: (one) => !factsOf(one).part && (run.every((word) => factsOf(one).words.has(word)) || throughout(one, run)) });
 const MADE_OF = /^(?:foam|plastic|paper|bagasse|latex|vinyl|nitrile|poly|wood|bamboo|aluminum|glass|metal|steel|stainless|rubber|cotton|rayon|fiberglass|kraft)$/;
 const EVERY_WORD = new Set([...FACTS.values()].flatMap((one) => [...one.words]));
 
