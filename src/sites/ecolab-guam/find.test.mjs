@@ -1949,6 +1949,8 @@ test("what round eleven asked for", () => {
   // Running out of it is an order for it, and a list to take off isn't one.
   assert.ok(rows("no bleach left, need more").includes("ultra-san"));
   assert.ok(!rows("no bleach left, need more soap").includes("ultra-san"));
+  for (const ask of ["2 cs bleach 50s", "blue towels 100s, salamat po", "oasis 146 100s"]) assert.deepEqual([rows(ask).length, honest(ask).unsure], [1, []], ask);
+  assert.deepEqual([rows("cover up the bleach"), honest("cover up the bleach").unread], [[], true]);
   for (const ask of ["remove the following: hand soap", "cancel the following: oasis 146"]) assert.deepEqual([rows(ask), honest(ask).unread], [[], true], ask);
   // The "or" in "floor" doesn't join two things.
   assert.ok(rows("no bleach, floor cleaner").includes("floor-care"));
