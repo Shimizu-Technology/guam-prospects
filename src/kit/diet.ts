@@ -91,7 +91,7 @@ function fold(text: string): string[] {
     .replace(/(?<=[a-z](?:\s+[-\u2013\u2014]\s+|\s*[;.:\n]\s*))(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes|just|only|the|if)\b)((?:[a-z]+,? ){1,6}?)only\b(?=[\s.!]*(?:please|pls|thanks?|thank you|po)?[\s.!]*$)/g, "just $1")
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
-    .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
+    .replace(/(^|[\s([{,;:])[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})|([([{])[-\u2212\u2013\u2014\uff0d] (?=[a-z]{3})/g, "$1$2no ")
     .replace(/\bn0(?= )/g, "no").replace(/\b(?:x|s)?cept(?= [a-z])/g, "except")
     // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
     .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
@@ -490,7 +490,7 @@ export function spellNo(typed: string): string {
 
 /** "tåya'" is "taya". Only Latin letters lose their marks: が must stay が. */
 function plain(text: string) {
-  return spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")).normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no")
+  return spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")).normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|[\s([{,;:])[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})|([([{])[-\u2212\u2013\u2014\uff0d] (?=[a-z]{3})/g, "$1$2no ").replace(/\bn0(?= )/g, "no")
     // "latexfree", "powder-less"
     .replace(/\b(latex|powder)[\s-]?(?:free|less)\b/g, "$1 free").replace(/\s+/g, " ").trim();
 }
@@ -523,6 +523,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\bswitch(?:ing|ed)? to (?!(?:you|yall|your)\b).{2,40}? from (?!(?:you|your|yall|us|another|a different|our)\b)/g, "no ");
   // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "bread, no 16, 24 or 28 oz": one unit at the end of the list.
+  typed = typed.replace(/\bno (?=\d[\d.]*(?: ?, ?\d[\d.]*)*,? (?:or|and|nor) \d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|packs?|pks?|ct|count|inch(?:es)?|in)\b))/g, "not no ");
   // "strip loin 0 x 1" is a trim.
   typed = typed.replace(/(?<![\d.])0 ?[x×] ?\d(?![\d.])/g, " | ");
   // "Tyson? Pass. How about Hormel?", "we'll pass". Not "pass this to sales".
