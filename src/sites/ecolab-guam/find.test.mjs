@@ -1995,6 +1995,8 @@ test("a no that comes after the name leaves that one out, for every pair", () =>
         for (const letter of shown) assert.ok(found.rows.some((p) => p.id === is[letter][0]), ask);
         if (shown) assert.deepEqual([found.unsure, found.also], [[], []], ask);
       }
+  // However it's asked, a thing by its own word is found and not only close.
+  for (const [, says] of items) for (const way of ["u got A", "do yall have A", "can u send A", "r u out of A"]) assert.ok(honest(way.replace("A", says)).understood || honest(way.replace("A", says)).exact, `${way} ${says}`);
   // A machine that's out is a repair, and what doesn't sell isn't always a no.
   assert.ok(honest("the dish machine is out").needs.includes("repair"));
   assert.ok(!honest("any sanitizer but oasis 146").rows.map((p) => p.id).includes("oasis-146"));

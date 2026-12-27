@@ -299,7 +299,7 @@ export interface Found {
 }
 
 /** The only words that can go by without changing the request. */
-const PLAIN = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello and or for".split(" "));
+const PLAIN = new Set("a an the do does you u have got carry sell any some please pls i we need want can could get buy me us of hi hello and or for yall are r your ur out send".split(" "));
 /** Asking what it costs is asking about the item. */
 const PRICED = /\b(?:what(?:['’]?s| is) the )?(?:prices?|cost)\s+(?:of|for|on)\b|\bhow much (?:is|are|for|does)\b(?=.*?)(?:\s+(?:the|a))?|\b(?:price|cost)\s*\??\s*$/gi;
 /** Who, when and where. An order says these too, and they aren't something to look for. */
@@ -330,7 +330,8 @@ const goods = (part: string) =>
     .replace(/\s+(?:for|to|by|on|in|at)\s+(?:(?:the|our|my)\s+)?(?:tumon|tamuning|dededo|yigo|hagatna|agana|barrigada|mangilao|yona|talofofo|inarajan|merizo|umatac|agat|piti|asan|sinajana|ordot|harmon|guam|saipan|tinian|rota|today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b.*$/i, "")
     .replace(/^(?:thanks?(?: you)?|thx|salamat|si yu'?us ma'?[aå]se)\b.*$/i, "")
     .replace(/^(?:something|anything|stuff) (?:for|to clean) (?:the |our |my )?/i, "")
-    .trim());
+    .trim()
+    .replace(/^["'“‘(](.+)["'”’)]$/, "$1"));
 /** Something being said isn't something to buy: "we go through it fast", "storage is tight". */
 const SAYING = /\b(?:i|im|ive|we|were|you|he|she|they|it|its|is|are|was|be|do|does|did|can|will|if|that|this|what|whats|which|who|how|when|why|has|had|have|got|goes|go|went|runs?|ran|takes?|keeps?|leaves?|left|need|needs|want|wants|said|says|never|always|already|so|lol|haha|same|coming|mix|mixed|match|mad|moving|ate|opened|opening|wondering|hoping|thinking|hurry|asap|sure|sorry|ideas?|question|questions|combined|together|spill|spilled)\b/i;
 const itself = (said: string) => (SAYING.test(said.replace(/['’]/g, "")) || said.split(/\s+/).length > 6 || tokens(said).every((w) => AROUND.has(w) || FOR.has(w) || PLAIN.has(w) || /^\d+$/.test(w)) || /^(?:fresh|unopened|low suds|asap)$/i.test(said) ? "" : said);
