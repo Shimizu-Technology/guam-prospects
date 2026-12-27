@@ -131,6 +131,10 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  // Not enough of it left is wanting it, when they go on to say so.
+  [/\b(?:(?:we|i) )?(?:dont|do not|didnt) have enough (?:of )?(?:the )?([^,;.!?\n]{2,30}?) ?[,;.] ?(?=(?:please |pls |so |can (?:you|u) |could (?:you|u) )*(?:send|need|bring|we need|i need|add|get|order)\b)/g, "low on $1, "],
+  [/\b(?:(?:we are |were |im |i am )?(?:out of love for|taking a break from)|(?:need |want |take )?a break from) (?:the )?(?=[a-z\d&])/g, "no "],
+  [/^(?:just |send |give (?:me|us) )*(?:whatever|anything) (?:you|u|yall|ya)(?: guys)? (?:have|got|sell|carry)(?: (?:left|in|in stock|today))?$/g, "everything"],
   [/\bdet (?=(?:pepsi|dr|dew|mtn|cola|sodas?)\b)/g, "diet "],
   [/\bno (?:subs|substitutes|substitutions?|swaps|replacements) (?:such as|like|including|with) ([^,;.!?\n]+)[,;.]? ?/g, "no $1; "],
   [/(^|[,;.!?\n] ?)(?:the )?([^,;.!?\n]{2,30}?) (?:is|are) out of the question\b/g, "$1no $2"],

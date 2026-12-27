@@ -1882,7 +1882,7 @@ how many cans in a case of strawberry crush | ~ strawberry-crush-cans
 can someone call me about soda for a 200 person wedding in june | ~ 18 rows
 hey could you hook up our canteen with some hanom water and pepsi | ~ hanom-water pepsi-20oz pepsi-cans pepsi-bib
 2 cases pepsi, and honestly the brisk just sits there | ! ~ pepsi-20oz pepsi-cans
-pepsi please, dew got recalled right | ! ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi please, dew got recalled right | nothing ? no
 gatorade for sure, not so sure about the crush | nothing ? no
 dr pepper first, mug maybe never | nothing ? no
 water, hanom gave us trouble | ! ~ sealed-water drinking-water
@@ -3746,3 +3746,9 @@ keep the pepsi coming | = pepsi-20oz pepsi-cans pepsi-bib
 sodas that arent dr pepper or mug | ~ 13 rows
 no crush, gatorade, or tropicana, just cool blue | nothing ? no
 no pepsi, just diet pepsi | ~ diet-pepsi-3gal diet-pepsi-5gal
+don't have enough pepsi, send 4 | ~ pepsi-20oz pepsi-cans pepsi-bib
+out of love for crush, send dew | ~ dew-cans dew-bib // baja-blast
+a break from pepsi, mug please | asks: Did you want Mug? Yes, Mug / No Mug
+whatever u have | the whole list
+our usual guy is out, pepsi 4 | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi over ice | nothing ? no
