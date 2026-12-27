@@ -525,6 +525,9 @@ function cut(list: Token[]): Cut {
           if (!word(list[i]) || talk(word(list[i]))) within = "card" in part ? part.card : undefined;
         } else i += forms;
         out.names.push(part ?? whole.name);
+        // "No Bueno White Kinder" says one name twice, and it's still only the Bueno White.
+        const again = "card" in whole.name && whole.name.items ? nameAt(list, i, true) : undefined;
+        if (again && "card" in again.name && !again.name.items && "card" in whole.name && again.name.card === whole.name.card) i += again.length;
         continue;
       }
       if (now.name) next();
@@ -1035,6 +1038,7 @@ function yesOrNo(typed: string): string {
 }
 const turned = (text: string) =>
   leftOut(text)
+    .replace(/\b(?:maraming |daghang )?salamat(?: po| kaayo)?\b/gi, "thanks")
     .replace(/\bswap meets?\b/gi, "market")
     .replace(/\b(?:double|triple) (?:that|it|this|up|the order|my order|our order)\b/gi, " more ")
     // In the Philippines a comfort room is the bathroom.

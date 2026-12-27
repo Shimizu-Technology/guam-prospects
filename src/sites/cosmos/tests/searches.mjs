@@ -382,6 +382,25 @@ function named() {
   }
 }
 
+/** A kind word before or after a "no" changes nothing, and a "no" that says the item's name again takes only that kind of it. */
+function courtesy() {
+  part = "courtesy";
+  const rows = (found) => `${found.kind} ${found.brands.map(({ id }) => `${id} ${(found.posted.get(id) ?? []).slice(0, found.asked.get(id)).map(({ name, size }) => name + size)}`)} ${found.older}`;
+  const asks = ["gum no mint", "candy, no Skittles or Starburst", "soap, no Dove or Lysol", "Lipton, no mint or cardamom", "Mentos, no strawberry or rainbow", "only Dove", "candy without Mars or Kinder"];
+  for (let i = 0; i < BRANDS.length; i += 4) {
+    const [a, b, c, d] = [0, 7, 13, 21].map((step) => BRANDS[(i + step) % BRANDS.length].name);
+    asks.push(`no ${a} or ${b}`, `no ${a} and ${b}`, `no ${a}, ${b} or ${c}`, `${d}, no ${a} or ${b}`, `${d} but no ${a}`);
+  }
+  for (const typed of asks) {
+    const plain = rows(find(typed));
+    for (const word of ["please", "pls", "plz", "thanks", "thank you", "ty", "salamat", "for now", "this time", "today", "on this order"]) for (const said of [`${typed} ${word}`, `${typed}, ${word}`, `${word}, ${typed}`]) check(said, (found) => rows(found) === plain, "a kind word changed it");
+  }
+  const kinds = [["Mentos", "mint Mentos", /^mint/i], ["Lipton", "mint Lipton", /mint/i], ["OMO", "lavender OMO", /lavender/i], ["soap", "bar soap", /bar$|bar soap/i], ["Cheerios", "Multi Grain Cheerios", /multi/i], ["Kinder", "Bueno White Kinder", /white/i], ["Dove", "Dove bars", /bar$/i], ["shampoo", "kids shampoo", /kids/i], ["Suave", "Suave conditioner", /conditioner/i], ["pancake mix", "buttermilk pancake mix", /buttermilk/i], ["Nutella", "Nutella B-ready", /ready/i]];
+  for (const [one, kind, out] of kinds)
+    for (const other of ["Lysol", "Skittles", "Sunlight", "Trolli"])
+      for (const typed of [`${one}, no ${kind}, and ${other}`, `${one} and ${other} but no ${kind}`, `${one}, not ${kind}, and ${other}`, `${other} and ${one}, no ${kind}`]) check(typed, (found) => found.brands.length > 1 && found.brands.some(({ name }) => name === other) && !found.brands.some(({ id }) => found.posted.get(id).some(({ name }) => out.test(name))), "leaves out that kind and nothing else");
+}
+
 const LEAVE_OUT = ["cereal but no general mills", "shampoo no unilever", "candy but no mars wrigley", "no lysol spray, just the hand soap", "all cereals but trix", "cereals w/out trix", "skittles yes, starburst no", "starburst no, skittles yes", "remove axe from my order, keep dove", "we already have cheerios, need lucky charms", "no mint mentos, strawberry", "dove no bars", "gum no 5", "candy, no skittles", "mentos not mint", "no skittles, just trix", "soap except dove and lysol", "everything but candy", "tea without mint", "only dove shampoo", "plain cheerios only", "nutella jar only", "candy other than kinder", "no dove or lysol, axe instead", "lipton no 25 bags"];
 function politely() {
   part = "politely";
@@ -713,6 +732,7 @@ if (asked) {
   together();
   brackets();
   named();
+  courtesy();
   politely();
   sentences();
   long();
