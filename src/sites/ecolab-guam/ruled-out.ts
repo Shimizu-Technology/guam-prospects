@@ -229,6 +229,8 @@ const COUNTED = /\d\s*(?:cases?|cs|pails?|box(?:es)?|x)?\s*(?:of\s*)?$/i;
 const NONE_LEFT = /\bno (?:more )?((?:[\w&]+ ){1,4})left[\s,.;!]*(?:(?:so|and|we|i|please|pls|can|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:some |\d+ |a few |a lot )?(?:more|another|again)(?: (?:cases?|cs|pails?|box(?:es)?|packs?))?(?=\s*(?:$|[,.;!?\n]|(?:asap|please|pls|by|for|today|tomorrow|this|thanks|soon|now)\b))/gi;
 /** "Remove the following: hand soap." */
 const THE_FOLLOWING = /\b(?:remov|delet|cancel|omit|drop|skip|exclud|tak|leav)\w* (?:off |out )?(?:the )?following\b/i;
+/** "No hotel wants bleach." */
+const NOBODY = /\bno (?:hotel|resort|bar|kitchen|laundry|restaurant|one|body|cook|staff)s? (?:here )?(?:wants?|needs?|likes?|uses?)\b/i;
 /** "No more Ultra San. Please send Oasis 146." */
 const NO_MORE = new RegExp(String.raw`\bno more\s+(?:of\s+)?(?:the\s+|your\s+)?(${FEW})\s*[,;.!\n]\s*`, "gi");
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
@@ -456,7 +458,7 @@ function read(query: string, no: boolean): RuledOut {
   const said = plainly(query);
   const diet = dietRequest(said, { names: PRINTED });
   if (diet && diet.kind !== "contents") unread = true;
-  if (UNSAID.test(said) || NOT_THIS.test(said) || THE_FOLLOWING.test(said)) unread = true;
+  if (UNSAID.test(said) || NOT_THIS.test(said) || THE_FOLLOWING.test(said) || NOBODY.test(said)) unread = true;
   if (rest.replace(FINE[DROPPED]!, " ").split(/[,;?!\n]|\.(?!\d)/).some((said) => SOFT_NO.test(plain(corrected(said)).replace(ORDINARY, " ")))) unread = true;
   const left = [...FINE, BARS].reduce((t, fine) => t.replace(fine, " | "), rest);
   // "Maybe Oasis 146 next time" reads the same as "maybe bleach next time".
