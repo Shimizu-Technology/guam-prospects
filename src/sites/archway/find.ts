@@ -1410,8 +1410,7 @@ const shorter = (text: string) =>
     .replace(POWDER_OR, (all, of: string, one: string, other: string) => (isOurs(of) ? `${of} ${one}, ${of} ${other}` : all));
 const RAN_OUT = [
   /^(?:the |our |my )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:all |completely |totally |now )?(?:out(?: again)?|gone|finished)(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|want|send|get|order|restock|\d))/iu,
-  /^(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?) (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck|cooler|fridge|freezer|walk-?in|pantry)(?=\s*(?:$|[,.;!]| and | so ))/iu,
-  /^(?:(?:hi|hey|hello)[,!.]? )?(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?)(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|send|get|restock)(?: (?:me|us))?\s+(?:some|\d+)\b)/iu,
+  /^(?:(?:hi|hey|hello)[,!.]? )?(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ((?:(?! (?:on|in|at|to|for|from|with|of|please|pls)\b)[^,.;:!?\n]){3,40}?)(?: (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck|cooler|fridge|freezer|walk-?in|pantry))?(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|send|get|restock)(?: (?:me|us))?\s+(?:some|\d+)\b)/iu,
   /^(?:we|i) (?:do ?n['’]?t|do not) have (?:any |much )?(?:more )?([^,.;:!?\n]{3,40}?) left(?=\s*(?:$|[,.;!]| and | so ))/iu,
   /^(?:we|i) (?:usually|normally|always) (?:get|buy|order) (?:our |the )?([^,.;:!?\n]{3,40}?) (?:from|at) [^,.;:!?\n]{2,30}? but (?:they['’]?re|they are|it['’]?s|theyre) (?:all |sold )?out/iu,
   /^double (?:our|my|the) ([^,.;:!?\n]{3,40}?) order\b/iu,
