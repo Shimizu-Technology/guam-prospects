@@ -60,6 +60,7 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
   // "coke postmix", "2 cs X nlt Friday" (no later than).
+  /\b(?:load(?:ing)? (?:me|us) up (?:on|with)|(?:drop|dropping) off (?=(?:\S+ ){1,5}(?:at|by|to) (?:the|our|my) (?:dock|gate|door|back|kitchen|loading|side|store|shop|restaurant|office|warehouse|hotel|school|port|pier|house)\b)|(?:has|have|did|if) (?=.{2,40}\blanded\b)|(?<=\b(?:has|have|did|if) .{2,40})landed(?= ?(?:yet|already|today|this week|[?.!,]|$)))/g,
   /\b(?:post ?mix|nlt|n l t|f\.?o\.?b\.?(?= [a-z])|dt(?= [a-z]))\b/g,
   // "add X to the order I sent yesterday".
   /\b(?:order|list|email|text|message|po|request|quote)(?: that)? (?:i|we) (?:just |already )?(?:sent|emailed|texted|placed|made)(?: (?:in|over|you|guys|earlier|already|yesterday|today|this morning|last night))*/g,
@@ -295,7 +296,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     const start = end + 3;
     end = start + part.length;
     if (end <= over) return [];
-    return [start < over ? part.slice(over - start) : part];
+    // "Tyson? Pass." comes as one piece.
+    return (start < over ? part.slice(over - start) : part).split(/(?<=\?)\s+(?=\S)/);
   });
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
@@ -309,6 +311,9 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   if (turned >= 0 && /\b(?:minds?|thoughts?) (?:about|on)\b/i.test(parts[turned] ?? "")) return [];
   // "Tyson, no thanks. Hormel please": a bare refusal is about what came before it, and we can't tell how much of it.
   const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
+  // "Tyson? Pass. How about Hormel?": what follows the refusal in the same piece still counts.
+  const after = bare > 0 ? (parts[bare] ?? "").replace(BARE_NO, "").trim() : "";
+  if (after) return partsToShow([after, ...parts.slice(bare + 1)], matched, knows);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
   // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
