@@ -5,6 +5,8 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "burned through our budget on X", "blew our whole budget on X", "X in the trash",
+  "our manager nixed X", "X gave us trouble", "is the X back on the truck", "i was told not to order X", "want the X to go back", "we'll keep the X in our cooler and send back the rest",
   "no need for a quote on X, just milk", "no need to quote X", "no need to quote X wings", "no need to send a quote for X", "no quote needed on X", "no need to deliver X, just milk", "no need to ship the X", "dont send over X", "can you drop 2 cs X from my order", "can you drop X", "can you drop 2 cs X",
   "can the blueberry X order", "can the hot dog X order", "can the blueberry X ship", "can the big X purchase", "can the muffin X order", "can the bacon X order", "can the hot dog X ship friday", "can the hot dog X order for friday", "can the blueberry X order please",
   "nobody misses your X", "we used to love X but not anymore", "do we have to order X", "do we really have to order X early", "we won't miss your X", "do you still make X? we used to love those, not now",
@@ -27,6 +29,8 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "deliver X to Inalåhan", "X to Humåtak", "X for Assan-Maina", "X and 33 gal trash liners", "is X and trash bags available",
+  "sorry im late replying, yes to the 5 cases of X", "yo is the X back", "is the X back yet", "hello, I was told to ask here about the X for our bar", "we're a dive shop, want to keep X in our cooler for customers",
   "we ran out of X, can u drop 6 cs", "X, not too expensive", "X, not too fatty", "no smaller than 14 lb X", "sorry for the late notice, 2 cs X tomorrow", "looking to switch suppliers for X", "could you send over pricing for 2 cases of X", "send over 3 cs X", "X, no quote needed", "dont need a quote, 2 cs X", "no need to quote me, 2 cs X", "no need for a quote, just send X", "no need to deliver, X 2 cs we pick up", "no need to send an invoice for this, 2 cs X",
   "can the public order X", "can the general public purchase X",
   "what time does X come out", "when does the X sell out",
@@ -68,8 +72,10 @@ for (const [text, want] of Object.entries({
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
   "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
 })) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
-const start = Date.now();
+// Processor time, not the clock: a busy computer must not fail this.
+const before = process.cpuUsage().user;
 unsureWords("qzxwv ".repeat(400), () => false);
-if (Date.now() - start > 800) say(`slow on long text: ${Date.now() - start} ms`);
+const spent = Math.round((process.cpuUsage().user - before) / 1000);
+if (spent > 400) say(`slow on long text: ${spent} ms`);
 console.log(bad ? `${bad} problems` : `plain: ${(NOT_PLAIN.length + PLAIN.length) * listed.length} sentences read correctly`);
 process.exit(bad ? 1 : 0);
