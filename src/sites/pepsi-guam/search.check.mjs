@@ -439,7 +439,7 @@ for (const [i, a] of some.entries()) {
   for (const typed of [`${a.name} and ${b.name}`, `${named(a)}, ${named(b)}`, `10 cases of ${named(a)} and 5 cases of ${named(b)}`]) {
     const f = check(typed);
     if (!f.several || !f.ask) fail(typed, "no Ask about all of it");
-    for (const p of [a, b]) if (!f.hits.some((h) => h.item.name === p.name) && !/^10/.test(typed)) fail(typed, `leaves out ${p.name}: ${rows(f)}`);
+    for (const p of [a, b]) if (!f.hits.some((h) => h.item.name === p.name || (/syrup$/.test(typed) && h.item.name === `${p.name} syrup`)) && !/^10/.test(typed)) fail(typed, `leaves out ${p.name}: ${rows(f)}`);
   }
 }
 

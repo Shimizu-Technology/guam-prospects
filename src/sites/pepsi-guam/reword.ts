@@ -131,6 +131,7 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  [/\bdet (?=(?:pepsi|dr|dew|mtn|cola|sodas?)\b)/g, "diet "],
   [/\bno (?:subs|substitutes|substitutions?|swaps|replacements) (?:such as|like|including|with) ([^,;.!?\n]+)[,;.]? ?/g, "no $1; "],
   [/(^|[,;.!?\n] ?)(?:the )?([^,;.!?\n]{2,30}?) (?:is|are) out of the question\b/g, "$1no $2"],
   [/\bzilch (?:on |for )?(?=(?:the )?[a-z\d])/g, "no "],
