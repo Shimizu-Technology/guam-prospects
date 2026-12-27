@@ -1098,7 +1098,7 @@ const asked = (typed: string) =>
     .replace(/\bmom(?:ma)?(?:[’']?s)?[\s-]*(?:and|&|\+|[’']?n[’']?)[\s-]*pop(?:[’']?s)?\b(?:[- ]*(?:owned|run|style|type))?(?:[- ]+(?:shops?|stores?|marts?|places?|markets?|business(?:es)?|restaurants?|diners?|grocer(?:y|ies)(?: stores?)?))?/gi, "store")
     .replace(/\b(?:small|little|tiny|big|large|busy) (?=(?:(?:family|local|corner|neighborhood|village|beach|coffee|convenience|grocery|sari-sari) )*(?:stores?|shops?|restaurants?|caf[eé]s?|baker(?:y|ies)|business|markets?|schools?|church|diners?|offices?|hotels?|bars?|trucks?|kitchens?)\b)/gi, "")
     .replace(/\by[’']?all\b/gi, "you")
-    .replace(/\b(?:execpt|excpet|exept|expect|exempt|excep|ecxept|accept)(?= (?!it\b|that\b|orders?\b|cards?\b|checks?\b|credit\b|delivery\b|cash\b))/gi, (word, at: number, all: string) => (/^(?:exp|exem|acc)/i.test(word) && !/\b(?:any|anything|all|every|everything|each|both)\b/i.test(all.slice(0, at)) ? word : "except"))
+    .replace(/\b(?:execpt|excpet|exept|expect|exempt|excep|ecxept|accept|xe?cept|xept|xecpt|exc\.?)(?= (?!it\b|that\b|orders?\b|cards?\b|checks?\b|credit\b|delivery\b|cash\b))/gi, (word, at: number, all: string) => (/^(?:exp|exem|acc)/i.test(word) && !/\b(?:any|anything|all|every|everything|each|both)\b/i.test(all.slice(0, at)) ? word : "except"))
     .replace(/\b(you|u) (?:guys|folks|all)\b/gi, "$1")
     .replace(/\bbar(?:ks?|cs?|cks)(?= root ?beer\b)/gi, "barqs")
     .replace(/\brocky rode?s?\b/gi, "rocky road");
@@ -1323,7 +1323,7 @@ const askedPlainly = (text: string, plainly: (part: string) => boolean, ours: (p
   return parts.length > 1 && theirs.length > 0 && theirs.every(plainly) && theirs.some((part) => ASK.test(part)) && !parts.some((part) => !theirs.includes(part) && POINTS_BACK.test(part));
 };
 /** "No quote needed on Sprite" and "can the Sprite order" call something off. "Can the Sprite order come Friday?" doesn't. */
-const CALLED_OFF = /\bno (?:quotes?|pric(?:es?|ing)) (?:is |are )?(?:needed|necessary|required|wanted) (?:on|for) (?!(?:now|today|this|that|it|me|us|my|our|the (?:orders?|whole|same|usual|list))\b)|^(?:please |pls |just )?can the (?!.*\b(?:be|come|get|go|ship|arrive|include|have|wait)\b)(?:[\w’'%.-]+ ){1,6}orders?\b(?!.*\?)/i;
+const CALLED_OFF = /\bno (?:quotes?|pric(?:es?|ing)) (?:is |are )?(?:needed|necessary|required|wanted) (?:on|for) (?!(?:now|today|this|that|it|me|us|my|our|the (?:orders?|whole|same|usual|list))\b)|^(?:please |pls |just )?can the (?!.*\b(?:be|come|get|go|ship|arrive|include|have|wait)\b)(?:[\w’'%.-]+ ){1,6}orders?\b(?!.*\?)|\bno \d+(?: ?(?:to|thru|[-–/x×]) ?| )\d+\b(?! ?(?:cases?|cs|boxes|bottles|cans|am|pm)\b)|^(?:it|this|that|they)(?:[’']?s|[’']?re| is| are| was| were) (?:(?:so|really|just|too|pretty) )?(?:awful|garbage|terrible|gross|nasty|horrible|trash|disgusting|bad(?= with))\b(?=\s*(?:[,.!]|with\b|at\b|$))/i;
 /** The other way round from every "no" we know: a word that isn't about finding or ordering, beside something of ours, might mean anything. */
 function guarded(typed: string, f: Found): Found {
   // One word by itself is a search, however it's spelled.
