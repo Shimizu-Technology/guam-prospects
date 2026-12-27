@@ -476,6 +476,11 @@
   font-weight: 550;
   line-height: 1;
 }
+@media (min-width: 360px) and (max-width: 380px) {
+  .eg-word {
+    font-size: 15.5px;
+  }
+}
 
 .eg-lane {
   position: absolute;
@@ -666,8 +671,8 @@
     padding-top: 8px;
   }
   .eg-hero h1 {
-    font-size: 8.2vw;
-    white-space: nowrap;
+    font-size: 13.2vw;
+    line-height: 0.98;
   }
   .eg-what {
     margin-bottom: 5px;
@@ -688,7 +693,7 @@
 /* With its browser bars showing: tighter still. */
 @media (max-width: 599px) and (max-height: 740px) {
   .eg-hero h1 {
-    font-size: 8vw;
+    font-size: 12vw;
   }
   .eg-hint {
     margin-top: 5px;
@@ -1489,6 +1494,12 @@
   fill: none;
   stroke-width: 4;
 }
+.eg-sinks-wire {
+  fill: none;
+  stroke: #c3ced3;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
 .eg-sinks-tap {
   fill: none;
   stroke: #8698a1;
@@ -2000,7 +2011,7 @@
   text-underline-offset: 3px;
   white-space: nowrap;
 }
-/* A phone gets a short bar: the warning, who to call, and the steps a tap away. */
+/* A short bar: the warning, who to call, and the steps a tap away. */
 .eg-never-bar {
   display: flex;
   align-items: center;
@@ -2033,15 +2044,43 @@
   margin-top: 5px;
   transform: rotate(225deg);
 }
-@media (max-width: 859px) {
+.eg-never:not([data-hurt]) {
+  padding-block: 8px 0;
+}
+.eg-never[data-open] {
+  padding-bottom: 12px;
+}
+.eg-never:not([data-open]) .eg-never-steps {
+  display: none;
+}
+/* It may be an accident: the question that says so, before the steps. */
+.eg-could {
+  margin: 2px 0 8px;
+  font: 600 clamp(1.35rem, 2.4vw, 1.75rem) / 1.16 var(--d-font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.eg-who {
+  flex-basis: 100%;
+}
+.eg-aid-from {
+  font-weight: 700;
+}
+/* One line from a tablet up. */
+@media (min-width: 720px) {
   .eg-never:not([data-hurt]) {
-    padding-block: 8px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 40px;
+    padding-block: 2px;
   }
-  .eg-never[data-open] {
-    padding-bottom: 12px;
+  .eg-never:not([data-hurt]) .eg-never-bar {
+    gap: 32px;
   }
-  .eg-never:not([data-open]) .eg-never-steps {
-    display: none;
+  .eg-never .eg-never-steps {
+    grid-column: 1 / -1;
+    padding-block: 6px 16px;
   }
 }
 @media (max-width: 359px) {
@@ -2366,12 +2405,6 @@
   }
   .eg-heads-up {
     padding-block: 28px 30px;
-  }
-  .eg-never:not([data-hurt]) {
-    padding-block: 16px 18px;
-  }
-  .eg-never-bar {
-    display: none;
   }
   .eg-never .eg-first-aid {
     display: grid;

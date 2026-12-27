@@ -107,7 +107,7 @@ export const TESTS: Record<TestId, StripTest> = {
     readings: [
       { mark: "0", color: "#F3B63F", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
       { mark: "1", to: "149", color: "#D6B747", ink: "dark", verdict: "Stop.", act: REMAKE, why: `This is below the label’s range. Test the new sink. ${LOG_IT}`, out: true },
-      { mark: "150", to: "199", word: "too low", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below our 200\u00a0ppm target.", act: REMAKE, why: `${RANGE_USED} Test the new sink. ${LOG_IT}`, out: true },
+      { mark: "150", to: "199", word: "below our target", color: "#A9B25A", ink: "dark", verdict: "Stop.", beside: "Below our 200\u00a0ppm target.", act: REMAKE, why: `${RANGE_USED} Test the new sink. ${LOG_IT}`, out: true },
       { mark: "200", to: "399", word: "in range", color: "#7CA875", ink: "dark", verdict: "In range.", act: WET, why: `Drain thoroughly and air dry. No rinse. ${HARDNESS} ${FRESH} ${LOG_IT}` },
       { mark: "400", word: "highest", color: "#2B7063", ink: "light", verdict: "In range.", act: WET, why: `Drain thoroughly and air dry. No rinse. 400 is the highest the label allows, ${HARDNESS.replace("For", "for")} ${FRESH} ${LOG_IT}` },
       { mark: "400", past: "Over", color: "#14434C", ink: "light", verdict: "Stop.", act: REMAKE, why: `The label’s highest is 400. Test the new sink. ${LOG_IT}`, out: true },
@@ -122,8 +122,8 @@ export const COLORS_NOTE = "Colors are decoration only.";
 
 export const WHAT_WE_DO = "Commercial dish machines, sanitizers and laundry supplies."; // f8 f12
 export const WHO = "Ecolab’s Guam office, in Harmon."; // f2
-/** The same on a phone, where the header has no room for the number. */
-export const WHO_SHORT = "Guam office, Harmon:"; // f2 f3
+/** The same on a phone, beside the call button. */
+export const WHO_SHORT = "Guam office, Harmon"; // f2
 
 /** All three sanitizers' labels print this line for medical emergencies. */
 export const EMERGENCY = { line: "1-800-328-0026", href: "tel:+18003280026" } as const;
@@ -187,7 +187,7 @@ export interface Pad {
 }
 
 const PACKS = "Pack sizes and order codes";
-const HANDS = "Foam hand sanitizer, hand soap and touch-free dispensers. Ask Harmon which ones are on Guam."; // f6 f18
+const HANDS = "Hand soap, foam hand sanitizer and touch-free dispensers."; // f6 f18
 
 export const PADS: Pad[] = [
   {
@@ -195,7 +195,7 @@ export const PADS: Pad[] = [
     name: "Dish machine",
     inAsk: "dish machines",
     color: "#685990",
-    sentence: `Dish machines, and the detergents and sanitizers that go in them. ${AVAILABILITY} Ask about leasing and staff training too.`, // f8 f9
+    sentence: `Dish machines, and the detergents and sanitizers that go in them. Ask about leasing and staff training too.`, // f8 f9
     names: [
       ["Ultra San™", "ultra-san"],
       ["SMARTPOWER™", "smartpower"],
@@ -208,7 +208,7 @@ export const PADS: Pad[] = [
     name: "Sinks and surfaces",
     inAsk: "sinks and surfaces",
     color: "#7CA875",
-    sentence: `Sanitizer for the third sink, and cleaners for counters, grease, lime and stainless steel. ${AVAILABILITY}`, // f11 f14
+    sentence: `Sanitizer for the third sink, and cleaners for counters, grease, lime and stainless steel.`, // f11 f14
     names: [
       ["Oasis™ 146 Multi-Quat Sanitizer", "oasis-146"],
       ["Sink & Surface Cleaner Sanitizer", "sink-surface"],
@@ -222,7 +222,7 @@ export const PADS: Pad[] = [
     name: "Bar",
     inAsk: "the bar",
     color: "#E2A33B",
-    sentence: `Detergent for bar glasses, water filtration, and mats for behind the bar. ${AVAILABILITY}`, // f14
+    sentence: `Detergent for bar glasses, water filtration, and mats for behind the bar.`, // f14
     names: [
       ["Liquid Bar Glass Detergent", "bar-glass"],
       ["Interlocking Bar Mat and Strips", "bar-mat"],
@@ -234,7 +234,7 @@ export const PADS: Pad[] = [
     name: "Laundry",
     inAsk: "laundry",
     color: "#5C93B8",
-    sentence: `Detergents, stain removers and dispensing equipment for hotels that wash their own linens. ${AVAILABILITY}`, // f12
+    sentence: `Detergents, stain removers and dispensing equipment for hotels that wash their own linens.`, // f12
     names: [
       ["Aquanomic™ 2.0 Low-Temp Laundry", "aquanomic"],
       ["Aquanomic™ BioCare Solid Laundry", "biocare"],
@@ -406,7 +406,7 @@ export const PRODUCTS: Product[] = [
     pad: "sinks",
     name: "Floor care",
     inAsk: "floor care",
-    what: "Cleaners and tools for commercial floors. Ask Harmon which ones are on Guam.", // f8 f19
+    what: "Cleaners and tools for commercial floors.", // f8 f19
     program: "What do you have on Guam for floors?",
   },
   {
@@ -414,7 +414,7 @@ export const PRODUCTS: Product[] = [
     pad: "sinks",
     name: "Restrooms",
     inAsk: "restrooms",
-    what: "Cleaners and supplies for commercial restrooms. Ask Harmon which ones are on Guam.", // f8 f19
+    what: "Cleaners and supplies for commercial restrooms.", // f8 f19
     program: "What do you have on Guam for restrooms?",
   },
   {

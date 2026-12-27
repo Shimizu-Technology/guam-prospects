@@ -20,7 +20,7 @@ export const WORDS: Record<string, Words> = {
   },
   dishmachines: {
     is: [
-      "dish machine", "dishwashing machine", "machine", "high temp", "low temp", "high temp machine", "low temp machine", "single rack", "double rack", "conveyor", "undercounter", "glasswasher",
+      "dish machine", "dishwashing machine", "machine", "low temp dish machine", "high temp dish machine", "conveyor dish machine", "undercounter dish machine", "rack dish machine", "rack", "dish rack", "high temp", "low temp", "high temp machine", "low temp machine", "single rack", "double rack", "conveyor", "undercounter", "glasswasher",
       "tsc", "lease", "leasing", "rent", "rental", "training", "staff training", "train staff", "dishwashing training", "warewashing training",
     ],
     also: ["warewashing", "energy saving", "staff", "commercial"],
@@ -41,14 +41,14 @@ export const WORDS: Record<string, Words> = {
   "hand-dishwashing": {
     is: [
       "hand dishwashing", "dishwashing", "dish soap", "dish detergent", "dishwashing soap", "dishwashing liquid", "dishwashing detergent", "hand dish soap", "hand dish detergent", "manual dishwashing", "dish liquid", "pot", "pan", "pots and pans", "delimer", "descaler", "lime", "lime remover", "lime scale", "scale remover", "lime scale remover", "calcium", "calcium remover", "hard water", "hard water stain", "hard water scale", "crust",
-      "pantastic", "lime a way", "solid lime a way", "dip it", "dip it xp", "solid silver power", "silver power", "scout", "presoak", "dish",
+      "pantastic", "lime a way", "solid lime a way", "dip it", "dip it xp", "solid silver power", "silver power", "scout", "presoak", "dish", "sink soap", "sink detergent", "3 compartment sink soap", "3 compartment sink detergent",
       "dish machine scale", "dish machine lime", "dish machine delimer", "dish machine descaler", "dish machine buildup", "buildup",
     ],
-    also: ["detergent", "soap", "warewashing", "sink soap", "3 compartment sink", "manual"],
+    also: ["detergent", "soap", "warewashing", "3 compartment sink", "manual"],
   },
   "orange-force": {
     is: ["orange force", "orange force oasis 137", "oasis 137", "137", "degreaser", "grease", "grease remover", "grease cleaner", "multi surface", "multi surface cleaner", "multi purpose cleaner", "all purpose cleaner", "greasy soil", "orange cleaner", "grease buildup"],
-    also: ["cleaner", "oasis", "smoke", "surface"],
+    also: ["cleaner", "oasis", "smoke", "surface", "trash", "trash can", "trash can cleaner", "garbage can", "garbage can cleaner", "trash bin", "trash bin cleaner"],
   },
   stainless: {
     is: ["fingerprint", "stainless fridge", "stainless steel cleaner and polish", "stainless", "stainless steel", "stainless cleaner", "stainless polish", "polish", "steel polish", "steel cleaner", "metal polish", "metal cleaner"],
@@ -97,13 +97,13 @@ export const WORDS: Record<string, Words> = {
   "hand-care": {
     is: [
       "hand care", "hand", "hand soap", "bar soap", "hand wash", "hand washing", "hand hygiene", "hand sanitizer", "foam hand sanitizer", "foam hand soap", "foam soap", "restroom soap", "bathroom soap", "foam sanitizer", "hand gel", "antibacterial soap", "antibacterial hand soap", "antibacterial",
-      "dispenser", "soap dispenser", "hand soap dispenser", "sanitizer dispenser", "hand sanitizer dispenser", "touchfree", "touchfree dispenser", "touchfree soap dispenser", "touchfree sanitizer dispenser", "touchfree hand sanitizer dispenser", "automatic dispenser", "automatic soap dispenser",
+      "dispenser", "wall dispenser", "wall soap dispenser", "soap dispenser", "hand soap dispenser", "sanitizer dispenser", "hand sanitizer dispenser", "touchfree", "touchfree dispenser", "touchfree soap dispenser", "touchfree sanitizer dispenser", "touchfree hand sanitizer dispenser", "automatic dispenser", "automatic soap dispenser",
     ],
     also: ["soap", "sanitizer", "foam", "gel", "hygiene", "automatic"],
   },
   "pest-elimination": {
     is: [
-      "pest", "pest control", "pest elimination", "pest management", "pest program", "exterminator", "cockroach", "roach", "ipis", "daga", "langaw", "langgam", "anay", "surot", "rat", "mouse", "mice", "rodent", "fly", "fruit fly", "small fly", "large fly", "drainfly", "ant", "termite", "bed bug", "insect", "bug",
+      "pest", "pest control", "pest elimination", "pest management", "pest program", "exterminator", "cockroach", "roach", "ipis", "daga", "langaw", "langgam", "anay", "surot", "rat", "mouse", "mice", "rodent", "fly", "fruit fly", "small fly", "large fly", "drainfly", "ant", "termite", "bed bug", "insect", "bug", "kill roach", "kill cockroach", "kill ant", "kill fly", "kill rat", "kill bug",
       "foodprotect", "hotelprotect", "pest intelligence", "ecolab pest intelligence", "hotel", "hotel pest control",
     ],
     also: ["control", "problem", "infestation", "resort"],

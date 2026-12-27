@@ -3,7 +3,7 @@ import { Branch } from "../components/Branch";
 import { PadStrip } from "../components/PadStrip";
 import { StripChart, TestSwitch } from "../components/StripChart";
 import { Sinks, TapedSheet, TileWall } from "../components/WallSheet";
-import { BASE, BRANCH, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, WHO_SHORT, type TestId } from "../data";
+import { AVAILABILITY, BASE, COLORS_NOTE, OTHER_PRODUCT, TESTS, WHAT_WE_DO, WHO, type TestId } from "../data";
 
 export function HomePage() {
   const [params, setParams] = useSearchParams();
@@ -30,9 +30,6 @@ export function HomePage() {
             <>
               <p className="eg-what">
                 <b>{WHAT_WE_DO}</b> <span className="eg-wide">{WHO}</span>
-                <span className="eg-narrow">
-                  {WHO_SHORT} <a href={BRANCH.phoneHref}>{BRANCH.phone}</a>
-                </span>
               </p>
               <h1>What did your strip read?</h1>
               <p className="eg-hint">
@@ -59,6 +56,7 @@ export function HomePage() {
       <section className="eg-places">
         <div className="eg-places-head">
           <h2>What do you need help with?</h2>
+          <p>{AVAILABILITY}</p>
         </div>
         <PadStrip />
       </section>

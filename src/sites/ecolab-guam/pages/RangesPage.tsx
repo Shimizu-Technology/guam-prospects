@@ -124,8 +124,8 @@ export function RangesPage() {
                 <span className="eg-reg">200 ppm</span>.
               </li>
               <li>Test again. {LOG_IT}</li>
-              <li>Ask your manager or call before using those dishes.</li>
             </ol>
+            <p>Our advice, not the labels’: ask your manager or call before using those dishes.</p>
             <p>
               Need help? Call Ecolab Guam:{" "}
               <a href={BRANCH.phoneHref} className="eg-reg">

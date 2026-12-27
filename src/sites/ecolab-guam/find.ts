@@ -1,9 +1,10 @@
+import { sounds } from "./accident-words.ts";
 import { splitOrder } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
 import { aboutPaid, brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, needs, type Need } from "./needs.ts";
 import { FINE, ruledOut, tidy } from "./ruled-out.ts";
-import { danger, reading, type Route } from "./safety.ts";
+import { couldBe, danger, reading, type Route } from "./safety.ts";
 import { hasSize, sameSize, withoutSize } from "./sizes.ts";
 import { corrected, LONG_NAMES, plain, single, spell, tokens } from "./spelling.ts";
 import { STRIPS, WORDS } from "./words.ts";
@@ -23,7 +24,7 @@ const byId = (id: string) => PRODUCTS.find((p) => p.id === id)!;
 const AROUND = new Set(
   ("a about actually again ago all also always am an any anybody anyone anything are as ask available back bad badly be been before best better big both brand bring but buy by call came can cant case cheap cheaper check come coming commercial container cost could couple current currently customer daily day deal did different do does doesnt done dont drum each ecolab effective either else even ever every " +
     "few find first found full gal gallon get getting give go goes going good got great guam guy had happen harmon has have havent having heavy hello help here hey hi how id if ill im industrial instead into is isnt it its ive jug just keep kind know last left let lets like list little long look looking lot lots made make making many maybe me might month more morning most much must my " +
-    "need needed needs next night not now of off offer office often ok okay old one only onto open option order ordering other our out oz pack pail per piece place please pls possible price pricing product products professional put quick quote ran really recommend refill regular replace replacement restaurant right run running safe safely said same say see sell selling send set several shop should show size some somebody someone something soon " +
+    "need needed needs next night not now of off offer office often ok okay old one only onto open option order ordering other our out oz pack pail per piece place please pls possible price pricing product products professional put quick quote ran really recommend refill regular replace replacement restaurant right run running safe safely said same say see sell selling send set several shop should show size some somebody someone something smth sth buenas soon " +
     "sort start still stock stocked stop store stuff such supplies supply supplier sure take tell than thank thanks that thats the their them then there these they thing things think this those though through till today together tomorrow tonight too try trying two type until up urgent us use used using usually very via want wanted wants was way we week well went were weve what whats when where which while who why will within without wont work working works would x yes yesterday yet you your " +
     "asap bottle box carton carry dirty duty guest guests hafa adai kitchen kitchens staffs lb taste tasting smell smells smelly stink stinks white item items cloudy spotty streaky film residue ring mark haze hazy sticky slimy greasy new pit cartridge alcohol drinking lipstick spot washer table log appliance streak").split(" ").map(single),
 );
@@ -81,6 +82,14 @@ interface Span {
 
 /** With a machine's model, these are what goes in it: "ES-4000 detergent". */
 const GOES_IN = new Set(["detergent", "soap", "rinse", "additive", "delimer", "presoak"]);
+
+/** Nothing listed says it's for any of these, so nothing is suggested for them. */
+const USE = String.raw`(?:(?:drinking|well|tap|potable|rain|city) ?water|water (?:tanks?|coolers?|jugs?)|cisterns?|(?:swimming )?pools?(?! (?:towels?|side|bars?|decks?|chairs?|areas?|guy|tables?|linens?))|hot tubs?(?! decks?)|jacuzzis?|ice (?:machines?|makers?)|vegetables?|veggies|veggie|fruits?|produce|lettuce|salads?(?! bars?)|(?:raw )?(?:meats?|chicken|poultry|fish)|skin|wounds?|faces?|dogs?|cats?|pets?|pupp(?:y|ies)|kennels?|fish tanks?|aquariums?|livestock)\b(?! (?:boards?|prep|stations?|counters?|tables?|rooms?|slicers?|cases?|bars?|fat|grease|juice|blood|shields?|friendly|area|fryers?|cooler|market))`;
+const NOT_FOR = new RegExp(String.raw`\b(?:sanitizer|disinfect\w*|bleach|chlorine|clorox|quat|oasis(?: 146)?|ultrasan|sink (?:and )?surface|cleaner|clean(?:ing)?|wash|shampoo|soap)\b (?:(?!hand\b)\w+ ){0,3}?(?:for|in|on|to|into|of) (?:\w+ ){0,2}?${USE}|\b${USE} (?:water )?(?:sanitizer|disinfect\w*|cleaner|bleach|chlorine|wash|shampoo|soap)\b`);
+const notFor = (part: string) => {
+  const said = reading(part);
+  return NOT_FOR.test(said) && !/\bhand (?:soap|sanitizer|wash)|\bfilt|\bfoam\b/.test(said);
+};
 
 /** One part of a request, cut into the longest terms it has. */
 function cut(part: string): { spans: Span[]; strange: string[] } {
@@ -178,7 +187,7 @@ const COUNT =
 function readPart(part: string) {
   const code = findCodes(part);
   const words = cut(code.rest.replace(COUNT, " "));
-  return { part, code, words, groups: partRows(words) };
+  return { part, code, words, groups: notFor(part) ? [] : partRows(words), notFor: notFor(part) };
 }
 type Part = ReturnType<typeof readPart>;
 
@@ -190,6 +199,8 @@ function search(read: Part[], text: string): string[] {
   for (const r of read) {
     const said = reading(r.part);
     const named = r.words.spans.some((s) => (s.rows.get("ultra-san") ?? 0) >= 20);
+    // Their labels say nothing about laundry.
+    if (!named && /\b(?:laundry|linens?|bed ?sheets?|bath towels?)\b/.test(said)) if (r.groups.some((g) => [...g.keys()].some((id) => byId(id)?.pad === "laundry"))) for (const g of r.groups) for (const id of g.keys()) if (OFF_SKIN.has(id) || byId(id)?.pad === "dish-machine") g.delete(id);
     if (!named && (byHand(said) || highTemp(said) || /\bsilver(?! ?fish)/.test(said))) for (const g of r.groups) if (g.size > 1 || !/\b(?:bleach|chlorine|clorox)\b/.test(said)) for (const id of BY_HAND_OUT) g.delete(id);
   }
   // "Sanitizer, quat only": the one kind they want narrows the rest of the request, whatever the punctuation.
@@ -307,7 +318,15 @@ const AROUND_AN_ORDER = new Set(
   ("po ref account attn chef manager monday tuesday wednesday thursday friday saturday sunday mon tue wed thu fri sat sun weekend january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec am pm noon morning afternoon " +
     "tumon tamuning dededo yigo hagatna agana barrigada mangilao yona talofofo inarajan merizo umatac agat piti asan sinajana ordot chalan pago mongmong toto maite saipan tinian rota deliver delivery pickup ship drop leave back door gate loading dock call text email").split(" ").map(single),
 );
+/** "Maria at the Fern Cafe": who's asking. */
+const PLACE = String.raw`(?:cafe|café|restaurant|hotel|grill|bakery|diner|resort|deli|catering|bistro|pizzeria|lounge|pub|inn|school|church|salon|spa|clinic|hospital|market|store|shop|kitchen|bar)`;
+const NOBODY = String.raw`(?!(?:we|i|you|they|he|she|it|our|my|no|not|dont|the|a|an|for|to|in|on|and|or|with|without|need|needs|want|send)\b)`;
+const FROM_A_PLACE = new RegExp(String.raw`(^|[.,;!\n]\s*|\b(?:from|at|is|for)\s+)(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\b(?! (?:glass|mats?|towels?|soap|cleaner|supplies|sinks?))`, "giu");
+const WHO_ASKS = new RegExp(String.raw`^(?:(?:hi|hello|hey|this is|its|it's|im|i'm)\W+)*(?:${NOBODY}[\p{L}'’&-]+\s+){0,2}(?:from|at|with)\s+(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\W*(?:in \w+)?\W*$`, "iu");
+/** "Is there no bleach in Oasis 146?" */
+const WHATS_IN = /\b(?:is|are|isnt|arent) there (?:no |any |some )?(?:\w+ ){1,2}in (?:the |your )?(?:ultrasan|oasis|sink|orange|smartpower|solid|lime|hand)\b/;
 const nothingToFind = ({ part, code }: Part) =>
+  WHO_ASKS.test(part.trim()) || /^(?:(?:hot|warm|cold|tap) )?water\W*$/i.test(part.trim()) ||
   (code.rows.length === 0 && code.unknown.length > 0) || (!/[^\p{Script=Latin}\p{N}\p{P}\p{S}\s]/u.test(part) && tokens(code.rest.replace(COUNT, " ")).every((w) => AROUND.has(w) || FOR.has(w) || PLAIN.has(w) || AROUND_AN_ORDER.has(w) || /^\d+$/.test(w))) || needs(part).length > 0;
 /** The item as it was typed, without the amount. A long one is only the start of it: the whole of it is in the question. */
 const short = (part: string) => {
@@ -318,13 +337,13 @@ const short = (part: string) => {
 /** Only the goods: "Need eye-level wall chart" is a wall chart, and a day, a place or a thank you isn't anything to find. */
 const goods = (part: string) =>
   /^(?:not|no|without)\b/i.test(part) ? "" : itself(part
-    .replace(/^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|please|pls|also|and|i|we|you|u|need|want|get|some|a|an|the|order|send|looking|for|do|have|got|sell|carry|can|could|would|like|to|any|our|my|us|me|1|one)\b[\s,!.]*)+(?=\S)/i, "")
+    .replace(/^(?:(?:hi|hello|hey|hafa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|also|and|i|we|you|u|need|want|get|some|a|an|the|order|send|looking|for|do|have|got|sell|carry|can|could|would|like|to|any|our|my|us|me|1|one)\b[\s,!.]*)+(?=\S)/i, "")
     .replace(/\s+(?:for|to|by|on|in|at)\s+(?:(?:the|our|my)\s+)?(?:tumon|tamuning|dededo|yigo|hagatna|agana|barrigada|mangilao|yona|talofofo|inarajan|merizo|umatac|agat|piti|asan|sinajana|ordot|harmon|guam|saipan|tinian|rota|today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b.*$/i, "")
     .replace(/^(?:thanks?(?: you)?|thx|salamat|si yu'?us ma'?[aå]se)\b.*$/i, "")
     .replace(/^(?:something|anything|stuff) (?:for|to clean) (?:the |our |my )?/i, "")
     .trim());
 /** Something being said isn't something to buy: "we go through it fast", "storage is tight". */
-const SAYING = /\b(?:i|im|ive|we|were|you|he|she|they|it|its|is|are|was|be|do|does|did|can|will|if|that|this|what|whats|which|who|how|when|why|has|had|have|got|goes|go|went|runs?|ran|takes?|keeps?|leaves?|left|need|needs|want|wants|said|says|never|always|already|so|lol|haha|same|coming|mix|mixed|match|mad|moving|ate|wondering|hoping|thinking|hurry|asap|sure|sorry|ideas?|question|questions|combined|together|spill|spilled)\b/i;
+const SAYING = /\b(?:i|im|ive|we|were|you|he|she|they|it|its|is|are|was|be|do|does|did|can|will|if|that|this|what|whats|which|who|how|when|why|has|had|have|got|goes|go|went|runs?|ran|takes?|keeps?|leaves?|left|need|needs|want|wants|said|says|never|always|already|so|lol|haha|same|coming|mix|mixed|match|mad|moving|ate|opened|opening|wondering|hoping|thinking|hurry|asap|sure|sorry|ideas?|question|questions|combined|together|spill|spilled)\b/i;
 const itself = (said: string) => (SAYING.test(said.replace(/['’]/g, "")) || said.split(/\s+/).length > 6 || tokens(said).every((w) => AROUND.has(w) || FOR.has(w) || PLAIN.has(w) || /^\d+$/.test(w)) || /^(?:fresh|unopened|low suds|asap)$/i.test(said) ? "" : said);
 
 /** Parts of the request that found nothing, as typed. */
@@ -349,7 +368,7 @@ const OURS = new Set([
     .flatMap((says) => [...plain(says).split(" "), ...tokens(corrected(says))])
     .filter((w) => !COULD_TURN.has(w)),
   ...("something smart epa reg solution pit poison poisoning german cartridge silverware flatware bay comp compartment storeroom storage hood hoods vent vents exhaust oven stove fryer makeup lipstick blood rust berry berries tablecloth tablecloths uniform uniforms linen linens inspection dilute dilution ratio dose bait maker parts hose gasket log burnt soak soaking msds sds safety data daga wall mounted marble tile grout " +
-    "gm gn omg btw fyi lmk idk tho tbh ok k hmm um oh ah wow so chance chances luck candle candles loading private handle handles covers cover pantry dude bro sis bruh fam yall folks buddy friend friends uncle " +
+    "gm gn omg btw fyi lmk idk tho tbh ok k hmm um oh ah wow so chance chances luck candle candles loading private handle handles covers cover pantry dude bro sis bruh fam yall smth sth folks buddy friend friends uncle " +
     "wheres hows whos whens thats theres heres whats lets somehow kinda sorta gonna gotta wanna prolly maybe honestly basically literally seriously super pretty totally definitely especially mostly mainly almost nearly about roughly currently recently lately finally newly right now asap soonish later tonight weekdays weekday weeknight noon lunchtime " +
     "busy crowded messy stubborn tough heavy light heavyduty thick tiny huge giant bulk backup emergency urgent important necessary required require requires requirement requirements legal approved approval certified license licensed registered compliant code codes violation score grade grades passing visit " +
     "sauce spaghetti rice noodles seafood chicken beef pork fish kelaguen soot ash smoke smoky ice icecream espresso boba matcha smoothie juice bar wine beer lipstick crayon marker pen pencil glue tape sticker stickers residue wallpaper bandage " +
@@ -465,6 +484,7 @@ function doubts(asked: string, repair: boolean): string[] {
   // One combined order is still an order.
   // "This is Ana.", "attn Maria" and "S&W" are names, by how they're written.
   const unnamed = asked
+    .replace(FROM_A_PLACE, "$1")
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
     .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
   const wish = unnamed.replace(/\bstrictly\b/gi, "only").replace(/\b(?:combin(?:e|ing)|consolidat(?:e|ing)|bundl(?:e|ing))\b(?=.*\b(?:orders?|deliver(?:y|ies)|shipments?|invoices?)\b)/gi, " ");
@@ -519,15 +539,15 @@ export function find(query: string): Found | null {
 
   const need = needs(asked);
   if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
-  const { ids: refused, packs: without, only, unproven, rest: wish, unread: no } = ruledOut(asked);
-  // "Won't drain" is a fault, not a choice.
-  const unread = no && !need.includes("repair");
+  const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no } = ruledOut(asked);
   // "We use a Hobart, which rinse aid fits": the machine is where it goes.
   const items = parts(wish);
   const where = items.length > 1 ? items.filter((part) => /^(?:(?:hi|hello|so) )?(?:we|i)(?: have| use| got| run| own|ve got)(?: got)? (?:a|an|the|our|one)?\s*(?:\S+ )?dish machine$/.test(spell(corrected(part)))) : [];
   const read = (where.length > 0 && where.length < items.length ? items.filter((part) => !where.includes(part)).map((part) => `${part} for dish machine`) : items).map(readPart);
   const text = reading(asked);
-  const named = namedIn(wish).map(({ p }) => p);
+  // "Won't drain" is a fault, not a choice. What's in a product, and a use its label doesn't have, aren't ours to say.
+  const unread = (no && !need.includes("repair")) || (need.length === 0 && (WHATS_IN.test(text) || (read.some((r) => r.notFor) && read.every((r) => r.groups.length === 0))));
+  const named = (read.some((r) => r.notFor) ? read.filter((r) => !r.notFor).flatMap((r) => namedIn(r.part)) : namedIn(wish)).map(({ p }) => p);
   const low = (p: Product) => p.id === "ultra-san";
   let unknown = [...new Set(read.flatMap((r) => r.code.unknown))];
 
@@ -595,13 +615,23 @@ export function find(query: string): Found | null {
 
   const exact = rows.length > 0 && !strips && rows.every((p) => named.includes(p));
   const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === tidy(asked) && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
-  const unsure = (rows.length > 0 || strips) && !unread ? doubts(wish, need.includes("repair")) : [];
+  // "Does Ultra San give off fumes?" has the first aid open above it, and the row is what it's about.
+  const asks = couldBe(asked) && /^(?:does|do|is|are|can|will|how|what|whats)\b/.test(text);
+  const unsure = (rows.length > 0 || strips) && !unread ? doubts(asks ? wish.replace(/\bgiv(?:e|es|ing) off\b/gi, " ") : wish, need.includes("repair")).filter((w) => !asks || !sounds(plain(w))) : [];
   also = [...new Set([...also.map(goods), ...(unread ? [] : unproven)])].filter(Boolean);
   // The last look at everything, just before it's drawn: nothing they said no to is on a row, in a pack or beside one.
-  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => leftOf(p, refused, without, only));
+  const kept = (list: Product[]) => list.filter((p) => !refused.has(p.id)).map((p) => handsOnly(leftOf(p, refused, without, only), outs));
   rows = kept(rows);
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
   return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
+}
+
+/** "Hand soap, no sanitizer": the row has three things on it, and only says the ones they'd take. */
+function handsOnly(p: Product, outs: string[]): Product {
+  if (p.id !== "hand-care" || outs.length === 0) return p;
+  const left = [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\bsanitizer\b/], ["touch-free dispensers", /\bdispens/]].flatMap(([says, out]) => (outs.some((o) => (out as RegExp).test(o)) ? [] : [says as string]));
+  const what = left.join(" and ");
+  return left.length === 3 || left.length === 0 ? p : { ...p, what: `${what[0]!.toUpperCase()}${what.slice(1)}.` };
 }
 
 /** A row with only the packs they'd take, and what to say about them. A pack they said no to isn't named. */

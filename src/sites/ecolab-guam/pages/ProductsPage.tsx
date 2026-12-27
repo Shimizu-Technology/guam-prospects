@@ -7,7 +7,7 @@ import { AVAILABILITY, BASE, BRANCH, EMERGENCY, FIRST_AID, NO_SPILL_LINE, NO_SWA
 import type { Found } from "../find";
 import type { Need } from "../needs";
 import { askAboutProduct, askAboutStrips, askAnything } from "../questions";
-import { danger, reading, type Route } from "../safety";
+import { couldBe, couldBeAnything, danger, reading, type Route } from "../safety";
 
 const digits = (code: string) => code.replace(/\D/g, "");
 
@@ -85,9 +85,15 @@ const LABELS = (
   </>
 ); // f15 f16, and the label for 1677-260
 
+const LABELLED = new Set(["ultra-san", "oasis-146", "sink-surface"]);
 /** Which of the three sanitizers with a label here were named. */
 const labelled = (asked: string) =>
   ([["ultra-san", /\bultrasan\b|\b1677 52\b/], ["oasis-146", /\boasis 146\b|\boasis\b(?! ?137)|\b1677 198\b/], ["sink-surface", /\bsink (?:and )?surface\b|\b610204[678]\b|\b1677 260\b/]] as const).filter(([, name]) => name.test(reading(asked))).map(([id]) => id);
+
+/** Another product, by name or by what it is. */
+const ANOTHER = new RegExp(
+  `\\b(?:${[...PRODUCTS.filter((p) => !LABELLED.has(p.id)).flatMap((p) => [...(p.inAsk ? [] : [p.name.replace(/\(.*\)/, "")]), ...(p.names ?? [])]), "Oasis 137", "degreaser", "detergent", "soap", "delimer", "polish", "rinse aid", "presoak", "cleaner"].map(reading).join("|")})\\b`,
+);
 
 /** Said the same way beside every danger: the two numbers as buttons, then the office. */
 const CallForHelp = ({ first }: { first: "911" | "line" }) => {
@@ -109,20 +115,26 @@ const ThenHarmon = () => (
 
 const ALL_LABELS = "Ultra San™, Oasis™ 146 and Sink & Surface";
 
+/** Said above the steps when it may be an accident. */
+const COULD_BE = "Did someone swallow it, breathe it in or get it on them? Do this first.";
+const OTHER_LABELS = "These steps come from other Ecolab labels. Follow the label on your bottle.";
+
 /**
- * Above the results whatever is typed, because no search can spot every dangerous question. A phone has it
- * as a short bar, with the steps a tap away. When the search did spot one, it's the answer: the steps for
- * how it reached them, then who to call. Nothing is for sale, and a question can still be asked, in small
- * print under the calls.
+ * Above the results whatever is typed, because no search can spot every dangerous question: a short bar, with
+ * the steps a tap away. When it could be an accident, the steps are open and the results are under them. When
+ * somebody is hurt, it's the answer: the steps for how it reached them, then who to call. Nothing is for sale,
+ * and a question can still be asked, in small print under the calls.
  */
-function Never({ hurt, asked = "" }: { hurt?: Route[]; asked?: string }) {
+function Never({ hurt, could = false, asked = "" }: { hurt?: Route[]; could?: boolean; asked?: string }) {
   const ask = useAsk();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(could);
   // Only the labels that have steps for swallowing are quoted for it.
   const named = labelled(asked);
   const aid = (r: Route) => (r === "swallowed" && named.length === 1 && named[0] === "sink-surface" ? NO_SWALLOW_LINE : FIRST_AID[r]);
   if (hurt) {
     const all = hurt.length === 0;
+    // Something with a name of its own, and no first aid from its label here.
+    const other = named.length === 0 && ANOTHER.test(reading(asked));
     return (
       <section className="eg-never" data-hurt="" aria-label="First aid">
         <dl className="eg-aid" data-all={all ? "" : undefined}>
@@ -134,12 +146,15 @@ function Never({ hurt, asked = "" }: { hurt?: Route[]; asked?: string }) {
           ))}
         </dl>
         <CallForHelp first="911" />
+        {other && <p className="eg-aid-from">{OTHER_LABELS}</p>}
         {(all ? (["breathed"] as const) : hurt).map((r) => aid(r).then && <p key={r}>{aid(r).then}</p>)}
         <p>
           The labels say to call a poison control center or doctor for treatment advice. {EMERGENCY.line} is their emergency
           medical information line. Have the container or label with you.
         </p>
-        <p>The steps are from the {ALL_LABELS} labels. For another product, follow its own label.</p>
+        <p>
+          The steps are from the {ALL_LABELS} labels.{!other && " For another product, follow its own label."}
+        </p>
         <ThenHarmon />
         <button type="button" className="eg-link" onClick={() => ask(askAnything(asked, false))}>
           Ask Harmon a question
@@ -160,6 +175,7 @@ function Never({ hurt, asked = "" }: { hurt?: Route[]; asked?: string }) {
         </button>
       </div>
       <div id="eg-steps" className="eg-never-steps">
+        {could && <p className="eg-could">{COULD_BE}</p>}
         <FirstAid from={ALL_LABELS} all />
       </div>
     </section>
@@ -305,6 +321,7 @@ export function ProductsPage() {
   const urgent = first && !found ? { needs: [first.need], asked: typed } : found;
   const waiting = !!typed && !search;
   const hurt = first?.need === "hurt";
+  const sounds = useMemo(() => !!typed && couldBe(query.trim().replace(/[^\S\n]+/g, " ")), [query, typed]);
   const steps = first?.routes.length ? first.routes : ROUTES;
   /** They asked to see what an unsure search matched. The next search closes it. */
   const [shown, setShown] = useState(false);
@@ -315,6 +332,9 @@ export function ProductsPage() {
   const held = unsure && !shown;
   const rows = shown ? (found?.maybe ?? []) : held ? [] : (found?.rows ?? []);
   const strips = shown ? !!found?.maybeStrips : !held && !!found?.strips;
+  // Something happened, and there's nothing here to show for it. Asked once they've stopped typing.
+  const lost = !!found && !found.all && !maybe && !found.strips && found.rows.length === 0 && found.needs.length === 0;
+  const could = sounds || (lost && (params.get("q") ?? "") === typed && couldBeAnything(query));
   const heard = useRef<HTMLHeadingElement>(null);
   // The button they tapped is gone, so a keyboard or a screen reader goes on from the heading.
   useEffect(() => {
@@ -425,13 +445,14 @@ export function ProductsPage() {
       </div>
       <p className="eg-sr" role="status">
         {hurt && `${steps.map((r) => `${FIRST_AID[r].from}: ${FIRST_AID[r].short}`).join(" ")} Call 911 or ${EMERGENCY.line}.`}
+        {could && !hurt && `${COULD_BE} ${ROUTES.map((r) => `${FIRST_AID[r].from}: ${FIRST_AID[r].short}`).join(" ")} `}
         {waiting && !hurt && [first && first.need !== "hurt" && SAYS[first.need].title, failed && "The search didn’t load. You can still ask."].filter(Boolean).join(" ")}
         {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), held ? UNSURE : shown ? CLOSEST : heading(found)].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
         {urgent && BEFORE.has(urgent.needs[0]) && <HeadsUp found={urgent} />}
-        <Never hurt={hurt ? first!.routes : undefined} asked={typed} />
+        <Never key={could ? "open" : "bar"} hurt={hurt ? first!.routes : undefined} could={could} asked={typed} />
         {found && !BEFORE.has(found.needs[0]) && <HeadsUp found={found} unsure={unsure} />}
         {hurt && (
           <div className="eg-results-head">

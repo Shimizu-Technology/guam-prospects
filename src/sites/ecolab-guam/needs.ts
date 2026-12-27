@@ -71,7 +71,8 @@ const VISIT =
 const OTHER_SERVICE = /\b(?:food|bar|customer|room|table|self|lunch|dinner|catering|cleaning|pest|laundry|in) services?\b/g;
 
 function broken(text: string) {
-  const said = text.replace(OTHER_SERVICE, " ");
+  // "Hand soap that won't dry skin."
+  const said = text.replace(OTHER_SERVICE, " ").replace(/\b(?:wont|doesnt|dont|not|isnt) dry(?:s|ing)? (?:out )?(?:\w+ ){0,2}?(?:skin|hands?)\b/g, " ");
   return VISIT.test(said) || ((DISH_MACHINE.test(said) || EQUIPMENT.test(said)) && FAULT.test(said));
 }
 /** The row that has the thing that broke, when there is one. */

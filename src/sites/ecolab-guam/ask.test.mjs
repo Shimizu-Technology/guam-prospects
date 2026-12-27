@@ -50,12 +50,12 @@ async function close(page) {
   await page.keyboard.press("Escape");
   await page.locator(".kit-panel").waitFor({ state: "detached" });
 }
-/** The whole box, in the labels' own terms, with the CDC's line apart. A phone shows the bar and has the rest a tap away. */
+/** The whole box, in the labels' own terms, with the CDC's line apart. The bar shows, and the rest is a tap away. */
 const BAR = "Never mix chemicals. Use water only.";
-const PHONE_BAR = `${BAR} Call 911 1-800-328-0026 First aid steps`;
+const SHORT_BAR = `${BAR} Call 911 1-800-328-0026 First aid steps`;
 const STEPS =
   "From the Ultra San™, Oasis™ 146 and Sink & Surface labels: Eyes Hold the eye open. Rinse slowly and gently with water for 15 to 20 minutes. Take out contact lenses after the first 5, then keep rinsing. Skin or clothes Take off contaminated clothing. Rinse skin right away with plenty of water for 15 to 20 minutes. Swallowed (Ultra San™, Oasis™ 146) Don’t induce vomiting unless a poison control center or doctor tells you to. Then call a poison control center or doctor for treatment advice. 1-800-328-0026 is the labels’ emergency medical information line. In an emergency, call 911. Breathed in Get to fresh air. That’s the CDC’s advice for chlorine gas, not from these labels.";
-const SAFETY = `${BAR} ${STEPS}`;
+const COULD_BE = "Did someone swallow it, breathe it in or get it on them? Do this first.";
 const PRODUCT_WORDS = /orange force|ultra san|oasis|sanitizer|\b\d+ items?\b|closest/i;
 const UNSURE = "We may have read that wrong, so we haven’t guessed.";
 const squash = (text) => text.replace(/\s+/g, " ");
@@ -119,7 +119,7 @@ for (const engine of ["chromium", "webkit"]) {
           assert.equal(await page.locator(".eg-results-head h2").innerText(), UNSURE);
           assert.equal(await page.locator(".eg-never").count(), 1, "the safety block stays");
           assert.equal(await page.locator(".eg-row, .eg-strips, .eg-found, .eg-heads-up").count(), 0);
-          const said = `${await page.locator(".eg-results").innerText()} ${await page.locator("[role=status]").innerText()}`.replaceAll("\n", " ").replace(/\s+/g, " ").replace(SAFETY, "");
+          const said = `${await page.locator(".eg-results").innerText()} ${await page.locator("[role=status]").innerText()}`.replaceAll("\n", " ").replace(/\s+/g, " ");
           assert.doesNotMatch(said, PRODUCT_WORDS, "no product, category or count");
           assert.ok((await page.locator("[role=status]").innerText()).includes(UNSURE));
 
@@ -597,23 +597,23 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
-    test("the safety lines are above the results, whatever is typed: a short bar on a phone, all of it on a desktop", async () => {
-      for (const width of [320, 360, 390, 1280]) {
+    test("the safety lines are above the results, whatever is typed, as one short bar", async () => {
+      for (const width of [320, 360, 390, 768, 1280]) {
         const page = await open(engine, products(), width);
         const block = page.locator(".eg-never");
         const says = async () => squash(await block.innerText()).trim();
         for (const typed of ["", "bleach", "hello", "4 cases of oasis 146 and 2 pails ultra san", "🍜", "bleach and ammonia"]) {
           await search(page, typed);
           await page.waitForTimeout(80);
-          assert.equal(await says(), width > 860 ? SAFETY : PHONE_BAR.slice(0, width < 360 ? -6 : undefined), `${width}: ${typed}`);
+          assert.equal(await says(), SHORT_BAR.slice(0, width < 360 ? -6 : undefined), `${width}: ${typed}`);
           const { top, bottom, row, asks } = await page.evaluate(() => {
             const at = (s) => document.querySelector(s)?.getBoundingClientRect();
             return { top: at(".eg-never").top, bottom: at(".eg-never").bottom, row: at(".eg-row")?.top ?? Infinity, asks: at(".eg-results-head .eg-actions")?.top ?? Infinity };
           });
           assert.ok(bottom <= row && bottom <= asks, "above the rows");
-          if (width < 860) assert.ok(bottom - top <= 100, `${width}: ${bottom - top}px tall`);
+          assert.ok(bottom - top <= (width < 720 ? 100 : 64), `${width}: ${bottom - top}px tall`);
         }
-        if (width < 860) {
+        {
           await search(page, "bleach");
           await page.locator("#ultra-san").waitFor();
           if (width >= 360) assert.ok((await page.locator("#ultra-san h3").boundingBox()).y < 640, "the first result is on the first screen");
@@ -628,6 +628,60 @@ for (const engine of ["chromium", "webkit"]) {
           assert.ok((await says()).endsWith(STEPS), "it stays open while they type");
           await steps.click();
           assert.ok(!(await says()).includes("Eyes"));
+        }
+        await page.close();
+      }
+    });
+
+    test("when it could be an accident, the steps are open above the search, and nothing is held back", async () => {
+      for (const width of [390, 1280]) {
+        const page = await open(engine, products(), width);
+        const block = page.locator(".eg-never");
+        for (const [typed, row] of [["Does Ultra San give off fumes?", "ultra-san"], ["does the hand soap smell strong", "hand-care"], ["do i mix oasis 146 with cold or warm water", "oasis-146"]]) {
+          await search(page, typed);
+          await page.locator(`#${row}`).waitFor();
+          const says = squash(await block.innerText()).trim();
+          assert.ok(says.startsWith(SHORT_BAR) && says.includes(COULD_BE) && says.endsWith(STEPS), says);
+          assert.ok((await page.locator("[role=status]").innerText()).startsWith(COULD_BE));
+          assert.equal(await page.locator(".eg-never[data-hurt]").count(), 0);
+          assert.ok((await block.boundingBox()).y < (await page.locator(`#${row}`).boundingBox()).y);
+          await page.locator(`#${row} .eg-ask`).click();
+          assert.equal(await question(page).inputValue(), typed);
+          await close(page);
+        }
+        for (const typed of ["bleach en los ojos", "we mixed these and now there's a strong smell", "i drank from the wrong bottle", "do you sell masks for fumes?", "is this cleaner safe to breathe?"]) {
+          await search(page, typed);
+          await page.locator(".eg-never[data-open], .eg-never[data-hurt]").waitFor();
+          for (const call of ["tel:911", "tel:+18003280026"]) assert.ok(await block.locator(`a[href="${call}"]`).first().isVisible(), typed);
+        }
+        // The next search is an ordinary one.
+        await search(page, "sanitizer for the urgent care clinic");
+        await page.locator(".eg-row").first().waitFor();
+        assert.equal(await page.locator(".eg-never[data-open]").count(), 0);
+        await page.close();
+      }
+    });
+
+    test("steps from another label say so before anything else about them", async () => {
+      const page = await open(engine, products("I got Orange Force in my eye"));
+      const said = squash(await page.locator(".eg-never[data-hurt]").innerText());
+      const order = ["Hold the eye open.", "Call 911", "Call 1-800-328-0026", "These steps come from other Ecolab labels. Follow the label on your bottle.", "Take out contact lenses"].map((s) => said.indexOf(s));
+      assert.deepEqual([...order].sort((a, b) => a - b), order, said);
+      assert.ok(!order.includes(-1), said);
+      await search(page, "Got ultra san in my eye");
+      await page.getByText("These steps come from other Ecolab labels.").waitFor({ state: "detached" });
+      await page.close();
+    });
+
+    test("what's on Guam is asked once on a page, and the number to log only after a reading", async () => {
+      for (const path of ["", "products"]) {
+        const page = await open(engine, `${base}/ecolab-guam/${path}`);
+        await page.locator(".eg-row, .eg-band").first().waitFor();
+        assert.equal((await page.locator("main").innerText()).split("Ask Harmon which ones are on Guam").length - 1, 1, path);
+        if (!path) {
+          assert.doesNotMatch(await page.locator("main").innerText(), /Log the number/);
+          await page.locator(".eg-band").nth(3).click();
+          await page.locator(".eg-below").getByText(/Log the number/).first().waitFor();
         }
         await page.close();
       }

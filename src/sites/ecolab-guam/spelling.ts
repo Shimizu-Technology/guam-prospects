@@ -35,6 +35,7 @@ const SPELLINGS: [RegExp, string][] = [
   [/\b3 compartment (?:sink )?sanitizer sink\b/g, "3 compartment sink"],
   [/\b(?:dirty|used|wash(?:ing)?|clean(?:ing)?) dishes\b/g, "dishwashing"],
   [/\bdish ?wash(?:er|ers|ing machines?)\b|\bdish ?machines?\b|\bware ?wash(?:er|ers|ing machines?)\b/g, "dish machine"],
+  [/\b(?:dish(?:es)?|pots?|pans?|plates?|glasses) by hand\b/g, "3 compartment sink"],
   [/\bdish ?wash(?:ing)?\b|\bdish ?washing\b|\bwash(?:ing)? (?:the )?dishes\b/g, "dishwashing"],
   [/\bware ?washing\b/g, "warewashing"],
   [/\bglass ?wash(?:er|ers|ing machines?)\b/g, "glasswasher"],
@@ -71,7 +72,7 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bsilver ?plate[ds]?\b/g, "silver plate"],
   [/\b(low|high|hi)(?: ?temp(?:erature)?)\b/g, "$1 temp"],
   [/\bhi temp\b/g, "high temp"],
-  [/\bmulti ?(surface|purpose|quat)\b/g, "multi $1"],
+  [/\bmult(?:i|y)? ?(surface|purpose|quat)\b/g, "multi $1"],
   [/\blangaws?\b/g, "langaw"],
 ];
 
@@ -111,10 +112,10 @@ const WRITTEN = new Set(
 /** Names in two words that get typed as one, or slipped on in the shorter half. */
 const PAIRS = new Map([["ultrasan", "ultra san"], ["smartpower", "smartpower"], ["solidpower", "solid power"], ["stainblaster", "stainblaster"], ["limeaway", "lime a way"], ["orangeforce", "orange force"], ["biocare", "biocare"]]);
 /** A real word that is nearly always a slip here. */
-const SLIPS = new Map([["sliver", "silver"], ["sliverware", "silverware"]]);
+const SLIPS = new Map([["sliver", "silver"], ["sliverware", "silverware"], ["blu", "blue"], ["oases", "oasis"]]);
 
 /** Letters added, dropped, changed or swapped to turn one word into the other. */
-function slips(a: string, b: string): number {
+export function slips(a: string, b: string): number {
   const rows = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j += 1) rows[0]![j] = j;
   for (let i = 1; i <= a.length; i += 1) {

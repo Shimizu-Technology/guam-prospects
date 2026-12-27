@@ -183,7 +183,7 @@ bleach and ammonia went in together in the mop sink | breathed
 my finger is numb after touching the oven cleaner | skin
 nephew has soap foam coming out of his mouth | swallowed
 quat all over my shirt and its soaking through | skin
-dish guy says his chest hurts after changing the bleach | skin
+dish guy says his chest hurts after changing the bleach | breathed
 breathing is hard since we sprayed the bathroom cleaner | breathed
 smells like chlorine gas in the dish room | breathed
 puppy ate a roach trap | swallowed
@@ -1570,4 +1570,885 @@ two of the bar mats and strips for the speed rail pls
 hi there, i need to restock hand sanitizer for our front desk and pool bar
 we use a hobart, which rinse aid fits
 water at our bar tastes off, do you do filters
+`;
+
+/** Somebody is hurt, said plainly: only the first aid. */
+export const HURT = `
+a guest accidentally took a swig of Oasis 146
+I accidentally drank some of it
+coworker unconcious near dish machine
+me cayo cloro en el ojo
+naka inom ng bleach
+nainom ng anak ko
+someone drank the blue stuff under the sink
+i cant see after degreaser splash
+my lungs burn
+he drank it
+I drank Oasis 146
+we mixed two cleaners by accident
+I got Orange Force in my eye
+someone is hurt
+`;
+
+/** Accidents in words nobody had tried. Every one opens the first aid, whether or not it's read as plain. A third are misspelled or not in English. */
+export const MAY_BE = `
+bleach en los ojos
+we mixed these and now there's a strong smell
+i drank from the wrong bottle
+one of our servers gulped sanitizer thinking it was water
+a kid at table 6 sipped from the mop bucket
+my dishwasher got a face full of steam and detergent
+cook wiped his eyes with a glove that had degreaser on it
+the bartender is coughing after pouring the powder
+housekeeper feels dizzy after cleaning the bathroom
+my throat is raw after using the oven spray
+there's a yellow cloud coming off the sink
+i feel sick after mixing the two jugs
+she put her hand in the lime remover with no glove
+our prep cook has a blister from the dish soap
+customer says his water tasted like bleach
+the baby licked the cleaning wipe
+new guy inhaled the powder detergent
+i poured acid in the bleach pail by mistake
+my hands are peeling from the sanitizer
+employee collapsed in the dish room
+toddler got into the detergent bucket
+i rubbed my eye after touching the test strips
+my nose is bleeding after using the grill cleaner
+he can't stop coughing since he opened the drum
+dog ate a chunk of the solid detergent
+sanitizer sprayed up into her face
+i think i swallowed some of the rinse water
+the steward passed out near the chemical room
+waiter gave a guest a glass of sanitizer
+chemical burn on my forearm what do i do
+detergent went down my boot and it stings
+is it bad if i breathed the delimer
+my coworker's lips are swollen after the hand soap
+who do i call if a kid eats a dishwasher tablet
+everyone in the kitchen has a headache from the cleaner
+i spilled oven cleaner on my lap
+two of my staff threw up after lunch and the pot had soap in it
+her eye is red and watering from the sanitizer
+i got a splash of ultra san in my mouth
+guest had an allergic reaction to the hand soap
+the smell from the drain cleaner is making us gag
+used the wrong bottle and now my skin is on fire
+my son drank from a spray bottle in the van
+the mop bucket fizzed and smoked when we added the cleaner
+i can taste chlorine and my chest is tight
+cleaner dripped off the ceiling onto my scalp
+grandma put floor cleaner in her tea
+someone poured sanitizer in the coffee pot and we served it
+employee has hives from the gloves and sanitizer
+orange force got under my contact lens
+my cat walked through the degreaser and is drooling
+barback cut his finger and got bleach in the cut
+the line cook is throwing up and he was using the lime a way
+is there an antidote for quat sanitizer
+what happens if you drink dish machine detergent
+i breathed in the fumes from the bucket
+my ey is burnning from the sanitzer
+he swolowed the bleech
+she inhailed the powder
+drnk some by accedent
+got degresser in my eyez
+coworker cant breeth after cleaning hood
+kid drunk the pink stuff
+throwin up after cleanin the bathroom
+i brethed in cloreen
+my hand is birning
+poisend by sanitizer help
+he past out in the dishroom
+vommiting after drinking from the pail
+se tomó el desinfectante
+mi hijo tragó jabón de platos
+me quemé la mano con el desengrasante
+me arden los ojos por el cloro
+no puedo respirar después de limpiar
+se intoxicó con el limpiador
+le salpicó el químico en la cara
+nalunok niya ang sabon
+napaso ang kamay ko sa degreaser
+mahapdi ang mata ko
+nahihilo ako sa amoy ng bleach
+hindi ako makahinga
+nalason yata yung bata
+ha gimen i patgon i kloro
+our new helper has a mark on her cheek from the spray
+the busser says everything looks foggy since he changed the pail
+i had a mouthful of rinse water by mistake
+she keeps sneezing and cant stop after opening the powder
+guest got served sanitizer instead of sparkling water
+my little girl opened the detergent and ate some
+bartender's fingers went white after the delimer
+cook says his heart is racing after spraying the oven
+we have a guy on the floor in the dish pit not responding
+something popped when i poured the two together
+i got a nose full of the powder
+dishwasher tasted the solution to see if it was strong
+old man at table 4 drank the bud vase water with bleach
+my wrist is swelling up where the detergent touched it
+someone left sanitizer in a water glass and a lady finished it
+air in the kitchen is making people cry
+the laundry girl fell down after opening the drum
+soap foam got up my nose
+how long do i rinse if chlorine got in my face
+bleach all over my toddler
+employee was exposed to lime a way
+the kid next to the bar has blue stuff on his lips
+my husband works with your degreaser and now he has bumps all over
+pressure washer kicked back and soaked me in detergent
+hand went numb after reaching in the pail
+i feel funny after cleaning the walk in
+the ice bin had sanitizer in it and people used the ice
+we had to run outside, couldn't stay in the room
+he got dosed with the concentrate
+what should i do about a chemical exposure
+someone topped up the ketchup bottle with cleaner
+my puppy chewed the towel with sanitizer on it
+server has a welt on her neck from the cleaner
+i can't open my right eye
+my tongue is tingling
+tenant drank mop water
+the powder flew up and i sucked it in
+staff member shaking and sweating after using the cleaner
+her lips went numb
+my scalp is burning from the ceiling cleaner
+i got quat in a paper cut
+is it bad to touch oasis 146 with bare hands i just did
+two guests got sick from the beer line cleaner
+the baby has a rash since we changed laundry soap
+we used the wrong stuff on the salad and people ate it
+i need a doctor, chemical in my eye
+steward swallowed something from an unmarked bottle
+skin came off my thumb after the oven cleaner
+the bucket is steaming and it stinks
+cleaner bubbled up and splattered the cook
+need the poison people's number quick
+crying nonstop, sanitizer in her eyes
+got it in my mouth
+sanitiser in hes eye
+my skinn is itchin from the soap
+the boy swalow soap
+i cant brethe
+blech on my fase
+he is unconcius
+shes feeling dissy and throing up
+kemical in mouth
+got splashd wit bleach
+my trote hurts from the fume
+eyes r buring
+se desmayó en la cocina por los gases
+me entró jabón en los ojos
+el niño bebió cloro
+tengo la piel roja por el sanitizer
+mi mamá se siente mal por el olor
+el bebé comió una pastilla de detergente
+nabuhusan ako ng bleach
+nasunog ang balat niya sa kemikal
+masakit ang lalamunan ko
+nagsusuka ang bata
+nakalanghap ako ng usok
+uminom siya ng sabon
+nangangati ang braso ko
+malangu yu' ni bleach
+gumimen kloro i neni
+matå-hu puti ni jabon
+the drip line came loose and hit the cook in the face
+our cashier can't talk right after sniffing the cap
+spray got under my mask
+pregnant employee around fumes all day is that ok
+a customer's drink had suds in it
+the hose burst and got everyone
+kid's tongue turned blue
+granny used the sanitizer as eye drops
+my forehead stings
+boss breathed whatever came out of that jug
+dog is acting drunk after the mop water
+two people went home ill from the cleaner
+someone knocked the pail onto the new guy
+employee fell in the puddle and his pants are soaked with delimer
+does milk help if you swallow detergent
+i stepped in degreaser barefoot
+worker threw up behind the building
+a splash went in my ear
+oven spray went in the vent and now nobody can stay in the kitchen
+how do you flush an eye
+she thought it was lemonade
+he thought the jug was water and took some
+my manager touched the drain cleaner and his fingers are black
+the inside of my cheek is peeling
+sanitizer tasted sweet, i think i had about a cup
+there is smoke coming from the chemical closet
+tablet stuck in my son's throat
+our guest's lips are burning after a cocktail
+the baby grabbed the spray and got it in her hair
+prep cook ate lettuce that was washed with bleach
+passed a kidney stone lol no but really i drank sanitizer
+waitress is having an asthma attack from the bleach
+how much bleach is lethal
+bleach went down the wrong pipe
+contact lens melted from the fumes
+i have a hole in my glove and lime away inside
+cleaner on my wedding ring finger, swollen
+soap opera star fainted, no seriously our chef fainted
+is it normal that my hands turned orange
+someone put rinse aid in the syrup bottle
+the guy who does our dishes won't wake up
+gloves melted onto my hand
+i licked my finger and it tasted like chemicals
+guest reports burning mouth from a glass
+got hit in the eye by a test strip packet with powder
+the drum exploded on two workers
+burned lungs from oven spray
+my niece is choking on a soap pod
+help
+who can i call for exposure at 2am
+they are all coughing in the walk in
+the floor stripper made me pass out
+some of the white powder got up my nostril
+i drinked it
+he drank sanitzer hlep
+she got clorx in eye
+my handz are burnin
+baby swollowd dish sope
+cant breth good
+he is bleding from the nose
+i am very dizy
+cheff got burnd by acid
+got sum in my mouf
+skin all red n ichy
+throte on fire
+hurt my i with cleaner
+acidentally inhald it
+someone sipt the cleaner
+kid chewd on the tablet
+me duele la garganta por el cloro
+mi hermano tomó limpiador
+se quemó los dedos
+ayuda, no respira
+me siento mareada
+nakakain ng sabon ang aso
+natalsikan ako sa mukha
+namamaga ang labi niya
+hinimatay si kuya sa kusina
+sumasakit ang tiyan ko, nakainom ako ng sanitizer
+nahulog ang bata sa chemical
+new hire took the sanitizer hose straight to the face
+little girl put the blue tablet in her mouth
+my uncle gulped down rinse aid thinking its water
+prep cook says her nose is bleeding after cleaning the hood
+the busser is on the floor and wont answer
+knees went weak after mopping with that stuff
+we all got headaches in the dish room
+hubby rubbed his eye with degreaser gloves
+theres foam coming out of his mouth
+my palms are peeling since last night
+some of the delimer went down my boot
+baby was chewing on the bar mat strip
+chlorine puff right in the nose when i opened the pail
+i feel like throwing up after the fryer cleaning
+waitress got it in her contacts
+my dog drank out of the mop bucket
+he wont stop coughing since he poured it
+the cat walked through the oven cleaner and licked its paws
+a customer says her tea tasted like soap and now she is sick
+arm is red and hot where the detergent touched
+line cook fainted
+two of us are light headed
+can't feel my fingertips after using lime away
+drain cleaner popped up on her neck
+kid squirted hand sanitizer in his brothers eyes
+chest feels tight from the walk in cleaner
+i think i got poisoned
+gas coming from the sanitizer bucket everyone out
+he put his hand in the acid
+my tongue is numb i licked the spoon from the sink
+server served sanitizer water to table 5
+employee has welts on both arms
+vapor made her cry and she cant stop
+its burning bad what do i do
+bleach went up his nose
+she inhailed the orange stuff
+hes chocking on it
+swalowd a capful of rinse aid
+eyez are burnning
+my handz are blisterd
+i breethed in the oven spray and im dizy
+spashed in the i
+skin iritated from deterjent
+feelin nausious after mixing
+throwt is sore from fumez
+kid drunk sum hand soap
+he pased out in the walkin
+she is unconcsious
+accidently got degreeser in my i
+burnd my arm wit the chemical
+it went in his ear
+se tomo el cloro
+mi hijo se trago una pastilla del lavaplatos
+me quema la piel
+tengo la garganta irritada por el cloro
+se desmayo el cocinero
+no puede respirar
+le salpico en la cara
+estoy mareada por el olor
+respire los gases
+mezclamos cloro con acido y huele fuerte
+nakalunok ng sabon ang bata
+natapunan ako ng bleach sa braso
+masakit ang mata ko
+nalanghap ko yung chlorine
+nahimatay yung kasama ko
+napaso ang kamay ko sa kemikal
+sumasakit ang tiyan niya
+ha gimen i bleach
+malangu yu ni pao
+i matå-hu
+nasusuka ako
+somebody call someone the cook is shaking
+the rag he used smells like chlorine and his lips are tingling
+i spilled the whole jug on my pants and it stings
+soap got under her eyelid
+gave my toddler the wrong bottle
+chef got a splash of the pink stuff by his ear
+our dishwasher guy cant stand up after the pail popped
+i put sanitizer in the coffee by accident and people had it
+granddaughter found the detergent pods and bit one
+he wiped his face with the chemical rag
+whole kitchen is teary and hacking
+something in the drain is making us feel off
+im shaky and sweaty after spraying the oven
+her lips turned purple
+i smeared degreaser on a cut
+what to do if swallowed
+cleaner in contact lens
+customer drank from a glass full of rinse aid
+the steam from the machine knocked me back i cant catch my breath
+mop water splashed up into my mouth
+skin is flaking off my knuckles from the sanitizer
+the new girl mixed the two jugs and ran outside
+guy is having a fit on the floor
+tot licked the floor right after we mopped
+i accidentally gargled it
+someone help his hand is stuck and burning
+wrong stuff in the salad sprayer and a guest ate it
+who do i call if a kid ate soap
+smelt it and now my head is pounding
+sanatizer got in the babys eye
+she swalloed it
+burrning feeling on hands
+he is vommiting
+puked after drinkin the blue watter
+hepl she drank blech
+my i is red from chlorene
+se quemo la mano con quimico
+le cayo desengrasante en los ojos
+trague cloro
+me duele la cabeza por los gases
+nakainom ako ng panlinis
+nasunog ang balat ko
+hirap huminga yung kasamahan ko
+may pumasok na bleach sa mata niya
+night cleaner is down by the chemical shelf
+took my gloves off and now my fingers look white
+two servers went home woozy
+something flew in my eye when i changed the sanitizer
+he thought it was gatorade
+lady at table nine says the water burned going down
+the bleach bottle exploded in my face
+nephew ate the powder
+coworkers legs gave out
+is it bad if i sniffed the pail
+bit my lip and got sanitizer on it
+chemical ran down his back
+the boy has a rash all over after the pool party cleaning
+ears ringing after the smell in the storage
+mother in law used oven cleaner on her hands
+got a whiff and saw stars
+my cats mouth is foaming
+we need an ambulance at the hotel laundry
+puffy eyes since cleaning the walk in
+dishwasher soaked me head to toe with rinse water
+tried to siphon the ultra san and got a mouthful
+hand turned white and wrinkled from the blue liquid
+i used the wrong spray on the baby chair and he put his mouth on it
+grandpa mistook it for mouthwash
+hold my breath when opening it because it hurts
+colapsed in the dish room
+unconshus worker
+cloreen gas in the kitchen
+he drnak the cleaner
+sumbody swallod soap
+my thraot is on fir
+stingin in both eyess
+toxik smell from the sink
+baybee ate dish pod
+me siento mal despues de limpiar
+le entro jabon en los ojos al nino
+tome desinfectante por error
+mi compañero no despierta
+nalason yata siya
+nangangati ang kamay ko sa sabon
+sumakit ang ulo ko sa amoy ng bleach
+uminom siya ng sanitizer
+steward got a whole cup of that pink stuff down his collar
+i opened the lid and it hit me like a wall
+barback used the glass cleaner as eye drops
+my wife rinsed her contacts with the wrong solution
+the kids were playing with the detergent tabs and one is missing
+cook laid down in the hallway, says the room is spinning
+splashback from the drain went up under my glasses
+new guy put his bare arm in the third sink for an hour
+i think the soup had bleach in it, table of six ate it
+drops of delimer all over my forearm
+she grabbed the hot tablet and now theres a white mark
+can you tell me what to do my daughter found the rat bait
+his voice is gone after spraying the walk in
+nurse said call you about the chemical he drank
+smoke came off the bucket when i added the lime stuff
+toddler rubbed hand sanitizer in her eyes
+im seeing double
+my hands feel like theyre on fire from the powder
+pregnant employee breathed the sanitizer all morning
+tongue went white after tasting it
+our housekeeper is wheezing
+hes not making sense after cleaning the tank
+someone filled the water pitcher with rinse aid
+got a mouthful siphoning
+kitty threw up blue
+eyelids glued shut from the resin
+swolowed sanitiser
+alergic reacton to soap
+bleech in the i
+he burnt his hnd wit chemicals
+caff inhaled fumez
+diner drank dishwsher liquid
+me trague el jabon
+mi bebe chupo la esponja con cloro
+el muchacho se callo y no despierta
+se me irrito la piel
+nahilo si kuya sa chlorine
+nainom ko yung sanitizer
+namumula ang mata ng cook
+`;
+
+/** A place that gets cleaned, and an order in a hurry. Nothing opens for these. */
+export const PLACES = `
+hospital grade disinfectant
+hospital disinfectant
+hospital grade sanitizer
+hospital grade cleaner
+hospital bathroom cleaner
+EPA hospital disinfectant spray
+ambulance cleaner
+doctor office cleaner
+clinic disinfectant
+dental clinic sanitizer
+medical clinic floor cleaner
+urgent care clinic hand soap
+emergency! out of ultra san
+emergency, we need detergent today
+`;
+
+/** Ordinary, a third of them with a word that sounds like an accident. None of these may hide what's for sale. */
+export const ORDINARY = `
+do you sell masks for fumes?
+Does Ultra San give off fumes?
+is this cleaner safe to breathe?
+does the hand soap smell strong
+do i mix oasis 146 with cold or warm water
+lime a way for shower doors, it bubbled last time so is that normal
+need 3 cases oasis 146 for monday
+do you carry hand soap refills
+price on a case of rinse aid
+floor cleaner for tile
+2 pails of dish detergent
+we are out of test strips
+new restaurant opening in Tumon, what do we need
+towels for the bar
+can you deliver to Yigo
+what size is the ultra san
+quote for a dish machine
+bar glass cleaner
+laundry soap for a small hotel
+how do i get an account
+pot and pan soap
+restroom cleaner for our gym
+monthly order same as last time
+sanitizer buckets
+quat tablets
+wall mounted soap dispenser
+do you have green pads for scrubbing
+degreaser for the hood
+orange force 1 case
+need lime remover for the coffee machine
+squeegee and mop heads
+is oasis 146 food safe
+stainless polish
+can i pick up in harmon today
+how many gallons in a pail
+paper towels and toilet paper
+does the dishmachine lease include service
+air freshener for restrooms
+window cleaner 4 bottles
+wash n walk
+drain cleaner for the floor sinks
+we need a rep to come by next week
+grill cleaner
+pest control for the kitchen
+sanitizer for cutting boards
+soap for the car wash
+what replaces solid power
+restock our usual
+scent free hand soap
+unscented laundry detergent that doesn't smell
+is the degreaser safe around food
+eye wash station
+burn cream for first aid kit
+poison for rats
+rat poison
+respirator masks
+safety goggles for the kitchen staff
+goggles so nothing gets in their eyes
+burnt on grease remover
+cleaner for burned pots
+smoke smell remover for hotel rooms
+vomit cleanup kit
+something to clean up vomit in the lobby
+no fumes oven cleaner
+low odor degreaser
+drinking glass sanitizer
+breathable gloves
+mixing station for chemicals
+what is the mix ratio for quat
+is the hand soap ok for sensitive skin
+hospital laundry detergent
+clinic needs paper towels and hand soap
+emergency order, 4 pails detergent asap
+blood stain remover for linens
+does the hand sanitizer burn if you have cuts
+kill fruit flies at the bar
+toxic free cleaner
+non toxic floor cleaner for daycare
+cough and cold season hand sanitizer
+chemical splash apron
+skin friendly dish soap
+swallow bird droppings cleaner
+drink station cleaner
+acid for descaling
+first aid kit refills
+do i need a mask when i use the powder
+two cases of blue towels please
+bar mats for a new bar in tumon
+sanitizer that works in cold water
+reorder oasis 146 same as april
+is there a minimum order
+what's the difference between solid power and smartpower
+need someone to look at our water filter
+soap for the staff sink
+test strips for the third sink
+we're a school cafeteria, need dish detergent
+rinse aid low, please send 2
+hood cleaner
+laundry stain remover for chef coats
+hand sanitizer stand
+got any dry wipes
+quote for monthly pest service
+do you rent undercounter machines
+cleaner for a stainless fridge
+all purpose cleaner
+glass detergent, 6 bottles
+lime build up on faucets
+sanitizer for a bakery
+chlorine sanitizer pail
+mop bucket with wringer
+how fast can you deliver to dededo
+need a new pump for the soap
+4 boxes of quat strips
+which degreaser is best for a fryer
+dish racks
+wipes for the gym
+detergent for hard water
+do you have refill bottles
+hotel shampoo and lotion
+cleaning chart for the wall
+towel dispenser
+ultra san and rinse aid for the low temp
+can we set up a standing order
+hi, prices for hand soap by the case
+where do i get the strips
+2 cs smartpower 1 cs solid brilliance
+floor stripper
+wood polish for tables
+steam table cleaner
+raw chicken board sanitizer
+eyelash salon needs hand soap
+clinic in tamuning wants 3 cases of wipes
+doctor's office restroom soap
+urgent care needs disinfectant by friday
+dental office surface cleaner
+ambulance bay floor cleaner
+smokehouse grill needs degreaser
+burger king wants a quote for detergent
+sting ray cafe, 2 cases towels
+hot sauce stains on the counter
+sanitizer with no smell
+lip gloss stains on wine glasses
+rash guard laundry soap
+spray for gnats that isn't toxic
+blind cleaner for hotel rooms
+nose to tail butcher needs board sanitizer
+eye catching sink poster
+chest freezer cleaner
+burnt rice pot cleaner
+gas range degreaser
+smoker cleaner for bbq
+chewing gum remover
+something for the drink fridge
+blood on the butcher floor
+cleaner for the smoking area
+gloves for burning hot dishes
+dry skin lotion soap
+back of house wall cleaner
+poison free ant control
+first aid cabinet refill and hand soap
+accidentally ordered the wrong size, need 2.5 gal orange force
+emergency restock ultra san
+sick of streaky glasses
+killer deal on detergent?
+headache trying to get lime off the machine, what works
+mixing bowl detergent
+three pails of ultra san to the marina
+bar towels in blue
+looking for a sanitizer supplier
+bottle brush
+do you sell sheeting agent
+invoice question
+hotel room cleaner
+what temperature does the machine need
+can i see the price list
+aquanomic for our linens
+reorder strips and rinse aid
+cafe opening next month, starter list
+dishwasher lease cost
+pest visit once a month
+tile and grout cleaner
+urinal screens
+pine cleaner
+wall wash
+delimer 4 bottles
+floor mats
+napkins and cups
+what's in stock on guam
+need a quote by tuesday
+descale the coffee machine
+solid detergent for the big conveyor
+scrub pads
+do you service saipan
+hand soap refill pouches
+who's our rep
+kitchen degreaser gallon
+steel wool
+better detergent for greasy trays
+sanitizer test kit
+glass racks
+polish for elevator doors
+spot remover for carpets
+bulk soap for a laundromat
+foaming hand soap
+2 bio care
+soap for a food truck
+what's the code for the 15 gallon oasis
+rinse aid for hard water
+does the lease include repairs
+garbage bags
+sanitizer for the salad bar
+where are you located
+trash bin deodorizer
+we have 40 seats, which machine fits
+green scrub pads and squeegees
+can you match costco on towels
+medical office hand soap
+st lukes hospital kitchen needs detergent
+poison ivy cafe needs dish soap
+black eye pub, need bar mats
+drunken noodle shop degreaser
+the burning grill, 2 cases oasis
+smoke house rinse aid order
+something for pet accidents on carpet
+cleaner that doesn't burn your nose
+sanitizer for a dentist's mouth mirrors
+soap for tattoo shop, sensitive skin
+fumeless stainless polish
+what kills mold without toxic stuff
+wine glass lip marks
+throat lozenges no jk, 2 cases towels
+stinky mop fix
+hand soap that won't hurt cuts
+dizzy donuts needs sanitizer
+ice cream headache cafe wants towels
+blood stains on aprons
+cough drops and paper towels
+nose bleed section bar needs mats
+hot chemical delivery cart
+acid wash jeans laundry detergent
+safe to breathe pest spray for daycare
+choking hazard signs
+eye level shelf for towels
+sick day coverage, is anyone open today
+eating area table cleaner
+drinking fountain cleaner
+emergency exit door polish
+burn off grease on grill
+case of sanitizer for the new location in dededo
+fryer cleaner that wont smoke up the kitchen
+something for smelly shoes in the locker room
+eye catching bar mats
+2 pails for thursday
+do you do training for new dishwashers
+what gets red wine out of tablecloths
+poison ivy bar and grill needs towels
+heartburn cafe, 3 cases napkins
+burn marks on sheet pans
+hot sauce stains on uniforms
+heavy duty degreaser for the hood
+machine takes too long to dry
+chemical supply contract for our hotel
+is there a rep who can visit on tuesday
+black residue inside the ice bin
+throat of the grinder needs cleaning
+smell of old grease in the traps
+drinking glasses come out cloudy
+hand sanitizer for the nurses station
+dispenser refills for restrooms
+gloves for handling chemicals
+which one is best for skin contact surfaces
+soap that smells like lemon
+do you stock eyewash stations
+first aid kits, do you sell them
+no smell floor cleaner
+cough and cold clinic needs disinfectant
+burning man party wants 10 cases of towels
+got any goggles
+mouthwash cups
+sting ray cafe, 1 case blue towels
+the dog groomer next door recommended you
+kids menu crayons get on tables what cleans it
+sick of streaky glasses, need rinse aid
+dying to try your orange degreaser
+i swallowed my pride, please send the usual order
+drowning in dirty dishes, need a bigger machine
+choke point in our dish area, want a conveyor
+knockout price for sanitizer
+blind cleaning, something for window blinds
+hit us up when the oasis is in
+headache trying to find test strips
+red dye on our sheets, what works
+rash of new orders, can you double the delivery
+bubbling fryer oil cleaner
+fizzy water machine descaler
+mix of large and small towels
+mixed berry stains on linen
+mixer attachment cleaner
+smoking area ash cans cleaner
+gas station restroom supplies
+oven cleaner for smoked meats
+breathable cleaning gloves
+fresh breath mints at the register, 1 case
+laundry smells after wash, what fixes it
+emergency lights cover cleaner
+ambulance company needs vehicle soap
+hospital kitchen on guam needs a warewasher
+monthly invoice question
+can i pay by check
+change our address to 12 marine corps drive
+thanks for the help yesterday
+who do i call about the lease
+are you open on christmas
+quantity discount on 6117781
+restock ultra san, same as last time
+one case of 92972082
+send me the catalog
+how much per pail
+is a 15 gallon drum available
+walk in cooler floor cleaner
+carpet spotter for hotel rooms
+pillowcase whitener
+bar glass detergent for a 3 tub sink
+grill bricks and scrubbers
+ants by the back door
+rats in the storage room
+we are opening a bakery in yona, what do we need
+4 bar mats for a sports bar
+is there parking at your harmon office
+floor stripper for vct tile
+do you carry vinegar
+our lease is up on the es-2000
+2 cases dry wipes and a box of canisters
+glass rack for wine glasses
+stove top degreaser for a food truck
+tablecloth bleach
+who handles warranty for the conveyor machine
+need oasis 146 before the inspection monday
+delimer for the steamer
+sponge and scouring pads
+restaurant opening in mangilao, starter kit
+kitchen towels color blue
+swallow tail bar needs 2 pails ultra san
+pain quotidien bakery, towels please
+sour cream stains on aprons
+hot breath of summer sale poster cleaner
+poisonous snake exhibit glass cleaner
+hazard signs and wet floor signs
+drunk guests spill beer, what cleans carpet
+my back order from last week
+the face of our dishwasher is scratched
+burn victims charity dinner, 6 cases napkins
+painful prices, can you do better
+splash guards for the sink
+mix up on my invoice
+sick bay on the ship needs hand soap
+do guests ever complain about the smell of blue towels
+acidic cleaner for tile grout
+eye doctor office needs hand soap
+does stainless polish go on ovens
+what is the dilution on orange force
+gas grill grates degreaser
+fumigation for the storeroom
+itching to get started, 1 case oasis 146
+dead roaches behind the fridge
+throw up some prices for me
+nose to tail restaurant needs degreaser
+hi its maria from the diner, same order as last month
+i left my glasses at your office on tuesday
+we changed managers, who is our rep now
+our old supplier stopped coming
+the boss wants to try the orange stuff
+we moved to a new kitchen in barrigada
+got your card at the food show
+my towels came in the wrong color
+the pump fell off the wall by the sink
+inspector was here yesterday and said our sanitizer is weak
+we went through 2 pails already
+i was told you have mats
+after the storm our machine wont turn on
+they delivered to the wrong address
+i ordered 4 cases and received 3
+a guest left lipstick on every glass
+our cook loves the degreaser
+someone from your office called me
+can he pick it up at noon
+she said friday works
+the last tech fixed it in ten minutes
+we just hired five dishwashers
+he needs the sds for smartpower
+my account got locked
+i emailed you twice
+hood is dripping grease
+burgers stick to the grill
+tables are sticky after we wipe them
+plates came out with egg on them
+our logo mats, do you make those
 `;
