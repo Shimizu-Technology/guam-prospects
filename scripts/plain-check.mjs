@@ -59,6 +59,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "hi sales we need 4 cases of X for Tumon hotel tomorrow morning", "hi sales desk can we get 3 cs X", "attn sales: 3 cs X", "hello orders team, 2 cs X", "to whom it may concern 2 cs X",
   "X please, not the cheap one", "2 cs X, not the cheap stuff", "X (not the cheapest kind), need 4",
   "4 cases X, delivery to Tumon if not too late", "4 cases X, don't worry if it's next week", "3 cases X, please advise if anything is not available", "let me know if something is not in stock, 2 cs X",
   "nothing but X", "X 12OZ CN 24/CS",
