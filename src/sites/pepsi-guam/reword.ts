@@ -333,6 +333,19 @@ export function rewords(tools: Tools) {
     text = text.replace(/^(?:(?:actually|(?:on )?second thoughts?|(?:i |we |ive |weve )?changed? (?:my|our) minds?|scratch that|no wait|wait no|(?:never ?mind|nvm)(?= ?[,.:;!-])|(?:i|we) (?:meant|mean)|sorry(?=,| (?:i|we) mean)|oops)[,.:;! -]+)+(?=\S)/, "");
     // "Pepsi, let's do Dew instead."
     if (!/\binstead of\b/.test(text) && !REFUSED.test(text)) text = text.replace(/^([^;\n]*?)[,.;!?-]+ *(?=((?:(?:no|ok|lets|let us|can|could|you|we|i|ill|well|id|like|do|get|have|take|want|need|send|give|me|us|go|with|the|some|make|it|that|just|please|pls)[, ]+)*)([^,.;!?\n]+?) instead\b)/, (whole, first: string, _: string, second: string) => (within(first) && take(second) ? `${first}, actually ` : whole));
+    // "Pepsi and Mug, just Mug", "Pepsi and Mug. Mug only": naming one of them again leaves the others out.
+    const named = (these: string) => these.split(/ ?(?:[,;\n+]|&(?!w\b)|\.(?!\d)|\?|\b(?:and|or|plus)\b(?! ?w\b)) ?/).map((one) => within(one)).filter((one): one is string => one !== undefined);
+    text = text.replace(/(?:[,.;!?\n]+ *| - | (?=(?:but )?(?:just|only) ))((?:(?:but|lets|ill|well|we|i|do|take|get|need|want|make it|go with) )*(?:just|only) (?:the )?)?([^,.;!?\n]+)(?= *(?:$|[,.;!?\n]))/g, (whole, just: string | undefined, rest: string, at: number, all: string) => {
+      const said = (just ? rest : /\bonly$/.test(rest) ? rest.replace(/ ?\bonly$/, "").replace(/^the /, "") : "").replace(/(?: (?:please|pls|thanks|only|then|for now|today|this (?:time|week|month)|if (?:you|u) (?:have|got) (?:it|any|some)|if possible))+$/, "");
+      const again = said ? named(said) : [];
+      const first = named(all.slice(0, at));
+      if (again.length === 0 || /\b\d+ (?:cases?|cs|boxe?s?|bags?|bibs?)\b/.test(said) || first.length < 2 || TURN.exec(all.slice(0, at + 1)) || said.split(" ").length > again.join(" and ").split(" ").length + 1) return ((TURN.lastIndex = 0), whole);
+      const words = (one: string) => nameOf(one).split(" ");
+      const same = (one: string, other: string) => nameOf(one) === nameOf(other) || (FLAVOR.test(one) && words(one).every((w) => words(other).includes(w)));
+      const kept = again.map((one) => first.find((other) => same(one, other)));
+      if (kept.some((one) => one === undefined) || first.every((other) => again.some((one) => same(one, other)))) return whole;
+      return `, actually just ${again.map((one, i) => (nameOf(one) === one && !FLAVOR.test(one) ? kept[i]! : one)).join(" and ")}`;
+    });
     for (let guard = 0, from = 0; guard < 8; guard += 1) {
       TURN.lastIndex = from;
       const m = TURN.exec(text);
@@ -521,7 +534,9 @@ export function rewords(tools: Tools) {
 
   return function reword(typed: string): Reworded {
     let who = false;
-    const start = spelledOut(typed).replace(/ ex\.? (?=(.+))/g, (whole, rest: string) => ((name) => (name && tools.names(name) ? " except " : whole))(take(rest)));
+    const start = spelledOut(typed).replace(/ ex\.? (?=(.+))/g, (whole, rest: string) => ((name) => (name && tools.names(name) ? " except " : whole))(take(rest)))
+      // "Don't deliver any Mug" is a no. "Don't deliver the Mug before 9" isn't.
+      .replace(/\b(?:dont|do not) (?:deliver|ship) (?:us |me )?(?:any (?:more )?|more |the |our |my )*(?=(.+))/g, (whole, rest: string) => ((what) => (what && (/\b(?:any|more)\b/.test(whole) || rest.length > what.length) && !/^ (?:until|till?|before|after|on|at|to|in|by|yet|now|today|tonight|tomorrow|this|next|if|when|without|early|late)\b/.test(rest.slice(what.length)) ? "no " : whole))(take(rest)));
     const turned = corrects(PLAINLY.reduce((left, [said, plain]) => left.replace(said, plain), start));
     const asks = turned.asks ?? clashes(turned.text);
     if (asks) return { text: typed, change: false, who, asks };
@@ -557,7 +572,8 @@ export function rewords(tools: Tools) {
     const swapped = swaps(text);
     const off = turns(swapped);
     const change = off.cancels || swapped !== text;
-    text = saidOf(off.text);
-    return { text: text === tidy(typed) ? typed : text, change, who };
+    // "Scratch the Pepsi, make it 7UP": once the Pepsi is out, 7UP is what they want.
+    text = saidOf(off.text).replace(/(\bno [^,;\n]+;,? ?)(?:make|change|switch) (?:it|that|them) (?:to )?(?=\S)/g, "$1");
+    return { text: text === tidy(typed) ? typed.replace(/\b(dr|mt|mtn|mnt)\. ?/gi, "$1 ") : text, change, who };
   };
 }

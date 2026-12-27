@@ -1836,6 +1836,7 @@ button.pg-tank::after {
 }
 .pg-need-more small {
   display: block;
+  margin-top: 4px;
   margin-bottom: 8px;
   font-size: 0.9375rem;
 }

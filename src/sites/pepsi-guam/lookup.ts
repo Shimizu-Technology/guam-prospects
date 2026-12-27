@@ -793,7 +793,7 @@ function partsOf(typed: string): { parts: Part[]; all: Token[] } {
     if (start >= 0) at = start + head.length;
     atNumbers(text).forEach((piece, i) => {
       const part = { text: piece, all: read(piece) };
-      if (parts.length > 0) all.push({ t: "sep", w: i > 0 || !gap.trim() || /[;\n\r；]/.test(gap) ? ";" : gap.toLowerCase().trim() || "," });
+      if (parts.length > 0) all.push({ t: "sep", w: i > 0 || !gap.trim() || /[.!;\n\r；]/.test(gap) ? ";" : gap.toLowerCase().trim() || "," });
       parts.push(part);
       all.push(...part.all);
     });
@@ -934,7 +934,7 @@ const reword = rewords({
 const CHANGE = /\b(?:cancel|swap|switch|replac|chang|exchang|substitut|remov|instead|take .{1,40} off|stop (?:sending|bringing|delivering)|drop .{1,40} (?:from|and)|less .{1,40} more|add .{1,40} (?:to|instead))/i;
 
 /** Words that say hello or ask, never the name of something to buy. */
-const CHAT = new Set("now today available stock cost price how much what when which again too also still will be good morning afternoon evening pm am po yo sup sir maam bro lol thx ty hiya heyy hi hello mix swing by true right correct waiting first time order ordering that this is it get deal r u could would may i we you own a pickup possible hey boss yes sorry quick one hoping hope help you whats up hows it going im new".split(" "));
+const CHAT = new Set("omw otw now today available stock cost price how much what when which again too also still will be good morning afternoon evening pm am po yo sup sir maam bro lol thx ty hiya heyy hi hello mix swing by true right correct waiting first time order ordering that this is it get deal r u could would may i we you own a pickup possible hey boss yes sorry quick one hoping hope help you whats up hows it going im new".split(" "));
 /** "Hi, can you send" is manners, and the eggs after it are still asked for. Where that ends, or 0 when they ask for nothing. */
 const ASKED = /^(?:send|bring|give|grab|get|order|buy|add|deliver|need|want|like)$/;
 function manners(words: string[]): number {

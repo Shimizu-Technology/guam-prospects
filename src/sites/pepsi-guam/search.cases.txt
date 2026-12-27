@@ -2653,3 +2653,68 @@ packaged in guam | = chamorro-punch sealed-water ice sealed-tea sealed-soda
 local water | = sealed-water
 guam bottled water | ~ sealed-water
 locally bottled water | = sealed-water
+pepsi and mug, just mug | = mug-bib
+pepsi and mug. mug only | = mug-bib
+pepsi cans and dew cans, just the dew | = dew-cans
+dr pepper and pepsi. actually just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+dew, pepsi. sorry, only dew | = dew-cans dew-bib
+don't deliver any mug, just pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+do not deliver any gatorade | = 32 rows
+don't deliver pepsi, send dew | ~ dew-cans dew-bib // baja-blast
+don't deliver until friday, 4 cases pepsi cans | ~ pepsi-cans
+no mug. pepsi please | ~ pepsi-20oz pepsi-cans pepsi-bib
+no mug or 7up. need dew cans | ~ dew-cans
+no dr. pepper. dew please | ~ dew-cans dew-bib // baja-blast
+the mug can stay in your warehouse | nothing ? no
+7up is out of our budget | nothing ? no
+we're outta pepsi, need 3 boxes | nothing ? no
+omw, need co2 | ~ co2
+checking if you still have a&w cans | ~ aw-root-beer-cans
+5 c/s dew and 2 c/s 7up | ~ dew-cans dew-bib 7up-cans 7up-loose // baja-blast
+pepsi and dew. let's do just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+change my order to dew | ~ dew-cans dew-bib // baja-blast
+change it to mug syrup | ~ mug-bib
+pepsi, wait no, dew | = dew-cans dew-bib
+dew and mug, make it just mug | = mug-bib
+no pepsi! dew cans | ~ dew-cans
+pepsi cans. scratch that, make it bottles | = pepsi-20oz
+yes: pepsi, no: mug | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi cans and dew cans, just the dew cans | = dew-cans
+pepsi cans and dew cans. actually just the dew | = dew-cans dew-bib
+pepsi and mug. just the mug please | = mug-bib
+pepsi, mug and dew, just pepsi and mug | = pepsi-20oz pepsi-cans pepsi-bib mug-bib
+don't deliver the pepsi before 9, 4 cases pepsi cans | ~ pepsi-20oz pepsi-cans pepsi-bib
+don't deliver the mug until monday | ~ mug-bib
+pepsi cans and pepsi bottles, just the bottles | asks: Did you mean cans or bottles? Cans / Bottles
+gatorade orange and cool blue, just orange | = gatorade-orange
+just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+pepsi, just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+pepsi only, dew only | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib
+pepsi and dew, dew only in cans | nothing ? no
+cans only, pepsi and dew | = pepsi-cans dew-cans // baja-blast
+pepsi and dew, just cans | = pepsi-cans dew-cans // baja-blast
+pepsi and dew, cans only | = pepsi-cans dew-cans // baja-blast
+diet pepsi and pepsi, just the diet | = diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans
+a&w and mug, just the a&w | = aw-root-beer-20oz aw-root-beer-cans
+pepsi, not mug, just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+do you have mug or just pepsi | = mug-bib pepsi-20oz pepsi-cans pepsi-bib
+is it just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+pepsi and mug just mug | = mug-bib
+we need pepsi and mug but just mug this week | = mug-bib
+strawberry crush and orange crush, just the strawberry | = strawberry-crush-cans
+gatorade orange, fruit punch and cool blue. just fruit punch | = gatorade-fruit-punch
+pepsi and mug, only pepsi today | = pepsi-20oz pepsi-cans pepsi-bib
+no mug or dew, just pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi or dew, just pepsi if you have it | = pepsi-20oz pepsi-cans pepsi-bib
+all your drinks, just pepsi cans | = pepsi-cans
+pepsi cans, mug, just add dew | ~ pepsi-cans mug-bib dew-cans dew-bib
+i need pepsi and dew, just wondering about price | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+pepsi and dew, just checking | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib
+pepsi cans, dew cans, just 2 cases of dew | = pepsi-cans dew-cans
+pepsi and dew. only dew comes in cans? | nothing ? no
+pepsi and a&w. a&w only | = aw-root-beer-20oz aw-root-beer-cans
+co2 and pepsi syrup, just the co2 | = co2
+water and ice, just ice | = ice
+don't deliver any pepsi cans, bottles are fine | nothing ? no
+please do not ship us any more 7up | = 32 rows
+don't deliver the ice or water, just the co2 | ~ co2

@@ -315,6 +315,11 @@ for (const [i, a] of words.entries()) {
     for (const n of [0, 7]) turned(TURNS[(i + j * 3 + n) % TURNS.length].replace("X", a).replace("Y", b), a, b);
   }
 }
+/** "X and Y, just Y": naming one of them again leaves the other out. */
+const JUSTS = ["X and Y, just Y", "X and Y. Y only", "need X and Y, just the Y please", "X, Y. let's do just Y", "X and Y but just Y this week", "X and Y. actually just Y", "don't deliver any X, just Y"];
+for (const [i, a] of words.entries()) {
+  for (const [j, b] of words.entries()) if (a !== b && !overlaps(a, b)) turned(JUSTS[(i + j * 3) % JUSTS.length].replaceAll("X", a).replaceAll("Y", b), a, b);
+}
 /** The same for how it comes: the drink stays, and only the new pack is there. */
 const PACKS = { cans: ["cans", "12 oz cans"], bottles: ["bottles", "20oz bottles"], syrup: ["syrup", "bag in box"] };
 for (const name of ["pepsi", "dr pepper", "mountain dew", "a&w"]) {
