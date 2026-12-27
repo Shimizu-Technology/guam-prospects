@@ -399,7 +399,7 @@ else {
     const shown = onScreen(found);
     const bad = [...shown, ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => refused.includes(item));
     // What may have it in it is a question for the office, and it says so or names the line.
-    const inFood = ask === "food" && no.some((thing) => /^(?:milk|eggs|cream cheese|garlic|onions|shrimp|tilapia|ginger)$/.test(thing));
+    const inFood = ask === "food" && no.some((thing) => /^(?:milk|eggs|cream cheese|garlic|onions|shrimp|tilapia|ginger|limes)$/.test(thing));
     const held = (thing) => (ask === true && shown.length === 0) || (inFood && (found.unsure || (found.also ?? []).some((one) => one.includes(thing))) && rowsOf(thing).some((item) => !/^(?:fruit|vegetables|air-flown|bananas|beef|pork|poultry|seafood|philippine|frozen-veg)$/.test(item.category)));
     const missing = yes.filter((thing) => rowsOf(thing).some((item) => !refused.includes(item)) && !rowsOf(thing).some((item) => !refused.includes(item) && shown.includes(item)));
     const most = Math.max(...yes.map((thing) => rowsOf(thing).length), 3) * yes.length + 6;

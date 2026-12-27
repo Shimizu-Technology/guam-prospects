@@ -184,7 +184,7 @@ export const KEPT = [
   ["brisket, no fat cap 40 lb", /Brisket/, { cut: /brisket/ }], ["ribeye 1 inch steaks, no bone", confirm(/Ribeye/), { cut: /ribeye/ }], ["pork belly no skin", confirm(/Pork Belly/), { cut: /belly/ }], ["lettuce chopped, no core", /Lettuce/, { cut: /Vegetables/ }],
   // A food they know and a word we don't
   ["romain lettuce", /Romaine/], ["yellowfin tuna", close(/Tuna/)], ["hamachi kama", /Hamachi/], ["heirloom tomatoes", close(/Tomato/)], ["honeycrisp apples", close(/Apple/)],
-  ["order for Proa: 4 cs short ribs, 2 cs ribeye", /Short Ribs/, { lines: ["4 cs short ribs", "2 cs ribeye"] }], ["skip the shrimp and send lobster tail", "unsure", { first: /Lobster Tail/, never: /Shrimp/ }], ["no red onions, white ones only", /Onion White/, { never: /Red/ }], ["pork but", /Pork Butt/],
+  ["order for Proa: 4 cs short ribs, 2 cs ribeye", /Short Ribs/, { lines: ["4 cs short ribs", "2 cs ribeye"] }], ["skip the shrimp and send lobster tail", /Lobster Tail/, { never: /Shrimp/ }], ["no red onions, white ones only", /Onion White/, { never: /Red/ }], ["pork but", /Pork Butt/],
   ["chuck roast", close(/Chuck Roll/)], ["chkn wings", /Wings/], ["baby back ribs", /Baby Back/], ["zucini", /Zucchini/], ["single-serve", /PC/], ["portion control", /PC/], ["looking to stock up on coconut water before summer heat", /Coconut Water/],
   ["2 cs eggs, leave at back door", /Eggs/, { never: /Leaves|Leaf/, also: null }],
   // What's left out is only ever something to buy
