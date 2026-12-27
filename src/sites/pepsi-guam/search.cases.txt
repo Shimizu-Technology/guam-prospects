@@ -1303,7 +1303,7 @@ hawaiian punch stains the carpet | nothing ? no
 we buried the baja blast | nothing ? no
 omit any lipton | = 32 rows
 put the gatorade back | nothing ? no
-our co2 is handled by someone else | ! ~ co2
+our co2 is handled by someone else | nothing ? no
 never mind dr pepper | = 30 rows
 pepsi is bad for our kids | nothing ? no
 gatorade was for the old coach | nothing ? no
