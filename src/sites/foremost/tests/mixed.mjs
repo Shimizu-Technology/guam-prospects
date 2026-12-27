@@ -116,24 +116,29 @@ export function orderTest(count = 2000, seed = 7) {
   return lost + quiet;
 }
 
-/** "Please", "thanks" and "hi" in front change nothing about what they leave out. */
+/** "Please", "thanks" and "hi" in front, or a last word like "today", change nothing about what they leave out. */
+const AFTER = [" please", ", thanks", " today", " this time", " for now", " on this order"];
 export function politeTest(searches, every = 1) {
   const says = searches.filter((s) => s.length < 160 && !/^(?:please|pls|hi|hello|hey|thanks|good \w+|hafa adai)\b/i.test(s) && /\b(?:no|not|nor|without|except|besides|minus|skip|hold|avoid|instead|rather|don[’']?t|remove|cancel|stop|but)\b|\bfree\b/i.test(s)).filter((_, i) => i % every === 0);
   const key = (f) => `${shown(f).map((p) => p.id).sort().join(" ")}`;
   let wrong = 0;
+  let n = 0;
   for (const search of says) {
     const plain = key(searchProducts(search));
-    for (const before of ["please ", "thanks, ", "hi, "]) {
-      const other = key(searchProducts(`${before}${search}`));
+    const end = search.replace(/[\s.!]+$/, "");
+    const after = /[?)\]]$|\b(?:please|pls|plz|thanks|thank you|today|now|time)$/i.test(end) ? [] : AFTER;
+    for (const said of [...["please ", "thanks, ", "hi, "].map((before) => `${before}${search}`), ...after.map((last) => `${end}${last}`)]) {
+      n += 1;
+      const other = key(searchProducts(said));
       if (other === plain) continue;
       const more = other.split(" ").filter((id) => id && !plain.split(" ").includes(id));
       // Holding back is safe. Listing something the plain words left out isn't.
       const why = other === "" ? "held back" : plain === "" ? "listed" : more.length > 0 ? `adds ${more.slice(0, 3).join(" ")}` : "lists fewer";
       wrong += 1;
-      if (wrong <= 60) console.log(`POLITE ${JSON.stringify(before + search)}: ${why}`);
+      if (wrong <= 60) console.log(`POLITE ${JSON.stringify(said)}: ${why}`);
     }
   }
-  console.log(`${says.length * 3} searches that leave something out, with a hello or a thank-you in front, ${wrong} with other rows`);
+  console.log(`${n} searches that leave something out, with a hello in front or a last word like "please", ${wrong} with other rows`);
   return wrong;
 }
 
@@ -163,6 +168,52 @@ export function namesTest(every = 1) {
     }
   }
   console.log(`${n} searches that leave out a name on the list, ${wrong} wrong, ${empty} where nothing was listed`);
+  return wrong;
+}
+
+/** The ways a buyer writes "except" before a list, a container left out first, and "no need to send". */
+export function markTest() {
+  let wrong = 0;
+  let n = 0;
+  const look = (typed, bad, want) => {
+    n += 1;
+    const f = searchProducts(typed);
+    const rows = shown(f);
+    const shows = rows.filter((p) => bad.some((is) => is.test(p.id)));
+    const why = shows.length > 0 ? `shows ${shows.map((p) => p.id).slice(0, 3).join(" ")}` : rows.length > 0 && want.some((is) => !rows.some(row(is))) ? "lost one they want" : "";
+    if (!why) return;
+    wrong += 1;
+    if (wrong <= 40) console.log(`MARKS ${JSON.stringify(typed)}: ${why}`);
+  };
+  for (const [head, , pieces] of HEADS) for (const [i, [a, isA]] of pieces.entries()) {
+    const [b, isB] = pieces[(i + 1) % pieces.length];
+    for (const mark of ["excluding:", "except:", "no:", "minus -", "without:", "but not:", "excluding -"]) for (const join of [" and ", " or ", ", ", "\n"]) look(`${head}, ${mark} ${a}${join}${b}`, [isA, isB], []);
+  }
+  for (const [i, [name, is]] of THINGS.entries()) for (const [other, isOther] of [THINGS[(i * 5 + 3) % THINGS.length], THINGS[(i * 11 + 7) % THINGS.length]]) {
+    if (name === other || PRODUCTS.some((p) => is.test(p.id) && isOther.test(p.id))) continue;
+    for (const no of ["no need to send ", "you don't have to add ", "don't bring any ", "skip the "]) look(`${no}${name}, just ${other}`, [is], [isOther]);
+    look(`no jugs, ${name} and ${other}`, [/quench-6l/], [is, isOther].filter((test) => fits(test).some((p) => p.id !== "quench-6l")));
+  }
+  console.log(`${n} searches with "except:", a container left out first and "no need to send", ${wrong} wrong`);
+  return wrong;
+}
+
+/** Calories, sugar, caffeine and the rest: nothing here says, so that comes first, and only their item stands under it. */
+const ASKED = [(x) => `how many calories in ${x}`, (x) => `calories in ${x}?`, (x) => `how much sugar is in ${x}`, (x) => `how much sugar does ${x} have`, (x) => `does ${x} have caffeine`, (x) => `is there caffeine in ${x}?`, (x) => `how much caffeine in ${x}`, (x) => `sodium in ${x}`, (x) => `how many carbs in ${x}`, (x) => `${x} nutrition facts`, (x) => `nutrition info for ${x}`, (x) => `what are the ingredients in ${x}`, (x) => `${x} ingredients`, (x) => `what's in the ${x}`, (x) => `what is ${x} made of`, (x) => `hi, how much protein is in ${x}? thanks`];
+export function contentsTest() {
+  let wrong = 0;
+  let n = 0;
+  for (const [name, is] of THINGS) for (const say of ASKED) {
+    const typed = say(name);
+    n += 1;
+    const f = searchProducts(typed);
+    const rows = shown(f);
+    const why = !/^We can.t tell from here/.test(f.say ?? "") ? `says ${f.say ?? "nothing"}` : f.items.length > 0 ? "lists it as the answer" : rows.length === 0 ? "" : !is.test(rows[0].id) ? `shows ${rows[0].id}` : "";
+    if (!why) continue;
+    wrong += 1;
+    if (wrong <= 40) console.log(`CONTENTS ${JSON.stringify(typed)}: ${why}`);
+  }
+  console.log(`${n} questions about what's in an item, ${wrong} answered as if the list said`);
   return wrong;
 }
 

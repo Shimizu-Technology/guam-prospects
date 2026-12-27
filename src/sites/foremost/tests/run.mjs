@@ -14,7 +14,7 @@
  * 7. Every size as an order says it, each "no" with its own item, and our items beside groceries. See sizes.mjs.
  * 8. Places and their offices, who gets an edited message, foods, flavors and sugar left out, and odd or very long text. See orders.mjs.
  * 9. Two things ruled out at once, in 40 wordings, and one restriction for two drinks. See both.mjs.
- * 10. A "no" with a kind and a size after it, a "no" in brackets, orders of two to six items, every name left out,
+ * 10. A "no" with a kind and a size after it, "except:" and other marks, what is in an item, a "no" in brackets, orders of two to six items, every name left out,
  *    a hello or a thank-you in front, and names one letter wrong. See mixed.mjs.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import { pairTest, useTest } from "./uses.mjs";
 import { misreadTest } from "./misread.mjs";
 import { eachTest, sizeTest } from "./sizes.mjs";
 import { bothTest } from "./both.mjs";
-import { bracketTest, mixTest, namesTest, orderTest, politeTest, spellingTest } from "./mixed.mjs";
+import { bracketTest, contentsTest, markTest, mixTest, namesTest, orderTest, politeTest, spellingTest } from "./mixed.mjs";
 import { avoidTest, longTest, noTest, outTest, placeTest } from "./orders.mjs";
 
 const file = new URL("searches.json", import.meta.url);
@@ -90,4 +90,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + orderTest() + namesTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + namesTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));
