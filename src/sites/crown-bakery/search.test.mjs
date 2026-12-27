@@ -63,7 +63,7 @@ const FOUND = {
     ["baguette in the morning tomorrow","French Baguette",1], ["rolls w/ raisins","Cinnamon Raisin Rolls",3], ["how long will pan de sal stay good","Pan de Sal",0],
     ["we run a food truck and need hoagies weekly","Hoagies",0], ["any siopao for lunch today","Siopao (Chicken - mild and spicy)",0], ["rye, 2 loaves, slice thin please","Rye",0],
     ["buns for 100 hotdogs saturday baseball game","Hot Dog Buns",0], ["how much notice for bagels","Bagels (Plain)",0], ["cinnamon raisin rolls whole wheat","Cinnamon Raisin Rolls (Whole Wheat)",1],
-    ["order 20 french baguettes for a wedding","French Baguette",0], ["ang pandesal ninyo mainit pa","Pan de Sal",0], ["3 dz pan de sal for tmrw morning","Pan de Sal",0],
+    ["order 20 french baguettes for a wedding","French Baguette",0], ["ang pandesal ninyo mainit pa","Pan de Sal",0], ["3 dz pan de sal for tmrw morning","Pan de Sal",2],
     ["pan de leche and spanish rolls for nobena","Pan de Leche",0], ["u guys got ciabata today?","Ciabatta",0], ["half dozen siopao, 1 loaf texas toast","Siopao (Chicken - mild and spicy)",2],
     ["sliced whole wheat","Whole Wheat",0], ["buns for 40 burgers saturday","Hamburger Buns",3], ["hot dog buns x 60","Hot Dog Buns",0], ["ensymada blueberry","Ensaymada (Plain/Blueberry)",1],
     ["how much for 5 doz pan de sal","Pan de Sal",2], ["6 in french rolls and 12 in french bread","French Rolls 6\"",2], ["bagles and creme cheese","Bagels (Plain)",0],
@@ -1213,6 +1213,32 @@ test("a question about another page's food goes to that page", () => {
   for (const page of ["breads", "donuts"]) assert.equal(find(page, "what cakes have coconut", now).elsewhere, "cakes");
   assert.deepEqual(find("cakes", "caret cake", now).rows.map(({ name }) => name), ["Carrot Cake"]);
   assert.deepEqual([find("cakes", "carrot cake no almonds", now).heading, find("cakes", "carrot cake no walnuts", now).heading], [CANT_TELL, "The menu names walnuts in Carrot Cake. Ask the bakery."]);
+});
+
+test("X, no other kind of X, and Y: the kind is out, and X and Y are both there or it's held", () => {
+  const next = { breads: ["Hoagies", "Rye"], donuts: ["Maple Bacon", "Apple Fritter"], cakes: ["Eclairs", "Velvet Cake"] };
+  let listed = 0;
+  let held = 0;
+  for (const [page, kind] of everyItem) for (const [on, base] of everyItem) {
+    if (on !== page || base.name === kind.name || !` ${kind.name.toLowerCase()} `.includes(` ${base.name.toLowerCase()} `)) continue;
+    for (const wanted of next[page]) for (const typed of [`${base.name}, no ${kind.name}, and ${wanted}`, `2 dz ${base.name}, not the ${kind.name}, and 1 ${wanted}`, `${base.name} and ${wanted} but no ${kind.name}`]) {
+      if (kind.name.includes(wanted) || base.name.includes(wanted)) continue;
+      const { rows, heading, missing } = find(page, typed, now);
+      if (rows.length === 0) { assert.equal(heading, CANT_TELL, typed); held++; continue; }
+      const names = rows.map(({ name }) => name);
+      assert.ok(names.includes(wanted) && names.includes(base.name) && missing.length === 0, `${typed}: ${names}`);
+      assert.ok(!names.includes(kind.name) || kind.name === base.name, `${typed}: ${names}`);
+      listed++;
+    }
+  }
+  assert.ok(listed > held, `${listed} listed, ${held} held`);
+  for (const [page, typed, want] of [
+    ["breads", "rolls, not raisin rolls, and hoagies", ["Pan de Sal", "Hoagies"]], ["breads", "rolls and hoagies", ["Pan de Sal", "Hoagies"]], ["breads", "2 dz pandesal, 1 siopao", ["Pan de Sal", "Siopao"]],
+    ["donuts", "glazed, not strawberry glazed, and maple bacon", ["Glazed", "Maple Bacon"]], ["cakes", "cake for 30 and cupcakes", ["Custom and photo cakes", "Cupcakes"]],
+    ["breads", "tried calling but no answer, need 3 dozen dinner rolls", ["Dinner Rolls"]],
+  ]) for (const name of want) assert.ok(find(page, typed, now).rows.some((it) => it.name === name), `${typed}: ${name}`);
+  // It could be either, so it's held.
+  for (const [page, typed] of [["cakes", "haupia cake, no guava cake, and velvet cake"], ["breads", "no rye, and sourdough"], ["breads", "bagels walang gatas"], ["cakes", "tiramisu sin leche"], ["donuts", "donuts no blorp"], ["breads", "no rye and bagels on this order"], ["breads", "no rye or bagels this week please thanks"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows], [CANT_TELL, []], typed);
 });
 
 test("a printed name from another page points there, and nothing here comes close to it", () => {

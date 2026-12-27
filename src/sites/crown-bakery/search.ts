@@ -110,6 +110,7 @@ export const joined = (text: string) =>
     // "Challah, if not hoagies" is two things they'd take.
     .replace(/,?\s*\bif not\b,?\s+(?:then )?(?=(\p{L}+))/giu, (all: string, next: string) => (learn(), foodWords.has(singular(next.toLowerCase())) || kindOf(next.toLowerCase()) ? " or " : all))
     .replace(/\bno (?:problems?|worries|biggie|pressure|stress|big deal)\b/gi, " ")
+    .replace(/(\d\s*|\ban? )dzn?s?\b/gi, "$1dozen")
     .replace(/\bw(?:eat|heet|heta|haet)\b/gi, "wheat")
     .replace(/\b(?:bred|braed|breab)\b/gi, "bread")
     .replace(/\bhalf[\s-]*glazed?\b\s*(?:,|and|&|\+|\/)?\s*(?:the other )?half[\s-]*choc(?:olate|o)?\b|\bhalf[\s-]*choc(?:olate|o)?\b\s*(?:,|and|&|\+|\/)?\s*(?:the other )?half[\s-]*glazed?\b/gi, "half-half")
@@ -609,6 +610,8 @@ const NO_INCH = /\b(?:(?:any(?:thing)?|everything|all) but|no|not|without|except
 export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep: string; unsure: boolean } {
   const out: string[] = [];
   let unsure = false;
+  // "No answer when I called": the kit knows an everyday "no" from a refusal.
+  const everyday = !saysNo(typed, PRINTED);
   let keep = !BY_THE_INCH.test(typed) ? typed : typed.replace(NO_INCH, (_, sizes: string) => {
     out.push(...(sizes.match(/\d{1,2}/g) ?? []).map((n) => `${n}"`));
     // "No 6 inch, 4 inch": one list, or what they'd like instead.
@@ -623,7 +626,7 @@ export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep:
       const before = words === FREE ? span.slice(0, span.length - said.length) : "";
       const whole = all.slice(before.length);
       // "Leave the rye here, take the nuts out" is two things, and the last check reads it.
-      if (NOT_RULED_OUT.test(whole) || (/,/.test(said) && /\b(?:leave|keep|take|cut|want|need)\b/i.test(said))) return all;
+      if (NOT_RULED_OUT.test(whole) || (everyday && /^no\b/i.test(whole) && !meant(said).every((word) => NOT_FOOD.has(word))) || (/,/.test(said) && /\b(?:leave|keep|take|cut|want|need)\b/i.test(said))) return all;
       const spots = [...(dayIn(whole, now)?.spots ?? [])];
       // The 4 in "French rolls 4 in" is part of the name.
       const counted = said.replace(/\bfrench (?:rolls?|breads?) \d+\s*(?:"|”|in(?:ch(?:es)?)?\b)/gi, " ");
@@ -638,6 +641,18 @@ export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep:
       if (after.length > 0 && FIGURES.slice(0, 3).some((size) => tidy(figure.replace(size, " ")) === "")) {
         if (/\b(?:or|nor)\b/i.test(said)) unsure = true;
         else return `${before} ${after.join(",")} `;
+      }
+      // "Haupia cake, no chocolate haupia cake, and velvet cake": the no is about the cake just named, and the next one is wanted.
+      // "Haupia cake, no guava cake, and velvet cake" could be either.
+      const [, no = "", next = ""] = /^([^,]*),\s*(?:and|&|plus|also)\s+(.+)$/i.exec(said) ?? [];
+      const earlier = meant(text.slice(0, at).replace(/[\s,;]+$/, "").split(LISTED).at(-1) ?? "").map(singular);
+      if (next && earlier.length > 0) {
+        const refused = meant(no).map(singular);
+        if (!/\b(?:or|nor)\b/i.test(next) && earlier.every((word) => refused.includes(word))) {
+          out.push(tidy(no));
+          return `${before}, ${next} `;
+        }
+        unsure = true;
       }
       out.push(first, ...others);
       // "No maple, ube": a second no, or what they'd like instead.
@@ -712,8 +727,11 @@ function hiddenBy(page: Page, thing: string): Item[] {
   const words = meant(thing).filter((word) => !PAGE_KINDS.has(kindOf(word)!));
   if (words.length === 0) return [];
   const bare = (text: string) => tokens(text).filter((word) => !PAGE_KINDS.has(kindOf(word) ?? "")).map(singular).join(" ");
-  const names = bare(thing);
-  const item = words.length > 1 && pages[page].items.some(({ name }) => bare(name) === names);
+  // "Stuffed pandesal" is the Stuffed Pan de Sal.
+  const solid = (text: string) => bare(text).replace(/ /g, "");
+  const itsName = words.length > 1 ? pages[page].items.find(({ name }) => solid(name) === solid(thing))?.name : undefined;
+  const item = itsName !== undefined;
+  const names = bare(itsName ?? thing);
   // "Mild and spicy" comes both ways, and "No Ganache" has none.
   const said = (one: Item) => tokens(`${one.full} ${one.about ?? ""}`.replace(/\(no \w+\)|\bmild and spicy\b/gi, " ")).map(singular);
   return pages[page].items.filter((one) => (item ? ` ${said(one).join(" ")} `.includes(` ${names} `) : words.some((word) => (kindOf(word) ? words.length === 1 && new RegExp(`\\b${kindOf(word)}\\b`).test(one.tags) : said(one).includes(singular(word)))))).concat(every(page, words, fixedText), pages[page].items.filter((one) => !item && !!sameFood(thing)?.test(printedText(one)) && !one.custom));
@@ -1087,7 +1105,7 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
   if (unsure) return cant;
   if (out.length > 0) {
     const things = out.map((thing) => (/^\d{1,2}"$/.test(thing) ? thing : spelled(page, thing)));
-    const byName = (thing: string) => tokens(thing).length > 1 && pages[page].items.some(({ name }) => fold(name) === fold(thing));
+    const byName = (thing: string) => tokens(thing).length > 1 && pages[page].items.some(({ name }) => fold(name).replace(/ /g, "") === fold(thing).replace(/ /g, ""));
     // "Carrot cake no walnuts": the menu says there are some.
     const cake = page === "cakes" ? cakeNamed(keep) : undefined;
     if (cake && /^Plain, or topped/.test(cake.about ?? "") && things.every((thing) => /fruit|berr(?:y|ies)|cherr|lemon|mango|guava|topping/i.test(thing))) return { ...cant, heading: `The menu has a plain ${cake.name.toLowerCase()}. Ask the bakery for that one.` };
@@ -1228,8 +1246,8 @@ function readOrder(typed: string, now: OrderClock): Part[] {
     const last = parts.at(-1);
     const { rest } = read("cakes", text, now);
     const words = meant(rest);
-    // "Cake for 20, chocolate" is one cake.
-    const plainKind = last && meant(read("cakes", last.text, now).rest).every(kindOf) && !AMOUNT.test(text) && !words.some(kindOf);
+    // "Cake for 20, chocolate" is one cake. "Rolls and hoagies" are two things.
+    const plainKind = last && meant(read("cakes", last.text, now).rest).every(kindOf) && !AMOUNT.test(text) && !words.some(kindOf) && !PAGES.some((page) => wholeName(page, text));
     const stands = AMOUNT.test(text) || words.some(kindOf);
     // A day, a size or "for my mom" belongs to the thing before it, and so do the rest of a cake's fillings.
     const on = plainKind || words.every((word) => COLOR.test(word)) || (/\b(?:filling|frosting|icing)s?\b/i.test(text) && !/cakes?\b/i.test(text)) || (last && !stands && /\b(?:with|w\/)/i.test(last.text)) ? null : where(text);
@@ -1280,7 +1298,8 @@ function wholeOrder(page: Page, typed: string, parts: Part[], now: OrderClock, h
   // Off the cakes page that's in its name: cocoa pebbles come on vanilla or chocolate, and "chocolate and vanilla donuts" are two.
   const both = here.length > 1 ? every(page, meant(typed), page === "cakes" ? allText : (item) => `${item.name} ${item.tags}`) : [];
   // "Cinnamon and raisin rolls" are one thing. "Glazed and chocolate" are two, each on the menu by itself.
-  if (both.length > 0 && here.length === parts.length && !here.every(({ search }) => isItem(page, search)) && !parts.some(({ text }) => AMOUNT.test(text))) return one(page, typed, now, null, false, hidden);
+  // "Rolls and hoagies" are two as well, though hoagies are rolls.
+  if (both.length > 0 && here.length === parts.length && !parts.some(({ search }) => meant(read(page, search, now).rest).every(kindOf)) && !here.every(({ search }) => isItem(page, search)) && !parts.some(({ text }) => AMOUNT.test(text))) return one(page, typed, now, null, false, hidden);
   const day = dayIn(typed, now);
   const found = here.map(({ text, search }) => {
     const theirs = one(page, search, now, day, true, hidden);
