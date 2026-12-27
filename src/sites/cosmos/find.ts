@@ -826,6 +826,8 @@ const POLITE = /お願い(?:します|いたします)?|おねがいします|�
 const NO_OTHER = /\b(?:no|not|without|dont|don[’']t|never)\b[^.;!?\n]{0,24}\b(?:sub|subs|substitut\w*|alternativ\w*|replac\w*|equivalents?|swaps?|other brands?|another brand)\b|\bonly\b/i;
 /** Kinds and flavors a shopper leaves out without a label in mind: "Mentos, not Mint", "everything except candy". */
 const SHOPPED = new Set("mint peppermint spearmint strawberry apple watermelon mango pineapple lychee plum cherry cinnamon lavender cardamom sour candy sweet chocolate gum gummy gummi mintcandy candybar cereal tea cracker biscuit snack pancake mayonnaise mayo spread".split(" "));
+/** "No 16 to 20", "no 12 x 1 lb": a count or a case size turned down that no pack here prints. */
+const NO_COUNT = /\b(?:no|not|without|except)(?: the| any)? \d+ ?(?:-|–|to|\/|x| ) ?\d+\b/i;
 /** What can be in a product or left out of it. Only a name that prints the claim answers it. */
 const INSIDE =
   "sugars?|sweeteners?|asukal|azucar|fragrances?|perfumes?|parfum|scents?|smells?|odou?rs?|caffeine|bleach|chlorine|ammonia|dyes?|colou?rants?|(?:artificial |food )?(?:colou?r(?:s|ing)?(?! pref| matter| choice)|flavou?rs|flavou?rings?)|sul(?:f|ph)ates?|sls|sles|parabens?|silicones?|phosph?ates?|phthalates?|triclosan|formaldehyde|alcohol|aluminum|talc|preservatives?|additives?|chemicals?|msg|salt|sodium|fat|trans fat|cholesterol|carbs?|calories?|aspartame|corn syrup|palm oil|gmos?|lactose|toxins?|petroleum|mineral oil|plastics?";
@@ -1118,7 +1120,7 @@ function reading(raw: string): Found & { plainly?: string; out?: Cut["out"] } {
   const odd = (text: string) => !talk(text) && !KNOWN.has(text) && !FORMS.has(text) && !THINGS.has(text) && !PLAINLY.has(text) && text.length > 1 && !/\d/.test(text);
   const doubted = all.some(({ name, words }) => name && "card" in name && words.map(single).some(odd) && all.some((one) => (one.name !== name || one.words.some((text) => /^(?:other|else|different|instead)$/.test(text))) && one.words.map(single).some((text) => name.card.general.has(text) || name.card.items.some((item) => wordsIn(item.item.is).includes(text) && !FOODS.has(text)))));
   // A "no" that can't be read lists nothing: showing the thing they ruled out is the worst answer there is.
-  if (unread || doubted || saysNo(rest) || STOP.test(line) || THUMBS_DOWN.test(line) || (!ruled && saysNo(line, PRINTED))) return unsure;
+  if (unread || doubted || NO_COUNT.test(line) || saysNo(rest) || STOP.test(line) || THUMBS_DOWN.test(line) || (!ruled && saysNo(line, PRINTED))) return unsure;
   // Watermelon can be inside a bag of candy that doesn't say so, unless they named the brand. A detergent, a soap or a tea says it.
   const flavor = out.words.some((words) => words.some((text) => FLAVOR.has(text))) && !all.some(({ name }) => name && "card" in name);
   const handover = HANDOVER.test(typed);
