@@ -291,7 +291,7 @@ const TIMES = /[\s,]+(?:in stock|available|for sale|by (?:mon|tues|wednes|thurs|
 const MANNERS = /\b(?:please+|pls+|plz+|thanks+|thank you|thank u|thx|tysm|many thanks)(?: (?:so|very) much| a lot| again| in advance)?\b|(?:^|[\s,])(?:po|sir|ma['’]?am)(?=[\s?.!,]*$)/gi;
 const GREETING = /^\s*(?:hi+|hey+|hello+|yo|buenas|h[aå]fa adai|good (?:morning|afternoon|evening|day))\b(?: (?:there|guys|team|all|everyone|folks|po|sir|ma['’]?am)\b)?[\s,!.]*/iu;
 export function mannerly(text: string): string {
-  const left = text.replace(MANNERS, " ").replace(GREETING, "").replace(/[^\S\n]+/g, " ").replace(/ (?=[,.;:?!\n]|$)/g, "").replace(/^[\s,.;:!]+|[\s,;]+[!.]*$/g, "");
+  const left = text.replace(MANNERS, (all, at: number) => (/\bno\s*$/i.test(text.slice(0, at)) ? all : " ")).replace(GREETING, "").replace(/[^\S\n]+/g, " ").replace(/ (?=[,.;:?!\n]|$)/g, "").replace(/^[\s,.;:!]+|[\s,;]+[!.]*$/g, "");
   // Nothing but manners is still something they typed.
   return /[\p{L}\p{N}]/u.test(left) ? left : text;
 }

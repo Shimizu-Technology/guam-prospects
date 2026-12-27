@@ -1634,8 +1634,9 @@ html:has([data-site="archway"] .tbs-drink) {
     p {
       margin: 16px 0 24px;
     }
-    .tbs-go {
-      margin-left: 20px;
+    /* Beside the button, or under its left edge on a small phone. */
+    .tbs-button {
+      margin-right: 20px;
     }
   }
 

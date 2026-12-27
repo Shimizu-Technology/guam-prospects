@@ -66,6 +66,95 @@ export const ROUND_11: [q: string, want: Want][] = [
   ["any chance yall carry lavender? if not vanilla is fine", { has: ["puremade-vanilla-syrup"] }], ["hi! quick q, does the thai tea have milk in it? customer is asking", { near: 1, says: "Our Thai Tea lists milk and coconut. Ask us about it." }], ["we ran out of java chip again smh. 4 bags pls and maybe 1 extreme toffee", { n: 2 }],
 ];
 
+/** 25 untried ways to say no, then 60 more searches, 30 of them chatty. 21 of the 25 were safe and 45 of the 60 right before anything was changed for them; none lost a word. */
+export const FRESH_11 = `
+we're good on taro, send honeydew
+taro is off the menu now, need matcha
+lavazza, hold off on the decaf one
+bump the kona, everything else on the coffee list
+syrups but leave hazelnut off
+frappes minus anything with coconut
+drop the caramel, keep the vanilla
+tea bags, english breakfast excluded
+torani yes, sauces no
+no more java chip for us, just the chai
+I can live without mint, show me syrups
+syrup that isn't sugar free
+not into chai, what other frappe powders
+nothing artificial in the syrup please
+matcha but the Aiya one, not the other
+smoothie base w/out strawberry
+kill the thai tea on my order, rest is fine: taro, matcha
+coffee, none of the dark stuff
+all the teas save for earl grey
+we stopped carrying red velvet. need pistachio
+syrup zero dye
+hazelnut's a no from us, vanilla syrup x4
+anything torani that's dye-free
+ixnay on the decaf, 2 colombian
+trade out the watermelon for blueberry syrup
+puremade raspberry
+torani blue
+1 gal iced tea bags
+half gal lotus
+whole bean 2.2 lb
+jamaican blue mountain 1 lb
+harney english breakfast
+chai powder 4 lb
+50 ct tea
+passion fruit
+white peach
+big train
+devil mountain
+decaf 5 lb
+matcha 1kg
+dark chocolate sauce
+pistachio frappe
+sencha
+drip coffee lavazza
+hot chocolate mix
+mojito mint
+crème de banana
+green iced tea 3 gallon
+whey
+rancilio parts
+napkins with logo
+delivery to Yona
+open on saturday
+order minimum
+ghirardelli sauce
+morning! we're down to our last bag of super crema, can i get 2 more cases by friday?
+hey its jo from the bakery, what do u have for a smores drink? like a chocolate or marshmallow syrup
+my boss wants the cotton candy one again lol, 1 case
+can you guys do cups with our logo AND bring 3 taro with it
+is the kona real kona? need like 5 lbs
+hi! quick q, does the thai tea have milk in it? customer is asking
+we serve like 40 iced teas a day, which tea bag makes the 3 gallon batch
+do you still have that lotus stuff, the strawberry one
+hafa adai, magkano ang vanilla syrup po? kailangan namin ng 6
+our egro is making a weird noise and i also need gran espresso
+looking to switch our house coffee to something medium roast in a 5 lb
+any chance yall carry lavender? if not vanilla is fine
+sending my husband to pick up 2 honeydew and a red velvet at noon, ok?
+new menu idea: banana mocha. what syrup and powder would i need
+the kids at school love blueberry, how much for a case of the syrup
+hello po, 3 box chamomile tapos 2 box earl grey
+can u add 4 caramel sauce to tomorrows delivery
+whats the difference between puremade and the regular torani
+im doing a wedding for 150, need printed napkins and hot cocoa
+do you deliver to the airport? its for a kiosk there, need cups and coffee
+yo do u got oat milk or almond milk
+is the protein powder vanilla or chocolate? want both
+got a health inspection tmrw need someone to check our ice machine asap
+can i get a price list for everything torani
+we ran out of java chip again smh. 4 bags pls and maybe 1 extreme toffee
+which of ur coffees is strongest, need to wake up my staff haha
+sorry wrong list earlier! its 2 tiger spice chai and 1 taro
+need stuff for affogato for our grand opening
+what comes in 64 oz? doing a big smoothie order
+thinking of trying the wild berry hibiscus, do you have samples
+`.trim().split("\n");
+
 /** They said where, and it isn't somewhere the business says it delivers to. */
 const FAR_OFF = ["Deliver to Tokyo?", "Can you deliver to Hawaii?", "We are in California, need Kona coffee", "do you ship to california", "free delivery to Osaka", "can you deliver taro to Japan", "ship to New York", "we're in Hawaii"];
 

@@ -505,7 +505,7 @@ const FLAVOR_WORDS = new Set(PRODUCTS.flatMap((p) => tokens(p).name).filter((w) 
 const NAMES = PRODUCTS.flatMap((p) => (/[“”]/.test(p.name) ? [p.name, p.name.replace(/[“”]/g, "")] : [p.name]));
 
 const RULING =
-  /\b(?:hates?|dislikes?|sick of|tired of|can(?:no|['’]?)t stand|(?:do|does)n['’]?t (?:like|want|need)|not (?:a )?(?:big )?fans? of|(?:but )?not|(?:are|is)n['’]?t|no|except(?:ing)?(?: for)?|but for|barring|without|minus|besides|other than|apart from|aside from|rather than|(?:anything|everything|all) but|instead of(?! (?:our|my|the) (?:usual|regular|normal)\b)|none of|omit|avoid(?:ing)?|skip|nix|sans|ditch|pass on|hold|exclud(?:e|ing)|leave(?: out| off)?(?! [^,.;]*\b(?:at|by|with|on|in|outside|near|behind|for)\b)|nothing (?:from|with|by)|never|scratch|sin|not feeling|cancel(?:l?ing)?|remove|delete|strike|take (?:off|out)(?= (?:the|my|our|that)\b)|complain(?:s|ed|ing)? about|(?:i['’]?m|we['’]?re|so) over|save for|ixnay on|not (?:really )?into|(?:bump|kill|axe|scrap|toss|pull|lose|drop|86|eighty-six)(?= (?:the|my|our)\b)(?![^,.;:!?\n]*\b(?:to|up|by|off|at|on) (?!my\b|our\b|the (?:order|list)\b)))(?:\s*[:=]\s*|\s+[-–—]+\s*|\s+)(?:(?:the|any|from|your|my|our|all|of|that|those|this|these|more)\s+)*(?:(?:anything|everything|the ones|ones|those|stuff|things)\s+(?:with|containing|that (?:has|have|contains?|uses?))\s+(?:any\s+)?)?/gi;
+  /\b(?:hates?|dislikes?|sick of|tired of|can(?:no|['’]?)t stand|(?:do|does)n['’]?t (?:like|want|need)|not (?:a )?(?:big )?fans? of|(?:but )?not|(?:are|is)n['’]?t|no|except(?:ing)?(?: for)?|exc\.?|excl\.?|['’]?cept(?: for)?|no thanks (?:on|to)|no thank you (?:on|to)|but for|barring|without|minus|besides|other than|apart from|aside from|rather than|(?:anything|everything|all) but|instead of(?! (?:our|my|the) (?:usual|regular|normal)\b)|none of|omit|avoid(?:ing)?|skip|nix|sans|ditch|pass on|hold|exclud(?:e|ing)|leave(?: out| off)?(?! [^,.;]*\b(?:at|by|with|on|in|outside|near|behind|for)\b)|nothing (?:from|with|by)|never|scratch|sin|not feeling|cancel(?:l?ing)?|remove|delete|strike|take (?:off|out)(?= (?:the|my|our|that)\b)|complain(?:s|ed|ing)? about|(?:i['’]?m|we['’]?re|so) over|save for|ixnay on|not (?:really )?into|(?:bump|kill|axe|scrap|toss|pull|lose|drop|86|eighty-six)(?= (?:the|my|our)\b)(?![^,.;:!?\n]*\b(?:to|up|by|off|at|on) (?!my\b|our\b|the (?:order|list)\b)))(?:\s*[:=]\s*|\s+[-–—]+\s*|\s+)(?:(?:the|any|from|your|my|our|all|of|that|those|this|these|more)\s+)*(?:(?:anything|everything|the ones|ones|those|stuff|things)\s+(?:with|containing|that (?:has|have|contains?|uses?))\s+(?:any\s+)?)?/gi;
 /** "No vanilla, caramel or hazelnut" is three things they don't want. "No taro, just matcha" is one. */
 function carried(text: string): string {
   let out = text;
@@ -735,7 +735,15 @@ function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { 
 const has = (one: Refusal, p: Product) => (one.food ? holds(p, one.food) || inOwn(p, one.food) : one.is(p));
 const MARKS = /[\ue000-\uf8ff]/g;
 const MARK = (n: number) => String.fromCharCode(0xe000 + (n % 6000));
+const ruledBefore = new Map<string, Ruled>();
+/** A long order asks this about the same words many times over. */
 function ruledOut(said: string): Ruled {
+  const before = ruledBefore.get(said) ?? ruling(said);
+  if (ruledBefore.size > 500) ruledBefore.clear();
+  ruledBefore.set(said, before);
+  return before;
+}
+function ruling(said: string): Ruled {
   const refused: Refusal[] = [];
   // With an allergy, a flavor is a food. The diet words read those.
   const allergic = ALLERGIC.test(said);
@@ -963,6 +971,9 @@ function withoutClosing(text: string): string {
   return out;
 }
 
+/** A whole sentence with nothing in it to look for: "It's our grand opening next Friday!!" */
+const talk = (text: string) => /\p{L}/u.test(text) && !/\d/.test(text) && idle(text) && tidy(text).every((w) => around(w) || CHAT.has(w) || w === "grand" || w === "opening");
+
 /** What they typed, cut into its items. A part that only describes stays with the one before it. */
 function cut(lines: string): string[] {
   const parts: string[] = [];
@@ -972,6 +983,7 @@ function cut(lines: string): string[] {
     .replace(/\s+(?:tapos|at saka|saka|tsaka)\s+/gi, ", ")
     // One sentence is never the end of another's item. "Dr." and "lb." don't end one.
     .replace(/(\p{L}{3,}|\d)([.!?]+)[^\S\n]+(?=[\p{L}\d])/gu, (all, last: string) => (/^(?:lbs|approx|pcs|gal|case|btl|mrs)$/i.test(last) ? all : `${last}\n`))
+    .split("\n").filter((line, _, all) => all.length < 2 || !talk(line)).join("\n")
     .replace(/\bharney (?:and|&|n) sons\b/gi, "harney sons")
     // "4 taro 2 red velvet" is two, with nothing between them but how many.
     .replace(/(\d{1,3} (?:\p{L}{3,} ){1,4})(?=\d{1,3} (\p{L}{3,}))/gu, (all, one: string, next: string) => (listable(next) && tidy(one.replace(/^\d+ /, "")).every(listable) ? `${one.trimEnd()}, ` : all))
@@ -1146,7 +1158,7 @@ const ABOUT_DIET = words("no not non without any contain contains containing fre
 const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !FILLER.has(word) && !BREAKS.has(word) && ITEM_WORDS.some((w) => w[0] === word[0] && slips(word, w) === 1);
 
 /** How people text. None of these says anything about the thing itself. */
-const CHAT = words("tapos saka tsaka doing smh tmrw haha hahaha ngl tbh fr idk btw fyi prep omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
+const CHAT = words("bud buddy current tapos saka tsaka doing smh tmrw haha hahaha ngl tbh fr idk btw fyi prep omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
 /** Safe whole, though a word in them isn't. */
 const CHATTY = [
   /^sorry[, ]+(?:that was the )?wrong (?:list|number|order|one)\b[^.,!?\n]{0,20}[.,!?]+/gi, /\bi was (?:just )?wondering (?:if|whether) you(?: guys)? (?=have|carry|sell|stock|got|get)/gi,
@@ -1169,7 +1181,7 @@ const plainly = (text: string) => !/\b(?:no|not|never|\p{L}+n['’]?t|sick|done|
   // A name has a capital, or "here" after it. "It's awful with milk" isn't who they are.
   && (/\s(?:from|with|at)\s/i.test(text) ? /(?:^|[\s,!.])\p{Lu}\p{Ll}+ (?:here )?(?:from|with|at|over at)\b|\bhere (?:from|with|at)\b/u.test(text) : true);
 
-const GRIPE = /\b(?:awful|terrible|horrible|gross|nasty|disgusting|garbage|wrong|mess)\b/i;
+const GRIPE = /\b(?:awful|terrible|horrible|gross|nasty|disgusting|garbage(?! bags?\b)|wrong|mess)\b/i;
 /** However many words are in its name, it's one item: "can you hold 3 cases of vanilla syrup" is said of any of them. */
 const asItems = (text: string) => text.replace(/\b100 ?%/g, " ").replace(/\p{L}+(?:\s+\p{L}+)*/gu, (run) =>
   run.split(/\s+/).map((w) => (FLAVOR_WORDS.has(w.toLowerCase()) || FLAVOR_WORDS.has(single(w.toLowerCase())) || w.toLowerCase() in KINDS || /^(?:crushed|earl|grey|java|super|gran)$/i.test(w) ? "item" : w)).join(" ").replace(/\bitem(?: items?)+\b/g, "item")).replace(/ {2,}/g, " ");
@@ -1273,7 +1285,7 @@ function dropped(query: string, { items, related, heading, missing = [], notes =
     const heard = read(part).all;
     const phrase = phraseIn(heard);
     const names = phrase ? phrase.split(" ") : heard.filter((w) => FLAVOR_WORDS.has(w) || FLAVOR_WORDS.has(single(w)));
-    if (names.length === 0 || missing.some((one) => one.includes(part) || part.includes(one)) || notes.some((note) => note.includes(part))) return false;
+    if (names.length === 0 || missing.some((one) => one.includes(part) || part.includes(one)) || notes.some((note) => note.includes(part) || PRODUCTS.some((p) => note.includes(`Our ${p.name} `) && names.every((w) => hit(tokens(p).own, w, true))))) return false;
     return !all.some((p) => (phrase ? names.every((w) => hit(tokens(p).own, w, true)) : names.some((w) => hit(tokens(p).own, w, true) || holds(p, w))));
   });
 }
@@ -1288,6 +1300,7 @@ export function find(asked: string, typed = asked.trim()): Found {
   const refusals = ruledOut(visible(query));
   const kept = (p: Product) => !refusals.out(p, "");
   const found = { ...said, items: said.items.filter(kept), related: said.related.filter(kept), top: said.top && kept(said.top) ? said.top : undefined };
+  if (found.items.length === 0) found.sure = false;
   if (found.items.length + found.related.length === 1) found.none = found.none?.map((line) => line.replace(/^None of these pages list (.*)$/, "Its page doesn’t list $1"));
   found.missing = [...(found.missing ?? []), ...dropped(query, found)];
   const matched = found.items.length + found.related.length > 0 || (found.partners ?? []).length > 0 || found.leads.some((lead) => /machines|printing/.test(lead.to ?? "")) || (found.heading !== undefined && /^(?:Our|We can’t confirm|The supplier) /.test(found.heading));
@@ -1307,7 +1320,9 @@ function onItsOwn(query: string, typed: string): Found | undefined {
   const parts = partsToShow(cutUp, matched).filter((part) => doubtful(part).length === 0);
   if (parts.length === 0) return undefined;
   const { text: rest, out } = ruledOut(listing(text));
-  if (asAWhole(rest.replace(MARKS, "")).length > 0) return undefined;
+  // Only when it's the whole that turns something down. "Java chip can wait" does it on its own, and that part is already gone.
+  const whole = asAWhole(rest.replace(MARKS, ""));
+  if (whole.length > 0 && !whole.every((word) => word !== "no" && cutUp.some((part) => doubtful(part).includes(word)))) return undefined;
   const found = search(parts.join(", "), typed);
   const items = found.items.filter((p) => !out(p));
   const related = found.related.filter((p) => !out(p));
@@ -1481,7 +1496,7 @@ function search(query: string, typed = query.trim()): Found {
       const some = poured === undefined ? [] : list.filter((p) => tokens(p).pack.some((w) => poursOf(w) === poured));
       const sizes = soft.filter((w) => isSize(w) && /\d[a-z]/.test(w));
       const same = sizes.length > 0 ? some.filter((p) => sizes.every((w) => sizeGrade(p, w) === 2)) : [];
-      return same.length > 0 ? same : some.length > 0 ? some : list;
+      return same.length > 0 ? [...same, ...list.filter((p) => !p.pack)] : some.length > 0 ? some : list;
     };
     if (naming.length > 0 && naming.length < soft.length) {
       const close = match(naming, forms);
@@ -1557,6 +1572,7 @@ function search(query: string, typed = query.trim()): Found {
   /** Why nothing is left of these once what they ruled out is gone. */
   const unprinted = (gone: Product[], part?: string): string => {
     const without = refusals.foods(part);
+    if (gone.length > 0 && gone.every((p) => refusals.unroasted(p, part))) return cantCheck("the roast");
     if (without.length === 0 || itself(gone, without)) return NOTHING_LEFT;
     const ask = listOf(without);
     const facts = gone.filter((p) => !refusals.unknown(p, part)).map((p) => [p.name, printedFact(p, without)] as const).filter((fact): fact is [string, string] => fact[1] !== undefined);
