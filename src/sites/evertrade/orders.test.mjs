@@ -45,7 +45,7 @@ for (const [query, says] of [
   ["napkins no beverage or dispenser", "Napkins, no beverage or dispensers: 3 items"],
   ["napkins no dispenser or beverage", "Napkins, no dispensers or beverage: 3 items"],
   ["no plastic to go boxes", "To-go boxes, no plastic: 6 items"],
-  ["Gloves no large", "Gloves, no large: 6 items"],
+  ["Gloves no large", "Gloves, no large: 4 items"],
   ["knives not from china", "Knives, not made in China: 4 items"],
   ["Non-biodegradable 33 gal bags", "33 gal bags, none listed as biodegradable: 2 items"],
   ["glasses under 10 oz", "Glasses under 10 oz: 16 items"],

@@ -29,8 +29,8 @@ const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(
 function shapeOf(one: Item): string | undefined {
   const named = /\b(round|square|rectang(?:ular|le)|oval)\b/i.exec(one.title)?.[1]?.toLowerCase();
   if (named) return named.replace("rectangle", "rectangular");
-  if (one.group === "napkins" || one.group === "knives" || one.group === "gloves") return undefined;
-  if (/\b(?:bowls?|cups?|tumblers?|glass)\b/i.test(one.title.replace(/\bfor\b.*/i, "")) || /\bmm rim\b/.test(one.detail ?? "") || (one.group === "lids" && /^\d+ mm$/.test(one.size ?? ""))) return "round";
+  if (one.group === "napkins" || (one.group === "knives" && !/^Cutting board/.test(one.title)) || one.group === "gloves") return undefined;
+  if (one.group === "glass" || /\b(?:bowls?|cups?|tumblers?|glass)\b/i.test(one.title.replace(/\bfor\b.*/i, "")) || /\bmm rim\b/.test(one.detail ?? "") || (one.group === "lids" && /^\d+ mm$/.test(one.size ?? ""))) return "round";
   const sides = /^([\d.]+)[″"]? × ([\d.]+)/.exec(one.size ?? "");
   return sides ? (sides[1] === sides[2] ? "square" : "rectangular") : /\bbox\b/i.test(one.title.split(",")[0]!) ? "box" : undefined;
 }
@@ -45,7 +45,7 @@ const FACTS = new Map<number, Listed>(
         powderFree: /powder free/i.test(said),
         heavy: /heavy duty|extra heavy/i.test(said),
         nonstick: /non-stick/i.test(said),
-        madeIn: /\((China|Japan|Taiwan)\)/.exec(said)?.[1],
+        madeIn: /\((China|Japan|Taiwan)\)/.exec(said)?.[1] ?? (/\bU\.S\. made\b/.test(said) ? "USA" : undefined),
         shape: shapeOf(one),
         words: new Set(wordsOf(said)),
         part: /^(?:Dispenser for|Knife holder part|Can opener blade|Cutting board rack|Parchment pan liner)/.test(one.title),

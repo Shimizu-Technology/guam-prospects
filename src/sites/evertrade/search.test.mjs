@@ -44,7 +44,7 @@ const PARTLY = "Nothing listed matches all of that. Ask Evertrade.";
 /** A thing the list doesn't have. "Didn't find that" is said only when not one of its words is on the list. */
 const MISSING_THING = [NOT_LISTED, PARTLY];
 /** Where the list gives no material and one was ruled out. */
-const NO_MATERIAL = /^(?:(?:Material|Color|Origin|Brand|Opening) not listed: ask Evertrade|The list doesn't say (?:what (?:this is|these are) made of|what color (?:this is|these are)|where (?:this was|these were) made)\. Ask Evertrade\.)$/;
+const NO_MATERIAL = /^(?:(?:Material|Color|Origin|Brand|Opening|Size|Shape) not listed: ask Evertrade|The list doesn't say (?:what (?:this is|these are) made of|what (?:color|size|shape) (?:this is|these are)|where (?:this was|these were) made)\. Ask Evertrade\.)$/;
 /** What the page says when the list doesn't record the thing asked about. */
 const NOT_SAID = /^(?:(?:The one|Both|All \d+) .+ listed (?:is|are) .+\. Ask Evertrade\.|The list doesn't say (?:which .+ have .+|these are .+)\. Ask Evertrade\.|The list doesn't name any .+\.|The list only has (?:this|these) with (?:its lid|their lids)\. Ask Evertrade\.|If it's for an allergy, ask Evertrade before you order\.)$/;
 const UNREAD = "We couldn't match that wording. Ask Evertrade.";
