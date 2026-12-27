@@ -372,6 +372,14 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "3 cs gin, nothing too expensive", "we never ordered sake before, want to try 2 cases". Not "we never want sake"
+  /\bnothing (?:too|super|very|crazy|really) (?:expensive|pricey|costly|fancy|big|crazy)(?= ?(?:[,.;!?)|]|$))|\bnever (?:ordered|tried|bought|carried|had|used|sold)(?= (?:[^\s,.;!?|]+ ){0,4}before\b)/g,
+  // "just the taro please, no pricing", "no prices needed"
+  /\bno (?:pricing|prices?|quotes?)(?: (?:needed|necessary|required|yet|for now|please|pls))*(?= ?(?:[,.;!?)|]|$))/g,
+  // "gin please, not the cheap one"
+  /\bnot (?:the |a |any |some )?(?:cheap(?:est|er|o)?|fancy|fanciest|low[- ]end|expensive|priciest) (?:ones?|stuff|kinds?|versions?|types?|brands?)(?= ?(?:[,.;!?)|]|$))/g,
+  // "if not too late", "don't worry if it's next week", "advise if anything is not available". Not "if X isn't available"
+  /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b|\b(?:advise|know|tell (?:me|us)|call(?: (?:me|us))?|text(?: (?:me|us))?|email(?: (?:me|us))?|check) if (?:anything|something|any|any of (?:it|this|these|them)|any items?|its) (?:is |are |isnt |arent |not )?(?:not |isnt |arent )?(?:available|in stock|in|ready)\b/g,
   // "nothing but Pepsi" is only Pepsi
   /\bnothing but\b/g,
   // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
