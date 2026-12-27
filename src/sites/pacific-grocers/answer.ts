@@ -206,7 +206,7 @@ function heardAs(typed: string): string {
   // "At the snack bar" is where, and not a snack.
   line = line.replace(/\bsnack(?= (?:bar|shop|stand)\b)/gi, blankly);
   // "Nix the lemonade, send watermelon instead": the first half says what it's instead of.
-  line = line.replace(/(?<=\b(?:hold|drop|lose|nix|scratch|cancel)\s+[^,;.\n]{3,40}[,;.]?\s+(?:and\s+)?(?:send|add|double|just|give|get|bring)\b[^,;.\n]*)\s+instead(?=\W*$)/i, blankly);
+  line = line.replace(/(?<=\b(?:hold|drop|lose|nix|scratch|cancel)\s+[^,;.\n]{3,40}[,;.]?\s+(?:and\s+)?(?:send|add|double|just|give|get|bring)\b[^,;.\n]*)\s+instead(?=\W*(?:(?:please|pls|plz|thanks|thank you|thx|tnx|ty)\W*)*$)/i, blankly);
   line = pastExtras(line);
   for (const [i, way] of EMPTY_SHELF.entries())
     for (const found of typed.matchAll(way)) {
