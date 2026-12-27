@@ -1284,6 +1284,8 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   said = change(said, /(?<![a-z])(?:tnx|thnx|tks|thanx)(?![a-z])/gi, () => "thanks");
   said = change(said, /(?:精米し|搗き|打ち|挽き)たての?/g, () => "新鮮な");
   // "Only the miso will do."
+  // 昆布にします is how it is ordered.
+  said = change(said, /にします(?=[。、.!！\s]*(?:$|(?:よろしく)?お願い))/g, () => "をください");
   said = change(said, /(だけ|のみ)で(?:結構|けっこう|いい|よい|十分|充分|大丈夫|ok)です(?!か)/gi, (_, only) => only!);
   // Asked politely with no stop before it, or stuck to the last word.
   said = change(said, /(です|ます|でした|ました|ません)(?=(?:よろしく)?(?:お願い|すみません))/g, (_, end) => `${end}。`);
@@ -1744,7 +1746,14 @@ function answered(typed: string): Result {
   // プラスチック -容器 isn't the name プラスチック容器.
   const name = byName(typed) && !/\s[-−–‐—－]\S/.test(typed);
   // "Soybeans -whole fish": the word in between only says which fish.
-  const typedPlainly = typed.replace(/(\s[-−–])(?:whole|fresh|frozen|raw|large|small|big)\s+(?=[a-z])/gi, "$1");
+  const typedPlainly = typed
+    // "Udon -iced coffee": the dash is about the coffee, whatever stands between.
+    .replace(/(\s[-−–])((?:[a-z'’]+\s+){1,2}?)(?=[a-z])/gi, (said, dash: string, between: string, at: number) => {
+      const next = typed.slice(at + said.length).split(/[,;.\n]|\s[-−–]/)[0]!;
+      const first = cover(mend(tokenize(next)))[0];
+      return first?.kind === "product" && !goodsIn(between).length && !/^(?:need|want|send|please|pls|and|or|for|by|with|to|plus|also)\b/i.test(between) && goodsIn(`${between}${next}`).length === goodsIn(next).length ? dash : said;
+    })
+    .replace(/(\s[-−–])(?:whole|fresh|frozen|raw|large|small|big|hand|face|bath)\s+(?=[a-z])/gi, "$1");
   const { rest: kept, gone } = name ? { rest: typed, gone: [] } : struck(typedPlainly);
   const ordered = name ? kept : aboutThem(kept, gone.length > 0);
   if (gone.length && !goodsIn(ordered).length && leftover(ordered) === null) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
@@ -1833,7 +1842,7 @@ const SENTENCE = /^\W*(?:i|we|it|they|he|she|that|this)\s+(?:am|are|is|was|were)
 const TURNED_DOWN = /[👎🙅🤮🤢🛑⛔🚫❌😡😤🗑]/u;
 /** Japanese that turns a thing around, in whatever sentence it stands. "Running low" and "is there" don't. */
 const JA_AGAINST =
-  /(?<!少|すく|足り|切れ|もったい)な(?:い(?!ですか|でしょうか|か[?？。、\s]|かな)|かった|くて)|(?<!すみ)ません(?!か|でしょうか)|飽き|懲り|こりごり|うんざり|さよなら|さらば|お別れ|まず[いか]|臭|(?<!豆)腐|壊|傷|古く|違(?!い)|間違|余っ|余り|多すぎ|過ぎ|すぎ|十分|充分|間に合(?!い?(?:ます|う)(?:でしょう)?か)|足りて|たくさんあ|山ほど|だらけ|ばかり|困|迷惑|文句|不評|不人気|売れ残|残(?:す|る|され|って)|代わり|替え|変え|切り替|交換|廃|処分|返[品金却]|苦情|解約|キャンセル|卒業|引き取|引き上げ|下げて|片付|持ち帰|捨|戻|減ら|控え|休み|休む|やめ|止|終わ|別の(?:店|会社|業者)|よそ|ほか(?:の(?:店|会社|業者)|で)|他(?:の(?:店|会社|業者)|で|社)|隣|ライバル|忘れて|勘弁|遠慮|脱|反対|アンチ|禁|怖|具合|体調|お腹|アレル|届きました|買ったばかり|もらって(?:い)?ます|自前|持参|保留/;
+  /(?<!少|すく|足り|切れ|もったい)な(?:い(?!ですか|でしょうか|か[?？。、\s]|かな)|かった|くて)|(?<!すみ)ません(?!か|でしょうか)|また(?:今度|次回|の機会)|飽き|懲り|こりごり|うんざり|さよなら|さらば|お別れ|まず[いか]|臭|(?<!豆)腐|壊|傷|古く|違(?!い)|間違|余っ|余り|多すぎ|過ぎ|すぎ|十分|充分|間に合(?!い?(?:ます|う)(?:でしょう)?か)|足りて|たくさんあ|山ほど|だらけ|ばかり|困|迷惑|文句|不評|不人気|売れ残|残(?:す|る|され|って)|代わり|替え|変え|切り替|交換|廃|処分|返[品金却]|苦情|解約|キャンセル|卒業|引き取|引き上げ|下げて|片付|持ち帰|捨|戻|減ら|控え|休み|休む|やめ|止|終わ|別の(?:店|会社|業者)|よそ|ほか(?:の(?:店|会社|業者)|で)|他(?:の(?:店|会社|業者)|で|社)|隣|ライバル|忘れて|勘弁|遠慮|脱|反対|アンチ|禁|怖|具合|体調|お腹|アレル|届きました|買ったばかり|もらって(?:い)?ます|自前|持参|保留/;
 /** Ends by asking for the thing. */
 const JA_ASKS =
   /(?:\d+\s?(?:箱|ケース|袋|本|個|枚|パック|缶|膳|丁|匹|尾|切れ|束|瓶|kg|g|キロ|グラム|リットル)(?:です|ほど|くらい|ぐらい|分|だけ|で)?|お願い(?:いた|致)?(?:します|したい(?:です|のですが)?|できますか|できますでしょうか)|(?:ください|下さい)(?:ますか|ませんか)?|(?:欲|ほ)しい(?:です|のですが|んです(?:が|けど)?)?|伺います|がいい(?:です)?|ま(?:す|せん)(?:でしょう)?か(?:ね)?|(?:でしょう|です)か|探して(?:い)?(?:ます|おります|る(?:んです|のです)(?:が|けど)?)|見せて(?:もらえますか|いただけますか)?|(?:買|使|食べ|頼み|仕入れ|注文し|試し|作り|出し|飲み|見|知り|ておき|置き|並べ|始め|揃え)(?:い)?たい(?:です|のですが|んです(?:が|けど)?|と思(?:って(?:い)?ます|います))?|(?:要|い)ります|必要(?:です|なんです|なのですが)?|いくら(?:です|くらい|ぐらい)?か?|(?:ある|ない|買える|もらえる|できる)(?:かな)?[?？])[。.!！?？〜～、\s]*(?:よろしく(?:お願いします)?[。!！]*)?$/;
@@ -1882,7 +1891,7 @@ function hold(typed: string, result: Result): Result {
   if (!result.found.length || byName(typed)) return result;
   if (!OURS.size) for (const words of [FILLER, AND, LINK, LIGHT, TRADE, PLACE, OTHER, ELSEWHERE, ALCOHOL, DRY, ...LINES.map(({ name, short, detail, words: own, maybe = "", attrs = "", drawn }) => [name.en, short.en, detail?.en ?? "", own, maybe, attrs, drawn]), [...ROMAJI.keys()], [...PLACES], [...PARTS], [...UNIT], [...DESCRIBES]]) for (const word of words) for (const { type, text } of tokenize(word)) if (type === "word" && !TURNS_ROUND.test(text)) OURS.add(text);
   const rest = takeOut(typed)?.rest ?? typed;
-  if (TURNED_DOWN.test(typed) || /\bugh+\b/i.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: [], other: result.other };
+  if (TURNED_DOWN.test(typed) || /\bugh+\b|\b(?:ni|mo|wa) aki(?:ta|mashita|teru|teiru|teimasu)\b/i.test(typed) || /[、,，\n]\s*(?:(?:なし|無し)\s*(?:$|[、。,，.\n])|nashi\s*[.!]?\s*$)/i.test(typed)) return { found: [], held: [], other: result.other };
   const whole = joined(typed);
   // Still typing the start of one of our words.
   if ([...DICTIONARY].some(([key, { kind }]) => kind === "product" && key.startsWith(whole))) return result;

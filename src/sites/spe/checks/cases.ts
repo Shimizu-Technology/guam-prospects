@@ -2061,7 +2061,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["うどん5箱、そばは今回なし", "nothing · left out"],
   ["味噌と醤油、醤油は他の業者から買っています", "nothing · left out"],
   ["豆腐だけ。納豆は消してください", "tofu · close"],
-  ["海苔はやっぱりやめて、昆布にします", "nothing · left out"],
+  ["海苔はやっぱりやめて、昆布にします", "seaweed"],
   ["タオルとスリッパ、スリッパは来月でいいです", "hotel"],
   ["わさびは足りています。みりんを3本", "seasonings"],
   ["箸を100膳。皿はリストから外してください", "kitchen"],

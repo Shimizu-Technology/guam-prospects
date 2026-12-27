@@ -68,7 +68,8 @@ export function polite(queries: string[], check: (group: string, what: string, g
   };
   for (const query of new Set(queries)) {
     const japanese = /[\u3041-\u9fff]/.test(query);
-    for (const frame of japanese ? POLITE_JA : POLITE) check("asked politely", JSON.stringify(frame.replace("{q}", query)), lines(frame.replace("{q}", query)), lines(query));
+    // "Please opening a case of udon was easy" isn't English.
+    for (const frame of japanese ? POLITE_JA : POLITE.filter((polite) => !(polite.startsWith("please") && /^opening/.test(query)))) check("asked politely", JSON.stringify(frame.replace("{q}", query)), lines(frame.replace("{q}", query)), lines(query));
   }
 }
 
