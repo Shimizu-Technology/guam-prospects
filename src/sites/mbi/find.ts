@@ -504,7 +504,8 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
   if (/^\p{L}+$/u.test(said.trim())) return true;
   const known = ownWords(products);
   const last = started ? latin(text).at(-1) : undefined;
-  const knows = (word: string) => known.has(word) || (word === last && [...known].some((w) => w.startsWith(word)));
+  // "Trash bags" is a thing. "Butter in the trash" isn't an order.
+  const knows = (word: string) => (known.has(word) && word !== "trash") || (word === last && [...known].some((w) => w.startsWith(word)));
   const listed = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
   // "Can the ube ice cream" isn't "can the ube ice cream ship to Rota?"
   const canned = said.match(/^\s*(?:please |pls )?can the ([^?]+)$/i)?.[1];
@@ -533,6 +534,9 @@ function plainly(products: readonly Product[], text: string, started: boolean): 
   return asked;
 }
 
+/** "The butter I never ordered": a complaint about it, not a thing to leave out. */
+const NEVER_MINE = /\b(?:never|did ?n[o’']?t|have ?n[o’']?t|had ?n[o’']?t) (?:even |ever |actually )?(?:order|ask|request|buy|bought|receiv|get|got|want)/i;
+
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   const { foods, names } = printedFoods(products);
@@ -556,7 +560,7 @@ export function find(products: readonly Product[], query: string): Found {
   // A "no" we can't place could be about any row, so none is shown.
   if (unread.length > 0 || refuses(refused.length > 0 ? rest : text, names) || (refused.length > 0 && reads(rest))) return nothing;
   // "Doritos, not mine": what they said no to is an everyday word, not a thing, so it may be about the Doritos.
-  const odd = refused.some(({ name: said, listed }) => !listed && /^\p{Ll}+$/u.test(said) && !ownWords(products).has(said) && !OTHER.has(said) && dietRequest(`no ${said}`) === null && unsureWords(said, () => false).length === 0);
+  const odd = NEVER_MINE.test(text) || refused.some(({ name: said, listed }) => !listed && /^\p{Ll}+$/u.test(said) && !ownWords(products).has(said) && !OTHER.has(said) && dietRequest(`no ${said}`) === null && unsureWords(said, () => false).length === 0);
   const asked = refused.length > 0 ? rest.replace(/\b(?:yes|yeah|yep|ok|okay|more(?! bars))\b/gi, " ").replace(/^[\s,.;:&]+|(?:[\s,.;:&]|\b(?:but|and|or|just|ones?)\b)+$/gi, "") : text;
   const only = /\b(?:only|just|strictly)\b/i.test(asked);
   /** The last gate: every row, whatever brought it here. */
@@ -576,7 +580,7 @@ export function find(products: readonly Product[], query: string): Found {
     // In an order for several things, one of them dropped for that would look like it was forgotten.
     if (inside.size > 0 && (shown.length === 0 || (orderParts(products, asked).length > 1 && [...inside].some((group) => !shown.some((p) => p.group === group))))) return undefined;
     // Named only when it's something we list and nothing on screen is it.
-    const left = refused.filter(({ words, listed }) => listed && !shown.some((p) => has(printedWords(p), words)));
+    const left = refused.filter(({ words, listed }) => listed && !NEVER_MINE.test(text) && !shown.some((p) => has(printedWords(p), words)));
     return { ...found, text, items, like, left: shown.length > 0 ? left.map(({ name }) => name) : [], food: left.some(({ food }) => food) && shown.some((p) => p.hour !== "after-closing"), none: shown.length === 0 && found.items.length + found.like.length > 0 };
   };
   const sure = (found: Found): Found => {
