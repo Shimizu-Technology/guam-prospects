@@ -1155,10 +1155,6 @@ html:not([data-qd]) body::after {
     .qd-do {
       min-height: 1.4em;
     }
-    .qd-from-line {
-      font-size: 0.875rem;
-      white-space: nowrap;
-    }
     .qd-sea-in {
       padding-bottom: 6px;
     }
