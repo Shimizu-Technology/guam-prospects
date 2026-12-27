@@ -365,7 +365,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
         const [first = "", second = ""] = said;
         if (said.length !== 2) return [piece];
         if (putOff(text ?? all.join(" , ")).some((put) => second.toLowerCase().startsWith(put) || first.toLowerCase().trim().startsWith(put))) return said;
-        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$|^(?:\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?) (?:of )?(?:[\w'\u2019-]+ ?){1,3}|(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,3}\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?))\W*$/i.test(second) && matched(second) ? said : [piece];
+        return saysNo(first) && matched(first) && /^(?:what|which|do (?:you|u) (?:guys )?(?:have|carry|sell|got)|can (?:i|we) (?:get|have|order)|could (?:i|we) (?:get|have)|got any|how about) (?!else\b)[a-z\d]|^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$|^(?:\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?) (?:of )?(?:[\w'\u2019-]+ ?){1,3}|(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,3}\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?))\W*$/i.test(second) && matched(second) ? said : [piece];
       })
       // "no milk just ice cream"
       .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
@@ -391,7 +391,10 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     return !saysNo(part) && !SPOILS.test(typed) && !sentences(part).some((said) => TOGETHER.test(wordsOf(said).join(" "))) && !TOGETHER.test(typed) && !DOUBT.test(typed);
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
-  if (parts.some((part) => !matched(part) && !clear(part))) return [];
+  // "taro and pita, no lids": when the site has no such thing, that's how they want it packed, and says nothing about the rest.
+  const PACKING = /^(?:(?:and|but|also|plus|with|just|please|pls) )*(?:no|without|skip|hold|leave out|(?:i |we )?(?:dont|do not) (?:need|want|send|include)|(?:i |we )?wont need) (?:the |any |more |extra )*(?:(?:plastic|paper|foam|extra|disposable) )?(?:lids?|straws?|utensils?|cutlery|napkins?|forks?|spoons?|knives|chopsticks|bags|shopping bags?|cup sleeves?|sleeves|stirrers?|carriers?|trays|box|boxes|ice|condiments|menus?|flyers?|labels|stickers)(?: (?:or|and) (?:lids?|straws?|utensils?|cutlery|napkins?|forks?|spoons?|knives|bags|sleeves|ice))*(?: (?:needed|necessary|required|please|pls|thanks?|this time|with (?:it|that|them|this)))*$/;
+  const packing = (part: string) => !matched(part) && PACKING.test(wordsOf(part).join(" "));
+  if (parts.some((part) => !matched(part) && !clear(part) && !packing(part))) return [];
   // "Pepsi, changed my mind. Dr Pepper only": what came before the change is no longer wanted.
   const MIND = /\b(?:changed? (?:my|our|his|her|their) minds?|(?:on|having) second thoughts?|actually|scratch that|correction)\b/;
   const turned = parts.reduce((last, part, at) => (MIND.test(part.toLowerCase()) ? at : last), -1);
@@ -446,6 +449,10 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && /(?<!\p{L})(?:swap|switch|replace|trade|change) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
     else if (sideOfSwap(part) !== part) refusing = false;
     else if (/^\W*(?:(?:so|but|and|please|pls) )?instead of [^,.;!?\n]*$/i.test(parts[at - 1] ?? "") && at === 1 && parts.length === 2) refusing = false;
+    if (packing(part)) {
+      refusing = true;
+      return false;
+    }
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
