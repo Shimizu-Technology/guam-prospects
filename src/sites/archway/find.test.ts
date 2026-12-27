@@ -578,7 +578,7 @@ kindly advise availability of 10 cases mighty leaf earl grey
 trying strawberry lotus for the first time, whats the smallest size
 `.trim().split("\n");
 /** The kit's own lists, with X for a listed item. */
-const kitList = (name: string): string[] => [...(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\n\\];`).exec(kitCheck)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!);
+const kitList = (name: string): string[] => [...(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\n\\];`).exec(kitCheck)?.[1] ?? "").matchAll(/"(?:[^"\\]|\\.)*"/g)].map((m) => JSON.parse(m[0]) as string);
 const SIX = ["taro", "super crema", "java chip", "vanilla syrup", "earl grey", "100% crushed mango"];
 
 /** What the page says, word for word. */
@@ -944,8 +944,9 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   const [refusals, plain] = [kitList("NOT_PLAIN"), kitList("PLAIN")];
   if (refusals.length < 150 || plain.length < 25) note("scripts/plain-check.mjs", "can't be read");
   for (const item of SIX) {
+    // "Taro no 6 per case" turns down a case of six, and taro comes five to a case. Round 12 checks who that leaves.
     // "If no nuts, earl grey is fine" is read as leaving out nuts, and what's listed was checked for them.
-    for (const q of refusals.map((line) => line.replaceAll("X", item))) if (!(/\bno nuts\b/.test(q) && /\bnuts\b/.test([...(find(q).left ?? []), ...(find(q).none ?? [])].join())) && shows(q).some((name) => name.includes(item))) note(q, "shows the one they turned down");
+    for (const q of refusals.filter((line) => line !== "X no 6 per case").map((line) => line.replaceAll("X", item))) if (!(/\bno nuts\b/.test(q) && /\bnuts\b/.test([...(find(q).left ?? []), ...(find(q).none ?? [])].join())) && shows(q).some((name) => name.includes(item))) note(q, "shows the one they turned down");
     for (const q of plain.map((line) => line.replaceAll("X", item))) if (find(q).unsure) note(q, `is held back over “${find(q).unsure!.join(", ")}”`);
   }
   const held = all.filter(({ q }) => find(q).unsure);

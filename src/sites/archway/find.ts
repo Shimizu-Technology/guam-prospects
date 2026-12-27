@@ -1398,7 +1398,7 @@ const COMPARED = /([^,.;:!?\n]{3,50}?),? (?:the )?(?:same (?:thing )?as|versus|v
 const POWDER_OR = /([^,.;:!?\n]{3,60}), (?:the |a |in |as a )?(powder|syrup|sauce|puree)s? or (?:the |a )?(powder|syrup|sauce|puree)s?(?=\s*(?:$|[.!?]))/i;
 /** What the rest of this reads, from what they typed: the same thing in fewer words. The message keeps theirs. */
 const shorter = (text: string) =>
-  freeOf(text)
+  freeOf(eachNo(restock(text)))
     .replace(/^sorry (?:for|about) (?:the |my |this |such a )?(?:late|long|short|slow) (?:msg|message|text|notice|reply|order|email)s?\b[\s,.!]*/i, "")
     .replace(/\b(?:(?:we['’]?re|we are|i['’]?m|i am) )?(?:switching|moving|changing|coming)(?: over| away)? from ([^,.;!?\n]{3,40})[,.;!?]\s*/gi, (all, from: string) => (tidy(from).some((w) => RIVALS.has(w)) ? " " : all))
     .replace(/^(?:(?:do you |u |you )?(?:got|have|get) )?any (?:new |other |good |fun )?flavou?rs?(?: for [\p{L} ]{3,15})?\?+\s*(?:(?:we['’]?re |i['’]?m )?thinking )?/iu, (all, at: number, whole: string) => (isOurs(whole.slice(at + all.length)) ? "" : all))
@@ -1407,6 +1407,33 @@ const shorter = (text: string) =>
     .replace(/\bpuremade zero\b(?![- ]?sugar)/gi, "puremade zero sugar")
     .replace(COMPARED, (all, one: string, other: string) => (isOurs(one) && isOurs(other) ? `${one}, ${other}` : all))
     .replace(POWDER_OR, (all, of: string, one: string, other: string) => (isOurs(of) ? `${of} ${one}, ${of} ${other}` : all));
+const RAN_OUT = [
+  /^(?:the |our |my )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:all |completely |totally |now )?(?:out(?: again)?(?=\s*(?:$|[,.;!]| and | so ))|(?:gone|finished)(?=\s*(?:[,.;!]|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|want|send|get|order|restock|\d)))/iu,
+  /^(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?) (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck)(?=\s*(?:$|[,.;!]| and | so ))/iu,
+  /^(?:we|i) (?:do ?n['’]?t|do not) have (?:any |much )?(?:more )?([^,.;:!?\n]{3,40}?) left(?=\s*(?:$|[,.;!]| and | so ))/iu,
+  /^(?:we|i) (?:usually|normally|always) (?:get|buy|order) (?:our |the )?([^,.;:!?\n]{3,40}?) (?:from|at) [^,.;:!?\n]{2,30}? but (?:they['’]?re|they are|it['’]?s|theyre) (?:all |sold )?out/iu,
+  /^double (?:our|my|the) ([^,.;:!?\n]{3,40}?) order\b/iu,
+];
+/** "Taro is out, need 3 cases": taro is what they need, when nothing after it is on the list. "Taro is out, need matcha" isn't asking for taro. */
+function restock(text: string): string {
+  const short = text
+    .replace(/^(?:the |our )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:totally |completely |just )?out of the question\b/iu, (all, what: string) => (isOurs(what) ? `no ${what}` : all))
+    .replace(/[,.?!]?\s*\bnot (?:today|tonight|now|tomorrow|this week|(?:after|before|until) (?:the )?(?:\d{1,2}(?:st|nd|rd|th)|(?:mon|tues|wednes|thurs|fri|satur|sun)day|noon|lunch))(?=\s*(?:$|[,.;!]))/giu, "")
+    .replace(/\b(?:can|could) (?:you|u) (?:please )?hold (?=\d+ (?:cases?|cs|bags?|boxe?s?|bottles?|jugs?|jars?)\b[^,.;!?\n]* for (?:me|us)\b)/giu, "send ");
+  for (const form of RAN_OUT) {
+    const said = form.exec(short);
+    const after = said ? short.slice(said[0].length) : "";
+    if (said && isOurs(said[1]!) && !NEGATIVE.test(short.slice(said[0].length)) && !after.split(/[,.;!?\n]|\b(?:and|or|so)\b/).some((part) => isOurs(part))) return said[1]! + after;
+  }
+  return short;
+}
+const NEGATIVE = /\b(?:god|goodness|finally|yay|riddance|relief|no|not|never|\p{L}+n['’]?t|without|stop|cancel|skip|good|fine|ok|okay|instead|else|other|different)\b/iu;
+/** "NO: celery, java chip. YES: taro": the no goes with each one, to the end of its sentence. */
+const NO_LIST = /(^|[.,;/!?|\n\r]\s*)(?:please |pls )?(?:(?:do ?n['’]?t|do not) (?:need|want|send|include|add|give (?:me|us))|no|not (?:needed|wanted)|no need|skip|leave out|without|avoid|exclude|omit|hold|out|remove)(?:\s*:\s*|\s+[-–—]\s+)(?=\S)([^.;/!?|:\n\r]+?)(?=\s*(?:$|[.;/!?|\n\r]|,?\s*\b(?:yes|yeah|need|want|send|only|ok)\s*:))/giu;
+const eachNo = (text: string) =>
+  text
+    .replace(NO_LIST, (_, before: string, list: string) => before + list.split(/\s*,\s*(?:(?:and|or)\s+)?/).filter(Boolean).map((one) => (/^(?:no|not|need|want|send|only|just|please|pls|thanks?|thx|tnx|but|i|we)\b/i.test(one) ? one : `no ${one.replace(/^\d+ (?=\p{L})(?!(?:lbs?|oz|kgs?|gal|ml|g|cs|cases?|bags?)\b)/iu, "")}`)).join(", "))
+    .replace(/(^|[.,;/!?|\n\r]\s*)(?:yes|yeah|ok|need|want)\s*:\s*(?=\S)/giu, "$1");
 /** "Free of peanuts" is "peanut free", and "sugar free or regular vanilla" is every vanilla. */
 const freeOf = (text: string) => text.replace(/\b(?:(?:sugar[- ]?free|zero[- ]sugar) (?:or|and) (?:regular|original|normal)|(?:regular|original|normal) (?:or|and) (?:sugar[- ]?free|zero[- ]sugar))\b(?= \p{L})/giu, " ").replace(/\bfree (?:of|from) (?:any |all )?(tree nuts?|\p{L}+)(?![\p{L}'’])/giu, (all, food: string) => (/^tree/i.test(food) || FOODS.has(single(food.toLowerCase())) || FOODS.has(food.toLowerCase()) ? `${food.replace(/s$/i, "")}-free` : all));
 
