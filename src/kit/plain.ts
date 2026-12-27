@@ -247,6 +247,9 @@ const INSTEAD = /\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait
 const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-z])/g;
 const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
 
+/** "nah.", "no thanks.", "pass": a no that names nothing. */
+const BARE_NO = /^\s*(?:(?:no|nah|nope|naw|never ?mind|nvm|not (?:today|tonight|now|this time|really)|no (?:thanks?|thank you|more|way|need|good)|(?:i['’]?ll |we['’]?ll |hard |gonna )?pass)[\s,]*(?:thanks?|thank you|please|pls|po)?)\s*(?:$|[.!?;,])/i;
+
 /** Where the order starts over ("bacon and rice. Actually, just rice"), or -1. `matched` says whether a piece holds a listed item. */
 function startsOver(text: string, matched: (part: string) => boolean): number {
   const typed = text.toLowerCase();
@@ -295,10 +298,12 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const MIND = /\b(?:changed? (?:my|our|his|her|their) minds?|(?:on|having) second thoughts?|actually|scratch that|correction)\b/;
   const turned = parts.reduce((last, part, at) => (MIND.test(part.toLowerCase()) ? at : last), -1);
   if (turned >= 0 && /\b(?:minds?|thoughts?) (?:about|on)\b/i.test(parts[turned] ?? "")) return [];
+  // "Tyson, no thanks. Hormel please": a bare refusal is about what came before it, and we can't tell how much of it.
+  const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
   return parts.filter((part, at) => {
-    if (at < turned) return false;
+    if (at < turned || at <= bare) return false;
     if (!clear(part)) refusing = true;
     else if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) refusing = false;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.

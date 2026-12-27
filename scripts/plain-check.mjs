@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "X? Pass. How about honeydew?", "X, pass. Honeydew please", "honeydew and X, pass", "X? we'll pass",
   "hold off on X til next week", "please hold off on the X until Friday",
   "don't substitute X", "20 cs cookies, dont substitute X",
   "get the X outta here",
@@ -45,6 +46,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "can you pass this to sales: 3 cs X", "I'll pass by at 3 for the X",
   "E-mail me a quote for 3 cases of X", "can you e-mail me about X",
   "cud i get X", "wud u have X", "20 cs X, dont substitute", "X, please don't substitute it",
   "S&W X", "2 cs B&M X",
@@ -110,6 +112,7 @@ for (const [text, want] of Object.entries({
   "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
   "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
   "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken",
+  "shrimp, no thanks. chicken please": "", "shrimp, pass. chicken please": "", "shrimp, nah. chicken please": "", "chicken and shrimp, pass": "",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
