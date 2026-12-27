@@ -3,7 +3,7 @@ import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { brandName, BREADS, SHEETS, type Bread, type SheetId } from "./data";
 import { digits, limits, marked, MARKS, plain, printed, read, within, type Measure } from "./measure";
-import { MANNERS, noneOrdered, refusedCounts, yesAndNo } from "./reword";
+import { BY_PLACE, MANNERS, noneOrdered, refusedCounts, roundabout, WHO_ASKS, yesAndNo } from "./reword";
 import { ABOUT_BREAD, ASKING, CUTS, DESCRIBE, FILLER, FLAVORS, FORMS, GOODS, IMPLIES, KIN, KINDS, MAYBE, ON_LECHEF, OTHER_AFTER, OTHER_BEFORE, OTHER_BREADS, OTHER_SALES, PAIRS, REAL, SAME, SHEET_FOODS, SOFT, TALK } from "./words";
 
 /**
@@ -519,7 +519,7 @@ const minus = (text: string) => (/\S\s*\+\s*\S/.test(text) ? text.replace(/\s+[-
 
 /** Signs and short forms of "no" that the word reader would drop, put into words first. */
 export const clarify = (text: string) =>
-  counts(shapes(kindFirst(noneOrdered(yesAndNo(refusedCounts(noAfter(minus(text.replace(SKIPPED, skipped).replace(NON, nonFlavor)))))))))
+  counts(shapes(kindFirst(noneOrdered(yesAndNo(refusedCounts(noAfter(minus(roundabout(text).replace(SKIPPED, skipped).replace(NON, nonFlavor)))))))))
     // "No. 9 croissants" is a number too, and not "no 9 oz".
     .replace(/\bno\. ?\d+ (?=[a-z]{3})(?!(?:oz|ounces?|lbs?|pounds?|inch(?:es)?|ct|count|cs|cases?|box(?:es)?|bags?|packs?|pkgs?|trays?|cans?|tins?|pcs?|pieces?|slices?|dozen|grain)\b)/gi, "")
     // "PO no 4512" is a number.
@@ -1132,6 +1132,8 @@ const aPlace = (all: string, a?: string, b?: string) => {
   return A_PLACE.test(name) && !NO_WORD.test(name) && wordsOf(plain_).every((w) => !NEGATION.test(w) && mean(w, false).means.length === 0 && !FOODS.has(single(w)) && !OTHER_BREADS.has(single(w))) ? "" : all;
 };
 
+/** Whether these words could only be somebody's name: nothing in them is a food, a "no" or a thing on the list. */
+const isAName = (name: string) => !NO_WORD.test(name) && wordsOf(name).every((w) => !NEGATION.test(w) && (/^(?:bakery|le)$/.test(w) || (mean(w, false).means.length === 0 && !FOODS.has(single(w)) && !KIT_FOODS.has(single(w)) && !GOODS.has(single(w)) && !OTHER_BREADS.has(single(w)))));
 /** "Order for Monday:" says nothing about what's in it. "Bagel order:" does. */
 const heading = (text: string) => {
   const rest = withoutHeading(text);
@@ -1144,7 +1146,7 @@ export function find(typed: string): Found {
   const low = typed.toLowerCase().replace(/\bex\.? (?=hot ?dog)/g, "except ");
   const fixed = spellNo(low);
   // "All ex. croissants": the kit's own spelling of "except", before that full stop can end a sentence.
-  const own = (fixed === typed.toLowerCase() ? typed : fixed).replace(CUT, "$1 $2").replace(/,? right(?= ?\?)/gi, "")
+  const own = (fixed === typed.toLowerCase() ? typed : fixed).replace(WHO_ASKS, (all, name?: string) => (!name || (/^\s*\p{Lu}/u.test(typed) && isAName(name)) ? "" : all)).replace(CUT, "$1 $2").replace(/,? right(?= ?\?)/gi, "")
     .replace(/^\s*(?:(?:i|we)(?:['’]?(?:m|re)| am| are)? )?not sure (?:if|whether)\b/i, "do you know if")
     // "Do they come iced or nah?"
     .replace(/,? or (?:nah|naw|not|no|nope)\s*\??\s*$/i, " ?");
@@ -1353,6 +1355,7 @@ function search(typed: string, own: string): Found {
   const found = match(typed);
   const rows = found.matches.length + found.closest.length > 0 || found.sheet !== undefined || found.sheets !== undefined;
   if (found.need || found.browse || (!rows && !found.other)) return found;
+  if (BY_PLACE.test(own)) return { ...found, matches: [], closest: [], all: false, clear: false, missed: [], maybe: [], sheet: undefined, need: "order" };
   // Every word of "chese price list" is that sheet's name or a word for a price list.
   if (found.all && found.sheet && found.matches.length === 0) return found;
   const whole = parse(typed);

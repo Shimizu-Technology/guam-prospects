@@ -695,6 +695,10 @@ let precheck = 0;
     ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"], ["A + B - C", "", "C"],
     ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB*", ""], ["We don't have a wholesale account yet, need 5 cs A", "A", ""],
     ["u got A", "A!", ""], ["do yall have A", "A!", ""], ["can u send A", "A!", ""], ["do ur guys have A", "A", ""],
+    // A "no" beats a "yes", wherever each one is.
+    ["A or B but no B", "A", "B"], ["A and B, scratch B", "A", "B"], ["A and B, drop the B", "A", "B"], ["no thanks on A, B please", "B", "A"], ["not a fan of A. B 5 cases", "B", "A"],
+    ["we're loaded with A so just the B", "", "A"], ["A and B, just the second one", "", "A"], ["got burned on A last time. 2 cs B", "B", "A"], ["drowning in A here. 3 cs B", "B", "A"], ["hold back on the A, B please", "B", "A"], ["B 2 cs, A 1 cs, cancel A", "B", "A"],
+    ["Mosa's - 4 cs A, 2 cs B", "AB*", ""], ["P.O. 4471 - 12 bx A, 6 bx B", "AB*", ""], ["Tumon Bay Mall - 12 A, 6 B", "AB*", ""], ["can you drop 5 cases A tomorrow", "A", ""], ["no A left, send 4", "A", ""], ["no A on the shelf, need 3 cases", "A", ""], ["no A left, send 4 cs B", "B", ""],
   ];
   for (let round = 0; round < 200; round += 1) {
     const t = trio();
@@ -735,6 +739,16 @@ let precheck = 0;
       if (on.includes(b)) failures["ruled out"].push(`“${typed}” shows ${b.name}`);
       if (!f.need && !on.some((x) => re.test(x.name))) failures["expected results"].push(`“${typed}” shows no other ${kind} (${headline(f)})`);
     }
+  }
+  // "Blueberry muffins and plain bagels, no bagels": the bagel is out, and the muffin isn't.
+  const KINDS_ = Object.entries(FAMILY).flatMap(([kind, re]) => BREADS.filter((b) => re.test(b.name) && !/cheesecake/.test(b.name)).map((b) => [kind, b]));
+  for (const [k1, a] of KINDS_) for (const [k2, b] of KINDS_) for (const typed of [`${tame[BREADS.indexOf(a)]} and ${tame[BREADS.indexOf(b)]}, no ${k2}`, `${tame[BREADS.indexOf(b)]}, ${tame[BREADS.indexOf(a)]}, but no ${k2}`]) {
+    if (k1 === k2 || !mine()) continue;
+    precheck += 1;
+    const f = find(typed);
+    const on = f.unsure ? [...(f.offer?.matches ?? []), ...(f.offer?.closest ?? [])] : [...f.matches, ...f.closest];
+    if (on.some((x) => FAMILY[k2].test(x.name))) failures["ruled out"].push(`“${typed}” shows a refused kind`);
+    if (!on.includes(a)) failures["expected results"].push(`“${typed}” doesn’t show ${a.name} (${headline(f)})`);
   }
   for (const island of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) for (const typed of [`do u deliver to ${island}`, `do you deliver to ${island}?`, `can u ship to ${island}`]) if (find(typed).help !== "islands") failures["expected results"].push(`${typed}: ${headline(find(typed))}`);
 }

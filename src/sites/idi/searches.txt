@@ -1678,7 +1678,7 @@ bagels, please don't deliver on sunday | *bagels |  |
 muffins (anything but banana nut) | Chocolate muffin; Blueberry muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Blueberry muffin batter |
 danish: apple ok, bear claw not ok |  |  | can’t tell
 we'll take every croissant you have bar the almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
-no thank you to the scones, but yes to brownies |  |  | can’t tell
+no thank you to the scones, but yes to brownies | Fudge nut brownie |  | asks first
 bagels [NOT blueberry] | Plain bagel; Everything bagel |  |
 the oreo cheesecake is a pass for us, send new york | New York cheesecake |  |
 bagels -- not the everything | Plain bagel; Blueberry bagel |  |
@@ -2012,7 +2012,7 @@ muffins, finished ones only, zero batter | *muffins |  |
 tastykake stuff but nobody here touches the snowballs |  |  | can’t tell
 bagels, if it says blueberry leave it off |  |  | can’t tell
 hold the oreo, new york cheesecake only | New York cheesecake |  |
-4 cs hamburger buns; hot dog buns we're swimming in | Hamburger buns; Hot dog buns |  | asks first
+4 cs hamburger buns; hot dog buns we're swimming in | Hamburger buns |  |
 no trays of 11, svenhards horns please |  |  | can’t tell
 croissants in anything but 72 ea | *croissants | Croissant dough sheet |
 brownies and cookies, with the cinnamon oat raisin struck off |  |  | can’t tell
@@ -2336,3 +2336,29 @@ bagels (blueberry out), scones |  |  | can’t tell
 muffins (no batter), scones | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone |  |
 bagels + scones - muffins | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
 A+ muffins - blueberry | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |
+A&P Mart: 2 cs plain bagels | Plain bagel |  |
+Rice - 2 cs, bagels 3 |  | *bagels |
+bagels - 2 cs, scones - 3 cs | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+Milk - 2, plain bagels - 4 |  | Plain bagel |
+Bakery - 4 cs scones | *scones |  |
+no bagels left, send 4 | Everything bagel; Plain bagel; Blueberry bagel |  |
+no bagels left | *bagels |  |
+no plain bagels left in the freezer, please send 3 cases by friday | Plain bagel |  |
+no bagels left, what do you have in croissants? | *croissants | *croissant doughs |
+we're drowning in bagels, just the scones | *scones |  |
+not a big fan of the everything bagels, plain is good | Plain bagel |  |
+loaded with chocolate muffins | Chocolate muffin | Double chocolate chip muffin batter | asks first
+croissants loaded with almonds |  | Almond filled croissant | asks first
+hold back on the scones |  |  | can’t tell
+bagels and scones and muffins, scratch the scones and muffins |  | *bagels |
+scones and muffins, only the last one |  |  | can’t tell
+can you drop 5 cases of bagels from my order |  |  | can’t tell
+can you drop bagels tomorrow |  |  | can’t tell
+no thanks on the muffins or the scones, bagels 2 cs | *bagels |  |
+got burned on scones and muffins last time, bagels 2 cs please | *bagels |  |
+swimming in croissants. need donuts | *donuts |  |
+do not include scones or muffins, bagels 2 cs | *bagels |  |
+bagels, scones, do not include scones | *bagels |  |
+croissants swimming in butter |  |  | can’t tell
+we are loaded with croissants, 2 cs scones | *scones |  |
+already loaded with buns so just bagels | *bagels |  |
