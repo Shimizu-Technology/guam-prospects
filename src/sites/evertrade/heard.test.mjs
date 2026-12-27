@@ -137,6 +137,7 @@ for (const [query, ...tests] of [
   ["foam plates we're drowning in, need 3 cases napkins", every(/napkin|cutlery kit/i)], ["take out box", (answer) => answer.found.length > 9 && !answer.out], ["take out the gloves, send forks", every(/fork|cutlery kit/i)],
   ["2 cs 8 oz Hi-Ball + 2 cs non-stick frying pan", (answer) => answer.parts?.length === 2 && !answer.out], ["trash bags, black is out", (answer) => shown(answer).length > 0 && !shown(answer).some((one) => /black/i.test(one.title))],
   ["2 cs paper cups and 2 cs foam cups, drop the foam ones", every(/^paper cup/i), (answer) => answer.out.join() === "foam cups"], ["napkins not karat, straws not karat", (answer) => answer.parts?.length === 2],
+  ["forks, knives, spoons. actually no knives", (answer) => answer.parts.map((part) => part.title).join() === "forks,spoons" && answer.out.join() === "knives"], ["gloves, napkins. forks are out", (answer) => answer.parts.map((part) => part.title).join() === "gloves,napkins"],
   ["scoop 8 or 10 cases", (answer) => !answer.parts],
 ]) {
   const answer = search(query);

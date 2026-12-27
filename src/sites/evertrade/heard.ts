@@ -133,8 +133,9 @@ export function turnedDown(typed: string, words: Words): Turned {
   let open = true;
   /** Takes them out of the text, with whatever joined them to the rest. */
   const cut = (at: number, to: number): number => {
-    const head = text.slice(0, at).replace(/(?:[ \t,;&+/–—-]|\b(?:and|or|but|plus|so|because|since|though)\b)+$/i, "");
+    const joined = text.slice(0, at).replace(/(?:[ \t,;&+/–—-]|\b(?:and|or|but|plus|so|because|since|though|actually|oh|wait|sorry|oops)\b)+$/i, "");
     const tail = text.slice(to).replace(/^(?:[ \t,;.!&+–—-]|\b(?:and|or|but|so|then)\b)+/i, "");
+    const head = tail ? joined : joined.replace(/[\s.,;!]+$/, "");
     text = `${head}${head && tail && !/[\n.!?]$/.test(head) && !tail.startsWith("\n") ? ", " : head && tail ? " " : ""}${tail}`;
     return head.length;
   };
