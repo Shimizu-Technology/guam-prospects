@@ -81,6 +81,15 @@ const NAMED_FIRST: [frame: string, shown: string, never: string][] = [
   ...["are out", "didn't sell", "aren't needed", "I don't need", "are covered", "elsewhere", "no thanks", "can wait", "bombed"].flatMap((no) => [[`{a}, {b} and {c} ${no}`, "", "abc"], [`{a} and {b} ${no}`, "", "ab"]] as [string, string, string][]),
   ["{a} and {b} are sold out here, send 2 cs", "ab=", ""],
   ["{a}, {b} and {c} are out, please send more", "abc=", ""],
+  // A no beats a yes, wherever it stands and whatever else asks for it.
+  ...["{a} or {b} but no {b}", "{a} and {b}, scratch {b}", "{a} and {b}, drop the {b}", "no {b}. {a} and {b}", "{b}, {a} and {b} but no {b}"].map((frame) => [frame, "a", "b"] as [string, string, string]),
+  ...["no thanks on {a}, {b} please", "not a fan of {a}. {b} 5 cases", "we're loaded with {a} so just the {b}"].map((frame) => [frame, "b", "a"] as [string, string, string]),
+  ["no thanks on {a} and {b}, {c} please", "c", "ab"],
+  ["{a} and {b}, just the second one", "", "ab"],
+  ["{a} and {b}, the latter please", "", "ab"],
+  // Who is ordering isn't an item, and the dash after it isn't a minus.
+  ...["Mosa's - 4 cs {a}, 2 cs {b}", "P.O. 4471 - 12 bx {a}, 6 bx {b}", "PO #4471 - 12 cs {a}, 6 cs {b}"].map((frame) => [frame, "ab=", ""] as [string, string, string]),
+  ...["can you drop 5 cases {a} tomorrow", "no {a} left, send 4", "no {a} on the shelf, need 3 cases"].map((frame) => [frame, "a", ""] as [string, string, string]),
   ["{a} (skip), {b}, {c}", "bc", "a"],
   ["{b}, {a} (skip), {c}", "bc", "a"],
   ["{a} and {b} (skip both), {c}", "c", "ab"],
@@ -101,6 +110,17 @@ const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["{a}と{b}は別で買います", "", "ab"],
   ["{a}、{b}、{c}は不要です", "", "abc"],
   ["{a}・{b}は対象外", "", "ab"],
+  ["{a}か{b}、でも{b}はなし", "a", "b"],
+  ["{a}と{b}、やっぱり{b}はやめます", "a", "b"],
+  ["{b}は不要。{a}と{b}", "a", "b"],
+  ["{a}は結構です、{b}をお願いします", "b", "a"],
+  ["{a}は余っているので、{b}だけ", "b", "a"],
+  ["{a}と{b}、2番目だけ", "", "ab"],
+  ["{a}と{b}、後の方だけお願いします", "", "ab"],
+  ["モサズ - {a}4ケース、{b}2ケース", "ab=", ""],
+  ["注文番号4471 - {a}12箱、{b}6箱", "ab=", ""],
+  ["{a}が残っていないので4ケース送ってください", "a", ""],
+  ["店頭に{a}がないので、3ケースお願いします", "a", ""],
 ];
 
 /** The no comes after the name, or one thing in an order is marked off: every two lines, in each wording. */
@@ -127,9 +147,15 @@ export function afterTheName(check: (group: string, what: string, got: string, w
           const wanted = new Set([...shown.replace("=", "")].flatMap((name) => lines(names[name]!).shown));
           const refused = [...never].flatMap((name) => lines(names[name]!).all).filter((id) => !wanted.has(id));
           // 鮭 without 切り身 has no frozen fish: that card prints it.
-          const off = new Set([...never].flatMap((name) => lines(names[name]!).all));
+          const barred = new Set([...never].flatMap((name) => lines(names[name]!).all));
           check("no after the name", JSON.stringify(query), all.filter((id) => refused.includes(id)).join(" "), "");
-          check("no after the name", `${JSON.stringify(query)} still shows the rest`, [...wanted].filter((id) => !got.includes(id) && !off.has(id)).join(" "), "");
+          check("no after the name", `${JSON.stringify(query)} still shows the rest`, [...wanted].filter((id) => !got.includes(id) && !barred.has(id)).join(" "), "");
+          // Everything they name is on the page, listed as left off, or quoted. None goes missing without a word.
+          const { off = [], also: quoted = [], held = [] } = search(query);
+          const said = [...off, ...quoted];
+          const gone = !all.length ? [] : [...new Set(frame.match(/(?<=\{)\w/g))].map((name) => names[name]!).filter((name) => !said.some((words) => words.includes(name)) && !lines(name).all.some((id) => all.includes(id)));
+          check("no after the name", `${JSON.stringify(query)} loses nothing`, gone.join(", "), "");
+          check("no after the name", `${JSON.stringify(query)} leaves off only what they turned down`, held.length ? "" : off.filter((words) => ![...never].some((name) => words.includes(names[name]!) || names[name]!.includes(words))).join(", "), "");
           if (!shown.includes("=")) continue;
           const { exact, also, rest } = search(query);
           const plainly = Object.values(names).every((name) => search(name).exact);

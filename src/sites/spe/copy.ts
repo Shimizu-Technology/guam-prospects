@@ -110,6 +110,8 @@ export const range = {
   allOfIt: p("Your whole message goes in the question.", "お問い合わせには|入力内容が|すべて|反映されます。"),
   /** Before the parts of a longer order that nothing here answers to. */
   also: p("Also in your question:", "あわせて|ご入力いただいた|内容："),
+  /** Before the things they turned down, put off or already have. */
+  off: p("Not part of this search:", "今回の検索から|除いた商品："),
   alcoholTitle: p("Alcoholic drinks aren’t shown here.", "酒類は|掲載しておりません。"),
   alcoholBody: p("Ask S.P.E. (Guam) Inc. about them.", "当社まで|お問い合わせください。"),
   tradeTitle: p("Ask about buying wholesale.", "卸売について|お問い合わせください。"),

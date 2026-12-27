@@ -42,6 +42,8 @@ export interface Result {
   topic?: "trade" | "place";
   /** Parts of a longer order with nothing on the list. The page names each one, so none goes missing. */
   also?: string[];
+  /** Things they named and turned down, put off or already have, in their own words. The page says each one is left off, so none goes missing. */
+  off?: string[];
   /** The rest is part of a Japanese sentence, which can't be cut and still say the same. The page says the whole message goes along. */
   rest?: boolean;
   /** The search has words that aren't plain searching or ordering, so it may mean the opposite. The page says so, and shows these only when asked: the lines for the parts that read plainly by themselves. Often none. */
@@ -50,6 +52,18 @@ export interface Result {
   browse?: boolean;
 }
 
+/** The same words are read many times over in one search. Each reading is kept until there are too many. */
+function remember<T>(make: (text: string) => T): (text: string) => T {
+  const kept = new Map<string, T>();
+  return (text) => {
+    const had = kept.get(text);
+    if (had !== undefined) return had;
+    const made = make(text);
+    if (kept.size > 500) kept.clear();
+    if (made !== undefined) kept.set(text, made);
+    return made;
+  };
+}
 /** One search is read several times over: whole, in parts, and for foods to leave out. */
 const READ = new Map<string, Token[]>();
 
@@ -715,7 +729,8 @@ function forReader(typed: string, pieces: Piece[]): string {
 const PRINTED = LINES.flatMap(({ name, short }) => [name.en, short.en, printed(name.ja), printed(short.ja)]);
 
 /** What the kit's reader makes of it: a food to leave out, an allergy, a diet. */
-function askedToLeaveOut(typed: string) {
+const askedToLeaveOut = remember(kitReads);
+function kitReads(typed: string) {
   const text = plainer(typed);
   return dietRequest(forReader(text, cover(mend(tokenize(text)))), { names: PRINTED, isFood });
 }
@@ -1046,7 +1061,7 @@ function takeOut(typed: string): { rest: string; refused: Set<GoodsId>; food: bo
 
 /** More ways to say no than the kit's last check knows. A wrong guess here only asks the buyer to write to us. Read in hiragana. */
 const NO_MORE = /\bawful\b|\bgarbage (?:at|by|with|after)\b|\bfor (?:somebody|someone|people|anyone|those) (?:who|that) (?:actually |really )?(?:cares?|gives? an?)\b|\bgiv(?:e|ing)\b.*\ba (?:miss|pass|rest|skip|break|swerve)\b|\b(?:hold the|(?:86|eighty six) (?:the|all|on)|scrap|cancel\w*|quit\w*|stop(?:ped|ping)? (?:the|all|any|with|\w+ing)|against|away from|void|lay off|(?:steer|stay|keep|staying|keeping) (?:clear|away|off)|done with|pass on|cut (?:out )?the|get rid of|lose the|drop the|(?:leave|strike|veto\w*|scratch) the|gone off|so last year|last year (?:it )?was|spill\w*|swap\w*|replac\w*|remov\w*|off (?:limits|my|our|the|this)|(?<!dont |not )(?:forget|forgot) (?:about )?(?:the|that|those)|no ?(?:body|one)|ha(?:s|ve) to go|(?:problem|trouble|issue) (?:for|with)|\w+ less (?=[a-z])|(?:sick|tired) of|can go(?= *$)|let (?:the )?(?:\w+ ){1,3}go|later maybe|maybe later|was last (?:year|month)|we r good|in hot water|free kitchen|ng(?! (?!desu|da|de|please|pls|plz|thanks?|thx|ty)[a-z])|dame|yamete|igai|nuki|iranai|muri|kekko)\b/;
-const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
+const NO_JA = /抜き|ぬき|除[いくき外]|避け|さけて|拒否|無理|苦手|(?<!好き)嫌[いっ]|だめ|駄目|不可|無用|無し|やめ|止め|断[りっわる]|省[いき]|外し|控えて|いらん|要ら|いらな|勘弁|きゃんせる|取り?消|は(?:結構|けっこう)(?!です?か)|はぱす|はすとっぷ|もう(?:いい|十分|充分)|中止|禁|間に合って|なくて(?:も)?(?:いい|よい|良い|大丈夫|結構)|見送|見合わせ|削[っりる]|抜[いか]|(?:入れ|使わ|載せ|のせ|含ま)ず|(?<=[ぁ-んー一-龯])(?<![とや])なし/;
 /** ありませんか asks for it, 足りない is running short of it, and 急ぎません is about time. None of them rules a thing out. */
 const POLITE = /(?:あり|ござい|おり|(?:売|扱)って(?:い)?|置いて(?:い)?|(?:もら|買)え|いただけ|頂け|くれ|くださ|でき)ません(?:か|でしょうか)|(?:ない|なかった)(?:です|でしょう)?か(?=[\s?。、!]|$)|すみません|(?:分か|わか)(?:りません|らない)|見つか(?:りません|らない)|足り(?:ません|ない)|急(?:ぎません|がない)|(?:を|が)(?:もう)?切らして(?:い|おり)?ます(?:ので|が)?|在庫(?:が|も)?(?:もう)?(?:ない|ありません|切れ(?:です)?|を?切らして(?:い|おり)?ます)(?:ので|ため|の?です(?:が|けど)?|んです(?:が|けど)?)?|かもしれ(?:ません|ない)|問題ない|(?:って|は)?(?:無理|むり)(?:です|でしょう)?か|(?:辛|甘|高|大き|小さ|重|濃|しょっぱ)くない(?=[^\s、。?？でが])/g;
 /** Names that only sound like a no: 栓抜き, ナイフ, aji no moto. */
@@ -1058,7 +1073,8 @@ const RUNNING_LOW = /残り(?:が|も)?(?:わずか|少な(?:い|く(?:なって
 /** "Takeout bento containers" takes nothing out. */
 const TAKEOUT = /\btakeout\b|\btake out (?=(?:[a-z]+ )?(?:containers?|box(?:es)?|bags?|trays?|packaging)\b)|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|buyer|purchaser|guy|girl|driver|cashier|helper|server|dishwasher) (?:just )?quit\b/g;
 /** Does it say no to anything, in any wording? */
-function refuses(text: string): boolean {
+const refuses = remember(saysAnyNo);
+function saysAnyNo(text: string): boolean {
   if (!NO_NAMES.length) NO_NAMES.push(...[...OTHER, ...HOLDS_NO, ...DICTIONARY.keys()].map(fold).filter((name) => name.length > 2 && !["not", "notAfter"].includes(DICTIONARY.get(name)?.kind ?? "") && (saysNo(name) || NO_JA.test(name) || NO_MORE.test(name))));
   let rest = fold(text).replace(/[-‐]/g, " ").replace(POLITE, " | ").replace(RUNNING_LOW, " | ").replace(TAKEOUT, " ");
   for (const name of NO_NAMES) rest = rest.replaceAll(name, " | ");
@@ -1083,14 +1099,14 @@ const WITH_NO = new Set(list("udon no tsuyu, soba no tsuyu, somen no tsuyu, soum
 
 /** 米は注文から削除してください, 米は別で買う: said right after the thing. */
 const STRUCK_JA =
-  /^(?:の(?:分|方|注文|件)|分)?\s*([はをもが]?)\s*(?:今回は?|今週は?|とりあえず|一旦|いったん|全部|すべて|(?:この)?(?:注文|リスト|カート|オーダー|発注|見積(?:もり|り)?)書?(?:の中)?(?:から|より)は?|もう|やっぱり|やはり|[、,\s])*(削除|取り?消|とりけ|外[しすせ]|はず[しす]|キャンセル|抜[いか]|ぬい|なしで|無しで|省[いき]|除[いき]|消し|やめ|止め|いらな|いりません|要りません|別[でに](?:買|購|手配|仕入|注文|調達|用意|頼|発注|お願い)|別の?(?:店|会社|業者|ところ|所)(?:で|から)|別途|よそ(?:で|から)|(?:他|ほか)(?:で(?!すか)|店で|社で|の(?:店|会社|業者|ところ|所)(?:で|から))|自分で|自前で|見送|保留|(来週|再来週|来月|次回|今度|後日|後回し|あとで|後で|また(?:来週|今度|後|次)|先送り|延期))[^。\n!！?？、,，;；]*/;
+  /^(?:の(?:分|方|注文|件)|分)?\s*([はをもが]?)\s*(?:今回は?|今週は?|とりあえず|一旦|いったん|全部|すべて|(?:この)?(?:注文|リスト|カート|オーダー|発注|見積(?:もり|り)?)書?(?:の中)?(?:から|より)は?|もう|やっぱり|やはり|[、,\s])*(削除|取り?消|とりけ|外[しすせ]|はず[しす]|キャンセル|抜[いか]|ぬい|なしで|無しで|省[いき]|除[いき]|消し|やめ|止め|いらな|いりません|要りません|別[でに](?:買|購|手配|仕入|注文|調達|用意|頼|発注|お願い)|別の?(?:店|会社|業者|ところ|所)(?:で|から)|別途|よそ(?:で|から)|(?:他|ほか)(?:で(?!すか)|店で|社で|の(?:店|会社|業者|ところ|所)(?:で|から))|自分で|自前で|見送|保留|ストップ|中止|パス(?!タ)|(来週|再来週|来月|次回|今度|後日|後回し|あとで|後で|また(?:来週|今度|後|次)|先送り|延期))[^。\n!！?？、,，;；]*/;
 const STRUCK_ROMAJI =
   /^\s+(?:(?:wa|ha|mo|wo|o|ga)\s+)(?:(?:konkai|chuu?mon kara|risuto kara|mou|yappari|yahari)\s+(?:wa\s+)?)*(?:sakujo|torikesh?i|tori ?kesu|torikeshite|hazush?i\w*|hazusu|kyanseru|cancel|nuite|yame\w*|betsu (?:de|ni)|betto|yoso (?:de|kara)|hoka (?:de|kara|no mise)|jibun de|horyuu?|miokur\w*|((?:sa)?raishuu?|raigetsu|jikai|kondo|gojitsu|ato ?de|atomawashi|mata (?:raishuu?|kondo|ato)))(?![a-z])[^.\n!?,;]*/i;
 /** "Tofu elsewhere", "tofu next week". */
 const STRUCK_EN =
   /^\s*(?:[,(–—-]\s*)?(?:(?:is|are|we['’]?ll|i['’]?ll|we|i|can|will|to|should|be|been|get|getting|buy|buying|bought|order|ordering|ordered|sourced?|sourcing|it|them|that|from|the|off|out|for|until|till|come|comes|coming)\s+)*(?:(?:from|at|by|through)\s+(?:another|a different|someone|somebody|somewhere|some other|other)\s+\w+|elsewhere|somewhere else|separately|((?:next (?:week|month|time|order)|later(?: on)?|another (?:time|day|week))))(?![a-z])[^.\n!?,;]*/i;
 /** "Delete the tofu", "we're buying tofu". The second needs an "elsewhere" after it. */
-const STRUCK_BEFORE = /(?:^|[\s,.;(])(?:(delete|deleting|erase|remove|removing|take (?:out|off)|cross (?:out|off)|strike|scratch|cancel|drop)|(?:(?:we|i)(?:['’]?(?:ll|re|m))?\s+)?(?:are |am |will )?(?:buy|buying|get|getting|order|ordering|sourc(?:e|ing)))\s+(?:(?:the|that|those|my|our|all|any)\s+)*$/i;
+const STRUCK_BEFORE = /(?:^|[\s,.;(])(?:(delete|deleting|erase|remove|removing|take (?:out|off)|cross (?:out|off)|strike|scratch|cancel|drop|no,? (?:thanks|thank you|thx) (?:on|to|for)|(?:(?:we|i)(?:['’]?(?:re|m))?\s+)?(?:are |am )?not (?:really )?(?:a |big )*fans? of)|(?:(?:we|i)(?:['’]?(?:ll|re|m))?\s+)?(?:are |am |will )?(?:buy|buying|get|getting|order|ordering|sourc(?:e|ing)))\s+(?:(?:the|that|those|my|our|all|any)\s+)*$/i;
 
 /** "Cabbage (skip), rice, udon": the no is about the one before it. "(skip both)" is about all of them. */
 const STRUCK_BRACKET = /^\s*[(（]\s*(?:skip|no|none|nope|cancel|out|not (?:needed|now|this time|today)|no need|don['’]?t need|0|不要|なし|無し|抜き|キャンセル|除く)(?:\s+(?:it|this|that|one|(both|all|these|those|them)(?:\s+\w+)?))?\s*[)）]/i;
@@ -1125,7 +1141,8 @@ const WANT_MORE = /^\W*(?:(?:so|and|please|pls|we|i|can you|could you|just)\s+)*
  * What is taken off the order, put off or bought from someone else comes out of the text, and is never shown.
  * "Rice next week" alone is an order for next week. It is put off only when the rice was already named beside something else.
  */
-function struck(typed: string): { rest: string; gone: string[] } {
+const struck = remember(strikeOut);
+function strikeOut(typed: string): { rest: string; gone: string[] } {
   const pieces = cover(mend(tokenize(typed)));
   /** What each thing is called and where: "christmas decorations" is one thing in two words. */
   const goods: { from: number; to: number; words: string[] }[] = [];
@@ -1219,7 +1236,18 @@ function struck(typed: string): { rest: string; gone: string[] } {
     const elsewhere = only || /\b(?:pack|ship|send|bag|wrap|box|deliver|bill|invoice)\w*\s+(?:the |my )?$/i.test(before) ? null : after.match(STRUCK_EN);
     if (lead?.[1] || (elsewhere && later(elsewhere, elsewhere[1]) && (again || lead || !elsewhere[0].trim().match(/^later/i)))) {
       const off = elsewhere?.[0] ?? after.match(/^\s+(?:from|off|out of) (?:the|my|our|this) (?:order|list|cart)\b/i)?.[0] ?? "";
-      cut(from - (lead ? lead[0].replace(/^[\s,.;(]/, "").length : 0), to + off.length);
+      // "No thanks on rice and udon, miso please", "cancel the rice, udon and tofu": all that "and" ties to it.
+      let end = to;
+      if (lead?.[1]) {
+        const rest = goods.filter((other) => other.from >= to);
+        for (const other of rest) {
+          const between = typed.slice(end, other.from);
+          const tied = /^\s*(?:,?\s*(?:and|or|n|&)\b|[&+/])\s*(?:the\s+)?$/i.test(between) || (/^\s*,\s*(?:the\s+)?$/.test(between) && /^\s*,?\s*(?:and|or|&)\s/i.test(typed.slice(other.to)));
+          if (!tied) break;
+          end = other.to;
+        }
+      }
+      cut(from - (lead ? lead[0].replace(/^[\s,.;(]/, "").length : 0), end + off.length);
     }
   }
   if (!gone.length) return { rest: typed, gone };
@@ -1371,7 +1399,7 @@ interface Clause {
   from: number;
   to: number;
   text: string;
-  goods: string[];
+  goods: readonly string[];
 }
 /** Where one thing said ends and the next begins. */
 const CLAUSE = new RegExp(
@@ -1410,10 +1438,10 @@ const AGAIN_JA = /も[^、。]*$|追加/;
 /** The words that only say "this one instead". What they replace is gone by then. */
 const LEAD = /^[\s、,，.。!！]*(?:(?:やっぱり|やはり|やっぱ|yappari\b|(?:and|so|but|no|wait|ok|okay|oh|sorry|hmm|instead|actually|on second thought|scratch that|make (?:that|it))\b(?!\s*(?:one|two|three|\d))|(?:いや|あ|ごめん|すみません)(?=[、,\s]))[\s、,，]*)+/i;
 
-const goodsIn = (text: string) =>
+const goodsIn = remember((text: string): readonly string[] =>
   cover(mend(tokenize(text)))
     .filter(({ kind, text: word }) => kind === "product" && !MAKERS.has(word))
-    .map(({ text: word }) => word);
+    .map(({ text: word }) => word));
 
 /**
  * "Rice and noodles but hold the rice", "nori is all good, just need rice": reads each thing said by itself.
@@ -1529,7 +1557,7 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
   return changed ? { rest: rest.replace(LEAD, "").replace(/^[\s、,，.。]+|(?:\b(?:but|and|so|then)\b|[\s、,，])+$/gi, ""), denied } : null;
 }
 /** The text without these things. */
-function strike(text: string, words: string[]): string {
+function strike(text: string, words: readonly string[]): string {
   let left = text;
   for (const piece of cover(mend(tokenize(text))).reverse()) if (piece.kind === "product" && words.includes(piece.text)) left = `${left.slice(0, piece.tokens[0]!.from)}, ${left.slice(piece.tokens.at(-1)!.to)}`;
   return left.replace(/(?:\s*,\s*)+/g, ", ");
@@ -1613,8 +1641,102 @@ function wholeMessage(typed: string): Result {
     const { found, held } = search(wanted.join(", "));
     return { found: [], held: clear(held ?? found, never).map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject })), other };
   }
-  const result = unpacked(typed, answered(typed));
-  return !result.found.length && result.held === undefined && (result.diet || result.no) && !result.alcohol && !contents(typed) ? { ...result, left: true } : result;
+  if (WHICH_ONE.test(typed) && goodsIn(typed).length > 1) return { found: [], held: [], other: { topic: "general", text: typed } };
+  // "Not a fan of curry. rice 5 cases" has no curry rice in it.
+  const plain = wantsMore(whose(typed)).replace(/\b(curry|カレー)([.。])\s*(?=rice|ライス)/gi, "$1$2\n");
+  const read = noBeatsYes(plain, answered(plain));
+  const own = (subject: Subject) => ({ ...subject, text: typed }) as Subject;
+  const back = (rows: Found[]) => rows.map((one) => ({ ...one, subject: own(one.subject) }));
+  const result = unpacked(typed, plain === typed ? read : { ...read, found: back(read.found), held: read.held && back(read.held), other: own(read.other) });
+  return !result.found.length && result.held === undefined && (result.diet || result.no) && !result.alcohol && !contents(typed) ? { ...result, left: true } : { ...result, off: leftOff(plain, result) };
+}
+
+/** "Mosa's - 4 cs udon", "P.O. 4471 - 12 bx rice", モサズ - 米4ケース: who is ordering, or the order's number. It isn't an item, and its dash isn't a minus. */
+const WHOSE = /^\s*((?=[^\n]*?(?:\p{Lu}|\d|[\u3041-\u9fff]))[^\n,;、。!?]{1,40}?)\s*(?:\s[-–—－]\s*|[-–—－]\s+|[:：]\s*)(?=(?:(?:(?:we|i|please|pls)\s+)?(?:need|want|order|send)\s+)?\d|[\u3041-\u9fff])/iu;
+const ORDER_NUMBER = /^(?:p\.?\s?o\.?|purchase order|order|invoice|inv\.?|ref\.?|注文|発注|伝票)\s*(?:no\.?|number|num|番号)?\s*[#:]?\s*[a-z]{0,3}-?\d[\w-]*$/i;
+function whose(typed: string): string {
+  const [head = "", name = ""] = WHOSE.exec(typed) ?? [];
+  const next = typed.slice(head.length).split(/[,;、。\n]/)[0]!;
+  if (head && goodsIn(next).length && ORDER_NUMBER.test(name)) return typed.slice(head.length);
+  // "Island Grill - 3 cs nori": a grill is on our list, and this one is a name.
+  const parts = cover(mend(tokenize(name)));
+  if (head && goodsIn(next).length && !refuses(name) && /^(?:\p{Lu}[\p{L}'’&.]*|&|and|of|the)(?:\s+(?:\p{Lu}[\p{L}'’&.]*|&|and|of|the))+$/u.test(name) && parts.some(({ kind }) => kind === "left" || kind === "place") && !parts.some(({ text }) => NAMED.has(text) || MAKERS.has(text))) return typed.slice(head.length);
+  if (!head || !goodsIn(next).length || refuses(name) || cover(mend(tokenize(name))).some(({ kind, text }) => ["product", "attr", "elsewhere", "other", "alcohol", "not", "notAfter"].includes(kind) || NAMED.has(text) || MAKERS.has(text))) return typed;
+  return typed.slice(head.length);
+}
+/** "No udon on the shelf, need 3 cases", 店頭に米がないので、3ケースお願いします: they have run out, so they want it. Only when nothing else is named after it. */
+const NONE_LEFT = /(?<![a-z])(?:there(?:['’]s| is| are)\s+|(?:we|i)(?:['’]ve)?\s+(?:have|got)\s+)?no(?:\s+more)?\s+([^,.;!?\n]{2,40}?)\s+(?:left(?:\s+(?:on|in|at)\s+(?:the|our|my)\s+\w+)?|(?:on|in|at|behind)\s+(?:the|our|my)\s+(?:\w+\s+)?(?:shel(?:f|ves)|store|shop|kitchen|freezer|fridge|cooler|pantry|stockroom|storeroom|back|counter|walk-?in|restaurant))\s*(?=[,.;!]|\s(?:so|please|pls|need|send|can)\b)/i;
+const NONE_LEFT_JA = /(?:(?:店頭|お?店|在庫|倉庫|棚|冷蔵庫|冷凍庫|厨房)(?:に|には|の)?(?:は|も)?)?([^\s、。にはがも]{1,14})(?:の在庫)?(?:が|は|も)(?:もう|全く|まったく)?(?:残って(?:い)?(?:ない|ません|おりません)|な(?:い|くなった|くなりました|くなって)|ありません|切れ(?:た|ました|て(?:い)?(?:る|ます|おります)))(?:ので|から|ため|為|。)[、\s]*/;
+function wantsMore(text: string): string {
+  const typed = text
+    // "Rice and udon are out, please send more" wants them.
+    .replace(/\s+(?:is|are|r)\s+(?:all\s+)?out(?=([.,;!\s].*)$)/is, (said, next: string) => (WANT_MORE.test(next) ? "" : said))
+    .replace(LATER, (said, at: number) => (bareList(text.slice(0, at)) ? "" : said));
+  const found = NONE_LEFT.exec(typed) ?? NONE_LEFT_JA.exec(typed);
+  if (!found || !goodsIn(found[1]!).length) return typed;
+  const next = typed.slice(found.index + found[0].length);
+  const more = isJapanese(found[0]) ? /(?:\d|[一二三四五六七八九十]|もっと|追加).*(?:送|お願い|ください|下さい|届け|注文|欲し|ほし)/.test(next) : /^\W*(?:(?:so|and|please|pls|we|i|can|could|you|u)\s+)*(?:need|send|get|want|order|bring)\s+(?:me |us )?(?:\d|more|some|another|a (?:few|couple|case|box|bag))/i.test(next);
+  if (!more || goodsIn(next).length || refuses(next)) return typed;
+  return `${typed.slice(0, found.index)}${found[1]}${isJapanese(found[0]) ? "を" : ", "}${next.replace(/^[\s,.;!、。]+/, "")}`;
+}
+/** "Rice and udon, just the second one": which one that is, is theirs to say, so neither is shown. */
+const WHICH_ONE =
+  /\b(?:just|only)\s+(?:the\s+)?(?:first|second|third|fourth|1st|2nd|3rd|last|latter|former|other|top|bottom)(?:\s+(?:one|two|item|thing))?s?(?=\s*(?:$|[.,;!?\n]|please|pls|thank|thx))|\b(?:first|second|third|1st|2nd|3rd|last|latter|former|other|top|bottom)(?:\s+(?:one|two|item))?\s+only\b|(?<!\b(?:by|on|before|until|till?|after|from)\s)\bthe\s+(?:first|second|third|last|latter|former)(?:\s+(?:one|item))?(?=\s*(?:$|[.!?\n]|please|pls|thank|thx))|(?:[1-9１-９一二三四]\s*(?:番目?|つ目|つめ|個目|品目)|最初|最後|初め|はじめ|先|前|後|あと|上|下|左|右|前者|後者)(?:の)?(?:方|ほう|もの|やつ|品|商品)?(?:の)?(?:だけ|のみ)|\b(?:ichi|ni|san)banme (?:no )?(?:dake|nomi)|\b(?:ato|saisho|saigo|mae) no (?:hou |yatsu )?(?:dake|nomi)/i;
+
+/**
+ * A no beats a yes, whatever else was read. Every line on its way to the page has to be asked for by a thing nobody turned down:
+ * what any part of the message rules out is counted here once more, from the message itself.
+ */
+function noBeatsYes(typed: string, result: Result): Result {
+  if (!(result.found.length || result.held?.length)) return result;
+  const goods = goodsIn(typed);
+  if (byName(typed) || goods.length < 2 || !(result.no || refuses(typed))) return result;
+  const denied = turnedDown(typed);
+  if (!denied.length) return result;
+  const asked = ({ line: { id } }: Found) => {
+    const own = goods.filter((word) => DICTIONARY.get(word)?.hits.some((hit) => hit.id === id));
+    return !own.length || own.some((word) => !denied.some((no) => sameThing(no, word)));
+  };
+  const [found, held] = [clear(result.found.filter(asked), denied), result.held && clear(result.held.filter(asked), denied)];
+  return !found.length && !held?.length ? { found: [], other: result.other, diet: true, no: true } : { ...result, found, held: found.length ? undefined : held, no: true };
+}
+/** Everything of ours that any part of the message says no to. */
+function turnedDown(typed: string, loosely = false): string[] {
+  const denied = [...struck(typed).gone];
+  const clauses = spell(typed).said.split(/[,;、。!！?？\n]+|\.(?=\s|$)|\bbut\b|(?:です|ます)が|ので/i);
+  clauses.forEach((clause, i) => {
+    const named = goodsIn(clause);
+    if (!named.length || byName(clause)) return;
+    if (refuses(clause)) denied.push(...(takeOut(clause)?.denied ?? (named.length === 1 && understood(clause) ? named : [])));
+    // Good enough to say it was left off, when nothing after it asks for it again.
+    const after = clauses.slice(i + 1).flatMap((next) => goodsIn(next));
+    if (loosely && named.length === 1 && after.every((word) => !sameThing(word, named[0]!)) && (refuses(clause) || (isJapanese(clause) && JA_AGAINST.test(clause)))) denied.push(named[0]!);
+  });
+  return denied;
+}
+/** What they named that the page neither shows nor quotes, as they wrote it. */
+function leftOff(typed: string, result: Result): string[] | undefined {
+  const rows = result.found.length ? result.found : (result.held ?? []);
+  if (!rows.length || !(result.no || result.held || SWAPS.test(typed) || refuses(typed)) || byName(typed)) return undefined;
+  const denied = turnedDown(typed, true);
+  const shops = [...typed.matchAll(SHOP)].map((shop) => [shop.index, shop.index + shop[0].length] as const);
+  const pieces = cover(mend(tokenize(typed)));
+  const named: { from: number; to: number }[] = [];
+  pieces.forEach(({ kind, text, entry, tokens }, i) => {
+    const [from, to] = [tokens[0]!.from, tokens.at(-1)!.to];
+    if (kind !== "product" || MAKERS.has(text) || VENUE.test(text) || NASHI.test(text) || / nashi$/.test(text) || shops.some(([start, end]) => from >= start && to <= end)) return;
+    // "Rice for sushi" asks for rice.
+    const no = denied.some((word) => sameThing(word, text));
+    const serves = pieces.slice(0, i).filter((piece) => piece.kind !== "filler" && piece.kind !== "light").at(-1)?.kind === "link" && !/\b(?:loaded|stocked|overloaded|swimming|drowning)\s+(?:up\s+)?\w+\s+(?:the\s+)?$/i.test(typed.slice(0, from));
+    if (!no && (serves || entry!.hits.some(({ id }) => rows.some((one) => one.line.id === id)))) return;
+    if (result.also?.some((part) => part.includes(typed.slice(from, to)))) return;
+    const last = named.at(-1);
+    if (last && /^ $/.test(typed.slice(last.to, from))) last.to = to;
+    else named.push({ from, to });
+  });
+  const seen = new Set<string>();
+  const words = named.map(({ from, to }) => typed.slice(from, to)).filter((word) => !seen.has(squeeze(word)) && seen.add(squeeze(word)));
+  return words.length ? words : undefined;
 }
 
 function answered(typed: string): Result {
@@ -1622,10 +1744,7 @@ function answered(typed: string): Result {
   // プラスチック -容器 isn't the name プラスチック容器.
   const name = byName(typed) && !/\s[-−–‐—－]\S/.test(typed);
   // "Soybeans -whole fish": the word in between only says which fish.
-  const typedPlainly = typed.replace(/(\s[-−–])(?:whole|fresh|frozen|raw|large|small|big)\s+(?=[a-z])/gi, "$1")
-    // "Rice and udon are out, please send more" wants them.
-    .replace(/\s+(?:is|are|r)\s+(?:all\s+)?out(?=([.,;!\s].*)$)/is, (said, next: string) => (WANT_MORE.test(next) ? "" : said))
-    .replace(LATER, (said, at: number) => (bareList(typed.slice(0, at)) ? "" : said));
+  const typedPlainly = typed.replace(/(\s[-−–])(?:whole|fresh|frozen|raw|large|small|big)\s+(?=[a-z])/gi, "$1");
   const { rest: kept, gone } = name ? { rest: typed, gone: [] } : struck(typedPlainly);
   const ordered = name ? kept : aboutThem(kept, gone.length > 0);
   if (gone.length && !goodsIn(ordered).length && leftover(ordered) === null) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };

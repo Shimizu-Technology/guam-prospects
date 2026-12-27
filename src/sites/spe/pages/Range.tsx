@@ -108,7 +108,7 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? finder.search(query)
@@ -152,7 +152,7 @@ export function Range() {
     if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { exact, diet, also, rest } = result;
+    const { exact, diet, also, rest, off } = result;
     const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
@@ -161,6 +161,12 @@ export function Range() {
           <span className="spe-also">
             {t(copy.also)}
             {lang === "ja" ? also.join("、") : ` ${also.join(", ")}.`}
+          </span>
+        )}
+        {off && (
+          <span className="spe-also">
+            {t(copy.off)}
+            {lang === "ja" ? off.join("、") : ` ${off.join(", ")}.`}
           </span>
         )}
         {rest && <span className="spe-also">{t(copy.allOfIt)}</span>}
