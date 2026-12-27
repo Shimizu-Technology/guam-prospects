@@ -18,7 +18,7 @@ export interface Ask {
 
 /** One food. Whatever they typed is the question, exactly, and ours is only offered. With nothing typed it's ours, and Remove takes it out. */
 export function askFood(food: Food, found?: Found): Ask {
-  if (food.hold === "paper") return askHold(holdOf("paper"));
+  if (food.hold === "paper") return askHold(holdOf("paper"), found);
   // More than one thing asked for: no row for one of them.
   if (found?.many) return askWords(found);
   const ours = `${many(food.name) ? "Are" : "Is"} ${said(food.name)} in this week?`;
@@ -34,11 +34,12 @@ export function askFood(food: Food, found?: Found): Ask {
   };
 }
 
-export const askHold = (hold: Hold): Ask => ({
+export const askHold = (hold: Hold, found?: Pick<Found, "typed">): Ask => ({
   title: `Ask about ${hold.asked}`,
   about: [["Asking about", hold.asked[0]!.toUpperCase() + hold.asked.slice(1)]],
-  question: hold.question,
+  question: found?.typed ?? hold.question,
   suggest: hold.question,
+  typed: found !== undefined,
 });
 
 export const askAnything: Ask = { title: "Ask a question", about: [], question: "" };

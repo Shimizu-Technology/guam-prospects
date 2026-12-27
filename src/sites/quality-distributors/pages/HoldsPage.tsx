@@ -52,7 +52,7 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
   );
 }
 
-function Paper() {
+function Paper({ found }: { found?: Found }) {
   const ask = useAsk();
   const paper = goodOf("paper-products")!;
   return (
@@ -60,7 +60,7 @@ function Paper() {
       <GoodArt good={paper} />
       <div>
         <p>{PAPER_LINE}</p>
-        <button type="button" className="qd-btn" onClick={() => ask(askHold(holdOf("paper")))}>
+        <button type="button" className="qd-btn" onClick={() => ask(askHold(holdOf("paper"), found))}>
           Ask about paper
         </button>
       </div>
@@ -225,10 +225,11 @@ export function HoldsPage() {
             {hold.name}
           </h2>
           {hold.id === "paper" ? (
-            <Paper />
+            <Paper found={found} />
           ) : (
             <Foods
               foods={foods}
+              found={found}
               fold={
                 tab || rest < 8
                   ? undefined

@@ -30,6 +30,7 @@ export const ONE_NAME = new Set(SAUCES.ask.split(", ").map((name) => name.replac
 
 export const HINTS: readonly Hint[] = [
   SAUCES,
+  { ask: "roma, granny smith, fuji, gala apple, honeycrisp, pink lady, braeburn, mcintosh, vidalia, maui onion, walla walla, bartlett, bosc, anjou, clementine, mandarin, satsuma, hass, haas, heirloom, romaine, iceberg, butterhead, bibb, cremini, crimini, portobello, shiitake, enoki, napa cabbage, bok choy, shallot, persian cucumber", foods: "produce", flavor: true },
   // Guam's own table
   { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice, cooked rice, kanin", foods: "rice" },
   { ask: "kelaguen", foods: "chicken chicken-breasts chicken-thighs shrimp beef-top-round produce", dish: true },
@@ -228,6 +229,9 @@ export const BONELESS = /\b(?:(?:without|with no|no|w\/?o) (?:the |any )?bones?\
 /** Kitchen shorthand, other languages and spellings, in the words the lists use. Only for finding a match: the buyer's own words are kept. */
 export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bkahon\b/g, "box"],
+  [/\bleggs?\b/g, "leg"],
+  [/\bbf\b/g, "beef"],
+  [/\bap (?=flour)/g, "all purpose "],
   [/\bb ?s\b|\bbnls sknls\b/g, "boneless skinless"],
   [/\bb ?i\b(?= )/g, "bone in"],
   [/\b(?:bnls|bnlss|bonless)\b/g, "boneless"],
@@ -326,7 +330,9 @@ export const ANY_OF = new RegExp(`^${HELLO}(?:any|some) `);
 export const GREETING =
   /^\W*(?:(?:(?:hi(?![- ]?c\b)|hey|hello|yo|sup|hoy|hola|buenas|good (?:morning|afternoon|evening|day)|(?:morning|afternoon|evening|aloha)(?=\s*[,!.])|(?:hafa|h[åa]fa) adai)(?![\w'’])[\s,!.–—-]*)+(?:(?:there|again|boss|bossman|man|bro|brah|dude|friends?|team|guys|folks|everyone|sir|ma['’]?am|par|pare|primo|che['’]?lu|kuya|ate|bud|buddy|yall|y['’]all|po)(?![\w'’])[\s,!.–—-]*)*|(?:boss|bossman|bro|chef|sir|ma['’]?am|guys)\s*,\s*|dear [a-z' ]{2,30},\s*)(?=[\s\S]*[a-z\d])/i;
 /** And how they sign off. "No thanks" is an answer. */
-export const THANKS = /(?<=\S)(?<!\bno)[\s,.!–—-]+(?<!\bno[\s,]+)(?:(?:and )?(?:please|pls|plz|thanks|thank (?:you|u)|thx|ty|salamat)(?: (?:so|very|much|po|again|in advance|a lot))*[\s,.!]*)+(\??)\s*$/i;
+export const THANKS = /(?<=\S)(?<!\bno)[\s,.!–—-]+(?<!\bno[\s,]+)(?:(?:and )?(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|tnk[sx]|ty|salamat)(?: (?:so|very|much|po|again|in advance|a lot))*[\s,.!]*)+(\??)\s*$/i;
+/** The same said first: "please no wings", "tnx, no shrimp". */
+export const POLITE_FIRST = /^\W*(?:(?:please|pls|plz|kindly|thanks|thank (?:you|u)|thx|tnx|ty|salamat)(?: (?:so much|very much|po))?(?![\w'’])[\s,!.–—-]*)+(?=[a-z\d])/i;
 export const ENDING = / (?:please|pls|po|thanks|thank you|ty|this week|right now|now|in stock|on hand|in the (?:freezer|warehouse|store)|available|on island|(?:on|in) guam|price|prices|pricing|cost|for sale|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|there|ba|kayo|cost)$/;
 export const ENDS_ASKING = / (?:in stock|on hand|available|(?:do|can|would) (?:you|u|yall|i|we)(?: guys)?(?: still| usually| currently)? (?:have|carry|sell|stock|offer|supply|get|order|buy)|you (?:have|got|carry|sell)|this week|in this week|on island)(?: (?:right now|now|today|please|this week|currently))*$/;
 /** Who, when and how often. Left out of the match, never out of the message. */
@@ -387,6 +393,8 @@ const NOT_X = "(?!(?:ok|okay|yes|x|and|but|or|need|want|just|no|not|brand)\\b)";
 
 /** Other ways to say "no", each put as "no" and the food, or as the food they do want and then "no". Read in this order. */
 export const LEAVE_OUT: [RegExp, string][] = [
+  // "Sin huevos"
+  [/\bsin (?=[a-z])/gi, "no "],
   // "Not shrimp, chicken instead"
   [/^(?:no|not|skip)(?: the| any)? ([^,.;]+?)(?: please)?[,;.] (?:(?:just|only|send|give us|give me|get us) )*([^,.;]+?) instead(?=(?: please| thanks| thank you)?[.!]*$)/gi, "no the $1; just $2"],
   [/(\bleave out [^,.;]+? and (?:send|get|give) [^,.;]+?) instead(?=(?: please| thanks| thank you)?[.!]*$)/gi, "$1"],
@@ -513,6 +521,11 @@ export const NEEDS =
   /\b(?:organic|non gmo|(?:gmo|sugar|salt|sodium|grain|hormone|antibiotic|cage) ?free|no (?:added )?(?:salt|sugar|hormones?|antibiotics?)(?: added)?|without (?:added )?(?:salt|sugar)|(?:low|reduced|lower|less) (?:sodium|salt|sugar|carb|calorie|cholesterol)|sugarless|zero (?:sugar|cal\w*|carbs?|fat|sodium|salt)|keto(?: friendly)?|diabetic(?: friendly)?|free range|grass fed|unsalted|unsweetened)\b/;
 /** With one of these the ordinary food is no use, so it isn't offered at all. */
 export const NOT_WITHOUT = /\b(?:keto|diabetic|(?:sugar|grain) ?free|sugarless|(?:no|zero) sugar|without sugar)\b/;
+/** Kinds of fruit and vegetables. The kit has them beside its brands, and none is anybody's brand. */
+export const VARIETIES = new Set(
+  ("roma vine beefsteak heirloom campari kumato plum fuji gala granny smith braeburn honeycrisp pink lady mcintosh navel valencia cara satsuma clementine mandarin ataulfo champagne haas hass bartlett bosc anjou concord thompson globe " +
+    "vidalia maui walla bermuda cipollini shallot kennebec fingerling romaine iceberg butterhead bibb crimini cremini portobello shiitake enoki oyster button persian english kirby napa savoy bok choy tri tricolor bicolor assorted red yellow sweet cherry").split(" "),
+);
 /** Our own foods that the kit's list of foods to leave out doesn't have. */
 export const OWN = new Set(
   "pasta noodle cereal rice candy cookie raisin muffin pastry waffle bread tortilla lasagna enchilada burrito sandwich meatloaf okra bean potato yogurt ketchup halibut catfish pollock haddock trout cod creamer chili spam pugas bigas batatas".split(" "),
@@ -540,6 +553,26 @@ export const ASIDE = new Set("bone bonein boneless skin skinless on off fresh ra
 export const TOO_PLAIN = new Set("bone full low off light dark whole fat cap".split(" "));
 /** Packs named at the end: "ketchup packets" is ketchup. */
 export const PACKS_LAST = new Set("bag box can tin jar packet pouch bottle tub case pack sachet carton sack tray crate".split(" "));
+/**
+ * Cuts that come inside something bigger we list, so a "no" to one takes the bigger one too: a drumstick is in the chicken,
+ * the quarters and the eight-cut. A food they asked for by its own name stays.
+ */
+export const INSIDE: Record<string, string> = {
+  drumstick: "chicken chicken-quarters eight-cut-chicken",
+  leg: "chicken chicken-quarters eight-cut-chicken",
+  "leg quarter": "chicken chicken-quarters eight-cut-chicken",
+  thigh: "chicken chicken-quarters eight-cut-chicken",
+  wing: "chicken chicken-quarters eight-cut-chicken whole-turkey",
+  breast: "chicken chicken-quarters eight-cut-chicken chicken-tenderloins whole-turkey turkey-roast",
+  "dark meat": "chicken chicken-thighs chicken-quarters eight-cut-chicken chicken-nuggets whole-turkey turkey-roast",
+  "white meat": "chicken chicken-breasts chicken-wings chicken-tenderloins chicken-quarters eight-cut-chicken chicken-nuggets whole-turkey turkey-breast turkey-roast",
+  shank: "stewing-beef",
+  tenderloin: "beef-loin t-bone-steaks",
+  striploin: "beef-loin t-bone-steaks",
+  "strip steak": "beef-loin t-bone-steaks",
+  ribeye: "beef-rib",
+  belly: "bacon",
+};
 /** Too broad to lead anywhere from the end of a longer name: a sushi roll isn't a dinner roll. */
 export const VAGUE = new Set("sauce chip roll round loin water drink beverage snack sweets rib".split(" "));
 

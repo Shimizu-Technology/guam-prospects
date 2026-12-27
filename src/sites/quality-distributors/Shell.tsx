@@ -74,8 +74,10 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
     const form = e.target as HTMLFormElement;
     const text = (form.elements.namedItem("question") as HTMLTextAreaElement | null)?.value ?? "";
     const actions = form.querySelector(".kit-actions");
-    if (!ask.food || !actions || !form.querySelector(".kit-remove") || text === ask.question || text === kept.current) return;
-    if (!searchNow()?.isDropped(ask.food, text)) return;
+    if (!ask.food || !actions || !form.querySelector(".kit-remove") || text === kept.current) return;
+    // Untouched, it's our own question or the search that listed this food, so only a plain "no" to it counts.
+    const search = searchNow();
+    if (text === ask.question ? !ask.typed || !search?.isRefused(ask.food, text) : !search?.isDropped(ask.food, text)) return;
     e.preventDefault();
     e.stopPropagation();
     setAt({ form, actions, food: ask.food });
