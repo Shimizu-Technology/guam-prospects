@@ -150,7 +150,7 @@ const PART = /(?<![\d/.])(?:1\/[2-9]|2\/3)(?!\d)/;
 const ALSO: [RegExp, string][] = [
   [/^Paper cup.*(80|90) mm rim/, "coffee cup hot cup to go cup hot tea"],
   [/^Paper cup, white 4/, "espresso"],
-  [/^Clear plastic cup/, "cold cup party cup iced tea milk tea bubble tea boba cup milktea"],
+  [/^Clear plastic cup/, "cold cup party cup iced tea bubble tea boba cup milktea"],
   [/^Squat plastic cup/, "party cup"],
   [/^Portion cup/, "sauce cup ramekin souffle cup condiment cup dipping cup finadene cup jello shot"],
   [/^Toilet tissue|^Jumbo toilet tissue/, "toilet paper bathroom tissue bath tissue tp"],
@@ -435,7 +435,7 @@ interface Ask {
 }
 
 /** "PET cups", "PP deli containers". The list only ever says plastic, so which plastic is something to ask about. */
-const WHICH_PLASTIC = /\b(?:pete?|pp|ps|c?pla|hdpe|polypropylene|polyethylene|polycarbonate|acrylic)\b(?=\s+(?:(?:clear|plastic|cold|hot|dome|flat|portion|deli|sauce|disposable|\d+\s?oz)\s+)*(?:cups?|lids?|containers?|tubs?|bowls?|boxe?s?|clamshells?|trays?|plates?|forks?|spoons?|knives|cutlery|straws?|bags?|pitchers?|tumblers?|glasses)\b)/i;
+const WHICH_PLASTIC = /(?<![\w-])(?:pete?|pp|ps|c?pla|hdpe|polypropylene|polyethylene|polycarbonate|acrylic)\b(?=\s+(?:(?:clear|plastic|cold|hot|dome|flat|portion|deli|sauce|disposable|\d+\s?oz)\s+)*(?:cups?|lids?|containers?|tubs?|bowls?|boxe?s?|clamshells?|trays?|plates?|forks?|spoons?|knives|cutlery|straws?|bags?|pitchers?|tumblers?|glasses)\b)/i;
 /** Slips and short forms that spelling alone wouldn't catch. */
 const SLIPS: [RegExp, string][] = [
   [/\bw\/\s*/gi, "with "],
@@ -446,6 +446,8 @@ const SLIPS: [RegExp, string][] = [
   [/\bstyro\b/gi, "styrofoam"],
   [/\bplate[- ]?lunch(?:es)?\b(?:\s+(?:to[- ]?go|take[- ]?out)\b)?/gi, "platelunch"],
   [new RegExp(`${WHICH_PLASTIC.source}(?!\\s+plastic)`, "gi"), "plastic"],
+  [/\bmilk teas?\b/gi, "milktea"],
+  [/\bc[- ]fold(?:ed)?\b/gi, "cfold"],
   [/\bez\b/gi, "easy"],
   [/\bscrubb(?:ies|ys?|ie)\b/gi, "scrubber"],
   [/\bany (?:colou?r|material|kind|type|size)\b/gi, ""],
@@ -1317,7 +1319,7 @@ function thingsIn(raw: string): Thing[] {
     // "2 oz portion cups and lids C-KC16 forks": the lids are for the cups before them.
     const lids = i > 0 && /^(?:lids?|covers?|tops?)\s+(?=\S)/i.exec(cut.text)?.[0];
     const rest = lids ? cut.text.slice(lids.length) : "";
-    if (!lids || GLUE.test(rest.split(/\s/)[0]!) || !/\b(?:cups?|bowls?|containers?|tubs?|pans?)\s*$/i.test(all[i - 1]!.text) || !/^\s*(?:and|&|\+)\s*$/i.test(raw.slice(all[i - 1]!.to, cut.from)) || !(rest.split(/\s+/).some((word) => KIND.test(single(word.toLowerCase())) || wholeCode(word)) || reads(rest).fits)) return [cut];
+    if (!lids || GLUE.test(rest.split(/\s/)[0]!) || !/\b(?:cups?|bowls?|containers?|tubs?|pans?)\s*$/i.test(all[i - 1]!.text) || !/^\s*(?:and|&|\+)\s*$/i.test(raw.slice(all[i - 1]!.to, cut.from)) || !(rest.split(/\s+/).some((word) => KIND.test(single(word.toLowerCase())) || wholeCode(word)) || (/^[a-z]/i.test(rest) && reads(rest).fits))) return [cut];
     return [{ ...cut, to: cut.from + lids.trimEnd().length, text: lids.trimEnd() }, { ...cut, from: cut.from + lids.length, text: rest, counted: false }];
   }).flatMap(runsApart);
   const out: Thing[] = [];
@@ -1821,6 +1823,13 @@ function ruledOut(text: string): Ruled {
     const said = again.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
     const before = left.slice(0, one.from).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
     const noun = said.find(namesOne);
+    // "Napkins, no 16 oz clear cups": no cups were asked for, so none are wanted.
+    if (noun && said.length === 1 && !LID_WORD.test(noun) && one.words.length && before.some((word) => KIND.test(word)) && ![...before, ...left.slice(one.to + again.length).toLowerCase().split(/[^a-z0-9]+/).map(single)].some((word) => sameKind(word, noun))) {
+      blank(one.to, one.to + again.length);
+      one.words = [noun];
+      one.to += again.length;
+      continue;
+    }
     if (!noun || said.length > 8 || !said.every((word) => before.some((other) => sameKind(word, other)))) continue;
     blank(one.to, one.to + again.length);
     one.of ??= noun;
@@ -1971,7 +1980,7 @@ function unsureIn(text: string): string[] {
   said = said.replace(LEFT_OVER, "$1");
   if (FIT.test(said) || /^\s*(?:can|could|will|would|do|does|which|what|is|are)\b|\?/i.test(said)) said = said.replace(WITH_WHAT, " ");
   const coded = pairsOut(said.replace(/([a-z])['’]s\b/gi, "$1s").replace(/^[ \t]*[-*•–]+[ \t]*/gm, ""))
-    .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|c|"|″)$/i.test(all) ? " itemcode " : all))
+    .replace(/[\w()#./-]*\d[\w()#./″"-]*/g, (all) => (/[a-z]/i.test(all) && !/^[\d./x×-]+(?:oz|in|mm|gal|lb|ct|pc|pcs|cs|pk|ply|mic|mil|ft|inch|comp|c|"|″)$/i.test(all) ? ` itemcode${all.endsWith(".") ? "." : " "} ` : all))
     .replace(TURNED, " itemcode ")
     .replace(/\b([a-z]{3,})z\b/gi, (all, word: string) => (KIND.test(word.toLowerCase()) || LID_WORD.test(word.toLowerCase()) ? `${word}s` : all))
     .replace(/[a-z]{19,}/gi, "zqx")
@@ -2120,13 +2129,15 @@ export function search(query: string, group = ""): Answer {
   return missing.length ? { ...answer, missing, left: true } : answer;
 }
 const PAYING = /\b(?:do you |do u |can we |can i )?(?:accept|take|pay (?:with|by)) (?:a |an |my |our |credit |debit |company )*(?:cards?|cash|checks?|visa|mastercard|apple pay)\b/i;
-const ABOUT_SERVICE = /\b(?:(?:do|can|could|will|would) (?:you|u|yall)(?: guys)? )?(?:deliver(?:y|ed|ies)?|ship(?:ping)?|accept|take)(?= )|(?<=\b(?:deliver|delivery|delivered|ship|shipping)\b[^,;.\n]*) (?:to|in) (?:the |our |my )?[\p{L}'’-]+(?: [\p{Lu}][\p{L}'’-]*)*|\b(?:credit |debit )?cards?\b(?= for)|\b(?:cash|checks?|visa|mastercard|apple pay)\b(?= for)/giu;
+const ABOUT_SERVICE = /\b(?:(?:do|can|could|will|would) (?:you|u|yall)(?: guys)? )?(?:deliver(?:y|ed|ies)?|ship(?:ping)?|accept|take)(?= )|(?<=\b(?:deliver|delivery|delivered|ship|shipping)\b[^,;.\n]*) (?:to|in) (?!(?:the |a )?(?:dump|trash|landfill|garbage|bin|dumpster)\b)(?:the |our |my )?[\p{L}'’-]+(?: [\p{Lu}][\p{L}'’-]*)*|\b(?:credit |debit )?cards?\b(?= for)|\b(?:cash|checks?|visa|mastercard|apple pay)\b(?= for)/giu;
 /** No cup on the list says how its wall is made, so "double wall 12 oz cups" finds the 12 oz cups and the wall is asked about. */
-const WALLS = /\b(?:(?:double|triple|single)[- ]?walls?(?:ed)?|rippled?(?:[- ]walls?(?:ed)?)?|insulated)\b/gi;
+const WALLS = /(?<!\b(?:no|not|non|without|nothing|never|skip|avoid)[- ](?:the |any )?)\b(?:(?:double|triple|single)[- ]?walls?(?:ed)?|rippled?(?:[- ]walls?(?:ed)?)?|insulated)\b/gi;
+/** The list has hair nets and nothing for a beard. */
+const BEARD = /(?<!\b(?:no|not|without|skip) )\bbeard (?:nets?|covers?|guards?|protectors?|masks?)\b/gi;
 function searched(query: string, group: string): Answer {
-  const walls = query.length <= 6000 && /\bcups?\b/i.test(query) && !/\b(?:no|not|without|non)\b/i.test(query) ? query.match(WALLS) : null;
+  const walls = query.length > 6000 ? null : ((/\bcups?\b/i.test(query) ? query.match(WALLS) : null) ?? query.match(BEARD));
   if (walls) {
-    const known = searched(query.replace(WALLS, blank), group);
+    const known = searched(query.replace(walls[0]!.match(BEARD) ? BEARD : WALLS, blank), group);
     if (some(known)) return { ...known, raw: query.trim(), parts: known.parts?.map((part) => ({ ...part, answer: { ...part.answer, raw: query.trim() } })), also: [...(known.also ?? []), ...new Set(walls.map((word) => word.toLowerCase()))], left: true };
   }
   const answer = matchedBy(query, group);
@@ -2224,6 +2235,8 @@ function limitedTo(answer: Answer, thing: string, limits: Limit[]): Answer {
   const fits = (one: Item) => mine.every((ways) => ways.some((way) => ENTRY.get(one.id)!.faces.some((face) => way.words.every((word) => hasWord(face, new Set(SAME.find(([test]) => test.test(word))?.[1] ?? [word]))) && way.sizes.every((size) => hasSize(face, size)))));
   const near = answer.found.length ? [] : answer.near.filter(fits);
   const more = answer.found.length ? [] : answer.more.map((part) => ({ ...part, items: part.items.filter(fits) })).filter((part) => part.items.length);
+  // "Paper straws only, no plastic or Karat": what's left has no brand listed, and says so.
+  if (!answer.found.length && !near.length && more.length && / not listed: /.test(more[0]!.title ?? "")) return { ...answer, only, near: more[0]!.items, nearTitle: more[0]!.title, more: more.slice(1), head: answer.head };
   return answer.found.length || near.length ? { ...answer, only, near, more, ...(near.length ? {} : { nearTitle: undefined }) } : nothing(read(answer.core));
 }
 /** "Paper cups, if not foam cups": the second is what they'd take instead, so both are asked for. */
@@ -2249,22 +2262,26 @@ const AMOUNT = "\\d+ (?:more )?(?:cases?|cs|cartons?|packs?|pks?|boxes|box|bags?
 const TALK = [
   /\b(?:can|could|will|would) (?=(?:the|my|our|you|u|it|they|we)\b[^,;.\n]{0,40}\b(?:make it|be here|get here|be ready|be delivered|arrive|come in)\b)/gi,
   /\b(?:please )?to whom(?:so)?ever it may concern\b|\bto whom it may concern\b/gi,
-  /\bnothing (?:too |very |super |that |overly )?(?:expensive|pricey|costly|fancy|crazy)\b/gi,
-  /\bno (?:prices?|pricing|quotes?|rush|hurry|worries|pressure|stress)(?: (?:is |are )?(?:needed|necessary|required|yet|at all|on (?:this|it)))?\b(?! (?:under|over|above|below))/gi,
+  /\bnothing (?:too |very |super |that |overly )?(?:expensive|pricey|costly|fancy|crazy)\b(?:,? just(?= need| want| get| some))?/gi,
+  /\bno (?:prices?|pricing|quotes?|rush|hurry|worries|pressure|stress)(?: (?:is |are )?(?:needed|necessary|required|yet|at all|on (?:this|it)))?\b(?! (?:under|over|above|below|increase|hike|change|jump))(?!(?<=\b(?:prices?|pricing|quotes?)[^,;.\n]*) (?:on|for|is|are|needed|necessary|required) )/gi,
   /\b(?:it(?:['’]?s| has) )?been (?:so )?(?:great|good|nice|lovely|wonderful|a pleasure) (?:working|doing business|dealing|ordering) with (?:you|u|evertrade)(?: guys| all)?\b/gi,
   /\b(?:have|has|had|were|was) (?:been )?(?:so |really |very )?(?:great|good|perfect|excellent|awesome|amazing|a hit|working (?:great|well|out))\b/gi,
   /\bif (?:(?:it(?:['’]?s| is)|we(?:['’]?re| are)) )?not too (?:late|much trouble|busy)\b/gi,
-  new RegExp(`\\b(?:but )?not (?:(?:(?:on|after|before|until|till|by|at|for|later than|earlier than) )+${WHEN}|today|tonight|tomorrow|this week|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|right (?:now|away)|yet)(?![a-z])`, "gi"),
+  new RegExp(`(?<!\\?\\s*)\\b(?:but )?not (?:(?:(?:on|after|before|until|till|by|at|for|later than|earlier than) )+${WHEN}|today|tonight|tomorrow|this week|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|right (?:now|away)|yet)(?![a-z])`, "gi"),
   new RegExp(`\\b(?:please )?(?:don['’]?t|do not) (?:deliver|bring|come|ship|drop off|drop|send|call)(?: (?:it|them|us|by))? (?:(?:before|after|until|till|on|at|in) )+${WHEN}(?![a-z])`, "gi"),
   /\b(?:our|my|the) (?:\w+ )?(?:cook|chef|dishwasher|manager|supplier|vendor|driver|distributor|helper|boss) (?:just |has |is )*(?:quit|left|retired|closed(?: down)?|out sick|sick|gone|away|on (?:leave|vacation))\b/gi,
   /\b(?:(?:we(?:['’]?re| are)|i(?:['’]?m| am)) )?(?:switching|changing|moving)(?: over)? from (?:our|my|the|another|a|an)(?: (?:old|other|current|previous|last|former|different|usual))? (?:supplier|vendor|distributor|store|place|company)\b/gi,
   /\blast[- ]minute(?: (?:party|event|order|wedding|thing|request|fiesta|catering))?\b|\bright (?:now|away)\b/gi,
-  /\benough(?= [a-z])|\b(?:to (?:cover|serve|feed|last)|for) (?:(?:about|around|like|maybe|over) )?\d[\d,]* (?:people|persons|guests?|pax|heads?|customers|plates|meals|kids|students|staff|days|weeks|months)\b/gi,
+  /(?<=\b(?:need|want|get|send|order|buy|bring|for)(?: us| me)? )enough(?= [a-z])|\b(?:to (?:cover|serve|feed|last)|for) (?:(?:about|around|like|maybe|over) )?\d[\d,]* (?:people|persons|guests?|pax|heads?|customers|plates|meals|kids|students|staff|days|weeks|months)\b/gi,
   new RegExp(`\\b(?:make it|get here|be here|be ready|be delivered|arrive|come in|get to us)(?: here)? (?:by|before|on|in time for|this|next)(?: ${WHEN})?(?![a-z])`, "gi"),
-  /\bthis is (?:(?!\b(?:for|what|the|a|about|my|our)\b)[a-z'’]+ ){1,3}(?:from|with|at|over at) (?:the |a )?[a-z'’&]+(?: [a-z'’&]+){0,3}(?=\s*(?:$|[,.!;\n]))/gi,
+  /\bthis is (?:(?!\b(?:for|what|the|a|about|my|our)\b)[a-z'’]+ ){1,3}(?:from|at|over at) (?:the |a )?[a-z'’&]+(?: [a-z'’&]+){0,3}(?=\s*(?:$|[,.!;\n]))/gi,
   /\bhow many (?:do (?:i|we|you) get|come|are(?: there)?|is) (?:in|to|per) (?:a|each|the|one|1)?\s*(?:case|box|pack|sleeve|bag|roll)(?: of)?\b/gi,
   /\b(?:is there |are there |do (?:you|u) have |got )?(?:a |an |any )?(?:cheaper|better|nicer|stronger|sturdier) (?:options?|alternatives?|choices?)(?: (?:than|to) (?:the |our |my )?(?:foam|styrofoam|plastic|paper|bagasse|latex|vinyl|nitrile|wood)(?: ones?)?)?\b(?= for\b)/gi,
   /\b(?:(?:i|we) )?(?:tried|keep|kept|been) calling(?:,| but| and)? (?:no answer|no luck|(?:nobody|no one) (?:answers|answered|picks up|picked up))\b/gi,
+  /\bwe used to order(?: about| around)? \d+ (?:cases?|cs|boxes|bxs?|packs?)(?: (?:a|per|every|each) (?:month|week|year))?(?=\s*(?:$|[.!?;\n]))/gi,
+  /\bopening (?:a|our|my) (?:(?:small|new|little|second) )?(?:[a-z]+ )?(?:spot|place|shop|cafe|restaurant|bar|stand|truck|cart|bakery|kitchen)(?: (?:in|at|on|down in) [\p{L}'’-]+)?(?=\s*,)/giu,
+  /^\s*(?:quote|order|new order|rfq|request)(?: (?:pls|please|request|needed))?\s*:/gi,
+  /(?<=\d ?(?:oz|ounces?|inch|in|gal|gallons?|cases?|cs)) or so\b/gi,
   /\bnone left\b(?=[^\n]*\bneed (?:more|some)\b)/gi,
 ];
 /** "Need the following:", "we ran out of", "can u drop 6 cs": all of them ask. */
@@ -2274,7 +2291,15 @@ const ASKING: [RegExp, string][] = [
   [/\b(?:the )?health (?:inspector|department|dept)(?: (?:wants|says|said|told|needs|requires|makes|asked))(?: (?:us|me|we))?(?: (?:to )?(?:have|get|use|buy|need))?\b/gi, "need"],
   [/\b(?:my|our|the) (?:wife|husband|boss|mom|dad|manager|chef|cook|partner|auntie|uncle|sister|brother) (?:said|says|told me|told us|wants|asked)(?: (?:me|us))?(?: to)?(?: (?:get|buy|order|have))?\b(?! (?:no|not|never|don))/gi, "need"],
   [/\b(?:that |which )?(?:do not|don['’]?t|does not|doesn['’]?t) (?:need|use|take|require) (?:a |any )?straws?\b(?! hole)/gi, "strawless"],
-  [/\bdrop(?: off)?(?= (?:\d|some|a few|a couple))/gi, "send"],
+  // "Drop 2 cs napkins from my order" takes them off it.
+  [/\bdrop off(?= (?:\d|some|a few|a couple))|\bdrop(?= \d+ ?(?:cs|cases?|bxs?|boxes|packs?)?\s*(?:$|[,.;!?\n]|please|pls|tomorrow|today))/gi, "send"],
+  [/\bactually,? take out(?= [a-z\d])/gi, "leave out"],
+  [/\blookin['’]?g? for\b/gi, "need"],
+  [/\b(?:how much|what) (?:do|would) (?:you|u|yall|you guys) charge for\b/gi, "price of"],
+  [/\b(?:do (?:you|u|yall|you guys) )(?:still )?(?:carry|stock|sell)\b/gi, "need"],
+  [/\b(?:write up|draw up|put together|work up) (?:a |us a |me a )?quote for\b/gi, "quote for"],
+  [/\bis there (?:a|an|any) (?:minimum order|minimum|discount|spec sheet|lead time)(?: for)?(?: buying)?\b(?= [a-z\d])/gi, "do you have"],
+  [/\bwhat(?:['’]?s| is) the (?:lead time|minimum order|minimum|case price)(?: for| on)\b/gi, "do you have"],
   [/(?:\b(?:we|i)(?:['’]?re| are|['’]?m| am)? |^)(?:(?:just|almost|all|about|nearly) )*(?:ran|run|running|out)(?: (?:out|low))? (?:of|on)(?= [a-z\d])(?![^\n]*\binstead\b)/gi, "need"],
 ];
 /** "No napkins left, need more" is out of napkins. */
@@ -2295,6 +2320,10 @@ function asked(typed: string): string {
   text = text.replace(NONE_LEFT, (all, no: string, what: string) => `${blank(no)} ${what}`.padEnd(all.length));
   // "Lids no straw", with no cups beside them, is about the opening. "Cups and lids, no straws" only leaves the straws out.
   if (/^\W*(?:\w+ ){0,3}?lids?\b[^,;\n]*$/i.test(text) && !/\b(?:cups?|containers?)\b/i.test(text)) text = text.replace(/\b(?:no|without|w\/o) straws?\b(?!\s*(?:hole|slot|needed))/gi, (all) => "no hole".padEnd(all.length));
+  // "16 oz foam cups, lids for those cups".
+  text = text.replace(/(\blids? (?:for|to fit|that fit) (?:both |all )?(?:of )?(?:those|these))( cups?| bowls?| containers?)\b/gi, (all, lids: string) => lids.padEnd(all.length));
+  // "No black film wrap": one thing with two names for it, so the "no" doesn't stop at the first.
+  if (/\b(?:no|not|without)\b/i.test(text)) text = text.replace(/\bfilm wraps?\b/gi, (all) => "film".padEnd(all.length));
   if (/\bthermometers?\b/i.test(text)) text = text.replace(/\b(?:in|for) (?:the|our|my) (?:fridge|refrigerator)\b/gi, (all) => "refrigerator".padEnd(all.length));
   return /[a-z]{3}/i.test(text.replace(MORE_OF_IT, "")) ? text.replace(MORE_OF_IT, blank) : text;
 }
@@ -2394,7 +2423,9 @@ function matchedBy(query: string, group = ""): Answer {
   const endOf = (one: Thing) => read(one.texts.at(-1)!).words.at(-1) ?? "";
   // One name with a comma or an "and" in it, or one question about what goes with what.
   if (!lines && things.filter((one) => one.counted).length < 2) {
-    const answer = FIT.test(flatText) || !things.some((one) => one.aside) && !(things.every((one) => namesOne(endOf(one)) || read(one.texts.at(-1)!).codes.length) && !(things.some((one) => LID_WORD.test(endOf(one))) && things.every((one) => /^(?:cup|lid|cover|top)$/.test(endOf(one))))) ? oneThing(flatText, group) : undefined;
+    // "Foam bowls and lids 22 oz and 32 oz": the sizes are for both.
+    const both = things.length === 2 && /\b(?:cups?|bowls?|containers?)$/i.test(things[0]!.texts.at(-1)!) && !/\d/.test(things[0]!.texts.at(-1)!) && /^lids? \d/i.test(things[1]!.texts[0]!) && /\blids?$/i.test(things[1]!.texts[0]!.replace(/[\s\d./-]|oz|ounces?|and|or|,|&/gi, ""));
+    const answer = both || FIT.test(flatText) || !things.some((one) => one.aside) && !(things.every((one) => namesOne(endOf(one)) || read(one.texts.at(-1)!).codes.length) && !(things.some((one) => LID_WORD.test(endOf(one))) && things.every((one) => /^(?:cup|lid|cover|top)$/.test(endOf(one))))) ? oneThing(flatText, group) : undefined;
     if (answer && missing(answer).length === 0 && (whole(answer) || (answer.chart && FIT.test(flatText)))) return own(answer);
   }
   const parts: { title: string; answer: Answer }[] = [];
@@ -2552,6 +2583,7 @@ export function heading(answer: Answer, where: string): string {
   if (answer.chart) {
     const { cups } = answer.chart;
     if (!cups.length) return "Containers sold with their lids.";
+    if (cups.some((cup) => cup.unsaid) && cups.every((cup) => !cup.lids.length)) return "The list doesn't say this about their lids. Ask Evertrade.";
     const open = cups.filter((cup) => cup.open && cup.lids.length).length;
     // Never called a match when the list only gives the same ounces.
     return !open ? "Each cup, with the lids listed for it." : open < cups.length ? "Each cup, with its lids. Where the list doesn't confirm the fit, it says so." : cups.every((cup) => cup.mm) ? "The lid's listing gives no rim size. Ask Evertrade to be sure." : "The list doesn't confirm a lid here. Ask Evertrade before you order.";

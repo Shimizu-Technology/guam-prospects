@@ -137,6 +137,23 @@ if (!process.argv[2] || process.argv[2] === "hand") {
     count += 1;
     if (JSON.stringify(ids(long)) !== JSON.stringify(ids(short)) || !ids(long).flat().length) fail(long, `not the same rows as "${short}"`);
   }
+  // Held back, then "Show what we matched": the button never brings back what was ruled out.
+  let buttons = 0;
+  for (const group of GROUPS)
+    for (const [word, hold] of [...["foam", "plastic", "paper", "latex", "wood"].map((one) => [one, MATERIALS[one]]), ...["black", "white", "red"].map((one) => [one, new RegExp(`\\b${one}\\b`)]), ...Object.entries(BRANDS).slice(0, 2)])
+      for (const query of [`${group} no ${word}, yeet the toothpicks`, `3 cs forks, ${group} no ${word}, yeet the toothpicks`, `no ${word} ${group}, nuke the toothpicks, 3 cs ${group}`]) {
+        count += 1;
+        const answer = search(query, "");
+        if (shown(answer).length || answer.parts) fail(query, "isn't held back");
+        if (!answer.held) continue;
+        buttons += 1;
+        for (const one of answer.held.parts ? answer.held.parts.filter((part) => !/^3 cs forks$/.test(part.title.trim())).map((part) => part.answer) : [answer.held]) {
+          const bad = shown(one).filter((each) => (hold.test(BRANDS[word] ? text(each) : made(each)) || (word === "plastic" && filed(each))) && !some(each));
+          if (bad.length) fail(query, `the button shows ${bad.length} ruled out:`, bad);
+          if (shown(one).some((each) => /toothpick/i.test(each.title)) && group !== "toothpicks") fail(query, "the button shows the toothpicks");
+        }
+      }
+  console.log(`${buttons} times "Show what we matched"`);
   // Said politely, it's the same rows.
   for (const group of GROUPS)
     for (const word of ["foam", "plastic", "black", "karat", "lids"]) {

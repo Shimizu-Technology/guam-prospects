@@ -44,7 +44,7 @@ const PARTLY = "Nothing listed matches all of that. Ask Evertrade.";
 /** A thing the list doesn't have. "Didn't find that" is said only when not one of its words is on the list. */
 const MISSING_THING = [NOT_LISTED, PARTLY];
 /** Where the list gives no material and one was ruled out. */
-const NO_MATERIAL = /^(?:(?:Material|Color|Origin) not listed: ask Evertrade|The list doesn't say (?:what (?:this is|these are) made of|what color (?:this is|these are)|where (?:this was|these were) made)\. Ask Evertrade\.)$/;
+const NO_MATERIAL = /^(?:(?:Material|Color|Origin|Brand|Opening) not listed: ask Evertrade|The list doesn't say (?:what (?:this is|these are) made of|what color (?:this is|these are)|where (?:this was|these were) made)\. Ask Evertrade\.)$/;
 /** What the page says when the list doesn't record the thing asked about. */
 const NOT_SAID = /^(?:The list doesn't say (?:which .+ have .+|these are .+)\. Ask Evertrade\.|The list doesn't name any .+\.|The list only has (?:this|these) with (?:its lid|their lids)\. Ask Evertrade\.|If it's for an allergy, ask Evertrade before you order\.)$/;
 const UNREAD = "We couldn't match that wording. Ask Evertrade.";
@@ -226,7 +226,7 @@ for (const [query, cups, more = {}] of [
   ["dome lid for 12 oz clear cup", "C-KC12-S C-KC12", { left: true }],
   ["black lid for 16 oz cold cup", "C-KC16", { left: true }],
   ["black lids for 16 oz coffee cups", "C-K516W", { left: false }],
-  ["no hole lid for 32 oz cup", "C-KC32", { left: true }],
+  ["no hole lid for 32 oz cup", "C-KC32"],
   ["95 mm lid", TUBS, { left: true }],
   ["does a 90mm lid fit a 92mm cup", `C-KC9 C-KC12-S ${HOT}`],
   ["12 x 24oz coffee cups and lids", "C-K524W"],
@@ -1061,7 +1061,7 @@ for (const [query, want] of Object.entries({
   "wood coffee stirrers": { found: "" },
   "hinged containers 6x6": { found: "KE-BHC66-1C SP-CHC6X3 SJ6" },
   "divided plates 3 compartment 10 inch": { found: "" },
-  "plates 9 in, bowls 12 oz, cups 9 oz for 200 guests": { parts: "plates 9 in|bowls 12 oz|cups 9 oz for 200 guests" },
+  "plates 9 in, bowls 12 oz, cups 9 oz for 200 guests": { parts: "plates 9 in|bowls 12 oz|cups 9 oz" },
   "2 dz wine glasses 8.5 oz & 1 dz champagne flutes": { parts: "2 dz wine glasses 8.5 oz|1 dz champagne flutes" },
   "cheese shaker": { found: "802XPL" },
   "Need: 3 cs 8oz hot cups, 3 cs lids for them, 1 cs stirrers. Pickup Tuesday 10am. Thanks! - Joe's": { parts: "3 cs 8oz hot cups, 3 cs lids for them|1 cs stirrers", also: "Pickup Tuesday 10am" },

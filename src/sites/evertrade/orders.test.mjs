@@ -325,6 +325,7 @@ for (const query of [
   "to whom it may concern, napkins please", "it's been great working with you, need napkins", "the napkins have been great, 2 more cs", "napkins were perfect, send 3 cs more", "napkins not today, tomorrow", "napkins but not on Sunday", "napkins, not after 3pm", "napkins, not before 9 am", "napkins, don't deliver before 9", "napkins, please don't come on Monday",
   "our cook quit, need napkins", "our supplier closed, need napkins", "switching from our old supplier, need napkins", "we ran out of napkins, can u drop 6 cs", "we're out of napkins", "almost out of napkins", "running low on napkins", "need enough napkins to cover 200 people", "napkins for 80 guests", "last minute party, need napkins right now", "can the napkins make it by Friday", "can the napkins be here by Friday",
   "no napkins left, need more", "none left, need more napkins", "need the following: napkins", "can u drop off 4 cs napkins", "2x50 napkins",
+  "tnx, napkins", "lookin for napkins", "how much do you charge for napkins", "is there a minimum order for napkins", "what's the lead time for napkins", "write up a quote for napkins", "Do you still carry napkins? We used to order 10 cases a month", "opening a small burger spot in Tamuning, need napkins", "need enough napkins for 200 people", "hi this is Joe from Proa, need napkins",
 ]) {
   count += 1;
   const answer = search(query, "");
@@ -337,7 +338,7 @@ for (const query of ["deliver napkins to Hyatt", "deliver napkins to Andersen", 
   if (ids(answer) !== NAPKINS || !answer.go) fail(query, `napkins and a link: "${top(answer)}" ${ids(answer)}`);
 }
 // Still a refusal, or nothing asked for.
-for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "Need: napkins. Don't need: forks", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs"]) {
+for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "Need: napkins. Don't need: forks", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs", "napkins, no price increase", "napkins? not today", "no quote needed on napkins", "can you drop 2 cs napkins from my order", "enough napkins to last a year", "this is so bad with rice, napkins", "can you ship our napkins to the dump", "hi, we have C-KC16. can you send rice", "we have napkins, need more forks"]) {
   count += 1;
   const answer = search(query, "");
   if (shown(answer).length || answer.parts) fail(query, `shows ${ids(answer)}`);
@@ -376,6 +377,15 @@ for (const [query, ...tests] of [
   ["lids without straws", (answer) => answer.found.every((one) => /no hole/.test(one.title))],
   ["u have the lids that dont need a straw?", (answer) => answer.found.length === 2 && answer.found.every((one) => /sipper/.test(one.title))],
   ["16 oz cups and lids no straws", (answer) => cups(answer).length > 0 && all(answer).every((one) => !/^(?:Boba|Jumbo|Giant) straw/.test(one.title))],
+  ["3 cs milk, actually take out 16 oz clear cups", (answer) => !/C-KC16/.test(code1(answer))],
+  ["do you sell aprons and beard covers", (answer) => answer.also?.join() === "beard covers" && all(answer).every((one) => /apron/i.test(one.title))],
+  ["beard nets and hairnets", (answer) => answer.also?.join() === "beard nets"],
+  ["quote pls: 9x9 3 comp foam x5, 16oz foam cup x3, lids for those cups", (answer) => answer.parts.length === 2 && cups(answer).length === 1 && codeOf(cups(answer)[0].ids[0]) === "16B16"],
+  ["wine glasses for hotel banquet, 10 oz or so", (answer) => !answer.parts && all(answer).every((one) => /wine/i.test(one.title))],
+  ["napkins, leave out 16 oz clear cups", (answer) => !answer.parts && all(answer).every((one) => !/ cup/i.test(one.title))],
+  ["3 cs milk", (answer) => !all(answer).length], ["milk tea cups", (answer) => answer.found.length === 7],
+  ["FP-P100-PP lid", (answer) => cups(answer).length === 1],
+  ["paper straws only, no plastic or karat", (answer) => all(answer).length === 3 && /Brand not listed/.test(answer.nearTitle)],
   ["burger flipper", (answer) => answer.found.length === 1 && /turner/.test(answer.found[0].title)],
   ["pans no aluminum", (answer) => answer.found.concat(...answer.more.map((part) => part.items)).every((one) => !/dust pan|liner|^Aluminum/.test(one.title))],
   ["pans", (answer) => answer.found.every((one) => !/dust pan|liner/.test(one.title))], ["dust pan", (answer) => answer.found.length === 2], ["pan liners", (answer) => answer.found.length === 2],
