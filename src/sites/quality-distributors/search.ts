@@ -710,7 +710,12 @@ function putStraight(text: string): string {
     .replace(new RegExp(`(\\b${SAYS_NO}\\b[^.;,!?\\n]*?),?\\s+${POLITE}(?=\\s*[,;.\\n])`, "gi"), "$1")
     .replace(/\benough (?:with|of) (?:the |that )?(?=[a-z])/gi, "no ")
     // "Magkano po ang isang sakong bigas"
-    .replace(/\b(?:magkano|pa-?quote)\b(?: (?:po|naman|ba|ang|ng))*/gi, "how much")
+    .replace(/\bmagkano\b(?: (?:po|naman|ba))+/gi, "magkano")
+    .replace(/\bpa-?quote\b(?: (?:po|naman|ba|ang|ng))*/gi, "quote")
+    // "We have shrimp coming from Sysco": they're set for that one.
+    .replace(/(^|[,.;\n]\s*)(?:we|i)(?:['’]ve)? (?:already )?(?:have|got|get) (?:some |the |our )?([a-z][a-z' -]*?) (?:coming|on order|on the way|arriving)\b[^,.;\n]*(?=$|[,.;\n])/gi, (say, start: string, food: string) => (isOne(food) ? `${start}no the ${food}` : say))
+    // "No thank you to the shrimp"
+    .replace(/\bno,? (?:thanks|thank (?:you|u)|thx|tnx|ty) (?:to|on|for|with) (?:the |any |your |that )?(?=[a-z])/gi, "no ")
     .replace(/\bisang (sako|kahon|kaso)(?:ng)?\b/gi, (_, pack: string) => `1 ${pack === "sako" ? "sack" : pack === "kahon" ? "box" : "case"}`)
     .replace(/\bmaybe (?:some |a few )?(?=[a-z])/gi, "")
     // "Eggs x 2 trays"

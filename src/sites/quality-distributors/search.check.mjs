@@ -231,7 +231,7 @@ const LEFT_OUT = new Set("beef bacon shrimp chicken lobster crab cod milk butter
 
 /** The other ways people say no. What they rule out is never listed, whoever it's for, with a second food or in the middle of an order. */
 const NOES =
-  "scratch the @ this time|we're all set on @|hold off on the @|everything except for the @|please don't put any @ in the order|@ isn't something we want|we've got plenty of @, skip it|take @ off my order|not a single case of @|zero @|count me out for @|my crew won't touch @|we stopped buying @|@ is banned here|absolutely no @|definitely not @|under no circumstances @|we're done with @|@ makes my dad sick|@ gives me hives|I'd rather not get @|never @ again|@? nah|@ we can do without|don't bother with @|we quit serving @|get rid of the @|not @, please|you can keep the @|@ is a hard no|86 @|cancel the @|drop the @|stop sending us @|no more @|no need @|@ no|munga @|taya @|ti ya-hu @|ayaw ko ng @|no need for @|@ is out|@ are a no-go|no thanks on the @|w/o @|n0 @|nothing but @".split("|").slice(0, -1);
+  "we have @ coming from sysco|no thank you to the @|no thanks to @|retire the @ from our order|enough with the @|@ gets a hard pass from me|we already get @ from someone else|scratch the @ this time|we're all set on @|hold off on the @|everything except for the @|please don't put any @ in the order|@ isn't something we want|we've got plenty of @, skip it|take @ off my order|not a single case of @|zero @|count me out for @|my crew won't touch @|we stopped buying @|@ is banned here|absolutely no @|definitely not @|under no circumstances @|we're done with @|@ makes my dad sick|@ gives me hives|I'd rather not get @|never @ again|@? nah|@ we can do without|don't bother with @|we quit serving @|get rid of the @|not @, please|you can keep the @|@ is a hard no|86 @|cancel the @|drop the @|stop sending us @|no more @|no need @|@ no|munga @|taya @|ti ya-hu @|ayaw ko ng @|no need for @|@ is out|@ are a no-go|no thanks on the @|w/o @|n0 @|nothing but @".split("|").slice(0, -1);
 const OURS = [["ham", /^ham$/i], ["lobster", /lobster/i], ["corned beef", /corned/i], ["okra", /okra/i], ["yogurt", /yogurt/i], ["butter", /^butter/i], ["turkey", /turkey/i], ["shrimp", /shrimp/i], ["pork", /pork|bacon|^ham$/i]];
 function noes() {
   for (const say of NOES)
@@ -978,7 +978,7 @@ chicken | match | Chicken, Chicken breasts
 shrimp 16/20 | match | Shrimp
 do you have shrimp? | match | Shrimp
 finadene | dish | Produce
-imitation crab | none | !Crab legs
+imitation crab | hold | !Crab legs
 napkins | paper |  | paper
 soap | supplies
 espresso machine | supplies | !Coffee
@@ -1989,6 +1989,15 @@ rice only. we already have chicken | closest | Rice, !Chicken
 need rice. we already have an account | question | Rice
 no more milk. Can you send eggs? | closest | Eggs, !Milk
 no more than 5 cases rice | closest | Rice
+# Round eleven, wordings nobody had tried
+country style ribs | closest | Pork spareribs
+smoked turkey legs | closest | Turkey breast, !Chicken quarters, !Crab legs
+hello po magkano po ang isang sakong bigas | match | Rice
+magkano ang manok | match | Chicken
+chicken yes, pork no tnx | closest | Chicken, !Pork loin, !Sliced bacon, !Ham
+ham, milk and cookies no, thanks | need | !Ham, !Milk, !Cookies
+2 cases rice, no thank you to the shrimp | closest | Rice, !Shrimp, !Breaded shrimp
+please #10 can | match | Canned goods
 no crab meat | need | !Crab legs
 1/2 & 1/2 | closest | Creamer
 chicken, nothing breaded | closest | Chicken, Chicken breasts, !Chicken nuggets, !Chicken tenderloins
