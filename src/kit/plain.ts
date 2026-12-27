@@ -11,7 +11,7 @@
  *   offer Ask with their words, and a button, "Show what we matched", that lists the matches for `partsToShow` only. A new search closes it again.
  */
 
-import { FOODS, putOff, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
+import { FOODS, putOff, RAN_OUT, saysNo, signature, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -137,6 +137,8 @@ const SAFE = [
   /\b(?:is|are|was|were) (?:the|da) bomb\b|\b(?:graveyard|night|day|morning|swing) shift\b|\bbook club\b|\bbat (?=mitzvah)|^ ?(?:do |u |you |yall |guys )*still (?:have|got|get|sell|selling|make|making|carry|stock)(?= .*\?)/g,
   // "C&H brown sugar", "Arm & Hammer"
   /\bc ?(?:&|and|n) ?h (?=[a-z])/g,
+  // "deliver to 123 Marine Corps Dr", "ship to 145 Chalan San Antonio, Tamuning"
+  /\b(?:(?:deliver(?:y|ed)?|ship(?:ped|ping)?|send|bring|drop(?:ped)? off|were|we are|im|located|store|shop|kitchen)(?: (?:it|them|this|everything|is))? )?(?:to|at|on|address(?: is)?) (?:\d{1,5}[a-z]? )?(?:(?:north|south|east|west|n|s|e|w) )?(?:chalan(?: \w+){1,3}|(?!(?:no|not|without|skip)\b)[a-z]+(?: (?!(?:no|not|without|skip|and|or|but)\b)[a-z]+){0,3} (?:st|street|ave|avenue|rd|road|dr|drive|blvd|boulevard|hwy|highway|ln|lane|ct|court|route|rte)\b)(?: (?:unit|suite|ste|bldg|building|room|rm|apt) ?\w{1,4}\b)?/g,
   // Who's writing: "John here from Island Grind.", "this is Ana with Tumon Bay Cafe", "for Bayside Grill"
   /^(?:(?:(?:hi|hello|hey|yo) there|hi|hello|hey|yo|hafa adai|good morning|good afternoon|good evening)[ ,!]*)?(?!(?:this is |its )?(?:(?:so|very|just|really|too|pretty|kinda?|all|always) )?(?:awful|bad|worse|worst|horrible|terrible|gross|nasty|disgusting|garbage|trash|rubbish|junk|waste|sick|mush\w*|dry|bland|stale|soggy|bitter|weird|useless|pointless|too|not|no|off|out|dead|done|over)\b)(?:this is |its )?[a-z]+(?: [a-z]+)? (?:here )?(?:from|at|with|of) (?:[a-z&]+ ?){1,4}(?=[.,!?;\n]|$)(?<=\b(?:here|this is|its) .*)/g,
   /\b(?:at|from|for|with) (?:the )?(?!(?:the|our|my|a|an|your|this)\b)[a-z]+ (?:[a-z]+ )?(?:cafe|restaurant|grill|bakery|diner|bistro|hotel|bar|resort|coffee shop|bbq|steak ?house|eatery|pizzeria|catering|tavern|lodge|inn)\b/g,
@@ -341,6 +343,9 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
 export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean, text?: string): string[] {
   const asking = knows && whoAsks(all[0] ?? "", knows).trimStart();
   if (asking) return partsToShow([(all[0] ?? "").trimStart().slice(asking.length), ...all.slice(1)], matched, knows, text);
+  const last = all.at(-1) ?? "";
+  const signed = knows && (signOff(last, knows) || (text && all.length > 1 && last === signOff(text, knows).replace(/^[\s,.!-]+/, "") ? last : ""));
+  if (signed) return partsToShow([...all.slice(0, -1), last.slice(0, last.length - signed.length)].filter((part) => /[\p{L}\d]/u.test(part)), matched, knows, text?.slice(0, text.length - signOff(text, knows).length));
   const have = whatTheyHave(all.join(" , "), matched);
   const over = startsOver(all.join(" , "), matched);
   let end = -3;
@@ -454,7 +459,7 @@ function whoAsks(text: string, knows: (word: string) => boolean): string {
 /** "Thanks! - Ben", "Thank you. Maria from Jeff's": who's writing. Only with a capital, and never one of the site's own words or a word that may be a no. */
 const SIGNED = /(?<=\b(?:[Tt]hanks?|THANKS|[Tt]hank [Yy]ou|[Tt]hx|[Tt]nx|[Tt]y|[Ss]alamat|[Mm]a['\u2019]?[aå]se['\u2019]?|[Rr]egards|[Cc]heers)(?: (?:so much|again|a lot|very much|po))?[\s.!,]*)(?:[\s.!,]|[-\u2013\u2014~]\s)[-\u2013\u2014~]?\s*(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Refrain|Abstain|Stay|Free|Only|Just|Actually)\b)\p{Lu}[\p{L}'\u2019.]+(?: \p{Lu}[\p{L}'\u2019.]*)?(?:,? (?:from|at|with|of) (?:the )?\p{Lu}[\p{L}'\u2019&. -]{1,40})?[\s.!]*$/u;
 function signOff(text: string, knows: (word: string) => boolean): string {
-  const tail = SIGNED.exec(text)?.[0] ?? "";
+  const tail = signature(text) || (SIGNED.exec(text)?.[0] ?? "");
   return tail && tail.length < text.length && !wordsOf(tail).some(knows) ? tail : "";
 }
 
