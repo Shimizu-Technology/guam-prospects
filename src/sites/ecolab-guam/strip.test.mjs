@@ -444,11 +444,12 @@ test("what sticks to the top of a phone never covers the call button, and the in
     for (const [width, height] of [[320, 568], [360, 640], [390, 844], [768, 1024], [390, 664]]) {
       for (const id of Object.keys(TESTS)) {
         const { page } = await open(engine, width, id, { height, reducedMotion: "reduce" });
-        const phone = page.locator('.eg-intro a[href="tel:+16716485221"]');
-        const { y, height: tall } = await phone.boundingBox();
-        assert.ok(y > 0 && y + tall < height, "the Harmon number is on the first screen");
+        // The Harmon number is under the chart, by the call button.
+        assert.ok(await page.locator('.eg-below a[href="tel:+16716485221"]').locator("visible=true").count(), "the Harmon number");
+        const intro = page.locator(".eg-intro h1");
+        assert.equal(await intro.isVisible(), true);
         await page.locator(".eg-band").nth(2).click();
-        assert.equal(await phone.isVisible(), false);
+        assert.equal(await intro.isVisible(), false);
         assert.equal(await page.getByRole("heading", { name: "What did your strip read?" }).count(), 0, "a screen reader doesn't hear it either");
         const covered = await page.evaluate(async () => {
           const call = document.querySelector(".eg-answer[data-on] .eg-call");
