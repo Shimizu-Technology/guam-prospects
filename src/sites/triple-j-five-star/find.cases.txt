@@ -2878,7 +2878,7 @@ hello brisket and ribeye didn't sell, tri tip please | ~ tri-tip
 thanks brisket & kraft are off the list, tyson please | ~ tyson
 we have brisket, ribeye and tri tip are off the list | none; unclear no
 for us brisket and ribeye are a no go, tri tip 2 cs | ~ tri-tip
-sorry brisket and ribeye are a no go, tri tip 2 cs | asks first; none
+sorry brisket and ribeye are a no go, tri tip 2 cs | ~ tri-tip
 ok so brisket, tri tip and ribeye are a no go | none; for sales
 hafa adai brisket and ribeye are off the list, tri tip | ~ tri-tip
 good morning, brisket and ribeye are a no go, tri tip 2 cs | ~ tri-tip
