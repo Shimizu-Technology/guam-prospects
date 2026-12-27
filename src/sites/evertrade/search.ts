@@ -2417,7 +2417,7 @@ function heldTo(one: Wanted, group: string): Answer {
   const other: { row: Item; missed: string }[] = [];
   for (const row of rows) {
     const no = one.no.map((trait) => ({ trait, says: says(row, trait, false) }));
-    if (no.some((each) => each.says === "yes") || (refused && no.some((each) => each.says === "some") && !facesLeft(ENTRY.get(row.id)!, refused).length)) continue;
+    if (no.some((each) => each.says === "yes") || (refused && no.some((each) => each.says === "some" || /^\d/.test(each.trait.word ?? "")) && !facesLeft(ENTRY.get(row.id)!, refused).length)) continue;
     // A dispenser or a spare part goes with the thing and isn't one.
     if (partOf(row) && !one.phrase.includes(partOf(row))) continue;
     if (called && !/\bwrapped\b/.test(row.title) && !facesLeft(ENTRY.get(row.id)!, called).length) {
