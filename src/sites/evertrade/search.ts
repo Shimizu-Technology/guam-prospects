@@ -457,7 +457,7 @@ const tidy = (text: string) => SLIPS.reduce((all, [slip, right]) => all.replace(
 const LEAD = /^(?:hi|hello|hafa adai|good (?:morning|afternoon))?[\s,!.]*(?:(?:do|does|can|could|would|will) (?:you|u|they|i|we|evertrade)(?: guys)? (?:have|carry|sell|stock|supply|get|order|buy)|have you got|got|how much (?:is|are|for|does|do)|what(?:'s| is| are) the (?:price|cost)s? (?:of|for|on)|(?:price|cost|quote)s? (?:of|for|on)|i(?:'m| am) looking for|looking for|i(?:'d| would) like|(?:i |we )?(?:need|want)(?: to (?:buy|order|get))?|show me|where can i (?:get|buy|find)|find)\s+(?:a (?:price|quote) (?:on|for)\s+)?(?:(?:any|some|a|an|the|your)\s+)?/i;
 const TAIL = /[\s,]*(?:please|thanks|thank you|pls|in stock|available|for sale|cost|prices?|pricing|do you have (?:it|them)|how much)?[\s?.!]*$/i;
 /** How many to buy. It stays in the message and never decides what matches. */
-const HOW_MANY = /(?<![\w.#/-])(?:\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|ten|half a)?\s*-?\s*(?:cases?|cs|cartons?|dozens?|doz|dz|packs? of|packages? of|boxes of|box of|bags of|rolls of|sleeves? of|pieces?|pcs?|counts?|ct|pk|packs?|each|ea)\b(?: of)?(?=\s|$|[,;])/gi;
+const HOW_MANY = /(?<![\w.#/-])(?:(?:\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|ten|half a)\s*-?\s*|-\s{0,3})?(?:cases?|cs|cartons?|dozens?|doz|dz|packs? of|packages? of|boxes of|box of|bags of|rolls of|sleeves? of|pieces?|pcs?|counts?|ct|pk|packs?|each|ea)\b(?: of)?(?=\s|$|[,;])/gi;
 /** Dates are never sizes: "by 12/20", "Dec 5", "the 12th". */
 const DAY = /(?<![\w./-])(?:0?[1-9]|1[0-2])\/(?:1\d|2\d|3[01])(?:\/\d{2,4})?(?![\w./]|\s*(?:x|×|"|″|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft|ct|pcs?|case|cs|per)))/g;
 const DATE = /\b(?:by|before|until|due|on|for)\s+(?:0?[1-9]|1[0-2])\/(?:0?[1-9]|[12]\d|3[01])(?:\/\d{2,4})?(?![\w./]|\s*(?:x|×|"|″|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft)))|(?<!(?:^|\s)\d+(?:\.\d+)?\s?)\b(?:by|before|until|due|on)\s+(?:the\s+)?\d{1,2}(?:\/\d{1,2}(?:\/\d{2,4})?)?(?:st|nd|rd|th|\s?[ap]\.?m\.?)?\b(?!\s*(?:x|×|"|″|\/|by\b|-?\s*(?:oz|ounce|in\b|inch|mm|gal|lb|ft)))|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?\b|\b\d{1,2}(?:st|nd|rd|th)\b|\b(?:(?:for|by|on|before|until|this|next)\s+)?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|today|tomorrow|tonight)\b(?:\s+(?:morning|afternoon|evening|night|noon|delivery|pickup))*|\b(?:for|serves?|feeds?)\s+(?:about\s+)?\d+\s+(?:people|guests|persons?|pax)\b/gi;
@@ -1600,7 +1600,7 @@ function stillNo(text: string): boolean {
   const names = (word: string) => KIND.test(word) || LID_WORD.test(word) || wholeCode(word);
   if (lines.some((line) => line.some(names)) && lines.some((line) => !line.some(names) && line.some(aboutWhat) && (unsureWords(line.filter((word) => !SAID_OK.test(word)).join(" "), (word) => isOurs(word) || VOCABULARY.has(word)).length > 0 || unsureWords(line.join(" "), isOurs).some((said) => said.includes(" "))))) return true;
   // "C-K52W0" is a slip in a code, not none of it.
-  return saysNo(left.replace(/\b([\w-]*\d[\w-]*[a-z])0\b/gi, "$1").replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|withou|withouth|wthout|with out|exept|excpet)\b/gi, "without"), NAMES);
+  return saysNo(left.replace(/\b([\w-]{0,20}\d[\w-]{0,20}[a-z])0\b/gi, "$1").replace(/\b(?:wihout|witout|withot|whithout|withuot|wihtout|withou|withouth|wthout|with out|exept|excpet)\b/gi, "without"), NAMES);
 }
 
 /** Sizes that go by letter. */
@@ -2098,7 +2098,7 @@ const ALL_NUMBERS = new Set(ITEMS.flatMap((one) => `${one.title} ${one.size ?? "
 function notOnList(typed: string): string[] {
   const out: string[] = [];
   const text = typed.replace(DATE, (all) => " ".repeat(all.length)).replace(/(?:\+?1[ .-]?)?\(?\b671\)?[ .-]?\d{3}[ .-]?\d{4}\b|\b\d{3}-\d{4}\b|\$\s?[\d.,]+|\S+@\S+/g, (all) => " ".repeat(all.length));
-  for (const hit of text.matchAll(/(?<![\w./×$@-])#?((?:[a-z]{1,6}-?)*\d[a-z\d]*(?:-[a-z\d]+)*)(?![\w/×%]|\.\d|,\d{3}\b|\s?[-–]\s?\d)/gi)) {
+  for (const hit of text.matchAll(/(?<![\w./×$@-])#?((?:[a-z]{1,12}-)*[a-z]{0,12}\d[a-z\d]*(?:-[a-z\d]+)*)(?![\w/×%]|\.\d|,\d{3}\b|\s?[-–]\s?\d)/gi)) {
     const word = hit[1]!;
     const code = flat(word);
     if (code.length < 4 || (code.match(/\d/g) ?? []).length < 2 || NEVER_CODES.test(word) || /^\d+-\d+$/.test(word)) continue;
@@ -2282,6 +2282,7 @@ const TALK = [
   /\bopening (?:a|our|my) (?:(?:small|new|little|second) )?(?:[a-z]+ )?(?:spot|place|shop|cafe|restaurant|bar|stand|truck|cart|bakery|kitchen)(?: (?:in|at|on|down in) [\p{L}'’-]+)?(?=\s*,)/giu,
   /^\s*(?:quote|order|new order|rfq|request)(?: (?:pls|please|request|needed))?\s*:/gi,
   /(?<=\d ?(?:oz|ounces?|inch|in|gal|gallons?|cases?|cs)) or so\b/gi,
+  /^\s*good (?:am|pm|day|eve)\b(?=\s*(?:[,!.;\n]|po\b|sir|ma['’]?am|\d|can|we|i\b|need|pls|please))/gi,
   /\bnone left\b(?=[^\n]*\bneed (?:more|some)\b)/gi,
 ];
 /** "Need the following:", "we ran out of", "can u drop 6 cs": all of them ask. */

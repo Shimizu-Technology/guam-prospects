@@ -386,6 +386,7 @@ for (const [query, ...tests] of [
   ["3 cs milk", (answer) => !all(answer).length], ["milk tea cups", (answer) => answer.found.length === 7],
   ["FP-P100-PP lid", (answer) => cups(answer).length === 1],
   ["paper straws only, no plastic or karat", (answer) => all(answer).length === 3 && /Brand not listed/.test(answer.nearTitle)],
+  ["good am, 2 cs 16oz cold cups 2 cs flat lids 1 cs jumbo straws thx", (answer) => answer.parts.length === 2 && !/P600CW/.test(code1(answer))],
   ["burger flipper", (answer) => answer.found.length === 1 && /turner/.test(answer.found[0].title)],
   ["pans no aluminum", (answer) => answer.found.concat(...answer.more.map((part) => part.items)).every((one) => !/dust pan|liner|^Aluminum/.test(one.title))],
   ["pans", (answer) => answer.found.every((one) => !/dust pan|liner/.test(one.title))], ["dust pan", (answer) => answer.found.length === 2], ["pan liners", (answer) => answer.found.length === 2],

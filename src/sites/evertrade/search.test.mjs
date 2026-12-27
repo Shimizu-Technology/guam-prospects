@@ -632,7 +632,7 @@ check("9 inch and 12 inch tongs", { left: false });
 if (codesAsked(search("red, green and yellow cutting boards").found[0], search("red, green and yellow cutting boards")).length !== 3) wrong.push("red, green and yellow boards aren't three codes");
 
 /* ---------- 8c-0. Nothing typed can stop the page ---------- */
-for (const odd of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\\\", "constructor", "__proto__", "toString", "hasOwnProperty", "a".repeat(3000), "lid ".repeat(750), "1 ".repeat(1500), "16oz,".repeat(600), "x x x x x x x", "2 x", "/", "''", "½½½", "\n\n\n"]) for (const query of [odd, `${odd} lid`, `16 oz ${odd} cup lid`, `2 cases ${odd}, 3 cases C-KC16`, `${odd}\n16 oz clear cups`]) {
+for (const odd of ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\\\", "constructor", "__proto__", "toString", "hasOwnProperty", "a".repeat(3000), "ab-1-".repeat(600), "lid, ".repeat(600), "lid ".repeat(750), "1 ".repeat(1500), "16oz,".repeat(600), "x x x x x x x", "2 x", "/", "''", "½½½", "\n\n\n"]) for (const query of [odd, `${odd} lid`, `16 oz ${odd} cup lid`, `2 cases ${odd}, 3 cases C-KC16`, `${odd}\n16 oz clear cups`]) {
   count += 1;
   const from = process.cpuUsage(); // Its own working time, so a busy machine doesn't count against it.
   try {
