@@ -213,7 +213,7 @@ const AGAIN = /^(?:bump|add|double|increase|up|yes on|yes to|go|do|use|try|lets 
 /** Beef in general, or a food these brands make. */
 const GENERAL = is("beef", "meat", "steak", "roast", "kind", "other");
 /** "Tyson? Pass.", "Tyson, no thanks.", "Tyson, skip it": a "no" to what was just named. */
-const PASSED = /(?<=^|[\s,;:.?!-]|\p{L}(?=’s))(?:(?:(?:i|we)(?:’?ll| will)? |gonna |hard )?pass(?: on (?:that|it|them)(?: one)?)?|nah+|nope|naw|no,? ?(?:thanks?(?: you)?|thx|ty)|not (?:that|this) (?:one|brand)|skip (?:it|that|them)(?: one)?|not interested|(?:(?:it |that )?(?:’s|is|are|’re) )?(?:a |an )?(?:hard |big |absolute |total )?(?:no[ -]go|(?<=(?:hard|big|absolute|total) )no|nono|no[ -]no)|(?:’s| is| are|’re) (?:not|never) (?:for|working for) (?:us|me)|(?:can |should |gets to )?sit(?:s|ting)?(?: (?:this|that) (?:one|week|time))? out|(?:’s| is| are|’re) (?:vetoed|covered|off (?:the|our|my) (?:list|menu|table))|(?<=\?\s*)no|(?<=\p{L}[ ,]+)no(?=(?: (?:please|pls|thanks?|thank you|thx))?\s*(?:[.,;!\n](?!\s*\d)|$)))(?=\s*(?:[.,;:!?\n-]|$|(?:instead|just|only|how about|what about|please|pls)\b))/giu;
+const PASSED = /(?<=^|[\s,;:.?!-]|\p{L}(?=’s))(?:(?:(?:i|we)(?:’?ll| will)? |gonna |hard )?pass(?: on (?:that|it|them)(?: one)?)?|nah+|nope|naw|no,? ?(?:thanks?(?: you)?|thx|ty)|not (?:that|this) (?:one|brand)|skip (?:it|that|them)(?: one)?|not interested|(?<=\?\s*)not (?:today|tonight|now|this (?:time|week|month))|(?<=\p{L} )not this (?:time|week|month|year|round)|(?:(?:it |that )?(?:’s|is|are|’re) )?(?:a |an )?(?:hard |big |absolute |total )?(?:no[ -]go|(?<=(?:hard|big|absolute|total) )no|nono|no[ -]no)|(?:’s| is| are|’re) (?:not|never) (?:for|working for) (?:us|me)|(?:can |should |gets to )?sit(?:s|ting)?(?: (?:this|that) (?:one|week|time))? out|(?:’s| is| are|’re) (?:vetoed|covered|off (?:the|our|my) (?:list|menu|table))|(?<=\?\s*)no|(?<=\p{L}[ ,]+)no(?=(?: (?:please|pls|thanks?|thank you|thx))?\s*(?:[.,;!\n](?!\s*\d)|$)))(?=\s*(?:[.,;:!?\n-]|$|(?:instead|just|only|how about|what about|please|pls)\b))/giu;
 /** The one before each of those, and the words that said so. `lost` when it could be about more than one. */
 function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece>; lost: boolean } {
   const out = new Set<Piece>();
@@ -631,7 +631,7 @@ const leads = (p: Piece): string[] =>
   p.is.is === "brand" ? [p.is.id] : p.is.is === "cab" ? ["cab"] : p.is.is === "cut" || p.is.is === "dish" ? [...p.is.ids, ...(p.is.near ?? [])] : p.is.is === "kind" ? (KINDS[p.is.kind]?.brands ?? []) : p.is.is === "other" ? (p.is.close ?? []) : p.is.is === "steak" ? STEAKS : p.is.is === "roast" ? ROASTS : p.is.is === "beef" || p.is.is === "meat" ? [...EVERY_CUT, "cab"] : ids([p]);
 
 /** "Only ribeye", "just 2 cases of ribeye", "ribeye only". Not "just need ribeye", which only means they need it. */
-const ONLY_NEXT = /\b(?:only|just|strictly|solely|exclusively)[\s\d:]*(?:(?:the|a|an|of|x|cases?|cs|boxe?s?|bags?|packs?|pcs?|pieces?|lbs?|pounds?)\b[\s\d]*)*$/i;
+const ONLY_NEXT = /\b(?:nothing but|only|just|strictly|solely|exclusively)[\s\d:]*(?:(?:the|a|an|of|x|cases?|cs|boxe?s?|bags?|packs?|pcs?|pieces?|lbs?|pounds?)\b[\s\d]*)*$/i;
 const ONLY_AFTER = /^\s*(?:(?:steaks?|cuts?|please|pls)\s+)?(?:only|strictly|solely|exclusively|alone)\b(?! if\b)|^\s*,\s*only\s*[.!]?\s*$/i;
 
 /** A sentence, or the part of one that starts over: "changed my mind about Tyson, | just Kraft please". */
