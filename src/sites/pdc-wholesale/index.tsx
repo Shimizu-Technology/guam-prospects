@@ -82,7 +82,8 @@ export default function PdcWholesale() {
             about={asking.about}
             question={asking.keep ? asking.suggest : asking.question}
             suggest={asking.suggest}
-            typed={asking.typed}
+            // The sheet remembers a Remove by this too, so on the cutting form it's only set when they typed our own sentence themselves.
+            typed={asking.typed && (!asking.keep || asking.question?.includes(asking.suggest ?? ""))}
             messageLabel="Question from the website:"
             removable={!asking.built}
             contact={{ label: OFFICE.label, email: OFFICE.email, phone: OFFICE.phone }}
