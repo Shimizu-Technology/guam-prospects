@@ -651,6 +651,8 @@ No beef. Just eggs please. | Eggs, Liquid eggs | We’ve left out beef. Eggs and
 drop the milk, keep butter and cheese | Butter, Cheese, Cream cheese | We’ve left out milk. These come closest.
 5 cs chicken (no wings), 2 cs rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out wings. These come closest.
 4 cs striploin steaks, 2 cs pork chops -Joe | Striploin steaks, Pork chops | 2 items
+Hi, this is Maria from Hyatt, 4 cs yogurt, 2 cs rice | Yogurt, Rice | 2 items
+Hi, this is Maria from Hyatt, 2 cs yogurt, no rice | Yogurt | We’ve left out rice. Yogurt comes closest.
 no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken. Chicken thighs come closest.
 breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.
 ❌ shrimp ✅ cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
