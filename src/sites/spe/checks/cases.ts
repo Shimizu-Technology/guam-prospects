@@ -2652,7 +2652,7 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["2 cs rice, no party goods thanks", "rice"],
   ["rice 5 cases, no salt, soy milk, or strawberry", "nothing · diet"],
   ["2 cs rice, no sugar, konbu", "nothing · diet"],
-  ["2 cs rice, no salt, 2 cs konbu", "rice seaweed"],
+  ["2 cs rice, no salt, 2 cs konbu", "rice seaweed · diet"],
 ];
 
 /** One thing, however it is written. */
