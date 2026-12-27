@@ -2,6 +2,13 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "honeydew x2 taro x3": ["honeydew x2", "taro x3"],
+  "taro qty 2 pita qty 3 honeydew qty 1": ["taro qty 2", "pita qty 3", "honeydew qty 1"],
+  "coke x 4 sprite zero x 2": ["coke x 4", "sprite zero x 2"],
+  "black tiger 13/15 x4": ["black tiger 13/15 x4"],
+  "muffins x4 blueberry": ["muffins x4 blueberry"],
+  "rice 2x50lb for the Dededo store x2": ["rice 2x50lb for the Dededo store x2"],
+  "cups x4 for the bar x2 stores": ["cups x4 for the bar x2 stores"],
   "500 plates 500 forks 500 cups": ["500 plates", "500 forks", "500 cups"],
   "need 2 brisket 1 taro 3 pita": ["need 2 brisket", "1 taro", "3 pita"],
   "2 brisket for 40 people": ["2 brisket for 40 people"],
