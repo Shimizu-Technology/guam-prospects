@@ -35,6 +35,9 @@ const BINARY_SITE_EXTS = new Set([
   ".tif",
   ".tiff",
   ".pdf",
+  ".mp4",
+  ".mov",
+  ".webm",
 ]);
 
 // Build patterns without embedding literal secret prefixes verbatim in one token
@@ -120,12 +123,9 @@ for (const rel of all) {
     errors.push(`Private concept index data in git scope: ${rel}`);
   }
 
-  // 4. No binary images or PDFs under src/sites/
-  if (rel.startsWith("src/sites/")) {
-    const ext = path.extname(rel).toLowerCase();
-    if (BINARY_SITE_EXTS.has(ext)) {
-      errors.push(`Forbidden binary/media asset under src/sites/: ${rel}`);
-    }
+  // 4. No pictures, videos or PDFs anywhere: this repo is public, and screenshots show the businesses' logos and photos
+  if (BINARY_SITE_EXTS.has(path.extname(rel).toLowerCase())) {
+    errors.push(`Forbidden binary/media asset: ${rel}`);
   }
 
   // 5. Scan text files for secret-looking strings and the private index path
