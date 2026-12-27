@@ -45,7 +45,7 @@ const HELPERS =
 const OCCASIONS =
   "mom moms mother mothers mum dad dads father fathers parent parents grandma grandmas grandpa grandparents grandmother grandfather nana tata auntie aunty aunt uncle cousin cousins brother brothers sister sisters son sons daughter daughters husband wife wifes girlfriend boyfriend fiance bride groom nephew niece neighbor neighbors roommate roommates coworker coworkers colleague colleagues boss coach teacher teachers baker bakers caterer caterers waiter waiters bartender server servers barista supervisor assistant secretary intern interns naval professor principal pastor priest father nurse nurses doctor doctors soldier soldiers sailor sailors airmen troops veteran veterans senior seniors elder elders toddler toddlers infant infants teen teens teenager teenagers boy boys girl girls men women man woman lady ladies guy resident residents villagers villager mayor mayors volunteer volunteers member members player players patient patients inmate inmates passenger passengers visitor visitors driver drivers firefighters police contractor contractors carpenters " +
   "grab recital recitals hula dance dancers dancing photo photos booth costume communion confirmation luncheon luncheons gala social mixer tasting popup bazaar flea auction raffle exhibit exhibition reopening swearing inauguration audit inspection quinceanera quince debut cotillion prom homecoming orientation retirement sleepover playdate reveal engagement anniversaries bake bakesale marathon triathlon run race regatta practice soccer football baseball softball basketball volleyball golf tennis rugby wrestling swim swimming league leagues playoffs championship finals field scout scouts camp camps camping hike hiking bingo karaoke trivia movie film concert show expo tradeshow convention seminar workshop training retreat ceremony blessing mass service vigil wake memorial choir youth ministry parish congregation sunday festival parade block housewarming thirtieth superbowl july new noche buena simbang gabi despedida mothers fathers liberation chamorro month labor memorial president presidents independence hanukkah ramadan eid diwali lunar mardi gras typhoon storm hurricane emergency " +
-  "foodservice dept department departments mostly mainly premade varied variety convenience aisle aisles locker squad nationals derby payday wow hmm hmmm lola lolo shack cheapest running class classes classroom classrooms course culinary college university campus uog gcc gdoe doe pta ptso ptsa jrotc rotc rotary lions elementary middle dorm dorms barracks galley commissary exchange housing mess dining hall halls ballroom terminal airport lounge lounges airline airlines cabin port harbor marina dock docks yacht cruise charter tour tours tourism villa villas condo condos apartment apartments airbnb rental rentals garage garden park parks playground pavilion stage theater theatre cinema arcade museum library courthouse capitol embassy courts court mall malls plaza gas station stations kiosk concession concessions concessionaire snackbar drivethru franchise chain bistro diner diners grill grille eatery eateries izakaya teppanyaki steakhouse pizzeria creamery brewery nightclub nightlife construction site sites jobsite project projects factory plant plants workshop studio salon barbershop dialysis nursing hospice rehab shelter pantry nonprofit charity foundation association organization org club union " +
+  "stockroom storeroom foodservice dept department departments mostly mainly premade varied variety convenience aisle aisles locker squad nationals derby payday wow hmm hmmm lola lolo shack cheapest running class classes classroom classrooms course culinary college university campus uog gcc gdoe doe pta ptso ptsa jrotc rotc rotary lions elementary middle dorm dorms barracks galley commissary exchange housing mess dining hall halls ballroom terminal airport lounge lounges airline airlines cabin port harbor marina dock docks yacht cruise charter tour tours tourism villa villas condo condos apartment apartments airbnb rental rentals garage garden park parks playground pavilion stage theater theatre cinema arcade museum library courthouse capitol embassy courts court mall malls plaza gas station stations kiosk concession concessions concessionaire snackbar drivethru franchise chain bistro diner diners grill grille eatery eateries izakaya teppanyaki steakhouse pizzeria creamery brewery nightclub nightlife construction site sites jobsite project projects factory plant plants workshop studio salon barbershop dialysis nursing hospice rehab shelter pantry nonprofit charity foundation association organization org club union " +
   "hyatt hilton dusit nikko westin sheraton outrigger rihga lotte tsubaki fiesta inn costco payless kmart ypao matapang gun beach paseo ypaopao latte heights macheche airai koror babeldaob garapan susupe chalankanoa andersen aafb nbg nctams blaz nimitz polaris orote finegayan dodea micronesian marianas mariana saipanese palauan chuukese asia hawaii honolulu philippines manila japan korea okinawa australia mainland states america";
 
 /** Everyday words of asking and planning. */
@@ -59,6 +59,12 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "still water", "still and sparkling"
+  /\bstill (?=(?:and|or|n|&|\/)? ?(?:sparkling|water|waters|mineral|spring|bottled water|bottled still)\b)|(?<=(?:^|[,.;\n]|\b(?:need|want|cs|cases?|of|some|have|got)) *)still (?=item\b)/g,
+  // "abt 5 lb", "3 different kinds of mushrooms", "tilapia already cleaned", "whatever cheese melts best"
+  /\babt(?= ?\d)|\b(?:\d+|two|three|four|five|six|few|couple|some|any|of) different (?=(?:kinds?|types?|sizes?|flavou?rs?|colou?rs?|brands?|varieties|styles?|cuts?|items?|ones)\b)|\balready (?=(?:cleaned|cut|sliced|peeled|cooked|chopped|diced|shredded|frozen|thawed|packed|portioned|marinated|deveined|seasoned|washed|deboned|filleted|ground|mixed|made|baked|boxed|wrapped|bagged)\b)|\bmelts? (?=(?:best|well|good|nice|nicely|easy|easily)\b)/g,
+  // "Andersen Air Force Base needs X", "ran short on X", "Dr. Santos clinic needs X", "I'd like X, but if you're out, Y works"
+  /\bair force(?= (?:base|station|commissary|exchange|dining|galley|ball|unit|squadron)\b)|\b(?:ran|run|running|getting|came up) (?:a (?:bit|little) |really |very |super )?short (?:on|of)\b|\b(?:dr|doc)\.? (?!pep)[a-z]+s? (?=(?:\w+ )?(?:clinic|office|dental|practice|surgery center)\b)|\bbut (?=if (?:you|u|ya|yall|they) ?(?:a?re|r)? ?(?:all )?(?:sold )?out\b)|(?<=\bif (?:you|u|ya|yall|they) ?(?:are|re|r)? ?(?:all )?(?:sold )?out,? (?:[a-z]+ ){1,4})works?(?: (?:too|also|fine|for (?:us|me)|instead))?(?= ?(?:$|[.,;!?]))|(?<=^\s*(?!(?:nothing|nobody|none|no|never|if|as|like|sure|who|what|it|that|this)\b)(?:[a-z]+ ){1,3})(?:would |will |also )?works?(?: (?:too|also|fine|for (?:us|me)|instead))?(?= ?[.!]?$)/g,
   // "we ran completely out of X, need 6 cases", "Do you still carry X? We used to order 10 cases a month"
   /\b(?:ran|run|running) (?:(?:just|all|almost|nearly|completely|totally|clean|plum) )+out of\b|\b(?:we|i) used to (?:order|get|buy|carry|take) (?:about |around )?\d+ (?:cases?|cs|boxes|bags?|packs?|bottles|lbs?)(?: (?:a|per|every|each) \w+)?(?= ?(?:$|[.,;!?]))/g,
   // "Hyatt Regency Guam bakery needs 2 cases": before the hotel's name is taken out below.
@@ -270,12 +276,12 @@ function wordsOf(part: string, ranOut = false): string[] {
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
   const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
-  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
+  const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?(?:(?:hi|hey|hello|we have|we got|weve got|theres|there is|we|have|got|so|ok)[ ,.!]*)*no more (?=.* (?:on|at|in|behind) |(?:[\w&]+ ?){1,3}$)|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
 }
 
 /** "Sorry, chicken patties not beef", "actually, just rice", "make that just rice", "sorry, only rice", "change it to rice", "actually rice": what came before is no longer wanted. */
-const INSTEAD = /\b(?:sorry|oops|whoops|my bad|i mean|i meant|we meant)\b[\s,.:-]*(?=[^.;!?\n]{2,60}\bnot\b)|\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait|hmm+|second thoughts?|lets (?:do|go with)|let['’]s (?:do|go with)|make (?:it|that|them)|i mean|i meant|we meant)\b[\s,.:-]*(?:(?:make (?:it|that|them)|lets (?:do|go with)|let['’]s (?:do|go with)|it['’]?s|i|we|ill|i['’]ll|need|want|take|get|please|pls|maybe|can|do) )*(?:just|only)|(?:make (?:it|that|them)|chang(?:e|ing) (?:it|that|them|those|my order|our order|the order) to|(?:i|we) meant(?! to))|no,? wait|wait,? no|(?:lets|let['’]s) (?:do|go with)|actually(?: make (?:it|that|them))?)\b[\s,.:]*(?!\d|just\b|only\b)(?=[a-z])/g;
+const INSTEAD = /\b(?:sorry|oops|whoops|my bad|i mean|i meant|we meant)\b[\s,.:-]*(?=[^.;!?\n]{2,60}\bnot\b)|\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait|hmm+|second thoughts?|lets (?:do|go with)|let['’]s (?:do|go with)|make (?:it|that|them)|i mean|i meant|we meant)\b[\s,.:-]*(?:(?:make (?:it|that|them)|lets (?:do|go with)|let['’]s (?:do|go with)|it['’]?s|i|we|ill|i['’]ll|need|want|take|get|please|pls|maybe|can|do) )*(?:just|only)|(?:make (?:it|that|them)|chang(?:e|ing) (?:it|that|them|those|my order|our order|the order) to|(?:i|we) meant(?! to))|no,? wait|wait,? no|(?:lets|let['’]s) (?:do|go with)|(?<!\b(?:any ?one|any ?body|some ?one|people|customers|guests|kids|no ?body|no one|who|is|are|was|were|does|did|do|has|that|it|they|never|not) )actually(?: make (?:it|that|them))?)\b[\s,.:]*(?!\d|just\b|only\b)(?=[a-z])/g;
 /** "…and rice, just the rice", "… rice. Rice only": counts only when it names again one of the things asked for. */
 const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-z])/g;
 const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
@@ -312,6 +318,9 @@ function whatTheyHave(text: string, matched: (part: string) => boolean): string 
   return said && !NOT_STOCK.test(said) && matched(said) ? said : null;
 }
 
+/** "2 cs eggs. sorry romaine": each sentence is read alone too. */
+const sentences = (text: string) => { const all = text.split(/[.!?;\n]+\s+|\n+/).filter((said) => /[a-z]{2}/i.test(said)); return all.length > 1 ? all : []; };
+
 /** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
 const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|banish\w*|purg(?:e|es|ed|ing)|shun\w*|str(?:ike|iking|uck|icken)(?! anywhere)|rescind\w*|retract\w*|evict\w*|weed(?:ed|ing)? out|(?:has|have|gotta|needs?) to go(?! (?:to|out|with|in|on|by)\b)|reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
 
@@ -330,14 +339,18 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     end = start + part.length;
     if (end <= over) return [];
     // "Tyson? Pass." comes as one piece.
-    return (start < over ? part.slice(over - start) : part).split(/(?<=\?)\s+(?=\S)/);
+    return (start < over ? part.slice(over - start) : part).split(/(?<=\?)\s+(?=\S)/)
+      // "no milk just ice cream"
+      .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
   });
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
     if (have && part.includes(have.trim())) return false;
+    // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
+    if (parts.length > 1 && (/\bhold (?!(?:my|our|the) (?:order|delivery)\b)(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b/i.test(part) || (/[a-z)] ?x?0\W*$/i.test(part) && parts.some((other) => other !== part && /(?<![\d.])[1-9]/.test(other))))) return false;
     // "milk is all good, just need rice", "milk again? really?", "milk? in this economy?"
     if (/\b(?:is|are) (?:all |still )?(?:good|fine|okay|ok|set) ?$|\beconomy\b/.test(typed) || /\bagain ?\?/i.test(part)) return false;
-    return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
+    return !saysNo(part) && !SPOILS.test(typed) && !sentences(part).some((said) => TOGETHER.test(wordsOf(said).join(" "))) && !TOGETHER.test(typed) && !DOUBT.test(typed);
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
   if (parts.some((part) => !matched(part) && !clear(part))) return [];
@@ -372,7 +385,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       return false;
     }
     // A closing "please", or "on this order", isn't an ask of its own: "no rice and shrimp please", "no rice and shrimp on this order".
-    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
+    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen)|(?:(?:and|but|then|instead|can you|please|pls),? )*add(?! (?:to|it|them|that|this)\b))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
       if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;
@@ -415,7 +428,7 @@ export function unsureWords(text: string, knows: (word: string) => boolean, part
     unsure.push(...strange);
   }
   // Once over the whole text and once over each item: "lettuce 2 cs, can the bacon, onions 3 cs".
-  const together = [text, ...(parts.length > 1 ? parts : [])].map((part) => words(part).join(" ").match(TOGETHER)?.[0]).filter((found) => found !== undefined).slice(0, 1);
+  const together = [text, ...(parts.length > 1 ? parts : []), ...sentences(text).filter((said) => matched(said))].map((part) => words(part).join(" ").match(TOGETHER)?.[0]).filter((found) => found !== undefined).slice(0, 1);
   if (unsure.length && !together.length && asked()) return [];
   if (!unsure.length) unsure.push(...together);
   return unsure;
