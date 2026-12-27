@@ -27,6 +27,7 @@ const revealed = { tries: 0, leaks: 0 };
 const ITEMS = [...CUTS, ...BRANDS];
 const ABOUT = new Map([...ITEMS, ...EPISODES].map((i) => [i.id, i.name]));
 
+const plainly = (text) => text.toLowerCase().replace(/[’‘`´]/g, "'").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 /** Their words on every way in. */
 function ask(test, query) {
   count[test] = (count[test] ?? 0) + 1;
@@ -42,6 +43,10 @@ function ask(test, query) {
     if (row.text !== query.trim()) fail(test, query, "their text exactly", row.text);
     if (a.out.includes(row.id)) fail(test, query, `no row for ${row.id}, which they ruled out`, shows(a));
   }
+  // "Left out" is true of every row, and "Also in your question" is their own words, whole.
+  if (a.left.some((item) => a.rows.some((row) => row.id === (item.id ?? item)))) fail(test, query, "nothing listed that it says is left out", shows(a));
+  const typed = ` ${plainly(query)} `;
+  for (const part of a.also) if (!typed.includes(` ${plainly(part)} `) || /[.?!,;:]{2}|^[\s.,;:?!]|[\s.,;:]$/.test(part)) fail(test, query, "their own words, whole", a.also);
   return a;
 }
 
@@ -407,7 +412,7 @@ const none = (query, ids) => {
 };
 for (const [one, two] of pairsOf(PLAIN)) {
   const [a, b] = [one, two].map(called);
-  for (const query of [`${a} is the one I don't want. ${b} please`, `${a} I don't need. ${b} please`, `${a} isn't what I want. ${b} please`, `${a} is not the one I want, ${b} please`, `${a} didn't sell, ${b} please`, `${a} is off the list. ${b} please`, `${a} we can skip, ${b} please`, `${a}, we don't want it. ${b} please`, `${a} (skip), ${b}`, `${b}, ${a} (skip)`])
+  for (const query of [`${a} is the one I don't want. ${b} please`, `${a} I don't need. ${b} please`, `${a} isn't what I want. ${b} please`, `${a} is not the one I want, ${b} please`, `${a} didn't sell, ${b} please`, `${a} is off the list. ${b} please`, `${a} we can skip, ${b} please`, `${a}, we don't want it. ${b} please`, `${a} (skip), ${b}`, `${b}, ${a} (skip)`, `${a} won't be needed this week, 2 cs ${b}`, `${a} can stay off this one, ${b} please`, `${a} is out for us, ${b} 2 cs`, `${a} got no takers, ${b} please`, `${a} flopped, ${b} instead`, `${a} ain't happening, ${b} please`, `${a} (don't send), ${b} 2 cs`, `${a}: cancel. ${b}: 2 cs`, `${a}: skip, ${b}: 2 cs`, `${a} cancel. ${b} 2 cs`, `${a} skip, ${b} 2 cs`, `${a} - 0, ${b} - 2`, `2 cs ${a}, cancel. ${b}`, `2 cs ${b}. ${a}: cancel`, `2 cs ${b}. ${a} is off the list`])
     wants("no after the name", query, two, one);
   // Any third thing, a different one for each pair.
   const rest = PLAIN.filter((i) => i !== one && i !== two && !sameMeat(i, two) && !sameMeat(i, one));

@@ -280,16 +280,24 @@ const TAKE = "(?:want(?:ed)?|need(?:ed)?|like|use|take|order(?:ed)?|buy|eat|serv
 const BE = "(?:is|are|was|were|’s|’re|ain’?t|(?<=s) r)";
 const TAIL = "(?: (?:at all|any ?more|any longer|right now|now|today|this (?:time|week|month|year|round)|at the moment|for now|here|there|anyways?|last (?:time|week|month|year)|so well|too well|very well|well|much|again|either|thanks?|tho|though|sorry|lately|for (?:us|me)))*";
 const THEN = "(?=\\s*(?:[.,;:!?\\n-]|$|(?:instead|just|only|how about|what about|please|pls|so|but|send|need|want|give|get|can|could|we need|i need|we want|i want|do you|what else)\\b))";
+/** "Brisket: cancel. Tri-tip: 2 cs", "brisket skip, tri-tip 2 cs": one word after the name, and then a stop. */
+const LINE_NO = "[:–—-] ?(?:cancel(?:led|ed)?|skip|no|none|nope|zero|0|drop|remove|scratch|delete|omit|nix|pass|out|x)(?=\\s*(?:[.,;!\\n](?!\\d)|$))|(?<=[\\p{L}\\p{N}] )(?:cancel|skip|drop|remove|scratch|delete|omit|nix)(?=\\s*(?:[.,;!\\n]|$))|(?<=[,.] ?)(?:cancel|skip|drop|remove|scratch|delete|omit)(?=\\s*(?:[.;!\\n]|$))";
 /** The no comes after the name and says it in a whole sentence: "brisket is the one I don't want", "brisket and ribeye didn't sell". */
 const AFTER = new RegExp(
-  `(?<=^|[\\s,&+/]|\\p{L}(?=’))(?:(?:both |all |all of them )?(?:${[
+  `(?<=^|[\\s,&+/]|\\p{L}(?=[’:]))(?:${LINE_NO}|(?:both |all |all of them )?(?:${[
     `${BE} (?:both |all )?(?:the |a |an )?(?:only |last |first |other )?(?:one|ones|thing|things|brand|brands|cut|cuts|item|items|two|three|stuff|what|something)(?: thing| things)?(?: (?:that|which))? (?:i|we|they) ${WONT} ${TAKE}`,
     `${BE}(?: ?n’?t| not)(?: (?:quite|really|exactly))? (?:(?:what|(?:the|a) (?:one|ones|brand|cut|item|thing|kind)(?: that| which)?) (?:i|we)(?:’m|’re|’d|’ve| am| are| would| have)? (?:want(?:ed)?|need(?:ed)?|like|order(?:ed)?|ask(?:ed)? for|looking for|after|prefer|use|get)|the ones?|wanted|needed|required|necessary)`,
     `(?:did|does|do|is|are|was|were|has|have|wo|ca)(?: ?n’?t| not) (?:been |really |even |ever )*(?:sell(?:ing)?|sold|mov(?:e|ing|ed)|work(?:ing|ed)?(?: out)?|go(?:ing)? over well|do(?:ing)?(?: so| very| too)? well)`,
     "never (?:sells?|sold|moves?|moved)",
     `${BE} (?:both |all )?(?:off|not on) (?:the|our|my) (?:list|menu|table|order|truck)`,
     `${BE} (?:both |all )?(?:a |an )?(?:hard |big |absolute |total )?no[ -]?go(?:e?s)?`,
-  ].join("|")})|(?:that )?(?:(?:i|we) ${WONT} ${TAKE}|(?:i|we|you) can (?:skip|do without|live without|leave out|leave off|drop|pass on))|(?:i|we) ${WONT} ${TAKE} (?:it|that|that one|them|those|these|either)|\\((?:skip|no|none|cancel|out|no need|0|not (?:needed|now|today|this time))(?: (?:it|this|that|one|this one|that one|both|all|these|those|them)(?: \\w+)?)?\\))${TAIL}${THEN}`,
+    `${BE} (?:both |all )?(?:out (?:for|with) (?:us|me)|out of (?:the|this|our|my) (?:order|menu|rotation)|cancell?ed|no longer (?:needed|wanted))(?! of)`,
+    "(?:(?:wo|is|are|ai)(?: ?n’?t| not)|will not)(?: be)? (?:needed|wanted|necessary|required|happening)",
+    `(?:can|could|should|must|gotta|has to|have to|needs? to|gets? to)(?: just| both| all)? (?:(?:stay|come|sit|be left|be taken|be kept)(?: right)? (?:off|out)(?: of)?(?: (?:the|this|our|my|that)(?: next)? (?:order|one|list|menu|truck|load|delivery))?|(?:go|be) (?:off|out of) (?:the|this|our|my) (?:order|list|menu))`,
+    "(?:do|does)(?: ?n’?t| not) (?:need|have) to (?:come|ship|go|be (?:on|in|there|here|included|sent|added))",
+    "(?:got|had|gets?|has|have) (?:no|zero) (?:takers|buyers|love|demand)",
+    "(?:flopped|tanked|bombed)",
+  ].join("|")})|(?:that )?(?:(?:i|we) ${WONT} ${TAKE}|(?:i|we|you) can (?:skip|do without|live without|leave out|leave off|drop|pass on))|(?:i|we) ${WONT} ${TAKE} (?:it|that|that one|them|those|these|either)|\\((?:skip|no|none|cancel|out|no need|0|(?:do ?n’?t|do not) (?:send|need|want|ship|add|include)|not (?:needed|now|today|this time))(?: (?:it|this|that|one|this one|that one|both|all|these|those|them)(?: \\w+)?)?\\))${TAIL}${THEN}`,
   "giu",
 );
 /** "And", "&" and "plus" tie two names together. A comma alone may start a new line. */
@@ -317,13 +325,14 @@ function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece
     if (whole && !(/^(?:that )?(?:i|we|you) /i.test(m[0]) && !it ? /^\s*$/ : /^[\s,.!?;-]*$/).test(gap)) continue;
     // "Tyson wings? Pass."
     const named = new Set<Piece>();
-    for (; i >= 0 && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) if (THING(before[i] as Piece)) named.add(before[i] as Piece);
+    const near = stops.filter((stop) => stop < nearest.at).at(-1) ?? -1;
+    for (; i >= 0 && (before[i] as Piece).at > near && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) if (THING(before[i] as Piece)) named.add(before[i] as Piece);
     const verb = whole ? !/^\(/.test(m[0]) || /\b(?:both|all|these|those|them)\b/i.test(m[0]) : /^(?:(?:it |that )?(?:is|are)\b|’s|’re)/i.test(m[0]);
     if (verb) {
       // "Brisket, ribeye and tri-tip are off the list" is about all three, up to one with an amount or an ask of its own.
-      const many = /^(?:both|all|are|were|’re|\()|\b(?:them|those|these|both|either)\b/i.test(m[0]);
+      const many = /^(?:both|all|are|were|’re|\()|\b(?:them|those|these|both|either)\b/i.test(m[0]) || (whole && /,/.test(gap));
       let tied = false;
-      while (i >= 0) {
+      while (i >= 0 && (before[i] as Piece).at > near) {
         const last = [...named].at(-1) as Piece;
         let ties = false;
         const joint = i;
@@ -333,12 +342,12 @@ function passedOn(list: Piece[], text: string): { out: Set<Piece>; by: Set<Piece
         }
         if (i === joint) break;
         const run: Piece[] = [];
-        for (; i >= 0 && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) run.push(before[i] as Piece);
+        for (; i >= 0 && (before[i] as Piece).at > near && (thing(before[i] as Piece) || is("filler")(before[i] as Piece)); i -= 1) run.push(before[i] as Piece);
         const more = run.filter(thing);
         if (more.length === 0 || stops.some((stop) => stop > (more[0] as Piece).at && stop < last.at)) break;
         tied ||= ties;
         if (!tied && !many) break;
-        const asked = (i >= 0 && is("number", "unit")(before[i] as Piece)) || run.some((p) => is("filler")(p) && !BETWEEN.test(p.words.join(" "))) || run.some((p) => /\b(?:need|want|send|get)\b/.test(p.words.join(" ")));
+        const asked = (i >= 0 && (before[i] as Piece).at > near && is("number", "unit")(before[i] as Piece)) || run.some((p) => is("filler")(p) && !BETWEEN.test(p.words.join(" "))) || run.some((p) => /\b(?:need|want|send|get)\b/.test(p.words.join(" ")));
         // "2 cs brisket and ribeye are a no go", "ribeye, patties are off the list": it could be one of them or both.
         if (asked || (!tied && /s$/i.test(nearest.text))) {
           lost ||= ties || (!asked && !tied);

@@ -1104,7 +1104,7 @@ prefer Hormel over Tyson | none; unclear no
 everything minus the ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
 we no longer want Pauls | none; unclear no
 please dont send any more Nathan's | none; for sales
-brisket: none | none; unclear no
+brisket: none | none; for sales
 zero brisket, 4 cases ribeye | = ribeye
 I don't want no brisket | none; unclear no
 too much brisket last time, less please | asks first; none
@@ -1329,7 +1329,7 @@ the tomahawks can wait | asks first; none
 nobody touched the short ribs last weekend | none; unclear no
 my chef swore off Hormel | asks first; none
 we've had it with Simplot | asks first; none
-ribeye isn't happening this week | none; unclear no
+ribeye isn't happening this week | none; for sales
 scale back on tenderloin | asks first; none
 we overbought brisket | asks first; none
 I regret the T-bones | asks first; none
@@ -1570,7 +1570,7 @@ milk, whichever isn't Pauls | ~ california-sunshine
 steak, I'd sooner starve than eat ribeye | ~ strip t-bone tenderloin
 chicken, Tyson burned us once already | asks first; none
 cheese, please nothing Kraft-ish | none; for sales
-beef, brisket won't be necessary | none; unclear no
+beef, brisket won't be necessary | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 beef cuts, tomahawk is too much for us | asks first; none
 ice cream, dreyer's can stay in your freezer | none; unclear no
 steak, hold up on the ribeye | asks first; ~ strip t-bone tenderloin
@@ -1581,7 +1581,7 @@ beef and none of that short rib | none; unclear no
 sausage, we parted ways with Hormel | asks first; ~ saags
 fries, simplot need not apply | none; unclear no
 beef, we've had our fill of brisket | asks first; ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
-steak, ribeye is not happening | none; unclear no
+steak, ribeye is not happening | ~ strip t-bone tenderloin
 chicken - tyson = no go | none; for sales
 beef, cross off the patties | asks first; ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
 tocino, pampanga's need not come | none; unclear no
@@ -2659,3 +2659,135 @@ what are your opening hours | none; can help; see office
 what i don't want is brisket. ribeye please | ~ ribeye
 when do you open | none; can help; see office
 yall got spam | ~ hormel
+brisket won't be needed this week, 2 cs ribeye | ~ ribeye
+the kraft can stay off this one, 3 cs tyson | ~ tyson
+ribeye's out for us, tenderloin 2 cs | ~ tenderloin
+please leave tri tip out of it, brisket 1 cs | ~ brisket
+hormel got no takers, pauls 4 cs please | ~ pauls
+ribeye and brisket both flopped, tenderloin instead | ~ tenderloin
+tyson? we've got zero use for it. simplot 5 cs | asks first; none
+forget about the short rib, strip loin 2 cs | none; unclear no
+brisket ain't happening, tri tip please | = tri-tip
+dreyers has to come off the order, keep the kraft | asks first; none
+nobody here eats tenderloin so brisket 2 cs | none; unclear no
+nathans (don't send), saags 2 cs | ~ saags
+2 cs patties, hold back on the tri tip | asks first; ~ patties
+we're over brisket. ribeye 1 cs | asks first; none
+saags isn't on this order, just nathans | ~ nathans
+ribeye is out, tenderloin 2 cs | none; unclear no
+ribeye's out, tenderloin 2 cs | none; unclear no
+ribeye’s out for us, tenderloin 2 cs | ~ tenderloin
+ribeye is out for us, tenderloin 2 cs | ~ tenderloin
+ribeyes are out for us | none; for sales
+ribeye out, tenderloin in | none; unclear no
+ribeye's out | none; unclear no
+ribeye's gone from our menu, tenderloin please | asks first; none
+ribeye's sold out, send 2 cs | ~ ribeye rib-roast tomahawk
+ribeye's done, tenderloin 2 cs | asks first; ~ tenderloin
+ribeye's not needed, tenderloin 2 cs | ~ tenderloin
+ribeye's off the list, tenderloin 2 cs | ~ tenderloin
+tyson's out for us, brisket 2 cs | ~ brisket
+tyson's out, brisket 2 cs | none; unclear no
+Hormel’s a no go, tyson | ~ tyson
+Dreyer's is out for us, pauls please | ~ pauls
+ribeye's cancelled, tenderloin 2 cs | = tenderloin
+ribeye's off, tenderloin 2 cs | asks first; ~ tenderloin
+ribeye's a no, tenderloin 2 cs | ~ tenderloin
+the brisket is out for delivery? | ~ brisket; see office
+brisket can go out on friday | none; unclear no
+brisket can go out today, ribeye too | none; unclear no
+can brisket be out by monday, need ribeye | none; unclear no
+brisket and ribeye are out for us, tenderloin 2 cs | ~ tenderloin
+2 cs brisket and ribeye won't be needed | none; unclear no
+our order was cancelled, need brisket | none; unclear no
+my last brisket order got cancelled, send 2 cs | none; unclear no
+brisket got no takers last week, ribeye please | ~ ribeye
+is brisket out for the season | ~ brisket
+2 cs brisket | = brisket
+2 cs brisket, cancel. ribeye | = ribeye
+2 cs brisket. ribeye, skip | ~ brisket
+2 cs tri tip in place of the brisket | ~ tri-tip
+2 cs tri tip. brisket and ribeye didn't sell | ~ tri-tip
+2 cs tri tip. brisket is off the list | ~ tri-tip
+2 cs tri tip. brisket: cancel | ~ tri-tip
+2 cs tri tip. cancel brisket | = tri-tip
+brisket - 0, ribeye - 2 | ~ ribeye
+brisket - 2, ribeye - 0 | = brisket
+brisket - cancel. tri tip - 2 cs | = tri-tip
+brisket - no fat | ~ brisket; trim
+brisket / ribeye - neither, tri tip 2 cs | none; unclear no
+brisket 2 cs. cancel tri tip | = brisket
+brisket and ribeye + tri tip - tenderloin | none; unclear no
+brisket and ribeye: cancel. tri tip 2 cs | ~ tri-tip
+brisket and tri tip aren't for us, patties 4 cs | none; unclear no
+brisket cancel, tri tip 2 cs | = tri-tip
+brisket cancel. tri tip 2 cs | = tri-tip
+brisket drop. tri tip add 2 cs | ~ tri-tip
+brisket no longer on our menu, tri tip 3 cs | none; unclear no
+brisket no. ribeye yes | ~ ribeye
+brisket please cancel, ribeye 2 cs | none; unclear no
+brisket remove, tri tip 2 cs | = tri-tip
+brisket skip. tri tip 2 cs | ~ tri-tip
+brisket x, ribeye 2 cs | none; unclear no
+brisket, cancel tri tip | = brisket
+brisket, cancel. ribeye 2 cs | = ribeye
+brisket, ribeye, cancel. tri tip | = tri-tip
+brisket. cancel tri tip | = brisket
+brisket. cancel. ribeye 2 cs | = ribeye
+brisket: 0, ribeye: 2 | ~ ribeye
+brisket: 0. tri tip: 2 | ~ tri-tip
+brisket: 0.5 case | ~ brisket
+brisket: 10. ribeye: 2 | ~ brisket ribeye rib-roast tomahawk
+brisket: 2 cs, ribeye: cancel, tri tip: 1 cs | ~ brisket tri-tip
+brisket: 2 cs. cancel: tri tip | none; unclear no
+brisket: cancel, tri tip: 2 cs | ~ tri-tip
+brisket: cancel. tri tip: 2 cs | ~ tri-tip
+brisket: cancel; tri tip: 2 cs | ~ tri-tip
+brisket: drop. tri tip 2 cs | ~ tri-tip
+brisket: no ribeye | ~ brisket
+brisket: no rush | ~ brisket
+brisket: no, ribeye: 2 cs | ~ ribeye
+brisket: no. tri tip: 2 cs | ~ tri-tip
+brisket: none. tri tip: 2 cs | ~ tri-tip
+brisket: out. tri tip: 2 cs | ~ tri-tip
+brisket: remove. tri tip 2 cs | ~ tri-tip
+brisket: skip. tri tip: 2 cs | ~ tri-tip
+brisket: zero. tri tip: 2 cs | ~ tri-tip
+brisket:cancel | none; for sales
+cancel: brisket. add: tri tip | none; unclear no
+do not include dreyers, pauls 2 cs only | ~ pauls
+don't put pauls on there, dreyers 2 cs | none; unclear no
+everything but the short rib please | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+everything on my last order minus the tenderloin | none; for sales
+hold the kraft, hold the tyson, send hormel | ~ hormel
+i said no to the tyson, simplot only | asks first; ~ simplot
+kraft (customers don't like it), tyson 3 cs | none; unclear no; see supply
+kraft and hormel aren't on my order, just tyson | ~ tyson
+nathans or saags, not hormel | ~ nathans saags
+no longer carrying dreyers, need pauls | none; unclear no
+no: brisket. yes: tri tip | none; can't tell
+patties are off this week, short rib 2 cs | asks first; none
+patties we're not doing. brisket 2 cs | none; unclear no
+pauls = no, dreyers = 2 cs | none; unclear no
+please hold off on kraft, hormel 3 cs | none; unclear no
+ribeye doesn't need to come, brisket 2 cs does | ~ brisket
+ribeye, not doing that one again. strip loin 2 cs | none; unclear no
+saags and nathans didn't do well for us, hormel please | ~ hormel
+short rib got pulled from our menu, ribeye 3 cs please | asks first; ~ ribeye rib-roast tomahawk
+short rib isn't something we use, ribeye 2 cs | none; unclear no
+simplot order is cancelled, tyson 5 cs please | none; unclear no
+steaks yes but leave ribeye off | ~ strip t-bone tenderloin
+strip loin wasn't a hit, t-bone 2 cs | none; unclear no
+strip loin, scratch it. t-bone 2 cs | asks first; none
+t-bone nobody wanted, ribeye 2 cs please | none; unclear no
+tenderloin was returned twice, brisket 2 cs please | none; can help; see office
+tenderloin x, ribeye 2 cs, brisket 1 cs | none; unclear no
+tomahawk isn't moving for us anymore, strip loin 2 cs | ~ strip
+tomahawk's too much for us, tenderloin 1 cs | asks first; ~ tenderloin
+tri tip please! brisket: no | ~ tri-tip
+two cases ribeye and leave out the brisket | ~ ribeye
+tyson and hormel both got cut from the menu, saags please | asks first; none
+tyson never again, hormel 1 cs | none; unclear no
+tyson: cancel. kraft: 2 cs | ~ kraft
+we quit serving tri tip. brisket 2 cs | none; unclear no
+we took tomahawk off the menu. need tenderloin | none; unclear no
