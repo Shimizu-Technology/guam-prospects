@@ -1284,6 +1284,8 @@ function spell(typed: string): { said: string; undo: [string, string][] } {
   said = change(said, /(?<![a-z])(?:tnx|thnx|tks|thanx)(?![a-z])/gi, () => "thanks");
   said = change(said, /(?:精米し|搗き|打ち|挽き)たての?/g, () => "新鮮な");
   // "Only the miso will do."
+  // 骨抜き by itself is a pair of tweezers. After a fish it says the bones are out.
+  said = change(said, /(?<=[^\s、,。\n])\s*[（(]?骨抜き(?!器|は|を)[）)]?/g, () => " 骨なし ");
   // 昆布にします is how it is ordered.
   said = change(said, /にします(?=[。、.!！\s]*(?:$|(?:よろしく)?お願い))/g, () => "をください");
   said = change(said, /(だけ|のみ)で(?:結構|けっこう|いい|よい|十分|充分|大丈夫|ok)です(?!か)/gi, (_, only) => only!);
