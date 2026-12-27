@@ -3,7 +3,7 @@ import { Link, NavLink } from "react-router";
 import { ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { finder, loadFinder } from "./finder";
-import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
+import { BASE, bagGap, CONTACT, item, nameOf, noteOf, packOf, rowName, shareSaid, subjectOf, useAsk, variantOf, type Item, type Subject } from "./lib";
 import { GENERIC, PAIRS, versionOf, type CupLids } from "./pairs";
 import type { Answer } from "./search";
 import { useGuamNow } from "../../kit/guam-clock";
@@ -219,7 +219,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
   const about = answer ? finder().askFor(one, answer) : subjectOf(one);
   return (
     <Row
-      size={answer && size === one.size ? finder().sizeLeft(one, answer) : size}
+      size={shareSaid((answer && size === one.size ? finder().sizeLeft(one, answer) : size) ?? "")}
       name={name}
       detail={note ? { text: note, always: gap !== "" || one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
@@ -231,7 +231,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
             {codes.length} codes
           </button>
         ) : (
-          codes[0] && <Code>{`${(one.codes ?? []).length > 1 ? `${codes[0][0]} ` : ""}${codes[0][1]}`}</Code>
+          codes[0] && <Code>{`${(one.codes ?? []).length > 1 ? `${shareSaid(codes[0][0])} ` : ""}${codes[0][1]}`}</Code>
         )
       }
       more={
@@ -241,7 +241,7 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
             {shown.map(([label, code]) => (
               <li key={label + code}>
                 <button type="button" onClick={() => ask(answer ? finder().askForCode(one, label, code, answer) : variantOf(one, label, code))}>
-                  <span>{label}</span>
+                  <span>{shareSaid(label)}</span>
                   <b>
                     <Code>{code}</Code>
                   </b>
@@ -255,6 +255,17 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
     />
   );
 }
+
+/** What the list leaves out about some lids. It never says they don't have it. */
+const UNSAID: Record<NonNullable<CupLids["unsaid"]>, (whose: string) => string> = {
+  opening: (whose) => `whether ${whose} lids have holes`,
+  material: (whose) => `what ${whose} lids are made of`,
+  "kind of plastic": (whose) => `which plastic ${whose} lids are`,
+  color: (whose) => `what color ${whose} lids are`,
+  origin: (whose) => `where ${whose} lids are made`,
+  brand: (whose) => `what brand ${whose} lids are`,
+};
+const unsaid = (what: NonNullable<CupLids["unsaid"]>, whose: string) => `Evertrade doesn't say ${UNSAID[what](whose)}. Ask to confirm.`;
 
 /** One cup from the lid chart, then only the lids listed for it. The cup's own name is the heading. */
 export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: Answer; as: "h2" | "h3" }) {
@@ -295,7 +306,7 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
         <ul className="rows">{cup.lids.map((ids) => lidRow(ids, cup.open))}</ul>
       ) : (
         // A lid the buyer ruled out is still on the list.
-        !cup.ask?.length && <p className="cup-none">{cup.unsaid ? `Its lids are listed with no ${cup.unsaid}. Ask.` : cup.wants ? `No ${cup.wants} lid listed. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
+        !cup.ask?.length && <p className="cup-none">{cup.unsaid ? unsaid(cup.unsaid, "its") : cup.wants ? `No ${cup.wants} listed. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
       )}
       {cup.ask && cup.ask.length > 0 && (
         <>
@@ -303,7 +314,7 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
           <ul className="rows">{cup.ask.map((ids) => lidRow(ids, true))}</ul>
         </>
       )}
-      {cup.unsaid === "opening" && cup.lids.length > 0 && <p className="cup-none">The other lids are listed with no opening. Ask.</p>}
+      {cup.unsaid && cup.lids.length > 0 && <p className="cup-none">{unsaid(cup.unsaid, "the other")}</p>}
     </section>
   );
 }

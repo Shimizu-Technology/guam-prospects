@@ -166,7 +166,7 @@ export function Lids() {
           {MORE.map(([id, name]) => (
             <button key={id} type="button" aria-current={past && here === `set-${id}` ? "true" : undefined} onClick={() => pick(id)}>
               {name.split(/ (?=cups|listed)/)[0]}
-              {/ (?:cups|listed)$/.test(name) && <span>&nbsp;{/\w+$/.exec(name)![0]}</span>}
+              {/ (?:cups|listed)$/.test(name) && <span className={id === "none" ? "none" : undefined}>&nbsp;{/\w+$/.exec(name)![0]}</span>}
             </button>
           ))}
         </div>

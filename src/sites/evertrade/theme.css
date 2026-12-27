@@ -680,6 +680,11 @@
     stroke-width: 0.35;
     opacity: 0.55;
   }
+  & .ring-size {
+    fill: var(--ink-2);
+    font-size: 4.6px;
+    font-weight: 600;
+  }
   & .held,
   & .slide {
     transition: transform 260ms var(--ease-out);
@@ -867,7 +872,7 @@
   }
   /*
    * On a phone the cups hang beside their own list, so the answer starts right under the ruler.
-   * Rows below the drawing take the full width.
+   * The rows take the full width below the drawing.
    */
   @media (max-width: 699px) {
     & .stack {
@@ -929,13 +934,13 @@
     & .answer-lids {
       clear: both;
     }
-    /* Beside a tall drawing there's room for the first row. The rest take the full width under it, as all of them do under a short one. */
-    & .stack[data-tall] + .answer-lists .answer-cups .row:nth-child(2),
-    & .stack:not([data-tall]) + .answer-lists .answer-cups .rows {
+    /* Every row takes the full width under the drawing, so they all line up. */
+    & .answer-cups .rows {
       clear: both;
     }
+    /* On the smallest phones the name of the list and its hint go down with it. */
     @media (max-width: 359px) {
-      & .stack:has(.cup-mark + .cup-mark) + .answer-lists .answer-cups .rows {
+      & .answer-cups h3 {
         clear: both;
       }
     }
@@ -2641,13 +2646,16 @@
     @media (max-width: 999px) {
       & .wide {
         justify-content: space-between;
-        gap: 10px;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
       }
-      &[data-past] :is(button > span, .chart-bar-rims > span) {
+      & button {
+        flex: none;
+        font-size: 0.9375rem;
+      }
+      &[data-past] :is(button > span:not(.none), .chart-bar-rims > span) {
         display: none;
-      }
-      & .chart-bar-rims button {
-        min-width: 40px;
       }
     }
   }
@@ -2874,9 +2882,9 @@
       grid-column: 1 / -1;
       justify-self: start;
       width: fit-content;
-      padding: 10px 14px;
-      background: var(--amber);
-      font-weight: 650;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--amber);
+      font-weight: 700;
       line-height: 1.35;
     }
   }

@@ -46,14 +46,14 @@ for (const [query, says] of [
   ["napkins no dispenser or beverage", "Napkins, no dispensers or beverage: 3 items"],
   ["no plastic to go boxes", "To-go boxes, no plastic: 6 items"],
   ["Gloves no large", "Gloves, no large: 6 items"],
-  ["knives not from china", "Knives, no China: 4 items"],
+  ["knives not from china", "Knives, not made in China: 4 items"],
   ["Non-biodegradable 33 gal bags", "33 gal bags, none listed as biodegradable: 2 items"],
   ["glasses under 10 oz", "Glasses under 10 oz: 16 items"],
   ["no more than 8 oz paper cups", "Paper cups up to 8 oz: 4 items"],
   ["trash bags no black or clear", "Trash bags, not black or clear: 11 items"],
-  ["steak knives no wooden handle", "Steak knives, no wood: 1 item"],
+  ["steak knives no wooden handle", "Steak knives, no wooden handle: 1 item"],
   ["clear cups not 12 oz", "Clear cups, no 12 oz: 9 items"],
-  ["straws no wrapped", "Straws, not wrapped: 3 items"],
+  ["straws no wrapped", "Straws, no wrap: 1 item"],
   ["16 oz cold cups, no lids, no straws", "16 oz cold cups, no lids or straws: 1 item"],
   ["Foam? Pass. paper cups", "Paper cups, no foam: 12 items"],
   ["Latex-free gloves", "Gloves, no latex: 4 items"],
@@ -73,7 +73,7 @@ for (const [query, says] of [
   if (said !== says) fail(query, `"${said}", not "${says}"`);
 }
 /** A pronoun, a lone comma, a word nobody typed or the same thing twice is a heading built from leftovers. */
-const TYPED_AS = [[/foam/, /foam|styro|stiro|styra|stry/i], [/^(?:no|not|or|and|none|listed|as|up|under|over|from|to)$/, /./], [/^items?$/, /./], [/^(?:oz|gal|mm|lb|mic|mil)$/, /\d|\b(?:oz|ounces?|gal|gallons?|mm|lbs?|mic|mil)\b/i], [/^dividers?$/, /compartment/i], [/wood/, /wood/i], [/^(?:scotch|brite)$/, /scotch/i], [/^latex$/, /latex|latx/i], [/biodegradable/, /bio|compost|eco/i], [/^compartments?$/, /comp/i], [/^beverage$/, /beverage|cocktail/i]];
+const TYPED_AS = [[/^(?:made|in)$/, /china|japan|taiwan/i], [/foam/, /foam|styro|stiro|styra|stry/i], [/^(?:no|not|or|and|none|listed|as|up|under|over|from|to)$/, /./], [/^items?$/, /./], [/^(?:oz|gal|mm|lb|mic|mil)$/, /\d|\b(?:oz|ounces?|gal|gallons?|mm|lbs?|mic|mil)\b/i], [/^dividers?$/, /compartment/i], [/wood/, /wood/i], [/^(?:scotch|brite)$/, /scotch/i], [/^latex$/, /latex|latx/i], [/biodegradable/, /bio|compost|eco/i], [/^compartments?$/, /comp/i], [/^beverage$/, /beverage|cocktail/i]];
 function headed(query) {
   const answer = search(query);
   const said = top(answer);

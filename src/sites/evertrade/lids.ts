@@ -333,6 +333,9 @@ function named(one: Clause, round: string | undefined): { cups: CupLids[]; sold:
   return { cups, sold: rightSold, closest };
 }
 
+/** The lid they asked for, the way it's said out loud: "black dome lid without a hole". */
+const lidSaid = (style: string[]) =>
+  `${style.filter((word) => word && !/^(?:nohole|straw)$/.test(word)).map((word) => (word === "strawless" ? "sipper" : word)).concat("lid").join(" ")}${style.includes("nohole") ? " without a hole" : style.includes("straw") ? " with a straw hole" : ""}`;
 /** The rows of the chart a search is about, or null when it's about something else. */
 export function chartFor(query: string): Chart | null {
   const ask = read(query);
@@ -400,14 +403,14 @@ export function chartFor(query: string): Chart | null {
       if (!opening) return mine;
       const lids = listed.filter((ids) => openingOf(ids[0]!) === opening || lidCodes.some((lid) => lid.includes(ids[0]!)));
       const unsaid = listed.filter((ids) => openingOf(ids[0]!) === undefined && !lids.includes(ids) && wanted(ids[0]!));
-      return { ...mine, lids, wants: opening === "none" ? "closed" : "straw-hole", ...(unsaid.length && { unsaid: "opening" as const, ...(!lids.length && { ask: unsaid }) }) };
+      return { ...mine, lids, wants: lidSaid([opening === "none" ? "nohole" : "straw"]), ...(unsaid.length && { unsaid: "opening" as const, ...(!lids.length && { ask: unsaid }) }) };
     });
   // "16 oz cups, 98mm flat lids" is about the cups with that rim.
   const rimmed = all.filter((cup) => cup.mm !== undefined && ask.rims.includes(cup.mm));
   closest ||= ask.rims.length > 0 && all.length > 0 && !rimmed.length;
   const ofRim = rimmed.length ? rimmed : all;
   const fits = narrow && ofRim.some((cup) => [...cup.lids, ...(cup.ask ?? [])].some((ids) => ids.some(wanted)));
-  const rows: CupLids[] = !fits ? [...ofRim] : ofRim.map((cup) => ({ ...cup, lids: cup.lids.map((ids) => ids.filter((id) => wanted(id) || lidCodes.some((lid) => lid.includes(id)))).filter((ids) => ids.length), wants: [ask.color, ...ask.style.map((word) => (word === "nohole" ? "closed" : word === "straw" ? "straw-hole" : word === "strawless" ? "sipper" : word))].filter(Boolean).join(" ") }));
+  const rows: CupLids[] = !fits ? [...ofRim] : ofRim.map((cup) => ({ ...cup, lids: cup.lids.map((ids) => ids.filter((id) => wanted(id) || lidCodes.some((lid) => lid.includes(id)))).filter((ids) => ids.length), wants: lidSaid([ask.color ?? "", ...ask.style]) }));
   // Cups with a lid listed for what they asked come first, then the ones to ask about.
   if (fits || opening) rows.sort((a, b) => Number(!a.lids.length) - Number(!b.lids.length) || Number(!a.ask) - Number(!b.ask));
   // A size alone ("C-KDL516 24 oz") brings the kind of cup that lid is for first.

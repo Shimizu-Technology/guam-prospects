@@ -276,6 +276,7 @@ export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live:
   );
 }
 
+const LARGEST = Math.max(...RIMS.map((r) => r.mm));
 /**
  * The lid held between the jaws, with the other published rims as hairlines from the same corner.
  * `unsure` is a lid the list doesn't confirm for this cup: it's drawn as an outline, not a solid fit.
@@ -299,6 +300,12 @@ export function LidInJaws({ rim, kind, code, stamp, unsure, live, onMove, onDrop
           <circle key={r.mm} className="ring" cx={r.mm / 2} cy={-r.mm / 2} r={r.mm / 2} />
         ))}
       </g>
+      {/* The outer line is the largest rim there is. */}
+      {rim.mm < LARGEST && (
+        <text className="ring-size" x={LARGEST * 0.87} y={-LARGEST * 0.9}>
+          {LARGEST}
+        </text>
+      )}
       <g className="held" data-unsure={unsure ? "" : undefined} style={{ transform: `scale(${rim.mm / 100})` }}>
         <g transform="translate(50 -50)">
           <LidTop kind={kind} label={stamp ? `${rim.mm} mm` : "rim not listed"} code={code} />

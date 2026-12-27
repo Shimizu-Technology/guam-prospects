@@ -20,7 +20,7 @@ export interface CupLids {
   unsaid?: "material" | "kind of plastic" | "color" | "origin" | "brand" | "opening";
   /** They asked about the opening, and these lids are listed with nothing about one. */
   ask?: number[][];
-  /** The kind of lid they asked for: "flat". */
+  /** The kind of lid they asked for: "flat lid without a hole". */
   wants?: string;
 }
 const KIND_OF = { clear: "clear", paper: "hot", tub: "tub" } as const;

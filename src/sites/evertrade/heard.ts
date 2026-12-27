@@ -31,9 +31,6 @@ const SHORT: [RegExp, string][] = [
   [/\b((?:scoop|disher)s? )#?(\d{1,2}) (?:or|and|&) (?:an? )?#?(\d{1,2})\b(?! ?(?:oz|cs|cases?|in|″|"))/gi, "$1#$2, $1#$3"],
 ];
 
-/** The same words four times over or more say it once. Read whole, a long run of them would stop the page. */
-const OVER_AND_OVER = /(\b[a-z'’]{1,15}(?: [a-z'’]{1,15}){0,5}[\s,]{1,3})\1{3,}/gi;
-
 const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 const DATED = new RegExp(`\\b${MONTH}\\b|\\b(?:soon|next (?:week|month|year)|this (?:week|month|year|spring|summer|fall|winter)|\\d{1,2}\\/\\d{1,2})\\b`, "i");
 /** Every word a clause about a date has. "Opening Jan 15", "our grand opening is in March". */
@@ -65,7 +62,7 @@ export interface Heard {
 }
 /** The search in plain words. Anything it takes out names nothing on the list, and what's sent is always as typed. */
 export function heard(typed: string, words: Words): Heard {
-  let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed.replace(OVER_AND_OVER, "$1")).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
+  let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
   const left = (next: string) => (/[a-z]{3}/i.test(next.replace(/\b(?:thanks|thank you|thx|please|pls|hi|hello|cases?|need|send)\b/gi, "")) ? next : text);
   text = left(text.replace(WHO_ASKS, (all, name: string) => (words.names(name) ? all : "")));
   text = left(text.replace(THEIR_PO, " "));
@@ -91,9 +88,11 @@ const NO_AFTER = new RegExp(
 /** "Gloves (skip)", "bowls & lids (skip both)". */
 const NO_IN_BRACKETS = /\s?\(\s*(?:skip|no|none|cancel|out|not (?:needed|now|this time)|no need|no thanks|0)(?: (?:it|this|that|one|(both|all|these|those|them)(?: \w+)?))?\s*\)/gi;
 /** A no said before it that takes it off: "scratch the napkins", "no thanks on gloves", "we're loaded with forks". */
-const NO_BEFORE = /(?<!\b(?:don['’]?t|do not|never|not|can['’]?t|won['’]?t) |\()\b(?:(?:please|pls|actually|just|then|so) )*(?:scratch(?! pads?\b)|drop|skip|cancel|forget(?: about)?|remove|delete|nix|ditch|(?:leave|cut) (?:out|off)|take (?:out|off)(?= (?:the|those|all) (?!trash|garbage|food))|no thanks (?:on|to|for)|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:we['’]?re|we are|i['’]?m|i am) (?:all |already |still |really )*(?:good|loaded|stocked|set|fine|full)(?: up)? (?:on|with|for|of)|(?:(?:i|we)(?:['’](?:d|ll))? )?pass on|(?:don['’]?t|do not) bother with) (?=[a-z\d])([^,.;!?\n()]{2,80})/gi;
+const NO_BEFORE = /(?<!\b(?:don['’]?t|do not|never|not|can['’]?t|won['’]?t) |\()\b(?:(?:please|pls|actually|just|then|so) )*(?:scratch(?! pads?\b)|drop|skip|cancel|forget(?: about)?|remove|delete|nix|ditch|(?:leave|cut) (?:out|off)|take (?:out|off)(?= (?:the|those|all) (?!trash|garbage|food))|no thanks (?:on|to|for)|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:we['’]?re|we are|i['’]?m|i am) (?:all |already |still |really )*(?:good|loaded|stocked|set|fine|full)(?: up)? (?:on|with|for|of)|(?:(?:i|we)(?:['’](?:d|ll))? )?pass on|(?:don['’]?t|do not) bother with|hold off on) (?=[a-z\d])([^,.;!?\n()]{2,80})/gi;
 /** Where the names after it end. */
-const ENDS = /\s(?:[-–—]\s|(?:so|but|just|only|please|pls|need|send|add|we|i|from|instead|because|since|for|this time|thanks|thx|today|now|and (?:just|only|send|add|get|give|keep|need|\d))\b)/i;
+const ENDS = /\s(?:[-–—]\s|(?:so|but|just|only|please|pls|need|send|add|we|i|from|instead|because|since|for|(?:un)?till?|this time|thanks|thx|today|now|and (?:just|only|send|add|get|give|keep|need|\d))\b)/i;
+/** "Till January": how long they'll do without it. */
+const UNTIL = /^\s*(?:un)?till? [^,;.!?\n]{2,20}(?=\s*(?:$|[,;.!?\n]))/i;
 const OFF_THE_ORDER = /^\s*(?:from|off|on) (?:the|my|our|this|that) (?:order|list|menu|po)\b/i;
 const PLAIN_NO = /\b(?:no|not|without|minus|except|excluding)(?: (?:the|any))? ((?:[a-z\d″"./-]+ ){0,3}?[a-z]{3,})(?=\s*(?:$|[,.;!?\n]|please|pls|plz|thanks|thank|thx|tnx|ty\b))/gi;
 const NO_SORT = /[,.;–—-]?\s*(?:\bbut )?\b(?:no|not|without|scratch|drop|skip|cancel|nix|forget)(?: (?:the|any))? ([a-z]+)(?: (?:ones?|kinds?))?(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
@@ -228,6 +227,7 @@ export function turnedDown(typed: string, words: Words): Turned {
     from = start;
     const said = hit[1]!.slice(0, ENDS.exec(hit[1]!)?.index ?? hit[1]!.length).replace(/\s+(?:and|or)$/i, "");
     let to = start + said.length;
+    to += UNTIL.exec(text.slice(to))?.[0].length ?? 0;
     const rest = OFF_THE_ORDER.exec(text.slice(to));
     if (MAYBE.test(sentenceBefore(text, hit.index)) || /^\s*\?/.test(text.slice(to))) continue;
     const pieces = piecesOf(said, start);

@@ -183,6 +183,7 @@ export const LID_NOTE: Record<number, string> = {
   361: TWO_WAYS,
   362: "Listed for 8SJ20, 12SJ20 and 16MJ20. Ask which.",
   363: TWO_WAYS,
+  401: "Listed two ways: its title says paper cup, its text says paper food container.",
 };
 /** Styrofoam containers and the lids whose title gives the same ounces. */
 export const ASK_WHICH: { cups: number[]; lids: number[] }[] = [

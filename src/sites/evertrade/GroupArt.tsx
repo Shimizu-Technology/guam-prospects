@@ -244,7 +244,7 @@ const ART: Record<string, { say: string; of: Piece[] }> = {
   cleaning: { say: "Grill brick", of: [brick] },
   flatware: { say: "Dinner knives by listed length", of: [tableKnife(7.875, "7⅞″"), tableKnife(8.25, "8¼″"), tableKnife(8.375, "8⅜″"), tableKnife(8.5, "8½″"), tableKnife(8.75, "8¾″")] },
   tools: { say: "Tongs and the hamburger turner", of: [tong(6, "6″"), tong(9, "9″"), tong(12, "12″"), turner(19.5, "19½″", 3)] },
-  pans: { say: "Steam table pans, by share of a full one", of: [pan(1, 1, "Full"), pan(2, 1, "½"), pan(3, 1, "⅓"), pan(3, 2, "⅙"), pan(3, 3, "⅑")] },
+  pans: { say: "Steam table pans, by share of a full one", of: [pan(1, 1, "Full"), pan(2, 1, "1/2"), pan(3, 1, "1/3"), pan(3, 2, "1/6"), pan(3, 3, "1/9")] },
   bags: { say: "Trash bags, lying flat", of: BAGS.map((b) => trash(b.w, b.h, b.label)) },
   straws: { say: "Picks, stirrers and straws by length", of: [stick(2.75, 0.12), stick(3.75, 0.12), stick(5.25, 0.18), stick(7.75, 0.28), stick(9, 0.44), stick(10.25, 0.36)] },
   wraps: { say: "Film and foil roll widths", of: [roll(12), roll(18), roll(24)] },

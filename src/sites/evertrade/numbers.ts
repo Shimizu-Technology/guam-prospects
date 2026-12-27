@@ -27,7 +27,7 @@ export function refusedIn(word: string): Refused | null {
 }
 /** How it reads in a heading: "3 compartments", "12–14 oz", "9 × 9". */
 export function sayRefused({ unit, lo, hi, as }: Refused): string {
-  if (as) return unit === "/" ? `${{ "1/2": "½", "1/3": "⅓", "2/3": "⅔", "1/4": "¼", "1/6": "⅙", "1/9": "⅑" }[as] ?? as} size` : as.replace(/x/g, " × ");
+  if (as) return unit === "/" ? `${as} size` : as.replace(/x/g, " × ");
   if (unit === "compartment" && lo === 2 && hi === 9) return "dividers";
   const one = (value: number) => {
     const cut = Object.keys(FRACTION).find((key) => Math.abs(FRACTION[key]! - (value % 1)) < 0.002);

@@ -65,7 +65,9 @@ export interface Subject {
 /** "12–14 oz" and "98 mm" stay whole at the end of a line. For plain text, like a sheet's title. */
 export const glue = (text: string) => text.replace(/(\d)–(?=\d)/g, "$1\u2060–\u2060").replace(/(\d) (?=(?:oz|mm|gal|in)\b)/g, "$1\u00a0");
 
-export const codeText = (codes: Item["codes"] = []) => codes.map(([label, code]) => (label ? `${label}: ${code}` : code)).join(", ");
+/** The site's font has no sixth or ninth, so every share of a pan is written with a slash. */
+export const shareSaid = (text: string) => text.replace(/^[½⅓¼⅙⅑](?=, |$)/, (sign) => ({ "½": "1/2", "⅓": "1/3", "¼": "1/4", "⅙": "1/6", "⅑": "1/9" })[sign]!);
+export const codeText = (codes: Item["codes"] = []) => codes.map(([label, code]) => (label ? `${shareSaid(label)}: ${code}` : code)).join(", ");
 
 /** Where all of this comes from, and when it was read. */
 export const SOURCE = "Evertrade's online list, checked December 2026";
@@ -116,7 +118,7 @@ export function subjectOf(one: Item, size = one.size): Subject {
   if (codes.length === 1) rows.push(["Code", codeText(codes)]);
   if (one.detail) rows.push(["Listed note", one.detail]);
   if (codes.length < 2) return { name: nameOf(one, size), rows, question: questionOf(one) };
-  return { name: nameOf(one, size), rows, question: `Which ${kind} do you have now, and what do they cost?`, pick: { kind, of: codes.map(([label, code]) => ({ label, code, subject: variantOf(one, label, code) })) } };
+  return { name: nameOf(one, size), rows, question: `Which ${kind} do you have now, and what do they cost?`, pick: { kind, of: codes.map(([label, code]) => ({ label: shareSaid(label), code, subject: variantOf(one, label, code) })) } };
 }
 
 /** What sets the codes of one item apart. */
@@ -127,10 +129,10 @@ export function variantOf(one: Item, label: string, code: string): Subject {
   const known = one.title.toLowerCase().includes(label.toLowerCase());
   const color = kindOf(one) === "colors";
   const name = color ? nameOf(one) : lower(one.title);
-  const rows: [string, string][] = [["Item", one.title], [color ? "Color" : "Size", label], ["Code", code]];
+  const rows: [string, string][] = [["Item", one.title], [color ? "Color" : "Size", shareSaid(label)], ["Code", code]];
   if (color && one.size) rows.splice(1, 0, ["Size", one.size]);
   if (one.pack) rows.splice(-1, 0, ["Sold as", one.pack]);
-  return { name: known ? name : `${name}, ${/^[A-Z][a-z]/.test(label) ? lower(label) : label}`, rows };
+  return { name: known ? name : `${name}, ${/^[A-Z][a-z]/.test(label) ? lower(label) : shareSaid(label)}`, rows };
 }
 
 /** What a row says about an item besides its name. The rest waits in the question. */

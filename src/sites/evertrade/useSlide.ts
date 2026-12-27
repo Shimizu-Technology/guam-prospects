@@ -16,8 +16,8 @@ interface Hold {
 /**
  * Dragging the caliper. A press alone never changes the rim. On touch it waits for a move that has gone 10 pixels sideways
  * and further sideways than up or down, so a scroll that starts on the caliper stays a scroll, even a slanted one.
- * When the browser takes the touch over, or the finger turns up or down soon after it starts, the slide goes back to
- * where it was. By then the browser has left the touch to us, so the page follows the finger from here.
+ * When the browser takes the touch over, or the finger goes further up or down than it ever went sideways, the slide goes
+ * back to where it was, with the cup and lid that were picked. By then the browser has left the touch to us, so the page follows the finger from here.
  */
 export function useSlide({ read, onMove, onDrop, onCancel, onTap }: { read: (e: PointerEvent) => number; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void; onTap?: (mm: number) => void }) {
   const hold = useRef<Hold | null>(null);
@@ -42,7 +42,8 @@ export function useSlide({ read, onMove, onDrop, onCancel, onTap }: { read: (e: 
         if (held.scroll) return window.scrollTo({ top: held.scroll.top + held.scroll.y - e.clientY, behavior: "instant" });
         const [dx, dy] = [Math.abs(e.clientX - held.x), Math.abs(e.clientY - held.y)];
         held.far = Math.max(held.far, dx);
-        if (held.moving && e.pointerType !== "mouse" && held.far < 36 && dy > 14 && dy > dx) {
+        // A drag that has gone a long way sideways may drift as it comes back. Going mostly up or down is a scroll, however it started.
+        if (held.moving && e.pointerType !== "mouse" && dy > 14 && dy > dx && (held.far < 36 || dy > held.far * 1.25)) {
           held.scroll = { top: window.scrollY, y: e.clientY };
           onCancel();
           return;
