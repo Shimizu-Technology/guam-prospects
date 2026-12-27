@@ -199,6 +199,12 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
                     ))}
                   </span>
                 ))}
+                {/* A phone gives Clorox a shelf to itself, and three of them fill it as they fill the gap. */}
+                {group.brand === "Clorox" && (
+                  <span className="pg-three">
+                    <Art name="fill-clorox-toilet-bowl-bleach" sizes="380px" />
+                  </span>
+                )}
               </span>
               <span className="pg-rail">
                 <span className="pg-rail-tag">

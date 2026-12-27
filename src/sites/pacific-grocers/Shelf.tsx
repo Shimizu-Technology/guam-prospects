@@ -70,7 +70,8 @@ export function Shelf({
   children: ReactNode;
 }) {
   const [fetched, setFetched] = useState<string[]>([]);
-  if (likely && !fetched.includes(likely)) setFetched([...fetched, likely]);
+  // The last few stay, so going back a word is instant. What's on the shelf always does.
+  if (likely && !fetched.includes(likely)) setFetched([...fetched.filter((id, i) => id === picture || i > fetched.length - 6), likely]);
   const shown = state === "found" || state === "many" || state === "closest" ? picture : null;
   return (
     <div className="pg-shelf" data-state={state} data-reaching={reaching}>

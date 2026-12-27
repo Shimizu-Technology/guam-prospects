@@ -35,7 +35,8 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const own = JSON.stringify(opened);
   const [kept] = useState(() => drafts.get(own));
   // They may write "no treet, just rice" after tapping Treet, so what they tapped can come off the message, and go back.
-  const [off, setOff] = useState(kept?.off ?? false);
+  // Opening the sheet from an item is asking about it, so it's always on to begin with, whatever came off last time.
+  const [off, setOff] = useState(false);
   const ask = off ? withoutItem(opened) : opened;
   const [picked] = opened.about;
   const [branch, setBranch] = useState(() => BRANCHES.find((b) => b.id === (kept?.office ?? ask.office)) ?? null);
@@ -43,8 +44,9 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const [text, setText] = useState(kept?.text ?? opened.question ?? "");
   const plain = opened.suggest;
   const [ours, setOurs] = useState(kept?.ours ?? -1);
-  const [cut, setCut] = useState(kept?.cut ?? null);
-  const [keptAt, setKeptAt] = useState(kept?.keptAt ?? null);
+  const [cut, setCut] = useState(kept?.off ? null : (kept?.cut ?? null));
+  // The words that were there when they tapped it again aren't what they think of it now.
+  const [keptAt, setKeptAt] = useState(kept ? (kept.off ? kept.text : kept.keptAt) : null);
   const [{ business, reply }, setAsker] = useState(asker);
   /** Kept as they type, so Back doesn't lose it. */
   function sign(next: typeof asker) {
@@ -102,7 +104,7 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
   const inDoubt = unsure || left(theirs);
   const byPhone = branch !== null && !branch.email;
   const verb = byPhone ? "Call" : "Ask";
-  const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : opened.question && !byPhone ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
+  const title = ask.title ?? (ask.subject ? `${verb} ${branch ? `${branch.island} ` : ""}about ${ask.subject}` : opened.question && !branch ? "Ask a question" : `${verb} ${branch?.island ?? CONTACT.businessName}`);
   const office = `${CONTACT.businessName} ${branch?.island ?? ""}`.trim();
   const message = messageFor(branch?.island ?? "", inDoubt ? [] : ask.about, text, `${business} · ${reply}`);
 
@@ -255,9 +257,11 @@ export function AskTag({ ask: opened, onClose }: { ask: AskDraft; onClose: () =>
             {branch && !byPhone && (
               <div>
                 <dt>Goes to</dt>
-                <dd>
-                  {office}
-                  <span className="pg-where-email">By email, {branch.email}</span>
+                <dd className="pg-goes">
+                  <span>
+                    {office}
+                    <span className="pg-where-email">By email, {branch.email}</span>
+                  </span>
                   <a className="pg-where-phone" href={telHref(branch.primaryPhone)}>
                     Or call {branch.primaryPhone}
                   </a>

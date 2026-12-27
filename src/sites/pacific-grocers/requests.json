@@ -1197,6 +1197,9 @@
   "Round 11's reports: one clear item left, either of two, cans and bottles, and short spellings": [
     ["please don't deliver any mango", "question", "", "We’ll check that for you."],
     ["Please don't deliver any chicken vienna", "question", ""],
+    ["bef stew", "found", "stew"],
+    ["Bef stew 5 cases", "found", "stew"],
+    ["no bef stew", "question", ""],
     ["please don't deliver any fruit punch", "question", ""],
     ["Don’t send any mango", "question", "", "We’ll check that for you."],
     ["don't deliver until Friday, 3 cases mango", "closest", "mango"],

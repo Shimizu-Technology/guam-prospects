@@ -97,6 +97,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const searching = wanted !== "";
   // "No beef stew", then Armour: the line stays with the brand, so what they ruled out never comes back.
   const holding = searching && rulesOut(wanted);
+  // A search looks through all three, so All is the one that's on, unless they've put a brand to a search with a "no" in it.
+  const showing: BrandFilter = searching && !holding ? "All" : brand;
   const listed = "items" in answer ? answer.items : answer.kind === "writing" ? answer.likely : [];
   const results = holding && brand !== "All" ? listed.filter((item) => item.brand === brand) : listed;
   // With nothing to stand on the shelf, their own words and the way to ask do.
@@ -130,7 +132,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }
   function selectBrand(next: BrandFilter) {
     // The one that's on already. Another entry for it would leave Back with nothing to show for itself.
-    if (next === brand && (!searching || holding)) return;
+    if (next === showing) return;
     if (wanted) keep(wanted);
     setSearchParams({ ...(holding && { q: wanted }), ...(next !== "All" && { brand: next }) });
   }
@@ -186,7 +188,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             <button
               key={b}
               type="button"
-              aria-pressed={(!searching || holding) && brand === b}
+              aria-pressed={showing === b}
               onClick={() => selectBrand(b)}
             >
               {b}
