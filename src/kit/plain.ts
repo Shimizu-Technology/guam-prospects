@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "tried calling but no answer", "I was wondering if", "depends on the price but 2 cs", "had it at a party", "what ever brand", "2 kaso ng" (kaso alone is "but")
+  /\btried (?:calling|to call|texting|emailing|ringing)(?: (?:you|u|guys|earlier|today|twice|yesterday))*(?: (?:but|and))?(?= (?:there was |theres |i got |got )?no ?(?:answer|one|body|reply|response)\b)|\bwas (?:just )?wondering (?=(?:if|whether|about|what|how|do|can|when|where)\b)|\bdepend(?:s|ing)? on (?:the |your )?(?:price|cost|size|pricing|quote|total|lead time|delivery)(?: (?:but|though))?\b|\bhad (?:it|them|this|these|some) (?=(?:at|last|from)\b)|\bwhat ever(?= (?:brand|size|kind|you|u|is|works|flavor|color)\b)|(?<=\d )kaso(?= (?:ng|nang|of)\b)/g,
   // "need the following asap: rice, nori"
   /\b(?:the )?following(?: (?:items?|products?|things|stuff|list|order))?(?: asap| please| pls)?(?= ?:)|\b(?:need|want|order|get|send(?: (?:me|us))?|quote(?: (?:me|us))?|price|looking for|like) the following\b(?! (?:gone|out|off|removed|cut|taken|left|cancel\w*))/g,
   // "we lost our supplier", "lost my old list", "enough to cover the weekend", "we burn through napkins", "like crazy", "been crazy busy"
@@ -196,7 +198,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
 
 /** Everyday words builders and graders met in real orders. None can turn an item away. */
 const MORE =
-  "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
+  "plt plts skid skids cse cses sk sks orig reg whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
   "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf beens";
@@ -298,6 +300,14 @@ function startsOver(text: string, matched: (part: string) => boolean): number {
   return found;
 }
 
+/** "I have mango in stock. need watermelon": what they have isn't what they're asking for. Not "I have an order for mango, need it Friday". */
+const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b)/i;
+const NOT_STOCK = /\b(?:orders?|requests?|quotes?|events?|part(?:y|ies)|customers?|guests?|weddings?|asking|for|coming|people|left|been|used|bought|ordered|\d+)\b/i;
+function whatTheyHave(text: string, matched: (part: string) => boolean): string | null {
+  const said = THEY_HAVE.exec(text)?.[1];
+  return said && !NOT_STOCK.test(said) && matched(said) ? said : null;
+}
+
 /** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
 const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|banish\w*|purg(?:e|es|ed|ing)|shun\w*|str(?:ike|iking|uck|icken)(?! anywhere)|rescind\w*|retract\w*|evict\w*|weed(?:ed|ing)? out|(?:has|have|gotta|needs?) to go(?! (?:to|out|with|in|on|by)\b)|reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
 
@@ -307,6 +317,7 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
  * Pass `knows`, the same one `unsureWords` gets, so a part with a word nobody knows stays out too.
  */
 export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean): string[] {
+  const have = whatTheyHave(all.join(" , "), matched);
   const over = startsOver(all.join(" , "), matched);
   let end = -3;
   const parts = all.flatMap((part) => {
@@ -318,6 +329,9 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   });
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
+    if (have && part.includes(have.trim())) return false;
+    // "milk is all good, just need rice", "milk again? really?", "milk? in this economy?"
+    if (/\b(?:is|are) (?:all |still )?(?:good|fine|okay|ok|set) ?$|\beconomy\b/.test(typed) || /\bagain ?\?/i.test(part)) return false;
     return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
@@ -370,6 +384,7 @@ export function unsureWords(text: string, knows: (word: string) => boolean, part
   // The order may be cut between "Treet is out" and "need 3 cases", so this one is read from the whole text.
   const ranOut = text.toLowerCase().search(RAN_OUT) >= 0;
   const words = (part: string) => wordsOf(part, ranOut);
+  if (whatTheyHave(text, (part) => matched(part) && wordsOf(part).some((word) => word === "item" || knows(word)))) return ["have"];
   // One word alone is a search, however it's spelled.
   if (/^\s*[a-z'’-]+\s*$/i.test(text)) return [];
   if (startsOver(text, (part) => matched(part) && wordsOf(part).some((word) => word === "item" || knows(word))) >= 0) return ["just"];
