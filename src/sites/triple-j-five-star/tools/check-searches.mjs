@@ -175,6 +175,11 @@ for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"
       if (((a.rows.length > 0 || /, just/.test(line)) && !a.rows.some((row) => row.id === "pauls")) || a.rows.some((row) => own.includes(row.id))) fail("not plain", a.query, "milk and nothing else", shows(a));
       continue;
     }
+    // "Anything but X" and "everything besides X" ask for all the rest.
+    if (/^(?:any|every)thing (?:but|besides|except)\b/.test(line)) {
+      if (a.rows.some((row) => a.out.includes(row.id))) fail("not plain", a.query, "what they ruled out left out", shows(a));
+      continue;
+    }
     if ((a.rows.length > 0 || a.start) && !a.asksFirst) fail("not plain", a.query, "nothing listed yet", shows(a));
   }
   for (const line of lines("PLAIN")) {

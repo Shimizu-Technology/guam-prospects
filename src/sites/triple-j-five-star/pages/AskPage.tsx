@@ -4,7 +4,7 @@ import { Frame, type StillName } from "../Art";
 import { askAbout, askSearch, Drafts, itemLine, pageNow, putBack, SIZES, suits, type Ask, type Draft } from "../ask";
 import { Preview, QuestionForm, type Landing } from "../AskSales";
 import { BASE, cutById, HEAD_OFFICE, type Cut } from "../data";
-import { loadSearch, readKept } from "../search";
+import { loadSearch, readKept, ready } from "../search";
 
 /** The four on the home page. */
 const QUICK = ["tenderloin", "brisket", "tomahawk", "strip"].map((id) => ({ cut: cutById(id), ask: askAbout(cutById(id)) }));
@@ -77,7 +77,11 @@ export function AskPage() {
     next.current = "preview";
   });
   const sheet = useRef<HTMLDivElement>(null);
-  const picked = QUICK.find((q) => q.ask.about === draft.about) ?? QUICK[2];
+  const said = ready()?.read(draft.text);
+  /** With no cut picked, a picture of one they haven't ruled out. */
+  const picked = QUICK.find((q) => q.ask.about === draft.about)?.cut ?? ["tomahawk", "tenderloin", "strip", "brisket"].map(cutById).find((cut) => !said?.out.has(cut.id) && !said?.doubt.has(cut.id));
+  /** "Brisket, not smoked" gets the raw one. */
+  const picture = picked && ((said?.uncooked || said?.undish.size ? `${picked.id}-raw` : `row-${picked.id}`) as StillName);
   /** Something outside the form was pressed, so the form comes back if the message was showing. */
   const leavePreview = () => {
     if (!preview.on) return;
@@ -161,7 +165,7 @@ export function AskPage() {
             />
           )}
         </div>
-        <Frame key={picked?.cut.id} name={`row-${picked?.cut.id}` as StillName} className="fs-askpage-art" />
+        {picture && <Frame key={picture} name={picture} className="fs-askpage-art" />}
         <p className="fs-askpage-note">
           <a href={HEAD_OFFICE} target="_blank" rel="noopener noreferrer">
             Head office contact page

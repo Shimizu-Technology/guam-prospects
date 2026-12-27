@@ -493,7 +493,7 @@
   .fs-grip:focus-visible {
     outline: 3px solid var(--cream);
     outline-offset: -7px;
-    background: rgb(7 20 44 / 0.72);
+    background: rgb(7 20 44 / 0.86);
   }
   .fs-stage[data-moving]:not([data-held]) .fs-grip::before {
     content: "";
@@ -685,6 +685,10 @@
     font-weight: 600;
     text-decoration: underline 2px var(--gold);
     text-underline-offset: 5px;
+  }
+  /* It runs edge to edge, so its ring goes inside. */
+  .fs-jump:focus-visible {
+    outline-offset: -5px;
   }
   .fs-names h2 {
     scroll-margin-top: 28px;

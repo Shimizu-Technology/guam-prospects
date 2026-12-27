@@ -265,7 +265,7 @@ function secondChoice(all: Piece[]): { list: Piece[]; read: Set<Piece> } {
     if (!LACKING.test(said[n] ?? "") || n > i + 5) return;
     const next = all.slice(n + 1).find((p) => !is("comma", "filler", "plain", "number", "unit")(p) && !AGAIN.test(p.words.join(" ")));
     // "Ribeye, or tri-tip if you can't" says it at the end.
-    if (!next && /^(?:or|otherwise)$/.test(said.slice(0, i).findLast((w) => /^(?:or|and|otherwise|,)$/.test(w)) ?? "") && all.slice(0, i).filter(NAMED).length > 1) return blank(i, all.length - 1);
+    if (!next && /^(?:or|otherwise)$/.test(said.slice(0, i).reverse().find((w) => /^(?:or|and|otherwise|,)$/.test(w)) ?? "") && all.slice(0, i).filter(NAMED).length > 1) return blank(i, all.length - 1);
     if (!next || !(NAMED(next) || is("beef", "meat", "steak", "roast", "kind")(next))) return;
     const before = all.slice(0, i).filter(THING);
     if (is("brand", "cab")(next) && !before.some(NAMED) && before.some((p) => leads(p).some((id) => leads(next).includes(id)))) return;
