@@ -44,6 +44,8 @@ const KEPT = "foremost-question";
 export const requestOf = (what: string, typed: string) => `${what}|${typed}`;
 /** Where they took the tapped item off a question. It stays off through Back, Forward and a reload, until they put it back or tap Ask on it again. */
 export const takenOff = new Set<string>();
+/** Where their words seemed to leave the item out and they said to keep it. */
+export const keptOn = new Set<string>();
 /** What they wrote, kept for that item and that search only. A new search starts fresh. */
 export const drafts = new Map<string, string>();
 /** Where our plain question starts in the box, or -1 once it's gone or edited. They can type the same words, and those stay. */

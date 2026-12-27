@@ -4,7 +4,8 @@ import { Sheet } from "../../kit/AskSheet";
 import { placesIn, searchProducts, sideFor, sideOf } from "./find";
 import { contactsFor, islandFor, ISLANDS, listed, tel, WHO, whole, type Island } from "./places";
 import { messageOf, sheetFor, type Sheet as Inquiry } from "./sheet";
-import { cut, decisions, drafts, keepDraft, ours, pickPlace, putBack, requestOf, takenOff, usePlace, type Settled } from "./useAsk";
+import type { Product } from "./data";
+import { cut, decisions, drafts, keepDraft, keptOn, ours, pickPlace, putBack, requestOf, takenOff, usePlace, type Settled } from "./useAsk";
 
 /** Who is asking, so a buyer with three questions types it once. Gone when the page closes. */
 const who = { business: "", reply: "" };
@@ -21,6 +22,16 @@ function follow(before: string, after: string, start: number, length: number): n
   // A paste or autocorrect can change both sides at once. If it was the only copy and it's still whole, it's still ours.
   const ourWords = before.slice(start, start + length);
   return before.indexOf(ourWords) === before.lastIndexOf(ourWords) ? after.indexOf(ourWords) : -1;
+}
+
+/** What the buyer wrote, without our own question. */
+const theirs = (text: string, at: number, length: number) => (at < 0 || length === 0 ? text : `${text.slice(0, at)} ${text.slice(at + length)}`).trim();
+/** Their words rule the item out, or say they want only something else. */
+function leavesOut(item: Product, words: string): boolean {
+  if (!words) return false;
+  const f = searchProducts(words);
+  const rows = [...f.items, ...f.close];
+  return f.gone.includes(item) || (/\b(?:only|just|instead|actually|(?:make|change|switch) (?:that|it|this))\b/i.test(words) && rows.length > 0 && !rows.includes(item));
 }
 
 const names = (places: Island[]) => listed(places.map((i) => i.name));
@@ -61,15 +72,18 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   /** "No brisket, just Kraft": they can take the item they tapped off the message, and put it back. */
   const [off, setOff] = useState(() => takenOff.has(request));
   const item = off ? undefined : inquiry.product;
+  const words = useDeferredValue(text);
+  // "Make that 2 cases of Sprite only", or "no Quench" after tapping Quench: they decide, and until then the item isn't in the message.
+  const [kept, setKept] = useState(() => keptOn.has(request));
+  const doubted = item !== undefined && !kept && leavesOut(item, theirs(words, ours.get(request) ?? (inquiry.ours ? 0 : -1), inquiry.suggest?.length ?? 0));
   const about = off ? [] : inquiry.about;
   const side = inquiry.product || about.length === 0 ? sideFor(item, settled.read) : inquiry.side;
   const several = settled.heard.length > 1 ? names(settled.heard) : undefined;
   const contacts = contactsFor(place ?? (several ? settled.heard : undefined), side);
   const offices = contacts.length > 1 ? `${whole(WHO[side])}, ${contacts.map((c) => c.office).join(" or ")}` : whole(contacts[0]?.label ?? "");
-  const message = messageOf(about, place?.name ?? several, text, `${business} · ${reply}`);
+  const message = messageOf(doubted ? [] : about, place?.name ?? several, text, `${business} · ${reply}`);
 
   // What their edits seem to change, read without holding up the typing. It's offered under the box, and nothing moves until they tap.
-  const words = useDeferredValue(text);
   const now = searchProducts(words);
   const inText = placesIn(words);
   const offers: [label: string, tap: Partial<Settled>][] = [];
@@ -77,15 +91,26 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   if (now.far && place) offers.push([`Take ${place.name} off`, { picked: "" }]);
   const wanted = sideFor(item, words);
   const other = whole(WHO[side === "coke" ? "foremost" : "coke"]);
-  const forOther = words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now));
+  // One question at a time: first whether the item stays.
+  const forOther = !doubted && words !== settled.read && wanted !== side && (inquiry.product || about.length === 0) && (item || sideOf(now));
   if (forOther) offers.push([wanted === "both" ? `Include ${other} in this preview` : `Address this to ${whole(WHO[wanted])} only`, { read: words }]);
 
   // Our plain question says "this", so it's only offered with the item it's about.
   const suggest = off ? undefined : inquiry.suggest;
   const length = inquiry.suggest?.length ?? 0;
   const start = () => ours.get(request) ?? (inquiry.ours ? 0 : -1);
+  function keep() {
+    keptOn.add(request);
+    setKept(true);
+    if (preview) shown.current?.focus({ preventScroll: true });
+    else box.current?.focus();
+  }
   function takeOff(next: boolean) {
     setOff(next);
+    // Put back is a yes to the item.
+    if (next) keptOn.delete(request);
+    else keptOn.add(request);
+    setKept(!next);
     let left = text;
     if (next) {
       takenOff.add(request);
@@ -110,8 +135,22 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
     // They changed what it's about, so the company is worked out again.
     decide({ read: left });
     // The button they tapped is gone, so the next thing to do is the box.
-    box.current?.focus();
+    if (preview) shown.current?.focus({ preventScroll: true });
+    else box.current?.focus();
   }
+  const choice = doubted && (
+    <div className="sent-too">
+      <p>Your question leaves out {whole(item.full ?? item.name)}. Keep it in the message?</p>
+      <div className="sent-pick">
+        <button type="button" className="kit-suggest" onClick={() => takeOff(true)}>
+          Remove it
+        </button>
+        <button type="button" className="kit-suggest" onClick={keep}>
+          Keep it
+        </button>
+      </div>
+    </div>
+  );
   function write(value: string, at = follow(text, value, start(), length)) {
     ours.set(request, at);
     setText(value);
@@ -137,6 +176,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
           <p>
             <strong>Demo only. Nothing was sent.</strong> This is your message for {whole(WHO[side])}. {contacts.length > 0 ? `Suggested office${contacts.length > 1 ? "s" : ""}: ${offices}.` : "Pick your place to see which office to call."}
           </p>
+          {choice}
           {forOther && (
             <div className="sent-too">
               <p>{wanted === "both" ? <>Your question also names something from {other}.</> : <>Your question only names things from {whole(WHO[wanted])}.</>}</p>
@@ -239,7 +279,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
               onChange={(e) => write(e.target.value)}
             />
           </label>
-          {suggest && !text.includes(suggest) && (
+          {suggest && !doubted && !text.includes(suggest) && (
             <button
               type="button"
               className="kit-suggest"
@@ -254,6 +294,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
             </button>
           )}
           <div role="status">
+            {choice}
             {offers.map(([label, tap]) => (
               <button
                 key={label}

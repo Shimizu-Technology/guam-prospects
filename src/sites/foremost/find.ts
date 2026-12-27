@@ -1273,6 +1273,29 @@ const noAfter = (typed: string) => {
   if (parts.length < 2 || (out && !lead) || /\b(?:need|want|send|get|order|just|only|give|add|bring|please|pls|we|i|no|not)\b/i.test(names) || !parts.every((part) => cleanly(part))) return typed;
   return `${lead}no ${parts.join(" or ")}`;
 };
+/** Plain "Coke" beside a Diet Coke they'd like is the classic one, and a Diet Coke has its name, so it isn't said again. */
+const leftOut = (want: string, parts: string[]) => {
+  const out = /\b(?:diet coke|coke (?:zero|light|lite))\b/i.test(want) && !/\bcoke\b/i.test(want.replace(/\bdiet coke\b|\bcoke (?:zero|light|lite)\b/gi, "")) ? parts.filter((part) => !/^(?:coke|coca[ -]?cola)s?(?: classic)?$/i.test(part)) : parts;
+  return out.length > 0 ? `${want}, no ${out.join(" or ")}` : want;
+};
+/** "Coke is the one I don't want. Sprite please", "Coke & Sprite didn't sell, Dasani please": what they'd like first, then the no. */
+const noFirst = (typed: string) => {
+  const [, names = "", rest = ""] = /^([^.;!?\n]+?),? (?:(?:is|are|was|were) (?:the (?:ones?|kinds?)|something|what|not what) (?:that )?(?:i|we) (?:(?:do not|don[’']?t|did not|didn[’']?t) )?(?:want|need|like|ordered|asked for)|(?:that )?(?:i|we) (?:do not|don[’']?t|no longer) (?:need|want)(?: anymore| any more)?|(?:is|are)(?: not|n[’']?t) what (?:i|we) (?:want|need|ordered|asked for)|(?:(?:is|are) )?(?:off the list|a no[- ]go|a pass|not wanted|no longer (?:wanted|needed)|not selling)|(?:did not|didn[’']?t|does not|doesn[’']?t|do not|don[’']?t) sell(?: well| here)?)[,.;!]+ *([^\n]+)$/i.exec(typed) ?? [];
+  if (!names || !rest || (/\b(?:is|are|was|were) (?:the|something|what) /i.test(typed) && !/\b(?:not|no)\b|n[’']?t\b/i.test(typed.slice(0, typed.length - rest.length)))) return typed;
+  const parts = names.replace(/^(?:sorry|actually|hi|hello|ok|the|both)[, ]+/i, "").split(/\s*(?:,|\/|&|\+|\b(?:n?or|and)\b)\s*/i).filter(Boolean);
+  const want = rest.replace(/[\s,.!]*\b(?:please|pls|plz|thanks|thank you|instead)\b/gi, "").replace(/^(?:(?:just|only|so|but|and|please|can you|could you|we|i|we[’']d|i[’']d|us|like|need|want|send|give|get|bring|add|order|do|take|have|me) )+/i, "").replace(/[\s.!?]+$/, "").trim();
+  const wants = want.split(/\s*(?:,|&|\+|\band\b)\s*/i).filter(Boolean);
+  return parts.length === 0 || wants.length === 0 || /\b(?:no|not)\b/i.test(names) || !parts.every((part) => cleanly(part)) || !wants.every((part) => cleanly(part)) ? typed : leftOut(want, parts);
+};
+/** "Coke + Sprite - Fanta" and "Coke (skip), Sprite": the one after the minus, or in front of the skip, is out. */
+const crossed = (typed: string) => {
+  const [, kept = "", minus = ""] = /^([^\n–—-]+ ?\+ ?[^\n–—-]+?) +[–—-] ?((?:\d+% ?)?[^\d\s][^\n+–—-]*?)[\s.!]*$/.exec(typed) ?? [];
+  if (kept && cleanly(minus) && kept.split("+").every((part) => cleanly(part))) return `${kept.split("+").map((part) => part.trim()).join(", ")}, no ${minus}`;
+  const parts = typed.split(/\s*[,\n]\s*/).filter(Boolean);
+  const skip = parts.map((part) => /^(.+?) *\((?:please )?(?:skip|cancel|remove|leave out|not (?:this|that)(?: one)?|no)(?: (?:it|this|that))?(?: please)?\)[\s.]*$/i.exec(part)?.[1]);
+  if (parts.length < 2 || !skip.some(Boolean) || skip.every(Boolean) || !parts.every((part, i) => cleanly(skip[i] ?? part))) return typed;
+  return `${parts.filter((_, i) => !skip[i]).join(", ")}, no ${skip.filter(Boolean).join(" or ")}`;
+};
 /** "Coke yes Sprite no Fanta yes": each yes or no is about the item in front of it. */
 const yesNo = (typed: string) => {
   const said = [...typed.matchAll(/([^,.;:\n]+?)[ :-]+(yes|no)\b[\s,.;]*/gi)];
@@ -1306,6 +1329,9 @@ const asked = (heard: string) => {
     .replace(/^.*\b(?:sub|swap|switch|replac|exchang|alternativ|options?|brands?).*$/is, unswapped)
     .replace(/^.*\b(?:both|all|everything|each)\b.*$/is, eachOf)
     .replace(/^.*\b(?:wanted|needed|list|go|no|pass|out|wait)[\s.!]*$/is, noAfter)
+    .replace(/^.*(?:n[’']?t|\b(?:no|not|off|pass)\b).*$/is, noFirst)
+    .replace(/^.*(?: [–—-]|\().*$/s, crossed)
+    .replace(/\br (?=(?:u|you|ya|yall)\b)/gi, "are ").replace(/\bare (?:u|you|ya|yall) (?:guys )?(?:carrying|selling|stocking) /gi, "do you have ")
     .replace(CADENCE, " ")
     // "Renewing our order: 10 whole milk": what stands before the colon is no item.
     .replace(/^[^:\n\d]{0,60}\b(?:orders?|list|needs?|following|follows|delivery|restock)\s*:\s*(?=\S)/i, (lead) => {

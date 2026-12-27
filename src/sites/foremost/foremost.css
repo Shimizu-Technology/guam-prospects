@@ -916,6 +916,7 @@
   @media (max-width: 379px) { .inquiry .kit-rows > div { grid-template-columns: 4.75rem 1fr; gap: 10px; } }
   .kit-message { margin: 10px 0 20px; }
   .sent-too { margin-top: 12px; }
+  .sent-pick { display: flex; gap: 0 28px; }
   .kit-demo { margin-top: 10px; }
   .kit-panel h2:focus-visible { outline: none; }
   .kit-panel { font-size: 1.0625rem; border-radius: 34px 26px 0 0; }
