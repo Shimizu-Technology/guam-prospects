@@ -652,6 +652,14 @@ drop the milk, keep butter and cheese | Butter, Cheese, Cream cheese | We’ve l
 5 cs chicken (no wings), 2 cs rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out wings. These come closest.
 4 cs striploin steaks, 2 cs pork chops -Joe | Striploin steaks, Pork chops | 2 items
 Hi, this is Maria from Hyatt, 4 cs yogurt, 2 cs rice | Yogurt, Rice | 2 items
+Received: 3 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
+Have: rice. Need: yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
+Missing: 2 cs yogurt | Yogurt | 1 item
+Unwanted: 2 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
+Overstock: rice, yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
+Unwanted: rice. Need 2 cs yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
+2 cs yogurt. Overstock: rice | Yogurt | We’ve left out rice. Yogurt comes closest.
+Damaged: 3 cs rice, 1 cs yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
 Hi, this is Maria from Hyatt, 2 cs yogurt, no rice | Yogurt | We’ve left out rice. Yogurt comes closest.
 no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken. Chicken thighs come closest.
 breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.

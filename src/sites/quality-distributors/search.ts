@@ -816,10 +816,16 @@ function feasts(text: string): string {
     .replace(/(\bparty\b[^,.;:!?\n]{0,40}?) (?=(?:(?:we|i|so|and|please|pls) )*(?:need|want|looking for|send|quote|(?:can|could) (?:we|i|you|u)|do (?:you|u))\b)/gi, (say, party: string) => (/\bparty\b/i.test(text) ? say : `${party}; `));
 }
 
+const HAVE_ENOUGH = /(^|[.;!?\n]\s*)(?:(?:our|my|the|items?|list of) )*(?:un(?:wanted|used|sold|needed)|over(?:stock(?:ed)?|sent|shipped|supply)|excess|surplus|leftovers?|return(?:s|ed|ing)?|refunds?|credits?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|received|(?:on )?pause(?:d|s)?|postponed?|wrong|waste|donat(?:ed|ions?)|discontinued|disposal|(?:already )?(?:have|got)(?: on hand| in stock)?|on hand|(?:already )?(?:have|got) (?:enough|plenty|too much|too many)|too (?:much|many)|(?:dont|don['’]t|do not) (?:need|want|send))(?: (?:items?|goods|list|stock|product|this week|today|now))*\s*(?::|\s[-–—]\s)\s*([^.;!?\n]+)(?!\?)(?=[.;!\n]|$)[.;!\n]*\s*/gi;
 /** One word for all of them, in front or behind: "beef only: ribs, patties", "a case each of chocolate and dry milk", "no breaded: shrimp, cod". */
 function withEach(typed: string): string {
   const list = (items: string) => items.split(/\s*(?:[,;\n&]|\band\b)\s*/i).map((one) => one.trim()).filter(Boolean);
   return typed
+    // "Unwanted: 2 cs shrimp", "Overstock: rice, eggs. Need milk": a list of what they don't want more of.
+    .replace(HAVE_ENOUGH, (say, start: string, items: string) => {
+      const each = list(items.replace(/\b\d+ ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|packs?|sacks?)?\b(?: of\b)?/gi, " "));
+      return each.some(isOne) ? `${start}${each.map((one) => `no the ${one}`).join("; ")}; ` : say;
+    })
     .replace(new RegExp(`^\\W*(?:only )?((?:${ANIMALS})) only\\s*[:–—-]\\s*([\\s\\S]+)$`, "i"), (say, kind: string, items: string) => (UNWANTED.test(items) ? say : list(items).map((one) => (one.toLowerCase().includes(kind.toLowerCase()) ? one : `${kind} ${one}`)).join(", ")))
     .replace(/^\W*no (breaded|cooked|smoked|raw|boneless|sliced|diced)\s*:\s*([\s\S]+)$/i, (say, how: string, items: string) => (UNWANTED.test(items) ? say : `${items}. ${list(items).map((one) => `no the ${how} ${one}`).join("; ")}${/^breaded$/i.test(how) && /\bfish|cod|haddock|pollock/i.test(items) ? "; no the breaded fish portions" : ""}`))
     .replace(/(?<=\beach (?:of )?)([a-z][^.;:!?\n\d]*?(?:,| and ) ?[^.;:!?\n\d]*?) ([a-z]+)(?=[\s.!?]*$)/i, (say, items: string, last: string) => {
