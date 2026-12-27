@@ -15,6 +15,8 @@ export type Sense =
   /** A food one of the brands is known for. */
   | { is: "kind"; kind: number }
   | { is: "beef" | "meat" | "steak" | "roast" | "cab" }
+  /** All of the brands. */
+  | { is: "brands" }
   /** Something to cook. With a cut beside it, the cut is what they want. */
   | { is: "use"; ids?: string[]; beef?: true; meal?: true }
   /** Food or goods this page doesn't name. `close` is the nearest thing it does. For `beef` cuts and dishes, the ten cuts are a fair place to start. */
@@ -23,7 +25,7 @@ export type Sense =
   | { is: "animal"; breed?: true }
   | { is: "rival" }
   /** Bone-in, boneless, two-bone: what sales would otherwise ask. */
-  | { is: "spec" }
+  | { is: "spec"; trim?: true }
   /** Something this page can't confirm, such as "organic". Allergies and diets never get this far: the kit reads those first. */
   | { is: "claim" }
   /** Says something, but not which thing. Sizes, grades and small words in any language. */
@@ -93,7 +95,8 @@ put(
     "chip|potato chip|tortilla chip|potato salad|potato starch|popcorn|pretzel|snack|candy|chocolate|dessert|gum|onion ring|" +
     "corned beef hash|canned beef|beef jerky|jerky|beef tallow|tallow|lard|liver|heart|kidney|intestine|marrow|bone broth|marrow bone|soup bone|gelatin|pastrami|prosciutto|salami|chorizo|chamorro sausage|" +
     "tofu|tempeh|seitan|corn dog|egg roll|spring roll|dumpling|gyoza|siopao|pizza|pizza dough|cheese sauce|cheese stick|cheese bread|cheese puff|ham hock|canned chili|chili con carne|chili bean|chili powder|bacon bit dressing|" +
-    "kraut|sauerkraut|wafer|batter|brie|croqueta|poi",
+    "kraut|sauerkraut|wafer|batter|brie|croqueta|poi|" +
+    "au jus|jus|demi glace|demiglace|chimichurri|bearnaise|bearnaise sauce|hollandaise|hollandaise sauce|horseradish|au poivre|peppercorn sauce",
   { is: "other" },
 );
 /** Things nobody eats. */
@@ -128,7 +131,7 @@ put(
 );
 put("wagyu|kobe|a5|akaushi|bison|buffalo|elk", { is: "animal", breed: true });
 put(
-  "perdue|foster farm|pilgrim|pilgrims pride|ore ida|oreida|mccain|lamb weston|lay|frito lay|coke|coca cola|pepsi|sprite|7up|dr pepper|red bull|foremost|meadow gold|organic valley|haagen dazs|ben and jerry|blue bunny|breyers|breyer|velveeta|philadelphia|sargento|tillamook|borden|hellmann|hellmanns|best food mayo|hidden valley|" +
+  "edy|perdue|foster farm|pilgrim|pilgrims pride|ore ida|oreida|mccain|lamb weston|lay|frito lay|coke|coca cola|pepsi|sprite|7up|dr pepper|red bull|foremost|meadow gold|organic valley|haagen dazs|ben and jerry|blue bunny|breyers|breyer|velveeta|philadelphia|sargento|tillamook|borden|hellmann|hellmanns|best food mayo|hidden valley|" +
     "oscar mayer|bar s|ball park|hebrew national|sabrett|vienna beef|johnsonville|jimmy dean|hillshire|hillshire farm|farmer john|smithfield|boars head|tulip|purefoods|cdo|mekeni|fiji|evian|dasani|aquafina|snake river farm|swift|jbs|national beef|creekstone|ibp|excel|sterling silver|cargill|heinz|nestle|kirkland|costco|sysco|pricesmart|payless",
   { is: "rival" },
 );
@@ -161,12 +164,13 @@ put(
 put("strictly|solely|exclusively", { is: "plain" });
 put("supplier|new supplier|switch supplier|switching supplier|change supplier|changing supplier", { is: "plain" });
 /* How a butcher trims it. "No chain" is a way to buy tenderloin, not a "no" to it. */
-put(
-  "chain|chain on|chain off|no chain|without chain|without the chain|chain removed|side muscle|side muscle on|side muscle off|no side muscle|without side muscle|" +
-    "lip on|lip off|no lip|without lip|without the lip|lipless|cap on|cap off|no cap|fat cap on|fat cap off|no fat cap|fat cap|deckle|deckle on|deckle off|no deckle|silver skin off|no silver skin|silverskin off|no silverskin|" +
-    "denuded|fully denuded|peeled|untrimmed|frenched",
-  { is: "spec" },
-);
+const TRIMS = "chain|side muscle|lip|cap|fat cap|deckle|silver skin|silverskin|flat|point|point end|flat end|tail|tail end|membrane|sinew|spinalis|bark|extra fat|excess fat|rind".split("|");
+for (const part of TRIMS) {
+  const said = ["on", "off", "removed", "only", "out", "attached"].map((how) => `${part} ${how}`);
+  const lead = ["no", "without", "without the", "without a", "minus", "minus the", "less the", "not the", "not", "non", "non the", "with the", "just the", "only the", "leave the", "remove the", "trim the", "take off the", "keep the", "no the"].map((how) => `${how} ${part}`);
+  put([...said, ...lead].join("|"), { is: "spec", trim: true });
+}
+put("chain|side muscle|fat cap|deckle|silver skin|silverskin|lipless|denuded|fully denuded|peeled|untrimmed|frenched|flat cut|point cut|packer cut|flat end|point end|leave the fat cap on|trim the fat|trimmed of fat|fat trimmed|fat trimmed off", { is: "spec", trim: true });
 put("lb|lbs|pound|kilo|kg|case|cs|ctn|carton|box|bx|bag|tray|dozen|doz|piece|pcs|pc|pack|package|pallet|slab|rack|can|bottle|jar|tin|gallon|gal", { is: "unit" });
 put("one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|half|half a|couple|a couple|a couple of|few|a few", { is: "number" });
 put(
@@ -186,7 +190,7 @@ put("and|n|plus|at saka", { is: "and" });
 
 /* ---------------------------------------------------------------- things to cook */
 put(
-  "taco|burrito|fajita|carne asada|birria|barbacoa|stew|beef stew|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|cheesesteak|philly cheesesteak|french dip|pot pie|hot pot|shabu shabu|sukiyaki|tartare|surf and turf",
+  "steak frite|surf n turf|taco|burrito|fajita|carne asada|birria|barbacoa|stew|beef stew|chili|pho|bibimbap|bulgogi|stir fry|stroganoff|kebab|kabob|skewer|gyro|shawarma|cheesesteak|philly cheesesteak|french dip|pot pie|hot pot|shabu shabu|sukiyaki|tartare|surf and turf",
   { is: "use", beef: true },
 );
 /* Local dishes made with beef, or named with it. */
@@ -201,7 +205,7 @@ put(
     "titiyas|empanada|apigigi|bonelos aga|eskabeche|gollai appan lemai|kelaguen uhang|kelaguen binadu|coconut candy|latiya|potu",
   { is: "use" },
 );
-put("french toast|poutine", { is: "use" });
+put("french toast|poutine|egg benedict|eggs benedict", { is: "use" });
 put("breakfast|lunch|dinner|buffet|appetizer|brunch|supper", { is: "use", meal: true });
 put("bbq|barbecue|barbeque|bbq plate|chamorro bbq|chamorro barbecue", { is: "use", ids: ["brisket", "short-rib"] });
 put("korean bbq|korean barbecue|korean", { is: "use", ids: ["strip", "tri-tip"] });
@@ -213,6 +217,8 @@ KINDS.forEach((k, kind) => {
   put(k.heads, { is: "kind", kind });
   k.with.forEach((w) => KNOWN.add(w));
 });
+put("groceries|grocery|grocery item|grocery brand|food brand|all brand|any brand|every brand|all your brand|all the brand|any of your brand|all of your brand|all of the brand|your brand|the brand|brand list|other brand|all other brand|any other brand", { is: "brands" });
+put("grocery store|retail grocery store|supermarket", { is: "service", see: "supply" });
 put("beef|baka|guaka|baca|karne ng baka|karne baka|katne guaka|katnen guaka|kahtne guaka", { is: "beef" });
 put("katne|karne|kahtne|katni|meat|meats|beef cut|beef item|meat cut|cut of meat|protein", { is: "meat" });
 put("steak|beef steak", { is: "steak" });
@@ -290,6 +296,9 @@ export const isFood = (word: string) => {
   return sense !== undefined && !/^(?:salt|sugar|ice|rub)$/.test(word) && (FOOD.includes(sense.is) || (sense.is === "other" && !sense.goods));
 };
 
+/** A word this page knows, so a part of an order holding one it doesn't can stay out. */
+export const plainWord = (word: string) => KNOWN.has(single(word)) || table.has(single(word));
+
 export const senseOf = (key: string, words = 1) => (words > 1 && ALONE.has(key) ? undefined : table.get(key));
 export const LONGEST = 6;
 
@@ -328,7 +337,8 @@ export function guess(typed: string): { sense: Sense; off: number } | undefined 
   let found: { sense: Sense; off: number } | undefined;
   for (const [key, sense] of table) {
     if (!PRINTED.has(key)) continue;
-    const allowed = Math.min(key.length, typed.length) >= 8 ? 2 : 1;
+    // "Tomahok" is two slips from an eight-letter name.
+    const allowed = key.length >= 8 && typed.length >= 7 ? 2 : 1;
     if (key.length < 5 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > allowed || /^(?:filler|plain|number|unit|date)$/.test(sense.is)) continue;
     const off = slips(typed, key);
     if (off <= allowed && off < (found?.off ?? 9)) found = { sense, off };
