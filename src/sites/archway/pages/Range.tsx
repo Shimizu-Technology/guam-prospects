@@ -17,6 +17,13 @@ const subscribe = (change: () => void) => {
 };
 const isRoomy = () => window.matchMedia(ROOMY).matches;
 
+/** The parts nothing here answers. A thing is something to ask about; "boss says get the same as last time" isn't. */
+const A_THING = /^(?!.*(?:\b(?:i|im|we|were|you|u|yall|he|she|they|its?|my|our|says?|is|are|was|do|does|can|what|which|who|how|this|that|just|here|from|double)\b|['’:?]))(?:\S+ ){0,5}\S+$/i;
+const alsoAsk = (missing: string[]) => {
+  const parts = missing.map((part) => part.replace(/[\s.]+$/, ""));
+  return parts.every((part) => A_THING.test(part)) ? `Ask us about ${parts.join(", ").replace(/, (?=[^,]*$)/, " and ")}.` : `Also in your question: ${parts.join(", ")}.`;
+};
+
 /** `q` is what they typed, for the message. `closest` when this isn't quite it. */
 function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q?: string; closest?: boolean }) {
   const ask = useAsk();
@@ -386,7 +393,7 @@ export function RangePage() {
                   {note}
                 </p>
               ))}
-              {missing.length > 0 && <p className="tbs-also">Also in your question: {missing.join(", ")}.</p>}
+              {missing.length > 0 && <p className="tbs-also">{alsoAsk(missing)}</p>}
               {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 
               {found.length === 0 && items.length > 0 && (

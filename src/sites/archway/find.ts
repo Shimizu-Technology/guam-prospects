@@ -1003,9 +1003,9 @@ function ruling(said: string): Ruled {
   for (const [one, kind] of kinds) narrow(one, kind, text);
   const theirs = read(text).all;
   for (const one of refused) {
-    if (!one.mild) continue;
+    if (!one.mild || !one.food) continue;
     const { food } = one;
-    one.spared = (p) => !inOwn(p, food!) && isNamedIn(p, theirs);
+    one.spared = (p) => !inOwn(p, food) && isNamedIn(p, theirs);
     one.is = (p) => has(one, p);
   }
   const about = (part?: string) => [...new Map((part === undefined ? refused : refused.filter((one) => !beside.includes(one) || part.includes(MARK(beside.indexOf(one))))).map((one) => [one.label, one])).values()];
@@ -1537,10 +1537,13 @@ const inJapanese = (text: string) =>
 const COMMAS = [...new Set(PRODUCTS.map((p) => p.name))].filter((name) => name.includes(",")).map((name) => [new RegExp(name.replace(/[“”"]/g, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+[“\"]?").replace(/['’]/g, "['’]") + "[”\"]?", "gi"), name.replace(/[“”",]/g, "")] as const);
 /** "Opening Jan 15. Thanks! - Ben": who it's from isn't part of the order. */
 const signedOff = (text: string) =>
-  text.replace(/((?:^|[.!?,;\n])\s*)((?:many )?(?:thanks|thank you|thx|tnx|ty|cheers|best|regards|salamat|sincerely)(?: (?:so much|a lot|again|in advance))?)?[\s,.!]*[-~]?\s*(\p{Lu}\p{Ll}{1,14}(?: \p{Lu}\p{Ll}{0,14}\.?)?)[\s.!]*$/u, (all, before: string, thanks: string | undefined, name: string, at: number) => (at > 0 && (thanks || /[-~]\s*\p{Lu}/u.test(all)) && !isOurs(name) && !/^(?:no|not|skip|hold|without|just|only|yes|cancel|except|never|leave|also|need|send|and|but|or)\b/i.test(name) && !tidy(name).some((w) => FLAVORS.has(w) || GOODS.has(w) || MACHINES.has(w) || listable(w)) ? before.replace(/[,;]\s*$/, "") : all));
+  // "Hi Ben, need taro"
+  text.replace(/^(\s*(?:hi|hey|hello|thanks|thank you|hafa adai|good (?:morning|afternoon|evening))) (\p{Lu}\p{Ll}{1,14})(?=[,.!:\n])/iu, (all, hi: string, name: string) => (/^\p{Lu}/u.test(name) && !isOurs(name) && !tidy(name).some((w) => FLAVORS.has(w) || GOODS.has(w) || MACHINES.has(w) || listable(w)) ? hi : all))
+  // "Thanks! Ben from Jeff's"
+  .replace(/([.!?\n,]\s*|\s+)(?:[Mm]any )?([Tt]hanks|[Tt]hank you|[Tt]hx|[Tt]nx|[Ss]alamat)[\s,.!]*[-~]?\s*(\p{Lu}\p{Ll}{1,14}) (?:from|at|with|@) (?:the )?\p{Lu}[^,.;:!?\n]{1,30}$/u, (all, before: string, _thanks: string, name: string) => (isOurs(name) ? all : before.replace(/[,;]\s*$/, ""))).replace(/((?:^|[.!?,;\n])\s*|\s+(?=[Tt]h))((?:[Mm]any )?(?:[Tt]hanks|[Tt]hank you|[Tt]hx|[Tt]nx|[Tt]y|[Cc]heers|[Bb]est|[Rr]egards|[Ss]alamat|[Ss]incerely)(?: (?:so much|a lot|again|in advance))?)?[\s,.!]*[-~]?\s*(\p{Lu}\p{Ll}{1,14}(?: \p{Lu}\p{Ll}{0,14}\.?)?)[\s.!]*$/u, (all, before: string, thanks: string | undefined, name: string, at: number) => (at > 0 && (thanks || /[-~]\s*\p{Lu}/u.test(all)) && !isOurs(name) && !/^(?:no|not|skip|hold|without|just|only|yes|cancel|except|never|leave|also|need|send|and|but|or)\b/i.test(name) && !tidy(name).some((w) => FLAVORS.has(w) || GOODS.has(w) || MACHINES.has(w) || listable(w)) ? before.replace(/[,;]\s*$/, "") : all));
 const RAN_OUT = [
   /^(?:the |our |my )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:all |completely |totally |now )?(?:out(?: again)?|gone|finished)(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|want|send|get|order|restock|\d))/iu,
-  /^(?:(?:hi|hey|hello)[,!.]? )?(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ((?:(?! (?:on|in|at|to|for|from|with|of|please|pls)\b)[^,.;:!?\n]){3,40}?)(?: (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck|cooler|fridge|freezer|walk-?in|pantry))?(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|send|get|restock)(?: (?:me|us))?\s+(?:some|\d+)\b)/iu,
+  /^(?:(?:hi|hey|hello)[,!.]? )?(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ((?:(?! (?:on|in|at|to|for|from|with|of|please|pls)\b)[^,.;:!?\n]){3,40}?)(?: (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck|cooler|fridge|freezer|walk-?in|pantry))?(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|send|get|restock)(?: (?:me|us))?\s+(?:some|\d+|two|three|four|five|six|ten|a (?:few|case|bag|couple))\b)/iu,
   /^(?:we|i) (?:do ?n['’]?t|do not) have (?:any |much )?(?:more )?([^,.;:!?\n]{3,40}?) left(?=\s*(?:$|[,.;!]| and | so ))/iu,
   /^(?:we|i) (?:usually|normally|always) (?:get|buy|order) (?:our |the )?([^,.;:!?\n]{3,40}?) (?:from|at) [^,.;:!?\n]{2,30}? but (?:they['’]?re|they are|it['’]?s|theyre) (?:all |sold )?out/iu,
   /^double (?:our|my|the) ([^,.;:!?\n]{3,40}?) order\b/iu,
