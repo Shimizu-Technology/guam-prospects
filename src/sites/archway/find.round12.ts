@@ -1,0 +1,171 @@
+import { FOODS } from "../../kit/diet";
+import { inEnglish } from "./contents";
+import { PARTNERS, PRODUCTS, type Product } from "./data";
+import { find, type Found } from "./find";
+import { page, rows, table, type Fail, type Want } from "./find.round11";
+import { INGREDIENTS } from "./ingredients";
+
+/** Round 12: every search in the two reviews, every food word in every language, every brand however it's spaced, and every name, brand, flavor and size said no to. Run from find.test.ts. */
+
+const HAZELNUTS = "We can’t confirm these hazelnut syrups are nut-free. Ask us to check.";
+const UNKNOWN = "We can’t tell from here. Ask us.";
+const NO_WINTERMELON = "We don’t see wintermelon here. Ask us.";
+const DECAF = /decaf/;
+const MILKY = /^(?:thai-tea|green-tea-matcha|java-chip|puremade-caramel-sauce|puremade-white-chocolate-sauce)$/;
+const PRINTING = "/archway/printing";
+
+export const ROUND_12: [q: string, want: Want][] = [
+  // Another language's word for it
+  ["matcha sin leche", { n: 0, near: 0, left: "milk", says: "Our Green Tea Matcha lists milk and coconut. Ask us for one without milk." }], ["frappe powder no leche", { n: 0, near: 0, left: "milk" }], ["caramel sauce no leche", { n: 0, near: 3, never: MILKY, left: "milk" }],
+  ["frappe powder no mani", { n: 0, near: 0, left: "peanuts" }], ["frappe powder no huevos", { n: 0, near: 0 }], ["matcha no blorp", { n: 0, near: 0, says: UNKNOWN }], ["gatas", { n: 0, near: 0 }], ["soja", { n: 0, near: 0 }], ["cacahuate", { n: 0, near: 0 }], ["walang gatas matcha", { n: 0, never: MILKY }],
+  ["hazelnut syrup no nuts", { n: 0, near: 0, says: HAZELNUTS }], ["hazelnut syrup, no tree nuts", { n: 0, near: 0, left: "tree nuts" }], ["mango no banana", { n: 2, never: /crushed/, left: "banana" }],
+  // What's left out is left out everywhere
+  ["only caffeinated coffee", { n: 8, never: DECAF, left: "decaf" }], ["coffee no decaf", { n: 8, never: DECAF, left: "decaf" }], ["mango syrup and coffee but no decaf", { n: 10, has: ["mango-syrup", "puremade-mango-syrup", "kona-fancy", "lavazza-super-crema"], never: DECAF, left: "decaf", missing: "" }],
+  ["iced tea no 3 gallon", { n: 4, left: "the 3 gallon size" }], ["iced tea, not the 3 gallon size", { n: 4, left: "the 3 gallon size" }], ["coffee not 5 lb", { n: 6, never: /colombian|black-label|french/, left: "the 5 lb size" }], ["coffee except 5lb bags", { n: 6, never: /colombian|black-label|french/, left: "the 5 lb size" }],
+  ["already got matcha, need chai", { n: 1, has: ["tiger-spice-chai"], never: /matcha/ }], ["we have enough caramel, send hazelnut syrup", { n: 4, never: /caramel/ }], ["not taro but honeydew", { n: 1, has: ["honeydew-creme"] }], ["taro? pass. how about honeydew?", { n: 1, has: ["honeydew-creme"] }], ["instead of taro send me honeydew", { n: 1, has: ["honeydew-creme"] }],
+  // Ordinary orders
+  ["wintermelon", { n: 0, near: 0, says: NO_WINTERMELON }], ["winter melon", { n: 0, near: 0, says: NO_WINTERMELON }], ["wintermelon syrup", { n: 0, near: 0, says: NO_WINTERMELON }],
+  ["Mo Cafe Java Chip", { n: 1, has: ["java-chip"] }], ["Mo-Cafe Java Chip", { n: 1, has: ["java-chip"] }], ["mocafe", { n: 3 }], ["Mo Cafe", { n: 3 }],
+  ["big train vanilla", { n: 0, near: 5 }], ["lilikoi syrup", { n: 1, has: ["passion-fruit-syrup"] }], ["lilikoi", { n: 2, has: ["passion-fruit-syrup"] }],
+  ["pls send price for java chip 5 bags and taro 2 bags tnx", { n: 2, has: ["java-chip", "taro"], counted: true, missing: "" }],
+  ["we're opening a cafe in Tumon next month and need syrups, matcha, espresso beans and cups", { n: 33, has: ["green-tea-matcha", "matcha-zen-cafe-blend", "vanilla-syrup", "lavazza-super-crema"].filter((id) => PRODUCTS.some((p) => p.id === id)), to: [PRINTING], missing: "" }],
+  ["wholesale price list", { n: 0, near: 0 }], ["in hawaii we used to get kona coffee, need some", { n: 1, has: ["kona-fancy"] }],
+  // Already right, and staying so
+  ["lavaza super crema", { n: 1 }], ["toranni hazlenut", { n: 4 }], ["5-lb coffee", { n: 4 }], ["PB2 454g", { n: 1 }], ["need super crema and taro by friday, we're in tumon", { n: 2, counted: true }],
+];
+
+const MADE_UP = ["blorp", "zindle", "frobnak", "quastel", "mivvet", "trundic", "yoglar", "sneppit", "vorgal", "plimsy"];
+/** Two words, one food. */
+const PAIRS = ["tree nuts", "peanut butter", "corn syrup", "cane sugar", "citric acid", "whey protein", "xanthan gum", "natural flavors", "artificial flavors", "artificial colors", "caramel color", "food coloring", "fruit juice", "vegetable juice", "white chocolate", "dark chocolate", "brown sugar", "passion fruit", "green tea", "black tea", "potassium sorbate", "sodium benzoate", "red 40", "blue 1", "yellow 6", "soy lecithin", "coconut oil", "palm oil", "maple syrup", "sea salt", "ice cream", "cream cheese", "soy sauce", "oat milk", "almond milk", "red dye"];
+const FLAVORS = ["vanilla", "caramel", "hazelnut", "strawberry", "raspberry", "blueberry", "coconut", "mango", "matcha", "macadamia", "watermelon", "honeydew", "pistachio", "peach", "banana", "chocolate", "mocha", "chai", "taro", "cinnamon", "toffee", "peppermint"];
+const SIZES: [x: string, is: RegExp][] = [["3 lb", /(?:^|[^.\d])3 lb/], ["3.5 lb", /3\.5 lb/], ["5 lb", /(?:^|[^.\d])5 lb/], ["2.2 lb", /2\.2 lb/], ["1.1 lb", /1\.1 lb/], ["3 gallon", /\b3.?gal/], ["1 gallon", /(?:^|[^.\d])1.?gal/], ["46 oz", /46 oz/], ["64 oz", /64 oz/]];
+const packed = (p: Product) => p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, " ").replace(/-/g, " ");
+const plain = (name: string) => name.replace(/[“”]/g, "").replace(/, .*$/, "");
+
+const listed = (found: Found) => [...found.items, ...found.related, ...(found.shown?.items ?? []), ...(found.shown?.related ?? [])];
+const told = (found: Found) => [found.heading, ...(found.left ?? []), ...(found.none ?? []), ...(found.notes ?? []), ...(found.missing ?? [])].filter(Boolean).join(" ").toLowerCase();
+/** How a page would print a food, worked out here and not taken from the search. */
+const prints = (food: string) => {
+  const milk = /^(?:milk|dairy|lactose|whey|casein|cheese|butter|cream)$/.test(food);
+  if (food === "cream" || food === "butter" || food === "cheese") return new RegExp(`\\b${food}\\b`);
+  if (milk) return /\b(?:milk|whey|casein|yogurt|cream|butter)\b/;
+  if (/nut$/.test(food) && food !== "coconut") return food === "nut" ? /\bnuts?\b|hazelnut|pistachio|macadamia|almond|peanut/ : new RegExp(`${food}|tree nuts`);
+  if (/^(?:almond|walnut|pecan|pistachio|cashew|macadamia)$/.test(food)) return new RegExp(`\\b${food}`);
+  if (/^soy/.test(food)) return /\bsoy/;
+  return new RegExp(`\\b${food.replace(/y$/, "(?:y|ies)")}(?:s|es)?\\b`);
+};
+const NOT_THIS = /^(?:no|preservative|additive|colorant|dye|meat|poultry|seafood|fish|shellfish|alcohol|barley|flour|gluten|mustard|rye)$/;
+
+export function round12(note: Fail, others: string[]): { cases: number; refused: number } {
+  let refused = 0;
+  const seen: string[] = [];
+  const say = (q: string) => {
+    refused += 1;
+    seen.push(q);
+    return find(q);
+  };
+  table(ROUND_12, note);
+  for (const [q, pair] of [["lavaza super crema", "lavaza Lavazza"], ["toranni hazlenut", "toranni Torani,hazlenut hazelnut"], ["super crema", ""]] as const) if ((find(q).respelled ?? []).map((one) => one.join(" ")).join() !== pair) note(q, `says it read ${(find(q).respelled ?? []).join() || "nothing"}`);
+  if (find("wholesale price list").leads.some((lead) => !lead.ask)) note("wholesale price list", "leads somewhere");
+
+  // Every food word the kit knows, in every language, and ten that aren't words.
+  const WANTED = ["syrup", "coffee", "frappe powder", "matcha", "caramel sauce", "smoothie"];
+  const foods = [...FOODS, "mantequilla", "maní", "nuez", "trigo", "azúcar", "牛乳", "卵", "大豆", "gyunyu", "tamago", "落花生"];
+  for (const word of foods)
+    for (const want of WANTED)
+      for (const q of [`${want} no ${word}`, `${want} without ${word}`]) {
+        const found = say(q);
+        const english = inEnglish(word);
+        const text = told(found);
+        if (english !== word && new RegExp(`(?:^|[^\\p{L}])${word}(?:$|[^\\p{L}])`, "iu").test(text)) note(q, `prints “${word}”: ${text}`);
+        if (NOT_THIS.test(english)) continue;
+        for (const p of listed(found)) if (prints(english).test(page(p)) && !(word === "lactose" && p.id === "tart-culture") && !(english === "corn" && /corn syrup/.test(page(p)))) note(q, `lists ${p.id}`);
+      }
+  for (const word of MADE_UP)
+    for (const want of [...WANTED, ""]) {
+      const q = `${want} no ${word}`.trim();
+      const found = say(q);
+      if (listed(found).length > 0 || found.heading !== UNKNOWN) note(q, `lists ${listed(found).length} and says “${found.heading ?? told(found)}”`);
+    }
+  // "Its page doesn’t list X" is only ever about a word they'd know, and only over pages that don't.
+  for (const pair of PAIRS)
+    for (const want of WANTED) {
+      const q = `${want} no ${pair}`;
+      const found = say(q);
+      const whole = told(found);
+      if (/\b(?:tree|cane|citric|xanthan|natural|artificial|white|dark|brown|passion|potassium|sodium|palm|maple|sea|ice|oat) (?:and|or)\b/.test(whole)) note(q, `splits it: ${whole}`);
+      const is = new RegExp(pair.replace(/s$/, "s?").replace("artificial colors?", "(?:fd&c|caramel color)"));
+      for (const p of listed(found)) if (is.test(page(p))) note(q, `lists ${p.id}`);
+    }
+  // Each of the 84, asked for without something: "doesn't list ingredients" is said only of a page that prints none.
+  for (const p of PRODUCTS)
+    for (const food of ["nuts", "peanuts", "milk", "gluten"]) {
+      const q = `${plain(p.name)}, no ${food}`;
+      const found = say(q);
+      const text = told(found);
+      if (/doesn’t (?:list|print) ingredients|don’t (?:list|print) ingredients/.test(text) && INGREDIENTS.has(p.id) && !PRODUCTS.some((one) => !INGREDIENTS.has(one.id) && plain(one.name).split(" ").some((w) => p.name.includes(w)))) note(q, `says “${text}”, and its page prints them`);
+      for (const one of listed(found)) if (prints(food.replace(/s$/, "")).test(page(one)) || (food !== "gluten" && !INGREDIENTS.has(one.id))) note(q, `lists ${one.id}`);
+    }
+
+  // Every brand, joined, spaced, dotted and dashed.
+  for (const brand of [...new Set(PRODUCTS.map((p) => p.brand)), ...PARTNERS]) {
+    const parts = brand.replace(/([a-z])(?=[A-Z])/g, "$1 ").split(/[\s.&-]+/).filter(Boolean);
+    const says = (found: Found) => `${rows(found)} | ${found.partners?.join() ?? ""}`;
+    for (const tail of ["", " syrup", " coffee, 2 cases"])
+      for (const by of parts.length > 1 ? [" ", "", "-", "."] : [" "])
+        for (const said of [parts.join(by), parts.join(by).toLowerCase(), parts.join(by).toUpperCase()]) if (says(find(said + tail)) !== says(find(brand + tail))) note(said + tail, `isn't the same as “${brand + tail}”: ${says(find(said + tail)).slice(0, 120)} /// ${says(find(brand + tail)).slice(0, 120)}`);
+  }
+
+  // Every name, brand, flavor and size, five ways. Nothing with it is on the list, before a tap or after.
+  const called = (name: string) => (p: Product) => plain(p.name).toLowerCase() === name.toLowerCase();
+  const all: [x: string, is: (p: Product) => boolean, wants: string[]][] = [
+    ...[...new Set(PRODUCTS.map((p) => plain(p.name)))].map((name): [string, (p: Product) => boolean, string[]] => [name, called(name), [PRODUCTS.find(called(name))!.layer === "frappe" ? "frappe powder" : PRODUCTS.find(called(name))!.layer]]),
+    ...[...new Set(PRODUCTS.map((p) => p.brand))].map((brand): [string, (p: Product) => boolean, string[]] => [brand, (p) => p.brand === brand, ["coffee", "syrup", "tea", "frappe powder"]]),
+    ...FLAVORS.map((flavor): [string, (p: Product) => boolean, string[]] => [flavor, (p) => p.name.toLowerCase().includes(flavor), ["syrup", "coffee", "frappe powder"]]),
+    ...SIZES.map(([size, is]): [string, (p: Product) => boolean, string[]] => [size, (p) => is.test(packed(p)), ["coffee", "tea", "frappe powder", "smoothie"]]),
+  ];
+  all.forEach(([x, is, wants], i) => {
+    // The other one is the next of the same kind: two sizes, two names, two flavors.
+    const [y, isY] = all[i + 1] ?? all[i - 1]!;
+    for (const want of wants)
+      for (const [q, both] of [[`${want} no ${x}`, false], [`${want} no ${x} or ${y}`, true], [`${want} no ${y} or ${x}`, true], [`${want} except ${x} and ${y}`, true], [`${want}, not the ${x}`, false], [`everything but ${x}`, false]] as const) {
+        const found = say(q);
+        for (const p of listed(found)) if (is(p) || (both && isY(p))) note(q, `lists ${p.id}`);
+        if (listed(found).length === 0 && !found.heading && !found.unsure) note(q, "shows nothing and says nothing");
+        // What's left was asked for, so it's still there.
+        if (q.startsWith("everything")) continue;
+        const rest = PRODUCTS.filter((p) => (want === "frappe powder" ? "frappe" : want) === p.layer && !is(p) && !(both && isY(p)));
+        if (listed(found).length === 0 && rest.length > 0 && !/^(?:We can’t find|We can’t confirm|That leaves)/.test(found.heading ?? "") && INGREDIENTS.size > 0 && SIZES.some(([size]) => size === x)) note(q, `shows none of ${rest.length} others: ${found.heading ?? ""}`);
+      }
+  });
+
+  // A kind they asked for is on the list, leads somewhere or is named.
+  const KINDS: [word: string, layer: string][] = [["syrups", "syrup"], ["coffee", "coffee"], ["tea bags", "tea"], ["frappe powder", "frappe"], ["smoothie base", "smoothie"], ["matcha", "frappe"], ["taro", "frappe"], ["vanilla syrup", "syrup"], ["espresso beans", "coffee"], ["lavender syrup", ""], ["100 straws", ""], ["oat milk", ""]];
+  for (const [a, is] of KINDS)
+    for (const [b, isB] of KINDS)
+      for (const [c, isC] of KINDS) {
+        if (a === b || b === c || a === c || (a > c && b.length % 2 === 0)) continue;
+        for (const q of [`${a}, ${b} and ${c}`, `we need ${a}, ${b} and ${c} for the new cafe`]) {
+          const found = find(q);
+          if (listed(found).length === 0) continue;
+          for (const [word, layer] of [[a, is], [b, isB], [c, isC]] as const) {
+            const named = [found, ...(found.shown ? [found.shown] : [])].every((one) => [...one.items, ...one.related].some((p) => p.layer === layer) || told(one).includes(word.replace(/^100 /, "").split(" ")[0]!));
+            if (!named) note(q, `drops ${word} without a word`);
+          }
+        }
+      }
+
+  // Manners, once more, over this round's own.
+  const no = /\b(?:no|not|without|except|sin|walang|but|enough|already got|pass|instead)\b/;
+  const some = [...others, ...ROUND_12.map(([q]) => q), ...seen.filter((_, i) => i % 9 === 0)].filter((q) => no.test(q));
+  for (const q of new Set(some)) {
+    const before = rows(find(q));
+    for (const way of ["Q please", "please Q", "Q thanks", "thanks Q", "Q tnx", "tnx Q", "hi Q", "Q hi"]) {
+      const said = way.replace("Q", () => q);
+      refused += 1;
+      const now = rows(find(said));
+      if (now !== before) note(said, `isn't the same as without the manners: ${now.slice(0, 140)} /// ${before.slice(0, 140)}`);
+    }
+  }
+  return { cases: ROUND_12.length, refused };
+}

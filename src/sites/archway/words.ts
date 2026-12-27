@@ -295,11 +295,11 @@ const OPENERS: RegExp[] = [
   /^(?:how much (?:is|are|for|does|do|would)|how much|what(?:['’]?s| is| are| does| do)(?: the| your)? (?:prices?|costs?)(?: of| for| on)?|(?:the )?(?:price|pricing|cost|prices)(?: of| for| on))\b\s*/i,
   /^(?:any|some|the|a|an|your|more|of)\s+/i,
 ];
-const CLOSERS = /[\s,]+(?:please|thanks|thank you|pls)$/i;
+const CLOSERS = /[\s,]+(?:please|thanks|thank you|pls|thx|tnx|ty)$/i;
 const TIMES = /[\s,]+(?:in stock|available|for sale|by (?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow|this week|next week|asap)$/i;
 
 /** "Please", "thanks" and "hi" never change what's found: "buns, no taro please" is "buns, no taro". The message keeps them. */
-const MANNERS = /\b(?:please+|pls+|plz+|thanks+|thank you|thank u|thx|tysm|many thanks)(?: (?:so|very) much| a lot| again| in advance)?\b|(?:^|[\s,])(?:po|sir|ma['’]?am)(?=[\s?.!,]*$)/gi;
+const MANNERS = /\b(?:please+|pls+|plz+|thanks+|thank you|thank u|thx+|tnx+|thnx|tnks|tks|thanx|tysm|many thanks|(?:maraming )?salamat|arigato)(?: (?:so|very) much| a lot| again| in advance| po)?\b|(?:^|[\s,])(?:po|sir|ma['’]?am|ty|hi+|hello+|hey+)(?=[\s?.!,]*$)|^\s*ty\b/gi;
 const GREETING = /^\s*(?:hi+|hey+|hello+|yo|buenas|h[aå]fa adai|good (?:morning|afternoon|evening|day))\b(?: (?:there|guys|team|all|everyone|folks|po|sir|ma['’]?am)\b)?[\s,!.]*/iu;
 export function mannerly(text: string): string {
   const left = text.replace(MANNERS, (all, at: number) => (/\bno\s*$/i.test(text.slice(0, at)) ? all : " ")).replace(GREETING, "").replace(/[^\S\n]+/g, " ").replace(/ (?=[,.;:?!\n]|$)/g, "").replace(/^[\s,.;:!]+|[\s,;]+[!.]*$/g, "");

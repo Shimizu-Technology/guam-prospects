@@ -4,8 +4,8 @@ import { INGREDIENTS, MENTIONS } from "./ingredients";
 
 /** Round 11: every search in the three reviews, and every way of leaving something out against every family of ingredient on the 84 pages. Run from find.test.ts. */
 
-type Fail = (q: string, what: string) => void;
-interface Want {
+export type Fail = (q: string, what: string) => void;
+export interface Want {
   /** How many items really are that. */
   n?: number;
   has?: string[];
@@ -163,11 +163,11 @@ thinking of trying the wild berry hibiscus, do you have samples
 const FAR_OFF = ["Deliver to Tokyo?", "Can you deliver to Hawaii?", "We are in California, need Kona coffee", "do you ship to california", "free delivery to Osaka", "can you deliver taro to Japan", "ship to New York", "we're in Hawaii"];
 
 const ids = (list: Product[]) => list.map((p) => p.id).sort().join(" ");
-const rows = (found: Found) => `${ids(found.items)} | ${ids(found.related)} | ${found.heading ?? ""} | ${(found.left ?? []).join()} | ${found.unsure ? "held" : ""}`;
+export const rows = (found: Found) => `${ids(found.items)} | ${ids(found.related)} | ${found.heading ?? ""} | ${(found.left ?? []).join()} | ${found.unsure ? "held" : ""}`;
 
 /* ---------- What the 84 pages print, by hand, so the search isn't checked against itself ---------- */
 
-const page = (p: Product) => [p.name, INGREDIENTS.get(p.id), MENTIONS.get(p.id), p.warns.lists, p.warns.facility].join(" , ").toLowerCase().replace(/(?:peanut|cocoa) butter/g, (all) => all.replace(" butter", ""));
+export const page = (p: Product) => [p.name, INGREDIENTS.get(p.id), MENTIONS.get(p.id), p.warns.lists, p.warns.facility].join(" , ").toLowerCase().replace(/(?:peanut|cocoa) butter/g, (all) => all.replace(" butter", ""));
 const JUICE = /juice/;
 const DYE = /fd&c|caramel color/;
 /** What they say, and how a page that has it would print it. */
@@ -178,7 +178,7 @@ const FAMILIES: [x: string, printed: RegExp][] = [
   ["milk", /whey|milk|cream|casein|yogurt|butter/], ["whey", /whey|milk|cream|casein|yogurt|butter/], ["coconut", /coconut/], ["soy", /soy|lecithin|tree nuts/], ["mint", /mint/], ["berries", /berr/], ["strawberry", /strawberr/], ["banana", /banana/], ["pineapple", /pineapple/], ["citrus", /citrus|orange|lemon|bergamot/],
   ["cocoa", /chocolate|cocoa|mocha/], ["cinnamon", /cinnamon/], ["salt", /\bsalt\b/], ["citric acid", /citric acid/], ["natural flavors", /natural (?:(?:and|&) artificial )?flavor/], ["xanthan gum", /xanthan/], ["caramel color", /caramel color/], ["vanilla", /vanilla/], ["caramel", /caramel/], ["hazelnut", /hazelnut|tree nuts/],
 ];
-const named = (is: RegExp) => (p: Product) => is.test(p.name);
+export const named = (is: RegExp) => (p: Product) => is.test(p.name);
 /** Names of more than one word are one thing. */
 const NAMES: [x: string, is: (p: Product) => boolean][] = [
   ["dark roast", (p) => /black label|french roast/i.test(p.name)], ["medium roast", (p) => /kona fancy|jamaican|colombian/i.test(p.name)], ["white chocolate", named(/white chocolate/i)], ["brown sugar", (p) => /brown sugar/.test(page(p))], ["green tea", (p) => /green|sencha|jasmine/i.test(p.name) || /green tea/.test(page(p))], ["zero sugar", (p) => p.group === "Puremade Zero Sugar"], ["sugar free", (p) => SF.test(p.id)],
@@ -189,11 +189,11 @@ const OTHER: [y: string, is: RegExp] = ["mango", /mango/];
 /** Seven ways to say it, around what they do want. */
 const SHAPES: [way: string, both: boolean][] = [["no X", false], ["Y no X", false], ["no X Y", false], ["Y no X or Z", true], ["Y except X and Z", true], ["Y, cancel the X", false], ["Y, don't include X", false]];
 const WANTED = ["syrup", "coffee", "tea", "smoothie", "frappe powder", "sauce"];
-const MANNERS = ["Q please", "Q thanks", "hi Q", "Hi, Q, thank you!"];
+const MANNERS = ["Q please", "please Q", "Q thanks", "thanks Q", "Q tnx", "tnx Q", "hi Q", "Q hi", "Hi, Q, thank you!"];
 
-export function round11(note: Fail, others: string[]): { cases: number; refused: number } {
-  let refused = 0;
-  for (const [q, want] of ROUND_11) {
+/** Each search in a list against what it should show and say. */
+export function table(list: [q: string, want: Want][], note: Fail) {
+  for (const [q, want] of list) {
     const found = find(q);
     const all = [...found.items, ...found.related];
     if (want.n !== undefined && found.items.length !== want.n) note(q, `finds ${found.items.length}, not ${want.n}: ${ids(found.items)}`);
@@ -210,6 +210,11 @@ export function round11(note: Fail, others: string[]): { cases: number; refused:
     if (want.counted && !(found.understood || found.sure)) note(q, "is only called close");
     if ((want.held ?? false) !== (found.unsure !== undefined) && (want.held || want.n)) note(q, want.held ? "is taken for plain" : `is held over ${found.unsure}`);
   }
+}
+
+export function round11(note: Fail, others: string[]): { cases: number; refused: number } {
+  let refused = 0;
+  table(ROUND_11, note);
   for (const q of FAR_OFF) {
     const { leads } = find(q);
     if (leads.some(({ title, ask }) => !ask && /free/i.test(title))) note(q, "is told delivery is free");

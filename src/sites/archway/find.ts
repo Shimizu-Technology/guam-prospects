@@ -921,10 +921,10 @@ const several = raw.replace(/\b(?:no|without|not|minus|except)\b[^,;\n]*/gi, "")
     split: (list, part) => {
       const [left, none] = [true, false].map((is) => about(part).filter((one) => list.some((p) => has(one, p)) === is && (is || !one.item))) as [Refusal[], Refusal[]];
       const names = (some: Refusal[]) => some.map((one) => one.label).join(", ").replace(/, (?=[^,]*$)/, " or ");
-      const [foods, things] = [none.filter((one) => one.food), none.filter((one) => !one.food)];
+      const [foods, sized, things] = [none.filter((one) => one.food), none.filter((one) => one.size), none.filter((one) => !one.food && !one.size)];
       return {
         left: left.map((one) => one.label),
-        none: [...(foods.length > 0 ? [`None of these pages list ${names(foods).replace(/ and (?=caramel color|Red #40)/g, " or ")}.`] : []), ...(things.length > 0 ? [`There’s no ${names(things).replace(/\bthe (?=[\d.]+(?:-count| \w+) size)/g, "")} in this list.`] : [])],
+        none: [...(foods.length > 0 ? [`None of these pages list ${names(foods).replace(/ and (?=caramel color|Red #40)/g, " or ")}.`] : []), ...(sized.length > 0 ? [`None of these pages list ${names(sized).replace(/\bthe (?=[\d.]+(?:-count| \w+) size)/g, "a ").replace(/\ba (?=8|11 |18 )/g, "an ")}.`] : []), ...(things.length > 0 ? [`There’s no ${names(things)} in this list.`] : [])],
       };
     },
     unclear,

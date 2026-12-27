@@ -56,7 +56,7 @@ const MEANS = table<RegExp>({
 });
 const SAME_FOOD = table({
   dairy: "milk", lactose: "milk", cheese: "milk", butter: "milk", cream: "milk", whey: "milk", casein: "milk", creme: "milk",
-  soya: "soy", soybean: "soy", lecithin: "soy", cocoa: "chocolate", mocha: "chocolate", espresso: "coffee", matcha: "matcha", nuts: "nut", "tree nut": "nut",
+  soya: "soy", soybean: "soy", lecithin: "soy", cocoa: "chocolate", mocha: "chocolate", espresso: "coffee", matcha: "matcha", nuts: "nut", "tree nut": "nut", "palm oil": "palm", "oat milk": "oat", "soy milk": "soy", "rice milk": "rice", "almond milk": "almond", "coconut milk": "coconut",
   spearmint: "mint", peppermint: "mint", splenda: "sucralose", "ace k": "acesulfame", sweeteners: "sweetener", sweetened: "sweetener", sweet: "sweetener", "artificial sweeteners": "artificial sweetener", "artificial flavors": "artificial flavor", "artificial flavoring": "artificial flavor",
   preservatives: "preservative", "corn syrup": "corn syrup", berries: "berry", flowers: "flower", floral: "flower", spices: "spice", citrusy: "citrus", nutty: "nut", "food dye": "dye", "color dye": "dye", "artificial color": "dye", "artificial colors": "dye", "artificial coloring": "dye", "artificial dye": "dye", "synthetic dye": "dye",
   "red 4": "red 40", "red dye": "fd c red", "red food dye": "fd c red", "red food coloring": "fd c red", "red coloring": "fd c red", "yellow dye": "fd c yellow", "yellow food coloring": "fd c yellow", "blue dye": "fd c blue", "blue food coloring": "fd c blue",
