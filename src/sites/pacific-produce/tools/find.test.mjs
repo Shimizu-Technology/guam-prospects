@@ -355,7 +355,9 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
     const got = hear(query);
     if (got.kind !== "foods" || got.refused || got.matches.length === 0) continue;
     const seen = `${rows(got).map((it) => `${rowText(it)} ${it.names.join(" ")} ${(it.kinds ?? []).join(" ")} ${(it.near ?? []).join(" ")}`).join(" ")} ${(got.unlisted ?? []).join(" ")}`.toLowerCase();
-    const lost = splitOrder(query, { names: items.map((it) => it.name) }).flatMap((part) => part.toLowerCase().split(/[^a-zé]+/)).filter((w) => FOODS.has(w) && !seen.includes(w.replace(/(?<=[^s])s$/, "")));
+    // "2 cs bananas. i meant oranges, not bananas" takes the bananas back.
+    const swapped = /\bi meant\b.*\bnot (.+)$/.exec(query)?.[1].split(" ") ?? [];
+    const lost = splitOrder(query, { names: items.map((it) => it.name) }).flatMap((part) => part.toLowerCase().split(/[^a-zé]+/)).filter((w) => FOODS.has(w) && !seen.includes(w.replace(/(?<=[^s])s$/, "")) && !swapped.includes(w));
     check(lost.length === 0, `${JSON.stringify(query)} says nothing about ${lost.join(", ")}`);
   }
 }
@@ -606,7 +608,8 @@ const TWO_ROWS = [...new Set(items.flatMap((it) => [...it.names, plainName(it)])
   const found = hear(name);
   return found.kind === "foods" && !found.whole && found.matches.length > 1;
 });
-COUNTABLE["cooking oil"] = COUNTABLE.oil;
+for (const name of ["cooking oil", "fryer oil", "frying oil", "fry oil"]) COUNTABLE[name] = COUNTABLE.oil;
+COUNTABLE["fruit snacks"] = COUNTABLE["fruit snack"];
 const plural = (name) => (/(?:s|corn|cabbage|lettuce|broccoli|turkey|chicken|beef|fish|pasta|pork|sausage|ham|juice|syrup|sauce|base|sugar|oil|rice|meat|goods)$/.test(name) ? name : `${name}s`);
 const TAILS = [["bacon", "bacon-pre-cooked"], ["bananas", "bananas"]];
 check(TWO_ROWS.length > 25, `only ${TWO_ROWS.length} foods have two rows`);

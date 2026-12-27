@@ -1162,3 +1162,5 @@ rice not pasta = foods | brown-rice-enriched
 cup noodles 10 cs, beef or chicken, we dont like shrimp = foods | cup-noodles-chicken cup-noodles-beef
 hi, quit sending us raisins. send grapes = foods | red-seedless-grapes
 corned beef hash and corned beef, no spam = foods | corned-beef-hash corned-beef
+cooking oil, not the big one = foods | vegetable-oil-1-gallon
+2 cs macaroni; peppers, no red; 9 cases beef base = foods | macaroni green-bell-peppers yellow-bell-peppers orange-bell-peppers beef-base

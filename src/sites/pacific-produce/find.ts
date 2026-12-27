@@ -1344,8 +1344,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   function sizeOf(food: string, kinds: string[], big: boolean): Ready<T>[] | null {
     const matches = onePart({ raw: food, low: written(food), after: "" }).matches;
-    const its = real(listen(written(food)).text).filter((w) => foods.has(w) && !describes(w));
-    const all = lines.filter((l) => matches.includes(l.item) && its.every((w) => l.nameWords.has(w)));
+    // "Cooking oil" is printed as "Vegetable oil", so only the words their rows print count.
+    const its = real(listen(written(food)).text).filter((w) => foods.has(w) && !describes(w) && lines.some((l) => matches.includes(l.item) && l.nameWords.has(w)));
+    const all = lines.filter((l) => matches.includes(l.item) && its.length > 0 && its.every((w) => l.nameWords.has(w)));
     // "Snacks" is raisins and popcorn too, and nobody can say which of those is big.
     if (all.length === 0 || matches.length - all.length >= all.length) return null;
     if (kinds.length > 0) {
@@ -1510,11 +1511,13 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       const near = words.length > 0 && words.every((w) => describes(w) || (w === "orange" && !/oranges/i.test(text))) && !words.every(isHow) && no.beside && hasFood(no.beside) ? rowsIn(no.beside) : null;
       const rows = no.rows ? items.filter((it) => no.rows!.includes(it.id)) : meantBy(text).filter((it) => !near || (near.has(it) && !askedWith(lines.find((l) => l.item === it)!, words, no.beside!)));
       const lost = !no.rows && rows.length === 0 && !split(text).some((w) => (known(w) || CUTS.has(single(w)) || ABSENT_FOODS.has(single(w)) || ON_ITS_OWN.has(single(w))) && !FILLER.has(w) && !BOXES.has(single(w)) && !COUNTED.has(w));
-      const base = { words, except: no.except, traded: !no.inside && !no.label };
       // "Sausage except pork links" is one of the sausages, by its own name. "Beef patties. No milk." after a single food may be about what's in it.
       // "Cup noodles without shrimp" is the beef and the chicken: the rows are one name with another word on the end.
       const flavor = !no.rows && rows.length > 0 && !FOR_HEALTH.test(rest) && rows.every((it) => /^\w+ \w+, \w+$/.test(it.name) && words.every((w) => wordsOf(it.name.split(", ")[1]!).includes(w))) && found.some(({ matches }) => matches.length > rows.length && matches.every((it) => it.name.split(",")[0] === rows[0]!.name.split(",")[0]));
-      const oneOf = flavor || (no.except && words.length > 1 && listed.has(words.join(" ")) && isKind(rows));
+      const base = { words, except: no.except, traded: !no.inside && !no.label, flavor };
+      // "Macaroni. Peppers, no red": a color picks among the peppers. It says nothing about the macaroni.
+      const hue = near !== null && rows.length > 0 && words.every((w) => HUES.has(w));
+      const oneOf = flavor || hue || (no.except && words.length > 1 && listed.has(words.join(" ")) && isKind(rows));
       if (oneOf || turnedDown({ ...no, apart: no.apart && parts.length > 1, ordered: no.ordered && (parts.length > 1 || refused.length > 1 || !["egg", "milk"].some((w) => words.includes(w))) }, rows)) return { ...base, inside: false, ordered: no.ordered, rows, allergen: false, ingredient: false, lost };
       return { ...base, inside, ordered: no.ordered, rows, lost, allergen: inside && words.some((w) => ALLERGENS.has(w)) && !listed.has(words.join(" ")) && !(words.length > 1 && listed.has(words.at(-1)!) && !ALLERGENS.has(words.at(-1)!)) && !(no.except && isKind(rows)), ingredient: words.some((w) => w === "pork" || SEASONING.has(w) || (ALLERGENS.has(w) && !no.except)) };
     });
@@ -1562,8 +1565,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const close = [...new Set([...chili, ...near])].filter((it) => !all.includes(it));
     if (all.length + close.length === 0 && lost.length === 0) return null;
     const sizes = refused.filter((no) => no.bySize).flatMap((no) => items.filter((it) => no.rows!.includes(it.id)));
-    // Something they cancelled isn't missing from the list.
-    const off = (name: string) => noes.some((no) => no.words.length > 0 && no.words.every((w) => wordsOf(name).includes(w)));
+    // Something they cancelled isn't missing from the list. "Cup noodles without shrimp" cancels no shrimp.
+    const off = (name: string) => noes.some((no) => !no.flavor && no.words.length > 0 && no.words.every((w) => wordsOf(name).includes(w)));
     return { kind: "foods", matches: all, exact: [...new Set(exact)].filter((it) => all.includes(it)), near: close, several: parts.length > 1, leftover: true, unlisted: [...new Set(unlisted)].filter((name) => !off(name)), asked: [...new Set(asked)], ...(held.length > 0 && { held: [...new Set(held)].filter((it) => !all.includes(it)) }), ...(lost.length > 0 && { lost: [...new Set(lost)] }), ...(sizes.length > 0 && { bySize: sizes }), refused: true, gone: out };
   }
 
