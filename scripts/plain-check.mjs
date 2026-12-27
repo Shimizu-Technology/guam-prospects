@@ -167,12 +167,13 @@ for (const item of listed) {
 for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
 for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
 // "Show what we matched" never brings back an item they may have ruled out.
-const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
+const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
   "Shrimp and rice. Actually, just rice.": "rice.", "shrimp and rice, make that just rice": "rice", "shrimp and rice make it just rice": "rice", "shrimp and rice... just rice": "just rice", "shrimp and rice, just the rice": "just the rice",
   "shrimp and rice. rice only": "rice only", "shrimp and rice sorry just rice": "rice", "shrimp, no wait rice": "rice", "shrimp or rice, let's do rice": "rice", "shrimp and rice. let me change that to rice": "rice", "shrimp and rice. I meant rice": "rice",
   "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
   "NO: shrimp / YES: rice, chicken": "YES: rice | chicken",
+  "no shrimp and rice on this order": "", "no shrimp and rice please": "", "no shrimp and rice please thanks": "", "no shrimp, please send rice": "please send rice",
   "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
   "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
   "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken", "chicken, no shrimp, and one rice": "chicken | one rice",
