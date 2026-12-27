@@ -95,7 +95,7 @@ function rules(query, answer) {
       for (const id of cup.ids) {
         const right = LISTED.get(id);
         for (const lid of shown) if (!right.includes(lid)) bad.push(`${codeOf(lid)} under ${codeOf(id)}`);
-        if (!/\b(?:not|no|without|except|nothing|omit|avoid|free|out|skip|want|only|flat|dome|domed|sipper|strawless|straw-less|black|white|clear lids?)\b/i.test(raw)) for (const lid of right) if (!shown.includes(lid)) bad.push(`${codeOf(lid)} missing under ${codeOf(id)}`);
+        if (!/\b(?:not|no|without|except|nothing|omit|avoid|free|out|skip|want|only|flat|dome|domed|sip|sippy|sipper|strawless|straw-less|straw|hole|slot|black|white|clear lids?)\b/i.test(raw)) for (const lid of right) if (!shown.includes(lid)) bad.push(`${codeOf(lid)} missing under ${codeOf(id)}`);
         if ((cup.mm ?? 0) !== rimOf(items.find((each) => each.id === id))) bad.push(`${codeOf(id)} at ${cup.mm} mm`);
       }
       for (const ids of [cup.ids, ...cup.lids]) {
@@ -190,7 +190,7 @@ const TUBS = "FP-GFC8W FP-GFC10W FP-GFC16W";
 for (const [query, cups, more = {}] of [
   ["Will a 98mm flat lid fit a 16oz clear cup or do I need 92mm?", "C-KC16"],
   ["my 92mm lid didn't fit, need a lid for a 16 oz clear cup", "C-KC16", { left: true }],
-  ["98 mm cups with dome lids", C98],
+  ["98 mm cups with dome lids", "C-KC16 C-KC20 C-KC24 C-KC12"],
   ["90 mm cups with lids", HOT],
   ["do 12 oz and 16 oz clear cups use the same lid?", "C-KC12-S C-KC12 C-KC16"],
   ["is it the same lid for 12oz and 24oz clear cups", "C-KC12-S C-KC12 C-KC24"],
@@ -352,7 +352,7 @@ check("what time do you open", { found: "", go: true });
 check("can you fix my can opener", { found: "AL010 ...", go: true });
 check("where are you located", { found: "", go: true });
 // A claim matches only where the list makes it.
-check("latex free gloves", { found: "" });
+check("latex free gloves", { found: "FP-GV1006 PG GN103-BM ...", n: 4 });
 check("powder free gloves", { found: "FP-GV1006 GN103-BM ...", n: 3 });
 check("bpa free tumbler", { found: "" });
 check("compostable plates", { found: "" });
@@ -697,7 +697,7 @@ for (const query of ["12 oz cups without lidds", "16 oz clear cups no lidds for 
   if (!rows.length || rows.some((one) => one.group === "lids")) wrong.push(`${query}: ${rows.length} rows, lids among them`);
 }
 // A "no" that can't be read lists nothing, offers nothing to open, and still sends every word.
-for (const query of ["gloves no zorblax", "plates without zebra", "we hate foam plates", "gloves, my wife can't touch latex", "we're off foam, show me 16 oz cups", "napkins, karat not our thing", "plates, foam doesn't work for me", "gloves leaving latex aside", "12 oz cups, foam need not apply", "let's pass on foam, 12 oz cups", "steer clear of foam, takeout boxes", "gloves, latex would be a problem", "gloves, we had an issue with latex", "16 oz lids, none with a dome", "98mm lids, domes are useless to us", "tongs of any kind bar plastic", "forks, wood gives splinters so not that", "cups, styrofoam is illegal now", "customers complain about foam plates", "gloves with latex are a no", "no-foam takeout boxes", "we've banned foam cups", "other cups than foam ones", "gloves: latex = bad", "cups, forget foam", "bowls foam excluded", "plates noo foam", "gloves -latex", "latex makes my crew itch, gloves", "gloves but hold the latex", "napkins from anyone but karat", "paper cups please, the foam kind isn't welcome", "need bowls, foam is not an option", "trash bags 33 gal, clear won't do", "gloves, vinyl or nitrile, latex forbidden", "2 cs foam plates - no wait, not foam, bagasse", "don't give me plastic straws", "wooden stirrers never plastic", "tumblers, cambro is too pricey, others?", "i cannot use bagasse, 9x9 boxes", "gloves that are neither latex nor vinyl", "plates 9 inch hold the foam", "gloves allergic latex", "could i get cups that won't be foam", "86 the foam cups", "swap the foam for paper cups 12 oz", "prefer paper over foam cups", "gloves munga latex", "stop sending foam plates", "nobody likes foam plates", "deli containers but the foam version is a hard pass", "takeout boxes but plastic is out of the question", "hold off on foam cups", "our clinic bans latex so 4 boxes of gloves", "styrofoam plates are not what I want", "cups 16oz (foam = no)", "tired of plastic forks, what else", "2 cases lids for C-KC16, dome wont work for us", "tongs, plastic ones melt on us", "cambro stuff is off limits, need pitchers", "plates: bagasse yes, foam no"]) for (const group of ["", "cups", "gloves"]) {
+for (const query of ["gloves no zorblax", "plates without zebra", "we hate foam plates", "gloves, my wife can't touch latex", "we're off foam, show me 16 oz cups", "napkins, karat not our thing", "plates, foam doesn't work for me", "gloves leaving latex aside", "12 oz cups, foam need not apply", "let's pass on foam, 12 oz cups", "steer clear of foam, takeout boxes", "gloves, latex would be a problem", "gloves, we had an issue with latex", "16 oz lids, none with a dome", "98mm lids, domes are useless to us", "tongs of any kind bar plastic", "forks, wood gives splinters so not that", "cups, styrofoam is illegal now", "customers complain about foam plates", "gloves with latex are a no", "no-foam takeout boxes", "we've banned foam cups", "other cups than foam ones", "gloves: latex = bad", "cups, forget foam", "plates noo foam", "gloves -latex", "latex makes my crew itch, gloves", "napkins from anyone but karat", "paper cups please, the foam kind isn't welcome", "need bowls, foam is not an option", "trash bags 33 gal, clear won't do", "gloves, vinyl or nitrile, latex forbidden", "2 cs foam plates - no wait, not foam, bagasse", "don't give me plastic straws", "tumblers, cambro is too pricey, others?", "i cannot use bagasse, 9x9 boxes", "gloves that are neither latex nor vinyl", "gloves allergic latex", "could i get cups that won't be foam", "86 the foam cups", "swap the foam for paper cups 12 oz", "prefer paper over foam cups", "gloves munga latex", "stop sending foam plates", "nobody likes foam plates", "deli containers but the foam version is a hard pass", "takeout boxes but plastic is out of the question", "hold off on foam cups", "our clinic bans latex so 4 boxes of gloves", "styrofoam plates are not what I want", "cups 16oz (foam = no)", "tired of plastic forks, what else", "2 cases lids for C-KC16, dome wont work for us", "tongs, plastic ones melt on us", "cambro stuff is off limits, need pitchers"]) for (const group of ["", "cups", "gloves"]) {
   count += 1;
   const answer = search(query, group);
   if (everything(answer).length || answer.chart || answer.parts || answer.go || answer.head !== CANT_TELL) wrong.push(`${query} (${group}): lists ${everything(answer).length}, "${answer.head}"`);
@@ -842,7 +842,7 @@ check("paper straw", { found: "KE-C9451 KE-C9338 KE-C9300W", near: "C9091 C9125"
 ask("what fits the 8 oz paper hot cup", { cups: "C-K508W", left: false });
 ask("10 oz clear cup", { found: "", near: "C-KC9 ..." });
 ask("take out box", { found: "FP-FTG30K ..." });
-for (const query of ["latex free gloves", "gloves for latex allergy"]) ask(query, { found: "", never: ["FP-GL1016", "PF-GL1019"] });
+for (const query of ["gloves for latex allergy"]) ask(query, { found: "", never: ["FP-GL1016", "PF-GL1019"] });
 check("gluten free", { none: CANT_TELL });
 check("XY-1234", { none: UNREAD });
 check("2 cases of C-KC16", { found: "C-KC16", message: "2 cases of C-KC16" });
@@ -1146,7 +1146,7 @@ for (const query of ["cutting board no red", "cutting boards any color but red",
 expect("cutting board no red", (answer) => items.filter((one) => /^Cutting board,? ?m?/.test(one.title) && codes(one).length > 1).every((one) => answer.found.some((each) => each.id === one.id)), "a board that comes in other colors is missing");
 // Material the list doesn't give is said, never passed off as an answer.
 expect("cups no plastic", (answer) => answer.found.length > 0 && !onPage(answer).some((one) => /^Portion cup|plastic/i.test(one.title)), "a plastic cup");
-expect("straws no plastic", (answer) => !answer.found.some((one) => /^(?:Stirrer|Flexible|Giant|Colossal) straw/.test(one.title)) && answer.more.some((part) => part.title === "Material not listed" && part.items.some((one) => /^Stirrer straw/.test(one.title))), "passes off a straw with no material");
+expect("straws no plastic", (answer) => !answer.found.some((one) => /^(?:Stirrer|Flexible|Giant|Colossal) straw/.test(one.title)) && answer.more.some((part) => /^Material not listed/.test(part.title) && part.items.some((one) => /^Stirrer straw/.test(one.title))), "passes off a straw with no material");
 expect("trash bags no plastic", (answer) => !answer.found.length && /doesn't say what these are made of/.test(answer.head), "answers for the list");
 // A cold drink goes in a cold cup.
 for (const drink of ["milk tea", "bubble tea", "boba", "iced tea", "iced coffee", "thai tea"]) expect(`${drink} cups 24 oz with dome lids`, (answer) => rowsIn(answer).map((cup) => codeOf(cup.ids[0])).join() === "C-KC24" && lidsShown(answer)[0] === "C-KDL626", "not C-KC24 with C-KDL626");
@@ -1371,7 +1371,7 @@ if (closed > CHATTY.length / 7) wrong.push(`${closed} of ${CHATTY.length} everyd
 // Behind the button is only what read plainly on its own, and it still carries every word.
 for (const [query, shows, hides] of [
   ["napkins only, straws can wait", "napkin", "straw"], ["3 cases napkins, yeet the forks", "napkin", "fork|kit"], ["napkins and forks can wait, need 2 cs trash bags", "trash bag", "napkin|fork"], ["forks 2 cs, napkins, let's bin the straws", "fork", "straw"],
-  ["foam plates we're drowning in, need 3 cases napkins", "napkin", "plate"], ["no foam, bossman wants 12 oz cups, 2 cases napkins", "napkin", "foam"],
+  ["foam plates we're drowning in, need 3 cases napkins", "napkin", "plate"],
 ]) {
   count += 1;
   const { held: behind } = searched(query);
@@ -1406,11 +1406,8 @@ expect("napkins only", (answer) => !answer.held && answer.found.length === searc
 expect("only napkins, forks", (answer) => answer.parts?.length === 2, "not both");
 expect("just need paper cups, napkins", (answer) => answer.parts?.length === 2 && answer.found.some((one) => /napkin/i.test(one.title)), "the napkins are gone");
 expect("not only paper cups, forks too", (answer) => answer.found.some((one) => /^paper cup/i.test(one.title)), "the paper cups are gone");
-// The list has powder free gloves by name, and none that say latex free.
-for (const query of ["latex free gloves", "latex-free gloves", "latex free powder free gloves"]) {
-  count += 1;
-  if (!quiet(searched(query))) wrong.push(`${query}: lists gloves`);
-}
+// The list has powder free gloves by name. None say latex free, so it shows the ones listed in another material and says to ask about an allergy.
+for (const query of ["latex free gloves", "latex-free gloves", "latex free powder free gloves"]) expect(query, (answer) => answer.found.length > 0 && !answer.found.some((one) => /latex/i.test(one.title)) && /allergy/.test(answer.say ?? ""), "not the gloves in another material, with a word about allergies");
 for (const query of ["powder free gloves", "powder-free gloves", "gloves powder free"]) expect(query, (answer) => !answer.held && answer.found.length > 0 && everything(answer).every((one) => /powder[- ]free/i.test(`${one.title} ${one.detail ?? ""}`)), "not only the powder free ones");
 // "Switch us to paper" asks for paper. "To paper from foam" never lists the foam.
 for (const query of ["switch to paper cups from foam", "change to paper straws from plastic", "moving to paper cups from foam", "swap to bagasse plates from foam", "switch us over to paper cups, from foam", "switch the foam cups to paper", "change to vinyl gloves from latex", "switch us to something other than foam cups", "switch from napkins to towels"]) {

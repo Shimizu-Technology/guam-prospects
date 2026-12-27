@@ -226,7 +226,8 @@ function read(query: string): Reading {
   for (const clause of out.clauses) if (clause.families.includes("foam") && !/\bpaper\b/.test(text)) clause.families = clause.families.filter((one) => one !== "hot");
   // What the lid is made of says which cup only when nothing else does.
   if (!out.clauses.some((clause) => clause.families.length)) for (const { clause, family } of lidMaterials) clause.families.push(family);
-  out.rims = out.clauses.filter((one) => one.ofLid).flatMap((one) => one.mm);
+  // "Does a 98mm lid fit a 92mm cup" is about the cup it names, and "will a 98mm lid fit a 12 oz cup" about every 12 oz cup.
+  if (!out.fit && !out.clauses.some((one) => !one.ofLid && one.mm.length)) out.rims = out.clauses.flatMap((one) => one.mm);
   out.clauses = settle(out.clauses);
   return out;
 }
