@@ -5,6 +5,11 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "don't substitute X", "20 cs cookies, dont substitute X",
+  "get the X outta here",
+  "please don't deliver any X", "don't deliver X", "do not deliver the X this time", "X, please don't deliver it",
+  "X can stay in your freezer", "X can stay where it is", "keep X in your freezer", "keep the X in your warehouse", "X is out of our budget", "the X is over our budget",
+  "subtract X", "please deduct X", "delete the X", "eliminate X", "withhold X please", "strike X",
   "who told you we want X, it's fruit punch", "X we now buy from the navy exchange, still need the other one", "we now get X from sysco", "we buy X from the co-op now", "wag nyo isama yung X", "wala nang X", "ayaw na namin ng X", "huwag na ang X",
   "no X right?", "you left off the X right?", "delivery is free but X free please",
   "X? not today", "X? not this time.", "I'm off X", "we used to get X from you but not now",
@@ -39,6 +44,13 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "cud i get X", "wud u have X", "20 cs X, dont substitute", "X, please don't substitute it",
+  "S&W X", "2 cs B&M X",
+  "Hi, this is Ana. Is X in this week? Need 4 cases.", "Hello I'm Jun from Jeff's, need 2 cs X", "X lang po",
+  "we're outta X, need 3 cs", "2 cs X, omw", "I'm in the parking lot, 2 X please",
+  "2 cs X, don't deliver Monday", "X, don't deliver until Friday", "don't deliver the X before 9", "X, please don't deliver it on Sunday", "1 c/s X",
+  "roma X", "3 cs vine ripe X", "granny smith X", "X, 2 cs navel X", "vidalia X",
+  "checking if you still carry X", "just checking if you still have X", "wondering if u still sell X", "our cook quit, need X", "can the public buy X", "X, please keep cold",
   "pa-order ng 2 case X", "available pa ba yung X?", "may X pa ba", "pwede ba mag order ng X", "paki deliver ng X bukas", "kailangan ko ng X", "meron pa kayong X?", "we now order X from you every week",
   "2 cs X. Free delivery right?", "2 cs X, delivery is free right?", "same day delivery right? X",
   "we ran through our X faster than expected, can you send 6 cases", "the navy used to get X from you", "customer is waiting, 2 cs X",
@@ -89,10 +101,18 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
+  "Shrimp and rice. Actually, just rice.": "rice.", "shrimp and rice, make that just rice": "rice", "shrimp and rice make it just rice": "rice", "shrimp and rice... just rice": "just rice", "shrimp and rice, just the rice": "just the rice",
+  "shrimp and rice. rice only": "rice only", "shrimp and rice sorry just rice": "rice", "shrimp, no wait rice": "rice", "shrimp or rice, let's do rice": "rice", "shrimp and rice. let me change that to rice": "rice", "shrimp and rice. I meant rice": "rice",
+  "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
+  "NO: shrimp / YES: rice, chicken": "YES: rice | chicken",
+  "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
+  "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
+  "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
   "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
 })) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
+if (partsToShow(["ease up on the rice", "2 cs chicken"], (part) => /rice|chicken/.test(part), (word) => /^(?:rice|chicken)$/.test(word)).join() !== "2 cs chicken") say("showed a part with a word nobody knows");
 // Processor time, not the clock: a busy computer must not fail this.
 const before = process.cpuUsage().user;
 unsureWords("qzxwv ".repeat(400), () => false);
