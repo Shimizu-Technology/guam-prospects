@@ -291,7 +291,7 @@ export function HoldsPage() {
         </div>
       </div>
       <p className="qd-wrap qd-from">
-        Food from our <span className="qd-nowrap">2007 to 2014 military orders,</span> grouped for browsing
+        Food from our 2007 to 2014 military orders, grouped for browsing
       </p>
 
       <p className="sr-only" role="status">
