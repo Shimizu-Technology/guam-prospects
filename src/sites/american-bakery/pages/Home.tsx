@@ -92,14 +92,15 @@ export function HomePage() {
       <section className="ab-kitchens">
         <Flag edge="top" />
         <div className="ab-wrap ab-kitchens-grid">
-          <h2>“We welcome wholesale orders for your stores or restaurants.”</h2>
+          <h2>We can bake thousands of buns and loaves a day.</h2>
           <div>
-            <p>We can bake thousands of buns and loaves a day, and deliver to most stores, restaurants and hotels.</p>
+            <p>We deliver to most stores, restaurants and hotels.</p>
             <Link className="ab-button" to="/american-bakery/kitchens">
               How to buy for a kitchen
             </Link>
             <p className="ab-login">
-              Already a customer? <a href={BUSINESS.login}>Log in to your wholesale account</a>
+              <span>Already a customer? </span>
+              <a href={BUSINESS.login}>Log in to your wholesale account</a>
             </p>
           </div>
         </div>
@@ -123,6 +124,17 @@ export function HomePage() {
             <Link to="/american-bakery/bread?show=rolls">See all ten rolls</Link>
           </div>
         </div>
+        {/* A little deeper in the middle tones. White stays white. */}
+        <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute" }}>
+          <filter id="ab-mid" colorInterpolationFilters="sRGB">
+            <feComponentTransfer>
+              <feFuncR type="gamma" exponent="1.3" />
+              <feFuncG type="gamma" exponent="1.3" />
+              <feFuncB type="gamma" exponent="1.3" />
+            </feComponentTransfer>
+            <feColorMatrix type="saturate" values="0.9" />
+          </filter>
+        </svg>
         <Shelf
           items={[
             { image: "pan-de-sal", bread: bread("Pan de Sal") },

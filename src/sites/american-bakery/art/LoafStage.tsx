@@ -10,9 +10,9 @@ const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
  * apart or puts it back together, and `onStop` hears each step as it goes by.
  *
  * The headline stands on the counter's back edge, so the drawing is measured from the words:
- * `h1 i` marks the line its letters stand on. Round letters reach a little under that line, so the
- * counter starts just where they end. On a phone the bread starts below the words. On a wide screen, or a
- * phone held sideways, it stands beside them.
+ * `h1 i` marks the line its letters stand on. Round letters reach a little under that line, so on a wide
+ * screen, or a phone held sideways, the counter starts just where they end and the bread stands beside
+ * them. Stacked on a phone or a tablet, the counter starts a little lower and the bread is below the words.
  */
 export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop: number) => void; label: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -30,6 +30,8 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     if (drag.current || sent.current === stop) return;
     sent.current = stop;
     send.current(stop);
+    // A tab does what the drag does, so nobody needs telling any more.
+    setTouched(true);
   }, [stop]);
 
   useEffect(() => {
@@ -108,11 +110,11 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       size = {
         w: o.width,
         h: o.height,
-        back: Math.ceil(foot.bottom - o.top + round),
+        back: Math.ceil(foot.bottom - o.top + round) + (wide ? 0 : 10),
         // A line at the bottom of the counter is kept for the word about dragging.
         room: wide
           ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - (sideways.matches ? 20 : 34) }
-          : { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 6 : 14), bottom: lip - (o.height < 330 ? 16 : 24) },
+          : { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 2 : 8), bottom: lip - (o.height < 330 ? 14 : 20) },
       };
       box.style.setProperty("--loaf", `${Math.round((size.room.left + size.room.right) / 2)}px`);
       const d = Math.min(3, window.devicePixelRatio || 1), w = Math.round(o.width * d), h = Math.round(o.height * d);
@@ -198,7 +200,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     <div ref={host} className="ab-stage" role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
       <canvas ref={canvas} />
       <p className="ab-slide" data-gone={touched || undefined} aria-hidden="true">
-        Drag the loaf
+        Drag to change the cut
       </p>
     </div>
   );

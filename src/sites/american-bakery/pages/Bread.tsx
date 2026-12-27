@@ -2,22 +2,23 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Drawing } from "../art/Drawing";
-import { paintBags, paintSliced } from "../art/scenes";
+import { paintBags, paintFocaccia, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, type Bread, type GroupId } from "../data";
 import { loadSearch, ready, type Find } from "../find";
 import site from "../site.json";
 
 const FIRST = 3;
+const DIET = "Allergies or a special diet? This list doesn’t show ingredients, so ask us.";
 
 const DRAWN: Partial<Record<GroupId, { paint: typeof paintBags; label: string }>> = {
   loaves: { paint: paintSliced, label: "A drawing of a square loaf cut into sandwich slices." },
+  flat: { paint: paintFocaccia, label: "A drawing of a sheet of focaccia in its pan, cut into squares, with two lifted out." },
   crumbs: { paint: paintBags, label: "A drawing of a bag of croutons and a bag of bread crumbs." },
 };
 const PHOTOS: Partial<Record<GroupId, { name: string; alt: string }>> = {
   buns: { name: "hot-dog-buns-wide", alt: "Hot dog buns in their bag" },
   rolls: { name: "pan-de-sal-wide", alt: "Pan de sal in its bag" },
-  flat: { name: "focaccia", alt: "A round focaccia in its bag" },
   sweet: { name: "cinnamon-rolls", alt: "Iced cinnamon rolls in a wrapped pack" },
 };
 
@@ -224,17 +225,8 @@ export function BreadPage() {
     matches.current?.focus({ preventScroll: true });
   };
 
-  // On a phone the kinds run off the side, so the one chosen comes into view.
-  const chips = useRef<HTMLDivElement>(null);
-  const showChosen = () => {
-    const row = chips.current;
-    const on = row?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2 });
-  };
-  useEffect(showChosen, [show]);
-
   return (
-    <div className="ab-range">
+    <div className="ab-range" data-searching={words !== "" || undefined}>
       <div className="ab-wrap ab-range-head">
         <h1>All {BREADS.length} breads, buns and pies</h1>
         <div>
@@ -272,10 +264,10 @@ export function BreadPage() {
               </button>
             )}
           </div>
-          <p className="ab-diet">Allergies or a special diet? This list doesn’t show ingredients, so ask us.</p>
+          <p className="ab-diet">{DIET}</p>
         </div>
       </div>
-      <div ref={chips} className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && showChosen()}>
+      <div className="ab-wrap ab-chips" role="group" aria-label="Kinds of bread">
         <button type="button" aria-pressed={!show} onClick={showAll}>
           All
         </button>
@@ -286,7 +278,7 @@ export function BreadPage() {
         ))}
       </div>
 
-      <div className="ab-wrap ab-count" role="status" data-unsure={unsure || undefined}>
+      <div className="ab-wrap ab-count" role="status" data-unsure={unsure || undefined} data-head={found?.line.startsWith("Without") || undefined}>
         {words && !find && <p>{missing ? "The search didn’t load. Ask us, or choose a kind above." : "Looking…"}</p>}
         {found && <p>{found.line}</p>}
         {found?.rest && <p className="ab-rest">{found.rest}</p>}
@@ -318,6 +310,7 @@ export function BreadPage() {
           {found && found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
           {found && found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
           {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
+          <p className="ab-diet">{DIET}</p>
           {!found?.matched && (
             <button type="button" className="ab-more ab-every" onClick={showAll}>
               Show all {BREADS.length} items

@@ -9,6 +9,7 @@ import { BreadPage } from "./pages/Bread";
 import { HomePage } from "./pages/Home";
 import { KitchensPage } from "./pages/Kitchens";
 import { MissingPage } from "./pages/Missing";
+import { reopener } from "./reopen";
 import { StoresPage } from "./pages/Stores";
 import { Stripes } from "./Stripes";
 import site from "./site.json";
@@ -144,19 +145,24 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 
 export default function AmericanBakerySite() {
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [reopen] = useState(reopener);
+  const close = useCallback(() => {
+    reopen.closing();
+    setAsk(null);
+  }, [reopen]);
   // The step that Back undoes is there before the sheet is, so a quick Back can't leave the page. The kit's sheet takes this step over as its own.
   const open = useCallback((next: Ask) => {
     if (!window.history.state?.kitSheet) window.history.pushState({ ...window.history.state, kitSheet: `ask-${Date.now()}` }, "");
-    setAsk(next);
-  }, []);
+    setAsk(reopen.opening(next));
+  }, [reopen]);
   useEffect(() => {
-    const back = () => !window.history.state?.kitSheet && setAsk(null);
+    const back = () => !window.history.state?.kitSheet && close();
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
-  }, []);
+  }, [close]);
   const { pathname } = useLocation();
   // Back closes the sheet along with the page it was opened on.
-  useEffect(() => setAsk(null), [pathname]);
+  useEffect(() => close(), [pathname, close]);
 
   /** The words beside each empty field (theme.css) stand in for the browser's own bubble, which only shows one and then goes. */
   const sayWhatsMissing = (e: FormEvent<HTMLElement>) => {
@@ -198,8 +204,8 @@ export default function AmericanBakerySite() {
         <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
       </Routes>
       {ask && (
-        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onClickCapture={(e) => pickUp(e, true)} onInputCapture={() => (untouched.current = false)}>
-          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
+        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onSubmitCapture={reopen.onPreview} onClickCapture={(e) => (reopen.onTap(e), pickUp(e, true))} onInputCapture={() => (untouched.current = false)}>
+          <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={close} />
         </div>
       )}
     </AskContext.Provider>

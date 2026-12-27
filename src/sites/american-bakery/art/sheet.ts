@@ -22,7 +22,7 @@ function outline(p: Portion, grow = 0): Pt[] {
   const outer = { front: p.col === COLS - 1, back: p.col === 0, near: p.row === 0, far: p.row === ROWS - 1 };
   const side = (a: Pt, b: Pt, out: boolean, seed: number) => {
     for (let i = 0; i < n; i++) {
-      const t = i / n, r = out ? Math.sin(Math.PI * t) * 0.018 + (rnd(p.id * 7 + seed + i) - 0.5) * 0.012 : 0;
+      const t = i / n, r = out && i > 0 ? Math.sin(Math.PI * t) * 0.018 + (rnd(p.id * 7 + seed + i) - 0.5) * 0.012 : 0;
       const nx = Math.sign(b[1] - a[1]), ny = -Math.sign(b[0] - a[0]);
       pts.push([mix(a[0], b[0], t) + nx * r, mix(a[1], b[1], t) + ny * r]);
     }
@@ -45,7 +45,7 @@ const N = 8;
 /** One side, standing under its stretch of the outline: baked, or cut to show pale crumb with a few small, uneven gaps. */
 function side(c: Ctx, v: View, run: Pt[], at: (x: number, y: number, z: number) => P3, cut: boolean, light: boolean, seed: number) {
   const strip = (y0: number, y1: number, fill: string, wob = 0) => {
-    const top = run.map(([x, z], i) => project(v, at(x, y1 + (wob ? (rnd(seed + i) - 0.5) * wob : 0), z)));
+    const top = run.map(([x, z], i) => project(v, at(x, y1 + (wob && i > 0 && i < run.length - 1 ? (rnd(seed + i) - 0.5) * wob : 0), z)));
     const foot = run.map(([x, z]) => project(v, at(x, y0, z))).reverse();
     poly(c, [...top, ...foot], fill, 0.8);
   };
@@ -87,6 +87,10 @@ function portion(c: Ctx, v: View, p: Portion) {
   ways.forEach(([nx, nz], i) => {
     const c0 = Math.cos(p.turn), s0 = Math.sin(p.turn), n: P3 = [nx * c0 - nz * s0, 0, nx * s0 + nz * c0];
     if (dot(n, EYE) <= 0) return;
+    // Between two portions still in the pan there's only a dark line where the knife went.
+    const beside = p.y > 0 && portions.some((o) => o.y > 0 && o.col === p.col + nx && o.row === p.row + nz);
+    const [a, b] = [top[i * N]!, top[((i + 1) * N) % top.length]!];
+    if (beside) return poly(c, [at(a[0], 0, a[1]), at(a[0], H, a[1]), at(b[0], H, b[1]), at(b[0], 0, b[1])].map((q) => project(v, q)), "#8f4a1c", 1);
     side(c, v, [...top.slice(i * N, i * N + N), top[((i + 1) * N) % top.length]!], at, !baked[i], n[0] > 0.5, p.id * 31 + i * 11);
   });
   poly(c, map(top), "#c4752f", 1);

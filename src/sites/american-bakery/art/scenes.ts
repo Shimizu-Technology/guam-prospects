@@ -30,3 +30,11 @@ export function paintCrumbs(c: Ctx, w: number, h: number) {
 export function paintSheet(c: Ctx, w: number, h: number) {
   drawSheet(c, w, h, "#d9bf92");
 }
+
+/** The same sheet on the blue counter, for the list. */
+export function paintFocaccia(c: Ctx, w: number, h: number) {
+  drawSheet(c, w, h, SHADE);
+  c.globalCompositeOperation = "destination-over";
+  ground(c, w, h);
+  c.globalCompositeOperation = "source-over";
+}
