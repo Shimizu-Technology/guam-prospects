@@ -1710,10 +1710,10 @@ Hey boss, you guys got chicken wings, ranch, and potatoes this week? | match | C
 Looking to restock our kitchen — 4 cases boneless chicken breasts, 2 cases pork spareribs, 50lb rice, salad oil | closest | Chicken breasts, Pork spareribs, Rice, Salad oil, !Chicken thighs
 skip shrimp. Rice and 1 case of eggs | closest | Rice, Eggs, !Shrimp
 shrimp 86, rice 2 cs | closest | Rice, !Shrimp
-yo, what's good for a bbq saturday? need ribs and hot dogs | closest | Pork spareribs, Pork sausage
-Hi, we're a daycare in Dededo and we go through a lot of milk, cereal and apple juice | closest | Milk, Cereal
+yo, what's good for a bbq saturday? need ribs and hot dogs | closest | Beef rib, Beef short ribs, Pork spareribs, Pork sausage
+Hi, we're a daycare in Dededo and we go through a lot of milk, cereal and apple juice | closest | Milk, Chocolate milk, Dry milk, Cereal
 Our restaurant is out of salmon and cod, can you help? | closest | Salmon fillets, Cod fillets
-We're doing breakfast for 200: eggs, sausage, pancakes, syrup | closest | Eggs, Pork sausage, Waffles
+We're doing breakfast for 200: eggs, sausage, pancakes, syrup | closest | Eggs, Liquid eggs, Pork sausage, Waffles
 Good pm, available po ba ang chicken quarters at pork chops? | closest | Chicken quarters, Pork chops
 Dear sales team, kindly provide pricing for beef brisket and pork loin | closest | Beef brisket, Pork loin
 do you deliver? need seafood, my kid is allergic to shrimp | need | !Shrimp, !Lobster
