@@ -1,0 +1,71 @@
+/**
+ * Two things in one order, one wanted and one not: "I'm good on ketchup, just the BBQ sauce", "chips next month, cookies now",
+ * "swap Lay's for Doritos". Only the wording is read here. find.ts looks each side up by itself.
+ */
+export interface Either {
+  yes: string;
+  no: string;
+  /** "I'm good on ketchup, BBQ sauce" could be one of each or two they have, so the page asks before it shows the second. */
+  unsure?: boolean;
+  /** Split between two words, with nothing there to say so. */
+  guess?: boolean;
+}
+
+const HELLO = String.raw`^\s*(?:(?:so|ok|okay|hi|hey|hello|yeah|actually|and|but|well|oh)[\s,!.]+)*`;
+const END = String.raw`[\s.!?]*$`;
+const WANT = String.raw`(?:(?:so|but|and|then)\s+)?(?:(?:we|i)\s+)?(?:(?:just|only)(?:\s+(?:need|want|send|get|do|the|some|add|bring))*|need|want|send(?:\s+(?:us|me))?|(?:get|give|bring)\s+(?:us|me))\s+(?:the\s+|some\s+)?`;
+const HAVE = String.raw`(?:(?:i\s?['’]?m|i\s+am|we\s?['’]?re|we\s+are|we\s+r|i|we|i['’]?ve|we['’]?ve)\s+)?(?:(?:all|still|already|pretty|really|quite|totally|currently)\s+)*(?:(?:good|set|fine|ok|okay|covered)\s+(?:on|for)|(?:loaded|stocked|overstocked|overloaded|full)(?:\s+up)?\s+(?:with|on|of)|(?:(?:have|got)\s+)?(?:enough|plenty|(?:a\s+lot|lots|tons|loads)\s+of)(?:\s+of)?)\s+(?:the\s+|our\s+)?`;
+const DAY = String.raw`(?:(?:next|this)\s+)?(?:mon|tues?|wed(?:nes)?|thurs?|thu|fri|sat(?:ur)?|sun)(?:day)?|tomorrow|(?:the\s+)?(?:weekend|\d{1,2}(?:st|nd|rd|th)?)|next\s+\w+|(?:jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)\p{L}*(?:\s+\d{1,2})?`;
+const NOT_YET = String.raw`(?:(?:is\s+|are\s+)?not\s+(?:un)?(?:till?|before)\s+(?:${DAY}))`;
+const LATER = String.raw`(?:(?:can\s+wait\s+(?:un)?till?\s+|(?:for|on)\s+(?:the\s+)?)?next\s+(?:week|month|time|order|year|delivery|round)|later(?:\s+on)?|another\s+time|${NOT_YET})`;
+const NOW = String.raw`(?:right\s+now|for\s+now|now|today|tonight|this\s+(?:week|time|order|month)|asap|first)`;
+const GAP = String.raw`(?:\s*[,;.–-]\s*|\s+)(?:(?:and|but|so)\s+)?`;
+const ASK = String.raw`(?:(?:can|could|would|may)\s+(?:we|you|u|i)(?:\s+(?:please|pls))?|please|pls|(?:we|i)(?:\s+(?:want|need|would\s+like)|['’]d\s+like)\s+to|let['’]?s|time\s+to|want\s+to|need\s+to)\s+`;
+const OURS = String.raw`(?:(?:the|our|my|usual|regular|last\s+week['’]?s)\s+)*`;
+const WHEN = String.raw`(?:\s+(?:this|next)\s+(?:time|week|month|order)|\s+(?:today|tomorrow|now|please|pls|thanks?|from\s+now\s+on|going\s+forward))*`;
+
+const made = (source: string) => new RegExp(source, "iu");
+/** Tried in order. The names say which side is which. */
+const FORMS: RegExp[] = [
+  made(`${HELLO}${HAVE}(?<no>.+?)${GAP}${WANT}(?<yes>.+?)${END}`),
+  made(`${HELLO}${HAVE}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?<yes>[^,;]+?)\\s+(?:please|pls|plz)${END}`),
+  made(`${HELLO}(?:just\\s+|only\\s+)?(?:the\\s+)?(?<yes>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:but\\s+|and\\s+)?(?:i\\s?['’]?m|i\\s+am|we\\s?['’]?re|we\\s+are|we|i)\\s+${HAVE}(?<no>[^,;]+?)${END}`),
+  made(`${HELLO}(?<no>.+?)\\s+${LATER}${GAP}(?:(?:just|only)\\s+)?(?<yes>.+?)\\s+${NOW}${END}`),
+  made(`${HELLO}(?<no>.+?)\\s+${LATER}${GAP}${NOW}\\s*,?\\s+(?:(?:just|only)\\s+)?(?<yes>.+?)${END}`),
+  made(`${HELLO}(?<yes>.+?)\\s+${NOW}${GAP}(?<no>.+?)\\s+${LATER}${END}`),
+  made(`${HELLO}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s+${NOT_YET}\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?<yes>.+?)${END}`),
+  made(`${HELLO}(?<yes>.+?)\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s+${NOT_YET}${END}`),
+  made(`${HELLO}(?:${ASK})?(?:(?:do|have|get|take|send)\\s+)?(?<yes>.+?)\\s+(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>(?:[^,;.]|\\.(?=\\S))+?)${WHEN}${END}`),
+  made(`${HELLO}(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>[^,;]+?)\\s*[,;]\\s*(?:${WANT}|(?:${ASK})(?:have|get|do)\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:${ASK})?(?:swap(?:\\s+out)?|trade|exchange)\\s+${OURS}(?<no>.+?)\\s+(?:for|to|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:${ASK})?(?:switch(?:ing)?|chang(?:e|ing)|move|moving)\\s+(?:us\\s+|me\\s+|over\\s+)?(?:from\\s+)?${OURS}(?<no>.+?)\\s+(?:over\\s+)?(?:to|for|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:${ASK})?(?:switch(?:ing)?|chang(?:e|ing)|move|moving)\\s+(?:us\\s+|me\\s+)?(?:over\\s+|back\\s+)?to\\s+(?:the\\s+)?(?<yes>.+?)\\s+from\\s+${OURS}(?<no>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:${ASK})?(?:replace|sub(?:stitute)?(?:\\s+out)?)\\s+${OURS}(?<no>.+?)\\s+(?:with|by)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:no\\s+more|no|stop(?:\\s+sending)?|enough|done\\s+with|not)\\s+(?:of\\s+)?(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:but\\s+|and\\s+)?(?:${WANT})?(?<yes>[^,;]+?)\\s+instead${WHEN}${END}`),
+];
+const NO_COMMA = made(`${HELLO}(?:no\\s+more|no|stop(?:\\s+sending)?|enough|done\\s+with)\\s+(?:of\\s+)?(?:the\\s+)?(?<both>(?:[^,;.]|\\.(?=\\S))+?)\\s+instead${WHEN}${END}`);
+const TWO = made(`${HELLO}${HAVE}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*,\\s*(?<yes>(?:[^,;.]|\\.(?=\\S))+?)${END}`);
+
+/** Each way the words split into one wanted and one not. The first that names two real things wins. */
+export function eithers(text: string): Either[] {
+  const got: Either[] = [];
+  for (const form of FORMS) {
+    const { yes, no } = form.exec(text)?.groups ?? {};
+    if (yes && no) got.push({ yes, no });
+  }
+  const words = NO_COMMA.exec(text)?.groups?.both?.split(/\s+/) ?? [];
+  for (let at = words.length - 1; at > 0 && words.length <= 8; at -= 1) got.push({ no: words.slice(0, at).join(" "), yes: words.slice(at).join(" "), guess: true });
+  const { yes, no } = TWO.exec(text)?.groups ?? {};
+  if (got.length === 0 && yes && no) got.push({ yes, no, unsure: true });
+  return got;
+}
+
+const ABOUT = String.raw`(?:(?:p\.?\s?o\.?|purchase\s+order|invoice|inv|account|acct|a\/c|ref(?:erence)?|quote)\.?\s*(?:(?:no|num(?:ber)?|id)\b\.?)?\s*(?:is\s+)?[:#]*|(?:order|customer|cust|job|ticket)\s*(?:#|(?:no|num(?:ber)?|id)\b\.?\s*[:#]?))`;
+const PAPER = new RegExp(String.raw`(^|[\s,;:(–-])(?:(?:for|on|under|per|re|against|our|my|the|this\s+is)[\s:]+)*${ABOUT}\s*[a-z]{0,4}-?\d{2,}[\w/-]*\)?(?=$|[\s,;:.)!–-])`, "giu");
+/** "Toothpaste PO 5512", "invoice #88213: ketchup": the paperwork, not the thing. */
+export const withoutPaper = (text: string) => text.replace(PAPER, "$1 ").replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, "").replace(/\s*[,;:]\s*(?=[,;:])/g, "");
+
+/** "No flavor", "plain", "original": the kind that prints no flavor. */
+export const NO_FLAVOR = /\b(?:(?:no|without|w\/o|zero) (?:any |added )?flavou?r(?:s|ed)?|(?:un|non[- ]?)flavou?red|flavou?r(?:less|[- ]free)|not flavou?red|plain|original)\b(?! (?:text|colou?r|box|packag\w*|bag))/i;
+/** "No scent", "unscented", "fragrance free": none of our rows says. */
+export const NO_SCENT = /\b(?:(?:no|without|w\/o|zero) (?:any |added )?(?:scents?|fragrances?|perfumes?|smell)|un(?:scented|perfumed)|(?:scent|fragrance|perfume)[- ]?(?:free|less)|not scented)\b/i;

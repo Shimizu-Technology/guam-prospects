@@ -282,6 +282,7 @@ export function RangePage() {
     else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
     else if (found.browse) status = items.length < PRODUCTS.length ? `${items.length} of our ${PRODUCTS.length} listings. Ask what’s in today.` : EVERYTHING;
     else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
+    else if (found.part) status = `We can’t tell the “${found.part}” part from here. Ask us.`;
     else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0 && found.left.length > 0) status = "";
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";

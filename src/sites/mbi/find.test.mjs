@@ -858,6 +858,66 @@ test("“only” and “no” in front of a colon are about every line, and “n
   // What's in it, no row says.
   for (const typed of ["ice cream, no gelatin", "pizza without lard", "pizza no yeast", "ice cream, no rum", "corned beef, no nitrates", "ice cream, no Nutella"]) assert.ok(find(products, typed).untold && shownFor(typed).length === 0, typed);
 });
+/** Each side alone says what should show: everything the wanted one finds, less everything the other one is. */
+const ONE_NOT_OTHER = [
+  "im good on A just B", "I'm good on A, just the B", "we're all good on A, just the B", "we're set on A just the B", "loaded with A, just the B", "we're loaded with A, just B",
+  "A next week, B now", "B now, A next week", "A next month, B now", "B now, A next month", "A later, B now", "B now, A later", "A not till friday, B now", "B, A not till friday", "A next month, B today", "B today, A next week",
+  "no more A, B instead", "no more A B instead", "B instead of A", "swap A for B", "swap the A for the B", "switch from A to B", "switch A to B", "replace A with B",
+];
+const pairsOf = (names) => names.flatMap((a) => names.filter((b) => a !== b).map((b) => [a, b]));
+const oneNotOther = (names, every) => {
+  const alone = new Map(names.map((name) => [name, shownFor(name)]));
+  const wrong = [];
+  let tried = 0;
+  for (const [n, [a, b]] of pairsOf(names).entries()) for (const [f, form] of ONE_NOT_OTHER.entries()) {
+    if ((n + f) % every) continue;
+    const [theirs, ours] = [alone.get(a), alone.get(b)];
+    const wanted = ours.filter(({ id }) => !theirs.some((p) => p.id === id));
+    const typed = form.replace(/\b([AB])\b/g, (_, key) => (key === "A" ? a : b));
+    const got = find(products, typed);
+    const rows = [...got.items, ...got.like];
+    tried += 1;
+    // A whole row they turned down may only stay with that kind off it.
+    // "Swap Anchor for Anchor Food Professionals" is about the longer name.
+    const leak = rows.filter((row) => row.brand !== b && theirs.some((p) => p.id === row.id && (p.kinds?.length ?? 0) <= (row.kinds?.length ?? 0) && !(p.kinds && row.kinds && p.kinds.every((kind) => !row.kinds.includes(kind)))));
+    if (leak.length) wrong.push(`${typed}: shows ${ids(leak)}`);
+    if (wanted.length && (got.unsure || !wanted.some(({ id }) => rows.some((row) => row.id === id)))) wrong.push(`${typed}: lost ${b}${got.unsure ? ", held" : ""}`);
+  }
+  return { wrong, tried };
+};
+const EVERY_KIND = ["chips", "cookies", "ice cream", "gum", "candy", "macadamias", "pizza", "lasagna", "spaghetti", "ketchup", "bbq sauce", "butter", "butter sheets", "cream cheese", "cheddar", "whipping cream", "milk", "evaporated milk", "creamer", "coffee", "iced coffee", "juice", "tea", "milk tea", "water", "corned beef", "fish", "chicken", "beef", "oats", "infant formula", "toothpaste", "body wash", "bar soap", "hand soap", "dish soap", "laundry detergent", "shampoo", "popsicles", "cones"];
+const EVERY_BRAND = [...new Set(products.map((p) => p.brand))].filter((name) => name && find(products, name).items.length > 0);
+test("one wanted and one not: every pair of kinds, and every pair of brands", () => {
+  const every = process.env.EVERY_PAIR ? 1 : 24;
+  const [kinds, brands] = [oneNotOther(EVERY_KIND, every), oneNotOther(EVERY_BRAND, every)];
+  console.log(`${kinds.tried + brands.tried} with one wanted and one not, ${kinds.wrong.length + brands.wrong.length} wrong`);
+  assert.deepEqual([...kinds.wrong, ...brands.wrong], []);
+});
+test("a PO, invoice or account number comes off at either end of every kind", () => {
+  const wrong = [];
+  for (const kind of EVERY_KIND) {
+    const alone = ids(shownFor(kind)).sort();
+    for (const number of ["po 5512", "PO# 5512", "PO #5512", "p.o. 5512", "invoice 5512", "invoice #88213", "inv 5512", "account 5512", "acct# 5512", "order # 5512", "my po is 5512", "ref A-5512"]) for (const typed of [`${kind} ${number}`, `${kind}, ${number}`, `${number} ${kind}`, `${number}: ${kind}`, `${number} - ${kind}`]) {
+      const got = find(products, typed);
+      if (got.unsure || JSON.stringify(ids([...got.items, ...got.like]).sort()) !== JSON.stringify(alone)) wrong.push(typed);
+    }
+  }
+  assert.deepEqual(wrong, []);
+});
+test("no flavor is a kind we list, and no scent is a part no row says", () => {
+  for (const [thing, wanted] of [["water", ["t-grand-assam-pure-water"]], ["chips", ["lays-potato-chips"]], ["coffee", ["tasters-choice-instant-coffee"]], ["milk", ["anchor-full-cream-milk-powder", "carnation-evaporated-milk", "anchor-uht-milk", "anchor-milk-small-carton"]], ["tea", ["t-grand-assam-black-tea"]], ["cream cheese", ["anchor-food-professionals-cream-cheese-traditional-style"]]])
+    for (const typed of [`${thing} no flavor`, `${thing}, no flavor`, `no flavor ${thing}`, `unflavored ${thing}`, `plain ${thing}`, `${thing}, plain`, ...(thing === "coffee" || thing === "cream cheese" ? [] : [`original ${thing}`]), `2 cs ${thing} no flavor, 1 cs ketchup`]) {
+      const got = find(products, typed);
+      assert.deepEqual([ids(got.items).filter((id) => !/ketchup/.test(id)).sort(), got.like.length, got.unsure, got.untold, got.part], [[...wanted].sort(), 0, false, false, undefined], typed);
+    }
+  for (const [typed, part] of [["laundry detergent no scent", "no scent"], ["unscented dish soap", "unscented"], ["body wash, fragrance free", "fragrance free"], ["plain gum", "plain"], ["butter but not fancy", "not fancy"]]) {
+    const got = find(products, typed);
+    assert.deepEqual([got.part, got.items.length, got.like.length > 0], [part, 0, true], typed);
+    if (/scent|fragrance/.test(typed)) assert.doesNotMatch(got.like.map(said).join(), /lavender|lime|orange|blossom|fresh/i, typed);
+  }
+  for (const typed of ["body wash no fragrance, sensitive skin", "ice cream, no artificial flavor"]) assert.ok(find(products, typed).untold, typed);
+  for (const [typed, id] of [["original bbq sauce", "heinz-bbq-sauce-original-sweet-thick"], ["original iced coffee", "mammoth-original-fix-iced-coffee"]]) assert.deepEqual(ids(find(products, typed).items), [id], typed);
+});
 test("what they named beside ours is asked about, never lost", () => {
   for (const [typed, other] of [["ketchup or lightbulbs", "lightbulbs"], ["ketchup and knives", "knives"], ["ketchup or umbrellas", "umbrellas"], ["Doritos or printer ink", "printer ink"], ["honey x2 Doritos x3", "honey"], ["2 honey 3 Doritos", "honey"]]) {
     const { unsure, missing } = find(products, typed);
