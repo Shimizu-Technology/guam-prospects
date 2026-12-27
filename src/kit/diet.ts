@@ -385,6 +385,8 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "no price on the tiramisu, how much?", "isn't there a bear claw"
+  /\bno prices? (?:on|for|listed (?:on|for)|showing (?:on|for)) |\b(?:isnt|arent|wasnt) there (?:an? |any |some )(?!(?:way|chance|other|alternative|substitute)\b)/g,
   // "we don't have a supplier yet", "won't need it until Friday: 3 cs rice". Not "won't need the rice until Friday"
   /\b(?:dont|do not) (?:currently |really |even )?have (?:an? |any )?(?:\w+ )?(?:suppliers?|vendors?|distributors?|sales rep|rep|loading dock|forklift)\b(?: (?:yet|right now|at the moment|here|anymore))?|\b(?:wont|will not|dont|do not) (?:really )?need (?:it|them|this|these|any of it|the order|delivery) (?:until|till|til|before)\b/g,
   // "3 cs gin, nothing too expensive", "we never ordered sake before, want to try 2 cases". Not "we never want sake"
