@@ -1759,6 +1759,10 @@ export const TWO_WORDS: [typed: string, never: RegExp][] = [
 /** What's first under each thing they asked for, and what's nowhere. `null` is nothing at all. */
 export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp][] = [
   ["Need 5 cases shrimp 21/25 peeled no tail, 2 cases oyster sauce no msg, 1 case toilet paper", [/^SHRIMP.*21\/25.*T-OFF/, /OYSTER.*NO MSG/, /BATHROOM TISSUE/], /T-ON/],
+  ["soy sauce, no kikkoman, oxtail, shrimp 21/25 and rice", [/^SOY SAUCE/, /TAILS/, /SHRIMP.*21\/25/, /^RICE/], /KIKKOMAN/],
+  ["beef, no tongue, tripe and tails, 2 cases rice", [/^BEEF/, /^RICE/], /TONGUE|TRIPE|TAILS/],
+  ["2 cs oyster sauce no msg or gluten, 2 cs rice", [null]],
+  ["dumpling, no pork, chicken, or shumai", [null]],
   ["1 case toilet paper, 2 cases oyster sauce no msg", [/BATHROOM TISSUE/, /OYSTER.*NO MSG/]],
   ["5 cs shumai no shrimp, 2 cs rice", [null, /^RICE/], /SHUMAI|SHRIMP/],
   ["2 cs rice, 5 cs shumai no shrimp", [null, null]],
