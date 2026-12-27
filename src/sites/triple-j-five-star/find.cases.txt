@@ -792,7 +792,7 @@ no, brisket please | none; can't tell
 fries no salt | ~ simplot; can't tell
 walang baboy na longganisa | none; can't tell
 wala bang baka | none; unclear no
-chicken wings no sauce | none; can't tell
+chicken wings no sauce | ~ tyson; can't tell no sauce
 milk and chocolate milk | ~ pauls california-sunshine
 2 cases milk and chocolate milk | ~ pauls california-sunshine
 eggs and egg rolls | no row
@@ -1072,7 +1072,7 @@ no brisket, no ribeye, need short rib | ~ short-rib
 send everything on the list but the brisket | none; for sales
 ditch the Kraft | none; for sales
 Kraft is off the menu, need Pauls | ~ pauls
-cancel the brisket, keep the ribeye | asks first; none
+cancel the brisket, keep the ribeye | ~ ribeye
 swap the ribeye for tri-tip | ~ tri-tip
 replace Tyson with Hormel | ~ hormel
 stop sending Kraft | none; unclear no
@@ -2338,7 +2338,7 @@ no smoked brisket, ribeye please | none; for sales; raw only
 ribeye, nothing grilled | = ribeye rib-roast + tomahawk; raw only
 no grilled strip loin, only raw | ~ strip; raw only
 lasagna, no pork | none; can't tell
-carpaccio, not raw | none; unclear no
+carpaccio, not raw | ~ carpaccio; can't tell not raw
 carpaccio, no cheese | none; can't tell
 muffuletta, no pork | none; can't tell
 beef wellington no mushrooms | none; can't tell
@@ -2888,3 +2888,83 @@ our brisket, our tri tip and our kraft are off the list | none; for sales
 need brisket, ribeye and tri tip are off the list | ~ brisket
 2 cs brisket, ribeye and tri tip are off the list | ~ brisket
 sorry brisket | asks first; none
+4 cs brisket, 2 cs tri tip -Joe | ~ brisket tri-tip
+4 cs brisket, 2 cs tri tip - Joe | ~ brisket tri-tip
+4 cs brisket, 2 cs tri tip (Joe @ Proa) | ~ brisket tri-tip
+4 cs brisket, 2 cs tri tip Thanks! -Joe at Proa | ~ brisket tri-tip
+4 cs tyson, 2 cs kraft -Joe | ~ tyson kraft
+2 cs brisket, deliver to 123 Marine Corps Dr | ~ brisket; see office
+2 cs tyson, deliver to 123 Marine Corps Dr | ~ tyson; see office
+cancel the brisket keep the tri tip | ~ tri-tip
+cancel the brisket, keep the tri tip | ~ tri-tip
+hold the brisket, double the tri tip | ~ tri-tip
+nix the brisket, double the tri tip | ~ tri-tip
+cancel the tyson keep the kraft | ~ kraft
+nix the tyson, double the kraft | ~ kraft
+5 cs brisket; hold tri tip | = brisket
+5 cs tyson; hold kraft | = tyson
+no frozen: brisket, tri tip, ribeye | ~ brisket tri-tip ribeye rib-roast tomahawk; fresh or frozen
+no frozen brisket, tri tip, ribeye | ~ brisket tri-tip ribeye rib-roast tomahawk; fresh or frozen
+no chicken: tyson, kraft, hormel | none; can't tell
+no bone: ribeye, t-bone, strip loin | ~ ribeye rib-roast strip; bones
+no pork: tyson, hormel, saags | none; can't tell
+no beef: brisket, tyson, kraft | none; can't tell
+no smoked: brisket, tri tip | ~ brisket tri-tip; raw only
+Kraft except the slices | ~ kraft; can't tell except the slices
+Hormel except spam | ~ hormel; can't tell except spam
+steaks except ribeye | ~ strip t-bone tenderloin; browsing
+brisket, no oxtail | ~ brisket; left oxtail
+brisket, no lobster | ~ brisket; left lobster; no episodes
+tyson, no lobster | ~ tyson; left lobster; no episodes
+brisket, no xyzzy | none; unclear no
+brisket, no salmon please | ~ brisket; left salmon; no episodes
+Hormel only: bacon, spam | ~ hormel
+Tyson only: wings, nuggets | ~ tyson
+beef only: brisket, tri tip | ~ brisket tri-tip
+steaks only: ribeye, strip loin | ~ ribeye strip
+steaks only: ribeye, brisket | ~ ribeye brisket
+cuts only: brisket, tri tip | ~ brisket tri-tip
+brands only: tyson, kraft | ~ tyson kraft
+Kraft only: cheese, milk | ~ kraft; also milk
+brisket 3 tri tip 2 strip loin 1 | = brisket tri-tip strip
+brisket x3 tri tip x2 | ~ brisket tri-tip
+brisket x4 | ~ brisket
+brisket qty 4 | ~ brisket
+brisket qty 4 10 lb | ~ brisket
+tyson x4 | ~ tyson
+tyson qty 4 5 lb | ~ tyson
+brisket qty 12 | ~ brisket
+brisket qty: 12 | ~ brisket
+brisket quantity 4 | ~ brisket
+brisket ea 5 | ~ brisket
+brisket x5 | ~ brisket
+brisket 10 tri tip 6 | = brisket tri-tip
+PO#4471 brisket 10 | ~ brisket
+brisket qty 5, tri tip qty 6 | ~ brisket tri-tip
+tyson 3 kraft 2 hormel 1 | = tyson kraft hormel
+can you quote a case each of brisket, tri tip and ribeye | ~ brisket tri-tip ribeye rib-roast tomahawk
+can you quote a case each of tyson, kraft and hormel | ~ tyson kraft hormel
+no 4 oz patties, just 1/3 lb | ~ patties; can't tell no 4 oz
+no 4 oz patties, just 6 oz | ~ patties; can't tell no 4 oz
+ribeye, not the ones with the bone | ~ ribeye rib-roast; bones
+cheese, not the ones from kraft | none; for sales
+chicken, not the ones with breading | ~ tyson; can't tell not the ones with breading
+brisket, not the ones with fat | none; unclear no
+brisket but not spicy | ~ brisket; can't tell not spicy
+brisket but not too lean | ~ brisket; can't tell not too lean
+tyson but not breaded | ~ tyson; can't tell not breaded
+steak but not marinated | ~ ribeye strip t-bone tomahawk tenderloin; raw only
+all the beef but the brisket one | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+all the brands but the tyson one | ~ cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+2 boxes gloves | no row
+2 boxes brisket | = brisket
+brisket w/o tri tip | ~ brisket
+beef w/o brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
+all steaks cept ribeye | ~ strip t-bone tenderloin; browsing
+5 cs brisket (NOT tri tip) | ~ brisket
+2 cs brisket, no tri tip, and 2 cs strip loin | ~ brisket strip
+Hey, could you guys send over a couple cases of brisket to our restaurant tomorrow morning? | ~ brisket
+brisket or lobster | ~ brisket; also lobster
+tyson or lobster | ~ tyson; also lobster
+brisket or oxtail | ~ brisket; also oxtail
+do u deliver to Rota | none; can help; see office

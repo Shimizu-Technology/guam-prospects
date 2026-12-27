@@ -152,7 +152,8 @@ function heading({ named, closest, whole, unsure, why, helps, browse, trim, allC
   return named.length === 1 ? (named[0] as Item).name : count(named.length);
 }
 /** What they asked about these rows that nothing here can answer. */
-const notes = ({ named, closest, allCab, clash, unsure, trim, boneless, fresh, cooking, noBeef }: Found) => [
+const notes = ({ named, closest, allCab, clash, unsure, trim, boneless, fresh, cooking, noBeef, part }: Found) => [
+  part && `We can’t tell “${part}” from here. Ask us.`,
   clash && `${SAME[clash]} Ask sales.`,
   allCab && `Every cut listed here is ${CAB}.`,
   noBeef && "We can’t tell from here which of their products have beef in them. Ask us.",
@@ -196,7 +197,7 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
   const { typed, named, closest, whole, order, left, also, missing, start, see, browse } = found;
   const alone = found.cooking || found.bare;
   const asides = notes(found);
-  const gone = [...left.map((i) => (i.kind === "brand" ? i.short : i.name)), ...(found.bare ? ["cooked dishes and their photos"] : typed.undish)];
+  const gone = [...left.map((i) => (i.kind === "brand" ? i.short : i.name)), ...(found.bare ? ["cooked dishes and their photos"] : typed.undish), ...(found.gone ? [found.gone] : [])];
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
   if (found.asksFirst && !anyway)

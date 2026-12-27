@@ -10,6 +10,8 @@ export const shows = (a) =>
     a.unsure && (a.why === "diet" ? "can't tell" : a.why === "no" ? "unclear no" : "for sales"),
     a.browse && "browsing",
     a.helps && "can help",
+    a.part && `can't tell ${a.part}`,
+    a.gone && `left ${a.gone}`,
     a.trim && "trim",
     a.bare && "raw only",
     a.typed.undish.size > 0 && `without ${[...a.typed.undish].join(", ")}`,

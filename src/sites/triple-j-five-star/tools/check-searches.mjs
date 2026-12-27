@@ -456,13 +456,26 @@ for (const [one, two] of pairsOf(PLAIN)) {
     const got = ask("a no beats a yes", query);
     if ([one, two].every((i) => listed(got).includes(i.id))) fail("a no beats a yes", query, "one of them or a way to ask", shows(got));
   }
+  for (const query of [`cancel the ${a} keep the ${b}`, `nix the ${a}, double the ${b}`, `hold the ${a}, double the ${b}`, `5 cs ${b}; hold ${a}`, `5 cs ${b} (NOT ${a})`, `2 cs ${b} w/o ${a}`]) accounted("a no beats a yes", wants("a no beats a yes", query, two, one), [one, two]);
+  for (const query of [`4 cs ${a}, 2 cs ${b} -Joe`, `4 cs ${a}, 2 cs ${b} - Joe`, `4 cs ${a}, 2 cs ${b} (Joe @ Proa)`, `4 cs ${a}, 2 cs ${b}. Thanks! -Joe at Proa`, `2 cs ${a}, 1 cs ${b}, deliver to 123 Marine Corps Dr`, `${a} 3 ${b} 2`, `${a} x3 ${b} x2`, `${a} qty 5, ${b} qty 6`, `can you quote a case each of ${a} and ${b}`]) {
+    const got = ask("ordinary orders", query);
+    if (got.asksFirst || got.also.length > 0 || ![one, two].every((i) => listed(got).includes(i.id))) fail("ordinary orders", query, `${one.id} and ${two.id}`, shows(got));
+  }
   for (const query of [`Mosa's - 4 cs ${a}, 2 cs ${b}`, `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`, `Tumon Bay Mall - 12 ${a}, 6 ${b}`, `Harbor Point Cafe: need 4 cs ${a}, 2 cs ${b}`]) {
     const got = ask("ordinary orders", query);
     if (got.asksFirst || got.also.length > 0 || ![one, two].every((i) => listed(got).includes(i.id))) fail("ordinary orders", query, `${one.id} and ${two.id}`, shows(got));
   }
 }
+for (const { id, short } of BRANDS)
+  if (MADE[id]?.length)
+    for (const { id: other } of BRANDS)
+      if (other !== id && other !== "cab" && MADE[other]) {
+        const query = `${short} only: ${MADE[id][0]}, ${MADE[other][0]}`;
+        const got = ask("a no beats a yes", query);
+        if (!listed(got).includes(id) || listed(got).some((row) => row !== id && BRANDS.some((b) => b.id === row))) fail("a no beats a yes", query, `${id} and no other maker`, shows(got));
+      }
 for (const item of PLAIN)
-  for (const query of [`can you drop 5 cases ${called(item)} tomorrow`, `no ${called(item)} left, send 4`, `no ${called(item)} on the shelf, need 3 cases`]) {
+  for (const query of [`${called(item)}, no oxtail`, `${called(item)}, no lobster`, `${called(item)} but not spicy`, `${called(item)}, not the ones with sauce`, `${called(item)} but not too salty`, `${called(item)} or lobster`, `${called(item)} x4`, `${called(item)} qty 4 10 lb`, `${called(item)} qty: 12`, `PO#4471 ${called(item)} 10`, `can you drop 5 cases ${called(item)} tomorrow`, `no ${called(item)} left, send 4`, `no ${called(item)} on the shelf, need 3 cases`]) {
     const got = ask("ordinary orders", query);
     if (got.asksFirst || !listed(got).includes(item.id)) fail("ordinary orders", query, `${item.id} listed`, shows(got));
   }
