@@ -215,7 +215,7 @@ const plainly = (query: string) =>
     .replace(/\bwith (?:the |its |their )?bones?(?: (?:still )?in)?\b|\bon the bone\b|\bbones? (?:left |still |stays? )in\b/gi, "bone in")
     .replace(/\b(head|shell)s? (?:off|removed)\b/gi, "no $1")
     .replace(/[\s,]*\b(?:with(?: no|out)|w\/o|no|minus)\s+(?:the |any )?(head|seed|tail|shell)s?(?:[ -]on)?\b(?! ?on\b)/gi, (_, part: string) => ` ${({ head: "headless", seed: "seedless", tail: "tail off", shell: "peeled" })[part.toLowerCase()] ?? ""}`)
-    .replace(/\babt\b/gi, "about")
+    .replace(/\b(?:abt|about|around|approx(?:imately)?\b\.?|roughly) (?=\d)/gi, "")
     .replace(/\bbut (?:please |pls |only )?(?=(?:boneless|skinless|headless|seedless|peeled|tail off|bone in|skin on|unfrozen)\b)/gi, "")
     .replace(/\b(?:and |but )?nothing (?:with |that has |that contains |containing |that's |thats |too )?(?!else)(?=[a-z])/gi, "no ");
 
