@@ -4,6 +4,8 @@ import type { MoldName } from "./shapes";
 /** A plain color band with the drink's name in our own type. Never anyone's logo or label art. */
 export interface Label {
   lines: string[];
+  /** The first line is the name and the second only says what it is, so the first is set larger. */
+  lead?: boolean;
   color: string;
   dark: string;
   /** What is in the bottle, and the color of its cap. */
@@ -19,8 +21,8 @@ export interface Label {
 
 export const LABELS = {
   pepsi: { lines: ["Pepsi"], color: "#1f55d0", dark: "#0e2f86", liquid: "cola", edge: "wide" },
-  aw: { lines: ["A&W", "root beer"], color: "#a9743a", dark: "#6b431b", liquid: "rootBeer", mold: "sloped", edge: "stitch", cap: ["#f0dcb4", "#a98a55"] },
-  drPepper: { lines: ["Dr Pepper"], color: "#8c1c22", dark: "#560f14", liquid: "drPepper", mold: "square" },
+  aw: { lines: ["A&W", "root beer"], lead: true, color: "#a9743a", dark: "#6b431b", liquid: "rootBeer", mold: "sloped", edge: "stitch", cap: ["#f0dcb4", "#a98a55"] },
+  drPepper: { lines: ["Dr", "Pepper"], color: "#8c1c22", dark: "#560f14", liquid: "drPepper", mold: "square" },
   dietDrPepper: { lines: ["Diet", "Dr Pepper"], color: "#a5303a", dark: "#641219", liquid: "drPepper", can: "silver" },
   dew: { lines: ["Mtn Dew"], color: "#2f8a17", dark: "#1a560d", liquid: "dew", can: "slash" },
   sevenUp: { lines: ["7UP"], color: "#0f9150", dark: "#065a30", liquid: "lemonLime" },

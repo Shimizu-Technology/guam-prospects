@@ -48,6 +48,9 @@ const SUGAR_FREE = /\b(?:diet|zero|sugar[ -]?free|sugarless|no sugar)\b/i;
 /** Two drinks in one search, so only one of them need be sugar-free. */
 const TWO = /[,;&+\n]|\/| and | n |\b\d+ .*[a-z] \d+ (?!oz|gal|pack|pk|ct)[a-z]|\b(pepsi|pepper|lime) .*\1\b/i;
 
+/** Every word in a name on the list. */
+const ON_LIST = new Set(PRODUCTS.flatMap((p) => p.name.toLowerCase().split(/[ -]/)).concat("drinks"));
+
 /** True of every answer, whatever was typed. */
 function check(typed) {
   ran += 1;
@@ -57,7 +60,15 @@ function check(typed) {
   // Only a name that says "sugar-free" or "Zero" goes under "We can't tell", and only when less sugar is all they asked.
   if (f.unsure && (f.hits.length > 0 || f.beside.some((h) => !/sugar-free|zero/i.test(h.item.name)) || (f.beside.length > 0 && !/sugar|s\/?f\b|diet/i.test(typed)))) fail(typed, "can't tell, and offers a drink anyway");
   // Letters and figures only: a part starts and ends where the order was cut.
-  for (const part of f.lost) if (!typed.includes(part)) fail(typed, `names a part they didn't type: ${part}`);
+  // One the search left behind goes by the name on our list.
+  for (const part of f.lost) if (!typed.includes(part) && !part.toLowerCase().split(/[ -]/).every((w) => ON_LIST.has(w))) fail(typed, `names a part they didn't type: ${part}`);
+  if (f.hits.length > 0) for (const part of f.lost) if (/^[^\p{L}\p{N}(]|[^\p{L}\p{N})]$/u.test(part) || /^(?:send|need|please|bring|give|get|order)$/i.test(part)) fail(typed, `prints a piece of their sentence: ${part}`);
+  // "We left out X" is true of every row under it.
+  for (const name of (f.without ?? "").replace(/^the other .*/, "").replace(/diet and sugar-free drinks/, "diet").split(/, | and /).filter((n) => n && !/^regular /.test(n))) {
+    const [, what, form] = name.match(/^(.*?)(?: (cans|bottles|bag-in-box|syrup|drinks))?$/);
+    const same = [...f.hits, ...f.beside].map((h) => h.item).find((p) => (what === "diet" ? /\b(?:diet|zero|sugar-free)\b/i.test(p.name) : what && new RegExp(`^${what.replace(/[&.]/g, "\\$&")}(?! Baja| Code|-| Free)\\b`, "i").test(p.name)) && (!form || form === "drinks" || p.detail.includes(form) || (form === "syrup" && /syrup/.test(p.name))));
+    if (same) fail(typed, `says "We left out ${f.without}" over ${same.name}, ${same.detail}`);
+  }
   if (f.ask && f.ask.about.length > 0) fail(typed, `Ask us isn't just their words: ${JSON.stringify(f.ask)}`);
   for (const { about, question, suggest, item } of requests) {
     // The rows are the item that was tapped, as the list prints it. Nothing is worked out from the words.
@@ -69,7 +80,7 @@ function check(typed) {
     const same = item && (typed.trim() === item.question || typed.trim().endsWith(`\n${item.question}`));
     if (item ? suggest !== (same ? undefined : item.question) : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
   }
-  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\bnon[ -]?diet|\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\bnon[ -]?diet|\bnothing diet|\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   // "We left out" names something that would have been there, in words a list would print.
   if (f.without !== undefined && /\b(?:can|bottle|\d+pk|bib|drink|undefined)\b/.test(f.without)) fail(typed, `says "We left out ${f.without}"`);
@@ -675,6 +686,8 @@ for (const [i, a] of words.entries()) for (const [j, b] of words.entries()) {
 
 /** The "no" comes after the name, or in the middle of an order: what is typed, what has to be there, what never is. */
 const LATE = [
+  ["no thanks on A, B please", "B", "A"], ["not a fan of A. B 5 cases", "B", "A"], ["got burned on A last time. B is fine", "B", "A"], ["we're loaded with A so just the B", "B", "A"], ["we're not ordering A, we need B", "B", "A"], ["not on the A, B please", "B", "A"],
+  ["A next month, just B now", "B", "A"], ["just A this week, B next week", "A", "B"], ["bacon next month, just A now", "A", ""], ["do not substitute A with B", "A", "B"], ["2 cases A, do not swap A with B", "A", "B"],
   ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"], ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"],
   ["A & B didn't sell, C please", "C", "AB"], ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""], ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"],
   ["drinks other than A", "", "A"], ["sodas besides A", "", "A"], ["any drink but A", "", "A"], ["A, make that 2 cs B only", "B", "A"], ["A + B - C", "", "C"],
@@ -701,6 +714,159 @@ for (const [i, a] of words.entries()) for (const [j, b] of words.entries()) {
   }
 }
 console.log(`${late} with the no after the name, or beside it`);
+
+/** A no beats a yes: asked for and then turned down, it's gone, and what they asked for beside it stays. Every two drinks, and every two flavors of one. */
+const TAKEN = ["A or B but no B", "A and B, scratch B", "A and B, no B", "A and B, drop the B", "B or A but no B", "B and A, do not send B", "A, B, hold the B", "A and B but not the B please"];
+const SORTS = [...words.map((w) => ["", w]), ["", "water"], ["", "ice"], ["", "tea"], ["", "lemonade"], ...["cool blue", "fruit punch", "lemon lime", "orange", "frost glacier freeze", "strawberry watermelon", "fierce blue cherry", "zero"].map((w) => ["gatorade ", w]), ["crush ", "orange"], ["crush ", "strawberry"]];
+const KIND_OF = { water: /[Ww]ater$/, ice: /^Packaged ice$/, tea: /\bTea\b|\btea$|Brisk/, lemonade: /[Ll]emonade/ };
+const isSort = (item, brand, w) => (brand ? item.name === (brand === "crush " ? `${w} crush` : `gatorade ${w}`).replace("lemon lime", "lemon-lime").replace(/\b[a-z]/g, (c) => c.toUpperCase()) : KIND_OF[w] ? KIND_OF[w].test(item.name) : isNamed(item, w));
+let taken = 0;
+let leaked = 0;
+for (const [brand, a] of SORTS) for (const [other, b] of SORTS) {
+  if (a === b || brand !== other || (!brand && !KIND_OF[a] && !KIND_OF[b] && overlaps(a, b)) || (/tea|brisk|cha/.test(a) && /tea|brisk|cha/.test(b)) || (/lemon/.test(a) && /lemon/.test(b))) continue;
+  for (const make of TAKEN) {
+    const typed = `${brand}${make.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b))}`;
+    const f = check(typed);
+    taken += 1;
+    const out = [...f.hits, ...f.beside].find((h) => isSort(h.item, brand, b) && !isSort(h.item, brand, a));
+    if (out) leaked += 1;
+    if (out) fail(typed, `offers the ${b} they took back: ${rows(f)}`);
+    // "Hanom and water, no water": Hanom is water, so it goes too.
+    if (!(b === "water" && a === "hanom") && !f.hits.some((h) => isSort(h.item, brand, a))) fail(typed, `hides the ${a}: ${rows(f)}`);
+  }
+}
+for (const typed of ["dr pepper and diet dr pepper, no diet", "dr pepper or diet dr pepper but no diet", "diet dr pepper and dr pepper, scratch the diet", "mountain dew and baja blast, no baja blast", "gatorade and gatorade zero, no zero"]) {
+  const f = check(typed);
+  if (f.hits.length === 0 || [...f.hits, ...f.beside].some((h) => /Diet|Baja|Zero$/.test(h.item.name))) fail(typed, `a no doesn't beat a yes: ${rows(f)}`);
+}
+console.log(`${leaked} of ${taken} drinks asked for and taken back still show`);
+
+/** "Just the second one" is the second one, or nothing. */
+for (const [i, a] of words.entries()) for (const [j, b] of words.entries()) {
+  if (a === b || overlaps(a, b)) continue;
+  for (const [make, want, not] of [["A and B, just the second one", b, a], ["A and B, only the first", a, b], ["A or B, the latter", b, a], ["2 cases A and 3 B. just the last one please", b, a], ["A, B, skip the first one", b, a]].filter((_, n) => (i + j + n) % 2 === 0)) {
+    const typed = make.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? a : b));
+    const f = check(typed);
+    if ([...f.hits, ...f.beside].some((h) => isNamed(h.item, not))) fail(typed, `offers the ${not} too: ${rows(f)}`);
+    if (!f.hits.some((h) => isNamed(h.item, want))) fail(typed, `doesn't find the ${want}: ${rows(f)}`);
+  }
+}
+
+/** A pack said first, or "only" said last, is how every drink named comes. After a no, the pack is still what they want and no pack of what they turned down shows. */
+const SAID_FIRST = ["K only for X", "K for X", "K only: X", "only K, X", "K only, no O, X", "need K X", "X K only", "X, K only please"];
+const LONG = { cans: ["cans", "12oz cans", "12 oz cans"], bottles: ["bottles", "20 oz bottles", "20 oz"], syrup: ["syrup", "bib", "5 gal bag in box", "5-gal BIB"] };
+const FORM_OF = { cans: /oz cans/, bottles: /oz bottles/, syrup: /syrup|bag-in-box/ };
+let first = 0;
+for (const form of Object.keys(LONG)) for (const a of Object.keys(FAMILY)) for (const b of Object.keys(FAMILY)) {
+  if (a === b) continue;
+  const comes = (p) => FORM_OF[form].test(`${p.name} ${p.detail}`);
+  const both = sold(a, form) && sold(b, form);
+  for (const how of LONG[form]) {
+    if (both) for (const list of [`${a} and ${b}`, `${a}, ${b}`, `${b} & ${a}`]) for (const make of SAID_FIRST) {
+      if ((first += 1) % 3 && !/^K only/.test(make)) continue;
+      const typed = make.replace("K", how).replace("X", list).replace("O", form === "cans" ? "bottles" : "cans");
+      const f = check(typed);
+      const got = f.hits.map((h) => h.item);
+      if (f.unsure || f.question || f.doubt || ![a, b].every((name) => got.some((p) => FAMILY[name].test(p.name))) || ![...got, ...f.beside.map((h) => h.item)].every(comes)) fail(typed, `isn't each of them in ${form}: ${rows(f)}`);
+    }
+    for (const no of ["do not include", "don't include", "do not send", "do not want", "no", "without", "excluding"]) {
+      const typed = `${how}, ${no} ${a} or ${b}`;
+      const f = check(typed);
+      first += 1;
+      const all = [...f.hits, ...f.beside].map((h) => h.item);
+      if (all.length === 0 || all.some((p) => FAMILY[a].test(p.name) || FAMILY[b].test(p.name) || !(comes(p) || (form === "syrup" && p.group === "fountain") || (form === "bottles" && /bottled/.test(p.name))))) fail(typed, `should be the other ${form}: ${rows(f)}`);
+    }
+  }
+}
+console.log(`${first} with the pack said first, or for all of it`);
+
+/** Every drink they name is on the page, left out by name, or under "Also in your question", whatever stands round the order. */
+const ROUND = ["Mosa's - X, Y", "Tumon Bay Mall - 12 X, 6 Y", "P.O. 4471 - 12 bx X, 6 bx Y", "PO 4471: X and Y", "funeral drinks 20 cases X and Y", "X, Y - one of each", "bar in tumon - need tonic, X, Y", "we still have X from last time, need Y", "somebody already brought X, need Y", "X, the Y last time was flat somehow", "can you drop 5 cases X and 2 Y tomorrow", "Hafa adai! X\nY\nThank you, Ben", "keep the X at your warehouse, send Y", "wedding order 3 cases X, 2 cases Y"];
+let quiet = 0;
+let round = 0;
+for (const [i, a] of [...words, "sugar free cola", "lemonade", "water", "ice"].entries()) for (const [j, b] of [...words, "sugar free cola", "lemonade", "water", "ice"].entries()) {
+  if (a === b || overlaps(a, b)) continue;
+  for (const [n, make] of ROUND.entries()) {
+    if ((i + j + n) % 2) continue;
+    const typed = make.replace("X", a).replace("Y", b);
+    const f = check(typed);
+    round += 1;
+    if (f.unsure || f.question) continue;
+    for (const name of [a, b]) {
+      const its = lookUp(name).hits.map((h) => h.item.id);
+      const told = [...f.lost, f.without ?? ""].join(" ").toLowerCase();
+      if (![...f.hits, ...f.beside].some((h) => its.includes(h.item.id)) && !name.split(" ").every((w) => told.includes(w.replace("free", "")))) {
+        quiet += 1;
+        fail(typed, `loses the ${name} without a word: ${rows(f)}`);
+      }
+    }
+    if (n < 6 && f.doubt) fail(typed, "holds back an ordinary order");
+  }
+}
+console.log(`${quiet} of ${round} orders lost a drink without a word`);
+
+/**
+ * Orders as people write them. "+" needs every drink named; "A" needs A and never B; "~A" may ask first, but never shows B;
+ * "?" may hold the lot. C is a drink too, never one of the other two.
+ */
+const WRITTEN = [
+  ["+", "4 cs A, 2 cs B -Joe", "4 cs A, 2 cs B - Joe", "4 cs A, 2 cs B (Joe @ Proa)", "4 cs A, 2 cs B. Thanks! -Joe at Proa", "2 cs A and B, deliver to 123 Marine Corps Dr", "A 3 B 2 C 1", "A x3 B x2", "A x4, B x2", "A qty 4, B qty 6", "A qty: 12\nB qty: 3", "A 10 B 6", "PO#4471 A 10, B 2", "A quantity 4 and B quantity 2", "A ea 5, B ea 2", "Hey, could you guys send over a couple cases of A and B to our restaurant tomorrow morning?", "2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "We don't have a wholesale account yet, need 5 cs A and 2 B", "u got A or B", "do yall have A and B", "can u send A and B", "A and B are sold out here, send 2 cs", "no A left, send 4. also B", "Mosa's - 4 cs A, 2 cs B", "can you quote a case each of A, B and C"],
+  ["A", "cancel the B keep the A", "nix the B, double the A", "hold the B, double the A", "5 cs A; hold B", "A, no B", "A w/o B", "5 cs A (NOT B)", "2 cs A, no B, and 2 cs C", "B is the one I don't want. A please.", "B I don't need. A please", "B isn't what I want. A please", "B and C are a no go, send 2 cs A", "B & C didn't sell, A please", "A, B (skip), C", "B (skip), A, C", "A or C but not B", "A or B but no B", "no thanks on B, A please", "not a fan of B. A 5 cases", "forget the B, send 2 A", "no B next month, just A now"],
+  ["~A", "we're loaded with B so just the A", "A and B, just the first one", "A + C - B", "bin the B, A please", "make that 2 cs A only, no B"],
+  ["A alone", "A, no napkins", "A, no kombucha", "2 cs A, no red bull please", "A but no coke", "A or kombucha", "can you drop 5 cases A tomorrow", "no A on the shelf, need 3 cases", "no A left, send 4", "2 cs A, deliver to 123 Marine Corps Dr"],
+  ["~none", "A, B and C are out of the order", "A, B and C are out", "A and B are off the list. What else do you have?"],
+];
+const DISTINCT = words.filter((w) => !/^(?:diet|water|hanom)/.test(w));
+let written = 0;
+for (const [i, a] of DISTINCT.entries()) for (const [j, b] of DISTINCT.entries()) {
+  if (a === b || overlaps(a, b)) continue;
+  const c = DISTINCT.find((w, k) => k > (i * 3 + j) % DISTINCT.length && w !== a && w !== b && !overlaps(w, a) && !overlaps(w, b)) ?? DISTINCT.find((w) => w !== a && w !== b && !overlaps(w, a) && !overlaps(w, b));
+  for (const [want, ...makes] of WRITTEN) for (const [n, make] of makes.entries()) {
+    if (want === "A alone" && j > 1) continue;
+    written += 1;
+    if ((i + j + n) % 2 && want !== "A alone") continue;
+    const typed = make.replace(/(?<![A-Za-z'])[ABC](?![A-Za-z'])/g, (letter) => ({ A: a, B: b, C: c })[letter]);
+    const f = check(typed);
+    const got = [...f.hits, ...f.beside].map((h) => h.item);
+    const needs = want === "+" ? [a, b, ...(/\bC\b/.test(make) ? [c] : [])] : want.startsWith("~none") ? [] : [a, ...(/, C$|cs C$|^A or C/.test(make) ? [c] : [])];
+    const never = want === "+" || want === "A alone" ? [] : want === "~none" ? [a, b] : /B and C|B & C/.test(make) ? [b, c] : [b];
+    for (const name of never) if (got.some((item) => isNamed(item, name))) fail(typed, `offers the ${name}: ${rows(f)}`);
+    if (want.startsWith("~") && (f.unsure || f.question || f.doubt)) continue;
+    if (f.unsure || f.question || f.doubt) fail(typed, "holds back an ordinary order");
+    else for (const name of needs) if (!f.hits.some((h) => isNamed(h.item, name))) fail(typed, `doesn't show the ${name}: ${rows(f)}`);
+    if (want === "+" && f.lost.length > 0) fail(typed, `lists what isn't a drink: ${f.lost}`);
+  }
+}
+/** "No cans: Pepsi, Dew" and "bottles only: Pepsi, A&W" are about every line under them. */
+for (const form of Object.keys(LONG)) for (const a of Object.keys(FAMILY)) for (const b of Object.keys(FAMILY)) {
+  if (a === b) continue;
+  const comes = (item) => FORM_OF[form].test(`${item.name} ${item.detail}`);
+  const left = (name) => PRODUCTS.some((p) => !p.searchOnly && FAMILY[name].test(p.name) && !comes(p));
+  for (const typed of [`no ${form}: ${a}, ${b}`, `no ${form} ${a}, ${b}`, `no ${form}: 2 ${a}\n3 ${b}`]) {
+    const f = check(typed);
+    written += 1;
+    if ([...f.hits, ...f.beside].some((h) => comes(h.item))) fail(typed, `offers ${form}: ${rows(f)}`);
+    if (f.unsure || f.doubt || (!f.question && [a, b].some((name) => left(name) && !f.hits.some((h) => FAMILY[name].test(h.item.name))))) fail(typed, `doesn't show the others: ${rows(f)}`);
+  }
+}
+console.log(`${written} written as people write them`);
+for (const [typed, ...ids] of [
+  ["gatorade only: orange, cool blue", "gatorade-orange", "gatorade-cool-blue"],
+  ["crush only: orange, strawberry", "orange-crush-cans", "strawberry-crush-cans"],
+  ["gatorade except orange", "gatorade", "gatorade-2025", "gatorade-cool-blue", "gatorade-fruit-punch", "gatorade-lemon-lime", "gatorade-frost-glacier-freeze", "gatorade-frost-glacier-cherry", "gatorade-zero"],
+  ["crush, not the ones with strawberry", "orange-crush-cans"],
+  ["can you quote a case each of orange, cool blue and fruit punch gatorade", "gatorade-orange", "gatorade-cool-blue", "gatorade-fruit-punch"],
+  ["no 20 oz pepsi, just 12 oz", "pepsi-cans"],
+  ["all the crush but the strawberry one", "orange-crush-cans"],
+  ["all gatorade cept orange", "gatorade", "gatorade-2025", "gatorade-cool-blue", "gatorade-fruit-punch", "gatorade-lemon-lime", "gatorade-frost-glacier-freeze", "gatorade-frost-glacier-cherry", "gatorade-zero"],
+  ["a&w qty 4 (20 oz)", "aw-root-beer-20oz"],
+  ["no diet: pepsi, dr pepper", "pepsi-20oz", "pepsi-cans", "pepsi-bib", "dr-pepper-20oz", "dr-pepper-cans", "dr-pepper-bib"],
+  ["no cans: pepsi, dew, a&w", "pepsi-20oz", "pepsi-bib", "dew-bib", "aw-root-beer-20oz"],
+]) {
+  const f = check(typed);
+  const got = f.hits.map((h) => h.item.id).filter((id) => ids.length < 5 || !/^gatorade/.test(id) || ids.includes(id));
+  if (f.unsure || f.question || f.doubt || got.length === 0 || got.some((id) => !ids.includes(id)) || (ids.length < 7 && got.length !== ids.length)) fail(typed, `should be ${ids}: ${rows(f)}`);
+}
 
 /** An everyday word a letter from a drink isn't that drink. The kit's own list of them is the longer one. */
 const EVERYDAY = "rush back order need pick case week fresh stock truck dock store price quote late soon open close large small light dark clean clear free extra same usual morning party school".split(" ");
@@ -779,7 +945,8 @@ const cases = readFileSync(join(here, "search.cases.txt"), "utf8").split("\n").f
 for (const line of cases) {
   const typed = line.split(" | ")[0];
   check(typed);
-  if (answer(typed) !== line) fail(typed, `is:        ${answer(typed)}\n    should be: ${line}`);
+  // Read twice, since the second time has to be the same.
+  if (answer(typed) !== line || answer(typed) !== line) fail(typed, `is:        ${answer(typed)}\n    should be: ${line}`);
 }
 
 const shown = wrong.slice(0, Number(process.env.SHOW ?? 60));

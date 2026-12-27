@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { BoxLine, Tank } from "./art/BackRoom";
@@ -68,7 +68,9 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
     if (!from) return;
     const dx = e.clientX - from.x;
     if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(e.clientY - from.y) * 1.5) return;
+    // Holds off the click that ends this swipe, and only that one. A swipe over the glass ends in none.
     swiped.current = true;
+    window.setTimeout(() => (swiped.current = false), 0);
     step(dx < 0 ? 1 : -1);
   };
   const tap = (to: number) => {
@@ -140,7 +142,10 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
               </>
             }
             back={
-              <Sides behind={!drink.bagInBox} front={<>This box and this CO2 feed the nozzle<span className="pg-another"> out front</span>.{another}</>} back={<>Ask how this base is packed.{another}</>} />
+              <>
+                <Sides behind={!drink.bagInBox} front={<>This box and this CO2 feed the nozzle<span className="pg-another"> out front</span>.{another}</>} back={<>Ask how this base is packed.{another}</>} />
+                <small className="pg-drawings">The boxes, hoses and tank are drawings.</small>
+              </>
             }
           />
         </div>
@@ -255,7 +260,7 @@ export function Counter({ onAsk }: { onAsk: Ask }) {
             </div>
           ) : (
             <Link className="pg-lip-link" to="/pepsi-guam/range">
-              Find a drink
+              Find a drink <ArrowRight size={22} strokeWidth={2.75} aria-hidden="true" />
             </Link>
           )}
         </div>

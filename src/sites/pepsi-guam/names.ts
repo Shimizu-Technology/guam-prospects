@@ -45,7 +45,7 @@ const WATERS = "dasani, desani, aquafina, aqua fina, evian, fiji, fiji water, ar
 const TEAS = "nestea, snapple, arizona, pure leaf, gold peak, fuze, ito en";
 const JUICY = "hic, kool aid, fruit juice, juice";
 /** Drinks other companies sell. When that's all they typed, we can say it isn't on this list. */
-export const OTHERS = ["strawberry fanta, fanta strawberry, grape fanta, fanta grape, pineapple fanta, fanta pineapple, strawberry sunkist, sunkist strawberry, sunkist grape, grape sunkist", COKE, CITRUS, ORANGE, SPORTY, WATERS, TEAS, "hawaiian sun, aloha maid, kool aid, minute maid, country time, barqs, barq, mr pibb, pibb, mello yello, mellow yellow, red bull, monster energy, diet coke, coke zero, diet sprite, sprite zero, powerade zero"].join(", ");
+export const OTHERS = ["strawberry fanta, fanta strawberry, grape fanta, fanta grape, pineapple fanta, fanta pineapple, strawberry sunkist, sunkist strawberry, sunkist grape, grape sunkist", COKE, CITRUS, ORANGE, SPORTY, WATERS, TEAS, "hawaiian sun, aloha maid, kool aid, minute maid, country time, barqs, barq, mr pibb, pibb, mello yello, mellow yellow, red bull, monster energy, pepsi zero, zero pepsi, pepsi max, diet mountain dew, diet mtn dew, diet mt dew, diet dew, mountain dew zero, mtn dew zero, dew zero, rockstar, rock star, rockstar energy, bubly, ginger ale, gingerale, canada dry, seagrams, diet coke, coke zero, diet sprite, sprite zero, powerade zero"].join(", ");
 const BOXED = "syrup, bib, fountain, fountain drink, soda fountain, postmix, postmix syrup";
 const POST = "concentrate";
 
@@ -121,6 +121,17 @@ export const WORDS: Record<string, Words> = {
   "lemon-base": { must: "lemon base", beside: ["lemonade-base"] },
   "co2-20lb": { names: "co2, carbon dioxide, carbondioxide", must: "20lb", loose: "tank, cylinder, gas, canister, bottle", beside: ["co2"] },
 };
+
+/** The brands on our list that are PepsiCo's: "Pepsi products" means these. An order that gives no brand doesn't say, so those rows stay out of it. */
+const PEPSICO = /^(?:pepsi|diet-pepsi|wild-cherry|dew-|baja-|code-red|mug-|gatorade|g2|rain-berry|brisk-|raspberry-lipton|tropicana-)/;
+for (const [id, words] of Object.entries(WORDS)) if (PEPSICO.test(id)) WORDS[id] = { ...words, kinds: words.kinds ? `${words.kinds}, pepsico` : "pepsico" };
+/** Rows that may or may not be PepsiCo's, by what to ask about. */
+export const MAYBE_PEPSICO: [RegExp, string][] = [
+  [/^7up-/, "7UP"],
+  [/-crush-/, "Crush"],
+  [/-base$|^(?:lemon-lime|root-beer)-soda$/, "the fountain bases"],
+  [/^(?:drinking-water|sealed-)/, "water"],
+];
 
 /** A sugar-free one was asked for by a name that has none: what to show beside their words. */
 export const DIET_CLOSE = ["sugar-free-cola-base", "diet-dr-pepper-cans", "orange-lemon-lime-base"];

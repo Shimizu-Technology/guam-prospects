@@ -62,8 +62,8 @@ export function HarmonPage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void
           <div>
             <h2 className="pg-title">Off island.</h2>
             <p>
-              In 2019, Calvo Enterprises wrote that Pepsi and Gatorade had gone out through the Marianas to American Samoa,
-              Nauru, Kiribati, the Solomon Islands and Tonga.
+              On another island? Calvo Enterprises wrote in 2019 that Pepsi and Gatorade had gone out through the Marianas to
+              American Samoa, Nauru, Kiribati, the Solomon Islands and Tonga. Ask us what ships now.
             </p>
             <button type="button" className="pg-btn pg-btn-line" onClick={() => onAskAbout(EXPORT)}>
               Ask about shipping

@@ -5,7 +5,7 @@ import { LIQUIDS } from "./art/liquids";
 import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
-import { DRINKS, EQUIPMENT, FROM_ORDERS, product, whenOrdered } from "./data";
+import { DRINKS, EQUIPMENT, product, whenOrdered } from "./data";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
@@ -112,7 +112,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
         </div>
         <div className="pg-run-note">
           <p className="pg-wrap pg-drawn">
-            {FROM_ORDERS} <span className="pg-whole">The boxes, hoses and tank are drawings.</span>
+            These come from past orders, so ask what&rsquo;s in now. <span className="pg-whole">The boxes, hoses and tank are drawings.</span>
           </p>
         </div>
       </div>
@@ -121,13 +121,12 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
         <Blocks />
         <div className="pg-wrap pg-need-in">
           <Tank className="pg-need-tank" />
-          <div>
+          <div className="pg-need-gas">
             <h2 className="pg-title">CO2 for the fountain.</h2>
             <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
           </div>
           <div>
             <h2 className="pg-title">Ask about these too.</h2>
-            <p>We&rsquo;ve supplied these too. Ask what&rsquo;s available.</p>
             <ul className="pg-need-more">
               {["orange-lemon-lime-base", "7up-loose"].map(product).map((more) => (
                 <li key={more.id}>

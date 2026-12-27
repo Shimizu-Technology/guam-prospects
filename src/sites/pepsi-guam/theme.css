@@ -248,8 +248,6 @@
   --tank-left: calc(50% + var(--box-pitch) + var(--box) / 2 + 0.2vw);
   /* How far the tank stands in front of the shelf. Not at all where the arrow is right under it */
   --sink: 3px;
-  /* Both sides are as tall as each other, so the arrows stay put when the counter turns */
-  --back: var(--scene);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -302,6 +300,11 @@
 .pg-counter[data-side="behind"] .pg-counter-say {
   color: var(--cream);
 }
+.pg-drawings {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.875rem;
+}
 .pg-too {
   margin-top: 4px;
   font: 800 1.5rem/1 var(--d-font-display);
@@ -323,18 +326,11 @@
   -webkit-user-select: none;
   background: #17100a;
 }
-.pg-counter[data-side="behind"] .pg-scene {
-  height: var(--back);
-}
-/* Each side keeps its own height while the counter turns */
 .pg-face {
   position: absolute;
   inset: 0 0 auto;
   height: var(--scene);
   overflow: clip;
-}
-.pg-face.pg-behind {
-  height: var(--back);
 }
 .pg-face[inert] {
   visibility: hidden;
@@ -775,10 +771,23 @@ button.pg-tank::after {
 .pg-lip-link {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
   min-height: 56px;
   font-weight: 700;
   text-underline-offset: 5px;
+}
+/* Under the drink, in the same bar, until there is room for it at the end of the row */
+@media (max-width: 1023px) {
+  .pg-counter[data-side="front"] .pg-lip {
+    background: var(--cream);
+    color: var(--ink);
+    --focus: #1a55e0;
+  }
+  .pg-lip-link {
+    justify-content: space-between;
+    border-top: 1px solid rgb(23 32 47 / 0.28);
+    color: var(--blue);
+  }
 }
 .pg-gas {
   position: relative;
@@ -842,7 +851,6 @@ button.pg-tank::after {
     --grate: 40px;
     --scene: 236px;
     --floor: 48px;
-    --back: var(--scene);
   }
   .pg-counter-words {
     padding: 11px 20px 8px;
@@ -895,8 +903,13 @@ button.pg-tank::after {
 
 /* The CO2 row starts below the first screen of a tall phone, so its button is never cut across the top */
 @media (max-width: 599px) and (min-height: 741px) {
+  .pg-lip-link,
   .pg-gas {
-    padding-top: 14px;
+    height: 70px;
+    padding-top: 10px;
+  }
+  .pg-lip-link {
+    padding-top: 0;
   }
 }
 
@@ -911,10 +924,11 @@ button.pg-tank::after {
   }
   .pg-lip :is(.pg-gas, .pg-lip-link) {
     order: 3;
-    padding: 6px 20px 10px;
-    background: var(--blue);
-    color: #fff;
-    --focus: #fff;
+    height: 60px;
+    padding: 0 20px;
+    border: 0;
+    background: var(--cream);
+    --focus: #1a55e0;
   }
   .pg-lip .pg-gas {
     background: #1d140d;
@@ -951,12 +965,12 @@ button.pg-tank::after {
     --valve: 150px;
     --grate: 58px;
     --scene: 560px;
-    --box: 26vw;
-    --box-pitch: 22vw;
+    --box-pitch: calc(var(--box) * 0.846);
     --floor: 62px;
-    --tank: 12.4vw;
+    --tank: calc(var(--box) * 0.477);
     --tank-left: calc(50% + var(--box-pitch) + var(--box) / 2 + 0.8vw);
-    --back: max(var(--scene), calc(var(--box) * 1.767 + var(--floor) + 60px));
+    /* No box so tall that the counter grows when it turns */
+    --box: min(26vw, calc((var(--scene) - var(--floor) - 60px) / 1.767));
   }
   .pg-counter-words {
     padding: 30px 40px 26px;
@@ -1045,7 +1059,6 @@ button.pg-tank::after {
     --valve: 150px;
     --grate: 70px;
     --scene: clamp(540px, calc(100svh - 183px), 780px);
-    --back: var(--scene);
     --sink: 26px;
     --box: clamp(136px, calc((50vw - 18px) / 3.6), 244px);
     --box-pitch: calc(var(--box) * 0.86);
@@ -1872,19 +1885,40 @@ button.pg-tank::after {
   .pg-need-machine {
     grid-column: auto;
   }
+  /* The gas has the left half to itself: the tank, as tall as the wall, and its words beside it */
   .pg-need-in {
-    grid-template-columns: 150px repeat(3, 1fr);
-    align-items: start;
-    gap: 44px;
-    padding-block: 72px 76px;
-    min-height: 420px;
+    --tank: clamp(170px, 18vw, 240px);
+    grid-template-columns: auto minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 48px 56px;
+    padding-block: 64px 68px;
     font-size: 1.1875rem;
   }
   .pg-need-tank {
     display: block;
+    grid-row: 1 / 3;
     align-self: end;
-    width: 170px;
-    margin-block: -40px -206px;
+    width: var(--tank);
+    margin-bottom: -68px;
+  }
+  /* The rest of its line, up and out of sight */
+  .pg-need-in::before {
+    content: "";
+    position: absolute;
+    left: calc(40px + var(--tank) * 0.0318);
+    top: 0;
+    bottom: calc(var(--tank) * 2.909 - 4px);
+    width: calc(var(--tank) * 0.064);
+    background: linear-gradient(90deg, #130d09 18%, #fff 18% 34%, #c3ccd6 34% 82%, #130d09 82%);
+  }
+  .pg-need-gas {
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .pg-need .pg-need-gas .pg-title {
+    font-size: clamp(3.5rem, 6.6vw, 6rem);
+  }
+  .pg-need h2 + .pg-btn {
+    margin-top: 26px;
   }
 }
 
@@ -1965,7 +1999,7 @@ button.pg-tank::after {
   }
   .pg-finder .pg-search button {
     right: 24px;
-    top: 7px;
+    top: 8px;
   }
   .pg-filterbar {
     padding: 5px 20px 7px;
@@ -1974,22 +2008,30 @@ button.pg-tank::after {
       linear-gradient(#d3dde9, #cbd6e3 80%, #93a4b9);
   }
 }
-/* One line tall until an order of several lines is pasted in, then up to four */
+/* One line tall until an order of several lines is pasted in, then up to six. What would be padding is border,
+   which doesn’t scroll, so the box always holds whole lines. */
 .pg-search textarea {
   display: block;
   width: 100%;
   field-sizing: content;
-  min-height: 46px;
-  max-height: 118px;
-  padding: 9px 84px 9px 16px;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-height: 164px;
+  margin-block: 2px;
+  padding: 0 82px 0 14px;
   resize: none;
   overflow-wrap: anywhere;
-  border: 2px solid var(--ink);
-  border-radius: 5px;
+  border: solid #fff;
+  border-width: 10px 0;
+  border-radius: 4px;
   background: #fff;
+  box-shadow: 0 0 0 2px var(--ink);
   color: var(--ink);
-  font: 400 1.125rem/1.35 var(--d-font-sans);
+  font: 400 1.125rem/24px var(--d-font-sans);
   appearance: none;
+}
+.pg-search textarea[data-open] {
+  max-height: max(164px, round(down, 55svh, 24px) + 20px);
 }
 .pg-search textarea::placeholder {
   color: #4a566d;
@@ -1998,12 +2040,16 @@ button.pg-tank::after {
 .pg-search button {
   position: absolute;
   right: 4px;
-  top: 1px;
+  top: 2px;
   min-width: 64px;
   height: 44px;
   border: 0;
   background: none;
   font-weight: 700;
+}
+/* Under Clear, once there are more lines than fit */
+.pg-search .pg-more-lines {
+  margin-top: 44px;
 }
 /* One row on a phone, sliding sideways off the edge of the page */
 .pg-filters {
@@ -2329,17 +2375,17 @@ button.pg-tank::after {
   }
 }
 @media (max-width: 599px) {
+  .pg-filters {
+    gap: 4px;
+  }
   .pg-filters button {
     flex: 1 0 auto;
-    padding-inline: 8px;
-    font-size: 1rem;
+    min-width: 44px;
+    padding-inline: 5px;
+    font-size: 0.9375rem;
   }
-  .pg-rest {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .pg-filters button > span:not(.sr-only) {
+    display: block;
   }
   .pg-pack p {
     column-gap: 6px;
@@ -2367,18 +2413,16 @@ button.pg-tank::after {
 }
 @media (max-width: 379px) {
   .pg-filters button {
-    padding-inline: 5px;
-    font-size: 0.9375rem;
+    padding-inline: 3px;
   }
 }
 @media (max-width: 359px) {
   .pg-filters {
-    gap: 4px;
+    padding-inline: 14px;
   }
   .pg-filters button {
-    min-width: 44px;
-    padding-inline: 3px;
-    font-size: 0.9rem;
+    padding-inline: 2px;
+    font-size: 0.875rem;
   }
   .pg-rows {
     --art: 66px;
@@ -2534,6 +2578,9 @@ button.pg-tank::after {
 /* Said once, under the wall */
 .pg-drawn {
   font-size: 0.9375rem;
+}
+.pg-found .pg-run-note {
+  padding-block: 14px;
 }
 
 .pg-lost {

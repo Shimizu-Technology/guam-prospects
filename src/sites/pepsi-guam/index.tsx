@@ -59,7 +59,8 @@ export default function PepsiGuamSite() {
   const sheet = useRef<HTMLDivElement>(null);
   const opened = useRef<{ key: string; again: number } | null>(null);
   const seen = useRef({ text: "", off: false });
-  // An item they took off comes back when they tap its Ask again. What they wrote stays as they left it.
+  // An item they took off comes back when they tap its Ask again. What they wrote stays as they left it, and if they
+  // wrote nothing our question comes back too.
   const takenOff = useRef(new Map<string, { again: number; text?: string }>());
   const look = () => {
     const box = sheet.current?.querySelector<HTMLTextAreaElement>('textarea[name="question"]');
@@ -67,7 +68,7 @@ export default function PepsiGuamSite() {
   };
   const shut = () => {
     look();
-    if (opened.current && seen.current.off) takenOff.current.set(opened.current.key, { again: opened.current.again + 1, text: seen.current.text });
+    if (opened.current && seen.current.off) takenOff.current.set(opened.current.key, { again: opened.current.again + 1, text: seen.current.text.trim() ? seen.current.text : undefined });
     opened.current = null;
     setAsk(null);
   };

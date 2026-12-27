@@ -29,12 +29,16 @@ const SHAPED = Object.fromEntries(
 
 /** The name in our own type, set to fit the part of the side that faces you. `turn` is how far round it stands, in units. */
 function Name({ label, middle, wide, turn = 0 }: { label: Label; middle: number; wide: number; turn?: number }) {
-  const longest = Math.max(...label.lines.map((line) => line.length));
-  const size = Math.min(label.lines.length > 1 ? 33 : 48, (wide * 1.7) / longest);
+  const fit = (letters: number, most: number) => Math.min(most, (wide * 1.95) / letters);
+  const same = fit(Math.max(...label.lines.map((line) => line.length)), label.lines.length > 1 ? 38 : 48);
+  const sizes = label.lines.map((line, i) => (label.lead && i === 0 ? fit(line.length, 46) : same));
+  const deep = sizes.reduce((sum, size) => sum + size * 0.92, 0);
+  // Each line stands under the ones before it, and the lot is centered on the band.
+  const foot = (i: number) => middle - deep / 2 + sizes.slice(0, i + 1).reduce((sum, size) => sum + size * 0.92, 0) - sizes[i]! * 0.12;
   return (
     <g transform={turn ? `translate(${75 + turn} 0) scale(${1 - Math.abs(turn) / 90} 1) translate(-75 0)` : undefined}>
       {label.lines.map((line, i) => (
-        <text key={line} x="75" y={middle + (i - (label.lines.length - 1) / 2) * size * 0.92 + size * 0.34} textAnchor="middle" className="pg-band-name" fontSize={size}>
+        <text key={line} x="75" y={foot(i)} textAnchor="middle" className="pg-band-name" fontSize={sizes[i]}>
           {line}
         </text>
       ))}
@@ -369,7 +373,7 @@ function Defs({ id, kind, label }: { id: string; kind: Kind; label: Label }) {
 const MIDDLE = { bottle: 308, can: 128 };
 const WIDE = { bottle: 116, can: 124 };
 /** Where a name is, the water keeps off it, so it can be read. */
-const readable = (kind: Kind) => (y: number) => Math.abs(y - (kind === "bottle" ? 306 : 130)) > (kind === "bottle" ? 30 : 36);
+const readable = (kind: Kind) => (y: number) => Math.abs(y - (kind === "bottle" ? 306 : 130)) > (kind === "bottle" ? 38 : 42);
 
 const water = (kind: Kind, label: Label, seed: number, many: number) =>
   kind === "bottle" ? wet(seed, many, 112, 470, SHAPED[label.mold ?? "curved"].half, readable(kind)) : wet(seed, many, 52, 222, () => 64, readable(kind));
@@ -494,7 +498,7 @@ export function OnePack({ kind, label: name, named = false }: { kind: Kind; labe
         <Defs id={id} kind={kind} label={label} />
       </defs>
       {kind === "bottle" ? <BottleArt id={id} liquid={LIQUIDS[label.liquid]} label={label} /> : <CanArt id={id} label={label} />}
-      {named && <Name label={label} middle={MIDDLE[kind]} wide={WIDE[kind] * (kind === "can" ? 0.84 : 1)} />}
+      {named && <Name label={label} middle={MIDDLE[kind]} wide={WIDE[kind] * (kind === "can" ? 0.95 : 1)} />}
       <Drops id={id} water={drops} />
     </svg>
   );

@@ -107,8 +107,8 @@ function past(id: string, name: string, detail: string, last: number | undefined
   return ounces ? { ...item, many: true, question: item.question.replace("it cost", "they cost") } : item;
 }
 
-/* The page says its months come from federal orders, so a row the seal names gives only the year. */
-const SEAL = "2026 Guam Product Seal listing";
+/** Each row names the month of the directory it is in. */
+const SEAL = "Guam Product Seal, March 2026";
 /** What the seal names without a brand. */
 const sealed = (id: string, name: string, detail: string, liquid: LiquidName, extra: Partial<Product> = {}): Product => ({
   id, name, detail, seal: SEAL, group: "local", art: "glass", liquid, says: name.toLowerCase(),
@@ -177,10 +177,10 @@ export const PRODUCTS: Product[] = [
   },
   loose({ id: "chamorro-punch", name: "Chamorro Punch", detail: WHICH_SIZES, seal: SEAL, group: "local", art: "glass", liquid: "punch", vessel: "low", ask: SIZES }),
   loose({ id: "chamorro-cha", name: "Chamorro Cha Lemon Tea", detail: "Launched in 2015", group: "local", art: "glass", liquid: "tea", vessel: "tea", older: true, ask: SIZES }),
-  sealed("sealed-water", "Locally bottled water", "Guam Product Seal, 2026", "water", { vessel: "water", apart: true, seal: undefined }),
+  sealed("sealed-water", "Locally bottled water", "Guam Product Seal, January and March 2026", "water", { vessel: "water", apart: true, seal: undefined }),
   loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "jug", apart: true, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
-  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "stem", apart: true, older: true, ordered: "June 2025", ask: SIZES }),
-  loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
+  loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "tumbler", apart: true, older: true, ordered: "June 2025", ask: SIZES }),
+  loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, January 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
   sealed("sealed-tea", "Locally bottled or packaged tea", BRANDS_TOO, "tea", { vessel: "tea", searchOnly: true }),
   sealed("sealed-soda", "Locally bottled or packaged soft drinks", BRANDS_TOO, "cola", {
     searchOnly: true, question: "Which locally bottled or packaged soft drinks do you have now, in which sizes, and what would they cost us?",
@@ -253,7 +253,7 @@ export const DRINKS: Drink[] = [
 export const GROUPS: { id: Group; label: string; title: string; note?: string }[] = [
   { id: "cans", label: "Cans & bottles", title: "Cans and bottles" },
   { id: "more", label: "Gatorade & more", title: "Gatorade and more" },
-  { id: "local", label: "Local & ice", title: "Local drinks", note: "Our March 2026 Guam Product Seal listing names Chamorro Punch." },
+  { id: "local", label: "Local & ice", title: "Local drinks", note: "Chamorro Punch is on our March 2026 Guam Product Seal listing." },
   { id: "fountain", label: "Fountain & CO2", title: "For the fountain" },
 ];
 
@@ -266,9 +266,6 @@ export function packOf(item: Product): { size: string; count?: string } {
 
 /** What an Ask button says it is about, so two buttons on one row never sound the same. */
 export const spoken = (item: Product) => (item.id === "7up-loose" ? "7UP in other sizes" : item.pack?.form === "syrup" || item.id === "gatorade-2025" ? `${item.name} ${item.detail}` : item.pack ? item.says : item.name);
-
-/** Said once on a page of orders. */
-export const FROM_ORDERS = "These come from past orders, so ask what’s in now.";
 
 /** Said wherever a list or a pack is shown. What only a listing or a launch names isn't an order, so one of those leaves the words out for all. */
 export const pastOrders = (items: Product[]) => (items.some((item) => item.group === "local" && !["drinking-water", "hanom-water"].includes(item.id)) ? "Ask what’s in now." : "Past orders. Ask what’s in now.");

@@ -67,6 +67,10 @@ const SHORTENED: [RegExp, string][] = [
 const spelledOut = (typed: string) =>
   // It reads a name from its first letter, and 7UP hasn't got one.
   tidy(spellNo(SHORTENED.reduce((left, [short, word]) => left.replace(short, word), typed.toLowerCase()).replace(/\b7(?=[ -]?up)/g, "seven")).replace(/\bseven(?=[ -]?up)/g, "7"))
+    // "Do not send" and "don't send" are one thing, before anything is cut.
+    .replace(/\b(do|does|did|would|should|could) not\b/g, "$1nt")
+    .replace(/\b(?:can not|cannot)\b/g, "cant")
+    .replace(/\bwill not\b/g, "wont")
     .replace(/\ba ?(?:&|\+) ?w\b/g, "a&w")
     .replace(/\bbags?[ -]in[ -](?:the[ -]|a[ -])?box(?:es)?\b/g, "bag in box")
     .replace(/ ?(?:&|\band) co\b(?! ?2)\.?/g, "")
@@ -105,7 +109,7 @@ const BEFORE =
   /^(?:(?:hi|hello|hey|hafa adai|ok|okay|yes|yeah|actually|sorry|so|and|but|then|also|now|just|please|pls|plz|kindly|(?:can|could|would|will) (?:you|u|we|i)(?: guys)?(?: please| pls)?|(?:i|we|they)(?: (?:would|will|are|have))?|id|wed|ill|well|were|im|weve|ive|like|lets|let us|need|want|have|gotta|gonna|going|wanna|to|should|think|all|my|our|customers?|people|kids|store|shop|both|really|pretty|finally|still) )*$/;
 /** What may come next when the drinks have all been said. "We have a lot of Pepsi drinkers" goes on about something else. */
 const AFTER =
-  /^(?:$|[,;\n!?.()&]|- |(?:from|off|out|this|next|for|anymore|any more|now|today|tomorrow|tonight|please|pls|plz|and|but|so|then|just|only|thanks|thank you|thx|cause|because|since|right now|already|here|send|add|give|get|bring|need|want|keep|replace|instead|at all|whatsoever|completely|entirely|altogether|until|till|in favor|though|tho|we|i|ill|make|do|can|could|sell|sells)\b)/;
+  /^(?:$|[,;\n!?.()&]|- |(?:from|off|out|this|next|last|for|anymore|any more|now|today|tomorrow|tonight|please|pls|plz|and|but|so|then|just|only|thanks|thank you|thx|cause|because|since|right now|already|here|send|add|give|get|bring|need|want|keep|replace|instead|at all|whatsoever|completely|entirely|altogether|until|till|in favor|though|tho|we|i|ill|make|do|can|could|sell|sells)\b)/;
 
 const SENDING = "(?:sending|bringing|delivering|ordering|getting|buying|selling|carrying|shipping|serving|stocking|drinking|using|taking)";
 const TAKING = "(?:need|want|take|carry|sell|buy|order|stock|serve|use|drink|like)";
@@ -118,7 +122,7 @@ const DECLINES = [
   "forget(?: about)?|never ?mind|disregard|ignore|ditch(?:ing)?|nix|skip(?:ping)?|omit|exclud(?:e|ing)|eliminate|lose|pass(?:ing)? on|hold(?:ing)? (?:off|back) on|lay off|leav(?:e|ing) (?:off|out)|keep out",
   `no longer ${TAKING}(?:ing)?|(?:dont|do not|doesnt|wont|will not) (?:include|add|put|throw in|${TAKING.slice(3, -1)}|care for|bring|send|give us|give me)(?: us| me)?(?: any more| any| more)?`,
   `stopped ${SENDING}|done with|finished with|through with|sick of|tired of|fed up with|hates?|cant stand|not into|not feeling|not a fan of|(?:nobody|no ?one) (?:here )?(?:drinks|buys|wants|likes|orders|ordered|touches|asks for)`,
-  "(?:have|has|got|have got) (?:more than |way )?(?:enough|plenty of|plenty|too much|too many)|too (?:much|many)|already (?:have|got|bought)(?: enough| plenty of)?|overstocked (?:on|with)|(?:all )?(?:good|set) (?:on|for|with)|full on|covered on|loaded up on|stocked up on|(?:can )?(?:live|do|go) without|say no to",
+  "(?:have|has|got|have got) (?:more than |way )?(?:enough|plenty of|plenty|too much|too many)|too (?:much|many)|already (?:have|got|bought)(?: enough| plenty of)?|overstocked (?:on|with)|(?:all )?(?:good|set) (?:on|for|with)|full on|covered on|loaded (?:up )?(?:on|with)|stocked up on|(?:(?:got|been|getting) )?burned (?:on|by|with)|(?:drowning|swimming) in|(?:can )?(?:live|do|go) without|say no to",
   "never|no need (?:for|to (?:send|bring|add)|of)|(?:you )?dont (?:have|need) to (?:add|send|bring|include)|none of|not including",
 ].join("|");
 const TURNS = new RegExp(`\\b(?:(${CANCELS})|(${DECLINES})) `, "g");
@@ -131,6 +135,24 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  // Off the order, not sold out.
+  [/\b(is|are|was|were|be) (?:now |all )?out of (?:the|this|my|our) (?:order|list)\b/g, "$1 off the list"],
+  // "Pepsi qty: 4" and "Pepsi ea 4" are four of them.
+  [/\b(?:qty|quantity)\b ?[.:=]* ?(?=[1-9])/g, "x"],
+  [/ ea\.? (?=[1-9]\d*(?! ?oz)\b)/g, " x"],
+  // Taking one off, in the words people use for it.
+  [/\b(?:bin|axe|chuck) (?:the|that|all|our|my) /g, "nix the "],
+  [/(^|[,;.!?\n] ?|\band )(?:double|triple)(?: up)?(?: on)? (?:the |our |my )?(?=[a-z\d])/g, "$1need "],
+  [/(?: ?,)? ?\b(?:but )?not the ones? (?:with|that (?:has|have|is|are|comes? in)|in) (?:the |a )?(?=[a-z\d])/g, ", no "],
+  [/\bno ((?:12|20) ?oz|cans|bottles|syrups?|bibs?) (?!(?:or|and|nor|of|for|just|please|pls|thanks|this|today)\b)([^,;.!?\n]+?) ?[,;.] ?(?:just|only) (?:the )?((?:12|20) ?oz(?: (?:cans|bottles))?|cans|bottles|syrups?|bibs?)(?= *(?:$|[.!]))/g, "$2, $3 only"],
+  // "No Pepsi left, send 4. Also Mug" wants both.
+  [/(^|[;.!?\n] ?)no (?:more )?([^,;.!?\n]{2,30}?) (?:left|on the shelf) ?[,;.] ?(?:please |pls )?(?:send|need|bring|get|add)(?: me| us)? \d+(?: ?(?:more|cases?|cs|boxe?s?|bx|bags?))* ?[,;.] ?(?=[a-z\d])/g, "$1$2; "],
+  // "Remove Mountain Dew from Pepsi, Mountain Dew, 7UP" is the list without it.
+  [/^(?:please )?(?:remove|drop|cut|take) ([^,;.\n]{2,40}?) (?:from|off|out of) ([^;.\n]*,[^;.\n]*\b\1\b[^;.\n]*)/g, "$2; no $1"],
+  // "No 20 oz of anything" is no 20 oz.
+  [/\b(no|without|dont want) ((?:12|20) ?oz|cans|bottles|syrups?|bibs?) (?:of|in|for|with) (?:anything|any of (?:it|them|these|those)|any|everything)\b ?[,;.]? ?/g, "$1 $2; "],
+  // "What would you suggest for sodas and ice" is asking for both.
+  [/\bwhat (?:would|do|can|should|could) (?:you|u|we|i|yall) (?:guys )?(?:suggest|recommend|get|have|do) for (?=(?:sodas?|drinks?|soft drinks?|water|ice|tea|beverages?)\b)/g, ""],
   // 7UP starts with a number, and "make that 2 cs" on its own is only how many.
   [/\bmake (?:that|it) \d+ ?(?:cases?|cs|boxe?s?|bx)? ?(?:of )?(?=7 ?-?up\b)/g, "make that "],
   // Sold out at their place, with more to be sent, is an order.
@@ -145,6 +167,10 @@ const PLAINLY: [RegExp, string][] = [
   [/\bzilch (?:on |for )?(?=(?:the )?[a-z\d])/g, "no "],
   [/\b((?:we|i) )dont (?:do|sell|carry|serve) ([^,;.!?\n]{2,30}?) (?:here|at our (?:place|store|shop)|in our (?:place|store|shop)|anymore)(?= *(?:$|[,;.!?\n]))/g, "no $2"],
   [/(\bonly) ?[.;,] ?[^,;.!?\n]{2,30} (?:next|another|some other) (?:month|week|time|order|day)(?= *(?:$|[.!]$))/g, "$1"],
+  [/(?:[,;.]| -)? ?\b(?:one|two|three|four|five|\d+)(?: cases?| cs| box(?:es)?)? of each(?: (?:kind|one|flavou?r|drink))?(?= *(?:$|[.!]))/g, ""],
+  [/\bg[ -]?zero\b/g, "gatorade zero"],
+  [/\b(diet|zero|sugar[ -]free) (?:anything|whatever)\b/g, "$1"],
+  [/\b(no|not|without|except|any) (?:any )?(?:glass|plastic) (?=bottles?\b)/g, "$1 "],
   // The one name on the list with a comma in it.
   [/\bpepsi free, diet\b/g, "diet pepsi free"],
   // "The smallest order I can get" isn't about a can.
@@ -247,6 +273,12 @@ const TURN =
   /(?:^|[,.;!?\n-]|\s)\s*(?:(?:oh|wait|no|ok|okay|sorry|oops|well|or|and|but|hmm+|uh|um)[,. ]+)*(?:actually|(?:i |we |ive |weve |i have |we have )?(?:just )?changed? (?:my|our) minds?|(?:no|oh),? wait|wait,? no|hold on(?= ?[,.;!?-])|scratch that(?= ?[,.;!?\n-]| (?:make|just|give|send|we|i|get)\b|$)|(?:make|do) (?:that|it)(?= )|(?:sorry )?(?:i|we) (?:meant|mean)|(?:sorry )?meant(?: to (?:say|type|put))?|correction|(?:on )?second thoughts?|or rather|better yet|never ?mind(?: that)?(?= ?[,.;!?\n-])|nvm(?= ?[,.;!?\n-])|oops|my (?:bad|mistake)|sorry(?= ?[,.;:!?\n-]))(?=$|[^a-z])[,.:;!? -]*/g;
 /** What may come between the change of mind and the drink. */
 const LEAD = /^(?:(?:no(?=[,.]| (?:just|only|make|i|we|let|lets|send|give|do|its|get|wait|sorry|thats)\b)|nah|nope|wait|sorry|oops|ok|okay|yeah|so)[,. ]+|(?:lets|let us|let me|can|could|would|will|you|u|we|i|ill|well|id|wed|please|pls|do|get|have|take|want|wanted|need|like|send|bring|give|us|me|make|that|it|them|those|to|go|going|with|say|meant|mean|be|should|is|its|was|the|a|an|instead|rather|switch|change|order|all|both|maybe|think|im|thinking)\b(?!&)[, ]*)*/;
+const ONE_FLAVOR = "(?:strawberry watermelon|fierce blue cherry|strawberry|orange|lemon ?-?lime|cool blue|fruit punch|(?:frost )?glacier (?:freeze|cherry)|zero)";
+/** "Orange, Cool Blue and Fruit Punch Gatorade": the brand is said once, for all of them. */
+const SHARED = new RegExp(`\\b(${ONE_FLAVOR}(?:(?: ?, ?(?:and |or )?| (?:and|or|&) )${ONE_FLAVOR})+) (gatorade|crush)\\b`, "g");
+const sharesBrand = (text: string) => text.replace(SHARED, (_, list: string, brand: string) => list.replace(new RegExp(ONE_FLAVOR, "g"), (one) => (brand === "crush" ? `${one} crush` : `gatorade ${one}`)));
+/** "No syrup Pepsi, Dew" is no syrup for either, as "no syrup: Pepsi, Dew" is. */
+const HEADED_NO = /^(no (?:(?:12|20) ?oz(?: (?:cans|bottles))?|cans|bottles|syrups?|bibs?)) (?=([a-z\d&][^;.!?\n]*,[^;.!?\n]*)$)/;
 const FLAVOR = /^(?:the )?(?:strawberry|orange|raspberry|lemon|lemon ?-?lime|cool blue|blue|fruit punch|(?:frost )?glacier (?:freeze|cherry)|cherry|watermelon|strawberry watermelon|fierce blue cherry|baja(?: blast)?|zero|code red|wild cherry)(?: ones?| flavou?r)?$/;
 const REFUSES = /^(?:no|not|dont|without|hold|skip|cancel|remove|drop|leave|forget|minus|take)\b/;
 const PACKED = /\b(?:(?:\d+(?:\.\d+)? ?(?:oz|ounces?|gal(?:lon)?s?|liters?|l)\b ?)?(?:cans?|bottles?|btls?|syrups?|bibs?|bag in box|fountain)|\d+(?:\.\d+)? ?(?:oz|ounces?|gal(?:lon)?s?|liters?)|\d+ ?-?(?:packs?|pk))\b/g;
@@ -260,16 +292,20 @@ const MACHINE =
 const IN_FOUNTAIN = /\b(?:for|with|on|in|into|to|through|has|have|got|runs?|running) (?:the |our |my |a |an )?(?:new |old |little |small |big )?(?:soda |drink )?fountains?\b(?! systems?\b)(?: (?:machine|unit|setup|dispenser)s?\b)?/;
 const SYRUP = /\b(?:syrups?|bibs?|bag in box|\d ?gal\w*)\b/;
 
-const PACK_WORD = "(?:in )?(?:the )?(?:(?:12|20) ?oz )?(?:cans?|bottles?|syrups?|bibs?|bag in box|fountain)|(?:12|20) ?oz";
+const PACK_WORD = "(?:in )?(?:the )?(?:(?:12|20) ?oz |[35][ -]?gal(?:lon)?s? )?(?:cans?|bottles?|syrups?|bibs?|bag in box|fountain)|(?:12|20) ?oz";
 const EACH = "(?:both|all|each|everything|all (?:of (?:it|them|those)|three|four|five|3|4|5)|both of (?:them|those))";
 const ONLY_PACK = new RegExp(`^(?:please )?(?:(?:just|only|strictly|solely|${EACH}) (?:in )?(?:${PACK_WORD})|(?:${PACK_WORD}) (?:only|strictly|(?:for |on )?${EACH}))(?: please| pls| only)*$`);
 /** "Pepsi and Dr Pepper cans only", "Pepsi, Dr Pepper both in cans": the same with no comma before it. */
-const ENDS_PACK = new RegExp(`^(.*[a-z\\d&]) ((?:(?:just|only|strictly|solely|${EACH}) (?:in )?(?:${PACK_WORD})|(?:${PACK_WORD}) (?:only|strictly|(?:for |on )?${EACH}))(?: please| pls| only)*)$`);
+const ENDS_PACK = new RegExp(`^(.*?[a-z\\d&]) ((?:(?:just|only|strictly|solely|${EACH}) (?:in )?(?:${PACK_WORD})|(?:${PACK_WORD}) (?:only|strictly|(?:for |on )?${EACH}))(?: please| pls| only)*)$`);
 /** One way of coming, with nothing else beside it. */
 const A_PACK = new RegExp(`^(?:${PACK_WORD})$`);
 const HAS_PACK = /\b(?:cans?|bottles?|btls?|syrups?|bibs?|fountain|bag in box|\d+ ?(?:oz|gal\w*|liters?|l|pk|packs?))\b/;
 
 const HEAD_PACK = /^(?:(?:i|we|id|like|need|want|get|send|give|me|us|some|all|looking for|just) )*(?:in )?((?:(?:12|20) ?oz )?(?:cans|bottles|syrups?|bibs?|bag in box)|(?:12|20) ?oz)$/;
+/** "12 oz cans only for", "cans only, no bottles,", "bag in box:". */
+const PACK_FIRST = /^((?:(?:i|we|id|wed|ill|like|need|want|get|send|give|me|us|some|looking for|order|to|would|have|got|do you|you|please|pls|an?|quote|price|prices|pricing|on|for|how much (?:is|are)|can|could) )*)(?:just |only |strictly )?((?:(?:(?:12|20) ?oz|[35][ -]?gal(?:lon)?s?) )?(?:cans|bottles|syrups?|bibs?|bag in box)|(?:12|20) ?oz)( only| strictly)?((?:,? (?:no|not|without) (?:(?:12|20) ?oz )?(?:cans|bottles|syrups?|bibs?|bag in box|fountain))*)( ?[,:;] ?| - | (?:for|of) | )(?:the |our |my )?(.+)$/s;
+/** Words before an order that say more than who it's for. */
+const HEAD_NO = /\b(?:no|not|none|dont|never|without|cancel\w*|scratch|drop\w*|return\w*|wrong|hold|skip|stop\w*|change\w*|last|previous|old|remove\w*|instead|except|minus|less|over|extra|too|enough|out|if|when|except|but|than|quit)\b/;
 const NO = /^(?:but |and |please |with )*(?:no|not|without|skip|except|minus|hold|besides|omit|excluding|exclude|leave (?:out|off)|avoid|dont|never|cancel|remove|drop|ditch|nix|other than|apart from|aside from)\b/;
 
 export function rewords(tools: Tools) {
@@ -485,6 +521,89 @@ export function rewords(tools: Tools) {
     const each = text.split(/ (?=\d+ (?:(?:cases?|cs|boxe?s?|bibs?) (?:of )?)?(?!(?:oz|gal\w*|ounces?|packs?|pk|ct|lit\w*|l|ml|lbs?|up|cases?|cs|boxe?s?|bibs?|cans?|bottles?)\b)[a-z])/);
     return each.length > 1 && each.every((one) => tools.names(within(one) ?? "") && !/[a-z] \d+ (?:cases?|cs|boxe?s?|bibs?|cans?|bottles?)\b/.test(one)) ? each.join(", ") : (tools.apart(text)?.join(", ") ?? text);
   }
+
+  /**
+   * "12 oz cans only for Pepsi and Dr Pepper", "bag in box for Pepsi and Dew but hold the Dr Pepper", "cans only, no bottles,
+   * Pepsi": said first, it is how each one comes. What they turn down after the list stays as they said it.
+   */
+  function packFirst(text: string): string {
+    const m = text.match(PACK_FIRST);
+    if (!m) return text;
+    const [, lead, pack, strict, , mark, body] = m as unknown as [string, string, string, string | undefined, string | undefined, string, string];
+    const end = body.search(/(?:[,;.]| but| and)*(?: i| we)? (?:no|not|without|hold|skip|except|minus|dont|leave)\b|[;\n]|\.(?!\d)/);
+    const [these, tail] = end < 0 ? [body, ""] : [body.slice(0, end), body.slice(end)];
+    const each = these.split(/ ?(?:[,/+]|&(?! ?w\b)|\b(?:and|or|plus)\b(?! ?w\b)) ?/).map((one) => one.trim()).filter(Boolean);
+    if (each.length === 0 || (each.length === 1 && !strict && !m[4]) || (mark === " " && each.some((one) => /^\d(?! ?-?up)/.test(one))) || !each.every((one) => tools.names(one) && tools.drinks(one) && !HAS_PACK.test(one))) return text;
+    const form = pack.trim();
+    const other = !strict && m[4] ? m[4].replace(/^,? ?/, "; ") : strict ? (/syrup|bib|bag|fountain/.test(form) ? "; no cans or bottles" : /can|12/.test(form) ? "; no bottles or fountain" : "; no cans or fountain") : "";
+    const all = each.every((one) => tools.comes(one, form));
+    return `${lead}${each.map((one) => (tools.comes(one, form) ? `${one} ${form}` : one)).join(" and ")}${all && (strict || !m[4]) ? "" : other}${tail}`;
+  }
+
+  /** "Gatorade orange or cool blue but no orange": the brand is about the blue too, once the orange is gone. */
+  const takenBack = (text: string) =>
+    text.replace(/\b(gatorade) ([a-z][a-z ]*?)( ?, ?| (?:or|and|&) )([a-z][a-z, &]*?)(?=((?:[,;.]| but| and)+ ?(?:but |and |actually )*(?:no|not|without|scratch|skip|drop|hold|dont [a-z]+|do not [a-z]+|minus|except) (?:the )?)(?:gatorade )?([a-z][a-z ]*?)(?: (?:please|pls|thanks))*[.! ]*$)/, (whole, brand: string, first: string, _: string, second: string, _no: string, out: string) =>
+      first === out && FLAVOR.test(first) && second.split(/ ?, ?(?:and |or )?| (?:and|or|&) /).every((one) => FLAVOR.test(one)) ? `${brand} ${second}` : whole);
+
+  const headed = (text: string) => text.replace(HEADED_NO, (whole, no: string, list: string) => (list.split(/ ?, ?/).every((one) => tools.names(one.replace(/^\d+ (?:cases?|cs|boxes|bx)? ?(?:of )?/, "")) && !/^(?:no|not|without|just|only|but)\b/.test(one)) ? `${no}; ` : whole));
+
+  /** "No blue Gatorade, only orange and lemon lime": those are Gatorade too. */
+  const keepsBrand = (text: string) =>
+    text.replace(/\b((?:no|not|without|skip|hold|dont want|dont need)(?: the| any)? )([^,;.!?\n]+?)([,;.] ?(?:but )?|,? but )(?:just|only)( the)? ([^;.!?\n]+?)(?= *(?:$|[;.!?\n]))/, (whole, no: string, out: string, _: string, the = "", wanted: string) => {
+      const each = wanted.split(/ ?(?:,|&|\/|\b(?:and|or)\b) ?/).map((one) => one.trim()).filter(Boolean);
+      const words = nameOf(out).split(" ");
+      if (words.length < 2 || !each.every((one) => FLAVOR.test(one))) return whole;
+      for (let n = words.length - 1; n > 0; n -= 1) {
+        for (let k = 0; k + n <= words.length; k += 1) {
+          const brand = words.slice(k, k + n).join(" ");
+          if (!FLAVOR.test(brand) && !/^(?:diet|zero)$/.test(brand) && tools.names(brand) && each.every((one) => !one.includes(brand) && tools.joins(brand, one))) return `${no}${out.replace(/(?<!\b(?:cool|fierce) )\bblue\b/, "cool blue")}; just${the} ${each.map((one) => `${brand} ${one}`).join(" and ")}`;
+        }
+      }
+      return whole;
+    });
+
+  /** An order number, or who it's for, said before the order: "P.O. 4471 - 12 Pepsi", "Tumon Bay Mall - 12 Pepsi", "funeral drinks 20 cases water". */
+  function unheaded(text: string): string {
+    const left = text.replace(/^(?:(?:our|my|the|for|re|ref|per|this is) )*(?:(?:p\. ?o\.?|po|purchase order)(?! ?box) ?(?:no\.?|num|number|#)?[ :#]*[a-z]{0,3}-?\d[\w-]*|(?:order|invoice|inv|quote|ref) ?(?:no\.?|num|number|#)[ :#]*[a-z]{0,3}-?\d[\w-]*)(?: ?[,:;.\n]+ ?| - | +)(?=\S)/, "");
+    const plainly = (head: string) => !tools.names(head) && !tools.drinks(head) && tools.kind(head) === undefined && !HEAD_NO.test(head);
+    return left
+      .replace(/^([^,;:\n]{2,45}?) ?(?: [-\u2013\u2014] |\u2014) ?(?=(?:(?:please|pls|can we get|can i get|we|i) )*(?:need|want|send|get|order|\d)\b|\d)/, (whole, head: string) => (plainly(head) ? "" : whole))
+      // "Mosa's - Pepsi, A&W": whose order it is, and no counts.
+      .replace(/^([^,;:\n]{2,45}?(?:[a-z]s|\b(?:store|mart|market|mall|bar|grill|restaurant|cafe|hotel|school|kitchen|church|club|bakery|deli))) (?:-|\u2013|\u2014) (?=(\S[^,;\n]*))/, (whole, head: string, next: string) => (plainly(head) && tools.names(next) ? "" : whole))
+      .replace(/^((?:(?:for |a |our |the |my )*(?:[a-z]+ )?(?:funeral|wedding|fiesta|party|birthday|rosary|reception|event|christening|baptism|graduation|fundraiser|school|office|church|picnic|bbq|barbecue|weekly|monthly|store|restaurant)(?: (?:party|event|drinks|order|list|supplies|supply|beverages|reception))*) )(?=\d+ ?(?:cases?|cs|boxe?s?|bx|bags?)\b)/, (whole, head: string) => (HEAD_NO.test(head) ? whole : ""));
+  }
+
+  /** "Mug next month, just Pepsi now": the Mug isn't in this order. Two halves, one of each, or it isn't read this way. */
+  function putOff(text: string): string {
+    const halves = text.split(/ ?[,;.!\n]+ ?(?:but |and |so )?| (?:but|and) (?=[^,;.!\n]*$)/).map((half) => half.trim()).filter(Boolean);
+    if (halves.length !== 2 || HEAD_NO.test(text)) return text;
+    const when = halves.map((half) => half.match(/^(.+?) (?:is |are |can wait (?:until |till )?|can wait$|for |until |till )?(?:next (?:week|month|year|time|order|delivery|trip)|later(?: on)?|another time|some other time)$/)?.[1]?.replace(/ (?:can wait|is|are|for)$/, ""));
+    const late = when.findIndex(Boolean);
+    const now = halves[1 - late];
+    if (late < 0 || when[1 - late] || !now || !/\b(?:just|only|now|today|this (?:week|month|time|order))\b/.test(now)) return text;
+    const want = now.replace(/^(?:(?:just|only) )+/, "").replace(/ (?:for |right )?(?:now|today|this (?:week|month|time|order))$/, "").replace(/ only$/, "");
+    const wait = when[late]!;
+    if (!tools.names(want)) return text;
+    return tools.names(wait) ? (tools.drinks(wait) ? `${want}; no ${bare(wait).replace(/ (?:and|&) /g, " or ")}` : text) : tools.kind(wait) === undefined ? want : text;
+  }
+
+  /** Read before "please" and "thanks" are dropped, or before a dash is taken for a minus. */
+  const early = (text: string) =>
+    putOff(unheaded(text))
+      .replace(/\bno can do (?:on|with|for) (?:the )?/g, "no ")
+      .replace(/\b(is|are) (?:fine|great|perfect)(?= *(?:$|[,;.!?\n]))/g, "$1 ok")
+      // "Do not substitute Dr Pepper with Mug": they want the Dr Pepper, and no Mug in its place.
+      .replace(/\b(?:dont|never|cant|cannot) (?:sub|substitute|replace|swap(?: out)?|switch(?: out)?) (?:the |my |our |any )?([^,;.!?\n]+?) with (?:the |any )?([^,;.!?\n]+?)(?= *(?:$|[,;.!?\n]))/g, (whole, what: string, other: string) => (tools.names(what) && tools.drinks(what) && tools.drinks(other) ? `${what}, no ${bare(other).replace(/ (?:and|&) /g, " or ")}` : whole))
+      // "No thanks on tea, water please".
+      .replace(/\b(?:no,? (?:thanks|thank you|thx|ty) (?:on|to|for|with)|(?:not|pass) on) (?:the |any |more )*([^,;.!?\n]+?)(?:([,;.]) ?(?=([^,;.!?\n]*?) (?:please|pls|plz)\b)|(?= *(?:$|[,;.!?\n]| (?:but|just|only|please|and)\b)))/g, (whole, what: string, mark: string | undefined, next: string | undefined) => (tools.drinks(what) ? `no ${bare(what)}${mark ? (next && !/\bor\b/.test(next) && !/^ ?(?:no|not)\b/.test(next) ? ";" : mark) : ""}${mark ? " " : ""}` : whole))
+      .replace(/(^|[,;.!?\n] ?|\b(?:but|and|please) )(?:not|nothing|none|pass|skip|hold) (?:on|for) (?:the |any )?(?=(\S.*))/g, (whole, head: string, rest: string) => ((what) => (what && AFTER.test(rest.slice(what.length).trimStart()) ? `${head}no ` : whole))(take(rest)))
+      .replace(/(^|[,;.!?\n] ?|\b(?:but|and|so) )(?:(?:i|we)(?: are| am|re|m)? |were |im )?not (?:ordering|getting|buying|taking|carrying|selling|serving|doing|having|using|stocking) (?:any |the |more |any more )?(?=(\S.*))/g, (whole, head: string, rest: string) => (take(rest) ? `${head}no ` : whole))
+      // "Scratch Mug, Pepsi please".
+      .replace(/^(?:scratch|skip|ditch|nix) (?:the )?([^,;.!?\n]+?) ?[,;.] ?([^,;.!?\n]+?) (?:please|pls|plz)[.! ]*$/, (whole, what: string, want: string) => (tools.drinks(what) && tools.names(what) && tools.names(want) && !HEAD_NO.test(want) ? `no ${bare(what).replace(/ (?:and|&) /g, " or ")}; ${want}` : whole))
+      // "Can you drop 5 cases Pepsi tomorrow" is a delivery.
+      .replace(/\b((?:can|could|would|will) (?:you|u|ya|yall|someone|you guys|u guys)(?: please| pls)?|please|pls) drop (?:off )?(?=(?:us |me |about |like |maybe )*(?:\d|an? (?:case|box|bag|couple|few)|some\b|one\b|two\b|three\b|four\b|five\b|six\b))(?!.*\b(?:(?:from|off) (?:the|my|our|this|that|last)|instead|down to|and (?:add|make|send))\b)/g, "$1 send ")
+      // "No Pepsi left, send 4": they ran out of it.
+      .replace(/(^|[;.!?\n] ?)(?:(?:so|but|ok|hey|theres|there is|we|i|got|have|we got|we have) )*no (?:more )?((?:[a-z\d&]+ ){0,4}?[a-z\d&]+) (left|remaining|on hand|in stock|(?:on|in|at) (?:the|our|my) [a-z]+(?: ?room)?)((?: (?:here|now|today|at all|right now))*) ?[,;.!\n]+ ?(?=(\S.*))/, (whole, head: string, what: string, _where: string, _when: string, rest: string) => (tools.drinks(what) && tools.names(what) && !tools.names(rest) && /\b(?:send|need|bring|get|give|want|order|deliver)\b/.test(rest) ? `${head}we have no ${what} left, ` : whole));
 
   /** "Pepsi, Dr Pepper and Mug, cans only": the cans are about all of them. */
   function packs(text: string): string {
@@ -874,6 +993,11 @@ export function rewords(tools: Tools) {
           end();
           break;
         }
+        // "Minus the lemonade, same order: Pepsi, Dr Pepper, lemonade": the list is the order it comes off.
+        if (comma && more.some((k) => bare(bits[k]!.trim()) === bare(what.trim()))) {
+          end();
+          break;
+        }
         asked.push({ from: j + 1, to: more.at(-1) ?? j + 2, names: more.map((k) => bits[k]!.trim().replace(WHEN, "")) });
         i = (more.at(-1) ?? j + 2) - 2;
         break;
@@ -969,13 +1093,15 @@ export function rewords(tools: Tools) {
   const LAST = new RegExp(`((?:^|[,;.!?\\n(] ?|\\b(?:but|and|with|so|please|pls) )(?:no|without|skip|hold|leave out|dont (?:need|want)) )([^;.!?\\n()]+?),? ${NOW}(?= *(?:$|[,;.!?\\n)]|(?:please|pls|plz|thanks|thank you)\\b))`, "g");
   const anytime = (text: string) => text.replace(FIRST, "$1").replace(LAST, (whole, no: string, what: string) => (tools.names(what) && !/\b(?:need|want|send|get|give|add|bring|but|only|just)\b/.test(what) ? `${no}${what}` : whole));
 
-  return function reword(typed: string): Reworded {
+  return Object.assign(reword, { keepsBrand: (typed: string) => { const text = spelledOut(typed); const said = keepsBrand(text); return said === text ? typed : said; } });
+
+  function reword(typed: string): Reworded {
     let who = false;
     // "Hi Joe," goes whole, and "hi eggs, Pepsi" doesn't.
     const greeted = spelledOut(typed).replace(CALLS, (whole, name: string) => (tools.kind(name) || tools.names(name) || tools.goods(name) || FILLS.test(name) ? whole : ""));
     // "Thanks, Joe" is signed, and "thanks, eggs too" isn't.
     const signed = greeted.replace(SIGNED, (whole, thanks: string, name: string) => (tools.kind(name) || tools.names(name) || tools.goods(name) || FILLS.test(name) || /\b(?:again|much|lot|advance|all|only|too|also|asap|today|tomorrow|bye|later)\b/.test(name) ? whole : thanks));
-    const start = ranOut(anytime(politely(signed))).replace(/ ex\.? (?=(.+))/g, (whole, rest: string) => ((name) => (name && tools.names(name) ? " except " : whole))(take(rest)))
+    const start = ranOut(anytime(politely(early(signed)))).replace(/ ex\.? (?=(.+))/g, (whole, rest: string) => ((name) => (name && tools.names(name) ? " except " : whole))(take(rest)))
       .replace(/(^|[,;.!\n] ?)((?:the |any )?[^,;.!?\n]+)\? *(?:(?:hard |big )?(?:pass|no|nah|nope)|not (?:today|now|this (?:time|week|month))|skip(?: it| that)?|no way)(?: thanks| thank you)?(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
       // "Dew sucks, Pepsi please".
       .replace(/(^|[,;.!\n] ?)((?:the )?[^,;.!?\n]+?) (?:sucks?|stinks|(?:is|tastes) (?:gross|nasty|terrible|awful|the worst))(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
@@ -987,7 +1113,7 @@ export function rewords(tools: Tools) {
       .replace(/^([^,;.!?\n]+ \+ [^,;.!?\n]+?) - ([^,;.!?\n+-]+?)(?= *(?:$|[,;.!?\n+-]| (?:for|by|on|to|this|next|today|tomorrow|now)\b))/g, (whole, sum: string, what: string) => (tools.drinks(what) && !/^\d+ (?!up\b)/.test(what) ? `${sum}, no ${bare(what).replace(/ (?:and|&) /g, " or ")};` : whole))
       // "Don't deliver any Mug" is a no. "Don't deliver the Mug before 9" isn't.
       .replace(/\b(?:dont|do not) (?:deliver|ship) (?:us |me )?(?:any (?:more )?|more |the |our |my )*(?=(.+))/g, (whole, rest: string) => ((what) => (what && (/\b(?:any|more)\b/.test(whole) || rest.length > what.length) && !/^ (?:until|till?|before|after|on|at|to|in|by|yet|now|today|tonight|tomorrow|this|next|if|when|without|early|late)\b/.test(rest.slice(what.length)) ? "no " : whole))(take(rest)));
-    const turned = corrects(includes(enough(formOf(PLAINLY.reduce((left, [said, plain]) => left.replace(said, plain), start)))));
+    const turned = corrects(includes(enough(formOf(packFirst(keepsBrand(takenBack(headed(sharesBrand(PLAINLY.reduce((left, [said, plain]) => left.replace(said, plain), start))))))))));
     const asks = turned.asks ?? clashes(turned.text);
     if (asks) return { text: typed, change: false, who, asks };
     let text = machines(cutApart(turned.text))
@@ -1029,5 +1155,5 @@ export function rewords(tools: Tools) {
     if (ended.asks) return { text: typed, change: false, who, asks: ended.asks };
     text = ended.text;
     return { text: text === tidy(typed) ? typed.replace(/\b(dr|mt|mtn|mnt)\. ?/gi, "$1 ") : text, change, who };
-  };
+  }
 }

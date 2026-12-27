@@ -38,8 +38,8 @@ const SHAPES = {
   jug: { RIM_Y: 116, LEVEL: 226, BASE_Y: FLOOR, RIM_X: 104, BASE_X: 146 },
   /** Tall and straight-sided, for the other punch. */
   tall: { RIM_Y: 92, LEVEL: 166, BASE_Y: FLOOR, RIM_X: 128, BASE_X: 118 },
-  /** On a stem, as water is set at a table. */
-  stem: { RIM_Y: 150, LEVEL: 214, BASE_Y: 470, RIM_X: 148, BASE_X: 96 },
+  /** Short, plain and a little wide, for water too. */
+  tumbler: { RIM_Y: 262, LEVEL: 322, BASE_Y: FLOOR, RIM_X: 160, BASE_X: 130 },
 } as const;
 export type GlassShape = keyof typeof SHAPES;
 
@@ -272,14 +272,6 @@ export function Glass({
       <ellipse cx={CX} cy={FLOOR + 14} rx={BASE_X + 60} ry="25" fill={url("cast")} />
       <ellipse cx={CX} cy={FLOOR + 7} rx={BASE_X + 8} ry="17" fill={url("shadow")} />
 
-      {shape === "stem" && (
-        <g>
-          <ellipse cx={CX} cy={FLOOR - 4} rx={BASE_X + 2} ry="19" fill={url("heel")} stroke={edgeInk} strokeOpacity="0.6" strokeWidth="2.5" />
-          <path d={`M${CX - 30} ${BASE_Y + 4}C${CX - 13} ${BASE_Y + 34} ${CX - 11} ${FLOOR - 70} ${CX - 13} ${FLOOR - 44}Q${CX - 16} ${FLOOR - 18} ${CX - 52} ${FLOOR - 9}Q${CX} ${FLOOR + 3} ${CX + 52} ${FLOOR - 9}Q${CX + 16} ${FLOOR - 18} ${CX + 13} ${FLOOR - 44}C${CX + 11} ${FLOOR - 70} ${CX + 13} ${BASE_Y + 34} ${CX + 30} ${BASE_Y + 4}Z`} fill={dark ? "#7f9cc4" : "#c3d1e0"} stroke={edgeInk} strokeOpacity="0.6" strokeWidth="2.5" />
-          <path d={`M${CX - 5} ${BASE_Y + 26}V${FLOOR - 34}`} stroke="#fff" strokeOpacity="0.9" strokeWidth="6" strokeLinecap="round" />
-          <path d={`M${CX - BASE_X + 8} ${FLOOR}Q${CX} ${FLOOR + 20} ${CX + BASE_X - 8} ${FLOOR}`} fill="none" stroke="#fff" strokeOpacity="0.9" strokeWidth="4" strokeLinecap="round" />
-        </g>
-      )}
       {shape === "jug" && (
         <g fill="none" strokeLinecap="round">
           <path d="M302 200C392 176 398 268 376 344C360 400 344 424 330 440" stroke={edgeInk} strokeOpacity={dark ? 0.8 : 0.5} strokeWidth="27" />

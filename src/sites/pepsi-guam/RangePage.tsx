@@ -15,6 +15,7 @@ import { inTheirWords, requestFor } from "./ask";
 import type { Found } from "./lookup";
 import { useSearch } from "./useSearch";
 import { useStripEdges } from "./useStripEdges";
+import { useTallBox } from "./useTallBox";
 
 function Picture({ item, dark }: { item: Product; dark: boolean }) {
   switch (item.art) {
@@ -98,7 +99,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
   );
 }
 
-/** The page's introduction says these are past orders, so a heading only adds what is true of its own rows. */
+/** The line under the list says where it comes from, so a heading only adds what is true of its own rows. */
 function GroupWords({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
     <div className="pg-group-words">
@@ -257,6 +258,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const box = useRef<HTMLTextAreaElement>(null);
   const strip = useRef<HTMLDivElement>(null);
   useStripEdges(strip);
+  const { long, open, setOpen } = useTallBox(box, text);
   const query = text.trim();
   const { lookUp, failed } = useSearch(query);
   // Which of two readings they picked, for those words only.
@@ -355,6 +357,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     if (row && on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: "instant" });
   }, [show]);
 
+  const listed = !waiting && (!found.searched || whole);
+  const dated = !doubt && [...hits, ...beside].some((h) => whenOrdered(h.item).some((words) => words.startsWith("Ordered")));
+
   // How many, or how near. Never what they are.
   const near = found.near === true && hits.length > 0;
   const count = `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
@@ -375,9 +380,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
           <div>
             <h1 className="pg-title">The drinks, front to back.</h1>
             <p>
-              From the cooler out front to the syrup behind. This list comes from past orders, local launches and Guam Product Seal
-              listings, so ask what&rsquo;s in now. The months come from public federal orders. For an allergy or a diet, ask us too: we
-              can&rsquo;t tell from here.
+              Cans, bottles and local drinks for out front, syrup and CO2 for the back. Tell us what you need, and ask what&rsquo;s in
+              now. Buying around an allergy or a diet? Ask us first.
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
@@ -407,6 +411,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               ref={box}
               id="pg-q"
               rows={1}
+              data-open={open || undefined}
               placeholder="Find a drink"
               autoComplete="off"
               enterKeyHint="search"
@@ -434,6 +439,11 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 Clear
               </button>
             )}
+            {long && (
+              <button type="button" className="pg-more-lines" aria-expanded={open} aria-controls="pg-q" onClick={() => setOpen(!open)}>
+                {open ? "Less" : "Expand"}
+              </button>
+            )}
           </form>
           <div className="pg-filterbar">
             <div ref={strip} className="pg-filters" role="group" aria-label="Show">
@@ -442,11 +452,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               </button>
               {FILTERS.map((g) => (
                 <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
-                  {/* On a phone the short name leaves room for all five. A screen reader still hears it whole. */}
-                  {g.label.split(/(?= &)/).map((words, i) => (
-                    <span key={words} className={i > 0 ? "pg-rest" : undefined}>
-                      {words}
-                    </span>
+                  {/* Two lines on a phone, so all five fit side by side with their whole names */}
+                  {g.label.split(/(?= &)/).map((words) => (
+                    <span key={words}>{words}</span>
                   ))}
                 </button>
               ))}
@@ -483,6 +491,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                   <h2 ref={answer} tabIndex={-1} className="pg-answer-name">{heading}</h2>
                   {asTyped && <p>{asTyped}</p>}
                   {hits.length > 0 && <p className="pg-past">{pastOrders(hits.map((h) => h.item))}</p>}
+                  {found.untold && <p className="pg-unplaced">Ask us about {found.untold} too. They may count as Pepsi products.</p>}
                   {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
                   {asking && (
                     <button type="button" className="pg-btn pg-answer-ask" onClick={() => askAbout(asking)}>
@@ -517,7 +526,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             </div>
           </section>
         ) : null}
-        {!waiting && (!found.searched || whole) &&
+        {listed &&
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
             const behind = g.id === "fountain";
             const items = LISTED.filter((p) => p.group === g.id);
@@ -548,6 +557,14 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               </section>
             );
           })}
+        {(listed || dated) && (
+          <div className="pg-run-note">
+            <p className="pg-wrap pg-drawn">
+              {listed && "This list comes from past orders, local launches and Guam Product Seal listings. "}
+              Dates marked &ldquo;Ordered in&rdquo; come from public federal orders.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

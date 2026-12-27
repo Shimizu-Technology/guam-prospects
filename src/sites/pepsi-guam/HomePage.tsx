@@ -116,7 +116,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Local drinks.</h2>
-            <p>Guam Product Seal, March 2026: locally bottled or packaged soft drinks, Chamorro Punch, tea and water.</p>
+            <p>Soft drinks, Chamorro Punch, tea and water, bottled or packaged on Guam. They&rsquo;re on our March 2026 Guam Product Seal listing.</p>
           </div>
           <ul className="pg-glasses">
             <OnShelf id="chamorro-punch" seed={3} say="Sizes on request." onAsk={onAsk} />
@@ -126,7 +126,7 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Water and ice.</h2>
-            <p>Guam Product Seal, January 2026: packaged ice and locally bottled water. We&rsquo;ve supplied Hanom water too.</p>
+            <p>Packaged ice and locally bottled water, both on our January 2026 Guam Product Seal listing. We&rsquo;ve supplied Hanom water too.</p>
           </div>
           <ul className="pg-glasses">
             <OnShelf id="drinking-water" seed={21} say="Brands and sizes on request." onAsk={onAsk} />
