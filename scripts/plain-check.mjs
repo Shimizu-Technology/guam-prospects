@@ -259,6 +259,8 @@ for (const again of ["we have ", "don't have enough ", "no more ", "is out need 
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
   "shrimp and rice, drop the shrimp": "rice",
+  "rice instead of shrimp": "rice", "instead of shrimp, rice": "rice", "instead of shrimp can we get rice": "can we get rice", "swap shrimp for rice": "for rice", "replace the shrimp with rice please": "with rice please",
+  "no shrimp, rice instead": "rice instead", "shrimp is too expensive, 2 cs rice instead": "2 cs rice instead", "no shrimp, no rice instead": "", "don't swap shrimp for rice": "", "never send rice instead of shrimp": "", "you sent rice instead of shrimp": "", "instead of shrimp, chicken and rice": "", "swap shrimp or chicken for rice": "",
   "2 cs rice before Friday": "2 cs rice before Friday", "2 cs rice, call before delivery": "2 cs rice", "2 cs rice like before": "", "rice yes shrimp no": "rice yes",
   "shrimp and rice, scratch shrimp": "rice",
   "rice 2 cs, shrimp 1 cs, cancel shrimp": "rice 2 cs",

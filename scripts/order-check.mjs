@@ -2,6 +2,7 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "pita instead of taro": ["pita", "instead of taro"], "instead of taro can we get pita": ["instead of taro", "can we get pita"], "swap taro for pita": ["swap taro", "for pita"], "don't swap taro for pita": ["don't swap taro for pita"], "you sent pita instead of taro": ["you sent pita instead of taro"],
   "taro(no) pita(yes)": ["taro(no)", "pita(yes)"], "taro: no pita: yes": ["taro: no", "pita: yes"], "taro=no pita=yes": ["taro=no", "pita=yes"], "taro no pita yes": ["taro no", "pita yes"], "pita yes taro no": ["pita yes", "taro no"],
   "minus taro: 2 cs pita, 2 cs ribs": ["minus taro", "2 cs pita", "2 cs ribs"], "w/o taro: pita 2, ribs 2": ["w/o taro", "pita 2", "ribs 2"], "no: taro, pita": ["no: taro, pita"], "no taro yes pita": ["no taro yes pita"],
   "2 baguettes n 1 boule": ["2 baguettes", "1 boule"], "2 cs taro n 3 cs pita": ["2 cs taro", "3 cs pita"], "grab n go containers 2 cs": ["grab n go containers 2 cs"], "mac n cheese": ["mac n cheese"],
@@ -157,6 +158,7 @@ const long = Date.now();
 splitOrder("rice and ".repeat(700));
 splitOrder("a".repeat(6000));
 splitOrder("1 ".repeat(3000));
+splitOrder("swap taro instead of ".repeat(300));
 splitOrder("taro no pita yes ".repeat(300) + "ribs");
 splitOrder("no " + "a".repeat(3000) + ": " + "b ".repeat(1500));
 if (Date.now() - long > 1500) say(`slow on long text: ${Date.now() - long} ms`);

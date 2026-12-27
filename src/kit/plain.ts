@@ -372,7 +372,11 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const putLater = (part: string) => late.some((put) => part.toLowerCase().replace(/^\W+/, "").startsWith(put));
   // "rice + milk - carrot cake": cut at the plus, "milk - carrot cake" no longer looks like a no.
   const dashed = /\S ?\+ ?\S/.test(text ?? all.join(" + ")) && saysNo(text ?? all.join(" + "));
+  // "no X, Y instead", "X is too expensive, Y instead": a thing they want, once they've said what it replaces.
+  const REPLACED = /\b(?:too (?:expensive|pricey|costly|much|sweet|salty|spicy|big|small)|no|not|skip|cancel|drop|without|hold|out of)\b/i;
+  const sideOfSwap = (part: string) => (REPLACED.test(parts[parts.indexOf(part) - 1] ?? "") && !REPLACED.test(part) ? part.replace(/ instead(?=\W*(?:(?:please|pls|thanks?)\W*)?$)/i, "") : part);
   const clear = (part: string) => {
+    part = sideOfSwap(part);
     if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
     // "2 cs X before Friday", "call before delivery": a time, not something they had before.
     const typed = wordsOf(part).join(" ").replace(/\bbefore (?=(?:(?:the|this|next|our|my|coming) )*(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|satur|sat|sun)(?:day)?\b|(?:the |this |our |your |my )?(?:weekend|holidays?|christmas|xmas|new years?|thanksgiving|fiesta|party|event|noon|lunch|dinner|breakfast|opening|closing|service|deliver(?:y|ing)|drop ?off|pick ?up|coming|dropping|arriving|unloading|end of)\b|(?:\d{1,2} ?(?:am|pm)?|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)\b)/g, "by ");
@@ -436,6 +440,10 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (putLater(part)) return false;
     if (bracketed.has(at)) return false;
+    // "swap X for Y", "instead of X, Y": the no is about X alone.
+    if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && /(?<!\p{L})(?:swap|switch|replace|trade|change) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
+    else if (sideOfSwap(part) !== part) refusing = false;
+    else if (/^\W*(?:(?:so|but|and|please|pls) )?instead of [^,.;!?\n]*$/i.test(parts[at - 1] ?? "") && at === 1 && parts.length === 2) refusing = false;
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
@@ -447,7 +455,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
-    return !refusing && matched(part) && !refused.some((words) => words.every((word) => part.toLowerCase().includes(word))) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
+    return !refusing && matched(part) && !refused.some((words) => words.every((word) => part.toLowerCase().includes(word))) && (!knows || unsureWords(sideOfSwap(part), knows, [sideOfSwap(part)], matched).length === 0);
   });
 }
 
