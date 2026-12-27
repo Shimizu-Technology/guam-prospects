@@ -231,6 +231,8 @@ const NONE_LEFT = /\bno (?:more )?((?:[\w&]+ ){1,4})left[\s,.;!]*(?:(?:so|and|we
 const NO_SWAP = /\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|swapping|subbing) (?:such as|like|with|for|using|including|from|eg|to) (?=[a-z\d])/gi;
 /** "We have no more bleach, send 2 cases rice": out of one thing, and asking for another. */
 const OUT_OF_ONE = /\b(?:we|i)(?: have|['’]?ve got| got) (?=no more ((?:[\w&]+ ){0,3}[\w&]+)[,.;!]+ *(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?\d+ (?:cases?|cs|pails?|box(?:es)?|packs?) (?!(?:of )?\1\b|(?:more|for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?|thx|now|when|if|and)\b)[a-z])/gi;
+/** "Don't have enough bleach, send 4 cs" is an order for it. "..., send 4 cs soap" isn't. */
+const NOT_ENOUGH = /\b(?:do ?n['’]?t|do not) have enough ((?:[\w&]+ ){0,3}[\w&]+)(?=[\s,.;!]*(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?(?:\d+|more|another)(?: more)?(?: (?:cases?|cs|pails?|box(?:es)?|packs?))?\s*(?:$|[,.;!?\n]|(?:asap|please|pls|by|for|today|tomorrow|this|thanks|soon|now)\b))/gi;
 /** "Remove the following: hand soap." */
 const THE_FOLLOWING = /\b(?:remov|delet|cancel|omit|drop|skip|exclud|tak|leav)\w* (?:off |out )?(?:the )?following\b/i;
 /** "Cover up the bleach." Not "cover up the smell". */
@@ -249,7 +251,7 @@ function read(query: string, no: boolean): RuledOut {
   let unread = false;
   const only: string[] = [];
   const unproven: string[] = [];
-  let rest = tidy(query).replace(NONE_LEFT, "$1").replace(NO_SWAP, "without ").replace(OUT_OF_ONE, "").replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
+  let rest = tidy(query).replace(NONE_LEFT, "$1").replace(NOT_ENOUGH, "$1").replace(NO_SWAP, "without ").replace(OUT_OF_ONE, "").replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
     // "No need to ship 24 oz bleach" turns down the bleach, not only that size.
     .replace(/\b(no need to (?:ship|send|deliver|bring|quote) )(?:me |us )?\d[\d.]* ?-?(?:fl )?(?:oz|ounces?|gal|gallons?|qt|quarts?|lbs?|pounds?|ml|l|liters?) (?:of )?(?=[a-z])/gi, "$1");
   /** A code is one pack of its row. A name is the row. */

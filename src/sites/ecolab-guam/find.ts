@@ -469,11 +469,14 @@ const ASKING = /ください|下さい|お願いします|お願い|注文|見�
 
 /** Does this piece name anything we list? */
 const isListed = (said: string) => parts(said).map(readPart).some((r) => r.groups.some((g) => g.size > 0) || r.code.rows.length > 0);
+/** "Thanks! - Ben", "Thank you. Maria from Jeff's": who's writing, by the capital. Never one of our words, or a no. */
+const SIGNED = /(?<=\b(?:[Tt]hanks?|THANKS|[Tt]hank [Yy]ou|[Tt]hx|[Tt]nx|[Tt]y|[Ss]alamat|[Rr]egards|[Cc]heers)(?: (?:so much|again|a lot|very much|po))?[\s.!,]*)(?:[\s.!,]|[-–—~]\s)[-–—~]?\s*(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Refrain|Abstain|Stay|Free|Only|Just|Actually)\b)\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?(?:,? (?:from|at|with|of) (?:the )?\p{Lu}[\p{L}'’&. -]{1,40})?[\s.!]*$/u;
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
 function doubts(asked: string, repair: boolean): string[] {
   // One combined order is still an order.
   // "This is Ana.", "attn Maria" and "S&W" are names, by how they're written.
-  const unnamed = asked
+  const signed = SIGNED.exec(asked)?.[0] ?? "";
+  const unnamed = (signed && !isListed(signed) && !tokens(signed).some((w) => OURS.has(w)) ? asked.slice(0, -signed.length) : asked)
     .replace(FROM_A_PLACE, "$1")
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
     .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
@@ -562,7 +565,7 @@ export function find(query: string): Found | null {
     // "Bleach for counters, hand soap, degreaser": the advice is for one item, and the others are listed too.
     const advised = new Set(rows);
     const others = read.filter((r) => (need.includes("repair") ? new RegExp(COUNT.source, "iu").test(r.part) || /\b(?:need|order|send|reorder)\b/i.test(r.part) : !needs(r.part).some((n) => ADVICE.has(n))));
-    rows = [...advised, ...search(others, "").filter((id) => id !== "strips" && !(id === "ultra-san" && !named.some(low))).map(byId)];
+    rows = [...advised, ...search(others, "").filter((id) => id !== "strips" && !(id === "ultra-san" && !named.some(low) && !others.some((r) => /\b(?:bleach|chlorine)\b/i.test(r.part)))).map(byId)];
     also = missed(others);
   } else if (!advice && !unread && !need.some((n) => FOR_THE_OFFICE.has(n))) {
     // "Safety data sheet" isn't a bed sheet.
