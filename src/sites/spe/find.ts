@@ -1645,9 +1645,11 @@ const KINDS: [RegExp, GoodsId[]][] = [
 ];
 const KIND_LIST =
   /^\s*(?:(?<no>no|non|not|nothing)[\s-]+(?<a>frozen|fresh|raw|plastic)(?:\s+(?:stuff|items?|ones?|food|goods|products?))?|(?:only\s+(?<b>frozen|fresh|raw|plastic)|(?<c>frozen|fresh|raw|plastic)(?:\s+(?:stuff|items?|ones?|food|goods|products?))?\s+only)|(?<d>冷凍|生鮮|生|プラスチック|プラ)(?:品|製|製品|もの)?(?:は|の)?(?:(?<not>以外|なし|無し|不可|抜き|不要|はなし|はいりません)|のみ|だけ))\s*[:：]\s*(?<list>.+)$/is;
+/** A greeting in front changes nothing about what follows. */
+const HELLO = /^\s*(?:(?:hi|hello|hey|yo|hafa adai|please|pls|plz|thanks?|thank you|thx|tnx)(?:\s+(?:there|all|guys|team))?(?:[\s,.!]+|$)|(?:すみません|すいません|こんにちは|お願いします|お世話になっております)[\s、。！!]*)+/i;
 /** "No frozen: tuna, rice, edamame", "frozen only: tuna, rice": the no, or the only, is about every line. */
 function byKind(typed: string): Result | null {
-  const said = KIND_LIST.exec(typed)?.groups;
+  const said = KIND_LIST.exec(typed.replace(HELLO, ""))?.groups;
   if (!said || !goodsIn(said.list!).length || refuses(said.list!)) return null;
   const lines = KINDS.find(([kind]) => kind.test((said.a ?? said.b ?? said.c ?? said.d)!))![1];
   const never = Boolean(said.no ?? said.not);
@@ -1694,8 +1696,8 @@ interface Tidied {
   doubt?: boolean;
 }
 const LEFT_ONE =
-  /[\s,;]*(?<open>[(（]\s*)?(?:\b(?:and|but)\s+)?(?<![\w'’])(?<how>no|not|without|w\/o|w\/out)\s+(?:(?:the|any)\s+)?(?<what>[a-z][a-z'’ -]{1,30}?)\s*(?:(?<close>[)）])|(?=\s*(?:$|[.;!\n]|(?:please|pls|thanks?|thx)\b|,?\s*(?:(?:and|plus|&|also)\s+)?\d)))/i;
-const LEFT_ONE_JA = /(?<=[、,。\n])\s*(?<what>[^\s、,。\n\d]{1,12}?)(?:は|も)?(?:なし|無し|抜き|不要|いりません|要りません|いらない)(?:です|で)?(?=\s*(?:$|[。、,\n]))/;
+  /[\s,;]*(?<open>[(（]\s*)?(?:\b(?:and|but)\s+)?(?<![\w'’])(?<how>no|not|without|w\/o|w\/out)\s+(?:(?:the|any)\s+)?(?<what>[a-z][a-z'’ -]{1,30}?)\s*(?:(?<close>[)）])|(?=\s*(?:$|[.;!\n]|,?\s*(?:please|pls|plz|thanks?|thank you|thx|tnx|ty|asap)\b|,?\s*(?:(?:and|plus|&|also)\s+)?\d)))/i;
+const LEFT_ONE_JA = /(?<=[、,。\n])\s*(?<what>[^\s、,。\n\d]{1,12}?)(?:は|も)?(?:なし|無し|抜き|不要|いりません|要りません|いらない)(?:です|で)?(?:お願いします|おねがいします)?(?=\s*(?:$|[。、,\n]))/;
 /**
  * "2 cs udon, no rice, and 2 cs tofu", "5 cs salmon (NOT rice)", "udon, no durian": one line of an order left off it.
  * It comes out of the text, and is named as left off. Anything that may be about what is in the food stays where it is.
@@ -1762,6 +1764,7 @@ function tidy(typed: string): Tidied {
     .replace(/(\bx\s?\d+)\s+(?=(?:trays?|containers?|bowls?)\s+x\s?\d)/gi, "$1, ").replace(/(?<=[a-z]\s+)(\d+)\s+(?=(?:trays?|containers?|bowls?)\s+\d+\s*(?:$|[a-z]))/gi, "$1, ");
   const starts = (next: string) => goodsIn(next.split(/[,;.!\n、。]/)[0]!.split(/\s+/).slice(0, 4).join(" ")).length > 0 && !/^\s*(?:off|out|away|back|from|to|in|on|at|up|it|them)\b/i.test(next);
   // "Hold rice" on an order takes it off. "Hold rice for me" doesn't.
+  if (refuses(text) || /^\W*hold\b/i.test(text.replace(HELLO, ""))) text = text.replace(HELLO, "") || text;
   text = text.replace(/(^|[;,.!\n]\s*|\b(?:and|then)\s+)(?:hold|nix|ditch|scrap)\s+(?:off on\s+)?(?:the\s+)?(?=[a-z])/gi, (said, lead: string, at: number) => {
     const next = text.slice(at + said.length);
     return starts(next) && !/^[^,;.!\n]*\b(?:for (?!now)|til|till|until|by|at|please hold)\b/i.test(next) ? `${lead}cancel the ` : said;
