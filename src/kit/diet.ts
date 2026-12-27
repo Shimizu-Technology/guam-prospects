@@ -35,8 +35,19 @@ export const FOODS = new Set(
     // Tagalog and Ilocano
     "baboy baka manok hipon isda alimango pusit itlog gatas keso mani toyo trigo karne " +
     // CHamoru
-    "babui guaka katne mannok guihan uhang chada leche").split(" "),
+    "babui guaka katne mannok guihan uhang chada leche " +
+    // Spanish
+    "huevo queso pescado marisco mariscos camaron camarones cacahuate cacahuates nueces cerdo puerco pollo carne").split(" "),
 );
+
+/** What to call one of the words above in a sentence: "no leche" is about milk, so never print "its page doesn't list leche". Match on this too. */
+const IN_ENGLISH = new Map(
+  ("baboy pork,babui pork,cerdo pork,puerco pork,baka beef,guaka beef,manok chicken,mannok chicken,pollo chicken,hipon shrimp,uhang shrimp,camaron shrimp,camarones shrimp," +
+    "isda fish,guihan fish,pescado fish,alimango crab,pusit squid,marisco shellfish,mariscos shellfish,itlog egg,chada egg,huevo egg,gatas milk,leche milk,keso cheese,queso cheese," +
+    "mani peanut,cacahuate peanut,cacahuates peanut,nueces nut,toyo soy,trigo wheat,karne meat,katne meat,carne meat").split(",").map((pair) => pair.split(" ") as [string, string]),
+);
+/** The English for a Tagalog, CHamoru or Spanish food word, or the word itself. */
+export const foodInEnglish = (word: string) => IN_ENGLISH.get(word.toLowerCase()) ?? IN_ENGLISH.get(word.toLowerCase().replace(/s$/, "")) ?? word;
 
 /** A brand asked about one of these ("does SkyFlakes have wheat") is a question about the label. */
 /** After "any nuts in": a pack or a place, so they're shopping. */
@@ -372,6 +383,16 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "3 cs gin, nothing too expensive", "we never ordered sake before, want to try 2 cases". Not "we never want sake"
+  /\bnothing (?:too|super|very|crazy|really) (?:expensive|pricey|costly|fancy|big|crazy)(?= ?(?:[,.;!?)|]|$))|\bnever (?:ordered|tried|bought|carried|had|used|sold)(?= (?:[^\s,.;!?|]+ ){0,4}before\b)/g,
+  // "just the taro please, no pricing", "no prices needed"
+  /\bno (?:pricing|prices?|quotes?)(?: (?:needed|necessary|required|yet|for now|please|pls))*(?= ?(?:[,.;!?)|]|$))/g,
+  // "gin please, not the cheap one"
+  /\bnot (?:the |a |any |some )?(?:cheap(?:est|er|o)?|fancy|fanciest|low[- ]end|expensive|priciest) (?:ones?|stuff|kinds?|versions?|types?|brands?)(?= ?(?:[,.;!?)|]|$))/g,
+  // "if not too late", "don't worry if it's next week", "advise if anything is not available". Not "if X isn't available"
+  /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b|\b(?:advise|know|tell (?:me|us)|call(?: (?:me|us))?|text(?: (?:me|us))?|email(?: (?:me|us))?|check) if (?:anything|something|any|any of (?:it|this|these|them)|any items?|its) (?:is |are |isnt |arent |not )?(?:not |isnt |arent )?(?:available|in stock|in|ready)\b/g,
+  // "nothing but Pepsi" is only Pepsi
+  /\bnothing but\b/g,
   // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
   /\bnot (?:an? (?:actual |real |firm )?|the )?(?:order|po)(?: yet| today| right now)?(?= ?(?:[,.;!?)|]|$))|\bnot (?:ordering|buying) (?:yet|today|now|right now|just yet|anything yet)(?= ?(?:[,.;!?)|]|$)| (?:just|only|but)\b)|\bnot (?:(?:really |in )?an? (?:big |huge |real )?(?:rush|hurry))\b/g,
   // "no invoice needed yet", "no weekend delivery", "Cost-U-Less"
@@ -405,7 +426,7 @@ const HARMLESS = [
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
-  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|(?<=\bnot )on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|forget|find|you)\b/g,
   // "Please don't substitute." Not "don't substitute chicken".
   /\b(?:dont|do not) (?:sub|substitute|swap)(?: (?:it|them|this|anything|any|please|pls|thanks?))*(?= ?(?:$|[,.;!?|]))/g,
@@ -437,7 +458,7 @@ const HARMLESS = [
   // "dont need it delivered"
   /\b(?:dont|do not) (?:need|want) (?:it |them |this |these |any )?deliver(?:y|ed)\b/g,
   // "no need to call", "you dont have to rush", "no need to send an invoice". Not "no need to send the milk".
-  /\b(?:no need|(?:dont|do not|doesnt|didnt|not) (?:have|need)) (?:to |for (?:you|u) to )(?:(?:call|text|email|rush|hurry|wait|worry|confirm|reply|respond|answer|follow up|sign|knock|unload|(?:deliver|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|bag|wrap|box|cut|slice|chop|trim|peel|label|stack|be|come|go|know|apologi[sz]e|explain|repeat|check|ask|pay|tell|say|match|go over|write|invoice|charge|discount|expedite)\b(?: (?:back|ahead|first|again|us|me))*|(?:send|include|give|bring|make|print|attach|add) (?:me |us )?(?:a |an |any |the |your |another |extra )?(?:receipts?|invoices?|quotes?|samples?|statements?|bills?|someone|anyone|anybody|somebody|drivers?|people|help|reply|confirmation|call|text|email|utensils|bags?|paperwork|catalogs?|brochures?|photos?|pictures?|note|notes)\b(?! (?:on|for|of|about|regarding) (?:the |any |that |our |my |your )?(?!(?:me|us|this|today|tomorrow|now|later|approval|reference|\w+day)\b)[a-z\d]))/g,
+  /\b(?:no need|(?:dont|do not|doesnt|didnt|not) (?:have|need)) (?:to |for (?:you|u) to )(?:individually |separately |pre ?)?(?:(?:call|text|email|rush|hurry|wait|worry|confirm|reply|respond|answer|follow up|sign|knock|unload|(?:deliver|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|bag|wrap|box|cut|slice|chop|trim|peel|label|stack|be|come|go|know|apologi[sz]e|explain|repeat|check|ask|pay|tell|say|match|go over|write|invoice|charge|discount|expedite)\b(?: (?:back|ahead|first|again|us|me))*|(?:send|include|give|bring|make|print|attach|add) (?:me |us )?(?:a |an |any |the |your |another |extra )?(?:receipts?|invoices?|quotes?|samples?|statements?|bills?|someone|anyone|anybody|somebody|drivers?|people|help|reply|confirmation|call|text|email|utensils|bags?|paperwork|catalogs?|brochures?|photos?|pictures?|note|notes)\b(?! (?:on|for|of|about|regarding) (?:the |any |that |our |my |your )?(?!(?:me|us|this|today|tomorrow|now|later|approval|reference|\w+day)\b)[a-z\d]))/g,
   /\bno need (?:for |to |of )?(?:(?:deliver\w*|shipping|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|(?:a |an |any )?(?:receipt|invoice|call|bags?|utensils|rush|hurry|reply|quote|sample))\b(?! (?:on|of|about|regarding|for (?!(?:me|us|this|today|tomorrow|now)\b)) ?[a-z\d])(?<!\bto quote(?= (?:the |any |that |our |my )?(?!(?:me|us|it|this|now|yet|today|please|pls|thanks|just|and|but|or|only|i|we|because|until|again|right|here)\b)[a-z\d]))/g,
   /\b(?:dont|do not) need (?:delivery|shipping|(?:a |any )?(?:receipt|invoice|bags?|utensils)\b)/g,
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,
@@ -516,7 +537,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
   typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
   // "shrimp? not today"
-  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$)/g, " no ");
+  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$|[ .!,;]+(?!(?:but |maybe |just )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|the|(?:mon|tues?|wed|thu|fri|sat|sun)\w*)\b)[a-z\d])/g, " no ");
   // "peppers in every color bar red"
   typed = typed.replace(/\b(?:all|any|every|each) (?:\w+ )?(?:colou?rs?|kinds?|types?|sizes?|flavou?rs?|brands?|varieties|variety|styles?|cuts?) bar (?=[a-z\d])(?!(?:soap|stools?|mix\w*|food|snacks?|suppl\w*)\b)/g, "no ");
   // "switch to paper cups from foam". Not "switch to you from Sysco".
