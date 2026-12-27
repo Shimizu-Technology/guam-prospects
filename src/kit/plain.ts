@@ -59,6 +59,10 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "Proa needs 4 cases", "Denny's in Harmon wants a quote"
+  /^(?!(?:no|non|nobody|none|nothing|neither|never|hardly|barely|nah|nope|not|zero|who|which|what|noone|nada|wala|few|any\w*|every\w*|some\w*)\b)[a-z]+(?: (?:in|at|from) [a-z]+)? (?:needs|wants|would like|is looking for)(?= )/g,
+  // "hi sales, we need", "attn sales desk: 3 cs", "to whom it may concern"
+  /\b(?:hi|hey|hello|dear|attn|attention|good (?:morning|afternoon|evening|day)|hafa adai|gm|to(?= sales (?:team|desk|dept|department|office)))[ ,:]* (?:the )?(?:sales|orders?|ordering|wholesale|purchasing|customer service)(?: (?:team|desk|dept|department|office|rep|staff|folks|people|guys))?(?=[ ,.;:!]|$)|\bto whom (?:it|this) may concern\b/g,
   // "coke postmix", "2 cs X nlt Friday" (no later than).
   // "we had 2 cs last week, same again", "it's been great", "been using it for years"
   /\b(?:had (?=\d+ (?:cs|cases?|bags?|box(?:es)?|lbs?|packs?|cans?|tubs?|dozen|dz)\b)|(?:has|have|its|theyve|weve|hes|shes|ive) been (?:great|good|excellent|awesome|perfect|popular|selling (?:great|well|fast|good|like crazy))\b(?! (?:without|until|till|but))|(?:have |ive |weve |theyve |has )?been (?:using|buying|ordering|getting|carrying|selling|serving) (?=.{2,40} (?:for (?:years|months|ages|a while|a long time|\d+)|since)\b))/g,
@@ -323,8 +327,17 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   let refusing = false;
   // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
   let hanging = false;
+  // "2 cs bleach and ammonia free cleaner": the "free" may cover both. An amount before that starts the list.
+  const freed = new Set<number>();
+  parts.forEach((part, at) => {
+    if (!/^\W*(?:[\p{L}'\u2019]+[\s-]+){1,3}free\b(?! (?:delivery|shipping|samples?|of charge))/iu.test(part)) return;
+    for (let i = at - 1; i >= 0; i--) {
+      freed.add(i);
+      if (/\d|\b(?:one|two|three|four|five|six|eight|ten|twelve|case|box|bag|couple|few|dozen|some)\b/i.test(parts[i] ?? "")) break;
+    }
+  });
   return parts.filter((part, at) => {
-    if (at < turned || at <= bare) return false;
+    if (at < turned || at <= bare || freed.has(at)) return false;
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
