@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "get the X outta here",
   "please don't deliver any X", "don't deliver X", "do not deliver the X this time", "X, please don't deliver it",
   "X can stay in your freezer", "X can stay where it is", "keep X in your freezer", "keep the X in your warehouse", "X is out of our budget", "the X is over our budget",
   "subtract X", "please deduct X", "delete the X", "eliminate X", "withhold X please", "strike X",
@@ -42,6 +43,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "we're outta X, need 3 cs", "2 cs X, omw", "I'm in the parking lot, 2 X please",
   "2 cs X, don't deliver Monday", "X, don't deliver until Friday", "don't deliver the X before 9", "X, please don't deliver it on Sunday", "1 c/s X",
   "roma X", "3 cs vine ripe X", "granny smith X", "X, 2 cs navel X", "vidalia X",
   "checking if you still carry X", "just checking if you still have X", "wondering if u still sell X", "our cook quit, need X", "can the public buy X", "X, please keep cold",
@@ -105,6 +107,7 @@ for (const [text, want] of Object.entries({
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
   "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
 })) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
+if (partsToShow(["ease up on the rice", "2 cs chicken"], (part) => /rice|chicken/.test(part), (word) => /^(?:rice|chicken)$/.test(word)).join() !== "2 cs chicken") say("showed a part with a word nobody knows");
 // Processor time, not the clock: a busy computer must not fail this.
 const before = process.cpuUsage().user;
 unsureWords("qzxwv ".repeat(400), () => false);

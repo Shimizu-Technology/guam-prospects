@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "we're outta X, need 3", "omw", "I'm in the parking lot". Not "get it outta here".
+  /\b(?:im|i am|were|we are|we r|almost|nearly|running|ran|all) outta\b|\b(?:omw|otw|on my way|parking lot)\b|\bkey(?= lime)/g,
   // "Checking if you still carry X" asks; "we still have X" doesn't.
   /\bif (?:you|u|yall|you guys|yous|they) still (?:carry|have|sell|got|stock|get|do|offer)\b/g,
   // "free delivery, right?"
@@ -269,8 +271,9 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
 /**
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
+ * Pass `knows`, the same one `unsureWords` gets, so a part with a word nobody knows stays out too.
  */
-export function partsToShow(all: readonly string[], matched: (part: string) => boolean): string[] {
+export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean): string[] {
   const over = startsOver(all.join(" , "), matched);
   let end = -3;
   const parts = all.flatMap((part) => {
@@ -295,7 +298,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     if (at < turned) return false;
     if (!clear(part)) refusing = true;
     else if (/\d|\b(?:yes|need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
-    return !refusing && matched(part) && clear(part);
+    // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
+    return !refusing && matched(part) && clear(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
   });
 }
 
