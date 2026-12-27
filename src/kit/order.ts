@@ -31,6 +31,8 @@ const PAIRS = /\b(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookie
 const DESCRIBE = "hot|sour|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
 const BOTH_DESCRIBE = new RegExp(`\\b(?:(?:${DESCRIBE})(?:\\s+(?:and|&)\\s+|\\s*[&/]\\s*)(?:${DESCRIBE})|p\\s?&\\s?d|arm\\s*(?:&|and)\\s*hammer|lea\\s*(?:&|and)\\s*perrins|johnson\\s*(?:&|and)\\s*johnson|[a-z]\\s?&\\s?[a-z](?:['’]?s)?(?=\\s|$))\\b`, "giu");
 
+const PEOPLE = "(?:hungry |little |small |big )?(?:people|persons?|pax|adults?|grown[ -]?ups?|kids?|keiki|children|child|teens?|teenagers?|toddlers?|babies|guests?|staff|workers|employees|students|teachers|seniors|elders|boys|girls|men|women|ladies|aunt(?:ie)?s|uncles|cousins|friends|famil(?:y|ies))";
+
 /** A letter nobody types stands in for each character of a phrase that stays whole. */
 const HELD = "\uE000";
 
@@ -50,6 +52,8 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp or" goes on in the next line.
   hold(/(?<=(?<![\p{L}\p{N}])(?:no|without|skip|nor)\s[^.;\n\r]{2,60}\s(?:or|nor)[ \t]*)[\n\r]+/giu);
 
+  // "cake for 12 kids and 10 grownups": one party.
+  hold(new RegExp(`(?<![\\p{L}\\p{N}])\\d+ ${PEOPLE}(?:(?:\\s*[,+&]\\s*|\\s+)(?:(?:and|plus|n)\\s+)?\\d+ ${PEOPLE})+(?![\\p{L}\\p{N}])`, "giu"));
   // "shrimp, no 16/20, 21/25 or 13/15": every size belongs to the no.
   hold(/(?<=(?<![\p{L}\p{N}])(?:no|not|without|skip|except)\s+)\d+\/\d+(?:(?:\s*,\s*(?:(?:or|and|nor)\s+)?|\s+(?:or|and|nor)\s+)\d+\/\d+)+/giu);
 
