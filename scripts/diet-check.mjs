@@ -1,5 +1,5 @@
 /** Checks src/kit/diet.ts: which searches ask to leave a food out. `node scripts/diet-check.mjs` */
-import { dietRequest, foodInEnglish, saysNo } from "../src/kit/diet.ts";
+import { dietRequest, foodInEnglish, saysNo, signature } from "../src/kit/diet.ts";
 
 const YES = {
   "cookies no huevos": "huevo", "rice sin mariscos": "marisco", "syrup no cacahuate": "cacahuate", "taco sin queso": "queso",
@@ -37,7 +37,7 @@ const YES = {
   "乳製品を避けたい": "乳製品", "豚肉不可": "豚肉", "豚肉NG": "豚肉", "魚以外": "魚", "卵除去": "卵", "えび無": "えび", "コシャー": "", "ハラーム": "", "はらる": "", "ハラール": "", "ムスリム向け": "", "精進料理": "", "アレルゲン": "", "ノンエッグ": "えっぐ",
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
-const NO = [
+const NO = ["juice no guava", "no calamansi", 
   "Friday instead of Monday, chicken", "pickup rather than delivery",
   "drop off chicken at the back", "86 cases chicken", "do you have pork or no", "switch plates", "quit claim", "drop 5 cases chicken at Harmon", "trigger spray bottle",
   "coca-cola", "chips - large", "shrimp 16-20", "chicken -10 cases",
@@ -111,5 +111,8 @@ if (!saysNo("latex free powder free gloves", ["Vinyl gloves, powder free"])) say
 if (saysNo("2 cs PORK HOCK REGULAR -CANADA", ["PORK HOCK REGULAR -CANADA"])) say("a printed name with a dash was read as a no");
 if (!saysNo("pork hock regular -canada, no beef", ["PORK HOCK REGULAR -CANADA"])) say("a no beside a printed name with a dash was missed");
 if (foodInEnglish("leche") !== "milk" || foodInEnglish("huevos") !== "egg" || foodInEnglish("shrimp") !== "shrimp") say("a food word has the wrong English");
+// Item codes in capitals aren't a signature.
+for (const [typed, want] of Object.entries({ "FP-P100TALL-PP with C-KC107TS": "", "2 taro - Kalani at Proa": " - Kalani at Proa", "2 taro (Joe @ Proa)": " (Joe @ Proa)", "2 taro, Maria from Hyatt": ", Maria from Hyatt" }))
+  if (signature(typed) !== want) { console.log(`signature: ${typed} => ${JSON.stringify(signature(typed))}`); process.exit(1); }
 console.log(bad ? `${bad} problems` : `diet: ${Object.keys(YES).length + NO.length + SAYS_NO.length + SAYS_NOTHING_OF_THE_KIND.length + 12} searches read correctly`);
 process.exit(bad ? 1 : 0);
