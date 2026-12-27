@@ -393,6 +393,10 @@ for (const machine of ["6 valve fountain", "8-valve drop-in", "5 valve tower", "
   }
 }
 
+for (const typed of ["fountain order: pepsi 3, dew 2", "switching our bar gun from coke to pepsi and dew"]) if (check(typed).hits.map((h) => h.item.id).join() !== "pepsi-bib,dew-bib") fail(typed, `should be the two syrups: ${rows(lookUp(typed))}`);
+/** But a 0 on that line is still a "no". */
+for (const typed of ["syrup: 0 cases", "bib - 0 boxes", "syrup: 0", "bib: none"]) if (check(typed).hits.some((h) => h.item.pack?.form === "syrup")) fail(typed, "offers the syrup they want none of");
+
 /** Nothing "comes closest" to a size or a pack it isn't without saying so. */
 for (const [typed, words] of [["2 liter pepsi", "2-liter Pepsi"], ["pepsi 6 pack", "6-pack of Pepsi"], ["mug bottles", "Mug in bottles"], ["gatorade 20oz", "20 oz Gatorade"], ["dr pepper in 2 liter bottles", "2-liter Dr Pepper"], ["crush syrup", "Crush in syrup"], ["pepsi 12 pack", "single 12-pack of Pepsi"], ["pepsi in glass bottles", "Pepsi in glass"]]) if (lookUp(typed).differs !== `No ${words} on this list.`) fail(typed, `says ${lookUp(typed).differs}`);
 

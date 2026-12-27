@@ -486,7 +486,7 @@ export function rewords(tools: Tools) {
   function machines(text: string): string {
     const parts = /\b(?:valves?|heads?|spouts?|nozzles?|spigots?|buttons?|drop[ -]?ins?|built[ -]?ins?|towers?|counter ?tops?|under[ -]?counters?|guns?)\b/.test(text);
     // "Fountain order: Pepsi 3, Dew 2", "switching our bar gun from Coke to Pepsi".
-    const headed = text.replace(/^((?:(?:our|my|the|new|weekly|monthly) )*(?:fountain|syrups?|bibs?)(?: (?:order|list|refill|reorder))? ?)[:\n-] ?/, "for the fountain ").replace(/\bswitch(?:ing|ed)? (?:over )?(?:the |our |my )?(?:(?:new |old )?(?:soda |bar |drink |beverage )?(?:fountain|guns?|machines?|dispensers?|tower) )(?:over )?from (?:coke|coca cola)(?: products)? (?:over )?to /, "for the fountain need ");
+    const headed = text.replace(/^((?:(?:our|my|the|new|weekly|monthly) )*(?:fountain|syrups?|bibs?)(?: (?:order|list|refill|reorder))? ?)[:\n-] ?(?=(.*))/, (whole, _: string, first: string) => (/^(?:0|no|none|zero)\b/.test(first) || !tools.names(first) ? whole : "for the fountain ")).replace(/\bswitch(?:ing|ed)? (?:over )?(?:the |our |my )?(?:(?:new |old )?(?:soda |bar |drink |beverage )?(?:fountain|guns?|machines?|dispensers?|tower) )(?:over )?from (?:coke|coca cola)(?: products)? (?:over )?to /, "for the fountain need ");
     if (headed !== text) return machines(headed);
     // One old order is called that.
     if ((!parts && !IN_FOUNTAIN.test(text)) || /\bfruit punch for the fountain\b/.test(text)) return text;

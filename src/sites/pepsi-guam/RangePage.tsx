@@ -74,7 +74,7 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
               const date = said.find((words) => words.startsWith("Ordered"));
               const ask = said.find((words) => words !== date);
               // On one line with the size, even on a phone, so the month is short.
-              const when = date?.replace(/(?<= in [A-Z][a-z]{2})[a-z]{2,}/, "");
+              const when = date?.replace(/(?<= in [A-Z][a-z]{2})[a-z]+/, "");
               return (
                 <div key={item.id} className="pg-pack">
                   <p>

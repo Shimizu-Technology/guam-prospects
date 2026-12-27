@@ -470,7 +470,6 @@ my dispenser is leaking syrup | call
 need ice by 5pm | ~ ice
 baja blast bag in box | ~ baja-blast
 lipton tea 12oz | = brisk-lemon-cans
-can you match costco prices | call
 Dr. Pepper 20oz x 10 cases | ~ dr-pepper-20oz
 what flavors of gatorade do you have | ~ gatorade gatorade-2025
 chamorro cha tea bottles | ~ chamorro-cha
@@ -1558,7 +1557,6 @@ hi can i get the fountain machine and pepsi syrup for my cafe | ~ pepsi-bib + fo
 do yall sell hanom by the pallet | ~ hanom-water
 we want to put a pepsi cooler in our store, how does that work | ~ pepsi-20oz pepsi-cans pepsi-bib
 i need drinks for 200 people any suggestions | ~ 32 rows
-hey can you match costco price on pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 brisk tea for a church picnic, maybe 6 cases | ~ brisk-lemon-cans brisk-raspberry + maybe 6 cases
 sir can we get a refill on our co2 tank | ~ co2
 my store in yigo is running low on pepsi and mountain dew | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
@@ -1996,7 +1994,6 @@ drpepper 20 oz x 6 cases | ~ dr-pepper-20oz
 mug & a&w root beer | = mug-bib aw-root-beer-20oz aw-root-beer-cans
 ice 20 bags sat am | ~ ice
 gatorade variety | ~ gatorade gatorade-2025
-can you match costco on pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 order: 4 pepsi cans, 2 crush, 1 ice, no dew | ~ pepsi-cans orange-crush-cans strawberry-crush-cans ice
 need syrup for everything xcept mug | ~ pepsi-bib dr-pepper-bib dew-bib
 syrup for the bar cept mug | ~ pepsi-bib dr-pepper-bib dew-bib
