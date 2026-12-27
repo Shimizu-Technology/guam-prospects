@@ -574,7 +574,7 @@ test("nothing named after a “no” is on a row, in any hour, or behind “Show
   let behind = 0;
   for (const [i, [a, isA]] of every.entries()) {
     const [b, isB] = every[(i * 13 + 7) % every.length];
-    for (const [typed, out] of [[`no ${a}`, [isA]], [`no ${a} or ${b}`, [isA, isB]], [`no ${b} or ${a} please`, [isA, isB]], [`everything except ${a} and ${b}`, [isA, isB]], [`snacks and drinks except ${a} or ${b}, thanks`, [isA, isB]], [`${b}? never again. no ${a}`, [isA]]]) {
+    for (const [typed, out] of [[`no ${a}`, [isA]], [`no ${a} or ${b}`, [isA, isB]], [`no ${b} or ${a} please`, [isA, isB]], [`no ${a} and ${b} please`, [isA, isB]], [`everything except ${a} and ${b}`, [isA, isB]], [`snacks and drinks except ${a} or ${b}, thanks`, [isA, isB]], [`${b}? never again. no ${a}`, [isA]]]) {
       // The rows behind the button are these same rows, and picking an hour only narrows them.
       const { items, like, unsure } = find(products, typed);
       if (unsure) behind += 1;
@@ -583,8 +583,14 @@ test("nothing named after a “no” is on a row, in any hour, or behind “Show
       if ([...items, ...like].some((row) => out.some((is) => is(row) && !((row.kinds ?? []).length < (whole(row).kinds ?? []).length && typed.includes("except"))))) shown.push(typed);
     }
   }
-  console.log(`${every.length * 6} refusals, ${behind} behind the button, ${shown.length} shown`);
+  console.log(`${every.length * 7} refusals, ${behind} behind the button, ${shown.length} shown`);
   assert.deepEqual(shown, []);
+});
+test("“no X and Y” leaves out both, unless they ask for the second one", () => {
+  for (const [a, b] of [["Doritos", "ketchup"], ["ketchup", "butter"], ["milk", "chips"], ["ice cream", "dish liquid"], ["Lay's", "water"], ["ketchup", "drinks"]]) {
+    for (const typed of [`no ${a} and ${b}`, `no ${a} and ${b} please`, `no ${a} & ${b} on this order`, `without ${a} and ${b}, thanks`]) assert.deepEqual(shownFor(typed), [], typed);
+    for (const typed of [`no ${a}, ${b} please`, `no ${a} and 2 cs ${b}`, `no ${a}, need ${b}`]) assert.ok(shownFor(typed).length > 0, typed);
+  }
 });
 test("a word for a whole aisle leaves out the aisle", () => {
   const aisles = { drinks: ["Juice", "Cold tea and water", "Coffee and creamer", "Shakes"], beverages: ["Juice", "Cold tea and water"], "cold drinks": ["Juice", "Cold tea and water"], snacks: ["Chips", "Macadamias", "Chocolate and candy", "Gum"], candy: ["Chocolate and candy", "Gum"], sweets: ["Chocolate and candy", "Ice cream and frozen treats"], dessert: ["Ice cream and frozen treats"], desserts: ["Ice cream and frozen treats"], treats: ["Ice cream and frozen treats"], frozen: ["Pizza and meals", "Ice cream and frozen treats"], "frozen food": ["Pizza and meals", "Ice cream and frozen treats"], "canned goods": ["Canned"], "baby food": ["Baby food"], "cleaning supplies": ["Dishes and surfaces", "Laundry"], cleaning: ["Dishes and surfaces"], laundry: ["Laundry"], toiletries: ["Hands and body"], sauces: ["Sauces"], condiments: ["Sauces"] };

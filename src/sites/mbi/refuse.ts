@@ -504,7 +504,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     const asked = tokens.slice(0, i).some((_, n) => !cut.some(([from, to]) => n >= from && n < to) && oneTerm(n, false) !== undefined);
     const swap = /^(?:instead of|rather than|swap|replace)/.test(marker.join(" "));
     // Everything the "no" covers: across commas, "and", "or", "&" and "/", until an amount or another sort of thing starts.
-    const found: { e: Element; or: boolean; start: number }[] = [{ e: first, or: false, start: i }];
+    const found: { e: Element; or: boolean; and: boolean; start: number }[] = [{ e: first, or: false, and: false, start: i }];
     let pos = first.to;
     for (;;) {
       const join = joinsAt(pos);
@@ -531,19 +531,20 @@ export function refusals(products: readonly Product[], text: string): Refusal {
         if (past === k || !joinsAt(past)) break;
         e = { terms: [], from: k, to: past };
       }
-      found.push({ e, or: join.or, start: pos });
+      found.push({ e, or: join.or, and: tokens.slice(pos, join.to).every(({ w }) => /^(?:and|n|&|\+)$/.test(w)), start: pos });
       pos = e.to;
     }
     const lastOr = found.reduce((most, { or }, n) => (or ? n : most), -1);
     const type = first.terms[0]?.type;
     const near = groups(first);
     let last = 0;
-    for (const [n, { e }] of found.entries()) {
+    for (const [n, { e, and }] of found.entries()) {
       if (n === 0) continue;
       const kind = e.terms[0]?.type;
       const wanted = /^(?:instead|yes|ok|okay|fine|only)$/.test(at(e.to));
       // "Everything except cream and tea" leaves out both.
-      const carries = !wanted && (except || n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
+      // So does "no Doritos and ketchup please". "No Doritos, ketchup please" and "no Doritos and 2 cs ketchup" still want the ketchup.
+      const carries = !wanted && (except || and || n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
       // One that isn't on our list says nothing by itself. What follows it decides.
       if (e.terms.length === 0 && !wanted) continue;
       if (!carries) break;

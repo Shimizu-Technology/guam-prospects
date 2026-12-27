@@ -616,7 +616,7 @@ function reading(products: readonly Product[], text: string): Found {
     if (!odd && [...found.items, ...found.like].some((p) => list(asked).every((word) => printedWords(p).includes(word)))) return found;
     // Tapping "Show what we matched" lists only the parts that read plainly by themselves.
     const names_ = (part: string) => (({ items, like }) => items.length + like.length > 0)(look(products, part));
-    const clear = odd ? [] : partsToShow(orderParts(products, text), names_, knowsFor(products, text, found.started)).flatMap((part) => (({ items, like }) => [...items, ...like])(look(products, part)));
+    const clear = odd ? [] : partsToShow(orderParts(products, text), names_, knowsFor(products, text, found.started), text).flatMap((part) => (({ items, like }) => [...items, ...like])(look(products, part)));
     const may = (some: Product[]) => some.filter((p) => clear.some(({ id }) => id === p.id));
     const [items, like] = [may(found.items), may(found.like)];
     // "Can I return expired chips" is for them to answer, and nothing on the list does.
