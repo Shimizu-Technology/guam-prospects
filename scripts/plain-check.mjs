@@ -5,6 +5,15 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "send rice in lieu of X", "rice in place of X", "rice as a replacement for X", "I have X in stock. need rice.", "we already have X, need rice", "got X here, need rice", "hi, we have X. can you send rice",
+  "isn't there anything besides X", "no price on the milk, no X", "isn't there a rice without X",
+  "X again? really? rice", "X? in this economy? rice 2 cs", "had X, need rice",
+  "beer, takeout the X", "3 cs milk, actually take out X",
+  "I need X, but no 72 ea packs please", "X no 6 per case", "X, no 24/cs", "X no 12 slice",
+  "2 cs rice, won't need the X until Friday", "won't need X", "don't have a supplier for milk, no X",
+  "rice + tofu - X", "2 cs rice + milk \u2013 X", "no rice left, need more X, no X", "remove the following: X", "need everything except the following: X",
+  "no rush, but no X", "milk, but can you leave out the X",
+  "2 cs X. sorry, chicken patties not X",
   "Need: milk 2cs. Don't need: rice, X", "NO: celery, X", "don't need: X",
   "we lost the X", "we lost customers over the X", "we lost our supplier over the X", "the X died", "the X can stay home", "X makes people crazy",
   "we never want X", "we never order X", "never liked X before", "never had luck with X, just milk",
@@ -63,6 +72,15 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "do you have X in stock? need 2 cs", "we have a freezer, need X", "i have a party friday, need X", "I have an order for X, need it Friday", "we got 3 cs X last week, need more",
+  "no price on the X, how much?", "isn't there a X",
+  "Tried calling but no answer, need 5 cs X asap", "i was wondering if you carry X", "depends on the price but 2 cs X", "2 cs X or what ever you have", "need 3 cs of X, had it at a party last week", "2 kaso ng X",
+  "takeout bento containers, X", "2 cs X, takeout soup containers",
+  "Hi, we don't have a supplier yet, need X and rice", "Won't need it until Friday: 3 cases X, 2 cases milk", "3 cs X, won't need them till Monday",
+  "need the following asap: X, rice", "need the following: 2 cs X, 3 cs milk", "please send us the following items: X", "no X left, need more", "no X left, can you send 3 more cases", "rice + X - deliver Friday",
+  "No rush, but how much for a case of X?", "not urgent but can you send 2 cs X",
+  "2 cs spare ribs and 5 cs X",
+  "2 cs green beens, X", "sorry for the late order, 2 cs X",
   "chicken leggs, 2 cs X", "3 bg AP flour, 2 cs X", "2 cs bf patty, X",
   "pls send price for X 5 bags tnx", "3 cs X thnx",
   "no need to individually wrap the X", "no need to pre slice the X, 3 cs",
