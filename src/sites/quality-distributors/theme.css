@@ -1337,15 +1337,49 @@ html:not([data-qd]) body::after {
     }
   }
 }
-/* A phone held sideways: the whole ship on one screen, with the hold names up beside the headline. */
+/* A phone held sideways: the headline and the hold names, the ship, and the Ask button on one screen. The sea comes up over the keel. */
 @media (min-width: 640px) and (max-width: 999px) and (max-height: 480px) {
   [data-site="quality-distributors"] {
-    --hold: clamp(200px, (100svh - 123px) * 0.748, 330px);
+    --hold: clamp(150px, (100svh - 175px) * 0.818, 300px);
     .qd-head .qd-wrap {
-      min-height: 48px;
+      min-height: 44px;
+    }
+    .qd-hull {
+      height: calc(var(--u) * 538);
+    }
+    .qd-ship-art {
+      height: calc(var(--u) * 588);
+    }
+    /* One row under the ship: an arrow at each end, the words, and Ask */
+    .qd-along {
+      bottom: -51px;
+      height: 46px;
+    }
+    .qd-sea-in {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 20px;
+      min-height: 56px;
+      padding: 5px max(64px, var(--gut));
+    }
+    .qd-sea .qd-btn {
+      grid-area: 1 / 2 / 3 / 3;
+      min-height: 46px;
+    }
+    .qd-do {
+      min-height: 0;
+    }
+    .qd-says {
+      font-size: 0.9375rem;
+      line-height: 1.35;
+    }
+    .qd-from-line {
+      grid-column: 1;
+      font-size: 0.8125rem;
+      line-height: 1.35;
     }
     .qd-hello {
-      padding-block: 2px 8px;
+      padding-block: 2px 6px;
     }
     .qd-hello .qd-h1 {
       font-size: clamp(1rem, 2.55vw, 1.6rem);
@@ -1357,7 +1391,7 @@ html:not([data-qd]) body::after {
     }
     .qd-open .qd-tabs {
       position: absolute;
-      top: -46px;
+      top: -44px;
       right: var(--gut);
       gap: clamp(8px, 1.7vw, 20px);
       color: var(--ink);
@@ -1379,6 +1413,11 @@ html:not([data-qd]) body::after {
     .qd-open .qd-tabs :focus-visible {
       outline-color: var(--blue);
     }
+  }
+}
+@media (min-width: 640px) and (max-width: 699px) and (max-height: 480px) {
+  [data-site="quality-distributors"] .qd-swipe {
+    display: none;
   }
 }
 @media (min-width: 1000px) {

@@ -60,6 +60,14 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
   const [at, setAt] = useState<{ form: HTMLFormElement; actions: Element; food: Food } | null>(null);
   const kept = useRef("");
   const words = useRef<HTMLParagraphElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  // Tapped again, an item they'd removed is back on the message, and what they wrote stays as they left it.
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    const back = sheet.current?.querySelector<HTMLButtonElement>(".kit-rows + .kit-suggest");
+    back?.click();
+    if (back && at instanceof HTMLElement) at.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     // Most of the time it's already here by the time they've written anything.
     if (ask.food) load().catch(() => {});
@@ -92,7 +100,7 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
     at.form.requestSubmit();
   }
   return (
-    <div className="qd-sure" onSubmitCapture={check} onInputCapture={() => at && setAt(null)}>
+    <div ref={sheet} className="qd-sure" onSubmitCapture={check} onInputCapture={() => at && setAt(null)}>
       {children}
       {at &&
         createPortal(

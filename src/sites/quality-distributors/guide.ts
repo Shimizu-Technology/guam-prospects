@@ -66,7 +66,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "king crab, king crab leg, snow crab, snow crab leg, crab meat, crabmeat, dungeness crab, dungeness, blue crab, soft shell crab, whole crab", foods: "crab-legs" },
   { ask: "surimi, crab stick, crab cake", hold: "frozen" },
   { ask: "whole lobster, live lobster", foods: "lobster" },
-  { ask: "fish stick, fish finger, battered fish", foods: "breaded-fish-portions pollock-fillets" },
+  { ask: "fish stick, fish finger, fish square, breaded fish square, battered fish", foods: "breaded-fish-portions pollock-fillets" },
   { ask: "tempura shrimp, shrimp tempura, popcorn shrimp, coconut shrimp", foods: "breaded-shrimp shrimp" },
   {
     ask: "shoyu, toyo, suka, soy sauce, soya sauce, soy, kikkoman, tamari, ponzu, fish sauce, patis, bagoong, shrimp paste, oyster sauce, hoisin, hoisin sauce, teriyaki, teriyaki sauce, sauce, hot sauce, chili sauce, sweet chili sauce, sriracha, tabasco, steak sauce, worcestershire, worcestershire sauce, vinegar, rice vinegar, coconut vinegar, balsamic, miso, mirin, chili oil, sambal, gochujang, dinanche, donne dinanche, achote, achiote, annatto, coconut milk, coconut cream, coconut, coconut water, curry, curry powder, curry paste",
@@ -337,7 +337,7 @@ export const ASKING_IF = new RegExp(`^${HELLO}(?:(?:what|which)(?: other)?(?: ki
 export const ANY_OF = new RegExp(`^${HELLO}(?:any|some) `);
 /** "Hey boss", "good morning team", "yo bro": a greeting, whoever it's to. It never changes what they're asking for. */
 export const GREETING =
-  /^\W*(?:(?:(?:hi(?![- ]?c\b)|hey|hello|yo|sup|hoy|hola|buenas|good (?:morning|afternoon|evening|day)|(?:morning|afternoon|evening|aloha)(?=\s*[,!.])|(?:hafa|h[åa]fa) adai)(?![\w'’])[\s,!.–—-]*)+(?:(?:there|again|boss|bossman|man|bro|brah|dude|friends?|team|guys|folks|everyone|sir|ma['’]?am|par|pare|primo|che['’]?lu|kuya|ate|bud|buddy|yall|y['’]all|po)(?![\w'’])[\s,!.–—-]*)*|(?:boss|bossman|bro|chef|sir|ma['’]?am|guys)\s*,\s*|dear [a-z' ]{2,30},\s*)(?=[\s\S]*[a-z\d])/i;
+  /^\W*(?:(?:(?:hi(?![- ]?c\b)|hey|hello|yo|sup|hoy|hola|buenas|good (?:morning|afternoon|evening|day)|(?:morning|afternoon|evening|aloha)(?=\s*[,!.])|(?:hafa|h[åa]fa) adai)(?![\w'’])[\s,!.–—-]*)+(?:(?:there|again|boss|bossman|man|bro|brah|dude|friends?|team|guys|folks|everyone|sir|ma['’]?am|par|pare|primo|che['’]?lu|kuya|ate|bud|buddy|my (?:guy|man|dude|friend)|yall|y['’]all|po)(?![\w'’])[\s,!.–—-]*)*|my (?:guy|man|dude|friend),? |(?:boss|bossman|bro|chef|sir|ma['’]?am|guys)\s*,\s*|dear [a-z' ]{2,30},\s*)(?=[\s\S]*[a-z\d])/i;
 /** And how they sign off. "No thanks" is an answer. */
 export const THANKS = /(?<=\S)(?<!\bno)[\s,.!–—-]+(?<!\bno[\s,]+)(?:(?:and )?(?:please|pls|plz|thanks|thank (?:you|u)|thx|tnx|tnk[sx]|ty|salamat)(?: (?:so|very|much|po|again|in advance|a lot))*[\s,.!]*)+(\??)\s*$/i;
 /** The same said first: "please no wings", "tnx, no shrimp". */
@@ -567,9 +567,9 @@ export const SIZES = new Set(
 /** These turn a food into something else, so nothing near it is worth offering. */
 export const NOT_THE_SAME = new Set("non free vegan vegetarian meatless plant based imitation mock fake impossible beyond substitute alternative dairyless eggless sugarless".split(" "));
 /** Cuts and shapes at the end: "halibut fillet" is still halibut. */
-export const SHAPES = new Set("fillet filet steak piece strip stick slice cube portion chunk nugget meat loin dip".split(" "));
+export const SHAPES = new Set("fillet filet steak piece strip stick square slice cube portion chunk nugget meat loin dip".split(" "));
 /** How it's cut, kept or raised. The orders say something else, or nothing, so the food is close and no more. */
-export const ASIDE = new Set("bone bonein boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully pre precooked local salted grade a deli tail head shell".split(" "));
+export const ASIDE = new Set("bone bonein boneless skin skinless on off fresh raw cooked dried smoked sliced diced shredded chopped whole breaded unbreaded peeled deveined marinated seasoned frozen chilled fully pre precooked local salted grade a deli tail head shell butterfly butterflied".split(" "));
 /** On an order line, but too plain a word to mean it by itself. */
 export const TOO_PLAIN = new Set("bone full low off light dark whole fat cap".split(" "));
 /** Packs named at the end: "ketchup packets" is ketchup. */

@@ -14,7 +14,8 @@ const { outputFiles } = await build({
   format: "esm",
   logLevel: "error",
 });
-const { goodOf, find, isDropped, isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+// The search as it is inside its net, so anything it throws stops the check instead of reading as "nothing found".
+const { goodOf, find: netted, lookFor: find, isDropped: nettedDrop, turnsDown: isDropped, isRefused: nettedRefusal, refuses: isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const CLOSEST = "These come closest.";
 const AS_TYPED = "Your question goes as you typed it.";
@@ -231,6 +232,7 @@ const LEFT_OUT = new Set("beef bacon shrimp chicken lobster crab cod milk butter
 
 /** The other ways people say no. What they rule out is never listed, whoever it's for, with a second food or in the middle of an order. */
 const NOES =
+  "take a rain check on the @|@ didn't sell so don't bring it|we're phasing out @|kindly omit @ from the delivery|@ can stay in your warehouse|nobody here eats @ anymore|@ is a no for us this month|we got stuck with too much @ last time so skip it|please strike the @|@ no longer needed|not in the market for @|we switched away from @|do not load @ on the truck|leave @ for the next guy|we'll sit out the @ this week|@ - cancel that|@ got cut from our menu|let's not do @ this round|hold back the @|our chef vetoed the @|the @ order is off|we won't be needing @|@ - not this week|keep your @|didn't ask for @|@ out of the question|the @ is out of the question|@ is off limits|no substitutions such as @|no substitutes like @|no alternatives such as @|@? hard no|@: absolutely not|please pull the @|@ was a hard sell, leave it out|the @ can wait|not feeling the @ this week|don't you dare send @|we're staying away from @|our @ freezer is full, no need|86 list: @|banned list: @|" +
   "we have @ coming from sysco|no thank you to the @|no thanks to @|retire the @ from our order|enough with the @|@ gets a hard pass from me|we already get @ from someone else|scratch the @ this time|we're all set on @|hold off on the @|everything except for the @|please don't put any @ in the order|@ isn't something we want|we've got plenty of @, skip it|take @ off my order|not a single case of @|zero @|count me out for @|my crew won't touch @|we stopped buying @|@ is banned here|absolutely no @|definitely not @|under no circumstances @|we're done with @|@ makes my dad sick|@ gives me hives|I'd rather not get @|never @ again|@? nah|@ we can do without|don't bother with @|we quit serving @|get rid of the @|not @, please|you can keep the @|@ is a hard no|86 @|cancel the @|drop the @|stop sending us @|no more @|no need @|@ no|munga @|taya @|ti ya-hu @|ayaw ko ng @|no need for @|@ is out|@ are a no-go|no thanks on the @|w/o @|n0 @|nothing but @".split("|").slice(0, -1);
 const OURS = [["ham", /^ham$/i], ["lobster", /lobster/i], ["corned beef", /corned/i], ["okra", /okra/i], ["yogurt", /yogurt/i], ["butter", /^butter/i], ["turkey", /turkey/i], ["shrimp", /shrimp/i], ["pork", /pork|bacon|^ham$/i]];
 function noes() {
@@ -238,11 +240,11 @@ function noes() {
     OURS.forEach(([name, is], i) => {
       const [other, alsoIs] = OURS[(i + 3) % OURS.length];
       const one = say.replace("@", name);
-      for (const [typed, gone] of [[one, [is]], [`${one} for me`, [is]], [say.replace("@", `${name} or ${other}`), [is, alsoIs]], [`2 cases rice, ${one}, 3 cases of candy`, [is]], [`${one}. need 4 cases pasta`, [is]]]) {
+      for (const [typed, gone] of [[one, [is]], [`${one} for me`, [is]], [say.replace("@", `${name} or ${other}`), [is, alsoIs]], [`2 cases rice, ${one}, 3 cases of candy`, [is]], [`${one}. need 4 cases pasta`, [is]], [`2 cases rice\n${one}`, [is]], [`${one}\n2 cases rice`, [is]]]) {
         checked += 1;
         const found = find(typed);
         const wrong = rules(typed, found);
-        const there = found.foods.filter((food) => gone.some((one) => one.test(food.name)));
+        const there = [...found.foods, ...(found.guess?.foods ?? [])].filter((food) => gone.some((one) => one.test(food.name)));
         if (there.length > 0) wrong.push(`${there.map((food) => food.name)} shouldn't be there`);
         if (/^\d/.test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
         miss(typed, wrong);
@@ -534,7 +536,47 @@ chicken no dark meat | Chicken breasts, Chicken wings, Chicken tenderloins | We�
 chicken no white meat | Chicken thighs | We’ve left out white meat. Chicken thighs come closest.
 no red meat, beef or pork | nothing | We’ve left out red meat, beef and pork. Ask us what else is in.
 no breaded seafood | nothing | We’ve left out breaded seafood. Ask us what else is in.
-no beef, just steak | nothing | We may have read that wrong, so we haven’t guessed.
+no beef, just steak | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak | 4 items
+no beef, just ground beef | Ground beef | 1 item
+no shrimp, just breaded shrimp | Breaded shrimp | 1 item
+no eggs, just egg rolls | Egg rolls | 1 item
+no beef, just oxtail | nothing | We may have read that wrong, so we haven’t guessed.
+no milk, just almond milk | nothing | We’ve left out milk. Ask us what else is in.
+no beef, just burgers, 2 cs rice | Rice | We’ve left out beef. Rice comes closest.
+we have a shrimp boil coming up, need shrimp | Shrimp, Breaded shrimp | Shrimp and breaded shrimp
+crab boil saturday, need corn and potatoes | Produce, Potatoes | These come closest.
+fish fry friday, need cod | Cod fillets | Cod fillets
+pig roast next week, need rice | Rice | Rice
+breaded shrimp but no butterfly | Breaded shrimp | These come closest.
+breaded shrimp, no butterfly, 2 cs rice | Breaded shrimp, Rice | These come closest.
+whats good this week for a pot luck, maybe lasagna or enchiladas | Lasagna, Enchiladas | 2 items in past orders
+what's good for a potluck, maybe lasagna or enchiladas | Lasagna, Enchiladas | 2 items
+rice only. bacon next month | Rice | We’ve left out bacon. Rice comes closest.
+bacon later, just rice for now | Rice | We’ve left out bacon. Rice comes closest.
+need bacon next week | Sliced bacon | Sliced bacon
+hold bacon until next month, rice 4 cases now | Rice | We’ve left out bacon. Rice comes closest.
+Breakfast list: bacon, eggs, waffles | Sliced bacon, Eggs, Liquid eggs, Waffles | 4 items
+for chili: ground beef, beans | Ground beef, Green beans, Canned kidney beans | 3 items
+allergy list: shrimp, bacon | nothing | We can’t confirm ingredients or allergens here. Ask us.
+86 list: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
+2 bags of rice. No other brands. | Rice | These come closest.
+our usual guy is out, need 5 cases bacon by tomorrow | Sliced bacon | Sliced bacon
+we have no more eggs, send two cases | Eggs, Liquid eggs | These come closest.
+don't have enough bacon, send 4 cs | Sliced bacon | These come closest.
+not looking for a quote, just need to know if you sell bacon | Sliced bacon | These come closest.
+shrimp out of the question, rice ok | Rice | We’ve left out shrimp. Rice comes closest.
+rice, no substitutions such as pasta | Rice | We’ve left out pasta. Rice comes closest.
+do not substitute rice with pasta | Rice | We’ve left out pasta. Rice comes closest.
+no wings, how much for chicken thighs | Chicken thighs | We’ve left out wings. Chicken thighs come closest.
+egg rolls. need rice | Rice, Egg rolls | These come closest.
+just steak. 2 cases rice | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak, Rice | These come closest.
+need rice asap 10 bags | Rice | 1 item
+1 case okra 2 case catfish. tell your driver to use the back gate | Okra, Catfish fillets | These come closest.
+taco tuesday, tortillas and cheese | Tortillas, Cheese, Cream cheese | These come closest.
+doing tacos so tortillas ground beef and cheese pls | Ground beef, Cheese, Cream cheese, Tortillas | These come closest.
+do u have the breaded fish squares | Breaded fish portions, Pollock fillets | These come closest.
+2 cases rice, our chef vetoed the shrimp | Rice | We’ve left out shrimp. Rice comes closest.
+2 cases rice, shrimp didn't sell so don't bring it | Rice | These come closest.
 no beef, just burgers | nothing | We may have read that wrong, so we haven’t guessed.
 rice yes, shrimp nope | Rice | We’ve left out shrimp. Rice comes closest.
 rice yes | Rice | 1 item
@@ -586,9 +628,9 @@ napkins, not dinner napkins | nothing | Paper products aren’t listed in these 
 chicken breast, no skin-on breast | Chicken breasts | These come closest.
 shrimp and chicken but no chicken wings | Shrimp, Breaded shrimp, Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out chicken wings. These come closest.
 chicken, no chicken wings, and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out chicken wings. These come closest.
-beef bacon | Beef rib, Beef loin, Beef ribeye, Beef top round +14 | These come closest.
-beef sausage | Beef rib, Beef loin, Beef ribeye, Beef top round +14 | These come closest.
-chicken sausage | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | These come closest.
+beef bacon | nothing | That’s not listed in our past orders. Ask us.
+beef sausage | nothing | That’s not listed in our past orders. Ask us.
+chicken sausage | nothing | That’s not listed in our past orders. Ask us.
 turkey bacon | Turkey breast, Turkey roast | These come closest.
 turkey sausage links | Turkey breast, Turkey roast, Whole turkey | These come closest.
 beef hot dogs | Ground beef, Beef patties | These come closest.
@@ -608,7 +650,7 @@ drop the milk, keep butter and cheese | nothing | We may have read that wrong, s
 no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken. Chicken thighs come closest.
 breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.
 ❌ shrimp ✅ cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
-2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs, Beef rib, Beef loin, Beef ribeye, Beef top round | These come closest.
+2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs | These come closest.
 `;
 function pinned() {
   for (const text of PINNED.trim().split("\n")) {
@@ -641,6 +683,113 @@ function lastLook() {
 /** Sentences that aren't plain searches list nothing until the buyer asks to see it. Plain ones aren't held up. */
 const NOT_PLAIN = ["the @ tasted like cardboard", "our landlord banned @ from the building", "@ got recalled didn't it", "I'm breaking up with @", "somebody else handles our @", "the walk-in is overflowing with @", "@ belongs in the trash", "please spare my customers the @", "we ate @ for a month straight, enough", "bury the @", "@ disagrees with my stomach", "our freezer won't fit any @", "scale back the @", "@ was a flop at the wedding", "I regret buying @", "veto on @", "mother in law is anti @", "drop everything called @", "whoever ordered @ made a mistake", "we outgrew @", "@ is the one thing I never want to see", "let @ rot", "sworn off @", "tired of seeing @ every monday", "@ expired last time you sent it", "the doctor told me to quit @", "retire the @", "@ scares my kids", "phase out @ by june", "don't even think about @", "@ upsets the baby", "we lost money on @", "my cook refuses to touch @", "nobody ordered @", "the @ can stay on the truck", "@ smells funny", "boycotting @", "unsubscribe me from @", "we swapped @ out months ago", "@ lost its spot on our menu", "we voted against @", "tell the driver @ stays in the van", "@ and I are not friends", "grandpa choked on @, never mind", "our lent menu bans @", "save @ for the other customers", "@ keeps getting thrown away here", "let's pretend @ doesn't exist", "nobody touched the @ at the party", "please forget I mentioned @", "@ is a waste of money", "the inspector flagged our @", "donate the @ somewhere", "enough with the @ already", "@ has worn out its welcome", "sub something for the @", "@ triggers my gout", "we'll survive without @", "nobody needs @ around here", "the last thing i need is @", "why would i want @", "i need @ like i need a hole in my head", "you keep trying to sell me @", "i need @ gone by friday", "send @ to somebody else", "if i wanted @ i'd say so", "i want @ out of my kitchen", "do you have to send @ every time", "we need rice, the @ has to go", "i thought i wanted @ but no", "need less @ on the truck", "want @? not me", "send the @ back", "you sell @ that tastes like rubber", "i need you to stop with the @", "order of @ was a disaster", "@? we've moved on", "need @ like yesterday's trash", "can you get @ off my invoice", "we need a break from @", "give @ a rest"];
 const PLAIN = ["could I get twenty pounds of chicken thighs by thursday", "hello do you supply bacon to small cafes", "looking for cheapest price on eggs per case", "we have a food truck in dededo and need ground beef weekly", "how many eggs come in a case", "do you guys carry halibut or salmon steaks", "need lobster tails for a wedding of 150", "rice 50lb bag price", "pork spareribs for a fiesta saturday", "want to order 4 cases of french fries", "what kind of cheese do you have", "is your shrimp peeled and deveined", "milk for our school cafeteria", "got any crab legs this month", "quote please: 10 cs butter, 5 cs cream cheese", "send me a price for whole turkey", "i run a bakery and need flour and sugar in bulk", "do you have beef short ribs sliced thin for korean bbq", "our hotel buffet needs waffles and syrup", "chicken nuggets for kids party", "canned corn", "50 cases of energy drinks for a gym", "where can i buy cod fillets in tamuning", "interested in opening an account and ordering yogurt", "corned beef for hash", "do you have potatoes today", "i need tortillas for taco tuesday", "ketchup and mustard packets for a snack bar", "ice cream and cookies", "mom needs ham for easter", "pasta, tomato sauce and cheese for 200 people", "beef patties 6 oz for burgers", "jumbo shrimp for scampi", "who sells okra on guam", "coffee and creamer for the office", "frozen egg rolls 200 count", "peanut butter and jelly", "striploin steaks aged 21 days", "hey its sam from the beach grill, can u do 4 cs chicken wings for sat", "hafa adai! need ribeyes for my dads 70th birthday", "yo you got bacon rn", "can i swing by tomorrow and grab 2 boxes of shrimp", "hi mam good am, how much po ang manok per case", "my nephew's christening is on the 14th and i need about 80 lbs of pork spareribs", "sorry to bother you, any idea when you'll have lobster", "running a food stall at the night market, looking for hot dogs and corned beef", "could you let me know if eggs are cheaper by the pallet", "we do breakfast plates every morning so we need eggs, bacon and rice", "just checking on milk for the daycare", "hey boss do you have the big bags of rice", "need something for sunday brunch, maybe waffles and syrup", "our chef is asking about halibut steaks", "im new on island and opening a small cafe, need coffee and creamer", "what would 20 cases of french fries run me", "do you happen to carry catfish", "hoping to get 3 cs ground beef before the long weekend", "the church is feeding 300 this friday, need rice and chicken thighs", "good evening, do you guys have okra by any chance", "wondering if you have cream cheese for cheesecakes", "can you hook me up with some crab legs", "4 cs butter pls and thank u!!", "hello again, same as last month, 10 cases chicken quarters", "its for my sister's wedding in december, thinking lobster and ribeye", "do you still have those chicken nuggets", "quick one: price on turkey breast?", "we're a family restaurant in malesso, need cod fillets weekly", "gonna need more ketchup and mustard for the snack shack", "my boss wants to know if you sell peanut butter by the case", "hey, following up on the pork loin i asked about", "any chance of getting potatoes delivered to yigo", "looking to stock up on canned goods for typhoon season", "can i order online or do i text you, i need 5 cases of candy", "got a big softball tournament, need gatorade and granola bars", "please call me about beef patties when you get a chance", "how are your pork chops packed", "need egg rolls asap for a retirement party", "trying to feed 12 hungry teenagers, chicken tenderloins and fries", "would love some salmon for new years eve", "good morning maam, would like to ask if you have tilapia or cod", "hey its me again lol need 6 cs bacon", "can yall squeeze in an order of 3 cases eggs for monday", "our usual guy ran late this week so we need chicken breasts today", "throwing a luau, need pork loin for 80 ppl", "pls send me your best price for short ribs", "do i have to be a business to buy rice from you", "we're opening back up after renovations and need waffles", "planning my grandmas 90th, want crab legs and lobster", "is it possible to get half a case of yogurt", "random question do you carry flour tortillas", "u guys got corned beef hash or just corned beef", "i saw your truck in harmon, do you sell shrimp to regular people", "hiya, 2 bags sugar and 2 bags flour if you got it", "what do you recommend for a steak night", "just need a few cases of peanut butter for the food bank", "hey there, my team is playing sunday and we want hot dogs", "can you do cream cheese in the big blocks", "looking for the pork chops you sold my aunt", "do you deliver ice cream or just frozen meat", "need turkey for thanksgiving, around 20 lbs each", "hi, first time buyer here, wanna try your beef patties", "any specials on cereal", "my wife wants okra for gumbo", "hows the price on butter these days", "gimme 10 cases energy drinks", "heard you guys have good prices on lobster", "need muffins and pastries for a morning meeting", "ty! also add 1 case mustard", "whats up guys, we need 5 cases of chicken quarters by noon", "lol forgot to order, please send 2 cases bacon", "hi its sam, do you have corned beef in the small cans", "our delivery got messed up elsewhere so i need eggs asap", "hey bud can you do 3 cs shrimp for thursday", "i'd like to order some lobster for my anniversary dinner", "we just signed a lease in tamuning and need rice, flour and sugar", "do u sell halibut by the pound", "making chowder tonight, looking for cod", "what kind of pork chops do you carry", "our soccer team eats a ton of pasta, can you send 10 cases", "do you guys carry french toast for hotel breakfasts", "looking for beef short ribs, korean style if you know what i mean", "hey can i get a rough price on turkey breast", "the kids want chicken nuggets every single day haha so need 6 cases", "can i pay cash for 2 cases of butter", "need 4 cs yogurt and 2 cs milk for the preschool", "hello po, magkano po ang bigas", "is there a chance you have salmon", "pls add 3 cs potatoes to tuesdays truck", "wife says get more coffee, need 2 cases", "do you carry the good bacon, the thick kind", "i run the snack bar at the pool, need candy and chips", "do you have okra or anything like it", "need mustard packets, like the little ones", "got room for one more order? 2 cases ground beef", "im cooking for 60 marines, need pork spareribs", "can you check if you have catfish", "do you sell cookies already baked", "i wanna try the egg rolls", "please quote 20 cases of canned pineapple", "whos the best person to talk to about lobster", "need cereal for my campers", "do you have ham for sandwiches", "need 3 cases of ground beef for meatballs", "yo can i get a price on lobster", "hey auntie, do you have the big chocolate milk for the kids party", "looking for turkey roast for our employee dinner", "can u bring 2 cs rice and 1 cs sugar to the dock by 6am", "hey do yall do shrimp by the 5 lb box", "please send bacon, eggs and potatoes for our breakfast truck", "do you carry anything for tacos, like ground beef or tortillas", "how many cases of chicken wings can you do by saturday", "we're hosting a tailgate and need hot dogs", "hey its sam, i need to double my yogurt this week", "do you have peanut butter in single packs", "need striploin steaks cut 8 oz if possible", "hi there, whats the smallest order of crab legs you take", "4 cs coffee, same address as before", "can i add cream cheese to my order from this morning", "send me 6 cs energy drinks before the race", "my freezer is empty, need chicken thighs and pork chops", "hello! interested in okra, how is it packed", "need rice. how fast can you get here", "do you have beef patties for a school of 300", "whats good for a potluck, thinking egg rolls or french fries", "any lobster coming in before valentines", "would like 10 lbs butter if thats ok", "do you have halibut, asking for a customer", "need candy for the parade throw", "hey chief, need corned beef by the case", "ok im ready to order, 5 cs chicken 2 cs shrimp", "do you have beef top round for roast beef sandwiches"];
+/** The same behind and in front of an order for rice. The rice can show, and what they turned down can't. */
+function besideRice() {
+  for (const say of NOT_PLAIN)
+    for (const [name, is] of OURS.slice(0, 4))
+      for (const typed of ["2 cases rice, X", "2 cases rice\nX", "X, 2 cases rice", "X\n2 cases rice", "X. Need 2 cases rice."].map((one) => one.replace("X", say.replace("@", name)))) {
+        checked += 1;
+        const found = find(typed);
+        const there = [...found.foods, ...(found.guess?.foods ?? [])].filter((food) => is.test(food.name));
+        miss(typed, [...rules(typed, found), ...there.map((food) => `shows ${food.name}`)]);
+      }
+}
+
+/** "No beef, just ground beef": what's after "just" is all that shows, though it's a kind of what they turned down, with rice on either side or not. */
+const KINDS_OF = {
+  beef: ["ground beef", "steak", "ribeye", "beef brisket", "beef short ribs", "beef patties", "corned beef", "t-bone steaks"],
+  chicken: ["wings", "chicken thighs", "chicken nuggets", "chicken breasts"],
+  turkey: ["turkey breast", "whole turkey"],
+  pork: ["pork chops", "bacon", "ham", "pork sausage"],
+  shrimp: ["breaded shrimp"],
+  fish: ["cod", "salmon", "catfish"],
+  seafood: ["lobster", "crab legs", "shrimp"],
+  eggs: ["egg rolls"],
+  cheese: ["cream cheese"],
+  milk: ["chocolate milk", "dry milk"],
+};
+function justThat() {
+  for (const [no, kinds] of Object.entries(KINDS_OF))
+    for (const kind of kinds)
+      for (const say of ["no X, just Y", "no X just Y", "no X, only Y", "no X. just Y please", "no X, Y only", "no X except Y", "don't need X, just Y", "no other X, just Y"])
+        for (const order of ["@", "2 cases rice, @", "@, 2 cases rice", "@\n2 cases rice", "2 cases rice\n@", "@. 2 cases rice"]) {
+          if (say.includes("except") && order === "@, 2 cases rice") continue;
+          const typed = order.replace("@", say.replace("X", no).replace("Y", kind));
+          checked += 1;
+          const found = find(typed);
+          const want = [...find(kind).foods.map((food) => food.name), ...(order === "@" ? [] : ["Rice"])].sort().join(", ");
+          const got = found.foods.map((food) => food.name).sort().join(", ");
+          const wrong = rules(typed, found);
+          if (got !== want) wrong.push(`${got || "nothing"}, not ${want}`);
+          if (new RegExp(`left out ${no}\\b`).test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
+          for (const food of found.foods) if (isDropped(food, typed)) wrong.push(`asks again about ${food.name}`);
+          const other = FOODS.find((food) => food.name === { beef: "Beef rib", chicken: "Eight-cut chicken", pork: "Pork loin", fish: "Haddock" }[no]);
+          if (other && !isDropped(other, typed)) wrong.push(`opens ${other.name} without asking`);
+          miss(typed, wrong);
+        }
+}
+
+/** A shrimp boil is something they're having. The food in its name shows when they ask for it, or for nothing else. */
+const PARTIES = ["we have a X coming up, need Y", "X this weekend, need Y", "X saturday need 3 cases Y", "doing a X, can we get Y", "2 cases Y for our X", "planning our annual X next month, looking for Y"];
+function parties() {
+  for (const what of ["shrimp boil", "crab boil", "seafood boil", "fish fry", "pig roast", "steak cookout", "chicken bbq", "beef bbq", "turkey roast", "fish bake", "crab feast", "lobster feast"])
+    for (const say of PARTIES)
+      for (const [need, is] of [["rice", /^Rice$/], ["potatoes", /^Potatoes$/], ["shrimp", /shrimp/i], ["crab legs", /^Crab legs$/], ["cod", /^Cod/], ["ribeye", /ribeye/i]]) {
+        // "Turkey roast saturday" is a roast they want by Saturday.
+        if (what === "turkey roast" && say.startsWith("X")) continue;
+        const typed = say.replace("X", what).replace("Y", need);
+        checked += 1;
+        const found = find(typed);
+        const wrong = rules(typed, found);
+        if (!found.foods.some((food) => is.test(food.name))) wrong.push(`no ${need}`);
+        for (const food of found.foods) if (!is.test(food.name)) wrong.push(`shows ${food.name}`);
+        miss(typed, wrong);
+      }
+  for (const [typed, is] of [["shrimp boil", /shrimp/i], ["crab boil this weekend", /crab/i], ["supplies for a fish fry", /cod/i], ["pork roast", /pork/i], ["turkey roast", /^Turkey roast$/], ["2 cases pot roast", /pot roast/i], ["3 cases beef roast for sunday", /pot roast/i], ["french fry", /fries/i]]) {
+    checked += 1;
+    miss(typed, [...rules(typed, find(typed)), ...(find(typed).foods.some((food) => is.test(food.name)) ? [] : ["nothing for it"])]);
+  }
+}
+
+/** Two and three questions in one never go round in circles. And if the search breaks anyway, their words are safe and they can still ask. */
+function net() {
+  const asks = ["you're open sunday", "we can pick up butter", "you deliver to Saipan", "there's any shrimp", "the warehouse has parking", "it's sugar\u2013free candy", "eggs come by the case"];
+  const joins = [" or if ", " and if ", ", if not, ", " or whether ", " and do you know if ", " or "];
+  for (const [i, one] of asks.entries())
+    for (const [j, join] of joins.entries())
+      for (const start of ["can you tell me if ", "do you know if ", "wondering whether ", "if "])
+        for (const typed of [`${start}${one}${join}${asks[(i + j + 1) % asks.length]}`, `${start}${one}${join}${asks[(i + j + 1) % asks.length]}${joins[(j + 1) % joins.length]}${asks[(i + j + 3) % asks.length]}?`]) {
+          checked += 1;
+          miss(typed, rules(typed, find(typed)));
+        }
+  const { flatMap } = Array.prototype;
+  for (const typed of ["2 cases bacon", "no shrimp, just rice", "can you tell me if you're open or if we can pick up butter", "  eggs\nand milk "]) {
+    const wrong = [];
+    Array.prototype.flatMap = () => {
+      throw new RangeError("Maximum call stack size exceeded");
+    };
+    let found, dropped, refused, loud;
+    try {
+      found = netted(typed);
+      [dropped, refused] = [nettedDrop(FOODS[0], typed), nettedRefusal(FOODS[0], typed)];
+      try {
+        find(typed);
+      } catch {
+        loud = true;
+      }
+    } catch (error) {
+      wrong.push(`threw ${error.message}`);
+    } finally {
+      Array.prototype.flatMap = flatMap;
+    }
+    checked += 1;
+    if (!loud) wrong.push("didn't break, so this proves nothing");
+    if (found) wrong.push(...rules(typed, found), ...(found.foods.length > 0 ? ["lists something"] : []), ...(sayFound(found).heading === "We couldn’t match that wording. Ask us." ? [] : [`headed “${sayFound(found).heading}”`]));
+    if (dropped || refused) wrong.push("asks about an item for no reason");
+    miss(typed, wrong);
+  }
+}
+
 function guesses() {
   for (const say of NOT_PLAIN)
     for (const [name] of OURS.slice(0, 6)) {
@@ -2027,6 +2176,10 @@ lastLook();
 nothingLost();
 makers();
 guesses();
+besideRice();
+justThat();
+parties();
+net();
 oddWords();
 sayings();
 everyday();
