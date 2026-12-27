@@ -46,6 +46,15 @@ const EVERYTHING: Found = { items: PRODUCTS, related: [], leads: [], understood:
 /** Their words are in the box and the address already, so nothing is lost while the search loads, or if it never does. */
 const LOADING: Found = { items: [], related: [], leads: [], understood: true, heading: "Searching…" };
 const FAILED: Found = { items: [], related: [], leads: [], understood: false, heading: "The search didn’t load. Ask us." };
+/** One wording the search can't get through never takes the page with it. What they typed is still in the box, and still goes to us. */
+const BROKE: Found = { items: [], related: [], leads: [], understood: false, heading: "The search stopped on that one. Ask us." };
+function answerTo(search: { find: (q: string) => Found }, q: string): Found {
+  try {
+    return search.find(q);
+  } catch {
+    return BROKE;
+  }
+}
 
 /** True when the business lists no size for anything in the group. */
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
@@ -211,7 +220,7 @@ export function RangePage() {
       here = false;
     };
   }, [search, q]);
-  const answer = useMemo(() => (q === "" ? EVERYTHING : search ? search.find(q) : failed ? FAILED : LOADING), [search, failed, q]);
+  const answer = useMemo(() => (q === "" ? EVERYTHING : search ? answerTo(search, q) : failed ? FAILED : LOADING), [search, failed, q]);
   // A sentence that may mean anything shows nothing of what it matched until they ask, and then only the parts that read plainly on their own. A new search closes it again.
   const [opened, setOpened] = useState<string>();
   if (opened !== undefined && opened !== q) setOpened(undefined);

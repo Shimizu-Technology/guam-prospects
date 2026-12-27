@@ -893,8 +893,9 @@ html:has([data-site="archway"] .tbs-drink) {
     z-index: 20;
     margin-inline: calc(var(--side) * -1);
     padding: 10px var(--side) 14px;
-    border-bottom: 1px solid rgb(42 21 11 / 0.28);
     background: var(--cream);
+    /* The list slides under it, so its lower edge is soft. */
+    box-shadow: 0 1px 0 rgb(42 21 11 / 0.2), 0 10px 14px -8px rgb(42 21 11 / 0.34);
   }
   .tbs-search {
     position: relative;
@@ -1003,7 +1004,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
   }
   .tbs-count {
-    margin-top: 14px;
+    margin-top: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -1345,30 +1346,12 @@ html:has([data-site="archway"] .tbs-drink) {
       margin-top: auto;
       color: inherit;
     }
+    /* Five in two columns: the last sits in the middle, drawn like the other four. */
     @media (max-width: 699px) {
       li:last-child {
         grid-column: 1 / -1;
-        button {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          grid-template-rows: 1fr auto auto 1fr;
-          column-gap: 16px;
-          padding: 0;
-          border-bottom: 3px solid var(--espresso);
-          text-align: left;
-        }
-        svg {
-          grid-area: 1 / 1 / span 4;
-          border: 0;
-        }
-        span {
-          grid-area: 2 / 2;
-          margin: 0 0 6px;
-          font-size: 1.5rem;
-        }
-        em {
-          grid-area: 3 / 2;
-        }
+        justify-self: center;
+        width: calc(50% - 8px);
       }
     }
   }
@@ -1722,6 +1705,14 @@ html:has([data-site="archway"] .tbs-drink) {
       grid-area: auto;
       text-align: right;
     }
+    /* A row with notes under its size starts level: the name, the size and Ask on one line, the notes below. */
+    .tbs-row:has(.tbs-row-warn),
+    .tbs-group[data-compact] .tbs-row:has(.tbs-row-warn) {
+      align-items: baseline;
+      .tbs-row-ask {
+        align-self: baseline;
+      }
+    }
     .tbs-list {
       margin-top: 56px;
       &:first-of-type {
@@ -1939,7 +1930,8 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-machine-art {
       grid-area: 1 / 2;
       position: relative;
-      min-height: 480px;
+      /* Tall enough for the sign at the top and the whole badge, with room under it. */
+      min-height: clamp(480px, 39vw, 860px);
       picture,
       img,
       svg {
@@ -1948,7 +1940,7 @@ html:has([data-site="archway"] .tbs-drink) {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: 0 50%;
+        object-position: 0 40%;
       }
     }
     .tbs-machine-copy {
@@ -2207,6 +2199,8 @@ html:has([data-site="archway"] .tbs-drink) {
     .tbs-range-tools {
       margin-inline: 0;
       padding: 16px 0 20px;
+      border-bottom: 1px solid rgb(42 21 11 / 0.28);
+      box-shadow: none;
     }
     .tbs-chips {
       display: none;

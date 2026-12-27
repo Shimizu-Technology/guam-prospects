@@ -55,7 +55,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     if (!drafts.has(key) && ours !== undefined && suggest === undefined && !spot.has(key)) spot.set(key, question.lastIndexOf(ours));
     return drafts.get(key) ?? { question, values: {} };
   });
-  const [business, setBusiness] = useState(() => sender?.business || ask.business || "");
+  const [business, setBusiness] = useState(() => sender?.business ?? "");
   const [reply, setReply] = useState(() => sender?.reply ?? "");
   const [preview, setPreview] = useState(false);
   // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { EmptyCup } from "./art/EmptyCup";
 import { AskContext, type Ask } from "./ask";
 import { AskForm } from "./AskForm";
@@ -24,6 +25,10 @@ const NAV: { to: string; label: string; color: string; on: string }[] = [
   { to: "/archway/machines", label: "Machines & service", color: "#C9C5BA", on: ESPRESSO },
   { to: "/archway/contact", label: "Contact", color: "#F6BC45", on: ESPRESSO },
 ];
+
+/** The cup from the home page: a lid and two of its layers, which is as much as 16 px holds. Each color shows on a light tab and a dark one. */
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M2 2h28v8H2z" fill="#C2264C"/><path d="M4 10h24l-1.4 10H5.4z" fill="#F6BC45"/><path d="M5.4 20h21.2L25 31H7z" fill="#94552B"/></svg>';
 
 /** Their own mark, large enough for all four pictures in it to read. */
 const Emblem = () => (
@@ -158,6 +163,7 @@ function Page({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 export default function ArchwaySite() {
+  useSiteIcon(ICON);
   const [ask, setAsk] = useState<Ask | null>(null);
   const open = useCallback((next: Ask) => setAsk(next), []);
 

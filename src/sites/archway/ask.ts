@@ -20,8 +20,6 @@ export interface Ask {
   fields?: Field[];
   /** What to write, said beside the box and never in it. */
   hint?: string;
-  /** A name they've already typed. It never replaces one they gave with a question. */
-  business?: string;
 }
 
 /** Outside their words, so it's plain what the note is and that the rest is theirs. */

@@ -11,7 +11,7 @@
       "left": 872,
       "top": 0,
       "width": 1030,
-      "height": 940
+      "height": 1090
     }
   },
   "machine-phone": {
@@ -20,13 +20,13 @@
     "widths": [
       480,
       800,
-      1180
+      1040
     ],
     "extract": {
-      "left": 540,
-      "top": 50,
-      "width": 1180,
-      "height": 900
+      "left": 880,
+      "top": 0,
+      "width": 1040,
+      "height": 520
     }
   },
   "emblem": {
