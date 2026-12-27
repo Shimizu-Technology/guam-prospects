@@ -358,6 +358,9 @@ const BACKWARD = [
   "need not come", "neednt come", "need not", "excepted", "exempted", "is a pass", "a pass", "behind", "discontinued", "been discontinued", "has been discontinued", "is discontinued", "was discontinued", "are discontinued", "doesnt work", "dont work", "wont work", "isnt for us", "arent for us", "is not for us", "not for us", "can stay home", "stay home", "0 cs", "0 case", "0 cases", "0 ctn", "0 box", "0 boxes", "0 bags",
   "we dont need", "i dont need", "we do not need", "isnt needed", "arent needed", "aint needed", "is not needed", "are not needed", "cancelled", "canceled", "is cancelled", "are cancelled", "is canceled", "are canceled", "not this time", "never again",
   "is excluded", "skip both", "skip all", "skip these", "skip those", "skip them", "skip it", "cancel both", "cancel all", "no to both", "no to all", "neither", "none of them", "none of those", "none of these", "can wait", "we can skip", "are off", "is off",
+  // "Doritos is the one I don't want", "ketchup isn't what we need"
+  ...["is", "are", "was", "were"].flatMap((be) => ["the one", "the ones", "one", "what"].flatMap((one) => ["i", "we"].flatMap((who) => ["dont want", "do not want", "dont need", "do not need", "didnt want"].map((want) => `${be} ${one} ${who} ${want}`)))),
+  ...["isnt", "is not", "arent", "are not", "wasnt", "was not"].flatMap((be) => ["what", "the one", "the ones"].flatMap((one) => ["i", "we"].flatMap((who) => ["want", "need", "wanted", "ordered", "asked for"].map((want) => `${be} ${one} ${who} ${want}`)))),
 ].map((phrase) => phrase.split(" ")).sort((a, b) => b.length - a.length);
 /** These may start the next "no" as well ("ketchup, never again Doritos"), so nothing may follow them. */
 const ENDS = /^(?:no|nope|not|already|wala|bawal|neither|(?:we|i) (?:dont|do not) need|not this time|never again|we can skip|(?:skip|cancel) \w+|no to (?:both|all))$/;
@@ -396,6 +399,8 @@ interface Element {
   to: number;
   /** "Without milk": about what's in it. */
   without?: boolean;
+  /** A whole item off the order: "whipping cream didn't sell". Never about what's in another one. */
+  item?: boolean;
   /** Only what a half-typed word could still become. It leaves things out and is never named. */
   maybe?: boolean;
 }
@@ -496,20 +501,22 @@ export function refusals(products: readonly Product[], text: string): Refusal {
         /** "2 cs chicken, shrimp and rice are out": the chicken has an amount of its own. */
         const ordered = (one: Element) => /^(?:need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls|some|of)$/.test(at(one.from - 1)) || AMOUNT_WORD.test(at(one.from - 1)) || /^(?:x|pcs|packs?|tubs?|bottles?|jars?|cans?|trays?)$/.test(at(one.from - 1));
         let from = e.from;
-        taken.push(e);
+        // "Butter? no" could be about what's in it. "Are off the list" can't.
+        const item = !/^(?:free|no|nope|not|bawal|wala|not allowed)$/.test(back.join(" "));
+        taken.push({ ...e, item });
         // "X, Y and Z (skip both)" is two of them.
         let most = /\b(?:both|neither)\b/.test(back.join(" ")) ? 1 : Infinity;
         while (e && most > 0) {
           most -= 1;
           let j = from;
           while (/^(?:,|&|\+|\/|and|or|nor)$/.test(at(j - 1)) || (every && AMOUNT_WORD.test(at(j - 1)))) j -= 1;
-          const wider: Element | undefined = j < from || type === "thing" ? before(j, false) : undefined;
+          const wider: Element | undefined = j < from || type === "thing" || e.terms[0]?.type === "thing" ? before(j, false) : undefined;
           // One "no" after names joined by "and" is about all of them, and after a list when it's said of several.
           const joined = j < from && (several || tokens.slice(j, from).some(({ w }) => /^(?:&|\+|\/|and|or|nor)$/.test(w)));
           // Read from "(skip)", which is about the one it stands behind.
           if (!joined && back.join(" ") === "is excluded") break;
           if (!wider || (joined ? !every && ordered(wider) : j < from && wider.terms[0]?.type !== type)) break;
-          taken.push(wider);
+          taken.push({ ...wider, item });
           from = wider.from;
           e = wider;
         }
@@ -534,6 +541,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       continue;
     }
     first.without = WITHOUT.has(marker[0] ?? "");
+    // "Lasagna or cream, but not corned beef" picks between things.
+    if (/^but not?$/.test(marker.join(" ")) && first.terms.some(({ type, words }) => type === "thing" && words.length > 1)) first.item = true;
     const allBut = /^(?:any(?:thing)?|every(?:thing)?|all) (?:but|except)$/.test(marker.join(" "));
     if (allBut) all = true;
     // "All of it except ketchup and drinks", "snacks other than Lay's and Doritos": the whole list after it is what they don't want. So does a heading, "NO: celery, ketchup".
@@ -649,7 +658,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
   const isFood = ({ terms }: Element) => terms.some(({ type, words }) => type !== "brand" && words.some((word) => HEALTH.has(word) || FOODS.has(word)));
   // A flavor is on the row or it isn't, and nobody bakes a bag of Lay's into a pizza. Only the rest could be hidden inside.
   // Nor is "Milk Chocolate" or "Ham & Cheddar" when that's the name of a kind they can see.
-  const holds = taken.filter((e) => !e.maybe && !e.terms.every(({ whole, words }) => whole && words.length > 1) && isFood(e) && !e.terms.every(({ words }) => words.join(" ") === "cookie cream") && !e.terms.some(({ type }) => type === "brand") && e.terms.some(({ type, words }) => type !== "flavor" || words.some((word) => HEALTH.has(word) || word === "cheddar")));
+  const holds = taken.filter((e) => !e.maybe && !e.item && !e.terms.every(({ whole, words }) => whole && words.length > 1) && isFood(e) && !e.terms.every(({ words }) => words.join(" ") === "cookie cream") && !e.terms.some(({ type }) => type === "brand") && e.terms.some(({ type, words }) => type !== "flavor" || words.some((word) => HEALTH.has(word) || word === "cheddar")));
   /** An assortment that doesn't print what's in it can't be cleared of anything of its sort. */
   const mixed = (p: Product) => /party pack|miniatures|flavors of/i.test(p.name) && !p.kinds;
   const about = new Set(tests.flatMap((terms) => (terms.every(({ type }) => type === "other") ? [] : products.filter((p) => terms.every((t) => hit(p, t).length > 0)).map((p) => p.group))));

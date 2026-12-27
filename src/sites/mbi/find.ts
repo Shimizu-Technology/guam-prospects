@@ -605,10 +605,45 @@ const SEND = /(^|[,.;!?\n]\s*)send (?:(?:me|us|over|some) )*(?=\p{L})(?!(?:back|
 /** "Still have ketchup?" asks us. "We still have ketchup" doesn't want more. */
 const STILL = /(^|[,.;:!?\n]\s*)(?:(?:do )?(?:you|u|y['’]?all) )?still (?:have|got|carry|sell)\b(?=[^.;!\n]*\?)/gi;
 
+/** "U got ketchup", "can u send ketchup", "u deliver ketchup to Saipan?": each asks what we have. */
+const YOU_GOT = /(^|[,.;:!?\n]\s*|\b(?:hi|hey|hello) )(?:(?:do|does|did) )?you(?: guys| all)? (?:got|have|carry|sell|stock)(?: any| some)? (?=\p{L})/giu;
+const YOU_SEND = /\b(?:can|could|will|would) you(?: guys)?(?: please| pls)? (?:send|bring|get|sell|give) (?:(?:me|us|over|some) )*(?=[\p{L}\d])(?!(?:back|it|them|him|her|this|that|these|those|someone|somebody|an? (?:quote|price|list|driver|truck|catalog|sample|rep)|the (?:quote|price|list|driver|truck|catalog|invoice|bill))(?!\p{L}))/giu;
+const YOU_DELIVER = /^(?:(?:do|can|could|will|would) )?you (?:deliver|ship) ((?!(?:to|on|in|at|for|by|here|there|every|this|next|also|free)\b)[^,.;!?\n]{2,60}?) (to [^?]+)/i;
+/** "Any chips but Doritos": some of a sort, less one. */
+const ANY_BUT = /\b(?:any|all|every)(?: the)? ((?!(?:thing|one|body|brand|kind|type|of)\b)\p{L}[\p{L}'’-]*(?: (?!but\b)\p{L}[\p{L}'’-]*)?) but (?!(?:please|pls|i|we|you|not|no|need|only|just|if|when)\b)/giu;
+/** What they typed with the short forms spelled out and each "no" where we can read it. Only for looking: the message keeps their words. */
+const asSaid = (text: string) =>
+  text
+    .replace(/(?<![\p{L}\p{N}'’.-])(?:u|ya)(?![\p{L}\p{N}'’.-])/gu, "you")
+    .replace(/(?<![\p{L}\p{N}'’.-])ur(?![\p{L}\p{N}'’.-])/gu, "your")
+    .replace(/(?<![\p{L}\p{N}'’.&-])r(?![\p{L}\p{N}'’.&-])/gu, "are")
+    .replace(/(?<!\p{L})y['’]?all(?!\p{L})/giu, "you")
+    .replace(YOU_DELIVER, "need $1, do you deliver $2")
+    .replace(YOU_SEND, "need ")
+    .replace(YOU_GOT, "$1do you have ")
+    .replace(/(^|[,.;!?\n]\s*)your (?=\p{L})/giu, "$1")
+    .replace(ANY_BUT, "$1 except ")
+    .replace(/\bpeanut but$/i, "$&ter")
+    .replace(STILL, "$1do you have")
+    .replace(INSTEAD, "$1, no $2")
+    .replace(NO_SWAP, "no ")
+    .replace(BRACKETED, " is excluded")
+    .replace(SEND, "$1need ")
+    .replace(/\bmini[- ]?bars?(?!\p{L})/giu, "rooms")
+    .replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please");
+/** "Thanks! - Ben" at the end is who's writing. A name of ours there is still about the thing. */
+const SIGNED = /(?<=(?:^|[^\p{L}])(?:thanks?|thank you|thx|tnx|ty|salamat|regards|cheers)[\s.!,]*)[-–—~]?\s*(\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?)[\s.!]*$/u;
+const withoutName = (products: readonly Product[], text: string) => {
+  const low = text.replace(/\b(?:Thanks?|THANKS|Thank you|Thank You|Thx|Tnx|Ty|Salamat|Regards|Cheers)\b/g, (word) => word.toLowerCase());
+  const [tail, name] = SIGNED.exec(low) ?? [];
+  if (!tail || !name || /^(?:No|Not|None|Nothing|Never|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Only|Just|Need|Also|And|Please|Send)\b/.test(name) || namesOurs(products, name) || latin(name).some((word) => ownWords(products).has(word))) return text;
+  return text.slice(0, text.length - tail.length).trimEnd();
+};
+
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
-  const typed = withoutManners(text).replace(/\bpeanut but$/i, "$&ter").replace(STILL, "$1do you have").replace(INSTEAD, "$1, no $2").replace(NO_SWAP, "no ").replace(BRACKETED, " is excluded").replace(SEND, "$1need ").replace(/\bmini[- ]?bars?(?!\p{L})/giu, "rooms").replace(/\s+na lang(?: po)?(?=\s*(?:$|[,.!]))/gi, " please");
+  const typed = asSaid(withoutManners(withoutName(products, text)));
   const said = respell(products, typed);
   const salted = said.replace(NO_SALT, "unsalted");
   const plainer = salted === said || MEDICAL.test(said) ? undefined : reading(products, salted);
@@ -1035,4 +1070,16 @@ function lookAll(products: readonly Product[], text: string, ending: boolean): F
   }
   if (like.length === 0) like.push(...named(products, withoutOccasions(text)));
   return result({ items: [], like, respelled: false, started: false }, false);
+}
+
+/** They picked a row, then wrote "no Doritos" or "make that 2 cases of ketchup only". True when their words leave the row out. */
+export function turnsDown(products: readonly Product[], id: string, text: string): boolean {
+  const row = products.find((p) => p.id === id);
+  if (!row || !text.trim()) return false;
+  const { said, allow } = refusals(products, respell(products, asSaid(withoutManners(text))));
+  if (said.length > 0 && allow(row) === "gone") return true;
+  const ONLY = /\b(?:only|just|instead|make (?:that|it))\b/gi;
+  if (text.search(ONLY) < 0) return false;
+  const { items, like, unsure } = find(products, text.replace(ONLY, " "));
+  return !unsure && items.length + like.length > 0 && ![...items, ...like].some((p) => p.id === id);
 }

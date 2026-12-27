@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import { CASES, CHATTY, NEW_7, NEW_SEARCHES, NO_7, NO_AGAIN, ROUND_5, ORDERED, ROUND_5_CHATTY, ROUND_6, ROUND_7, RULED_OUT, TRICKS, UNLISTED } from "./find.cases.mjs";
-import { find, orderParts } from "./find.ts";
+import { find, orderParts, turnsDown } from "./find.ts";
 import { KINDS } from "./kinds.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
 import { shortKinds } from "./refuse.ts";
@@ -782,4 +782,46 @@ test("the same rows whichever side the no is on, and “do not substitute X with
     for (const ask of ["how much for", "can I get", "do you have", "need", "price on", "send", "looking for", "what's the price of", "I want", "quote for"]) assert.equal(rowsFor(`no ${x}, ${ask} ${y}`).rows, rows, `no ${x}, ${ask} ${y}`);
     for (const typed of [`do not substitute ${x} with ${y}`, `don't swap ${x} for ${y}`, `${x}, no substitutions such as ${y}`, `${x} please, ${y} is out of the question`]) assert.equal(rowsFor(typed).rows, rowsFor(`${x}, no ${y}`).rows, typed);
   }
+});
+
+/* ---------- the lead's search check, on 200 orders each ---------- */
+// "=" is exact, "!" leaves nothing over, "?" may ask instead.
+const PRE_NAMES = [["Doritos",/doritos/i],["ketchup",/ketchup/i],["Fabuloso",/fabuloso/i],["corned beef",/corned/i],["Kit Kat",/kit kat/i],["cream cheese",/cream cheese/i],["Lay's",/lay's/i],["orange juice",/juice/i],["spaghetti",/fiesta spaghetti/i],["pizza",/digiorno/i],["lasagna",/lasagna/i],["laundry detergent",/purex/i],["toothpaste",/colgate toothpaste/i],["Similac",/similac/i],["Hot Pockets",/hot pockets/i],["body wash",/body wash/i],["oatmeal",/oats/i],["UHT milk",/uht/i],["whipping cream",/whipping/i],["poultry",/poultry/i]];
+const PRE_CHECK = [
+["A is the one I don't want. B please.","B","A"],["A I don't need. B please","B","A"],["A isn't what I want. B please","B","A"],["A and B are off the list. What else do you have?","","AB"],["A and B are a no go, send 2 cs C","C","AB"],["A & B didn't sell, C please","C","AB"],["A, B and C are out","","ABC"],["A and B are sold out here, send 2 cs","AB",""],
+["A (skip), B, C","BC","A"],["B, A (skip), C","BC","A"],["A or B but not C","AB","C"],["A + B - C","AB?","C"],["make that 2 cs B only","B",""],
+["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben","AB!",""],["We don't have a wholesale account yet, need 5 cs A.","A",""],["u got A","A=",""],["do yall have A","A=",""],["can u send A","A=",""],["ur A price","A",""],["r A in stock","A",""]];
+test("the lead's search check: a no after the name, one item in an order, and ordinary orders", () => {
+  let seed = 11;
+  const pick = () => PRE_NAMES[Math.floor(((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * PRE_NAMES.length)];
+  const wrong = [];
+  for (const [form, wanted, never] of PRE_CHECK) for (let i = 0; i < 200; i += 1) {
+    const three = [];
+    while (three.length < 3) {
+      const one = pick();
+      if (!three.includes(one)) three.push(one);
+    }
+    const by = { A: three[0], B: three[1], C: three[2] };
+    const typed = form.replace(/\b([ABC])\b/g, (_, key) => by[key][0]);
+    const got = find(products, typed);
+    const rows = [...got.items, ...got.like].map(said);
+    // Baby formula beside a food they turn down may be an allergy, so that one asks.
+    const lost = wanted.includes("?") || (got.untold && typed.includes("Similac") && typed.includes("but not")) ? [] : [...wanted.replace(/[=!?]/g, "")].filter((key) => got.unsure || !rows.some((row) => by[key][1].test(row)));
+    const shown = [...never].filter((key) => rows.some((row) => by[key][1].test(row)));
+    if (lost.length || shown.length || (wanted.includes("!") && got.missing.length) || (wanted.includes("=") && got.items.length === 0)) wrong.push(`${typed}: lost ${lost}, shown ${shown}, over ${got.missing}`);
+    if (got.left.some((name) => rows.some((row) => row.toLowerCase().includes(name.toLowerCase())))) wrong.push(`${typed}: says it left out ${got.left}`);
+  }
+  for (const [kind, some] of [["chips", ["Doritos", "Lay's", "Cheetos"]], ["ice cream", ["ube", "Oreo", "Drumstick"]], ["juice", ["orange", "mango"]], ["soap", ["Dial", "Palmolive"]], ["chocolate", ["Reese's", "Kit Kat", "Hawaiian Host"]], ["butter", ["butter sheets"]], ["gum", ["Doublemint", "Eclipse"]]]) for (const one of some) for (const typed of [`${kind} other than ${one}`, `${kind} besides ${one}`, `any ${kind} but ${one}`, `any ${kind} besides ${one}`, `${kind}, anything but ${one}`, `all ${kind} except ${one}`]) {
+    const { rows, unsure } = rowsFor(typed);
+    if (!rows || unsure || rows.toLowerCase().includes(one.toLowerCase())) wrong.push(typed);
+  }
+  for (const island of ["Saipan", "Saipan and Rota", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) {
+    if (find(products, `do u deliver to ${island}`).service !== "delivery") wrong.push(island);
+    if (!/ketchup/i.test(rowsFor(`u deliver ketchup to ${island}?`).rows)) wrong.push(`ketchup to ${island}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+test("a picked item is asked about again only when their words turn it down", () => {
+  for (const text of ["make that 2 cs ketchup only", "no Doritos, just ketchup", "Doritos is the one I don't want", "skip the Doritos", "ketchup instead"]) assert.ok(turnsDown(products, "doritos-nacho-cheese", text), text);
+  for (const text of ["2 cs please", "no rush", "Is this in stock, and what’s the price?", "Doritos only", "only need 2 cases", "and ketchup too", "no ketchup", "just checking the price", "make it 3 cases", "without plastic wrap please", "we only have one freezer"]) assert.ok(!turnsDown(products, "doritos-nacho-cheese", text), text);
 });

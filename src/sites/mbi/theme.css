@@ -156,6 +156,26 @@
   #mbi-island-note:not(:empty) {
     margin-top: 8px;
   }
+  .mbi-still:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 20px;
+    margin: -4px 0 12px;
+    padding: 8px 14px;
+    background: var(--yellow);
+    color: var(--brown);
+    font-weight: 700;
+  }
+  .mbi-still p {
+    flex: 1 1 100%;
+  }
+  .mbi-still button {
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
   .mbi-island :focus-visible {
     outline: none;
     box-shadow: none;

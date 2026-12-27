@@ -1,14 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal, preload } from "react-dom";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { useGuamNow } from "../../kit/guam-clock";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { AskContext } from "./ask";
 import { rememberedIsland, rememberIsland, type Island } from "./island";
 import { currentTable, tableHour } from "./guamTime";
-import { ADDRESS, CNMI, GUAM, hourAt } from "./hours";
+import { ADDRESS, CNMI, GUAM, hourAt, PRODUCTS } from "./hours";
 import { painting } from "./light";
 import type { Ask } from "./message";
 import { AboutPage } from "./pages/About";
@@ -162,12 +163,94 @@ type Reader = typeof import("./places");
 let reader: Reader | undefined;
 const loadReader = () => import("./places").then((loaded) => (reader = loaded));
 
+// Reading a "no" takes the search, which comes the same way.
+let searcher: typeof import("./find") | undefined;
+const loadSearch = () => import("./find").then((loaded) => (searcher = loaded));
+
+/** They picked an item, then wrote that they don't want it. The message can't say both, so it asks. */
+function StillWanted({ root, ask, text, attached, tried }: { root: RefObject<HTMLDivElement | null>; ask: Ask; text: string; attached: boolean; tried: number }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [read, setRead] = useState(() => searcher);
+  const [kept, setKept] = useState<string>();
+  const keep = useRef<HTMLButtonElement>(null);
+  const words = useDeferredValue(text);
+  useEffect(() => {
+    if (!read) void loadSearch().then(setRead, () => {});
+  }, [read]);
+  useEffect(() => {
+    // Under the box. The form comes and goes with Preview, so it's put back each time.
+    const at = document.createElement("div");
+    const place = () => {
+      const field = root.current?.querySelector("textarea")?.closest("label");
+      if (field && field.nextSibling !== at) field.after(at);
+    };
+    place();
+    setSlot(at);
+    const watch = new MutationObserver(place);
+    if (root.current) watch.observe(root.current, { childList: true, subtree: true });
+    return () => {
+      watch.disconnect();
+      at.remove();
+    };
+  }, [root]);
+  const out = useMemo(() => {
+    try {
+      return Boolean(attached && ask.item && read && words !== ask.question && read.turnsDown(PRODUCTS, ask.item, words));
+    } catch {
+      return false;
+    }
+  }, [attached, ask, read, words]);
+  const asking = out && kept !== words;
+  useLayoutEffect(() => {
+    root.current?.toggleAttribute("data-asking", asking);
+  }, [root, asking]);
+  useEffect(() => {
+    if (tried > 0) keep.current?.focus();
+  }, [tried]);
+  const name = ask.about[0]?.[1] ?? "it";
+  const back = () => root.current?.querySelector("textarea")?.focus();
+  return (
+    slot &&
+    createPortal(
+      <div className="mbi-still" role="status">
+        {asking && (
+          <>
+            <p>Still asking about {name}?</p>
+            <button
+              ref={keep}
+              type="button"
+              onClick={() => {
+                setKept(words);
+                back();
+              }}
+            >
+              Keep it
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                root.current?.querySelector<HTMLButtonElement>(".kit-remove")?.click();
+                back();
+              }}
+            >
+              Remove it
+            </button>
+          </>
+        )}
+      </div>,
+      slot,
+    )
+  );
+}
+
 /** The shared sheet, with one question of ours at the top: which office answers. The number follows, and the form waits for it. */
 function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onPick: (office: Office) => void; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [text, setText] = useState(ask.question);
   const [asked, setAsked] = useState(false);
+  const [attached, setAttached] = useState(true);
+  const [tried, setTried] = useState(0);
   // The last two fields, for a question that names no place.
   const [details, setDetails] = useState({ business: "", reply: "" });
   const [places, setPlaces] = useState(() => reader);
@@ -221,9 +304,11 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   }, [draft, island, text]);
 
   const stop = useEffectEvent((e: Event) => {
-    if (island) return rememberIsland(island);
+    const asking = root.current?.hasAttribute("data-asking");
+    if (island && !asking) return rememberIsland(island);
     e.preventDefault();
     e.stopPropagation();
+    if (island) return setTried((n) => n + 1);
     setAsked(true);
     root.current?.querySelector<HTMLInputElement>(".mbi-island input")?.focus();
   });
@@ -243,6 +328,12 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
       ref={root}
       data-site={site.slug}
       className="mbi-ask"
+      onClick={() => queueMicrotask(() => {
+        // Remove, Put back and "Add" change the box without anyone typing in it.
+        const box = root.current?.querySelector("textarea");
+        if (box) setText(box.value);
+        setAttached(Boolean(root.current?.querySelector(".kit-remove")));
+      })}
       onInput={(e) => {
         if (e.target instanceof HTMLTextAreaElement) setText(e.target.value);
         else if (e.target instanceof HTMLInputElement && e.target.type === "text") {
@@ -251,6 +342,7 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
         }
       }}
     >
+      <StillWanted root={root} ask={ask} text={text} attached={attached} tried={tried} />
       <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={contact} onClose={onClose} />
       {slot &&
         createPortal(
@@ -272,6 +364,9 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   );
 }
 
+/** The window over the table, small: sun, sea and a cross bar. */
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#341B0F"/><path fill="#fcee3b" d="M4 4h24v24H4z"/><circle cx="16" cy="19" r="8.5" fill="#f07a1c"/><path fill="#1f7f8c" d="M4 20h24v8H4z"/><path stroke="#341B0F" stroke-width="2.5" d="M16 4v24"/></svg>';
+
 export default function MbiSite() {
   const { pathname } = useLocation();
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -292,11 +387,12 @@ export default function MbiSite() {
   }, []);
   // Fetched once this page is up, so the list opens at once.
   useEffect(() => {
-    const later = window.setTimeout(() => void Promise.all([loadReader(), loadRange(), import("./find")]).catch(() => {}), 3000);
+    const later = window.setTimeout(() => void Promise.all([loadReader(), loadRange(), loadSearch()]).catch(() => {}), 3000);
     return () => window.clearTimeout(later);
   }, []);
   const path = pathname.replace(/\/+$/, "");
   const home = path === "/mbi";
+  useSiteIcon(ICON);
   const title = NAV.find((n) => n.to === path)?.label ?? (home ? undefined : "Page not found");
 
   return (

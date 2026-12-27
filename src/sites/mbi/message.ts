@@ -12,6 +12,8 @@ export interface Ask {
   suggest?: string;
   /** The box opens with their own words, so Remove never takes them out. */
   typed?: boolean;
+  /** The row they picked, to notice when their words turn it down later. */
+  item?: string;
   /** Set when the visitor has already said which office they want. */
   island?: Island;
 }
@@ -48,7 +50,7 @@ export function askAbout(p: Product, found?: Pick<Found, "text" | "whole">, show
   const about: [string, string][] = [[typed && !found.whole ? "Closest item listed" : "Item", fullName(p)]];
   if (shown) about.push(["Kind", shown]);
   const title = `Ask about ${p.brand || p.name === "US beef" ? fullName(p) : p.name.toLowerCase()}`;
-  return { title, about, question: typed || standard(p), suggest: standard(p), typed: Boolean(typed) };
+  return { title, about, question: typed || standard(p), suggest: standard(p), typed: Boolean(typed), item: p.id };
 }
 
 /** Two things that go on one plate, in one question. */
