@@ -82,7 +82,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\bpancake (?=(?:breakfast|supper|social)s?\b)/g, ""],
   [/\bstrictly (?!no|zero)/g, "only "],
   // Wishes about the order. They never rule an item out.
-  [/\b(?:no|not|without|except|minus) (?:(?:a|an|any|the|your|for) )*(?:(?:pric(?:e|es|ing)|quotes?)(?! (?:is )?(?:needed |required |necessary )?(?:on|for) (?!(?:[a-z]+day|today|tomorrow|tonight|now|this|next)\b))|deliver(?:y|ies)|deliver(?:ed)?|shipping|invoices?|receipts?|rush|hurry|substitut\w*|subs|back ?orders?|deposits?|minimums?|contracts?)\b(?! ?(?:sheets?|lists?)\b)(?: (?:needed|required|necessary)\b)?/g, "pls"],
+  [/\b(?:no|not|without|except|minus) (?:(?:a|an|any|the|your|for) )*(?:(?:pric(?:e|es|ing)|quotes?)(?! (?:increase|hike|change|jump|rise)s?\b)(?! (?:is )?(?:needed |required |necessary )?(?:on|for) (?!(?:[a-z]+day|today|tomorrow|tonight|now|this|next)\b))|deliver(?:y|ies)|deliver(?:ed)?|shipping|invoices?|receipts?|rush|hurry|substitut\w*|subs|back ?orders?|deposits?|minimums?|contracts?)\b(?! ?(?:sheets?|lists?)\b)(?: (?:needed|required|necessary)\b)?/g, "pls"],
   [/\bnew york\b/g, "newyork"],
   [/\btast(?:y|e|ie) ?[ck]akes?\b/g, "tastykake"],
   [/\bcheese cakes?\b/g, "cheesecake"],
