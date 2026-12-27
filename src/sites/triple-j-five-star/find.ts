@@ -97,7 +97,7 @@ const oneBone = (said: string) => BONES.reduce((left, [way, means]) => left.repl
 const plain = (text: string) => text.replace(/['’‘`´]/g, "’").replace(/[‐‑‒–—―−﹣－]/g, "-");
 
 /** Words that sound like a "no" and aren't, blanked so nothing changes place: "never ordered Hereford before", "nothing fancy", "not just ribeye", "no subs". */
-const HARMLESS = /\b(?:have |had )?never (?=(?:ordered|tried|bought|made|cooked|used|had|done|grilled|smoked|eaten)\b[^,.;!?\n]{1,40}\b(?:before|yet)\b)|\bnothing (?:too )?(?:fancy|crazy|special|major|big|huge)\b|\b(?:no|without) (?:substitut\w*|subs?|swaps?|swapping|replacements?)\b(?! (?:for|to|of)\b)|\b(?:do ?n’?t|do not|never) (?:sub|substitute|swap)\b(?: (?:it|them|anything|brands?))?(?=\s*(?:[.,;:!?\n]|$|please|pls|thank|thx))|\bnot (?:just|only)\b(?= )|\bfor (?:a|the|our|my) grill[ -]?outs?\b|\b(?:the )?exact(?:ly)? (?:that |this |the |same )?(?:brands?|match|items?|one)\b|\bor (?:nah|nope|no|not)(?=\s*[?.!]*\s*$)/gi;
+const HARMLESS = /\b(?:have |had )?never (?=(?:ordered|tried|bought|made|cooked|used|had|done|grilled|smoked|eaten)\b[^,.;!?\n]{1,40}\b(?:before|yet)\b)|\bnothing (?:too )?(?:fancy|crazy|special|major|big|huge)\b|\b(?:no|without) (?:substitut\w*|subs?|swaps?|swapping|replacements?)\b(?! (?:for|to|of)\b)|\b(?:do ?n’?t|do not|never) (?:sub|substitute|swap)\b(?: (?:it|them|anything|brands?))?(?=\s*(?:[.,;:!?\n]|$|please|pls|thank|thx))|\bnot (?:just|only)\b(?= )|\bfor (?:a|the|our|my) grill[ -]?outs?\b|\b(?:the )?exact(?:ly)? (?:that |this |the |same )?(?:brands?|match|items?|one)\b|\bor (?:nah|nope|no|not)(?=\s*[?.!]*\s*$)|\bno need to (?:individually|separately) (?:wrap|bag|pack|package|box|seal|slice|cut|label)\b/gi;
 /** "Brisket, not smoked, raw" is the cut itself. Bacon that isn't smoked is another matter. */
 const COOKED = "(?:cooked|smoked|grilled|roasted|seasoned|marinated|prepared|braised|seared|charred|fried|barbecued|barbequed|bbq(?:’?d)?|sauced|baked|broiled|stewed|blackened|toasted|spiced|torched)";
 const WANTS = "(?:do ?n’?t|do not|did ?n’?t|did not) (?:want|need|like|send|bring|give (?:me|us))|(?:would |’d )?rather not(?: have)?|(?:do ?n’?t|do not) have to be";
@@ -113,12 +113,20 @@ const RUN_OUT = /\b(?:(?:we|i)(?:’ve)? (?:have |got |have got |currently have 
 const THEY_RAN_OUT = /(?<=\b(?:get|got|buy|bought|order|ordered) [^.;!?\n]{2,40} from [^.;!?\n]{2,30}[, ]+)(?:but |and |cause |because |since )?they(?:’re|re| are| were) (?:all |always |sold |currently |totally )?out(?: of (?:it|them|that|those|stock))?\b/gi;
 /** "It's Joe from the food truck", "this is Ana with Island Catering". */
 const CALLER = /(?<=^|[,.;!?\n]\s*|\b(?:hi|hey|hello|yo|adai|morning|afternoon|evening) )(?:it’?s|this is|i’?m) (?!not |no |out |done |over )\p{L}+ (?:from|with|at|over at) (?:the |our |my )?[^,.;!?\n]{2,30}?(?=\s*(?:[,.;!?\n]|\b(?:need|needs|can|could|we|i|looking|do|want|wondering|checking)\b))/giu;
+/** "It's garbage at the end" and "it's cheaper at the other place" have the same shape, and nobody's name in them. */
+const NOT_A_NAME = /^\S+ (?:is )?\p{L}*(?:ed|ing|ly|able|ible|ful|less|ive|ous)\b|\b(?:better|cheaper|fresher|bigger|smaller|nicer|faster|easier|quicker|lower|higher|closer|tougher|harder|leaner|drier|dryer|fatter|older|tastier|weird|odd|wrong|off|rough|tough|dry|hard|old|low|short|light|warm|hot|cold|wet|raw|full|empty|open|the|a|an|all|just|so|too|very|more|most|different|same|available|great|good|fine|ok|okay|nice|cheap|free|up|down|in|here|there|only|always|usually|what|how|why|that|about)\b/iu;
+/** "Walter" is a slip away from "water", so only the place they're from is checked for near spellings. */
+const isCaller = (said: string) => {
+  const [who = "", place = ""] = said.split(/ (?:from|with|at|over at) (.*)/s);
+  const sense = senseOf(keyOf([fold(who.split(" ").at(-1) as string)]));
+  return !NOT_A_NAME.test(who) && !said.split(" ").some(sour) && !names(place) && !sense;
+};
 const calm = (text: string) => {
   const blank = (said: string) => " ".repeat(said.length);
   let said = oneBone(plain(text))
     .replace(HARMLESS, blank)
     .replace(THEY_RAN_OUT, blank)
-    .replace(CALLER, (said) => (names(said) ? said : blank(said)))
+    .replace(CALLER, (said) => (isCaller(said) ? blank(said) : said))
     .replace(PERSON, (said: string, name: string) => (names(name) ? blank(said.slice(0, -name.length)) + name : blank(said)))
     // Kitchens say "86 the brisket" for "take it off".
     .replace(/\b86(?:’?d|’?ed)? (?=(?:the|all|any|that|those)\b)|\beighty[ -]six (?=(?:the|all|any|that|those)\b)/gi, (m) => "no".padEnd(m.length));
@@ -683,6 +691,8 @@ function strangeWords(text: string, all: Piece[], read: Set<Piece>, from = 0, to
 
 /** Words that stand between a brand and what comes after only when they're saying something about it. */
 const SAYING = /^(?:is|are|was|were|be|been|am|it|its|they|them|that|thats|this|those|these|he|she|we|i|im|us|me|my|our|you|u|your|but|so|or|if|than|then|cant|dont|doesnt|didnt|isnt|arent|wont|will|would|could|should|may|might|can|has|had|have|do|does|did|got|get|go|went|come|came|let|lets|again|still|yet|never|no|not|out|off|away|back|too|very|really|enough|all|just|only)$/;
+/** What's said of a brand that isn't doing well, or of how it did: "Tyson hasn't been selling", "get the Tyson outta here". */
+const GOING = /^(?:(?:has|have|had|is|are|was|were|do|does|did|wo|ca|could|should|would|ai)n[’'‘]?t|out(?:ta|a|tahere)|been|being|seem(?:s|ed)?|feel(?:s|ing)?|felt|taste[sd]?|tasting|smell(?:s|ed|ing)?|look(?:s|ed)|break(?:s|ing)?|broke|keeps?|kept|sells|selling|sold|mov(?:e|es|ed|ing)|sit(?:s|ting)|sat|stay(?:s|ed|ing)?|goes|going|gonna|went|came|turn(?:s|ed|ing)|used|anymore|lately)$/i;
 /**
  * "Tyson popcorn shrimpettes" is a Tyson product this page doesn't know. The words we don't know have to stand where a product's name does,
  * after the brand or after "need" or an amount, none of them can sound like a "no" or a complaint, and the rest has to read plainly.
@@ -691,7 +701,7 @@ function isProduct(text: string, all: Piece[], answered: Set<Piece>, strange: st
   const left = all.filter((p) => !answered.has(p));
   if (!left.some(is("brand", "cab")) || /\p{L}/u.test(strange.join("").replace(/\p{Script=Latin}/gu, "")) || /[!👎]/u.test(text)) return false;
   const words = text.toLowerCase().match(/[\p{L}’'‘-]+/gu) ?? [];
-  if (words.some(sour)) return false;
+  if (words.some((w) => sour(w) || GOING.test(w))) return false;
   const odd = new Set(strange.map((w) => fold(w).replace(/ /g, "")));
   const names = left.filter((p) => p.words.some((w) => odd.has(w)) || strange.some((w) => fold(p.text).replace(/ /g, "").includes(fold(w).replace(/ /g, ""))));
   if (names.length === 0) return false;
@@ -1102,7 +1112,7 @@ export function find(query: string): Found {
     // Said only of what they named, and only when none of it is on the page.
     clash: typed.clash,
     left: none ? [] : [...typed.told].filter((id) => !(typed.clash && id === "ribeye") && typed.out.has(id) && !rows.some((i) => i.id === id)).map(itemById),
-    also: none || asksFirst ? [] : typed.wants.filter((w) => w.said && ![...w.named, ...w.closest].some((id) => !typed.out.has(id)) && !(w.named.length > 0 && w.named.every((id) => typed.told.has(id)))).map((w) => w.said).filter((said, i, list) => list.findIndex((s) => fold(s) === fold(said)) === i),
+    also: none || asksFirst ? [] : typed.wants.filter((w) => w.said && ![...w.named, ...w.closest].some((id) => !typed.out.has(id)) && !(w.named.length > 0 && w.named.some((id) => typed.told.has(id)) && w.named.every((id) => typed.out.has(id)))).map((w) => w.said).filter((said, i, list) => list.findIndex((s) => fold(s) === fold(said)) === i),
     unsure,
     why: claim || (unsure && eats) ? "diet" : undefined,
     asWritten: false,

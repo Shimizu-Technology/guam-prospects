@@ -103,7 +103,9 @@ for (const name of names) {
       const a = ask("ruled out", query);
       if (!a.out.includes(item.id)) fail("ruled out", query, `${item.id} left out`, shows(a));
       // Every cut here is Certified Angus Beef, so none is left when they rule that out.
-      const kept = !(item.id === "cab" && CUTS.some((c) => c.id === idOf.get(name)));
+      // And an episode goes with the beef that's in it.
+      const own = [...ITEMS, ...EPISODES].find((i) => i.id === idOf.get(name));
+      const kept = !(item.id === "cab" && own.kind === "cut") && !own.shows?.includes(item.id);
       // A tomahawk and a ribeye roast are ribeyes, so that one is a question for sales.
       if (item.id === "ribeye" && ["tomahawk", "rib-roast"].includes(idOf.get(name))) {
         if (a.clash !== idOf.get(name) || a.rows.length > 0) fail("ruled out", query, "that it's a ribeye too, and nothing listed", shows(a));
@@ -187,9 +189,15 @@ for (const item of ["brisket", "ribeye", "tenderloin", "Tyson", "Kraft", "fries"
   for (const line of lines("NOT_PLAIN")) {
     const a = ask("not plain", line.replaceAll("X", item));
     // "No need for a quote on X, just milk", "X? not today. milk" and "milk in place of X" ask for milk, and this page can say so.
-    if (/, just milk$|^milk excluding - X$|(?:\. |then |send )milk$|^milk in place of X$/.test(line)) {
+    if (/, just milk$|^milk excluding - X$|(?:\. |then |send )milk$|^milk in place of X$|^milk, but can you leave out the X$/.test(line)) {
       const own = answer(item).rows.map((row) => row.id);
       if (((a.rows.length > 0 || /, just/.test(line)) && !a.rows.some((row) => row.id === "pauls")) || (!/^tell us if/.test(line) && a.rows.some((row) => own.includes(row.id)))) fail("not plain", a.query, "milk and nothing else", shows(a));
+      continue;
+    }
+    // "Chicken patties, not X" is plain here: this page knows chicken patties and what X is.
+    if (line === "2 cs X. sorry, chicken patties not X") {
+      const own = answer(item).rows.map((row) => row.id).filter((id) => item !== "Tyson");
+      if (a.rows.some((row) => own.includes(row.id)) || a.also.some((said) => said.toLowerCase().includes(item.toLowerCase()))) fail("not plain", a.query, `no ${item}`, shows(a));
       continue;
     }
     // "Anything but X" and "everything besides X" ask for all the rest.
