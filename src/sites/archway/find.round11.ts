@@ -33,6 +33,8 @@ const LAVAZZA = ["lavazza-gran-espresso", "lavazza-filtro-classico", "lavazza-su
 const WHEY = ["pb2-original-powdered-peanut-butter", "vanilla-whey-protein", "chocolate-whey-protein"];
 
 export const ROUND_11: [q: string, want: Want][] = [
+  // The same no, and the same only, said other ways
+  ["nothing but taro", { n: 1, has: ["taro"] }], ["coffee (-decaf)", { n: 8, left: "decaf" }], ["hard no on taro, need honeydew", { n: 1, never: /^taro/ }], ["coffee, nothing but decaf", { n: 2 }],
   // Their own business first, then what they need
   ["we deliver coffee to customers in tamuning, need super crema", { n: 1, has: ["lavazza-super-crema"] }], ["we serve coffee, need decaf", { n: 2 }], ["we serve boba in dededo. looking for taro and honeydew", { n: 2, has: ["taro"] }],
   // Claude and Astra

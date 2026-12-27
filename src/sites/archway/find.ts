@@ -935,8 +935,10 @@ const describes = (part: string) => phraseIn(read(part).all) === undefined && re
 
 /** "Whole order:" */
 const LEAD_IN = /^([^:\d]{1,60}):\s*(?=\S)/;
+/** "Coffee (-decaf)", "hard no on taro" and "nothing but taro" are said more plainly as no decaf, no taro and only taro. */
+const plainer = (text: string) => text.replace(/\s*\(\s*[-–−]\s*(\p{L}[^()\n]{1,40})\)/gu, ", no $1").replace(/\b(?:(?:it['’]?s|that['’]?s) )?(?:a )?hard no (?:on|to|for)\b/gi, "no").replace(/\bnothing but (?!(?:trouble|problems?|good|great|the best|issues|complaints|bad)\b)(?=\p{L})/giu, "only ");
 /** Only when it says nothing but that a list is coming: "Sizes for taro:" is part of the question. */
-const listing = (text: string) => text.replace(/^[^:,\n]{0,30}\b\d+ ?(?:cs|cases?|bags?|boxe?s?|bottles?|btls?) (?:of )?ea(?:ch)?(?: of)?:?\s+(?=\p{L}[^\n]*[,&]|\p{L}[^\n]* and )/iu, "").replace(LEAD_IN, (lead, says: string) => (tidy(says).every((w) => FILLER.has(w) || BREAKS.has(w) || ORDERING.has(w) || POLITE.has(w) || /^(?:whole|full|list|following|items?|putting|placing|heres|week|month|today)$/.test(w)) ? "" : lead));
+const listing = (text: string) => plainer(text).replace(/^[^:,\n]{0,30}\b\d+ ?(?:cs|cases?|bags?|boxe?s?|bottles?|btls?) (?:of )?ea(?:ch)?(?: of)?:?\s+(?=\p{L}[^\n]*[,&]|\p{L}[^\n]* and )/iu, "").replace(LEAD_IN, (lead, says: string) => (tidy(says).every((w) => FILLER.has(w) || BREAKS.has(w) || ORDERING.has(w) || POLITE.has(w) || /^(?:whole|full|list|following|items?|putting|placing|heres|week|month|today)$/.test(w)) ? "" : lead));
 
 /** A "no" the diet words above already answer. */
 const NO_DIET = /\b(?:no|without|with no|zero|non|free of|free from)[- ]+(?:any |added )?(?:caffeine|sugar|fat|carbs?|calories|gmo)(?: added)?\b|\b(?:caffeine|gluten|dairy|lactose|soy|gmo|carb)[- ]free\b|\b(?:non|un)[- ]?(?:gmo|sweetened|dairy)\b/gi;
@@ -1284,7 +1286,7 @@ function dropped(query: string, { items, related, heading, missing = [], notes =
   const all = [...items, ...related];
   if (all.length === 0 || heading || unread || leads.some((lead) => /machines/.test(lead.to ?? ""))) return [];
   const text = visible(query).slice(0, 5000);
-  return cut(listing(ruledOut(text).text)).map((part) => part.replace(MARKS, "").trim()).filter((part) => {
+  return cut(listing(ruledOut(plainer(text)).text)).map((part) => part.replace(MARKS, "").trim()).filter((part) => {
     const heard = read(part).all;
     const phrase = phraseIn(heard);
     const names = phrase ? phrase.split(" ") : heard.filter((w) => FLAVOR_WORDS.has(w) || FLAVOR_WORDS.has(single(w)));
