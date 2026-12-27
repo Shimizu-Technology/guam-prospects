@@ -356,7 +356,7 @@ const runningOut = (text: string) => {
     // "Drop the Coke at our store" and "do you have enough Sprite" want it.
     .replace(/\b(?:weekly|monthly|daily|regular|a) drop (?=of\b)/gi, "delivery ")
     .replace(/\bdrop (?=(?:the|my|our) .*\b(?:at|to|off|by)\b)|\byou (?:have|got) (?:enough|plenty)\b/gi, " ");
-  const more = /(?<!\b(?:have|has|had|got|is|are|were|we[’']?re|there[’']?s) )\bno more\b/i.test(text) && !WANTS_MORE.test(text) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
+  const more = /(?<!\b(?:have|has|had|got|is|are|were|we[’']?re|there[’']?s) )\bno more\b/i.test(text) && (!WANTS_MORE.test(text) || saysNo(text, PRODUCT_NAMES)) && !/\bleft\b/i.test(text) ? only : only.replace(/\bno more\b/gi, " ");
   const left = more.replace(/\bno\b(?=(?: \S+){0,4} left\b)/gi, " ");
   return WANTS_MORE.test(left) ? left.replace(/\b(is|are|were|was|all) out\b(?! of)/gi, "$1") : left;
 };
@@ -1114,6 +1114,7 @@ const withoutCompany = (typed: string) => {
 const PACKED = "cans?|bottles?|cartons?|jugs?|tubs?|cups?|syrups?|fountain(?: syrups?)?|bibs?|bag[- ]in[- ]box";
 const CONTAINER_NOT = new RegExp(`\\b(${PACKED})(?:,)? (?:and |but )?not (?:in |the |in the )?(${PACKED})\\b(?! (?:of|or|and|nor)\\b)`, "gi");
 const SAYS_NO = /\b(?:no|not|nor|neither|never|without|except|besides|minus|skip|hold|avoid|instead|rather|remove|cancel|stop|only|but|free|dont|wont|cant|doesnt)\b|n[’']t\b/i;
+const LAST_WORDS = /(?<=[a-z0-9)%”"’'?.])(?<!\b(?:do|is|are|it|open|deliver|delivery|order|ordering|sent|send|ship|come|buy|buying|for|until|by|before|from|as of|here))(?:,? (?:for now|(?:for|in|on|with) (?:the|my|our) order|(?:for |on )?this (?:week|time(?: around)?|order|round|one time)|(?:for )?today|(?:for )?right now))+[\s.!]*$/i;
 const THIS_TIME = /(?<=[a-z0-9)%”"’'])(?<!\b(?:not|do|is|are|it|open|deliver|delivery|order|ordering|sent|send|ship|come|buy|buying|for|until|by|before|from|as of|here))(?:,? (?:for now|(?:for|in|on|with) (?:the|my|our) order|this week|(?:for |on )?this (?:time(?: around)?|order|round|one time)|(?:for )?today|(?:for )?right now))+(?=\s*(?:[,.;:!?)\n]|(?:please|pls|plz|thanks|thank you|ty)\b|$))()/gi;
 const LONE_CONTAINER = new RegExp(`^\\s*(no (?:${PACKED}))(?: please| pls| today| this time)?[,;.:] *(?:(?:just|only|we need|i need|need|send) )?([^\\n]{2,140})$`, "i");
 const NOT_CONTAINER = new RegExp(`(?<=^|[,;.] ?)not (?:in |the )?(${PACKED})(?:,? (?:but |just |only )?| )(${PACKED})\\b`, "gi");
@@ -1250,7 +1251,8 @@ const sugarToo = (typed: string) => typed.replace(/\b(?:no|not|nor|without|excep
 /** "Do not substitute Coke with Pepsi" wants the Coke. "Don't sub Coke Zero for Coke" wants the Coke too: what's subbed in comes first there. */
 const unswapped = (typed: string) => typed
   .replace(/\b(?:please |pls )?(?:do not|don[’']?t|dont|never|not to|no) (substitut\w*|sub(?:bing)?|swap(?:ping)?|switch(?:ing)?|replac\w*|exchang\w*) (?:out )?(?:(?:the|my|our|any) )?([a-z0-9][^,.;!?\n]*?) (with|for|by|to) (?:(?:the|my|our|any) )?([^,.;!?\n]+?)(?=\s*(?:[,.;!?\n]|(?:please|pls|thanks|thank you)\b|$))/gi, (all, how: string, one: string, join: string, two: string) => {
-    if (!cleanly(one)) return all;
+    // "Do not substitute rice with Sprite": rice isn't ours, and the Sprite is still a no.
+    if (!cleanly(one)) return cleanly(two) ? `no ${two}` : all;
     // "Don't replace Coke with Pepsi": Pepsi isn't on the list anyway.
     const other = read(correct(phrases(plain(two))));
     if (other.names.includes(RIVAL) || other.names.length + other.cats.length === 0) return one;
@@ -1271,10 +1273,28 @@ const yesNo = (typed: string) => {
   const of = (word: string) => said.filter(([, , mark = ""]) => mark.toLowerCase() === word).map(([, item = ""]) => item.trim());
   return of("yes").length > 0 && of("no").length > 0 ? `${of("yes").join(", ")}, no ${of("no").join(" or ")}` : typed;
 };
+/** The last words of a no: "tnx", ", hi", "please thanks", "this week". They change nothing, so they go before anything is read. One "please" stays, since "no more Dasani, Quench please" needs it. */
+const closing = (typed: string) => {
+  if (!SAYS_NO.test(typed.replace(/\b(?:only|but)\b/gi, " "))) return typed;
+  let text = typed;
+  let asks = false;
+  for (let i = 0; i < 3; i += 1) {
+    const kind = text.replace(/(?:[\s,;.!–-]+(?:please|pls|plz|thanks|thank you|thx|tnx|tks|thnx|ty|hi|hello))+[\s.!]*$/i, (tail) => {
+      asks ||= /\bpl/i.test(tail);
+      return "";
+    });
+    const next = kind.replace(LAST_WORDS, "");
+    if (next === text) break;
+    text = next;
+  }
+  // "Coke Zero, cans? no" is a "no thanks", whatever comes after it.
+  if (/[?!] *no[\s.!]*$/i.test(text)) return text.replace(/[\s.!]*$/, " thanks");
+  return text === typed || !text.trim() ? typed : `${text}${asks && /\bno more\b/i.test(text) ? " please" : ""}`;
+};
 const containerOf = (word: string) => (/^(?:syrup|fountain|bib|bag)/i.test(word) ? "syrup" : word.toLowerCase().replace(/s$/, ""));
 /** "Why no Sprite Zero cans?" asks about them. "No sugar Coke and regular Sprite" is Coke Zero and Sprite. "5 Coke at 3 Sprite" is Tagalog for "and". */
 const asked = (heard: string) => {
-  const typed = paired(sounded(heard.replace(/[a-z]{3,}/gi, (word) => UNSWAP.get(word.toLowerCase()) ?? word)));
+  const typed = paired(sounded(closing(heard).replace(/[a-z]{3,}/gi, (word) => UNSWAP.get(word.toLowerCase()) ?? word)));
   return eachSize((/\b(?:po|namin|kailangan|kayo|pabili|meron|mayroon|gusto)\b/i.test(typed) ? typed.replace(/ at (?=\d)/gi, ", ") : typed)
     .replace(/^.*\b(?:sub|swap|switch|replac|exchang|alternativ|options?|brands?).*$/is, unswapped)
     .replace(/^.*\b(?:both|all|everything|each)\b.*$/is, eachOf)
@@ -1288,6 +1308,8 @@ const asked = (heard: string) => {
     // Nothing here says fat free, so the other half of that no is what counts.
     .replace(/\b(no|not|without|except) fat[- ]?free,? (?:n?or|and) (?=(?:diet|zero|skim)\b)/gi, "$1 ")
     .replace(/\bwhether(?: or not)?\b/gi, "if")
+    // "We have no more Sprite, need 2 cases": they ran out, and want two.
+    .replace(/^\s*(?:(?:we|i)(?:[’']ve)? )?(?:have|got|there(?:[’']s|s| is| are)) no more ([^,.;!?\n]+?)[,.;!]? (?:(?:so|and|we|i|please|pls|can you|can we) )*(?:need|send|get|want|order|bring) (?:us |me )?((?:\d+|two|three|four|five|six|ten) (?:more )?(?:cases?|cs|boxes|box|bags?|packs?))(?: more)?[\s.!]*(?=(?:(?:please|pls|asap|today|tomorrow|thanks)[\s.!]*|(?:by|for|on|before) (?:the )?(?:\w+day|weekend|tomorrow|tonight|next week)[\s.!]*)*$)/i, "need $2 $1 ")
     // "Sprite n Fanta", "coke sprite royal", "CO2 almost out".
     .replace(/(?<=[a-z0-9%.])(?<!\bcookies?) [’']?n[’']? (?=[a-z0-9])/gi, " and ")
     .replace(/\bi?e cream(?=s?\b)/gi, "ice cream").replace(/\bcoca[- ]?coal\b/gi, "coca cola").replace(/\bcookies? [’'] cream\b/gi, "cookies and cream")
@@ -1308,7 +1330,7 @@ const asked = (heard: string) => {
     // "Hold the milk until Friday", and nothing else.
     .replace(/^\s*hold (?:off on )?(?!(?:(?:the|our|my|that|this) )*(?:orders?|delivery|on|it|them|that|line)\b)(?:the |our |my )?([a-z][^\d,.;\n]*?) (?:until|till|til) [^,.;\n]{2,30}[\s.!]*$/i, (all, what: string) => (/\bfor (?:me|us)\b/i.test(what) || /\b(?:and|but|then|just|send|need)\b/i.test(all) ? all : `no ${what}`))
     // "No Sprite this time" is "no Sprite". The last words of a no, wherever they stand, change nothing.
-    .replace(/^.*$/s, (all) => (SAYS_NO.test(all) ? all.replace(THIS_TIME, "$1") : all))
+    .replace(/^.*$/s, (all) => (SAYS_NO.test(all) && !/\bno more\b.*\bon (?:the|my|our|this) order\b/i.test(all) ? all.replace(THIS_TIME, "$1") : all))
     // "No more Dasani, Quench please" needs its please to say what they'd like.
     .replace(/^(.*[^\s,;.–-])[\s,;.–-]+(?:please|pls|plz|thanks|thank you|thx|tnx|tks|thnx|ty|hi|hello)[\s.!]*$/is, (all, said: string) => (SAYS_NO.test(said) && !/[?] *no$/i.test(said) && (!/\bno more\b/i.test(said) || /\b(?:only|just|instead|from now on)\b/i.test(said)) ? said : all))
     .replace(/^\s*(?:why|how come)(?: (?:is|are) there| do (?:you|u) have| have you(?: got)?)? no (?=[^,.;]*$)/i, "do you have ")
@@ -1453,7 +1475,7 @@ function apart(typed: string): string {
 }
 
 /** A hello or a "please" in front changes nothing. "Hi-C" is a drink. */
-const HELLO = /^\s*(?:(?:hi(?![- ]?c\b)|hello|hey|h[aå]fa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|plz|thanks|thank you|thx|tnx|tks|thnx)(?: (?:there|po|sir|maam|ma[’']am|guys|team|all))?[\s,.!]+)+(?=[^\s])/i;
+const HELLO = /^\s*(?:(?:hi(?![- ]?c\b)|hello|hey|h[aå]fa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|plz|thanks|thank you|thx|tnx|tks|thnx)(?: (?:there|po|sir|maam|ma[’']am|guys|team|all(?=\s*[,.!])))?[\s,.!]+)+(?=[^\s])/i;
 /** A question about what's in something: calories, sugar, caffeine, salt, a label. Nothing here says, whatever the item. Dairy and allergens have their own rule and list nothing. */
 const LABEL = "calories?|kcals?|sugars?|caffein\\w*|caffiene|sodium|salt|carbs?|carbohydrates?|protein|fat|cholesterol|fib(?:er|re)|vitamins?|preservatives?|additives|aspartame|sweeteners?|corn syrup|msg|dyes?|food colou?ring";
 const NAMED_FOR = /\b(?:zero|no|less|low(?:er)?|reduced|without|free of|non)[- ](?:(?:added|any) )?(?:sugars?|fat|caffein\w*)\b|\b(?:sugar|caffeine|fat|dairy)[- ]?free\b|\bvitamin ?waters?\b|\bprotein ?(?:\+|shakes?|drinks?|coffees?)/gi;
