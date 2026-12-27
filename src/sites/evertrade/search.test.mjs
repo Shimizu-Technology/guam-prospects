@@ -691,8 +691,17 @@ for (const [query, never, atLeast] of [["gloves, none with powder", /latex|poly/
           if (open.some((one) => !all.includes(one) || sure.includes(one))) wrong.push(`${typed}: not set apart to ask about`);
         }
     }
+  // Two refusals with nothing between them. The codes offered inside a row are held to them too.
+  for (const [kind, words] of [["cutting boards", ["green", "red", "blue", "white", "yellow"]], ["trash bags", ["black", "clear", "natural"]], ["gloves", ["latex", "vinyl", "nitrile"]], ["cups", ["foam", "paper"]], ["tongs", ["red", "green", "plastic"]], ["aprons", ["black", "red", "vinyl"]], ["napkins", ["beverage", "dispenser", "dinner"]], ["tumblers", ["red", "blue", "clear"]], ["straws", ["black", "red", "giant"]], ["forks", ["salad", "plastic", "wooden"]]])
+    for (const a of words) for (const b of words) if (a !== b) for (const typed of [`${kind}, no ${a} no ${b}`, `${kind} no ${a} no ${b}`, `${kind}, not ${a} not ${b}`, `${kind}, no ${a}, no ${b}`, `${kind} without ${a} no ${b}`]) {
+      count += 1;
+      const answer = search(typed);
+      const banned = new RegExp(`\\b(?:${a}|${b})\\b`, "i");
+      const bad = groups(answer).flat().find((one) => banned.test(one.title) || codesLeft(one, answer).some(([label]) => banned.test(label)));
+      if (bad || (!groups(answer).flat().length && !/ listed (?:is|are) /.test(answer.head ?? ""))) wrong.push(`${typed}: ${bad ? `offers ${bad.title}` : `nothing shown, "${answer.head}"`}`);
+    }
   // A bowl is round, a liner isn't a pan, and foil half pans are only close to steam table pans.
-  for (const [typed, test, never, near] of [["containers 32 oz not round", null, /bowl|round/i, /Styrofoam food container/], ["containers with lids, not round", null, /bowl|round/i, /Styrofoam food container/], ["sheet pans full size", /liner/i, null, /liner/i], ["sheet pans", /liner/i, null, /liner/i], ["sheet pans half size, 2 cs forks", /liner/i, null, /liner/i], ["steam table pans half size", /Aluminum/, null, /Aluminum pan, half/], ["steam table pans half size, no aluminum", null, /Aluminum/, /Steam table/]]) {
+  for (const [typed, test, never, near] of [["containers 32 oz not round", null, /bowl|round/i, /Styrofoam food container/], ["containers with lids, not round", null, /bowl|round/i, /Styrofoam food container/], ["sheet pans full size", /liner/i, null, /liner/i], ["sheet pans", /liner/i, null, /liner/i], ["baking sheets half size", /liner/i, null, /liner/i], ["plates, anything but round", /plate/i, /^round/i, /paper plate/i], ["sheet pans half size, 2 cs forks", /liner/i, null, /liner/i], ["steam table pans half size", /Aluminum/, null, /Aluminum pan, half/], ["steam table pans half size, no aluminum", null, /Aluminum/, /Steam table/]]) {
     count += 1;
     const { sure, all } = rowsIn(search(typed));
     const slip = (test && sure.find((one) => test.test(one.title))) || (never && all.find((one) => never.test(one.title)));

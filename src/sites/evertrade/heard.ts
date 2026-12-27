@@ -129,6 +129,7 @@ const JOIN = /\s*,\s*(?:(?:and|or|plus|&)\s+)?|\s*[&+]\s*|(?<=[a-z])\s*\/\s*(?=[
 
 /** "Next month", "later", "in January": not on this order. */
 const LATER = new RegExp(`(?:\\b(?:(?:are|is|can|could|will|we['’]?ll|i['’]?ll|to|should|please|pls|maybe|probably) )*(?:(?:be|wait|do|get|need|order|come|go|for|until|till|not until) )*)?\\b(?:next (?:week|month|year|time|order|quarter)|later(?: on)?|some ?other (?:time|day)|another (?:time|day|week|month)|in (?:a (?:few )?|a couple (?:of )?|\\d+ |two |three )(?:days?|weeks?|months?)|(?:in|after|till|until) ${MONTH})\\b(?: (?:please|pls|thanks|instead))?`, "i");
+const REFUSED = /\b(?:no|not|nor|never|none|without|skip|except|but|other than|besides|instead|hold|cancel|leave|drop|avoid|minus|\w+n['’]?t)\b|w\/o/i;
 /** "Napkins for next week's party" are for now. */
 const NOT_YET = /\bfor (?:the |our )?next (?:week|month|year)\b|\bnext (?:week|month|year|time)['’]s\b/i;
 const NOW = /\b(?:right now|now|today|asap|this (?:week|month|order|time)|right away|immediately|tomorrow)\b/i;
@@ -169,11 +170,11 @@ export function turnedDown(typed: string, words: Words): Turned {
     const now = NOW.test(text);
     const split = (said: string) => (now && NOW.test(said) && LATER.test(said) ? said.split(/\s*\b(?:and|but|then)\b\s*/i) : [said]);
     const clauses = text.split(/\s*(?:[,;\n]|\.(?=\s|$)|\s[-–—]\s)\s*/).flatMap(split).filter((one) => /[a-z\d]/i.test(one));
-    const isLater = clauses.map((one) => LATER.test(one) && itemIn(one.replace(LATER, " ")) && !NOT_YET.test(one) && !ANY_NO.test(one.replace(LATER, " ")));
+    const isLater = clauses.map((one) => LATER.test(one) && itemIn(one.replace(LATER, " ")) && !NOT_YET.test(one) && !REFUSED.test(one.replace(LATER, " ")));
     // "Forks, knives and spoons next month, napkins now": the whole list before it is for later.
     if (now) for (let i = clauses.length - 1; i > 0; i -= 1) if (isLater[i] && /\band\b/i.test(clauses[i]!) && !NOW.test(clauses[i - 1]!) && itemIn(clauses[i - 1]!)) isLater[i - 1] = true;
     const rest = clauses.filter((_, i) => !isLater[i]);
-    if (rest.length < clauses.length && rest.some((one) => named(one) && !ANY_NO.test(one))) {
+    if (rest.length < clauses.length && rest.some((one) => named(one) && !REFUSED.test(one))) {
       no.push(...clauses.filter((_, i) => isLater[i]).flatMap((one) => one.replace(LATER, " ").split(JOIN)).map((one) => one.trim().replace(JUST_NAME, "").trim()).filter(named));
       text = rest.map((one) => one.replace(new RegExp(`,?\\s*${NOW.source}(?=\\W*$)`, "i"), "").replace(new RegExp(`^${NOW.source},?\\s+`, "i"), "")).join(", ");
     }

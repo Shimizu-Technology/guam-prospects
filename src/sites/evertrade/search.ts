@@ -352,7 +352,7 @@ const COLOR = /^(black|white|red|blue|green|yellow|tan|beige|brown|clear|gr[ae]y
 const ECO = /^(compostable|biodegradable|eco|recyclable|recycled|bio)$/;
 /** Real things a kitchen asks for that aren't on the list. They're never read as a misspelling of something that is. */
 const REAL = new Set(
-  ("squeegee ladle packet tub shrimp egg pizza cutter dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
+  ("squeegee ladle packet tub shrimp egg pizza cutter rolling pin peeler zester mandoline sieve funnel corkscrew dishwasher whisk wool fuel scale platter saucer candle kettle mixer blender grater greater basket scissor shear sterno pizza cake carrier sleeve holder coat shoe mat rag soap bleach sanitizer degreaser bucket cart table chair wok burner stove oven toaster " +
     "teapot thermos cooler ice machine rice cooker juicer sieve colander funnel tray plate rack shelf timer torch lighter label tape marker pen towel cloth linen menu sign syrup sugar salt pepper sauce soup salad sandwich burger bread butter beef pork " +
     "fish chicken noodle pasta coffee tea water wine beer soda milk cream dixie rubbermaid hobart vitamix parking saran solo ziploc glad charger bowl dish mug pot stock mask goggle vest boot trap filter battery bulb wax butcher waffle crepe donut cookie cone cork opener corkscrew " +
     "peeler zester masher tenderizer tablecloth doily skewer potato sushi hood vent sink faucet drain grease freezer refrigerator fridge wire cable paint hammer drill screw nail wrench ladder hose spray bottle jar tin box crate pallet bin").split(" ").flatMap((word) => [word, single(word)]),
@@ -694,7 +694,7 @@ const CODED = /-(?:pp|pet|ps)$/i;
 function facesLeft(entry: Entry, { not, notCodes, range }: Pick<Ask, "not" | "notCodes" | "range">, beside = false): Face[] {
   if (!not.length && !notCodes.length && !range.length) return entry.faces;
   const { one } = entry;
-  const gone = (word: string) => (RESIN.test(word) && entry.faces.every((face) => new RegExp(`-${word}$`, "i").test(face.code))) || (/^(?:lid|cover|top)$/.test(word) ? isLid(one) || WITH_ITS_LID.test(one.title) : filedAs(one, word) || entry.codes.includes(word) || shapeOf(word, one.id));
+  const gone = (word: string) => (RESIN.test(word) && entry.faces.every((face) => new RegExp(`-${word}$`, "i").test(face.code))) || (/^(?:lid|cover|top)$/.test(word) ? isLid(one) || WITH_ITS_LID.test(one.title) : filedAs(one, word) || (/\d/.test(word) && entry.codes.includes(word)) || shapeOf(word, one.id));
   if (not.some(gone)) return [];
   // "Black, blue, green, red or white handle" has others to choose from, so "no red" keeps it.
   const choice = (word: string) => COLOR.test(word) && !entry.own.has(word) && wordsIn(one.detail ?? "").filter((each) => COLOR.test(each)).length > 2;
@@ -1872,7 +1872,7 @@ function ruledOut(text: string): Ruled {
     // "No dome lids", with the lids inside the "no" or right after it.
     const lids = nouns.some((one) => LID_WORD.test(one.word)) ? 0 : (/^\s+(?:lids?|covers?|tops?)\b/i.exec(left.slice(end))?.[0].length ?? -1);
     const shape = lids >= 0 && banned.some((one) => LID_SHAPE.test(one.word));
-    outs.push({ from: hit.index + /^\s*/.exec(hit[0])![0].length, to: shape ? end + lids : end, words: [...(banned.length ? banned : nouns).map((one) => one.word), ...extra], shape, of: others && banned.length ? nouns.find((one) => (KIND.test(one.word) || LID_WORD.test(one.word)) && !banned.includes(one) && rest.some((word) => sameKind(word, one.word)))?.word : undefined });
+    outs.push({ from: hit.index + /^\s*/.exec(hit[0])![0].length, to: shape ? end + lids : end, words: [...(banned.length ? banned : nouns).map((one) => one.word), ...extra].filter((word) => !/^(?:no|not|nor)$/.test(word)), shape, of: others && banned.length ? nouns.find((one) => (KIND.test(one.word) || LID_WORD.test(one.word)) && !banned.includes(one) && rest.some((word) => sameKind(word, one.word)))?.word : undefined });
     // "Omit latex gloves" is still about gloves, unless gloves were named already.
     const keep = banned.length && !others ? [...stay, ...nouns.filter((one) => thing(one.word))].filter((one) => !rest.includes(one.word)) : [];
     let from = hit.index;
@@ -2336,7 +2336,7 @@ const once = (text: string) => (text.length > 1000 ? text.replace(/(?<![\w])(\S[
 function pansOnly(answer: Answer): Answer {
   if (answer.parts) return { ...answer, parts: answer.parts.map((part) => ({ ...part, answer: pansOnly(part.answer) })) };
   const ask = read(answer.core);
-  if (!ask.words.includes("pan") || ask.codes.length || answer.chart || answer.unclear || /\b(?:liners?|parchment|paper|dust)\b/i.test(answer.core.replace(/ not \S+/g, ""))) return answer;
+  if (!/\bpans?\b|\b(?:baking|cookie) (?:sheets?|trays?)\b/i.test(answer.core) || ask.codes.length || answer.chart || answer.unclear || /\b(?:liners?|parchment|paper|dust)\b/i.test(answer.core.replace(/ not \S+/g, ""))) return answer;
   const liner = (one: Item) => /^Parchment pan liner/.test(one.title);
   let next = answer;
   const close = (items: Item[]) => {
@@ -2578,6 +2578,8 @@ function unsaidToo(answer: Answer, core: string, thing: string, limits: Limit[])
   const bare = thing.split(/\s+/).filter((word) => !limit.has(canon(word).toLowerCase())).join(" ");
   const plain = oneThing(bare + (/(?: not \S+)+$/.exec(core)?.[0] ?? ""), "");
   // "Flat lids, black only": rows that came close and say nothing of their color aren't a match for it.
+  // A black lid for hot cups isn't a black hot cup.
+  if (/\bcups?\b/i.test(thing) && !/\b(?:lids?|covers?|tops?)\b/i.test(thing)) answer = { ...answer, found: answer.found.filter((one) => !isLid(one)) };
   const vague = answer.found.filter((one) => (answer.left || (one.group !== "lids" && !saysMaterial(one))) && open(one));
   if (vague.length) answer = { ...answer, found: answer.found.filter((one) => !vague.includes(one)) };
   const shown = new Set([...answer.found, ...answer.near, ...answer.more.flatMap((part) => part.items)]);

@@ -202,6 +202,8 @@ const IN_PASSING: [RegExp, string][] = [
   [/,? (?:can|could|will|would) (?:you|u) (?:please |pls )?(?:send|get|bring)(?: us| me| over)* (\d+ ?(?:cases?|cs|boxes|bxs?|packs?|sleeves?)) (?=(?:plus|and|with|&) )/gi, " $1 "],
   // "Square containers only".
   [/\b(round|square|rectangular|oval) ((?:[a-z]+ ){0,2}[a-z]{3,}) only\b/gi, "$2 $1 only"],
+  // "Gloves, any but vinyl".
+  [/(?<=(?:^|[,;]) *)any(?:one)? (?:but|except|other than) (?:the )?(?=[a-z])/gi, "no "],
   // "Gloves, none with powder", "tongs that don't have plastic handles", "I don't want compartments".
   [/\bnone (?:with|that (?:has|have)|made (?:of|with)) (?:an? |any )?(?=[a-z])/gi, "no "],
   [/\b(?:that |which |and )?(?:(?:do not|don['’]?t|does not|doesn['’]?t) (?:have|come with)|(?:i |we )?(?:do not|don['’]?t) want) (?:an? |any )?(?=(?:[a-z]+ )?(?:handles?|compartments?|dividers?|lids?|holes?|powder|wrap(?:per)?s?|stems?|coating)\b)/gi, "no "],
@@ -295,5 +297,7 @@ export function written(typed: string, words: Words, spelling: Spelling): Writte
     .replace(/\b(no|not|non|without|except) stainless[ -]steel\b/gi, "$1 stainless")
     // "No clear squeeze bottles", with nothing else asked for, is about the ones that aren't clear.
     .replace(/^(\W*(?:(?:hi|hello|please|pls|need|we need|i need|want|quote|looking for)[\s,]+)*)(?:no|non|without|zero) ([a-z]+) ((?:[a-z]+[ -]){1,2}[a-z]+)([\s.!?]*|,? (?:please|pls|thanks?|thank you)\W*)$/i, (all, lead: string, word: string, thing: string, end: string) => (spelling.either(word, thing.split(/[ -]/)) ? `${lead}${thing}, no ${word}${end}` : all));
+  // "Napkins, no beverage no dispenser": two refusals with nothing between them.
+  text = text.replace(/\b((?:no|not|without) (?:(?!no\b|not\b|without\b|and\b|or\b|nor\b)[a-z\d″"./-]+ ){1,3}?)(?=(?:no|not|without) (?!needed|wanted|now|today|sure|yet|too|more|longer|at\b|please|thanks)[a-z\d])/gi, (_all, one: string) => `${one.trimEnd()}${THIN}, `);
   return { text: apart(counted(gloves(ranged(text, spelling), words), words, spelling), words, spelling), also, slips };
 }

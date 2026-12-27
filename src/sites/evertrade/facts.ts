@@ -128,7 +128,7 @@ const generic = (run: string[], said: string): Fact => ({ name: said, are: said,
 const MADE_OF = /^(?:foam|plastic|paper|bagasse|latex|vinyl|nitrile|poly|wood|bamboo|aluminum|glass|metal|steel|stainless|rubber|cotton|rayon|fiberglass|kraft)$/;
 const EVERY_WORD = new Set([...FACTS.values()].flatMap((one) => [...one.words]));
 
-const NO = /(?<![\w-])(?:(?:but|and|with|that(?:['’]s| are| is)?|are|is|must be|in|come|comes?) )*(?:no|not|non|without|w\/o|with ?out|minus|except(?: for)?|zero|sans|(?:do not|don['’]?t) (?:want|need|like)|never|nothing|avoid|skip|can(?:['’]t|not) (?:be|have))[ -]+(?:(?:any|the|a|an|in|with|from|individual) )*/gi;
+const NO = /(?<![\w-])(?:(?:but|and|with|that(?:['’]s| are| is)?|are|is|must be|in|come|comes?) )*(?:no|not|non|without|w\/o|with ?out|minus|except(?: for)?|zero|sans|(?:do not|don['’]?t) (?:want|need|like)|never|nothing|any(?:thing)? (?:but|except|other than)|avoid|skip|can(?:['’]t|not) (?:be|have))[ -]+(?:(?:any|the|a|an|in|with|from|individual) )*/gi;
 const TAIL = /^(?:(?: ones?| kinds?| types?| please| pls| at all| for (?:me|us)| thanks?| thank you)+)?(?=\s*(?:$|[,;.!?\n)&+:]|(?:and|but|or|nor|then|plus)\b|\d))/i;
 const ENDS = /^\s*(?:$|[,;.!?\n)&+:]|(?:and|but|then|plus|please|pls|thanks)\b)/i;
 
