@@ -858,6 +858,44 @@ test("“only” and “no” in front of a colon are about every line, and “n
   // What's in it, no row says.
   for (const typed of ["ice cream, no gelatin", "pizza without lard", "pizza no yeast", "ice cream, no rum", "corned beef, no nitrates", "ice cream, no Nutella"]) assert.ok(find(products, typed).untold && shownFor(typed).length === 0, typed);
 });
+test("forty more orders, half with a no", () => {
+  const wrong = [];
+  for (const [typed, wanted, never] of [
+    ["hafa adai, pls send 3 cs doritos and 2 cs lays, hold off on the cheetos for now", /Doritos[^]*Lay's/, /Cheetos/],
+    ["our walk-in is full so no butter this round, just 4 cs UHT milk", /UHT/, /butter/i],
+    ["2 cs colgate, 2 cs softsoap body wash, the shampoo we'll skip", /Colgate[^]*Softsoap/, /shampoo/i],
+    ["can u do 5 cs pizza for sat? no hot pockets", /DiGiorno/, /Hot Pockets/],
+    ["everything we got last time minus the spam", undefined, /corned|spam/i],
+    ["need cream cheese but absolutely nothing with garlic", undefined, /garlic/i],
+    ["macadamias yes, honey roasted no", /Unsalted/, /Honey Roasted/],
+    ["any ice cream left besides the ube? party is Sunday", undefined, /ube/i],
+    ["we ended up with too much ketchup, send bbq sauce only", /BBQ/, /ketchup/i],
+    ["please take the oats off and add 2 cs orange juice", /Orange/, /oats/i],
+    ["gum but the kids hate cinnamon", undefined, /Big Red/],
+    ["Similac 2 cs, not the Ensure", /Similac/, /Ensure/],
+    ["not ordering chips today, only drinks", /Sunkist/, /Lay's|Doritos|Cheetos/],
+    ["our chef doesn't want the evaporated milk anymore, whipping cream is ok", /Whipping/, /Evaporated/],
+    ["coffee creamer, liquid not powder", /Cold foam/i, /Powder|soap|wash/i],
+    ["lose the taro milk tea, we want the black tea", /black tea/i, /taro/i],
+    ["dish soap 4, hand soap 4, zero bleach", undefined, /bleach/i],
+    ["do you have cheddar that isn't smoked", /Aged/, /Smoked/],
+    ["corned beef 10 cs - but if it's only the big cans then no", undefined, /\b\B/],
+    ["skip dessert this week, send lasagna and spaghetti", /Lasagna[^]*Spaghetti/i, /ice cream/i],
+    ["good morning! this is Tess at Harbor Grill, can we get 6 cs striploin and 2 cs chicken thighs", /beef[^]*poultry/i],
+    ["reorder: 4 butter sheets, 2 whipping cream, 1 cream cheese", /sheets[^]*Whipping[^]*Cream cheese/],
+    ["how many bottles come in a case of heinz ketchup", /ketchup/], ["is the matcha macadamia still around", /Matcha/i], ["5 cs t grand milk tea assorted", /Milk tea/],
+    ["wana get sum fabuloso n ajax", /Fabuloso[^]*Ajax/], ["1L uht full cream x 12", /UHT/], ["do you guys sell to walk ins? need 1 box of drumstick", /Drumstick/], ["kape at gatas po, 3 cs each", /coffee[^]*milk/i], ["what's in season for fish", /Fish/],
+    ["PO 2231 / Reef Hotel / 4 cs irish spring, 4 cs palmolive shampoo", /Irish Spring[^]*shampoo/i], ["looking for the purple ice cream with cheese", /Ube/], ["frozen lasagna for 60 people how many trays", /Lasagna/], ["cheetos hot 3 cases asap po#881", /Cheetos/], ["lays bbq or truffle whichever is in", /Truffle/],
+    ["baby formula advance", /Similac/], ["we'd like to try your gruyere in our bakery", /Gruyere/], ["sunkist apple small cartons for school lunch, 20 cs", /small carton/],
+    ["starting a food truck, what do you have for hot dogs", undefined], ["need stuff for the bathroom amenities at our hotel", undefined],
+  ]) {
+    const { rows, unsure, missing } = rowsFor(typed);
+    if (wanted && (unsure || !wanted.test(rows))) wrong.push(`${typed}: ${unsure ? "held" : rows}`);
+    if (never?.test(rows) && !unsure) wrong.push(`${typed}: shows it`);
+    if (/morning|anymore/.test(missing.join())) wrong.push(`${typed}: names ${missing}`);
+  }
+  assert.deepEqual(wrong, []);
+});
 /** Each side alone says what should show: everything the wanted one finds, less everything the other one is. */
 const ONE_NOT_OTHER = [
   "im good on A just B", "I'm good on A, just the B", "we're all good on A, just the B", "we're set on A just the B", "loaded with A, just the B", "we're loaded with A, just B",

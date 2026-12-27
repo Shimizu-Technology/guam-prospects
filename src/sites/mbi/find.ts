@@ -1,5 +1,5 @@
 import { dietRequest, FOODS, saysNo, signature, withoutHarmless } from "../../kit/diet.ts";
-import { splitOrder } from "../../kit/order.ts";
+import { splitOrder, withoutHeading } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { searchItems } from "../../kit/search.ts";
 import { eithers, NO_FLAVOR, NO_SCENT, withoutPaper } from "./either.ts";
@@ -663,6 +663,12 @@ const asSaid = (text: string) =>
   counted(
   tookBack(keptOnly(withCones(text)))
     .replace(PUT_OFF, "$2, $1 is excluded")
+    // "Coffee creamer, liquid not powder": how it comes, said after the thing.
+    .replace(/(^|[,;\n]\s*)([^,;\n]*\p{L}),\s*(liquid|powder(?:ed)?|bar|iced|canned|bottled|frozen)\s+(?:and )?not\s+(?=\p{L})/giu, "$1$3 $2, no ")
+    // "Kape at gatas po": only being polite.
+    .replace(/(?<=\p{L})\s+po(?=\s*(?:$|[,.!?]))/giu, "")
+    .replace(/(?<!\p{L})wan+a(?!\p{L})/giu, "want to")
+    .replace(/(?<=(?<!\p{L})(?:get|need|want|send) )sum(?= \p{L})/giu, "some")
     .replace(NOT_ONES, " except ")
     .replace(/(?<![\p{L}\p{N}'’.-])(?:u|ya)(?![\p{L}\p{N}'’.-])/gu, "you")
     .replace(/(?<![\p{L}\p{N}'’.-])ur(?![\p{L}\p{N}'’.-])/gu, "your")
@@ -688,7 +694,12 @@ const asSaid = (text: string) =>
   );
 /** "Thanks! - Ben" at the end is who's writing. A name of ours there is still about the thing. */
 const SIGNED = /(?<=(?:^|[^\p{L}])(?:thanks?|thank you|thx|tnx|ty|salamat|regards|cheers)[\s.!,]*)[-–—~]?\s*(\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?)[\s.!]*$/u;
-const withoutName = (products: readonly Product[], text: string) => {
+const GREETING = /^\s*(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day))(?: (?:there|team|all|everyone))?[\s,.!]+)+(?=(?:this is|it['’]?s|i['’]?m)\s)/i;
+const REORDER = /^\s*(?:(?:new |our |my |same |weekly )?(?:re-?order|order|request))\s*[:–-]\s*(?=[\p{L}\d])/iu;
+const withoutName = (products: readonly Product[], typed: string): string => {
+  // "Good morning! This is Tess at Harbor Grill, can we get...": who's asking, read by the kit once the greeting is off.
+  const opened = typed.replace(GREETING, "");
+  const text = (opened !== typed && withoutHeading(opened) !== opened ? withoutHeading(opened) : typed).replace(REORDER, "");
   const signed = signature(text);
   if (signed && !namesOurs(products, signed)) return withoutName(products, text.slice(0, text.length - signed.length).trimEnd());
   const low = text.replace(/\b(?:Thanks?|THANKS|Thank you|Thank You|Thx|Tnx|Ty|Salamat|Regards|Cheers)\b/g, (word) => word.toLowerCase());
@@ -715,6 +726,8 @@ const LOOKS = /[\s,]*(?:\bbut )?\bnot (?:(?:the|too|so|very|that|any|a|really) )
 /** "Palmolive only: dish soap, hand soap": the word in front is about every line. */
 const ONLY_THESE = /^\s*(?:(?:only|just)\s+([\p{L}'’& -]{3,30}?)|([\p{L}'’& -]{3,30}?)\s+only)\s*[:–—-]\s*(\S[\s\S]*)$/iu;
 
+/** The chip in a chocolate chip cookie isn't the chips they left out. */
+const reallyPrints = (p: Product, words: string[]) => (words.join(" ") === "chip" ? list([p.brand, p.name, ...(p.kinds ?? [])].join(" ").replace(/chocolate chip/gi, " ")) : printedWords(p));
 /** Each thing they have enough of, put off or swapped out, read as an item off the order. Undefined when one of them can't be read. */
 type Off = Pick<ReturnType<typeof refusals>, "left" | "allow">;
 /** Just the rows that thing finds: the brand's own, when it's a brand. */
@@ -778,9 +791,7 @@ function oneNotOther(products: readonly Product[], text: string): Found | undefi
     const thing = (side: string) => list(side.replace(AMOUNT, " ").replace(/\b(?:x\s?)?\d+\b/g, " ")).join(" ");
     if (shown.length === 0 && thing(yes) === thing(no)) return { ...got, text };
     const theirs = (({ items, like }) => [...items, ...like])(find(products, no));
-    // The chip in a chocolate chip cookie isn't the chips they left out.
-    const reading_ = (p: Product) => list([p.brand, p.name, ...(p.kinds ?? [])].join(" ").replace(/chocolate chip/gi, " "));
-    const names = reads.flatMap(({ left }) => left).filter(({ words, listed }) => listed && !shown.some((p) => has(reading_(p), words))).map((one) => asPrinted(one, theirs));
+    const names = reads.flatMap(({ left }) => left).filter(({ words, listed }) => listed && !shown.some((p) => has(reallyPrints(p, words), words))).map((one) => asPrinted(one, theirs));
     return { ...got, text, items, like, whole: false, known: false, refused: true, left: shown.length > 0 ? [...new Set([...names, ...got.left])] : [], none: shown.length === 0, unsure: got.unsure || unsure === true };
   }
   return undefined;
@@ -943,7 +954,7 @@ function reading(products: readonly Product[], typed: string): Found {
     // Breakfast without the coffee is still breakfast.
     if (inside.size > 0 && (shown.length === 0 || (!whole && orderParts(products, asked).length > 1 && [...inside].some((group) => !shown.some((p) => p.group === group))))) return undefined;
     // Named only when it's something we list and nothing on screen is it.
-    const left = refused.filter(({ words, listed }) => listed && !NEVER_MINE.test(text) && !shown.some((p) => has(printedWords(p), words)));
+    const left = refused.filter(({ words, listed }) => listed && !NEVER_MINE.test(text) && !shown.some((p) => has(reallyPrints(p, words), words)));
     return { ...found, text, items, like, left: shown.length > 0 ? [...new Set(left.map((one) => asPrinted(one, [...found.items, ...found.like])))] : [], food: left.some(({ food }) => food) && shown.some((p) => p.hour !== "after-closing"), none: shown.length === 0 && found.items.length + found.like.length > 0 };
   };
   const sure = (found: Found): Found => {
@@ -988,7 +999,7 @@ function tidy(found: Found): Found {
     const name = part.replace(FOR_WHOM, " ").replace(/\s+/g, " ").replace(/^[\s\p{P}]+|[\s,.;:!?–—-]+$/gu, "");
     const key = list(name.replace(AMOUNT, " ").replace(SIZE, " ")).filter((w) => !SMALL.has(w) && !/^(?:\d+|x\d+|tray|dozen|bag|box|pack|sack|bottle|jar|carton)$/.test(w)).join(" ");
     // "Hotel" and "delivery" are about the order.
-    if (/^(?:tho|though|lol|ok)$/i.test(name)) continue;
+    if (/^(?:tho|though|lol|ok|anymore|any more)$/i.test(name)) continue;
     // "Stores are all out" is talk: a whole sentence, and nothing in it to buy.
     if (/\b(?:is|are|was|were)\b/i.test(name) && !key.split(" ").some((w) => FOODS.has(w) || OTHER.has(w))) continue;
     if (!key || onlyOrder(name) || !/\p{L}/u.test(name.replace(ORDER, " ").replace(CHATTER, " "))) continue;
