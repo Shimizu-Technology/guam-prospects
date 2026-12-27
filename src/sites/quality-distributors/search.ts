@@ -600,7 +600,7 @@ export function find(query: string): Found {
 export function lookFor(query: string): Found {
   const found = lookedFor(query);
   // A "no" beats a "yes": whatever any part of it rules out isn't on the page, wherever else they typed it.
-  const { ruled = [], spared = [] } = found.foods.length + (found.guess?.foods.length ?? 0) > 0 ? reading(query) : {};
+  const { ruled = [], spared = [] } = refused;
   const no = ruled.filter((words) => words.some((word) => !ASIDE.has(word)));
   const stays = (food: Food) => spared.includes(food) || !no.some((words) => isRuled(food, words));
   const checked = (one: Found): Found => {
@@ -747,8 +747,11 @@ function guarded(query: string): Found {
   const found = held(query);
   return (found.no === "unsure" && found.foods.length === 0 && !found.listedAs && clearOnes(found)) || found;
 }
+/** What the whole of it ruled out, kept for the last look at the page. */
+let refused: Pick<Found, "ruled" | "spared"> = {};
 function held(query: string): Found {
   const { rest, ...read } = reading(query);
+  refused = { ruled: read.ruled, spared: read.spared };
   const found: Found = { ...read, ruled: undefined };
   if (found.kind === "start" || found.no === "ingredients" || !(found.foods.length > 0 || found.hold) || (!TURNED.test(rest ?? found.typed) && (strange(rest ?? found.typed).length === 0 || plainlyAsked(rest ?? found.typed)))) return found;
   // Hours, delivery and the like go to the sales team either way.

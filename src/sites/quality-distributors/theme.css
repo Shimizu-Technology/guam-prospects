@@ -1415,6 +1415,18 @@ html:not([data-qd]) body::after {
     }
   }
 }
+/* The shortest phones, on their side: the names stay clear of the deck and the lobster */
+@media (min-width: 640px) and (max-width: 999px) and (max-height: 380px) {
+  [data-site="quality-distributors"] {
+    .qd-good span {
+      font-size: 0.75rem;
+      letter-spacing: -0.02em;
+    }
+    .qd-good[data-deck] > span {
+      margin-top: -2px;
+    }
+  }
+}
 @media (min-width: 640px) and (max-width: 699px) and (max-height: 480px) {
   [data-site="quality-distributors"] .qd-swipe {
     display: none;
