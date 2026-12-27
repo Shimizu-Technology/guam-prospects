@@ -839,6 +839,121 @@ function sentences() {
   check("Sealed Air", (found) => found.kind === "principal" && found.called === "Diversey", "is the company behind Diversey");
 }
 
+/** Every brand and older name in it, the button's as well, is one of these. */
+const within = (found, ...ok) => [found, found.guess].filter((one) => one && one.kind !== "all").every((one) => one.brands.every((brand) => ok.includes(brand)) && one.older.every((name) => ok.some((brand) => name.startsWith(brand.name) || OLDER.some((past) => past.name === name && past.under === brand.id))));
+const holds = (found, ...all) => found.kind !== "all" && all.every((brand) => found.brands.includes(brand));
+const named2 = (say, a, b, c) => say.replace(/\b[ABC]\b/g, (at) => ({ A: a, B: b, C: c })[at].name);
+
+/** "Conditioner only: Dove, TRESemmé": the "only" is about every line, and nothing else is listed. */
+function onlyLists() {
+  part = "only lists";
+  const kinds = ["conditioner", "shampoo", "soap", "candy", "gum", "cereal", "chocolate", "tea", "detergent", "cleaner", "lotion", "deodorant", "crackers", "mayonnaise", "gummies", "fabric softener", "body wash", "air freshener"];
+  kinds.forEach((kind, k) =>
+    BRANDS.forEach((a, i) => {
+      const b = BRANDS[(i + 3 + ((i * 7 + k * 5) % 40)) % BRANDS.length];
+      for (const say of ["K only: A, B", "only K: A, B", "A, B, K only", "K only A, B", "K only: A and B please", "only K from A and B", "K only:\n- A\n- B", "K only: 2 cs A, 1 cs B"]) check(named2(say.replace("K", kind), a, b), (found) => within(found, a, b) && holds(found, a, b), "should list those two and nothing else");
+      if (k === i % kinds.length) check(`${kind} only: ${a.name}, no ${b.name}`, (found) => within(found, a) && holds(found, a), "should list the first alone");
+    }),
+  );
+  for (const a of BRANDS) for (const say of ["X only: mint, strawberry", "only X: mint, strawberry", "X only: shampoo, soap", "only X: shampoo, soap"]) check(say.replace("X", a.name), (found) => within(found, a) && holds(found, a), "should stay with that brand");
+}
+
+/** "Hold the Skittles, double the Trolli": one is out and the other is wanted, whichever comes first. */
+function wantedToo() {
+  part = "one out, one in";
+  const wants = ["keep the B", "double the B", "send B", "send the B", "add the B", "give us the B", "give us B", "keep B"];
+  const outs = ["hold the A", "cancel the A", "nix the A", "skip the A", "drop the A", "no A"];
+  BRANDS.forEach((a, i) =>
+    BRANDS.forEach((b, j) => {
+      if (a === b) return;
+      const [want, out] = [wants[(i + j * 3) % wants.length], outs[(i * 5 + j) % outs.length]];
+      const says = [`${out}, ${want}`, `${want}, ${out}`, `${out} ${want}`, `${out} and ${want}`, `${out}. ${want[0].toUpperCase()}${want.slice(1)}.`];
+      for (const say of [says[(i + j) % 2], says[2 + ((i + j) % 3)]]) check(named2(say, a, b), (found) => within(found, b) && holds(found, b), "should show the wanted one alone");
+    }),
+  );
+}
+
+/** Who signed it and where it goes say nothing about the order. */
+function signedOrders() {
+  part = "signed orders";
+  BRANDS.forEach((a, i) => {
+    const b = BRANDS[(i + 11) % BRANDS.length];
+    for (const by of [" -Joe", " - Joe", " (Joe @ Proa)", ". Thanks! -Joe at Proa", ", deliver to 123 Marine Corps Dr", " - Maria from Jeff's", "\n-Joe"]) check(`4 cs ${a.name}, 2 cs ${b.name}${by}`, (found) => within(found, a, b) && holds(found, a, b) && found.also.length === 0, "should list both straight away");
+  });
+}
+
+/** "Floor display for candy" asks about a display. A brand's own name still shows the brand beside that question. */
+function forDisplays() {
+  part = "displays";
+  for (const kind of ["candy", "gum", "cereal", "soap", "tea", "chocolate", "shampoo"])
+    for (const where of ["floor display", "counter display", "countertop display", "end cap", "end cap display", "endcap", "shipper display", "shipper", "pallet display", "floor stand"])
+      for (const say of [`${where} for ${kind}`, `can we get a ${where} for ${kind}?`, ...(where === "shipper" ? [] : [`${kind} ${where}`])]) check(say, (found) => found.kind === "display" && found.subject === kind && found.brands.length + found.also.length === 0, "should be the display question about that kind");
+  for (const a of BRANDS) for (const where of ["floor display", "counter display", "end cap", "shipper display"]) check(`${where} for ${a.name}`, (found) => within(found, a) && holds(found, a) && found.display && found.also.length === 0, "should show the brand and offer the display question");
+}
+
+/** What's typed, what has to be there and what never is. A "?" first: asking is fine too. */
+const BEFORE_REPORT = [
+  ["A or B but no B", "A", "B"],
+  ["A and B, scratch B", "A", "B"],
+  ["A and B, drop the B", "A", "B"],
+  ["no thanks on A, B please", "B", "A"],
+  ["not a fan of A. B 5 cases", "B", "A"],
+  ["we're loaded with A so just the B", "?B", "A"],
+  ["A and B, just the second one", "?B", "both"],
+  ["A, no napkins", "A", ""],
+  ["A, no pepsi", "A", ""],
+  ["A 3 B 2 C 1", "ABC", ""],
+  ["A x3 B x2", "AB", ""],
+  ["cancel the A keep the B", "B", "A"],
+  ["nix the A, double the B", "B", "A"],
+  ["A but not fancy", "A", ""],
+  ["5 cs A; hold B", "A", "B"],
+  ["A x4", "A", ""],
+  ["A qty 4", "A", ""],
+  ["Mosa's - 4 cs A, 2 cs B", "AB", ""],
+  ["P.O. 4471 - 12 bx A, 6 bx B", "AB", ""],
+  ["A qty 12", "A", ""],
+  ["A qty: 12", "A", ""],
+  ["A quantity 4", "A", ""],
+  ["A ea 5", "A", ""],
+  ["A x5", "A", ""],
+  ["A 10 B 6", "AB", ""],
+  ["PO#4471 A 10", "A", ""],
+  ["A qty 5, B qty 6", "AB", ""],
+  ["A w/o B", "A", "B"],
+  ["5 cs A (NOT B)", "A", "B"],
+  ["2 cs A, no B, and 2 cs C", "AC", "B"],
+  ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
+  ["A or pampers", "A", ""],
+  ["can you drop 5 cases A tomorrow", "A", ""],
+  ["no A left, send 4", "A", ""],
+  ["no A on the shelf, need 3 cases", "A", ""],
+  ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""],
+  ["We don't have a wholesale account yet, need 5 cs A.", "A", ""],
+  ["u got A", "A", ""],
+  ["do yall have A", "A", ""],
+  ["can u send A", "A", ""],
+  ["A is the one I don't want. B please.", "B", "A"],
+  ["A and B are off the list. What else do you have?", "?", "AB"],
+  ["A and B are a no go, send 2 cs C", "C", "AB"],
+  ["A (skip), B, C", "BC", "A"],
+  ["A or B but not C", "AB", "C"],
+  ["make that 2 cs B only", "B", ""],
+  ["A + B - C", "?AB", "C"],
+];
+function beforeReport() {
+  part = "before a report";
+  for (const [say, want, never] of BEFORE_REPORT)
+    BRANDS.forEach((a, i) => {
+      const them = { A: a, B: BRANDS[(i + 5 + ((i * 3) % 12)) % BRANDS.length], C: BRANDS[(i + 20 + ((i * 7) % 15)) % BRANDS.length] };
+      check(named2(say, them.A, them.B, them.C), (found) => {
+        const all = [found, found.guess].filter((one) => one && one.kind !== "all");
+        if (never === "both" ? all.some((one) => one.brands.includes(them.A) && one.brands.includes(them.B)) : [...never].some((at) => all.some((one) => one.brands.includes(them[at]) || one.older.some((name) => name.startsWith(them[at].name))))) return false;
+        return want.startsWith("?") || (holds(found, ...[...want].map((at) => them[at])) && found.brands.length === want.length);
+      }, `should show ${want || "nothing"} and never ${never || "anything else"}`);
+    });
+}
+
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */
 function exact() {
   part = "exact words";
@@ -892,6 +1007,11 @@ if (asked) {
   accounted();
   politely();
   sentences();
+  onlyLists();
+  wantedToo();
+  signedOrders();
+  forDisplays();
+  beforeReport();
   long();
   exact();
   for (const line of new Set(wrong)) console.error(`${line}\n`);

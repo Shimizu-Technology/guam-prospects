@@ -43,7 +43,8 @@ export const askItem = (brand: Brand, item: Posted, found: Found, size = item.si
 /** Only ever a full name from the old catalog, because the row says it was in there. */
 export const askOlder = (name: string, found: Found) => sheet(found.typed, near(found) ? about(true, "", `${name} (older catalog)`) : about(false, "Older catalog", name), "This was in an older catalog of yours. Do you still carry it?", `Ask about ${name}`);
 export const askText = (typed: string, ours = "What’s in stock, and what does it cost?") => sheet(typed, [], ours);
-export const askDisplay = (typed = "") => sheet(typed, typed ? [] : [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", typed ? undefined : "Ask about a display");
+const a = (what: string) => `${/^[aeiou]/i.test(what) ? "an" : "a"} ${what} display`;
+export const askDisplay = (typed = "", subject?: string) => sheet(typed, typed ? [] : [["About", "A display for our store"]], "Which brands could we put on display, and what would you need from us?", subject ? `Ask about ${a(subject)}` : typed ? undefined : "Ask about a display");
 /** From under one of the two drawn displays. */
 export const askLike = (display: string) => sheet("", [["About", `A display like ${display}`]], "Could we have one like this in our store, and what would you need from us?", "Ask for one like this");
 
@@ -51,7 +52,7 @@ export const askLike = (display: string) => sheet("", [["About", `A display like
 export function mainAsk(found: Found): { button: string; question: Question } {
   const { kind, brands, older, typed, missed, picked, called, asked, posted, sized, ruled } = found;
   const [brand] = brands;
-  if (kind === "display") return { button: "Ask about a display", question: askDisplay(typed) };
+  if (kind === "display") return { button: "Ask about a display", question: askDisplay(typed, found.subject) };
   if (kind === "diet") {
     const label = "Could you check the label and tell me what it says?";
     return { button: "Ask Cosmos to check the label", question: picked && brand ? { ...askBrand(brand, found), suggest: label } : askText(typed, label) };
@@ -94,7 +95,7 @@ export function said(found: Found): { title: string; line: string } | undefined 
   if (kind === "diet") return { title: "We can’t tell from here.", line: SEND };
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
   if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: `Ask Cosmos which ${called} products are available today.` };
-  if (kind === "display") return { title: "A display in your store", line: "Ask which brands could go on display, and what it takes." };
+  if (kind === "display") return { title: `${found.subject ? a(found.subject).replace("a", "A") : "A display"} in your store`, line: `Ask which ${found.subject ? "ones" : "brands"} could go on display, and what it takes.` };
   if (kind === "older") return { title: "In an older catalog", line: `Cosmos listed ${older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Ask if ${older.length > 1 ? "they’re" : "it’s"} still around.` };
   return undefined;
 }
@@ -112,14 +113,25 @@ function count(found: Found): string {
  * `most` is how many leftover parts there's room to name.
  */
 export function status(found: Found, most = Infinity): string {
-  const { kind, older, typed, picked, also } = found;
+  const { kind, brands, older, typed, picked, also } = found;
   // Tapped and never typed: there's nothing to answer.
   if (!typed) return "";
   if (found.waiting && !picked) return found.waiting === "failed" ? "The search didn’t load. Type again to retry, or ask Cosmos as you typed it." : "Loading the search. You can ask Cosmos without it, as you typed it.";
   if (kind === "all" && found.browse) return "Here’s every name. Your question goes as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
   const rest = also.length > most + 1 ? `${also.slice(0, most).join(", ")} and ${also.length - most} more` : also.join(", ");
-  const others = also.length > 0 ? `Also in your question: ${rest}.` : found.held?.length ? `Not shown: ${listing(found.held)}.` : "";
+  const others =
+    also.length > 0
+      ? `Also in your question: ${rest}.`
+      : found.held?.length
+        ? `Not shown: ${listing(found.held)}.`
+        : found.none && !picked
+          ? `Cosmos hasn’t posted ${listing(found.none.brands, "or")} ${found.none.what}.`
+          : found.unsaid
+            ? `${brands.length === 1 && rows(found) === 1 ? "This name doesn’t" : "These names don’t"} say ${found.unsaid}, so ask about ingredients.`
+            : found.untold
+              ? `We can’t tell if ${brands.length === 1 && rows(found) === 1 ? "it’s" : "they’re"} ${found.untold}.`
+              : "";
   const answer = kind === "older" ? undefined : said(found);
   if (answer) return `${answer.title}${/[.]$/.test(answer.title) ? "" : "."} ${others || answer.line}`.trim();
   const close = isClose(found);

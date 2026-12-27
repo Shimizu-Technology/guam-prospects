@@ -36,6 +36,14 @@ export interface Found {
   browse?: boolean;
   /** They want it for a display, so that question is offered beside the product. */
   display?: boolean;
+  /** What the display would hold, when it's a kind of thing: "candy". */
+  subject?: string;
+  /** Brands they named with a kind Cosmos hasn't posted of them: "conditioner only: Dove". */
+  none?: { brands: string[]; what: string };
+  /** What they left out by the names alone, which can still be inside something: "chocolate". */
+  unsaid?: string;
+  /** How they don't want it, which no name here says: "fancy". */
+  untold?: string;
   /** Pickup or delivery came with the product. */
   handover?: boolean;
   /** They asked by size, so the same product in another pack is under "Other sizes". */

@@ -1117,13 +1117,13 @@ Donki, 5 cs Dove | match (part missed) | Dove |  |  | Ask Cosmos
 Si Yu'us Ma'åse', 5 cs Dove | match (more said) | Dove |  |  | Ask about Dove
 5 cases Dove, Si Yu'us Ma'åse' | match (more said) | Dove |  |  | Ask about Dove
 5 cases Dove. si yuus maase | match (more said) | Dove |  |  | Ask about Dove
-Hafa adai! Dove please. Ben | match (part missed) | Dove |  |  | Ask Cosmos
+Hafa adai! Dove please. Ben | match | Dove |  | Dove | Ask about Dove
 This is Ben from the Hilton, need 5 cases of Dove | match (part missed) | Dove |  |  | Ask Cosmos
 Need pricing on Lime-A-Way toilet bowl cleaner, 3 cases, housekeeping dept, Dusit Beach | match (part missed) | Lime-A-Way [Toilet Bowl Cleaner] |  |  | Ask Cosmos
 Axe Dark Temptation | match (part missed) | Axe |  |  | Ask Cosmos
 foodservice mayo 1 gal | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon |  | Ask Cosmos
 food service mayonnaise 1 gallon | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon |  | Ask Cosmos
-we have no soap left, send Dove | match (more said) | Dove |  |  | Ask about Dove
+we have no soap left, send Dove | match | Dove |  | Dove | Ask about Dove
 no soap left | match | Lysol [Hand soap], Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Hand wash], Lifebuoy [Hand wash], Lever 2000 [Bar soap] |  |  | Ask Cosmos
 we have no Dove left | match | Dove |  | Dove | Ask about Dove
 out of soap | match (more said) | Lysol [Hand soap], Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Hand wash], Lifebuoy [Hand wash], Lever 2000 [Bar soap] |  |  | Ask Cosmos
@@ -1144,7 +1144,7 @@ do you deliver to Tumon | service |  |  |  | Ask Cosmos
 do you deliver OMO to Yigo | match (more said) | OMO |  |  | Ask about OMO
 delivery | service |  |  |  | Ask Cosmos
 OMO delivery | match (more said) | OMO |  |  | Ask about OMO
-candy, not the one with nuts | unsure (more said) |  |  |  | Ask Cosmos
+candy, not the one with nuts | diet (more said) |  |  |  | Ask Cosmos to check the label
 soap, not that one | unsure (more said) |  |  |  | Ask Cosmos
 what do you sell | all (more said) | everything |  |  | Ask Cosmos
 what do you have | all (more said) | everything |  |  | Ask Cosmos
@@ -1759,3 +1759,84 @@ Skittles and Mentos, drop the Mentos | match (more said) | Skittles |  |  | Ask 
 Tumon Bay Mall: need 2 cs Lipton | match (part missed) | Lipton |  |  | Ask Cosmos
 not a fan of Skittles, send Mentos | match (more said) | Mentos |  |  | Ask Cosmos
 nothing left in back, send 2 cs Lipton | match (more said) | Lipton |  |  | Ask about Lipton
+# Round 10, before it starts
+conditioner only: dove, tresemme | match (part missed) | Dove, TRESemmé | Dove Shampoo & Conditioner, TRESemmé Shampoo & Conditioner |  | Ask Cosmos
+only conditioner dove and tresemme | match (part missed) | Dove, TRESemmé | Dove Shampoo & Conditioner, TRESemmé Shampoo & Conditioner |  | Ask Cosmos
+dove, tresemme, conditioner only | match (part missed) | Dove, TRESemmé | Dove Shampoo & Conditioner, TRESemmé Shampoo & Conditioner |  | Ask Cosmos
+candy only: gum, chocolate | match (more said) | Dentyne [Ice Arctic Chill; Ice Peppermint 9 packs of 16], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist; White Spearmint 9 packs of 16], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Kinder [Bueno; Bueno White], Hershey’s [Chocolate bar], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+lipton only: mint, cardamom | match (more said) | Lipton [Black Tea Mint 25 bags; Black Tea Cardamom 25 bags] |  |  | Ask about Lipton
+4 cs lipton tea, 2 cs best foods mayo -Joe | match | Lipton, Best Foods [Real Mayonnaise, squeeze bottle; Real Mayonnaise, jar] |  |  | Ask Cosmos
+2 cs lipton, deliver to 123 Marine Corps Dr | match (part missed) | Lipton |  |  | Ask Cosmos
+hold the skittles, double the trolli | match (more said) | Trolli |  |  | Ask Cosmos
+hold 2 cs dove for me | guess (more said) |  |  |  | Ask Cosmos
+nix the skittles double the trolli | match (more said) | Trolli |  |  | Ask Cosmos
+Cancel the cheerios keep the lipton | match (more said) | Lipton |  |  | Ask Cosmos
+cereal, not the ones with chocolate | match (more said) | Cinnamon Toast Crunch [Cinnamon Toast Crunch], Cheerios [Cheerios; Multi Grain Cheerios], Trix [Trix], Lucky Charms [Lucky Charms], Golden Grahams [Golden Grahams, Family Size] |  |  | Ask Cosmos
+candy, not the ones from mars | match (more said) | Mentos [Mint; Strawberry; Green Apple; Rainbow], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy] |  |  | Ask Cosmos
+mentos, not the ones with mint | match (more said) | Mentos [Strawberry; Green Apple; Rainbow] |  |  | Ask Cosmos
+all candy cept mars | match (more said) | Mentos [Mint; Strawberry; Green Apple; Rainbow], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy] |  |  | Ask Cosmos
+floor display for candy | display (more said) |  |  |  | Ask about a display
+shipper for candy | display (more said) |  |  |  | Ask about a display
+need 10 cases gum for floor display | match (more said) | Dentyne [Ice Arctic Chill; Ice Peppermint 9 packs of 16], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist; White Spearmint 9 packs of 16] | 17 older |  | Ask Cosmos
+shipper display for lipton | match (more said) | Lipton |  |  | Ask about Lipton
+m&m peanut no plain | match (more said) | M&M’s [Peanut] |  |  | Ask Cosmos
+m&ms plain no peanut | match (more said) | M&M’s [Chocolate] |  |  | Ask Cosmos
+m&ms no peanut | diet (more said) | M&M’s [Chocolate] |  |  | Ask Cosmos to check the label
+Skittles but not expensive | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+can you quote a case each of mint, strawberry and green apple mentos | match (more said) | Mentos [Mint; Strawberry; Green Apple] |  |  | Ask about Mentos
+skittles, strawberry and mint mentos | match | Skittles, Mentos [Strawberry; Mint] |  |  | Ask Cosmos
+no thanks on Lysol, Axe please | match (more said) | Axe |  |  | Ask Cosmos
+can you drop 5 cases Dove tomorrow | match (more said) | Dove |  |  | Ask about Dove
+don't keep the dove, send lipton | unsure (more said) |  |  |  | Ask Cosmos
+Cream Silk and Mars are a no go, send 2 cs Snickers | match (more said) | Snickers |  |  | Ask Cosmos
+Hi, 3 cases cheerios and 2 cases lucky charms for Friday | match (more said) | Cheerios, Lucky Charms |  |  | Ask Cosmos
+2 cs snickers, 1 cs m&m peanut - Tony | match | Snickers, M&M’s [Peanut] |  |  | Ask Cosmos
+need lipton tea bags 100ct x 4 | match (more said) | Lipton [Black Tea bags 100 bags] |  |  | Ask about Lipton
+can I get a price on omo liquid | match (more said) | OMO |  |  | Ask about OMO
+do you guys carry vaseline lotion | older (more said) | Vaseline | 6 older |  | Ask Cosmos
+10 cs dove bar soap for the hotel pls | match (more said) | Dove [Beauty Bar; Go Fresh bar; Shea Butter bar] |  |  | Ask about Dove
+restock: trident 5, mentos 5, dentyne 3 | match (more said) | Trident, Mentos, Dentyne |  |  | Ask Cosmos
+nutella 6 jars | match | Nutella [Hazelnut spread] |  | Nutella Hazelnut spread | Ask about Nutella
+how much for a case of skyflakes | match (more said) | SkyFlakes |  |  | Ask about SkyFlakes
+looking for shampoo for guest rooms | match (more said) | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo; Suave Kids] | 4 older |  | Ask Cosmos
+Good morning! Same as last time: 4 cs lysol spray, 2 cs lysol hand soap | match (more said) | Lysol |  |  | Ask about Lysol
+air wick refills? | match (part missed) | Air Wick |  |  | Ask Cosmos
+axe body spray 2cs, rexona 3cs | match (part missed) | Axe [Apollo body spray], Rexona |  |  | Ask Cosmos
+do u have sour patch kids in stock rn | match (part missed) | Sour Patch Kids |  |  | Ask Cosmos
+we need candy for halloween, whatever you got | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+1 case each skittles, starburst, snickers, mars | match (more said) | Skittles, Starburst, Snickers, Mars |  |  | Ask Cosmos
+sunlight dish soap 5 cs deliver to Micronesia Mall | match (part missed) | Sunlight [Dishwashing liquid] |  |  | Ask Cosmos
+betty crocker cake mix 3 cs chocolate if you have it | older (more said) | Betty Crocker | 5 older |  | Ask Cosmos
+best foods mayo gallon size | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon |  | Ask Cosmos
+trix and cocoa puffs, 2 each | match (more said) | Trix, Cocoa Puffs |  |  | Ask Cosmos
+tresemme shampoo not the conditioner | match (more said) | TRESemmé [Keratin Smooth shampoo] |  |  | Ask Cosmos
+kinder bueno white 4 boxes | match | Kinder [Bueno White] |  | Kinder Bueno White | Ask about Kinder
+ferrero rocher for christmas gifts how much per case | match (more said) | Ferrero |  |  | Ask about Ferrero
+hand soap for our bathrooms, 6 cs | match (part missed) | Lysol [Hand soap], Dove [Hand wash], Lifebuoy [Hand wash] |  |  | Ask Cosmos
+fabric softener, any brand | match | Comfort [Kiss of Flowers fabric conditioner] |  | Comfort Kiss of Flowers fabric conditioner | Ask about Comfort
+do you deliver to dededo | service |  |  |  | Ask Cosmos
+gummies for my store, tropigo mango 2 cs | match (more said) | Trolli [Classic Bears], Sour Patch Kids [Watermelon], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy] | 7 older |  | Ask Cosmos
+could you send your price list | service |  |  |  | Ask Cosmos
+lifebuoy bodywash and hand wash | match (part missed) | Lifebuoy [Hand wash] |  |  | Ask Cosmos
+cereal for a daycare, nothing too sweet | unsure (more said) |  |  |  | Ask Cosmos
+chex mix 10 bags | match (part missed) | Chex Mix [Traditional] |  |  | Ask Cosmos
+reeses 5 cs, hersheys 5 cs, no kitkat | match (more said) | Reese’s, Hershey’s |  |  | Ask Cosmos
+Mary from Sunrise Market here. Need 3 cs suave shampoo | match (part missed) | Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo] |  |  | Ask Cosmos
+suave conditioner almond, 2 cs asap | match (more said) | Suave [Almond & Shea Butter conditioner] |  |  | Ask about Suave
+lime a way for the toilets | match (more said) | Lime-A-Way [Toilet Bowl Cleaner] |  |  | Ask about Lime-A-Way
+persil 2 cs or omo if you're out | match (more said) | Persil, OMO |  |  | Ask Cosmos
+mint gum 3 boxes | match | Dentyne [Ice Peppermint 9 packs of 16], Trident [Perfect Peppermint; White Spearmint 9 packs of 16] |  |  | Ask Cosmos
+green tea lipton? | match (part missed) | Lipton |  |  | Ask Cosmos
+running low on nutella and best foods, send 2 cs each | match (part missed) | Nutella, Best Foods |  |  | Ask Cosmos
+what laundry detergents do you have | match | OMO [Ultrafast Cleaning Liquid 98.15 oz; Lavender liquid detergent 65.4 oz], Persil [Sensitive liquid detergent] |  |  | Ask Cosmos
+conditioner only: dove, tresemme. also 2 cs omo | match (more said) | Dove, TRESemmé, OMO |  |  | Ask Cosmos
+2 cs omo. conditioner only: dove, tresemme | match (more said) | OMO, Dove, TRESemmé |  |  | Ask Cosmos
+2 cs omo, conditioner only: dove, tresemme | match (more said) | OMO, Dove, TRESemmé |  |  | Ask Cosmos
+Hi this is Ben. Conditioner only: dove, tresemme. Thanks! | match (part missed) | Dove, TRESemmé | Dove Shampoo & Conditioner, TRESemmé Shampoo & Conditioner |  | Ask Cosmos
+conditioner only: dove, tresemme. no suave please | match (part missed) | Dove, TRESemmé |  |  | Ask Cosmos
+conditioner only: dove; tresemme | match (part missed) | Dove, TRESemmé | Dove Shampoo & Conditioner, TRESemmé Shampoo & Conditioner |  | Ask Cosmos
+Lipton only. 2 cs dove | match (more said) | Lipton, Dove |  |  | Ask Cosmos
+who is your shipper for guam | service (more said) |  |  |  | Ask Cosmos
+shipper for candy | display (more said) |  |  |  | Ask about a display
+shipper for lipton | match (more said) | Lipton |  |  | Ask about Lipton
+shipper display for gum | display (more said) |  |  |  | Ask about a display
