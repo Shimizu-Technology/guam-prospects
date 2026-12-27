@@ -22,8 +22,10 @@ export function WritingLine({
   enter?: "go" | "search";
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
+  /** Past two lines beside the heading, it takes the tag's whole width. The tag is narrower on a tablet, so it gets there sooner. */
+  const past = (across: number) => value.split("\n").reduce((lines, each) => lines + Math.max(1, Math.ceil(each.length / across)), 0) > 2;
   return (
-    <div className="pg-line" data-written={value.length > 0} data-long={value.length > 18 || value.includes("\n")} style={{ "--len": Math.max(0, ...value.split("\n").map((each) => each.length)) } as CSSProperties}>
+    <div className="pg-line" data-tall={past(34) ? "all" : past(24) ? "tablet" : undefined} data-written={value.length > 0} data-long={value.length > 18 || value.includes("\n")} style={{ "--len": Math.max(0, ...value.split("\n").map((each) => each.length)) } as CSSProperties}>
       <label className="pg-line-word">
         {/* The same words behind the box, unseen, give it its height. */}
         <span aria-hidden="true">{value ? value.replace(/\n$/, "\n\u00a0") : "\u00a0"}</span>

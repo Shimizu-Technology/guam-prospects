@@ -6,6 +6,7 @@ import { useHeard, useSettled } from "./useSettled";
 import { askAsWritten, askFor, askForAnother, makeBrandAsk, type AskDraft } from "./ask";
 import { type Answer } from "./answer";
 import { AS_TYPED, BRAND_GROUPS, SHOW_GUESS, type PublishedItem } from "./data";
+import { useWarehouseStatus } from "./hours";
 import { loadReading, UNREAD, useReading } from "./reading";
 import { rowHeight, SOLO } from "./sizes";
 
@@ -77,6 +78,8 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const [reached, setReached] = useState(false);
   const read = useReading(reached || query !== "");
   const { alsoSaid, answerTo, askLabel, opened, rulesOut, sentence, spokenFor, stillTrue, wordsFor } = read;
+  // "Are you open now" is on the page as words, so the page keeps the clock.
+  useWarehouseStatus();
   // Back, Forward and the brand buttons all arrive as a new entry, and the line follows its address.
   const [entry, setEntry] = useState(key);
   if (entry !== key) {

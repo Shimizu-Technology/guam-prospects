@@ -214,6 +214,7 @@ export function HomePage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
             </Link>
           ))}
         </div>
+        <p className="pg-wrap pg-drawn">Package drawings are illustrations.</p>
       </section>
 
       <section className="pg-yard" id="delivery" aria-labelledby="pg-yard-title">

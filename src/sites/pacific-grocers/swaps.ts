@@ -1,7 +1,8 @@
 /**
  * What a line says about one of our items besides asking for it: swapped for another ("fruit punch in lieu of mango",
- * "mango → watermelon"), or on their shelf already ("I have mango in stock, need watermelon"). Either way it isn't wanted,
- * so it's read here once, for the picture, the rows, the item they tapped and what each office gets.
+ * "mango → watermelon"), on their shelf already ("I have mango in stock, need watermelon"), or turned down in a clause of
+ * its own ("mango is the one I don't want"). Either way it isn't wanted, so it's read here once, for the picture, the rows,
+ * the item they tapped and what each office gets.
  *
  * It reads the line's shape: every letter of our own names is a ◆, so the ways to say it are written once for all of them.
  */
@@ -60,6 +61,37 @@ const HAS = [
   way(String.raw`${LIST}(?:\s*,)?\s+(?:that\s+)?(?:i|we)(?:['’]?ve)?\s+${MUCH}${HAVE}\b(?:\s+${SOON}|\s+(?:enough|plenty|lots)(?: of)?)*${ENDS}`),
   way(String.raw`${LIST}(?:\s+(?:is|are|was)|['’]s)?\s+(?:(?:still|already|all|just|now|also|pretty|doing|well|sitting)\s+)*(?:stocked(?: up)?|covered|fine|good|ok|okay|full|plenty|set|here|arrived|came|got (?:here|delivered)|delivered|showed up|handled|(?:in|on) (?=stock|the|our|my))(?:\s*(?:${SOON}|in stock|stock|(?:the|our|my) (?:back|shelf|shelves|store|shop|cooler|freezer|pantry|kitchen|warehouse|stockroom|storeroom)))*${ENDS}`),
 ];
+const NOT = String.raw`(?:(?:do|did|would|wo|will|ca|can|could)(?:n['’]?t| not)|cannot|never|no longer)`;
+const WISH = "(?:want|need|like|care for|use|order|take|buy)";
+const REST = String.raw`(?:\s+(?:it|them|any|anymore|any more|more|again|at all|now|right now|today|yet|either|that|this (?:time|week|month|order)))*`;
+/** Where a "no" ends. Tighter than ENDS: with another item straight after it, the "no" could be about either. */
+const STOPS = String.raw`(?=\s*(?:$|[,;.!?\n)(–—-]|\b(?:but|so|and(?!\s+(?:the\s+)?◆)|just|send|give|bring|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat)\b))`;
+/** What says no to the item it follows. */
+const SAID_NO = [
+  // "Mango is the one I don't want", "mango we don't need", "treet I won't be needing"
+  String.raw`(?:(?:is|are|was)\s+|['’]s\s+)?(?:(?:the|an?)\s+)?(?:(?:ones?|thing|item|kind|flavou?r|brand|can|drink)s?\s+)?(?:(?:that|which)\s+)?(?:i|we|they|(?:my|our)\s+\w+)\s+(?:(?:really|definitely|just|also|still|actually)\s+)*${NOT}\s+(?:(?:really|actually|even|ever)\s+)?${WISH}`,
+  String.raw`(?:is|are|was|['’]s)(?:n['’]?t|\s+not)\s+(?:(?:the (?:ones?|kind|item)|what)\s+(?:i|we)(?:['’]re| are| am|['’]m)?\s+(?:want|need|meant|mean|after|looking for)|needed|wanted|necessary|required|for (?:us|me)|on (?:the|our|my) list)`,
+  String.raw`not\s+(?:needed|wanted|necessary|required|this time|for (?:us|me))`,
+  String.raw`(?:(?:is|are)\s+|['’]s\s+)?(?:an?\s+)?(?:(?:hard|big|definite)\s+)?(?:no(?:[\s-]go| thanks?| thank you| need| longer (?:needed|wanted|required))?(?!\.?\s*\d+(?!\s*(?:cases?|cs|ctns?|boxes|packs?|pallets?)\b))|nope|nah|a pass|unwanted|out of the question)`,
+  String.raw`(?:(?:is|are)\s+|['’]s\s+)?(?:off|coming off)\s+(?:the|our|my|this)\s+(?:list|order|table|menu)`,
+  String.raw`(?:i|we|you|u)(?:['’]ll|['’]d)?\s+(?:(?:can|could|will|would|should|may|might|want to|like to|rather)\s+)*(?:skip|pass(?: on)?|do without|leave (?:out|off)|cancel|omit|avoid)`,
+  String.raw`(?:(?:can|could|should|to)\s+)be\s+(?:skipped|left out|left off|cancel+ed|removed|omitted|taken off|deleted)`,
+  String.raw`(?:(?:please|pls|just)\s+)*(?:do(?:n['’]?t| not))\s+(?:send|bring|include|add|order|give|need|want|get|ship|pack)(?:\s+(?:me|us))?`,
+  String.raw`(?:(?:did|does|do|is|are)(?:n['’]?t| not))\s+(?:sell|selling|move|moving)(?: (?:well|here|at our store))*`,
+  String.raw`(?:ayaw(?: (?:ko|namin))?|(?:hu)?wag)(?: na)?`,
+];
+/** `sep` is what stands between the item and the "no": "mango, don't want it", "Mango? No." */
+const AFTER = [
+  // "Treet (skip), stew"
+  way(String.raw`${LIST}\s*\(\s*(?:no|none|skip|pass|cancel|omit|hold(?: off)?|leave (?:it )?(?:out|off)|not? (?:needed|wanted|this time|thanks)|don['’]?t (?:want|need|send)(?: it)?|0)\s*\)`),
+  way(String.raw`${LIST}(?<sep>\s*[,?–—-]+\s*|\s+|(?=['’]s\b))(?:${SAID_NO.join("|")})(?!\w)${REST}${STOPS}`)];
+/** The same, said first, in a clause with nothing else of ours in it: "I don't want mango. Watermelon please." */
+const BEFORE = [
+  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:i|we|please|pls|really|actually|just)\s+)*(?:do(?:n['’]?t| not))\s+(?:(?:really|actually)\s+)?(?:want|need|send|bring|get|include|add|like|give|order|ship)(?:\s+(?:me|us))?(?:\s+(?:any|more|the|that))*\s+${LIST}${REST}${STOPS}`),
+  way(String.raw`\b(?:the (?:ones?|thing|item|kind)|what)(?: that)?\s+(?:i|we)\s+(?:do(?:n['’]?t| not))\s+(?:want|need)\s+(?:is|are)\s+${LIST}${STOPS}`),
+];
+/** "Mango I don't need 2 cases of watermelon": the "no" stands between two, and only they know whose it is. */
+const BETWEEN = new RegExp(String.raw`◆\s+(?:(?:is|are)\s+)?(?:(?:the\s+)?ones?\s+)?(?:(?:that|which)\s+)?(?:i|we)\s+${NOT}\s+${WISH}(?:\s+(?!but\b)[\w/]+){0,4}\s+◆`, "i");
 /** Asked, and not told: "do you have treet in stock", "is treet still on the shelf?" */
 const ASKED = /^\s*(?:(?:hi|hello|hey|so|ok|please|pls|and|good (?:morning|afternoon|evening))\b[\s,!.]*)*(?:do|does|did|can|could|would|will|is|are|have you|has|how|what|when|where|which|who|why|any|got any)\b/i;
 /** Something else is asked for besides what they have. */
@@ -75,7 +107,7 @@ export function passedOver(shape: string, names: number): PassedOver {
   // Each name is one ◆ while it's read, however long it is, so a long line takes no longer than its words.
   const at: number[] = [];
   let short = "";
-  for (const { 0: text, index } of shape.matchAll(/◆(?:[\s-]*◆)*|[^◆]/gu)) {
+  for (const { 0: text, index } of shape.matchAll(/◆(?:(?:\s+|-)?◆)*|[^◆]/gu)) {
     at.push(index);
     short += text.startsWith("◆") ? "◆" : text;
   }
@@ -102,6 +134,20 @@ function readShort(shape: string, names: number): PassedOver {
         left = left.slice(0, all[0]) + " ".repeat(end - all[0]) + left.slice(end);
       }
   };
+  // "Treet and mango is the one I don't want", "send treet and mango I don't need": one of them, or both?
+  let whose = BETWEEN.test(left);
+  const alone = (found: RegExpMatchArray) => {
+    const several = (found[1]?.match(/◆/g) ?? []).length > 1;
+    const before = left.slice(0, found.index).split(/[;.!?\n–—-]|\bbut\b/).pop() ?? "";
+    const listed = /◆\s*,\s*$/.test(before);
+    const plural = /\bare\b|\b(?:both|them|neither)\b/i.test(found[0]);
+    if (!several && !(listed && /[,?–—-]/.test(found.groups?.sep ?? "") && !/\b(?:it|that)\b/i.test(found[0]))) return true;
+    if (plural || (several && !/,/.test(found[1] ?? "") && !/\bis\b|\bisn|['’]s\b/i.test(found[0]) && !ASKS.test(before))) return true;
+    whose = true;
+    return false;
+  };
+  take(AFTER, alone);
+  take(BEFORE);
   take(SWAPS);
   const swapped = spans.length;
   const had = left;
@@ -117,5 +163,5 @@ function readShort(shape: string, names: number): PassedOver {
     if (ASKS.test(left) && !ANOTHER.test(left)) return none;
   } else if (spans.length > swapped && MORE_OF_IT.test(left)) return { spans, unclear: true };
   if (names < 2) return { spans, unclear: false };
-  return { spans, unclear: SWAPPING.test(left) || (!ASKED.test(had) && !/\?\s*$/.test(had) && HAVING.test(left)) };
+  return { spans, unclear: whose || SWAPPING.test(left) || (!ASKED.test(had) && !/\?\s*$/.test(had) && HAVING.test(left)) };
 }

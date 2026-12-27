@@ -1,4 +1,5 @@
 import { fold } from "../../kit/search.ts";
+import { rightNow } from "./hours.ts";
 import { ELSEWHERE, EXPORTS, isPlace, list, placeIn } from "./places.ts";
 
 /** The words a request is made of, sorted by what each one does. Anything on none of these lists is kept, never guessed at. */
@@ -21,7 +22,7 @@ export const TIME = list(
 );
 /** Ordinary words of a sentence. Next to an item's name they don't change which item it is; "brush" would. */
 const SENTENCE = list(
-  "my our your ur stuff thing things his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
+  "besides aside apart my our your ur r stuff thing things his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
     "every all both another different same cheap cheaper cheapest best much many more most less few enough what whats which who whose where wheres when whens why how hows was be been am did done doing could would should will shall might must let lets know ask asking tell say said see give gimme send bring sent call email text fax number phone telephone contact talk speak person someone anyone people guests kids family friend friends " +
     "party parties event events wedding fiesta funeral picnic catering caterer restaurant restaurants hotel hotels store stores shop shops cafe bakery market markets school schools kitchen church office offices home house customer customers staff boss hold holds holding reserve reserved manager business wholesale retail discount discounts deal deals sale sales special specials promo promotion sample samples " +
     "price prices pricing priced cost costs fee fees charge charges free quote invoice invoices bill tax pay paying payment cash check cheque card credit terms term net account accounts open minimum minimums min maximum max limit available availability left inside large " +
@@ -75,7 +76,7 @@ export const isPlain = (word: string) => isContext(word) && !TURNS.has(word) && 
 const ONLY = list("just only also too especially mostly mainly like such as including include includes for to at on by my our this that these those here what which whats how much many is it be deliver delivers delivery delivered price prices pricing cost costs quote thats first second both all every another different if send bring");
 export const singlesOut = (word: string | undefined, typed: string) => (word ? ONLY.has(word) || TIME.has(word) || isPlace(word) || PACKING.has(word) || /^x?\d|^x$/.test(word) : /^[$@%#"'“”‘’]+$/.test(typed));
 export const NEGATIONS = list("no not without except minus dont excluding exclude wo avoid avoiding omit omitting skip nothing never");
-export const QUESTION = /^(?:(?:hi|hello|hey|yo|hafa adai|h[aå]fa adai|good (?:morning|afternoon|evening))\b[\s,!.]*)*(?:do|does|did|can|could|would|will|is|are|have|has|how|hows|what|whats|what['’]s|when|where|wheres|where['’]s|which|who|why)\b/i;
+export const QUESTION = /^(?:(?:hi|hello|hey|yo|hafa adai|h[aå]fa adai|good (?:morning|afternoon|evening))\b[\s,!.]*)*(?:do|does|did|can|could|would|will|is|are|r|have|has|how|hows|what|whats|what['’]s|when|where|wheres|where['’]s|which|who|why)\b/i;
 
 /** What Pacific Grocers publishes, said in answer to a question about it. */
 export interface Said {
@@ -85,6 +86,8 @@ export interface Said {
   ask?: string;
   /** `more` is what's still theirs to ask, so it's said last. */
   asks?: boolean;
+  /** It's about this minute, so it's read off the clock again whenever it's drawn. */
+  now?: boolean;
 }
 /** What they named, and when. */
 interface Asked {
@@ -98,14 +101,14 @@ interface Asked {
   alone: boolean;
 }
 interface Topic {
-  name: "deliver" | "export" | "pickup" | "address" | "contact" | "merchandising" | "sampling" | "hours";
+  name: "deliver" | "export" | "pickup" | "address" | "contact" | "merchandising" | "sampling" | "hours" | "base";
   /** One of these makes it the question. */
   is: Set<string>;
   /** These may be in it too. Any other word, and we can't be sure what's being asked, so nothing is answered. */
   may: Set<string>;
   say: (asked: Asked) => Said;
 }
-const AROUND = "around your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
+const AROUND = "around r your ur youre my our it this that all any anywhere everywhere much how what whats when where which will would be for and or on at from about give tell know ask offer offers available possible if so just also still really";
 const COUNTS = "zero one two three four five six seven eight nine ten eleven twelve".split(" ");
 const DAY = /\b(?:(by|for|on|this|next)\s+)?(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(?:(by|for)\s+)?(today|tomorrow)\b/gi;
 /**
@@ -155,7 +158,16 @@ const delivering = (asked: Asked): Said => {
 export const DELIVERED: Said = { lead: "Local delivery is free anywhere on Guam.", more: "", asks: true };
 const HOME = "home homes house houses apartment apartments condo residence residential residences doorstep door".split(" ");
 
+/** "Are you open now", "r u open?", "still open today". Any other day or hour in it, and it's the week they want. */
+const ASKS_NOW = /^(?![^]*\b(?:tomorrow|tonight|until|till?|every|holidays?|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekends?|christmas|new year\S*|what|when|hours)\b)(?![^]*\d)[^]*(?:\b(?:are|r|is)\b[^]*\bopen(?:ed)?\b|\b(?:open|closed)\b[^]*\b(?:now|today)\b|\bstill open\b|\b(?:you|u|yall|you guys) (?:open|closed)\b)/i;
 const TOPICS: Topic[] = [
+  {
+    name: "base",
+    is: list("military base bases commissary commissaries"),
+    may: list(`${AROUND} deliver delivers delivering delivery deliveries delivered supply supplies supplying service services store stores retailer retailers food customer customers go run runs army navy marine marines naval air force andersen anderson afb camp blaz orders order islandwide onto`),
+    // What we publish is that we supply them. How it gets through the gate is for the office to say.
+    say: () => ({ lead: "We supply food retailers on base.", more: "Ask us about delivery there." }),
+  },
   {
     name: "deliver",
     is: list("deliver delivers delivering delivery deliveries delivered"),
@@ -213,6 +225,7 @@ const TOPICS: Topic[] = [
     is: list("hours open opens opening openings close closes closed closing sunday sundays"),
     may: list(`${AROUND} business office offices branch branches warehouse store shop today late early now until usual regular normal holiday holidays new good year years eve black`),
     say: ({ has, typed, alone }) => {
+      if (alone && ASKS_NOW.test(typed)) return { ...rightNow(), now: true };
       const both = alone ? "The same on Guam and Saipan. Call ahead on holidays." : "";
       if (has("sunday", "sundays", "sun")) return { lead: "Closed Sunday.", more: `Monday to Friday 8 am to 5 pm, Saturday 8 am to noon. ${both}` };
       if (has("weekend", "weekends")) return { lead: "Saturday 8 am to noon, closed Sunday.", more: `Monday to Friday 8 am to 5 pm. ${both}` };
@@ -237,12 +250,15 @@ export function publishedFor(words: readonly string[], typed: string, known: (wo
   let asked = TOPICS.filter((topic) => words.some((word) => topic.is.has(word)));
   // "Do you stock our shelves"
   if (/\bstock(?:s|ing)? (?:(?:our|the|my|your) )?shel(?:f|ves)\b/i.test(typed)) asked = [...asked, ...TOPICS.filter((topic) => topic.name === "merchandising" && !asked.includes(topic))];
+  // "Treet for the commissary" is an order.
+  if (words.some((word) => known(word) && !NEUTRAL.has(word))) asked = asked.filter((topic) => topic.name !== "base");
   const names = (name: Topic["name"]) => asked.some((topic) => topic.name === name);
   // An island or a village by itself: whether we get there is the likeliest question.
   if (asked.length === 0 && words.length > 0 && words.every(isPlace)) asked = TOPICS.filter((topic) => topic.name === "deliver");
   if (asked.length === 0 || has("account", "accounts", "job", "jobs")) return null;
   // "Sunday" is a question about hours only beside another one: "pickup on Sunday", but not "need rice Sunday".
   if (asked.length === 1 && names("hours") && !has("hours", "open", "opens", "opening", "openings", "close", "closes", "closed", "closing")) return null;
+  if (names("base")) asked = asked.filter((topic) => topic.name !== "deliver");
   const understood = (word: string) => asked.some((topic) => topic.is.has(word) || topic.may.has(word)) || FILLER.has(word) || TIME.has(word) || /^\d/.test(word) || isPlace(word) || known(word);
   if (!words.every(understood)) {
     const place = asked.every((topic) => topic.name === "deliver" || topic.name === "export") ? somewhereElse(words, typed, understood) : null;

@@ -1,4 +1,4 @@
-import { useGuamNow, type GuamNow } from "../../kit/guam-clock.ts";
+import { guamNow, useGuamNow, type GuamNow } from "../../kit/guam-clock.ts";
 
 export interface WarehouseStatus {
   open: boolean;
@@ -93,3 +93,9 @@ export function getWarehouseStatus({ weekday: day, minutes: mins }: Pick<GuamNow
 
 /** Kept right through noon, closing and midnight while the page stays open. */
 export const useWarehouseStatus = (): WarehouseStatus => getWarehouseStatus(useGuamNow());
+
+/** What "are you open now" is answered with. */
+export function rightNow(at?: number): { lead: string; more: string } {
+  const { open, detail } = getWarehouseStatus(guamNow(at));
+  return { lead: open ? "Usually open now." : "Usually closed now.", more: `${detail}.` };
+}

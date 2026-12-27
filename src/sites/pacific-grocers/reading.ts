@@ -31,6 +31,20 @@ const without = (answer: Answer): Reading => ({
 });
 export const UNREAD = without(waiting);
 
+/** For a line that stops the search: nothing is shown for it, their words stay, and they can still ask. */
+const STOPPED: Reading = { ...without({ kind: "question", said: { lead: "We couldn’t search for that.", more: "Ask us as written." }, aside: true }), askLabel: () => "Ask my question", movedOn: () => true };
+/** No search may take the page down, whatever it trips on. Each part answers for itself when it can't. */
+export function guarded(read: Reading): Reading {
+  const safe = <A extends unknown[], R>(does: (...given: A) => R, instead: (...given: A) => R) => (...given: A): R => {
+    try {
+      return does(...given);
+    } catch {
+      return instead(...given);
+    }
+  };
+  return Object.fromEntries(Object.entries(STOPPED).map(([name, instead]) => [name, safe(read[name as keyof Reading] as (...given: unknown[]) => unknown, instead as (...given: unknown[]) => unknown)])) as unknown as Reading;
+}
+
 let current: Reading = UNREAD;
 let coming: Promise<void> | undefined;
 const waitingFor = new Set<() => void>();
@@ -41,7 +55,7 @@ function become(next: Reading) {
 
 /** Fetches it once. After a dropped connection the next touch tries again. */
 export function loadReading(): Promise<void> {
-  coming ??= import("./answer.ts").then(become, () => {
+  coming ??= import("./answer.ts").then((read) => become(guarded(read)), () => {
     coming = undefined;
     become(without(missed));
   });

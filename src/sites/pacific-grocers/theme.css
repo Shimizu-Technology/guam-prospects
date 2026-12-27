@@ -848,6 +848,11 @@
     }
   }
 
+  & .pg-brands .pg-drawn {
+    margin-top: 28px;
+    font-size: 0.9375rem;
+    color: var(--soft);
+  }
   & .pg-head .pg-drawn {
     margin-top: 6px;
     font-size: 0.9375rem;
@@ -1638,6 +1643,12 @@
         --stand: 48px;
       }
     }
+    & .pg-tag-ask:has(.pg-line[data-tall="all"]) {
+      display: block;
+      & .pg-line-word {
+        --stand: 38px;
+      }
+    }
     & .pg-tag h1 {
       --h1: 3.5rem;
       --h1-line: 1.02;
@@ -1681,7 +1692,8 @@
       margin-top: 34px;
     }
     & .pg-brand {
-      --cm: min((100vw - 2 * var(--edge)) / 122, 11.8px);
+      /* Sized from the column they stand in, so the brands keep the same air between them on any desk. */
+      --cm: calc((min(100vw, 1320px) - 2 * var(--edge)) / 127);
       &:not([data-brand="Armour"]) .pg-rail::before {
         content: none;
       }
@@ -1962,6 +1974,9 @@
       --h1: 2.75rem;
       padding-top: 6px;
     }
+    & .pg-tag-ask:has(.pg-line[data-tall]) {
+      display: block;
+    }
     & .pg-tag-ask .pg-line {
       --least: 1.5rem;
       font-size: 2.25rem;
@@ -2088,7 +2103,8 @@
     & .pg-who {
       padding-block: 64px 68px;
       & .pg-wrap {
-        --t: min(1.34vw, 17.5px);
+        /* The last line, "supermarkets.", and the rest grow up to it. */
+        --t: min(6vw, 72px);
         display: grid;
         grid-template-columns: auto minmax(0, 1fr);
         gap: 48px;
@@ -2096,14 +2112,14 @@
     }
     & .pg-grow {
       line-height: 1.04;
-      & span:nth-child(1) { font-size: calc(2.2 * var(--t)); }
-      & span:nth-child(2) { font-size: calc(2.6 * var(--t)); }
-      & span:nth-child(3) { font-size: calc(3 * var(--t)); }
-      & span:nth-child(4) { font-size: calc(3.5 * var(--t)); }
-      & span:nth-child(5) { font-size: calc(4 * var(--t)); }
-      & span:nth-child(6) { font-size: calc(4.6 * var(--t)); }
-      & span:nth-child(7) { font-size: calc(5.2 * var(--t)); }
-      & span:nth-child(8) { font-size: calc(6.2 * var(--t)); }
+      & span:nth-child(1) { font-size: calc(0.44 * var(--t)); }
+      & span:nth-child(2) { font-size: calc(0.5 * var(--t)); }
+      & span:nth-child(3) { font-size: calc(0.56 * var(--t)); }
+      & span:nth-child(4) { font-size: calc(0.63 * var(--t)); }
+      & span:nth-child(5) { font-size: calc(0.7 * var(--t)); }
+      & span:nth-child(6) { font-size: calc(0.78 * var(--t)); }
+      & span:nth-child(7) { font-size: calc(0.88 * var(--t)); }
+      & span:nth-child(8) { font-size: var(--t); }
     }
     & .pg-stockers {
       margin-top: 0;
@@ -2111,22 +2127,70 @@
       flex-direction: column;
       padding: 34px 32px 36px;
       & h3 {
-        font-size: min(3.2vw, 2.75rem);
+        font-size: min(4vw, 3.5rem);
       }
       & p {
         margin-top: 16px;
-        font-size: clamp(1.0625rem, 1.62vw, 1.375rem);
+        font-size: clamp(1.0625rem, 1.9vw, 1.625rem);
       }
       & p:last-child {
         margin-top: auto;
         padding-top: 20px;
-        font: 400 min(2.1vw, 1.75rem) / 1.12 var(--d-font-display);
+        font: 400 min(2.6vw, 2.125rem) / 1.12 var(--d-font-display);
         text-wrap: balance;
       }
     }
   }
   @media (min-width: 1000px) {
     --edge: 48px;
+    /* The two offices side by side on one shelf, with the week they share on a tag between them. */
+    & .pg-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding-block: 56px 30px;
+    }
+    & .pg-island + .pg-island {
+      margin-top: 0;
+    }
+    & .pg-island .pg-island-deck {
+      flex-direction: column;
+      align-items: flex-start;
+      padding-inline: max(var(--edge), (100vw - 1320px) / 2 + var(--edge)) 0;
+      & h3 {
+        padding-bottom: 0.2em;
+        font-size: min(13vw, 11rem);
+        line-height: 0.8;
+      }
+      & a {
+        padding-block: 0 20px;
+        font-size: min(4.6vw, 3.75rem);
+      }
+    }
+    & .pg-island + .pg-island .pg-island-deck {
+      padding-inline: var(--edge);
+    }
+    & .pg-island .pg-rail > .pg-wrap {
+      min-height: 50px;
+      max-width: none;
+      padding: 0;
+    }
+    & .pg-island .pg-rail-tag {
+      z-index: 1;
+      flex: none;
+      flex-wrap: nowrap;
+      translate: 50%;
+      white-space: nowrap;
+    }
+    & .pg-island + .pg-island .pg-rail-tag {
+      display: none;
+    }
+    & .pg-island:first-of-type .pg-rail {
+      z-index: 2;
+    }
+    & .pg-two-more {
+      grid-column: 1 / -1;
+      text-align: center;
+    }
     /* On one line, so both offices' numbers are on the first screen under the week. */
     & .pg-head-week {
       padding-block: 24px 22px;
@@ -2249,13 +2313,13 @@
       font-size: 0.875rem;
     }
     & .pg-week-shelf li {
-      font-size: 0.8125rem;
+      font-size: 0.875rem;
+      letter-spacing: -0.03em;
       & b {
         font-size: 1.0625rem;
       }
       &[data-day="6"] {
-        translate: -4px;
-        font-size: 0.75rem;
+        translate: -3px;
       }
     }
   }
