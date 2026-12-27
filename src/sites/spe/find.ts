@@ -1102,6 +1102,8 @@ function struck(typed: string): { rest: string; gone: string[] } {
   const gone: string[] = [];
   let said = typed;
   const plus = /[+＋]/.test(typed);
+  /** "Udon only, rice next month" puts the rice off without naming it twice. */
+  const onlyNow = goods.length > 1 && /\b(?:only|just(?! (?:a|an|the|to|in|like|curious|look\w*|check\w*|wonder\w*|ask\w*)\b)|dake|nomi)\b|だけ|のみ/i.test(typed);
   for (const { from, to, words } of [...goods].reverse()) {
     const [before, after] = [typed.slice(0, from), typed.slice(to)];
     const again = goods.some((other) => other.from < from && same(other.words, words));
@@ -1119,7 +1121,7 @@ function struck(typed: string): { rest: string; gone: string[] } {
       cut(from - minus[0].length, to + after.match(/^(?:\s+(?!(?:and|or|for|with|to)\b)[a-z'’]+)*/i)![0].length);
       continue;
     }
-    const later = (found: RegExpMatchArray | null, put: string | undefined) => found !== null && (put === undefined || (again && !dated && !orders.test(found[0])));
+    const later = (found: RegExpMatchArray | null, put: string | undefined) => found !== null && (put === undefined || ((again || onlyNow) && !dated && !orders.test(found[0])));
     // 豆腐を他の業者から買っていますが、値段を教えてください says where they buy it now. Nothing else is asked for, so it isn't taken off.
     const only = !goods.some((other) => !same(other.words, words));
     const japanese = only && /^\s*(?:を|は)?\s*(?:別|他|ほか|よそ|自)/.test(after) ? null : after.match(STRUCK_JA);
@@ -1128,6 +1130,12 @@ function struck(typed: string): { rest: string; gone: string[] } {
     if (japanese && !inside && (japanese[1] || /^\s*(?:の|分|キャンセル|削除|取)/.test(japanese[0])) && later(japanese, japanese[3])) {
       const list = before.match(/(?:[^\s、,，。\n]+(?:と|や|・))*$/)![0];
       cut(from - (again ? 0 : list.length), to + japanese[0].length);
+      continue;
+    }
+    // うどんだけ、来月は米.
+    const next = onlyNow && !dated && !orders.test(after) && before.match(/(?:来週|再来週|来月|次回|今度|後日)は?\s*$/);
+    if (next && /^\s*(?:を|です|で)?\s*(?:$|[。、,.!！\n])/.test(after)) {
+      cut(from - next[0].length, to);
       continue;
     }
     const romaji = after.match(STRUCK_ROMAJI);
@@ -1469,6 +1477,17 @@ const browses = (typed: string) => {
   return (BROWSE.test(said) || BROWSE_JA.test(said) || BROWSE_ROMAJI.test(said)) && !byName(typed);
 };
 
+/** What our goods are drawn in or on. We don't list these, so no reader takes them for something ruled out: "rice, no bag". */
+const PACKING = list("whole fish, ice, styrofoam, foam box, bag, sack, bottle, tub, barrel, bone, can, jar, rice bowl, 氷, 発泡スチロール, 袋, 米袋, 瓶, ボトル, 樽, 桶, 骨, 缶");
+const LEAVES_OUT = /\b(?:no|not|without|minus|hold|skip|free|except|instead)\b|(?:^|\s)[-−–]\s?\S|フリー|やっぱ|やはり|不要|いら|要ら|抜|なし|無し|以外|ない/i;
+function unpacked(typed: string, result: Result): Result {
+  if (!(result.no || LEAVES_OUT.test(typed)) || !(result.found.length || result.held?.length)) return result;
+  const said = typed.normalize("NFKC").toLowerCase();
+  const named = PACKING.filter((word) => (isJapanese(word) ? said.includes(word) : new RegExp(`(?<!\\d\\s?)\\b${word}s?\\b`).test(said)));
+  const plain = (one: Found) => (named.some((word) => list(one.line.drawn).includes(word)) ? { ...one, subject: { ...one.subject, crate: true } as Subject } : one);
+  return named.length ? { ...result, found: result.found.map(plain), held: result.held?.map(plain) } : result;
+}
+
 /** An allergy, a diet, or what a thing is made with. "Tofu, not rice" is none of them. */
 const CONTENTS = /\bfree\b|contain|\beat|\bin (?:it|them)\b|inside|made (?:with|from|without)|ingredient|additive|\bmsg\b|ajinomoto|味の素|vegan|vegetarian|halal|kosher|animal|plant based|gluten|sodium|sugar|\bsalt|含|入って|不使用|使っ|使わ|フリー|食べ|無添加|原材料|成分|減塩|無糖|砂糖|塩分|\bin (?:the|my|our) /i;
 const MADE_WITHOUT = /\b(?:without|with no|w\/o|minus)\b|\bout of the\b|(?:抜き|ぬき|なし|無し)の|\b(?:nashi|nuki)(?: no)? [a-z]/i;
@@ -1498,7 +1517,7 @@ export function search(query: string): Result {
     const { found, held } = search(wanted.join(", "));
     return { found: [], held: clear(held ?? found, never).map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject })), other };
   }
-  const result = answered(typed);
+  const result = unpacked(typed, answered(typed));
   return !result.found.length && result.held === undefined && (result.diet || result.no) && !result.alcohol && !contents(typed) ? { ...result, left: true } : result;
 }
 
