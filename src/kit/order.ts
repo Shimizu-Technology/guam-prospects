@@ -9,7 +9,7 @@ interface OrderOptions {
 }
 
 const UNIT =
-  "(?:cases?|cs|c\\/s|ctns?|cartons?|boxe?s?|bx|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
+  "(?:cases?|cse?s?|c\\/s|ctns?|cartons?|boxe?s?|bxs?|plts?|skids?|sks?|bags?|bibs?|dozens?|dz|doz|pcs|pieces?|packs?|pks?|pallets?|bottles?|btls?|cans?|tubs?|trays?|flats?|jars?|rolls?|sacks?|pails?|buckets?|sleeves?|bundles?|ケース|箱|袋|本|個|枚|パック)";
 const NUMBER = "(?:\\d+(?:[.,]\\d+)?|[½¼¾]|an?|one|two|three|four|five|six|seven|eight|nine|ten|half an?)";
 /** Starts an item: "3 cases", "2 cs", "1 1/2 dozen". */
 const AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])(?:\\d+ )?(?:\\d/\\d|${NUMBER})\\s?${UNIT}(?![\\p{L}\\p{N}])`, "giu");
@@ -26,7 +26,7 @@ const ONLY_STATE = new RegExp(`^(?:(?:please |pls |just |only |but )?(?:(?:not|n
 /** A unit with no amount is an item: "no mini, sleeves". */
 const BARE_UNIT = new RegExp(`^${UNIT}$`, "iu");
 /** Everyday pairs that are one thing. */
-const PAIRS = /\b(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|black|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders|white)\b/giu;
+const PAIRS = /\b(?:(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|cookies?|biscuits?|ham|surf|bed|head|rice)\s*(?:and|&|'?n'?)\s*(?:cheese|half|vinegar|pepper|sour|chips?|jelly|beans?|cream|gravy|turf|bath|shoulders)|black\s*(?:and|&|'?n'?)\s*white)\b/giu;
 /** Not a place to cut: "thick and thin", "hot and spicy", "boneless/skinless", "peeled & deveined". Both sides describe one item. */
 const DESCRIBE = "hot|sour|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
 const BOTH_DESCRIBE = new RegExp(`\\b(?:(?:${DESCRIBE})(?:\\s+(?:and|&)\\s+|\\s*[&/]\\s*)(?:${DESCRIBE})|p\\s?&\\s?d|arm\\s*(?:&|and)\\s*hammer|lea\\s*(?:&|and)\\s*perrins|johnson\\s*(?:&|and)\\s*johnson|[a-z]\\s?&\\s?[a-z](?:['’]?s)?(?=\\s|$))\\b`, "giu");
