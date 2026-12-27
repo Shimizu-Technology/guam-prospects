@@ -93,6 +93,8 @@ const SAFE = [
   // "we had 2 cs last week, same again", "it's been great", "been using it for years"
   /\b(?:had (?=\d+ (?:cs|cases?|bags?|box(?:es)?|lbs?|packs?|cans?|tubs?|dozen|dz)\b)|(?:has|have|its|theyve|weve|hes|shes|ive) been (?:great|good|excellent|awesome|perfect|popular|selling (?:great|well|fast|good|like crazy))\b(?! (?:without|until|till|but))|(?:have |ive |weve |theyve |has )?been (?:using|buying|ordering|getting|carrying|selling|serving) (?=.{2,40} (?:for (?:years|months|ages|a while|a long time|\d+)|since)\b))/g,
   /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b/g,
+  // "5 cs X. Invoice to Joe's Diner", "I'm a private chef"
+  /\b(?:invoice|bill|receipt|charge)(?: (?:it|this|us|goes|made out))? to (?:(?!(?:no|not|without|and|or|but|also|plus|need|send|skip|hold|cancel|minus)\b)[a-z]+ ?){1,4}(?=$|[.,;:!?|])|\bprivate (?=(?:chef|cook)s?\b)/g,
   // "nothing but Pepsi" is only Pepsi. "12OZ CN 24/CS"
   /\bnothing but\b|\bcn(?= ?(?:\d|[,.;]|$))/g,
   /\b(?:load(?:ing)? (?:me|us) up (?:on|with)|(?:drop|dropping) off (?=(?:\S+ ){1,5}(?:at|by|to) (?:the|our|my) (?:dock|gate|door|back|kitchen|loading|side|store|shop|restaurant|office|warehouse|hotel|school|port|pier|house)\b)|(?:has|have|did|if) (?=.{2,40}\blanded\b)|(?<=\b(?:has|have|did|if) .{2,40})landed(?= ?(?:yet|already|today|this week|[?.!,]|$)))/g,
@@ -372,7 +374,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const dashed = /\S ?\+ ?\S/.test(text ?? all.join(" + ")) && saysNo(text ?? all.join(" + "));
   const clear = (part: string) => {
     if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
-    const typed = wordsOf(part).join(" ");
+    // "2 cs X before Friday", "call before delivery": a time, not something they had before.
+    const typed = wordsOf(part).join(" ").replace(/\bbefore (?=(?:(?:the|this|next|our|my|coming) )*(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|satur|sat|sun)(?:day)?\b|(?:the |this |our |your |my )?(?:weekend|holidays?|christmas|xmas|new years?|thanksgiving|fiesta|party|event|noon|lunch|dinner|breakfast|opening|closing|service|deliver(?:y|ing)|drop ?off|pick ?up|coming|dropping|arriving|unloading|end of)\b|(?:\d{1,2} ?(?:am|pm)?|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)\b)/g, "by ");
     if (have && part.includes(have.trim())) return false;
     // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
     if (parts.length > 1 && (/\bhold (?!(?:my|our|the) (?:order|delivery)\b)(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b/i.test(part) || (/[a-z)] ?x?0\W*$/i.test(part) && parts.some((other) => other !== part && /(?<![\d.])[1-9]/.test(other))))) return false;

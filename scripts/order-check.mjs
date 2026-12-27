@@ -2,6 +2,8 @@
 import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 
 const CASES = {
+  "taro(no) pita(yes)": ["taro(no)", "pita(yes)"], "taro: no pita: yes": ["taro: no", "pita: yes"], "taro=no pita=yes": ["taro=no", "pita=yes"], "taro no pita yes": ["taro no", "pita yes"], "pita yes taro no": ["pita yes", "taro no"],
+  "minus taro: 2 cs pita, 2 cs ribs": ["minus taro", "2 cs pita", "2 cs ribs"], "w/o taro: pita 2, ribs 2": ["w/o taro", "pita 2", "ribs 2"], "no: taro, pita": ["no: taro, pita"], "no taro yes pita": ["no taro yes pita"],
   "2 baguettes n 1 boule": ["2 baguettes", "1 boule"], "2 cs taro n 3 cs pita": ["2 cs taro", "3 cs pita"], "grab n go containers 2 cs": ["grab n go containers 2 cs"], "mac n cheese": ["mac n cheese"],
   "honeydew x2 taro x3": ["honeydew x2", "taro x3"],
   "taro qty 2 pita qty 3 honeydew qty 1": ["taro qty 2", "pita qty 3", "honeydew qty 1"],
@@ -155,6 +157,8 @@ const long = Date.now();
 splitOrder("rice and ".repeat(700));
 splitOrder("a".repeat(6000));
 splitOrder("1 ".repeat(3000));
+splitOrder("taro no pita yes ".repeat(300) + "ribs");
+splitOrder("no " + "a".repeat(3000) + ": " + "b ".repeat(1500));
 if (Date.now() - long > 1500) say(`slow on long text: ${Date.now() - long} ms`);
 console.log(bad ? `${bad} problems` : `order: ${Object.keys(CASES).length} orders cut correctly, no word lost in 4,000 more`);
 process.exit(bad ? 1 : 0);
