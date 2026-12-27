@@ -605,11 +605,11 @@
     --star: min(100cqh - var(--words) - 72px, 114cqw - var(--drop));
     --sx: (var(--inset) - 50cqw);
     --sy: (var(--star) - 50cqh);
-    --w: min(126cqw, 1.3 * (100cqh - var(--words)));
-    /* The cut waits off the side, with its tip showing under the star. */
+    --w: min(112cqw, max(78cqw, 1.2 * var(--star)));
+    /* With no photo, the drawn cut waits off the side, so nothing sits behind the words. */
     --wait: (1 - var(--shown));
-    --x: calc(var(--wait) * -74cqw);
-    --y: calc(-50cqh + (1 - var(--wait)) * (100cqh - var(--words)) * 0.6 + var(--wait) * (var(--star) + 34px));
+    --x: calc(var(--wait) * -120cqw);
+    --y: calc(var(--star) * 0.48 + 32px - 50cqh);
     --r: calc(-40deg + var(--wait) * 60deg);
   }
   .fs-opening .fs-photo {
@@ -1668,8 +1668,7 @@
       --a: 6deg;
       --star: (100cqh - var(--words) - 72px);
       --w: 106cqw;
-      --x: calc(var(--wait) * -70cqw);
-      --y: calc(-50cqh + (1 - var(--wait)) * (100cqh - var(--words)) * 0.5 + var(--wait) * (var(--star) + 28px));
+      --y: calc((100cqh - var(--words)) * 0.5 - 50cqh);
       --r: calc(-20deg + var(--wait) * 26deg);
     }
     .fs-opening .fs-photo {
