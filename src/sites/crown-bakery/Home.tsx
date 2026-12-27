@@ -186,7 +186,7 @@ export function Home() {
       <section className="cb-hero" aria-label="Bread today and tomorrow">
         <div className="cb-wrap cb-hero-grid">
           <div className="cb-counter">
-            <Photo name="challah" alt="Braided challah with sesame on a baking tray" sizes="(max-width: 999px) 320px, 480px" priority fallback={<BreadArt name="pullman" eager />} />
+            <Photo name="challah" alt="Braided challah with sesame" sizes="(max-width: 999px) 320px, 480px" priority fallback={<BreadArt name="pullman" eager />} />
           </div>
           <div className="cb-hero-text">
             <h1 className="cb-sentence">

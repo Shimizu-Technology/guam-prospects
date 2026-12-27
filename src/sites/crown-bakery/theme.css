@@ -467,7 +467,7 @@
       height: 100%;
     }
   }
-  /* The rows of braids. The build crops the file above the edge of the tray. */
+  /* The rows of braids. The build crops the file to bread, without the tray or its paper. */
   .cb-counter .cb-photo img {
     object-position: 60% 0;
   }
