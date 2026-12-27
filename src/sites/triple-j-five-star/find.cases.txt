@@ -2586,3 +2586,8 @@ meat & groceries | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip 
 brisket without smoked stuff tnx | = brisket; raw only
 beef, no brisket tnx | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 tnx any cut besides ribeye roast | ~ tenderloin brisket tomahawk patties ribeye strip tri-tip t-bone short-rib; browsing
+ribeye yes, brisket no tnx | ~ ribeye
+please no beef | ~ simplot pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags; no beef
+tnx not Certified Angus Beef | ~ simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing; all angus
+is the ribeye good for grilling or nah thanks | ~ ribeye rib-roast tomahawk
+Tyson, no thanks | none; for sales
