@@ -679,11 +679,13 @@ function sheetFor(text: string, tokens: Token[], strongs: boolean): SheetId | un
 function sheetsFor(parts: Token[][], counted: Set<Token[]>, bans: Ban[]): { sheets: SheetId[]; others: Token[][] } | undefined {
   const said = parts.map((p) => p.filter((t) => !t.not && !(FILLER.has(t.word) || TALK.has(t.word) || ASKING.has(t.word))));
   const doc = (p: Token[]) => DOC.test(p.map((t) => t.word).join(" "));
+  // "Asap" and "for the hotel" don't make it another thing. A food does.
+  const thing = (t: Token) => t.means.length > 0 || [t.word, single(t.word)].some((w) => KIT_FOODS.has(w) || FOODS.has(w) || GOODS.has(w) || OTHER_BREADS.has(w)) || OTHER_SALES.test(t.word);
   const one = said.map((p, i): SheetId | undefined => {
     if (counted.has(parts[i] as Token[])) return undefined;
     const text = p.map((t) => t.word).join(" ");
     const name = SHEET_NAMES.find(([, re]) => re.test(text));
-    const rest = p.filter((t) => !DOC.test(t.word) && !name?.[1].test(t.word) && !(name?.[0] === "air" && t.word === "produce") && !(name?.[0] === "lechef" && t.word === "bakery"));
+    const rest = p.filter((t) => thing(t) && !DOC.test(t.word) && !name?.[1].test(t.word) && !(name?.[0] === "air" && t.word === "produce") && !(name?.[0] === "lechef" && t.word === "bakery"));
     return name ? (rest.length === 0 ? name[0] : undefined) : rest.length > 0 && rest.every((t) => FOODS.has(single(t.word))) ? FOODS.get(single(rest[0]?.word ?? "")) : undefined;
   });
   const asked = said.some(doc);
@@ -899,7 +901,8 @@ export function sides(typed: string): { no: Token[][]; yes: Token[][] } {
     const until = (words_: string[]) => words_.filter((w) => marked(w) < 0);
     const lead = has_ < 0 ? piece : piece.slice(0, has_);
     // "1 case cinnamon rolls 2 cases cookies" is two things with only an amount between them.
-    if (mode === "") for (let i = 1; i < lead.length; i += 1) if (found[marked(lead[i] as string)]?.type === "amount" && lead.slice(0, i).some((w) => token(w).means.length > 0)) yes.push(until(lead.splice(0, i)).map(token)), (i = 0);
+    const nextItem = () => lead.findIndex((w, i) => found[marked(w)]?.type === "amount" && lead.slice(0, i).some((x) => token(x).means.length > 0));
+    if (mode === "") for (let i = nextItem(); i > 0; i = nextItem()) yes.push(until(lead.splice(0, i)).map(token));
     if (lead.length > 0) {
       const tokens = until(lead).map(token);
       const go = mode === "" ? "new" : carries({ joint, words: until(lead), tokens, amount: lead.some((w) => found[marked(w)]?.type === "amount"), sized: lead.some((w) => found[marked(w)]?.type === "size"), asked: yes, out, except: /^(?:allbut|except)$/.test(mode), series: inSeries([piece, ...pieces.slice(n + 1)]) });
@@ -1054,10 +1057,18 @@ const NOT_GOODS = /^(?:asap|urgent\w*|today|tomorrow|tmrw|tonight|mornings?|afte
 
 /** The items of an order that found no row, in their own words, so none is dropped silently. */
 function missed(typed: string, shown: Bread[], sheets: SheetId[]): string[] {
-  const pieces = splitOrder(typed, { names: NAMES });
+  const known = (w: string) => KIT_FOODS.has(w) || KIT_FOODS.has(single(w)) || FOODS.has(single(w)) || OTHER_BREADS.has(single(w)) || GOODS.has(single(w)) || OTHER_SALES.test(w);
+  const goods = (text: string) => {
+    const last = /([a-z]+)[^a-z]*$/i.exec(text)?.[1]?.toLowerCase() ?? "";
+    return known(last) && mean(last, false).means.length === 0;
+  };
+  // "Cookies and white rice" comes as one piece, and the rice is still an item.
+  const pieces = splitOrder(typed, { names: NAMES }).flatMap((piece) => {
+    const halves = piece.split(/\s+and\s+/i);
+    return halves.some(goods) && halves.some((h) => names_(h).length > 0) ? halves : [piece];
+  });
   if (pieces.length < 2) return [];
   const out = new Set(parse(typed).bans.flatMap((b) => b.tokens.flatMap((t) => t.means)));
-  const known = (w: string) => KIT_FOODS.has(w) || KIT_FOODS.has(single(w)) || FOODS.has(single(w)) || OTHER_BREADS.has(single(w)) || GOODS.has(single(w)) || OTHER_SALES.test(w);
   const tidy = (piece: string) => {
     const bare = piece.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, "").replace(/^(?:(?:can|could|may|i|we|you|get|have|send|need|want|would|like|also|and|plus|please|hi|hello)\s+)+(?=\S)/i, "");
     const short = bare.replace(/\s+(?:pls|plz|please|thanks|thank you|thx|po)$/i, "").replace(/(?<=[a-z]{3,}.*)\s+(?:for|by|to|at|before|on)\s.*$/i, "") || bare;

@@ -44,7 +44,7 @@ export const PAIRS: [RegExp, string][] = [
   [/\b(everything|anything|all|list|order|menu|lot|rest)((?: [a-z]+){0,4}) (?<!(?:chocolate|candy|granola|snack|breakfast|salad|coffee) )bar (?=[a-z])/g, "$1$2 barring "],
   [/(?<!\b(?:chocolate|candy|granola|snack|breakfast|salad|coffee|juice|sushi|wine) )\bbar (?=(?:the|any) )/g, "without "],
   // "Do the cinnamon rolls come iced or plain?" isn't about the plain bagel.
-  [/(?<!\b(?:no|not|without|except|excluding|exclude|minus|besides|than|from|for|skip|hold|omit|avoid|the)(?: [a-z]+)? )\b(iced|glazed|frosted|topped|filled|seeded|sliced) or plain\b(?! [a-z])|\bplain or (iced|glazed|frosted|topped|filled|seeded|sliced)\b(?! [a-z])/g, "$1$2"],
+  [/(?<!\b(?:no|not|without|except|excluding|exclude|minus|besides|than|from|for|skip|hold|omit|avoid|the)(?: [a-z]+)? )\b(iced|glazed|frosted|topped|filled|seeded|sliced) or plain\b(?! [a-z])|(?<!\b(?:no|not|without|except|excluding|exclude|minus|besides|than|from|for|skip|hold|omit|avoid|the)(?: [a-z]+)? )\bplain or (iced|glazed|frosted|topped|filled|seeded|sliced)\b(?! [a-z])/g, "$1$2"],
   [/\b(for|make|making|our) subs\b/g, "$1 sandwiches"],
   [/\bsub (?=(?:rolls?|buns?|breads?|loaf|loaves)\b)/g, "hoagie "],
   [/\bproof\b(?= (?:and|or|them|it|time|times|box|the|at|overnight|before)\b)/g, "proofed"],

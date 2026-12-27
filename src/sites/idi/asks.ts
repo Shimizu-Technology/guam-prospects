@@ -65,7 +65,7 @@ export function headline({ matches, all, clear, without, kind, browse, sheets, u
     // "Blueberry muffins, and croissants with no blueberry": one row here does say it.
     const left = (without ?? []).every((w) => !matches.some((b) => brandName(b) === w || b.name.toLowerCase().includes(w.replace(/s$/, ""))));
     // A brand isn't in the name, it's beside it.
-    const where = (without ?? []).some((w) => BREADS.some((b) => brandName(b) === w)) ? "" : " in the name";
+    const where = (without ?? []).some((w) => BREADS.some((b) => w.startsWith(brandName(b)))) ? "" : " in the name";
     if (without && without.length > 0 && left) return `${n} ${kind ? (n === 1 ? kind : KINDS[kind]) : n === 1 ? "item" : "items"} listed without ${new Intl.ListFormat("en-US", { type: "disjunction" }).format(without.map((w) => `“${w.replace("hotdog", "hot dog").replace("newyork", "New York")}”`))}${where}`;
     return `${n} ${n === 1 ? "item" : "items"} on the list. Ask Sales about your order.`;
   }

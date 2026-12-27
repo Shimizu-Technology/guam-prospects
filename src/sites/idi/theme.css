@@ -1868,6 +1868,14 @@ html:has([data-site="idi"] .find) {
     grid-template-columns: 1fr 1fr;
     column-gap: 72px;
   }
+  [data-site="idi"] .group-label + ul .row:nth-child(2) {
+    border-top: 0;
+  }
+  /* An odd last row has a line above it, and the empty place beside it gets the same one. */
+  [data-site="idi"] .list ul:has(> .row:last-child:nth-child(2n + 3))::after {
+    content: "";
+    border-top: 1.5px solid rgb(20 27 61 / 0.16);
+  }
   [data-site="idi"] .reach {
     grid-template-columns: repeat(3, auto);
     justify-content: space-between;
