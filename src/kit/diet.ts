@@ -368,10 +368,12 @@ const HARMLESS = [
   RAN_OUT,
   // "can u drop 6 cs", "not too fatty", "no smaller than 14 lb", "late notice", "looking to switch suppliers for beef", "send over pricing"
   /\b(?:can|could|will|would) (?:u|you|ya|yall) (?:please |pls )?drop (?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b ?(?:$|[?,.!]|(?:today|tomorrow|tmrw|by|at|this|please|pls|asap|on|\w+day)\b)(?!.* (?:from|off|out)\b))|\bnot (?:too|so|super|very) (?:expensive|pricey|costly|fatty|lean|thick|thin|big|small|large|heavy|tough|chewy|hard|soft)\b|\bno (?:smaller|bigger|larger|less|more|fewer|thicker|thinner|heavier|lighter|older|later|earlier) than (?=\d|an? (?:inch|pound|week|day)|noon)|\b(?:late|short|last minute) notice\b|\b(?:switch|switching|change|changing) (?:suppliers?|vendors?|distributors?)\b/g,
+  // "our current supplier can't keep up", "never ordered before, how do I", "no parking in front", "havent seen it in stores"
+  /\b(?:supplier|vendor|distributor|warehouse|kitchen|store|they) (?:cant|cannot|can not) (?:keep up|supply us|deliver (?:on time|to us)|fill (?:our|my) orders?)\b|\b(?:cant|cannot) keep up with (?:demand|orders|the orders|our orders)\b|\b(?:i |we |ive |weve )?(?:have )?never (?:ordered|bought|done this|used you(?: guys)?|purchased) (?:from (?:you(?: guys| all)?|yall|u|here) )?(?:before|online)\b(?!.*\b(?:and|never) (?:never|wont|will not)\b)|\bno parking\b|\b(?:havent|have not) seen (?:it|them|that|those|one|any) (?:in|at) (?:the )?(?:stores?|shops?|payless|market|town)\b/g,
   // "no quote needed", "dont need a quote, 2 cs". Not "no quote needed on tyson"
   /\bno (?:quotes?|samples?) (?:needed|necessary|required)\b(?! (?:on|for|of)\b)|\b(?:dont|do not) need (?:an? |any )?(?:quotes?|samples?)(?= ?(?:$|[,.;!]|(?:just|please|thanks)\b))/g,
   // "what time does the pan de sal come out", "when do the donuts sell out"
-  /(?<=\b(?:what time|when) (?:do|does) (?:\w+ ){1,6}(?:usually |normally )?)(?:come|sell|run) out\b/g,
+  /\b(?:come|sell|run) out\b(?<=\b(?:what time|when) (?:do|does) (?:\w+ ){1,7}out)/g,
   // "salted or unsalted doesnt matter", "chocolate that wont melt", "my cook quit so I'm ordering", "can your driver drop 2 cases at the gate"
   /\b(?:doesnt|does not|dont|do not) (?:really )?matter\b(?! (?:anymore|now))|\b(?:that|which|it) (?:wont|doesnt|dont|will not|does not) (?:melt|leak|spill|break|tear|rip|spoil|stick|crack|burn|smear|streak)\b|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|purchaser|buyer|guy|girl|driver|cashier|baker|helper|server|dishwasher|kitchen manager) (?:just )?quit\b|\bdrop (?:me |us )?(?=\d+ ?(?:cases?|cs|boxes|bags?|packs?|pcs|lbs?|gal\w*|bottles?)\b.*\b(?:at|by|to) (?:the|our|my)\b)/g,
   // "before we fly out", "before it sells out", "texas toast for a grill out", "dont judge"
@@ -389,7 +391,7 @@ const HARMLESS = [
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
-  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you)\b/g,
   /\b(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b/g,
   /\bwhy (?:dont|doesnt|isnt|arent|do you not|is there no)\b/g,
@@ -417,8 +419,8 @@ const HARMLESS = [
   // "dont need it delivered"
   /\b(?:dont|do not) (?:need|want) (?:it |them |this |these |any )?deliver(?:y|ed)\b/g,
   // "no need to call", "you dont have to rush", "no need to send an invoice". Not "no need to send the milk".
-  /\b(?:no need|(?:dont|do not|doesnt|didnt|not) (?:have|need)) (?:to |for (?:you|u) to )(?:(?:call|text|email|rush|hurry|wait|worry|confirm|reply|respond|answer|follow up|sign|knock|unload|(?:deliver|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z])|bag|wrap|box|cut|slice|chop|trim|peel|label|stack|be|come|go|know|apologi[sz]e|explain|repeat|check|ask|pay|tell|say|match|go over|write|invoice|charge|discount|expedite)\b(?: (?:back|ahead|first|again|us|me))*|(?:send|include|give|bring|make|print|attach|add) (?:me |us )?(?:a |an |any |the |your |another |extra )?(?:receipts?|invoices?|quotes?|samples?|statements?|bills?|someone|anyone|anybody|somebody|drivers?|people|help|reply|confirmation|call|text|email|utensils|bags?|paperwork|catalogs?|brochures?|photos?|pictures?|note|notes)\b(?! (?:on|for|of|about|regarding) (?:the |any |that |our |my |your )?(?!(?:me|us|this|today|tomorrow|now|later|approval|reference|\w+day)\b)[a-z]))/g,
-  /\bno need (?:for |to |of )?(?:(?:deliver\w*|shipping|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z])|(?:a |an |any )?(?:receipt|invoice|call|bags?|utensils|rush|hurry|reply|quote|sample))\b(?! (?:on|of|about|regarding|for (?!(?:me|us|this|today|tomorrow|now)\b)) ?[a-z])(?<!\bto quote(?= (?:the |any |that |our |my )?(?!(?:me|us|it|this|now|yet|today|please|pls|thanks|just|and|but|or|only|i|we|because|until|again|right|here)\b)[a-z]))/g,
+  /\b(?:no need|(?:dont|do not|doesnt|didnt|not) (?:have|need)) (?:to |for (?:you|u) to )(?:(?:call|text|email|rush|hurry|wait|worry|confirm|reply|respond|answer|follow up|sign|knock|unload|(?:deliver|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|bag|wrap|box|cut|slice|chop|trim|peel|label|stack|be|come|go|know|apologi[sz]e|explain|repeat|check|ask|pay|tell|say|match|go over|write|invoice|charge|discount|expedite)\b(?: (?:back|ahead|first|again|us|me))*|(?:send|include|give|bring|make|print|attach|add) (?:me |us )?(?:a |an |any |the |your |another |extra )?(?:receipts?|invoices?|quotes?|samples?|statements?|bills?|someone|anyone|anybody|somebody|drivers?|people|help|reply|confirmation|call|text|email|utensils|bags?|paperwork|catalogs?|brochures?|photos?|pictures?|note|notes)\b(?! (?:on|for|of|about|regarding) (?:the |any |that |our |my |your )?(?!(?:me|us|this|today|tomorrow|now|later|approval|reference|\w+day)\b)[a-z\d]))/g,
+  /\bno need (?:for |to |of )?(?:(?:deliver\w*|shipping|ship)(?! (?:the |any |that |our |my |more )?(?!(?:to|it|them|this|on|at|by|in|until|till|today|tomorrow|now|yet|just|please|pls|we|i|and|but|because|\w+day)\b)[a-z\d])|(?:a |an |any )?(?:receipt|invoice|call|bags?|utensils|rush|hurry|reply|quote|sample))\b(?! (?:on|of|about|regarding|for (?!(?:me|us|this|today|tomorrow|now)\b)) ?[a-z\d])(?<!\bto quote(?= (?:the |any |that |our |my )?(?!(?:me|us|it|this|now|yet|today|please|pls|thanks|just|and|but|or|only|i|we|because|until|again|right|here)\b)[a-z\d]))/g,
   /\b(?:dont|do not) need (?:delivery|shipping|(?:a |any )?(?:receipt|invoice|bags?|utensils)\b)/g,
   /\b(?:dont|do not) (?:call|text|email|ring|knock|come|arrive|leave (?:it|them) (?:outside|out))\b/g,
   /\b(?:is|are) (?:the )?(?:shipping|delivery|samples?|parking|pick ?up) free\b/g,
@@ -458,9 +460,11 @@ const SAYS_NO = new RegExp(
 
 /** The slips that turn "leave this out" into a plain search: "other then Dove", "exept Dove", "witout Dove", "insted of Dove". Lowercase. */
 export function spellNo(typed: string): string {
-  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|expect(?= for\b))\b/g, "except")
+  return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
+    // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
+    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
-    .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z])(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
+    .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z]|\d+%)(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
 }
 
@@ -491,8 +495,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/\b(?:need|want|get) (?:[\w%]+ ){1,4}out of (?=(?:my|our|the|here)\b)|\b(?:do|can) (?:we|i) get out of\b/g, "no ");
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
   typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
-  // "shrimp, no 16/20", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
-  typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
+  typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
   // "milk 6, ice cream 0", "coke x5, sprite x0". "Coke 0" alone may be Coke Zero.
   if (/\d/.test(typed.replace(/\b0\b/g, "")) && /[a-z)] ?x?0(?= ?(?:[,;|]|cases?\b|cs\b|and\b|$))/.test(typed.replace(/\d[\d.,]*0\b/g, "9"))) return true;
   // "ultra san x0 oasis x2"
