@@ -5,6 +5,10 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "2 cs taco -X", "taco - No X", "no X -Joe", "taco -Skip X from Friday",
+  "yall mind leaving out the X",
+  "yall mind skipping X, rice please",
+  "we're over X, send rice",
   "not on the X, rice please",
   "rice and X, scratch X",
   "rice and X, just the first one",
@@ -106,6 +110,12 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "4 cs X -Joe", "4 cs X - Joe", "4 cs X. Thanks! -Joe at Proa", "2 cs X (Joe @ Proa)", "2 cs X - Kalani at Proa", "2 cs X, Maria from Hyatt", "X (Joe)", "2 cs X\nJoe",
+  "2 cs X, deliver to 123 Marine Corps Dr", "deliver 2 cs X to 123 Marine Corps Dr", "ship to 145 Chalan San Antonio, 2 cs X", "2 cs X to our store at 12 Harmon Loop Rd",
+  "Hey, could you guys send over a couple cases of the X to our restaurant tomorrow morning?",
+  "could someone run over 3 cases of X this morning",
+  "yall mind sending over some X",
+  "send some X over to Harmon please",
   "Mosa's - 4 cs X, 2 cs rice",
   "Tumon Bay Mall - 12 X, 6 rice",
   "P.O. 4471 - 12 bx X, 6 bx rice",
