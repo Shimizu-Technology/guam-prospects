@@ -11,7 +11,7 @@
  *   offer Ask with their words, and a button, "Show what we matched", that lists the matches for `partsToShow` only. A new search closes it again.
  */
 
-import { FOODS, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
+import { FOODS, putOff, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -276,7 +276,7 @@ const LONG_WORD = /([a-z]{40})[a-z]+/g;
 function wordsOf(part: string, ranOut = false): string[] {
   // "Hi, this is Ana. Is shrimp in?": a name, by its capital.
   const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
-  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
+  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be[- ]mail/g, "email").replace(/(?<=\d)s\b/g, "").replace(/(?<=\d )c s\b/g, "cs").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
   const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?(?:(?:hi|hey|hello|we have|we got|weve got|theres|there is|we|have|got|so|ok)[ ,.!]*)*no more (?=.* (?:on|at|in|behind) |(?:[\w&]+ ?){1,3}$)|\bno (?:more )?(?=(?:[\w&]+ ){1,3}left\b)|(?<=\bno (?:more )?(?:[\w&]+ ){1,3})left\b/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
@@ -342,14 +342,25 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     if (end <= over) return [];
     // "Tyson? Pass." comes as one piece.
     return (start < over ? part.slice(over - start) : part).split(/(?<=\?)\s+(?=\S)/)
+      // "we don't do pork here. need turkey 40 lb", "rice only. bacon next month": one piece, but the second sentence stands alone.
+      .flatMap((piece) => {
+        const said = piece.split(/(?<=[a-z\d)][.!;])\s+(?=\S)/i);
+        const [first = "", second = ""] = said;
+        if (said.length !== 2) return [piece];
+        if (putOff(text ?? all.join(" , ")).some((put) => second.toLowerCase().startsWith(put) || first.toLowerCase().trim().startsWith(put))) return said;
+        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b/i.test(second) && matched(second) ? said : [piece];
+      })
       // "no milk just ice cream"
       .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
   });
+  const late = putOff(text ?? all.join(" , "));
+  const putLater = (part: string) => late.some((put) => part.toLowerCase().replace(/^\W+/, "").startsWith(put));
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
     if (have && part.includes(have.trim())) return false;
     // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
     if (parts.length > 1 && (/\bhold (?!(?:my|our|the) (?:order|delivery)\b)(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b/i.test(part) || (/[a-z)] ?x?0\W*$/i.test(part) && parts.some((other) => other !== part && /(?<![\d.])[1-9]/.test(other))))) return false;
+    if (putLater(part)) return false;
     // "milk is all good, just need rice", "milk again? really?", "milk? in this economy?"
     if (/\b(?:is|are) (?:all |still )?(?:good|fine|okay|ok|set) ?$|\beconomy\b/.test(typed) || /\bagain ?\?/i.test(part)) return false;
     return !saysNo(part) && !SPOILS.test(typed) && !sentences(part).some((said) => TOGETHER.test(wordsOf(said).join(" "))) && !TOGETHER.test(typed) && !DOUBT.test(typed);
@@ -381,13 +392,14 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const newSentence = (part: string) => text !== undefined && /[.!?;\n]\s*$/.test(text.slice(0, Math.max(0, text.indexOf(part))));
   return parts.filter((part, at) => {
     if (at < turned || at <= bare || freed.has(at)) return false;
+    if (putLater(part)) return false;
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
       return false;
     }
     // A closing "please", or "on this order", isn't an ask of its own: "no rice and shrimp please", "no rice and shrimp on this order".
-    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen)|(?:(?:and|but|then|instead|can you|please|pls),? )*add(?! (?:to|it|them|that|this)\b))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
+    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen)|(?:(?:and|but|then|instead|can you|please|pls),? )*add(?! (?:to|it|them|that|this)\b))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take|how much|(?:whats|what['\u2019]?s|what is) the price|price (?:on|for|of)|quote (?:me|us|on|for))\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
       if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;

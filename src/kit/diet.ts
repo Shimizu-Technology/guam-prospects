@@ -569,6 +569,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   typed = typed.replace(/(?<!\b(?:po|p o|item|items|sku|code|invoice|order|ref|reference|account|acct|style|size|part|model|product|tel|phone|fax|room|gate|suite|unit|lot|store|customer|license|permit|dock|bldg|building|route|ticket|quote|contract|us) )\b(?:not (?:the )?(?!\d{1,3},? but \d)(?!(?<=\b\d+ ?(?:cases?|cs|bags?|box(?:es)?|packs?|cans?|bottles?|lbs?|pcs?|pieces|trays?|dozen)\b[^.;!?|]{0,60})(?:\d|1[0-2])(?![\d%.]))|no (?!(?:1|2|10)(?!\d|%|\.\d| ?%)))(?=\d{1,3}(?:\.\d+)?(?: ?%)?(?:(?: ?, ?| ?\/ ?| )(?:or |and |nor |no |not )?\d{1,3}(?:\.\d+)?(?: ?%)?)* ?(?:$|[,.;!?|)]|(?:please|pls|plz|thanks?|thx|tnx|and|but|just|only|ones?|for|i|we|if|this|on|today|though|tho)\b))/g, "not no ");
   // "hold sprite until next month, coke 4 cases now". Not "hold 5 cases of sprite until Friday", "hold my order until Friday, 3 cs coke".
   typed = typed.replace(/\bhold (?!(?:the |my |our |that |this )?(?:order|delivery|truck|phone|line|on|off|it|them)\b)(?=(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b.*\b(?:now|instead|need|send|want|give|get|only|just)\b)/g, "not no ");
+  // "romaine and oranges only. bacon next month", "bacon later, just rice for now"
+  if (putOff(typed).length) return true;
   // "strip loin 0 x 1" is a trim.
   typed = typed.replace(/(?<![\d.])0 ?[x×] ?\d(?![\d.])/g, " | ");
   // "Tyson? Pass. How about Hormel?", "we'll pass". Not "pass this to sales".
@@ -580,6 +582,30 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "ultra san x0 oasis x2"
   if (/[a-z)] x ?0(?![\d.])/.test(typed)) return true;
   return SAYS_NO.test(withoutHarmless(typed));
+}
+
+/**
+ * The pieces that put an item off while another piece says what they want now: "bacon next month" in "rice only. bacon next month".
+ * "Need bacon next week" on its own is an order, and so is a piece with an amount or an ask in it.
+ */
+export function putOff(text: string): string[] {
+  const LATER = /^(?:the |maybe |we can do |ill do |well do )?(?:(?!\d|(?:need|want|send|order|can|could|do|deliver\w*|deliv|ship|pick\w*|quote|price|see|talk|call|get|have|will|are|is|for|by|on|back|open|party|event|wedding|only|just|until|till|til|thanks?)\b)[\w&'\u2019%-]+ ){1,4}(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/;
+  const NOW = /\b(?:only|(?:for|right) now|now|today|this (?:week|month|time|order))\b|\bjust (?!check\w*|wonder\w*|ask\w*|curious|looking|planning|a |like|in |so |want)/;
+  const ASKS = /\d|\b(?:need|want|send|order|get|have|can|could|please|quote|how|price)\b/;
+  const late: string[] = [];
+  let now = false;
+  for (const said of text.toLowerCase().split(/[.;!?|\n]+/)) {
+    const pieces = said.split(/,|\b(?:and|but|then)\b|&/).map((piece) => piece.trim()).filter(Boolean);
+    let last = -1;
+    pieces.forEach((piece, at) => {
+      if (LATER.test(piece)) {
+        // "bacon and ham next month": the ham may bring the bacon with it.
+        for (let i = at; i > last && (i === at || !(NOW.test(pieces[i] ?? "") || ASKS.test(pieces[i] ?? ""))); i--) late.push(pieces[i] ?? "");
+        last = at;
+      } else if (NOW.test(piece)) now = true;
+    });
+  }
+  return now ? late : [];
 }
 
 /** Takes out "no rush", "don't forget", "free delivery" and the like. Lowercase, no apostrophes. */
