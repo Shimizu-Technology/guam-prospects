@@ -62,6 +62,7 @@ const SAFE = [
   // "coke postmix", "2 cs X nlt Friday" (no later than).
   // "we had 2 cs last week, same again", "it's been great", "been using it for years"
   /\b(?:had (?=\d+ (?:cs|cases?|bags?|box(?:es)?|lbs?|packs?|cans?|tubs?|dozen|dz)\b)|(?:has|have|its|theyve|weve|hes|shes|ive) been (?:great|good|excellent|awesome|perfect|popular|selling (?:great|well|fast|good|like crazy))\b(?! (?:without|until|till|but))|(?:have |ive |weve |theyve |has )?been (?:using|buying|ordering|getting|carrying|selling|serving) (?=.{2,40} (?:for (?:years|months|ages|a while|a long time|\d+)|since)\b))/g,
+  /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b/g,
   // "nothing but Pepsi" is only Pepsi. "12OZ CN 24/CS"
   /\bnothing but\b|\bcn(?= ?(?:\d|[,.;]|$))/g,
   /\b(?:load(?:ing)? (?:me|us) up (?:on|with)|(?:drop|dropping) off (?=(?:\S+ ){1,5}(?:at|by|to) (?:the|our|my) (?:dock|gate|door|back|kitchen|loading|side|store|shop|restaurant|office|warehouse|hotel|school|port|pier|house)\b)|(?:has|have|did|if) (?=.{2,40}\blanded\b)|(?<=\b(?:has|have|did|if) .{2,40})landed(?= ?(?:yet|already|today|this week|[?.!,]|$)))/g,

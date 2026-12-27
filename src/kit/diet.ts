@@ -372,6 +372,8 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "if not too late", "don't worry if it's next week", "advise if anything is not available". Not "if X isn't available"
+  /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b|\b(?:advise|know|tell (?:me|us)|call(?: (?:me|us))?|text(?: (?:me|us))?|email(?: (?:me|us))?|check) if (?:anything|something|any|any of (?:it|this|these|them)|any items?|its) (?:is |are |isnt |arent |not )?(?:not |isnt |arent )?(?:available|in stock|in|ready)\b/g,
   // "nothing but Pepsi" is only Pepsi
   /\bnothing but\b/g,
   // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
