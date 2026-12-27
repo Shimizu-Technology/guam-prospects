@@ -11,7 +11,7 @@
  *   offer Ask with their words, and a button, "Show what we matched", that lists the matches for `partsToShow` only. A new search closes it again.
  */
 
-import { FOODS, putOff, RAN_OUT, saysNo, signature, spellNo, withoutHarmless } from "./diet.ts";
+import { FIRST_NAMES, FOODS, putOff, RAN_OUT, saysNo, signature, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -95,6 +95,8 @@ const SAFE = [
   /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b/g,
   // "5 cs X. Invoice to Joe's Diner", "I'm a private chef"
   /\b(?:invoice|bill|receipt|charge)(?: (?:it|this|us|goes|made out))? to (?:(?!(?:no|not|without|and|or|but|also|plus|need|send|skip|hold|cancel|minus)\b)[a-z]+ ?){1,4}(?=$|[.,;:!?|])|\bprivate (?=(?:chef|cook)s?\b)|\bcircle k\b|\babc stores?\b/g,
+  // "3 cs X Friday. Call Mike.", "text Joe when it's on the way"
+  new RegExp(`\\b(?:call|text|contact|message|msg|email|phone|notify) (?:${FIRST_NAMES.toLowerCase()})(?= ?(?:$|[.,!;:|\\n]|at |when |if |before |after |once |on |for (?:the )?(?:details|info|delivery|payment|pick ?up)|please|pls|thanks?|or |\\d))`, "g"),
   // "nothing but Pepsi" is only Pepsi. "12OZ CN 24/CS"
   /\bnothing but\b|\bcn(?= ?(?:\d|[,.;]|$))/g,
   /\b(?:load(?:ing)? (?:me|us) up (?:on|with)|(?:drop|dropping) off (?=(?:\S+ ){1,5}(?:at|by|to) (?:the|our|my) (?:dock|gate|door|back|kitchen|loading|side|store|shop|restaurant|office|warehouse|hotel|school|port|pier|house)\b)|(?:has|have|did|if) (?=.{2,40}\blanded\b)|(?<=\b(?:has|have|did|if) .{2,40})landed(?= ?(?:yet|already|today|this week|[?.!,]|$)))/g,
