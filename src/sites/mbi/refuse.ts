@@ -546,8 +546,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       continue;
     }
     first.without = WITHOUT.has(marker[0] ?? "");
-    // "Lasagna or cream, but not corned beef" picks between things.
-    if (/^(?:but not?|not a fan of|not on|no thanks? .*)$/.test(marker.join(" ")) && first.terms.some(({ type, words }) => type === "thing" && words.length > 1)) first.item = true;
+    // "Lasagna or cream, but not corned beef", "Hot Pockets w/o cream cheese": a thing with a name of its own is picked between, and they're told to ask what's in the rest.
+    if (first.terms.some(({ type, words }) => type === "thing" && words.length > 1)) first.item = true;
     const allBut = /^(?:any(?:thing)?|every(?:thing)?|all) (?:but|except)$/.test(marker.join(" "));
     if (allBut) all = true;
     // "All of it except ketchup and drinks", "snacks other than Lay's and Doritos": the whole list after it is what they don't want. So does a heading, "NO: celery, ketchup".

@@ -639,7 +639,11 @@ const asSaid = (text: string) =>
     .replace(/(?<![\p{L}\p{N}'’.&-])r(?![\p{L}\p{N}'’.&-])/gu, "are")
     .replace(/(?<!\p{L})y['’]?all(?!\p{L})/giu, "you")
     .replace(YOU_DELIVER, "need $1, do you deliver $2")
+    .replace(/\bwould you mind (?:sending|bringing|dropping off|delivering)(?: (?:me|us|over))*(?= [\p{L}\d])/giu, "need")
     .replace(YOU_SEND, "need ")
+    .replace(/(?<!\p{L})['’]?(?:x?cept|exept|excpt)(?!\p{L})/giu, "except")
+    // "Lasagna qty: 12", "pizza ea 5": how many, after the thing.
+    .replace(/(?<=\p{L}[\p{L}'’]*)[\s,:-]+(?:qty|qnty|quantity|ea|each)\.?[\s:]*(\d+)(?![\d.]*\s?(?:oz|g|kg|lb|lbs|ml|l)\b)/giu, " $1")
     .replace(YOU_GOT, "$1do you have ")
     .replace(/(^|[,.;!?\n]\s*)your (?=\p{L})/giu, "$1")
     .replace(ANY_BUT, "$1 except ")
@@ -660,10 +664,14 @@ const withoutName = (products: readonly Product[], text: string) => {
   return text.slice(0, text.length - tail.length).trimEnd();
 };
 
+/** "Ketchup or lightbulbs", with no "no" anywhere: two things to ask about, one of them ours. */
+const eitherOne = (products: readonly Product[], text: string) =>
+  saysNo(text) ? text : text.replace(/\s+or\s+(?!(?:no|not|none|nothing|never|else|without)\b)(?=((?:\p{L}[\p{L}'’-]*\s?){1,3})\W*$)/giu, (or, last: string) => (list(last).some((word) => ownWords(products).has(word)) || list(last).length === 0 || unsureWords(`${last} item`, () => false).length === 0 ? or : " and "));
+
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
-  const typed = asSaid(withoutManners(oneOfEach(withoutName(products, text))));
+  const typed = eitherOne(products, asSaid(withoutManners(oneOfEach(withoutName(products, text)))));
   const said = respell(products, typed);
   const salted = said.replace(NO_SALT, "unsalted");
   const plainer = salted === said || MEDICAL.test(said) ? undefined : reading(products, salted);
