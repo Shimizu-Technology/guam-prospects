@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { getPrivateImage } from "../../../lib/privateAssets";
 import { Art, Spread, Still, type StillName } from "../Art";
-import { askAbout, useAsk } from "../ask";
+import { askAbout, askSearch, useAsk } from "../ask";
 import { BrandName } from "../BrandName";
 import { CutStage, StageText } from "../CutStage";
 import { BASE, BRANDS, CAB, cutById, SLUG } from "../data";
@@ -22,6 +22,7 @@ function Opening() {
         at={at}
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
+        hint="Drag the star to see the raw tenderloin"
         says={["The carved dish", "Half dish, half raw cut", "The raw tenderloin", "raw cut"]}
         dish={
           <SitePhoto
@@ -42,6 +43,7 @@ function Opening() {
           className="fs-text"
           turned={turned}
           cut={cutById("tenderloin")}
+          first={{ says: "Ask sales", ask: askSearch }}
           see="See it raw"
           back={FILMED ? "See the chefs" : "See the dishes"}
           onTurn={() => setAt(turned ? 0 : 1)}

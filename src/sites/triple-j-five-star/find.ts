@@ -162,6 +162,11 @@ function pieces(typed: string): Piece[] {
       }
       if (best) hit = make(best.n, best.sense);
     }
+    // "Prime ribb" and "strip loan": the first word is known, and the two together are nearly a name.
+    if (hit && hit.words.length < room && !KNOWN.has(single(tokens[i + hit.words.length]?.word ?? "")) && !senseOf(joined(hit.words.length + 1).slice(joined(hit.words.length).length))) {
+      const near = guess(joined(hit.words.length + 1));
+      if (near && near.off === 1 && /^(?:cut|brand|cab)$/.test(near.sense.is)) hit = make(hit.words.length + 1, near.sense);
+    }
     hit ??= make(1, { is: "unknown" });
     // "Not after lunch" and "before the dinner rush" say when.
     if (/^(?:breakfast|brunch|lunch|dinner|supper)$/.test(hit.words.join(" ")) && /\b(?:after|before|until|till?|during) (?:the )?$/i.test(text.slice(0, hit.at))) hit = { ...hit, is: { is: "date" } };
@@ -839,7 +844,7 @@ export function find(query: string): Found {
   const asked = core(query);
   const browse = BROWSE.find(([said]) => said.test(asked));
   if (browse) return { ...nothing, typed, closest: browse[1](), browse: browse[2] };
-  if (BUYERS.test(asked)) return { ...nothing, typed, see: "supply" };
+  if (BUYERS.test(asked)) return { ...nothing, typed, see: "supply", helps: true };
   if (ABOUT_ORDERS.test(asked)) return { ...nothing, typed, helps: true, start: true };
   if (NO_BEEF.test(fold(query))) return { ...nothing, typed, closest: NOT_BEEF, noBeef: true };
   // Nothing here is printed as safe or allowed for anyone, so a food to leave out never gets a list. Neither does a "no" we can't read.
@@ -849,7 +854,7 @@ export function find(query: string): Found {
   const see = typed.pieces.flatMap((p) => (p.is.is === "service" && p.is.see) || [])[0];
   // "No dairy" and "no pork" are about what someone eats. "No Tyson" isn't.
   const eats = !typed.chosen && dietRequest(query, { names: NAMES, isFood }) !== null;
-  if (typed.no) return { ...nothing, typed, see, unsure: true, why: eats ? "diet" : "no", asWritten: !typed.refused && amounts, allCab: typed.noCab };
+  if (typed.no) return { ...nothing, typed, see, helps: see !== undefined && !typed.pieces.some(NAMED), unsure: true, why: eats ? "diet" : "no", asWritten: !typed.refused && amounts, allCab: typed.noCab };
   const all = rowsFor(typed);
   const matched = all.named.length + all.closest.length > 0;
   const asksFirst = matched && typed.strange.length > 0;
@@ -881,6 +886,7 @@ export function find(query: string): Found {
     trim: typed.trim && cuts,
     cooking: typed.cooking && cuts,
     bare,
+    helps: none && !unsure && see !== undefined,
     allCab: none && typed.noCab,
     noBeef: false,
     asksFirst,

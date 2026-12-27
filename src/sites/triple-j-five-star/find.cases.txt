@@ -208,7 +208,7 @@ b | ~ brisket patties short-rib
 be | ~ patties
 ri | ~ ribeye rib-roast short-rib
 do you deliver brisket to saipan? | ~ brisket; on Saipan; see office
-what time do you open? | none; see office
+what time do you open? | none; can help; see office
 cookies and cream ice cream | ~ dreyers
 turkey burger | no row
 bacon cheeseburger | ~ patties
@@ -251,9 +251,9 @@ brisket, ribeye | = brisket ribeye rib-roast + tomahawk
 brisket and fries | ~ brisket simplot
 chicken wings and fries | ~ tyson simplot
 tomahawk saipan | = tomahawk; on Saipan
-delivery | none; see office
-do you deliver? | none; see office
-are you hiring | none; see office
+delivery | none; can help; see office
+do you deliver? | none; can help; see office
+are you hiring | none; can help; see office
 12 buns | no row
 beef patties 1/3 lb | ~ patties
 quarter pounder patties | ~ patties
@@ -373,11 +373,11 @@ butter | no row
 peanut butter | no row
 bagels | no row
 hawaiian rolls | no row
-catering | none; see office
-what is the minimum order | none; see office
-can i open an account | none; see office
-where are you located | none; see office
-phone number | none; see office
+catering | none; can help; see office
+what is the minimum order | none; can help; see office
+can i open an account | none; can help; see office
+where are you located | none; can help; see office
+phone number | none; can help; see office
 steak | ~ ribeye strip t-bone tomahawk tenderloin
 roast | ~ rib-roast tenderloin brisket
 meat | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
@@ -520,7 +520,7 @@ can you deliver ribeye to Tumon every tuesday | ~ ribeye rib-roast tomahawk; on 
 need brisket every week, about 5 cases | ~ brisket
 what sizes do tomahawks come in | ~ tomahawk
 is the brisket choice or prime | ~ brisket
-do you sell to the public | none; see supply
+do you sell to the public | none; can help; see supply
 choice ribeye lip on | ~ ribeye rib-roast tomahawk; trim
 may brisket ba kayo | ~ brisket
 20 pcs tomahawk for december 31 | = tomahawk
@@ -569,7 +569,7 @@ rib-eye | = ribeye rib-roast + tomahawk
 ribye | = ribeye rib-roast + tomahawk
 Tyosn | = tyson
 2 cases of ribeye for Saipan by Friday | = ribeye rib-roast + tomahawk; on Saipan
-Do you deliver to Saipan? | none; on Saipan; see office
+Do you deliver to Saipan? | none; can help; on Saipan; see office
 Can I get 2 cases of brisket in Saipan by Friday? | = brisket; on Saipan
 boneless short rib | ~ short-rib; bones
 ny strip | = strip
@@ -609,7 +609,7 @@ brisket by the 5th | = brisket
 Tyson foster farms chicken | ~ tyson
 Hormel pork adobo | ~ hormel pampangas
 Tyson chicken kelaguen | ~ tyson
-do you sell to the public? | none; see supply
+do you sell to the public? | none; can help; see supply
 tenderloin for 300 people | ~ tenderloin
 brisket without shells | ~ brisket
 brisket contain peanuts | none; can't tell
@@ -626,8 +626,8 @@ cheeseburger | ~ patties
 peanut allergy | none; can't tell
 no salt added bacon | ~ hormel; can't tell
 merlot | none; start from the ten
-hours | none; see office
-address | none; see office
+hours | none; can help; see office
+address | none; can help; see office
 do u have brisket | = brisket
 how much for a whole brisket | ~ brisket
 brisket for smoking | ~ brisket
@@ -678,9 +678,9 @@ venison | no row
 mahi mahi fillet | no row
 canned tuna | no row
 bean sprouts | no row
-do you ship to Rota | none; see office
+do you ship to Rota | none; can help; see office
 brisket to Tinian next week | ~ brisket
-can i pick up on Saturday | none; see office
+can i pick up on Saturday | none; can help; see office
 magkano ang brisket | ~ brisket
 kao guaha katne | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab
 beef patties, buns and cheese | ~ patties kraft; also buns
@@ -745,7 +745,7 @@ pork free hot links | none; can't tell
 no babui | none; can't tell
 beef free | none; can't tell
 chicken by Friday, free delivery | ~ tyson; see office
-free delivery | none; see office
+free delivery | none; can help; see office
 free range eggs | no row
 no 10 can tomatoes | no row
 no. 5126 | none; start from the ten
@@ -777,7 +777,7 @@ wireless | none; start from the ten
 cheese pizza | no row
 can't find corned beef | no row; start from the ten
 do not deliver to Tumon | none; for sales; see office
-free chicken sample | none; unclear no; see office
+free chicken sample | none; unclear no; can help; see office
 chicken but not today | asks first; none
 notebook | none; start from the ten
 nonstick pan | no row
@@ -909,10 +909,10 @@ water, but not Hawaii Water | none; for sales
 is the tocino halal | none; can't tell
 kid with egg allergy, mayo ok? | none; can't tell
 no dairy please | none; can't tell
-do you deliver to Rota | none; see office
-who do I call about an invoice | none; see office
+do you deliver to Rota | none; can help; see office
+who do I call about an invoice | none; can help; see office
 can the public buy meat | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab; see supply
-open on Sunday? | none; see office
+open on Sunday? | none; can help; see office
 brisket for Koblerville | = brisket; on Saipan
 Yona, 3 cases patties | = patties; on Guam
 tenderloin, As Lito | = tenderloin; on Saipan
@@ -1054,10 +1054,10 @@ skip the tyson, just hereford | ~ hereford
 2 cs fries, 1 cs nuggets, 4 cs ice cream | ~ simplot tyson dreyers
 brisket + eggs + rice for Sunday brunch | ~ brisket; also eggs, rice
 3 cases strip loin & 1 case milk to Rota | ~ strip pauls california-sunshine
-do you deliver to Tinian | none; see office
-what are your hours | none; see office
-can I open a wholesale account | none; see office
-do you supply Andersen commissary | none; see supply
+do you deliver to Tinian | none; can help; see office
+what are your hours | none; can help; see office
+can I open a wholesale account | none; can help; see office
+do you supply Andersen commissary | none; can help; see supply
 no brisquet, just ribeye | ~ ribeye
 without tysn, need nuggets | none; for sales
 no hormle please | none; for sales
@@ -1152,7 +1152,7 @@ keep ribeye off the truck | none; for sales
 take the t-bone away | none; for sales
 strike the short rib | none; unclear no
 deduct 1 case Kraft | none; unclear no
-return the brisket | asks first; none; see office
+return the brisket | asks first; none; can help; see office
 too fatty, no brisket pls | none; for sales
 all steaks sans tomahawk | none; can't tell
 Pauls? nope | none; for sales
@@ -1213,9 +1213,9 @@ kosher beef | none; can't tell
 low carb steak | ~ ribeye strip t-bone tomahawk tenderloin; can't tell
 what brands do you have | ~ cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
 price list please | none; start from the ten; can help
-min order for delivery to Saipan? | none; on Saipan; see office
+min order for delivery to Saipan? | none; can help; on Saipan; see office
 do you sell to food trucks | none; start from the ten
-who do I call about my invoice | none; see office
+who do I call about my invoice | none; can help; see office
 Tyson doesn't work for us | none; unclear no; see office
 not carrying Kraft anymore, what's next | none; unclear no
 no Kraft whatsoever | none; for sales
@@ -1636,7 +1636,7 @@ which is better for kalbi, short rib or tri tip | ~ strip tri-tip short-rib
 we have a party of 20 friday and i forgot to order ribeye | ~ ribeye rib-roast tomahawk
 can you match my current price on simplot fries | ~ simplot
 looking for milk that lasts, no fridge at our shop | none; unclear no
-what do you recommend for a steakhouse on opening night | none; see office
+what do you recommend for a steakhouse on opening night | none; can help; see office
 mom wants the pampanga's best she had last christmas | asks first; none
 do yall do taco meat | no row; start from the ten
 quick question, is hereford the same as angus | ~ hereford cab tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib
@@ -1674,7 +1674,7 @@ strictly business, need ribeye | ~ ribeye rib-roast tomahawk
 steaks but not the ribeye ones | ~ strip t-bone tenderloin
 don't send the ribeye one | none; for sales
 beef, not the bone-in ones | none; unclear no
-do you deliver to dededo on saturday? | none; on Guam; see office
+do you deliver to dededo on saturday? | none; can help; on Guam; see office
 fries only, brisket can wait | asks first; ~ simplot
 ribeye only, we still have brisket | asks first; ~ ribeye
 beef, ribeye only, brisket can wait | asks first; ~ ribeye

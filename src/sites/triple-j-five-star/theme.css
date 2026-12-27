@@ -716,6 +716,7 @@
     text-underline-offset: 4px;
   }
   .fs-tomahawk {
+    --ring: var(--royal);
     border-top: 7px solid var(--gold);
     background: var(--cream);
     color: var(--navy);
@@ -1017,9 +1018,50 @@
     align-self: center;
     flex: none;
   }
-  .fs-list .fs-link {
-    margin-top: 18px;
-    overflow-wrap: anywhere;
+  /* What we understood, then what matches it. */
+  .fs-found {
+    display: grid;
+    gap: 24px;
+  }
+  .fs-found > * {
+    min-width: 0;
+  }
+  .fs-found > .fs-none {
+    align-content: start;
+    margin-bottom: 20px;
+  }
+  .fs-say .fs-diet:has(+ .fs-btn) {
+    margin-bottom: 18px;
+  }
+  .fs-say .fs-diet:has(+ .fs-link) {
+    margin-bottom: 6px;
+  }
+  .fs-say .fs-link {
+    margin-block: -4px;
+  }
+  .fs-pick {
+    margin-bottom: 12px;
+  }
+  .fs-rows ul + .fs-pick {
+    margin-top: 32px;
+  }
+  .fs-list .fs-brandlist {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+  }
+  .fs-list .fs-brandlist li {
+    display: grid;
+  }
+  .fs-brandlist button {
+    display: block;
+    min-height: 68px;
+    padding-block: 10px 14px;
+    font: 800 1.5rem/1 var(--d-font-display);
+    letter-spacing: -0.01em;
+    text-align: left;
+    text-decoration: underline 2px var(--gold);
+    text-underline-offset: 5px;
   }
   /* Said aloud, never shown. */
   .fs-heard {
@@ -1042,16 +1084,10 @@
   .fs-diet:has(+ .fs-diet) {
     margin-bottom: 8px;
   }
-  .fs-order {
-    margin-bottom: 24px;
-  }
   .fs-none {
     display: grid;
     justify-items: start;
     gap: 14px;
-  }
-  .fs-none + ul {
-    margin-top: 28px;
   }
   .fs-none h2 {
     margin: 0;
@@ -1066,6 +1102,9 @@
     .fs-brand button:hover em {
       background: var(--beef);
       color: #fff;
+    }
+    .fs-brandlist button:hover {
+      text-decoration-thickness: 5px;
     }
   }
 
@@ -1656,6 +1695,14 @@
     .fs-list li:last-child {
       border-bottom: 0;
     }
+    .fs-list .fs-brandlist {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0 32px;
+    }
+    .fs-brandlist button {
+      font-size: 1.875rem;
+      min-height: 84px;
+    }
     .fs-opening h1 {
       font-size: 3.5rem;
     }
@@ -1880,6 +1927,27 @@
       grid-template-columns: 168px 1fr auto;
       gap: 0 22px;
       padding-block: 16px;
+    }
+    .fs-brandlist button {
+      min-height: 104px;
+      padding-block: 14px 20px;
+      font-size: 2.5rem;
+    }
+    /* The answer and the way on from it stand beside the rows. */
+    .fs-found {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+      gap: 64px;
+      align-items: start;
+    }
+    .fs-say h2,
+    .fs-list .fs-none h2 {
+      font-size: 2.75rem;
+    }
+    .fs-found .fs-rows ul {
+      grid-template-columns: 1fr;
+    }
+    .fs-found .fs-rows .fs-brandlist {
+      grid-template-columns: 1fr 1fr;
     }
     /* As tall as a name and one line of episodes. */
     .fs-thumb {

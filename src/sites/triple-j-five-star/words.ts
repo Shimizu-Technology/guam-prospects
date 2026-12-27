@@ -162,7 +162,7 @@ put(
   { is: "plain" },
 );
 put("strictly|solely|exclusively", { is: "plain" });
-put("supplier|new supplier|switch supplier|switching supplier|change supplier|changing supplier", { is: "plain" });
+put("waiter|waitress|server|new supplier|switch supplier|switching supplier|change supplier|changing supplier", { is: "plain" });
 /* How a butcher trims it. "No chain" is a way to buy tenderloin, not a "no" to it. */
 const TRIMS = "chain|side muscle|lip|cap|fat cap|deckle|silver skin|silverskin|flat|point|point end|flat end|tail|tail end|membrane|sinew|spinalis|bark|extra fat|excess fat|rind".split("|");
 for (const part of TRIMS) {
@@ -247,7 +247,7 @@ cut("tenderloin", "filet|fillet|fillet steak|filet steak|beef filet|beef fillet|
 cut("brisket", "brisket|beef brisket");
 cut("tomahawk", "tomahawk|tomahawk steak|beef tomahawk|tomahawk chop");
 put("tomahawk ribeye|tomahawk rib eye|tomahawk ribeye steak", { is: "cut", ids: ["tomahawk", "ribeye"] });
-cut("patties", "beef patty|patty|beef burger patty|burger patty|hamburger patty");
+cut("patties", "beef patty|patty|pattie|pattee|patti|beef burger patty|burger patty|hamburger patty");
 cut("patties", "burgers|hamburgers|beef burgers");
 put("patty melt|cheeseburgers|smash burgers|bacon cheeseburgers|bacon burgers", { is: "cut", ids: ["patties"], loose: true });
 cut("ribeye", "ribeye cap off|rib eye cap off|ribeye cap on|rib eye cap on");
@@ -320,11 +320,13 @@ function slips(a: string, b: string): number {
 
 /** The names a buyer can read on this page, whole and in part. */
 const PRINTED = new Set(
-  ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : i.kind === "brand" ? [i.short] : [])]).flatMap((name) => {
+  ["primerib", ...ITEMS.flatMap((i) => [i.name, ...(i.kind === "cut" ? i.dishes.map((d) => d.name) : i.kind === "brand" ? [i.short] : [])]).flatMap((name) => {
     const words = fold(name).split(" ");
     return words.flatMap((_, from) => words.slice(from).map((_, n) => keyOf(words.slice(from, from + n + 1))));
-  }),
+  })],
 );
+/** "Saaag" and "pual": a letter doubled, or two swapped. */
+const doubled = (typed: string, key: string) => typed !== key && (typed.replace(/(.)\1+/g, "$1") === key.replace(/(.)\1+/g, "$1") || (typed.length === key.length && slips(typed, key) === 1 && [...typed].sort().join() === [...key].sort().join()));
 
 /**
  * The nearest printed name to a misspelling, if there's one near enough. Words this file only knows
@@ -339,7 +341,10 @@ export function guess(typed: string): { sense: Sense; off: number } | undefined 
     if (!PRINTED.has(key)) continue;
     // "Tomahok" is two slips from an eight-letter name.
     const allowed = key.length >= 8 && typed.length >= 7 ? 2 : 1;
-    if (key.length < 5 || key[0] !== typed[0] || Math.abs(key.length - typed.length) > allowed || /^(?:filler|plain|number|unit|date)$/.test(sense.is)) continue;
+    // A short name is one letter from too many other words, so only a doubled or swapped letter counts there.
+    if (key.length === 4 && (sense.is !== "brand" || !doubled(typed, key))) continue;
+    // "Risket" and "yomahawk" miss the first letter of a long name.
+    if (key.length < 4 || (key[0] !== typed[0] && (key.length < 7 || typed.length < 6 || slips(typed, key) > 1)) || Math.abs(key.length - typed.length) > allowed || /^(?:filler|plain|number|unit|date)$/.test(sense.is)) continue;
     const off = slips(typed, key);
     if (off <= allowed && off < (found?.off ?? 9)) found = { sense, off };
   }

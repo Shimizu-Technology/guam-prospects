@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { askAbout, useAsk } from "./ask";
+import { askAbout, useAsk, type Ask } from "./ask";
 import type { Cut } from "./data";
 import { Star } from "./Star";
 
@@ -13,6 +13,8 @@ interface Hold {
   last: Point;
   /** A finger goes sideways only, since up and down are how it scrolls. A mouse can go any way. */
   touch: boolean;
+  /** Moving mostly sideways, so how far across decides, whatever is holding the star. */
+  level: boolean;
   /** Smoothed travel toward the cut, so a flick and a change of mind both count. */
   drift: number;
   on: boolean;
@@ -51,6 +53,7 @@ export function CutStage({
   onAt,
   label,
   says,
+  hint = `Drag ${side === "left" ? "right" : "left"} for the raw cut`,
   dish,
   under,
   credit,
@@ -65,6 +68,7 @@ export function CutStage({
   label: string;
   /** What's showing at the start, near the middle and at the end, and what the percentage counts. */
   says: [start: string, middle: string, end: string, counts: string];
+  hint?: string;
   dish: ReactNode;
   /** Painted on the second side, holding still while the line passes over it. */
   under: ReactNode;
@@ -116,7 +120,7 @@ export function CutStage({
 
   /** How far a movement went toward the cut. */
   function toward(h: Hold, [x, y]: Point) {
-    if (h.touch) return side === "left" ? x : -x;
+    if (h.level) return side === "left" ? x : -x;
     const { across } = layout();
     return -(x * across[0] + y * across[1]);
   }
@@ -138,6 +142,7 @@ export function CutStage({
       p: Number(getComputedStyle(el).getPropertyValue("--fs-p")),
       last: finger,
       touch: e.pointerType !== "mouse",
+      level: e.pointerType !== "mouse",
       drift: 0,
       on: false,
     };
@@ -153,6 +158,7 @@ export function CutStage({
       const y = Math.abs(moved[1]);
       if (h.touch ? x < 10 || x <= y : Math.hypot(x, y) < 6) return;
       h.on = true;
+      h.level = h.touch || x >= y;
       dragged.current = true;
       setHeld(true);
       el.dataset.held = "";
@@ -160,8 +166,8 @@ export function CutStage({
     h.drift = 0.7 * h.drift + toward(h, [e.clientX - h.last[0], e.clientY - h.last[1]]);
     h.last = [e.clientX, e.clientY];
     const { along, across, rest, end, from, to, high } = layout();
-    if (h.touch) {
-      // The finger sets how far across the star is, and the star keeps to its own diagonal.
+    if (h.level) {
+      // The finger or the mouse sets how far across the star is, and the star keeps to its own diagonal.
       h.p = within((h.star[0] + moved[0] - from) / (to - from), 0, 1);
       el.style.setProperty("--fs-p", String(h.p));
       el.style.setProperty("--fs-slide", "0px");
@@ -258,7 +264,7 @@ export function CutStage({
       </div>
       {!told && (
         <p className="fs-hint" aria-hidden="true">
-          Drag {side === "left" ? "right" : "left"} for the raw cut
+          {hint}
         </p>
       )}
       {credit && <p className="fs-credit">{credit}</p>}
@@ -281,7 +287,7 @@ export function Swap({ on, off, turned }: { off: ReactNode; on: ReactNode; turne
  * The words that go with a stage. The question comes first and stays put, whichever side is
  * showing. The quieter control moves the line. Both wordings share one spot, so nothing jumps.
  */
-export function StageText({ className, turned, before, after, cut, thing = cut.said, see, back, onTurn }: { className: string; turned: boolean; before: ReactNode; after: ReactNode; cut: Cut; thing?: string; see: string; back: string; onTurn: () => void }) {
+export function StageText({ className, turned, before, after, cut, thing = cut.said, first, see, back, onTurn }: { className: string; turned: boolean; before: ReactNode; after: ReactNode; cut: Cut; thing?: string; /** The question before the cut has been named. */ first?: { says: string; ask: () => Ask }; see: string; back: string; onTurn: () => void }) {
   const ask = useAsk();
   return (
     <div className={className}>
@@ -294,8 +300,8 @@ export function StageText({ className, turned, before, after, cut, thing = cut.s
         </div>
       </div>
       <div className="fs-go">
-        <button type="button" className="fs-btn" onClick={() => ask(askAbout(cut))}>
-          Ask about {thing}
+        <button type="button" className="fs-btn" onClick={() => ask(first && !turned ? first.ask() : askAbout(cut))}>
+          {first ? <Swap turned={turned} off={first.says} on={`Ask about ${thing}`} /> : `Ask about ${thing}`}
         </button>
         <button type="button" className="fs-quiet" onClick={onTurn}>
           <Swap turned={turned} off={see} on={back} />
