@@ -286,9 +286,9 @@ const DROPPED_IT = new RegExp(String.raw`(?<!(?:n['’]t|\b(?:do|does|did|ca|wo|
 const KEEP = String.raw`(?:keep|send|add|just|only|double(?: up)?(?: on)?|get|bring|order|need|want|give (?:me|us))`;
 /** "Don't cancel", but not "detergent, cancel". */
 const DO_NOT = String.raw`(?<!\b(?:\w+n['’]t|(?:do|does|did|ca|wo|is|are|was|have|should|could|would)nt|not|never)\b[^,;.!?\n]*)`;
-const TRADED = new RegExp(String.raw`${DO_NOT}(?<!\b(?:to|you|u|can|that|will|please|pls) (?=drop))\b(?:drop|cancel|ditch|nix|scrap|scratch|axe|lose) (?:(?:the|my|our|that|those|these|all) )*((?:[^,;.!?\n]|\.(?=\d)){2,60}?)\s*(?:[,;.!]\s*|\s[-–—]\s|\s)(?:(?:and|but|then|so|please|pls|instead|we|i|you can) )*${KEEP}\s+(?:(?:me|us|the|my|our|an?|extra|some|more|up|on)\s+)*(?=[\w#])`, "gi");
+const TRADED = new RegExp(String.raw`${DO_NOT}(?<!\b(?:to|you|u|can|that|will|please|pls) (?=drop))\b(?:drop(?! off\b)|cancel|ditch|nix|scrap|scratch|axe|lose) (?:(?:the|my|our|that|those|these|all) )*((?:[^,;.!?\n]|\.(?=\d)){2,60}?)\s*(?:[,;.!]\s*|\s[-–—]\s|\s)(?:(?:and|but|then|so|please|pls|instead|we|i|you can) )*${KEEP}\s+(?:(?:me|us|the|my|our|an?|extra|some|more|up|on)\s+)*(?=[\w#])`, "gi");
 /** The same with the no at the end: "keep the soap, cancel the degreaser". */
-const DROPPED_LAST = new RegExp(String.raw`${DO_NOT}(?<!\b(?:to|you|u|can|that|will) (?=drop))\b(?:drop|cancel|ditch|nix|scrap|scratch|axe|lose) (?:(?:the|my|our|that|those|these|all) )*((?:[^,;.!?\n]|\.(?=\d)){2,40}?)(?=\s*(?:$|[,;!?\n]|\.(?!\d)|\b(?:and|but|please|pls|thanks?|for now|this time|instead|actually)\b))`, "gi");
+const DROPPED_LAST = new RegExp(String.raw`${DO_NOT}(?<!\b(?:to|you|u|can|that|will) (?=drop))\b(?:drop(?! off\b)|cancel|ditch|nix|scrap|scratch|axe|lose) (?:(?:the|my|our|that|those|these|all) )*((?:[^,;.!?\n]|\.(?=\d)){2,40}?)(?=\s*(?:$|[,;!?\n]|\.(?!\d)|\b(?:and|but|please|pls|thanks?|for now|this time|instead|actually)\b))`, "gi");
 const KEPT = /(^|[,;.!\n]\s*|\b(?:and|but|then|so|please|pls|just)\s+)(?:keep|double(?: up)?(?: on)?|add)\s+(?:(?:the|my|our|an?|extra)\s+)+(?!.*\b(?:away|out|off|back|yourself)\b)(?=\w)/gi;
 /** "Hold the bleach." Not "hold the bleach for me until Friday". */
 const HOLD = new RegExp(String.raw`${DO_NOT}\bhold (?:off on )?(?:the|any|all) ((?:[^,;.!?\n]|\.(?=\d)){2,40}?)(?=\s*(?:$|[,;!?\n]|\.(?!\d)|\b(?:and|but|please|pls|thanks?)\b))`, "gi");
@@ -407,6 +407,8 @@ function read(query: string, no: boolean): RuledOut {
     const names: string[] = [];
     return said.replace(JOINED_NAME, (name) => `\uE000${names.push(name) - 1}\uE000`).split(/\s*(?:,|\+|&|\/|\band\b|\bor\b|\bn\b)\s*/i).map((piece) => piece.replace(/\uE000(\d+)\uE000/g, (_, n: string) => names[Number(n)]!).trim()).filter(Boolean);
   };
+  // "Cancel everything but the quat" is only the quat.
+  rest = rest.replace(/\b(?:drop|cancel|ditch|nix|scrap|scratch|axe|lose|skip) every ?thing (?:but|except(?: for)?|besides) (?:the |my |our )?/gi, "just ");
   const dropped = rest;
   rest = rest.replace(TRADED, (all, said: string) => {
     const keys = each(said.replace(FROM_THE_LIST, "")).map((piece) => named(piece, true));
@@ -651,7 +653,7 @@ function read(query: string, no: boolean): RuledOut {
       left = left.slice(more[0].length + said.length);
     }
     // "Bleach or quat but no quat": the "but" was only for the no.
-    const kept = rest.slice(0, m.index).replace(/\s*,?\s*\bbut\s*$/i, "");
+    const kept = rest.slice(0, m.index).replace(/\s*,?\s*\bbut(?: (?:please|pls|just|also|maybe))*\s*$/i, "");
     rest = `${kept} ${left}`;
     start.lastIndex = kept.length;
   }

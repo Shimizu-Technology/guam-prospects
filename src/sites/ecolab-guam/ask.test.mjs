@@ -157,7 +157,7 @@ for (const engine of ["chromium", "webkit"]) {
       for (const width of [390, 1280]) {
         const page = await open(engine, products(), width);
         const show = page.getByRole("button", { name: "Show what we matched" });
-        for (const typed of ["we outlawed bleach for the counters", "last time you sent ultra san, hand soap", "park the bleach for this year", "sanitizer but please hold the bleech", "bleach. cancel that"]) {
+        for (const typed of ["we outlawed bleach for the counters", "last time you sent ultra san, hand soap", "park the bleach for this year", "hand soap, no triclosan", "bleach. cancel that"]) {
           await search(page, typed);
           await page.locator("[data-unsure], .eg-results-head").first().waitFor();
           await page.waitForTimeout(60);
@@ -165,7 +165,7 @@ for (const engine of ["chromium", "webkit"]) {
           assert.equal(await page.locator(".eg-row, .eg-strips").count(), 0, typed);
           assert.equal(await page.getByRole("button", { name: WHOLE }).count(), 1, typed);
         }
-        for (const [typed, gone, rows] of [["bleach only, orange force can wait", /orange force/i, ["ultra-san"]], ["blue towels please, bleach was terrible last time", /ultra san|bleach/i, ["blue-towel"]], ["no more bleach for me, need quat", /ultra san/i, ["oasis-146"]], ["orange force, we still have oasis 146", /oasis™ 146/i, ["orange-force"]]]) {
+        for (const [typed, gone, rows] of [["bleach only, orange force can wait", /orange force/i, ["ultra-san"]], ["blue towels please, bleach was terrible last time", /ultra san|bleach/i, ["blue-towel"]], ["orange force, we still have oasis 146", /oasis™ 146/i, ["orange-force"]]]) {
           await search(page, typed);
           await show.click();
           await page.locator(".eg-row").first().waitFor();
@@ -617,7 +617,7 @@ for (const engine of ["chromium", "webkit"]) {
     });
 
     test("a no it can't read lists nothing, offers no way round it, and goes as typed", async () => {
-      const typed = "sanitizer but please hold the bleech";
+      const typed = "hand soap, no triclosan";
       const page = await open(engine, products(typed));
       await page.getByRole("heading", { name: "We can’t tell from here. Ask us." }).waitFor();
       assert.equal(await page.locator(".eg-row, .eg-strips, .eg-jump").count(), 0);

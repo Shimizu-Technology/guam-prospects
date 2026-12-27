@@ -2071,6 +2071,16 @@ test("a kind they said no to is never on the page, whatever it's called", () => 
   assert.deepEqual(honest("hand soap, no hand wash").rows.map((p) => p.id), ["hand-care"]);
 });
 
+test("what they keep is shown, and what they cancel isn't, however it's put", () => {
+  const rows = (typed) => honest(typed).rows.map((p) => p.id);
+  for (const [ask, ...ids] of [["cancel the bleach and the degreaser, keep the hand soap and blue towels", "hand-care", "blue-towel"], ["lose the floor cleaner from last week's list but keep the restroom stuff", "restrooms"], ["cancel everything but the quat", "oasis-146"], ["scrap the dry wipes, we want blue towels instead", "blue-towel"], ["same as last time but switch the degreaser to stainless polish", "stainless"], ["no more dry wipes for us, blue towels are better", "blue-towel"], ["hold the bleach, 2 cs quat", "oasis-146"], ["hand soap no paper towels", "hand-care"]]) assert.deepEqual([rows(ask), honest(ask).unsure], [ids, []], ask);
+  // Keeping theirs, keeping it away, or not cancelling it isn't an order for it.
+  for (const ask of ["you can keep the bleach, send quat", "please keep your bleach, just the towels", "keep the bleach away from the kids", "drop the bleach, keep the bleach", "don't cancel the towels just the bleach"]) assert.ok(honest(ask).unread || honest(ask).unsure.length > 0, ask);
+  for (const ask of ["you can keep the bleach, send quat", "please keep your bleach, just the towels"]) assert.ok(!honest(ask).maybe.some((p) => p.id === "ultra-san"), ask);
+  // An accident is read first.
+  for (const ask of ["i dropped the bleach on my foot, keep the soap", "someone dropped the bleach, send more", "keep the bleach and quat apart"]) assert.deepEqual([rows(ask), honest(ask).needs.length], [[], 1], ask);
+});
+
 test("a no that only describes a thing still shows the thing, and says which part can't be told", () => {
   const rows = (typed) => honest(typed).rows.map((p) => p.id);
   for (const ask of ["dish detergent not for machine", "dish soap not for the dishwasher"]) assert.deepEqual(rows(ask), ["hand-dishwashing"], ask);
