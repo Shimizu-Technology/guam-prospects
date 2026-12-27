@@ -311,7 +311,7 @@ function namedBy(page: Page, words: string[]): Item[] {
 }
 
 /** What it's for. A cake is made for one of these, and bread is only bread. */
-const OCCASION = new Set("coworker coworkers base school hospital staff office class classroom teacher teachers church rosary nobena novena funeral wake fiesta party parties birthday potluck meeting event bbq barbecue barbeque picnic breakfast brunch lunch snack snacks beach camping wedding shower christening baptism graduation gathering".split(" "));
+const OCCASION = new Set("anniversary coworker coworkers base school hospital staff office class classroom teacher teachers church rosary nobena novena funeral wake fiesta party parties birthday potluck meeting event bbq barbecue barbeque picnic breakfast brunch lunch snack snacks beach camping wedding shower christening baptism graduation gathering".split(" "));
 
 const COLOR = /^(?:pink|blue|purple|gold|silver|black|white|red|green|yellow|orange|teal|lavender)$/;
 
