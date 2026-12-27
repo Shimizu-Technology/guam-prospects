@@ -2087,6 +2087,11 @@ html:has([data-site="spe"]) {
   }
 }
 /* One line each, so the two headings match. */
+@media (max-width: 719px) {
+  :lang(ja) .spe-doors h2 {
+    font-size: min(1.75rem, calc((100vw - 40px) / 13.5));
+  }
+}
 @media (min-width: 720px) {
   :lang(ja) .spe-doors h2 {
     font-size: 1.5rem;
