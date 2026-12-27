@@ -1256,7 +1256,7 @@ function readOrder(typed: string, now: OrderClock): Part[] {
     const { rest } = read("cakes", text, now);
     const words = meant(rest);
     // "Cake for 20, chocolate" is one cake. "Rolls and hoagies" are two things.
-    const plainKind = last && meant(read("cakes", last.text, now).rest).every(kindOf) && !AMOUNT.test(text) && !words.some(kindOf) && !PAGES.some((page) => wholeName(page, text));
+    const plainKind = last && meant(read("cakes", last.text, now).rest).every(kindOf) && !AMOUNT.test(text) && !words.some(kindOf) && !PAGES.some((page) => wholeName(page, rest));
     const stands = AMOUNT.test(text) || words.some(kindOf);
     // A day, a size or "for my mom" belongs to the thing before it, and so do the rest of a cake's fillings.
     const on = plainKind || words.every((word) => COLOR.test(word)) || (/\b(?:filling|frosting|icing)s?\b/i.test(text) && !/cakes?\b/i.test(text)) || (last && !stands && /\b(?:with|w\/)/i.test(last.text)) ? null : where(text);
