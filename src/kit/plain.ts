@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "Andersen Air Force Base needs X", "ran short on X", "Dr. Santos clinic needs X", "I'd like X, but if you're out, Y works"
+  /\bair force(?= (?:base|station|commissary|exchange|dining|galley|ball|unit|squadron)\b)|\b(?:ran|run|running|getting|came up) (?:a (?:bit|little) |really |very |super )?short (?:on|of)\b|\b(?:dr|doc)\.? (?!pep)[a-z]+s? (?=(?:\w+ )?(?:clinic|office|dental|practice|surgery center)\b)|\bbut (?=if (?:you|u|ya|yall|they) ?(?:a?re|r)? ?(?:all )?(?:sold )?out\b)|(?<=\bif (?:you|u|ya|yall|they) ?(?:are|re|r)? ?(?:all )?(?:sold )?out,? (?:[a-z]+ ){1,4})works?(?: (?:too|also|fine|for (?:us|me)|instead))?(?= ?(?:$|[.,;!?]))|(?<=^\s*(?!(?:nothing|nobody|none|no|never|if|as|like|sure|who|what|it|that|this)\b)(?:[a-z]+ ){1,3})(?:would |will |also )?works?(?: (?:too|also|fine|for (?:us|me)|instead))?(?= ?[.!]?$)/g,
   // "we ran completely out of X, need 6 cases", "Do you still carry X? We used to order 10 cases a month"
   /\b(?:ran|run|running) (?:(?:just|all|almost|nearly|completely|totally|clean|plum) )+out of\b|\b(?:we|i) used to (?:order|get|buy|carry|take) (?:about |around )?\d+ (?:cases?|cs|boxes|bags?|packs?|bottles|lbs?)(?: (?:a|per|every|each) \w+)?(?= ?(?:$|[.,;!?]))/g,
   // "Hyatt Regency Guam bakery needs 2 cases": before the hotel's name is taken out below.
