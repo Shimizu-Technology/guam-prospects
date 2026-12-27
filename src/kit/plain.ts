@@ -379,7 +379,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       return false;
     }
     // A closing "please", or "on this order", isn't an ask of its own: "no rice and shrimp please", "no rice and shrimp on this order".
-    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
+    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen)|(?:(?:and|but|then|instead|can you|please|pls),? )*add(?! (?:to|it|them|that|this)\b))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
       if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;

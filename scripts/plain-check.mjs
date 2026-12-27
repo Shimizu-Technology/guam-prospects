@@ -188,6 +188,7 @@ for (const [text, want] of Object.entries({
   "no shrimp - rice and chicken only": "", "no shrimp. rice and chicken only please": "", "no shrimp, chicken only": "chicken only",
   "shrimp and rice free cleaner": "", "2 cs shrimp + rice free cleaner": "", "need shrimp, chicken and rice free cleaner": "", "3 cs chicken, 2 cs shrimp and rice free cleaner": "3 cs chicken",
   "rice. is anyone actually buying shrimp": "", "2 cs rice. sorry shrimp": "",
+  "cancel shrimp, add rice": "add rice", "no shrimp, then add chicken": "then add chicken", "no shrimp, don't add rice": "", "no shrimp, add to it rice": "",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
