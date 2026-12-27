@@ -1152,7 +1152,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   function readAll(typed: string): Heard<T> {
     // "Only fresh: carrots, broccoli" is about every food after it, like "only fresh carrots, broccoli".
     const chat = carryNoun(wantedFirst(plainNoes(notNow(withoutDishes(putRight(withoutChat(asMeant(typed, hasFood))), onlyKinds)), (words) => hasFood(words) && readable(words)), typed)).replace(/(^|[\n.;])(\s*(?:(?:only|just|strictly) (?:fresh|frozen|canned)|(?:fresh|frozen|canned) only)(?: stuff| items?| ones| please)?)\s*[:–-]\s*/gi, "$1$2 ").replace(/(^|[\n.;,])(\s*)(?:no|not) (frozen|fresh|canned)(?: stuff| items?| things?| food| goods| please)?\s*:\s*/gi, "$1$2nothing $3, ");
-    const { text: query, brand } = withoutBrands(chat, { isFood: hasFood, isWord: (w) => known(w) || known(single(w)) || foods.has(w) || SCENE.has(w) || NAMED.has(w) || KINDS.has(w) || couldRefuse(w) || (kitKnows(w) && (w.length < 5 || kitKnows(`${w}q`) || kitKnows(`${single(w)}q`))), saysNo: (text) => ruledSomethingOut(written(text)) || asksLabel(written(text)) || dietRequest(text, { names: printed, isFood }) !== null });
+    const { text: query, brand } = withoutBrands(chat, { isFood: hasFood, isWord: (w) => known(w) || known(single(w)) || foods.has(w) || SCENE.has(w) || NAMED.has(w) || KINDS.has(w) || saysSkip(w) || (kitKnows(w) && (w.length < 5 || kitKnows(`${w}q`) || kitKnows(`${single(w)}q`))), saysNo: (text) => ruledSomethingOut(written(text)) || asksLabel(written(text)) || dietRequest(text, { names: printed, isFood }) !== null });
     // "Bacon and rice. Actually, just rice": it started over, so only the last of it counts, whatever else could be read into it.
     const again = unread(query);
     if (again.includes("just") && !FOR_HEALTH.test(query)) {
@@ -2288,6 +2288,7 @@ const MAY_HOLD: Record<string, Set<string>> = table(
       applesauce: "apple",
       raisins: "grape",
       mayonnaise: "egg oil",
+      "beef-patties": "egg",
       "popcorn-lite-butter": "corn",
       "fruit-cocktail": FRUITS,
       "fruit-snacks-individual-packs": `${FRUITS} corn`,
@@ -2377,11 +2378,14 @@ const withoutChat = (text: string) => {
 /** Ways to turn a food down that a sentence reader may not know: "yank bacon", "ayaw bacon". None of them can be a brand. */
 const REJECTS = list(`no not non ni nein nada nyet nyo sin kein pas ayaw ayoko wala walang hindi huwag wag taya ti munga mungga never none nope nah nix nay zero zilch
   yank yeet chuck dump bin trash junk boot axe ax sack ban veto bar block halt pause purge evict erase delete void null undo reject refuse deny decline dismiss shun avoid ditch scrap scratch skip omit cut slash drop kill nuke zap toss lose quit cease stop end forget ignore exclude remove cancel cancelled minus except sans hold shelve postpone delay defer suspend snooze retire unsubscribe
-  hate loathe detest despise abhor dislike boycott resent dread fear regret bye goodbye farewell adios ciao begone gone out off later eww ew ugh yuck yucky gross nasty bad rotten spoiled moldy expired stale recall sick tired overdone enough fewer less reduce lower trim return refund swap replace unwanted unneeded surplus excess leftover extra spare against anti
-  subtract deduct eliminate withhold abandon forgo forego oppose resist bury burn trade sell sold bought had has have own wrong sorry over past done finished through plenty already full stocked covered thumbs riddance down nobody noone who says hardly barely seldom rarely unhappy mistake error oops stuck`);
+  hate loathe detest despise abhor dislike boycott resent dread fear regret bye goodbye farewell adios ciao begone gone out off later eww ew ugh yuck yucky gross nasty bad rotten spoiled moldy expired stale recall sick tired overdone enough fewer less reduce lower trim return refund swap replace unwanted unneeded surplus excess leftover extra spare against anti`);
+/** More of them, only when they're spelled right. A letter off, "done" is "dole" and "own" is anything. */
+const ALSO_REJECTS = new Set(list(`subtract deduct eliminate withhold abandon forgo forego oppose resist bury burn trade sell sold bought had has have own wrong sorry over past done finished through plenty already full stocked covered thumbs riddance down nobody noone who says hardly barely seldom rarely unhappy mistake error oops stuck`));
 const THROWN = new Set(list("bin adios begone ciao shun bye goodbye chuck"));
 const THROWN_SLIPS = ["forget", "cancel", "remove", "delete", "avoid"];
-const couldRefuse = (w: string) => /(?:ing|ed|less|nt)$/.test(w) || REJECTS.some((no) => no === w || single(no) === single(w) || (w.length > 3 && no.length > 3 && Math.abs(no.length - w.length) < 2 && slips(w, no) <= 1));
+/** "Skipp bacon" is "skip bacon", not the peanut butter. People get the first letter right, so "hein" is Heinz and not "nein". */
+const saysSkip = (w: string) => REJECTS.some((no) => no === w || no === w.replace(/(.)\1+/g, "$1") || (w.length > 3 && no.length > 3 && no[0] === w[0] && Math.abs(no.length - w.length) < 2 && slips(w, no) <= 1));
+const couldRefuse = (w: string): boolean => (/(.)\1/.test(w) && REJECTS.includes(w.replace(/(.)\1+/g, "$1"))) || /(?:ing|ed|less|nt)$/.test(w) || ALSO_REJECTS.has(w) || REJECTS.some((no) => no === w || single(no) === single(w) || (w.length > 3 && no.length > 3 && Math.abs(no.length - w.length) < 2 && slips(w, no) <= 1));
 /** Words that can turn a sentence around, even when they're also in the name of some food or cut. */
 const TURNS = new Set(list("go back less hold stay over was off out drop left leave keep toss can wait rest strip trim gum"));
 /** Everyday words of people, places and chat that the kit doesn't know yet. Never one that can turn a sentence around. */

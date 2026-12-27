@@ -118,7 +118,7 @@ export function noAfterName(text: string, isFood: (words: string) => boolean): s
       const joined = /&|\+|and|or/i.test(pieces.at(-2) ?? "") || /\bare\b|aren/i.test(all.slice(start.length + said.length));
       const refused: string[] = [];
       while (pieces.length > 0) {
-        const piece = pieces.at(-1)!.trim();
+        const piece = pieces.at(-1)!.trim().replace(/^(?:(?:please|pls|plz|hi|hello|hey|thanks|thank you|thx|tnx|sorry|ok|okay|actually|so|also|but|the|our|your)[\s,]+)+/i, "");
         if (!piece || BARE.test(piece) || !isFood(piece)) break;
         refused.unshift(piece);
         pieces.splice(-2);

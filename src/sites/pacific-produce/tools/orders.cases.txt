@@ -136,7 +136,7 @@ Agueda Middle School - cafeteria\n3 cs fruit snacks\n3 cs popcorn\n0 cs raisins 
 cucumber 2, carrot 2, spinach 2, no cabbage or celery = cucumbers carrots | spinach
 AM: bananas / oatmeal / OJ\nPM: apples / celery / peanut butter = bananas oatmeal orange-juice red-apples celery peanut-butter | 
 Acct 4471 Mrs. Cruz. grapes 2 cs, kiwi 2 cs, not the melon = red-seedless kiwi | 
-Reorder: vegetable oil 5 gal x 3, vegetable oil 1 gal x 2, syrup x 1, no shortening = need
+Reorder: vegetable oil 5 gal x 3, vegetable oil 1 gal x 2, syrup x 1, no shortening = vegetable-oil-5 vegetable-oil-1 imitation-maple |
 Potatoes 5cs, onions green 1cs, garlic 1 cs, ginger 1 cs, no tomatoes, no cucumbers = potatoes green-onions | garlic ginger
 italian sausage, 2 cs bananas = bananas | italian sausage
 summer sausage, bacon = bacon | summer sausage

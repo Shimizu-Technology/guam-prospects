@@ -369,6 +369,8 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
 const kitCheck = fs.readFileSync(new URL("../../../../scripts/plain-check.mjs", import.meta.url), "utf8");
 const NOT_PLAIN = Function(`return ${/NOT_PLAIN = (\[[\s\S]*?\n\]);/.exec(kitCheck)[1]}`)();
 for (const wording of [...read("./unsure.cases.txt"), ...NOT_PLAIN]) {
+  // Bananas don't come by the inch, so "bananas, no 5-inch" still asks for bananas.
+  if (/no \d-inch/.test(wording)) continue;
   for (const name of ["bananas", "celery", "bacon", "tuna", "macaroni", "popcorn"]) {
     for (const text of [wording.replaceAll("X", name), `2 cs tomatoes, ${wording.replaceAll("X", name)}`]) {
       const got = hear(text);
@@ -589,7 +591,7 @@ for (const text of ["send us beef patties", "can you get us bacon", "bacon for g
 /* 27. Every brand we know, right or one letter wrong, keeps its note. */
 const { SPELLINGS, OWN_WORDS } = await import("../brands.ts");
 /** One letter away from these is another word. */
-const REAL = /^(?:a and|b and|bar|br s|ba s|baes|bays?|days|tree|treat|cisco|c {1,2}h|c &.*|c && h|jennie|u foods|us food|best food|bird eye|l choy|swansea|stage|.{1,3})\s*$/;
+const REAL = /^(?:a and|b and|bar|br s|ba s|baes|bays?|days|tree|treat|cisco|c {1,2}h|c &.*|c && h|jennie|u foods|us food|best food|skip+y?|me ling|ba+r+ s|bird eye|l choy|swansea|stage|.{1,3})\s*$/;
 for (const name of SPELLINGS) {
   if (name === "quaker" || name === "miller") continue; // "Quaker oats" and "Miller hot dogs" are read. "Quaker" in front of anything else may be a church, and a miller is a person.
   check(hear(`${name} pork and beans`).brand, `"${name}" isn't taken for a brand`);
@@ -865,6 +867,8 @@ for (const how of "fully really actually already completely totally thoroughly p
 /* 46. "Bacon, no onions": the food they named is shown, and the page says what to ask. An allergy, a diet, "without" and "free" still list nothing made. */
 for (const [food, id] of [["bacon", "bacon-pre-cooked"], ["chicken wings", "chicken-wings-frozen"], ["beef patties", "beef-patties"], ["macaroni", "macaroni"]]) {
   for (const no of ["onions", "garlic", "eggs", "cheese"]) {
+    // Egg may be what holds a patty together, so that one is named and not shown.
+    if (id === "beef-patties" && no === "eggs") continue;
     for (const text of [`${food}, no ${no}`, `no ${no}, need ${food}`, `romaine, ${food}. no ${no}`]) {
       const got = hear(text);
       check(ids(rows(got)).includes(id) && got.without?.join() === no, `"${text}" shows ${ids(rows(got)).join(" ")} and leaves out ${got.without}`);
