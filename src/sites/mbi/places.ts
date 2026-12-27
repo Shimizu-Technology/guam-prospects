@@ -32,7 +32,7 @@ export interface Place {
   office: Island | "either";
   /** The name, written the way a sign would. */
   name: string;
-  /** A "no" is in the same sentence, so it could be the office they don't want. Then `office` is `either`: they pick. */
+  /** They said no to the place, so it could be the office they don't want. Then `office` is `either`: they pick. */
   no?: boolean;
 }
 
@@ -56,16 +56,52 @@ const written = (name: string) =>
     .map((word, i) => (/^(?:cnmi|nmi|fsm)$/i.test(word) ? word.toUpperCase() : i > 0 && /^(?:and|of|the)$/i.test(word) ? word.toLowerCase() : word.replace(/^\p{L}/u, (first) => first.toUpperCase())))
     .join(" ");
 
-/** Any "no" at all. Wider than the kit's, because here a wrong yes sends the message to the wrong office. */
-const NO = /\b(?:no|not|dont|don['’]?t|do not|never|nor|neither|without|instead|rather than|except|excluding|avoid|skip|other than|anywhere but|anyone but|away from|stop|cancel|wrong|mistake|isn['’]?t|aren['’]?t|won['’]?t|can['’]?t|cannot|shouldn['’]?t|doesn['’]?t|didn['’]?t|wasn['’]?t|outside(?: of)?|beyond|used to|closed|moved from|left)\b/i;
+/** A verb that turns the place down wherever it stands beside it: "we don't deliver to Dededo", "our Agat store never got it". */
+const TURNED =
+  /\b(?:dont|don['’]?t|(?:do|does|did|is|are|was|were|will|can|could|should|would|has|have) not|never|nor|neither|instead|rather than|other than|anywhere but|anyone but|away from|stop|cancel|wrong|mistake|isn['’]?t|aren['’]?t|won['’]?t|can['’]?t|cannot|shouldn['’]?t|wouldn['’]?t|couldn['’]?t|doesn['’]?t|didn['’]?t|wasn['’]?t|weren['’]?t|hasn['’]?t|haven['’]?t|outside|beyond|used to|any ?more|closed|moved|left|skip|avoid)\b/i;
+/** These don't turn anything down. */
+const CALM = /\b(?:do not|don['’]?t|dont|never) (?:forget|worry|hesitate|mind)\b|\bwhat['’]?s left\b/gi;
+/** A "no" on the next thing it names: the place, or butter. */
+const NEXT = /\b(?:no|not|without|except(?: for)?|excluding|minus|skip|avoid)\b/gi;
+/** Said between a "no" and a place, or after the "no" by itself: "no longer in Saipan", "not for our Tumon kitchen". Any other word is what the "no" is about. */
+const ABOUT_PLACE =
+  /^(?:in|on|at|to|for|from|near|of|via|by|the|a|an|our|my|your|this|that|it|is|us|we|any|all|and|or|longer|more|anymore|now|yet|needed|need|required|please|pls|thanks|thank|you|ok|sorry|based|located|open|office|offices|store|shop|branch|location|address|warehouse|island|side|number|one|ones|deliver(?:y|ies|ed)?|ship(?:ped|ping|ment|ments)?|pick ?up|service|sales|\p{L}+ing)$/iu;
+
+/** True when a "no" in the message is about the place. "Deliver to Tumon, no salted butter" is about the butter. */
+function turnsDown(text: string): boolean {
+  const sentences = text.split(/(?<=[.!?])\s+|\n+/);
+  return sentences.some((sentence, n) => {
+    if (!whereIn(sentence)) return false;
+    // "Guam? No."
+    const said = [sentence, /^\s*(?:no|nope|not)\b[^\p{L}]*$/iu.test(sentences[n + 1] ?? "") ? "no" : ""].join(" ").replace(CALM, " ");
+    // What each "no" is about, up to the place or the end of its own part. Those about goods are done with here.
+    let about = false;
+    const rest = said.replace(new RegExp(String.raw`(${NEXT.source})((?:(?!${NEXT.source})[^,;:.!?()\n])*)`, "gi"), (all: string, no: string, after: string, at: number) => {
+      const place = whereIn(after) ? after.search(PLACE) : -1;
+      const between = (place < 0 ? after : after.slice(0, place)).match(/[\p{L}\p{N}]+/gu) ?? [];
+      if (/\b(?:do|does|did|is|are|was|were|will|can|could|should|would|has|have)\s+$/i.test(said.slice(0, at))) return all;
+      if (between.every((word) => ABOUT_PLACE.test(word))) about = true;
+      return place < 0 ? " , " : ` , ${after.slice(place)}`;
+    });
+    return about || rest.split(/[,;:()]|\bbut\b(?<!(?:anywhere|anyone) but)/i).some((part) => whereIn(part) && (TURNED.test(part) || saysNo(part)));
+  });
+}
 
 /** Where they say it's for. Undefined when they name no place. */
 export function placeIn(text: string): Place | undefined {
   const place = whereIn(text);
   if (!place) return undefined;
-  const beside = text.split(/(?<=[.!?])\s+|\n+/).filter((sentence) => whereIn(sentence));
-  const no = beside.some((sentence) => NO.test(sentence) || saysNo(sentence));
+  const no = turnsDown(text);
   return { ...place, name: written(place.name), ...(no && { office: "either" as const, no }) };
+}
+
+/** The office their own details point to, for a question that names no place: a village in the business's name, a 671 or 670 number. */
+export function placeOf(business: string, reply: string): Place | undefined {
+  const at = whereIn(business);
+  const code = /(?<![\d])(?:\+?1[\s.-]*)?\(?(67[01])\)?[\s.-]*\d{3}[\s.-]*\d{4}(?!\d)/.exec(reply)?.[1];
+  const number: Place | undefined = code ? { office: code === "671" ? "guam" : "cnmi", name: `a ${code} number` } : undefined;
+  if (at && number && at.office !== number.office) return { office: "either", name: `${written(at.name)} and ${number.name}` };
+  return at ? { ...at, name: written(at.name) } : number;
 }
 function whereIn(typed: string): Place | undefined {
   // "Guam-style corned beef" is a dish.

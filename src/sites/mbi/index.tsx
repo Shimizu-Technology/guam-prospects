@@ -15,7 +15,7 @@ import { AboutPage } from "./pages/About";
 import { ContactPage } from "./pages/Contact";
 import { HomePage } from "./pages/Home";
 import { MissingPage } from "./pages/Missing";
-import type { placeIn as PlaceIn, Place } from "./places";
+import type { Place } from "./places";
 import site from "./site.json";
 import type { Shown } from "./Table";
 import "./theme.css";
@@ -139,6 +139,8 @@ const ISLANDS: { id: Island; name: string }[] = [
 /** The choice, and what the message said about a place when they made it. */
 interface Office {
   island: Island | null;
+  /** They chose it for this message, by the button that opened it or on the sheet. */
+  chosen?: boolean;
   saidThen?: string;
 }
 
@@ -148,20 +150,17 @@ const saidAs = (place: Place | undefined) => place && `${place.no ? "not " : ""}
 /** The office each draft was written for, so opening it for the other office can say so. */
 const writtenFor = new Map<string, Island>();
 
-/** The office this message goes to. A place in the message beats an office picked earlier, unless they picked it knowing that. */
-function officeFor({ island, saidThen }: Office, place: Place | undefined): Island | null {
-  if (!place || saidThen === saidAs(place)) return island;
+/** The office this message goes to. A place in the message beats an office picked earlier, unless they picked it knowing that. Their own details only suggest one. */
+function officeFor({ island, chosen, saidThen }: Office, place: Place | undefined, suggested: boolean): Island | null {
+  if (!place || saidThen === saidAs(place) || (suggested && chosen)) return island;
   if (place.office === "either") return null;
   return island === null || island === place.office ? place.office : null;
 }
 
 // Reading a place out of a message takes the kit's word lists, so they come once a sheet could open, not with the page.
-let reader: typeof PlaceIn | undefined;
-const loadReader = () =>
-  import("./places").then(({ placeIn }) => {
-    reader = placeIn;
-    return placeIn;
-  });
+type Reader = typeof import("./places");
+let reader: Reader | undefined;
+const loadReader = () => import("./places").then((loaded) => (reader = loaded));
 
 /** The shared sheet, with one question of ours at the top: which office answers. The number follows, and the form waits for it. */
 function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onPick: (office: Office) => void; onClose: () => void }) {
@@ -169,20 +168,23 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [text, setText] = useState(ask.question);
   const [asked, setAsked] = useState(false);
-  const [placeIn, setPlaceIn] = useState(() => reader);
+  // The last two fields, for a question that names no place.
+  const [details, setDetails] = useState({ business: "", reply: "" });
+  const [places, setPlaces] = useState(() => reader);
   useEffect(() => {
-    if (placeIn) return;
+    if (places) return;
     let here = true;
     loadReader().then(
-      (loaded) => here && setPlaceIn(() => loaded),
+      (loaded) => here && setPlaces(loaded),
       () => {},
     );
     return () => {
       here = false;
     };
-  }, [placeIn]);
-  const place = placeIn?.(text);
-  const island = officeFor(picked, place);
+  }, [places]);
+  const said = places?.placeIn(text);
+  const place = said ?? places?.placeOf(details.business, details.reply);
+  const island = officeFor(picked, place, !said);
   const office = island && (island === "cnmi" ? CNMI : GUAM);
   const contact = office ? { label: office.label, phone: office.phone.replace(" ", "\u00a0") } : { label: "The office you pick above" };
   // They named a place the kept choice doesn't cover, or pressed Preview without choosing.
@@ -192,7 +194,7 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   const [wasFor] = useState(() => writtenFor.get(draft));
   const [kept, setKept] = useState(false);
   const moved = kept && wasFor && ask.island && wasFor !== ask.island ? `You started this message for ${officeName(wasFor)}.` : "";
-  const why = island || !(asked || unsure) ? "" : place ? `Your message ${place.no ? "mentions" : "says"} ${place.name}. Pick the office that should reply.` : "Pick the office that should reply.";
+  const why = island || !(asked || unsure) ? "" : place ? `Your ${said ? "message" : "details"} ${said?.no ? "mentions" : said ? "says" : "say"} ${place.name}. Pick the office that should reply.` : "Pick the office that should reply.";
   const note = [moved, why].filter(Boolean).join(" ");
 
   useLayoutEffect(() => {
@@ -200,6 +202,8 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
     const box = root.current?.querySelector("textarea");
     root.current?.querySelector(".kit-panel-body")?.prepend(place_);
     setSlot(place_);
+    const field = (name: string) => root.current?.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value ?? "";
+    setDetails({ business: field("organization"), reply: field("reply") });
     // A draft kept from earlier in the visit opens with its own words.
     if (box) setText(box.value);
     setKept(Boolean(box && box.value !== ask.question && box.value.trim()));
@@ -210,7 +214,7 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
   }, [draft, island, text]);
 
   const stop = useEffectEvent((e: Event) => {
-    if (island) return;
+    if (island) return rememberIsland(island);
     e.preventDefault();
     e.stopPropagation();
     setAsked(true);
@@ -234,6 +238,10 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
       className="mbi-ask"
       onInput={(e) => {
         if (e.target instanceof HTMLTextAreaElement) setText(e.target.value);
+        else if (e.target instanceof HTMLInputElement && e.target.type === "text") {
+          const { name, value } = e.target;
+          setDetails((now) => ({ ...now, [name === "organization" ? "business" : "reply"]: value }));
+        }
       }}
     >
       <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={contact} onClose={onClose} />
@@ -243,7 +251,7 @@ function AskAt({ ask, picked, onPick, onClose }: { ask: Ask; picked: Office; onP
             <legend>Which office should reply?</legend>
             {ISLANDS.map(({ id, name }) => (
               <label key={id}>
-                <input type="radio" name="island" checked={island === id} onChange={() => onPick({ island: id, saidThen: saidAs(place) })} />
+                <input type="radio" name="island" checked={island === id} onChange={() => onPick({ island: id, chosen: true, saidThen: saidAs(place) })} />
                 <span>{name}</span>
               </label>
             ))}
@@ -270,15 +278,11 @@ export default function MbiSite() {
     setOffice(next);
     if (next.island) rememberIsland(next.island);
   }, []);
-  const openAsk = useCallback(
-    (next: Ask) => {
-      // What the last message said about a place doesn't carry over to this one.
-      if (next.island) pickOffice({ island: next.island });
-      else setOffice(({ island }) => ({ island }));
-      setAsk(next);
-    },
-    [pickOffice],
-  );
+  const openAsk = useCallback((next: Ask) => {
+    // What the last message said about a place doesn't carry over to this one, and neither does an office they only opened.
+    setOffice(next.island ? { island: next.island, chosen: true } : { island: rememberedIsland() });
+    setAsk(next);
+  }, []);
   // Fetched once this page is up, so the list opens at once.
   useEffect(() => {
     const later = window.setTimeout(() => void Promise.all([loadReader(), loadRange(), import("./find")]).catch(() => {}), 3000);

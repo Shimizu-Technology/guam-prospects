@@ -4,8 +4,9 @@ import fs from "node:fs";
 import test from "node:test";
 import { CASES, CHATTY, NEW_SEARCHES, NO_AGAIN, ROUND_5, ORDERED, ROUND_5_CHATTY, ROUND_6, RULED_OUT, TRICKS, UNLISTED } from "./find.cases.mjs";
 import { find, orderParts } from "./find.ts";
+import { KINDS } from "./kinds.ts";
 import { askAbout, askFor, fullName } from "./message.ts";
-import { placeIn } from "./places.ts";
+import { placeIn, placeOf } from "./places.ts";
 import { has, list } from "./words.ts";
 
 const products = JSON.parse(fs.readFileSync(new URL("./products.json", import.meta.url), "utf8"));
@@ -389,8 +390,38 @@ test("a place beside a “no”, or beside another place, never picks an office"
   ]) assert.ok([undefined, "either"].includes(placeIn(typed)?.office), `${typed}: ${placeIn(typed)?.office}`);
   assert.equal(placeIn("Guam-style corned beef"), undefined);
   assert.equal(placeIn("for rota")?.name, "Rota");
+  // A "no" about the goods leaves the place alone.
+  for (const [typed, island] of [
+    ["Deliver to Tumon, no salted butter", "guam"], ["Garapan hotel, not salted butter", "cnmi"], ["No salted butter to Tumon", "guam"], ["no Doritos or Cheetos please, deliver to Saipan", "cnmi"], ["Deliver to Saipan, no chocolate", "cnmi"], ["Garapan hotel no chocolate", "cnmi"],
+    ["Deliver to Tumon. No salted butter.", "guam"], ["milk without sugar for our Dededo store", "guam"], ["Tamuning cafe, skip the coffee", "guam"], ["not a rush, ketchup for Agat", "guam"], ["Yigo store, don't forget the butter", "guam"], ["2 cases chips except Doritos, to Tinian", "cnmi"], ["Tumon hotel, please don't send salted butter", "guam"], ["butter (not salted) for Tumon", "guam"],
+  ]) assert.equal(placeIn(typed)?.office, island, typed);
+  for (const typed of ["no longer in Saipan", "Tumon? No.", "Garapan, not anymore", "Tumon, no longer", "no delivery to Guam", "not based in Tumon", "not our Tumon hotel", "no salted butter, not Guam", "except Saipan, ketchup"]) assert.equal(placeIn(typed)?.office, "either", typed);
   // A plain place still helps.
   assert.equal(placeIn("10 cases for our store in Dededo")?.office, "guam");
+});
+
+test("every heading on the list and every name on Home finds its own items", () => {
+  const at = (text) => shownFor(text).map(({ id }) => id);
+  for (const { name, groups } of KINDS) for (const [heading, under] of [[name, groups], ...groups.map((group) => [group, [group]])]) for (const typed of [heading, heading.toLowerCase()]) {
+    const found = at(typed);
+    assert.deepEqual(products.filter((p) => under.includes(p.group) && !found.includes(p.id)).map(({ id }) => id), [], typed);
+  }
+  const names = [...fs.readFileSync(new URL("./hours.ts", import.meta.url), "utf8").matchAll(/id: "([^"]+)", label: "([^"]+)"/g)];
+  assert.equal(names.length, 18);
+  for (const [, id, label] of names) assert.ok(at(label).includes(id), label);
+});
+test("ordinary goods we don’t list are called that, and only words nobody can read are “couldn’t match”", () => {
+  for (const typed of ["soy sauce", "cooking oil", "jasmine rice", "lobster", "live Maine lobster", "vegetable oil", "sriracha", "fish sauce", "calrose rice 50 lb", "do you carry sesame oil?", "paper plates", "eggs", "garlic powder", "soy sauce and rice"]) assert.deepEqual([find(products, typed).known, shownFor(typed).length], [true, 0], typed);
+  for (const typed of ["asdf", "flibber rice", "blue thing", "hello"]) assert.equal(find(products, typed).known, false, typed);
+});
+test("a business name or a phone number suggests the office", () => {
+  const office = (business, reply) => placeOf(business, reply)?.office;
+  assert.equal(office("Hilton Guam Bakery", ""), "guam");
+  assert.equal(office("Garapan Grill", "chef@example.com"), "cnmi");
+  for (const reply of ["671-555-0142", "(671) 555-0142", "+1 671 555 0142", "6715550142", "call 671.555.0142"]) assert.equal(office("", reply), "guam", reply);
+  assert.equal(office("Beach Cafe", "(670) 555-0142"), "cnmi");
+  assert.equal(office("Garapan Grill", "671-555-0142"), "either");
+  for (const reply of ["", "808-671-5555", "chef671@example.com", "671-55", "555-0142"]) assert.equal(office("Beach Cafe", reply), undefined, reply);
 });
 
 test("no title says a brand twice", () => {

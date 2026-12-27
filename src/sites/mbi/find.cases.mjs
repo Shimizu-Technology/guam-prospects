@@ -41,7 +41,7 @@ export const CASES = [
   ["whipping cream", ["anchor-whipping-cream"], none],
   ["heavy cream", ["anchor-whipping-cream"], none],
   ["cream cheese", ["anchor-food-professionals-cream-cheese-traditional-style"], none],
-  ["milk", MILK, none],
+  ["milk", [...MILK, "selecta-moo-chocolate-drink"], none],
   ["evaporated milk", ["carnation-evaporated-milk"], none],
   ["powdered milk", ["anchor-full-cream-milk-powder"], none],
   ["chocolate milk", ["anchor-flavored-milk", "selecta-moo-chocolate-drink"], none],
@@ -57,7 +57,7 @@ export const CASES = [
   ["coffee creamer", ["coffee-mate-powder-creamer", "coffee-mate-cold-foam"], none],
   ["oatmeal", ["quaker-old-fashioned-oats"], none],
   ["baby formula", ["similac-advance-infant-formula"], none],
-  ["baby food", GERBER, none],
+  ["baby food", [...GERBER, "similac-advance-infant-formula"], none],
   ["ketchup", KETCHUP, none],
   ["catsup", KETCHUP, none],
   ["bbq sauce", ["heinz-bbq-sauce-original-sweet-thick"], none],
@@ -68,7 +68,7 @@ export const CASES = [
   ["spaghetti", ["fiesta-spaghetti"], none],
   ["spaghetti sauce", ["fiesta-sweet-spaghetti-sauce-with-parmesan-cheese"], none],
   ["macaroni", ["fiesta-elbow-macaroni"], none],
-  ["pasta", ["fiesta-spaghetti", "fiesta-elbow-macaroni"], none],
+  ["pasta", ["fiesta-spaghetti", "fiesta-elbow-macaroni", "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese"], none],
   ["frozen pizza", ["digiorno-rising-crust-pizza-pepperoni"], none],
   ["pepperoni pizza", ["digiorno-rising-crust-pizza-pepperoni"], none],
   ["potato chips", LAYS, none],
@@ -311,7 +311,7 @@ export const CASES = [
   ["dish soap 5 gallon pail", none, DISH],
   ["smoked cheddar 5 kg wheel", none, [CHEDDAR[0]]],
   ["ice cream scoop", none, none],
-  ["sauce", ["heinz-bbq-sauce-original-sweet-thick", "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese"], none],
+  ["sauce", ["heinz-bbq-sauce-original-sweet-thick", "fiesta-sweet-spaghetti-sauce-with-parmesan-cheese", "heinz-tomato-ketchup"], none],
   ["is there wheat in the bibingka mix", none, none],
 
   ["gum Jan 15", GUM, none],
@@ -833,6 +833,8 @@ export const ROUND_5_CHATTY = [
 
 /* ---------- round 6: [typed, never on a row, on a row] ---------- */
 export const ROUND_6 = [
+  ["sauces not bbq", /bbq/i, /ketchup/i], ["sauces without bbq", /bbq/i, /ketchup/i], ["croissant", null, /butter sheets/i], ["croissants", null, /butter sheets/i], ["croisant", null, /butter sheets/i], ["canned", null, /corned beef/i],
+  ["breakfast items, skip the coffee", /coffee|mocha/i, /oats/i], ["breakfast, no coffee", /coffee/i, /juice/i], ["dinner items, no ice cream", /ice cream|drumstick/i, /fish/i],
   ["no Cheetos or Doritos please", /cheetos|doritos/i, null], ["no Cheetos or Doritos please, just Lay's", /cheetos|doritos/i, /lay's/i],
   ["milk, no chocolate or strawberry please", /chocolate|strawberry/i, /uht milk/i], ["no ketchup or BBQ sauce please, just spaghetti", /ketchup|bbq/i, /fiesta spaghetti/i],
   ["2 cases of water, 3 cases of juice, no orange or mango please", /orange|mango/i, /water[\s\S]*juice|juice[\s\S]*water/i],

@@ -1,17 +1,21 @@
 export type Island = "guam" | "cnmi";
 const KEY = "mbi-island";
+/** For browsers that won't keep it. */
+let kept: Island | null = null;
 
-/** The office this visitor asked last time, if the browser lets us keep it. */
+/** The office this visitor picked or wrote to last time, if the browser lets us keep it. */
 export function rememberedIsland(): Island | null {
   try {
-    const kept = window.localStorage.getItem(KEY);
-    return kept === "guam" || kept === "cnmi" ? kept : null;
+    const last = window.localStorage.getItem(KEY);
+    return last === "guam" || last === "cnmi" ? last : kept;
   } catch {
-    return null;
+    return kept;
   }
 }
 
+/** Only for an office they picked themselves or pressed Preview for. Opening a sheet and closing it again isn't a choice. */
 export function rememberIsland(island: Island): void {
+  kept = island;
   try {
     window.localStorage.setItem(KEY, island);
   } catch {

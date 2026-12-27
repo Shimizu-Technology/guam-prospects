@@ -150,6 +150,11 @@ export function RangePage() {
       setUnsaved(false);
     }
   }
+  // Back and links keep their own place on the page. Only a search typed here moves to its results.
+  const typing = useRef(false);
+  useEffect(() => {
+    if (!ours) typing.current = false;
+  }, [key, ours]);
   // The address follows after a pause. Safari stops a page that rewrites it on every letter.
   const save = () => {
     if (!unsaved) return;
@@ -227,13 +232,26 @@ export function RangePage() {
   // A new hour or search starts at the top of its list, if the old list was scrolled past it.
   const view = looked ? (within ? `search ${within.id}` : "search") : (hour?.id ?? "all");
   const lastView = useRef(view);
+  const lastLooked = useRef(looked);
+  const results = useRef<HTMLDivElement>(null);
+  /** Puts the count and the first row just under the search bar, if they aren't on screen. */
+  const showResults = (entered = false) => {
+    const bar = box.current?.closest("search")?.getBoundingClientRect();
+    const start = results.current?.getBoundingClientRect().top ?? 0;
+    const row = results.current?.querySelector("li")?.getBoundingClientRect().bottom ?? start + 200;
+    if (bar && (start < bar.height - 1 || (entered && row > (window.visualViewport?.height ?? window.innerHeight)))) window.scrollBy({ top: start - bar.height, behavior: "instant" });
+  };
   useEffect(() => {
-    if (lastView.current === view) return;
+    const newView = lastView.current !== view;
+    const newSearch = lastLooked.current !== looked;
     lastView.current = view;
-    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
-  }, [view]);
+    lastLooked.current = looked;
+    if (newSearch && looked && typing.current) showResults();
+    else if (newView && top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: "start" });
+  }, [view, looked]);
 
   const pickHour = (id: string) => {
+    typing.current = false;
     if (found?.refused || found?.unsure) setParams({ hour: id, q: query });
     else setParams({ hour: id });
   };
@@ -313,10 +331,15 @@ export function RangePage() {
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                 e.preventDefault();
                 save();
+                if (!typed) return;
+                // On a phone the keyboard goes away, so the results are what's left on screen.
+                if (window.matchMedia("(pointer: coarse)").matches) box.current?.blur();
+                window.setTimeout(() => showResults(true), 60);
               }}
               onFocus={() => setWanted(true)}
               onChange={(e) => {
                 setWanted(true);
+                typing.current = true;
                 setQuery(e.target.value);
                 setUnsaved(true);
               }}
@@ -351,7 +374,7 @@ export function RangePage() {
         </div>
       </div>
 
-      <div className="mbi-wrap mbi-list">
+      <div className="mbi-wrap mbi-list" ref={results}>
         {found && !holding && (found.service || found.browse) && <Answer service={found.service ?? "contact"} text={looked} />}
         <div className="mbi-list-note" role="status" ref={note} tabIndex={-1}>
           {(leftOut || status) && <p>{[leftOut, status].filter(Boolean).join(" ")}</p>}
