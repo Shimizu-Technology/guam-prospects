@@ -51,23 +51,6 @@ function Results({ answer, line }: { answer: Answer; line?: string }) {
   );
 }
 
-/** What stands above the rows. It counts them or says they're the nearest, and never what goes with what. */
-function heading(answer: Answer, where: string): string {
-  const far = answer.parts ? answer.parts.some((part) => part.answer.left || !(part.answer.found.length || part.answer.chart)) : answer.left || !(answer.found.length || answer.chart);
-  if (far) return some(answer) ? "These come closest. Your question goes as you typed it." : (answer.head ?? "");
-  if (answer.parts) return "Each thing you typed, with what's listed for it.";
-  if (answer.chart) {
-    const { cups } = answer.chart;
-    if (!cups.length) return "Containers sold with their lids.";
-    const open = cups.filter((cup) => cup.open && cup.lids.length).length;
-    // Never called a match when the list only gives the same ounces.
-    return !open ? "Each cup, with the lids listed for it." : open < cups.length ? "Each cup, with its lids. Where the list doesn't confirm the fit, it says so." : cups.every((cup) => cup.mm) ? "The lid's listing gives no rim size. Ask Evertrade to be sure." : "The list doesn't confirm a lid here. Ask Evertrade before you order.";
-  }
-  const count = `${answer.found.length} item${answer.found.length === 1 ? "" : "s"}${where}`;
-  return answer.title ? `${answer.title}: ${count}` : count;
-}
-const some = (answer: Answer) => answer.found.length > 0 || answer.near.length > 0 || Boolean(answer.chart) || Boolean(answer.parts);
-
 /** The same results, asked about in the words typed since. */
 const typedAs = (answer: Answer, raw: string): Answer => ({ ...answer, raw, parts: answer.parts?.map((part) => ({ ...part, answer: typedAs(part.answer, raw) })) });
 
@@ -171,8 +154,8 @@ export function Items() {
               {query ? "Look in every kind" : `All ${GROUPS.length} kinds`}
             </button>
           )}
-          <p className="items-count" role="status" data-none={answer && !some(answer) ? "" : undefined}>
-            {open ? "A few of each kind. Open one to see all of it." : waiting ? (failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
+          <p className="items-count" role="status" data-none={answer && !find!.some(answer) ? "" : undefined}>
+            {open ? "A few of each kind. Open one to see all of it." : waiting ? (failed ? "The search didn't load. Your words are still here." : "Looking…") : answer ? find!.heading(answer, where) : `${shown.length} items in ${inside(group!.name)}`}
           </p>
           {waiting && failed && (
             <div className="items-none">
@@ -191,11 +174,11 @@ export function Items() {
                   Also in your question: <b>{answer.also.join(", ")}</b>
                 </p>
               )}
-              {some(answer) && answer.head && <p>{answer.head}</p>}
+              {find!.some(answer) && answer.head && <p>{answer.head}</p>}
               {answer.say && <p>{answer.say}</p>}
               {whole && (
                 <button type="button" className="button" onClick={() => ask(find!.askAnyway(answer))}>
-                  {some(answer) ? "Ask about this search" : "Ask a question"}
+                  {find!.some(answer) ? "Ask about this search" : "Ask a question"}
                 </button>
               )}
               {answer.held && (

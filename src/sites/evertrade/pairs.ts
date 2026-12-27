@@ -17,7 +17,7 @@ export interface CupLids {
   /** The list gives the same ounces for these lids, and doesn't say they fit. */
   open?: boolean;
   /** Its lids are left out, because the list doesn't say what they're made of and the buyer ruled something out. */
-  unsaid?: boolean;
+  unsaid?: "material" | "color";
 }
 const KIND_OF = { clear: "clear", paper: "hot", tub: "tub" } as const;
 const ounces = (id: number) => (item(id).size ?? "").match(/\d+/g)!.map(Number);

@@ -204,12 +204,12 @@ export function ItemRow({ one, size = one.size, name = rowName(one), answer = nu
   const open = view !== "none";
   const shown = view === "wanted" ? wanted : codes;
   const gap = bagGap(one);
-  const note = [noteOf(one), gap].filter(Boolean).join(". ");
+  const note = [answer ? finder().noteLeft(noteOf(one), answer) : noteOf(one), gap].filter(Boolean).join(". ");
   const many = codes.length > 1;
   const about = answer ? finder().askFor(one, answer) : subjectOf(one);
   return (
     <Row
-      size={size}
+      size={answer && size === one.size ? finder().sizeLeft(one, answer) : size}
       name={name}
       detail={note ? { text: note, always: gap !== "" || one.group === "cups" || one.group === "lids" } : undefined}
       pack={packOf(one)}
@@ -286,7 +286,7 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
         </ul>
       ) : (
         // A lid the buyer ruled out is still on the list.
-        <p className="cup-none">{cup.unsaid ? "Its lids are listed with no material. Ask." : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
+        <p className="cup-none">{cup.unsaid ? `Its lids are listed with no ${cup.unsaid}. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
       )}
     </section>
   );

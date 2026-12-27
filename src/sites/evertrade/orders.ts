@@ -81,7 +81,7 @@ export interface Cut extends Span {
 }
 /** A sentence ends, but not at "16 oz. Clear cups". */
 const SENTENCE = /(?<!\b(?:oz|in|ct|no|lbs?|pk|cs|doz|gal|qt|pcs?|approx|st|mr|mrs|ms|dr))[.!?]+(?=\s+[A-Z])/g;
-const JOIN = /\n|;|,(?!\d{3}(?!\d))|&|\+|\band\b|\bplus\b|\balso\b|\bthen\b/gi;
+const JOIN = /\n|;|,(?!\d{3}(?!\d))|&|\+|\band\b(?! (?:up|over|above|more|bigger|larger|greater|under|below|less|smaller|down)\b)|\bplus\b|\balso\b|\bthen\b/gi;
 /** Each thing asked for, as it was typed. */
 export function cutsOf(raw: string, known: Known): Cut[] {
   const pieces: Span[] = [];
