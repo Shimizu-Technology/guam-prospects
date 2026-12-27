@@ -2191,7 +2191,8 @@ function offSubject(typed: string, lines: Line[], pages: Book): boolean {
   const named = thingsNamed(typed.replace(/\b(?:prices?|pricing|quote|cost) (?:on|for|of)\b/gi, " ").replace(/\b\d+(?:\.\d+)? ?(?:lbs?|oz|kg|g|gal|ct|count|ml|#|pounds?|ounces?)(?![a-z])/gi, " "), pages);
   if (!named || named.length === 0) return false;
   const theirs = new Set(named.flatMap((name) => { const its = lookUp(pages.every, pages, name, false); return its ? [...its.found, ...its.close] : []; }));
-  return !lines.some((l) => theirs.has(l));
+  // "Corn dogs" is only read as corn, and CORN DOGS prints it.
+  return !lines.some((l) => theirs.has(l) || named.some((name) => thingsIn(name).every((w) => new RegExp(`\\b${w}`, "i").test(l.description))));
 }
 /** "Napkins, cover up the forks": an item that by itself may be a no is one in an order too. */
 function asAlone(all: Line[], found: Found, typed: string): Found {
