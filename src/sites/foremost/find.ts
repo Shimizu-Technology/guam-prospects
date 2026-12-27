@@ -1106,7 +1106,7 @@ const withoutCompany = (typed: string) => {
 const PACKED = "cans?|bottles?|cartons?|jugs?|tubs?|cups?|syrups?|fountain(?: syrups?)?|bibs?|bag[- ]in[- ]box";
 const CONTAINER_NOT = new RegExp(`\\b(${PACKED})(?:,)? (?:and |but )?not (?:in |the |in the )?(${PACKED})\\b(?! (?:of|or|and|nor)\\b)`, "gi");
 const SAYS_NO = /\b(?:no|not|nor|neither|never|without|except|besides|minus|skip|hold|avoid|instead|rather|remove|cancel|stop|only|but|free|dont|wont|cant|doesnt)\b|n[’']t\b/i;
-const THIS_TIME = /(?<=[a-z0-9)%”"’'])(?<!\b(?:not|do|is|are|it|open|deliver|delivery|order|ordering|sent|send|ship|come|buy|buying|for|until|by|before|from|as of|here)),? (?:for now|(?:for |on )?this (?:time(?: around)?|order|round|one time)|(?:for )?today|(?:for )?right now)(?=\s*(?:[,.;:!?)\n]|(?:please|pls|plz|thanks|thank you|ty)\b|$))()/gi;
+const THIS_TIME = /(?<=[a-z0-9)%”"’'])(?<!\b(?:not|do|is|are|it|open|deliver|delivery|order|ordering|sent|send|ship|come|buy|buying|for|until|by|before|from|as of|here))(?:,? (?:for now|(?:for |on )?this (?:time(?: around)?|order|round|one time)|(?:for )?today|(?:for )?right now))+(?=\s*(?:[,.;:!?)\n]|(?:please|pls|plz|thanks|thank you|ty)\b|$))()/gi;
 const LONE_CONTAINER = new RegExp(`^\\s*(no (?:${PACKED}))(?: please| pls| today| this time)?[,;.:] *(?:(?:just|only|we need|i need|need|send) )?([^\\n]{2,140})$`, "i");
 const NOT_CONTAINER = new RegExp(`(?<=^|[,;.] ?)not (?:in |the )?(${PACKED})(?:,? (?:but |just |only )?| )(${PACKED})\\b`, "gi");
 /** Names of two or three words, looked at as one: "paradise sunn", "krystal creamery". The words by themselves are too short, or real words. */
@@ -1218,7 +1218,11 @@ const asked = (heard: string) => {
     // "No cans, Coke and Sprite" wants both, in something else. A container is no brand, so the no ends at the comma.
     .replace(LONE_CONTAINER, (all, no: string, wanted: string) => (/\b(?:no|not|or|nor|without|except)\b/i.test(wanted) || (wanted.match(new RegExp(`\\b(?:${PACKED})\\b`, "gi")) ?? []).some((box) => containerOf(box) === containerOf(no.slice(3).trim())) || !hasHead(correct(phrases(plain(wanted.split(/,|\band\b|&|\+/i)[0] ?? "")))) ? all : `${wanted.replace(/[\s.!]+$/, "")}, ${no}`))
     // "Excluding:" with the list on the lines under it is one list, up to the next amount or request.
-    .replace(/\b((?:excluding|excludes?|except(?: for)?|exclude|minus|without|but not|not|no|omit|skip|leave out|avoid)) *(?::|[-–—](?= )) *([^\n]+(?:\n(?! *(?:[-*•] *)?(?:\d+ ?(?:x\b|cases?|cs\b|box|pallets?|flats?|packs?\b)|(?:we |i |also |please |pls |and )?(?:need|want|send|get|add|order|can|do|thanks?|please)\b|\n))[^\n]+)*)/gi, (_, no: string, list: string) => `${no} ${list.replace(/\n+ *(?:[-*•] *)?/g, " or ")}`)
+    .replace(/\b((?:excluding|excludes?|except(?: for)?|exclude|minus|without|but not|not|no|omit|skip|leave out|avoid)) *(?::|[-–—](?= )) *([^\n]+(?:\n(?! *(?:[-*•] *)?(?:\d+ ?(?:x\b|cases?|cs\b|box|pallets?|flats?|packs?\b)|(?:we |i |also |please |pls |and )?(?:need|want|send|get|add|order|can|do|thanks?|please)\b|\n))[^\n]+)*)/gi, (all, no: string, list: string) => {
+      if (/^(?:just|only|we|i|it|need|send|want|thanks?|please|that|this|but)\b/i.test(list)) return all;
+      const [, first = "", rest = ""] = /^(.*?)((?:[.;!?](?=\s|$)|,(?= *(?:but |and )?(?:just|only|need|send|want|please|also|\d+ ?(?:x\b|cases?|cs\b|box|pallets?|flats?|packs?\b)))).*)?$/s.exec(list.replace(/\n+ *(?:[-*•] *)?/g, ", ")) ?? [];
+      return `${no} ${first.replace(/ *, *(?:and |or )?(?=\S)/gi, " or ")}${rest}`;
+    })
     // Shipping terms, as an importer writes them.
     .replace(/\b(?:f\.?o\.?b|c\.?i\.?f|c&f|cfr|ex[- ]?works|exw)\b\.?:?(?= )/gi, "to")
     // "A quote, not an order" and "not ordering yet" say no to nothing on the list.
