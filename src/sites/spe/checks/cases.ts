@@ -8,6 +8,15 @@ import type { Route } from "../message";
  * Run with: node src/sites/spe/checks/run.mjs
  */
 export const SEARCHES: [query: string, outcome: string][] = [
+  ["骨抜き", "kitchen"],
+  ["赤身（骨抜き）", "nothing · left out"],
+  ["骨抜きの鮭", "nothing · diet"],
+  ["容器（骨抜き）", "nothing · left out"],
+  ["udon -iced coffee", "nothing · left out"],
+  ["tofu -chef knife", "tofu"],
+  ["shoyu sauce -hand towels", "soy"],
+  ["うどん ni akita", "nothing · unsure"],
+  ["鮭と大根はまた今度お願いします", "nothing · left out"],
   ["not a fan of curry. rice 5 cases", "rice"],
   ["i dont like natto. miso and tofu please", "soy tofu"],
   ["natto? no way. tofu 3 cs", "nothing · left out"],
