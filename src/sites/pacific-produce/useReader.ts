@@ -6,6 +6,10 @@ type Reader = (query: string) => Heard<Item>;
 
 let reader: Reader | "failed" | null = null;
 let loading = false;
+let another: ((words: string, picked: { item?: Item; about?: string }) => boolean) | undefined;
+
+/** Whether their words in the sheet name another food than the one picked. Until the reader is here, nobody is asked. */
+export const namesAnother = (words: string, picked: { item?: Item; about?: string }) => another?.(words, picked) ?? false;
 const watching = new Set<() => void>();
 
 /** Fetches what reads a search, once. After a failure the next call tries again. */
@@ -18,7 +22,10 @@ export function loadReader(): void {
     watching.forEach((tell) => tell());
   };
   import("./reader").then(
-    (file) => done(file.hear),
+    (file) => {
+      another = file.namesAnother;
+      done(file.hear);
+    },
     () => done("failed"),
   );
 }

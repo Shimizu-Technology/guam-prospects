@@ -16,7 +16,7 @@ import { makeFinder } from "../find.ts";
 
 const items = JSON.parse(fs.readFileSync(new URL("../items.json", import.meta.url), "utf8"));
 const read = (name) => fs.readFileSync(new URL(name, import.meta.url), "utf8").split("\n").filter((line) => line.trim() && !line.startsWith("//"));
-const { find, hear } = makeFinder(items);
+const { find, hear, namesAnother } = makeFinder(items);
 let count = 0;
 const failed = [];
 const check = (ok, text) => {
@@ -356,7 +356,7 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
     const query = line.slice(0, line.lastIndexOf(" = ")).replaceAll("\\n", "\n").replaceAll("\\t", "\t");
     const got = hear(query);
     if (got.kind !== "foods" || got.refused || got.matches.length === 0) continue;
-    const seen = `${rows(got).map((it) => `${rowText(it)} ${it.names.join(" ")} ${(it.kinds ?? []).join(" ")} ${(it.near ?? []).join(" ")}`).join(" ")} ${(got.unlisted ?? []).join(" ")}`.toLowerCase();
+    const seen = `${rows(got).map((it) => `${rowText(it)} ${it.names.join(" ")} ${(it.kinds ?? []).join(" ")} ${(it.near ?? []).join(" ")}`).join(" ")} ${[...(got.unlisted ?? []), ...(got.lost ?? [])].join(" ")}`.toLowerCase();
     // "2 cs bananas. i meant oranges, not bananas" takes the bananas back.
     const swapped = /\bi meant\b.*\bnot (.+)$/.exec(query)?.[1].split(" ") ?? [];
     const lost = splitOrder(query, { names: items.map((it) => it.name) }).flatMap((part) => part.toLowerCase().split(/[^a-zé]+/)).filter((w) => FOODS.has(w) && !seen.includes(w.replace(/(?<=[^s])s$/, "")) && !swapped.includes(w));
@@ -808,8 +808,8 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt", "./plain.cases.txt
   const query = (file.includes("plain") ? line : line.slice(0, line.lastIndexOf(" = "))).replaceAll("\\n", "\n").replaceAll("\\t", "\t");
   const got = hear(query);
   if (got.kind !== "foods" || got.refused || got.unsure || got.placed || /\b(?:not|sorry|oops|meant|instead|actually|except|without|skip|cancel|drop|no|but)\b|n't\b/i.test(query)) continue;
-  // "For soup", "from the snack bar", "in juice" say where it's going, who's asking, or how it's packed.
-  const aside = /\bfor (?:soup|burgers|potato salad)|\bin (?:juice|heavy syrup|water or oil)|\bsnack (?:bar|shack)|\bon (?:the )?base|\bto the base|\bnoodle stall|\bbeef(?= franks)/gi;
+  // "For soup", "from the snack bar", "in juice" say where it's going, who's asking ("- Olive from Reef Hotel"), or how it's packed.
+  const aside = /\bfor (?:soup|burgers|potato salad)|\bin (?:juice|heavy syrup|water or oil)|\bsnack (?:bar|shack)|\bon (?:the )?base|\bto the base|\bnoodle stall|\bbeef(?= franks)|(?:- |regards, )(?:olive|pepper)\b.*(?:hotel|bar|kitchen)$/gi;
   const said = ` ${query.toLowerCase().replace(aside, " ").replace(/[^\p{L}]+/gu, " ")} `;
   const told = ` ${[...(got.unlisted ?? []), ...(got.lost ?? []), ...(got.asked ?? [])].join(" ").toLowerCase().replace(/[^\p{L}]+/gu, " ")} `;
   const named = (name) => [name, `${name}s`, `${name}es`].some((way) => said.includes(` ${way} `));
@@ -933,6 +933,51 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
     check(own.get(name).some((id) => ids(rows(hear(`We don't have a wholesale account yet, need 5 cs ${name}.`))).includes(id)), `no account yet loses ${name}`);
   }
   for (const place of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) for (const text of [`do u deliver to ${place}`, `do you deliver to ${place}?`, `can u ship to ${place}`]) check(hear(text).kind === "question", `${text} isn't a question`);
+}
+
+/* 48. A name or a place around an order, a verb that keeps one food and cancels another, and "the … one", over pairs from all over the list. */
+{
+  const NAMES = "bacon,romaine,celery,bananas,tuna,macaroni,popcorn,broccoli,carrots,potatoes,kiwi,watermelon,cantaloupe,oranges,pears,cauliflower,cucumbers,green cabbage,chicken thighs,chicken wings,pullman ham,cornstarch,baking powder,shortening,grapes".split(",");
+  const own = new Map(NAMES.map((name) => [name, ids(rows(hear(name)))]));
+  const apart = (a, b) => !own.get(a).some((id) => own.get(b).includes(id)) && !a.split(" ").some((w) => b.split(" ").includes(w));
+  let at = 0;
+  const pairs = () => {
+    for (;;) {
+      const [A, B] = [NAMES[at % NAMES.length], NAMES[(at * 7 + 3) % NAMES.length]];
+      at += 1;
+      if (apart(A, B)) return [A, B];
+    }
+  };
+  const both = (text, want, no) => {
+    const seen = ids(rows(hear(text)));
+    check(want.every((name) => own.get(name).some((id) => seen.includes(id))), `${JSON.stringify(text)} loses ${want}: ${seen}`);
+    check(no.every((name) => !own.get(name).some((id) => seen.includes(id))), `${JSON.stringify(text)} shows ${no}: ${seen}`);
+  };
+  for (const drop of ["cancel", "hold", "drop", "lose", "nix", "scratch"])
+    for (const keep of ["keep", "double", "send", "add", "give us"])
+      for (let i = 0; i < 6; i += 1)
+        for (const form of [`${drop} the A ${keep} the B`, `${drop} the A, ${keep} the B`, `${keep} the B, ${drop} the A`, `${keep} the B ${drop} the A`]) {
+          const [A, B] = pairs();
+          both(form.replace(/\bA\b/, A).replace(/\bB\b/, B), [B], [A]);
+        }
+  const SIGNED = ["2 cs A, 1 cs B -Joe", "2 cs A, 1 cs B - Joe", "2 cs A, 1 cs B (Joe @ Proa)", "2 cs A, 1 cs B. Thanks! -Joe at Proa", "2 cs A, 1 cs B, Maria from Jeff's", "Mosa's - 2 cs A, 1 cs B", "2 cs A, 1 cs B - Ray, Harbor Grill", "2 cs A, 1 cs B. thanks! Mia @ Blue Reef Cafe", "2 cs A, 1 cs B, deliver to 123 Marine Corps Dr"];
+  for (const form of SIGNED)
+    for (let i = 0; i < 25; i += 1) {
+      const [A, B] = pairs();
+      both(form.replace(/\bA\b/, A).replace(/\bB\b/, B), [A, B], []);
+    }
+  for (const name of NAMES) {
+    both(`no ${name} left, send 4`, [name], []);
+    both(`no ${name} on the shelf, need 3 cases: ${name}`, [name], []);
+    both(`can you drop 5 cases ${name} tomorrow`, [name], []);
+  }
+  // Whether the sheet asks "Keep it on the message?" It does for another food, and never for an amount, a date or a note.
+  const picked = (id) => ({ item: items.find((it) => it.id === id) });
+  for (const text of ["make that 2 cs kiwi only", "kiwi instead", "change it to kiwi", "no bananas, just kiwi", "2 cs broccoli", "swap for pears", "scratch that, 2 cs oranges", "how much for bacon", "make that shrimp"]) check(namesAnother(text, picked("bananas")), `"${text}" isn't seen as another food than bananas`);
+  const ADDS = "2 cs|make that 2 cs only|need by Friday|need this by Jan 5|for our store in Tumon|deliver to 123 Marine Corps Dr|2 cs bananas|2 cs bananas and 1 cs kiwi|also 2 cs kiwi|green ones please|yellow, not green|how many in a case?|need 40 lb by Monday morning|what size box|5|for banana bread|for fruit salad|for the school lunch program, 200 kids|-Joe|call Fish Eye front desk|not frozen|is it in stock|change to 3 cs|ripe ones for Saturday";
+  for (const text of ADDS.split("|")) check(!namesAnother(text, picked("bananas")), `"${text}" is seen as another food than bananas`);
+  for (const [id, text] of [["chicken-thighs-frozen", "dark meat ok"], ["chicken-thighs-frozen", "for chicken curry"], ["vegetable-oil-5-gallon", "for frying chicken"], ["tuna-water-packed", "not in oil"], ["bacon-pre-cooked", "not smoked"], ["ground-turkey", "for burgers"]]) check(!namesAnother(text, picked(id)), `"${text}" is seen as another food than ${id}`);
+  check(namesAnother("make that 2 cs carrots", { about: "Seafood" }) && !namesAnother("by Friday", { about: "Seafood" }), "a kind of food isn't told from another food");
 }
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);

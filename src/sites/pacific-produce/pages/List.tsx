@@ -117,12 +117,13 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.name) ? ` (${it.pack.replace(/\.$/, "")})` : ""}`;
 
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
-function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], bySize = [], placed = [], without = [], seafood }: Heard<Item>): string[] {
+function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [], bySize = [], placed = [], without = [], seafood }: Heard<Item>): string[] {
   return [
     unlisted.length > 0 && notListed(unlisted),
     placed.length > 0 && `This list doesn’t show where a food comes from, so ask about ${inWords(placed)}.`,
     asked.length > 0 && `${capital(inWords(asked))}: ask what’s in ${them(asked)}.`,
     lost.length > 0 && `You also asked for ${inWords(lost)}. Ask Pacific Produce about ${them(lost)}.`,
+    unsaid.length > 0 && `The records don’t say “${unsaid.join("” or “")}” either way. Ask Pacific Produce about that.`,
     // The one thing they turned down that the page does name: which size it took "the big one" to be.
     bySize.length > 0 && `Left out: ${inWords(bySize.map((it) => sized(it)))}.`,
     held.length > 0 && `Left off to be safe: ${inWords(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase()))}.`,

@@ -1,8 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { AskSheet } from "../../kit/AskSheet";
 import { Art } from "./art";
 import { CONTACT, PICTURES, recordLine, shownCooked, SLUG, type Item } from "./data";
+import { loadReader, namesAnother } from "./useReader";
 
 /** A line on the list, what they typed, or both. `typed` is sent as it stands. `closest` says the line is only near what they typed. `about` is for a whole kind of food, with its question already written. */
 export type Asked = { item?: Item; typed?: string; closest?: boolean; canSize?: boolean } | { about: string; question: string };
@@ -85,6 +86,26 @@ function useOwnLine(root: HTMLElement | null, email: string) {
   }, [root, email]);
 }
 
+/** "Make that 2 cs kiwi only", written about the bananas they picked. Whether the bananas stay is up to them. */
+function StillThis({ name, answer }: { name: string; answer: (keep: boolean) => void }) {
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    keep.current?.focus({ preventScroll: true });
+    keep.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, []);
+  return (
+    <div className="ask-still" role="group" aria-labelledby="ask-still">
+      <p id="ask-still">Your question names something else. Keep “{name}” on the message?</p>
+      <button ref={keep} type="button" className="kit-button" data-quiet="" onClick={() => answer(true)}>
+        Keep
+      </button>
+      <button type="button" className="kit-button" data-quiet="" onClick={() => answer(false)}>
+        Remove
+      </button>
+    </div>
+  );
+}
+
 const AskContext = createContext<(asked: Asked) => void>(() => {});
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -130,6 +151,40 @@ export function AskProvider({ children }: { children: ReactNode }) {
       root.removeEventListener("click", press, true);
     };
   }, [root]);
+  /** Where the question about the picked food goes, while it's being asked. */
+  const [check, setCheck] = useState<HTMLElement | null>(null);
+  /** The words they've already said Keep to. */
+  const kept = useRef<string | null>(null);
+  const open = useCallback((next: Asked) => {
+    kept.current = null;
+    setCheck(null);
+    loadReader();
+    setAsked(next);
+  }, []);
+  /** What's in the box without our own question. */
+  const theirs = () => (root?.querySelector<HTMLTextAreaElement>('textarea[name="question"]')?.value ?? "").replace(plain, () => "").trim();
+  const onSubmit = (e: SyntheticEvent) => {
+    const own = theirs();
+    const asIs = !own || own === typed?.trim() || own === before?.words?.trim() || own === kept.current;
+    if (asIs || !name || !root?.querySelector(".kit-remove") || !namesAnother(own, item ? { item } : { about: name })) return setCheck(null);
+    e.preventDefault();
+    e.stopPropagation();
+    setCheck(root.querySelector<HTMLElement>(".kit-actions"));
+  };
+  /** Either answer goes on to the message they asked to see. */
+  const answer = (keep: boolean) => {
+    const form = check?.closest("form");
+    if (keep) kept.current = theirs();
+    else root?.querySelector<HTMLButtonElement>(".kit-remove")?.click();
+    setCheck(null);
+    window.setTimeout(() => form?.requestSubmit(), 0);
+  };
+  const onClick = (e: MouseEvent) => {
+    const button = (e.target as HTMLElement).closest("button");
+    if (button?.matches(".kit-remove")) setCheck(null);
+    // Putting it back is a Keep, for the words as they stand.
+    if (button?.textContent?.startsWith("Put back")) kept.current = theirs();
+  };
   const close = useCallback(() => {
     // Nothing in the box, or only our own question, is nothing typed. Then a new tap on Ask opens it the way it opened the first time.
     const typedNothing = ["", plain].includes(words.current.trim());
@@ -137,11 +192,11 @@ export function AskProvider({ children }: { children: ReactNode }) {
     setAsked(null);
   }, [off, name, key, plain]);
   return (
-    <AskContext value={setAsked}>
+    <AskContext value={open}>
       {children}
       {asked && (
         // The provider sits outside the page frame, so the sheet carries the site's own colors and type.
-        <div ref={setRoot} data-site={SLUG} className="kit-root ask-root">
+        <div ref={setRoot} data-site={SLUG} className="kit-root ask-root" onSubmitCapture={onSubmit} onInput={() => setCheck(null)} onClickCapture={onClick}>
           <AskSheet
             title={title}
             about={rows}
@@ -154,6 +209,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
           />
           {item && !off && <Picture id={item.id} within={root} />}
           {item && !off && <Record item={item} typed={typed} within={root} />}
+          {check && name && createPortal(<StillThis name={name} answer={answer} />, check)}
         </div>
       )}
     </AskContext>

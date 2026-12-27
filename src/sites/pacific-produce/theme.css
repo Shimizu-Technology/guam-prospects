@@ -1080,6 +1080,27 @@
   & .kit-suggest {
     text-wrap: balance;
   }
+  /* Their words name another food: does the one they picked stay? */
+  & .ask-still {
+    scroll-margin: 20px;
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 16px 16px;
+    border-radius: 16px;
+    background: #fff;
+    border: 2px solid var(--ink);
+  }
+  & .kit-panel .ask-still p {
+    flex: 1 0 100%;
+    margin: 0;
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+  & .ask-still .kit-button {
+    flex: 1 1 120px;
+  }
   & .kit-button {
     border-radius: 14px;
   }

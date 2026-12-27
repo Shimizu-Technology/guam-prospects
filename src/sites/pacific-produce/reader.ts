@@ -12,3 +12,12 @@ export const hear: typeof finder.hear = (typed) => {
     return { kind: "need", matches: [], near: [] };
   }
 };
+
+/** Whether the words in the sheet are about another food than the one it opened with. If that trips, the sheet asks nothing. */
+export const namesAnother: typeof finder.namesAnother = (words, picked) => {
+  try {
+    return finder.namesAnother(words, picked);
+  } catch {
+    return false;
+  }
+};

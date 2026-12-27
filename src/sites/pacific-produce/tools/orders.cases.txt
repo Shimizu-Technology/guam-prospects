@@ -150,3 +150,11 @@ aloha maid orange juice = orange-juice-100-unsweetened | aloha maid orange juice
 hey its the cafe on marine corps dr, we ran out of bacon and eggs lol = bacon-pre-cooked | eggs
 2 cs hormel chili, 2 cs spam, 1 cs vienna sausage, thank u = chili-con-carne chili-with-beans luncheon-meat-lite-or-25-less-salt frankfurters-8-inch-frozen pork-link-sausage beef-hot-links portuguese-sausage | vienna sausage
 team bbq on sunday: patties, buns, lettuce, tomatoes, onions = beef-patties chicken-patties green-lettuce iceberg-lettuce romaine-lettuce tomatoes whole-peeled-tomatoes green-onions-siboyas-chamorro | buns
+// The short pass: what's named as not found.
+peanut butter and jelly for the school, 6 cs each = peanut-butter | jelly
+need flour, sugar, cornstarch and baking powder = brown-sugar powdered-sugar cornstarch baking-powder | flour
+Can you send 2 cs fish sticks & 1 cs shrimp by thursday noon = fish-sticks | shrimp
+pork sausage and portuguese sausage 1 cs each, and eggs if you have = pork-link-sausage portuguese-sausage | eggs
+Spinach 2 cs. Green onions 1 cs. Radish if u got. = green-onions-siboyas-chamorro green-lettuce romaine-lettuce iceberg-lettuce | spinach radish
+2 cs OJ and 1 cs apple juice for church breakfast = orange-juice-100-unsweetened | apple juice
+need 10 lb ground beef, 10 lb ground turkey, no pork = ground-turkey beef-patties beef-stew-meat-2-inch-cubes beef-top-round | ground beef
