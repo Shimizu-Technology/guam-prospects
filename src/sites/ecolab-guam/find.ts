@@ -591,7 +591,7 @@ export function find(query: string): Found | null {
 
   const hot = need.includes("heat") || (highTemp(text) && !/\blow ?temp/.test(text));
   // For an item of its own in a list, it stays. For "sanitizer" and a table in one breath, it doesn't.
-  const hands = byHand(text) && read.length === 1 && !named.some(low);
+  const hands = byHand(refused.size > 0 ? reading(wish) : text) && read.length === 1 && !named.some(low);
   // Their labels say to keep them off skin, so they're no answer to what's for skin.
   const forSkin = /\b(?:on|for|to) (?:the |my |our |your )?(?:skin|hands?)\b(?! (?:soaps?|sanitizer|towels?|care|dish\w*|wash\w*|wip\w*|dryers?|lotion|held))/.test(text) && !/\bany (?:\w+ ){1,5}on hand\b/.test(text);
   if (forSkin && found && /\bsanitizer\b/.test(text)) rows.push(byId("hand-care"));

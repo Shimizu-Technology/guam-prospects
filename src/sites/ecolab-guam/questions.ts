@@ -8,6 +8,8 @@ import { amount, type Pad, type Product, type Reading, type StripTest } from "./
 
 export interface AskAbout {
   title: string;
+  /** The row that was tapped, so their words can be read against it. */
+  item?: string;
   /** What was tapped. */
   about: [label: string, value: string][];
   /** A limit on its label. The buyer sees it in the form, and it isn't part of the message. */
@@ -53,6 +55,7 @@ export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = f
   const plain = two ? `Is ${two.code} the ${two.size} or the ${two.also} pack, and what does it cost?` : plainQuestion(p, name);
   return {
     title: `Ask about ${name ?? p.inAsk ?? p.name}`,
+    item: p.id,
     about: [
       [closest && names.length === 0 ? "Closest item listed" : p.program ? "Program" : "Product", name && p.models ? `${name} dish machine` : (name ?? p.name)],
       ...(pack ? [["Pack", pack.code ? `${pack.size} (${pack.code})` : pack.size] satisfies [string, string]] : []),
@@ -65,6 +68,7 @@ export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = f
 
 export const askAboutStrips = (typed: string): AskAbout => ({
   title: "Ask about test strips",
+  item: "strips",
   about: [["About", "Test strips"]],
   ...asTyped(typed, "Which test strips fit our sanitizer?"),
 });

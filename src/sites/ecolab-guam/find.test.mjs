@@ -1975,6 +1975,32 @@ test("what round eleven asked for", () => {
   for (const ask of ["remove test strips from the order", "take the bleach off my order", "not looking for a dish machine, just detergent"]) assert.ok(!rows(ask).some((id) => ["strips", "ultra-san", "dishmachines"].includes(id)), ask);
 });
 
+test("a no that comes after the name leaves that one out, for every pair", () => {
+  const items = [["ultra-san", "bleach"], ["oasis-146", "oasis 146"], ["sink-surface", "sink and surface"], ["orange-force", "orange force"], ["blue-towel", "blue towels"], ["dry-wipe", "dry wipes"], ["aquanomic", "aquanomic 2.0"], ["dishmachines", "dish machines"], ["restrooms", "restroom cleaner"], ["bar-mat", "bar mats"]];
+  const ways = [
+    ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"],
+    ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"], ["A & B didn't sell, C please", "C", "AB"],
+    ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""], ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"],
+    ["A or B but not C", "AB", "C"], ["A + B - C", "AB", "C"], ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""],
+  ];
+  for (const [way, shown, never] of ways)
+    for (const [i, a] of items.entries())
+      for (const [j, b] of items.entries()) {
+        if (i === j) continue;
+        const c = items.find((_, n) => n !== i && n !== j && n >= (i + j) % (items.length - 2));
+        const is = { A: a, B: b, C: c };
+        const ask = way.replace(/\b[ABC]\b/g, (letter) => is[letter][1]);
+        const found = honest(ask);
+        for (const letter of never) assert.ok(![...found.rows, ...found.maybe].some((p) => p.id === is[letter][0]), ask);
+        for (const letter of shown) assert.ok(found.rows.some((p) => p.id === is[letter][0]), ask);
+        if (shown) assert.deepEqual([found.unsure, found.also], [[], []], ask);
+      }
+  // A machine that's out is a repair, and what doesn't sell isn't always a no.
+  assert.ok(honest("the dish machine is out").needs.includes("repair"));
+  assert.ok(!honest("any sanitizer but oasis 146").rows.map((p) => p.id).includes("oasis-146"));
+  assert.ok(honest("any sanitizer but oasis 146").rows.map((p) => p.id).includes("sink-surface"));
+});
+
 test("manners before or after never change what's found", () => {
   const seen = (typed) => {
     const found = find(typed);

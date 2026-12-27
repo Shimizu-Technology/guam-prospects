@@ -2897,6 +2897,27 @@
     grid-template-columns: 1fr auto;
   }
 }
+/* Only when their words have moved on from what they tapped. */
+.eg-sure {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  order: -1;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  background: var(--bench);
+}
+.eg-sure p {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 700;
+}
+.eg-sure p:focus {
+  outline: none;
+}
+.kit-actions:has(.eg-sure) > [type="submit"] {
+  display: none;
+}
 /* The limit on the label, for as long as the item is on the message. */
 .eg-ask-sheet .kit-rows:has([data-remove])::after {
   content: var(--limit);

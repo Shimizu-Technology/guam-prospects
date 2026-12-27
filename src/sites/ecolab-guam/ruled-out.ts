@@ -213,6 +213,8 @@ const anyOf = (names: string[]) =>
     .map((name) => name.split(/[\s-]+/).map((w) => (w === "&" ? "(?:&|and)" : w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))).join("[\\s-]*"))
     .join("|");
 const PRODUCT_NAMES = [...PRODUCTS.flatMap((p) => [...(p.inAsk ? [] : [p.name.replace(/\(.*\)/, "")]), ...(p.names ?? []), ...(p.models ?? [])]), "Sink and Surface", "Oasis 146", "Aquanomic 2.0", "BioCare"];
+/** The names with an "and" in them. */
+const JOINED_NAME = new RegExp(String.raw`\b(?:${anyOf([...PRODUCT_NAMES, "interlocking bar mat and strips"].filter((name) => /&|\band\b/i.test(name)))})\b`, "gi");
 const IN_FULL = anyOf([...PRODUCT_NAMES, "bleach", "chlorine", "quat", ...NOT_SAID]);
 /** "Please take out the bleach", not "a filter to take out chlorine". */
 const TAKE_OUT = new RegExp(String.raw`(?<!\b(?:to|that|which|can|will|does|do|it|filters?) )\b(?:take|pull) (?:out (?:the |my |any )?(${IN_FULL}|hand soap)|(?:the |my |any )?(${IN_FULL}|hand soap) out\b(?! of\b))(?![\w-])`, "gi");
@@ -241,6 +243,15 @@ const COVER_UP = /\bcover(?:ing)? up (?!.*\b(?:smells?|odou?rs?|stinks?|stains?|
 const NOBODY = /\bno (?:hotel|resort|bar|kitchen|laundry|restaurant|one|body|cook|staff)s? (?:here )?(?:wants?|needs?|likes?|uses?)\b/i;
 /** "No more Ultra San. Please send Oasis 146." */
 const NO_MORE = new RegExp(String.raw`\bno more\s+(?:of\s+)?(?:the\s+|your\s+)?(${FEW})\s*[,;.!\n]\s*`, "gi");
+/** "Bleach is the one I don't want", "bleach and quat are a no go": the no comes after what it's about. */
+const SAID_AFTER = new RegExp(
+  String.raw`(?<=^|[.;!?\n])((?:[^.;!?\n]|\.(?=\d)){2,160}?)\s*,?\s(?:(is|are|isn['’]?t|aren['’]?t|was|were|wasn['’]?t|weren['’]?t|is not|are not|was not|were not)\s+)?(?:(?<=\b(?:is|are|was|were) )(?:the (?:ones?|things?|items?|stuff|kind) (?:that |which )?(?:i|we|they) (?:really )?(?:do ?n['’]?t|do not|did ?n['’]?t|did not|never) (?:want|need|like|order(?:ed)?|use|ask(?:ed)? for)|off (?:the|my|our|this) (?:list|menu|order|table|cart)|(?:a )?(?:hard |big |definite )?no[- ]?go(?:es)?|(?:all )?out(?=\s*[.!]*\s*$))|(?<=n['’]?t |\bnot )(?:really )?(?:what (?:i|we|they) (?:want|need|like|ordered|asked for|had in mind|(?:am|are|were|was|['’]?re) (?:after|looking for))|the ones? (?:i|we) (?:want|need|like))|(?:that |which )?(?:i|we) (?:really )?(?:do ?n['’]?t|do not|did ?n['’]?t|did not|never) (?:want|need|like|use|order)|(?:did ?n['’]?t|did not|does ?n['’]?t|do ?n['’]?t|never|wo ?n['’]?t) (?:sell|move|sold)(?: here| well| for us| at all)?)(?: anymore| any more| right now| this time| today| at all)?(?=\s*(?:$|[.,;!?\n]|(?:so|but|and|please|pls|thanks?)\b))`,
+  "gi",
+);
+/** "Bleach (skip), blue towels". */
+const SKIPPED = /((?:[^,;.!?\n()[\]]|\.(?=\d)){2,60}?)\s*[([]\s*(?:please |pls )?(?:skip(?: (?:it|this|that|these|one))?|no|none|nope|no thanks?|not needed|not wanted|cancel(?:led|ed)?|omit|leave (?:it )?out|remove|(?:we )?do ?n['’]?t (?:need|want|send)|not (?:this|today|now)|x|0|zero)(?: please| pls)?\s*[)\]]/gi;
+/** "Blue towels + bar mats - bleach": with a plus before it, a minus is a no. */
+const LESS = /(?<=\+[^\n]*)\s[-–—−]\s*(?=[a-z\d])((?:[^,;+!?\n.]|\.(?=\d)){2,60}?)(?=\s*(?:$|[,;+!?\n]|\.(?!\d)|\s[-–—−]\s|\b(?:please|pls|thanks?)\b))/gi;
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen"];
 const DOESNT_WORK = new RegExp(String.raw`(?<![\w&™®-])((?:[\w&™®-]+\s+){0,4}[\w&™®-]+)\s*,?\s+${AFTER}\b(?:\s+(?:for|here|on|at|with) (?:us|me|our \w+|here))?`, "gi");
 const STARTS = { all: new RegExp(`(?<!\\bwhy\\s)(?:${NOT}|${NO})${THE}`, "gi"), named: new RegExp(`(?<!\\bwhy\\s)(?:${NOT})${THE}`, "gi") };
@@ -279,6 +290,34 @@ function read(query: string, no: boolean): RuledOut {
     if (!out || !wanted || out === wanted || (/^(?:for|to)$/i.test(how) && !/^(?:swap|switch|trad)/i.test(all))) return all;
     takeOut(out);
     return ` ${after}`;
+  });
+  // "Any sanitizer but Oasis 146."
+  rest = rest.replace(/\bany(?: other)? ((?:[a-z]+ ){0,2}?[a-z]+) but (?:the )?(\S+(?: \S+){0,3})/gi, (all, kind: string, after: string) => (named(after, false) ? `${kind} without ${after}` : all));
+  /** Each thing in "bleach, sink & surface and quat". */
+  const each = (said: string) => {
+    const names: string[] = [];
+    return said.replace(JOINED_NAME, (name) => `\uE000${names.push(name) - 1}\uE000`).split(/\s*(?:,|\+|&|\/|\band\b|\bor\b|\bn\b)\s*/i).map((piece) => piece.replace(/\uE000(\d+)\uE000/g, (_, n: string) => names[Number(n)]!).trim()).filter(Boolean);
+  };
+  rest = rest.replace(SAID_AFTER, (all, said: string, how?: string) => {
+    const pieces = each(said);
+    // "Blue towels, bleach is a no go" is about the last one.
+    const last = /^(?:is|was)/i.test(how ?? "") || pieces.length === 1 || !/\+|&|\/|\b(?:and|or|n)\b/i.test(said.replace(JOINED_NAME, " "));
+    const about = (last ? pieces.slice(-1) : pieces).map((piece) => named(piece, true));
+    if (about.some((key) => key === undefined)) {
+      if (about.some((key) => key !== undefined)) unread = true;
+      return all;
+    }
+    // "The dish machine is out" is a repair.
+    if (/\bout$/i.test(all) && about.length === 1) return all;
+    about.forEach((key) => takeOut(key!));
+    if (last && pieces.length > 1 && !/^(?:is|was)/i.test(how ?? "")) unread = true;
+    return last && pieces.length > 1 ? `${pieces.slice(0, -1).join(", ")} ` : " ";
+  });
+  for (const less of [SKIPPED, LESS]) rest = rest.replace(less, (all, said: string) => {
+    const key = named(said, true);
+    if (!key) return all;
+    takeOut(key);
+    return " ";
   });
   // "Prefer Oasis over Ultra San."
   rest = rest.replace(OVER, (all, before: string, after: string) => (named(before, true) && named(after.replace(/^(?:the|a|an|your|our)\s+/i, ""), false) ? all.replace(/\s(?:over|to|than)\s+(?=\S+(?:\s+\S+){0,3}$)/i, " without ") : all));

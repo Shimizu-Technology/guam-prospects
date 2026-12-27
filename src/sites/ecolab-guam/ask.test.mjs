@@ -477,6 +477,54 @@ for (const engine of ["chromium", "webkit"]) {
       }
     });
 
+    test("words that move on to another item ask which one the message is about", async () => {
+      for (const [choice, about] of [["Keep it", true], ["Remove it", false]]) {
+        for (const typed of ["", "orange force"]) {
+          const page = await open(engine, products(typed));
+          await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+          await question(page).fill("make that 2 cs oasis 146 only");
+          await fillIn(page);
+          await page.waitForTimeout(400);
+          await page.getByRole("button", { name: "Preview message" }).click();
+          await page.getByText("Still asking about Orange Force (Oasis™ 137)?").waitFor();
+          assert.equal(await page.locator(".kit-message").count(), 0);
+          await page.getByRole("button", { name: choice, exact: true }).click();
+          const message = await page.locator(".kit-message").innerText();
+          assert.equal(/orange force/i.test(message), about, message);
+          assert.ok(message.includes("make that 2 cs oasis 146 only"));
+          await page.close();
+        }
+      }
+      // More of the same, or another beside it, is no reason to ask.
+      const page = await open(engine, products("orange force"));
+      await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+      await question(page).fill("2 cs orange force, and add blue towels");
+      await fillIn(page);
+      assert.match(await preview(page), /Product: Orange Force/);
+      await page.close();
+    });
+
+    test("words the search can't read leave the page up, with the words kept and Ask ready", async () => {
+      const page = await browsers[engine].newPage({ viewport: { width: 390, height: 844 } });
+      page.setDefaultTimeout(8000);
+      await page.addInitScript(() => {
+        const plain = String.prototype.normalize;
+        String.prototype.normalize = function (form) {
+          if (this.includes("zzbreak")) throw new Error("test");
+          return plain.call(this, form);
+        };
+      });
+      await page.goto(products(), { waitUntil: "load" });
+      await search(page, "2 cs oasis zzbreak");
+      await page.waitForTimeout(500);
+      assert.equal(await page.getByText("This page stopped working.").count(), 0);
+      assert.equal(await box(page).inputValue(), "2 cs oasis zzbreak");
+      await page.locator(".eg-results").getByRole("button", { name: WHOLE }).first().click();
+      assert.equal(await question(page).inputValue(), "2 cs oasis zzbreak");
+      assert.match(await page.locator('link[rel="icon"]').getAttribute("href"), /b5a8c8/);
+      await page.close();
+    });
+
     test("an edited question goes along to the next item from the same search, until it's done with", async () => {
       const page = await open(engine, products("degreaser and delimer for 2 kitchens"));
       const first = page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true });

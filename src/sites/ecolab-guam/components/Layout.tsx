@@ -5,6 +5,8 @@ import { ConceptShell, ShimizuCredit } from "../../../kit/ConceptShell";
 import { AskContext } from "../ask";
 import { BASE, BRANCH } from "../data";
 import type { AskAbout } from "../questions";
+import { useSiteIcon } from "../../../kit/useSiteIcon";
+import { Sure } from "./Sure";
 
 const NAV = [
   { to: `${BASE}/products`, label: "Products" },
@@ -115,8 +117,13 @@ function useSheet() {
 /** The kit's own title once the item is off. */
 const WHOLE = "Ask a question";
 
+/** A test strip with its pad turning, in the chlorine chart's own colors. */
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0062c4"/><path fill="#fdfcf9" d="M9 4h14v28H9z"/><path fill="#b5a8c8" d="M9 7h14v6H9z"/><path fill="#685990" d="M9 13h14v6H9z"/><path fill="#211b44" d="M9 19h14v6H9z"/></svg>';
+
 export function Layout({ title, page }: { title?: string; page: ReactNode }) {
   const { current, sheet, open, keep, close } = useSheet();
+  useSiteIcon(ICON);
 
   return (
     <ConceptShell
@@ -159,16 +166,18 @@ export function Layout({ title, page }: { title?: string; page: ReactNode }) {
       {current && (
         // A limit on the label is for the buyer to read. It shows with the item and stays out of the message.
         <div ref={sheet} className="eg-ask-sheet" style={{ "--limit": current.note ? JSON.stringify(current.note) : "none" } as CSSProperties} onInput={keep} onClick={keep}>
-          <AskSheet
-            title={current.title}
-            about={current.about}
-            question={current.question}
-            suggest={current.suggest}
-            typed={current.typed}
-            contact={{ label: BRANCH.name, phone: BRANCH.phone }}
-            messageLabel="Question from the website:"
-            onClose={close}
-          />
+          <Sure ask={current}>
+            <AskSheet
+              title={current.title}
+              about={current.about}
+              question={current.question}
+              suggest={current.suggest}
+              typed={current.typed}
+              contact={{ label: BRANCH.name, phone: BRANCH.phone }}
+              messageLabel="Question from the website:"
+              onClose={close}
+            />
+          </Sure>
         </div>
       )}
     </ConceptShell>

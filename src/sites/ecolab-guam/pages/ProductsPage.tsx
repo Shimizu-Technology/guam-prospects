@@ -7,7 +7,8 @@ import { AVAILABILITY, BASE, BRANCH, EMERGENCY, FIRST_AID, NO_SPILL_LINE, NO_SWA
 import type { Found } from "../find";
 import type { Need } from "../needs";
 import { askAboutProduct, askAboutStrips, askAnything } from "../questions";
-import { couldBe, couldBeAnything, danger, reading, type Route } from "../safety";
+import * as safety from "../safety";
+import { reading, type Route } from "../safety";
 
 const digits = (code: string) => code.replace(/\D/g, "");
 
@@ -16,6 +17,20 @@ const firstWithPacks = (rows: Product[]) => rows.find((p) => p.packs?.length);
 
 /** Loaded once, after the page: what reads a search for products. The first aid and what reads a search for danger are already here. */
 type Search = typeof import("../search");
+
+/** If the words can't be read, it may be an accident: the first aid opens, and nothing on the page stops. */
+function safely<T>(read: (words: string) => T, instead: T) {
+  return (words: string): T => {
+    try {
+      return read(words);
+    } catch {
+      return instead;
+    }
+  };
+}
+const danger = safely(safety.danger, null);
+const couldBe = safely(safety.couldBe, true);
+const couldBeAnything = safely(safety.couldBeAnything, true);
 let loaded: Search | undefined;
 
 function Row({ p, typed, closest, hint, wide }: { p: Product; typed?: string; closest?: boolean; hint?: boolean; wide?: boolean }) {
