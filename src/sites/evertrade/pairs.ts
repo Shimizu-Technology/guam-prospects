@@ -18,6 +18,8 @@ export interface CupLids {
   open?: boolean;
   /** Its lids are left out, because the list doesn't say what they're made of and the buyer ruled something out. */
   unsaid?: "material" | "color";
+  /** The kind of lid they asked for: "flat". */
+  wants?: string;
 }
 const KIND_OF = { clear: "clear", paper: "hot", tub: "tub" } as const;
 const ounces = (id: number) => (item(id).size ?? "").match(/\d+/g)!.map(Number);

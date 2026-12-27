@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const { outputFiles } = await build({
-  stdin: { contents: 'export { search, askFor, askForPair, askAnyway, codesAsked, codesLeft } from "./search"; export { codeOf, noteOf } from "./lib"; export { RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers } from "./fit"; export { PAIRS, cupNamed, fitQuestion } from "./pairs";', resolveDir: here, loader: "ts" },
+  stdin: { contents: 'export { search, askFor, askForPair, askAnyway, codesAsked, codesLeft, heading, sizeLeft } from "./search"; export { codeOf, noteOf } from "./lib"; export { RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers } from "./fit"; export { PAIRS, cupNamed, fitQuestion } from "./pairs";', resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
@@ -17,7 +17,7 @@ const { outputFiles } = await build({
 });
 // React is only there for the page's hooks, which a search never touches.
 const code = outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;");
-const { search: searched, askFor, askForPair, askAnyway, codesAsked, codesLeft, codeOf, noteOf, RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers, PAIRS, fitQuestion, cupNamed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+const { search: searched, askFor, askForPair, askAnyway, codesAsked, codesLeft, heading, sizeLeft, codeOf, noteOf, RIMS, BY_NAME, ASK_WHICH, NO_LID, LID_NOTE, fitNote, listedFor, covers, PAIRS, fitQuestion, cupNamed } = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 /**
  * Every section but the last looks at what was matched, whether or not the page lists it at once.
  * `held` counts the sentences it stops to check, and the last section says which ones it must.
@@ -44,7 +44,9 @@ const PARTLY = "Nothing listed matches all of that. Ask Evertrade.";
 /** A thing the list doesn't have. "Didn't find that" is said only when not one of its words is on the list. */
 const MISSING_THING = [NOT_LISTED, PARTLY];
 /** Where the list gives no material and one was ruled out. */
-const NO_MATERIAL = /^(?:Material not listed|The list doesn't say what (?:this is|these are) made of\. Ask Evertrade\.)$/;
+const NO_MATERIAL = /^(?:(?:Material|Color|Origin) not listed: ask Evertrade|The list doesn't say (?:what (?:this is|these are) made of|what color (?:this is|these are)|where (?:this was|these were) made)\. Ask Evertrade\.)$/;
+/** What the page says when the list doesn't record the thing asked about. */
+const NOT_SAID = /^(?:The list doesn't say (?:which .+ have .+|these are .+)\. Ask Evertrade\.|The list doesn't name any .+\.|The list only has (?:this|these) with (?:its lid|their lids)\. Ask Evertrade\.|If it's for an allergy, ask Evertrade before you order\.)$/;
 const UNREAD = "We couldn't match that wording. Ask Evertrade.";
 const CANT_TELL = "We can't tell from here. Ask Evertrade.";
 /** Every group a search shows, matches first. */
@@ -80,20 +82,20 @@ function rules(query, answer) {
   for (const one of answersIn(answer)) {
     if (one.head === NOT_LISTED && one.core.toLowerCase().split(/[^a-z]+/).some((word) => word.length > 3 && ON_LIST.has(word.replace(/s$/, "")))) bad.push("says it isn't found, though a word of it is on the list");
     const empty = !everything(one).length;
-    if (empty && !one.go && ![NOT_LISTED, PARTLY, UNREAD, CANT_TELL].includes(one.head)) bad.push(`head "${one.head}"`);
+    if (empty && !one.go && ![NOT_LISTED, PARTLY, UNREAD, CANT_TELL].includes(one.head) && !NOT_SAID.test(one.head)) bad.push(`head "${one.head}"`);
     // Its own words never answer a question, and never quote a size back.
     for (const text of [one.head, one.say, one.nearTitle, ...one.more.map((part) => part.title)].filter(Boolean)) {
-      if ((one.go && (text === one.head || text === one.say)) || NO_MATERIAL.test(text)) continue;
+      if ((one.go && (text === one.head || text === one.say)) || NO_MATERIAL.test(text) || NOT_SAID.test(text)) continue;
       if (/\bfits?\b|\byes\b|\bno\.|(?:isn't|aren't|not|no \w+ is) listed|\bdiffer|same lid|\d ?(?:oz|mm)\b|[“"]/i.test(text)) bad.push(`says "${text}"`);
     }
     for (const list of groups(one)) if (new Set(list.map((each) => each.id)).size < list.length) bad.push("an item twice in one group");
-    // Under each cup: every lid its listing gives, and no other. What was ruled out may be missing.
+    // Under each cup: every lid its listing gives, and no other. What was ruled out may be missing, and so may the kinds they didn't ask for.
     for (const cup of one.chart?.cups ?? []) {
       const shown = cup.lids.flat();
       for (const id of cup.ids) {
         const right = LISTED.get(id);
         for (const lid of shown) if (!right.includes(lid)) bad.push(`${codeOf(lid)} under ${codeOf(id)}`);
-        if (!/\b(?:not|no|without|except|nothing|omit|avoid|free|out|skip|want)\b/i.test(raw)) for (const lid of right) if (!shown.includes(lid)) bad.push(`${codeOf(lid)} missing under ${codeOf(id)}`);
+        if (!/\b(?:not|no|without|except|nothing|omit|avoid|free|out|skip|want|only|flat|dome|domed|sipper|strawless|straw-less|black|white|clear lids?)\b/i.test(raw)) for (const lid of right) if (!shown.includes(lid)) bad.push(`${codeOf(lid)} missing under ${codeOf(id)}`);
         if ((cup.mm ?? 0) !== rimOf(items.find((each) => each.id === id))) bad.push(`${codeOf(id)} at ${cup.mm} mm`);
       }
       for (const ids of [cup.ids, ...cup.lids]) {

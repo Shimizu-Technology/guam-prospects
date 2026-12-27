@@ -113,23 +113,23 @@ function Bench() {
           <CupStack rim={rim} chosen={cupAt} onChoose={(i) => many && pickCup(i)} />
           <div className="answer-lists">
             <div className="answer-head">
-            <h2 aria-live="polite">
-              <span>{rim.mm} mm:</span> <span>{tally(rim).split(", ")[0]},</span> <span>{tally(rim).split(", ")[1]}</span>
-            </h2>
-            {reach(rim) && (
-              <p className="how-far">
-                {reach(rim)!
-                  .split(/(?<=\.) /)
-                  .map((said, i) => (
-                    <Fragment key={said}>
-                      {i > 0 && " "}
-                      <span>
-                        <Tight>{said}</Tight>
-                      </span>
-                    </Fragment>
-                  ))}
-              </p>
-            )}
+              <h2 aria-live="polite">
+                <span>{rim.mm} mm:</span> <span>{tally(rim).split(", ")[0]},</span> <span>{tally(rim).split(", ")[1]}</span>
+              </h2>
+              {reach(rim) && (
+                <p className="how-far">
+                  {reach(rim)!
+                    .split(/(?<=\.) /)
+                    .map((said, i) => (
+                      <Fragment key={said}>
+                        {i > 0 && " "}
+                        <span>
+                          <Tight>{said}</Tight>
+                        </span>
+                      </Fragment>
+                    ))}
+                </p>
+              )}
             </div>
             <div className="answer-cols">
               <div className="answer-cups">

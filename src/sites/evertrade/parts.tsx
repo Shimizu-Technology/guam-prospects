@@ -286,7 +286,7 @@ export function CupRows({ cup, answer, as: Heading }: { cup: CupLids; answer: An
         </ul>
       ) : (
         // A lid the buyer ruled out is still on the list.
-        <p className="cup-none">{cup.unsaid ? `Its lids are listed with no ${cup.unsaid}. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
+        <p className="cup-none">{cup.unsaid ? `Its lids are listed with no ${cup.unsaid}. Ask.` : cup.wants ? `No ${cup.wants} lid listed. Ask.` : PAIRS.some((row) => row.ids.includes(one.id) && row.lids.length) ? "No other lid listed. Ask." : "No lid listed. Ask."}</p>
       )}
     </section>
   );

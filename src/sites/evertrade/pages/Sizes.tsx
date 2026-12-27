@@ -38,8 +38,9 @@ function Bags() {
           <Stops label="Gallons" className="thirds" name="gal" options={GALLONS.map((g) => ({ value: g, text: g.replace(" gal", "") }))} value={gal} onChange={setGal} />
         </div>
         <figure className="nest-fig">
+          {gal === "4–5 gal" && <p className="nest-say">The list gives no measurements for 4–5 gal bags, so none of these is filled in.</p>}
           <BagNest value={gal} onChange={setGal} />
-          <figcaption className="fine">{gal === "4–5 gal" ? "4 to 5 gal sizes aren't listed, so it isn't drawn." : "Bags are drawn lying flat. The list gives their sizes with no unit, so they're drawn as inches."}</figcaption>
+          <figcaption className="fine">Bags are drawn lying flat. The list gives their sizes with no unit, so they're drawn as inches.</figcaption>
         </figure>
         <div className="measure-list">
           <h3>{gal}</h3>

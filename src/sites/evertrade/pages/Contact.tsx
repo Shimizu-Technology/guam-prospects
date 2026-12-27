@@ -34,7 +34,7 @@ export function Contact() {
                 </dd>
               </div>
             </dl>
-            <button type="button" className="button" onClick={() => ask({ name: "an order or an item", rows: [["To", "Evertrade Hotel & Restaurant Supplies"]], question: "" })}>
+            <button type="button" className="button" onClick={() => ask({ name: "an order or an item", rows: [], question: "" })}>
               Write a question
             </button>
           </div>

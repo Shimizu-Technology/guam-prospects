@@ -96,7 +96,8 @@ export default function Evertrade() {
         >
           <AskSheet
             title={asking.title ?? glue(`Ask about ${asking.name}`)}
-            about={asking.rows}
+            // Every message says who it's to. The form has "Goes to" for that, so this row only shows in the message.
+            about={[["To", site.businessName], ...asking.rows]}
             contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
             messageLabel="Question from the website:"
             question={asking.question ?? PLAIN}

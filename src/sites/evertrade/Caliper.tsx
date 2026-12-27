@@ -198,6 +198,8 @@ export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live:
     const half = (String(n).length * digit) / 2 + 1.6;
     return n + half < cut && (n + half < at - left || n - half > at + (digit > 3 ? 13 : 10));
   };
+  /** The red marks for the other rims, but none under the slide, where only their tops would show. */
+  const stops = (left: number, right: number) => RIMS.filter((r) => r.mm < at - left - 1 || r.mm > at + right + 1);
   function read(e: PointerEvent) {
     const scale = [...box.current!.children].map((svg) => svg.getBoundingClientRect()).find((r) => r.width > 0)!;
     return ((e.clientX - scale.left) / scale.width) * 707 - 7;
@@ -233,7 +235,7 @@ export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live:
             {n}
           </text>
         ))}
-        {RIMS.map((r) => (
+        {stops(42, 13).map((r) => (
           <path key={r.mm} className="beam-stop" d={`M${r.mm} 0V9`} />
         ))}
         <g className="slide" style={{ transform: `translateX(${at}px)` }}>
@@ -253,7 +255,7 @@ export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live:
             {n}
           </text>
         ))}
-        {RIMS.map((r) => (
+        {stops(31, 10).map((r) => (
           <path key={r.mm} className="beam-stop" d={`M${r.mm} 0l-1.3 -0.2h2.6zM${r.mm} 0V6.4`} />
         ))}
         <g className="slide" style={{ transform: `translateX(${at}px)` }}>

@@ -97,8 +97,11 @@
       display: block;
       padding: 7px 0 6px;
     }
-    & > div:is(:first-child, :last-child),
-    & > div:nth-last-child(2):nth-child(even) {
+    & > div:first-child {
+      display: none;
+    }
+    & > div:is(:nth-child(2), :last-child),
+    & > div:nth-last-child(2):nth-child(odd) {
       grid-column: 1 / -1;
     }
     & dt {
@@ -109,6 +112,9 @@
       font-size: 1rem;
       line-height: 1.25;
     }
+  }
+  & .kit-remove {
+    padding: 0 8px 0 0;
   }
   & .kit-field {
     margin-bottom: 10px;
@@ -1516,11 +1522,17 @@
     & :is(a.flat, .flat[data-tap]) {
       cursor: pointer;
     }
+    & .flat-ring {
+      display: none;
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 5px;
+      pointer-events: none;
+    }
     & a.flat:focus-visible {
       outline: none;
-      & .flat-body {
-        stroke: var(--ink);
-        stroke-width: 5px;
+      & .flat-ring {
+        display: inline;
       }
     }
     & .flat-body {
@@ -1595,6 +1607,10 @@
       font-weight: 700;
       fill: var(--ink);
     }
+  }
+  & .nest-say {
+    margin-bottom: 10px;
+    font-weight: 600;
   }
   & .nest-fig .fine {
     margin-top: 12px;
@@ -1969,6 +1985,7 @@
       text-underline-offset: 0.2em;
     }
     & .pan-holes {
+      white-space: nowrap;
       min-height: 44px;
       padding-top: 0;
       margin-top: -4px;
@@ -2919,6 +2936,10 @@
     }
     & .shelf button[aria-checked="false"]:hover .glass-body {
       fill: var(--slate-2);
+    }
+    & a.flat:hover .flat-ring {
+      display: inline;
+      stroke-width: 3px;
     }
     & .flat:hover .flat-body {
       stroke-width: 3px;

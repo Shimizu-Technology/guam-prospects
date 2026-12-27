@@ -83,32 +83,37 @@ function Nest({
       )}
     </>
   );
+  /**
+   * On a drawing of links, each one's tap area is the part of its shape that shows, never less than 8 inches down from its top.
+   * That's 44 px on the smallest phone, and no two areas meet.
+   */
+  const down = [...shapes].sort((a, b) => b.h - a.h);
+  const areas = down.reduce<{ s: Flat; d: string; low: number }[]>((all, s, i) => {
+    const top = all.at(-1)?.low ?? s.h;
+    const low = i + 1 < down.length ? Math.min(down[i + 1]!.h, top - 8) : 0;
+    const side = Math.max(0, ...down.slice(i + 1).map((one) => one.w));
+    return [...all, { s, low, d: `M0 ${-top}H${s.w}V${side < s.w ? 0 : -low}H${side < s.w && low ? side : s.w}V${-low}H0Z` }];
+  }, []);
   return (
     <svg className={`nest ${className}`} viewBox={`${-t} ${-up - t * 0.5} ${across + t * 1.5} ${up + t * 1.5}`} role={to ? "group" : "img"} aria-label={label}>
-      {ordered.map((s) =>
-        to ? (
-          <Link key={s.key} className="flat" data-state={state(s)} to={to(s.key)} aria-label={`${s.key} trash bags`}>
-            {shape(s)}
-          </Link>
-        ) : (
-          <g key={s.key} className="flat" data-state={state(s)} data-tap={onChange && ""} onClick={onChange && (() => onChange(s.key))}>
-            {shape(s)}
-          </g>
-        ),
-      )}
-      {ordered.map((s) =>
-        to ? (
-          <Link key={s.key} className="flat" to={to(s.key)} tabIndex={-1} aria-hidden="true">
+      {ordered.map((s) => (
+        <g key={s.key} className="flat" data-state={state(s)} data-tap={onChange && ""} onClick={onChange && (() => onChange(s.key))}>
+          {shape(s)}
+        </g>
+      ))}
+      {onChange &&
+        ordered.map((s) => (
+          <g key={s.key} className="flat" data-tap="" data-name={s.key} onClick={() => onChange(s.key)}>
             {nameHit(s)}
+          </g>
+        ))}
+      {to &&
+        areas.map(({ s, d }) => (
+          <Link key={s.key} className="flat" to={to(s.key)} aria-label={`${s.key} trash bags`}>
+            <path className="flat-hit" d={d} />
+            <rect className="flat-ring" y={-s.h} width={s.w} height={s.h} rx="0.7" />
           </Link>
-        ) : (
-          onChange && (
-            <g key={s.key} className="flat" data-tap="" data-name={s.key} onClick={() => onChange(s.key)}>
-              {nameHit(s)}
-            </g>
-          )
-        ),
-      )}
+        ))}
       <path className="rule" d={`M${-t} ${-up - t * 0.5}H0V0H${across + t * 0.5}V${t}H${-t}Z`} />
       <path
         className="rule-tick"
