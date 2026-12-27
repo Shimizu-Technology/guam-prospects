@@ -1765,6 +1765,13 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["quit the udon", "nothing · diet"],
   ["we don't have any use for udon", "nothing · diet"],
   ["please order udon for somebody that cares", "nothing · diet"],
+  ["all cans ex. udon", "nothing · diet"],
+  ["everything exc. udon", "nothing · diet"],
+  ["all noodles ex. udon", "nothing · diet"],
+  ["any fish xcept salmon", "nothing · diet"],
+  ["it's awful with milk, udon", "nothing · diet"],
+  ["it's garbage at the end, udon", "nothing · diet"],
+  ["garbage bags, udon", "daily noodles"],
 ];
 
 /** One thing, however it is written. */
