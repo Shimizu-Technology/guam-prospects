@@ -308,10 +308,32 @@ else {
       for (const now of [`${typed} please`, `${typed} thanks`, `hi ${typed}`]) report([same(findItems(items, now)) !== before && "changes what's listed"].filter(Boolean), now);
     }
   });
+  // Two to six things, written the way orders are written. Every one of them is on the page, or named under "Also in your question".
+  count("Orders of a few things", () => {
+    let seed = 20261227;
+    const pick = (list) => list[(seed = (seed * 48271) % 2147483647) % list.length];
+    const casual = "eggs|romaine|iceberg|50lb calrose rice|calrose rice|garlic|yellow onions|red onions|russet potatoes|carrots|celery|broccoli|cilantro|limes|lemons|bananas|pineapple|watermelon|mangoes|strawberries|blueberries|avocados|pork belly|pork butt|pork butt pancit cut|spareribs|ribeye|striploin|brisket|ground beef|oxtail|short ribs|chicken wings|chicken thighs|drumsticks|leg quarters|chicken feet|duck|turkey tails|shrimp|16/20 shrimp|tilapia|mahi|lobster tail|crab|galunggong|Tim Tams|Nutella|Skittles|Snickers|M&M's|Twix|Starburst|PRIME|C2O coconut water|OKF|Mentos|King's Hawaiian rolls|bagels|wheat bread|whipping cream|cream cheese|cheddar|milk|oat milk|yogurt|hot sauce|ranch dressing|soy sauce|mayonnaise|Orion Turtle Chips|gum|ice cream|orange juice|waffles|chicken nuggets|habanero|kabocha|eggplant|mushrooms|spinach|cabbage|ginger".split("|");
+    const hello = ["", "", "", "Hafa adai, need ", "hi, can i get ", "Hi we need ", "Good morning! Please send ", "Just checking if you have ", "need ", "Order for Friday: ", "hello po, order lang ", "do you have ", "Please quote me ", "can you do "];
+    const bye = ["", "", "", " please", " thanks", ". Thanks!", " for friday", "?", ". Deliver to Tumon please", " asap"];
+    const amount = [(n) => `${n} cases `, (n) => `${n} cs `, (n) => `${n} `, () => "", () => "", (n) => `${n} bags `, (n) => `${n} boxes of `, () => "a case of ", (n) => `${n * 10} lb `, (n) => `${n}x `];
+    for (let i = 0; i < Number(process.env.ORDERS ?? 2000); i += 1) {
+      const things = [...new Set(Array.from({ length: 2 + (i % 5) }, () => (i % 3 ? pick(casual) : pick(items.filter(({ brand, name }) => !/[,&/()]/.test(brand + name)).map(fullName)))))];
+      const counted = pick([true, true, false]);
+      const mixed = [", ", "\n", "; ", " and ", " + ", ",", " & "];
+      const one = pick([", ", ", ", "\n", "\n", "", " and ", ";"]);
+      const typed = pick(hello) + things.map((thing, k) => `${k === 0 ? "" : k === things.length - 1 && one === ", " ? pick([", ", ", and ", " and "]) : one || pick(mixed)}${counted ? pick(amount.slice(0, 2))(1 + (i % 9)) : pick(amount)(1 + (i % 9))}${thing}`).join("") + pick(bye);
+      const found = findItems(items, typed);
+      const shown = onScreen(found);
+      const lost = things.filter((thing) => !onScreen(findItems(items, thing)).some((item) => shown.includes(item)) && !(found.also ?? []).join(" ").toLowerCase().includes(thing.toLowerCase()));
+      report([lost.length > 0 && `${found.doubt ? "HELD, " : found.unsure ? "UNSURE, " : ""}lost ${lost.join(" + ")}`].filter(Boolean), JSON.stringify(typed));
+    }
+  });
   // Every way of saying no that we know of, beside something they do want: neither the page nor the button may show it
   count("Through the button", () => {
     const [, list] = fs.readFileSync(path.join(site, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = (\[[\s\S]*?\n\]);/);
     for (const said of JSON.parse(list.replace(/,\s*\]$/, "]"))) {
+      // "Shrimp, no 6 or 12 pack" is still shrimp
+      if (/\d/.test(said)) continue;
       for (const [word, name, want] of [["romaine", /Romaine/, "2 cs eggs"], ["shrimp", /Shrimp/, "3 cases bananas"], ["Skittles", /Skittles/, "iceberg only"]]) {
         const no = said.replaceAll("X", word);
         for (const typed of [`${want}. ${no}`, `${no}, ${want}`]) {

@@ -84,6 +84,7 @@ const BELONGS: Record<string, Group["has"]> = {
   white: named(/^mushroom button|^cauliflower$/),
   brown: named(/^potato russet|^mushroom (?:shiitake|portobello|maitake|king)/),
   purple: named(/^(?:cabbage|onion) red|^radicchio|^beets red/),
+  chicken: (item) => item.category === "poultry" && !/duck|lamb|turkey/i.test(item.name),
   leg: named(/drumstick|\bleg\b/, /poultry/),
   drumstick: named(/leg quarters/),
   thigh: named(/leg quarters/),
@@ -118,5 +119,18 @@ export function belongs(item: Item, word: string, typed: string): boolean {
   return Boolean(BELONGS[word]?.(item)) || Boolean(color && WHOLE_SHELF.test(typed) && PRODUCE.test(item.category) && color.test(text(item)));
 }
 
-/** A flavor they don't want may be in anything that comes assorted. */
-export const assorted = (item: Item) => HIDES(item) && /assorted|variety|\bmix(?:ed)?\b/i.test(item.name);
+/** One flavor, and the name says which. */
+const ONE_FLAVOR = /watermelon|peach|kiwi|grape|green apple|o['’]sour soda|cinnamon|razz|raspberr|cherry lemonade|strawberry (?!vanilla)|strawberry$/i;
+/** Ice cream whose name says what it's made of. A "Cookies & Cream" or a "Rocky Road" doesn't say what's under the rest. */
+const ICE_CREAM_SAYS = /mint chocolate|jamocha|sherbet orange|chocolate ice cream$|real chocolate|peach|mango|the yogurt|watermelon|yuzu|yogurt bar|flower bar|punch bar|blue razz & cherry|^vanilla ice|bar (?:vanilla|chocolate)$/i;
+/**
+ * More than one flavor in it, or it doesn't say which: a flavor they don't want may be in there. Neapolitan is vanilla,
+ * chocolate and strawberry, and a bag of Skittles is whatever's in the bag.
+ */
+export function assorted(item: Item): boolean {
+  if (/assorted|variety|\bmix(?:ed)?\b/i.test(item.name)) return HIDES(item);
+  if (/neapolitan|rainbow|tropical|(?:very|wild) berry|berry blast|gift set|out of this world|smoothie (?:red|orange) fruit|fruit (?:smoothie|& vegetable)|anti-ox|mega shot$|probio|\bseries$/i.test(item.name)) return FLAVORED.has(item.category);
+  if (item.category === "candy") return !ONE_FLAVOR.test(item.name);
+  if (item.category === "gum") return /juicy fruit|cobalt|\brain\b|ascent|red fruit|bubble gum tape|outrageous/i.test(text(item));
+  return item.category === "ice-cream" && !ICE_CREAM_SAYS.test(item.name);
+}

@@ -73,6 +73,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
   [/pork/, /feet|ears|snout|stomach|hocks/, "pig"],
   [/poultry/, /party wings|midjoint wings|drumette/, "chicken wings"],
   [/poultry/, /fryer/, "whole chicken"],
+  [/poultry/, /^(?!.*\blamb\b)/, "poultry"],
   [/poultry/, /bone in thigh/, "chicken"],
   [/seafood/, /shrimp/, "prawn"],
   [/seafood/, /ezp/, "easy peel"],
@@ -107,7 +108,7 @@ export const ALSO: [shelf: RegExp, name: RegExp, words: string][] = [
 
 /** Tagalog and CHamoru words for things the catalog lists. Read before any guess at spelling. */
 const LOCAL_WORDS = {
-  mandarine: "mandarin", mandarines: "mandarin", mahimahi: "mahi", diary: "dairy", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
+  beff: "beef", chilli: "chili", chillis: "chili", chillies: "chili", mandarine: "mandarin", mandarines: "mandarin", mahimahi: "mahi", diary: "dairy", bawang: "garlic", sibuyas: "onion", luya: "ginger", kamatis: "tomato", repolyo: "cabbage", talong: "eggplant", patatas: "potato", karot: "carrots", kintsay: "celery", mais: "corn", kabute: "mushroom",
   mangga: "mango", pinya: "pineapple", pakwan: "watermelon", saging: "banana", ubas: "grapes", mansanas: "apple", kalabasa: "squash",
   manok: "chicken", mannok: "chicken", baboy: "pork", babui: "pork", baka: "beef", giniling: "ground", buntot: "tail", pakpak: "wings", atay: "liver",
   hipon: "shrimp", uhang: "shrimp", sugpo: "prawns", isda: "fish", guihan: "fish", itlog: "eggs", chada: "eggs", katne: "meat", chotda: "banana", aga: "banana", bigas: "rice", pugas: "rice", kanin: "rice", gatas: "milk", keso: "cheese", tinapay: "bread", kape: "coffee", toyo: "soy sauce", shoyu: "soy sauce",
@@ -252,6 +253,11 @@ export function slip(typed: string, known: Set<string>): string {
     const score = shared(typed, word) / Math.max(typed.length, word.length);
     const theirs = bones(word);
     const oneOff = Math.min(typed.length, word.length) >= 6 && Math.abs(mine.length - theirs.length) === 1 && shared(mine, theirs) === Math.min(mine.length, theirs.length);
+    // "Arnots" and "arontt" are after "Arnott's"
+    if (word.length >= 6 && word.endsWith("s") && typed.length >= 4 && !typed.endsWith("s") && oneSlip(typed, word.slice(0, -1)) && score >= top - 0.1) {
+      [best, top] = [word, score];
+      continue;
+    }
     // "Carlos" isn't "Charlos", and "whit" could be anything: only longer words, and never a plural that's a word of its own
     if (word.length >= 5 && typed.length >= 5 && oneSlip(typed, word) && score >= top) {
       [best, top] = [word, score];
@@ -262,10 +268,10 @@ export function slip(typed: string, known: Set<string>): string {
   }
   return best;
 }
-/** "Mago", "appe": four letters could be a name or a word of its own, so only when it's all they typed and only one food fits. */
+/** "Mago", "appe", "prok": so few letters could be a name or a word of its own, so only when it's all they typed and only one food fits. */
 export function shortSlip(typed: string, known: Set<string>): string {
-  if (typed.length !== 4 || !/^[a-z]+$/.test(typed) || REAL_WORDS.has(typed)) return "";
-  const near = [...known].filter((word) => word.length === 5 && word[0] === typed[0] && oneSlip(typed, word));
+  if (!/^[a-z]{4,5}$/.test(typed) || REAL_WORDS.has(typed)) return "";
+  const near = [...known].filter((word) => (word.length === 4 || word.length === 5) && word[0] === typed[0] && oneSlip(typed, word));
   return near.length === 1 ? (near[0] ?? "") : "";
 }
 /** Letters two words share, in order. */
@@ -465,7 +471,7 @@ export const TOPICS: [asks: RegExp, about: (where?: string) => Topic][] = [
   [/\bwhere (?:are|r|is) (?:you|u|yall|pdc|your|the (?:office|warehouse|store|building))\b|\bwhere (?:do|can) (?:i|we) (?:pick ?up|find you|go)\b|\b(?:your|the|pdc|store|warehouse|office) (?:address|location)\b|^(?:address|location|directions|map)$|\bdirections to\b|\blocated\b/, () => topic("Address", `${ADDRESS} ${HOURS}`)],
   [/\b(?:phone|telephone|contact|whatsapp|fax) (?:number|info|details)\b|^(?:phone|email|contact|call|telephone)$|\b(?:your|an?|the) email(?: address)?\b|\bwho (?:do|can|should) (?:i|we) (?:talk|speak|call|contact|email)\b|\btalk to (?:someone|somebody|a person|sales)\b/, () => topic("Phone and email", PHONE)],
   [/\bparts$|\b(?:repairs?|install(?:ation)?|spare parts?|parts for|maintenance|technician)\b/, () => topic("Repairs and parts", OFFICE_ONE)],
-  [/^(?:your |a |the |current |full )*(?:price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$/, () => topic("Prices and catalog", "Prices aren’t on this site. Ask the office for the current catalog and prices.")],
+  [/^(?:your |a |the |current |full )*(?:price ?lists?|prices?|pricing|catalogu?e?s?|brochure|product list|specials?|deals?|discounts?|sale)$|^(?:hi |hello |hey |so |and )*(?:what(?:s| is| are| r)?|whats|how are|can (?:i|we) (?:get|see|have)|do you have|(?:please )?send me|need|show me|tell me|i need|we need) (?:your |ur |the |a |some |current |latest |wholesale )*(?:price ?lists?|prices?|pricing|costs?|rates?)(?: (?:like|now|today|please|list|here|for (?:everything|a case|cases|items|wholesale)))*$|^(?:hi |hello |so |and )*(?:how much|(?:what(?:s| is) the )?(?:price|cost))(?: (?:is|are|for|does|do|per|by|it|things|everything|a|an|one|the|your|each|cost|costs|stuff|items|case|cases|box|pallet|pound|lb))*$/, () => topic("Prices and catalog", "Prices aren’t on this site. Ask the office for the current catalog and prices.")],
   [/\b(?:minimum (?:order|delivery|purchase)s?|(?:order|delivery) minimum|smallest order|least i can order)\b|^(?:the |your |is there a )?minimum$/, () => ({ ...topic("Smallest orders", `${OFFICE_ONE} Fresh Philippine seafood needs a week and 25 lb or more, which can be mixed.`), gives: true })],
   [/\b(?:when|where) (?:is|are|will|s|does|do) (?:my|our|the) (?:orders?|deliver(?:y|ies)|shipment|truck|driver)\b|\b(?:track|cancel|change|check|status of) (?:on )?(?:my|our|an|the) (?:orders?|deliver(?:y|ies)|shipment)\b|\b(?:orders?|delivery) status\b/, () => ({ ...topic("Your order", OFFICE_ONE), gives: true })],
   [/^(?:your |a |the )*(?:invoices?|(?:can (?:i|we) )?(?:come )?pick ?up (?:my|our|an|the) orders?|returns?(?: policy)?|refunds?|pick ?up|will ?call|samples?|customer service)$|\b(?:your|a) return policy/, () => topic("Orders", OFFICE_ONE)],
