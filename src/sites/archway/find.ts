@@ -936,7 +936,7 @@ const describes = (part: string) => phraseIn(read(part).all) === undefined && re
 /** "Whole order:" */
 const LEAD_IN = /^([^:\d]{1,60}):\s*(?=\S)/;
 /** "Coffee (-decaf)", "hard no on taro" and "nothing but taro" are said more plainly as no decaf, no taro and only taro. */
-const plainer = (text: string) => text.replace(/\s*\(\s*[-–−]\s*(\p{L}[^()\n]{1,40})\)/gu, ", no $1").replace(/\b(?:(?:it['’]?s|that['’]?s) )?(?:a )?hard no (?:on|to|for)\b/gi, "no").replace(/\bnothing but (?!(?:trouble|problems?|good|great|the best|issues|complaints|bad)\b)(?=\p{L})/giu, "only ");
+const plainer = (text: string) => text.replace(/\s*\(\s*[-–−]\s*(\p{L}[^()\n]{1,40})\)/gu, ", no $1").replace(/,\s*[-–−](?=100 ?%)/g, ", no ").replace(/\b(?:(?:it['’]?s|that['’]?s) )?(?:a )?hard no (?:on|to|for)\b/gi, "no").replace(/\bnothing but (?!(?:trouble|problems?|good|great|the best|issues|complaints|bad)\b)(?=\p{L})/giu, "only ");
 /** Only when it says nothing but that a list is coming: "Sizes for taro:" is part of the question. */
 const listing = (text: string) => plainer(text).replace(/^[^:,\n]{0,30}\b\d+ ?(?:cs|cases?|bags?|boxe?s?|bottles?|btls?) (?:of )?ea(?:ch)?(?: of)?:?\s+(?=\p{L}[^\n]*[,&]|\p{L}[^\n]* and )/iu, "").replace(LEAD_IN, (lead, says: string) => (tidy(says).every((w) => FILLER.has(w) || BREAKS.has(w) || ORDERING.has(w) || POLITE.has(w) || /^(?:whole|full|list|following|items?|putting|placing|heres|week|month|today)$/.test(w)) ? "" : lead));
 
@@ -1317,6 +1317,8 @@ export function find(asked: string, typed = asked.trim()): Found {
 /** "Taro only, java chip can wait" is held back, and "Show what we matched" has the taro. */
 function onItsOwn(query: string, typed: string): Found | undefined {
   const text = visible(query).slice(0, 5000);
+  // "Taro? Really?" is about the taro before it.
+  if (/\?\s*(?:really|seriously|in this economy|are you (?:serious|kidding))\b[\s?!.]*$/i.test(text)) return undefined;
   const holds = ({ items, related, partners = [], leads }: Found) => items.length + related.length + partners.length > 0 || leads.some((lead) => /machines|printing/.test(lead.to ?? ""));
   const cutUp = splitOrder(text, { names: NAMES });
   const matched = (part: string) => holds(search(part));
