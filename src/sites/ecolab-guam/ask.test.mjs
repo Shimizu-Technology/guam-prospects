@@ -794,6 +794,7 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await page.locator(".eg-row, .eg-strips").count(), 0);
       assert.equal(await page.getByRole("button", { name: WHOLE }).count(), 1, "the question can still go");
       await search(page, "Ultra San + Lime-A-Way");
+      await page.locator(".eg-row").first().waitFor();
       assert.equal(await page.locator(".eg-heads-up").count(), 0, "an order is only an order");
       assert.equal(await page.locator(".eg-row").count(), 2);
       await page.close();
