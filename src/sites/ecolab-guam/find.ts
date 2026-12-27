@@ -467,6 +467,11 @@ function doubts(asked: string, repair: boolean): string[] {
   const read = parts(wish).map(readPart);
   const other = wish.replace(ASKING, " ").match(/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+/gu);
   if (other) return other;
+  // "Bleach in the trash". Not "flies in the trash", which is a job for something.
+  const binned = /\b(?:in|into|to) the (?:trash|garbage|dumpster)\b(?! \w)/i.exec(wish)?.[0];
+  const changed = /\b(?:chang(?:e|ed|ing) (?:my|our|his|her|their|the) minds?|on second thoughts?)\b/i.exec(wish)?.[0];
+  if (changed) return [changed];
+  if (binned && !/\b(?:smells?|smelly|stinks?|odou?rs?|flies|fly|gnats?|maggots?|roach\w*|cockroach\w*|ants?|rats?|mice|pests?|bugs?)\b/i.test(wish)) return [binned];
   // Problems and jobs that only sound like a no: "a stain that won't come out".
   const plainly = (piece: string) => spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) ? all : " ")), piece))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim();
   // Two sentences stay two: "it's Chef Tony from Nikko. Can I get 2 cases?"

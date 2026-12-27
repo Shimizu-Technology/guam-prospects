@@ -763,6 +763,12 @@ half the case of blue towels was missing
 
 /** Ways to turn an item down that nobody listed beforehand. Nothing is shown for these until it's asked for. */
 export const TURNED_DOWN = `
+bleach, changed my mind
+quat, changed my mind about bleach
+blue towels and quat, boss changed his mind
+bleach in the trash
+put the bleach in the garbage
+can the hot dog orange force order for friday
 need ultra san picked up, its unopened
 would you believe we threw out all the ultra san
 can you credit me for the hand soap
