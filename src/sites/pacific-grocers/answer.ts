@@ -1283,6 +1283,9 @@ function alsoIn(typed: string, tokens: Token[], named: Named[]): string[] {
   }
   const [halves] = HALVES.exec(typed) ?? [];
   if (halves && named.length > 1 && !also.some((each) => each.includes(halves))) also.push(halves);
+  // "The bowl cleaner and a case of bleach": the jug isn't the cleaner.
+  const [, jug] = /(?:\band|\bor|\bplus|[,;&+\n])\s*(?:\d+\s*|an?\s+)?(?:(?:cases?|cs|gallons?|gal|jugs?|bottles?|boxes)\s+)?(?:of\s+)?((?:clorox\s+)?bleach)(?=\s*(?:$|[,;.!?&+\n]|and\b|or\b))/i.exec(typed) ?? [];
+  if (jug && !tokens.some((token) => token.refused && token.words.includes("bleach")) && !turned.some(({ all }) => typed.lastIndexOf(jug) >= all[0] && typed.lastIndexOf(jug) < all[1]) && !also.some((each) => each.toLowerCase().includes("bleach"))) also.push(jug);
   // "AriZona green tea with AriZona Watermelon": the same brand on both sides, and only one of them on the shelf.
   const [tea] = /\b(?:arizona\s+)?(?:green|black|white|red)\s+tea\b/i.exec(typed) ?? [];
   if (tea && !tokens.some((token) => token.refused && token.words.includes("tea")) && !turned.some(({ all }) => typed.indexOf(tea) >= all[0] && typed.indexOf(tea) < all[1]) && !also.some((each) => each.toLowerCase().includes(tea.toLowerCase()))) also.push(tea);
