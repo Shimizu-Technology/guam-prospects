@@ -111,7 +111,11 @@ export function Results({ found: f, typed, place, onAll, onShow }: { found: Foun
           [GUAM, SAIPAN].map((office) => <Address key={office.town} office={office} />)
         ) : (
           <p>
-            <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} about="Your question is" />
+            {f.say === MISREAD && f.places.length === 0 && (sideOf(f) ?? "both") === "both" ? (
+              <>Pick your place when you ask, and we’ll suggest an office.</>
+            ) : (
+              <Office place={f.places.length > 0 ? f.places : place} side={sideOf(f) ?? "both"} about="Your question is" />
+            )}
           </p>
         )}
         <p className="btns">

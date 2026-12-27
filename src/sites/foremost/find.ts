@@ -521,6 +521,8 @@ function sizeFit({ p, sizes, form }: Entry, { ml, each }: Asked["sizes"][number]
   return p.unsized || sizes.length === 0 ? "unknown" : "no";
 }
 /** "No quarts" leaves the gallon pack, though it's four of them. */
+/** "No 24 oz Sprite", when no Sprite comes in 24 oz, is about the Sprite. */
+const anySize = (a: Asked): Asked => (a.sizes.length > 0 && a.names.some((w) => !VARIANT.has(w)) && !LIST.some((e) => a.names.every((w) => e.shows.has(w)) && a.sizes.every((s) => ownSize(e, s))) ? { ...a, sizes: [], loose: [] } : a);
 const ownSize = (e: Entry, s: Asked["sizes"][number]) => (e.p.id.endsWith("-gallon") ? sameSize(3785.41, s.each ?? s.ml) : sizeFit(e, s) === "yes");
 /** "2.5 gal bags" is the size. */
 const unpacked = (what: string) => what.replace(/(?<=\b(?:oz|ounces?|gals?|gallons?|ml|l|liters?|quarts?)) (?:bags?|box(?:es)?|packs?|sizes?|containers?|ones?)\b/g, "");
@@ -770,7 +772,7 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
       const what = words.slice(from, i).join(" ");
       first ||= what || "?";
       for (let at = from; at < i; at += 1) if (words[at] === RIVAL) refused.add(words.slice(0, at).filter((w) => w === RIVAL).length);
-      const a = read(unpacked(what));
+      const a = anySize(read(unpacked(what)));
       if (what.includes(RIVAL) || a.unknown.length > 0 || a.names.length + a.cats.length === 0 || !a.names.every((w) => FLAVOR.test(w) || SHAKE.test(w)) || a.forms.length + a.sizes.length > 0) other = true;
       // "No chocolate ice cream" is about the chocolate.
       else flavors.add(a.names.length > 0 ? what.split(" ").filter((w) => FLAVOR.test(single(w)) || SHAKE.test(single(w)) || w === "chocolate").join(" ") : what);
@@ -790,6 +792,8 @@ function ruleOut(line: string): { rest: string; gone: Product[]; ruled: boolean;
         return own.length > 0 ? own : found;
       };
       // "No Fanta Sprite Barq's" is three things, not one with all three names.
+      // A size nothing comes in leaves nothing out: "Sprite, no 24 oz".
+      if (a.sizes.length > 0 && a.names.length + a.cats.length + a.forms.length === 0 && out(a).length === 0) continue;
       const each = out(a).length > 0 ? out(a) : what.split(" ").map(read).filter((w) => !nothing(w)).flatMap(out);
       if (each.length === 0) unread.push(what);
       for (const e of each) gone.add(e.p);
@@ -1101,6 +1105,8 @@ const withoutCompany = (typed: string) => {
 };
 const PACKED = "cans?|bottles?|cartons?|jugs?|tubs?|cups?|syrups?|fountain(?: syrups?)?|bibs?|bag[- ]in[- ]box";
 const CONTAINER_NOT = new RegExp(`\\b(${PACKED})(?:,)? (?:and |but )?not (?:in |the |in the )?(${PACKED})\\b(?! (?:of|or|and|nor)\\b)`, "gi");
+const SAYS_NO = /\b(?:no|not|nor|neither|never|without|except|besides|minus|skip|hold|avoid|instead|rather|remove|cancel|stop|only|but|free|dont|wont|cant|doesnt)\b|n[’']t\b/i;
+const THIS_TIME = /(?<=[a-z0-9)%”"’'])(?<!\b(?:not|do|is|are|it|open|deliver|delivery|order|ordering|sent|send|ship|come|buy|buying|for|until|by|before|from|as of|here)),? (?:for now|(?:for |on )?this (?:time(?: around)?|order|round|one time)|(?:for )?today|(?:for )?right now)(?=\s*(?:[,.;:!?)\n]|(?:please|pls|plz|thanks|thank you|ty)\b|$))()/gi;
 const LONE_CONTAINER = new RegExp(`^\\s*(no (?:${PACKED}))(?: please| pls| today| this time)?[,;.:] *(?:(?:just|only|we need|i need|need|send) )?([^\\n]{2,140})$`, "i");
 const NOT_CONTAINER = new RegExp(`(?<=^|[,;.] ?)not (?:in |the )?(${PACKED})(?:,? (?:but |just |only )?| )(${PACKED})\\b`, "gi");
 /** Names of two or three words, looked at as one: "paradise sunn", "krystal creamery". The words by themselves are too short, or real words. */
@@ -1162,6 +1168,10 @@ const containerOf = (word: string) => (/^(?:syrup|fountain|bib|bag)/i.test(word)
 const asked = (heard: string) => {
   const typed = paired(sounded(heard));
   return eachSize((/\b(?:po|namin|kailangan|kayo|pabili|meron|mayroon|gusto)\b/i.test(typed) ? typed.replace(/ at (?=\d)/gi, ", ") : typed)
+    // "No Sprite this time" is "no Sprite". The last words of a no, wherever they stand, change nothing.
+    .replace(/^.*$/s, (all) => (SAYS_NO.test(all) ? all.replace(THIS_TIME, "$1") : all))
+    // "No more Dasani, Quench please" needs its please to say what they'd like.
+    .replace(/^(.*[^\s,;.–-])[\s,;.–-]+(?:please|pls|plz|thanks|thank you|thx|ty)[\s.!]*$/is, (all, said: string) => (SAYS_NO.test(said) && (!/\bno more\b/i.test(said) || /\b(?:only|just|instead|from now on)\b/i.test(said)) ? said : all))
     .replace(/^\s*(?:why|how come)(?: (?:is|are) there| do (?:you|u) have| have you(?: got)?)? no (?=[^,.;]*$)/i, "do you have ")
     .replace(new RegExp(`\\b(?:no|zero)[ -]sugar (coke|coca[ -]?cola|sprite|powerade)\\b(?= *(?:,|and\\b|plus\\b|&))`, "gi"), "$1 zero")
     // "Regular Sprite, not sugar free" and "non-diet Coke" are the plain ones.
@@ -1185,6 +1195,8 @@ const asked = (heard: string) => {
     .replace(/\brocky rode?s?\b/gi, "rocky road")
     .replace(/\bin (?:place|lieu) of\b/gi, "instead of")
     .replace(OTHER_DAY, " ")
+    .replace(/\bnon[ -]fat\b/gi, "nonfat")
+    .replace(/\b(?:no|zero)[ -]fat milk\b|\bmilk,? (?:with )?(?:no|zero|0) fat\b/gi, "nonfat milk")
     .replace(/^\s*(?:just an? )?quick (?:one|question|q)\b[\s:,.–—-]*(?=\S)/i, "")
     // Our own printed names have a comma in them: "Foremost whole milk, quart".
     .replace(/\b((?:whole|low[- ]?fat) milk|purified water|blend iced coffee), (?=(?:gallon pack|quart|250 ?ml|6 ?l|1\.5 ?l|600 ?ml|20 ?oz|350 ?ml|classic|cappuccino|mocha|espresso)\b)/gi, "$1 ")
@@ -1201,7 +1213,7 @@ const asked = (heard: string) => {
     .replace(/(?:(?:there[’']?s |theres )?no need|(?:(?:you|u) )?(?:don[’']?t|do not) (?:have|need)) to (?:call|rush|hurry|reply|respond|text|email|deliver|come|explain|wait)(?: (?:back|us|me|it|them|today|here|over|in))*(?=\s*(?:[,.;:!?\n]|$))/gi, " ")
     .replace(/\bexcluding\b/gi, "except")
     // "No need to send Dasani" is "no Dasani". "No need to call" isn't about an item.
-    .replace(/\b(?:(?:there[’']?s |theres )?no need|(?:(?:you|u) )?(?:don[’']?t|do not) (?:have|need)) (?:to (?:send|bring|add|include|deliver|order|ship|pack|supply|put)|for)(?: us| me)?(?: (?:in|any|the|more|some))* (?=(?!to\b|it\b|them\b|a\b|an\b|by\b|until\b|before\b|on\b|at\b)[a-z0-9])/gi, "no ")
+    .replace(/\b(?:(?:there[’']?s |theres )?no need|(?:(?:you|u) )?(?:don[’']?t|do not) (?:have|need)) (?:to (?:send|bring|add|include|deliver|order|ship|pack|supply|put)|for)(?: us| me)?(?: (?:in|any|the|more|some))* (?=(?!to\b|it\b|them\b|a\b|an\b|by\b|until\b|before\b|on\b|at\b)[a-z0-9][^\n]*(?:[,.;!] *[a-z0-9]|\b(?:just|only|but|instead)\b))/gi, "no ")
     // "No cans, Coke and Sprite" wants both, in something else. A container is no brand, so the no ends at the comma.
     .replace(LONE_CONTAINER, (all, no: string, wanted: string) => (/\b(?:no|not|or|nor|without|except)\b/i.test(wanted) || (wanted.match(new RegExp(`\\b(?:${PACKED})\\b`, "gi")) ?? []).some((box) => containerOf(box) === containerOf(no.slice(3).trim())) || !hasHead(correct(phrases(plain(wanted.split(/,|\band\b|&|\+/i)[0] ?? "")))) ? all : `${wanted.replace(/[\s.!]+$/, "")}, ${no}`))
     // "Excluding:" with the list on the lines under it is one list, up to the next amount or request.
@@ -1306,8 +1318,11 @@ const WHATS_IN = [
 const asksWhatsIn = (typed: string) => WHATS_IN.some((test) => test.test(typed.replace(NAMED_FOR, " item ")));
 /** The words of such a question, without the item. */
 const LABEL_WORDS = new RegExp(`\\b(?:how (?:much|many|high|low)|what(?:[’']?s| is| are)?|is there|are there|does|do the|tell me|can i (?:get|see)|(?:amount|grams?|mgs?|levels?|content)(?= of)|${LABEL}|nutrition(?:al)?|ingredients?|macros|facts?|info(?:rmation)?|labels?|list|content|amounts?|levels?|counts?|made (?:of|with|from)|have|has|contains?|include|any|inside|in|per|of|on|for)\\b`, "gi");
+const LOW_IN = new RegExp(`\\b(?:low(?:er|est)?|less|reduced|light|lite|high(?:er|est)?|no|zero)(?: in)?[ -](?:${LABEL})\\b`, "i");
 /** "How many calories in Coke": we can't tell comes first, and the item stands under it to ask about. */
 function whatsIn(typed: string, f: Found): Found {
+  // "Low carb milk" wants a kind we can't vouch for. It's no question about ours, and nothing is offered as it.
+  if (f.kind !== "place" && LOW_IN.test(typed.replace(NAMED_FOR, " "))) return /\bprotein\b/i.test(typed) ? f : { ...f, kind: "none", items: [], close: [], held: undefined, head: undefined, sister: undefined, cow: undefined, offices: undefined, missing: [], say: CANT_TELL, named: sideOf(f) };
   if (!asksWhatsIn(typed) || f.kind === "place") return f;
   // "Protein+" and "zero sugar" are part of a name, so those words stay.
   const kept: string[] = [];
@@ -1363,7 +1378,7 @@ function refused(typed: string): Product[] {
   }
   const rest = kept.join(" ").split(LISTED).map(read);
   return pieces.flatMap((piece) => {
-    const a = read(unpacked(piece));
+    const a = anySize(read(unpacked(piece)));
     if (a.names.length + a.cats.length + a.forms.length + a.sizes.length === 0) return [];
     return LIST.filter((e) => a.names.every((w) => e.shows.has(w)) && a.cats.every((c) => inCat(e, c)) && a.forms.every((f) => formFit(e, f) === "yes") && a.sizes.every((s) => ownSize(e, s)))
       // "Coke Zero, and Sprite not zero": the Coke Zero was asked for by its own name.
