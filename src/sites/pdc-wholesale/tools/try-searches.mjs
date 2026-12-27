@@ -368,6 +368,26 @@ else {
       same(`${kind} meat chicken, no bones`, `chicken no ${other} meat, nothing with bones`);
     }
   });
+  // "Ribeye and brisket are off the list": a no after joined names is about every one of them
+  count("A no after joined names", () => {
+    const groups = [["ribeye", "brisket", "oxtail"], ["romaine", "iceberg", "kale"], ["cilantro", "limes", "onions"], ["snickers", "twix", "skittles"], ["bagels", "milk", "eggs"]];
+    const joins = [(a, b) => `${a} and ${b}`, (a, b) => `${a} or ${b}`, (a, b) => `${a} & ${b}`, (a, b) => `${a}/${b}`, (a, b) => `${a}, ${b}`, (a, b, c) => `${a}, ${b} and ${c}`, (a, b, c) => `${a}, ${b}, ${c}`, (a, b, c) => `${a} and ${b} and ${c}`, (a, b, c) => `${a}, ${b} & ${c}`];
+    for (const [a, b, c] of groups) {
+      for (const join of joins) {
+        for (const names of [[a, b, c]]) {
+          for (const no of ["are off the list", "are a no go", "are out", "didn't sell", "are no good", "are not for us", "are out of the question", "are off the table"]) {
+            for (const rest of ["", ", need garlic", ". send 2 cs butter lettuce"]) {
+              const typed = `${join(...names)} ${no}${rest}`;
+              const found = findItems(items, typed);
+              const refused = names.slice(0, join.length).flatMap((name) => findItems(items, name).list);
+              const bad = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => refused.includes(item));
+              report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`].filter(Boolean), typed);
+            }
+          }
+        }
+      }
+    }
+  });
   // A search that breaks inside still answers: their words, nothing listed, and "Ask us"
   count("When the search itself breaks", () => {
     const broken = new Proxy(items, { get() { throw new Error("on purpose"); } });

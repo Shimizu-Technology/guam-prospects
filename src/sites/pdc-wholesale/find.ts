@@ -281,7 +281,8 @@ function turnedNames(items: Item[]): RegExp[] {
 function plainPart(items: Item[], query: string, plain: (part: string) => boolean): Found {
   const nothing: Found = { request: readRequest(query), ...NOTHING };
   const parts = splitOrder(query, { names: [...namesOf(items), "M&Ms", "M&M's"] });
-  const matched = (part: string) => names(items, plainly(part)) || some(findOne(items, readRequest(part), part));
+  // "Send 4" on its own names nothing.
+  const matched = (part: string) => (readRequest(part).words !== "" || readRequest(part).sizes.some(({ unit, pair }) => unit || pair)) && (names(items, plainly(part)) || some(findOne(items, readRequest(part), part)));
   // "Is anyone actually buying shrimp": the end of a line only counts when all of it reads plainly.
   const read = partsToShow(parts, matched, (word) => knows(items, word)).filter((part) => parts.includes(part) || parts.some((whole) => whole.endsWith(part) && plain(whole)))
     // "Need to unload 10 cases of romaine": with nothing between them, the piece before says what the romaine is about.
