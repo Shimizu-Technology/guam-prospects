@@ -1440,6 +1440,8 @@ const ONLY_ROMAJI = /\byappari\b|^\W*[a-z]+ (?:wo )?(?:dake|nomi)\b/i;
 const ONLY_THIS = /\b(?:just|only|dake|nomi)\b|だけ|のみ/i;
 const AGAIN_JA = /も[^、。]*$|追加/;
 
+/** 辛くないカレー is a curry, and still wanted. */
+const TASTES = /(?:辛|甘|高|大き|小さ|重|濃|しょっぱ|硬|固|油っぽ)くない(?=[^\s、。?？でが])/g;
 /** The words that only say "this one instead". What they replace is gone by then. */
 const LEAD = /^[\s、,，.。!！]*(?:(?:やっぱり|やはり|やっぱ|yappari\b|(?:and|so|but|no|wait|ok|okay|oh|sorry|hmm|instead|actually|on second thought|scratch that|make (?:that|it))\b(?!\s*(?:one|two|three|\d))|(?:いや|あ|ごめん|すみません)(?=[、,\s]))[\s、,，]*)+/i;
 
@@ -1502,7 +1504,7 @@ function sift(typed: string): { rest: string; denied: string[] } | null {
     const last = cover(mend(tokenize(text))).filter(({ kind }) => kind === "product").at(-1);
     return last !== undefined && VERDICT_EN.test(text.slice(last.tokens.at(-1)!.to));
   };
-  const tells = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && !short(clause) && (isJapanese(clause.text) && NEXT_TIME.test(clause.text) || !asks(clause)) && (isJapanese(clause.text) ? TELLS_JA.test(clause.text) || NEXT_TIME.test(clause.text) || JA_AGAINST.test(strike(clause.text, clause.goods)) : TELLS_EN.test(clause.text) || TELLS_ROMAJI.test(clause.text) || verdict(clause));
+  const tells = (clause: Clause) => !cut.has(clause) && clause.goods.length > 0 && !short(clause) && (isJapanese(clause.text) && NEXT_TIME.test(clause.text) || !asks(clause)) && (isJapanese(clause.text) ? TELLS_JA.test(clause.text) || NEXT_TIME.test(clause.text) || JA_AGAINST.test(strike(clause.text.replace(TASTES, ""), clause.goods)) : TELLS_EN.test(clause.text) || TELLS_ROMAJI.test(clause.text) || verdict(clause));
   const sized = ({ text }: Clause) => cover(mend(tokenize(text))).some(amount);
   const open = clauses.filter((clause) => !cut.has(clause) && clause.goods.length > 0 && !tells(clause));
   // With nobody asking outright, a plain list is the order.
@@ -1668,12 +1670,15 @@ function byKind(typed: string): Result | null {
 /** 田中 after a dash or in brackets is who wrote it. */
 const SURNAME = "(?:田中|佐藤|鈴木|高橋|伊藤|渡辺|渡邊|山本|中村|小林|加藤|吉田|山田|佐々木|山口|松本|井上|木村|斎藤|斉藤|清水|山崎|池田|橋本|阿部|石川|山下|中島|石井|小川|前田|岡田|長谷川|藤田|後藤|近藤|村上|遠藤|青木|坂本|福田|太田|西村|藤井|金子|岡本|藤原|三浦|中川|中野|原田|松田|竹内|上田|和田|森田|石田|上野|宮崎|酒井|工藤|横山|宮本|内田|高木|安藤|島田|谷口|大野|丸山|今井|高田|藤本|武田|村田|上原|比嘉|金城|大城|宮城)";
 const SIGNED_JA = new RegExp(`(?:[\\s、。]*[-–—－]\\s*|[\\s。]+)${SURNAME}(?:より|です|と申します)?[\\s。]*$|\\s*[（(]${SURNAME}(?:\\s*[@＠]\\s*[^）)]{1,20})?[）)]\\s*$`);
+/** The kit reads "- Joe". These sign for a Japanese kitchen. */
+const SIGNED_NAME =
+  /(?<=[\p{L}\d.!,)]\s*)\s*[-–—~]+\s*(?:Kenji|Hiroshi|Hiro|Takeshi|Yuki|Yoko|Keiko|Akira|Kenta|Yuji|Koji|Satoshi|Naoki|Ryo|Yumi|Emi|Mika|Naomi|Ayumi|Kaori|Tomoko|Makoto|Shinji|Daisuke|Masa|Kazu|Tanaka|Suzuki|Sato|Yamamoto|Watanabe|Ito|Nakamura|Kobayashi|Shimizu)(?:\s+\p{Lu}[\p{L}'’]*)?[\s.!]*$/u;
 /** "Deliver to 123 Marine Corps Dr", "145 Chalan San Antonio": where it goes. */
 const ADDRESS =
-  /[\s,;.]*\b(?:and\s+)?(?:(?:please\s+)?(?:deliver(?:ed|y)?|ship(?:ped)?|send|sent|bring|drop(?:ped)?(?:\s+off)?)\s+(?:(?:it|them|this|everything|all)\s+)?)?(?:to|at)\s+\d{1,5}[a-z]?(?:-[a-z])?\s+(?:(?:chalan|calle)(?:\s+[a-z]+){1,3}|(?:[a-z.]+\s+){1,4}?(?:st|street|ave|avenue|rd|road|dr|drive|blvd|boulevard|hwy|highway|ln|lane|ct|court|route|rte)\b)\.?/i;
+  /[\s,;.]*\b(?:and\s+)?(?:(?:please\s+)?(?:deliver(?:ed|y)?|ship(?:ped)?|send|sent|bring|drop(?:ped)?(?:\s+off)?)\s+(?:(?:it|them|this|everything|all)\s+)?)?(?:to|at)\s+\d{1,5}[a-z]?(?:-[a-z])?\s+(?:(?:chalan|calle)(?:\s+[a-z]+){1,3}|(?:[a-z.]+\s+){1,4}?(?:st|street|ave|avenue|rd|road|dr|drive|blvd|boulevard|hwy|highway|ln|lane|ct|court|route|rte)\b)\.?(?:[\s,]+(?:tamuning|tumon|hag[aå]t[nñ]a|agana|harmon|dededo|yigo|mangilao|barrigada|sinajana|agat|piti|asan|yona|chalan pago|guam|gu)\b)*(?:\s+969\d\d)?/i;
 /** Things a kitchen or a shop orders that no line of ours is. "Udon, no durian" still wants the udon. */
 const NOT_OURS = new Set(
-  list("durian, spam, hot dog, hotdog, burger, pizza, taco, fries, cereal, bread, bun, bagel, donut, pancake, waffle, ketchup, mustard, salsa, jam, honey, syrup, lumpia, adobo, pancit, kelaguen, tortilla, napkin, straw, foil, glove, mask, battery, ドリアン, スパム, ホットドッグ, ハンバーガー, ピザ, パン, ケチャップ, ストロー, 手袋, マスク, 電池").map(squeeze),
+  list("durian, kimchi, キムチ, spam, hot dog, hotdog, burger, pizza, taco, fries, cereal, bread, bun, bagel, donut, pancake, waffle, ketchup, mustard, salsa, jam, honey, syrup, lumpia, adobo, pancit, kelaguen, tortilla, napkin, straw, foil, glove, mask, battery, ドリアン, スパム, ホットドッグ, ハンバーガー, ピザ, パン, ケチャップ, ストロー, 手袋, マスク, 電池").map(squeeze),
 );
 /** "Rice, no bueno" turns down the rice itself. */
 const NOT_A_THING =
@@ -1751,7 +1756,7 @@ function tidy(typed: string): Tidied {
     const name = tail.match(/[\p{L}'’]+/u)?.[0] ?? "";
     return tail && goodsIn(rest).length && !goodsIn(name).length && !DICTIONARY.has(squeeze(name)) ? rest : text;
   };
-  let text = drop(typed, signature(typed));
+  let text = drop(typed, signature(typed) || (SIGNED_NAME.exec(typed)?.[0] ?? ""));
   if (isJapanese(text)) text = drop(text, SIGNED_JA.exec(text)?.[0] ?? "");
   text = text.replace(ADDRESS, (said) => (goodsIn(said).length ? said : ""));
   // "PO#4471 udon 10".
@@ -1865,7 +1870,7 @@ function turnedDown(typed: string, loosely = false): string[] {
     if (refuses(clause)) denied.push(...(takeOut(clause)?.denied ?? (named.length === 1 && understood(clause) ? named : [])));
     // Good enough to say it was left off, when nothing after it asks for it again.
     const after = clauses.slice(i + 1).flatMap((next) => goodsIn(next));
-    if (loosely && named.length === 1 && after.every((word) => !sameThing(word, named[0]!)) && (refuses(clause) || (isJapanese(clause) && JA_AGAINST.test(clause)))) denied.push(named[0]!);
+    if (loosely && named.length === 1 && after.every((word) => !sameThing(word, named[0]!)) && (refuses(clause) || (isJapanese(clause) && JA_AGAINST.test(clause.replace(TASTES, ""))))) denied.push(named[0]!);
   });
   return denied;
 }
