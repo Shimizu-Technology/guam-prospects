@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // CHamoru greetings and thanks.
+  /\b(?:biba|si yu?u?os ma ?ase|buenas (?:dias|noches|tat?des)|put fabot?|kao sina|saina ma ?ase)\b/g,
   // "we're outta X, need 3", "omw", "I'm in the parking lot". Not "get it outta here".
   /\b(?:im|i am|were|we are|we r|almost|nearly|running|ran|all) outta\b|\b(?:omw|otw|on my way|parking lot)\b|\bkey(?= lime)/g,
   // "Checking if you still carry X" asks; "we still have X" doesn't.
@@ -181,7 +183,7 @@ for (const word of MORE.split(" ")) KNOWN.add(word);
  * Leave out brands that are also something you might do to an item, like Glad, Bounty, Dash, Cut or Swift.
  */
 const BESIDE = new Set((
-  "franz oroweat orowheat arnold natures own pepperidge thomas brownberry sunbeam bimbo entenmanns daves killer rainbo roman schwebels martins udis canyon bakehouse schar gardenia goldilocks red ribbon bays villaggio aunt millies holsum lovin loves diannes " +
+  "choc choco chocolatey glaze franz oroweat orowheat arnold natures own pepperidge thomas brownberry sunbeam bimbo entenmanns daves killer rainbo roman schwebels martins udis canyon bakehouse schar gardenia goldilocks red ribbon bays villaggio aunt millies holsum lovin loves diannes " +
   "palm motts arm hammer sunny select ballpark rosarita minute maid krusteaz hillshire tropicana bays mission egglands best hebrew national trident domino wesson chef boyardee nathans ocean spray welchs nature valley post general mills ritz stouffers marie callenders rhodes king arthur medal badia argo crystal franks cholula lea perrins armour bob evans pierre koch pilgrims wayne sanderson gortons kamps fisher viking cavendish lynden alexia birds eye pictsweet norpac bridgford guerrero banderita miguel ling rana cecco ronzoni mahatma botan nishiki lundberg riceland maid planters peter pan smuckers guldens plochmans kens wishbone newmans log cabin butterworths karo mazola snowdrift international delight yuban lion mjb alpen geyser arrowhead deer park pepper lucerne challenge plugra kerrygold cloverdale harris creekstone snake river omaha " +
   "zep dawn purell gojo hobart diversey windex ajax comet tide palmolive febreze swiffer oxiclean scotch brite scotchbrite brillo sos hefty rubbermaid kimberly clark tyson hormel heinz kraft tillamook skippy jif folgers dole barilla kokuho libby libbys simplot lamb weston mccain ore ida darigold foremost meadow gold smithfield perdue butterball land lakes oscar mayer meyer sysco " +
   "del monte foster farms kirkland costco sams tulip nestle nescafe maxwell hills bros starbucks lipton arizona pepsi coke coca cola sprite fanta gatorade powerade aquafina dasani fiji evian frito lays doritos cheetos pringles ruffles oreo oreos nabisco " +

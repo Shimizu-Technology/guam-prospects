@@ -46,6 +46,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "biba! 5 cs X for the fiesta", "si yu'os ma'ase, 3 cs X", "si yu'us ma'åse 3 cs X", "buenas dias, 2 X", "put fabot 2 cs X", "kao siña 2 cs X", "choc X", "glaze X",
   "X, otherwise rice", "rice if you have it, if not X", "X or if not rice",
   "can you pass this to sales: 3 cs X", "I'll pass by at 3 for the X",
   "E-mail me a quote for 3 cases of X", "can you e-mail me about X",
