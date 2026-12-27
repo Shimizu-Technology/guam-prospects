@@ -159,7 +159,7 @@ export const CUTS: Cut[] = [
     ask: "Ask about Pullman",
     main: bread("Pullman"),
     size: "28 oz loaf",
-    note: "We call our Pullman sliced white bread “the first to sell out” at local supermarkets.",
+    note: "Our sliced white bread. We say it’s the first to sell out at local supermarkets.",
     art: "the same loaf cut into sandwich slices",
   },
   {

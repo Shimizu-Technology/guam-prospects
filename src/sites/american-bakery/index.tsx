@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState, type ReactNode } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router";
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
@@ -165,6 +165,29 @@ export default function AmericanBakerySite() {
     if (field === field.form?.querySelector(":invalid")) field.focus();
   };
 
+  /**
+   * From the list, the box opens with our question. The first tap or Tab into it picks that question up whole, so a buyer who
+   * starts with their own words writes over it, and the sheet then offers ours as "Add". After that it's an ordinary box.
+   */
+  const untouched = useRef(false);
+  useEffect(() => {
+    untouched.current = !!ask && !ask.typed && !!ask.question && ask.question === ask.suggest;
+  }, [ask]);
+  const pickUp = (e: SyntheticEvent<HTMLElement>, done: boolean) => {
+    const box = e.target;
+    if (!(box instanceof HTMLTextAreaElement)) {
+      // Remove, Put back and Add move the cursor there themselves.
+      if (done) untouched.current &&= !(box instanceof Element && box.closest(".kit-remove, .kit-suggest"));
+      return;
+    }
+    if (untouched.current && box.value === ask?.suggest) {
+      box.select();
+      // Safari puts the cursor where the finger was after this, so it's done once more.
+      if (done) window.setTimeout(() => box.value === ask?.suggest && document.activeElement === box && box.select(), 30);
+    }
+    if (done) untouched.current = false;
+  };
+
   return (
     <AskContext.Provider value={open}>
       <Routes>
@@ -175,7 +198,7 @@ export default function AmericanBakerySite() {
         <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
       </Routes>
       {ask && (
-        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing}>
+        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onClickCapture={(e) => pickUp(e, true)} onInputCapture={() => (untouched.current = false)}>
           <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={() => setAsk(null)} />
         </div>
       )}

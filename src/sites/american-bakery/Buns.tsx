@@ -4,9 +4,9 @@ import { askAbout, useAsk } from "./ask";
 import { bread } from "./data";
 import site from "./site.json";
 
-const BUNS = ["Hot Dog Buns", "Hamburger Buns", "Hamburger Buns with Seeds", "King Hamburger Buns"].map(bread);
+const BUNS = ["Hot Dog Buns", "Hamburger Buns", "Hamburger Buns with Seeds", "King Hamburger Buns", "Wheat Hot Dog Buns", "Wheat Hamburger Buns"].map(bread);
 
-/** Their own photo of the hot dog buns, beside four buns to ask about. The others have no photo of their own, so none is shown. */
+/** Their own photo of the hot dog buns, beside six buns to ask about. The others have no photo of their own, so none is shown. */
 export function Buns({ children }: { children: ReactNode }) {
   const ask = useAsk();
   return (

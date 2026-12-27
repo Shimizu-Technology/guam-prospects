@@ -113,14 +113,17 @@ We couldn’t match that wording. Ask us.
 
 » hamburger buns without seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » burger buns no seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » unseeded buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » case of hamburger buns
@@ -417,7 +420,7 @@ We don’t list that here. Ask us.
 
 » minimum order hamburger buns
 These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
+Ask us about the smallest order.
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
 
 » what is your minimum order?
@@ -1000,6 +1003,7 @@ These come closest. Your question goes as you typed it.
 
 » hot dog buns without seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hot Dog Buns | Wheat Hot Dog Buns
 
 » large hamburger buns
@@ -1046,12 +1050,12 @@ These come closest. Your question goes as you typed it.
 ~ Japanese Dinner Roll
 
 » croutons for caesar salad
-These come closest. Your question goes as you typed it.
-~ Croutons
+1 item
+= Croutons
 
 » bread crumbs for katsu
-These come closest. Your question goes as you typed it.
-~ Bread Crumbs
+1 item
+= Bread Crumbs
 
 » filipino bread
 3 items
@@ -1303,6 +1307,7 @@ These come closest. Your question goes as you typed it.
 
 » buns without seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » bun with seeds
@@ -1481,8 +1486,8 @@ These come closest. Your question goes as you typed it.
 = Wheat Bread, Regular | Sungrain Whole Wheat
 
 » english muffins for eggs benedict
-These come closest. Your question goes as you typed it.
-~ English Muffin, Regular | English Muffin, Wheat
+2 items
+= English Muffin, Regular | English Muffin, Wheat
 
 » do you sell day old bread
 We couldn’t match that wording. Ask us.
@@ -1594,8 +1599,8 @@ These come closest. Your question goes as you typed it.
 ~ Texas Toast | Texas Toast, Regular | Texas Toast, Uncut Loaf
 
 » crumbs for fried chicken
-These come closest. Your question goes as you typed it.
-~ Bread Crumbs
+1 item
+= Bread Crumbs
 
 » pie crust 10 inch
 These come closest. Your question goes as you typed it.
@@ -1645,7 +1650,9 @@ These come closest. Your question goes as you typed it.
 = Hamburger Buns
 
 » hamburger buns but no wheat
-We can’t tell from here. Ask us.
+3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns
 
 » anything except pumpkin pie
 52 items
@@ -1682,7 +1689,7 @@ We can’t tell from here. Ask us.
 
 » how long does pan de sal stay fresh
 These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
+Ask us how long it keeps.
 ~ Pan de Sal
 
 » do you have the pullman in 32 oz
@@ -1750,7 +1757,8 @@ We couldn’t match that wording. Ask us.
 We couldn’t match that wording. Ask us.
 
 » gardenia white bread
-We may have read that wrong, so we haven’t guessed.
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
 
 » pan
 4 items
@@ -1850,7 +1858,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » hamburger buns for free samples
 These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
+Ask us about samples.
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
 
 » whats the difference between pullman and texas toast
@@ -1879,7 +1887,7 @@ These come closest. Your question goes as you typed it.
 
 » foot long buns
 These come closest. Your question goes as you typed it.
-~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+~ Hot Dog Buns | Wheat Hot Dog Buns
 
 » gluten friendly pita
 We can’t tell from here. Ask us.
@@ -1975,7 +1983,8 @@ These come closest. Your question goes as you typed it.
 = Wheat Japanese Pullman, Half Loaf
 
 » costco rolls
-We couldn’t match that wording. Ask us.
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
 
 » smaller hamburger buns
 These come closest. Your question goes as you typed it.
@@ -2030,6 +2039,7 @@ These come closest. Your question goes as you typed it.
 
 » seedless buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » Dec 24
@@ -2052,10 +2062,14 @@ These come closest. Your question goes as you typed it.
 ~ Wheat Bread Pullman
 
 » need 20 dozen burger buns by friday, no sesame
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » 20 dozen burger buns by friday, no sesame
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » 5 inch burger buns x 100
 1 item
@@ -2116,7 +2130,9 @@ We make sandwiches too, but they aren’t in our online list.
 We can’t tell from here. Ask us.
 
 » no sesame buns
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » 12 loaves 28 oz pullman and 8 packs 6-count hot dog buns, dairy-free check, for Thursday 6am
 We can’t tell from here. Ask us.
@@ -2444,8 +2460,8 @@ These come closest. Your question goes as you typed it.
 = King Hamburger Buns | King Sweet Buns
 
 » hot dog buns 8 packs for a fundraiser 1/15
-These come closest. Your question goes as you typed it.
-~ Hot Dog Buns | Wheat Hot Dog Buns
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
 
 » do you have shokupan uncut
 1 item
@@ -2699,12 +2715,12 @@ These come closest. Your question goes as you typed it.
 
 » pullman 28oz delivered Tuesday and Friday mornings to Tumon hotel
 1 item
-We don’t list the rest here. Ask us.
+Ask us to confirm your delivery days for Tumon.
 = Pullman
 
 » saturday morning delivery 20 packs pan de sal
 These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
+Ask us to confirm Saturday delivery.
 ~ Pan de Sal
 
 » daily delivery to Dededo minimum order
@@ -2816,7 +2832,7 @@ These come closest. Your question goes as you typed it.
 
 » 2 dozen 5 inch hamburger buns for Friday morning delivery to Tumon
 1 item
-We don’t list the rest here. Ask us.
+Ask us to confirm Friday delivery to Tumon.
 = King Hamburger Buns
 
 » sesame free hamburger buns for hotel banquet
@@ -2827,7 +2843,7 @@ We bake French bread too, but it isn’t in our online list.
 
 » 50 packs pandesl delivered 5am Saturday
 1 item
-We don’t list the rest here. Ask us.
+Ask us to confirm Saturday delivery.
 = Pan de Sal
 
 » Need 40 packs King Hamburger Buns 5 inch, 15 loaves Texas Toast uncut, 20 packs Pan de Sal for Tuesday and Thursday 6am hotel delivery to Tumon - please confirm minimum order, wholesale pricing, and whether buns contain sesame or dairy.
@@ -3070,10 +3086,13 @@ We may have read that wrong, so we haven’t guessed.
 
 » leave the seeds off the buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » bun without sesame seeds
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » day old bread
 We couldn’t match that wording. Ask us.
@@ -3123,7 +3142,7 @@ We couldn’t match that wording. Ask us.
 
 » 10 pan de sal, 4 trays of eggs. Deliver by the back door. No substitutions
 These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
+Ask us about the rest of your order.
 Also in your question: 4 trays of eggs.
 ~ Pan de Sal
 
@@ -3170,14 +3189,17 @@ We may have read that wrong, so we haven’t guessed.
 
 » 50 hamburger buns, 60 hot dog buns, no seeds for school lunch
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
 
 » 50 hamburger buns, 60 hot dog buns no seeds for school lunch
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
 
 » burger buns, no seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » pullman 28 oz not 24 oz
@@ -3197,6 +3219,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » hamburger buns, not wheat
 3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns
 
 » dinner rolls, skip the wheat ones
@@ -3211,7 +3234,9 @@ We may have read that wrong, so we haven’t guessed.
 We can’t tell from here. Ask us.
 
 » hamburger buns no wheat
-We can’t tell from here. Ask us.
+3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns
 
 » 2 cases bagels (no blueberry), 3 cases muffins
 We can’t tell from here. Ask us.
@@ -3238,6 +3263,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » swap wheat for white pullman
 2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman, Regular | Pullman
 
 » swap the brioche for pita
@@ -3258,6 +3284,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » prefer white to wheat
 2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman, Regular | Pullman
 
 » prefer white over wheat bread
@@ -3278,6 +3305,7 @@ These come closest. Your question goes as you typed it.
 
 » dinner rolls but not wheat
 1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Japanese Dinner Roll
 
 » wheat bread not white
@@ -3286,6 +3314,7 @@ These come closest. Your question goes as you typed it.
 
 » white bread not wheat
 2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman, Regular | Pullman
 
 » pullman, not sliced
@@ -3318,10 +3347,12 @@ These come closest. Your question goes as you typed it.
 
 » hamburger buns hold the seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » hamburger buns that don't have seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » buns with no topping
@@ -3349,6 +3380,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » all bread except wheat
 41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
 
 » everything but the pies
@@ -3448,6 +3480,7 @@ These come closest. Your question goes as you typed it.
 
 » buns, seedless
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » sesame seed buns, no
@@ -3491,14 +3524,17 @@ We may have read that wrong, so we haven’t guessed.
 
 » no seeds please on the hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » hamburger buns, are they seedless
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » hot dog buns (no seeds) for the kids
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hot Dog Buns | Wheat Hot Dog Buns
 
 » 50 king hamburger buns no seeds
@@ -3552,6 +3588,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » burger buns, 86 the wheat
 5 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » 86 wheat, 40 pullman
@@ -3591,10 +3628,14 @@ We can’t tell from here. Ask us.
 We may have read that wrong, so we haven’t guessed.
 
 » 3 cases hot dog buns no wheat, 2 cases brioche
-We can’t tell from here. Ask us.
+2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns | Brioche Buns
 
 » 10 pullman - no wheat - 5 pan de sal
-We can’t tell from here. Ask us.
+6 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Pan de Sal
 
 » rolls - not taro - 10 packs
 These come closest. Your question goes as you typed it.
@@ -3605,7 +3646,9 @@ These come closest. Your question goes as you typed it.
 ~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
 
 » buns w/o sesame
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » can we do pita instead?
 We may have read that wrong, so we haven’t guessed.
@@ -3661,6 +3704,7 @@ We can’t tell from here. Ask us.
 
 » no wheat hot dog buns
 1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Hot Dog Buns
 
 » hot dog buns, but not the wheat kind
@@ -3669,6 +3713,7 @@ We can’t tell from here. Ask us.
 
 » anything not wheat for burgers
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Brioche Buns
 
 » 120 burger buns and 80 hot dog buns for our fiesta Saturday, skip the seeded ones
@@ -3676,8 +3721,8 @@ These come closest. Your question goes as you typed it.
 ~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns | Hot Dog Buns | Wheat Hot Dog Buns
 
 » Can you do 15 loaves of white sandwich bread a day, thick slices?
-These come closest. Your question goes as you typed it.
-~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast
+4 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast
 
 » buenas, need pan de sal for Sunday breakfast, 6 bags
 1 item
@@ -3721,6 +3766,7 @@ These come closest. Your question goes as you typed it.
 
 » rolls for thanksgiving, anything besides wheat
 13 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
 
 » bread w/out crust
@@ -3908,6 +3954,7 @@ These come closest. Your question goes as you typed it.
 
 » no seeds, hamburger buns and hot dog buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
 
 » no brioche, just taro and pita
@@ -3950,9 +3997,8 @@ These come closest. Your question goes as you typed it.
 ~ Pan de Sal
 
 » 20 pan de sal, leave at the front desk
-These come closest. Your question goes as you typed it.
-Also in your question: leave at the front desk.
-~ Pan de Sal
+1 item
+= Pan de Sal
 
 » leave it with the guard, 10 pita
 We can’t tell from here. Ask us.
@@ -3962,7 +4008,7 @@ We can’t tell from here. Ask us.
 
 » free delivery for 20 pan de sal?
 These come closest. Your question goes as you typed it.
-We don’t list the rest here. Ask us.
+Ask us about the delivery fee.
 ~ Pan de Sal
 
 » raisin free rolls
@@ -4053,7 +4099,9 @@ These come closest. Your question goes as you typed it.
 = Hamburger Buns
 
 » 20 hot dog buns (no wheat)
-We can’t tell from here. Ask us.
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns
 
 » turon
 We couldn’t match that wording. Ask us.
@@ -4068,10 +4116,12 @@ These come closest. Your question goes as you typed it.
 
 » hamburger buns no 4 pack, wheat or seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns
 
 » pullman no 24oz, wheat or uncut
 3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman | Japanese Pullman | Japanese Pullman, Half Loaf
 
 » spanish rolls, singles only
@@ -4136,10 +4186,12 @@ These come closest. Your question goes as you typed it.
 
 » no seeds hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » without seeds hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » not wheat hamburger buns
@@ -4156,10 +4208,12 @@ These come closest. Your question goes as you typed it.
 
 » hamburger buns no seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » hamburger buns not wheat
 3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns
 
 » pullman not 24 oz
@@ -4203,7 +4257,7 @@ We make sandwiches too, but they aren’t in our online list.
 
 » Hafa adai we need 30 loaves pullman 28 oz and 10 packs pan de sal delivered every Tuesday and Friday to Tumon hotel
 2 items
-We don’t list the rest here. Ask us.
+Ask us to confirm your delivery days for Tumon.
 = Pullman | Pan de Sal
 
 » Looking for 2 dozen hamburger buns, 1 sheet focaccia, and 4 bags of croutons every Monday
@@ -4216,38 +4270,47 @@ We don’t list the rest here. Ask us.
 
 » 20 packs hot dog buns, 10 packs hamburger buns, no seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hot Dog Buns | Wheat Hot Dog Buns | Hamburger Buns | Wheat Hamburger Buns
 
 » burger buns without seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
 
 » buns hold the seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » I don't want seeds on my hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » buns (no seeds)
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » buns - no seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » buns, no seeds please
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » unseeded hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » seedless hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » buns without glaze
@@ -4291,7 +4354,9 @@ We can’t tell from here. Ask us.
 = Hot Dog Buns
 
 » only regular hot dog buns, no wheat
-We can’t tell from here. Ask us.
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns
 
 » regular hot dog buns only, no wheat ones
 1 item
@@ -4352,21 +4417,26 @@ We don’t list that here. Ask us.
 Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm.
 
 » pullman no wheat, 28 oz
-We can’t tell from here. Ask us.
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman
 
 » hamburger buns no wheat, large
 We can’t tell from here. Ask us.
 
 » hamburger buns, no seeds, 20 packs
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » hamburger buns, no seeds, 10 pita
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | Pita Bread
 
 » hamburger buns no seeds, wheat ok
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » pan de leche no large, 9 pack only
@@ -4422,13 +4492,17 @@ We can’t tell from here. Ask us.
 
 » pullman, not 24 oz, not wheat
 4 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut
 
 » buns no 4 pack no wheat no seeds
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Hot Dog Buns | Pan de Leche Bun | Stick Bun
 
 » no wheat or seeds hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns
 
 » bread no wheat bread
@@ -4437,6 +4511,7 @@ These come closest. Your question goes as you typed it.
 
 » no wheat buns
 8 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » no wheat rolls, white only
@@ -4479,35 +4554,45 @@ We can’t tell from here. Ask us.
 
 » hamburger buns no 4 pack, wheat and seeds
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns
 
 » hamburger buns no 4 pack, no wheat or seeds
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns
 
 » pullman no wheat, 24oz or uncut
-We can’t tell from here. Ask us.
+3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman | Japanese Pullman | Japanese Pullman, Half Loaf
 
 » pullman no uncut or wheat, 24oz
 1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pullman, Regular
 
 » rolls no 12 pack, sweet or wheat
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Pan de Sal | Butter Roll
 
 » hot dog buns no wheat or 6 pack
-We can’t tell from here. Ask us.
+We may have read that wrong, so we haven’t guessed.
 
 » no 4 pack, wheat or seeds hamburger buns
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns
 
 » buns no seeds, 4 packs or wheat
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Hot Dog Buns | Pan de Leche Bun | Stick Bun
 
 » buns no seeds nor wheat nor 4 packs
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Hot Dog Buns | Pan de Leche Bun | Stick Bun
 
 » loaves, not 24 oz, 28 oz or 16 oz
@@ -4524,6 +4609,7 @@ These come closest. Your question goes as you typed it.
 
 » buns without 4 packs, seeds, or wheat
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Hot Dog Buns | Pan de Leche Bun | Stick Bun
 
 » buns, nothing in a 4 pack, wheat or with seeds
@@ -4645,6 +4731,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » wheat's off the table, texas toast
 3 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
 
 » everything on last week's order except brioche
@@ -4661,10 +4748,13 @@ These come closest. Your question goes as you typed it.
 ~ Focaccia
 
 » hamburger buns: regular yes, seeds no, wheat no
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns
 
 » dinner rolls (japanese, not wheat)
 1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Japanese Dinner Roll
 
 » drop taro and raisin from the rolls
@@ -4676,6 +4766,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » english muffins, hold off on wheat til next month
 1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = English Muffin, Regular
 
 » the kids won't touch wheat bread so plain pullman
@@ -4683,6 +4774,7 @@ We can’t tell from here. Ask us.
 
 » buns that are neither wheat nor sweet
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | Stick Bun
 
 » we don't do custard, pumpkin pie only
@@ -4764,8 +4856,8 @@ These come closest. Your question goes as you typed it.
 = Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
 
 » buns for a pig roast
-These come closest. Your question goes as you typed it.
-~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+10 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » 28oz white bread
 1 item
@@ -4917,14 +5009,18 @@ We can’t tell from here. Ask us.
 = Pita Bread
 
 » burger buns, no wheat for hot dogs
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Brioche Buns | King Sweet Buns | Hot Dog Buns
 
 » no brioche for burgers
 These come closest. Your question goes as you typed it.
 ~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
 
 » no wheat for the kids, dinner rolls
-We can’t tell from here. Ask us.
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Japanese Dinner Roll
 
 » just 20 pita
 1 item
@@ -5109,10 +5205,14 @@ These come closest. Your question goes as you typed it.
 ~ Pita Bread
 
 » no wheat, just the plain english muffins
-We can’t tell from here. Ask us.
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ English Muffin, Regular
 
 » hot dog buns no wheat 10 packs
-We can’t tell from here. Ask us.
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns
 
 » hamburger buns, regular size not king
 1 item
@@ -5120,6 +5220,7 @@ We can’t tell from here. Ask us.
 
 » japanese pullman, not the half and not wheat
 2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Japanese Pullman | Japanese Pullman, Uncut
 
 » i dont want the 4 pack cream cheese roll, singles please
@@ -5136,6 +5237,7 @@ These come closest. Your question goes as you typed it.
 
 » burger buns without seeds and not brioche
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns | King Sweet Buns
 
 » croutons only, no crumbs
@@ -5156,6 +5258,7 @@ These come closest. Your question goes as you typed it.
 
 » anything but wheat for hot dogs
 These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hot Dog Buns
 
 » no butter roll, star roll or raisin roll, just pan de sal
@@ -5171,7 +5274,7 @@ These come closest. Your question goes as you typed it.
 
 » Hafa adai, do you deliver to Yigo? we need pan de sal every morning
 1 item
-We don’t list the rest here. Ask us.
+Ask us to confirm your delivery days for Yigo.
 = Pan de Sal
 
 » good morning, what breads do you have in wheat?
@@ -5191,7 +5294,7 @@ We may have read that wrong, so we haven’t guessed.
 
 » Hello! Need 5 pies for a potluck, mix of pumpkin and custard is ok
 These come closest. Your question goes as you typed it.
-~ Pumpkin Pie | Custard Pie | Pie Crust
+~ Pumpkin Pie | Custard Pie
 
 » hi can i get 3 bags bread crumbs and 2 bags croutons delivered to our restaurant in Agat
 2 items
@@ -5349,3 +5452,1272 @@ We may have read that wrong, so we haven’t guessed.
 
 » spare the pita
 We may have read that wrong, so we haven’t guessed.
+
+» franz hamburger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» franz hot dog buns 20 packs
+These come closest. Your question goes as you typed it.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» oroweat hamburger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» arnold hamburger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» nature's own wheat bread
+These come closest. Your question goes as you typed it.
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» pepperidge farm texas toast
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» thomas english muffins
+These come closest. Your question goes as you typed it.
+~ English Muffin, Regular | English Muffin, Wheat
+
+» kirkland hamburger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» need replacement for wonder bread white sandwich loaf 30 loaves a week
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
+
+» hamburger buns like mcdonald's
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hb buns
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hd buns
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» ww bread
+1 item
+= Sungrain Whole Wheat
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» wht bread
+These come closest. Your question goes as you typed it.
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Pullman, Regular | Pullman
+
+» eng muffins
+2 items
+= English Muffin, Regular | English Muffin, Wheat
+
+» cinn rolls
+1 item
+= Cinnamon Rolls
+
+» txs toast
+3 items
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» wheat brd
+7 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» brd crumbs
+1 item
+= Bread Crumbs
+
+» 2 cs hb buns, 1 cs hd buns
+6 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns
+
+» hotdog brd
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» hot dog buns no wheat
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns
+
+» white bread, not wheat
+2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» white bread no wheat
+2 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» burger buns without sesame seeds
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» hamburger buns no sesame
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns
+
+» hot dog buns no wheat allergy
+We can’t tell from here. Ask us.
+
+» hot dog buns no wheat, celiac
+We can’t tell from here. Ask us.
+
+» hamburger buns, customers complain about the seeds
+We may have read that wrong, so we haven’t guessed.
+? Hamburger Buns | Wheat Hamburger Buns
+
+» buns bigger than 5 inch
+None is listed bigger than 5 inches. Ask us.
+
+» buns over 5 inch
+None is listed bigger than 5 inches. Ask us.
+
+» croutons for caesar salad 10 bags
+1 item
+= Croutons
+
+» buns, no hotdogs, wheat or seeded please
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» buns, no hotdogs, wheat or seeded
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» buns, no hot dogs, wheat or seeded please
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» japanese pullman not whole loaves
+2 items
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» japanese pullman not whole
+2 items
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» japanese pullman not uncut
+4 items
+= Japanese Pullman | Japanese Pullman, Half Loaf | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» japanese pullman no half loaves
+3 items
+= Japanese Pullman | Japanese Pullman, Uncut | Wheat Japanese Pullman
+
+» pan de leche 6 piece pack
+2 items
+= Pan de Leche, Large | Pan de Leche Bun
+
+» pan de leche 6pk
+2 items
+= Pan de Leche, Large | Pan de Leche Bun
+
+» pan de leche 6-piece
+2 items
+= Pan de Leche, Large | Pan de Leche Bun
+
+» pan de leche 6 pieces
+3 items
+= Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
+
+» Sun-grain 16oz
+1 item
+= Sungrain Whole Wheat
+
+» Sun grain 16 oz
+1 item
+= Sungrain Whole Wheat
+
+» pande leche
+3 items
+= Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
+
+» rolls no taro, and some hot dog buns
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter | Hot Dog Buns | Wheat Hot Dog Buns
+
+» rolls no taro and some hot dog buns
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter | Hot Dog Buns | Wheat Hot Dog Buns
+
+» 50 hot dog buns and 24 pan de sal delivered to Tumon Friday
+3 items
+Ask us to confirm Friday delivery to Tumon.
+= Hot Dog Buns | Wheat Hot Dog Buns | Pan de Sal
+
+» gluten-free buns
+We can’t tell from here. Ask us.
+
+» vegan bread
+We can’t tell from here. Ask us.
+
+» titiyas
+We couldn’t match that wording. Ask us.
+
+» rolls, but the raisin one didn't make the cut
+We can’t tell from here. Ask us.
+
+» we'll take buns in any shape bar brioche
+We may have read that wrong, so we haven’t guessed.
+
+» croutons stay, crumbs go
+We may have read that wrong, so we haven’t guessed.
+? Croutons
+
+» burger buns. brioche would be wasted on this crowd
+We may have read that wrong, so we haven’t guessed.
+? Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | King Sweet Buns
+
+» pullman yes, texas toast absolutely not
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» kindly spare us the spanish rolls, dinner rolls instead
+We can’t tell from here. Ask us.
+
+» hot dog buns x 20, wheat x none
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns
+
+» bread for the office, sourdough is where we draw the line
+We may have read that wrong, so we haven’t guessed.
+? Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
+
+» pan de leche in the large only, we've no use for small
+We can’t tell from here. Ask us.
+
+» could you swap the pita on our order to focaccia
+1 item
+= Focaccia
+
+» please see that no taro rolls end up in the box, pan de sal only
+1 item
+= Pan de Sal
+
+» all the rolls apart from cinnamon and taro
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» sick to death of wheat bread, back to pullman
+We may have read that wrong, so we haven’t guessed.
+
+» pies sans pumpkin
+These come closest. Your question goes as you typed it.
+~ Custard Pie | Pie Crust
+
+» if it has raisins in it leave it on the truck, 10 loaves please
+We can’t tell from here. Ask us.
+
+» hamburger buns, seeds get stuck in teeth so skip em
+We can’t tell from here. Ask us.
+
+» english muffins, wheat can stay at the bakery
+We may have read that wrong, so we haven’t guessed.
+? English Muffin, Regular
+
+» butter toast yes. butter roll no.
+These come closest. Your question goes as you typed it.
+~ Butter Toast
+
+» everything on the sweet list less the turnovers
+We can’t tell from here. Ask us.
+
+» no croutons whatsoever, bread crumbs x10
+1 item
+= Bread Crumbs
+
+» i ordered pita last week, big mistake, just focaccia this time
+We may have read that wrong, so we haven’t guessed.
+
+» dinner rolls - NOT japanese
+1 item
+= Wheat Dinner Roll
+
+» gimme buns but keep them seed-free and not king size
+We may have read that wrong, so we haven’t guessed.
+
+» japanese pullman, whole ones don't fit our toaster
+We can’t tell from here. Ask us.
+
+» anything with cream cheese is out, cinnamon rolls are fine
+We can’t tell from here. Ask us.
+
+» 28oz white pullman
+1 item
+= Pullman
+
+» 24oz texas tst
+1 item
+= Texas Toast, Regular
+
+» sm pan de leche
+1 item
+= Pan de Leche, Small
+
+» seeded hamburger buns 6pk
+1 item
+= Hamburger Buns with Seeds
+
+» half loaf wheat japanese
+1 item
+= Wheat Japanese Pullman, Half Loaf
+
+» hotdog buns 30pk
+These come closest. Your question goes as you typed it.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» wheat eng muffin
+1 item
+= English Muffin, Wheat
+
+» king size burger bun
+2 items
+= King Hamburger Buns | King Sweet Buns
+
+» 12 ct dinner rolls
+2 items
+= Japanese Dinner Roll | Wheat Dinner Roll
+
+» pie shells 9in
+1 item
+= Pie Crust
+
+» 9 inch pita
+1 item
+= Pita Bread
+
+» spanishroll singles
+1 item
+= Spanish Roll
+
+» cream cheese rolls 4pk
+1 item
+= Cream Cheese Roll, 4-pack
+
+» bread 16 oz
+3 items
+= Wheat Bread, Regular | Butter Toast | Sungrain Whole Wheat
+
+» uncut texas toast
+1 item
+= Texas Toast, Uncut Loaf
+
+» ceasar croutons
+These come closest. Your question goes as you typed it.
+~ Croutons
+
+» raisin loaf sliced
+1 item
+= Wheat Raisin Loaf
+
+» butter tst
+1 item
+= Butter Toast
+
+» pan d sal x 15
+1 item
+= Pan de Sal
+
+» shokupan half
+2 items
+= Japanese Pullman, Half Loaf | Wheat Japanese Pullman, Half Loaf
+
+» bakery bread crumbs 1lb
+These come closest. Your question goes as you typed it.
+~ Bread Crumbs
+
+» whole grain loaf
+1 item
+= Sungrain Whole Wheat
+~ Roman Meal | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» focacia sheet
+1 item
+= Focaccia
+
+» sourdough sliced loaf
+1 item
+= Sourdough Loaf
+
+» brioche burger bun
+1 item
+= Brioche Buns
+
+» loaves under 20 oz
+2 items
+= Wheat Bread, Regular | Sungrain Whole Wheat
+
+» hafa adai! my auntie runs the snack bar at the ballpark and needs like 40 packs of hot dog buns before saturday's game
+These come closest. Your question goes as you typed it.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» Good morning sir, this is Marlon from the hotel, can we do 25 loaves of the 28oz pullman twice a week?
+1 item
+= Pullman
+
+» hiii its for my daughters bday, do u guys have the cinnamon rolls and how many come in a pack
+These come closest. Your question goes as you typed it.
+~ Cinnamon Rolls
+
+» We're a new diner opening in Harmon next month. Looking for burger buns, texas toast and english muffins. who do i talk to
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | English Muffin, Regular | English Muffin, Wheat
+
+» do you still make the taro rolls my grandma used to buy
+These come closest. Your question goes as you typed it.
+~ Taro Rolls
+
+» yo need some buns for smash burgers, what u got
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns
+
+» can someone tell me the price of pan de sal if i buy 50 packs every week
+These come closest. Your question goes as you typed it.
+We don’t list prices here. Ask us.
+~ Pan de Sal
+
+» my chef wants an uncut loaf so he can slice it thick for french toast, got anything like that?
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» Hello, I manage the school cafeteria in Dededo. We need 60 loaves of wheat bread and 40 packs hamburger buns every Monday.
+11 items
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» we're doing a rosary for 9 nights, need pan de sal and pan de leche each night
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Pan de Leche Bun
+
+» what's the difference between the regular texas toast and the other one
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular
+
+» hey any chance you have 10 packs of croutons ready today, our salad bar is empty
+These come closest. Your question goes as you typed it.
+~ Croutons
+
+» looking for soft rolls to go with soup, something people can grab
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» is the focaccia sheet already cut or do we cut it ourselves
+These come closest. Your question goes as you typed it.
+~ Focaccia
+
+» im bringing dessert to thanksgiving, thinking pumpkin pie x3 and maybe a custard
+These come closest. Your question goes as you typed it.
+~ Pumpkin Pie | Custard Pie
+
+» do you guys do hot dog buns in bulk for a little league fundraiser?? like 300 buns
+These come closest. Your question goes as you typed it.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» Need bread by 6am, 15 pullman 24oz, drop at the back of the restaurant in Tumon pls
+2 items
+= Pullman, Regular | Wheat Bread Pullman
+
+» we ran out of hamburger buns mid shift lol can you rush 10 packs
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hi! our supplier stopped carrying texas toast so we need someone new, 20 loaves a week
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» does your brioche hold up to a juicy burger
+These come closest. Your question goes as you typed it.
+~ Brioche Buns
+
+» Good afternoon. Please send quotation for the following: bread crumbs 20 bags, croutons 10 bags, pita 50 pcs
+These come closest. Your question goes as you typed it.
+~ Bread Crumbs | Croutons | Pita Bread
+
+» my kids are obsessed with your spanish rolls, where can i get them
+These come closest. Your question goes as you typed it.
+We’re at 2301 Army Drive, Tamuning, and in Micronesia Mall, Dededo.
+~ Spanish Roll | Spanish Roll, 4-pack
+
+» buenas, 2 dozen pan de sal and one pumpkin pie for pickup tomorrow around noon, name is Tina
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pumpkin Pie
+
+» what would you recommend for a panini press? we have a small cafe
+These come closest. Your question goes as you typed it.
+~ Focaccia | Sourdough Loaf
+
+» Our church is feeding 200 ppl after mass, dinner rolls or pan de sal, whichever is cheaper
+3 items
+= Japanese Dinner Roll | Wheat Dinner Roll | Pan de Sal
+
+» how long before i need to order 100 packs of burger buns for a wedding
+These come closest. Your question goes as you typed it.
+Ask us about the rest of your order.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» do you have those little cupcakes the filipino ones
+These come closest. Your question goes as you typed it.
+~ Kababayan Cupcakes
+
+» trying to find a bread thats not too sweet for sandwiches, maybe the pullman?
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» we go thru about 12 loaves of sourdough a day, can you handle that
+These come closest. Your question goes as you typed it.
+~ Sourdough Loaf
+
+» hi just following up on my order of 30 english muffins and 10 raisin loaf
+These come closest. Your question goes as you typed it.
+~ English Muffin, Regular | English Muffin, Wheat | Wheat Raisin Loaf
+
+» rolls for soup
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» croutons for salad
+1 item
+= Croutons
+
+» We're a new diner opening in Harmon next month. Looking for burger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» all the rolls except taro
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» all the rolls
+14 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» rolls apart from cinnamon and taro
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» 10 pan de sal and pan de leche small
+2 items
+= Pan de Sal | Pan de Leche, Small
+
+» hamburger buns for sliders
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds
+
+» texas toast for french toast
+3 items
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» pan de sal for breakfast
+1 item
+= Pan de Sal
+
+» what time are you opening in dededo
+Army Drive is open every day 6 am to 7 pm, and Micronesia Mall every day 10 am to 8 pm.
+
+» texas toast 20 loaves a week
+3 items
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» texas toast, 20 loaves a week
+3 items
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» texas toast, 20 loaves
+3 items
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» need texas toast so we need someone new, 20 loaves a week
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» 15 pullman 24oz, drop at the back of the restaurant in Tumon
+2 items
+= Pullman, Regular | Wheat Bread Pullman
+
+» anything but wheat bread
+41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» everything except wheat bread
+41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but white bread
+32 items
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Croutons | Bread Crumbs | Wheat Hamburger Buns | Wheat Hot Dog Buns | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but sourdough bread
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but sourdough
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» everything except brioche bread
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» everything except japanese bread
+47 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but japanese
+47 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but taro bread
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» everything but taro
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» Oroweat wheat bread
+These come closest. Your question goes as you typed it.
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» Bimbo white bread
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
+
+» Martin's potato rolls
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds
+
+» 2 dozen hamburger buns for Saturday grill in Tamuning
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» 2 dozen hamburger buns for Saturday grill
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hot dog buns for bbq
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» pan de sal for the fiesta
+1 item
+= Pan de Sal
+
+» hamburger buns for a christening
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» 30 dinner rolls for a rosary
+2 items
+= Japanese Dinner Roll | Wheat Dinner Roll
+
+» hot dog buns for the game
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» wheat free bread
+We can’t tell from here. Ask us.
+
+» Sara Lee hamburger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» bread but not wheat bread
+11 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Pita Bread
+
+» no wheat bread
+We may have read that wrong, so we haven’t guessed.
+
+» 2 dozen
+We couldn’t match that wording. Ask us.
+
+» 2 dozen hamburger buns for Saturday
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» 2 dozen hamburger buns in Tamuning
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» 20 loaves texas toast, 10 bags croutons, eggs and milk
+These come closest. Your question goes as you typed it.
+Also in your question: eggs, milk.
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Croutons
+
+» 24oz pullman
+2 items
+= Pullman, Regular | Wheat Bread Pullman
+
+» 28 oz
+3 items
+= Pullman | Texas Toast | Wheat Bread
+
+» 3 cases
+We couldn’t match that wording. Ask us.
+
+» 5 inch
+1 item
+= King Hamburger Buns
+
+» 9 inch
+4 items
+= Pita Bread | Pumpkin Pie | Custard Pie | Pie Crust
+
+» Buns for the grill
+10 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» English Muffin, Wheat
+1 item
+= English Muffin, Wheat
+
+» Franz bread
+We couldn’t match that wording. Ask us.
+
+» Hamburger Buns with Seeds
+1 item
+= Hamburger Buns with Seeds
+
+» King Hamburger Buns
+1 item
+= King Hamburger Buns
+
+» King's Hawaiian sweet rolls
+These come closest. Your question goes as you typed it.
+~ King Sweet Buns | Japanese Dinner Roll | Pan de Leche, Small
+
+» Nature's Own wheat
+These come closest. Your question goes as you typed it.
+~ Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Wheat Hamburger Buns | Wheat Hot Dog Buns | Wheat Dinner Roll | English Muffin, Wheat | Sungrain Whole Wheat
+
+» Pepperidge Farm buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» Sungrain
+1 item
+= Sungrain Whole Wheat
+
+» Sungrain Whole Wheat
+1 item
+= Sungrain Whole Wheat
+
+» Wheat Bread, Regular
+1 item
+= Wheat Bread, Regular
+
+» Wheat Dinner Roll
+1 item
+= Wheat Dinner Roll
+
+» Wheat Hamburger Buns
+1 item
+= Wheat Hamburger Buns
+
+» Wheat Hot Dog Buns
+1 item
+= Wheat Hot Dog Buns
+
+» Wonder Bread
+We couldn’t match that wording. Ask us.
+
+» anything but wheat
+41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» bread, no wheat
+11 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Pita Bread
+
+» buns but not king
+8 items
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | Pan de Leche Bun | Stick Bun
+
+» buns except hot dog
+8 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» buns, leave out brioche and king
+7 items
+= Hamburger Buns | Hamburger Buns with Seeds | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Pan de Leche Bun | Stick Bun
+
+» dairy free
+We can’t tell from here. Ask us.
+
+» everything except wheat
+41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» grill
+We couldn’t match that wording. Ask us.
+
+» hamburger buns -seeds
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns
+
+» hamburger buns, no seeds, not wheat, no brioche
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns
+
+» hamburger buns, no sesame
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns
+
+» hold the seeds, hamburger buns
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Wheat Hamburger Buns
+
+» loaves not sliced
+2 items
+= Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» loaves, don't include sourdough
+16 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
+
+» nut free
+We can’t tell from here. Ask us.
+
+» pies not pumpkin
+These come closest. Your question goes as you typed it.
+~ Custard Pie | Pie Crust
+
+» pies without custard
+These come closest. Your question goes as you typed it.
+~ Pumpkin Pie | Pie Crust
+
+» pullman, no 24 oz
+6 items
+= Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» rolls minus pan de leche
+12 items
+= Pan de Sal | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» rolls other than pan de sal
+13 items
+= Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» sugar free
+We can’t tell from here. Ask us.
+
+» uncut
+2 items
+= Texas Toast, Uncut Loaf | Japanese Pullman, Uncut
+
+» vegetarian
+We can’t tell from here. Ask us.
+
+» x 100
+We couldn’t match that wording. Ask us.
+
+» all bread except wheat bread
+41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» all items but wheat bread and white bread
+We can’t tell from here. Ask us.
+
+» anything but white
+32 items
+= Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat | Croutons | Bread Crumbs | Wheat Hamburger Buns | Wheat Hot Dog Buns | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» everything except brioche
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but taro
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» everything except pita bread
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but pan de sal
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» hamburger buns saturday bbq
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» 100 pan de sal sunday rosary
+1 item
+= Pan de Sal
+
+» 50 dinner rolls christmas party
+2 items
+= Japanese Dinner Roll | Wheat Dinner Roll
+
+» hot dog buns liberation day parade
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» 4 pumpkin pies thanksgiving
+1 item
+= Pumpkin Pie
+
+» pullman for the church fundraiser friday
+8 items
+= Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» hamburger buns, office potluck wednesday
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hot dog buns 5 dozen beach cookout
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» hamburger buns fiesta in agat
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hamburger buns bbq sauce
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» hamburger buns and grill brushes
+These come closest. Your question goes as you typed it.
+Also in your question: grill brushes.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» rolls, dinner
+14 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» buns for bbq
+10 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» bbq buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hot Dog Buns
+
+» grilled cheese bread
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Sourdough Loaf
+
+» party rolls
+14 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» bread for a bbq in agat
+19 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pita Bread
+
+» what bread for grilling
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
+
+» christmas party
+We couldn’t match that wording. Ask us.
+
+» no brioche for the christmas party, just hot dog buns
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» bbq buns for a party of 40
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hot Dog Buns
+
+» hot dog buns, no seeds, for the grill
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» hot dog buns, no seeds
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» hot dog buns, for the grill
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» hot dog buns, no seeds, for the hotel
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» bbq hamburger buns
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» grill buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hot Dog Buns
+
+» party buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hot Dog Buns
+
+» wedding rolls
+14 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» birthday hamburger buns
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» bbq burger buns for 40
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» cookout buns no seeds
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns | Hot Dog Buns
+
+» what bread for a bbq
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
+
+» brioche buns, wedding saturday, no taro
+These come closest. Your question goes as you typed it.
+~ Brioche Buns
+
+» fiesta: 10 hotdog buns, 5 pan de sal
+3 items
+= Hot Dog Buns | Wheat Hot Dog Buns | Pan de Sal
+
+» I'm over 24 oz pullman or focaccia
+We can’t tell from here. Ask us.
+
+» pullman over 24 oz
+1 item
+= Pullman
+
+» loaves over 24 oz
+3 items
+= Pullman | Texas Toast | Wheat Bread
+
+» pullman yes, texas toast absolutely not thanks
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» hot dog buns, can't have seeds
+We can’t tell from here. Ask us.
+
+» hot dog buns that don't have seeds
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» butterroll
+2 items
+= Butter Roll | Star Roll Butter
+
+» butter-roll
+2 items
+= Butter Roll | Star Roll Butter
+
+» we carry seeds, can't have too many hot dog buns
+We can’t tell from here. Ask us.
+
+» no thanks on the pita, 5 brioche
+1 item
+= Brioche Buns
+
+» hot dog buns no thanks
+We may have read that wrong, so we haven’t guessed.
+
+» hafa adai, 60 hotdog buns for our beach bbq in ypao saturday
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» any bread but raisin bread
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» anything but raisin bread
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» any bread but raisin
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» any bread but taro
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» burger buns 8 packs, grilling sunday at agat marina
+6 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» hamburger buns, grilling sunday at agat marina
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» sheet of focaccia for a wine tasting
+1 item
+= Focaccia
+
+» pie crust for the bake sale
+1 item
+= Pie Crust
+
+» 40 hamburger buns, softball game
+4 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» texas toast for steak night
+3 items
+= Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» cinnamon rolls for staff appreciation breakfast
+1 item
+= Cinnamon Rolls
+
+» hot dog buns 20 packs tailgate saturday thanks
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» pullman for the school fun run
+8 items
+= Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» bread for the caesar salad
+These come closest. Your question goes as you typed it.
+~ Croutons
+
+» bread for a grilled cheese
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Sourdough Loaf
+
+» rolls for our soup of the day
+These come closest. Your question goes as you typed it.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» pullman for our french toast
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» hot dog buns for my kids lunch and juice
+These come closest. Your question goes as you typed it.
+Also in your question: juice.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» croutons for our salads
+1 item
+= Croutons
+
+» bread for my sandwich shop
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
+
+» pan de sal for the crew, eggs
+These come closest. Your question goes as you typed it.
+Also in your question: eggs.
+~ Pan de Sal
+
+» hot dog buns for a chili dog night
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» any bread but wheat
+41 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Sourdough Loaf | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» any buns but brioche
+9 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» any bread but sliced
+We can’t tell from here. Ask us.
+
+» any bread but please not stale
+We can’t tell from here. Ask us.
+
+» hot dog buns for kids lunch
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» rolls for breakfast
+14 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» no wheat bread, 5 pita
+1 item
+= Pita Bread
+
+» no wheat hot dog buns, just pan de sal
+1 item
+= Pan de Sal
+
+» everything but pumpkin pie
+52 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Custard Pie | Pie Crust
+
+» all rolls except spanish
+12 items
+= Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Raisin Roll | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Star Roll Butter
+
+» anything except hot dog buns
+51 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | English Muffin, Wheat | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» all your breads besides wheat bread and sourdough
+40 items
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Butter Toast | Croutons | Bread Crumbs | Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Taro Rolls | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll | Focaccia | Pita Bread | English Muffin, Regular | Cinnamon Rolls | Cream Cheese Roll | Cream Cheese Roll, 4-pack | Kababayan Cupcakes | Apple Turnover | Star Roll Butter | Pumpkin Pie | Custard Pie | Pie Crust
+
+» Sunbeam white bread
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
+
+» Love's hamburger buns
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns
+
+» Pepperidge Farm dinner rolls
+These come closest. Your question goes as you typed it.
+~ Japanese Dinner Roll | Wheat Dinner Roll
+
+» Martin's hot dog buns
+These come closest. Your question goes as you typed it.
+~ Hot Dog Buns | Wheat Hot Dog Buns
+
+» 3 dozen pan de sal for nobena tonight in yona
+1 item
+= Pan de Sal
+
+» buns for a baby shower
+10 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» sliders for a super bowl party
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds
+
+» croutons for the salad bar
+1 item
+= Croutons
+
+» english muffins for sunday brunch, no wheat please
+1 item
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= English Muffin, Regular

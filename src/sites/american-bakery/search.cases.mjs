@@ -306,6 +306,81 @@ for (const a of BREADS) {
   }
 }
 
+/* 10f. "Everything except X and Y", every pair, and with the kind in front. */
+const KIND_OF = { loaves: "loaves", crumbs: "bread", buns: "buns", rolls: "rolls", flat: "bread", sweet: "pastries", pies: "pies" };
+for (const a of BREADS) {
+  for (const b of BREADS) {
+    if (a === b) continue;
+    const pair = `${a.name.toLowerCase().replace(/,/g, "")} and ${b.name.toLowerCase().replace(/,/g, "")}`;
+    for (const typed of [`everything except ${pair}`, `${KIND_OF[a.group]} except ${pair}`]) {
+      typedAll.push(typed);
+      const f = find(typed);
+      check(typed, ![...f.breads, ...f.near, ...(f.matched ? [...f.matched.breads, ...f.matched.near] : [])].some((x) => x === a || x === b), `Ruled out ${a.name} and ${b.name}:`);
+    }
+  }
+}
+
+/* 10g. "Please", "thanks" and "hi" never change the answer. */
+const whole = (typed) => {
+  const f = find(typed);
+  return [f.line, names(f.breads), names(f.near), f.matched ? names([...f.matched.breads, ...f.matched.near]) : "", f.rest ?? "", f.note ?? ""].join("\n");
+};
+const SAYS_NO = /\b(?:no|not|dont|don['’]t|never|without|except|minus|skip|hold|leave|instead|but|only|cancel|remove|drop|w\/o|less|free|out|off)\b/i;
+const leftOut = typedAll.filter((t) => t.length < 400 && SAYS_NO.test(t) && blocks.some((b) => b.startsWith(`» ${t}\n`)));
+for (const no of RULED_OUT) for (const what of ["brioche", "seeds", "wheat hot dog buns", "pan de leche or taro"]) if (no !== "@-free") leftOut.push(`20 pan de sal, burger buns, ${no.replace("@", what)}`);
+for (const typed of leftOut) {
+  for (const polite of [`${typed} please`, `${typed} thanks`, `hi ${typed}`]) {
+    typedAll.push(polite);
+    check(polite, whole(polite) === whole(typed), `The same as without it:\n${whole(typed)}\nGot:`);
+  }
+}
+
+/* 10h. One request, one answer, whichever way round it's said, and however a name is spaced. */
+const rows = (typed) => names([...find(typed).breads, ...find(typed).near]);
+for (const kind of ["hot dog buns", "hamburger buns", "burger buns", "dinner rolls", "english muffins", "pullman", "white bread", "buns"]) {
+  for (const out of ["wheat", "seeds", "sesame seeds"]) {
+    const want = rows(`${kind}, not ${out}`);
+    for (const typed of [`${kind} no ${out}`, `${kind} without ${out}`, `${kind}, no ${out}`, `${kind} (no ${out})`, `no ${out}, ${kind}`, `no ${out} please, ${kind}`]) {
+      typedAll.push(typed);
+      check(typed, want !== "" && rows(typed) === want, `As for “${kind}, not ${out}” (${want}):`);
+    }
+    for (const typed of [`${kind} no ${out} allergy`, `${kind}, no ${out}, celiac`, `${kind}, can't have ${out}`]) {
+      typedAll.push(typed);
+      check(typed, rows(typed) === "" && !find(typed).matched, "Nothing listed when it's about their health:");
+    }
+  }
+}
+for (const b of BREADS) {
+  const n = b.name.toLowerCase().replace(/,.*$/, "");
+  for (const typed of [n.replace(/ /g, "-"), n.replace(/ (?=(?:de|sal|leche|toast|muffin|crumbs|roll|rolls|meal|crust)\b)/g, "")]) {
+    typedAll.push(typed);
+    check(typed, rows(typed) === rows(n), `As for “${n}” (${rows(n)}):`);
+  }
+}
+
+/* 10i. What it's for never makes an exact bread less exact, and "anything but wheat bread" is "anything but wheat". */
+const exactly = (typed) => names(find(typed).breads);
+for (const kind of ["hamburger buns", "hot dog buns", "pan de sal", "dinner rolls", "texas toast", "croutons", "pumpkin pie"]) {
+  const want = exactly(kind);
+  for (const after of ["for Saturday grill in Tamuning", "for the bbq", "saturday bbq", "for the fiesta", "fiesta in agat", "for a christening", "for the rosary tonight", "sunday rosary", "for our christmas party", "office potluck wednesday", "for a church fundraiser", "for the game", "softball game", "for a wine tasting", "beach cookout", "for a baby shower"]) {
+    typedAll.push(`${kind} ${after}`);
+    check(`${kind} ${after}`, want !== "" && exactly(`${kind} ${after}`) === want, `Exactly as for “${kind}” (${want}):`);
+  }
+}
+for (const all of ["anything but", "everything except", "all bread except", "anything except", "everything but"]) {
+  for (const kind of ["wheat", "sourdough", "brioche", "japanese", "taro", "white", "raisin", "pita"]) {
+    typedAll.push(`${all} ${kind} bread`);
+    check(`${all} ${kind} bread`, rows(`${all} ${kind} bread`) !== "" && rows(`${all} ${kind} bread`) === rows(`${all} ${kind}`), `As for “${all} ${kind}”:`);
+  }
+}
+for (const brand of ["Oroweat", "Bimbo", "Martin's", "Sara Lee", "Pepperidge Farm", "Nature's Own", "Wonder"]) {
+  for (const kind of ["wheat bread", "white bread", "hamburger buns", "hot dog buns", "dinner rolls", "buns"]) {
+    typedAll.push(`${brand} ${kind}`);
+    const f = find(`${brand} ${kind}`);
+    check(`${brand} ${kind}`, !f.breads.length && f.near.length > 0 && !f.unsure, "Another brand's bread gets our closest:");
+  }
+}
+
 /* 10e. "No wheat X, regular only": the name carries over, and they see that bread and nothing of another kind. */
 for (const [want, no, gone] of [
   ["Hot Dog Buns", "wheat", "Wheat Hot Dog Buns"],

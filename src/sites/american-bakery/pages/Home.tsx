@@ -110,7 +110,7 @@ export function HomePage() {
         <Buns>
           <h2>Buns for the grill</h2>
           <p>
-            The hamburger and hot dog buns come in wheat too. <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
+            Hamburger and hot dog buns, plain or wheat. <Link to="/american-bakery/bread?show=buns">See all ten buns</Link>
           </p>
         </Buns>
       </section>

@@ -51,10 +51,6 @@ export function KitchensPage() {
       <section className="ab-section ab-tell-section">
         <div className="ab-wrap ab-tell">
           <h2>What to tell us</h2>
-          <figure className="ab-tell-photo">
-            <SitePhoto slug={site.slug} name="croutons" alt="Croutons in their clear bag with a red and a blue stripe" sizes="(max-width: 899px) 70vw, 30vw" />
-            <figcaption className="ab-photo-note">Croutons, 16 oz bag. The bag may look different today.</figcaption>
-          </figure>
           <dl>
             {TELL.map(([what, why]) => (
               <div key={what}>
@@ -63,6 +59,10 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
+          <figure className="ab-tell-photo">
+            <SitePhoto slug={site.slug} name="croutons" alt="Croutons in their clear bag with a red and a blue stripe" sizes="(max-width: 899px) 70vw, 30vw" />
+            <figcaption className="ab-photo-note">Croutons, 16 oz bag. The bag may look different today.</figcaption>
+          </figure>
           <div className="ab-samples">
             <h3>Or start with a question</h3>
             <ul>

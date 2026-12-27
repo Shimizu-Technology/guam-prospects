@@ -3,7 +3,7 @@
   "hot-dog-buns": {"file": "graded/hot-dog-bag.png", "kind": "photo", "widths": [700, 1500], "extract": {"left": 60, "top": 520, "width": 1580, "height": 1290}},
   "hot-dog-buns-wide": {"file": "graded/hot-dog-bag.png", "kind": "photo", "widths": [520, 1040], "extract": {"left": 0, "top": 720, "width": 1640, "height": 1093}},
   "cinnamon-rolls": {"file": "boards/cinnamon-pack.png", "kind": "photo", "widths": [450], "extract": {"left": 0, "top": 196, "width": 450, "height": 300}},
-  "plant-store": {"file": "renders/plant-store.png", "kind": "photo", "widths": [660], "quality": 62},
+  "plant-store": {"file": "renders/plant-store.png", "kind": "photo", "widths": [484], "quality": 62},
   "pan-de-sal": {"file": "graded/pan-de-sal.png", "kind": "photo", "widths": [320, 640, 900], "extract": {"left": 147, "top": 0, "width": 1468, "height": 1835}},
   "pan-de-sal-wide": {"file": "graded/pan-de-sal.png", "kind": "photo", "widths": [520, 1040], "extract": {"left": 0, "top": 690, "width": 1679, "height": 1119}},
   "dinner-roll": {"file": "graded/dinner-roll.png", "kind": "photo", "widths": [320, 640, 900], "extract": {"left": 163, "top": 360, "width": 1500, "height": 1875}},

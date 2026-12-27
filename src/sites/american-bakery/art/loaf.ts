@@ -78,10 +78,19 @@ function settle(stop: number, box: Box, back: number): View {
   const y = Math.max(box.bottom - free * 0.35 - k * r.bottom, back + 10 - k * r.foot);
   return { x: box.left + w / 2 - (k * (r.left + r.right)) / 2, y, k };
 }
+/** The lowest edge of the end slice while it falls, every tenth of a step. */
+const FALL = Array.from({ length: 21 }, (_, i) => Math.max(...corners([PIECES - 1, PIECES - 1], i / 10).map((q) => project({ x: 0, y: 0, k: 1 }, q)[1])));
+const lowest = (p: number) => {
+  const i = Math.min(19, Math.floor(p * 10));
+  return mix(FALL[i]!, FALL[i + 1]!, p * 10 - i);
+};
 /** The bag opens where it will stand, so the view gets there before the bag does. */
 export function viewAt(p: number, box: Box, back: number): View {
   const i = Math.min(LAST - 1, Math.max(0, Math.floor(p))), a = settle(i, box, back), b = settle(i + 1, box, back), t = i === 2 ? span(p, 2, 2.42) : p - i;
-  return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), k: mix(a.k, b.k, t) };
+  const v = { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), k: mix(a.k, b.k, t) };
+  // The end slice tips forward on its way down. The loaf stands back a little for it, so it never hangs over the red wave.
+  if (p < 2) v.y = Math.min(v.y, box.bottom - v.k * lowest(p));
+  return v;
 }
 
 const COUNTER = "#3f58a6", STRIPE = "#c23f3f";
@@ -89,7 +98,7 @@ export const SHADE = "#324788";
 
 /** The flat counter, blue, with their red stripe waving along its front edge. Hands back its outline. */
 export function counter(c: Ctx, w: number, h: number, back: number) {
-  const wide = w >= 700, t = wide ? 15 : 9, sway = wide ? 13 : 7, lip = h - t * 2.1;
+  const wide = w >= 700 && h > 340, t = wide ? 15 : 9, sway = wide ? 13 : 7, lip = h - t * 2.1;
   const top = (from: number, y: number, color: string) => {
     const path = new Path2D();
     path.moveTo(0, from);

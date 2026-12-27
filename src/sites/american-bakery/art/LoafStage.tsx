@@ -11,8 +11,8 @@ const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
  *
  * The headline stands on the counter's back edge, so the drawing is measured from the words:
  * `h1 i` marks the line its letters stand on. Round letters reach a little under that line, so the
- * counter starts where they end. On a phone the bread starts below the words. On a wide screen it
- * stands beside them.
+ * counter starts just where they end. On a phone the bread starts below the words. On a wide screen, or a
+ * phone held sideways, it stands beside them.
  */
 export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop: number) => void; label: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -36,11 +36,11 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     const box = host.current, el = canvas.current, c = el?.getContext("2d");
     if (!box || !el || !c) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // A phone on its side, as in theme.css: the words and the loaf stand side by side.
+    const sideways = window.matchMedia("(min-width: 640px) and (max-height: 500px)");
     // On the first visit the loaf comes apart once, by itself.
     const fresh = kept.get("opened") !== "yes" && !still.matches;
     kept.set("opened", "yes");
-    // The word about dragging waits until the loaf is out of its way.
-    if (fresh) box.dataset.opening = "";
     let at = fresh ? 0 : first.current;
     let frame = 0;
     let trip = { from: at, to: at, start: 0, time: 1 };
@@ -72,7 +72,6 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
         more = t < 1;
       }
       paint();
-      if (!more) delete box.dataset.opening;
       frame = more ? requestAnimationFrame(tick) : 0;
     };
     const run = () => {
@@ -102,17 +101,17 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       const round = c.measureText("to crumb.").actualBoundingBoxDescent;
       const range = document.createRange();
       range.selectNodeContents(h1);
-      const wide = o.width >= 900, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
-      const lip = o.height - (o.width >= 700 ? 48 : 28);
-      const gutter = wide ? 40 : 14;
+      const wide = o.width >= 900 || sideways.matches, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
+      const lip = o.height - (o.width >= 700 && o.height > 340 ? 48 : 28);
+      const gutter = sideways.matches ? 20 : wide ? 40 : 14;
       const middle = o.width / 2, side = Math.min(o.width / 2, 720) - gutter;
       size = {
         w: o.width,
         h: o.height,
-        back: Math.floor(foot.bottom - o.top + round),
+        back: Math.ceil(foot.bottom - o.top + round),
         // A line at the bottom of the counter is kept for the word about dragging.
         room: wide
-          ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - 34 }
+          ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - (sideways.matches ? 20 : 34) }
           : { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 6 : 14), bottom: lip - (o.height < 330 ? 16 : 24) },
       };
       box.style.setProperty("--loaf", `${Math.round((size.room.left + size.room.right) / 2)}px`);
