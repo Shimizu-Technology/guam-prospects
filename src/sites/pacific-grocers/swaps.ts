@@ -17,7 +17,7 @@ const ONE = String.raw`(?:(?:the|my|our|your|any|all|some|of|that|those|this|usu
 const LIST = String.raw`(${ONE}(?:\s*,\s*${ONE})*(?:\s*,?\s*(?:and|or|&|n)\s+${ONE})|${ONE})`;
 /** Where a thought ends, or the next one starts. */
 const ENDS = String.raw`(?=\s*(?:$|[,;.!:\n)(–—-]|\b(?:but|so|and (?!◆)|just|need|want|only|now|then|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat|hi|send|get|give|bring|add|double|order|i|we|can|could|gonna|\d+)\b))`;
-const SOON = "(?:already|still|left|here|in|now|today|yesterday|this week|last week|covered|delivered|handled|ordered|coming|for now|on hand|in stock|(?:out |over |up )?(?:in|on|at) (?:the|our|my) (?:back|shelf|shelves|store|shop|cooler|freezer|pantry|kitchen|warehouse|stockroom|storeroom)|from (?:last|the last) (?:time|week|order|month)|from (?:mon|tues|wednes|thurs|fri|satur)day|to last)";
+const SOON = "(?:already|still|left|here|in|right now|now|today|yesterday|this week|last week|covered|delivered|handled|ordered|coming|for now|on hand|in stock|(?:out |over |up )?(?:in|on|at) (?:the|our|my) (?:back|shelf|shelves|store|shop|cooler|freezer|pantry|kitchen|warehouse|stockroom|storeroom)|from (?:last|the last) (?:time|week|order|month)|from (?:mon|tues|wednes|thurs|fri|satur)day|to last)";
 const MUCH = String.raw`(?:(?:still|already|currently|also|more than|just|like|about)\s+|(?:enough|plenty|lots|tons|loads|a lot|a bunch|too much|too many|a ton|some)(?:\s+of)?\s+)*`;
 const HAVE = "(?:have|has|hv|got|carry)";
 

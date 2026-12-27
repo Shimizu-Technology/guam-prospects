@@ -182,10 +182,12 @@ function heardAs(typed: string): string {
   // "AriZona, not the ones with mango" is "not mango".
   line = line.replace(/\b(not|no|skip|except)( (?:the )?(?:ones?|kinds?|flavou?rs?) (?:with|that (?:has|have))(?: the)?)(?=\s+(?:mango|watermelon|lemonade|fruit punch|punch)\b)/gi, (_, no: string, rest: string) => no + " ".repeat(rest.length));
   // "No AriZona: treet, clorox": the no is the brand's, and the list after it is what they want. "No pork: ..." and "no mango: ..." could be about the food.
-  line = line.replace(new RegExp(String.raw`^(\s*${HI}(?:no|not|skip|minus|without|except)\s+(?:(?:any|more|the)\s+)*)([\p{L}\s]{3,30}?)(\s*):`, "iu"), (words, no: string, kind: string, gap: string) => {
+  line = line.replace(new RegExp(String.raw`^(\s*${HI}(?:no|not|skip|minus|without|except)\s+(?:(?:any|more|the)\s+)*)([\p{L}\s]{3,30}?)((?:\s+(?:please|pls|plz|today|this (?:time|week|month)))?\s*):`, "iu"), (words, no: string, kind: string, gap: string) => {
     if (/^\s*(?:meats?|sausages?|fruit|beef|chicken)\s*$/i.test(kind) || (rangeOf(kind).length < 2 && !/clorox|cleaner/i.test(kind))) return words;
-    return no + (/^canned/i.test(kind) ? "armour".padEnd(kind.length) : kind.replace(/\bjuice/i, "drink")) + gap + ";";
+    return no + (/^canned/i.test(kind) ? "armour".padEnd(kind.length) : kind.replace(/\bjuice/i, "drink")) + blankly(gap) + ";";
   });
+  // "No Clorox: treet, bleach": the bleach is theirs too.
+  if (/clorox|cleaner/i.test(NOT_THESE.exec(line)?.[1] ?? "")) line = line.replace(/\bbleach\b/gi, "clorox");
   // "No rice: treet, stew": nothing we show.
   line = line.replace(new RegExp(String.raw`^(\s*${HI})(?:no|not|skip|minus|without|except)\s+(?:(?:any|more|the)\s+)*(?:${EXTRAS}|teas?)\s*:`, "i"), blankly);
   // "Canned goods, no Vienna": the shelf of cans is Armour's.
@@ -194,13 +196,17 @@ function heardAs(typed: string): string {
     // "Canned goods: treet, stew" is a heading.
     if (/^\s*:/.test(after)) return blankly(words);
     const others = tokensOf(line.slice(0, at) + blankly(words) + after);
-    if (others.some((t) => !t.refused && (t.role === "known" || (t.role === "unknown" && !isGoods(t.words[0] ?? "")))) || others.find((t) => t.start >= at)?.role === "unknown") return words;
+    if (others.some((t) => !t.refused && (t.role === "known" || (t.role === "unknown" && !isGoods(t.words[0] ?? "") && !FOR_WHOM.has(t.words[0] ?? "")))) || others.find((t) => t.start >= at)?.role === "unknown") return words;
     return (words.length < 6 ? "armo" : "armour").padEnd(words.length);
   });
   // "Hold the bleach, double the Vienna": the bottle, and not what's in it.
   if (!/clorox|toilet|bowl|cleaner/i.test(line)) line = line.replace(NO_BLEACH, "clorox");
   // "I'm good on tea, just the bleach": nothing we show.
   line = line.replace(GOOD_ON, (words, thing: string) => (tokensOf(thing).some((t) => t.role === "known" && !/^teas?$/i.test(t.typed)) ? words : blankly(words)));
+  // "At the snack bar" is where, and not a snack.
+  line = line.replace(/\bsnack(?= (?:bar|shop|stand)\b)/gi, blankly);
+  // "Nix the lemonade, send watermelon instead": the first half says what it's instead of.
+  line = line.replace(/(?<=\b(?:hold|drop|lose|nix|scratch|cancel)\s+[^,;.\n]{3,40}[,;.]?\s+(?:and\s+)?(?:send|add|double|just|give|get|bring)\b[^,;.\n]*)\s+instead(?=\W*$)/i, blankly);
   line = pastExtras(line);
   for (const [i, way] of EMPTY_SHELF.entries())
     for (const found of typed.matchAll(way)) {
@@ -223,18 +229,18 @@ function heardAs(typed: string): string {
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
-const KEEPING = /(?<!\b(?:not|to|you|u|we|i|they|can|could|will|who|what|which|where)\s+|n['’]?t\s+)\bkeep\b(?=\s+(?:(?:the|my|our)\s+)?\p{L})(?!\s+(?:it|them|that|this|me|us|in|on|going|sending|your|a|an)\b)(?![^,;.!?\n]*\b(?:out|off|away|cold|frozen|fresh|from|separate|apart|back|aside|waiting|low|under|down|until|till|in|at|on|your|clear)\b)/giu;
-const CANNED = new RegExp(String.raw`(?<=^\s*${HI}(?:(?:all|any|the|your|our|just|only|need|want|send|get|give|bring|show|i|we|me|us|do|you|have|got|some|more|everything|in)\s+)*)(?:canned (?:goods?|foods?|items?|stuff)\b|cans\b(?=\s*(?:$|[,;:.!?\n(–—-]|(?:no|not|except|but|without|minus|only|please|pls|and|plus|for)\b)))`, "iu");
+const KEEPING = /(?<!\b(?:not|to|you|u|we|i|they|can|could|will|who|what|which|where)\s+|n['’]?t\s+)\bkeep\b(?=\s+(?:(?:the|my|our)\s+)?\p{L})(?!\s+(?:it|them|that|this|me|us|in|on|going|sending|your|a|an)\b)(?![^,;.!?\n]*\b(?:out|off|away|cold|frozen|fresh|from|separate|apart|back|aside|waiting|low|under|down|until|till|in|at(?!\s*\d)|on|your|clear)\b)/giu;
+const CANNED = new RegExp(String.raw`(?<=^\s*${HI}(?:(?:all|any|what|which|the|your|our|just|only|need|want|send|get|give|bring|show|i|we|me|us|do|you|have|got|some|more|everything|in)\s+)*)(?:canned (?:goods?|foods?|items?|stuff)\b|cans\b(?=\s*(?:$|[,;:.!?\n(–—-]|(?:no|not|except|but|without|minus|only|please|pls|and|plus|for|do)\b)))`, "iu");
 const NO_BLEACH = /(?<=\b(?:hold(?: off(?: on)?)?|drop|lose|nix|scratch|cancel|bin|ditch|cut|scrap|kill|(?:good|set|fine|stocked(?: up)?|loaded(?: up)?|done|covered) (?:on|with|for)|enough|plenty(?: of)?)\s+(?:(?:the|any|more|our|that)\s+)*)bleach\b/gi;
 const GOOD_ON = /(?:\b(?:(?:i['’]?m|we['’]?re|i am|we are|am|are)\s+)?(?:(?:all|still|pretty|already)\s+)*)(?:good|set|fine|stocked(?: up)?|loaded(?: up)?|covered)\s+(?:on|with)\s+((?:(?:the|our)\s+)?(?!it\b|that\b|them\b|those\b|this\b)\p{L}+(?: (?:tea|rice|paper|towels|bags|sauce|water|milk|juice))?)\b(?=\s*(?:$|[,;.!\n]|\b(?:just|only|send|need|want|give|get|bring|keep|double|add|but|so)\b))/giu;
 /** Things beside a can or a bottle on an order that nobody would look for inside one. */
-const EXTRAS = String.raw`(?:spam|rice|corned beef|tuna|sardines|hot ?dogs?|(?:paper |hand )?towels?|toilet paper|tissues?|napkins|(?:trash|garbage) bags?|chips|noodles|ramen|coffee|bottled water|ice|coke|pepsi|sprite|sodas?|beer|(?:paper |foam )?(?:plates|cups)|wipes|detergent|dish soap|(?:green|sweet|black|white) tea|arnold palmer)`;
+const EXTRAS = String.raw`(?:spam|rice|corned beef|tuna|sardines|hot ?dogs?|(?:paper |hand )?towels?|toilet paper|tissues?|napkins|(?:trash|garbage) bags?|chips|noodles|ramen|coffee|bottled water|ice|coke|pepsi|sprite|sodas?|beer|(?:paper |foam )?(?:plates|cups)|wipes|detergent|dish soap|(?:(?:green|sweet|black|white|iced) )?teas?|arnold palmer)`;
 /** "Treet, no rice": turned down, and nothing we show. */
 const NO_EXTRA = new RegExp(String.raw`(?<=\S)(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?(?:(?:no|not|skip|minus|hold)(?: the| any| more)?|(?:do(?:n['’]?t| not)) (?:need|want|send)(?: the| any| more)*)\s+${EXTRAS}(?:\s+(?:please|pls|thanks|today|this (?:time|week)))?\)?(?=\s*(?:$|[.!;\n]|,(?!\s*(?:and|or|&)\b)))`, "gi");
 /** "Treet but not spicy": about one item, and more than its label tells. */
 const NOT_LIKE = /(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?not\s+(?:(?:the|too|so|very|a|any)\s+)*(?:spicy|smoked|smoky|carbonated|fizzy|sparkling|dented|damaged|crushed|expired|big|bigger|large|larger|small|smaller|huge|tiny|giant|jumbo|mini)(?:\s+(?:ones?|kinds?|cans?|bottles?|sizes?|packs?))?\)?(?=\s*[.!]*\s*$)/i;
 /** "Clorox, not splashless", "Treet, not the turkey one": a kind we don't show. */
-const NOT_THAT_ONE = /(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?(?:no|not)\s+(?:(?:the|any|a)\s+)?((?!(?:the|any|a|for|to|in|on|at|sure|by|from|before|until|if|too|more|less|much|many|enough|rush|hurry|need|thanks?|thank|just|only|today|now|yet|here|there|it|that|this|these|those|them|both|all|same|me|us|mine|his|her|ours|out|left|good|bad|worry|problem|longer|way|deal|charge|fee|fresh|safe|strong|effective|real|full|available|great|bought|sold)\b|[\p{L}-]*(?:ing|ed)\b)[\p{L}-]+(?:\s(?!ones?\b|kinds?\b|flavou?rs?\b|versions?\b|please\b|pls\b)[\p{L}-]+)?)(\s+(?:ones?|kinds?|flavou?rs?|versions?))?(?:\s+(?:please|pls))?\)?(?=\s*(?:$|[.!;\n]|,(?!\s*(?:and|or|&)\b)))/giu;
+const NOT_THAT_ONE = /(?:\s*[,;(–—-]+\s*|\s+)(?:but\s+)?(?:no|not)\s+(?:(?:the|any|a)\s+)?((?!(?:the|any|a|for|to|in|on|at|sure|by|from|before|until|if|too|more|less|much|many|enough|rush|hurry|need|thanks?|thank|just|only|today|now|yet|here|there|it|that|this|these|those|them|both|all|same|me|us|mine|his|her|ours|out|left|good|bad|worry|problem|longer|way|deal|charge|fee|fresh|safe|strong|effective|real|full|available|great|bought|sold)\b|[\p{L}-]*(?:ing|ed)\b(?!\s+(?:ones?|kinds?|flavou?rs?|versions?)\b))[\p{L}-]+(?:\s(?!ones?\b|kinds?\b|flavou?rs?\b|versions?\b|please\b|pls\b)[\p{L}-]+)?)(\s+(?:ones?|kinds?|flavou?rs?|versions?))?(?:\s+(?:please|pls))?\)?(?=\s*(?:$|[.!;\n]|,(?!\s*(?:and|or|&)\b)))/giu;
 const CLEANER = PUBLISHED_ITEMS.find((item) => item.brand === "Clorox") as PublishedItem;
 const blankly = (words: string) => " ".repeat(words.length);
 function pastExtras(line: string): string {
@@ -242,7 +248,7 @@ function pastExtras(line: string): string {
   let past = line.replace(NO_EXTRA, blankly);
   past = past.replace(NOT_THAT_ONE, (words, thing: string, which: string | undefined, at: number) => {
     const said = fold(thing).split(" ");
-    const strange = said.every((word) => !knownAs(word) && !misspelled(word) && !comesIn(word) && (!isContext(word) || word === "bbq") && !mayTurn(word) && !FILLER.has(word) && !NEUTRAL.has(word) && !/\d/.test(word)) && !/\b(?:scent|fragrance|bleach|chlorine|ammonia|toxic|fumes?|chemicals?|acid|dye|latex|sugar|salt|sodium|soy|pork|\w*nuts?|dairy|milk|cheese|eggs?|gluten|wheat|sesame|fish|shellfish|shrimp|crab)\b|free$/i.test(thing) && !said.some((word) => INSIDE.has(word)) && (which !== undefined || dietRequest(`no ${thing}`, { names: PRINTED }) === null);
+    const strange = said.every((word) => !knownAs(word) && !misspelled(word) && !comesIn(word) && (!isContext(word) || word === "bbq") && !mayTurn(word) && !FILLER.has(word) && !NEUTRAL.has(word) && !/\d/.test(word)) && !/\b(?:scent(?:ed)?|fragrance|perfumed?|bleach|chlorine|ammonia|toxic|fumes?|chemicals?|acid|dye|latex|sugar|salt|sodium|soy|pork|\w*nuts?|dairy|milk|cheese|eggs?|gluten|wheat|sesame|fish|shellfish|shrimp|crab)\b|free$/i.test(thing) && !said.some((word) => INSIDE.has(word)) && (which !== undefined || dietRequest(`no ${thing}`, { names: PRINTED }) === null);
     // Of the cleaner, anything. Of a can or a bottle, only another kind of it: "not the turkey one".
     const cleaner = /\b(?:clorox|toilet|bowl|bleach)\b/i.test(line) && !tokensOf(line).some((t) => t.role === "known" && !findsBy(CLEANER, t.words[0] ?? ""));
     // "On the no list" isn't about a kind of it. "The big one" could be one of ours, when there's more than one.
@@ -1388,7 +1394,7 @@ function alsoIn(typed: string, tokens: Token[], named: Named[]): string[] {
   if (jug && !tokens.some((token) => token.refused && token.words.includes("bleach")) && !turned.some(({ all }) => typed.lastIndexOf(jug) >= all[0] && typed.lastIndexOf(jug) < all[1]) && !also.some((each) => each.toLowerCase().includes("bleach"))) also.push(jug);
   // "AriZona green tea with AriZona Watermelon": the same brand on both sides, and only one of them on the shelf.
   const [tea] = /\b(?:arizona\s+)?(?:green|black|white|red)\s+tea\b/i.exec(typed) ?? [];
-  if (tea && !tokens.some((token) => token.refused && token.words.includes("tea")) && !turned.some(({ all }) => typed.indexOf(tea) >= all[0] && typed.indexOf(tea) < all[1]) && !also.some((each) => each.toLowerCase().includes(tea.toLowerCase()))) also.push(tea);
+  if (tea && !/\b(?:no|not|skip)\s+(?:(?:the|any|more)\s+)?$/i.test(typed.slice(0, typed.indexOf(tea))) && !tokens.some((token) => token.refused && token.words.includes("tea")) && !turned.some(({ all }) => typed.indexOf(tea) >= all[0] && typed.indexOf(tea) < all[1]) && !also.some((each) => each.toLowerCase().includes(tea.toLowerCase()))) also.push(tea);
   return also;
 }
 /** What isn't on the shelf, and why: turned down, not something we've shown, or not read. */
