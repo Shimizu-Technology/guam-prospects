@@ -148,7 +148,7 @@ function heardAs(typed: string): string {
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
 /** Ways to pass on something that have no "no" in them. */
-const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|list|menu|order))|(?:steer|stay|keep)(?:ing)? (?:clear|away)|pass(?:ing)? on|(?:i['’]?m|we['’]?re|am|are) (?:so )?(?:over|done with|sick of|tired of)|had enough|scratch|scrap|cancel|drop the|lose the|forget (?:about )?the|quit (?:the|sending)|stop (?:the|sending)|get rid of|can live without|too (?:big|small|large|heavy|sweet|salty|expensive|pricey))\b/i;
+const PASSING = /\b(?:hold(?:ing)? off|off (?:limits|(?:the|our|my) (?:table|list|menu|order))|(?:steer|stay|keep)(?:ing)? (?:clear|away)|pass(?:ing)? on|(?:i['’]?m|we['’]?re|am|are) (?:so )?(?:over|done with|sick of|tired of)|had enough|(?:kill|axe|nix) (?:the|my|our)|a (?:rest|break|miss)\b|scratch|scrap|cancel|drop the|lose the|forget (?:about )?the|quit (?:the|sending)|stop (?:the|sending)|get rid of|can live without|too (?:big|small|large|heavy|sweet|salty|expensive|pricey))\b/i;
 /**
  * "Armour, zero interest in stew": a group, then one of its own, with words between them we can't place. They may want
  * that one or be ruling it out, and no list of phrases covers every way to say so.
@@ -1125,7 +1125,8 @@ export function movedOn(text: string, id: string): boolean {
   const { line, tokens, named } = requestIn(text.replace(NO_SWAPS, " "));
   if ([...refusedIn(tokens)].some((item) => item.id === id) || NOT_THIS.test(line)) return true;
   // A swap we couldn't read, with the item in it: only they know which way it goes.
-  if (passedIn(line, tokens).unclear && named.some((run) => run.items.some((item) => item.id === id)) && named.some((run) => !run.items.some((item) => item.id === id))) return true;
+  const both = named.some((run) => run.items.some((item) => item.id === id)) && named.some((run) => !run.items.some((item) => item.id === id));
+  if (both && (passedIn(line, tokens).unclear || PASSING.test(withoutRead(line, tokens)) || /\binstead\b(?! of)/i.test(line))) return true;
   if (requestIn(text).unclear && !named.some((run) => run.items.length === 1 && run.items[0]?.id !== id)) return true;
   // "Nut free please" is about what's in it, and "no invoice needed" is about the invoice.
   const itself = line.replace(/\b(?:no|not at|can['’]?t do)\s+(?!(?:thanks?|thank|need|longer|more|way|good|go|use|interest|deal|it|this|that|these|those|one|sir|maam|ma['’]am|po|sorry)\b)[\p{L}-]+/giu, " ");

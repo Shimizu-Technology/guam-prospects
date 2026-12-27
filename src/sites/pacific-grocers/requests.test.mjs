@@ -1634,6 +1634,18 @@ const SWAPPED = [
   "IN instead of the usual OUT",
   "swap 2 cs OUT for 2 cs IN",
   "used to get OUT, now want IN",
+  "kill the OUT, IN instead",
+  "IN, scratch the OUT",
+  "IN in OUT's place",
+  "let's go with IN in place of our usual OUT",
+  "can I get IN where OUT is on my order",
+  "OUT to IN please",
+  "change OUT for IN on the standing order",
+  "IN replaces OUT from now on",
+  "I'd take IN before OUT",
+  "OUT was a mistake, meant IN",
+  "forget OUT, go IN",
+  "trading in OUT for IN",
 ];
 /** OUT is on their shelf already. */
 const ON_HAND = [
@@ -1697,6 +1709,18 @@ const ON_HAND = [
   "OUT is on hand, IN is not",
   "received the OUT, still waiting on IN",
   "OUT hasn't run out yet, IN has",
+  "OUT we got, IN we don't",
+  "OUT is all stocked up, just IN",
+  "plenty OUT on hand, 2 cs IN",
+  "there is OUT on the shelf still, send IN",
+  "our cooler still has OUT, need IN",
+  "OUT is not needed since we have some, IN please",
+  "we're swimming in OUT, send IN",
+  "just got a delivery of OUT, need IN now",
+  "OUT is ok for now. IN is out",
+  "still got a case of OUT, bring 3 cs IN",
+  "I have some OUT left, IN is what I need",
+  "OUT good, IN empty",
 ];
 test(`what they swap or have already is never shown, and a picked one has to be kept or removed (${SWAPPED.length} and ${ON_HAND.length} wordings, all ${PAIRS.length} pairs, both offices)`, () => {
   const wrong = [];
@@ -1809,6 +1833,16 @@ const TURNS_AWAY_12 = [
   ["armour except vienna and stew", "vienna chicken stew"],
   ["swap my usual treet with beef stew", "treet"],
   ["only the chicken vienna, the original just sits there", "vienna"],
+  ["treet but not the vienna, and add stew","vienna chicken"],
+  ["all armour minus potted meat and stew pls","potted stew"],
+  ["arizona flavors other than mango","mango"],
+  ["beef stew ok, treet no way","treet"],
+  ["give the mango a rest, punch 3 cs","mango"],
+  ["clorox can wait, send vienna","clorox"],
+  ["the potted meat was bad last time, just stew","potted"],
+  ["2 cs vienna, hold off on treet til march","treet"],
+  ["anything arizona except the golden bear can","lemonade"],
+  ["we dont want no watermelon, only punch","watermelon"],
 ];
 const FINDS_12 = [
   ["armour treet 12 pack case", "treet"],
@@ -1871,6 +1905,20 @@ const FINDS_12 = [
   ["lunch wagon here, down to our last can of treet, send 3", "treet"],
   ["Ran short on toilet cleaner at the clinic, 1 case clorox asap", "clorox"],
   ["could you hold 4 cases of fruit punch for pickup tomorrow under Ben", "punch"],
+  ["vienna 3 bx","vienna chicken"],
+  ["treet - 2 plts","treet"],
+  ["6 btls mucho mango","mango"],
+  ["4 cs stew 4 cs potted","stew potted"],
+  ["orig vienna","vienna"],
+  ["qty 5 treet","treet"],
+  ["Hi, Rita from the Tamuning daycare. 2 cases beef stew and 1 case fruit punch for Wed pls","stew punch"],
+  ["morning, whats ur lead time on 20 cases vienna original?","vienna"],
+  ["quarterly reorder for our dorm: arizona watermelon 10 cs, treet 6 cs","watermelon treet"],
+  ["could u send someone to restock treet at our store","treet"],
+  ["need 3 trays arizona punch, 2 trays mango","punch mango"],
+  ["we're out of clorox bowl cleaner at the hotel again","clorox"],
+  ["Is the potted meat good for spreads? want 2 cs","potted"],
+  ["can you ship 4 cs golden bear to Tinian through Saipan","lemonade"],
 ];
 test("round 12's sixty searches and 25 ways to say no", () => {
   for (const [typed, ids] of FINDS_12) assert.deepEqual(shownFor(typed).sort(), ids.split(" ").filter(Boolean).map((id) => ID[id]).sort(), typed);
