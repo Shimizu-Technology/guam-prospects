@@ -443,7 +443,7 @@ test("first tries, kept: 25 more ways to say no, and 60 searches", () => {
 
 /* ---------- a sentence that isn't a plain search (rule 36) ---------- */
 // The kit's own list of sentences that must never pass as a plain search. X is a listed item.
-const NOT_PLAIN = [...fs.readFileSync(new URL("../../../scripts/plain-check.mjs", import.meta.url), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(([, line]) => line);
+const NOT_PLAIN = [...fs.readFileSync(new URL("../../../scripts/plain-check.mjs", import.meta.url), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"(?:[^"\\]|\\.)*"/g)].map(([line]) => JSON.parse(line));
 const SIX = ["Doritos", "ketchup", "butter", "ube ice cream", "Dial bar soap", "corned beef"];
 /** Forty of our own, written before the check was tuned. */
 const SAID = [
