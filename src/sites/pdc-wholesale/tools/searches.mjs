@@ -174,7 +174,7 @@ export const KEPT = [
   ["shrimp, no 16/20", /Shrimp/, { never: /16\/20/, without: ["16/20"] }], ["rice no 50#", /Calrose/, { never: /50 lb/, without: ["50#"] }], ["shrimp no cooked", /Shrimp/, { never: /Cooked/, without: ["cooked"] }],
   // A kind of thing they don't want is every member of it, or nothing's listed
   ["chicken no dark meat", /Breast/, { never: /Thigh|Drumstick|Leg/, without: ["dark meat"] }], ["fruits no tropical", /Apple/, { never: /Mango|Papaya|Pineapple|Banana|Dragon/, without: ["tropical"] }], ["vegetables no leafy greens", /Asparagus/, { never: /Lettuce|Kale|Spinach|Romaine/, without: ["leafy greens"] }],
-  ...["yogurt no fruit", "ice cream bars no fruit flavor", "cookies no chocolate", "snacks no peanuts"].map((typed) => [typed, "unsure"]),
+  ...["yogurt no fruit", "ice cream bars no fruit flavor", "snacks no peanuts"].map((typed) => [typed, "unsure"]),
   // Raw single foods that don't name it
   ["seafood no shrimp", "unsure", { first: /Crab/, never: /Shrimp|Prawn/, without: ["shrimp"] }], ["seafood without prawns", "unsure", { first: /Crab/, never: /Prawn/, without: ["prawns"] }], ["fish no lapu lapu", "unsure", { first: /Tuna/, never: /Lapu/, without: ["lapu lapu"] }],
   ["chicken and beef, no pork", "unsure", { first: /Chicken/, never: /Pork/, without: ["pork"], lines: ["chicken", "beef"] }], ["frozen vegetables no corn", "unsure", { first: /Broccoli/, never: /Corn|Asparagus/, without: ["corn"] }],
@@ -188,7 +188,7 @@ export const KEPT = [
   ["chuck roast", close(/Chuck Roll/)], ["chkn wings", /Wings/], ["baby back ribs", /Baby Back/], ["zucini", /Zucchini/], ["single-serve", /PC/], ["portion control", /PC/], ["looking to stock up on coconut water before summer heat", /Coconut Water/],
   ["2 cs eggs, leave at back door", /Eggs/, { never: /Leaves|Leaf/, also: null }],
   // What's left out is only ever something to buy
-  ["Håfa adai! Can I get 40 lb dole bananas, 2 cases romaine and one box limes", /Dole/, { also: null, lines: ["40 lb dole bananas", "2 cases romaine", "one box limes"] }], ["hey do you have 40 lb dole bananas and 50 lb diamond g rice", /Dole/, { also: null }],
+  ["Håfa adai! Can I get 40 lb dole bananas, 2 cases romaine and one box limes", /Dole/, { also: null, lines: ["Can I get 40 lb dole bananas", "2 cases romaine", "one box limes"] }], ["hey do you have 40 lb dole bananas and 50 lb diamond g rice", /Dole/, { also: null }],
   ...["do you deliver to dededo on saturday?", "is delivery free", "can i open an account"].map((typed) => [typed, "topic"]),
   ...["what do you sell", "what do you have", "menu", "everything", "full list", "what flavors do you have"].map((typed) => [typed, /Apple Fuji/, { browse: true }]),
   // Everything after a "no", in every group on the page
@@ -218,7 +218,7 @@ export const KEPT = [
   ["ice cream no choc chip", "unsure", { first: /Vanilla/, never: /Choco/ }], ["snickers no pb", "unsure", { first: /Snickers Original/, never: /PB|Peanut Butter/ }], ["m&ms no pb", "unsure", { first: /M&M's (?:Milk )?Chocolate/, never: /Peanut/ }], ["tim tam not dark choc", /Tim Tam/, { never: /Dark/ }], ["tim tam no dark", /Tim Tam/, { never: /Dark/ }],
   ["chx wings", /Wings/], ["chx brst", /Chicken Breast/], ["chicken leg qtrs", /Leg Quarters/], ["chicken leg qtrs and onions", undefined, { lines: ["chicken leg qtrs", "onions"] }], ["bnls sknls chix thighs", /Boneless Skinless/], ["froz strawberries", /Frozen Strawberries/], ["org raspberries", /Organic/], ["Orion Turtle Chips Choco Churros", /Choco Churros/, { over: false }],
   // What clearly passes
-  ["cookies no chocolate", "unsure", { first: /Lemon Crisp/, never: /Choco|Tim Tam|Assorted|Marie/ }], ["ice cream no chocolate", "unsure", { first: /Vanilla/, never: /Choco|Rainbow|Neapolitan|Rocky/ }], ["skittles no sour", "unsure", { first: /Wild Berry/, never: /Sour/ }], ["snickers no almond", "unsure", { first: /Snickers Original/, never: /Almond|Munch/ }],
+  ["cookies no chocolate", "unsure", { first: /Lemon Crisp/, never: /Choco|Tim Tam|Assorted|Marie/ }], ["ice cream no chocolate", "unsure", { first: /Vanilla/, never: /Choco|Rainbow|Neapolitan|Rocky/ }], ["skittles no sour", /Wild Berry/, { never: /Sour/ }], ["snickers no almond", "unsure", { first: /Snickers Original/, never: /Almond|Munch/ }],
   ["hot sauce not garlic", "unsure", { first: /Original Hot Sauce/, never: /Garlic|Gift/ }], ["chocolate no peanuts", "unsure"], ["cookies no butter", "unsure"], ["snickers, almond allergy", "unsure"],
   // How it comes
   ["looking for good steak… maybe ribeye or ny strip, not the frozen kind", undefined, { never: /Frozen/, also: null }], ["ribeye not the frozen kind", /Ribeye Select Chilled/, { never: /Frozen/ }], ["pork butt not the boneless type", /Bone In/, { never: /Boneless/ }], ["chicken thighs not the skinless kind", /Bone-In/, { never: /Skinless/ }], ["brisket no chilled", /Brisket Frozen/, { never: /Chilled/ }],

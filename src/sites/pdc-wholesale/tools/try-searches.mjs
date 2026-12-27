@@ -347,6 +347,43 @@ else {
       }
     }
   });
+  // Every way of refusing bones gives the same rows, and white meat is what "no dark meat" is
+  count("Bones, white meat and dark meat", () => {
+    const page = (found) => JSON.stringify([...onScreen(found)].map(({ id }) => id).sort());
+    const same = (typed, as) => {
+      const found = findItems(items, typed);
+      const want = page(findItems(items, as));
+      report([page(found) !== want && page(found.doubt ?? found) !== want && `not the same rows as "${as}"`, ...honest(typed, found)].filter(Boolean), typed);
+    };
+    const NO_BONE = [(x) => `${x} no bones`, (x) => `${x}, nothing with bones`, (x) => `${x} nothing with bones`, (x) => `${x} without bones`, (x) => `${x} bone free`, (x) => `${x} with no bones`, (x) => `${x}, don't want bones`, (x) => `${x} no bones please`, (x) => `nothing with bones, ${x}`];
+    for (const x of ["chicken", "pork", "beef", "chicken thighs", "pork butt", "pork chops", "ribs"]) for (const say of NO_BONE) same(say(x), `${x} no bone`);
+    const [white, dark] = [/breast|wing|drumette/i, /thigh|drumstick|\bleg|feet|gizzard|liver|whole|fryer|stewing/i];
+    for (const [kind, other, never] of [["white", "dark", dark], ["dark", "white", white]]) {
+      for (const say of [`${kind} meat chicken`, `chicken ${kind} meat`, `only ${kind} meat chicken`, `chicken, ${kind} meat only`, `we want ${kind} meat chicken please`, `${kind} meat`, `chicken no ${other} meat`, `chicken without ${other} meat`, `chicken, not ${other} meat`, `2 cases ${kind} meat chicken`]) {
+        const found = findItems(items, say);
+        const shown = [...onScreen(found), ...(found.doubt ? onScreen(found.doubt) : [])];
+        const bad = shown.filter((item) => (never.test(item.name) && !/chicken breast/i.test(item.name)) || !/^(?:poultry|frozen-meals)$/.test(item.category));
+        report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`, shown.length === 0 && "lists nothing"].filter(Boolean), say);
+      }
+      same(`${kind} meat chicken, no bones`, `chicken no ${other} meat, nothing with bones`);
+    }
+  });
+  // "Fruit platter: melon, pineapple": each food after the heading has the rows it has by itself, and the heading isn't one
+  count("A heading before the order", () => {
+    const ids = (list) => JSON.stringify(list.map(({ id }) => id));
+    const foods = { "Fruit platter": ["watermelon", "honeydew", "cantaloupe", "pineapple", "strawberries"], "Looking for fruit platter items": ["mango", "papaya", "kiwi", "limes", "blueberries"], "Cheese platter": ["cheddar", "monterey jack", "mozzarella", "grapes", "honeydew"], "Produce list": ["romaine", "tomatoes", "onions", "garlic", "carrots"], "Seafood order": ["mahi", "tilapia", "shrimp", "lobster tail", "oysters"], "Meat order": ["ribeye", "brisket", "pork belly", "chicken thighs", "oxtail"], "Veggie tray": ["broccoli", "cauliflower", "carrots", "celery", "zucchini"], "Taco bar": ["ground beef", "cilantro", "limes", "onions", "jalapeno"], "For chili": ["ground beef", "garlic", "onions", "tomatoes", "bell peppers"], "Weekly order": ["eggs", "yogurt", "milk", "rice", "ice cream"], "Birthday party": ["ice cream", "chips", "juice", "candy", "cookies"], "Platter of": ["watermelon", "honeydew", "cantaloupe", "pineapple", "grapes"] };
+    for (const [heading, order] of Object.entries(foods)) {
+      for (const typed of [`${heading}${heading.endsWith(" of") ? "" : ":"} ${order.join(", ")}`, `${heading.toLowerCase()}${heading.endsWith(" of") ? "" : ":"} ${order.slice(0, 4).join(", ")} and ${order[4]}`]) {
+        const found = findItems(items, typed);
+        const lines = found.lines ?? [];
+        const missing = order.filter((food) => {
+          const alone = findItems(items, food);
+          return onScreen(alone).length > 0 && !lines.some((line) => line.said.toLowerCase() === food && ids(line.list) === ids(alone.list));
+        });
+        report([found.doubt && "needs the button", missing.length > 0 && `not as alone: ${missing.join(", ")}`, lines.some(({ said }) => /platter|list|order|tray|bar|party|chili/i.test(said)) && "the heading is a line"].filter(Boolean), typed);
+      }
+    }
+  });
   // "Not the frozen kind", "no bone-in", "I don't want chilled": one that says so itself is never shown
   count("How it comes, refused", () => {
     const FROZEN = ({ name, category }) => /\bfrozen\b|\biqf\b/i.test(name) || /^(?:frozen-veg|frozen-meals|ice-cream)$/.test(category);

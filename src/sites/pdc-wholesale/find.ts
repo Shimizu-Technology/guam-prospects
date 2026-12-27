@@ -230,7 +230,7 @@ const plainly = (query: string) =>
     .replace(/\b(\d{2,3})['’]?s\b/g, "$1")
     .replace(/(?<=[a-z#]) x ?\d{1,3}(?=\s*(?:$|[,;\n]))/gi, "")
     .replace(/\b(?:abt|about|around|approx(?:imately)?\b\.?|roughly) (?=\d)/gi, "")
-    .replace(/\bbut (?:please |pls |only )?(?=(?:boneless|skinless|headless|seedless|peeled|tail off|bone in|skin on|unfrozen)\b)/gi, "")
+    .replace(/\bbut\s+(?:(?:please|pls|only)\s+)?(?=(?:boneless|skinless|headless|seedless|peeled|tail off|bone in|skin on|unfrozen)\b)/gi, "")
     .replace(/\b(?:and |but )?nothing (?:with |that has |that contains |containing |that's |thats |too )?(?!else)(?=[a-z])/gi, "no ");
 
 const GOING = /\b(?:deliver(?:y|ed)?|ship(?:ping|ped)?)\b/i;
@@ -381,7 +381,8 @@ function asRead(items: Item[], query: string): Read {
     }
   }
   // "What's cheaper, the frozen or chilled chuck roll": either one, so it leaves nothing out.
-  for (const [start, end] of matches(EITHER_WAY, query)) {
+  // "Is your ground beef fresh or frozen" is a question, and no listing answers it.
+  for (const [start, end] of /^\W*(?:is|are)\b/i.test(query) ? [] : matches(EITHER_WAY, query)) {
     const edit: Edit = [start, end, /\b(?:cheaper|better|which)\b[\w ,]*$/i.test(query.slice(0, start)) ? "," : " "];
     if (clear(edit)) edits.push(edit);
   }
