@@ -305,7 +305,7 @@ function startsOver(text: string, matched: (part: string) => boolean): number {
 }
 
 /** "I have mango in stock. need watermelon": what they have isn't what they're asking for. Not "I have an order for mango, need it Friday". */
-const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b)/i;
+const THEY_HAVE = /(?:^|[.,;!?\n])\s*(?:(?:hi|hey|hello|ok|so|and|but)\W+)*(?:(?:i|we|i['\u2019]ve|we['\u2019]ve) (?:already |still |do )?(?:have|got)|got) ((?!(?:to|you|your|a question|questions?|no|an? (?:order|request|quote|list|event|party|customer|restaurant|store|shop|cafe|bakery|hotel|bar|school))\b)[^.,;!?\n]+?)(?=[.,;!\n]+\s*(?:(?:i|we|so|but|just|please|pls|only|now)\s+)*(?:need|want|send|get|give|order|looking|can|could)\b(?! (?:(?:me|us|we|i|you|u|get|send|have|some|a few|\d+) )*(?:more|another)(?: (?:cases?|cs|boxes|bags?|packs?|asap|please|pls|today|tomorrow|soon|by \w+|for \w+))*[ .!?]*$))/i;
 const NOT_STOCK = /\b(?:orders?|requests?|quotes?|events?|part(?:y|ies)|customers?|guests?|weddings?|asking|for|coming|people|left|been|used|bought|ordered|\d+)\b/i;
 function whatTheyHave(text: string, matched: (part: string) => boolean): string | null {
   const said = THEY_HAVE.exec(text)?.[1];
@@ -319,8 +319,9 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
  * Pass `knows`, the same one `unsureWords` gets, so a part with a word nobody knows stays out too.
+ * Pass the whole `text` last, so "No shrimp. Rice please" can show rice; without it "no shrimp and rice please" looks the same, and neither does.
  */
-export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean): string[] {
+export function partsToShow(all: readonly string[], matched: (part: string) => boolean, knows?: (word: string) => boolean, text?: string): string[] {
   const have = whatTheyHave(all.join(" , "), matched);
   const over = startsOver(all.join(" , "), matched);
   let end = -3;
@@ -348,7 +349,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
   // "Tyson? Pass. How about Hormel?": what follows the refusal in the same piece still counts.
   const after = bare > 0 ? (parts[bare] ?? "").replace(BARE_NO, "").trim() : "";
-  if (after) return partsToShow([after, ...parts.slice(bare + 1)], matched, knows);
+  if (after) return partsToShow([after, ...parts.slice(bare + 1)], matched, knows, text);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
   // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
@@ -362,6 +363,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       if (/\d|\b(?:one|two|three|four|five|six|eight|ten|twelve|case|box|bag|couple|few|dozen|some)\b/i.test(parts[i] ?? "")) break;
     }
   });
+  const newSentence = (part: string) => text !== undefined && /[.!?;\n]\s*$/.test(text.slice(0, Math.max(0, text.indexOf(part))));
   return parts.filter((part, at) => {
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (!clear(part)) {
@@ -369,7 +371,8 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
       return false;
     }
-    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) {
+    // A closing "please", or "on this order", isn't an ask of its own: "no rice and shrimp please", "no rice and shrimp on this order".
+    if (/\d|^\s*(?:some|one|two|three|four|five|six|eight|ten|twelve|a (?:case|box|bag|couple|few|dozen))\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test((newSentence(part) ? part : part.replace(/(?<=[a-z]\W+)(?:please|pls|plz)[\s.!]*(?:(?:thanks?|thank you|tnx|thx|po)[\s.!]*)?$/i, "")).replace(/\b(?:on|in|from|with|for|to) (?:this|the|that|my|our|today['\u2019]?s?|this week['\u2019]?s?) (?:\w+ )?order\b/gi, " "))) {
       if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;
