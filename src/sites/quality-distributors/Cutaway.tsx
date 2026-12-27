@@ -61,9 +61,9 @@ function clear(el: HTMLElement, to: number, from: number, until: number): number
   }
   return undefined;
 }
-/** Close enough to the bow to be the bow: less than half way to the first food's name. */
 /** The shortest trip an arrow is worth, in pixels. */
 const STEP = 60;
+/** Close enough to the bow to be the bow: less than half way to the first food's name. */
 const atBow = (el: HTMLElement, at: number) => at < nameOf(el, "beef-rib")[0] / 2;
 function near(el: HTMLElement, to: number): number {
   return clear(el, to, to - 30, to + 30) ?? clear(el, to, to - 130, to + 130) ?? clear(el, to, 0, lastOf(el)) ?? to;

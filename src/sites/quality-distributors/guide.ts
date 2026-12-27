@@ -400,6 +400,7 @@ export const LEAVE_OUT: [RegExp, string][] = [
   [/\bno to (?!go\b)(?:the |any )?/gi, "no "],
   [/[,;.]? (?:and |but )?yes to (?:the )?/gi, "; "],
   [/\bno more (?=[a-z])/gi, "no "],
+  [/\bnothing (?=(?:breaded|battered|frozen|smoked|raw)\b)/gi, "not "],
   // "Rice only. We already have chicken"
   [/[.;,] (?:(?:and|but|because|since|cuz) )?we(?:['’]ve)? already (?:have|got) (?:the |some |enough )?(?!(?:an?|your|our|accounts?|credit|it|that|them|one)\b)([^,.;]+)/gi, "; no the $1"],
   // "The chicken has to go"
@@ -484,7 +485,7 @@ export const BEFORE_A_FOOD = new Set("palm arm hammer sunny select minute maid m
 /** The kit counts these with brands, since they stand in front of a food the same way. */
 export const KITCHEN = new Set("sause sauses souce rise ryce meet meets grn grnd portagee portugee portugeese chedder cheder mozarella mozerella parmesean mayonaise mayonnaise ketsup catsup vinager vinigar bananna bannana letuce lettuse brocolli brocoli cauliflour potatoe tomatoe chkn chkin ckn chix chx prem premo lunchmeat veg vegs frsh frzn frz bnls sknls applewood hickory crinkle shoestring curly wedge tater parboiled calrose jasmine basmati russet yukon idaho iqf vac vacuum colossal ppd pd crumbled panko parcooked butterflied center side wagyu bisquick sriracha ibp".split(" "));
 /** "2 x 10 lb": the pack they'd like, said back to them beside a brand. */
-export const PACK_SAID = /\b\d+ ?[x×/] ?\d+(?:\.\d+)? ?(?:lbs?|#|oz|kg|ct|gal|pcs?)(?![a-z])|\b\d+\/#10\b/gi;
+export const PACK_SAID = /\b\d+(?:[x×/]| [x×/] ?)\d+(?:\.\d+)? ?(?:lbs?|#|oz|kg|ct|gal|pcs?)(?![a-z])|\b\d+\/#10\b/gi;
 /** Left out for an allergy, a diet or a faith, by how it's put. */
 export const FOR_A_DIET =
   /\bfree\b(?! (?:delivery|shipping|sample|range))|(?<!bone|skin|seed)less\b|\bnon[ -]?\w|\b(?:allerg\w*|intoleran\w*|diet\w*|relig\w*|faith|muslims?|islam\w*|jewish|jews?|hindus?|adventists?|vegetarians?|vegans?|halal|kosher|celiac|coeliac|pregnan\w*|medical\w*|doctor|react\w*|epi ?pen|anaphyla\w*|hives|makes? (?:me|him|her|them|us) (?:sick|ill))\b|\b(?:can(?:['’]?t| ?not)|cannot|not allowed to|shouldn['’]?t) (?:have|eat|consume|touch)\b/i;
