@@ -219,7 +219,7 @@ const MORE =
   "prep via tower regency industrial suites plaza centre plt plts skid skids cse cses sk sks orig reg whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
-  "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf beens";
+  "tech techs code codes friendly grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf beens";
 for (const word of MORE.split(" ")) KNOWN.add(word);
 
 /**
@@ -354,14 +354,17 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
         const [first = "", second = ""] = said;
         if (said.length !== 2) return [piece];
         if (putOff(text ?? all.join(" , ")).some((put) => second.toLowerCase().startsWith(put) || first.toLowerCase().trim().startsWith(put))) return said;
-        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b/i.test(second) && matched(second) ? said : [piece];
+        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$/i.test(second) && matched(second) ? said : [piece];
       })
       // "no milk just ice cream"
       .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
   });
   const late = putOff(text ?? all.join(" , "));
   const putLater = (part: string) => late.some((put) => part.toLowerCase().replace(/^\W+/, "").startsWith(put));
+  // "rice + milk - carrot cake": cut at the plus, "milk - carrot cake" no longer looks like a no.
+  const dashed = /\S ?\+ ?\S/.test(text ?? all.join(" + ")) && saysNo(text ?? all.join(" + "));
   const clear = (part: string) => {
+    if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
     const typed = wordsOf(part).join(" ");
     if (have && part.includes(have.trim())) return false;
     // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
