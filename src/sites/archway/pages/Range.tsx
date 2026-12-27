@@ -222,14 +222,17 @@ export function RangePage() {
   const results = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
   const showing = `${q}|${layer?.id ?? ""}`;
+  const loading = answer === LOADING;
   const shown = useRef(showing);
   useEffect(() => {
     if (shown.current === showing) return;
-    shown.current = showing;
-    const bar = tools.current?.getBoundingClientRect().bottom ?? 0;
+    // The search can still be loading. Its list is another new one.
+    if (!loading) shown.current = showing;
+    // Where the bar's lower edge is when it's stuck. At the end of a short list it has let go and sits higher.
+    const bar = tools.current ? tools.current.offsetHeight + (parseFloat(getComputedStyle(tools.current).top) || 0) : 0;
     const top = results.current?.getBoundingClientRect().top ?? 0;
     if (top < bar - 1) window.scrollBy({ top: top - bar, behavior: "instant" });
-  }, [showing]);
+  }, [showing, loading]);
 
   // The chosen layer's chip can sit past the edge of a phone.
   const chips = useRef<HTMLDivElement>(null);
