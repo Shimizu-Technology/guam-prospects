@@ -791,7 +791,7 @@
   /* Once the phone number fits beside the name, the name stands right over the shelf. */
   @media (min-width: 500px) and (max-width: 699px) {
     & .pg-island-deck h3 {
-      line-height: 1.12;
+      line-height: 1.32;
     }
   }
   & .pg-island .pg-rail-tag {

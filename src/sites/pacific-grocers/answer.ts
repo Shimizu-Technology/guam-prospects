@@ -247,6 +247,9 @@ function unsure(line: string, tokens: Token[]): string[] {
   const asked = order.replace(/\bfor ((?:[\p{L}'’-]+ ?){1,4})(?=\s*(?:$|[,.;?!\n]))/giu, (whole, who: string) => (fold(who).split(" ").some((word) => mayTurn(word) || NOWHERE.has(word) || knownAs(word)) ? whole : " "));
   // "Can the toilet bowl cleaner": with nothing asked after the name, "can" means throw it out.
   if (/^\s*(?:please\s+)?can the\b/i.test(line) && tokens.every((t) => t.role === "known" || /^(?:please|can|the)$/i.test(t.typed))) return ["can"];
+  // "Besides Treet" by itself could be all but Treet, or Treet and more.
+  const [besides] = /^\s*(?:besides|aside from|apart from|other than|outside of)\b(?=[^,;.!?\n]*$)(?![^\n]*\b(?:need|want|also|send|get|order|take)\b)/i.exec(line) ?? [];
+  if (besides) return [besides.trim()];
   // "Treet, ugh" isn't a second item.
   const [groan] = /(?<=[,.;:!?…-]\s*)(?:u+gh+|ew+|yu+ck+|bleh|blah|meh|yikes|ha+|as if|good one)(?=\s*(?:[,.;!?…]|$))/i.exec(line) ?? [];
   if (groan) return [groan];

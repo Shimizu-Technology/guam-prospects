@@ -1478,5 +1478,14 @@
     ["don't forget no mango", "question", "", "We can’t tell from here. Ask us."],
     ["don't forget to leave out the mango, watermelon please", "closest", "watermelon", "We left out Mucho Mango."],
     ["do you have no-fee delivery", "question", "", "Local delivery is free anywhere on Guam."]
+  ],
+  "Round 13, found while checking": [
+    ["besides treet", "question", "", "We may have read that wrong, so we haven’t guessed."],
+    ["besides treet what do you have", "question", "", "We may have read that wrong, so we haven’t guessed."],
+    ["what else do you have besides treet", "question", "", "We’ll check that for you."],
+    ["not a fan of mango, punch please", "closest", "punch", "We left out Mucho Mango."],
+    ["we're not a big fan of treet. 2 cs stew", "closest", "stew", "We left out Treet Luncheon Meat."],
+    ["treet? not today. milk", "question", "", "We’ll check that for you."],
+    ["please we're passing on premium luncheon. Treet, 6 cases", "closest", "treet", "We left out Premium Luncheon Meat."]
   ]
 }
