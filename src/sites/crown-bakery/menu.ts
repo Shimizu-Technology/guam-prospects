@@ -42,7 +42,7 @@ export interface Group {
   note?: string;
   art?: BreadArtName;
   /** A photo kept beside the list. */
-  photo?: "ube" | "guamcake" | "slices";
+  photo?: "ube" | "slices";
   /** On a phone it's a heading and a count until it's opened. */
   folds?: boolean;
   /** The notice most of the list needs, already said in the note, so its rows don't repeat it. */
@@ -102,7 +102,7 @@ const ALSO: Record<string, string> = {
   "Velvet Cake": "red velvet",
   "Dinner Rolls (Plain)": "dinner roll",
   "Dinner Rolls (Whole Wheat)": "dinner roll",
-  "Eclairs": "eclair",
+  "Eclairs": "eclair eclare eclaire",
   "Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)": "twisted",
   "Tiramisu (Coffee Cake)": "tiramisu",
   "Cupcake cakes": "cup cake",
@@ -222,7 +222,7 @@ export const custom: Item = {
     "number numbers name names flower flowers floral hibiscus plumeria rose roses orchid balloon balloons characters logo company sports team flag birthday wedding anniversary graduation baby shower christening baptism baptismal communion " +
     "debut quince quinceanera tier tiered spiderman spider foto christmas valentines mothers fathers easter",
 };
-const party = group("Specialty cakes", "For a party", "cakes", { photo: "guamcake" });
+const party = group("Specialty cakes", "For a party", "cakes");
 
 export const bands: Record<Page, Band[]> = {
   breads: [

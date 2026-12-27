@@ -71,6 +71,7 @@ export function Cakes() {
         <div>
           <CakeToday />
         </div>
+        <Photo name="guamcake" className="cb-lead cb-cake-out" alt="Round cake with the Guam flag printed on top, edged in red piping" sizes="(max-width: 699px) 100vw, 460px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
       <section className="cb-sizes on-dark" aria-labelledby="cb-feeding">
         <div className="cb-wrap">

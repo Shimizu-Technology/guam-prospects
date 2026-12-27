@@ -13,6 +13,12 @@ const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 const DAYS = ["su", "mo", "tu", "we", "th", "fr", "sa"];
 const WEEKDAY = "(?:(?:sun|mon|tues?|wed(?:s|nes)?|wens|thu(?:rs?)?|fri|sat(?:ur|er)?)(?:day)?s?|(?:we[dn]{1,2}e?s?|tuse?s?|th[ru]{2}s|fir|frid)days?)";
 const TIME = /\b(?:at |around |by )?(?:(?:[1-9]|1[0-2])(?::[0-5]\d)?\s*(?:am|pm|a\.m\.?|p\.m\.?)(?!\p{L})|noon\b|at (?:[1-9]|1[0-2])(?::[0-5]\d)?\b)|\b(?:in the )?(?:morning|afternoon|evening)s?\b/iu;
+/** A clock time they typed, in minutes. "At 5" could be either half of the day, so it isn't one. */
+export function timeIn(text: string): { minutes: number; typed: string } | null {
+  const found = /\b(1[0-2]|[1-9])(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)(?![\p{L}])/iu.exec(text);
+  if (!found) return null;
+  return { minutes: (Number(found[1]) % 12) * 60 + Number(found[2] ?? 0) + (/^p/i.test(found[3]!) ? 720 : 0), typed: `${found[1]}${found[2] ? `:${found[2]}` : ""} ${found[3]![0]!.toLowerCase()}m` };
+}
 const RELATIVE = /\b(?:the )?day after tomm?orr?ow\b|\b(?:tomm?orr?ow|tmrw?|tmw)(?: (?:morning|afternoon|evening|night))?\b|\btoday\b|\btonight\b|\bright now\b|\bthis (?:morning|afternoon|evening)\b/gi;
 
 const relativeDay = (words: string, today: number) => today + (/after/i.test(words) ? 2 : /^t(?:om|m)/i.test(words) ? 1 : 0);

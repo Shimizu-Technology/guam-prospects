@@ -214,18 +214,18 @@ export function Home() {
           <div className="cb-wrap">
             <div className="cb-try-head">
               <h2 id="cb-try">Try another order time</h2>
-              {trial !== null && (
-                <button
-                  type="button"
-                  className="cb-textlink"
-                  onClick={() => {
-                    setTrial(null);
-                    zone.current?.querySelector<HTMLElement>(".cb-rail input")?.focus({ preventScroll: true });
-                  }}
-                >
-                  Back to now
-                </button>
-              )}
+              {/* Its room is kept from the start, so the track never moves under a finger. */}
+              <button
+                type="button"
+                className="cb-textlink"
+                style={trial === null ? { visibility: "hidden" } : undefined}
+                onClick={() => {
+                  setTrial(null);
+                  zone.current?.querySelector<HTMLElement>(".cb-rail input")?.focus({ preventScroll: true });
+                }}
+              >
+                Back to now
+              </button>
             </div>
             <DayRail />
             <p className="cb-try-says" role="status">
@@ -287,7 +287,7 @@ export function Home() {
               See the cakes
             </Link>
           </div>
-          <Photo later name="haupia" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 699px) 100vw, 460px" fallback={<CakeTop w={9} h={9} round />} />
+          <Photo later name="haupia" alt="Haupia Sunrise cake covered in coconut, with its name piped on top, surrounded by coconuts, mangoes and guava" sizes="(max-width: 699px) 100vw, 640px" fallback={<CakeTop w={9} h={9} round />} />
         </div>
       </section>
 

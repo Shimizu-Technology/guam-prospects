@@ -2,7 +2,6 @@ import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { BreadArt, type BreadArtName } from "./BreadArt";
-import { CakeTop } from "./CakeTop";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
@@ -34,7 +33,6 @@ const DRAWN: Record<string, BreadArtName> = { "French Baguette": "baguette", "So
 
 const PICTURE = {
   ube: "Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut",
-  guamcake: "Round cake with the Guam flag printed on top, edged in red piping",
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
 };
 
@@ -42,6 +40,8 @@ function Row({ item, side, detail, art, usual, closest, found }: { item: Item; c
   const ask = useContext(AskHere);
   const from = found && item.twin && `On the ${item.twin.toLowerCase()} menu`;
   const notice = noticeText(item);
+  // Among other breads, the row says which one needs its days.
+  const ahead = side ?? (found && item.lead === "artisan" ? "Two days ahead" : null);
   const under = [from, item.options, notice?.replace(/\u00a0/g, " ") !== usual && notice].filter(Boolean).join(". ");
   return (
     <li>
@@ -59,7 +59,7 @@ function Row({ item, side, detail, art, usual, closest, found }: { item: Item; c
             </span>
           )}
         </span>
-        {side && <span className="cb-item-side">{side}</span>}
+        {ahead && <span className="cb-item-side">{ahead}</span>}
         <ChevronRight size={20} aria-hidden="true" />
       </button>
     </li>
@@ -82,7 +82,7 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
       className={tucked ? `cb-group-photo cb-photo-${group.photo}` : ""}
       alt={PICTURE[group.photo]}
       sizes={tucked ? "(max-width: 699px) 100vw, 330px" : "(max-width: 699px) 100vw, 420px"}
-      fallback={group.photo === "ube" ? <BreadArt name="donut" /> : group.photo === "slices" ? <BreadArt name="rye" /> : <CakeTop w={9} h={9} round />}
+      fallback={<BreadArt name={group.photo === "ube" ? "donut" : "rye"} />}
     />
   );
   const choices = group.choices && (
@@ -194,7 +194,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const found = look(page);
   const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: look(key) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
-  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: search!.UNSURE } : found;
+  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: search!.UNSURE, dates: found.dates } : found;
   const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, words, now));
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;

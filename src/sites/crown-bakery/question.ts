@@ -1,9 +1,9 @@
 import { noticeText, type Item, type Page } from "./menu";
-import { dayIn } from "./days";
+import { dayIn, timeIn } from "./days";
 import { dayName, holidayNote, isPast } from "./opening";
-import { clockTime, donutDays, doors, holidayToday, longDate, nextShopDay, weekday, type OrderClock } from "./order-clock";
+import { clockTime, CLOSES, donutDays, doors, holidayToday, longDate, nextShopDay, OPENS, weekday, type OrderClock } from "./order-clock";
 import { limitLines, rule, type Subject } from "./rules";
-import { cakeNamed, find, isCake, isRegular, read, ruledOut, wordsFor } from "./search";
+import { cakeNamed, find, isCake, isRegular, linesApart, read, ruledOut, wordsFor } from "./search";
 import site from "./site.json";
 import { aboutSize, sizeFor, SIZES } from "./sizes";
 import type { Asking } from "./state";
@@ -243,7 +243,15 @@ export interface Answers {
  * What to know about their day, in the bakery's own rules. It stands beside the form and again over
  * the message, and never goes into it. A field they filled in comes first, then their own words.
  */
-export function cautions(about: Asking, now: OrderClock, { question: words, day: when = "", dayAt = now, size: chosen = "", flavor = "", photo }: Answers): string[] {
+export function cautions(about: Asking, now: OrderClock, answers: Answers): string[] {
+  const { question: words, day = "" } = answers;
+  const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
+  // The time in the field for it, or the one in their own words.
+  const time = timeIn(day) ?? timeIn(typed || words !== question(about, now).text ? words : "");
+  const shut = time && (time.minutes < OPENS || time.minutes >= CLOSES) ? [`The shop is open 6\u00a0am to 8\u00a0pm, so it’s closed at ${time.typed.replace(" ", "\u00a0")}.`] : [];
+  return [...dayLines(about, now, answers), ...shut];
+}
+function dayLines(about: Asking, now: OrderClock, { question: words, day: when = "", dayAt = now, size: chosen = "", flavor = "", photo }: Answers): string[] {
   const typed = (about.kind === "search" ? about.words : about.typed)?.trim();
   // The plain question this sheet opened with isn't something they said.
   const theirs = typed || words !== question(about, now).text ? words : "";
@@ -254,7 +262,7 @@ export function cautions(about: Asking, now: OrderClock, { question: words, day:
   const order = { day, size: (about.kind === "size" ? about.size : chosen) || (said.size ?? sizeFor(said.people))?.name, photo: photo || said.photo, at: now };
 
   if (about.kind === "search") {
-    const { rows, dates, held } = find(page, theirs, now);
+    const { rows, dates, dated, held } = find(page, theirs, now);
     // The item is off. The cake they filled in, or the one in their words, still brings its own days.
     const cake = flavor || chosen || photo ? cakeNamed(flavor || ruledOut(theirs, now).keep) : undefined;
     if (cake) return limitLines([cake], order, true);
@@ -265,6 +273,9 @@ export function cautions(about: Asking, now: OrderClock, { question: words, day:
     }
     // The day in the field isn't in their words, so the lines for it are made here.
     if (rows.length > 0 && !held && day !== undefined) return when.trim() ? limitLines(rows, order) : dates;
+    // Nothing is listed, and the day still has its rules: "cheesecake tomorrow, no fruit".
+    if (day !== undefined && dated) return linesApart(page, dated, order, true);
+    if (day !== undefined && dates.length > 0 && !when.trim()) return dates;
     // With no day, a holiday is only near what they name now, not the item they took off or tapped before.
     if (day === undefined && !held && rows.length > 0) return rows.length > 3 ? [] : limitLines(rows, order);
     // A search for a bread we don't list is still an order for bread, most likely for the next day.

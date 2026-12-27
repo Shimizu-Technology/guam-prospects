@@ -132,7 +132,9 @@ export function rule({ item = {}, size, photo, regular, day, at }: Order): Rule 
 }
 
 /** These say themselves what they're about, or are about the whole shop. */
-const NAMES_ITSELF = /^(?:Artisan|Ask about|Custom|For a photo|The shop)/;
+const NAMES_ITSELF = /^(?:Ask about|Custom|For a photo|The shop)/;
+/** The four artisan breads are the only ones these are about. Beside any other bread, the line names the one it means. */
+const ARTISAN = /^Artisan/;
 const list = (names: string[]) => (names.length > 3 ? `${names[0]}, ${names[1]} and ${names.length - 2} more` : names.join(", ").replace(/, ([^,]*)$/, " and $1"));
 
 /** The same lines for several items at once. When a line isn't true of all of them, or there's more in the order, it names the ones it's about. */
@@ -146,7 +148,7 @@ export function limitLines(items: Subject[], order: Omit<Order, "item">, named =
     }
   }
   const all = new Set(items.map(({ name }) => name)).size;
-  const lines = [...about].map(([text, names]) => ((!named && names.length === all) || NAMES_ITSELF.test(text) ? text : `${list(names)}: ${text[0]!.toLowerCase()}${text.slice(1)}`));
+  const lines = [...about].map(([text, names]) => ((!named && names.length === all) || NAMES_ITSELF.test(text) || (ARTISAN.test(text) && names.length === 4) ? text : `${list(names)}: ${text[0]!.toLowerCase()}${text.slice(1)}`));
   return holiday ? [holiday, ...lines] : lines;
 }
 

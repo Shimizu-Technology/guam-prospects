@@ -715,6 +715,13 @@
     height: auto;
     margin: auto auto -2px;
   }
+  /* The left ones stand inside the end of their shelf. */
+  @media (max-width: 699px) {
+    .cb-shelf li:nth-child(odd) .cb-bread {
+      width: min(88%, 252px);
+      margin-right: 4%;
+    }
+  }
   /* The shelf edge, with the ticket clipped to it. */
   .cb-ledge {
     position: relative;
@@ -1030,9 +1037,6 @@
     padding-bottom: 0;
   }
   @media (max-width: 699px) {
-    .cb-intro-cakes {
-      padding-bottom: 32px;
-    }
     .cb-intro .cb-photo {
       margin-inline: calc(var(--cb-gutter) * -1);
     }
@@ -1064,6 +1068,60 @@
     aspect-ratio: auto;
     align-items: end;
     padding: 0 20% 6px;
+  }
+  /* Their Guam flag cake, cut in close, so the call and the sizes stay on a phone's first screen. */
+  .cb-cake-out img {
+    height: calc(var(--cb-w) * 0.42 + 150px);
+    object-position: 50% 30%;
+  }
+  /* On a phone the cake takes what the words leave, so the question under them shows with its first size. */
+  @media (max-width: 699px) {
+    .cb-intro-cakes {
+      --top: calc(var(--cb-notice) + 62px + var(--cb-canopy) + var(--cb-w) * 1.12);
+      grid-template-rows: 1fr auto;
+      gap: 16px;
+      min-height: min(100svh - var(--top) - 158px, 560px);
+      padding-bottom: 14px;
+    }
+    .cb-intro-cakes > div:first-child {
+      gap: 10px;
+    }
+    .cb-cake-out {
+      min-height: calc(var(--cb-w) * 0.42 + 84px);
+    }
+    .cb-cake-out img,
+    .cb-cake-out .cb-photo-art {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+    }
+    .cb-intro-cakes .cb-act-pair {
+      display: flex;
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: space-between;
+      gap: 2px 16px;
+    }
+    .cb-intro-cakes .cb-act-pair .cb-button {
+      width: 100%;
+    }
+    .cb-intro-cakes .cb-textlink {
+      margin-bottom: 0;
+    }
+    /* The first size comes straight after the question, and the note on the drawings after the last. */
+    .cb-sizes > .cb-wrap {
+      display: grid;
+    }
+    .cb-sizes-head {
+      display: contents;
+    }
+    .cb-sizes-head p {
+      order: 1;
+      margin-top: 18px;
+    }
+    .cb-sizes h2 {
+      font-size: clamp(1.4rem, 7vw, 1.9rem);
+    }
   }
   /* Their everyday breads, engraved, on the shelves behind the awning. */
   .cb-loaves-out {
@@ -1274,13 +1332,6 @@
     }
     .cb-group[data-photo] {
       display: grid;
-    }
-    .cb-group .cb-photo-guamcake {
-      margin: 0 calc(var(--cb-gutter) * -1) 6px;
-    }
-    .cb-group .cb-photo-guamcake img {
-      aspect-ratio: 5 / 4;
-      object-position: 50% 40%;
     }
     /* The fan of slices closes the list, down to the green band. */
     .cb-group .cb-photo-slices {
@@ -1558,7 +1609,7 @@
   .cb-sizes {
     /* One inch of cake, the same for all four at every width. */
     --cb-inch: calc((100vw - var(--cb-gutter) * 2) * 0.46 / 25.2);
-    padding: 40px 0 44px;
+    padding: 24px 0 36px;
     background: repeating-linear-gradient(90deg, #114734 0 26px, #17553f 26px 52px);
     color: #fffaea;
   }
@@ -1571,7 +1622,7 @@
   .cb-sizes ul {
     display: grid;
     gap: 16px;
-    margin-top: 24px;
+    margin-top: 14px;
   }
   .cb-sizes button {
     display: grid;
@@ -1860,35 +1911,49 @@
       height: 100%;
       object-fit: cover;
     }
-    .cb-cake-grid {
-      grid-template-columns: 1fr min(46%, 460px);
-      gap: 48px;
-      align-items: end;
-    }
+    /* The cake fills the band to the edge of the page, no wider than its 600 px file can carry. */
     .cb-cake-today {
-      padding-top: 64px;
+      padding-top: 0;
+    }
+    .cb-cake-grid {
+      grid-template-columns: 1fr min(50vw, 640px);
+      gap: 48px;
+      max-width: none;
+      margin-inline: 0;
+      padding-right: 0;
+      padding-left: max(var(--cb-gutter), (100vw - 1240px) / 2);
     }
     .cb-cake-grid > div {
       align-self: center;
-      padding-bottom: 64px;
+      padding-block: 56px;
+    }
+    .cb-cake-grid .cb-photo {
+      position: relative;
+      min-height: 420px;
+    }
+    .cb-cake-grid .cb-photo img,
+    .cb-cake-grid .cb-photo .cb-photo-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      object-fit: cover;
+      object-position: 50% 24%;
     }
     .cb-kitchen-grid {
       grid-template-columns: 1fr 1.1fr;
       gap: 56px;
       align-items: start;
     }
+    .cb-intro-cakes {
+      grid-template-columns: 1fr min(40%, 460px);
+      gap: 48px;
+    }
     .cb-intro-breads,
     .cb-intro-donuts {
       grid-template-columns: 1fr min(52%, 620px);
       gap: 48px;
-    }
-    /* The question on the left and what to do on the right, so the cakes drawn to scale come up under both. */
-    .cb-intro-cakes > div:first-child {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-      column-gap: 40px;
-    }
-    .cb-intro-cakes h1 {
-      grid-row: 1 / 3;
     }
     .cb-intro > div:first-child {
       padding-bottom: 48px;
@@ -2304,19 +2369,6 @@
     .cb-intro-breads {
       grid-template-columns: 1fr min(44%, 500px);
     }
-    /* Short enough that the whole size chart under it, captions and all, fits the first screen. */
-    .cb-intro-cakes {
-      grid-template-columns: 1fr;
-      padding-top: 24px;
-    }
-    .cb-intro-cakes > div:first-child {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-      gap: 14px 48px;
-      padding-bottom: 34px;
-    }
-    .cb-intro-cakes p {
-      max-width: 44em;
-    }
     .cb-group[data-drawn] li button {
       min-height: 96px;
       column-gap: 18px;
@@ -2364,7 +2416,7 @@
     }
     .cb-sizes {
       /* The largest cake fills what the first screen has left. */
-      --cb-inch: clamp(9.6px, calc((100vh - 412px - 15vw) / 19.4), calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8));
+      --cb-inch: clamp(9.6px, calc((100vh - 460px - 15vw) / 19.4), calc((min(100vw, 1240px + var(--cb-gutter) * 2) - var(--cb-gutter) * 2 - 96px) / 65.8));
       padding: 26px 0 12px;
     }
     .cb-sizes-head {
@@ -2406,11 +2458,30 @@
       grid-template-columns: 250px 1fr;
       gap: 40px;
     }
-    /* Shoulder to shoulder, the way loaves stand on a shelf. */
+    /* Shoulder to shoulder, the way loaves stand on a shelf. The first one stands inside its end. */
     .cb-bread {
       width: 108%;
       max-width: 290px;
       margin-inline: -4%;
+    }
+    .cb-shelf li:first-child .cb-bread {
+      width: 96%;
+      margin-inline: 4% 0;
+    }
+    /* Three short columns, level with the words beside them. */
+    .cb-kitchen {
+      padding-block: 60px 52px;
+    }
+    .cb-kitchen-grid {
+      grid-template-columns: 1fr 1.8fr;
+    }
+    .cb-kitchen ul {
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-rows: 1fr;
+    }
+    .cb-kitchen li button {
+      height: 100%;
+      font-size: 1.15rem;
     }
     .cb-box-grid h2 {
       font-size: 3rem;
