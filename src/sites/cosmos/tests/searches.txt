@@ -1511,7 +1511,6 @@ Lipton for the hotel pantry | match (more said) | Lipton |  |  | Ask about Lipto
 dish liquid, lemon | match (part missed) | Sunlight [Dishwashing liquid] | also: lemon |  | Ask Cosmos
 shampoo coconut | close (part missed) | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo; Suave Kids] |  |  | Ask Cosmos
 # Round 9: all three reports, and 85 new searches
--1 | all (more said) | everything |  |  | Ask Cosmos
 Can we get 2 cases Skittles and Starburst for our school store? No delivery needed, we can pick up. | match (more said) | Skittles, Starburst |  |  | Ask Cosmos
 Dove except bar soap | match (more said) | Dove [Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer] |  |  | Ask Cosmos
 Dove no Dove | unsure (more said) |  |  |  | Ask Cosmos
