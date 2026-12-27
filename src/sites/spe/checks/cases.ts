@@ -1777,6 +1777,20 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon ng", "nothing · diet"],
   ["can you e-mail me about udon", "noodles · close"],
   ["never ordered before, how do i get udon", "noodles"],
+  ["nothing but udon", "nothing · diet"],
+  ["udon? Not today. miso", "nothing · diet"],
+  ["hard no on udon", "nothing · diet"],
+  ["udon? Pass. How about miso?", "nothing · diet"],
+  ["noodles (-udon), miso", "nothing · diet"],
+  ["no 16, 24 or 28 oz bowls", "nothing · diet"],
+  ["a quote for udon, not an order", "noodles"],
+  ["no invoice needed, 5 cases udon", "noodles"],
+  ["no weekend delivery, 5 cases udon", "noodles"],
+  ["we make our own miso, need nori", "seaweed"],
+  ["86 the shrimp, rice 2 cs", "rice"],
+  ["udon, otherwise soba", "noodles · close"],
+  ["no fish - rice and miso only", "nothing · diet"],
+  ["bacon and rice. actually, just rice", "rice · close"],
 ];
 
 /** One thing, however it is written. */
