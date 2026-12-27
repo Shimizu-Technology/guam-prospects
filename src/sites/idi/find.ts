@@ -315,7 +315,7 @@ export const clarify = (text: string) =>
     .replace(/\b(p\.?o\.?|purchase order|order|invoice|ref(?:erence)?|account|acct|quote)\s*(?:no\.?|num(?:ber)?|#)\s*:?\s*#?\s*\d[\d-]{2,}(?! ?(?:x\b|cs|case|box|bag|pack|pkg|tray|oz|lb|ea\b|ct))/gi, "$1 ")
     .replace(/\bc\/s\b/gi, "cs")
     // "No need to slice the croissants" is about how they come.
-    .replace(/\bno need to (?:bag|cut|slice|wrap|box|rush|hurry|call|deliver(?=\s*[,.;]))\b(?: (?:it|them|the)\b)?/gi, "please")
+    .replace(/\bno need to (?:individually |pre[- ]?)?(?:bag|cut|slice|wrap|box|rush|hurry|call|deliver(?=\s*[,.;]))\b(?: (?:it|them|the)\b)?/gi, "please")
     // "No. 10 cans" is a size of can.
     .replace(/\bno\.? ?10(?= ?(?:cans?|tins?|x|-)\b| - )/gi, " ")
     // "Rice if you have it, if not bagels": the bagels are their second choice.
