@@ -7,8 +7,8 @@ import test from "node:test";
 import { answerTo, askLabel, isAside, movedOn, requestIn, sameAnswer, sentence, rulesOut, spokenFor, stillTrue, wordsFor } from "./answer.ts";
 import { askAsWritten, askFor, askForAnother, follow, LABEL, makeBrandAsk, messageFor, withoutItem, withoutOurs } from "./ask.ts";
 import { nameOf, PUBLISHED_ITEMS } from "./data.ts";
-import { getWarehouseStatus } from "./hours.ts";
-import { loadReading } from "./reading.ts";
+import { getWarehouseStatus, rightNow } from "./hours.ts";
+import { guarded, loadReading } from "./reading.ts";
 import { FILLER, FILLER_PHRASES } from "./words.ts";
 
 await loadReading();
@@ -22,7 +22,7 @@ const written = Object.values(groups).flat().map(([typed]) => typed);
 
 /** The only words a message may leave out. Written here by hand, apart from the site's own list. */
 const MAY_DROP = new Set(
-  ("do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls plz thanks thank thx tnx ty tysm salamat hi hello hey yo hafa adai in of to is are there " +
+  ("do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more r please pls plz thanks thank thx tnx ty tysm salamat hi hello hey yo hafa adai in of to is are there " +
     "looking for ran run running out low on good morning afternoon evening can could may would like id wed").split(" "),
 );
 const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’]/g, "");
@@ -306,7 +306,7 @@ test("a long order arrives whole, its lines as they were pasted", () => {
 });
 
 test("no search can stop the page", () => {
-  for (const typed of ["🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n", "treet, ".repeat(400), "3 cases of treet, ".repeat(150), "we have treet ".repeat(200), "no treet and ".repeat(200)]) {
+  for (const typed of ["mango is the one ".repeat(180), "mango no ".repeat(330), "mango - ".repeat(370), "i don't want ".repeat(230), "treet, mango i don't need ".repeat(110), "besides ".repeat(370), "treet other than ".repeat(170), "forget the ".repeat(270), `treet${" ".repeat(2900)}no`, "🍜", "udon 🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷 treet", "%", "(((", "\\", "[", "constructor", "__proto__ treet", "toString", "hasOwnProperty", "valueOf", "a".repeat(3000), "beef".repeat(750), "treet ".repeat(500), "1".repeat(3000), "\n\n\n", "treet\n\n", "treet, ".repeat(400), "3 cases of treet, ".repeat(150), "we have treet ".repeat(200), "no treet and ".repeat(200)]) {
     const from = process.cpuUsage();
     for (const rested of [false, true]) sentence(wordsFor(answerTo(typed, rested)));
     for (const [, draft] of drafts(typed, ["treet"])) if (typed.trim()) assert.equal(draft.question, typed.trim());
@@ -1931,4 +1931,119 @@ test("a courtesy word before or behind never changes what a refusal, a swap or s
   const rows = (typed) => { const answer = answerTo(typed, true); return ("items" in answer ? answer.items : []).map(({ id }) => id).join(); };
   for (const typed of lines) for (const each of [`${typed} please`, `${typed} thanks`, `${typed} tnx`, `hi ${typed}`, `please ${typed}`, `thanks, ${typed}`, `hi, ${typed}`]) if (rows(each) !== rows(typed)) wrong.push(`${each}: ${rows(each)} (${rows(typed)})`);
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+// ---------- round 13: a no in its own clause ----------
+
+const NO_CLAUSES = [
+  "OUT is the one I don't want",
+  "OUT I don't need",
+  "OUT we don't want",
+  "OUT is not what I want",
+  "OUT isn't needed",
+  "OUT not needed",
+  "OUT no thanks",
+  "OUT is a no",
+  "OUT we can skip",
+  "OUT is off the list",
+  "OUT, don't want it",
+  "don't send OUT",
+  "I don't want OUT",
+  "I don't need OUT",
+  "no OUT",
+  "skip OUT",
+  "the one I don't want is OUT",
+  "not OUT",
+];
+/** Every wording, before and after what they want, joined five ways, for all 110 pairs: 39,600 lines. Each run takes every seventh, and `ALL=1` takes them all. */
+const CLAUSES = NO_CLAUSES.flatMap((no) => [". ", ", ", " - ", " but ", " — "].flatMap((joint) => ["IN please", "2 cases of IN"].flatMap((want) => [no + joint + want, want + joint + no]))).flatMap((form) => PAIRS.map(([out, wanted]) => ({ typed: form.replaceAll("OUT", out[1]).replaceAll("IN", wanted[1]), out: out[0], wanted: wanted[0] }))).filter((_, i) => process.env.ALL || i % 7 === 3);
+test(`a no belongs to the item in its own clause, whichever is said first (${CLAUSES.length} lines)`, () => {
+  const wrong = [];
+  let quiet = 0;
+  for (const { typed, out, wanted } of CLAUSES) {
+    const answer = answerTo(typed, true);
+    // In the gap, in the rows, and behind "Show what we matched".
+    if (shownFor(typed).includes(ID[out])) wrong.push(`shown: ${typed}`);
+    if (!("items" in answer)) quiet++;
+    else if (answer.items.map(({ id }) => id).join() !== ID[wanted]) wrong.push(`${typed}: ${answer.items.map(({ id }) => id)}`);
+    else if (!sentence(wordsFor(answer)).includes(`We left out ${item(out).short}.`) || answer.out?.map(({ id }) => id).join() !== ID[out]) wrong.push(`left out: ${typed}: ${sentence(wordsFor(answer))}`);
+    // With either of them tapped before they wrote it, and both offices: the one they turned down waits for Keep or Remove.
+    if (!movedOn(typed, ID[out])) wrong.push(`not asked: ${typed}`);
+    if ("items" in answer && movedOn(typed, ID[wanted])) wrong.push(`asked about what they want: ${typed}`);
+    for (const [office, message] of sent({ about: [], question: typed })) if (message.includes(FULL[out]) || lost(typed, message).length > 0) wrong.push(`${office}: ${typed}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+  assert.ok(quiet < CLAUSES.length / 100, `${quiet} left to a person`);
+});
+
+test("“We left out” is only ever said of something they named, and never of what we show", () => {
+  const wrong = [];
+  for (const typed of everything) {
+    const answer = answerTo(typed, true);
+    for (const each of [answer, answer.guess]) for (const { id } of each?.out ?? []) {
+      const words = plain(PUBLISHED_ITEMS.find((one) => one.id === id).short).split(" ").concat(id.split("-"));
+      if (each.items.some((shown) => shown.id === id) || !movedOn(typed, id)) wrong.push(`${typed}: ${id}`);
+      else if (!requestIn(typed).tokens.some((token) => token.refused && (token.amount || token.words.some((word) => words.includes(word) || words.includes(word.replace(/s$/, "")))))) wrong.push(`${typed}: ${id} isn't in it`);
+    }
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+/** The wordings every search on these sites has to read, for all 110 pairs. C is a third item. */
+const COMMON = [
+  ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"],
+  ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"], ["A & B didn't sell, C please", "C", "AB"], ["A, B and C are out", "", "ABC"],
+  ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"], ["make that 2 cs B only", "B", ""], ["A + B - C", "", "C"], ["A and B are sold out here, send 2 cs", "AB", ""],
+  ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""], ["We don't have a wholesale account yet, need 5 cs A", "A", ""],
+  ["u got A", "A", ""], ["do yall have A", "A", ""], ["can u send A", "A", ""], ["r u guys carrying A", "A", ""], ["can ya'll send A", "A", ""], ["is A on ur list", "A", ""],
+];
+test(`the searches every buyer tries, for all pairs (${COMMON.length} wordings)`, () => {
+  const wrong = [];
+  for (const [wording, wants, refuses] of COMMON) for (const [i, [a, b]] of PAIRS.entries()) {
+    const others = NAMED.filter((each) => each !== a && each !== b);
+    const by = { A: a, B: b, C: others[i % others.length] };
+    const typed = wording.replace(/\b[ABC]\b/g, (letter) => by[letter][1]);
+    const answer = answerTo(typed, true);
+    const got = ("items" in answer ? answer.items : []).map(({ id }) => id);
+    if ([...refuses].some((letter) => shownFor(typed).includes(ID[by[letter][0]]))) wrong.push(`shown: ${typed}`);
+    if ([...wants].some((letter) => !got.includes(ID[by[letter][0]])) || (wants && got.length !== wants.length)) wrong.push(`${typed}: ${got}`);
+    if (wording.startsWith("make that") && !movedOn(typed, ID[a[0]])) wrong.push(`not asked: ${typed}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("turning to another item asks to keep or remove the one they tapped, and adding to it doesn't", () => {
+  const wrong = [];
+  for (const [[tapped, a], [other, b]] of PAIRS) {
+    for (const wording of ["Make that 2 cases of B only.", "make it B", "make that 4 cs B", "Actually, 2 cases of B please", "actually B", "change it to B", "change my order to B", "change to 2 cases of B", "just B", "just 3 cases of B", "just need the B", "B only", "A is the one I don't want. B please.", "No A. Just B."]) {
+      const typed = wording.replace(/\bA\b/, a).replace(/\bB\b/, b);
+      if (!movedOn(typed, ID[tapped])) wrong.push(`not asked: ${typed} (${a})`);
+    }
+    for (const wording of ["and 2 cases B", "plus B", "just add B too", `just ${a} and B`, `make that 2 cases of ${a} and 1 of B`]) if (movedOn(wording.replace(/\bB\b/, b), ID[tapped])) wrong.push(`asked: ${wording.replace(/\bB\b/, b)} (${tapped}, ${other})`);
+  }
+  for (const wording of ["make that 3 cases", "make it 4 cases by Friday", "actually 5 cases", "just 2 cases", "just checking the price", "only 2 cases please", "change the delivery to Friday", "actually, can you deliver by noon", "I just need it by Friday", "we just opened a store in Yigo"]) if (movedOn(wording, ID.mango)) wrong.push(`asked: ${wording}`);
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length} wrong`);
+});
+
+test("“are you open now” is answered for the moment they ask", () => {
+  const at = (day, hour, minute = 0) => { const { lead, more } = rightNow(Date.UTC(2027, 0, 3 + day, hour - 10, minute)); return `${lead} ${more}`.replace(/\u00a0/g, " "); };
+  assert.deepEqual([at(0, 13), at(1, 7), at(1, 9), at(1, 18), at(5, 17), at(6, 11, 59), at(6, 12)], [
+    "Usually closed now. Opens Monday at 8:00 am.", "Usually closed now. Opens today at 8:00 am.", "Usually open now. Closes at 5:00 pm.", "Usually closed now. Opens tomorrow at 8:00 am.",
+    "Usually closed now. Opens Saturday at 8:00 am.", "Usually open now. Closes at 12:00 pm.", "Usually closed now. Opens Monday at 8:00 am.",
+  ]);
+  for (const typed of ["Are you open now", "open now?", "r u open rn", "are you guys open right now"]) assert.match(sentence(wordsFor(answerTo(typed, true))), /^Usually (?:open|closed) now\. (?:Opens|Closes) /, typed);
+});
+
+test("a search that breaks leaves their words and a way to ask", () => {
+  const broken = guarded(new Proxy({}, { get: () => () => { throw new Error("broken on purpose"); } }));
+  for (const typed of ["treet", "2 cases beef stew, no mango", "🍜"]) {
+    const answer = broken.answerTo(typed, true);
+    assert.equal(broken.sentence(broken.wordsFor(answer)), "We couldn’t search for that. Ask us as written.");
+    assert.equal(broken.askLabel(answer, typed), "Ask my question");
+    assert.equal(answer.items, undefined);
+    assert.equal(broken.stillTrue(answer, typed), null);
+    // An item they tapped waits for Keep or Remove, since nobody read what they wrote after it.
+    assert.equal(broken.movedOn(typed, ID.treet), true);
+    for (const [, message] of sent({ about: [], question: typed })) assert.deepEqual(lost(typed, message), [], typed);
+  }
 });

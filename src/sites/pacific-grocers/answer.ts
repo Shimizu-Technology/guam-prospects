@@ -154,6 +154,8 @@ function heardAs(typed: string): string {
     if (!group || /\b(?:no|not|nothing|none|never|what|which|without)\b|n['’]?t\b/i.test(before) || /\b(?:also|too|as well)\b/i.test(after)) return words;
     return "except".padEnd(words.length - thing.length) + thing;
   });
+  // "The tall mango the kids like" is the tall mango.
+  line = line.replace(/(?<=\p{L}\s+)(?:that |which )?(?:the|my|our) (?:kids|customers|guys|staff|crew|regulars) (?:always |really |all )?(?:like|likes|love|loves|buy|ask for)(?=\s*(?:$|[,;.!?\n]))/giu, (words) => " ".repeat(words.length));
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
@@ -1050,7 +1052,7 @@ function guessFor(typed: string, rested: boolean): Answer {
     const [size, ...more] = tokens.flatMap(wantedAmount);
     const sized = !unread && size && size.kind !== "count" && more.length === 0 && tokens.every((t) => t.role === "amount" || t.role === "filler" || t.role === "neutral") ? PUBLISHED_ITEMS.filter((item) => agrees(item, size)) : [];
     if (sized.length > 0) return sized.length > 1 ? { kind: "many", items: sized, asks: 1, also: [] } : { kind: "found", items: sized };
-    if (!wants && tokens.some((t) => t.refused)) return { kind: "question", said: CANT_TELL, aside: true };
+    if (!wants && tokens.some((t) => t.refused)) return { kind: "question", said: passedIn(line, tokens).spans.length > 0 && !avoided ? LEAVE_OUT : CANT_TELL, aside: true };
     const strange = tokens.some((t) => t.role === "unknown" || (t.role === "known" && !t.refused));
     const aside = isBusiness(words, typed, strange);
     // "Clorox, no gel": they turned down all of what they named, so it isn't about something we haven't shown. "Fruit punch, no AriZona" is.
@@ -1193,11 +1195,12 @@ export function movedOn(text: string, id: string): boolean {
   // "Nut free please" is about what's in it, and "no invoice needed" is about the invoice.
   const itself = line.replace(/\b(?:no|not at|can['’]?t do)\s+(?!(?:thanks?|thank|need|longer|more|way|good|go|use|interest|deal|it|this|that|these|those|one|sir|maam|ma['’]am|po|sorry)\b)[\p{L}-]+/giu, " ");
   if (unreadNo(itself, tokensOf(itself)) && !dietIn(line, tokens, named) && !asksClaim(text)) return true;
-  const turning = INSTEAD.test(line) || tokens.some((token) => ONLY.test(token.typed));
-  const goods = tokens.filter((token) => !token.refused && (token.role === "known" || (token.role === "unknown" && !token.half && (turning || token.words.some(isGoods)))));
+  const instead = INSTEAD.test(line);
+  const turning = instead || tokens.some((token) => ONLY.test(token.typed));
+  const goods = tokens.filter((token) => !token.refused && (token.role === "known" || (token.role === "unknown" && !token.half && (instead || token.words.some(isGoods)))));
   if (goods.length === 0 || named.some((run) => run.items.some((item) => item.id === id)) || itemsFor(new Set(goods.flatMap((token) => token.words))).some((item) => item.id === id)) return false;
   // "Make that 2 cases of Watermelon only", "just watermelon": they've turned to another. "Just add rice too" is more of the same order.
-  if (INSTEAD.test(line) || (turning && !isQuestion(text) && goods.some((token) => token.role === "known" || token.words.some(isGoods)))) return !/\b(?:also|plus|too|as well|add(?:ing)?|extra|another)\b/i.test(line);
+  if (instead || (turning && !isQuestion(text))) return !/\b(?:also|plus|too|as well|add(?:ing)?|extra|another)\b/i.test(line);
   // "3 cases, 2 cases rice": the first of them can only be the item.
   const alone = line.split(/[,;.!?\n+&]+|\b(?:and|n|plus)\b/i).some((piece) => { const said = tokensOf(piece); return said.some((t) => t.amount?.kind === "count") && !said.some((t) => t.role === "known" || t.role === "unknown"); });
   return !AS_WELL.test(line) && !alone && !/\?/.test(text);

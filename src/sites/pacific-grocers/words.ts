@@ -6,7 +6,7 @@ import { ELSEWHERE, EXPORTS, isPlace, list, placeIn } from "./places.ts";
 
 /** Said around any request. Any other word beside an item, and it only comes close. `requests.test.mjs` holds the same list, so it can't grow unnoticed. */
 export const FILLER = list(
-  "do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more please pls plz thanks thank thx tnx ty tysm salamat hi hello hey yo hafa adai in of to is are there",
+  "do does you u yall guys i im ive we weve were me us have has got get carry sell stock need needs want wants order buy the a an some any more r please pls plz thanks thank thx tnx ty tysm salamat hi hello hey yo hafa adai in of to is are there",
 );
 /** Filler only when it's said together: "looking for" is, "for 300 people" isn't. */
 export const FILLER_PHRASES = [
@@ -22,7 +22,7 @@ export const TIME = list(
 );
 /** Ordinary words of a sentence. Next to an item's name they don't change which item it is; "brush" would. */
 const SENTENCE = list(
-  "besides aside apart my our your ur r stuff thing things his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
+  "besides aside apart though although carrying carries my our your ur r stuff thing things his her their mine ours it its this that these those here my for to at on out off up down about around into over under than then too also just only but if so because as no not dont doesnt didnt cant wont without except minus instead very really still ever yet again once twice " +
     "every all both another different same cheap cheaper cheapest best much many more most less few enough what whats which who whose where wheres when whens why how hows was be been am did done doing could would should will shall might must let lets know ask asking tell say said see give gimme send bring sent call email text fax number phone telephone contact talk speak person someone anyone people guests kids family friend friends " +
     "party parties event events wedding fiesta funeral picnic catering caterer restaurant restaurants hotel hotels store stores shop shops cafe bakery market markets school schools kitchen church office offices home house customer customers staff boss hold holds holding reserve reserved manager business wholesale retail discount discounts deal deals sale sales special specials promo promotion sample samples " +
     "price prices pricing priced cost costs fee fees charge charges free quote invoice invoices bill tax pay paying payment cash check cheque card credit terms term net account accounts open minimum minimums min maximum max limit available availability left inside large " +
