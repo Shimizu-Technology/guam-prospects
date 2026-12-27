@@ -10,6 +10,7 @@ export function WritingLine({
   onBlur,
   label,
   placeholder,
+  enter = "go",
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -17,6 +18,8 @@ export function WritingLine({
   onBlur?: () => void;
   label: string;
   placeholder: string;
+  /** What a phone writes on its Enter key. */
+  enter?: "go" | "search";
 }) {
   const box = useRef<HTMLTextAreaElement>(null);
   return (
@@ -41,7 +44,7 @@ export function WritingLine({
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          enterKeyHint="go"
+          enterKeyHint={enter}
         />
       </label>
       {value && (

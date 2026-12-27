@@ -85,8 +85,12 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   }
 
   const wanted = query.trim();
-  const heard = useHeard(wanted, given.trim());
-  const rested = useSettled(wanted, 1500) === wanted;
+  // Enter says they're done, so there's no pause to wait out.
+  const [entered, setEntered] = useState({ words: "", times: 0 });
+  const done = entered.words !== "" && entered.words === wanted;
+  const paused = useHeard(wanted, given.trim());
+  const heard = done ? wanted : paused;
+  const rested = useSettled(wanted, 1500) === wanted || done;
   // The same reading as Home. While they're still writing, it shows what it could become without counting it as an answer.
   // Our guess at a sentence we weren't sure of comes out only on a tap, and only for those words.
   const [openFor, setOpenFor] = useState("");
@@ -117,10 +121,10 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
     url.searchParams.delete("brand");
     window.history.replaceState(window.history.state, "", url);
   }
-  const paused = useSettled(wanted, 250);
+  const written = useSettled(wanted, 250);
   useEffect(() => {
-    if (paused) keep(paused);
-  }, [paused]);
+    if (written) keep(written);
+  }, [written]);
   const send = (draft: AskDraft) => {
     if (wanted) keep(wanted);
     onAsk(draft);
@@ -144,14 +148,20 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   // From far down the page, a new answer starts just under the line, not behind it.
   const shown = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const answered = useRef(heard);
+  const answered = useRef({ heard, times: 0 });
   useEffect(() => {
-    if (answered.current === heard) return;
-    answered.current = heard;
+    const pressed = answered.current.times !== entered.times;
+    if (answered.current.heard === heard && !pressed) return;
+    answered.current = { heard, times: entered.times };
     const under = bar.current?.getBoundingClientRect().bottom ?? 0;
     const top = shown.current?.getBoundingClientRect().top ?? under;
     if (top < under - 1) window.scrollBy(0, top - under);
-  }, [heard]);
+    if (!pressed) return;
+    // On a small phone the header makes way, so the first one stands on the screen whole.
+    const first = shown.current?.querySelector(".pg-facing-deck, .pg-missing-tag .pg-btn")?.getBoundingClientRect().bottom ?? 0;
+    const above = bar.current?.getBoundingClientRect().top ?? 0;
+    if (first > window.innerHeight && above > 0) window.scrollBy(0, above);
+  }, [heard, entered.times]);
 
   const shelves = BRAND_GROUPS.filter((group) => brand === "All" || group.brand === brand);
   const said = answer.kind === "writing" ? { before: "", lead: "", more: heard === wanted && read !== UNREAD ? "Keep writing, or ask us." : "Looking along the shelf…" } : wordsFor(answer);
@@ -162,11 +172,13 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
   const heading = answer.kind === "closest" && (answer.exact || answer.also.length > 0) ? countOf(results) : answer.kind === "closest" ? `${closestOf(results)}${published ? ` ${AS_TYPED}` : ""}` : answer.kind === "found" || answer.kind === "many" ? countOf(results) : "";
   const asWritten = answer.kind === "closest" || together;
 
+  /** The keyboard's search key puts the keyboard away and shows what's here. Asking is always a button of its own. */
   function submit(e: FormEvent) {
     e.preventDefault();
-    const now = answerTo(wanted, true);
-    if (now.kind === "many" && now.asks === 1) (document.activeElement as HTMLElement | null)?.blur();
-    else send(askFor(query));
+    (document.activeElement as HTMLElement | null)?.blur();
+    if (!wanted) return;
+    setEntered({ words: wanted, times: entered.times + 1 });
+    keep(wanted);
   }
 
   return (
@@ -180,7 +192,7 @@ export function LinesPage({ onAsk }: { onAsk: (draft: AskDraft) => void }) {
       <form className="pg-find" onSubmit={submit} role="search">
         <div className="pg-find-bar" ref={bar}>
           <div className="pg-find-tag">
-            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="Search items or ask us" />
+            <WritingLine value={query} onChange={write} onFocus={() => setReached(true)} label="Search the featured items, or write what you need" placeholder="Search items or ask us" enter="search" />
           </div>
         </div>
         <div className="pg-find-brands" role="group" aria-label="Show one brand">
