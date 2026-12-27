@@ -2450,8 +2450,8 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["udon dake, kome wa raigetsu", "noodles · close"],
   // Who signed it, where it goes, one line left off, and a no or an only said of a whole list.
   ["salmon w/o rice", "fish frozen-fish"],
-  ["tofu w/o rice", "tofu"],
-  ["tofu w/o udon", "tofu"],
+  ["tofu w/o rice", "nothing · diet"],
+  ["tofu w/o udon", "nothing · diet"],
   ["salmon w/o nori", "fish frozen-fish"],
   ["rice w/o nori", "rice"],
   ["salmon, no rice", "fish frozen-fish"],
@@ -2592,6 +2592,11 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["うどん 数量4（大）", "noodles"],
   ["米をキャンセルしてうどんは残してください", "noodles"],
   ["米は保留、うどんは2倍で", "noodles"],
+  ["ramen, no Hikari", "nothing · left out"],
+  ["ramen, no hikari", "nothing · left out"],
+  ["2 cs ramen (not hikari)", "nothing · left out"],
+  ["2 cs ramen, no Zorbax", "nothing · left out"],
+  ["rice, no chili", "nothing · left out"],
 ];
 
 /** One thing, however it is written. */

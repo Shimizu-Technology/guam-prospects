@@ -1715,21 +1715,28 @@ function oneLeftOff(typed: string): Tidied | null {
   const pieces = cover(mend(tokenize(what)));
   // "But not spicy": no card says how it tastes.
   if (/^not$/i.test(how) && /^(?:(?:too|so|very|that|super)\s+)?(?:spicy|hot|sweet|sour|thick|thin|big|small|mild|sticky|chewy|greasy|oily|bitter|strong)$/i.test(what)) return { text: rest, gone: [], also: `${how} ${what}` };
+  // "Ramen, no Hikari": no card says who made it, so only they can answer that. Neither does an unknown name with a capital, further down.
+  if (pieces.some(({ text }) => MAKERS.has(text) || NAMED.has(text)) || BRANDS_JA.test(what)) return null;
   const goods = goodsIn(what);
   const between = counted && /^\s*[,、]?\s*(?:(?:and|plus|&|also)\s+)?(?:\d|[^\s、,。]+\d)/i.test(after);
   if (goods.length) {
     if (!pieces.every(({ kind }) => kind === "product" || kind === "filler") || goods.some((word) => goodsIn(rest).some((other) => sameThing(word, other) || linesOf(other).some((id) => linesOf(word).includes(id))))) return null;
     // Sesame is a seasoning here, and an allergy somewhere else.
     if (/^(?:sesame|soy|soya|egg|wheat|nuts?|peanuts?|shellfish|seafood)s?$/i.test(what) && !between) return null;
+    // "Noodles without gyoza" is about what is in the noodles.
+    if (!between && /^w/i.test(how) && goods.some(isFood) && goodsIn(rest).some((word) => linesOf(word).some((id) => PREPARED.has(id)))) return null;
     const choice = counted && /^not$/i.test(how);
     if (!(between || choice || (!japanese && !goodsIn(rest).some((word) => goods.some((no) => mayHold(word, no)))))) return null;
     return { text: rest, gone: goods, off: what };
   }
   const named = squeeze(what);
   const one = named.replace(/s$/, "");
+  // Named again in the rest, "chili and household goods, no chili", or in one of our drawings: the reader below knows more about it.
+  if (squeeze(rest).includes(one) || LINES.some((card) => draws(card, [what.toLowerCase(), one]))) return null;
   // An allergen, a diet or a meat is for the shared reader, whatever it stands beside.
   if (FOODS.has(named) || FOODS.has(one) || askedToLeaveOut(found[0]) !== null || contents(what)) return null;
   if (NOT_OURS.has(named) || NOT_OURS.has(one)) return { text: rest, gone: [], off: what };
+  if (/\p{Lu}/u.test(what) && /\p{Ll}/u.test(typed)) return null;
   if (japanese || !/^no$/i.test(how) || !pieces.every(({ kind }) => kind === "left" || kind === "filler") || NOT_A_THING.test(what)) return null;
   return { text: rest, gone: [], off: what, doubt: !counted };
 }
