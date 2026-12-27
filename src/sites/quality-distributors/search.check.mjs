@@ -648,7 +648,9 @@ no legs | nothing | We’ve left out legs. Ask us what else is in.
 wings x 3 | Chicken wings | Chicken wings
 Håfa adai! Please quote rice. And 2 trays of eggs. | Rice, Eggs, Liquid eggs | These come closest.
 No beef. Just eggs please. | Eggs, Liquid eggs | We’ve left out beef. Eggs and liquid eggs come closest.
-drop the milk, keep butter and cheese | nothing | We may have read that wrong, so we haven’t guessed.
+drop the milk, keep butter and cheese | Butter, Cheese, Cream cheese | We’ve left out milk. These come closest.
+5 cs chicken (no wings), 2 cs rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out wings. These come closest.
+4 cs striploin steaks, 2 cs pork chops -Joe | Striploin steaks, Pork chops | 2 items
 no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken. Chicken thighs come closest.
 breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.
 ❌ shrimp ✅ cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
@@ -831,7 +833,77 @@ const NO_WINS = [
   ["no A left, send 4", "A", ""],
   ["no A on the shelf, need 3 cases", "A", ""],
 ];
-function precheck(rows = [...AFTERWARDS, ...NO_WINS]) {
+/** Who signed it and where it goes, amounts on either side, and a no typed any old way. */
+const ORDERLY = [
+  ["4 cs A, 2 cs B -Joe", "AB", ""],
+  ["4 cs A, 2 cs B - Joe", "AB", ""],
+  ["4 cs A, 2 cs B (Joe @ Proa)", "AB", ""],
+  ["4 cs A, 2 cs B. Thanks! -Joe at Proa", "AB", ""],
+  ["2 cs A, deliver to 123 Marine Corps Dr", "A", ""],
+  ["cancel the A keep the B", "B", "A"],
+  ["nix the A, double the B", "B", "A"],
+  ["hold the A, double the B", "B", "A"],
+  ["5 cs A; hold B", "A", "B"],
+  ["A w/o B", "A", "B"],
+  ["5 cs A (NOT B)", "A", "B"],
+  ["2 cs A, no B, and 2 cs C", "AC", "B"],
+  ["A 3 B 2 C 1", "ABC", ""],
+  ["A 10 B 6", "AB", ""],
+  ["A x3 B x2", "AB", ""],
+  ["A qty 5, B qty 6", "AB", ""],
+  ["A qty 4", "A", ""],
+  ["A qty: 12", "A", ""],
+  ["A quantity 4", "A", ""],
+  ["A ea 5", "A", ""],
+  ["A x5", "A", ""],
+  ["2 boxes A", "A", ""],
+  ["PO#4471 A 10", "A", ""],
+  ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
+  ["A or dragonfruit", "A", ""],
+  ["A, no tofu", "A", ""],
+  ["A, no kimchi", "A", ""],
+  ["A but not the sticky ones", "A", ""],
+];
+/** A "no" or an "only" in front of a list covers every line of it, and "each" gives every one of them the last word. */
+const LISTED = `
+no pork: ribs, chops, sausage | | pork, bacon, ham
+no pork ribs, chops, sausage | | pork, bacon, ham
+no beef: ribs, steaks, patties | | beef, steak
+no breaded: shrimp, wings, fish | Shrimp | Breaded shrimp, Breaded fish portions
+no breaded: shrimp, cod | Shrimp, Cod fillets | Breaded shrimp, Breaded fish portions
+beef only: ribs, steaks | Beef ribeye | pork, chicken, turkey, salmon, halibut
+beef only: patties, ribs | Beef patties, Beef rib | pork, chicken
+pork only: ribs, chops | Pork spareribs, Pork chops | beef, chicken
+chicken only: wings, thighs | Chicken wings, Chicken thighs | turkey, beef
+chicken only: breasts, nuggets | Chicken breasts, Chicken nuggets | turkey, beef
+turkey only: breast, roast | Turkey breast, Turkey roast | chicken, beef, pork
+frozen only: shrimp, eggs | Shrimp |
+can you quote a case each of chicken wings, thighs and breasts | Chicken wings, Chicken thighs, Chicken breasts | beef
+can you quote a case each of chocolate and dry milk | Chocolate milk, Dry milk | beef
+can you quote a case each of halibut, swiss and t-bone steaks | Halibut steaks, Swiss steak, T-bone steaks | pork
+no 4 oz beef patties, just 3 oz | Beef patties | pork
+no 16/20 shrimp, just 21/25 | Shrimp | beef
+milk, not the ones with chocolate | Milk | Chocolate milk
+shrimp, not the ones with breading | Shrimp | Breaded shrimp
+steak, not the ones with a bone | Striploin steaks | T-bone steaks
+all beef cept steak | Ground beef | steak
+all the chicken but the wings | Chicken thighs | wings
+chicken except nuggets | Chicken thighs | nuggets
+cheese but not smelly | Cheese |
+`;
+function listed() {
+  for (const line of LISTED.trim().split("\n")) {
+    const [typed, shown, never = ""] = line.split("|").map((one) => one.trim());
+    checked += 1;
+    const found = find(typed);
+    const wrong = rules(typed, found);
+    const got = found.foods.map((food) => food.name);
+    for (const one of shown.split(", ").filter(Boolean)) if (!got.includes(one)) wrong.push(`no ${one}`);
+    for (const one of never.split(", ").filter(Boolean)) for (const name of [...got, ...(found.all ?? []).map((food) => food.name)]) if (name.toLowerCase().includes(one.toLowerCase())) wrong.push(`shows ${name}`);
+    miss(typed, wrong);
+  }
+}
+function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY]) {
   const foods = FOODS.filter((food) => food.hold !== "paper");
   // Nothing we say has a cut-up piece of their words in it, or two marks in a row.
   const tidy = (typed, found) => {
@@ -858,12 +930,13 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS]) {
           if (there.includes(by[one])) wrong.push(`shows ${by[one].name}`);
           if (!isDropped(by[one], typed)) wrong.push(`opens ${by[one].name} without asking`);
         }
-        for (const one of shown) if (isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
+        // Our orders don't say which are sticky, so that one asks.
+        for (const one of say.includes("sticky") ? "" : shown) if (isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
         // Everything they named is on the page, left out by name, or in "Also in your question".
         const says = Object.values(sayFound(found)).join(" ").toLowerCase();
         if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out")) wrong.push(`${by[one].name} is gone without a word`);
         const { heading, also = "" } = sayFound(found);
-        if (say.startsWith("2 cs A") && also.includes("Also in your question")) wrong.push(`says “${also}”`);
+        if (say.startsWith("2 cs A") && also.includes("Also in your question") && !(say.includes("no B, and 2 cs C") && c.name.toLowerCase().includes(b.name.toLowerCase()))) wrong.push(`says “${also}”`);
         if (exact) {
           const plainly = say.startsWith("We") ? `need 5 cs ${by.A.name.toLowerCase()}` : typed.replace(/^u |\bu\b|\byall\b/, (one) => one.replace(/u|yall/, "you"));
           if (heading !== sayFound(find(plainly)).heading) wrong.push(`headed “${heading}”, and “${plainly}” isn't`);
@@ -2299,6 +2372,7 @@ justThat();
 parties();
 net();
 precheck();
+listed();
 oddWords();
 sayings();
 everyday();

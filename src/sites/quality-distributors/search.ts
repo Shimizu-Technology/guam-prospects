@@ -1,4 +1,4 @@
-import { dietRequest, foodInEnglish, putOff, saysNo, type DietRequest } from "../../kit/diet";
+import { dietRequest, foodInEnglish, putOff, saysNo, signature, type DietRequest } from "../../kit/diet";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
@@ -598,6 +598,15 @@ export function find(query: string): Found {
 }
 /** The same with nothing caught, so the checks hear about it. */
 export function lookFor(query: string): Found {
+  const found = checkedOver(query);
+  if (found.foods.length > 0 || found.no !== "unsure") return found;
+  // "Cheese, but not smelly": our orders never say which are, so the cheese is as close as we can get.
+  const [, food = "", how = ""] = /^\s*([a-z][a-z -]*?),? but not (?:too |so |the |those |very )*([a-z]+)(?: ones?| kinds?| types?)?[\s.!?]*$/i.exec(query) ?? [];
+  if (!how || !isOne(food) || isKnown(ruledWords(how)) || ASIDE.has(single(how.toLowerCase())) || NEEDS.test(how.toLowerCase()) || dietRequest(`no ${how}`, { names: [], isFood: () => false })?.kind === "contents") return found;
+  const near = checkedOver(food);
+  return near.foods.length > 0 && !near.no ? { ...near, typed: found.typed, sentence: found.sentence, kind: "closest", whole: false, unsaid: how.toLowerCase() } : found;
+}
+function checkedOver(query: string): Found {
   const found = lookedFor(query);
   // A "no" beats a "yes": whatever any part of it rules out isn't on the page, wherever else they typed it.
   const { ruled = [], spared = [] } = refused;
@@ -640,8 +649,9 @@ const OF_ONE = [
 function sameAnimal(found: Found): Found {
   if (found.foods.length === 0) return found;
   // "Chicken nuggets didn't sell, ground beef please" isn't about nuggets any more.
-  const said = noAfter(found.typed);
-  let rest = (said === found.typed ? said : said.replace(/\bno the [^;]*/g, "")).toLowerCase().replace(/(^|\s)-(?=[a-z])/g, "$1no ").replace(/[-\u2010-\u2015]/g, " ").replace(/\s+/g, " ");
+  const signed = spelledOut(found.typed);
+  const said = noAfter(signed);
+  let rest = (said === signed ? said : said.replace(/\bno the [^;]*/g, "")).toLowerCase().replace(/(^|\s)-(?=[a-z])/g, "$1no ").replace(/[-\u2010-\u2015]/g, " ").replace(/\s+/g, " ");
   const pairs: { said: string; from: string[]; thing: string; same: RegExp }[] = [];
   OF_ONE.forEach((one, i) => {
     rest = rest.replace(one, (said: string, first: string, second: string) => {
@@ -806,9 +816,33 @@ function feasts(text: string): string {
     .replace(/(\bparty\b[^,.;:!?\n]{0,40}?) (?=(?:(?:we|i|so|and|please|pls) )*(?:need|want|looking for|send|quote|(?:can|could) (?:we|i|you|u)|do (?:you|u))\b)/gi, (say, party: string) => (/\bparty\b/i.test(text) ? say : `${party}; `));
 }
 
+/** One word for all of them, in front or behind: "beef only: ribs, patties", "a case each of chocolate and dry milk", "no breaded: shrimp, cod". */
+function withEach(typed: string): string {
+  const list = (items: string) => items.split(/\s*(?:[,;\n&]|\band\b)\s*/i).map((one) => one.trim()).filter(Boolean);
+  return typed
+    .replace(new RegExp(`^\\W*(?:only )?((?:${ANIMALS})) only\\s*[:–—-]\\s*([\\s\\S]+)$`, "i"), (say, kind: string, items: string) => (UNWANTED.test(items) ? say : list(items).map((one) => (one.toLowerCase().includes(kind.toLowerCase()) ? one : `${kind} ${one}`)).join(", ")))
+    .replace(/^\W*no (breaded|cooked|smoked|raw|boneless|sliced|diced)\s*:\s*([\s\S]+)$/i, (say, how: string, items: string) => (UNWANTED.test(items) ? say : `${items}. ${list(items).map((one) => `no the ${how} ${one}`).join("; ")}${/^breaded$/i.test(how) && /\bfish|cod|haddock|pollock/i.test(items) ? "; no the breaded fish portions" : ""}`))
+    .replace(/(?<=\beach (?:of )?)([a-z][^.;:!?\n\d]*?(?:,| and ) ?[^.;:!?\n\d]*?) ([a-z]+)(?=[\s.!?]*$)/i, (say, items: string, last: string) => {
+      const each = list(items);
+      return each.length > 1 && each.every((one) => isName(tokensOf(`${one} ${last}`))) ? each.map((one) => `${one} ${last}`).join(", ") : say;
+    })
+    // "No 4 oz patties, just 3 oz": the same thing in another size.
+    .replace(/^\W*no ((?:\d+\/\d+|\d[\d.]* ?(?:oz|lbs?|ct|in|inch|kg|g)))\.? ([a-z][a-z ]*?)[,;.]? (?:just|only) (?:the )?(\d+\/\d+|\d[\d.]* ?(?:oz|lbs?|ct|in|inch|kg|g))\.?(?: ones?)?(?=[\s.!]*$)/i, (say, _no: string, food: string, size: string) => (isOne(food) ? `${size} ${food}` : say))
+    // "Milk, not the ones with chocolate"
+    .replace(/^([a-z][a-z -]*?),? (?:but )?(?:not|no) (?:the )?(?:ones?|kinds?|types?) (?:with|that (?:have|has|are|is)|in) (?:the |an? |any )?([a-z]+)(?=[\s.!]*$)/i, (say, food: string, what: string) => {
+      const [word = ""] = tokensOf(what);
+      const out = named(coreOf(food).asked).filter((one) => tokensOf(one.name).some((part) => part === word || (word === "bone" && /bone/.test(part)) || (/^bread(?:ing|ed)?$/i.test(what) && part === "breaded")));
+      return out.length > 0 ? `${food}; ${out.map((one) => `no the ${one.name.toLowerCase()}`).join("; ")}` : say;
+    });
+}
+
 /** "U got ribeyes", "do yall have eggs", "r ur eggs fresh". A pack size keeps its "U/10". */
-const spelledOut = (text: string) =>
-  text
+const spelledOut = (typed: string) =>
+  // "-Joe" and "(Joe @ Proa)" at the end are who's writing.
+  withEach(typed.slice(0, typed.length - signature(typed).length))
+    .replace(/\b['’]?cept\b/gi, "except")
+    // "Canned goods qty: 12"
+    .replace(/(?<=[a-z])\s*[,:]?\s*\b(?:qty|quantity)\s*[:.]?\s*(?=\d)/gi, " ")
     .replace(/\by['’]?all\b|\bya['’]ll\b/gi, "you")
     .replace(/(?<![\w./&-])r (?=(?:u|ur|you|your|the|there|these|those|any|yall)\b)/gi, "are ")
     .replace(/(?<![\w./&-])ur(?![\w./&-])/gi, "your")
@@ -849,6 +883,11 @@ const NO_AFTER: readonly RegExp[] = [
   /(?:(?:just |really )?(?:did ?n['’]?t|did not|do ?n['’]?t|do not|does ?n['’]?t|are ?n['’]?t|is ?n['’]?t|wo ?n['’]?t) (?:sell(?:ing)?|move|moving))(?: (?:well|here|at all|for us))?/i,
 ].map((no) => new RegExp(`(^|[.;!?\\n]\\s*|,\\s*(?:and |but |so )?)([a-z][^.;:!?\\n]*?),? (?:${no.source})(?: (?:please|thanks|this (?:time|week|month)|right now|anymore|any more|today))?\\s*(?:$|[.,;!\\n]\\s*|(?= (?:but|and|so)\\b))`, "gi"));
 const BUT_NOT = /^([^.;:!?\n\d]+? or [^.;:!?\n\d]+?),? but (?:not|no) (?:the |any )?([^.,;:!?\n]+?)(?=[\s.!?]*$)/i;
+/** "Tortillas w/o cheese", "5 cs tortillas (NOT cheese)", "2 cs tortillas, no cheese, and 2 cs eggs". */
+const WITHOUT = /^([^.;:!?\n]+?) w\/o(?:ut)? (?:the |any )?([^.;:!?\n,\d]+?)(?=[\s.!]*$)/i;
+const NOT_ME = /([^.;:!?\n]+?) ?\((?:not|no) (?:the |any )?([^()\d]+?)\)\s*,?/gi;
+const NO_ON_IT = /(\d ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|sacks?)\b[^.;!?\n]*?), no (?:the |any )?([^,.;!?\n\d]+?), (?:and )?(?=\d)/gi;
+const ONE_OUT = [BUT_NOT, WITHOUT, NOT_ME, NO_ON_IT].map((one) => new RegExp(one.source, "i"));
 const SKIPPED = "(?:skip|no|none|cancel(?:led)?|out|not (?:needed|now|this (?:time|week)|wanted)|no need|no thanks|pass|0)";
 /** Read before the "please" comes off, since that's what says the milk is wanted. */
 const noThanks = (typed: string) =>
@@ -860,7 +899,7 @@ const noThanks = (typed: string) =>
     });
 /** "Scratch the eggs", "not a fan of eggs", "loaded with eggs". */
 const SCRATCHED =
-  /(^|[,.;!\n]\s*|\b(?:and|but|so|then|actually) )(?:(?:please|pls|just|actually|we['’]?re|i['’]?m|we are|i am|let['’]?s) )*(?:scratch|drop(?! ?off)|cancel|remove|delete|cross off|take off|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:already |still |all )?loaded (?:up )?(?:with|on)) (?:the |that |my |our )?([a-z][^,.;:!?\n]*?)(?=(?: (?:please|pls|thanks|from (?:the|my|our|that) (?:order|list)))*\s*(?:$|[,.;!\n]|so (?:just|only)\b))/gi;
+  /(^|[,.;!\n]\s*|\b(?:and|but|so|then|actually) )(?:(?:please|pls|just|actually|we['’]?re|i['’]?m|we are|i am|let['’]?s) )*(?:scratch|drop(?! ?off)|cancel|remove|delete|cross off|take off|nix|ditch|hold(?: off on)?|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:already |still |all )?loaded (?:up )?(?:with|on)) (?:the |that |my |our )?([a-z][^,.;:!?\n]*?)(?=(?: (?:please|pls|thanks|from (?:the|my|our|that) (?:order|list)))*\s*(?:$|[,.;!\n]|(?:so|but|and) (?:just|only|keep|double|triple)\b|(?:keep|double|triple)\b))/gi;
 const NTH: Record<string, number> = { first: 0, "1st": 0, former: 0, second: 1, "2nd": 1, third: 2, "3rd": 2, last: -1, latter: -1 };
 function noAfter(typed: string): string {
   let text = typed
@@ -875,6 +914,9 @@ function noAfter(typed: string): string {
       const names = joinedNames(list);
       return names?.every((name) => isName(ruledWords(name))) ? `${start}${names.map((name) => `no the ${name}`).join("; ")}` : say;
     });
+  // "Cancel the eggs, keep the milk"
+  if (text !== typed) text = text.replace(/\s*[,.;]?\s*\b(?:(?:and|but|so|just|please) )*(?:keep|double|triple) (?:up (?:on )?)?(?:the |our |my )?(?=([a-z][^,.;!?\n]*))/gi, (say, food: string) => (isOne(food) ? "; " : say));
+  text = [WITHOUT, NOT_ME, NO_ON_IT].reduce((now, one) => now.replace(one, (say, before: string, food: string) => (joinedNames(food)?.every((name) => isName(ruledWords(name))) && partsOf(before).some(isOne) && !isName([...coreOf(partsOf(before).at(-1)!).asked, ...tokensOf(food)]) ? `${before}; ${refusing(food)} ` : say)), text);
   text = NO_AFTER.reduce((now, one) => now.replace(one, (say, start: string, list: string) => {
     // "Rice, shrimp I don't need": the rice is its own item. "Rice, shrimp and eggs are off the list" isn't.
     const joined = /(?:\b(?:and|or|n)\b|[&+])/i.test(list);
@@ -897,7 +939,7 @@ function noAfter(typed: string): string {
   // "Eggs + bacon - ham"
   if (/\S ?\+ ?\S/.test(text)) text = text.replace(/\s[-–—]\s+([a-z][a-z' -]*?)(?=\s*(?:$|[,.;+!\n]|\s[-–—]\s))/gi, (say, food: string) => (isKnown(ruledWords(food)) ? `; no the ${food}` : say));
   // "Any beef but brisket", "beef other than brisket"
-  return text.replace(/\bany (?:kinds? of |other )?([^,.;:!?\n]+?) but (?:the |not )?(?!no\b|just\b|only\b|if\b|we\b|i\b)([^,.;:!?\n]+?)(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi, (say, kind: string, food: string) => (isOne(kind) && isKnown(ruledWords(food)) ? `${kind}, no the ${food}` : say));
+  return text.replace(/\b(?:any|all)(?: of)?(?: the| your)? (?:kinds? of |other )?([^,.;:!?\n]+?) but (?:the |not )?(?!no\b|just\b|only\b|if\b|we\b|i\b)([^,.;:!?\n]+?)(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi, (say, kind: string, food: string) => (isOne(kind) && isKnown(ruledWords(food)) ? `${kind}, no the ${food}` : say));
 }
 
 /** Not a "no" to look for, and not a food to list: what they've put off, what it's all for, and what mustn't stand in for it. */
@@ -958,7 +1000,10 @@ function sparedIn(text: string, ruled: string[][], all?: string, typed = ""): Fo
   // "Breaded shrimp and rice, scratch the shrimp" means the breaded ones. With shrimp on the order as well, it's only that.
   const scratched = [...typed.matchAll(SCRATCHED)].filter(([say]) => !/\b(?:fans?|loaded)\b/i.test(say)).flatMap(([, , list]) => joinedNames(list!) ?? []).map((name) => ruledWords(name).join(" "));
   const listed = partsOf(typed.replace(SCRATCHED, ";")).map((part) => ruledWords(part.replace(SEND_US, "").replace(/^[\W\d]*(?:(?:cs|cases?|bags?|box(?:es)?|lbs?) )?(?:of )?(?=[a-z])/i, "")).join(" "));
+  // "Cancel the eggs, keep the liquid eggs"
+  const kept = typed.split(/\b(?:keep|double|triple)\b/i).slice(1).flatMap(partsOf).map((part) => ruledWords(part.replace(/^\W*(?:up |on |the |our |my )+/i, "")).join(" "));
   const apart = (words: string[], asked: string[]) =>
+    (scratched.includes(words.join(" ")) && kept.includes(asked.join(" ")) && asked.length > words.length) ||
     all === undefined || (asked.some((word) => !words.includes(word) && !new RegExp(`^(?:${ANIMALS}|canned|and)$`).test(word)) && (!scratched.includes(words.join(" ")) || listed.includes(words.join(" "))));
   return (all === undefined ? justThose(text) : partsOf(all)).flatMap((part) => {
     const { asked } = coreOf(fold(all === undefined ? part : part.replace(SEND_US, "")).replace(PACK, "").replace(AMOUNT, " ").replace(new RegExp(`\\b${POLITE}\\b`, "g"), " ").trim());
@@ -1110,7 +1155,7 @@ function reading(query: string): Found {
   const offOrder = noThanks(written) !== written || noAfter(ticked) !== ticked;
   const strict = diet && (diet.kind !== "avoid" || FOR_A_DIET.test(typed) || (diet.foods.some((word) => NEVER_A_CHOICE.has(single(word))) && !(offOrder && out.length > 0 && out.every((words) => isName(words)))));
   // "We don't eat pork. Need chicken thighs": no allergy and no faith, so the rest is listed and the page says how far that goes.
-  const mixed = offOrder && BUT_NOT.test(ticked) && out.flat().some((word) => !isFood(word) || /^(?:cheese|milk|egg|butter|flour|sugar)$/.test(word)) && MADE_OF_MORE.test(rest);
+  const mixed = offOrder && ONE_OUT.some((one) => one.test(ticked)) && out.flat().some((word) => !isFood(word) || /^(?:cheese|milk|egg|butter|flour|sugar)$/.test(word)) && MADE_OF_MORE.test(rest);
   const byName = mixed || (!strict && diet !== null && (WONT_EAT.test(typed) || diet.foods.some((word) => ASK_INSIDE.has(single(word)))));
   if (strict) {
     return { ...base, ruled: diet.kind === "contents" ? undefined : diet.foods.map(tokensOf), kind: "need", no: "ingredients", foods: diet.kind === "contents" ? askedAbout(plain, diet) : [] };
@@ -1657,7 +1702,7 @@ function orNot(ask: () => boolean): boolean {
 }
 export function turnsDown(food: Food, typed: string): boolean {
   const { ruled = [], foods, spared = [] } = reading(typed);
-  const text = noAfter(runningOut(noThanks(typed)));
+  const text = noAfter(runningOut(noThanks(spelledOut(typed))));
   if (spared.includes(food) || (text !== typed && foods.includes(food))) return false;
   const refused = [...ruled, ...without(text).out].filter((words) => words.length > 0 && !words.every((word) => ASIDE.has(word)));
   if (refused.some((words) => isRuled(food, words) || (isInside(food, words) && !isItself(food, tokensOf(text))) || words.every((word) => IT.has(word)))) return true;
@@ -1678,7 +1723,7 @@ export const isRefused = (food: Food, text: string): boolean => orNot(() => refu
 export function refuses(food: Food, text: string): boolean {
   const { ruled = [], rest = "", foods, spared = [] } = reading(text);
   if (spared.includes(food)) return false;
-  const refused = ruled.length > 0 ? ruled : foods.includes(food) ? [] : without(noAfter(runningOut(noThanks(text)))).out;
+  const refused = ruled.length > 0 ? ruled : foods.includes(food) ? [] : without(noAfter(runningOut(noThanks(spelledOut(text))))).out;
   // "Wings, not breaded" is still wings.
   return isLeftOut(food, refused.filter((words) => words.length > 0 && !words.every((word) => ASIDE.has(word))), rest, null);
 }
