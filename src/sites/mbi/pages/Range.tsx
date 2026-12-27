@@ -261,7 +261,7 @@ export function RangePage() {
     if (!find) status = lost ? "The search didn’t load. Ask us." : "Looking…";
     else if (rested !== typed && items.length + like.length === 0 && !found.service) status = "Looking…";
     else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
-    else if (found.browse) status = EVERYTHING;
+    else if (found.browse) status = items.length < PRODUCTS.length ? `${items.length} of our ${PRODUCTS.length} listings. Ask what’s in today.` : EVERYTHING;
     else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
     else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0 && found.left.length > 0) status = found.food ? "Ask us what’s in the rest." : "";
