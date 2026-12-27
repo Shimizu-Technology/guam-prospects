@@ -179,6 +179,8 @@ function near(word: string, knows: (word: string) => boolean): boolean {
   if (known(word) || known(word.replace(/e?s$/, "")) || known(`${word}s`)) return true;
   // "Garbage" isn't "garage", "tasted" isn't "toasted", "vanish" isn't "danish".
   if (word.length < 5 || word.length > 16 || SPOILS.test(word) || /^(?:tasted|tastes|leaving|says|fired|tired|dreading|souring|soured|swearing|wearing|fearing|cursing|parked|burning|burned|wasting|wasted|hating|ending|killing|losing|moving|stopping)$/.test(word)) return false;
+  // "leggs", "eggss": a letter typed twice.
+  if (/([a-z])\1/.test(word) && known(word.replace(/([a-z])\1/, "$1"))) return true;
   // One slip of the finger in a longer word: "delivry", "frdiay", "restaurnt".
   for (let i = 0; i < word.length; i++) {
     if (word.length > 5 && known(word.slice(0, i) + word.slice(i + 1))) return true;
@@ -195,7 +197,7 @@ const MORE =
   "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
-  "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse";
+  "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse ap bf";
 for (const word of MORE.split(" ")) KNOWN.add(word);
 
 /**

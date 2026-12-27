@@ -52,6 +52,8 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp or" goes on in the next line.
   hold(/(?<=(?<![\p{L}\p{N}])(?:no|without|skip|nor)\s[^.;\n\r]{2,60}\s(?:or|nor)[ \t]*)[\n\r]+/giu);
 
+  // "Need: bacon, ham. Don't need: rice, eggs": one list each, and the second is all a no. It runs to the end of its sentence.
+  hold(/(?<=(?<![\p{L}\p{N}])(?:(?:don['’]?t|do not) (?:need|want|send|include)|no|not needed|skip|leave out|without)\s*:\s*)(?=\S)[^.;/\n\r]+?(?=\s*(?:[.;/\n\r]|$))/giu);
   // "cake for 12 kids and 10 grownups": one party.
   hold(new RegExp(`(?<![\\p{L}\\p{N}])\\d+ ${PEOPLE}(?:(?:\\s*[,+&]\\s*|\\s+)(?:(?:and|plus|n)\\s+)?\\d+ ${PEOPLE})+(?![\\p{L}\\p{N}])`, "giu"));
   // "shrimp, no 16/20, 21/25 or 13/15": every size belongs to the no.
@@ -62,6 +64,7 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   const between = /[;\n\r、，；•]+|,(?!\d{3}(?!\d))|(?<=\D),(?=\d)|(?<=\p{L}{3})\s*\/\s*(?=\p{L}{3})|\s\/\s(?!\d)|(?<=\p{L}{3})\s\/\s(?=\d{1,3}\s+(?!(?:lbs?|pounds?|oz|ounces?|kg|kilos?|gal|gallons?|liters?|count|per)(?!\p{L}))\p{L}{3})|\s*[&＆]\s*(?!\d*\s*(?:up|under)\b)|\s\+\s*|(?<=\p{L})\+\s*(?=[\p{L}\d])|(?<![\p{L}\p{N}])(?:and|plus|also|tsaka|yan)(?![\p{L}\p{N}])/giu;
   // "No shrimp. Rice please": the no ends with its sentence.
   for (const found of shape.matchAll(/[.!]\s+(?=\p{L})/gu)) if (/(?:^|[.!;\n\r])\s*(?:no|without|skip|hold the|leave out)\s[^.!;\n\r]{2,80}$/i.test(shape.slice(Math.max(0, found.index - 100), found.index)) && !/\b(?:no|bldg|st|oz|lb|lbs|cs|ct)$/i.test(shape.slice(0, found.index))) cuts.push([found.index, found.index + found[0].length]);
+  for (const found of shape.matchAll(/[.!]\s+(?=(?:don['’]?t|do not) (?:need|want|send|include)\b)/giu)) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
   // "2x50lb rice 3x40lb chicken thighs" cuts before each amount after the first. "rice 2x50lb" on its own has nothing to cut.
   const packs = [...shape.matchAll(/(?<![\p{L}\d.])\d{1,3}\s?x\s?\d{1,3}(?:\.\d+)?\s?(?:lbs?|oz|kg|gal|ct|pc)(?=\s+\p{L}{3})/giu)];
