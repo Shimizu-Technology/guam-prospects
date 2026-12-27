@@ -5,6 +5,9 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "X? Pass. How about honeydew?", "X, pass. Honeydew please", "honeydew and X, pass", "X? we'll pass",
+  "hold off on X til next week", "please hold off on the X until Friday",
+  "don't substitute X", "20 cs cookies, dont substitute X",
   "get the X outta here",
   "please don't deliver any X", "don't deliver X", "do not deliver the X this time", "X, please don't deliver it",
   "X can stay in your freezer", "X can stay where it is", "keep X in your freezer", "keep the X in your warehouse", "X is out of our budget", "the X is over our budget",
@@ -43,6 +46,13 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "biba! 5 cs X for the fiesta", "si yu'os ma'ase, 3 cs X", "si yu'us ma'åse 3 cs X", "buenas dias, 2 X", "put fabot 2 cs X", "kao siña 2 cs X", "choc X", "glaze X",
+  "X, otherwise rice", "rice if you have it, if not X", "X or if not rice",
+  "can you pass this to sales: 3 cs X", "I'll pass by at 3 for the X",
+  "E-mail me a quote for 3 cases of X", "can you e-mail me about X",
+  "cud i get X", "wud u have X", "20 cs X, dont substitute", "X, please don't substitute it",
+  "S&W X", "2 cs B&M X",
+  "Hi, this is Ana. Is X in this week? Need 4 cases.", "Hello I'm Jun from Jeff's, need 2 cs X", "X lang po",
   "we're outta X, need 3 cs", "2 cs X, omw", "I'm in the parking lot, 2 X please",
   "2 cs X, don't deliver Monday", "X, don't deliver until Friday", "don't deliver the X before 9", "X, please don't deliver it on Sunday", "1 c/s X",
   "roma X", "3 cs vine ripe X", "granny smith X", "X, 2 cs navel X", "vidalia X",
@@ -102,6 +112,10 @@ for (const [text, want] of Object.entries({
   "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
   "NO: shrimp / YES: rice, chicken": "YES: rice | chicken",
   "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
+  "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
+  "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken",
+  "shrimp, no thanks. chicken please": "", "shrimp, pass. chicken please": "", "shrimp, nah. chicken please": "", "chicken and shrimp, pass": "",
+  "no shrimp - rice and chicken only": "", "no shrimp. rice and chicken only please": "", "no shrimp, chicken only": "chicken only",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",

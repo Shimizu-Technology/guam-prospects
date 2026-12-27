@@ -17,7 +17,7 @@ import { FOODS, RAN_OUT, saysNo, spellNo, withoutHarmless } from "./diet.ts";
 const HELPERS =
   "a an the this these those some any all each every both another more extra please pls plz thanks thank thx salamat arigato hi hello hey hafa adai buenas good morning afternoon evening day sir maam team guys there here " +
   "i im id ill ive we were weve wed well us our ours my mine me you your yours u ur ya yall it its they them their someone somebody anyone anybody who " +
-  "do does did is are be am can could would will may might should have has having got get getting gotta need needs needed needing want wants wanted wanting wanna looking look find finding search searching shop shopping interested " +
+  "do does did is are be am can cud wud shud cld wld shld could would will may might should have has having got get getting gotta need needs needed needing want wants wanted wanting wanna looking look find finding search searching shop shopping interested " +
   "buy buying purchase purchasing order orders ordering ordered reorder restock stock stocked instock carry sell sells selling supply supplies supplying supplier suppliers offer offers provide deliver delivers delivered delivery deliveries ship shipped shipping send sending bring pick pickup picking collect give gimme add adding include including included " +
   "take make makes made making start starting set help know tell show see check ask asking quote quotes quotation price prices pricing priced cost costs much many long often soon asap urgent rush how what whats which where wheres when whens why kind kinds type types sort sorts size sizes sized brand brands flavor flavors flavour flavours color colors options option choice choices selection variety varieties assorted mix mixed match list menu catalog catalogue catalogs brochure sample samples sampler info information details detail item items product products line lines goods stuff things thing " +
   "and or plus also with for of to in on at by from near around about per into inside than as if so then too same similar like such eg ie etc vs versus between only just maybe probably possibly actually really very quite exactly approx approximately roughly up least most max maximum minimum min at total altogether together separate separately either " +
@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // CHamoru greetings and thanks.
+  /\b(?:biba|si yu?u?os ma ?ase|buenas (?:dias|noches|tat?des)|put fabot?|kao sina|saina ma ?ase)\b/g,
   // "we're outta X, need 3", "omw", "I'm in the parking lot". Not "get it outta here".
   /\b(?:im|i am|were|we are|we r|almost|nearly|running|ran|all) outta\b|\b(?:omw|otw|on my way|parking lot)\b|\bkey(?= lime)/g,
   // "Checking if you still carry X" asks; "we still have X" doesn't.
@@ -169,7 +171,7 @@ function near(word: string, knows: (word: string) => boolean): boolean {
 
 /** Everyday words builders and graders met in real orders. None can turn an item away. */
 const MORE =
-  "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
+  "whoever popsicle turmeric mineral cooktop diesel shipyard seaport gentle gentlest stain stains cloudy wet whatsapp vintage flutes restocking restock pong divider dividers compartment compartments abuela abuelo blender reordering dishwasher cookout poke lenten rehearsal chef package packages alot pto pta inquiring inquire enquiring manamko manamo lol pic chow junior tita trunk graders reordering program stuffing yet she he her him his hers yo lol haha rn btw tysm ty lmk uh uhh um sis bro gonna tryna lets fast faster fastest otherwise yesterday earlier recently newly homes household thirsty hungry appreciate appreciated expiry expiration refill refills refilled refilling " +
   "volunteered volunteering recyclable recycle directly topping toppings sundae sundaes recipe recipes ingredient ingredients nutrition nutritional barcode upc receipt tax freight truckload apply application license permit sponsor sponsors sponsorship donation donations " +
   "sharing split shave space bill billed setup latte lattes espresso cappuccino requesting request requests governor governors mayor mayors bureau reply replied exist sweeter sweetest answered fit married forgot picture pictures freshest avg average trim trimmed untrimmed higher packer sorry youll mam random playing lodge luau flaked omg heyy hii hiii sup wassup aight bet kiddos bridal finally talked yay whichever dunno lil mascot ppl tooth stronger strongest folks outfit remodeling remodel remodelling vessel salesperson spec specs dive availability said grilling carinderia reserve reserved kindly pencil pencilled match matched advise thaw tenants crowd picking welders cruz galley sailors ring ebt wic military ball landlord pig roast bash perfect thawed thaw refreeze double bump squeeze process cleanup comparing sharp shipment shipments tab table tables redoing comparison instagram survive ride boat gate gates handles supposed selfpickup overnight storage store storing process craving cravings lunchbox lunchboxes walk isang " +
   "grab checking confirm confirming confirmed status deposit opened happy program programs dispenser dispensers lead carrying surprise signed lease driver drivers smallest root ale float floats volunteers press conference warehouse";
@@ -181,7 +183,7 @@ for (const word of MORE.split(" ")) KNOWN.add(word);
  * Leave out brands that are also something you might do to an item, like Glad, Bounty, Dash, Cut or Swift.
  */
 const BESIDE = new Set((
-  "franz oroweat orowheat arnold natures own pepperidge thomas brownberry sunbeam bimbo entenmanns daves killer rainbo roman schwebels martins udis canyon bakehouse schar gardenia goldilocks red ribbon bays villaggio aunt millies holsum lovin loves diannes " +
+  "choc choco chocolatey glaze franz oroweat orowheat arnold natures own pepperidge thomas brownberry sunbeam bimbo entenmanns daves killer rainbo roman schwebels martins udis canyon bakehouse schar gardenia goldilocks red ribbon bays villaggio aunt millies holsum lovin loves diannes " +
   "palm motts arm hammer sunny select ballpark rosarita minute maid krusteaz hillshire tropicana bays mission egglands best hebrew national trident domino wesson chef boyardee nathans ocean spray welchs nature valley post general mills ritz stouffers marie callenders rhodes king arthur medal badia argo crystal franks cholula lea perrins armour bob evans pierre koch pilgrims wayne sanderson gortons kamps fisher viking cavendish lynden alexia birds eye pictsweet norpac bridgford guerrero banderita miguel ling rana cecco ronzoni mahatma botan nishiki lundberg riceland maid planters peter pan smuckers guldens plochmans kens wishbone newmans log cabin butterworths karo mazola snowdrift international delight yuban lion mjb alpen geyser arrowhead deer park pepper lucerne challenge plugra kerrygold cloverdale harris creekstone snake river omaha " +
   "zep dawn purell gojo hobart diversey windex ajax comet tide palmolive febreze swiffer oxiclean scotch brite scotchbrite brillo sos hefty rubbermaid kimberly clark tyson hormel heinz kraft tillamook skippy jif folgers dole barilla kokuho libby libbys simplot lamb weston mccain ore ida darigold foremost meadow gold smithfield perdue butterball land lakes oscar mayer meyer sysco " +
   "del monte foster farms kirkland costco sams tulip nestle nescafe maxwell hills bros starbucks lipton arizona pepsi coke coca cola sprite fanta gatorade powerade aquafina dasani fiji evian frito lays doritos cheetos pringles ruffles oreo oreos nabisco " +
@@ -191,6 +193,7 @@ const BESIDE = new Set((
   "applewood hickory maple crinkle shoestring waffle curly wedge steakhouse tater parboiled calrose jasmine basmati russet yukon idaho iqf vac vacuum packed jumbo colossal deveined peeled ppd pd shredded diced sliced minced crumbled marinated seasoned breaded panko " +
   "roma vine beefsteak heirloom campari kumato plum fuji granny smith braeburn honeycrisp pink lady mcintosh navel valencia cara satsuma clementine mandarin cavendish ataulfo champagne haas hass bartlett bosc anjou concord thompson globe vidalia maui walla bermuda cipollini shallot kennebec fingerling creamer romaine iceberg butterhead bibb crimini cremini portobello shiitake enoki oyster button persian english kirby napa savoy bok choy tri tricolor bicolor assorted arborio koshihikari glutinous sushi " +
   "sause sauses souce rise ryce meet meets grn grnd portagee portugee portugeese chedder cheder mozarella mozerella parmesean mayonaise mayonnaise ketsup catsup vinager vinigar bannana bananna letuce lettuse brocolli brocoli cauliflour potatoe tomatoe " +
+  "chkn chkin ckn chix chx prem premo lunchmeat veg vegs frsh frzn frz bnls sknls " +
   "boneless skinless bonein precooked parcooked halved quartered butterflied portioned center style thick thin side whole john"
 ).split(/\s+/));
 
@@ -232,7 +235,9 @@ function asksFor(words: string[], known: (word: string) => boolean, item: (word:
 const LONG_WORD = /([a-z]{40})[a-z]+/g;
 
 function wordsOf(part: string, ranOut = false): string[] {
-  const typed = spellNo(part.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\bc\/s\b/g, "cs")
+  // "Hi, this is Ana. Is shrimp in?": a name, by its capital.
+  const unnamed = part.replace(/\b([Tt]his is|[Mm]y name is|[Mm]y name['’]?s|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) [A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1");
+  const typed = spellNo(unnamed.normalize("NFKD").toLowerCase().replace(LONG_WORD, "$1")).replace(/(?<=[a-z])[\u0300-\u036f]+/g, "").replace(/['’‘`´]/g, "").replace(/(?<=[a-z]{3})-less\b/g, "less").replace(/\bb4\b/g, "before").replace(/\be-mail/g, "email").replace(/\bc\/s\b/g, "cs").replace(/(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/g, " ")
   .replace(/\bland o ?lakes\b/g, "lakes").replace(/\bp ?(?:&|n|and|\/) ?d\b/g, "peeled").replace(/\b(crinkle|straight|steak|waffle|curly|shoestring|french|julienne|cent(?:er|re)|thick|thin|fresh|pre|precision|bone)[ -]cut\b/g, "$1");
   const said = ranOut ? typed.replace(/\b(?:is|are|were|was) (?:all |completely |totally )?out ?$|^ ?no more (?=.* (?:on|at|in) )/g, " ") : typed;
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
@@ -243,6 +248,9 @@ const INSTEAD = /\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait
 /** "…and rice, just the rice", "… rice. Rice only": counts only when it names again one of the things asked for. */
 const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-z])/g;
 const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
+
+/** "nah.", "no thanks.", "pass": a no that names nothing. */
+const BARE_NO = /^\s*(?:(?:no|nah|nope|naw|never ?mind|nvm|not (?:today|tonight|now|this time|really)|no (?:thanks?|thank you|more|way|need|good)|(?:i['’]?ll |we['’]?ll |hard |gonna )?pass)[\s,]*(?:thanks?|thank you|please|pls|po)?)\s*(?:$|[.!?;,])/i;
 
 /** Where the order starts over ("bacon and rice. Actually, just rice"), or -1. `matched` says whether a piece holds a listed item. */
 function startsOver(text: string, matched: (part: string) => boolean): number {
@@ -292,14 +300,25 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const MIND = /\b(?:changed? (?:my|our|his|her|their) minds?|(?:on|having) second thoughts?|actually|scratch that|correction)\b/;
   const turned = parts.reduce((last, part, at) => (MIND.test(part.toLowerCase()) ? at : last), -1);
   if (turned >= 0 && /\b(?:minds?|thoughts?) (?:about|on)\b/i.test(parts[turned] ?? "")) return [];
+  // "Tyson, no thanks. Hormel please": a bare refusal is about what came before it, and we can't tell how much of it.
+  const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
+  // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
+  let hanging = false;
   return parts.filter((part, at) => {
-    if (at < turned) return false;
-    if (!clear(part)) refusing = true;
-    else if (/\d|\b(?:yes|need|want|get|send|give|order|bring|just|only|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    if (at < turned || at <= bare) return false;
+    if (!clear(part)) {
+      refusing = true;
+      hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
+      return false;
+    }
+    if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) {
+      if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
+      refusing = false;
+    } else if (refusing && matched(part)) hanging = true;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
-    return !refusing && matched(part) && clear(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
+    return !refusing && matched(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
   });
 }
 
