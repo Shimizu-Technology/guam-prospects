@@ -104,6 +104,12 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   // "No shrimp. Rice please": the no ends with its sentence.
   for (const found of shape.matchAll(/[.!]\s+(?=\p{L})/gu)) if (/(?:^|[.!;\n\r])\s*(?:no|without|skip|hold the|leave out)\s[^.!;\n\r]{2,80}$/i.test(shape.slice(Math.max(0, found.index - 100), found.index)) && !/\b(?:no|bldg|st|oz|lb|lbs|cs|ct)$/i.test(shape.slice(0, found.index))) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(/[.!]\s+(?=(?:don['’]?t|do not) (?:need|want|send|include)\b)/giu)) cuts.push([found.index, found.index + found[0].length]);
+  // "taro: no pita: yes", "taro (no) pita (yes)", "taro no pita yes": each no and yes belongs to what's before it.
+  const marks = [...shape.matchAll(/(?<=\p{L}\s?\(\s?)(?:no|yes)\s?\)|(?<=\p{L}\s?[:=]\s?)(?:no|yes)(?![\p{L}\p{N}])/giu)];
+  const ends = marks.length > 1 ? marks : /^\s*(?!no\b|yes\b)(?:(?:(?!no\b|yes\b)[\p{L}'\u2019&-]+\s+){1,4}(?:no|yes)\b[\s,.!]*){2,}$/iu.test(shape) && /\bno\b/i.test(shape) && /\byes\b/i.test(shape) ? [...shape.matchAll(/(?<=\s)(?:no|yes)(?![\p{L}\p{N}])/giu)] : [];
+  for (const found of ends) if (/^\s+[\p{L}\p{N}]/u.test(shape.slice(found.index + found[0].length))) cuts.push([found.index + found[0].length, found.index + found[0].length]);
+  // "minus taro: 2 cs pita, 2 cs ribs": the no ends at the colon when amounts come after it.
+  for (const found of shape.matchAll(/(?<=(?:^|[.;\n]\s*)(?:no|minus|without|w\/o|skip|hold(?: the)?|leave out|except)\s+[\p{L}'\u2019&-]+(?:\s[\p{L}'\u2019&-]+){0,3}\s?):\s*(?=[^.;\n]*(?<![\p{L}\p{N}])\d)/giu)) cuts.push([found.index, found.index + found[0].length]);
   for (const found of shape.matchAll(between)) cuts.push([found.index, found.index + found[0].length]);
   // "2x50lb rice 3x40lb chicken thighs" cuts before each amount after the first. "rice 2x50lb" on its own has nothing to cut.
   const packs = [...shape.matchAll(/(?<![\p{L}\d.])\d{1,3}\s?x\s?\d{1,3}(?:\.\d+)?\s?(?:lbs?|oz|kg|gal|ct|pc)(?=\s+\p{L}{3})/giu)];
