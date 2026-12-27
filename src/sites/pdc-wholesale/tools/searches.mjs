@@ -209,7 +209,7 @@ export const KEPT = [
   ["2 cs romaine, 3 cs eggs, 2 cs OKF frobnitz", undefined, { lines: ["2 cs romaine", "3 cs eggs"], also: /OKF frobnitz/ }], ["2 cs lemon 1 cs lime 10 lb ginger and a cs of mint", undefined, { lines: ["2 cs lemon", "1 cs lime", "10 lb ginger", "a cs of mint"] }],
   ["4 cases C2O coconut water, 2 cases OKF aloe, and Mentos", undefined, { lines: ["4 cases C2O coconut water", "2 cases OKF aloe", "Mentos"] }], ["OKF aloe", { why: "close", near: /OKF/ }], ["live maine lobster", { why: "close", near: /Lobster/ }],
   ["what are your prices", "topic"], ["what is your pricing", "topic"], ["how much is a case", "topic"], ["how much is a case of eggs", /Eggs/], ["poultry no chicken", "unsure", { first: /Duck|Turkey/, never: /Chicken|Lamb|Wing|Fryer/ }], ["pork butt, hold the fat", /Pork Butt/, { over: true }],
-  ["2 cs eggs. sorry romaine", "doubt"], ["romaine? not today, 2 cs eggs", "doubt"], ["what beef u got", /Beef/], ["filet mignon", { why: "close", near: /Tenderloin/ }],
+  ["2 cs eggs. sorry romaine", "doubt"], ["romaine? not today, 2 cs eggs", "unsure"], ["what beef u got", /Beef/], ["filet mignon", { why: "close", near: /Tenderloin/ }],
   // One letter dropped, doubled or swapped
   ["rasberries", /Raspberry/], ["whip cream", /Whipping Cream/], ["whipped cream", { why: "confirm", near: /Whipping Cream/ }], ["onoins", /Onion/], ["mandarine oranges", /Mandarin/], ["frozen veg mix", /Mixed Vegetables/], ["prok", /Pork/], ["mago", /Mango/], ["chilli", /Pepper/],
 ];
