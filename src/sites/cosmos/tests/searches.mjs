@@ -393,7 +393,7 @@ function courtesy() {
   }
   for (const typed of asks) {
     const plain = rows(find(typed));
-    for (const word of ["please", "pls", "plz", "thanks", "thank you", "ty", "salamat", "for now", "this time", "today", "on this order"]) for (const said of [`${typed} ${word}`, `${typed}, ${word}`, `${word}, ${typed}`]) check(said, (found) => rows(found) === plain, "a kind word changed it");
+    for (const word of ["please", "pls", "plz", "thanks", "tnx", "hi", "thank you", "ty", "salamat", "for now", "this time", "today", "on this order"]) for (const said of [`${typed} ${word}`, `${typed}, ${word}`, `${word}, ${typed}`]) check(said, (found) => rows(found) === plain, "a kind word changed it");
   }
   const kinds = [["Mentos", "mint Mentos", /^mint/i], ["Lipton", "mint Lipton", /mint/i], ["OMO", "lavender OMO", /lavender/i], ["soap", "bar soap", /bar$|bar soap/i], ["Cheerios", "Multi Grain Cheerios", /multi/i], ["Kinder", "Bueno White Kinder", /white/i], ["Dove", "Dove bars", /bar$/i], ["shampoo", "kids shampoo", /kids/i], ["Suave", "Suave conditioner", /conditioner/i], ["pancake mix", "buttermilk pancake mix", /buttermilk/i], ["Nutella", "Nutella B-ready", /ready/i]];
   for (const [one, kind, out] of kinds)
@@ -470,6 +470,28 @@ function pieces() {
   for (const [bare, plain] of [["M&Ms, plain only", "M&M's plain only"], ["Mms, plain only", "M&M's plain only"], ["Dove, small ones", "Dove"], ["Skittles, lavender", "Skittles"]]) check(bare, (found) => found.brands.map(({ id }) => id).join() === find(plain).brands.map(({ id }) => id).join(), "stays with its brand");
 }
 
+/** One order that turns one down and wants the other. Read or not, the one turned down never shows. */
+const EITHER_WAY = ["X can wait till summer, Y is urgent", "Y yes X nope", "we're overstocked on X so just Y", "send Y, nobody here eats X", "X got returned last time, Y instead", "Y pls, X is a hard pass", "my boss said no to X, get Y", "Y but hold off on X", "we discontinued X, need Y", "X not needed this round, 2 cs Y", "Y. do not include X on the invoice", "cross X off, Y stays", "all set on X, low on Y", "Y yes please, X no thank you", "we switched from X to Y", "bump X to next year and send Y now", "Y in, X out", "X isnt moving, send more Y", "X just sits on the shelf, Y flies", "Y, and dont bother with X", "need Y, still have plenty X", "Y only, forget about X", "X is expired junk, Y please", "minus the X this time, usual Y", "ayaw X, Y lang po"];
+function turnedDown() {
+  part = "turned down";
+  BRANDS.forEach((x, i) => {
+    const y = BRANDS[(i + 11) % BRANDS.length];
+    for (const say of EITHER_WAY) check(fill(say, { X: x.name, Y: y.name }), (found) => without(found, x), `never ${x.name}`);
+  });
+}
+
+/** "No pineapple": nothing that says so, and no mixed bag that may hold it. */
+function fruits() {
+  part = "fruits";
+  const mixed = /^(?:Skittles|Starburst|Trix|Trolli|eFrutti)$|Rainbow/;
+  for (const fruit of ["strawberry", "apple", "watermelon", "mango", "pineapple", "lychee", "plum", "cherry", "lemon", "lime", "orange", "grape", "banana"])
+    for (const kind of ["candy", "gummies", "gum", "sweets"])
+      for (const say of ["K no F", "K, no F please", "K without F", "K no F flavor", "hi, K but not F"]) {
+        check(fill(say, { K: kind, F: fruit }), (found) => [found, found.guess].every((one) => !one || one.brands.every((brand) => !mixed.test(brand.name) && one.posted.get(brand.id).every(({ name }) => !mixed.test(name) && !new RegExp(`\\b${fruit}\\b`, "i").test(name)))), `no ${fruit}, and nothing that may hold it`);
+        if (kind === "gummies" && say === "K no F") check(fill(say, { K: kind, F: fruit }), (found) => found.brands.length === (fruit === "watermelon" ? 1 : 2), "shows the others");
+      }
+}
+
 /** One letter dropped, doubled or swapped with the next, in the words for what a product is. */
 function slipped() {
   part = "product words";
@@ -502,7 +524,7 @@ const LEAVE_OUT = ["cereal but no general mills", "shampoo no unilever", "candy 
 function politely() {
   part = "politely";
   const rows = (found) => JSON.stringify([/^(?:unsure|guess)$/.test(found.kind) ? "ask" : found.kind, found.brands.map(({ id }) => [id, found.posted.get(id).slice(0, found.asked.get(id)).map(({ name, size }) => name + size)]), found.older]);
-  for (const typed of LEAVE_OUT) for (const say of ["X please", "please X", "X thanks", "X, thanks", "hi X", "hi, X", "Hello! X please, thank you", "hafa adai, X", "pls X", "X pls"]) check(say.replace("X", typed), (found) => rows(found) === rows(find(typed)), "changes with a kind word");
+  for (const typed of LEAVE_OUT) for (const say of ["X please", "please X", "X thanks", "X, thanks", "hi X", "hi, X", "Hello! X please, thank you", "hafa adai, X", "pls X", "X pls", "tnx X", "X tnx", "X, tnx", "X hi", "X, hi"]) check(say.replace("X", typed), (found) => rows(found) === rows(find(typed)), "changes with a kind word");
 }
 
 /** Sentences that turn something down in words no list has. Nothing shows until they ask to see it. */
@@ -834,6 +856,8 @@ if (asked) {
   flavors();
   pieces();
   slipped();
+  turnedDown();
+  fruits();
   accounted();
   politely();
   sentences();
