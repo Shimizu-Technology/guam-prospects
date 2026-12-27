@@ -284,7 +284,7 @@ cut("patties", "beef patty|patty|pattie|pattee|patti|beef burger patty|burger pa
 cut("patties", "burgers|hamburgers|beef burgers");
 put("patty melt|cheeseburgers|smash burgers|bacon cheeseburgers|bacon burgers", { is: "cut", ids: ["patties"], loose: true });
 cut("ribeye", "ribeye cap off|rib eye cap off|ribeye cap on|rib eye cap on");
-cut("rib-roast", "ribeye roast|rib eye roast|rib roast|standing rib roast|beef rib roast");
+cut("rib-roast", "ribeye roast|rib eye roast|rib roast|standing rib roast|beef rib roast|beef ribeye roast|beef rib eye roast");
 cut("rib-roast", "prime rib|prime rib roast");
 put("ribeye|rib eye|ribeye steak|rib eye steak|beef ribeye|rib steak", { is: "cut", ids: ["ribeye", "rib-roast"], near: ["tomahawk"] });
 put("rib", { is: "cut", ids: ["short-rib", "ribeye", "rib-roast"], near: ["tomahawk"], loose: true });

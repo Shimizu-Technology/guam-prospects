@@ -265,7 +265,9 @@ const THING = is("cut", "dish", "brand", "brands", "kind", "beef", "meat", "stea
 /** "Chicken, no Tyson or Kraft." A word between that says something, as in "not frozen brisket" or "do you not have", means something else. */
 const OUT = /^(?:non|no|not|dnt|dnot|donot|than|in place of|in lieu of|nor|never|nothing|dont|cant|without|except|minus|besides|excluding|exclude|omit|omitting|avoid|avoiding|skip|instead|rather|walang|wala|hindi|huwag|scratch|nix|zero|drop|cancel|scrap|strike|veto|vetoed|remove|lose|ditch|nix|nixed|delete)$/;
 /** The longer ways to start one: "don't bother with the patties", "no thank you on the short rib", "we're all set on ribeye". */
-const OUT_PHRASE = /^(?:(?:dont|not|no need to) bother(?: with)?|never again(?: with)?|no (?:thank you|thanks|thank) (?:on|to|for)|no to|(?:(?:we ?re|were|im|i am|we are)(?: all)?|all) (?:set|good|covered) (?:on|for|with)|no need for|not (?:interested in|feeling|into))$/;
+const OUT_PHRASE = /^(?:(?:dont|not|no need to) bother(?: with)?|never again(?: with)?|no (?:thank you|thanks|thank) (?:on|to|for)|no to|(?:(?:we ?re|were|im|i am|we are)(?: all)?|all) (?:set|good|covered) (?:on|for|with)|no need for|not (?:interested in|feeling|into)|not (?:a |a big |a huge |much of a |big )?fans? of)$/;
+/** "No thanks on brisket, tri-tip please": after one of these a comma starts what they do want, unless the names are joined by "or" or "and". */
+const POLITE = /^(?:no (?:thank you|thanks|thank) (?:on|to|for)|not .*fans? of)$/;
 const BETWEEN = /^(?:is|are|the|an?|any|more|some|want|need|like|use|eat|of|than|from|by|with|on|(?:im |i am |we are |were )?looking for|interested in)$/;
 const JOINS = (p: Piece) => is("comma", "and")(p) || p.words.join(" ") === "or";
 const NAMED = is("cut", "brand", "cab", "dish");
@@ -536,7 +538,8 @@ function ruledOut(list: Piece[], passed: { out: Set<Piece>; by: Set<Piece> }, te
     const asked = list[i - 1] !== undefined && THING(list[i - 1] as Piece);
     // "Instead of ribeye, strip loin": what comes after the comma is what they want.
     const swapped = /^(?:instead|rather|in place of|in lieu of)$/.test(word);
-    const line = swapped ? said.findIndex((_, j) => j > at && is("comma")(list[j] as Piece)) : asked ? said.findIndex((_, j) => j > at && is("comma")(list[j - 1] as Piece) && THING(list[j] as Piece) && OUT.test(said[j + 1] ?? "")) : -1;
+    const polite = long > 0 && POLITE.test(said.slice(i, i + long).join(" ")) && !said.slice(at, said.findIndex((_, j) => j > at && stops.some((stop) => stop <= (list[j] as Piece).at && stop > (list[at] as Piece).at)) >>> 0).some((w) => /^(?:or|nor|and)$/.test(w));
+    const line = swapped || polite ? said.findIndex((_, j) => j > at && is("comma")(list[j] as Piece)) : asked ? said.findIndex((_, j) => j > at && is("comma")(list[j - 1] as Piece) && THING(list[j] as Piece) && OUT.test(said[j + 1] ?? "")) : -1;
     const scope = line > 0 ? reach(list.slice(0, line), said, at, stops) : reach(list, said, at, stops);
     // "We already have brisket, need rice"
     const needs = said.findIndex((w, j) => j > at && /\b(?:need|want|send|get|order|looking for)$/.test(w));
@@ -689,6 +692,8 @@ const CUT_WORDS = /\b(?:flanken|center[ -]cut|point end|point cut|point|lip[ -]o
 /** Everyday phrases the kit doesn't know yet. Each is safe whole, though a word in it isn't. */
 const EVERYDAY = new RegExp(
   [
+    // "Can you drop 5 cases T-bone tomorrow"
+    "(?:can|could|will|would) (?:u|you|ya|yall) (?:please |pls )?drop (?=\\d+ (?:cases?|cs|box(?:es)?|bags?|packs?|lbs?)\\b (?:of )?[\\w’'-]+(?: [\\w’'-]+){0,2} (?:today|tomorrow|tonight|on \\w+day|by \\w+)\\b)(?!.*\\b(?:from|off|out|instead)\\b)",
     "too(?=,? (?:please|pls|thanks?|thank you|thx)\\b)",
     "(?:want|love|like) to try (?:that|it|this|those|them)(?: (?:at|for) (?:our|my) (?:place|restaurant|kitchen|menu))?",
     "goes through (?:a (?:lot|ton)|about)",
@@ -819,6 +824,8 @@ function dishesCalled(p: Piece, of: string[]): string[] {
   const hit = names.filter((name) => fold(name).split(" ").map(single).some((w) => words.includes(w)));
   return hit.length > 0 ? hit : names;
 }
+/** "No", "scratch the", "not a fan of", right before a name. "If there's no brisket" is something else. */
+const NO_TO = /(?<!\bif (?:(?:there’?s|you have|you’?ve got|you got) )?)\b(?:no|not|non|without|minus|except|scratch|skip|cancel|remove|omit|drop the)(?: (?:the|any|more|of|to|on|for|thanks?|thank you|a fan))*[\s-]+$/i;
 /** What a piece would put on the page. */
 const leads = (p: Piece): string[] =>
   p.is.is === "brand" ? [p.is.id] : p.is.is === "cab" ? ["cab"] : p.is.is === "cut" || p.is.is === "dish" ? [...p.is.ids, ...(p.is.near ?? [])] : p.is.is === "kind" ? (KINDS[p.is.kind]?.brands ?? []) : p.is.is === "other" ? (p.is.close ?? []) : p.is.is === "steak" ? STEAKS : p.is.is === "roast" ? ROASTS : p.is.is === "beef" || p.is.is === "meat" ? [...EVERY_CUT, "cab"] : ids([p]);
@@ -903,6 +910,9 @@ export function read(text: string): Typed {
   const same = (id: string) => against("beef") || (against("steak") && /^(?:t-bone|tomahawk|ribeye)$/.test(id)) || (against("roast") && id === "rib-roast");
   let clash = unwanted.has("ribeye") ? (["tomahawk", "rib-roast"] as const).find((id) => !unwanted.has(id) && list.map(first).includes(id)) : undefined;
   for (const id of list.map(first)) if (id && !unwanted.has(id) && !same(id) && !(unwanted.has("ribeye") && RIBEYES.includes(id))) out.delete(id);
+  // A no beats a yes. Whatever a "no" names stays out, whichever part of the sentence asks for it again.
+  if (refuses(text)) for (const p of all) if (is("brand", "cut")(p) && !by.has(p) && NO_TO.test(calm(text).slice(0, p.at))) told.add(leads(p)[0] as string);
+  told.forEach((id) => out.add(id));
   // Lasagna is cooked, whatever else it is.
   if (uncooked(text)) out.add("lasagna");
   EPISODES.filter((e) => e.shows.some((id) => out.has(id))).forEach((e) => out.add(e.id));
@@ -948,7 +958,9 @@ export function read(text: string): Typed {
   const chosen = ruled.size > 0 && [...ruled].every((p) => !THING(p) || NAMED(p));
   const rest = [...ruled, ...all.filter((p) => is("spec")(p) || second.read.has(p) || (chosen && by.has(p)))].sort((a, b) => b.at - a.at).reduce((left, p) => `${left.slice(0, p.at)}${ruled.has(p) || is("spec")(p) ? "it" : " "}${left.slice(p.at + p.text.length)}`, calm(text));
   const unread = all.reduce((left, p) => (ruled.has(p) || by.has(p) ? left.slice(0, p.at) + "|".repeat(p.text.length) + left.slice(p.at + p.text.length) : left), calm(text));
-  let no = lost || refuses(unread) || IN_IT.test(text);
+  // "Brisket or tri-tip, the latter"
+  const which = list.filter(NAMED).length > 1 && /\b(?:latter|former)\b/i.test(text);
+  let no = lost || which || refuses(unread) || IN_IT.test(text);
   const refused = ruled.size + out.size > 0;
   /** "No bone-in, delivery Guam" turns nothing down that an island could be. */
   const onlyBones = boneless && ruled.size === 0;
@@ -1143,7 +1155,6 @@ const COMPLAINT = /\b(?:complain\w*|refunds?|refunded|returns?(?= (?:polic\w*|fo
 /** "No returns" and "no damaged boxes please" ask for care, and the rest of the order still reads. */
 const NO_COMPLAINT = /\b(?:no|without|avoid|never|not) (?:any |more )?(?:complain\w*|returns?|refunds?|damage\w*|dented|broken|expired|crushed)\b/i;
 
-/** The last look before anything is drawn: nothing of what they ruled out, whatever put it there. */
 const allowed = (typed: Typed) => (item: Item) => !typed.out.has(item.id) && !typed.doubt.has(item.id);
 
 /** "Please", "tnx" and "hi" at either end change nothing. "No thanks" and "thanks for nothing" aren't that. */
@@ -1152,7 +1163,14 @@ const KIND_FRONT = new RegExp(`^(?:(?:hi|hello|hey)[\\s,!.]+)?(?:[\\s,!.]*${KIND
 const KIND_END = new RegExp(`(?<=[\\p{L}\\p{N}®’'%")][\\s,!.]*)(?<!(?:^|[^\\p{L}])(?:but|and|or|say|said|says)[\\s,!.]*)(?<!(?:^|[^\\p{L}])no[\\s,!.]*(?=thank|thx))(?<![\\p{L}\\p{N}])${KIND}(?:[\\s,!.]+${KIND})*[\\s!.]*$`, "iu");
 const unkind = (said: string) => said.replace(KIND_FRONT, "").replace(KIND_END, "").replace(/[\s,]+$/, "").trim() || said;
 
+/** The last check on what's about to be drawn: nothing they ruled out, whatever put it there. The rows, the count, the pictures and "Show what we matched" all come from here, and the picked item reads the same list. */
 export function find(said: string): Found {
+  const found = answer(said);
+  const may = allowed(found.typed);
+  return { ...found, named: found.named.filter(may), closest: found.closest.filter(may) };
+}
+
+function answer(said: string): Found {
   const query = unkind(said);
   const typed = { ...read(query), raw: said.trim() };
   const bare = typed.uncooked;

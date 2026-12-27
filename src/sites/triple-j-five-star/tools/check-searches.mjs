@@ -437,6 +437,35 @@ for (const [one, two] of pairsOf(PLAIN)) {
     if (got.asksFirst || got.also.length > 0 || ![one, two].every((i) => listed(got).includes(i.id))) fail("ordinary orders", query, `${one.id} and ${two.id}, and nothing under "Also"`, shows(got));
   }
 }
+/* A no beats a yes: what any part of the text rules out isn't on the page, in the count or in "Show what we matched", even when another part asks for it. */
+const kindOf = (item) => (item.kind === "cut" ? `beef ${item.said}` : `${item.short} ${MADE[item.id][0]}`);
+/** With rows on the page, everything they name is a row, left out, or in "Also in your question". */
+const accounted = (test, a, items) => {
+  if (a.rows.length === 0) return;
+  for (const item of items) if (!listed(a).includes(item.id) && !a.left.some((i) => (i.id ?? i) === item.id) && !a.also.join(" ").toLowerCase().includes(called(item).toLowerCase())) fail(test, a.query, `${item.id} shown, left out or in "Also"`, shows(a));
+};
+for (const [one, two] of pairsOf(PLAIN)) {
+  const [a, b] = [one, two].map(called);
+  for (const query of [`${a} or ${b} but no ${b}`, `${a} and ${b}, scratch ${b}`, `${a} and ${b}, drop the ${b}`, `${kindOf(one)} and ${kindOf(two)}, no ${b}`, `2 cs ${a}, 1 cs ${b}, cancel the ${b}`])
+    accounted("a no beats a yes", wants("a no beats a yes", query, one, two), [one, two]);
+  for (const query of [`no thanks on ${a}, ${b} please`, `not a fan of ${a}. ${b} 5 cases`]) accounted("a no beats a yes", wants("a no beats a yes", query, two, one), [one, two]);
+  none(`we're loaded with ${a} so just the ${b}`, [one.id]);
+  none(`${a} and ${b}, on second thought no ${b}`, [two.id]);
+  if (sameMeat(one, two)) continue;
+  for (const query of [`${a} and ${b}, just the second one`, `${a} and ${b}, only the first one`, `${a} or ${b}, the latter`, `${a} or ${b}, the former please`]) {
+    const got = ask("a no beats a yes", query);
+    if ([one, two].every((i) => listed(got).includes(i.id))) fail("a no beats a yes", query, "one of them or a way to ask", shows(got));
+  }
+  for (const query of [`Mosa's - 4 cs ${a}, 2 cs ${b}`, `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`]) {
+    const got = ask("ordinary orders", query);
+    if (got.asksFirst || got.also.length > 0 || ![one, two].every((i) => listed(got).includes(i.id))) fail("ordinary orders", query, `${one.id} and ${two.id}`, shows(got));
+  }
+}
+for (const item of PLAIN)
+  for (const query of [`can you drop 5 cases ${called(item)} tomorrow`, `no ${called(item)} left, send 4`, `no ${called(item)} on the shelf, need 3 cases`]) {
+    const got = ask("ordinary orders", query);
+    if (got.asksFirst || !listed(got).includes(item.id)) fail("ordinary orders", query, `${item.id} listed`, shows(got));
+  }
 for (const item of ITEMS) {
   const name = called(item);
   const plain = shows(ask("ordinary orders", `do you have ${name}`));
