@@ -1215,6 +1215,18 @@ test("a question about another page's food goes to that page", () => {
   assert.deepEqual([find("cakes", "carrot cake no almonds", now).heading, find("cakes", "carrot cake no walnuts", now).heading], [CANT_TELL, "The menu names walnuts in Carrot Cake. Ask the bakery."]);
 });
 
+test("a printed name from another page points there, and nothing here comes close to it", () => {
+  let checked = 0;
+  for (const [page, it] of everyItem) for (const other of Object.keys(pages)) {
+    if (other === page || it === custom || /^(?:Chocolate|Blueberry|Ube|Sugar)$/.test(it.name)) continue;
+    const { rows, heading } = find(other, it.name, now);
+    assert.deepEqual([rows, heading], [[], NO_MATCH], `${other}: ${it.name}`);
+    assert.ok(find(page, it.name, now).rows.length > 0, it.name);
+    checked++;
+  }
+  assert.ok(checked > 200);
+});
+
 test("sent to the shop's address, the cake fields go unless one is filled in", () => {
   const carrot = { kind: "item", item: item("Carrot Cake") };
   const off = { ...takeOff(carrot, {}, formFor(carrot, {}, now)), words: "Do you have apple pie today?" };

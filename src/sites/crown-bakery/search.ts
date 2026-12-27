@@ -483,7 +483,8 @@ function match(page: Page, given: string[], text: string): Hits {
   // "Sandwich rolls" are rolls, so a sandwich loaf isn't near.
   const theirs = kind ? near.filter((item) => new RegExp(`\\b${kind}\\b`).test(item.tags)) : near;
   if (theirs.length > 0) return { rows: theirs, close: true };
-  if (kind) return { rows: ofKind(page, kind), close: true, unlisted: flavorIn(words) };
+  // On a page with none of that kind, there's nothing to say about its flavors.
+  if (kind) return ofKind(page, kind).length > 0 ? { rows: ofKind(page, kind), close: true, unlisted: flavorIn(words) } : NONE;
   if (page === "cakes" && kinds.length > 0 && !/\b(?:not|no|without)\b/i.test(text)) return { rows: [custom], close: true };
   // "Craving something with sprinkles": one word is printed on some items, though it's in none of their names.
   const printed = given.filter((word) => word.length >= 4 && !kindOf(word) && !NOT_A_NAME.test(word) && !(OCCASION.has(word) && page === "cakes"));
@@ -1337,7 +1338,9 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   const anyCake = soon && !photo && (words.length > 0 || bySize || readyMade) && words.every((word) => kindOf(word) === "cake" || (OCCASION.has(word) && word !== "wedding" && (readyMade || /cake/i.test(rest))));
   const occasion = anyCake && words.some((word) => OCCASION.has(word));
   if (occasion) words = ["cake"];
-  let hits = browsing ? { rows: pages[page].items, close: false } : page === "cakes" && (bySize || photo || anyCake) && words.every((word) => kindOf(word) === "cake") ? { rows: ofKind("cakes", "cake").filter(sized), close: people > 80 || (!!sizeWords && !size) } : match(page, words, rest);
+  // "Apple pie" on Donuts is on the Cakes page, and nothing here comes close to it.
+  const onAnother = !wholeName(page, rest) && PAGES.some((other) => other !== page && wholeName(other, rest));
+  let hits: Hits = onAnother ? NONE : browsing ? { rows: pages[page].items, close: false } : page === "cakes" && (bySize || photo || anyCake) && words.every((word) => kindOf(word) === "cake") ? { rows: ofKind("cakes", "cake").filter(sized), close: people > 80 || (!!sizeWords && !size) } : match(page, words, rest);
   // "2 dozen mixed for the crew" and "my mom's turning 70, around 25 people" name nothing, and still ask for donuts or a cake.
   const elsewhere = () => PAGES.some((other) => other !== page && match(other, words, rest).rows.length > 0);
   if (hits.rows.length === 0 && services.length === 0 && !NOT_OURS.test(rest)) {
@@ -1374,7 +1377,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   if (page === "cakes") {
     if (groups > 1) notes.push(`That’s ${people} people in all.`);
     if (people > 80) notes.push("The largest size serves about 60 to 80.");
-    if (sizeWords && !size) notes.push(SIZES_PRINTED);
+    if (sizeWords && !size && (hits.rows.length > 0 || words.length === 0)) notes.push(SIZES_PRINTED);
     if (/\btier(?:s|ed)?\b/i.test(typed) && !/chiffon/i.test(typed)) notes.push("The menu calls its Ultimate cakes an “ideal choice for tiered cakes”.");
     if (/\bfillings?\b/i.test(typed)) notes.push(`Fillings: ${FILLINGS}.`);
     if (/\b(?:frostings?|icing)\b/i.test(typed)) notes.push(`Frostings: ${FROSTINGS}.`);
