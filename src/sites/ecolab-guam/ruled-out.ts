@@ -56,7 +56,7 @@ for (const way of ["lease", "leasing", "rent", "rental", "training", "staff trai
 /** "Hold the bleach", "we're done with Smartpower": no only when one of these comes right after. */
 const BRANDS = String.raw`(?:bleach|chlorin\w*|quat|ammonia|ultra ?san|oasis|smart ?power|solid (?:power|brilliance)|orange force|lime ?a ?way|pantastic|dip ?it|scout|sink (?:and )?surface|dry wipes?|blue towels?|aquanomic|bio ?care|stain ?blaster)`;
 const SOFT_NO = new RegExp(
-  String.raw`\b(?:hold|zero|cover(?:ing)? up|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|deal ?breaker|out of the question|away from|off (?:my|our|the|limits))\b|\b${BRANDS}less\b|\b(?:got|been|were|was|am|im) (?:burned|burnt|burn) (?:on|by|with) .*\b(?:last time|last year|before|once|twice|already)\b`,
+  String.raw`\b(?:hold|zero|done with|finished with|stop\w*|quit|enough|drop|dump|lose|scratch|against|forget|pass on|away from|less|x the|didnt|wasnt|werent|wouldnt|havent|leave|cancel\w*|remove|return\w*|swap\w*|switch\w*|replac(?:e|ing)|chang(?:e|ing)|moving|tired|sick)(?: \w+){0,4}? ${BRANDS}\b|\b${BRANDS}\b.*\b(?:rash|headaches?|itch\w*|sick|at home|is done|is over|didnt|doesnt|deal ?breaker|out of the question|away from|off (?:my|our|the|limits))\b|\b${BRANDS}less\b|\b(?:got|been|were|was|am|im) (?:burned|burnt|burn) (?:on|by|with) .*\b(?:last time|last year|before|once|twice|already)\b`,
 );
 /** The same words, when they aren't said about the item: "switch us to bleach", "one more stop", "hold 3 cases until Friday". */
 const ORDINARY = new RegExp(
@@ -233,6 +233,8 @@ const NO_SWAP = /\bno (?:subs?|substitut\w*|alternativ\w*|replacements?|swaps?|s
 const OUT_OF_ONE = /\b(?:we|i)(?: have|['’]?ve got| got) (?=no more ((?:[\w&]+ ){0,3}[\w&]+)[,.;!]+ *(?:(?:so|and|we|i|please|pls|can|could|u|you) )*(?:need|send|get|want|order|bring) (?:me |us )?\d+ (?:cases?|cs|pails?|box(?:es)?|packs?) (?!(?:of )?\1\b|(?:more|for|by|before|to|today|tomorrow|tonight|this|on|asap|please|pls|thanks?|thx|now|when|if|and)\b)[a-z])/gi;
 /** "Remove the following: hand soap." */
 const THE_FOLLOWING = /\b(?:remov|delet|cancel|omit|drop|skip|exclud|tak|leav)\w* (?:off |out )?(?:the )?following\b/i;
+/** "Cover up the bleach." Not "cover up the smell". */
+const COVER_UP = /\bcover(?:ing)? up (?!.*\b(?:smells?|odou?rs?|stinks?|stains?|spots?|marks?|scratch\w*)\b)/i;
 /** "No hotel wants bleach." */
 const NOBODY = /\bno (?:hotel|resort|bar|kitchen|laundry|restaurant|one|body|cook|staff)s? (?:here )?(?:wants?|needs?|likes?|uses?)\b/i;
 /** "No more Ultra San. Please send Oasis 146." */
@@ -462,7 +464,7 @@ function read(query: string, no: boolean): RuledOut {
   const said = plainly(query);
   const diet = dietRequest(said, { names: PRINTED });
   if (diet && diet.kind !== "contents") unread = true;
-  if (UNSAID.test(said) || NOT_THIS.test(said) || THE_FOLLOWING.test(said) || NOBODY.test(said)) unread = true;
+  if (UNSAID.test(said) || NOT_THIS.test(said) || THE_FOLLOWING.test(said) || NOBODY.test(said) || COVER_UP.test(said)) unread = true;
   if (rest.replace(FINE[DROPPED]!, " ").split(/[,;?!\n]|\.(?!\d)/).some((said) => SOFT_NO.test(plain(corrected(said)).replace(ORDINARY, " ")))) unread = true;
   const left = [...FINE, BARS].reduce((t, fine) => t.replace(fine, " | "), rest);
   // "Maybe Oasis 146 next time" reads the same as "maybe bleach next time".
