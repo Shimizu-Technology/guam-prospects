@@ -1266,6 +1266,13 @@ const eachOf = (typed: string) => {
   const parts = lead.split(/\s*(?:,|\band\b|&|\+)\s*/i).filter(Boolean);
   return parts.length > 1 && parts.every((part) => cleanly(part)) ? parts.map((part) => `${part} ${kind}`).join(", ") + rest : typed;
 };
+/** "Need Coke Zero. Sprite and Coke can wait", "Sprite, Fanta are not wanted": a no after two names is about both. "Sprite, Fanta not needed" may want the Sprite, so that one stays as typed. */
+const noAfter = (typed: string) => {
+  const [, lead = "", names = "", out = ""] = /^((?:[^\n]*[.;!?\n]\s*)?)([^.;!?\n]+?),? (?:(?:are|r|were) (?:(?:both|all) )?(?:not (?:wanted|needed)|no longer (?:wanted|needed)|off the list|a no[- ]go|a no|a pass|(out))|can (?:both |all )?wait)[\s.!]*$/i.exec(typed) ?? [];
+  const parts = names.split(/\s*(?:,|\/|&|\+|\b(?:n?or|and)\b)\s*/i).filter(Boolean);
+  if (parts.length < 2 || (out && !lead) || /\b(?:need|want|send|get|order|just|only|give|add|bring|please|pls|we|i|no|not)\b/i.test(names) || !parts.every((part) => cleanly(part))) return typed;
+  return `${lead}no ${parts.join(" or ")}`;
+};
 /** "Coke yes Sprite no Fanta yes": each yes or no is about the item in front of it. */
 const yesNo = (typed: string) => {
   const said = [...typed.matchAll(/([^,.;:\n]+?)[ :-]+(yes|no)\b[\s,.;]*/gi)];
@@ -1298,6 +1305,7 @@ const asked = (heard: string) => {
   return eachSize((/\b(?:po|namin|kailangan|kayo|pabili|meron|mayroon|gusto)\b/i.test(typed) ? typed.replace(/ at (?=\d)/gi, ", ") : typed)
     .replace(/^.*\b(?:sub|swap|switch|replac|exchang|alternativ|options?|brands?).*$/is, unswapped)
     .replace(/^.*\b(?:both|all|everything|each)\b.*$/is, eachOf)
+    .replace(/^.*\b(?:wanted|needed|list|go|no|pass|out|wait)[\s.!]*$/is, noAfter)
     .replace(CADENCE, " ")
     // "Renewing our order: 10 whole milk": what stands before the colon is no item.
     .replace(/^[^:\n\d]{0,60}\b(?:orders?|list|needs?|following|follows|delivery|restock)\s*:\s*(?=\S)/i, (lead) => {

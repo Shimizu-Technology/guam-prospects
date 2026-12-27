@@ -25,7 +25,7 @@ import { pairTest, useTest } from "./uses.mjs";
 import { misreadTest } from "./misread.mjs";
 import { eachTest, sizeTest } from "./sizes.mjs";
 import { bothTest } from "./both.mjs";
-import { bracketTest, contentsTest, freeTest, markTest, mixTest, namesTest, orderTest, politeTest, spellingTest, swapTest } from "./mixed.mjs";
+import { afterTest, bracketTest, contentsTest, freeTest, markTest, mixTest, namesTest, orderTest, politeTest, spellingTest, swapTest } from "./mixed.mjs";
 import { avoidTest, longTest, noTest, outTest, placeTest } from "./orders.mjs";
 
 const file = new URL("searches.json", import.meta.url);
@@ -90,4 +90,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + freeTest() + Math.max(0, swapTest() - 10) + namesTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + afterTest() + freeTest() + Math.max(0, swapTest() - 10) + namesTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));

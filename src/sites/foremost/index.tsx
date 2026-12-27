@@ -3,9 +3,11 @@ import { Phone } from "lucide-react";
 import { Link, NavLink, Route, Routes, useLocation, useSearchParams } from "react-router";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 // Listens for the button that opens a sheet. The sheet itself loads later, too late to hear the first tap.
 import "../../templates/distributor/useModalFocus";
 import { CowArt, Spot } from "./art/art";
+import cow from "./art/cow.json";
 import { contactsFor, GUAM, SAIPAN, SLUG, tel, whole } from "./places";
 import { useKeep, usePlace } from "./useAsk";
 import { HomePage } from "./pages/HomePage";
@@ -35,6 +37,9 @@ function AskHost() {
 }
 const ChamooritaPage = lazy(() => later.cow().then((m) => ({ default: m.ChamooritaPage })));
 const ContactPage = lazy(() => later.contact().then((m) => ({ default: m.ContactPage })));
+
+/** The browser tab shows the patch on her shoulder. */
+const ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#fff"/><path fill="#121214" transform="translate(3.5 3.5) scale(.25)" d="${cow.spots.shoulder.d}"/></svg>`;
 
 const NAV = [
   { to: "products", label: "Products" },
@@ -183,6 +188,7 @@ function NotFound() {
 }
 
 export default function Foremost() {
+  useSiteIcon(ICON);
   // Fetch the inquiry as soon as the page is idle, or the moment a finger lands, so the first tap doesn't wait. Then the other pages.
   useEffect(() => {
     const ask = () => {

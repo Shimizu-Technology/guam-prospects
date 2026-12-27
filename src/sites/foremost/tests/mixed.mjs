@@ -304,3 +304,24 @@ export function swapTest() {
   console.log(`${n} names and headings with two letters swapped, ${missed} missed`);
   return missed;
 }
+
+/** "Need Coke Zero. Sprite and Fanta are a no go": a no after two or three names is about each of them, in any order. */
+export function afterTest() {
+  const ends = ["are off the list", "are a no go", "didn't sell", "are a pass", "can wait", "no thanks", "are not wanted", "no more please"];
+  const sets = [["Coke", "Sprite"], ["Sprite", "Fanta"], ["Dasani", "Quench"], ["whole milk", "1% milk"], ["vanilla ice cream", "rocky road"], ["Sprite", "Fanta", "Dasani"], ["Barq's", "Coke", "Sprite"]];
+  let n = 0;
+  let wrong = 0;
+  for (const set of sets) {
+    const own = set.map((name) => searchProducts(name).items[0]);
+    for (const end of ends) for (const mark of [" and ", " or ", " & ", "/", ", "]) for (const lead of ["", "need coke zero. "]) for (const names of [set, [...set].reverse()]) {
+      const typed = `${lead}${/and|or|&/.test(mark) && names.length === 3 ? `${names[0]}, ${names[1]}${mark}${names[2]}` : names.join(mark)} ${end}`;
+      const f = searchProducts(typed);
+      n += 1;
+      if (![...shown(f), ...(f.held ? shown(f.held) : [])].some((p) => own.includes(p))) continue;
+      wrong += 1;
+      if (wrong <= 40) console.log(`AFTER ${typed}`);
+    }
+  }
+  console.log(`${n} searches with the no after two or three names, ${wrong} show one of them`);
+  return wrong;
+}
