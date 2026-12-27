@@ -551,7 +551,7 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
     if (printed.includes("powder free")) typed = typed.replaceAll("powder free", " | ");
   }
   // "rice + tofu - fish", "米＋豆腐－魚": beside a plus, a dash takes away. Not "rice + tofu - deliver Friday".
-  typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)\w*)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
+  typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tues?|wed(?:nes)?|weds|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
   // "fresh out of love for toffee", "we need a break from earl grey", "giving the mocha a rest". Not "we need a break room snack".
   if (/\bout of love (?:for|with)\b|\b(?:need|needs|want|take|taking|having) (?:a |some )?(?:little |long |short )?break from (?=[a-z])|\bgiv(?:e|ing) (?:the |our |my )?(?:\w+ ){1,3}a (?:rest|break)\b(?! room)(?<!\b(?:me|us|him|her|them|yourself|yourselves|staff|crew|team|guys?|kids?) a \w+)/.test(typed)) return true;
   // "mentos out of the question, trident ok". Not "out of the question marks".
@@ -569,13 +569,15 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
   typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?!(?:the|that|those|these|any|my|our)\b)[a-z]+ (?:containers?|boxes|trays?|clamshells?|cups?|lids?|bags?|bowls?)\b)(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
   // "shrimp? not today"
-  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$|[ .!,;]+(?!(?:but |maybe |just )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|the|(?:mon|tues?|wed|thu|fri|sat|sun)\w*)\b)[a-z\d])/g, " no ");
+  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$|[ .!,;]+(?!(?:but |maybe |just )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|the|(?:mon|tues?|wed(?:nes)?|weds|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:days?)?)\b)[a-z\d])/g, " no ");
   // "peppers in every color bar red"
   typed = typed.replace(/\b(?:all|any|every|each) (?:\w+ )?(?:colou?rs?|kinds?|types?|sizes?|flavou?rs?|brands?|varieties|variety|styles?|cuts?) bar (?=[a-z\d])(?!(?:soap|stools?|mix\w*|food|snacks?|suppl\w*)\b)/g, "no ");
   // "switch to paper cups from foam". Not "switch to you from Sysco".
   typed = typed.replace(/\bswitch(?:ing|ed)? to (?!(?:you|yall|your)\b).{2,40}? from (?!(?:you|your|yall|us|another|a different|our)\b)/g, "no ");
   // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "bread no 9-grain", "no 5-inch", "no 2 ply", "no 7up". Not "no 10-can".
+  typed = typed.replace(/\bno (?=\d[\d.]*(?:-(?!(?:cans?|tins?|[a-z]?\d)\b)[a-z]{2,}| ?-? ?(?:inch(?:es)?|in|grains?|ply|layers?|tiers?|up|way|piece)\b(?! (?:the|my|our)\b)| ?["\u201d\u2033]))/g, "not no ");
   // "no 72 ea packs", "no 6 per case", "no 24/cs", "no 12 slice".
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:ea\b|each\b|per (?:cs|case|box|bag|pack|tray|carton)\b|(?:\/|a) ?(?:cs|case|box|bag|pk|pack|tray|carton)\b|slices?\b|sliced\b|sheets?\b|rolls?\b|dozen\b|dz\b))/g, "not no ");
   // "bread, no 16, 24 or 28 oz": one unit at the end of the list.
