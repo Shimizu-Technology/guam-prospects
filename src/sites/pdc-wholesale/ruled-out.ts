@@ -66,8 +66,49 @@ const dontSwap = (_: string, wanted: string) => (/^(?:it|them|that|this|those|th
 /** "Ribeye, brisket and oxtail are off the list": it comes last, and it's about every one of them. "Snickers, the almond is out" is only about the almond. */
 const JOIN = "(?:\\s*,\\s*(?:(?:and|or) )?|\\s+(?:and|or|n)\\s+|\\s*[&/+]\\s*)";
 const JOINED_NO = new RegExp(`(^|[.;!?\\n]\\s*)((?:[a-z][a-z'’ -]{1,28}?${JOIN})+[a-z][a-z'’ -]{1,28}?) (?:(?:is|are|were)(?: all| both)? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:an? )?no[ -]?go|out(?: of the question)?|no good|no use|not for (?:us|me|them)|not (?:needed|wanted))|(?:isn['’]?t|aren['’]?t) (?:for (?:us|me|them)|needed|wanted|any good)|(?:did not|didn['’]?t) (?:sell|move|work))(?=\\s*(?:$|[,.;!?\\n]))`, "gi");
-const eachNo = (all: string, before: string, names: string) => (/\b(?:no|not|without|except|need|want|send|give|get|have|only|just|but|we|i|you|it|they)\b/i.test(names) || (/^\s*(?:is|isn['’]?t)\b/i.test(all.slice(before.length + names.length)) && !/\b(?:and|or|n)\b|[&/+]/i.test(names)) ? all : `${before}${names.split(new RegExp(JOIN, "i")).map((name) => `no ${name.trim()}`).join(", ")}`);
-export const tidyNo = (query: string) => query.replace(HELLO, "").replace(MANNERS, "").replace(JOINED_NO, eachNo).replace(DONT_SWAP, dontSwap).replace(NO_SUBS, ", no ").replace(NO_GOOD, noGood).replace(/\b(?:hard|firm|big|definite|absolute|solid|total|strong|flat|huge|clear|absolutely|definitely) (?=(?:no|nope|pass)\b(?! \w))/gi, "").replace(HEADED, underIt).replace(EX, "except").replace(/\bking[ -]sized?\b/gi, "kingsize").replace(new RegExp(`(\\b${NO_WORD}(?: the| any)?) (?:extra|x)[ -]?large\\b`, "gi"), "$1 xl").replace(LATER, "$1").replace(AND_SOME, "$1. need ");
+const NOT_NAMES = /\b(?:no|not|without|except|need|want|send|give|get|have|only|just|but|we|i|you|it|they|this|that|one)\b/i;
+const noEach = (names: string) => names.split(new RegExp(JOIN, "i")).map((name) => `no ${name.trim()}`).join(", ");
+const eachNo = (all: string, before: string, names: string) => (NOT_NAMES.test(names) || (/^\s*(?:is|isn['’]?t)\b/i.test(all.slice(before.length + names.length)) && !/\b(?:and|or|n)\b|[&/+]/i.test(names)) ? all : `${before}${noEach(names)}`);
+/** "Bacon and ham didn't sell, eggs please": once they ask, it's something they do want. */
+const ASKING = "(?=[^.!?\\n]*\\b(?:please|pls|plz)\\W*$)";
+export const THEN = new RegExp(`(${JOINED_NO.source})\\s*[,.;!]+\\s*(?!(?:and|or|nor|also|no|not|same)\\b)${ASKING}`, "gi");
+/** "Ribeye is the one I don't want. Brisket please", "romaine I don't need. Eggs please": the no comes after its name. */
+const NOT_THIS = new RegExp(`(^|[.;!?\\n]\\s*)((?:[a-z][a-z'’ -]{1,28}?${JOIN})*[a-z][a-z'’ -]{1,28}?),? (?:(?:(?:is|are) (?:the ones?|something|what) (?:that )?)?(?:i|we) (?:don['’]?t|do not) (?:want|need)|(?:isn['’]?t|aren['’]?t|is not|are not) (?:the ones? |something )?(?:what |that )?(?:i|we)(?: (?:want|need)|['’]?(?:m| am|re| are) (?:after|looking for)))\\s*(?:$|[.,;!]+\\s*(?=(.*)))`, "gis");
+// "Drinks, Prime is not what we want" wants the drinks.
+const notThis = (all: string, before: string, names: string, rest = "") => (NOT_NAMES.test(names) || (/,/.test(names) && !/\b(?:and|or|n)\b|[&/+]/i.test(names)) || /^\s*(?:it|same|that|those|these|either|neither|nor|or|and)\b|\b(?:too|also|as well|same|either|neither|nor)\b/i.test(rest) ? all : `${before}${noEach(names)}${rest.trim() ? (/^\s*(?:no|not|need|want|send|give|just|only|i|we)\b/i.test(rest) ? ". " : ". need ") : ""}`);
+/** "Eggs, romaine (skip), garlic": the bracket is about the line it's on, and goes after the rest of the order. */
+const SKIPPED = /(^|[,;\n]\s*)(?:\d+ ?(?:x |cs |cases? |bags? |box(?:es)? |lbs? )?(?:of )?)?([a-z][a-z'’ -]{1,40}?) ?\((?:please )?(?:skip|no|none|cancel|hold|not needed|don['’]?t need|not (?:today|this time))(?: (?:it|this|that|this one|this time|for now|please))?\)(?:\s*[,;\n]\s*|(?=\s*$))/gi;
+const skipLast = (query: string) => {
+  const skipped: string[] = [];
+  const rest = query.replace(SKIPPED, (all: string, before: string, name: string) => (NOT_NAMES.test(name) ? all : (skipped.push(name.trim()), before)));
+  if (skipped.length === 0) return query;
+  const kept = rest.replace(/^[\s,;]+|[\s,;.]+$/g, "");
+  return `${kept}${kept ? ", " : ""}${skipped.map((name) => `no ${name}`).join(", ")}`;
+};
+/** What goes in food without its name saying so. "Eggs are a no go" may be about more than the eggs. */
+const IN_FOOD = /\b(?:eggs?|milk|dairy|cheese|butter|cream|nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|wheat|flour|gluten|soy|sesame|fish|shellfish|shrimps?|prawns?|crabs?|lobsters?|clams?|mussels?|oysters?|pork|sugar|msg)\b/i;
+/** "Ribeye and brisket are off the list. Oxtail too": and that's a third. */
+const THIRD = new RegExp(`(${JOINED_NO.source}|(?:^|[.;!?\\n]\\s*)[a-z][a-z'’ -]{1,28}? (?:i|we) (?:don['’]?t|do not) (?:want|need))\\s*[.,;!]+\\s*(?:and |same with )?([a-z][a-z'’ -]{1,28}?),? (?:too|as well|also)(?=\\W*$)`, "gi");
+const noThird = (...said: string[]) => (NOT_NAMES.test(said[4] ?? "") ? (said[0] ?? "") : `${said[1]}, no ${said[4]}`);
+const ORDER_NOW = /^[\s,.;!]*(?:(?:so|but|and|just|please|pls|we|i) )*(?:need|want|send|give|get|bring|\d)/i;
+/**
+ * "Ribeye (skip), brisket", "limes I don't need. Skittles please", "bacon and ham didn't sell, send eggs": a line of the order
+ * they don't want, and the rest of it reads the same without that line. Nothing here says they can't have it in their food.
+ */
+export function setAside(query: string): { wanted: string; names: string[] } | undefined {
+  const names: string[] = [];
+  const drop = (said: string) => names.push(...said.split(new RegExp(JOIN, "i")).map((name) => name.trim()).filter(Boolean));
+  if (query.search(THIRD) >= 0) return undefined;
+  const wanted = query
+    .replace(SKIPPED, (all: string, before: string, name: string) => (NOT_NAMES.test(name) ? all : (drop(name), before)))
+    .replace(NOT_THIS, (all: string, before: string, said: string, rest = "") => (notThis(all, before, said, rest) === all || !/[a-z]{3}/i.test(rest) ? all : (drop(said), before)))
+    .replace(JOINED_NO, (all: string, before: string, said: string, at: number, whole: string) => (eachNo(all, before, said) === all || !ORDER_NOW.test(whole.slice(at + all.length)) || (IN_FOOD.test(said) && !/(?:sell|move|work)$/i.test(all)) ? all : (drop(said), before)))
+    .replace(/^[\s,.;!]+|[\s,;]+$/g, "");
+  return names.length > 0 && /[a-z]{3}/i.test(wanted) ? { wanted, names } : undefined;
+}
+/** "Romaine + eggs - bacon": beside a plus, the dash takes away. */
+const plusMinus = (query: string) => (/[a-z] ?\+ ?[a-z\d]/i.test(query) ? query.replace(/(?<=[a-z\d)]) [-\u2013\u2014] ?(?=[a-z])/gi, ", no ") : query);
+export const tidyNo = (query: string) => plusMinus(skipLast(query).replace(THIRD, noThird)).replace(HELLO, "").replace(MANNERS, "").replace(JOINED_NO, eachNo).replace(NOT_THIS, notThis).replace(DONT_SWAP, dontSwap).replace(NO_SUBS, ", no ").replace(NO_GOOD, noGood).replace(/\b(?:hard|firm|big|definite|absolute|solid|total|strong|flat|huge|clear|absolutely|definitely) (?=(?:no|nope|pass)\b(?! \w))/gi, "").replace(HEADED, underIt).replace(EX, "except").replace(/\bking[ -]sized?\b/gi, "kingsize").replace(new RegExp(`(\\b${NO_WORD}(?: the| any)?) (?:extra|x)[ -]?large\\b`, "gi"), "$1 xl").replace(LATER, "$1").replace(AND_SOME, "$1. need ");
 /** What ends it: a comma, or the start of what they do want. */
 const STOP = "$|[,;.?!()\\n]|\\s+-(?=[a-z]{3})|\\s+(?:no|not|without|but|just|only|need|give|send|want|i|we|instead|for|with|please|pls|then|because|since|thanks?|thank you|delivered|by|to|here|and (?:\\d+|send|need|give|i|we))\\b|\\s+(?:and )?\\d+ ?(?:cases?|cs|box(?:es)?|bags?|sacks?|lbs?|pounds?|pallets?)\\b";
 /** "No Skiba, Tyson and Vion" is no to all three. "No Skiba, 2 cases eggs and milk" and "no Skiba, just Vion and Tyson" aren't. */

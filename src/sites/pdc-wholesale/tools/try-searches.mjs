@@ -388,6 +388,38 @@ else {
       }
     }
   });
+  // The no after the name, one item of an order, and who's asking: what they do want is listed, and what they don't never is
+  count("A no after the name", () => {
+    const things = ["ribeye", "brisket", "oxtail", "romaine", "iceberg", "kale", "cilantro", "limes", "snickers", "skittles", "bagels", "milk", "eggs", "garlic", "carrots", "bananas", "tilapia", "pork belly", "chicken thighs", "cream cheese", "hot sauce", "blueberries", "ginger", "onions"];
+    const says = [
+      [(a, b) => `${a} is the one I don't want. ${b} please.`, "a", "b"], [(a, b) => `${a} I don't need. ${b} please`, "a", "b"], [(a, b) => `${a} isn't what I want. ${b} please`, "a", "b"],
+      [(a, b) => `${a} and ${b} are off the list. What else do you have?`, "ab", ""], [(a, b, c) => `${a} and ${b} are a no go, send 2 cs ${c}`, "ab", "c"], [(a, b, c) => `${a} & ${b} didn't sell, ${c} please`, "ab", "c"],
+      [(a, b, c) => `${a}, ${b} and ${c} are out`, "abc", ""], [(a, b) => `${a} and ${b} are sold out here, send 2 cs`, "", "ab"],
+      [(a, b, c) => `${a} (skip), ${b}, ${c}`, "a", "bc"], [(a, b, c) => `${b}, ${a} (skip), ${c}`, "a", "bc"], [(a, b, c) => `${a} or ${b} but not ${c}`, "c", "ab"], [(a, b, c) => `${a} + ${b} - ${c}`, "c", "ab"],
+      [(a, b) => `2 cs ${a}, 1 cs ${b} for our new place in Tumon. Opening Jan 15. Thanks! - Ben`, "", "ab"], [(a) => `We don't have a wholesale account yet, need 5 cs ${a}`, "", "a"], [(a) => `u got ${a}`, "", "a"], [(a) => `do yall have ${a}`, "", "a"], [(a) => `can u send ${a}`, "", "a"], [(a) => `make that 2 cs ${a} only`, "", "a"],
+    ];
+    const alone = new Map(things.map((thing) => [thing, findItems(items, thing).list]));
+    things.forEach((a, i) => {
+      for (const far of [1, 5, 11]) {
+        const it = { a, b: things[(i + far) % things.length], c: things[(i + far * 2 + 1) % things.length] };
+        for (const [say, no, yes] of says) {
+          const typed = say(it.a, it.b, it.c);
+          const found = findItems(items, typed);
+          const shown = onScreen(found);
+          const refused = [...no].flatMap((x) => alone.get(it[x]));
+          const bad = [...shown, ...(found.doubt ? onScreen(found.doubt) : [])].filter((item) => refused.includes(item));
+          const missing = [...yes].filter((x) => !alone.get(it[x]).filter((item) => !refused.includes(item)).some((item) => shown.includes(item)))
+            // "Snickers or skittles but not milk": nothing says there's no milk in a Snickers, on either side of the no. They ask.
+            .filter((x) => !/not|-|no go/.test(say("", "", "")) || onScreen(findItems(items, `${it[x]}, ${[...no].map((y) => `no ${it[y]}`).join(", ")}`)).length > 0);
+          report([bad.length > 0 && `shows ${bad.slice(0, 2).map(label).join(", ")}`, missing.length > 0 && `doesn't list ${missing.map((x) => it[x]).join(", ")}`, missing.length > 0 && found.also?.length > 0 && `"Also in your question": ${found.also.join(", ")}`, yes === "a" && found.over && "says closest"].filter(Boolean), typed);
+        }
+      }
+    });
+    for (const place of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) {
+      const { request } = findItems(items, `do u deliver to ${place}`);
+      report([!request.topic?.title.includes(place) && "isn't about there", /17 delivery|Guam/i.test(request.topic?.answer ?? "") && "answers for Guam"].filter(Boolean), `do u deliver to ${place}`);
+    }
+  });
   // A search that breaks inside still answers: their words, nothing listed, and "Ask us"
   count("When the search itself breaks", () => {
     const broken = new Proxy(items, { get() { throw new Error("on purpose"); } });
