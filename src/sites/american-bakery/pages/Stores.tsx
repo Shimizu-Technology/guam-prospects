@@ -11,7 +11,7 @@ export function StoresPage() {
         </h1>
         <div className="ab-stores-grid">
           <figure className="ab-plant">
-            <SitePhoto slug={site.slug} name="plant-store" alt="The American Bakery building on Army Drive, its sign over a row of upper windows" sizes="(max-width: 899px) 95vw, 440px" priority />
+            <SitePhoto slug={site.slug} name="plant-store" alt="The American Bakery building on Army Drive, its sign over a row of upper windows" sizes="(max-width: 639px) 95vw, 440px" priority />
             <figcaption>Our main store and factory on Army Drive</figcaption>
           </figure>
           <ul>
@@ -31,17 +31,17 @@ export function StoresPage() {
               </li>
             ))}
           </ul>
-        </div>
-        <div className="ab-office">
-          <h2>Office</h2>
-          <address>
-            {BUSINESS.office[0]}
-            <br />
-            {BUSINESS.office[1]}
-          </address>
-          <a className="ab-phone" href={BUSINESS.tel}>
-            {BUSINESS.phone}
-          </a>
+          <div className="ab-office">
+            <h2>Office</h2>
+            <address>
+              {BUSINESS.office[0]}
+              <br />
+              {BUSINESS.office[1]}
+            </address>
+            <a className="ab-phone" href={BUSINESS.tel}>
+              {BUSINESS.phone}
+            </a>
+          </div>
         </div>
       </div>
     </section>

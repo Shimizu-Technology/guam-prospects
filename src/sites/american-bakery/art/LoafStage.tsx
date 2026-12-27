@@ -10,8 +10,9 @@ const inOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
  * apart or puts it back together, and `onStop` hears each step as it goes by.
  *
  * The headline stands on the counter's back edge, so the drawing is measured from the words:
- * `h1 i` marks the foot of its letters. On a phone the bread starts below the words. On a wide
- * screen it stands beside them.
+ * `h1 i` marks the line its letters stand on. Round letters reach a little under that line, so the
+ * counter starts where they end. On a phone the bread starts below the words. On a wide screen it
+ * stands beside them.
  */
 export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop: number) => void; label: string }) {
   const host = useRef<HTMLDivElement>(null);
@@ -22,7 +23,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   const hold = useRef<(at: number) => void>(() => undefined);
   /** The step the loaf was last sent to. */
   const sent = useRef(stop);
-  const drag = useRef<{ x: number; at: number; id: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; at: number; id: number; on: boolean } | null>(null);
   const [touched, setTouched] = useState(() => kept.get("dragged") === "yes");
 
   useEffect(() => {
@@ -38,6 +39,8 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     // On the first visit the loaf comes apart once, by itself.
     const fresh = kept.get("opened") !== "yes" && !still.matches;
     kept.set("opened", "yes");
+    // The word about dragging waits until the loaf is out of its way.
+    if (fresh) box.dataset.opening = "";
     let at = fresh ? 0 : first.current;
     let frame = 0;
     let trip = { from: at, to: at, start: 0, time: 1 };
@@ -69,6 +72,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
         more = t < 1;
       }
       paint();
+      if (!more) delete box.dataset.opening;
       frame = more ? requestAnimationFrame(tick) : 0;
     };
     const run = () => {
@@ -93,8 +97,11 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
     const measure = () => {
       const o = box.getBoundingClientRect(), words = box.parentElement!;
       const foot = words.querySelector("h1 i")!.getBoundingClientRect(), says = words.querySelector(".ab-hero-words p")!.getBoundingClientRect();
+      const h1 = words.querySelector("h1")!, type = getComputedStyle(h1);
+      c.font = `${type.fontWeight} ${type.fontSize} ${type.fontFamily}`;
+      const round = c.measureText("to crumb.").actualBoundingBoxDescent;
       const range = document.createRange();
-      range.selectNodeContents(words.querySelector("h1")!);
+      range.selectNodeContents(h1);
       const wide = o.width >= 900, h1Right = Math.max(...[...range.getClientRects()].map((r) => r.right)) - o.left;
       const lip = o.height - (o.width >= 700 ? 48 : 28);
       const gutter = wide ? 40 : 14;
@@ -102,12 +109,13 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
       size = {
         w: o.width,
         h: o.height,
-        back: Math.round(foot.bottom - o.top),
+        back: Math.floor(foot.bottom - o.top + round),
+        // A line at the bottom of the counter is kept for the word about dragging.
         room: wide
-          ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - 6 }
-          : // A phone keeps a line at the bottom of the counter for the word about dragging.
-            { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 6 : 14), bottom: lip - (o.height < 330 ? 16 : 24) },
+          ? { left: h1Right + 24, right: middle + side, top: 8, bottom: lip - 34 }
+          : { left: middle - Math.min(side, 330), right: middle + Math.min(side, 330), top: says.bottom - o.top + (o.height < 330 ? 6 : 14), bottom: lip - (o.height < 330 ? 16 : 24) },
       };
+      box.style.setProperty("--loaf", `${Math.round((size.room.left + size.room.right) / 2)}px`);
       const d = Math.min(3, window.devicePixelRatio || 1), w = Math.round(o.width * d), h = Math.round(o.height * d);
       if (el.width !== w || el.height !== h) {
         el.width = w;
@@ -133,33 +141,54 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   }, []);
 
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    drag.current = { x: e.clientX, at: stop, id: e.pointerId };
+    if (!e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag.current = { x: e.clientX, y: e.clientY, at: stop, id: e.pointerId, on: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   }
-  function move(e: PointerEvent<HTMLDivElement>) {
+  /**
+   * How far the hand has pulled the loaf, or null while it isn't a drag. A thumb that scrolls the page leans up to 35 degrees,
+   * so a touch only counts once it's 10 px sideways and further sideways than up or down. One that isn't is left to the page.
+   */
+  function pulled(e: PointerEvent<HTMLDivElement>): number | null {
     const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const far = e.clientX - d.x;
-    if (Math.abs(far) < 6) return;
-    if (!touched) {
+    if (!d || d.id !== e.pointerId) return null;
+    const far = e.clientX - d.x, along = Math.abs(far), up = Math.abs(e.clientY - d.y), start = e.pointerType === "mouse" ? 6 : 10;
+    if (!d.on) {
+      if (e.pointerType !== "mouse" && up >= 10 && up >= along) drag.current = null;
+      if (along < start || (e.pointerType !== "mouse" && up >= along)) return null;
+      d.on = true;
       setTouched(true);
-      kept.set("dragged", "yes");
     }
-    // About a third of a phone's width, or a hand on a desk, from one step to the next.
-    const to = clamp(d.at + far / clamp(e.currentTarget.clientWidth * 0.32, 100, 230), 0, LAST);
+    return far;
+  }
+  /** About a third of a phone's width, or a hand on a desk, from one step to the next. */
+  const reach = (e: PointerEvent<HTMLDivElement>, from: number, far: number) => clamp(from + far / clamp(e.currentTarget.clientWidth * 0.32, 100, 230), 0, LAST);
+
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const far = pulled(e), d = drag.current;
+    if (far === null || !d) return;
+    const to = reach(e, d.at, far);
     hold.current(to);
     onStop(Math.round(to));
   }
-  function up(e: PointerEvent<HTMLDivElement>) {
+  /** The browser took the touch over, usually to scroll the page, so the loaf goes back to where it was. */
+  function cancel(e: PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    const far = e.clientX - d.x;
-    if (Math.abs(far) < 6) return;
-    const to = clamp(d.at + far / clamp(e.currentTarget.clientWidth * 0.32, 100, 230), 0, LAST);
+    if (!d.on) return;
+    setTouched(kept.get("dragged") === "yes");
+    sent.current = d.at;
+    onStop(d.at);
+    send.current(d.at, 0.5);
+  }
+  function up(e: PointerEvent<HTMLDivElement>) {
+    const far = pulled(e), d = drag.current;
+    if (d?.id === e.pointerId) drag.current = null;
+    if (far === null || !d) return;
+    kept.set("dragged", "yes");
     // A short flick is enough to reach the next step.
-    const from = Math.round(d.at), near = Math.round(to);
+    const from = Math.round(d.at), near = Math.round(reach(e, d.at, far));
     const next = near === from && Math.abs(far) > 24 ? clamp(from + Math.sign(far), 0, LAST) : near;
     sent.current = next;
     onStop(next);
@@ -167,7 +196,7 @@ export function LoafStage({ stop, onStop, label }: { stop: number; onStop: (stop
   }
 
   return (
-    <div ref={host} className="ab-stage" role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div ref={host} className="ab-stage" role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>
       <canvas ref={canvas} />
       <p className="ab-slide" data-gone={touched || undefined} aria-hidden="true">
         Drag the loaf

@@ -6,7 +6,7 @@
  *      line the page says, and a second line when the bakery publishes an answer
  *      = breads           (every word describes them, in order)
  *      ~ breads           (the closest, in order)
- *      ? breads           (what waits behind "Show what we matched", when the sentence may mean something else)
+ *      ? breads           (what waits behind "Show what we matched": the pieces of the order that are plain by themselves)
  * 2. Every bread's own name finds it first.
  * 3. A diet word never shows a bread.
  * 4. A date is never a size or a count.
@@ -36,7 +36,13 @@ const bundle = await build({
   format: "esm",
   platform: "node",
 });
-const { find, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find: search, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+/** The same words always find the same breads, so each search runs once. */
+const answers = new Map();
+const find = (typed) => {
+  if (!answers.has(typed)) answers.set(typed, search(typed));
+  return answers.get(typed);
+};
 
 const names = (list) => list.map((b) => b.name).join(" | ");
 const describe = (typed) => {
@@ -127,6 +133,8 @@ for (const [i, b] of BREADS.entries()) {
     // The bread they named is still on the page, unless they asked what's in it.
     const f = seen(typed);
     plainly.push(typed);
+    // "Leftover pita" may be what they still have, and "why is pita" may be a complaint.
+    if (f.held && /^(?:leftover|why is) /.test(typed)) continue;
     if (f.line === "We can’t tell from here. Ask us." || / no | not | without |^no |w\/o|unsliced|whole|half|large/.test(typed.replace(b.name.toLowerCase(), " "))) continue;
     check(typed, [...f.breads, ...f.near].some((x) => x === b || x.name.startsWith(b.name.split(",")[0])), `“${b.name}” should be on the page:`);
   }
@@ -284,19 +292,56 @@ for (let i = 0; i < BREADS.length; i += 1) {
   }
 }
 
+/* 10d. Two breads after one "no", every pair, in both orders. */
+for (const a of BREADS) {
+  const alone = `no ${a.name.toLowerCase()}`;
+  typedAll.push(alone);
+  check(alone, ![...find(alone).breads, ...find(alone).near].includes(a), `Ruled out ${a.name}:`);
+  for (const b of BREADS) {
+    if (a === b) continue;
+    const typed = `no ${a.name.toLowerCase().replace(/,/g, "")} or ${b.name.toLowerCase().replace(/,/g, "")}`;
+    typedAll.push(typed);
+    const f = find(typed);
+    check(typed, ![...f.breads, ...f.near].some((x) => x === a || x === b), `Ruled out ${a.name} and ${b.name}:`);
+  }
+}
+
+/* 10e. "No wheat X, regular only": the name carries over, and they see that bread and nothing of another kind. */
+for (const [want, no, gone] of [
+  ["Hot Dog Buns", "wheat", "Wheat Hot Dog Buns"],
+  ["Hamburger Buns", "wheat", "Wheat Hamburger Buns"],
+  ["Japanese Dinner Roll", "wheat", "Wheat Dinner Roll"],
+  ["English Muffin, Regular", "wheat", "English Muffin, Wheat"],
+  ["Pullman, Regular", "28 oz", "Pullman"],
+  ["Pullman", "24 oz", "Pullman, Regular"],
+  ["Texas Toast", "24 oz", "Texas Toast, Regular"],
+  ["Pan de Leche, Small", "large", "Pan de Leche, Large"],
+  ["Hamburger Buns", "seeded", "Hamburger Buns with Seeds"],
+]) {
+  const said = { "English Muffin, Regular": "english muffins", "Japanese Dinner Roll": "dinner rolls", "Texas Toast": "texas toast" }[want] ?? want.toLowerCase().replace(/, .*/, "");
+  const group = BREADS.find((b) => b.name === want).group;
+  const other = { "28 oz": "24 oz", "24 oz": "28 oz", large: "small" }[no] ?? "regular";
+  for (const typed of [`no ${no} ${said}, ${other} only`, `no ${no} ${said}, just ${other}`, `${said}, no ${no}`, `${said}, ${other} only, no ${no}`, `not the ${no} ${said}, the ${other} ones please`]) {
+    typedAll.push(typed);
+    const f = find(typed), shown = [...f.breads, ...f.near];
+    check(typed, !shown.some((b) => b.name === gone || (b.group !== group && !b.name.toLowerCase().includes(said))) && (!shown.length || shown.some((b) => b.name === want)), `Wants ${want}, not ${gone}:`);
+  }
+}
+
 /* 11. Odd characters and words. */
 const ODD = ["🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "%", "(((", "\\", "[", "*", "+", "?", "$&", "\n\n", "constructor", "__proto__", "toString", "hasOwnProperty", "valueOf", "hello", "the", "a", "x", "1", "and", "or", "no", "don't", "keep the out", "a".repeat(3000), "🍞".repeat(1500), "bread ".repeat(500), "1 ".repeat(1500), "no ".repeat(1000), "食".repeat(3000)];
 for (const odd of ODD) {
   for (const typed of [odd, `pan de sal ${odd}`, `${odd} pan de sal`, `${odd}, 3 cases of croutons`]) {
     typedAll.push(typed);
     let f;
-    const began = performance.now();
+    // Time spent on it, not time waited: the machine may be busy.
+    const began = process.cpuUsage();
     try {
       f = find(typed);
     } catch (e) {
       f = { line: String(e), breads: [], near: [] };
     }
-    const took = performance.now() - began;
+    const { user, system } = process.cpuUsage(began), took = (user + system) / 1000;
     count += 1;
     if (/Error/.test(f.line) || took > 1500) wrong.push(`Stopped or slow (${Math.round(took)} ms): ${typed.slice(0, 60)}\n${f.line}`);
   }
@@ -404,16 +449,18 @@ for (const said of NOT_PLAIN) {
       typedAll.push(typed);
       const f = find(typed);
       check(typed, ![...f.breads, ...f.near].some((b) => covers.includes(b.name)), `Not plainly a search for ${what}:`);
+      // "Show what we matched" never brings back something they may have ruled out.
+      check(typed, ![...(f.matched?.breads ?? []), ...(f.matched?.near ?? [])].some((b) => covers.includes(b.name)), `The button would show ${what}:`);
     }
   }
 }
 {
   const words = new RegExp(`${BREADS.map((b) => b.name.split(/[ ,]/)[0]).join("|")}|\\d|bread|bun|roll|pie`, "i");
   const all = [...new Set(plainly)].filter((typed) => list(typed));
-  const held = all.filter((typed) => find(typed).matched);
+  const held = all.filter((typed) => find(typed).held);
   for (const typed of held) check(typed, !words.test(find(typed).line) && !find(typed).note && !find(typed).rest, "Says nothing about the matches:");
   count += 1;
-  const writtenHeld = blocks.filter((b) => /^\? /m.test(b)).length, writtenAll = blocks.filter((b) => /^[=~?] /m.test(b)).length;
+  const writtenHeld = blocks.filter((b) => find(b.split("\n")[0].slice(2)).held).length, writtenAll = blocks.filter((b) => /^[=~] /m.test(b)).length + writtenHeld;
   console.log(`Held back: ${writtenHeld} of ${writtenAll} written searches, and ${held.length} of ${all.length} with the ones made from the list.`);
   if (writtenHeld / writtenAll >= 0.02) wrong.push(`${writtenHeld} of ${writtenAll} written searches are held back. It should stay under 2 in 100.`);
 }
@@ -422,7 +469,7 @@ for (const said of NOT_PLAIN) {
 {
   const chatty = readFileSync(join(here, "search.chatty.txt"), "utf8").trim().split("\n");
   typedAll.push(...chatty);
-  const closed = chatty.filter((typed) => find(typed).matched || find(typed).line === "We can’t tell from here. Ask us.");
+  const closed = chatty.filter((typed) => find(typed).held || find(typed).line === "We can’t tell from here. Ask us.");
   count += chatty.length;
   console.log(`Closed on small talk: ${closed.length} of ${chatty.length}.`);
   if (closed.length / chatty.length >= 0.12) wrong.push(`Small talk closes too many:\n${closed.join("\n")}`);

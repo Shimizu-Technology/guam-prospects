@@ -207,13 +207,13 @@ export function BreadPage() {
   const { found, unsure } = useMemo(() => {
     if (!words || !find) return { found: null, unsure: false };
     const now = find(words);
-    if (!now.matched) return { found: now, unsure: false };
-    if (opened === words) return { found: now.matched, unsure: false };
+    if (!now.unsure) return { found: now, unsure: false };
+    if (now.matched && opened === words) return { found: now.matched, unsure: false };
     if (byLetter && paused !== words && /[\p{L}]$/u.test(box.words)) {
       // Until then it keeps the answer to the words before it, which was already on the page.
       const before = words.replace(/\s*\S+$/u, "");
       const then = before ? find(before) : null;
-      if (then && !then.matched) return { found: then, unsure: false };
+      if (then && !then.unsure) return { found: then, unsure: false };
     }
     return { found: now, unsure: true };
   }, [words, opened, paused, byLetter, box.words, find]);
@@ -310,7 +310,7 @@ export function BreadPage() {
               or call <a href={BUSINESS.tel}>{BUSINESS.phone}</a>
             </span>
           </p>
-          {unsure && (
+          {unsure && found?.matched && (
             <button type="button" className="ab-more" onClick={showMatches}>
               Show what we matched
             </button>
@@ -318,7 +318,7 @@ export function BreadPage() {
           {found && found.breads.length > 0 && <Rows items={found.breads} typed={words} open={openAsk} />}
           {found && found.breads.length > 0 && found.near.length > 0 && <h2>Not the same, but close</h2>}
           {found && found.near.length > 0 && <Rows items={found.near} closest typed={words} open={openAsk} />}
-          {!unsure && (
+          {!found?.matched && (
             <button type="button" className="ab-more ab-every" onClick={showAll}>
               Show all {BREADS.length} items
             </button>

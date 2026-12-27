@@ -291,6 +291,7 @@
     content: "→";
     margin: 0 0 0 7px;
   }
+  & .ab-stage[data-opening] .ab-slide,
   & .ab-slide[data-gone] {
     opacity: 0;
   }
@@ -301,6 +302,7 @@
   }
   & .ab-hero-words {
     position: relative;
+    z-index: 1;
     pointer-events: none;
   }
   & .ab-hero-words a {
@@ -423,12 +425,15 @@
     stroke-width: 14px;
     vector-effect: non-scaling-stroke;
   }
+  /* The wave runs a pixel into the band, and is red behind the join, so no pixel ratio shows a line there. */
   & .ab-flag[data-edge="top"] {
-    margin-bottom: -1px;
+    margin-bottom: -2px;
+    background: linear-gradient(to top, var(--red) 4px, var(--crumb) 4px);
   }
   & .ab-flag[data-edge="bottom"] {
     height: 76px;
-    margin-top: -1px;
+    margin-top: -2px;
+    background: linear-gradient(var(--red) 4px, var(--crumb) 4px);
   }
 
   /* ---------- Kitchens band ---------- */
@@ -505,11 +510,16 @@
   & .ab-buns-section {
     padding-bottom: 44px;
   }
+  /* Their photos are on white. Over this they stay white, only as warm as the page's own fields. */
+  & .ab-buns figure img,
+  & .ab-shelf-photo:has(img),
+  & .ab-group-art[data-photo] {
+    background: #fffaf0;
+  }
   & .ab-buns figure img {
     display: block;
     width: 100%;
     height: auto;
-    mix-blend-mode: multiply;
   }
   & .ab-buns figure:not(:has(img)) {
     display: none;
@@ -654,10 +664,9 @@
     font: 700 1.0625rem/1 var(--d-font-sans);
     cursor: pointer;
   }
+  /* The word starts level with the page's left edge, and its line reaches as far on both sides. */
   & .ab-chips button:first-child {
-    margin-left: 0;
-    padding-left: 0;
-    text-align: left;
+    margin-left: -11px;
   }
   & .ab-chips button[aria-pressed="true"] {
     border-color: var(--red);
@@ -715,11 +724,9 @@
     width: 100%;
     aspect-ratio: 3 / 2;
   }
-  /* Their photos are on white. Laid over cream they turn warm, and sit in a cream border. */
   & .ab-group-art[data-photo] {
     max-width: 450px;
     border: 8px solid #fffaf0;
-    background: #f7e6c6;
   }
   & .ab-group-art img {
     position: absolute;
@@ -1150,6 +1157,9 @@
       font-size: 1rem;
       line-height: 1.3;
     }
+    & .ab-hero-words p a:not([class]) {
+      padding-block: 14px;
+    }
     & .ab-cut-tabs button {
       padding-inline: 4px;
       font-size: 0.9375rem;
@@ -1254,6 +1264,31 @@
     }
   }
 
+  /* The one photo of the building is small and soft, so it stays small, beside the stores. */
+  @media (min-width: 640px) {
+    & .ab-stores-grid {
+      display: grid;
+      grid-template: "photo list" auto "office list" 1fr / minmax(0, 320px) 1fr;
+      gap: 28px 40px;
+      margin-block: 28px 48px;
+    }
+    & .ab-stores .ab-plant {
+      grid-area: photo;
+      margin-top: 0;
+    }
+    & .ab-stores ul {
+      grid-area: list;
+    }
+    & .ab-stores li:first-child {
+      margin-top: -6px;
+    }
+    & .ab-office {
+      grid-area: office;
+      align-content: start;
+      margin-block: 0;
+    }
+  }
+
   @media (min-width: 600px) {
     & .ab-tell {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
@@ -1340,9 +1375,9 @@
     }
     & .ab-slide {
       right: auto;
-      bottom: 56px;
-      left: max(var(--gutter), calc(50% - 720px + var(--gutter)));
+      left: var(--loaf);
       font-size: 1rem;
+      transform: translateX(-50%);
     }
     & .ab-cut {
       display: grid;
@@ -1495,15 +1530,11 @@
     & .ab-group-art {
       margin-top: 0;
     }
-    /* Up to four breads stand in one column beside their picture, or in one line without it. */
-    & .ab-group[data-few]:has(.ab-group-art) {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-      gap: 72px;
-      align-items: center;
+    /* Beside a short list the picture is shorter too, so the band ends where the list does. */
+    & .ab-group:is([data-kind="flat"], [data-kind="sweet"], [data-kind="crumbs"]) .ab-group-art {
+      aspect-ratio: 2.2 / 1;
     }
-    & .ab-group[data-few]:has(.ab-group-art) .ab-rows {
-      column-count: 1;
-    }
+    /* Up to four breads without a picture stand in one line. */
     & .ab-group[data-few]:not(:has(.ab-group-art)) .ab-rows {
       column-count: 3;
     }
@@ -1525,6 +1556,10 @@
     & .ab-row[data-pair] .ab-group + .ab-group {
       display: block;
       grid-column: 3;
+    }
+    /* This heading is above its own breads, so it scrolls away with them. */
+    & .ab-row[data-pair] .ab-group + .ab-group .ab-group-head {
+      position: static;
     }
     & .ab-row[data-pair] .ab-group .ab-rows {
       column-count: 1;
@@ -1603,23 +1638,15 @@
       padding-top: 32px;
     }
     & .ab-stores-grid {
-      display: grid;
-      grid-template-columns: 440px 1fr;
-      gap: 72px;
-      margin-top: 36px;
-    }
-    & .ab-stores .ab-plant {
-      margin-top: 0;
-    }
-    & .ab-stores li:first-child {
-      margin-top: -6px;
+      grid-template: "photo list" auto "photo office" 1fr / 440px 1fr;
+      gap: 36px 72px;
+      margin-block: 36px 72px;
     }
     & .ab-office {
-      grid-template-columns: 440px 1fr;
-      gap: 0 72px;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 48px;
       align-items: center;
-      margin-block: 44px 72px;
-      padding-top: 32px;
+      padding-top: 28px;
     }
     & .ab-office address {
       grid-column: 1;

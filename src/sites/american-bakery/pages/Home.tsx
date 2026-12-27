@@ -34,7 +34,6 @@ function Opening() {
   return (
     <section className="ab-hero">
       <div className="ab-picture">
-        <LoafStage stop={stop} onStop={setStop} label={`A drawing of ${cut.art}, on a blue counter.`} />
         <div className="ab-wrap ab-hero-words">
           <h1>
             From loaf
@@ -47,6 +46,7 @@ function Opening() {
             Guam restaurants, hotels and stores can <Link to="/american-bakery/kitchens">buy our bread wholesale</Link>.
           </p>
         </div>
+        <LoafStage stop={stop} onStop={setStop} label={`A drawing of ${cut.art}, on a blue counter.`} />
       </div>
       <div className="ab-wrap ab-cut">
           <div className="ab-cut-tabs" role="tablist" aria-label="How you’d like it" onKeyDown={keys}>
