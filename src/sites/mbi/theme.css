@@ -1510,6 +1510,16 @@
     .mbi-plate img {
       object-position: 50% 58%;
     }
+    /* Four lines end above the butter's paper at 5 am. */
+    @media (max-width: 899px) {
+      .mbi-wall h1 {
+        top: calc(var(--head) - 1px);
+        font-size: 5.25vw;
+      }
+      .mbi-wall > p {
+        top: calc(var(--head) + 8.8vw + 1px);
+      }
+    }
     /* The hours sit between the painting and the names, so the names are three even columns and point at nothing. */
     .mbi-apron ul {
       display: grid;

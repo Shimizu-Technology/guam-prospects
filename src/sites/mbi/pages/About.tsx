@@ -15,7 +15,7 @@ export function AboutPage() {
         <div className="mbi-since-picture">
           <Painting
             name="fifty"
-            alt="The same table set for a birthday: a chocolate ring cake dusted with sugar, seven lit candles on it, two glasses of orange juice and a cup of coffee in late sun"
+            alt="The same table set for a birthday: a white cake with chocolate running down its sides, cherries and seven lit candles on top, two glasses of orange juice and a cup of coffee in late sun"
             width={1500}
             height={1200}
             sizes="(max-width: 759px) 100vw, 54vw"
