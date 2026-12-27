@@ -1973,7 +1973,7 @@ html:has([data-site="idi"] .find) {
     min-height: 300px;
   }
   [data-site="idi"] .strip-low .surface {
-    --w: 640px;
+    --w: min(640px, 92vw);
     width: var(--w);
     height: calc(var(--w) * 0.6053);
     left: calc(100% - var(--w) * 0.985);
@@ -2006,6 +2006,9 @@ html:has([data-site="idi"] .find) {
     --w: 760px;
     left: calc(100% - var(--w) * 1.01);
   }
+}
+/* One line once the croissant is clear of it */
+@media (min-width: 1260px) {
   [data-site="idi"] .strip-low h1 {
     max-width: none;
   }

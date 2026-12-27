@@ -1884,7 +1884,7 @@ all the donuts but not powdered | Frosted mini donuts; Crunch mini donuts |  |
 only plain bagels, no other flavors | Plain bagel |  |
 le chief bakery bagels | *bagels |  |
 krosant | *croissants | *croissant doughs |
-begal |  |  |
+begal | *bagels |  |
 natrues own | Honey wheat loaf; Butterbread loaf |  |
 sven hards | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
 chocalate chip cooky | Chocolate chip cookie |  |
@@ -2064,3 +2064,31 @@ white bread 20oz | Classic white round top loaf |  |
 oatmeal cookies | Cinnamon oat raisin cookie |  |
 pastry sheets 4mm | Puff pastry sheets |  |
 kaiser rolls |  | *buns |
+Hyatt Regency Guam bakery needs 2 cases puff pastry sheets and 1 case tiramisu cake | Puff pastry sheets; Tiramisu cake |  |
+Sending order for Tsubaki Tower: 3 cs almond filled croissants, 2 cs blueberry muffins | Almond filled croissant; Blueberry muffin | Blueberry muffin batter |
+Order for Harmon Industrial Park: 2 cs ciabatta squares, 2 cs hamburger buns | Sandwich ciabatta square; Hamburger buns |  |
+begals 2 cs | *bagels |  |
+plain begal | Plain bagel |  |
+Hafa Adai! Need 2 cs butter croissants & 1 cs blueberry muffins (no batter pls) for Friday 9am pickup at Barrigada. | Butter croissant; Blueberry muffin |  |
+12 pkg tastykake | *donuts |  |
+4x4 ciabatta | Sandwich ciabatta square |  |
+at least 18 ea croissants | Almond filled croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | Blueberry cheese filled croissant dough; Cream cheese filled croissant dough |
+bagels, blueberry: no | Plain bagel; Everything bagel |  |
+under 4 oz bagels | Plain bagel; Blueberry bagel |  |
+brounie | Fudge nut brownie |  |
+cinammon oat rasin kookies | Cinnamon oat raisin cookie |  |
+cookies no chocolate | Peanut butter cookie; Cinnamon oat raisin cookie |  |
+cookies without peanuts |  |  | can’t tell
+croissants (none of the filled ones) | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | Croissant dough sheet |
+croissants w/o almond | Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant | *croissant doughs |
+crosant | *croissants | *croissant doughs |
+peenut butter |  | Peanut butter cookie |
+svenard | Swedish horns; Raisin snails; Breakfast claws & Swedish horns variety pack; Breakfast claw |  |
+chocolate-free |  |  | can’t tell
+bagels, not 4 oz but 3.5 oz | Plain bagel; Blueberry bagel |  |
+bagels yes muffins no donuts yes please | Plain bagel; Everything bagel; Blueberry bagel; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts |  |
+bagels yes muffins no donuts yes, thanks | Plain bagel; Everything bagel; Blueberry bagel; Powdered mini donuts; Frosted mini donuts; Crunch mini donuts |  |
+Order for St. Anthony School: 2 cs hamburger buns, no hot dog buns | Hamburger buns |  |
+our cafe in tumon needs plain bagels | Plain bagel |  |
+the hotel wants croissants without chocolate | Almond filled croissant; Butter croissant; Blueberry cream cheese croissant | *croissant doughs |
+order for cronuts: 2 cs, muffins 1 cs | *muffins | *batters |
