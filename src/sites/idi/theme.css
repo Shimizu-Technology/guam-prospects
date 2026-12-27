@@ -1313,6 +1313,7 @@ html:has([data-site="idi"] .find) {
 }
 [data-site="idi"] .strip-low p {
   margin-top: 8px;
+  text-wrap: pretty;
   font-size: 1.0625rem;
 }
 [data-site="idi"] .jump {
