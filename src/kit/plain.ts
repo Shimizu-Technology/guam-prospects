@@ -232,6 +232,33 @@ function wordsOf(part: string, ranOut = false): string[] {
   return withoutHarmless(SAFE.reduce((left, safe) => left.replace(safe, " "), said)).match(/[a-z]+/g) ?? [];
 }
 
+/** "Actually, just rice", "make that just rice", "sorry, only rice", "change it to rice", "actually rice": what came before is no longer wanted. */
+const INSTEAD = /\b(?:(?:actually|hold on|sorry|oops|whoops|nvm|never ?mind|wait|hmm+|second thoughts?|lets (?:do|go with)|let['’]s (?:do|go with)|make (?:it|that|them)|i mean|i meant|we meant)\b[\s,.:-]*(?:(?:make (?:it|that|them)|lets (?:do|go with)|let['’]s (?:do|go with)|it['’]?s|i|we|ill|i['’]ll|need|want|take|get|please|pls|maybe|can|do) )*(?:just|only)|(?:make (?:it|that|them)|chang(?:e|ing) (?:it|that|them|those|my order|our order|the order) to|(?:i|we) meant(?! to))|no,? wait|wait,? no|(?:lets|let['’]s) (?:do|go with)|actually(?: make (?:it|that|them))?)\b[\s,.:]*(?!\d|just\b|only\b)(?=[a-z])/g;
+/** "…and rice, just the rice", "… rice. Rice only": counts only when it names again one of the things asked for. */
+const JUST = /(?:[.,;!?…\n]|-{1,2} |[–—])\s*(?:just|only)\b(?! ?\d)(?=[ a-z])/g;
+const NAMED_ONLY = /[.,;!?…\n]\s*(?:the )?(?:[a-z'’]+ ){1,3}only\b/g;
+
+/** Where the order starts over ("bacon and rice. Actually, just rice"), or -1. `matched` says whether a piece holds a listed item. */
+function startsOver(text: string, matched: (part: string) => boolean): number {
+  const typed = text.toLowerCase();
+  const pieces = (said: string) => said.split(/[.,;!?…\n]+|\b(?:and|or|n|plus)\b|&|\+/).filter((piece) => /[a-z]{2}/.test(piece));
+  const first = (at: number) => (typed.slice(at).split(/[.,;!?…\n]/).find((piece) => /[a-z]{2}/.test(piece)) ?? "");
+  let found = -1;
+  for (const match of typed.matchAll(INSTEAD)) {
+    const from = match.index + match[0].length;
+    const next = first(from);
+    if (/\b(?:also|too|add\w*|as well|another|more|plus|both|all|everything)\b/.test(next) || !matched(next)) continue;
+    if (pieces(typed.slice(0, match.index)).some(matched)) found = Math.max(found, from);
+  }
+  for (const match of [...typed.matchAll(JUST), ...typed.matchAll(NAMED_ONLY)]) {
+    const from = match.index + (/^[^a-z]+/.exec(match[0])?.[0].length ?? 0);
+    const again = (first(from).match(/[a-z]{3,}/g) ?? []).filter((word) => !/^(?:just|only|the|for|please|pls)$/.test(word) && matched(word));
+    const before = pieces(typed.slice(0, match.index)).filter(matched);
+    if (again.some((word) => before.some((piece) => piece.includes(word)) && before.some((piece) => !piece.includes(word)))) found = Math.max(found, from);
+  }
+  return found;
+}
+
 /** In an order we're unsure of, words that may mean "not this one": "shrimp can wait", "we still have shrimp", "last time you sent shrimp". */
 const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|banish\w*|purg(?:e|es|ed|ing)|shun\w*|str(?:ike|iking|uck|icken)(?! anywhere)|rescind\w*|retract\w*|evict\w*|weed(?:ed|ing)? out|(?:has|have|gotta|needs?) to go(?! (?:to|out|with|in|on|by)\b)|reek\w*|stink\w*|suck\w*|smell\w*|waits?|waited|waiting|still|already|later|pause\w*|skip\w*|avoid\w*|sent|before|was|were|had|but|except|whatever|only if|unless|sitting|full of|stocked up|plenty|no(?!odles?\b|ri\b|rth|tice|tes?\b|vember|rmal|zzle|n[a-z]|vel|w\b|on\b|ugat|isette|pal)[a-z]{4,})\b/;
 
@@ -239,7 +266,15 @@ const DOUBT = /\b(?:subtract\w*|deduct\w*|delet\w*|eliminat\w*|withh[eo]ld\w*|ba
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
  */
-export function partsToShow(parts: readonly string[], matched: (part: string) => boolean): string[] {
+export function partsToShow(all: readonly string[], matched: (part: string) => boolean): string[] {
+  const over = startsOver(all.join(" , "), matched);
+  let end = -3;
+  const parts = all.flatMap((part) => {
+    const start = end + 3;
+    end = start + part.length;
+    if (end <= over) return [];
+    return [start < over ? part.slice(over - start) : part];
+  });
   const clear = (part: string) => {
     const typed = wordsOf(part).join(" ");
     return !saysNo(part) && !SPOILS.test(typed) && !TOGETHER.test(typed) && !DOUBT.test(typed);
@@ -272,6 +307,7 @@ export function unsureWords(text: string, knows: (word: string) => boolean, part
   const words = (part: string) => wordsOf(part, ranOut);
   // One word alone is a search, however it's spelled.
   if (/^\s*[a-z'’-]+\s*$/i.test(text)) return [];
+  if (startsOver(text, (part) => matched(part) && wordsOf(part).some((word) => word === "item" || knows(word))) >= 0) return ["just"];
   // Beside one of the site's own words, "Hormel" is a brand of it. On its own it's a word we don't know.
   const beside = (word: string, around: readonly string[]) => BESIDE.has(word) && around.some((other) => other !== word && knows(other));
   const all = words(text);
