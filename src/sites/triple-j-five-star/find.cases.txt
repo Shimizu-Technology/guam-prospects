@@ -2791,8 +2791,8 @@ tyson never again, hormel 1 cs | none; unclear no
 tyson: cancel. kraft: 2 cs | ~ kraft
 we quit serving tri tip. brisket 2 cs | none; unclear no
 we took tomahawk off the menu. need tenderloin | none; unclear no
-Mosa's - 4 cs brisket, 2 cs tri tip | ~ brisket tri-tip
-Mosa's - 4 cs tyson, 2 cs kraft | ~ tyson kraft
+Mosa's - 4 cs brisket, 2 cs tri tip | = brisket tri-tip
+Mosa's - 4 cs tyson, 2 cs kraft | = tyson kraft
 P.O. 4471 - 12 bx brisket, 6 bx tri tip | ~ brisket tri-tip
 Tyson chicken and Hormel bacon, no Hormel | ~ tyson
 Tyson chicken and Hormel bacon, no bacon | none; can't tell
@@ -2828,3 +2828,48 @@ can you drop 5 cases T-bone tomorrow | ~ t-bone
 can you drop 5 cases T-bone from my order tomorrow | none; unclear no
 if there's no brisket, tri tip | ~ brisket tri-tip
 beef ribeye roast | = rib-roast
+Tumon Bay Mall - 12 tyson, 6 kraft | = tyson kraft; on Guam
+Garapan Bay Resort: 2 cs brisket | ~ brisket; on Saipan
+Pacific Bay Hotel - 4 cs brisket | ~ brisket
+Bad Batch - 2 cs tyson | none; can help; see office
+Never again - 2 cs brisket | none; unclear no
+Stopped serving - 2 cs brisket | none; unclear no
+No Tyson - 2 cs brisket | none; for sales
+Cancel - 2 cs brisket | none; unclear no
+Skip - 2 cs brisket | none; unclear no
+Tyson - 2 cs | = tyson
+Tyson Bay Cafe - 2 cs kraft | ~ tyson kraft
+Moldy - 2 cs kraft | asks first; none
+Do not send - 2 cs kraft | none; unclear no
+Remove: 2 cs kraft | none; unclear no
+Returning: 2 cs kraft | none; can help; see office
+Refund - 2 cs kraft | none; can help; see office
+Too much - 2 cs kraft | none; unclear no
+Forget it - 2 cs kraft | none; unclear no
+Took off menu: 2 cs kraft | asks first; none
+too much - 2 cs kraft | none; unclear no
+Last time - 2 cs kraft | none; unclear no
+Problem: 2 cs kraft | none; unclear no
+Short dated: 2 cs kraft | none; unclear no
+Waste - 2 cs kraft | none; unclear no
+Unwanted: 2 cs kraft | none; unclear no
+Overstock: 2 cs kraft | none; unclear no
+Leftover - 2 cs kraft | none; unclear no
+unwanted: 2 cs kraft | none; unclear no
+overstock: 2 cs kraft | none; unclear no
+Sending back: 2 cs kraft | none; unclear no
+Reject: 2 cs kraft | none; unclear no
+Rejected - 2 cs kraft | none; unclear no
+Pull: 2 cs kraft | none; unclear no
+Wrong item: 2 cs kraft | none; can help; see office
+Short: 2 cs kraft | none; unclear no
+Mistake - 2 cs kraft | none; unclear no
+Extra - 2 cs kraft | none; unclear no
+Bad: 2 cs kraft | none; unclear no
+Take out - 2 cs kraft | none; unclear no
+Order this week: 2 cs kraft | ~ kraft
+For this Friday - 2 cs kraft | = kraft
+2 cs brisket - over 10 lb each | asks first; none
+brisket, need it this week - 2 cs | ~ brisket
+Can you do this: 2 cs brisket | ~ brisket
+Leave off: 2 cs kraft | none; unclear no

@@ -456,7 +456,7 @@ for (const [one, two] of pairsOf(PLAIN)) {
     const got = ask("a no beats a yes", query);
     if ([one, two].every((i) => listed(got).includes(i.id))) fail("a no beats a yes", query, "one of them or a way to ask", shows(got));
   }
-  for (const query of [`Mosa's - 4 cs ${a}, 2 cs ${b}`, `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`]) {
+  for (const query of [`Mosa's - 4 cs ${a}, 2 cs ${b}`, `P.O. 4471 - 12 bx ${a}, 6 bx ${b}`, `Tumon Bay Mall - 12 ${a}, 6 ${b}`, `Harbor Point Cafe: need 4 cs ${a}, 2 cs ${b}`]) {
     const got = ask("ordinary orders", query);
     if (got.asksFirst || got.also.length > 0 || ![one, two].every((i) => listed(got).includes(i.id))) fail("ordinary orders", query, `${one.id} and ${two.id}`, shows(got));
   }

@@ -121,11 +121,16 @@ const isCaller = (said: string) => {
   const sense = senseOf(keyOf([fold(who.split(" ").at(-1) as string)]));
   return !NOT_A_NAME.test(who) && !said.split(" ").some(sour) && !names(place) && !sense;
 };
+/** "Tumon Bay Mall - 12 Tyson, 6 Kraft": who's asking, before the first amount. */
+const WHO = /^\s*\p{Lu}[\p{L}’'&.]*(?: [\p{L}’'&.]+){0,5}(?=(?:\s+[-–—]\s+|\s*:\s+)(?:\d|(?:(?:we|i|please|pls) )?(?:need|want|order|send)\b))/iu;
+/** "Unwanted: 2 cs Kraft", "Too much - 2 cs Kraft": a heading over what they don't want, not who's asking. */
+const HEADING = /^\s*(?:(?:the|my|our|still|way|all) )?(?:too (?:much|many)|(?:more than )?enough|last time|sen[dt](?:ing)? back|tak(?:e|ing) (?:out|off)|leav(?:e|ing) (?:out|off)|hold(?:ing)? off|over it|problems?|issues?|short(?:s|ages?|[ -]dated)?|wast(?:e|ed|age)|unwanted|un(?:used|sold|needed)|over ?stock(?:ed)?|left ?overs?|pull(?:ed|s)?|reject\w*|mistakes?|surplus|excess|extras?|(?:dead|old) stock|slow (?:movers?|sellers?)|returns?|damag\w*|expired|bad|wrong|duplicates?)\s*(?::|[-–—](?=\s))/i;
 const calm = (text: string) => {
   const blank = (said: string) => " ".repeat(said.length);
   let said = oneBone(plain(text))
     .replace(HARMLESS, blank)
     .replace(THEY_RAN_OUT, blank)
+    .replace(WHO, (said) => (/^\s*\p{Lu}/u.test(said) && !names(said) && !saysNo(said, NAMES) && !HEADING.test(`${said}:`) && !/\b(?:too|much|many|enough|it|this|that|off|over|done|gone|out|last|back)\b/i.test(said) && isCaller(said.trim()) ? said.replace(/\S+/g, (word) => (senseOf(keyOf([fold(word)]))?.is === "island" ? word : blank(word))) : said))
     .replace(CALLER, (said) => (isCaller(said) ? blank(said) : said))
     .replace(PERSON, (said: string, name: string) => (names(name) ? blank(said.slice(0, -name.length)) + name : blank(said)))
     // Kitchens say "86 the brisket" for "take it off".
@@ -960,7 +965,7 @@ export function read(text: string): Typed {
   const unread = all.reduce((left, p) => (ruled.has(p) || by.has(p) ? left.slice(0, p.at) + "|".repeat(p.text.length) + left.slice(p.at + p.text.length) : left), calm(text));
   // "Brisket or tri-tip, the latter"
   const which = list.filter(NAMED).length > 1 && /\b(?:latter|former)\b/i.test(text);
-  let no = lost || which || refuses(unread) || IN_IT.test(text);
+  let no = lost || which || HEADING.test(text) || refuses(unread) || IN_IT.test(text);
   const refused = ruled.size + out.size > 0;
   /** "No bone-in, delivery Guam" turns nothing down that an island could be. */
   const onlyBones = boneless && ruled.size === 0;
