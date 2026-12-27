@@ -1254,6 +1254,7 @@ const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !
 const CHAT = words("bud buddy current tapos saka tsaka doing smh tmrw haha hahaha ngl tbh fr idk btw fyi prep omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
 /** Safe whole, though a word in them isn't. */
 const CHATTY = [
+  /\bair force base\b/gi, /\b(?:my|our) \p{L}+ used to (?:love|like|eat|drink|get|buy) (?:those|them|that|it|these)(?=\s*(?:$|[.!]))/giu,
   /^sorry[, ]+(?:that was the )?wrong (?:list|number|order|one)\b[^.,!?\n]{0,20}[.,!?]+/gi, /\bi was (?:just )?wondering (?:if|whether) you(?: guys)? (?=have|carry|sell|stock|got|get)/gi,
   /\b(?:strictly|solely|exclusively)\b/gi,
   /\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b|\brunning on fumes\b|\b(?:ever )?c(?:a|o)mes? back in(?: stock)?\b|\b(?:machines? )you did(?:n['’]?t)? sell\b/gi,
@@ -1409,12 +1410,13 @@ const shorter = (text: string) =>
     .replace(POWDER_OR, (all, of: string, one: string, other: string) => (isOurs(of) ? `${of} ${one}, ${of} ${other}` : all));
 const RAN_OUT = [
   /^(?:the |our |my )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:all |completely |totally |now )?(?:out(?: again)?|gone|finished)(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|want|send|get|order|restock|\d))/iu,
-  /^(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?) (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck)(?=\s*(?:$|[,.;!]| and | so ))/iu,
+  /^(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?) (?:on|in|at) (?:the|my|our) (?:shelf|shelves|shop|store|back|stock ?room|kitchen|bar|caf[eé]|truck|cooler|fridge|freezer|walk-?in|pantry)(?=\s*(?:$|[,.;!]| and | so ))/iu,
+  /^(?:(?:hi|hey|hello)[,!.]? )?(?:(?:we|i) (?:have|got|['’]ve got) |there['’]?s |there is )?no more ([^,.;:!?\n]{3,40}?)(?=\s*(?:[,.;!]\s*|and |so )+(?:(?:we|i|so|please|pls|can|could|you|u|now)\s+)*(?:need|send|get|restock)(?: (?:me|us))?\s+(?:some|\d+)\b)/iu,
   /^(?:we|i) (?:do ?n['’]?t|do not) have (?:any |much )?(?:more )?([^,.;:!?\n]{3,40}?) left(?=\s*(?:$|[,.;!]| and | so ))/iu,
   /^(?:we|i) (?:usually|normally|always) (?:get|buy|order) (?:our |the )?([^,.;:!?\n]{3,40}?) (?:from|at) [^,.;:!?\n]{2,30}? but (?:they['’]?re|they are|it['’]?s|theyre) (?:all |sold )?out/iu,
   /^double (?:our|my|the) ([^,.;:!?\n]{3,40}?) order\b/iu,
 ];
-/** "Taro is out, need 3 cases": taro is what they need, when nothing after it is on the list. "Taro is out, need matcha" isn't asking for taro. */
+/** "Taro is out, need 3 cases": taro is what they need, when nothing after it is a thing. "Taro is out, need matcha" or "need eggs" isn't asking for taro. */
 function restock(text: string): string {
   const short = text
     .replace(/^(?:the |our )?([^,.;:!?\n]{3,40}?) (?:is|are) (?:totally |completely |just )?out of the question\b/iu, (all, what: string) => (isOurs(what) ? `no ${what}` : all))
@@ -1424,7 +1426,7 @@ function restock(text: string): string {
   for (const form of RAN_OUT) {
     const said = form.exec(short);
     const after = said ? short.slice(said[0].length) : "";
-    if (said && isOurs(said[1]!) && !NEGATIVE.test(short.slice(said[0].length)) && !after.split(/[,.;!?\n]|\b(?:and|or|so)\b/).some((part) => isOurs(part))) return said[1]! + after;
+    if (said && isOurs(said[1]!) && !NEGATIVE.test(short.slice(said[0].length)) && tidy(after).every((w) => (around(w) && !kindOf(w)) || measures(w) || /^(?:cs|cse|ctn|btl|pack|pk|pallet|plt|skid|dozen|dz|unit|pc|restock|refill|reorder|asap|weekend|event|party|rush)s?$/.test(w))) return said[1]! + after;
   }
   return short;
 }
