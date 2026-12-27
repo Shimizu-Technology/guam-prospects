@@ -2,6 +2,13 @@
 import { splitOrder } from "../src/kit/order.ts";
 
 const CASES = {
+  "1 c/s treet 2 c/s mango": ["1 c/s treet", "2 c/s mango"],
+  "No shrimp or\nlobster, just milk": ["No shrimp or\nlobster", "just milk"],
+  "No shrimp. Rice please": ["No shrimp", "Rice please"],
+  "2 taro / 3 honeydew / 1 red velvet": ["2 taro", "3 honeydew", "1 red velvet"],
+  "cups 12 ct / 24 oz lids": ["cups 12 ct / 24 oz lids"],
+  "shrimp 16 / 20": ["shrimp 16 / 20"],
+  "boneless / skinless thighs": ["boneless / skinless thighs"],
   "9 cases shrimp 31/40 3 cases oxtail": ["9 cases shrimp 31/40", "3 cases oxtail"],
   "good afternoon po 5 cs shrimp 16/20 2 cs squid": ["good afternoon po 5 cs shrimp 16/20", "2 cs squid"],
   "1 1/2 cases shrimp 2 cases squid": ["1 1/2 cases shrimp", "2 cases squid"],
