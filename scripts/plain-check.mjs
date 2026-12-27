@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "X no 9-grain", "X, no 5-inch", "X no 9 grain please", "X no 2-ply", "X no 5 in", "X no 7-up",
   "Thanks! No X", "2 cs. Thanks! Ditch X", "Thanks! Skip X", "Thanks, Ditch the X",
   "we don't have an account for brisket, no brisket",
   "we don't have a business that sells brisket",
@@ -91,6 +92,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "no. 9 X", "X item no 5126",
   "kid friendly X", "budget friendly X", "need a tech and 2 cs X", "whats the code for X",
   "2 X. Thanks! - Ben", "2 X. Thank you! Ben", "2 X. Thanks! Ben from Jeff's", "2 cs X for our new place in Tumon. Opening Jan 15. Thanks! - Ben",
 
@@ -212,6 +214,7 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
   "Shrimp is the one I don't want. Rice please.": "Rice please.", "Shrimp I don't need. 2 cs rice please": "2 cs rice please", "I don't want shrimp. Or rice please": "",
+  "rice + chicken - shrimp": "rice", "rice + chicken - fries": "rice", "rice + chicken - satay": "rice", "rice + chicken - friday": "rice | chicken - friday",
   "Shrimp and rice are off the list. What else do you have?": "",
   "rice and shrimp are off the list, 2 cs chicken": "2 cs chicken",
   "shrimp and rice are a no go, send chicken": "send chicken",
