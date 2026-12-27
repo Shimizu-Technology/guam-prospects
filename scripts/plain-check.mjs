@@ -5,6 +5,7 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "fresh out of love for brisket, any taro?", "we need a break from brisket", "taking a break from brisket", "giving the brisket a rest", "last time the brisket was too thin", "I think it was too dry, the brisket",
   "dont have enough brisket, send taro", "dont have enough brisket, send 4 cs taro", "dont have enough room for brisket",
   "no other brisket", "no brisket, no other brands", "brisket no other than taro", "no brisket or other kinds, taro please",
   "rice only, no substitutions such as X", "rice, no substitutes like X", "rice, no alternatives such as X", "do not substitute rice with X", "do not sub rice with X", "X out of the question, rice ok", "X is off limits", "we have no more X, send 2 cases rice",
@@ -87,6 +88,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "brisket whatever u have", "get the same brisket as last time, i think it was angus", "looking 4 brisket anything, whatever you guys have", "on a break, need 2 brisket", "give us a break on 20 cases of brisket",
   "dont have enough brisket, send 4 cs", "we don't have enough brisket, please send 4", "dont have enough brisket so send 2 more", "brisket asst x3",
   "I'm looking for 2 loaves of brisket. No other brands.", "brisket, no other brand", "brisket, no other flavors please", "brisket and no others", "our usual guy is out, need 30 brisket by tomorrow", "Mike with Lone Star Steakhouse, 50 packs brisket", "Can you hold 2 bags of brisket for me?", "Do you have any brisket left for today or are you sold out?",
   "whatever X u got", "whatever X you have", "grand opening Friday need X", "6 btl X", "4 pkt X", "we have no more X, please send two cases", "we have no more X. need 3 cases by Friday", "X, no substitutions", "not looking for a quote, I just need to know if you sell X", "X asap or no deal",

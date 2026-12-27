@@ -59,6 +59,8 @@ const KNOWN = new Set(`${HELPERS} ${OCCASIONS} ${ASKING}`.split(/\s+/));
 
 /** Phrases that are safe whole, though a word in them isn't: "do you still have", "once a week", "croissants to go with coffee". */
 const SAFE = [
+  // "mango anything, whatever u have", "same coffee as last time, I think it was Colombian"
+  /\bwhatever (?:you|u|ya|yall) (?:guys )?(?:have|got|carry|sell)\b|\ba (?:price )?break on (?=(?:the |a )?(?:price|pricing|case|\d))|\bi (?:think|believe) (?:it|that|they) (?:was|were)\b(?! (?:too|so|bad|gross|stale|old|dry|awful|off|not|no|nasty|spoiled|expired|terrible|the worst|over\w*|under\w*)\b)/g,
   // "whatever Trident u got", "grand opening Friday need ice cream"
   /\bwhatever (?=(?:[\w&']+ ){1,3}(?:you|u|ya|yall) (?:guys )?(?:have|got|get|carry|sell)\b)|\bgrand (?=(?:re ?)?opening\b)/g,
   // "our regular guy is off island, can you cover 5 cs", "we go thru a ton of rice"

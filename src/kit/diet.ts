@@ -552,6 +552,8 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   }
   // "rice + tofu - fish", "米＋豆腐－魚": beside a plus, a dash takes away. Not "rice + tofu - deliver Friday".
   typed = typed.replace(/(?<=[a-z\p{L}] ?\+ ?[^+,.;|]{1,40}?)(?: [-\u2212\u2013\u2014] (?=[a-z]{3})(?!(?:deliver\w*|need\w*|please|pls|asap|thanks?|thank|pick\w*|for|send|ship\w*|by|can|quote|price\w*|the|this|our|also|call|text|email|urgent|today|tomorrow|(?:mon|tue|wed|thu|fri|sat|sun)\w*)\b)|(?<=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]) ?[-\u2212] ?(?=[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]))/gu, " no ");
+  // "fresh out of love for toffee", "we need a break from earl grey", "giving the mocha a rest". Not "we need a break room snack".
+  if (/\bout of love (?:for|with)\b|\b(?:need|needs|want|take|taking|having) (?:a |some )?(?:little |long |short )?break from (?=[a-z])|\bgiv(?:e|ing) (?:the |our |my )?(?:\w+ ){1,3}a (?:rest|break)\b(?! room)(?<!\b(?:me|us|him|her|them|yourself|yourselves|staff|crew|team|guys?|kids?) a \w+)/.test(typed)) return true;
   // "mentos out of the question, trident ok". Not "out of the question marks".
   if (/\bout of the question\b(?! marks?)/.test(typed)) return true;
   // "no substitutions such as persil", "no alternatives like dentyne". "No substitutions" alone is only a wish.
