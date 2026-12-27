@@ -110,6 +110,8 @@ export const joined = (text: string) =>
     // "Challah, if not hoagies" is two things they'd take.
     .replace(/,?\s*\bif not\b,?\s+(?:then )?(?=(\p{L}+))/giu, (all: string, next: string) => (learn(), foodWords.has(singular(next.toLowerCase())) || kindOf(next.toLowerCase()) ? " or " : all))
     .replace(/\bno (?:problems?|worries|biggie|pressure|stress|big deal)\b/gi, " ")
+    // Beside a plus, a dash takes away, and here 9-Grain is no pack size and Sugar is a donut.
+    .replace(/(?<=\+[^+,.;|]*\s)[-–—]\s+(?=(?:(?:9|nine)[\s-]?grain|sugar)\b)/gi, "no ")
     .replace(/(\d\s*|\ban? )dzn?s?\b/gi, "$1dozen")
     .replace(/\bw(?:eat|heet|heta|haet)\b/gi, "wheat")
     .replace(/\b(?:bred|braed|breab)\b/gi, "bread")
@@ -610,8 +612,12 @@ const NO_INCH = /\b(?:(?:any(?:thing)?|everything|all) but|no|not|without|except
 export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep: string; unsure: boolean } {
   const out: string[] = [];
   let unsure = false;
-  // "No answer when I called": the kit knows an everyday "no" from a refusal.
-  const everyday = !saysNo(typed, PRINTED);
+  // "No answer when I called": the kit knows an everyday "no" from a refusal. A no right before something on the menu is always one: "no 9-grain".
+  learn();
+  const everyday = (whole: string) => {
+    const [, first = ""] = /^no\s+(?:(?:the|a|an|any|more)\s+)*([\p{L}\p{N}-]+)/iu.exec(whole) ?? [];
+    return first !== "" && !/\d/.test(first) && !tokens(first).some((word) => foodWords.has(singular(word)) || kindOf(word) || meansOurs(word) || NOT_FOOD.has(word)) && !saysNo(typed, PRINTED);
+  };
   let keep = !BY_THE_INCH.test(typed) ? typed : typed.replace(NO_INCH, (_, sizes: string) => {
     out.push(...(sizes.match(/\d{1,2}/g) ?? []).map((n) => `${n}"`));
     // "No 6 inch, 4 inch": one list, or what they'd like instead.
@@ -626,7 +632,7 @@ export function ruledOut(typed: string, now: OrderClock): { out: string[]; keep:
       const before = words === FREE ? span.slice(0, span.length - said.length) : "";
       const whole = all.slice(before.length);
       // "Leave the rye here, take the nuts out" is two things, and the last check reads it.
-      if (NOT_RULED_OUT.test(whole) || (everyday && /^no\b/i.test(whole) && !meant(said).every((word) => NOT_FOOD.has(word))) || (/,/.test(said) && /\b(?:leave|keep|take|cut|want|need)\b/i.test(said))) return all;
+      if (NOT_RULED_OUT.test(whole) || everyday(whole) || (/,/.test(said) && /\b(?:leave|keep|take|cut|want|need)\b/i.test(said))) return all;
       const spots = [...(dayIn(whole, now)?.spots ?? [])];
       // The 4 in "French rolls 4 in" is part of the name.
       const counted = said.replace(/\bfrench (?:rolls?|breads?) \d+\s*(?:"|”|in(?:ch(?:es)?)?\b)/gi, " ");
@@ -1175,7 +1181,8 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
     const left = said.map((part) => tidy(stands.reduce((text, one) => text.replace(one, " "), part))).filter(Boolean);
     // A food may be an allergy, however they put it: "pie, pecan would kill my son". Then nothing is listed.
     const food = left.some((part) => tokens(part).some((word) => dietRequest(`no ${word}`, { isFood: (one) => LEFT_OUT.has(one) }) !== null));
-    if (stands.length > 0 && left.length > 0 && !food && !MAY_HARM.test(typed) && stands.every((part) => !saysNo(part, PRINTED) && strangeIn(part, [part], now).length === 0)) {
+    // "Hoagies + bagels – rye": beside a plus, the dash takes the rye away, and a piece on its own no longer says so.
+    if (stands.length > 0 && left.length > 0 && !food && !/\+[^+,.;|]*\s[-−–—]\s*\p{L}/u.test(typed) && !MAY_HARM.test(typed) && stands.every((part) => !saysNo(part, PRINTED) && strangeIn(part, [part], now).length === 0)) {
       const gone = new Set([...hidden, ...left.flatMap((part) => tokens(part).filter((word) => foodWords.has(singular(word)) || kindOf(word) || meansOurs(word)).flatMap((word) => hiddenBy(page, word)))]);
       const still = search(page, stands.join(", "), now, gone);
       const rows = still.rows.filter((item) => !gone.has(item));

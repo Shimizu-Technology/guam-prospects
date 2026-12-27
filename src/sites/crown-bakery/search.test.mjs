@@ -1215,6 +1215,18 @@ test("a question about another page's food goes to that page", () => {
   assert.deepEqual([find("cakes", "carrot cake no almonds", now).heading, find("cakes", "carrot cake no walnuts", now).heading], [CANT_TELL, "The menu names walnuts in Carrot Cake. Ask the bakery."]);
 });
 
+test("no and any name on the menu: that item is never listed", () => {
+  for (const [page, it] of everyItem) {
+    if (it === custom) continue;
+    const [one, two] = { breads: ["hoagies", "rye"], donuts: ["apple fritter", "maple"], cakes: ["eclairs", "velvet cake"] }[page].filter((name) => !it.name.toLowerCase().includes(name)).concat("dozen");
+    for (const typed of [`no ${it.name}`, `${one}, no ${it.name}`, `${one} (no ${it.name}) and ${two}`, `${one} + ${two} – ${it.name.toLowerCase()}`, `2 cs rice + milk – ${it.name.toLowerCase()}`]) {
+      const { rows } = find(page, typed, now);
+      // Glazed and chocolate donuts share a first name with others, so the whole line is what counts.
+      assert.ok(!rows.some(({ full }) => full === it.full), `${typed}: ${rows.map(({ full }) => full)}`);
+    }
+  }
+});
+
 test("X, no other kind of X, and Y: the kind is out, and X and Y are both there or it's held", () => {
   const next = { breads: ["Hoagies", "Rye"], donuts: ["Maple Bacon", "Apple Fritter"], cakes: ["Eclairs", "Velvet Cake"] };
   let listed = 0;
