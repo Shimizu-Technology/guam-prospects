@@ -5,6 +5,11 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "don't worry about the X", "advise if X is not available", "tell us if X isn't in stock, then milk",
+  "had it with X", "X has been bad", "weve been great without X", "been using X for years, time for a change",
+  "X? not today. milk", "X? not this time, just milk",
+  "hard no on X", "no on X", "firm no on the X, just milk",
+  "milk in place of X", "no more X please send milk",
   "X, no 16, 24 or 28 oz", "X no 16 or 24 oz", "X, no 6 or 12 pack",
   "milk (-X)", "milk (- X)", "milk [-X]", "milk,-X",
   "I need a quote, not an order, and not X", "not ordering X, just milk", "not an order of X", "not a rush, but no X",
@@ -53,6 +58,13 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "4 cases X, delivery to Tumon if not too late", "4 cases X, don't worry if it's next week", "3 cases X, please advise if anything is not available", "let me know if something is not in stock, 2 cs X",
+  "nothing but X", "X 12OZ CN 24/CS",
+  "we had 2 cs X last week, same again", "X has been great, 2 more cs", "been using X for years, need 4",
+  "Can you bring 5 cases X? not today, tomorrow",
+  "drop off X at the dock", "load me up on X", "just checking if the X landed", "not on Sunday, X 2 cs",
+  "1 pallet X FOB Majuro", "2 cs dt X cans",
+  "2 cases X aloe", "live maine X",
   "PO no 4512, X 3 cs and 2 lb milk",
   "I need a quote, not an order, for 2 cases of X", "just a quote, not an order. X 4 cs", "not ordering yet, just pricing on X", "not a rush, X 2 cs", "not a big rush, need X",
   "need 2 cases X, no rush, no invoice needed yet", "2 cs X, no weekend delivery", "X, no same-day delivery needed", "we usually get X from Cost-U-Less but they're out, can we get 4 cases today?",
@@ -127,8 +139,8 @@ for (const [text, want] of Object.entries({
   "NO: shrimp / YES: rice, chicken": "YES: rice | chicken",
   "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
   "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
-  "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken",
-  "shrimp, no thanks. chicken please": "", "shrimp, pass. chicken please": "", "shrimp, nah. chicken please": "", "chicken and shrimp, pass": "",
+  "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken", "chicken, no shrimp, and one rice": "chicken | one rice",
+  "shrimp, no thanks. chicken please": "chicken please", "shrimp, pass. chicken please": "chicken please", "shrimp, nah. chicken please": "chicken please", "Shrimp? Pass. How about chicken?": "How about chicken?", "chicken and shrimp, pass": "",
   "no shrimp - rice and chicken only": "", "no shrimp. rice and chicken only please": "", "no shrimp, chicken only": "chicken only",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
