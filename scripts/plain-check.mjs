@@ -43,6 +43,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "S&W X", "2 cs B&M X",
   "Hi, this is Ana. Is X in this week? Need 4 cases.", "Hello I'm Jun from Jeff's, need 2 cs X", "X lang po",
   "we're outta X, need 3 cs", "2 cs X, omw", "I'm in the parking lot, 2 X please",
   "2 cs X, don't deliver Monday", "X, don't deliver until Friday", "don't deliver the X before 9", "X, please don't deliver it on Sunday", "1 c/s X",

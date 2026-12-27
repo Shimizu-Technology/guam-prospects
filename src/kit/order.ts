@@ -45,6 +45,8 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   }
   hold(PAIRS);
   hold(BOTH_DESCRIBE);
+  // "S&W pork and beans", "B&M", "M&M", "A&W": one brand.
+  hold(/(?<![\p{L}\p{N}])\p{L} ?& ?\p{L}(?:s|['’]s)?(?![\p{L}\p{N}])/giu);
   // "No shrimp or" goes on in the next line.
   hold(/(?<=(?<![\p{L}\p{N}])(?:no|without|skip|nor)\s[^.;\n\r]{2,60}\s(?:or|nor)[ \t]*)[\n\r]+/giu);
 
