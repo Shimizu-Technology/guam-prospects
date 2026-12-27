@@ -1174,13 +1174,13 @@ export function searchProducts(typed: string): Found {
   return found;
 }
 /** No caffeine, however it's said. "No caffeine free Coke" is the other way round. */
-const CAFFEINE = /(?:\b(?:no|low(?:er)?|less|without|w\/o|zero|minus|avoid(?:ing)?|skip|non|nothing with|free of|(?:can[’']?t|cannot|don[’']?t|do not) (?:have|want|do|drink|need))[ -]*(?:any |the )?(?:caffein\w*|caffiene)|\b(?:caffein\w*|caffiene)[ -]?free|\bdecaf\w*)\b(?![ -]?free)/gi;
+const CAFFEINE = /(?:\b(?:no|low(?:er)?|less|without|w\/o|zero|minus|avoid(?:ing)?|skip|non|nothing with|free of|(?:can[’']?t|cannot|don[’']?t|do not) (?:have|want|do|drink|need))[ -]*(?:any |the )?(?:caffein\w*|caffiene)|(?<!\b(?:not|except|besides|isn[’']?t|aren[’']?t|(?:anything|everything|all) but)(?: for)?(?: the| any)? )\b(?:caffein\w*|caffiene)[ -]?free|\bdecaf\w*)\b(?![ -]?free)/gi;
 export const CAFFEINE_SAY = "This one says Caffeine Free in the name.";
 /** "Coke cans and tea, no caffeine" is about all of it. "2 Sprite and 3 caffeine free Diet Coke" is about one, and is read as a name. */
 function noCaffeine(typed: string): Found | undefined {
   if (!typed.match(CAFFEINE)) return undefined;
   const thing = (text: string) => !nothing(read(correct(phrases(plain(text.replace(/\b(?:sugar|calories?)\b/gi, " "))))));
-  const bare = typed.split(/[,;:.\n()]|\s[-–—]\s|\b(?:but|and|or)\b/).some((part) => part.match(CAFFEINE) && !thing(part.replace(CAFFEINE, " ")));
+  const bare = typed.split(/[,;:.\n()]|\s[-–—]\s|\b(?:but|and|or)\b/i).some((part) => part.match(CAFFEINE) && !thing(part.replace(CAFFEINE, " ")));
   const ends = typed.replace(/(?:[\s,.!]|\b(?:please|pls|thanks|thank you|at all|in (?:it|them|any|either)|for (?:me|us|any|either|both|all)(?: of them)?))+$/i, "");
   const last = [...ends.matchAll(CAFFEINE)].at(-1);
   const atEnd = last && last.index + last[0].length === ends.length && !/free$|^decaf/i.test(last[0]);
@@ -1322,6 +1322,8 @@ const askedPlainly = (text: string, plainly: (part: string) => boolean, ours: (p
   const theirs = parts.filter(ours);
   return parts.length > 1 && theirs.length > 0 && theirs.every(plainly) && theirs.some((part) => ASK.test(part)) && !parts.some((part) => !theirs.includes(part) && POINTS_BACK.test(part));
 };
+/** "No quote needed on Sprite" and "can the Sprite order" call something off. "Can the Sprite order come Friday?" doesn't. */
+const CALLED_OFF = /\bno (?:quotes?|pric(?:es?|ing)) (?:is |are )?(?:needed|necessary|required|wanted) (?:on|for) (?!(?:now|today|this|that|it|me|us|my|our|the (?:orders?|whole|same|usual|list))\b)|^(?:please |pls |just )?can the (?!.*\b(?:be|come|get|go|ship|arrive|include|have|wait)\b)(?:[\w’'%.-]+ ){1,6}orders?\b(?!.*\?)/i;
 /** The other way round from every "no" we know: a word that isn't about finding or ordering, beside something of ours, might mean anything. */
 function guarded(typed: string, f: Found): Found {
   // One word by itself is a search, however it's spelled.
@@ -1340,8 +1342,8 @@ function guarded(typed: string, f: Found): Found {
   // "Coke and I are through": a part with a person or a verb in it is a sentence, never the name of an item we don't have.
   const about = (part: string) => /\b(?:it[’']?s|that[’']?s|i|im|we|they|he|she|is|are|was|were)\b/i.test(part) || !nothing(read(correct(phrases(plain(part)))));
   const reads = (part: string) => unsureWords(part, knows, partsOf(part), about).length === 0;
-  if (reads(asked) || askedPlainly(asked, reads, (part) => !nothing(read(correct(phrases(plain(part))))))) return f;
-  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, say: MISREAD, named: sideOf(f), held: plainly(typed, reads) };
+  if (!CALLED_OFF.test(typed) && (reads(asked) || askedPlainly(asked, reads, (part) => !nothing(read(correct(phrases(plain(part)))))))) return f;
+  return { ...f, kind: "none", items: [], close: [], parts: [], missing: [], sister: undefined, head: undefined, say: MISREAD, named: sideOf(f), held: plainly(typed, (part) => !CALLED_OFF.test(part) && reads(part)) };
 }
 
 /**
@@ -1663,7 +1665,7 @@ export function headline(f: Found): string {
   // One line stands over the rows. When we can't tell, that's the one.
   if (f.close.length > 0) return f.head ?? (f.say === CANT_TELL ? CANT_TELL : CLOSEST);
   if (f.say === MISREAD) return MISREAD;
-  if (f.offices) return f.say ?? "Our offices";
+  if (f.offices) return f.say?.replace(/(?<=\.) .*$/, "") ?? "Our offices";
   if (f.cow) return "Chamoorita";
   if (f.say && NOT_LISTED.test(f.say)) return f.say;
   return f.kind === "service" ? "Ask us about that." : f.say === CANT_TELL || f.gone.length > 0 ? CANT_TELL : NOTHING;
