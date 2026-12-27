@@ -828,5 +828,25 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await question(page).inputValue(), "My own words about 100");
       await page.close();
     });
+
+    test("the product groups never run into each other at any width", async () => {
+      const page = await open(engine, products());
+      await page.locator(".eg-jump").waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [320, 360, 390, 768, 860, 1024, 1280, 1536]) {
+        await page.setViewportSize({ width, height: 844 });
+        const [touching, wide] = await page.evaluate(() => {
+          const names = [...document.querySelectorAll(".eg-jump a")].map((a) => {
+            const range = document.createRange();
+            range.selectNodeContents(a);
+            return { name: a.textContent, box: range.getBoundingClientRect() };
+          });
+          const near = (a, b) => a.left < b.right + 6 && b.left < a.right + 6 && a.top < b.bottom && b.top < a.bottom;
+          return [names.flatMap((a, i) => names.slice(i + 1).filter((b) => near(a.box, b.box)).map((b) => `${a.name}/${b.name}`)), document.documentElement.scrollWidth];
+        });
+        assert.deepEqual([touching, wide], [[], width], `${width}`);
+      }
+      await page.close();
+    });
   });
 }

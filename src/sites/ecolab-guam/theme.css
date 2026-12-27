@@ -2339,8 +2339,9 @@
     bottom: 4px;
   }
   .eg-jump {
-    flex: 1;
-    grid-template-columns: repeat(6, auto);
+    flex: 1 0 auto;
+    grid-template-columns: repeat(6, max-content);
+    gap: 0 14px;
     justify-content: space-between;
     padding: 0;
   }
