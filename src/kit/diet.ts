@@ -67,7 +67,7 @@ const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "
 const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani ika tako kai sakana gyunyu komugi daizu soba shoyu miso mame goma nattsu piinattsu katsuobushi dashi wasabi negi tamanegi ninniku mayo mayonezu chiizu bata sake arukoru".split(" "));
 
 /** Real words one or two slips away from a food. "no batter" isn't "no butter". */
-const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping orion union".split(" "));
+const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping orion union guava calamansi kalamansi".split(" "));
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "neither", "nor", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);

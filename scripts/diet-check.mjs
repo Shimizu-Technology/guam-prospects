@@ -37,7 +37,7 @@ const YES = {
   "乳製品を避けたい": "乳製品", "豚肉不可": "豚肉", "豚肉NG": "豚肉", "魚以外": "魚", "卵除去": "卵", "えび無": "えび", "コシャー": "", "ハラーム": "", "はらる": "", "ハラール": "", "ムスリム向け": "", "精進料理": "", "アレルゲン": "", "ノンエッグ": "えっぐ",
   "卵は入っていますか": "卵", "ナッツは使われていますか？": "なっつ", "ｸﾞﾙﾃﾝﾌﾘｰ": "", "ｴﾋﾞ抜き": "えび", "ＧＬＵＴＥＮ ＦＲＥＥ": "gluten", "えびアレルギー": "えび", "エビなしの寿司": "えび", "牛乳が飲めない、乳糖不耐症": "",
 };
-const NO = [
+const NO = ["juice no guava", "no calamansi", 
   "Friday instead of Monday, chicken", "pickup rather than delivery",
   "drop off chicken at the back", "86 cases chicken", "do you have pork or no", "switch plates", "quit claim", "drop 5 cases chicken at Harmon", "trigger spray bottle",
   "coca-cola", "chips - large", "shrimp 16-20", "chicken -10 cases",
