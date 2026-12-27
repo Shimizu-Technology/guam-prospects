@@ -372,6 +372,12 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
+  /\bnot (?:an? (?:actual |real |firm )?|the )?(?:order|po)(?: yet| today| right now)?(?= ?(?:[,.;!?)|]|$))|\bnot (?:ordering|buying) (?:yet|today|now|right now|just yet|anything yet)(?= ?(?:[,.;!?)|]|$)| (?:just|only|but)\b)|\bnot (?:(?:really |in )?an? (?:big |huge |real )?(?:rush|hurry))\b/g,
+  // "no invoice needed yet", "no weekend delivery", "Cost-U-Less"
+  /\bno (?:invoices?|receipts?|signatures?|po|paperwork|samples?) (?:is |are )?(?:needed|necessary|required)(?: yet| today| for now| right now)?\b|\bno (?:(?:weekend|weekday|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?s?|same[- ]day|next[- ]day|early|late|morning|afternoon|evening|night|holiday) deliver(?:y|ies)(?: (?:needed|necessary|required))?\b|\bcost[- ]?u[- ]?less\b/g,
+  // "we usually get ribeye from Costco but they're out, can we get 4 cases?"
+  /\bbut (?<=\b(?:get|buy|got|bought|order|ordered)\b.{3,80}\bfrom\b.{3,40}but )they ?(?:re|are|were|r) (?:all |sold |always |usually )?out(?= ?(?:[,.;!?|]|$)| (?:so|and|can|again|today|this week|right now|now)\b)(?: (?:again|today|this week|right now|now))?/g,
   FALLBACK,
   RAN_OUT,
   // "can u drop 6 cs", "not too fatty", "no smaller than 14 lb", "late notice", "looking to switch suppliers for beef", "send over pricing"
@@ -476,7 +482,7 @@ const SAYS_NO = new RegExp(
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
-    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
+    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
     .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z]|\d+%)(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
