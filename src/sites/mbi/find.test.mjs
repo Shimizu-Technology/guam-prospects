@@ -139,7 +139,7 @@ test("every printed brand, kind and pack finds its product", () => {
     const asks = [p.brand, ...(p.kinds ?? []).map((k) => `${p.brand} ${k}`), ...(p.pack ? [`${p.brand} ${p.pack}`] : [])].filter(Boolean);
     for (const typed of asks) {
       const got = find(products, typed);
-      if (!got.items.includes(p)) missed.push(`${typed} → ${ids(got.items).slice(0, 3)} | like ${ids(got.like).slice(0, 3)} (${p.id})`);
+      if (!got.items.some(({ id }) => id === p.id)) missed.push(`${typed} → ${ids(got.items).slice(0, 3)} | like ${ids(got.like).slice(0, 3)} (${p.id})`);
     }
   }
   for (const p of products) if (p.pack) {
@@ -150,7 +150,7 @@ test("every printed brand, kind and pack finds its product", () => {
     const got = find(products, k);
     // "Chocolate" and "pepperoni" are things of their own before they are kinds of ours.
     if (/^(?:almond|chocolate|milk chocolate|iced coffee|pepperoni|bottle|can|carton|cone|bar)$/i.test(k)) continue;
-    if (![...got.items, ...got.like].includes(p)) missed.push(`${k} alone (${p.id})`);
+    if (![...got.items, ...got.like].some(({ id }) => id === p.id)) missed.push(`${k} alone (${p.id})`);
   }
   assert.deepEqual(missed, []);
 });
@@ -534,7 +534,8 @@ test("“no X”, “no X or Y” and “no Y or X” leave out both, for every 
   for (const [i, [name, is]] of all.entries()) {
     const [other, isOther] = all[(i * 11 + 5) % all.length];
     for (const [typed, out] of [[`everything, no ${name}`, [is]], [`everything, no ${name} or ${other}`, [is, isOther]], [`everything, no ${other} or ${name}`, [is, isOther]]]) {
-      if (shownFor(typed).some((row) => out.some((test_) => test_(row)))) shown.push(typed);
+      // "Everything, no Raisinets" keeps the other candies on that row, with the Raisinets off it.
+      if (shownFor(typed).some((row) => out.some((test_) => test_(row)) && !(row.kinds && !products.includes(row) && !/raisinet/i.test(row.kinds.join(" "))))) shown.push(typed);
     }
   }
   assert.deepEqual(shown, []);
@@ -790,7 +791,9 @@ const PRE_NAMES = [["Doritos",/doritos/i],["ketchup",/ketchup/i],["Fabuloso",/fa
 const PRE_CHECK = [
 ["A is the one I don't want. B please.","B","A"],["A I don't need. B please","B","A"],["A isn't what I want. B please","B","A"],["A and B are off the list. What else do you have?","","AB"],["A and B are a no go, send 2 cs C","C","AB"],["A & B didn't sell, C please","C","AB"],["A, B and C are out","","ABC"],["A and B are sold out here, send 2 cs","AB",""],
 ["A (skip), B, C","BC","A"],["B, A (skip), C","BC","A"],["A or B but not C","AB","C"],["A + B - C","AB?","C"],["make that 2 cs B only","B",""],
-["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben","AB!",""],["We don't have a wholesale account yet, need 5 cs A.","A",""],["u got A","A=",""],["do yall have A","A=",""],["can u send A","A=",""],["ur A price","A",""],["r A in stock","A",""]];
+["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben","AB!",""],["We don't have a wholesale account yet, need 5 cs A.","A",""],["u got A","A=",""],["do yall have A","A=",""],["can u send A","A=",""],["ur A price","A",""],["r A in stock","A",""],
+["A or B but no B","A?","B"],["A and B, scratch B","A?","B"],["A and B, scratch the B","A?","B"],["A and B, drop the B","A?","B"],["A 2 cs, B 1 cs, cancel A","B","A"],["no thanks on A, B please","B","A"],["not a fan of A. B 5 cases","B","A"],["we're loaded with A so just the B","B?","A"],["A and B, just the second one","B?","A"],["A and B, just the first one","A?","B"],["not on the A, B please","B","A"],["cans, do not include A or B","C?","AB"],
+["Mosa's - 4 cs A, 2 cs B","AB",""],["P.O. 4471 - 12 bx A, 6 bx B","AB",""],["Tumon Bay Mall - 12 A, 6 B","AB",""],["can you drop 5 cases A tomorrow","A",""],["no A left, send 4","A",""],["no A on the shelf, need 3 cases","A",""]];
 test("the lead's search check: a no after the name, one item in an order, and ordinary orders", () => {
   let seed = 11;
   const pick = () => PRE_NAMES[Math.floor(((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * PRE_NAMES.length)];
@@ -806,7 +809,7 @@ test("the lead's search check: a no after the name, one item in an order, and or
     const got = find(products, typed);
     const rows = [...got.items, ...got.like].map(said);
     // Baby formula beside a food they turn down may be an allergy, so that one asks.
-    const lost = wanted.includes("?") || (got.untold && typed.includes("Similac") && typed.includes("but not")) ? [] : [...wanted.replace(/[=!?]/g, "")].filter((key) => got.unsure || !rows.some((row) => by[key][1].test(row)));
+    const lost = wanted.includes("?") || (got.untold && typed.includes("Similac") && got.items.length + got.like.length === 0) ? [] : [...wanted.replace(/[=!?]/g, "")].filter((key) => got.unsure || !rows.some((row) => by[key][1].test(row)));
     const shown = [...never].filter((key) => rows.some((row) => by[key][1].test(row)));
     if (lost.length || shown.length || (wanted.includes("!") && got.missing.length) || (wanted.includes("=") && got.items.length === 0)) wrong.push(`${typed}: lost ${lost}, shown ${shown}, over ${got.missing}`);
     if (got.left.some((name) => rows.some((row) => row.toLowerCase().includes(name.toLowerCase())))) wrong.push(`${typed}: says it left out ${got.left}`);

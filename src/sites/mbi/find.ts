@@ -586,7 +586,7 @@ function readsPlainly(products: readonly Product[], text: string, started: boole
 
 /** "The butter I never ordered": a complaint about it, not a thing to leave out. */
 /** "We don't have any ketchup left, send 2 cases": they've run out and want more, so the "no" is about their shelf. Not "no ketchup, send 2 cases of mustard". */
-const RUN_OUT = /\b(?:(?:we|i)(?:['’]?(?:ve|re|m)| have| are| am)? ?)?(?:(?:do ?n[o’']?t|do not) have (?:any|no|enough)(?: more)?|(?:have|got) no(?: more)?|(?:(?:have|got|there['’]?s) )?no (?=[^,.;!?]{2,40}\bleft\b)|(?<=^\W*|\b(?:we|have|got|there['’]?s)\W*)no more|(?:just |all |completely |totally )*(?:ran|run|running|almost|nearly)? ?(?:low on|out of)) ((?:[\p{L}&'’-]+ ){0,4}?[\p{L}&'’-]+?)(?: (?:left|anymore|any ?more|at all|now|again|already|in stock|remaining))*\s*[,.;!–—-]?\s*(?=(?:(?:so|and|please|pls|can|could|you|u|we|i|just|yall) )*(?:need|send|get|want|order|bring|deliver) (?:me |us )?(?:(?:another|about|like|maybe) )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve|some|more|a few|a couple)(?: more)?(?: (?:cases?|cs|box(?:es)?|bags?|packs?|bottles?|trays?|dozen|cartons?|ctns?|pallets?))?(?: more)?\s*(?:$|[,.;!?]|(?:asap|please|pls|by|today|tomorrow|tonight|this|thanks?|soon|now|for|on)\b))/giu;
+const RUN_OUT = /\b(?:(?:we|i)(?:['’]?(?:ve|re|m)| have| are| am)? ?)?(?:(?:do ?n[o’']?t|do not) have (?:any|no|enough)(?: more)?|(?:have|got) no(?: more)?|(?:(?:have|got|there['’]?s) )?no(?= [^,.;!?]{2,40}\b(?:left|(?:in|at|on|behind) (?:the|our|my) (?:walk[- ]?in |back |front )?(?:cooler|fridge|freezer|stockroom|storeroom|back|pantry|kitchen|store|shop|shelf|shelves|counter|case|chiller|restaurant))\b)|(?<=^\W*|\b(?:we|have|got|there['’]?s)\W*)no more(?! (?:[\p{L}&'’-]+ ){1,5}on (?:the|our|my|this) (?:next )?(?:order|list|invoice))|(?:just |all |completely |totally )*(?:ran|run|running|almost|nearly)? ?(?:low on|out of)) ((?:[\p{L}&'’-]+ ){0,4}?[\p{L}&'’-]+?)(?: (?:left|anymore|any ?more|at all|now|again|already|in stock|remaining|(?:in|at|on|behind) (?:the|our|my) (?:walk[- ]?in |back |front )?(?:cooler|fridge|freezer|stockroom|storeroom|back|pantry|kitchen|store|shop|shelf|shelves|counter|case|chiller|restaurant)))*\s*[,.;!–—-]?\s*(?=(?:(?:so|and|please|pls|can|could|you|u|we|i|just|yall) )*(?:need|send|get|want|order|bring|deliver) (?:me |us )?(?:(?:another|about|like|maybe) )?(?:\d+|one|two|three|four|five|six|eight|ten|twelve|some|more|a few|a couple)(?: more)?(?: (?:cases?|cs|box(?:es)?|bags?|packs?|bottles?|trays?|dozen|cartons?|ctns?|pallets?))?(?: more)?\s*(?:$|[,.;!?]|(?:asap|please|pls|by|today|tomorrow|tonight|this|thanks?|soon|now|for|on)\b))/giu;
 const ranOut = (text: string) => text.replace(RUN_OUT, "$1, ");
 const MILKS = /\b(?:milk|uht|gatas|leche)\b/i;
 const LOW_FAT = /\b(?:low|reduced)[ -]?fat\b/gi;
@@ -611,9 +611,29 @@ const YOU_SEND = /\b(?:can|could|will|would) you(?: guys)?(?: please| pls)? (?:s
 const YOU_DELIVER = /^(?:(?:do|can|could|will|would) )?you (?:deliver|ship) ((?!(?:to|on|in|at|for|by|here|there|every|this|next|also|free)\b)[^,.;!?\n]{2,60}?) (to [^?]+)/i;
 /** "Any chips but Doritos": some of a sort, less one. */
 const ANY_BUT = /\b(?:any|all|every)(?: the)? ((?!(?:thing|one|body|brand|kind|type|of)\b)\p{L}[\p{L}'’-]*(?: (?!but\b)\p{L}[\p{L}'’-]*)?) but (?!(?:please|pls|i|we|you|not|no|need|only|just|if|when)\b)/giu;
+/** "Doritos and corned beef, scratch the corned beef": an item they named, taken off again. Both mentions go, and only the no is left. */
+const TAKE_BACK = /(^|[,.;!?\n]\s*|\s+(?:and|but|then|so)\s+)(?:(?:and|but|then|actually|sorry|wait|oh|pls|please)[\s,]+)*(?:cancel|scratch|drop|skip|remove|forget|never ?mind|take off|leave off|take out|leave out|(no|not|minus))\s+(?:(?:the|that|my|on)\s+)*([\p{L}'’&-]+(?: [\p{L}'’&-]+){0,3})(?=\s*(?:$|[,.;!?\n]|please\b|pls\b|thanks?\b))/giu;
+const COUNT = String.raw`(?:\d+ ?(?:x ?)?(?:(?:cases?|cs|box(?:es)?|bags?|packs?|bottles?|btls?|trays?|cartons?|ctns?|bx|pcs|dozen)\b)?(?: of)?)`;
+function tookBack(text: string): string {
+  let out = text;
+  for (const [all, lead = "", bare = "", name = ""] of text.matchAll(TAKE_BACK)) {
+    // "Milk and coffee, no milk" may be about what's in the coffee. "Cancel the milk" can't.
+    if (bare && !name.includes(" ")) continue;
+    const at = out.indexOf(all);
+    if (at <= 0) continue;
+    const before = new RegExp(String.raw`(^|[,.;:!?\n]\s*|(?<!\p{L})(?:and|or|&|\+|need|want|get|send|order)\s+)(?:${COUNT}\s+)?${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\s+${COUNT})?(?=\s*(?:$|[,.;!?\n&+]|(?:and|or|but)(?!\p{L})))`, "giu");
+    const head = out.slice(0, at);
+    const less = head.replace(before, "$1");
+    if (less === head) continue;
+    out = `${less.replace(/(?:[\s,;&+]|(?<!\p{L})(?:and|or))+$/iu, "").replace(/^(?:[\s,;&+]|(?:and|or)(?!\p{L}))+/iu, "")}${/\n/.test(lead) ? "\n" : ", "}${name} is excluded${out.slice(at + all.length)}`.replace(/^[\s,]+/, "");
+  }
+  return out;
+}
+/** "No thanks on the Fabuloso, Doritos please": one of each. After a longer list, the last one is as likely part of it. */
+const oneOfEach = (text: string) => text.replace(/^(\s*(?:hi|hello|hey)?[\s,!]*(?:no (?:thanks|thank you|thx) (?:on|to|for)|not on|not a fan of) [^,.;!?\n]+),(?= [^,.;!?\n]+ (?:please|pls|plz)\W*$)(?! (?:and|or|nor)\b)(?![^\n]*\b(?:or|nor)\b)/i, "$1.");
 /** What they typed with the short forms spelled out and each "no" where we can read it. Only for looking: the message keeps their words. */
 const asSaid = (text: string) =>
-  text
+  tookBack(text)
     .replace(/(?<![\p{L}\p{N}'’.-])(?:u|ya)(?![\p{L}\p{N}'’.-])/gu, "you")
     .replace(/(?<![\p{L}\p{N}'’.-])ur(?![\p{L}\p{N}'’.-])/gu, "your")
     .replace(/(?<![\p{L}\p{N}'’.&-])r(?![\p{L}\p{N}'’.&-])/gu, "are")
@@ -643,7 +663,7 @@ const withoutName = (products: readonly Product[], text: string) => {
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   // "Peanut but" is halfway to peanut butter, not the start of a "but".
-  const typed = asSaid(withoutManners(withoutName(products, text)));
+  const typed = asSaid(withoutManners(oneOfEach(withoutName(products, text))));
   const said = respell(products, typed);
   const salted = said.replace(NO_SALT, "unsalted");
   const plainer = salted === said || MEDICAL.test(said) ? undefined : reading(products, salted);
@@ -820,13 +840,13 @@ const BRANDS_ELSEWHERE = new Set(list(
     "coke cocacola pepsi sprite fanta drpepper mountaindew gatorade powerade redbull monster aquafina dasani evian fiji perrier nescafe folgers maxwell starbucks milo ovaltine tang koolaid lipton snapple arizona calpis pocari yakult " +
     "kelloggs cheerios kellogg pillsbury betty crocker hunts delmonte dole libbys campbells progresso knorr maggi kikkoman tabasco sriracha hellmanns kraft velveeta philadelphia sargento tillamook challenge landolakes darigold eden " +
     "spam hormel tyson foster perdue jimmydean oscar mayer hillshire ballpark johnsonville libby starkist bumblebee chickenofthesea " +
-    "tostitos fritos ruffles funyuns takis ritz triscuit nabisco keebler goldfish planters blue diamond snickers twix mars skittles starburst haribo lindt ghirardelli toblerone nutella jif skippy smuckers welchs haagen breyers dreyers talenti barilla prego ragu nissin cupnoodles samyang shin indomie sapporo " +
-    "tampax kotex oxiclean mrclean pod").replaceAll(/\b(?:always|joy|method|dial|bounce|gain)\b/g, " "),
+    "tostitos fritos ruffles funyuns takis ritz triscuit nabisco keebler goldfish planters bluediamond snickers twix mars skittles starburst haribo lindt ghirardelli toblerone nutella jif skippy smuckers welchs haagen breyers dreyers talenti barilla prego ragu nissin cupnoodles samyang shin indomie sapporo " +
+    "tampax kotex oxiclean mrclean pod").replaceAll(/\b(?:always|joy|method|dial|bounce|gain|blue)\b/g, " "),
 ));
 /** Kinds of rice and where a lobster is from. */
 const SORTED = new Set("aa aaa jasmine basmati calrose sushi maine alaskan norwegian atlantic pacific sockeye vegetable canola sesame peanut soy live wild long grain sticky glutinous kikkoman cooking frying deep all purpose powder powdered ground sauce mix paste".split(" "));
 
-const BRAND_OF_TWO = /\b(?:pine[ -]?sol|coca[ -]?cola|dr\.? pepper|mountain dew|red bull|kool[ -]?aid|del monte|land o['’]?lakes|jimmy dean|bumble ?bee|chicken of the sea|cup noodles|mr\.? clean)\b/gi;
+const BRAND_OF_TWO = /\b(?:blue diamond|pine[ -]?sol|coca[ -]?cola|dr\.? pepper|mountain dew|red bull|kool[ -]?aid|del monte|land o['’]?lakes|jimmy dean|bumble ?bee|chicken of the sea|cup noodles|mr\.? clean)\b/gi;
 /** "Eggs" and "2 cases of rice" are plain enough to say they aren't listed. "Harmon" isn't. */
 function understood(text: string): boolean {
   const words = list(inEnglish(text.replace(BRAND_OF_TWO, (name) => name.replace(/\P{L}+/gu, "")).replace(DATE, " ").replace(CLOCK, " ").replace(SIZE, " ").replace(AMOUNT, " ").replace(CHATTER, " ").replace(ORDER, " ")));

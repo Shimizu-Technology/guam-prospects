@@ -342,8 +342,9 @@ export function withoutManners(text: string): string {
 
 /** The "no" words. The longest that fits is read first. */
 const FORWARD = [
-  "no", "not", "non", "nope", "without", "minus", "except", "except for", "excepting", "excluding", "exclude", "excludes", "excl", "but not", "but no", "other than", "apart from", "aside from", "besides", "instead of", "rather than",
-  "never", "nix", "ditch", "skip", "omit", "omitting", "avoid", "avoiding", "leave out", "leaving out", "leave off", "left out", "hold the", "hold off on", "hold", "stop", "stop sending", "pause", "cancel", "cancel the", "drop the", "scratch the", "cut the", "lose the", "remove", "remove the", "86", "86 the",
+  ...["thanks", "thank you", "thx"].flatMap((thanks) => ["on", "to", "for"].map((to) => `no ${thanks} ${to}`)),
+  "no", "not on", "not", "non", "nope", "without", "minus", "except", "except for", "excepting", "excluding", "exclude", "excludes", "excl", "but not", "but no", "other than", "apart from", "aside from", "besides", "instead of", "rather than",
+  "never", "nix", "hold back on", "dont care for", "dont care about", "do not care for", "do not care about", "scratch", "ditch", "skip", "omit", "omitting", "avoid", "avoiding", "leave out", "leaving out", "leave off", "left out", "hold the", "hold off on", "hold", "stop", "stop sending", "pause", "cancel", "cancel the", "drop the", "scratch the", "cut the", "lose the", "remove", "remove the", "86", "86 the",
   "taya", "taya ni", "walang", "wala", "wala ng", "bawal", "bawal ang", "ayaw", "ayaw ng", "ayaw ko ng", "huwag", "hindi", "munga", "sin", "sans", "hate", "hates", "hated", "dislike", "dislikes", "tired of", "sick of", "bored of", "stay away from", "keep away from", "steer clear of", "pass on", "forget",
   "zero", "n0", "nothing with", "nothing from", "nothing by", "nothing containing", "nothing made by", "neither", "nor", "none of", "none from", "refuse", "refuses", "ban", "nobody likes", "nobody wants", "nobody buys", "no one likes", "no one wants", "no one buys", "enough", "enough of", "already have", "already got", "already carry", "plenty of", "too much", "swap", "swap the", "swap out", "replace", "replace the",
   "dont want", "dont need", "dont like", "dont send", "dont have", "dont do", "dont carry", "dont include", "dont give", "dont show", "dont list", "dont add", "dont use", "dont buy", "dont bring", "dont deliver", "dont ship", "dont", "doesnt want", "doesnt like", "doesnt need", "doesnt eat", "doesnt", "didnt like", "didnt want", "do not want", "do not need", "do not send", "do not", "does not", "wont eat", "wont take", "wont", "cant do", "cant have", "cant stand", "cant eat", "cant use", "cant sell", "cant take", "cannot", "can not", "cant",
@@ -357,7 +358,8 @@ const BACKWARD = [
   "didnt sell", "doesnt sell", "dont sell", "wont sell", "isnt selling", "arent selling", "no thanks", "no thank you", "no way", "no", "nope", "not", "too expensive", "is too expensive", "are too expensive", "already", "bawal", "wala",
   "need not come", "neednt come", "need not", "excepted", "exempted", "is a pass", "a pass", "behind", "discontinued", "been discontinued", "has been discontinued", "is discontinued", "was discontinued", "are discontinued", "doesnt work", "dont work", "wont work", "isnt for us", "arent for us", "is not for us", "not for us", "can stay home", "stay home", "0 cs", "0 case", "0 cases", "0 ctn", "0 box", "0 boxes", "0 bags",
   "we dont need", "i dont need", "we do not need", "isnt needed", "arent needed", "aint needed", "is not needed", "are not needed", "cancelled", "canceled", "is cancelled", "are cancelled", "is canceled", "are canceled", "not this time", "never again",
-  "is excluded", "skip both", "skip all", "skip these", "skip those", "skip them", "skip it", "cancel both", "cancel all", "no to both", "no to all", "neither", "none of them", "none of those", "none of these", "can wait", "we can skip", "are off", "is off",
+  "is excluded", "skip both", "skip all", "skip these", "skip those", "skip them", "skip it", "cancel both", "cancel all", "no to both", "no to all", "neither", "none of them", "none of those", "none of these", "can wait", "we can skip", "are off", "is off", "packing", "home", "later on",
+  ...["has not", "have not", "hasnt", "havent"].flatMap((not) => ["selling", "moving", "sold", "moved"].map((sold) => `${not} ${/ing$/.test(sold) ? "been " : ""}${sold}`)),
   // "Doritos is the one I don't want", "ketchup isn't what we need"
   ...["is", "are", "was", "were"].flatMap((be) => ["the one", "the ones", "one", "what"].flatMap((one) => ["i", "we"].flatMap((who) => ["dont want", "do not want", "dont need", "do not need", "didnt want"].map((want) => `${be} ${one} ${who} ${want}`)))),
   ...["isnt", "is not", "arent", "are not", "wasnt", "was not"].flatMap((be) => ["what", "the one", "the ones"].flatMap((one) => ["i", "we"].flatMap((who) => ["want", "need", "wanted", "ordered", "asked for"].map((want) => `${be} ${one} ${who} ${want}`)))),
@@ -480,11 +482,14 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       while (/^(?:is|are|was|were|chip|chips|brand)$/.test(at(end - 1)) && end > 1) end -= 1;
       const after = i + back.length;
       // "Keep the Doritos out", "leave X off". "Out" by itself is what they've run out of.
-      const verb = /^(?:out|off|behind)$/.test(back.join(" ")) ? [1, 2, 3, 4, 5, 6, 7].map((n) => i - n).find((n) => /^(?:keep|leave|take|keeping|leaving|taking)$/.test(at(n))) : undefined;
-      if (/^(?:out|off|behind)$/.test(back.join(" ")) && verb === undefined) continue;
+      const verb = /^(?:out|off|behind)$/.test(back.join(" ")) ? [1, 2, 3, 4, 5, 6, 7].map((n) => i - n).find((n) => /^(?:keep|leave|take|keeping|leaving|taking)$/.test(at(n))) : /^(?:packing|home)$/.test(back.join(" ")) ? [2, 3, 4, 5, 6, 7].map((n) => i - n).find((n) => /^(?:send|sending|need)$/.test(at(n))) : undefined;
+      if (/^(?:out|off|behind|packing|home)$/.test(back.join(" ")) && verb === undefined) continue;
       const alone = ENDS.test(back.join(" ")) ? !isWord(after) || /^(?:thanks|please|pls|for|this|anymore|now|today|until|till)$/.test(at(after)) : true;
       const before = (stop: number, slipping: boolean): Element | undefined => {
         for (let n = Math.min(5, stop); n > 0; n -= 1) {
+          // "Orange juice is out" is the orange one, not every juice.
+          const both = !slipping && n > 1 && back[0] !== "free" ? element(stop - n) : undefined;
+          if (both && both.to === stop && both.terms.length > 1 && both.terms.some(({ type }) => type === "thing" || type === "brand") && products.some((p) => both.terms.every((t) => hit(p, t).length > 0))) return both;
           const got = oneTerm(stop - n, slipping && n <= 2);
           if (got?.to !== stop) continue;
           // "Hershey's chocolate is out": the brand in front says which.
@@ -501,8 +506,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
         /** "2 cs chicken, shrimp and rice are out": the chicken has an amount of its own. */
         const ordered = (one: Element) => /^(?:need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls|some|of)$/.test(at(one.from - 1)) || AMOUNT_WORD.test(at(one.from - 1)) || /^(?:x|pcs|packs?|tubs?|bottles?|jars?|cans?|trays?)$/.test(at(one.from - 1));
         let from = e.from;
-        // "Butter? no" could be about what's in it. "Are off the list" can't.
-        const item = !/^(?:free|no|nope|not|bawal|wala|not allowed)$/.test(back.join(" "));
+        // "Butter? no" and "keep dairy out" could be about what's in it. "Are off the list" can't.
+        const item = (verb === undefined || /^(?:packing|home)$/.test(back.join(" "))) && !/^(?:free|no|nope|not|bawal|wala|not allowed)$/.test(back.join(" "));
         taken.push({ ...e, item });
         // "X, Y and Z (skip both)" is two of them.
         let most = /\b(?:both|neither)\b/.test(back.join(" ")) ? 1 : Infinity;
@@ -530,7 +535,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     const marker = isWord(i) ? FORWARD.find((phrase) => reads(i, phrase)) : undefined;
     if (!marker) continue;
     const ahead = tokens.slice(i, i + 5).map((t) => t.w).join(" ");
-    if ((HARMLESS.test(ahead) && !(/^no \d/.test(ahead) && oneTerm(i + 1, false)) && !(at(i + 1) === "on" && oneTerm(i + 2, false))) || at(i - 1) === "why" || (marker[0] === "forget" && /^(?:don['’]?t|not|never)$/.test(at(i - 1))) || (at(i - 1) === "you" && at(i - 2) === "do")) continue;
+    if ((HARMLESS.test(ahead) && !(/^no \d/.test(ahead) && oneTerm(i + 1, false)) && !(at(i + 1) === "on" && oneTerm(/^(?:the|your|our)$/.test(at(i + 2)) ? i + 3 : i + 2, false))) || at(i - 1) === "why" || (marker[0] === "forget" && /^(?:don['’]?t|not|never)$/.test(at(i - 1))) || (at(i - 1) === "you" && at(i - 2) === "do")) continue;
     let j = i + marker.length;
     while (j < tokens.length && (FILLER.has(at(j)) || /^["“”(:]$/.test(at(j))) && !oneTerm(j, false)) j += 1;
     const first = element(j);
@@ -542,7 +547,7 @@ export function refusals(products: readonly Product[], text: string): Refusal {
     }
     first.without = WITHOUT.has(marker[0] ?? "");
     // "Lasagna or cream, but not corned beef" picks between things.
-    if (/^but not?$/.test(marker.join(" ")) && first.terms.some(({ type, words }) => type === "thing" && words.length > 1)) first.item = true;
+    if (/^(?:but not?|not a fan of|not on|no thanks? .*)$/.test(marker.join(" ")) && first.terms.some(({ type, words }) => type === "thing" && words.length > 1)) first.item = true;
     const allBut = /^(?:any(?:thing)?|every(?:thing)?|all) (?:but|except)$/.test(marker.join(" "));
     if (allBut) all = true;
     // "All of it except ketchup and drinks", "snacks other than Lay's and Doritos": the whole list after it is what they don't want. So does a heading, "NO: celery, ketchup".
