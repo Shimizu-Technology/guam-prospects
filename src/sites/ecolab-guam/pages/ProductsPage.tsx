@@ -33,12 +33,14 @@ const couldBe = safely(safety.couldBe, true);
 const couldBeAnything = safely(safety.couldBeAnything, true);
 let loaded: Search | undefined;
 
-function Row({ p, typed, closest, hint, wide }: { p: Product; typed?: string; closest?: boolean; hint?: boolean; wide?: boolean }) {
+function Row({ p, typed, inside = [], closest, hint, wide }: { p: Product; typed?: string; inside?: string[]; closest?: boolean; hint?: boolean; wide?: boolean }) {
   const ask = useAsk();
   const about = typed && loaded ? loaded.askAboutProduct : askAboutProduct;
   const here = useLocation().hash === `#${p.id}`;
   const { packs } = p;
   const shared = packs?.some((k) => (k.code ?? SHARED_CODE.code) === SHARED_CODE.code) ? SHARED_CODE.items.find((i) => i.id === p.id) : undefined;
+  /** What they typed goes by a name inside this row. One that was left out of the row isn't said. */
+  const includes = inside.filter((name) => p.names?.includes(name) || p.models?.includes(name));
   const note = p.packsNote ?? twoPacks(packs) ?? shared?.flag;
   return (
     <li className="eg-row" id={p.id} data-here={here ? "" : undefined} data-wide={wide ? "" : undefined}>
@@ -46,6 +48,7 @@ function Row({ p, typed, closest, hint, wide }: { p: Product; typed?: string; cl
         <h3>{p.name}</h3>
         {(p.what || p.reg) && (
           <p>
+            {includes.length > 0 && <b className="eg-includes">Includes {new Intl.ListFormat("en").format(includes)}</b>}
             {p.what}{" "}
             {p.models?.map((m, i) => (
               <Fragment key={m}>
@@ -299,23 +302,39 @@ const byName = (rows: Product[]) => (rows.length > 3 ? `The ${rows.length} produ
 
 const CLOSEST = "Closest matches";
 /** Says how sure the search is, and never that an item is the one they meant. */
-function heading({ rows, strips, understood, exact, needs, unread, all, chlorine }: Found) {
+function heading({ rows, strips, understood, exact, needs, unread, all, chlorine, none }: Found, could: boolean) {
   if (all) return "Everything we list";
   if (chlorine) return "We left out Ultra San™. It’s a chlorine product.";
   const n = rows.length + (strips ? 1 : 0);
   if (unread && needs.length === 0) return "We can’t tell from here. Ask us.";
+  if (n === 0 && none.length > 1 && !could) return none.length > 4 ? `We don’t list any of those ${none.length} things. Ask us.` : `We don’t list ${new Intl.ListFormat("en", { type: "disjunction" }).format(none)}. Ask us.`;
   if (n === 0) return needs.length > 0 ? "Your question goes as you typed it." : "We couldn’t match that wording. Ask us.";
   if (understood) return `${n} ${n === 1 ? "item" : "items"}`;
   return exact ? byName(rows) : CLOSEST;
 }
 
+/** "Dish detergent, not for machine." */
+const FOR_MACHINES = PRODUCTS.filter((p) => p.pad === "dish-machine").map((p) => p.id);
+/** The part of a no that the page can't answer, and a product that's both what they want and what they don't. */
+function cantTell({ cant, both }: Found): string {
+  return [
+    both.length > 0 && `We list one product for both: ${new Intl.ListFormat("en").format(both.map((p) => p.name))}.`,
+    cant.length > 0 && `We can’t tell the “${cant.join("” or “")}” part from here. Ask us.`,
+  ].filter(Boolean).join(" ");
+}
+
 /** What they said no to, so nothing they named is gone without a word. */
-function leftOut({ refused, chlorine, needs }: Found): string {
+function leftOut(found: Found): string {
+  const { notHere } = found;
+  return [ruledOut(found), notHere.length > 0 && `We don’t list ${notHere.join(" or ")}.`].filter(Boolean).join(" ");
+}
+function ruledOut({ refused, chlorine, needs }: Found): string {
   if (chlorine) return "SMARTPOWER™’s sanitizer is chlorine too. Ask Harmon what else your machine can use.";
   const names = [...PRODUCTS.filter((p) => refused.has(p.id) && !(p.id === "filtration" && needs.includes("repair"))).map((p) => p.name), ...(refused.has("strips") ? ["Test strips"] : [])];
   // "No water at the dish machine" is a fault, not a no to a filter.
   if (names.length === 0) return "";
-  return names.length > 3 ? `We left out ${names.length} items you said no to.` : `We left out ${new Intl.ListFormat("en").format(names)}.`;
+  if (names.length > 3 && FOR_MACHINES.every((id) => refused.has(id)) && names.length === FOR_MACHINES.length) return "We left out everything for dish machines.";
+  return names.length > 3 ? `We left out ${names.length} items that go with what you said no to.` : `We left out ${new Intl.ListFormat("en").format(names)}.`;
 }
 
 /** The ones with packs first, a line each. The rest go two to a line where there's room, and an odd one takes the whole line. */
@@ -524,7 +543,7 @@ export function ProductsPage() {
         {aid && [...aid.steps.map(({ from, says }) => `${from}: ${says}`), `Call 911. Call ${EMERGENCY.line}.`, aid.other && OTHER_LABELS, ...aid.steps.map(({ then }) => then)].filter(Boolean).join(" ")}
         {could && !hurt && `${COULD_BE} ${MAY_BE} `}
         {waiting && !hurt && [first && first.need !== "hurt" && SAYS[first.need].title, failed && "The search didn’t load. You can still ask."].filter(Boolean).join(" ")}
-        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), held ? UNSURE : shown ? CLOSEST : heading(found)].filter(Boolean).join(" ")}
+        {found && !hurt && [...found.needs.map((n) => n !== "hurt" && !(unsure && NAMES_ONE.has(n)) && says(n, found)?.title), held ? UNSURE : shown ? CLOSEST : heading(found, could), !held && cantTell(found)].filter(Boolean).join(" ")}
       </p>
 
       <div ref={results} className="eg-results">
@@ -565,9 +584,10 @@ export function ProductsPage() {
         {found && !hurt && !held && (
           <div className="eg-results-head">
             <h2 ref={heard} tabIndex={-1}>
-              {shown ? CLOSEST : heading(found)}
+              {shown ? CLOSEST : heading(found, could)}
             </h2>
             {found.exact && !found.understood && !shown && <p>Your question goes as you typed it.</p>}
+            {cantTell(found) && <p>{cantTell(found)}</p>}
             {leftOut(found) && <p>{leftOut(found)}</p>}
             {!shown && found.unknown.length > 0 && <p>We couldn’t match {found.unknown.join(" or ")}.</p>}
             {!shown && found.also.length > 0 && <p>Also in your question: {found.also.join(", ")}.</p>}
@@ -628,7 +648,7 @@ export function ProductsPage() {
         {found && rows.length > 0 && (
           <ul className="eg-found">
             {rows.map((p) => (
-              <Row key={p.id} p={p} typed={typed} closest={shown || (!found.understood && !found.exact)} hint={p === firstWithPacks(rows)} />
+              <Row key={p.id} p={p} typed={typed} inside={found.inside.get(p.id)} closest={shown || (!found.understood && !found.exact)} hint={p === firstWithPacks(rows)} />
             ))}
           </ul>
         )}

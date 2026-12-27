@@ -56,11 +56,11 @@ export const WORDS: Record<string, Words> = {
   },
   "dry-wipe": {
     is: ["disposable dry wipe cleaning system", "dry wipe", "wipe", "disposable wipe", "wipe roll", "canister", "empty canister", "wipe canister", "wipe dispenser", "roll", "wipe refill"],
-    also: ["cleaner", "disposable", "cleaning system"],
+    also: ["dry one", "cleaner", "disposable", "cleaning system"],
   },
   "blue-towel": {
     is: ["wet wipe blue towel", "blue towel", "towel", "wet wipe", "wiping cloth", "cloth", "rag", "cleaning cloth", "cleaning towel", "kitchen towel", "bar towel", "foodservice towel"],
-    also: ["wipe", "blue"],
+    also: ["wet one", "wipe", "blue"],
   },
   "floor-care": {
     is: ["floor care", "floor", "floor cleaner", "floor tool", "floor cleaning tool", "hard floor cleaner", "hard floor", "floor soap", "slippery floor", "mop", "mop head", "mop bucket"],

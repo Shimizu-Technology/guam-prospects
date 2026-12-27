@@ -15,7 +15,7 @@ export function find(query: string): Found | null {
     return search(query);
   } catch {
     const asked = query.trim();
-    return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
+    return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: true, understood: false, all: false };
   }
 }
 

@@ -3,10 +3,11 @@ import { splitOrder } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { PRODUCTS, SHARED_CODE, type Product } from "./data.ts";
 import { aboutPaid, brokenRow, byHand, eachNumber, FOR_THE_OFFICE, highTemp, needs, type Need } from "./needs.ts";
-import { FINE, ruledOut, tidy } from "./ruled-out.ts";
+import { about as couldMean, FINE, ruledOut, tidy } from "./ruled-out.ts";
 import { couldBe, danger, reading, type Route } from "./safety.ts";
 import { hasSize, sameSize, withoutSize } from "./sizes.ts";
 import { corrected, LONG_NAMES, plain, single, spell, tokens, BURNED_ON } from "./spelling.ts";
+import { REAL_WORDS } from "./real-words.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
 /*
@@ -177,7 +178,9 @@ const alongWith = (text: string) => (/\b(?:buy|need|order|price|want|quote|get|s
 
 /** A whole order, one item at a time. Names with an "and" in them aren't two things. */
 const parts = (text: string) =>
-  splitOrder(alongWith(between(eachNumber(text.replace(/\s+(?:compared (?:to|with)|versus|vs\.?)\s+/gi, " and ").replace(/(?<=\d)\+(?=\p{L})/gu, " + ")))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) });
+  splitOrder(alongWith(between(eachNumber(text.replace(/\b(oasis)\s+(?=1(?:46|37)\b)/gi, "$1").replace(/\s+(?:compared (?:to|with)|versus|vs\.?)\s+/gi, " and ").replace(/(?<=\d)\+(?=\p{L})/gu, " + ")))).replace(/\b(sink|pots?|spray) (?:&|and|n) (surface|pans?|wipe)\b/gi, "$1 $2").replace(/(?<=\s)n(?=\s)/gi, "and"), { names: PRODUCTS.map((p) => p.name) })
+    // Kept in one piece while it was cut, so "2 oasis 146" doesn't come apart at the 146.
+    .map((part) => part.replace(/\boasis(?=1(?:46|37)\b)/gi, "$& "));
 
 /** "3 cases of", "20 ctn", "2 boxes", "x3": how many, which is the buyer's to say. */
 const COUNT =
@@ -278,6 +281,16 @@ export interface Found {
   refused: Set<string>;
   /** Every dish machine sanitizer here is a chlorine product, and they said no chlorine. */
   chlorine?: boolean;
+  /** What they said no to that no row says either way, as typed: "spray". */
+  cant: string[];
+  /** Things they said no to that aren't here anyway, as typed. */
+  notHere: string[];
+  /** Products that are both what they asked for and what they said no to. */
+  both: Product[];
+  /** Two or more things, when none of them is listed. */
+  none: string[];
+  /** The names inside a row that the words were about, by the row's id. */
+  inside: Map<string, string[]>;
   /** Every row was typed by its name, model or code, whatever else was said. */
   exact: boolean;
   /** The code printed for two things was typed. */
@@ -313,7 +326,7 @@ const AROUND_AN_ORDER = new Set(
 const PLACE = String.raw`(?:cafe|café|restaurant|hotel|grill|bakery|diner|resort|deli|catering|bistro|pizzeria|lounge|pub|inn|school|church|salon|spa|clinic|hospital|market|store|shop|kitchen|bar)`;
 const NOBODY = String.raw`(?!(?:we|i|you|they|he|she|it|our|my|no|not|dont|the|a|an|for|to|in|on|and|or|with|without|need|needs|want|send)\b)`;
 const FROM_A_PLACE = new RegExp(String.raw`(^|[.,;!\n]\s*|\b(?:from|at|is|for)\s+)(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\b(?! (?:glass|mats?|towels?|soap|cleaner|supplies|sinks?|was|were|is|are|had|has|ran|said|told|uses?)\b)`, "giu");
-const WHO_ASKS = new RegExp(String.raw`^(?:(?:hi|hello|hey|this is|its|it's|im|i'm)\W+)*(?:${NOBODY}[\p{L}'’&-]+\s+){0,2}(?:from|at|with)\s+(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){1,3}${PLACE}\W*(?:in \w+)?\W*$`, "iu");
+const WHO_ASKS = new RegExp(String.raw`^(?:(?:hi|hello|hey|this is|its|it's|im|i'm)\W+)*(?:${NOBODY}[\p{L}'’&-]+\s+){0,2}(?:from|at|with)\s+(?:the\s+)?(?:${NOBODY}[\p{L}'’&-]+\s+){0,3}${PLACE}\W*(?:here|in \w+)?\W*$`, "iu");
 /** "Is there no bleach in Oasis 146?" */
 const WHATS_IN = /\b(?:is|are|isnt|arent) there (?:no |any |some )?(?:\w+ ){1,2}in (?:the |your )?(?:ultrasan|oasis|sink|orange|smartpower|solid|lime|hand)\b/;
 const nothingToFind = ({ part, code }: Part) =>
@@ -331,6 +344,7 @@ const goods = (part: string) =>
     .replace(/^(?:(?:hi|hello|hey|hafa adai|buenas|good (?:morning|afternoon|evening|day)|please|pls|also|and|i|we|you|u|need|want|get|some|a|an|the|order|send|looking|for|do|have|got|sell|carry|can|could|would|like|to|any|our|my|us|me|1|one)\b[\s,!.]*)+(?=\S)/i, "")
     .replace(/\s+(?:for|to|by|on|in|at)\s+(?:(?:the|our|my)\s+)?(?:tumon|tamuning|dededo|yigo|hagatna|agana|barrigada|mangilao|yona|talofofo|inarajan|merizo|umatac|agat|piti|asan|sinajana|ordot|harmon|guam|saipan|tinian|rota|today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b.*$/i, "")
     .replace(/^(?:thanks?(?: you)?|thx|salamat|si yu'?us ma'?[aå]se)\b.*$/i, "")
+    .replace(/^\d+ (?:rooms|seats|tables|units|beds|people|guests|covers)$/i, "")
     .replace(/^(?:\d+ of (?:em|them|those|these)|(?:and )?(?:nothing|not?thing|no one) else|thats (?:it|all))\b.*$/i, "")
     .replace(/^(?:(?:good )?morning\W+)?\p{Lu}\p{L}+ here\b.*$/u, "")
     .replace(/^(?:something|anything|stuff) (?:for|to clean) (?:the |our |my )?/i, "")
@@ -387,7 +401,7 @@ const TOGETHER_FINE = new RegExp(
     String.raw`burn(?:t|ed|ing|s)?(?: on| off| up)?(?: to| the| our| my)? ${BURNED_ON}|burn(?:t|ed) on|burning smells?|smell(?:s|ing)? (?:like )?(?:something )?burn(?:ing|t)|what takes (?:it|them|that|this) off|(?:at|on|in) the bottom`,
     String.raw`burn(?:s|ing)? (?:through|off)|hot water burn|eye level|acid(?:ic)? (?=cleaner|descaler|delimer|limeaway|lime|based)|(?:ant|roach|cockroach|fly|rat|pest|bug|insect|germ|weed|termite) killers?`,
     String.raw`(?:do you|do u|you|got|have|need|want|is there) (?:have |got |sell |carry )?anything (?:for|to|that)`,
-    String.raw`behind (?:the |our |a )?(?:bar|counter|walk ?in|fryer|dry|sink|machine|line|stove)`,
+    String.raw`behind (?:the |our |a )?(?:(?:fry|cook|hot|dish|prep) (?=line))?(?:bar|counter|walk ?in|fryer|dry|sink|machine|line|stove)`,
     String.raw`walk ?ins?`,
     String.raw`(?:smells?|tastes?) (?:(?:really |so )?(?:bad|funny|weird|off)|like (?:rotten eggs|sewage|lipstick|soap|chlorine))`,
     String.raw`low fumes?`,
@@ -443,6 +457,10 @@ const TOGETHER_FINE = new RegExp(
     String.raw`sorry to (?:bother|bug|ask|trouble)(?: you)?(?: guys)?(?: again)?(?:,? but)?`,
     String.raw`all over (?:guam|the island|town|island)`,
     String.raw`(?:the|your|a) go to`,
+    String.raw`(?:is|are|were|was|be|re|m) back(?= |$)(?! (?:to|order|out|off)\b)`,
+    String.raw`(?:grease|grime|gunk|lime|scale|rust|smells?|odou?rs?|soil|dirt|stains?|flies|roaches|ants|rats|buildup)(?: \w+){0,4} (?:is|are|got|getting|gets) (?:so |really |pretty |super )?(?:terrible|horrible|awful|nasty|bad|crazy|insane|gross|disgusting|worse|out of hand|out of control)`,
+    String.raw`(?:smells?|stinks?|looks?) (?:so |really |pretty |super )?(?:terrible|horrible|awful|nasty|bad|gross|disgusting)`,
+    String.raw`full of (?:scale|lime|grease|rust|soap scum|gunk|buildup|calcium|dirt|soil)`,
     String.raw`before (?:the |this )?(?:storm|typhoon|rush|weekend|holidays?|rain) (?:hits?|comes?|starts?)`,
     String.raw`any (?:\w+ ){1,4}left(?= (?:for|before|in|at|on|today|this)|$)`,
     String.raw`(?:i |we )?saw (?:\w+ ){1,5}(?:on|in) your (?:site|website|page|list|catalog|menu)`,
@@ -481,6 +499,7 @@ const ASKING = /ください|下さい|お願いします|お願い|注文|見�
 const isListed = (said: string) => parts(said).map(readPart).some((r) => r.groups.some((g) => g.size > 0) || r.code.rows.length > 0);
 /** "Thanks! - Ben", "Thank you. Maria from Jeff's": who's writing, by the capital. Never one of our words, or a no. */
 const SIGNED = /(?<=\b(?:[Tt]hanks?|THANKS|[Tt]hank [Yy]ou|[Tt]hx|[Tt]nx|[Tt]y|[Ss]alamat|[Rr]egards|[Cc]heers)(?: (?:so much|again|a lot|very much|po))?[\s.!,]*)(?:[\s.!,]|[-–—~]\s)[-–—~]?\s*(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Refrain|Abstain|Stay|Free|Only|Just|Actually)\b)\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?(?:,? (?:from|at|with|of) (?:the )?\p{Lu}[\p{L}'’&. -]{1,40})?[\s.!]*$/u;
+const NOT_A_NAME = /^(?:done|over|finished|through|bad|gone|off|out|not|never|no|ok|okay|good|fine|back|stuck|dead|broken|free|banned|expired|recalled|away|missing|leaking|old|new|late|early|still|only|just|all|here|there|now|too|so)$/i;
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
 function doubts(asked: string, repair: boolean): string[] {
   // One combined order is still an order.
@@ -488,6 +507,8 @@ function doubts(asked: string, repair: boolean): string[] {
   const signed = SIGNED.exec(asked)?.[0] ?? "";
   const unnamed = (signed && !isListed(signed) && !tokens(signed).some((w) => OURS.has(w)) ? asked.slice(0, -signed.length) : asked)
     .replace(FROM_A_PLACE, "$1")
+    // "Hey its joe at the pool": a name is a word nobody else uses.
+    .replace(/^(\W*(?:(?:hi|hello|hey|yo|good|morning|afternoon|evening|hafa adai)\W+)*)(?:this is|it['’]?s|i['’]?m) ([a-z]+)(?= (?:at|from|over at) )/i, (all, hello: string, name: string) => (REAL_WORDS.has(name.toLowerCase()) || OURS.has(name.toLowerCase()) || NOT_A_NAME.test(name) ? all : hello))
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
     .replace(/(?<=^|[.,!\n]\s*)[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)? here\b/g, " ")
     .replace(/\b(?:attn|c\/o)[: ]+(?:(?:ms|mr|mrs|chef)\.? )?[a-z]+(?: [a-z]+)?(?= ?(?:[.,!;\n]|$))|(?<![a-z\d])[a-z] ?& ?[a-z]s?(?![a-z\d])/gi, " ");
@@ -501,7 +522,7 @@ function doubts(asked: string, repair: boolean): string[] {
   if (changed) return [changed];
   if (binned && !/\b(?:smells?|smelly|stinks?|odou?rs?|flies|fly|gnats?|maggots?|roach\w*|cockroach\w*|ants?|rats?|mice|pests?|bugs?)\b/i.test(wish)) return [binned];
   // Problems and jobs that only sound like a no: "a stain that won't come out".
-  const plainly = (piece: string) => spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) ? all : " ")), piece))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim();
+  const plainly = (piece: string) => spell(corrected(FINE.reduce((t, fine) => t.replace(fine, (all) => (/\bout\b/i.test(all) && !SOIL.test(all) && !(/t come out$/i.test(all) && SOIL.test(piece)) ? all : " ")), piece))).replace(TOGETHER_FINE, " ").replace(repair ? /\benough\b/g : /$^/, " ").replace(/\s+/g, " ").trim();
   // Two sentences stay two: "it's Chef Tony from Nikko. Can I get 2 cases?"
   const said = read.map((r) => ({ r, text: r.part.split(/([.!?]+)(?=\s|$)/).map((piece, i) => (i % 2 ? `${piece[0]} ` : plainly(piece))).join("").trim() }));
   const text = said.map((s) => s.text).join(/\band\b/i.test(wish) ? " and " : " , ");
@@ -536,14 +557,23 @@ const BROWSING = new RegExp(
     String.raw`(?: (?:here|there|on guam|in guam|for sale|available|in stock|right now|today|please|pls|thanks|thank you))*$`,
 );
 
+/** The shorter ways to ask for a name inside a row, and the job Lime-A-Way is for. */
+const GOES_BY: [RegExp, string][] = [
+  [/\b(?:delimer|descaler|lime (?:scale )?remover|scale remover|lime scale|lime)\b/, "Lime-A-Way"],
+  [/\bdipit\b/, "Dip-It XP"],
+  [/\bsilver power\b/, "Solid Silver Power"],
+];
+
+const SOMEONE = /\b(?:wife|husband|sons?|daughters?|kids?|child|children|baby|babies|mom|dad|nana|tata|dogs?|cats?|pets?|toddlers?|boys?|girls?)\b/;
+
 /** Null when nothing was asked, which shows everything. Any mark at all is a question. */
 export function find(query: string): Found | null {
   const asked = query.trim().replace(/[^\S\n]+/g, " ");
   if (!asked) return null;
 
   const need = needs(asked);
-  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
-  const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no } = ruledOut(asked);
+  if (need.length === 0 && BROWSING.test(plain(asked))) return { asked, maybe: [], maybeStrips: false, rows: [], strips: false, unsure: [], needs: [], routes: [], without: new Set(), refused: new Set(), cant: [], notHere: [], both: [], none: [], inside: new Map(), exact: false, shared: false, unknown: [], also: [], unread: false, understood: false, all: true };
+  const { ids: refused, packs: without, only, outs, unproven, rest: wish, unread: no, cant, notHere, both } = ruledOut(asked);
   // "We use a Hobart, which rinse aid fits": the machine is where it goes.
   const items = parts(wish);
   const where = items.length > 1 ? items.filter((part) => /^(?:(?:hi|hello|so) )?(?:we|i)(?: have| use| got| run| own|ve got)(?: got)? (?:a|an|the|our|one)?\s*(?:\S+ )?dish machine$/.test(spell(corrected(part)))) : [];
@@ -559,6 +589,7 @@ export function find(query: string): Found | null {
   let strips = false;
   let shared = false;
   let also: string[] = [];
+  let lost: string[] = [];
   let found = false;
   if (unread || need.some((n) => n === "hurt" || n === "spill" || n === "mix" || n === "emergency")) rows = [];
   else if (need.includes("repair")) rows = [...(brokenRow(text) ? [byId(brokenRow(text)!)] : []), ...named];
@@ -590,19 +621,20 @@ export function find(query: string): Found | null {
     shared = !!both && meant.length !== 1 && !SHARED_CODE.items.some((i) => refused.has(i.id));
     const codes = looking.flatMap((r) => (r === both && meant.length > 0 ? meant : r.code.rows));
     rows = [...new Set([...codes, ...ids.filter((id) => id !== "strips").map(byId)])];
+    lost = missed(looking);
     if (rows.length === 0 && !strips) {
       const start = digits(asked);
       const typing = start.length >= 4 && start === asked.replace(/[\s#-]/g, "");
       rows = PRODUCTS.filter((p) => p.packs?.some((k) => (typing ? k.code && digits(k.code).startsWith(start) : hasSize(asked, k.size))));
       if (typing && rows.length > 0) unknown = [];
-    } else also = missed(looking);
+    } else also = lost;
   }
   if (need.includes("ranges") && !/\b(?:strips?|paper|kit)\b/.test(text)) strips = false;
   if (/\bstrips?\b.*\btest(?:ing)?\b|\b(?:test|testing) (?:strips?|paper|kit)\b|\b(?:chlorine|quat) strips?\b/.test(text) && !unread && !need.some((n) => n === "reading" || n === "mix" || n === "hurt" || n === "spill")) strips = true;
 
   const hot = need.includes("heat") || (highTemp(text) && !/\blow ?temp/.test(text));
   // For an item of its own in a list, it stays. For "sanitizer" and a table in one breath, it doesn't.
-  const hands = byHand(refused.size > 0 ? reading(wish) : text) && read.length === 1 && !named.some(low);
+  const hands = byHand(refused.size > 0 || cant.length > 0 ? reading(wish) : text) && read.length === 1 && !named.some(low);
   // Their labels say to keep them off skin, so they're no answer to what's for skin.
   const forSkin = /\b(?:on|for|to) (?:the |my |our |your )?(?:skin|hands?)\b(?! (?:soaps?|sanitizer|towels?|care|dish\w*|wash\w*|wip\w*|dryers?|lotion|held))/.test(text) && !/\bany (?:\w+ ){1,5}on hand\b/.test(text);
   if (forSkin && found && /\bsanitizer\b/.test(text)) rows.push(byId("hand-care"));
@@ -620,7 +652,10 @@ export function find(query: string): Found | null {
   // All that was found is what they ruled out.
   const nothingLeft = refused.size > 0 && rows.length === 0 && !strips;
 
-  const exact = rows.length > 0 && !strips && rows.every((p) => named.includes(p));
+  // "Grill cleaner or fryer boil out": two things, and neither is here.
+  const goodsOnly = !unread && need.length === 0 && rows.length === 0 && !strips && refused.size === 0 && unknown.length === 0 && !SOMEONE.test(text) ? [...new Set(lost.map(goods))].filter(Boolean) : [];
+  const none = goodsOnly.length > 1 ? goodsOnly : [];
+  const exact = cant.length === 0 && both.size === 0 && rows.length > 0 && !strips && rows.every((p) => named.includes(p));
   const understood = found && need.length === 0 && refused.size === 0 && without.size === 0 && wish === tidy(asked) && unknown.length === 0 && also.length === 0 && read.length > 0 && read.every((r) => allSaid(r, rows, strips));
   // "Does Ultra San give off fumes?" has the first aid open above it, and the row is what it's about.
   const asks = couldBe(asked) && /^(?:does|do|is|are|can|will|how|what|whats)\b/.test(text);
@@ -631,8 +666,15 @@ export function find(query: string): Found | null {
   // "Liquid detergent, no solid": SMARTPOWER is both, so what is only liquid comes first.
   if (outs.some((o) => /^(?:solid|liquid)$/.test(o))) rows.sort((a, b) => Number(a.id === "smartpower") - Number(b.id === "smartpower"));
   rows = kept(rows);
+  // "Lime away" is on the row called "Hand dishwashing", so that row says so.
+  const inside = new Map<string, string[]>();
+  const about = new Set([...namedIn(wish).filter(({ p, says }) => says !== p.name).map(({ says }) => says), ...GOES_BY.filter(([words]) => words.test(spell(corrected(wish)))).map(([, name]) => name)]);
+  for (const p of PRODUCTS) {
+    const says = [...(p.names ?? []), ...(p.models ?? [])].filter((name) => about.has(name));
+    if (says.length > 0) inside.set(p.id, says);
+  }
   const held = unsure.length > 0 || (unread && !nothingLeft && need.length === 0) ? plainMatches(wish, unsure) : [];
-  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
+  return { asked, maybe: kept(held.filter((id) => id !== "strips").map(byId)), maybeStrips: held.includes("strips") && !refused.has("strips"), rows, strips, unsure, needs: need, routes: need.includes("hurt") ? (danger(asked)?.routes ?? []) : [], without, refused, chlorine, cant: rows.length > 0 ? cant : [], notHere, both: rows.filter((p) => both.has(p.id)), none, inside, exact, shared: shared && SHARED_CODE.items.every((i) => rows.some((p) => p.id === i.id)), unknown: unread ? [] : unknown, also, unread: unread || nothingLeft, understood: understood && unsure.length === 0, all: false };
 }
 
 const listed = (items: string[]) => new Intl.ListFormat("en-GB").format(items);
@@ -640,7 +682,7 @@ const start = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
 /** "Hand soap, no sanitizer": what a row with several things on it says when some of them were ruled out. */
 const IN_PARTS: Record<string, { parts: [says: string, out: RegExp][]; say: (left: string[]) => Partial<Product> }> = {
   "hand-care": {
-    parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\bsanitizer\b/], ["touch-free dispensers", /\bdispens/]],
+    parts: [["hand soap", /\bsoap\b/], ["foam hand sanitizer", /\b(?:sanitizer|gel)\b/], ["touch-free dispensers", /\bdispens/]],
     say: (left) => ({ what: `${start(listed(left))}.` }),
   },
   smartpower: {
@@ -740,7 +782,7 @@ function plainMatches(wish: string, unsure: string[]): string[] {
   const others = all.filter((part) => !clear.includes(part));
   // An "only" in a part that isn't clear is about all of them.
   if (others.some((part) => /\b(?:only|just|strictly)\b/i.test(part))) return [];
-  const named = search(others.map(readPart), "");
+  const named = [...search(others.map(readPart), ""), ...others.flatMap((part) => [...couldMean(part)])];
   // SMARTPOWER's sanitizer is chlorine too.
   return clear.length === 0 ? [] : search(clear.map(readPart), "").filter((id) => !named.includes(id) && !(id === "smartpower" && named.includes("ultra-san")));
 }

@@ -1,4 +1,4 @@
-import { ruledOut } from "./ruled-out.ts";
+import { ENDS, ruledOut } from "./ruled-out.ts";
 import { danger, reading } from "./safety.ts";
 
 /*
@@ -47,7 +47,9 @@ export const byHand = (text: string) => BY_HAND.test(text.replace(/\bon (?:my|ou
 const STARTS = /(?<![\p{L}\p{N}.,/×x#-]|\bomega )(?!1(?:46|37)\b)\d{1,3}\s+(?!(?:x|by|and|or|for|with|the|to|per|gals?|gallons?|oz|ounces?|ppm|lbs?|inch(?:es)?|lit(?:er|re)s?|comp(?:artments?)?|bays?|basins?|sinks?|racks?|doors?|tanks?|degrees?|people|persons?|guests?|(?:bath|rest)?rooms?|kitchens?|restaurants?|stores?|machines?|days?|weeks?|months?|years?|percent|cases?|cs|ctns?|cartons?|boxe?s?|bx|ea|each|pcs|pieces?|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?|dozens?|dz|doz)\b)(?=\p{L}{3})/giu;
 /** The same, with what it comes in: "1 case of blue towel 1 case dry wipes 1 pail bleach". */
 const CASES = /(?<![\p{L}\p{N}.,/×x#-])\d{1,3}\s*(?:cases?|cs|ctns?|cartons?|boxe?s?|bx|packs?|pks?|pails?|buckets?|drums?|jugs?|bottles?|rolls?)\s+(?:of\s+)?(?=\p{L}{3})/giu;
-export function eachNumber(text: string) {
+export function eachNumber(typed: string) {
+  const text = typed.replace(/\s*\b(?:qty|quantity)\b\.?\s*:?\s*(?=\d{1,4}\b)/gi, " x").replace(ENDS, "$1\n");
+  if (text.includes("\n") && !typed.includes("\n")) return text;
   const each = [STARTS, CASES].find((x) => [...text.matchAll(x)].length > 1);
   if (!each) return text;
   const starts = [...text.matchAll(each)];
@@ -77,7 +79,7 @@ const OTHER_SERVICE = /\b(?:food|bar|customer|room|table|self|lunch|dinner|cater
 
 function broken(text: string) {
   // "Hand soap that won't dry skin."
-  const said = text.replace(OTHER_SERVICE, " ").replace(/\b(?:wont|doesnt|dont|not|isnt) dry(?:s|ing)? (?:out )?(?:\w+ ){0,2}?(?:skin|hands?)\b/g, " ");
+  const said = text.replace(OTHER_SERVICE, " ").replace(/\b(?:isnt|not|wont|doesnt) cut(?:ting)? it\b/g, " ").replace(/\b(?:wont|doesnt|dont|not|isnt) dry(?:s|ing)? (?:out )?(?:\w+ ){0,2}?(?:skin|hands?)\b/g, " ");
   return VISIT.test(said) || ((DISH_MACHINE.test(said) || EQUIPMENT.test(said)) && !AN_ORDER.test(said) && FAULT.test(said));
 }
 /** The row that has the thing that broke, when there is one. */

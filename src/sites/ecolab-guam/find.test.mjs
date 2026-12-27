@@ -1986,6 +1986,8 @@ test("a no that comes after the name leaves that one out, for every pair", () =>
     ["not a fan of A. B 5 cases", "B", "A"], ["we're loaded with A so just the B", "B", "A"], ["we're all good on A. send 4 cs B", "B", "A"], ["got burned on A last time. B 2 cs", "B", "A"],
     ["A and B, just the second one", "B", "A"], ["A and B, just the first one", "A", "B"],
     ["Mosa's - 4 cs A, 2 cs B", "AB", ""], ["P.O. 4471 - 12 bx A, 6 bx B", "AB", ""],
+    ["cancel the A keep the B", "B", "A"], ["keep the B, drop the A", "B", "A"], ["nix the A, double the B", "B", "A"], ["scratch the A add the B", "B", "A"], ["send the B, lose the A", "B", "A"],
+    ["A 3 B 2", "AB", ""], ["A qty 4, B qty 6", "AB", ""],
     ["can you drop 5 cases A tomorrow", "A", ""], ["no A left, send 4", "A", ""], ["no A on the shelf, need 3 cases", "A", ""],
   ];
   for (const [way, shown, never] of ways)
@@ -2021,6 +2023,76 @@ test("a no that comes after the name leaves that one out, for every pair", () =>
   assert.ok(honest("the dish machine is out").needs.includes("repair"));
   assert.ok(!honest("any sanitizer but oasis 146").rows.map((p) => p.id).includes("oasis-146"));
   assert.ok(honest("any sanitizer but oasis 146").rows.map((p) => p.id).includes("sink-surface"));
+});
+
+test("a kind they said no to is never on the page, whatever it's called", () => {
+  const forMachines = ["dishmachines", "smartpower", "solid-power-xl", "solid-brilliance", "ultra-san"];
+  const laundry = ["aquanomic", "biocare", "stainblaster"];
+  // The rows, the names a kitchen has for them, and the ways to say where they're used.
+  const kinds = [
+    [["hand-dishwashing"], ["hand wash", "hand washing", "handwash", "hand-wash", "washing by hand", "by hand", "dishes by hand", "hand dish soap", "dish detergent", "manual washing"], ["for hand washing", "for washing dishes by hand"]],
+    [forMachines, ["machine stuff", "the dishwasher kind"], ["for machine", "for the dishwasher", "for use in the machine", "in the dishwasher"]],
+    [["smartpower", "solid-power-xl"], ["machine detergent", "dishwasher soap", "detergent for the dishwasher"], []],
+    [laundry, ["laundry", "linens"], ["for laundry", "for the washing machine", "for washing clothes", "for sheets"]],
+    [["hand-care"], ["hand soap", "soap for hands", "hand care"], ["for hands", "for washing hands"]],
+    [["ultra-san", "smartpower"], ["bleach", "chlorine"], []],
+    [["oasis-146"], ["quat", "multi quat"], []],
+    [["orange-force"], ["degreaser", "grease remover"], ["for grease"]],
+    [["stainless"], ["stainless polish", "metal polish"], ["for stainless"]],
+    [["dry-wipe"], ["dry wipes", "dry ones"], []],
+    [["blue-towel"], ["wet wipes", "wet ones", "rags"], []],
+    [["floor-care"], ["floor cleaner", "floors"], ["for floors", "for mopping"]],
+    [["restrooms"], ["restroom cleaner", "toilet cleaner"], ["for restrooms", "for the bathroom"]],
+    [["bar-glass"], ["glass detergent", "bar glass cleaner"], ["for glasses"]],
+    [["filtration"], ["water filters", "filtration"], []],
+  ];
+  const wide = ["detergent", "soap", "sanitizer", "cleaner", "machine detergent", "chemicals", "towels and wipes", "bar supplies", "cleaning supplies for the kitchen", "stain remover and floor cleaner"];
+  const now = new Map(wide.map((ask) => [ask, find(ask).rows.map((p) => p.id)]));
+  const printed = new Map(PRODUCTS.map((p) => [p.id, p.what]));
+  let tried = 0;
+  for (const [ids, names, uses] of kinds)
+    for (const [says, ways] of [[names, ["W no N", "W, not the N", "no N, W", "W but no N", "W, skip the N"]], [uses, ["W not N", "W, not N", "not N, W"]]])
+      for (const name of says)
+        for (const ask of wide) {
+          if (!ids.some((id) => now.get(ask).includes(id))) continue;
+          for (const way of ways) {
+            const typed = way.replace("W", ask).replace("N", name);
+            const found = honest(typed);
+            tried += 1;
+            // A row that has other things on it stays for those, and doesn't say this one.
+            const left = [...found.rows, ...found.maybe].filter((p) => ids.includes(p.id) && p.what === printed.get(p.id));
+            assert.deepEqual(left.map((p) => p.id), [], typed);
+          }
+        }
+  assert.ok(tried > 300, String(tried));
+  // "Machine detergent" is for the dish machine, and never for laundry.
+  for (const ask of ["machine detergent", "machine soap", "detergent for the machine", "machine detergent no hand wash", "machine detergent not by hand"]) assert.deepEqual(honest(ask).rows.map((p) => p.id), ["smartpower", "solid-power-xl"], ask);
+  for (const ask of ["washing machine detergent", "detergent for our washing machine"]) assert.deepEqual(honest(ask).rows.map((p) => p.id), ["aquanomic", "biocare"], ask);
+  assert.deepEqual(honest("hand soap, no hand wash").rows.map((p) => p.id), ["hand-care"]);
+});
+
+test("a no that only describes a thing still shows the thing, and says which part can't be told", () => {
+  const rows = (typed) => honest(typed).rows.map((p) => p.id);
+  for (const ask of ["dish detergent not for machine", "dish soap not for the dishwasher"]) assert.deepEqual(rows(ask), ["hand-dishwashing"], ask);
+  for (const ask of ["only the dry wipes not wet", "towels, skip the wet ones", "wipes, skip the blue", "wipes that are not wet"]) assert.deepEqual([rows(ask), [...honest(ask).refused]], [["dry-wipe"], ["blue-towel"]], ask);
+  for (const [ask, id, ...cant] of [["pest control but no spray", "pest-elimination", "spray"], ["bar mats not black", "bar-mat", "black"], ["bar mats, not the small ones", "bar-mat", "small"], ["bleach but no spray", "ultra-san", "spray"]]) {
+    const found = honest(ask);
+    assert.deepEqual([rows(ask), found.cant, found.exact, found.understood, found.unread, found.unsure], [[id], cant, false, false, false, []], ask);
+  }
+  // One product that's both.
+  for (const ask of ["stainless cleaner not polish", "stainless polish, not a cleaner"]) assert.deepEqual([rows(ask), honest(ask).both.map((p) => p.id)], [["stainless"], ["stainless"]], ask);
+  for (const ask of ["cleaner, no polish", "stainless polish or floor cleaner, no stainless polish"]) assert.ok(!rows(ask).includes("stainless"), ask);
+  // What's in it, how it smells and whether it's safe are still for Harmon.
+  for (const ask of ["quat but not lemon scented", "sanitizer but no peanuts", "degreaser, not citrus", "hand soap no lavender", "stainless cleaner, not oil based", "sanitizer not tested on animals", "hand soap, no spray bleach", "detergent no phosphates", "cleaner, nothing caustic", "sanitizer not food safe"]) assert.deepEqual([rows(ask), honest(ask).cant, honest(ask).unread], [[], [], true], ask);
+});
+
+test("two things that aren't here are named, and a name inside a row is said on it", () => {
+  for (const [ask, ...none] of [["grill cleaner or fryer boil out", "grill cleaner", "fryer boil out"], ["gloves and hairnets", "gloves", "hairnets"], ["trash bags, cups and lids", "trash bags", "cups", "lids"]]) assert.deepEqual([honest(ask).none, honest(ask).rows, honest(ask).unread], [none, [], false], ask);
+  for (const ask of ["gloves", "bleach and gloves", "my wife and my daughter", "no gloves or hairnets"]) assert.deepEqual(honest(ask).none, [], ask);
+  for (const [ask, id, ...names] of [["Lime away", "hand-dishwashing", "Lime-A-Way"], ["delimer for the dishwasher", "hand-dishwashing", "Lime-A-Way"], ["solid lime a way", "hand-dishwashing", "Solid Lime-A-Way"], ["pantastic", "hand-dishwashing", "PanTastic"], ["hotel protect", "pest-elimination", "Hotel Protect"], ["EHT", "dishmachines", "EHT"]]) assert.deepEqual(honest(ask).inside.get(id), names, ask);
+  for (const ask of ["dish soap", "pest control", "ultra san", "orange force"]) assert.equal(honest(ask).inside.size, 0, ask);
+  // Only names that are printed on the row.
+  for (const [id, names] of honest("lime away, scout, ES-2000 and food protect").inside) for (const name of names) assert.ok([...(PRODUCTS.find((p) => p.id === id).names ?? []), ...(PRODUCTS.find((p) => p.id === id).models ?? [])].includes(name));
 });
 
 test("manners before or after never change what's found", () => {

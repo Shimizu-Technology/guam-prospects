@@ -28,9 +28,12 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bgojo\b(?: hand (?:soaps?|cleaners?))?/g, "hand soap"],
   [/\bhand ?soaps? for (?:the |our |my )?(?:dish ?washers?|cooks|staff|crew)\b/g, "hand soap"],
   [/\b(?:soaps? (?:for|to) )?wash(?:ing)? (?:your |my |our |their )?hands\b/g, "hand soap"],
+  [/\b(soap|sanitizer)s? for (?:the |our |my |your )?hands?\b/g, "hand $1"],
   // "Sabon" and "habon" are Filipino and CHamoru for soap.
   [/\b[sh]abon\b/g, "soap"],
   [/\brinse ?a[iy]?des?\b/g, "rinse aid"],
+  [/\bdish ?wash(?:er|ing machine)? safe\b/g, "safe"],
+  [/\bstrips? (?=to (?:check|test)\b)/g, "test strip "],
   [/([a-z])(?=\d)|(\d)(?=[a-z])/g, "$1$2 "],
   [/\bthree\b/g, "3"],
   [/\b3 (?:comp|compartments|bay|basin)\b/g, "3 compartment"],
@@ -75,6 +78,11 @@ const SPELLINGS: [RegExp, string][] = [
   [/\bsilver ?plate[ds]?\b/g, "silver plate"],
   [/\b(low|high|hi)(?: ?temp(?:erature)?)\b/g, "$1 temp"],
   [/\bhi temp\b/g, "high temp"],
+  // "Machine detergent" is for the dish machine, and a washing machine's is laundry.
+  [/\b(detergent|soap|chemical)s? for (?:the |our |my |a )?(?:laundry |clothes )?washing machines?\b/g, "laundry $1"],
+  [/\b(detergent|soap|chemical|presoak)s? for (?:the |our |my |a )?(?:dish )?machines?\b/g, "dish machine $1"],
+  [/\bwashing machine (?=(?:detergent|soap|chemical)s?\b)/g, "laundry "],
+  [/(?<!\b(?:dish|laundry|serve|cream|ice|glass|coffee|espresso|floor|scrubber) )\bmachine (?=(?:detergent|soap|chemical|presoak|sanitizer|delimer|descaler|rinse (?:aid|additive|agent))s?\b)/g, "dish machine "],
   // What goes in the machine, not the machine.
   [/\b(low|high) temp dish machine (?=(?:detergent|soap|sanitizer)s?\b)/g, "$1 temp "],
   [/\b(?:(?:low|high) temp|conveyor|undercounter|rack) dish machine (?=(?:detergent|soap|chemical|rinse|presoak|sanitizer)s?\b)/g, "dish machine "],
