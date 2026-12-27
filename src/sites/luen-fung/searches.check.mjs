@@ -129,7 +129,7 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/ ?Opening Jan 15\.| - Ben$/g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
@@ -456,6 +456,10 @@ const PRECHECK = [
   ["u got A", "A", ""], ["do yall have A", "A", ""], ["can u send A", "A", ""], ["how much r ur A", "A", ""],
   ["A or B but no B", "A", "B"], ["A and B, scratch B", "A", "B"], ["A and B, drop the B", "A", "B"], ["no thanks on A, B please", "B", "A"], ["not a fan of A. B 5 cases", "B", "A"], ["we're loaded with A so just the B", "", "A"], ["A and B, just the second one", "", "A"],
   ["Mosa's - 4 cs A, 2 cs B", "AB", ""], ["P.O. 4471 - 12 bx A, 6 bx B", "AB", ""], ["can you drop 5 cases A tomorrow", "A", ""], ["no A left, send 4", "A", ""], ["no A on the shelf, need 3 cases", "A", ""],
+  ["4 cs A, 2 cs B -Joe", "AB", ""], ["4 cs A, 2 cs B - Joe", "AB", ""], ["4 cs A, 2 cs B (Joe @ Proa)", "AB", ""], ["4 cs A, 2 cs B. Thanks! -Joe at Proa", "AB", ""], ["2 cs A, deliver to 123 Marine Corps Dr", "A", ""],
+  ["cancel the A keep the B", "B", "A"], ["nix the A, double the B", "B", "A"], ["hold the A, double the B", "B", "A"], ["5 cs A; hold B", "A", "B"], ["A, no kombucha", "A", ""], ["A, no caviar", "A", ""], ["A or kombucha", "A", ""], ["A but not scratchy", "A", ""],
+  ["A 3 B 2 C 1", "ABC", ""], ["A x3 B x2", "AB", ""], ["A x4", "A", ""], ["A qty 12", "A", ""], ["A qty: 12", "A", ""], ["A quantity 4", "A", ""], ["A ea 5", "A", ""], ["A 10 B 6", "AB", ""], ["PO#4471 A 10", "A", ""], ["A qty 5, B qty 6", "AB", ""],
+  ["A w/o B", "A", "B"], ["5 cs A (NOT B)", "A", "B"], ["2 cs A, no B, and 2 cs C", "AC", "B"], ["2 boxes A", "A", ""], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
 ];
 const EACH = Number(process.env.EACH ?? 24);
 group("the check before the graders: what's wanted is there, and what's refused never is", PRECHECK.flatMap(([say, there, never]) => Array.from({ length: EACH }, (_, i) => {
