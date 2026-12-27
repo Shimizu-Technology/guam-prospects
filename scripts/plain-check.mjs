@@ -90,6 +90,9 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
+  "Shrimp and rice. Actually, just rice.": "rice.", "shrimp and rice, make that just rice": "rice", "shrimp and rice make it just rice": "rice", "shrimp and rice... just rice": "just rice", "shrimp and rice, just the rice": "just the rice",
+  "shrimp and rice. rice only": "rice only", "shrimp and rice sorry just rice": "rice", "shrimp, no wait rice": "rice", "shrimp or rice, let's do rice": "rice", "shrimp and rice. let me change that to rice": "rice", "shrimp and rice. I meant rice": "rice",
+  "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
