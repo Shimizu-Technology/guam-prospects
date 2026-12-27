@@ -2317,3 +2317,22 @@ muffins. blueberry yes chocolate no for now | Blueberry muffin | Blueberry muffi
 scones: chocolate no, blueberry yes, hi | Blueberry scone |  |
 Produce sheet and Air-flown produce sheet |  |  | produce + air sheets
 price sheets for Air-flown produce and Produce |  |  | air + produce sheets
+# The lead's check before a report.
+We don't have a wholesale account yet, need 5 cs swedish horns |  | Swedish horns; Breakfast claws & Swedish horns variety pack |
+we dont have an account but need plain bagels | Plain bagel |  |
+no account yet, need swedish horns |  | Swedish horns; Breakfast claws & Swedish horns variety pack |
+apple danish or everything bagel but not banana nut muffin | Apple danish; Everything bagel |  |
+everything but not bagels |  |  | can’t tell
+everything bagel but not blueberry | Everything bagel |  |
+double chocolate chip muffin batter but not chocolate muffin | Double chocolate chip muffin batter |  |
+chocolate scone but no scones |  |  | can’t tell
+double chocolate chip muffin batter, no chocolate |  | Banana nut muffin; Blueberry muffin |
+double chocolate chip muffin batter, no muffins |  |  | can’t tell
+blueberry muffin batter, no blueberry muffin | Blueberry muffin batter |  |
+chocolate muffin no double chocolate chip muffin batter | Chocolate muffin |  |
+2 cs muffins (no), 3 cs scones | *scones |  |
+bagels (no blueberry) | Plain bagel; Everything bagel |  |
+bagels (blueberry out), scones |  |  | can’t tell
+muffins (no batter), scones | Chocolate muffin; Banana nut muffin; Blueberry muffin; Chocolate scone; Blueberry scone |  |
+bagels + scones - muffins | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
+A+ muffins - blueberry | Chocolate muffin; Banana nut muffin | Cappuccino muffin batter; Double chocolate chip muffin batter; Banana nut muffin batter |

@@ -16,6 +16,7 @@
  * 14. "We're good on X, need Y" and six more shapes over every two kinds and flavors.
  * 15. Every "no" with every way to say a count, a dash or a 0 for none, each sheet's own name, a "no" of its own for every item, and "non-" with every flavor: the same rows as the plain way of saying it.
  * 16. "A and B are off the list", every brand left out of the whole list, and questions joined two and three deep.
+ * 17. A "no" after the name, one item skipped out of several, "other than" within a kind, and everyday orders with a note around them.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
  */
@@ -663,7 +664,7 @@ for (const typed of lists7.flat()) {
   const about = names.filter((words) => typed.includes(words.join(" ")));
   const showing = f.unsure ? [] : [...f.matches, ...f.closest].filter((b) => about.length === 0 || about.some((words) => words.every((w) => b.name.toLowerCase().includes(w))));
   // Nothing here is packed 12 x 1 lb, so leaving that size out leaves every row in.
-  const size = /no 12 [x×] 1 lb/.test(typed) ? /\b12 \/ 1 lb/ : /no 16/.test(typed) ? /\b(?:16|24|28) oz/ : /no 24\/cs/.test(typed) ? /\b24\b/ : /no 72 ea/.test(typed) ? /\b72 ea/ : /no 6 per case/.test(typed) ? /(?:^| )6 (?:ea|count|boxes)/ : /no 12 slice/.test(typed) ? /\b12 (?:ea|cut|count)/ : /no 6 or 12/.test(typed) ? /\b(?:6|12) (?:ea|ct|pkg|pack)/ : /./;
+  const size = /no 12 [x×] 1 lb/.test(typed) ? /\b12 \/ 1 lb/ : /no 16/.test(typed) ? /\b(?:16|24|28) oz/ : /no 24\/cs/.test(typed) ? /\b24\b/ : /no 72 ea/.test(typed) ? /\b72 ea/ : /no 6 per case/.test(typed) ? /(?:^| )6 (?:ea|count|boxes)/ : /no 12 slice/.test(typed) ? /\b12 (?:ea|cut|count)/ : /no 6 or 12/.test(typed) ? /\b(?:6|12) (?:ea|ct|pkg|pack)/ : /no 5[ -]in/.test(typed) ? /\b5(?:-| )?(?:in|")/ : /./;
   if (showing.some((b) => size.test(`${b.size ?? ""} ${b.pack}`))) failures["not a plain search"].push(`“${typed}” shows ${showing[0].name}`);
 }
 if (lists7[1].length < 600) failures["not a plain search"].push("the kit's list couldn't be read");
@@ -679,6 +680,55 @@ const asksFirst = new Set(lines.filter((l) => / \| asks first/.test(l)).map((l) 
 const closed = opens.filter((f) => f.unsure && !asksFirst.has(f.typed));
 if (closed.length / opens.length > 0.02) failures["not a plain search"].push(`${closed.length} of ${opens.length} ordinary searches closed`);
 
+/* 17. The lead's list before a report: a "no" after the name, one item of several, and everyday orders. */
+let precheck = 0;
+{
+  const tame = BREADS.map((b) => b.name.toLowerCase().replace(/[’']/g, "'"));
+  let seed = 7;
+  const pick = (n) => ((seed = (seed * 16807) % 2147483647), seed % n);
+  const clash = (x, y) => x === y || tame[x].includes(tame[y]) || tame[y].includes(tame[x]) || find(tame[x]).matches.includes(BREADS[y]) || find(tame[y]).matches.includes(BREADS[x]);
+  const trio = () => { for (;;) { const t = [pick(47), pick(47), pick(47)]; if (!clash(t[0], t[1]) && !clash(t[0], t[2]) && !clash(t[1], t[2])) return t; } };
+  const PRE = [
+    ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"],
+    ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"], ["A & B didn't sell, C please", "C", "AB"],
+    ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""],
+    ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"], ["A + B - C", "", "C"],
+    ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB*", ""], ["We don't have a wholesale account yet, need 5 cs A", "A", ""],
+    ["u got A", "A!", ""], ["do yall have A", "A!", ""], ["can u send A", "A!", ""], ["do ur guys have A", "A", ""],
+  ];
+  for (let round = 0; round < 200; round += 1) {
+    const t = trio();
+    const of_ = (letters) => [...letters].map((l) => BREADS[t["ABC".indexOf(l)]]);
+    for (const [shape, want, out] of PRE) {
+      if (!mine()) continue;
+      precheck += 1;
+      const typed = shape.replace(/\b[ABC]\b/g, (l) => tame[t["ABC".indexOf(l)]]);
+      const f = find(typed);
+      const on = f.unsure ? [] : [...f.matches, ...f.closest];
+      const behind = f.unsure && f.offer ? [...f.offer.matches, ...f.offer.closest] : [];
+      for (const b of of_(out)) if (on.includes(b) || behind.includes(b)) failures["ruled out"].push(`“${typed}” shows ${b.name}`);
+      for (const b of of_(want.replace(/\W/g, ""))) if (!on.includes(b)) failures["expected results"].push(`“${typed}” doesn’t show ${b.name} (${headline(f)})`);
+      if (want.includes("*") && f.missed.length > 0) failures["expected results"].push(`“${typed}” also names ${f.missed.join(", ")}`);
+      if (want.includes("!") && !f.matches.includes(of_("A")[0])) failures["expected results"].push(`“${typed}” is only close (${headline(f)})`);
+      if (/leaving out/.test(headline(f)) && of_(want.replace(/\W/g, "")).some((b) => headline(f).toLowerCase().split("leaving out")[1].includes(b.name.toLowerCase()))) failures["ruled out"].push(`“${typed}” is headed “${headline(f)}”`);
+    }
+  }
+  const FAMILY = { bagels: /bagel$/, muffins: /muffin$/, croissants: /croissant$/, donuts: /donuts$/, scones: /scone$/, cookies: /cookie$/ };
+  for (const [kind, re] of Object.entries(FAMILY)) for (const b of BREADS.filter((x) => re.test(x.name) && !/cheesecake/.test(x.name))) {
+    const flavor = b.name.toLowerCase().replace(re, "").trim();
+    for (const shape of ["K other than F", "K besides F", "any K but F", "K, any but F", "K, any but the F ones", "K (no F)", "K apart from the F"]) {
+      if (!mine()) continue;
+      precheck += 1;
+      const typed = shape.replace("K", kind).replace("F", flavor);
+      const f = find(typed);
+      const on = f.unsure ? [...(f.offer?.matches ?? []), ...(f.offer?.closest ?? [])] : [...f.matches, ...f.closest];
+      if (on.includes(b)) failures["ruled out"].push(`“${typed}” shows ${b.name}`);
+      if (!f.need && !on.some((x) => re.test(x.name))) failures["expected results"].push(`“${typed}” shows no other ${kind} (${headline(f)})`);
+    }
+  }
+  for (const island of ["Saipan", "Rota", "Tinian", "Palau", "Chuuk", "Pohnpei"]) for (const typed of [`do u deliver to ${island}`, `do you deliver to ${island}?`, `can u ship to ${island}`]) if (find(typed).help !== "islands") failures["expected results"].push(`${typed}: ${headline(find(typed))}`);
+}
+
 for (const [what, list] of Object.entries(failures)) for (const f of list.slice(0, 40)) console.log(`✗ ${what}: ${f}`);
 const count = (k) => failures[k].length;
 console.log(`${searches.length} written searches, ${count("expected results")} wrong.`);
@@ -690,6 +740,7 @@ console.log(`${pairs} of them “except A and B”: ${pairsShown} still listed s
 console.log(`${orders} made-up orders, ${held} held for Sales.`);
 console.log(`${beside} orders for two names. ${sizes} refused sizes and counts, ${sizesShown} still listed something. ${shapes} orders that say what they need beside what they don't.`);
 console.log(`${twice} orders said another way.`);
+console.log(`${precheck} searches with the "no" after the name, or a note around the order.`);
 console.log(`${ODD.length} odd searches, ${count("no answer")} without an answer.`);
 console.log(`${sentences} sentences for the plain-search check, ${count("not a plain search")} wrong. ${closed.length} of ${opens.length} ordinary searches closed: ${closed.slice(0, 12).map((f) => f.typed).join("; ")}`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;
