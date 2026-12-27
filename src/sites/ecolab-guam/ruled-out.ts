@@ -165,7 +165,9 @@ function read(query: string, no: boolean): RuledOut {
   let unread = false;
   const only: string[] = [];
   const unproven: string[] = [];
-  let rest = tidy(query).replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-");
+  let rest = tidy(query).replace(/\bnon(?=(?:chlor|bleach|quat|acid|ammonia|alcohol|latex))/gi, "non-")
+    // "No need to ship 24 oz bleach" turns down the bleach, not only that size.
+    .replace(/\b(no need to (?:ship|send|deliver|bring|quote) )(?:me |us )?\d[\d.]* ?-?(?:fl )?(?:oz|ounces?|gal|gallons?|qt|quarts?|lbs?|pounds?|ml|l|liters?) (?:of )?(?=[a-z])/gi, "$1");
   /** A code is one pack of its row. A name is the row. */
   /** The words themselves, as they are looked up. */
   const outs: string[] = [];
