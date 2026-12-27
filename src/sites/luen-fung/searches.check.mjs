@@ -384,7 +384,7 @@ group("a fish cake is no funnel cake", TWO_WORDS, ([typed, never]) => tryOne(typ
 /** What's on the page before anybody asks to see what was matched. */
 const visible = (a) => (a.guess ? [] : shown(a));
 /** The kit's own list of ways to say no, read from its check so the two can't come apart. */
-const KIT_NO = [...readFileSync(path.join(here, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);
+const KIT_NO = [...readFileSync(path.join(here, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = \[([\s\S]*?)\n\];/)[1].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
 // One says to send rice, and one asks for fruit.
 const OURS = ["oxtail", "jasmine rice", "pork belly", "soy sauce", "napkins", "tilapia"];
 group("a sentence that might be a no shows nothing until it's asked for", [...KIT_NO, ...REFUSALS].filter((s) => !COUNT_NO.test(s)).flatMap((s) => OURS.map((x) => [s.replaceAll("X", x), x])), ([typed, x]) =>
@@ -418,7 +418,7 @@ const FOODS = [
 const NAMES = [...new Set(all.filter((_, i) => i % 4 === 0).flatMap((l) => [firstWord(l), l.description.split(/[^A-Z]+/i).filter((w) => w.length > 3)[1]?.toLowerCase()]))].filter((w) => w && w.length > 3 && !/^(?:free|less|added|with|without|vegetarian|gluten|bone|skin|head|tail|shell|boneless|skinless|stainless)$/.test(w));
 const alone = [...new Set([...FOODS.map(([w]) => w), ...KINDS.filter((k) => !/ free|less/.test(k)), ...NAMES])];
 /** "Gluten free" is on some lines, and those are the answer. */
-const printsIt = (l, x) => new RegExp(`(?:\\bNO |\\bNON[ -]?|W/O(?:UT)? )${x.replace(/s$/, "")}|${x}[ -]?(?:FREE|LESS)${x === "bones" ? "|BNLS|B/L|BL/SL|BONELESS" : ""}`, "i").test(l.description);
+const printsIt = (l, x) => new RegExp(`(?:\\bNO |\\bNON[ -]?|W/O(?:UT)? )${x.replace(/s$/, "")}|${x}[ -]?(?:FREE|LESS)${x === "bones" ? "|BNLS|B/L|BL/SL|BONELESS" : ""}${x === "salt" ? "|UNSALTED" : ""}`, "i").test(l.description);
 group(`no, free and less, said of ${alone.length} kinds and names, show none of them`, alone.flatMap((x, i) => { const y = alone[(i * 7 + 3) % alone.length]; return [`no ${x}`, `no ${x} or ${y}`, `no ${y} or ${x}`, `${x} free`, `${x}-free`, `${x}-less`, `without ${x}`].map((typed) => [typed, x]); }), ([typed, x]) =>
   tryOne(typed, (a) => { const l = visible(a).find((l) => !printsIt(l, x)); return l ? `shows ${row(l)}` : ""; }));
 const BESIDE = [["oxtail", /TAILS/], ["dumplings", /./], ["sauce", /./], ["noodles", /./], ["frozen", /./]];

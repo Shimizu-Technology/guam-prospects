@@ -2069,7 +2069,13 @@ export function findLines(all: Line[], asked: string): Found {
   const own = words.changed ? { ...said, parts: said.parts.map((p) => ({ ...p, typed: words.typedFor(p.typed) })), leftOut: said.leftOut.map((text) => again?.beside.get(plainText(text).toLowerCase().trim()) ?? words.typedFor(text)) } : said;
   const mixed = withoutMixes(wished(leftOutKinds(own, again, pages), wish), typed, pages);
   // "No jasmine rice or calrose rice" asks for nothing, so there's nothing we couldn't find.
-  const kept = mixed.kind === "none" && (/\b(?:to|for) (?:the|your|their) other \w+\W*$/i.test(typed) || (mixed.leftOut.length > 0 && /^\W*(?:(?:just|and|but|ok|so) )*(?:no|not|without|skip|except|nothing|don'?t|do not|never)\b/i.test(typed))) ? { ...mixed, kind: "unsure" as const, leftOut: [] } : mixed;
+  // "Had jasmine rice, need rice": it's another rice they're after.
+  const had = typed.match(/^\W*(?:(?:i|we) )?had ([^,.;\n]+)[,.;\n]+ ?(?:(?:i|we|so|just|now) )*(?:need|want)\b/i)?.[1];
+  const hadIs = had ? wholeIs("", had.toLowerCase(), pages) : null;
+  const less = hadIs ? lessLines(mixed, hadIs) : mixed;
+  // "Napkins, not today": the last of it is no thing to find.
+  const other = less.parts.some((p) => /^(?:no|not)$/i.test(p.name)) ? { ...less, parts: less.parts.map((p) => (/^(?:no|not)$/i.test(p.name) ? { ...p, kind: "note" as const, lines: [] } : p)) } : less;
+  const kept = other.kind === "none" && (/\b(?:to|for) (?:the|your|their) other \w+\W*$/i.test(typed) || (other.leftOut.length > 0 && /^\W*(?:(?:just|and|but|ok|so) )*(?:no|not|without|skip|except|nothing|don'?t|do not|never)\b/i.test(typed))) ? { ...other, kind: "unsure" as const, leftOut: [] } : other;
   return lastLook(withNumbers(whatIsUnclear(safeGloves(kept, typed), typed, pages), typed, pages), typed, pages);
 }
 
@@ -2082,20 +2088,26 @@ const WISH = new RegExp(`(?:^|[,;:.\\n(–—]| - |\\b(?:but|and|we|i|we'?d|i'?d
 const CUT_CLAUSE = new RegExp(`(?:^|[,;:.\\n(–—]| - )\\s*(?:(?:but|and|also|please|with) )*(?:no|without) (?:any |the )?(?:heads?|shells?|tails?|skins?|bones?)(?:[- ]?(?:on|in))?(?: (?:please|if possible|at all))*(?=\\s*(?:$|[,;.\\n!?)]))`, "gi");
 const COUNT = "\\d{1,3} ?[/-] ?\\d{1,3}(?![\\d/-]| ?(?:lbs?|oz|ct ?/|gal|kg|gm?|ml|#|cs\\b|cases?))(?: ?(?:ct|count)\\b)?";
 const VENUE = "(?:(?:small|little|new|big|main|other|second|local|school|hotel|resort|church|family|office|fishing|dive|tour|snack|sports|food|mess|lunch|work|village|high|elementary|day) ?)*(?:kitchens?|restaurants?|restos?|stores?|shops?|boats?|ships?|schools?|hotels?|resorts?|cafes?|cafeterias?|canteens?|baker(?:y|ies)|bars?|trucks?|church|offices?|warehouses?|houses?|homes?|galley|halls?|daycares?|care|hospitals?|clinics?|clubs?|gyms?|camps?|barracks|base|markets?|marts?|stands?|carts?|deli|diner|bistro|buffet|catering|commissary|crew|staff|team|place|business)";
+/** Where it's going comes out of an item. "Drop the rice at our store" needs it, and so does "deliver to my store in Dededo". */
+const goingTo = (words: Reworded, at: number, m: RegExpExecArray) => {
+  if (!/\bdrop\b[^,;\n]*$|^\W*(?:(?:hi|hello|can|could|you|u|do|please|pls|i|we|need|want|it|this|that|be|to) )*(?:deliver\w*|delivery|ship|send|bring|come)$/i.test(words.text.slice(0, at))) words.put(at, at + m[0].length, "");
+};
 const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecArray) => void][] = [
   // "Any soy sauce besides Kikkoman?"
   [/(?<=[a-z]{3}[^,;\n]* )(?:besides|apart from|aside from)(?= [a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "other than")],
   // "All beef franks" are beef franks.
   [/\ball[- ](?=(?:beef|pork|chicken|turkey|meat)\b)/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Oxtail for our hotel kitchen", "rice for our store and restaurant": where it's going isn't what it is.
-  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?!(?:the|your|their) other )(?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:,|and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?![a-z' -]*[a-z])`, "gi"), (words, at, m) => words.put(at, at + m[0].length, "")],
-  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?!(?:the|your|their) other )(?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?= (?:in|at|on|by|this|next|tomorrow|today|tonight|please|pls|asap|and|plus|no|not|without|every|here|near|before)\\b| *[,;.\\n!?)])`, "gi"), (words, at, m) => words.put(at, at + m[0].length, "")],
+  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?!(?:the|your|their) other )(?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:,|and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?![a-z' -]*[a-z])`, "gi"), goingTo],
+  [new RegExp(`(?<=[a-z\\d]{3}[^,;\\n]*) (?:for|to|at) (?!(?:the|your|their) other )(?:(?:the|our|my|a|an|their|your|his|her|this|that) )?${VENUE}(?:(?: ?(?:and|&|/|or) ?(?:for |the |our |my )*| )${VENUE})*(?: use)?(?= (?:in|at|on|by|this|next|tomorrow|today|tonight|please|pls|asap|and|plus|no|not|without|every|here|near|before)\\b| *[,;.\\n!?)])`, "gi"), goingTo],
   // "Shrimp no tails 16/20": the count is the shrimp's, whichever side of the no it's on.
   [new RegExp(`(?<=[a-z\\d)][ ,]+)(?:(?:but|and|with) )?(?:no|not|without|w/o|minus) (?:(?:the|any|with) )*(?:(?:heads?|shells?|tails?|skins?|bones?)(?:[- ]?(?:on|off|in|less))?|headless|peeled)( +)(${COUNT})(?= *(?:$|[a-z,;.\\n!?)&]))`, "gi"), (words, at, m) => { const from = at + m[0].length - (m[2]?.length ?? 0); words.put(from - (m[1]?.length ?? 1), from, ""); const count = from - (m[1]?.length ?? 1); words.forward(count, count + (m[2]?.length ?? 0), at); words.put(at + (m[2]?.length ?? 0), at + (m[2]?.length ?? 0), " "); }],
   // "12oz cups with lids" is both.
   [/(?<=\bcups?\b(?: \d+ ?oz)?) (?:with|w\/?)(?= ?(?:matching |the |their )?lids?\b)/gi, (words, at) => words.put(at, at, ",")],
   // "Pork without bones for adobo": what it's for is no part of the no.
   [/(?<=\b(?:no|without|w\/o|minus) (?:(?:any|the) )?(?:heads?|shells?|tails?|skins?|bones?)(?:[- ]?on)?) for (?:(?:the|our|my|a|some) )?[a-z]+(?: (?!and\b|or\b|plus\b|with\b|no\b)[a-z]+){0,2}(?=\s*(?:$|[,;.\n!?]| and ))/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
+  // "Isn't there a jasmine rice?" asks for one.
+  [/\bisn['’]?t there (?=(?:an?|any|some) )/gi, (words, at, m) => words.put(at, at + m[0].length, "is there ")],
   // "Hi mam" is ma'am, and nuoc mam is a fish sauce.
   [/(?<=^\s*(?:hi|hello|hey|yes|ok|good [a-z]+),? )mam\b/gi, (words, at, m) => words.put(at, at + m[0].length, "maam")],
   // Which truck it's on is no part of it.
@@ -2300,6 +2312,9 @@ function safeGloves(found: Found, typed: string): Found {
   return { ...found, lines, close: kept(found.close, typed), parts, ...(less && lines.length === 0 ? { kind: none ? ("unsure" as const) : ("none" as const), missed: undefined, gone: undefined } : {}), leftOut: none ? found.leftOut.filter((said) => !/latex|rubber/i.test(said)) : found.leftOut };
 }
 
+/** "No peanuts" may be an allergy, and gets the sentence for one. "No chicken wings" is which chicken. */
+const hurts = (phrase: string) => { const [one, ...more] = thingsIn(phrase); return !!one && more.length === 0 && MAY_BE_ALLERGY.test(one); };
+
 /** When nothing can be shown for one no, that no is named once, over all of it. */
 function whatIsUnclear(found: Found, typed: string, pages: Book): Found {
   if (found.unclear || found.guess || found.kind !== "order" || found.gone || found.parts.some((p) => p.lines.length > 0 || p.cant || p.gone)) return found;
@@ -2307,7 +2322,7 @@ function whatIsUnclear(found: Found, typed: string, pages: Book): Found {
   if (lower.length !== typed.length || ABOUT_THEM.test(lower)) return found;
   const noes = saidNoes(lower, pages);
   const [only] = noes;
-  if (!only || noes.length > 1 || !thingsIn(lower.slice(only.at, only.to)).some((w) => pages.words.has(w))) return found;
+  if (!only || noes.length > 1 || hurts(lower.slice(only.at, only.to)) || !thingsIn(lower.slice(only.at, only.to)).some((w) => pages.words.has(w))) return found;
   // "The imitation stuff is a no from us" is said whole.
   const from = /^(?:from|for|on|with) /.test(lower.slice(only.at)) ? Math.max(0, ...[",", ";", "\n", ". "].map((mark) => lower.lastIndexOf(mark, only.from) + 1)) : only.from;
   return { ...found, unclear: typed.slice(from, only.to).replace(/^[\s,;:.(–—-]+|\s+$/g, "").replace(/^(?:and|but) /i, "") };
@@ -2352,7 +2367,7 @@ function withNumbers(found: Found, typed: string, pages: Book): Found {
   const things = clauses.filter((c) => !c.note || mine(c.typed));
   const diet = free.length > 0 || needOf(typed.trim(), pages)?.diet;
   const no = noes.find((n) => needOf(`no ${lower.slice(n.at, n.to).trim()}`, pages) !== null);
-  const unclear = diet && no ? typed.slice(no.from, no.to).replace(/^[\s,;:.(–—-]+|\s+$/g, "").replace(/^(?:and|but) /i, "") : undefined;
+  const unclear = diet && no && !hurts(lower.slice(no.at, no.to)) ? typed.slice(no.from, no.to).replace(/^[\s,;:.(–—-]+|\s+$/g, "").replace(/^(?:and|but) /i, "") : undefined;
   if (things.length < 2) return { ...NOTHING, facts: found.facts, to: found.to, no: found.no, kind: diet ? "unsure" : "all", lines: [...theirs.values()].flat(), unclear };
   const parts = things.map((c): OrderPart => {
     const lines = mine(c.typed);
@@ -2381,7 +2396,10 @@ function lastLook(found: Found, typed: string, pages: Book): Found {
     if (/\d/.test(phrase) || words.length > 5) return [];
     const liquid = phrase.match(/\bin (?:the )?(?:[a-z]+ )?(water|oil|brine|syrup|juice|vinegar|sauce)\b/)?.[1];
     const each = words.filter((w) => w !== liquid).map((w) => new RegExp(`\\b${w.replace(/[^a-z]/g, "")}`, "i"));
-    return [(l) => each.every((word) => word.test(`${l.brand} ${l.description}`)) && cuts.every((cut) => cut.test(l.description)) && (!liquid || new RegExp(`\\bIN (?:[A-Z]+ )?${liquid}\\b`, "i").test(l.description))];
+    // NO SALT ADDED has no salt added. S-ON on a fish is its skin, and WHOLE on a chicken says nothing of a head.
+    const says = (l: Line) => l.description.replace(/\b(?:NO|NON|W\/O|WITHOUT)[ -][A-Z]+(?: ADDED)?/g, " ");
+    const hasIt = (l: Line, cut: RegExp) => (/^(?:FISH|SALMON)/.test(l.description) && /SHELL/.test(cut.source) ? false : cut.test(/^(?:CHICKEN|TURKEY|DUCK|PORK|HAM|BEEF)/.test(l.description) ? says(l).replace(/WHOLE/g, " ") : says(l)));
+    return [(l) => each.every((word) => word.test(`${l.brand} ${says(l)}`)) && cuts.every((cut) => hasIt(l, cut)) && (!liquid || new RegExp(`\\bIN (?:[A-Z]+ )?${liquid}\\b`, "i").test(l.description))];
   });
   const is = (l: Line) => bans.some((ban) => ban(l));
   const wrong = [...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)].filter(is).length;

@@ -300,7 +300,7 @@ const NOT_SOLD: Search[] = [
   ["rice cooker", null],
   ["hot dog buns", null],
   ["beef stock", null, { close: /^BEEF BASE/ }],
-  ["vinyl gloves medium", null, { close: /^LATEX GLOVES MEDIUM/ }],
+  ["vinyl gloves medium", null, { n: 0 }],
   ["12 oz paper cups", null, { close: /CUP/ }],
   ["aluminum trays full size", null, { close: /^ROASTING PAN/ }],
 ];
@@ -689,7 +689,7 @@ const ROUND_7: Search[] = [
   ["fresh tomatoes", null, { says: /^We carry chilled fruits/ }],
   ["do you have fresh lettuce, tomatoes, and 26/30 shrimp for a hotel in Tumon?", /26\/30/, { parts: [null, null, /^SHRIMP.*26\/30/] }],
   ["Is 961620 gluten free", /961620/, { near: true, n: 1, says: /^We can’t tell from here/ }],
-  ["gluten free 961620", null, { n: 0, says: /^We can’t tell from here/ }],
+  ["gluten free 961620", /961620/, { near: true, n: 1, says: /^We can’t tell from here/ }],
   ["961620 no shrimp", null],
   ["delivery minimum", null, { facts: CANT_DELIVER }],
   ["delivery schedule", null, { facts: CANT_DELIVER }],
