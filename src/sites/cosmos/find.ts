@@ -1279,7 +1279,7 @@ const turned = (text: string) =>
     .replace(/\bshippers? (?=for (?:the |our |my |some )?(.{3,}))/gi, (all, after: string) => (starts(after) ? "shipper display " : all))
     .replace(/\bno[ -](?:fee|cost|charge)[ -](?=deliver|shipping|pick)/gi, "")
     .replace(/\b(?:can|could) (?:you|u|ya|yall) (?:please |pls )?send(?: me| us| over)?\b/gi, "need")
-    .replace(/\b(?:can|could|will|would) (?:you|u|ya|yall) (?:please |pls )?drop (?:off )?(?=\d+ )(?!.*\b(?:from|off|out|instead|add|down|change|replace|swap|keep|only|order|invoice)\b)/gi, "need ")
+    .replace(/\b(?:can|could|will|would) (?:you|u|ya|yall) (?:please |pls )?drop (?:off )?(?=\d+ .*\b(?:today|tomorrow|tmrw|tonight|asap|\w+day|(?:mon|tues?|wed|thurs?|fri|sat|sun)|by|at|this (?:week|morning|afternoon)|next week)\b)(?!.*\b(?:from|off|out|instead|add|down|change|replace|swap|keep|only|order|invoice)\b)/gi, "need ")
     .replace(/\b(?:double|triple) (?:that|it|this|up|the order|my order|our order)\b/gi, " more ")
     // In the Philippines a comfort room is the bathroom.
     .replace(/\bcomfort (?:inn|suites?)\b/gi, "hotel")
@@ -1554,7 +1554,7 @@ function onlyIn(raw: string): OnlyList | undefined {
   add(LEADS.exec(text));
   // "Only conditioner Dove, TRESemmé".
   const bare = BARE.exec(text)?.[1]?.split(" ") ?? [];
-  for (let n = 3; n > 0; n -= 1) if (bare.length > n && nameAt(tokens(bare.slice(n).join(" ")), 0)) tries.push([bare.slice(0, n).join(" "), bare.slice(n).join(" ")]);
+  for (let n = 3; n > 0; n -= 1) if (bare.length > n && /[,;\n/&+]|\b(?:and|or|plus)\b/i.test(bare.slice(n).join(" ")) && nameAt(tokens(bare.slice(n).join(" ")), 0)) tries.push([bare.slice(0, n).join(" "), bare.slice(n).join(" ")]);
   add(LAST.exec(text), true);
   for (const [said, all, last] of tries) {
     const about = scope(said.trim());

@@ -1118,7 +1118,7 @@ Si Yu'us Ma'åse', 5 cs Dove | match (more said) | Dove |  |  | Ask about Dove
 5 cases Dove, Si Yu'us Ma'åse' | match (more said) | Dove |  |  | Ask about Dove
 5 cases Dove. si yuus maase | match (more said) | Dove |  |  | Ask about Dove
 Hafa adai! Dove please. Ben | match | Dove |  | Dove | Ask about Dove
-This is Ben from the Hilton, need 5 cases of Dove | match (part missed) | Dove |  |  | Ask Cosmos
+This is Ben from the Hilton, need 5 cases of Dove | match | Dove |  | Dove | Ask about Dove
 Need pricing on Lime-A-Way toilet bowl cleaner, 3 cases, housekeeping dept, Dusit Beach | match (part missed) | Lime-A-Way [Toilet Bowl Cleaner] |  |  | Ask Cosmos
 Axe Dark Temptation | match (part missed) | Axe |  |  | Ask Cosmos
 foodservice mayo 1 gal | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon |  | Ask Cosmos
@@ -1185,7 +1185,7 @@ Hey Cosmos! need 10 cs Lipton yellow label for Hyatt by Thursday, thanks! Rose |
 we're a small store in Agat, do you deliver there? looking for Skittles and Mentos | match (more said) | Skittles, Mentos |  |  | Ask Cosmos
 Good morning po, may Nutella ba kayo? 3 jars lang | match (part missed) | Nutella |  |  | Ask Cosmos
 yo is there any M&M's peanut left, need em for a party tonite | match (part missed) | M&M’s [Peanut] |  |  | Ask Cosmos
-My name is John from Pacific Bay Hotel. Please quote Dove body wash, 20 cases, for housekeeping. | match (part missed) | Dove [Deep Moisture body wash] |  |  | Ask Cosmos
+My name is John from Pacific Bay Hotel. Please quote Dove body wash, 20 cases, for housekeeping. | match (more said) | Dove [Deep Moisture body wash] |  |  | Ask about Dove
 do u sell to individuals or only stores? want 1 box of Kinder Bueno | match (part missed) | Kinder [Bueno] |  |  | Ask Cosmos
 Need shampoo conditioner and lotion for 80 rooms, Dusit Thani | match (part missed) | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo; Suave Kids; Almond & Shea Butter conditioner; Aloe & Waterlily conditioner], Cream Silk [Standout Straight conditioner; Triple Keratin Rescue conditioner], St. Ives [Soothing body lotion] | 11 older |  | Ask Cosmos
 2 cs OMO lavender, 1 cs Lysol spray, no substitutions pls | match (more said) | OMO [Lavender liquid detergent 65.4 oz], Lysol [Disinfectant Spray] |  |  | Ask Cosmos
@@ -1403,7 +1403,7 @@ candy bars | match | Snickers [Snickers bar], Kinder [Bueno; Bueno White], Hersh
 unscented detergent | diet (more said) |  |  |  | Ask Cosmos to check the label
 pan de sal | none (more said) |  |  |  | Ask Cosmos
 2 dozen snickers | match | Snickers |  | Snickers | Ask about Snickers
-Hafa adai, this is Tasi at the commissary, can we get 6 cases of Persil and 4 of Comfort by Tuesday? | match (part missed) | Persil, Comfort |  |  | Ask Cosmos
+Hafa adai, this is Tasi at the commissary, can we get 6 cases of Persil and 4 of Comfort by Tuesday? | match (more said) | Persil, Comfort |  |  | Ask Cosmos
 good morning! our store in Dededo ran out of deodorant, whats available | match (more said) | Rexona [Deodorant stick] | 9 older |  | Ask Cosmos
 hey do u guys still have the hot dog gummies my kids loved | match (more said) | eFrutti [Hot Dog gummi candy] |  |  | Ask about eFrutti
 pls send 10 cs skyflakes, 5 cs lipton 100s, salamat po | match (more said) | SkyFlakes, Lipton [Black Tea bags 100 bags] |  |  | Ask Cosmos
@@ -1821,7 +1821,7 @@ lifebuoy bodywash and hand wash | match (part missed) | Lifebuoy [Hand wash] |  
 cereal for a daycare, nothing too sweet | unsure (more said) |  |  |  | Ask Cosmos
 chex mix 10 bags | match (part missed) | Chex Mix [Traditional] |  |  | Ask Cosmos
 reeses 5 cs, hersheys 5 cs, no kitkat | match (more said) | Reese’s, Hershey’s |  |  | Ask Cosmos
-Mary from Sunrise Market here. Need 3 cs suave shampoo | match (part missed) | Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo] |  |  | Ask Cosmos
+Mary from Sunrise Market here. Need 3 cs suave shampoo | match | Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo] |  | Suave | Ask about Suave
 suave conditioner almond, 2 cs asap | match (more said) | Suave [Almond & Shea Butter conditioner] |  |  | Ask about Suave
 lime a way for the toilets | match (more said) | Lime-A-Way [Toilet Bowl Cleaner] |  |  | Ask about Lime-A-Way
 persil 2 cs or omo if you're out | match (more said) | Persil, OMO |  |  | Ask Cosmos
