@@ -65,7 +65,9 @@ const NO_SUBS = /[\s,;.]*\b(?:(?:please|pls) )?(?:no|without|don['’]?t (?:want
 const dontSwap = (_: string, wanted: string) => (/^(?:it|them|that|this|those|these|anything|any|items?|mine)$/i.test(wanted.trim()) ? "no " : `${wanted}, no `);
 /** "Ribeye, brisket and oxtail are off the list": it comes last, and it's about every one of them. "Snickers, the almond is out" is only about the almond. */
 const JOIN = "(?:\\s*,\\s*(?:(?:and|or) )?|\\s+(?:and|or|n)\\s+|\\s*[&/+]\\s*)";
-const JOINED_NO = new RegExp(`(^|[.;!?\\n]\\s*)((?:[a-z][a-z'’ -]{1,28}?${JOIN})+[a-z][a-z'’ -]{1,28}?) (?:(?:is|are|were)(?: all| both)? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:an? )?no[ -]?go|out(?: of the question)?|no good|no use|not for (?:us|me|them)|not (?:needed|wanted))|(?:isn['’]?t|aren['’]?t) (?:for (?:us|me|them)|needed|wanted|any good)|(?:did not|didn['’]?t) (?:sell|move|work))(?=\\s*(?:$|[,.;!?\\n]))`, "gi");
+/** A name of up to five words, none of them the "and" between two names, so there's only one way to cut a long list. */
+const NAMED = "(?!(?:and|or|n) )[a-z][a-z'’-]*(?: (?!(?:and|or|n) )[a-z][a-z'’-]*){0,4}?";
+const JOINED_NO = new RegExp(`(^|[.;!?\\n]\\s*)((?:${NAMED}${JOIN}){1,8}${NAMED}) (?:(?:is|are|were)(?: all| both)? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:an? )?no[ -]?go|out(?: of the question)?|no good|no use|not for (?:us|me|them)|not (?:needed|wanted))|(?:isn['’]?t|aren['’]?t) (?:for (?:us|me|them)|needed|wanted|any good)|(?:did not|didn['’]?t) (?:sell|move|work))(?=\\s*(?:$|[,.;!?\\n]))`, "gi");
 const NOT_NAMES = /\b(?:no|not|without|except|need|want|send|give|get|have|only|just|but|we|i|you|it|they|this|that|one)\b/i;
 const noEach = (names: string) => names.split(new RegExp(JOIN, "i")).map((name) => `no ${name.trim()}`).join(", ");
 const eachNo = (all: string, before: string, names: string) => (NOT_NAMES.test(names) || (/^\s*(?:is|isn['’]?t)\b/i.test(all.slice(before.length + names.length)) && !/\b(?:and|or|n)\b|[&/+]/i.test(names)) ? all : `${before}${noEach(names)}`);
@@ -73,7 +75,7 @@ const eachNo = (all: string, before: string, names: string) => (NOT_NAMES.test(n
 const ASKING = "(?![^.!?\\n]*\\b(?:too|also|as well|same|either|neither)\\b)(?=[^.!?\\n]*\\b(?:please|pls|plz)\\b(?:\\W+(?:thanks?(?: (?:you|u|again|so much|a lot))*|thx|tnx|tnks|hi|hello|hey|po|salamat))*\\W*$)";
 export const THEN = new RegExp(`(${JOINED_NO.source})\\s*[,.;!]+\\s*(?!(?:and|or|nor|also|no|not|same)\\b)${ASKING}`, "gi");
 /** "Ribeye is the one I don't want. Brisket please", "romaine I don't need. Eggs please": the no comes after its name. */
-const NOT_THIS = new RegExp(`(^|[.;!?\\n]\\s*)((?:[a-z][a-z'’ -]{1,28}?${JOIN})*[a-z][a-z'’ -]{1,28}?),? (?:(?:(?:is|are) (?:the ones?|something|what) (?:that )?)?(?:i|we) (?:don['’]?t|do not) (?:want|need)|(?:isn['’]?t|aren['’]?t|is not|are not) (?:the ones? |something )?(?:what |that )?(?:i|we)(?: (?:want|need)|['’]?(?:m| am|re| are) (?:after|looking for)))\\s*(?:$|[.,;!]+\\s*(?=(.*)))`, "gis");
+const NOT_THIS = new RegExp(`(^|[.;!?\\n]\\s*)((?:${NAMED}${JOIN}){0,8}${NAMED}),? (?:(?:(?:is|are) (?:the ones?|something|what) (?:that )?)?(?:i|we) (?:don['’]?t|do not) (?:want|need)|(?:isn['’]?t|aren['’]?t|is not|are not) (?:the ones? |something )?(?:what |that )?(?:i|we)(?: (?:want|need)|['’]?(?:m| am|re| are) (?:after|looking for)))\\s*(?:$|[.,;!]+\\s*(?=(.*)))`, "gis");
 // "Drinks, Prime is not what we want" wants the drinks.
 const notThis = (all: string, before: string, names: string, rest = "") => (NOT_NAMES.test(names) || (/,/.test(names) && !/\b(?:and|or|n)\b|[&/+]/i.test(names)) || /^\s*(?:it|same|that|those|these|either|neither|nor|or|and)\b|\b(?:too|also|as well|same|either|neither|nor)\b/i.test(rest) ? all : `${before}${noEach(names)}${rest.trim() ? (/^\s*(?:no|not|need|want|send|give|just|only|i|we)\b/i.test(rest) ? ". " : ". need ") : ""}`);
 /** "Eggs, romaine (skip), garlic": the bracket is about the line it's on, and goes after the rest of the order. */
@@ -88,7 +90,7 @@ const skipLast = (query: string) => {
 /** What goes in food without its name saying so. "Eggs are a no go" may be about more than the eggs. */
 const IN_FOOD = /\b(?:eggs?|milk|dairy|cheese|butter|cream|nuts?|peanuts?|almonds?|cashews?|hazelnuts?|walnuts?|pecans?|wheat|flour|gluten|soy|sesame|fish|shellfish|shrimps?|prawns?|crabs?|lobsters?|clams?|mussels?|oysters?|pork|sugar|msg)\b/i;
 /** "Ribeye and brisket are off the list. Oxtail too": and that's a third. */
-const THIRD = new RegExp(`(${JOINED_NO.source}|(?:^|[.;!?\\n]\\s*)[a-z][a-z'’ -]{1,28}? (?:i|we) (?:don['’]?t|do not) (?:want|need))\\s*[.,;!]+\\s*(?:and |same with )?([a-z][a-z'’ -]{1,28}?),? (?:too|as well|also)(?=\\W*$)`, "gi");
+const THIRD = new RegExp(`(${JOINED_NO.source}|(?:^|[.;!?\\n]\\s*)${NAMED} (?:i|we) (?:don['’]?t|do not) (?:want|need))\\s*[.,;!]+\\s*(?:and |same with )?(${NAMED}),? (?:too|as well|also)(?=\\W*$)`, "gi");
 const noThird = (...said: string[]) => (NOT_NAMES.test(said[4] ?? "") ? (said[0] ?? "") : `${said[1]}, no ${said[4]}`);
 const ORDER_NOW = /^[\s,.;!]*(?:(?:so|but|and|just|please|pls|we|i) )*(?:need|want|send|give|get|bring|\d)/i;
 /**

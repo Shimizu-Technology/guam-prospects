@@ -664,7 +664,7 @@ function readItems(items: Item[], query: string): Found & { left?: string; open?
   // What they don't want is never the answer, near or not.
   const allowed = !no.mild && no.out.length === 0 ? items : items.filter((item) => !(no.mild && isHot(printed(item))) && !no.out.some(({ is }) => is(item)));
   /** What the results say was taken off, in the words of the list. */
-  const without = [...(no.out.length > 0 ? leftOut(items, no, typed) : []), ...(no.mild ? ["spicy flavors"] : [])];
+  const without = [...new Set([...(no.out.length > 0 ? leftOut(items, no, typed) : []), ...(no.mild ? ["spicy flavors"] : [])])];
   // "Carrots, not the orange ones": no carrot here says its color, so we can't tell which those are. "Large eggs, no XL" is clear.
   const wanted = folded(no.left).split(" ").filter((word) => nounsOf(items).has(stem(word)));
   const told = items.some((item) => no.out.some(({ is }) => is(item)) && wanted.some((word) => has(item, word)));
@@ -681,7 +681,7 @@ function readItems(items: Item[], query: string): Found & { left?: string; open?
   if (wants) {
     const { list, near, ...more } = no.unread && wants.kind !== "contents" ? NOTHING : leaveOut(allowed, items, asked, wants, no, typed);
     // "Rice instead of pork" is only a change of mind.
-    return { open, left: wants.kind === "contents" ? undefined : left, request, list, near, ...more, without: wants.kind === "avoid" ? no.out.map(({ said }) => said) : [], unsure: list.length === 0 || !/\b(?:instead of|rather than)\b/i.test(asked) };
+    return { open, left: wants.kind === "contents" ? undefined : left, request, list, near, ...more, without: wants.kind === "avoid" ? [...new Set(no.out.map(({ said }) => said))] : [], unsure: list.length === 0 || !/\b(?:instead of|rather than)\b/i.test(asked) };
   }
   if (no.left !== asked && !readRequest(no.left).words) return { request, ...NOTHING, unsure: true };
   // "Chicken leg quarters, no Tyson": all we list by that name is Tyson's, so breasts and feet are no answer.

@@ -420,6 +420,17 @@ else {
       report([!request.topic?.title.includes(place) && "isn't about there", /17 delivery|Guam/i.test(request.topic?.answer ?? "") && "answers for Guam"].filter(Boolean), `do u deliver to ${place}`);
     }
   });
+  // Sixty names in a row never stop the page
+  count("When it goes on and on", () => {
+    const names = ["egg", "ribeye", "milk", "kale", "brisket", "lime", "corn"];
+    for (const join of [" and ", ", ", " & ", "/", " ", " or ", " n "]) for (const end of ["", " are", " I don't", " are off the list", " too"]) {
+      const typed = Array.from({ length: 60 }, (_, i) => names[i % 7]).join(join) + end;
+      const from = process.cpuUsage().user;
+      const found = findItems(items, typed);
+      const took = (process.cpuUsage().user - from) / 1e6;
+      report([took > 5 && `takes ${took.toFixed(1)} s`, end.includes("off") && onScreen(found).length > 0 && "lists what's off the list"].filter(Boolean), `${typed.slice(0, 30)}…${end}`);
+    }
+  });
   // A search that breaks inside still answers: their words, nothing listed, and "Ask us"
   count("When the search itself breaks", () => {
     const broken = new Proxy(items, { get() { throw new Error("on purpose"); } });
