@@ -391,7 +391,7 @@ const HARMLESS = [
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
-  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|before|after|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|deliver|forget|find|you)\b/g,
   /\b(?:cant|cannot|can not|couldnt) (?:find|see|remember|wait|tell|you)\b/g,
   /\bwhy (?:dont|doesnt|isnt|arent|do you not|is there no)\b/g,
