@@ -2119,6 +2119,11 @@ function reworded(typed: string, pages: Book): { words: Reworded; again: Again |
     if (said.source.includes(" n ") && (heldNames(typed, pages).some((name) => / n /.test(name)) || pages.every.some((l) => / N /.test(l.brand) && typed.toLowerCase().includes(l.brand.toLowerCase())))) continue;
     for (const m of [...words.text.matchAll(said)].reverse()) make(words, m.index, m);
   }
+  // Beside a plus, a dash takes away. The one printed in THAI MILK TEA - FREZFILL doesn't.
+  if (/\+/.test(words.text) && / - /.test(words.text))
+    for (const name of new Set(pages.every.map((l) => l.description.toLowerCase()).filter((name) => / - [a-z]/.test(name))))
+      for (let at = words.text.toLowerCase().indexOf(name); at >= 0; at = words.text.toLowerCase().indexOf(name, at + 1))
+        for (const dash of [...name.matchAll(/ - /g)].reverse()) words.put(at + dash.index, at + dash.index + 3, " ");
   // "Napkins forks and plates" is three things. "Hot dogs buns" would be one if any line printed both.
   for (const m of [...words.text.matchAll(/\b([a-z]{3,}s) ([a-z]{3,}s)(?= and [a-z]|, )/gi)].reverse()) {
     const [one, two] = [m[1], m[2]].map((w) => (w && thingsIn(w).length > 0 ? lookUp(pages.every, pages, hear(w).core, false) : null));
