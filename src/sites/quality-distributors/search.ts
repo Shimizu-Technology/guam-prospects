@@ -1228,7 +1228,7 @@ function look(typed: string, words: string): Found {
   const buying = (amounts > 0 && /\b(?:deliver\w*|pick ?up|picking up)\b/.test(plain)) || (needs !== undefined && partsOf(needs).some(isOne));
   if (topic && !topic.answer && buying && !/\b(?:cancel|change|track|return|refund|late with)/.test(plain)) {
     const named = allIn(text);
-    const foods = named.length > 0 ? named : search(needs ?? "").foods;
+    const foods = named.length > 0 ? named : (search(needs ?? "")?.foods ?? []);
     if (foods.length > 0) return { ...base, kind: "closest", foods };
   }
   if (topic && !(lone && lone.kind === "match")) {
