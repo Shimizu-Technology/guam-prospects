@@ -1142,6 +1142,11 @@ function later(text: string): string {
     }, short),
   );
 }
+/** "Dove is the one I don't want", "Dove I don't need", "Dove isn't what I want": then what they do want. */
+const NOT_THAT = new RegExp(
+  `(?<=^|[.,;:!?\\n] *)(${RUN}{2,60}?),? (?:(?:is|are|was|were)(?: just| really)? (?:the (?:one|ones|brand|item|thing|stuff)|something|what|one)(?: that| thing)? (?:i|we)(?: really| just)? (?:don[’']?t|do not|didn[’']?t|never)(?: really| even)? (?:want|need|like|order|use|sell)(?:ed)?|(?:i|we)(?: really| just)? (?:don[’']?t|do not)(?: really| even)? (?:want|need|like|use|sell)|(?:isn[’']?t|is not|aren[’']?t|are not|wasn[’']?t|was not)(?: really| exactly)? (?:what|the (?:one|ones|brand|item|thing)(?: that)?|something|one)(?: that)? (?:i|we)(?:[’']?re| am| are)? (?:want|need|like|order|ordered|asked for|after|looking for|use)(?:ed)?)(?= *(?:[.,;:!?\\n]|$))`,
+  "gi",
+);
 /** What's said about every name before it: "Lysol, Cheerios and Rexona are a no go", "Dove, Suave didn't sell". */
 const OF_ALL = /^(.*?[^\s,])\s*(?=\s(?:(?:both|all) )?(?:are|arent|aren[’']t|were|werent|weren[’']t|didnt|didn[’']t|dont|don[’']t|wont|won[’']t|havent|haven[’']t|never|cant|can[’']t|have|both|all)\b)/i;
 /** Those names are joined by "and" then, so a "no" after the last is about each of them. */
@@ -1151,7 +1156,7 @@ const asOne = (text: string) =>
     .split(/([.;!?\n]+)/)
     .map((said) =>
       said.replace(OF_ALL, (names: string) => {
-        const parts = names.split(/(\s*,\s*(?:(?:and|or|&)\s+)?|\s+(?:and|or|&)\s+|\s*[&/]\s*)/);
+        const parts = names.split(/(\s*,\s*(?:(?:and|or|&)\s+)?|\s+(?:and|or|&)\s+|\s+[&/]\s+|(?<=\w\w)[&/](?=\w\w))/);
         for (let i = parts.length - 1; i > 0 && goodsOnly(parts[i]!.trim()) && goodsOnly(parts[i - 2]!.trim()); i -= 2) parts[i - 1] = " and ";
         return parts.join("");
       }),
@@ -1169,6 +1174,12 @@ function leftOut(typed: string): string {
     .replace(/\b(gum\b[^.;\n]*\b(?:no|not|except|without|but)) (?:the )?(?:5|five)(?= *(?:[.,;!?\n]|$)| (?:please|pls|thanks)\b)/gi, "$1 5 gum")
     .replace(/\bnothing (?:else )?(?:but|except|besides|other than) (?=(.*))/gi, (all, after: string) => (starts(after) ? "only " : all))
     .replace(/\b(?:definitely|absolutely|certainly|really|seriously|positively) (?=(?:no|not|without)\b)/gi, "")
+    // "Trix + Dove - Nutella": once there's a plus, a dash takes away.
+    .replace(/(\+[^.;!?\n]*?) [-–—] ?(?=(.{3,}))/g, (all, before: string, after: string) => (starts(after) ? `${before} , no ` : all))
+    .replace(/\bother ([\p{L}’'-]+(?: [\p{L}’'-]+)?) (?:than|then) (?=(.{3,}))/giu, (all, kind: string, after: string) => (asks(kind) && starts(after) ? `${kind} , no ` : all))
+    // "Dove (skip), Lipton".
+    .replace(/([^,;:.!?\n()]+?) *\( *(?:(?:please|pls) )?(?:skip|hold|cancel(?:led)?|remove|delete|drop|pass|none|no|out|not needed|not (?:today|now|this (?:time|week|order)))(?: (?:this|that|it|for now|today|please|pls)(?: one)?)* *\)/gi, (all, what: string) => (goodsOnly(what) ? ` , no ${what.trim()} , ` : all))
+    .replace(NOT_THAT, answered)
     // "Dove (not bars) and Lipton": the brackets are about Dove, and end there.
     .replace(/([^,;:.!?\n()]+?) *\( *(?:but )?(?:no|not|without|minus|except)(?: the| any)? ([^()]{2,40}?)(?: ones?| kinds?)? *\)/gi, (all, before: string, not: string) => {
       const list = tokens(before);
@@ -1216,6 +1227,7 @@ const turned = (text: string) =>
   leftOut(text)
     .replace(/\b(?:maraming |daghang )?salamat(?: po| kaayo)?\b/gi, "thanks")
     .replace(/\bswap meets?\b/gi, "market")
+    .replace(/\b(?:can|could) (?:you|u|ya|yall) (?:please |pls )?send(?: me| us| over)?\b/gi, "need")
     .replace(/\b(?:double|triple) (?:that|it|this|up|the order|my order|our order)\b/gi, " more ")
     // In the Philippines a comfort room is the bathroom.
     .replace(/\bcomfort (?:inn|suites?)\b/gi, "hotel")
@@ -1336,7 +1348,7 @@ function strange(plainly: string, also: (text: string) => boolean = () => false)
     .replace(/\b(i|we) saw\b/g, "$1 found")
     .replace(/\bswears? by\b/g, "love")
     // Signed: "Dove please. Ben".
-    .replace(/\b(thanks|thank you|please|pls|regards|maase)( ?[.,!]+ ?| ?\n ?)[a-z]{2,10}[ .]*$/, "$1")
+    .replace(/\b(thanks|thank you|please|pls|regards|maase)(?: *[.,!\n§–—~-])+ *(?!item\b)[a-z]{2,10}[ .]*$/, "$1")
     .replace(/\bfollowing up\b/g, "asking")
     .replace(/\b(does [^,.;?!]*) work (?=in|for|with|on)/g, "$1 ")
     .replace(/\b(do (?:you|u|ya|yall|they)|are you) still\b/g, "$1")

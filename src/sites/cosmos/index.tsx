@@ -5,6 +5,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react"
 import { AskSheet } from "../../kit/AskSheet";
 import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
+import { useSiteIcon } from "../../kit/useSiteIcon";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
@@ -765,7 +766,12 @@ function Lost() {
   );
 }
 
+/** One jar off the wall. */
+const ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="5" fill="#24337A"/><rect x="8" y="4" width="16" height="6" rx="1.500" fill="#FADB05"/><path d="M9 11.500h14l2.500 4V25a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3v-9.500z" fill="#fff"/><path d="M6.500 17.500h19v6h-19z" fill="#D3222F"/></svg>';
+
 export default function CosmosSite() {
+  useSiteIcon(ICON);
   return (
     <Frame>
       <Routes>

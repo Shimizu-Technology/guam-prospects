@@ -492,6 +492,35 @@ function fruits() {
       }
 }
 
+/** What has to show, and what never may, whichever names they are. */
+const ORDERS = [
+  ["A is the one I don't want. B please.", "B", "A"], ["A I don't need. B please", "B", "A"], ["A isn't what I want. B please", "B", "A"],
+  ["A and B are off the list. What else do you have?", "", "AB"], ["A and B are a no go, send 2 cs C", "C", "AB"], ["A & B didn't sell, C please", "C", "AB"], ["A, B and C are out", "", "ABC"], ["A and B are sold out here, send 2 cs", "AB", ""],
+  ["A (skip), B, C", "BC", "A"], ["B, A (skip), C", "BC", "A"], ["A or B but not C", "AB", "C"], ["A + B - C", "AB", "C"], ["make that 2 cs B only", "B", "A"],
+  ["2 cs A, 1 cs B for our new place in Tumon. Opening Jan 15. Thanks! - Ben", "AB", ""], ["We don't have a wholesale account yet, need 5 cs A.", "A", ""], ["u got A", "A", "", true], ["do yall have A", "A", "", true], ["can u send A", "A", "", true],
+];
+const JOINED = ["A and B", "A or B", "A & B", "A/B", "A, B", "A, B and C", "A, B, C", "A and B and C", "A, B & C"];
+const ALL_OUT = ["are off the list", "are a no go", "are out", "didn't sell", "are no good", "are not for us", "are out of the question", "are off the table"];
+function orders() {
+  part = "orders";
+  BRANDS.forEach((a, i) => {
+    for (const steps of [[7, 18], [23, 41], [12, 5]]) {
+      const names = { A: a, B: BRANDS[(i + steps[0]) % BRANDS.length], C: BRANDS[(i + steps[1]) % BRANDS.length] };
+      const typedOf = (say) => fill(say, { A: names.A.name, B: names.B.name, C: names.C.name });
+      const none = (found, refused) => [...refused].every((one) => without(found, names[one]));
+      for (const [say, wanted, refused, exact] of ORDERS)
+        check(typedOf(say), (found) => none(found, refused) && (!wanted || (found.brands.length === wanted.length && [...wanted].every((one) => found.brands.includes(names[one])))) && found.also.length === 0 && !(exact && /^Closest/.test(status(found))), `shows ${wanted || "a way to ask"}, never ${refused || "less"}`);
+      JOINED.forEach((list, j) => {
+        const out = ALL_OUT[(i + j + steps[0]) % ALL_OUT.length];
+        check(typedOf(`${list} ${out}`), (found) => none(found, list.match(/[ABC]/g)), "all of them are out");
+      });
+    }
+  });
+  for (const kind of ["candy", "cereal", "soap", "gum", "shampoo", "cleaner"])
+    for (const brand of find(kind).brands)
+      for (const say of ["K other than A", "K besides A", "any K but A", "K but not A", "other K than A"]) check(fill(say, { K: kind, A: brand.name }), (found) => found.brands.length > 0 && !found.brands.includes(brand), `${kind}, never ${brand.name}`);
+}
+
 /** One letter dropped, doubled or swapped with the next, in the words for what a product is. */
 function slipped() {
   part = "product words";
@@ -858,6 +887,7 @@ if (asked) {
   slipped();
   turnedDown();
   fruits();
+  orders();
   accounted();
   politely();
   sentences();
