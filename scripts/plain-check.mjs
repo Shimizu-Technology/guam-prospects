@@ -82,6 +82,7 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "X 100s, salamat po", "2 cs X 50s",
   "our regular guy is off island, can you cover 5 cs X", "we go thru a ton of X",
   "still water, 2 cs X", "still and sparkling water and X", "hold my order until friday, 3 cs X", "hold 5 cs X until friday",
   "not 100% sure how many, 2 cs X",
