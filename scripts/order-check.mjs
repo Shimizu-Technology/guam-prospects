@@ -154,13 +154,15 @@ for (let i = 0; i < 4000; i++) {
   const kept = (all) => all.replace(/\b(?:and|plus|also)\b/g, "").replace(/[^\p{L}\p{N}]+/gu, "");
   if (kept(splitOrder(text).join(" ")) !== kept(text)) { say(`lost words: ${JSON.stringify(text)}`); break; }
 }
-const long = Date.now();
+// Processor time, so a busy Mac doesn't fail it.
+const long = process.cpuUsage().user;
+const spent = () => Math.round((process.cpuUsage().user - long) / 1000);
 splitOrder("rice and ".repeat(700));
 splitOrder("a".repeat(6000));
 splitOrder("1 ".repeat(3000));
 splitOrder("swap taro instead of ".repeat(300));
 splitOrder("taro no pita yes ".repeat(300) + "ribs");
 splitOrder("no " + "a".repeat(3000) + ": " + "b ".repeat(1500));
-if (Date.now() - long > 1500) say(`slow on long text: ${Date.now() - long} ms`);
+if (spent() > 1500) say(`slow on long text: ${spent()} ms`);
 console.log(bad ? `${bad} problems` : `order: ${Object.keys(CASES).length} orders cut correctly, no word lost in 4,000 more`);
 process.exit(bad ? 1 : 0);
