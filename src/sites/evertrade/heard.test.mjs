@@ -134,6 +134,9 @@ for (const [query, ...tests] of [
   ["gloves, napkins and forks, just the second one", (answer) => !shown(answer).length], ["2 cs forks, please don't skip the napkins", exact, (answer) => answer.parts.length === 2],
   ["napkins, scratch the gloves and 2 cs forks please", (answer) => answer.parts.length === 2 && answer.out.join() === "gloves"], ["drop 2 cs napkins from my order, add forks", every(/fork/i)],
   ["u got forks, napkins", (answer) => answer.parts.map((part) => part.title).join() === "forks,napkins"], ["Napkins - 2 cs", exact], ["scratch pads", (answer) => !answer.out],
+  ["foam plates we're drowning in, need 3 cases napkins", every(/napkin|cutlery kit/i)], ["take out box", (answer) => answer.found.length > 9 && !answer.out], ["take out the gloves, send forks", every(/fork|cutlery kit/i)],
+  ["2 cs 8 oz Hi-Ball + 2 cs non-stick frying pan", (answer) => answer.parts?.length === 2 && !answer.out], ["trash bags, black is out", (answer) => shown(answer).length > 0 && !shown(answer).some((one) => /black/i.test(one.title))],
+  ["2 cs paper cups and 2 cs foam cups, drop the foam ones", every(/^paper cup/i), (answer) => answer.out.join() === "foam cups"], ["napkins not karat, straws not karat", (answer) => answer.parts?.length === 2],
   ["scoop 8 or 10 cases", (answer) => !answer.parts],
 ]) {
   const answer = search(query);

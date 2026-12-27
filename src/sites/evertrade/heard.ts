@@ -85,18 +85,19 @@ export function heard(typed: string, words: Words): Heard {
 
 /** A no said after what it's about: "gloves are a no go", "lids didn't sell". */
 const NO_AFTER = new RegExp(
-  "\\s(?:(?:are|is|were|was)(?: (?:all|both|now|just|also|totally|definitely|a))? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:hard |big )?no(?:[- ]?go(?:e?s)?)?|pass|out|the ones? (?:that |which )?(?:we|i)(?: all)? (?:do not|don['’]?t) (?:want|need|like)|dead to us|a mistake|not (?:needed|wanted|necessary|happening)|no longer (?:needed|wanted)|cancell?ed)|(?:(?:did not|didn['’]?t|do not|don['’]?t|does not|doesn['’]?t) sell|(?:are not|aren['’]?t|is not|isn['’]?t) (?:needed|wanted|selling|happening)|(?:is not|isn['’]?t|are not|aren['’]?t|was not|wasn['’]?t) what (?:we|i|we['’]?re|i['’]?m)(?: all)? (?:want|need|after|looking for|asked for|wanted|needed)|(?:that )?(?:we|i) (?:do not|don['’]?t) (?:want|need)|(?:got|were|was|have been|has been) (?:cut|dropped|removed|scratched)(?: from (?:the|our|my) [a-z]+)?|(?:hard no|nah|nope)|(?:we|i) (?:still |already )?have (?:tons|plenty|lots|loads|enough)(?: (?:of (?:those|them|it|these)|left))?)(?: well| much)?)(?: (?:any ?more|this time|for us|for now|here|today|at all|now|right now))*(?=\\s*(?:$|[,.;!\\n)]|[-–—] |(?:so|but|and|please|pls|just)\\b))",
+  "\\s(?:(?:are|is|were|was)(?: (?:all|both|now|just|also|totally|definitely|a))? (?:off (?:the|our|my) (?:list|menu|order|table)|(?:hard |big )?no(?:[- ]?go(?:e?s)?)?|pass|out|the ones? (?:that |which )?(?:we|i)(?: all)? (?:do not|don['’]?t) (?:want|need|like)|dead to us|a mistake|not (?:needed|wanted|necessary|happening)|no longer (?:needed|wanted)|cancell?ed)|(?:(?:did not|didn['’]?t|do not|don['’]?t|does not|doesn['’]?t) sell|(?:are not|aren['’]?t|is not|isn['’]?t) (?:needed|wanted|selling|happening)|(?:is not|isn['’]?t|are not|aren['’]?t|was not|wasn['’]?t) what (?:we|i|we['’]?re|i['’]?m)(?: all)? (?:want|need|after|looking for|asked for|wanted|needed)|(?:that )?(?:we|i) (?:do not|don['’]?t) (?:want|need)|(?:that |which )?(?:we['’]?re|we are) (?:all |so |still )?(?:drowning in|loaded (?:up )?(?:with|on)|overstocked (?:on|with|in)|sick of|tired of|done with|good on|full of|set on|stocked up on)|(?:got|were|was|have been|has been) (?:cut|dropped|removed|scratched)(?: from (?:the|our|my) [a-z]+)?|(?:hard no|nah|nope)|(?:we|i) (?:still |already )?have (?:tons|plenty|lots|loads|enough)(?: (?:of (?:those|them|it|these)|left))?)(?: well| much)?)(?: (?:any ?more|this time|for us|for now|here|today|at all|now|right now))*(?=\\s*(?:$|[,.;!\\n)]|[-–—] |(?:so|but|and|please|pls|just)\\b))",
   "gi",
 );
 /** "Gloves (skip)", "bowls & lids (skip both)". */
 const NO_IN_BRACKETS = /\s?\(\s*(?:skip|no|none|cancel|out|not (?:needed|now|this time)|no need|no thanks|0)(?: (?:it|this|that|one|(both|all|these|those|them)(?: \w+)?))?\s*\)/gi;
 /** A no said before it that takes it off: "scratch the napkins", "no thanks on gloves", "we're loaded with forks". */
-const NO_BEFORE = /(?<!\b(?:don['’]?t|do not|never|not|can['’]?t|won['’]?t) |\()\b(?:(?:please|pls|actually|just|then|so) )*(?:scratch(?! pads?\b)|drop|skip|cancel|forget(?: about)?|remove|delete|nix|ditch|(?:leave|take|cut) (?:out|off)|no thanks (?:on|to|for)|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:we['’]?re|we are|i['’]?m|i am) (?:all |already |still |really )*(?:good|loaded|stocked|set|fine|full)(?: up)? (?:on|with|for|of)|(?:(?:i|we)(?:['’](?:d|ll))? )?pass on|(?:don['’]?t|do not) bother with) (?=[a-z\d])([^,.;!?\n()]{2,80})/gi;
+const NO_BEFORE = /(?<!\b(?:don['’]?t|do not|never|not|can['’]?t|won['’]?t) |\()\b(?:(?:please|pls|actually|just|then|so) )*(?:scratch(?! pads?\b)|drop|skip|cancel|forget(?: about)?|remove|delete|nix|ditch|(?:leave|cut) (?:out|off)|take (?:out|off)(?= (?:the|those|all) (?!trash|garbage|food))|no thanks (?:on|to|for)|not (?:really |exactly )?(?:a )?(?:big |huge )?fans? of|(?:we['’]?re|we are|i['’]?m|i am) (?:all |already |still |really )*(?:good|loaded|stocked|set|fine|full)(?: up)? (?:on|with|for|of)|(?:(?:i|we)(?:['’](?:d|ll))? )?pass on|(?:don['’]?t|do not) bother with) (?=[a-z\d])([^,.;!?\n()]{2,80})/gi;
 /** Where the names after it end. */
 const ENDS = /\s(?:[-–—]\s|(?:so|but|just|only|please|pls|need|send|add|we|i|from|instead|because|since|for|this time|thanks|thx|today|now|and (?:just|only|send|add|get|give|keep|need|\d))\b)/i;
 const OFF_THE_ORDER = /^\s*(?:from|off|on) (?:the|my|our|this|that) (?:order|list|menu|po)\b/i;
 const PLAIN_NO = /\b(?:no|not|without|minus|except|excluding)(?: (?:the|any))? ((?:[a-z\d″"./-]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
 const NO_SORT = /[,.;–—-]?\s*(?:\bbut )?\b(?:no|not|without|scratch|drop|skip|cancel|nix|forget)(?: (?:the|any))? ([a-z]+)(?: (?:ones?|kinds?))?(?=\s*(?:$|[,.;!?\n]|please|pls|thanks))/gi;
+const BUYS = /^\d+ ?(?:(?:cs|cases?|bx|boxes|packs?|bags?|rolls?) (?:of )?)/i;
 const JUST_ONE = /[,.;–—-]?\s*\b(?:just|only) (?:the )?(first|former|second|last|latter)(?: (?:one|item|two))?(?: (?:please|pls|thanks))?\s*[.!]*\s*$/i;
 
 /** Out of it, so they need it: "gloves and napkins are sold out here, send 2 cases". */
@@ -108,7 +109,7 @@ const EITHER = /\b([a-z]+) or (?=(?:[a-z\d″"./-]+ ){0,3}?([a-z]+)\s*(?:$|[,.;!
 const ANY_NO = /\b(?:no|not|nor|never|none|without|skip|except|but|other than|besides|instead|rather|hold|cancel|leave|drop|avoid|minus|free|\w+n['’]?t|only|just)\b|w\/o/i;
 const HOW_MANY_NOW = /[,.;–—-]?\s*\b(?:actually,? )?make (?:that|it) \d+(?: ?(?:cs|cases?|boxes|bxs?|packs?))?(?: (?:instead|please|pls))?(?=\s*(?:$|[,.;!?\n]))/gi;
 const ALL_BUT = /\b((?:any|all|every)(?: of)?(?: the| your)? (?:[a-z]+ )?([a-z]+)),? but (?=(?:the )?[a-z]+(?: (?:ones?|kind))?\s*(?:$|[,.;!?\n]))/gi;
-const PLUS_LESS = /(\+[^\n.;!?]{1,60}?) ?[-–—] ?((?:[a-z]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n+]))/gi;
+const PLUS_LESS = /(\+[^\n.;!?]{1,60}?) [-–—] ?((?:[a-z]+ ){0,3}[a-z]{3,})(?=\s*(?:$|[,.;!?\n+]))/gi;
 const MAYBE = /\b(?:if|unless|when|whether|in case|until|till|once)\b/i;
 const ASKED_FOR = /\b(?:need|want|get|send|give|order|bring|like|take|just|only|yes|please|pls|some|few|couple|have|do|can|could|would|how)\b/i;
 const POINTS = /^(?:it|they|them|those|these|this|that|both|all|everything|the rest|we|i|you|he|she|which|what|who)$/i;
@@ -179,6 +180,9 @@ export function turnedDown(typed: string, words: Words): Turned {
       const pieces = piecesOf(before.replace(/[\s,:?!.–—-]+$/, ""), start);
       const last = pieces.at(-1)!;
       if (POINTS.test(last.said.trim()) || (!brackets && asks(last.said) && !words.counted(last.said))) continue;
+      // "Trash bags, black is out" is only about the black ones, and that's read already.
+      const onlySort = (piece: string) => wordsOf(piece).length > 0 && wordsOf(piece).every(words.tells);
+      if (!brackets && pieces.length > 1 && onlySort(last.said) && /^\s*,\s*$/.test(last.join) && !onlySort(pieces.at(-2)!.said)) continue;
       let first = pieces.length - 1;
       let held = false;
       if (all) first = 0;
@@ -242,7 +246,7 @@ export function turnedDown(typed: string, words: Words): Turned {
     const pieces = piecesOf(text.slice(0, one.index), 0).filter((piece) => named(piece.said));
     if (pieces.length === 2) {
       const at = /first|former/i.test(one[1]!) ? 0 : 1;
-      no.push(pieces[1 - at]!.said.trim().replace(/^\d+ ?(?:cs|cases?|bx|boxes)? /i, ""));
+      no.push(pieces[1 - at]!.said.trim().replace(BUYS, ""));
       text = pieces[at]!.said.trim();
     } else if (pieces.length > 2) [unsure, open] = [true, false];
   }
@@ -252,10 +256,10 @@ export function turnedDown(typed: string, words: Words): Turned {
     if (!words.tells(sort)) continue;
     const pieces = piecesOf(text.slice(0, hit.index), 0).filter((piece) => kindIn(piece.said));
     const those = pieces.filter((piece) => wordsOf(piece.said).includes(sort));
-    if (!those.length || those.length === pieces.length || those.some((piece) => words.counted(piece.said))) continue;
+    if (!those.length || those.length === pieces.length || those.some((piece) => ANY_NO.test(piece.said))) continue;
     cut(text.indexOf(hit[0]), text.indexOf(hit[0]) + hit[0].length);
     for (const piece of those.reverse()) {
-      no.push(piece.said.trim());
+      no.push(piece.said.trim().replace(BUYS, ""));
       cut(piece.from, piece.from + piece.said.length);
     }
   }
