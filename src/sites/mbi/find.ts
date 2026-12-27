@@ -722,7 +722,9 @@ function tidy(found: Found): Found {
 /** "Rocky" is Rocky Road on the row it came off, so that is what it's called. Something no one kind is called stays in their words. */
 function asPrinted({ name, words, kindsOf }: Left, before: Product[]): string {
   const kinds = [...new Set(before.flatMap(kindsOf))];
-  return kinds.find((kind) => list(kind).join(" ") === words.join(" ")) ?? (kinds.length === 1 ? (kinds[0] ?? name) : name);
+  // "Coffee" is more than the Iced Coffee it came off, so only the start of a name is made whole.
+  const starts = kinds.length === 1 && list(kinds[0] ?? "").slice(0, words.length).join(" ") === words.join(" ") ? kinds[0] : undefined;
+  return kinds.find((kind) => list(kind).join(" ") === words.join(" ")) ?? starts ?? name;
 }
 
 const EMPTY: Found = { text: "", items: [], like: [], respelled: false, started: false, whole: false, untold: false, unsure: false, known: false, refused: false, left: [], food: false, none: false, browse: false, tool: false, missing: [] };
@@ -763,11 +765,12 @@ const serviceIn = (text: string) => {
 };
 
 /** More of what a Guam kitchen orders that we don't list. Only for saying so. */
+const SORTS = new Set("rubber printer latex vinyl light school office copy scented plastic".split(" "));
 const STAPLES = new Set(
   ("sriracha tabasco wasabi miso tempura panko mirin teriyaki hoisin adobo achote achiote finadene kelaguen patis bagoong longanisa tocino chorizo tamale taro cassava breadfruit banana lemon lime orange grape melon watermelon pineapple " +
     "mango coconut mushroom noodle saimin somen soba macaroni oatmeal cornstarch starch vinegar cumin paprika turmeric oregano thyme cayenne chili cinnamon nutmeg vanilla molasses stevia sweetener creamer sprinkle marshmallow " +
     "hummus tahini quinoa lentil couscous tater wonton shumai siomai lumpia pancit bihon canton spareribs rib steak veal goat duck turkey pastrami prosciutto bratwurst jerky eel octopus oyster mussel scallop uni " +
-    "detergent softener battery shovel toothpick skewer apron hairnet mask thermometer foil parchment").split(" "),
+    "detergent softener battery shovel toothpick skewer apron hairnet mask thermometer foil parchment dog cat pet litter vitamin bulb filter flower supply").split(" "),
 );
 /** Makers people ask a wholesaler for that aren't on our list. Only for saying so. */
 const BRANDS_ELSEWHERE = new Set(list(
@@ -788,6 +791,8 @@ function understood(text: string): boolean {
   const says = words.filter((w) => !SMALL.has(w) && !CUT.has(w));
   const goods = (w: string) => BRANDS_ELSEWHERE.has(w) || OTHER.has(w) || STAPLES.has(w) || FOODS.has(w) || dietRequest(`no ${w}`) !== null;
   // "Jasmine rice", "cooking oil" and "live Maine lobster": one thing we don't list, and plain words about it.
+  // "Rubber gloves", "printer paper": a goods word with what kind it is.
+  if (says.length === 2 && goods(says[1] ?? "") && /^\p{L}{3,}$/u.test(says[0] ?? "") && SORTS.has(says[0] ?? "")) return true;
   return says.some(goods) && says.every((w) => goods(w) || /^\d+$/.test(w) || SORTED.has(w) || unsureWords(`${w} item`, () => false).length === 0);
 }
 

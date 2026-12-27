@@ -666,7 +666,7 @@ test("round 7: every search in the three reports, and 85 fresh ones", () => {
   assert.deepEqual(wrong, []);
 });
 test("what was left out is named in full, as printed", () => {
-  for (const [typed, left] of [["Ube ice cream except rocky road and langka", ["Rocky Road", "Langka"]], ["ube ice cream, no rocky road", ["Rocky Road"]], ["UHT milk except low fat", ["Low fat"]], ["ketchup asap or no deal", []]]) assert.deepEqual(find(products, typed).left, left, typed);
+  for (const [typed, left] of [["Ube ice cream except rocky road and langka", ["Rocky Road", "Langka"]], ["ube ice cream, no rocky road", ["Rocky Road"]], ["UHT milk except low fat", ["Low fat"]], ["ketchup asap or no deal", []], ["breakfast items, skip the coffee", ["coffee"]]]) assert.deepEqual(find(products, typed).left, left, typed);
 });
 test("no pair of flavors they turn down stays on any row, in every row that has flavors", () => {
   const leaks = [];
