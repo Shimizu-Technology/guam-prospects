@@ -45,7 +45,7 @@ export const askBread = (b: Bread, typed = "", close = false): Ask => ({
 export const askAnything = (typed: string): Ask => ({ title: "Ask a question", about: [], question: typed.trim(), typed });
 
 /** What an answer is about, for searches that asked nothing about an item. */
-const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting", join: "New customers", islands: "The islands we serve", sheets: "Price sheets" };
+const ANSWERS: Record<Help, string> = { hours: "Office and pick-up hours", address: "Where we are", contact: "Phone, fax and email", accounts: "Accounting and Sales", join: "New customers", islands: "The islands we serve", sheets: "Price sheets" };
 
 const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croissant: "croissants", donut: "donuts", cookie: "cookies", scone: "scones", bun: "buns", loaf: "loaves", batter: "batters", brownie: "brownies", cheesecake: "cheesecakes" };
 

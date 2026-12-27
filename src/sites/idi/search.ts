@@ -6,10 +6,22 @@ export type Find = (typed: string) => Found;
 let search: Find | null = null;
 
 export const ready = (): Find | null => search;
+/** Whatever they type, a fault in the reading never takes the page down. It finds nothing, their words stay in the box, and they can still ask. */
+const safely =
+  (find: Find): Find =>
+  (typed) => {
+    try {
+      return find(typed);
+    } catch (fault) {
+      console.error(fault);
+      return { typed, matches: [], all: false, several: false, closest: [], byName: false, maybe: [], need: false, missed: [] };
+    }
+  };
+
 /** Null when it couldn't load. The page then offers to try again, and asking still works. */
 export const loadSearch = (): Promise<Find | null> =>
   import("./find").then(
-    (m) => (search = m.find),
+    (m) => (search = safely(m.find)),
     () => null,
   );
 

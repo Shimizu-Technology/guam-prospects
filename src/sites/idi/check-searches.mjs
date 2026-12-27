@@ -14,6 +14,7 @@
  * 12. Every two names in one order, both kept, and every two price sheets.
  * 13. Every size and count on the 47 rows, refused in seven ways: no row that holds it.
  * 14. "We're good on X, need Y" and six more shapes over every two kinds and flavors.
+ * 15. Every "no" with every way to say a count, a dash or a 0 for none, each sheet's own name, a "no" of its own for every item, and "non-" with every flavor: the same rows as the plain way of saying it.
  * `--part=2/6` does a sixth of it, so a busy Mac can run six at once.
  * `--write` only rewrites the expected results from the current ones; read the diff before keeping it.
  */
@@ -500,6 +501,92 @@ for (const [kind, x, y] of FLAVORED)
   for (const [other, re] of [["hot dog buns", /hot dog/i], ["tiramisu", /tiramisu/i], ["brownies", /brownie/i]])
     for (const no of [x, y]) for (const typed of [`${kind}, no ${no} ${kind}, and ${other}`, `${kind} and ${other} but no ${no} ${kind}`, `${kind}, not the ${no} ${kind}, and 2 cs ${other}`]) wanted(typed, re, new RegExp(`${no.split(" ").join(".*")}.*${kind.replace(/s$/, "")}`, "i"));
 
+/* 15. The same thing said another way gives the same rows. */
+let twice = 0;
+const said = (typed) => {
+  const f = find(typed);
+  const all = (l) => l.map((b) => b.id).sort().join();
+  return `${f.need || ""}|${f.unsure ?? ""}|${all(f.matches)}|${all(f.closest)}|${f.sheet ?? ""}|${f.unsure && f.offer ? all([...f.offer.matches, ...f.offer.closest]) : ""}`;
+};
+const same = (typed, as) => {
+  if (!mine()) return;
+  twice += 1;
+  if (said(typed) !== said(as)) failures["expected results"].push(`“${typed}” isn’t “${as}”: ${headline(find(typed))} / ${headline(find(as))}`);
+};
+/** Every count printed on a row, read from the digits. */
+const countsOn = (b) => [...`${b.size ?? ""} , ${b.pack}`.matchAll(/(?<![\d.])(\d+) ?(?:ct|count|cut|ea|pkg|pack|trays?|box|bags?|\/)/g)].map((m) => Number(m[1]));
+const NOUNS = { bagels: /bagel$/, "Wonder buns": /buns$/, loaves: /loaf$/, croissants: /croissant$/, cheesecakes: /cheesecake$/, brownies: /brownie$/, cookies: /cookie$/, muffins: /muffin$/, "muffin batter": /muffin batter$/, scones: /scone$/, danish: /danish$/, donuts: /donuts$/, "cinnamon rolls": /cinnamon roll$/i, tiramisu: /tiramisu/i, claws: /claw/ };
+const NO_VERBS = ["no", "not", "leave out", "exclude", "excluding", "skip", "without", "minus", "except", "hold", "omit", "avoid", "w/o", "no more", "leave out the", "skip the", "hold the", "don't send"];
+const COUNT_SAID = [(n) => `packs of ${n}`, (n) => `cases of ${n}`, (n) => `${n} packs`, (n) => `${n}-packs`, (n) => `${n} in a pack`, (n) => `${n} to a pack`, (n) => `${n} per case`, (n) => `${n} ea`, (n) => `${n} count`, (n) => `${n}ct`, (n) => `${n}/case`, (n) => `${n}s`, (n) => `${n} pcs`];
+const politely = (typed) => ["please", "thanks", "tnx", "hi"].flatMap((m) => [`${m} ${typed}`, `${typed} ${m}`]);
+for (const [noun, re] of Object.entries(NOUNS)) {
+  const kin = BREADS.filter((b) => re.test(b.name));
+  if (kin.length === 0) failures["expected results"].push(`no rows for ${noun}`);
+  for (const n of new Set(kin.flatMap(countsOn))) {
+    const as = `${noun} no ${n} ct`;
+    never(as, (b) => countsOn(b).includes(n));
+    for (const no of NO_VERBS) for (const count of COUNT_SAID) {
+      const typed = `${noun} ${no} ${count(n)}`;
+      same(typed, as);
+      never(typed, (b) => countsOn(b).includes(n));
+      if (no === "leave out" || no === "no") for (const t of politely(typed)) same(t, as);
+      // The no first, and the no last.
+      if (no === "leave out" || no === "no") { never(`${no} ${count(n)}, ${noun}`, (b) => countsOn(b).includes(n)); }
+    }
+    for (const count of COUNT_SAID) { same(`${noun}, leave ${count(n)} out`, as); same(`${noun}, ${count(n)}: no`, as); }
+  }
+}
+/* "Scones. Chocolate no blueberry yes", for every two flavors of a kind, in both orders. */
+const FLAVORS_OF = { bagels: ["plain", "everything", "blueberry"], muffins: ["chocolate", "blueberry"], scones: ["chocolate", "blueberry"], croissants: ["almond", "blueberry", "fudge"], donuts: ["powdered", "frosted", "crunch"], danish: ["apple"], brownies: ["fudge"], batter: ["blueberry", "cappuccino", "double chocolate chip"], "mini donuts": ["powdered", "frosted", "crunch"] };
+const other = (flavor) => (b) => new RegExp(flavor.split(" ")[0], "i").test(b.name);
+for (const [kind, flavors] of Object.entries(FLAVORS_OF))
+  for (const a of flavors) for (const c of flavors) {
+    if (a === c) continue;
+    const as = `${kind}: ${a} no, ${c} yes`;
+    for (const typed of [`${kind}. ${a} no ${c} yes`, `${kind}. ${c} yes ${a} no`, `${kind}: ${a} no ${c} yes`, `${kind} - ${a} no ${c} yes`, `${kind} / ${a} no / ${c} yes`, `${kind}\n${a} no\n${c} yes`]) {
+      same(typed, as);
+      never(typed, other(a));
+      for (const t of politely(typed)) never(t, other(a));
+    }
+    // A dash or a 0 where the amount goes orders none of it.
+    for (const none of [" -", " 0", " x0", " 0 cs", ": 0", " none", " –"]) for (const typed of [`2 cs ${c} ${kind}, ${a} ${kind}${none}`, `${c} ${kind} 2 cs\n${a} ${kind}${none}`, `${a} ${kind}${none}\n${c} ${kind} 2 cs`]) never(typed, other(a));
+    same(`${kind} ${a} x2, ${c} x3`, `2 cs ${a} ${kind}, 3 cs ${c} ${kind}`);
+    same(`Order for Monday: ${kind} ${a} x2, ${c} x3`, `2 cs ${a} ${kind}, 3 cs ${c} ${kind}`);
+  }
+/* Each sheet by its own name, with every word for a price list, in any order, and with a slip in it. */
+const SHEET_SAID = { produce: ["produce", "prodcue", "poduce"], air: ["air-flown", "airflown", "air flown produce", "airflwn"], cheese: ["cheese", "chese", "cheeze"], freeze: ["freeze", "frozen", "freze"], specialty: ["specialty", "specalty", "speciality"], lechef: ["le chef", "lechef", "le chef bakery", "le cheff"], snack: ["snack", "bread and snack", "snacks", "bread & snack", "snak"] };
+const DOCS = ["sheet", "sheets", "list", "price list", "price sheet", "prices", "pricing", "specials", "shet"];
+for (const [id, names] of Object.entries(SHEET_SAID)) for (const name of names) for (const doc of DOCS)
+  for (const typed of [`${name} ${doc}`, `${doc} ${name}`, `${doc} for ${name}`, `the latest ${name} ${doc} please`, `do you have the ${name} ${doc}?`, `can i get this week's ${name} ${doc}`]) {
+    if (!mine()) continue;
+    twice += 1;
+    const f = find(typed);
+    if (f.sheet !== id || f.matches.length + f.closest.length > 0 || f.sheets || f.unsure || headline(f) !== "1 price sheet") failures["expected results"].push(`“${typed}” gives ${f.sheet ?? f.sheets ?? "no sheet"}, wanted ${id} (${headline(f)})`);
+  }
+/* "Muffins no batter and croissants no dough": every two kinds, each with its own no. */
+const OWN_NO = { bagels: "blueberry", muffins: "batter", croissants: "dough", donuts: "powdered", scones: "chocolate", cookies: "oreo", danish: "apple", cheesecakes: "oreo", batter: "cappuccino" };
+for (const [x, nx] of Object.entries(OWN_NO)) for (const [y, ny] of Object.entries(OWN_NO)) {
+  if (x === y || /batter/.test(x + nx) && /batter/.test(y + ny)) continue;
+  const typed = `${x} no ${nx} and ${y} no ${ny}`;
+  for (const t of [`${x} no ${nx}, ${y} no ${ny}`, `${x} without ${nx} and ${y} without ${ny}`, `2 cs ${x} no ${nx} and 1 cs ${y} no ${ny}`]) same(t.replace(/2 cs |1 cs /g, ""), typed);
+  if (!mine()) continue;
+  twice += 1;
+  const f = find(typed);
+  const rows = [...f.matches, ...f.closest];
+  const kinds = [x, y].map((k) => k.replace(/s$/, "").replace("cheesecake", "cheesecake"));
+  if (f.need || f.unsure || !kinds.every((k) => rows.some((b) => b.name.toLowerCase().includes(k)))) failures["expected results"].push(`“${typed}” gives ${rows.length} rows (${headline(f)})`);
+}
+/* "Non-blueberry muffins", for every flavor and kind. */
+const FLAVOR_WORDS = [...new Set(BREADS.flatMap((b) => b.name.toLowerCase().split(/[^a-z]+/)))].filter((w) => /^(?:plain|everything|blueberry|almond|chocolate|butter|fudge|oreo|apple|cinnamon|raisin|custard|cappuccino|banana|powdered|frosted|crunch|cheese|honey|cream)$/.test(w));
+const kindOf = (b) => (/(bagel|muffin batter|muffin|croissant dough|croissant|donut|scone|cookie|danish|brownie|cheesecake|loaf|roll|snail)s?$/i.exec(b.name) ?? [])[1]?.toLowerCase();
+for (const kind of new Set(BREADS.map(kindOf).filter(Boolean))) for (const w of FLAVOR_WORDS) {
+  const many = kind.replace(/loaf$/, "loave").replace(/$/, "s").replace("batters", "batter").replace("doughs", "dough").replace("danishs", "danish");
+  for (const typed of [`non-${w} ${many}`, `non ${w} ${many}`]) {
+    same(typed, `${many}, not ${w}`);
+    never(typed, (b) => kindOf(b) === kind && b.name.toLowerCase().includes(w));
+  }
+}
+
 /* 6. Nothing typed goes unanswered or stops the page */
 const ODD = ["hello", "the", "hi there", "and", "please", "a", "?", "%", "(((", "\\", "|", ";", "'", '"', "🍜", "🙏🏽", "👨‍👩‍👧", "🇬🇺", "𩸽", "𠮷", "constructor", "__proto__", "toString", "hasOwnProperty", "x".repeat(3000), "bagel ".repeat(500), "without", "no", "free", "keep out"];
 for (const typed of ODD) {
@@ -558,6 +645,7 @@ console.log(`${ruled} searches that rule something out, ${count("ruled out")} sh
 console.log(`${pairs} of them “except A and B”: ${pairsShown} still listed something, and none may list A or B. ${polite} searches with manners around them.`);
 console.log(`${orders} made-up orders, ${held} held for Sales.`);
 console.log(`${beside} orders for two names. ${sizes} refused sizes and counts, ${sizesShown} still listed something. ${shapes} orders that say what they need beside what they don't.`);
+console.log(`${twice} orders said another way.`);
 console.log(`${ODD.length} odd searches, ${count("no answer")} without an answer.`);
 console.log(`${sentences} sentences for the plain-search check, ${count("not a plain search")} wrong. ${closed.length} of ${opens.length} ordinary searches closed: ${closed.slice(0, 12).map((f) => f.typed).join("; ")}`);
 if (Object.values(failures).some((l) => l.length > 0)) process.exitCode = 1;

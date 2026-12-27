@@ -96,7 +96,7 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
   return (
     <div className="answer">
       {help === "join" && <p>To buy from IDI for the first time, talk to Sales.</p>}
-      {(help === "accounts" ? [ACCOUNTING] : help === "join" ? [SALES] : [SALES, ACCOUNTING]).map((c) => (
+      {(help === "accounts" ? [ACCOUNTING, SALES] : help === "join" ? [SALES] : [SALES, ACCOUNTING]).map((c) => (
         <p key={c.label}>
           {c.label}
           <a className="answer-big" href={c.tel}>
@@ -201,7 +201,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       )}
       {pickup && !clear && <PickupLine />}
       {after && card}
-      {!all && !several && (
+      {(!all || (card && !rows)) && !several && (
         <div className="own-words">
           {(rows || card || two) && <p>Something else in mind?</p>}
           {whole(rows || card || two || help ? "Ask a question" : found.need === "order" ? "Ask about this order" : "Ask us")}

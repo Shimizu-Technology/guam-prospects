@@ -32,6 +32,7 @@ export const PAIRS: [RegExp, string][] = [
   // "Rice if you have it, if not bagels": the second is their second choice.
   [/\b(if (?:you|u|yall|they) (?:(?:do|still|got) )?(?:have|carry|sell|stock|got)\b(?: (?:it|them|any|some|that|those|in stock))*)(?: ;)? if not\b/g, "$1 ;"],
   // Run out, so they want more.
+  [/\b(?:(?:we|i) )?(?:dont|do not|didnt|did not|never|not) (?:(?:quite|really|even) )?(?:(?:have|got|get|order) )?enough (?:of (?:the |our )?)?(?!(?:room|space|time|money|staff|people|help|info|information|storage|to)\b)(?=[a-z]{3})/g, "need "],
   [/\b(?:have|got) no ((?:[a-z]+ ){1,4}?)(?:at (?:home|the (?:shop|store|house|restaurant|office))|in the (?:house|kitchen|freezer|fridge|pantry))\b/g, "$1"],
   [/\b(?:(?:we|i) )?(?:lost|misplaced) (?:my|our|the|your) (?:(?:old|last|new) )?(?:price ?)?(?:list|sheet)s?\b(?=.*\bhow much\b)/g, " "],
   // Any will do, so it adds nothing to look for.
