@@ -136,7 +136,7 @@ export function printedFact(p: Product, foods: string[]): string | undefined {
 export const LABEL_WORDS = new Set([...INGREDIENTS.values()].flatMap((text) => fold(text).split(" ")).filter((w) => w.length > 2 && !/^(?:and|for|with|from|than|less|other|natural|freshness|preserve|finest|organic|pure|approved|processed|prevent|caking)$/.test(w)));
 
 /** Every word a page says about what's in an item. */
-const SAID = new Set([...INGREDIENTS.values(), ...MENTIONS.values()].flatMap((text) => fold(text).split(" ")).filter((w) => w.length > 2 && !/^(?:and|for|with|from|than|less|real|sweet)$/.test(w)));
+const SAID = new Set([...INGREDIENTS.values(), ...MENTIONS.values()].flatMap((text) => fold(text).split(" ")).filter((w) => w.length > 2 && !/^(?:and|for|with|from|than|less|real|sweet|other|may|contains?|one|are|following)$/.test(w)));
 const LABELS = [...INGREDIENTS.values(), ...MENTIONS.values()].map((text) => ` ${pieces(text).map(fold).join(" | ")} `);
 /** Foods people leave out that no page here lists, and the kit doesn't. */
 const ELSEWHERE = new Set("honey agave molasses maple palm malt".split(" "));

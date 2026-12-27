@@ -933,7 +933,9 @@ html:has([data-site="archway"] .tbs-drink) {
       display: inline-flex;
       flex: none;
       align-items: center;
+      justify-content: center;
       gap: 9px;
+      min-width: 46px;
       min-height: 46px;
       padding: 0 15px 0 12px;
       border: 2px solid rgb(42 21 11 / 0.28);
@@ -971,8 +973,6 @@ html:has([data-site="archway"] .tbs-drink) {
       gap: 4px;
       button {
         gap: 5px;
-        min-width: 44px;
-        justify-content: center;
         padding-inline: 6px;
         font-size: 0.875rem;
       }

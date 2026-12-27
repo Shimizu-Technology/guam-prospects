@@ -501,11 +501,11 @@ const DATES = new RegExp(`(?:\\b(?:by|on|before|after|for|until)\\s+)?(?:\\bthe\
 /** "@ $20", "$20 each": what they'd pay isn't a size either. */
 const PRICED = /@\s*\$?\d+(?:[.,]\d+)*|\$\s?\d+(?:[.,]\d+)* ?(?:each|ea|per|a)\b(?: (?:case|box|bag|bottle|jug|lb|pound)\b)?/gi;
 
-const FLAVOR_WORDS = new Set(PRODUCTS.flatMap((p) => tokens(p).name).filter((w) => (w.length > 3 || w === "dek") && !kindOf(w) && !WEAK.has(w) && !/\d/.test(w)));
+const FLAVOR_WORDS = new Set(PRODUCTS.flatMap((p) => tokens(p).name).filter((w) => (w.length > 3 || w === "dek") && w !== "teabag" && !kindOf(w) && !WEAK.has(w) && !/\d/.test(w)));
 const NAMES = PRODUCTS.flatMap((p) => (/[“”]/.test(p.name) ? [p.name, p.name.replace(/[“”]/g, "")] : [p.name]));
 
 const RULING =
-  /\b(?:hates?|dislikes?|sick of|tired of|can(?:no|['’]?)t stand|(?:do|does)n['’]?t (?:like|want|need)|not (?:a )?(?:big )?fans? of|(?:but )?not|(?:are|is)n['’]?t|no|except(?:ing)?(?: for)?|but for|barring|without|minus|besides|other than|apart from|aside from|rather than|(?:anything|everything|all) but|instead of(?! (?:our|my|the) (?:usual|regular|normal)\b)|none of|omit|avoid(?:ing)?|skip|nix|sans|ditch|pass on|hold|exclud(?:e|ing)|leave(?: out| off)?(?! [^,.;]*\b(?:at|by|with|on|in|outside|near|behind|for)\b)|nothing (?:from|with|by)|never|scratch|sin|not feeling|cancel(?:l?ing)?|remove|delete|strike|take (?:off|out)(?= (?:the|my|our|that)\b)|complain(?:s|ed|ing)? about|(?:i['’]?m|we['’]?re|so) over)(?:\s*[:=]\s*|\s+[-–—]+\s*|\s+)(?:(?:the|any|from|your|my|our|all|of|that|those|this|these|more)\s+)*/gi;
+  /\b(?:hates?|dislikes?|sick of|tired of|can(?:no|['’]?)t stand|(?:do|does)n['’]?t (?:like|want|need)|not (?:a )?(?:big )?fans? of|(?:but )?not|(?:are|is)n['’]?t|no|except(?:ing)?(?: for)?|but for|barring|without|minus|besides|other than|apart from|aside from|rather than|(?:anything|everything|all) but|instead of(?! (?:our|my|the) (?:usual|regular|normal)\b)|none of|omit|avoid(?:ing)?|skip|nix|sans|ditch|pass on|hold|exclud(?:e|ing)|leave(?: out| off)?(?! [^,.;]*\b(?:at|by|with|on|in|outside|near|behind|for)\b)|nothing (?:from|with|by)|never|scratch|sin|not feeling|cancel(?:l?ing)?|remove|delete|strike|take (?:off|out)(?= (?:the|my|our|that)\b)|complain(?:s|ed|ing)? about|(?:i['’]?m|we['’]?re|so) over|save for|ixnay on|not (?:really )?into|(?:bump|kill|axe|scrap|toss|pull|lose|drop|86|eighty-six)(?= (?:the|my|our)\b)(?![^,.;:!?\n]*\b(?:to|up|by|off|at|on) (?!my\b|our\b|the (?:order|list)\b)))(?:\s*[:=]\s*|\s+[-–—]+\s*|\s+)(?:(?:the|any|from|your|my|our|all|of|that|those|this|these|more)\s+)*(?:(?:anything|everything|the ones|ones|those|stuff|things)\s+(?:with|containing|that (?:has|have|contains?|uses?))\s+(?:any\s+)?)?/gi;
 /** "No vanilla, caramel or hazelnut" is three things they don't want. "No taro, just matcha" is one. */
 function carried(text: string): string {
   let out = text;
@@ -641,6 +641,11 @@ function asNo(typed: string): string {
     .replace(/\b(?:no|not|without) (?:pre-?)?ground(?: coffee)?\b/gi, "whole bean")
     .replace(/\b(?:no|not|without) whole[- ]?beans?\b(?! or\b| and\b)/gi, "ground")
     .replace(BRAND_FREE, "no $1,")
+    // "Dye-free torani" and "nothing artificial".
+    .replace(/\b(?:that['’]?s |that is |that are )?(dye|colou?r|colou?ring|preservative|sweetener|stevia|sucralose|corn syrup|additive)s?[- ]free\b/gi, "no $1")
+    .replace(/\bnothing (?=artificial\b)/gi, "no ")
+    // "Lavender? If not, vanilla is fine" wants either.
+    .replace(/[,.?!]*\s+if not,?\s+(?=\p{L})/giu, ", ")
     .replace(/\bw\/ ?o(?:ut)?\b/gi, "without")
     // "Smoothie -banana". A dash at the start of a line is a list.
     .replace(/(\S[^\S\n]+)-(?=\p{L}[\p{L}\d])/gu, "$1no ")
@@ -655,6 +660,8 @@ function asNo(typed: string): string {
 /** "Sugar free" is one word by now, so sugar isn't in it. */
 const inOwn = (p: Product, what: string) => hit(tokens(p).own, what, true);
 
+/** Both, the way the pages print them. We leave out either for the other, and never say they're the same. */
+const RED = "FD&C Red #4 and Red #40";
 /** The thing right at the start of these words, and how many of them it takes. */
 function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { long: number; whole?: string }) | undefined {
   const text = typed.join(" ");
@@ -663,7 +670,8 @@ function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { 
   const starts = (name: string) => rest.startsWith(`${name} `);
   const named = allergic ? undefined : WHOLE.find(([name]) => folded.startsWith(`${name} `));
   const itself = (p: Product) => named !== undefined && fold(p.name) === named[0];
-  const found = (one: Refusal, long: number) => ({ ...one, is: (p: Product) => itself(p) || one.is(p), long: Math.max(long, named?.[1] ?? 0), whole: named?.[0] });
+  const exactly = named && /%/.test(raw) ? PRODUCTS.find((p) => /%/.test(p.name) && fold(p.name) === named[0])?.name : undefined;
+  const found = (one: Refusal, long: number) => ({ ...one, label: exactly ?? one.label, is: (p: Product) => itself(p) || one.is(p), long: Math.max(long, named?.[1] ?? 0), whole: named?.[0] });
 
   const brand = BRAND_STARTS.find(([, start]) => starts(start))?.[0];
   if (brand) return found({ label: brand, brand, is: (p) => p.brand === brand }, brand.split(" ").length);
@@ -684,7 +692,7 @@ function refusal(typed: string[], raw: string, allergic: boolean): (Refusal & { 
     // How far it reaches is up to what comes next: "no sugar free vanilla syrup" is only that vanilla.
     return ((one: Refusal, size: number) => ({ ...one, long: size }))(other.test(raw) ? { label: line === "Sugar Free Syrups" ? "sugar-free" : "zero sugar", trait: true, is: (p) => p.group === line } : { label: "sugar-free", trait: true, is: (p) => hit(tokens(p).own, "sugarfree") }, long);
   }
-  const food = (what: string, long: number) => found({ label: what === "caramel" ? "caramel and caramel color" : /^(?:nut|peanut|egg|dye)$/.test(what) ? `${what}s` : proper(what), food: what, is: (p) => holds(p, what) || inOwn(p, what) || !printsAll(p) }, long);
+  const food = (what: string, long: number) => found({ label: what === "caramel" ? "caramel and caramel color" : /^red 40?$/.test(what) ? RED : /^(?:nut|peanut|egg|dye)$/.test(what) ? `${what}s` : proper(what), food: what, is: (p) => holds(p, what) || inOwn(p, what) || !printsAll(p) }, long);
   // With an allergy, a flavor is a food. The diet words read those.
   // "Dark roast" is one thing.
   const roast = allergic ? null : (/^(dark|medium|light)(?:[- ]roast(?:ed|s)?\b| (?:one|ones)\b)/i.exec(text) ?? (/\b(?:coffees?|espresso|beans?)\b/i.test(raw) ? /^(dark|medium|light)\b(?! (?:choc|cocoa|ital))/i.exec(text) : null));
@@ -845,7 +853,7 @@ const several = raw.replace(/\b(?:no|without|not|minus|except)\b[^,;\n]*/gi, "")
       const [foods, things] = [none.filter((one) => one.food), none.filter((one) => !one.food)];
       return {
         left: left.map((one) => one.label),
-        none: [...(foods.length > 0 ? [`None of these pages list ${names(foods)}.`] : []), ...(things.length > 0 ? [`There’s no ${names(things)} in this list.`] : [])],
+        none: [...(foods.length > 0 ? [`None of these pages list ${names(foods).replace(/ and (?=caramel color|Red #40)/g, " or ")}.`] : []), ...(things.length > 0 ? [`There’s no ${names(things)} in this list.`] : [])],
       };
     },
     unclear,
@@ -960,6 +968,10 @@ function cut(lines: string): string[] {
   const parts: string[] = [];
   let lead = "";
   const ors = withoutClosing(lines)
+    // "Tapos" and "saka" are "then".
+    .replace(/\s+(?:tapos|at saka|saka|tsaka)\s+/gi, ", ")
+    // One sentence is never the end of another's item. "Dr." and "lb." don't end one.
+    .replace(/(\p{L}{3,}|\d)([.!?]+)[^\S\n]+(?=[\p{L}\d])/gu, (all, last: string) => (/^(?:lbs|approx|pcs|gal|case|btl|mrs)$/i.test(last) ? all : `${last}\n`))
     .replace(/\bharney (?:and|&|n) sons\b/gi, "harney sons")
     // "4 taro 2 red velvet" is two, with nothing between them but how many.
     .replace(/(\d{1,3} (?:\p{L}{3,} ){1,4})(?=\d{1,3} (\p{L}{3,}))/gu, (all, one: string, next: string) => (listable(next) && tidy(one.replace(/^\d+ /, "")).every(listable) ? `${one.trimEnd()}, ` : all))
@@ -978,7 +990,10 @@ function cut(lines: string): string[] {
   for (const one of splitOrder(text.replace(/^[^!\n]{3,80}!+\s+(?=\p{L})/u, (says) => (idle(says) ? "" : says)), { names: NAMES }).map(begin)) {
     // "6 honeydew, 6 taro": in a list, a bare number is how many.
     const part = one.replace(/^(?:\d+|one|two|three|four|five|six|ten)\s+(?=\p{L}{3})/iu, (count) => (COUNTED.test(one) || isSize(tidy(one.slice(count.length))[0] ?? "") ? count : ""));
-    if (!describes(part)) {
+    // "The kids love blueberry, how much for the syrup": the syrup is the blueberry.
+    const back = parts.length > 0 && /\b(?:the|that|those|this) (?:syrup|sauce|powder|tea|coffee|frappe|mix|puree)s?\b/i.test(part) && read(part).all.every((w) => kindOf(w) !== undefined || around(w)) && read(parts.at(-1)!).all.some((w) => FLAVOR_WORDS.has(w) || FLAVOR_WORDS.has(single(w)));
+    if (back) parts[parts.length - 1] += ` ${single(/\b(?:the|that|those|this) (\p{L}+)/iu.exec(part)?.[1] ?? "")}`;
+    else if (!describes(part)) {
       parts.push(`${lead}${part}`);
       lead = "";
     } else if (parts.length > 0) parts[parts.length - 1] += ` ${part}`;
@@ -1131,10 +1146,10 @@ const ABOUT_DIET = words("no not non without any contain contains containing fre
 const nearlyOurs = (word: string) => word.length > 4 && !EVERYDAY.has(word) && !FILLER.has(word) && !BREAKS.has(word) && ITEM_WORDS.some((w) => w[0] === word[0] && slips(word, w) === 1);
 
 /** How people text. None of these says anything about the thing itself. */
-const CHAT = words("prep omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
+const CHAT = words("tapos saka tsaka doing smh tmrw haha hahaha ngl tbh fr idk btw fyi prep omg lol yo hi hii hey hello heyy sup aight bet kiddo kiddos bridal her his yesterday morning gonna wanna gotta thx surprise wassup finally opened talked yay isang lets whichever chance rn dunno lil mascot excited ppl tooth availability swing strong stronger strongest bold");
 /** Safe whole, though a word in them isn't. */
 const CHATTY = [
-  /\bi was (?:just )?wondering (?:if|whether) you(?: guys)? (?=have|carry|sell|stock|got|get)/gi,
+  /^sorry[, ]+(?:that was the )?wrong (?:list|number|order|one)\b[^.,!?\n]{0,20}[.,!?]+/gi, /\bi was (?:just )?wondering (?:if|whether) you(?: guys)? (?=have|carry|sell|stock|got|get)/gi,
   /\b(?:strictly|solely|exclusively)\b/gi,
   /\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b|\brunning on fumes\b|\b(?:ever )?c(?:a|o)mes? back in(?: stock)?\b|\b(?:machines? )you did(?:n['’]?t)? sell\b/gi,
   /\b(?:it['’]?s|this is|i['’]?m) (?!(?:awful|gross|nasty|terrible|horrible|disgusting|garbage|trash|bad|bitter|worse|worst|wrong|stale|sour|weird)\b)\p{L}+ (?=(?:from|with|at|over at)\b)|^(?:hi|hey|hello) (?:it['’]?s|this is) \p{L}+(?=,)/giu,
@@ -1310,7 +1325,7 @@ function search(query: string, typed = query.trim()): Found {
   // Nothing here is 25 letters long, and reading one that is would hold up the page.
   const said = visible(query).replace(/[a-z]{25,}/gi, (word) => word.slice(0, 25)).replace(/[^\S\n]+/g, " ").trim();
   // "Jan 15" and "12/31" are days, never a size or a count.
-  const body = listing(said.replace(/\b(?:dark|medium|light)(?: roast)? or (?:dark|medium|light) roasts?\b(?: coffees?| beans?)?/gi, "roast coffee").replace(OPENING_UP, "").replace(WHO_WE_ARE, "").replace(/\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b/gi, " "));
+  const body = listing(said.replace(/^(?:(?:hi|hey|hello)[,!. ]+)?(?:just )?(?:a |one |got a |i have a )?(?:quick|small|one|silly|dumb) (?:q|question|one)\b[\s,:.!-]+/i, "").replace(/([.!?])\s+(?:(?:a |my |our |the )?(?:customers?|guests?|boss|someone|wife|husband|friend) (?:is |was |keeps? |wants? to |are )?(?:asking|asked|wondering|know|knows?))[.!? ]*$/i, "$1").replace(/\b(?:dark|medium|light)(?: roast)? or (?:dark|medium|light) roasts?\b(?: coffees?| beans?)?/gi, "roast coffee").replace(OPENING_UP, "").replace(WHO_WE_ARE, "").replace(/\binstead of (?:our|my|the) (?:usual|regular|normal)(?: \d+)?\b/gi, " "));
   const undated = body.replace(DATES, " ").replace(PRICED, " ").replace(/[^\S\n]+/g, " ").trim() || body;
   // A pasted order keeps its lines until it's cut into parts.
   const { text: marked, ...refusals } = ruledOut(undated);
@@ -1382,7 +1397,9 @@ function search(query: string, typed = query.trim()): Found {
   let use = false;
   const [, before = "", after = ""] = USE.exec(stripped) ?? [];
   // "Looking for" and "a price for" come before the thing itself.
-  if (before && !/\b(?:looking|searching|shopping|hunting|asking|price|prices|pricing|quote|quotes|order|orders|need|except|thanks)$/i.test(before)) {
+  // "A wedding for 150, need printed napkins": nothing before the "for" is ours, and something after it is.
+  const ofOurs = (text: string) => read(text).all.some((w) => FLAVOR_WORDS.has(w) || FLAVOR_WORDS.has(single(w)) || kindOf(w) !== undefined || GOODS.has(w) || MACHINES.has(w) || FLAVORS.has(w) || NOUNS.has(w) || single(w) in MADE_WITH || hit(ITEM_WORDS, w, true));
+  if (before && (ofOurs(before) || !ofOurs(after)) && !/\b(?:looking|searching|shopping|hunting|asking|price|prices|pricing|quote|quotes|order|orders|need|except|thanks)$/i.test(before)) {
     const head = read(before).all;
     const main = meaning(head);
     const about = main.some((w) => SERVICE.has(w) || PARTS.has(w) || DELIVERY.has(w) || MACHINES.has(w) || w === "machine") || FAULT.test(before) || makerIn(head);
@@ -1437,6 +1454,13 @@ function search(query: string, typed = query.trim()): Found {
     if (list.length === 0) return { items: [], related: [] };
     const exact = match(list, forms);
     if (exact.items.length > 0) return exact;
+    // "Torani blue" is on its way to blueberry.
+    const last = list.at(-1)!;
+    const whole = list.length > 1 && exact.related.length === 0 && last.length > 3 && EVERYDAY.has(last) && !FALSE_START[last] ? [...FLAVOR_WORDS].filter((w) => w.startsWith(last) && w !== last) : [];
+    if (whole.length === 1) {
+      const ended = match([...list.slice(0, -1), whole[0]!], forms);
+      if (ended.items.length > 0) return ended;
+    }
     const soft = loose(list);
     if (soft.length > 0 && soft.length < list.length) {
       const close = match(soft, forms);
@@ -1455,7 +1479,9 @@ function search(query: string, typed = query.trim()): Found {
     const poured = soft.map(poursOf).find((is) => is !== undefined);
     const alike = (list: Product[]) => {
       const some = poured === undefined ? [] : list.filter((p) => tokens(p).pack.some((w) => poursOf(w) === poured));
-      return some.length > 0 ? some : list;
+      const sizes = soft.filter((w) => isSize(w) && /\d[a-z]/.test(w));
+      const same = sizes.length > 0 ? some.filter((p) => sizes.every((w) => sizeGrade(p, w) === 2)) : [];
+      return same.length > 0 ? same : some.length > 0 ? some : list;
     };
     if (naming.length > 0 && naming.length < soft.length) {
       const close = match(naming, forms);
