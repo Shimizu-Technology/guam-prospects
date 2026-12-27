@@ -400,7 +400,8 @@ html:has([data-site="archway"] .tbs-drink) {
   }
   .tbs-detail-inner {
     padding: 8px 0 52px;
-    > :is(.tbs-picks, .tbs-prints, .tbs-go):first-of-type {
+    /* On a phone the list is the first thing in the layer. On a wide screen the line above it needs its own room. */
+    h2 + :is(.tbs-picks, .tbs-prints, .tbs-go) {
       margin-top: 0;
     }
     h2 {
@@ -970,7 +971,9 @@ html:has([data-site="archway"] .tbs-drink) {
       gap: 4px;
       button {
         gap: 5px;
-        padding-inline: 7px;
+        min-width: 44px;
+        justify-content: center;
+        padding-inline: 6px;
         font-size: 0.875rem;
       }
       i {
@@ -2054,7 +2057,7 @@ html:has([data-site="archway"] .tbs-drink) {
       align-self: start;
     }
     .tbs-picks {
-      margin-top: 18px;
+      margin-top: 14px;
       button {
         min-height: 72px;
       }
@@ -2067,7 +2070,7 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     .tbs-prints,
     .tbs-overview {
-      margin-top: 18px;
+      margin-top: 14px;
       font-size: 1.3125rem;
     }
     .tbs-prints a {

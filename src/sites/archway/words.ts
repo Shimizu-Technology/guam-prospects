@@ -55,6 +55,9 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
   [/\bthai iced tea\b/g, "thai tea"],
   [/\bice(?:d)? ?coffees?\b/g, "iced coffee"],
   [/\bice ?(?:maker|machine)(s?)\b/g, "icemachine$1"],
+  // Who's asking, not what they want, unless it's in a name here: "Matcha Zen Café Blend", "Café Caramel Latte".
+  [/\b(?:coffee|tea|juice|smoothie|sandwich|dessert|ice ?cream|boba|milk ?tea|bubble tea|pizza|burger|ramen|food) (?:shops?|stands?|trucks?|kiosks?|trailers?|carts?|joints?|bars?)\b/g, "restaurant"],
+  [/\b(?:zen cafe|cafes?(?! (?:blend|caramel|latte|mocha|style)\b| (?:c|ca|car|cara|caram|carame|b|bl|ble|blen|l|la|lat|latt)$))\b/g, (all) => (all === "zen cafe" ? all : "restaurant")],
   // Diet words come before "sugar free", which is a kind of syrup.
   [/\bno added sugar\b|\bno sugar added\b/g, "noaddedsugar"],
   [/\b(?:un|non ?)sweetened\b/g, "unsweetened"],
@@ -270,6 +273,7 @@ export function closest(list: string[], word: string): string[] {
 }
 
 const OPENERS: RegExp[] = [
+  /^(?:(?:i['’]?m |i am |i was |we were |we['’]?re )?(?:just )?(?:checking|wondering|curious|asking|seeing)|(?:just )?want(?:ed)? to (?:ask|know|check|see)|(?:can|could) you tell me|do you know|let me know) (?:if|whether)\b[\s,]*(?:you|u|ya|y['’]?all|they)?(?: guys)? (?:also |still |even )?(?:have|carry|sell|stock|offer|do|supply|got|get)?\b\s*/i,
   /^(?:hi|hello|hey|hafa adai|håfa adai|(?:good )?(?:morning|afternoon|evening)|buenas|yo)\b[\s,!.]*/iu,
   /^(?:please|also|ok|so|um)\b[\s,]*/i,
   /^(?:do|does|did|would|can|could) (?:you|u|ya|y['’]?all|they|your (?:shop|store))(?: guys)? (?:also |still |even )?(?:have|carry|sell|stock|offer|do|supply|got|get|source|order|bring in)\b\s*/i,

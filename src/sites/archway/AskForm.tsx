@@ -61,7 +61,10 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   // Someone taps Taro, then writes "no taro, just matcha". They can take the item off, and put it back.
   const [off, setOff] = useState(false);
   const picked = about[0] && PICKED.has(about[0][0]) ? about[0][1] : undefined;
-  const rows = off ? about.filter(([label]) => THEIRS.has(label)) : about;
+  // The name for the printing is theirs, so it stays when the item goes. It has its own Remove.
+  const toPrint = about.find(([label]) => label === "Name to print")?.[1];
+  const [nameless, setNameless] = useState(false);
+  const rows = about.filter(([label]) => (!off || THEIRS.has(label)) && !(nameless && label === "Name to print"));
   // What Preview still needs, by box.
   const [asked, setAsked] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -110,6 +113,8 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
 
   function takeOff(next: boolean) {
     setOff(next);
+    // An empty box is only a mistake once they ask for the preview again.
+    setAsked(false);
     if (next) {
       takenOff.add(key);
       // Our own question asks about that item, so it goes too, wherever they wrote around it. Their words never do, even when they're the same.
@@ -137,6 +142,11 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     box.current?.focus();
   }
 
+  function dropName(next: boolean) {
+    setNameless(next);
+    box.current?.focus();
+  }
+
   /** Kept as they type, so Back before the preview doesn't lose it. */
   function from(next: { business: string; reply: string }) {
     setBusiness(next.business);
@@ -152,6 +162,7 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
       return;
     }
     sender = { business, reply };
+    setAsked(false);
     setPreview(true);
   }
 
@@ -191,14 +202,15 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         <form ref={form} onSubmit={submit} noValidate>
           <dl className="kit-rows">
             {[...rows, ["Goes to", `${BUSINESS.name} · ${BUSINESS.email}`] as const].map(([label, value], i) => {
-              const removable = i === 0 && !off && picked !== undefined;
+              const isName = label === "Name to print";
+              const removable = isName || (i === 0 && !off && picked !== undefined);
               return (
                 <div key={label} data-remove={removable || undefined}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>
                   {removable && (
                     <dd>
-                      <button type="button" className="kit-remove" onClick={() => takeOff(true)} aria-label={`Remove ${value} from the message`}>
+                      <button type="button" className="kit-remove" onClick={() => (isName ? dropName(true) : takeOff(true))} aria-label={`Remove ${value} from the message`}>
                         Remove
                       </button>
                     </dd>
@@ -210,6 +222,11 @@ export function AskForm({ ask, onClose }: { ask: Ask; onClose: () => void }) {
           {off && picked && (
             <button type="button" className="kit-suggest" onClick={() => takeOff(false)}>
               Put back “{picked}”
+            </button>
+          )}
+          {nameless && toPrint && (
+            <button type="button" className="kit-suggest" onClick={() => dropName(false)}>
+              Put back “{toPrint}”
             </button>
           )}
           {fields.map(({ label, required }) => (

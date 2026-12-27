@@ -210,7 +210,7 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], careful, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], careful, unroasted, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -241,14 +241,18 @@ export function RangePage() {
   // One line on how the search went. It never says what an item is, and never that it's the one they meant.
   let line = `${found.length} ${found.length === 1 ? "item" : "items"}${layer ? ` in ${layer.name.toLowerCase()}` : ""}`;
   if (heading) line = heading;
-  else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our partner brands. Ask which items and sizes we carry.`;
+  else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our brands. Ask which items and sizes we carry.`;
   else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = "Here’s where to go:";
   else if (items.length + related.length === 0) line = "We couldn’t match that wording. Ask us.";
   else if (!understood && !sure) line = "Closest matches. We’ll send your exact words.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
   const box = q !== "" && answer !== LOADING && ((items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && !leads.some((lead) => lead.ask?.question === q);
+  // Whatever was left out, not found or not checked, one tap still sends the whole question.
+  const partly = left.length + none.length + missing.length + notes.length > 0 || careful || unroasted || byName;
   // What they named is here, so it's counted. The rest of what they wrote still has its own way to us.
-  const ways = !box && !understood && q !== "" && !leads.some((lead) => lead.ask?.question === q) ? [askOwn(q), ...leads] : leads;
+  const ways = !box && (!understood || partly) && q !== "" && !leads.some((lead) => lead.ask?.question === q) ? [askOwn(q), ...leads] : leads;
+  // What's gone from the list, in their words, and only what really is.
+  const dropped = [...left, ...(careful ? ["items whose pages don’t print ingredients"] : []), ...(unroasted ? ["coffees whose pages don’t print a roast"] : [])];
   const only = partners.length === 1 ? partners[0] : undefined;
   // An item they were shown because nothing was quite it says so in the message too. One with an allergy beside it just says what it is.
   const isClose = (from: "items" | "related") => (p: Product) => q !== "" && !named?.has(p) && relatedTitle !== ASKED && (from === "related" || (!understood && !sure));
@@ -345,11 +349,9 @@ export function RangePage() {
                 </p>
               )}
               {ways.length > 0 && <Leads leads={ways} />}
-              {left.length > 0 && items.length + related.length > 0 && (
+              {items.length + related.length > 0 && (dropped.length > 0 || none.length > 0 || byName) && (
                 <p className="tbs-also">
-                  We left out {left.join(", ").replace(/, (?=[^,]*$)/, " and ")}
-                  {careful && ", and items whose pages don’t print ingredients"}.
-                  {byName && " Some of these pages don’t print ingredients. Ask us to check."}
+                  {[dropped.length > 0 && `We left out ${dropped.join(", ").replace(/, (?=[^,]*$)/, dropped.length > 1 && (careful || unroasted || dropped.some((one) => / and /.test(one))) ? ", and " : " and ")}.`, ...none, byName && "Some of these pages don’t print ingredients. Ask us to check."].filter(Boolean).join(" ")}
                 </p>
               )}
               {notes.map((note) => (
@@ -385,7 +387,7 @@ export function RangePage() {
           {!q && !layer && (
             <aside className="tbs-more">
               <h2>Four more brands to ask about</h2>
-              <p>These are among our partner brands, but their items aren’t on this list.</p>
+              <p>These are among our brands, but their items aren’t on this list.</p>
               <ul>
                 {PARTNERS.map((name) => (
                   <li key={name}>

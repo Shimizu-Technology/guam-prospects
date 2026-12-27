@@ -85,6 +85,8 @@ export const holds = (p: Product, word: string): boolean => {
   if (/\bcane sugar$/.test(food) && /\bsugar\b/.test(fold(INGREDIENTS.get(p.id) ?? ""))) return true;
   return p.warns.foods.includes(food) || (p.warns.askMilk === true && food === "milk") || (p.warns.facility !== undefined && SHARED.test(food)) || says(everything(p), food);
 };
+/** Is this very word on its page? */
+export const mentions = (p: Product, word: string) => everything(p).split(" ").includes(word);
 /** Is this food in these words? "Sugar free" isn't sugar, and cocoa butter isn't butter. */
 const says = (text: string, food: string) => pattern(food).test(/sugar|sweetener/.test(food) ? text.replace(/\b(?:sugar free|zero sugar)\b/g, "") : food === "milk" ? text.replace(NOT_MILK, "") : text);
 
