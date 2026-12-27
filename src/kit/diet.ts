@@ -85,9 +85,13 @@ function fold(text: string): string[] {
     .replace(/(?<=[,.;]\s*)(?!(?:no|walang?|hindi|ayaw|huwag|wag|and|or)\b)((?:[a-z]+ ){0,3}?[a-z]+) (?:na ?lang|lang|lamang)\b/g, "just $1")
     // "No beef or pork. Chicken please": a new sentence that asks is what they want.
     .replace(/(?<=[a-z][.!?]\s+)(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes)\b)(?=(?:[a-z]+ ){1,3}(?:please|pls|plz)\b)(?!(?:[a-z]+ ){0,3}(?:too|either|also|free|out|off|no|not)\b)/g, "need ")
+    // "86 the shrimp, tuna 2 cs": an amount makes it an order.
+    .replace(/(?<=[a-z],\s*)(?!(?:no|not|nor|or|and|also|without|any|skip|hold|leave|avoid|keep|remove|than|need)\b)(?=(?:[a-z]+ ){1,3}\d+ ?(?:cs|c\/s|cases?|bags?|box(?:es)?|ctns?|dz|dozens?)\b)/g, "need ")
+    // "no pork - beef and chicken only", "without shrimp. Lobster and crab only": what follows is all they want.
+    .replace(/(?<=[a-z](?:\s+[-\u2013\u2014]\s+|\s*[;.:\n]\s*))(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes|just|only|the|if)\b)((?:[a-z]+,? ){1,6}?)only\b(?=[\s.!]*(?:please|pls|thanks?|thank you|po)?[\s.!]*$)/g, "just $1")
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
-    .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
+    .replace(/(^|[\s([{,;:])[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})|([([{])[-\u2212\u2013\u2014\uff0d] (?=[a-z]{3})/g, "$1$2no ")
     .replace(/\bn0(?= )/g, "no").replace(/\b(?:x|s)?cept(?= [a-z])/g, "except")
     // "no pig", "pig free", "we don't eat swine": pork. "pigs feet" reads the same in a printed name, so it still matches.
     .replace(/\b(?:pigs?|swine|hogs?)\b/g, "pork")
@@ -368,6 +372,14 @@ export const RAN_OUT = new RegExp([
 
 /** "No" words that rule nothing out: "no rush", "no. 10 can", "not today", "can't find", "free delivery". */
 const HARMLESS = [
+  // "nothing but Pepsi" is only Pepsi
+  /\bnothing but\b/g,
+  // "I need a quote, not an order, for 2 cases of Dove", "not ordering yet, just pricing", "not a rush"
+  /\bnot (?:an? (?:actual |real |firm )?|the )?(?:order|po)(?: yet| today| right now)?(?= ?(?:[,.;!?)|]|$))|\bnot (?:ordering|buying) (?:yet|today|now|right now|just yet|anything yet)(?= ?(?:[,.;!?)|]|$)| (?:just|only|but)\b)|\bnot (?:(?:really |in )?an? (?:big |huge |real )?(?:rush|hurry))\b/g,
+  // "no invoice needed yet", "no weekend delivery", "Cost-U-Less"
+  /\bno (?:invoices?|receipts?|signatures?|po|paperwork|samples?) (?:is |are )?(?:needed|necessary|required)(?: yet| today| for now| right now)?\b|\bno (?:(?:weekend|weekday|mon|tues|wednes|thurs|fri|satur|sun)(?:day)?s?|same[- ]day|next[- ]day|early|late|morning|afternoon|evening|night|holiday) deliver(?:y|ies)(?: (?:needed|necessary|required))?\b|\bcost[- ]?u[- ]?less\b/g,
+  // "we usually get ribeye from Costco but they're out, can we get 4 cases?"
+  /\bbut (?<=\b(?:get|buy|got|bought|order|ordered)\b.{3,80}\bfrom\b.{3,40}but )they ?(?:re|are|were|r) (?:all |sold |always |usually )?out(?= ?(?:[,.;!?|]|$)| (?:so|and|can|again|today|this week|right now|now)\b)(?: (?:again|today|this week|right now|now))?/g,
   FALLBACK,
   RAN_OUT,
   // "can u drop 6 cs", "not too fatty", "no smaller than 14 lb", "late notice", "looking to switch suppliers for beef", "send over pricing"
@@ -395,7 +407,7 @@ const HARMLESS = [
   // "nothing fancy, just need regular M&Ms"
   /\bnothing (?:fancy|special|crazy|major|complicated|big|extravagant)\b/g,
   /\bno\.? ?#?\d+\b(?! ?(?:oz|ounces?|lbs?|pounds?|in|inch|inches|ct|count|packs?|pk|gal|gallons?|liters?|l|ml|")(?:\s|$))/g,
-  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
+  /\b(?:no|not) (?:rush|hurry|problem|worries|later|idea|charge|clue|more than|less than|sure|yet|today|tomorrow|tonight|until|till|(?:before|after)(?= (?:the )?\d| (?:(?:the )?(?:first|last|end)|noon|midnight|dark|sun|hours|lunch|breakfast|dinner|school|work|church|mass|closing|opening|then|that|this|next|today|tomorrow|tonight|christmas|new year|easter|thanksgiving|the (?:holidays?|weekend|party|fiesta|event|wedding|rush|morning|afternoon|evening)|(?:mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|we|i|you|they)\b|$)|(?<=\bnot )on|this week|next week|urgent|(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weds)\b/g,
   /\b(?:dont|do not|didnt|did not) (?:know|remember|see|mind|forget|find|you)\b/g,
   // "Please don't substitute." Not "don't substitute chicken".
   /\b(?:dont|do not) (?:sub|substitute|swap)(?: (?:it|them|this|anything|any|please|pls|thanks?))*(?= ?(?:$|[,.;!?|]))/g,
@@ -472,7 +484,7 @@ const SAYS_NO = new RegExp(
 export function spellNo(typed: string): string {
   return typed.replace(/\b(other|rather) then\b/g, "$1 than").replace(/\b(?:exept|excpet|exsept|excet|eccept|ecxept|exepct|execpt|xecpt|xcept|xept|xcpt|exepted|excep|'?cept|expect(?= for\b))\b/g, "except")
     // "everything exc mug", "all cans ex. dew". Not "ex large", "my ex"
-    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
+    .replace(/\bexc(?:\. ?|\s)(?=[a-z])/g, "except ").replace(/\b((?:all|any|every|everything|anything)(?: \w+){0,4}) ex\.? (?=[a-z])(?!(?:large|lg|small|sm|strong|hot(?! ?dogs?\b)|long|thin|thick|tender|virgin|wife|husband|boss|employee)\b)/g, "$1 except ")
     // "any cakes accept taro"
     .replace(/\b((?:any|every|all|everything|anything)(?: \w+){0,3}) accept (?=[a-z]|\d+%)(?!(?:ebt|snap|wic|cards?|credit|checks?|cash|visa|amex|food|payments?)\b)/g, "$1 except ")
     .replace(/\b(?:witout|whitout|witohut|withot|wihtout|wihout|withuot|wthout)\b/g, "without").replace(/\b(?:insted|instaed|insead|intead)\b/g, "instead").replace(/\bbeside (?=[a-z])(?!the |my |our |your |a |an |it\b|us\b|me\b|you\b)/g, "besides ");
@@ -480,7 +492,7 @@ export function spellNo(typed: string): string {
 
 /** "tåya'" is "taya". Only Latin letters lose their marks: が must stay が. */
 function plain(text: string) {
-  return spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")).normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ").replace(/\bn0(?= )/g, "no")
+  return spellNo(text.normalize("NFKD").toLowerCase().replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")).normalize("NFKC").replace(/['’‘`´]/g, "").replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without").replace(/(^|[\s([{,;:])[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})|([([{])[-\u2212\u2013\u2014\uff0d] (?=[a-z]{3})/g, "$1$2no ").replace(/\bn0(?= )/g, "no")
     // "latexfree", "powder-less"
     .replace(/\b(latex|powder)[\s-]?(?:free|less)\b/g, "$1 free").replace(/\s+/g, " ").trim();
 }
@@ -506,13 +518,15 @@ export function saysNo(text: string, names: Iterable<string> = []): boolean {
   // "beer, take out stout", "actually take out the gin". Not "take out containers" or "do you do take out".
   typed = typed.replace(/(^ ?|[,;.!?|] ?|\b(?:and|but|please|pls|actually|just|now|you|then) )take ?out (?=[a-z])(?!(?:contain\w*|box\w*|orders?|food|trays?|cups?|bags?|bowls?|plates?|lids?|menus?|window|packag\w*|suppl\w*|clamshells?|utensils|spoons?|forks?|cutlery|napkins?|sauces?|for|and|or|place|shop|restaurant|business|counter|stand|service|only|orders)\b)/g, "$1no ");
   // "shrimp? not today"
-  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$)/g, " no ");
+  typed = typed.replace(/(?<=[a-z]\?) ?not (?:today|tonight|now|right now|really|this (?:time|week|month|year))(?=[ .!]*$|[ .!,;]+(?!(?:but |maybe |just )?(?:tomorrow|tmrw?|tonight|next|on|by|for|after|later|the|(?:mon|tues?|wed|thu|fri|sat|sun)\w*)\b)[a-z\d])/g, " no ");
   // "peppers in every color bar red"
   typed = typed.replace(/\b(?:all|any|every|each) (?:\w+ )?(?:colou?rs?|kinds?|types?|sizes?|flavou?rs?|brands?|varieties|variety|styles?|cuts?) bar (?=[a-z\d])(?!(?:soap|stools?|mix\w*|food|snacks?|suppl\w*)\b)/g, "no ");
   // "switch to paper cups from foam". Not "switch to you from Sysco".
   typed = typed.replace(/\bswitch(?:ing|ed)? to (?!(?:you|yall|your)\b).{2,40}? from (?!(?:you|your|yall|us|another|a different|our)\b)/g, "no ");
   // "shrimp, no 16/20", "no 16 to 20", "no 12 x 1 lb", "rice no 50#". Not "no 10 can" or "no. 5 bags": those are numbers.
   typed = typed.replace(/\bno (?=\d[\d.]* ?(?:#|\/ ?\d|(?:to|thru|through) \d|(?<=\d)[-\u2013]\d|(?<=\d\d )\d\d\b(?! ?(?:cs|cases?|bags?|box(?:es)?|cans?|pcs?|pieces|trays?|packs?)\b)|[x×] ?\d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|liters?|ct|count)\b)|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|trays?|packs?|pks?|ct|count)\b))/g, "not no ");
+  // "bread, no 16, 24 or 28 oz": one unit at the end of the list.
+  typed = typed.replace(/\bno (?=\d[\d.]*(?: ?, ?\d[\d.]*)*,? (?:or|and|nor) \d[\d.]* ?(?:#|(?:lbs?|pounds?|oz|ounces?|kg|kilos?|grams?|gal|gallons?|liters?|packs?|pks?|ct|count|inch(?:es)?|in)\b))/g, "not no ");
   // "strip loin 0 x 1" is a trim.
   typed = typed.replace(/(?<![\d.])0 ?[x×] ?\d(?![\d.])/g, " | ");
   // "Tyson? Pass. How about Hormel?", "we'll pass". Not "pass this to sales".
