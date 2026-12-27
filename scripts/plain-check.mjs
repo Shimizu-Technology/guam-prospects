@@ -74,8 +74,8 @@ for (const item of listed) {
   for (const text of PLAIN) if (!reads(text.replaceAll("X", item), item)) say(`a plain search wasn't read: ${text.replaceAll("X", item)} [${unsureWords(text.replaceAll("X", item), (word) => word === item)}]`);
 }
 // A brand or a kitchen word in front of a food is still a plain search.
-for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
-for (const text of ["we cut Hormel item", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
+for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
+for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
 for (const [text, want] of Object.entries({
