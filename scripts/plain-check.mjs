@@ -5,6 +5,15 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "hold X until next month, rice 4 cases now", "hold X until january, need rice", "rice 5 / X 0 / milk 2",
+  "X no 73", "X not 80", "X 115 not 140", "X no 50, milk not 5", "X no 73%", "X no 50 please", "X not the 90", "X no 50 or 25", "no 73 on the X",
+  "no more X", "no more X in the cooler", "rice, no more X, need 2 cases", "no more X, need 2 cases of rice", "no more X in the cooler, send 2 cases rice", "no more X please, send rice", "no more X on the order, send 2 cases",
+  "2 cs rice. sorry X", "2 cs rice. stocked up on X", "we tried a different X", "2 cs rice. is anyone actually buying X",
+  "nobody here thinks X works", "pretending X works",
+  "the air force can keep the X", "short on patience with X", "Dr. Santos said X is bad for me", "if you're out of your mind X works", "X never works", "rice but not if you're out of X",
+  "we have X, need more rice",
+  "we used to order 10 cases of X, now just rice", "we used to order X",
+  "no hotel wants X", "our hotel never wants X",
   "send rice in lieu of X", "rice in place of X", "rice as a replacement for X", "I have X in stock. need rice.", "we already have X, need rice", "got X here, need rice", "hi, we have X. can you send rice",
   "isn't there anything besides X", "no price on the milk, no X", "isn't there a rice without X",
   "X again? really? rice", "X? in this economy? rice 2 cs", "had X, need rice",
@@ -72,6 +81,15 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "still water, 2 cs X", "still and sparkling water and X", "hold my order until friday, 3 cs X", "hold 5 cs X until friday",
+  "not 100% sure how many, 2 cs X",
+  "X no 10", "X item no 73", "X, no 1 grade", "PO no 451, X 3 cs", "X no. 73",
+  "no more X in the cooler, send 2 boxes", "no more X in the fridge, need 3 cases", "no more X at the bar, send 2 cases", "no more X in my stockroom, send 2 boxes", "no more X, need 2 cases", "hi, no more X, can you send 3 cs please",
+  "abt 5 lb X", "3 different kinds of X, 5 lb each", "can we get the X already cleaned", "sorry for the late notice. 2 cs X", "2 cs X. sorry for the rush",
+  "Andersen Air Force Base needs X", "Air Force dining hall needs 4 cs X", "ran short on X", "we're running short on X, need 3 cs", "Dr. Santos clinic needs X", "Dr Cruz dental office needs 2 cs X", "I'd like X but if you're out, rice works", "2 cs X, but if you are sold out milk works too", "No substitutions: X 5",
+  "we have X, need more", "we have X, can you send 2 more cases please",
+  "We ran completely out of X and rice, need 6 cases today", "typhoon prep order: 50 cases X, 30 cases rice", "Tinian store asking if you ship X and rice via Saipan", "Do you still carry X? We used to order 10 cases a month",
+  "Hyatt Regency Guam bakery needs 2 cases X and 1 case rice", "Sending order for Tsubaki Tower: 3 cs X, 2 cs milk", "Order for Harmon Industrial Park: 2 cs X, 2 cs rice", "Hilton Guam kitchen needs X",
   "3 plt X", "2cs milk / 4cs X orig / 1cs rice", "2 skids X", "4 sks X", "2 cse X reg",
   "do you have X in stock? need 2 cs", "we have a freezer, need X", "i have a party friday, need X", "I have an order for X, need it Friday", "we got 3 cs X last week, need more",
   "no price on the X, how much?", "isn't there a X",
@@ -163,18 +181,22 @@ for (const item of listed) {
 for (const text of ["Heinz item", "Hormel item", "2 cs Tyson item, 1 cs Simplot item", "Land O'Lakes item", "p&d item 21/25", "crinkle cut item", "applewood item", "Meadow Gold item", "franz item 20 packs", "oroweat item", "nature's own item", "pepperidge farm item", "thomas item", "arnold item", "Need 3 cases Hormel item"]) if (!reads(text, "item")) say(`a brand turned a search away: ${text}`);
 for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson item", "Tyson item gotta go", "sideline the Hormel item", "Tyson item can take a hike", "cut item from the order"]) if (reads(text, "item")) say(`read as a plain search: ${text}`);
 // "Show what we matched" never brings back an item they may have ruled out.
-const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part)).join(" | ");
+const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
   "Shrimp and rice. Actually, just rice.": "rice.", "shrimp and rice, make that just rice": "rice", "shrimp and rice make it just rice": "rice", "shrimp and rice... just rice": "just rice", "shrimp and rice, just the rice": "just the rice",
   "shrimp and rice. rice only": "rice only", "shrimp and rice sorry just rice": "rice", "shrimp, no wait rice": "rice", "shrimp or rice, let's do rice": "rice", "shrimp and rice. let me change that to rice": "rice", "shrimp and rice. I meant rice": "rice",
   "shrimp and rice, just 2 cases each": "shrimp | rice", "10 cs shrimp, just 1 cs rice": "10 cs shrimp | just 1 cs rice", "need shrimp, just 1 case, and rice": "need shrimp | rice",
   "NO: shrimp / YES: rice, chicken": "YES: rice | chicken",
+  "no shrimp and rice on this order": "", "no shrimp and rice please": "", "no shrimp and rice please thanks": "", "no shrimp, please send rice": "please send rice",
   "No beef or shrimp. Chicken please.": "Chicken please.", "No shrimp or\nrice, just chicken": "just chicken", "no shrimp. rice": "",
   "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
   "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken", "chicken, no shrimp, and one rice": "chicken | one rice",
   "shrimp, no thanks. chicken please": "chicken please", "shrimp, pass. chicken please": "chicken please", "shrimp, nah. chicken please": "chicken please", "Shrimp? Pass. How about chicken?": "How about chicken?", "chicken and shrimp, pass": "",
   "no shrimp - rice and chicken only": "", "no shrimp. rice and chicken only please": "", "no shrimp, chicken only": "chicken only",
   "shrimp and rice free cleaner": "", "2 cs shrimp + rice free cleaner": "", "need shrimp, chicken and rice free cleaner": "", "3 cs chicken, 2 cs shrimp and rice free cleaner": "3 cs chicken",
+  "rice. is anyone actually buying shrimp": "", "2 cs rice. sorry shrimp": "",
+  "cancel shrimp, add rice": "add rice", "no shrimp, then add chicken": "then add chicken", "no shrimp, don't add rice": "", "no shrimp, add to it rice": "",
+  "no shrimp just rice": "just rice", "hold shrimp until next month, rice 4 cases now": "rice 4 cases now", "not just shrimp": "", "no shrimp only rice and chicken": "only rice | chicken",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
