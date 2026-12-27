@@ -128,7 +128,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           </div>
           <div>
             <h2 className="pg-title">Ask about these too.</h2>
-            <p>We&rsquo;ve had orders for these as well.</p>
+            <p>We&rsquo;ve supplied these too. Ask what&rsquo;s available.</p>
             <ul className="pg-need-more">
               {["orange-lemon-lime-base", "7up-loose"].map(product).map((more) => (
                 <li key={more.id}>

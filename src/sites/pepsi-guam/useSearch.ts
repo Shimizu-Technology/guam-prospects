@@ -5,7 +5,7 @@ import type { Found } from "./lookup";
  * The search knows a lot of words, so it comes on its own, just after the page. The box works from the start:
  * whatever is typed before the search arrives stays there, and is looked up when it does.
  */
-type LookUp = (text: string) => Found;
+type LookUp = (text: string, as?: string) => Found;
 let ready: LookUp | undefined;
 let coming: Promise<void> | undefined;
 const load = () =>

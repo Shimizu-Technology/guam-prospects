@@ -50,8 +50,8 @@ function families(items: Product[]): Product[][] {
   return [...rows.values()];
 }
 
-/** A bottle and a can are worth two pictures. Two glasses of the same thing are one, and beside its own can a glass adds nothing. */
-const pictured = (family: Product[]) => family.filter((item, i) => family.findIndex((f) => f.art === item.art) === i && (item.art !== "glass" || family.every((f) => !f.pack)));
+/** A bottle and a can are worth two pictures, and so is a glass beside a can: that order never said how it came. Two glasses are one. */
+const pictured = (family: Product[]) => family.filter((item, i) => family.findIndex((f) => f.art === item.art) === i);
 
 /** `found` rows came from a search, so each one also says where it is from. */
 function Rows({ items, onAsk, dark = false, found = false }: { items: Product[]; onAsk: Ask; dark?: boolean; found?: boolean }) {
@@ -70,30 +70,24 @@ function Rows({ items, onAsk, dark = false, found = false }: { items: Product[];
             <strong>{family[0]!.name}</strong>
             {family.map((item) => {
               const { size, count } = packOf(item);
-              const [when, ask] = whenOrdered(item);
+              const said = whenOrdered(item);
+              const date = said.find((words) => words.startsWith("Ordered"));
+              const ask = said.find((words) => words !== date);
+              // On one line with the size, even on a phone, so the month is short.
+              const when = date?.replace(/(?<= in [A-Z][a-z]{2})[a-z]{2,}/, "");
               return (
                 <div key={item.id} className="pg-pack">
                   <p>
-                    {count ? (
-                      <>
-                        <b>{size},</b> <span>{count}</span>
-                      </>
-                    ) : item.pack ? (
-                      <b>{size}</b>
-                    ) : (
-                      size
+                    {item.pack ? <b>{size}</b> : <span>{size}</span>}
+                    {count && (
+                      <span className="pg-count">
+                        <span className="sr-only">, </span>
+                        {count}
+                      </span>
                     )}
+                    {when && <small className="pg-when">{when}</small>}
                     {found && item.seal && <small>{item.seal}</small>}
-                    {when && (
-                      <small>
-                        {when}
-                        {ask && (
-                          <>
-                            . <span className="pg-whole">{ask}.</span>
-                          </>
-                        )}
-                      </small>
-                    )}
+                    {ask && <small>{ask}.</small>}
                   </p>
                   <AskButton item={item} onAsk={onAsk} line />
                 </div>
@@ -190,9 +184,10 @@ function useLookup() {
 /**
  * Nothing matched, or a question for a person: their words can still go to us, by phone or as they typed them.
  * With `onShow` something did match, but the sentence may have meant the opposite, so they choose whether to look.
+ * With `onReading` they took something back and it reads two ways, so we ask which.
  * With `onWhole` we couldn't tell what they turned down, and the whole list is one tap away.
  */
-function NoRows({ found, title, onAskAbout, onShow, onWhole }: { found: Found; title?: string; onAskAbout: (r: AskRequest) => void; onShow?: () => void; onWhole?: () => void }) {
+function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { found: Found; title?: string; onAskAbout: (r: AskRequest) => void; onShow?: () => void; onWhole?: () => void; onReading?: (reading: string) => void }) {
   return (
     <div className="pg-none">
       {found.card === "address" ? (
@@ -204,7 +199,13 @@ function NoRows({ found, title, onAskAbout, onShow, onWhole }: { found: Found; t
         <h2>{title ? title : onShow ? DOUBT : found.card === "call" ? "Call us, or ask." : noMatch(found)}</h2>
       )}
       <div data-call={found.card !== undefined || undefined}>
-        <button type="button" className={found.card ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(found.ask!)}>
+        {onReading &&
+          found.readings?.map(({ label, text }) => (
+            <button key={label} type="button" className="pg-btn" onClick={() => onReading(text)}>
+              {label}
+            </button>
+          ))}
+        <button type="button" className={found.card || found.readings ? "pg-btn pg-btn-line" : "pg-btn"} onClick={() => onAskAbout(found.ask!)}>
           Ask us
         </button>
         <a className={found.card ? "pg-btn" : "pg-btn pg-btn-line"} href={BUSINESS.phoneHref}>
@@ -235,7 +236,7 @@ const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 const CHANGE = "Send us this change as you typed it.";
 const BROWSE = "Here’s our list. Ask us about any of it.";
 const noMatch = (found: Found) =>
-  found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
+  found.question ? found.question : found.browse ? BROWSE : found.why === "change" ? CHANGE : found.why === "no" ? DOUBT : found.unsure ? UNSURE : found.noPack ? "No record of ours says how it’s packed. Ask us." : found.elsewhere ? "That isn’t on this list. Ask us." : "We couldn’t match that wording. Ask us.";
 const NO_SEARCH = "The search didn’t load. Ask us.";
 /** An empty box, or a search that isn't here yet. */
 const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
@@ -249,7 +250,9 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   useStripEdges(strip);
   const query = text.trim();
   const { lookUp, failed } = useSearch(query);
-  const found = query && lookUp ? lookUp(query) : NOTHING;
+  // Which of two readings they picked, for those words only.
+  const [picked, setPicked] = useState<{ query: string; reading: string }>();
+  const found = query && lookUp ? lookUp(query, picked?.query === query ? picked.reading : undefined) : NOTHING;
   const waiting = query !== "" && !lookUp;
   // Asking to see the matches holds for those words only. Another search closes them again.
   const [shownFor, setShownFor] = useState<string>();
@@ -263,6 +266,10 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   };
   const showMatched = () => {
     flushSync(() => setShownFor(query));
+    (answer.current ?? list.current)?.focus({ preventScroll: true });
+  };
+  const showReading = (reading: string) => {
+    flushSync(() => setPicked({ query, reading }));
     (answer.current ?? list.current)?.focus({ preventScroll: true });
   };
   const label = GROUPS.find((g) => g.id === show)?.label;
@@ -291,6 +298,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     type(value);
     setShownFor(undefined);
     setWholeFor(undefined);
+    setPicked(undefined);
     toTop();
   };
 
@@ -334,7 +342,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const count = `${hits.length} ${hits.length === 1 ? "item" : "items"}${under}`;
   // Said of what is on screen, so it holds under every filter.
   const without = found.showing && hits.length === found.hits.length ? `Showing ${found.showing}.` : found.without ? `We left out ${found.without}.` : "";
-  const heading = found.rest ? without : near ? `These come closest${under}.` : count;
+  const heading = found.rest ? without : near ? `${found.differs ? `${found.differs} ` : ""}These come closest${under}.` : count;
   const asTyped = found.rest ? `${count}. Your question goes as you typed it.` : [found.change ? CHANGE : near && "Your question goes as you typed it.", without].filter(Boolean).join(" ");
   // Under a filter with nothing in it, the question still has somewhere to go.
   const asking = found.ask ?? (hits.length === 0 ? inTheirWords(query, "Do you have this now, and what would it cost us?") : undefined);
@@ -408,7 +416,12 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             </button>
             {FILTERS.map((g) => (
               <button key={g.id} type="button" aria-pressed={show === g.id} onClick={() => pick(g.id)}>
-                {g.label}
+                {/* On a phone the short name leaves room for all five. A screen reader still hears it whole. */}
+                {g.label.split(/(?= &)/).map((words, i) => (
+                  <span key={words} className={i > 0 ? "pg-rest" : undefined}>
+                    {words}
+                  </span>
+                ))}
               </button>
             ))}
           </div>
@@ -465,7 +478,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                   )}
                 </div>
               ) : (
-                <NoRows found={found} onAskAbout={askAbout} onWhole={found.why && !whole ? showWhole : undefined} />
+                <NoRows found={found} onAskAbout={askAbout} onWhole={found.why && !whole ? showWhole : undefined} onReading={showReading} />
               )}
               {!doubt && beside.length > 0 && (
                 <div className="pg-instead">

@@ -269,8 +269,8 @@ export const spoken = (item: Product) => (item.id === "7up-loose" ? "7UP in othe
 /** Said once on a page of orders. */
 export const FROM_ORDERS = "These come from past orders, so ask what’s in now.";
 
-/** Said wherever a list or a pack is shown. What only a listing or a launch names isn't an order. */
-export const pastOrders = (items: Product[]) => (items.every((item) => item.group === "local" && !["drinking-water", "hanom-water"].includes(item.id)) ? "Ask what’s in now." : "Past orders. Ask what’s in now.");
+/** Said wherever a list or a pack is shown. What only a listing or a launch names isn't an order, so one of those leaves the words out for all. */
+export const pastOrders = (items: Product[]) => (items.some((item) => item.group === "local" && !["drinking-water", "hanom-water"].includes(item.id)) ? "Ask what’s in now." : "Past orders. Ask what’s in now.");
 
 /** "Ask if it's in", for what we can't say is current. */
 export const askIfIn = (item: Product) => (!item.older ? undefined : item.many && !item.pack ? "Ask if they’re in" : "Ask if it’s in");

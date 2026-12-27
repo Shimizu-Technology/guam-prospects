@@ -22,6 +22,7 @@ const { lookUp, PRODUCTS } = await load('export { lookUp } from "./lookup"; expo
 
 
 const rows = (f) => {
+  if (f.question) return `asks: ${f.question} ${f.readings.map((r) => r.label).join(" / ")}`;
   if (!f.searched) return f.browse ? "the whole list" : "the list";
   const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
   const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
@@ -72,7 +73,16 @@ function check(typed) {
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   // "We left out" names something that would have been there, in words a list would print.
   if (f.without !== undefined && /\b(?:can|bottle|\d+pk|bib|drink|undefined)\b/.test(f.without)) fail(typed, `says "We left out ${f.without}"`);
-  if (f.rest && f.without && f.hits.length >= PRODUCTS.filter((p) => !p.searchOnly).length && !f.hits.some((h) => h.item.searchOnly)) fail(typed, `leaves out ${f.without} and shows the whole list`);
+  if (f.rest && !f.without) fail(typed, "leaves a blank where the name of what they left out goes");
+  // A question offers two readings that each find something, and whichever they pick, their own words are what we get.
+  if (f.question) {
+    if (f.hits.length + f.beside.length > 0 || f.readings.length < 2 || !/^Did you mean .+\?$/.test(f.question)) fail(typed, `asks badly: ${f.question}`);
+    for (const { text } of f.readings) {
+      const then = lookUp(typed, text);
+      if (then.question || then.hits.length === 0) fail(typed, `asks, and "${text}" finds nothing`);
+      for (const h of [...then.hits, ...then.beside]) if (h.ask.question !== typed.trim()) fail(typed, `sends words they didn't type: ${h.ask.question}`);
+    }
+  }
   if (f.doubt && !f.ask) fail(typed, "holds the rows back and gives them nothing to ask");
   if (NEED.test(typed) && f.exact) fail(typed, "says it understood a need we can't speak to");
   return f;
@@ -286,6 +296,115 @@ for (const [typed, ...ids] of [["crush, just the strawberry", "strawberry-crush-
   const got = [...f.hits, ...f.beside].map((h) => h.item.id);
   if (got.join() !== ids.join()) fail(typed, `should be only ${ids.join(" ")}: ${rows(f)}`);
 }
+/* ---------- Taking it back ---------- */
+
+/** "X, actually Y" is Y, whichever drinks they are. X is never offered, and neither is anything only close. */
+const TURNS = [
+  "X, actually Y", "X, actually just Y", "X, changed my mind. Y only", "X, no wait, Y", "X, make that Y", "X, scratch that, Y", "X, sorry, I meant Y", "X. Scratch that. Y.", "X? Actually make it Y instead", "need X. changed my mind, just Y", "X - i mean Y", "X, wait no, Y please",
+  "can i get X, oh wait, make that Y", "X, on second thought Y", "X, never mind, Y only", "X, let's do Y instead", "X, correction, Y", "X sorry i meant Y", "X, oops, Y", "X or rather Y",
+];
+const overlaps = (a, b) => PRODUCTS.some((p) => isNamed(p, a) && isNamed(p, b));
+const turned = (typed, a, b) => {
+  const f = check(typed);
+  if (f.question || f.unsure || !f.hits.some((h) => isNamed(h.item, b))) fail(typed, `hides the ${b} they settled on: ${rows(f)}`);
+  for (const { item } of [...f.hits, ...f.beside]) if (isNamed(item, a) && !isNamed(item, b)) fail(typed, `offers what they took back: ${item.name}`);
+};
+for (const [i, a] of words.entries()) {
+  for (const [j, b] of words.entries()) {
+    if (a === b || overlaps(a, b)) continue;
+    for (const n of [0, 7]) turned(TURNS[(i + j * 3 + n) % TURNS.length].replace("X", a).replace("Y", b), a, b);
+  }
+}
+/** The same for how it comes: the drink stays, and only the new pack is there. */
+const PACKS = { cans: ["cans", "12 oz cans"], bottles: ["bottles", "20oz bottles"], syrup: ["syrup", "bag in box"] };
+for (const name of ["pepsi", "dr pepper", "mountain dew", "a&w"]) {
+  const has = (form) => PRODUCTS.some((p) => !p.searchOnly && isNamed(p, name) && COMES[form].test(`${p.name} ${p.detail}`));
+  for (const [a, was] of Object.entries(PACKS)) {
+    for (const [b, now] of Object.entries(PACKS)) {
+      if (a === b || !has(a) || !has(b)) continue;
+      for (const make of TURNS.concat(["X, actually Y only"])) {
+        for (const [n, x] of was.entries()) {
+          const typed = make.replace("X", `${name} ${x}`).replace("Y", now[n]);
+          const f = check(typed);
+          if (f.question || f.hits.length === 0 || [...f.hits, ...f.beside].some(({ item }) => !isNamed(item, name) || !holds(item, b))) fail(typed, `isn't only ${name} ${b}: ${rows(f)}`);
+        }
+      }
+      const both = check(`${name} ${a}, ${b} only`);
+      if (!both.question?.includes(a) || !both.question.includes(b)) fail(`${name} ${a}, ${b} only`, `says two things and we don't ask which: ${rows(both)}`);
+    }
+  }
+}
+/** And for a flavor: the brand stays. */
+for (const [brand, flavors] of [["gatorade", ["cool blue", "fruit punch", "lemon lime", "orange", "frost glacier freeze"]], ["crush", ["orange", "strawberry"]]]) {
+  for (const a of flavors) {
+    for (const b of flavors) {
+      if (a === b) continue;
+      for (const make of TURNS) {
+        const typed = make.replace("X", `${brand} ${a}`).replace("Y", b);
+        const f = check(typed);
+        const flat = (item) => `${item.name} ${item.detail}`.toLowerCase().replace(/-/g, " ");
+        if (f.question || !f.hits.some(({ item }) => flat(item).includes(brand) && flat(item).includes(b)) || [...f.hits, ...f.beside].some(({ item }) => flat(item).includes(a) && item.id !== "gatorade")) fail(typed, `isn't the ${brand} ${b}: ${rows(f)}`);
+      }
+    }
+  }
+}
+/** With two drinks before it, one after it may stand for either, so we ask. Said to be all of it, we don't. */
+for (const [typed, question] of [["pepsi and mug, make that dew", "only Mountain Dew"], ["pepsi, dr pepper, actually crush", "only Crush"], ["pepsi, actually no mug", "no Mug"]]) if (!check(typed).question?.includes(question)) fail(typed, `doesn't ask: ${rows(lookUp(typed))}`);
+for (const [typed, ...ids] of [
+  ["pepsi and mug, actually just dew", "dew-cans", "dew-bib"], ["pepsi, mug and dew. actually no dew", "pepsi-20oz", "pepsi-cans", "pepsi-bib", "mug-bib"], ["pepsi and mug, changed my mind about the mug", "pepsi-20oz", "pepsi-cans", "pepsi-bib"],
+  ["10 cases of pepsi cans, make that 12", "pepsi-cans"], ["dr pepper, make that diet", "diet-dr-pepper-cans"], ["pepsi cans and dr pepper cans, make that bottles", "pepsi-20oz", "dr-pepper-20oz"],
+]) if (check(typed).hits.map((h) => h.item.id).join() !== ids.join()) fail(typed, `should be ${ids.join(" ")}: ${rows(lookUp(typed))}`);
+
+/** "Except", however it's spelled. */
+for (const except of ["xcept", "cept", "xept", "exc", "exc.", "ex.", "except"]) {
+  for (const x of ["mug", "dr pepper", "crush", "dew", "7up", "pepsi"]) {
+    for (const typed of [`need syrup for everything ${except} ${x}`, `all drinks for the party ${except} ${x}`, `send all sodas for the fiesta ${except} ${x}`, `all cans ${except} ${x}`]) {
+      const f = check(typed);
+      if (f.unsure || f.hits.length === 0) fail(typed, "shows nothing of the rest");
+      for (const { item } of [...f.hits, ...f.beside]) if (isNamed(item, x)) fail(typed, `offers what they ruled out: ${item.name}`);
+    }
+  }
+  for (const typed of [`gatorade for the team ${except} orange`]) {
+    const f = check(typed);
+    if (!f.hits.some((h) => h.item.id === "gatorade-cool-blue") || f.hits.some((h) => /Orange/.test(`${h.item.name} ${h.item.detail}`))) fail(typed, rows(f));
+  }
+}
+
+/** A "no" covers the diet one and the regular one, whichever is said first. */
+for (const x of ["pepsi", "dr pepper"]) {
+  for (const typed of [`no diet or regular ${x}`, `no regular or diet ${x}`, `no diet ${x} or regular ${x}`, `no regular ${x} or diet ${x}`, `no ${x}, regular or diet`, `no ${x} diet or regular`, `mug, no diet or regular ${x}`, `no diet/regular ${x}`, `no ${x} or diet ${x}`, `no diet ${x} or ${x}`]) {
+    const f = check(typed);
+    if (f.unsure || f.hits.length === 0) fail(typed, "shows nothing of the rest");
+    for (const { item } of [...f.hits, ...f.beside]) if (new RegExp(x, "i").test(item.name)) fail(typed, `offers what they ruled out: ${item.name}`);
+  }
+}
+
+/** A slip after a "no" is still that drink. */
+for (const [slip, name] of Object.entries({ mugg: /Mug/, muug: /Mug/, gaterade: /Gatorade/, "doctor peper": /Dr Pepper/, "dr peppr": /Dr Pepper/, deww: /Dew/, "mtn deww": /Dew/, "mountian dew": /Dew/, crsh: /Crush/, crushh: /Crush/, pepsii: /Pepsi/, pesi: /Pepsi/, "7upp": /7UP/, "A+W": /A&W/, "hawaian punch": /Hawaiian/, brsk: /Brisk/, lipten: /Lipton/, "chamoro punch": /Chamorro Punch/ })) {
+  for (const typed of [`no ${slip}`, `everything but ${slip}`, `cans and syrup, no ${slip}`]) for (const { item } of [...check(typed).hits, ...check(typed).beside]) if (name.test(item.name)) fail(typed, `offers what they ruled out: ${item.name}`);
+  if (lookUp(`no ${slip}`).hits.length < 20) fail(`no ${slip}`, `doesn't show the rest: ${rows(lookUp(`no ${slip}`))}`);
+}
+
+/** How a fountain is put together says nothing about which drink, and what runs through it is syrup. */
+for (const machine of ["6 valve fountain", "8-valve drop-in", "5 valve tower", "bar gun", "soda gun", "4 head machine", "countertop fountain", "ten button soda gun", "6 flavor drop in", "fountain"]) {
+  for (const typed of [`${machine} pepsi and dew syrup`, `need pepsi and dew for our ${machine}`, `our ${machine} needs pepsi syrup and dew syrup`]) {
+    const got = [...check(typed).hits, ...check(typed).beside].map((h) => h.item.id).filter((id) => id !== "baja-blast");
+    if (got.sort().join() !== "dew-bib,pepsi-bib") fail(typed, `should be the two syrups: ${rows(lookUp(typed))}`);
+  }
+}
+
+/** Nothing "comes closest" to a size or a pack it isn't without saying so. */
+for (const [typed, words] of [["2 liter pepsi", "2-liter Pepsi"], ["pepsi 6 pack", "6-pack of Pepsi"], ["mug bottles", "Mug in bottles"], ["gatorade 20oz", "20 oz Gatorade"], ["dr pepper in 2 liter bottles", "2-liter Dr Pepper"], ["crush syrup", "Crush in syrup"], ["pepsi 12 pack", "single 12-pack of Pepsi"], ["pepsi in glass bottles", "Pepsi in glass"]]) if (lookUp(typed).differs !== `No ${words} on this list.`) fail(typed, `says ${lookUp(typed).differs}`);
+
+/** Manners, then the order. */
+for (const hello of ["hi can you send", "hello, please send", "hafa adai can i get", "can you bring", "good morning i need"]) if (check(`${hello} eggs, milk, and 4 cases of pepsi`).lost.join() !== "eggs,milk") fail(hello, `drops the eggs: ${rows(lookUp(`${hello} eggs, milk, and 4 cases of pepsi`))}`);
+/** A "no", then a plain request: all before it is left out. */
+for (const typed of ["skip ice and water, give me pepsi and dr pepper", "no ice, water or tea, just pepsi and dr pepper", "hold the ice and water, send pepsi and dr pepper"]) {
+  const f = check(typed);
+  if (!["pepsi-20oz", "dr-pepper-20oz"].every((id) => f.hits.some((h) => h.item.id === id)) || [...f.hits, ...f.beside].some((h) => /ice|water/i.test(h.item.name))) fail(typed, rows(f));
+}
+for (const typed of ["where is pepsi guam", "where's pepsi guam located", "pepsi guam address"]) if (check(typed).card !== "address") fail(typed, "doesn't give the address");
+
 /** "Show what we matched" has only what reads plainly by itself. */
 for (const y of ["mug can wait a bit", "we still have mug", "the mug last time was flat somehow", "mug tastes kinda off to us", "somebody already brought mug", "mug is for someone else"]) {
   for (const typed of [`pepsi, ${y}`, `${y}, pepsi`, `pepsi only, ${y}`, `2 cases pepsi\n${y}`]) for (const { item } of [...check(typed).hits, ...check(typed).beside]) if (/Mug/.test(item.name)) fail(typed, `offers what they may not want: ${item.name}`);
