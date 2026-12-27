@@ -155,6 +155,8 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
 
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
+/** "Rye, Challah and Siopao". */
+const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 /** For the moment before the search arrives on a slow phone. */
 const WAITING: Found = { rows: [], heading: "Looking…", count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
 /** Over what we matched, once they've asked to see it. */
@@ -196,7 +198,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const found = look(page);
   const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: look(key) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
-  const { rows, heading, dates, notes, sizes, regular, only, close, missing } = held ? { ...find(page, "", now), heading: search!.UNSURE, dates: found.dates } : found;
+  const { rows, heading, dates, notes, sizes, regular, only, close, missing, left } = held ? { ...find(page, "", now), heading: search!.UNSURE, dates: found.dates } : found;
   const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, words, now));
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
@@ -315,6 +317,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
       <p ref={count} tabIndex={-1} className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
         {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others.map(({ key }) => key)) : shown && rows.length > 0 ? MATCHED : heading}
       </p>
+      {left && rows.length + others.length > 0 && <p className="cb-wrap cb-also">We left out {listed(left)}.</p>}
       {missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
       {words && !after && dates.length + notes.length > 0 && (
         <div className="cb-wrap cb-note">
