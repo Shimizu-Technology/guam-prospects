@@ -53,7 +53,7 @@ const INTRODUCTION = [
   new RegExp(`^\\s*${GREETING}(?:this is|it['\u2019]?s|i['\u2019]?m|i am|my name is|my names|name is) (?:${FIRST_NAMES})(?: \\p{L}[\\p{L}'\u2019]*\\.?)?${AT_PLACE}?(?: (?:here|again))?${ORDER_STARTS}`, "iu"),
   new RegExp(`^\\s*${GREETING}(?:${FIRST_NAMES})${AT_PLACE}?(?: here)${ORDER_STARTS}`, "iu"),
   // A name that isn't on the list needs capitals and a place: "This is Kalani from Proa,".
-  /^\s*(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh][a\u00e5]fa [Aa]dai|[Gg]ood (?:morning|afternoon|evening))?[\s,!.-]*(?:[Tt]his is|[Ii]t['\u2019]?s|[Ii]['\u2019]?m|[Mm]y name is) \p{Lu}[\p{L}'\u2019]+(?: \p{Lu}[\p{L}'\u2019]*\.?)?(?: ?@ ?| (?:from|at|with) )(?:the )?\p{Lu}[^,.;:!?\n\d]{1,45}?(?: here)?\s*[,.;:!\n]\s*(?=\S)/u,
+  /^\s*(?:(?:[Hh]i|[Hh]ello|[Hh]ey|[Hh][a\u00e5]fa [Aa]dai|[Gg]ood (?:morning|afternoon|evening))[\s,!.-]*){0,3}(?:[Tt]his is|[Ii]t['\u2019]?s|[Ii]['\u2019]?m|[Mm]y name is) \p{Lu}[\p{L}'\u2019]+(?: \p{Lu}[\p{L}'\u2019]*\.?)?(?: ?@ ?| (?:from|at|with) )(?:the )?\p{Lu}[^,.;:!?\n\d]{1,45}?(?: here)?\s*[,.;:!\n]\s*(?=\S)/u,
 ];
 const REFUSES = /\b(?:no|not|without|skip|except|dont|don['\u2019]t|cancel|hold|minus|never|remove|avoid|out|off|stop|drop|delete|scratch|everything|all|anything|allerg\w*)\b/i;
 
