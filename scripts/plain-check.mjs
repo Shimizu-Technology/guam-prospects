@@ -5,6 +5,11 @@ import { partsToShow, unsureWords } from "../src/kit/plain.ts";
 
 /** X is a listed item. None of these may pass as a plain search for it. When a new one turns up, add it here first. */
 const NOT_PLAIN = [
+  "I need a quote, not an order, and not X", "not ordering X, just milk", "not an order of X", "not a rush, but no X",
+  "no X needed yet", "no X from Cost-U-Less",
+  "we bake our own X", "X are handled for us", "X is taken care of", "we have our own X",
+  "all items ex. X", "the order I sent had X by mistake",
+  "attn Maria, yank the X", "X from the Hyatt smelled off",
   "X? Pass. How about honeydew?", "X, pass. Honeydew please", "honeydew and X, pass", "X? we'll pass",
   "hold off on X til next week", "please hold off on the X until Friday",
   "don't substitute X", "20 cs cookies, dont substitute X",
@@ -46,6 +51,13 @@ const NOT_PLAIN = [
 ];
 /** Ordinary searches and orders. Every one must pass. X is a listed item. */
 const PLAIN = [
+  "I need a quote, not an order, for 2 cases of X", "just a quote, not an order. X 4 cs", "not ordering yet, just pricing on X", "not a rush, X 2 cs", "not a big rush, need X",
+  "need 2 cases X, no rush, no invoice needed yet", "2 cs X, no weekend delivery", "X, no same-day delivery needed", "we usually get X from Cost-U-Less but they're out, can we get 4 cases today?",
+  "e mail me a quote for 3 cases of X", "1 c s X",
+  "X postmix 5 gal", "2 cs X nlt friday",
+  "can you add X to the order i sent yesterday", "please add 2 X to the list we just emailed",
+  "please send X to Marriott front desk, attn Maria", "deliver 3 X to the Hyatt loading dock c/o Joe", "2 cs X, attn: Chef Ben Cruz", "need X for the Hotel Nikko",
+  "biba! 5 cs X for the fiesta", "si yu'os ma'ase, 3 cs X", "si yu'us ma'åse 3 cs X", "buenas dias, 2 X", "put fabot 2 cs X", "kao siña 2 cs X", "choc X", "glaze X",
   "X, otherwise rice", "rice if you have it, if not X", "X or if not rice",
   "can you pass this to sales: 3 cs X", "I'll pass by at 3 for the X",
   "E-mail me a quote for 3 cases of X", "can you e-mail me about X",
