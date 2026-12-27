@@ -508,7 +508,7 @@ function lastLook(items: Item[], query: string, found: Found): Found {
     };
     const left = [...next.list, ...next.near.flatMap(({ list }) => list), ...(next.lines ?? []).flatMap((line) => [...line.list, ...line.near.flatMap(({ list }) => list)])];
     // "We left out X" is only for when none of X is left to see.
-    next.without = one.without?.filter((said) => !left.some((item) => folded(said).split(" ").every((word) => has(item, word)))).map((said) => (said === "sugar free" && /zero sugar/i.test(query) ? "zero sugar" : plural(query, said)));
+    next.without = one.without?.filter((said) => !left.some((item) => folded(said).split(" ").every((word) => has(item, word)))).map((said) => (said === "sugar free" && /zero sugar/i.test(query) ? "zero sugar" : plural(query, said.replace(/(?<=[a-z]) (?:kinds?|types?|sorts?|styles?|ones?|flavou?red|scented)$/, ""))));
     return next;
   };
   return clean(found);
@@ -516,6 +516,15 @@ function lastLook(items: Item[], query: string, found: Found): Found {
 
 /** What's in the catalog for this, best first. When the sentence isn't a plain search or order, nothing is, until they ask to see it. */
 export function findItems(items: Item[], query: string): Found {
+  try {
+    return find(items, query);
+  } catch {
+    // Whatever goes wrong in here, the page stays up with their words in the box and a way to ask.
+    const raw = query.trim();
+    return { request: { raw, text: raw, words: "", must: [], raws: false, sizes: [], diets: [] }, ...NOTHING, unsure: raw !== "" };
+  }
+}
+function find(items: Item[], query: string): Found {
   const { text, theirs } = asRead(items, query);
   const [, dry = ""] = RAN_DRY.exec(text) ?? [];
   const after = dry ? text.replace(RAN_DRY, "") : text;

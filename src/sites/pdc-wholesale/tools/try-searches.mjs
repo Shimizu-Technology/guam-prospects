@@ -368,6 +368,14 @@ else {
       same(`${kind} meat chicken, no bones`, `chicken no ${other} meat, nothing with bones`);
     }
   });
+  // A search that breaks inside still answers: their words, nothing listed, and "Ask us"
+  count("When the search itself breaks", () => {
+    const broken = new Proxy(items, { get() { throw new Error("on purpose"); } });
+    for (const typed of ["eggs", "2 cs romaine, no iceberg", "can you tell me if the bakery department is open or if we can pick up butter"]) {
+      const found = findItems(broken, typed);
+      report([found.request.raw !== typed && "loses their words", (!found.unsure || found.list.length + found.near.length > 0) && "isn't an Ask"].filter(Boolean), typed);
+    }
+  });
   // "Fruit platter: melon, pineapple": each food after the heading has the rows it has by itself, and the heading isn't one
   count("A heading before the order", () => {
     const ids = (list) => JSON.stringify(list.map(({ id }) => id));
