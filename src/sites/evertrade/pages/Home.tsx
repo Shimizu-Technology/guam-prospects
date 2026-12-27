@@ -3,9 +3,9 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { Beam, CupStack, LidInJaws, LidTop } from "../Caliper";
 import { covers, fitNote, listedFor, reach, RIMS, rimOf, tally, thing, type Lid, type Rim } from "../fit";
 import { GlassBench } from "../GlassBench";
-import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf } from "../lib";
+import { BASE, codeOf, CONTACT, GROUPS, item, ITEMS, packOf, useAsk } from "../lib";
 import { BagNest } from "../Nest";
-import { FindBox, HoursScale, Row, Stops, Tight } from "../parts";
+import { FindBox, HoursScale, Row, Stops, Tap, Tight } from "../parts";
 import { useAddress } from "../useAddress";
 import { cupNamed, fitQuestion, GENERIC, pairSubject, versionOf } from "../pairs";
 
@@ -15,6 +15,7 @@ const firstLid = (rim: Rim, cup: number) => Math.max(0, rim.lids.findIndex((one)
 function Bench() {
   const [params] = useSearchParams();
   const write = useAddress();
+  const ask = useAsk();
   const [mm, setMm] = useState(() => Number(params.get("rim")));
   const rim = rimOf(mm);
   const [cupAt, setCupAt] = useState<number | null>(() => {
@@ -71,6 +72,8 @@ function Bench() {
     write({ rim: String(rimWas), cup: cupWas === null ? null : codeOf(was.cups[cupWas]!.id), lid: codeOf(was.lids[lidWas]!.id) });
   }
 
+  /** The cup no lid at this rim is listed for. */
+  const past = rim.cups.find((one) => !rim.lids.some((each) => covers(each, one)));
   const yes = rim.lids.filter(sure);
   const open = rim.lids.filter((one) => !sure(one));
   const lidRow = (l: Lid) => (
@@ -98,7 +101,9 @@ function Bench() {
           <h1>
             Does the <span>lid fit?</span>
           </h1>
-          <p>Evertrade supplies Guam's restaurants and hotels. Pick a rim size to see which cups and lids go together.</p>
+          <p>
+            Evertrade supplies Guam's restaurants and hotels. Drag the striped jaw or <Tap /> a size.
+          </p>
           <Stops label="Rim size, mm" className="rims" name="rim" options={RIMS.map((r) => ({ value: r.mm, text: String(r.mm) }))} value={rim.mm} onChange={pick} />
         </div>
         <LidInJaws rim={rim} kind={lid.kind} code={codeOf(lid.id)} stamp={!lid.noRim} unsure={!sure(lid)} live={live} onMove={slide} onDrop={() => setLive(null)} onCancel={putBack} />
@@ -123,9 +128,15 @@ function Bench() {
                     .map((said, i) => (
                       <Fragment key={said}>
                         {i > 0 && " "}
-                        <span>
-                          <Tight>{said}</Tight>
-                        </span>
+                        {said.startsWith("Ask about") && past ? (
+                          <button type="button" className="how-ask" onClick={() => ask(pairSubject(lid.ids, `${rim.mm} mm`, fitQuestion(lid.id, cupNamed(past.ids, `${rim.kind === "paper" ? "paper" : "clear"} ${thing(rim)}`), false)))}>
+                            <Tight>{said.replace(/\.$/, "")}</Tight>
+                          </button>
+                        ) : (
+                          <span>
+                            <Tight>{said}</Tight>
+                          </span>
+                        )}
                       </Fragment>
                     ))}
                 </p>
@@ -136,7 +147,7 @@ function Bench() {
                 <h3>{rim.what}</h3>
                 {(many || rim.kind === "paper") && (
                   <p className="cue">
-                    {many && "Tap one to check lids. "}
+                    {many && <><Tap up /> one to check lids. </>}
                     {rim.kind === "paper" && GENERIC}
                   </p>
                 )}
@@ -277,7 +288,7 @@ export function Home() {
           </div>
           <figure className="nest-fig">
             <BagNest value="33 gal" to={(key) => `${BASE}/sizes?gal=${/\d+/.exec(key)![0]}#bags`} />
-            <figcaption className="fine">Trash bags, lying flat. Tap one for its codes.</figcaption>
+            <figcaption className="fine">Trash bags, lying flat. The list gives no unit, so they're drawn as inches. <Tap up /> one for its codes.</figcaption>
           </figure>
         </div>
       </section>

@@ -40,14 +40,14 @@ export const RIMS: Rim[] = [
   {
     mm: 80,
     kind: "paper",
-    what: "Paper hot cup",
+    what: "Paper cup",
     cups: [{ id: 388, ids: [388, 389], size: "8 oz", oz: 8, name: "Paper cup" }],
     lids: [{ id: 192, ids: [192], kind: "hot", name: "Sipper dome lid", from: 8, to: 8, noRim: true }],
   },
   {
     mm: 90,
     kind: "paper",
-    what: "Paper hot cups",
+    what: "Paper cups",
     cups: [
       { id: 391, ids: [391, 390], size: "12 oz", oz: 12, name: "Paper cup" },
       { id: 392, ids: [392, 393], size: "16 oz", oz: 16, name: "Paper cup" },
@@ -59,7 +59,7 @@ export const RIMS: Rim[] = [
   {
     mm: 92,
     kind: "clear",
-    what: "Clear cold cups",
+    what: "Clear plastic cups",
     cups: [
       { id: 12, ids: [12], size: "9 oz", oz: 9, name: "Clear plastic cup" },
       { id: 10, ids: [10], size: "12 oz", oz: 12, name: "Clear plastic cup" },
@@ -83,7 +83,7 @@ export const RIMS: Rim[] = [
   {
     mm: 98,
     kind: "clear",
-    what: "Clear cold cups",
+    what: "Clear plastic cups",
     cups: [
       { id: 7, ids: [7], size: "12–14 oz", oz: 14, low: 12, name: "Clear plastic cup" },
       { id: 9, ids: [9], size: "16 oz", oz: 16, name: "Clear plastic cup" },
@@ -101,7 +101,7 @@ export const RIMS: Rim[] = [
   {
     mm: 107,
     kind: "clear",
-    what: "Clear cold cup",
+    what: "Clear plastic cup",
     cups: [{ id: 8, ids: [8], size: "32 oz", oz: 32, name: "Clear plastic cup" }],
     lids: [
       { id: 19, ids: [19], kind: "flat", name: "Flat lid", from: 32, to: 32 },

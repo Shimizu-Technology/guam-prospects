@@ -41,6 +41,15 @@ function PickSheet({ subject, onPick, onClose }: { subject: Subject; onPick: (ne
   );
 }
 
+/** How a question opens again after its item was taken off: what was in the box, and how many times that has happened. */
+interface Again {
+  text: string;
+  /** The words left are the buyer's own, so our question is only offered. */
+  own: boolean;
+  times: number;
+}
+const keyOf = (subject: Subject) => JSON.stringify([subject.title ?? subject.name, subject.rows, subject.question]);
+
 export default function Evertrade() {
   const [subject, setSubject] = useState<Subject | null>(null);
   /** The one picked from a list of codes, asked about on top of that list. */
@@ -49,6 +58,27 @@ export default function Evertrade() {
   const lost = useRef(false);
   const done = useRef(false);
   const asking = subject?.pick ? picked : subject;
+  /** Tapping Ask always asks about that item, even when it was taken off the last question. */
+  const [again, setAgain] = useState<Record<string, Again>>({});
+  const sheet = useRef<HTMLDivElement>(null);
+  /** The box and whether the item is off, read before the preview replaces the form. */
+  const form = useRef<{ text: string; off: boolean } | null>(null);
+  function readForm() {
+    const box = sheet.current?.querySelector("textarea");
+    if (box) form.current = { text: box.value, off: !sheet.current!.querySelector(".kit-remove") };
+  }
+  function keep() {
+    if (!asking) return;
+    readForm();
+    const last = form.current;
+    form.current = null;
+    if (!last?.off || !asking.rows.length) return;
+    const text = done.current ? "" : last.text.trim();
+    setAgain((all) => ({ ...all, [keyOf(asking)]: { text, own: text !== "", times: (all[keyOf(asking)]?.times ?? 0) + 1 } }));
+  }
+  const kept = asking ? again[keyOf(asking)] : undefined;
+  // The kit remembers a sheet by all it opens with, and keeps a removed item off. A count in the first row opens a new one.
+  const to = ["To", site.businessName, ...(kept ? [kept.times] : [])] as unknown as [string, string];
   function pick(next: Subject) {
     // The question gets a history entry of its own above the list's.
     window.history.pushState({ ...window.history.state, kitSheet: `${Date.now()}-picked` }, "");
@@ -61,6 +91,7 @@ export default function Evertrade() {
     else setSubject(null);
   }
   function closeAsk() {
+    keep();
     if (!subject?.pick) return setSubject(null);
     setPicked(null);
     if (lost.current) setRound((n) => n + 1);
@@ -90,6 +121,8 @@ export default function Evertrade() {
       )}
       {asking && (
         <div
+          ref={sheet}
+          onSubmitCapture={readForm}
           onClickCapture={(e) => {
             done.current = (e.target as Element).closest("button")?.textContent === "Done";
           }}
@@ -97,13 +130,13 @@ export default function Evertrade() {
           <AskSheet
             title={asking.title ?? glue(`Ask about ${asking.name}`)}
             // Every message says who it's to. The form has "Goes to" for that, so this row only shows in the message.
-            about={[["To", site.businessName], ...asking.rows]}
+            about={[to, ...asking.rows]}
             contact={{ label: "Evertrade", email: CONTACT.email, phone: CONTACT.phone }}
             messageLabel="Question from the website:"
-            question={asking.question ?? PLAIN}
+            question={kept?.own ? kept.text : (asking.question ?? PLAIN)}
             // Our own question, whole or offered under theirs. Remove takes it out and Put back returns it. Their search is never ours.
             suggest={asking.suggest ?? asking.question ?? PLAIN}
-            typed={asking.typed}
+            typed={kept?.own || asking.typed}
             onClose={closeAsk}
           />
         </div>

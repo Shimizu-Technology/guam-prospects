@@ -183,7 +183,7 @@ export function BagNest({ value, onChange, to }: { value: string; onChange?: (ke
       every={12}
       labelAt={(_, line) => line * 1.35 + 1.7}
       draw={(s, state) => <Bag {...s} state={state} />}
-      label="Trash bags from one corner: 24 by 24, 24 by 33, 33 by 40, 40 by 48 and 36 by 60 inches lying flat"
+      label="Trash bags from one corner: 24 by 24, 24 by 33, 33 by 40, 40 by 48 and 36 by 60, lying flat, drawn assuming inches"
     />
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { bagGap, codeOf, item, ITEMS, packOf, subjectOf, useAsk, variantOf, type Item } from "../lib";
 import { BagNest, BoardNest, BoxNest } from "../Nest";
-import { Code, ItemRow, Row, Stops } from "../parts";
+import { Code, ItemRow, Row, Stops, Tap } from "../parts";
 import { useAddress } from "../useAddress";
 import { useHere } from "../useHere";
 
@@ -182,7 +182,7 @@ function Pans() {
       <div className="wide">
         <div className="pans-head">
           <h2>Steam table pans</h2>
-          <p>How much of a full pan each one takes, and how deep it sits. Tap a code to ask.</p>
+          <p>How much of a full pan each one takes, and how deep it sits. <Tap up /> a code to ask.</p>
         </div>
         {/* Wide: sizes across, depths down. */}
         <table className="pan-table">
@@ -263,7 +263,7 @@ function Dishers() {
     <section id="dishers" className="dishers">
       <div className="wide dishers-head">
         <h2>Dishers go by number</h2>
-        <p>The smaller the number, the bigger the scoop. The handle color tells you which is which. Tap one to ask.</p>
+        <p>The smaller the number, the bigger the scoop. The handle color tells you which is which. <Tap up /> one to ask.</p>
       </div>
       <div className="dishers-row wide">
         {DISHERS.map((d) => {

@@ -7,12 +7,17 @@ interface Hold {
   /** How far from the slide's edge it was taken hold of, in millimeters, so it never jumps to the pointer. */
   grip: number;
   moving: boolean;
+  /** The furthest it has gone sideways, in pixels. */
+  far: number;
+  /** It turned into a scroll. This is how far down the page and the finger were. */
+  scroll?: { top: number; y: number };
 }
 
 /**
  * Dragging the caliper. A press alone never changes the rim. On touch it waits for a move that has gone 10 pixels sideways
  * and further sideways than up or down, so a scroll that starts on the caliper stays a scroll, even a slanted one.
- * When the browser takes the touch over, the slide goes back to where it was.
+ * When the browser takes the touch over, or the finger turns up or down soon after it starts, the slide goes back to
+ * where it was. By then the browser has left the touch to us, so the page follows the finger from here.
  */
 export function useSlide({ read, onMove, onDrop, onCancel, onTap }: { read: (e: PointerEvent) => number; onMove: (mm: number) => void; onDrop: () => void; onCancel: () => void; onTap?: (mm: number) => void }) {
   const hold = useRef<Hold | null>(null);
@@ -20,6 +25,7 @@ export function useSlide({ read, onMove, onDrop, onCancel, onTap }: { read: (e: 
     const held = hold.current;
     if (!held || held.id !== e.pointerId) return;
     hold.current = null;
+    if (held.scroll) return;
     if (held.moving) (how === "cancel" ? onCancel : onDrop)();
     else if (how === "up") onTap?.(read(e));
   }
@@ -27,14 +33,21 @@ export function useSlide({ read, onMove, onDrop, onCancel, onTap }: { read: (e: 
     /** Takes hold with the slide at `at`. */
     take: (e: PointerEvent, at: number) => {
       if (e.button !== 0 || !e.isPrimary) return;
-      hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, grip: read(e) - at, moving: false };
+      hold.current = { id: e.pointerId, x: e.clientX, y: e.clientY, grip: read(e) - at, moving: false, far: 0 };
     },
     handlers: {
       onPointerMove: (e: PointerEvent) => {
         const held = hold.current;
         if (!held || held.id !== e.pointerId) return;
+        if (held.scroll) return window.scrollTo({ top: held.scroll.top + held.scroll.y - e.clientY, behavior: "instant" });
+        const [dx, dy] = [Math.abs(e.clientX - held.x), Math.abs(e.clientY - held.y)];
+        held.far = Math.max(held.far, dx);
+        if (held.moving && e.pointerType !== "mouse" && held.far < 36 && dy > 14 && dy > dx) {
+          held.scroll = { top: window.scrollY, y: e.clientY };
+          onCancel();
+          return;
+        }
         if (!held.moving) {
-          const [dx, dy] = [Math.abs(e.clientX - held.x), Math.abs(e.clientY - held.y)];
           if (e.pointerType !== "mouse" && dy > 6 && dy >= dx) {
             hold.current = null;
             return;

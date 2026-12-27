@@ -229,7 +229,7 @@ export function Lids() {
             </text>
           </svg>
           <p>
-            <b>90 mm</b> is the paper hot cup, 12 to 24 oz. <b>92 mm</b> is the clear cold cup, 9 and 12 oz. Two millimeters is hard to see in a stack, so go by the code.
+            <b>90 mm</b> is the paper cup, 12 to 24 oz. <b>92 mm</b> is the clear plastic cup, 9 and 12 oz. Two millimeters is hard to see in a stack, so go by the code.
           </p>
         </div>
       </section>

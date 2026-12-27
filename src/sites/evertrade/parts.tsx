@@ -107,6 +107,16 @@ export function Tight({ children }: { children: string }) {
 }
 
 /** Size first, then what it is and its code, with the case pack under the size. Every list on the site uses this row. */
+/** "Tap" for a finger, "click" for a mouse. Only one of them shows or is read out. */
+export function Tap({ up }: { up?: boolean }) {
+  return (
+    <>
+      <span className="by-touch">{up ? "Tap" : "tap"}</span>
+      <span className="by-mouse">{up ? "Click" : "click"}</span>
+    </>
+  );
+}
+
 export function Row({
   size,
   name,

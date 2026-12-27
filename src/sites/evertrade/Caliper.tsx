@@ -147,9 +147,13 @@ export function CupStack({ rim, chosen, onChoose }: { rim: Rim; chosen: number |
           <text x={rim.mm - 7} y={height + 1.9}>
             {cup.size}
           </text>
-          <text className="cup-in" x={rim.mm / 2} y={height - (rim.kind === "paper" ? 6.6 : rim.kind === "clear" ? 7.2 : 4)} textAnchor="middle">
-            {cup.size}
-          </text>
+          {/* A clear cup's size stands in its base, on a patch of its own, so no other cup's line runs through it. */}
+          <g className="cup-in" transform={`translate(${rim.mm / 2} ${height - (rim.kind === "paper" ? 6.6 : rim.kind === "clear" ? 5.4 : 4)})`}>
+            {rim.kind === "clear" && <rect style={{ ["--long" as string]: cup.size.length }} />}
+            <text textAnchor="middle" dy={rim.kind === "clear" ? "0.35em" : undefined}>
+              {cup.size}
+            </text>
+          </g>
         </g>
       ))}
     </svg>
@@ -230,7 +234,7 @@ export function Beam({ mm, live, onMove, onDrop, onCancel }: { mm: number; live:
     <div ref={box} className="beam-box">
       <svg className="beam-scale" data-tall="" viewBox="-7 0 707 21" aria-hidden="true" {...hold}>
         <path className="beam-tick" d={TICKS_TALL} />
-        {TENS.filter((n) => n % 20 === 0 && whole(n, 3.5, 42)).map((n) => (
+        {TENS.filter((n) => n % 20 === 0 && whole(n, 4.1, 42)).map((n) => (
           <text key={n} x={n} y="15.6" textAnchor="middle" className="beam-number">
             {n}
           </text>
@@ -302,7 +306,7 @@ export function LidInJaws({ rim, kind, code, stamp, unsure, live, onMove, onDrop
       <path className="jaw" d="M0 0V-76H-1.6Q-7 -66 -7 -50V0Z" />
       <path className="jaw-edge" d="M-0.7 0V-76M-4.4 0V-53" />
       <g className="slide jaw-hold" style={{ transform: `translateX(${live ?? rim.mm}px)` }} onPointerDown={(e) => take(e, live ?? rim.mm)} {...handlers}>
-        <rect className="jaw-hit" x="-9" y="-80" width="22" height="80" />
+        <rect className="jaw-hit" x="-9" y="-80" width="19.5" height="80" />
         <path className="jaw" d="M0 0V-76H1.6Q7 -66 7 -50V0Z" />
         <path className="jaw-edge" d="M0.7 0V-76" />
         <path className="jaw-grip" d="M2.6 -40H5.6M2.6 -36H5.6M2.6 -32H5.6M2.6 -28H5.6M2.6 -24H5.6" />
