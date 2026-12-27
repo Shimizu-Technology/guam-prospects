@@ -702,7 +702,7 @@ function exact() {
     counts[part] += ways.length + 1;
     // An item nobody tapped isn't written beside words it doesn't quite fit.
     if (closest && ways[0].about.length > 0) wrong.push(`${part}: ${typed}\n     adds ${JSON.stringify(ways[0].about)}`);
-    if ((status(found).match(/[.?!](?= |$)/g) ?? []).length - (status(found).match(/Also in your question: .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
+    if ((status(found).match(/(?<!\bMrs?)[.?!](?= |$)/g) ?? []).length - (status(found).match(/Also in your question: .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
     for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => label !== "Closest item listed"))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
     const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/Also in your question: .*/s, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);

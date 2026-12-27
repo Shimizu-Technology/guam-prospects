@@ -113,6 +113,13 @@ const ORDERED = /^(?:cases?|cs|ctns?|cartons?|box(?:es)?|bx|pallets?|dozen|doz|d
 function amounts(list: Token[]): Token[] {
   const out: Token[] = [];
   for (let i = 0; i < list.length; i += 1) {
+    // The number in "Lever 2000 can wait" is its name.
+    const called = COUNT.test(word(list[i])) ? 1 : (nameAt(list, i)?.length ?? 1);
+    if (called > 1) {
+      out.push(...list.slice(i, i + called));
+      i += called - 1;
+      continue;
+    }
     const from = i;
     while (COUNT.test(word(list[i])) || (i > from && word(list[i]) === "of" && COUNT.test(word(list[i + 1])))) i += 1;
     const unit = word(list[i]);
@@ -283,7 +290,7 @@ function nameAt(list: Token[], i: number, no = false): { name: Name; length: num
     const name = NAMES.get(said);
     // Joy, Post and Extra are ordinary words unless they're all that was typed.
     if (!name) continue;
-    const stops = no ? list.slice(i, i + length).filter(({ is }) => is === "stop") : [];
+    const stops = no ? list.slice(i, i + length).filter((token, at, all) => token.is === "stop" && token.text !== "plus" && !(token.text === "," && all[at + 1]?.is === "size")) : [];
     if (stops.length > 0 && !("card" in name && stops.every((stop) => stop.is === "stop" && stop.text === ",") && name.items?.some(({ item }) => item.name.split(",").length > stops.length))) continue;
     if (!("other" in name && PLAIN.has(said) && list.length > length)) return { name, length };
     // But "Dial soap" is Dial's.
@@ -890,7 +897,7 @@ const DISPLAY = /\b(?:displays?|end ?caps?|gondolas?)\b(?! ?(?:cases?|cabinets?|
 const NO_DISPLAY = /\b(?:no|not|non|without|never|dont|don[’']t|cancel|skip|except|instead of|nothing)\b[^.,;!?\n]{0,40}\b(?:displays?|end ?caps?|gondolas?)\b/i;
 /** Nothing else will do, so nothing else is offered. */
 /** "No substitutions" and "no display" rule out neither a brand nor a food. */
-const NO_SWAP = /\b(?:no|not|without|never|dont|don[’']t|do not)\b[^.,;!?\n]{0,24}\b(?:subs?|substitut\w*|alternativ\w*|replac\w*|equivalents?|swaps?|other brands?|another brand)\b/gi;
+const NO_SWAP = /\b(?!(?:dont|don[’']t|do not|never) (?:sub|substitute|swap|replace) (?!it\b|them\b|any|the\b|with\b|if\b|please\b|pls\b)\p{L})(?:no|not|without|never|dont|don[’']t|do not)\b[^.,;!?\n]{0,24}\b(?:subs?|substitut\w*|alternativ\w*|replac\w*|equivalents?|swaps?|other brands?|another brand)\b/giu;
 /** More ways to turn something down, on top of the kit's. */
 const STOP =
   /\b(?:stop|cancel|remove|replace|swap(?! meet| my (?:delivery|order|pick))|take a hike|fasting|trade(?! shows?\b)|discontinued?|fed up|ax|axe (?=[^.,;]* from\b)|axe the|(?:got|gets|getting) the axe?|scratch|scrap|(?:drop|cut|ditch|lose) (?:the|all|any)|get rid of|pass on|off the (?:table|list|menu)|off[ -]limits|no longer|done with|tired of|sick of|enough of|(?:already|we|i|ive|i[’']ve|we[’']ve) (?:have |got )?(?:plenty|enough)|keep .{2,40} away|away from|leave (?!out\b|off\b|it\b|at\b|them\b|a\b|by\b)|zero|(?<!t )(?<!not )(?<!never )forget|hold off|save for|(?:hard|big|firm|definite|flat) no|so last (?:year|season)|allergic to sell\w*|(?:dogs?|cats?|birds?|rats?) (?:can|could|may|will) (?:eat|have)|chang(?:e|ed|ing) (?:my|our|his|her|their|the) minds?|for (?:the )?(?:others|someone else|somebody else|everyone else)|looks? like (?:we|i) (?:need|want)|(?:is|does|do|did|are|would|will) (?:any ?(?:one|body)|people|customers|folks|kids) (?:even |actually |really |still |ever )?(?:buy|eat|use|want|like|need|drink|touch|ask)\w*|even (?:move|sell|work|matter)s?|just (?:sit|gather|collect)s?|sit(?:s|ting)? (?:there|around|on the shel\w+)|coming out (?:of )?(?:our|my)|up to (?:our|my) (?:ears|necks?|eyeballs|eyes)|burned (?:on|by)|(?:really|honestly|seriously|even) think|stays? (?:on|put|home|there|where|away|behind)|way (?:around|out of|past)|to (?:block|avoid|ban|hide|escape))\b/iu;
@@ -1121,7 +1128,7 @@ function trimmed(part: string): string {
 }
 
 /** Words that can turn a sentence around, so they're never just part of a product's name. */
-const TURNS = new Set("go back less hold stay over was off out drop skip stop cut pass leave lose end left dead gone trash garbage waste".split(" "));
+const TURNS = new Set("go back less hold stay over was off out drop skip stop cut pass leave lose end left dead gone trash garbage waste rescue".split(" "));
 const OURS = new Set([...[...WORDS, ...KINDS, ...THINGS, ...FOODS, ...LABEL, ...FLAVORS, ...FORMS, ...EDIBLE, ...AISLES_SAID.flatMap(([, said]) => wordsIn(said))].map(single), NAMED, "chocolatemilk", "tshirt"]);
 /** What people say around these packs: where they go, how they come, what else a brand makes. */
 const AROUND = new Set(
@@ -1354,6 +1361,9 @@ function reading(raw: string): Found & { plainly?: string; out?: Cut["out"] } {
     return hits.push(hit);
   });
   const empty = things.filter((_, i) => hits[i]!.brands.length === 0 && hits[i]!.older.length === 0);
+  // "Mentos, no 16 or 24 oz": no pack of theirs says so, and leaving that unsaid would look like an answer.
+  const sold = hits.flatMap(({ brands: cards, older: past }) => [...cards.flatMap(({ card }) => card.items), ...past]);
+  if (sold.length > 0 && out.sizes.some((size) => !sold.some((one) => sized(one, size)))) return unsure;
   if (ruled) hits.forEach((hit, i) => (hits[i] = without(hit, out)));
 
   const { brands, posted, asked } = standing(hits, out);

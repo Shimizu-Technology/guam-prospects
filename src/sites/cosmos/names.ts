@@ -131,7 +131,7 @@ export const BRANDS: Brand[] = [
   ),
   // Raffaello is a Ferrero name, so the list and the message say Ferrero.
   b("ferrero-rocher", "Ferrero", "candy", { also: "Ferrero Rocher", slips: "ferero,ferraro,fererro,ferrerro", is: "candy chocolate chocolates hazelnut" }, p("Ferrero Rocher", ""), p("Grand Ferrero Rocher", "", undefined, IN_2023), p("Raffaello", "rafaello raffaelo coconut", undefined, { ...IN_2023, own: true })),
-  b("lever-2000", "Lever 2000", "care", { also: "Lever", slips: "lever2000,leaver" }, p("Bar soap", "barsoap soap bath", undefined, HOME_PAGE)),
+  b("lever-2000", "Lever 2000", "care", { also: "Lever", slips: "leaver" }, p("Bar soap", "barsoap soap bath", undefined, HOME_PAGE)),
   b("golden-grahams", "Golden Grahams", "pantry", { also: "Golden Graham" }, p("Golden Grahams, Family Size", CEREAL)),
   b("lime-a-way", "Lime-A-Way", "clean", { also: "Lime Away", is: "bathroom cleaning clean toilet cleaner lime remover limescale descaler" }, p("Toilet Bowl Cleaner", ""), p("Trigger spray cleaner", "", undefined, IN_2023)),
   b("reeses", "Reese’s", "candy", { slips: "reeces,reesees,reesie", is: "candy chocolate chocolates" }, p("2 Peanut Butter Cups", "", "42 g")),
