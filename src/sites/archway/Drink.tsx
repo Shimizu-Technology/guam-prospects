@@ -300,7 +300,7 @@ export function Drink() {
     if (wide || !open) return;
     const look = () => {
       const inner = root.current?.querySelector(`[data-band="${open}"] .tbs-detail-inner`);
-      setBelow(inner !== null && inner !== undefined && inner.getBoundingClientRect().top + 64 > window.innerHeight);
+      setBelow(inner !== null && inner !== undefined && inner.getBoundingClientRect().top + 56 > window.innerHeight);
     };
     look();
     window.addEventListener("scroll", look, { passive: true });

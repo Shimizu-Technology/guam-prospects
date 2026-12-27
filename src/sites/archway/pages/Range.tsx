@@ -210,10 +210,11 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], careful, unroasted, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
+  const unsaid = layer ? unsized.filter((p) => p.layer === layer.id).length : unsized.length;
   const few = !roomy && !layer && !q;
 
   // A new list starts at its top, not wherever the last one was scrolled to.
@@ -384,7 +385,14 @@ export function RangePage() {
               })}
 
               {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}
-
+              {unsaid > 0 && (
+                <p className="tbs-unsaid">
+                  {unsaid} {unsaid === 1 ? "item doesn’t list its size" : "items don’t list their sizes"} here.{" "}
+                  <button type="button" className="tbs-inline" onClick={() => ask(askThis(q))}>
+                    Ask about sizes
+                  </button>
+                </p>
+              )}
             </div>
           </div>
           {!q && !layer && (

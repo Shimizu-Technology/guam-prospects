@@ -5,6 +5,7 @@ import { find, respelled } from "./find";
 import { INGREDIENTS, MENTIONS } from "./ingredients";
 import { askPrint, PRINTABLE } from "./print";
 import { FRESH_11, ROUND_11, round11 } from "./find.round11";
+import { FRESH_12, ROUND_12, round12 } from "./find.round12";
 import kitCheck from "../../../scripts/plain-check.mjs?raw";
 
 /**
@@ -590,7 +591,7 @@ const SAYS: [q: string, says: string][] = [
   ["nut allergy java chip", "Our Java Chip is made in a facility that processes wheat, soy, eggs, peanuts and other tree nuts. Ask us for one without nuts."],
   ["sugar free chai", "We can’t confirm a sugar-free chai. Ask us to check."],
   ["gluten free taro", "We can’t confirm a gluten-free taro. Ask us to check."],
-  ["ube", "We don’t list ube here. Ask us."],
+  ["ube", "We don’t see ube here. Ask us."],
   ["coconut allergy", "We can’t check for coconut from here. Ask us."],
 ];
 /** What was left out, said back in our names for it. */
@@ -602,7 +603,7 @@ const LEFT: [q: string, says: string][] = [
 const NOTES: [q: string, says: string][] = [
   ["3 cases mango puree + Torani vanilla, no sugar", "Our 100% Crushed Mango lists pear juice concentrate, white grape juice concentrate and pineapple juice concentrate. Ask us for a sugar-free one."],
   ["3 cases vanilla syrup, 2 cases java chip, no coconut", "Our Java Chip lists milk, coconut oil and soya lecithin. Ask us for one without coconut."],
-  ["matcha & ube", "We don’t list ube here. Ask us."], ["taro, matcha", ""],
+  ["matcha & ube", "We don’t see ube here. Ask us."], ["taro, matcha", ""],
 ];
 
 /** Text no search may trip over. */
@@ -664,7 +665,7 @@ const LEFTOVERS =
   "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|no added salt|price|to Saipan|not the big one|for a wheat allergy|under $20|cheaper than Costco|open on Saturday|in bulk please|2%|with lids|for diabetics|broken bag last time|for my Rancilio|kosher|抹茶|by Jan 15|12/31|by the 5th|🙏".split("|");
 
 const CONFIRM = /^We can’t confirm an? [\p{L}\p{N} -]+\. Ask us to check\.$/u;
-const LISTED = /^We don’t list [\p{L} ]+ here\. Ask us\.$/u;
+const LISTED = /^We don’t see [\p{L} ]+ here\. Ask us\.$/u;
 /** Says what it is we can't answer, and never what the answer is. */
 const UNKNOWN = [
   /^We may have read that wrong, so we haven’t guessed\.$/, /^No bagged coffee matches\. (?:This one powder|These \p{L}+ powders) may help\.$/u, /^Nothing here is quite that\. (?:This one|These [\p{L}\d]+) may help\.$/u,
@@ -852,13 +853,14 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   const made = generated(note);
   const refused = leftOut(note);
   const later = round11(note, [...RULED_OUT.map(([q]) => q), ...LEFT.map(([q]) => q), ...NOES_10.map(({ q }) => q)]);
+  const latest = round12(note, [...ROUND_11.map(([q]) => q), ...FRESH_12]);
   // Everyday words are never a misspelling of something here.
   for (const word of EVERYDAY) {
     if (respelled(word)) note(word, "is read as another word");
     const page = find(`${word} of taro`).leads.find((lead) => lead.to?.includes("#"));
     if (page && !/^(?:parts?|services?)$/.test(word)) note(word, `goes to ${page.title}`);
   }
-  const words = lostWords([...ROUND_11.map(([q]) => q), ...FRESH_11, ...all.map(({ q }) => q).filter((q) => q.trim()), ...ODD, ...made], note);
+  const words = lostWords([...ROUND_12.map(([q]) => q), ...FRESH_12, ...ROUND_11.map(([q]) => q), ...FRESH_11, ...all.map(({ q }) => q).filter((q) => q.trim()), ...ODD, ...made], note);
 
   // With nothing typed, the box opens with a question of ours, or empty with a hint.
   for (const ask of [...PRODUCTS.map((p) => askProduct(p)), ...onward("/archway/machines"), ...onward("/archway/printing")])
@@ -993,5 +995,5 @@ export function check(): { cases: number; messages: number; lost: number; refuse
     if (lines !== undefined && leads.length !== lines) fail(`${leads.length} lines, not ${lines}`);
     if (heading && !plainly(heading)) fail(`is headed “${heading}”`);
   }
-  return { cases: words.searches, messages: words.messages, lost: words.lost, refused: refused + later.refused, wrong };
+  return { cases: words.searches, messages: words.messages, lost: words.lost, refused: refused + later.refused + latest.refused, wrong };
 }

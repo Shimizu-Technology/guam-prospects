@@ -31,8 +31,11 @@ export const ROUND_12: [q: string, want: Want][] = [
   ["we're opening a cafe in Tumon next month and need syrups, matcha, espresso beans and cups", { n: 33, has: ["green-tea-matcha", "matcha-zen-cafe-blend", "vanilla-syrup", "lavazza-super-crema"].filter((id) => PRODUCTS.some((p) => p.id === id)), to: [PRINTING], missing: "" }],
   ["wholesale price list", { n: 0, near: 0 }], ["in hawaii we used to get kona coffee, need some", { n: 1, has: ["kona-fancy"] }],
   // Already right, and staying so
-  ["lavaza super crema", { n: 1 }], ["toranni hazlenut", { n: 4 }], ["5-lb coffee", { n: 4 }], ["PB2 454g", { n: 1 }], ["need super crema and taro by friday, we're in tumon", { n: 2, counted: true }],
+  ["lavaza super crema", { n: 1 }], ["toranni hazlenut", { n: 4 }], ["5-lb coffee", { n: 4 }], ["Need espresso beans (not decaf) and regular vanilla syrup (not sugar free)", { n: 3, left: "decaf", none: "None of these are sugar-free." }], ["peanut free", { n: 0, near: 0, says: "We can’t check for peanuts from here. Ask us." }], ["peanut-free", { n: 0, near: 0, says: "We can’t check for peanuts from here. Ask us." }], ["espresso or filter coffee", { n: 4 }], ["sugar free or regular vanilla syrup", { n: 3 }],
+   ["PB2 454g", { n: 1 }], ["need super crema and taro by friday, we're in tumon", { n: 2, counted: true }],
 ];
+
+export const FRESH_12: string[] = [];
 
 const MADE_UP = ["blorp", "zindle", "frobnak", "quastel", "mivvet", "trundic", "yoglar", "sneppit", "vorgal", "plimsy"];
 /** Two words, one food. */
@@ -43,6 +46,7 @@ const packed = (p: Product) => p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, 
 const plain = (name: string) => name.replace(/[“”]/g, "").replace(/, .*$/, "");
 
 const listed = (found: Found) => [...found.items, ...found.related, ...(found.shown?.items ?? []), ...(found.shown?.related ?? [])];
+const ids = (found: Found) => listed(found).map((p) => p.id).sort().join(" ");
 const told = (found: Found) => [found.heading, ...(found.left ?? []), ...(found.none ?? []), ...(found.notes ?? []), ...(found.missing ?? [])].filter(Boolean).join(" ").toLowerCase();
 /** How a page would print a food, worked out here and not taken from the search. */
 const prints = (food: string) => {
@@ -67,6 +71,31 @@ export function round12(note: Fail, others: string[]): { cases: number; refused:
   table(ROUND_12, note);
   for (const [q, pair] of [["lavaza super crema", "lavaza Lavazza"], ["toranni hazlenut", "toranni Torani,hazlenut hazelnut"], ["super crema", ""]] as const) if ((find(q).respelled ?? []).map((one) => one.join(" ")).join() !== pair) note(q, `says it read ${(find(q).respelled ?? []).join() || "nothing"}`);
   if (find("wholesale price list").leads.some((lead) => !lead.ask)) note("wholesale price list", "leads somewhere");
+
+  // A bare container: the ones whose size says so, and how many don't say.
+  for (const [word, n] of [["jar", 2], ["jars", 2], ["jug", 2], ["bottle", 3], ["bottles", 3], ["pouches", 3], ["box", 9], ["case", 29], ["bag", 16], ["bags please", 16]] as const) {
+    const found = find(word);
+    if (found.items.length !== n || found.related.length > 0 || found.unsized?.length !== 37) note(word, `finds ${found.items.length}, ${found.related.length} close, and ${found.unsized?.length ?? 0} without a size`);
+  }
+  // Lavazza's pages print no roast, and the search says so whichever roast they want.
+  const roast = (q: string) => (find(q).notes ?? []).some((line) => line === "Lavazza’s pages don’t print a roast. Ask us which fits.");
+  for (const q of ["dark roast", "medium roast", "light roast", "roast", "roasts", "dark roast coffee", "medium roast coffee", "dark roasted beans", "coffee, medium roast", "dark roast espresso", "taro and dark roast coffee", "Dark Roast please", "need 2 cases medium roast"]) if (!roast(q)) note(q, "says nothing about Lavazza");
+  for (const q of ["coffee no dark roast", "coffee", "toasted pistachio", "taro", "kona dark roast", "dark roast no lavazza", "roast beef", "roasted almond syrup"]) if (roast(q)) note(q, "talks about a roast");
+  // An allergy, said three ways, is one answer.
+  for (const food of ["peanut", "nut", "tree nut", "milk", "dairy", "egg", "soy", "wheat", "almond", "walnut", "pecan", "pistachio", "cashew", "hazelnut", "macadamia", "coconut", "sesame", "shellfish", "shrimp", "crab", "fish", "corn", "mustard", "celery", "sulfite", "msg", "casein", "whey", "gluten", "lactose"])
+    for (const of of ["", " syrup", " frappe powder"]) {
+      const same = (q: string) => `${ids(find(q))} | ${find(q).heading ?? ""}`;
+      const [one, ...more] = [`${food} free${of}`, `${food}-free${of}`];
+      const free = `${of.trim()} free of ${food}`.trim();
+      for (const q of [...more, free]) if (same(q) !== same(one!)) note(q, `isn't the same as “${one}”: ${same(q).slice(0, 150)} /// ${same(one!).slice(0, 150)}`);
+      if (!/^(?:gluten|lactose)$/.test(food) && (ids(find(one!)) !== "" || !/^We can’t (?:check for|confirm)/.test(find(one!).heading ?? ""))) note(one!, `lists ${ids(find(one!)) || "nothing"} and says “${find(one!).heading ?? ""}”`);
+    }
+  // "Or" asks for both, so the one that isn't here is named.
+  for (const [q, here, not] of [["Do you have ube powder or taro powder?", "taro", "ube"], ["ube or taro", "taro", "ube"], ["taro powder or ube powder", "taro", "ube"], ["lavender syrup or vanilla syrup", "puremade-vanilla-syrup", "lavender"], ["any horchata or chai?", "tiger-spice-chai", "horchata"], ["iced tea or lemonade", "natural-black-iced-tea-3-gallon", "lemonade"], ["macapuno syrup or vanilla syrup", "puremade-vanilla-syrup", "macapuno"], ["frobnak powder or taro powder", "taro", "frobnak"]] as const) {
+    const found = find(q);
+    if (PRODUCTS.some((p) => p.id === here) && !found.items.some((p) => p.id === here)) note(q, `doesn't list ${here}`);
+    if (!told(found).includes(not)) note(q, `drops ${not} without a word`);
+  }
 
   // Every food word the kit knows, in every language, and ten that aren't words.
   const WANTED = ["syrup", "coffee", "frappe powder", "matcha", "caramel sauce", "smoothie"];

@@ -159,7 +159,10 @@ html:has([data-site="archway"] .tbs-drink) {
     letter-spacing: -0.035em;
   }
   .kit-rows {
-    margin-bottom: 18px;
+    margin-bottom: 14px;
+    > div {
+      padding-block: 5px;
+    }
     dt {
       font-size: 0.9375rem;
     }
@@ -301,11 +304,11 @@ html:has([data-site="archway"] .tbs-drink) {
     overflow: clip;
   }
   .tbs-hero-grid {
-    padding-top: 18px;
+    padding-top: 12px;
     padding-bottom: 48px;
   }
   .tbs-hero h1 {
-    font-size: clamp(3rem, 15.6vw, 4.6rem);
+    font-size: clamp(3rem, 15vw, 4.6rem);
     span {
       display: block;
       white-space: nowrap;
@@ -329,10 +332,12 @@ html:has([data-site="archway"] .tbs-drink) {
     margin-top: 26px;
     font-weight: 500;
   }
+  /* On a phone the cup is as tall as leaves room, with every layer still 44px, for the first of what's under the lowest one. */
   .tbs-drink {
+    --cup: clamp(min(100%, max(90%, 280px), 387px), (100svh - 350px) / 1.56, min(100%, 430px));
     position: relative;
-    width: min(100%, 430px);
-    margin: 58px auto 0;
+    width: var(--cup);
+    margin: calc(var(--cup) * 0.166) auto 0;
   }
   .tbs-band {
     position: relative;
@@ -1162,6 +1167,11 @@ html:has([data-site="archway"] .tbs-drink) {
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  .tbs-unsaid {
+    margin-top: 28px;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
   .tbs-row-ask,
   .tbs-more em,
   .tbs-printable em {
@@ -1303,9 +1313,13 @@ html:has([data-site="archway"] .tbs-drink) {
     grid-template-columns: 1fr 1fr;
     gap: 34px 16px;
     margin-top: 22px;
+    /* A name can run to two lines. "Ask" stays level with the others. */
     button {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
       width: 100%;
+      height: 100%;
       padding: 0 0 8px;
       border: 0;
       background: none;
@@ -1328,6 +1342,7 @@ html:has([data-site="archway"] .tbs-drink) {
       letter-spacing: -0.025em;
     }
     em {
+      margin-top: auto;
       color: inherit;
     }
     @media (max-width: 699px) {
