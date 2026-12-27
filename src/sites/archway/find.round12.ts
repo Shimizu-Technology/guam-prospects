@@ -18,7 +18,7 @@ export const ROUND_12: [q: string, want: Want][] = [
   // Another language's word for it
   ["matcha sin leche", { n: 0, near: 0, left: "milk", says: "Our Green Tea Matcha lists milk and coconut. Ask us for one without milk." }], ["frappe powder no leche", { n: 0, near: 0, left: "milk" }], ["caramel sauce no leche", { n: 0, near: 3, never: MILKY, left: "milk" }],
   ["frappe powder no mani", { n: 0, near: 0, left: "peanuts" }], ["frappe powder no huevos", { n: 0, near: 0 }], ["matcha no blorp", { n: 0, near: 0, says: UNKNOWN }], ["gatas", { n: 0, near: 0 }], ["soja", { n: 0, near: 0 }], ["cacahuate", { n: 0, near: 0 }], ["walang gatas matcha", { n: 0, never: MILKY }],
-  ["hazelnut syrup no nuts", { n: 0, near: 0, says: HAZELNUTS }], ["hazelnut syrup, no tree nuts", { n: 0, near: 0, left: "tree nuts" }], ["mango no banana", { n: 2, never: /crushed/, left: "banana" }],
+  ["hazelnut syrup no nuts", { n: 0, near: 0, says: HAZELNUTS }], ["hazelnut syrup, no tree nuts", { n: 0, near: 0, left: "tree nuts" }], ["mango no banana", { n: 3, never: /crushed/, left: "banana" }],
   // What's left out is left out everywhere
   ["only caffeinated coffee", { n: 8, never: DECAF, left: "decaf" }], ["coffee no decaf", { n: 8, never: DECAF, left: "decaf" }], ["mango syrup and coffee but no decaf", { n: 10, has: ["mango-syrup", "puremade-mango-syrup", "kona-fancy", "lavazza-super-crema"], never: DECAF, left: "decaf", missing: "" }],
   ["iced tea no 3 gallon", { n: 4, left: "the 3 gallon size" }], ["iced tea, not the 3 gallon size", { n: 4, left: "the 3 gallon size" }], ["coffee not 5 lb", { n: 6, never: /colombian|black-label|french/, left: "the 5 lb size" }], ["coffee except 5lb bags", { n: 6, never: /colombian|black-label|french/, left: "the 5 lb size" }],

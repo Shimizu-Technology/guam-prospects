@@ -8,6 +8,7 @@ import { table } from "./words";
 const MEANS = table<RegExp>({
   milk: /\b(?:milk|cream|butter|whey|caseinate|casein|dairy|yogurt)\b/,
   soy: /\b(?:soya?|lecithin)\b/,
+  caramel: /\bcaramel/,
   chocolate: /\b(?:chocolate|cocoa|mocha)\b/,
   coffee: /\b(?:coffee|espresso|arabica|robusta)\b/,
   tea: /\b(?:teas?|matcha|chai)\b/,

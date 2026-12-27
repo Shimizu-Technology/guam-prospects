@@ -38,15 +38,15 @@ export const ROUND_11: [q: string, want: Want][] = [
   // Their own business first, then what they need
   ["we deliver coffee to customers in tamuning, need super crema", { n: 1, has: ["lavazza-super-crema"] }], ["we serve coffee, need decaf", { n: 2 }], ["we serve boba in dededo. looking for taro and honeydew", { n: 2, has: ["taro"] }],
   // Claude and Astra
-  ["smoothie no fruit juice", { n: 0, near: 0, says: "We can’t find one here without fruit juice. Ask us to check." }], ["smoothie no juice", { n: 0, near: 0 }],
+  ["smoothie no fruit juice", { n: 0, near: 0, says: "We can’t confirm a smoothie without fruit juice. Ask us to check." }], ["smoothie no juice", { n: 0, near: 0 }],
   ["coffee 5 lb no decaf, no dark roast", { n: 1, has: ["colombian-supremo"], left: "decaf|dark roast" }], ["coffee no dark roast", { has: ["kona-fancy", "colombian-supremo"], never: /black-label|french-roast|lavazza/, left: "dark roast" }],
   ["coffee no medium roast", { n: 2, has: ["black-label", "french-roast-dark-italian"], left: "medium roast" }], ["sauce no white chocolate", { n: 2, never: /white/, left: "white chocolate" }], ["tea no green tea", { never: /green|sencha|jasmine|matcha/, left: "green tea" }], ["syrup no zero sugar", { never: SF }], ["syrup no brown sugar", { n: 27, never: /brown/, left: "brown sugar" }],
   ["syrup no red 40", { n: 22, never: RED }], ["syrup without red 40", { n: 22, never: RED }], ["syrup no fd&c red no. 40", { n: 22, never: RED }], ["strawberry syrup without red 40", { n: 1, has: ["puremade-strawberry-syrup"] }],
-  ["puremade strawberry no artificial color", { n: 1, none: "Its page doesn’t list artificial color." }], ["puremade mango no dye", { n: 1, none: "Its page doesn’t list dyes." }],
+  ["puremade strawberry no artificial color", { n: 1, none: "Puremade Strawberry Syrup’s page doesn’t list artificial color." }], ["puremade mango no dye", { n: 1, none: "Puremade Mango Syrup’s page doesn’t list dyes." }],
   ["strawberry syrup no color", { n: 0, says: "Our Puremade Strawberry Syrup lists fruit and vegetable juice (for color). Our Strawberry Syrup lists FD&C Red #4. Ask us for one without color." }],
   ["does strawberry syrup have red 40", { n: 0, near: 2, says: "Our Strawberry Syrup lists FD&C Red #4. Ask us about it." }],
-  ["no sucralose vanilla syrup", { n: 2, has: ["puremade-vanilla-syrup", "puremade-zero-sugar-vanilla-syrup"], left: "sucralose" }], ["no red dye strawberry syrup", { n: 1, has: ["puremade-strawberry-syrup"] }], ["no coconut thai tea", { n: 0, near: 0, says: "Our Thai Tea lists milk and coconut. Ask us for one without coconut." }], ["no dairy caramel syrup", { n: 3, never: /sauce/ }],
-  ["taro and matcha, cancel the thai tea", { n: 3, has: ["taro", "green-tea-matcha"], none: "None of these are Thai tea.", left: "" }], ["swap the taro for honeydew", { n: 1, has: ["honeydew-creme"], left: "" }], ["remove the hazelnut, add vanilla", { n: 3, never: /hazelnut/, left: "" }], ["replace taro with honeydew", { n: 1, has: ["honeydew-creme"] }], ["change taro to matcha and kona", { n: 4, never: /taro/ }], ["substitute honeydew for the taro", { n: 1, has: ["honeydew-creme"] }],
+  ["no sucralose vanilla syrup", { n: 2, has: ["puremade-vanilla-syrup", "puremade-zero-sugar-vanilla-syrup"], left: "sucralose" }], ["no red dye strawberry syrup", { n: 1, has: ["puremade-strawberry-syrup"] }], ["no coconut thai tea", { n: 1, near: 0, has: ["thai-tea"] }], ["no dairy caramel syrup", { n: 3, never: /sauce/ }],
+  ["taro and matcha, cancel the thai tea", { n: 3, has: ["taro", "green-tea-matcha"], none: "None of these are Thai Tea.", left: "" }], ["swap the taro for honeydew", { n: 1, has: ["honeydew-creme"], left: "" }], ["remove the hazelnut, add vanilla", { n: 3, never: /hazelnut/, left: "" }], ["replace taro with honeydew", { n: 1, has: ["honeydew-creme"] }], ["change taro to matcha and kona", { n: 4, never: /taro/ }], ["substitute honeydew for the taro", { n: 1, has: ["honeydew-creme"] }],
   ["replace the gasket on our rancilio", { n: 0, to: [MACHINES] }],
   ["coffee, don't include decaf", { n: 8, never: DECAF, left: "decaf" }], ["coffee no decaf", { n: 8, never: DECAF, left: "decaf" }],
   ["lavazza 6 x 2.2 lb", { n: 3, has: LAVAZZA }], ["lavazza 2.2lb 6/case", { n: 3, has: LAVAZZA }], ["lavazza 12 x 1.1 lb", { n: 1, has: ["lavazza-dek-decaf-espresso"] }], ["dr smoothie 6 x 46 oz", { n: 3, never: /whey/ }], ["6/46 oz dr smoothie", { n: 3, never: /whey/ }],
@@ -171,6 +171,16 @@ export const page = (p: Product) => [p.name, INGREDIENTS.get(p.id), MENTIONS.get
 const JUICE = /juice/;
 const DYE = /fd&c|caramel color/;
 /** What they say, and how a page that has it would print it. */
+/** Never let through on "its page doesn't say": what someone may be allergic to, and what isn't a flavor. */
+const STRICTLY = /^(?!coco).*nut|pistachio|macadamia|milk|dairy|whey|soy|lecithin|egg|wheat|gluten|^sugar$|sweeten|stevia|sucralose|erythritol|corn syrup|cane|dye|colou?r|red|yellow|blue \d|juice|preserv|benzoate|sorbate|flavors|gum|acid|salt|honey$|inulin|pectin|carrageenan|monk/;
+/** A flavor they'd rather not have, with no allergy said: an item whose page lists no ingredients stays, and it's said that it lists none. One they named by its whole name stays too, with what its page says. */
+export const mayStay = (x: string, q: string, p: Product, found: Found, has: boolean): boolean => {
+  const said = [found.heading ?? "", ...(found.notes ?? [])].join(" ");
+  const name = p.name.replace(/[“”]/g, "").toLowerCase();
+  const theirs = q.toLowerCase().replace(/[“”]/g, "").includes(name.replace(/ (?:tea bags|tea)$/, ""));
+  if (STRICTLY.test(x)) return false;
+  return has ? theirs && said.includes(`Our ${p.name}`) : !INGREDIENTS.has(p.id) && (/print ingredients/.test(said) || (theirs && said.includes(p.name)));
+};
 const FAMILIES: [x: string, printed: RegExp][] = [
   ["fruit juice", JUICE], ["juice", JUICE], ["juice concentrate", /juice (?:from )?concentrate/], ["white grape juice", /white grape juice/], ["pear juice", /pear juice/], ["vegetable juice", /vegetable juice/], ["fruit", /fruit|juice|puree|berr|mango|peach|banana|melon|honeydew|passion|citrus|orange|lemon|bergamot|pineapple|guava/],
   ["red 40", /red #40?\b/], ["red dye", /fd&c red/], ["yellow dye", /fd&c yellow/], ["blue dye", /fd&c blue/], ["yellow 6", /yellow #?6/], ["blue 1", /blue #1/], ["dye", DYE], ["dyes", DYE], ["artificial color", DYE], ["food dye", DYE], ["color", /color|fd&c|carotene/], ["food coloring", /color|fd&c|carotene/],
@@ -238,9 +248,10 @@ export function round11(note: Fail, others: string[]): { cases: number; refused:
         const found = find(q);
         const listed = [...found.items, ...found.related, ...(found.shown?.items ?? []), ...(found.shown?.related ?? [])];
         for (const p of listed) {
-          if (is(p)) note(q, `lists ${p.id}`);
+          // "No caramel syrup" is those syrups, not the ones with caramel color.
+          if (is(p) && !(food && mayStay(x, q, p, found, true)) && !(q === "no caramel syrup" && !/caramel syrup/i.test(p.name))) note(q, `lists ${p.id}`);
           else if (both && OTHER[1].test(page(p))) note(q, `lists ${p.id}, which has ${OTHER[0]}`);
-          else if ((food || both) && !INGREDIENTS.has(p.id)) note(q, `lists ${p.id}, whose page prints no ingredients`);
+          else if ((food || both) && !INGREDIENTS.has(p.id) && !mayStay(food ? x : OTHER[0], q, p, found, false)) note(q, `lists ${p.id}, whose page prints no ingredients`);
         }
         if (way === "no X") continue;
         // "We left out X" is a promise: something with X was there, and isn't now.

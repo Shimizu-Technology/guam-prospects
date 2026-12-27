@@ -162,7 +162,11 @@ const NAMED = [...new Set(PRODUCTS.map((p) => plain(p.name)))];
 const BRANDS = [...new Set(PRODUCTS.map((p) => p.brand))];
 const KIND: [word: string, layer: string, one: string][] = [["syrup", "syrup", "syrup"], ["coffee", "coffee", "coffee"], ["tea", "tea", "tea"], ["frappe powder", "frappe", "frappe powder"], ["smoothie", "smoothie", "smoothie"]];
 /** A chai mix is a tea and a latte mix is a coffee, by their own pages. */
-const isKind = (p: Product, kind: string, layer: string) => p.layer === layer || (kind === "coffee" ? /coffee|latte|mocha|espresso/ : kind === "tea" ? /\btea|matcha|chai/ : kind === "smoothie" ? /^(?:tart culture|.*whey protein|caf. caramel|.*lotus)|dr\. smoothie$/ : /$^/).test(`${page(p)} ${p.brand}`.toLowerCase());
+const isKind = (p: Product, kind: string, layer: string) =>
+  p.layer === layer ||
+  (kind === "coffee" && /coffee|latte|mocha|espresso/.test(`${page(p)} ${p.brand}`.toLowerCase())) ||
+  (kind === "tea" && /\btea|matcha|chai/.test(page(p))) ||
+  (kind === "smoothie" && (p.brand === "Dr. Smoothie" || p.brand === "Lotus" || /^(?:tart-culture|.*whey-protein|.*lotus.*)$/.test(p.id)));
 const has = (p: Product, flavor: string) => p.name.toLowerCase().includes(flavor);
 
 /**
@@ -178,6 +182,7 @@ function claims(q: string, found: Found, note: Fail): void {
       if (size) return (p) => size[1].test(packed(p));
       const brand = BRANDS.find((b) => b.toLowerCase() === x);
       if (brand) return (p) => p.brand === brand;
+      if (/original (?:syrups|line)/.test(x)) return (p) => p.group === "Original Syrups";
       if (x === "decaf") return (p) => /decaf/i.test(p.name);
       if (x === "sugar-free") return (p) => /sugar free|zero sugar/i.test(`${p.name} ${p.group}`);
       const dye = /^(red|blue|yellow) dye$/.exec(x);
