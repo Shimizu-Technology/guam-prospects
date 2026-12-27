@@ -72,8 +72,10 @@ for (const [text, want] of Object.entries({
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",
   "we still have shrimp, need rice": "need rice", "vienna other than rice and shrimp": "", "chicken norice": "", "enough shrimp, need rice and chicken": "need rice | chicken", "the shrimp reeks": "", "I own a bakery and go through 40 lb of rice": "go through 40 lb of rice",
 })) if (shown(text) !== want) say(`showed "${shown(text)}" for: ${text}`);
-const start = Date.now();
+// Processor time, not the clock: a busy computer must not fail this.
+const before = process.cpuUsage().user;
 unsureWords("qzxwv ".repeat(400), () => false);
-if (Date.now() - start > 800) say(`slow on long text: ${Date.now() - start} ms`);
+const spent = Math.round((process.cpuUsage().user - before) / 1000);
+if (spent > 400) say(`slow on long text: ${spent} ms`);
 console.log(bad ? `${bad} problems` : `plain: ${(NOT_PLAIN.length + PLAIN.length) * listed.length} sentences read correctly`);
 process.exit(bad ? 1 : 0);
