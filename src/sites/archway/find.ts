@@ -1,5 +1,5 @@
-import { dietRequest, FOODS, saysNo, spellNo } from "../../kit/diet";
-import { splitOrder } from "../../kit/order";
+import { dietRequest, FOODS, putOff, saysNo, spellNo } from "../../kit/diet";
+import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { canLookUp, foodOf, holds, inEnglish, LABEL_WORDS, mentions, noInEnglish, onLabel, printedFact, printsAll } from "./contents";
 import { ASKED, askThis, makerId, type Ask } from "./ask";
@@ -808,7 +808,7 @@ function refusal(typed: string[], raw: string, allergic: boolean, strict = aller
   if (typed[0]?.startsWith(ITEM)) {
     const it = refusal([typed[0].slice(1), ...typed.slice(1)], raw, allergic, strict);
     const said = it?.food && tidy(it.food);
-    return it && { ...it, item: true, food: undefined, ...(said ? { label: it.food!, is: (p: Product) => said.every((w) => hit(tokens(p).name, w, true)) } : {}) };
+    return it && { ...it, item: true, food: undefined, mild: undefined, ...(said ? { label: it.food!, is: (p: Product) => said.every((w) => hit(tokens(p).name, w, true)) } : {}) };
   }
   const text = typed.join(" ");
   const folded = `${fold(text)} `;
@@ -1658,9 +1658,104 @@ function unroastedToo(text: string, found: Found, out: (p: Product) => boolean):
   });
 }
 
+/* ---------- A no and a yes in one line ---------- */
+
+const TAKEN_OFF = "(?:hold|cancel|drop|lose|nix|scratch)";
+const PUT_ON = "(?:keep|double(?: up on)?|send|add|just|need|want|get|give)";
+/** "Im good on taro", "we're loaded with taro": they have it. */
+const HAS_IT = /^(?:(?:(?:i|we)(?:['’]?m|['’]?re| am| are)?) )?(?:(?:all|already|still|pretty|really) )*(?:(?:good|set) on|loaded (?:up )?(?:with|on)) (?=\S)/i;
+const STARTS = "^(?:(?:please|pls|can|could|you|u|and|but|then|so|ok|okay|actually|also|lets|let['’]s|go ahead and|we|i) )*";
+const OFF = new RegExp(`${STARTS}(${TAKEN_OFF}) (?:the |my |our |that |those |all )*(?=\\S)`, "i");
+const ON = new RegExp(`${STARTS}((?:just |only )*${PUT_ON}) (?=\\S)`, "i");
+const VERB = new RegExp(`(\\S+) +(?=(?:${TAKEN_OFF}|${PUT_ON}) (?:(?:my|our|me|us|a) |\\d|\\p{L}{3}))`, "giu");
+/** A verb after one of these isn't the start of anything: "don't cancel the taro", "please drop", "just send". */
+const LEADS_ON = new RegExp(`^(?:.*n['’]?t|not|never|no|to|and|but|then|so|ok|okay|also|actually|please|pls|can|could|you|u|we|i|lets|let['’]s|will|would|only|the|my|our|${TAKEN_OFF}|${PUT_ON})$`, "i");
+const SOON = /(?: (?:until|till|for) (?:now|later|next \w+|further notice)| (?:for )?(?:now|today|this (?:time|week|month|order))| (?:from|off|on) (?:the|my|our|this) (?:order|list)| (?:please|pls|thanks|rn|atm|already|here|cold))+$/i;
+const PUT_OFF = /(?: maybe)? (?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))(?: maybe| instead| please| pls| thanks?)?$/i;
+/** Every word in a name or a brand: the "red" of Red Velvet, the "de" of Crème de Banana. */
+const IN_NAMES = new Set(PRODUCTS.flatMap((p) => [...tidy(p.name), ...tidy(p.brand), ...tidy(p.group)]));
+/** Only things that are here: "taro", "2 cases matcha", and not "off 2 taro" or "check the taro". */
+const things = (text: string): string[] | undefined => {
+  const names = text.trim().replace(SOON, "").split(/\s*(?:,|\/|&|\+|\bor\b|\band\b)\s*/i).map((name) => name.replace(AMOUNT, "").trim()).filter(Boolean);
+  const inName = (w: string) => IN_NAMES.has(w) || hit(ITEM_WORDS, w, true) || hit(ITEM_WORDS, single(w), true) || kindOf(w) !== undefined || w in DIET || isSize(w) || SHORT.has(w) || /^(?:the|of|any|all|ones?|syrups?|flavou?rs?)$/.test(w);
+  return names.length > 0 && names.every((name) => isOurs(name) && read(name).all.every(inName)) ? names : undefined;
+};
+const KEPT = /(^|[,;.!\n]\s*|\s)(?:keep|double(?: up on)?) (?:the |my |our )?([^,;.!?\n]{3,60})/gi;
+/** How we say what we left out: "Taro" when it's the whole name of one, or their own words. */
+const calledHere = (name: string) => PRODUCTS.find((p) => fold(p.name) === fold(name))?.name ?? BRANDS.find((brand) => fold(brand) === fold(name)) ?? name.toLowerCase();
+const alikeSaid = (one: string, other: string) => tidy(one).map(single).join(" ") === tidy(other).map(single).join(" ");
+/**
+ * "Hold the taro, double the honeydew" is honeydew and no taro, whichever comes first and with or without the comma.
+ * "Im good on taro just the matcha" and "taro next month, matcha now" are the same. What was turned down comes back as well, to be said.
+ */
+function settled(text: string): { text: string; gone: string[]; sure?: boolean } {
+  // "No taro, keep the honeydew": the no is read further on, and to keep it is to send it.
+  const as = { text: /\b(?:no|skip|without|not|minus|remove|ditch|except|leave)\b/i.test(text) ? text.replace(KEPT, (all, before: string, what: string) => (things(what) ? `${/^\s$/.test(before) ? ", " : before}send ${what}` : all)) : text, gone: [] };
+  let rest = text;
+  const gone: string[] = [];
+  // Something for later isn't for this order.
+  for (const piece of putOff(visible(text))) {
+    const names = things(piece.replace(/^(?:the |maybe |we can do |i['’]?ll do |we['’]?ll do )+/i, "").replace(PUT_OFF, ""));
+    const at = rest.toLowerCase().indexOf(piece);
+    if (!names || at < 0) return as;
+    gone.push(...names);
+    rest = `${rest.slice(0, at)},${rest.slice(at + piece.length)}`;
+  }
+  if (gone.length > 0) rest = rest.replace(/\s*(?:(?:\b(?:and|but|then)\b|[,;&])\s*)+(?=[,;.!?&\n]|$)/gi, "").replace(/^(?:[\s,;.&]|(?:and|but|then)\b)+/i, "");
+  const clauses = rest.replace(VERB, (all, word: string) => (LEADS_ON.test(word) ? all : `${word.replace(/[,;]$/, "")}, `)).split(/(\s*[,;.!\n]+\s*|\s+(?:and|but|then)\s+(?=(?:please |pls |just )*(?:hold|cancel|drop|lose|nix|scratch|keep|double|send|add|just)\b))/i);
+  const wanted: string[] = [];
+  let off = false;
+  let told = gone.length > 0;
+  let asks = false;
+  for (let i = 0; i < clauses.length; i += 2) {
+    const said = clauses[i]!.trim();
+    if (!said) continue;
+    const no = OFF.exec(said) ?? HAS_IT.exec(said);
+    const yes = no ? null : ON.exec(said);
+    if (no) {
+      const what = said.slice(no[0].length);
+      const names = /^(?:hold|drop)$/i.test(no[1] ?? "") && /^\d+(?![\d%])/.test(what) ? undefined : things(what);
+      if (!names) return as;
+      gone.push(...names);
+      off = told = true;
+      if (!no[1]) asks = true;
+    } else if (off && !yes && !/\d/.test(said) && things(said)) gone.push(...things(said)!);
+    else {
+      off = false;
+      const verb = yes?.[1]?.toLowerCase() ?? "";
+      const what = yes ? said.slice(yes[0].length) : said;
+      if (yes && isOurs(what)) asks = true;
+      wanted.push(/^(?:keep|double|send|add)/.test(verb.replace(/^(?:just |only )+/, "")) && isOurs(what) ? `${/^(?:just|only) /.test(verb) ? "just " : ""}${what.replace(/^(?:me|us|the|my|our|some|in|on)\s+/gi, "")}` : said);
+    }
+  }
+  if (!told || gone.length === 0 || (!asks && gone.length > 0 && rest === text)) return as;
+  const list = wanted.map((one) => one.replace(/ (?:(?:(?:for|right) )?now|cold)$/i, "")).join(", ");
+  const theirs = list ? search(list) : undefined;
+  const kept = theirs?.items ?? [];
+  const sure = theirs && (theirs.understood || theirs.sure);
+  const isOne = (p: Product, name: string) => read(name).all.every((w) => ((kind) => (kind ? KINDS[kind]!(p, true) === 2 : FILLER.has(w) || hit(tokens(p).own, w, true)))(kindOf(w)));
+  const both = kept.filter((p) => gone.some((name) => isOne(p, name)));
+  // "Cancel the vanilla, keep the sugar free vanilla": it's the other vanillas that go.
+  if (kept.length > 0 && both.length === kept.length) {
+    const others = gone.filter((name) => PRODUCTS.some((p) => isOne(p, name) && !kept.includes(p)));
+    return others.length === gone.length ? { text: list, gone: others.map((name) => `the other ${name.toLowerCase()}`), sure } : as;
+  }
+  // "Hold the coconut, send thai tea": there's coconut on that tea's label, so that no is about what's in it.
+  const inside = gone.filter((name) => kept.some((p) => holds(p, name.toLowerCase())));
+  const item = gone.filter((name) => !inside.includes(name));
+  return { text: [list, item.length > 0 ? `no ${ITEM}${item.join(` or ${ITEM}`)}` : "", ...inside.map((name) => `no ${name}`)].filter(Boolean).join(", "), gone: [...new Set(item.map(calledHere))], sure: sure && inside.length === 0 };
+}
+/** Without who's writing or what it's for: "Hi this is Maria from Hyatt, 3 taro" is 3 taro. "Puremade list: vanilla" keeps its first word. */
+const unheaded = (text: string) => {
+  const rest = withoutHeading(text);
+  return rest !== text && !isOurs(text.slice(0, text.length - rest.length)) ? rest : text;
+};
+
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(asked: string, typed = asked.trim()): Found {
-  const query = countedAfter(plainOriginal(shorter(WHO.test(asked) ? asked : mannerly(signedOff(asked)))));
+  const order = unheaded(asked);
+  const { text: meant, gone, sure } = settled(WHO.test(order) ? order : mannerly(signedOff(order)));
+  const query = countedAfter(plainOriginal(shorter(meant)));
   const first = search(query, typed);
   const near = first.items.length + first.related.length > 0 ? first : { ...first, related: named(query, first) };
   const said = full(query, near, typed);
@@ -1670,6 +1765,8 @@ export function find(asked: string, typed = asked.trim()): Found {
   const limited = within(listing(refusals.text.replace(MARKS, "")), typed);
   const kept = (p: Product) => !refusals.out(p, "") && (!limited || limited.is(p));
   const found = { ...said, items: said.items.filter(kept), related: said.related.filter(kept), top: said.top && kept(said.top) ? said.top : undefined };
+  if (gone.length > 0 && found.items.length + found.related.length > 0) found.left = [...gone, ...(found.left ?? []).filter((one) => !gone.some((name) => alikeSaid(name, one)))];
+  if (gone.length > 0 && sure && found.items.length > 0) found.sure = true;
   if (found.items.length === 0) found.sure = false;
   if (found.items.length + found.related.length === 0) onlyOnThePage(refusals, found);
   onlyThat(refusals.text, found, limited !== undefined);
@@ -1683,6 +1780,8 @@ export function find(asked: string, typed = asked.trim()): Found {
     if (!found.heading && !found.leads.some((lead) => lead.to)) found.heading = UNKNOWN_FOOD;
   }
   if (found.items.length + found.related.length === 1) found.none = found.none?.map((line) => line.replace(/^None of these pages list /, `${[...found.items, ...found.related][0]!.name.split(",")[0]}’s page doesn’t list `).replace(/^None of these are (.*?)\.$/, (_, what: string) => `This one isn’t ${/^(?!.* or ).*(?:syrup|sauce|powder|smoothie|frappe|latte|puree|concentrate|mixe?|base|bean)s$/.test(what) ? `a ${what.replace(/e?s$/, (end) => (end === "es" && !/mixes$/.test(what) ? "e" : ""))}` : what}.`));
+  // It's said that it's left out, and that's enough.
+  if (gone.length > 0 && found.left) found.none = found.none?.filter((line) => !(/(?:isn’t|None of these are) (?:an? )?(.*)\.$/.exec(line)?.[1] ?? "?").split(/, | or /).every((one) => gone.some((name) => alikeSaid(name, one))));
   found.missing = [...(found.missing ?? []), ...dropped(query, found)];
   if (refusals.mild.length > 0) found.notes = [...(found.notes ?? []), ...[...found.items, ...found.related].flatMap((p) => ((fact) => (fact ? [`Our ${p.name} ${fact}.`] : []))(printedFact(p, refusals.even(p)))), ...unlistedNote(refusals.mild, [...found.items, ...found.related])];
   found.respelled = respellings(refusals.text, [...found.items, ...found.related]);
