@@ -345,7 +345,7 @@ const cleared = ([typed, , is]) => tryOne(typed, (a) => { const l = shown(a).fin
 const COUNT_NO = /\bno (?:\d+ ?(?:to|thru|-) ?\d+|12 [x×] 1 lb)/;
 const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 for (const [first, seconds] of kinds.filter(([, l]) => l.length > 3))
-  group(`${first.toLowerCase()}, except: none of it shown`, refusing(seconds.map((s) => s.toLowerCase()), (l, x) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${x}\\b(?! LESS|-OFF)`, "i").test(l.description), () => first.toLowerCase()), cleared);
+  group(`${first.toLowerCase()}, except: none of it shown`, refusing(seconds.map((s) => s.toLowerCase()), (l, x) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${x}\\b(?! LESS|-OFF| OFF)`, "i").test(l.description), () => first.toLowerCase()), cleared);
 group("brands, except: none of theirs shown", refusing(ofBrand.map((b) => b.brand.toLowerCase()), (l, x) => l.brand.toLowerCase() === x, (x, i) => ofBrand[i].thing), cleared);
 const COUNTED = [...new Set(all.filter((l) => /^SHRIMP/.test(l.description)).flatMap((l) => l.description.match(/(?<!\d)\d{1,3}\/\d{1,3}(?!\d)/g) ?? []))].filter((c) => Number(c.split("/")[0]) < Number(c.split("/")[1]));
 const SPELLED = [(c) => c, (c) => c.replace("/", "-"), (c) => c.replace("/", " to "), (c) => c.replace("/", " thru ")];
@@ -475,6 +475,12 @@ group(`a no that says the item's name again, for ${AGAIN.length} foods and every
   return a.parts.some((p) => p.typed.includes(y) && p.lines.some((l) => isY.test(l.description))) ? "" : `doesn't show the ${y}`;
 }));
 // Another kind of the same thing after it could be wanted or not, so neither is guessed at. After "or", both are out.
+const CIVIL = [(t) => `hi, ${t}`, (t) => `please ${t}`, (t) => `${t} please`, (t) => `${t}, thanks`, (t) => `hi can i get ${t} thanks`];
+group("the same with hi, please and thanks around it", against.filter(({ typed }) => !/please/.test(typed)).map(({ typed }, i) => [typed, CIVIL[i % 5](typed)]), ([typed, polite]) => {
+  const a = findLines(all, typed);
+  const b = findLines(all, polite);
+  return same(a, b) ? "" : `${JSON.stringify(polite)}: ${shown(a).length} lines without it, ${shown(b).length} with`;
+});
 group("another kind of it, after that no", AGAIN.flatMap((x) => { const ks = kindsOf(x); return ks.slice(0, 12).flatMap((k, i) => { const m = ks[(i + 5) % ks.length]; return m && m !== k && !/^(?:noodles?|vermicelli)$/.test(m) ? [[`${x}, no ${k} ${x}, and ${m} ${x}`, x, k, m], [`${x}, no ${k} ${x} or ${m} ${x}`, x, k, m]] : []; }); }), ([typed, x, k, m]) => tryOne(typed, (a) => { const bad = shown(a).find((l) => printsAll(l, [k, x]) || printsAll(l, [m, x])); return bad ? `shows ${row(bad)}` : ""; }));
 
 /* ---- a count on either side of a no ---- */

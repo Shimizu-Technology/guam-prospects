@@ -181,7 +181,8 @@ export function saidAgain(words: Reworded, known: Known): Again | null {
       } else {
         const its = known.linesFor(phrase);
         const itsLines = new Set(known.linesFor(own.noun));
-        const same = again !== null || (its.length > 0 && its.filter((l) => itsLines.has(l)).length * 2 >= its.length) || (its.length === 0 && said !== null);
+        // "Pork, no pork belly, and beef short ribs": the ribs are their own thing.
+        const same = (again !== null && (!own.noun || again.noun.split(" ").some((w) => own.noun.split(" ").includes(w)))) || (its.length > 0 && its.filter((l) => itsLines.has(l)).length * 2 >= its.length) || (its.length === 0 && said !== null);
         if (!same) break;
         either.push({ ...(said ?? { noun: "", kind: phrase }), said: words.original(start, start + phrase.length).trim() });
       }

@@ -2052,7 +2052,7 @@ export function unpleased(typed: string): string {
     .replace(/(^|[\s,.;:!?(])(?:please|pls|plz)(?=$|[\s,.;:!?)])/gi, "$1")
     .replace(/([\s,.;!?]+)(?:(?:many |ok |okay )?(?:thanks|thank (?:you|u)|thx|ty|salamat)(?: (?:so much|very much|a lot|in advance|again|po|guys|all))?|(?<=[,.;!?\n]\s*)(?:ok|okay)|po(?: salamat)?)(?=[\s.!]*$)/gi, "")
     .replace(/^(?:ok|okay|thanks|thank you)[\s,.!]+(?=\S)/i, "")
-    .replace(/^(?:hi|hello|hey|hafa adai)[\s,.!]+(?=\S)(?!(?:its|it['’]?s|this|i['’]?m|my name|there|how|guys|team|boss|sir|maam|everyone|all|c|chew)\b)/i, "");
+    .replace(/^(?:hi|hello|hey|hafa adai)[\s,.!]+(?=\S)(?!(?:its|it['’]?s|this|i['’]?m|my name|there|how|guys|team|boss|sir|maam|mam|everyone|all|c|chew)\b)/i, "");
   if (less === typed || !/[a-z0-9]/i.test(less)) return typed;
   // What came before it is a finished word.
   const tidy = less.replace(/[ \t]{2,}/g, " ").replace(/ +(?=[,.;!?\n])/g, "").replace(/,(?:\s*,)+/g, ",").replace(/^[\s,]+/, "").replace(/[\s,]+$/, "");
@@ -2093,7 +2093,13 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   // "Shrimp no tails 16/20": the count is the shrimp's, whichever side of the no it's on.
   [new RegExp(`(?<=[a-z\\d)][ ,]+)(?:(?:but|and|with) )?(?:no|not|without|w/o|minus) (?:(?:the|any|with) )*(?:(?:heads?|shells?|tails?|skins?|bones?)(?:[- ]?(?:on|off|in|less))?|headless|peeled)( +)(${COUNT})(?= *(?:$|[a-z,;.\\n!?)&]))`, "gi"), (words, at, m) => { const from = at + m[0].length - (m[2]?.length ?? 0); words.put(from - (m[1]?.length ?? 1), from, ""); const count = from - (m[1]?.length ?? 1); words.forward(count, count + (m[2]?.length ?? 0), at); words.put(at + (m[2]?.length ?? 0), at + (m[2]?.length ?? 0), " "); }],
   // "12oz cups with lids" is both.
-  [/(?<=\bcups?\b(?: \d+ ?oz)?) (?:with|w\/?)(?= ?(?:matching |the |their )?lids?\b)/gi, (words, at, m) => words.put(at, at, ",")],
+  [/(?<=\bcups?\b(?: \d+ ?oz)?) (?:with|w\/?)(?= ?(?:matching |the |their )?lids?\b)/gi, (words, at) => words.put(at, at, ",")],
+  // "Pork without bones for adobo": what it's for is no part of the no.
+  [/(?<=\b(?:no|without|w\/o|minus) (?:(?:any|the) )?(?:heads?|shells?|tails?|skins?|bones?)(?:[- ]?on)?) for (?:(?:the|our|my|a|some) )?[a-z]+(?: (?!and\b|or\b|plus\b|with\b|no\b)[a-z]+){0,2}(?=\s*(?:$|[,;.\n!?]| and ))/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
+  // "Hi mam" is ma'am, and nuoc mam is a fish sauce.
+  [/(?<=^\s*(?:hi|hello|hey|yes|ok|good [a-z]+),? )mam\b/gi, (words, at, m) => words.put(at, at + m[0].length, "maam")],
+  // Which truck it's on is no part of it.
+  [/ (?:with|on|in|for) (?:the|our|your) next (?:truck|delivery|order|load|run|trip|drop|shipment)\b/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
   // "Leche" is milk, and DULCE DE LECHE is a pudding.
   [/(?<!\b(?:de|con|al) )\b(?:leche|queso|huevos?|pollo|cerdo|puerco|pescado|camaron(?:es)?|mariscos?|cacahuates?|nueces)\b(?! (?:de|con|asad|flan|fresco))/gi, (words, at, m) => words.put(at, at + m[0].length, foodInEnglish(m[0]))],
   [/\bhook (?:me|us) up (?:with|w)(?= )/gi, (words, at, m) => words.put(at, at + m[0].length, "send me")],
@@ -2112,6 +2118,12 @@ function reworded(typed: string, pages: Book): { words: Reworded; again: Again |
     // WHIP N TOP is a brand.
     if (said.source.includes(" n ") && (heldNames(typed, pages).some((name) => / n /.test(name)) || pages.every.some((l) => / N /.test(l.brand) && typed.toLowerCase().includes(l.brand.toLowerCase())))) continue;
     for (const m of [...words.text.matchAll(said)].reverse()) make(words, m.index, m);
+  }
+  // "Napkins forks and plates" is three things. "Hot dogs buns" would be one if any line printed both.
+  for (const m of [...words.text.matchAll(/\b([a-z]{3,}s) ([a-z]{3,}s)(?= and [a-z]|, )/gi)].reverse()) {
+    const [one, two] = [m[1], m[2]].map((w) => (w && thingsIn(w).length > 0 ? lookUp(pages.every, pages, hear(w).core, false) : null));
+    const both = one?.found.filter((l) => two?.found.includes(l)).length ?? 0;
+    if (one?.exact && two?.exact && both === 0 && !/\b(?:no|not|without|or)\b[^,;\n]*$/i.test(words.text.slice(0, m.index))) words.put(m.index + (m[1]?.length ?? 0), m.index + (m[1]?.length ?? 0), ",");
   }
   // "For our school lunch: milk, apples": what it's for, and then the list.
   const lead = words.text.match(/^([^,;:\n\d]{3,60}):(?=\s*[a-z\d])/i)?.[1];
@@ -2291,7 +2303,9 @@ function whatIsUnclear(found: Found, typed: string, pages: Book): Found {
   const noes = saidNoes(lower, pages);
   const [only] = noes;
   if (!only || noes.length > 1 || !thingsIn(lower.slice(only.at, only.to)).some((w) => pages.words.has(w))) return found;
-  return { ...found, unclear: typed.slice(only.from, only.to).replace(/^[\s,;:.(–—-]+|\s+$/g, "").replace(/^(?:and|but) /i, "") };
+  // "The imitation stuff is a no from us" is said whole.
+  const from = /^(?:from|for|on|with) /.test(lower.slice(only.at)) ? Math.max(0, ...[",", ";", "\n", ". "].map((mark) => lower.lastIndexOf(mark, only.from) + 1)) : only.from;
+  return { ...found, unclear: typed.slice(from, only.to).replace(/^[\s,;:.(–—-]+|\s+$/g, "").replace(/^(?:and|but) /i, "") };
 }
 
 /** Nothing around it but how many, or asking for it. */
