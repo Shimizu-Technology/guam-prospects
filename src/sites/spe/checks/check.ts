@@ -188,6 +188,13 @@ for (const [query, never] of ANY_NO) {
 }
 for (const [query, lines] of ON_TAP) check("on the tap", `"${query}"`, (search(query).held ?? [{ line: { id: "no held state" } }]).map(({ line: { id } }) => id).join(" "), lines);
 for (const [openings, orders] of [[OPENINGS, ORDERS], [OPENINGS_ENGLISH, ORDERS_ENGLISH]] as const) for (const opening of openings) for (const order of orders) check("who is writing", `"${opening}${order}"`, outcome(opening + order), outcome(order));
+// Said before a "no", it never brings back a line.
+for (const [query] of [...ANY_NO, ...NOT_THIS])
+  for (const opening of [OPENINGS[0]!, OPENINGS[17]!, OPENINGS_ENGLISH[0]!, OPENINGS_ENGLISH[4]!]) {
+    const lines = (text: string) => { const { found, held = [] } = search(text); return [...found, ...held].map(({ line: { id } }) => id); };
+    const alone = lines(query);
+    check("who is writing", `"${opening}${query}" shows nothing more`, lines(opening + query).filter((id) => !alone.includes(id)).join(" "), "");
+  }
 for (const query of NOT_A_NO) check("any other no", `"${query}" asks for something`, String(search(query).found.length > 0), "true");
 
 // The same with a letter missing from the food, in English: "no edammame", "without rammen for us".

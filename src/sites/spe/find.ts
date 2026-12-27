@@ -1506,9 +1506,10 @@ function answered(typed: string): Result {
   if (browses(typed)) return { found: LINES.map(({ id }) => row(id, typed, true)), other: { topic: "general", text: typed }, exact: true, browse: true };
   // プラスチック -容器 isn't the name プラスチック容器.
   const name = byName(typed) && !/\s[-−–‐—－]\S/.test(typed);
-  const { rest: ordered, gone } = name ? { rest: typed, gone: [] } : struck(typed);
+  const { rest: kept, gone } = name ? { rest: typed, gone: [] } : struck(typed);
+  const ordered = name ? kept : aboutThem(kept, gone.length > 0);
   if (gone.length && !goodsIn(ordered).length && leftover(ordered) === null) return { found: [], other: { topic: "general", text: typed }, diet: true, no: true };
-  const { said: spelled, undo } = name ? { said: typed, undo: [] } : spell(aboutThem(ordered));
+  const { said: spelled, undo } = name ? { said: typed, undo: [] } : spell(ordered);
   // Who is writing comes off first: there is a grill in "Coco Grill".
   const said = spelled.replace(INTRO, "$1") || spelled;
   const sifted = byName(said) ? null : sift(said);
@@ -1534,7 +1535,7 @@ const OPENS =
 /** What a cook or a guest can't have, and anything that turns a thing down, is never only about the shop. */
 const NOT_ONLY_THEM = /ビーガン|ヴィーガン|ベジ|菜食|精進|ハラ[ルー]|コーシャ|グルテン|アレル|閉|以外|\b(?:no|not|never|without|except|but|clos\w*|stop\w*|cancel\w*|hold|instead|out of|don'?t|won'?t|isn'?t|aren'?t)\b/i;
 /** 新しいラーメン屋を開きます。麺と醤油を相談したいです: the first sentence says who is asking, so only the second is read. */
-function aboutThem(typed: string): string {
+function aboutThem(typed: string, always: boolean): string {
   let rest = "";
   for (const sentence of typed.match(/[^。.!！\n]*(?:[。.!！\n]+\s*|$)/g) ?? []) {
     let [end, at] = [0, 0];
@@ -1553,7 +1554,8 @@ function aboutThem(typed: string): string {
     }
     rest += sentence.slice(end).replace(end ? /^[。.!！\s]+/ : /^(?!)/, "");
   }
-  return rest !== typed && goodsIn(rest).length ? rest.trim() : typed;
+  // With nothing after it, the shop is all there is to go on, unless they have just taken something off the order.
+  return rest !== typed && (always || goodsIn(rest).length) ? rest.trim() : typed;
 }
 
 /** More makers buyers name beside a product. The product comes up as the closest line, and the page never says whose it is. */
@@ -1729,6 +1731,8 @@ function saidPlainly(typed: string): Result {
   return { found: [], other: { topic: "general", text: typed }, diet: true, no: true, topic: result.found.length ? undefined : result.topic };
 }
 
+/** "We run a nut-free kitchen" is about everything they cook. */
+const VENUE = /^(?:kitchen|hotel|キッチン|厨房|ホテル|客室)$/;
 function look(typed: string, refusedLines = NONE): Result {
   if (!typed) return { found: LINES.map((entry) => ({ line: entry, subject: { line: entry.id } })), other: { product: "" }, exact: true };
   prepare();
@@ -1744,7 +1748,7 @@ function look(typed: string, refusedLines = NONE): Result {
     const { foods, kind } = read[at]!.kept!;
     // "Udon, no egg" and "nut allergy" are about the whole order. "Gyoza no pork" is about the gyoza,
     // and "5 cases spam no msg" about the spam. "Absolutely no peanuts" names nothing else.
-    const things = cover(tokenize(parts[at]!.text)).filter((piece) => ["product", "elsewhere", "other", ...(parts[at]!.amount ? ["left"] : [])].includes(piece.kind) && thing(piece) && !NASHI.test(piece.text) && !/free|less$/.test(piece.text));
+    const things = cover(tokenize(parts[at]!.text)).filter((piece) => ["product", "elsewhere", "other", ...(parts[at]!.amount ? ["left"] : [])].includes(piece.kind) && thing(piece) && !VENUE.test(piece.text) && !NASHI.test(piece.text) && !/free|less$/.test(piece.text));
     const left = things.filter(({ text }) => !foods.includes(text)).length - (foods.includes(A_FOOD) || foods.includes(A_FOOD_EN) ? 1 : 0);
     if ((kind === "suitable" && PERSON.test(parts[at]!.text)) || left < 1) return nothing;
   }
