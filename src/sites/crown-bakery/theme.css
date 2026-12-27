@@ -386,9 +386,9 @@
   .cb-front:not([data-tall]) .cb-shade {
     height: calc(var(--cb-w) * 1.25);
   }
-  /* On a phone the opening photo is right under the cloth, and the shade would only show past its edge. */
+  /* On a phone the opening photo or the headline is right under the cloth, and the shade would run behind it. */
   @media (max-width: 699px) {
-    .cb-front[data-tall] .cb-shade {
+    .cb-front .cb-shade {
       display: none;
     }
   }
@@ -467,13 +467,9 @@
       height: 100%;
     }
   }
-  /* The rows of braids, above the edge of the tray. Their file is 600 px wide, so it's a window in the wall and never a full bleed. */
+  /* The rows of braids. The build crops the file above the edge of the tray. */
   .cb-counter .cb-photo img {
-    object-position: 50% 0;
-  }
-  .cb-counter .cb-photo {
-    width: min(320px, 100% - var(--cb-gutter) * 2);
-    margin-inline: auto;
+    object-position: 60% 0;
   }
   .cb-counter .cb-photo-art {
     aspect-ratio: auto;
@@ -1291,6 +1287,9 @@
     object-fit: cover;
   }
   @media (max-width: 699px) {
+    .cb-group .cb-band-photo {
+      margin: 0 calc(var(--cb-gutter) * -1) 6px;
+    }
     /* Room to bring the first results to the top of the screen. */
     .cb-finder[data-searching] {
       min-height: 100dvh;
@@ -1480,9 +1479,6 @@
   }
   .cb-band:has(> .cb-wrap > .cb-fold) {
     padding-block: 14px;
-  }
-  .cb-band:has(> .cb-wrap > .cb-fold) .cb-band-photo {
-    margin: -14px 0 14px;
   }
   /* Art waits for the first paint. Until then the browser would draw an empty box. */
   .cb-loaves-out img:not([src]),
@@ -1824,6 +1820,9 @@
   }
 
   @media (max-width: 479px) {
+    .cb-kitchen ul {
+      grid-template-columns: 1fr;
+    }
     /* The address needs the whole line. */
     .cb-facts > .kit-rows > div:last-child {
       grid-template-columns: 1fr;

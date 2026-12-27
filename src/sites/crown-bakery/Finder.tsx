@@ -66,7 +66,7 @@ function Row({ item, side, detail, art, usual, closest, found }: { item: Item; c
   );
 }
 
-function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, only its heading and count until it's opened. */ folded?: boolean; onFold: () => void }) {
+function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a phone, the band's photo goes under its first heading. */ picture?: ReactNode; /** On a phone, only its heading and count until it's opened. */ folded?: boolean; onFold: () => void }) {
   const { now } = useShop();
   const [open, setOpen] = useState(false);
   const phone = useSyncExternalStore(onPhone.watch, onPhone.now);
@@ -133,6 +133,7 @@ function GroupList({ group, folded, onFold }: { group: Group; /** On a phone, on
         )}
         {group.art && <BreadArt name={group.art} className="cb-group-art" />}
       </div>
+      {picture}
       {tucked && photo}
       <div className={photo && !tucked ? "cb-group-pair" : "cb-group-list"}>
         <ul className="cb-rows" data-short={long || undefined}>
@@ -179,6 +180,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const input = useRef<HTMLInputElement>(null);
   const count = useRef<HTMLParagraphElement>(null);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const phone = useSyncExternalStore(onPhone.watch, onPhone.now);
   const { noun, items, example } = pages[page];
   const words = useDeferredValue(query).trim();
   const search = useSearch(query !== "");
@@ -330,27 +332,30 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       )}
       {!words &&
-        bands[page].map((band) => (
+        bands[page].map((band) => {
+          const picture = band.photo && (
+            <Photo
+              name={band.photo}
+              className="cb-band-photo"
+              alt="Cream horns in paper sleeves, dipped in chocolate with sprinkles and nuts"
+              sizes="(max-width: 999px) 100vw, 460px"
+              fallback={<BreadArt name="ensaymada" />}
+            />
+          );
+          return (
           <Fragment key={band.id}>
           <div id={band.id} className={`cb-band ${band.ground === "dark" ? "on-dark" : ""}`} data-ground={band.ground}>
-            {band.photo && (
-              <Photo
-                name={band.photo}
-                className="cb-band-photo"
-                alt="Cream horns in paper sleeves, dipped in chocolate with sprinkles and nuts"
-                sizes="(max-width: 999px) 100vw, 460px"
-                fallback={<BreadArt name="ensaymada" />}
-              />
-            )}
+            {!phone && picture}
             <div className="cb-wrap">
-              {band.groups.map((g) => (
-                <GroupList key={g.title} group={g} folded={!opened.has(g.title)} onFold={() => fold(g.title)} />
+              {band.groups.map((g, i) => (
+                <GroupList key={g.title} group={g} picture={phone && i === 0 && picture} folded={!opened.has(g.title)} onFold={() => fold(g.title)} />
               ))}
             </div>
           </div>
           {band.then && children}
           </Fragment>
-        ))}
+          );
+        })}
 
       {sizes.length > 0 && (
         <div className="cb-wrap cb-serves">

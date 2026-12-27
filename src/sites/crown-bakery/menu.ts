@@ -97,7 +97,7 @@ const ALSO: Record<string, string> = {
   "Pig in a Blanket": "pigs in blankets",
   "Siopao (Chicken - mild and spicy)": "siopow shopao steamed bun bao",
   "Pan de Sal": "pandesal",
-  "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)": "cereal",
+  "Fruity Pebbles (on Vanilla, Blueberry or Strawberry Glazed)": "cereal frooty",
   "Cocoa Pebbles (on Vanilla or Chocolate Glazed)": "cereal",
   "Pan de Leche": "pandeleche milk roll",
   "Velvet Cake": "red velvet",
@@ -221,7 +221,7 @@ export const custom: Item = {
   also:
     "custom customized personalized special design decorated theme themed picture print printed edible image character cartoon superhero princess unicorn dinosaur " +
     "number numbers name names flower flowers floral hibiscus plumeria rose roses orchid balloon balloons characters logo company sports team flag birthday wedding anniversary graduation baby shower christening baptism baptismal communion " +
-    "debut quince quinceanera tier tiered spiderman spider foto christmas valentines mothers fathers easter",
+    "debut quince quinceanera tier tiered spiderman spider batman pokemon pikachu bluey kitty mickey minnie disney elsa moana barbie mario minecraft roblox lego mermaid butterfly shark dolphin whale hearts stars sunflower daisy tulip football soccer basketball baseball volleyball surfboard paw patrol truck tractor rocket airplane robot jungle safari foto christmas valentines mothers fathers easter",
 };
 const party = group("Specialty cakes", "For a party", "cakes");
 
@@ -287,9 +287,9 @@ export const bands: Record<Page, Band[]> = {
       ground: "dark",
       photo: "horns",
       groups: [
-        group("Pastries", "Pastries", "cakes", { folds: true }),
-        group("Turnovers", "Turnovers", "cakes", { folds: true }),
-        group("Scones", "Scones", "cakes", { folds: true }),
+        group("Pastries", "Pastries", "cakes"),
+        group("Turnovers", "Turnovers", "cakes"),
+        group("Scones", "Scones", "cakes"),
       ],
     },
     { id: "cookies", label: "Cookies", ground: "crest", groups: [group("Cookies", "Cookies", "cakes", { folds: true })] },

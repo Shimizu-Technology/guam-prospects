@@ -11,7 +11,7 @@ const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
 const { find, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
-const { formFor, messageFor, addOffer, sendTo, takeOff, typeWords, bringBack, backToFirst } = await load("draft.ts");
+const { formFor, messageFor, addOffer, sendTo, takeOff, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
 const { orderClock } = await load("order-clock.ts");
 const { pages, custom } = await load("menu.ts");
 
@@ -1474,4 +1474,69 @@ test("round twelve: the kit's newer readings hold here", () => {
   for (const typed of ["pie, pecan would kill my son", "birthday cake, zero guava"]) assert.deepEqual(names("cakes", typed), [], typed);
   assert.deepEqual(find("cakes", "biba birthday cake for 50", now).sizes.map(({ name }) => plain(name)), ["18 × 24 in"]);
   assert.match(sent("breads", "si yu'os ma'ase 3 dz pandesal").preview, /si yu'os ma'ase 3 dz pandesal/);
+});
+
+test("round twelve: a flavor they rule out, and what the menu leaves unsaid", () => {
+  const rows = (page, typed) => find(page, typed, now).rows.map(({ name }) => name);
+  const chocolate = find("cakes", "anything but chocolate", now);
+  assert.equal(chocolate.heading, "These don’t name chocolate. Ask the bakery to be sure.");
+  assert.ok(chocolate.notes.some((line) => line.endsWith("ask which flavors these come in.")));
+  for (const name of ["Velvet Cake", "Rose Garden Cake", "Tiramisu", "Cupcakes", "Jelly Rolls", "Cake pops", "Custom and photo cakes"]) assert.ok(!chocolate.rows.some((one) => one.name === name), name);
+  assert.equal(find("cakes", "cupcakes but not chocolate", now).heading, "Ask which flavors these come in.");
+  for (const typed of ["pies except cinnamon", "anything but cinnamon", "pies but not cinnamon"]) for (const name of ["Latiya Kafe", "Latiya", "Apple Pie", "French Apple Pie", "Pumpkin Pie"]) assert.ok(!rows("cakes", typed).includes(name), `${typed}: ${name}`);
+  for (const fruit of ["mango", "cherry", "lemon", "guava", "apple", "banana", "strawberry", "blueberry", "raspberry"]) {
+    const left = find("cakes", `cakes not ${fruit}`, now).rows;
+    assert.ok(left.length > 0, fruit);
+    assert.deepEqual(left.filter((one) => /fruit/i.test(prints(one))).map(({ name }) => name), [], fruit);
+  }
+  for (const typed of ["anything except whole wheat", "breads except whole wheat"]) {
+    const wheat = find("breads", typed, now);
+    assert.equal(wheat.heading, "These don’t name whole wheat. Ask the bakery to be sure.");
+    assert.deepEqual(wheat.rows.filter((one) => /whole wheat|grain/i.test(prints(one))), []);
+  }
+  for (const typed of ["tiramisu no rum", "tiramisu without rum", "tiramisu no alcohol please"]) assert.equal(find("cakes", typed, now).heading, "The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out.", typed);
+  assert.deepEqual(rows("donuts", "frooty pebbles"), ["Fruity Pebbles"]);
+  for (const typed of ["plumeria flowers", "flowers", "roses", "balloons", "pokemon", "a photo", "hello kitty", "butterflies", "football", "pink cake"]) assert.equal(rows("cakes", typed)[0], "Custom and photo cakes", typed);
+});
+
+test("round twelve: a size they turn down is only the size", () => {
+  const rows = (page, typed) => find(page, typed, now).rows.map(({ full }) => full);
+  for (const size of ["9 inch", "8x12", "12 x 16", "half sheet"]) assert.deepEqual(rows("cakes", `no ${size}, carrot cake and velvet cake`).slice(0, 2), ["Carrot Cake", "Velvet Cake"], size);
+  assert.deepEqual(rows("cakes", "no 9 inch, carrot or velvet"), []);
+  assert.deepEqual(find("cakes", "carrot cake no 9 inch", now).sizes, []);
+  assert.deepEqual(rows("breads", "french rolls, not 4 inch"), ['French Rolls 6"', 'French Bread 12"']);
+  assert.deepEqual(rows("breads", "french rolls, no 4 or 6 inch"), ['French Bread 12"']);
+  assert.deepEqual(rows("breads", 'french rolls no 6", 4" please'), []);
+  assert.deepEqual(find("cakes", "carrot cake (no walnuts) and velvet cake", now).missing, ["velvet cake"]);
+});
+
+test("round twelve: whatever follows a no, in brackets or after a comma, keeps its place", () => {
+  const plainly = (page) => pages[page].items.filter(({ name, custom: made }) => !made && !/\d|^(?:Glazed|Sugar|Chocolate|Vanilla Glazed|Maple|Blueberry|Ube)$/.test(name));
+  for (const page of ["breads", "donuts", "cakes"]) {
+    const all = plainly(page);
+    const say = ({ name }) => (page === "donuts" && !/donut/i.test(name) ? `${name.toLowerCase()} donuts` : name.toLowerCase());
+    for (let i = 0; i < all.length; i += 2) {
+      const [a, b, c] = [all[i], all[(i + 5) % all.length], all[(i + 11) % all.length]];
+      for (const [typed, out] of [[`${say(a)} (not ${say(c)}) and ${say(b)}`, [c]], [`no ${say(a)}, ${say(b)} or ${say(c)}`, [a, b, c]], [`${say(c)}? pass. how about ${say(a)}?`, [c]], [`hard no on ${say(c)}, 2 ${say(a)}`, [c]], [`${say(a)} (-${say(c)})`, [c]]]) {
+        const found = find(page, typed, now);
+        const shown = [...(found.held ? [] : found.rows), ...(matchedIn(page, typed, now)?.rows ?? [])];
+        for (const one of out) assert.ok(!shown.some(({ name }) => name === one.name), `${typed}: ${one.name}`);
+      }
+    }
+  }
+  const names = (typed) => find("breads", typed, now).rows.map(({ name }) => name);
+  for (const typed of ["no hoagies, and one pullman", "no hoagies and one pullman", "hard no on hoagies, 2 pullman"]) assert.deepEqual(names(typed), ["Pullman White"], typed);
+  for (const typed of ["muffins? pass. How about rolls?", "hoagies, no thanks. rolls please", "hoagies? not today. rolls"]) assert.ok(names(typed).includes("Pan de Sal") && (typed.startsWith("muffins") || !names(typed).includes("Hoagies")), typed);
+  assert.deepEqual(names("nothing but hoagies"), ["Hoagies"]);
+});
+
+test("round twelve: tapping an item again puts it back on the message, and not our question in the box", () => {
+  for (const words of [undefined, "Hello there"]) {
+    const about = { kind: "item", item: item("Carrot Cake") };
+    let draft = words === undefined ? {} : typeWords(about, {}, formFor(about, {}, now), words, now);
+    draft = tapAgain(about, takeOff(about, draft, formFor(about, draft, now)));
+    const form = formFor(about, draft, now);
+    assert.deepEqual([form.off, form.item, form.words], [false, "Carrot Cake", words ?? ""]);
+    assert.ok(form.offers.length > 0);
+  }
 });

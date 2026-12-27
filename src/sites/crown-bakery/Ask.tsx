@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
-import { addOffer, backToFirst, bringBack, formFor, messageFor, sendTo, takeOff, typeWords, type Draft } from "./draft";
+import { addOffer, backToFirst, bringBack, formFor, messageFor, sendTo, takeOff, tapAgain, typeWords, type Draft } from "./draft";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -36,7 +36,7 @@ function clearHeading(form: HTMLFormElement | null) {
 function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
   const { now, shown, trial } = useShop();
   const key = draftKey(asking);
-  const [draft, setDraft] = useState<Draft>(() => drafts.get(key) ?? {});
+  const [draft, setDraft] = useState<Draft>(() => tapAgain(asking, drafts.get(key) ?? {}));
   function edit(change: Draft) {
     const next = { ...draft, ...change };
     drafts.set(key, next);

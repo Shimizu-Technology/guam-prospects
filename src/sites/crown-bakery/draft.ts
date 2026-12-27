@@ -173,6 +173,14 @@ export function bringBack(draft: Draft, { words }: Form): Draft {
   const own = !!flavor?.trim();
   return { ...draft, off: false, own, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut?.after === words && { words: cut.before, ours: cut.ours }) };
 }
+/**
+ * The row tapped again after Remove: the item is back on the message, with their words as they left them. Our own question isn't put
+ * back in the box. It's offered under it.
+ */
+export function tapAgain(asking: Asking, draft: Draft): Draft {
+  if (!draft.off) return draft;
+  return { ...draft, off: false, own: false, to: undefined, cut: undefined, flavor: undefined, words: draft.words ?? (startsWithTheirs(asking) ? undefined : ""), ours: [] };
+}
 /** Their own flavor out, and the item they tapped first in its place. */
 export function backToFirst(draft: Draft): Draft {
   return { ...draft, flavor: undefined, own: false };
