@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { askAnything, askBread, askSheet, headline, wordsFor, type Ask } from "../asks";
+import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, dated, HOME, ISLANDS, MAP, SALES, sheetById, type Bread, type Sheet } from "../data";
 import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
@@ -36,7 +36,7 @@ function Rows({ breads, found, close = false, open }: { breads: Bread[]; found?:
             <p>{[bread.brand, bread.size].filter(Boolean).join(", ")}</p>
           </div>
           <p className="row-pack">{bread.pack}</p>
-          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, found ? wordsFor(found, bread) : "", close))}>
+          <button type="button" className="press press-small" aria-label={`Ask about ${bread.name}`} onClick={() => open(askBread(bread, found?.typed, close))}>
             Ask
           </button>
         </li>
@@ -412,7 +412,7 @@ export function BreadsPage() {
 
   return (
     <Page title="Breads and pastries" sheet={lechef}>
-      <Strip sheet={lechef} title="Breads and pastries" low>
+      <Strip sheet={lechef} title={<>Breads and <span className="breaks">pastries</span></>} low>
         <p>{BREADS.length} items, with the brand and the pack. Ask Sales about any item.</p>
       </Strip>
       <div ref={top} />

@@ -10,12 +10,14 @@ export const ROOM = 1.9;
 const PAD = 1.25;
 
 const VERT = `
-attribute vec2 p;
+attribute vec2 q;
 uniform vec2 dir; uniform float start, line, radius, pass;
 varying vec2 uv; varying float turned, u; varying vec2 lit;
 const float PI = 3.14159265;
 void main() {
-  float t = dot(p, dir) - start;
+  /* the strips run along the fold, so its edge is one straight line at any angle */
+  vec2 p = dir * q.y + vec2(-dir.y, dir.x) * q.x;
+  float t = q.y - start;
   u = line - t;
   float to = t, z = 0.0;
   turned = 0.0;
@@ -86,12 +88,10 @@ void main() {
   vec3 n = vec3(-dir * sin(turned), cos(turned));
   if (pass < 3.5) {
     if (turned > 1.5708) discard;
-    /* past here the sheet stands on edge and would show as a hairline beside the fold */
-    a *= 1.0 - smoothstep(0.55, 1.15, turned);
     float d = max(dot(n, L), 0.0) / 0.72;
     float shine = pow(max(dot(n, normalize(L + vec3(0, 0, 1))), 0.0), 38.0);
     /* it leaves the surface in the surface's light and turns into its own */
-    vec3 off = color * (0.34 + 0.62 * d) + shine * 0.55;
+    vec3 off = color * (0.62 + 0.36 * d) + shine * 0.55;
     gl_FragColor = vec4(mix(lay(color) + 0.10 * step(0.02, line), off, smoothstep(0.0, 0.9, turned)), 1.0) * a; return;
   }
   if (turned <= 1.5708) discard;
@@ -100,10 +100,12 @@ void main() {
   float g = fibre(uv * vec2(240.0, 90.0)) * 0.5 + fibre(uv * 420.0) * 0.5;
   vec3 paper = vec3(0.985, 0.970, 0.930) - 0.045 * g;
   paper = mix(paper, paper * (0.55 + 0.45 * color), 0.17);
-  gl_FragColor = vec4(paper * (0.40 + 0.60 * min(d, 1.08)), 1.0) * a;
+  gl_FragColor = vec4(paper * (mix(0.66, 0.44, smoothstep(0.14, 0.36, line)) * (1.0 - min(d, 1.0)) + min(d, 1.08)), 1.0) * a;
 }`;
 
-const GRID = 52;
+/** Strips across the pull, and how far they reach: the corner of the picture, whichever way it turns. */
+const STRIPS = 320;
+const FAR = PAD * 0.7072;
 /** How a sticker waits: with one corner already up. */
 export interface Rest {
   x: number;
@@ -243,18 +245,10 @@ export class PeelEngine {
     for (const name of ["dir", "start", "line", "radius", "pass", "art", "light", "hasLight"]) this.at[name] = gl.getUniformLocation(program, name);
 
     const points: number[] = [];
-    const index: number[] = [];
-    for (let y = 0; y <= GRID; y += 1) for (let x = 0; x <= GRID; x += 1) points.push((x / GRID - 0.5) * PAD, (y / GRID - 0.5) * PAD);
-    for (let y = 0; y < GRID; y += 1)
-      for (let x = 0; x < GRID; x += 1) {
-        const i = y * (GRID + 1) + x;
-        index.push(i, i + 1, i + GRID + 1, i + 1, i + GRID + 2, i + GRID + 1);
-      }
+    for (let i = 0; i <= STRIPS; i += 1) for (const x of [-FAR, FAR]) points.push(x, ((2 * i) / STRIPS - 1) * FAR);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW);
-    const p = gl.getAttribLocation(program, "p");
+    const p = gl.getAttribLocation(program, "q");
     gl.enableVertexAttribArray(p);
     gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND);
@@ -302,7 +296,12 @@ export class PeelEngine {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    if (mip) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      // Seen nearly edge-on, the lifted rim would otherwise blur until the label showed through it.
+      const sharp = gl.getExtension("EXT_texture_filter_anisotropic") ?? gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+      if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number));
+    }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     return tex;
   }
@@ -513,7 +512,7 @@ export class PeelEngine {
     gl.uniform1f(this.at.radius ?? null, this.radius());
     for (let pass = 0; pass < 5; pass += 1) {
       gl.uniform1f(this.at.pass ?? null, pass);
-      gl.drawElements(gl.TRIANGLES, GRID * GRID * 6, gl.UNSIGNED_SHORT, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, (STRIPS + 1) * 2);
     }
   }
 

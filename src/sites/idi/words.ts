@@ -20,6 +20,7 @@ export const ASKING = list(
 
 /** The same word written another way. */
 export const SAME: Record<string, string> = {
+  krosant: "croissant", krossant: "croissant", kroissant: "croissant", krosont: "croissant", krasant: "croissant", cooky: "cookie", cookys: "cookie", cookey: "cookie",
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", lechef: "lechef",
   cwasant: "croissant", cwassant: "croissant", cwasont: "croissant", kwasant: "croissant", kwassant: "croissant", quasant: "croissant", crossant: "croissant", snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
 };
@@ -51,7 +52,7 @@ export const PAIRS: [RegExp, string][] = [
   // Ways of saying no, all read as "without". What none of these catch lists nothing at all (see `find`).
   [/\b(?:wihout|witout|withot|whithout|withuot|wihtout|witohut|withou|wthout|withought|exept|execpt|excpt|sans|neither)\b/g, "without"],
   [/\b(?:replace|swap|switch|trade)(?: out)? (?!(?:us|me|over|back)\b|(?:our |my )?(?:suppliers?|vendors?|distributors?|wholesalers?)\b)(?:the |my |our |those )?([a-z]+(?: [a-z]+){0,3}?) (?:with|for|to)\b/g, "without $1 ; need"],
-  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|deliver|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this|on|until|till|til|before|after|yet|today|tomorrow|(?:an? |our |any )*accounts?)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! [\ue000-\uf8ff]| (?:a|an|one|two|three|four|five|half) | off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?zero|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
+  [/\b(?:(?:but |and )?(?:none|not any|no) of (?:the|those|these|your)|instead of|rather than|in place of|no more(?! than)|(?:no longer|dont|do not|(?<!you )not|never) (?:want|need|wants|needs|needing|wanting|looking for|like|eat|use|take|order|get|buy|have|had|having|send|sending|ship|deliver|include|including|show|showing|give|bring|add|put|carry)(?! (?:to|it|them|this|on|until|till|til|before|after|yet|today|tomorrow|(?:an? |our |any )*accounts?)\b)(?: (?:me|us|in|any|more|anymore))*|stop (?:sending|ordering|showing)(?: (?:me|us))?|no need to (?:send|include|add|bring|pack|put|order|ship)|(?:you )?(?:dont|do not) (?:have|need) to (?:send|include|add|bring|pack|put|ship)|cancel(?:led)?|remove|ditch|scratch|drop(?! [\ue000-\uf8ff]| (?:a|an|one|two|three|four|five|half) | off| ship| if| when| once| below| by| to\b)|(?:pass(?:ing)?|hold(?:ing)? off|hold back|go(?:ing)? easy|ease up) on(?: the)?|(?<!dont |do not |never )(?:lose|forget|ditching|dropping|removing|cancell?ing)(?: about)?(?: the)?|(?:not (?:a|big) fans?|sick|tired|had enough) of|not (?:interested in|into|keen on)|(?:cant|cannot|wont) (?:use|have|eat|sell|take)|no need for|(?:absolutely |definitely |strictly )?(?:zero|zilch|nada|nil|nix)|(?:we|i|weve|ive)(?: already)? (?:have |got |have got |carry |stock |bought |ordered |keep )?(?:already )?(?:(?:have |got )?(?:enough|plenty of|plenty|lots of|loads of|too many|too much|tons of))) (?=[a-z\ue000-\uf8ff])/g, "without "],
   [/\b(?:any ?thing|every ?thing|all|whatever) (?:but|except(?: for)?|other than|besides|minus)\b/g, "allbut"],
   // "Danish that isn't raisin", "bagels that aren't blueberry".
   [/\b(?:that|which) (?:isnt|arent|is not|are not|dont have|doesnt have)\b/g, "without"],
@@ -66,14 +67,16 @@ export const PAIRS: [RegExp, string][] = [
   [/\bhot ?dogs? (?:rolls?)\b/g, "hotdog bun"],
   [/\b(?:ham)?burger rolls?\b/g, "hamburger bun"],
   [/\bhot ?dogs?\b/g, "hotdog"],
-  [/\ble ?(?:ch|sh)[ei]ff?s?\b/g, "lechef"],
+  [/\b(?:le|la) ?(?:ch|sh)(?:[ei]|ie|ei)ff?s?\b/g, "lechef"],
+  [/\bs[vw]e?[nm] ?h[ae]r[dt]s?\b/g, "svenhard"],
   // "Chef Peter here" is a person.
   [/^chef$|\bchef (?=(?:bakery|brand|pricesheet|price|sheet|list)\b)/g, "lechef "],
-  [/\bnatures? own\b/g, "naturesown"],
+  [/\bn[atu]{2,3}[rues]{2,5} own\b/g, "naturesown"],
   // The sheet's printed name.
   [/\bbreads? and snacks?\b/g, "snack"],
   // A place, not the snack packs.
   [/\b(for|at|to|in|our|my|the|a|new|school|hotel) snack (?:bars?|shops?|stands?|shacks?|trucks?|rooms?|counters?)\b/g, "$1 cafe"],
+  [/\b(for|at|to|in|our|my|the|a|new) (?:sandwich|bagel|donut|muffin|cookie) (?:bars?|shops?|stands?|shacks?|trucks?|counters?|menus?)\b/g, "$1 cafe"],
   [/\bcoffee (?:shops?|houses?|stands?|trucks?|bars?)\b/g, "cafe"],
   // "The blueberry scone or the chocolate one" is two scones.
   [/\b(bagel|muffin|croissant|scone|cookie|danish|donut|brownie|cheesecake)(s?) ((?:(?!(?:no|not|without|except|allbut|minus)\b)[a-z;]+ ){1,4}?the [a-z]+) ones?\b/g, "$1$2 $3 $1"],
@@ -204,7 +207,7 @@ export const GOODS = list(
 
 
 /** Leaving one of these out also leaves out the names that all but say it. */
-export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] };
+export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], dough: ["puff"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] };
 
 /** Names that don't say a flavor many of them have. With that flavor ruled out, these are left out and the page says why. */
 export const MAYBE: Record<string, string[]> = { chocolate: ["frosted", "snowball", "tiramisu"], almond: ["claw"] };

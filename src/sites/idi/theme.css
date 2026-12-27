@@ -81,6 +81,10 @@
   outline: 3px solid var(--on);
   outline-offset: 3px;
 }
+/* The page itself takes focus after a menu tap, so a screen reader starts at its top. Only things you can use wear a ring. */
+[data-site="idi"] main:focus {
+  outline: none;
+}
 
 /* ---- Buttons are stickers too: a white die-cut edge and a little lift. ---- */
 [data-site="idi"] :is(.press, .kit-button) {
@@ -1271,6 +1275,13 @@
 [data-site="idi"] .after-bands {
   padding-block: 34px 60px;
 }
+@media (max-width: 699px) {
+  [data-site="idi"] .after-bands .go {
+    display: flex;
+    width: fit-content;
+    min-height: 44px;
+  }
+}
 
 /* ---- The list ---- */
 /* The page keeps room for a menu it doesn't have here, which made the box jump down at every letter */
@@ -1297,6 +1308,9 @@ html:has([data-site="idi"] .find) {
 @media (max-width: 559px) {
   [data-site="idi"] .strip-low p {
     max-width: calc(100% - 158px);
+  }
+  [data-site="idi"] .strip-low h1 .breaks {
+    display: block;
   }
 }
 @media (max-width: 359px) {

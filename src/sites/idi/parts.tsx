@@ -128,7 +128,7 @@ export function Surface({ sheet, wideOnly = false, priority = false, sizes = "10
 }
 
 /** The head of an inner page: a strip of one surface, with the page's title straight on it. `low` keeps it short, above a list. */
-export function Strip({ sheet, title, low = false, children }: { sheet: Sheet; title: string; low?: boolean; children?: ReactNode }) {
+export function Strip({ sheet, title, low = false, children }: { sheet: Sheet; title: ReactNode; low?: boolean; children?: ReactNode }) {
   return (
     <div className={low ? "strip strip-low" : "strip"} data-sheet={sheet.id}>
       <Surface sheet={sheet} priority tall="(max-width: 559px)" />
