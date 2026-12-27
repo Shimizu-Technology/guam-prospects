@@ -76,7 +76,7 @@ function turnsDown(text: string): boolean {
     const said = [sentence, /^\s*(?:no|nope|not)\b[^\p{L}]*$/iu.test(sentences[n + 1] ?? "") ? "no" : ""].join(" ").replace(CALM, " ");
     // What each "no" is about, up to the place or the end of its own part. Those about goods are done with here.
     let about = false;
-    const rest = said.replace(new RegExp(String.raw`(${NEXT.source})((?:(?!${NEXT.source})[^,;:.!?()\n])*)`, "gi"), (all: string, no: string, after: string, at: number) => {
+    const rest = said.replace(new RegExp(String.raw`(${NEXT.source})((?:(?!${NEXT.source})[^,;:.!?()\n])*)`, "gi"), (...[all, , after, at]: [string, string, string, number, ...unknown[]]) => {
       const place = whereIn(after) ? after.search(PLACE) : -1;
       const between = (place < 0 ? after : after.slice(0, place)).match(/[\p{L}\p{N}]+/gu) ?? [];
       if (/\b(?:do|does|did|is|are|was|were|will|can|could|should|would|has|have)\s+$/i.test(said.slice(0, at))) return all;

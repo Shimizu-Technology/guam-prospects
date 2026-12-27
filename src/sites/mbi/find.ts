@@ -232,7 +232,7 @@ function lookUp(products: readonly Product[], query: string): Hits {
     const label = new Set([...brand.flat(), ...list([p.name, ...(p.kinds ?? [])].join(" "))]);
     // "Nestlé Drumstick": the maker's name beside its brand. Only whole: Lay's isn't short for Frito-Lay.
     const all = new Set([...label, ...is.flat()]);
-    const maker = makers.find((name) => name.length < said_.length && has(said_, name) && !name.every((w) => label.has(w)));
+    const maker = makers.some((name) => name.join(" ") === said_.join(" ")) ? undefined : makers.find((name) => name.length < said_.length && has(said_, name) && !name.every((w) => label.has(w)));
     const words = maker ? minus(said_, maker) : said_;
     return [...names, ...is].some((name) => {
       if (!has(words, name)) return false;
@@ -727,9 +727,10 @@ function complete(products: readonly Product[], text: string): Product[] {
 
 /** "BBQ short ribs and chicken": everything they named is on screen, or named under "Also in your question". Nothing is dropped without a word. */
 function overlooked(products: readonly Product[], found: Found, text: string): Found {
-  if (found.browse || found.untold || found.items.length + found.like.length === 0) return found;
+  if (found.browse || found.untold) return found;
+  const nothing = found.items.length + found.like.length === 0;
   const segments = withoutPlaces(withoutOccasions(text)).replace(JOINED, "$1_$2").split(/[,;:?!\n&+]+|\s\/\s|\b(?:and|or|plus|with|n)\b/iu).map((part) => part.replace(/_/g, " and ").trim().replace(LEAD, "").replace(/\s(?:for|to|by|from|at|on)\s.*$/is, "").trim()).filter((part) => /\p{L}{3}/u.test(part));
-  if (list(text).length < 2 || segments.length > 60) return found;
+  if (list(text).length < 2 || segments.length > 60 || (nothing && segments.length < 2)) return found;
   const things = new Set(products.flatMap((p) => p.is.map((name) => list(name).join(" "))).filter((name) => !AISLE.has(name)));
   const shown = new Set([...found.items, ...found.like]);
   const more: Product[] = [];
@@ -747,7 +748,10 @@ function overlooked(products: readonly Product[], found: Found, text: string): F
         const covers = (p: Product) => has(printedWords(p), span) && (has(list(`${p.brand} ${p.name}`), span) || p.is.some((name) => list(name).join(" ") === phrase) || words.some((w) => !span.includes(w) && list(`${p.brand} ${p.name}`).includes(w)));
         if ((size > 1 || things.has(phrase)) && [...shown, ...more].some(covers)) {
           named = true;
-          from += size - 1;
+          // "Palmolive dish soap" is one thing: "Palmolive dish" is on the row, and "dish soap" is what it is.
+          let end = from + size;
+          while (end < words.length && things.has(words.slice(end - 1, end + 1).join(" "))) end += 1;
+          from = end - 1;
           break;
         }
         if (!things.has(phrase) && !BY_CUT.some(([cut]) => cut.test(phrase)) && !SPECIES.some(([species]) => species.test(phrase)) && !KINDS_OF.some(([kind]) => kind.has(phrase))) continue;
@@ -763,13 +767,13 @@ function overlooked(products: readonly Product[], found: Found, text: string): F
       }
     }
     // "Soy sauce" beside our BBQ sauce, or "napkins": a real thing nothing here is.
-    const other = words.some((w) => OTHER.has(w) && !CONTAINER.test(w) && ![...shown, ...more].some((p) => [...printedWords(p), ...p.is.flatMap((name) => list(name))].includes(w) && !/^potato$/.test(w)));
+    const other = words.some((w) => OTHER.has(w) && !(w === "potato" && words.some((next) => next === "chip" || next === "crisp")) && !CONTAINER.test(w) && ![...shown, ...more].some((p) => [...printedWords(p), ...p.is.flatMap((name) => list(name))].includes(w) && !/^potato$/.test(w)));
     const goods = nameOf(segment);
-    if (segments.length > 1 && (other || (notOurs && !named) || (words.some((w) => w === "potato") && !words.some((w) => w === "chip" || w === "crisp"))) && !missing.some((part) => part.toLowerCase().includes(goods.toLowerCase()))) missing.push(goods);
+    if (segments.length > 1 && (other || (notOurs && !named) || (words.some((w) => w === "potato") && !words.some((w) => w === "chip" || w === "crisp"))) && !missing.some((part) => part.toLowerCase().includes(goods.toLowerCase()) || goods.toLowerCase().includes(part.toLowerCase()))) missing.push(goods);
     else if (!named && segments.length > 1 && isGoods(goods) && words.some((w) => FOODS.has(w)) && !words.some((w) => [...shown, ...more].some((p) => [...printedWords(p), ...p.is.flatMap((name) => list(name))].includes(w))) && !missing.includes(goods)) missing.push(goods);
   }
-  if (more.length === 0 && missing.length === found.missing.length) return found;
-  return { ...found, like: [...new Set([...found.like, ...more])], missing, whole: false };
+  if (more.length === 0 && (nothing || missing.length === found.missing.length)) return found;
+  return { ...found, like: [...new Set([...found.like, ...more])], missing, known: false, whole: false };
 }
 /** Words that say how a thing is packed or sold, not what it is. */
 const CONTAINER = /^(?:party|hot|fresh|spring|ice|pan|can|box|bag|white|dark|jar|tub|pouch|carton|bottle|cup|bar|cone|tray|fruit|original|pure|premium|royal)$/;
@@ -892,6 +896,6 @@ function lookAll(products: readonly Product[], text: string, ending: boolean): F
     const front = findOne(products, words.join(" "));
     if (!front.respelled && !front.started) like.push(...front.items);
   }
-  if (like.length === 0) like.push(...named(products, text));
+  if (like.length === 0) like.push(...named(products, withoutOccasions(text)));
   return result({ items: [], like, respelled: false, started: false }, false);
 }

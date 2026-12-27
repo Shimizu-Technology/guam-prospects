@@ -291,8 +291,10 @@ const FIRST = new RegExp(String.raw`^(?:[\s,.!;:-]*${MANNERS})+(?:\s*[,.!;:]+)?\
 const LAST = new RegExp(String.raw`(?:[\s,.!;:]*${MANNERS})+[\s.!,;]*$`, "iu");
 const BESIDE_LIST = new RegExp(String.raw`(?:\s*${MANNERS})+(?=\s*,?\s*(?:(?:or|nor|and|just|only|but)(?!\p{L})|[&/]))|(?<=(?<!\p{L})(?:or|nor|and|no)\s)(?:${MANNERS}\s+)+`, "giu");
 const INSIDE_LIST = new RegExp(MANNERS, "giu");
+/** "Mango nope, for now": the word before is the "no" itself, and it's about the mango. */
+const AFTER_NO = new RegExp(String.raw`(?<=\p{L}[^.!?\n]*\s(?:no|nope|nah))(?:[\s,.!;:]*${MANNERS.replace(/\(\?<!\\b\(\?:no[^)]*\),\?\\s\)/, "")})+[\s.!,;]*$`, "iu");
 export function withoutManners(text: string): string {
-  const bare = text.replace(FIRST, "").replace(LAST, "").replace(BESIDE_LIST, "").replace(INSIDE_LIST, (word) => (/^(?:hi|hello|hey|h)/i.test(word) ? word : "please"));
+  const bare = text.replace(AFTER_NO, "").replace(FIRST, "").replace(LAST, "").replace(BESIDE_LIST, "").replace(INSIDE_LIST, (word) => (/^(?:hi|hello|hey|h)/i.test(word) ? word : "please"));
   return /[\p{L}\p{N}]/u.test(bare) ? bare : text;
 }
 
@@ -466,7 +468,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       continue;
     }
     first.without = WITHOUT.has(marker[0] ?? "");
-    if (/^(?:any(?:thing)?|every(?:thing)?|all) (?:but|except)$/.test(marker.join(" "))) all = true;
+    const allBut = /^(?:any(?:thing)?|every(?:thing)?|all) (?:but|except)$/.test(marker.join(" "));
+    if (allBut) all = true;
     // "Butter, no cheese, milk or cream": something was asked for before the no, so the whole list after it is what they don't want.
     const asked = tokens.slice(0, i).some((_, n) => !cut.some(([from, to]) => n >= from && n < to) && oneTerm(n, false) !== undefined);
     const swap = /^(?:instead of|rather than|swap|replace)/.test(marker.join(" "));
@@ -507,7 +510,8 @@ export function refusals(products: readonly Product[], text: string): Refusal {
       if (n === 0) continue;
       const kind = e.terms[0]?.type;
       const wanted = /^(?:instead|yes|ok|okay|fine|only)$/.test(at(e.to));
-      const carries = !wanted && (n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
+      // "Everything except cream and tea" leaves out both.
+      const carries = !wanted && (allBut || n <= lastOr || (e.terms.length === 0 ? false : kind !== "thing" || asked ? true : type === "thing" ? [...groups(e)].some((g) => near.has(g)) : false));
       // One that isn't on our list says nothing by itself. What follows it decides.
       if (e.terms.length === 0 && !wanted) continue;
       if (!carries) break;
