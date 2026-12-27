@@ -889,7 +889,7 @@ const otherScript = (text: string) => /[^\p{Script=Latin}\p{Script=Common}\p{Scr
  */
 export function lookUp(text: string, as?: string): Found {
   // "Supplies for our new restaurant" names nothing, and the list is what they're after.
-  if (as === undefined && SUPPLIES.test(text.trim()) && !read(text).some((t) => t.t === "word" && t.w !== "for" && !FILLER.has(t.w) && NAME_WORDS.has(t.w))) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, ask: inTheirWords(text.trim(), HAVE) };
+  if (as === undefined && (SUPPLIES.test(text.trim()) || BUSINESS_OF.test(text.trim())) && !read(text).some((t) => t.t === "word" && t.w !== "for" && !FILLER.has(t.w) && (NAME_WORDS.has(t.w) || PACK.has(t.w)))) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, ask: inTheirWords(text.trim(), HAVE) };
   if (as === undefined && STARTS.test(text.trim())) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, start: true, ask: inTheirWords(text.trim(), HAVE) };
   const found = readOf(text, as);
   if (as !== undefined || found.question || (!found.doubt && !found.why)) return found;
@@ -901,6 +901,12 @@ export function lookUp(text: string, as?: string): Found {
 /** "I want to order", "how do I place an order": they haven't said what yet. */
 const STARTS = /^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,.!]*)?(?:(?:(?:can|could|may) (?:i|we) (?:please )?|(?:i|we)(?:['’]?d| would)? ?(?:['’]?re |['’]?m |are |am )?(?:like|want|need|wanna|ready|looking|trying|here)(?: to)? ?|how (?:do|can) (?:i|we) |id like to |wanna )?(?:(?:place|make|start|put in|submit|do) )?(?:an? |my |our |new |another |some |the |first |drinks? )*order(?:ing)?(?: (?:some )?(?:drinks?|stuff|something|online|here|from (?:you|u|yall)))?)(?: (?:please|pls|now|today|again|thanks))*[ .!?]*$/i;
 
+/** "We own a restaurant in Tumon", "hotel bar": who is asking, and nothing yet about what. */
+const PLACE = "(?:restaurants?|food trucks?|cafes?|caf\u00e9|coffee shops?|diners?|bars?|pubs?|hotels?|motels?|resorts?|stores?|mini ?marts?|marts?|markets?|shops?|gas stations?|schools?|cafeterias?|canteens?|snack bars?|bakery|bakeries|deli|delis|catering(?: (?:company|business))?|caterers?|clubs?|gyms?|churches|church|offices?|clinics?|hospitals?|theaters?|cinemas?|bowling alleys?|kitchens?|minibars?|mini bars?|concessions?(?: stands?)?|ghost kitchens?|pizzerias?|pizza (?:shops?|places?)|bbq (?:stands?|places?)|business)";
+const BUSINESS_OF = new RegExp(
+  `^(?:(?:hi|hello|hey|hafa adai)[ ,.!]*)?(?:what (?:can|do|would) (?:you|u) (?:do|have|suggest|recommend|sell|got)(?: for)? |(?:i|we)(?:['\u2019]?re|['\u2019]?m| are| am|['\u2019]?ve| have)? ?(?:just |now |also )?(?:own|run|have|manage|operate|opened|open|opening|starting|started|start|work at|work for|buy for|order for|got|in charge of)? ?|(?:just )?(?:opening|starting|running|own|run|for) )?(?:up )?(?:an? |my |our |the |this )?(?:(?:new|small|little|big|local|family|hotel|school|sports|beach|busy|pizza|sushi|chamorro|filipino|korean|japanese|chinese|thai|mexican|burger|bbq|ramen) )*${PLACE}(?: (?:in|on|at|near|by) (?:(?!(?:and|or|but|want|wants|need|needs|looking|with|for|no|not)\\b)[a-z\u00e5\u00f1']+ ?){1,4})?[.!?]*$`,
+  "i",
+);
 const SUPPLIES = /^(?:(?:hi|hello|hey|hafa adai)[ ,.!]*)?(?:(?:i|we)(?:['’]?re|['’]?m| are| am)? )?(?:(?:need|want|get|looking for|look for|shopping for) )?(?:some |a few |new )?(?:supplies|supply|stuff|things|products?|items|inventory|stock|vendors?|suppliers?) (?:for|to (?:stock|open|run|sell)) (?!no\b|not\b)[a-z' ’]+[.!?]*$/i;
 
 /** Names a drink goes by, or a sort of drink said the way a name is. */
@@ -941,6 +947,8 @@ function justThese(text: string): string | undefined {
     if (names.some((name) => PACK.has(name) || wanted.some((one) => one.includes(name) || name.includes(one)))) return undefined;
     for (const name of names) refused.add(name);
   }
+  // No record says what color a drink is, so "no blue Gatorade, just Pepsi" is just the Pepsi, and nothing is said to be left out.
+  if ([...refused].some((name) => name === "blue" || COLORS.has(name))) return `just ${end}`;
   return refused.size > 0 ? `no ${[...refused].join(" or ")}; just ${end}` : undefined;
 }
 
@@ -988,12 +996,14 @@ function inPlainParts(text: string, typed: string, whole: Found): Found {
   const names = (part: string) => (part.match(/[a-z]+/g) ?? []).some(named);
   // "To the pier" says where, so a word we don't know there is no reason to hold the ice back.
   const known = new Set(parts.map(spelled).filter((part) => !tellsOf(part)).flatMap((part) => unsureWords(part, isOurs, [part])));
-  const kept = new Set(partsToShow(parts.map(spelled), names, (w) => isOurs(w) || known.has(w)));
-  const shown = parts.filter((part) => kept.has(spelled(part)) && !tellsOf(spelled(part)));
+  const kept = partsToShow(parts.map(spelled), names, (w) => isOurs(w) || known.has(w), spelled(text));
+  // "No Pepsi just Mug" comes back as its second half alone, and its first half is still a no.
+  const half = (part: string) => kept.find((piece) => piece.length < spelled(part).length && spelled(part).endsWith(piece));
+  const shown = parts.flatMap((part) => (tellsOf(spelled(part)) ? [] : kept.includes(spelled(part)) ? [part] : (half(part) ?? [])));
   // "Sub A&W for the Mug" is said both ways round, so either one may be what they're done with.
   if (shown.length === 0 || /\b(?:sub|subs|swap|switch|trade|replace|exchange|substitut\w*)\b/.test(text.toLowerCase())) return { ...whole, hits: [], beside: [] };
   const rows = (these: string[]) => search({ text: these.join(", "), change: false, who: false }, typed, () => {});
-  const held = parts.filter((part) => !shown.includes(part) && names(spelled(part)));
+  const held = parts.map((part) => (shown.includes(part) ? "" : spelled(part).slice(0, -(half(part)?.length ?? 0) || undefined))).filter(names);
   const maybe = new Set(held.flatMap((part) => rows([part])).flatMap((f) => [...f.hits, ...f.beside]).map((h) => h.item));
   const found = shown.length === parts.length ? whole : rows(shown);
   const keep = (hits: Hit[]) => hits.filter((h) => !maybe.has(h.item));

@@ -107,10 +107,11 @@ function past(id: string, name: string, detail: string, last: number | undefined
   return ounces ? { ...item, many: true, question: item.question.replace("it cost", "they cost") } : item;
 }
 
-const MARCH = "March 2026 Guam Product Seal listing";
+/* The page says its months come from federal orders, so a row the seal names gives only the year. */
+const SEAL = "2026 Guam Product Seal listing";
 /** What the seal names without a brand. */
 const sealed = (id: string, name: string, detail: string, liquid: LiquidName, extra: Partial<Product> = {}): Product => ({
-  id, name, detail, seal: MARCH, group: "local", art: "glass", liquid, says: name.toLowerCase(),
+  id, name, detail, seal: SEAL, group: "local", art: "glass", liquid, says: name.toLowerCase(),
   question: `Which ${name.toLowerCase()} do you have now, in which sizes, and what would it cost us?`, ...extra,
 });
 
@@ -174,12 +175,12 @@ export const PRODUCTS: Product[] = [
     ...past("root-beer-soda", "Root beer soda", BRANDS_TOO, undefined, "rootBeer", "more", { older: false }),
     question: "Which root beer soda do you have now, how is it packed, and what would it cost us?",
   },
-  loose({ id: "chamorro-punch", name: "Chamorro Punch", detail: WHICH_SIZES, seal: MARCH, group: "local", art: "glass", liquid: "punch", vessel: "low", ask: SIZES }),
-  loose({ id: "chamorro-cha", name: "Chamorro Cha Lemon Tea", detail: "Launched in March 2015", group: "local", art: "glass", liquid: "tea", vessel: "tea", older: true, ask: SIZES }),
-  sealed("sealed-water", "Locally bottled water", "Guam Product Seal, January and March 2026", "water", { vessel: "water", apart: true, seal: undefined }),
+  loose({ id: "chamorro-punch", name: "Chamorro Punch", detail: WHICH_SIZES, seal: SEAL, group: "local", art: "glass", liquid: "punch", vessel: "low", ask: SIZES }),
+  loose({ id: "chamorro-cha", name: "Chamorro Cha Lemon Tea", detail: "Launched in 2015", group: "local", art: "glass", liquid: "tea", vessel: "tea", older: true, ask: SIZES }),
+  sealed("sealed-water", "Locally bottled water", "Guam Product Seal, 2026", "water", { vessel: "water", apart: true, seal: undefined }),
   loose({ id: "drinking-water", name: "Drinking water", detail: BRANDS_TOO, group: "local", art: "glass", liquid: "water", vessel: "jug", apart: true, says: "drinking water", ask: "which brand is it, which sizes does it come in" }),
   loose({ id: "hanom-water", name: "Hanom water", detail: WHICH_SIZES, group: "local", art: "glass", liquid: "water", vessel: "stem", apart: true, older: true, ordered: "June 2025", ask: SIZES }),
-  loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, January 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
+  loose({ id: "ice", name: "Packaged ice", detail: "Guam Product Seal, 2026. Bag sizes on request.", group: "local", art: "ice", apart: true, says: "packaged ice", ask: "which bag sizes does it come in" }),
   sealed("sealed-tea", "Locally bottled or packaged tea", BRANDS_TOO, "tea", { vessel: "tea", searchOnly: true }),
   sealed("sealed-soda", "Locally bottled or packaged soft drinks", BRANDS_TOO, "cola", {
     searchOnly: true, question: "Which locally bottled or packaged soft drinks do you have now, in which sizes, and what would they cost us?",

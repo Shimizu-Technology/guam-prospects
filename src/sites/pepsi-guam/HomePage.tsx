@@ -31,7 +31,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
         <h2 id="pg-cooler-title" className="pg-title">
           And for the cooler.
         </h2>
-        <p>This shelf comes from past orders, so ask what&rsquo;s in now. Ask about Pepsi, Dr&nbsp;Pepper, A&amp;W, Mountain Dew, 7UP, and Orange or Strawberry Crush in cans too.</p>
+        <p>This shelf comes from past orders, so ask what&rsquo;s in now. Pepsi, Dr&nbsp;Pepper, A&amp;W, Mountain Dew, 7UP, and Orange and Strawberry Crush have come in cans too.</p>
       </div>
       <ul className="pg-shelfrow">
         <li className="pg-bay-more" aria-hidden="true">

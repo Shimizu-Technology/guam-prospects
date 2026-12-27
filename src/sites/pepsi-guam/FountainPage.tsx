@@ -123,7 +123,6 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           <Tank className="pg-need-tank" />
           <div>
             <h2 className="pg-title">CO2 for the fountain.</h2>
-            <p>Ask us about CO2 for your fountain.</p>
             <AskButton item={product("co2")} onAsk={onAsk} words="Ask about CO2" />
           </div>
           <div>

@@ -6,7 +6,7 @@
  *
  * search.words.txt is common words that must find nothing. search.cases.txt has one search per line: what was typed | the rows.
  * In the rows "=" means every word was understood, "~" means these come closest and "//" comes before what is
- * only close, "!" before the rows means they wait for a tap, "?" is "We can't tell from here. Ask us.", "? change" is a change to an order, "? no" a "no" we can't place, and "+" comes before the parts of an order nothing answers.
+ * only close, "!" before the rows means they wait for a tap, "?" is "We can't tell from here. Ask us.", "? change" is a change to an order, "? no" a "no" we can't place, "+" comes before the parts of an order nothing answers, and "-" before what we say we don't see here.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,7 +26,7 @@ const rows = (f) => {
   if (!f.searched) return f.browse ? "the whole list" : "the list";
   const ids = (hits) => (hits.length > 12 ? `${hits.length} rows` : hits.map((h) => h.item.id).join(" "));
   const all = f.hits.length > 0 ? `${f.exact ? "=" : "~"} ${ids(f.hits)}` : (f.card ?? "nothing");
-  return (f.doubt ? "! " : "") + all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? ` ?${f.why ? ` ${f.why}` : ""}` : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "");
+  return (f.doubt ? "! " : "") + all + (f.beside.length > 0 ? ` // ${ids(f.beside)}` : "") + (f.unsure ? ` ?${f.why ? ` ${f.why}` : ""}` : "") + (f.lost.length > 0 ? ` + ${f.lost.join("; ")}` : "") + (f.unseen ? ` - ${f.unseen}` : "");
 };
 const answer = (typed) => `${typed} | ${rows(lookUp(typed))}`;
 
@@ -69,7 +69,7 @@ function check(typed) {
     const same = item && (typed.trim() === item.question || typed.trim().endsWith(`\n${item.question}`));
     if (item ? suggest !== (same ? undefined : item.question) : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
   }
-  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\b(?:not|without|except|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   // "We left out" names something that would have been there, in words a list would print.
   if (f.without !== undefined && /\b(?:can|bottle|\d+pk|bib|drink|undefined)\b/.test(f.without)) fail(typed, `says "We left out ${f.without}"`);
@@ -572,8 +572,8 @@ for (const word of ["pepsi", "dr pepper", "crush", "gatorade", "ice"]) {
   }
 }
 /** At either end of a "no" about one drink, two or three, and after a drink they do want. */
-const BEFORE = ["please", "pls", "hi,", "thanks,", "for now", "this time", "today"];
-const AFTER = ["please", "pls", "plz", "thanks", "thank you", "ty", "salamat", "for now", "this time", "today", "on this order", ", thanks", ", please", ". thank you"];
+const BEFORE = ["please", "pls", "hi", "hi,", "thanks", "thanks,", "tnx", "for now", "this time", "today"];
+const AFTER = ["please", "pls", "plz", "thanks", "tnx", "hi", "please thanks", "thank you", "ty", "salamat", "for now", "this time", "this week", "today", "on this order", "for this order", "in the order", ", thanks", ", please", ". thank you"];
 let offered = 0;
 let refused = 0;
 for (const [a, b, c, x] of [["pepsi", "dr pepper", "crush", "mountain dew"], ["mug", "7up", "gatorade", "pepsi"], ["brisk", "pepsi", "mug", "a&w"], ["water", "ice", "7up", "dr pepper"], ["mountain dew", "hawaiian punch", "pepsi", "mug"], ["crush", "a&w", "gatorade", "7up"]]) {
@@ -599,6 +599,72 @@ for (const [i, y] of PAIRED.entries()) for (const z of PAIRED.slice(i + 1)) for 
   const same = [...f.hits, ...f.beside].find((h) => isNamed(h.item, y) || isNamed(h.item, z));
   if (same) fail(typed, `offers what they ruled out: ${same.item.name}`);
   if (!f.doubt && !f.why && !f.hits.some((h) => isX.test(h.item.detail))) fail(typed, `finds nothing else: ${rows(f)}`);
+}
+
+/** One "no" covers both halves, whatever word starts it and whatever kind of thing each half is. Every seventeenth of them. */
+const IS = {
+  pepsi: /Pepsi/, "dr pepper": /Dr Pepper/, mug: /Mug/, crush: /Crush/, "7up": /7UP/, "a&w": /A&W/, dew: /Mountain Dew/, brisk: /Brisk/, orange: /Orange/, strawberry: /Strawberry/, "fruit punch": /Fruit [Pp]unch/, "cool blue": /Cool Blue/, "lemon lime": /[Ll]emon-[Ll]ime/,
+  diet: /diet|zero|sugar-free/i, zero: /diet|zero|sugar-free/i, "root beer": /Root Beer/, tea: /Tea|Brisk/, water: /[Ww]ater$/, cola: /Pepsi|[Cc]ola/, cans: /oz cans/, bottles: /oz bottles/, syrup: /syrup|bag-in-box/,
+};
+const printed = ({ item }) => `${item.name} ${item.pack || item.id.startsWith("gatorade") ? item.detail : ""}${item.sugarFree ? " diet" : ""}`;
+const NOS = ["minus", "without", "with no", "no", "except", "but not", "but no", "hold", "hold the", "skip", "leave out", "not", "excluding", "excl.", "exc.", "ex.", "except."];
+const HOSTS = {
+  "": Object.keys(IS), sodas: ["pepsi", "dr pepper", "mug", "crush", "7up", "a&w", "dew", "orange", "strawberry", "diet", "zero", "root beer", "cola", "lemon lime"], cans: ["pepsi", "crush", "diet", "brisk", "orange", "root beer", "tea"],
+  gatorade: ["orange", "fruit punch", "cool blue", "zero", "lemon lime"], "all gatorade": ["zero", "fruit punch", "orange"], crush: ["orange", "strawberry"], drinks: ["diet", "tea", "water", "pepsi", "cans", "bottles", "syrup"],
+};
+const FORM = new Set(["cans", "bottles", "syrup"]);
+let pair = 0;
+let halves = 0;
+for (const [host, things] of Object.entries(HOSTS)) for (const no of NOS) for (const a of things) for (const b of things) for (const join of [" and ", " or ", ", ", " & ", " and the "]) {
+  if (a === b || (!host && /^(?:minus|with no|but|not|exc|ex\.)/.test(no)) || (pair += 1) % 17 > 0) continue;
+  // "No cans, Pepsi" stops at its comma, like the ones above.
+  if (join === ", " && [a, b].some((x) => FORM.has(x))) continue;
+  const typed = `${host} ${no} ${a}${join}${b}`.trim();
+  const f = check(typed);
+  halves += 1;
+  for (const h of [...f.hits, ...f.beside]) if (IS[a].test(printed(h)) || IS[b].test(printed(h))) fail(typed, `${f.doubt ? "Show what we matched brings up" : "offers"} what they ruled out: ${printed(h)}`);
+}
+/** "Excl." and its kind, before each one alone. The dot doesn't end the sentence. */
+for (const no of ["excl.", "excl", "exc.", "ex.", "except.", "excluding", "minus."]) for (const x of Object.keys(IS)) for (const [host, ours] of [["drinks", /./], ["pepsi, 7up and gatorade", /Pepsi|7UP|Gatorade/]]) {
+  const typed = `${host} ${no} ${x}`;
+  const f = check(typed);
+  halves += 1;
+  for (const h of [...f.hits, ...f.beside]) if (IS[x].test(printed(h))) fail(typed, `offers what they ruled out: ${printed(h)}`);
+  if (f.unsure || f.hits.length === 0 || !f.hits.every((h) => ours.test(printed(h)))) fail(typed, `doesn't show the rest: ${rows(f)}`);
+}
+console.log(`${halves} refusals of one or two at once`);
+
+/** One pack said once is for every drink before it, and "Pepsi cans and Dr Pepper bottles" keeps one each. */
+const FORMS = { cans: /oz cans/, bottles: /oz bottles/, syrup: /syrup|bag-in-box/, "bag-in-box": /syrup|bag-in-box/ };
+const FAMILY = { pepsi: /^Pepsi/, "dr pepper": /^Dr Pepper/, "mountain dew": /^Mountain Dew(?! Baja)/, "a&w": /^A&W/, mug: /^Mug/, "7up": /^7UP/ };
+const sold = (name, form) => PRODUCTS.some((p) => !p.searchOnly && FAMILY[name].test(p.name) && FORMS[form].test(`${p.name} ${p.detail}`));
+const ONCE = ["X K", "X, K", "X K only", "X, K only", "X only in K", "X, all in K please", "X both in K", "X K please", "X in K", "X, in K", "just X in K"];
+let once = 0;
+for (const form of Object.keys(FORMS)) for (const a of Object.keys(FAMILY)) for (const b of Object.keys(FAMILY)) for (const c of [undefined, ...Object.keys(FAMILY)]) {
+  if (new Set([a, b, c]).size < 3 || ![a, b, c].every((name) => !name || sold(name, form))) continue;
+  const lists = c ? [`${a}, ${b} and ${c}`, `${a}, ${b}, ${c}`, `2 ${a}, 3 ${b} and 1 ${c}`] : [`${a} and ${b}`, `${a}, ${b}`, `${a} ${b}`, `${a} & ${b}`, `2 ${a} and 3 ${b}`];
+  for (const [i, list] of lists.entries()) for (const [k, make] of ONCE.entries()) {
+    if (c && (/both/.test(make) || (once += 1) % 3 !== (i + k) % 3)) continue;
+    const typed = make.replace("X", list).replace("K", form);
+    const f = check(typed);
+    const got = f.hits.map((h) => h.item);
+    if (f.unsure || f.question || f.doubt || ![a, b, c].every((name) => !name || got.some((p) => FAMILY[name].test(p.name))) || !got.every((p) => FORMS[form].test(`${p.name} ${p.detail}`))) fail(typed, `isn't each of them in ${form}: ${rows(f)}`);
+  }
+}
+for (const [a, how, b, other] of [["pepsi", "cans", "dr pepper", "bottles"], ["dr pepper", "bottles", "pepsi", "cans"], ["a&w", "cans", "mountain dew", "syrup"], ["mug", "syrup", "pepsi", "bottles"], ["7up", "cans", "dr pepper", "syrup"]]) for (const join of [" and ", ", ", " & ", " plus "]) {
+  const typed = `${a} ${how}${join}${b} ${other}`;
+  const got = check(typed).hits.map((h) => h.item);
+  if (got.length !== 2 || !got.some((p) => FAMILY[a].test(p.name) && FORMS[how].test(`${p.name} ${p.detail}`)) || !got.some((p) => FAMILY[b].test(p.name) && FORMS[other].test(`${p.name} ${p.detail}`))) fail(typed, `should be one of each: ${rows(lookUp(typed))}`);
+}
+
+/** An everyday word a letter from a drink isn't that drink. The kit's own list of them is the longer one. */
+const EVERYDAY = "rush back order need pick case week fresh stock truck dock store price quote late soon open close large small light dark clean clear free extra same usual morning party school".split(" ");
+const MORE = (readFileSync(join(here, "../../kit/plain.ts"), "utf8").match(/const MORE =([\s\S]*?);\n/)?.[1].match(/[a-z]+/g) ?? []);
+if (MORE.length < 100) fail("the kit's everyday words", "aren't where they were");
+for (const word of new Set([...EVERYDAY, ...MORE])) for (const typed of [`${word} pepsi`, `pepsi, ${word}`]) {
+  const f = check(typed);
+  // "Pepsi Light" is what a diet one is called in some places.
+  for (const { item } of [...f.hits, ...f.beside]) if (!/Pepsi/.test(item.name) && word !== "light" && !lookUp(word).exact) fail(typed, `reads "${word}" as ${item.name}`);
 }
 
 /** "Sugar-free" after a "no" is a kind of drink, like "diet". On its own it is still a question for us. */

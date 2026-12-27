@@ -131,6 +131,19 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  // Cut short. A straw on its own is for drinking through.
+  [/\bstraw(?= (?:crush|gatorade|watermelon|sodas?|flavou?r)\b)/g, "strawberry"],
+  [/\b((?:crush|gatorade)\b[^.;\n]*?) straw\b(?!-)/g, "$1 strawberry"],
+  [/\brasp\b/g, "raspberry"],
+  [/\blem[ -]lime\b/g, "lemon lime"],
+  [/\breg (?=[a-z\d])/g, "regular "],
+  [/\bcns\b/g, "cans"],
+  // "Pepsi no 20": after a no, 20 and 12 are the two sizes we have, and 5 and 3 are gallons of syrup.
+  [/(?<!\bitem )\b(no|not|without|except) (20|12) ?(?:,|or|and|&|\/) ?(?:no |not )?(20|12)(?= *(?:$|[,;.!?\n]|(?:please|pls|just|only)\b))/g, "$1 $2 oz or $3 oz"],
+  [/(?<!\bitem )\b(no|not|without|except) (20|12)(?= *(?:$|[,;.!?\n]|(?:please|pls|just|only)\b))/g, "$1 $2 oz"],
+  [/\b((?:syrups?|bibs?|bag in box)\b[^.;\n]*?) (no|not) ([53])(?= *(?:$|[,;.!?\n]))/g, "$1 $2 $3 gallon"],
+  // "Hold the Dew until Friday, Pepsi now".
+  [/\b(?:hold|pause|stop)(?: off on)? (?:on )?(?:the |my |our )?(?!(?:my|our|the)? ?(?:order|delivery|deliveries|shipment)\b)([^,;.!?\n]{2,40}?) (?:until|till|til) [^,;.!?\n]+(?= *(?:$|[,;.!?\n]))/g, "no $1"],
   // "No substitutions" is about the order, and "don't substitute Dr Pepper" is about the Dr Pepper.
   [/\b(?:no|without(?: any)?|zero|dont make(?: any)?) (?:subs|substitutes|substitutions?|swaps|replacements)\b(?! (?:for|of|with|in|except|but|unless)\b)(?=(?: (?:please|pls|allowed|thanks))? *(?:$|[,;:.!?\n]))(?: (?:please|pls|allowed|thanks))? ?[,;:.!-]* ?/g, ", "],
   [/\b(?:do not|dont|never|cant|wont|not) (?:sub|subs|substitute|substitut(?:e|ing) in|sub in)(?: (?:it|them|this|that|anything))?(?: (?:with|for|in|by))?(?: any| the)? (?=[a-z\d])(?![^,;.!?\n]* (?:for|with|by|to|in)\b)/g, "no "],
@@ -681,6 +694,9 @@ export function rewords(tools: Tools) {
   const WHEN = / (?:for (?:me|us|now)|(?:(?:on|in|from|for) )?(?:this|the|my|our|next) (?:time|week|month|order|round|delivery)|(?:for |on |by )?(?:today|tomorrow|tonight|(?:mon|tues|wednes|thurs|fri|satur|sun)day)|anymore|any more|at all|though)$/;
   /** These start on what they do want. */
   const WANTED = /^(?:(?:also|then|so|but|and|now|ok|okay|yes|yeah) )*(?:just|only|quote|price|pricing|start|all|send|give|get|gimme|bring|add|includ(?:e|ing)|throw in|want|need|like|order|buy|make|do|keep|use|try|i|we|ill|well|id|wed|lets|can|could|would|will|what|whats|how|when|where|is|are|instead|yes|yeah|also|still|more|extra|another|other|rest|everything|some|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a (?:case|box|few|couple|bag|tank)|\d+(?! ?-?(?:oz|up\b|pk|packs?|gal|lit|ounce|ct)))\b/;
+  /** "Pepsi 3" and "Dew 4 cases" say how many, and nobody does of what they turn down. */
+  const MANY = /^.*[a-z] (?:x ?)?(?:[1-9]\d* ?(?:cases?|cs|boxe?s?|bx|bags?|each|ea|units?)|(?!(?:12|20|24)\b)[1-9]\d*)(?: (?:please|pls|now|today|asap))*$/;
+  const wants = (said: string, mark = "") => WANTED.test(said) || (MANY.test(said) && !/\bn?or\b|\//.test(mark));
   const SETTLED = /^but (?!no\b|not\b)|\b(?:yes|only|instead|also|too|as well|(?:is|are) (?:fine|ok|okay|good|great))$/;
   const NOES = /\b(no|not|without|skip|omit|avoid|nix|ditch|sans|minus|hold|leave (?:out|off)|exclud(?:e|ing)|(?:dont|do not) (?:want|need|send|bring|include|add)) (?:(?:the|any|more|our|my|a|an|of|even|in) )*(?!(?:only|just|sure|too|for|to|on|until|before|than|be|that|if)\b)/g;
 
@@ -737,7 +753,7 @@ export function rewords(tools: Tools) {
         // "Gatorade minus Zero and orange", "soda without diet and Mug": both halves are out, whichever sort of thing each one is.
         const halves = attached && tools.kind(next) !== kind && tools.kind(next) !== undefined && !pack(what) && !pack(next);
         const named = halves && tools.kind(next) === "drink" && tools.names(host) && tools.kind(host.trim().replace(WHEN, "")) === "drink" && !tools.joins(host.trim(), next);
-        if (WANTED.test(next) || SETTLED.test(next) || (comma && /\bplus\b/.test(mark)) || (attached && !halves && tools.kind(next) !== kind) || (last[1] === "not" && i > 0 && comma && /\band\b/.test(mark))) {
+        if (wants(next, mark) || SETTLED.test(next) || (comma && /\bplus\b/.test(mark)) || (attached && !halves && tools.kind(next) !== kind) || (last[1] === "not" && i > 0 && comma && /\band\b/.test(mark))) {
           end();
           break;
         }
@@ -765,8 +781,8 @@ export function rewords(tools: Tools) {
         let after = "";
         for (let k = j; k + 2 < bits.length; k += 2) {
           const [m, n] = [bits[k + 1]!, bits[k + 2]!.trim()];
-          if (k > j && WANTED.test(n) && !/\band\b/.test(m)) after = n;
-          if (/[;.!?\n]/.test(m) || (k > j && (WANTED.test(n) || new RegExp(NOES.source).test(n)))) break;
+          if (k > j && wants(n, m) && !/\band\b/.test(m)) after = n;
+          if (/[;.!?\n]/.test(m) || (k > j && (wants(n, m) || new RegExp(NOES.source).test(n)))) break;
           // "No Pepsi - Dew and Mug only".
           if (SETTLED.test(n) && !ors) settled = true;
           if (settled || !tools.kind(n)) break;

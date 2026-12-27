@@ -346,6 +346,8 @@
 @media (max-width: 1023px) {
   .pg-boxline:is([data-near="far"], [data-near="last"]) {
     visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
@@ -588,6 +590,11 @@ button.pg-tank::after {
   position: absolute;
   inset: 0 -4px 0 0;
 }
+/* On a phone two borders would leave nothing between them, so the pipe's edges are part of its color */
+.pg-tank-pipe,
+.pg-cut-riser {
+  --thin-pipe: linear-gradient(90deg, #130d09 20%, #fff 20% 38%, #c3ccd6 52%, #aab4c0 80%, #130d09 80%);
+}
 /* The rest of its line, up to the trough */
 .pg-tank-pipe {
   position: absolute;
@@ -606,6 +613,10 @@ button.pg-tank::after {
   }
   .pg-tank-pipe {
     left: calc(var(--tank-left) + var(--tank) * 0.9042);
+  }
+  .pg-tank-pipe {
+    border-inline: 0;
+    background: var(--thin-pipe);
   }
 }
 /* One along, on the edge of the counter itself so it holds still when the counter turns */
@@ -1582,6 +1593,12 @@ button.pg-tank::after {
   border-inline: 1.5px solid #130d09;
   background: linear-gradient(90deg, #fff 20%, #c3ccd6 45%, #aab4c0);
 }
+@media (max-width: 599px) {
+  .pg-cut-riser {
+    border-inline: 0;
+    background: var(--thin-pipe);
+  }
+}
 .pg-cut .pg-tank {
   display: block;
   position: absolute;
@@ -1817,6 +1834,9 @@ button.pg-tank::after {
 .pg-need .pg-title {
   color: var(--lamp);
   font-size: clamp(2.75rem, 4.8vw, 4rem);
+}
+.pg-need h2 + .pg-btn {
+  margin-top: 16px;
 }
 .pg-need p {
   margin: 12px 0 18px;
@@ -2595,8 +2615,7 @@ button.pg-tank::after {
   .pg-rail {
     transition: transform 420ms cubic-bezier(0.22, 0.8, 0.24, 1);
   }
-  .pg-station:is([data-near="far"], [data-near="last"]),
-  .pg-boxline:is([data-near="far"], [data-near="last"]) {
+  .pg-station:is([data-near="far"], [data-near="last"]) {
     transition: visibility 0s 420ms;
   }
   .pg-throw::after {

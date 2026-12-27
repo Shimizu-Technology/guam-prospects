@@ -244,8 +244,11 @@ const NO_SEARCH = "The search didn’t load. Ask us.";
 /** An empty box, or a search that isn't here yet. */
 const NOTHING: Found = { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [] };
 
-/** How much of the page the search covers. On a phone only the box stays up, and the bar round it has no size of its own. */
-const covers = (form: HTMLElement | null) => form?.closest<HTMLElement>(".pg-finder")?.offsetHeight || form?.offsetHeight || 0;
+/** How tall the box and the filters are together. On a phone the bar round them has no size of its own, so they are added up. */
+const covers = (form: HTMLElement | null) => {
+  const bar = form?.closest<HTMLElement>(".pg-finder");
+  return bar?.offsetHeight || (form?.offsetHeight ?? 0) + (bar?.querySelector<HTMLElement>(".pg-filterbar")?.offsetHeight ?? 0);
+};
 
 export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void }) {
   const { text, show, type, settle, choose } = useLookup();
@@ -308,7 +311,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
     toTop();
   };
 
-  // On a phone the keyboard takes half the screen, so the box goes to the top and leaves the rest to the results.
+  // On a phone the keyboard takes half the screen, so the box and its filters go to the top and leave the rest to the results.
   const raise = () => {
     if (window.innerWidth >= 900 || !list.current) return;
     const top = window.scrollY + list.current.getBoundingClientRect().top - covers(form.current);
@@ -364,7 +367,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             <h1 className="pg-title">The drinks, front to back.</h1>
             <p>
               From the cooler out front to the syrup behind. This list comes from past orders, local launches and Guam Product Seal
-              listings, so ask what&rsquo;s in now. For an allergy or a diet, ask us too: we can&rsquo;t tell from here.
+              listings, so ask what&rsquo;s in now. The months come from public federal orders. For an allergy or a diet, ask us too: we
+              can&rsquo;t tell from here.
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
@@ -404,7 +408,10 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 e.preventDefault();
                 box.current?.blur();
               }}
-              onFocus={raise}
+              onFocus={() => {
+                if (window.innerWidth < 900) toTop();
+                raise();
+              }}
               onBlur={settle}
             />
             {text && (

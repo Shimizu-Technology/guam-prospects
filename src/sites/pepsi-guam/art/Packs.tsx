@@ -494,7 +494,7 @@ export function OnePack({ kind, label: name, named = false }: { kind: Kind; labe
         <Defs id={id} kind={kind} label={label} />
       </defs>
       {kind === "bottle" ? <BottleArt id={id} liquid={LIQUIDS[label.liquid]} label={label} /> : <CanArt id={id} label={label} />}
-      {named && <Name label={label} middle={MIDDLE[kind]} wide={WIDE[kind]} />}
+      {named && <Name label={label} middle={MIDDLE[kind]} wide={WIDE[kind] * (kind === "can" ? 0.84 : 1)} />}
       <Drops id={id} water={drops} />
     </svg>
   );
