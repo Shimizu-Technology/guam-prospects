@@ -113,6 +113,7 @@ for (const [text, want] of Object.entries({
   "ayaw namin ng shrimp, chicken lang": "chicken lang", "hindi shrimp, chicken lang po": "chicken lang po",
   "chicken, no shrimp, and some rice": "chicken | some rice", "chicken, no shrimp, and rice": "chicken",
   "shrimp, no thanks. chicken please": "", "shrimp, pass. chicken please": "", "shrimp, nah. chicken please": "", "chicken and shrimp, pass": "",
+  "no shrimp - rice and chicken only": "", "no shrimp. rice and chicken only please": "", "no shrimp, chicken only": "chicken only",
   "subtract shrimp": "", "chicken, subtract shrimp": "chicken", "rice and strike shrimp": "rice", "delete the shrimp, need rice": "need rice",
   "rice, changed my mind. shrimp only": "changed my mind. shrimp only", "rice, changed my mind about shrimp": "",
   "rice only, shrimp can wait": "rice only", "chicken, shrimp on hold": "chicken", "chicken. cancel that": "", "last time you sent chicken vienna, wrong. need regular vienna": "", "shrimp was moldy, need rice": "need rice",

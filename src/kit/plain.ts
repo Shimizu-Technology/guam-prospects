@@ -302,12 +302,21 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const bare = parts.reduce((last, part, at) => (at > 0 && BARE_NO.test(part) ? at : last), -1);
   // "steaks other than ribeye and tbone" is cut before "tbone": after a no, a bare item may belong to it until they ask for something.
   let refusing = false;
+  // "no pork - beef and chicken only": they want both. We never show one and drop the other without a word.
+  let hanging = false;
   return parts.filter((part, at) => {
     if (at < turned || at <= bare) return false;
-    if (!clear(part)) refusing = true;
-    else if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) refusing = false;
+    if (!clear(part)) {
+      refusing = true;
+      hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
+      return false;
+    }
+    if (/\d|^\s*some\b|\b(?:yes|need|want|get|send|give|order|bring|just|only|lang|nalang|lamang|please|pls|have|like|take)\b/i.test(part)) {
+      if (refusing && hanging && /\b(?:only|lang|nalang|lamang)\W*(?:(?:please|pls|po|thanks?)\W*)?$/i.test(part)) return false;
+      refusing = false;
+    } else if (refusing && matched(part)) hanging = true;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
-    return !refusing && matched(part) && clear(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
+    return !refusing && matched(part) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
   });
 }
 

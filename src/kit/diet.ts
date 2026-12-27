@@ -85,6 +85,8 @@ function fold(text: string): string[] {
     .replace(/(?<=[,.;]\s*)(?!(?:no|walang?|hindi|ayaw|huwag|wag|and|or)\b)((?:[a-z]+ ){0,3}?[a-z]+) (?:na ?lang|lang|lamang)\b/g, "just $1")
     // "No beef or pork. Chicken please": a new sentence that asks is what they want.
     .replace(/(?<=[a-z][.!?]\s+)(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes)\b)(?=(?:[a-z]+ ){1,3}(?:please|pls|plz)\b)(?!(?:[a-z]+ ){0,3}(?:too|either|also|free|out|off|no|not)\b)/g, "need ")
+    // "no pork - beef and chicken only", "without shrimp. Lobster and crab only": what follows is all they want.
+    .replace(/(?<=[a-z](?:\s+[-\u2013\u2014]\s+|\s*[;.:\n]\s*))(?!(?:no|not|nor|or|and|also|without|any|nothing|none|thanks?|allergic|same|skip|hold|leave|avoid|keep|remove|yes|just|only|the|if)\b)((?:[a-z]+,? ){1,6}?)only\b(?=[\s.!]*(?:please|pls|thanks?|thank you|po)?[\s.!]*$)/g, "just $1")
     .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
     // "croissants -chocolate", "n0 nuts", "g.f. muffins". Not "coca-cola" or "chips - large".
     .replace(/(^|\s)[-\u2212\u2013\u2014\uff0d](?=[a-z]{3})/g, "$1no ")
