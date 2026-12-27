@@ -1532,6 +1532,11 @@ html:has([data-site="spe"]) {
     text-underline-offset: 7px;
   }
 }
+/* The focus goes here after Enter, so the next Tab goes on from the results. There is nothing to press, so no ring. */
+.spe-count:focus-visible,
+.spe-empty:focus-visible {
+  outline: none;
+}
 .spe-count {
   & > strong,
   & > span {

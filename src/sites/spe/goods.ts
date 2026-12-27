@@ -22,7 +22,7 @@ export const LINES: Line[] = [
     short: { en: "Fresh fish", ja: "鮮魚" },
     parent: {
       en: "Our Tokyo parent exports fish. In Tsukiji Market days, some flew out the day it was bought. Ask Harmon what it can supply.",
-      ja: "東京の親会社が|輸出している|品目です。|築地に|市場があった頃は、|朝仕入れた魚を|その日のうちに|空輸することも|ありました。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社が|輸出している|品目です。|築地市場が|豊洲に|移転する前は、|朝仕入れた魚を|その日のうちに|空輸することも|ありました。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {
@@ -63,7 +63,7 @@ export const LINES: Line[] = [
     detail: { en: "Udon, soba, ramen and pasta, shelf-stable or frozen.", ja: "うどん・|そば・|ラーメン・|パスタ。|常温品と冷凍品。" },
     parent: {
       en: "Our Tokyo parent exports udon, soba, ramen and pasta. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|うどん・|そば・|ラーメン・|パスタを|輸出しています。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社では、|うどん・|そば・|ラーメン・|パスタを|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {
@@ -74,7 +74,7 @@ export const LINES: Line[] = [
     detail: { en: "Tofu, long-life tofu and dried soybean products.", ja: "豆腐|（長期保存タイプを|含む）・|乾燥大豆製品。" },
     parent: {
       en: "Our Tokyo parent exports tofu, long-life tofu and dried soybean products. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|豆腐|（長期保存タイプを|含む）・|乾燥大豆製品を|輸出しています。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社では、|豆腐|（長期保存タイプを|含む）・|乾燥大豆製品を|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {
@@ -85,7 +85,7 @@ export const LINES: Line[] = [
     detail: { en: "Kombu, katsuobushi and wakame, for foodservice and retail.", ja: "昆布・鰹節・|わかめなど。|業務用・小売用。" },
     parent: {
       en: "Our Tokyo parent exports kombu, katsuobushi and wakame. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|昆布・|鰹節・|わかめなどを|輸出しています。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社では、|昆布・|鰹節・|わかめなどを|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {
@@ -96,7 +96,7 @@ export const LINES: Line[] = [
     detail: { en: "For foodservice and retail.", ja: "業務用・|小売用。" },
     parent: {
       en: "Our Tokyo parent exports frozen foods for foodservice and retail. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|業務用・|小売用の|冷凍食品を|輸出しています。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社では、|業務用・|小売用の|冷凍食品を|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {
@@ -118,7 +118,7 @@ export const LINES: Line[] = [
     detail: { en: "Japanese, Korean, Chinese and Western.", ja: "和食・|韓国料理・|中華料理・|西洋料理用。" },
     parent: {
       en: "Our Tokyo parent exports Japanese, Korean, Chinese and Western seasonings. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|和食・|韓国料理・|中華料理・|西洋料理用の|調味料を|輸出しています。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社では、|和食・|韓国料理・|中華料理・|西洋料理用の|調味料を|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {
@@ -129,7 +129,7 @@ export const LINES: Line[] = [
     detail: { en: "Coffee, tea and children’s drinks: liquid, powder or tea bags.", ja: "コーヒー・紅茶・|お子様向けの|飲料など。|液体・|粉末・|ティーバッグ。" },
     parent: {
       en: "Our Tokyo parent exports coffee, tea and children’s drinks. Ask Harmon what it can supply.",
-      ja: "東京の親会社では、|コーヒー・|紅茶・|お子様向けの|飲料などを|輸出しています。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
+      ja: "東京の親会社では、|コーヒー・|紅茶・|お子様向けの|飲料などを|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",
     },
   },
   {

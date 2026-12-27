@@ -40,7 +40,7 @@ export function about(subject: Subject, lang: Lang): string {
 }
 
 /** What stands before it. A line that only came close says so, or it would seem to correct what they typed. */
-export const label = (subject: Subject) => ("topic" in subject ? copy.matter : "line" in subject && subject.close ? copy.closest : copy.item);
+export const label = (subject: Subject) => ("topic" in subject ? copy.matter : "line" in subject && subject.close ? copy.closest : "product" in subject ? copy.named : copy.item);
 
 /** Only what is on the form: everything in the box exactly as it is, under a label of ours. A route nobody tapped stays out of it. */
 export function message(subject: Subject, lang: Lang, form: { route: Route; text: string; business: string; reply: string }): string {

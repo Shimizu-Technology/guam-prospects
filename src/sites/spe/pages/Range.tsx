@@ -94,6 +94,9 @@ export function Range() {
   const typed = query.trim();
   const searching = typed !== "";
   const box = useRef<HTMLTextAreaElement>(null);
+  const count = useRef<HTMLParagraphElement>(null);
+  /** What the page says when nothing is listed. */
+  const answer = useRef<HTMLDivElement>(null);
   /** The search they asked to see the matches of, after the page said it may have misread it. A new search closes it again. */
   const [shown, setShown] = useState<string>();
   const finder = useFinder();
@@ -105,7 +108,7 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "topic" | "also" | "exact" | "other" | "browse"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? finder.search(query)
@@ -137,8 +140,8 @@ export function Range() {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     settle();
-    // On a phone this puts the keyboard away, so the results show.
-    if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();
+    // On a phone this puts the keyboard away. The focus goes to the results, not back to the top of the page.
+    if (searching && window.matchMedia("(pointer: coarse)").matches) (found.length || waiting ? count.current : answer.current)?.focus({ preventScroll: true });
   }
 
   /** The search always stays: only its own button, or "Show everything", clears it. */
@@ -149,7 +152,7 @@ export function Range() {
     if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { exact, diet, also } = result;
+    const { exact, diet, also, rest } = result;
     const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
@@ -160,6 +163,7 @@ export function Range() {
             {lang === "ja" ? also.join("、") : ` ${also.join(", ")}.`}
           </span>
         )}
+        {rest && <span className="spe-also">{t(copy.allOfIt)}</span>}
         <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>
     );
@@ -176,11 +180,11 @@ export function Range() {
     if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };
+    if (result.left) return { title: copy.leftOutTitle, body: t(copy.leftOutBody) };
     if (result.diet || result.no) return { title: copy.cantTell, body: t(copy.dietBody) };
     return { title: copy.emptyTitle, body: t(copy.emptyBody) };
   }
 
-  const count = useRef<HTMLParagraphElement>(null);
   /** The button goes once it is pressed, so the reader is taken to what it brought. */
   function reveal() {
     setShown(typed);
@@ -295,7 +299,7 @@ export function Range() {
             {t(copy.waiting)}
           </p>
         ) : (
-          <div className="spe-empty">
+          <div ref={answer} tabIndex={-1} className="spe-empty">
             {result.topic === "place" && !unsure ? (
               <>
                 <h2>{t(copy.placeTitle)}</h2>
