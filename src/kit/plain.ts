@@ -354,7 +354,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
         const [first = "", second = ""] = said;
         if (said.length !== 2) return [piece];
         if (putOff(text ?? all.join(" , ")).some((put) => second.toLowerCase().startsWith(put) || first.toLowerCase().trim().startsWith(put))) return said;
-        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b/i.test(second) && matched(second) ? said : [piece];
+        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$/i.test(second) && matched(second) ? said : [piece];
       })
       // "no milk just ice cream"
       .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });

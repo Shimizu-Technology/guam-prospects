@@ -210,6 +210,7 @@ for (const text of ["we cut Hormel item", "bimbo item is the worst", "dump Tyson
 // "Show what we matched" never brings back an item they may have ruled out.
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
+  "Shrimp is the one I don't want. Rice please.": "Rice please.", "Shrimp I don't need. 2 cs rice please": "2 cs rice please", "I don't want shrimp. Or rice please": "",
   "Shrimp and rice are off the list. What else do you have?": "",
   "rice and shrimp are off the list, 2 cs chicken": "2 cs chicken",
   "shrimp and rice are a no go, send chicken": "send chicken",
