@@ -17,6 +17,9 @@ const WEIGHT = "(?:lbs?|pounds?|#|oz|kg|kilos?|g|gal|gallons?|liters?|l|ml)";
 /** "10 lb flour 5 lb sugar": only when a word that isn't a unit follows. "rice 50 lb bag" is one item. */
 const LEADING_WEIGHT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×-])\\d+(?:\\.\\d+)?\\s?${WEIGHT}\\s+(?:${UNIT}\\s+)?(?:of\\s+)?(?!${UNIT}(?![\\p{L}\\p{N}])|${WEIGHT}(?![\\p{L}\\p{N}]))(?=\\p{L}{3})`, "giu");
 const TRAILING_WEIGHT = new RegExp(`(?<=\\p{L}{3}\\s)\\d+(?:\\.\\d+)?\\s?(?:lbs?|pounds?|kg|kilos?)(?![\\p{L}\\p{N}])(?=\\s*$|\\s+(?!${UNIT}(?![\\p{L}\\p{N}]))\\p{L}{3})`, "giu");
+const PEOPLE = "(?:hungry |little |small |big )?(?:people|persons?|pax|adults?|grown[ -]?ups?|kids?|keiki|children|child|teens?|teenagers?|toddlers?|babies|guests?|staff|workers|employees|students|teachers|seniors|elders|boys|girls|men|women|ladies|aunt(?:ie)?s|uncles|cousins|friends|famil(?:y|ies))";
+/** "500 plates 500 forks 500 cups": a bare number and a thing, but not "2 inch", "3 compartment", "12 people" or "7 am". */
+const BARE_AMOUNT = new RegExp(`(?<![\\p{L}\\p{N}/.,x×#$-])\\d{1,4}\\s+(?!(?:${WEIGHT}|${UNIT}|${PEOPLE}|ounces?|in|inch(?:es)?|cm|mm|ft|feet|foot|ply|counts?|ct|compartments?|comp|holes?|way|percent|proof|grade|series|sheets?|sided?|star|day|days|hours?|hrs?|minutes?|mins?|weeks?|months?|years?|yrs?|am|pm|a\\.m|p\\.m|st|nd|rd|th|street|per|each|and|or|to|by|of|for|on|at|x|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec|january|february|march|april|august|september|october|november|december|flavou?rs?|colou?rs?|kinds?|types?|sizes?|varieties|servings?|locations?|stores?|islands?|tables?|plates? of)(?![\\p{L}\\p{N}]))(?=\\p{L}{3})`, "giu");
 /** An amount, a size or a day by itself belongs to the item before it: "rice, 20 bags". */
 const ONLY_AMOUNT = new RegExp(`^(?:\\s|[.,x×/()#-]|\\d|${NUMBER}\\s?(?=${UNIT})|${UNIT}(?![\\p{L}])|${WEIGHT}(?![\\p{L}])|each|total|only|please|pls|thanks|asap)+$`, "iu");
 /** "shrimp, not head on", "ground beef, fresh not frozen", "soy sauce, regular only, not lite": how they want the item before it. */
@@ -31,7 +34,8 @@ const PAIRS = /\b(?:(?:mac(?:aroni)?|half|salt|sweet|fish|peanut butter|pork|coo
 const DESCRIBE = "hot|sour|spicy|mild|thick|thin|small|medium|large|big|red|white|green|blue|yellow|black|brown|fresh|frozen|peeled|deveined|skinless|boneless|sliced|diced|cooked|raw|whole|long|short|sweet|salty|assorted";
 const BOTH_DESCRIBE = new RegExp(`\\b(?:(?:${DESCRIBE})(?:\\s+(?:and|&)\\s+|\\s*[&/]\\s*)(?:${DESCRIBE})|p\\s?&\\s?d|arm\\s*(?:&|and)\\s*hammer|lea\\s*(?:&|and)\\s*perrins|johnson\\s*(?:&|and)\\s*johnson|[a-z]\\s?&\\s?[a-z](?:['’]?s)?(?=\\s|$))\\b`, "giu");
 
-const PEOPLE = "(?:hungry |little |small |big )?(?:people|persons?|pax|adults?|grown[ -]?ups?|kids?|keiki|children|child|teens?|teenagers?|toddlers?|babies|guests?|staff|workers|employees|students|teachers|seniors|elders|boys|girls|men|women|ladies|aunt(?:ie)?s|uncles|cousins|friends|famil(?:y|ies))";
+/** Words before the first amount that aren't an item. */
+const LEAD_IN = /\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|like|have|send|us|me|deliver|hey|hafa|håfa|adai|good|morning|afternoon|evening|day|sir|maam|po|yes|ok|okay|so|just|also|the|for|today|tomorrow|this|week|my|our|gimme|give|could|you|ill|take|buenas|usual|its|it|is|here)\b/giu;
 
 /** A letter nobody types stands in for each character of a phrase that stays whole. */
 const HELD = "\uE000";
@@ -91,13 +95,16 @@ export function splitOrder(text: string, { names = [] }: OrderOptions = {}): str
   for (const [from, to] of [...cuts.sort((a, b) => a[0] - b[0]), [shape.length, shape.length] as [number, number]]) {
     const amounts = [...shape.slice(start, from).matchAll(AMOUNT)].map((found) => [start + found.index, start + found.index + found[0].length] as const);
     if (amounts.length > 1) {
-      const leads = !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, amounts[0]![0]).replace(/\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|like|have|send|us|me|deliver|hey|hafa|håfa|adai|good|morning|afternoon|evening|day|sir|maam|po|yes|ok|okay|so|just|also|the|for|today|tomorrow|this|week|my|our|gimme|give|could|you|ill|take|buenas|usual|its|it|is|here)\b/giu, ""));
+      const leads = !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, amounts[0]![0]).replace(LEAD_IN, ""));
       if (leads) for (const [at] of amounts.slice(1)) cuts.push([at, at]);
       else for (const [, at] of amounts.slice(0, -1)) cuts.push([at, at]);
     }
     const weights = amounts.length ? [] : [...shape.slice(start, from).matchAll(LEADING_WEIGHT)];
     const weightLeads = weights.length > 1 && !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, start + weights[0]!.index));
     if (weightLeads) for (const found of weights.slice(1)) cuts.push([start + found.index, start + found.index]);
+    // "500 plates 500 forks 500 cups": only when every number in it counts a thing.
+    const bare = amounts.length || weights.length ? [] : [...shape.slice(start, from).matchAll(BARE_AMOUNT)];
+    if (bare.length > 1 && bare.length === (shape.slice(start, from).match(/\d+/g) ?? []).length && !/[\p{L}\p{N}\uE000]/u.test(shape.slice(start, start + bare[0]!.index).replace(LEAD_IN, ""))) for (const found of bare.slice(1)) cuts.push([start + found.index, start + found.index]);
     // "butter 5 lb cheese 10 lb": each weight ends its item. "ribeye 12 oz steak 10 lb" is one.
     const after = amounts.length || weightLeads ? [] : [...shape.slice(start, from).matchAll(TRAILING_WEIGHT)];
     if (after.length > 1 && /^\s*$/.test(shape.slice(start + after.at(-1)!.index + after.at(-1)![0].length, from))) for (const found of after.slice(0, -1)) cuts.push([start + found.index + found[0].length, start + found.index + found[0].length]);
