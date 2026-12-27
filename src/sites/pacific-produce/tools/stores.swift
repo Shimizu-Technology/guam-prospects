@@ -146,7 +146,7 @@ func canShelf(_ n: Int, whole: Bool = false) -> ([Mesh], [Placed]) {
   var s = Set(); let step: Float = 1.70; let x0 = -Float(n - 1) / 2 * step
   func can(_ x: Float, _ y: Float, _ z: Float) {
     let shade = s.r.range(0.78, 1.08), warm = s.r.range(-0.03, 0.03), lean = s.r.range(-0.075, 0.075), across = s.r.range(0, 1) > 0.5
-    s.put(s.can, 40, V3(x, y, z), V3(shade + warm, shade, shade - warm), turn: s.r.range(0, 6.28)); let k = s.out.count - 1
+    s.put(s.can, 40, V3(x, y, z), V3(shade + warm, shade, shade - warm), turn: s.r.range(1.9, 4.4)); let k = s.out.count - 1 // the weld stays at the back
     s.out[k].m = s.out[k].m * simd_float4x4(1); var tilt = simd_float4x4(simd_quatf(angle: across ? lean : lean * 0.5, axis: V3(0, 1, 0)) * simd_quatf(angle: -abs(lean) * 0.6, axis: V3(1, 0, 0))); tilt.columns.3 = SIMD4(0, 0, 0, 1)
     let at = s.out[k].m.columns.3; s.out[k].m.columns.3 = SIMD4(0, 0, 0, 1); s.out[k].m = tilt * s.out[k].m; s.out[k].m.columns.3 = at }
   let bare: Swift.Set<Int> = [4, 5, 11, 17, 18, 19, 23]
@@ -194,7 +194,7 @@ func scene(_ name: String) {
   case "store-tall": shot(coldStore(), 480, 44, 38, cx: 7, top: 37.2, eye: V3(7, 17, 95), exposure: 0.74, tint: cold)
   case "origin-asia": shot(container([0, 4, 0]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
   case "origin-us": shot(container([1, 2, 3]), 720, 36, 24.4, top: 12.2, z: 0.6, eye: V3(0, 1, 74), exposure: 0.72, tint: cold, light: V3(-0.34, 0.44, 0.83))
-  case "origin-cans": shot(canShelf(26), 1256, 40, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 60))
+  case "origin-cans": shot(canShelf(14, whole: true), 1256, 21, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 48))
   case "origin-cans-phone": shot(canShelf(8, whole: true), 390, 14.0, 4.6, top: 4.25, z: 0.8, eye: V3(0, 3.4, 40))
   case "name": let w: Float = 12.4, h: Float = 2.4; render(name, namePlate(w, h).0, namePlate(w, h).1, win: SIMD4(-w / 2, h / 2, w / Float(Int(208 * density)), 0.5), w: Int(208 * density), h: Int(Float(Int(208 * density)) * h / w), eye: V3(0, 0, 60))
   default: print("unknown", name)

@@ -16,6 +16,17 @@ let kept: { served: Record<WellId, Served>; picked: WellId } = {
   picked: "protein",
 };
 
+/** On a phone held sideways the card can be off the screen. It's only brought in when none of it shows, and never so far that the food they tapped leaves. */
+function showCard(card: HTMLElement | null) {
+  const food = card?.previousElementSibling?.getBoundingClientRect();
+  if (!card || !food) return;
+  const { top, bottom } = card.getBoundingClientRect();
+  const height = window.innerHeight;
+  if (top < height - 8 && bottom > 8) return;
+  const by = top > 0 ? Math.min(bottom - height + 12, Math.max(0, food.top - 8)) : Math.max(top - 12, Math.min(0, food.bottom - height + 8));
+  window.scrollBy({ top: by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 export function Tray() {
   const [state, setState] = useState(kept);
   const [warm, setWarm] = useState(false);
@@ -43,8 +54,7 @@ export function Tray() {
     setState((s) =>
       s.served[id].now === index ? { ...s, picked: id } : { served: { ...s.served, [id]: { now: index, last: s.served[id].now } }, picked: id },
     );
-    // On a phone held sideways the card is below the fold. Where it already shows, this does nothing.
-    requestAnimationFrame(() => card.current?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }));
+    requestAnimationFrame(() => showCard(card.current));
   };
 
   const picked = WELLS.find((w) => w.id === state.picked)!;
@@ -95,14 +105,12 @@ export function Tray() {
                   <p className="slip-name">
                     <strong>{item.name}</strong>
                     <span>
-                      {/* On the smallest phones there's room for one of the two, and Ask already asks about pack sizes. */}
-                      {shownCooked(item) ? (
-                        <>
-                          <i className="spare">{packOf(item)} · </i>
+                      {packOf(item)}
+                      {shownCooked(item) && (
+                        <i>
+                          <u> · </u>
                           {shownCooked(item)}
-                        </>
-                      ) : (
-                        packOf(item)
+                        </i>
                       )}
                     </span>
                   </p>

@@ -91,7 +91,7 @@ function published(typed: string): ReactNode {
 }
 
 const NOTHING = "Not on this list. Ask Pacific Produce.";
-const REQUEST = "Send it as you typed it.";
+const REQUEST = "We couldn’t match the whole request. You can still ask about it.";
 const CAN_SIZE = "The records say “10 lb. size can.” Ask Pacific Produce to confirm the can size.";
 /** What the company publishes about each line of food, for a search that names a place. */
 const FROM = {
@@ -111,21 +111,23 @@ const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).j
 const them = (names: string[]) => (names.length > 1 || /(?:[^siu]|ie|oe)s$/i.test(names[0]?.trim() ?? "") ? "them" : "it");
 const notListed = (names: string[]) => `Not on this list: ${names.join(", ")}. Ask Pacific Produce about ${them(names)}.`;
 
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** "Vegetable oil, 5 gallon" says its size. "Fruit snacks, assorted" needs it added. */
 const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.name) ? ` (${it.pack.replace(/\.$/, "")})` : ""}`;
 
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
-function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], bySize = [], placed = [], canSize, seafood }: Heard<Item>): string[] {
+function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], bySize = [], placed = [], without = [], seafood }: Heard<Item>): string[] {
   return [
-    canSize && CAN_SIZE,
     unlisted.length > 0 && notListed(unlisted),
     placed.length > 0 && `This list doesn’t show where a food comes from, so ask about ${inWords(placed)}.`,
-    // Never which food they said no to. That stays in their question.
-    asked.length > 0 && `You also asked for ${inWords(asked)}. We can’t tell from here if what you said no to is in ${them(asked)}.`,
+    asked.length > 0 && `${capital(inWords(asked))}: ask what’s in ${them(asked)}.`,
     lost.length > 0 && `You also asked for ${inWords(lost)}. Ask Pacific Produce about ${them(lost)}.`,
     // The one thing they turned down that the page does name: which size it took "the big one" to be.
     bySize.length > 0 && `Left out: ${inWords(bySize.map((it) => sized(it)))}.`,
-    held.length > 0 && `Left off, because what you said no to may be in ${held.length > 1 ? "them" : "it"}: ${inWords(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase()))}.`,
+    held.length > 0 && `Left off to be safe: ${inWords(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase()))}.`,
+    // Only when it's so: nothing left on the page is called that, and one of the rows could have it inside.
+    without.length > 0 && `We left out ${inWords(without)}. Ask us what’s in the rest.`,
     seafood && SEAFOOD_LINE,
   ].filter((line): line is string => Boolean(line));
 }
@@ -275,21 +277,21 @@ export default function List() {
   useLayoutEffect(() => {
     const strip = finder.current!;
     const page = strip.closest<HTMLElement>("[data-site]")!;
-    const measure = () => page.style.setProperty("--finder", `${strip.offsetHeight}px`);
+    const measure = () => page.style.setProperty("--finder", `${strip.getBoundingClientRect().height}px`);
     measure();
     const watch = new ResizeObserver(measure);
     watch.observe(strip);
     return () => watch.disconnect();
   }, []);
 
-  // A group's name stops under the search while its rows go by. When its rows run out it leaves, rather than sitting half behind the strip.
+  // A group's picture and name stop under the search while its rows go by. When its rows run out they leave together, before the strip can cut into either.
   useEffect(() => {
     if (searching) return;
     let frame = 0;
     const look = () => {
       frame = 0;
       const edge = finder.current!.getBoundingClientRect().bottom;
-      for (const head of document.querySelectorAll<HTMLElement>(".group-name h2")) head.toggleAttribute("data-gone", head.getBoundingClientRect().top < edge - 6);
+      for (const head of document.querySelectorAll<HTMLElement>(".group-name")) head.toggleAttribute("data-gone", head.getBoundingClientRect().top < edge - 0.75);
     };
     const later = () => {
       frame ||= requestAnimationFrame(look);
@@ -338,138 +340,143 @@ export default function List() {
         <p>{SOURCE} The records don’t cover allergies or special diets, so ask about those too.</p>
       </div>
 
-      <div className="finder" ref={finder}>
-        <form
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            search.settle();
-          }}
-        >
-          <label htmlFor="list-search" className="sr-only">
-            Search the food list
-          </label>
-          <SearchBox ref={box} id="list-search" value={search.text} onChange={search.type} onBlur={search.settle} placeholder={picked ? `Search ${picked.short.toLowerCase()}` : "Search all foods"} />
-          {(search.text || picked) && (
-            <button type="button" className="clear" onClick={clear}>
-              {search.text ? "Clear" : "Show all"}
-            </button>
-          )}
-        </form>
-      </div>
+      {/* The search stays with the list and stops where it ends, above the footer. */}
+      <div className="list-body">
+        <div className="finder" ref={finder}>
+          <form
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              search.settle();
+            }}
+          >
+            <label htmlFor="list-search" className="sr-only">
+              Search the food list
+            </label>
+            <SearchBox ref={box} id="list-search" value={search.text} onChange={search.type} onBlur={search.settle} placeholder={picked ? `Search ${picked.short.toLowerCase()}` : "Search all foods"} />
+            {(search.text || picked) && (
+              <button type="button" className="clear" onClick={clear}>
+                {search.text ? "Clear" : "Show all"}
+              </button>
+            )}
+          </form>
+        </div>
 
-      <div className="counter list-tray">
-        {!searching && <NoSize items={picked ? ITEMS.filter((it) => it.group === picked.id) : ITEMS} />}
-        <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority turns="strip">
-          {GROUPS.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              className="pick"
-              style={place(["listPhone", g.id], ["listDesktop", g.id])}
-              aria-pressed={picked?.id === g.id}
-              onClick={() => pick(picked?.id === g.id ? null : g.id)}
-            >
-              {g.id === "protein" ? (
-                <span>
-                  Meat<span className="wide"> and</span>
-                  <span className="narrow">,</span> fish
-                </span>
-              ) : (
-                g.short
+        <div className="counter list-tray">
+          {!searching && <NoSize items={picked ? ITEMS.filter((it) => it.group === picked.id) : ITEMS} />}
+          <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority turns="strip">
+            {GROUPS.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                className="pick"
+                style={place(["listPhone", g.id], ["listDesktop", g.id])}
+                aria-pressed={picked?.id === g.id}
+                onClick={() => pick(picked?.id === g.id ? null : g.id)}
+              >
+                {g.id === "protein" ? (
+                  <span>
+                    Meat<span className="wide"> and</span>
+                    <span className="narrow">,</span> fish
+                  </span>
+                ) : (
+                  g.short
+                )}
+              </button>
+            ))}
+          </Steel>
+        </div>
+
+        <div className="results" id="results">
+          <p className="sr-only" role="status">
+            {!searching
+              ? picked
+                ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
+                : ""
+              : empty
+                ? loading
+                  ? ""
+                  : waits
+                  ? UNSURE
+                  : missed(heard)
+                : [found, also, canSize && CAN_SIZE, heard.brand && BRAND].filter(Boolean).join(" ")}
+          </p>
+          {searching ? (
+            <>
+              {loading && (
+                <div className="none is-loading">
+                  <h2>Reading what you typed.</h2>
+                  <div className="none-ask">
+                    <button type="button" className="button" onClick={askTyped}>
+                      Ask about this
+                    </button>
+                    {call}
+                  </div>
+                </div>
               )}
-            </button>
-          ))}
-        </Steel>
-      </div>
-
-      <div className="results" id="results">
-        <p className="sr-only" role="status">
-          {!searching
-            ? picked
-              ? `${ITEMS.filter((it) => it.group === picked.id).length} foods`
-              : ""
-            : empty
-              ? loading
-                ? ""
-                : waits
-                ? UNSURE
-                : missed(heard)
-              : [found, also, heard.brand && BRAND].filter(Boolean).join(" ")}
-        </p>
-        {searching ? (
-          <>
-            {loading && (
-              <div className="none is-loading">
-                <h2>Reading what you typed.</h2>
-                <div className="none-ask">
+              {empty && !loading && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits && total + heard.near.length > 0 ? () => setShown(reading) : undefined} />}
+              {!empty && <h2 className={onlyNear ? "found is-said" : "found"}>{found}</h2>}
+              {!empty &&
+                lines.map((line) => (
+                  <p key={line} className="also">
+                    {line}
+                  </p>
+                ))}
+              {!empty && askFirst && (
+                <div className="none-ask ask-first">
                   <button type="button" className="button" onClick={askTyped}>
-                    Ask about this
+                    {typed.split(/\s+/).length > 2 ? "Ask about this whole request" : "Ask Pacific Produce"}
                   </button>
+                  {(heard.leftover || closest) && <p className="as-typed">{AS_TYPED}</p>}
                   {call}
                 </div>
-              </div>
-            )}
-            {empty && !loading && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits && total + heard.near.length > 0 ? () => setShown(reading) : undefined} />}
-            {!empty && <h2 className={onlyNear ? "found is-said" : "found"}>{found}</h2>}
-            {!empty &&
-              lines.map((line) => (
-                <p key={line} className="also">
-                  {line}
+              )}
+              {!empty && matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
+              {!empty && matches.length > 0 && <Rows items={matches} typed={typed} closest={asClose} />}
+              {!empty && elsewhere.length > 0 && picked && (
+                <section aria-labelledby="elsewhere">
+                  <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : "Found elsewhere on the list"}</h3>
+                  <Rows items={elsewhere} typed={typed} closest={asClose} />
+                </section>
+              )}
+              {!empty && near.length > 0 && all && !onlyNear && canSize && <p className="also">{CAN_SIZE}</p>}
+              {!empty && near.length > 0 && all && !onlyNear && <Rows items={near} typed={typed} closest canSize={canSize} />}
+              {!empty && near.length > 0 && (!all || onlyNear) && (
+                <section aria-labelledby="near">
+                  <h3 id="near">Not the same, but close</h3>
+                  {canSize && <p className="also">{CAN_SIZE}</p>}
+                  <Rows items={near} typed={typed} closest canSize={canSize} />
+                </section>
+              )}
+              {!empty && <NoSize items={shownRows} />}
+              {!empty && heard.brand && <p className="also">{BRAND}</p>}
+              {!empty && !askFirst && (
+                <p className="not-it">
+                  Something else?{" "}
+                  <button type="button" className="text-link" onClick={askTyped}>
+                    Ask Pacific Produce
+                  </button>{" "}
+                  or call {call}
                 </p>
-              ))}
-            {!empty && askFirst && (
-              <div className="none-ask ask-first">
-                <button type="button" className="button" onClick={askTyped}>
-                  {typed.split(/\s+/).length > 2 ? "Ask about this whole request" : "Ask Pacific Produce"}
-                </button>
-                {(heard.leftover || closest) && <p className="as-typed">{AS_TYPED}</p>}
-                {call}
-              </div>
-            )}
-            {!empty && matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
-            {!empty && matches.length > 0 && <Rows items={matches} typed={typed} closest={asClose} />}
-            {!empty && elsewhere.length > 0 && picked && (
-              <section aria-labelledby="elsewhere">
-                <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : "Found elsewhere on the list"}</h3>
-                <Rows items={elsewhere} typed={typed} closest={asClose} />
+              )}
+            </>
+          ) : (
+            GROUPS.filter((g) => !picked || g.id === picked.id).map((g) => (
+              <section key={g.id} className="group" aria-labelledby={`group-${g.id}`}>
+                <div className="group-head group-name">
+                  <GroupArt group={g} sizes="(min-width: 1000px) 260px, 104px" />
+                  <h2 id={`group-${g.id}`}>{g.name}</h2>
+                </div>
+                <GroupRows group={g} whole={Boolean(picked)} />
               </section>
-            )}
-            {!empty && near.length > 0 && all && !onlyNear && <Rows items={near} typed={typed} closest canSize={canSize} />}
-            {!empty && near.length > 0 && (!all || onlyNear) && (
-              <section aria-labelledby="near">
-                <h3 id="near">Not the same, but close</h3>
-                <Rows items={near} typed={typed} closest canSize={canSize} />
-              </section>
-            )}
-            {!empty && <NoSize items={shownRows} />}
-            {!empty && heard.brand && <p className="also">{BRAND}</p>}
-            {!empty && !askFirst && (
-              <p className="not-it">
-                Something else?{" "}
-                <button type="button" className="text-link" onClick={askTyped}>
-                  Ask Pacific Produce
-                </button>{" "}
-                or call {call}
-              </p>
-            )}
-          </>
-        ) : (
-          GROUPS.filter((g) => !picked || g.id === picked.id).map((g) => (
-            <section key={g.id} className="group" aria-labelledby={`group-${g.id}`}>
-              <div className="group-head group-name">
-                <GroupArt group={g} sizes="(min-width: 1000px) 260px, 104px" />
-                <h2 id={`group-${g.id}`}>{g.name}</h2>
-              </div>
-              <GroupRows group={g} whole={Boolean(picked)} />
-            </section>
-          ))
-        )}
-        <p className="list-next">
-          <Link to={`/${SLUG}/origins`} className="text-link">
-            Where it comes from
-          </Link>
-        </p>
+            ))
+          )}
+          <p className="list-next">
+            <Link to={`/${SLUG}/origins`} className="text-link">
+              Where it comes from
+            </Link>
+          </p>
+        </div>
       </div>
     </Page>
   );

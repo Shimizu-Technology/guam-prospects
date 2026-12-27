@@ -445,8 +445,9 @@
     font-size: 1.125rem;
     line-height: 1.15;
   }
-  & .slip-name .spare {
+  & .slip-name :is(i, u) {
     font-style: normal;
+    text-decoration: none;
   }
   & .slip-name span {
     display: block;
@@ -782,6 +783,13 @@
     scroll-margin-top: var(--finder, 96px);
     min-height: 70vh;
   }
+  /* A search with no rows ends soon after what it says. What's left is still tall enough that the page never moves under the box while they type. */
+  @media (max-width: 759px) {
+    &.is-searching .results:has(> .none) {
+      min-height: 40svh;
+      padding-bottom: 32px;
+    }
+  }
   & .results section:not(.group) {
     margin-top: 40px;
   }
@@ -804,7 +812,7 @@
   /* The group's picture and name stop right under the search, on their own ruled strip, while its rows go by. */
   & .group-head {
     position: sticky;
-    top: calc(var(--finder, 96px) - 1px);
+    top: var(--finder, 96px);
     z-index: 2;
     display: flex;
     align-items: center;
@@ -817,8 +825,7 @@
   & .group-head h2 {
     font-size: 1.375rem;
   }
-  & .group-name h2[data-gone],
-  & .group-name:has([data-gone]) .group-art {
+  & .group-name[data-gone] :is(h2, .group-art) {
     opacity: 0;
   }
   & .group-art {
@@ -990,7 +997,9 @@
     width: fit-content;
     min-height: 44px;
     font-weight: 700;
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-thickness: max(1.5px, 0.07em);
+    text-underline-offset: 0.18em;
   }
   /* A full-size target without pushing the label away. */
   & .slot .one-line {
@@ -1628,7 +1637,7 @@
       padding-bottom: 40px;
     }
     & .can-row {
-      aspect-ratio: 1256 / 144;
+      aspect-ratio: 1256 / 275;
     }
 
     & .contact-tray {
@@ -1886,6 +1895,37 @@
     & .slot .phones {
       margin: 0;
     }
+    /* One long line, kept clear of the pressed edge. */
+    & .slot-post p {
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+  }
+}
+/* On a phone held sideways the card stands beside the tray, between the two rows, so it's on the screen with whichever food they tap. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) and (max-width: 899px) {
+  [data-site="pacific-produce"].page-home .service {
+    --tray: min(440px, 60vw);
+    --card: min(280px, calc(100vw - var(--tray) - 32px));
+    max-width: calc(var(--tray) + 14px + var(--card));
+
+    & .steel {
+      max-width: var(--tray);
+      margin-inline: 0;
+    }
+    & .tray {
+      margin-bottom: 12px;
+    }
+    & .slip {
+      top: 30%;
+      left: calc(100% + 14px);
+      right: auto;
+      width: var(--card);
+      height: 184px;
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      padding: 12px 16px 4px;
+    }
   }
 }
 /* The smallest phones keep the sentence to two lines. */
@@ -1894,14 +1934,19 @@
     & .tray-text p {
       font-size: 14px;
     }
-    & .slip-name .spare {
-      display: none;
-    }
+    /* Three lines beside Ask: the name, the pack size, and "Shown cooked". */
     & .tray {
-      --slip: 5.875rem;
+      --slip: 6.625rem;
     }
     & .slip {
-      padding-top: 5px;
+      padding-top: 6px;
+    }
+    /* On its own line, so no dot hangs at the end of the one above. */
+    & .slip i {
+      display: block;
+    }
+    & .slip i u {
+      display: none;
     }
   }
 }

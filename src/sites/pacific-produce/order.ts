@@ -57,6 +57,8 @@ function withoutLabels(line: string, reader: Reader): string {
     const [own = "", ...more] = after.split(/(?=[;.]\s)/);
     return `${start}\n${own.split(/\s*(?:,|&|\band\b)\s*/i).map((food) => (food.trim() ? `${state} ${food}` : "")).join(", ")}${withoutLabels(more.join(""), reader)}`;
   }
+  // "Fruit platter: melon, pineapple" is what they're making out of the rest.
+  if (/\b(?:platters?|trays?|boards?|plates?|spread|basket|display|bar)\s*$/i.test(label) && /[,&/]/.test(after) && reader.isFood(after)) return `${start}\n${withoutLabels(after, reader)}`;
   // "bacn: 5 cs" is a food nobody could read, not a heading.
   const only = !/\p{L}{3}/u.test(after.split(/[,;]/)[0]!.replace(/\b(?:cases?|ctns?|cartons?|box(?:es)?|bags?|cans?|lbs?|pounds?|each|pcs|sacks?|none|zero|dozen)\b/gi, "")) && /\d|none|zero/i.test(after);
   if (reader.isFood(label) || (only && !HEADING.test(label) && !ABOUT.test(label))) return `${start}${/^\W*(?:\d|x ?\d|none|zero)/i.test(after) || !/[,&/]/.test(after) ? `${label} ${withoutLabels(after, reader)}` : `${label} (${after})`}`;

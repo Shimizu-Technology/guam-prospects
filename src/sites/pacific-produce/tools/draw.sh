@@ -9,5 +9,7 @@ bin=$(mktemp -d)/pp-art
 swiftc -O -swift-version 5 -o "$bin" geometry.swift can.swift stores.swift main.swift
 "$bin" . "$out" 400 2.5 can
 "$bin" . "$out" 400 4 name origin-cans-phone
-"$bin" . "$out" 400 2 desktop/tray contactDesktop/tray listDesktop/tray origin-asia origin-us origin-cans store-wide store-tall
+# Drawn four times as big as it's shown, so the ribs and rims come out smooth.
+"$bin" . "$out" 400 8 origin-cans
+"$bin" . "$out" 400 2 desktop/tray contactDesktop/tray listDesktop/tray origin-asia origin-us store-wide store-tall
 "$bin" . "$out" 400 3 phone/tray contactPhone/tray listPhone/tray fromAsia/tray fromUs/tray

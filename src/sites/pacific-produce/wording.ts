@@ -59,17 +59,23 @@ const REWRITES: [RegExp, string][] = [
   [/(?<=\p{L}{3}),? though(?=\s*(?:$|[.,;!\n]))/giu, ""],
   // "Everything canned but the chili."
   [/\b((?:every(?:thing)?|any(?:thing)?|all)\b[^,.;\n]{0,40}?) but (?=(?:the |your |any )?(?!not\b|no\b|only\b|just\b|we\b|i\b|please\b|don|can|it\b|they\b|skip\b|leave\b|hold\b|make\b|send\b|need\b|with)\p{L}{3,} ?\p{L}* ?\p{L}*\s*(?:$|[.,;!\n]|please|pls|thanks))/giu, "$1 except "],
+  [/\ball (?:of )?(?:your |the |ur )?(frozen|fresh|canned) (?:stuff|goods|foods?|items|things|products)(?=[, ]+(?:except|but|besides|minus)\b)/gi, "everything $1"],
+  // The two are asked for by name, so what's left out can be read against each.
+  [/\b(?:(?:everything|anything|all)(?: of)?(?: your| the| ur)? frozen(?: (?:stuff|goods|foods?|items|things|products))?|frozen (?:stuff|goods|foods?|items|things|products))(?=[,.; ]+(?:(?:and |but )?(?:except|excluding|besides|minus|no|not|without|skip|hold)|but(?! (?:i|we|only|just)\b))\b)/gi, "frozen meats, frozen vegetables, frozen fish sticks"],
+  [/\b(?:(?:everything|anything|all)(?: of)?(?: your| the| ur)? fresh(?: (?:stuff|goods|foods?|items|things|products))?|fresh (?:stuff|goods|foods?|items|things|products))(?=[,.; ]+(?:(?:and |but )?(?:except|excluding|besides|minus|no|not|without|skip|hold)|but(?! (?:i|we|only|just)\b))\b)/gi, "fresh vegetables, fresh fruit"],
   [/\b(?:everything|anything|all) canned(?= (?:except|but|besides|minus)\b|\s*$)/gi, "canned goods"],
+  [/\b(?:how(?:['’]s| is) (?:the|your) )?(chicken|beef) stock\b(?! (?:up|low|out|level|left|on hand))/gi, "$1 broth"],
+  [/\bcanned (?:stuff|things)(?=[, ]+(?:except|but|besides|minus|no|not|without)\b)/gi, "canned goods"],
   // A party, not the cut of pork.
   [/(?<!\bpork )\bpicnic\b(?! (?:ham|shoulder|roast|cut|pork))/gi, "party"],
   [/\blookin['’]?(?= (?:for|to)\b)/gi, "looking"],
 ];
 
 /** Thanks at the very end. "Celery, no thanks" is a no, so that one stays. */
-const BYE = /(?<!\b(?:no|nah|nope|not)[,.]?\s*)(?<=[\p{L}\d).]{2})[\s,.!;-]+(?:(?:many )?thanks|thank you|thx|tnx|thnx|tnks|tks|thanx|ty|please|pls|plz|hi|hello|hey|po|salamat|si yu['’]?[ou]s ma['’]?[aå]?se['’]?)(?: (?:so much|very much|again|a lot))?[\s.!]*$/iu;
+const BYE = /(?<!\b(?:no|nah|nope|not)[,.]?\s*)(?<=[\p{L}\d).]{2}|\s\d)(?:[\s,.!;-]+(?:(?:many )?thanks|thank you|thx|tnx|thnx|tnks|tks|thanx|ty|please|pls|plz|hi|hello|hey|po|salamat|si yu['’]?[ou]s ma['’]?[aå]?se['’]?)(?: (?:so much|very much|again|a lot))?)+[\s.!]*$/iu;
 
 /** A greeting or a "please" ahead of everything else. It never changes what comes after it. */
-const FIRST = /^\W*(?:(?:hi+|hello|hey+|please|pls|plz|thanks|thank you|thx|tnx|thnx|tnks|tks|thanx|ty|salamat po|salamat|po(?=[ ,]+\p{L})|hafa adai|(?:good )?(?:morning|afternoon|evening)|kumusta|buenas)\b[\s,.!-]*)+(?=\p{L}{2}|\d)(?!(?:its|it['’]s|this|from|back|for|so|again|very|to|team|all|everyone|guys|there)\b)/iu;
+const FIRST = /^\W*(?:(?:hi+|hello|hey+|please|pls|plz|thanks|thank you|thx|tnx|thnx|tnks|tks|thanx|ty|salamat po|salamat|po(?=[ ,]+\p{L})|hafa adai|(?:good )?(?:morning|afternoon|evening)|kumusta|buenas)\b[\s,.!-]*)+(?=\p{L}{2}|\d)(?!(?:its|it['’]s|this|from|back|(?<!\b(?:hi+|hello|hey+|please|pls|plz)[\s,.!-]*)for|so|again|very|to|team|all|everyone|guys|there)\b)/iu;
 /** "No problem, 2 cs carrots": said to a person. */
 const EASY = /(^|[\n.;,!?]\s*)(?:no (?:big )?(?:problem|prob|worries|issue|rush|biggie|deal|sweat)s?|not (?:a|an) (?:problem|issue|big deal))(?=\s*(?:$|[.,;!\n]))/gi;
 
@@ -78,8 +84,14 @@ const EVERY = /([\n.;,:(]\s*|\s[-–—]\s*|\s|^)(?:(?:and|but|make|want|need|th
 const forAll = (text: string, isFood: (words: string) => boolean) =>
   text.replace(EVERY, (all: string, before: string, how: string, at: number) => (isFood(`${text.slice(0, at)} ${text.slice(at + all.length)}`) ? `${/^\s*$/.test(text.slice(0, at)) ? "" : before.trim() ? before : ", "}${how} only` : all));
 
+/** "Corn and green beans, all of it canned", when nothing here comes that way: the same thing said of each food by name. Null when it wasn't said of all of them. */
+export function sayEach(text: string, split: (order: string) => string[]): string | null {
+  const how = [...text.matchAll(EVERY)][0]?.[2];
+  return how ? split(text.replace(EVERY, "\n")).map((part) => `${how} ${part}`).join("\n") : null;
+}
+
 /** How it's served, in front of what's on it: "fiesta plates chicken and ribs", "hotel pans of chili". A paper plate is something to buy. */
-const SERVED = /(?<!\b(?:paper|plastic|foam|styrofoam|foil|alumin\p{L}+|tin|disposable|compostable|baking|sheet|cake|pie|muffin|cooking|sauce|frying|roasting|serving|metal|steel|glass|empty)[ -])(?:\b(?:fiesta|party|lunch|dinner|breakfast|catering|catered|banquet|buffet|wedding|mixed|hotel|steam(?: table)?|half|full|big|large|small)[ -])*\b(?:plates?|platters?|trays?|bento(?: box(?:es)?)?s?|pans?|chafing dish(?:es)?)(?: (?:of|with|w\/|full of))?\s*:?\s+(?=((?:[\p{L}'’-]+\s*){1,3}))/giu;
+const SERVED = /(?<!\b(?:paper|plastic|foam|styrofoam|foil|alumin\p{L}+|tin|disposable|compostable|baking|sheet|cake|pie|muffin|cooking|sauce|frying|roasting|serving|metal|steel|glass|empty)[ -])(?:\b(?:fiesta|party|lunch|dinner|breakfast|catering|catered|banquet|buffet|wedding|mixed|hotel|steam(?: table)?|half|full|big|large|small)[ -])*\b(?:plates?|platters?|trays?|bento(?: box(?:es)?)?s?|pans?|chafing dish(?:es)?)(?: (?:of|with|w\/|full of))?\s+(?=((?:[\p{L}'’-]+\s*){1,3}))/giu;
 const servedOn = (text: string, isFood: (words: string) => boolean) =>
   text.replace(SERVED, (all: string, next: string, at: number) => (/^(?:for|and|or|to|the|liners?|covers?|lids?|racks?|with|please|pls)\b/i.test(next) || !isFood(next) ? all : /\d\s*$/.test(text.slice(0, at)) || !text.slice(0, at).trim() ? " " : ", "));
 
@@ -87,7 +99,7 @@ const servedOn = (text: string, isFood: (words: string) => boolean) =>
 export const asMeant = (text: string, isFood: (words: string) => boolean) => {
   const all = text.replace(BYE, "");
   const own = all.replace(FIRST, "").replace(EASY, "$1").replace(/^[\s,.;!]+(?=\S)/, "");
-  const plain = servedOn(forAll(isFood(own) ? own : all, isFood), isFood);
+  const plain = servedOn(forAll(isFood(own) || /^no\. ?\d/i.test(own) ? own : all, isFood), isFood);
   // "Cup noodles, no beef flavor": the one that says beef.
   const flavors = /noodles?\b|\bramen\b/i.test(plain) ? plain.replace(/\b(beef|chicken|shrimp)[ -]flavou?r(?:ed|s)?\b(?=\s*(?:$|[,.;!\n]|(?:and|or|nor|please|pls)\b))/gi, "$1") : plain;
   return FOOD_OF.reduce((left, [kind, food]) => left.replace(kind, `$1 ${food}`), REWRITES.reduce((left, [from, to]) => left.replace(from, to), flavors));
@@ -146,7 +158,7 @@ const TURNED_DOWN: RegExp[] = [
   new RegExp(`(?<=^|[\\n.;,!?] ?|\\bso )(?:the )?${WHAT} (?:is|are) off (?:the |my |our |this )?(?:menu|list|order)\\b`, "giu"),
   new RegExp(`(?<=^|[\\n.;,!?] ?|\\bso )(?:the )?${WHAT}(?:['’]s| is| are)(?: gonna be)? (?:an? )?(?:hard |big )?(?:pass|nope|no|no[ -]go|nah)\\b(?! (?:problem|longer|more|good))`, "giu"),
   new RegExp(`\\b(?:(?:we|i) )?(?:can|could) do without ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|and|please|pls|this|til+|until)\\b)`, "giu"),
-  new RegExp(`\\b(?:hold up on|spare (?:us|me)|(?:(?:we|i)['’]?(?:re|m)? |we are |i am )?not feeling|cut(?:ting)? out|(?:we['’]?re |i['’]?m |we are |i am )?(?:all )?done with) ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|please|pls|this|til+|until)\\b)`, "giu"),
+  new RegExp(`\\b(?:hold up on|spare (?:us|me)|(?:(?:we|i)['’]?(?:re|m)? |we are |i am )?not feeling|(?:we['’]?re|we are|i['’]?m|i am|(?<=^|[\\n.;,!?] ?)all) (?:all )?set (?:on|for|with)|cut(?:ting)? out|(?:we['’]?re |i['’]?m |we are |i am )?(?:all )?done with) ${WHAT}(?=$|[\\n.;,!?]| (?:but|so|just|please|pls|this|til+|until)\\b)`, "giu"),
   new RegExp(`\\bscratch(?:ing)? ${WHAT} off(?: (?:the|my|our|this) (?:list|order))?`, "giu"),
 ];
 const MUST = new RegExp(`(?<=^|[\\n.;,!?] ?|\\bbut )${WHAT} (?:is|are) (?:an? )?(?:must|essential)(?:[- ]have)?\\b`, "giu");

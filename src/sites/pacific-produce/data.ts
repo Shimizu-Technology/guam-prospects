@@ -85,7 +85,7 @@ export const PICTURES: Record<string, string> = Object.fromEntries([
   ...CANS.map((s) => [s.item.id, `can-${s.art}`]),
 ]);
 
-/** The only cleared photo of wings is of cooked ones, and the line on the list is frozen wings, so the page says which it shows. */
+/** The lines are frozen wings and dry rice, and the photos are of both cooked, so the page says so. */
 const COOKED = new Set(["chicken-wings-frozen", "brown-rice-enriched"]);
 export const shownCooked = (it: Item) => (COOKED.has(it.id) ? "Shown cooked" : "");
 

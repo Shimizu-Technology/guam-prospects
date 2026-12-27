@@ -32,7 +32,7 @@ export default function Contact() {
               {CONTACT.town}
             </a>
           </section>
-          <section className="slot on-steel" style={at("post")}>
+          <section className="slot on-steel slot-post" style={at("post")}>
             <h2>Mail and fax</h2>
             <p>
               {CONTACT.mail}, <br className="only-wide" />

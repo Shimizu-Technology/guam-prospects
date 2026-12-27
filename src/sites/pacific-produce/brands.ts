@@ -123,6 +123,17 @@ tulip(?= luncheon| spam| ham|$)
 pam(?= (?:cooking|spray|non))
 huffy(?= )
 miller(?= (?:hot|frank|sausage|beef))
+redondos?
+ma ?ling = spam
+purefoods
+gortons?
+van holtens?
+zippys?
+cdo
+hereford
+lady'?s choice
+mama sitas?
+san marcos
 `
   .trim()
   .split("\n")

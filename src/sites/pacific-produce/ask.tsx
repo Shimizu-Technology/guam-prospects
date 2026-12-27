@@ -64,7 +64,7 @@ function useTakenOff(root: HTMLElement | null, title: string) {
 
 /**
  * Foods taken off a message on a sheet that was then closed, with the words left in its box. Tapping Ask on one again is asking
- * about it again, so it goes back on. Their words are kept, and our question is only offered, since they took that off too.
+ * about it again, so it goes back on. If they'd typed something, their words are kept and our question is only offered.
  */
 const again = new Map<string, { times: number; words: string | null }>();
 
@@ -131,9 +131,11 @@ export function AskProvider({ children }: { children: ReactNode }) {
     };
   }, [root]);
   const close = useCallback(() => {
-    if (off && name) again.set(key, { times: (again.get(key)?.times ?? 0) + 1, words: done.current ? null : words.current });
+    // Nothing in the box, or only our own question, is nothing typed. Then a new tap on Ask opens it the way it opened the first time.
+    const typedNothing = ["", plain].includes(words.current.trim());
+    if (off && name) again.set(key, { times: (again.get(key)?.times ?? 0) + 1, words: done.current || typedNothing ? null : words.current });
     setAsked(null);
-  }, [off, name, key]);
+  }, [off, name, key, plain]);
   return (
     <AskContext value={setAsked}>
       {children}
