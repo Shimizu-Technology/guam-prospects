@@ -2135,6 +2135,9 @@
       gap: 16px;
       padding-block: 12px;
     }
+    .finder form:not([data-past]) {
+      column-gap: 0;
+    }
     .find-links {
       display: flex;
     }

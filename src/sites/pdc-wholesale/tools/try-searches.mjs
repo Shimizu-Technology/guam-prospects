@@ -218,12 +218,15 @@ else {
   });
   count("Made from the catalog", made);
   // The shared list of sentences that aren't a plain search, each with six things from the list
+  // One that only turns down a size ("no 16 to 20") is read here, so just that size has to be gone.
   count("Not a plain search", () => {
     const [, list] = fs.readFileSync(path.join(site, "../../../scripts/plain-check.mjs"), "utf8").match(/const NOT_PLAIN = (\[[\s\S]*?\n\]);/);
     for (const said of JSON.parse(list.replace(/,\s*\]$/, "]"))) for (const [word, name] of [["brisket", /Brisket/], ["romaine", /Romaine/], ["shrimp", /Shrimp/], ["eggs", /Eggs/], ["Skittles", /Skittles/], ["Tyson wings", /Wing/]]) {
       const typed = said.replaceAll("X", word);
       const found = findItems(items, typed);
-      const shown = [...found.list, ...found.near.flatMap((group) => group.list)].filter((item) => name.test(label(item)));
+      const { out } = outOf(items, typed);
+      const size = out.length > 0 && out.every((one) => /\d/.test(one.said));
+      const shown = [...found.list, ...found.near.flatMap((group) => group.list)].filter((item) => name.test(label(item)) && !(size && !out.some(({ is }) => is(item))));
       report([shown.length > 0 && `shows ${shown.slice(0, 2).map(label).join(", ")}`, found.cut?.some((cut) => name.test(cut.name)) && "offers to cut it", ...rules(typed, askSource(typed))].filter(Boolean), typed);
     }
   });

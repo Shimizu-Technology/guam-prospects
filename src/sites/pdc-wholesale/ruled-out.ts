@@ -2,7 +2,7 @@ import { saysNo } from "../../kit/diet";
 import type { Item } from "./data";
 import { assorted, belongs, groupFor, isKind } from "./groups";
 import { hasSize, readSizes } from "./sizes";
-import { COMES_IN, DIET, FLAVOR_STEMS, folded, KINDS_OF, stem } from "./words";
+import { CHANGES, COMES_IN, DESCRIBES, DIET, FLAVOR_STEMS, folded, KINDS_OF, stem } from "./words";
 
 /**
  * What a buyer says they don't want, in the words of this list: "chicken, omit Tyson", "lettuce, hold the iceberg",
@@ -141,6 +141,8 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
   /** The word is in its name, or it's one of those without saying so. */
   const owns = (item: Item, word: string) => has(item, word) || belongs(item, stem(word), near);
   const known = (word: string) => find(word) || (isKind(stem(word)) ? word : "");
+  /** "No Dole" and "no Tyson" turn down a maker, not a food. */
+  const ownBrand = (said: string) => brands.some((brand) => folded(brand).split(" ").includes(said) || folded(brand) === said);
   /** Reads one thing they said no to. False when it isn't a word on the list. */
   const read = (body: string): boolean => {
     let all = true;
@@ -173,7 +175,7 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
       else if (said.some(([, there]) => there) && said.every(([, there]) => !there || items.some((item) => owns(item, there)))) {
         const on = said.flatMap(([, there]) => (there ? [there] : []));
         const flavor = on.every((word) => FLAVOR_STEMS.has(stem(word)));
-        add({ said: on.join(" "), words: on, food: flavor || on.some(isFood), is: (item) => on.every((word) => owns(item, word) || (HOFO.test(item.name) && /^(?:heads?|feet)$/.test(word))) || (flavor && assorted(item)) });
+        add({ said: on.join(" "), words: on, food: flavor || on.some(isFood) || !(ownBrand(on.join(" ")) || on.every((word) => KINDS_OF.has(word) || DESCRIBES.has(word) || CHANGES.has(word) || /^(?:frozen|chilled|fresh)$/.test(word))), is: (item) => on.every((word) => owns(item, word) || (HOFO.test(item.name) && /^(?:heads?|feet)$/.test(word))) || (flavor && assorted(item)) });
       }
       for (const { word, on } of meant) {
         const [[part = "", there = ""] = []] = on;

@@ -238,6 +238,11 @@ function oneSlip(a: string, b: string): boolean {
 }
 /** A listed word this is plainly a slip for, or nothing. A guess that lands on another food is worse than none. */
 export function slip(typed: string, known: Set<string>): string {
+  // A letter typed twice: "broccolii" is broccoli, not broccolini.
+  for (let i = 1; i < typed.length; i += 1) {
+    const once = typed.slice(0, i) + typed.slice(i + 1);
+    if (/^[a-z]+$/.test(typed) && !REAL_WORDS.has(typed) && typed[i] === typed[i - 1] && once.length >= 4 && (known.has(once) || known.has(once.replace(/s$/, "")))) return once;
+  }
   if (typed.length < 4 || /\d/.test(typed) || MADE.test(typed) || REAL_WORDS.has(typed) || REAL_WORDS.has(typed.replace(/s$/, ""))) return "";
   const mine = bones(typed);
   let best = "";

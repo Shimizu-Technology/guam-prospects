@@ -312,7 +312,7 @@ function lastLook(items: Item[], query: string, found: Found): Found {
   const clean = (one: Found): Found => ({
     ...one,
     foods,
-    without: one.without?.map((said) => plural(query, said)),
+    without: one.without?.map((said) => (said === "sugar free" && /zero sugar/i.test(query) ? "zero sugar" : plural(query, said))),
     list: keep(one.list),
     near: groups(one.near),
     lines: one.lines?.map((line) => ({ ...line, list: keep(line.list), near: groups(line.near) })).filter(some),

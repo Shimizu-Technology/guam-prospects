@@ -63,12 +63,12 @@ export const groupFor = (words: string, typed: string): Group | undefined => GRO
 /** All of one color, when what they asked for is a whole shelf ("vegetables, no green"). */
 const COLORS: Record<string, RegExp> = {
   green: /\bgreen\b|granny|^lime\b|honeydew|kiwi|avocado|lettuce (?!red)|kale|spinach|bokchoy|gai lan|cabbage chinese|watercress|arugula|endive|basil|bay leaves|cilantro|mint clam|parsley|rosemary|thyme|sprouts?\b|broccol|celery|zucchini|kabocha|acorn|chayote|asparagus|beans french|peas\b|okra|jalapeno|poblano|serrano|anaheim|tomatillo|leek/,
-  red: /\bred\b|fuji|gala|strawberr|raspberr|^tomato\b|beets (?!golden)|radicchio|watermelon|radish/,
+  red: /\bred\b|fuji|gala|strawberr|raspberr|^tomato\b|beets (?!golden)|radicchio|watermelon|grapefruit ruby|radish/,
   yellow: /\byellow\b|^lemon|banana|pineapple|^mango|gold|corn\b|squash spaghetti|butternut/,
   orange: /\borange\b|mandarin|carrot|cantaloupe|papaya|butternut|potato sweet|kabocha/,
-  white: /\bwhite\b|^cauliflower$|daikon|lobok|jicama|parsnip|garlic|mushroom button|taro|fennel/,
+  white: /\bwhite\b|^cauliflower$|daikon|lobok|jicama|parsnip|garlic|mushroom (?:button|cello)|taro|fennel/,
   purple: /\bpurple\b|eggplant|(?:cabbage|onion) red|radicchio|beets red|passion/,
-  brown: /\bbrown\b|russet|shiitake|portobello|maitake|ginger|taro/,
+  brown: /\bbrown\b|russet|shiitake|portobello|maitake|mushroom cello|ginger|taro/,
 };
 const WHOLE_SHELF = /\b(?:fruits?|vegetables?|veg|veggies?|produce|gulay|prutas)\b/;
 /**
@@ -81,8 +81,9 @@ const BELONGS: Record<string, Group["has"]> = {
   yellow: named(/^potato (?:yukon|fingerling)|^squash (?:spaghetti|butternut)/),
   gold: named(/yukon|golden/),
   golden: named(/yukon|\bgold\b/),
-  white: named(/^mushroom button|^cauliflower$/),
-  brown: named(/^potato russet|^mushroom (?:shiitake|portobello|maitake|king)/),
+  // "Cello" doesn't say which color they are, so they aren't sure to be neither.
+  white: named(/^mushroom (?:button|cello)|^cauliflower$/),
+  brown: named(/^potato russet|^mushroom (?:shiitake|portobello|maitake|king|cello)/),
   purple: named(/^(?:cabbage|onion) red|^radicchio|^beets red/),
   chicken: (item) => item.category === "poultry" && !/duck|lamb|turkey/i.test(item.name),
   leg: named(/drumstick|\bleg\b/, /poultry/),
