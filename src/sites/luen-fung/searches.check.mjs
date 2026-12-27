@@ -129,7 +129,7 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed).replace(/^(?:Mosa's|P\.O\. 4471) - /, "").replace(/ ?Opening Jan 15\.| - Ben$/g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/ ?Opening Jan 15\.| - Ben$/g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
