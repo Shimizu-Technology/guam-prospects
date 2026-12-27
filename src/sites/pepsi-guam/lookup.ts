@@ -936,17 +936,25 @@ function justThese(text: string): string | undefined {
   const wanted = CALLS(end);
   if (wanted.length === 0 || wanted.every((name) => PACK.has(name))) return undefined;
   const refused = new Set<string>();
+  const listed = new Set<string>();
   for (const part of parts) {
     const names = CALLS(part);
     const plainly = !/\b(?:no|not|dont|without|too much|enough)\b/.test(part) && ((f: Found) => f.hits.length > 0 && !f.doubt && !f.unsure && !f.without)(readOf(part));
-    if (plainly) continue;
+    if (plainly) {
+      // "No Crush, Gatorade, just Cool Blue": the "no" may be about the Gatorade too.
+      if (refused.size > 0) for (const name of names) listed.add(name);
+      continue;
+    }
     if (names.length === 0) {
       if (unreadNo(read(part)) || doubtful(read(part), part)) return undefined;
       continue;
     }
-    if (names.some((name) => PACK.has(name) || wanted.some((one) => one.includes(name) || name.includes(one)))) return undefined;
+    if (names.some((name) => PACK.has(name) || wanted.some((one) => ` ${one} `.includes(` ${name} `) || ` ${name} `.includes(` ${one} `)))) return undefined;
     for (const name of names) refused.add(name);
   }
+  // "No Gatorade, just Cool Blue": that one is a Gatorade, so we can't tell.
+  const settled = readOf(end).hits.map((h) => ` ${h.item.name.toLowerCase()} `);
+  if ([...refused, ...listed].some((name) => settled.some((row) => row.includes(` ${name} `)))) return undefined;
   // No record says what color a drink is, so "no blue Gatorade, just Pepsi" is just the Pepsi, and nothing is said to be left out.
   if ([...refused].some((name) => name === "blue" || COLORS.has(name))) return `just ${end}`;
   return refused.size > 0 ? `no ${[...refused].join(" or ")}; just ${end}` : undefined;
@@ -1221,7 +1229,7 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
 }
 
 /** "Is it in bottles", "all three", "200 people": said of what they asked for, and nothing more to send. */
-const ABOUT_IT = /^(?:the )?(?:usual|same|normal)(?: (?:amounts?|quantit(?:y|ies)|order|as (?:always|usual|before)))?$|^which(?:ever|soever)\b|^\d+ of (?:them|those|it|each)\b|^(?:(?:we|i)(?: are|m|re)? )?switching (?:over )?from (?:coke|coca[ -]?cola)$|^(?:im|i['’]m|i am|we are|we['’]re) (?:an? |the |from |with |at |on )\S|^(?:(?:hi|hello|hey) )?(?:its|it['’]s|my name is|this is) [a-z]+ (?:here|from|at|with)\b|^[a-z]+ (?:[a-z]+ )?here(?: (?:from|at|with) .+)?$|^my name(?:['’]?s| is) |^last minute (?:request|order)\W*$|^(?:i|we) (?:had|got|ordered|bought|took|did) .*\b(?:last|before|yesterday)\b|^(?:please |pls |plz )?(?:dont|don['’]t|do not|no) sub(?:s|stitut\w*)?(?: (?:please|anything|thanks))?$|^(?:(?:hi|hello|hey|hafa adai) )?this is (?!(?:an?|the|for|rice|bread|milk|eggs)\b)[a-z]+(?: (?:from|at|with|over at) .+)?$|^(?:is|are|does|do) (?:it|they|that|those)\b|^(?:(?:i |we )?(?:need|want) )?all (?:\d|two|three|four|five|of (?:it|them))$|^(?:about |around |for )?\d+ (?:people|guests|persons|pax|kids|students|employees)$/i;
+const ABOUT_IT = /^(?:the )?(?:usual|same|normal)(?: (?:amounts?|quantit(?:y|ies)|order|as (?:always|usual|before)))?$|^which(?:ever|soever)\b|^\d+ of (?:them|those|it|each)\b|^(?:(?:we|i)(?: are|m|re)? )?switching (?:over )?from (?:coke|coca[ -]?cola)$|^(?:im|i['’]m|i am|we are|we['’]re) (?:an? |the |from |with |at |on )\S|^(?:(?:hi|hello|hey) )?(?:its|it['’]s|my name is|this is) [a-z]+ (?:here|from|at|with)\b|^[a-z]+ (?:[a-z]+ )?here(?: (?:from|at|with) .+)?$|^my name(?:['’]?s| is) |^last minute (?:request|order)\W*$|^(?:i|we) (?:had|got|ordered|bought|took|did) .*\b(?:last|before|yesterday)\b|^(?:please |pls |plz )?(?:dont|don['’]t|do not|no) sub(?:s|stitut\w*)?(?: (?:please|anything|thanks))?$|^(?:(?:hi|hello|hey|hafa adai) )?this is (?!(?:an?|the|for|rice|bread|milk|eggs)\b)[a-z]+(?: (?:from|at|with|over at) .+)?$|^(?:is|are|does|do) (?:it|they|that|those)\b|^(?:(?:i |we )?(?:need|want) )?all (?:\d|two|three|four|five|of (?:it|them))$|^(?:about |around |for )?\d+ (?:people|guests|persons|pax|kids|students|employees)$|^(?:we|i) (?:do|serve|sell|feed|get|see) (?:about |around |like |maybe |over )?\d+ (?:\w+ )?(?:plates|meals|covers|people|guests|customers|kids|lunches|dinners|orders)\b|^(?:the |my |our )?(?:boss|manager|wife|husband|chef|owner) (?:says|said|told me|wants)(?: (?:to|us|me|we|need|get|order|send|you))*$|^the [a-z]+(?:[ -][a-z]+)? ones?$/i;
 /** "Hi can you send eggs" asks for eggs. */
 const pastManners = (part: string) => {
   const words = part.trim().split(/\s+/);

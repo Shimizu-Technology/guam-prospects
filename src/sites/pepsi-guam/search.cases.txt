@@ -3686,9 +3686,9 @@ yo we're almost dry on pepsi at the food court, can u swing by with 6 cases | ~ 
 good afternoon, my auntie's 60th is saturday, thinking 3 cases of orange crush and some ice | ~ orange-crush-cans ice
 whats the smallest order of dr pepper syrup i can get | ~ dr-pepper-bib
 hey its the night manager, bib of dew ran out mid shift, another one tomorrow? | ~ dew-bib
-we do about 200 plates a night, how much pepsi syrup would that be | ~ pepsi-bib + we do about 200 plates a night
+we do about 200 plates a night, how much pepsi syrup would that be | ~ pepsi-bib
 is the root beer in the box the same as the one in bottles | ~ aw-root-beer-20oz
-do u guys do the little lipton cans, the lemon ones | ~ brisk-lemon-cans + the lemon ones
+do u guys do the little lipton cans, the lemon ones | ~ brisk-lemon-cans
 my son's soccer team wants the blue gatorade, like 40 bottles | ~ gatorade-cool-blue gatorade-fierce-blue-cherry
 hi! first time ordering here. we need pepsi, dew and mug for a 4 head fountain | ~ pepsi-bib dew-bib mug-bib
 can someone tell me if hawaiian punch comes in the fountain kind | ~ hawaiian-punch-cans
@@ -3696,7 +3696,7 @@ i think last month we got 5 dr pepper, same again plz | ~ dr-pepper-20oz dr-pepp
 looking to carry chamorro punch in our gift shop, who do i talk to | ~ chamorro-punch
 could you hold 10 bags of ice for me til 5pm | = ice
 what's good with tacos lol we serve pepsi now | ~ pepsi-20oz pepsi-cans pepsi-bib
-boss says order 2 pepsi 2 dew and whatever root beer you have in a box | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda // baja-blast + boss says order
+boss says order 2 pepsi 2 dew and whatever root beer you have in a box | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda // baja-blast
 bringing drinks to a funeral, need water and some sodas for 80 people | ~ 21 rows
 do your co2 tanks fit a taprite regulator | ~ co2
 hafa adai che'lu, 5 cases dew cans and 2 cases water for the hut | ~ dew-cans sealed-water drinking-water hanom-water

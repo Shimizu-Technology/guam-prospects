@@ -69,7 +69,7 @@ function check(typed) {
     const same = item && (typed.trim() === item.question || typed.trim().endsWith(`\n${item.question}`));
     if (item ? suggest !== (same ? undefined : item.question) : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
   }
-  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\bnon[ -]?diet|\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   // "We left out" names something that would have been there, in words a list would print.
   if (f.without !== undefined && /\b(?:can|bottle|\d+pk|bib|drink|undefined)\b/.test(f.without)) fail(typed, `says "We left out ${f.without}"`);
@@ -448,7 +448,8 @@ const listed = PRODUCTS.filter((p) => !p.searchOnly && p.id !== "gatorade-2025")
 for (const [short, long] of listed.flatMap((a) => listed.filter((b) => a.name !== b.name && ` ${b.name.toLowerCase()} `.includes(` ${a.name.toLowerCase()} `)).map((b) => [a.name, b.name]))) {
   for (const typed of [`${short} and ${long}`, `${long} and ${short}`, `${short} ${long}`, `10 cases of ${short} and ${long}`, `${long}/${short}`]) {
     const f = check(typed);
-    for (const name of /^10/.test(typed) ? [short] : [short, long]) if (!f.hits.some((h) => h.item.name === name)) fail(typed, `leaves out ${name}: ${rows(f)}`);
+    // "Dr Pepper and Mug Root Beer syrup" is syrup for both.
+    for (const name of /^10/.test(typed) ? [short] : [short, long]) if (!f.hits.some((h) => h.item.name === name || (/syrup$/.test(typed) && h.item.name === `${name} syrup`))) fail(typed, `leaves out ${name}: ${rows(f)}`);
     if (!f.several || !f.ask) fail(typed, "no Ask about all of it");
   }
 }
@@ -657,6 +658,21 @@ for (const [a, how, b, other] of [["pepsi", "cans", "dr pepper", "bottles"], ["d
   if (got.length !== 2 || !got.some((p) => FAMILY[a].test(p.name) && FORMS[how].test(`${p.name} ${p.detail}`)) || !got.some((p) => FAMILY[b].test(p.name) && FORMS[other].test(`${p.name} ${p.detail}`))) fail(typed, `should be one of each: ${rows(lookUp(typed))}`);
 }
 
+/** An order that ends in "just Y" is Y, and whatever was turned down before it stays out. "Just" about a no is still a no. */
+const ENDS_JUST = ["too much X left over, just need Y", "no need X, just Y", "X and Y. Actually, scratch the X, just Y.", "X is out, just Y", "we're good on X, only need Y", "no X today, just want Y please", "way too much X here, only Y", "nobody touched the X, just Y", "X was a mistake last time, just Y", "strike the X, just Y"];
+const NOT_JUST = ["cancel just Y", "no X, not just Y", "we're dropping one thing, just Y", "pull a few things, just X and Y", "the ones we don't want, just Y", "skip two of these, just X and Y", "everything is fine except just Y"];
+for (const [i, a] of words.entries()) for (const [j, b] of words.entries()) {
+  if (a === b || overlaps(a, b)) continue;
+  for (const n of [0, 5]) {
+    const typed = ENDS_JUST[(i + j * 3 + n) % ENDS_JUST.length].replaceAll("X", a).replaceAll("Y", b);
+    const f = check(typed);
+    for (const { item } of [...f.hits, ...f.beside]) if (isNamed(item, a)) fail(typed, `offers what they ruled out: ${item.name}`);
+    if (f.unsure || f.question || f.doubt || !f.hits.some((h) => isNamed(h.item, b))) fail(typed, `hides the ${b} they settled on: ${rows(f)}`);
+  }
+  const typed = NOT_JUST[(i + j) % NOT_JUST.length].replaceAll("X", a).replaceAll("Y", b);
+  for (const { item } of [...check(typed).hits, ...check(typed).beside]) if (isNamed(item, b)) fail(typed, `offers what they ruled out: ${item.name}`);
+}
+
 /** An everyday word a letter from a drink isn't that drink. The kit's own list of them is the longer one. */
 const EVERYDAY = "rush back order need pick case week fresh stock truck dock store price quote late soon open close large small light dark clean clear free extra same usual morning party school".split(" ");
 const MORE = (readFileSync(join(here, "../../kit/plain.ts"), "utf8").match(/const MORE =([\s\S]*?);\n/)?.[1].match(/[a-z]+/g) ?? []);
@@ -679,7 +695,7 @@ for (const x of ["", "pepsi", "dr pepper", "fountain syrups", "cans", "gatorade"
 for (const typed of ["sugar free", "sugar-free", "no sugar", "diabetic", "no caffeine", "something sugar free", "sugar free please"]) if (!check(typed).unsure) fail(typed, `answers a question about sugar: ${rows(lookUp(typed))}`);
 
 /** One letter dropped, doubled or swapped still finds the drink. These few are another word, or too short to tell. */
-const SHORT = new Set("tmn dew|mn dew|mtn ew|mtn dw|a&ww root beer|ug root beer|mg root beer|mu root beer|ug|mg|mu|7p|risk|chamorro hca|chamorro ca|chamorro cah|chamorro ch|ce|cie|ie|iec|icee|o2|oc2|c2".split("|"));
+const SHORT = new Set("tmn dew|mn dew|mtn ew|mtn dw|a&ww root beer|ug root beer|mg root beer|mu root beer|ug|mg|mu|7p|risk|chamorro hca|chamorro ca|chamorro cah|chamorro ch|ce|cie|ie|iec|icee|o2|oc2|c2|rush|pepsi coal|sugar free coal|lipton risk lemon|risk raspberry|code rd|code reed".split("|"));
 const SPELLED = ["pepsi", "pepsi cola", "dr pepper", "diet dr pepper", "mountain dew", "mtn dew", "baja blast", "mountain dew baja blast", "a&w root beer", "root beer", "mug root beer", "mug", "7up", "crush", "orange crush", "strawberry crush", "hawaiian punch", "lipton brisk lemon", "brisk", "brisk raspberry", "lipton", "gatorade", "gatorade zero", "cool blue", "fruit punch", "lemon lime", "glacier freeze", "fierce blue cherry", "strawberry watermelon", "tropicana", "tropicana fruit punch", "chamorro punch", "chamorro cha", "chamorro tea", "hanom water", "hanom", "drinking water", "water", "ice", "lemonade", "sugar free cola", "co2", "diet pepsi", "code red", "wild cherry pepsi"];
 for (const name of SPELLED) {
   const want = new Set(lookUp(name).hits.slice(0, 3).map((h) => h.item.id));

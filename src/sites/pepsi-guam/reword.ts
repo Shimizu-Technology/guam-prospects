@@ -131,6 +131,8 @@ const SAID_OF =
 
 /** Other ways to say the same, put the plain way before anything is matched. */
 const PLAINLY: [RegExp, string][] = [
+  // The one name on the list with a comma in it.
+  [/\bpepsi free, diet\b/g, "diet pepsi free"],
   // "The smallest order I can get" isn't about a can.
   [/\b(i|we|you|u|they|he|she|who|it) can (?=(?:get|order|talk|call|buy|have|use|pick|find|ask|afford|see)\b)/g, "$1 could "],
   // Nearly out of it is wanting it.
