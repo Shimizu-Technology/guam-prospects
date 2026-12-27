@@ -1301,6 +1301,20 @@
   .kit-rows:not(:has([data-remove])) .sheet-cut {
     display: none;
   }
+  .pick-check {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+    order: -1;
+    padding: 14px;
+    border: 2px solid var(--slate);
+  }
+  .pick-check p {
+    flex: 1 0 100%;
+    margin: 0;
+    font-weight: 700;
+  }
   .kit-rows .sheet-cut {
     align-items: center;
     padding-block: 0;

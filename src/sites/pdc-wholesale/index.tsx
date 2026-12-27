@@ -14,6 +14,7 @@ import { AskContext, leftFor, MenuContext, sheetStep, type Ask } from "./hooks";
 import { Footer, Header } from "./parts";
 import { KeepDraft } from "./KeepDraft";
 import { isTyped, opensWith } from "./ourWords";
+import { PickCheck } from "./PickCheck";
 import { SheetCut } from "./SheetCut";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import "./theme.css";
@@ -95,6 +96,7 @@ export default function PdcWholesale() {
             onClose={() => setAsking(null)}
           />
           <KeepDraft ask={asking} />
+          {!asking.built && <PickCheck ask={asking} />}
           {asking.cut && <SheetCut ask={asking} to={asking.cut} />}
           </>
         )}
