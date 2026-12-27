@@ -1743,9 +1743,9 @@ function understand(text: string) {
     cut: undated !== text || raw !== uncrowded || ruled || UNREAD.test(text),
   };
 }
-/** A "no" is left that neither reader could place. */
 /** "No 24/cs", "no 6 per case": how many to a box, which not every row says. */
 const NO_COUNT = /\b(?:no|not|without) (?:the )?\d+ ?(?:ct\b|counts?\b|(?:ea|each)\b|(?:per|\/|to an?|to the|in an?|x) ?(?:cs|case|box|bag|pk|pack|tray|carton|flat)\b)/i;
+/** A "no" is left that neither reader could place. */
 function unsure(text: string, rest: string, ruled: boolean, unread: string[], need: boolean, foods: string[]): boolean {
   if (unread.length > 0 || NO_COUNT.test(text)) return true;
   // "Allergic to Fanta": the kit knows no food in that, so nothing says which item to leave out.
