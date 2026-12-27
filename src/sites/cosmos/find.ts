@@ -967,7 +967,7 @@ const ours = (text: string) => !TURNS.has(text) && (OURS.has(single(text)) || AR
 /** "Tost" for toast, inside a name: the same letters but for a vowel. */
 const slipped = kept((text) => text.length > 3 && !talk(text) && !PLAINLY.has(text) && bones(text).length > 2 && CARDS.some(({ own }) => [...own].some((one) => one[0] === text[0] && bones(one) === bones(text) && Math.abs(one.length - text.length) < 3)));
 /** The last word may still be on its way: "lipton b", "hersheys choc". */
-const coming = kept((text) => !BRIEF.has(text) && !talk(text) && !PLAINLY.has(text) && [...OURS, ...TALK].some((one) => one.startsWith(text)));
+const coming = kept((text) => !BRIEF.has(text) && !TURNS.has(text) && !talk(text) && !PLAINLY.has(text) && [...OURS, ...TALK].some((one) => one.startsWith(text)));
 /** A verb or a "no" after "for" makes it more than who it's for. */
 const SAID_OF = /\b(?:who|that|cares|is|isnt|are|arent|was|were|has|hasnt|have|had|got|get|gets|can|cant|will|wont|do|dont|does|did|didnt|went|go|goes|no|not|none|nobody|noone|never|nothing|now|good|life|once|trash|garbage|dump|dumpster|birds|dogs|bin|sake|hate|kill|item)\b/;
 /** Something asked for, in so many words. */
