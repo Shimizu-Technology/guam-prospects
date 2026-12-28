@@ -2213,8 +2213,8 @@ export function searchProducts(typed: string): Found {
 const ROW_KIND: Record<string, string> = { milk: "milk", water: "water", sparkling: "sparkling", coffee: "iced coffee", icecream: "ice cream", milkshake: "milkshake shake", smoothie: "smoothie", dairy: "dairy", soda: "soda", sports: "sports drink", tea: "tea", juice: "juice" };
 const ROW_FORM: Partial<Record<Form, string>> = { bib: "fountain syrup bag in box", base: "fountain base", concentrate: "fountain concentrate", can: "can", bottle: "bottle", carton: "carton", jug: "jug", tub: "tub" };
 const PRINTED = new Map(LIST.map((e) => [e.p, [e.p.name, e.p.full, e.p.pack, e.p.kind, e.p.flavors, /coke/.test(e.p.id) ? "Coke Coca-Cola" : "", /^(?:dasani|smartwater)/.test(e.p.id) ? "purified" : "", ROW_FORM[e.form], ...[...e.cats].map((cat) => ROW_KIND[cat])].filter(Boolean).join(" , ")]));
-/** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
-const sized = (text: string) => text.replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
+/** Sizes the kit treats as everyday words, kept as words of their own: "no quart cartons" is about quarts, not every carton. "Cookies and cream" is one flavor. "No gallons" isn't about a 1.6 gal jug. A box's count isn't a size. */
+const sized = (text: string) => text.replace(/\bcookies? ?(?:and|n|&|[’']n[’']?) ?cream\b/gi, "cookiescream").replace(/\bquarts?\b/gi, "quartsize").replace(/(?<!\d\.\d[\s-]?)\bgal(?:lon)?s?\b/gi, "gallonsize");
 const printed = (p: Product) => sized((PRINTED.get(p) ?? p.name).replace(/, (?:24 to a box|two 12-packs)/, ""));
 /** Their words for the last check. What isn't a no to an item is said plainly first, since the check reads words and not meanings. */
 const meant = (typed: string) => {
@@ -2222,12 +2222,14 @@ const meant = (typed: string) => {
   // "No soda, just Coke": the Coke is one kind of it, and all they'd like.
   if (one && justOne(typed)) return one;
   return sized(typed
-    // The no is over before the next item starts.
-    .replace(/(?<=\b(?:this (?:time|week)|today)),/gi, ".")
+    // "Diet Coke, not Coke" is a no to the classic one.
+    .replace(/^.*\b(?:diet coke|cherry coke|coke (?:zero|light))\b.*$/is, (all) => all.replace(/\b(no|not|without|except|instead of) (the |any )?(?:regular |classic |plain )?(?:coke|coca[ -]?cola)\b(?! (?:zero|light|classic))/gi, "$1 $2coke classic"))
+    // "Not today, tomorrow" is a day, not an item.
+    .replace(/\bnot (?:today|tomorrow|this week)[,;] *(?:but )?(?=(?:tomorrow|today|next week|(?:on )?\w+day)\b)/gi, "")
     .replace(/ instead of \d+(?=[\s.!]*$)/i, "")
     // "No Quench 6L" is the 6 L Quench, not every Quench.
     .replace(/\b(no|not|without|skip|hold|drop|cancel)( more)?( the)? ([a-z']+(?: [a-z']+)?) (\d+(?:\.\d+)? ?(?:ml|l|liters?|(?:fl )?oz|gal(?:lons?)?))(?= *(?:[,.;!?)\n]|$|and\b|or\b|but\b|just\b|only\b|please\b))/gi, "$1$2$3 $5 $4")
-    .replace(/\b(?:no|non)[ -]?fat\b/gi, "skim"));
+    .replace(/\bno[ -]?fat\b/gi, "skim"));
 };
 /** A no in brackets is about the item in front of it, unless it ends the order. */
 const forRow = (text: string, p: Product) => {

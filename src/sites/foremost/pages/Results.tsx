@@ -160,6 +160,8 @@ export function Results({ found: f, typed, typing, place, onAll, onShow }: { fou
   }
   // When nothing is all of it, asking comes before the rows.
   const onlyClose = f.items.length === 0;
+  const chips = f.missing.find((thing) => /\bchips?$/i.test(thing));
+  const others = f.missing.filter((thing) => thing !== chips);
   return (
     <div className="hits">
       {(f.sister || (f.say && f.say !== CANT_TELL && f.say !== UNSORTED)) && (
@@ -167,7 +169,8 @@ export function Results({ found: f, typed, typing, place, onAll, onShow }: { fou
           {f.sister && `We don’t list ${f.sister}. Ask us about it.`} {f.say !== CANT_TELL && f.say !== UNSORTED && say}
         </p>
       )}
-      {f.missing.length > 0 && <p className="hits-say">Also in your question: {f.missing.join(", ")}.</p>}
+      {chips && <p className="hits-say">We don’t list {chips}.</p>}
+      {others.length > 0 && <p className="hits-say">Also in your question: {others.join(", ")}.</p>}
       {(onlyClose || several) && <div className="btns">{askThis}</div>}
       <Grouped items={f.items} close={f.close} parts={f.parts} />
       {[...f.items, ...f.close].some(ordered) && <p>{SUPPLIED}</p>}

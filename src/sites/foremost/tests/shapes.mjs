@@ -13,7 +13,7 @@ const apart = (a, b) => rows(a).every((p) => !rows(b).includes(p)) && !(/coke/i.
 /** The items on both sides of the wish: only B, both, or only A. */
 const ONLY_B = [
   "last time A, this time B", "last time we got A, this time just B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "A last week, B this week please", "do not include A with my B", "don't put any A in with my B", "the customers dont like A, send B", "our customers don't like A so just send B", "nobody buys A, send B", "no one drinks A. send 2 cs B",
-  "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "cancel A. keep B", "cancel the A, keep the B", "A, no longer needed. 5 cs B", "A not needed. 5 cs B", "5 cs B. A later", "5 cs B, A next week", "we got A last week so this week only B", "A ❌ B ✅", "A 👎 B 👍", "❌ A ✅ B", "✅ B ❌ A", "✖ A ✔ B", "no A, B instead", "no A. B instead please", "B exclude A", "B, do not show A", "B, dont show me A",
+  "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "cancel A. keep B", "cancel the A, keep the B", "A, no longer needed. 5 cs B", "A not needed. 5 cs B", "5 cs B. A later", "5 cs B, A next week", "we got A last week so this week only B", "A ❌ B ✅", "A 👎 B 👍", "❌ A ✅ B", "✅ B ❌ A", "✖ A ✔ B", "no A, B instead", "no A. B instead please", "B exclude A", "B, do not show A", "do not show A, B", "no A, B", "A can wait, B", "we ordered A by mistake, wanted B", "last guy sent A, we need B not that", "send B, NOT the A ones, those are too big", "A no, B", "B please, A we still got tons", "i dont want A, what about B", "B, dont show me A",
   "got A, wanted B", "you sent A, we ordered B", "yes to B, no to A", "switch from A to B", "send B. not the A one", "no problem if out of A, 2 cs B is fine",
   "A not today, 2 cs B", "A not this week, 2 cs B", "A is a no this week, 3 cs B", "2 cs B, A not this time", "B 2 cs, A not needed",
   "swap B in for the A", "swap in B for A", "sub in B for A", "switch B in for A", "swap 2 cs B in for the 2 cs A please", "substitute A with B", "sub A with B please", "substitute 2 cs A with 3 cs B", "substitute B for A", "sub B for A", "swap A for B", "replace A with B", "not A but B",
@@ -41,7 +41,7 @@ const ONLY_A = ["dont want to run out of A this weekend", "we dont have any A le
 const PLUS = ["A, no B, plus C", "A, not B, plus C and D", "A but no B, plus C", "A, no B, plus we need C", "A, no B. C and D"];
 const NEITHER = ["no A or B just C and D", "no A or B, just C and D please", "C and D, no A or B"];
 /** A search that is only a no refuses everything joined to it, until a new wish starts. */
-const ONLY_NO = ["do not show A, B", "no A and B", "no A or B", "no A, B", "no A, B and C", "without A and B", "skip the A and B", "no A and B please", "don't send A and B", "no A and B this week"];
+const ONLY_NO = ["no A and B", "no A or B", "no A, B and C", "no A, B or C", "without A and B", "skip the A and B", "no A and B please", "don't send A and B", "no A and B this week"];
 const THEN_WISH = ["no A and B, just C", "no A and B, need C", "no A and B, 2 cs C", "no A, B, also C"];
 const PACKED = ["bottled water", "canned soda", "Coke cans", "Powerade bottles", "20 oz Quench", "milk quarts", "ice cream", "fountain syrup", "whole milk", "Coke"];
 const KINDS = { soda: /^(?:coke|diet-coke|cherry|sprite|fanta|mello|barqs|fresca|seagrams)/, water: /^(?:quench|dasani|smartwater|topo)/, tea: /^(?:gold-peak|fuze)/, "ice cream": /^indulgence/, milkshake: /^freal/, "sports drink": /^(?:powerade|bodyarmor)/, milk: /^milk/, "iced coffee": /^(?:blend|super)/ };
@@ -95,7 +95,7 @@ export function shapesTest(turn = 0, turns = 1) {
       const d = c && names.findLast((name) => name !== a && name !== b && apart(a, name) && apart(b, name) && apart(c, name) && name !== "mocha iced coffee");
       if (c) for (const form of SWAP_THREE) check(put(form, { A: a, B: b, C: c }), { want: [THINGS[b], THINGS[c]], never: [THINGS[a]] });
       if (c) for (const form of THEN_WISH) check(put(form, { A: a, B: b, C: c }), { want: [THINGS[c]], never: [THINGS[a], THINGS[b]] });
-      if (c) check(put("no A, B and C", { A: a, B: b, C: c }), { never: [THINGS[a], THINGS[b], THINGS[c]], held: true });
+      if (c) for (const form of ["no A, B and C", "no A, B or C"]) check(put(form, { A: a, B: b, C: c }), { never: [THINGS[a], THINGS[b], THINGS[c]], held: true });
       if (c && d) for (const form of PLUS) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[a], THINGS[c], ...(/\bD\b/.test(form) ? [THINGS[d]] : [])], never: [THINGS[b]] });
       if (c && d) for (const form of NEITHER) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[c], THINGS[d]], never: [THINGS[a], THINGS[b]] });
     });
@@ -112,11 +112,7 @@ export function shapesTest(turn = 0, turns = 1) {
       check(put(form, { A: a, B: b, C: c }).replace("TRAIT", trait), { never: PRODUCTS.filter(has).map((p) => new RegExp(`^${p.id}$`)) });
     }
   });
-  for (const a of PACKED) for (const b of PACKED) if (a !== b) for (const form of ["no A and B", "no A or B", "no A, B"]) {
-    // "No cans, Coke" is Coke without the cans.
-    if (a === "fountain syrup" && form.includes(",")) continue;
-    // "No 20 oz Quench, bottled water" is the other waters.
-    if (form.includes(",") && [["20 oz Quench", "bottled water"], ["Coke", "canned soda"], ["Coke cans", "canned soda"], ["whole milk", "milk quarts"]].some(([one, kind]) => one === a && kind === b)) continue;
+  for (const a of PACKED) for (const b of PACKED) if (a !== b) for (const form of ["no A and B", "no A or B"]) {
     const never = [a, b].flatMap((name) => searchProducts(name).items.map((p) => new RegExp(`^${p.id}$`)));
     check(put(form, { A: a, B: b }), { never, held: true });
   }
