@@ -250,7 +250,7 @@ const NOT_THIS = /\b(?:not|dont (?:want|need)|don['’]t (?:want|need)|instead o
 /**
  * They tapped one item, then wrote about something else: "no bleach, just the towels", "actually I need
  * Lime-A-Way instead, not this one". Any other product named in it counts, unless theirs is in it too.
- * `pack` is the one they tapped, as the form shows it: "15 gal (6117718)".
+ * `pack` is the one they tapped, by its own size and code: "15 gal (6117718)".
  */
 export function movedOn(item: string, typed: string, name = "", pack = ""): boolean {
   const text = plainer(typed.replace(NOT_THIS, " "));

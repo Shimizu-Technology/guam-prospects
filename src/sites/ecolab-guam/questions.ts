@@ -12,6 +12,8 @@ export interface AskAbout {
   item?: string;
   /** What was tapped. */
   about: [label: string, value: string][];
+  /** The pack that was tapped, by its own size and code, to read their words against. */
+  pack?: string;
   /** A limit on its label. The buyer sees it in the form, and it isn't part of the message. */
   note?: string;
   question: string;
@@ -50,16 +52,18 @@ export function askAboutProduct(p: Product, typed = "", pack?: Pack, closest = f
   // One thing named inside the row, like Lime-A-Way or a model, is what this is about.
   const inside = names.filter((says) => says !== p.name);
   const name = inside.length === 1 ? inside[0] : undefined;
-  // Ecolab has printed this code for two packs. The page says so, and asking which is theirs to add.
+  // Ecolab has printed this code for two packs. Tapped, its line on the message has both to confirm. Only typed, asking which is theirs to add.
   const two = pack ? (pack.also ? pack : undefined) : p.packs?.find((k) => k.also && codeIn(typed, k.code));
-  const plain = two ? `Is ${two.code} the ${two.size} or the ${two.also} pack, and what does it cost?` : plainQuestion(p, name);
+  const plain = pack?.also ? "What does the confirmed pack cost?" : two ? `Is ${two.code} the ${two.size} or the ${two.also} pack, and what does it cost?` : plainQuestion(p, name);
+  const tapped = pack && (pack.code ? `${pack.size} (${pack.code})` : pack.size);
   return {
     title: `Ask about ${name ?? p.inAsk ?? p.name}`,
     item: p.id,
     about: [
       [closest && names.length === 0 ? "Closest item listed" : p.program ? "Program" : "Product", name && p.models ? `${name} dish machine` : (name ?? p.name)],
-      ...(pack ? [["Pack", pack.code ? `${pack.size} (${pack.code})` : pack.size] satisfies [string, string]] : []),
+      ...(pack && tapped ? [["Pack", pack.also ? `Code ${pack.code} · Please confirm ${pack.size} or ${pack.also}` : tapped] satisfies [string, string]] : []),
     ],
+    pack: tapped,
     note: [p.caution && `Label says: ${p.caution}`, p.id !== "ultra-san" && silver && SILVER].filter(Boolean).join(" ") || undefined,
     ...asTyped(typed, plain),
   };
@@ -90,6 +94,7 @@ export const askAboutPad = (pad: Pad): AskAbout => ({
 /** The number they tapped is in the question, where they can change it. Each reading keeps its own draft. */
 export function askAboutReading(test: StripTest, reading: Reading): AskAbout {
   const read = amount(reading).replace(/\u00a0/g, " ");
+  const question = `My ${test.strip.toLowerCase()} read ${read.replace(/^Over/, "over")}. What should I do?`;
   return {
     title: `Ask about ${read}`,
     about: [
@@ -97,7 +102,7 @@ export function askAboutReading(test: StripTest, reading: Reading): AskAbout {
       ["Product", test.product],
     ],
     note: `Label says: ${test.caution}`,
-    question: `My ${test.strip.toLowerCase()} read ${read}. What should I do?`,
-    suggest: `My ${test.strip.toLowerCase()} read ${read}. What should I do?`,
+    question,
+    suggest: question,
   };
 }

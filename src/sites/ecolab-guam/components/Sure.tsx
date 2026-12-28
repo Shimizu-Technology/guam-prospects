@@ -46,7 +46,7 @@ export function Sure({ ask, children }: { ask: AskAbout; children: ReactNode }) 
       setAt({ form, actions, name: "", aid });
       return;
     }
-    if (!ask.item || !actions || !form.querySelector(".kit-remove") || text === kept.current || !reads.current?.(ask.item, theirs, ask.about[0]![1], ask.about.find(([label]) => label === "Pack")?.[1])) return;
+    if (!ask.item || !actions || !form.querySelector(".kit-remove") || text === kept.current || !reads.current?.(ask.item, theirs, ask.about[0]![1], ask.pack)) return;
     e.preventDefault();
     e.stopPropagation();
     setAt({ form, actions, name: ask.about[0]![1] });

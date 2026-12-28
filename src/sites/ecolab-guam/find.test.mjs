@@ -1832,16 +1832,20 @@ test("a row that only came close says so on the message", () => {
   assert.equal(ask.askAboutProduct(p, "bleach").about[0][0], "Product");
 });
 
-test("a code Ecolab prints on two packs says so on the row, and the message only gets it as a question to add", () => {
+test("a code Ecolab prints on two packs says so on the row, and once tapped the message has both sizes to confirm", () => {
   const oasis = PRODUCTS.find((p) => p.id === "oasis-146");
   for (const [code, a, b] of [["6102194", "6 × 64 oz", "2 × 64 oz"], ["6117781", "4 × 1 gal", "1 gal"]]) {
     const pack = oasis.packs.find((k) => k.code === code);
     assert.equal(printedToo("oasis-146", pack).replace(/\u00a0/g, " "), `Also printed for ${b}. Confirm with Harmon.`);
-    for (const about of [ask.askAboutProduct(oasis, "", pack), ask.askAboutProduct(oasis, code), ask.askAboutProduct(oasis, `2 cs ${code}`, pack)]) {
-      assert.equal(about.suggest, `Is ${code} the ${a} or the ${b} pack, and what does it cost?`);
-      assert.ok(!`${about.question} ${JSON.stringify(about.about)}`.includes(b === "1 gal" ? "or 1 gal" : b), "not in the message");
-      assert.doesNotMatch(JSON.stringify(about.about), /prints|which one/i);
+    for (const about of [ask.askAboutProduct(oasis, "", pack), ask.askAboutProduct(oasis, `2 cs ${code}`, pack)]) {
+      assert.deepEqual(about.about[1], ["Pack", `Code ${code} · Please confirm ${a} or ${b}`]);
+      assert.equal(about.suggest, "What does the confirmed pack cost?");
+      assert.equal(about.pack, `${a} (${code})`, "their words are still read against the pack they tapped");
     }
+    // Typed and not tapped, there's no pack on the message, so the question has the sizes.
+    const typed = ask.askAboutProduct(oasis, code);
+    assert.equal(typed.about.length, 1);
+    assert.equal(typed.suggest, `Is ${code} the ${a} or the ${b} pack, and what does it cost?`);
     assert.equal(ask.askAboutProduct(oasis, "", pack).question, "", "nothing is written for them");
   }
   // Only those, and the code that's on two products. Every other pack has a code of its own.

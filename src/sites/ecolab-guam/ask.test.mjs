@@ -323,26 +323,29 @@ for (const engine of ["chromium", "webkit"]) {
       assert.equal(await question(page).inputValue(), "need oasis 146 1 gal");
       await fillIn(page);
       const message = squash(await preview(page));
-      assert.match(message, /Pack: 6 × 64 oz \(6102194\) /);
-      assert.doesNotMatch(message, /4 × 1 gal|2 × 64 oz|which one|also prints/i, "what Ecolab prints stays on the page");
+      assert.match(message, /Pack: Code 6102194 · Please confirm 6 × 64 oz or 2 × 64 oz /);
+      assert.doesNotMatch(message, /4 × 1 gal|6117781|which one|also prints/i);
       await page.close();
     });
 
-    test("which of the two printed packs it is, is a question to add with a tap", async () => {
+    test("a code printed for two packs has both sizes on the message, and its price is a question to add with a tap", async () => {
       for (const [code, size, line] of [
-        ["6102194", "6 × 64 oz", "Is 6102194 the 6 × 64 oz or the 2 × 64 oz pack, and what does it cost?"],
-        ["6117781", "4 × 1 gal", "Is 6117781 the 4 × 1 gal or the 1 gal pack, and what does it cost?"],
+        ["6102194", "6 × 64 oz", "Code 6102194 · Please confirm 6 × 64 oz or 2 × 64 oz"],
+        ["6117781", "4 × 1 gal", "Code 6117781 · Please confirm 4 × 1 gal or 1 gal"],
       ]) {
         const page = await open(engine, products());
         // On its own button, before it's tapped.
         assert.match(squash(await page.locator("#oasis-146 .eg-packs button", { hasText: code }).innerText()), /Also printed for (?:2 × 64 oz|1 gal)\. Confirm with Harmon\./);
         await page.getByRole("button", { name: `Ask about Oasis™ 146 Multi-Quat Sanitizer, ${size}, code ${code}` }).click();
         assert.equal(await question(page).inputValue(), "");
-        assert.ok((await page.locator(".kit-suggest").innerText()).includes(line));
+        const cost = "What does the confirmed pack cost?";
+        assert.ok((await page.locator(".kit-suggest").innerText()).includes(cost));
         await page.locator(".kit-suggest").click();
-        assert.equal(await question(page).inputValue(), line);
+        assert.equal(await question(page).inputValue(), cost);
         await fillIn(page);
-        assert.ok(squash(await preview(page)).includes(line));
+        const message = squash(await preview(page));
+        assert.ok(message.includes(`Pack: ${line}`) && message.includes(cost), message);
+        if (process.env.SNAP) await page.screenshot({ path: `${process.env.SNAP}/${engine}-${code}.png` });
         await page.close();
       }
     });
@@ -1227,6 +1230,20 @@ for (const engine of ["chromium", "webkit"]) {
       await page.close();
     });
 
+    test("the reading over the label's highest is written in lower case in the question, on both strips", async () => {
+      for (const strip of ["Chlorine", "Quat"]) {
+        const page = await open(engine, `${base}/ecolab-guam/${strip === "Quat" ? "?test=quat" : ""}`);
+        await page.locator(".eg-band").nth(5).click();
+        await page.getByRole("button", { name: "Ask about this reading" }).click();
+        await fillIn(page);
+        const line = `My ${strip.toLowerCase()} strip read over ${strip === "Quat" ? 400 : 200} ppm. What should I do?`;
+        const message = squash(await preview(page));
+        assert.ok(message.includes(line), message);
+        if (process.env.SNAP) await page.screenshot({ path: `${process.env.SNAP}/${engine}-${strip}.png` });
+        await page.close();
+      }
+    });
+
     test("asking about a reading opens with the one tapped, and each keeps its own draft", async () => {
       const page = await open(engine, `${base}/ecolab-guam/`);
       const ask = page.getByRole("button", { name: "Ask about this reading" });
@@ -1238,10 +1255,10 @@ for (const engine of ["chromium", "webkit"]) {
       await close(page);
       await tap(5);
       await ask.click();
-      assert.equal(await question(page).inputValue(), "My chlorine strip read Over 200 ppm. What should I do?");
+      assert.equal(await question(page).inputValue(), "My chlorine strip read over 200 ppm. What should I do?");
       await fillIn(page);
       const message = await preview(page);
-      assert.match(message, /Over 200 ppm/);
+      assert.match(message, /My chlorine strip read over 200 ppm\. What should I do\?/);
       assert.doesNotMatch(message, /My own words|Label says|low-temp dish machines with/);
       await close(page);
       await tap(3);
