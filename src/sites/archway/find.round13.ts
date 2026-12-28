@@ -29,7 +29,7 @@ export const ROUND_13: [q: string, want: Want][] = [
   ["big train no caramel", { n: 5, never: /caramel|java-chip/ }], ["taro and honeydew, no coconut", { n: 2, has: ["taro", "honeydew-creme"], never: NO_COCONUT }], ["frappe powder no coconut", { n: 16, never: NO_COCONUT, left: "coconut" }],
   ["powder no peanuts", { n: 0, near: 0, says: "We can’t confirm a powder without peanuts. Ask us to check." }], ["powder no nuts", { n: 0, near: 0, says: "We can’t confirm a powder without nuts. Ask us to check." }], ["frappe no dairy", { n: 0, near: 0, says: "We can’t confirm a frappe without dairy. Ask us to check." }],
   ["coconut allergy frappe powder", { n: 0, near: 0, says: "We can’t confirm a coconut-free frappe powder. Ask us to check." }], ["peanut free powder", { n: 0, near: 0, says: "We can’t confirm a peanut-free powder. Ask us to check." }],
-  ["tea with no caffeine for my mom, not hibiscus", { n: 0, near: 1, has: ["chamomile-citrus"], says: "Our Chamomile Citrus lists hibiscus flowers. Ask us for one without hibiscus." }], ["tea without caffeine", { n: 2, has: ["chamomile-citrus"] }],
+  ["tea with no caffeine for my mom, not hibiscus", { n: 0, near: 0, says: "Our Chamomile Citrus lists hibiscus flowers. Ask us for one without hibiscus." }], ["tea without caffeine", { n: 2, has: ["chamomile-citrus"] }],
   // Spellings and languages
   ["blubery syrup", { n: 1, has: ["blueberry-syrup"] }], ["thai tee", { n: 1, has: ["thai-tea"] }], ["coco syrup", { n: 1, has: ["coconut-syrup"] }], ["piña syrup", { n: 1, has: ["pineapple-syrup"] }], ["kape", { n: 10 }], ["抹茶", { n: 2, has: ["green-tea-matcha"] }],
   ["vanila bean frape 3 cases n sum caramel sauce", { n: 2, has: ["vanilla-bean", "puremade-caramel-sauce"], missing: "" }], ["turbo chief", { n: 0, near: 0, to: [MACHINES] }],
@@ -191,7 +191,8 @@ function claims(q: string, found: Found, note: Fail): void {
       if (NAMED.some((name) => name.toLowerCase() === called)) return (p) => plain(p.name).toLowerCase() === called;
       // "Mango smoothies": both words.
       const kind = KIND.find(([word]) => x.endsWith(` ${word}s`) || x.endsWith(` ${word}`));
-      if (kind) return (p) => isKind(p, kind[0], kind[1]) && has(p, x.replace(new RegExp(` ${kind[0]}s?$`), ""));
+      const flavor = kind && x.replace(new RegExp(` ${kind[0]}s?$`), "");
+      if (kind) return (p) => isKind(p, kind[0], kind[1]) && (/^sugar-free /.test(flavor!) ? /sugar free|zero sugar/i.test(p.name) : true) && has(p, flavor!.replace(/^sugar-free /, ""));
       if (FLAVORS.includes(x)) return (p) => has(p, x) || prints(x).test(page(p));
       return undefined;
     };

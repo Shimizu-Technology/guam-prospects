@@ -7,6 +7,7 @@ import { DrinkFilter } from "../Drink";
 import type { Found, Lead } from "../find";
 import { loadSearch, searching } from "../search";
 import { SearchBox } from "../SearchBox";
+import { useTucked } from "../tuck";
 
 /** Phones and tablets open on a few from each layer; one tap shows the rest. */
 const ROOMY = "(min-width: 1024px)";
@@ -24,8 +25,8 @@ const alsoAsk = (missing: string[]) => {
   return parts.every((part) => A_THING.test(part)) ? `Ask us about ${parts.join(", ").replace(/, (?=[^,]*$)/, " and ")}.` : `Also in your question: ${parts.join(", ")}.`;
 };
 
-/** `q` is what they typed, for the message. `closest` when this isn't quite it. */
-function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q?: string; closest?: boolean }) {
+/** `q` is what they typed, for the message. `closest` when this isn't quite it. `note` is what its page has that they'd rather not. */
+function Row({ p, branded, q = "", closest, note }: { p: Product; branded?: boolean; q?: string; closest?: boolean; note?: string }) {
   const ask = useAsk();
   return (
     <li>
@@ -34,7 +35,7 @@ function Row({ p, branded, q = "", closest }: { p: Product; branded?: boolean; q
         <span className="tbs-row-pack">
           {(branded || (p.group !== p.brand && p.layer !== "syrup")) && <b>{p.brand}</b>}
           {(p.pack || branded) && <span>{p.pack || "Ask for sizes"}</span>}
-          {warnings(p).map((line) => (
+          {[...(note ? [note] : []), ...warnings(p)].map((line) => (
             <span key={line} className="tbs-row-warn">
               {line}
             </span>
@@ -67,8 +68,9 @@ function answerTo(search: { find: (q: string) => Found }, q: string): Found {
 const unsized = (items: Product[], group: string) => items.filter((p) => p.group === group).every((p) => !p.pack);
 
 type Close = (p: Product) => boolean;
+type Beside = Found["beside"];
 
-function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; onAll?: () => void }) {
+function LayerList({ layer, items, q, top, close, beside, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; beside?: Beside; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
   // The group with the item they named comes first.
   const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
@@ -100,7 +102,7 @@ function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items
             {items
               .filter((p) => p.group === g)
               .map((p) => (
-                <Row key={p.id} p={p} q={q} closest={close(p)} />
+                <Row key={p.id} p={p} q={q} closest={close(p)} note={beside?.get(p)} />
               ))}
           </ul>
         </div>
@@ -110,14 +112,14 @@ function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items
 }
 
 /** Close to what they asked for, but not it: under its own heading, and never in the count. */
-function Related({ items, q, title, close }: { items: Product[]; q: string; title: string; close: Close }) {
+function Related({ items, q, title, close, beside }: { items: Product[]; q: string; title: string; close: Close; beside?: Beside }) {
   return (
     <section className="tbs-related" aria-labelledby="list-related">
       <h2 id="list-related">{title}</h2>
       <div className="tbs-group">
         <ul>
           {items.map((p) => (
-            <Row key={p.id} p={p} branded q={q} closest={close(p)} />
+            <Row key={p.id} p={p} branded q={q} closest={close(p)} note={beside?.get(p)} />
           ))}
         </ul>
       </div>
@@ -237,7 +239,7 @@ export function RangePage() {
   }, [q]);
   const midword = rested !== q && answer.unsure?.length === 1 && typed.toLowerCase().endsWith(answer.unsure[0]!);
   const unsure = answer.unsure !== undefined && opened !== q && !midword;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], unsized = [], careful, unroasted, byName, named, beside, sure = false } = unsure ? UNSURE : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -248,6 +250,8 @@ export function RangePage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const tucked = useTucked(input, list, tools, typed);
   const showing = `${q}|${layer?.id ?? ""}`;
   const loading = answer === LOADING;
   const shown = useRef(showing);
@@ -276,7 +280,7 @@ export function RangePage() {
   if (heading) line = heading;
   else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our brands. Ask which items and sizes we carry.`;
   else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = onlyAsk ? "Ask us." : "Here’s where to go:";
-  else if (items.length + related.length === 0) line = "We couldn’t match that wording. Ask us.";
+  else if (items.length + related.length === 0) line = "We don’t see that here. Ask us.";
   else if (!understood && !sure) line = "Closest matches. We’ll send your exact words.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
   const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure)) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
@@ -306,8 +310,8 @@ export function RangePage() {
             Search by item, brand or size
           </label>
           {/* The bar stays with the list, and lets go where the list ends. */}
-          <div className="tbs-range-list">
-            <div className="tbs-range-tools" ref={tools}>
+          <div className="tbs-range-list" ref={list}>
+            <div className="tbs-range-tools" ref={tools} data-tucked={tucked > 0 || undefined} style={tucked > 0 ? { marginBottom: tucked } : undefined}>
               <div className="tbs-search">
                 <SearchBox
                   id="tbs-q"
@@ -411,10 +415,10 @@ export function RangePage() {
               )}
               {layers.map((l) => {
                 const inLayer = found.filter((p) => p.layer === l.id);
-                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} beside={beside} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
               })}
 
-              {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}
+              {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} beside={beside} />}
               {unsaid > 0 && (
                 <p className="tbs-unsaid">
                   {unsaid} {unsaid === 1 ? "item doesn’t list its size" : "items don’t list their sizes"} here.{" "}

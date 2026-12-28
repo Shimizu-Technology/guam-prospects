@@ -45,8 +45,8 @@ export const ROUND_11: [q: string, want: Want][] = [
   ["puremade strawberry no artificial color", { n: 1, none: "Puremade Strawberry Syrup’s page doesn’t list artificial color." }], ["puremade mango no dye", { n: 1, none: "Puremade Mango Syrup’s page doesn’t list dyes." }],
   ["strawberry syrup no color", { n: 0, says: "Our Puremade Strawberry Syrup lists fruit and vegetable juice (for color). Our Strawberry Syrup lists FD&C Red #4. Ask us for one without color." }],
   ["does strawberry syrup have red 40", { n: 0, near: 2, says: "Our Strawberry Syrup lists FD&C Red #4. Ask us about it." }],
-  ["no sucralose vanilla syrup", { n: 2, has: ["puremade-vanilla-syrup", "puremade-zero-sugar-vanilla-syrup"], left: "sucralose" }], ["no red dye strawberry syrup", { n: 1, has: ["puremade-strawberry-syrup"] }], ["no coconut thai tea", { n: 1, near: 0, has: ["thai-tea"] }], ["no dairy caramel syrup", { n: 3, never: /sauce/ }],
-  ["taro and matcha, cancel the thai tea", { n: 3, has: ["taro", "green-tea-matcha"], none: "None of these are Thai Tea.", left: "" }], ["swap the taro for honeydew", { n: 1, has: ["honeydew-creme"], left: "" }], ["remove the hazelnut, add vanilla", { n: 3, never: /hazelnut/, left: "" }], ["replace taro with honeydew", { n: 1, has: ["honeydew-creme"] }], ["change taro to matcha and kona", { n: 4, never: /taro/ }], ["substitute honeydew for the taro", { n: 1, has: ["honeydew-creme"] }],
+  ["no sucralose vanilla syrup", { n: 2, has: ["puremade-vanilla-syrup", "puremade-zero-sugar-vanilla-syrup"], left: "sucralose" }], ["no red dye strawberry syrup", { n: 1, has: ["puremade-strawberry-syrup"] }], ["no coconut thai tea", { n: 0, near: 0, says: "Our Thai Tea lists milk and coconut. Ask us for one without coconut." }], ["no dairy caramel syrup", { n: 3, never: /sauce/ }],
+  ["taro and matcha, cancel the thai tea", { n: 3, has: ["taro", "green-tea-matcha"], none: "None of these are Thai Tea.", left: "" }], ["swap the taro for honeydew", { n: 1, has: ["honeydew-creme"], left: "" }], ["remove the hazelnut, add vanilla", { n: 5, never: /hazelnut/, left: "" }], ["replace taro with honeydew", { n: 1, has: ["honeydew-creme"] }], ["change taro to matcha and kona", { n: 4, never: /taro/ }], ["substitute honeydew for the taro", { n: 1, has: ["honeydew-creme"] }],
   ["replace the gasket on our rancilio", { n: 0, to: [MACHINES] }],
   ["coffee, don't include decaf", { n: 8, never: DECAF, left: "decaf" }], ["coffee no decaf", { n: 8, never: DECAF, left: "decaf" }],
   ["lavazza 6 x 2.2 lb", { n: 3, has: LAVAZZA }], ["lavazza 2.2lb 6/case", { n: 3, has: LAVAZZA }], ["lavazza 12 x 1.1 lb", { n: 1, has: ["lavazza-dek-decaf-espresso"] }], ["dr smoothie 6 x 46 oz", { n: 3, never: /whey/ }], ["6/46 oz dr smoothie", { n: 3, never: /whey/ }],
@@ -173,20 +173,23 @@ const DYE = /fd&c|caramel color/;
 /** What they say, and how a page that has it would print it. */
 /** Never let through on "its page doesn't say": what someone may be allergic to, and what isn't a flavor. */
 const STRICTLY = /^(?!coco).*nut|pistachio|macadamia|milk|dairy|whey|soy|lecithin|egg|wheat|gluten|^sugar$|sweeten|stevia|sucralose|erythritol|corn syrup|cane|dye|colou?r|red|yellow|blue \d|juice|preserv|benzoate|sorbate|flavors|gum|acid|salt|honey$|inulin|pectin|carrageenan|monk/;
-/** A flavor they'd rather not have, with no allergy said: an item whose page lists no ingredients stays, and it's said that it lists none. One they named by its whole name stays too, with what its page says. */
+/** "No hazelnut" is about a flavor, the same as "no caramel". With "allergy", "free" or "nuts" it isn't. */
+export const NUTTY = /^(?:hazelnut|macadamia|pistachio|almond|pecan|walnut)s?$/;
+const flavorOnly = (x: string, q: string) => NUTTY.test(x) && !/allerg|free|\bnuts\b/i.test(q);
+/** A flavor they'd rather not have, with no allergy said: an item whose page lists no ingredients stays, and it's said that it lists none. One they named by its whole name stays when its page only has it as a tasting note, with that said beside it. */
 export const mayStay = (x: string, q: string, p: Product, found: Found, has: boolean): boolean => {
   const said = [found.heading ?? "", ...(found.notes ?? [])].join(" ");
   const name = p.name.replace(/[“”]/g, "").toLowerCase();
   const theirs = q.toLowerCase().replace(/[“”]/g, "").includes(name.replace(/ (?:tea bags|tea)$/, ""));
-  if (STRICTLY.test(x)) return false;
-  return has ? theirs && said.includes(`Our ${p.name}`) : !INGREDIENTS.has(p.id) && (/print ingredients/.test(said) || (theirs && said.includes(p.name)));
+  if (STRICTLY.test(x) && !flavorOnly(x, q)) return false;
+  return has ? theirs && !(INGREDIENTS.get(p.id) ?? "").toLowerCase().includes(x) && !name.includes(x) && (found.beside?.get(p) ?? "").includes(x) : !INGREDIENTS.has(p.id) && (/print ingredients/.test(said) || (theirs && said.includes(p.name)));
 };
 const FAMILIES: [x: string, printed: RegExp][] = [
   ["fruit juice", JUICE], ["juice", JUICE], ["juice concentrate", /juice (?:from )?concentrate/], ["white grape juice", /white grape juice/], ["pear juice", /pear juice/], ["vegetable juice", /vegetable juice/], ["fruit", /fruit|juice|puree|berr|mango|peach|banana|melon|honeydew|passion|citrus|orange|lemon|bergamot|pineapple|guava/],
   ["red 40", /red #40?\b/], ["red dye", /fd&c red/], ["yellow dye", /fd&c yellow/], ["blue dye", /fd&c blue/], ["yellow 6", /yellow #?6/], ["blue 1", /blue #1/], ["dye", DYE], ["dyes", DYE], ["artificial color", DYE], ["food dye", DYE], ["color", /color|fd&c|carotene/], ["food coloring", /color|fd&c|carotene/],
   ["preservatives", /benzoate|sorbate/], ["potassium sorbate", /potassium sorbate/], ["artificial sweeteners", /sucralose|acesulfame/], ["sucralose", /sucralose/], ["stevia", /stevia/], ["erythritol", /erythritol/], ["corn syrup", /corn syrup/], ["cane sugar", /cane|(?<!zero )\bsugar\b(?! free)/],
   ["milk", /whey|milk|cream|casein|yogurt|butter/], ["whey", /whey|milk|cream|casein|yogurt|butter/], ["coconut", /coconut/], ["soy", /soy|lecithin|tree nuts/], ["mint", /mint/], ["berries", /berr/], ["strawberry", /strawberr/], ["banana", /banana/], ["pineapple", /pineapple/], ["citrus", /citrus|orange|lemon|bergamot/],
-  ["cocoa", /chocolate|cocoa|mocha/], ["cinnamon", /cinnamon/], ["salt", /\bsalt\b/], ["citric acid", /citric acid/], ["natural flavors", /natural (?:(?:and|&) artificial )?flavor/], ["xanthan gum", /xanthan/], ["caramel color", /caramel color/], ["vanilla", /vanilla/], ["caramel", /caramel/], ["hazelnut", /hazelnut|tree nuts/],
+  ["cocoa", /chocolate|cocoa|mocha/], ["cinnamon", /cinnamon/], ["salt", /\bsalt\b/], ["citric acid", /citric acid/], ["natural flavors", /natural (?:(?:and|&) artificial )?flavor/], ["xanthan gum", /xanthan/], ["caramel color", /caramel color/], ["vanilla", /vanilla/], ["caramel", /caramel/], ["hazelnut", /hazelnut/],
 ];
 export const named = (is: RegExp) => (p: Product) => is.test(p.name);
 /** Names of more than one word are one thing. */

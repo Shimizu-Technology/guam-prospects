@@ -14,6 +14,7 @@ const MEANS = table<RegExp>({
   tea: /\b(?:teas?|matcha|chai)\b/,
   nut: /\b(?:nuts?|nutty|peanuts?|hazelnuts?|pistachios?|macadamias?|almonds?|coconuts?)\b|\bpb2\b/,
   flavor: /\bflavor(?:s|ings?)?\b/,
+  "nutty flavor": /\bnut(?:ty)? flavor\b/,
   // Juice that's there for its color is a color, and nobody's dye.
   dye: /\bfd c\b|\b(?:caramel|\d) color\b/,
   color: /\bfd c\b|\bcolor\b|\bcarotene\b/,
@@ -59,7 +60,7 @@ const SAME_FOOD = table({
   dairy: "milk", lactose: "milk", cheese: "milk", butter: "milk", cream: "milk", whey: "milk", casein: "milk", creme: "milk",
   soya: "soy", soybean: "soy", lecithin: "soy", cocoa: "chocolate", espresso: "coffee", matcha: "matcha", nuts: "nut", "tree nut": "nut", "palm oil": "palm", "oat milk": "oat", "soy milk": "soy", "rice milk": "rice", "almond milk": "almond", "coconut milk": "coconut",
   spearmint: "mint", peppermint: "mint", splenda: "sucralose", "ace k": "acesulfame", sweeteners: "sweetener", sweetened: "sweetener", sweet: "sweetener", "artificial sweeteners": "artificial sweetener", "artificial flavors": "artificial flavor", "artificial flavoring": "artificial flavor",
-  preservatives: "preservative", "corn syrup": "corn syrup", berries: "berry", flowers: "flower", floral: "flower", spices: "spice", citrusy: "citrus", nutty: "nut", "food dye": "dye", "color dye": "dye", "artificial color": "dye", "artificial colors": "dye", "artificial coloring": "dye", "artificial dye": "dye", "synthetic dye": "dye",
+  preservatives: "preservative", "corn syrup": "corn syrup", berries: "berry", flowers: "flower", floral: "flower", spices: "spice", citrusy: "citrus", nutty: "nutty flavor", "nut flavor": "nutty flavor", "food dye": "dye", "color dye": "dye", "artificial color": "dye", "artificial colors": "dye", "artificial coloring": "dye", "artificial dye": "dye", "synthetic dye": "dye",
   "red 4": "red 40", "red dye": "fd c red", "red food dye": "fd c red", "red food coloring": "fd c red", "red coloring": "fd c red", "yellow dye": "fd c yellow", "yellow food coloring": "fd c yellow", "blue dye": "fd c blue", "blue food coloring": "fd c blue",
   "food coloring": "color", "food color": "color", "added color": "color", colorant: "color", colour: "color", coloring: "color", colouring: "color",
   "fruit juices": "fruit juice", juices: "juice", "fruit juice concentrate": "fruit juice", "fruit concentrate": "juice concentrate", "juice from concentrate": "juice concentrate", "fruit puree": "fruit", melons: "melon", "tropical fruits": "tropical fruit", herbs: "herb", herbal: "herb",
@@ -108,6 +109,15 @@ export const holds = (p: Product, word: string): boolean => {
   // A label that only says "sugar" may well mean cane sugar.
   if (/\bcane sugar$/.test(food) && /\bsugar\b/.test(fold(INGREDIENTS.get(p.id) ?? ""))) return true;
   return p.warns.foods.includes(food) || (p.warns.askMilk === true && food === "milk") || (p.warns.facility !== undefined && SHARED.test(food)) || says(everything(p), food);
+};
+/** The same, without the facility: a choice of flavor isn't about where it's made. */
+export const tastes = (p: Product, word: string): boolean => p.warns.foods.includes(foodOf(word)) || says(everything(p), foodOf(word));
+/** Pages that say what it tastes of, not what's in it. */
+const NOTES = new Set("kona-fancy jamaican-blue-mountain french-roast-dark-italian colombian-supremo decaf-colombian-supremo lavazza-gran-espresso lavazza-super-crema organic-breakfast taro".split(" "));
+/** "Roasted hazelnut", when its page has the food as a tasting note and nowhere else. */
+export const tastingNote = (p: Product, food: string): string | undefined => {
+  if (!NOTES.has(p.id) || says(fold([p.name, INGREDIENTS.get(p.id), p.warns.lists].filter(Boolean).join(" , ")), foodOf(food))) return undefined;
+  return pieces(MENTIONS.get(p.id) ?? "").find((piece) => says(fold(piece), foodOf(food)));
 };
 /** Is this very word on its page? */
 export const mentions = (p: Product, word: string) => everything(p).split(" ").includes(word);

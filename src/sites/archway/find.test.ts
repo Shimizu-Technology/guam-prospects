@@ -667,12 +667,13 @@ const LEFTOVERS =
   "for 300 people|without shells|every week|by Friday|and rice|contain peanuts|no added salt|price|to Saipan|not the big one|for a wheat allergy|under $20|cheaper than Costco|open on Saturday|in bulk please|2%|with lids|for diabetics|broken bag last time|for my Rancilio|kosher|by Jan 15|12/31|by the 5th|🙏".split("|");
 
 const CONFIRM = /^We can’t confirm an? [\p{L}\p{N} -]+\. Ask us to check\.$/u;
-const LISTED = /^We don’t see [\p{L} ]+ here\. Ask us\.$/u;
+const LISTED = /^We don’t see [\p{L}\p{N}&%.’' -]+ here\. Ask us\.$/u;
 /** Says what it is we can't answer, and never what the answer is. */
 const UNKNOWN = [
   /^We may have read that wrong, so we haven’t guessed\.$/, /^No bagged coffee matches\. (?:This one powder|These \p{L}+ powders) may help\.$/u, /^Nothing here is quite that\. (?:This one|These [\p{L}\d]+) may help\.$/u,
   /^We can’t (?:check that from here|tell what to leave out)\. Ask us\.$/, /^Add an item or a brand, or ask us\.$/, /^We can’t check (?:for [\p{L}\p{N}, ]+|what’s [\p{L}-]+|what suits diabetes|the (?:sugar|caffeine|ingredients|roast)|calories|allergens|nutrition) from here\. Ask us\.$/u, /^Now add what you do want, or ask us\.$/,
   /^That leaves nothing on this list\. Ask us\.$/, /^We can’t find one here without [\p{L}\p{N}, ]+\. Ask us to check\.$/u, /^The supplier doesn’t list ingredients for (?:this one|these)\. Ask us to check for [\p{L}\p{N}, ]+\.$/u,
+  /^Not on this list\. Ask what we carry from (?:Karat|Tea Zone)\.$/, /^We found [\p{L}\p{N} “”]+\. Ask us (?:which contain|if it contains) [\p{L}\p{N}, ]+\.$/u,
 ];
 /** One of the few things a heading may say. A fact in it is on that item's own page, word for word. */
 function plainly(heading: string): boolean {

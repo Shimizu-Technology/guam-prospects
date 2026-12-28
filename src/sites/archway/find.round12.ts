@@ -2,13 +2,15 @@ import { FOODS } from "../../kit/diet";
 import { inEnglish } from "./contents";
 import { PARTNERS, PRODUCTS, type Product } from "./data";
 import { find, type Found } from "./find";
-import { page, rows, table, type Fail, type Want } from "./find.round11";
+import { NUTTY, page, rows, table, type Fail, type Want } from "./find.round11";
 import { INGREDIENTS } from "./ingredients";
 
 /** Round 12: every search in the two reviews, every food word in every language, every brand however it's spaced, and every name, brand, flavor and size said no to. Run from find.test.ts. */
 
 const HAZELNUTS = "We can’t confirm these hazelnut syrups are nut-free. Ask us to check.";
 const UNKNOWN = "We can’t tell from here. Ask us.";
+/** The kind of thing is known, and what's left to check is said in their words. */
+const toCheck = (word: string) => new RegExp(`^We found (?:\\d+ matches for “)?[\\p{L} ]+”?\\. Ask us (?:which contain|if it contains) ${word}\\.$`, "u");
 const NO_WINTERMELON = "We don’t see wintermelon here. Ask us.";
 const DECAF = /decaf/;
 const MILKY = /^(?:thai-tea|green-tea-matcha|java-chip|puremade-caramel-sauce|puremade-white-chocolate-sauce)$/;
@@ -17,7 +19,7 @@ const PRINTING = "/archway/printing";
 export const ROUND_12: [q: string, want: Want][] = [
   // Another language's word for it
   ["matcha sin leche", { n: 0, near: 0, left: "milk", says: "Our Green Tea Matcha lists milk and coconut. Ask us for one without milk." }], ["frappe powder no leche", { n: 0, near: 0, left: "milk" }], ["caramel sauce no leche", { n: 0, near: 3, never: MILKY, left: "milk" }],
-  ["frappe powder no mani", { n: 0, near: 0, left: "peanuts" }], ["frappe powder no huevos", { n: 0, near: 0 }], ["matcha no blorp", { n: 0, near: 0, says: UNKNOWN }], ["gatas", { n: 0, near: 0 }], ["soja", { n: 0, near: 0 }], ["cacahuate", { n: 0, near: 0 }], ["walang gatas matcha", { n: 0, never: MILKY }],
+  ["frappe powder no mani", { n: 0, near: 0, left: "peanuts" }], ["frappe powder no huevos", { n: 0, near: 0 }], ["matcha no blorp", { n: 0, near: 0, says: toCheck("blorp") }], ["gatas", { n: 0, near: 0 }], ["soja", { n: 0, near: 0 }], ["cacahuate", { n: 0, near: 0 }], ["walang gatas matcha", { n: 0, never: MILKY }],
   ["hazelnut syrup no nuts", { n: 0, near: 0, says: HAZELNUTS }], ["hazelnut syrup, no tree nuts", { n: 0, near: 0, left: "tree nuts" }], ["mango no banana", { n: 3, never: /crushed/, left: "banana" }],
   // What's left out is left out everywhere
   ["only caffeinated coffee", { n: 8, never: DECAF, left: "decaf" }], ["coffee no decaf", { n: 8, never: DECAF, left: "decaf" }], ["mango syrup and coffee but no decaf", { n: 10, has: ["mango-syrup", "puremade-mango-syrup", "kona-fancy", "lavazza-super-crema"], never: DECAF, left: "decaf", missing: "" }],
@@ -154,8 +156,10 @@ export const prints = (food: string) => {
   const milk = /^(?:milk|dairy|lactose|whey|casein|cheese|butter|cream)$/.test(food);
   if (food === "cream" || food === "butter" || food === "cheese") return new RegExp(`\\b${food}\\b`);
   if (milk) return /\b(?:milk|whey|casein|yogurt|cream|butter)\b/;
+  // "No walnut" is about a flavor. "No nuts" and "no peanuts" aren't.
+  if (NUTTY.test(food)) return new RegExp(`\\b${food.replace(/s$/, "")}`);
   if (/nut$/.test(food) && food !== "coconut") return food === "nut" ? /\bnuts?\b|hazelnut|pistachio|macadamia|almond|peanut/ : new RegExp(`${food}|tree nuts`);
-  if (/^(?:almond|walnut|pecan|pistachio|cashew|macadamia)$/.test(food)) return new RegExp(`\\b${food}`);
+  if (food === "cashew") return new RegExp(`\\b${food}`);
   if (/^soy/.test(food)) return /\bsoy/;
   return new RegExp(`\\b${food.replace(/y$/, "(?:y|ies)")}(?:s|es)?\\b`);
 };
@@ -215,7 +219,7 @@ export function round12(note: Fail, others: string[]): { cases: number; refused:
     for (const want of [...WANTED, ""]) {
       const q = `${want} no ${word}`.trim();
       const found = say(q);
-      if (listed(found).length > 0 || found.heading !== UNKNOWN) note(q, `lists ${listed(found).length} and says “${found.heading ?? told(found)}”`);
+      if (listed(found).length > 0 || !(want ? toCheck(word).test(found.heading ?? "") : found.heading === UNKNOWN)) note(q, `lists ${listed(found).length} and says “${found.heading ?? told(found)}”`);
     }
   // "Its page doesn’t list X" is only ever about a word they'd know, and only over pages that don't.
   for (const pair of PAIRS)
@@ -240,7 +244,7 @@ export function round12(note: Fail, others: string[]): { cases: number; refused:
   // Every brand, joined, spaced, dotted and dashed.
   for (const brand of [...new Set(PRODUCTS.map((p) => p.brand)), ...PARTNERS]) {
     const parts = brand.replace(/([a-z])(?=[A-Z])/g, "$1 ").split(/[\s.&-]+/).filter(Boolean);
-    const says = (found: Found) => `${rows(found)} | ${found.partners?.join() ?? ""}`;
+    const says = (found: Found) => `${rows(found)} | ${found.partners?.join() ?? ""}`.toLowerCase();
     for (const tail of ["", " syrup", " coffee, 2 cases"])
       for (const by of parts.length > 1 ? [" ", "", "-", "."] : [" "])
         for (const said of [parts.join(by), parts.join(by).toLowerCase(), parts.join(by).toUpperCase()]) if (says(find(said + tail)) !== says(find(brand + tail))) note(said + tail, `isn't the same as “${brand + tail}”: ${says(find(said + tail)).slice(0, 120)} /// ${says(find(brand + tail)).slice(0, 120)}`);

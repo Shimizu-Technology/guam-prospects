@@ -39,6 +39,11 @@ const PHRASES: [RegExp, string | ((all: string, word: string) => string)][] = [
     /^with /.test(all) && !/^with no /.test(all) ? all : `${{ milk: "dairy", nuts: "nut", peanuts: "nut" }[w] ?? w} free`],
   [/\b(any|much|there|contains?|have|has) sugar (?=in\b|\?|$)/g, "$1 sugarcontent "],
   [/\bdiabet(?:ics?|es)\b/g, "diabetic"],
+  // The percentage is about the coffee, not the crushed fruit with "100%" in its name.
+  [/\b(?:100pct|100|pure|all) (?:pure )?arabicas?\b|\barabicas? 100pct\b/g, "allarabica"],
+  [/\b100pct (?:pure |real )?(coffees?|beans?|espressos?)\b/g, "allcoffee $1"],
+  [/\bblue ?raspberr(?:y|ies)\b/g, "blueraspberry"],
+  [/\bblack labels\b/g, "black label"],
   [/\brobo(?:t)? ?co(?:u|o|up|op|oup)p?e?\b/g, "robot coupe"],
   [/\bchai (?:tea )?lattes?\b|\bchai teas?\b/g, "chai"],
   [/^drip$|\bdrip coffees?\b(?! (?:machine|maker|brewer|pot))|\bcoffees? drip$/g, "filtro"],

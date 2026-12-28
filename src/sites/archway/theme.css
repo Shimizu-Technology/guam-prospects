@@ -927,6 +927,28 @@ html:has([data-site="archway"] .tbs-drink) {
       font-weight: 700;
     }
   }
+  /* Two lines of a long order while they read the list. A tap opens the rest. */
+  .tbs-range-tools[data-tucked] .tbs-search {
+    textarea {
+      max-height: 79px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    /* The top of the third line would show in the padding. */
+    &::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      bottom: 2px;
+      left: 12px;
+      height: 11px;
+      background: #fff;
+      pointer-events: none;
+    }
+    button {
+      z-index: 1;
+    }
+  }
   .tbs-chips {
     position: relative;
     display: flex;
@@ -1186,6 +1208,10 @@ html:has([data-site="archway"] .tbs-drink) {
   .tbs-row-ask {
     grid-area: 1 / 2 / span 2;
     align-self: center;
+  }
+  /* Its first margin stays inside, so the bar's own can't swallow it. */
+  .tbs-results {
+    display: flow-root;
   }
   .tbs-results:focus {
     outline: none;
@@ -1925,13 +1951,14 @@ html:has([data-site="archway"] .tbs-drink) {
     }
     .tbs-machine {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.78fr);
+      /* Never drawn wider than the photo is. */
+      grid-template-columns: minmax(0, 1fr) min(43.82%, 896px);
     }
     .tbs-machine-art {
       grid-area: 1 / 2;
       position: relative;
-      /* Tall enough for the sign at the top and the whole badge, with room under it. */
-      min-height: clamp(480px, 39vw, 860px);
+      /* The badge, the sign and three cups. */
+      min-height: clamp(480px, 39vw, 800px);
       picture,
       img,
       svg {
@@ -1940,7 +1967,7 @@ html:has([data-site="archway"] .tbs-drink) {
         width: 100%;
         height: 100%;
         object-fit: cover;
-        object-position: 0 40%;
+        object-position: 45% 50%;
       }
     }
     .tbs-machine-copy {
