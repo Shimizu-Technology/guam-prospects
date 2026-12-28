@@ -842,7 +842,7 @@ function sentences() {
 /** Every brand and older name in it, the button's as well, is one of these. */
 const within = (found, ...ok) => [found, found.guess].filter((one) => one && one.kind !== "all").every((one) => one.brands.every((brand) => ok.includes(brand)) && one.older.every((name) => ok.some((brand) => name.startsWith(brand.name) || OLDER.some((past) => past.name === name && past.under === brand.id))));
 const holds = (found, ...all) => found.kind !== "all" && all.every((brand) => found.brands.includes(brand));
-const named2 = (say, a, b, c) => say.replace(/\b[ABC]\b/g, (at) => ({ A: a, B: b, C: c })[at].name);
+const named2 = (say, a, b, c, d) => say.replace(/\b[ABCD]\b/g, (at) => ({ A: a, B: b, C: c, D: d })[at]?.name ?? at);
 
 /** "Conditioner only: Dove, TRESemmé": the "only" is about every line, and nothing else is listed. */
 function onlyLists() {
@@ -1030,6 +1030,45 @@ const BEFORE_REPORT = [
   ["A men not the women one", "A", ""],
   ["A women, not the men one", "A", ""],
   ["B, A can wait", "?", "A"],
+  ["A, no B, plus C", "AC", "B"],
+  ["A no B plus C", "AC", "B"],
+  ["got A, wanted B", "B", "A"],
+  ["we got A, wanted B", "B", "A"],
+  ["got A, we ordered B", "B", "A"],
+  ["5 cs A, B later", "A", "B"],
+  ["2 cs A. B later", "A", "B"],
+  ["cancel A. keep B", "B", "A"],
+  ["A no longer needed, 2 cs B", "B", "A"],
+  ["we no longer need A, send B", "B", "A"],
+  ["don't want to run out of A", "A", ""],
+  ["we dont want to run out of A, send 2 cs", "A", ""],
+  ["not a huge order, 2 cs A", "A", ""],
+  ["2 cs A, not a huge order", "A", ""],
+  ["no problem if you're out of A, send B", "?B", ""],
+  ["2 cs A, no problem if you're out of B", "?A", ""],
+  ["A no longer needed", "?", "A"],
+  ["other than A, 2 cs B", "B", "A"],
+  ["other brands than A", "?", "A"],
+  ["A, no longer needed. 5 cs B", "B", "A"],
+  ["A not needed. 5 cs B", "B", "A"],
+  ["5 cs B. A later", "B", "A"],
+  ["5 cs B, A next week", "B", "A"],
+  ["we got A last week so this week only B", "B", "A"],
+  ["A ❌ B ✅", "?B", "A"],
+  ["A 👎 B 👍", "?B", "A"],
+  ["[x] A [ ] B", "?", ""],
+  ["you sent A, we ordered B", "B", "A"],
+  ["yes to B, no to A", "B", "A"],
+  ["switch from A to B", "B", "A"],
+  ["send B. not the A one", "B", "A"],
+  ["we dont want to run out of A this weekend", "A", ""],
+  ["we dont have any A left for the weekend", "A", ""],
+  ["not a huge order, just 2 cs A and 1 B", "AB", ""],
+  ["4 cs A no subs for Tumon cafe Friday", "A", ""],
+  ["no problem if out of A, 2 cs B is fine", "B", "A"],
+  ["A, no B, plus C and D", "ACD", "B"],
+  ["A no B, plus C", "AC", "B"],
+  ["got A last time, wanted B", "?B", "A"],
   ["A 0", "?", "A"],
   ["A: 0", "?", "A"],
   ["0 A", "?", "A"],
@@ -1061,6 +1100,11 @@ function kindsToo() {
     check(`${kind} everything except corn flakes`, (found) => ids(found).join() === ids(find(kind)).join(), `should list what "${kind}" lists`);
     check(`${kind} men not the women one`, (found) => found.brands.length + found.older.length > 0, "lists the closest");
   }
+  // "Any scent but lavender" never lists the lavender one. "Anything but watermelon Trident" is about Trident's alone.
+  for (const flavor of ["lavender", "strawberry", "mint", "watermelon", "mango", "lychee", "cinnamon", "chocolate"])
+    for (const what of [...KINDS_SAID, "air freshener", ...BRANDS.map(({ name }) => name)])
+      for (const say of [`${what}, any scent but ${flavor}`, `${what} any flavor except ${flavor}`, `anything but ${flavor} ${what}`])
+        check(say, (found) => found.kind === "all" || !found.brands.some((brand) => (KINDS_SAID.includes(what) || what === brand.name || !say.startsWith("anything")) && found.posted.get(brand.id).slice(0, found.asked.get(brand.id)).some((item) => item.name.toLowerCase().includes(flavor))), `never the ${flavor} one`);
   const plain = status(find("kelloggs"));
   for (const say of ["kelloggs everything except corn flakes", "kelloggs, no corn flakes", "kelloggs everything but rice krispies"]) check(say, (found) => found.kind === "none" && status(found) === plain, "is answered the way Kellogg's is");
   for (const { name } of BRANDS) check(`${name} men not the women one`, (found) => /hasn’t posted .* men’s items/.test(status(found)), "says none is posted for men");
@@ -1069,8 +1113,8 @@ function beforeReport() {
   part = "before a report";
   for (const [say, want, never] of BEFORE_REPORT)
     BRANDS.forEach((a, i) => {
-      const them = { A: a, B: BRANDS[(i + 5 + ((i * 3) % 12)) % BRANDS.length], C: BRANDS[(i + 20 + ((i * 7) % 15)) % BRANDS.length] };
-      check(named2(say, them.A, them.B, them.C), (found) => {
+      const them = { A: a, B: BRANDS[(i + 5 + ((i * 3) % 12)) % BRANDS.length], C: BRANDS[(i + 20 + ((i * 7) % 15)) % BRANDS.length], D: BRANDS[(i + 40) % BRANDS.length] };
+      check(named2(say, them.A, them.B, them.C, them.D), (found) => {
         const all = [found, found.guess].filter((one) => one && one.kind !== "all");
         if (never === "both" ? all.some((one) => one.brands.includes(them.A) && one.brands.includes(them.B)) : [...never].some((at) => all.some((one) => one.brands.includes(them[at]) || one.older.some((name) => name.startsWith(them[at].name))))) return false;
         return want.startsWith("?") || (holds(found, ...[...want].map((at) => them[at])) && found.brands.length === want.length);
