@@ -108,13 +108,75 @@ function withoutName(text: string, isGoods: IsFood): string {
 }
 
 const A_NO = /\b(?:no|not|never|without|except|stop|quit)\b|n['’]t\b|\b(?:dont|doesnt|didnt|wont|cant)\b/i;
-/** Talk around an order that names no food and changes nothing about one. */
 /** "Hi" and "tnx" around an order say nothing about the food. "No thanks" does. */
 const greeted = (text: string) => {
   const own = text.replace(/^\W*(?:(?:hi|hello|hey|thanks|thank you|thx|tnx)\b[\s,.!-]*)+/i, "").replace(/(?<!\b(?:no|nah|nope)[\s,]*)[\s,.!–—-]+(?:(?:hi|hello|thanks|thank you|thx|tnx)\b[\s,.!]*)+$/i, "");
   return /\p{L}{3}/u.test(own) ? own : text;
 };
 
+const VILLAGE = "tamuning|(?:upper )?tumon|maite|dededo|yigo|hag[aå]t[nñ]a|agana(?: heights)?|mangilao|barrigada|agat|harmon|mongmong|toto|sinajana|ordot|chalan pago|yona|talo['’]?fo['’]?fo|inalahan|inarajan|malesso|merizo|umatac|santa rita|piti|asan|anigua|guam";
+const WHERE_TO: RegExp[] = [
+  // "Circle K Tamuning bacon 2 cs"
+  new RegExp(`^\\W*(?:circle k|7-?eleven|abc stores?|pay-?less)(?: (?:supermarkets?|markets?))?(?: (?:${VILLAGE})\\b)?[\\s,:–—-]+(?=\\p{L}|\\d)`, "giu"),
+  // "Bacon deliver to Pay-Less Maite", "2 cs bacon. Invoice to Joe's Diner", "Call Mike."
+  /[\s,.;–—-]+(?:(?:please|pls|and) )?(?:deliver(?:y|ed)?|invoice|bill|receipt)(?: (?:it|this|goes))? to (?:the |our |my )?(?:(?!\b(?:and|also|plus|add|with|need|want|send|but|then)\b)[^,.;:!?\n\d]){2,40}(?=[\s.!]*$|[.\n])/giu,
+  /[\s,.;–—-]+(?:(?:please|pls|and) )?(?:call|text) (?:me |us |first )?(?:before|when|upon|on|once) (?:the |you |your |it['’]?s? )?(?:deliver(?:y|ing)?|arriv\w+|drop ?off|coming|here|there|ready|unloading|outside|on the way|get here)(?:[\s,–—-]+ask for \p{L}+)?(?=[\s.!]*$|[.,;\n])/giu,
+  /[.;\n–—-]\s*(?:[Pp]lease |[Pp]ls )?(?:[Cc]all|[Tt]ext|[Aa]sk for|[Cc]ontact) \p{Lu}\p{Ll}+(?=[\s.!]*$|[.\n])/gu,
+];
+const PACKING = "(?:(?:plastic|paper|foam|extra|disposable|shopping|price|ice) )?(?:bags?|lids?|straws?|labels?|stickers?|receipts?|napkins?|utensils?|cutlery|forks?|spoons?|knives|chopsticks|sleeves|stirrers?|carriers?|trays?|box(?:es)?|ice|condiments|(?:gift )?wrap(?:ping)?|tape|pallets?|styrofoam|plastic)";
+/** "Bacon and kiwi, no lids": how to pack it. None of those is on this list, so it says nothing about the food. */
+const PACKED = [new RegExp(`[\\s,.;–—-]*(?:(?:and|but|with|please|pls) )*\\b(?:no|without|skip the|hold the|(?:we |i )?(?:don['’]?t|do not) (?:need|want|send|include)) (?:the |any |more )*${PACKING}(?:(?:,| or| and|,? no) (?:no )?${PACKING})*(?: (?:please|pls|thanks|needed))*(?=[\\s.!]*$|[.,;\\n]|\\s+and (?:no|not)\\b)`, "giu"), new RegExp(`^\\W*(?:no|without|skip the|hold the) ${PACKING}(?:(?:,| or| and) ${PACKING})*[\\s,.;:–—-]*(?=(?:just|only|need|send)\\b|\\d)`, "iu")];
+/** Where it goes, who to bill and who to call name no food. They come off only when an order is still there without them. */
+function withoutNotes(text: string, isFood: IsFood): string {
+  let plain = text;
+  for (const note of WHERE_TO) {
+    const next = plain.replace(note, (all: string) => (A_NO.test(all) ? all : " "));
+    if (next !== plain && isFood(next)) plain = next.trim();
+  }
+  for (const note of PACKED) {
+    const next = plain.replace(note, " ").replace(/^\s*just /i, "").trim();
+    if (next !== plain && isFood(next)) plain = next;
+  }
+  return plain;
+}
+
+/** "Bacon, no substitutes": only what they named, and nothing close to it. */
+const NO_OTHERS = /[\s,.;(–—-]*\b(?:(?:with )?no|without)(?: any)? (?:substitut\w*|subs|alternatives?|alternates?|equivalents?|replacements?|swaps)(?: (?:please|pls|thanks|ok|okay))*[\s.!)]*(?=$|[\n,.;])/gi;
+
+const PAIR = /\s*((?:(?!\b(?:yes|no|yep|nope|nah)\b)[^\n:=();])+?)\s*(?:[:=(]|[,–—-](?= ?\p{L}))?\s*\b(yes|yep|yeah|no|nope|nah)\b\s*\)?(?:[\s,;.!|/]|and\b|but\b)*/giuy;
+/** "Taro: no, pita: yes" and "taro (no) pita (yes)": each answer belongs to the food in front of it. */
+function answeredEach(text: string, isFood: IsFood): Told {
+  const [yes, no]: [string[], string[]] = [[], []];
+  PAIR.lastIndex = 0;
+  for (let at = 0; at < text.length; at = PAIR.lastIndex) {
+    const found = PAIR.exec(text);
+    if (!found || !isFood(found[1]!)) return { text, no: [] };
+    (/^y/i.test(found[2]!) ? yes : no).push(found[1]!.trim());
+  }
+  if (yes.length === 0 || no.length === 0) return { text, no: [] };
+  return { text: `${yes.join(", ")}, ${no.map((food) => `no ${food}`).join(", ")}`, no };
+}
+
+const TOO_MUCH = "too (?:expensive|pricey|costly|much|high|dear)";
+const OVER_IT: RegExp[] = [
+  new RegExp(`^\\W*(?:no|not|skip|forget)(?: more)? (?:the |any )?([^,.;:!?\\n\\d]{3,40}?)[,.;]\\s*([^.;:!?\\n]+?),? instead[\\s.!]*$`, "iu"),
+  new RegExp(`^\\W*(?:the |your )?([^,.;:!?\\n\\d]{3,40}?)(?:['’]s| is| are| got| cost)?(?: way| getting| just)* ${TOO_MUCH}(?: now| for us)?[,.;]\\s*(?:so )?([^.;:!?\\n]+?),? instead[\\s.!]*$`, "iu"),
+  /^\W*(?:please |pls |can you |can we |lets |let['’]s )*get(?:ting)? rid of (?:the |our |my |all (?:the )?)*([^,.;:!?\n\d]{3,60}?)(?:[,.;]+\s*(?:and |then )?|\s+(?:and|then)\s+)(?:(?:just|please|pls|then) )*(?:add|send|get|give(?: me| us)?|bring|put|need|want|we want|we need)(?: in)?(?: (?:me|us))? ([^.;:!?\n]+?)(?: instead)?[\s.!]*$/iu,
+  /^\W*(?:we|i) (?:never|dont|don['’]t|do not) (?:ever |really )?use (?:the |any )?([^,.;:!?\n\d]{3,40}?)[,.;]\s*(?:so )?(?:what|which|any) (?:kinds? of |types? of |other )?([^.;:!?\n]+?) (?:do|have) (?:you|u)(?: guys)?(?: have| got| carry| sell)?[\s.!?]*$/iu,
+];
+/** "No taro, pita instead", "taro is too expensive, pita instead", "get rid of the taro, add pita". */
+function overIt(text: string, isFood: IsFood, isGoods: IsFood): Told {
+  for (const read of OVER_IT) {
+    const found = read.exec(text);
+    if (!found) continue;
+    const [no, wanted] = [foodsIn(found[1]!), found[2]!.replace(ASKS, "").replace(TRAIL, "")];
+    if (no.length === 0 || !no.every(isFood) || !foodsIn(wanted).every(isGoods) || !foodsIn(wanted).length || NOT_ANY_MORE.test(wanted)) continue;
+    return { text: no.length === 1 && !/,|\band\b/.test(wanted) ? `${wanted} instead of ${no[0]!}` : `${wanted}, ${no.map((food) => `no ${food}`).join(", ")}`, no };
+  }
+  return { text, no: [] };
+}
+
+/** Talk around an order that names no food and changes nothing about one. */
 function lessTalk(text: string): string {
   const plain = text
     .replace(/\s+(?:these days|lately|nowadays)\b/gi, "")
@@ -199,7 +261,7 @@ const NOT_ANY_MORE = /\b(?:no|not|never|without|except|cancel|skip|hold)\b|n['�
 const IN_FOOD = /\b(?:pork|beef|meats?|fish|seafood|shellfish|shrimps?|eggs?|milk|dairy|cheese|wheat|gluten|flour|soy|nuts?|peanuts?|sesame|sugar|salt|msg|oil|onions?|garlic|corn|alcohol|lactose|mustard|spicy?|additives?)\s*$/i;
 /** "No spam: corned beef, tuna": the one in front comes off the list after it. "No Hormel: chili, ham" is any other brand of them. */
 function listUnder(text: string, isFood: IsFood, isGoods: IsFood, isBrand: IsFood, isListed: IsFood): Told {
-  const found = /^\W*(?:(?:hi|hello|hey|thanks|please|pls|ok|okay)\b[\s,.!-]*)*(?:no|not|skip|minus|without) (?:the |any |more )?([^:,;\n]{3,40}?)\s*:\s*([^:]+)$/iu.exec(text);
+  const found = /^\W*(?:(?:hi|hello|hey|thanks|please|pls|ok|okay)\b[\s,.!-]*)*(?:no|not|skip|minus|without|w\/o) (?:the |any |more )?([^:,;\n]{3,40}?)\s*:\s*([^:]+)$/iu.exec(text);
   if (!found) return { text, no: [] };
   const [, food, list] = found as unknown as [string, string, string];
   const wanted = list.replace(TRAIL, "");
@@ -213,6 +275,8 @@ interface Told {
   text: string;
   /** The foods it says no to. */
   no: string[];
+  /** Nothing close to it either: "no substitutes". */
+  strict?: boolean;
 }
 
 /** All of the above, in order. `isGoods` is any food at all, on this list or not, and `isExact` is one of ours with nothing misspelled. */
@@ -220,7 +284,10 @@ export function plainly(typed: string, { isFood, isExact, isGoods, isBrand, isLi
   const tail = signature(typed);
   // "Bananas - Kiwi from New Zealand" could be an order for both. "- Olive from Reef Hotel" is somebody's name.
   const name = isExact(tail.split(/,|@|\b(?:at|from)\b/)[0]!) && !PLACE.test(tail) ? "" : tail;
-  const text = insteadOf(lessTalk(greeted(withoutLetterhead(withoutName(name ? typed.slice(0, typed.length - name.length) : typed, isGoods), isGoods))).replace(/(?<![\p{L}])['’]?cept(?: for)?(?= )/giu, "except").replace(DELIVER, "$1send "), isFood, isListed);
-  for (const read of [doneWith(text, isFood, isGoods), notYet(text, isFood), listUnder(text, isFood, isGoods, isBrand, isListed)]) if (read.text !== text) return read;
-  return { text: noneOf(theOne(byVerb(ranOut(noThanks(text, isFood), isFood), isFood), isFood), comesOther), no: [] };
+  const all = withoutNotes(greeted(withoutLetterhead(withoutName(name ? typed.slice(0, typed.length - name.length) : typed, isGoods), isGoods)), isFood);
+  const alone = all.replace(NO_OTHERS, "\n").trim();
+  const strict = alone !== all && isGoods(alone);
+  const text = insteadOf(lessTalk(strict ? alone : all).replace(/(?<![\p{L}])['’]?cept(?: for)?(?= )/giu, "except").replace(DELIVER, "$1send "), isFood, isListed);
+  for (const read of [answeredEach(text, isFood), overIt(text, isFood, isGoods), doneWith(text, isFood, isGoods), notYet(text, isFood), listUnder(text, isFood, isGoods, isBrand, isListed)]) if (read.text !== text) return { ...read, strict };
+  return { text: noneOf(theOne(byVerb(ranOut(noThanks(text, isFood), isFood), isFood), isFood), comesOther), no: [], strict };
 }

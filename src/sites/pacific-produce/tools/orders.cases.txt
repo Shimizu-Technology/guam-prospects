@@ -168,3 +168,6 @@ any fish? tuna or cod is ok = fish-sticks tuna-water-packed | cod
 pls send 1 cs jelly 1 cs crackers 1 cs cereal = oatmeal-regular | jelly crackers cereal
 no spam: vienna sausage, corned beef = corned-beef corned-beef-hash frankfurters-8-inch-frozen pork-link-sausage beef-hot-links portuguese-sausage | vienna sausage
 canned corn, not cream style = whole-kernel-corn-frozen mini-corn-on-the-cob | canned corn
+// Yes and no after each food, delivery notes, packing and swaps: what's named as not found.
+bacon and tomato paste, no subs = bacon-pre-cooked | tomato paste
+// Notes and noes together: what's named as not found.

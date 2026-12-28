@@ -1037,6 +1037,39 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   }
 }
 
+/* 50. Yes and no after each food, notes about the delivery, how to pack it, "no substitutes", and one food over another. */
+{
+  const NAMES = "bacon,romaine,celery,bananas,macaroni,popcorn,broccoli,carrots,potatoes,kiwi,watermelon,oranges,pears,cauliflower,green cabbage,chicken thighs,chicken wings,pullman ham,cornstarch,grapes,rigatoni,orange juice,tomato puree,peanut butter,raisins".split(",");
+  const own = new Map(NAMES.map((name) => [name, ids(rows(hear(name)))]));
+  const apart = (a, b) => !own.get(a).some((id) => own.get(b).includes(id)) && !a.split(" ").some((w) => b.split(" ").includes(w));
+  // Each form, what has to show and what mustn't.
+  const FORMS = [
+    ...["A(no) B(yes)", "A (no), B (yes)", "A: no B: yes", "A: no\nB: yes", "A=no B=yes", "A no B yes", "B yes A no", "B(yes) A(no)", "minus A: 2 cs B", "w/o A: 2 cs B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "get rid of A and add 2 cs B", "A next week, B now", "we never use A. what B do you have"].map((form) => [form, "B", "A"]),
+    ...["2 cs A before Friday", "2 cs A, call before delivery - ask for Joe", "5 cs A. Invoice to Joe's Diner", "im a private chef need 2 A", "3 cs A for Friday. Call Mike.", "3 cs A. Call Mike.", "circle k tamuning A 2 cs", "A deliver to Pay-Less Maite", "2 cs A, no substitutes", "2 cs A, no substitutions", "2 cs A, no alternatives"].map((form) => [form, "A", ""]),
+    ...["bags", "lids", "straws", "napkins", "labels", "ice", "plastic bags"].flatMap((packing) => [`A and B, no ${packing}`, `2 cs A, 1 cs B, no ${packing} please`, `no ${packing} just A and B`]).map((form) => [form, "AB", ""]),
+    ...["no lobsters just A and B", "need drinks for fiesta this weekend: A, B", "need food for the party: A, B"].map((form) => [form, "AB", ""]),
+    ...["don't swap A for B", "you sent B instead of A"].map((form) => [form, "", "AB"]),
+  ];
+  for (const [form, wanted, refused] of FORMS)
+    for (const [i, A] of NAMES.entries())
+      for (const step of [1, 8, 13]) {
+        const B = NAMES[(i + step) % NAMES.length];
+        if (!apart(A, B)) continue;
+        const food = { A, B };
+        const text = form.replace(/\b[AB]\b/g, (letter) => food[letter]);
+        const got = hear(text);
+        const seen = ids(rows(got));
+        for (const letter of wanted) check(got.kind === "foods" && !got.unsure && own.get(food[letter]).some((id) => seen.includes(id)), `${JSON.stringify(text)} loses ${food[letter]}: ${got.kind}`);
+        for (const letter of refused) check(!own.get(food[letter]).some((id) => seen.includes(id)), `${JSON.stringify(text)} shows ${food[letter]}`);
+        // Nobody's name, no place and nothing about packing is a food we don't have.
+        check(!got.unlisted?.some((name) => !/lobster/.test(name)), `${JSON.stringify(text)} says ${got.unlisted} isn't on the list`);
+      }
+  for (const [text, name] of [["canned corn, no substitutes", "canned corn"], ["tomato paste, no substitutions", "tomato paste"], ["bacon and tomato paste, no alternatives", "tomato paste"]]) {
+    const got = hear(text);
+    check(got.near.length === 0 && got.unlisted?.includes(name), `${text} still suggests ${ids(got.near)}`);
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);

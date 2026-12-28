@@ -962,7 +962,26 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** The way in from the page. */
   const hear = (words: string): Heard<T> => {
-    const { text, no } = inPlain(words);
+    const { text, no, strict } = inPlain(words);
+    const read = hearPlain(text, no);
+    // "You sent kiwi instead of bananas" is about a delivery that came wrong. Nothing in it is an order.
+    if (read.kind === "foods" && /\b(?:sent|gave|got|received|delivered|came|brought)\b[^.;!?\n]*\b(?:instead of|rather than)\b/i.test(words) && !/\b(?:need|want|send|please|pls|can|could|\d+ ?(?:cs|cases?))\b/i.test(words)) return { kind: "need", matches: [], near: [] };
+    return strict ? nothingElse(read, text) : read;
+  };
+
+  /** "No substitutes": the close rows go, and a food that only had those is named as not on the list. */
+  function nothingElse(read: Heard<T>, text: string): Heard<T> {
+    if (read.kind !== "foods" || read.unsure || read.near.length === 0) return read;
+    const itself = (part: Part) => find(`${part.raw.replace(HOW_MANY, "").replace(/\b\d+(?:\.\d+)? ?(?:lbs?|oz|cs|cases?)?\b/gi, " ").trim()} `);
+    const parts = inParts(text).map((part) => ({ name: part.raw.replace(HOW_MANY, "").trim(), found: itself(part) }));
+    const near = read.near.filter((it) => parts.some(({ found }) => found.matches.includes(it)));
+    const lost = parts.filter(({ found }) => found.matches.length === 0 && found.near.some((it) => read.near.includes(it))).map(({ name }) => name);
+    const unlisted = [...new Set([...(read.unlisted ?? []), ...lost])];
+    if (read.matches.length + near.length === 0) return unlisted.length > 0 ? { kind: "none", matches: [], near: [], unlisted } : read;
+    return { ...read, near, unlisted };
+  }
+
+  const hearPlain = (text: string, no: string[]): Heard<T> => {
     const { typed, unsaid } = howItComes(text);
     const all = allBut(typed);
     if (all) return all;
@@ -1058,6 +1077,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const ways = but ? split(but[2]!).filter((w) => !FILLER.has(w)) : all.filter((w) => !named.includes(w) && (describes(single(w)) || isHow(w) || w === "sodium"));
     const noun = (but ? all : all.filter((w) => !ways.includes(w))).join(" ");
     if (ways.length === 0 || !noun || ways.some((w) => (ALLERGENS.has(single(w)) && !/\bwhole[- ]?wheat\b/i.test(own)) || single(w) === "pork" || (SEASONING.has(single(w)) && !/\bin\b|\bsyrup$/i.test(own)))) return null;
+    // "Canned peaches, no can" can't be both.
+    if (but && ways.some((w) => isHow(w) && all.some((x) => x.startsWith(w) || w.startsWith(x)))) return null;
     const found = find(`${noun} `);
     // "Onions" are only the green ones here.
     const rows = found.matches.length === 0 && found.near.length === 1 ? found.near : found.matches;
