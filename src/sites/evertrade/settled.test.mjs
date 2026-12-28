@@ -116,6 +116,12 @@ for (const [a, b, isA, isB] of PAIRS) {
   for (const aside of ["A, skip the fries", "A, no milk this week", "A please, don't be late", "2 cs A, no chicken"]) check(put(aside), [isA], []);
 }
 for (const [a, b, isA, isB] of PAIRS) for (const said of ["B but please do not include A", "B, please don't include A", "B please exclude A", "B but hold the A", "we don't have any more B can we get 3 cases", "we're out of B, please send 2 cs"]) if (!/^\d/.test(b) || !/^we/.test(said)) check(said.replace(/\bA\b/g, a).replace(/\bB\b/g, b), [isB], [isA]);
+for (const [a, b, isA, isB] of PAIRS) if (!/^\d/.test(a)) for (const said of ["out of space for A, need B", "B, we have no room for A", "my other guy brings the A, need B", "B, our supplier already has A", "B (x A)"]) check(said.replace(/\bA\b/g, a).replace(/\bB\b/g, b), [isB], [isA]);
+check("napkins, no gloves or any forks", [/napkin/i], [/glove/i, /fork/i]);
+check("paper cups, no foam or any plastic", [/^Paper cup/], [FOAM, /plastic/i]);
+check("forks, no plastic or anything with wood", [/^Fork/], [/plastic/i, /wood/i]);
+check("napkins or any paper towels", [/napkin/i, /paper towel/i], []);
+check("my other guy has cheaper napkins, can you match", [/napkin/i], []);
 check("paper cups no 12 oz and foam cups no 16 oz", [/^Paper cup.*\| 16/, /^Styrofoam cup.*\| 12/], [/^Paper cup.*\| 12/, /^Styrofoam cup.*\| 16/]);
 check("trash bags no black and gloves no latex", [/^Trash bag, clear/, /vinyl/i], [/^Trash bag, black/, /latex/i]);
 for (const same of ["no scoops, just dishers", "no trash bags, just garbage bags", "no foam cups, just styrofoam cups", "no hotel pans, just steam table pans"]) check(same, [], [/./]);

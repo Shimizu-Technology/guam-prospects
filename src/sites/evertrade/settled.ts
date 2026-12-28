@@ -223,6 +223,13 @@ const BESIDE: [RegExp, string][] = [
 const LEAVE_OUT = /[,;]?\s*\b(?:but |and )?(?:(?:please|pls|plz|kindly)[, ]+)?(?:(?:do not|don['’]?t) (?:(?:please|pls) )?(?:include|add|send|give (?:me|us)|put in|mix in|throw in)(?: (?:me|us))?|(?<=(?:but|and|please|pls) )(?:exclude|leave (?:off|out)|hold(?= the (?!order|rest|delivery|line|door)[a-z\d]))(?![^\n]*\b(?:till|until|for|by|at)\b))(?: (?:any|the))?\s+(?=[a-z\d])/gi;
 /** "We don't have any more napkins, can we get 3 cases": out of them, and ordering more. */
 const RESTOCK = /^\s*(?:(?:hi|hello|hey|so|ok)[ ,!.]+)*(?:(?:we|i)(?: are|['’]?re| am|['’]?m)? )?(?:(?:all |completely |totally |just )?(?:do not|don['’]?t) have (?:any(?: more)?|anymore|no more)|(?:have|got) no more|(?:have|got) no|(?:all |just )?(?:ran |run |running )?out of|no more)(?: of)? (?:the |our )?([^,;.?!\n]+?)(?: left| anymore)?[,;.!]?\s+(?:(?:so|and|please|pls) )*(?:(?:can|could|may) (?:we|i|you)(?: please)? (?:get|have|order|send|bring|do)(?: us| me)?|(?:we |i )?(?:need|want)|(?:please |pls )?send(?: us| me)?)(?: (?:another|more|some))?(?: (\d+ ?(?:cs|cases?|bx|boxes|packs?|cartons?|ctns?|dozen|dz|sleeves?|rolls?)?))?(?: more)?(?: of (?:them|those|it))?(?: (?:please|pls|thanks))*[\s.?!]*$/i;
+/** Other ways of saying no: no room for it, somebody else brings it, crossed off with an x, or carried on by "or any". */
+const ALSO_NO: [RegExp, string][] = [
+  [/\b(?:(?:(?:we|i)(?: are|['’]?re| am|['’]?m)? )?(?:out of|short on|have no(?: more)?|got no(?: more)?|(?:do not|don['’]?t) have(?: any| the)?|no)) (?:space|room|storage)(?: left)? for (?:the |any |more )?(?=[a-z\d])/gi, "no "],
+  [/\b(?:(?:my|our|the|an) ?other (?:guy|lady|supplier|vendor|distributor|store|place|company)|(?:my|our|another) (?:guy|supplier|vendor|distributor))(?: already)? (?:brings?|has|does|supplies|covers|handles|sends|delivers|is bringing|gets)(?: us| me)? (?:the |our |my )?(?=[a-z\d])(?!(?:better|cheaper|lower|good|more|it|them|that|this|these|a|on|every|same)\b)/gi, "no "],
+  [/\((?:x|minus) (?=[a-z\d][^()]*\))([^()]*)\)/gi, "no $1"],
+  [/(?<=\b(?:no|not|without|except) [^,;.\n]{2,40}?)[ ,]+(?:or|nor|and) any(?:thing)?(?: (?:other|else|more))?(?: (?:with|made (?:of|from|with)|in))?(?: any)? (?=[a-z\d])/gi, " or "],
+];
 /** "No milk this week" is a no to milk, whichever week it is. */
 const NOT_THIS_WEEK = /\b(no (?!rush\b|need\b)[a-z][a-z -]{2,30}?) (?:this (?:week|time|order|month)|today|for now|right now)(?=\s*(?:$|[,.;\n)]))/gi;
 
@@ -240,6 +247,20 @@ export function settled(typed: string, words: Words): Settled {
   text = text.replace(/\b(?:without|w\/o|minus) (?:a |the |any )?wrapp(?:ers?|ings?)\b/gi, "not wrapped").replace(/\b(no|not|except|without|minus) ((?:the |any )?)straw-less sippers?(?: (?:lids?|ones?|kinds?))?\b/gi, "$1 $2straw-less").replace(/\bno (?:the |any )?(?=straw-less\b(?! (?:sipper )?lids?))/gi, "not ");
   // Both the pads and the foil print it as "heavy duty".
   if (/\b(?:pads?|foil|scourers?)\b/i.test(text)) text = text.replace(/\bheavy\b(?![ -]?(?:duty|weight))/gi, "heavy duty");
+  const instead: string[] = [];
+  for (const [said, put] of ALSO_NO) {
+    // "My other guy brings the portion cups, need tumblers": those rows go, and the word cup stays.
+    const before = instead.length;
+    if (put !== " or ") text = text.replace(new RegExp(`${said.source}([^,;.()\\n]+)\\)?`, "gi"), (all, ...got: unknown[]) => {
+      const off = String(got.filter((one, i) => typeof one === "string" && i < got.length - 2).at(-1) ?? "");
+      const rest = text.replace(all, " ");
+      if (/^\(/.test(all) || !oursIn(off, words) || !oursIn(rest, words) || /\b(?:no|not|but)\b/i.test(off)) return all;
+      instead.push(...off.split(/\s+(?:and|or|&)\s+/i).map((one) => one.replace(COUNTED, "").trim()));
+      return "";
+    });
+    if (instead.length > before) text = text.replace(/^[\s,;.]+|[\s,;]+$/g, "");
+    text = text.replace(said, put);
+  }
   text = text.replace(LEAVE_OUT, (all, at: number) => (at > 0 && !/[.;:\n]/.test(text) && oursIn(text.slice(0, at), words) ? " not " : all));
   const low = RESTOCK.exec(text);
   if (low && oursIn(low[1]!, words) && !/\b(?:no|not|but|only)\b/i.test(low[1]!)) text = `${low[2] ? `${low[2].trim()} ` : ""}${low[1]!}`;
@@ -252,7 +273,6 @@ export function settled(typed: string, words: Words): Settled {
   const wants = NONE_THERE.exec(text);
   if (wants && (words.code(wants[1]!) || wordsOf(wants[1]!).some((word) => words.kind(word)))) return { ...settled(wants[1]!, words), asks: true };
   if (/\b(?:no|not|never|n|da|dis|sum|don['’]?t)\b/i.test(text)) for (const [said, put] of BESIDE) text = text.replace(said, put);
-  const instead: string[] = [];
   text = swapped(thisTime(notToday(text, words, instead), words).replace(NOT_THIS_WEEK, "$1"), words, instead);
   // "SJ91, no milk": a code, and a no to something this list never had.
   const beside = /^([^\n]*?[a-z\d])[,;.]? (?:and |but )?(?:no|skip the|without) ([a-z]{3,}(?: [a-z]{3,})?)[\s.!]*$/i.exec(text);
