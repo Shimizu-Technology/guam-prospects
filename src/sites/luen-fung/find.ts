@@ -2641,7 +2641,8 @@ function standIn(typed: string, pages: Book): { text: string; back: (said: strin
   const { refused, wanted } = refusals(typed);
   let text = typed;
   const put: [string, string][] = [];
-  const theirs = new Set<Line>();
+  // What stands in is never shown: nobody asked for it.
+  const theirs = new Set<Line>(STANDS_IN.filter((name) => !typed.toLowerCase().includes(name)).flatMap((name) => lookUp(pages.every, pages, name, false)?.found ?? []));
   let plain = /./;
   for (const stems of refused) {
     const no = inFull(typed, stems);

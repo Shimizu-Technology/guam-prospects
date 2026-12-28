@@ -3,7 +3,7 @@ import { readPack, spellOut } from "./plain";
 import type { Found, Line } from "./find";
 
 /** Everything a row prints. "Head off" says there's no head, so it doesn't count as printing one. */
-const printed = (l: Line) => `${l.description} ${spellOut(l.description)} ${l.brand} ${l.packSize} ${readPack(l)}`.replace(/\b(?:head|shell|tail|skin|bone)s?[ -](?:off|out)\b/gi, " ");
+const printed = (l: Line) => `${l.description} ${spellOut(l.description)} ${l.brand} ${l.packSize} ${readPack(l)}`.replace(/\b(?:head|shell|tail|skin|bone)s?[ -](?:off|out)\b/gi, " ").replace(/\bless (?=[a-z])/gi, "low "); // LESS SODIUM is less of the sodium, and still soy sauce.
 const HAS_NO = /\b(?:non?|not|without|w\/o(?:ut)?|less)\b/;
 /**
  * Non-food is one of our own shelves, and no no to food. In "PLASTIC TRASH BAG TALL 13 GAL -ING002740016", typed as it's
@@ -31,7 +31,15 @@ export const hidden = { rows: 0, on: new Map<string, string[]>() };
 export function lessRefused(found: Found, typed: string, typing = false): Found {
   const rows = [...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)];
   const words = said(typed, rows);
-  if (refusals(words).refused.length === 0) return found;
+  const { refused } = refusals(words);
+  if (refused.length === 0) return found;
+  // "No soy sauce and jasmine rice" is a no to both, so the second half is nothing to look up, whatever it came up with.
+  const no = refused.map((stems) => new RegExp(`^\\W*(?:(?:no|or|and|nor|any) )*${stems.map((w) => `${w.replace(/[^a-z0-9]/g, "")}[a-z]*`).join("\\W+")}\\W*$`, "i"));
+  if (found.parts.some((p) => p.lines.length > 0 && no.some((is) => is.test(p.typed)))) {
+    const parts = found.parts.map((p) => (no.some((is) => is.test(p.typed)) ? { ...p, kind: "unsure" as const, lines: [], missed: undefined, gone: undefined } : p));
+    if (parts.every((p) => p.lines.length === 0)) return { ...found, kind: "unsure", lines: [], close: [], parts: [], leftOut: [], missed: undefined, gone: undefined, guess: false, no: true };
+    return lessRefused({ ...found, parts, no: true }, typed, typing);
+  }
   const read = new Map<Line, boolean>();
   const out = (l: Line) => {
     let is = read.get(l);

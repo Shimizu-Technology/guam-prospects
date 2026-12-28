@@ -1946,6 +1946,9 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
     [`${a} no ${b}, also forks`, [yes, /FORK/], no] as [string, RegExp[], RegExp],
     [`10 ${a} no ${b} 5 forks`, [yes, /FORK/], no] as [string, RegExp[], RegExp],
   ]),
+  // A no to two things: neither is looked up, and nothing else turns up in their place.
+  ...["corn starch", "soy sauce", "peanut butter", "shrimp", "coconut milk"].flatMap((a) => ["white vinegar", "jasmine rice", "napkins", "paper cups", "pork belly"].flatMap((b) => [`no ${a} and ${b}`, `no ${b} and ${a}`, `no ${a} or ${b}`])).map((said): [string, null[]] => [said, [null]]),
+  ["rice, no soy sauce and paper cups", [/^RICE/, null, null]],
   // What may be in it, or on it.
   ...["jasmine rice no food coloring", "corned beef hash no potato chips", "spring rolls no pork belly", "jasmine rice no fish balls", "we ordered squid by mistake, wanted jasmine rice", "jasmine rice no crab 28 oz", "jasmine rice no shrimp no paper cups"].map((said): [string, null[]] => [said, [null]]),
   // A no to shellfish may be what makes them ill, so a person reads it.
