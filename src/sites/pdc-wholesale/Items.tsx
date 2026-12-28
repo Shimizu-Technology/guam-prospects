@@ -13,7 +13,9 @@ import { useAsk, useMenu, useScrolledPast, type Ask } from "./hooks";
 let finding: typeof import("./find") | undefined;
 const loadFinding = async () => (finding ??= await import("./find"));
 const NOT_YET: Found = { request: { raw: "", words: "" } as Found["request"], list: [], near: [] };
-const findItems = (items: Item[] | null, words: string, midWord = false) => (items && finding ? (midWord ? finding.whileTyping(items, words) : finding.findItems(items, words)) : NOT_YET);
+const findItems = (items: Item[] | null, words: string, midWord = false, answers = "") => (items && finding ? (midWord ? finding.whileTyping(items, words, answers) : finding.findItems(items, words, answers)) : NOT_YET);
+/** "Rice and eggs" after a no: whether they want them is kept with the search, so Back has it too. */
+const answered = (opened: string[], words: string) => opened.find((id) => id.startsWith("asks:") && id.endsWith(`:${words.trim()}`))?.split(":")[1] ?? "";
 
 /** How long after the last letter before the page says it found nothing. */
 const PAUSE = 800;
@@ -122,6 +124,39 @@ const SILENT = "The catalog doesn’t say. Ask us.";
 /** The sentence has words we don't know, so it could mean the opposite. Nothing is listed until they ask to see it. */
 const DOUBT = "We may have read that wrong, so we haven’t guessed.";
 
+/** "Wings, no thighs, rice and eggs": is the rice wanted, or part of the no? Asked once, and they can change it. */
+function Which({ asks, answer }: { asks: NonNullable<Found["asks"]>; answer: (answers: string) => void }) {
+  const given = asks.map((one) => one.answer ?? "").join("");
+  const next = asks[given.length];
+  return (
+    <>
+      {asks.slice(0, given.length).map(({ said, answer: say }, i) => (
+        <p key={said.join()} className="source which-said">
+          {say === "y" ? `You want ${listed(said)}.` : `No ${listed(said)}.`}{" "}
+          <button type="button" className="text-link" data-solo="" onClick={() => answer(given.slice(0, i))}>
+            Change<span className="sr"> that</span>
+          </button>
+        </p>
+      ))}
+      {next && (
+        <div className="which" role="group" aria-labelledby="which">
+          <h2 id="which">
+            Do you want {listed(next.said)}, or no {listed(next.said)}?
+          </h2>
+          <span>
+            <button type="button" className="btn" data-line="" onClick={() => answer(`${given}y`)}>
+              I want {listed(next.said)}
+            </button>
+            <button type="button" className="btn" data-line="" onClick={() => answer(`${given}n`)}>
+              No {listed(next.said)}
+            </button>
+          </span>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** Who does the work, and where it can start. One or two names are said outright, so a tap is their choice. */
 function CutLinks({ cut, asked }: { cut: CutTo[]; asked?: boolean }) {
   const who = { meat: "Our meat plant cuts to your spec.", vegetables: "Our vegetable line trims and preps." };
@@ -210,7 +245,7 @@ export function ItemsPage() {
     window.clearTimeout(pause.current);
     pause.current = window.setTimeout(() => setMidWord(false), PAUSE);
     // A new search is a new sentence, so what they opened for the last one closes.
-    setOpened((now) => (now.some((id) => id.startsWith("matched:")) ? now.filter((id) => !id.startsWith("matched:")) : now));
+    setOpened((now) => (now.some((id) => /^(?:matched|asks):/.test(id)) ? now.filter((id) => !/^(?:matched|asks):/.test(id)) : now));
     typing.current = true;
     window.clearTimeout(pending.current);
     pending.current = window.setTimeout(() => address(words), 250);
@@ -223,13 +258,13 @@ export function ItemsPage() {
   // Every way in starts from what's in the box now, even if the list is a word behind. A row the new words
   // don't list, tapped before the list caught up, is a general question: never one about what they just ruled out.
   const pick = (item: Item) => {
-    const now = findItems(items, text, midWord);
+    const now = findItems(items, text, midWord, answered(opened, text));
     const lists = (one: Found): boolean => [one, ...(one.lines ?? [])].some(({ list, near }) => list.includes(item) || near.some((group) => group.list.includes(item)));
     if (!lists(now) && !(now.doubt && opened.includes(`matched:${text.trim()}`) && lists(now.doubt))) return source();
     ask(askItem(item, text, finding?.isClosest(now, item)));
   };
   const source = () => {
-    const { unsure, request, doubt, browse, only } = findItems(items, text);
+    const { unsure, request, doubt, browse, only } = findItems(items, text, false, answered(opened, text));
     ask(finding?.askBrand(text) ?? askSource(text, only ? "brand" : unsure ? "diet" : request.topic || doubt || browse ? "office" : "item"));
   };
   useEffect(() => () => window.clearTimeout(pending.current), [key]);
@@ -248,7 +283,8 @@ export function ItemsPage() {
     [roomId, shelfId],
   );
   // While someone is searching, the closest item comes first, whatever shelf it's on.
-  const read = useMemo(() => findItems(items, asking, midWord), [items, asking, midWord]);
+  const answers = answered(opened, asking);
+  const read = useMemo(() => findItems(items, asking, midWord, answers), [items, asking, midWord, answers]);
   /** "What do you sell" is no search: it's the whole list by shelf, with the office above it. */
   const browsing = Boolean(read.browse);
   /** The words have changed, and the list under them hasn't yet. */
@@ -258,7 +294,7 @@ export function ItemsPage() {
   const showing = opened.includes(`matched:${query}`);
   const found = showing && read.doubt ? read.doubt : read;
   const doubt = Boolean(read.doubt) && !showing;
-  const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without, foods } = found;
+  const { list: matches, over, cut, asked, request, unsure, rest, going, also, several, without, foods, asks } = found;
   const [ranked, near, lines] = useMemo(() => {
     const ids = new Set(shelves.map((shelf) => shelf.id));
     const here = (list: Item[]) => list.filter((item) => ids.has(item.category));
@@ -281,7 +317,9 @@ export function ItemsPage() {
     : request.diet && unsure && !doubt && !without?.length
     ? SILENT
     : found.gone && without && !doubt ? `We left out ${listed(without)} by name, and that was all we list for it. Ask us.` : "";
-  const none = Boolean(items && count === 0 && (near.length === 0 || everywhere > 0));
+  /** With a question still open there's always something to do here, even with nothing listed yet. */
+  const asksNow = Boolean(asks?.some(({ answer }) => !answer)) && Boolean(query);
+  const none = Boolean(items && !asksNow && count === 0 && (near.length === 0 || everywhere > 0));
   const waiting = midWord && none && Boolean(query) && !topic && !brand;
   // The whole list is a long way down. On a phone it's names and counts until one is picked, and the range shows at once.
   // On a desktop the names are at the side already, so it opens on a few real items from each.
@@ -522,6 +560,16 @@ export function ItemsPage() {
               </button>
             </p>
           )}
+          {query && asks && (
+            <Which
+              asks={asks}
+              answer={(given) => {
+                setOpened((now) => [...now.filter((id) => !id.startsWith("asks:")), `asks:${given}:${query}`]);
+                // The button goes away, so the results take its place. They're already in view.
+                results.current?.focus({ preventScroll: true });
+              }}
+            />
+          )}
           <p className="results-count" role="status" data-none={(none && Boolean(query) && !waiting) || undefined}>
             <span className={none && query && !waiting ? "sr" : undefined}>
               {failed
@@ -536,6 +584,8 @@ export function ItemsPage() {
                     ? `${brand} ${brand.includes(" and ") ? "aren’t" : "isn’t"} in the printed catalog`
                   : doubt && query
                     ? DOUBT
+                  : asksNow && count + near.length === 0
+                    ? "Nothing listed until you choose."
                   : unsure && query && count + near.length === 0
                     ? gone || UNSURE
                   : query && without && without.length > 0 && count + near.length > 0

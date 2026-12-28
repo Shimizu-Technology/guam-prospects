@@ -29,6 +29,8 @@ export interface RuledOut {
   unread: boolean;
   /** "Fruit, no apples, bananas": the bananas may be wanted or not. They're in `out`, and nothing is listed until they ask to see it. */
   open: boolean;
+  /** Those, and what comes before them, are of one kind: apples and bananas are both fruit. */
+  within?: boolean;
 }
 
 /** After "no" or "not", these rule out nothing to eat. */
@@ -224,7 +226,7 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
   let left = held;
   let fixed = left;
   const out: Unwanted[] = [];
-  let [mild, unread, spoken, open] = [false, false, false, false];
+  let [mild, unread, spoken, open, within] = [false, false, false, false, false];
   /** "No Dole" and "no Tyson" turn down a maker, not a food. */
   const ownBrand = (said: string) => brands.some((brand) => folded(brand).split(" ").includes(said) || folded(brand) === said);
   /** Reads one thing they said no to. False when it isn't a word on the list. */
@@ -292,7 +294,10 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
         if (!theirs) break;
         if (!whole && refused && inside(refused.is) && !inside(theirs)) break;
         if (!read(one)) unread = true;
-        else if (!whole) open = true;
+        else if (!whole) {
+          open = true;
+          within ||= Boolean(refused && inside(refused.is) && inside(theirs));
+        }
         after = after.slice(after.indexOf(one) + one.length);
       }
     }
@@ -314,5 +319,5 @@ export function ruledOut(query: string, { items, find, has, names, brands, isFoo
     .replace(/^(?:[\s,]|(?:but|and|or|just)\b)+|(?:[\s,]|\b(?:but|and|or|just|with|i|we|are|am|def|definitely|anything|instead|please|pls))+$/gi, "")
     .trim();
   if (out.length === 0 && !mild && !unread && !spoken && !nay(left)) return none;
-  return { left: free(left).trim(), fixed: free(fixed), out, mild, unread: unread || nay(left), open };
+  return { left: free(left).trim(), fixed: free(fixed), out, mild, unread: unread || nay(left), open, within };
 }

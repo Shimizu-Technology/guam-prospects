@@ -20,10 +20,10 @@ const TENS: Record<string, string> = { five: "5", ten: "10", twelve: "12", fifte
 const UNIT = "(?:lbs?|pounders?|pounds?|#|oz|ounces?|ct|counts?|kgs?|kilos?|g|grams?|ml|l|lit(?:er|re)s?|gal(?:lon)?s?|dozen)(?![a-z])";
 const SIZE = new RegExp(`(?<![\\w.])\\d+(?:\\.\\d+)?(?:\\s?[x×/–-]\\s?\\d+(?:\\.\\d+)?)?\\s?-?${UNIT}|(?<![\\w.])\\d+\\s?[x×/]\\s?\\d+(?![\\w%])`, "gi");
 const BOX = "(?:bags?|sacks?|cases?|box(?:es)?|packs?|bottles?|cartons?|tubs?|ones?|sizes?)";
-const NO = "(?:no|not|without|skip|except|minus|instead of|rather than|other than|forget|cancel|drop|remove|take off|hold|(?:do not|don['’]?t|dont|did not|didn['’]?t) (?:want|need|send|give|include|bring|get)(?: me| us)?|(?:swap|switch|change|replace|trade)(?: out)?(?: from)?)";
+const NO = "(?:no|not|without|skip|except|minus|instead of|rather than|other than|forget|cancel|drop|remove|take off|hold|(?:have|got|with) (?:still )?(?:plenty|lots|loads|tons|enough|a lot|too many|too much)(?: of)?|(?:do not|don['’]?t|dont|did not|didn['’]?t) (?:want|need|send|give|include|bring|get)(?: me| us)?|(?:swap|switch|change|replace|trade)(?: out)?(?: from)?)";
 const HOW_MUCH = /^\s*(?:(?:a|per|each|every) (?:week|month|day|order)|weekly|monthly|daily|total|in total|altogether|of (?:this|it|these))\b/i;
 const BEFORE_MUCH = /\b(?:about|around|roughly|up to|at least|total of)\s*$/i;
-const TOO = new RegExp(`^\\s*${BOX}?\\s*(?:(?:is|are|was|'s)\\s+)?(?:way |much |just )?(?:too (?:big|large|heavy|much|small)|won['’]?t work|(?:is|are) out|not needed)\\b`, "i");
+const TOO = new RegExp(`^\\s*${BOX}?\\s*(?:(?:is|are|was|'s)\\s+)?(?:way |much |just )?(?:too (?:big|large|heavy|much|small)|(?:won|don|doesn)['’]?t (?:work|last)|(?:is|are)(?: not|n['’]?t) enough|not enough|(?:is|are) out|not needed)\\b`, "i");
 
 /** "Fifty pound bag" and "the 88s" are sizes like any other. */
 const inFigures = (text: string, counted: boolean) => {
@@ -58,17 +58,21 @@ export function asksForAnother(items: Item[], picked: Picked, text: string): boo
   const rows = rowsOf(items, picked);
   const [first] = rows;
   if (!first || !text.trim()) return false;
+  const cut = "cut" in picked;
+  // A no to it, or "make that 15 lb instead", is asked about whatever else they write: "we have plenty of the 50 lb" is why.
+  const plainly = cut ? text.replace(PREPARED, " ") : text;
+  if (rows.every((item) => find.turnsDown(plainly, item))) return true;
   let [said, own] = [text, false];
   if (rows.length === 1) {
     const { no, yes, much, rest } = packsSaid(text, first);
     if (no.some((size) => comesIn(first, size))) return true;
     own = yes.some((size) => comesIn(first, size, true));
-    const others = items.filter((item) => item !== first && fullName(item) === fullName(first));
-    if (!ADDS.test(text) && !own && yes.some((size) => others.some((item) => comesIn(item, size, true)))) return true;
+    // The size of another row by this name, unless that's the one they turn down.
+    const others = items.filter((item) => item !== first && fullName(item) === fullName(first) && !find.refusesRow(text, item));
+    if (yes.some((size) => !comesIn(first, size, true) && others.some((item) => comesIn(item, size, true)))) return true;
     // "The 50 lb bag" by itself is about what they picked, and not every other thing that weighs 50 lb.
     if (no.length + yes.length + much > 0 && shownFor(items, rest).length === 0) said = rest;
   }
-  const cut = "cut" in picked;
   if (cut) said = packsSaid(said, first).rest.replace(PREPARED, " ");
   const shown = shownFor(items, said);
   if (rows.some((item) => shown.includes(item))) return false;

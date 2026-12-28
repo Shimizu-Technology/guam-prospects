@@ -1150,6 +1150,30 @@
   .whole-order {
     margin: 18px 0 12px;
   }
+  .which {
+    margin: 0 0 14px;
+    padding: 14px;
+    border: 2px solid var(--slate);
+  }
+  .results .which h2 {
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+    font-size: 1.125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .which span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .which .btn {
+    overflow-wrap: anywhere;
+  }
+  .which-said {
+    padding-top: 0;
+  }
   .results .going {
     max-width: 62ch;
     margin: 0 0 14px;

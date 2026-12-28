@@ -391,6 +391,25 @@ export const KEPT = [
   ["we're out of russets, need 10 cases 70ct", /Russet \[70/, { not: /Butt|Duck/ }], ["10 cases 70ct", /Russet \[70/, { never: /Butt|Duck/ }],
   ["romaine, iceberg, no spring mix", /Romaine/, { lines: ["romaine", "iceberg"], going: /Nothing we list is called “spring mix”/ }],
   ["halo halo", null], ["halo-halo", null], ["wat price", "topic"], ["u guys got tim tams original 24ct n wat price", /Tim Tam Original/, { never: /Watermelon|Watercress/, also: null }],
+  // A no in the middle ends at its comma. One thing after it is the next line of the order.
+  ["Pork butt, no pork belly, chicken thighs", undefined, { lines: ["Pork butt", "chicken thighs"], without: ["pork belly"], several: true, never: /Belly/ }],
+  ["Chicken wings, no thighs, eggs", undefined, { lines: ["Chicken wings", "eggs"], without: ["thighs"], several: true, never: /Thigh/ }],
+  ["2 cs romaine but no iceberg, tomatoes. Deliver friday", undefined, { lines: ["2 cs romaine", "tomatoes"], without: ["iceberg"], several: true }],
+  ["wings, no thighs, rice and eggs are fine", undefined, { lines: ["wings", "rice", "eggs"], without: ["thighs"] }],
+  ["Chicken wings, no thighs, rice and 2 cases eggs", undefined, { lines: ["Chicken wings", "rice", "2 cases eggs"] }], ["Chicken wings, no thighs, rice and eggs too", undefined, { lines: ["Chicken wings", "rice", "eggs"] }],
+  ["Chicken wings, no thighs, also rice and eggs", undefined, { lines: ["Chicken wings", "rice", "eggs"] }], ["Chicken wings, no thighs, plus rice and eggs", undefined, { lines: ["Chicken wings", "rice", "eggs"] }],
+  // More than one can be read two ways, so it's asked.
+  ["Chicken wings, skip thighs, rice and eggs", /Wings/, { asks: ["rice + eggs"], several: true, never: /Rice|Eggs|Thigh/ }],
+  ["Chicken wings, skip thighs, rice and eggs", undefined, { answers: "y", lines: ["Chicken wings", "rice", "eggs"], several: true, never: /Thigh/ }],
+  ["Chicken wings, skip thighs, rice and eggs", "unsure", { answers: "n", first: /Wings/, several: true, never: /Rice|Eggs|Thigh/ }],
+  ["Chicken wings, no thighs, rice, eggs", /Wings/, { asks: ["rice + eggs"], never: /Rice|Eggs/ }], ["Chicken wings, no thighs, rice or eggs", /Wings/, { never: /Rice|Eggs|Thigh/ }],
+  ["wings, skip the thighs, eggs, no brisket, milk and butter", undefined, { asks: ["milk + butter"], lines: ["wings", "eggs"], never: /Milk|Butter|Brisket|Thigh/ }],
+  ["bell pepper, no red, green and yellow", /Orange/, { asks: ["green + yellow"], never: /Red|Green|Yellow/ }],
+  // Both are the same kind as what comes first, so one may be off with the other.
+  ["Fruit, no apples, bananas", "unsure", { asks: ["bananas"], first: /./, never: /Apple|Banana/ }], ["Fruit, no apples, bananas", undefined, { answers: "n", never: /Apple|Banana/ }],
+  ["beef, no ribeye, striploin", /Beef/, { asks: ["striploin"], never: /Ribeye|Striploin/ }], ["snacks, no peanuts, milk", "unsure", { asks: ["milk"] }],
+  ["wings, hard pass on thighs", /Wings/, { never: /Thigh|Hard/ }], ["chips no cream", "unsure", { first: /Chips/, never: /Cream/ }], ["cookies no cream", "unsure", { first: /./, never: /Cream/ }],
+  ["cookies no salt", "unsure"], ["sauce no soy", "unsure"], ["shrimp no philippines", "unsure"],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */
@@ -446,7 +465,9 @@ export const PICKED = [
     [["Diamond G Calrose Rice", pack], "Just the 15 lb bag, no 50 lb please", pack !== "1 × 15 lb"], [["Diamond G Calrose Rice", pack], "Can I get the 50 lb bag?", pack !== "1 × 50 lb"],
     [["Diamond G Calrose Rice", pack], "I need 50 lb a week", false], [["Diamond G Calrose Rice", pack], "How much for 3 cases?", false], [["Diamond G Calrose Rice", pack], "not this one", true],
   ]),
-  [["Diamond G Calrose Rice", "1 × 50 lb"], "swap the 50 lb for the 15 lb", true], [["Diamond G Calrose Rice", "1 × 50 lb"], "the 50 lb is too big", true], [["Diamond G Calrose Rice", "1 × 50 lb"], "also the 15 lb", false],
+  [["Diamond G Calrose Rice", "1 × 50 lb"], "swap the 50 lb for the 15 lb", true], [["Diamond G Calrose Rice", "1 × 50 lb"], "the 50 lb is too big", true], [["Diamond G Calrose Rice", "1 × 50 lb"], "also the 15 lb", true],
+  ...["Make that 15 lb instead.", "Make that 15 lb instead, we have plenty of the 50 lb bags", "15 lb please, we have plenty of the 50 lb", "Is the 50 lb bag cheaper than the 15 lb?"].map((typed) => [["Diamond G Calrose Rice", "1 × 50 lb"], typed, true]),
+  ...["need the 50 lb, 15 lb is too small", "50 lb bag please, 15 lb isn’t enough", "no rush on the 50 lb bag"].map((typed) => [["Diamond G Calrose Rice", "1 × 50 lb"], typed, false]),
   ...["I changed my mind, no ribeye. I need brisket instead", "make that brisket", "actually chuck roll", "no beef, just pork belly"].map((typed) => ["Beef ribeye", typed, true]),
   ...["Can you do this, and what’s the price per pound?", "1 inch steaks, bone in, tied", "trim the fat, leave the bone", "vacuum pack them in 5 lb bags", "sliced thin for bulgogi", "no bone", "no fat", "fresh not frozen", "40 lb a week", "2 cases rib-eye for Friday", "marinated in garlic"].map((typed) => ["Beef ribeye", typed, false]),
   ["Lettuce, romaine", "no romaine, green cabbage instead", true], ["Lettuce, romaine", "chopped 1 inch for salads", false], ["Pork belly", "skin on, 1 inch cubes for adobo", false],

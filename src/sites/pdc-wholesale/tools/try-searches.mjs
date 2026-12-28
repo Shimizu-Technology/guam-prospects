@@ -31,7 +31,7 @@ let every = 1;
 let place = 0;
 const ready = search(items, "romaine");
 const isTurn = () => every === 1 || (Math.imul(place + 1, 2654435761) >>> 0) / 2 ** 32 < 1 / every;
-const findItems = (from, typed) => (isTurn() || (typed.split(/\s+/).length < 6 && !/\b(?:no|not|except|only|but)\b|[,;?]/.test(typed)) ? search(from, typed) : ready);
+const findItems = (from, typed, answers = "") => (answers ? search(from, typed, answers) : isTurn() || (typed.split(/\s+/).length < 6 && !/\b(?:no|not|except|only|but)\b|[,;?]/.test(typed)) ? search(from, typed) : ready);
 const only = process.env.FROM ? fs.readFileSync(process.env.FROM, "utf8").split("\n").filter(Boolean) : process.argv.slice(2);
 function report(problems, line) {
   const turn = isTurn();
@@ -103,9 +103,10 @@ function everyWay(typed, found) {
 
 const headingOf = (typed, found) => (found.doubt ? "doubt" : found.unsure ? "unsure" : found.request.topic ? "topic" : namedBrand(typed) ? "brand" : found.list.length > 0 ? (found.over ? "closest" : "items") : (found.near[0]?.why ?? "nothing"));
 function tryOne([typed, want, extra]) {
-  const found = findItems(items, typed);
+  const answers = extra?.answers ?? "";
+  const found = findItems(items, typed, answers);
   const { list, near, guess, cut, asked } = found;
-  const { not, has, cut: link, first: lead, over, also, going, without, lines, browse, never, several } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
+  const { not, has, cut: link, first: lead, over, also, going, without, lines, browse, never, several, asks } = extra instanceof RegExp ? { cut: extra } : (extra ?? {});
   const to = (cut ?? []).map(({ name }) => name).join(", ");
   const heading = headingOf(typed, found);
   const problems = [];
@@ -127,12 +128,14 @@ function tryOne([typed, want, extra]) {
   if (also) need(also.test(found.also?.join(" + ") ?? ""), `should name what it left out, not ${found.also?.join(" + ")}`);
   if (several !== undefined) need(Boolean(found.several) === several, several ? "should offer to ask about the whole order" : "is only one thing");
   if (never) need(![list, ...near.map((group) => group.list)].flat().some((item) => never.test(label(item))), `shows ${[list, ...near.map((group) => group.list)].flat().filter((item) => never.test(label(item))).slice(0, 2).map(label).join(", ")}`);
+  // After a no, "rice and eggs" may be wanted or not. It's asked, and it's nowhere on the page until they say.
+  need(JSON.stringify(found.asks?.filter(({ answer }) => !answer).map(({ said }) => said.join(" + ")) ?? []) === JSON.stringify(asks ?? []), `asks about ${JSON.stringify(found.asks)}`);
   if (link) need(link.test(to), `cut link: ${to}`);
   if (not) need(!list.some((item) => not.test(label(item))), `counts ${list.filter((item) => not.test(label(item))).slice(0, 2).map(label).join(", ")}`);
   const groups = [list, ...near.map((group) => group.list)].flat();
   // Rule of thumb for "We left out X by name": something was, and nothing on screen is one
   const seen = found.doubt ? [...found.doubt.list, ...found.doubt.near.flatMap((group) => group.list)] : groups;
-  for (const { is } of outOf(items, typed).out) need(!seen.some(is), `shows ${seen.filter(is).slice(0, 2).map(label).join(", ")}, which they ruled out`);
+  for (const { is } of outOf(items, typed, answers).out) need(!seen.some(is), `shows ${seen.filter(is).slice(0, 2).map(label).join(", ")}, which they ruled out`);
   need(new Set(groups).size === groups.length || !typed, "the same item twice");
   problems.push(...everyWay(typed, found));
 
