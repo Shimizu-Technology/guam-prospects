@@ -21,10 +21,10 @@ const [T, H, N] = ["[\ue000-\ue3ff]", "[\ue400-\ue7ff]", "[\ue800-\uebff]"];
 const HOW_WORDS =
   "冷凍|冷蔵|チルド|常温|生鮮|新鮮|生|乾燥|乾|国産|(?:韓国|中国|日本|台湾|タイ(?!プ)|北海道|九州|静岡|宇治|沖縄|鹿児島|信州|讃岐|日高|利尻|羅臼)産?|海外産|外国産|輸入|業務用|小売用|家庭用|客室用?|持ち帰り用?|使い捨て|木綿|プラスチック製?|プラ製?|発泡スチロール製?|紙製?|竹製?|木製?|粉末|液体|うすくち|こいくち|辛口|甘口|中辛|絹ごし|絹|小分け|個包装|大きい|小さい|大きな|小さな|大きめ|小さめ|厚め|薄め|太め|細め|特大|大(?!量)|中(?!に|で)|小|白い?|赤い?|黒い?|温かい|冷たい|安い|美味しい|おいしい|新しい|普通|柵|ペットボトル|切り身|フィレ|スライス|高級|徳用|(?:缶|瓶|袋|箱)入り?|ふた付き|蓋付き|大量(?!に)|個別包装|サク|本(?=[\ue000-\ue3ff])|詰め?替え?用?|ティーバッグ|ティーパック|チューブ|焼き|一式|ロゴ入り|無地|新米|人気の|おすすめの|定番の|上質な|良質な";
 const HOW = `(?:${H}|${HOW_WORDS})`;
-const COUNT = `(?:[×x]? *(?:${N}|\\d+(?:[.,]\\d+)*(?: *(?:万|千|百)?(?:切れ|帖|俵|樽|台|丁|膳|尾|匹|杯|玉|株|房|貫|斗缶?|ロール|巻き?|室|名|人|食|足|着|冊|点|口|式|回|種類|(?:ヶ|カ|か|ヵ|ケ)月|週間?|日|cc|万円|円))?)(?:入り?|分|前|ほど|くらい|ぐらい|程度|以上|ずつ)?|一斗缶|[一二三四五六七八九十百千半]+(?:樽|台|丁|膳|俵|斗缶|月分|式|本|箱|個|袋|枚|缶|足|束|玉|瓶|つ|ケース|キロ|パック|セット)|(?:ひと|ふた|みっ|よっ|いつ|むっ|とお)つ)`;
+const COUNT = `(?:(?:[×x] *)?(?:${N}|\\d+(?:[.,]\\d+)*(?!\\d)(?: *(?:万|千|百)?(?:切れ|帖|俵|樽|台|丁|膳|尾|匹|杯|玉|株|房|貫|斗缶?|ロール|巻き?|室|名|人|食|足|着|冊|点|口|式|回|種類|(?:ヶ|カ|か|ヵ|ケ)月|週間?|日|cc|万円|円))?)(?:入り?|分|前|ほど|くらい|ぐらい|程度|以上|ずつ)?|一斗缶|[一二三四五六七八九十百千半]+(?:樽|台|丁|膳|俵|斗缶|月分|式|本|箱|個|袋|枚|缶|足|束|玉|瓶|つ|ケース|キロ|パック|セット)|(?:ひと|ふた|みっ|よっ|いつ|むっ|とお)つ)`;
 const MADE = `(?:(?:${COUNT}|${HOW})(?:産|製|風|味)?(?:の|な)? *)`;
 /** 冷凍のうどん5箱, まぐろ 冷凍. Two things with nothing between them are neither one nor the other: 味噌まぐろ. */
-const GOODS = `(?:${MADE}*${T}(?:の|(?:用|向け)(?:の|に)?))?${MADE}*${T}(?:製品?|類|系)?(?!の?${T}|用|向け)(?:[ の(]*(?:${COUNT}|${HOW}(?!の?${T}))\\)?)*(?:の(?:もの|物|やつ)|タイプ|サイズ)?`;
+const GOODS = `(?:${MADE}{0,4}${T}(?:の|(?:用|向け)(?:の|に)?))?${MADE}{0,4}${T}(?:製品?|類|系)?(?!の?${T}|用|向け)(?:[ の(]*(?:${COUNT}|${HOW}(?!の?${T}))\\)?){0,4}(?:の(?:もの|物|やつ)|タイプ|サイズ)?`;
 /** 冷凍, 冷凍品, 冷凍のもの. */
 const KIND = `${HOW}(?:の?(?:もの|物|やつ|商品|食品|食材)|品)?`;
 
@@ -68,11 +68,13 @@ const NO_SIGN = new RegExp(`${MANNERS}|(?:お願い|おねがい)(?=いた)|(?:�
 
 /** What they want, when every part of the message is understood, and whether anything in it may be a no. */
 export function understand(typed: string, known: readonly Known[]): { sign: boolean; wanted: Wanted[] | null } {
+  // Longer than any order: a person reads it.
+  if (typed.length > 1000) return { sign: false, wanted: null };
   // Every known word is one letter, so the lists above only have to say what may stand around it.
   let text = "";
   let at = 0;
   const seen = new Map<string, string>();
-  for (const [i, one] of known.slice(0, 1000).entries()) {
+  for (const [i, one] of known.entries()) {
     // 冷凍0箱: none of it.
     const letter = `${one.kind === "amount" && /^0(?![\d.])/.test(one.text) ? "0" : ""}${String.fromCharCode(START[one.kind] + i)}`;
     seen.set(letter.at(-1)!, one.text);
@@ -83,7 +85,7 @@ export function understand(typed: string, known: readonly Known[]): { sign: bool
   // 魚、冷凍は明日: how it comes, said as a thing of its own.
   const things = text.match(new RegExp(`${T}|${H}(?=[はをがへと]|でした|ありがとう)`, "g")) ?? [];
   const about = text.replace(NO_SIGN, " ");
-  const sign = SIGN.test(about) || (things.length > 1 && (ONLY.test(about) || SETTLED.test(text))) || known.length > 1000;
+  const sign = SIGN.test(about) || (things.length > 1 && (ONLY.test(about) || SETTLED.test(text)));
   if (sign) return { sign, wanted: null };
   const words = new RegExp(`${T}|${H}|${HOW_WORDS}`, "g");
   const dead = new Set<number>();
