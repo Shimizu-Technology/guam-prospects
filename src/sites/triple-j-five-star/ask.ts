@@ -213,7 +213,8 @@ export function unwanted(draft: Draft): boolean {
   const item = ITEMS.find((i) => i.name === about);
   const said = item && ready()?.read(text);
   if (!item || !said) return false;
-  if (said.out.has(item.id) || said.doubt.has(item.id) || (CHANGED.test(text) && !suits(text, item))) return true;
+  const again = draft.ours !== undefined && ready()?.same(theirs(draft), item.id) === true;
+  if (!again && (said.out.has(item.id) || said.doubt.has(item.id) || (CHANGED.test(text) && !suits(text, item)))) return true;
   // "We changed our minds, can I get short ribs?" drops the brisket without a no. Only their own words can say that.
   return ready()?.replaces(theirs(draft), item.id, start, draft.ours !== undefined) === true;
 }
