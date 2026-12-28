@@ -30,7 +30,7 @@ const BY_NAME = /^We left out [^.]+ by name\.(?: Ask us what’s in the rest\.)?
 const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = ["Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, NO_BRANDS, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, NO_BRANDS, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -658,6 +658,23 @@ Hi, this is Maria from Hyatt, 4 cs yogurt, 2 cs rice | Yogurt, Rice | 2 items
 Received: 3 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
 Have: rice. Need: yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
 Missing: 2 cs yogurt | Yogurt | 1 item
+no shrimp, just prawns | nothing | We can’t tell from here. Ask us.
+no prawns, just shrimp | nothing | We can’t tell from here. Ask us.
+no eggs, just chada | nothing | We can’t tell from here. Ask us.
+no butter, just mantekiya | nothing | We can’t tell from here. Ask us.
+no beef, just ground beef | Ground beef | 1 item
+no shellfish, just shrimp | nothing | Shrimp is shellfish. Ask us, and say which you mean.
+chicken, no boneless cuts | Chicken, Chicken breasts, Chicken wings, Chicken tenderloins +3 | These come closest.
+chicken, no breaded cuts | Chicken, Chicken breasts, Chicken thighs, Chicken wings, Eight-cut chicken, Chicken quarters | These come closest.
+chicken, no 8 cut | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | We’ve left out eight-cut chicken. These come closest.
+steak, no bone in | Beef ribeye, Striploin steaks, Swiss steak | These come closest.
+breaded shrimp, no breading | nothing | Past orders include raw and breaded shrimp. Ask which is available.
+Already have eggs. Looking for milk. | Milk, Chocolate milk, Dry milk | We’ve left out eggs. These come closest.
+2 cases chicken wings, scratch the wings, get thighs instead | Chicken thighs | We’ve left out wings. Chicken thighs come closest.
+swap 3 cs rice for 2 cs yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
+swap shrimp for prawns | nothing | We can’t tell from here. Ask us.
+rice please, don't be late | Rice | 1 item
+shrimp fresh, never frozen | Shrimp, Breaded shrimp | These come closest.
 rice: no yogurt: yes | Yogurt | We’ve left out rice. Yogurt comes closest.
 yogurt (yes) rice (no) | Yogurt | We’ve left out rice. Yogurt comes closest.
 rice no yogurt yes | Yogurt | We’ve left out rice. Yogurt comes closest.
@@ -674,8 +691,32 @@ no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken.
 breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.
 ❌ shrimp ✅ cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
 2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs | These come closest.
+Hafa adai! We need 3 cases Tyson chicken thighs, 2 cases 16/20 shrimp, 4 bags 50lb Diamond G rice, and 2 cases Tulip luncheon meat for Tumon hotel Friday delivery | Chicken thighs, Shrimp, Breaded shrimp, Rice, Canned goods | These come closest.
+2 cases luncheon meat, delivery friday | Canned goods | These come closest.
+3 cs deli meat and 2 cs eggs, deliver monday | Ham, Turkey breast, Eggs, Liquid eggs | These come closest.
+do you have Impossible beef or Marufuku eggs? | Eggs, Liquid eggs | These come closest.
+Impossible beef and eggs | Eggs, Liquid eggs | These come closest.
+fake crab, 2 cs shrimp | Shrimp, Breaded shrimp | These come closest.
+No worries if out of stock, looking for salmon and halibut | Salmon fillets, Halibut steaks | 2 items
+need salmon and halibut, no worries if out of stock | Salmon fillets, Halibut steaks | 2 items
+Never ordered from you before — can I get chicken breasts and eggs? | Chicken breasts, Eggs, Liquid eggs | 3 items
+Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | 2 items in past orders
+Need chicken breast and some glorpz for Tuesday | Chicken breasts | These come closest.
+hineksa aga ga | Rice | These come closest.
 `;
+/** And the line under it. */
+const ALSO = [
+  ["do you have Impossible beef or Marufuku eggs?", "Our past orders don’t list brands. Ask us about Impossible and Marufuku.", undefined],
+  ["Impossible beef and eggs", "Your question goes as you typed it.", "Also in your question: Impossible beef."],
+  ["Do you have beef ribeye and lobster tails in stock this week?", "Ask what’s in this week.", undefined],
+  ["Need chicken breast and some glorpz for Tuesday", "Your question goes as you typed it.", "We weren’t sure about “glorpz”."],
+];
 function pinned() {
+  for (const [typed, line, also] of ALSO) {
+    checked += 1;
+    const got = sayFound(find(typed));
+    miss(typed, [...(got.line === line ? [] : [`says “${got.line}”`]), ...(got.also === also ? [] : [`adds “${got.also}”`])]);
+  }
   for (const text of PINNED.trim().split("\n")) {
     const [typed, want, headed] = text.split(" | ");
     checked += 1;
@@ -928,6 +969,37 @@ const ONE_FOR_ANOTHER = [
   ["need food for fiesta this weekend: A, B", "AB", ""],
   ["Unwanted: 2 cs A. Need 3 cs B", "B", "A"],
 ];
+/** One thing in for another, whichever comes first, and questions about something they want. */
+const IN_FOR = [
+  ["swap B in for the A", "B", "A"],
+  ["swap in B for A", "B", "A"],
+  ["sub in B for A", "B", "A"],
+  ["switch B in for A", "B", "A"],
+  ["please swap 2 cs B in for the 3 cs A", "B", "A"],
+  ["substitute A with B", "B", "A"],
+  ["sub A with B", "B", "A"],
+  ["substitute B for A", "B", "A"],
+  ["sub B for A", "B", "A"],
+  ["replace A with B", "B", "A"],
+  ["not A but B", "B", "A"],
+  ["2 cs A, scratch the A, get B instead", "B", "A"],
+  ["already have A. looking for B", "B", "A"],
+  ["A is a no this week, 3 cs B", "B", "A"],
+  ["A not today, 2 cs B", "B", "A"],
+  ["returning 2 cs A, need B", "B", "A"],
+  ["got A, wanted B", "B", "A"],
+  ["2 cs C, swap B in for the A please", "BC", "A"],
+  ["why is there no A", "A", ""],
+  ["how come no A", "A", ""],
+  ["you have no A?", "A", ""],
+  ["you don't have any A?", "A", ""],
+  ["86 list: A, B", "", "AB"],
+  ["86 list: dragonfruit, A", "", "A"],
+  ["2 cs A, 3 cs B, no dragonfruit", "AB", ""],
+  ["A, skip the kimchi", "A", ""],
+  ["A please, don't be late", "A", ""],
+  ["need sum A n B 4 da weekend", "AB", ""],
+];
 /** This time and last time, and what they'd take if the other is out. */
 const THIS_TIME = [
   ["last time A, this time B", "B", "A"],
@@ -991,7 +1063,7 @@ function listed() {
     miss(typed, wrong);
   }
 }
-function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOTHER, ...THIS_TIME]) {
+function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOTHER, ...THIS_TIME, ...IN_FOR]) {
   const foods = FOODS.filter((food) => food.hold !== "paper");
   // Nothing we say has a cut-up piece of their words in it, or two marks in a row.
   const tidy = (typed, found) => {
@@ -1340,11 +1412,11 @@ pan tosta | closest | Dinner rolls
 raw breaded chicken wings | near | Chicken wings
 raw chicken wings | match | Chicken wings
 breaded chicken wings | match | Chicken wings
-cooked chicken quarters | near | Chicken quarters
-cooked breaded shrimp | near | Breaded shrimp
-cooked chicken nuggets | near | Chicken nuggets
-cooked breaded fish portions | near | Breaded fish portions
-cooked beef pot roast | near | Beef pot roast
+cooked chicken quarters | match | Chicken quarters
+cooked breaded shrimp | match | Breaded shrimp
+cooked chicken nuggets | match | Chicken nuggets
+cooked breaded fish portions | match | Breaded fish portions
+cooked beef pot roast | match | Beef pot roast
 frozen waffles | near | Waffles
 smoked turkey | near | Turkey breast
 chicken thighs bone in | near | Chicken thighs
@@ -1887,7 +1959,7 @@ butter from New Zealand | closest | Butter
 ham for Christmas | match | Ham
 steaks thicker than an inch | closest | Beef ribeye
 what sizes do your chicken breasts come in | question | Chicken breasts
-beef ribeye never frozen | need | !Beef ribeye
+beef ribeye never frozen | closest | Beef ribeye
 milk that lasts longest | closest | Milk
 crab legs, lobster and shrimp for a buffet | match | Crab legs
 no pork please, just chicken | closest | Chicken, !Pork loin
@@ -2154,7 +2226,7 @@ wings, no skin | closest | Chicken wings
 chicken, no Tyson | need
 chicken, no rush | match | Chicken
 never frozen fish | closest | Haddock, !Cod fillets
-substitute ham for bacon | need
+substitute ham for bacon | closest | Ham, !Sliced bacon
 no more than 5 cases of beef | closest | Beef rib
 why don't you have rice | question | Rice
 2 cases shrimp, 1 case tofu, 3 cases diapers | closest | Shrimp
@@ -2182,7 +2254,7 @@ no shrimp, 3 cases rice | closest | Rice, !Shrimp
 no ham and need eggs | closest | Eggs, !Ham
 take 2 cases rice, leave the ham out | closest | Rice, !Ham
 chicken nuggets, not breaded | need
-beef ribeye, never frozen | need
+beef ribeye, never frozen | closest | Beef ribeye
 no fries | need
 eggs - 0, milk - 0 | need
 # What's printed on an order line

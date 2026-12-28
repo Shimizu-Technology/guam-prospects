@@ -32,7 +32,7 @@ export const HINTS: readonly Hint[] = [
   SAUCES,
   { ask: "roma, granny smith, fuji, gala apple, honeycrisp, pink lady, braeburn, mcintosh, vidalia, maui onion, walla walla, bartlett, bosc, anjou, clementine, mandarin, satsuma, hass, haas, heirloom, romaine, iceberg, butterhead, bibb, cremini, crimini, portobello, shiitake, enoki, napa cabbage, bok choy, shallot, persian cucumber", foods: "produce", flavor: true },
   // Guam's own table
-  { ask: "red rice, hineksa agaga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice, cooked rice, kanin", foods: "rice" },
+  { ask: "red rice, hineksa agaga, hineksa aga ga, hineksa aga, hineksa, fried rice, brown rice, white rice, calrose, calrose rice, jasmine rice, jasmine, basmati, basmati rice, sushi rice, sinangag, arroz caldo, rice porridge, short grain rice, long grain rice, wild rice, cooked rice, kanin", foods: "rice" },
   { ask: "kelaguen", foods: "chicken chicken-breasts chicken-thighs shrimp beef-top-round produce", dish: true },
   { ask: "finadene, fina denne, finadenne, finadeni", foods: "produce", dish: true },
   { ask: "kadon pika, kadun pika, kadu, kadon, chalakiles, estufao, estufado, adobo, tinola", foods: "chicken chicken-thighs eight-cut-chicken rice", dish: true },
