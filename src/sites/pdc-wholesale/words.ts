@@ -237,7 +237,7 @@ export const CHANGES = new Set("canned smoked dried roasted pickled marinated br
 
 /** Everyday things the catalog has no line for, which a guess would turn into something else. */
 export const NOT_LISTED =
-  /^((french |steak |shoestring |frozen )*(fry|fries)|(leche )?halo halo( mix)?|coke|coca ?cola|pepsi|clams?|mussels?|calamari|scallops?|((beef|pork|soup|marrow|chicken) )?bones?|energy drinks?|chocolate milk|up|(ground |black |white |cracked )+pepper(corns?)?|cat litter|ice( cubes?)?|crushed ice|t bones?( steaks?)?|(whole )?milkfish|bangus|(kraft )?mac(aroni)?( and| n)? (and )?cheese)$/;
+  /^((french |steak |shoestring |frozen )*(fry|fries)|(leche )?halo halo( mix)?|coke|coca ?cola|pepsi|clams?|mussels?|calamari|scallops?|((beef|pork|soup|marrow|chicken) )?bones?|energy drinks?|chocolate milk|up|(ground |black |white |cracked )+pepper(corns?)?|cat litter|ice( cubes?)?|crushed ice|t bones?( steaks?)?|(whole )?milkfish|bangus|(frozen |fresh |chilled )?salmon( bell(y|ies)| collars?| heads?)( (not )?(frozen|fresh|chilled))?|(kraft )?mac(aroni)?( and| n)? (and )?cheese)$/;
 
 /** Said about food here and on no listing: how it's cut or cooked, and brands buyers ask for by habit. None of these can turn a sentence into a "no". */
 export const KITCHEN = ("eye presliced slider sliders shabu scoop scoops scooping precut vine napa liquid frying julienne dice custom kadon estufao eskabeche kbbq unfrozen heinz hellmanns kraft hunts dole delmonte bestfoods").split(" ");

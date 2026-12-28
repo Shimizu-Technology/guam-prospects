@@ -49,7 +49,7 @@ export const GROUPS: Group[] = [
   { said: said("baby(?:[- ]cut)? carrots?"), has: named(/carrots shortcut/) },
   { said: said("baby(?:[- ]cut)?"), beside: /\bcarrots?\b/, has: named(/carrots shortcut/) },
   { said: said("squash(?:es)?"), has: named(/squash|zucchini|kabocha/) },
-  { said: said("mints?|minty"), has: (item) => /mint|winterf|polar ice/i.test(item.name) || (item.category === "gum" && !/melon|razz|cinnamon|fruit|strawberr|grape|bubble|hubba/i.test(text(item))) || assorted(item) },
+  { said: said("mints?|minty"), has: (item) => /mint|winterf|polar ice/i.test(item.name) || (item.category === "gum" && !/melon|razz|cinnamon|fruit|strawberr|grape|bubble|hubba/i.test(text(item))) || (item.category !== "ice-cream" && assorted(item)) },
   { said: said("red meats?"), has: (item) => /^(?:beef|pork)$/.test(item.category) || /lamb|duck/i.test(item.name) },
   { said: said("poultry|birds?"), has: (item) => (item.category === "poultry" && !/lamb/i.test(item.name)) || /chicken/i.test(item.name) },
   { said: said("processed(?: meats?| foods?)?"), has: (item) => /corned|patties|franks|links|ham\b|nuggets|processed/i.test(item.name) || !/^(?:beef|pork|poultry|seafood|philippine|fruit|vegetables|air-flown|bananas)$/.test(item.category) },
@@ -136,18 +136,16 @@ export const VARIETY = /^(?:tropical|original|rainbow|wild|classic)$/;
 
 /** One flavor, and the name says which. */
 const ONE_FLAVOR = /watermelon|peach|kiwi|grape|green apple|o['’]sour soda|cinnamon|razz|raspberr|cherry lemonade|strawberry (?!vanilla)|strawberry$/i;
-/** Ice cream whose name says what it's made of. A "Cookies & Cream" or a "Rocky Road" doesn't say what's under the rest. */
-const ICE_CREAM_SAYS = /mint chocolate|jamocha|sherbet orange|chocolate ice cream$|real chocolate|peach|mango|the yogurt|watermelon|yuzu|yogurt bar|flower bar|punch bar|blue razz & cherry|^vanilla ice|bar (?:vanilla|chocolate)$/i;
 /**
  * More than one flavor in it, or it doesn't say which: a flavor they don't want may be in there. Neapolitan is vanilla,
  * chocolate and strawberry, and a bag of Skittles is whatever's in the bag.
  */
 export function assorted(item: Item): boolean {
   if (/assorted|variety|\bmix(?:ed)?\b/i.test(item.name)) return HIDES(item);
-  if (/neapolitan|rainbow|tropical|(?:very|wild) berry|berry blast|gift set|out of this world|smoothie (?:red|orange) fruit|fruit (?:smoothie|& vegetable)|anti-ox|mega shot$|probio|\bseries$/i.test(item.name)) return FLAVORED.has(item.category);
+  if (/neapolitan|rainbow|tropical|(?:very|wild) berry|berry blast|gift set|out of this world|smoothie (?:red|orange) fruit|fruit (?:smoothie|& vegetable)|anti-ox|mega shot$|probio/i.test(item.name)) return FLAVORED.has(item.category);
   if (item.category === "candy") return !ONE_FLAVOR.test(item.name);
   if (item.category === "gum") return /juicy fruit|cobalt|\brain\b|ascent|red fruit|bubble gum tape|outrageous/i.test(text(item));
-  return item.category === "ice-cream" && !ICE_CREAM_SAYS.test(item.name);
+  return false;
 }
 
 /** The name itself says which one it is: "Lemon Crisp", "Calamansi Hot Sauce", "Snickers Original". */

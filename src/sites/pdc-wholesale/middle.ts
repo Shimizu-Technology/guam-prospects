@@ -16,7 +16,7 @@ export interface After {
 /** Their answer to each question, in order: wanted or not. */
 export type Answers = string;
 
-const NOT_WANTED = "(?:(?:hard|big|firm|definite|strong) )?(?:no|not|nothing|without|w\\/o|skip|hold(?: off(?: on)?)?|pass on|minus|cancel|forget|drop|remove|leave out|(?:(?:i|we) )?(?:do not|don['\u2019]?t|dont) (?:want|need|send|add|include|give|bring))(?: me| us)?(?: (?:the|any|my|our|more))*";
+export const NOT_WANTED = "(?:(?:hard|big|firm|definite|strong) )?(?:no|not|nothing|without|w\\/o|skip|hold(?: off(?: on)?)?|pass on|minus|cancel|forget|drop|remove|leave out|(?:(?:i|we) )?(?:do not|don['\u2019]?t|dont) (?:want|need|send|add|include|give|bring))(?: me| us)?(?: (?:the|any|my|our|more))*";
 /** A no, what it's about, and what follows its comma. */
 const MIDDLE = new RegExp(`(?<!\\b(?:hard|big|firm|definite|strong)\\s+)(?<=^\\s*(?:(?:please|pls) )?|[a-z\\d%)][,;]?\\s+(?:(?:but|and|please|pls) )?)${NOT_WANTED} ([a-z][^,;:.!?()\\n]*),\\s*(?=[a-z])`, "gi");
 const NEXT_NO = new RegExp(`\\s*,?\\s*(?:(?:but|and|please|pls) )?(?<![a-z'\u2019])${NOT_WANTED} `, "i");
@@ -68,7 +68,10 @@ export function afterNo(query: string, { split, goods, maker, how, another, plai
     if (items.length < 2 && !goods(before)) continue;
     const named = items.filter((one) => (goods(one) && !how(one)) || another(before, one));
     if (named.length === 0 || (items.length > 1 && !maker(before) && maker(no[1] ?? "") && items.every(maker)) || (items.length === 1 && !plain(next) && !maker(next)) || !items.every((one) => plain(one) || (named.length > 0 && one.split(" ").length < 4))) continue;
-    const asks = !yes && !ADDED.test(next) && (items.length > 1 || another(before, next) || sameKind(before, no[1] ?? "", next));
+    // "No thighs, rice and eggs" may be one list. With only commas ("not oat, eggs, butter") each is a line of its own, unless it's
+    // the same sort of thing as the one that's off: "no apples, bananas".
+    const joined = next.split(",").filter((one) => one.trim()).length < items.length || /,\s*(?:and\b|&)/i.test(next);
+    const asks = !yes && !ADDED.test(next) && ((items.length > 1 && joined) || items.every((one) => another(before, one) || sameKind(before, no[1] ?? "", one)));
     found.push({ no: no.index, start, end, said: next, items, asks });
   }
   return found;
