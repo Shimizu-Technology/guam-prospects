@@ -114,6 +114,8 @@ export interface Settled {
   instead?: string[];
   /** Each thing one no was carried over, for the heading: "foam cups", "paper cups". */
   off?: string[];
+  /** Where a new line of the order starts after a no: "no black lids, 12 oz cups". */
+  lines?: string[];
   /** Turned down, and never on this list: "SJ91, no milk". */
   aside?: string;
   /** "How come there's no tongs": what they want, and a question about it. */
@@ -238,7 +240,7 @@ const TURNED_DOWN = /(?<!\b(?:if|why|say|says|said|there['’]?s|there is|there 
 const NEW_WISH = /^(?:(?:but|and|so|or|then|,)? ?)*(?:thanks|thank|thx|ok|okay|just|only|need|want|get|send|give|order|bring|looking|i|we|i['’]?(?:d|ll|m)|we['’]?(?:d|ll|re)|also|plus|instead|please|pls|can|could|do|are|is|yes|rather|give|make|use|take|try|show|if|because|cause|cuz|since|for|with|but|have|has|\d+ ?(?:cs|cases?|ctns?|cartons?|bx|boxes|dz|doz|dozens?|packs?|pks?|rolls?|sleeves?|pcs?|pieces?|ea|each|x)|x ?\d+|a (?:case|box|couple|few|dozen)|some|(?:one|two|three|four|five|six|ten) (?:cs|cases?|boxes|packs?|dozen|rolls?|sleeves?))\b/i;
 const SIZED = /^\d[\d./½¼¾ x×-]*\s?(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|mm|qt|″|")(?![a-z])/i;
 /** "No foam cups or paper cups" is no foam cups and no paper cups. The no goes on through every "or", "and" and comma. */
-function carried(text: string, words: Words, off: string[]): string {
+function carried(text: string, words: Words, off: string[], lines: string[]): string {
   // "Glass" alone is what it's made of.
   const noun = (said: string) => (/^glass$/i.test(said.trim()) ? undefined : /\b(?:toilet|parchment|deli|wax|butcher|tissue) paper$/i.test(said.trim()) ? "paper" : wordsOf(said).reverse().find((word) => words.kind(word)));
   let out = "";
@@ -250,18 +252,34 @@ function carried(text: string, words: Words, off: string[]): string {
     let at = start;
     let end = start;
     let comma = false;
-    const onLine = Boolean(noun(/[^,;.:\n]*$/.exec(text.slice(0, lead.index))![0]));
+    const ahead = /[^;.:\n]*$/.exec(text.slice(0, lead.index))![0];
+    const onLine = Boolean(noun(/[^,]*$/.exec(ahead)![0]));
+    // A new line of the order starts here, and the no stays behind.
+    const starts = (said: string) => lines.push(said.trim());
+    // "16 oz cups and no dome lids and napkins": the ands go down the order.
+    const listed = Boolean(noun(ahead)) && /(?:\band|&)\s*$/i.test(ahead);
     for (;;) {
       const next = /^(.*?)(?=\s*(?:[,.;:!?()\n]|$)|\s+(?:or|nor|and|but|just|only|also|plus|instead|please|pls|thanks|we|i|need|want|for|if|because)\b|\s*&|\s+[-–—]\s)/i.exec(text.slice(at))?.[1] ?? "";
+      if (refused.length && /^\S.* (?:with|w\/) /i.test(next) && !/\b(?:no|not|without|except)\b/i.test(next)) starts(next);
       if (!next.trim() || /\b(?:no|not|with|without|except|w\/)\b/i.test(next)) break;
+      // "No foam cups, nuke the toothpicks": a word that isn't a thing, and a sentence of its own.
+      if (refused.length && /^\s*(?!of|all|any|both)[a-z]+ (?:the|those|that|these|my|our) /i.test(next)) break;
       // "No forks, tongs instead": the tongs are what they'd like.
       if (refused.length && /^\s*(?:instead|only)\b/i.test(text.slice(at + next.length))) break;
       // "12 oz cups no lids, napkins": the no is about the cups, and the comma ends their line.
-      if (comma && onLine && !refused.some((one) => noun(one) === noun(next)) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
+      const other = refused.length > 0 && !refused.some((one) => noun(one) === noun(next)) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at));
+      const lids = Boolean(noun(ahead)) && refused.every((one) => /\blids?$/i.test(one));
+      if (other && ((comma && (onLine || lids)) || (listed && noun(next)))) {
+        starts(next);
+        break;
+      }
       // "No cotton, 12 oz cups, forks": what it's made of, and then the order goes on.
       if (comma && !refused.some(noun) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
       // "No black lids, 12 oz cups": a size starts what they do want.
-      if (comma && refused.length && SIZED.test(next) && !refused.some((one) => /\d/.test(one) || noun(one) === noun(next)) && !/^[^;.\n]*?\s(?:or|nor)\s/i.test(text.slice(at))) break;
+      if (other && refused.some(noun) && noun(next) && SIZED.test(next) && !refused.some((one) => /\d/.test(one))) {
+        starts(next);
+        break;
+      }
       if (refused.length && !noun(next) && !traitsOnly(next) && !words.code(next)) break;
       refused.push(next.trim());
       end = at + next.length;
@@ -341,7 +359,8 @@ export function settled(typed: string, words: Words): Settled {
   if (/\b(?:no|not|never|n|da|dis|sum|don['’]?t)\b/i.test(text)) for (const [said, put] of BESIDE) text = text.replace(said, put);
   text = swapped(thisTime(notToday(text, words, instead), words).replace(NOT_THIS_WEEK, "$1"), words, instead);
   const off: string[] = [];
-  text = pansOff(carried(text, words, off), words);
+  const lines: string[] = [];
+  text = pansOff(carried(text, words, off, lines), words);
   // "SJ91, no milk": a code, and a no to something this list never had.
   const beside = /^([^\n]*?[a-z\d])[,;.]? (?:and |but )?(?:no|skip the|without) ([a-z]{3,}(?: [a-z]{3,})?)[\s.!]*$/i.exec(text);
   const aside = beside && beside[1]!.split(/[,;]\s*/).every((one) => words.code(one.replace(COUNTED, ""))) && !oursIn(beside[2]!, words) && !words.tells(wordsOf(beside[2]!)[0]!) ? beside[2]! : undefined;
@@ -373,7 +392,7 @@ export function settled(typed: string, words: Words): Settled {
   const codes = [...(coded.gone ?? []), ...instead.filter((one) => words.code(one))];
   const things = instead.filter((one) => !words.code(one));
   const order = forEachLine(coded.text, words);
-  return { text: order.text, ...(codes.length && { gone: codes }), ...(things.length && { instead: things }), ...(aside && { aside }), ...(off.length > 1 && { off }), ...(swaps.length && { swaps }), ...(joined.length && { joined }), ...(order.each && { each: order.each }) };
+  return { text: order.text, ...(codes.length && { gone: codes }), ...(things.length && { instead: things }), ...(aside && { aside }), ...(off.length > 1 && { off }), ...(lines.length && { lines }), ...(swaps.length && { swaps }), ...(joined.length && { joined }), ...(order.each && { each: order.each }) };
 }
 /** A code turned down beside the rest of an order is taken out of it, where nothing can take it for "number 88122". */
 function codesOut(text: string, words: Words): { text: string; gone?: string[] } {

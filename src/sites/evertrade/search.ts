@@ -2810,28 +2810,31 @@ const searchText = (query: string, group: string): Answer => {
 /** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
 export const search = (query: string, group = ""): Answer => {
   const answer = beforeLast(query, group);
-  const { text, asks, off } = settled(query, WORDS);
+  const { text, asks, lines } = settled(query, WORDS);
   // A question about why there's none, or a line saying they've run out, isn't a no.
-  let typed = asks || (!/\b(?:no|not)\b/i.test(text) && text !== query) ? text : query;
-  // "No black lids, 12 oz cups with clear lids": the wish starts at the size, and it's marked for the check.
-  const wish = off?.length ? new RegExp(`${off.at(-1)!.replace(/[^a-z\d ]/gi, ".")}(, )(?=\\d)`, "i").exec(text) : null;
-  if (wish) typed = `${text.slice(0, wish.index)}${off!.at(-1)}; need ${text.slice(wish.index + wish[0].length)}`;
+  const said = asks || (!/\b(?:no|not)\b/i.test(text) && text !== query) ? text : query;
+  // "No black lids, 12 oz cups with clear lids": a new line starts at the cups, and it's marked for the check.
+  const marked = (one: string) => (lines ?? []).reduce((all, line) => {
+    const at = all.toLowerCase().lastIndexOf(line.toLowerCase());
+    return at > 0 ? `${all.slice(0, at).replace(/(?:[\s,&]|\band\b)+$/i, "")}; need ${all.slice(at)}` : all;
+  }, one);
+  const typed = marked(said);
   const names = (word: string) => KIND.test(single(word)) || LID_WORD.test(single(word)) || (/\d{3}|[a-z]\d|\d[a-z]/.test(word) && CODES.has(word));
-  return lastLook(answer, typed, namedNos(typed, text, names)) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+  return lastLook(answer, typed, namedNos(typed, marked(text), names), marked) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
 };
 /** Nothing that prints what they turned down is shown, in any line, chart or list of codes. Nothing at all when that's every row. */
-function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>): Answer | undefined {
-  const held = answer.held && lastLook(answer.held, typed, nos);
+function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>, marked: (one: string) => string): Answer | undefined {
+  const held = answer.held && lastLook(answer.held, typed, nos, marked);
   const next = { ...answer, held };
   if (!held) delete next.held;
   if (answer.parts) {
     const parts = answer.parts.flatMap((part) => {
-      const left = lastLook(part.answer, part.title, nos);
+      const left = lastLook(part.answer, marked(part.title), nos, marked);
       return left ? [{ ...part, answer: left }] : [];
     });
     // A line that's only a no has nothing to show under it.
     if (parts.every(({ title }) => /^(?:no|not) [^,;]+$/i.test(title))) return undefined;
-    return parts.length ? { ...next, parts, found: [...new Set(parts.flatMap((part) => part.answer.found))] } : undefined;
+    return parts.length ? { ...next, parts, found: answer.found.filter((one) => parts.some((part) => part.answer.found.includes(one))) } : undefined;
   }
   if (!some(answer)) return next;
   const { gone, codes } = lastCheck(next, typed, nos);
