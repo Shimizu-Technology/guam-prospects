@@ -1896,9 +1896,10 @@ function lately(typed: string): { text: string; gone: string[]; strict?: boolean
     if (names && isOurs(left)) return { text: left, gone: names };
   }
   const off: string[] = [];
-  const cleared = [NOT_NEEDED, FOR_LATER].reduce((left, one) => left.replace(one, (all, before: string, name: string) => {
+  const cleared = [NOT_NEEDED, FOR_LATER].reduce((left, one) => left.replace(one, (all, before: string, name: string, at: number) => {
     const names = things(name);
-    if (!names) return all;
+    // "Taro, matcha and java chip aren't needed" is all three. "5 cs taro, matcha not needed" is one.
+    if (!names || (before.trim() === "," && one === NOT_NEEDED && !/(?:^|[\s,;])\d{1,3}(?![\d%.])/.test(left.slice(0, at)))) return all;
     off.push(...names);
     return before.trim() && ";";
   }), text).replace(/^[\s,;.!]+|[\s,;.!]+$/g, "");
