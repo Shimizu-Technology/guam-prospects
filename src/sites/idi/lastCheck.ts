@@ -1,19 +1,20 @@
 import { ruledOut } from "../../kit/guard";
-import { ONLY_THESE, refusedCounts, unpacked } from "./reword";
+import { MANNERS, ONLY_THESE, refusedCounts, unpacked } from "./reword";
 
 const KIND = "bagel|bun|loaf|croissant|cheesecake|brownie|cookie|muffin|scone|danish|cinnamon roll|donut|napoleon|claw|horn";
 const NO = "(?:no|not|without|w\\/ ?o|minus|except)";
 /** "Bagels no blueberry", "bagels (no blueberry)", "no blueberry bagels": a no about one kind. */
 const OWN_NO = new RegExp(`^[^a-z]*(?:[a-z\\d' ]*?\\b(${KIND})(?:s|es)?\\s*\\(?\\s*${NO} (?!(?:${KIND}))[a-z ]+?|(?:but |and )?${NO} (?:[a-z]+ ){1,2}(${KIND})(?:s|es)?)\\s*\\)?\\s*$`, "i");
 
+const HELLO = new RegExp(`^\\s*(?:(?:hi|hello|hey|${MANNERS})\\b[\\s,!.:]*)+(?=\\S)`, "i");
 /** Five shapes the kit's check takes for a no on something they want, put the way it reads them. */
 const spoken = (typed: string) =>
   // "No bags on the muffins", and "no more 8 to a pack", which is a count
-  refusedCounts(unpacked(typed.replace(/\s\/\s/g, "; ")))
+  refusedCounts(unpacked(typed.replace(HELLO, "").replace(/\s\/\s/g, "; ")))
     // "Croissants, no chocolate + 1 case chocolate muffins": the next line of the order
     .replace(/\s*[+&]\s*(?=\d+ ?(?:cs|cases?)\b)/gi, "; ")
-    // A no. 10 can
-    .replace(/\bno\.? (?=\d+ cans?\b)/gi, "number ")
+    // An item number: "croissants no. 73", "tiramisu cake no 10", a no. 10 can
+    .replace(/\bno\. ?(?=\d)|\bno (?=10(?: cans?\b|\s*$))/gi, "number ")
     // "Cancel everything but the bagels"
     .replace(ONLY_THESE, "")
     // "No bags or lids, bagels": the comma ends the no, unless another "or" carries it on

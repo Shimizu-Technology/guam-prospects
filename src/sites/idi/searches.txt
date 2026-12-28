@@ -2100,7 +2100,7 @@ no more plain bagels at the bar, send 2 cases | Plain bagel |  |
 hi, no more hot dog buns, can you send 3 cs please | Hot dog buns |  |
 no more bagels, need 2 cases muffins | *muffins | *batters |
 muffins, no more bagels, need 2 cases | *muffins | *batters |
-croissants no. 73 |  |  | can’t tell
+croissants no. 73 | *croissants | *croissant doughs |
 croissants no. 2 cs muffins | *muffins | *batters |
 bagels no 12 |  |  | can’t tell
 muffins no 72 |  |  | can’t tell
@@ -2108,7 +2108,7 @@ bagels no 73 |  |  | can’t tell
 cookies no 72, 10 |  |  | can’t tell
 cancel bagels, add muffins | *muffins | *batters |
 cancel bagels, add to it muffins | *muffins | *batters |
-bagels no. 4 oz |  |  | can’t tell
+bagels no. 4 oz | Plain bagel; Blueberry bagel |  |
 bagels no 4 |  |  | can’t tell
 abt 5 lb croissants |  | Almond filled croissant; Chocolate bar croissant; Croissant dough sheet; Butter croissant; Blueberry cheese filled croissant dough; Blueberry cream cheese croissant; Cream cheese filled croissant dough; Rectangle chocolate fudge croissant |
 abt 5 cs muffins no batter | *muffins |  |

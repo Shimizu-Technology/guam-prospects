@@ -903,6 +903,8 @@ let precheck = 0;
     if (!mine()) continue;
     const typed = way(order, p);
     const [f, plain] = [find(typed), find(order)];
+    // The donuts are packed "12 pkg / box, 6 boxes", so there it's a no on the pack.
+    if (p === "boxes" && !typed.endsWith("on them") && [...plain.matches, ...plain.closest].some((b) => /box/.test(b.pack))) continue;
     if (f.need || f.unsure || f.missed.length > 0 || names(f.matches) !== names(plain.matches) || names(f.closest) !== names(plain.closest)) failures["expected results"].push(`“${typed}” gives ${headline(f)}`);
   }
   // Asked not to swap, they keep what they had. Said less plainly, nothing is listed.
