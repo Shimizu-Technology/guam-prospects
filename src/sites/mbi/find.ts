@@ -859,7 +859,7 @@ const oneThing = (a: string, b: string) => {
 /** "No condiments, just ketchup" is one kind of the other, so it's the one they want. "No oats, just oatmeal" is one thing by two names, so it shows nothing. */
 function justOne(products: readonly Product[], text: string): Found | undefined {
   const { yes, no } = JUST_ONE.exec(text)?.groups ?? {};
-  if (!yes || !no || mayBeInside(text, no)) return undefined;
+  if (!yes || !no || saysNo(yes) || saysNo(no) || mayBeInside(text, no)) return undefined;
   const rowsFor = (name: string) => {
     const own = products.filter((p) => list(p.brand).join(" ") === list(name).join(" "));
     const got = find(products, name);
@@ -872,7 +872,7 @@ function justOne(products: readonly Product[], text: string): Found | undefined 
   // "Drumstick" by itself is also a cut of chicken, so the order reader drops it.
   const each = (parts.length > 1 ? parts : [yes]).map(rowsFor);
   if (rest.length === 0 || each.length === 0) return undefined;
-  let within = false;
+  let [within, close] = [false, false];
   for (const one of each) {
     if (!one) return undefined;
     const mine = [...one.items, ...one.like];
@@ -881,9 +881,14 @@ function justOne(products: readonly Product[], text: string): Found | undefined 
     // Oats are the one cereal here, and still only one kind of it.
     if (shared === rest.length && !(BROAD.test(no.trim()) && !BROAD.test(yes.trim()))) return { ...EMPTY, text, refused: true };
     // Nothing in common is two different things, and that "no" is read as any other.
-    within ||= shared > 0 || one.items.length === 0;
+    within ||= shared > 0;
+    close ||= one.items.length === 0;
   }
-  if (!within) return undefined;
+  // "No snacks only cookies": the nearest we have, when nothing else reads it.
+  if (!within) {
+    const plain = close ? (oneNotOther(products, text) ?? findPlain(products, text)) : undefined;
+    if (!plain || plain.items.length + plain.like.length > 0) return undefined;
+  }
   const all = (key: "items" | "like") => [...new Map(each.flatMap((one) => one?.[key] ?? []).map((p) => [p.id, p])).values()];
   return { ...EMPTY, text, items: all("items"), like: all("like"), refused: true, whole: all("like").length === 0 };
 }
@@ -891,8 +896,10 @@ function justOne(products: readonly Product[], text: string): Found | undefined 
 function withClosest(products: readonly Product[], text: string, got: Found): Found {
   if (!got.refused || got.untold || got.unsure || got.items.length + got.like.length + got.missing.length > 0) return got;
   const { yes, no } = WITHOUT.exec(text)?.groups ?? JUST_ONE.exec(text)?.groups ?? {};
-  if (!yes || !no || saysNo(yes) || cantEat(no) || !namesOurs(products, no)) return got;
+  // "What do you have, no ketchup no gum" turns down more than one thing, and wants nothing by name.
+  if (!yes || !no || saysNo(yes) || saysNo(no) || orderParts(products, no).length !== 1 || cantEat(no) || !namesOurs(products, no)) return got;
   const near = find(products, yes);
+  if (near.browse) return got;
   if (near.known) return { ...near, text };
   const reads = offOrder(products, no);
   if (!reads || near.untold || near.unsure || near.refused) return got;
@@ -918,7 +925,8 @@ export function find(products: readonly Product[], query: string): Found {
     return { ...got, text, items: lessThese(reads, got.items), like: lessThese(reads, got.like), whole: false, refused: true };
   }
   const swap = swapped(text);
-  const clause = SWAP.exec(swap)?.[0] ?? "";
+  const found_ = SWAP.exec(swap)?.[0] ?? "";
+  const clause = /(?<!\p{L})(?:no|not|without|except|minus|skip)(?!\p{L})/iu.test(found_) ? "" : found_;
   // "2 cs gum, swap oats in for the ketchup": the swap by itself, and the rest of the order as it stands.
   const others = clause ? swap.replace(clause, ", ").replace(/^(?:\s|[,;.]|(?:and|please|pls)(?!\p{L}))+|(?:\s|[,;.!]|(?<!\p{L})(?:and|please|pls))+$/giu, "") : "";
   if (/\p{L}{3}/u.test(others) && !saysNo(others) && !/^(?:this|next|today|tomorrow|thanks?)(?!\p{L})/iu.test(others)) {
@@ -956,7 +964,7 @@ export function find(products: readonly Product[], query: string): Found {
     if ([one, other].every((got) => got.items.length + got.like.length > 0 && !got.unsure && !got.untold && !got.refused)) return { ...find(products, `${both.a}, ${both.b}`), text };
   }
   const { yes: ours, no: theirs } = eithers(text)[0] ?? notThis(text) ?? {};
-  if (ours && theirs && oneThing(ours, theirs) && !/\d/.test(text)) return { ...EMPTY, text, refused: true };
+  if (ours && theirs && list(ours).join(" ") !== list(theirs).join(" ") && oneThing(ours, theirs) && !/\d/.test(text)) return { ...EMPTY, text, refused: true };
   const one = justOne(products, text);
   if (one) return one;
   const split = oneNotOther(products, text) ?? withoutFlavorOrScent(products, text);

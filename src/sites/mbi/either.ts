@@ -166,9 +166,9 @@ const STOP = String.raw`(?=\s*(?:$|[,;.!?\n]|(?:please|pls|this|next|and|today|t
 /** "Swap oats in for the ketchup", "swap in oats for ketchup", "swap ketchup out for oats", "substitute ketchup with oats": all "swap ketchup for oats". */
 export const swapped = (text: string) =>
   text
-    .replace(made2(String.raw`(?<!\p{L})${SWAPS}\s+in\s+(?:the\s+|some\s+)?([^,;.\n]+?)\s+for\s+(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)${STOP}`), "swap $2 for $1")
-    .replace(made2(String.raw`(?<!\p{L})${SWAPS}\s+(?:the\s+|some\s+)?([^,;.\n]+?)\s+in\s+for\s+(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)${STOP}`), "swap $2 for $1")
-    .replace(made2(String.raw`(?<!\p{L})${SWAPS}\s+(?:out\s+)?(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)\s+(?:out\s+for|with)\s+(?:the\s+|some\s+)?([^,;.\n]+?)${STOP}`), "swap $1 for $2");
+    .replace(made2(String.raw`(?<!\p{L})(?<!(?:n['’]?t|not|never)\s)${SWAPS}\s+in\s+(?:the\s+|some\s+)?([^,;.\n]+?)\s+for\s+(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)${STOP}`), "swap $2 for $1")
+    .replace(made2(String.raw`(?<!\p{L})(?<!(?:n['’]?t|not|never)\s)${SWAPS}\s+(?:the\s+|some\s+)?([^,;.\n]+?)\s+in\s+for\s+(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)${STOP}`), "swap $2 for $1")
+    .replace(made2(String.raw`(?<!\p{L})(?<!(?:n['’]?t|not|never)\s)${SWAPS}\s+(?:out\s+)?(?:the\s+|our\s+|my\s+)?([^,;.\n]+?)\s+(?:out\s+for|with)\s+(?:the\s+|some\s+)?([^,;.\n]+?)${STOP}`), "swap $1 for $2");
 export const SWAP = made(String.raw`(?<!\p{L})(?<!(?:n['’]?t|not|never)\s)swap\s+[^,;.\n]+?\s+for\s+[^,;.\n]+?${STOP}`);
 const THERE = String.raw`(?:\s+(?:here|in\s+stock|today|on\s+(?:the|your|this)\s+(?:list|site|page)))?[\s?!.]*$`;
 const WHY_NO = [

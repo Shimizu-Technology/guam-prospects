@@ -1065,6 +1065,7 @@ test("swaps every way round, one kind of what they turned down, and â€œ86 listâ€
   }
   assert.ok(!ids(shownFor("no ice cream, just Drumstick")).includes("poultry"));
   assert.deepEqual(ids(find(products, "no condiments, just ketchup and oats").items).sort(), ["heinz-tomato-ketchup", "quaker-old-fashioned-oats"]);
+  for (const typed of ["what do you have, no ketchup no gum no chips", "what do you have, no Raspberry no orange no Ham & Cheddar", "everything you have, no ketchup no gum"]) assert.ok(!ids(shownFor(typed)).some((id) => /ketchup|gum/.test(id)) && !(/Raspberry/.test(typed) && shownFor(typed).some((p) => p.kinds?.includes("Raspberry"))), typed);
   assert.deepEqual(ids(shownFor("juice, no 1 L")), ["sunkist-juice-small-carton"]);
   for (const typed of ["why is there no ketchup", "how come no ketchup", "you have no ketchup?", "you don't have any ketchup?", "ketchup please, don't be late", "ketchup fresh, never frozen", "need sum ketchup 4 da weekend", "2 cs ketchup, no fries"]) assert.deepEqual(ids(shownFor(typed)), ["heinz-tomato-ketchup"], typed);
 });
