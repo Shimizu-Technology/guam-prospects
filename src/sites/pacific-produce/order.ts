@@ -44,6 +44,9 @@ export function withoutHeadings(text: string, { isFood, saysNo }: Reader): strin
     .join("\n");
 }
 
+/** "Overstock: 2 cs bananas" and "Received: 3 cs bacon" are what they already have or are sending back. */
+const NOT_ORDERED = /^\W*(?:(?:we|i|already|the|our) )*(?:over(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|return(?:s|ed|ing)?|refunds?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|discontinued|disposal|received|have|on hand)\W*$/i;
+
 function withoutLabels(line: string, reader: Reader): string {
   const found = /^(.*?)(^|[;.,\n]\s*|\s[-–]\s+)([^;:.,\n]{1,48}?)\s*:(?![/\d]{2})(.*)$/s.exec(line);
   if (!found) return line;
@@ -52,6 +55,10 @@ function withoutLabels(line: string, reader: Reader): string {
   const start = `${before}${mark}`;
   if (/\d$/.test(label) && /^\d/.test(rest)) return line;
   if (reader.saysNo(label)) return `${start}${label} ${withoutLabels(after, reader)}`;
+  if (NOT_ORDERED.test(label) && !/\?/.test(after)) {
+    const [own = "", ...more] = after.split(/(?=[;.]\s)/);
+    return `${start}\n${own.split(/\s*(?:,|&|\band\b(?! beans))\s*/i).map((food) => (food.trim() ? `no ${food.replace(/^\s*\d+ ?(?:cs|cases?|bx|box(?:es)?|bags?|cans?|lbs?)?\b ?(?:of )?/i, "")}` : "")).join(", ")}${withoutLabels(more.join(""), reader)}`;
+  }
   const state = STATE.exec(label)?.[1];
   if (state) {
     const [own = "", ...more] = after.split(/(?=[;.]\s)/);

@@ -110,16 +110,18 @@ function withoutName(text: string, isGoods: IsFood): string {
 const A_NO = /\b(?:no|not|never|without|except|stop|quit)\b|n['’]t\b|\b(?:dont|doesnt|didnt|wont|cant)\b/i;
 /** "Hi" and "tnx" around an order say nothing about the food. "No thanks" does. */
 const greeted = (text: string) => {
-  const own = text.replace(/^\W*(?:(?:hi|hello|hey|thanks|thank you|thx|tnx)\b[\s,.!-]*)+/i, "").replace(/(?<!\b(?:no|nah|nope)[\s,]*)[\s,.!–—-]+(?:(?:hi|hello|thanks|thank you|thx|tnx)\b[\s,.!]*)+$/i, "");
+  const own = text.replace(/^\W*(?:(?:hi|hello|hey|thanks|thank you|thx|tnx|please|pls)\b[\s,.!-]*)+/i, "").replace(/(?<!\b(?:no|nah|nope)[\s,]*)[\s,.!–—-]+(?:(?:hi|hello|thanks|thank you|thx|tnx)\b[\s,.!]*)+$/i, "");
   return /\p{L}{3}/u.test(own) ? own : text;
 };
 
 const VILLAGE = "tamuning|(?:upper )?tumon|maite|dededo|yigo|hag[aå]t[nñ]a|agana(?: heights)?|mangilao|barrigada|agat|harmon|mongmong|toto|sinajana|ordot|chalan pago|yona|talo['’]?fo['’]?fo|inalahan|inarajan|malesso|merizo|umatac|santa rita|piti|asan|anigua|guam";
+/** Whether they deliver there is a question, so it stays in. */
+const OFF_ISLAND = /\b(?:saipan|tinian|rota|cnmi|palau|koror|micronesia|chuuk|pohnpei|kosrae|yap|marshalls?|majuro|kwajalein|hawaii|honolulu|philippines|manila|cebu|japan|tokyo|okinawa|korea|taiwan|china|usa|states|mainland|california|overseas|islands?)\b/i;
 const WHERE_TO: RegExp[] = [
   // "Circle K Tamuning bacon 2 cs"
   new RegExp(`^\\W*(?:circle k|7-?eleven|abc stores?|pay-?less)(?: (?:supermarkets?|markets?))?(?: (?:${VILLAGE})\\b)?[\\s,:–—-]+(?=\\p{L}|\\d)`, "giu"),
   // "Bacon deliver to Pay-Less Maite", "2 cs bacon. Invoice to Joe's Diner", "Call Mike."
-  /[\s,.;–—-]+(?:(?:please|pls|and) )?(?:deliver(?:y|ed)?|invoice|bill|receipt)(?: (?:it|this|goes))? to (?:the |our |my )?(?:(?!\b(?:and|also|plus|add|with|need|want|send|but|then)\b)[^,.;:!?\n\d]){2,40}(?=[\s.!]*$|[.\n])/giu,
+  /[\s,.;–—-]+(?:(?:please|pls|and) )?(?:deliver(?:y)?|invoice|bill|receipt)(?: (?:it|this|goes))? to (?:the |our |my )?(?:(?!\b(?:and|also|plus|add|with|need|want|send|but|then)\b)[^,.;:!?\n\d]){2,40}(?=[\s.!]*$|[.\n])/giu,
   /[\s,.;–—-]+(?:(?:please|pls|and) )?(?:call|text) (?:me |us |first )?(?:before|when|upon|on|once) (?:the |you |your |it['’]?s? )?(?:deliver(?:y|ing)?|arriv\w+|drop ?off|coming|here|there|ready|unloading|outside|on the way|get here)(?:[\s,–—-]+ask for \p{L}+)?(?=[\s.!]*$|[.,;\n])/giu,
   /[.;\n–—-]\s*(?:[Pp]lease |[Pp]ls )?(?:[Cc]all|[Tt]ext|[Aa]sk for|[Cc]ontact) \p{Lu}\p{Ll}+(?=[\s.!]*$|[.\n])/gu,
 ];
@@ -130,12 +132,12 @@ const PACKED = [new RegExp(`[\\s,.;–—-]*(?:(?:and|but|with|please|pls) )*\\b
 function withoutNotes(text: string, isFood: IsFood): string {
   let plain = text;
   for (const note of WHERE_TO) {
-    const next = plain.replace(note, (all: string) => (A_NO.test(all) ? all : " "));
+    const next = plain.replace(note, (all: string) => (A_NO.test(all) || OFF_ISLAND.test(all) ? all : " "));
     if (next !== plain && isFood(next)) plain = next.trim();
   }
   for (const note of PACKED) {
-    const next = plain.replace(note, " ").replace(/^\s*just /i, "").trim();
-    if (next !== plain && isFood(next)) plain = next;
+    const next = plain.replace(note, " ");
+    if (next !== plain && isFood(next)) plain = next.replace(/^\s*just /i, "").trim();
   }
   return plain;
 }
@@ -147,9 +149,10 @@ const PAIR = /\s*((?:(?!\b(?:yes|no|yep|nope|nah)\b)[^\n:=();])+?)\s*(?:[:=(]|[,
 /** "Taro: no, pita: yes" and "taro (no) pita (yes)": each answer belongs to the food in front of it. */
 function answeredEach(text: string, isFood: IsFood): Told {
   const [yes, no]: [string[], string[]] = [[], []];
+  const said = text.replace(/[\s,.!]+(?:please|pls)[\s.!]*$/i, "");
   PAIR.lastIndex = 0;
-  for (let at = 0; at < text.length; at = PAIR.lastIndex) {
-    const found = PAIR.exec(text);
+  for (let at = 0; at < said.length; at = PAIR.lastIndex) {
+    const found = PAIR.exec(said);
     if (!found || !isFood(found[1]!)) return { text, no: [] };
     (/^y/i.test(found[2]!) ? yes : no).push(found[1]!.trim());
   }
