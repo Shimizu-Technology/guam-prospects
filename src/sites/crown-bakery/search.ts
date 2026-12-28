@@ -758,7 +758,7 @@ function turnedDownBefore(typed: string): { out: string[]; keep: string; unsure:
     out.push(...names.map((name) => tidy(name.replace(LEADING, ""))));
     return " ";
   });
-  return { out, keep: out.length > 0 ? tidy(keep.replace(/(?<=^|[,.;!?])\s*(?:(?:and|but|just)\s+)*(?:keep|double(?: up on)?)\s+(?=(?:the|my|our)\s|\p{L}{3,})/giu, " ").replace(/^[\s,;.!)-]+(?:(?:and|but|so)\s+)?/i, "").replace(/\s*,(?:\s*,)+/g, ",").replace(/([.;!?])\s*[,;.]+/g, "$1")) : typed, unsure };
+  return { out, keep: out.length > 0 ? tidy(keep.replace(/(?<=^|[,.;!?])\s*(?:(?:and|but|just)\s+)*(?:keep|double(?: up on)?)\s+(?=(?:the|my|our)\s|\p{L}{3,}|9[\s-]?grain)/giu, " ").replace(/^[\s,;.!)-]+(?:(?:and|but|so)\s+)?/i, "").replace(/\s*,(?:\s*,)+/g, ",").replace(/([.;!?])\s*[,;.]+/g, "$1")) : typed, unsure };
 }
 /** A no beats a yes: "rye or challah but no challah" asks for the rye. */
 function withoutNames(typed: string, out: string[]): string {
