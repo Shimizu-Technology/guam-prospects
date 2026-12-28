@@ -50,7 +50,7 @@ function packsSaid(text: string, item: Item) {
 const comesIn = (item: Item, said: string, total = false) => readSizes(said.replace(/pounders?/i, "lb")).sizes.some((size) => (hasSize(item.pack, size) ?? "") === "each" || (total && hasSize(item.pack, size) === "total"));
 
 /** How they want it cut, on the cutting form. "No bone" there isn't a no to the ribeye. */
-const PREPARED = /\bskin (?:on|off)\b|\b(?:no|not|without|hold|skip|remove|take off)(?: the| any| too much)? (?:bones?|skin|fat|fat cap|tips?|ends?|core|stems?|leaves|peel|frozen|fresh|cubes?|slices?|steaks?|ground|thick|thin)\b/gi;
+const PREPARED = /\bskin (?:on|off)\b|\b(?:no|not|without|hold|skip|remove|take off|cut(?: off)?|trim)(?: the| any| too much)? (?:bones?|skin|fat|fat cap|tips?|ends?|core|stems?|leaves|peel|frozen|fresh|cubes?|slices?|steaks?|ground|thick|thin)\b/gi;
 const TURNS = /\b(?:instead|changed? my mind|rather have|switch|swap)\b/i;
 
 /** They picked the ribeye, and now they write "make that 2 cases brisket only", or "no ribeye". Or the 50 lb rice, and "just the 15 lb bag". */
