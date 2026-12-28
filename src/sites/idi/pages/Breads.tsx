@@ -1,14 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
-import { askAnything, askBread, askSheet, headline, type Ask } from "../asks";
+import type { Pick } from "../afterNo";
+import { askAnything, askBread, askSheet, eitherOr, headline, type Ask } from "../asks";
 import { ACCOUNTING, ADDRESS, BREAD_GROUPS, BREADS, HOME, ISLANDS, MAP, SALES, sheetById, WHERE, type Bread, type Sheet } from "../data";
 import type { Found, Help } from "../find";
 import { FindBox } from "../FindBox";
 import { DesksFor, PickupLine } from "../Hours";
 import { Page, Strip, SheetDate } from "../parts";
-import { loadSearch, midway, ready, retrySearch, type Find, namedThere } from "../search";
+import { loadSearch, midway, namedThere, noPicture, ready, retrySearch, type Find } from "../search";
 import { Sticker } from "../peel/Sticker";
 
 const lechef = sheetById("lechef") as Sheet;
@@ -114,7 +115,7 @@ function Answer({ help, typed }: { help: Help; typed: string }) {
 function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: (ask: Ask) => void }) {
   return (
     <div className="sheet-card">
-      <Sticker id={sheet.id} />
+      {!noPicture(typed, sheet.id) && <Sticker id={sheet.id} />}
       <div>
         <h3>{sheet.name} price sheet</h3>
         <p>
@@ -128,6 +129,9 @@ function SheetCard({ sheet, typed, open }: { sheet: Sheet; typed: string; open: 
   );
 }
 
+/** "Everything, no buns" leaves loaves, so their label doesn't say buns. */
+const labelOf = (group: string, breads: Bread[]) => (group !== "Bread and buns" || breads.some((b) => /buns$/.test(b.name)) ? group : "Bread");
+
 /** The list, or what they left of it, group by group. `found` is what they asked, when a question brought it up. */
 function Groups({ breads: from = BREADS, found, open }: { breads?: Bread[]; found?: Found; open: (ask: Ask) => void }) {
   return BREAD_GROUPS.map((g) => {
@@ -135,7 +139,7 @@ function Groups({ breads: from = BREADS, found, open }: { breads?: Bread[]; foun
     return breads.length > 0 && (
       <section key={g} id={idOf(g)} className="group" style={inks(g)}>
         <div className="group-label">
-          <h2 tabIndex={-1}>{g}</h2>
+          <h2 tabIndex={-1}>{labelOf(g, breads)}</h2>
           <span>{breads.length} {breads.length === 1 ? "item" : "items"}</span>
         </div>
         <Rows breads={breads} found={found} open={open} />
@@ -167,7 +171,27 @@ function Whole({ found, open }: { found: Found; open: (ask: Ask) => void }) {
   );
 }
 
-function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
+/** "Bagels, no muffins, buns and croissants": the buns and croissants may be wanted or not, so they say which. */
+function Which({ words, said, choose }: { words: string; said: boolean; choose: (pick: Pick) => void }) {
+  const id = useId();
+  return (
+    <div className="which" role="group" aria-labelledby={id}>
+      <p id={id} hidden={!said}>
+        {eitherOr(words)}
+      </p>
+      <div className="unsure">
+        <button type="button" className="press" onClick={() => choose("yes")}>
+          {words.replace(/^[a-z]/, (letter) => letter.toUpperCase())}
+        </button>
+        <button type="button" className="press" onClick={() => choose("no")}>
+          No {words}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Results({ found, open, choose }: { found: Found; open: (ask: Ask) => void; choose?: (pick: Pick) => void }) {
   const { typed, matches, all, clear, several, closest, help, byName, maybe, missed, pickup, grouped, wheat, absent } = found;
   const sheet = sheetById(found.sheet ?? null);
   // A bakery sheet follows the breads it belongs with, and so does Specialty when "chocolate" lists some; any other sheet is the better answer, so it leads.
@@ -190,6 +214,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
         {wheat ? <p>This list shows names, not ingredients. If it&rsquo;s for an allergy, ask Sales.</p> : caution}
         {maybe.length > 0 && <p>We can&rsquo;t tell about {new Intl.ListFormat("en-US").format(maybe.map((b) => b.name))}, so we left {maybe.length === 1 ? "it" : "them"} out.</p>}
       </div>
+      {found.either && choose && <Which words={found.either} said={rows} choose={choose} />}
       {several ? whole("Ask about all of this") : wheat && whole("Ask us")}
       {help && <Answer help={help} typed={typed} />}
       {two}
@@ -373,7 +398,10 @@ export function BreadsPage() {
       here = false;
     };
   }, [wanted]);
-  const read = useMemo(() => (find && query.trim() ? find(query) : null), [find, query]);
+  /** Which of two readings they meant, and the search it was asked about. */
+  const [picked, setPicked] = useState<{ of: string; pick: Pick } | null>(null);
+  const pick = picked?.of === query ? picked.pick : undefined;
+  const read = useMemo(() => (find && query.trim() ? find(query, pick) : null), [find, query, pick]);
   /** The search whose matches they asked to see. Any other search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
   /** Between letters the rows are the names those letters begin, and no message says we couldn't match them. */
@@ -451,6 +479,10 @@ export function BreadsPage() {
     flushSync(() => setShown(query));
     list.current?.querySelector("h2")?.focus({ preventScroll: true });
   };
+  const choose = (which: Pick) => {
+    flushSync(() => setPicked({ of: query, pick: which }));
+    list.current?.querySelector("h2")?.focus({ preventScroll: true });
+  };
   const open = (next: Ask) => {
     settle();
     const words = box.current?.value ?? query;
@@ -459,15 +491,18 @@ export function BreadsPage() {
     // This button is gone by the time they come back, so they come back to the box.
     if (early) box.current?.focus({ preventScroll: true });
     // Nothing goes on the message that the words in the box, as they are now, wouldn't list.
-    const whole = find?.(words);
+    const whole = find?.(words, words === query ? pick : undefined);
     const now = whole && midWord ? midway(words, whole) : whole;
     const listed = now && (now.unsure ? shown === words && offers(now.offer ?? now, name ?? "") : offers(now, name ?? ""));
     ask(name && listed ? { ...next, typed: words, question: words.trim() } : askAnything(words));
   };
 
+  // "No croissants, bagels only": the croissant over the search goes too.
+  const away = useMemo(() => noPicture(query, "lechef", pick), [query, find, pick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <Page title="Breads and pastries" sheet={lechef}>
-      <Strip sheet={lechef} title={<>Breads and <span className="breaks">pastries</span></>} low>
+      <Strip sheet={lechef} title={<>Breads and <span className="breaks">pastries</span></>} low away={away}>
         <p>{BREADS.length} items, with the brand and the pack. Ask Sales about any item.</p>
       </Strip>
       <div ref={top} />
@@ -508,7 +543,7 @@ export function BreadsPage() {
         ) : found?.browse ? (
           <Whole found={found} open={open} />
         ) : found ? (
-          <Results found={found.unsure ? { ...((shown === query && found.offer) || found), unsure: undefined } : found} open={open} />
+          <Results found={found.unsure ? { ...((shown === query && found.offer) || found), unsure: undefined } : found} open={open} choose={choose} />
         ) : query.trim() ? (
           failed && (
             <NoSearch

@@ -1177,6 +1177,10 @@
 }
 
 /* ---- Inner pages ---- */
+/* What they said no to isn't pictured beside the search */
+[data-site="idi"] .surface[data-away] {
+  visibility: hidden;
+}
 [data-site="idi"] .strip {
   --iw: 1.5;
   --ih: 3.2;
@@ -1752,6 +1756,10 @@ html:has([data-site="idi"] .find) {
   align-items: center;
   gap: 10px 12px;
   padding-block: 6px 24px;
+}
+[data-site="idi"] .which p {
+  margin-bottom: 6px;
+  text-wrap: pretty;
 }
 [data-site="idi"] .pickup-line {
   padding-block: 14px 8px;

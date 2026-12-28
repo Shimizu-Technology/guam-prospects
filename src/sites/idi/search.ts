@@ -1,6 +1,8 @@
+import type { Pick } from "./afterNo";
+import type { SheetId } from "./data";
 import type { Found } from "./find";
 
-export type Find = (typed: string) => Found;
+export type Find = (typed: string, pick?: Pick) => Found;
 
 /** The search has long word lists, so it loads apart from the pages. */
 let search: Find | null = null;
@@ -9,9 +11,9 @@ export const ready = (): Find | null => search;
 /** Whatever they type, a fault in the reading never takes the page down. It finds nothing, their words stay in the box, and they can still ask. */
 const safely =
   (find: Find): Find =>
-  (typed) => {
+  (typed, pick) => {
     try {
-      return find(typed);
+      return find(typed, pick);
     } catch (fault) {
       console.error(fault);
       return { typed, matches: [], all: false, several: false, closest: [], byName: false, maybe: [], need: false, missed: [] };
@@ -38,6 +40,23 @@ export const namedThere = (typed: string, name: string): boolean => {
   }
 };
 
+let picture: Picture | null = null;
+type Picture = (typed: string, id: SheetId, pick?: Pick) => boolean;
+/** Whether they turn down what's in a sheet's picture: croissants or pastries for Le Chef. Before the search is here, any "no" beside one is enough. */
+export const noPicture: Picture = (typed, id, pick) => {
+  if (!typed.trim()) return false;
+  try {
+    if (picture) return picture(typed, id, pick);
+  } catch {
+    // Without a reading, the picture goes.
+  }
+  return /cro|crs|past/i.test(typed) && turnsDown(typed);
+};
+
+const A_NO = /\b(?:no|not|non|without|w\/o|skip|minus|except|hold|cancel|drop|never|don['’]?t)\b|(?:^|\s)[-!][a-z]|\s[x>]\b/i;
+/** Whether they've turned anything down, so a link from the search keeps their words. */
+export const turnsDown = (typed: string): boolean => A_NO.test(typed);
+
 let partway: ((typed: string, found: Found) => Found | null) | null = null;
 /** What to show between two letters. Null while there's nothing to say yet. */
 export const midway = (typed: string, found: Found): Found | null => {
@@ -55,6 +74,7 @@ export const loadSearch = (): Promise<Find | null> =>
       another = m.namesAnother;
       there = m.namedThere;
       partway = m.midway;
+      picture = m.noPicture;
       return (search = safely(m.find));
     },
     () => null,

@@ -54,8 +54,12 @@ const KINDS: Record<string, string> = { bagel: "bagels", muffin: "muffins", croi
 
 /** Read as one word; this is how they're written. */
 const WRITTEN: Record<string, string> = { breadstick: "bread stick", breadroll: "bread roll", englishmuffin: "English muffin", creampuff: "cream puff", pandesal: "pan de sal", pandeleche: "pan de leche", tresleches: "tres leches" };
+/** Asked once, when what follows a "no" may be wanted or refused. */
+export const eitherOr = (words: string) => `Do you want ${words}, or no ${words}?`;
+
 /** Says how much of the search was understood, and never what an item is. */
 export function headline(found: Found): string {
+  if (found.either && found.matches.length + found.closest.length === 0) return eitherOr(found.either);
   const { matches, all, clear, without, kind, browse, sheets, unlisted, closest, need, sheet, named, help, other, order, unsure, unsaid, absent, notHere } = found;
   if (need === "leave") return "Tell Sales what to leave out.";
   if (need === "order") return "We couldn’t match the whole order. Ask Sales with your exact wording.";

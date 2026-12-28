@@ -1,3 +1,6 @@
+/** Only its own words: "constructor" is a word somebody can type. */
+const own = <T>(list: Record<string, T>): Record<string, T> => Object.assign(Object.create(null) as Record<string, T>, list);
+
 /** The word lists behind the bread search. `find.ts` reads the request; these only say what a word is. */
 const list = (text: string) => new Set(text.split(" "));
 
@@ -19,11 +22,11 @@ export const ASKING = list(
 );
 
 /** The same word written another way. */
-export const SAME: Record<string, string> = {
+export const SAME: Record<string, string> = own({
   bred: "bread", brd: "bread", whte: "white", krosant: "croissant", krossant: "croissant", kroissant: "croissant", krosont: "croissant", krasant: "croissant", cooky: "cookie", cookys: "cookie", cookey: "cookie",
   doughnut: "donut", dognut: "donut", hotdog: "hotdog", burger: "hamburger", choc: "chocolate", choco: "chocolate", ny: "newyork", nature: "naturesown", lechef: "lechef",
   cwasant: "croissant", cwassant: "croissant", cwasont: "croissant", kwasant: "croissant", kwassant: "croissant", quasant: "croissant", crossant: "croissant", snoball: "snowball", crescent: "croissant", loave: "loaf", bunz: "bun", rollz: "roll", creme: "cream", capuccino: "cappuccino", snax: "snack", puf: "puff", oatmeal: "oat", weat: "wheat", wheet: "wheat", pnut: "peanut", pnuts: "peanut", choclate: "chocolate", bluberry: "blueberry", tastycake: "tastykake", tastykakes: "tastykake",
-};
+});
 
 /** Two or three words that are one thing. Written as they're read: lowercase, no apostrophes, single spaces. */
 export const PAIRS: [RegExp, string][] = [
@@ -188,9 +191,9 @@ export const ON_FREEZE = /\b(?:hotdogs?|hamburgers?)\b/;
 export const ABOUT_BREAD = list("glazed slider sliders pullman chocolat artisan bake bakes proofed proofing parbaked thaw thaws thawed thawing hostess entenmann entenmanns sara lee kings latest");
 
 /** For one of those, the printed items nearest to it. */
-export const KIN: Record<string, string> = {
+export const KIN: Record<string, string> = own({
   tresleches: "cake", mousse: "cake", phyllo: "puff", filo: "puff", toast: "loaf", panini: "ciabatta", focaccia: "ciabatta", hoagie: "ciabatta", baguette: "ciabatta", breadroll: "bun", cupcake: "muffin", turnover: "danish", strudel: "danish", brioche: "bun",
-};
+});
 
 /** Other ways to say a word that's printed on a sheet. */
 export const SHEET_SAME: Record<string, string> = { veggie: "vegetable", veg: "vegetable", scallion: "onion", prawn: "shrimp", steak: "beef", seafood: "fish", berry: "blackberry", macaron: "macaroon", shiitake: "shitaki", mozarella: "mozzarella", bokchoy: "choy", capsicum: "pepper", frankfurter: "frank" };
@@ -225,10 +228,10 @@ export const GOODS = list(
 
 
 /** Leaving one of these out also leaves out the names that all but say it. */
-export const IMPLIES: Record<string, string[]> = { chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], dough: ["puff"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] };
+export const IMPLIES: Record<string, string[]> = own({ chocolate: ["fudge", "oreo", "brownie"], sesame: ["everything"], dough: ["puff"], cheese: ["cheesecake"], fruit: ["blueberry", "banana", "apple", "raisin"], berry: ["blueberry"] });
 
 /** Names that don't say a flavor many of them have. With that flavor ruled out, these are left out and the page says why. */
-export const MAYBE: Record<string, string[]> = { chocolate: ["frosted", "snowball", "tiramisu"], almond: ["claw"] };
+export const MAYBE: Record<string, string[]> = own({ chocolate: ["frosted", "snowball", "tiramisu"], almond: ["claw"] });
 
 /** Things nobody bakes into a bread, so a "no" to one of these takes nothing off the list. */
 export const BESIDE = /^(?:napkin|towel|tissue|toilet|paper|cup|plate|bowl|lid|straw|fork|spoon|knife|utensil|glove|foil|candle|tablecloth|soap|bleach|detergent|rice|noodle|ramen|pasta|spaghetti|soda|coke|pepsi|sprite|beer)$/;

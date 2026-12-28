@@ -110,8 +110,8 @@ export function SheetDate({ sheet }: { sheet: Sheet }) {
   );
 }
 
-/** One of the seven food pictures. `tall` says which screens get the upright one. Without the private files, its flat color stands in. */
-export function Surface({ sheet, wideOnly = false, priority = false, sizes = "100vw", tall = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)", onDone }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; sizes?: string; tall?: string; onDone?: () => void }) {
+/** One of the seven food pictures. `tall` says which screens get the upright one. `away` hides it and keeps its place, so nothing moves while they type. Without the private files, its flat color stands in. */
+export function Surface({ sheet, wideOnly = false, priority = false, away = false, sizes = "100vw", tall = "(max-width: 699px), (max-width: 1100px) and (orientation: portrait)", onDone }: { sheet: Sheet; wideOnly?: boolean; priority?: boolean; away?: boolean; sizes?: string; tall?: string; onDone?: () => void }) {
   const wide = getPrivateImage(SLUG, `${sheet.art}-wide`);
   const phone = wideOnly ? null : getPrivateImage(SLUG, `${sheet.art}-phone`);
   if (!wide) return null;
@@ -125,6 +125,7 @@ export function Surface({ sheet, wideOnly = false, priority = false, sizes = "10
       ))}
       <img
         className="surface"
+        data-away={away || undefined}
         src={wide.src}
         alt={sheet.picture}
         width={wide.width}
@@ -140,11 +141,11 @@ export function Surface({ sheet, wideOnly = false, priority = false, sizes = "10
   );
 }
 
-/** The head of an inner page: a strip of one surface, with the page's title straight on it. `low` keeps it short, above a list. */
-export function Strip({ sheet, title, low = false, children }: { sheet: Sheet; title: ReactNode; low?: boolean; children?: ReactNode }) {
+/** The head of an inner page: a strip of one surface, with the page's title straight on it. `low` keeps it short, above a list. `away` leaves only the flat color. */
+export function Strip({ sheet, title, low = false, away = false, children }: { sheet: Sheet; title: ReactNode; low?: boolean; away?: boolean; children?: ReactNode }) {
   return (
     <div className={low ? "strip strip-low" : "strip"} data-sheet={sheet.id}>
-      <Surface sheet={sheet} priority tall="(max-width: 559px)" />
+      <Surface sheet={sheet} priority away={away} tall="(max-width: 559px)" />
       <div className="id-wrap strip-text">
         <h1>{title}</h1>
         {children}

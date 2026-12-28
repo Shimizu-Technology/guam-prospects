@@ -8,7 +8,7 @@ import { Desks, Holidays, PickupLead } from "../Hours";
 import { ADDRESS, BREADS, COMPANY, HOME, ISLANDS, SALES, SHEETS, sheetById, SLUG, WHERE, type Sheet } from "../data";
 import { Page, Surface } from "../parts";
 import { Sticker } from "../peel/Sticker";
-import { loadSearch } from "../search";
+import { loadSearch, noPicture, turnsDown } from "../search";
 import { Stage } from "../Stage";
 
 const croissant = sheetById("lechef") as Sheet;
@@ -63,7 +63,7 @@ export function HomePage() {
       </section>
 
       <section className="bake" style={{ background: croissant.ground, color: croissant.ink }}>
-        <Surface sheet={croissant} wideOnly />
+        <Surface sheet={croissant} wideOnly away={noPicture(word, "lechef")} />
         <div className="id-wrap bake-words">
           <h2>{BREADS.length} breads and pastries, by brand and pack.</h2>
           <form
@@ -83,7 +83,8 @@ export function HomePage() {
               </button>
             </div>
           </form>
-          <Link to={`${HOME}/breads`} className="go">
+          {/* What they turned down stays off the list too */}
+          <Link to={`${HOME}/breads${turnsDown(word) ? `?q=${encodeURIComponent(word.trim())}` : ""}`} className="go">
             See the whole list
           </Link>
         </div>

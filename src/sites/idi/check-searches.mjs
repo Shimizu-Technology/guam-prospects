@@ -39,7 +39,7 @@ const { outputFiles } = await build({
   format: "esm",
   write: false,
 });
-const { find, midway, namesAnother, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { find, midway, namesAnother, noPicture, askedDay, comingUp, POSTED, askBread, askSheet, askAnything, headline, BREADS, SHEET_FOODS, SHEETS, sheetById, LOOKS, NO_SHEET, SHEET_SAME, TOPPINGS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const failures = { "expected results": [], "printed text": [], "not their words": [], "needs": [], "ruled out": [], "no answer": [], "not a plain search": [] };
 
 /** "green-bean" is two words, printed "Beans, round green". These are typed as one here. */
@@ -326,7 +326,9 @@ for (const set of [KIND_OUT, FLAVOR_OUT])
             if ((i * 7 + j * 11 + h * 5 + n * 3 + k) % (process.argv.includes("--trios") ? 29 : 154) !== 0 || asked.includes(a) || asked.includes(b)) return;
             pairs += 1;
             const typed = `${asked}${no.startsWith(",") ? "" : " "}${no} ${a}${and}${b}`.trim();
-            never(typed, (x) => reA.test(x.name) || reB.test(x.name));
+            // "No A, B": the one after the comma is the next thing they want.
+            const next = /^, (?:and )?$/.test(and) && /\b(?:no|not|without)$/.test(no);
+            never(typed, (x) => reA.test(x.name) && !(next && reB.test(x.name)) || (!next && reB.test(x.name)));
             if (shownOf(typed).length > 0) pairsShown += 1;
           }),
         ),
@@ -479,8 +481,12 @@ for (const [typed, want] of [["bread no wonder no honey", "2 items, leaving out 
   if (headline(find(typed)) !== want) failures["expected results"].push(`“${typed}” is headed “${headline(find(typed))}”`);
 
 /* 13. Every size and count on the 47 rows, refused: no row that holds it, wherever it would have shown */
-const holds = (n, unit) => (b) => {
+/** "6 boxes / case" isn't a 6 count, and it is 6 per case. */
+const PER_CASE = /\bcases?\b|\/ ?cs\b/;
+const holds = (n, unit, typed) => (b) => {
   const text = `${b.size ?? ""}, ${b.pack}`;
+  const boxes = unit === "ct" && !PER_CASE.test(typed) && new RegExp(`(?<![\\d.])${n} (?:trays|boxes)`).test(b.pack) && !new RegExp(`(?<![\\d.])${n} (?:count|pkg)`).test(b.size ?? "");
+  if (boxes) return false;
   return unit === "oz" || unit === "lb" ? new RegExp(`(?<![\\d.])${n} ${unit}`).test(text) : [...text.matchAll(/(?<![\d.x] ?)(\d+) (?:ea|ct|count|pkg|trays|boxes|cut|\/)/g)].some((m) => m[1] === String(n));
 };
 const SIZES = [...new Set(BREADS.flatMap((b) => [...`${b.size ?? ""}, ${b.pack}`.matchAll(/([\d.]+) (oz|lb)/g)].map((m) => `${m[1]} ${m[2]}`)))].map((t) => t.split(" "));
@@ -496,7 +502,7 @@ for (const [list, ways] of [[SIZES, NO_SIZE], [COUNTS.map((n) => [n, "ct"]), NO_
       for (const lead of LEADS)
         for (const typed of lead ? [`${lead} ${say(n, unit)}`, `${lead}, ${say(n, unit)}`] : [say(n, unit)]) {
           sizes += 1;
-          never(typed, holds(n, unit));
+          never(typed, holds(n, unit, typed));
           if (lead && shownOf(typed).length > 0) sizesShown += 1;
         }
 for (const [typed, want] of [["bagels no 4 oz packs", "2 bagels, leaving out 4 oz"], ["Wonder buns no 13 oz packs", "1 bun, leaving out 13 oz"], ["I need croissants, but no 72 ea packs please", "5 croissants, leaving out 72 ea"], ["scones no blueberry", "1 scone, leaving out blueberry"], ["5 cs hamburger buns, 5 cs hotdog buns, 2 cs Wonder white, tysm!!", "3 items on the list. Ask Sales about your order."], ["Muffins, no raw batter", "3 muffins, leaving out batter"]])
@@ -545,7 +551,7 @@ const same = (typed, as) => {
   if (said(typed) !== said(as)) failures["expected results"].push(`“${typed}” isn’t “${as}”: ${headline(find(typed))} / ${headline(find(as))}`);
 };
 /** Every count printed on a row, read from the digits. */
-const countsOn = (b) => [...`${b.size ?? ""} , ${b.pack}`.matchAll(/(?<![\d.])(\d+) ?(?:ct|count|cut|ea|pkg|pack|trays?|box|bags?|\/)/g)].map((m) => Number(m[1]));
+const countsOn = (b, typed = "per case") => [...`${b.size ?? ""} , ${b.pack}`.matchAll(/(?<![\d.])(\d+) ?(ct|count|cut|ea|pkg|pack|trays?|box|bags?|\/)/g)].filter((m) => PER_CASE.test(typed) || !/^(?:tray|box)/.test(m[2])).map((m) => Number(m[1]));
 const NOUNS = { bagels: /bagel$/, "Wonder buns": /buns$/, loaves: /loaf$/, croissants: /croissant$/, cheesecakes: /cheesecake$/, brownies: /brownie$/, cookies: /cookie$/, muffins: /muffin$/, "muffin batter": /muffin batter$/, scones: /scone$/, danish: /danish$/, donuts: /donuts$/, "cinnamon rolls": /cinnamon roll$/i, tiramisu: /tiramisu/i, claws: /claw/ };
 const NO_VERBS = ["no", "not", "leave out", "exclude", "excluding", "skip", "without", "minus", "except", "hold", "omit", "avoid", "w/o", "no more", "leave out the", "skip the", "hold the", "don't send"];
 const COUNT_SAID = [(n) => `packs of ${n}`, (n) => `cases of ${n}`, (n) => `${n} packs`, (n) => `${n}-packs`, (n) => `${n} in a pack`, (n) => `${n} to a pack`, (n) => `${n} per case`, (n) => `${n} ea`, (n) => `${n} count`, (n) => `${n}ct`, (n) => `${n}/case`, (n) => `${n}s`, (n) => `${n} pcs`];
@@ -555,16 +561,18 @@ for (const [noun, re] of Object.entries(NOUNS)) {
   if (kin.length === 0) failures["expected results"].push(`no rows for ${noun}`);
   for (const n of new Set(kin.flatMap(countsOn))) {
     const as = `${noun} no ${n} ct`;
-    never(as, (b) => countsOn(b).includes(n));
+    never(as, (b) => countsOn(b, as).includes(n));
     for (const no of NO_VERBS) for (const count of COUNT_SAID) {
       const typed = `${noun} ${no} ${count(n)}`;
-      same(typed, as);
-      never(typed, (b) => countsOn(b).includes(n));
-      if (no === "leave out" || no === "no") for (const t of politely(typed)) same(t, as);
+      const plainly = PER_CASE.test(typed) ? `${noun} no ${n} per case` : as;
+      const out = (b) => countsOn(b, typed).includes(n);
+      same(typed, plainly);
+      never(typed, out);
+      if (no === "leave out" || no === "no") for (const t of politely(typed)) same(t, plainly);
       // The no first, and the no last.
-      if (no === "leave out" || no === "no") { never(`${no} ${count(n)}, ${noun}`, (b) => countsOn(b).includes(n)); }
+      if (no === "leave out" || no === "no") never(`${no} ${count(n)}, ${noun}`, out);
     }
-    for (const count of COUNT_SAID) { same(`${noun}, leave ${count(n)} out`, as); same(`${noun}, ${count(n)}: no`, as); }
+    for (const count of COUNT_SAID) for (const typed of [`${noun}, leave ${count(n)} out`, `${noun}, ${count(n)}: no`]) same(typed, PER_CASE.test(typed) ? `${noun} no ${n} per case` : as);
   }
 }
 /* "Scones. Chocolate no blueberry yes", for every two flavors of a kind, in both orders. */
@@ -1121,6 +1129,38 @@ let precheck = 0;
     const f = midway(typed);
     if (!f || f.need || f.unsure || f.other || !own.every((b) => f.matches.includes(b) || f.closest.includes(b))) failures["expected results"].push(`“${typed}” on the way to ${name} → ${f ? headline(f) : "nothing"}`);
   }
+}
+
+/* 24. What follows a "no" and a comma: one thing is wanted, two are asked about, an amount or "also" decides it. And no picture of what they turned down. */
+{
+  const both = (f) => [...f.matches, ...f.closest];
+  const FAMILY = { bagels: /bagel$/, muffins: /muffin$/, croissants: /croissant$/, scones: /scone$/, cookies: /cookie$/, donuts: /donuts$/, "hot dog buns": /^Hot dog buns$/, brownies: /brownie$/ };
+  const has = (f, kind) => both(f).some((b) => FAMILY[kind].test(b.name));
+  const wrong = (typed, f, why) => failures["ruled out"].push(`“${typed}” ${why} → ${headline(f)} ${both(f).map((b) => b.name).slice(0, 6).join("; ")}`);
+  const kinds = Object.keys(FAMILY);
+  for (const [i, a] of kinds.entries()) for (const [j, no] of kinds.entries()) for (const [k, b] of kinds.entries()) {
+    if (new Set([a, no, b]).size < 3) continue;
+    const c = kinds.find((x) => ![a, no, b].includes(x));
+    if (mine()) for (const typed of [`${a}, no ${no}, ${b}`, `${a}, no ${no}, and ${b} please`, `${a}, no ${no}, 2 cs ${b}`, `${a}, no ${no}, also ${b}`, `${no} x, ${a} 2 cs, ${b} 1 cs`, `cut the ${no}, 3 cs ${a}, 2 cs ${b}`, `${a} and ${b}, no ${no}, our customers hate it`]) {
+      const f = find(typed);
+      if (!has(f, a) || !has(f, b) || has(f, no) || f.either) wrong(typed, f, "wants both");
+    }
+    if ((i + j + k) % 3 !== 0 || !mine()) continue;
+    for (const typed of [`${a}, no ${no}, ${b} and ${c}`, `${a}, no ${no}, ${b}, and ${c} thanks`]) {
+      const [f, yes, not] = [find(typed), find(typed, "yes"), find(typed, "no")];
+      if (f.either !== `${b} and ${c}` || !has(f, a) || has(f, no) || has(f, b) || has(f, c)) wrong(typed, f, "asks which");
+      if (yes.either || ![a, b, c].every((x) => has(yes, x)) || has(yes, no)) wrong(typed, yes, "said yes");
+      if (not.either || !has(not, a) || [no, b, c].some((x) => has(not, x))) wrong(typed, not, "said no");
+      if (namesAnother(typed, both(yes)[0].name) || !namesAnother(typed, BREADS.find((x) => FAMILY[no].test(x.name)).name)) wrong(typed, f, "keeps the item");
+    }
+    const list = `${a}, no ${no}, ${b} or ${c}`;
+    if ([no, b, c].some((x) => has(find(list), x))) wrong(list, find(list), "refuses all three");
+  }
+  for (const [typed, away] of [["no croissants, bagels only", true], ["bagels, no croissants", true], ["bagels no pastries", true], ["no crossants, bagels", true], ["muffins, hold the croissants", true], ["everything except croissants", true], ["bagels, no cro", true], ["croissants, no almond", false], ["bagels, no blueberry", false], ["croissants", false], ["", false], ["no butter croissants, bagels", true], ["bagels, no muffins, croissants", false], ["bagels, no muffins, buns and croissants", true]])
+    if (noPicture(typed, "lechef") !== away) failures["ruled out"].push(`“${typed}” ${away ? "keeps" : "loses"} the croissant picture`);
+  for (const [typed, sheet, away] of [["no donuts, snack sheet", "snack", true], ["snack sheet", "snack", false], ["no oranges, produce sheet", "produce", true], ["produce sheet, no rush", "produce", false]]) if (noPicture(typed, sheet) !== away) failures["ruled out"].push(`“${typed}” and the ${sheet} picture`);
+  // Words every list in the code answers to by accident.
+  for (const typed of ["constructor", "no constructor", "muffins hasOwnProperty", "no toString, bagels", "__proto__"]) find(typed);
 }
 
 for (const [what, list] of Object.entries(failures)) for (const f of list.slice(0, 40)) console.log(`✗ ${what}: ${f}`);

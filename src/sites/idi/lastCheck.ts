@@ -7,7 +7,7 @@ const NO = "(?:no|not|without|w\\/ ?o|minus|except)";
 const OWN_NO = new RegExp(`^[^a-z]*(?:[a-z\\d' ]*?\\b(${KIND})(?:s|es)?\\s*\\(?\\s*${NO} (?!(?:${KIND}))[a-z ]+?|(?:but |and )?${NO} (?:[a-z]+ ){1,2}(${KIND})(?:s|es)?)\\s*\\)?\\s*$`, "i");
 
 const HELLO = new RegExp(`^\\s*(?:(?:hi|hello|hey|${MANNERS})\\b[\\s,!.:]*)+(?=\\S)`, "i");
-/** Five shapes the kit's check takes for a no on something they want, put the way it reads them. */
+/** Six shapes the kit's check takes for a no on something they want, put the way it reads them. */
 const spoken = (typed: string) =>
   // "No bags on the muffins", and "no more 8 to a pack", which is a count
   refusedCounts(unpacked(typed.replace(HELLO, "").replace(/\s\/\s/g, "; ")))
@@ -17,6 +17,8 @@ const spoken = (typed: string) =>
     .replace(/\bno\. ?(?=\d)|\bno (?=10(?: cans?\b|\s*(?:$|-)))/gi, "number ")
     // "Cancel everything but the bagels"
     .replace(ONLY_THESE, "")
+    // "Cancel the buns keep the claws & horns pack": the claws are wanted
+    .replace(/(?<!\b(?:to|not|and|can|could|please|pls|us|we|i|you|don['’]?t)|[,;.\n]) +(?=keep (?:the |my |our |all )?[a-z])/gi, "; ")
     // "No bags or lids, bagels": the comma ends the no, unless another "or" carries it on
     .replace(/(\bor [^,;.\n]+), (?!(?:or|nor|and)\b)(?![^.;\n]*\b(?:or|nor)\b)/gi, "$1; ");
 

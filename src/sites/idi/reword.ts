@@ -16,7 +16,8 @@ const COUNT = [
   new RegExp(`(?<![\\d.\\/])\\b(\\d+)[ -]?${EACH}\\b`, "gi"),
   /(?<![\d./])\b(\d+)['’]?s\b/gi,
 ];
-const counted = (text: string) => COUNT.reduce((t, re) => t.replace(re, "$1 ct"), text);
+/** "6 count" is what's in one pack. "6 per case" can be boxes or trays too, so it keeps the shorter word. */
+const counted = (text: string) => COUNT.reduce((t, re) => t.replace(re, (all, n: string) => `${n} ${/\b(?:cases?|cs|cartons?|ctns?)\b/i.test(all) ? "percase" : "count"}`), text).replace(/\bpercase\b/g, "ct");
 
 const NO = "(?:no more|no|not|leav(?:e|ing) (?:out|off)|exclud(?:e|es|ing)|excl\\.?|skip(?:ping)?|without|w\\/o|minus|except(?: for)?|excepting|omit(?:ting)?|avoid(?:ing)?|hold|holding|drop|lose|nix|zilch|cut out|cut|cancel|remove|zero|none|nothing|never|(?:do not|don['’]?t) (?:want|need|send|give|include|bring|ship|like)(?: (?:me|us))?|other than|besides)";
 const LINK = "(?:the|any|a|an|ones?|of|that|which|are|is|come|comes|coming|packed|sold|packaged|bagged|boxed|stuff|anything|in|by|with|for|as|to|me|us)";
@@ -28,22 +29,22 @@ const END = "(?=\\s*(?:$|[,;.!\\n)]|(?:please|pls|plz|thanks?|thx|tnx|ty)\\b))";
 export function refusedCounts(text: string): string {
   let out = text.replace(new RegExp(`\\b(?:leave|leaving|keep|keeping|take) (?:the |any |all )?([^,;\\n]*?\\d[^,;\\n]*?) (?:out|off)\\b`, "gi"), (all, said: string) => {
     const read = counted(said).trim();
-    return /^\d+ ct$/.test(read) ? `no ${read}` : all;
+    return /^\d+ (?:ct|count)$/.test(read) ? `no ${read}` : all;
   });
   out = out.replace(REFUSED, (all) => {
     if (/\b(?:until|till|til)\b/i.test(all)) return all;
     let read = counted(all);
-    if (!/\d+ ct\b/.test(read)) return all;
+    if (!/\d+ (?:ct|count)\b/.test(read)) return all;
     // "Packs of 18 or 72": the second number is a count too.
-    for (let last = ""; last !== read; ) [last, read] = [read, read.replace(/(\d+ ct(?: ?(?:,|\/|&|or|and|nor) ?(?:or |no |not )?)+)(\d+)(?=\s*(?:$|or\b|and\b|nor\b|[/&]))/gi, "$1$2 ct")];
-    return read.replace(new RegExp(`^${NO}(?: ${LINK})*\\s+(?=\\d+ ct\\b)`, "i"), "no ");
+    for (let last = ""; last !== read; ) [last, read] = [read, read.replace(/(\d+ (?:ct|count)(?: ?(?:,|\/|&|or|and|nor) ?(?:or |no |not )?)+)(\d+)(?=\s*(?:$|or\b|and\b|nor\b|[/&]))/gi, "$1$2 count")];
+    return read.replace(new RegExp(`^${NO}(?: ${LINK})*\\s+(?=\\d+ (?:ct|count)\\b)`, "i"), "no ");
   });
   // "18 packs: no", "packs of 18 excluded".
   return out
     .split(/(?<=[,;\n])/)
     .map((piece) => {
       const read = counted(piece);
-      const after = read.replace(new RegExp(`(\\d+ ct)\\s*(?:[:=–—-]\\s*)?(?:no thanks?|no|nope|out|excluded|omitted|not needed)${END}`, "gi"), "no $1");
+      const after = read.replace(new RegExp(`(\\d+ (?:ct|count))\\s*(?:[:=–—-]\\s*)?(?:no thanks?|no|nope|out|excluded|omitted|not needed)${END}`, "gi"), "no $1");
       return after === read ? piece : after;
     })
     .join("")
