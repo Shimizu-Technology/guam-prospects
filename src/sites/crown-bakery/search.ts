@@ -1394,7 +1394,9 @@ const asSaid = (typed: string) =>
     .replace(NEVER_HAVE, "do you have ")
     .replace(ASKED_WHY, "do you have ")
     .replace(JUST_ONE, (all: string, kind: string) => (tokens(kind).every(kindOf) ? "just " : all))
-    .replace(/\bhold (?=(?:[^,.;!?]+?)\s+for (?:me|us)\b)/gi, "save ");
+    .replace(/\bhold (?=(?:[^,.;!?]+?)\s+for (?:me|us)\b)/gi, "save ")
+    // "Rye? No. Sourdough" is a no to the rye.
+    .replace(/([^,.;!?]+)\?\s*no(?:pe)?\s*[.!]\s*/gi, "no $1. ");
 /** Whether they said no to this item, in every flavor it comes in. Asked last, whatever the search made of the sentence. */
 export function saidNoTo(typed: string, item: Item, typing = false): boolean {
   const said = asSaid(typed);
