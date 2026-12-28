@@ -1,5 +1,5 @@
 import { refusals, ruledOut } from "../../kit/guard";
-import { item, type Item } from "./lib";
+import { item, ITEMS, type Item } from "./lib";
 import type { Answer } from "./search";
 
 /**
@@ -103,16 +103,28 @@ export const namedNos = (typed: string, text: string, names: (word: string) => b
 export function lastCheck(answer: Answer, typed: string, named: No[]): { gone: Set<Item>; codes: string[] } {
   const gone = new Set<Item>();
   const codes: string[] = [];
-  const nos = [...new Map([...nosIn(typed).nos, ...named].map((no) => [no.text, no])).values()];
-  if (!nos.length) return { gone, codes };
+  // All of it first, which also reads a limit like "max 12 oz". Each text is read once, then held against every row.
+  const texts = [...new Set([oneWay(typed), ...named.map(({ text }) => text)])];
   const { found, near, more, chart } = answer;
   const cups = chart?.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()].map(item)) ?? [];
-  for (const one of new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids] : []), ...cups])) {
-    const lines = linesOf(one, typed);
-    const out = lines.filter(({ text }) => nos.some((no) => ruledOut(no.text, text)));
+  const rows = [...new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids] : []), ...cups])].map((one) => ({ one, lines: linesOf(one, typed) }));
+  const hit = new Set(texts.flatMap((said) => rows.flatMap(({ lines }) => lines.filter(({ text }) => ruledOut(said, text)))));
+  for (const { one, lines } of rows) {
+    const out = lines.filter((line) => hit.has(line));
     if (out.length === lines.length) gone.add(one);
     // Some of its codes: the row stays, without them.
     else if ((one.codes ?? []).length > 1) codes.push(...out.map(({ code }) => code!));
   }
   return { gone, codes };
+}
+
+/** The item in a question, against what they typed under it: "no foam" on a foam cup. Then the form asks whether it stays. */
+export function turnsDown(typed: string, rows: [label: string, value: string][]): boolean {
+  const code = rows.find(([label]) => label === "Code")?.[1];
+  const title = rows.find(([label]) => label === "Item")?.[1];
+  const said = oneWay(typed);
+  const lines = ITEMS.filter((one) => one.title === title && (!code || one.codes?.some(([, each]) => each === code))).flatMap((one) => linesOf(one, typed).filter((line) => !code || !line.code || line.code === code));
+  // A cup asked about in white or generic isn't one listing.
+  if (!lines.length) return ruledOut(said, rowWay(rows.filter(([label]) => label !== "Sold as").map(([, value]) => value).join(" ; ")));
+  return lines.every(({ text }) => ruledOut(said, text));
 }

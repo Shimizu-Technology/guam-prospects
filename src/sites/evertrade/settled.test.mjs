@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
-const { outputFiles } = await build({ stdin: { contents: 'export { search, heading, codesLeft, sizeLeft, askAnyway, askFor, sameSearch } from "./search"', resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", external: ["react"] });
-const { search, heading, codesLeft, sizeLeft, askAnyway, askFor, sameSearch } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;")).toString("base64")}`);
+const { outputFiles } = await build({ stdin: { contents: 'export { search, heading, codesLeft, sizeLeft, askAnyway, askFor, turnsDown, sameSearch } from "./search"', resolveDir: here, loader: "ts" }, bundle: true, write: false, format: "esm", platform: "node", external: ["react"] });
+const { search, heading, codesLeft, sizeLeft, askAnyway, askFor, turnsDown, sameSearch } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text.replace(/^import .* from "react";$/m, "const createContext = () => ({}), useContext = () => null;")).toString("base64")}`);
 const { items } = JSON.parse(readFileSync(`${here}data/items.json`, "utf8"));
 const byId = new Map(items.map((one) => [one.id, one]));
 const say = (one, answer) => `${one.title} | ${sizeLeft(one, answer) ?? ""} | ${codesLeft(one, answer).map(([, code]) => code).join(" ")}`;
@@ -216,6 +216,18 @@ for (const [query, off] of [["hotel pans no full size", "88002"], ["steam table 
   const codes = answer.found.flatMap((one) => JSON.stringify(askFor(one, answer)).match(/"code":"[^"]+"/g) ?? []);
   if (!answer.found.length || codes.includes(`"code":"${off}"`)) wrong.push(`${query}: ${off} goes to Ask`);
 }
+
+/* Words in the question form that turn down the item it's about, and words that don't. */
+for (const [title, code, words, off] of [
+  ["Styrofoam cup", "12B12", "no foam please", true], ["Styrofoam cup", "12B12", "do you have this in paper? no foam cups or plastic cups", true], ["Styrofoam cup", "12B12", "max 8 oz", true], ["Styrofoam cup", "12B12", "no lids needed, 2 cases", false],
+  ["Styrofoam cup", "12B12", "what does this cost, and do you have it now?", false], ["Styrofoam cup", "12B12", "no 16 oz, just 12 oz", false], ["Blue vinyl gloves, powder free", "GN103-BL", "no large, medium only", true], ["Blue vinyl gloves, powder free", "GN103-BM", "no large, medium only", false],
+  ["Vinyl gloves, powder free", undefined, "no latex", false], ["Vinyl gloves, powder free", undefined, "not vinyl", true],
+]) {
+  count += 1;
+  if (turnsDown(words, [["Item", title], ...(code ? [["Code", code]] : [])]) !== off) wrong.push(`${title} ${code ?? ""}, "${words}": ${off ? "isn't" : "is"} asked about again`);
+}
+count += 1;
+if (!turnsDown("no paper", [["Item", "Paper cup, white or generic"], ["Codes", "White: C-K512W, generic: C-K512"]])) wrong.push("a cup in two versions isn't asked about again");
 
 /* Leaving something out of a heading says the thing once. */
 for (const [query, title] of [

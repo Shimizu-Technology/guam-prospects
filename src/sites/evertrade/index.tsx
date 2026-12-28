@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { AskSheet, Sheet } from "../../kit/AskSheet";
 import { ConceptShell } from "../../kit/ConceptShell";
 import { useSiteIcon } from "../../kit/useSiteIcon";
+import { loadFinder, turnsDown } from "./finder";
 import { AskContext, CONTACT, glue, PLAIN, type Subject } from "./lib";
 import { Code, Footer, Header } from "./parts";
 import { Contact, NotHere } from "./pages/Contact";
@@ -106,6 +107,10 @@ export default function Evertrade() {
     }
     lost.current = false;
   }
+  // The form checks their words against the item, so the search comes down once a question is open.
+  useEffect(() => {
+    if (asking) loadFinder().catch(() => {});
+  }, [asking]);
   const page = useLocation().pathname.split("/")[2] ?? "";
   return (
     <ConceptShell slug="evertrade" businessName={site.shortName} themeColor={site.theme.ink} title={page ? (TITLES[page] ?? "Page not found") : undefined} header={<Header />} footer={<Footer />}>
@@ -142,6 +147,7 @@ export default function Evertrade() {
             // Our own question, whole or offered under theirs. Remove takes it out and Put back returns it. Their search is never ours.
             suggest={asking.suggest ?? asking.question ?? PLAIN}
             typed={kept?.own || asking.typed}
+            refused={(text) => turnsDown(text, asking.rows)}
             onClose={closeAsk}
           />
         </div>

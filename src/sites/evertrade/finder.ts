@@ -47,6 +47,8 @@ function drawn(find: Finder, one: Item, answer: Answer) {
 }
 /** For what only shows once there's an answer, so the search is already here. */
 export const finder = () => ready!;
+/** What the question form asks before the preview. False until the search is here. */
+export const turnsDown = (text: string, rows: [string, string][]) => ready?.turnsDown(text, rows) ?? false;
 
 /** The search, once it's here. What's typed before then stays in the box and is looked up as soon as it is. */
 export function useFinder(): { find: Finder | undefined; failed: boolean; again: () => void } {

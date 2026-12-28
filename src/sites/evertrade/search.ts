@@ -10,6 +10,7 @@ import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./o
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
 import { pairSubject, type CupLids } from "./pairs";
 import { lastCheck, namedNos } from "./lastCheck";
+export { turnsDown } from "./lastCheck";
 import { settled } from "./settled";
 import { asWritten, codesJoined, written, type Spelling } from "./written";
 
