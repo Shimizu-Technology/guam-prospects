@@ -8,11 +8,16 @@ import { BASE, CakeToday, CALL, FindLink, Photo } from "./Frame";
 import { artisan, BREAD, callDay, dayName, DONUT_DAYS, donutHeadline, doorsNote, holidayNote, promiseTerms } from "./opening";
 import { rule } from "./rules";
 import site from "./site.json";
+import { useRestriction } from "./restriction";
 import { aboutSize, SIZES } from "./sizes";
 import { useShop } from "./state";
 
+/** A picture stays in its place and out of sight while their search says no to what it shows. */
+const unseen = (hidden: boolean) => (hidden ? "cb-unseen" : "");
+
 export function Breads() {
   const { now } = useShop();
+  const { hidden } = useRestriction();
   const { holiday } = rule({ item: BREAD, at: now });
   // On the day itself, and the night before it, what's on the shelves isn't something to promise.
   const shutDay = callDay(now);
@@ -33,10 +38,10 @@ export function Breads() {
           </p>
         </div>
         <div className="cb-lead cb-loaves-out">
-          <BreadArt name="pullman" eager />
-          <BreadArt name="pandesal" eager />
-          <BreadArt name="buns" />
-          <BreadArt name="rye" />
+          <BreadArt name="pullman" eager className={unseen(hidden.includes("pullman"))} />
+          <BreadArt name="pandesal" eager className={unseen(hidden.includes("pandesal"))} />
+          <BreadArt name="buns" className={unseen(hidden.includes("buns"))} />
+          <BreadArt name="rye" className={unseen(hidden.includes("rye"))} />
         </div>
       </section>
       <Finder page="breads" />
@@ -46,17 +51,18 @@ export function Breads() {
 
 export function Donuts() {
   const { now } = useShop();
+  const { hidden } = useRestriction();
   return (
     <>
       <section className="cb-wrap cb-intro cb-intro-donuts">
         <div>
-          <h1>{donutHeadline(now)}</h1>
+          <h1>{donutHeadline(now, hidden)}</h1>
           <p>{DONUT_DAYS}</p>
           <FindLink />
         </div>
-        <Photo name="donuts" className="cb-rows-of-donuts" alt="Sprinkled, chocolate, purple and orange glazed donuts packed in rows" sizes="(max-width: 699px) 100vw, 600px" priority fallback={<BreadArt name="donut" />} />
+        <Photo name="donuts" className={`cb-rows-of-donuts ${unseen(hidden.includes("donuts"))}`} alt="Sprinkled, chocolate, purple and orange glazed donuts packed in rows" sizes="(max-width: 699px) 100vw, 600px" priority fallback={<BreadArt name="donut" />} />
       </section>
-      <WeekStrip now={now} />
+      <WeekStrip now={now} hidden={hidden} />
       <Finder page="donuts" />
       <p className="cb-wrap cb-award">Crown Bakery says its donuts have been voted Best Donuts in PDN Pika’s Best of Guam for 10 years running.</p>
     </>
@@ -65,13 +71,14 @@ export function Donuts() {
 
 export function Cakes() {
   const { ask } = useShop();
+  const { hidden } = useRestriction();
   return (
     <>
       <section className="cb-wrap cb-intro cb-intro-cakes">
         <div>
           <CakeToday />
         </div>
-        <Photo name="haupia" className="cb-lead cb-cake-out" alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" sizes="(max-width: 699px) 100vw, 460px" priority fallback={<CakeTop w={9} h={9} round />} />
+        <Photo name="haupia" className={`cb-lead cb-cake-out ${unseen(hidden.includes("haupia"))}`} alt="Round Haupia Sunrise cake covered in coconut, with its name piped on top" sizes="(max-width: 699px) 100vw, 460px" priority fallback={<CakeTop w={9} h={9} round />} />
       </section>
       <section className="cb-sizes on-dark" aria-labelledby="cb-feeding">
         <div className="cb-wrap">

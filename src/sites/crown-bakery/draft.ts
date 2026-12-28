@@ -174,7 +174,7 @@ export function stillAsking(draft: Draft, form: Form, now: OrderClock): boolean 
   const typed = allTyped(form);
   if (form.off || form.item === null || draft.kept === typed) return false;
   const { asked } = form;
-  if (asked.kind === "item") return movedOn(typed, asked.item, now, asked.typed);
+  if (asked.kind === "item") return typed !== asked.wanted && movedOn(typed, asked.item, now, asked.typed);
   return asked.kind === "size" && movedSize(typed, asked.size, now, asked.typed);
 }
 /** They want it on the message, whatever we made of their words. */

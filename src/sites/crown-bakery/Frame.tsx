@@ -6,6 +6,7 @@ import { Canopy, Shade, Valance } from "./Awning";
 import { custom as customCake } from "./menu";
 import { breadHoliday, cakeHoliday, closing, dayName, doorsNote, holidayNote, TERMS } from "./opening";
 import { CLOSES, doors, holidayOn, nextShopDay } from "./order-clock";
+import { useRestriction, type Restriction } from "./restriction";
 import site from "./site.json";
 import { useFirstPaint, useShop } from "./state";
 
@@ -33,9 +34,13 @@ function Wordmark() {
   );
 }
 
+/** A search with a no in it goes with them to the next list, and only Clear ends it. */
+const kept = (path: string, { words, state }: Restriction) => ({ to: `${BASE}/${path}${words && path !== "visit" ? `?q=${encodeURIComponent(words)}` : ""}`, state: words && path !== "visit" ? state : undefined });
+
 /** The shopfront: sign board on top, awning under it, and the menu lettered on the valance. */
 export function Storefront({ tall }: { tall: boolean }) {
   const { shown, now, trial } = useShop();
+  const limits = useRestriction();
   const state = doors(now);
   const status = doorsNote(now);
   return (
@@ -57,7 +62,7 @@ export function Storefront({ tall }: { tall: boolean }) {
         <Valance />
         <nav className="cb-valance" aria-label="Pages">
           {NAV.map(([path, label]) => (
-            <NavLink key={path} to={`${BASE}/${path}`}>
+            <NavLink key={path} {...kept(path, limits)}>
               <span>{label}</span>
             </NavLink>
           ))}
@@ -75,6 +80,7 @@ const CLOSING: Record<string, string> = { "": "Ask about bread.", visit: "Ask ab
 
 export function SiteFooter({ page }: { page: string }) {
   const { now } = useShop();
+  const limits = useRestriction();
   return (
     <footer className="cb-footer on-dark">
       <div className="cb-footer-stripe" aria-hidden="true" />
@@ -86,7 +92,7 @@ export function SiteFooter({ page }: { page: string }) {
         </p>
         <nav aria-label="Pages, again">
           {NAV.map(([path, label]) => (
-            <Link key={path} to={`${BASE}/${path}`}>
+            <Link key={path} {...kept(path, limits)}>
               {label}
             </Link>
           ))}

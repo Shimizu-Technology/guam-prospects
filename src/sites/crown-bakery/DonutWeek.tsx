@@ -1,4 +1,4 @@
-import { donutWeek } from "./opening";
+import { donutWeek, special } from "./opening";
 import { shortDate, weekday, type OrderClock } from "./order-clock";
 
 /** "Wed 30", with the number under the day on a small phone. */
@@ -10,9 +10,9 @@ const DayAndDate = ({ day }: { day: number }) =>
 /**
  * The next seven days as stripes off the side of the donut box: wide on the days a special donut
  * is made, narrow between them. It starts from today, or from tomorrow once the shop has closed.
- * A big holiday and the day before it are marked, and a line under the strip says why.
+ * A donut their search says no to leaves its stripe, which stays in place. A big holiday and the day before it are marked, and a line under the strip says why.
  */
-export function WeekStrip({ now }: { now: OrderClock }) {
+export function WeekStrip({ now, hidden = [] }: { now: OrderClock; hidden?: readonly string[] }) {
   const { days, lines } = donutWeek(now);
   // Today needs room for its own name, even with nothing special on.
   const width = (day: number, made: string | null, call: boolean) => (made ? "var(--cb-wide)" : day === now.today || call ? "minmax(var(--cb-named, 54px), 1fr)" : "var(--cb-thin)");
@@ -25,7 +25,7 @@ export function WeekStrip({ now }: { now: OrderClock }) {
             <li key={day} data-made={made ?? undefined} data-call={call || undefined} aria-current={today ? "date" : undefined}>
               {made ? (
                 <>
-                  <span className="cb-day-made">{made}</span>
+                  <span className={`cb-day-made ${hidden.includes(special(made)) ? "cb-unseen" : ""}`}>{made}</span>
                   <span className="cb-day-name">{today ? "Today" : <DayAndDate day={day} />}</span>
                 </>
               ) : (

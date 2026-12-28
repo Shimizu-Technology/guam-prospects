@@ -1,11 +1,12 @@
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
-import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { BreadArt, type BreadArtName } from "./BreadArt";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
 import { artisan } from "./opening";
 import type { Found } from "./search";
+import { restrict } from "./restriction";
 import { aboutSize } from "./sizes";
 import { useShop, type Asking } from "./state";
 import { useSearch } from "./use-search";
@@ -171,6 +172,12 @@ const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 /** "Rye, Challah and Siopao". */
 const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+/** Their answer about a list after a no, and the words it was about. */
+interface Meant {
+  words: string;
+  as: "want" | "leave";
+}
+const some = (list: string) => (/s$|\band\b|,|&/i.test(list) ? "them" : "it");
 /** For the moment before the search arrives on a slow phone. */
 const WAITING: Found = { rows: [], heading: "Looking…", count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
 /** While they're still typing, in place of any line that says we couldn't read it. */
@@ -215,14 +222,18 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   /** The list is still the one for the words before these. */
   const behind = query.trim() !== words;
   const search = useSearch(query !== "");
-  const find = (on: Page, typed: string): Found => search?.reading(on, typed, now, typing) ?? WAITING;
+  const { state } = useLocation() as { state: { matched?: string; meant?: Meant } | null };
+  /** "Donuts and carrot cake" after a no: which way they said they meant it, for as long as their words stay the same. */
+  const meant = state?.meant?.words === words ? state.meant : undefined;
+  const either = words && search ? search.eitherWay(words, now) : null;
+  const as = (typed: string) => (typed === words && meant && either ? either[meant.as] : typed);
+  const find = (on: Page, typed: string): Found => search?.reading(on, as(typed), now, typing) ?? WAITING;
   // When we may have misread them, nothing we matched is shown or named until they tap for it. Another search closes it again.
-  const { state } = useLocation() as { state: { matched?: string } | null };
   const shown = state?.matched === words;
   /** After that tap, only what reads plainly on its own. The rest may be what they don't want. */
   const look = (on: Page): Found => {
     const all = find(on, words);
-    return shown && all.held && search ? (search.matchedIn(on, words, now) ?? { ...find(on, ""), heading: search.UNSURE }) : all;
+    return shown && all.held && search ? (search.matchedIn(on, as(words), now) ?? { ...find(on, ""), heading: search.UNSURE }) : all;
   };
   const mine = look(page);
   const elsewhere = words && (!mine.only || mine.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!mine.elsewhere || key === mine.elsewhere)).map((key) => ({ key, hits: look(key) })) : [];
@@ -232,11 +243,17 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const others = elsewhere.filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere) && !(begun && hits.held));
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
   const { rows, heading, dates, notes, sizes, regular, only, close, missing, left } = held ? { ...find(page, ""), heading: search!.UNSURE, dates: found.dates } : found;
-  const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, words, now));
+  const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, as(words), now));
   /** Not a word about what we couldn't find until they've stopped. A no has already taken its rows away. */
   const unread = typing && words !== "" && search !== null && rows.length === 0 && (held || heading === search.NO_MATCH || heading === search.CANT_TELL);
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
+  const question = !typing && !held && !meant ? found.ask : undefined;
+  // The pictures over the list and the menu over the door keep to the no as well.
+  const pictures = search && words ? search.picturesOf(as(words), now) : null;
+  const limits = pictures && { words, hidden: pictures, state: meant && state ? state : undefined };
+  useLayoutEffect(() => restrict(limits));
+  useLayoutEffect(() => () => restrict(null), []);
   const jumps: [string, string][] =
     bands[page].length > 1 ? bands[page].flatMap((b): [string, string][] => [...(b.label ? ([[b.id, b.label]] as [string, string][]) : []), ...(b.then && children ? ([["ordering", "Ordering"]] as [string, string][]) : [])]) : [];
 
@@ -310,7 +327,14 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   function showMatched() {
     window.clearTimeout(timer.current);
     saved.current = latest.current;
-    setParams({ q: latest.current }, { replace: true, state: { matched: words } });
+    setParams({ q: latest.current }, { replace: true, state: { ...state, matched: words } });
+    count.current?.focus({ preventScroll: true });
+  }
+  /** Their own words stay as they are in the box, in the address and on the message. */
+  function answer(as: Meant["as"] | null) {
+    window.clearTimeout(timer.current);
+    saved.current = latest.current;
+    setParams({ q: latest.current }, { replace: true, state: as && { meant: { words, as } } });
     count.current?.focus({ preventScroll: true });
   }
   function clear() {
@@ -328,10 +352,11 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     save();
     const typed = latest.current.trim();
     // Whatever the list made of the sentence, an item they said no to never opens. Their words do.
-    if (search && typed && ((about.kind === "item" && search.saidNoTo(typed, about.item)) || (about.kind === "size" && search.saidNoToSize(typed, about.size)))) return ask({ kind: "search", words: typed, page });
+    const said = as(typed);
+    if (search && typed && ((about.kind === "item" && search.saidNoTo(said, about.item)) || (about.kind === "size" && search.saidNoToSize(said, about.size)))) return ask({ kind: "search", words: typed, page });
     // A row, a size or a button from before their last letter may be the very thing they've just ruled out. Then it's their words that go.
     if (about.kind !== "search" && typed && typed !== words && !stillThere(about, typed)) return ask({ kind: "search", words: typed, page });
-    ask(about.kind === "search" ? { ...about, words: typed || about.words } : typed ? { ...about, typed } : about);
+    ask(about.kind === "search" ? { ...about, words: typed || about.words } : typed ? { ...about, typed, ...(about.kind === "item" && meant?.as === "want" && { wanted: typed }) } : about);
   }
   const fold = (title: string, open?: boolean) =>
     setOpened((was) => {
@@ -374,6 +399,29 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
       <p ref={count} tabIndex={-1} className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
         {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others) : unread ? TYPING : shown && rows.length > 0 ? MATCHED : heading}
       </p>
+      {question && (
+        <div className="cb-wrap">
+          <div className="cb-still cb-either" role="group" aria-labelledby="cb-either">
+            <p id="cb-either">
+              Do you want {question}, or no {question}?
+            </p>
+            <button type="button" className="kit-button" onClick={() => answer("want")}>
+              I want {some(question)}
+            </button>
+            <button type="button" className="kit-button" data-quiet="" onClick={() => answer("leave")}>
+              Leave {some(question)} out
+            </button>
+          </div>
+        </div>
+      )}
+      {meant && either && (
+        <p className="cb-wrap cb-also">
+          {meant.as === "want" ? `You want ${either.list}.` : `You don’t want ${either.list}.`}{" "}
+          <button type="button" className="cb-textlink" onClick={() => answer(null)}>
+            Change
+          </button>
+        </p>
+      )}
       {left && rows.length + others.length > 0 && <p className="cb-wrap cb-also">We left out {listed(left)}.</p>}
       {!typing && missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
       {words && !after && dates.length + notes.length > 0 && (
@@ -454,14 +502,14 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
             </button>
           )}
           {!held && others.map(({ key, hits }) => (
-            <Link key={key} state={shown ? { matched: words } : undefined} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(query.trim())}`}>
+            <Link key={key} state={shown || meant ? { ...(shown && { matched: words }), ...(meant && { meant }) } : undefined} className="cb-elsewhere" to={`${BASE}/${key}?q=${encodeURIComponent(query.trim())}`}>
               {hits.rows.length === 1 ? hits.rows[0]!.name : `${hits.rows.length} items`} on {PAGE_NAME[key]}
               <ChevronRight size={20} aria-hidden="true" />
             </Link>
           ))}
           <div className="cb-empty-actions">
             <button type="button" className="cb-textlink" onClick={clear}>
-              Show all {items.length}
+              {pictures ? "Clear search" : `Show all ${items.length}`}
             </button>
           </div>
         </div>

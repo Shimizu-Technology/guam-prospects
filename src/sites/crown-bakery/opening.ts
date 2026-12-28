@@ -203,12 +203,17 @@ export function donutWeek(now: OrderClock): { days: { day: number; made: string 
   return { days, lines };
 }
 
+/** The two donuts with their own days, by the name `picturesOf` gives them. */
+export const special = (name: string): "ube" | "maple" => (/ube/i.test(name) ? "ube" : "maple");
+
 /**
- * The donut heading. The two days are the usual ones, but which holidays the shop opens isn't
+ * The donut heading. One their search says no to isn't in it. The two days are the usual ones, but which holidays the shop opens isn't
  * published, so on a big holiday or the day before one nothing is said to be made.
  */
-export function donutHeadline(now: OrderClock): string {
-  const { item, donut } = DAY_DONUTS.map((item) => ({ item, donut: rule({ item, at: now }).donut! })).sort((a, b) => a.donut.day - b.donut.day)[0]!;
+export function donutHeadline(now: OrderClock, refused: readonly string[] = []): string {
+  const left = DAY_DONUTS.filter(({ name }) => !refused.includes(special(name!)));
+  if (left.length === 0) return "Donuts.";
+  const { item, donut } = left.map((item) => ({ item, donut: rule({ item, at: now }).donut! })).sort((a, b) => a.donut.day - b.donut.day)[0]!;
   const { day, holiday } = donut;
   const ahead = day - now.today;
   if (holiday !== null) return `Usually ${item.name!.toLowerCase()} on ${weekday(day)}s. Call first ${ahead <= 1 ? dayName(day, now.today) : `for ${weekday(day)}`}.`;

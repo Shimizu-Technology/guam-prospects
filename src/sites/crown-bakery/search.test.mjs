@@ -8,7 +8,7 @@ import { createServer } from "vite";
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => vite.close());
 const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
-const { find, reading, narrowed, saidNoTo, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
+const { find, eitherWay, picturesOf, reading, narrowed, saidNoTo, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
 const { formFor, messageFor, addOffer, sendTo, takeOff, stillAsking, keepIt, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
@@ -382,7 +382,7 @@ const CANT = {
     "egg", "bread with no dairy", "gluten-free sandwich bread", "does anything have eggs", "which breads have milk or eggs", "i hate raisins", "mom hates pan de sal", "can't stand rye",
     "without pumpernikel", "my son hates rasins", "leave the raisins out for me", "walang baboy", "no babui",
     "2 dozen rolls, raisin ones make him throw up", "loaf bread but my kids won't touch pumpernickel", 
-    "bread, whichever isn't jalapeno", "rolls, no butter, raisin or french", "rye - 0, sourdough - 2",
+    "bread, whichever isn't jalapeno", "rolls, no butter, raisin or french",
     "leave out the rye, bagels and ciabatta", "leave the bagels, ciabatta and rolls out", "any kind execpt rye",
     "siopao neither mild nor spicy", "weat free bread", "without weat", "hoagies? pass.", "muffins? pass.", "rye? pass.", 
     "any bread thats not made with milk", "my kid is celiac which bread is ok", "yeast free", "bread w/o eggs", "nut-free bakery",
@@ -592,6 +592,11 @@ test("an allergy or a diet beside any item on the menu never lists one, and neve
       if (it === custom) continue;
       for (const typed of [`${words} ${it.name}`, `${it.name} ${words}`]) {
         const { heading, rows, count, notes } = find(page, typed, now);
+        // The donut page has one bacon donut, so there "no bacon" is a choice.
+        if (page === "donuts" && words === "no bacon") {
+          assert.ok(!rows.some(({ full, about = "" }) => /bacon/i.test(`${full} ${about}`)), typed);
+          continue;
+        }
         // Or the food the menu does name in this cake, in its own words.
         const [, food, cake] = /^The menu names (.+) in (.+)\. Ask the bakery\.$/.exec(heading) ?? [];
         // The one thing the menu calls optional.
@@ -2082,4 +2087,52 @@ test("round thirteen: the graders' searches", () => {
   assert.deepEqual([reveal.rows.map(({ name }) => name), reveal.sizes.map(({ name }) => plain(name)), reveal.missing], [["Gender reveal cakes"], ["12 × 16 in"], []]);
   // One day, one rule, both names.
   assert.deepEqual(look("breads", "pan de sal and hoagies tomorrow").dates.map(plain), ["Pan de Sal and Hoagies: Wednesday’s guarantee has passed. Call to check stock, or order with a deposit by 2 pm Wednesday for Thursday."]);
+});
+
+test("round fifteen: a plain order lists what they want, and a list after a no is asked about once", () => {
+  const names = (page, typed) => find(page, typed, now).rows.map(({ full }) => plain(full));
+  const has = (page, typed, want, gone) => {
+    const rows = names(page, typed);
+    for (const name of want) assert.ok(rows.includes(name), `${typed}: ${rows}`);
+    if (gone) assert.ok(!rows.some((name) => gone.test(name)), `${typed}: ${rows}`);
+  };
+  has("breads", "pan de sal !pullman", ["Pan de Sal"], /Pullman/);
+  has("breads", "donuts x, rye 2 loaves", ["Rye"]);
+  has("breads", "cut the donuts, 3 dz pan de sal", ["Pan de Sal"]);
+  has("breads", "10 pullman no rye bread 5 donuts", ["Pullman White"], /^Rye/);
+  assert.equal(names("donuts", "10 pullman no rye bread 5 donuts").length, 21);
+  has("breads", "hold off on rye bread til the new year. pullman x4", ["Pullman White"], /^Rye/);
+  has("breads", "pullman if no rye bread", ["Pullman White", "Rye"]);
+  has("breads", "is there no more pan de sal?", ["Pan de Sal"]);
+  has("breads", "rye - 0, sourdough - 2", ["Sourdough"], /^Rye/);
+  assert.deepEqual(find("breads", "cut the donuts, 3 dz pan de sal", now).left, ["donuts"]);
+
+  const tons = "donuts and pullman please, rye bread we still got tons";
+  assert.equal(names("donuts", tons).length, 21);
+  has("breads", tons, ["Pullman White"], /^Rye/);
+  for (const page of Object.keys(pages)) for (const typed of [tons, "rye, no pullman, donuts", "pan de sal !pullman", "carrot cake, no donuts"]) {
+    const { heading, rows, sizes } = find(page, typed, now);
+    assert.ok(heading !== CLOSEST || rows.length + (sizes?.length ?? 0) > 0, `${page}: ${typed}`);
+  }
+  assert.match(find("donuts", "donuts no rye bread or anything with carrot cake", now).heading, /^These don’t name carrot cake or rye\./);
+
+  // One item after the no is wanted. A list is asked about, and an amount, "also" or "plus" settles it.
+  has("breads", "rye, no pullman, donuts", ["Rye"], /Pullman/);
+  assert.equal(names("donuts", "rye, no pullman, donuts").length, 21);
+  assert.equal(find("breads", "rye, no pullman, donuts", now).ask, undefined);
+  const list = "rye, no pullman, donuts and carrot cake";
+  assert.equal(find("breads", list, now).ask, "donuts and carrot cake");
+  has("breads", list, ["Rye"], /Pullman/);
+  assert.deepEqual([names("donuts", list), names("cakes", list)], [[], []]);
+  const { want, leave } = eitherWay(list, now);
+  assert.deepEqual([names("donuts", want).length, names("cakes", want), names("donuts", leave), names("cakes", leave)], [21, ["Carrot Cake"], [], []]);
+  for (const said of ["rye, no pullman, 2 donuts and carrot cake", "rye, no pullman, also donuts and carrot cake", "rye, no pullman, plus donuts and carrot cake"]) {
+    assert.deepEqual([find("breads", said, now).ask, names("cakes", said)], [undefined, ["Carrot Cake"]], said);
+  }
+
+  // No picture shows what they turned down, and a search with no no in it hides nothing.
+  assert.equal(picturesOf("pullman and rye", now), null);
+  assert.deepEqual(picturesOf("pan de sal, no rye", now), ["rye"]);
+  assert.ok(picturesOf("donuts no ube", now).includes("ube") && !picturesOf("donuts no ube", now).includes("maple"));
+  assert.ok(picturesOf("cakes, no coconut", now).includes("haupia"));
 });

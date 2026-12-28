@@ -1598,6 +1598,13 @@
     flex: 1 1 120px;
     min-height: 44px;
   }
+  .cb-either {
+    max-width: 40rem;
+    margin: 12px 0 4px;
+  }
+  .cb-unseen {
+    visibility: hidden;
+  }
   .cb-pair {
     display: grid;
     gap: 0 12px;
