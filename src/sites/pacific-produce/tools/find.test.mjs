@@ -12,6 +12,7 @@
  */
 import fs from "node:fs";
 import { splitOrder } from "../../../kit/order.ts";
+import { alsoAsked, missed, SEAFOOD_LINE } from "../say.ts";
 import { makeFinder } from "../find.ts";
 
 const items = JSON.parse(fs.readFileSync(new URL("../items.json", import.meta.url), "utf8"));
@@ -587,7 +588,7 @@ for (const it of items) for (const text of [`We run a small cafe in Tamuning and
 
 /* 26. Where a food comes from is on no row, so a place never lists one as a match. */
 for (const it of items) for (const text of [`${plainName(it)} from asia`, `asian ${plainName(it)}`, `US ${plainName(it)}`, `${plainName(it)} from the USA`, `imported ${plainName(it)}`, `american ${plainName(it)}`, `${plainName(it)} from Japan or Korea`, `do you have ${plainName(it)} from the Philippines?`]) check(hear(text).matches.length === 0 && !hear(text).exact?.length, `"${text}" lists ${ids(hear(text).matches).join(" ")}`);
-for (const [text, line] of Object.entries({ "seafood from asia": "seafood", "asian seafood": "seafood", "fish sticks from asia": "seafood", "canned goods from asia": "canned", "US beef": "meat", "american chicken": "meat", "pork from the United States": "meat", "beef, chicken and pork from the US": "meat", "imported seafood": "seafood", "bananas from the Philippines": "any", "where is your seafood from?": "seafood" })) check(hear(text).kind === "none" && hear(text).origin === line && drawn(hear(text)).length === 0, `"${text}" is ${hear(text).kind} ${hear(text).origin}`);
+for (const [text, line] of Object.entries({ "seafood from asia": "seafood", "asian seafood": "seafood", "fish sticks from asia": "seafood", "canned goods from asia": "canned", "US beef": "meat", "american chicken": "meat", "pork from the United States": "meat", "beef, chicken and pork from the US": "meat", "imported seafood": "seafood", "bananas from the Philippines": "any", "US fish sticks": "any", "american shrimp": "any", "Asian beef": "any", "where is your seafood from?": "seafood" })) check(hear(text).kind === "none" && hear(text).origin === line && drawn(hear(text)).length === 0, `"${text}" is ${hear(text).kind} ${hear(text).origin}`);
 {
   const got = hear("5 cs bacon, 2 cs fish sticks from asia, 3 cs brown rice");
   check(ids(got.matches).join(" ") === "bacon-pre-cooked brown-rice-enriched" && got.placed?.join() === "fish sticks from asia", `the mixed order shows ${ids(rows(got)).join(" ")} and names ${got.placed}`);
@@ -1034,8 +1035,9 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
     check(got.byGroup && !got.matches.some((it) => it.group === id && !/^fish/i.test(it.name)), `everything ${but} ${group} shows ${got.kind}`);
   }
   for (const text of ["no pork: corned beef, tuna", "no fish: carrots, tuna", "no eggs: bacon, ham", "everything except pork", "everything except fish", "everything except nuts", "everything except eggs", "cancel everything but the bananas", "don't swap the bananas for kiwi"]) check(hear(text).kind === "need", `${text} is answered with rows`);
-  const ONLY = [["pineapple not canned", "canned pineapple", "fresh"], ["rice not brown", "brown rice", "other rice"], ["juice no orange", "orange juice", "other juice"], ["fresh pineapple only", "canned pineapple", "fresh"], ["peas not frozen", "frozen peas", "fresh"], ["apples not red", "red apples", "other apples"], ["macaroni not whole wheat", "whole wheat macaroni", "other macaroni"], ["olives not pitted", "pitted olives", "other olives"], ["frozen bananas only", "fresh bananas", "frozen"], ["canned peas not frozen", "frozen peas", "canned"], ["canned corn not frozen", "frozen corn", "canned"]];
-  for (const [text, listed, ask] of ONLY) check(hear(text).only?.listed === listed && hear(text).only.ask === ask, `${text} says ${JSON.stringify(hear(text).only)}`);
+  // The row they turned down is said in its own words, and what they typed isn't.
+  const ONLY = { "pineapple not canned": "sliced-pineapple", "rice not brown": "brown-rice-enriched", "rice no brown or jasmine": "brown-rice-enriched", "juice no orange": "orange-juice-100-unsweetened", "fresh pineapple only": "sliced-pineapple", "peas not frozen": "peas-frozen", "apples not red": "red-apples", "macaroni not whole wheat": "macaroni", "olives not pitted": "olives-pitted", "frozen bananas only": "bananas", "canned peas not frozen": "peas-frozen", "bacon no raw or precooked": "bacon-pre-cooked" };
+  for (const [text, id] of Object.entries(ONLY)) check(ids(hear(text).only ?? []).join() === id, `${text} says ${ids(hear(text).only ?? []).join()}`);
   for (const [text, name] of [["soy sauce low sodium only", "soy sauce"], ["frozen berries no strawberries", "berries"], ["soda no coke", "soda"]]) check(hear(text).kind === "none" && hear(text).unlisted?.join() === name, `${text} doesn't name ${name}`);
   check(ids(hear("corn cob not kernels").exact ?? []).join() === "mini-corn-on-the-cob", "corn cob not kernels isn't the mini corn");
   // Every way a food can come, said no to and asked for alone: an answer each time, and never the way they turned down.
@@ -1044,7 +1046,7 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   for (const food of NOUNS) for (const way of WAYS) {
     for (const text of [`${food} not ${way}`, `${food}, not the ${way} ones`]) {
       const got = hear(text);
-      check(got.kind !== "need" || got.only, `${text} is empty`);
+      check(got.kind !== "need" || got.only || got.either, `${text} is empty`);
       check(!rows(got).some((it) => ` ${it.name.toLowerCase().replace(/[^a-z]+/g, " ")} `.includes(` ${way} `) || it.state === way), `${text} shows ${ids(rows(got))}`);
     }
   }
@@ -1255,6 +1257,38 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   for (const text of ["constructor", "__proto__", "no constructor", "tostring, rice"]) check(Boolean(hear(text).kind), `"${text}" stops the search`);
   // Every key on the way to a misspelled no: a row can be tapped between two of them.
   for (const [text, out] of [["meats, no porck", /pork|ham|bacon|portug/], ["peppers, only yelow", /(?:red|green)-bell/], ["fruits, no bananna", /banana/]]) check(!hearTyping(text).matches.concat(hearTyping(text).near).some((it) => out.test(it.id)), `"${text}" shows one before the pause`);
+}
+
+/* 57. Every sentence a two-part no builds: a record is only quoted the way a row prints it, and any other word is a real one, off a row or as the buyer typed it. */
+{
+  const wordsIn = (text) => text.toLowerCase().replace(/[’']/g, "'").match(/\p{L}[\p{L}'-]*/gu) ?? [];
+  const ours = new Set(wordsIn(`the records list say don't what's in it and or ask pacific produce about other versions to confirm the version the brand not on this list it them you also asked for either way that we left out off be safe rest couldn't match whole request can still can't tell from here these come closest one's is one doesn't show where a food comes so do want no ${SEAFOOD_LINE}`));
+  const onRows = new Set(items.flatMap((it) => wordsIn(`${it.name} ${it.says ?? ""} ${it.pack ?? ""} ${it.state ?? ""}`)));
+  const bare = (text) => text.toLowerCase().replace(/[^a-z0-9%./]+/g, " ").trim();
+  const records = new Set(items.flatMap((it) => {
+    const parts = [it.name, it.says, it.pack].filter(Boolean);
+    return [[it.name, it.pack], parts, [it.name, it.says, it.state, it.pack], [it.name, it.state, it.pack], [it.name]].flatMap((row) => [bare(row.filter(Boolean).join(" ")), bare(row.filter(Boolean).join(" ").replace("Luncheon meat", "Spam"))]);
+  }).map((text) => text.replace(/\.$/, "")));
+  const KINDS = "white,jasmine,green,red,fresh,frozen,canned,raw,precooked,smoked,sliced,whole,low salt,less salt,25% less salt,reduced sodium,low fat,lowfat,fat free,96% fat-free,no added sugar,in water,in oil,light syrup,in juice,lite,natural,extra lean,ready to eat,value pack,organic,large,mini,boneless".split(",");
+  const SHAPES = ["X no A or B", "X, not A or B", "X no A and no B", "X, no A, no B"];
+  const OTHERS = ["A X", "X, A only", "X, 2 cs A lobster", "X, no A lobster", "everything except A X", "A X but no B", "lobster not A or B, X"];
+  let at = 0;
+  for (const it of items) for (const food of [it.names[0], /luncheon/.test(it.id) ? "spam" : it.names.at(-1)]) for (let i = 0; i < 3; i += 1) {
+    const [a, b] = [KINDS[at % KINDS.length], KINDS[(at * 7 + 5) % KINDS.length]];
+    const text = (i < 2 ? SHAPES[at % SHAPES.length] : OTHERS[at % OTHERS.length]).replace("X", food).replace("A", a).replace("B", b);
+    at += 1;
+    if (a === b) continue;
+    const heard = hear(text);
+    const said = [...(heard.kind === "foods" ? [] : [missed(heard)]), ...alsoAsked(heard)];
+    for (const line of said) {
+      if (/^The records (?:say|list) “/.test(line)) for (const [, quoted] of line.matchAll(/“([^”]+)”/g)) check(records.has(bare(quoted).replace(/\.$/, "")), `"${text}" quotes a record nobody has: ${line}`);
+      const theirs = new Set(wordsIn(text));
+      const odd = wordsIn(line).filter((word) => !ours.has(word) && !onRows.has(word) && !theirs.has(word));
+      check(odd.length === 0, `"${text}" is answered with ${odd.join(", ")}: ${line}`);
+    }
+  }
+  for (const text of ["spam no lite or low fat", "spam not low sodium", "spam no 25% less salt or lite", "luncheon meat no low salt or low fat"]) check(/ lite or 25% less salt, 24 per case\.”/.test(missed(hear(text))), `"${text}" says ${missed(hear(text))}`);
+  check(missed(hear("US fish sticks")) === "Ask Pacific Produce to confirm the origin.", "US fish sticks isn't one to confirm");
 }
 
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);

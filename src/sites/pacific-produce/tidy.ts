@@ -86,6 +86,7 @@ const VERSIONS: { id: string; food: string; one: string }[] = [
   { id: "fruit-snacks-individual-packs", food: "(?:individual )?fruit snacks?(?: individual packs)?", one: "(?:36|40)[ -]?(?:cts?|counts?|packs?|pks?)" },
   { id: "soup-bowls-ready-to-eat-variety-pack", food: "soup(?:s| bowls?)?", one: "(?:7\\.5|15\\.5)[ -]?(?:oz|ounces?)|(?:8|12)[ -]?(?:cts?|counts?|packs?|pks?)" },
 ];
+export const versionsOf = (id: string) => VERSIONS.some((one) => one.id === id);
 const NO = "(?:but )?(?:no|not|non|without|w\\/o|skip|minus|never)(?: the| in| any| a)*[ -]";
 const END = "(?: (?:ones?|kinds?|versions?|types?|please|pls|thanks))*(?=\\s*(?:$|[\\n.;,!?]|\\band\\b))";
 const EITHER = VERSIONS.map(({ id, food, one }) => ({

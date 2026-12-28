@@ -13,7 +13,7 @@ import { readOnes, type NotThis } from "./ones.ts";
 import { byPlace, namesPlace, type Line as Origin } from "./places.ts";
 import { asMeant, KINDS, labelled, notThatSize, plainNoes, sayEach, sizesAsOnes } from "./wording.ts";
 import { greeted, plainly } from "./said.ts";
-import { afterNo, asTyped, GROUP, otherThan, tidy, versionOf } from "./tidy.ts";
+import { afterNo, asTyped, GROUP, versionsOf, otherThan, tidy, versionOf } from "./tidy.ts";
 import { corrected, couldBeGoods, noThenAsk, turnedDownIn, turnedDownSize, withoutDishes, type TurnedDown } from "./last.ts";
 import { underHeading, eachSaid, swappedAway, withoutHeadings, withoutNoes, withoutSwaps, type Refused } from "./order.ts";
 
@@ -100,8 +100,8 @@ export interface Heard<T> {
   leftOut?: string[];
   /** Everything on the list but what they left out, to be shown by group. */
   byGroup?: boolean;
-  /** The records have the food one way, and that's the way they don't want it: "canned pineapple", and "fresh" to ask about. */
-  only?: { listed: string; ask: string };
+  /** Every row for a food they don't want any of the ways it's listed. The page prints the rows' own names, never the words they turned down. */
+  only?: T[];
   /** A row that prints two versions, in full, when they'll only take one: "Luncheon meat, lite or 25% less salt, 24 per case". */
   either?: string;
   /** What came after a no and could go with either side of it: "oranges and grapes", with the search each answer makes. */
@@ -1337,10 +1337,10 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (!found || FOR_HEALTH.test(text)) return null;
     const [one, two] = [hearPlain(found[1]!, []), hearPlain(found[2]!, [])];
     const reads = [one, two];
-    if (reads.some((read) => read.unsure || read.diet || !(read.only || (read.kind === "foods" && read.matches.length + read.near.length > 0)))) return null;
+    if (reads.some((read) => read.unsure || read.diet || !(read.only || read.either || (read.kind === "foods" && read.matches.length + read.near.length > 0)))) return null;
     const both = (key: "matches" | "near" | "exact") => [...new Set(reads.flatMap((read) => read[key] ?? []))];
     if (both("matches").length + both("near").length === 0) return null;
-    const out = [one, two].flatMap((read, i) => (read.only ? [found[i + 1]!.replace(/ (?:no|not|without) .*$/i, "").replace(HOW_MANY, "")] : []));
+    const out = [one, two].flatMap((read, i) => (read.only || read.either ? [found[i + 1]!.replace(/ (?:no|not|without) .*$/i, "").replace(HOW_MANY, "")] : []));
     return { kind: "foods", matches: both("matches"), near: both("near"), exact: both("exact"), several: true, leftover: true, refused: true, lost: out, unsaid: reads.flatMap((read) => read.unsaid ?? []), without: reads.flatMap((read) => read.without ?? []), held: reads.flatMap((read) => read.held ?? []) };
   }
 
@@ -1370,7 +1370,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     if (read.kind !== "foods") return read;
     // The record prints the syrup.
     const syrup = read.without?.includes("syrup") ? onlyThatWay(typed) : null;
-    if (syrup?.only) return syrup;
+    if (syrup?.only || syrup?.either) return syrup;
     const told = sayLeftOut(read, [...no, ...away, ...(read.without ? [] : eachOf(KIND_BUT.exec(typed)?.[1] ?? ""))]);
     if (unsaid.length === 0) return told;
     // The food is here, and no record says that about it. So it's as close as this list gets.
@@ -1450,6 +1450,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const just = but ? null : (/^([^,]+?),? only$/i.exec(own) ?? /^(?:only|just) ([^,]+)$/i.exec(own) ?? /^([^,]+? )only( [^,]+)$/i.exec(own));
     const typed = but?.[1]!.replace(/ only$/i, "") ?? `${just?.[1] ?? ""}${just?.[2] ?? ""}`;
     if (!typed.trim() || inParts(typed).length !== 1) return null;
+    // "Spam no low salt or low fat": one of the two is a version the row prints.
+    const version = but && but[2]!.split(/\s*(?:[&/]|\b(?:and|or|nor)\b)\s*/i).map((bit) => versionOf(`${but[1]!} no ${bit.replace(/^(?:(?:no|not|the|any) )+/i, "")}`)).find((one) => one && !hasFood(one.rest));
+    if (version) return hearVersion({ ...version, rest: "" });
     const all = split(typed).filter((w) => !FILLER.has(w));
     // "Mixed vegetables" and "fruit cocktail" are names, so "mixed" isn't a way they come.
     const named = all.flatMap((_, from) => all.slice(from).map((__, more) => all.slice(from, from + more + 2))).filter((bit) => bit.length > 1 && !bit.some(isHow) && listed.has(bit.map(single).join(" "))).sort((a, b) => b.length - a.length)[0] ?? [];
@@ -1463,14 +1466,13 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const found = find(`${noun} `);
     // "Onions" are only the green ones here.
     const rows = found.matches.length === 0 && found.near.length === 1 ? found.near : found.matches;
-    const called = found.matches.length === 0 && rows.length > 0 ? asSaid(rows[0]!) : (typed.toLowerCase().match(/[\p{L}'’-]+/gu) ?? []).filter((w) => !FILLER.has(w) && (but || !ways.includes(w))).join(" ");
     if (rows.length === 0 && but) {
       // "Canned corn, not creamed": the corn is here as close as it gets, and it isn't creamed.
       const other = found.near.filter((it) => !ways.some((w) => (isHow(w) ? lines.find((l) => l.item === it)!.state === w : saidOf(it).has(single(w)) || saidOf(it).has(w))));
       const [asked, no] = [all.filter(isHow), ways[0]!];
       if (other.length > 0 && ways.every((w) => describes(single(w)) || isHow(w))) return { kind: "foods", matches: [], near: other, refused: true };
       // "Canned corn, not frozen", and frozen is all there is.
-      if (found.near.length > 0 && other.length === 0 && asked.length === 1 && ways.length === 1 && isHow(no)) return { kind: "need", matches: [], near: [], only: { listed: `${no} ${all.filter((w) => !isHow(w)).join(" ")}`, ask: asked[0]! } };
+      if (found.near.length > 0 && other.length === 0 && asked.length === 1 && ways.length === 1 && isHow(no)) return { kind: "need", matches: [], near: [], only: found.near };
     }
     if (rows.length === 0) {
       const alone = readTwice(but ? typed.trim() : noun);
@@ -1478,6 +1480,8 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     }
     // "No green or red" is no to either of them.
     const each = but ? but[2]!.split(/\s*(?:[&/]|\b(?:and|or|nor)\b)\s*/i).map((bit) => split(bit).filter((w) => !FILLER.has(w))).filter((bit) => bit.length > 0) : [ways];
+    // The same ones as they typed them: "low salt" and "in water", when the reader has each as one word.
+    const saidNo = (but?.[2]!.split(/\s*(?:[&/]|\b(?:and|or|nor)\b)\s*/i) ?? []).map((bit) => bit.replace(/^(?:(?:no|not|the|any) )+/i, "").trim()).filter((bit) => split(bit).some((w) => !FILLER.has(w)));
     const is = (it: T) => each.some((bit) => bit.every((w) => (isHow(w) ? comes(lines.find((l) => l.item === it)!, w) : saidOf(it).has(single(w)) || saidOf(it).has(w))));
     const left = rows.filter((it) => (but ? !is(it) : is(it)));
     if (left.length > 0) {
@@ -1488,7 +1492,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       const another = lines.some((l) => !rows.includes(l.item) && ways.every((w) => saidOf(l.item).has(single(w))) && wordsOf(noun).some((w) => foods.has(w) && !describes(w) && l.said.has(w)));
       if (left.length < rows.length || another) return { kind: "foods", matches: left, near: [], exact: left, refused: true };
       // No record says it either way. A size might be the printed one, so that stays a question.
-      return (left.some((it) => it.pack) || /\bone\b/i.test(own)) && /\b(?:big|bigger|large|jumbo|small|smaller|little|mini)\b/i.test(own) ? null : { kind: "foods", matches: [], near: left, leftover: true, refused: true, unsaid: [ways.join(" ")] };
+      return (left.some((it) => it.pack) || /\bone\b/i.test(own)) && /\b(?:big|bigger|large|jumbo|small|smaller|little|mini)\b/i.test(own) ? null : { kind: "foods", matches: [], near: left, leftover: true, refused: true, unsaid: saidNo };
     }
     // "10 lb. can or log" is listed both ways.
     if (rows.some((it) => /\bcan or\b/.test(it.pack ?? "")) && ways.some(isHow)) return null;
@@ -1497,17 +1501,15 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const now = lines.find((l) => l.item === rows[0])!.state;
     // "Ham, no logs" is about the box it comes in, and "the records only list logs ham" says nothing.
     if (ways.some((w) => BOXES.has(single(w)) || single(w) === "log")) return null;
-    const said = each.map((bit) => bit.map((w) => STATES[single(w)] ?? w).join(" ")).join(" and ");
-    const listing = !but ? (state ? `${now} ${called}` : [...new Set(rows.map(asSaid))].join(", ").replace(/, (?=[^,]*$)/, " and ")) : called.split(" ").some((w) => ways.includes(w)) ? called : said.endsWith("syrup") && rows.every((it) => it.says === "Light syrup") ? `${called} in light syrup` : /\bin (?:the )?\S+(?: \S+)?$/i.test(own) ? `${called} in ${said}` : `${said} ${called}`;
     if (!but && (rows.length > 5 || (state && !rows.every((it) => lines.find((l) => l.item === it)!.state === now)) || (state && !now))) return null;
-    return { kind: "need", matches: [], near: [], only: { listed: listing, ask: but ? all.find((w) => isHow(w) && w !== how) || (state && OTHERWISE[how!]) || `other ${called.split(" ").some((w) => ways.includes(w)) ? noun : called}` : state ? said : `${said} ${called}` } };
+    // A row that prints two versions is said the one way, whichever words turned it down.
+    const twice = rows.length === 1 && versionsOf(rows[0]!.id);
+    return twice ? hearVersion({ id: rows[0]!.id, called: /\bspam\b/i.test(own) ? "spam" : "", rest: "" }) : { kind: "need", matches: [], near: [], only: rows };
   }
   const saidOf = (it: T) => {
     const l = lines.find((one) => one.item === it)!;
     return new Set([...l.said, ...l.nameWords, ...l.printed]);
   };
-  /** "Peas, frozen" is "frozen peas" in a sentence. */
-  const asSaid = (it: T) => it.name.replace(/ \(.*\)$/, "").replace(/^([^,]+), (frozen|cooked|pre-cooked|sliced|pitted|whole wheat|water-packed)$/, "$2 $1").replace(/, .*$/, "").toLowerCase();
 
   /** Any food at all, on this list or not. */
   const isGoods = (words: string) => hasFood(words) || split(words).some((w) => [w, single(w)].some((x) => FOODS.has(x) || ABSENT_FOODS.has(x) || SEAFOOD.has(x)));
@@ -2812,8 +2814,6 @@ const eachOf = (words: string) =>
     .filter((one) => /\p{L}/u.test(one));
 const GROUPED = /^(?:vegetables|fruits?|canned goods|pantry)$/i;
 const SEAFOOD_ROWS = new Set(["fish-sticks", "tuna-water-packed"]);
-/** What to ask about when the only way it's listed is the one they don't want. */
-const OTHERWISE: Record<string, string> = table({ canned: "fresh", can: "fresh", tinned: "fresh", frozen: "fresh", fresh: "frozen" });
 /** Words in the sheet that add to the food they picked. */
 const KEEPS_IT = /^\W*(?:and|&|\+|plus)\s|(?<!\b(?:make|change|switch|swap|turn) )\b(?:also|as well|too|this|it|these|them|along with|on top of)\b/i;
 /** "Make that", "change it to", "swap for", "instead": what comes with them is the food they want now. */

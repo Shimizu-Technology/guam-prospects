@@ -36,7 +36,16 @@ export interface Placed {
   line: Line;
 }
 
+const ASIA = "asian?|japan(?:ese)?|(?:south )?korean?|chin(?:a|ese)|taiwan(?:ese)?|thai(?:land)?|vietnam(?:ese)?|indonesian?|indian?|malaysia|singapore|hong kong|(?:the )?philippines?|filipino|pinoy|p\\.?i\\.?|imported|import|overseas|off[- ]island|abroad|foreign";
+const STATESIDE = "(?:the )?(?:usa?|u\\.s\\.a?\\.?|united states|states|mainland)|american?|stateside|domestic|california|florida|washington|texas|hawaii|imported|import|off[- ]island";
+/** What the company publishes only answers for the places it names. "US fish sticks" against "seafood from Asia" is one to confirm. */
+const FITS: Record<Line, RegExp> = Object.fromEntries(Object.entries({ seafood: ASIA, meat: STATESIDE, canned: `${ASIA}|${STATESIDE}`, all: `${ASIA}|${STATESIDE}`, any: ".*" }).map(([line, lands]) => [line, new RegExp(`^(?:${lands})(?:[- ](?:grown|raised|made|caught|produced|sourced|farmed))?$`, "i")])) as Record<Line, RegExp>;
+const EVERY_LAND = new RegExp(`(?<![\\p{L}])(?:${FROM_A_LAND}|${LANDS})(?![\\p{L}])`, "giu");
 const lineOf = (text: string, group: boolean): Line => {
+  const line = mainLine(text, group);
+  return [...text.matchAll(EVERY_LAND)].every(([land]) => FITS[line].test(land.trim())) ? line : "any";
+};
+const mainLine = (text: string, group: boolean): Line => {
   const about: Line[] = (
   [
     /\b(?:sea ?food|fish\w*|tuna|shrimps?|prawns?|salmon|mahi|squid|crabs?|lobsters?|tilapia|ahi|mackerel|shellfish|clams?|oysters?|mussels?|scallops?|octopus)\b/i.test(text) && "seafood",
