@@ -214,6 +214,7 @@ for (const query of HOW_ONLY) {
   const { left, off } = search(query);
   check("not frozen", `"${query}" is not left out`, `${left ? "left out" : ""}${(off ?? []).join(" ")}`, "");
 }
+for (const query of ["udon but not frozen tuna", "udon, not frozen tuna", "edamame or green onion but not frozen tuna"]) check("not frozen", `"${query}" says so`, (search(query).off ?? []).join(" "), "frozen tuna");
 for (const [query, lines] of ON_TAP) check("on the tap", `"${query}"`, (search(query).held ?? [{ line: { id: "no held state" } }]).map(({ line: { id } }) => id).join(" "), lines);
 for (const [openings, orders] of [[OPENINGS, ORDERS], [OPENINGS_ENGLISH, ORDERS_ENGLISH]] as const) for (const opening of openings) for (const order of orders) check("who is writing", `"${opening}${order}"`, outcome(opening + order), outcome(order));
 // Said before a "no", it never brings back a line.

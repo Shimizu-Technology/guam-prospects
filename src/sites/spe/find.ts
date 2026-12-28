@@ -1993,7 +1993,7 @@ function wholeMessage(typed: string): Result {
   const back = (rows: Found[]) => rows.map((one) => ({ ...one, subject: own(one.subject) }));
   const result = unpacked(typed, plain === typed ? read : { ...read, found: back(read.found), held: read.held && back(read.held), other: own(read.other) });
   if (asked && result.found.length) result.rest = true;
-  return ownAnswers(!result.found.length && result.held === undefined && (result.diet || result.no) && !result.alcohol && !contents(typed) && (typed.replace(HOW_IT_COMES, " ").trim() === typed || refuses(typed.replace(HOW_IT_COMES, " "))) ? { ...result, left: true } : { ...result, off: order.off && !none ? [...(leftOff(plain, result) ?? []), order.off] : leftOff(plain, result) });
+  return ownAnswers(!result.found.length && result.held === undefined && (result.diet || result.no) && !result.alcohol && !contents(typed) && (withoutHow(typed) === typed.trim() || refuses(withoutHow(typed))) ? { ...result, left: true } : { ...result, off: order.off && !none ? [...(leftOff(plain, result) ?? []), order.off] : leftOff(plain, result) });
 }
 
 /** "Mosa's - 4 cs udon", "P.O. 4471 - 12 bx rice", モサズ - 米4ケース: who is ordering, or the order's number. It isn't an item, and its dash isn't a minus. */
@@ -2085,8 +2085,15 @@ function turnedDown(typed: string, loosely = false): string[] {
 /** "Unagi not frozen", 冷凍ではない鰻: they want the unagi, and say how it should come. */
 const HOW_IT_COMES =
   /[\s,;(（]*\b(?:(?:but\s+)?(?:not|never|isn['’]?t)(?: (?:be|been|the))?[\s-]+(?:frozen|fresh)|non[\s-]?(?:frozen|fresh)|unfrozen)\b[)）]?|[、,\s(（]*(?:冷凍|生)(?:(?:では|じゃ|で)な(?:い|く)(?:もの|の)?|以外の?|は不要)[)）]?/gi;
+/** "Udon but not frozen tuna" is different: that's a no to the tuna. */
+function withoutHow(typed: string): string {
+  return typed.replace(HOW_IT_COMES, (how, at: number) => {
+    const next = typed.slice(at + how.length).split(/[,.;\n、。]/)[0]!;
+    return /\b(?:not|never|isn['’]?t)\b/i.test(how) && goodsIn(next).length && goodsIn(typed.slice(0, at)).length ? how : " ";
+  }).trim();
+}
 function leftOff(typed: string, result: Result): string[] | undefined {
-  const thing = typed.replace(HOW_IT_COMES, " ").trim();
+  const thing = withoutHow(typed);
   if (thing !== typed.trim()) return refuses(thing) ? leftOff(thing, result) : undefined;
   return namedOff(typed, result);
 }
