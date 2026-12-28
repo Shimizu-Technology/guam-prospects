@@ -1,4 +1,4 @@
-import { ruledOut } from "../../kit/guard.ts";
+import { ruledOut, turnsAway } from "../../kit/guard.ts";
 import { type PublishedItem } from "./data.ts";
 
 /** Everything a row says, in words or in its drawing: all of Armour's come in a can. */
@@ -14,9 +14,17 @@ const NO_THEN = /^(\W*)no\s+(?=[^?,;.!\n]{3,40}\?\s*\p{L})/iu;
 /** "No AriZona: Treet, stew": the no is the heading's, and the list after it is what they want. */
 const NO_HEADING = /^(\W*(?:no|not|skip|minus|without|except)\s+(?!(?:more|longer|of)\b)[^:,;.!?\n]{3,30}):/iu;
 
+/** "Potted Meat please - Treet is not what I want": the no is about what follows the dash. */
+const DASH_NOT = /\s[-–—]\s+(?=[^,;.!?\n–—]{3,40}?\s(?:(?:is|are|was)(?:n['’]?t|\s+not)|(?:is|are)\s+(?:a no|out|off|cancel|canceled|cancelled)|not (?:needed|wanted|required|necessary))\b)/giu;
+/** "Please Lemonade not needed. Watermelon": a polite word up front says nothing of what's turned down. */
+const POLITE_FIRST = /^\W*(?:(?:please|pls|plz|hi|hey|hello)\b[\s,!.]*)+(?=\p{L})/iu;
+const cleaned = (typed: string) => typed.replace(POLITE_FIRST, "").replace(DASH_NOT, "; ").replace(/\s=\s*0\b/g, " 0").replace(A_CAN, "cans").replace(NO_THEN, "$1if no ").replace(NO_HEADING, "$1;");
 /**
  * The last word before an item is shown, tapped or put in a message. The search decides what matches, and this only takes away.
  * With `byName`, they asked for this very item, so only what's its own can turn it down.
  */
 export const turnedDown = (typed: string, item: PublishedItem, { byName = false, typing = false } = {}): boolean =>
-  ruledOut(typed.replace(A_CAN, "cans").replace(NO_THEN, "$1if no ").replace(NO_HEADING, "$1;"), byName ? printed(item).replace(SHARED, " ") : printed(item), typing);
+  ruledOut(cleaned(typed), byName ? printed(item).replace(SHARED, " ") : printed(item), typing);
+
+/** In the question box, before Preview: they've turned it down, or moved on without naming it. Never for hiding a row. */
+export const turnsFrom = (typed: string, item: PublishedItem): boolean => turnsAway(cleaned(typed), `${item.brand} ${item.name}`, printed(item));

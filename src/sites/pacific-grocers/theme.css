@@ -1861,6 +1861,36 @@
         background: linear-gradient(transparent calc(var(--deck) - 24px), #c3d0e4 0, #eef3fa var(--deck), var(--rail) 0);
       }
     }
+    /* The name, its size under it, and Ask at the right, once a tag is wide enough for both. */
+    @media (min-width: 1100px) {
+      & .pg-facings:not([data-count="1"]) .pg-facing-tag {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
+        column-gap: 14px;
+        & :is(.pg-facing-name, .pg-facing-unit) {
+          grid-column: 1;
+          margin-bottom: 0;
+        }
+        /* "Rain Clean · 24 fl oz" stays on one line. */
+        & .pg-facing-unit {
+          text-wrap: balance;
+        }
+        & .pg-facing-ask {
+          grid-area: 1 / 2 / span 2;
+          align-self: start;
+          margin-top: 0;
+        }
+      }
+    }
+    /* In three or four across, the button says Ask. The rest is read out. */
+    & .pg-facings:not([data-count="1"], [data-count="2"]) .pg-facing-about {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
     /* Alone on its shelf, its tag runs the whole width: the name, the size, then Ask. */
     & .pg-facings[data-count="1"] .pg-facing {
       flex-basis: 100%;
@@ -1899,10 +1929,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 28px;
-      /* It stands on the shelf beside the one item, as tall as the space above the rail. */
-      align-self: flex-start;
-      min-height: calc(var(--deck) - 25px);
-      margin: 16px 0 0 28px;
+      /* It hangs beside the one item, from the back of the shelf down over the rail. */
+      align-self: stretch;
+      margin: 16px 0 14px 28px;
       padding: 16px min(4vw, 56px);
       & p {
         font-size: min(2vw, 1.375rem);

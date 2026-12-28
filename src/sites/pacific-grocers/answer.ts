@@ -8,9 +8,10 @@ import { isGoods } from "./goods.ts";
 import { placeIn } from "./places.ts";
 import { ANOTHER, passedOver, type PassedOver } from "./swaps.ts";
 import { asAsked, NO_JUST } from "./asked.ts";
+import { OTHER_BRAND, takenBack, type TakenBack } from "./takeback.ts";
 import { eitherOne } from "./either.ts";
 import { rightNow } from "./hours.ts";
-import { turnedDown } from "./last.ts";
+import { turnedDown, turnsFrom } from "./last.ts";
 import { asksClaim, asksContents, asksInside, FILLER, FILLER_PHRASES, isBusiness, isContext, isPlain, mayTurn, NEGATIONS, NEUTRAL, publishedFor, QUESTION, singlesOut, toConfirm, TOPIC_WORDS, DELIVERED, type Said } from "./words.ts";
 
 /**
@@ -180,12 +181,26 @@ const EMPTY_SHELF = [
   new RegExp(String.raw`(?<=^|[.;!\n]\s*)((?:we|i)(?:['’]ve)?\s+(?:have|got)\s+no(?: more)?|(?:we|i)\s+(?:don['’]?t|do not) have (?:any more|any|more))\s[^,;.\n]{2,40}?\s*(?=${RESTOCK})`, "dgi"),
   /\b((?:i |we |you )?(?:can['’]?t|cannot|can not|couldn['’]?t)(?: seem to)? (?:find|get)(?: any| any more| enough)?)\s[^,;.\n]{2,40}?(\s+(?:anywhere|on island|at the store|in stores))?\s*(?=$|[,;.!?\n])/dgi,
 ];
+/** What they took back as they typed, put plainly. The kit's check reads the same words. */
+function backIn(typed: string): TakenBack {
+  if (took?.typed === typed) return took.back;
+  took = { typed, back: { line: typed, unclear: false } };
+  const back = takenBack(typed, (words) => {
+    const tokens = tokensOf(words);
+    const runs = namedIn(tokens).map((run) => run.items.map((item) => item.id));
+    // "Premium" by itself names one of ours, if not surely.
+    return runs.length > 0 || !tokens.some((t) => t.role === "known") ? runs : [[words]];
+  });
+  took = { typed, back };
+  return back;
+}
+let took: { typed: string; back: TakenBack } | undefined;
 /**
  * The line as a clerk would hear it: what only says they've run out is blank, and every other word keeps its place. It holds
  * only when what follows asks for more of the same. "Treet is out, send vienna" could mean leave the Treet out.
  */
 function heardAs(typed: string): string {
-  let line = asAsked(plainly(typed));
+  let line = asAsked(plainly(backIn(typed).line));
   // "No drinks, just mango": of the drinks, that one. Two names for one thing are left as they are, and `requestIn` holds them.
   const picked = pickedOne(line);
   if (picked && picked.of.length > picked.one.length && picked.one.length > 0) line = " ".repeat(line.length - picked.said.length) + picked.said;
@@ -1493,7 +1508,7 @@ function readRequest(raw: string): Request {
   const inside = (i: number) => named.some((run) => i >= run.from && i <= run.to);
   const whole = named.length > 0 && !named.some((run) => run.near || run.not) && !unclear && tokens.every((t, i) => inside(i) || used.has(t) || t.role === "filler" || t.role === "break" || t.role === "neutral" || (t.amount !== undefined && named.some((run) => run.items.some((item) => t.amount && agrees(item, t.amount)))));
   latest = { typed, line, unclear, narrowed: tokens.some((t) => ONLY.test(t.typed) && used.has(t)), named, says: tokens.some((t) => t.role !== "filler" && t.role !== "break"), whole, tokens };
-  if (sameThing(typed) || COMPLAINT.test(typed) || WHAT_ELSE.test(typed) || LIST_OF_NO.test(typed)) return (latest = { ...latest, unclear: true });
+  if (backIn(typed).unclear || sameThing(typed) || COMPLAINT.test(typed) || WHAT_ELSE.test(typed) || LIST_OF_NO.test(typed)) return (latest = { ...latest, unclear: true });
   const plain = reading ? undefined : ((over.spans.length > 0 && EARLIER.test(line) ? undefined : plainOrder(line, typed)) ?? (over.spans.length > 0 && !over.unclear ? plainOrder(line, typed, over.spans) : undefined));
   if (!plain) return latest;
   if (plain === "either") return (latest = { ...latest, unclear: true });
@@ -1605,6 +1620,8 @@ export function answerTo(raw: string, rested = false): Answer {
   NO_EXTRA.lastIndex = 0;
   const answer = kept.kind === "closest" && !kept.said && !kept.note && NOT_LIKE.test(raw) ? { ...kept, exact: false, note: "Ask us about the rest." } : kept;
   // "Only eleven of our 5,000+ products are shown here" is never said of a line that names one of the eleven.
+  // "Luncheon meat other brand": not the one we'd show.
+  if ("items" in answer && OTHER_BRAND.test(raw)) return { kind: "question", said: LEAVE_OUT, aside: false };
   const last = lastCheck(answer.kind === "question" && answer.said === NOT_SHOWN && namesOurs(requestIn(raw).tokens) ? { ...answer, said: LEAVE_OUT } : answer, raw, !rested);
   return last.kind === "question" && last.said === LEAVE_OUT && onlyPacksOut(requestIn(raw).tokens) ? { ...last, said: NO_OTHER_PACK } : last;
 }
@@ -1627,7 +1644,8 @@ function lastCheck(answer: Answer, typed: string, typing: boolean): Answer {
 function saidNo(typed: string, item: PublishedItem, typing = false): boolean {
   const { line, tokens, named } = requestIn(typed);
   const byName = named.some((run) => !run.near && !run.not && run.items.includes(item) && run.items.length <= 2);
-  return turnedDown(byName ? andThen(typed, line, tokens) : typed, item, { typing, byName });
+  const said = backIn(typed).line;
+  return turnedDown(byName ? andThen(said, line, tokens) : said, item, { typing, byName });
 }
 /**
  * "Treet not Premium and stew", "Vienna not chicken and Treet", "AriZona bottles, no cans and Treet": the no picks among the
@@ -2006,7 +2024,7 @@ export function movedOn(text: string, id: string, before = ""): boolean {
   if (OTHER_KIND.test(text) && !isQuestion(text)) return true;
   if (otherSizeThan(PUBLISHED_ITEMS.find((item) => item.id === id), text, before)) return true;
   const { line, tokens, named } = requestIn(text.replace(NO_SWAPS, " "));
-  if (PUBLISHED_ITEMS.some((item) => item.id === id && turnedDown(text, item))) return true;
+  if (PUBLISHED_ITEMS.some((item) => item.id === id && turnsFrom(text, item))) return true;
   if ([...refusedIn(tokens)].some((item) => item.id === id) || NOT_THIS.test(withoutRead(line, tokens))) return true;
   // A swap we couldn't read, with the item in it: only they know which way it goes.
   const both = named.some((run) => run.items.some((item) => item.id === id)) && named.some((run) => !run.items.some((item) => item.id === id));

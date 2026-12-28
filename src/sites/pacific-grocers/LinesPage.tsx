@@ -60,16 +60,20 @@ function Facing({ item, withBrand, named, faced, onAsk }: { item: PublishedItem;
   );
 }
 
-/** One yellow strip across the shelf, its button beside its words. It ends every shelf, or leads it when the line says more than an item. */
 /** The office on the island they named, and both when they named both. */
 function Calls({ typed }: { typed: string }) {
-  if (!callsSaipan(typed)) return null;
+  const saipan = callsSaipan(typed);
+  const { to } = routeOf(typed);
+  // Saipan's number is given for Saipan alone, and the main one for every other island.
+  const guam = to.some((island) => (island === "Guam" ? saipan : island !== "Saipan"));
   return (
     <>
-      <a className="pg-quiet" href={telHref(CONTACT.saipanPhone)}>
-        Call Saipan {CONTACT.saipanPhone}
-      </a>
-      {routeOf(typed).to.includes("Guam") && (
+      {saipan && (
+        <a className="pg-quiet" href={telHref(CONTACT.saipanPhone)}>
+          Call Saipan {CONTACT.saipanPhone}
+        </a>
+      )}
+      {guam && (
         <a className="pg-quiet" href={telHref(CONTACT.primaryPhone)}>
           Call Guam {CONTACT.primaryPhone}
         </a>
@@ -77,6 +81,7 @@ function Calls({ typed }: { typed: string }) {
     </>
   );
 }
+/** One yellow strip across the shelf, its button beside its words. It ends every shelf, or leads it when the line says more than an item. */
 function Strip({ lead, words, ask, onClick, calls = "" }: { lead?: string; words: string; ask: string; onClick: () => void; calls?: string }) {
   return (
     <div className="pg-strip">
