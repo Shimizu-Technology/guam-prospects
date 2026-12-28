@@ -163,7 +163,15 @@ const PLAINLY: [RegExp, string][] = [
   [/^(?:just |send |give (?:me|us) )*(?:whatever|anything) (?:you|u|yall|ya)(?: guys)? (?:have|got|sell|carry)(?: (?:left|in|in stock|today))?$/g, "everything"],
   [/\bdet (?=(?:pepsi|dr|dew|mtn|cola|sodas?)\b)/g, "diet "],
   [/\bno (?:subs|substitutes|substitutions?|swaps|replacements) (?:such as|like|including|with) ([^,;.!?\n]+)[,;.]? ?/g, "no $1; "],
-  [/(^|[,;.!?\n] ?)(?:the )?([^,;.!?\n]{2,30}?) (?:is|are) out of the question\b/g, "$1no $2"],
+  // "Our fountain machine doesn't work, need Pepsi syrup", "Friday won't work": about neither drink nor pack.
+  [/(^|[,;.!?\n] ?)(?:(?:our|my|the|this|next) )?(?:[a-z]+ )?(?:machine|cooler|fridge|refrigerator|freezer|dispenser|phone|email|website|register|(?:mon|tues|wednes|thurs|fri|satur|sun)day|today|tomorrow|morning|afternoon) (?:(?:wont|will not|dont|doesnt|does not|cant) work|(?:isnt|is not|not) working)(?: (?:for|with) (?:us|me))?(?: (?:today|right now|anymore))?(?: (?:so|and|but))?[,;.!? ]*(?=[a-z\d])/g, "$1"],
+  // "X Pepsi, Mug": crossed off the list. "2 x Pepsi" is an amount.
+  [/(^|[,;\n] ?)x (?=[a-z]{3}|7 ?-?up\b)(?!(?:large|small|case|pack)\b)/g, "$1no "],
+  // "Not looking for cans or bottles", as "no cans or bottles".
+  [/\bnot (?:looking for|interested in|after) (?:any )?(?=(?:(?:12|20) ?oz|cans|bottles|syrups?|bibs?|bag in box|diet|zero|sugar[ -]free)\b)/g, "no "],
+  // "No bottles of either", "neither in bottles".
+  [/\b(no|not|without) ((?:(?:12|20) ?oz )?(?:cans|bottles|syrups?|bibs?)|(?:12|20) ?oz) (?:of|in|for|with|on) (?:either|both|each|them|these|those|the two)(?: (?:one|of (?:them|these|those)|drinks?))?(?= *(?:$|[,;.!?\n]|please|pls|thanks))/g, "$1 $2"],
+  [/\b(?:and )?neither (?:one |of (?:them|these|those) )?(?:in|as) (?=(?:(?:12|20) ?oz|cans|bottles|syrups?|bibs?)\b)/g, "no "],
   [/\bzilch (?:on |for )?(?=(?:the )?[a-z\d])/g, "no "],
   [/\b((?:we|i) )dont (?:do|sell|carry|serve) ([^,;.!?\n]{2,30}?) (?:here|at our (?:place|store|shop)|in our (?:place|store|shop)|anymore)(?= *(?:$|[,;.!?\n]))/g, "no $2"],
   [/(\bonly) ?[.;,] ?[^,;.!?\n]{2,30} (?:next|another|some other) (?:month|week|time|order|day)(?= *(?:$|[.!]$))/g, "$1"],
@@ -267,6 +275,17 @@ const PLAINLY: [RegExp, string][] = [
 /** A "no" said after the drink. Not "we didn't sell", which is about them. */
 const LATER =
   /(^|[,;.!?\n] ?)(?!(?:i|we|you|u|they|he|she|who|what|why|which|where|when|did|does|do)\b)((?:the )?[^,;.!?\n]{2,60}?) (?:(?:is|are|was|were) (?:the|a) (?:ones?|kinds?|flavou?rs?|drinks?|things?) (?:that |which )?(?:i|we|they) (?:dont|do not|didnt|wont|cant) (?:want|need|like|sell|drink|order|carry|use)|(?:isnt|arent|is not|are not|wasnt) (?:what|the one|one|something) (?:that )?(?:i|we) (?:want|need|asked for|ordered|meant|like|order|sell|carry|drink)(?:ed)?|(?:didnt|dont|doesnt|did not|do not|does not|never|wont) (?:really |even )?(?:sell|sold|move|go over)(?: (?:well|here|at all|for us|too well|much|anymore|last \w+))*)(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g;
+
+/** A case with no number to it. "24 per case" and "just in case" are something else. */
+const CASE =
+  /(?<!\b(?:\d+|cans|bottles|ct|count|packs?) )(?:\b(?:by|per)(?: the| a| each)? (?:full |whole )?|\/ ?)case\b(?: (?:of|price|prices|pricing|cost|rate)\b)?|(?<!\b(?:\d+|a|an|the|one|two|three|four|five|six|seven|eight|nine|ten|dozen|few|couple|some|more|half|each|every|any|that|in|this|of|many|extra|per|by) )\bcases?\b(?: (?:of|price|prices|pricing|cost|costs|rate|rates|quote)\b)?(?! (?:is|it|we|you|i|closed)\b)/;
+
+/** Said after a drink or a pack: "Pepsi is out of the question", "cans won't work". */
+const NOT_IT =
+  /(^|[,;.!?\n] ?)([^,;.!?\n]{2,90}?) (?:(?:is|are|was|were) (?:(?:totally|completely|just|now|really|definitely|absolutely) )*(?:out of the question|off the table|a deal ?breaker|a (?:hard |big |definite )?no(?:[ -]?go)?|a (?:hard )?pass|no good|not (?:an option|happening|needed|wanted|acceptable|allowed)|ruled out|banned|unacceptable|over)|(?:isnt|arent) (?:an option|happening|needed|wanted|acceptable|allowed)|(?:never|dont|doesnt) sells?|can wait|(?:wont|will not|dont|doesnt|do not|does not|cant|cannot|(?:is|are) not (?:going to|gonna)|(?:isnt|arent) (?:going to|gonna)) (?:really |even )?work(?: out)?)(?: (?:for|with|at) (?:us|me|either(?: one| of them)?|both|them|(?:my|our|the) \w+)| (?:at our (?:place|store|shop)|here))?(?: (?:today|this (?:time|week|month|order)|right now|anymore|sorry))*(?= *(?:$|[,;.!?\n])| (?:but|and|so|just|then|send|need|give)\b)[,;.!? ]*/g;
+const TURNS_TO = /^([\s\S]*?),? ?\b(?:but|though|although|however|while|whereas|yet)\b,? (?!.*\b(?:but|though|although|however|while|whereas|yet)\b)(.+)$/;
+/** "Mug is fine and Pepsi is off the table": only what comes after the "and". "Pepsi and Mug are off the table" is both. */
+const AND_THEN = /^(.*\b(?:is|are|ok|okay|fine|good|great|works?|send|need|want|get|give|add|bring|please)\b.*?) (?:and|so) (.+)$/;
 
 /** Taking back what they just said. "Never mind" and "sorry" only do when a pause follows. */
 const TURN =
@@ -1108,16 +1127,43 @@ export function rewords(tools: Tools) {
 
   return Object.assign(reword, { keepsBrand: (typed: string) => { const text = spelledOut(typed); const said = keepsBrand(text); return said === text ? typed : said; } });
 
+  /** "Pepsi by the case", "Pepsi case price" and "case of Pepsi" ask what "a case of Pepsi" does, for each drink in the sentence. */
+  function byTheCase(text: string): string {
+    return text.replace(/[^;.\n]+/g, (clause) => {
+      const said = CASE.exec(clause);
+      if (!said || !tools.names(clause)) return clause;
+      const rest = `${clause.slice(0, said.index)} ${clause.slice(said.index + said[0].length)}`.replace(/ +(?=[ ,!?]|$)/g, "").replace(/^ +/, "");
+      const lead = /^ */.exec(clause)![0];
+      if (rest.split(/, ?| (?:and|or|&) /).filter((one) => tools.names(one)).length < 2) return `${lead}${/ of\b| case$/.test(said[0]) && said.index < 2 ? `1 case of ${rest}` : `${clause.slice(0, said.index)} 1 case ${clause.slice(said.index + said[0].length)}`.replace(/  +/g, " ").replace(/ +(?=[,!?]|$)/g, "").trim()}`;
+      // "Mug syrup, Pepsi by the case": the syrup isn't.
+      const at = /\b(?:syrups?|bibs?|bag in box|fountain|co ?2|ice)\b/.test(rest) ? Math.max(rest.lastIndexOf(", ") + 2, rest.lastIndexOf(" and ") + 5, 0) : 0;
+      return `${lead}${rest.slice(0, at < 6 && !/, | and /.test(rest) ? 0 : at)}1 case of ${rest.slice(at < 6 && !/, | and /.test(rest) ? 0 : at)}`;
+    });
+  }
+
   function reword(typed: string): Reworded {
     let who = false;
     // "Hi Joe," goes whole, and "hi eggs, Pepsi" doesn't.
     const greeted = spelledOut(typed).replace(CALLS, (whole, name: string) => (tools.kind(name) || tools.names(name) || tools.goods(name) || FILLS.test(name) ? whole : ""));
     // "Thanks, Joe" is signed, and "thanks, eggs too" isn't.
     const signed = greeted.replace(SIGNED, (whole, thanks: string, name: string) => (tools.kind(name) || tools.names(name) || tools.goods(name) || FILLS.test(name) || /\b(?:again|much|lot|advance|all|only|too|also|asap|today|tomorrow|bye|later)\b/.test(name) ? whole : thanks));
-    const start = ranOut(anytime(politely(early(signed)))).replace(/ ex\.? (?=(.+))/g, (whole, rest: string) => ((name) => (name && tools.names(name) ? " except " : whole))(take(rest)))
+    const start = byTheCase(ranOut(anytime(politely(early(signed))))).replace(/ ex\.? (?=(.+))/g, (whole, rest: string) => ((name) => (name && tools.names(name) ? " except " : whole))(take(rest)))
       .replace(/(^|[,;.!\n] ?)((?:the |any )?[^,;.!?\n]+)\? *(?:(?:hard |big )?(?:pass|no|nah|nope)|not (?:today|now|this (?:time|week|month))|skip(?: it| that)?|no way)(?: thanks| thank you)?(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
       // "Dew sucks, Pepsi please".
       .replace(/(^|[,;.!\n] ?)((?:the )?[^,;.!?\n]+?) (?:sucks?|stinks|(?:is|tastes) (?:gross|nasty|terrible|awful|the worst))(?= *(?:$|[,;.!?\n]))[,;.!? ]*/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what)}; ` : whole))
+      .replace(/\bnot (?:looking for|interested in|after) (?:any )?(?=(.+))/g, (whole, rest: string) => (take(rest) ? "no " : whole))
+      // "Dr Pepper is fine but Pepsi is out of the question" turns down the Pepsi, and nothing said before the "but".
+      .replace(NOT_IT, (whole, head: string, all: string) => {
+        const [, before = "", what = all] = TURNS_TO.exec(all) ?? AND_THEN.exec(all) ?? /^(.*\d.*?) and ((?:the )?[^\d]+)$/.exec(all) ?? [];
+        // "Pepsi and Mug is off the table" may be about one or both, so that isn't read at all.
+        if (/ (?:and|&) /.test(what) && /^ (?:is|was|isnt|doesnt|can wait)\b/.test(whole.slice(head.length + all.length))) return whole;
+        const drink = what.replace(/^(?:(?:actually|honestly|sorry|also|any|unfortunately|well|but|and|i think|i guess|the) )+/, "");
+        return tools.drinks(drink) ? `${head}${before ? `${before}; ` : ""}no ${bare(drink).replace(/ (?:and|&) /g, " or ")}; ` : whole;
+      })
+      // "Pepsi won't work, Dr Pepper will".
+      .replace(/(; )([^,;.!?\n]{2,40}?) (?:will|would|does)(?: work| do| be (?:ok|okay|fine|good|great))?(?: instead| though)?(?= *(?:$|[,;.!?\n]))/g, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}${what}` : whole))
+      // "No Pepsi bottles; cans are fine" is about the Pepsi both times.
+      .replace(/\bno ([^,;.!?\n]+?) (cans|bottles|syrup|(?:12|20) ?oz(?: cans| bottles)?); (?:so )?(?:the |just |only )?(cans|bottles|syrup|(?:12|20) ?oz(?: cans| bottles)?)(?: (?:is|are))?(?: (?:ok|okay|fine|good|great|only|instead))?(?= *$)/g, (whole, what: string, no: string, yes: string) => (tools.names(what) && tools.drinks(what) ? `no ${what} ${no}; just ${what} ${yes}` : whole))
       // "Pepsi is the one I don't want", "Pepsi isn't what I need", "Pepsi and Dew didn't sell".
       .replace(LATER, (whole, head: string, what: string) => (tools.drinks(what) ? `${head}no ${bare(what).replace(/ (?:and|&) /g, " or ")}; ` : whole))
       // "Pepsi (skip), Dew, Mug" turns down the one it stands beside.

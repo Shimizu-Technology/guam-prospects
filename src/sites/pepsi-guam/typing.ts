@@ -8,7 +8,7 @@ import { turnsAway } from "../../kit/guard";
 import { requestFor, inTheirWords } from "./ask";
 import { PRODUCTS, type Product } from "./data";
 import { kept, turnedDown } from "./kept";
-import { lookUp as search, type Found } from "./lookup";
+import { lookUp as search, saysDrink, saysPack, type Found } from "./lookup";
 import { WORDS } from "./names";
 
 export { refused, turnedDown } from "./kept";
@@ -17,6 +17,8 @@ export { refused, turnedDown } from "./kept";
 /** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
 export const lookUp = (text: string, as?: string): Found => kept(as ?? text, search(text, as));
 
+const ADDS = /\b(?:this|that|it|these|those|them|also|too|add|adding|plus|and|with|as well|along|same|other|else|both)\b|[&+]/i;
+
 /**
  * For the Ask sheet: their words turn down the drink they tapped, or have moved on without naming it ("actually I want the
  * Mug instead", "not this one"). With no name to go by the kit only says whether they've moved on, and the search says
@@ -24,7 +26,16 @@ export const lookUp = (text: string, as?: string): Found => kept(as ?? text, sea
  */
 export function movedOn(text: string, item: Product): boolean {
   if (turnedDown(text, item)) return true;
-  if (!turnsAway(text, "")) return false;
+  if (!turnsAway(text, "")) {
+    // "2 cases of Mug by Friday" under Pepsi names only another row. "And 2 cases of Mug" adds one, and "this" is still the first.
+    const pack = saysPack(text);
+    if (ADDS.test(text) || !(pack || saysDrink(text))) return false;
+    const { hits, rest, browse, unsure } = lookUp(text);
+    if (hits.length === 0 || rest || browse || unsure || hits.some((h) => h.item.id === item.id)) return false;
+    // "2 cases of Pepsi" is still about Pepsi when it's the syrup they tapped. "20 oz bottles" isn't about the cans.
+    const drink = ({ name }: Product) => name.replace(/-Cola\b| syrup$/g, "");
+    return pack || !hits.some((h) => drink(h.item) === drink(item));
+  }
   // "Mug in 12 oz instead" finds the syrup only as the nearest thing, so that isn't the same row either.
   const { hits, differs } = lookUp(text.replace(/\binstead\b(?! of\b)/gi, "").trim());
   return Boolean(differs) || !hits.some((h) => h.item.id === item.id);

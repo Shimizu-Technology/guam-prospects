@@ -1736,6 +1736,14 @@ function sugarNamed(typed: string): Product[] | undefined {
   });
 }
 
+/** Whether these things, left out, take this drink with them. */
+export const takenBy = (item: Product, things: string[][]) => ruledOut(entryOf(item), things);
+
+/** Names a drink on the list: "2 cases of Mug", not "2 cases for Friday". */
+export const saysDrink = (text: string) => read(text).some((t) => !t.not && !t.no && isName(t));
+/** Says a size, or a way it comes. */
+export const saysPack = (text: string) => read(text).some((t) => !t.not && !t.no && t.t === "size") || /\b(?:cans|bottles|syrups?|bibs?)\b/i.test(text);
+
 /** "Just 7UP" means the rest is out: nothing "close" is offered, and "soda" said before it is no longer every soda. */
 function onlyThese(all: Token[]): Set<Token> | undefined {
   const at = all.findIndex((t, i) => t.t === "word" && !t.not && ((/^(?:just|only|solely|strictly|exclusively)$/.test(t.w) && !/^(?:not|if)$/.test(all[i - 1]?.w ?? "") && all[i + 1]?.w !== "if") || (t.w === "but" && /^(?:nothing|none)$/.test(all[i - 1]?.w ?? ""))));
@@ -1931,6 +1939,13 @@ function separate(kept: Token[], together: Answer, out: Outs): Answer[] {
   // "Not bottles" is no request of its own.
   const some = parts.filter((p) => p.some((t) => t.not === undefined && t.no === undefined)).flatMap(apart);
   if (some.length < 2) return [together];
+  // "2 cases of Pepsi and 2 of Dr Pepper": cases of both, so no syrup of either.
+  const counted = some.findIndex((p) => p.some((t) => t.t === "qty" && t.w === "case" && !t.not));
+  for (const [i, p] of some.entries()) {
+    if (counted < 0 || i <= counted || p.some((t) => t.t === "qty" || t.t === "size" || t.t === "count" || PACK.has(said(t)))) continue;
+    const rows = answer(p, out).matches.map((m) => m.entry.item);
+    if (rows.some((item) => fits(item, "case")) && rows.some((item) => !fits(item, "case"))) some[i] = [{ ...some[counted]!.find((t) => t.t === "qty" && t.w === "case")! }, ...p];
+  }
   const covers = (a: Answer, p: Token[]) => a.matches.some((m) => [...m.covered].some((i) => p.includes(a.tokens[i]!) && a.tokens[i]!.t !== "qty"));
   const packOnly = (p: Token[]) => p.every((t) => t.not !== undefined || t.no !== undefined || t.t !== "word" || /^(?:can|bottle|bib|syrup)$/.test(t.w));
   const named = (p?: Token[]): Token[] => (p && !packOnly(p) ? p.filter((t) => t.t === "word" && !t.not && !t.no && !/^(?:can|bottle|bib|syrup)$/.test(t.w)) : []);

@@ -1,7 +1,7 @@
 import { ruledOut } from "../../kit/guard";
 import { inTheirWords } from "./ask";
-import type { Product } from "./data";
-import type { Found } from "./lookup";
+import { PRODUCTS, type Product } from "./data";
+import { takenBy, type Found } from "./lookup";
 
 /** Everything a row prints or stands for, once for each thing on it: the two Gatorade rows name several flavors. */
 function printed(item: Product): string[] {
@@ -75,6 +75,12 @@ export function kept(text: string, found: Found, typing = false): Found {
   const stays = ({ item }: { item: Product }) => !refused(text, item, typing);
   const [hits, beside] = [found.hits.filter(stays), found.beside.filter(stays)];
   if (hits.length === found.hits.length && beside.length === found.beside.length) return found;
-  if (hits.length === 0) return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(text.trim(), "Do you have something that fits, and what would it cost us?") };
-  return { ...found, hits, beside, exact: false, showing: undefined };
+  // Taking away one drink when the search left out another means the two read the "no" differently, so neither is shown.
+  const theirs = PRODUCTS.filter((p) => found.outs && !p.last && !p.searchOnly && takenBy(p, found.outs) && !refused(text, p));
+  if (hits.length === 0 || (theirs.length > 0 && found.outs?.every((thing) => theirs.some((p) => takenBy(p, [thing]))))) return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(text.trim(), "Do you have something that fits, and what would it cost us?") };
+  // What it took away is named with the rest: the whole drink, or the one way it comes.
+  const shown = [...hits, ...beside].map((h) => h.item.name);
+  const gone = [...found.hits, ...found.beside].filter((h) => !stays(h)).map(({ item }) => (shown.includes(item.name) && item.pack ? `${item.name} ${item.pack.form === "syrup" ? "syrup" : `${item.pack.form}s`}` : item.name));
+  const names = [...new Set([...(found.without?.split(/, | and /) ?? []), ...gone])];
+  return { ...found, hits, beside, exact: false, showing: undefined, without: names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] };
 }
