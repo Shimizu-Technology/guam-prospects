@@ -187,3 +187,6 @@ ham, sliced not whole = pullman-ham-cooked | sliced ham
 // A no in any shape, with the kit's last check: what's named as not found.
 napkins, no straws, bananas = bananas | napkins
 oatmeal, no raisens, honey = oatmeal-regular | honey
+// A no in any shape, with the kit's last check: what's named as not found.
+red onion not regular onion, 2 cs rice = brown-rice-enriched | red onion
+sweet potato, not normal potatoes, 3 cs carrots = carrots carrots-frozen | sweet potato

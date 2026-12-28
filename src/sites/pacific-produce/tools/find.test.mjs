@@ -1239,6 +1239,18 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   shows("chicken without breading and a case of oranges", "chicken-thighs-frozen chicken-wings-frozen oranges");
   shows("no need bananas, pears lang", "pear-halves pears");
   shows("rice, no hoagie rolls", "brown-rice-enriched");
+  // "Regular X" after a no is the plain X on the list, and it never comes back as a close match, not even before the pause.
+  for (const how of ["regular", "normal", "plain"]) {
+    shows(`sweet potato not ${how} potato`, "");
+    shows(`sweet corn not ${how} corn`, "mini-corn-on-the-cob");
+    shows(`red onion not ${how} onion`, "");
+    shows(`red cabbage not ${how} cabbage`, "red-cabbage");
+  }
+  check(rows(hearTyping("sweet potato not regular potato")).length === 0, "the potatoes show before the pause");
+  // No record says the patties, the links or the corned beef are whole cuts.
+  for (const text of ["beef not ground", "beef, no ground beef", "beef no ground cuts", "beef, nothing ground"]) shows(text, "beef-stew-meat-2-inch-cubes beef-top-round");
+  shows("beef patties, no ground beef", "beef-patties");
+  check(["beef-stew-meat-2-inch-cubes", "beef-top-round"].every((id) => ids(rows(hear("everything except ground beef"))).includes(id)), "no ground beef takes the whole cuts off");
   check(rows(hear("all fruit no citrus")).length === 0, `"no citrus" shows the oranges`);
   for (const text of ["constructor", "__proto__", "no constructor", "tostring, rice"]) check(Boolean(hear(text).kind), `"${text}" stops the search`);
   // Every key on the way to a misspelled no: a row can be tapped between two of them.

@@ -974,7 +974,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** The way in from the page. */
   const hear = (typed: string): Heard<T> => {
-    const read = hearTidied(typed);
+    const read = notThose(respelled(tidy(typed)), hearTidied(typed));
     const talk = (w: string) => /\d/.test(w) || FILLER.has(fold(w)) || SMALL_WORDS.has(fold(w)) || BOXES.has(single(fold(w))) || fold(w) in UNIT || /^(?:cs|no|not|and|or|but|also|plus|send|bring|get|got|me|us|for|some|cases?)$/i.test(w);
     // "Tuna, but not in oil"
     const oil = read.without?.filter((name) => /^in /i.test(name)) ?? [];
@@ -986,6 +986,55 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       ...(read.without?.length && { mixed: [...read.matches, ...read.near].some((it) => MIXED.has(it.id)) }),
     };
   };
+  /**
+   * Two noes that no row prints. "Sweet corn, not regular corn" turns down the plain one, so only a corn that says "sweet" stays.
+   * "Beef, not ground" leaves the patties and the links off too: no record says they're whole cuts.
+   */
+  function notThose(words: string, read: Heard<T>): Heard<T> {
+    if (read.kind !== "foods") return read;
+    const off = regularNo(words);
+    const ground = groundNo(words);
+    if (!off && !ground) return read;
+    const stays = (it: T) => !off?.(it) && !ground?.(it);
+    const [matches, near] = [read.matches.filter(stays), read.near.filter(stays)];
+    if (matches.length === read.matches.length && near.length === read.near.length) return read;
+    const held = [...new Set([...(read.held ?? []), ...[...read.matches, ...read.near].filter((it) => !off?.(it) && ground?.(it))])];
+    if (matches.length + near.length === 0) return read.unlisted?.length ? { kind: "none", matches: [], near: [], unlisted: read.unlisted } : { kind: "need", matches: [], near: [] };
+    return { ...read, matches, near, exact: read.exact?.filter(stays), held, refused: true };
+  }
+  function regularNo(words: string): ((it: T) => boolean) | null {
+    const noes = [...words.matchAll(REGULAR)].map((found) => {
+      const food = wordsOf(found[1]!).map(single).filter((w) => !FILLER.has(w));
+      const last = food.at(-1);
+      if (!last || !foods.has(last)) return null;
+      // The kind they do want: the "sweet" in "sweet corn".
+      const front = wordsOf(words.replace(REGULAR, " ; "));
+      const kinds = front.flatMap((w, i) => (single(front[i + 1] ?? "") === last && !FILLER.has(w) && !SMALL_WORDS.has(w) && !BOXES.has(single(w)) && !(w in UNIT) && !/\d/.test(w) ? [single(w)] : []));
+      return { food, kinds };
+    });
+    const real = noes.filter((one) => one !== null);
+    if (real.length === 0) return null;
+    return (it) =>
+      real.some(({ food, kinds }) => {
+        const name = wordsOf(it.name).map(single);
+        if (!food.every((w) => name.includes(w))) return false;
+        const says = wordsOf(`${it.name} ${it.says ?? ""}`).map(single);
+        return kinds.length > 0 ? !kinds.some((kind) => says.includes(kind)) : says.every((w) => food.includes(w) || w in STATES || /^(?:regular|whole|kernel|cut|fresh|frozen|canned)$/.test(w));
+      });
+  }
+  function groundNo(words: string): ((it: T) => boolean) | null {
+    const noes = [...words.matchAll(NOT_GROUND)].map((found) => (found[1] && !/^(?:meat|cut|one|kind|type|stuff)/i.test(found[1]) ? single(fold(found[1])) : ""));
+    if (noes.length === 0) return null;
+    const rest = ` ${wordsOf(words.replace(NOT_GROUND, " ; ")).map(single).join(" ")} `;
+    return (it) =>
+      UNSAID_CUT.has(it.id) &&
+      noes.some((animal) => {
+        if (!animal) return true;
+        if (![...wordsOf(it.name).map(single), ...it.names.flatMap((name) => wordsOf(name).map(single)), ...(MAY_HOLD[it.id] ?? [])].includes(animal)) return false;
+        // "Beef patties, no ground beef": they asked for the patties by name.
+        return !rest.includes(` ${wordsOf(it.name.replace(/, .*$/, "")).map(single).join(" ")} `);
+      });
+  }
   const hearTidied = (typed: string): Heard<T> => {
     // A "please" or a "thanks" on either end doesn't change which of these it is.
     const own = greeted(typed).replace(/(?<=\p{L}{2})[\s,]+(?:please|pls|plz)\W*$/iu, "");
@@ -1247,7 +1296,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   /** A row can be tapped between two keys, so while they type nothing shows that the whole reading would leave out. */
   const hearTyping = (typed: string): Heard<T> => {
     const words = respelled(tidy(typed));
-    const soFar = lastCheck(words, hearSoFar(words === typed ? typed : words), true);
+    const soFar = notThose(words, lastCheck(words, hearSoFar(words === typed ? typed : words), true));
     if (soFar.kind !== "foods" || (refusals(words).refused.length === 0 && !ONLY_THAT.test(words))) return soFar;
     const whole = hear(typed);
     if (whole.kind !== "foods") return soFar;
@@ -1371,7 +1420,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       if (!how && !kind && (words.length === 0 || !hasFood(one) || (words.includes("pork") && name !== "pork bean" && name !== "pork") || (words.some((w) => ALLERGENS.has(w)) && !listed.has(name)) || (words.length === 1 && ALLERGENS.has(words[0]!)))) return null;
       const rows = how ? lines.filter((l) => comes(l, how)).map((l) => l.item) : kind ? readTwice(one) : find(`${one} `);
       // "Onions" are only the green ones here.
-      const own = name === "pork" ? lines.filter((l) => l.kinds.has("pork") || l.said.has("pork")).map((l) => l.item) : Array.isArray(rows) ? rows : [...rows.matches, ...(kind || rows.matches.length === 0 ? rows.near : [])];
+      const own = name === "pork" ? lines.filter((l) => l.kinds.has("pork") || l.said.has("pork")).map((l) => l.item) : Array.isArray(rows) ? rows : [...rows.matches, ...(kind || rows.matches.length === 0 ? rows.near : [])].filter((it) => !/\b(?:ground|minced)\b/i.test(one) || UNSAID_CUT.has(it.id));
       if (own.length === 0) return null;
       const meat = kind && /meat/i.test(one);
       own.forEach((it) => out.add(it));
@@ -2902,6 +2951,9 @@ const FRUITS = "peach pear pineapple grape cherry fruit apple orange banana mang
 const BLENDED = "beef pork chicken turkey meat poultry";
 const IN_CHILI = "bean beef pork tomato onion pepper meat corn";
 /** Ground, breaded, or cooked with other things: no record says what else went in. */
+const UNSAID_CUT = new Set(list("ground-turkey beef-patties chicken-patties turkey-roll corned-beef corned-beef-hash bologna-cooked salami-cooked frankfurters-8-inch-frozen luncheon-meat-lite-or-25-less-salt portuguese-sausage beef-hot-links pork-link-sausage chili-con-carne chili-with-beans"));
+const NOT_GROUND = /\b(?:no|not|non|without|nothing|except|minus|skip)(?: the| any| for)* (?:ground|minced)(?: up)?(?:[ ,]+(beef|turkey|chicken|pork|meats?|cuts?|ones?|kinds?|types?|stuff)\b|(?=\s*(?:$|[,;.!?\n]|(?:and|please|pls|thanks)\b)))/gi;
+const REGULAR = /\b(?:no|not|without|except|minus|skip)(?: the| any| your| for| just)* (?:regular|reg|normal|plain|ordinary) ([\p{L} ]{3,}?)(?=\s*(?:$|[,;.!?\n]|(?:and|or|but|please|pls|thanks|just|only|also|plus)\b))/giu;
 const MADE_UP = new Set(list("chicken-patties fish-sticks bologna-cooked salami-cooked frankfurters-8-inch-frozen luncheon-meat-lite-or-25-less-salt portuguese-sausage beef-hot-links pork-link-sausage corned-beef-hash chili-con-carne chili-with-beans pork-and-beans cup-noodles-chicken cup-noodles-beef cup-noodles-shrimp beef-base chicken-base"));
 /** What may be in a made food without being its name. "Anything" is a pack of several soups. */
 /** What a row is, when neither its name nor its kind says so. "Snacks, no fruit" leaves the raisins out. */

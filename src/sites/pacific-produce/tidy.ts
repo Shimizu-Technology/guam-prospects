@@ -23,6 +23,8 @@ const REWRITES: [RegExp, string][] = [
   // "2 cs carrots, no frozen, 3 cs celery": the frozen goes with the carrots. "Ground turkey, no whole, 2 cs" is two cases of the turkey.
   [new RegExp(`(\\d+ ?(?:cs|cases?|bx|boxe?s?|bags?|lbs?) (?:of )?[\\p{L}][\\p{L} ]{2,30}), (no|not) (${WHICH})(?=\\s*(?:$|[,;.\\n]))`, "giu"), "$1 $2 $3"],
   [/(?<=\p{L}{3}[^;\n]*\b(?:no|not|without) \p{L}[^,;\n]*), *\d+ ?(?:cs|cases?|bx|boxe?s?)\s*$/iu, ""],
+  // "Not normal corn" is "not regular corn".
+  [/\b((?:no|not|without|except|minus|skip)(?: the| any| your| for| just)*) (?:normal|ordinary|reg)\b\.?(?= \p{L}{3})/giu, "$1 regular"],
   // "Ham, no canned ham"
   [new RegExp(`(^|[\\n;.]\\s*)([\\p{L}]{3,}), (no|not|without) (?:the |any )?(${WHICH}) \\2\\b`, "giu"), "$1$2, $3 $4 ones"],
   // "Beef, no canned cuts": the canned ones.
