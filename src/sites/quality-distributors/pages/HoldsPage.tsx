@@ -227,7 +227,8 @@ export function HoldsPage() {
   }
 
   const holds = HOLDS.filter((hold) => !tab || hold.id === tab).map((hold) => {
-    const foods = inHold(hold.id);
+    // "What do you have, no beef" gets the list without the beef.
+    const foods = inHold(hold.id).filter((food) => !found || !search?.rulesOut(food, words));
     const rest = foods.filter((food) => !isGood(food)).length;
     const folds = !tab && rest >= 8;
     return (

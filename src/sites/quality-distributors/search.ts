@@ -1,4 +1,5 @@
 import { dietRequest, FIRST_NAMES, foodInEnglish, putOff, saysNo, signature, type DietRequest } from "../../kit/diet";
+import { ruledOut } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
@@ -602,7 +603,35 @@ export function find(query: string): Found {
   }
 }
 /** The same with nothing caught, so the checks hear about it. */
-export function lookFor(query: string): Found {
+export const lookFor = (query: string): Found => guardedBy(query, readAll(query));
+
+/**
+ * The kit's last check: the food's name, its kind, or another one-word name for it is something they said no to.
+ * Longer names can be only one sort of it: "no skim milk" still leaves milk, and "no pork loin" the pork chops.
+ */
+export const rulesOut = (food: Food, text: string): boolean =>
+  food.hold !== "paper" && [food.name, food.group ?? "", ...(food.aka ?? "").split(", ").filter((name) => !name.includes(" "))].some((name) => name !== "" && ruledOut(text, name));
+/** "Fries no, okra yes": nothing but foods, each with a yes or a no after it. */
+function ticksOf(text: string): string {
+  const parts = text.split(/:? \b(yes|no)\b/i);
+  const foods = parts.filter((_, i) => i % 2 === 0).map((food) => food.replace(/^[\s,/|;.]+|[\s,/|;.]+$/g, ""));
+  if (parts.length < 5 || foods.at(-1) !== "" || foods.slice(0, -1).some((food) => food === "" || /[,;:/|.\n]/.test(food))) return text;
+  return foods.slice(0, -1).map((food, i) => `${parts[i * 2 + 1]!.toLowerCase() === "no" ? "no " : ""}${food}`).join(". ");
+}
+/** Whatever was read above, nothing they said no to goes on the page. With nothing left, their words are there to ask with. */
+function guardedBy(text: string, found: Found): Found {
+  // "Fries no, okra yes": the kit looks for a no in front, so that's where it goes.
+  const marked = ticksOf(text);
+  const stays = (food: Food) => !rulesOut(food, marked);
+  if ([...found.foods, ...(found.all ?? []), ...(found.guess?.foods ?? [])].every(stays)) return found;
+  const foods = found.foods.filter(stays);
+  const guess = found.guess && guardedBy(text, found.guess);
+  return {
+    ...found, foods, all: found.all?.filter(stays), whole: false, guess: guess && guess.foods.length > 0 ? guess : undefined,
+    ...(foods.length > 0 ? { kind: found.kind === "match" ? "closest" : found.kind } : found.foods.length > 0 ? { kind: "need", no: "unsure" } : {}),
+  };
+}
+export function readAll(query: string): Found {
   const found = checkedOver(query);
   if (found.foods.length > 0 || found.no !== "unsure") return found;
   // "Cheese, but not smelly": our orders never say which are, so the cheese is as close as we can get.
@@ -946,6 +975,8 @@ function withEach(typed: string): string {
 const spelledOut = (typed: string) =>
   // "-Joe" and "(Joe @ Proa)" at the end are who's writing.
   withEach(typed.slice(0, typed.length - signature(typed).length))
+    // "Rice no / eggs yes" is a list too.
+    .replace(/(?<=\b(?:yes|no)) *[/|] *(?=[a-z])|(?<=[a-z]) *[/|] *(?=[a-z][^,/|\n]*? (?:yes|no) *(?:[/|]|$))/gi, ", ")
     // "Call me at the store": "me at" isn't meat.
     .replace(/(?<=\b(?:call|text|email|phone|reach|contact|ring|message|meet) (?:me|us)(?: back)?) at (?:the |my |our )?(?:store|shop|restaurant|office|kitchen|warehouse|bar|cafe|hotel|school|work|home|front|back|door)\b/gi, "")
     .replace(/^\s*(?:just|only) (?=canned goods\b)/i, "")
@@ -1192,7 +1223,7 @@ function putStraight(text: string): string {
     .replace(/(?<=[a-z])\s+x\s+(?=\d+\s*(?:$|[,.;!?\n])|(?:large|jumbo|small)\b)/gi, " ")
     .replace(/(^|[,;\n]\s*)(\d+)\s+x\s+(?=[a-z])/gi, "$1$2 ")
     // "Rice yes, shrimp nope"
-    .replace(/^(?=.*\b(?:yes|yep|yeah|yup)\b)(?:[^,;.:?!\n]+?[ ,:-]+(?:yes|yep|yeah|yup|no|nope|nah)\b\s*(?:[,;.!]|\band\b|\bbut\b|$)\s*)+$/i, (say) =>
+    .replace(/^(?=.*\b(?:yes|yep|yeah|yup)\b)(?:(?!(?:yes|yep|yeah|yup|no|nope|nah)\b)[^\s,;.:?!](?:(?![ ,:-](?:yes|yep|yeah|yup|no|nope|nah)\b)[^,;.:?!\n])*[ ,:-]+(?:yes|yep|yeah|yup|no|nope|nah)\b\s*(?:[,;.!]|\band\b|\bbut\b|$)\s*)+$/i, (say) =>
       [...say.matchAll(/([^,;.:?!\n]+?)[ ,:-]+(yes|yep|yeah|yup|no|nope|nah)\b\s*(?:[,;.!]|\band\b|\bbut\b|$)\s*/gi)].map(([, food, mark]) => (/^n/i.test(mark!) ? `no the ${food!.trim()}` : food!.trim())).join("; "))
     .replace(/(^|[,;.]\s*)(?:yes|yep|yeah),?\s+(?!to\b)(?=[a-z])/gi, "$1")
     // "Need: bacon, eggs. Don't need: rice, ham"
@@ -1859,7 +1890,7 @@ function without(text: string): { rest: string; out: string[][]; names: [string,
  * They tapped a food and then wrote something else. Do their words turn that food down?
  * Then the page asks which they meant before it shows the message. "No heads", "no rush" and a question about it don't.
  */
-export const isDropped = (food: Food, text: string): boolean => orNot(() => turnsDown(food, text));
+export const isDropped = (food: Food, text: string): boolean => orNot(() => turnsDown(food, text) || rulesOut(food, text));
 /** If their words can't be read at all, there's nothing to ask about, and the message goes as they wrote it. */
 function orNot(ask: () => boolean): boolean {
   try {
@@ -1887,7 +1918,7 @@ export function turnsDown(food: Food, typed: string): boolean {
   return !names(text) && foods.length > 0 && !foods.includes(food) && /\b(?:just|only|instead)\b/i.test(text);
 }
 /** Did the search they typed turn this one down? For the last look before their message is shown. */
-export const isRefused = (food: Food, text: string): boolean => orNot(() => refuses(food, text));
+export const isRefused = (food: Food, text: string): boolean => orNot(() => refuses(food, text) || rulesOut(food, text));
 export function refuses(food: Food, text: string): boolean {
   const { ruled = [], rest = "", foods, spared = [] } = reading(text);
   if (spared.includes(food)) return false;

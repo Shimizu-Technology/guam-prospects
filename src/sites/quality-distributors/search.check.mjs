@@ -538,7 +538,9 @@ chicken no dark meat | Chicken breasts, Chicken wings, Chicken tenderloins | We�
 chicken no white meat | Chicken thighs | We’ve left out white meat. Chicken thighs come closest.
 no red meat, beef or pork | nothing | We’ve left out red meat, beef and pork. Ask us what else is in.
 no breaded seafood | nothing | We’ve left out breaded seafood. Ask us what else is in.
-no beef, just steak | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak | 4 items
+potatoes yes / french fries no / okra yes | Potatoes, Okra | We’ve left out french fries. Potatoes and okra come closest.
+rice no / eggs yes | Eggs, Liquid eggs | We’ve left out rice. Eggs and liquid eggs come closest.
+no beef, just steak | nothing | We can’t tell from here. Ask us.
 no beef, just ground beef | Ground beef | 1 item
 no shrimp, just breaded shrimp | Breaded shrimp | 1 item
 no eggs, just egg rolls | Egg rolls | 1 item
