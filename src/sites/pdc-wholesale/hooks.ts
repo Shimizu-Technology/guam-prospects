@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import type { Draft } from "./ourWords";
+import type { Picked } from "./picked";
 
 /**
  * The question sheet a buyer left for the cutting form, by the sheet's own step in the history. Back lands on that step,
@@ -24,6 +25,8 @@ export interface Ask {
   draft?: Draft;
   /** For the cutting form: the box as they leave it when the sheet closes, or nothing once they're done with it. */
   keep?: (draft: Draft | undefined) => void;
+  /** Which row or cut it's about. Several rows can share a name, so the name on the sheet can't say. */
+  picked?: Picked;
   /** Where this item can be cut to order. */
   cut?: string;
 }

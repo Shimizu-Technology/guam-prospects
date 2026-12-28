@@ -36,6 +36,7 @@ export function askItem(item: Item, typed = "", closest = false): Ask {
       ...(item.pack ? ([["Pack", item.pack]] as Rows) : []),
       ...(fish ? ([["Order rule", FISH_RULE]] as Rows) : []),
     ],
+    picked: { id: item.id },
     cut: base && cutFrom(item, base, typed),
     ...asking(typed, plain),
   };
@@ -74,6 +75,7 @@ export function askCut(kind: Kind, order: Order): Ask {
   return {
     title: `${item || KINDS[kind].label}, cut to order`,
     about: rows.filter(([, value]) => value),
+    picked: item ? { cut: item, ...(item === listed?.name && { pack: listed.pack }) } : undefined,
     question,
     suggest: plain,
     typed: order.typed.trim() !== "" && order.at < 0,

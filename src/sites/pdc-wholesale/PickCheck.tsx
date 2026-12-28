@@ -1,25 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { fullName, loadItems } from "./data";
+import { loadItems } from "./data";
 import type { Ask } from "./hooks";
 import { draftNow, theirsIn } from "./ourWords";
 
-let reads: { find: typeof import("./find"); items: Awaited<ReturnType<typeof loadItems>> } | undefined;
-
-/** "Also send 2 cases of eggs" and "same for this one" keep what they picked. "Make it brisket" doesn't. */
-const BOTH = /^\W*(?:and|&|\+)|(?<!\b(?:make|change|switch) )\b(?:also|plus|add|too|as well|this|it|these)\b/i;
-
-/** They picked the ribeye, and now they write "make that 2 cases brisket only", or "no ribeye". */
-function asksForAnother(picked: string, text: string): boolean {
-  if (!reads || !text.trim()) return false;
-  const { find, items } = reads;
-  const item = items.find((one) => fullName(one) === picked);
-  if (!item) return false;
-  const found = find.findItems(items, text);
-  const shown = [...found.list, ...found.near.flatMap(({ list }) => list), ...(found.lines ?? []).flatMap((line) => [...line.list, ...line.near.flatMap(({ list }) => list)])];
-  if (shown.includes(item)) return false;
-  return find.refusesRow(text, item) || find.outOf(items, text).out.some(({ is }) => is(item)) || (shown.length > 0 && !BOTH.test(text));
-}
+let reads: { asksForAnother: typeof import("./picked").asksForAnother; items: Awaited<ReturnType<typeof loadItems>> } | undefined;
 
 /**
  * When their question asks for something other than the item they picked, the sheet asks before the message is made. The item is
@@ -30,17 +15,19 @@ export function PickCheck({ ask }: { ask: Ask }) {
   const [place, setPlace] = useState<Element | null>(null);
   const kept = useRef<string | undefined>(undefined);
   const first = useRef<HTMLButtonElement>(null);
-  const picked = ask.about.find(([label]) => /item/i.test(label))?.[1] ?? "";
+  const { picked } = ask;
+  // The pack too: it may be the only thing they changed.
+  const name = ask.about.filter(([label]) => /item|pack|cut to order/i.test(label)).map(([, value]) => value).join(", ");
   const ours = ask.suggest?.length ?? 0;
   useLayoutEffect(() => {
     if (!picked) return;
-    void Promise.all([import("./find"), loadItems()]).then(([find, items]) => (reads = { find, items }));
+    void Promise.all([import("./picked"), loadItems()]).then(([{ asksForAnother }, items]) => (reads = { asksForAnother, items }));
     const body = here.current?.parentElement?.querySelector(".kit-panel-body");
     if (!body) return;
     const onSubmit = (e: Event) => {
       const now = draftNow();
       const text = now ? theirsIn(now.text, now.at, ours) : "";
-      if (!now || now.off || kept.current === text || !asksForAnother(picked, text)) return;
+      if (!now || now.off || kept.current === text || !reads?.asksForAnother(reads.items, picked, text)) return;
       e.preventDefault();
       e.stopPropagation();
       setPlace(body.querySelector(".kit-actions"));
@@ -81,7 +68,7 @@ export function PickCheck({ ask }: { ask: Ask }) {
         createPortal(
           <div className="pick-check" role="group" aria-labelledby="pick-check">
             <p id="pick-check">
-              You picked {picked}, and your question asks for something else. Keep it on the message?
+              You picked {name}, and your question asks for something else. Keep it on the message?
             </p>
             <button ref={first} type="button" className="kit-button" data-quiet="" onClick={() => choose(true)}>
               Keep
