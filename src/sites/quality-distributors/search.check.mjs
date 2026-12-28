@@ -709,7 +709,7 @@ Unwanted: rice. Need 2 cs yogurt | Yogurt | Yogurt / Left out: rice.
 2 cs yogurt. Overstock: rice | Yogurt | Yogurt / Left out: rice.
 Damaged: 3 cs rice, 1 cs yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
 Hi, this is Maria from Hyatt, 2 cs yogurt, no rice | Yogurt | Yogurt / Left out: rice.
-no 8-cut chicken, need thighs | Chicken thighs | Chicken thighs come closest. / Left out: 8-cut chicken.
+no 8-cut chicken, need thighs | Chicken thighs | Thighs / Left out: 8-cut chicken.
 breakfast no pork | Waffles, French toast, Eggs | These come closest. / Left out: pork.
 ❌ shrimp ✅ cod | Cod fillets | Cod / Left out: shrimp.
 2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs | Eggs and liquid eggs come closest.
