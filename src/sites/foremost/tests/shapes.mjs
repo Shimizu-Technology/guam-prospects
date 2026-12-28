@@ -16,7 +16,17 @@ const ONLY_B = [
   "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "cancel A. keep B", "cancel the A, keep the B", "A, no longer needed. 5 cs B", "A not needed. 5 cs B", "5 cs B. A later", "5 cs B, A next week", "we got A last week so this week only B", "A ❌ B ✅", "A 👎 B 👍", "❌ A ✅ B", "✅ B ❌ A", "✖ A ✔ B", "no A, B instead", "no A. B instead please", "B exclude A", "B, do not show A", "do not show A, B", "B, dont show me A",
   "got A, wanted B", "you sent A, we ordered B", "yes to B, no to A", "switch from A to B", "send B. not the A one", "no problem if out of A, 2 cs B is fine",
   "A not today, 2 cs B", "A not this week, 2 cs B", "A is a no this week, 3 cs B", "2 cs B, A not this time", "B 2 cs, A not needed",
+  "swap B in for the A", "swap in B for A", "sub in B for A", "switch B in for A", "swap 2 cs B in for the 2 cs A please", "substitute A with B", "sub A with B please", "substitute 2 cs A with 3 cs B", "substitute B for A", "sub B for A", "swap A for B", "replace A with B", "not A but B",
+  "2 cs A, scratch the A, get B instead", "already have A. looking for B", "returning 2 cs A, need B", "do not swap A in for B", "don't sub A for B",
 ];
+/** The same swaps with a third item before or after. */
+const SWAP_THREE = ["2 cs C, swap B in for the A", "swap in B for A, 2 cs C", "sub A with B, plus 3 cs C please", "3 cs C, substitute B for A please", "2 cs C, 3 cs A, scratch the A, get B instead"];
+/** A question about one they'd like, and a no about something that isn't an item. */
+const WANTED = ["why is there no A", "how come no A", "you have no A?", "you don't have any A?", "A please, don't be late", "need sum A 4 da weekend", "2 cs A, no chicken", "A, skip the fries", "A, no beer this week"];
+/** Two names for one item. */
+const SAME = [["Coke", "Coca-Cola"], ["soda", "pop"], ["OJ", "orange juice"], ["root beer", "Barq's"], ["low fat milk", "1% milk"], ["ginger ale", "Seagram's"], ["CO2", "carbon dioxide"], ["syrup", "bag in box"], ["Coke Zero", "Coca-Cola Zero Sugar"], ["Diet Coke", "Coke Light"], ["cookies n cream ice cream", "cookies and cream ice cream"]];
+/** The second is one kind of the first. */
+const ONE_KIND = [["soda", "Coke"], ["water", "Dasani"], ["milk", "whole milk"], ["ice cream", "rocky road"], ["tea", "unsweetened tea"], ["Coke", "Coke Zero"], ["Coke", "Diet Coke"], ["Powerade", "Powerade Zero"], ["milkshakes", "Snickers"], ["juice", "orange juice"]];
 /** A list of what they don't want: a person reads it. */
 const BANNED = ["86 list: A, B", "86 list: A", "banned items: A", "cancelled items: A", "not this week: A"];
 /** A no at the end covers every line, with a comma, in brackets or after "all". */
@@ -72,15 +82,22 @@ export function shapesTest(turn = 0, turns = 1) {
       for (const form of PERSON) check(put(form, { A: a, B: b }), { person: true });
     }
     for (const b of others.slice(0, 2)) for (const form of BANNED) check(put(form, { A: a, B: b }), { never: [/./], held: true });
+    for (const form of WANTED) check(put(form, { A: a }), { want: [THINGS[a]] });
     for (const form of ONLY_A) check(put(form, { A: a }), { want: [THINGS[a]], both: true });
     for (const form of NOT_A) check(put(form, { A: a }), { want: [/^(?!x)/], never: [THINGS[a]], held: true });
     others.slice(1, 5).forEach((b, n) => {
       const c = names.find((name, at) => at > (i + n * 7) % names.length && apart(a, name) && apart(b, name) && ![...rows(a), ...rows(b)].some((p) => p.group === rows(name)[0].group && p.group !== "fountain" && p.group !== "packaged"));
       const d = c && names.findLast((name) => name !== a && name !== b && apart(a, name) && apart(b, name) && apart(c, name) && name !== "mocha iced coffee");
+      if (c) for (const form of SWAP_THREE) check(put(form, { A: a, B: b, C: c }), { want: [THINGS[b], THINGS[c]], never: [THINGS[a]] });
       if (c && d) for (const form of PLUS) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[a], THINGS[c], ...(/\bD\b/.test(form) ? [THINGS[d]] : [])], never: [THINGS[b]] });
       if (c && d) for (const form of NEITHER) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[c], THINGS[d]], never: [THINGS[a], THINGS[b]] });
     });
   });
+  for (const [one, two] of SAME) for (const form of ["no A, just B", "no A just B please", "no B, just A", "no A, only B"]) check(put(form, { A: one, B: two }), { never: [/./], held: true });
+  for (const [kind, one] of ONE_KIND) for (const form of ["no A, just B", "no A, only B please"]) {
+    const own = new Set(searchProducts(one).items.map((p) => p.id));
+    check(put(form, { A: kind, B: one }), { want: [new RegExp(`^(?:${[...own].join("|")})$`)], only: new RegExp(`^(?:${[...own].join("|")})$`), both: true });
+  }
   const packaged = ["Coke", "Sprite", "Fanta", "Powerade", "Vitaminwater", "Bodyarmor", "Dasani", "Gold Peak", "whole milk"];
   packaged.forEach((a, i) => {
     for (const [trait, has] of Object.entries(TRAITS)) for (const step of [1, 2, 4]) for (const form of FOR_ALL) {

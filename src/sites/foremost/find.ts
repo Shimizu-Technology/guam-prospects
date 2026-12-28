@@ -1437,6 +1437,16 @@ const A_MEASURE = "(?:gals?|gallons?|oz|ounces?|pints?|quarts?|qts?|l|lit(?:er|r
 const NEW_HERE = new RegExp(`^(?:${FIRST_NAMES})$`, "i");
 /** "1/2 gallon" and "½ gallon" are half a gallon, "c02" is CO2, and what a search opens with is no item: "looking for the", "its Mika from Lotte,". */
 const sameWords = (typed: string) => typed
+  // "Need sum Coke n Sprite 4 da weekend", "you have no Sprite?" and "Coke please, don't be late": they want them.
+  .replace(/\b(need|want|get|send|gimme) sum (?=[a-z\d])/gi, "$1 some ").replace(/ 4 (?:da|the|dis|this) (?=weekend\b|party\b|fiesta\b)/gi, " for the ")
+  .replace(/^(\s*(?:(?:hi|hello|hey|so)[, ]+)*)(?:you|u|y[’']?all)(?: guys)? (?:have|got|carry|sell) no (?=[^,.;!?\n]{2,50}\?)/i, "$1do you have ")
+  .replace(/[\s,.;–—-]+(?:and |but )?(?:please |pls )?(?:don[’']?t|do not) be late\b/gi, "")
+  .replace(/(?:,? (?:fresh|cold))?[\s,;–—-]+never frozen\b/gi, "")
+  // "Sprite, no beer": what we don't list anyway changes nothing.
+  .replace(/^.*\b(?:chicken|fries|lettuce|beers?|burgers?|hot ?dogs?|straws|napkins?)\b.*$/is, (all) => {
+    const [, want = ""] = /^(.*[a-z\d%)]),? +(?:and |but )?(?:no|skip(?: the)?|hold the) (?:chicken|fries|lettuce|beers?|burgers?|hot ?dogs?|straws|napkins?)[\s.!]*$/is.exec(all.replace(SIGN_OFF, "")) ?? [];
+    return !want || HEALTH.test(all) || SAYS_NO.test(want) || /\bbeer\b/i.test(want) ? all : want;
+  })
   .replace(/\b(?:biggest|largest) (?:(?:bottles?|jugs?|sizes?|containers?)(?: of)? )?(?=(?:drinking |purified )?water\b|quench\b)|(?<=\b(?:biggest|largest) (?:water|quench)) (?:bottles?|jugs?|sizes?)\b/gi, "")
   // Only the syrups come in 2.5 gal, so "2 1/2 gallon milk" is two half gallons.
   .replace(/(?<![\d./])(\d+) (?:½|1\/2)[ -]?(?=gal[a-z]*\b(?=.*\bmilk\b))|(?<=\bmilk\b.*)(?<![\d./])(\d+) (?:½|1\/2)[ -]?(?=gal)/gi, (_all, a?: string, b?: string) => `${a ?? b} half `)
@@ -1591,7 +1601,55 @@ const trailingNo = (said: string) => {
   }
   return said;
 };
+/** "Swap Coke in for the Sprite", "substitute Sprite with Coke", "2 cs Sprite, scratch the Sprite, get Coke instead": what they'd like, and the one that goes. With an item before or after it. */
+const SWAP_IN: [RegExp, number, number][] = (() => {
+  const piece = "((?:[^,.;:!?\\n]|\\.(?=\\d)){2,50}?)";
+  const end = "(?=\\s*(?:[,.;!?\\n]|$)|,? (?:please|pls|plz|thanks|thank you|instead|plus|and (?:\\d|also|we|i|send|add))\\b)";
+  const swap = "(?:swap|sub|substitute|switch|trade)";
+  const tests: [string, number, number][] = [
+    [`\\b${swap} in ${piece} for (?:the |our |my |any )?${piece}${end}`, 1, 2],
+    [`\\b${swap} ${piece} in for (?:the |our |my |any )?${piece}${end}`, 1, 2],
+    [`\\b(?:sub|substitute) (?:the |our |my |any )?${piece} (?:with|by) ${piece}${end}`, 2, 1],
+    [`\\b(?:sub|substitute) ${piece} for (?:the |our |my |any )?${piece}${end}`, 1, 2],
+    [`(?<=^\\s*(?:(?:please|pls|hi|hello|hey|we|i|want|need)[, ]+)*)not (?:the )?${piece} but ${piece}${end}`, 2, 1],
+    [`(?<=[a-z\\d%)] *[,.;]+ *(?:(?:actually|and|but|please|pls) )*)(?:scratch|cancel|drop|skip|forget|remove|nix) (?:the |that )?${piece}[,.;]+ *(?:(?:and|just|please|pls) )*(?:(?:get|send|give|bring|do|make it|need|want|add) )?(?:us |me )?${piece} instead\\b`, 2, 1],
+    [`(?<=^\\s*(?:(?:hi|hello|hey|we|i)[, ]+)*)(?:(?:already|still) (?:have|got)|(?:(?:are|am|we[’']?re|i[’']?m) )?(?:returning|sending back)) (?:the |some |our )?${piece}[,.;]+ *(?:(?:and|but|just|only|we|i|are|am|we[’']?re|i[’']?m) )*(?:looking for|need|want|send|get) (?:some |the )?${piece}${end}`, 2, 1],
+  ];
+  return tests.map(([test, to, from]) => [new RegExp(test, "i"), to, from]);
+})();
+const swapIn = (typed: string) => {
+  if (ALLERGY.test(typed)) return typed;
+  for (const [test, to, from] of SWAP_IN) {
+    const said = test.exec(typed);
+    const before = typed.slice(0, said?.index ?? 0);
+    // "Don't swap Coke in for Sprite": the Sprite stays.
+    const kept = /(?:\b(?:not|never)|n[’']?t)(?: please)?\s*$/i.test(before);
+    if (!said || (!kept && /\b(?:not|never|no|without|cannot)\b|n[’']?t\b/i.test(before))) continue;
+    const pieces = (text: string) => text.split(/\s*(?:[,;!?\n]|\.(?!\d)|&|\+|\b(?:and|plus)\b)\s*/i).map((part) => part.replace(/^(?:(?:hi|hello|hey|please|pls|plz|can|could|you|u|we|i|need|want|to|like|would|also|then|just|send|get|give|add|us|me|the|some|instead)\b[, ]*)+|(?:[, ]+(?:please|pls|plz|thanks|thank you|instead|can|could|you|we|i|would|like|want|need|to))+$/gi, "").trim()).filter(Boolean);
+    const bare = (part: string) => plain(part.replace(HOW_MANY, ""));
+    const outs = pieces((said[from] ?? "").replace(/\bn?or\b/gi, ",")).map((part) => part.replace(HOW_MANY, ""));
+    const wish = pieces(said[to] ?? "");
+    if (outs.length === 0 || wish.length === 0 || !wish.every((part) => cleanly(part))) continue;
+    if (kept) return leftOut([...pieces(before.replace(/\b(?:(?:do|does|will|can) ?)?(?:not|never)(?: please)?\s*$|\b\w+n[’']?t(?: please)?\s*$/i, "")), ...pieces(typed.slice(said.index + said[0].length)), ...outs].join(", "), wish.map((part) => part.replace(HOW_MANY, "")));
+    const gone = outs.filter((part) => cleanly(part));
+    if (!outs.every((part) => gone.includes(part) || turnedDown(part, true) === "out")) continue;
+    const others = [...pieces(before), ...pieces(typed.slice(said.index + said[0].length))].filter((part) => !outs.some((out) => bare(out) === bare(part)));
+    return leftOut([...others, ...wish].join(", "), gone);
+  }
+  return typed;
+};
+/** "No ice cream, just rocky road": the second is one kind of the first, so that's all they'd like. Two names for one item is a question for a person. */
+function justOne(said: string): Found | undefined {
+  const [, all = "", one = ""] = /^\s*(?:(?:hi|hello|hey|please|pls)[, ]+)*(?:no|not) (?:the |any )?([^,.;:!?\n]{2,40}?)[,.;]? (?:but )?(?:just|only) (?:the |some )?([^,.;:!?\n]{2,40}?)[\s.!]*$/i.exec(said.replace(SIGN_OFF, "")) ?? [];
+  const [first, second] = [cleanly(all), cleanly(one)];
+  // "No f’real, just milkshakes": every shake we list is one, so that's for a person too.
+  if (!first || !second || (first.names.length > 0 && second.names.length === 0) || ALLERGY.test(said)) return undefined;
+  const [kind, own] = [searchProducts(all).items, searchProducts(one)];
+  return own.items.length > 0 && own.items.length < kind.length && own.close.length === 0 && own.items.every((p) => kind.includes(p)) ? { ...own, head: undefined, say: undefined } : undefined;
+}
 const reworded = (typed: string) => {
+  const traded = swapIn(typed);
+  if (traded !== typed) return traded;
   const text = trailingNo(noEnds(restOfKind(otherThan(typed)))).replace(/(?<=[a-z\d] )(?:exclud(?:e|es|ing)|excl\.?) (?=[a-z])/gi, "except ").replace(/^\s*exclude (?=[a-z])/i, "no ");
   for (const [test, how] of SAID_SO) {
     const said = test.exec(text);
@@ -2199,7 +2257,7 @@ function search(typed: string): Found {
       return f;
     }
   }
-  const oneSize = inOneSize(said);
+  const oneSize = inOneSize(said) ?? justOne(said);
   if (oneSize) {
     answers.set(typed, oneSize);
     return oneSize;
