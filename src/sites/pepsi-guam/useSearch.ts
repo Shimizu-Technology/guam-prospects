@@ -12,7 +12,7 @@ let ready: LookUp | undefined;
 let begun: WhileTyping | undefined;
 let turnedDown: ((text: string, item: Product) => boolean) | undefined;
 let movedOn: typeof turnedDown;
-let namedByNo: ((text: string, items: Product[]) => string[]) | undefined;
+let opens: ((text: string) => boolean) | undefined;
 let coming: Promise<void> | undefined;
 export const load = () =>
   (coming ??= import("./typing").then(
@@ -21,7 +21,7 @@ export const load = () =>
       begun = m.whileTyping;
       turnedDown = m.turnedDown;
       movedOn = m.movedOn;
-      namedByNo = m.nearANo;
+      opens = m.canOpen;
     },
     (error: unknown) => {
       coming = undefined;
@@ -32,8 +32,8 @@ export const load = () =>
 /** Whether these words turn this drink down. It comes with the search, so until then nothing is. */
 export const refuses = (text: string, item: Product): boolean => turnedDown?.(text, item) ?? false;
 
-/** The drinks named near a "no" that are still among these. */
-export const nearANo = (text: string, items: Product[]): string[] => namedByNo?.(text, items) ?? [];
+/** Whether the whole list can be opened under these words with everything they turned down off it. */
+export const canOpen = (text: string): boolean => opens?.(text) ?? false;
 
 /** Whether these words, in the Ask box, turn this drink down or have moved on to something else. */
 export const leaves = (text: string, item: Product): boolean => movedOn?.(text, item) ?? false;

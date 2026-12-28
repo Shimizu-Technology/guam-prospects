@@ -2233,11 +2233,6 @@ button.pg-tank::after {
 .pg-unplaced {
   overflow-wrap: anywhere;
 }
-/* Over the whole list, when we couldn't tell which drink they turned down */
-.pg-everything {
-  padding-block: 4px 28px;
-  font-weight: 700;
-}
 .pg-rows {
   --art: 84px;
 }

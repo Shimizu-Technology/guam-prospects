@@ -13,7 +13,7 @@ import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, saidOnce, whenOrdered, type G
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
 import type { Found } from "./lookup";
-import { nearANo, refuses, useSearch } from "./useSearch";
+import { canOpen, refuses, useSearch } from "./useSearch";
 import { useStripEdges } from "./useStripEdges";
 import { useTallBox } from "./useTallBox";
 
@@ -185,7 +185,7 @@ function useLookup() {
  * Nothing matched, or a question for a person: their words can still go to us, by phone or as they typed them.
  * With `onShow` something did match, but the sentence may have meant the opposite, so they choose whether to look.
  * With `onReading` they took something back and it reads two ways, so we ask which.
- * With `onWhole` we couldn't tell what they turned down, and the whole list is one tap away.
+ * With `onWhole` the whole list is one tap away, with what they turned down off it.
  */
 function NoRows({ found, title, onAskAbout, onShow, onWhole, onReading }: { found: Found; title?: string; onAskAbout: (r: AskRequest) => void; onShow?: () => void; onWhole?: () => void; onReading?: (reading: string) => void }) {
   const one = onShow && theOne(found);
@@ -355,7 +355,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const [shownFor, setShownFor] = useState<string>();
   const doubt = found.doubt === true && shownFor !== query;
   const [wholeFor, setWholeFor] = useState<string>();
-  const whole = found.why !== undefined && wholeFor === query;
+  const mayOpen = found.why !== undefined && canOpen(query);
+  const whole = mayOpen && wholeFor === query;
   const answer = useRef<HTMLHeadingElement>(null);
   const showWhole = () => {
     flushSync(() => setWholeFor(query));
@@ -441,8 +442,6 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   }, [show]);
 
   const listed = !waiting && (!found.searched || whole);
-  // We couldn't tell what they turned down, so a drink they named by a "no" that's still on the list is said to be.
-  const still = whole ? nearANo(query, LISTED.filter((p) => (!show || p.group === show) && !refuses(query, p))) : [];
   const dated = !doubt && [...hits, ...beside].some((h) => whenOrdered(h.item).some((words) => words.startsWith("Ordered")));
 
   const once = hits.filter((h) => packOf(h.item).size.endsWith("on request")).length > 2;
@@ -603,7 +602,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                   )}
                 </div>
               ) : (
-                <NoRows title={holding ? KEEP_ON : undefined} found={found} onAskAbout={askAbout} onWhole={found.why && !whole ? showWhole : undefined} onReading={showReading} />
+                <NoRows title={holding ? KEEP_ON : undefined} found={found} onAskAbout={askAbout} onWhole={mayOpen && !whole ? showWhole : undefined} onReading={showReading} />
               )}
               {!doubt && beside.length > 0 && (
                 <div className="pg-instead">
@@ -614,11 +613,6 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
             </div>
           </section>
         ) : null}
-        {listed && whole && still.length > 0 && (
-          <div className="pg-wrap">
-            <p className="pg-everything">This is everything we list, including {still.length > 1 ? `${still.slice(0, -1).join(", ")} and ${still.at(-1)}` : still[0]}.</p>
-          </div>
-        )}
         {listed &&
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
             const behind = g.id === "fountain";

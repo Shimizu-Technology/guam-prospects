@@ -962,7 +962,7 @@ none of the crush ones | = 32 rows
 nix the brisk | = 32 rows
 my boss refuses mug | nothing ? no
 hawaiian punch is banned at our school | = 33 rows
-i cant do gatorade | nothing ? no
+i cant do gatorade | = 32 rows
 crush is out, just pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi is a no go for our store | = 31 rows
 sodas that arent orange | ~ 17 rows
@@ -1274,7 +1274,7 @@ our doctor told us to quit pepsi | nothing ? no
 we said goodbye to hawaiian punch | nothing ? no
 7up tastes like medicine | nothing ? no
 let's not do dew this time | nothing ? no
-mountain dew is way too sweet for us | nothing ? no
+mountain dew is way too sweet for us | = 31 rows
 gatorade makes them hyper | nothing ? no
 the orange crush belongs to someone else | nothing ? no
 somebody already brought pepsi | nothing ? no
@@ -1339,7 +1339,7 @@ cans, orange crush need not apply | nothing ? no
 send cans unless they're pepsi | nothing ? no
 whatever you do, not brisk | nothing ? no
 anything besides water and ice | = 30 rows
-i can't sell hawaiian punch anymore | nothing ? no
+i can't sell hawaiian punch anymore | = 33 rows
 no more tropicana for our school | nothing ? no
 pepsi ran its course here | nothing ? no
 the boss vetoed baja blast | nothing ? no
@@ -3748,7 +3748,7 @@ sodas that arent dr pepper or mug | ~ 13 rows
 no crush, gatorade, or tropicana, just cool blue | nothing ? no
 no pepsi, just diet pepsi | ~ diet-pepsi-3gal diet-pepsi-5gal
 don't have enough pepsi, send 4 | ~ pepsi-20oz pepsi-cans pepsi-bib
-out of love for crush, send dew | ~ dew-cans dew-bib // baja-blast
+out of love for crush, send dew | = dew-cans dew-bib // baja-blast
 a break from pepsi, mug please | asks: Did you want Mug? Yes, Mug / No Mug
 whatever u have | the whole list
 our usual guy is out, pepsi 4 | ~ pepsi-20oz pepsi-cans pepsi-bib
@@ -3952,7 +3952,7 @@ no more 7up for us thanks, still want pepsi 20oz | ~ pepsi-20oz
 do not send any gatorade this time, only water | ~ sealed-water drinking-water hanom-water
 Pepsi yes, Mug no, Dr Pepper yes | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 please leave off the co2, just 2 boxes pepsi syrup | ~ pepsi-bib
-crush didnt move at all so skip it. 3 cs a&w | nothing ? no
+crush didnt move at all so skip it. 3 cs a&w | ~ aw-root-beer-20oz aw-root-beer-cans
 sodas for 50 people but nothing diet | ~ 16 rows
 We already have plenty of ice. 6 cases water please | ~ sealed-water drinking-water hanom-water
 i said dr pepper not diet dr pepper | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
@@ -4750,7 +4750,7 @@ no dew bc pepsi sells better | nothing ? no
 no dr pepper cuz my wife hates it, 2 cases pepsi and a mug bib | = pepsi-20oz pepsi-cans mug-bib
 no fountain here, pepsi and mug | nothing ? no
 no ice in the drinks, just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
-no mug since nobody drinks it, pepsi and dew | nothing ? no
+no mug since nobody drinks it, pepsi and dew | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
 not interested in syrup, pepsi cans only | ~ pepsi-cans
 not looking for a big order, just 2 cases pepsi | nothing ? no
 not looking for bottles, just pepsi cans | ~ pepsi-cans
@@ -4820,7 +4820,7 @@ crush, no strawberry, orange | asks: Did you want orange drinks? Yes, orange dri
 gatorade, no orange, grape | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry gatorade-zero // strawberry-crush-cans + grape
 pepsi x 2 | ~ pepsi-20oz pepsi-cans pepsi-bib
 pepsi x 2, mug x 3 | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
-pepsi x, mug x, dr pepper | nothing ? no
+pepsi x, mug x, dr pepper | asks: Did you want Dr Pepper? Yes, Dr Pepper / No Dr Pepper
 dr pepper lang | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
 no need pepsi, just mug | ~ mug-bib
 is there no more pepsi cans? | = pepsi-cans
@@ -4901,3 +4901,21 @@ only cans of crush | = orange-crush-cans strawberry-crush-cans
 soda in cans only | = pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans
 only have cans of pepsi left | nothing ? no
 mug bottles only please | nothing
+Pepsi bottles, don't show me cans | ~ pepsi-20oz
+bottles won't fit in the chiller | = 29 rows
+nothing from Gatorade | = 32 rows
+I can't take Pepsi, can I get Dr Pepper? | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+Dr Pepper please, Pepsi won't fit the menu | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+no more 20 oz they dont fit our cooler, pepsi and mtn dew | = pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+dr pepper cans not bottles 3 cs, pepsi bottles not cans 2 cs | = dr-pepper-cans pepsi-20oz // diet-dr-pepper-cans
+dr pepper cans not bottles, pepsi bottles not cans | = dr-pepper-cans pepsi-20oz // diet-dr-pepper-cans
+dr pepper out of stock? send root beer | = aw-root-beer-20oz aw-root-beer-cans mug-bib root-beer-soda dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+out of dr pepper so send mug | = mug-bib
+what else for the fountain besides pepsi | ~ dr-pepper-bib mug-bib dew-bib sugar-free-cola-base lemon-lime-base lemonade-base orange-lemon-lime-base co2
+chamorro punch not chamorro tea | ~ chamorro-punch
+orange crush not orange gatorade | ~ orange-crush-cans
+customers dont like mug, they want a&w | ~ aw-root-beer-20oz aw-root-beer-cans
+the 7up didnt sell so skip it, pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi / no dr pepper / 7up | = pepsi-20oz pepsi-cans pepsi-bib 7up-cans 7up-loose
+pepsi 5 / no crush / water 10 | ~ pepsi-20oz pepsi-cans pepsi-bib sealed-water drinking-water hanom-water
+sans pepsi, 7up | asks: Did you want 7UP? Yes, 7UP / No 7UP

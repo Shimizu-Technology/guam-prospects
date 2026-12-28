@@ -8,7 +8,7 @@ import { refusals, turnsAway } from "../../kit/guard";
 import { requestFor, inTheirWords } from "./ask";
 import { PRODUCTS, type Product } from "./data";
 import { kept, turnedDown } from "./kept";
-import { brandsIn, lookUp as search, saysDrink, saysPack, type Found } from "./lookup";
+import { brandsIn, COLORED, lookUp as search, saysDrink, saysPack, type Found } from "./lookup";
 import { WORDS } from "./names";
 
 export { refused, turnedDown } from "./kept";
@@ -47,15 +47,37 @@ const GEAR = /^(?:[a-z\d&?' -]+ )?(?:regulators?|gauges?|hoses?|tubing|fittings?
 const ONE_MORE = /^(?:(?:do you (?:have|sell|carry)|have you got|any|some|need|looking for) )*[a-z]{3,}(?: (?:iced|green|milk|black|sparkling))? (?:teas?|waters?|juices?|coffees?|beers?|lemonades?)[ ?.!]*$/i;
 const AGAINST = /[-✗✘❌]|\b(?:no|nah|nope|non|not|none|nothing|never|nobody|neither|nor|without|w\/o|except\w*|but|minus|less|skip|hold|omit|avoid|exclud\w*|cancel\w*|remov\w*|drop|stop|quit|scratch|leave|leaving|\w+n['’]?t|cannot|just|only|strictly|instead|rather|swap|sub|substitut\w*|switch|replac\w*|chang\w*|actually|banned|allerg\w*|free|out|off|over|wait|later|done|enough|plenty|already|too|lose|nix|cut|cutting|ditch|hates?|sick|tired|sans|zero|86|pass|sucks?|gross|nasty|worst|bad|wrong|mistake|return\w*|complain\w*|forget|ignore|last|used to|if|or|until|till|than|wala|ayaw)\b/i;
 
-/** The brands they named in the same breath as a "no", among these rows, for the line over the whole list. */
-export function nearANo(text: string, items: Product[]): string[] {
-  const all = text.split(/[,;.!?\n]+|\bbut\b/i);
-  const parts = all.filter((part) => AGAINST.test(part) && saysDrink(part));
-  const said = (parts.length > 0 ? parts : all).flatMap((part) => brandsIn(part));
-  return [...new Set(said)].filter((name) => items.some((item) => item.name.includes(name)));
+const LISTED = PRODUCTS.filter((p) => !p.last && !p.searchOnly);
+/** "Bottles", "20 oz", "syrup". */
+const formOf = (words: string) => (/\b(?:syrups?|bibs?|bag[ -]in[ -]box(?:es)?)\b/i.test(words) ? "syrup" : /\bcans?\b|\b(?:12|twelve)[ -]?(?:oz|ounce)/i.test(words) ? "can" : /\bbottles?\b|\b(?:20|twenty)[ -]?(?:oz|ounce)/i.test(words) ? "bottle" : undefined);
+/**
+ * Whether the whole list can be opened under words we held back. Only when each thing they named by a "no" is off it, and
+ * the rest reads by itself. "Bottles won't fit" says no in a way nothing here has read, so there it's Ask alone.
+ */
+export function canOpen(text: string): boolean {
+  if (!AGAINST.test(text) && COLORED.test(text)) return true;
+  const parts = text.split(/[,;.!?\n]+|\b(?:but|and|so|because|since|bc|cuz)\b/i).map((part) => part.trim()).filter(Boolean);
+  let gone = false;
+  for (const part of parts) {
+    const form = formOf(part);
+    const brands = brandsIn(part);
+    if (!AGAINST.test(part)) {
+      const { hits, unsure } = lookUp(part);
+      if (hits.length === 0 || unsure) return false;
+      continue;
+    }
+    if (!form && brands.length === 0) return false;
+    const named = LISTED.filter((p) => (!form || p.pack?.form === form) && (brands.length === 0 || brands.some((name) => p.name.includes(name))));
+    if (named.length === 0 || named.some((p) => !turnedDown(text, p))) return false;
+    gone = true;
+  }
+  return gone;
 }
 
 const ADDS = /\b(?:this|that|it|these|those|them|also|too|add|adding|plus|and|with|as well|along|same|other|else|both)\b|[&+]/i;
+
+/** What says the next words take the place of the drink they tapped. */
+const MAKE_IT = /\b(?:(?:make|switch|change|swap) (?:it|that|this|them|these|those|my order)(?: (?:to|for|into|out for|with|be|a|an|the))*|same(?: (?:thing|one|order|drink|amount|qty|quantity))?,? (?:but|only|just|except)(?: (?:in|with|as|make it|for|the))*|(?:i|we) (?:meant?|really want(?:ed)?)(?: to (?:say|ask for|order|get|type))?|(?:actually|no wait|wait|oops|sorry|correction|scratch that|second thoughts?|never ?mind|nvm)[, ]+(?:(?:make it|i want|we want|i need|we need|can (?:i|we) (?:get|have)|let['’]?s (?:do|get|go with)|do|just|the|a|an|some) )*)\b */i;
 
 /**
  * For the Ask sheet: their words turn down the drink they tapped, or have moved on without naming it ("actually I want the
@@ -64,6 +86,14 @@ const ADDS = /\b(?:this|that|it|these|those|them|also|too|add|adding|plus|and|wi
  */
 export function movedOn(text: string, item: Product): boolean {
   if (turnedDown(text, item)) return true;
+  // "Actually make it root beer", "same but in cans": what comes after is what they want in its place.
+  const swapped = MAKE_IT.exec(text);
+  if (swapped) {
+    const to = text.slice(swapped.index + swapped[0].length).trim();
+    const form = formOf(to);
+    if (form && item.pack && item.pack.form !== form) return true;
+    if (saysDrink(to) && !lookUp(to).hits.some((h) => h.item.id === item.id)) return true;
+  }
   if (!turnsAway(text, "")) {
     // "2 cases of Mug by Friday" under Pepsi names only another row. "And 2 cases of Mug" adds one, and "this" is still the first.
     const pack = saysPack(text);

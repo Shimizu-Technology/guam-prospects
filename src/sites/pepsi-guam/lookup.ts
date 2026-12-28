@@ -920,7 +920,7 @@ export function lookUp(text: string, as?: string): Found {
 /** "Cream soda" isn't on the list, and the root beer beside it is the nearest thing. Dr Pepper's cream soda is a Dr Pepper. */
 const CREAM = /(?<!\bpepper(?: and| &| with)? )\b(?:(?:(mug)|a ?(?:&|and|n|\+)? ?w) )?cream sodas?\b/i;
 /** No record says what color a drink is. "Orange" is a flavor, and "yellow lemonade" a name. */
-const COLORED = /\b(?:red|green|blue|purple|pink|yellow|brown|black|white|clear|dark)(?:[ -]colou?red)? (?:sodas?|pops?|soft drinks?|drinks?)\b/i;
+export const COLORED = /\b(?:red|green|blue|purple|pink|yellow|brown|black|white|clear|dark)(?:[ -]colou?red)? (?:sodas?|pops?|soft drinks?|drinks?)\b/i;
 const AGAINST_IT = /\b(?:no|not|non|without|except|but|skip|hold|minus|don['’]?t|never|leave|cancel|remove|dye)\b/i;
 function creamSoda(text: string): Found {
   const mug = CREAM.exec(text)![1] !== undefined;
