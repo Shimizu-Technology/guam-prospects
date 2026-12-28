@@ -2142,6 +2142,7 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["no need rice, forks lang", [/FORK/], /^RICE/],
   ["is there no more rice?", [/^RICE/]],
   ["rice > forks", [/^RICE/], /FORK/],
+  ["nori 2 cs - rice not needed", [/NORI|SEAWEED/], /^RICE/],
   ["rice, please call", [/^RICE/]],
   ["napkins no hoagie rolls", [/NAPKIN/]],
   ["napkins eight pack only", [/NAPKIN/]],

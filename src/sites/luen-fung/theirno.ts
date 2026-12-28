@@ -39,6 +39,8 @@ const inDigits = (_: string, ten?: string, more?: string, one?: string) => Strin
 /** Said around an order in a hurry. Each is put the way the rest reads it. */
 const SHORTHAND: [RegExp, string][] = [
   [/\bno need (?:for )?(?:the |any )?(?!to\b)(?=[a-z])/gi, "no "],
+  [/(?:\s*[,;]|\s+[–—-])\s+(?:the )?([a-z]{3,}(?: [a-z]{3,})?) (?:is |are )?not (?:needed|required)\b/gi, ", no $1"],
+  [/^([a-z]{3,}(?: [a-z]{3,}){0,3}) (\d{1,2} ?(?:cs|cases?|bags?|boxes|box))(?=,? no [a-z ]+[\s.!]*$)/i, "$2 $1"],
   [/(?<=[a-z]) lang\b/gi, ""],
   [/^\W*(?:is|are) there (?:no|not any)(?: more)? (?=[^,;\n]+\?)/i, "do you have "],
   [/(?<=[a-z\d)]) +> +(?=[a-z])/gi, ", not "],
