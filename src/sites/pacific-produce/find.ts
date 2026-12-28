@@ -1056,6 +1056,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
         if (kind || how || !inside) continue;
         if (inside.has("anything") ? !words.some((w) => SWEETS.has(w)) : words.some((w) => inside.has(w)) && words.every((w) => inside.has(w) || describes(w))) held.add(it);
       }
+      // "Fruit snacks" after "anything but fruit": the word is in its name.
+      const said = split(one).join(" ");
+      for (const it of items) if (said && ` ${split(it.name).join(" ")} `.includes(` ${said} `)) held.add(it);
       leftOut.push(...(own.length < 4 ? own.map(plainName) : [how ? `${how} foods` : GROUPED.test(one) ? `the ${one.trim()} group` : one.trim()]));
     }
     const left = items.filter((it) => !out.has(it) && !held.has(it));
