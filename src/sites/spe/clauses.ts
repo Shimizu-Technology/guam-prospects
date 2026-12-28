@@ -122,6 +122,10 @@ function cut(text: string, japanese: boolean): string[] {
       .replace(new RegExp(`\\(\\s*(${G})\\s*(?:は)?(?:なし|無し|抜き|不要|以外)\\s*\\)`, "g"), `、$1不要${OVER}、`)
       // 米は無しで豆腐を2丁: the no is about the rice.
       .replace(new RegExp(`(${G})は(?:なし|無し|抜き|ぬき)で\\s*(?=[^\\s、。])`, "g"), "$1は不要、")
+      // そばなしで豆腐と味噌: the same, without the は.
+      .replace(new RegExp(`(${G})(?:は|を)?(?:なし|無し|抜き|ぬき|不要)で\\s*(?=${JA_ITEM})`, "g"), "$1は不要、")
+      // そばは不要です。うどんはありますか？: asking for it is wanting it.
+      .replace(new RegExp(`(${G})(?:は|が|も)?\\s*(?:あり|ござい)ま(?:す|せん)(?:でしょう)?か(?:ね)?\\s*\\?*`, "g"), "$1をください、")
       .replace(new RegExp(`(${G})以外で\\s*(?=${G}(?:だけ|のみ))`, "g"), "$1は不要、")
       .replace(new RegExp(`(なし|無し|抜き|不要|いりません|要りません|いらない|結構です)(?:で|です)?\\s+(?=\\S)`, "g"), "$1、")
       // 米をうどんに、味噌を醤油に変更: both are changed.

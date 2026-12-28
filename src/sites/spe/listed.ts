@@ -37,7 +37,7 @@ const KNOWN: Record<GoodsId, Known> = {
   },
   soy: {
     words:
-      "shoyu sauce, shouyu sauce, soy sauce, shoyu, tamari, miso, miso paste, red miso, white miso, 醤油, しょうゆ, しょう油, 正油, たまり, 味噌, みそ, 赤味噌, 白味噌, light soy sauce, dark soy sauce, saikyo miso, hatcho miso, 薄口醤油, うすくち醤油, 濃口醤油, 刺身醤油, 西京味噌, 八丁味噌, 合わせ味噌, soya sauce, syouyu, shouyu, 白みそ, 赤みそ, 白醤油, 白しょうゆ, 甘口醤油, shiro miso, shiromiso, aka miso, akamiso, awase miso, 合わせみそ, 麦味噌, 麦みそ, 米味噌, 米みそ, 丸大豆醤油, だし醤油, 昆布醤油, 有機醤油, 田舎味噌, 味噌ペースト, koikuchi, usukuchi, 濃口しょうゆ, 薄口しょうゆ, お醤油, お味噌",
+      "shoyu sauce, shouyu sauce, soy sauce, shoyu, tamari, miso, miso paste, red miso, white miso, 醤油, しょうゆ, しょう油, 醬油, 正油, たまり, 味噌, みそ, 赤味噌, 白味噌, light soy sauce, dark soy sauce, saikyo miso, hatcho miso, 薄口醤油, うすくち醤油, 濃口醤油, 刺身醤油, 西京味噌, 八丁味噌, 合わせ味噌, soya sauce, syouyu, shouyu, 白みそ, 赤みそ, 白醤油, 白しょうゆ, 甘口醤油, shiro miso, shiromiso, aka miso, akamiso, awase miso, 合わせみそ, 麦味噌, 麦みそ, 米味噌, 米みそ, 丸大豆醤油, だし醤油, 昆布醤油, 有機醤油, 田舎味噌, 味噌ペースト, koikuchi, usukuchi, 濃口しょうゆ, 薄口しょうゆ, お醤油, お味噌",
     maybe: "miso soup, instant miso soup, 味噌汁, みそ汁, みそしる",
     drawn: "soy sauce, shoyu, miso, 醤油, 味噌, bottle, tub, barrel, spatula, spoon, 瓶, ボトル, 樽, 桶, へら, しゃもじ",
   },

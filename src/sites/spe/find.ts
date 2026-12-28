@@ -1413,9 +1413,9 @@ function prints({ id, name, short, detail }: Line, denied: readonly string[]): b
 const draws = ({ drawn }: Line, denied: readonly string[]) => denied.some((word) => list(drawn).some((thing) => forms(thing).some((form) => everyName(word).has(form))));
 /** One thing by all its names on the cards, in English, Japanese and our letters. No reading joins these. */
 const NAMES_FOR = [
-  "bonito flakes, dried bonito, katsuobushi, 鰹節, かつお節, 削り節, 花かつお, okaka, bonito, katsuo, かつお, 鰹",
-  "coffee, 珈琲, コーヒー, koohii, kohi", "black tea, 紅茶, koucha, kocha", "tea, 茶, お茶, 紅茶, ocha", "soy sauce, shoyu, shouyu, soya sauce, 醤油, しょうゆ, 正油",
-  "miso, 味噌, みそ", "rice, kome, gohan, 米, お米, ごはん, ご飯", "grain, 穀, 雑穀", "tofu, 豆腐, とうふ", "soybean, soy, soya, daizu, 大豆", "noodle, 麺, めん, 麺類, menrui",
+  "bonito flakes, dried bonito, katsuobushi, 鰹節, かつお節, かつおぶし, 削り節, 削りぶし, 花かつお, 花鰹, okaka, bonito, katsuo, かつお, 鰹",
+  "coffee, 珈琲, コーヒー, koohii, kohi", "black tea, 紅茶, koucha, kocha", "tea, 茶, お茶, 紅茶, ocha", "soy sauce, shoyu, shouyu, soya sauce, 醤油, しょうゆ, しょう油, 醬油, 正油",
+  "miso, 味噌, みそ", "rice, kome, gohan, 米, お米, ごはん, ご飯", "grain, 穀, 雑穀", "tofu, 豆腐, とうふ, 豆ふ", "soybean, soy, soya, daizu, 大豆", "noodle, 麺, めん, 麺類, menrui",
   "udon, うどん, 饂飩", "soba, そば, 蕎麦, buckwheat", "ramen, ラーメン, らーめん, 拉麺", "pasta, パスタ, spaghetti, スパゲッティ, スパゲティ",
   "kombu, konbu, kelp, 昆布, こんぶ", "wakame, 若布, わかめ", "seaweed, 海藻", "vegetable, veggy, veggie, 野菜, yasai", "fruit, 果物, フルーツ, kudamono", "fish, 魚, sakana, 鮮魚, seafood, 魚介, 海鮮, gyokai",
   "tea bag, ティーバッグ, ティーパック", "powder, powdered, 粉末, 粉", "liquid, 液体", "snack, お菓子, 菓子, okashi", "cake, ケーキ", "container, 容器, youki", "seasoning, condiment, 調味料, choumiryou", "drink, beverage, 飲料, 飲み物",
@@ -1425,7 +1425,13 @@ const EVERY_NAME = new Map<string, Set<string>>();
 function everyName(word: string): Set<string> {
   const key = squeeze(word);
   let all = EVERY_NAME.get(key);
-  if (!all) EVERY_NAME.set(key, (all = new Set([...forms(key), ...NAMES_FOR.map((words) => words.map(squeeze)).filter((words) => words.includes(key) || forms(key).some((form) => words.includes(form))).flat()])));
+  if (!all) {
+    const groups = NAMES_FOR.map((words) => words.map(squeeze));
+    // お醤油 is 醤油.
+    const plain = /^[お御]/.test(key) && groups.some((words) => words.includes(key.slice(1))) ? [key.slice(1)] : [];
+    const known = [key, ...plain].flatMap(forms);
+    EVERY_NAME.set(key, (all = new Set([...known, ...groups.filter((words) => known.some((form) => words.includes(form))).flat()])));
+  }
   return all;
 }
 /** Whether any of these texts says it, in either language. */
@@ -1674,10 +1680,16 @@ export function search(query: string, wanted?: boolean): Result {
 function cleaned(typed: string, read: Result): Result {
   const denied = (read.off ?? []).flatMap((name) => { const kind = name.match(KIND_WORD)?.[0]; return [...goodsIn(name), ...(kind ? [kind] : [])]; });
   // "Udon, not frozen": the line comes both ways, so the words that say so go.
-  const how = (typed.match(HOW_IT_COMES) ?? []).join(" ");
+  const how = [...(typed.match(HOW_IT_COMES) ?? []), ...(typed.match(NOT_KEPT_JA) ?? [])].join(" ");
   if (how) {
-    const said = [/frozen|冷凍/i, /fresh|生/i].filter((one) => one.test(how));
-    const brief = (rows: Found[]) => rows.map((one) => ("line" in one.subject && one.line.detail && said.some((word) => word.test(`${one.line.detail!.en} ${one.line.detail!.ja}`)) && !said.some((word) => word.test(one.line.name.en)) ? { ...one, subject: { ...one.subject, brief: true } as Subject } : one));
+    const said = [/frozen|冷凍/i, /fresh|生/i, /shelf|常温/i].filter((one) => one.test(how));
+    const brief = (rows: Found[]) => rows.map((one) => {
+      if (!("line" in one.subject) || !one.line.detail || said.some((word) => word.test(one.line.name.en)) || !said.some((word) => word.test(`${one.line.detail!.en} ${one.line.detail!.ja}`))) return one;
+      // With the description gone, the card says what they asked for: うどん（麺類）.
+      const asked = [...new Set(asksFor(typed, one.line.id, []).map((word) => word.replace(/^(?:(?:frozen|fresh|shelf[- ]stable)\s+|(?:冷凍|常温|生)の?)(?=\S)/i, "")))];
+      const as = one.subject.as ?? (asked.length && !asked.some((word) => WHOLE_CARD.has(squeeze(word))) ? asked.map((word) => word.replace(/^[a-z]/, (letter) => letter.toUpperCase())).join(isJapanese(asked[0]!) ? "・" : ", ") : undefined);
+      return { ...one, subject: { ...one.subject, ...(as ? { as } : {}), brief: true } as Subject };
+    });
     read = { ...read, found: brief(read.found), held: read.held && brief(read.held) };
   }
   if (!denied.length) return read;
@@ -1699,11 +1711,14 @@ const asksFor = (typed: string, id: GoodsId, denied: readonly string[]) =>
 /** What stands beside the goods in a plain order, as the kit's own reader spells it: asking, amounts, days, thanks. */
 let beside: Set<string> | undefined;
 const orderly = () =>
+  // One word at a time: all in a row, the kit would read a sentence in them.
   (beside ??= new Set(
-    refusals(
+    (
       "need needs want wanted wanting send get give bring add order ordering take have like looking for just only still instead but also then so yes yeah ok okay please thanks thank you hi hello hey guys good morning afternoon hafa adai today tomorrow tonight now asap soon friday saturday sunday monday tuesday wednesday thursday fri sat sun mon tue wed thu week month year new next this time til till until by on for from at the of us me we i our my be is are it that those these them too big large small many much lang lng po naman salamat " +
-        "case cases cs ctn carton cartons box boxes bag bags pack packs bottle bottles can cans jar jars tub tubs tray trays piece pieces pcs pc ea each dozen kg kilo kilos lb lbs pound pounds oz gal gallon gallons liter liters x qty total one two three four five six seven eight nine ten twelve half couple few some more per",
-    ).wanted,
+      "case cases cs ctn carton cartons box boxes bag bags pack packs bottle bottles can cans jar jars tub tubs tray trays piece pieces pcs pc ea each dozen kg kilo kilos lb lbs pound pounds oz gal gallon gallons liter liters x qty total one two three four five six seven eight nine ten twelve half couple few some more per"
+    )
+      .split(" ")
+      .flatMap((word) => [...refusals(word).wanted]),
   ));
 /** Words that make a no about what is in the food, or about more than the things named. */
 const NOT_JUST_ITEMS = /\b(?:allerg\w*|intoleran\w*|contain\w*|ingredients?|made|with|without|w\/|free|less|diet\w*|vegan|vegetarian|halal|kosher|gluten|anything|everything|nothing|any|all|none|both|either|neither|nor|every|flavou?r\w*|inside|sauce)\b/i;
@@ -2549,7 +2564,9 @@ function turnedDown(typed: string, loosely = false): string[] {
 }
 /** "Unagi not frozen", 冷凍ではない鰻: they want the unagi, and say how it should come. */
 const HOW_IT_COMES =
-  /[\s,;(（]*\b(?:(?:but\s+)?(?:not|never|isn['’]?t)(?: (?:be|been|the))?[\s-]+(?:frozen|fresh)|non[\s-]?(?:frozen|fresh)|no (?:frozen|fresh)(?=\s*(?:$|[.,;!?\n]|please|pls|thanks))|unfrozen)\b[)）]?|[、,\s(（]*(?:冷凍|生)(?:(?:では|じゃ|で)な(?:い|く)(?:もの|の)?|以外の?|は不要|(?:なし|無し|抜き|ぬき)[での]?)[)）]?/gi;
+  /[\s,;(（]*\b(?:(?:but\s+)?(?:not|never|isn['’]?t)(?: (?:be|been|the))?[\s-]+(?:frozen|fresh)|non[\s-]?(?:frozen|fresh)|no (?:frozen|fresh)(?=\s*(?:$|[.,;!?\n]|please|pls|thanks))|unfrozen)\b[)）]?|[、,\s(（]*(?:冷凍品?|生)(?:(?:では|じゃ|で)な(?:い|く)(?:もの|の)?|以外の?|は不要|(?:なし|無し|抜き|ぬき)[での]?)[)）]?/gi;
+/** 冷凍品はいりません。うどんだけ: no frozen goods, and the udon. */
+const NOT_KEPT_JA = /(?:冷凍|常温)(?:食品|品|の(?:もの|商品))?(?:は|が|も)?(?:不要|(?:い|要)ら(?:ない|ん)|(?:い|要)りません|必要(?:ない|ありません)|なし|無し|抜き|結構)/g;
 /** "Udon but not frozen tuna" is different: that's a no to the tuna. */
 function withoutHow(typed: string): string {
   return typed.replace(HOW_IT_COMES, (how, at: number) => {
