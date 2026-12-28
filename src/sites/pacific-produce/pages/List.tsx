@@ -119,6 +119,25 @@ const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.
 /** The row prints two versions, and they only want one. */
 const twoWays = (either: string, brand = false) => `The records say “${either}.” Ask Pacific Produce to confirm the version${brand ? " and the brand" : ""}.`;
 
+/** What came after a no, when it could be either. */
+const whichWay = (what: string) => `Do you want ${what}, or no ${what}?`;
+
+/** Asked once. Either answer goes into the search box in their words, so they can see what's being looked for. */
+function Choose({ choose, said = true, onPick }: { choose: Heard<Item>["choose"]; said?: boolean; onPick: (text: string) => void }) {
+  if (!choose) return null;
+  return (
+    <div className="choose">
+      {said && <p className="also">{whichWay(choose.what)}</p>}
+      <button type="button" className="text-link" onClick={() => onPick(choose.yes)}>
+        Yes, {choose.what}
+      </button>
+      <button type="button" className="text-link" onClick={() => onPick(choose.no)}>
+        No {choose.what.replace(/ (?:and|&) /gi, " or ")}
+      </button>
+    </div>
+  );
+}
+
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
 function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [], bySize = [], placed = [], without = [], ways = [], mixed, leftOut = [], either, eitherBrand, seafood }: Heard<Item>): string[] {
   return [
@@ -140,16 +159,17 @@ function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [
 }
 
 /** The heading over a search with no rows. It's also what a screen reader hears. Only an allergy, a diet or an ingredient is something nobody can tell from here. */
-const missed = ({ kind, diet, brand, origin, unlisted, only, either, eitherBrand }: Heard<Item>) =>
-  either ? twoWays(either, eitherBrand) : only ? `The records only list ${only.listed}. Ask Pacific Produce about ${only.ask}.` : kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
+const missed = ({ kind, diet, brand, origin, unlisted, only, either, eitherBrand, choose }: Heard<Item>) =>
+  choose && kind === "need" ? whichWay(choose.what) : either ? twoWays(either, eitherBrand) : only ? `The records only list ${only.listed}. Ask Pacific Produce about ${only.ask}.` : kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
 
 /** Shown when a search has no rows. None of these say what a food is or isn't. `onShow` is only there when part of what they typed reads plainly on its own. */
-function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void }) {
+function Miss({ heard, typed, call, onAsk, onShow, onPick }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void; onPick: (text: string) => void }) {
   const { kind } = heard;
   const unsure = kind === "foods";
   return (
     <div className="none">
       <h2>{unsure ? UNSURE : missed(heard)}</h2>
+      <Choose choose={heard.choose} said={kind !== "need"} onPick={onPick} />
       {kind === "question" && <p>{published(typed)}</p>}
       {kind === "none" && (
         <p>
@@ -444,7 +464,7 @@ export default function List() {
                   : waits
                   ? UNSURE
                   : missed(heard)
-                : [found, also, canSize && CAN_SIZE, brand && BRAND].filter(Boolean).join(" ")}
+                : [found, also, heard.choose && !search.typing && whichWay(heard.choose.what), canSize && CAN_SIZE, brand && BRAND].filter(Boolean).join(" ")}
           </p>
           {searching ? (
             <>
@@ -459,7 +479,7 @@ export default function List() {
                   </div>
                 </div>
               )}
-              {empty && !loading && <Miss heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits && total + heard.near.length > 0 ? () => setShown(reading) : undefined} />}
+              {empty && !loading && <Miss onPick={(text) => search.go(text, search.group)} heard={heard} typed={typed} call={call} onAsk={askTyped} onShow={waits && total + heard.near.length > 0 ? () => setShown(reading) : undefined} />}
               {!empty && <h2 className={onlyNear ? "found is-said" : "found"}>{found}</h2>}
               {!empty &&
                 lines.map((line) => (
@@ -467,6 +487,7 @@ export default function List() {
                     {line}
                   </p>
                 ))}
+              {!empty && !search.typing && <Choose choose={heard.choose} onPick={(text) => search.go(text, search.group)} />}
               {!empty && askFirst && (
                 <div className="none-ask ask-first">
                   <button type="button" className="button" onClick={askTyped}>

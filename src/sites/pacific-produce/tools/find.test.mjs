@@ -1215,6 +1215,36 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   }
 }
 
+/* 56. What a row prints is what a no is about, one food after a no is wanted, a list after it is asked about once, and a reason is no part of the order. */
+{
+  const says = (text, fact) => new RegExp(`(?<![\\p{L}\\d.])${fact.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\d]|\\.\\d)`, "iu").test(text);
+  for (const it of items) {
+    const kind = it.names[0];
+    const facts = new Set([...(it.pack ?? "").matchAll(/\d+(?:\.\d+)? ?(?:lb|oz|gal|ct)/gi)].map(([fact]) => fact).concat(it.name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && !kind.includes(w.replace(/s$/, "")))));
+    for (const fact of facts) {
+      const heard = hear(`${kind} no ${fact}`);
+      if (heard.kind === "foods" && !heard.unsure) check(!rows(heard).some((row) => says(`${row.name} ${row.pack ?? ""}`, fact)), `"${kind} no ${fact}" shows one`);
+    }
+  }
+  const shows = (text, want) => check(ids(rows(hear(text))).sort().join(" ") === want, `"${text}" shows ${ids(rows(hear(text))).join(" ")}`);
+  shows("apples, no pears, oranges", "oranges red-apples");
+  shows("apples, no pears, oranges and grapes", "red-apples");
+  check(hear("apples, no pears, oranges and grapes").choose?.what === "oranges and grapes", "a list after a no isn't asked about");
+  shows(hear("apples, no pears, oranges and grapes").choose.yes, "oranges red-apples red-seedless-grapes");
+  shows(hear("apples, no pears, oranges and grapes").choose.no, "red-apples");
+  check(hear("apples, no green, red").choose?.what === "red", "a lone color after a no isn't asked about");
+  shows("apples, no pears, oranges or grapes", "red-apples");
+  for (const why of ["our customers hate it", "we have plenty already", "they go bad too fast", "the kids won’t eat them"]) shows(`apples, no pears, ${why}`, "red-apples");
+  shows("lettuce, no iceberg, romaine only", "romaine-lettuce");
+  shows("chicken without breading and a case of oranges", "chicken-thighs-frozen chicken-wings-frozen oranges");
+  shows("no need bananas, pears lang", "pear-halves pears");
+  shows("rice, no hoagie rolls", "brown-rice-enriched");
+  check(rows(hear("all fruit no citrus")).length === 0, `"no citrus" shows the oranges`);
+  for (const text of ["constructor", "__proto__", "no constructor", "tostring, rice"]) check(Boolean(hear(text).kind), `"${text}" stops the search`);
+  // Every key on the way to a misspelled no: a row can be tapped between two of them.
+  for (const [text, out] of [["meats, no porck", /pork|ham|bacon|portug/], ["peppers, only yelow", /(?:red|green)-bell/], ["fruits, no bananna", /banana/]]) check(!hearTyping(text).matches.concat(hearTyping(text).near).some((it) => out.test(it.id)), `"${text}" shows one before the pause`);
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);

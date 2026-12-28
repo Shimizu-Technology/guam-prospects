@@ -95,7 +95,6 @@ keep the dairy out = need
 cancel the bananas = need
 instead of bananas, apples = only red-apples
 bacon, omit ham = bacon |
-no bacon, just limes = need
 
 // Labels, slashes, #10, zeros, swaps and noes, the way a school, a hotel or a small store pastes them.
 Lunch menu, week of Jan 5\nMonday: chicken patties 6 cs, green beans 4 cs\nTuesday: beef patties 6 cs, corn 4 cs\nWednesday: fish sticks 5 cs, peas 3 cs = chicken-patties cut-green beef-patties whole-kernel fish-sticks peas | 
@@ -185,3 +184,6 @@ red apples, eggs, cabbage no red = red-apples green-cabbage | eggs
 Order for Mon: 20# grd turkey / 2 cs mayo / 1 cs choc milk = mayonnaise ground-turkey | choc milk
 baking stuff: sugar, cornstarch, baking powder. not powdered sugar = cornstarch baking-powder | baking
 ham, sliced not whole = pullman-ham-cooked | sliced ham
+// A no in any shape, with the kit's last check: what's named as not found.
+napkins, no straws, bananas = bananas | napkins
+oatmeal, no raisens, honey = oatmeal-regular | honey

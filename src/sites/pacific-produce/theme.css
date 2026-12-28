@@ -528,6 +528,17 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
+  & .choose {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 24px;
+    & .also {
+      flex-basis: 100%;
+    }
+    & .text-link {
+      overflow-wrap: anywhere;
+    }
+  }
   & .shelf-links {
     display: grid;
     grid-template-columns: 1fr 1fr;

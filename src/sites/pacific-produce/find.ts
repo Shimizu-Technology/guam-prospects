@@ -13,7 +13,7 @@ import { readOnes, type NotThis } from "./ones.ts";
 import { byPlace, namesPlace, type Line as Origin } from "./places.ts";
 import { asMeant, KINDS, labelled, notThatSize, plainNoes, sayEach, sizesAsOnes } from "./wording.ts";
 import { greeted, plainly } from "./said.ts";
-import { asTyped, otherThan, tidy, versionOf } from "./tidy.ts";
+import { afterNo, asTyped, GROUP, otherThan, tidy, versionOf } from "./tidy.ts";
 import { corrected, couldBeGoods, noThenAsk, turnedDownIn, turnedDownSize, withoutDishes, type TurnedDown } from "./last.ts";
 import { underHeading, eachSaid, swappedAway, withoutHeadings, withoutNoes, withoutSwaps, type Refused } from "./order.ts";
 
@@ -104,6 +104,8 @@ export interface Heard<T> {
   only?: { listed: string; ask: string };
   /** A row that prints two versions, in full, when they'll only take one: "Luncheon meat, lite or 25% less salt, 24 per case". */
   either?: string;
+  /** What came after a no and could go with either side of it: "oranges and grapes", with the search each answer makes. */
+  choose?: { what: string; yes: string; no: string };
   /** They called it by a brand, so that's to confirm too. */
   eitherBrand?: boolean;
   /** The bigger or the smaller size they turned down: "oil, not the big one". The page says which one it took off. */
@@ -987,17 +989,78 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   const hearTidied = (typed: string): Heard<T> => {
     // A "please" or a "thanks" on either end doesn't change which of these it is.
     const own = greeted(typed).replace(/(?<=\p{L}{2})[\s,]+(?:please|pls|plz)\W*$/iu, "");
+    const please = greeted(typed).slice(own.length);
+    const next = nextWish(own);
+    if (next) return next;
     const words = howHeavy(respelled(tidy(own)));
     const other = otherThan(words);
     const others = other && hearOthers(other);
     if (others) return others;
     const version = FOR_HEALTH.test(words) ? null : versionOf(words);
     if (version) return hearVersion(version);
-    return onlyThose(words, lastCheck(words, hearWords(words)));
+    const read = onlyThose(words, lastCheck(words, hearWords(words + please)));
+    return read.kind === "need" && !read.unsure && !read.diet ? (unknownNo(words) ?? onlyUnlisted(words) ?? read) : read;
   };
 
+  /** "Apples, no pears, oranges", and "apples, no pears, oranges and grapes", which could be yes or no to the last two. */
+  function nextWish(typed: string): Heard<T> | null {
+    if (FOR_HEALTH.test(typed)) return null;
+    const after = afterNo(tidy(typed));
+    if (!after) return null;
+    const { head, no, rest, items: wishes } = after;
+    // "No frozen carrots, fresh ones" points back at the carrots.
+    if (!head && (/ ones?$/i.test(rest) || (wishes.length > 1 && hearWords(typed).kind === "foods"))) return null;
+    if (!wishes.every((one) => real(one).length > 0 && real(one).every((w) => foods.has(single(w)) || FOODS.has(single(w)) || known(single(w))) && !wordsOf(one).every((w) => FILLER.has(w) || SMALL_WORDS.has(w)))) return null;
+    const own: Heard<T> = head ? hear(head) : { kind: "foods", matches: [], near: [] };
+    if (own.kind !== "foods" && !own.unlisted?.length) return null;
+    const theirs = [...own.matches, ...own.near];
+    const plain = wishes.length === 1 && !real(rest.replace(/ (?:ones?|kinds?|types?)$/i, "")).every(describes) && !real(rest).some((w) => ALLERGENS.has(single(w))) && !rowsFor(rest).some((it) => theirs.includes(it));
+    const front = head ? `${head}, ${no}` : no;
+    const yes = `${front}, plus ${rest}`;
+    if (plain) return hear(yes);
+    // Until they say, it's a no to every one of them.
+    const never = [front, ...wishes.map((one) => `no ${one}`)].join(", ");
+    return { ...hear(never), choose: { what: rest, yes, no: never } };
+  }
+
+  /** "No bananas, 3 cs mango": what they want isn't on the list, and that's all there is to say. */
+  function onlyUnlisted(words: string): Heard<T> | null {
+    if (FOR_HEALTH.test(words)) return null;
+    const rest = words.replace(/(^|[,;.\n])\s*(?:and |but )?(?:no|not|without|skip) [^,;.\n]+(?=[,;.\n]|$)/giu, "$1").replace(/^[\s,;.]+|[\s,;.]+$/g, "");
+    if (rest === words.trim() || !/\p{L}{3}/u.test(rest)) return null;
+    const read = hear(rest);
+    return read.kind === "none" && read.unlisted?.length && read.unlisted.every((name) => real(name).some((w) => FOODS.has(single(w)) || foods.has(single(w)))) ? read : null;
+  }
+
+  /** "Rice, no xyzzy": nobody here knows what that is, so the rice stays and anything it could be inside of is held back. */
+  function unknownNo(words: string): Heard<T> | null {
+    if (FOR_HEALTH.test(words) || IN_GENERAL.test(words)) return null;
+    let odd = false;
+    const rest = words.replace(/(^|[\s,;.]+)(?:and |but )?(?:no|not|without|skip) (?:the |any )?(\p{L}{3,})(?=\s*(?:$|[,;.\n]))/giu, (all, _start: string, word: string) => {
+      const low = fold(word);
+      // Breading is on some of the mixed ones and on nothing else.
+      if (!/^bread(?:ing|ed)$/.test(low) && (known(low) || known(single(low)) || foods.has(single(low)) || REFUSABLE.has(single(low)) || everyday(low) || TALK.has(low) || SMALL_WORDS.has(low))) return all;
+      odd = true;
+      return "";
+    });
+    if (!odd || !hasFood(rest)) return null;
+    const read = hear(rest);
+    if (read.kind !== "foods" || read.unsure) return null;
+    const stays = (it: T) => !MIXED.has(it.id);
+    const held = [...read.matches, ...read.near].filter((it) => !stays(it));
+    const [matches, near] = [read.matches.filter(stays), read.near.filter(stays)];
+    return matches.length + near.length === 0 ? null : { ...read, matches, near, exact: read.exact?.filter(stays), held: [...(read.held ?? []), ...held], leftover: true };
+  }
+
+  const HOW_IT_COMES = list("yellow orange green purple white brown frozen fresh canned whole sliced ground cooked");
   /** "No porck" is "no pork", and it holds back the same rows. With a no in it, every word is put right before anything decides what may stay. */
-  function respelled(text: string): string {
+  function respelled(typed: string): string {
+    // "Peppers, only yelow": a color or a state one slip out still says which ones.
+    const text = !ONLY_THAT.test(typed) && refusals(typed).refused.length === 0 ? typed : typed.replace(/(?<![\p{L}'’-])\p{Ll}{4,}(?![\p{L}'’-])/gu, (word) => {
+      if (known(word) || known(single(word)) || foods.has(single(word)) || FOODS.has(single(word)) || everyday(word) || isBrand(word)) return word;
+      const near = HOW_IT_COMES.filter((how) => how[0] === word[0] && Math.abs(how.length - word.length) <= 1 && slips(word, how) <= 1);
+      return near.length === 1 ? near[0]! : word;
+    });
     if (refusals(text).refused.length === 0 && !ruledSomethingOut(written(text)) && !ALL_BUT.test(text)) return text;
     const out = [...refusals(text).refused.flat(), ...wordsOf(ALL_BUT.exec(text.trim())?.[1] ?? "")];
     return text.replace(/\p{L}{3,}/gu, (word, at: number) => {
@@ -1079,7 +1142,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     });
     const heard = wants.filter((_, i) => !wants[i + 1]?.merged).map(({ strict, own }) => ({ strict, own, found: hearWords(own) }));
     // "Party snacks, popcorn only": the popcorn is the one snack they'll take, so the rest of the snacks go.
-    const picked = heard.filter(({ found }, i) => heard[i + 1]?.strict && heard[i + 1]!.found.matches.length > 0 && heard[i + 1]!.found.matches.length < found.matches.length && heard[i + 1]!.found.matches.every((it) => found.matches.includes(it)));
+    const picked = heard.filter(({ found, strict }, i) => !strict && heard.slice(i + 1).some((later) => later.strict && later.found.matches.length > 0 && later.found.matches.length < found.matches.length && later.found.matches.every((it) => found.matches.includes(it))));
     const fits = new Set(heard.filter((one) => !picked.includes(one)).flatMap(({ strict, found }) => [...found.matches, ...(strict ? [] : found.near)]));
     /** Everything the food could mean, whether it's what they'll take or not. */
     const about = new Set(heard.filter((one) => one.strict || picked.includes(one)).flatMap(({ own, found }) => [...found.matches, ...found.near, ...rowsFor(own)]));
@@ -1122,13 +1185,15 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
    * A no on its own ("peaches, tomatoes, no canned"), or one that names a food, counts for all of them.
    */
   function eachFood(words: string): ((it: T) => boolean) | null {
-    const said = words.split(/[.,;\n]+(?:\s+|$)|(?<= (?:no|not|without) [a-z ]+?),? (?:and|&) (?=[^,.;\n]+ (?:no|not|without) )/i).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
+    // "Sausage, not the pork ones, and 3 cs bacon": which sausage, and no word about the bacon.
+    const WHICH_ONES = /\b(?:no|not) (?:the )?[a-z]+ ones\b/i;
+    const said = words.replace(/, *(?:but )?(?=(?:no|not) (?:the )?[a-z]+ ones\b)/gi, " ").split(/[.,;\n]+(?:\s+|$)|(?<= (?:no|not|without) [a-z ]+?),? (?:and|&) (?=[^,.;\n]+ (?:no|not|without) )/i).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
     // "Cabbage, no red": the no follows its food after a comma, when each sentence has one food.
     const sentences = words.split(/[.;\n]+(?:\s+|$)/).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
     for (const bits of [sentences, said]) {
       const parts = bits.map((one) => ({ one, ...refusals(one), rows: hearWords(one) })).map((part) => ({ ...part, own: part.refused.length > 0 && part.wanted.size > 0 })).filter(({ refused, rows }) => refused.length > 0 || rows.kind === "foods");
       if (parts.length < 2 || !parts.some(({ own }) => own) || !parts.every(({ own, refused, rows }) => (own || refused.length === 0 ? rows.kind === "foods" && !rows.unsure : bits === said))) continue;
-      const everyones = parts.filter(({ own, refused }) => refused.length > 0 && (!own || refused.flat().some(isAFood)));
+      const everyones = parts.filter(({ own, refused }) => refused.length > 0 && (!own || refused.flat().some(isAFood))).filter(({ own, one }) => !own || !WHICH_ONES.test(one));
       return (it) => {
         const theirs = parts.filter(({ rows }) => [...rows.matches, ...rows.near].includes(it));
         // "Chili with beans, chili no beans, one case each" is both.
@@ -1179,7 +1244,17 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
    * With a "no" in front of the last word nothing is added: what the reader takes off is off at once.
    */
   // "Cup no" is on its way to "cup noodles". Where it is a no, `hear` has already checked it.
-  const hearTyping = (words: string): Heard<T> => lastCheck(words, hearSoFar(words), true);
+  /** A row can be tapped between two keys, so while they type nothing shows that the whole reading would leave out. */
+  const hearTyping = (typed: string): Heard<T> => {
+    const words = respelled(tidy(typed));
+    const soFar = lastCheck(words, hearSoFar(words === typed ? typed : words), true);
+    if (soFar.kind !== "foods" || (refusals(words).refused.length === 0 && !ONLY_THAT.test(words))) return soFar;
+    const whole = hear(typed);
+    if (whole.kind !== "foods") return soFar;
+    const stays = (it: T) => whole.matches.includes(it) || whole.near.includes(it);
+    const [matches, near] = [soFar.matches.filter(stays), soFar.near.filter(stays)];
+    return matches.length + near.length === 0 ? whole : { ...soFar, matches, near, exact: soFar.exact?.filter(stays) };
+  };
   const hearSoFar = (words: string): Heard<T> => {
     const heard = hear(words);
     if (heard.kind === "list") return heard;
@@ -2716,6 +2791,8 @@ const LATER = /\s*\b(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|ne
 const TOO_MUCH = /[,;]?\s*\b(?:we|i)(?:['’]ve)? (?:still |already )?(?:have |got |have got )(?:way )?(?:too (?:much|many)|enough|plenty)(?: (?:left|already|now|of (?:it|them|that)))*\b(?! \p{L}{3})\.?/giu;
 const OTHER_KINDS = /\b(?:any |the )?(?:other|different) (?:colou?rs?|kinds?|types?|sizes?)\b(?: (?:is|are) (?:ok|okay|fine|good))?|\b(?:ok|okay|fine)\b/gi;
 /** Said by somebody who can't have it, not somebody choosing. */
+/** A no to a whole kind, or an order for one: nobody can say which rows an unknown word would take out of it. */
+const IN_GENERAL = new RegExp(`\\b(?:${GROUP}|everything|anything|all|any|citrus|leafy|greens|nightshades?|cruciferous|tropical|berr(?:y|ies)|melons|deli|processed|carbs?|starchy|tubers?|legumes?|gourds?|squash(?:es)?|sweets|junk|cured|smoked|offal|imported|local|organic|gmo|msg|preservatives?|additives?|nitrates?|artificial|dyes?|spicy|salty|sour)\\b`, "i");
 const FOR_HEALTH = /\b(?:allerg\w*|alerg\w*|intoleran\w*|sensitiv\w*|celiac|coeliac|diet\w*|diabet\w*|religio\w*|muslim|hindu|jewish|vegan|vegetarian|halal|kosher|pregnan\w*|(?:can['’]?t|cannot|can not|don['’]?t|do not|doesn['’]?t) (?:eat|have|digest))\b|\b(?:made (?:with|from)|contains?|ingredients?|inside)\b/i;
 /** Listed foods that also go into other ones, so turning one down can mean "none in it". */
 const MADE_WITH = new Set(list("onion corn sugar oil starch cornstarch shortening bean mayonnaise syrup salt butter pepper rice"));
