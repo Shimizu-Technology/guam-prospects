@@ -1493,6 +1493,14 @@ html:has([data-site="spe"]) {
 .spe-tools {
   padding: 24px var(--pad) 20px;
 }
+.spe-held {
+  visibility: hidden;
+}
+@media (max-width: 599px) {
+  .spe-empty h2:has(+ .spe-held) {
+    min-height: 2lh;
+  }
+}
 .spe-search {
   display: block;
 

@@ -1,4 +1,4 @@
-import { movedOn, search } from "../find";
+import { movedOn, search, soFar } from "../find";
 import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, starter } from "../message";
 import type { Lang, Subject } from "../lang";
@@ -200,6 +200,18 @@ for (const { id, short } of LINES)
     for (const frame of SWAP) check("another line instead", `${id}: ${say(frame)}`, String(movedOn(id, say(frame))), "true");
     for (const frame of NO_SWAP) check("another line instead", `${id}: ${say(frame)}`, String(movedOn(id, say(frame))), "false");
   }
+// Letter by letter, every listed name is on the page from its first letter to its last, and no message says otherwise.
+const listedNames = new Set(LINES.flatMap(({ name, short, detail, words, maybe = "" }) => [...[name, short, detail].flatMap((pair) => (pair ? [pair.en, pair.ja] : [])).map((text) => text.replaceAll("|", "")), ...`${words},${maybe}`.split(",").map((word) => word.trim())]).filter(Boolean));
+for (const name of listedNames) {
+  const letters = [...name];
+  const steps = letters.map((_, i) => soFar(letters.slice(0, i + 1).join("")));
+  check("letter by letter", JSON.stringify(name), steps.map(({ found, exact, also, no }, i) => (found.length && exact && !also && !no ? "" : letters.slice(0, i + 1).join(""))).filter(Boolean).join(" | "), "");
+  const last = search(name).found[0]?.line.id;
+  const on = steps.map(({ found }) => found.some(({ line }) => line.id === last));
+  check("letter by letter", `${JSON.stringify(name)} keeps its line once it is there`, String(!last || !on.slice(on.indexOf(true)).includes(false)), "true");
+}
+// A no is a no while they type, too.
+for (const query of [...ANY_NO, ...NOT_THIS].map(([text]) => text)) check("letter by letter", `"${query}" shows nothing more`, soFar(query).found.map(({ line: { id } }) => id).filter((id) => !search(query).found.some(({ line }) => line.id === id)).join(" "), "");
 polite([...SEARCHES.filter(([, want]) => /diet|left out/.test(want)).map(([query]) => query), ...ANY_NO.map(([query]) => query), ...NOT_THIS.map(([query]) => query)], check);
 
 // What was ruled out is never the answer.

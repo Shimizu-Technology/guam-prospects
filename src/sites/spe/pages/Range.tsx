@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useSearchParams } from "react-router";
 import { ask as sheet, CONTACT, contact, range as copy, store, type Pair } from "../copy";
 import type { Result } from "../find";
@@ -66,6 +67,9 @@ function useQuery(inUrl: string, write: (value: string) => void, lang: string) {
 /** The whole list, which needs no search. */
 const EVERYTHING = { found: LINES.map((line) => ({ line, subject: { line: line.id } })), other: { product: "" }, exact: true };
 
+/** Milliseconds without a letter before the page says it found nothing. */
+const STOPPED = 800;
+
 /** Past this a server turns the address away, and a reload would show an error. A pasted order that long is kept beside the address instead. */
 const FITS = 4000;
 
@@ -100,6 +104,13 @@ export function Range() {
   /** The search they asked to see the matches of, after the page said it may have misread it. A new search closes it again. */
   const [shown, setShown] = useState<string>();
   const finder = useFinder();
+  /** What the box held when they last stopped. Until they stop, "nor" is the start of nori, and no message says it wasn't found. */
+  const [rested, setRested] = useState(typed);
+  const typing = typed !== "" && typed !== rested;
+  useEffect(() => {
+    const stopped = window.setTimeout(() => setRested(typed), typed ? STOPPED : 0);
+    return () => window.clearTimeout(stopped);
+  }, [typed]);
   // Words to read bring the search at once. Otherwise the page comes first, and the search is there before anyone reaches the box.
   useEffect(() => {
     if (searching) return void loadFinder();
@@ -111,7 +122,7 @@ export function Range() {
   const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
-      ? finder.search(query)
+      ? (typing ? finder.soFar(query) : finder.search(query))
       : { found: [], other: { topic: "general", text: typed } };
   const unsure = read.held !== undefined && (shown !== typed || !read.held.length);
   /** Something of it reads plainly. Otherwise only asking is safe. */
@@ -150,13 +161,22 @@ export function Range() {
     };
   }, [query, lang]);
 
+  /** A browser brings the letters of a box into view, not the box, and leaves it half under the header. */
+  function clearOfHeader() {
+    requestAnimationFrame(() => {
+      const under = (document.querySelector(".spe-header")?.getBoundingClientRect().bottom ?? 0) + 32 - (box.current?.getBoundingClientRect().top ?? Infinity);
+      if (under > 32) window.scrollBy(0, -under);
+    });
+  }
+
   /** Enter searches, Shift and Enter starts a new line. Enter that ends a Japanese word is neither. */
   function enter(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     settle();
+    flushSync(() => setRested(typed));
     // On a phone this puts the keyboard away. The focus goes to the results, not back to the top of the page.
-    if (searching && window.matchMedia("(pointer: coarse)").matches) (found.length || waiting ? count.current : answer.current)?.focus({ preventScroll: true });
+    if (searching && window.matchMedia("(pointer: coarse)").matches) (answer.current ?? count.current)?.focus({ preventScroll: true });
   }
 
   /** The search always stays: only its own button, or "Show everything", clears it. */
@@ -167,10 +187,11 @@ export function Range() {
     if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { exact, diet, rest, off, unlisted } = result;
+    const { diet, rest, off, unlisted } = result;
+    const exact = result.exact || typing;
     // What no line lists has its own answer below.
     const beside = result.also?.filter((part) => !unlisted?.includes(part));
-    const also = beside?.length ? beside : undefined;
+    const also = beside?.length && !typing ? beside : undefined;
     const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
@@ -194,7 +215,8 @@ export function Range() {
   }
 
   /** Nothing on the list to show: say why, and let the buyer send exactly what they typed. */
-  function nothing(): { title: Pair; body: ReactNode } {
+  function nothing(): { title: Pair; body?: ReactNode } {
+    if (typing && !waiting) return { title: copy.waiting };
     if (elsewhere)
       return {
         title: group === "food" ? copy.noFood : copy.noGoods,
@@ -234,7 +256,7 @@ export function Range() {
   const other = (strip: boolean) => (
     <OtherAsk
       strip={strip}
-      title={result.unlisted ? <><span className="spe-unlisted">{result.unlisted.join(lang === "ja" ? "、" : ", ")}{lang === "ja" ? "：" : ": "}</span>{t(copy.emptyTitle)}</> : t(result.alcohol ? copy.alcoholTitle : asksFirst ? copy.notQuite : copy.elseTitle)}
+      title={result.unlisted && !typing ? <><span className="spe-unlisted">{result.unlisted.join(lang === "ja" ? "、" : ", ")}{lang === "ja" ? "：" : ": "}</span>{t(copy.emptyTitle)}</> : t(result.alcohol ? copy.alcoholTitle : asksFirst && !typing ? copy.notQuite : copy.elseTitle)}
       label={t(searching ? copy.emptyAsk : copy.elseAsk)}
       onClick={() => ask(result.other)}
     />
@@ -273,7 +295,7 @@ export function Range() {
                 value={query}
                 placeholder={plain(copy.placeholder)}
                 onChange={(e) => type(e.target.value)}
-                onFocus={() => void loadFinder()}
+                onFocus={() => (void loadFinder(), clearOfHeader())}
                 onKeyDown={enter}
                 onBlur={settle}
                 enterKeyHint="search"
@@ -324,7 +346,7 @@ export function Range() {
           </p>
         ) : (
           <div ref={answer} tabIndex={-1} className="spe-empty">
-            {result.topic === "place" && !unsure ? (
+            {result.topic === "place" && !unsure && !typing ? (
               <>
                 <h2>{t(copy.placeTitle)}</h2>
                 <dl>
@@ -346,21 +368,22 @@ export function Range() {
             ) : (
               <>
                 <h2>{t(nothing().title)}</h2>
-                <p>{nothing().body}</p>
+                {/* Holds its place, so the button under it doesn't move when the message comes. */}
+                <p className={nothing().body ? undefined : "spe-held"} aria-hidden={nothing().body ? undefined : true}>{nothing().body ?? t(copy.emptyBody)}</p>
               </>
             )}
             <div className="spe-actions">
               <button type="button" className="spe-button" onClick={() => ask(result.other)}>
                 {t(copy.emptyAsk)}
               </button>
-              {result.topic === "place" && !unsure && (
+              {result.topic === "place" && !unsure && !typing && (
                 <SiteLink to="contact" className="spe-link">
                   {t(copy.placeLink)}
                 </SiteLink>
               )}
-              <button type="button" className="spe-link" onClick={waiting ? again : partly ? reveal : elsewhere ? () => filter("all") : everything}>
+              {(!typing || waiting) && <button type="button" className="spe-link" onClick={waiting ? again : partly ? reveal : elsewhere ? () => filter("all") : everything}>
                 {t(waiting ? copy.failedRetry : partly ? copy.unsureShow : elsewhere ? copy.showAll : copy.emptyBack)}
-              </button>
+              </button>}
             </div>
           </div>
         )}

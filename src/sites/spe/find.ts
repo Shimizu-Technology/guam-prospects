@@ -6,6 +6,8 @@ import { readings, romaji } from "./readings";
 import type { GoodsId } from "./art/Goods";
 import type { Pair } from "./copy";
 import type { Subject } from "./lang";
+/** One file for the page to fetch, or to fetch again. */
+export { soFar } from "./typing";
 
 /**
  * How a search is read: every word typed has to be accounted for. A word is part of something on the
@@ -1077,7 +1079,7 @@ const RUNNING_LOW = /残り(?:が|も)?(?:わずか|少な(?:い|く(?:なって
 /** "Takeout bento containers" takes nothing out. */
 const TAKEOUT = /\btakeout\b|\btake out (?=(?:[a-z]+ )?(?:containers?|box(?:es)?|bags?|trays?|packaging)\b)|\b(?:my|our|the) (?:\w+ )?(?:cook|chef|manager|buyer|purchaser|guy|girl|driver|cashier|helper|server|dishwasher) (?:just )?quit\b/g;
 /** Does it say no to anything, in any wording? */
-const refuses = remember(saysAnyNo);
+export const refuses = remember(saysAnyNo);
 function saysAnyNo(text: string): boolean {
   if (!NO_NAMES.length) NO_NAMES.push(...[...OTHER, ...HOLDS_NO, ...DICTIONARY.keys()].map(fold).filter((name) => name.length > 2 && !["not", "notAfter"].includes(DICTIONARY.get(name)?.kind ?? "") && (saysNo(name) || NO_JA.test(name) || NO_MORE.test(name))));
   let rest = fold(text).replace(/[-‐]/g, " ").replace(POLITE, " | ").replace(RUNNING_LOW, " | ").replace(TAKEOUT, " ");
