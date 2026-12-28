@@ -10,7 +10,7 @@ import { kept } from "./kept";
 import { lookUp as search, type Found } from "./lookup";
 import { WORDS } from "./names";
 
-export { refused } from "./kept";
+export { refused, turnedDown } from "./kept";
 
 /** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
 export const lookUp = (text: string, as?: string): Found => kept(as ?? text, search(text, as));

@@ -20,7 +20,7 @@ function printed(item: Product): string[] {
   return each.map((one) => [one, ...kind].filter(Boolean).join(" | "));
 }
 
-const PACK = "(?:the )?(?:cans?|bottles?|syrups?|bibs?|bag in box|\\d+[ -]?(?:oz|lit(?:er|re)s?|gal(?:lon)?s?)|diet)";
+const PACK = "(?:the )?(?:cans?|bottles?|syrups?|fountain|bibs?|bag in box|\\d+[ -]?(?:oz|lit(?:er|re)s?|gal(?:lon)?s?)|diet)";
 const BRAND = "(?:pepsi|dr\\.? pepper|a&w|mug|mountain dew|dew|7 ?up|crush|gatorade|brisk)";
 /**
  * The last look reads a "no" word by word, and in a few ways of ordering the "no" isn't about what comes next. These are
@@ -42,7 +42,7 @@ const clearer = (text: string) =>
     // "Pepsi no cans and Dr Pepper no bottles", "Pepsi (no cans), Dew": each is about the drink before it.
     .replace(new RegExp(`(${BRAND}) (?:no|without) ${PACK}(,| and|,? &) ([^,;.!?\\n]*?${BRAND}) (?:no|without) ${PACK}(?=[.! ]*(?:$|please|pls|thanks))`, "gi"), "$1$2 $3")
     .replace(new RegExp(`(?<=[a-z\\d][ ,]*)[(]?\\b(?:no|not|without) (?:a&w )?${PACK}[)]?(?: please)?(?=,? (?:and|&) |, |(?<=[)]) )`, "gi"), "; ")
-    .replace(new RegExp(`(?<=\\b(?:no|not|without) ${PACK}(?: or ${PACK})*), `, "gi"), "; ")
+    .replace(new RegExp(`(?<=\\b(?:no|not|without) ${PACK}(?:(?: or)? ${PACK})*), `, "gi"), "; ")
     .replace(/, (?=(?:bottles|cans|syrup) only\b)/gi, "; ")
     // "No tea, just Brisk", "no Gatorade except Zero": one kind of what they turned down is what they want.
     .replace(/^ *no (?:the |any )?(?:teas?|waters?|root beers?|colas?|sodas?|punch|dew|mountain dew|gatorade|cans)[,;.]? (?:but |and )?(?=(?:just|only|except(?: for)?) )/i, "")
@@ -56,6 +56,14 @@ const clearer = (text: string) =>
 export const refused = (text: string, item: Product, typing = false) => {
   const said = clearer(text);
   return printed(item).some((one) => ruledOut(said, one, typing));
+};
+
+/** For the whole list and the Ask sheet, where nothing has read the words first: "no mug ro" is on its way to "no Mug Root Beer". */
+export const turnedDown = (text: string, item: Product) => {
+  if (refused(text, item)) return true;
+  const half = /(?<![a-z])[a-z]{2,}$/i.exec(text.trimEnd())?.[0].toLowerCase();
+  const whole = half && printed(item).join(" ").toLowerCase().split(/[^a-z]+/).find((w) => w.length > half.length && w.startsWith(half));
+  return whole ? refused(text.trimEnd().slice(0, -half.length) + whole, item) : false;
 };
 
 /** The last look at an answer, after the search has had its say. It only takes rows away. */

@@ -17,7 +17,7 @@ export const load = () =>
     (m) => {
       ready = m.lookUp;
       begun = m.whileTyping;
-      turnedDown = m.refused;
+      turnedDown = m.turnedDown;
     },
     (error: unknown) => {
       coming = undefined;

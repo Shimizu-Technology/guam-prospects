@@ -113,13 +113,16 @@ export default function PepsiGuamSite() {
           style={{ display: "contents" }}
           onSubmitCapture={() => {
             look();
-            // "No Pepsi" written under Pepsi: the drink comes off before the message is shown.
-            if (!turnsDown(ask, seen.current.text)) return;
+            // "No Pepsi" from the last time, sent again as it was. The sheet asks about words they've just changed, and these
+            // are the ones it opened with, so the drink they took off then comes off now.
+            if (!ask.typed || seen.current.text !== ask.question || !turnsDown(ask, ask.question)) return;
             sheet.current?.querySelector<HTMLButtonElement>(".kit-remove")?.click();
             seen.current.off = true;
           }}
           {...missing}
           onClickCapture={(e) => {
+            // "No Pepsi" written under Pepsi: the sheet asks if they still mean it, and this is their no.
+            if ((e.target as Element).closest("button")?.textContent === "Remove it") seen.current.off = true;
             // Done ends this question, so the next one starts clean.
             if (opened.current && (e.target as Element).closest("button")?.textContent === "Done") {
               // The sheet remembers the first title too, so once a second one has been used the next is a new one again.
@@ -129,7 +132,7 @@ export default function PepsiGuamSite() {
           }}
         >
           {/* The sheet keeps a removed item off for the same title. A space after it is a new one, and nobody sees it. */}
-          <AskSheet title={ask.title + " ".repeat(ask.again ?? 0)} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" onClose={shut} />
+          <AskSheet title={ask.title + " ".repeat(ask.again ?? 0)} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" refused={(text) => turnsDown(ask, text)} onClose={shut} />
         </div>
       )}
     </SiteFrame>

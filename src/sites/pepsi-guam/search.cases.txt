@@ -4672,3 +4672,10 @@ no mug 5 gallon | = 33 rows
 no cans, pepsi 20 oz | ~ pepsi-20oz
 pepsi and mug 12 oz, skip the crush 12 oz | ~ pepsi-20oz pepsi-cans pepsi-bib mug-bib
 no pepsi or dew 20 oz | nothing ? no
+need 20oz, no fountain, mug or pepsi | ~ pepsi-20oz + mug
+no 20oz bottles, mug or pepsi | = mug-bib pepsi-cans pepsi-bib
+mountain dew no cans or syrup, only 20oz bottles | nothing ? no
+mug no bottles or syrup, only 12oz cans | nothing ? no
+crush no cans or syrup, only 20oz bottles | nothing ? no
+no 20oz bottles, crush or mountain dew | = orange-crush-cans strawberry-crush-cans dew-cans dew-bib // baja-blast
+no fountain, pepsi | ~ pepsi-20oz pepsi-cans
