@@ -95,7 +95,7 @@ export interface Piece {
 /**
  * An order, item by item, each with its own no: "wings without breading and a case of fries". A no ends where the next
  * amount starts, at "plus" or "also", and at a comma before something else we list. `listed` says whether a piece names
- * something on the list, `same` whether two share a line, and `alike` whether they're close enough that a list of them
+ * something on the list, `same` whether the second is a kind of the first, and `alike` whether they're close enough that a list of them
  * could all be under the same no ("beef, no tongue, tripe and tails"). Null where that can't be told.
  */
 export function piecesOf(typed: string, { listed, same, alike }: { listed: (piece: string) => boolean; same: (a: string, b: string) => boolean; alike: (a: string, b: string) => boolean }): Piece[] | null {
@@ -117,12 +117,10 @@ export function piecesOf(typed: string, { listed, same, alike }: { listed: (piec
     if (!counted && !another && !listed(itemOf(one))) continue;
     const ends = counted || /[;\n]|\b(?:plus|also|then)\b|\+/i.test(m[0]);
     if (no >= 0 && !ends) {
-      if (!/,/.test(m[0]) || /\b(?:or|nor)\b/i.test(next.split(/[;\n]/)[0] ?? "")) {
-        // "No calrose and napkins" may be a no to both.
-        if (!/,/.test(m[0])) continue;
-        return null;
-      }
+      if (/,/.test(m[0]) && /\b(?:or|nor)\b/i.test(next.split(/[;\n]/)[0] ?? "")) return null;
       const refused = so.slice(no).replace(SAYS_NO, "").replace(/^\s*(?:the|any)\b|\b(?:ones?|kinds?|types?|stuff)\s*$/gi, "").trim();
+      // "No calrose and napkins" may be a no to both. "Without cream style and canned peas" isn't: cream style is no item.
+      if (!/,/.test(m[0]) && listed(refused) && !alike(itemOf(so), refused)) continue;
       if (same(itemOf(so), one) || (!/\band\b/i.test(m[0]) && alike(refused, one))) return null;
     }
     push(m.index);

@@ -2741,9 +2741,10 @@ function inPieces(all: Line[], typed: string): Found {
   if (whole.guess || whole.facts.length > 0 || whole.browse || typed.length > 600 || ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed) || HANGS.test(typed.replace(/\bif none\b/gi, ""))) return whole;
   const pages = bookOf(all);
   const linesOf = (piece: string) => { const its = lookUp(all, pages, hear(piece).core, false); return its?.exact ? its.found : []; };
-  const same = (a: string, b: string) => { const its = linesOf(a); return linesOf(b).some((l) => its.includes(l)); };
-  const pieces = piecesOf(typed, { listed: (piece) => linesOf(piece).length > 0, same, alike: (a, b) => (thingsNamed(a, pages) ?? []).length > 0 && (same(a, b) || linesOf(a).some((l) => linesOf(b).some((o) => l.places.some((p) => o.places.includes(p))))) });
-  if (!pieces || pieces.length > 8) return whole;
+  const same = (a: string, b: string) => { const [its, theirs] = [linesOf(a), linesOf(b)]; return theirs.length > 0 && theirs.every((l) => its.includes(l)); };
+  const pieces = piecesOf(typed, { listed: (piece) => linesOf(piece).length > 0 || (/[a-z] [a-z]/i.test(piece) && (thingsNamed(piece, pages) ?? []).length === 1), same, alike: (a, b) => (thingsNamed(a, pages) ?? []).length > 0 && (same(a, b) || linesOf(a).some((l) => linesOf(b).some((o) => l.places.some((p) => o.places.includes(p))))) });
+  // "The customers don't like forks": there's no item before the no, so it isn't a no inside one.
+  if (!pieces || pieces.length > 8 || pieces.some((p) => p.no && linesOf(p.item).length === 0 && (thingsNamed(p.item, pages, true) ?? []).length === 0)) return whole;
   const each = pieces.map((piece) => ({ piece, found: counted(lessRefused(oneByOne(all, piece.typed), piece.typed)) }));
   // What could make someone ill is a question about the whole order.
   if (pieces.some((p, i) => p.no && rowsIn(each[i]?.found ?? NOTHING).length === 0 && refusals(notFrom(p.typed)?.rest ?? p.typed).refused.some((stems) => mayHurt(inFull(p.typed, stems) ?? stems.join(" "))))) return whole;

@@ -60,7 +60,7 @@ export function HomeBelow() {
               slug="luen-fung"
               name="building"
               alt="The cab of a Luen Fung truck beside the company’s pink building, with its yellow stairway and blue metal upper floor."
-              sizes="(min-width: 1286px) 540px, (min-width: 1000px) 42vw, (min-width: 760px) 50vw, 100vw"
+              sizes="(min-width: 1000px) and (min-resolution: 1.5dppx) 349px, (min-width: 1286px) 540px, (min-width: 1000px) 42vw, (min-width: 760px) 50vw, 100vw"
             />
           </div>
           <div className="lf-home-place-say">

@@ -55,6 +55,15 @@ function Sign() {
           <p className="lf-specializing">
             <Painted word="specializing" />
             <span className="lf-sr">Specializing in</span>
+            <span className="lf-tap">
+              <span>
+                <span className="lf-touch-only">Tap</span>
+                <span className="lf-mouse-only">Pick</span> a word
+              </span>
+              <svg viewBox="0 0 12 14" aria-hidden="true">
+                <path d="M6 1v11M1.5 7.5 6 12l4.5-4.5" />
+              </svg>
+            </span>
           </p>
         </div>
       </div>
@@ -282,7 +291,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
             <div className="lf-bar" ref={truck.bar}>
               <form role="search" onSubmit={submit}>
                 <label htmlFor="lf-find">
-                  <Either first={open} one="Type an item" two={<><span className="lf-touch-only">Tap</span><span className="lf-mouse-only">Pick</span> a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></>} />
+                  <Either first={open} one="Type an item" two={<><span className="lf-low">Or type an item</span><span className="lf-short"><span className="lf-touch-only">Tap</span><span className="lf-mouse-only">Pick</span> a word<span className="lf-tiny-hide">, or type an item</span><span className="lf-tiny-only"> or search</span></span></>} />
                 </label>
                 <span className="lf-placard">
                   <textarea

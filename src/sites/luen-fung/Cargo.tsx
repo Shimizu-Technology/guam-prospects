@@ -435,7 +435,7 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
-          {answer && (held || wait || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.facts.length > 0) && !onlyProduce && (
+          {answer && (held || wait || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.ask || answer.torn || answer.others || answer.facts.length > 0) && !onlyProduce && (
             <button type="button" className="lf-button" onClick={() => ask(askUs(now(), newer() === null ? answer.to : undefined))}>
               {answer.kind === "order" ? "Ask about this whole request" : "Ask us"}
             </button>

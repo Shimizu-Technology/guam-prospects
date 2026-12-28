@@ -345,7 +345,28 @@
 }
 .lf .lf-specializing {
   --cap: 17px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
   color: var(--blue);
+}
+/* Right over the words it's about. A short screen has no room for this slat, so there it's said by the search. */
+.lf .lf-tap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 650 1.0625rem/1 var(--d-font-sans);
+  color: var(--ink);
+}
+.lf .lf-tap svg {
+  width: 12px;
+  height: 14px;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2.4;
+}
+.lf .lf-short {
+  display: none;
 }
 .lf .lf-menu {
   --cap: min(calc(var(--row) * 0.71), 9.1vw);
@@ -1528,8 +1549,11 @@
   .lf .lf-sign {
     --slats: 10;
   }
-  .lf .lf-specializing {
+  .lf :is(.lf-specializing, .lf-low) {
     display: none;
+  }
+  .lf .lf-short {
+    display: inline;
   }
   .lf .lf-lintel {
     min-height: 64px;
@@ -2051,18 +2075,24 @@
   .lf .lf-home-place .lf-photo {
     border: 7px solid var(--eave);
   }
+  /* The photo is as tall as the two shelves beside it. */
   .lf .lf-racks-photo {
-    display: grid;
-    min-height: 100%;
+    position: relative;
   }
   .lf .lf-racks-photo img {
+    position: absolute;
+    inset: 0;
     height: 100%;
-    max-height: 720px;
     object-fit: cover;
+    object-position: 50% 78%;
   }
   .lf .lf-shelves {
-    /* Whatever height is left over is shared out evenly above the three. */
     display: grid;
+    grid-auto-rows: minmax(220px, auto);
+  }
+  .lf .lf-shelves p {
+    max-width: 52ch;
+    font-size: 1.25rem;
   }
   .lf .lf-shelves > div {
     display: flex;
@@ -2111,6 +2141,13 @@
 @media (prefers-reduced-motion: reduce) {
   .lf .lf-menu a > .lf-painted {
     transition: none;
+  }
+}
+
+/* On a sharp desktop screen every pixel of it counts: 698 across is 349 at two to one. */
+@media (min-width: 1000px) and (min-resolution: 1.5dppx) {
+  .lf .lf-home-place-grid:not(:has(> :empty)) {
+    grid-template-columns: 363px minmax(0, 1fr);
   }
 }
 
