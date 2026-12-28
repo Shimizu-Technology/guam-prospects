@@ -30,13 +30,13 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = await build({
-  stdin: { contents: `export { find, movedOn, soFar } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
+  stdin: { contents: `export { find, movedOn, refuses, soFar } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
   platform: "node",
 });
-const { find: search, movedOn, soFar, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find: search, movedOn, refuses, soFar, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 /** The same words always find the same breads, so each search runs once. */
 const answers = new Map();
 const find = (typed) => {
@@ -1068,6 +1068,27 @@ for (const [a, isA] of PAIRED) {
   const cinnamon = (b) => /cinnamon/i.test(b), frank = (b) => /hot dog/i.test(b);
   for (const [text, is] of [["rolls no kinnamon", cinnamon], ["rolls, no cinnomon rolls", cinnamon], ["buns no frankfurters", frank], ["buns, no wiener buns", frank]]) { count += 1; if (rows(text).some(is)) wrong.push(`Turned down, but shown: ${text}`); }
   for (const text of ["wheat bread no nut bread", "wheat bread, gluten allergy, no bagels", "wheat bread no egg bread", "no rye bread im allergic to rye, wheat bread"]) { count += 1; if (!/^We can’t tell/.test(find(text).line)) wrong.push(`Lost its caution: ${text}`); }
+}
+
+/* 10zh. A pack they turn down is never on the page, however they say the count, never while it's typed, and never on a message. How many they want is another matter. */
+{
+  // The 4-packs have the count in their names, so a no to it there says two things at once.
+  const packed = BREADS.filter((b) => / to a pack/.test(b.pack) && !/4-pack/.test(b.name));
+  for (const b of packed) {
+    const n = /(\d+) to a pack/.exec(b.pack)[1], name = b.name.toLowerCase().replace(/,/g, "");
+    for (const no of [`no ${n} pc`, `no ${n} pcs`, `no ${n}pcs`, `no ${n} pieces`, `not the ${n} piece`, `no ${n} count`, `no ${n} to a pack`, `without the ${n} pack`]) {
+      const typed = `${name} ${no}`;
+      typedAll.push(typed);
+      none(typed, (x) => new RegExp(`\\b${n} to a pack`).test(x.pack), `Turned down ${n} to a pack:`);
+      count += 2;
+      if (!refuses(typed, b)) wrong.push(`Could go on a message: ${typed}`);
+      if ((soFar(typed)?.breads ?? []).includes(b)) wrong.push(`Shown while typing: ${typed}`);
+    }
+    const typed = `${n} pcs ${name}`;
+    typedAll.push(typed);
+    check(typed, anyRow(find(typed)).includes(b) && !refuses(typed, b), "That's how many they want:");
+  }
+  for (const typed of ["raisin roll no 12 pieces", "rolls no 12 pcs"]) none(typed, (b) => /12 pieces/.test(b.pack), "Turned down 12 pieces:");
 }
 
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */

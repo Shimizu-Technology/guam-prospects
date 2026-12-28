@@ -1983,6 +1983,8 @@ const TOO = "(?:(?:is|are|was|were|be) )?(?:(?:way|much|just|a (?:bit|little)|ki
 const SEND_IT = "(?:(?:so|and|but|then|please|pls|can|could|you|we|i|lets) )*(?:(?:send|add|need|want|give|get|bring|take|use|go with|make it|do|have|prefer|well take) )?(?:(?:me|us) )?(?:the |a |some )?";
 const thatSize = (all: string, what: string, size: string | undefined, named: string | undefined, bareSize?: string) => (isBread(what) ? ` ${what} ${size ?? named ?? `${bareSize} oz`} ` : all);
 type Rules = [RegExp, string | ((...parts: never[]) => string)][];
+/** "Pan de Leche, Large" has a comma of its own. */
+const NAMED_IN_FULL = "([^,;.!?()\\n:]+?(?:, (?:large|small|regular|uncut(?: loaf)?|half loaf|4[ -]pack))?)";
 const LAST_WORDS = `(?: (?:please|pls|thanks|thank you|thx|today|instead))*${ENDS}`;
 const turnedRound = (all: string, what: string, not: string) => (isBread(what) && turnsDown(not) ? ` ${what}, no ${not} ` : all);
 const turnedAfter = (all: string, not: string, what: string) => turnedRound(all, what, not);
@@ -1992,13 +1994,13 @@ const NO_COUNT: Rules[number] = [new RegExp(`(?<![\\p{L}\\p{N}])((?:${NO}|don['�
 const LIMITS_FIRST: Rules = [
   NO_COUNT,
   // "I said pullman not texas toast"
-  [new RegExp(`^\\W*(?:(?:no|hey|hi|sorry|but|um|wait|again)\\W+)*i (?:said|meant|asked for) (?:the |some )?${UP_TO},? (?:and )?not (?:the |any )?${UP_TO}${LAST_WORDS}`, "iu"), turnedRound],
+  [new RegExp(`^\\W*(?:(?:no|hey|hi|sorry|but|um|wait|again)\\W+)*i (?:said|meant|asked for) (?:the |some )?${NAMED_IN_FULL},? (?:and )?not (?:the |any )?${UP_TO}${LAST_WORDS}`, "iu"), turnedRound],
   // "Stop the texas toast, continue the pullman 24 oz"
-  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:please )?(?:stop|pause|cancel|discontinue|end) (?:sending |delivering )?(?:(?:us|me) )?(?:the |my |our )?${UP_TO}(?:\\s*[,;.\\n]\\s*(?:(?:and|but) )?| (?:and|but) )(?:please )?(?:continue|resume|keep) (?:(?:sending|delivering|with|on|us|me) )*(?:the |my |our )?${UP_TO}${LAST_WORDS}`, "giu"), turnedAfter],
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:please )?(?:stop|pause|cancel|discontinue|end) (?:sending |delivering )?(?:(?:us|me) )?(?:the |my |our )?${UP_TO}(?:\\s*[,;.\\n]\\s*(?:(?:and|but) )?| (?:and|but) )(?:please )?(?:continue|resume|keep) (?:(?:sending|delivering|with|on|us|me) )*(?:the |my |our )?${NAMED_IN_FULL}${LAST_WORDS}`, "giu"), turnedAfter],
   // "Not pita, focaccia", and not "no pita, focaccia", which may be two they don't want.
-  [new RegExp(`^\\s*not (?:the |any )?${UP_TO}\\s*,\\s*${UP_TO}${LAST_WORDS}(?=[\\s.!]*$)`, "iu"), (all: string, not: string, what: string) => (/\b(?:or|nor|and|not?|either)\b/i.test(`${not} ${what}`) ? all : turnedRound(all, what, not))],
+  [new RegExp(`^\\s*not (?:the |any )?${UP_TO}\\s*,\\s*${NAMED_IN_FULL}${LAST_WORDS}(?=[\\s.!]*$)`, "iu"), (all: string, not: string, what: string) => (/\b(?:or|nor|and|not?|either)\b/i.test(`${not} ${what}`) ? all : turnedRound(all, what, not))],
   // "Not looking for wheat bread, just white pullman"
-  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:(?:i['’]?m|i am|we['’]?re|we are) )?not (?:really )?(?:looking for|after|interested in|here for) (?:the |any |your )?${UP_TO}\\s*[,;.\\n]\\s*(?:(?:but|just|only|i|we|want|need|looking for) )+(?:the |some )?${UP_TO}${LAST_WORDS}`, "giu"), turnedAfter],
+  [/(?<![\p{L}\p{N}])(?:(?:i['’]?m|i am|we['’]?re|we are) )?not (?:really )?(?:looking for|after|here for) (?=[^,;.!?\n]+[,;.\n]\s*(?:but |just |only |i |we |want |need |looking for ))/giu, "no "],
   // "Other than sourdough what loaves do you have"
   [new RegExp(`^\\s*(?:other than|besides|apart from|aside from|except(?: for)?) (?:the |your )?${UP_TO}\\s*,?\\s+(?:what|which)(?: other| else)? (?:kinds? of |types? of )?${A_KIND}(?: (?:do|can|could|would|are|is|you|u|i|we|there|have|got|sell|make|bake|carry|get|recommend|suggest|offer|available|guys))*${ENDS}`, "iu"), (all: string, not: string, kind: string) => kindBut(all, kind, not)],
   // "Hot dog buns over hamburger buns"
