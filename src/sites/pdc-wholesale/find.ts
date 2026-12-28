@@ -8,7 +8,7 @@ import { fullName, type Item } from "./data";
 import type { Ask } from "./hooks";
 import { belongs, namesAnother, VARIETY } from "./groups";
 import { readRequest, type Request } from "./request";
-import { RECASTS } from "./recast";
+import { NO_JUST, NO_SWAP, RECASTS, SWAPS, TWO_SWAPS } from "./recast";
 import { ADDS, AT_THE_END, BESIDES, EACH_KIND, eachOf, FROM_WHOM, lastNo, letGo, NO_THING, NOBODY, noForAll, NOT_FORM, ON_THE_COB, ONES_WITH, onlyKind, onlyNumbers, OR_SIZE, OTHER_SIZE, refs, SAYS_FORM, thenPlease, thisTime, TURNS_DOWN, UNFORMED, WHAT_ELSE, WHICH_ONE, whoFor, yesAndNo } from "./said";
 import { IN_FOOD, ruledOut, setAside, THEN, tidyNo, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
@@ -431,6 +431,18 @@ function restated(items: Item[], query: string): Edit[] {
   }
   return edits;
 }
+/** "No shrimp, just prawns" is one thing by two names. "No beef, just ground beef" is one kind of it. */
+function sameOrKind(items: Item[], not = "", yes = ""): "same" | "kind" | undefined {
+  const rows = (name: string) => {
+    const { list, near } = answered(items, name.replace(/^\d+ ?(?:(?:cs|cases?|lbs?|bags?|box(?:es)?) )?(?:of )?(?=[a-z])/i, ""));
+    return new Set(list.length > 0 ? list : near.flatMap((group) => group.list));
+  };
+  const [all, one] = [rows(not), rows(yes)];
+  if (all.size === 0 || one.size === 0) return undefined;
+  const inside = [...one].every((item) => all.has(item));
+  if (inside && one.size === all.size) return "same";
+  return inside || folded(not).split(" ").every((word) => folded(yes).split(" ").map(stem).includes(stem(word))) ? "kind" : undefined;
+}
 /** What's around the order: their PO number, who it's for and who signed it. And a comma where one thing ends and the next starts. */
 function around(items: Item[], query: string): Edit[] {
   const edits: Edit[] = [];
@@ -438,10 +450,16 @@ function around(items: Item[], query: string): Edit[] {
     if (clearOf(edits)([start, end, full])) edits.push([start, end, full]);
   };
   const goods = (said: string) => { const { words } = readRequest(said); return names(items, words) || isThing(items, words) || isBrand(items, words); };
+  const recast = (table: typeof RECASTS) => {
+    for (const [said, plainly, things] of table) for (const found of query.matchAll(said)) if (things.every((i) => goods(found[i] ?? "") || (table === SWAPS && nowhere(items, found[i] ?? "")))) add(found.index, found.index + found[0].length, plainly(found));
+  };
+  recast(SWAPS);
+  // "No beef, just ground beef": one kind of it, and that's all they want.
+  for (const found of query.matchAll(NO_JUST)) if (sameOrKind(items, found[2], found[3]) === "kind") add(found.index, found.index + found[0].length, `${found[1]}${found[3]}`);
   // "3 cs romaine and swap the green leaf for red leaf"
   const swap = /(?<=[a-z\d][\s,;.]*)(?:(?:and|then|but|also|please|pls) )*\b(?:swap|switch|trade|replace|change)(?: out)? (?:the |my |our )?([a-z][a-z' -]*?) (?:for|with|to) (?:the |some )?([a-z\d][a-z\d' -]*?)(?=\s*(?:$|[,.;!\n]| (?:t(?:hn|h|n)x|thanks?|thank you|ty|please|pls|hi|hello)\b))/i.exec(query);
   if (swap && goods(swap[1] ?? "") && goods(swap[2] ?? "") && goods(query.slice(0, swap.index))) add(swap.index, swap.index + swap[0].length, `${/[,;.]\s*$/.test(query.slice(0, swap.index)) ? "" : ", "}${swap[2]}, no ${swap[1]}`);
-  for (const [said, plainly, things] of RECASTS) for (const found of query.matchAll(said)) if (things.every((i) => goods(found[i] ?? ""))) add(found.index, found.index + found[0].length, plainly(found));
+  recast(RECASTS);
   // "Snickers or Twix in 20 oz": the size is for both.
   for (const found of query.matchAll(/\b([a-z][a-z\d'& ]*?) or ([a-z][a-z\d'& ]*?)( in \d+(?:\.\d+)? ?(?:fl ?)?(?:oz|z|g|ml|l|lbs?|ct)\b)/gi)) {
     const at = found.index + (found[1] ?? "").length;
@@ -811,6 +829,8 @@ function find(items: Item[], query: string): Found {
   const read = over ? after : text;
   // Only a PO number, or only a name: there's nothing in it to look for.
   if (query.trim() && !read.trim()) return { request: { ...readRequest(""), raw: query.trim() }, ...NOTHING, unsure: true };
+  // The very thing they turned down, by its other name, or a swap they don't want: a person reads it.
+  if (NO_SWAP.test(query) || TWO_SWAPS.test(query) || [...read.matchAll(NO_JUST)].some((said) => sameOrKind(items, said[2], said[3]) === "same")) return { request: { ...readRequest(""), raw: query.trim() }, ...NOTHING, unsure: true };
   const found = answered(items, read);
   /** "2 lobster tails" isn't the turkey's: a drawing goes with something that's on the page. */
   const drawn = (one: Found) => {
@@ -818,8 +838,9 @@ function find(items: Item[], query: string): Found {
     return one.asked || rows.length === 0 ? one.cut : one.cut?.filter(({ name }) => !items.some((item) => cutBase(item) === name) || rows.some((item) => cutBase(item) === name));
   };
   const put = (one: Found): Found => {
-    // Two lines that both come back as all of what they typed are named the way they were read.
-    const lines = one.lines?.map((line) => { const said = theirs(line.said); return { ...line, said: trimmed(said.trim() === query.trim() ? line.said : said) }; });
+    // Two lines that both come back as the same words, or as all of them, are named the way they were read.
+    const typed = one.lines?.map((line) => theirs(line.said).trim()) ?? [];
+    const lines = one.lines?.map((line, i) => ({ ...line, said: trimmed(typed[i] === query.trim() || typed.filter((said) => said === typed[i]).length > 1 ? line.said : (typed[i] ?? line.said)) }));
     // An amount, a day or a PO number isn't something else they asked about.
     const also = one.also?.map((said) => trimmed(theirs(said))).filter((said) => !onlyNumbers(said));
     if (over && some(one)) also?.push(dry);

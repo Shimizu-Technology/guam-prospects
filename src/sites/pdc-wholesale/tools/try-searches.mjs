@@ -206,7 +206,7 @@ if (only[0] === "--rows") {
 }
 if (only.length > 0) only.forEach((typed) => tryOne([typed]));
 else {
-  const byHand = new RegExp(`^(?:Searches|Messages|Long orders|When|The cutting form|${Object.keys(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).join("|")})`);
+  const byHand = new RegExp(`^(?:Searches|Messages|Long orders|When|Two names|The cutting form|${Object.keys(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).join("|")})`);
   const count = (name, run) => {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
     const [before, from] = [wrong, ran];
@@ -489,6 +489,29 @@ else {
     for (const [brand, flavors] of [["Skittles", ["mango", "peach", "banana"]], ["Topps", ["strawberry", "lime"]], ["Extra", ["banana", "coconut"]], ["OKF", ["cherry", "aloe"]], ["Nerds", ["lime", "peach"]], ["Franz", ["raspberry", "garlic"]], ["Lucerne", ["strawberry", "mint"]]]) for (const flavor of flavors) for (const typed of [`${brand} ${flavor}`, `2 cs ${brand} ${flavor}`, `${brand} ${flavor}, 1 cs romaine`]) {
       const shown = onScreen(findItems(items, typed)).filter(({ name }) => !/Romaine/.test(name));
       report([(shown.length === 0 || shown.some((item) => item.brand !== brand)) && `shows ${shown.filter((item) => item.brand !== brand).slice(0, 2).map(label).join(", ") || "nothing"}`].filter(Boolean), typed);
+    }
+  });
+  // Every way round a swap is written: only the new one, never the one that goes. And a kind with one member, and two names for one thing.
+  count("Swaps, all ways round", () => {
+    const swaps = [(a, b) => `swap ${b} in for the ${a}`, (a, b) => `swap in ${b} for ${a}`, (a, b) => `sub in ${b} for ${a}`, (a, b) => `switch ${b} in for ${a}`, (a, b) => `substitute ${a} with ${b}`, (a, b) => `sub ${a} with ${b}`, (a, b) => `substitute ${b} for ${a}`, (a, b) => `sub ${b} for ${a}`, (a, b) => `swap ${a} for ${b}`, (a, b) => `replace ${a} with ${b}`, (a, b) => `trade ${a} for ${b}`,
+      (a, b) => `not ${a} but ${b}`, (a, b) => `2 cs ${a}, scratch the ${a}, get ${b} instead`, (a, b) => `2 cs ${a}, scratch that, get ${b} instead`, (a, b) => `already have ${a}. looking for ${b}`, (a, b) => `${a} is a no this week, 3 cs ${b}`, (a, b) => `returning 2 cs ${a}, need ${b}`, (a, b) => `${a} not today, 2 cs ${b}`, (a, b) => `swap in 2 cs ${b} for the 2 cs ${a}`, (a, b) => `sub 2 cs ${a} with 3 cs ${b}`];
+    for (const one of swaps) {
+      each((a, b) => { for (const typed of [one(a, b), `${one(a, b)} please`]) report(judge(typed, [b], [a], { ask: "food" }), typed); });
+      each((a, b, c) => { const typed = `${one(a, b)}, 1 cs ${c}`; report(judge(typed, [b, c], [a], { ask: "food" }), typed); });
+      if (!/^\d|^already|^returning|^\w+ (?:is|not) /.test(one("x", "y"))) each((a, b, c) => { const typed = `1 cs ${c}, ${one(a, b)}`; report(judge(typed, [b, c], [a], { ask: "food" }), typed); });
+    }
+    for (const one of [(a) => `why is there no ${a}`, (a) => `how come no ${a}`, (a) => `you have no ${a}?`, (a) => `you don't have any ${a}?`]) each((a) => { const typed = one(a); report(judge(typed, [a], []), typed); });
+    for (const one of [(a, b) => `86 list: ${a}, ${b}`, (a, b) => `86 list: gizmos, ${a}, ${b}`, (a, b) => `don't swap ${a} for ${b}`]) each((a, b) => { const typed = one(a, b); report([onScreen(findItems(items, typed)).length > 0 && "lists something"].filter(Boolean), typed); });
+  });
+  count("Two names, one thing, by hand", () => {
+    for (const [a, b] of [["shrimp", "prawns"], ["eggs", "chada"], ["shoyu", "soy sauce"], ["green onions", "scallions"], ["cilantro", "coriander"], ["oxtail", "ox tail"], ["spare ribs", "spareribs"], ["ribeye", "rib eye"], ["ground beef", "hamburger meat"]]) for (const [x, y] of [[a, b], [b, a]]) for (const typed of [`no ${x}, just ${y}`, `no ${x} just ${y} please`, `no ${x}, only ${y}`, `no ${x}. just 2 cs ${y}`]) {
+      const found = findItems(items, typed);
+      report([onScreen(found).length > 0 && `shows ${label(onScreen(found)[0])}`, (found.without ?? []).length > 0 && "says it left something out"].filter(Boolean), typed);
+    }
+    for (const [a, b] of [["beef", "ground beef"], ["lettuce", "romaine"], ["onions", "red onions"], ["pork", "pork belly"], ["cheese", "cheddar"], ["ribs", "short ribs"], ["candy", "skittles"], ["chicken", "chicken wings"], ["potatoes", "russet potatoes"]]) for (const typed of [`no ${a}, just ${b}`, `no ${a}, only ${b} please`, `no ${a}, just 2 cs ${b}`, `2 cs garlic, no ${a}, just ${b}`]) {
+      const [found, alone] = [findItems(items, typed), onScreen(findItems(items, b))];
+      const shown = onScreen(found).filter(({ name }) => !/^Garlic/.test(name));
+      report([(shown.length === 0 || shown.some((item) => !alone.includes(item))) && `not just ${b}`, (found.without ?? []).length > 0 && "says it left something out"].filter(Boolean), typed);
     }
   });
   // Said once, in front of the list or after it, and it's about every line

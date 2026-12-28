@@ -341,7 +341,25 @@ export const KEPT = [
   ["ribeye if not frozen", /Chilled/, { never: /Frozen/ }], ["shrimp if not cooked", /Shrimp/, { never: /Cooked/ }], ["Skittles peach, 1 cs romaine", undefined, { lines: ["Skittles peach", "1 cs romaine"] }],
   // Other than, later, and what a size or a flavor goes with
   ["other lettuce than romaine", /Lettuce/, { never: /Romaine/ }], ["any other candy than skittles", /3 Musketeers/, { never: /Skittles/ }], ["another steak than ribeye", /Striploin/, { never: /Ribeye/ }], ["anything but sour skittles", /Skittles/, { never: /Sour/ }], ["anything but mango okf", "unsure", { first: /OKF/, never: /Mango/ }],
-  ["2 cs eggs, pay next week", "unsure"], ["2 cs romaine, deliver next week", /Romaine/], ["mango okf in cans", close(/OKF/)], ["snickers or twix in 20oz", undefined, { lines: ["snickers", "twix in 20oz"] }], ["whipping cream no quart cartons", "unsure"], ["cream cheese, no quart cartons", /Cream Cheese/], ["half gallon vanilla ice cream", size(/Vanilla/)], ["[x] romaine [ ] iceberg", "unsure"]
+  ["2 cs eggs, pay next week", "unsure"], ["2 cs romaine, deliver next week", /Romaine/], ["mango okf in cans", close(/OKF/)], ["snickers or twix in 20oz", undefined, { lines: ["snickers", "twix in 20oz"] }], ["whipping cream no quart cartons", "unsure"], ["cream cheese, no quart cartons", /Cream Cheese/], ["half gallon vanilla ice cream", size(/Vanilla/)], ["[x] romaine [ ] iceberg", "unsure"],
+  // Swaps, every way round, one kind of a thing, one thing by two names, and a no for the whole list
+  ["swap romaine in for the iceberg", /Romaine/, { never: /Iceberg/ }], ["swap in romaine for iceberg", /Romaine/, { never: /Iceberg/ }], ["sub in romaine for iceberg", /Romaine/, { never: /Iceberg/ }],
+  ["pls swap 2 cs romaine in for the iceberg", /Romaine/, { never: /Iceberg/ }], ["substitute iceberg with romaine", /Romaine/, { never: /Iceberg/ }], ["sub iceberg w/ romaine", /Romaine/, { never: /Iceberg/ }],
+  ["substitute romaine for iceberg", /Romaine/, { never: /Iceberg/ }], ["sub 2 cs romaine for the iceberg please", /Romaine/, { never: /Iceberg/ }], ["trade iceberg for romaine", /Romaine/, { never: /Iceberg/ }],
+  ["not iceberg but romaine", /Romaine/, { never: /Iceberg/ }], ["we want not iceberg but romaine", /Romaine/, { never: /Iceberg/ }], ["2 cs iceberg, scratch the iceberg, get romaine instead", /Romaine/, { never: /Iceberg/ }],
+  ["2 cs iceberg, scratch that, get romaine instead", /Romaine/, { never: /Iceberg/ }], ["already have iceberg. looking for romaine", /Romaine/, { never: /Iceberg/ }], ["iceberg is a no this week, 3 cs romaine", /Romaine/, { never: /Iceberg/ }],
+  ["iceberg not today, 2 cs romaine", /Romaine/, { never: /Iceberg/ }], ["returning 2 cs iceberg, need romaine", /Romaine/, { never: /Iceberg/ }], ["why is there no romaine", /Romaine/, { never: /Iceberg/ }],
+  ["how come no romaine", /Romaine/, { never: /Iceberg/ }], ["you have no romaine?", /Romaine/, { never: /Iceberg/ }], ["you dont have romaine?", /Romaine/, { never: /Iceberg/ }],
+  ["2 cs eggs, swap in romaine for the iceberg", undefined, { lines: ["2 cs eggs", "swap in romaine for the iceberg"], never: /Iceberg/ }], ["swap 2 cs romaine in for the iceberg please, 3 cs tomatoes", undefined, { lines: ["swap 2 cs romaine in for the iceberg please", "3 cs tomatoes"], never: /Iceberg/ }], ["swap in romaine for iceberg and garlic for onions", "unsure"],
+  ["don't swap romaine for iceberg", "unsure"], ["dont sub iceberg with romaine", "unsure"], ["86 list: iceberg, romaine", "unsure"],
+  ["86 list: cucumbers, romaine", "unsure"], ["banned items: iceberg", "unsure"], ["not this week: iceberg, 2 cs romaine", "unsure"],
+  ["no shrimp, just prawns", "unsure"], ["no eggs, just chada", "unsure"], ["no shoyu, just soy sauce", "unsure"],
+  ["no buns, just hot dog buns", "unsure"], ["no beef, just ground beef", /Ground Beef/, { not: /Brisket|Ribeye/, without: [] }], ["no lettuce, just romaine", /Romaine/, { never: /Iceberg|Leaf|Butter/, without: [] }],
+  ["no onions, just red onions", /Onion Red/, { never: /White|Yellow|Green/, without: [] }], ["no pork, just pork belly", /Pork Belly/, { never: /Pepper|Butt/, without: [] }], ["brisket and ribeye all non frozen", undefined, { lines: ["brisket", "ribeye"], never: /Frozen/ }],
+  ["shrimp, brisket and ribeye all non frozen", undefined, { lines: ["shrimp", "brisket", "ribeye"], never: /Frozen/ }], ["brisket, ribeye (no frozen)", undefined, { lines: ["brisket", "ribeye"], never: /Frozen/ }], ["last time we got frozen ribeye, this time chilled", /Ribeye.*Chilled/, { never: /Frozen/ }],
+  ["last week 2 cs red onions, this week yellow", /Onion Yellow/, { never: /Red/ }], ["romaine, skip the fries", /Romaine/, { going: /Nothing we list has “fries”/ }], ["2 cs romaine. 3 cs eggs. leave out the fries", undefined, { going: /fries/ }],
+  ["romaine, cancel the order", "unsure"], ["iceberg please, don't be late", /Iceberg/], ["romaine fresh, never frozen", /Romaine/],
+  ["need sum romaine n eggs 4 da weekend", undefined, { several: true }], ["not sure but romaine maybe", "doubt"],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */
