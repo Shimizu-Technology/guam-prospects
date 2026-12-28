@@ -262,6 +262,9 @@ for (const again of ["we have ", "don't have enough ", "no more ", "is out need 
 const shown = (text) => partsToShow(splitOrder(text), (part) => /shrimp|rice|chicken|vienna/i.test(part), undefined, text).join(" | ");
 for (const [text, want] of Object.entries({
   "shrimp and rice, drop the shrimp": "rice",
+  "shrimp and rice all non frozen": "", "rice, shrimp everything non frozen": "", "shrimp, rice both without salt": "", "rice, shrimp all of them no salt": "", "rice, chicken. that's all no shrimp": "rice", "rice, chicken, that's all": "rice | chicken",
+  "rice, no shrimp, plus chicken": "rice | chicken", "rice, not shrimp, plus vienna and chicken": "rice | vienna | chicken", "no shrimp plus chicken": "", "rice, no shrimp, also no chicken": "rice",
+  "not a huge order, just 2 cases rice and 1 shrimp": "just 2 cases rice | 1 shrimp", "No problem if out of shrimp, need 2 cs rice": "need 2 cs rice", "4 cases rice no subs for Tumon cafe Friday": "4 cases rice no subs for Tumon cafe Friday",
   "got shrimp, wanted rice": "wanted rice", "you sent shrimp, we ordered rice": "we ordered rice", "got shrimp? need 2 cs rice": "got shrimp? | need 2 cs rice", "send rice. not the shrimp one": "send rice",
   "cancel shrimp. keep rice": "keep rice", "keep the rice, drop the shrimp": "keep the rice", "rice 5 cases. shrimp later": "rice 5 cases.", "rice 5 cases, shrimp next week": "rice 5 cases", "shrimp, no longer needed. rice 5 cases": "rice 5 cases", "shrimp not needed. rice 5 cases": "rice 5 cases", "we got shrimp last week so this week only rice": "this week only rice",
   "2 cs rice. no shrimp": "2 cs rice", "I need rice. Please leave out shrimp and chicken": "I need rice", "rice. skip the shrimp": "rice", "rice please! no shrimp": "rice please", "rice. nothing with shrimp": "rice", "shrimp and rice. no shrimp": "rice", "shrimp. skip that": "", "shrimp. no thanks": "",
