@@ -73,7 +73,7 @@ const KEEP = "(?<!\\b(?:don['\u2019]?t|do not|not|never|won['\u2019]?t|can['\u20
 const TRADES: RegExp[] = [
   new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)(?:[ ,;.]*[,;.] *| [-\u2013\u2014] | (?=(?:but|then) ))${SEND}(${ITEM}{3,40}?),? instead(?! of)\\b`, "gi"),
   new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)[ ,;.]+(?:oh |oops |sorry |actually )*(?:no,? wait|wait,? no|actually,? no)[ ,;.]+${SEND}(${ITEM}{3,})`, "gi"),
-  new RegExp(`${KEEP}\\b(?:switch|exchange|change)(?: out)? (?!(?:it|that|this|them|to|from|in)\\b)(${ITEM}{3,40}?) (?:for|to|with) (${ITEM}{3,})`, "gi"),
+  new RegExp(`${KEEP}\\b(?:swap|switch|replace|trade|exchange|change)(?: out)? (?!(?:it|that|this|them|to|from|in)\\b)(${ITEM}{3,40}?) (?:for|to|with) (${ITEM}{3,})`, "gi"),
 ];
 /** The other way around: "swap in pork butt for pork belly", "swap pork butt in for the pork belly". Two swaps in one go are for a person. */
 const SWAP_IN = new RegExp(`${KEEP}\\b(?:swap|switch|sub|trade) (?:in (?:the |some )?(${ITEM}{3,40}?)|(?!(?:in|it|that|this|them)\\b)(${ITEM}{3,40}?) in) for ((?:(?! and )${ITEM}){3,})(?=[,;.!?()\\n]|$)`, "gi");
