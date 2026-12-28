@@ -271,6 +271,8 @@ const CASES = {
   "3 cs brisket, 2 cs t-bone, no ribeye this time": [["Ribeye"], ["Brisket", "T-bone"]],
   "short rib, t-bone, no tri tip, fries": [["Tri tip"], ["Short rib", "T-bone", "Fries"]],
   "constructor, toString valueOf __proto__ hasOwnProperty, no taro": [["Taro"], ["Ramen"]],
+  "torani !vanilla": [["Torani vanilla syrup"], ["Torani caramel syrup"]],
+  "hi! need vanilla": [[], ["Vanilla syrup"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };

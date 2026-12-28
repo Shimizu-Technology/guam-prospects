@@ -68,6 +68,8 @@ const plainly = (text: string) =>
     .replace(/(?=[\u00bc-\u00be])/g, " ")
     // Or "Ultra San\u2122" is spelled "santm".
     .replace(/[\u2122\u00ae\u00a9\u2120]/g, "")
+    // "Torani !vanilla"
+    .replace(/(?<=^|[\s,(])!(?=[a-z]{3})/gi, " no ")
     // "Bacon \u2260 hormel"
     .replace(/\s*(?:\u2260|!=|<>)\s*/g, " no ")
     .normalize("NFKD")
