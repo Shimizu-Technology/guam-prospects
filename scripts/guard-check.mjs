@@ -1,5 +1,5 @@
 // The last check before a row is shown: src/kit/guard.ts
-import { refusals, ruledOut } from "../src/kit/guard.ts";
+import { refusals, ruledOut, turnsAway } from "../src/kit/guard.ts";
 /** search: [rows that must go, rows that must stay] */
 const CASES = {
   "arizona, hold the mango and the 22oz cans": [["AriZona Golden Bear Lemonade 22 fl oz can", "AriZona Mucho Mango 20 fl oz"], ["AriZona Fruit Punch 20 fl oz bottle"]],
@@ -172,6 +172,18 @@ const CASES = {
   "maple bacon and glazed, no maple bacon": [["Maple Bacon"], ["Glazed"]],
   "taro and matcha, actually not taro": [["Taro"], ["Matcha"]],
   "milk not today, tomorrow": [[], ["Milk"]],
+  "I don't want taro anymore": [["Taro"], []],
+  "forget taro. I need 2 honeydew": [["Taro"], ["Honeydew"]],
+  "never mind the taro, 2 cases honeydew": [["Taro"], ["Honeydew"]],
+  "taro never mind": [["Taro"], []],
+  "changed my mind about the taro": [["Taro"], []],
+  "we no longer need the taro, send matcha": [["Taro"], ["Matcha"]],
+  "I'd rather have matcha than taro": [["Taro"], ["Matcha"]],
+  "taro is not what I ordered": [["Taro"], []],
+  "never mind the price, 2 cs taro": [[], ["Taro"]],
+  "don't forget the taro": [[], ["Taro"]],
+  "never mind, I found it. taro please": [[], ["Taro"]],
+  "do you no longer have taro": [[], ["Taro"]],
   "brisket: 0.5 case, ribeye 2 cs": [[], ["Brisket", "Ribeye"]],
   "brisket: 0. ribeye 2 cs": [["Brisket"], ["Ribeye"]],
   "taro can wait matcha can wait java chip now": [["Taro", "Matcha"], []],
@@ -188,6 +200,34 @@ const CASES = {
   "2 cs taro but not needed today": [["Taro"], []],
   "taro but the matcha is a no this week": [["Matcha"], ["Taro"]],
   "everything but taro can wait": [[], ["Taro"]],
+  "honeydew, taro no good": [["Taro"], ["Honeydew"]],
+  "taro no go, need cod": [["Taro"], ["Cod"]],
+  "is the taro any good": [[], ["Taro"]],
+  "last taro was no good, 2 cs taro please": [[], ["Taro"]],
+  "eggs y bacon y ham n": [["Ham"], ["Eggs", "Bacon"]],
+  "~~taro~~ matcha": [["Taro"], ["Matcha"]],
+  "matcha from now on, taro is over": [["Taro"], ["Matcha"]],
+  "10 bacon 5 ham 0 sausage": [["Sausage"], ["Bacon", "Ham"]],
+  "2 cases coke 0 sugar": [[], ["Coke Zero Sugar"]],
+  "wings (nuggets are a pass)": [["Nuggets"], ["Wings"]],
+  "is there no more taro?": [[], ["Taro"]],
+  "drop the taro to 5 cases": [[], ["Taro"]],
+  "2 cs taro scratch that 2 cs matcha": [["Taro"], ["Matcha"]],
+  "ube, 5 cs taro cancel that 5 cs matcha": [["Taro"], ["Matcha", "Ube"]],
+  "taro\nscratch that\nmatcha": [["Taro"], ["Matcha"]],
+  "taro scratch that matcha": [["Taro"], []],
+  "cancel that taro, 2 cs matcha": [["Taro"], ["Matcha"]],
+  "2 cs taro, skip it if you're out": [[], ["Taro"]],
+  "2 cs taro drop it off friday": [[], ["Taro"]],
+  "2 cs taro and don't forget it please": [[], ["Taro"]],
+  "matcha x taro": [["Taro"], ["Matcha"]],
+  "2 cases x taro and 3 x matcha": [[], ["Taro", "Matcha"]],
+  "taro x matcha \u2713": [["Taro"], ["Matcha"]],
+  "taro \u2713 matcha \u2717": [["Matcha"], ["Taro"]],
+  "\u2705 taro \u274c matcha": [["Matcha"], ["Taro"]],
+  "taro? no matcha? yes": [["Taro"], ["Matcha"]],
+  "taro: skip matcha: 2 cs": [["Taro"], ["Matcha"]],
+  "bleach, no ultra san": [["Ultra San\u2122 sanitizer"], ["Bleach"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
@@ -197,6 +237,8 @@ for (const [text, [go, stay]] of Object.entries(CASES)) {
   for (const row of stay) if (ruledOut(text, row)) { bad += 1; console.log(`wrongly hidden: ${text} => ${row}`, refusals(text)); }
 }
 if (ruledOut("ramen no", "Ramen", true) || !ruledOut("no ramen no", "Ramen", true)) { bad += 1; console.log("typing: ramen no"); }
+const AWAY = { "actually I want the matcha instead": true, "not this one, do you have ube?": true, "forget taro. I need 2 honeydew": true, "taro instead of matcha": false, "can I get taro instead": false, "2 cases of taro for Friday": false, "how much is this one": false, "do you have a different size of taro": false, "I changed my mind, how do I open an account instead?": true, "Not This One": true };
+for (const [text, away] of Object.entries(AWAY)) if (turnsAway(text, "Taro") !== away) { bad += 1; console.log(`question box: ${text} should be ${away}`); }
 // A long message with no punctuation has to be read while they type.
 const LONG = "hello we are a small cafe in tumon and would like to order some brisket and ribs for a party next friday please let us know what we have ".repeat(15);
 const started = performance.now();
