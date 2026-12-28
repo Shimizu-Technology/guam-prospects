@@ -1,0 +1,45 @@
+{
+  "held": true,
+  "routes": ["", "breads", "donuts", "cakes", "visit"],
+  "slug": "crown-bakery",
+  "businessName": "Crown Bakery",
+  "shortName": "Crown Bakery",
+  "structure": "awning-and-counter",
+  "theme": {
+    "crown": "#114734",
+    "awning": "#3f9c7e",
+    "crest": "#efe4b0",
+    "wall": "#e6e3d4",
+    "window": "#0b3224",
+    "crust": "#b86d2b",
+    "openLight": "#c2362b"
+  },
+  "preloadFonts": ["rokkitt-latin-wght-normal", "cabin-latin-wght-normal"],
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "The bakery's own bread photos are 600 px wide, too small to fill a page, so one loaf sits on the counter under an original drawing of its striped awning. The opening line carries the answer."
+    }
+  },
+  "signatureMoment": {
+    "heading": "Order by two",
+    "story": "The opening reads Guam's clock and leads with the day you'd pick up your bread. Slide the order time past the 2 pm cutoff and every ticket on the shelves below moves to its next pickup day."
+  },
+  "system": {
+    "name": "Bread days",
+    "days": ["Every day: most breads, in the shop", "Next day, guaranteed: bread ordered by 2 pm with a deposit", "Two days: artisan breads", "Days of the week: maple bacon and ube donuts"]
+  },
+  "contact": {
+    "phones": [
+      { "label": "(671) 734-GUAM (4826)", "tel": "+16717344826" },
+      { "label": "(671) 734-4322", "tel": "+16717344322" },
+      { "label": "(671) 734-4321", "tel": "+16717344321" }
+    ],
+    "email": "info@crownbakeryguam.com",
+    "cakeEmail": "cakeorders@crownbakeryguam.com",
+    "street": "121 Route 10 (Vietnam Veterans Memorial Highway)",
+    "place": "Barrigada Tri-Intersection",
+    "landmarks": "Next to Shell/Foody’s, across from 76 Circle K",
+    "hours": "Open daily 6 am to 8 pm, including most holidays"
+  }
+}
