@@ -5,7 +5,7 @@ import { Drawing } from "../art/Drawing";
 import { paintBags, paintFocaccia, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, packLine, type Bread, type GroupId } from "../data";
-import { loadSearch, ready, type Find } from "../find";
+import { loadSearch, ready, soFar, type Find } from "../find";
 import site from "../site.json";
 
 const FIRST = 3;
@@ -134,9 +134,9 @@ export function BreadPage() {
     set({ q: words });
     setBox({ words, address: words });
   };
-  const type = (words: string) => {
+  const type = (words: string, how: string | undefined) => {
     stopWaiting();
-    setByLetter(words.length - box.words.length === 1);
+    setTyping(!!how && !/paste|drop/i.test(how));
     // The first letter is the step Back undoes, so it's written at once.
     if (!cameFrom()) return write(words);
     setBox((b) => ({ ...b, words }));
@@ -175,14 +175,14 @@ export function BreadPage() {
     el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
   }, [box.words]);
   const words = box.words.trim();
-  // While a word is still being typed it can look like one we don't know, so the page waits for a pause before it says so.
+  // The beginning of a name can look like a word we don't know, so the page waits for a pause, or Enter, before it says so.
   // A pasted sentence is finished already.
-  const [byLetter, setByLetter] = useState(false);
-  const [paused, setPaused] = useState(words);
+  const [typing, setTyping] = useState(false);
   useEffect(() => {
-    const wait = window.setTimeout(() => setPaused(words), 600);
+    if (!typing) return;
+    const wait = window.setTimeout(() => setTyping(false), 800);
     return () => window.clearTimeout(wait);
-  }, [words]);
+  }, [box.words, typing]);
   // The search loads by itself. What's typed before it's here stays in the box, and is searched as soon as it is.
   const [find, setFind] = useState<Find | null>(ready);
   const [missing, setMissing] = useState(false);
@@ -205,16 +205,13 @@ export function BreadPage() {
   }, [find, wanted]);
   const { found, unsure, old } = useMemo(() => {
     if (!words || !find) return { found: null, unsure: false, old: false };
-    const now = find(words);
-    if (!now.unsure) return { found: now, unsure: false, old: false };
-    if (byLetter && paused !== words && /[\p{L}]$/u.test(box.words)) {
-      // Until then the old rows only keep their place. They can't be seen or tapped, because the new words may refuse them.
-      const before = words.replace(/\s*\S+$/u, "");
-      const then = before ? find(before) : null;
-      if (then && !then.unsure) return { found: then, unsure: false, old: true };
-    }
-    return { found: now, unsure: true, old: false };
-  }, [words, paused, byLetter, box.words, find]);
+    const now = typing ? soFar(words, find) : find(words);
+    if (now) return { found: now, unsure: !!now.unsure, old: false };
+    // Until then the old rows only keep their place. They can't be seen or tapped, because the new words may refuse them.
+    const before = words.replace(/\s*\S+$/u, "");
+    const then = before ? find(before) : null;
+    return { found: then && !then.unsure ? then : null, unsure: false, old: true };
+  }, [words, typing, find]);
 
   return (
     <div className="ab-range" data-searching={words !== "" || undefined}>
@@ -232,10 +229,11 @@ export function BreadPage() {
               placeholder="Try pan de sal"
               autoComplete="off"
               enterKeyHint="search"
-              onChange={(e) => type(e.target.value)}
+              onChange={(e) => type(e.target.value, (e.nativeEvent as InputEvent).inputType)}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                 e.preventDefault();
+                setTyping(false);
                 catchUp();
                 // On a phone the keyboard goes away, and the answer is under it.
                 if (window.matchMedia("(pointer: coarse)").matches) e.currentTarget.blur();

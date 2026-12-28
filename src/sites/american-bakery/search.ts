@@ -1758,6 +1758,8 @@ const SAID_PLAINLY: [RegExp, Plainer][] = [
   // "Pita, please don't be late", "pita fresh, never frozen"
   [/\s*[,;.!]?\s*\b(?:(?:and|but|please|pls) )*(?:don['’]?t|do not|never) (?:be|come|arrive|show up) (?:too )?late(?: (?:again|please|pls|this time|today|thanks))*(?=\s*(?:[,;.!?\n]|$))/gi, " "],
   [/\bfresh\s*,?\s*(?:and )?(?:never|not) frozen\b/gi, "fresh"],
+  // "We don't have any more pita can we get 3 cases"
+  [new RegExp(`(?<=^\\s*|[,;.!?\\n]\\s*)(?:i|we) (?:(?:don['’]?t|do not) have any|have no|got no)(?: more)? ${UP_TO}(?: left)?\\s*[,;.]?\\s+(?=(?:can|could|may) (?:i|we) (?:please )?(?:get|have|order) (?:\\d|some|more|an? ))`, "giu"), "we need $1, "],
   [new RegExp(`(?<=^\\s*|[,;.\\n]\\s*)((?:(?:need|want|get|send|i|we|please) )*${AMOUNT_OF}(?:${WHEAT_OR_WHITE})) fresh${ENDS}`, "giu"), "$1 bread fresh"],
   // "Swap white in for the wheat", "swap in white for wheat", "swap 2 cs pita for 3 cs focaccia"
   [new RegExp(`(?<![\\p{L}\\p{N}])(?<!\\b(?:don['’]?t|do not|not|never|no need to|you|they|u) )(?:swap|switch|sub|substitute|trade|change|put|bring|send) (?:in (?:the |some )?${UP_TO}|(?:the |some )?${UP_TO} in) (?:for|instead of|in place of) (?:the |my |our )?${UP_TO}(?: please| pls)?${ENDS}`, "giu"), (all: string, a: string | undefined, b: string | undefined, not: string) => onlySecond(all, not, (a ?? b)!)],
@@ -2128,9 +2130,16 @@ const counted = (breads: Bread[]) => `${breads.length} ${breads.length === 1 ? "
 
 /** No bread has a word this long or a gap this wide, and reading one is slow. Only the search sees it shortened. */
 const noRuns = (text: string) => text.replace(/([\p{L}\p{M}]{200})[\p{L}\p{M}]+/gu, "$1").replace(/[^\S\n]{20,}/g, " ").replace(/\n{20,}/g, "\n");
+const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)\\s*(?:,|;| and | & )\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)(?: please| pls)?[\\s.!?]*$`, "iu");
 /** A search the page can stand behind. A piece that isn't clear is named beside the breads that are, and one that could be about any of them holds everything back. */
 export function find(asked: string): Found {
   const query = noRuns(asked);
+  // "Pullman no wheat and hamburger buns no seeds": each keeps its own "no".
+  const own = OWN_NO.exec(query);
+  if (own && isOurs(withoutAmount(bare(own[1]!))) && isOurs(withoutAmount(bare(own[3]!)))) {
+    const each = [find(`${own[1]} no ${own[2]}`), find(`${own[3]} no ${own[4]}`)], both = [...new Set(each.flatMap((f) => [...f.breads, ...f.near]))];
+    if (each.every((f) => f.breads.length || f.near.length)) return { line: CLOSEST, note: IF_ALLERGY, breads: [], near: both };
+  }
   const base = () => {
     const only = KIND_ONLY.exec(query);
     return only ? onlyKind(findPlain(query), (only[2] ?? only[3] ?? only[4])!, only[5]!) : findPlain(query);
@@ -2285,4 +2294,47 @@ function look(query: string): { found: Found; wanted: string; afterNo: boolean; 
   // The breads they named are here, and the rest of the order is named under the line.
   const line = noWheat ? NO_WHEAT_NAMED : rest ? `${counted(breads)} for part of your order` : counted(breads);
   return { found: { line, note: beside, rest, breads, near: also }, wanted, afterNo: rulesOut, out };
+}
+
+/** A name can be typed by its own words, by what else it's called, or by the shelf it's on. */
+const SHELF_WORDS: Record<Bread["group"], string> = { loaves: "loaf loaves toast bread breads", buns: "bun buns", rolls: "roll rolls", flat: "", sweet: "sweet rolls pastries", crumbs: "", pies: "pie pies" };
+const lettersOf = (text: string) => fold(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const STARTS = new Map(
+  BREADS.map((b) => {
+    const own = [...lettersOf(b.name), ...lettersOf(b.also ?? "")];
+    return [b, [...new Set([...own.flatMap((w) => [w, `${w}s`]), lettersOf(b.name).join(""), ...lettersOf(SHELF_WORDS[b.group]), ...(/hamburger|brioche|king/i.test(b.name) ? ["burger", "burgers"] : [])])]];
+  }),
+);
+/** The breads whose names have a word beginning with each of these: "ham" and "hamburger b" are on the way to "hamburger buns". */
+const begunBy = (text: string): Bread[] => {
+  const said = lettersOf(withoutAmount(bare(text)));
+  if (!said.some((w) => /\p{L}/u.test(w))) return [];
+  const all = BREADS.filter((b) => said.every((w) => STARTS.get(b)!.some((n) => n.startsWith(w))));
+  // "Pan" is the pan de sal before it's the focaccia's pan.
+  const named = all.filter((b) => lettersOf(b.name).join(" ").startsWith(said.join(" ")));
+  return [...named, ...all.filter((b) => !named.includes(b))];
+};
+
+/**
+ * What the page shows while a word is still being typed. Any beginning of a name is a match, and an answer that finds nothing
+ * is null, so the page can wait for a pause before it says so. What they turn down is gone at once, and so is everything when
+ * it may be about an allergy.
+ */
+export function soFar(typed: string, search: (text: string) => Found = find): Found | null {
+  const now = search(typed);
+  if (/^We can’t tell/.test(now.line) || now.note?.includes("allergy")) return now;
+  let begun = begunBy(typed);
+  // "2 cs pita, ham": the last one is still on its way. After any "no", the search alone decides.
+  const cut = begun.length ? null : /^([^]*\p{L}[^]*?)(?:\s*[,;\n&+]\s*|\s+and\s+)([^,;\n&+]*\p{L}[^,;\n&+]*)$/iu.exec(typed);
+  if (cut) {
+    const before = search(cut[1]!), last = begunBy(cut[2]!);
+    if (last.length && before.breads.length && !before.unsure && !before.near.length && !before.note && !TURNED.test(typed) && !new RegExp(`\\b(?:${NO})\\b`, "iu").test(typed)) begun = [...before.breads, ...last];
+  }
+  const failed = now.unsure || !(now.breads.length || now.near.length);
+  if (!begun.length) return failed ? null : now;
+  // Each word is whole already, and the search has its answer.
+  const said = lettersOf(typed), whole = said.every((w) => begun.some((b) => STARTS.get(b)!.includes(w))) && begun.every((b) => now.breads.includes(b) || !lettersOf(b.name).join(" ").startsWith(said.join(" ")));
+  if (!failed && !now.rest && (begun.every((b) => now.breads.includes(b)) || (whole && now.breads.length))) return now;
+  const breads = [...new Set([...(failed ? [] : now.breads), ...begun])];
+  return { line: counted(breads), breads, near: [] };
 }

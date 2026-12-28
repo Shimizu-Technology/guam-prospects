@@ -7,6 +7,7 @@ export type Find = typeof import("./search").find;
 export type MovedOn = typeof import("./search").movedOn;
 
 let loaded: Find | null = null;
+let begun: typeof import("./search").soFar | undefined;
 let turned: MovedOn = () => false;
 let coming: Promise<Find> | undefined;
 
@@ -34,10 +35,20 @@ const safely =
     }
   };
 
+/** The answer while a word is still being typed, or null when it's too soon to say. */
+export const soFar = (text: string, find: Find): Found | null => {
+  try {
+    return begun ? begun(text, find) : find(text);
+  } catch {
+    return null;
+  }
+};
+
 export function loadSearch(): Promise<Find> {
   coming ??= import("./search").then(
     (m) => {
       turned = m.movedOn;
+      begun = m.soFar;
       return (loaded = safely(m.find));
     },
     (e: unknown) => {

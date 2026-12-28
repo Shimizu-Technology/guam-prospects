@@ -30,13 +30,13 @@ import { build } from "esbuild";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = await build({
-  stdin: { contents: `export { find, movedOn } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
+  stdin: { contents: `export { find, movedOn, soFar } from "./search"; export { askAbout, askSearch } from "./ask"; export { BREADS } from "./data";`, resolveDir: here, loader: "ts" },
   bundle: true,
   write: false,
   format: "esm",
   platform: "node",
 });
-const { find: search, movedOn, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
+const { find: search, movedOn, soFar, askSearch, askAbout, BREADS } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 /** The same words always find the same breads, so each search runs once. */
 const answers = new Map();
 const find = (typed) => {
@@ -938,6 +938,32 @@ for (const [a, isA] of PAIRED) {
   }
   for (const t of ["no brioche, just brioche buns", "no pandesal, just pan de sal", "no croutons, only croutons", "you have no wheat?", "you have no seeds?", "why no seeds", "pita, no milk", "im celiac, pita, no rye", "wheat allergy, white, no rye", "how come no gluten free pita", "dont swap pita in for the focaccia"]) { typedAll.push(t); none(t, () => true, "Nothing they can be sure of:"); }
   for (const [t, only] of [["no buns, just hot dog buns", /hot dog/i], ["no buns, just brioche", /brioche/i], ["no rolls, just taro rolls", /taro/i], ["japanese pullman but only the uncut one", /uncut/i], ["instead of the large pan de leche can you do the small", /leche, small/i], ["swap our wheat hot dog buns for the white", /^Hot Dog/]]) { typedAll.push(t); check(t, anyRow(find(t)).length > 0 && anyRow(find(t)).every((x) => only.test(x.name)), "Only that one:"); }
+}
+
+/* 10zc. Typed one letter at a time: no step towards a name says it wasn't found, and a bread stays once it's there. A no still takes it away at once. */
+{
+  const steps = (text) => [...text].map((_, i) => text.slice(0, i + 1).trim());
+  for (const [text, item] of [...BREADS.flatMap((b) => [[b.name, b], [b.name.toLowerCase().replace(/,/g, ""), b]]), ...["loaves", "buns", "rolls", "pita & focaccia", "sweet", "croutons", "pies", "burger buns", "dinner rolls", "english muffins", "wheat bread", "white bread", "sandwich bread", "pandesal", "roman meal", "pita, hamburger buns"].map((t) => [t, null])]) {
+    let there = false;
+    for (const step of steps(text)) {
+      const f = soFar(step, find), rows = f ? anyRow(f) : [], has = item ? rows.includes(item) : rows.length > 0;
+      count += 1;
+      if (!rows.length || (there && !has)) wrong.push(`Lost on the way to “${text}”: ${step}`);
+      there ||= has;
+    }
+    count += 1;
+    if (!there) wrong.push(`Never there: ${text}`);
+  }
+  for (const [a, isA] of PAIRED) for (const [b] of PAIRED) for (const no of ["no X", "not X", "skip the X", "minus X", "without X", "hold the X", "dont want X", "forget the X", "cancel X", "X is out", "leave out the X", "no more X"]) {
+    const said = no.replace("X", a);
+    for (const t of a === b ? [`${a} ${said}`, `${a}, ${said}`] : [`${b}, ${said}`, `${a} ${said}, ${b}`]) {
+      const f = soFar(t, find);
+      searchedNo += 1;
+      count += 1;
+      if (f && anyRow(f).some((x) => isA.test(x.name))) { shownAnyway += 1; wrong.push(`Still there after the no: ${t}`); }
+    }
+  }
+  for (const t of ["wheat allergy", "gluten free", "pita, nut allergy"]) { count += 1; if (!/^We can’t tell/.test(soFar(t, find)?.line ?? "")) wrong.push(`An allergy never waits: ${t}`); }
 }
 
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
