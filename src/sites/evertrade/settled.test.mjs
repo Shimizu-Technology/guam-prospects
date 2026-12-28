@@ -217,6 +217,34 @@ for (const [query, off] of [["hotel pans no full size", "88002"], ["steam table 
   if (!answer.found.length || codes.includes(`"code":"${off}"`)) wrong.push(`${query}: ${off} goes to Ask`);
 }
 
+/* Only nos, to two kinds of thing: nothing is listed. */
+for (const query of ["no black lids and dinner napkins", "no black lids or 16 oz cups", "no paper towels or trash bags"]) {
+  const answer = check(query, [], [/./]);
+  if (answer.chart || answer.parts || !/Ask Evertrade/.test(answer.head ?? "")) wrong.push(`${query}: doesn't offer Ask`);
+}
+/* A no said another way, or after the thing. */
+const [CUPS, BLACK_LID] = [[/^Clear plastic cup \| 16/, /^Paper cup, white \| 16/], [/\blid.*black|C-KDL516/i]];
+for (const query of ["black lids can wait, 16 oz cups 5 cs friday", "we ordered black lids by mistake, wanted 16 oz cups", "16 oz cups for the wedding, none of that black lids", "last guy sent black lids, we need 16 oz cups not that", "send 16 oz cups, NOT the black lids ones, those are too big", "i dont want black lids, what about 16 oz cups", "black lids no, 16 oz cups"]) check(query, CUPS, BLACK_LID);
+check("vinyl gloves and 16 oz cups please, black lids we still got tons", [...CUPS, /vinyl gloves/i], BLACK_LID);
+check("black lids - 2, 16 oz cups - 0, vinyl gloves - 3", [/C-KDL516/, /^Vinyl gloves/], [/\bcup \|/, /^Paper cup|^Clear plastic cup|^Styrofoam cup|^Tumbler/]);
+check("Need: napkins. Don't need: forks", [/napkin/i], [/fork/i]);
+check("forks no, spoons", [/spoon/i], [/fork/i]);
+check("napkins only, straws can wait", [/napkin/i], [/straw/i]);
+check("napkins and forks can wait, need 2 cs trash bags", [/^Trash bag/], [/napkin/i, /fork/i]);
+check("i cannot use bagasse, 9x9 boxes", [/^Hinged/], [/bagasse/i]);
+for (const query of ["napkins, forks and straws can wait", "napkins, straws can wait", "tongs, forks, spoons no"]) check(query, [], [/./]);
+check("spoons can wait, forks 2 cs", [/fork/i], [/spoon/i]);
+check("latex gloves not needed, nitrile gloves", [/nitrile/i], [/latex/i]);
+check("straws - 0, lids - 4", [/\blid/i], [/straw \|/i]);
+{
+  const ids = (query) => search(query).found.map((one) => one.id).sort().join();
+  for (const query of ["is 16 oz cups on the shelf today", "16 oz cups, no fewer than six per pack"]) {
+    count += 1;
+    if (ids(query) !== ids("16 oz cups")) wrong.push(`${query}: not the same rows as "16 oz cups"`);
+  }
+  if (!/^These come closest/.test(heading(search("16 oz cups, no fewer than six per pack"), ""))) wrong.push("no fewer than six per pack: not shown as closest");
+}
+
 /* Words in the question form that turn down the item it's about, and words that don't. */
 for (const [title, code, words, off] of [
   ["Styrofoam cup", "12B12", "no foam please", true], ["Styrofoam cup", "12B12", "do you have this in paper? no foam cups or plastic cups", true], ["Styrofoam cup", "12B12", "max 8 oz", true], ["Styrofoam cup", "12B12", "no lids needed, 2 cases", false],

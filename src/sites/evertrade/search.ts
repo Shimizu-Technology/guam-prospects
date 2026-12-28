@@ -9,7 +9,7 @@ import { notListed, saysOf, traitAt, wantedIn, type Says, type Trait, type Wante
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
 import { pairSubject, type CupLids } from "./pairs";
-import { lastCheck, namedNos } from "./lastCheck";
+import { lastCheck, namedNos, onlyNos, sorted } from "./lastCheck";
 export { turnsDown } from "./lastCheck";
 import { settled } from "./settled";
 import { asWritten, codesJoined, written, type Spelling } from "./written";
@@ -2808,10 +2808,14 @@ const searchText = (query: string, group: string): Answer => {
   }
   return worded(unsaidOf(rest, answer.raw, plain.odd));
 };
+const LEAST_PACKED = /,?\s*\b(?:(?:with )?(?:no|not) (?:fewer|less) than|at least|min(?:imum)?(?: of)?) (?:\d+|two|three|four|five|six|eight|ten|twelve) (?:per|to a|in a|a|each) (?:pack|sleeve|case|box|bag)\b/i;
 /** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
 export const search = (query: string, group = ""): Answer => {
-  const answer = beforeLast(query, group);
-  const { text, asks, lines } = settled(query, WORDS);
+  // "16 oz cups, no fewer than six per pack": the cups, and the packs beside them.
+  const rest = query.replace(LEAST_PACKED, "");
+  if (rest !== query && rest.trim()) return { ...asSaid(search(rest, group), query.trim(), rest.trim()), left: true };
+  let answer = beforeLast(query, group);
+  const { text, asks, lines, off } = settled(query, WORDS);
   // A question about why there's none, or a line saying they've run out, isn't a no.
   const said = asks || (!/\b(?:no|not)\b/i.test(text) && text !== query) ? text : query;
   // "No black lids, 12 oz cups with clear lids": a new line starts at the cups, and it's marked for the check.
@@ -2821,7 +2825,19 @@ export const search = (query: string, group = ""): Answer => {
   }, one);
   const typed = marked(said);
   const names = (word: string) => KIND.test(single(word)) || LID_WORD.test(single(word)) || (/\d{3}|[a-z]\d|\d[a-z]/.test(word) && CODES.has(word));
-  return lastLook(answer, typed, namedNos(typed, marked(text), names), marked) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+  const nothing: Answer = { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+  if (!asks && onlyNos(typed, names, single)) return nothing;
+  // Said without a "no", or with it after the thing: what's wanted first, then each no said plainly.
+  const apart = some(answer) || asks || off ? undefined : sorted(query);
+  const plain = apart ? `${apart.wish}, ${apart.off.map((one) => `no ${one}`).join(", ")}` : "";
+  if (apart && plain !== query) {
+    let next = search(plain, group);
+    // A line that got lost beside the no is looked up without it. The last look below still knows the no.
+    const alone = next.also ? search(apart.wish, group) : next;
+    if (!alone.also && !alone.left && some(alone)) next = alone;
+    if (some(next) && !next.unclear) answer = asSaid(asSaid(next, query.trim(), plain), query.trim(), apart.wish);
+  }
+  return lastLook(answer, typed, [...namedNos(typed, marked(text), names), ...(plain ? namedNos(plain, plain, names) : [])], marked) ?? nothing;
 };
 /** Nothing that prints what they turned down is shown, in any line, chart or list of codes. Nothing at all when that's every row. */
 function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>, marked: (one: string) => string): Answer | undefined {

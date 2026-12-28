@@ -342,7 +342,7 @@ for (const query of ["deliver napkins to Hyatt", "deliver napkins to Andersen", 
   if (ids(answer) !== NAPKINS || !answer.go) fail(query, `napkins and a link: "${top(answer)}" ${ids(answer)}`);
 }
 // Still a refusal, or nothing asked for.
-for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "Need: napkins. Don't need: forks", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs", "no more napkins", "cover up the napkins", "napkins, no price increase", "napkins? not today", "no quote needed on napkins", "can you drop 2 cs napkins from my order", "enough napkins to last a year", "this is so bad with rice, napkins", "can you ship our napkins to the dump", "hi, we have C-KC16. can you send rice", "we have napkins, need more forks"]) {
+for (const query of ["no napkins left", "we ran out of forks, no need for more", "no need for napkins", "napkins? not anymore", "in lieu of napkins", "no 72 ea packs", "no more napkins", "cover up the napkins", "napkins, no price increase", "napkins? not today", "no quote needed on napkins", "can you drop 2 cs napkins from my order", "enough napkins to last a year", "this is so bad with rice, napkins", "can you ship our napkins to the dump", "hi, we have C-KC16. can you send rice", "we have napkins, need more forks"]) {
   count += 1;
   const answer = search(query, "");
   if (shown(answer).length || answer.parts) fail(query, `shows ${ids(answer)}`);
