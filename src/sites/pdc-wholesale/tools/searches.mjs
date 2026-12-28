@@ -350,7 +350,7 @@ export const KEPT = [
   ["2 cs iceberg, scratch that, get romaine instead", /Romaine/, { never: /Iceberg/ }], ["already have iceberg. looking for romaine", /Romaine/, { never: /Iceberg/ }], ["iceberg is a no this week, 3 cs romaine", /Romaine/, { never: /Iceberg/ }],
   ["iceberg not today, 2 cs romaine", /Romaine/, { never: /Iceberg/ }], ["returning 2 cs iceberg, need romaine", /Romaine/, { never: /Iceberg/ }], ["why is there no romaine", /Romaine/, { never: /Iceberg/ }],
   ["how come no romaine", /Romaine/, { never: /Iceberg/ }], ["you have no romaine?", /Romaine/, { never: /Iceberg/ }], ["you dont have romaine?", /Romaine/, { never: /Iceberg/ }],
-  ["2 cs eggs, swap in romaine for the iceberg", undefined, { lines: ["2 cs eggs", "swap in romaine for the iceberg"], never: /Iceberg/ }], ["swap 2 cs romaine in for the iceberg please, 3 cs tomatoes", undefined, { lines: ["swap 2 cs romaine in for the iceberg please", "3 cs tomatoes"], never: /Iceberg/ }], ["swap in romaine for iceberg and garlic for onions", "unsure"],
+  ["2 cs eggs, swap in romaine for the iceberg", undefined, { lines: ["2 cs eggs", "romaine"], never: /Iceberg/ }], ["swap 2 cs romaine in for the iceberg please, 3 cs tomatoes", undefined, { lines: ["2 cs romaine", "3 cs tomatoes"], never: /Iceberg/ }], ["swap in romaine for iceberg and garlic for onions", "unsure"],
   ["don't swap romaine for iceberg", "unsure"], ["dont sub iceberg with romaine", "unsure"], ["86 list: iceberg, romaine", "unsure"],
   ["86 list: cucumbers, romaine", "unsure"], ["banned items: iceberg", "unsure"], ["not this week: iceberg, 2 cs romaine", "unsure"],
   ["no shrimp, just prawns", "unsure"], ["no eggs, just chada", "unsure"], ["no shoyu, just soy sauce", "unsure"],

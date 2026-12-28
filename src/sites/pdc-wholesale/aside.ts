@@ -65,29 +65,32 @@ const SHORT: [RegExp, string][] = [
   [/\b(without|no|not) ((?:any )?(?!(?:cold|other|more|special|custom)\b)[a-z-]+) cuts\b/gi, "$1 $2"],
   [/(\b(?:without|no|not) [a-z]+) and (?=(?:an? )?(?:\d+ )?(?:cases?|cs|bags?|box(?:es)?) )/gi, "$1, "],
 ];
-/** "Gum... no wait, cookies", "2 cs ribeye, get thighs instead", "change pork belly to pork butt", "swap in pork butt for pork belly". */
+/** "Gum... no wait, cookies", "2 cs ribeye, get thighs instead", "change pork belly to pork butt". */
 const PLEASE = "(?:(?:and|but|then|actually|or rather|just|please|pls|ok|i|we|i['\u2019]?ll|we['\u2019]?ll|let['\u2019]?s|can|could|you|u) )*";
 const SEND = `${PLEASE}(?:(?:make (?:it|that)|change (?:it|that) to|switch (?:it|that)? ?to|get|give|send|do|want|need|use|take|bring|have)(?: me| us)? )?`;
 const ITEM = "[^,;.!?()\\n]";
-const TRADES: { said: RegExp; swapIn?: boolean }[] = [
-  { said: new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)(?:[ ,;.]*[,;.] *| [-\u2013\u2014] | (?=(?:but|then) ))${SEND}(${ITEM}{3,40}?),? instead(?! of)\\b`, "gi") },
-  { said: new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)[ ,;.]+(?:oh |oops |sorry |actually )*(?:no,? wait|wait,? no|actually,? no)[ ,;.]+${SEND}(${ITEM}{3,})`, "gi") },
-  { said: new RegExp(`\\b(?:swap|switch|sub|trade) in (?:the |some )?(${ITEM}{3,40}?) for (${ITEM}{3,})`, "gi"), swapIn: true },
-  { said: new RegExp(`\\b(?:swap|switch|replace|trade|exchange|change)(?: out)? (?!(?:it|that|this|them|to|from|in)\\b)(${ITEM}{3,40}?) (?:for|to|with) (${ITEM}{3,})`, "gi") },
+const KEEP = "(?<!\\b(?:don['\u2019]?t|do not|not|never|won['\u2019]?t|can['\u2019]?t) )";
+const TRADES: RegExp[] = [
+  new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)(?:[ ,;.]*[,;.] *| [-\u2013\u2014] | (?=(?:but|then) ))${SEND}(${ITEM}{3,40}?),? instead(?! of)\\b`, "gi"),
+  new RegExp(`(?<!${ITEM})(${ITEM}{3,60}?)[ ,;.]+(?:oh |oops |sorry |actually )*(?:no,? wait|wait,? no|actually,? no)[ ,;.]+${SEND}(${ITEM}{3,})`, "gi"),
+  new RegExp(`${KEEP}\\b(?:switch|exchange|change)(?: out)? (?!(?:it|that|this|them|to|from|in)\\b)(${ITEM}{3,40}?) (?:for|to|with) (${ITEM}{3,})`, "gi"),
 ];
+/** The other way around: "swap in pork butt for pork belly", "swap pork butt in for the pork belly". Two swaps in one go are for a person. */
+const SWAP_IN = new RegExp(`${KEEP}\\b(?:swap|switch|sub|trade) (?:in (?:the |some )?(${ITEM}{3,40}?)|(?!(?:in|it|that|this|them)\\b)(${ITEM}{3,40}?) in) for ((?:(?! and )${ITEM}){3,})(?=[,;.!?()\\n]|$)`, "gi");
 const AMOUNT = /^\s*(?:(?:the|my|our|all|please|pls|can|could|i|we|you|need|want|send|get|give|me|us|of|\d+(?:\.\d+)?|cs|cases?|boxe?s?|bags?|dozen|dz|lbs?) )*/i;
+/** "Cancel last week's tripe, send pork belly instead" already says so. */
+const CALLED_OFF = /^(?:cancel|skip|drop|forget|remove|scratch|hold|stop|lose|minus|leave)\b/i;
 /** The new one stays where it was, and the old one is a no at the end. Only when the shared last check reads it as turned down too. */
 function traded(query: string): string {
   const off: string[] = [];
-  let text = query;
-  for (const { said, swapIn } of TRADES)
-    text = text.replace(said, (all: string, first: string, second: string) => {
-      const [about, next] = swapIn ? [second, first] : [first, second];
-      const old = about.replace(AMOUNT, "").trim();
-      if (!old || !ruledOut(all, old)) return all;
-      off.push(old);
-      return next.trim();
-    });
+  const trade = (all: string, about: string, next: string) => {
+    const old = about.replace(AMOUNT, "").replace(/ (?:please|pls|thanks|thx)$/i, "").trim();
+    if (!old || CALLED_OFF.test(old) || !ruledOut(all, old)) return all;
+    off.push(old);
+    return next.trim();
+  };
+  let text = query.replace(SWAP_IN, (all: string, first: string | undefined, second: string | undefined, about: string) => trade(all, about, first ?? second ?? ""));
+  for (const said of TRADES) text = text.replace(said, trade);
   return off.length > 0 ? [text.replace(/[\s,;.!?]+$/, ""), ...off.map((old) => `no ${old}`)].join(", ") : query;
 }
 export function inFull(query: string): string {
