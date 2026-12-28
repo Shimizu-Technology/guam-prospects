@@ -197,6 +197,7 @@ export function AskSheet({
   typed = false,
   nameLabel = "Your business",
   removable = true,
+  refused,
   onClose,
 }: {
   title: string;
@@ -215,6 +216,11 @@ export function AskSheet({
   nameLabel?: string;
   /** The buyer can take the picked item off the message. Set false when the rows are choices they made themselves, such as a cut they built. */
   removable?: boolean;
+  /**
+   * True when their words turn down the picked item: `(text) => ruledOut(text, "OMO Lavender 1 kg")`. Before Preview the sheet then asks whether to
+   * keep it. Called with what they typed, without our plain question. Leave it out if the site does this itself.
+   */
+  refused?: (text: string) => boolean;
   onClose: () => void;
 }) {
   // The key the sheet opened with, even if the site changes its props while it's open.
@@ -225,12 +231,22 @@ export function AskSheet({
   const [preview, setPreview] = useState(false);
   // A buyer who rewrites the question ("no brisket, just Kraft") can take the item they tapped off the message.
   const [off, setOff] = useState(() => takenOff.has(draftKey));
+  /** Asking "Still asking about ...?", and the words it was settled for. Changing them can raise it again. */
+  const [still, setStill] = useState(false);
+  const settled = useRef<string | null>(null);
   const picked = removable ? about.filter(([label]) => !STAYS.test(label)) : [];
   const rows = off ? about.filter((row) => !picked.includes(row)) : about;
   const previewRef = useRef<HTMLDivElement>(null);
   const previewButton = useRef<HTMLButtonElement>(null);
   const previewed = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const stillRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!still) return;
+    stillRef.current?.focus({ preventScroll: true });
+    stillRef.current?.parentElement?.scrollIntoView({ block: "nearest" });
+  }, [still]);
 
   useEffect(() => {
     if (!preview) {
@@ -255,6 +271,7 @@ export function AskSheet({
       ours.set(draftKey, at < 0 && once ? value.indexOf(suggest) : at);
     }
     setText(value);
+    setStill(false);
     if (value === question) drafts.delete(draftKey);
     else drafts.set(draftKey, value);
   }
@@ -311,6 +328,16 @@ export function AskSheet({
 
   function submit(e: FormEvent) {
     e.preventDefault();
+    const own = suggest && ourStart() >= 0 ? text.slice(0, ourStart()) + text.slice(ourStart() + suggest.length) : text;
+    // Untouched, it's our own question, or the search that listed this item.
+    if (refused && !off && picked[0] && text !== question && text !== settled.current && refused(own)) setStill(true);
+    else setPreview(true);
+  }
+
+  function settle(keep: boolean) {
+    if (keep) settled.current = text;
+    else takeOff(true);
+    setStill(false);
     setPreview(true);
   }
 
@@ -386,10 +413,25 @@ export function AskSheet({
             </label>
             <label className="kit-field">
               <span>Phone or email for the reply</span>
-              <input type="text" name="reply" required autoComplete="email" value={reply} onChange={(e) => remember({ business, reply: e.target.value })} />
+              <input type="text" name="reply" required pattern=".*(@|(\d\D*){7}).*" title="A phone number with at least 7 digits, or an email address" autoComplete="email" value={reply} onChange={(e) => remember({ business, reply: e.target.value })} />
             </label>
           </div>
-          <div className="kit-actions">
+          {still && picked[0] && (
+            <div role="group" aria-labelledby="kit-still">
+              <p id="kit-still" ref={stillRef} tabIndex={-1} style={{ outline: "none" }}>
+                Still asking about {picked[0][1]}?
+              </p>
+              <div className="kit-actions">
+                <button type="button" className="kit-button" data-quiet="" onClick={() => settle(true)}>
+                  Keep it
+                </button>
+                <button type="button" className="kit-button" data-quiet="" onClick={() => settle(false)}>
+                  Remove it
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="kit-actions" style={still ? { display: "none" } : undefined}>
             <button ref={previewButton} type="submit" className="kit-button">
               Preview message
             </button>
