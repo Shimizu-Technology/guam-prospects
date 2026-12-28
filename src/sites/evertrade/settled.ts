@@ -19,6 +19,7 @@ const SPELLED: [RegExp, string][] = [
   [/\binter-?folded\b(?= napkins?)/gi, "interfold"],
   [/\bsee[- ]thr(?:u|ough)\b/gi, "clear"],
   [/\bheavyduty\b/gi, "heavy duty"],
+  [/\b(?:tnx|thnx|thanx|tks)\b/gi, "thanks"],
   [/\bstemware\b/gi, "stemmed glasses"],
   [/\b(?:long|tall|short)[- ]stem(?:med)?\b/gi, "stemmed"],
   [/\bscotch ?brite?\b/gi, "scotch-brite"],
@@ -219,7 +220,7 @@ const BESIDE: [RegExp, string][] = [
   [/(?<=[a-z]) n (?=[a-z\d])/gi, " and "],
 ];
 /** "Napkins but please do not include gloves": the same as "no gloves". */
-const LEAVE_OUT = /[,;]?\s*\b(?:but |and )?(?:(?:please|pls|plz|kindly)[, ]+)?(?:(?:do not|don['’]?t) (?:(?:please|pls) )?(?:include|add|send|give (?:me|us)|put in|mix in|throw in)(?: (?:me|us))?|exclude|leave (?:off|out)|hold(?= the (?!order|rest|delivery|line|door)[a-z])(?![^\n]*\b(?:till|until|for|by|at)\b))(?: (?:any|the))?\s+(?=[a-z\d])/gi;
+const LEAVE_OUT = /[,;]?\s*\b(?:but |and )?(?:(?:please|pls|plz|kindly)[, ]+)?(?:(?:do not|don['’]?t) (?:(?:please|pls) )?(?:include|add|send|give (?:me|us)|put in|mix in|throw in)(?: (?:me|us))?|(?<=(?:but|and|please|pls) )(?:exclude|leave (?:off|out)|hold(?= the (?!order|rest|delivery|line|door)[a-z\d]))(?![^\n]*\b(?:till|until|for|by|at)\b))(?: (?:any|the))?\s+(?=[a-z\d])/gi;
 /** "We don't have any more napkins, can we get 3 cases": out of them, and ordering more. */
 const RESTOCK = /^\s*(?:(?:hi|hello|hey|so|ok)[ ,!.]+)*(?:(?:we|i)(?: are|['’]?re| am|['’]?m)? )?(?:(?:all |completely |totally |just )?(?:do not|don['’]?t) have (?:any(?: more)?|anymore|no more)|(?:have|got) no more|(?:have|got) no|(?:all |just )?(?:ran |run |running )?out of|no more)(?: of)? (?:the |our )?([^,;.?!\n]+?)(?: left| anymore)?[,;.!]?\s+(?:(?:so|and|please|pls) )*(?:(?:can|could|may) (?:we|i|you)(?: please)? (?:get|have|order|send|bring|do)(?: us| me)?|(?:we |i )?(?:need|want)|(?:please |pls )?send(?: us| me)?)(?: (?:another|more|some))?(?: (\d+ ?(?:cs|cases?|bx|boxes|packs?|cartons?|ctns?|dozen|dz|sleeves?|rolls?)?))?(?: more)?(?: of (?:them|those|it))?(?: (?:please|pls|thanks))*[\s.?!]*$/i;
 /** "No milk this week" is a no to milk, whichever week it is. */
@@ -239,9 +240,14 @@ export function settled(typed: string, words: Words): Settled {
   text = text.replace(/\b(?:without|w\/o|minus) (?:a |the |any )?wrapp(?:ers?|ings?)\b/gi, "not wrapped").replace(/\b(no|not|except|without|minus) ((?:the |any )?)straw-less sippers?(?: (?:lids?|ones?|kinds?))?\b/gi, "$1 $2straw-less").replace(/\bno (?:the |any )?(?=straw-less\b(?! (?:sipper )?lids?))/gi, "not ");
   // Both the pads and the foil print it as "heavy duty".
   if (/\b(?:pads?|foil|scourers?)\b/i.test(text)) text = text.replace(/\bheavy\b(?![ -]?(?:duty|weight))/gi, "heavy duty");
-  text = text.replace(LEAVE_OUT, (all, at: number) => (at > 0 && oursIn(text.slice(0, at), words) ? " not " : all));
+  text = text.replace(LEAVE_OUT, (all, at: number) => (at > 0 && !/[.;:\n]/.test(text) && oursIn(text.slice(0, at), words) ? " not " : all));
   const low = RESTOCK.exec(text);
   if (low && oursIn(low[1]!, words) && !/\b(?:no|not|but|only)\b/i.test(low[1]!)) text = `${low[2] ? `${low[2].trim()} ` : ""}${low[1]!}`;
+  // "Red and green, no blue": either of the two will do.
+  const HUE = "(?:red|green|blue|black|white|yellow|brown|clear|natural|purple|tan|orange|pink|beige)";
+  text = text.replace(new RegExp(`(?<!\\b(?:no|not|without|or|nor|except)(?: [a-z]+)? )\\b(${HUE})(?: and | ?& ?)(${HUE})\\b(?=[^,;.\\n]*,? (?:no|not|without) )`, "gi"), "$1 or $2");
+  // "Not the whole opener": not the opener.
+  text = text.replace(/\b(no|not|without)( the)? (?:whole|entire|complete)(?= [a-z]+)/gi, "$1$2");
   if (OFF.test(text)) return { text, nothing: true };
   const wants = NONE_THERE.exec(text);
   if (wants && (words.code(wants[1]!) || wordsOf(wants[1]!).some((word) => words.kind(word)))) return { ...settled(wants[1]!, words), asks: true };

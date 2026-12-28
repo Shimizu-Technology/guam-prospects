@@ -60,7 +60,8 @@ const SAYS = {
     return from ? fact.endsWith(from.toLowerCase()) : /U\.S\. made/.test(one.detail ?? "") ? false : undefined;
   },
   Size(one, fact) {
-    const all = `${one.title.replace(/medium density/i, "")} ${one.size ?? ""} ; ${(one.codes ?? []).map(([label]) => label).join(" ; ")}`;
+    // "Medium" can be how heavy a fork is, or how dense a board.
+    const all = `${fact === "medium" ? one.title : one.title.replace(/medium density/i, "")} ${one.size ?? ""} ; ${fact === "medium" ? (one.detail ?? "") : ""} ; ${(one.codes ?? []).map(([label]) => label).join(" ; ")}`;
     if (/^[sml]/.test(fact)) {
       const letters = (one.size ?? "").split(", ").some((size) => /^(?:S|M|L|XL|XXL)$/.test(size)) || /\b(?:small|medium|large)\b/i.test(all);
       const sized = /[″×#]|\boz\b|\bgal\b|\bmm\b|\bft\b/.test(`${one.title} ${one.size ?? ""}`);

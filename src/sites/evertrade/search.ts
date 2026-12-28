@@ -2622,7 +2622,7 @@ function readsWell(title: string): string {
   const kinds = telling.size ? [...stuff, ...telling] : [];
   const nouns = [...alone].filter((one) => !telling.size || !stuff.includes(one));
   // "Vinyl gloves, no small" says it once. "Knives, no steak knives" needs its noun: "no steak" is dinner.
-  const plainly = kinds.every((one) => /^[\d#½⅓⅔¼⅙⅑]/.test(one) || /^(?:x*small|medium|x*large|x{1,2}[sl]|shallow|deep|heavy|thin|thick|tall|short|long|big|mini|jumbo|giant|regular|round|square|oval|rectangular|flat|domed?|wrapped|unwrapped|serrated|disposable|reusable|folding|colou?red|blank|custom|assorted)$/i.test(one) || MATERIAL.test(one) || BRAND.test(one.toLowerCase()));
+  const plainly = kinds.every((one) => /^[\d#½⅓⅔¼⅙⅑]/.test(one) || /^(?:x*small|medium|x*large|x{1,2}[sl]|shallow|deep|heavy|thin|thick|tall|short|long|big|mini|jumbo|giant|regular|round|square|oval|rectangular|flat|domed?|wrapped|unwrapped|serrated|disposable|reusable|folding|colou?red|blank|custom|assorted)$/i.test(one) || MATERIAL.test(one) || /^[A-Z][a-z]+$/.test(one));
   const no = [...(kinds.length ? [plainly ? orLast(kinds) : `${orLast(kinds)} ${thing}`] : []), ...nouns];
   return [name.replace(/^(\d+-compartment )?(.*?)(\d+-compartment )/i, (_, first: string | undefined, before: string, last: string) => `${first ?? ""}${last}${before.toLowerCase()}`).replace(/^togo\b/i, "To-go"), no.length ? `no ${kinds.length && nouns.length > 1 ? no.join(", no ") : orLast(no)}` : "", ...others].filter(Boolean).join(", ");
 }
@@ -2819,6 +2819,10 @@ export const search = (query: string, group = ""): Answer => {
     const [kept, off] = [searchText(apart[1]!, group), searchText(apart[2]!, group)];
     if (kept.found.length && off.found.length && !kept.parts && !kept.found.some((one) => off.found.includes(one))) answer = { ...inPlaceOf(kept, [apart[2]!], group), raw: answer.raw, title: resultsFor(query.trim()) };
   }
+  // "Tongs, not the short ones": the list gives lengths, and nobody here can say which one is short.
+  const vague = !some(answer) && !answer.parts ? /^([^,;\n]+?),? (?:but )?(?:no|not) (?:the |any |too )?(short|long|small|big|little|tiny|huge|tall|cheap|flimsy|thin|heavy|old)(?: (?:ones?|kinds?|types?|stuff))?[\s.!]*$/i.exec(text) : null;
+  const besides = vague && searchText(vague[1]!, group);
+  if (besides && some(besides) && !besides.parts && !besides.unclear) answer = unsaidOf(besides, query.trim(), [vague[2]!]);
   if (instead) answer = inPlaceOf(answer, instead, group);
   if (aside) answer = { ...answer, say: `The list doesn't say anything about “${aside}”, so we can't tell that part.`, order: true };
   if ((instead || aside) && some(answer) && !answer.parts) answer = { ...answer, title: resultsFor(query.trim()) };

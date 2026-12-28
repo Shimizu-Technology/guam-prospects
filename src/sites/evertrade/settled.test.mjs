@@ -131,6 +131,11 @@ for (const query of ["no paper wrapped straws", "9x9 bagasse only no foam", "9 i
   if (/wrappeds|styrofoams|box box|\b(\w+?)s? \1s?\b/i.test(said) || (/no 3″/.test(said) && !/3 ?(?:in|″|")/.test(query))) wrong.push(`${query}: headed ${said}`);
 }
 
+check("cutting boards red and green no blue", [/^Cutting board/], []);
+if (!search("cutting boards red and green no blue").found.length) wrong.push("cutting boards red and green no blue: only close");
+check("can opener blade only not the whole opener", [/^Can opener blade/], [/^Can opener(?! blade)/]);
+if (!/“short”/.test(check("need tongs for the buffet, not the short ones", [/^Tong/], []).say ?? "")) wrong.push("tongs, not the short ones: doesn't say short isn't listed");
+
 /* Leaving something out of a heading says the thing once. */
 for (const [query, title] of [
   ["plates without dividers", "Plates, no dividers"], ["vinyl gloves no small", "Vinyl gloves, no small"], ["paper cups no 24 oz", "Paper cups, no 24 oz"], ["clear cups no 12 oz", "Clear cups, no 12 oz"],
