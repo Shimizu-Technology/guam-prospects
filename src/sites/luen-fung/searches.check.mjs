@@ -467,6 +467,9 @@ const PRECHECK = [
   ["A w/o B", "A", "B"], ["5 cs A (NOT B)", "A", "B"], ["2 cs A, no B, and 2 cs C", "AC", "B"],
   ["last time A, this time B", "B", "A"], ["last week 2 cs A, this week 3 cs B", "B", "A"], ["A last time, B this time", "B", "A"], ["besides A we also need B", "AB", ""], ["besides A we need B too", "AB", ""], ["besides A what do you have", "", "A"], ["do not include A with my B", "B", "A"],
   ["A if you have it, if not B", "AB", ""], ["B if no A", "AB", ""], ["the customers dont like A, send B", "B", "A"], ["nobody buys A, send B", "B", "A"], ["A exclude B", "A", "B"],
+  ["cancel A. keep B", "B", "A"], ["A, no longer needed. 5 cs B", "B", "A"], ["A not needed. 5 cs B", "B", "A"], ["5 cs B. A later", "B", "A"], ["5 cs B, A next week", "B", "A"], ["we got A last week so this week only B", "B", "A"],
+  ["got A, wanted B", "B", "A"], ["you sent A, we ordered B", "B", "A"], ["yes to B, no to A", "B", "A"], ["switch from A to B", "B", "A"], ["send B. not the A one", "B", "A"], ["no problem if out of A, 2 cs B is fine", "B", "A"],
+  ["dont want to run out of A this weekend", "A", ""], ["we dont have any A left for the weekend", "A", ""], ["not a huge order, just 2 cs A and 1 B", "AB", ""], ["4 cs A no subs for Tumon cafe Friday", "A", ""], ["A, no B, plus C and charcoal", "AC", "B"], ["A if you have it", "A", ""], ["A and B", "AB", ""],
   ["2 cs A. no B", "A", "B"], ["I need A. Please leave out B and C", "A", "BC"], ["A. skip the B", "A", "B"], ["no A or B just C and charcoal", "C", "AB"], ["2 boxes A", "A", ""], ["Hey, could you guys send over a couple cases of A to our restaurant tomorrow morning?", "A", ""],
 ];
 const EACH = Number(process.env.EACH ?? 24);
@@ -482,6 +485,8 @@ group("the check before the graders: what's wanted is there, and what's refused 
   return gone ? `${typed}: no ${gone}` : a.kind === "order" && /^(?:u got|do yall|can u|how much r)/.test(typed) ? `${typed}: ${heading(a)}` : "";
 }));
 
+group("when and please around a thing don't make it only the closest", ["A asap", "send A", "A this friday", "A for tomorrow please", "4 cs A no subs for Tumon cafe Friday", "2 cs A for the store", "A, no lids"].flatMap((say) => ["napkins", "oxtail", "tilapia", "chicken thighs", "trash bags"].map((x) => say.replace("A", x))), (typed) => tryOne(typed, (a) => (a.kind === "all" ? "" : `is ${a.kind}`)));
+group("a word that isn't on the row is still only the closest", ["organic napkins asap", "fresh tilapia friday", "kosher oxtail please", "imported trash bags for the store"], (typed) => tryOne(typed, (a) => (a.kind === "all" ? "says it's what they asked for" : "")));
 group("besides one thing, or if there's none of it, they want both and nothing's left out", ["besides A we also need B", "besides A we need B too", "A if you have it, if not B", "B if no A"].flatMap((say) => Array.from({ length: EACH }, (_, i) => say.replace("A", THINGS[(i * 7) % 24]).replace(/\bB\b/, THINGS[(i * 7 + 5) % 24]))), (typed) =>
   tryOne(typed, (a) => { const out = [...a.leftOut, ...a.parts.flatMap((p) => p.leftOut ?? [])]; return out.length > 0 ? `${typed}: left out ${out}` : a.guess ? `${typed}: waits` : ""; }));
 

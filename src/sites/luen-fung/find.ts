@@ -2180,6 +2180,26 @@ const isSafety = (w: string) => /^(?:latex|powder|powdered|sulfite|bpa|palm|yeas
 const cameToNothing = (found: Found) => found.kind !== "service" && found.kind !== "all" && !found.gone && !found.cant && found.lines.length + found.close.length === 0 && found.parts.every((p) => p.lines.length === 0 && !p.gone && !p.cant);
 
 /** Search the list. Whatever goes wrong in here, the page stays up with what they typed, and they can ask us. */
+/** Said around an order, and nothing about the thing itself. */
+const A_DAY = "(?:today|tonight|tomorrow|tmrw|tmr|asap|a\\.s\\.a\\.p\\.?|(?:mon|tues?|wed(?:nes)?|thurs?|fri|sat(?:ur)?|sun)(?:day)?|weekend|week|month|morning|afternoon|evening|noon|lunch ?time)";
+const AROUND = new RegExp(`\\b(?:for|by|before|on|at|to|in) (?:(?:the|our|my|this|next|a|tomorrow) )*(?:${A_DAY}|stores?|shops?|restaurants?|cafe|kitchen|pick ?up|delivery)\\b|\\b(?:this|next|every) ${A_DAY}|\\b${A_DAY}(?![a-z'’-])|\\b\\d{1,3} ?(?:x|cs|cases?|bx|box(?:es)?|ctns?|cartons?)\\b(?: of\\b)?|\\b(?:hi|hello|hey|hafa adai|please|pls|plz|thanks?(?: you)?|(?:we|i)(?:['’]?d)?(?: would)? (?:need|want|like|ordered|wanted)|need|want(?:ed)?|ordered|keep|yes to|looking for(?: the)?|no subs|for [a-z]+ (?:cafe|restaurant|store|shop)|send|bring|(?:can|could) (?:you|u|we|i)(?: (?:please|get|have))?|do (?:you|u)(?: guys)? (?:have|sell|carry)|us|me|just|only|also|rush|urgent|this time|is fine|instead)\\b`, "gi");
+/** Is it that thing, with nothing but when and please around it? Then it's an item, and never "the closest". */
+function plainMatch(all: Line[], found: Found, asked: string): Found {
+  if (found.kind === "order") return found.parts.some((p) => p.kind === "closest") ? { ...found, parts: found.parts.map((p) => (p.kind === "closest" && !p.missed && !p.gone && !p.cant && isPlain(all, p.lines, p.typed, found.leftOut) ? { ...p, kind: "all" as const } : p)) } : found;
+  if (found.kind !== "closest" || found.guess || found.missed || found.browse || found.byName || found.cant || found.close.length > 0 || found.lines.length === 0) return found;
+  return isPlain(all, found.lines, asked, found.leftOut) ? { ...found, kind: "all" } : found;
+}
+function isPlain(all: Line[], lines: Line[], asked: string, leftOut: string[]): boolean {
+  const said = asked.replace(TO_PLACE, "").replace(NO_OTHERS, "").toLowerCase();
+  const out = leftOut.map((text) => text.toLowerCase().replace(/^(?:no|not|without|w\/o|except|exclud\w+) /, ""));
+  // Only what's left of it once the part with the no is gone.
+  const kept = said.split(/[,.;\n]+|(?=\b(?:no|not|without|w\/o|except|exclud\w+|minus|skip|but)\b)/).filter((piece) => !out.some((text) => piece.includes(text)) && !/^\W*but\W*$/.test(piece));
+  if (out.length > 0 && kept.join("").length === said.length) return false;
+  const core = kept.join(", ").replace(AROUND, " ").replace(/\s+/g, " ").replace(/^[\s,]+|[\s,!?.]+$/g, "");
+  if (!/[a-z]{3}/.test(core) || core === said.trim()) return false;
+  const alone = findOnce(all, core);
+  return alone.kind === "all" && (out.length > 0 ? lines.every((l) => alone.lines.includes(l)) : lines.length === alone.lines.length && lines.every((l) => alone.lines.includes(l)));
+}
 export function findLines(all: Line[], asked: string): Found {
   try {
     const found = findWanted(all, asked);
@@ -2288,13 +2308,25 @@ function withoutWho(typed: string, pages: Book): string {
   // "-Joe", "(Joe @ Proa)" and "deliver to 123 Marine Corps Dr" are who it's from and where it goes.
   const signed = signature(typed);
   const left = (signed ? typed.slice(0, -signed.length) : typed).replace(TO_ADDRESS, "").replace(TO_STREET, "").replace(NOTE_AT_END, "").replace(/^\W*(?:(?:hi|hey|hello|please|pls)\b\W*)*circle k\b(?: (?:in |at )?(?:tamuning|tumon|dededo|yigo|mangilao|hag[aå]t[nñ]a|agana|barrigada|harmon|agat|santa rita|sinajana|yona|mongmong|maite|piti|chalan pago))?[\s:,–—-]*(?=[a-z\d])/i, "").replace(/\bany (?:flavou?rs?|kinds?|types?|ones?|sorts?) (?:but|except)\b/gi, "except").replace(/\b(?:(?:we|i) )?(?:don['’]?t|do not) have an? (?:supplier|vendor|source) for(?= )/gi, "need").replace(/^((?!.*\ball of it\b)[^,;.\n]*[a-z] )'?cept(?= [a-z])/i, "$1except").replace(/\b(?:(?:we|i) )?(?:(?:could|can|will|[a-z]*['’]ll) )?(?:live|go|do|manage|down to) (?:without|no) (?=[a-z])/gi, "no ");
+  // "Other napkins than dinner napkins".
+  const than = left.match(/^\W*(?:(?:do you have|need|want|send) )?(?:any |some )?(?:an)?other (?<kind>[a-z][a-z ]*?) than (?<one>[a-z][a-z ]*?)[\s.!?]*$/i)?.groups;
+  if (than?.kind && than.one && !mayHurt(than.one) && [than.kind, than.one].every((piece) => (thingsNamed(piece, pages) ?? []).length === 1)) return `${than.kind}, not ${than.one}`;
+  // "Anything but apple juice" is about juice.
+  const anyBut = left.match(/^\W*(?:(?:i|we|need|want|send|show|me|us) )*anything but (?:the )?(?<one>[a-z]+ (?:[a-z]+ )*(?<kind>[a-z]+))[\s.!]*$/i)?.groups;
+  if (anyBut?.one && anyBut.kind && !mayHurt(anyBut.one)) {
+    const [one, kind] = [anyBut.one, anyBut.kind].map((name) => ((thingsNamed(name, pages) ?? []).length === 1 ? lookUp(pages.every, pages, name, false) : null));
+    if (one?.exact && kind?.exact && kind.found.length > one.found.length && one.found.every((l) => kind.found.includes(l))) return `${anyBut.kind}, not ${anyBut.one}`;
+  }
+  // "Foam cups or paper cups in 12 oz": the size is said of both.
+  const sized = left.match(/^\W*(?<a>[^,.;!?\n\d]+?) (?<or>or|and|&) (?<b>[^,.;!?\n\d]+?),? in (?<size>\d+(?:\.\d+)? ?(?:oz|z|ounces?|lbs?|gal|gallons?))[\s.!?]*$/i)?.groups;
+  if (sized?.a && sized.b && sized.size && [sized.a, sized.b].every((piece) => !saysNo(piece) && (thingsNamed(piece, pages) ?? []).length === 1)) return `${sized.a} ${sized.size} ${sized.or} ${sized.b} ${sized.size}`;
   const both = BOTH.map((said) => left.match(said)?.groups).find((said) => said?.one && said.two);
   // "Chicken if no shrimp" may be about what's in it.
   if (both?.one && both.two && !(mayHurt(both.one) && /\bif no\b/i.test(left) && !/\b(?:left|in stock|available)\b/i.test(left)) && !saysNo(both.two) && !saysNo(both.one) && (thingsNamed(both.one, pages) ?? []).length === 1 && namesAny(both.two, pages)) return `${both.one}, ${both.two}`;
   const short = /[a-z]{3}/i.test(left) ? left : typed;
   // "No foam cups, plates, trays": the no is over every line of it.
   const over = short.match(new RegExp(`^((?:\\W*(?:please|pls))?\\W*no (?:${MATERIAL}))( [^,;:.!?\\n]+(?:,[^,;:.!?\\n]+?){2,}?)(?:[\\s,]*\\b(?:please|pls|thanks?|thank you)\\b)*[\\s.!]*$`, "i"));
-  const plain = short.replace(/,? \(((?:not|no) [a-z][^()\n]*)\)/gi, (all: string, no: string) => ((thingsNamed(no, pages) ?? []).length === 1 ? `, ${no}` : all)).replace(/\b(?:a )?couple(?: of)? (?=(?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2 ").replace(/\bsend over\b/gi, "send").replace(/\b(?:you guys|you all|y['’]?all)(?= (?:send|bring|drop|deliver|ship)\b)/gi, "you").replace(/\b(today|tomorrow|tmrw|tmr|mon|tues?|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday) (?:morning|afternoon|evening)\b/gi, "$1");
+  const plain = short.replace(/,? \(((?:not|no) [a-z][^()\n]*)\)/gi, (all: string, no: string) => ((thingsNamed(no, pages) ?? []).length === 1 ? `, ${no}` : all)).replace(/\b(?:a )?couple(?: of)? (?=(?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2 ").replace(/\bsend over\b/gi, "send").replace(/(?<=[a-z]),? (?:is |are )?no longer (?:needed|wanted)\b/i, " not needed").replace(/\b(?:(?:we|i) )?(?:(?:really|just) )?(?:don['’]?t want to|do not want to|don['’]?t wanna|can['’]?t|cannot|can not) (?:run|be) out of (?=[a-z])/gi, "need ").replace(/^\W*(?:(?:we|i) )?(?:don['’]?t|do not) have any (?:more )?([a-z][a-z ]*?) left\b(?: for (?:the |this )?(?:weekend|week|party|event|fiesta|today|tomorrow))?/i, "need $1").replace(/\b(?:it['’]?s )?not (?:a |an )?(?:very |that |super )?(?:huge|big|large) (?:order|one)\b[\s,.;:-]*(?:(?:but|just) )*/gi, "").replace(/\b(?:you guys|you all|y['’]?all)(?= (?:send|bring|drop|deliver|ship)\b)/gi, "you").replace(/\b(today|tomorrow|tmrw|tmr|mon|tues?|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday) (?:morning|afternoon|evening)\b/gi, "$1");
   // "Forks(no) napkins(yes)", "forks: no napkins: yes", "forks=no, napkins=yes".
   const marked = plain.replace(/^\W*(?:(?:hi|hey|hello|please|pls)\b[\s,.!]*)+/i, "").replace(/(?:[\s,.!]*\b(?:please|pls|plz|thanks?|thank you)\b)+[\s.!]*$/i, "");
   const marks = [...marked.matchAll(/([a-z][a-z' ]*?)(?:\s*\(\s*(yes|no)\s*\)|\s*[:=]\s*(yes|no)\b|\s+(yes|no)(?=\s+[a-z]|[\s.!]*$))[\s,.;]*/gi)];
@@ -2318,6 +2350,10 @@ const NOW = "(?:this (?:time|week|month|order)|today|now)";
 const NEW_ONE = "(?:(?:we|i|just|only|need|want|send|get|do|its|it['’]s|please) )*";
 /** What they had before and what they want now. */
 const OLD_AND_NEW = [
+  // "Got trash bags, wanted tilapia", "you sent forks, we ordered napkins".
+  /^\W*(?:(?:i|we|you|u|yall|they) )?(?:got|received|sent(?: (?:us|me))?|gave us|brought) (?:the |us |me )?(?<no>[^,.;!?\n\d]+?)\s*(?:[,.;]\s*(?:but )?|\bbut )(?:(?:i|we) )?(?:wanted|ordered|asked for|needed) (?<yes>[^,.;!?\n]+?)[\s.!]*$/i,
+  // "No problem if you're out of forks, 2 cs napkins is fine".
+  /^\W*(?:no (?:problem|worries|prob)|it['’]?s (?:ok|okay|fine)|ok(?:ay)?|fine) if (?:(?:you|u|ya|yall)(?:['’]?(?:re|r)| are)? )?(?:all )?out of (?:the )?(?<no>[^,.;!?\n\d]+?)\s*[,.;]\s*(?:(?:just|then|so|we|i|need|want|send|take|will|['’]ll) )*(?<yes>[^,.;!?\n]+?)(?: (?:is|are) (?:fine|ok|okay|good))?(?: please| pls)?[\s.!]*$/i,
   new RegExp(`^\\W*${BEFORE},? ${AMOUNT}(?<no>[^,.;!?\\n\\d]+?)\\s*[,.;]\\s*(?:but |and )?${NOW},? ${NEW_ONE}(?<yes>[^,.;!?\\n]+?)[\\s.!]*$`, "i"),
   new RegExp(`^\\W*${AMOUNT}(?<no>[^,.;!?\\n\\d]+?) ${BEFORE}\\s*[,.;]\\s*(?:but |and )?${NEW_ONE}(?<yes>[^,.;!?\\n]+?) ${NOW}(?: please| pls)?[\\s.!]*$`, "i"),
   /^\W*(?:(?:the|our|my) )?(?:customers?|guests?|people|folks|kids|staff|crew|boss|chef|cooks?|clients?|diners|students|everyone|everybody) (?:really |just )?(?:don['’]?t|do not|doesn['’]?t|does not|didn['’]?t|did not|never) (?:really |even )?(?:like|buy|want|order|care for|go for) (?:the |our |your )?(?<no>[^,.;!?\n\d]+?)(?: anymore| any more| at all)?\s*[,.;]\s*(?:(?:so|just|only|we|i|need|want|send|get|but|please|can you) )*(?<yes>[^,.;!?\n]+?)[\s.!]*$/i,
@@ -2468,7 +2504,9 @@ export function findWanted(all: Line[], typed: string): Found {
   const pages = bookOf(all);
   const asked = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? typed : withoutWho(typed, pages);
   const { found, not } = findTheirs(all, asked, pages);
-  return neverMissed(noBeatsYes(found, asked, not, pages));
+  const read = plainMatch(all, neverMissed(noBeatsYes(found, asked, not, pages)), asked);
+  // "Not dinner napkins" was our way of putting "other than dinner napkins".
+  return read.leftOut.some((text) => /^not /.test(text) && !typed.includes(text)) ? { ...read, leftOut: read.leftOut.map((text) => (typed.includes(text) ? text : text.replace(/^not /, ""))) } : read;
 }
 /** "We don't see rice on our list" is never said over rows that print it. */
 function neverMissed(found: Found): Found {
@@ -2695,6 +2733,8 @@ const REWORDS: [said: RegExp, make: (words: Reworded, at: number, m: RegExpExecA
   [/(?<=\b(?:no|not|without|w\/o|skip) (?:(?:any|the|a|in) )*)(?:gallon|gal)s?(?: (?:jugs?|cartons?|bottles?|sizes?|packs?|containers?|ones?|cans?|jars?|tubs?|boxes))?(?=\s*(?:$|[,;.\n!?)]|\b(?:and|or|please|pls)\b))/gi, (words, at, m) => words.put(at, at + m[0].length, "1 gallon")],
   // "Napkins if you have it", "rice if available".
   [/(?<=[a-z\d)]),? (?:only )?if (?:(?:you|u|ya|yall)(?: guys)? (?:still )?(?:have|got|carry|sell)(?: (?:it|them|any|some|that|those))?(?: (?:in stock|left))?|(?:it['’]?s |they['’]?re |its )?(?:available|in stock))(?=\s*(?:$|[,;.\n!?)]|\b(?:please|pls|thanks?)\b))/gi, (words, at, m) => words.put(at, at + m[0].length, "")],
+  // "Rice and vinegar" is two things, and rice vinegar is one.
+  [/(?<=\brice) (?:and|&|n|\+)(?= vinegar\b)/gi, (words, at, m) => words.put(at, at + m[0].length, ",")],
   // "Foam cups 12z".
   [/(?<=\b\d{1,3}(?:\.\d+)?) ?z(?![a-z\d])/gi, (words, at, m) => words.put(at, at + m[0].length, " oz")],
   [/(?<=[a-z] )(?<!\ball of it\b[^,;.\n]*)cept(?= [a-z])/gi, (words, at, m) => words.put(at, at + m[0].length, "except")],
