@@ -84,7 +84,7 @@ const JA = {
     `${JA_LINK}(?<no>${JA_LIST})(?:の(?:代わり|かわり|替わり)に|では?なくて?|じゃなくて?|よりも?|を?(?:やめ|止め)て)\\s*(?<want>${JA_LIST})${JA_ASK}`,
   ),
   over: [] as RegExp[],
-  but: pick(`${JA_LINK}(?<no>${JA_LIST})以外の(?<want>${JA_LIST})${JA_ASK}`),
+  but: pick(`${JA_LINK}(?<no>${JA_LIST})以外の(?<want>${JA_LIST})${JA_ASK}`, `${JA_LINK}(?<no>${JA_LIST})(?:なし|無し|抜き|ぬき)[での]\\s*(?<want>${JA_LIST})${JA_ASK}`),
   no: pick(`${JA_LINK}(?<no>${JA_LIST})${JA_NO}`, `${JA_LINK}(?<no>${JA_LIST})(?:で(?:は)?|じゃ)なく(?:て)?`),
   later: pick(`${JA_LINK}(?<later>${JA_LIST})${JA_WAIT}`, `(?:来週|再来週|来月|次回)は?\\s*(?<later>${JA_LIST})${JA_ASK}`),
   past: pick(`${JA_BEFORE}\\s*(?<past>${JA_LIST})(?:でした|だった|を?(?:頼み|注文し|もらい|買い|お願いし)まし?た|を?(?:頼んだ|注文した|もらった|買った))(?:が|けど|けれど|ので|から)?`, `(?:前回|先週|先月|この前)(?:の注文)?は\\s*(?<past>${JA_LIST})`, `(?<past>${JA_LIST})は(?:前回|先週|先月|この前)(?:でした|だけ)?`, `${JA_LINK}(?<past>${JA_LIST})(?:を|は)?(?:返品|返却)(?:し(?:ます|たい(?:です)?|て(?:ください|下さい)?)|です|で|希望(?:です)?)?(?:${JA_PLEASE})?`),
@@ -160,7 +160,7 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     if (but && !(but.no!.match(letters) ?? []).every((no) => (but.want!.match(letters) ?? []).some((want) => sameCard(no, want)))) return null;
     const both = turned ?? but;
     if (both) {
-      said.push({ say: "want", text: (both.want ?? both.want2)!, asked: true }, { say: "no", text: both.no!, line: Boolean(but) || !/\bnot\b|n['’]?t\b/i.test(clause) || /\bnot\b.*\bbut\b/i.test(clause) || TIME.test(clause) });
+      said.push({ say: "want", text: (both.want ?? both.want2)!, asked: true }, { say: "no", text: both.no!, line: but ? !/(?:なし|無し|抜き|ぬき)[での]/.test(clause) : !/\bnot\b|n['’]?t\b/i.test(clause) || /\bnot\b.*\bbut\b/i.test(clause) || TIME.test(clause) });
       [open, bare] = [false, 0];
       continue;
     }
@@ -188,7 +188,9 @@ export function readClauses(text: string, japanese: boolean, refuses: (clause: s
     if (!want || (either && !added)) return null;
     const asked = Boolean(want.ask || want.end?.trim() || want.when?.trim() || MANY.test(want.want!.replace(letters, "")));
     // "No rice, udon": the udon may be turned down too.
-    if (open && !added && !/\byes\b/i.test(clause) && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) return null;
+    // "No ramen, udon please" asks for the udon. "No ramen, udon or soba please" may turn down all three.
+    const please = /\b(?:please|pls|plz)\W*$/i.test(clause) && items(want.want!, japanese).length === 1;
+    if (open && !added && !please && !/\byes\b/i.test(clause) && !(want.ask || want.when?.trim() || MANY.test(want.want!.replace(letters, "")))) return null;
     // "No shrimp or black cod, just dumplings" chooses between things. One "no" could still be about the recipe.
     const last = said.at(-1);
     if (last?.say === "no" && (last.text.match(letters)?.length ?? 0) > 1 && /^\W*(?:just|only)\b/i.test(clause)) last.line = true;

@@ -1951,6 +1951,8 @@ const KIND_OF: [RegExp, RegExp][] = [
   [/^(?:sauces?|ソース)$/i, /sauce|ソース|ponzu|ポン酢/i],
   [/^(?:roe)$/i, /ikura|tobiko|masago|mentaiko|tarako|uni/i],
 ];
+/** Frozen tuna is tuna, and 二八そば is 蕎麦, however each is written. */
+const isKindOf = (one: string, no: string) => squeeze(one).includes(squeeze(no)) || (isJapanese(no) && forms(no).some((form) => isJapanese(form) && form.length > (isKana(form) ? 1 : 0) && squeeze(one).includes(form)));
 /** Diets and allergies as often as a line of an order. */
 const DIET_WORD = /^(?:meats?|gluten|dairy|lactose|eggs?|wheat|nuts?|peanuts?|shellfish|seafood|animal|msg|alcohol|卵|玉子|たまご|小麦|肉|お肉|乳製品|ナッツ|グルテン|乳)/i;
 
@@ -2035,7 +2037,7 @@ function plainOrder(typed: string): Result | null {
     for (const one of wanted) {
       if (!apart.has(no) && mayBeIn(word(one), word(no))) return null;
       // "Frozen tuna, no tuna", "udon, no noodles": no card is one without the other.
-      if (lines(one).some((id) => lines(no).includes(id)) && (no.words.some((name) => WHOLE_CARD.has(name)) || (only && KIND_OF.some(([many, few]) => many.test(word(no)) && few.test(word(one)))) || squeeze(word(one)).includes(squeeze(word(no))))) {
+      if (lines(one).some((id) => lines(no).includes(id)) && (no.words.some((name) => WHOLE_CARD.has(name)) || (only && KIND_OF.some(([many, few]) => many.test(word(no)) && few.test(word(one)))) || isKindOf(word(one), word(no)))) {
         if (!only) return stop;
         kinds.add(no);
       }
@@ -2193,7 +2195,7 @@ function turnedDown(typed: string, loosely = false): string[] {
 }
 /** "Unagi not frozen", 冷凍ではない鰻: they want the unagi, and say how it should come. */
 const HOW_IT_COMES =
-  /[\s,;(（]*\b(?:(?:but\s+)?(?:not|never|isn['’]?t)(?: (?:be|been|the))?[\s-]+(?:frozen|fresh)|non[\s-]?(?:frozen|fresh)|unfrozen)\b[)）]?|[、,\s(（]*(?:冷凍|生)(?:(?:では|じゃ|で)な(?:い|く)(?:もの|の)?|以外の?|は不要)[)）]?/gi;
+  /[\s,;(（]*\b(?:(?:but\s+)?(?:not|never|isn['’]?t)(?: (?:be|been|the))?[\s-]+(?:frozen|fresh)|non[\s-]?(?:frozen|fresh)|unfrozen)\b[)）]?|[、,\s(（]*(?:冷凍|生)(?:(?:では|じゃ|で)な(?:い|く)(?:もの|の)?|以外の?|は不要|(?:なし|無し|抜き|ぬき)[での]?)[)）]?/gi;
 /** "Udon but not frozen tuna" is different: that's a no to the tuna. */
 function withoutHow(typed: string): string {
   return typed.replace(HOW_IT_COMES, (how, at: number) => {
