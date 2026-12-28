@@ -613,7 +613,7 @@ for (const claim of ["organic", "grass fed", "pasture raised", "hormone free", "
 /* Letters nobody can read get no list of beef. */
 for (const query of ["xyzzyspoon", "asdfgh", "plorth 3 cases", "qwerty please"]) {
   const a = ask("gibberish", query);
-  if (listed(a).length > 0 || a.start || !a.lost) fail("gibberish", query, "that we couldn't match it, and nothing listed", shows(a));
+  if (listed(a).length > 0 || a.start || !(a.lost || a.missing)) fail("gibberish", query, "that we couldn't match it, and nothing listed", shows(a));
 }
 /* A food they can't have gets the same answer wherever it stands. */
 for (const food of ["dairy", "milk", "nuts", "eggs", "pork", "soy", "gluten", "wheat", "shellfish", "cheese", "peanuts", "garlic"])
@@ -674,6 +674,55 @@ for (const query of ["no chix", "no brskt", "no t/loin", "chix, no brskt", "beef
 /* The ten cuts only start a search that's about beef, or one that names nothing but how many and by when. */
 for (const query of ["zxcv", "chuk", "gatorade", "hello", "blorp fries", "do you have treet", "2 cases xyzzy", "paper towels", "🍜"]) if (ask("no start", query).start) fail("no start", query, "no beef under it", shows(answer(query)));
 for (const query of ["oxtail", "beef stew meat", "40 lb for Friday", "how much"]) if (!ask("start", query).start) fail("start", query, "the ten to start from", shows(answer(query)));
+
+/* A list that answers yes or no for each name shows every yes and never a no, however it's written. */
+const CASED = [(t) => t, (t) => t.toUpperCase(), (t) => t.replace(/\b[a-z]/g, (c) => c.toUpperCase())];
+const FORMS = [(n, a) => `${n}(${a})`, (n, a) => `${n} (${a}),`, (n, a) => `${n}: ${a}`, (n, a) => `${n}: ${a},`, (n, a) => `${n}=${a}`, (n, a) => `${n} ${a}`, (n, a) => `${n} ${a},`, (n, a) => `${n} - ${a},`, (n, a) => `${n}: ${a}\n`];
+const RIBS = ["ribeye", "rib-roast", "tomahawk"];
+const together = (list) => list.filter((i) => RIBS.includes(i.id)).length < 2;
+let turn = 0;
+for (const [one, two] of pairsOf(PLAIN))
+  for (const [f, form] of FORMS.entries()) {
+    turn += 1;
+    if (!process.env.FULL && turn % 3 !== 0) continue;
+    const third = PLAIN[(turn * 7) % PLAIN.length];
+    const fourth = PLAIN[(turn * 11 + 3) % PLAIN.length];
+    const list = [one, two, ...(turn % 2 ? [third] : []), ...(turn % 5 === 0 ? [fourth] : [])].filter((i, at, all) => all.indexOf(i) === at);
+    if (!together(list)) continue;
+    const says = list.map((_, at) => ((at + (turn % 4 < 2 ? 0 : 1)) % 2 === 0 ? "no" : "yes"));
+    const query = CASED[turn % 3](list.map((i, at) => form(called(i).toLowerCase(), says[at])).join(" ").replace(/[,\n]$/, ""));
+    const a = ask("yes or no", query);
+    const rows = listed(a);
+    const yes = list.filter((_, at) => says[at] === "yes");
+    if (list.some((i, at) => says[at] === "no" && rows.includes(i.id)) || a.left.some((i) => yes.some((y) => y.id === (i.id ?? i))) || (rows.length > 0 && yes.some((i) => !rows.includes(i.id)))) fail("yes or no", query, `${yes.map((i) => i.id).join(" ")} and nothing else (form ${f})`, shows(a));
+    else if (rows.length === 0) fail("yes or no", query, `${yes.map((i) => i.id).join(" ")} listed`, shows(a));
+  }
+/* The "no" on the front ends at its colon, and one over a brand's product stays with that brand. */
+for (const [one, two] of pairsOf(PLAIN).filter((_, i) => i % 3 === 0 || process.env.FULL)) {
+  if (!together([one, two])) continue;
+  const [a, b] = [called(one), called(two)];
+  for (const query of [`minus ${a}: 2 cs ${b}`, `w/o ${a}: ${b} 2`, `no ${a} - 2 cs ${b}`, `not doing ${a} anymore, need ${b}`, `nobody here eats ${a}, 2 cs ${b}`, `2 cs ${b}, forget about the ${a}`, `we stopped buying ${a}, send ${b}`, `${a} is out, ${b} is in`, `2 cs ${b}, no ${a}, thx - Joann`]) wants("left out first", query, two, one);
+}
+/* Raw is the cut itself, with no cooked dish beside it. */
+for (const cut of CUTS)
+  for (const query of [`raw ${called(cut)} only`, `${called(cut)} raw only`, `uncooked ${called(cut)} only`, `raw ${called(cut)}`, `${called(cut)}, uncooked`]) {
+    const a = ask("raw", query);
+    if (!a.bare || listed(a)[0] !== cut.id || a.asksFirst) fail("raw", query, `${cut.id}, raw only`, shows(a));
+  }
+/* Who to call and where to leave it change nothing. */
+for (const item of PLAIN)
+  for (const note of ["Call Mike.", "Text Leon", "Contact Steve at Proa", "call before delivery - ask for Joe", "Sorry for texting so late!", "Leave with security if nobody's there", "Manny will sign for it", "Invoice to Joe's Diner", "no lids", "no bags, no ice", "- Vicente", "Thanks, Lorna"]) {
+    const query = `3 cases ${called(item)} for Friday. ${note}`;
+    const a = ask("notes", query);
+    if (listed(a)[0] !== item.id || a.asksFirst || a.unsure || a.out.length > 0) fail("notes", query, item.id, shows(a));
+  }
+/* What someone can't eat, said first or last. */
+for (const food of ["peanuts", "milk", "eggs", "dairy", "cheese", "soy", "gluten"])
+  for (const thing of ["beef patties", "ribeye", "brisket", "tri tip"])
+    for (const query of [`no ${food}, need ${thing}`, `no ${food}. 2 cs ${thing}`, `${thing}, no ${food}`, `need ${thing} no ${food}`]) {
+      const a = ask("can't eat", query);
+      if (a.why !== "diet" || a.rows.length > 0) fail("can't eat", query, "that we can't tell from here", shows(a));
+    }
 
 /* A kind word never changes what's left out. */
 for (const line of fs.readFileSync(path.resolve(import.meta.dirname, "../find.cases.txt"), "utf8").split("\n")) {
