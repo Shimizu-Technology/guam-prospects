@@ -63,6 +63,8 @@ const plainly = (text: string) =>
     .replace(/\bU\.S\.(?:A\.)?|\bUSA\b/g, "usa")
     .replace(/\bUS\b/g, (us) => (/[a-z]/.test(text) ? "usa" : us))
     .replace(/(?=[\u00bc-\u00be])/g, " ")
+    // Or "Ultra San\u2122" is spelled "santm".
+    .replace(/[\u2122\u00ae\u00a9\u2120]/g, "")
     .normalize("NFKD")
     .toLowerCase()
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")

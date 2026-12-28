@@ -227,6 +227,7 @@ const CASES = {
   "\u2705 taro \u274c matcha": [["Matcha"], ["Taro"]],
   "taro? no matcha? yes": [["Taro"], ["Matcha"]],
   "taro: skip matcha: 2 cs": [["Taro"], ["Matcha"]],
+  "bleach, no ultra san": [["Ultra San\u2122 sanitizer"], ["Bleach"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
