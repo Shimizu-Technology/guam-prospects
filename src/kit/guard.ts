@@ -117,9 +117,11 @@ const thingWords = (thing: string) => (/^\s*(?:(?:the|any|all|of) )*flavou?red [
 const AFTER = /^(?:no|skip|cancel|nix|scratch|drop|remove|omit|exclude|(?:do not|dont|does not|doesnt)(?: (?:want|need|like))+)$/;
 
 /** What the buyer said no to, one list of words for each thing, and what's left of their words. */
-export function refusals(text: string): { refused: string[][]; wanted: Set<string> } {
+export function refusals(text: string): { refused: string[][]; wanted: Set<string>; beside: string[][] } {
   const typed = notANo(clean(plainly(text.slice(0, 2000))));
   const refused: string[] = [];
+  /** How much of `wanted` came before each no. */
+  const said: number[] = [];
   let wanted = "";
   let at = 0;
   NO.lastIndex = 0;
@@ -133,6 +135,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
       const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
       wanted += ` ${about.slice(0, from)} `;
       refused.push(about.slice(from));
+      said.push(wanted.length);
       at = start;
       NO.lastIndex = at;
       continue;
@@ -163,6 +166,8 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const after = /(?<=\b(?!(?:and|or|nor|the|any|all|of|than|over|under|size|sizes|number|either|both|your|those|these|in|by)\b)[a-z]{2,}) (?=\d+(?:\.\d+)?(?: [a-z]|[a-z]+\b))/.exec(about) ?? (/^ ?only\b/.test(rest.slice(end)) ? /(?<=\S) (?=\d[\d.]*[a-z]+ ?$)/.exec(about) : null);
     if (after !== null && after.index > 1) end = after.index;
     refused.push(rest.slice(0, end));
+    // "Forks please, we have no forks" is a reason, not a change of mind.
+    said.push(/\b(?:have|had|got|is|are|theres|there was|why|how come)\s*$/.test(before) ? 0 : wanted.length);
     at = start + end;
     NO.lastIndex = at;
   }
@@ -179,13 +184,21 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     });
   const keep = new Set(words(left));
   const asked = left.split(/[,;!?()]|\.(?!\d)| (?:and|plus|also) /).map((part) => new Set(words(part)));
-  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/)).map((thing) => {
+  // "Ube cheesecake and guava cake, skip all cheesecake": the last word on cheesecake is no.
+  const whole = wanted + typed.slice(at);
+  const lastNo = (all: string[], i: number) => {
+    const from = said[i];
+    return from !== undefined && all.length > 0 && all.some((w) => /^[a-z]/.test(w)) && !words(whole.slice(from)).some((w) => all.includes(w));
+  };
+  const things = refused.flatMap((r, i) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/).map((thing) => ({ thing, i }))).map(({ thing, i }) => {
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
-    return some.length === 0 && all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))) ? all : some;
-  });
-  return { refused: things.filter((thing) => thing.length > 0), wanted: keep };
+    const no = some.length === 0 && (lastNo(all, i) || (all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))))) ? all : some;
+    // "Ketchup, not plastic ketchup, and forks": it's the plastic ketchup, so plastic forks stay.
+    return { no, beside: all.filter((w) => !no.includes(w) && /^[a-z]/.test(w)) };
+  }).filter(({ no }) => no.length > 0);
+  return { refused: things.map(({ no }) => no), wanted: keep, beside: things.map(({ beside }) => beside) };
 }
 
 /** What a row prints, without what it says it's free of: "Zero Sugar" and "powder free" don't print sugar or powder. */
@@ -238,7 +251,7 @@ const outside = (row: string[], { n, unit, most, even }: Limit) => {
 };
 
 /** One search is checked against many rows. */
-let last: { text: string; refused: string[][]; limits: Limit[] } | undefined;
+let last: (ReturnType<typeof refusals> & { text: string; limits: Limit[] }) | undefined;
 
 /**
  * True when this row must not be shown for this search. `printed` is everything the row shows: name, brand, size, pack, kind.
@@ -246,13 +259,17 @@ let last: { text: string; refused: string[][]; limits: Limit[] } | undefined;
  */
 export function ruledOut(typed: string, printed: string, typing = false): boolean {
   const text = typing ? typed.replace(/\s+(?:n|no|not|non)$/i, "") : typed;
-  if (last?.text !== text) last = { text, refused: refusals(text).refused, limits: limits(text) };
-  const { refused } = last;
+  if (last?.text !== text) last = { text, ...refusals(text), limits: limits(text) };
+  const { refused, wanted, beside } = last;
   if (refused.length === 0 && last.limits.length === 0) return false;
   const row = new Set(prints(printed));
   if (last.limits.some((limit) => outside([...row], limit))) return true;
   if (/\bflavou?red\b/i.test(printed)) row.add("flavored");
   // "No 22" is about any 22, whatever comes after it.
   const has = (w: string) => row.has(w) || (/^\d+(?:\.\d+)?$/.test(w) && [...row].some((r) => r.startsWith(w) && /^[a-z]/.test(r.slice(w.length))));
-  return refused.some((thing) => thing.every(has));
+  return refused.some((thing, i) => {
+    if (!thing.every(has)) return false;
+    const named = beside[i] ?? [];
+    return named.length === 0 || named.some((w) => row.has(w)) || ![...wanted].some((w) => /^[a-z]/.test(w) && !named.includes(w) && !thing.includes(w) && row.has(w));
+  });
 }
