@@ -365,6 +365,8 @@ export function ruledOut(typed: string, printed: string, typing = false): boolea
   const row = new Set(prints(printed));
   if (last.limits.some((limit) => outside([...row], limit))) return true;
   if (/\bflavou?red\b/i.test(printed)) row.add("flavored");
+  // "No 10 pc" is about "10 to a pack" too. "No 12 packs" isn't about 12 pieces.
+  for (const w of [...row]) if (/^\d+pack$/.test(w)) row.add(w.replace("pack", "piece"));
   // "No 22" is about any 22, whatever comes after it.
   const has = (w: string) => row.has(w) || (/^\d+(?:\.\d+)?$/.test(w) && [...row].some((r) => r.startsWith(w) && /^[a-z]/.test(r.slice(w.length))));
   return refused.some((thing, i) => {
