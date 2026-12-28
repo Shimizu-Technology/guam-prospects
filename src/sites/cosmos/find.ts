@@ -644,7 +644,7 @@ const RULES: [word: string, items: RegExp][] = [
 const ruledBy = (words: string[][], { brand, items }: Card, item: Item) =>
   words.some((one) => {
     // "Without sugar" is just what "Sugar Free" says.
-    if (one.every((text) => item.words.has(text) || spellsOut(`${item.item.name}, ${item.item.is}`).includes(text)) && !run(item.item.name).includes(`${one.join("")}free`)) return true;
+    if (one.every((text) => item.words.has(text) || spellsOut(item.item.name).includes(text) || (text !== "mint" && spellsOut(item.item.is).includes(text))) && !run(item.item.name).includes(`${one.join("")}free`)) return true;
     const more = one.length === 1 && RULES.find(([text]) => text === one[0])?.[1];
     return Boolean(more) && items.includes(item) && (more as RegExp).test(`${brand.name} ${item.item.name} ${item.item.is}`) && !(one[0] === "mint" && brand.id === "mentos");
   });
@@ -1231,7 +1231,8 @@ const NOT_ASKED = "(?<!\\b(?:not|never|no|dont|don[’']t|cant|can[’']t|cannot
 const TRADE = "(?:swap|sub|substitute|switch|trade|change)";
 /** What a thing comes in. */
 const PACKED = "(?:jars?|bottles?|tubes?|cans?|tins?|bags?|box(?:es)?|cartons?|packets?|sachets?|pouch(?:es)?|tubs?|jugs?)";
-const NOT_PACKED = new RegExp(`\\b(?:no|not|without|minus|except|skip)(?: the| any| in)* (?:glass |plastic |squeeze |spray )?${PACKED}\\b`, "i");
+/** "Dove and OMO, no bags" is about the shopping. */
+const NOT_PACKED = new RegExp(`(?!(?<=, *)no bags)\\b(?:no|not|without|minus|except|skip)(?: the| any| in)* (?:glass |plastic |squeeze |spray )?${PACKED}\\b`, "i");
 const SAYS_PACK = /\b(?:jar|bottle|tube|bar|stick|spray|bags|single pack|pack)\b/i;
 /** "Swap Dove in for the Axe", "swap in Dove for Axe". */
 const SWAP_IN = new RegExp(`${NOT_ASKED}\\b${TRADE} (?:in ([^.,;:!?\\n]{2,60}?) (?:for|instead of|in place of)|([^.,;:!?\\n]{2,60}?) in (?:for|instead of|in place of)) ([^.,;:!?\\n]{2,60}?)${ENDING}`, "gi");
@@ -1671,7 +1672,7 @@ export function find(typed: string): Found {
   const found = packed(answered(typed));
   // "Snick", "sky": the start of a name here, and nothing else by itself.
   const one = found.typed.toLowerCase();
-  const half = missing(found) && found.unlisted.length === 0 && !found.offer && !THINGS.has(one) && !FOODS.has(one);
+  const half = !/^(?:[ai]|\d+)$/.test(one) && missing(found) && found.unlisted.length === 0 && !found.offer && !THINGS.has(one) && !FOODS.has(one);
   // So is "keratin smo", or "Best Foods re".
   const brands = half || (found.kind === "guess" && /\s/.test(one) && !PLAINLY.has(/\S*$/.exec(one)![0])) ? starting(one) : [];
   if (brands.length > 0) return begun(found, brands, "match");

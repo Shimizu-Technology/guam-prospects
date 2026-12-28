@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { answer, site } from "./load.mjs";
 
-const { find, only, mainAsk, askItem, askOlder, askBrand, status, BRANDS, OLDER, OTHERS, fold } = site;
+const { find, soFar, said, fullName, drawingOf, only, mainAsk, askItem, askOlder, askBrand, status, BRANDS, OLDER, OTHERS, fold } = site;
 const lines = (file) => readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8").split("\n").filter((line) => line && !line.startsWith("# "));
 
 const wrong = [];
@@ -893,6 +893,68 @@ function forDisplays() {
 
 /** What's typed, what has to be there and what never is. A "?" first: asking is fine too. */
 const BEFORE_REPORT = [
+  // From other sites' reviews, December 28.
+  ["swap B in for the A", "B", "A"],
+  ["swap in B for A", "B", "A"],
+  ["sub in B for A", "B", "A"],
+  ["switch B in for A", "B", "A"],
+  ["substitute A with B", "B", "A"],
+  ["sub A with B", "B", "A"],
+  ["not A but B", "B", "A"],
+  ["2 cs A, scratch the A, get B instead", "B", "A"],
+  ["already have A. looking for B", "B", "A"],
+  ["A is a no this week, 3 cs B", "B", "A"],
+  ["returning 2 cs A, need B", "B", "A"],
+  ["please swap 2 cs B in for the A", "B", "A"],
+  ["swap in 3 cs B for the A please", "B", "A"],
+  ["substitute 2 cs A with 2 cs B please", "B", "A"],
+  ["sub 2 cs A with B", "B", "A"],
+  ["2 cs C, swap B in for the A", "BC", "A"],
+  ["2 cs C and swap in B for A", "BC", "A"],
+  ["2 cs C, substitute A with B", "BC", "A"],
+  ["2 cs C, not A but B", "BC", "A"],
+  ["substitute B for A", "?B", "A"],
+  ["sub B for A", "?B", "A"],
+  ["why is there no B", "B", ""],
+  ["how come no B", "B", ""],
+  ["you have no B?", "B", ""],
+  ["you don't have any B?", "B", ""],
+  ["how come you don't have B", "B", ""],
+  ["why don't you have B", "B", ""],
+  ["86 list: A, B", "?", "AB"],
+  ["86 list: chicken, B", "?", "B"],
+  ["2 cs A, 3 cs B, no chicken", "AB", ""],
+  ["A and B, no milk this week", "AB", ""],
+  ["A, skip the fries", "A", ""],
+  ["A, no milk this week", "A", ""],
+  ["A please, don't be late", "A", ""],
+  ["A fresh, never frozen", "A", ""],
+  ["A but please do not include B", "A", "B"],
+  ["we don't have any more A can we get 3 cases", "A", ""],
+  ["A, please don't include B", "A", "B"],
+  ["we have no more A, can you send 3 cs", "A", ""],
+  ["need sum A n B 4 da weekend", "AB", ""],
+  ["C except A or any B", "C", "AB"],
+  ["C, except A or any other B", "C", "AB"],
+  ["C no A or anything with B", "C", "AB"],
+  ["C without A, or any other kind of B", "C", "AB"],
+  ["C no A or any B please", "C", "AB"],
+  ["C without A plus B", "CB", "A"],
+  ["C no A, also B", "CB", "A"],
+  ["rather not have A, need B", "B", "A"],
+  ["we would rather not have A, 2 cs B", "B", "A"],
+  ["B, rather not have A", "B", "A"],
+  ["B -A", "B", "A"],
+  ["2 cs B -A", "B", "A"],
+  ["B with the exception of A", "B", "A"],
+  ["B aside from A", "B", "A"],
+  ["2 cs B, 3 cs C, remove A", "BC", "A"],
+  ["B but skip the A", "B", "A"],
+  ["we run a mini mart in Dededo and need A and B", "AB", ""],
+  ["we don't have time to call, need 3 cases of A", "A", ""],
+  ["don't have a PO yet, quoting 10 cases of A", "A", ""],
+  ["A and B, but please skip the C", "AB", "C"],
+  ["everything except A or any other B", "?", "AB"],
   ["A or B but no B", "A", "B"],
   ["A and B, scratch B", "A", "B"],
   ["A and B, drop the B", "A", "B"],
@@ -1135,6 +1197,56 @@ function beforeReport() {
     });
 }
 
+/** Every name typed one letter at a time: it never goes, and nothing says it wasn't found. */
+function typing() {
+  part = "typed letter by letter";
+  for (const brand of BRANDS)
+    for (const [full, item] of [[brand.name], ...brand.posted.flatMap((one) => [[one.name, one], [fullName(brand, one), one]])]) {
+      const text = full.toLowerCase().replace(/[’“”]/g, "");
+      for (let n = 1; n <= text.length; n += 1) {
+        const typed = text.slice(0, n);
+        if (typed.endsWith(" ")) continue;
+        check(typed, () => {
+          const found = soFar(typed);
+          const rows = found.brands.includes(brand) ? found.posted.get(brand.id).slice(0, found.asked.get(brand.id)) : [];
+          return (item ? rows.includes(item) : rows.length > 0) && !found.pending && !found.offer && found.also.length === 0 && !/didn’t|couldn’t|wrong|mean/.test(status(found) + (said(found)?.title ?? ""));
+        }, `should keep ${full} on the shelf`);
+      }
+    }
+  // A miss waits, and a "no" doesn't.
+  for (const typed of ["spam", "rice", "2 cs dove and spa"]) check(typed, () => !/didn’t|couldn’t|wrong/.test(status(soFar(typed)) + (said(soFar(typed))?.title ?? "")), "says nothing yet");
+  for (const brand of BRANDS) for (const typed of [`Trix, no ${brand.name}`, `${brand.name === "Trix" ? "Dove" : "Trix"} without ${brand.name}`]) if (brand.name !== "Trix" || !typed.startsWith("Trix")) check(typed, () => !soFar(typed).brands.includes(brand), "goes at once");
+}
+/** Every word on an item, turned down: the item goes. */
+function printed() {
+  part = "a word on the item, turned down";
+  for (const brand of BRANDS)
+    for (const item of brand.posted)
+      for (const word of new Set(fold(`${item.name} ${item.is}`).split(/[^a-z0-9]+/)))
+        if (word.length > 2 && !/^(?:and|the|with|for)$/.test(word) && !fold(brand.name).split(/[^a-z0-9]+/).includes(word))
+          for (const typed of [`${brand.name} no ${word}`, `no ${word}, ${brand.name}`, `${brand.name} without ${word}`, `2 cs ${brand.name}, no ${word}`])
+            check(typed, (found) => [found, found.guess].every((one) => !one || one.kind === "all" || !one.brands.includes(brand) || !one.posted.get(brand.id).slice(0, one.asked.get(brand.id)).includes(item)), `never shows ${item.name}`);
+}
+/** A drawing in the container the row names, or the plain sign. */
+function inItsPack() {
+  part = "the right container";
+  const of = (typed, id) => { const found = find(typed); return drawingOf(BRANDS.find((brand) => brand.id === id), found); };
+  for (const [typed, id, drawing] of [["Vaseline tube not jar", "vaseline", "vaseline-tube"], ["Vaseline tube only", "vaseline", "vaseline-tube"], ["Vaseline jar", "vaseline", "vaseline"], ["Vaseline", "vaseline", "vaseline"], ["M&M's Minis Tube", "mms", "sign"], ["Snickers Bites", "snickers", "sign"], ["Best Foods squeeze", "best-foods", "best-foods-squeeze"], ["Best Foods jar", "best-foods", "best-foods"], ["Dove no bars", "dove", "dove-pump"]])
+    check(typed, () => of(typed, id) === drawing, `is drawn as ${drawing}, not ${of(typed, id)}`);
+}
+/** One brand of a kind left out, or two, in the ways buyers put it. */
+function carriesOn() {
+  part = "a no that carries on";
+  for (const kind of ["candy", "chocolate", "gum", "gummies", "cereal", "shampoo", "conditioner", "soap", "body wash", "bar soap", "detergent", "cleaner", "tea", "crackers"]) {
+    const { brands } = find(kind);
+    brands.forEach((a, i) => {
+      const b = brands[(i + 1) % brands.length];
+      for (const [say, both] of [["K except A or any other B", 1], ["K no A or anything with B", 1], ["K without A, or any B", 1], ["K -A"], ["all the K but skip the A"], ["all the K but skip the A and B", 1], ["i want K. please do not include A or B", 1], ["K with the exception of A"], ["K aside from A"], ["K, remove A"], ["K, rather not have A"]])
+        check(say.replace("K", kind).replace("A", a.name).replace("B", b.name), (found) => [found, found.guess].every((one) => !one || one.kind === "all" || (!one.brands.includes(a) && !(both && one.brands.includes(b)))), `never shows ${a.name}${both ? ` or ${b.name}` : ""}`);
+    });
+  }
+}
+
 /** By every way in, the question is exactly what was typed. And no answer claims a match. */
 function exact() {
   part = "exact words";
@@ -1152,7 +1264,7 @@ function exact() {
     // Words around a name change nothing about the match. A slip, or a part of it that isn't here, does.
     for (const one of picked) {
       const [brand] = one.brands;
-      const far = found.kind === "close" || found.kind === "older" || found.read || Boolean(found.short?.includes(brand.id) || found.none || found.untold || found.unsaid);
+      const far = found.kind === "close" || found.kind === "older" || found.read || Boolean(found.short?.includes(brand.id) || found.none || found.untold || found.unsaid || found.unpacked);
       const [[label]] = askBrand(brand, one).about;
       if (label !== (far ? "Closest item listed" : "Brand")) wrong.push(`${part}: ${typed}\n     ${brand.name} goes as "${label}"`);
     }
@@ -1200,6 +1312,10 @@ if (asked) {
   signedOrders();
   forDisplays();
   beforeReport();
+  typing();
+  printed();
+  inItsPack();
+  carriesOn();
   kindsToo();
   long();
   exact();
