@@ -1702,8 +1702,12 @@ function labels(typed: string): string {
 const STYLE = "薄口|うすくち|淡口|濃口|こいくち|赤|白|合わせ";
 /** The same order, without words our reading trips on. The page and the message keep theirs. */
 function plainly(typed: string): string {
-  if (!isJapanese(typed)) return typed.replace(/^\s*(?:(?:we|i)(?:['’]?(?:re|m)| are| am)?\s+)?(?:(?:all|still|already)\s+)*(?:full|stocked(?: up)?)\s+on\s+([a-z][a-z ]*?)\s*[,;.]\s*(?=(?:(?:we|i|just|only)\s+)*(?:need|want|send|get)\b)/i, (whole, one: string) => (goodsIn(one).length ? `no ${one}, ` : whole));
+  if (!isJapanese(typed)) return typed.replace(/^\s*(?:(?:we|i)(?:['’]?(?:re|m)| are| am)?\s+)?(?:(?:all|still|already)\s+)*(?:full|stocked(?: up)?)\s+on\s+([a-z][a-z ]*?)\s*[,;.]\s*(?=(?:(?:we|i|just|only)\s+)*(?:need|want|send|get)\b)/i, (whole, one: string) => (goodsIn(one).length ? `no ${one}, ` : whole))
+    // "No frozen udon, shelf-stable only": the udon, kept the other way.
+    .replace(/^(\s*(?:no|not|skip)\s+(?:the\s+)?(?:frozen|shelf[- ]stable)\s+([a-z]+(?: [a-z]+)?)\s*[,;.]\s*)(?:(?:just|only|need|want)\s+)*(?:the\s+)?(frozen|shelf[- ]stable)(?:\s+(?:ones?|kind|type))?(?:\s+(?:only|please|pls))*[\s.!]*$/i, (whole, no: string, one: string, form: string) => (goodsIn(one).length ? `${no}need ${form} ${one}` : whole));
   const said = labels(typed)
+    // 常温のうどん is one name, like 冷凍うどん.
+    .replace(/(冷凍|常温)の(?=(?:うどん|そば|蕎麦|ラーメン|パスタ|麺))/g, "$1")
     // ただし is "but", and there is no だし in it.
     .replace(/(^|[、。,.\s]*)(?:ただし|但し)(?![いくさ書])[、,\s]*/g, (_, lead: string, at: number) => (at || lead ? "、" : ""))
     .replace(/(^|[、。,.\s])(?:なお)[、,\s]*(?=[^\s、。])/g, "$1")
@@ -1715,22 +1719,26 @@ function plainly(typed: string): string {
   return goodsIn(said).length ? said : typed;
 }
 function inTheirWords(typed: string, read: Result): Result {
-  const own = (rows: Found[]) => rows.map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject }));
+  /** 常温のうどん, as they wrote it. */
+  const back = (name: string) => (typed.includes(name) ? name : name.replace(/(冷凍|常温)(?=\S)/g, (form, _, at: number) => (typed.includes(`${form}の${name.slice(at + form.length).split("・")[0]}`) ? `${form}の` : form)));
+  const own = (rows: Found[]) => rows.map((one) => ({ ...one, subject: { ...one.subject, text: typed, ...("as" in one.subject && one.subject.as ? { as: back(one.subject.as) } : {}) } as Subject }));
   // 薄口 stands for 薄口醤油 in 薄口ではなく濃口醤油.
-  const off = read.off?.map((name) => (typed.includes(name) ? name : name.match(new RegExp(`^(?:${STYLE})`))?.[0] ?? name));
+  const off = read.off?.map((name) => (typed.includes(back(name)) ? back(name) : name.match(new RegExp(`^(?:${STYLE})`))?.[0] ?? name));
   return { ...read, found: own(read.found), held: read.held && own(read.held), other: { ...read.other, text: typed } as Subject, ...(off ? { off } : {}) };
 }
+/** How a food is kept, said with its name: 冷凍うどん, "shelf-stable udon". */
+const FORM = /^(?:(?:frozen|fresh|shelf[- ]stable)\s+|(?:冷凍(?!庫)|常温|生)の?)(?=\S)/i;
 /** The last of all: nothing the page says was left off is in a card's name, its description or its picture, under any of its names. */
 function cleaned(typed: string, read: Result): Result {
   const denied = (read.off ?? []).flatMap((name) => { const kind = name.match(KIND_WORD)?.[0]; return [...goodsIn(name), ...(kind ? [kind] : [])]; });
   // "Udon, not frozen": the line comes both ways, so the words that say so go.
-  const how = [...(typed.match(HOW_IT_COMES) ?? []), ...(typed.match(NOT_KEPT_JA) ?? [])].join(" ");
+  const how = [...(typed.match(HOW_IT_COMES) ?? []), ...(typed.match(NOT_KEPT_JA) ?? []), ...(read.off ?? []).flatMap((name) => name.match(FORM) ?? [])].join(" ");
   if (how) {
     const said = [/frozen|冷凍/i, /fresh|生/i, /shelf|常温/i].filter((one) => one.test(how));
     const brief = (rows: Found[]) => rows.map((one) => {
       if (!("line" in one.subject) || !one.line.detail || said.some((word) => word.test(one.line.name.en)) || !said.some((word) => word.test(`${one.line.detail!.en} ${one.line.detail!.ja}`))) return one;
       // With the description gone, the card says what they asked for: うどん（麺類）.
-      const asked = [...new Set(asksFor(typed, one.line.id, []).map((word) => word.replace(/^(?:(?:frozen|fresh|shelf[- ]stable)\s+|(?:冷凍|常温|生)の?)(?=\S)/i, "")))];
+      const asked = [...new Set(asksFor(typed, one.line.id, denied).map((word) => { const form = word.match(FORM)?.[0]; return form && said.some((no) => no.test(form)) ? word.slice(form.length).trim() : word; }))];
       const as = one.subject.as ?? (asked.length && !asked.some((word) => WHOLE_CARD.has(squeeze(word))) ? asked.map((word) => word.replace(/^[a-z]/, (letter) => letter.toUpperCase())).join(isJapanese(asked[0]!) ? "・" : ", ") : undefined);
       return { ...one, subject: { ...one.subject, ...(as ? { as } : {}), brief: true } as Subject };
     });
@@ -2326,6 +2334,9 @@ function plainOrder(typed: string, both = answerGiven): Result | null {
   const apart = new Set(clauses.filter(({ say, line }) => line || say === "later" || say === "past").flatMap(({ text }) => letters(text).map(at)));
   /** "Wasabi, no soy sauce, nori": a line of the order, with other lines before and after it. */
   const between = new Set(clauses.flatMap(({ say, text, inside }, i) => (say === "no" && !inside && [clauses.slice(0, i), clauses.slice(i + 1)].every((side) => side.some((one) => one.say === "want" || one.say === "either")) ? letters(text).map(at) : [])));
+  // 醤油はいりません。味噌と豆腐をお願いします: a no said first, and then an order. What is in a dish is said after the dish.
+  const alone = /^[^、,;。.\n]+[。.\n]/.test(typed.trim());
+  const first = new Set((japanese || alone) && clauses[0]!.say === "no" && !clauses[0]!.inside && clauses.slice(1).some((one) => one.say === "want" && one.asked) ? letters(clauses[0]!.text).map(at) : []);
   const past = clauses.filter(({ say }) => say === "past").flatMap(({ text }) => letters(text).map(at)).filter((one) => !wantedAll.some((other) => same(one, other)));
   const denied = [...refusedText.flatMap(({ text }) => letters(text).map(at)), ...past];
   if (!denied.length && !/\bkeep\b|そのまま|残し|キープ/.test(masked)) return null;
@@ -2354,7 +2365,7 @@ function plainOrder(typed: string, both = answerGiven): Result | null {
     if (no.brand || no.words.some((name) => (NAMED.has(name) && !/^o?kome$/.test(name)) || MAKERS.has(name))) return stop;
     if (/^(?:sweet|spicy|salty|hot|mild)$/i.test(word(no))) return null;
     for (const one of wanted) {
-      if (!apart.has(no) && !(between.has(no) && !MIXED.test(word(one))) && mayBeIn(word(one), word(no))) return null;
+      if (!apart.has(no) && !(between.has(no) && !MIXED.test(word(one))) && !(first.has(no) && ((japanese && alone) || !MIXED.test(word(one)))) && mayBeIn(word(one), word(no))) return null;
       // "Frozen tuna, no tuna", "udon, no noodles": no card is one without the other.
       if (lines(one).some((id) => lines(no).includes(id)) && (no.words.some((name) => WHOLE_CARD.has(name)) || (only && KIND_OF.some(([many, few]) => many.test(word(no)) && few.test(word(one)))) || isKindOf(word(one), word(no)))) {
         if (!only) return stop;

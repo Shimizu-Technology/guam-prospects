@@ -202,6 +202,8 @@ for (const [typed, items, unasked, yes] of EITHER) {
   check("either way", `${typed}: yes`, search(typed, true).found.map(({ line: { id } }) => id).join(" "), yes);
   check("either way", `${typed}: no`, search(typed, false).found.map(({ line: { id } }) => id).join(" "), unasked);
 }
+for (const typed of ["冷凍うどんは不要です。常温のうどんはありますか", "常温のうどんは不要です。冷凍うどんはありますか", "冷凍うどんは不要、そば", "no frozen udon, shelf-stable only", "no shelf-stable udon, frozen only"])
+  check("no word of how it is kept", JSON.stringify(typed), search(typed).found.map(({ subject }) => ("brief" in subject && subject.brief ? "brief" : "says both")).join(" "), "brief");
 for (const [typed, want] of LEFT_OFF) check("left off", JSON.stringify(typed), search(typed).off?.join(" | ") ?? "", want);
 for (const { id, short } of LINES)
   for (const [b, j, own] of [["rice", "米", "rice"], ["nori", "海苔", "seaweed"], ["chopsticks", "箸", "kitchen"]] as const) {
