@@ -1042,7 +1042,7 @@ const INSTEAD = [
   /^(?<start>.*?)\bno (?:problem|prob|worries|biggie|big deal) if (?:(?:you[’']?re|you are|ur|u r|it[’']?s|it is) )?(?:(?:all |sold )?out(?: of)?|(?:you |u )?(?:don[’']?t|do not) have) (?<out>[^,.;!?\n]{3,40}?)[,;.]\s*(?<want>[^]+?)(?: (?:is|are) (?:fine|ok|okay|good)(?: too)?| works?(?: too)?)?\s*[.!]?$/iu,
   /^(?<start>.*?)\bno (?:problem|prob|worries|biggie|big deal) if (?:the )?(?<out>[^,.;!?\n]{3,40}?) (?:is|are) (?:all |sold )?(?:out|gone|unavailable)[,;.]\s*(?<want>[^]+?)(?: (?:is|are) (?:fine|ok|okay|good)(?: too)?| works?(?: too)?)?\s*[.!]?$/iu,
   // "Do not include brisket with my ribeye"
-  /^(?<start>\s*)(?:please |pls )?(?:do not|don[’']?t|never) (?:include|add|send|put|pack|throw in) (?:any |the )?(?<out>[^,.;!?\n]{3,40}?) (?:with|in|to) (?:my|our|the) (?<want>[^]+)$/iu,
+  /^(?<start>\s*(?:(?:hi|hey|hello|ok|okay|morning|thanks|sorry)[ ,!]+)*)(?:please |pls )?(?:do not|don[’']?t|never) (?:include|add|send|put|pack|throw in) (?:any |the )?(?<out>[^,.;!?\n]{3,40}?) (?:with|in|to) (?:my|our|the) (?<want>[^]+)$/iu,
 ];
 const AMOUNTS = /\b\d[\d.]*\s*(?:x|cs|cases?|boxe?s?|bags?|packs?|lbs?|pcs?)?\s*(?:of )?/giu;
 function oneOut(said: string): string {
@@ -1087,7 +1087,7 @@ function tidy(said: string): string {
     .replace(NOBODY, "no ")
     // "Besides brisket we also need ribeye" wants both.
     .replace(/^(\s*(?:(?:hi|hey|hello)[ ,!]+)*)besides ([^.;!?\n]{3,40}?),? (?:we|i)(?:[’']d)? (?:also )?(?:need|want|will take|would like|like|order) ([^.;!?\n]{3,60}?)(?: too| also| as well)?(?=\s*(?:[.;!?\n]|$))/iu, (all: string, hi: string, one: string, two: string) => (names(one) && names(two) ? `${hi}${one} and ${two}` : all))
-    .replace(/^\s*(?:(?:hi|hey|hello)[ ,!]+)*besides ([^.;!?\n]{3,40}?),? what (?:else )?(?:do |can |have )?(?:you|u) (?:guys )?(?:have|got|carry|sell|offer|stock)\s*[?.!]*$/iu, (all: string, one: string) => (names(one) ? `everything except ${one}` : all))
+    .replace(/^\s*(?:(?:hi|hey|hello)[ ,!]+)*besides ([^.;!?\n]{3,40}?),? what (?:else )?(?:do |can |have )?(?:you|u) (?:guys )?(?:have|got|carry|sell|offer|stock)\s*(?:[?.!,]+\s*(?:(?:please|pls|plz|thanks|thank you|thx|tnx|ty|hi|hello|hey)[\s!.]*)*)?$/iu, (all: string, one: string) => (names(one) ? `everything except ${one}` : all))
     .replace(/(?<=\p{L}) (?:exclude|excludes|excluded) (?=\p{L})/giu, " except ")
     // "Got brisket, wanted ribeye" is a wrong delivery, the same as "you sent brisket".
     .replace(/^(\s*(?:(?:hi|hey|hello)[ ,!]+)*)(?:we |i )?(?:got|received) ([^.;!?\n]{3,40}?)[\s,]+(?:but )?(?:we |i )?(?:wanted|ordered|asked for) (?=\p{L}|\d)/iu, (all: string, hi: string, one: string) => (names(one) ? `${hi}you sent ${one}, we ordered ` : all))
