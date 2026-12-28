@@ -1318,7 +1318,8 @@ export function find(typed: string): Found {
   const body = order === told ? typed : order;
   // The kit takes "ex. hot" for "extra hot".
   const low = body.toLowerCase().replace(/\bex\.? (?=hot ?dog)/g, "except ");
-  const fixed = spellNo(low);
+  // "Bagels? Not today. Muffins." reads as "bagels not today".
+  const fixed = spellNo(low.replace(/(?<=[a-z])\s*\?+\s*(?=not (?:today|tonight|this (?:time|week|month|order)) ?(?:$|[,;.!\n]))/g, " "));
   // "All ex. croissants": the kit's own spelling of "except", before that full stop can end a sentence.
   const own = (fixed === body.toLowerCase() ? body : fixed).replace(WHO_ASKS, (all, name?: string) => (!name || (/^\s*\p{Lu}/u.test(typed) && !NOT_WHO.test(name) && isAName(name)) ? "" : all)).replace(CUT, "$1 $2").replace(/,? right(?= ?\?)/gi, "")
     .replace(/^\s*(?:(?:i|we)(?:['’]?(?:m|re)| am| are)? )?not sure (?:if|whether)\b/i, "do you know if")

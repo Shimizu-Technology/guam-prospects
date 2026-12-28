@@ -1575,7 +1575,7 @@ bagels. On second thought, scones | Plain bagel; Everything bagel; Blueberry bag
 2 cases danish, correction: 3 cases danish |  | Apple danish; Bear claw danish | asks first
 bagels, actually scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone | asks first
 on second thought no bagels, just scones | *scones |  | asks first
-croissants? not today |  | Almond filled croissant; Chocolate bar croissant; Butter croissant; Blueberry cream cheese croissant; Rectangle chocolate fudge croissant; Croissant dough sheet; Blueberry cheese filled croissant dough; Cream cheese filled croissant dough | asks first
+croissants? not today |  |  | can’t tell
 bagels? no thanks |  |  | can’t tell
 any bagels? no rush | *bagels |  |
 bagels? not blueberry | Plain bagel; Everything bagel |  |
@@ -1788,7 +1788,7 @@ no king, bagels or muffins |  |  | can’t tell
 hard no on scones, bagels |  |  | can’t tell
 scones? pass. how about bagels? |  |  | can’t tell
 nothing but bagels | *bagels |  |
-bagels? not today. muffins |  | Plain bagel; Everything bagel … 10 | asks first
+bagels? not today. muffins | *muffins | *batters |
 desserts (except brownies) | New York cheesecake; Oreo cookie cheesecake; Tiramisu cake; Chocolate chip cookie; Peanut butter cookie; Cinnamon oat raisin cookie |  |
 
 # Round 8, writing to Sales, two names, brands left out, more than one sheet
@@ -3300,3 +3300,6 @@ butterbread 6 and no honey wheat | Butterbread loaf |  |
 apple danish or cinnamon roll whichever you have |  | Apple danish; Large cinnamon roll |
 puff pastry squares |  | Puff pastry sheets; Almond filled croissant … 17 |
 dont send croissant dough, we have plenty. butter croissants 2 cs |  |  | can’t tell
+Butter croissant? Not today. Plain bagel | Plain bagel |  |
+scones? not this week. croissants | *croissants | *croissant doughs |
+muffins? not this week, bagels please | *bagels |  |
