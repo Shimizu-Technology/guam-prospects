@@ -355,6 +355,9 @@ function lastTime(parts: readonly string[]): readonly string[] {
 /** "Besides taro we also need pita": they want both, so we read it as "with taro". Not "besides taro, what else do you have?" */
 const ALSO_NEED = /^(\W*(?:(?:hi|hello|hey|so|and|please|pls|good (?:morning|afternoon|evening|day))[\s,]+)*)(?:besides|aside from|other than)(?= [^.;?\n]{2,60}\b(?:also|too|as well)\b)(?![^.;\n]*\b(?:what|which|any|anything|else|no|not|never|don['\u2019]?t)\b)/i;
 
+/** "cups and plates all non foam", "forks, spoons both without plastic": a no at the end that covers every item. Not "that's all, no lids". */
+const ALL_OF_THEM = /(?<!\b(?:that['\u2019]?s|thats|that is|is|at|above|after|first of) )\b(?:all|everything|both|each|every one)(?: of (?:it|them|those|these))?(?: (?:to be|be|is|are|must be|should be|has to be|have to be))? (?:non|no|not|without|w\/?o|minus)\b[^,;.!?\n]*[.!\s]*$/i;
+
 /**
  * What "Show what we matched" may list when `unsureWords` found something: the items of the order that read plainly on their own.
  * "rice only, shrimp can wait" gives ["rice only"]. Match only these, never the whole text. When it gives [], leave the button out and offer Ask.
@@ -365,6 +368,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const asking = knows && whoAsks(all[0] ?? "", knows).trimStart();
   if (asking) return partsToShow([(all[0] ?? "").trimStart().slice(asking.length), ...all.slice(1)], matched, knows, text);
   if (text && ALSO_NEED.test(text)) return partsToShow(all.map((part) => part.replace(/\b(?:besides|aside from|other than)\b/i, "with")), matched, knows, text.replace(ALSO_NEED, "$1with"));
+  if (all.length > 1 && ALL_OF_THEM.test(text ?? all.join(" , "))) return [];
   const last = all.at(-1) ?? "";
   const signed = knows && (signOff(last, knows) || (text && all.length > 1 && last === signOff(text, knows).replace(/^[\s,.!-]+/, "") ? last : ""));
   if (signed) return partsToShow([...all.slice(0, -1), last.slice(0, last.length - signed.length)].filter((part) => /[\p{L}\d]/u.test(part)), matched, knows, text?.slice(0, text.length - signOff(text, knows).length));
@@ -397,8 +401,16 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   // "cancel X. keep Y", "keep Y, drop X"
   const KEEP = /^\W*(?:(?:and|but|just|please|pls) )*keep (?:the |my |our )?(?=\p{L})(?!(?:it|them|this|that|these|those|both|all|everything|me|us|in)\b)/iu;
   const sideOfSwap = (part: string) => KEEP.test(part) && !REPLACED.test(part) && parts.some((other) => other !== part && REPLACED.test(other)) ? part.replace(KEEP, "") : (REPLACED.test(parts[parts.indexOf(part) - 1] ?? "") && !REPLACED.test(part) ? part.replace(/ instead(?=\W*(?:(?:please|pls|thanks?)\W*)?$)/i, "") : part);
+  const wanted = (part: string) => part.replace(/^\W*(?:(?:please|pls|can you|could you|and|but|just) )*(?:swap|sub|substitute|switch|trade) (?:in )?|^\W*but /iu, "").replace(/ in\s*$/i, "");
   const past = lastTime(parts);
+  // "swap Y in for the X", "swap in Y for X": the first is what they want, the second goes. "substitute X with Y": the other way round.
+  const IN_FOR = /^\W*(?:(?:please|pls|can you|could you|and|but|just) )*(?:swap|sub|substitute|switch|trade) (?:in [^.,;!?\n]+|[^.,;!?\n]+ in)\s*$/iu;
+  const SUB_WITH = /(?<!\p{L})(?:sub|substitute) (?!in\b)[^.,;!?\n]+$/iu;
+  const swapped = (at: number) => (/^\W*for \p{L}/iu.test(parts[at + 1] ?? "") && IN_FOR.test(parts[at] ?? "")) || (/^\W*but \p{L}/iu.test(parts[at] ?? "") && /^\W*(?:(?:we|i) (?:want|need) )?not \p{L}[^.;!?\n]*$/iu.test(parts[at - 1] ?? ""));
+  const goes = (at: number) => at >= 0 && ((/^\W*for \p{L}/iu.test(parts[at] ?? "") && swapped(at - 1)) || (/^\W*with \p{L}/iu.test(parts[at + 1] ?? "") && SUB_WITH.test(parts[at] ?? "")));
   const clear = (part: string) => {
+    if (goes(parts.indexOf(part))) return false;
+    if (swapped(parts.indexOf(part))) part = wanted(part);
     if (past.includes(part) || /^\W*(?:besides|aside from|other than)\b/i.test(part)) return false;
     part = sideOfSwap(part);
     if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
@@ -462,13 +474,14 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   });
   // "taro and brisket, drop the taro": an item a no names stays out wherever else they typed it.
   const names = (part: string) => (part.toLowerCase().match(/[\p{L}\d'\u2019]{3,}/gu) ?? []).filter((word) => matched(word));
-  const refused = parts.filter((part) => saysNo(part) && !clear(part)).map(names).filter((words) => words.length);
+  const refused = parts.filter((part, at) => (saysNo(part) || goes(at)) && !clear(part)).map(names).filter((words) => words.length);
   return parts.filter((part, at) => {
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (putLater(part)) return false;
     if (bracketed.has(at)) return false;
     // "swap X for Y", "instead of X, Y": the no is about X alone.
-    if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && /(?<!\p{L})(?:swap|switch|replace|trade|change) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
+    if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && !goes(at) && /(?<!\p{L})(?:swap|switch|replace|trade|change|sub|substitute) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
+    else if (swapped(at)) refusing = false;
     else if (sideOfSwap(part) !== part) refusing = false;
     // "X, no Y, plus Z": the plus after a comma starts something they want.
     else if (text !== undefined && at > 0 && /[,;.]\s*(?:and )?(?:plus|also)\s*$/i.test(text.slice(0, Math.max(0, text.lastIndexOf(part))))) refusing = false;
@@ -491,7 +504,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
-    return !refusing && matched(part) && !refused.some((words) => words.every((word) => part.toLowerCase().includes(word))) && (!knows || unsureWords(sideOfSwap(part), knows, [sideOfSwap(part)], matched).length === 0);
+    return !refusing && matched(part) && !refused.some((words) => words.every((word) => part.toLowerCase().includes(word))) && (!knows || unsureWords(sideOfSwap(swapped(at) ? wanted(part) : part), knows, [sideOfSwap(swapped(at) ? wanted(part) : part)], matched).length === 0);
   });
 }
 
