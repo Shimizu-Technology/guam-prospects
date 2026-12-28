@@ -391,7 +391,8 @@ export function ProductsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for what was there at the start
   }, [load]);
   /** Null shows everything. */
-  const found = useMemo(() => search?.find(query) ?? null, [search, query]);
+  const typing = settled !== query;
+  const found = useMemo(() => search?.find(query, typing) ?? null, [search, query, typing]);
   /** Someone hurt, a spill or a mix is read here, without waiting for the search. */
   const first = useMemo(() => (typed ? danger(query.trim().replace(/[^\S\n]+/g, " ")) : null), [query, typed]);
   const urgent = first && !found ? { needs: [first.need], asked: typed } : found;
@@ -408,7 +409,6 @@ export function ProductsPage() {
   const held = unsure && !shown;
   /** "Ul" on the way to Ultra San: what it's the beginning of. */
   const begins = useMemo(() => (typed && !shown ? (search?.begun(query, found) ?? null) : null), [search, query, typed, found, shown]);
-  const typing = settled !== query;
   const begun = !hurt && begins && ((begins.whole && !begins.done) || typing) ? begins : null;
   /** Nothing to show for it yet, and they're still typing. */
   const wait = typing && !begun && !!found && !found.all && !shown && (held || (found.needs.length === 0 && (found.unread || (found.rows.length === 0 && !found.strips))));

@@ -2865,7 +2865,7 @@
     background: none;
   }
   .eg-warn b {
-    font-size: 14pt;
+    font-size: 12.5pt;
   }
   /* On paper it goes under the shorter column, and the steps under the other one. */
   .eg-field[data-test="quat"] {
@@ -2877,9 +2877,9 @@
   .eg-warn {
     grid-area: 6 / 1 / 8;
     align-self: start;
-    font-size: 9.2pt;
+    font-size: 9pt;
     line-height: 1.2;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.014em;
     text-wrap: wrap;
   }
   .eg-warn .eg-first-aid {

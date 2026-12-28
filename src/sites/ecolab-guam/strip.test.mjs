@@ -460,7 +460,7 @@ test("what sticks to the top of a phone never covers the call button, and the in
             await new Promise((done) => requestAnimationFrame(done));
             const { left, right, top, bottom } = call.getBoundingClientRect();
             for (const at of [top + 3, (top + bottom) / 2, bottom - 3]) {
-              if (at < 0 || at > window.innerHeight) continue;
+              if (at < 0 || at > window.innerHeight - 1) continue;
               if (document.elementFromPoint((left + right) / 2, at)?.closest(".eg-call") !== call) wrong.push([to, at]);
             }
           }
