@@ -19,7 +19,7 @@ const NONE_ASKED = /^(\s*(?:(?:hi|hey|hello|so|ok)\b[\s,!.]*)*)((?:you(?: guys)?
 /** What isn't a no to anything of ours. */
 const NOT_A_NO = [
   /\b(?:(?:i|we)\s+)?(?:(?:really\s+)?(?:do(?:n['’]?t| not)|never)\s+(?:want|wanna|like|need)(?:\s+to)?|(?:do(?:n['’]?t| not)|never)\s+let\s+(?:us|me)|(?:can['’]?t|cannot|must ?n['’]?t|better not)(?:\s+afford\s+to)?)\s+(?:run(?:ning)?|be(?:ing)?|get)\s+(?:low|short|out)\s+(?:of|on)(?=\s+\S)/giu,
-  /(?:\s*[,;.–—-]+\s*|\s+)(?:(?:please|pls|and|but)\s+)*(?:do(?:n['’]?t| not))\s+(?:be (?:late|slow)|forget|delay|take (?:too|so) long|make (?:me|us) wait|rush)(?=\s*(?:$|[.!,;\n]))/giu,
+  /(?:\s+fresh)?(?:\s*[,;.–—-]+\s*|\s+)(?:(?:please|pls|and|but)\s+)*(?:do(?:n['’]?t| not))\s+(?:be (?:late|slow)|forget|delay|take (?:too|so) long|make (?:me|us) wait|rush)(?=\s*(?:$|[.!,;\n]))/giu,
   /(?:\s+fresh)?(?:\s*[,;–—-]+\s*|\s+)never\s+(?:been\s+)?frozen(?=\s*(?:$|[.!,;\n]|\b(?:please|pls|thanks)\b))/giu,
 ];
 /** Turned down for now, or left off by hand, and nothing we show. "No milk" by itself could be about what's in it. */
@@ -32,12 +32,66 @@ const LEFT_OFF = [
 
 const WITH = " and";
 
+/** Other ways to say no to one thing. The first group is the thing, and everything else in the match only says so. */
+const NIXED = [
+  // "None of that lemonade"
+  new RegExp(String.raw`\bnone of (?:that|those|the|your|this)\s+(${A})(?=\s*(?:$|[,;.!)\n]))`, "giu"),
+  // "All out of space for lemonade so only Treet"
+  new RegExp(String.raw`(?<=^\s*|[,;.!\n]\s*)(?:(?:i|we)(?:['’]?re| are|['’]?m| am)?\s+)?(?:all\s+)?out of (?:space|room) for\s+(?:the\s+|more\s+)?(${A})\s*,?\s+so(?=\s+(?:only|just)\s)`, "giu"),
+  // "My other guy brings the lemonade, I need Treet"
+  new RegExp(String.raw`(?<=^\s*|[,;.!\n]\s*)(?:my|our|the) other (?:guy|vendor|supplier|distributor|rep|wholesaler) (?:brings|has|does|handles|covers|supplies|delivers|carries)\s+(?:(?:me|us)\s+)?(?:the\s+|my\s+|our\s+)?(${A})(?=\s*[,;.]\s*(?:(?:but|so|just)\s+)*(?:i|we|need|just|only|send|want)\b)`, "giu"),
+  // "We ordered lemonade by mistake, wanted Treet"
+  new RegExp(String.raw`(?<=^\s*|[,;.!\n]\s*)(?:i|we)\s+(?:ordered|bought|got|asked for|put down|wrote)\s+(?:the\s+)?(${A})\s+(?:by (?:mistake|accident)|accidentally)(?=\s*[,;.]\s*(?:(?:but|and)\s+)?(?:(?:i|we)\s+)?(?:want|need|meant|send)(?:ed)?\s)`, "giu"),
+];
+/** "Sub Treet for lemonade" has the lemonade go. "Swap Treet for lemonade" has the Treet go. */
+const SUB_FOR = new RegExp(String.raw`\b(sub|substitute)(\s+${A})\s+for\s+(?!me\b|us\b|our\b|my\b)(${A})(?=\s*(?:$|[,;.!?\n]))`, "giu");
+/** "Last guy sent lemonade, we need Treet not that" */
+const SENT_WRONG = new RegExp(String.raw`^(\W*)((?:(?:the|your|my|our)\s+)?(?:last|other)\s+(?:guy|driver|rep|vendor|supplier)\s+(?:sent|brought|delivered|gave)(?:\s+(?:me|us))?(?:\s+the)?)(\s+${A})(?=\s*[,;.]\s*(?:i|we)\s+(?:need|want))([^;.!?\n]*?)(\s*,?\s+not (?:that|those|it))(\W*)$`, "iu");
+/** "Not the lemonade ones, those are too big": why not. */
+const WHY_NOT = new RegExp(String.raw`(\b(?:not|no|skip)\s+(?:the\s+)?${A})(\s+ones?)?(\s*,\s*(?:those|these|they|it)(?:['’]?re|['’]?s| are| is)\s+(?:(?:way|just|a bit|kinda|a little)\s+)*too\s+\p{L}+)(?=\s*(?:$|[,;.!\n]))`, "giu");
+/** "Instead of lemonade what Treet do you recommend" */
+const WHAT_INSTEAD = new RegExp(String.raw`^(\W*instead of\s+(?:the\s+)?${A})\s+(?:what|which)(\s+(?!(?:do|does|else|can|could|would|should|is|are|other|you|i|we)\b)${A})(\s+(?:do|would|can|could)\s+(?:you|u)(?: guys)?\s+(?:recommend|suggest|have|got|carry))(?=\s*\??\s*$)`, "iu");
+/** "Lemonade - 2, Treet - 0": every line of it is a name, a dash and how many. */
+const DASHED = /^\s*(?:\p{L}[\p{L}'’ ]*?\s+[-–—]\s*\d+\s*(?:x|cases?|cs|ctns?|boxes)?\s*(?:[,;\n]\s*|$)){2,}$/iu;
+/** "No fewer than six per pack": six at the least, and one of ours comes six to a pack. */
+const AT_LEAST = /\b(?:no|not) (?:fewer|less) than (six|eight|twelve|\d+) (?:per|to a|in a|a)[ -]pack\b/gi;
+const WORDS_FOR: Record<string, number> = { six: 6, eight: 8, twelve: 12 };
+
+/** "Hi" at the start and "thanks" at the end, in any number. */
+const POLITE = "(?:hi|hey|hello|please|pls|plz|thanks|thank you|thx|tnx|ty|ok)";
+const POLITE_FIRST = new RegExp(String.raw`^\W*(?:${POLITE}\b[\s,!.]*)+`, "i");
+const POLITE_LAST = new RegExp(String.raw`(?:[\s,!.]+${POLITE}\b)+\W*$`, "i");
+/** A no said in passing, put plainly. With none in it, the line comes back as it was. */
+function inPassing(typed: string): string {
+  const plain = typed.replace(POLITE_FIRST, blank).replace(POLITE_LAST, blank);
+  let line = plain;
+  for (const way of NIXED) line = line.replace(way, (words: string, thing: string) => {
+    const at = words.lastIndexOf(thing);
+    return "nix ".padStart(at) + thing + (words.length > at + thing.length ? ",".padEnd(words.length - at - thing.length) : "");
+  });
+  line = line.replace(SUB_FOR, (words, sub: string, thing: string, out: string) => blank(sub) + thing + ",nix ".padStart(words.length - sub.length - thing.length - out.length) + out);
+  // "Ordered it by mistake, wanted Treet"
+  if (/\b(?:by (?:mistake|accident)|accidentally)\b/i.test(plain)) line = line.replace(/\b(?:wanted|meant)(?=\s+\p{L})/giu, (words) => "want".padEnd(words.length));
+  // "Treet (x lemonade)". "Treet (x 2 cases)" is how many.
+  line = line.replace(/\s\(x\s+(?=(?!cases?\b|cs\b|ctns?\b)\p{L}[^()]*\))/giu, (words) => ",no ".padStart(words.length));
+  line = line.replace(SENT_WRONG, (_, start: string, sent: string, thing: string, rest: string, not: string, end: string) => start + "nix".padEnd(sent.length) + thing + rest + blank(not) + end);
+  line = line.replace(WHY_NOT, (_, no: string, ones: string | undefined, why: string) => no + blank(ones ?? "") + blank(why));
+  line = line.replace(WHAT_INSTEAD, (words, of: string, thing: string, ask: string) => of + ",".padEnd(words.length - of.length - thing.length - ask.length) + thing + blank(ask));
+  if (DASHED.test(line)) line = line.replace(/[-–—](?=\s*\d)/g, " ");
+  line = line.replace(AT_LEAST, (words, n: string) => {
+    const least = WORDS_FOR[n.toLowerCase()] ?? Number(n);
+    return least < 6 ? words : `${least}-pack`.padEnd(words.length);
+  });
+  return line === plain ? typed : line;
+}
+
 export function asAsked(typed: string): string {
   let line = typed;
   for (const way of SWAPPED_IN) line = line.replace(way, (words, thing: string, join: string) => " ".repeat(words.length - thing.length - join.length) + thing + ",nix".padEnd(join.length));
   line = line.replace(WHY_NONE, (words, hi: string) => hi + blank(words.slice(hi.length)));
   line = line.replace(NONE_ASKED, (_, hi: string, none: string) => hi + blank(none));
   for (const way of [...NOT_A_NO, ...LEFT_OFF]) line = line.replace(way, (words) => (/^\s*[,;.]/.test(words) ? words.replace(/^(\s*[,;.])([\s\S]*)$/, (_, stop: string, rest: string) => stop + blank(rest)) : blank(words)));
+  line = inPassing(line);
   // "Cleaning supplies" are cleaner.
   line = line.replace(/\bcleaning (?:supplies|supply|products?|stuff|items?|goods)\b/gi, (words) => "cleaner".padEnd(words.length));
   // "Not only Treet but also stew" is both.

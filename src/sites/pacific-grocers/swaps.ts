@@ -65,7 +65,7 @@ const HAS = [
   way(String.raw`\b(?:${HAVE}\s+)?(?:still\s+|already\s+)?(?:enough|plenty|lots|tons|loads|a lot|a bunch|too much|too many)(?:\s+of)?\s+${LIST}(?:\s+${SOON})*${ENDS}`),
   way(String.raw`\b(?:${HAVE}|received|bought|ordered|picked up)\s+${LIST}(?:\s+${SOON})+${ENDS}`),
   way(String.raw`\b(?:(?:i['’]?m|we['’]?re|am|are|is)\s+)?(?:(?:all|pretty|still|already)\s+)*(?:good|set|fine|ok|okay|stocked|over-?stocked|covered|loaded|heavy|full)(?: up)? (?:on|with|for)\s+${LIST}(?:\s+${SOON})*${ENDS}`),
-  way(String.raw`${LIST}(?:\s*,)?\s+(?:that\s+)?(?:i|we)(?:['’]?ve)?\s+${MUCH}${HAVE}\b(?:\s+${SOON}|\s+(?:enough|plenty|lots)(?: of)?)*${ENDS}`),
+  way(String.raw`${LIST}(?:\s*,)?\s+(?:that\s+)?(?:i|we)(?:['’]?ve)?\s+${MUCH}${HAVE}\b(?:\s+${SOON}|\s+(?:enough|plenty|lots|tons|loads|a lot|a bunch|a ton|too much|too many)(?: of)?)*${ENDS}`),
   way(String.raw`${LIST}(?:\s+(?:is|are|was)|['’]s)?\s+(?:(?:still|already|all|just|now|also|pretty|doing|well|sitting)\s+)*(?:stocked(?: up)?|covered|fine|good|ok|okay|full|plenty|set|here|arrived|came|got (?:here|delivered)|delivered|showed up|handled|(?:in|on) (?=stock|the|our|my))(?:\s*(?:${SOON}|in stock|stock|(?:the|our|my) (?:back|shelf|shelves|store|shop|cooler|freezer|pantry|kitchen|warehouse|stockroom|storeroom)))*${ENDS}`),
 ];
 const NOT = String.raw`(?:(?:do|did|would|wo|will|ca|can|could)(?:n['’]?t| not)|cannot|never|no longer)`;

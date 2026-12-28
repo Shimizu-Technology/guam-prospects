@@ -189,6 +189,13 @@ function heardAs(typed: string): string {
   // "No drinks, just mango": of the drinks, that one. Two names for one thing are left as they are, and `requestIn` holds them.
   const picked = pickedOne(line);
   if (picked && picked.of.length > picked.one.length && picked.one.length > 0) line = " ".repeat(line.length - picked.said.length) + picked.said;
+  // "Treet no lemonade 28 oz": no lemonade of ours is 28 oz, so it's the Treet they want that size.
+  line = line.replace(SIZE_AFTER_NO, (words, before: string, no: string, thing: string, size: string) => {
+    const [want, ...more] = tokensOf(size).flatMap(wantedAmount);
+    const [theirs, not] = [before, thing].map((said) => namedIn(tokensOf(said)).flatMap((run) => run.items));
+    if (!want || more.length > 0 || want.kind === "count" || theirs?.length === 0 || !not || not.length === 0 || not.some((item) => theirs?.includes(item) || agrees(item, want))) return words;
+    return `${before} ${size},${(no + " " + thing).padStart(words.length - before.length - size.length - 2)}`;
+  });
   // "2 cs stew -Joe": who's writing.
   const signed = signature(line);
   if (signed && signed.length < line.trim().length && !tokensOf(signed).some((t) => t.role === "known" || isGoods(t.words[0] ?? ""))) line = line.slice(0, line.length - signed.length) + " ".repeat(signed.length);
@@ -276,6 +283,7 @@ function heardAs(typed: string): string {
   // "Need Armour but only Treet" is "Armour, only Treet". Not "anything but just Treet".
   return line.replace(/(?<!\b(?:all|any\w*|every\w*|no\w*|last)\s+)\bbut(?=\s+(?:only|just|strictly)\s+(?!(?:if|when|not|no)\b))/gi, "   ");
 }
+const SIZE_AFTER_NO = /^((?:\W*(?:hi|hey|hello|please|pls|plz|thanks|thank you|thx|tnx|ty)\b[\s,!.]*)*[^,;.!?\n]*?\p{L})\s*,?\s+(no|not|nix|minus)\s+(\p{L}[\p{L} ]*?)\s+(\d+(?:\.\d+)?\s*-?\s*(?:fl\.?\s*oz|oz|ounces?|packs?|pks?))(?=(?:\s*(?:please|pls|plz|thanks|thank you|thx|tnx|ty)\b)*\W*$)/iu;
 /** "No mango or punch, just canned goods" is a list of what they won't take. */
 const NONE_JUST = /\bno\s[^,;.\n]*\bor\s[^,;.\n]*\bjust\b/i;
 /** "86 list: Treet, stew": the whole list is what they won't take, and where it ends is for a person to say. */
@@ -1809,7 +1817,7 @@ function picksVienna(typed: string, tokens: Token[], named: Named[]): boolean {
 /** A body's way of saying no. That's never a matter of flavor. */
 const REACTS = /allerg|alerg|intoleran|hives|rash|\bsick\b|stomach|react|bellyache|heartburn|swell/i;
 /** How it's sold that we haven't published for any of these, so we can't say it's the same: "treet in a jar", "the jumbo vienna". */
-const OTHER_PACK = /\b(?:jars?|jugs?|gallons?|pouch(?:es)?|big|bigger|large|larger|small|smaller|mini|jumbo|family)\b/i;
+const OTHER_PACK = /(?<!\btoo )\b(?:jars?|jugs?|gallons?|pouch(?:es)?|big|bigger|large|larger|small|smaller|mini|jumbo|family)\b/i;
 const packageOf = ([first, ...more]: PublishedItem[], not: "can" | "bottle") => {
   const own = not === "can" ? "bottle" : "can";
   if (more.length > 0) return `in ${own}s, not ${not}s`;
@@ -1820,6 +1828,9 @@ const HALVES = /\bhalf\s*(?:and|n|&|\+|\/)\s*half\b/i;
 /** "We featured Original and Chicken in 6-packs. Ask us about a 12-pack." */
 function otherSize(items: PublishedItem[], [size, ...more]: Amount[]): Closest["size"] {
   const [first] = items;
+  const asked = size && (size.kind === "pack" ? `${size.n}-pack` : `${size.n} ${size.unit === "gal" ? "gallon" : (size.unit ?? "")} ${size.holder ?? "size"}`);
+  // Nothing is printed for some, and we don't guess: "We have no size listed for Treet Luncheon Meat."
+  if (first && items.length === 1 && !first.unitShown && asked && size?.kind !== "count" && more.length === 0) return { ours: `We have no size listed for ${first.short}.`, theirs: `Ask us about ${/^(?:8|11|18)\b/.test(asked) ? "an" : "a"} ${asked}.` };
   if (!first?.unitShown || !size || more.length > 0 || items.length > 4 || items.some((item) => !item.unitShown || item.brand !== first.brand || agrees(item, size))) return undefined;
   const pair = items.length === 2 && items.every((item) => item.id.startsWith("armour-vienna"));
   const names = pair ? "Original and Chicken" : formatList(items.map((item) => item.short));
