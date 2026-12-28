@@ -1690,7 +1690,7 @@ function labels(typed: string): string {
     const found = [...line.matchAll(LABEL)];
     rest.push(line.slice(0, found[0]?.index));
     for (const [i, label] of found.entries()) {
-      const said = line.slice(label.index + label[0].length, found[i + 1]?.index).replace(/(?:です|でお願いします)?[\s、,]*$/, "");
+      const said = line.slice(label.index + label[0].length, found[i + 1]?.index).replace(/(?:です|(?:(?:で|を)?\s*(?:どうぞ)?(?:よろしく)?お願い(?:します|いたします|致します|できますか)?|(?:で|を)?(?:ください|下さい|よろしく)))*[\s、,。!！?？]*$/, "");
       if (!label[1]) rest.push(said);
       // 今回: a line of the order, and not what is in one. Beside gyoza or anything else that is mixed, it may be, so that stays with a person.
       else nos.push(...said.split(/[、,，・/／]/.test(said) ? /[、,，・/／]+/ : /\s+/).filter((one) => one.trim()).map((one) => `${one.trim()}は${MIXED.test(typed) ? "" : "今回"}不要`));
