@@ -22,7 +22,7 @@ const CAFFEINE = table<string>({
 
 /** "1 lb or 5 lb bag, whole bean or ground" is four things to buy. A no to one of them leaves the rest. */
 function packsOf(p: Product): string[] {
-  const pack = p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, " ");
+  const pack = p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, " ").replace("espresso beans", "espresso beans, whole beans");
   const sizes = /^(\S+ lb) or (\S+ lb)( bag)/.exec(pack);
   const bySize = sizes ? [sizes[1], sizes[2]].map((size) => pack.replace(sizes[0], `${size}${sizes[3]}`)) : [pack];
   return bySize.flatMap((one) => (one.includes("whole bean or ground") ? ["whole bean", "ground"].map((form) => one.replace("whole bean or ground", form)) : [one]));

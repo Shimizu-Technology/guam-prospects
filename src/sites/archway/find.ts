@@ -76,6 +76,8 @@ export interface Found {
   clear?: boolean;
   /** The heading is a caution about what's listed, so it's there from the first letter. */
   caution?: boolean;
+  /** A list after a no that may be wanted or not: what it is, and their words said each way. */
+  twoWays?: { said: string; want: string; not: string };
   /** Offers the whole list: there's no part of it to point to. */
   whole?: boolean;
   /** Each part of the order has had its own last check. A no about one item isn't about the others. */
@@ -923,7 +925,7 @@ function refusal(typed: string[], raw: string, allergic: boolean, strict = aller
     const is = (p: Product) => prints(p) && (hit(tokens(p).own, how, true) || (how !== "medium" && how !== "light" && p.id === "french-roast-dark-italian"));
     return found({ label: `${how === "italian" ? "Italian" : how} roast`, trait: true, is, unsaid: (p) => KINDS.coffee!(p, true) > 0 && !prints(p) }, roast[0].split(" ").length);
   }
-  if (/^whole ?beans?\b/i.test(text)) return found({ label: "whole bean only", trait: true, is: (p) => hit(tokens(p).pack, "wholebean", true) && !tokens(p).pack.includes("ground") }, /^whole /i.test(text) ? 2 : 1);
+  if (/^whole ?beans?\b/i.test(text)) return found({ label: "whole bean only", trait: true, is: onlyBeans }, /^whole /i.test(text) ? 2 : 1);
   if (/^(?:iced|hot) teas?\b/i.test(text)) return found({ label: `${typed[0]!.toLowerCase()} tea`, is: (p) => p.layer === "tea" && hit(tokens(p).own, "iced", true) === /^iced/i.test(text) }, 2);
   if (RIVALS.has(word) && !SHORT.has(word)) return found({ label: proper(word), is: () => false }, 1);
   const phrase = allergic ? undefined : PHRASE_NAMES.find((name) => starts(name) && !endsInKind(name));
@@ -2093,20 +2095,64 @@ function robusta(text: string, typed: string): Found | undefined {
 
 /** What the page shows for a search. Nothing gets past the last check, however the rest of this read them. */
 export function find(asked: string, typing = false): Found {
+  const two = eitherWay(asked);
+  if (!two) return reading(asked, asked.trim(), typing);
+  // Until they choose, nothing from the list that can be read two ways is on the page.
+  const [found, theirs] = [reading(two.base, asked.trim(), typing), reading(two.said, two.said, typing)];
+  const stays = (p: Product) => !theirs.items.includes(p) && !theirs.related.includes(p);
+  const items = found.items.filter(stays);
+  return { ...found, items, related: found.related.filter(stays), understood: false, sure: items.length > 0 && !found.unsure, twoWays: { said: two.said, want: two.want, not: two.not } };
+}
+/** "Vanilla syrup, no caramel, hazelnut and almond": the last two may be wanted or turned down. An amount, "also" or "plus" says they're wanted, and "or" that they aren't. */
+const EITHER_WAY = /^([^.;:!?\n]*[^\s,.;:!?\n][,\s]+(?:no|not|without|minus|skip(?: the)?|hold the)\s+(?:any |the )?(?!(?:more|need|longer|other)\b)([^,.;:!?\n]{3,40}?))(\s*,\s*)((?:[\p{L}'’ -]{3,40}?\s*,\s*)*[\p{L}'’ -]{3,40}?\s*(?:,\s*)?(?:\band\b|&)\s*[\p{L}'’ -]{3,40}?)((?:[\s,]+(?:please|pls|plz|thanks|thank you|thx))*[\s.!?]*)$/iu;
+function eitherWay(asked: string): { base: string; said: string; want: string; not: string } | undefined {
+  const [, start = "", refused = "", , list = "", end = ""] = EITHER_WAY.exec(asked) ?? [];
+  if (!list || /\b(?:and|or)\b|&/i.test(refused) || /\b(?:also|plus|add|need|want|send|get|give|no|not|without|or|but|only|just|instead|then|with|for|to|i|we|you|u|can|do|is|are|have|please|two|three|four|five|six|some|a|an|one|more|extra)\b/i.test(list)) return undefined;
+  const parts = list.split(/\s*(?:,\s*and\b|,|\band\b|&)\s*/i).map((part) => part.trim()).filter(Boolean);
+  // "No caramel, please and thank you"
+  if (parts.length < 2 || !parts.every((part) => ofAnything(part)) || !isOurs(refused) || !isOurs(start.slice(0, start.length - refused.length))) return undefined;
+  const said = list.trim().replace(/\s+/g, " ");
+  return { base: `${start}${end}`, said, want: `${start}, also ${said}${end}`, not: `${start}, ${parts.map((part) => `no ${part}`).join(", ")}${end}` };
+}
+const reading = (asked: string, typed: string, typing: boolean): Found => {
   const first = spelled(asked, (word) => EVERYDAY.has(word));
   const second = respelt(first.text);
   const [text, read] = [second.text, [...first.read, ...second.read]];
-  const words = ownTraits(casesOf(saidPlainly(withoutTheirs(text, isOurs))));
-  const typed = asked.trim();
+  const all = ownTraits(casesOf(saidPlainly(withoutTheirs(text, isOurs))));
+  // "Forget the whipped cream chargers, need cocoa": a thing for the counter isn't in any drink here, so the rest is the order.
+  const [, gear = "", after = ""] = /^\s*no ([^,;.!?\n]{3,40})[,;]\s*([^\n]+)$/i.exec(all) ?? [];
+  const words = /\b(?:chargers?|canisters?|whippers?|dispensers?)\s*$/i.test(gear) && isOurs(after) ? after : all;
   const best = bestSellers(words);
   // "Earl grey, nothing else" is looked up as earl grey, and then nothing goes beside it.
   const bare = words.replace(NOTHING_ELSE, " ").trim();
-  const found = best ? sellers(best, typed) : strictly(words, inParts(words, listed(bare !== words && isOurs(bare) ? bare : words, typed, typing), typed, typing));
+  const found = best ? sellers(best, typed) : comesGround(words, typed, typing) ?? strictly(words, inParts(words, listed(bare !== words && isOurs(bare) ? bare : words, typed, typing), typed, typing));
+  // "No need peach, lychee lang": nothing is here to have left it out of, and it's still said.
+  const put = /^\s*no ([^,;.!?\n]{3,40})[,;]/i.exec(all)?.[1];
+  if (words !== all && !found.unsure) found.notes = [`We left out ${gear.trim()}.`, ...(found.notes ?? [])];
+  else if (put && !found.unsure && found.items.length + found.related.length === 0 && /^We don’t see /.test(found.heading ?? "")) found.notes = [`We left out ${put.trim()}.`, ...(found.notes ?? [])];
   if (read.length > 0) {
     const say = (one: Found): Found => (one.items.length + one.related.length > 0 || !one.unsure ? { ...one, respelled: [...read, ...(one.respelled ?? [])] } : one);
     return { ...say(found), shown: found.shown && say(found.shown) };
   }
   return found;
+};
+/** Sold only as beans: "espresso beans" on a Lavazza page are whole ones too. */
+const onlyBeans = (p: Product) => p.layer === "coffee" && /beans?\b/i.test(p.pack) && !/ground/i.test(p.pack);
+const NO_BEANS = /[\s,;(]*\b(?:(?:and|but|that(?:['’]?s| is| are)?|which(?: is| are)?) )*(?:no|not|non|without|minus|except(?: for)?|skip(?: the)?|hold the|(?:do ?n['’]?t|do not) (?:want|need|send))[\s-]+(?:any |the |in |as )?(?:whole[\s-]*beans?|espresso[\s-]*beans?|beans)\b(?: (?:ones?|kind|coffees?))?\)?/iu;
+const GROUND = /[\s,;(]*\b(?:(?:only|just|strictly) )?(?:pre[\s-]?)?ground\b(?! (?:floor|level|beef|rules))(?: (?:only|kind|ones?))?\)?/iu;
+/** "Lavazza, no whole bean" and "Lavazza, ground only" ask for the same thing. */
+function comesGround(words: string, typed: string, typing: boolean): Found | undefined {
+  const no = NO_BEANS.test(words);
+  if (!no && (!GROUND.test(words) || /\b(?:no|not|never|without|or)\b|n['’]t\b|whole[\s-]*bean/iu.test(words))) return undefined;
+  const rest = words.replace(NO_BEANS, " ").replace(GROUND, " ").replace(/^[\s,;]+|[\s,;]+$/g, "");
+  if (!isOurs(rest) || cut(visible(rest)).length > 1) return undefined;
+  const found = strictly(words, listed(rest, typed, typing));
+  if (found.unsure || found.items.length === 0 || found.items.some((p) => p.layer !== "coffee") || (!no && !found.items.some(onlyBeans))) return undefined;
+  const items = found.items.filter((p) => !onlyBeans(p));
+  if (items.length > 0) return { ...found, items, related: [], top: undefined, notes: items.length < found.items.length ? [...(found.notes ?? []), "We left out the coffees that only come as beans."] : found.notes };
+  const brand = found.items[0]!.brand;
+  const heading = found.items.length === 1 ? `Our ${found.items[0]!.name} comes as beans. Ask us.` : found.items.every((p) => p.brand === brand) ? `All the ${brand} coffee we list comes as beans. Ask us.` : "These all come as beans. Ask us.";
+  return { items: [], related: [], leads: [own(typed)], understood: false, heading };
 }
 const KIND_OF = "(?: (?:kinds?|ones?|items?|products?|things?|flavou?rs?|brands?|sizes?|syrups?|sauces?|coffees?|teas?|powders?|frappes?|purees?|stuff))?";
 const NOTHING_ELSE = new RegExp(`[\\s,;.(–—-]*\\b(?:and |but |n )?(?:(?:(?:do ?n['’]?t|do not) (?:send|include|add|want|need|give(?: us| me)?|show(?: us| me)?) any ?(?:thing)?|nothing|no(?:thing)?|not any(?:thing)?) (?:else|other)${KIND_OF}(?: (?:than|but)(?= )|(?! (?!(?:please|pls|thanks?|thx|for|today|this|now|and|just|only)\\b)\\p{L}))|no others|(?:and )?that['’]?s (?:it|all)|none of the others?)\\b\\)?`, "iu");

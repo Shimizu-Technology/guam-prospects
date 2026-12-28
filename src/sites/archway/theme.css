@@ -1202,6 +1202,18 @@ html:has([data-site="archway"] .tbs-drink) {
     min-height: 44px;
     text-align: left;
   }
+  /* One question, and an answer to tap. */
+  .tbs-two {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    margin: 16px 0;
+    p {
+      flex: 1 0 100%;
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+  }
   .tbs-unsaid {
     margin-top: 28px;
     font-size: 1.125rem;

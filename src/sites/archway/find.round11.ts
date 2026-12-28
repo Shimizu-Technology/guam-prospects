@@ -52,7 +52,7 @@ export const ROUND_11: [q: string, want: Want][] = [
   ["lavazza 6 x 2.2 lb", { n: 3, has: LAVAZZA }], ["lavazza 2.2lb 6/case", { n: 3, has: LAVAZZA }], ["lavazza 12 x 1.1 lb", { n: 1, has: ["lavazza-dek-decaf-espresso"] }], ["dr smoothie 6 x 46 oz", { n: 3, never: /whey/ }], ["6/46 oz dr smoothie", { n: 3, never: /whey/ }],
   ["fruit syrup", { n: 14, has: ["strawberry-syrup", "puremade-mango-syrup", "peach-syrup", "passion-fruit-syrup", "blueberry-syrup"] }], ["fruity syrup", { n: 14 }],
   ["need colombian supremo 5lb ground x3 and one black label 5 lb whole bean, no kona this time", { has: ["colombian-supremo", "black-label"], never: /kona/ }],
-  ["coffee no beans", { n: 0, near: 6, says: "No bagged coffee matches. These six powders may help.", left: "beans" }],
+  ["coffee no beans", { n: 6, near: 0 }],
   ["2 taro / 3 honeydew / 1 red velvet", { n: 3, counted: true }], ["any of them except 100% crushed mango", { never: /crushed-mango/ }], ["syrup, no: vanilla, caramel", { never: /vanilla|caramel/ }], ["smoothie no 100% crushed mango", { never: /crushed-mango/, left: "100% Crushed Mango" }],
   ["the taro has to go", { held: true }], ["it's awful with milk, taro", { held: true }], ["accept 100% crushed mango", { held: true }],
   // Neon

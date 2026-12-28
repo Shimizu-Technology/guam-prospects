@@ -61,6 +61,27 @@ export const TOLD: [items: string, ...said: string[]][] = [
   ["taro", "hindi matcha, taro", "taro na lang", "walang matcha, taro lang"],
   [ICED_BLACK, "black tea bags for iced tea", "black tea for iced tea"],
 ];
+/** Round 17's fresh orders: what's listed, what the heading says, and what may be read two ways. */
+const GRINDABLE = of((p) => p.layer === "coffee" && p.brand !== "Lavazza");
+const LAVAZZA = of((p) => p.brand === "Lavazza");
+const ALL_BEANS = "All the Lavazza coffee we list comes as beans. Ask us.";
+const COCOA = "hot-cocoa";
+export const FRESH_18: [items: string, heading: string | undefined, ...said: string[]][] = [
+  ["", ALL_BEANS, "lavazza no whole bean", "lavazza no beans", "lavazza ground only", "lavazza ground", "lavazza, no espresso beans", "2 cs lavazza, not whole bean, thanks"],
+  [LAVAZZA, undefined, "lavazza whole bean only", "lavazza not ground"],
+  [GRINDABLE, undefined, "coffee no whole bean", "coffee no beans", "coffee ground only"],
+  ["", "Our Super Crema comes as beans. Ask us.", "super crema no whole bean", "super crema ground"],
+  ["taro", undefined, "taro > matcha", "is there no more taro?", "do you have no more taro?", "you out of taro?"],
+  ["aiya-matcha-zen-cafe-blend green-tea-matcha", undefined, "swap taro > matcha"],
+  [of((p) => p.brand === "Torani" && !/vanilla/i.test(p.name)), undefined, "torani !vanilla"],
+  ["vanilla-bean", undefined, "cut the java chip, 3 cs vanilla frappe"],
+  [of((p) => /mango/i.test(p.name)), undefined, "strawberry x, mango 2 cs"],
+  ["", "We don’t see lychee here. Ask us.", "no need peach, lychee lang"],
+  ["", "We don’t see almond here. Ask us.", "take off the hazelnut, add almond"],
+  [COCOA, undefined, "forget the whipped cream chargers, need cocoa", "forget the java chip, need cocoa"],
+  ["puremade-zero-sugar-vanilla-syrup sugar-free-vanilla-syrup", undefined, "sugar free vanilla no regular", "vanilla syrup no regular"],
+  ["java-chip taro", undefined, "taro powder, no matcha, java chip"],
+];
 /** Sent from the Taro row: these no longer want it, and these do. */
 const NOT_TARO = ["I dont want taro anymore", "forget taro. I need 2 honeydew", "never mind the taro, 2 cases honeydew", "Actually I want the matcha instead", "not this one, do you have ube?", "no taro, just matcha please", "scratch the taro", "matcha not taro", "cancel taro", "walang taro, matcha na lang", "matcha instead of taro", "wrong item, I want honeydew", "I don't need it anymore"];
 const TARO = ["2 cases of taro please", "do you deliver on Saturday?", "taro instead of matcha", "I want the taro, not matcha", "dont forget the taro", "forget the matcha, taro is fine", "I need 3 taro. no matcha", "can it be delivered instead of pickup", "can you deliver Friday instead?", "not in a hurry"];
@@ -78,6 +99,25 @@ export function round18(note: Fail): void {
     if (ids(found.items) !== items) note(q, `lists ${ids(found.items) || "nothing"}`);
     if (found.related.length > 0) note(q, `offers ${ids(found.related)}`);
   }
+  for (const [items, heading, ...said] of FRESH_18)
+    for (const q of said) {
+      const found = find(q);
+      if (found.unsure || ids(found.items) !== items) note(q, `lists ${ids(found.items) || "nothing"}`);
+      if (heading !== undefined && found.heading !== heading) note(q, `is told “${found.heading ?? "nothing"}”`);
+      if (found.twoWays) note(q, "is asked about");
+    }
+  if (find("tea bags not loose leaf").items.length === 0) note("tea bags not loose leaf", "lists nothing");
+  // A list after a no is asked about once, and each answer settles it.
+  for (const [q, items, wanted, never] of [["vanilla syrup, no caramel, hazelnut and almond", VANILLA, "puremade-zero-sugar-hazelnut-syrup", /hazelnut|caramel/], ["coffee, no decaf, taro and matcha please", REGULAR, "taro", /taro|matcha|decaf|dek/]] as const) {
+    const found = find(q);
+    if (ids(found.items) !== items || found.related.some((p) => never.test(p.id))) note(q, `lists ${ids(found.items)}`);
+    if (!found.twoWays) note(q, "isn't asked about");
+    const [yes, no] = [find(found.twoWays?.want ?? ""), find(found.twoWays?.not ?? "")];
+    if (yes.twoWays || no.twoWays) note(q, "is asked about twice");
+    if (!yes.items.some((p) => p.id === wanted)) note(q, `doesn't add ${wanted}`);
+    if (no.items.length === 0 || [...no.items, ...no.related].some((p) => never.test(p.id))) note(q, "lists what the second button turns down");
+  }
+  for (const q of ["vanilla syrup, no caramel, also hazelnut and almond", "vanilla syrup, no caramel, 2 hazelnut and 1 almond", "vanilla syrup, no caramel, plus hazelnut and almond", "vanilla syrup, no caramel, hazelnut or almond", "taro, no matcha, please and thank you"]) if (find(q).twoWays) note(q, "is asked about");
   const taro = PRODUCTS.find((p) => p.id === "taro")!;
   for (const q of NOT_TARO) if (!turnsDown(q, taro.name, taro)) note(q, "doesn't ask if it's still about taro");
   for (const q of TARO) if (turnsDown(q, taro.name, taro)) note(q, "asks if it's still about taro");

@@ -89,7 +89,7 @@ function meanwhile(search: { soFar: (q: string) => Product[] }, q: string, answe
   const more = search.soFar(q).filter((p) => !plain.items.includes(p));
   const items = more.length > 0 ? PRODUCTS.filter((p) => plain.items.includes(p) || more.includes(p)) : plain.items;
   const related = plain.related.filter((p) => !items.includes(p));
-  return { ...answer, ...plain, items, related, relatedTitle: "Related", heading: answer.caution ? answer.heading : items.length === 0 && !plain.leads.some((lead) => lead.to) ? "Searching…" : undefined, unsure: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
+  return { ...answer, ...plain, items, related, relatedTitle: "Related", heading: answer.caution ? answer.heading : items.length === 0 && !plain.leads.some((lead) => lead.to) ? "Searching…" : undefined, unsure: undefined, twoWays: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
 }
 
 /** True when the business lists no size for anything in the group. */
@@ -267,7 +267,7 @@ export function RangePage() {
     return () => window.clearTimeout(timer);
   }, [q]);
   const unsure = answer.unsure !== undefined && opened !== q;
-  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], whole = false, unsized = [], careful, unroasted, byName, named, described = [], sure = false } = unsure ? (answer.clear && answer.shown ? { ...answer.shown, heading: NOT_SURE } : UNSURE) : opened === q && answer.shown ? answer.shown : answer;
+  const { items, related, leads, understood, heading, source, first, top, relatedTitle, unread, unlisted, partners = [], missing = [], notes = [], left = [], none = [], respelled = [], whole = false, unsized = [], careful, unroasted, byName, named, described = [], sure = false, twoWays } = unsure ? (answer.clear && answer.shown ? { ...answer.shown, heading: NOT_SURE } : UNSURE) : opened === q && answer.shown ? answer.shown : answer;
   const layers = first ? [...LAYERS].sort((a, b) => Number(b.id === first) - Number(a.id === first)) : LAYERS;
   const found = layer ? items.filter((p) => p.layer === layer.id) : items;
   const close = layer ? related.filter((p) => p.layer === layer.id) : related;
@@ -439,6 +439,27 @@ export function RangePage() {
                 <p className="tbs-count" role="status">
                   {line}
                 </p>
+              )}
+              {twoWays && (
+                <div className="tbs-two" role="group" aria-labelledby="tbs-two">
+                  <p id="tbs-two">
+                    Do you want {twoWays.said}, or no {twoWays.said}?
+                  </p>
+                  {([[twoWays.want, `Yes, ${twoWays.said}`], [twoWays.not, `No ${twoWays.said}`]] as const).map(([words, label]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className="tbs-button"
+                      onClick={() => {
+                        setTyped(words);
+                        setRested(words);
+                        results.current?.focus({ preventScroll: true });
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               )}
               {ways.length > 0 && <Leads leads={ways} />}
               {items.length + related.length > 0 && (dropped.length > 0 || none.length > 0 || byName) && (

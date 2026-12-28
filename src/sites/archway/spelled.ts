@@ -46,7 +46,7 @@ export function bestSellers(text: string): { rest: string; asks: boolean } | und
 }
 
 const PUT = "(?:put|add|send|give|do|get|make it|bring|include|swap in|want|need)";
-const OFF = "(?:remove|take (?:off|out)|cut|delete|(?:drop|cancel|scratch)(?! [^,;.!?\\n]*\\band add\\b))";
+const OFF = "(?:remove|take (?:off|out)|cut|delete|(?:drop|cancel|scratch)(?! [^,;.!?\\n]*\\band (?:add|send|need|want|get|give|keep|double|just)\\b))";
 const HOW = "(?:please|pls|plz|kindly|can (?:you|u)|could you|just|hi|hey|hello)[\\s,!.]+";
 const SHAVED = "(?:sno(?:w)?[\\s-]*cones?|shaved?[\\s-]*ice|ice shavers?|raspados?)";
 /** The same order in words the search reads. What they typed is still what's sent. */
@@ -54,6 +54,21 @@ export const saidPlainly = (text: string) =>
   text
     .replace(/\bmac[\s-]*nuts?\b/giu, "macadamia nut")
     .replace(/\bw\/?b\b/giu, "whole bean")
+    // "Torani !vanilla", "swap taro > matcha", "strawberry x, mango 2 cs".
+    .replace(/(^|[\s,(])!\s?(?=\p{L})/gu, "$1no ")
+    .replace(/\b(?:swap|switch|change|replace)(?: out)? (?:the |my |our )?([^,;.!?>\n]{3,40}?)\s*(?:-+|=+)?>\s*(?=\p{L})/giu, "no $1; ")
+    .replace(/(^|[,;\n]\s*)([\p{L} ]{3,40}?) x(?=\s*[,;\n]\s*\S)/giu, "$1no $2")
+    // "Is there no more taro?" asks for it.
+    .replace(/^((?:(?:hi|hello|hey|po)[\s,!.]+)*)(?:so )?(?:(?:is|are) there|(?:do )?(?:you|u|ya)(?: guys)?(?: have| got)?|(?:have|got)(?: you)?) (?:really )?no(?: more)? ([^,;.!?\n]{3,40}?)(?: (?:left|anymore|any more|now|today|in stock))*\s*\?+\s*$/iu, "$1$2")
+    .replace(/^((?:(?:hi|hello|hey|po)[\s,!.]+)*)(?:no more|(?:are |r )?(?:you|u)(?: guys)? (?:all )?out of) ([^,;.!?\n]{3,40}?)(?: (?:left|now|today))*\s*\?+\s*$/iu, "$1$2")
+    // "Tea bags not loose leaf": nothing here is loose.
+    .replace(/(\b(?:tea ?)?bags?\b[^,;.!?\n]{0,20}?)[\s,(]+(?:not|no|never|instead of|rather than)(?: the)? loose(?:[\s-]*leaf)?(?: teas?)?\)?/giu, "$1")
+    // "Sugar free vanilla no regular": the sugar free ones are all there's left. "Vanilla syrup, no regular" is those too.
+    .replace(/(\b(?:sugar[\s-]*free|zero[\s-]*sugar|sf|decaf)\b[^;.!?\n]*?)[\s,(]+(?:no|not|without)(?: the| any)? (?:regular|reg|normal)(?: (?:ones?|kind|syrups?|sugar|coffees?))?\)?(?=\s*(?:$|[,;.!?\n]|please|pls|thanks))/giu, "$1")
+    .replace(/^(?=[^;.!?\n]*\b(?:coffee|espresso)s?\b)(?![^;.!?\n]*\bsyrup)([^;.!?\n]*?)[\s,(]*\b(?:no|not|without)(?: the| any)? (?:regular|reg)(?: (?:ones?|kind|coffees?))?\)?(?=\s*(?:$|[.!]|please|pls|thanks))/iu, "decaf $1")
+    .replace(/^([^;.!?\n]*\b(?:syrups?|vanilla|caramel|hazelnut|raspberry)\b[^;.!?\n]*?)[\s,(]+(?:no|not|without)(?: the| any)? (?:regular|reg)(?: (?:ones?|kind|syrups?))?\)?(?=\s*(?:$|[.!]|please|pls|thanks))/iu, "sugar free $1")
+    // "No need peach, lychee lang".
+    .replace(/(^|[,;.!?\n]\s*)no need(?: for| of)?(?: (?:the|any|more))* (?=\p{L}{3})(?!to\b)/giu, "$1no ")
     // "Walang taro, matcha na lang": no taro, just matcha.
     .replace(/\b(?:wala(?:ng)?|(?:hu)?wag(?: na)?(?: (?:ang|ng|yung))?|ayaw (?:ko|namin)(?: na)?(?: (?:ng|ang|sa))?|hindi(?: na)?(?: (?:po|ko|namin))?(?: (?:gusto|kailangan|need))?(?: (?:ng|ang|yung))?) (?=\p{L}{3})/giu, "no ")
     .replace(/(^|[,;.!?\n]\s*|\b(?:pero|but|and|at)\s+)([^,;.!?\n]{2,40}?) (?:na )?lang(?: (?:po|muna|please|pls))*(?=\s*(?:$|[,;.!?\n]))/giu, "$1just $2")
@@ -71,6 +86,8 @@ export const saidPlainly = (text: string) =>
     .replace(new RegExp(`\\b${SHAVED}\\s+((?:\\p{L}+ )?(?:syrups?|flavou?rs?))\\b`, "giu"), (_, what: string) => `${what.replace(/flavou?rs?/i, "syrup")} for shave ice`)
     // "Pls remove the taro and put honeydew".
     .replace(new RegExp(`^((?:${HOW})*)(?!drop off\\b)${OFF} (?:the |my |our |all )*((?:(?! (?:from|off) )[^,;.!?\\n]){3,40}?)[,;.]? (?:(?:and|then|&|n) )*(?:${HOW})*${PUT} (?:the |some |us |me |in |on )*(?=\\p{L}|\\d)`, "iu"), "no $2; ")
+    // "Cut the java chip, 3 cs vanilla frappe", "forget the whipped cream chargers, need cocoa".
+    .replace(new RegExp(`^((?:${HOW})*)(?:remove|take (?:off|out)|cut|delete|forget(?: about)?|never ?mind|nvm) (?:the |my |our |all )+([^,;.!?\\n]{3,40}?)\\s*[,;.]\\s*(?:(?:and|then|but|just|only) )*(?:${PUT} (?:the |some |us |me )*)?(?=(?:\\d|\\p{L})[^,;.!?\\n]{2,60}[\\s.!?]*$)`, "iu"), "no $2; ")
     // "No longer need the taro just the java chip".
     .replace(/^((?:(?:we|i) )?(?:no longer|do ?n['’]?t|do not) (?:need|want)) (?:the |any |more )*([^,;.!?\n]{3,40}?),? (?:any ?more,? )?(?:but )?(?:just|only) (?:(?:need|want|send|the) )*(?=\p{L}|\d)/iu, "no $2; ")
     // "I said no coconut! Just vanilla syrup".
