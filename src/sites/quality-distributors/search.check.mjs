@@ -659,6 +659,8 @@ rice: no yogurt: yes | Yogurt | We’ve left out rice. Yogurt comes closest.
 yogurt (yes) rice (no) | Yogurt | We’ve left out rice. Yogurt comes closest.
 rice no yogurt yes | Yogurt | We’ve left out rice. Yogurt comes closest.
 hi good morning its Mika from Lotte 2 cs yogurt | Yogurt | 1 item
+5 cs yogurt. Invoice to Joe's Diner | Yogurt | 1 item
+2 cs yogurt, bill to Proa, no rice | Yogurt | We’ve left out rice. Yogurt comes closest.
 Unwanted: 2 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
 Overstock: rice, yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
 Unwanted: rice. Need 2 cs yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.

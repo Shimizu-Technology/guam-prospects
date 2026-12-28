@@ -884,6 +884,8 @@ const spelledOut = (typed: string) =>
     .replace(/^\s*(?:just|only) (?=canned goods\b)/i, "")
     // "Ask for Joe"
     .replace(new RegExp(`[\\s,;.–—-]*\\b(?:and )?(?:ask|asking|look) for (?:${FIRST_NAMES})\\b(?: (?:at|in|from) (?:the |our )?[a-z]+)?`, "gi"), "")
+    // "Invoice to Joe's Diner"
+    .replace(/(?<=[a-z\d]\s*[.;,!\n]\s*)(?:please |pls )?(?:invoice|bill|charge)(?: (?:it|this|us))? to (?!(?:no|not)\b)[^.;,!?\n]{2,40}(?=[.;,!\n]|$)/gi, "")
     // "No labels" is how to pack it.
     .replace(/,? *\b(?:and |but )?(?:no|without) (?:any |the |extra )?(?:labels?|bar ?codes?|stickers?|price tags?|tags?|twine|shrink ?wrap|liners?)(?: (?:please|pls|thanks|needed))?(?=\s*(?:$|[,.;!\n]))/gi, "")
     .replace(/\b['’]?cept\b/gi, "except")
