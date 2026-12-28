@@ -168,6 +168,10 @@ const CASES = {
   "coke 0, sprite": [[], ["Coke Zero", "Sprite"]],
   "drop off 4 cs napkins": [[], ["Off-fold napkins"]],
   "gloves, no large": [["Gloves, large"], ["Gloves, X-Large", "Gloves, extra large", "Gloves, medium"]],
+  "diet coke not coke": [[], ["Diet Coke"]],
+  "maple bacon and glazed, no maple bacon": [["Maple Bacon"], ["Glazed"]],
+  "taro and matcha, actually not taro": [["Taro"], ["Matcha"]],
+  "milk not today, tomorrow": [[], ["Milk"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
