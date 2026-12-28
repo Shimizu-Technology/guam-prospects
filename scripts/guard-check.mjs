@@ -115,6 +115,12 @@ const CASES = {
   "rye? no. sourdough": [["Rye"], ["Sourdough"]],
   "hold the rye for me": [[], ["Rye"]],
   "why is there no 9-grain": [[], ["9-Grain"]],
+  "no kinder, if not comfort": [["Kinder Bueno"], ["Comfort softener"]],
+  "omo (not lavender) and air wick": [["OMO, lavender"], ["Air Wick", "OMO"]],
+  "no US: chuck roll, flank steak": [["Chuck roll, US"], ["Chuck roll, NZ", "Flank steak"]],
+  "no bone: ribeye, strip loin": [["Ribeye, bone in"], ["Strip loin"]],
+  "none of these: ribeye, strip loin": [["Ribeye"], ["Brisket"]],
+  "we dont need the following: ribeye, strip loin": [["Ribeye"], ["Brisket"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
