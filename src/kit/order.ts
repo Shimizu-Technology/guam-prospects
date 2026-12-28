@@ -42,7 +42,7 @@ const LEAD_IN = /\b(?:i|we|need|want|order|can|get|please|pls|hi|hello|to|would|
 /** A letter nobody types stands in for each character of a phrase that stays whole. */
 const HELD = "\uE000";
 
-const HEADING = /^\s*(?:(?:[\p{L}'\u2019&-]+ ){0,5}?(?:platters?|trays?|boards?|lists?|orders?|items|menu|buffet|specials?|salad|soup|kit|bar|spread|party|banquet|fiesta)|(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,]+)?(?:this is |it['\u2019]?s |all )?(?:order|list|items|things|stuff|menu|platter|for|making|to make)(?: [\p{L}'\u2019&-]+){1,5})\s*:\s*(?=\S)/iu;
+const HEADING = /^\s*(?:(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,]+)?(?:(?:i|we)(?:['\u2019]re)? )?(?:(?:need|want|looking for|ordering|order|get|getting) )?(?:some |these |the |our |all )?(?:drinks|beverages|supplies|groceries|things|stuff|items|snacks)(?: [\p{L}'\u2019&-]+){0,8}|(?:[\p{L}'\u2019&-]+ ){0,5}?(?:platters?|trays?|boards?|lists?|orders?|items|menu|buffet|specials?|salad|soup|kit|bar|spread|party|banquet|fiesta)|(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening))[ ,]+)?(?:this is |it['\u2019]?s |all )?(?:order|list|items|things|stuff|menu|platter|for|making|to make)(?: [\p{L}'\u2019&-]+){1,5})\s*:\s*(?=\S)/iu;
 
 const GREETING = "(?:(?:hi|hello|hey|h[ae\u00e5]fa adai|good (?:morning|afternoon|evening)|buenas|aloha)(?: (?:there|guys|team|all|everyone))?[\\s,!.-]*)*";
 const AT_PLACE = "(?:(?: ?@ ?| (?:from|at|with|of|over at) )[^,.;:!?\\n\\d]{2,45}?)";
