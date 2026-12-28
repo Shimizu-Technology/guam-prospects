@@ -45,8 +45,10 @@ const failed = ({ kind, lines, missed }: Pick<OrderPart, "kind" | "lines" | "mis
 export function asTyped(all: Line[], typed: string, found: Found, typing: boolean): { found: Found; wait: boolean } {
   const fails = (a: Found) => !!a.guess || !!a.missed || !!a.gone || !!a.unlisted || !!a.unclear || a.kind === "none" || a.kind === "unsure" || a.kind === "closest" || a.parts.some((p) => !!p.gone || !!p.cant || failed(p));
   const says = (a: Found) => ({ found: a, wait: typing && fails(a) });
-  if (found.kind === "service" || !typed.trim()) return { found, wait: false };
+  if (!typed.trim()) return { found, wait: false };
   const starts = startingWith(all, typed);
+  // "Cater" may be a catering pan, or a question about catering. It's answered once they've stopped.
+  if (found.kind === "service" && (!typing || starts.length === 0)) return { found, wait: false };
   const nothing = !found.guess && found.lines.length + found.close.length === 0 && found.parts.every((p) => p.lines.length === 0);
   const refused = saysNo(typed) || found.no || found.leftOut.length > 0;
   const only = (kind: "all" | "closest"): Found => ({ kind, lines: starts, close: [], leftOut: [], facts: [], parts: [], produce: false, no: false, guess: false });

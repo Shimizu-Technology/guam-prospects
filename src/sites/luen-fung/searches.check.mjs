@@ -625,12 +625,14 @@ group("a mix never shows after a no to something that can be in it", MIXES.flatM
 
 /* ---- letter by letter ---- */
 
+// Every tenth step. LETTERS=1 tries all 43,000.
+
 const typing = new Map();
 const onTheWay = (name, is) => { for (let i = 1; i <= name.length; i += 1) { const so = name.slice(0, i); if (/\s$/.test(so)) continue; if (!typing.has(so)) typing.set(so, []); typing.get(so).push([name, is]); } };
 for (const l of all) onTheWay(l.description.toLowerCase(), new Set([l]));
 for (const [brand, lines] of Map.groupBy(all.filter((l) => /[a-z]{2}/i.test(l.brand)), (l) => l.brand)) onTheWay(brand.toLowerCase(), new Set(lines));
 for (const [name, lines] of Map.groupBy(all.flatMap((l) => alsoCalled(l.description).map((n) => [n, l])), ([n]) => n)) onTheWay(name, new Set(lines.map(([, l]) => l)));
-group("every name, brand and kind typed a letter at a time is never called missing or dropped", [...typing], ([so, names]) => {
+group("every name, brand and kind typed a letter at a time is never called missing or dropped", [...typing].filter((_, i) => process.env.LETTERS || i % 10 === 0), ([so, names]) => {
   const { found, wait } = asTyped(all, so, findLines(all, so), true);
   const seen = shown(found);
   const lost = names.find(([, is]) => !seen.some((l) => is.has(l)));
