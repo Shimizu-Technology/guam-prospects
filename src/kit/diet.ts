@@ -67,7 +67,7 @@ const NOT_SUITABLE = new Set(["alley", "alleys", "valley", "gallery", "vegas", "
 const ROMAJI = new Set("tamago butaniku buta gyuniku niku toriniku tori ebi kani ika tako kai sakana gyunyu komugi daizu soba shoyu miso mame goma nattsu piinattsu katsuobushi dashi wasabi negi tamanegi ninniku mayo mayonezu chiizu bata sake arukoru".split(" "));
 
 /** Real words one or two slips away from a food. "no batter" isn't "no butter". */
-const NOT_FOODS = new Set("better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping orion union guava calamansi kalamansi".split(" "));
+const NOT_FOODS = new Set("catfish better batter bitter butler daily floor clamp turnkey scallion addition additional gelato chopping orion union guava calamansi kalamansi".split(" "));
 
 const NO = new Set(["no", "without", "minus", "except", "avoid", "avoiding", "exclude", "excluding", "omit", "zero", "never", "wo", "neither", "nor", "walang", "wala", "bawal", "ayaw", "hindi", "huwag", "sin"]);
 const REFUSE = new Set(["eat", "eats", "have", "want", "wants", "like", "use", "take", "consume", "touch", "serve", "serves", "cook", "cooks", "allow", "allows", "contain", "contains", "include", "includes", "show", "shows", "give", "list"]);
@@ -537,6 +537,14 @@ export function spellNo(typed: string): string {
     // "don't want to run out of X", "we don't have any X left for the weekend"
     .replace(/\b(?:don['\u2019]?t|do not) (?:want to|wanna|want) (?:run|be) (?:out of|short on|low on) (?=[a-z\d])/g, "running low on ")
     .replace(/\b(?:don['\u2019]?t|do not) have any ((?:(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)[\w&]+ ){1,3})left for (?=(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b)/g, "have no $1left for ")
+    // "we don't have any more X can we get 3 cases": they've run out and want some.
+    .replace(/\b(?:don['\u2019]?t|do not) have any more ((?:[\w&%'\u2019-]+ ){0,4}[\w&%'\u2019-]+)(?=(?: ?[,.;] ?| )(?:so |and |please |pls )*(?:can|could|need|send|we need|i need|order|want) )(?! ?[,.;]? ?(?:so |and |please |pls )*(?:can|could) (?:we |i |you )?(?:cancel|stop|skip|return))/g, "have no more $1")
+    // "beer except IPA or any other wheat beer", "no taro or anything with pork": the no carries on. Not "not sure if you have taro or any pita".
+    .replace(/(?<!\bif (?:[\w'\u2019]+ ){0,3})(\b(?:except(?:ing)?(?: for)?|excluding|without|minus|other than|no|not|nor)\b(?! (?:sure|certain|only|just|picky|idea|clue|preference|rush|hurry|problem|worries|matter|later|before|until)\b)[^,;.!?|\n]{2,60}?),? n?or any(?:thing)?(?: (?:other|else|(?:other )?(?:kinds?|types?|sorts?) of))*(?: (?:with|containing|made (?:with|of|from)|that (?:has|have|contains?)))? (?=[a-z])(?!(?:other ?(?=$|[,.;!?|\n])|(?:time|day|days|date|way|brands?|sizes?|colou?rs?|questions?|chance|help|advice|similar|like|close|you|we|is|are|will|works?|ok|fine)\b))/g, "$1, no ")
+    // "all out of space for wine so only beer", "my other guy brings the beer", "beer (x lager)"
+    .replace(/\b(?:(?:we['\u2019]?re|we are|i['\u2019]?m|am|are|is) )?(?:all |completely |totally )?out of (?:freezer |fridge |shelf |storage |cooler )?(?:space|room) for (?:the |any |more |any more )?(?=[a-z])/g, "no ")
+    .replace(/\b(?:my|our) other (?:guy|lady|vendor|supplier|distributor|distro|rep|company) (?:already )?(?:brings?|handles?|has|does|sells?|supplies|covers?|delivers?|got|carries|takes care of) (?:us |me )?(?:the |our |my |all the |all our )?(?=[a-z])(?!(?:better|cheaper|lower|good|more|it|them|that|this|a|on|every|same)\b)/g, "no ")
+    .replace(/\(x (?=[a-z]{3})(?!(?:large|small|long|heavy|strong|thick|lean|hot)\b)/g, "(no ")
     // "no problem if you're out of cans, bottles work"
     .replace(/\bno (?:problem|prob|worries|biggie) if (?:(?:you['\u2019]?re|you are|ur|u r|its|it is) )?(?:all )?out of (?=[a-z\d])/g, "no ")
     // "other waters than Quench", "another soda than Sprite". Not "another brand cheaper than Sprite", "any other day than Friday".
