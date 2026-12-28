@@ -79,6 +79,8 @@ export interface Found {
   range?: boolean;
   /** Everything they typed is accounted for, and this is what was left out: "white". */
   without?: string[];
+  /** After a "no" and a comma, this could be wanted or not: "Dove, no Axe, Lysol and OMO". Asked once, with their order each way. */
+  choice?: { want: string; not: string; yes: string; no: string };
   /** Something else here they may have meant. An offer, never the answer. */
   offer?: { say: string; id: string };
   typed: string;

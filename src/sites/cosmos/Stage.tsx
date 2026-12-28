@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { askDisplay, askItem, askOlder, askText, DATED, isClose, loose, mainAsk, otherTitle, said, SHOW, status, useAsk } from "./ask";
+import { Choice } from "./Choice";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
 import { only as onlyThat, shownIf, useEntered, useFind, type Found } from "./found";
@@ -48,7 +49,8 @@ interface Step {
 /** What the entry the page is on now kept. The page is redrawn a moment after, so it's read from the browser. */
 const leftHere = () => (window.history.state as { usr?: Step } | null)?.usr?.left;
 
-export function Stage() {
+/** `onFound` hears each answer, so the page under the wall can keep to it too. */
+export function Stage({ onFound }: { onFound: (found: Found) => void }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -126,6 +128,17 @@ export function Stage() {
     else timer.current = window.setTimeout(() => write(value.trim(), "", false), 250);
   }
 
+  /** "Dove, no Axe, Lysol and OMO": their order again, said the way they meant it. */
+  function choose(order: string) {
+    write(typed, picked, false);
+    flushSync(() => {
+      setText(order);
+      done(order);
+    });
+    write(order, "", true);
+    stage.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
+  }
+
   /** One left standing. The words stay as they were typed, if there were any. */
   function pick(id: string) {
     // Back returns to what was typed, even if that was only a moment ago.
@@ -169,6 +182,7 @@ export function Stage() {
   const query = text.trim();
   const typed = tapped ? "" : query;
   const found = useMemo(() => ({ ...onlyThat(shownIf(find(query), showing), picked), typed }), [find, query, picked, typed, showing]);
+  useEffect(() => onFound(found), [found, onFound]);
   const { kind, brands, older } = found;
   const clearing = kind !== "all";
   const only = clearing && brands.length === 1 ? brands[0] : undefined;
@@ -421,6 +435,7 @@ export function Stage() {
             </button>
           )}
           {several && offered}
+          {found.choice && !picked && <Choice choice={found.choice} onPick={choose} />}
         </div>
         <div ref={field} className="cz-field" data-long={long || undefined} onClick={(e) => e.target === e.currentTarget && input.current?.focus()}>
           {text && (

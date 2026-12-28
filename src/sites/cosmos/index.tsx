@@ -8,6 +8,7 @@ import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { getPrivateImage } from "../../lib/privateAssets";
 import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, unmatched, useAsk, type Question } from "./ask";
+import { Choice } from "./Choice";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
@@ -121,20 +122,33 @@ function PackRow({ ids }: { ids: string[] }) {
   );
 }
 
+/** A pack stands for the whole brand, so one with something left out isn't drawn. */
+const allThere = (found: Found, id: string) => found.brands.some((brand) => brand.id === id && (found.posted.get(id) ?? brand.posted).length === brand.posted.length);
+
+/** The aisle's own packs where they're still in, then others of the same aisle. */
+const packsLeft = (found: Found, { id: aisle, packs }: (typeof AISLES)[number]) => [...new Set([...packs, ...found.brands.filter((brand) => brand.aisle === aisle).map(({ id }) => id)])].filter((id) => allThere(found, id)).slice(0, packs.length);
+
 function Home() {
+  const [found, setFound] = useState<Found>();
+  // Once they've turned something down, nothing under the wall shows it, and an aisle narrows their search.
+  const limited = found?.typed && found.ruled && found.kind !== "all" ? found : undefined;
+  const aisles = limited ? AISLES.filter(({ id }) => limited.brands.some((brand) => brand.aisle === id)) : AISLES;
+  const stores = !limited || !["Unilever OMO detergent", "Unilever Best Foods mayonnaise"].some((name) => refused(limited.typed, [name]));
   return (
     <>
-      <Stage />
-      <section className="cz-aisles" aria-label="Browse by aisle">
-        {AISLES.map((aisle) => (
-          <Link key={aisle.id} to={`${HOME}/brands?aisle=${aisle.id}`} data-aisle={aisle.id}>
-            <h2>{aisle.title}</h2>
-            <p>{aisle.line}</p>
-            <PackRow ids={aisle.packs} />
-          </Link>
-        ))}
-      </section>
-      <section className="cz-stores">
+      <Stage onFound={setFound} />
+      {aisles.length > 0 && (
+        <section className="cz-aisles" aria-label="Browse by aisle">
+          {aisles.map((aisle) => (
+            <Link key={aisle.id} to={`${HOME}/brands?${limited ? `q=${encodeURIComponent(limited.typed)}&` : ""}aisle=${aisle.id}`} data-aisle={aisle.id}>
+              <h2>{aisle.title}</h2>
+              {!limited && <p>{aisle.line}</p>}
+              <PackRow ids={limited ? packsLeft(limited, aisle) : aisle.packs} />
+            </Link>
+          ))}
+        </section>
+      )}
+      {stores && <section className="cz-stores">
         <figure>
           <DetergentDisplay className="cz-detergent" />
           <figcaption>OMO at Don Don Donki, April 2025</figcaption>
@@ -147,7 +161,7 @@ function Home() {
             See the displays and the award
           </Link>
         </div>
-      </section>
+      </section>}
       <section className="cz-call">
         <h2>Rather talk to someone?</h2>
         <a href={tel(CONTACT.phone)} aria-label={`Call ${CONTACT.phone}`} className="cz-number">
@@ -319,6 +333,16 @@ function Brands() {
   const asking = (question: Question) => {
     if (query !== written.current) go(query, undefined, written.current !== "");
     ask(question);
+  };
+
+  /** "Dove, no Axe, Lysol and OMO": their order again, said the way they meant it. */
+  const choose = (order: string) => {
+    flushSync(() => {
+      setText(order);
+      done(order);
+    });
+    go(order, undefined, false);
+    answers.current?.querySelector<HTMLElement>("[data-main]")?.focus({ preventScroll: true });
   };
 
   /** From the start of the list, wherever it had been scrolled to. */
@@ -511,6 +535,7 @@ function Brands() {
                 Ask about a display
               </button>
             )}
+            {found.choice && !picked && <Choice choice={found.choice} onPick={choose} />}
           </div>
         )}
         {answer && (
@@ -675,7 +700,7 @@ function Contact() {
   /* The same answer the wall gives, with the brands it matched. */
   const names = found.kind === "match" || found.kind === "close" ? found.brands.map((brand) => brand.name) : [];
   const [brand] = found.brands;
-  const heard = `${names.length > 0 ? `${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}. ` : ""}${names.length === 1 && brand?.last ? `${DATED(brand.last)} ` : ""}${status(found)}`;
+  const heard = `${names.length > 0 && !status(found).startsWith(`${names[0]}`) ? `${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}. ` : ""}${names.length === 1 && brand?.last ? `${DATED(brand.last)} ` : ""}${status(found)}`;
 
   return (
     <>
@@ -744,6 +769,16 @@ function Contact() {
                 <button type="button" className="cz-aside" onClick={() => setPicked(found.offer?.id ?? null)}>
                   {found.offer.say}
                 </button>
+              )}
+              {found.choice && !picked && (
+                <Choice
+                  choice={found.choice}
+                  onPick={(order) => {
+                    setName(order);
+                    done(order);
+                    field.current?.focus({ preventScroll: true });
+                  }}
+                />
               )}
             </div>
           )}

@@ -146,6 +146,11 @@ export function status(found: Found, most = Infinity): string {
   if (found.pending) return "Your question goes as you typed it.";
   if (kind === "all" && found.browse) return "Here’s the whole list. Your question goes as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
+  if (found.choice && !picked) {
+    const { choice, ...plain } = found;
+    const first = status({ ...plain, without: plain.without }, most).split(/(?<=[.!?]) (?=[A-Z])/)[0]!;
+    return `${first} Do you want ${choice.want}, or no ${choice.not}?`;
+  }
   const gap = [unmatched(found, most), found.range && kind !== "none" ? CARRIES.replace(/\.$/, ", so ask what’s in.") : ""].filter(Boolean).join(" ");
   const others =
     gap

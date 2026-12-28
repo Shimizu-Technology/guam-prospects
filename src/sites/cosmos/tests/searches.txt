@@ -2211,7 +2211,7 @@ cereal, not sweetened | diet (more said) |  |  |  | Ask Cosmos to check the labe
 no frozen mayo | unsure (more said) |  |  |  | Ask Cosmos
 detergent, not scented | diet (more said) |  |  |  | Ask Cosmos to check the label
 any detergent that isn't scented? | diet (more said) |  |  |  | Ask Cosmos to check the label
-shampoo, no bottles, dove | match (more said) | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo; Suave Kids] |  |  | Ask Cosmos
+shampoo, no bottles, dove | match (more said) | TRESemmé [Keratin Smooth shampoo], Sunsilk [Smooth & Manageable shampoo], Vaseline [Hair Care shampoo], Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo; Suave Kids], Dove |  |  | Ask Cosmos
 soap except dove or any other bar soap | match (more said) | Lysol [Hand soap], Lifebuoy [Hand wash] |  |  | Ask Cosmos
 soap except dove or anything with bar soap | match (more said) | Lysol [Hand soap], Lifebuoy [Hand wash] |  |  | Ask Cosmos
 soap except dove or any bar soap | match (more said) | Lysol [Hand soap], Lifebuoy [Hand wash] |  |  | Ask Cosmos
@@ -2362,7 +2362,7 @@ dont drop the kinder on the way in | unsure (more said) |  |  |  | Ask Cosmos
 dont cancel it, 2 cs dove | unsure (more said) |  |  |  | Ask Cosmos
 snickers no kinder 28 | match (more said) | Snickers |  |  | Ask Cosmos
 dove no axe 24 oz and omo | match (part missed) | Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer], OMO |  |  | Ask Cosmos
-snickers no kinder 6 pack, omo | unsure (more said) |  |  |  | Ask Cosmos
+snickers no kinder 6 pack, omo | match (more said) | Snickers, OMO |  |  | Ask Cosmos
 no snickers, not the kinder ones either | unsure (more said) |  |  |  | Ask Cosmos
 dove no lever 2000 | match (more said) | Dove |  |  | Ask Cosmos
 lipton no trident 100 bags | match (more said) | Lipton |  |  | Ask Cosmos
@@ -2790,3 +2790,81 @@ overstocked on snickers, send suave | match (more said) | Suave |  |  | Ask Cosm
 dove ≠ snickers | match (more said) | Dove |  |  | Ask Cosmos
 2 cs suave, no sour cream, 3 cs dove | diet (more said) | Suave, Dove |  |  | Ask Cosmos to check the label
 kids hate snickers but love dove | match (more said) | Dove |  |  | Ask Cosmos
+no Comfort, Lever 2000 or Best Foods | unsure (more said) |  |  |  | Ask Cosmos
+Trolli, Reese’s & M&M’s are off the table | unsure (more said) |  |  |  | Ask Cosmos
+Trix, Cocoa Puffs and Snickers are off the table | unsure (more said) |  |  |  | Ask Cosmos
+Suave, Hershey’s & Trident are out of the question | unsure (more said) |  |  |  | Ask Cosmos
+Comfort, Trident & TropiGo Hawai’i are a no go | unsure (more said) |  |  |  | Ask Cosmos
+Lucky Charms, Betty Crocker and Golden Grahams are a no go | unsure (more said) |  |  |  | Ask Cosmos
+Lever 2000, Lipton & Lifebuoy didn't sell | unsure (more said) |  |  |  | Ask Cosmos
+skittles, oreo and takis are a no go | unsure (more said) |  |  |  | Ask Cosmos
+skittles, oreo and takis aren't selling | unsure (more said) |  |  |  | Ask Cosmos
+forget the oreo, takis and skittles | unsure (more said) |  |  |  | Ask Cosmos
+dove, oreo, snickers no | unsure (more said) |  |  |  | Ask Cosmos
+skip the oreo & skittles | unsure (more said) |  |  |  | Ask Cosmos
+2 cs skittles, forget the oreo and takis | match (more said) | Skittles |  |  | Ask Cosmos
+skittles and dove, forget the oreo | match (more said) | Skittles, Dove |  |  | Ask Cosmos
+oreo and takis aren't selling, need skittles | match (more said) | Skittles |  |  | Ask Cosmos
+no Comfort, Lever 2000 | unsure (more said) |  |  |  | Ask Cosmos
+no Lever 2000, 2 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+skittles, no snickers, dove | match (more said) | Skittles, Dove |  |  | Ask Cosmos
+skittles, no oreo, dove | match (more said) | Skittles, Dove |  |  | Ask Cosmos
+skittles no oreo, dove | match (more said) | Skittles, Dove |  |  | Ask Cosmos
+candy, no gum, tea | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way], Lipton |  |  | Ask Cosmos
+dove, no axe, lysol and omo | match (more said) | Dove |  |  | Ask Cosmos
+skittles, no oreo, dove and suave | match (more said) | Skittles |  |  | Ask Cosmos
+tea, no mint, lemon | match (more said) | Lipton [Yellow Label 25 bags; Black Tea Cardamom 25 bags; Black Tea bags 100 bags] |  |  | Ask Cosmos
+tea, no mint, green | match (more said) | Lipton [Yellow Label 25 bags; Black Tea Cardamom 25 bags; Black Tea bags 100 bags] |  |  | Ask Cosmos
+kinder, no white, 2 cs trix | match (more said) | Kinder [Bueno], Trix |  |  | Ask Cosmos
+skittles, no snickers, also dove | match (more said) | Skittles, Dove |  |  | Ask Cosmos
+no strawbery mentos | unsure (more said) |  |  |  | Ask Cosmos
+mentos no strawbery | match (read) (more said) | Mentos [Mint; Green Apple] |  |  | Ask Cosmos
+candy no choclate | match (read) (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], Trolli [Classic Bears], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy] |  |  | Ask Cosmos
+tea no mnt | unsure (more said) |  |  |  | Ask Cosmos
+tea, black only | match (more said) | Lipton |  |  | Ask about Lipton
+mentos mint only | match (more said) | Mentos [Mint] |  |  | Ask about Mentos
+best foods jar only | match (more said) | Best Foods [Real Mayonnaise, jar] |  |  | Ask about Best Foods
+best foods gallon only | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon |  | Ask Cosmos
+one gallon only best foods | older (more said) | Best Foods | Best Foods Mayonnaise, 1 gallon |  | Ask Cosmos
+sixteen oz only | none (more said) |  |  |  | Ask Cosmos
+lysol wipes only | older (more said) | Lysol | Lysol Sanitizing Wipes |  | Ask Cosmos
+cheerios family size only | match (more said) | Cheerios |  |  | Ask about Cheerios
+skittles, please call | match (more said) | Skittles |  |  | Ask about Skittles
+candy no snickers, our customers hate it | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+candy no snickers because of the price | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+no snickers because it melts, 2 cs skittles | match (more said) | Skittles |  |  | Ask Cosmos
+dove no bars, we have plenty of the bars | match (more said) | Dove [Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer] |  |  | Ask Cosmos
+candy no chocolate, it melts in the truck | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], Trolli [Classic Bears], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy] |  |  | Ask Cosmos
+tea no mint, nobody here drinks it | match (more said) | Lipton [Yellow Label 25 bags; Black Tea Cardamom 25 bags; Black Tea bags 100 bags] |  |  | Ask Cosmos
+skittles x, trix 2 cs | match (more said) | Trix |  |  | Ask Cosmos
+trix !skittles | match (more said) | Trix [Trix] |  |  | Ask Cosmos
+skittles > snickers | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+swap skittles > snickers | unsure (more said) |  |  |  | Ask Cosmos
+no need snickers, skittles lang | match (part missed) | Skittles |  |  | Ask Cosmos
+is there no more trix? | match | Trix |  | Trix | Ask about Trix
+cut the trix, 3 cs skittles | match (more said) | Skittles |  |  | Ask Cosmos
+cereal no trix + 2 cs skittles | match (more said) | Cinnamon Toast Crunch [Cinnamon Toast Crunch], Cheerios [Cheerios; Multi Grain Cheerios], Lucky Charms [Lucky Charms], Golden Grahams [Golden Grahams, Family Size], Cocoa Puffs [Cocoa Puffs], Skittles | 16 older |  | Ask Cosmos
+make that 6 oz, we have plenty of the 12 | unsure (more said) |  |  |  | Ask Cosmos
+trix 2 cs, skittles x | match (more said) | Trix |  |  | Ask Cosmos
+candy, no snickers, skittles | match (more said) | Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+candy no nuts, my kid is allergic | diet (more said) |  |  |  | Ask Cosmos to check the label
+candy, no snickers, dove please | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way], Dove |  |  | Ask Cosmos
+dove, no axe, oreo | match (part missed) | Dove | also: Oreo |  | Ask Cosmos
+cereal, no trix, cheerios, tea | match (more said) | Cinnamon Toast Crunch [Cinnamon Toast Crunch], Lucky Charms [Lucky Charms], Golden Grahams [Golden Grahams, Family Size], Cocoa Puffs [Cocoa Puffs] |  |  | Ask Cosmos
+skittles, no oreo, they want trix too | match (more said) | Skittles, Trix |  |  | Ask Cosmos
+no snickers, our customers hate it | unsure (more said) |  |  |  | Ask Cosmos
+lipton 25 bags only | match (more said) | Lipton [Yellow Label 25 bags; Black Tea Mint 25 bags; Black Tea Cardamom 25 bags] |  |  | Ask about Lipton
+lipton twenty five bags only | match (more said) | Lipton [Yellow Label 25 bags; Black Tea Mint 25 bags; Black Tea Cardamom 25 bags] |  |  | Ask about Lipton
+gum eight pack only | match (part missed) | Dentyne [Ice Arctic Chill], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist] |  |  | Ask Cosmos
+gum 8 pack only | match (part missed) | Dentyne [Ice Arctic Chill], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist] |  |  | Ask Cosmos
+only 6 oz tropigo | unsure (more said) |  |  |  | Ask Cosmos
+tropigo five oz only | match (more said) | TropiGo Hawai’i |  |  | Ask about TropiGo Hawai’i
+gum nine pack only | match (more said) | Dentyne [Ice Peppermint 9 packs of 16], Trident [White Spearmint 9 packs of 16] |  |  | Ask Cosmos
+two packs only of dentyne | match (part missed) | Dentyne |  |  | Ask Cosmos
+dove, no axe, also Lysol and OMO | match (more said) | Dove, Lysol, OMO |  |  | Ask Cosmos
+dove, no axe, no Lysol, no OMO | match (more said) | Dove |  |  | Ask Cosmos
+lemon tea, no mint | close (part missed) | Lipton [Yellow Label 25 bags; Black Tea Cardamom 25 bags; Black Tea bags 100 bags] |  |  | Ask Cosmos
+tea, no mint, no lemon | match (more said) | Lipton [Yellow Label 25 bags; Black Tea Cardamom 25 bags; Black Tea bags 100 bags] |  |  | Ask Cosmos
+candy, no snickers, no Skittles | match (more said) | Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+skittles, no gum, mint | match (more said) | Skittles |  |  | Ask Cosmos
+skittles, no trix, oreo and takis | match (more said) | Skittles |  |  | Ask Cosmos

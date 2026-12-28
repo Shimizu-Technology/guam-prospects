@@ -361,6 +361,25 @@ function noToAnother() {
   for (const typed of ["cereal no marshmallow", "reeses no pb", "crackers no m.y. san", "snickers and kinder, no choco", "candy no citrus"]) check(typed, (found) => found.brands.length === 0, "may be about what they asked for");
 }
 
+/** What follows a "no", why there is one, and an "only" with a size. */
+function afterANo() {
+  part = "after a no";
+  const has = (found, ...names) => names.every((name) => found.brands.some((brand) => brand.name === name));
+  for (const [typed, yes, no] of [["skittles, no snickers, dove", ["Skittles", "Dove"], ["Snickers"]], ["dove, no oreo, lysol please", ["Dove", "Lysol"], []], ["trix !skittles", ["Trix"], ["Skittles"]], ["skittles > snickers", ["Skittles"], ["Snickers"]], ["skittles x, trix 2 cs", ["Trix"], ["Skittles"]], ["cereal no trix + 2 cs skittles", ["Skittles"], ["Trix"]], ["candy no snickers, our customers hate it", ["Skittles"], ["Snickers"]], ["candy no snickers because of the price", ["Skittles"], ["Snickers"]], ["no snickers because it melts, 2 cs skittles", ["Skittles"], ["Snickers"]], ["tea no mint, nobody here drinks it", ["Lipton"], []]])
+    check(typed, (found) => has(found, ...yes) && !no.some((name) => has(found, name)), `should be ${yes.join(" and ")}`);
+  for (const typed of ["dove, no axe, lysol and omo", "skittles, no gum, dove and suave", "tea, no mint, lemon", "candy, no snickers, skittles", "cereal, no trix, cheerios, tea", "skittles, no trix, oreo and takis"]) {
+    check(typed, (found) => found.choice && /Do you want .+, or no .+\?$/.test(status(found)) && found.brands.length > 0, "should ask once");
+    const { choice } = find(typed);
+    check(choice.yes, (found) => !found.choice && found.brands.length > 0, "should be answered");
+    check(choice.no, (found) => !found.choice && found.brands.length > 0 && !choice.not.split(/, | or /).some((name) => has(found, name)), "should leave them out");
+  }
+  for (const typed of ["no Lysol, Nutella or Lipton hi", "no Lever 2000 or eFrutti thank you", "no oreo, dove hi", "forget the oreo, skittles thanks", "do not substitute Reese’s for Sunlight"]) check(typed, (found) => found.brands.length === 0, "may be a no to all");
+  check("candy no nuts, my kid is allergic", (found) => found.kind === "diet", "an allergy is no reason to skip");
+  for (const [typed, gone] of [["lipton twenty five bags only", /100/], ["lipton 25 bags only", /100/], ["gum eight pack only", /9 packs/], ["gum, 8 pack only", /9 packs/], ["only 6 oz tropigo", /5 oz/]]) check(typed, (found) => !found.brands.some((brand) => found.posted.get(brand.id).slice(0, found.asked.get(brand.id)).some((item) => gone.test(item.size ?? ""))), "shows only that size");
+  // Every fact each brand prints, turned down: no row keeps it, and one that lacks it shows or the question goes to Cosmos.
+  for (const brand of BRANDS) for (const item of brand.posted) if (item.size) check(`${brand.name} no ${item.size}`, (found) => !found.brands.some((one) => found.posted.get(one.id).some((row) => row.size === item.size)), `never shows ${item.size}`);
+}
+
 /** Packs drawn for one thing, which mustn't stand over another. */
 const DRAWS = { dove: /\bbar\b/i, lysol: /spray/i, "best-foods": /jar|light|gallon|spread/i, nutella: /hazelnut/i, vaseline: /jelly/i, axe: /spray/i, "ferrero-rocher": /rocher|collection/i, mars: /mars bar/i, "milky-way": /milky/i, "lime-a-way": /bowl/i, efrutti: /burger/i, "tropigo-hawaii": /$^/, trolli: /bears/i, reeses: /cups/i, hersheys: /chocolate/i, "dove-pump": /wash|sanitizer|shampoo/i, "lysol-pump": /soap/i, "best-foods-squeeze": /squeeze/i };
 function limits() {
@@ -1375,6 +1394,7 @@ if (asked) {
   slips();
   haveIt();
   noToAnother();
+  afterANo();
   limits();
   together();
   brackets();
