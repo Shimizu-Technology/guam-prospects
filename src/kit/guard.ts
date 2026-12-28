@@ -12,7 +12,7 @@ import { spellNo } from "./diet.ts";
 const NO = new RegExp(
   "\\b(?:(?<!\\b(?:have|has|had|got|is|are|theres|there was) )no(?= more\\b)|no(?! (?:more\\b|rush|hurry|problem|prob|worries|biggie|idea|clue|matter|thanks|thank|later|need to|more than|less than|longer|one|preference|time|reply|answer|response)\\b)|" +
     "not(?! (?:sure|only|just|certain|too|so|much|later|before|until|yet|picky|urgent|a rush|in a|bad|a problem|have|get|got|a big|a huge|a large)\\b)|none of|never|without|w o|except(?:ing)?(?: for)?|excluding|exclude|" +
-    "minus|hold(?: off(?: on)?)?(?: the| all)(?= )|hold off on|skip(?:ping)?|leave (?:out|off)|leaving out|omit|nix|scratch|ditch|drop|remove|cancel|avoid|other than|instead of|rather than|in place of|" +
+    "minus|hold(?: off(?: on)?)?(?: the| all)(?= )|hold off on|skip(?:ping)?|leave (?:out|off)|leaving out|omit|nix|scratch|ditch|drop(?! off)|remove|cancel|avoid|other than|instead of|rather than|in place of|" +
     "(?:any|every|all)(?:thing)?(?: \\w+){0,2} but|(?:do not|dont|does not|doesnt|cant|cannot|wont)(?: (?:want|need|like|send|include|add|bring|give|use|take|eat|do|carry|stock|sell))+(?: (?:me|us|any|the|more))*)\\b",
   "g",
 );
@@ -74,6 +74,7 @@ const clean = (text: string) =>
     spellNo(text)
       .replace(/['\u2019\u2018`\u00b4]/g, "")
       .replace(/\bnon[ -]fat\b/g, "nonfat")
+      .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
@@ -101,7 +102,7 @@ const unsaid = (text: string) => {
   return text
     .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
     // "Taro not today", "taro is a no", "taro - 0"
-    .replace(/([^,;.!?()]*[a-z]{3}[^,;.!?()]*?)(?: not (?:today|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    .replace(/([^,;.!?()]*[a-z]{3}[^,;.!?()]*?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
     .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
     .replace(/([^,;.!?()]*[a-z][^,;.!?()]*?) (?:can|could|will have to|has to|have to) wait\b/g, (_, about: string) => no(about))
     .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
@@ -150,6 +151,8 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
   const refused: string[] = [];
   /** How much of `wanted` came before each no. */
   const said: number[] = [];
+  /** "Diet Coke not Coke" tells two apart. "Maple bacon, no maple" is a no to both. */
+  const apart = new Set<number>();
   let wanted = "";
   let at = 0;
   NO.lastIndex = 0;
@@ -195,6 +198,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     if (after !== null && after.index > 1) end = after.index;
     refused.push(rest.slice(0, end));
     // "Forks please, we have no forks" is a reason, not a change of mind.
+    if (/^(?:not|rather than|instead of|other than|in place of)$/.test(m[0].trim())) apart.add(refused.length - 1);
     said.push(/\b(?:have|had|got|is|are|theres|there was|why|how come)\s*$/.test(before) ? 0 : wanted.length);
     at = start + end;
     NO.lastIndex = at;
@@ -222,7 +226,8 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
-    const no = some.length === 0 && (lastNo(all, i) || (all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))))) ? all : some;
+    const longer = apart.has(i) && asked.some((part) => part.size > all.length && all.every((w) => part.has(w)));
+    const no = some.length === 0 && ((!longer && lastNo(all, i)) || (all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))))) ? all : some;
     // "Ketchup, not plastic ketchup, and forks": it's the plastic ketchup, so plastic forks stay.
     return { no, beside: all.filter((w) => !no.includes(w) && /^[a-z]/.test(w)) };
   }).filter(({ no }) => no.length > 0);
