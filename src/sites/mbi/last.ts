@@ -5,8 +5,9 @@ import type { Product } from "./hours";
 import { mayBeInside } from "./either.ts";
 import { onlyThese, outsideLimit, packsOf } from "./only.ts";
 import { plainWater, retold } from "./retold.ts";
+import { afterNo, inDigits, packedOnly, theOthers, withoutReason } from "./settle.ts";
 import { allBut, allFood, lineByLine, notTheBrand, otherBrand, reworded } from "./wording.ts";
-import { sizesIn } from "./words.ts";
+import { list, sizesIn } from "./words.ts";
 
 /** The parts of an order come up again with every letter, so each is only looked up once. */
 let seen: { all: readonly Product[]; found: Map<string, Found> } | undefined;
@@ -17,6 +18,8 @@ function search(products: readonly Product[], text: string): Found {
   return got;
 }
 
+/** "Ice cream no chip" is about the chocolate chip. */
+const CHIP_INSIDE = /\b(?:ice ?cream|cookies?|frozen|desserts?|sandwich(?:es)?)\b.*\bchips?\b/i;
 /** Printed words that name another thing altogether, unless they're the very words typed: full cream milk isn't cream. */
 const OTHER_THINGS: [RegExp, string][] = [
   [/full cream/gi, "fullcream"],
@@ -31,7 +34,7 @@ const printed = (p: Product, text: string, kind = "", pack = p.pack) => {
   // The first name on the mixed row is one of its candies: Raisinets, beside Goobers.
   const type = p.is[0] === "raisinet" ? "candy" : p.is[0];
   const all = [p.brand, p.name, p.full, kind, pack, named ? "" : type].filter(Boolean).join(" ");
-  return OTHER_THINGS.reduce((said, [thing, plain]) => (text.search(thing) < 0 ? said.replace(thing, plain) : said), all);
+  return OTHER_THINGS.reduce((said, [thing, plain]) => (text.search(thing) < 0 && !(plain === "chocolate" && CHIP_INSIDE.test(text)) ? said.replace(thing, plain) : said), all);
 };
 const words = (name: string) => [...refusals(name).wanted];
 
@@ -95,6 +98,9 @@ function shorter(products: readonly Product[], text: string, got = search(produc
   const wants = short && search(products, short.want);
   return wants?.whole && wants.items.length > 0 && !wants.unsure && !wants.untold && !wants.respelled ? short : undefined;
 }
+/** Nothing to show for a "no" the search can't place, though it's printed on some of the rows: the rest of them. */
+const others = (products: readonly Product[], text: string, got: Found): Found =>
+  (got.unsure || got.untold || got.refused) && got.items.length + got.like.length === 0 && dietRequest(text) === null ? (theOthers(text, (part) => read(products, part), (p) => kept(p, text, false)) ?? got) : got;
 function read(products: readonly Product[], text: string): Found {
   const look = (part: string) => search(products, part);
   const food = allFood(products, text);
@@ -105,24 +111,42 @@ function read(products: readonly Product[], text: string): Found {
     if (other) return other;
   }
   const short = shorter(products, text, got);
-  if (!short) return got;
+  if (!short) return others(products, text, got);
   const again = search(products, short.text);
   // "8 pack, no 3 pack" is only answered where the sizes are printed.
-  if (short.size && !again.items.every((p) => sizesIn([p.pack ?? "", ...(p.kinds ?? [])].join(" ")).some((size) => size.replace(/[\d.]+/, "") === short.size))) return got;
+  if (short.size && !again.items.every((p) => sizesIn([p.pack ?? "", ...(p.kinds ?? [])].join(" ")).some((size) => size.replace(/[\d.]+/, "") === short.size))) return others(products, text, got);
   return again.unsure || again.untold ? got : { ...again, text, ...(short.part && { whole: false }) };
 }
 
+const own = new WeakMap<readonly Product[], Set<string>>();
+/** Every word a row prints. */
+function ownNames(products: readonly Product[]) {
+  const known = own.get(products) ?? new Set(products.flatMap((p) => list([p.brand, p.name, p.full ?? "", ...(p.kinds ?? []), ...p.is].join(" "))));
+  own.set(products, known);
+  return known;
+}
+/** What they typed, put the way the search reads it. */
+const settled = (products: readonly Product[], typed: string) => {
+  const look = (part: string) => read(products, part);
+  const plain = withoutReason(packedOnly(inDigits(reworded(products, typed))), (word) => ownNames(products).has(word));
+  const got = afterNo(plain, look);
+  // The two answers are in their own words.
+  return got.asks && plain !== typed ? { ...got, asks: afterNo(typed, look).asks ?? got.asks } : got;
+};
+
 /** `typing` while they're still at it: any beginning of a listed name matches, and a last "no" may be on its way to "noodles". */
 export const find = (products: readonly Product[], typed: string, typing = false): Found => {
-  const text = reworded(products, typed);
+  const { text, asks } = settled(products, typed);
   const found = onlyThese(text, read(products, text), (part) => read(products, part));
   const got = lastCheck(text, onTheWay(products, text, found, typing), typing);
-  return text === typed ? got : { ...got, text: typed };
+  if (!asks) return text === typed ? got : { ...got, text: typed };
+  // Until they say, what could go either way isn't listed, and isn't called left out.
+  return { ...got, text: typed, left: got.left.filter((name) => !asks.things.some((thing) => flat(name) === flat(thing))), missing: [], asks };
 };
 
 /** They picked a row and their words turn it down. */
 export const turnsDown = (products: readonly Product[], id: string, typed: string): boolean => {
-  const text = reworded(products, typed);
+  const { text } = settled(products, typed);
   const row = products.find((p) => p.id === id);
   return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && (!kept(row, text, false) || outsideLimit(text, row, (part) => read(products, part)) || turnsAway(text, `${row.brand} ${row.name}`, printed(row, text, "", ""))));
 };

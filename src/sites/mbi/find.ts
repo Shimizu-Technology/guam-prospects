@@ -9,6 +9,7 @@ import { PLACE_WORDS, withoutPlaces } from "./places.ts";
 import { familyOf, refusals, withoutManners, type Left } from "./refuse.ts";
 import { respell, synonym } from "./spell.ts";
 import { digits, everyday, has, list, OTHER, SIZE, sizesIn, slips, UNIT } from "./words.ts";
+import type { Unsettled } from "./settle.ts";
 
 /**
  * Two jobs, kept apart. This file finds products: it may tidy what was typed, because nothing it tidies is ever
@@ -53,6 +54,8 @@ export interface Found {
   service?: Service;
   /** The part no row says, in their words: "no scent". The rows are what's close. */
   part?: string;
+  /** Things that could be wanted or turned down: "pizza, no spaghetti, ketchup, soap". The page asks, and lists none of them until they say. */
+  asks?: Unsettled;
 }
 export type Service = "delivery" | "address" | "hours" | "contact";
 type Hits = Pick<Found, "items" | "like" | "respelled" | "started">;

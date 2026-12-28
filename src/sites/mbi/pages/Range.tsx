@@ -229,7 +229,7 @@ export function RangePage() {
   const holding = Boolean(seenFor?.unsure) && shownFor !== looked;
   // Whatever is in the box now is the question, even if the list is a letter behind.
   const found = seenFor && { ...seenFor, ...(holding && { items: [], like: [], left: [], missing: [] }), text: typed };
-  // "No Doritos", then 3 pm: the hour narrows the search, and Doritos stay out.
+  // "Tea in cans only", then 3 pm: the hour narrows the search, and bottles stay out.
   const within = found && hour && !unsaved && query === params.get("q") ? hour : undefined;
   const inHour = (some: Product[]) => (within ? some.filter((p) => p.hour === within.id) : some);
   const items = inHour(found?.items ?? (hour ? PRODUCTS.filter((p) => p.hour === hour.id) : PRODUCTS));
@@ -286,10 +286,10 @@ export function RangePage() {
     };
   }, [query]);
 
+  // The words in the box hold until they're cleared, so an hour or "All" never brings back what they ruled out.
   const pickHour = (id: string) => {
     typing.current = false;
-    if (found?.refused || found?.unsure) setParams({ hour: id, q: query });
-    else setParams({ hour: id });
+    setParams(typed ? { hour: id, q: query } : { hour: id });
   };
 
   let status = hour ? `${hour.name}: ${items.length} ${FROM}. Ask what’s in today.` : EVERYTHING;
@@ -297,13 +297,14 @@ export function RangePage() {
     if (!find) status = lost ? "The search didn’t load. Ask us." : "Looking…";
     else if (!resting && items.length + like.length === 0 && !found.service) status = "Looking…";
     else if (holding) status = "We may have read that wrong, so we haven’t guessed.";
+    else if (within && items.length + like.length === 0 && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Tap All to see them.`;
+    else if (found.asks) status = "";
     else if (found.browse) status = items.length < PRODUCTS.length ? `${items.length} of our ${PRODUCTS.length} listings. Ask what’s in today.` : EVERYTHING;
     else if (found.tool) status = "Only part of our range is listed here. This comes closest.";
     else if (found.part) status = `We can’t tell the “${found.part}” part from here. Ask us.`;
     else if (found.whole) status = `${items.length} ${items.length === 1 ? "item" : "items"}`;
     else if (items.length + like.length > 0 && found.left.length > 0) status = "";
     else if (items.length + like.length > 0) status = "These come closest. Your question goes as you typed it.";
-    else if (within && found.items.length + found.like.length > 0) status = `None of these are listed under ${within.name}. Ask us.`;
     else if (found.service) status = "";
     else if (found.untold) status = "We can’t tell from here. Ask us.";
     else if (found.none && found.missing.length === 0) status = "Nothing else on this list fits. Ask us.";
@@ -317,6 +318,14 @@ export function RangePage() {
     ask(gone ? askFor(now) : next);
   };
   const leftOut = found && found.left.length > 0 ? `We left out ${listed(found.left)}.` : "";
+
+  /** Their answer goes in the box, so the list and the message to MBI both say it. */
+  const settle = (words: string) => {
+    typing.current = false;
+    setParams({ ...(hour && within && { hour: hour.id }), q: words });
+    note.current?.focus({ preventScroll: true });
+  };
+  const which = found?.asks && resting && typed === looked ? found.asks : undefined;
 
   // Nothing here is the thing itself, so asking comes before what's only close.
   const askFirst = found !== undefined && (items.length === 0 || found.browse);
@@ -344,7 +353,7 @@ export function RangePage() {
 
   const hours = (
     <div className="mbi-hours" role="group" aria-label="Show everything, or one hour of the day">
-      <button type="button" aria-pressed={view === "all" || (looked !== "" && !within)} onClick={() => setParams(within ? { q: query } : {})}>
+      <button type="button" aria-pressed={view === "all" || (looked !== "" && !within)} onClick={() => setParams(typed ? { q: query } : {})}>
         <b>All</b> <span>{PRODUCTS.length} listed</span>
       </button>
       {HOURS.map((h) => (
@@ -357,7 +366,8 @@ export function RangePage() {
 
   return (
     <div className="mbi-range">
-      <div className="mbi-band">
+      {/* The picture shows pizza and tea, whatever they ruled out, so a search is on plain yellow. */}
+      <div className="mbi-band" data-search={typed !== "" || undefined}>
         <Painting name="range" width={1600} height={160} priority="high" />
       </div>
       <h1 className="mbi-title">
@@ -432,6 +442,19 @@ export function RangePage() {
                 </>
               )}
             </p>
+          )}
+          {which && (
+            <div className="mbi-which">
+              <p>
+                Do you want {listed(which.things)}, or no {listed(which.things)}?
+              </p>
+              <button type="button" className="mbi-button" onClick={() => settle(which.yes)}>
+                I want {listed(which.things)}
+              </button>
+              <button type="button" className="mbi-button" onClick={() => settle(which.no)}>
+                No {listed(which.things).replace(/ and (?=[^,]+$)/, " or ")}
+              </button>
+            </div>
           )}
           {!found && (
             <button type="button" className="mbi-button" onClick={() => ask({ title: "Ask a question", about: [], question: "" })}>

@@ -685,6 +685,14 @@
   .mbi-range .mbi-band {
     height: max(clamp(140px, 10vw, 160px), 8.2vw);
   }
+  /* During a search the band is plain yellow. It keeps its height, so the box doesn't move while they type. */
+  .mbi-band[data-search] {
+    border-color: var(--yellow);
+    background: var(--yellow);
+  }
+  .mbi-band[data-search] img {
+    visibility: hidden;
+  }
   .mbi-title {
     padding: 16px 0 14px;
     background: var(--yellow);
@@ -887,6 +895,15 @@
   }
   .mbi-also > p {
     flex: 0 1 auto;
+  }
+  .mbi-which {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 10px;
+  }
+  .mbi-which > p {
+    flex: 0 0 100%;
   }
   .mbi-ask-typed {
     margin-top: 16px;

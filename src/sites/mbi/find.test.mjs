@@ -1170,3 +1170,51 @@ test("round 8: orders that were turned away", () => {
   assert.equal(find(products, "fax number").service, "contact");
   assert.equal(find(products, "email").service, "contact");
 });
+
+test("round 9: “only” in number words, one way of packing, and a no the search can’t place", () => {
+  const rows = (typed) => {
+    const { items, like } = find(products, typed);
+    return [...items, ...like].map((p) => [p.id, ...(p.kinds ?? []), p.pack ?? ""].join(" ").trim());
+  };
+  for (const typed of ["Dial bar soap eight pack only", "dial soap eight-pack only"]) assert.deepEqual(rows(typed), ["dial-bar-soap 8 pack"], typed);
+  assert.deepEqual(rows("Dial bar soap three pack only"), ["dial-bar-soap 3 pack"]);
+  assert.deepEqual(rows("whipping cream one liter only"), ["anchor-whipping-cream 1 L"]);
+  for (const typed of ["No bottled tea just canned", "black tea in a can not a bottle", "canned tea not bottled", "3 cs tea in cans, no bottles"]) assert.deepEqual(rows(typed), ["t-grand-assam-black-tea Can"], typed);
+  const without = (typed, gone, ...stay) => {
+    const got = rows(typed).join("\n");
+    assert.ok(got && !gone.test(got) && stay.every((id) => got.includes(id)), `${typed}: ${got}`);
+  };
+  without("coffee no taster's", /tasters/, "coffee-mate-iced-coffee");
+  without("coffee no original", /original/, "tasters-choice-instant-coffee");
+  without("soap no hand", /hand/, "dial-bar-soap");
+  without("soap no 3 pack", /3 pack/, "dial-bar-soap 8 pack");
+  without("chips no 6.5 oz", /6\.5 oz/, "lays-flavored-chips", "cheetos");
+  without("juice no premium", /premium/, "sunkist-juice-small-carton");
+  without("ice cream no chip", /chip/, "nestle-ice-cream");
+  without("chips, not the doritos, our kids hate them", /doritos/, "lays-potato-chips");
+  // What's inside a food is still MBI's to check.
+  for (const typed of ["chocolate no peanut", "ice cream no dairy", "tea, no bottles because my kid is allergic"]) assert.deepEqual(rows(typed), [], typed);
+});
+
+test("round 9: “pizza, no spaghetti, ketchup” wants the ketchup, and a list after the no is asked about", () => {
+  const ids = (typed) => find(products, typed).items.map(({ id }) => id);
+  const [pizza, ketchup] = ["digiorno-rising-crust-pizza-pepperoni", "heinz-tomato-ketchup"];
+  for (const typed of ["pizza, no spaghetti, ketchup", "pizza no spaghetti, ketchup please"]) {
+    assert.deepEqual(ids(typed), [pizza, ketchup], typed);
+    assert.deepEqual(find(products, typed).left, ["spaghetti"], typed);
+    assert.equal(find(products, typed).asks, undefined, typed);
+  }
+  for (const typed of ["pizza, no spaghetti, ketchup, soap", "pizza, no spaghetti, ketchup and soap"]) {
+    const { asks, left } = find(products, typed);
+    assert.deepEqual([ids(typed), left, asks.things], [[pizza], ["spaghetti"], ["ketchup", "soap"]], typed);
+    const yes = find(products, asks.yes);
+    assert.ok(!yes.asks && yes.items.some(({ id }) => id === ketchup) && yes.items.some(({ id }) => id === "dial-bar-soap"), asks.yes);
+    const no = find(products, asks.no);
+    assert.deepEqual([no.asks, no.items.map(({ id }) => id), no.left], [undefined, [pizza], ["spaghetti", "ketchup", "soap"]], asks.no);
+  }
+  for (const typed of ["pizza, no spaghetti, 2 cs ketchup, soap", "pizza, no spaghetti, also ketchup, soap", "pizza, no spaghetti, plus ketchup, soap", "pizza, no spaghetti, ketchup, 2 cs soap"]) assert.ok(!find(products, typed).asks && ids(typed).includes(ketchup) && ids(typed).includes("dial-bar-soap"), typed);
+  // A lone flavor could go either way too.
+  assert.deepEqual(find(products, "ice cream, no vanilla, chocolate").asks.things, ["chocolate"]);
+  assert.ok(!ids("chips, no doritos, no cheetos").some((id) => /doritos|cheetos/.test(id)));
+  assert.deepEqual(ids("chips, no doritos, cheetos or lays"), []);
+});
