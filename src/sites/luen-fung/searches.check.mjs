@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findWanted as findLines, findLines as safely, caught, asTyped } from "./find"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted as findLines, findLines as safely, caught, asTyped } from "./find"; export { hidden } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findLines, safely, caught, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findLines, safely, caught, hidden, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -45,14 +45,18 @@ const written = ({ about, question }) => `${about.map(([k, v]) => `${k}: ${v}`).
 /** The first line someone would see for a search. */
 const lead = (a) => a.lines[0] ?? a.parts.flatMap((p) => p.lines)[0] ?? a.close[0];
 
+/** HIDDEN=1 lists every row the very last check took off a page. */
+const tellHidden = () => { if (process.env.HIDDEN) for (const [typed, rows] of hidden.on) console.log(`HID ${rows.length}: ${typed.slice(0, 160).replaceAll("\n", " / ")}  →  ${rows.slice(0, 3).join(" ; ")}`); };
 const asked = process.argv.slice(2);
 if (asked[0] === "--short") {
   // One line for each search in a file, to read down. "\\n" stands for a new line.
   for (const typed of readFileSync(asked[1], "utf8").split("\n").filter(Boolean).map((t) => t.replaceAll("\\n", "\n"))) {
     const a = findLines(all, typed);
+    if (process.env.ROWS) console.log([...a.lines, ...a.close, ...a.parts.flatMap((p) => p.lines)].map((l) => `      ${row(l)}`).join("\n"));
     const name = (l) => l.description.slice(0, 38);
     console.log(`${JSON.stringify(typed)}  [${a.guess ? "GUESS " : ""}${a.kind} ${a.lines.length}${a.close.length ? `+${a.close.length}` : ""}${a.produce ? " produce" : ""}] ${a.facts.map((f) => `<${f.slice(0, 40)}>`).join("")}${a.to ? ` to ${a.to}` : ""}${a.leftOut.length ? ` LEFT OUT ${a.leftOut.join(" | ")}` : ""}${a.missed ? ` MISSED ${a.missed}` : ""} ${a.lines.slice(0, 3).map(name).join(" ; ")}${a.kind === "order" ? heading(a) : ""}${a.parts.map((p) => ` {${p.typed}: ${p.kind} ${p.lines.length} ${p.lines[0] ? name(p.lines[0]) : ""}}`).join("")}${a.lines.length === 0 && a.close[0] ? ` ~ ${name(a.close[0])}` : ""}`);
   }
+  tellHidden();
   process.exit(0);
 }
 if (asked.length > 0) {
@@ -731,5 +735,6 @@ if (twice.length > 0) {
   failed = true;
   console.log(`FAIL Written twice: ${twice.join(", ")}`);
 }
+tellHidden();
 console.log(`${answered.toLocaleString("en-US")} searches said nothing outside the fixed set, and kept every word typed.`);
 process.exit(failed ? 1 : 0);

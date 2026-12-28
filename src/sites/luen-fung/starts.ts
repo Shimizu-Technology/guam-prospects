@@ -2,6 +2,7 @@ import { saysNo } from "../../kit/diet";
 import { alsoCalled } from "./names";
 import { spellOut } from "./plain";
 import { plainText } from "./read";
+import { lessRefused } from "./lastcheck";
 import type { Found, Line, OrderPart } from "./find";
 
 /**
@@ -43,6 +44,11 @@ const failed = ({ kind, lines, missed }: Pick<OrderPart, "kind" | "lines" | "mis
 
 /** The answer while they're typing, and once they've stopped. `wait` says there's nothing to say yet. */
 export function asTyped(all: Line[], typed: string, found: Found, typing: boolean): { found: Found; wait: boolean } {
+  const answer = soFar(all, typed, found, typing);
+  // The names that start this way were looked up apart from the search, so they're checked too.
+  return { ...answer, found: lessRefused(answer.found, typed) };
+}
+function soFar(all: Line[], typed: string, found: Found, typing: boolean): { found: Found; wait: boolean } {
   const fails = (a: Found) => !!a.guess || !!a.missed || !!a.gone || !!a.unlisted || !!a.unclear || a.kind === "none" || a.kind === "unsure" || a.kind === "closest" || a.parts.some((p) => !!p.gone || !!p.cant || failed(p));
   const says = (a: Found) => ({ found: a, wait: typing && fails(a) });
   if (!typed.trim()) return { found, wait: false };
