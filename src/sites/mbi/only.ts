@@ -102,7 +102,8 @@ function limitsOf(text: string, search: Search, rows: Product[]) {
     const holders = [...part.matchAll(HOLDER)].flatMap(([word]) => holdersIn(word)).filter((name) => !ruledOut(text, name));
     const sizes = sizesIn(part.replace(/\b\d+(?:\.\d+)? ?[a-z]+ of\b/gi, " ")).filter((size) => !/^\d+(?:serving|inch)/.test(size));
     if (holders.length + sizes.length > 0) return { holders, sizes };
-    const said = sorted(part);
+    // "No napkins, just cones": the cones are the order, not a kind of something else in it.
+    const said = parts.some((one) => (one === part ? bare(sorted(part)?.thing ?? "") : bare(one))) ? sorted(part) : undefined;
     // "Only the strawberry and vanilla": the ones beside it count too.
     return said && { holders, sizes, sorts: [said.sort, ...parts.flatMap((one) => (one === part || /^(?:but|no|not|except|without)\b/i.test(one) ? [] : [sortIn(one) ?? []])).filter((sort) => sort.length > 0)] };
   };

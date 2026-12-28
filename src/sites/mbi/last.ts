@@ -19,11 +19,13 @@ function search(products: readonly Product[], text: string): Found {
 }
 
 /** "Ice cream no chip" is about the chocolate chip. */
-const CHIP_INSIDE = /\b(?:ice ?cream|cookies?|frozen|desserts?|sandwich(?:es)?)\b.*\bchips?\b/i;
+const CHIP_INSIDE = /\b(?:ice ?cream|cookies?|frozen|desserts?|sandwich(?:es)?)\b[^,.;!?\n]*\bchips?\b/i;
 /** Printed words that name another thing altogether, unless they're the very words typed: peanut butter isn't butter. */
 const OTHER_THINGS: [RegExp, string][] = [
   [/chocolate chip/gi, "chocolate"],
   [/(?:peanut|brown) butter/gi, "peanut"],
+  [/gold label/gi, "gold"],
+  [/coffee[- ]mate/gi, "mate"],
 ];
 /** Dial's soap is marked antibacterial on the packs MBI has posted, and its body wash doesn't say, so a no to that leaves all of it out. */
 const MARKED = "Dial";
@@ -39,9 +41,11 @@ const printed = (p: Product, text: string, kind = "", pack = p.pack) => {
 };
 const words = (name: string) => [...refusals(name).wanted];
 
+/** "No cream tnx" is about the cream. */
+const plainNo = (text: string) => text.replace(/[\s,]+(?:ty|tnx|thx|hi|hello|hey|salamat)[\s.!]*$/i, "");
 /** The row without anything their words turn down. A row of several kinds is checked one kind at a time. */
 function kept(p: Product, typed: string, typing: boolean): Product | undefined {
-  const text = plainWater(typed) ? "water" : typed;
+  const text = plainWater(typed) ? "water" : plainNo(typed);
   const packs = packsOf(p);
   if (packs.length > 0) {
     const left = packs.filter((pack) => !ruledOut(text, printed(p, text, "", pack), typing));
@@ -62,7 +66,7 @@ export function lastCheck(text: string, found: Found, typing = false): Found {
   const [items, like] = [check(found.items), check(found.like)];
   if (items === found.items && like === found.like) return found;
   // "Milk no cream" took the full cream off, so the line above the rows says so.
-  const said = found.left.length > 0 || items.length + like.length === 0 ? found.left : refusals(text).refused.map((thing) => thing.join(" ")).filter((name) => ` ${flat(text)} `.includes(` ${name} `));
+  const said = found.left.length > 0 || items.length + like.length === 0 ? found.left : refusals(plainNo(text)).refused.map((thing) => thing.join(" ")).filter((name) => ` ${flat(text)} `.includes(` ${name} `));
   return { ...found, items, like, left: said, refused: true, ...(items.length + like.length === 0 && { whole: false, known: false, part: undefined }) };
 }
 

@@ -60,9 +60,10 @@ export const packedOnly = (typed: string) => {
 const SHORTHAND: [RegExp, string][] = [
   [/\banti[ -]?(?:bacterial|microbial|bac)\b/gi, "antibacterial"],
   [/\bcr[eè]me cheese\b/gi, "cream cheese"],
-  [/\b(?:infants?|bab(?:y|ies)|newborns?)(?:['’]?s)? (?:cow )?milk\b|\bmilk (?:powder )?for (?:(?:an?|the|my|our|his|her|their|\d+)[ -])*(?:(?:new|little|small|months?|mos?|old|week|weeks)[ -])*(?:infants?|bab(?:y|ies)|newborns?)\b/gi, "baby milk"],
+  [/\b(?:infants?|bab(?:y|ies)|newborns?)(?:['’]?s)? (?:cow )?milk\b|\bmilk (?:powder )?for (?:(?:an?|the|my|our|his|her|their|\d+)[ -])*(?:(?:new|little|small|months?|mos?|old|week|weeks)[ -])*(?:infants?|bab(?:y|ies)|newborns?)\b(?! (?:formula|food|cereal|snacks?|puffs?)\b)/gi, "baby milk"],
   [/^\s*(?:(?:we|i)(?:['’]ve| have)? )?(?:stopped|quit) (?:using|buying|selling|ordering|carrying) /i, "no "],
   [/^\s*(?:is|are) there no more ([^,;.!?]+)\?*\s*$/i, "any $1"],
+  [/(?<=\b(?:cartons?|packs?|bars?|bottles?|cans?|cups?) )hold (?=the |\p{L})/giu, "no "],
   [/\bno need(?: (?:for|of|the))? (?=\p{L})/giu, "no "],
   [/(^|[\s,])!\s?(?=\p{L})/gu, "$1no "],
   [/(^|[,;]\s*)((?:\p{L}[\p{L}’'-]*\s+){1,4})x(?=\s*[,;])/giu, "$1no $2"],
@@ -115,6 +116,8 @@ export function afterNo(text: string, search: Search): { text: string; asks?: Un
     const first = before === "" && !/\p{L}{2}/u.test(own);
     before = [before, refused ? own : at(i)].filter((part) => /\p{L}{2}/u.test(part)).join(", ");
     // What's inside a food is never settled here.
+    // "Everything except butter, milk and cheese": all of it is left out.
+    if (/^\W*(?:everything|anything|all|any)\b/i.test(before)) return { text };
     if (!refused || (!before && !first) || refused.includes(":") || !ruledOut(at(i), refused) || mayBeInside(text, refused) || /\b(?:just|only|but|send|need|want)\b/i.test(refused)) continue;
     const run: { part: number; things: string[]; found: Found[] }[] = [];
     let [sure, tied] = [false, false];
@@ -125,12 +128,16 @@ export function afterNo(text: string, search: Search): { text: string; asks?: Un
       const its = NO.exec(typed)?.[1]?.trim();
       const said = (its || typed).replace(AMOUNT_LAST, "");
       if (WANTS.test(said) || (!its && NO.test(` ${typed}`)) || /\b(?:or|nor|no|not|only|just|for|by|is|are|was|were)\b/i.test(said) || sizesIn(said).length > 0) break;
-      const things = said.replace(/^and\s+/i, "").split(/\s+(?:and|&)\s+/i);
+      // "Maui Onion & Garlic" is one flavor's name.
+      const bare = said.replace(/^and\s+/i, "");
+      const named = /\s(?:and|&)\s/i.test(bare) && rowsOf(search(bare)).some((p) => [p.name, ...(p.kinds ?? [])].some((name) => list(name).join(" ") === list(bare).join(" ")));
+      const things = named ? [bare] : bare.split(/\s+(?:and|&)\s+/i);
       const found = things.map(search);
       // The kit already takes it for refused, or it isn't a thing at all.
       if (ruledOut(text, said) || things.some((name) => name.split(/\s+/).length > 5) || !found.every((one) => plain(one) && (rowsOf(one).length > 0 || one.known))) break;
       run.push({ part: next, things, found });
-      sure ||= said !== typed;
+      // "Not on the pizza, lasagna please": the please goes with what they want.
+      sure ||= said !== typed || (first && /\b(?:please|pls|plz)\b/i.test(at(next)));
       tied ||= things.length > 1 || (run.length > 1 && /^and\s/i.test(said));
       if (its) break;
     }
@@ -142,7 +149,8 @@ export function afterNo(text: string, search: Search): { text: string; asks?: Un
     if (first && run.some(({ found }) => asked.every((p) => found.some(({ items }) => items.some(({ id }) => id === p.id))))) continue;
     turned ||= first;
     const same = ({ things, found }: (typeof run)[number]) => {
-      const rows = found.flatMap(({ items }) => items);
+      // "D" may be on its way to Doritos.
+      const rows = found.flatMap((one) => (one.started ? rowsOf(one) : one.items));
       // Only a bare name reads as one more thing they don't want.
       if (first) return rows.some((p) => [p.brand, p.name, ...(p.kinds ?? []), ...p.is].some((name) => things.some((thing) => list(name).join(" ") === list(thing).join(" ")))) && rows.some((p) => asked.some(({ group }) => group === p.group));
       return asked.some((p) => rows.some(({ id }) => id === p.id) || things.some((thing) => !has(list(p.brand), list(thing)) && has(list([p.name, ...(p.kinds ?? [])].join(" , ")), list(thing))));
@@ -172,7 +180,7 @@ export function afterNo(text: string, search: Search): { text: string; asks?: Un
   return { text: say(also, ask), asks: { things: ask.flatMap(({ things }) => things), yes: say(ask.map(({ part }) => part), []), no: say([], ask) } };
 }
 
-const LAST_NO = /^(.+?)[\s,;]+(?:but\s+|and\s+)?(?:no|not|without|w\/o|except|skip|minus)(?:\s+(?:the|any|in))*\s+((?:(?!\b(?:no|not|without|except|skip|minus|or|and|just|only|but)\b)[^,;\n])+?)(?:[\s,]*\b(?:please|pls|plz|thanks|thank you|thx)\b)*[\s.!]*$/i;
+const LAST_NO = /^(.+?)[\s,;]+(?:but\s+|and\s+)?(?:no|not|without|w\/o|except|skip|minus)(?:\s+(?:the|any|in))*\s+((?:(?!\b(?:no|not|without|except|skip|minus|or|and|just|only|but)\b)[^,;/&\n])+?)(?:[\s,]*\b(?:please|pls|plz|thanks|thank you|thx)\b)*[\s.!]*$/i;
 /** "Soap no hand", "chips no 6.5 oz": the search can't place the word, but some rows print it, so the others are what they want. */
 export function theOthers(text: string, search: Search, kept: (p: Product) => Product | undefined): Found | undefined {
   const [, want, no] = LAST_NO.exec(text) ?? [];

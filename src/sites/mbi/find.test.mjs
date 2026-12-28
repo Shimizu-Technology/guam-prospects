@@ -689,7 +689,7 @@ test("no pair of flavors they turn down stays on any row, in every row that has 
       tried += 1;
       // The rows behind "Show what we matched" are these same rows.
       if (rows.some((row) => (row.kinds ?? []).some((kind, x) => [a, b].includes(shortKinds(row)[x]) || kind === p.kinds[i] || kind === p.kinds[k]))) leaks.push(typed);
-      if (rows.some((row) => row.id === p.id) && ![a, b].every((name) => got.left.includes(name))) unnamed.push(`${typed}: ${got.left}`);
+      if (rows.some((row) => row.id === p.id) && ![a, b].every((name) => got.left.includes(name) || got.asks?.things.includes(name))) unnamed.push(`${typed}: ${got.left}`);
     }
   }
   console.log(`${tried} pairs of flavors, ${leaks.length} shown`);

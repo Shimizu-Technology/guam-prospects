@@ -274,7 +274,7 @@ export const CASES = [
   ["butterfinger", ["ferrero-us-candy"], none],
   ["cherry popsicles", ["outshine-fruit-bars"], none],
   ["lavender fabuloso 1 gallon", none, ["fabuloso-multi-purpose-cleaner"]],
-  ["dial antibacterial soap", ["dial-complete-antibacterial-liquid-hand-wash"], none],
+  ["dial antibacterial soap", ["dial-bar-soap", "dial-complete-antibacterial-liquid-hand-wash", "dial-liquid-hand-soap"], none],
   ["colgate total", ["colgate-toothpaste"], none],
   ["electric toothbrush", none, none],
   ["pork ribs", none, none],
