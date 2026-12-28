@@ -255,6 +255,15 @@ function sizes(text: string, words: Words): string {
 function plainly(text: string, words: Words): string {
   return sizes(text, words)
     .replace(/\b(\d{1,2}) ?z\b/gi, "$1 oz")
+    // "Swap Mug in for the Pepsi", "sub in Mug for Pepsi" and "sub Pepsi with Mug" are all Mug, and no Pepsi.
+    .replace(/(?<!\b(?:don['’]?t|not|never|no|won['’]?t|can['’]?t|cannot|without) (?:[a-z'’]+ ){0,3})\b(?:swap|sub|substitute|switch|trade) (?:in (?:the |some )?([^,;.!?\n]{2,40}?)|(?:the |some )?([^,;.!?\n]{2,40}?) in) for (?:the |my |our |any )?([^,;.!?\n]{2,40}?)(?= *(?:$|[,;.!?\n]| (?:please|pls|thanks)\b))/gi, (whole, a: string | undefined, b: string | undefined, gone: string) => (words.names((a ?? b)!) && words.names(gone) ? `no ${gone}; ${a ?? b}` : whole))
+    .replace(/(?<!\b(?:don['’]?t|not|never|no|won['’]?t|can['’]?t|cannot|without) (?:[a-z'’]+ ){0,3})\b(?:sub|substitute) (?!in )(?:the |my |our )?([^,;.!?\n]{2,40}?) with (?=([^,;.!?\n]+))/gi, (whole, gone: string, b: string) => (words.names(gone) && words.names(b) ? `no ${gone}; ` : whole))
+    .replace(/(^|[;.!\n] *)(?:(?:we['’]?re|we are|i['’]?m|i am) )?returning (?:the |my |our )?(?:\d+ (?:cs |cases? )?(?:of )?)?([^,;.!?\n]{2,40}?)[,;.] *(?=(?:need|want|send|get|we need|i need|please send)\b([^;.!?\n]+))/gi, (whole, lead: string, gone: string, b: string) => (words.names(gone) && words.names(b) ? `${lead}no ${gone}; ` : whole))
+    .replace(/\bhow come (?:there(?:['’]?s| is| are) )?no (?=([^,;.!?\n]+))/gi, (whole, b: string) => (words.names(b) ? "why is there no " : whole))
+    // "Pepsi please, don't be late" and "Pepsi cold, never warm" turn down no drink.
+    .replace(/ *[,;.]? *(?:(?:and|but|please|pls) )?(?:(?:don['’]?t|do not) be late|never (?:been )?(?:frozen|warm|hot|flat|stale|old|expired|melted|late))(?= *(?:$|[,;.!?\n]| (?:please|pls|thanks)\b))/gi, "")
+    .replace(/\bsum (?=([^,;.!?\n]+))/gi, (whole, b: string) => (words.names(b) ? "some " : whole))
+    .replace(/ (?:4|for) da (?=weekend|week|party|fiesta|store|kids)/gi, " for the ")
     // "Pepsi, Dew and Gatorade all non diet": the "no" is for every one of them.
     .replace(/^([\s\S]+?),? (?:all|both|each|everything)(?: of (?:them|it))? non[ -]?(diet|zero|sugar[ -]free)(?=[.! ]*(?:$|(?:please|pls|thanks)\b))/i, (whole, list: string, less: string) => (words.names(list) && list.search(A_NO) < 0 ? `${list}, no ${less}` : whole))
     .replace(/(^|[,;.!\n(-] *)(?:please |pls )?exclud(?:e|es|ing) (?:the |any )?/gi, "$1no ")

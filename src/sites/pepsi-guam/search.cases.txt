@@ -2042,7 +2042,7 @@ pepsi diet pepsi dew | = diet-pepsi-3gal diet-pepsi-5gal pepsi-20oz pepsi-cans p
 A+W | = aw-root-beer-20oz aw-root-beer-cans
 replacement co2 tank asap restaurant closed without it | ~ co2
 where is pepsi guam | address
-why no diet pepsi | = 34 rows
+why no diet pepsi | = diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans
 no code red | = 34 rows
 no wild cherry pepsi | = 34 rows
 no diet Pepsi | = 34 rows
@@ -3167,7 +3167,7 @@ same order as last week minus the gatorade | = 32 rows
 the usual but no dew | nothing ? no
 do you have pepsi or is it only coke | ~ pepsi-20oz pepsi-cans pepsi-bib - Coke
 is there no pepsi | = 31 rows
-why no pepsi | = 31 rows
+why no pepsi | = pepsi-20oz pepsi-cans pepsi-bib
 no problem, send pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
 no rush, 5 cases of 7up | ~ 7up-cans 7up-loose
 none of the diet stuff, 6 cases regular dr pepper | ~ dr-pepper-20oz dr-pepper-cans
@@ -4523,3 +4523,88 @@ mug only no syrup | nothing ? no
 gatorade zero, no diet | nothing ? no
 crush cans only no strawberry | ~ orange-crush-cans
 12 and 20 oz pepsi only no syrup | nothing ? no
+swap mug in for the pepsi | ~ mug-bib
+swap in mug for pepsi | ~ mug-bib
+sub in mug for pepsi | ~ mug-bib
+switch mug in for pepsi | ~ mug-bib
+substitute pepsi with mug | ~ mug-bib
+sub pepsi with mug | ~ mug-bib
+substitute mug for pepsi | nothing ? change
+sub mug for pepsi | nothing ? no
+swap pepsi for mug | ~ mug-bib
+replace pepsi with mug | ~ mug-bib
+not pepsi but mug | ~ mug-bib
+2 cs pepsi, scratch the pepsi, get mug instead | ~ mug-bib
+already have pepsi. looking for mug | ~ mug-bib
+pepsi is a no this week, 3 cs mug | ~ mug-bib
+returning 2 cs pepsi, need mug | ~ mug-bib
+please swap mug in for the pepsi | ~ mug-bib
+swap 2 cs mug in for pepsi, and 1 ice | ~ mug-bib ice
+ice, substitute pepsi with 2 cs mug please | ~ ice mug-bib
+why is there no dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+how come no dr pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+you have no dr pepper? | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+you don't have any dr pepper? | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans
+86 list: coke, mug | nothing ? no
+86 list: napkins, pepsi | nothing ? no
+no dew, just mountain dew | nothing ? no
+no mountain dew, just mtn dew | nothing ? no
+no 7up, just seven up | nothing ? no
+no dr pepper, just doctor pepper | nothing ? no
+no syrup, just bag in box | nothing ? no
+no bib, just syrup | nothing ? no
+no cans, just 12 oz | nothing ? no
+no 20 oz, just bottles | ~ sealed-water
+no fountain, just syrup | nothing ? no
+no co2, just carbon dioxide | nothing ? no
+no diet, just sugar free | nothing ?
+no zero, just diet | nothing ? no
+no soda, just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
+no tea, just brisk | ~ brisk-lemon-cans brisk-raspberry
+no gatorade, just orange gatorade | ~ gatorade-orange
+no punch, just hawaiian punch | ~ hawaiian-punch-cans
+no water, just hanom | ~ hanom-water
+no root beer, just mug | ~ mug-bib
+no crush, just strawberry crush | ~ strawberry-crush-cans
+no dew, just baja blast | ~ baja-blast
+no cola, just pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+no syrup, just pepsi syrup | ~ pepsi-bib
+no drinks, just ice | = ice
+pepsi, no carbonated | nothing ? no
+no 24 pack | nothing ? no
+gatorade, no zero | ~ gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-orange gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry
+dr pepper, no 24 pack | nothing ? no
+no case of 24 | nothing ? no
+gatorade no fierce | ~ gatorade gatorade-strawberry-watermelon
+cans, no 24 | nothing ? no
+2 cs pepsi, 3 cs mug, no chicken | ~ pepsi-20oz pepsi-cans mug-bib + no chicken
+pepsi, skip the fries | ~ pepsi-20oz pepsi-cans pepsi-bib + skip the fries
+pepsi, no milk this week | ~ pepsi-20oz pepsi-cans pepsi-bib + no milk
+2 cs pepsi, 3 cs dew, no coke | = pepsi-20oz pepsi-cans dew-cans // baja-blast
+pepsi please, don't be late | = pepsi-20oz pepsi-cans pepsi-bib
+pepsi cold, never warm | ~ pepsi-20oz pepsi-cans pepsi-bib
+need sum pepsi n dew 4 da weekend | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+pepsi fresh, never flat | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi, no eggs today | ~ pepsi-20oz pepsi-cans pepsi-bib + no eggs
+pepsi, don't swap in mug for it | nothing ? change
+don't swap mug in for pepsi | nothing ? change
+no pepsi, just pepsi cola | nothing ? no
+no gatorade, just cool blue | ~ gatorade-cool-blue
+swap in mug for pepsi and dew | ~ mug-bib
+no pepsi, just pepsi cans | ~ pepsi-cans
+no gatorade, just gatorade zero | ~ gatorade-zero
+no water, just ice | ~ ice
+no diet, just diet dr pepper | nothing ? no
+no milk, just pepsi | nothing ?
+cups, no nuts | nothing ?
+pepsi, no nuts | nothing ?
+pepsi and dew, no eggs this week | ~ pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast + no eggs
+2 cs pepsi, no chicken or fries | ~ pepsi-20oz pepsi-cans + no chicken or fries
+no crush, just orange | ~ gatorade-orange
+no gatorade, only the fruit punch please | = gatorade-fruit-punch
+no hawaiian punch, just punch | ~ tropicana-punch chamorro-punch
+no diet pepsi, just pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+no chicken | nothing ?
+pepsi, no chicken, halal | nothing ?
+no root beer, just a&w | ~ aw-root-beer-20oz aw-root-beer-cans
+no lipton, just brisk | nothing ? no

@@ -1153,6 +1153,50 @@ for (const typed of ["no 12 or 20 oz", "no 12/20 oz", "no 12 oz or 20 oz", "no 3
   const f = check(typed);
   if (f.hits.length < 10 || rowsOf(f).some((item) => (/gal/.test(typed) ? /(?:bib|[35]gal)$/ : /(?:20oz|-cans)$/).test(item.id))) fail(typed, `offers what they ruled out: ${rows(f)}`);
 }
+/** A swap is the new one alone, whichever way round it's said. */
+const swapped = [
+  "swap B in for the A", "swap in B for A", "sub in B for A", "switch B in for A", "substitute A with B", "sub A with B", "swap A for B", "replace A with B", "not A but B", "2 cs A, scratch the A, get B instead",
+  "already have A. looking for B", "A is a no this week, 3 cs B", "returning 2 cs A, need B", "please swap B in for the A", "swap 2 cs B in for A please", "please sub A with 2 cs B", "substitute A with 2 cs B please",
+];
+for (const a of PLAIN) {
+  for (const b of PLAIN.filter((one) => one !== a)) {
+    const put = (make) => make.replace(/\b[AB]\b/g, (w) => (w === "A" ? a : b));
+    for (const typed of swapped.map(put)) {
+      const f = check(typed);
+      if (rowsOf(f).some((item) => isA(item, a)) || !f.hits.some((h) => isA(h.item, b))) fail(typed, `isn't ${b} alone: ${rows(f)}`);
+    }
+    // Said this way it may be either one, so it's the new one or nothing.
+    for (const typed of ["substitute B for A", "sub B for A"].map(put)) if (rowsOf(check(typed)).some((item) => isA(item, a))) fail(typed, `offers what they ruled out: ${rows(check(typed))}`);
+    const third = PLAIN.find((one) => one !== a && one !== b);
+    const typed = put(`2 cs ${third}, swap B in for the A`);
+    const f = check(typed);
+    if (rowsOf(f).some((item) => isA(item, a)) || ![b, third].every((x) => f.hits.some((h) => isA(h.item, x)))) fail(typed, `isn't ${third} and ${b}: ${rows(f)}`);
+  }
+  for (const typed of ["why is there no A", "how come no A", "how come there's no A", "you have no A?", "you don't have any A?", "A please, don't be late", "A cold, never warm", "need sum A 4 da weekend", "2 cs A, no chicken", "A, skip the fries", "A, no milk this week", "A, no eggs today"].map((make) => make.replace(/\bA\b/, a))) {
+    // "Ice cold" is how they want something else.
+    if (typed.startsWith("ice cold")) continue;
+    const f = check(typed);
+    if (f.unsure || f.without || !f.hits.some((h) => isA(h.item, a))) fail(typed, `holds back ${a}: ${rows(f)}`);
+  }
+  for (const typed of [`86 list: coke, ${a}`, `86 list: napkins, ${a}`, `don't swap in mug for ${a}`]) if (rowsOf(check(typed)).length > 0) fail(typed, `shows drinks: ${rows(check(typed))}`);
+}
+/** Two names for one drink: nothing is shown, and nothing is said to be left out. */
+for (const [a, b] of [["dew", "mountain dew"], ["mountain dew", "mtn dew"], ["7up", "seven up"], ["dr pepper", "doctor pepper"], ["pepsi", "pepsi cola"], ["co2", "carbon dioxide"], ["syrup", "bag in box"], ["bib", "syrup"], ["cans", "12 oz"]]) {
+  for (const typed of [`no ${a}, just ${b}`, `no ${b}, just ${a}`, `no ${a} just ${b}`, `no ${a}, only ${b} please`]) {
+    const f = check(typed);
+    if (rowsOf(f).length > 0 || f.without) fail(typed, `is one drink by two names: ${rows(f)}`);
+  }
+}
+/** The second is one kind of the first. */
+for (const [a, b, ids] of [["tea", "brisk", "brisk-lemon-cans brisk-raspberry"], ["punch", "hawaiian punch", "hawaiian-punch-cans"], ["water", "hanom", "hanom-water"], ["root beer", "mug", "mug-bib"], ["dew", "baja blast", "baja-blast"], ["cola", "pepsi", "pepsi-20oz pepsi-cans pepsi-bib"], ["soda", "pepsi", "pepsi-20oz pepsi-cans pepsi-bib"], ["gatorade", "cool blue", "gatorade-cool-blue"], ["crush", "strawberry crush", "strawberry-crush-cans"], ["pepsi", "pepsi cans", "pepsi-cans"]]) {
+  for (const typed of [`no ${a}, just ${b}`, `no ${a} just ${b}`, `no ${a}, only ${b} please`]) {
+    const f = check(typed);
+    if (f.hits.map((h) => h.item.id).sort().join(" ") !== ids.split(" ").sort().join(" ") || f.beside.length > 0) fail(typed, `isn't ${b} alone: ${rows(f)}`);
+    if (f.without === a) fail(typed, `says it left out ${a}`);
+  }
+}
+for (const typed of ["no milk", "pepsi, no milk", "pepsi, no nuts", "pepsi, no chicken, halal", "pepsi, dairy free this week", "no chicken"]) if (rowsOf(check(typed)).length > 0) fail(typed, `offers a drink for an allergy or a diet: ${rows(check(typed))}`);
+for (const typed of ["2 cs pepsi, no chicken or fries", "2 cs pepsi, no fries"]) if (!/fries/.test(check(typed).lost.join())) fail(typed, "drops the fries");
 /** Each flavor is taken off by itself, however the list is joined. */
 const GATORADES = { orange: /Orange/, cherry: /Cherry/, "lemon lime": /Lemon-Lime/, "fruit punch": /Fruit Punch/, "cool blue": /Cool Blue/, "strawberry watermelon": /Strawberry/, zero: /Zero/ };
 const sameRows = (f) => f.hits.map((h) => h.item.id).sort().join(" ");

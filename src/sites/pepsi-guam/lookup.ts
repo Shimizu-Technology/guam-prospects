@@ -989,7 +989,9 @@ function look(text: string, order: string, as?: string): Found {
   const nth = as === undefined ? oneOfThose(said) : undefined;
   if (nth === "") return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(text.trim(), PRICE) };
   const found = readOf(text, as ?? nth ?? (said === text ? undefined : said), as === undefined && !nth);
-  if (as !== undefined || nth || found.question || (!found.doubt && !found.why)) return as === undefined ? lastLook(found, text, order) : found;
+  const kind = as === undefined && !nth ? oneKind(said, text) : undefined;
+  if (kind && (kind.unsure || lastLook(found, text, order).hits.length === 0)) return kind;
+  if (as !== undefined || nth || found.question || (!found.doubt && !found.why && !found.unsure)) return as === undefined ? lastLook(found, text, order) : found;
   // "Pepsi, no napkins": we never had any to leave out, so it's the Pepsi, and the rest is theirs to tell us.
   const [left, asides] = notOurs(said);
   if (asides.length > 0) {
@@ -999,6 +1001,25 @@ function look(text: string, order: string, as?: string): Found {
   const just = justThese(said);
   const settled = just && readOf(text, just);
   return lastLook(settled && !settled.question && !settled.unsure && !settled.doubt && settled.hits.length > 0 && settled.lost.length === 0 ? settled : found, text, order);
+}
+
+/**
+ * "No tea, just Brisk": the second is one kind of the first, so it's the only one they want, and nothing is said to be
+ * left out. "No Dew, just Mountain Dew" is one drink by two names, so a person reads it.
+ */
+function oneKind(text: string, typed: string): Found | undefined {
+  const both = /^no (?:the |any |more )?([^,;.!?\n]{2,40}?)[,;.]? (?:but |and )?(?:just|only) (?:the |some )?([^,;.!?\n]{2,40}?)(?: (?:please|pls|thanks))?[.! ]*$/i;
+  const said = text.trim().match(both) ?? typed.trim().match(both);
+  if (!said || !spelling(said[2]!).some(aDrink) || CALLS(said[2]!).some((name) => LESS.has(name))) return undefined;
+  const [kind, one] = [readOf(said[1]!), readOf(said[2]!)];
+  if ([kind, one].some((f) => f.question || f.unsure || f.doubt || f.hits.length === 0) || one.lost.length > 0) return undefined;
+  const wanted = new Set(one.hits.map((h) => h.item));
+  const sort = /^(?:colas?|sodas?|teas?|waters?|punch|root beers?|drinks?)$/i;
+  if (!sort.test(said[1]!) && !sort.test(said[2]!) && kind.hits.every((h) => wanted.has(h.item))) return { searched: true, exact: false, hits: [], beside: [], several: false, unsure: true, why: "no", lost: [], ask: inTheirWords(typed.trim(), FITS) };
+  const thing = spelling(said[1]!).filter((t) => t.t === "word").map((t) => t.w);
+  const rows = new Set([...kind.hits, ...kind.beside].map((h) => h.item));
+  if (!/^(?:sodas?|drinks?)$/i.test(said[1]!) && !one.hits.every((h) => rows.has(h.item) || ruledOut(entryOf(h.item), [thing]))) return undefined;
+  return { ...one, exact: false, beside: [], hits: one.hits.map((h) => ({ item: h.item, ask: requestFor(h.item, typed) })), ask: inTheirWords(typed.trim(), PRICES) };
 }
 
 /** Drinks and other things nobody here sells. Things to eat aren't among them, since those may be an allergy. */
@@ -1016,11 +1037,25 @@ function asOrdered(text: string): string {
   if (!order.trim() || order.toLowerCase().search(A_NO) >= 0) return order.trim() ? order : text;
   return order.replace(/ or (?:some |any |a |an )?([a-z][a-z ]*?)(?= *(?:$|[,;.!?\n]| (?:please|pls|thanks|for|or)\b))/gi, (whole, chunk: string) => (isAlien(chunk.toLowerCase()) ? `, ${chunk}` : whole));
 }
+/** "2 cs Pepsi, no chicken", "Pepsi, no milk this week": something else off their order. Said alone, "no milk" may be an allergy. */
+const MEAL = /^(?:(?:french |the )?fries|chicken|beef|burgers?|hot ?dogs?|pizzas?|rice|bread|buns?|chips|candy|snacks?|food)$/;
+const MAY_HARM = /^(?:milk|dairy|cheese|butter|eggs?|bread|fish|shrimp)$/;
+const NOT_NOW = /^ (?:this (?:week|time|month|order)|today|for now|needed)\b/i;
 /** The order without its "no napkins", and what was taken off. */
 function notOurs(text: string): [left: string, asides: string[]] {
   const asides: string[] = [];
-  const left = text.replace(/ *(?:[,;.-]|\bbut|\band)? *\b((?:no|not|without|skip|minus|hold) (?:the |any |more )?([a-z][a-z ]*?))(?= *(?:$|[,;.!?\n]| (?:please|pls|thanks|this|for|and|or)\b))/gi, (whole, all: string, chunk: string) => {
-    if (!isAlien(chunk.toLowerCase())) return whole;
+  // "No chicken or fries" is one piece of what they typed.
+  const each = text.replace(/ *[,;.-]? *\b((?:no|skip|without) (?:the |any )?([a-z ]+?) (?:or|and) ([a-z ]+?))(?=(?: (?:please|pls|thanks))?[.! ]*$)/i, (whole, all: string, a: string, b: string) => {
+    if (!MEAL.test(a.toLowerCase()) || !MEAL.test(b.toLowerCase())) return whole;
+    asides.push(all);
+    return "";
+  });
+  const left = each.replace(/ *(?:[,;.-]|\bbut|\band)? *\b((?:no|not|without|skip|minus|hold) (?:the |any |more )?([a-z][a-z ]*?))(?= *(?:$|[,;.!?\n]| (?:please|pls|thanks|this|today|needed|for|and|or)\b))/gi, (whole, all: string, chunk: string, at: number) => {
+    const what = chunk.toLowerCase().trim();
+    const next = each.slice(at + whole.length);
+    // "Skip the chicken and Dew" may turn down both.
+    const food = !/^ (?:and|or)\b/.test(next) && (MEAL.test(what) || (MAY_HARM.test(what) && NOT_NOW.test(next)));
+    if (!isAlien(what) && !food) return whole;
     asides.push(all);
     return "";
   });
