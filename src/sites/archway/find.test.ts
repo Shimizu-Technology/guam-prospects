@@ -11,6 +11,7 @@ import { FRESH_14, ROUND_14, round14 } from "./find.round14";
 import { FRESH_16, ROUND_16, round16 } from "./find.round16";
 import { ROUND_17, round17 } from "./find.round17";
 import { JUST, LONG as LONG_18, round18, SAME_AS, TOLD } from "./find.round18";
+import { round19 } from "./find.round19";
 import { FRESH_15, ROUND_15, round15 } from "./find.round15";
 import kitCheck from "../../../scripts/plain-check.mjs?raw";
 
@@ -871,6 +872,7 @@ export function check(): { cases: number; messages: number; lost: number; refuse
   round16(note);
   round17(note);
   round18(note);
+  round19(note);
   const newest = round13(note, [...FRESH_16.map(([q]) => q), ...ROUND_16.flatMap(([, ...said]) => said), ...FRESH_15.map(([q]) => q), ...ROUND_15.map(([q]) => q), ...FRESH_14.map(([q]) => q), ...ROUND_14.map(([q]) => q), ...FRESH_13, ...RULED_OUT.map(([q]) => q), ...LEFT.map(([q]) => q), ...FRESH_11, ...FRESH_12, ...ROUND_11.map(([q]) => q), ...ROUND_12.map(([q]) => q)]);
   // Everyday words are never a misspelling of something here.
   for (const word of EVERYDAY) {

@@ -97,7 +97,8 @@ export function round18(note: Fail): void {
   for (const [items, q] of LONG) {
     const found = find(q);
     if (ids(found.items) !== items) note(q, `lists ${ids(found.items) || "nothing"}`);
-    if (found.related.length > 0) note(q, `offers ${ids(found.related)}`);
+    // "Caramel syrup" offers the caramel sauce beside it, here too.
+    if (found.related.some((p) => p.id !== "puremade-caramel-sauce")) note(q, `offers ${ids(found.related)}`);
   }
   for (const [items, heading, ...said] of FRESH_18)
     for (const q of said) {

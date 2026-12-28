@@ -10,6 +10,7 @@ import { lastCheck, notThese, refuses } from "./last";
 import { comesIn, packed, packsRefused, reworded, type Refused } from "./packs";
 import { PRINTABLE } from "./print";
 import { casesOf, isRealWord, withoutTheirs } from "./asked";
+import { amountsApart, countsOf, goesTo, oneNotTheOther, withoutNa, withoutOwnWhy, withoutSans, withoutSmall, withoutWhy } from "./order-words";
 import { bestSellers, saidPlainly, spelled } from "./spelled";
 import { fold } from "../../kit/search";
 import { closest, isSize, mannerly, SAME, single, slips, table, thing, tidy, unit, visible } from "./words";
@@ -2114,22 +2115,77 @@ function eitherWay(asked: string): { base: string; said: string; want: string; n
   const said = list.trim().replace(/\s+/g, " ");
   return { base: `${start}${end}`, said, want: `${start}, also ${said}${end}`, not: `${start}, ${parts.map((part) => `no ${part}`).join(", ")}${end}` };
 }
+/** Boxes whose pages say how many are in them. */
+const inBoxes = (p: Product) => /^Box of \d/.test(p.pack);
+/** Is "50 pouches" a size, or how many they want? It's a size beside a tea that comes boxed by the count, or with nothing else named. */
+function boxed(before: string, after: string, said: string): boolean {
+  const clauses = (text: string) => text.split(/[,;.!?\n]|\b(?:and|plus|no|not)\b/i).map((part) => part.replace(/\b(?:tea ?)?bags?\b/gi, " ").trim());
+  const [left, right] = [clauses(before), clauses(after)];
+  const own = `${left.pop() ?? ""} ${right.shift() ?? ""}`;
+  const about = isOurs(own) ? own : ([...left.reverse(), ...right].find((part) => isOurs(part)) ?? "");
+  // Alone, "50 pouches" and "50 tea bags" are read as they are. A tea bag isn't an iced tea pouch unless they say iced.
+  if (about === "") return !/pouch|tea ?bag/i.test(said);
+  if (/tea ?bag/i.test(said) && !/\bice/i.test(about)) return false;
+  return search(about).items.some(inBoxes);
+}
+/** Their words, without whose they are, where they go and why. What they typed is still what's sent. */
+const inTheirWords = (text: string) => {
+  const why = withoutWhy(withoutNa(withoutTheirs(text, isOurs)), isOurs);
+  return oneSize(countsOf(amountsApart(goesTo(oneNotTheOther(withoutSmall(saidPlainly(why)), isOurs), isOurs)), boxed));
+};
+const NOT_LB = "[\\s,(]+(?:and |but )?(?:not|no|never)(?: the| in| in the)? (\\d(?:\\.\\d)?) ?-?(?:lbs?|pounds?)(?: (?:bags?|ones?|size))?\\)?(?![\\p{L}])";
+const LB = "\\b(\\d(?:\\.\\d)?) ?-?(?:lbs?|pounds?)(?: (?:bags?|ones?|size))?";
+/** "Black label 5 lb not 1 lb": it comes in both, so the 5 lb is all there is to look for. "No 1 lb" on its own leaves the 5 lb too. */
+function oneSize(text: string): string {
+  const refused = new RegExp(NOT_LB, "iu").exec(text);
+  if (!refused) return text;
+  const [before, after] = [text.slice(0, refused.index), text.slice(refused.index + refused[0].length)];
+  const near = before.split(/[;.!?\n]/).at(-1) ?? "";
+  const want = [...near.matchAll(new RegExp(LB, "giu"))].at(-1)?.[1] ?? new RegExp(`^[\\s,]*(?:(?:but|just|only|the|want|need) )*${LB}`, "iu").exec(after)?.[1];
+  if (want === refused[1]) return text;
+  const has = (p: Product, size: string) => new RegExp(`(?:^|[^\\d.])${size.replace(".", "\\.")}[\\s\\u00a0]lb`).test(p.pack);
+  const rest = want ? `${before}${after}` : `${before} ${refused[1] === "1" ? "5" : "1"} lb${after}`;
+  const found = search(rest);
+  return found.items.length > 0 && [...found.items, ...found.related].every((p) => (want ? has(p, want) : has(p, "1") && has(p, "5"))) ? rest : text;
+}
+const deliveryTo = (text: string, typed: string): Lead[] => {
+  const { all } = read(visible(text));
+  return all.some((w) => VILLAGES.has(w)) ? deliveryLeads(visible(text), typed, all).filter((lead) => lead.to) : [];
+};
 const reading = (asked: string, typed: string, typing: boolean): Found => {
-  const first = spelled(asked, (word) => EVERYDAY.has(word));
+  const plain = withoutSans(asked);
+  const first = spelled(plain, (word) => EVERYDAY.has(word));
   const second = respelt(first.text);
   const [text, read] = [second.text, [...first.read, ...second.read]];
-  const all = ownTraits(casesOf(saidPlainly(withoutTheirs(text, isOurs))));
+  const all = ownTraits(casesOf(inTheirWords(text)));
   // "Forget the whipped cream chargers, need cocoa": a thing for the counter isn't in any drink here, so the rest is the order.
   const [, gear = "", after = ""] = /^\s*no ([^,;.!?\n]{3,40})[,;]\s*([^\n]+)$/i.exec(all) ?? [];
   const words = /\b(?:chargers?|canisters?|whippers?|dispensers?)\s*$/i.test(gear) && isOurs(after) ? after : all;
   const best = bestSellers(words);
   // "Earl grey, nothing else" is looked up as earl grey, and then nothing goes beside it.
   const bare = words.replace(NOTHING_ELSE, " ").trim();
-  const found = best ? sellers(best, typed) : comesGround(words, typed, typing) ?? strictly(words, inParts(words, listed(bare !== words && isOurs(bare) ? bare : words, typed, typing), typed, typing));
+  let found = best ? sellers(best, typed) : comesGround(words, typed, typing) ?? strictly(words, inParts(words, listed(bare !== words && isOurs(bare) ? bare : words, typed, typing), typed, typing));
+  // A reason nobody could have on a list: the items and the no read plainly without it, so they're listed and asking stays on top.
+  let explained = withoutWhy(plain, isOurs) !== plain;
+  if (!best && (found.unsure || found.items.length === 0)) {
+    const short = withoutOwnWhy(words, isOurs);
+    const clear = short === words ? undefined : strictly(short, listed(short, typed, typing));
+    if (clear && !clear.unsure && clear.items.length > 0 && !clear.missing?.length) [found, explained] = [clear, true];
+  }
   // "No need peach, lychee lang": nothing is here to have left it out of, and it's still said.
   const put = /^\s*no ([^,;.!?\n]{3,40})[,;]/i.exec(all)?.[1];
   if (words !== all && !found.unsure) found.notes = [`We left out ${gear.trim()}.`, ...(found.notes ?? [])];
   else if (put && !found.unsure && found.items.length + found.related.length === 0 && /^We don’t see /.test(found.heading ?? "")) found.notes = [`We left out ${put.trim()}.`, ...(found.notes ?? [])];
+  // They've said more than the list can answer, so asking stays on top of what they named.
+  if (!found.unsure && found.items.length > 0 && !found.leads.some((lead) => lead.ask) && explained) found.leads = [own(typed), ...found.leads];
+  // Where it goes is taken off to read the order, and still gets its answer about delivery.
+  if (!found.unsure && found.items.length > 0 && !found.leads.some((lead) => lead.to) && goesTo(plain, isOurs) !== plain) found.leads = [...deliveryTo(plain, typed), ...found.leads];
+  // "Ask us about 2 taro" is no use when Taro is on the list, or under a line that says none of it was read.
+  const onPage = [...found.items, ...(found.shown?.items ?? [])];
+  if (found.missing?.length) found.missing = found.missing.filter((part) => {
+    const theirs = isOurs(part) ? search(part).items : [];
+    return theirs.length === 0 || (found.heading !== NOT_READ && !theirs.some((p) => onPage.includes(p)));
+  });
   if (read.length > 0) {
     const say = (one: Found): Found => (one.items.length + one.related.length > 0 || !one.unsure ? { ...one, respelled: [...read, ...(one.respelled ?? [])] } : one);
     return { ...say(found), shown: found.shown && say(found.shown) };
@@ -2307,8 +2363,8 @@ const INSTEAD = /\b(?:instead(?! of\b)|rather (?:have|get)|swap(?:ped)? (?:it|th
 /** True when what they wrote turns down the thing they tapped: an item, a maker, a brand or something we print. */
 export function turnsDown(text: string, name: string, p?: Product): boolean {
   // "Don't forget the taro" is asking for it.
-  const plain = respelt(spelled(text, (word) => EVERYDAY.has(word)).text).text.replace(/\b(?:please |pls )?(?:do ?n['’]?t|do not|dont) forget(?: about)?\b/giu, "need").replace(/\s+any ?more\b/giu, "");
-  const words = saidPlainly(withoutTheirs(plain, isOurs));
+  const plain = respelt(spelled(withoutSans(text), (word) => EVERYDAY.has(word)).text).text.replace(/\b(?:please |pls )?(?:do ?n['’]?t|do not|dont) forget(?: about)?\b/giu, "need").replace(/\s+any ?more\b/giu, "");
+  const words = inTheirWords(plain);
   if (p ? refuses(words, p) : notThese(words, [name]).length > 0) return true;
   // "Not this one", "I don't want it anymore": the one they tapped.
   if (NOT_THIS.test(words)) return true;
@@ -2469,10 +2525,11 @@ function answer(whole: string, typed: string): Found {
     found.missing = [];
   }
   onlyThat(refusals.text, found, limited !== undefined);
-  // "2 Kona Fancy" isn't the other Kona.
-  if (/\bkona fancy\b/i.test(refusals.text) && cut(visible(query)).length < 2 && !/\bmocha\b|\bkona\b[\s\S]*\bkona\b/i.test(refusals.text)) {
+  // "2 Kona Fancy" isn't the other Kona, on its own or in an order, unless something else there is.
+  if (/\bkona fancy\b/i.test(refusals.text) && !/\bmocha\b|\bkona\b(?! fancy\b)/i.test(refusals.text)) {
     const other = (p: Product) => p.id !== "kona-mocha";
-    if (found.items.some((p) => p.id === "kona-fancy")) [found.items, found.related] = [found.items.filter(other), found.related.filter(other)];
+    const rest = cut(visible(query)).length < 2 ? "" : refusals.text.replace(MARKS, "").replace(/\bkona fancy\b/gi, " ").trim();
+    if (found.items.some((p) => p.id === "kona-fancy") && !(isOurs(rest) && search(rest).items.some((p) => !other(p)))) [found.items, found.related] = [found.items.filter(other), found.related.filter(other)];
   }
   // "No substitutes": only what they named.
   if (found.items.length > 0 && EXACT.test(asked)) found.related = [];
@@ -2489,6 +2546,13 @@ function answer(whole: string, typed: string): Found {
   // It's said that it's left out, and that's enough.
   if (gone.length > 0 && found.left) found.none = found.none?.filter((line) => !(/(?:isn’t|None of these are) (?:an? )?(.*)\.$/.exec(line)?.[1] ?? "?").split(/, | or /).every((one) => gone.some((name) => alikeSaid(name, one))));
   found.missing = [...(found.missing ?? []), ...dropped(query, found)];
+  // "Kona fancy and kona mocha" is both of them.
+  const fancy = PRODUCTS.find((p) => p.id === "kona-fancy")!;
+  if (/\bkona fancy\b/i.test(refusals.text) && found.items.length > 0 && !found.items.includes(fancy) && kept(fancy) && found.missing.some((part) => /^\W*(?:\d+ |one |two |three )?kona fancy\W*$/i.test(part))) {
+    found.items = PRODUCTS.filter((p) => p === fancy || found.items.includes(p));
+    found.related = found.related.filter((p) => p !== fancy);
+    found.missing = found.missing.filter((part) => !/\bkona fancy\b/i.test(part));
+  }
   describedToo(refusals, limited, found);
   const celiac = CELIAC.test(visible(asked));
   if (celiac) forCeliac(refusals.text, found);
