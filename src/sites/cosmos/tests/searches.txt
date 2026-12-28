@@ -1848,3 +1848,17 @@ Dove: no bars | match (more said) | Dove [Deep Moisture body wash; Hand wash; No
 mentos: no mint | match (more said) | Mentos [Strawberry; Green Apple; Rainbow] |  |  | Ask Cosmos
 2 cs Dove, 3 cs Lysol - Ray, Harbor Grill | match | Dove, Lysol |  |  | Ask Cosmos
 pita instead of dove | unsure (more said) |  |  |  | Ask Cosmos
+Dove=no Lipton=yes | match (more said) | Lipton |  |  | Ask Cosmos
+Dove(no) Lipton(yes) | match (more said) | Lipton |  |  | Ask Cosmos
+Dove is too expensive, Lifebuoy instead | match (more said) | Lifebuoy |  |  | Ask Cosmos
+get rid of the Dove, add Lipton | match (more said) | Lipton |  |  | Ask Cosmos
+Dove and OMO, no bags | match | Dove, OMO |  |  | Ask Cosmos
+Lipton and Dove, no bags | unsure (more said) |  |  |  | Ask Cosmos
+Dove and OMO, no lids | match (more said) | Dove, OMO |  |  | Ask Cosmos
+we never use Dove. what Lipton do you have | match (more said) | Lipton |  |  | Ask Cosmos
+TRESemmé next week, Sunsilk now | match (more said) | Sunsilk |  |  | Ask Cosmos
+3 cs Lysol. Call Mike. | match | Lysol |  | Lysol | Ask about Lysol
+2 cs Dove. Invoice to Joe's Diner | match (part missed) | Dove |  |  | Ask Cosmos
+need snacks for fiesta this weekend: SkyFlakes, Chex Mix | match | SkyFlakes, Chex Mix |  |  | Ask Cosmos
+you sent Dove instead of Lysol | guess (more said) |  |  |  | Ask Cosmos
+2 cs Dove, no substitutes | match (more said) | Dove |  |  | Ask Cosmos

@@ -1107,12 +1107,12 @@ const goodsOnly = (text: string) => {
 };
 const NEXT = "(?= *(?:[.,;:!?\\n]|$)| (?:and |but |then |so )?(?:(?:we |i )?(?:just |only )?(?:need|want|keep|add|send|get|bring|give|double|triple)|please|pls|thanks|thank)\\b| (?:but|so|then)\\b)";
 const SOME = "((?:\\bSt\\.|[^.,;:!?\\n]){2,60}?)";
-const REMOVE = new RegExp(`\\b(?:remove|delete|cancel|scratch|nix|(?:take|drop|pull|cut|strike|cross|kick|leave)(?= [^.,;:!?\\n]* (?:off|out|from)\\b)(?! (?:off|out)\\b)) (?:the |my |our |all |any )*${SOME}(?: (?:off|out))?(?: (?:of|from|off|on) (?:my|the|our|this|that|it)(?: [\\w-]+){0,2}?)?${NEXT}`, "gi");
+const REMOVE = new RegExp(`\\b(?:remove|delete|cancel|scratch|nix|get rid of|(?:take|drop|pull|cut|strike|cross|kick|leave)(?= [^.,;:!?\\n]* (?:off|out|from)\\b)(?! (?:off|out)\\b)) (?:the |my |our |all |any )*${SOME}(?: (?:off|out))?(?: (?:of|from|off|on) (?:my|the|our|this|that|it)(?: [\\w-]+){0,2}?)?${NEXT}`, "gi");
 const STOCKED = new RegExp(`\\b(?:(?:we|i|they)(?:[’']?ve)? )?(?:already (?:have|got|has)|(?:have|got) already) (?:some |enough |plenty of |plenty |the |our )*${SOME}(?: in stock| here| left)?${NEXT}`, "gi");
 /** "We're good on Dove", "too much Dove here", "hold off on Dove", "zero Dove". */
-const ENOUGH = new RegExp(`\\b(?:(?:(?:we|i)(?:[’']?re|[’']?m| are| am|[’']?ve| have)? )?(?:all |already |pretty )?(?:(?:good|set|covered|overstocked|stocked up|maxed out) on|too (?:much|many)|not (?:a )?(?:big )?fans? of|stop(?:ped)? (?:selling|carrying|sending|shipping|stocking))|(?:don[’']?t|do not) bother with|hold off on|hold(?! (?:off|on|up|it|that|this)\\b)(?![^.,;:!?\\n]*\\b(?:for (?:me|us|pick)|until|till)\\b)|lose the|zero|never|(?:please )?drop(?! (?:off|by|ship|\\d))|(?:our |my |the )?(?:customers|people|kids|guests|shoppers) (?:hate|don[’']?t like|won[’']?t buy)) (?:the |my |our |all |any |more )*${SOME}(?: here| left| now| for now| right now| already| on hand| at the moment)?${NEXT}`, "gi");
+const ENOUGH = new RegExp(`\\b(?:(?:(?:we|i)(?:[’']?re|[’']?m| are| am|[’']?ve| have)? )?(?:all |already |pretty )?(?:(?:good|set|covered|overstocked|stocked up|maxed out) on|too (?:much|many)|not (?:a )?(?:big )?fans? of|stop(?:ped)? (?:selling|carrying|sending|shipping|stocking))|(?:don[’']?t|do not) bother with|hold off on|hold(?! (?:off|on|up|it|that|this)\\b)(?![^.,;:!?\\n]*\\b(?:for (?:me|us|pick)|until|till)\\b)|lose the|zero|never(?: (?:use|buy|order|sell|need|want|carry|stock))?|(?:please )?drop(?! (?:off|by|ship|\\d))|(?:our |my |the )?(?:customers|people|kids|guests|shoppers) (?:hate|don[’']?t like|won[’']?t buy)) (?:the |my |our |all |any |more )*${SOME}(?: here| left| now| for now| right now| already| on hand| at the moment)?${NEXT}`, "gi");
 /** "Dove is a no", "Dove: 0", "Dove didn't sell". */
-const REFUSED = new RegExp(`(?<=^|[,.;:!?\\n(] *|\\b(?:and|but) )(?:the |our )?${SOME}(?: (?:is|are) (?:a |an )?(?:hard |definite |firm |absolute )?no(?:[ -]go)?| (?:didn[’']?t|did not|doesn[’']?t|does not|never) (?:sell|move)(?: well)?| (?:was|is|got|has been|were) discontinued(?: on our (?:end|side))?|(?: is| are|[’']s)? (?:out of the question(?! marks?)|not an option|not acceptable|unacceptable)|(?: ?[:=–-] ?| x ?)(?:0|zero))(?= *(?:[,.;!?)\\n]|$)| (?:and|but|so)\\b)`, "gi");
+const REFUSED = new RegExp(`(?<=^|[,.;:!?\\n(] *|\\b(?:and|but) )(?:the |our )?${SOME}(?: (?:is|are) (?:a |an )?(?:hard |definite |firm |absolute )?no(?:[ -]go)?| (?:didn[’']?t|did not|doesn[’']?t|does not|never) (?:sell|move)(?: well)?| (?:was|is|got|has been|were) discontinued(?: on our (?:end|side))?|(?: is| are|[’']s)? (?:(?:way |far |just |a bit |a little )?too (?:expensive|pricey|costly|slow|sweet|strong|big|small|much|high)|out of the question(?! marks?)|not an option|not acceptable|unacceptable)|(?: ?[:=–-] ?| x ?)(?:0|zero))(?= *(?:[,.;!?)\\n]|$)| (?:and|but|so)\\b)`, "gi");
 /** "Swap Dove for Lifebuoy". */
 const SWAPPED = new RegExp(`\\b(?:(?:swap|switch|trade|change)(?: out| from)?|replace) (?:the |my |our )*${SOME} (?:for|to|with) (?=(.{3,}))`, "gi");
 /** What follows one of those is wanted when it says so: "add Lifebuoy", "Lifebuoy stays", "3 Lifebuoy", "Lifebuoy please". A bare name after the comma could still be more of the list. */
@@ -1139,7 +1139,7 @@ const ranOut = (text: string) => {
   return read === short ? text : read.replace(/\bcz([a-z])\b/g, (all, at: string) => names[at.charCodeAt(0) - 97] ?? all);
 };
 const MARKED = new RegExp(`\\b(?:${BRANDS.map(({ name }) => name).filter((name) => /[^a-z]/i.test(name)).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[’']/g, "[’']?")).join("|")})(?![\\p{L}’'])`, "giu");
-const LONGER = new RegExp(`\\b(?:${BRANDS.map(({ name }) => name).filter((name) => /[ \d]/.test(name)).map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[’']/g, "[’']?")).join("|")})\\b`, "gi");
+const LONGER = MARKED;
 /** "Lipton only. Dove next month": not on this order. The kit counts words, so it's asked with one word for each name. */
 function later(text: string): string {
   const names: string[] = [];
@@ -1199,9 +1199,11 @@ const shared = (text: string) =>
     const mine = parts.slice(from).filter((_, i) => i % 2 === 0 && parts[from + i]).map((one) => `${card.brand.name} ${one}, `);
     return `${before}${parts.slice(0, from).join("")}${lead}${mine.join("")}${last} `;
   });
+/** "Dove(no) Lipton(yes)", "Dove=no Lipton=yes": put the way "Dove: no, Lipton: yes" is. */
+const answers = (text: string) => (/[=(] *(?:yes|yeah|yep|ok|okay)\b/i.test(text) || /= *(?:no|nope|nah)\b/i.test(text) ? text.replace(/ *(?:=|\() *(yes|yeah|yep|ok|okay|no|nope|nah)\b *\)? *,?(?=\s|[\p{L}\d.;]|$)/giu, ": $1, ").replace(/, *$/, "") : text);
 /** The ways an order says what to leave out, put as a plain "no" before anything else reads it. */
 function leftOut(typed: string): string {
-  const text = later(kindly(unswapped(asOne(ranOut(shared(typed))))));
+  const text = later(kindly(unswapped(asOne(ranOut(shared(answers(typed)))))));
   const others = (all: string, at: number, whole: string) => `${whole.slice(0, at)} , ${whole.slice(at + all.length)}`;
   const refuse = (all: string, what: string, at: number, whole: string) => (goodsOnly(what) && asks(others(all, at, whole)) ? noTo(what, whole.slice(at + all.length)) : all);
   const answered = (all: string, what: string, at: number, whole: string) => (goodsOnly(what) && asks(others(all, at, whole)) ? ` , no ${what} , ` : all);
@@ -1279,6 +1281,10 @@ const turned = (text: string) =>
   leftOut(text.replace(/\b(?:tnx|thnx|tnks|tks|thanx)\b/gi, "thanks").replace(/(?<=\S)[ ,.!]+(?:hi|hello|hey)[ .!]*$/i, ""))
     .replace(/\b(?:maraming |daghang )?salamat(?: po| kaayo)?\b/gi, "thanks")
     .replace(/\bswap meets?\b/gi, "market")
+    // "Dove and OMO, no bags" is how to pack it, where no tea was named.
+    .replace(/[ ,.;]*\b(?:no|without|skip the|hold the) (?:plastic |paper |shopping |carry )?bags?\b(?= *(?:[,.;!?\n]|$)| (?:needed|necessary|required|please|pls|thanks)\b)(?: (?:needed|necessary|required))?/gi, (all, _at: number, whole: string) => (/\b(?:tea|lipton)\b/i.test(whole) ? all : " , "))
+    // "3 cs Lysol. Call Mike."
+    .replace(/(?<=[.,;!\n] *)(?:[Pp]lease |[Pp]ls )?(?:[Cc]all|[Tt]ext|[Aa]sk for|[Ss]ee|[Cc]ontact|[Aa]ttn:?) ([A-Z][a-z]{1,11})(?= *[.!]* *$)/g, (all, who: string) => { const named = nameAt(tokens(who), 0)?.name; return named && "card" in named ? all : " "; })
     // "Shipper for candy" is the kind that comes filled. "Who's your shipper for Guam" isn't.
     .replace(/\bshippers? (?=for (?:the |our |my |some )?(.{3,}))/gi, (all, after: string) => (starts(after) ? "shipper display " : all))
     .replace(/\bno[ -](?:fee|cost|charge)[ -](?=deliver|shipping|pick)/gi, "")
