@@ -209,6 +209,9 @@ interface Reader {
   saysNo: (text: string) => boolean;
 }
 
+/** "Hormel", and nothing else. */
+export const isBrand = (words: string) => BRANDS.some(([name]) => words.trim() !== "" && words.replace(name, "").trim() === "");
+
 /** Takes the brands out. One that comes with any "no" stays in, so the "no" is read with it. */
 export function withoutBrands(text: string, { isFood, saysNo, isWord }: Reader): { text: string; brand: boolean } {
   let brand = false;

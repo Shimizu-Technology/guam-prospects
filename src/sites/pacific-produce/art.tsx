@@ -74,7 +74,8 @@ export function Art({
         height={(tall ?? wide).height}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
-        decoding="async"
+        // A picture as wide as the page is drawn along with it, so nobody sees the empty space where it goes.
+        decoding={/\b100vw$/.test(sizes) ? "sync" : "async"}
         className={className}
         style={style}
         onLoad={onReady}

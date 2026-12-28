@@ -158,3 +158,13 @@ pork sausage and portuguese sausage 1 cs each, and eggs if you have = pork-link-
 Spinach 2 cs. Green onions 1 cs. Radish if u got. = green-onions-siboyas-chamorro green-lettuce romaine-lettuce iceberg-lettuce | spinach radish
 2 cs OJ and 1 cs apple juice for church breakfast = orange-juice-100-unsweetened | apple juice
 need 10 lb ground beef, 10 lb ground turkey, no pork = ground-turkey beef-patties beef-stew-meat-2-inch-cubes beef-top-round | ground beef
+// Everything but, swaps, and 40 new orders: what's named as not found.
+salad mix stuff but no cucumbers = green-lettuce romaine-lettuce iceberg-lettuce | salad mix
+// Another 40 new orders: what's named as not found.
+reorder please - tomato paste 6, tomato sauce 6, ketchup 2 = tomato-sauce tomato-puree | tomato paste ketchup
+flour 50 lb x2, cornstarch 1, baking powder 1 = cornstarch baking-powder | flour
+need syrup for pancakes, 2 cs, and butter = imitation-maple-syrup | butter
+any fish? tuna or cod is ok = fish-sticks tuna-water-packed | cod
+pls send 1 cs jelly 1 cs crackers 1 cs cereal = oatmeal-regular | jelly crackers cereal
+no spam: vienna sausage, corned beef = corned-beef corned-beef-hash frankfurters-8-inch-frozen pork-link-sausage beef-hot-links portuguese-sausage | vienna sausage
+canned corn, not cream style = whole-kernel-corn-frozen mini-corn-on-the-cob | canned corn

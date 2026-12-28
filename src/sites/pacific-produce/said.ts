@@ -68,6 +68,24 @@ function ranOut(text: string, isFood: IsFood): string {
 const noThanks = (text: string, isFood: IsFood) =>
   text.replace(/^\W*(?:no|nah|nope),? thanks? (?:you )?(?:on|to|for) (?:the |any )?([^,.;!\n]{3,48})[,.;!\n]+\s*([^]+)$/iu, (all: string, no: string, rest: string) => (isFood(no) && isFood(rest) ? `${rest.replace(/[\s,.;!]+$/, "")}, no ${no}` : all));
 
+const ASKS = /^((?:(?:please|pls|can|could|may|we|i|you|u|just|do|let['’]?s|lets|send|get|give|have|try|want|need|take|make|it|us|me|['’]?d|would|like|some|the)\b\s*)+)/i;
+
+/** "Instead of spam can we do corned beef" and "instead of bananas kiwi" get the comma they left out. */
+const insteadOf = (text: string, isFood: IsFood, isListed: IsFood) =>
+  text.replace(/^(\W*instead of (?:the |our |my |any )?)([\p{L}'’ -]+)(?=$|[^\p{L}'’ -])/iu, (all: string, start: string, said: string) => {
+    const words = said.trim().split(/ +/);
+    if (isListed(said.trim())) return all;
+    const at = words.findIndex((_, n) => n > 0 && ASKS.test(words[n]!) && isFood(words.slice(n).join(" ").replace(ASKS, "")));
+    if (at > 0) return isFood(words.slice(0, at).join(" ")) ? `${start}${words.slice(0, at).join(" ")}, ${words.slice(at).join(" ").replace(ASKS, "")}` : all;
+    for (let n = words.length - 1; n > 0; n--) {
+      const [food, wanted] = [words.slice(0, n).join(" "), words.slice(n).join(" ")];
+      if (isListed(food) && isListed(wanted)) return `${start}${food}, ${wanted}`;
+    }
+    return all;
+    // "Instead of chicken thighs, chicken wings" is one food for another, however alike the names.
+  }).replace(/^\W*instead of (?:the |our |my |any )?([\p{L}'’ -]+), ([^,.;:!?\n]+?)[\s.!]*$/iu, (all: string, food: string, wanted: string) =>
+    isFood(food) && isFood(wanted) && !A_NO.test(wanted) && !/\binstead\b/i.test(wanted) ? `${wanted.replace(ASKS, "")} instead of ${food}` : all);
+
 /** "No frozen carrots, broccoli, potatoes": every one of them, some other way. Only when each of them comes another way. */
 function noneOf(text: string, comesOther: (food: string, how: string) => boolean): string {
   const found = /^\W*(?:(?:hi|hello|hey|thanks|thank you|thx|tnx|please|pls|ok|okay)\b[\s,.!-]*)*no (frozen|canned|fresh) ([^.;:\n]+?)(?:[\s,.!]+(?:please|pls|thanks|thank you|thx|tnx))*[\s.!]*$/i.exec(text);
@@ -80,7 +98,7 @@ const DELIVER =
   /\b((?:can|could|will|would) (?:you|u|ya|yall|y['’]all) (?:please |pls )?)drop (?=\d+ [^,.;:!?\n]*\b(?:today|tonight|tomorrow|tmrw|asap|this (?:week|morning|afternoon)|next week|(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b)(?!.*\b(?:from|off|out|instead|and(?! beans)|add|down|change|swap|keep|only|order|invoice)\b)/gi;
 
 const NAMED = "\\p{Lu}[\\p{L}'’.&]*(?: (?:\\p{Lu}[\\p{L}'’.&]*|the|of|&|and)){0,4}";
-const PLACE = /\b(?:grill|caf[eé]|kitchen|restaurant|bar|hotel|store|market|mart|diner|bistro|bakery|deli|catering|school|church|truck|shack|resort|club|pub|house|eatery)\b/i;
+const PLACE = /\b(?:grill|caf[eé]|kitchen|restaurant|bar|hotel|store|market|mart|diner|bistro|bakery|deli|catering|school|church|truck|shack|resort|club|pub|house|eatery|day ?care|academy|inn|lounge)\b/i;
 /** "Thanks! Mia @ Blue Reef Cafe" and "- Ray, Harbor Grill": who it's from, when the name could pass for a food or a brand. */
 function withoutName(text: string, isGoods: IsFood): string {
   const thanked = new RegExp(`^([^]*?\\b(?:thanks|thank you|thx|tnx|ty|cheers|regards)(?: so much| again| a lot)?)[\\s!.,–—-]+(${NAMED})(?:(?:,| @| at| from) ?(${NAMED}))?[\\s.!]*$`, "u").exec(text.replace(/\b(?:Thank(?:s| you)|Thx|Cheers|Regards)\b/g, (word) => word.toLowerCase()));
@@ -91,9 +109,17 @@ function withoutName(text: string, isGoods: IsFood): string {
 
 const A_NO = /\b(?:no|not|never|without|except|stop|quit)\b|n['’]t\b|\b(?:dont|doesnt|didnt|wont|cant)\b/i;
 /** Talk around an order that names no food and changes nothing about one. */
+/** "Hi" and "tnx" around an order say nothing about the food. "No thanks" does. */
+const greeted = (text: string) => {
+  const own = text.replace(/^\W*(?:(?:hi|hello|hey|thanks|thank you|thx|tnx)\b[\s,.!-]*)+/i, "").replace(/(?<!\b(?:no|nah|nope)[\s,]*)[\s,.!–—-]+(?:(?:hi|hello|thanks|thank you|thx|tnx)\b[\s,.!]*)+$/i, "");
+  return /\p{L}{3}/u.test(own) ? own : text;
+};
+
 function lessTalk(text: string): string {
   const plain = text
     .replace(/\s+(?:these days|lately|nowadays)\b/gi, "")
+    .replace(/[?,.]? *(?:\band )?\bhow big (?:is|are) (?:the |each |a |an |one )?(?:jars?|cans?|box(?:es)?|cases?|bags?|jugs?|tubs?)\b/gi, "")
+    .replace(/ (?:to|on) (?:my |our |the )?(?:p\.?o\.?|order|invoice) ?(?:#|no\.?|number)? ?\d[\w-]*/gi, "")
     .replace(/\b(?:(?:my|our|the) )?(?:last |latest |yesterday['’]?s |today['’]?s )?(?:order|delivery|shipment) (?:was |is |came )?(?:missing|short(?: on)?)\b|^\W*(?:we (?:are|were) |we['’]re )?missing\b/gi, "need")
     .replace(/\b(?:(?:the|our|my) )?(?:kids|customers|guests|students|staff|people|everyone|everybody) (?:want|like|love|prefer|(?:are |keep )?asking for|asked for)\b/gi, "we want");
   if (A_NO.test(plain.replace(/^\W*no more [^,.;]+/i, ""))) return plain;
@@ -103,11 +129,98 @@ function lessTalk(text: string): string {
     .replace(/(\d ?-?(?:gal(?:lons?)?|oz|lbs?|ct)\.?) ones?\b/gi, "$1");
 }
 
+const LINKS = /^(?:[\s,.;!&–—-]+|\b(?:so|but|and|just|only|then|the|we|i|need|want|send|give|please|pls)\b(?!['’]))+/i;
+const DONE_WITH = new RegExp(
+  "(^|[\\n,.;!]\\s*|\\b(?:and|but|so|hi|hey|hello|ok|thanks) )(?:(?:we|i)(?:['’]?(?:re|m|ve)| are| am| have)? |im |were )?(?:(?:all|already|still|pretty|really|got|just|totally|now) )*" +
+    "(?:(?:good|set|fine|okay|ok|covered|stocked|loaded|overstocked)(?: up)? (?:on|for)|(?:loaded|stocked|overloaded|overstocked)(?: up)? with|(?:have|got) (?:plenty|enough|too much|too many|tons|loads)(?: of)?) (?:the |our |any )?" +
+    "([\\p{L}'’&, -]{3,60}?)(?=\\s*(?:[,.;!\\n]|\\b(?:so|but|just|only|need|send|give|gimme|want|please|pls|thanks|we|i|let|for now|right now|now|today|this week)\\b|\\band (?:just|only|need|send|give|want|we|i)\\b|$))",
+  "giu",
+);
+/** "I'm good on bananas just the kiwi", "we're loaded with rice": they have plenty of it, so it's a no. */
+function doneWith(text: string, isFood: IsFood, isGoods: IsFood): Told {
+  const no: string[] = [];
+  const left = text.replace(DONE_WITH, (all: string, before: string, foods: string) => {
+    // "We're good on time" is about the delivery.
+    if (/^(?:the )?(?:prices?|pricing|time|delivery|dates?|samples?|paperwork|credit|everything else)$/i.test(foods.trim())) return `${before}\n`;
+    const each = foodsIn(foods);
+    if (!each.length || !each.every(isGoods)) return all;
+    no.push(...each);
+    return `${before.replace(/\b(?:and|but|so)\b\s*$/i, "")}\n`;
+  });
+  if (left === text) return { text, no };
+  const wanted = left.split("\n").map((bit) => bit.replace(LINKS, "").replace(/^(?:for now|right now|now|today|this week)\b/i, "").replace(LINKS, "").replace(TRAIL, "")).filter((bit) => /\p{L}/u.test(bit)).join(", ");
+  if (no.length === 0) return { text: isFood(wanted) ? wanted : text, no };
+  return { text: `${isFood(wanted) ? `${wanted}, ` : ""}${no.map((food) => `no ${food}`).join(", ")}`, no };
+}
+
+const foodsIn = (text: string) =>
+  text
+    .replace(/\bpork (?:and|&|n) beans\b/gi, "pork beans")
+    .split(/\s*(?:,|&|\band\b|\bor\b)\s*/i)
+    .map((food) => food.replace(ARTICLE, "").trim())
+    .filter((food) => /\p{L}/u.test(food));
+
+const THEN = "(?:january|february|march|april|may|june|july|august|september|october|november|december)";
+const LATE = new RegExp(`^(?:(?:maybe|and|but|hold|save|push|do) )*(.+?)[ ,]+(?:can (?:wait|come) )?(?:(?:for|until|till?|to|in) )?(?:(?:the )?next (?:month|week|time|order|year|delivery|round)|later(?: on)?|(?:some )?(?:an)?other (?:time|day|week)|after (?:new years?|christmas|the holidays?)|(?<=in )${THEN})$`, "i");
+const LATE_FIRST = /^(?:maybe )?(?:next (?:month|week|time|order|year)|later(?: on)?)[: ]+(?:we(?:['’]?ll)? |i(?:['’]?ll)? |do |need |want |the )*(.+)$/i;
+const NOT_TILL = /^(.+?)[ ]+(?:not|dont need (?:it|them)|no) (?:till?|until|before) .+$/i;
+const NOW = /^(.+?)[ ]+(?:right now|now|today|this (?:week|month|time|order|round|delivery)|for now|asap|tonight|first)$/i;
+const NOW_FIRST = /^(?:(?:right |for )?now|today|this (?:week|month|time|order))[: ]+(?:just |only |we need |i need |need |want |send |the )*(.+)$/i;
+/** "Onions next month, potatoes now": the later one isn't in this order. */
+function notYet(text: string, isFood: IsFood): Told {
+  const same = { text, no: [] };
+  const whole = text.replace(TRAIL, "");
+  if (NOT_ANY_MORE.test(whole.replace(/\b(?:not|no) (?:till?|until|before)\b/gi, ""))) return same;
+  const pieces = whole.split(/\s*(?:[,;\n]|[.!](?=\s|$)|\s[-–—]\s|\bbut\b|(?<=\b(?:month|week|time|order|year|later|now|today|asap|friday|monday)) (?:and|&) )\s*/i).filter((piece) => /\p{L}/u.test(piece));
+  if (pieces.length < 2) return same;
+  const read = pieces.map((piece) => {
+    const notTill = NOT_TILL.exec(piece)?.[1];
+    if (notTill !== undefined) return { food: notTill, when: "not till" };
+    const late = LATE_FIRST.exec(piece)?.[1] ?? LATE.exec(piece)?.[1];
+    const now = late === undefined ? (NOW_FIRST.exec(piece)?.[1] ?? NOW.exec(piece)?.[1]) : undefined;
+    return { food: late ?? now ?? piece, when: late !== undefined ? "late" : now !== undefined ? "now" : "" };
+  });
+  const sure = read.some(({ when }) => when === "now");
+  if (!read.some(({ when }) => when === "late" || when === "not till") || !read.every(({ food }) => foodsIn(food).length > 0 && foodsIn(food).every(isFood))) return same;
+  // "5 cs onions next week" by itself is when to bring them.
+  if (!sure && read.some(({ food, when }) => when === "late" && /\d/.test(food))) return same;
+  // "Onions, carrots next month, potatoes now": a food with no time said goes with the next one that has it.
+  // "Kiwi, bananas not till Friday" only puts off the bananas.
+  const said = read.map(({ when }, i) => when || (read.slice(i).find((later) => later.when)?.when === "late" ? "late" : "now"));
+  if (!sure && read.some(({ when }, i) => !when && said[i] === "late")) return same;
+  const now = read.filter((_, i) => said[i] === "now").map(({ food }) => food);
+  if (now.length === 0) return same;
+  const no = read.filter((_, i) => said[i] !== "now").flatMap(({ food }) => foodsIn(food.replace(/^\s*\d+ ?(?:cs|cases?|bx|box(?:es)?|bags?|lbs?)? ?(?:of )?/i, "")));
+  return { text: `${now.join(", ")}, ${no.map((food) => `no ${food}`).join(", ")}`, no };
+}
+const NOT_ANY_MORE = /\b(?:no|not|never|without|except|cancel|skip|hold)\b|n['’]t\b/i;
+
+/** What may be about an allergy, a diet or a faith. "No pork:" over a list stays a question for the supplier. */
+const IN_FOOD = /\b(?:pork|beef|meats?|fish|seafood|shellfish|shrimps?|eggs?|milk|dairy|cheese|wheat|gluten|flour|soy|nuts?|peanuts?|sesame|sugar|salt|msg|oil|onions?|garlic|corn|alcohol|lactose|mustard|spicy?|additives?)\s*$/i;
+/** "No spam: corned beef, tuna": the one in front comes off the list after it. "No Hormel: chili, ham" is any other brand of them. */
+function listUnder(text: string, isFood: IsFood, isGoods: IsFood, isBrand: IsFood, isListed: IsFood): Told {
+  const found = /^\W*(?:(?:hi|hello|hey|thanks|please|pls|ok|okay)\b[\s,.!-]*)*(?:no|not|skip|minus|without) (?:the |any |more )?([^:,;\n]{3,40}?)\s*:\s*([^:]+)$/iu.exec(text);
+  if (!found) return { text, no: [] };
+  const [, food, list] = found as unknown as [string, string, string];
+  const wanted = list.replace(TRAIL, "");
+  if (!foodsIn(wanted).every(isGoods) || !isFood(wanted) || NOT_ANY_MORE.test(wanted)) return { text, no: [] };
+  if (isBrand(food)) return { text: `${food} ${wanted}`, no: [] };
+  if (!isFood(food) || (IN_FOOD.test(food) && !(/ /.test(food.trim()) && isListed(food)))) return { text, no: [] };
+  return { text: `${wanted}, no ${food}`, no: [food] };
+}
+
+interface Told {
+  text: string;
+  /** The foods it says no to. */
+  no: string[];
+}
+
 /** All of the above, in order. `isGoods` is any food at all, on this list or not, and `isExact` is one of ours with nothing misspelled. */
-export function plainly(typed: string, { isFood, isExact, isGoods, comesOther }: { isFood: IsFood; isExact: IsFood; isGoods: IsFood; comesOther: (food: string, how: string) => boolean }): string {
+export function plainly(typed: string, { isFood, isExact, isGoods, isBrand, isListed, comesOther }: { isFood: IsFood; isExact: IsFood; isGoods: IsFood; isBrand: IsFood; isListed: IsFood; comesOther: (food: string, how: string) => boolean }): Told {
   const tail = signature(typed);
   // "Bananas - Kiwi from New Zealand" could be an order for both. "- Olive from Reef Hotel" is somebody's name.
   const name = isExact(tail.split(/,|@|\b(?:at|from)\b/)[0]!) && !PLACE.test(tail) ? "" : tail;
-  const text = lessTalk(withoutLetterhead(withoutName(name ? typed.slice(0, typed.length - name.length) : typed, isGoods), isGoods)).replace(/(?<![\p{L}])['’]?cept(?: for)?(?= )/giu, "except").replace(DELIVER, "$1send ");
-  return noneOf(theOne(byVerb(ranOut(noThanks(text, isFood), isFood), isFood), isFood), comesOther);
+  const text = insteadOf(lessTalk(greeted(withoutLetterhead(withoutName(name ? typed.slice(0, typed.length - name.length) : typed, isGoods), isGoods))).replace(/(?<![\p{L}])['’]?cept(?: for)?(?= )/giu, "except").replace(DELIVER, "$1send "), isFood, isListed);
+  for (const read of [doneWith(text, isFood, isGoods), notYet(text, isFood), listUnder(text, isFood, isGoods, isBrand, isListed)]) if (read.text !== text) return read;
+  return { text: noneOf(theOne(byVerb(ranOut(noThanks(text, isFood), isFood), isFood), isFood), comesOther), no: [] };
 }

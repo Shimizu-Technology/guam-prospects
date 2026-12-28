@@ -99,8 +99,9 @@ const SWAPS: { read: RegExp; want: number; out: number[] }[] = [
   // "Substitute A for B", "sub in A for B".
   { read: new RegExp(`\\b(?:sub(?:bing)?|substitut(?:e|ing))(?: in)? ${THE}(${SOME}) (?:for|in place of|instead of) ${THE}(${SOME})${END}`, "gi"), out: [2], want: 1 },
   { read: new RegExp(`\\breplac(?:e|ing) ${THE}(${SOME}) for ${THE}(${SOME})${END}`, "gi"), out: [1], want: 2 },
-  // "Swap A for B" is said both ways round, so neither is shown.
-  { read: new RegExp(`\\b(?:swap|switch|trade|exchange)(?:ping|ing)? ${THE}(${SOME}) for ${THE}(${SOME})${END}`, "gi"), out: [1, 2], want: 0 },
+  // "Swap in B for A" is the other way round.
+  { read: new RegExp(`\\b(?:swap|switch|trade|exchange)(?:ping|ing)? in ${THE}(${SOME}) for ${THE}(${SOME})${END}`, "gi"), out: [2], want: 1 },
+  { read: new RegExp(`\\b(?:swap|switch|trade|exchange|chang(?:e|ing))(?:ping|ing)? (?:from )?${THE}(${SOME}) for ${THE}(${SOME})${END}`, "gi"), out: [1], want: 2 },
   { read: new RegExp(`[,(]?\\s*\\b(?:instead of|in place of|in lieu of|rather than) ${THE}(${SOME})${END}`, "gi"), out: [1], want: 0 },
 ];
 const PACKS = "(?:cs|cases?|ctns?|cartons?|bx|box(?:es)?|bags?|cans?|lbs?|ea|each|pcs|sacks?)";
@@ -147,6 +148,12 @@ export function withoutSwaps(text: string, leave: Leave): { wanted: string; refu
     });
   }
   return { wanted, refused };
+}
+
+/** What an order swaps away, in the buyer's words. "Don't swap the bananas" swaps nothing. */
+export function swappedAway(text: string): string[] {
+  if (/\b(?:no|not|never|avoid|refuse)\b|n['’]t\b|\b(?:dont|wont|cant)\b/i.test(text)) return [];
+  return SWAPS.flatMap(({ read, out }) => [...text.matchAll(read)].flatMap((found) => out.flatMap((n) => each(found[n]!, false).map((one) => one.text))));
 }
 
 /** Takes out every "no": "no A, B or C", "no A, no B". It carries on through commas, "and" and "or" until the line, the sentence or the next amount. */

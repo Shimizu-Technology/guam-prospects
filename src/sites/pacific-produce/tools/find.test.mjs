@@ -980,6 +980,63 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   check(namesAnother("make that 2 cs carrots", { about: "Seafood" }) && !namesAnother("by Friday", { about: "Seafood" }), "a kind of food isn't told from another food");
 }
 
+/* 49. Done with it, not yet, a list under a "no", everything but, swaps, and a "no" to the only way a food is listed. */
+{
+  const NAMES = "bacon,romaine,celery,bananas,macaroni,popcorn,broccoli,carrots,potatoes,kiwi,watermelon,cantaloupe,oranges,pears,cauliflower,cucumbers,green cabbage,chicken thighs,chicken wings,pullman ham,cornstarch,baking powder,grapes,stew meat,rigatoni".split(",");
+  const own = new Map(NAMES.map((name) => [name, ids(rows(hear(name)))]));
+  const apart = (a, b) => !own.get(a).some((id) => own.get(b).includes(id)) && !a.split(" ").some((w) => b.split(" ").includes(w));
+  const FORMS = ["im good on A just the B", "I'm good on A, just the B", "we're all good on A, B please", "we're set on A just B", "we're set on A, B", "loaded with A, just the B", "we're loaded with A so just the B", "just the B, im good on A", "A next month, B now", "B now, A next month", "B, A not till friday", "A later, B now", "2 cs B now, A next month", "next month A, now B", "swap the A for B", "switch from A to B", "replace A with B", "B instead of A", "swap in B for A", "instead of A, B", "instead of the A can we get B", "instead of A send B please", "no A: B"];
+  for (const form of FORMS)
+    for (const [i, A] of NAMES.entries())
+      for (const step of [1, 7, 12]) {
+        const B = NAMES[(i + step) % NAMES.length];
+        if (!apart(A, B)) continue;
+        const text = form.replace(/\bA\b/, A).replace(/\bB\b/, B);
+        const got = hear(text);
+        const seen = ids(rows(got));
+        check(got.kind === "foods" && !got.unsure && own.get(B).some((id) => seen.includes(id)), `${JSON.stringify(text)} loses ${B}: ${got.kind}`);
+        check(!own.get(A).some((id) => seen.includes(id)), `${JSON.stringify(text)} shows ${A}`);
+        if (/^(?:swap|switch|replace|B instead|instead)/.test(form)) check(got.leftOut?.length > 0, `${JSON.stringify(text)} doesn't say what it left out`);
+        // "We left out Bananas" is only said when no row is called that.
+        check(!(got.leftOut ?? []).some((name) => rows(got).some((it) => it.name.toLowerCase().includes(name.toLowerCase()))), `${JSON.stringify(text)} says it left out ${got.leftOut}, and shows it`);
+      }
+  const everyRow = items.map((it) => it.name.replace(/, .*$/, "").replace(/ \(.*\)$/, "").toLowerCase());
+  for (const no of [...NAMES, ...everyRow]) for (const form of ["everything except X", "everything but X", "all but the X", "everything minus X"]) {
+    const text = form.replace("X", no);
+    const got = hear(text);
+    if (got.kind === "need") {
+      check(/butter|egg|milk|fish|pork|cheese|nut/.test(no) && !/peanut|beans/.test(no), `${JSON.stringify(text)} is empty`);
+      continue;
+    }
+    const seen = ids(got.matches);
+    check(got.byGroup && got.leftOut?.length > 0 && got.matches.length > 30, `${JSON.stringify(text)} isn't the rest of the list`);
+    check(!got.matches.some((it) => it.name.toLowerCase().includes(no)), `${JSON.stringify(text)} still shows it`);
+    // Every row is shown, left out by name, or named as left off to be safe.
+    const told = new Set([...seen, ...ids(got.held ?? [])]);
+    const silent = items.filter((it) => !told.has(it.id) && !hear(no).matches.includes(it) && !hear(no).near.includes(it));
+    check(silent.length === 0, `${JSON.stringify(text)} drops ${ids(silent)} without a word`);
+  }
+  for (const [group, id] of [["vegetables", "vegetable"], ["fruit", "fruit"], ["canned goods", "canned"], ["pantry", "pantry"], ["meat", "protein"], ["the vegetables", "vegetable"]]) for (const but of ["except", "but", "minus"]) {
+    const got = hear(`everything ${but} ${group}`);
+    check(got.byGroup && !got.matches.some((it) => it.group === id && !/^fish/i.test(it.name)), `everything ${but} ${group} shows ${got.kind}`);
+  }
+  for (const text of ["no pork: corned beef, tuna", "no fish: carrots, tuna", "no eggs: bacon, ham", "everything except pork", "everything except fish", "everything except nuts", "everything except eggs", "cancel everything but the bananas", "don't swap the bananas for kiwi"]) check(hear(text).kind === "need", `${text} is answered with rows`);
+  const ONLY = [["pineapple not canned", "canned pineapple", "fresh"], ["rice not brown", "brown rice", "other rice"], ["juice no orange", "orange juice", "other juice"], ["fresh pineapple only", "canned pineapple", "fresh"], ["peas not frozen", "frozen peas", "fresh"], ["apples not red", "red apples", "other apples"], ["macaroni not whole wheat", "whole wheat macaroni", "other macaroni"], ["olives not pitted", "pitted olives", "other olives"], ["frozen bananas only", "fresh bananas", "frozen"], ["canned peas not frozen", "frozen peas", "canned"], ["canned corn not frozen", "frozen corn", "canned"]];
+  for (const [text, listed, ask] of ONLY) check(hear(text).only?.listed === listed && hear(text).only.ask === ask, `${text} says ${JSON.stringify(hear(text).only)}`);
+  for (const [text, name] of [["soy sauce low sodium only", "soy sauce"], ["frozen berries no strawberries", "berries"], ["soda no coke", "soda"]]) check(hear(text).kind === "none" && hear(text).unlisted?.join() === name, `${text} doesn't name ${name}`);
+  check(ids(hear("corn cob not kernels").exact ?? []).join() === "mini-corn-on-the-cob", "corn cob not kernels isn't the mini corn");
+  // Every way a food can come, said no to and asked for alone: an answer each time, and never the way they turned down.
+  const WAYS = "canned frozen fresh cooked sliced whole ground pitted red green yellow white brown seedless".split(" ");
+  const NOUNS = "turkey,bacon,beef patties,hot dogs,chicken thighs,onions,broccoli,cabbage,carrots,cauliflower,lettuce,bell peppers,potatoes,tomatoes,green beans,peas,corn,apples,bananas,grapes,oranges,pears,rice,macaroni,mushrooms,olives,peaches,pineapple".split(",");
+  for (const food of NOUNS) for (const way of WAYS) {
+    for (const text of [`${food} not ${way}`, `${food}, not the ${way} ones`]) {
+      const got = hear(text);
+      check(got.kind !== "need" || got.only, `${text} is empty`);
+      check(!rows(got).some((it) => ` ${it.name.toLowerCase().replace(/[^a-z]+/g, " ")} `.includes(` ${way} `) || it.state === way), `${text} shows ${ids(rows(got))}`);
+    }
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);

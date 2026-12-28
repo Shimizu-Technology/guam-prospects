@@ -53,10 +53,10 @@ function NoSize({ items }: { items: Item[] }) {
   return <p className="no-size">{items.length === 1 ? "Ask for the pack size." : "Where no size shows, ask. Some records were unclear."}</p>;
 }
 
-function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
+function GroupRows({ group, whole, from = ITEMS, typed }: { group: Group; whole: boolean; from?: Item[]; typed?: string }) {
   const [open, setOpen] = useState(() => opened.has(group.id));
   const box = useRef<HTMLDivElement>(null);
-  const all = ITEMS.filter((it) => it.group === group.id);
+  const all = from.filter((it) => it.group === group.id);
   const short = !whole && !open && all.length > FIRST;
   const show = () => {
     opened.add(group.id);
@@ -66,7 +66,7 @@ function GroupRows({ group, whole }: { group: Group; whole: boolean }) {
   };
   return (
     <div ref={box} className={all.length > 10 ? undefined : "is-few"}>
-      <Rows items={all} short={short} />
+      <Rows items={all} short={short} typed={typed} />
       {short && (
         <button type="button" className="text-link show-all" onClick={show}>
           Show all {all.length} {group.noun}
@@ -117,16 +117,17 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.name) ? ` (${it.pack.replace(/\.$/, "")})` : ""}`;
 
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
-function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [], bySize = [], placed = [], without = [], seafood }: Heard<Item>): string[] {
+function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [], bySize = [], placed = [], without = [], leftOut = [], seafood }: Heard<Item>): string[] {
   return [
     unlisted.length > 0 && notListed(unlisted),
     placed.length > 0 && `This list doesn’t show where a food comes from, so ask about ${inWords(placed)}.`,
     asked.length > 0 && `${capital(inWords(asked))}: ask what’s in ${them(asked)}.`,
     lost.length > 0 && `You also asked for ${inWords(lost)}. Ask Pacific Produce about ${them(lost)}.`,
     unsaid.length > 0 && `The records don’t say “${unsaid.join("” or “")}” either way. Ask Pacific Produce about that.`,
+    leftOut.length > 0 && `We left out ${inWords(leftOut)}.`,
     // The one thing they turned down that the page does name: which size it took "the big one" to be.
     bySize.length > 0 && `Left out: ${inWords(bySize.map((it) => sized(it)))}.`,
-    held.length > 0 && `Left off to be safe: ${inWords(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase()))}.`,
+    held.length > 0 && `Left off to be safe: ${inWords([...new Set(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase().replace(/^p(?=ullman|ortuguese)/, "P")))])}.`,
     // Only when it's so: nothing left on the page is called that, and one of the rows could have it inside.
     without.length > 0 && `We left out ${inWords(without)}. Ask us what’s in the rest.`,
     seafood && SEAFOOD_LINE,
@@ -134,8 +135,8 @@ function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [
 }
 
 /** The heading over a search with no rows. It's also what a screen reader hears. Only an allergy, a diet or an ingredient is something nobody can tell from here. */
-const missed = ({ kind, diet, brand, origin, unlisted }: Heard<Item>) =>
-  kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
+const missed = ({ kind, diet, brand, origin, unlisted, only }: Heard<Item>) =>
+  only ? `The records only list ${only.listed}. Ask Pacific Produce about ${only.ask}.` : kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
 
 /** Shown when a search has no rows. None of these say what a food is or isn't. `onShow` is only there when part of what they typed reads plainly on its own. */
 function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void }) {
@@ -327,6 +328,7 @@ export default function List() {
   const found = onlyNear ? lines.shift()! : asClose ? (total + near.length === 1 ? "This comes closest." : "These come closest.") : `${total} ${total === 1 ? "item" : "items"}`;
   const also = lines.join(" ");
   const shownRows = searching && !empty ? [...matches, ...elsewhere, ...near] : [];
+  const byGroup = !empty && Boolean(heard.byGroup) && !picked;
   const askTyped = () => ask({ typed });
   const call = (
     <a href={tel(CONTACT.phone)} className="text-link">
@@ -433,7 +435,15 @@ export default function List() {
                 </div>
               )}
               {!empty && matches.length > 0 && picked && <h3>In {picked.short.toLowerCase()}</h3>}
-              {!empty && matches.length > 0 && <Rows items={matches} typed={typed} closest={asClose} />}
+              {/* "Everything but onions" is most of the list, so it comes in the list's own groups. */}
+              {byGroup &&
+                GROUPS.filter((g) => matches.some((it) => it.group === g.id)).map((g) => (
+                  <section key={g.id} className="found-group" aria-labelledby={`found-${g.id}`}>
+                    <h3 id={`found-${g.id}`}>{g.name}</h3>
+                    <GroupRows group={g} whole={false} from={matches} typed={typed} />
+                  </section>
+                ))}
+              {!empty && matches.length > 0 && !byGroup && <Rows items={matches} typed={typed} closest={asClose} />}
               {!empty && elsewhere.length > 0 && picked && (
                 <section aria-labelledby="elsewhere">
                   <h3 id="elsewhere">{matches.length > 0 ? "Elsewhere on the list" : "Found elsewhere on the list"}</h3>
