@@ -22,6 +22,8 @@ export interface Found {
   more: string[];
   /** Part of what they asked for isn't here, or may not be. */
   missed: boolean;
+  /** Brands that are here, but not quite as they were asked for: in "Dove, Axe Dark Temptation" it's Axe. */
+  short?: string[];
   /** Some typed word is more than the item, an order amount and the small words around it: a date, a place, a price. */
   left: boolean;
   /** They said what they don't want, so nothing is named for them until they tap it. */
@@ -148,7 +150,7 @@ export function only(found: Found, id: string | null): Found {
   // Tapping one is asking to see it.
   if (found.guess) return only(found.guess, id);
   const older = found.older.filter((name) => olderOf(brand).includes(name));
-  return { ...found, kind: found.kind === "diet" ? "diet" : "match", picked: true, left: found.left || found.kind === "none", brands: [brand], older, more: found.kind === "diet" || (found.left && !found.waiting) ? found.more : olderOf(brand).filter((name) => !older.includes(name)), offer: undefined };
+  return { ...found, kind: found.kind === "diet" ? "diet" : "match", picked: true, left: found.left || found.kind === "none", brands: [brand], older, ...((found.kind === "close" || found.kind === "older") && { short: [brand.id] }), more: found.kind === "diet" || (found.left && !found.waiting) ? found.more : olderOf(brand).filter((name) => !older.includes(name)), offer: undefined };
 }
 
 /** What a doubtful sentence matched, once they've asked to see it for those very words. */

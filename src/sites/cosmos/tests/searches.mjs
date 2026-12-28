@@ -1030,6 +1030,19 @@ const BEFORE_REPORT = [
   ["A men not the women one", "A", ""],
   ["A women, not the men one", "A", ""],
   ["B, A can wait", "?", "A"],
+  ["this time B, last time A", "B", "A"],
+  ["this week B. last week A", "B", "A"],
+  ["besides B, we also dont need A", "?", "A"],
+  ["besides B we also have too much A", "?", "A"],
+  ["we never run out of A, send B", "?", "A"],
+  ["2 cs B, C, A can wait", "?", "A"],
+  ["5 cs B, C 2, A can wait", "BC", "A"],
+  ["hold off on C, A til friday, 2 B", "B", "AC"],
+  ["C, A not needed, 2 B", "B", "AC"],
+  ["2 cs B, A not needed", "B", "A"],
+  ["we cant run out of A", "A", ""],
+  ["B women not men, no A", "B", "A"],
+  ["no A, if not B", "B", "A"],
   ["A, no B, plus C", "AC", "B"],
   ["A no B plus C", "AC", "B"],
   ["got A, wanted B", "B", "A"],
@@ -1135,7 +1148,14 @@ function exact() {
     // An item nobody tapped isn't written beside words it doesn't quite fit.
     if (closest && ways[0].about.length > 0) wrong.push(`${part}: ${typed}\n     adds ${JSON.stringify(ways[0].about)}`);
     if ((status(found).match(/(?<!\b(?:Mrs?|St))[.?!](?= |$)/g) ?? []).length - (status(found).match(/Also in your question: .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
-    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest || (closest && way.about.some(([label]) => label !== "Closest item listed"))) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    for (const way of ways) if (way.question !== typed || !way.label || !way.suggest) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
+    // Words around a name change nothing about the match. A slip, or a part of it that isn't here, does.
+    for (const one of picked) {
+      const [brand] = one.brands;
+      const far = found.kind === "close" || found.kind === "older" || found.read || Boolean(found.short?.includes(brand.id) || found.none || found.untold || found.unsaid);
+      const [[label]] = askBrand(brand, one).about;
+      if (label !== (far ? "Closest item listed" : "Brand")) wrong.push(`${part}: ${typed}\n     ${brand.name} goes as "${label}"`);
+    }
     const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/Also in your question: .*/s, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }

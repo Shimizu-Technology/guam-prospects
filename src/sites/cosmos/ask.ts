@@ -27,18 +27,19 @@ export const isClose = ({ kind, left, read }: Found) => kind === "close" || left
 /** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours, which leaves again if they take the item off. */
 const sheet = (typed: string, rows: Row[], ours: string, title = "Ask a question"): Question =>
   typed ? { title, about: rows, question: typed, label: "Question from the website:", suggest: ours, typed: true } : { title, about: rows, question: ours, suggest: ours };
-/** Beside words it doesn't quite fit, the item says it's only the closest. */
+/** When it isn't quite what they asked for, the item says it's only the closest. */
 const about = (close: boolean, label: string, name: string): Row[] => [[close ? "Closest item listed" : label, name]];
-const near = (found: Found) => found.typed !== "" && isClose(found);
+/** More words around a name change nothing about the match. A slip, or a part of it we don't have, does. */
+const near = (found: Found, brand?: Brand) => found.typed !== "" && (found.kind === "close" || found.read || (brand ? found.kind === "older" || found.short?.includes(brand.id) : found.missed) || Boolean(found.none ?? found.untold ?? found.unsaid));
 
 export const askBrand = (brand: Brand, found: Found) =>
-  sheet(found.typed, about(near(found), "Brand", brand.name), brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?", `Ask about ${brand.name}`);
+  sheet(found.typed, about(near(found, brand), "Brand", brand.name), brand.last ? "Do you still carry this, and what does it cost?" : "Which products are in stock, and what do they cost?", `Ask about ${brand.name}`);
 /** A tapped row. When they asked for a different size or flavor, it's only the closest. */
 export const askItem = (brand: Brand, item: Posted, found: Found, size = item.size) => {
   const asked = found.asked.get(brand.id);
   const other = found.typed !== "" && asked !== undefined && !(found.posted.get(brand.id) ?? []).slice(0, asked).includes(item);
   const name = fullName(brand, item);
-  return sheet(found.typed, about(near(found) || other, "Item", size ? `${name}, ${size}` : name), brand.last || item.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${item.own ? item.name : brand.name}`);
+  return sheet(found.typed, about(near(found, brand) || other, "Item", size ? `${name}, ${size}` : name), brand.last || item.last ? "Do you still carry this, and how much is a case?" : "Is this in stock, and how much is a case?", `Ask about ${item.own ? item.name : brand.name}`);
 };
 /** Only ever a full name from the old catalog, because the row says it was in there. */
 export const askOlder = (name: string, found: Found) => sheet(found.typed, near(found) ? about(true, "", `${name} (older catalog)`) : about(false, "Older catalog", name), "This was in an older catalog of yours. Do you still carry it?", `Ask about ${name}`);

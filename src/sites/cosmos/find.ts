@@ -1159,7 +1159,7 @@ const NOT_THAT = new RegExp(
   "gi",
 );
 /** What's said about every name before it: "Lysol, Cheerios and Rexona are a no go", "Dove, Suave didn't sell". */
-const OF_ALL = /^(.*?[^\s,])\s*(?=\s(?:(?:both|all) )?(?:are|arent|aren[’']t|were|werent|weren[’']t|didnt|didn[’']t|dont|don[’']t|wont|won[’']t|havent|haven[’']t|never|cant|can[’']t|have|both|all)\b)/i;
+const OF_ALL = /^(.*?[^\s,])\s*(?=\s(?:(?:both|all) )?(?:are|arent|aren[’']t|were|werent|weren[’']t|didnt|didn[’']t|dont|don[’']t|wont|won[’']t|havent|haven[’']t|never|cant|can[’']t|have|both|all|no longer needed|not (?:needed|required|wanted|necessary))\b)/i;
 /** Those names are joined by "and" then, so a "no" after the last is about each of them. */
 const asOne = (text: string) =>
   text
@@ -1209,6 +1209,7 @@ const onlyGoods = (text: string) => { const all = pieces(text); return all.lengt
 const noneOf = (text: string) => ` , ${pieces(text).map((one) => `no ${one}`).join(", ")} , `;
 const TIMES = "(?:time|week|month|order|delivery|year|round)";
 const LAST_TIME = new RegExp(`(^|[.;!?\\n] *)(?:(?:hi|hello|hey|so|we|i)\\b[ ,]*)*(?:(?:got|had|ordered|took|did) )?(?:last ${TIMES}[ ,:]+(?:(?:we|i|it was|was)\\b )?(?:(?:got|had|ordered|took|did|was) )?([^.;!?\\n]{2,80}?)|([^.;!?\\n]{2,80}?) last ${TIMES})[ ,.;:–—-]+(?:and |but |so )*(?:this ${TIMES}\\b[ ,:]*(?:(?:we|i)(?:[’']?d| would)? )?(?:(?:just |only )?(?:need|want|like|do|send|get|give (?:us|me)) )?([^.;!?\\n]{2,80}?)|([^.;!?\\n]{2,80}?) this ${TIMES})(?= *(?:[.;!?\\n]|$)| (?:please|pls|thanks)\\b)`, "i");
+const NOW_FIRST = new RegExp(`(^|[.;!?\\n] *)this ${TIMES}[ ,:]+([^.;!?\\n]{2,80}?)[ ,.;:–—-]+(?:and |but |not )?last ${TIMES}[ ,:]+(?:(?:we|i|it was|was)\\b )?(?:(?:got|had|ordered|took|did|was) )?([^.;!?\\n]{2,80}?)(?= *(?:[.;!?\\n]|$))`, "i");
 /** "Besides M&M's we also need Snickers" is both. */
 const BESIDES = /^((?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening)|please|pls|so|and)\b[ ,.!]*)*)(?:besides|beside|aside from|apart from|other than|in addition to|on top of) ([^.;:!?\n]{2,60}?)(?: ?, ?| (?=(?:we|i|can|could|please|pls|also|need|want|send|get|add|give)\b))([^.;!?\n]*\b(?:also|too|as well)\b.*)$/is;
 const HAVE_IT = "if (?:(?:(?:you|u|ya|they)(?:[’']?ve)? )?(?:(?:have|got|carry|stock|still have) (?:it|them|any|some|that|those)|(?:have|got|carry) (?:it|them|any) in stock)|(?:(?:it|that)(?:[’']?s| is)?|(?:they|those)(?:[’']?re| are)?)? ?(?:available|in stock|in|there)|possible)";
@@ -1231,7 +1232,7 @@ function wanted(whole: string): string {
   const same = /\b(?:same|again|repeat|more|another|usual)\b/i.test(typed);
   const both = pieces(now).map(key);
   return (last && !same && onlyGoods(before) && asks(now) ? `${typed.slice(0, last.index)}${last[1]}${now}${noneOf(before).split(",").filter((one) => !both.includes(key(one.replace(/^ *no /, "")))).join(",")}${typed.slice(last.index + last[0].length)}` : typed)
-    .replace(BESIDES, (all, hello: string, what: string, rest: string) => (onlyGoods(what) && asks(rest) && !/\b(?:what|which|any\w*|else|no|not|never|without|except|(?:do|ca|wo|did|does|is|are)n[’']?t)\b/i.test(rest) ? `${hello}${what}, ${rest.replace(/,? \b(?:also|too|as well)\b/gi, "").replace(/^also /i, "")}` : all))
+    .replace(BESIDES, (all, hello: string, what: string, rest: string) => (onlyGoods(what) && asks(rest) && /\b(?:need|want|like|send|get|give|order|add|bring|take|use|have some|have a)\b/i.test(rest) && !/\b(?:what|which|too (?:much|many)|enough|plenty|out of|stop|hold|skip|cancel|drop|remove|already|still|got|any\w*|else|no|not|never|without|except|(?:do|ca|wo|did|does|is|are)n[’']?t)\b/i.test(rest) ? `${hello}${what}, ${rest.replace(/,? \b(?:also|too|as well)\b/gi, "").replace(/^also /i, "")}` : all))
     .replace(SECOND, (all, after: string, at: number, whole: string) => (asks(whole.slice(0, at)) && starts(uncounted(after)) ? ", need " : all))
     .replace(IF_NONE, (all, want: string, none: string) => (onlyGoods(want.replace(/^ *(?:or|then|and|but) /i, "")) && onlyGoods(none) && !pieces(none).some(holdsFood) ? `${want}, need ${none}` : all))
     .replace(NOT_WITH, (all, what: string, mine: string) => (onlyGoods(what) && starts(uncounted(mine)) ? ` , no ${what} , need ` : all))
@@ -1240,7 +1241,7 @@ function wanted(whole: string): string {
     // "Got Dove, wanted Lipton", "you sent Dove, we ordered Lipton".
     .replace(MISTAKE, (all, hello: string, what: string, want: string) => (onlyGoods(what) && starts(uncounted(want)) ? `${hello}need ${want}${noneOf(what)}` : all))
     // "We don't want to run out of Dove", "not a huge order, just 2 cs Dove".
-    .replace(/\b(?:(?:we|i) )?(?:do not|don[’']?t|never|can[’']?t|cannot) (?:ever )?(?:want to |wanna |afford to )?run out of (?=(?:the |our )?([^.,;:!?\n]{2,60}))/gi, (all, what: string) => (starts(uncounted(what)) ? "need " : all))
+    .replace(/\b(?:(?:we|i) )?(?:(?:do not|don[’']?t|never) (?:ever )?(?:want to|wanna)|(?:can[’']?t|cannot)(?: afford to)?) run out of (?=(?:the |our )?([^.,;:!?\n]{2,60}))/gi, (all, what: string) => (starts(uncounted(what)) ? "need " : all))
     .replace(/[ ,.;]*\b(?:it[’']?s |this is )?not (?:a |an )?(?:very |too |super |that |so )?(?:huge|big|large|major)(?: of an?)? order\b[ ,.;]*(?:just |but )?/gi, " , ")
     .replace(/\b(?:do not|don[’']?t|didn[’']?t|did not) have (?:any )?(?:more )?(?=([^.,;:!?\n]{2,40}?) left\b)/gi, (all, what: string) => (onlyGoods(what) ? "have no " : all))
     // "No problem if you're out of Dove, 2 cs Lipton is fine".
@@ -1253,6 +1254,10 @@ function wanted(whole: string): string {
     .replace(new RegExp(`(?<=\\b${MANY}) (?:ea|each)\\b\\.?(?= *(?:[,.;!?\\n]|$))`, "gi"), "")
     // "Dove no Suave plus Lipton".
     .replace(/\b(no|not|without|except|minus) ([^.,;:!?\n]{2,40}?),? plus (?=([^.;!?\n]{2,60}))/gi, (all, no: string, what: string, after: string) => (onlyGoods(what) && starts(uncounted(after)) ? `${no} ${what}, need ` : all))
+    // "Hold off on Dove, Axe til Friday" is both of them.
+    .replace(/\bhold off on ([^.;:!?\n]{2,60}?) (?:until|till?|[’']til) [^.,;:!?\n]{2,30}/gi, (all, what: string) => (onlyGoods(what) ? noneOf(what) : all))
+    // "This week Dove. Last week Axe".
+    .replace(NOW_FIRST, (all, start: string, now: string, before: string) => (!same && onlyGoods(before) && asks(now) ? `${start}${now}${noneOf(before)}` : all))
     // "OMO 0", and nothing else.
     .replace(/^ *([^,;\n]{2,60}?)(?: ?[:=–-] ?| x ?| )(?:0|zero)(?: ?(?:cs|cases?|box(?:es)?|packs?))?(?: (?:please|pls|thanks))?[ .!]*$/i, (all, what: string) => (onlyGoods(what) ? `no ${what}` : all))
     // "2 cs Dove, 0 Lipton".
@@ -1261,7 +1266,8 @@ function wanted(whole: string): string {
     // "Suave shampoo 3 cs, TRESemmé can wait". "Lipton, Dove can wait" may be about both.
     .replace(CAN_WAIT, (all, start: string, what: string, at: number, whole: string) => {
       const said = whole.slice(0, at);
-      return onlyGoods(what) && asks(`${said} , ${whole.slice(at + all.length)}`) && (!asks(said) || /\d|\b(?:need|want|send|get|give|order)\b|[.;!?\n]/i.test(said + start)) ? `${start.trim() === "," ? " " : start}${noneOf(what)}` : all;
+      const beside = said.split(/[,.;!?\n]/).pop()!;
+      return onlyGoods(what) && asks(`${said} , ${whole.slice(at + all.length)}`) && (!asks(said) || /\d|\b(?:need|want|send|get|give|order)\b/i.test(beside) || /[.;!?\n]/.test(start)) ? `${start.trim() === "," ? " " : start}${noneOf(what)}` : all;
     });
 }
 /** The ways an order says what to leave out, put as a plain "no" before anything else reads it. */
@@ -1829,6 +1835,7 @@ function readAll(raw: string): Read {
     asked,
     older,
     missed,
+    ...(missed && { short: hits.flatMap((hit) => (hit.missed || hit.close ? hit.brands.map(({ card }) => card.brand.id) : [])) }),
     left: left || missed || display,
     ruled,
     ...(display && { display }),
