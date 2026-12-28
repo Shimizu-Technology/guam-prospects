@@ -2824,7 +2824,7 @@ function justLids(typed: string, group: string): Answer | undefined {
   const NO_CUPS = /[\s,;.(–—-]*(?:\b(?:and|but) )?\b(?:no|not|without|w\/o|minus|except|skip)(?: (?:the|any|for))* ((?:(?:foam|styrofoam|paper|plastic|clear|hot|cold|portion) )*)cups?\b(?: (?:please|pls|thanks))?\)?/i;
   const no = NO_CUPS.exec(typed);
   let rest = typed.replace(NO_CUPS, "");
-  const justSize = !no && /^\s*(?:(?:only|just) )?\d{2,3} ?mm lids?(?: only)?\s*$/i.test(typed);
+  const justSize = !no && /\b(?:only|just)\b/i.test(typed) && /^\s*(?:(?:only|just) )?\d{2,3} ?mm lids?(?: only)?\s*$/i.test(typed);
   if ((!no && !justSize) || /\bif (?:you )?$|\bif (?:not|no|without)\b/i.test(typed)) return undefined;
   if (/\bcups?\b(?! (?:lids?|covers?|tops?)\b)|\b(?:containers?|bowls?|pans?)\b/i.test(rest)) return undefined;
   rest = rest.replace(/\blids? only\b|\b(?:only|just) (?=[^,;]*\blids?\b)/gi, (all) => (/lids?/i.test(all) ? "lids" : "")).replace(/^[\s,;.]+/, "").trim();
@@ -2858,7 +2858,10 @@ function justLids(typed: string, group: string): Answer | undefined {
 function madeOfIt(answer: Answer): Answer {
   if (answer.parts) {
     const parts = answer.parts.map((part) => ({ ...part, answer: madeOfIt(part.answer) }));
-    return { ...answer, parts, found: [...new Set(parts.flatMap((part) => part.answer.found))], ...(parts.some((part) => part.answer.left) && { left: answer.left }) };
+    const moved = new Set(parts.flatMap((part, i) => (part.answer.found.length < answer.parts![i]!.answer.found.length ? answer.parts![i]!.answer.found : [])));
+    if (!moved.size) return answer;
+    const still = new Set(parts.flatMap((part) => part.answer.found));
+    return { ...answer, parts, found: answer.found.filter((one) => !moved.has(one) || still.has(one)) };
   }
   if (!answer.found.length || answer.chart || answer.core.length > 200) return answer;
   const asked = askedTraits(answer.core.replace(/\b(?:paper|poly|cello|plastic)[- ]wrap(?:ped)?\b/gi, "wrapped")).filter(({ trait }) => trait.what === "Material" && !/^(?:paper|glass)$/.test(trait.word ?? ""));

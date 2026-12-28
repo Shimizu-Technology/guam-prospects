@@ -11,7 +11,7 @@ const SPELLED: [RegExp, string][] = [
   [/\bst[yi]r(?:o|a)?-? ?(?:ph?|f)(?:o|a)(?:a|o)?me?s?\b(?! ?board)/gi, "styrofoam"],
   [/\bst[yi]r(?:o|a)?-? ?(?:ph|f)oams?\b/gi, "styrofoam"],
   [/\balum\b\.?(?= )/gi, "aluminum"],
-  [/\bstraw ?less\b/gi, "straw-less"],
+  [/(?<=\b(?:no|not|non|except|without|minus|w\/o|but|skip)(?: the| any| for)? )straw ?less\b/gi, "straw-less"],
   [/\bsipper lids? (?:with )?(?:no|not|without|w\/o|minus)(?: (?:a|the|any))? straws?(?! holes?)\b/gi, "straw-less sipper lids"],
   [/\b(?:no|non)[- ]straws? sipper lids?\b/gi, "straw-less sipper lids"],
   [/\bcellophane\b(?! (?:wrap|roll|film)s?\s*(?:$|[,.;]))/gi, "cello"],
@@ -153,7 +153,7 @@ export function settled(typed: string, words: Words): Settled {
   text = text.replace(/,? \bbut (?=(?:no|not|without)\b)/gi, (all, at: number) => (/\d\S*$/.test(text.slice(0, at)) || /\b(?:lids?|pans?)$/i.test(text.slice(0, at)) ? " " : all));
   // "8, 12 and 16 oz" already reads right. "8 12 and 16 oz paper cups": every number there is so many ounces.
   text = text.replace(new RegExp(`(?<![\\w.#/″"-])((?:${NUMBER}(?:,? | ?, ?| ?\\/ ?)){1,5})(and |or |& ?|, ?and |, ?or )(${NUMBER}) ?(${UNIT})(?![a-z])`, "gi"), (all, before: string, _join: string, last: string, unit: string) => (/^\S+ $/.test(before) || (/^o/i.test(unit) && !/\d \d/.test(before)) ? all : swap(all, `${(before.match(/\d+(?:\.\d+)?/g) ?? []).map((n) => `${n} ${unit}`).join(" or ")} or ${last} ${unit}`)));
-  text = text.replace(new RegExp(`(?<![\\w.#/″"-])((?:${NUMBER}(?:,? | ?, ?| ?\\/ ?)){2,5}${NUMBER}) ?(oz|ounces?|gal(?:lons?)?)(?![a-z])`, "gi"), (all, list: string, unit: string) => {
+  text = text.replace(new RegExp(`(?<![\\w.#/″"-]|\\bfor )((?:${NUMBER}(?:,? | ?, ?| ?\\/ ?)){2,5}${NUMBER}) ?(oz|ounces?|gal(?:lons?)?)(?![a-z])`, "gi"), (all, list: string, unit: string) => {
     const sizes = list.match(/\d+(?:\.\d+)?/g) ?? [];
     return sizes.every((n, i) => !i || Number(sizes[i - 1]) < Number(n)) ? swap(all, `${sizes.slice(0, -1).map((n) => `${n} ${unit}`).join(" or ")} or ${sizes.at(-1)} ${unit}`) : all;
   });
