@@ -1,5 +1,5 @@
 import { PRODUCTS, type Product } from "./data";
-import { find } from "./find";
+import { find, turnsDown } from "./find";
 import type { Fail } from "./find.round11";
 
 /** Round 18: "only" on every row, a mark between an item and its trait, cases written any way, and whose shop it goes to. Run from find.test.ts. */
@@ -40,14 +40,52 @@ export const MARKED: [item: string, trait: string, items: string][] = [
 /** Two things are still two. */
 export const STILL_TWO: [both: string, one: string, other: string][] = [["taro, vanilla", "taro", "vanilla-bean"], ["coffee, tea", "black-label", "english-breakfast"], ["torani, lavazza", "caramel-syrup", "lavazza-super-crema"], ["taro, decaf", "taro", "lavazza-dek-decaf-espresso"], ["deliver taro and matcha to our tea shop in Dededo", "taro", "green-tea-matcha"]];
 
+/** A misspelled name beside a word that isn't, and what it's read as. */
+export const MISSPELT: [typed: string, as: string, right: string][] = [["vannila", "vanilla", "vanilla"], ["strawberi", "strawberry", "strawberry"], ["pinaple", "pineapple", "pineapple"], ["cinammon", "cinnamon", "cinnamon"], ["machademia", "macadamia", "macadamia"], ["hazlnutt", "hazelnut", "hazelnut"], ["carmell", "caramel", "caramel"], ["lavaza", "Lavazza", "lavazza"], ["toranni", "Torani", "torani"]];
+const BESIDE: ((word: string) => string)[] = [(w) => w, (w) => `${w} syrup`, (w) => `${w} powder`, (w) => `${w} tea`, (w) => `${w} coffee`, (w) => `torani ${w}`, (w) => `2 ${w}`];
+/** Long orders, and all of what's plainly asked for. */
+export const LONG: [items: string, said: string][] = [
+  ["aiya-matcha-zen-cafe-blend green-tea-matcha lavazza-gran-espresso red-velvet thai-tea", "Hi good morning, can you send our usual: 2 lavazza gran espresso, 1 thai tea, 1 matcha. No java chip this week we still have plenty. Also whats the price on red velvet?"],
+  ["100-crushed-mango taro thai-tea", "Hello! This is Joe from the snack bar. For this week please send 3 bags of taro, 2 thai tea and 1 case of 46 oz mango. The strawberry is still good so skip that one. How soon can you deliver?"],
+  ["caramel-syrup puremade-vanilla-syrup puremade-zero-sugar-caramel-syrup puremade-zero-sugar-vanilla-syrup sugar-free-caramel-syrup sugar-free-vanilla-syrup", "Hey guys hope you had a good weekend. We need 4 vanilla syrup, 2 caramel syrup, and 1 super crema. Dont send any hazelnut, nobody buys it. Thanks!"],
+  ["cotton-candy honeydew-creme", "Hi can I get 2 honeydew and 3 cotton candy. We got a new blender so we will try the cookies and cream too if you have it. No taro please we have too much."],
+  ["honeydew-creme", "We have too much of these already: taro, matcha. Send 2 honeydew."],
+  ["", "5 taro and 2 thai tea please. Actually cancel that."],
+  ["", "Send 5 taro. We hate it."],
+];
+const ICED_BLACK = of((p) => p.layer === "tea" && /natural black iced|tropical passion iced|plain black pekoe/i.test(p.name));
+export const TOLD: [items: string, ...said: string[]][] = [
+  ["aiya-matcha-zen-cafe-blend green-tea-matcha", "walang taro, matcha na lang", "matcha lang po"],
+  ["taro", "hindi matcha, taro", "taro na lang", "walang matcha, taro lang"],
+  [ICED_BLACK, "black tea bags for iced tea", "black tea for iced tea"],
+];
+/** Sent from the Taro row: these no longer want it, and these do. */
+const NOT_TARO = ["I dont want taro anymore", "forget taro. I need 2 honeydew", "never mind the taro, 2 cases honeydew", "Actually I want the matcha instead", "not this one, do you have ube?", "no taro, just matcha please", "scratch the taro", "matcha not taro", "cancel taro", "walang taro, matcha na lang", "matcha instead of taro", "wrong item, I want honeydew", "I don't need it anymore"];
+const TARO = ["2 cases of taro please", "do you deliver on Saturday?", "taro instead of matcha", "I want the taro, not matcha", "dont forget the taro", "forget the matcha, taro is fine", "I need 3 taro. no matcha", "can it be delivered instead of pickup", "can you deliver Friday instead?", "not in a hurry"];
+
 export function round18(note: Fail): void {
+  const same = (q: string) => ((found) => `${found.unsure?.join() ?? ""}:${ids(found.items)}|${ids(found.related)}`)(find(q));
+  for (const [typed, as, right] of MISSPELT)
+    for (const beside of BESIDE) {
+      const q = beside(typed);
+      if (same(q) !== same(beside(right))) note(q, `lists ${same(q)}, not ${same(beside(right))}`);
+      if (!find(q).respelled?.some(([from, to]) => from === typed && to === as)) note(q, `doesn't say it read ${typed} as ${as}`);
+    }
+  for (const [items, q] of LONG) {
+    const found = find(q);
+    if (ids(found.items) !== items) note(q, `lists ${ids(found.items) || "nothing"}`);
+    if (found.related.length > 0) note(q, `offers ${ids(found.related)}`);
+  }
+  const taro = PRODUCTS.find((p) => p.id === "taro")!;
+  for (const q of NOT_TARO) if (!turnsDown(q, taro.name, taro)) note(q, "doesn't ask if it's still about taro");
+  for (const q of TARO) if (turnsDown(q, taro.name, taro)) note(q, "asks if it's still about taro");
   for (const [items, ...said] of JUST)
     for (const q of said) {
       const found = find(q);
       if (ids(found.items) !== items) note(q, `lists ${ids(found.items) || "nothing"}`);
       if (found.related.length > 0) note(q, `offers ${ids(found.related)} beside it`);
     }
-  for (const [items, ...said] of SAME_AS)
+  for (const [items, ...said] of [...SAME_AS, ...TOLD])
     for (const q of said) {
       const found = find(q);
       if (found.unsure || ids(found.items) !== items) note(q, `lists ${found.unsure ? `unsure ${found.unsure.join()}` : ids(found.items) || "nothing"}`);

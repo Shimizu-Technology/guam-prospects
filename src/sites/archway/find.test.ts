@@ -10,7 +10,7 @@ import { FRESH_13, ROUND_13, round13 } from "./find.round13";
 import { FRESH_14, ROUND_14, round14 } from "./find.round14";
 import { FRESH_16, ROUND_16, round16 } from "./find.round16";
 import { ROUND_17, round17 } from "./find.round17";
-import { JUST, SAME_AS, round18 } from "./find.round18";
+import { JUST, LONG as LONG_18, round18, SAME_AS, TOLD } from "./find.round18";
 import { FRESH_15, ROUND_15, round15 } from "./find.round15";
 import kitCheck from "../../../scripts/plain-check.mjs?raw";
 
@@ -241,7 +241,7 @@ const FRESH_8: Case[] = [
 
 /** Ways to say no, and what must not be listed for each, in any layer. */
 const RULED_OUT: [q: string, never: RegExp][] = [
-  ["no tarro frappe powder", /taro/], ["without vanila syrup for us", /vanilla/], ["no hazlenut or carmel syrup for me", /hazelnut|caramel/], ["2 cases syrup (no blueberry), 3 cases frappe", /blueberry/], ["sirup, no strawbery", /strawberry/],
+  ["no tarro frappe powder", /taro/], ["without vanila syrup for us", /vanilla/], ["no hazlenut or carmel syrup for me", /hazelnut|caramel.syrup/], ["2 cases syrup (no blueberry), 3 cases frappe", /blueberry/], ["sirup, no strawbery", /strawberry/],
   ["torani syrups, nix the raspberry", /raspberry/], ["everything but matcha", /matcha/], ["frappes minus the java chip", /java/], ["no toranni syrup", /syrup|sauce/], ["coffee no lavaza", /lavazza/], ["coffee, keep lavazza off it", /lavazza/], ["syrup, leave off mango", /mango/],
   ["tea, none of the harney stuff", /sencha|pekoe|english/], ["never send me red velvet frappe", /velvet/], ["coffee that isn't decaf", /decaf/], ["any syrup rather than coconut", /coconut/], ["frappe powders aside from taro", /taro/], ["pass on the peach syrup", /peach/], ["not the kona, other coffee", /kona/],
   ["teas, ditch the hibiscus", /hibiscus/], ["we banned peanut butter powder", /peanut/], ["syrups, mango is out, just berry ones", /mango/], ["hold the vanilla, frappe powder", /vanilla/], ["don't send matcha again, tea please", /matcha/], ["frappe powders, nobody here likes taro", /taro/],
@@ -315,7 +315,7 @@ const ROUND_10: Case[] = [
   c("allergy to milk and peanuts, what frappes are safe?", 0, { near: 0 }), c("strawberry no banana", 4, { near: 0 }), c("frappe no chocolate", 12, { has: ["thai-tea","green-tea-matcha"], near: 2 }), c("syrup without caramel", 15, { near: 2 }),
   c("syrup not raspberry", 25, { near: 3 }), c("syrup no vanilla no caramel", 12, { near: 2 }), c("coffee except lavazza", 6, { near: 6 }), c("matcha not mocafe", 1, { has: ["aiya-matcha-zen-cafe-blend"], near: 0 }),
   c("i don't want sugar free, just regular vanilla", 3, { near: 0 }), c("tea without caffeine", 2, { has: ["wild-berry-hibiscus","chamomile-citrus"], near: 0 }), c("hey can i get 2 of the chai and 1 of the red velvet for pickup friday", 2, { has: ["tiger-spice-chai","red-velvet"], near: 0 }), c("gonna need like 3 honeydew and 3 taro by the weekend", 2, { has: ["taro","honeydew-creme"], near: 0 }),
-  c("lets do 4 pistachio 4 red velvet 4 tart culture", 3, { near: 0 }), c("its our grand opening next friday!! kona, taro and red velvet pls", 4, { near: 0 }), c("got a sweet tooth customer base lol so white chocolate and dark chocolate sauce", 1, { has: ["puremade-dark-chocolate-sauce"], near: 2 }), c("4 watermelon, 4 white peach, 4 passion fruit n thats it", 2, { has: ["puremade-white-peach-syrup","watermelon"], near: 2 }),
+  c("lets do 4 pistachio 4 red velvet 4 tart culture", 3, { near: 0 }), c("its our grand opening next friday!! kona, taro and red velvet pls", 4, { near: 0 }), c("got a sweet tooth customer base lol so white chocolate and dark chocolate sauce", 1, { has: ["puremade-dark-chocolate-sauce"], near: 2 }), c("4 watermelon, 4 white peach, 4 passion fruit n thats it", 4, { has: ["puremade-white-peach-syrup","watermelon","passion-fruit-syrup"], near: 0 }),
   c("hi po, magkano po ang isang case ng java chip", 1, { has: ["java-chip"], near: 0 }), c("good am po, pabili ng vanilla syrup 3 bottles", 3, { near: 0 }), c("John here from Island Grind. Low on taro and matcha. 3 bags each pls", 3, { near: 0 }), c("Hi this is Tumon Bay Cafe, can we get 2 cases super crema and 1 case earl grey", 2, { has: ["organic-earl-grey","lavazza-super-crema"], near: 0 }),
   c("Can you help us out with 3 bags of taro", 1, { has: ["taro"], near: 0 }), c("can i get 2 of the chai and 1 of the red velvet", 2, { has: ["tiger-spice-chai","red-velvet"], near: 0 }), c("2 chai and 1 red velvet", 2, { has: ["tiger-spice-chai","red-velvet"], near: 0 }), c("2 of the chai and 1 of the red velvet", 2, { has: ["tiger-spice-chai","red-velvet"], near: 0 }),
   c("2 of the taro and 1 of the red velvet", 2, { has: ["taro","red-velvet"], near: 0 }), c("4 pistachio 4 red velvet 4 tart culture", 3, { near: 0 }), c("4 pistachio, 4 red velvet, 4 tart culture", 3, { near: 0 }), c("lets do 4 pistachio, 4 red velvet", 2, { has: ["red-velvet","toasted-pistachio"], near: 0 }),
@@ -673,7 +673,7 @@ const CONFIRM = /^We can’t confirm an? [\p{L}\p{N} -]+\. Ask us to check\.$/u;
 const LISTED = /^We don’t see [\p{L}\p{N}&%.’' -]+ here\. Ask us\.$/u;
 /** Says what it is we can't answer, and never what the answer is. */
 const UNKNOWN = [
-  /^We’re not sure we read that right\. Send it to us as you wrote it\.$/, /^(?:These are decaf\. (?:Neither page confirms|Their pages don’t confirm)|This is decaf\. Its page doesn’t confirm) zero caffeine\.$/, /^Ask us what’s selling well right now\.$/, /^No bagged coffee matches\. (?:This one powder|These \p{L}+ powders) may help\.$/u, /^Nothing here is quite that\. (?:This one|These [\p{L}\d]+) may help\.$/u,
+  /^We’re not sure we read that right\. Send it to us as you wrote it\.$/, /^(?:These are decaf\. (?:Neither page confirms|Their pages don’t confirm)|This is decaf\. Its page doesn’t confirm) zero caffeine\.$/, /^Our site features Lavazza, Torani original syrups, tea and drink mixes\. Ask us what’s selling now\.$/, /^No bagged coffee matches\. (?:This one powder|These \p{L}+ powders) may help\.$/u, /^Nothing here is quite that\. (?:This one|These [\p{L}\d]+) may help\.$/u,
   /^We can’t (?:check that from here|tell what to leave out)\. Ask us\.$/, /^Add an item or a brand, or ask us\.$/, /^We can’t check (?:for [\p{L}\p{N}, ]+|what’s [\p{L}-]+|what suits diabetes|the (?:sugar|caffeine|ingredients|roast)|calories|allergens|nutrition) from here\. Ask us\.$/u, /^Now add what you do want, or ask us\.$/,
   /^That leaves nothing on this list\. Ask us\.$/, /^We can’t find one here without [\p{L}\p{N}, ]+\. Ask us to check\.$/u, /^The supplier doesn’t list ingredients for (?:this one|these)\. Ask us to check for [\p{L}\p{N}, ]+\.$/u,
   /^[\p{L} ]+’s page doesn’t say it’s 100% [\p{L} ]+\. Ask us\.$/u, /^Not on this list\. Ask what we carry from (?:Karat|Tea Zone)\.$/, /^We found [\p{L}\p{N} “”]+\. Ask us (?:which contain|if it contains) [\p{L}\p{N}, ]+\.$/u,
@@ -878,7 +878,7 @@ export function check(): { cases: number; messages: number; lost: number; refuse
     const page = find(`${word} of taro`).leads.find((lead) => lead.to?.includes("#"));
     if (page && !/^(?:parts?|services?)$/.test(word)) note(word, `goes to ${page.title}`);
   }
-  const words = lostWords([...[...JUST, ...SAME_AS].flatMap(([, ...said]) => said), ...ROUND_17.flatMap(([, ...said]) => said), ...ROUND_16.flatMap(([, ...said]) => said), ...FRESH_16.map(([q]) => q), ...ROUND_15.map(([q]) => q), ...FRESH_15.map(([q]) => q), ...ROUND_14.map(([q]) => q), ...FRESH_14.map(([q]) => q), ...ROUND_13.map(([q]) => q), ...FRESH_13, ...ROUND_12.map(([q]) => q), ...FRESH_12, ...ROUND_11.map(([q]) => q), ...FRESH_11, ...all.map(({ q }) => q).filter((q) => q.trim()), ...ODD, ...made], note);
+  const words = lostWords([...[...JUST, ...SAME_AS, ...TOLD, ...LONG_18.map(([items, q]): [string, string] => [items, q])].flatMap(([, ...said]) => said), ...ROUND_17.flatMap(([, ...said]) => said), ...ROUND_16.flatMap(([, ...said]) => said), ...FRESH_16.map(([q]) => q), ...ROUND_15.map(([q]) => q), ...FRESH_15.map(([q]) => q), ...ROUND_14.map(([q]) => q), ...FRESH_14.map(([q]) => q), ...ROUND_13.map(([q]) => q), ...FRESH_13, ...ROUND_12.map(([q]) => q), ...FRESH_12, ...ROUND_11.map(([q]) => q), ...FRESH_11, ...all.map(({ q }) => q).filter((q) => q.trim()), ...ODD, ...made], note);
 
   // With nothing typed, the box opens with a question of ours, or empty with a hint.
   for (const ask of [...PRODUCTS.map((p) => askProduct(p)), ...onward("/archway/machines"), ...onward("/archway/printing")])

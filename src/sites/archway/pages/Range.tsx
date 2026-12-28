@@ -18,11 +18,12 @@ const subscribe = (change: () => void) => {
 };
 const isRoomy = () => window.matchMedia(ROOMY).matches;
 
-/** The parts nothing here answers. A thing is something to ask about; "boss says get the same as last time" isn't. */
-const A_THING = /^(?!.*(?:\b(?:i|im|we|were|you|u|yall|he|she|they|its?|my|our|says?|is|are|was|do|does|can|what|which|who|how|this|that|just|here|from|double)\b|['’:?]))(?:\S+ ){0,5}\S+$/i;
-const alsoAsk = (missing: string[]) => {
-  const parts = missing.map((part) => part.replace(/[\s.]+$/, ""));
-  return parts.every((part) => A_THING.test(part)) ? `Ask us about ${parts.join(", ").replace(/, (?=[^,]*$)/, " and ")}.` : `Also in your question: ${parts.join(", ")}.`;
+/** A thing to ask about, in a few words: "ube", "oat milk", "100 paper cups". Anything longer is already in the box above. */
+const A_THING = /^(?!.*(?:\b(?:i|im|we|were|you|u|yall|he|she|they|its?|my|our|us|me|says?|is|are|was|do|does|can|what|whats|which|who|how|this|that|just|here|from|double|no|not|never|wait|make|also|actually|instead|hi|hello|hey|good|morning|afternoon|evening|please|pls|thanks?|still|have|got|need|want|send|get|week|today|usual|again|same|for|to|walang|hindi|lang)\b|['’:?!\n]))(?:\S+ ){0,3}\S+$/i;
+/** What this list doesn't have, in the words they typed, or nothing. */
+const alsoAsk = (missing: string[], q: string) => {
+  const parts = missing.map((part) => part.replace(/[\s.]+$/, "")).filter((part) => A_THING.test(part) && q.toLowerCase().includes(part.toLowerCase()));
+  return parts.length > 0 ? `Ask us about ${parts.join(", ").replace(/, (?=[^,]*$)/, " and ")}.` : undefined;
 };
 
 /** `q` is what they typed, for the message. `closest` when this isn't quite it. */
@@ -329,6 +330,7 @@ export function RangePage() {
   else if (!understood && !sure && !typing) line = "Closest matches. Preview your question as written.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
   const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure && (!typing || items.length + related.length === 0))) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
+  const also = alsoAsk(missing, q);
   // Whatever was left out, not found or not checked, one tap still sends the whole question.
   const partly = left.length + none.length + missing.length + notes.length + described.length > 0 || careful || unroasted || byName;
   // What they named is here, so it's counted. The rest of what they wrote still has its own way to us.
@@ -451,7 +453,7 @@ export function RangePage() {
                 </p>
               ))}
               {!box && <Described items={described} q={q} said={line} />}
-              {missing.length > 0 && <p className="tbs-also">{alsoAsk(missing)}</p>}
+              {also && <p className="tbs-also">{also}</p>}
               {found.length + close.length > 0 && <p className="tbs-allergy">Allergy or diet? Check with us before you order.</p>}
 
               {found.length === 0 && items.length > 0 && (

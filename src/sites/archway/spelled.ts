@@ -54,6 +54,19 @@ export const saidPlainly = (text: string) =>
   text
     .replace(/\bmac[\s-]*nuts?\b/giu, "macadamia nut")
     .replace(/\bw\/?b\b/giu, "whole bean")
+    // "Walang taro, matcha na lang": no taro, just matcha.
+    .replace(/\b(?:wala(?:ng)?|(?:hu)?wag(?: na)?(?: (?:ang|ng|yung))?|ayaw (?:ko|namin)(?: na)?(?: (?:ng|ang|sa))?|hindi(?: na)?(?: (?:po|ko|namin))?(?: (?:gusto|kailangan|need))?(?: (?:ng|ang|yung))?) (?=\p{L}{3})/giu, "no ")
+    .replace(/(^|[,;.!?\n]\s*|\b(?:pero|but|and|at)\s+)([^,;.!?\n]{2,40}?) (?:na )?lang(?: (?:po|muna|please|pls))*(?=\s*(?:$|[,;.!?\n]))/giu, "$1just $2")
+    // "Black tea bags for iced tea".
+    .replace(/\btea ?bags? (?=(?:for|to make) (?:making )?iced? teas?\b)/giu, "tea ")
+    .replace(/\bmagkano (?:po )?(?:ang |yung )?/giu, "how much is ")
+    .replace(/\border (?:ko|namin)(?: po)?(?= )/giu, "order")
+    // "We have too much of these already: taro, matcha." is no to each of them.
+    .replace(/\b(?:we|i)(?:['’]ve)?(?: still| already)* (?:have|got)(?: got)?(?: still| already)* (?:too (?:much|many)|plenty|enough|lots|a lot)(?: of)?(?: (?:these|those|this|them|the following))?(?: already| still| left| here| now)*\s*[:–—-]\s*([^.;:!?\n]{3,200})/giu, (_, list: string) => list.split(/\s*(?:,|&|\band\b)\s*/i).filter(Boolean).map((one) => `no ${one}`).join(", "))
+    // "Muna, marami pa kami": for now, we still have plenty.
+    .replace(/[\s,]+(?:muna\b[\s,]*)?(?:marami|madami)(?: pa)?(?: (?:kami|ako|kaming|akong))?(?: (?:pa|nito|niyan|dito))*(?=\s*(?:$|[,;.!?\n]))/giu, "")
+    // "No java chip this week we still have plenty": why not.
+    .replace(/(\b(?:no|skip|hold) [^,;.!?\n]{3,40}?)[,\s]+(?:(?:because|since|bc|cuz|coz|as) )?(?:we|i)(?:['’]ve| have)? ?(?:still |already )?(?:have|got|has|have got)? ?(?:plenty|enough|lots|a lot|a ton|tons|some)(?: (?:left|here|still|of (?:it|them|that)))*(?=\s*(?:$|[,;.!?\n]))/giu, "$1")
     // "Strawberry snow cone syrup" is syrup for shave ice.
     .replace(new RegExp(`\\b${SHAVED}\\s+((?:\\p{L}+ )?(?:syrups?|flavou?rs?))\\b`, "giu"), (_, what: string) => `${what.replace(/flavou?rs?/i, "syrup")} for shave ice`)
     // "Pls remove the taro and put honeydew".
