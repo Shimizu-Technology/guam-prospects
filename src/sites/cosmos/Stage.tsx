@@ -42,7 +42,11 @@ interface Step {
   wallSteps?: number;
   /** "Show all" was a step of its own. */
   wallOpened?: boolean;
+  /** The pack that was tapped from here, and how far down the wall they were. */
+  left?: { pack: string; y: number };
 }
+/** What the entry the page is on now kept. The page is redrawn a moment after, so it's read from the browser. */
+const leftHere = () => (window.history.state as { usr?: Step } | null)?.usr?.left;
 
 export function Stage() {
   const [params] = useSearchParams();
@@ -81,6 +85,8 @@ export function Stage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const wallScroll = useRef(0);
+  /** They pressed "Show all" or "Show fewer" themselves. */
+  const pressed = useRef(false);
   /** Tab has been pressed, so there's a keyboard to give the focus back to. */
   const tabbed = useRef(false);
 
@@ -101,14 +107,14 @@ export function Stage() {
   }, [urlName, urlPick, done]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  function write(name: string, pick: string, newStep: boolean) {
+  function write(name: string, pick: string, newStep: boolean, left?: Step["left"]) {
     window.clearTimeout(timer.current);
     const next = address(name, pick);
     if (next === written.current) return;
     const push = newStep || written.current === "";
     written.current = next;
     if (push) depth.current += 1;
-    navigate({ search: next }, { replace: !push, state: { wallSteps: depth.current } satisfies Step, preventScrollReset: true });
+    navigate({ search: next }, { replace: !push, state: { wallSteps: depth.current, ...(left && { left }) } satisfies Step, preventScrollReset: true });
   }
 
   function type(value: string) {
@@ -123,7 +129,10 @@ export function Stage() {
   /** One left standing. The words stay as they were typed, if there were any. */
   function pick(id: string) {
     // Back returns to what was typed, even if that was only a moment ago.
-    if (query) write(typed, picked, false);
+    const left = { pack: id, y: window.scrollY };
+    if (query) write(typed, picked, false, left);
+    const { usr, ...entry } = (window.history.state ?? {}) as { usr?: Step };
+    window.history.replaceState({ ...entry, usr: { ...usr, left } }, "");
     if (!typed) setText(byId.get(id)!.name);
     done(typed ? text : byId.get(id)!.name);
     setPicked(id);
@@ -258,7 +267,7 @@ export function Stage() {
     if (wasClearing.current === clearing) return;
     wasClearing.current = clearing;
     const from = window.scrollY;
-    const to = clearing ? 0 : wallScroll.current;
+    const to = clearing ? 0 : (leftHere()?.y ?? wallScroll.current);
     if (clearing) wallScroll.current = from;
     if (from === to) return;
     window.scrollTo(0, to);
@@ -270,15 +279,39 @@ export function Stage() {
 
   /* ---------- Back puts the keyboard on the pack it came from, or in the field if that's where it started ---------- */
 
+  /** Up from behind the counter, for a keyboard. The pack is still on its way, so where it will stand is worked out from the shelf. */
+  const lift = useRef((id: string) => void id);
+  useEffect(() => {
+    lift.current = (id) => {
+      const spot = wall.spots.get(id);
+      const button = list.current?.children[ORDER.indexOf(id)]?.querySelector("button");
+      if (!button?.matches(":focus-visible") || !spot || !region.current || !counter.current) return;
+      const top = region.current.getBoundingClientRect().top;
+      const under = top + wall.floors.find((floor) => floor > spot.y)! + 12 - (window.innerHeight - counter.current.offsetHeight);
+      const over = top + spot.y - 12;
+      window.scrollBy({ top: under > 0 ? under : Math.min(0, over), behavior: "instant" });
+    };
+  });
   const before = useRef({ picked, clearing });
   useEffect(() => {
     const from = before.current;
     before.current = { picked, clearing };
     const put = from.picked !== "" && picked === "";
+    const left = from.clearing && !clearing ? leftHere() : undefined;
+    // The page's own Back goes to where it last was, which is the top the cleared wall was shown from. That takes it a frame.
+    if (left) {
+      const again = (frames: number) => {
+        window.scrollTo({ top: left.y, behavior: "instant" });
+        if (frames > 0) requestAnimationFrame(() => again(frames - 1));
+        else lift.current(left.pack);
+      };
+      again(2);
+    }
     if (!(put || (from.clearing && !clearing)) || (document.activeElement && document.activeElement !== document.body)) return;
     const pack = put ? list.current?.children[ORDER.indexOf(from.picked)]?.querySelector("button") : undefined;
-    if (pack && !pack.closest("[inert]")) pack.focus({ preventScroll: true });
-    else if (tabbed.current || window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
+    if (pack && !pack.closest("[inert]")) {
+      pack.focus({ preventScroll: true });
+    } else if (tabbed.current || window.matchMedia("(pointer: fine)").matches) input.current?.focus({ preventScroll: true });
   }, [picked, clearing]);
 
   /* ---------- on a computer, just start typing, and Escape restocks from anywhere ---------- */
@@ -302,7 +335,10 @@ export function Stage() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  const enter = useEntered(found, () => stage.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus());
+  const enter = useEntered(found, () => stage.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus(), (more) => {
+    type(`${text}\n${more}`);
+    return input.current;
+  });
   function submit(e?: FormEvent) {
     e?.preventDefault();
     window.clearTimeout(timer.current);
@@ -314,28 +350,29 @@ export function Stage() {
 
   /** Opening is a step, so Back puts the shelves away before it leaves the page. */
   function toggleWall() {
+    pressed.current = true;
     if (!full) navigate({ search: "?wall=all" }, { state: { wallOpened: true } satisfies Step, preventScrollReset: true });
     else if (step?.wallOpened) navigate(-1);
     else navigate({ search: "" }, { replace: true });
   }
   const wasFull = useRef(full);
   useEffect(() => {
-    if (wasFull.current === full || clearing) return;
+    if (clearing) return;
+    const now = pressed.current;
+    pressed.current = false;
+    if (wasFull.current === full) return;
     wasFull.current = full;
-    // On to the first pack that wasn't there before, or back to the button.
     if (full) {
-      const next = list.current?.children[front.spots.size]?.querySelector("button");
-      next?.focus({ preventScroll: true });
-      // It's still on its way up, so where it will stand is worked out from the shelf. Only the keyboard needs to be shown it.
-      const spot = open.spots.get(ORDER[front.spots.size] ?? "");
-      if (!next?.matches(":focus-visible") || !spot || !region.current || !counter.current) return;
-      const foot = region.current.getBoundingClientRect().top + open.floors.find((floor) => floor > spot.y)! + 12;
-      window.scrollBy({ top: Math.max(0, foot - (window.innerHeight - counter.current.offsetHeight)), behavior: "instant" });
-    } else {
+      // On to the first pack that wasn't there before. Back and Forward go to the one they left instead.
+      if (!now) return;
+      const first = ORDER[front.spots.size] ?? "";
+      list.current?.children[front.spots.size]?.querySelector("button")?.focus({ preventScroll: true });
+      lift.current(first);
+    } else if (!leftHere() && document.activeElement !== input.current) {
       window.scrollTo(0, 0);
       toggle.current?.focus({ preventScroll: true });
     }
-  }, [full, clearing, front, open]);
+  }, [full, clearing, front]);
 
   const main = mainAsk(found);
   const answerText = said(found);
@@ -480,7 +517,7 @@ export function Stage() {
                       ))}
                       {older.length > rows + 1 && (
                         <li>
-                          <Link to={`brands?q=${encodeURIComponent(query)}`}>{older.length - rows} more</Link>
+                          <Link to={`brands?q=${encodeURIComponent(query)}`} state={{ older: true }}>{older.length - rows} more</Link>
                         </li>
                       )}
                     </ul>
@@ -493,7 +530,7 @@ export function Stage() {
             </button>
             {offered}
             {packed && older.length === 0 && found.more.length > 0 && !gone.includes("older") && (
-              <Link className="cz-aside" to={`brands${address(typed, picked).replace("?name=", "?q=")}`}>
+              <Link className="cz-aside" to={`brands${address(typed, picked).replace("?name=", "?q=")}`} state={{ older: true }}>
                 {found.more.length} more in a 2014–2020 catalog
               </Link>
             )}

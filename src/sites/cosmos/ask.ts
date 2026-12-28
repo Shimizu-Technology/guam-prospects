@@ -24,7 +24,9 @@ export const useAsk = () => useContext(AskContext);
 type Row = [label: string, value: string];
 
 /** Something they typed isn't accounted for, so what's shown is only the closest. */
-export const isClose = ({ kind, left, read }: Found) => kind === "close" || left || read;
+export const isClose = (found: Found) => found.kind === "close" || found.read || (found.left && !isDone(found));
+/** Every word was understood, a "no" among them. */
+const isDone = (found: Found) => Boolean(found.without) && !found.missed && !(found.none ?? found.untold ?? found.unsaid ?? found.unpacked ?? found.held ?? found.lost);
 
 /** Whatever they typed is the question, exactly, with ours offered under it. When they only tapped, it starts with ours, which leaves again if they take the item off. */
 const sheet = (typed: string, rows: Row[], ours: string, title = "Ask a question"): Question =>
@@ -90,10 +92,13 @@ const listing = (names: string[], last: "and" | "or" = "and") => (names.length <
 /** Under a sentence that may mean something else than what it matched. */
 export const SHOW = "Show what we matched";
 const SEND = "Send it to Cosmos as you typed it.";
+/** From its About page, which names no brand for them. */
+const CARRIES = "Cosmos says it carries canned goods and drinks.";
 /** When no pack answers it: a heading and one line. */
 export function said(found: Found): { title: string; line: string } | undefined {
   const { kind, older, unlisted, called, typed } = found;
   if (found.pending) return undefined;
+  if (kind === "none" && found.range) return { title: CARRIES, line: "Ask what’s in." };
   if (kind === "none" && unlisted.length > 0 && unlisted.length < 4) return { title: `We didn’t find ${listing(unlisted, "or")} in this list.`, line: "Ask Cosmos." };
   if (kind === "none" && /^\S+$/.test(typed)) return { title: "We didn’t find that in this list.", line: "Ask Cosmos." };
   if (kind === "none") return { title: "That wording didn’t match a brand here.", line: SEND };
@@ -139,9 +144,9 @@ export function status(found: Found, most = Infinity): string {
   if (!typed) return "";
   if (found.waiting && !picked) return found.waiting === "failed" ? "The search didn’t load. Type again to retry, or ask Cosmos as you typed it." : "Loading the search. You can ask Cosmos without it, as you typed it.";
   if (found.pending) return "Your question goes as you typed it.";
-  if (kind === "all" && found.browse) return "Here’s every name. Your question goes as you typed it.";
+  if (kind === "all" && found.browse) return "Here’s the whole list. Your question goes as you typed it.";
   if (kind === "all") return `That wording didn’t match a brand here. ${SEND}`;
-  const gap = unmatched(found, most);
+  const gap = [unmatched(found, most), found.range && kind !== "none" ? CARRIES.replace(/\.$/, ", so ask what’s in.") : ""].filter(Boolean).join(" ");
   const others =
     gap
       ? gap
@@ -162,8 +167,13 @@ export function status(found: Found, most = Infinity): string {
   const catalog = older.length > 0 ? `${older.length} ${older.length === 1 ? "name" : "names"} from a 2014–2020 catalog` : "";
   const counted = picked || kind === "older" ? "" : count(found);
   const names = shown(found);
-  const first = gap && !picked && kind === "match" && brands.length > 0 ? [`Found ${names.length > 3 ? count(found) : listing(names)}`, catalog] : kind === "older" ? [close ? `Closest: ${catalog}` : catalog] : close ? [rows(found) + older.length < 2 ? "Closest match" : "Closest matches", catalog] : [counted, catalog];
   const handed = found.handover && kind !== "older" ? { delivery: "Ask Cosmos about delivery.", pickup: "Ask Cosmos whether pickup is available.", both: "Ask Cosmos about delivery, and whether pickup is available." }[found.handover] : "";
+  if (isDone(found) && kind !== "older") {
+    const what = found.brands.length > 3 || found.brands.length === 0 ? count(found) : listing(brands.map(({ name }) => name));
+    return [picked ? "" : `${what}, without ${listing(found.without!, "or")}.`, handed || (catalog ? `There ${older.length === 1 ? "is" : "are"} also ${catalog}.` : "")].filter(Boolean).join(" ");
+  }
+  const read = found.readAs?.length && close && kind !== "older" ? `We read ${found.readPart ? "part of that" : "that"} as ${listing(found.readAs)}` : "";
+  const first = gap && !picked && kind === "match" && brands.length > 0 ? [`Found ${names.length > 3 ? count(found) : listing(names)}`, catalog] : kind === "older" ? [close ? `Closest: ${catalog}` : catalog] : close ? [read || (rows(found) + older.length < 2 ? "Closest match" : "Closest matches"), catalog] : [counted, catalog];
   return [first.filter(Boolean).join(", with "), others || handed || (close ? "Your question goes as you typed it." : "")].map((text) => (text === "" || text.endsWith(".") ? text : `${text}.`)).filter(Boolean).join(" ");
 }
 /** Words that name nothing, like "hello" or "do you sell to restaurants", can still be sent. */

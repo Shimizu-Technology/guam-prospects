@@ -16,6 +16,8 @@ function boxOf(el: Element): Box {
   const line = outlineStyle === "none" ? 0 : Math.max(0, parseFloat(outlineWidth) + parseFloat(outlineOffset));
   return { top: top - line, bottom: bottom + line };
 }
+/** A pack on its way up its shelf, or about to be: it waits a moment before it sets off. */
+const moving = (el: Element) => [el.closest("li"), el.closest("ul")].some((one) => one?.getAnimations().length);
 /** How far to scroll so that nothing covers it: down when it's behind a bar at the foot, up when it's behind one at the top. */
 function hidden(el: Element): number {
   const box = boxOf(el);
@@ -50,7 +52,7 @@ export function useFocusClear() {
         if (document.activeElement !== target) return;
         const at = target.getBoundingClientRect().top + window.scrollY;
         // Not while it's still moving: where it will stand is what counts.
-        if (Math.abs(at - last) < 0.5) {
+        if (Math.abs(at - last) < 0.5 && !moving(target)) {
           // A bar can let go as the page moves, so it's measured again.
           for (let i = 0; i < 4; i += 1) {
             const by = hidden(target);

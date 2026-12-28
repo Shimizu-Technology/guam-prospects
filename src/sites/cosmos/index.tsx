@@ -12,7 +12,7 @@ import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
 import { only, refused, shownIf, useEntered, useFind, type Found } from "./found";
-import { AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
+import { BRANDS, AISLES, byId, CONTACT, type AisleId, type Brand, type Posted } from "./names";
 import { NumberShelf, Pack, PackDefs } from "./Packs";
 import { drawingOf, sizeOf } from "./sizes";
 import { Stage } from "./Stage";
@@ -412,7 +412,10 @@ function Brands() {
 
   const field = useRef<HTMLTextAreaElement>(null);
   const answers = useRef<HTMLDivElement>(null);
-  const enter = useEntered(found, () => answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus());
+  const enter = useEntered(found, () => answers.current?.querySelector<HTMLElement>("[data-main], .cz-items button")?.focus(), (more) => {
+    type(`${text}\n${more}`);
+    return field.current;
+  });
   const submit = () => {
     if (query && query !== written.current) go(query, undefined, written.current !== "");
     // On to the button or the first answer, which also puts a phone's keyboard away.
@@ -432,7 +435,7 @@ function Brands() {
     <>
       <div className="cz-top">
       <section className="cz-title">
-        <h1>Every name</h1>
+        <h1>{BRANDS.length} names</h1>
         <p>From Cosmos’s website and past Facebook posts. Ask what’s in today.</p>
       </section>
       <div className="cz-find">
@@ -582,16 +585,16 @@ function Brands() {
 
 /* ---------- displays ---------- */
 
-/** Two displays, each as it stood and as a drawing. The photos are cropped to what Cosmos put there; without one, the drawing stands alone. */
+/** Two displays as they stood. The photos are cropped to what Cosmos put there; without one, a drawing stands in for it. */
 const PHOTOS = {
   payless: { caption: "Pay-Less Mangilao, March 2025", alt: "Tubs of SkyFlakes stacked between rows of Best Foods jars, under a bamboo sign that says Biba Mes CHamoru!" },
   donki: { caption: "Don Don Donki, April 2025", alt: "Rows of red OMO bottles beside a white washing machine, under an arch of red, white and blue balloons" },
 };
 function Floor({ photo, tone, heading, like, drawing, children }: { photo: keyof typeof PHOTOS; tone: string; heading: ReactNode; like: string; drawing: ReactNode; children: ReactNode }) {
   const ask = useAsk();
-  const paired = Boolean(getPrivateImage("cosmos", photo));
+  const stood = Boolean(getPrivateImage("cosmos", photo));
   return (
-    <section className="cz-floor" data-floor={tone} data-paired={paired || undefined}>
+    <section className="cz-floor" data-floor={tone} data-photo={stood || undefined}>
       <div className="cz-said">
         {heading}
         <div>
@@ -601,13 +604,14 @@ function Floor({ photo, tone, heading, like, drawing, children }: { photo: keyof
           </button>
         </div>
       </div>
-      {paired && (
+      {stood ? (
         <figure>
-          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes="(min-width: 1000px) 540px, (min-width: 760px) 46vw, 92vw" />
+          <SitePhoto slug="cosmos" name={photo} alt={PHOTOS[photo].alt} sizes="(min-width: 1330px) 700px, (min-width: 760px) 54vw, 92vw" />
           <figcaption>{PHOTOS[photo].caption}</figcaption>
         </figure>
+      ) : (
+        drawing
       )}
-      {drawing}
     </section>
   );
 }

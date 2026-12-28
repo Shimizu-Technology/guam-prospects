@@ -979,15 +979,9 @@
       font-weight: 600;
     }
   }
-  /* Two of the same on a phone read as a repeat, and side by side the names are too small to read. The photo is enough there. */
-  & .cz-floor[data-paired] {
+  & .cz-floor[data-photo] {
     gap: 28px;
     padding-top: 32px;
-    @media (max-width: 759px) {
-      & :is(.cz-endcap, .cz-detergent) {
-        display: none;
-      }
-    }
   }
   & .cz-floor[data-floor="blue"] {
     background: linear-gradient(to top, #9cc8e4 0 74px, var(--sky) 74px);
@@ -1041,7 +1035,6 @@
       flex: 1;
       min-width: 0;
       height: 58px;
-      margin-left: -10px;
       padding-inline: 10px;
       border-bottom: 4px solid var(--navy);
       font: 800 2rem/54px var(--d-font-display);
@@ -1411,35 +1404,21 @@
     & .cz-floor[data-floor="pale"] {
       grid-template-columns: 1fr 1.7fr;
     }
-    /* Beside its own drawing, both on the floor line: the photo stands on it and its caption is on the floor. */
-    & .cz-floor[data-paired] {
-      --high: clamp(380px, calc(100svh - 360px), 526px);
-      /* As wide as each is for its height, so both come out as tall. */
-      grid-template-columns: minmax(0, 0.99fr) minmax(0, 0.778fr);
-      align-items: end;
-      gap: 32px 64px;
-      padding-block: 44px 36px;
-      & .cz-said {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: subgrid;
-        align-items: end;
-      }
-      & img {
-        width: auto;
-        max-width: 100%;
-        max-height: var(--high);
-      }
+    /* The photo stands on the floor line, with its caption on the floor. The second one is on the other side. */
+    & .cz-floor[data-photo] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, min(56%, 700px));
+      gap: clamp(36px, 5vw, 72px);
+      padding-block: 48px 36px;
       & figcaption {
         height: 26px;
         margin-top: 12px;
       }
-      & :is(.cz-endcap, .cz-detergent) {
-        max-height: calc(var(--high) + 52px);
-      }
     }
-    & .cz-floor[data-floor="pale"][data-paired] {
-      grid-template-columns: minmax(0, 1.099fr) minmax(0, 1.46fr);
+    & .cz-floor[data-floor="pale"][data-photo] {
+      grid-template-columns: minmax(0, min(56%, 700px)) minmax(0, 1fr);
+      & figure {
+        order: -1;
+      }
     }
     & .cz-floor[data-floor="navy"] {
       padding-block: 72px;

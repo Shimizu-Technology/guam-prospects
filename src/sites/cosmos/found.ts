@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { BRANDS, type Brand, type Posted } from "./names";
 import { OLDER } from "./older";
 
@@ -70,6 +71,14 @@ export interface Found {
   picked?: boolean;
   /** A misspelling was read as something close. */
   read: boolean;
+  /** What the misspelled parts were read as, the way they're printed. */
+  readAs?: string[];
+  /** They asked for more than the one thing, so only part of it was. */
+  readPart?: boolean;
+  /** They asked for something Cosmos's About page names and this list doesn't: canned goods, drinks. */
+  range?: boolean;
+  /** Everything they typed is accounted for, and this is what was left out: "white". */
+  without?: string[];
   /** Something else here they may have meant. An offer, never the answer. */
   offer?: { say: string; id: string };
   typed: string;
@@ -167,16 +176,51 @@ export function refused(typed: string, rows: string[]): boolean {
 }
 
 /** Enter pressed before the search was in: the button it moved to is about to change, so it moves again once the answer is there. */
-export function useEntered({ waiting }: Found, move: () => void) {
+export function useEntered({ waiting }: Found, move: () => void, typeOn: (more: string) => HTMLTextAreaElement | null) {
   const entered = useRef(false);
+  // Whoever pressed Enter for a new line goes on typing, and a space on the button they've landed on would open it. So letters go back to the field, on the next line.
+  const landed = useRef<{ on: Element; at: number } | undefined>(undefined);
+  const more = useRef(typeOn);
+  useEffect(() => {
+    more.current = typeOn;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const at = landed.current;
+      if (!at || e.metaKey || e.ctrlKey || e.altKey || e.key === "Shift") return;
+      if (document.activeElement !== at.on) {
+        landed.current = undefined;
+        return;
+      }
+      const since = e.timeStamp - at.at;
+      // A held or doubled Enter is the same Enter. After that it presses the button, and so does a space.
+      if (e.key === "Enter" && (e.repeat || since < 400)) return e.preventDefault();
+      landed.current = undefined;
+      if (e.key.length !== 1 || (e.key === " " && since > 1500)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      let field: HTMLTextAreaElement | null = null;
+      flushSync(() => {
+        field = more.current(e.key.trim());
+      });
+      (field as HTMLTextAreaElement | null)?.focus({ preventScroll: true });
+      (field as HTMLTextAreaElement | null)?.setSelectionRange(1e6, 1e6);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+  const go = () => {
+    move();
+    landed.current = document.activeElement?.matches("button") ? { on: document.activeElement, at: performance.now() } : undefined;
+  };
   useLayoutEffect(() => {
     if (waiting || !entered.current) return;
     entered.current = false;
-    if (document.activeElement === document.body || document.activeElement?.matches("[data-main]")) move();
+    if (document.activeElement === document.body || document.activeElement?.matches("[data-main]")) go();
   });
   return () => {
     entered.current = waiting === "loading";
-    move();
+    go();
   };
 }
 

@@ -301,6 +301,51 @@ function companies() {
   for (const [typed, ids] of [["shampoo no unilever", ""], ["soap not reckitt", "dove,lifebuoy,lever-2000"], ["skittles, no mars", "skittles"], ["candy no Diversey", undefined]]) check(typed, (found) => (ids === undefined ? found.brands.length > 9 : found.brands.map(({ id }) => id).join() === ids), "leaves the rest");
 }
 
+/** A company and a kind of thing is that company's, all of it that the kind alone finds. */
+function fromCompanies() {
+  part = "a company's kind";
+  for (const [maker, said] of Object.entries(COMPANIES))
+    for (const kind of ["cereal", "candy", "chocolate", "gum", "tea", "crackers", "mayo", "pancake mix", "hotcakes", "soap", "hand soap", "body wash", "shampoo", "conditioner", "deodorant", "detergent", "fabric softener", "disinfectant", "air freshener", "cleaners", "hazelnut spread"]) {
+      const theirs = find(kind).brands.filter(({ id }) => site.makerOf(id) === maker);
+      if (theirs.length === 0) continue;
+      for (const typed of [`${said[0]} ${kind}`, `${kind} from ${said[0]}`, `3 cs ${said[0]} ${kind} and Lysol`]) check(typed, (found) => theirs.every((brand) => found.brands.includes(brand)) && found.brands.every(({ id }) => id === "lysol" || site.makerOf(id) === maker) && !/didn’t|couldn’t|Closest/.test(status(found)), `should be ${theirs.map(({ name }) => name).join(", ")}`);
+    }
+}
+/** "Starbursts", "Dentyne's": the brand itself. */
+function plurals() {
+  part = "plurals";
+  for (const brand of BRANDS)
+    for (const name of [brand.name, ...brand.also.split(",")].filter(Boolean))
+      for (const end of ["s", "'s", "’s"]) {
+        check(`${name}${end}`, (found) => found.brands.length === 1 && found.brands[0] === brand && !found.read, `should be ${brand.name}`);
+        const other = brand.id === "lipton" ? "Dove" : "Lipton";
+        check(`${other} and ${name.toLowerCase()}${end}`, (found) => found.brands.length === 2 && found.brands.includes(brand), `should have ${brand.name} as well`);
+      }
+}
+/** One letter wrong in a name of two words or more. */
+function slips() {
+  part = "a slip in a long name";
+  for (const brand of BRANDS) {
+    const words = brand.name.toLowerCase().split(" ");
+    if (words.length < 2) continue;
+    words.forEach((word, i) => {
+      if (word.length < 5) return;
+      for (const slip of [word.slice(0, 2) + word.slice(3), word.slice(0, -2) + word.at(-1) + word.at(-2)]) if (slip !== word) check(words.with(i, slip).join(" "), (found) => found.brands.length === 1 && found.brands[0] === brand && (!found.read || status(found).startsWith(`We read that as ${brand.name}.`)), `should be read as ${brand.name}`);
+    });
+  }
+}
+/** What they already have, or can't use, is left out, and the rest of its kind is there. */
+function haveIt() {
+  part = "something else";
+  const rest = (gone) => (found) => found.brands.length > 0 && !gone.test(JSON.stringify(found.brands.map((brand) => [brand.name, found.posted.get(brand.id), found.more, found.older])));
+  for (const say of ["K, we have F, need other options", "K, already use the F, what else", "K, got F, anything different", "K, we have the F already, what else do you have", "need other options for K, we already have F", "K. We’ve got F. Something else?"])
+    for (const [kind, form, gone] of [["mayo", "jars", /jar/i], ["Best Foods", "jars", /jar/i], ["Dove", "bars", /\bbar\b/i], ["Mentos", "strawberry", /strawberry/i], ["Lipton", "mint", /mint/i]]) check(say.replace("K", kind).replace(/\bF\b/, form), rest(gone), "should be the others");
+  for (const [name, gone] of [["Dove", /dove/i], ["Skittles", /skittles/i], ["Trix", /trix/i], ["OMO", /omo/i], ["Lysol", /lysol/i], ["Sunsilk", /sunsilk/i]])
+    for (const say of ["we can't use N", "we can’t sell N", "we have N, need something else", "we use N, any alternatives"]) check(say.replace("N", name), rest(gone), "should be the rest of its kind");
+  for (const typed of ["tea without mint, Lipton preferred", "tea no mint, prefer Lipton", "soap no bars, Dove preferred"]) check(typed, rest(/mint|\bbar\b/i), "should be there");
+  for (const [typed, says] of [["kinder but not white", "Kinder, without white."], ["omo and comfort, no lavender", "OMO and Comfort, without lavender."], ["candy, hold the skittles", /^\d+ items from \d+ brands, without Skittles\.$/], ["canned goods", "Cosmos says it carries canned goods and drinks. Ask what’s in."], ["Lipton and drinks", "Found Lipton. Cosmos says it carries canned goods and drinks, so ask what’s in."]]) check(typed, (found) => (says instanceof RegExp ? says.test(status(found)) : status(found) === says), `should say ${says}`);
+}
+
 /** Packs drawn for one thing, which mustn't stand over another. */
 const DRAWS = { dove: /\bbar\b/i, lysol: /spray/i, "best-foods": /jar|light|gallon|spread/i, nutella: /hazelnut/i, vaseline: /jelly/i, axe: /spray/i, "ferrero-rocher": /rocher|collection/i, mars: /mars bar/i, "milky-way": /milky/i, "lime-a-way": /bowl/i, efrutti: /burger/i, "tropigo-hawaii": /$^/, trolli: /bears/i, reeses: /cups/i, hersheys: /chocolate/i, "dove-pump": /wash|sanitizer|shampoo/i, "lysol-pump": /soap/i, "best-foods-squeeze": /squeeze/i };
 function limits() {
@@ -1272,7 +1317,7 @@ function exact() {
     const found = find(typed);
     const picked = found.kind === "all" ? [] : found.brands.map(({ id }) => only(found, id));
     const ways = [mainAsk(found).question, ...picked.map((one) => mainAsk(one).question), ...picked.flatMap((one) => [askBrand(one.brands[0], one), ...one.brands[0].posted.map((item) => askItem(one.brands[0], item, one))]), ...[...found.older, ...found.more].slice(0, 12).map((name) => askOlder(name, found))];
-    const closest = status(found).startsWith("Closest");
+    const closest = /^(?:Closest|We read)/.test(status(found));
     counts[part] += ways.length + 1;
     // An item nobody tapped isn't written beside words it doesn't quite fit.
     if (closest && ways[0].about.length > 0) wrong.push(`${part}: ${typed}\n     adds ${JSON.stringify(ways[0].about)}`);
@@ -1309,6 +1354,10 @@ if (asked) {
   refused();
   every();
   companies();
+  fromCompanies();
+  plurals();
+  slips();
+  haveIt();
   limits();
   together();
   brackets();
