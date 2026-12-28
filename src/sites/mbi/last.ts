@@ -5,7 +5,7 @@ import type { Product } from "./hours";
 import { mayBeInside } from "./either.ts";
 import { onlyThese, outsideLimit, packsOf } from "./only.ts";
 import { plainWater, retold } from "./retold.ts";
-import { afterNo, inDigits, packedOnly, theOthers, withoutReason } from "./settle.ts";
+import { afterNo, butThis, inDigits, inFull, packedOnly, theOthers, withoutReason } from "./settle.ts";
 import { allBut, allFood, lineByLine, notTheBrand, otherBrand, reworded } from "./wording.ts";
 import { list, sizesIn } from "./words.ts";
 
@@ -26,6 +26,8 @@ const OTHER_THINGS: [RegExp, string][] = [
   [/chocolate chip/gi, "chocolate"],
   [/(?:peanut|brown) butter/gi, "peanut"],
 ];
+/** Dial's soap is marked antibacterial on the packs MBI has posted, and its body wash doesn't say, so a no to that leaves all of it out. */
+const MARKED = "Dial";
 /** Everything a row prints, for one of its kinds, and what kind of thing it is. */
 const printed = (p: Product, text: string, kind = "", pack = p.pack) => {
   const { wanted } = refusals(text);
@@ -33,7 +35,7 @@ const printed = (p: Product, text: string, kind = "", pack = p.pack) => {
   const named = [p.brand, kind].some((name) => name && words(name).every((w) => wanted.has(w)));
   // The first name on the mixed row is one of its candies: Raisinets, beside Goobers.
   const type = p.is[0] === "raisinet" ? "candy" : p.is[0];
-  const all = [p.brand, p.name, p.full, kind, pack, named ? "" : type].filter(Boolean).join(" ");
+  const all = [p.brand, p.name, p.full, kind, pack, named ? "" : type, p.brand === MARKED ? "antibacterial" : ""].filter(Boolean).join(" ");
   return OTHER_THINGS.reduce((said, [thing, plain]) => (text.search(thing) < 0 && !(plain === "chocolate" && CHIP_INSIDE.test(text)) ? said.replace(thing, plain) : said), all);
 };
 const words = (name: string) => [...refusals(name).wanted];
@@ -98,6 +100,18 @@ function shorter(products: readonly Product[], text: string, got = search(produc
   const wants = short && search(products, short.want);
   return wants?.whole && wants.items.length > 0 && !wants.unsure && !wants.untold && !wants.respelled ? short : undefined;
 }
+/** "Cadbury no almond": a kind of bar as often as an allergy. The rows are close, and MBI has to check the almonds. */
+function noAlmond(products: readonly Product[], text: string, look: (part: string) => Found): Found | undefined {
+  const [, brand = "", no = ""] = /^\s*([^,;.!?]+?),?\s+(?:but )?(no|not|without) almonds?[\s.!]*$/i.exec(text) ?? [];
+  if (!products.some((p) => flat(p.brand).replace(/s$/, "") === flat(brand).replace(/s$/, ""))) return undefined;
+  const all = look(brand);
+  const nutty = (name: string) => /\bnuts?\b|almond|macadamia/i.test(name);
+  const like = all.items.flatMap((p) => {
+    const kinds = p.kinds?.filter((kind) => !nutty(kind));
+    return nutty(p.name) || kinds?.length === 0 ? [] : (kept(kinds && kinds.length < (p.kinds?.length ?? 0) ? { ...p, kinds } : p, text, false) ?? []);
+  });
+  return all.whole && like.length > 0 ? { ...all, text, items: [], like, whole: false, refused: true, part: `${no} almond` } : undefined;
+}
 /** Nothing to show for a "no" the search can't place, though it's printed on some of the rows: the rest of them. */
 const others = (products: readonly Product[], text: string, got: Found): Found =>
   (got.unsure || got.untold || got.refused) && got.items.length + got.like.length === 0 && dietRequest(text) === null ? (theOthers(text, (part) => read(products, part), (p) => kept(p, text, false)) ?? got) : got;
@@ -107,7 +121,7 @@ function read(products: readonly Product[], text: string): Found {
   if (food) return { ...look("chips"), text, items: food, like: [], whole: false, browse: true };
   const got = notTheBrand(text, look(text), look);
   if (got.unsure || got.untold || got.items.length + got.like.length === 0) {
-    const other = lineByLine(text, look) ?? allBut(text, look) ?? otherBrand(products, text, look);
+    const other = lineByLine(text, look) ?? allBut(text, look) ?? otherBrand(products, text, look) ?? butThis(text, look) ?? noAlmond(products, text, look);
     if (other) return other;
   }
   const short = shorter(products, text, got);
@@ -128,7 +142,7 @@ function ownNames(products: readonly Product[]) {
 /** What they typed, put the way the search reads it. */
 const settled = (products: readonly Product[], typed: string) => {
   const look = (part: string) => read(products, part);
-  const plain = withoutReason(packedOnly(inDigits(reworded(products, typed))), (word) => ownNames(products).has(word));
+  const plain = withoutReason(packedOnly(inDigits(reworded(products, inFull(typed)))), (word) => ownNames(products).has(word));
   const got = afterNo(plain, look);
   // The two answers are in their own words.
   return got.asks && plain !== typed ? { ...got, asks: afterNo(typed, look).asks ?? got.asks } : got;
@@ -139,13 +153,20 @@ export const find = (products: readonly Product[], typed: string, typing = false
   const { text, asks } = settled(products, typed);
   const found = onlyThese(text, read(products, text), (part) => read(products, part));
   const got = lastCheck(text, onTheWay(products, text, found, typing), typing);
+  // Every soap here is marked antibacterial, in the name or on the pack.
+  if (/\bantibacterial\b/i.test(text) && got.refused && got.items.length + got.like.length === 0) return { ...got, text: typed, untold: true, none: false, left: [] };
   if (!asks) return text === typed ? got : { ...got, text: typed };
   // Until they say, what could go either way isn't listed, and isn't called left out.
   return { ...got, text: typed, left: got.left.filter((name) => !asks.things.some((thing) => flat(name) === flat(thing))), missing: [], asks };
 };
 
+/** "Scratch that, 3 cs macaroni", "I don't need this anymore, send corned beef": the row they picked, unless they name it again. */
+const OFF = /^\W*(?:(?:sorry|actually|oh|wait|ok|hi|hello)\W+)*(?:(?:(?:we|i) )?(?:do ?n['’]?t|do not|no longer) (?:need|want) (?:this|that|it|these|those)(?: ones?| items?)?(?: (?:any ?more|now|after all))?|(?:please )?(?:scratch|forget|cancel|skip|nix|drop|remove|never ?mind) (?:this|that|it|these|those)(?: ones?| items?)?)(?: please| thanks)?\s*(?:[,;.!?\n–-]+|$)/i;
+const calledOff = (typed: string, named: (rest: string) => boolean) => OFF.test(typed) && !named(typed.replace(OFF, " "));
+
 /** They picked a row and their words turn it down. */
 export const turnsDown = (products: readonly Product[], id: string, typed: string): boolean => {
+  if (calledOff(typed, (rest) => find(products, rest).items.some((p) => p.id === id))) return true;
   const { text } = settled(products, typed);
   const row = products.find((p) => p.id === id);
   return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && (!kept(row, text, false) || outsideLimit(text, row, (part) => read(products, part)) || turnsAway(text, `${row.brand} ${row.name}`, printed(row, text, "", ""))));

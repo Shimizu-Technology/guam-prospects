@@ -56,11 +56,36 @@ export const packedOnly = (typed: string) => {
   return whole !== text ? whole : text.split(/([,;\n]\s*)/).map((part, at) => (at % 2 ? part : packed(part))).join("");
 };
 
+/** The same order in fewer turns of phrase. */
+const SHORTHAND: [RegExp, string][] = [
+  [/\banti[ -]?(?:bacterial|microbial|bac)\b/gi, "antibacterial"],
+  [/\bcr[eè]me cheese\b/gi, "cream cheese"],
+  [/\b(?:infants?|bab(?:y|ies)|newborns?)(?:['’]?s)? (?:cow )?milk\b|\bmilk (?:powder )?for (?:(?:an?|the|my|our|his|her|their|\d+)[ -])*(?:(?:new|little|small|months?|mos?|old|week|weeks)[ -])*(?:infants?|bab(?:y|ies)|newborns?)\b/gi, "baby milk"],
+  [/^\s*(?:(?:we|i)(?:['’]ve| have)? )?(?:stopped|quit) (?:using|buying|selling|ordering|carrying) /i, "no "],
+  [/^\s*(?:is|are) there no more ([^,;.!?]+)\?*\s*$/i, "any $1"],
+  [/\bno need(?: (?:for|of|the))? (?=\p{L})/giu, "no "],
+  [/(^|[\s,])!\s?(?=\p{L})/gu, "$1no "],
+  [/(^|[,;]\s*)((?:\p{L}[\p{L}’'-]*\s+){1,4})x(?=\s*[,;])/giu, "$1no $2"],
+  [/^((?=\s*\S+\s+(?!not\b)\S).*?\b(\p{L}{3,})\b.*?),?\s+not (?:the )?(?:regular|normal|plain|ordinary|usual) \2[\s.!]*$/iu, "$1"],
+];
+export const inFull = (text: string) => SHORTHAND.reduce((said, [short, full]) => said.replace(short, full), text);
+
+/** "No milk, but creamer": the one they named, as long as the other isn't something they may not eat. */
+export function butThis(text: string, search: Search): Found | undefined {
+  const { no, want } = /^\W*(?:no|not)(?: the| any| more)*\s+(?<no>[^,;.!?]+?),?\s+but\s+(?:(?:yes|we|i|need|want|send|get|the|some|just|only)\s+)*(?:to\s+)?(?<want>[^,;.!?]+?)[\s.!]*$/i.exec(text)?.groups ?? {};
+  if (!no || !want || mayBeInside(text, no) || /\b(?:no|not|or)\b/i.test(want) || !ruledOut(text, no)) return undefined;
+  const [theirs, all] = [search(no), search(want)];
+  if (!plain(theirs) || !plain(all) || !theirs.whole || !all.whole) return undefined;
+  // Milk is in chocolate and ice cream, and no row says so.
+  const items = all.items.filter((p) => !theirs.items.some(({ id }) => id === p.id) && !/chocolate|candy|ice cream|baby/i.test(p.group));
+  return items.length > 0 ? { ...all, text, items, like: [], whole: false, refused: true, left: [no.trim()] } : undefined;
+}
+
 type Search = (text: string) => Found;
 const plain = (found: Found) => !found.unsure && !found.untold && !found.browse && !found.service;
 const rowsOf = ({ items, like }: Found) => [...items, ...like];
 
-/** An order that can be read two ways: "pizza, no spaghetti, ketchup, soap". */
+/** An order that can be read two ways: "pizza, no spaghetti, ketchup and soap". */
 export interface Unsettled {
   things: string[];
   /** Their order again, saying they want these, or saying they don't. */
@@ -69,61 +94,81 @@ export interface Unsettled {
 }
 const NO = /^(.*?)(?:^|\s)(?:(?:but|and)\s+)?(?:no|not|without|w\/o|except|skip|minus|hold)(?:\s+(?:the|any|more))*\s+(\S.*)$/i;
 /** These start something they want, and so does an amount. */
-const WANTS = /^(?:(?:and|but)\s+)?(?:also|plus|then|need|want|send|get|give|add|just|only|we|i|please|pls|can|could|make|instead|\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|some|more|half)\s)/i;
-const THANKS = /[\s,]*\b(?:please|pls|plz|thanks|thank you|thx|tnx|salamat)\b[\s.!]*$/i;
+const WANTS = /^(?:(?:and|but)\s+)?(?:also|plus|then|need|want|send|get|give|add|just|only|we|i|please|pls|can|could|make|instead|any|other|another|plain|regular)\b|^(?:(?:and|but)\s+)?(?:\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|some|more|half)\s)/i;
+const AMOUNT_LAST = /\s(?:x\s?)?\d+\s*(?:x|cs|cases?|bx|box(?:es)?|bags?|ctns?|cartons?|pcs|trays?|dozen|each|ea)?\s*$/i;
+const THANKS = /[\s,]*\b(?:please|pls|plz|thanks|thank you|thx|tnx|salamat|lang)\b[\s.!]*$/i;
 
 /**
- * "Pizza, no spaghetti, ketchup": one thing after the no is wanted. A list after it, or a lone flavor, can be read two ways, so
- * they're asked. An amount, "also" or "plus" already says they want it. A word we don't know as a thing changes nothing.
+ * "Pizza, no spaghetti, ketchup, soap": what comes after the no is wanted. It could go either way when the list ends in "and", or
+ * when it's more of the same thing ("ice cream, no ube, drumstick"), so then they're asked. An amount, "also" or "plus" already
+ * says they want it. A word we don't know as a thing changes nothing.
  */
 export function afterNo(text: string, search: Search): { text: string; asks?: Unsettled } {
   if (text.length > 400 || !/,/.test(text) || !/\b(?:no|not|without|except|skip|minus|hold)\b|w\/o/i.test(text) || /\n/.test(text)) return { text };
   const parts = text.split(/(\s*[,;]\s*)/);
   const at = (i: number) => parts[i] ?? "";
-  const runs: { from: number; to: number; things: string[]; ask: boolean }[] = [];
-  let before = "";
+  const also: number[] = [];
+  const ask: { part: number; things: string[] }[] = [];
+  let [before, turned] = ["", false];
   for (let i = 0; i < parts.length; i += 2) {
     const [, own = "", refused = ""] = NO.exec(at(i)) ?? [];
+    const first = before === "" && !/\p{L}{2}/u.test(own);
     before = [before, refused ? own : at(i)].filter((part) => /\p{L}{2}/u.test(part)).join(", ");
     // What's inside a food is never settled here.
-    if (!refused || !before || !ruledOut(at(i), refused) || mayBeInside(text, refused) || /\b(?:just|only|but|send|need|want)\b/i.test(refused)) continue;
-    const things: string[] = [];
-    let to = i;
+    if (!refused || (!before && !first) || refused.includes(":") || !ruledOut(at(i), refused) || mayBeInside(text, refused) || /\b(?:just|only|but|send|need|want)\b/i.test(refused)) continue;
+    const run: { part: number; things: string[]; found: Found[] }[] = [];
+    let [sure, tied] = [false, false];
     for (let next = i + 2; next < parts.length && !at(next - 1).includes(";"); next += 2) {
-      const said = at(next).replace(THANKS, "").replace(/[\s.!]+$/, "").trim();
-      if (!said) continue;
-      if (WANTS.test(said) || NO.test(` ${said}`) || /\b(?:or|nor|no|not|only|just|for|by|is|are|was|were)\b/i.test(said) || sizesIn(said).length > 0) break;
-      const names = said.replace(/^and\s+/i, "").split(/\s+(?:and|&)\s+/i);
-      const found = names.map(search);
+      const typed = at(next).replace(THANKS, "").replace(/[\s.!]+$/, "").trim();
+      if (!typed) continue;
+      // "Chips not spicy, juice not mango": the juice is wanted, and has a no of its own.
+      const its = NO.exec(typed)?.[1]?.trim();
+      const said = (its || typed).replace(AMOUNT_LAST, "");
+      if (WANTS.test(said) || (!its && NO.test(` ${typed}`)) || /\b(?:or|nor|no|not|only|just|for|by|is|are|was|were)\b/i.test(said) || sizesIn(said).length > 0) break;
+      const things = said.replace(/^and\s+/i, "").split(/\s+(?:and|&)\s+/i);
+      const found = things.map(search);
       // The kit already takes it for refused, or it isn't a thing at all.
-      if (ruledOut(text, said) || names.some((name) => name.split(/\s+/).length > 5) || !found.every((one) => plain(one) && (rowsOf(one).length > 0 || one.known))) break;
-      things.push(...names);
-      to = next;
+      if (ruledOut(text, said) || things.some((name) => name.split(/\s+/).length > 5) || !found.every((one) => plain(one) && (rowsOf(one).length > 0 || one.known))) break;
+      run.push({ part: next, things, found });
+      sure ||= said !== typed;
+      tied ||= things.length > 1 || (run.length > 1 && /^and\s/i.test(said));
+      if (its) break;
     }
+    const last = run.at(-1);
     // "Ty, no gum, chips": they asked for nothing before the no, so it isn't "this, not that".
-    const asked = things.length > 0 ? rowsOf(search(before)) : [];
-    if (asked.length === 0) continue;
-    const said = list(things[0] ?? "");
-    // "Ice cream, no vanilla, chocolate": a flavor of what they asked for, not another thing.
-    const sort = things.length === 1 && asked.some((p) => !has(list(p.brand), said) && has(list([p.name, ...(p.kinds ?? [])].join(" , ")), said));
-    runs.push({ from: i + 2, to, things, ask: things.length > 1 || sort });
-    before = [before, ...things].join(", ");
-    i = to;
-  }
-  if (runs.length === 0) return { text };
-  const say = (how: (run: (typeof runs)[number]) => "also" | "no" | "") => {
-    const next = [...parts];
-    for (const run of runs) {
-      const word = how(run);
-      if (word === "also") next[run.from] = `also ${at(run.from).replace(/^and\s+/i, "")}`;
-      else if (word === "no") next.splice(run.from, run.to - run.from + 1, `${run.things.map((thing) => `no ${thing}`).join(", ")}${/[\s,]*(?:please|pls|plz|thanks|thank you|thx)[\s.!]*$/i.exec(at(run.to))?.[0] ?? ""}`, ...Array.from({ length: run.to - run.from }, () => ""));
+    const asked = !last ? [] : first ? rowsOf(search(refused)) : search(before).items;
+    if (!last || asked.length === 0) continue;
+    // "Hold the Doritos, chips": the wider thing after the no is wanted, and reads right as it is.
+    if (first && run.some(({ found }) => asked.every((p) => found.some(({ items }) => items.some(({ id }) => id === p.id))))) continue;
+    turned ||= first;
+    const same = ({ things, found }: (typeof run)[number]) => {
+      const rows = found.flatMap(({ items }) => items);
+      if (first) return rows.some((p) => asked.some(({ group }) => group === p.group));
+      return asked.some((p) => rows.some(({ id }) => id === p.id) || things.some((thing) => !has(list(p.brand), list(thing)) && has(list([p.name, ...(p.kinds ?? [])].join(" , ")), list(thing))));
+    };
+    for (const one of run) {
+      if (!sure && (tied || same(one))) ask.push(one);
+      else also.push(one.part);
     }
-    return next.join("");
+    before = [before, ...run.flatMap(({ things }) => things)].filter(Boolean).join(", ");
+    i = last.part - 2;
+  }
+  if (also.length + ask.length === 0) return { text };
+  const say = (yes: number[], no: typeof ask) => {
+    const next = [...parts];
+    for (const part of yes) next[part] = `also ${at(part).replace(/^and\s+/i, "")}`;
+    for (const { part, things } of no) next[part] = `${things.map((thing) => `no ${thing}`).join(", ")}${THANKS.exec(at(part))?.[0] ?? ""}`;
+    // "No ube, drumstick" reads best the other way round: "drumstick, no ube".
+    const turn = turned && no.length === 0 && next.length > 2;
+    return turn ? `${next.slice(2).join("").replace(/^also /, "").replace(THANKS, "").replace(/[\s.,;]+$/, "")}, ${at(0).trim()}` : next.join("");
   };
-  const first = runs.find(({ ask }) => ask);
-  if (!first) return { text: say(() => "also") };
+  if (ask.length === 0) {
+    // A no that comes first usually reads right as it is.
+    const now = turned ? search(text) : undefined;
+    return { text: now && plain(now) && rowsOf(now).length > 0 ? text : say(also, []) };
+  }
   // The answer changes only what they were asked about.
-  return { text: say(({ ask }) => (ask ? "no" : "also")), asks: { things: first.things, yes: say((run) => (run === first ? "also" : "")), no: say((run) => (run === first ? "no" : "")) } };
+  return { text: say(also, ask), asks: { things: ask.flatMap(({ things }) => things), yes: say(ask.map(({ part }) => part), []), no: say([], ask) } };
 }
 
 const LAST_NO = /^(.+?)[\s,;]+(?:but\s+|and\s+)?(?:no|not|without|w\/o|except|skip|minus)(?:\s+(?:the|any|in))*\s+((?:(?!\b(?:no|not|without|except|skip|minus|or|and|just|only|but)\b)[^,;\n])+?)(?:[\s,]*\b(?:please|pls|plz|thanks|thank you|thx)\b)*[\s.!]*$/i;
