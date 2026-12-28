@@ -48,7 +48,8 @@ const FORMS: RegExp[] = [
   made(`${HELLO}${HAD}(?<no>.+?)\\s+${LAST}${GAP}${THIS}\\s*,?\\s*(?:${WANT})(?!same|again|more|another|double)(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*,?\\s+(?:(?:is|are)\\s+)?(?:no\\s+longer|not)\\s+needed\\s*[,;.]\\s*(?:just\\s+|only\\s+|but\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:it['’]?s\\s+)?(?:no\\s+problem|no\\s+worries|fine|ok|okay|all\\s+good)\\s+if\\s+(?:you\\s?['’]?re\\s+|you\\s+are\\s+)?out\\s+of\\s+(?:the\\s+)?(?<no>.+?)\\s*[,;.]\\s*(?<yes>.+?)(?:\\s+(?:is|are|will\\s+be|would\\s+be)\\s+(?:fine|ok|okay|good|great))?${WHEN}${END}`),
-  made(`${HELLO}(?<yes>.+)\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s+${LATER}${END}`),
+  // "5 cs ketchup, Doritos later": only what has an amount of its own is wanted. "Doritos, ketchup can wait" is about both.
+  made(`${HELLO}(?<yes>\\d+\\s[^,;]+?(?:\\s*[,;]\\s*\\d+\\s[^,;]+?)*)\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?:the\\s+)?(?<no>(?!\\d)(?:(?!\\bcan\\s+wait\\b)(?:[^,;.]|\\.(?=\\S)))+?)\\s+(?!can\\s+wait\\b)${LATER}${END}`),
   made(`${HELLO}${LAST}\\s*,?\\s*${HAD}(?<no>.+?)${GAP}${THIS}\\s*,?\\s*(?:${WANT})?(?!same|again|more|another|double)(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}${HAD}(?<no>.+?)\\s+${LAST}${GAP}(?:${WANT})?(?!same|again|more|another|double)(?<yes>.+?)\\s+${THIS}${END}`),
   made(`${HELLO}(?:${ASK})?(?:swap(?:\\s+out)?|trade|exchange)\\s+${OURS}(?<no>.+?)\\s+(?:for|to|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),

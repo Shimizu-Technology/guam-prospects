@@ -1037,5 +1037,7 @@ test("last time and this time, besides, if not, and “20z”", () => {
     const rows = ids(find(products, typed).items);
     assert.ok(rows.length > 0 && !rows.includes(out), typed);
   }
+  for (const typed of ["Doritos, ketchup can wait till next month", "corned beef, Doritos and ketchup can wait till next month"]) assert.equal(shownFor(typed).length, 0, typed);
+  for (const typed of ["2 cs butter sheets, Doritos, ketchup next week", "2 cs butter sheets, Doritos, ketchup can wait till next month"]) assert.doesNotMatch(rowsFor(typed).rows, /ketchup/i, typed);
   for (const typed of ["chocolate if no nuts", "ice cream if no milk", "besides nuts, need chocolate"]) assert.equal(shownFor(typed).length, 0, typed);
 });
