@@ -31,8 +31,11 @@ export function doorsNote(now: OrderClock): string {
 export interface Opening {
   /** The time and the doors. */
   kicker: string;
-  /** One thought. */
+  /** The bread, whatever day it is. */
   headline: string;
+  /** The deadline, right under it. Near a big holiday, to call. */
+  rule: string;
+  /** What it rests on, or the holiday. */
   line: string;
   /** Lead with the phone only when somebody is likely to answer it. */
   action: "call" | "breads";
@@ -66,8 +69,10 @@ export function promiseTerms(now: OrderClock): string {
 export const closing = (now: OrderClock) => (breadHoliday(now) === null ? promiseLine(now, now.today) : "Call to check pickup days.");
 
 /** What the promise rests on, after what needs no promise: anyone can walk in. */
-export const TERMS = "Baked fresh daily, with most varieties in the shop. A deposit guarantees yours. Artisan takes two days.";
+export const TERMS = "Most varieties are in the shop. A deposit guarantees yours. Artisan takes two days.";
 const HOLIDAYS = "The shop is open most holidays.";
+/** Their own words: baked fresh daily, in Barrigada. */
+export const HEADLINE = "Fresh bread, baked daily in Barrigada.";
 
 /** What the page says first: the clock, the bread they can have, and what to do about it. */
 export function opening(now: OrderClock): Opening {
@@ -76,21 +81,22 @@ export function opening(now: OrderClock): Opening {
   const state = doors(now);
   const action = state === "closed" ? "breads" : "call";
 
+  const headline = HEADLINE;
   if (holidayToday(now)) {
-    return { kicker: `${time} on ${holidayOn(today)}`, headline: "Call before you come.", line: `The shop is open most holidays, 6${NB}am to 8${NB}pm.`, action: phase === "before-open" ? "breads" : "call" };
+    return { kicker: `${time} on ${holidayOn(today)}`, headline, rule: "Call before you come.", line: `The shop is open most holidays, 6${NB}am to 8${NB}pm.`, action: phase === "before-open" ? "breads" : "call" };
   }
   const holiday = holidayOn(today + 1) ? today + 1 : breadHoliday(now);
   const kicker = state === "open" ? `${time}. Open until${NB}8.` : phase === "before-open" ? `${time}. Opens at${NB}6.` : holiday === today + 1 ? `${time}. Closed now.` : `${time}. Closed until 6${NB}am.`;
   if (holiday !== null) {
     // The night before, the first question is whether the shop opens at all.
     const come = phase === "after-close" && holiday === today + 1;
-    return { kicker, headline: `${holidayNote(holiday, today)}. Call ${come ? "before you come" : "to check pickup days"}.`, line: come ? HOLIDAYS : "Or come in and see what’s on the shelves.", action };
+    return { kicker, headline, rule: `Call ${come ? "before you come" : "to check pickup days"}.`, line: `${holidayNote(holiday, today)}. ${HOLIDAYS}`, action };
   }
   const left = CUTOFF - minutes;
   if (state === "open" && left >= 0 && left <= 30) {
-    return { kicker, headline: `${left === 0 ? "Last minute" : `${left} ${left === 1 ? "minute" : "minutes"} left`} to order for ${weekday(today + 1)} pickup.`, line: TERMS, action };
+    return { kicker, headline, rule: `${left === 0 ? "Last minute" : `${left} ${left === 1 ? "minute" : "minutes"} left`} to order for ${weekday(today + 1)} pickup.`, line: TERMS, action };
   }
-  return { kicker, headline: promiseLine(now, today), line: TERMS, action };
+  return { kicker, headline, rule: promiseLine(now, today), line: TERMS, action };
 }
 
 /** Whether a time tried on the slider has already gone by. */
@@ -108,25 +114,34 @@ export function tryAt(now: OrderClock, shown: OrderClock): string {
   return `${past2 ? `That’s past${NB}2. ` : ""}${promiseLine(shown, now.today)}`;
 }
 
-/** What the slider is for. Near a big holiday every time on it says the same thing, so that's said first. */
+const everyTime = (day: number) => [OPENS, CUTOFF, LAST].map((minutes) => breadHoliday(orderClockAt(day, minutes)));
+/** What the slider is for. Near a big holiday it starts on the first day that's clear of it, and says so. */
 export function tryLine(now: OrderClock): string {
-  const near = [OPENS, CUTOFF, LAST].map((minutes) => breadHoliday(orderClockAt(sliderDay(now), minutes)));
-  return near.every((holiday) => holiday !== null) ? `${holidayNote(near[0]!, now.today)}. Call first, whatever time you order.` : "Slide it to see which day you’d pick up.";
+  const day = sliderDay(now);
+  if (day === nextShopDay(now)) return "Slide it to see which day you’d pick up.";
+  const near = everyTime(nextShopDay(now))[0]!;
+  return `Order by 2${NB}pm ${weekday(day)}, pick up ${weekday(day + 1)}. Before that, call first: ${holidayNote(near, now.today).replace(/^To/, "to")}.`;
 }
 
 /** The ticket on a shelf: the day in large type, and what it depends on under it. */
 export type Ticket = [day: string, condition: string];
-const callFirst = (holiday: number): Ticket => ["Call first", `${shortDate(holiday)} is ${holidayOn(holiday)}`];
+/** The heading over the shelf says which holiday, once. */
+const CALL_FIRST: Ticket = ["Call first", "to check your day"];
 
 /** The bakery's promise. Which breads are out on a given day isn't published, so a ticket never says that. */
 export function breadTicket(now: OrderClock, shown: OrderClock): Ticket {
   const { holiday, promise } = rule({ item: BREAD, at: shown });
-  if (holiday !== null) return callFirst(holiday);
+  if (holiday !== null) return CALL_FIRST;
   const gone = isPast(now, shown) && now.minutes > CUTOFF && promise!.by === now.today;
   const by = promise!.by === shown.today && shown.today === now.today ? "" : ` ${dayName(promise!.by, now.today)}`;
   return [`Guaranteed ${shortDate(promise!.day).replace(" ", NB)}`, gone ? `if ordered by${NB}2` : `order by${NB}2${by}`];
 }
 
+/** "New Year’s Eve" */
+const theDayBefore = (holiday: number) => {
+  const name = holidayOn(holiday)!;
+  return /^New Year/.test(name) ? "New Year’s Eve" : name === "Christmas" ? "Christmas Eve" : `the day before ${name}`;
+};
 export interface Artisan {
   day: number;
   holiday: number | null;
@@ -140,7 +155,8 @@ export function artisan(now: OrderClock, shown: OrderClock = now): Artisan {
   const day = earliest!;
   const soonest = `Two days ahead, so ${weekday(day)} at the earliest.`;
   if (holiday !== null) {
-    return { day, holiday, line: `${soonest} ${holiday === day ? `That’s ${holidayOn(day)}` : holidayNote(holiday, now.today)}, so call first.`, ticket: callFirst(holiday) };
+    const why = holiday === day ? `it’s ${holidayOn(day)}` : holiday === day + 1 ? `it’s ${theDayBefore(holiday)}` : holidayNote(holiday, now.today).replace(/^To/, "to");
+    return { day, holiday, line: `Earliest ${longDate(day)}. Call first, ${why}.`, ticket: ["Call first", `for ${shortDate(day).replace(" ", NB)}`] };
   }
   const first = `Earliest ${shortDate(day)}`;
   if (check) return { day, holiday, line: `${soonest} ${shown === now ? "It’s" : "That’s"} past${NB}2, so call to check.`, ticket: [first, "call to check"] };
@@ -149,8 +165,13 @@ export function artisan(now: OrderClock, shown: OrderClock = now): Artisan {
   return { day, holiday, line: `Two days ahead: order ${when} for ${weekday(day)}.`, ticket: [first, `if ordered ${when}`] };
 }
 
-/** The day on the slider: today, or tomorrow once the shop has closed. */
-export const sliderDay = (now: OrderClock): number => nextShopDay(now);
+/** The day on the slider: today, or tomorrow once the shop has closed. When a big holiday gives every time that day the same answer, the first day clear of it. */
+export function sliderDay(now: OrderClock): number {
+  let day = nextShopDay(now);
+  if (everyTime(day).some((holiday) => holiday === null)) return day;
+  while (everyTime(day).some((holiday) => holiday !== null)) day++;
+  return day;
+}
 
 /** Where the thumb rests before anybody moves it: the real time today, opening time tomorrow. */
 export const sliderRest = (now: OrderClock): number => (sliderDay(now) === now.today ? Math.max(OPENS, now.minutes) : OPENS);

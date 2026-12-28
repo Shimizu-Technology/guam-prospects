@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
-import { addOffer, backToFirst, bringBack, formFor, messageFor, refusedSince, sendTo, takeOff, tapAgain, typeWords, type Draft } from "./draft";
+import { addOffer, backToFirst, bringBack, formFor, keepIt, messageFor, sendTo, stillAsking, takeOff, tapAgain, typeWords, type Draft } from "./draft";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -41,9 +41,16 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     const next = { ...draft, ...change };
     drafts.set(key, next);
     setDraft(next);
+    setStill(false);
   }
+  /** Their words may have moved on from the item, so it's asked before anything is shown as their message. */
+  const [still, setStill] = useState(false);
+  const keep = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (still) keep.current?.focus();
+  }, [still]);
   const form = formFor(asking, draft, now, trial ? shown : undefined);
-  const { about, asked, item, off, instead, first, elsewhere, words, offers, fields, notes } = form;
+  const { about, asked, item, off, instead, first, elsewhere, words, offers, fields, notes, leave } = form;
   const { title, rows, terms, cake, to } = about;
   const { day, size, flavor, wording, photo } = fields;
   const [opened] = useState(now);
@@ -82,9 +89,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    // They said no to the item in the box. It comes off, with Put back beside it, before anything is shown as their message.
-    const refused = refusedSince(draft, form);
-    if (refused) return edit(refused);
+    if (stillAsking(draft, form, now)) return still ? keep.current?.focus() : setStill(true);
     setPreview(true);
   };
   const box = useRef<HTMLTextAreaElement>(null);
@@ -103,6 +108,14 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
     </div>
   );
 
+  const without = leave.length > 0 && (
+    <div className="cb-moved" role="status">
+      {leave.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+
   return (
     <Sheet title={title} onClose={onClose} step={preview} onStepBack={() => setPreview(false)}>
       {preview ? (
@@ -110,6 +123,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
           <p>
             <strong>Demo only. Nothing was sent.</strong> This message would go to <strong className="cb-address">{to}</strong>
           </p>
+          {without}
           {caution}
           <p className="kit-message">{messageFor(form, { name, reply })}</p>
           <div className="kit-actions">
@@ -160,11 +174,6 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
                 Put back “{item}”
               </button>
             )}
-            {off && draft.refused && (
-              <p className="cb-instead" role="status">
-                You said no to {item}, so it’s off your message.
-              </p>
-            )}
             {instead && <p className="cb-instead">{instead}</p>}
             {first && (
               <button type="button" className="kit-suggest" onClick={() => change(backToFirst(draft))}>
@@ -189,6 +198,7 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
             <span>Your question</span>
             <textarea ref={box} rows={3} required value={words} onChange={(e) => edit(typeWords(draft, form, e.target.value, now))} />
           </label>
+          {without}
           {elsewhere && (
             <button type="button" className="kit-suggest" onClick={() => change(sendTo(draft, elsewhere))}>
               Send to {elsewhere} instead
@@ -254,6 +264,25 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
               <input type="text" required autoComplete="email" value={reply} onChange={(e) => setReply((asker.reply = e.target.value))} />
             </label>
           </div>
+          {still && item && (
+            <div className="cb-still" role="group" aria-labelledby="cb-still">
+              <p id="cb-still">Still asking about {item}?</p>
+              <button
+                ref={keep}
+                type="button"
+                className="kit-button"
+                onClick={() => {
+                  edit(keepIt(draft, form));
+                  setPreview(true);
+                }}
+              >
+                Keep it
+              </button>
+              <button type="button" className="kit-button" data-quiet="" onClick={() => change(takeOff(draft, form))}>
+                Remove it
+              </button>
+            </div>
+          )}
           <div className="kit-actions">
             <button ref={previewButton} type="submit" className="kit-button">
               Preview message

@@ -3,7 +3,7 @@ import { dayIn, timeIn } from "./days";
 import { dayName, holidayNote, isPast } from "./opening";
 import { clockTime, CLOSES, donutDays, doors, holidayToday, longDate, nextShopDay, OPENS, weekday, type OrderClock } from "./order-clock";
 import { limitLines, rule, type Subject } from "./rules";
-import { cakeNamed, datesFor, find, isCake, isRegular, read, ruledOut, sameDay, wordsFor } from "./search";
+import { cakeNamed, datesFor, find, isCake, isRegular, read, ruledOut, sameDay, wordsFor, wrongDay } from "./search";
 import site from "./site.json";
 import { aboutSize, sizeFor, SIZES } from "./sizes";
 import type { Asking } from "./state";
@@ -247,7 +247,8 @@ export function cautions(about: Asking, now: OrderClock, answers: Answers): stri
   // The time in the field for it, or the one in their own words.
   const time = timeIn(day) ?? timeIn(saidBy(about, now, words));
   const shut = time && (time.minutes < OPENS || time.minutes >= CLOSES) ? [`The shop is open 6\u00a0am to 8\u00a0pm, so it’s closed at ${time.typed.replace(" ", "\u00a0")}.`] : [];
-  return [...dayLines(about, now, answers), ...shut];
+  const which = about.kind === "item" && dayIn(day || saidBy(about, now, words), now)?.day === undefined ? wrongDay([about.item], day || saidBy(about, now, words)) : [];
+  return [...which, ...dayLines(about, now, answers), ...shut];
 }
 /** What the buyer said for themselves. A question of ours they added with a tap, alone in the box, isn't that. */
 const saidBy = (about: Asking, now: OrderClock, words: string) => (question(about, now).offers.includes(words.trim()) ? "" : words);

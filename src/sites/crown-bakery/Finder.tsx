@@ -1,7 +1,6 @@
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { createContext, Fragment, useContext, useDeferredValue, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
-import { CakeTop } from "./CakeTop";
 import { BreadArt, type BreadArtName } from "./BreadArt";
 import { BASE, Jump, Photo, SEARCH_ID } from "./Frame";
 import { bands, FILLINGS, FROSTINGS, noticeText, pages, type Group, type Item, type Page } from "./menu";
@@ -44,7 +43,6 @@ const DRAWN: Record<string, BreadArtName> = { "French Baguette": "baguette", "So
 const PICTURE = {
   ube: "Ube cream being piped onto purple-glazed donuts, with a row topped in toasted coconut",
   slices: "Slices of dark pumpernickel and a lighter bread, fanned out on a wooden board",
-  haupia: "Haupia Sunrise cake covered in coconut, surrounded by coconuts, mangoes and guava",
 };
 
 function Row({ item, side, detail, art, usual, closest, found }: { item: Item; closest?: boolean; /** In search results, where nothing above says which menu it is on. */ found?: boolean; side?: string | null; detail?: string; art?: BreadArtName; usual?: string }) {
@@ -93,19 +91,24 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
       className={tucked ? `cb-group-photo cb-photo-${group.photo}` : ""}
       alt={PICTURE[group.photo]}
       sizes={tucked ? "(max-width: 699px) 100vw, 330px" : "(max-width: 699px) 100vw, 420px"}
-      fallback={group.photo === "haupia" ? <CakeTop w={9} h={9} round /> : <BreadArt name={group.photo === "ube" ? "donut" : "rye"} />}
+      fallback={<BreadArt name={group.photo === "ube" ? "donut" : "rye"} />}
     />
   );
   const choices = group.choices && (
     <dl className="cb-choices">
-      <div>
-        <dt>Fillings</dt>
-        <dd>{capital(FILLINGS)}</dd>
-      </div>
-      <div>
-        <dt>Frostings</dt>
-        <dd>{capital(FROSTINGS)}</dd>
-      </div>
+      {[["Fillings", FILLINGS], ["Frostings", FROSTINGS]].map(([title, all]) => (
+        <div key={title}>
+          <dt>{title}</dt>
+          <dd>
+            <span>{capital(all!)}</span>
+            <ul>
+              {all!.split(/, | and /).map((one) => (
+                <li key={one}>{capital(one)}</li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+      ))}
     </dl>
   );
   if (group.folds && phone) {
@@ -134,7 +137,7 @@ function GroupList({ group, folded, onFold, picture }: { group: Group; /** On a 
     );
   }
   return (
-    <section className="cb-group" data-drawn={lead || undefined} data-feature={group.items.every(({ days }) => days) || undefined} data-photo={(tucked && group.photo) || undefined}>
+    <section className="cb-group" data-drawn={lead || undefined} data-feature={group.items.every(({ days }) => days) || undefined} data-photo={(tucked && group.photo) || undefined} data-choices={group.choices || undefined}>
       <div className="cb-group-head">
         <h2>{group.title}</h2>
         {group.note && (
@@ -318,7 +321,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   function stillThere(about: Exclude<Asking, { kind: "search" }>, typed: string) {
     const found = find(page, typed);
     if (found.held) return false;
-    return about.kind === "item" ? found.rows.includes(about.item) : about.kind === "size" ? found.sizes.some(({ name }) => name === about.size) : found.regular;
+    return about.kind === "item" ? found.rows.some(({ id }) => id === about.item.id) : about.kind === "size" ? found.sizes.some(({ name }) => name === about.size) : found.regular;
   }
   /** The address is settled before a sheet adds its own step to the history. */
   function askHere(about: Asking) {

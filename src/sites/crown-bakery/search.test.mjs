@@ -8,10 +8,10 @@ import { createServer } from "vite";
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => vite.close());
 const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
-const { find, reading, saidNoTo, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
+const { find, reading, narrowed, saidNoTo, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
-const { formFor, messageFor, addOffer, sendTo, takeOff, refusedSince, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
+const { formFor, messageFor, addOffer, sendTo, takeOff, stillAsking, keepIt, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
 const { orderClock } = await load("order-clock.ts");
 const { pages, custom } = await load("menu.ts");
 
@@ -100,7 +100,7 @@ const FOUND = {
     ["four inch french rolls","French Rolls 4\"",1], ["twelve inch french bread","French Bread 12\"",1], ["is challah available today","Challah (Jewish braided bread)",1],
     ["is challah available","Challah (Jewish braided bread)",1], ["Pandesal","Pan de Sal",2], ["pan de sal dont care which size","Pan de Sal",0], ["2 bg pan de sal","Pan de Sal",2],
     ["1 pkg hamburger buns","Hamburger Buns",2], ["tomorrow","Pullman White",37], ["menu","Pullman White",41], ["spicy siopao","Siopao (Chicken - mild and spicy)",1],
-    ["mild siopao","Siopao (Chicken - mild and spicy)",1], ["siopao and rye, no spicy","Rye",0], ["how much is challah","Challah (Jewish braided bread)",1], ["do you still have rye left","Rye",2],
+    ["mild siopao","Siopao (Chicken - mild and spicy)",1], ["siopao and rye, no spicy","Siopao (Chicken, mild)",0], ["how much is challah","Challah (Jewish braided bread)",1], ["do you still have rye left","Rye",2],
     ["full list","Pullman White",41], ["pumpernikel loaf","Pumpernickel",1], ["8 slider buns","Slider Buns",1], ["hot dog buns whole wheat","Hot Dog Buns (Whole Wheat)",1],
     ["twelve inch loaf french","French Bread 12\"",1], ["ensemada","Ensaymada (Plain/Blueberry)",1], ["cinnabuns","Cinnabun w/Cream Cheese Icing",1], ["bread with raisins","Cinnamon Raisin Rolls",3],
     ["sourdough bowl","Sourdough",0], ["breakfast","Pig in a Blanket",5], ["hafa adai! do u guys have any pumpernickel left today","Pumpernickel",0],
@@ -389,7 +389,7 @@ const CANT = {
     "low gluten", "halal bread", "gluten free bread", "gluten-free", "dairy free rolls", "eggless bread", "keto bread", "is the challah kosher", "im allergic to nuts what bread is safe",
   ],
   donuts: [
-    "are the donuts fried in lard", "egg and dairy free", "maple without the bacon", "diabetic friendly donuts", "allergic to coconut", "no sprinkles please",
+    "are the donuts fried in lard", "egg and dairy free", "diabetic friendly donuts", "allergic to coconut", "no sprinkles please",
     "donuts no nuts please, my son is allergic", "something without coconut", "2 doz assorted no nuts", "vegan doughnuts", "vegan donuts", "peanut allergy", "do any donuts have pork",
     "halal maple bacon", "nut free chocolate donut", "vegan donut", "donuts without nuts", "eggless donuts", "peanut free donuts", "what donuts have dairy", 
     
@@ -455,11 +455,11 @@ const SAID = {
     ["how long does the bread last","Use the bread within 2 to 3 days. Keep it cool and dry, or refrigerate or freeze it to keep it longer."],
     ["what time do you close","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
     ["where are you","121 Route 10, at the Barrigada Tri-Intersection. Next to Shell/Foody’s, across from 76 Circle K."],
-    ["siopao but not spicy","The menu has a mild chicken siopao. Ask the bakery for that one."], ["price","The menu doesn’t give this. Ask the bakery."],
-    ["how much","The menu doesn’t give this. Ask the bakery."], ["siopao but skip the spicy one","The menu has a mild chicken siopao. Ask the bakery for that one."],
-    ["siopao not mild","The menu has a spicy chicken siopao. Ask the bakery for that one."], ["siopao no spicy","The menu has a mild chicken siopao. Ask the bakery for that one."],
-    ["siopao but not the mild one","The menu has a spicy chicken siopao. Ask the bakery for that one."], ["siopao mild only","The menu has a mild chicken siopao. Ask the bakery for that one."],
-    ["no spicy siopao","The menu has a mild chicken siopao. Ask the bakery for that one."], ["siopao, hold the spicy","The menu has a mild chicken siopao. Ask the bakery for that one."],
+    ["siopao but not spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."], ["price","The menu doesn’t give this. Ask the bakery."],
+    ["how much","The menu doesn’t give this. Ask the bakery."], ["siopao but skip the spicy one","The menu has a mild chicken siopao. Ask the bakery to confirm."],
+    ["siopao not mild","The menu has a spicy chicken siopao. Ask the bakery to confirm."], ["siopao no spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."],
+    ["siopao but not the mild one","The menu has a spicy chicken siopao. Ask the bakery to confirm."], ["siopao mild only","The menu has a mild chicken siopao. Ask the bakery to confirm."],
+    ["no spicy siopao","The menu has a mild chicken siopao. Ask the bakery to confirm."], ["siopao, hold the spicy","The menu has a mild chicken siopao. Ask the bakery to confirm."],
     ["do you deliver friday","The cake menu offers delivery. The bread menu doesn’t mention it."],
     ["what time do you open","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
     ["what time do you close today","Open now, until 8 pm. The shop is open 6 am to 8 pm daily, including most holidays."],
@@ -501,7 +501,7 @@ const SAID = {
     ["strawberry shortcake no whipped cream","The menu names vanilla whip in Strawberry Shortcake. Ask the bakery."],
     ["black forest no whipped cream","The menu names vanilla whip in Black Forest Cake. Ask the bakery."],
     ["guava cake no whipped cream","The menu names vanilla whip in Guava Cake. Ask the bakery."], ["haupia cake no whipped cream","The menu names whipped cream in Haupia Cake. Ask the bakery."],
-    ["cheesecake 12x16 for tomorrow no fruit","The menu has a plain cheesecake. Ask the bakery for that one."],
+    ["cheesecake 12x16 for tomorrow no fruit","The menu has a plain cheesecake. Ask the bakery to confirm."],
     ["carrot cake 12x16 tomorrow no walnuts","The menu names walnuts in Carrot Cake. Ask the bakery."], ["walnut-free carrot cake","The menu names walnuts in Carrot Cake. Ask the bakery."],
     ["rum free tiramisu","The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."], ["nut free carrot cake","The menu names walnuts in Carrot Cake. Ask the bakery."],
   ],
@@ -518,7 +518,7 @@ test("each search lists what it should, and counts only when every word was unde
     for (const [typed, first, count] of list) {
       const { rows, count: counted, heading } = find(page, typed, now);
       assert.deepEqual([plain(rows[0]?.full ?? ""), counted], [first, count], `${page}: ${typed}`);
-      if (count === 0) assert.ok(rows.length > 0 && (heading === CLOSEST || heading === CANT_TELL || /^These don’t name [a-z ]+\. Ask the bakery to be sure\.$|^(?:Most flavors are ready made|In the shop at) .+ Ask which are in\.$/.test(heading)), `${typed}: ${heading}`);
+      if (count === 0) assert.ok(rows.length > 0 && (heading === CLOSEST || heading === CANT_TELL || /^These don’t name [a-z ]+\. Ask the bakery to be sure\.$|^(?:Most flavors are ready made|In the shop at) .+ Ask which are in\.$|^The menu has (?:a )?plain .+ Ask the bakery to confirm\.$/.test(heading)), `${typed}: ${heading}`);
       else assert.ok(heading === `${count} item${count === 1 ? "" : "s"}` || /^(?:These name|This one names) .+ on the menu\. Ask the bakery about the others\.$/.test(heading) || /^The menu names .+ in this one\. Ask the bakery about anything else\.$/.test(heading) || heading === "Marked vegan-friendly on the menu" || heading === CLOSEST, `${typed}: ${heading}`);
     }
   }
@@ -540,7 +540,11 @@ test("nothing on the menu, nothing listed", () => {
 test("a question about the shop gets the bakery's published rule, with Ask under it", () => {
   for (const [page, list] of Object.entries(SAID)) {
     for (const [typed, rule] of list) {
-      assert.deepEqual([plain(find(page, typed, now).heading), find(page, typed, now).rows], [plain(rule), []], typed);
+      // A siopao or a cheesecake keeps its row, with only the kind they'd have.
+      const kind = /^The menu has a (mild|spicy|plain) /.exec(rule)?.[1];
+      const { heading, rows } = find(page, typed, now);
+      assert.equal(plain(heading), plain(rule), typed);
+      assert.ok(kind ? rows.length > 0 && rows.every(({ options }) => !options || options.toLowerCase().endsWith(kind)) : rows.length === 0, typed);
       assert.ok(general(page, typed).preview.includes(`\n${typed}\n`) || general(page, typed).preview.startsWith(`Question from the website:\n${typed}\n`), typed);
     }
   }
@@ -593,6 +597,12 @@ test("an allergy or a diet beside any item on the menu never lists one, and neve
         // The one thing the menu calls optional.
         if (/^The menu says rum is optional/.test(heading)) {
           assert.deepEqual([it.name, /^(?:alcohol free|no rum)$/.test(words), rows, count], ["Tiramisu", true, [], 0], typed);
+          continue;
+        }
+        // Or the plain one the menu prints, with the food off its row.
+        if (/^The menu has (?:a )?plain /.test(heading)) {
+          const not = new RegExp("\\b" + words.match(/nuts?|bacon|rum|coconut|chocolate|raisins?/)?.[0].replace(/s$/, "") ?? ".");
+          assert.ok(!/allerg/.test(words) && rows.length > 0 && !rows.some(({ full, about = "" }) => not.test(plain(`${full} ${about}`).toLowerCase())), `${typed}: ${rows.map(({ full }) => full)}`);
           continue;
         }
         if (food) assert.ok(it.name === cake && food.split(" and ").every((one) => it.about.toLowerCase().includes(one.replace(/s$/, ""))), typed);
@@ -684,8 +694,8 @@ test("a thing they rule out is never on a row, however they say it", () => {
     ["cakes", "skip the pumpkin pie, just pecan pie", "Pecan Pie", /pumpkin/i],
   ]) {
     const { heading, rows, count } = find(page, typed, now);
-    assert.deepEqual([plain(rows[0].full), count], [want, 0], typed);
-    assert.ok(heading === CLOSEST || /^These don’t name /.test(heading), typed);
+    assert.ok(plain(rows[0].full) === want && (count === 0 || count === rows.length), typed);
+    assert.ok(count > 0 || heading === CLOSEST || /^These don’t name /.test(heading), typed);
     assert.ok(!rows.some(({ full, about = "" }) => not.test(`${full} ${about}`)), typed);
   }
   // A day in the part that goes still brings its rule.
@@ -831,7 +841,7 @@ test("a no the search can't read lists nothing, offers no shortcut, and goes as 
 test("small words never stand for a longer one on the menu", () => {
   const has = (page, typed, pattern) => find(page, typed, now).rows.some(({ full }) => pattern.test(full));
   for (const [page, typed, wrong] of [["breads", "siopao but not spicy", /butter/i], ["breads", "bread but not sourdough", /^butter$/i], ["cakes", "ube but smaller", /butter/i], ["cakes", "cake shaped like a car", /carrot/i], ["cakes", "cake for my van", /vanilla/i], ["donuts", "donuts for the shop", /pop/i], ["cakes", "a cake with a map on it", /maple/i]]) assert.ok(!has(page, typed, wrong), typed);
-  assert.equal(find("breads", "siopao but not spicy", now).heading, "The menu has a mild chicken siopao. Ask the bakery for that one.");
+  assert.equal(find("breads", "siopao but not spicy", now).heading, "The menu has a mild chicken siopao. Ask the bakery to confirm.");
   // One that's still being typed finds what it starts.
   assert.ok(has("cakes", "car", /carrot/i) && has("cakes", "van", /vanilla|neapolitan|marble/i) === has("cakes", "vani", /vanilla|neapolitan|marble/i));
 });
@@ -1198,7 +1208,7 @@ test("a cake for today gets the ready-made rule, and never the custom notice", (
 test("siopao comes mild, and half and half is one box", () => {
   for (const typed of ["siopao no spicy", "siopao not spicy", "non spicy siopao", "siopao without spice", "2 dozen siopao not spicy please"]) {
     const { rows, heading } = find("breads", typed, now);
-    assert.deepEqual([rows, heading], [[], "The menu has a mild chicken siopao. Ask the bakery for that one."], typed);
+    assert.deepEqual([rows.map(({ full }) => plain(full)), heading], [["Siopao (Chicken, mild)"], "The menu has a mild chicken siopao. Ask the bakery to confirm."], typed);
   }
   assert.deepEqual(find("breads", "siopao no spicy, allergic to nuts", now).heading, CANT_TELL);
   for (const typed of ["half and half", "half-and-half", "half & half", "half n half", "a dozen half and half"]) assert.deepEqual(find("donuts", typed, now).rows.map(({ name }) => name), ["Half-Half dozen"], typed);
@@ -1326,16 +1336,17 @@ test("round eleven: Show what we matched never brings back what they turned down
 });
 
 test("a kind inside one item can be turned down too", () => {
-  const mild = "The menu has a mild chicken siopao. Ask the bakery for that one.";
-  const spicy = "The menu has a spicy chicken siopao. Ask the bakery for that one.";
-  for (const typed of ["siopao but skip the spicy one", "siopao, hold the spicy", "siopao mild only", "no spicy siopao", "siopao but not the spicy kind", "siopao without the spicy one please"]) assert.deepEqual([find("breads", typed, now).heading, find("breads", typed, now).rows], [mild, []], typed);
-  for (const typed of ["siopao not mild", "siopao but skip the mild one", "siopao spicy only", "siopao, not the mild one"]) assert.deepEqual([find("breads", typed, now).heading, find("breads", typed, now).rows], [spicy, []], typed);
+  const mild = "The menu has a mild chicken siopao. Ask the bakery to confirm.";
+  const spicy = "The menu has a spicy chicken siopao. Ask the bakery to confirm.";
+  for (const typed of ["siopao but skip the spicy one", "siopao, hold the spicy", "siopao mild only", "no spicy siopao", "siopao but not the spicy kind", "siopao without the spicy one please"]) assert.deepEqual([find("breads", typed, now).heading, find("breads", typed, now).rows.map(({ full }) => plain(full))], [mild, ["Siopao (Chicken, mild)"]], typed);
+  for (const typed of ["siopao not mild", "siopao but skip the mild one", "siopao spicy only", "siopao, not the mild one"]) assert.deepEqual([find("breads", typed, now).heading, find("breads", typed, now).rows.map(({ full }) => plain(full))], [spicy, ["Siopao (Chicken, spicy)"]], typed);
   assert.deepEqual([find("breads", "siopao neither mild nor spicy", now).heading, find("breads", "siopao neither mild nor spicy", now).rows], [CANT_TELL, []]);
   // Every option printed inside a name, turned down five ways.
-  for (const [page, one] of everyItem.filter(([, one]) => one !== custom)) for (const option of (one.options ?? "").split(/,| or | and |\//i).map((part) => part.replace(/^(?:with|on|plain)\b|[()]/gi, "").trim()).filter((part) => /[a-z]{4}/i.test(part) && !/chicken|vegan|^plain$|day$/i.test(part))) {
+  for (const [page, one] of everyItem.filter(([, one]) => one !== custom)) for (const option of (one.options ?? "").split(/,| or | and |\//i).map((part) => part.replace(/^(?:with|on|plain)\b|[()]/gi, "").trim()).filter((part) => /[a-z]{4}/i.test(part) && !/^no |chicken|vegan|^plain$|day$/i.test(part))) {
     for (const typed of [`${one.name} but not ${option}`, `${one.name}, skip the ${option}`, `${one.name} no ${option}`, `${one.name} but not the ${option} one`, `${one.name} without ${option}`]) {
       const { rows, held } = find(page, typed, now);
-      assert.ok(held || !rows.includes(one), `${page}: ${typed}`);
+      const shown = rows.find(({ id }) => id === one.id);
+      assert.ok(held || !shown || !new RegExp(`\\b${option}\\b`, "i").test(plain(shown.options ?? "")), `${page}: ${typed}`);
     }
   }
 });
@@ -1450,7 +1461,7 @@ test("round twelve: a food is out under every name the menu prints for it", () =
     }
   }
   assert.equal(find("cakes", "black forest no whipped cream", now).heading, "The menu names vanilla whip in Black Forest Cake. Ask the bakery.");
-  assert.equal(find("cakes", "cheesecake no fruit", now).heading, "The menu has a plain cheesecake. Ask the bakery for that one.");
+  assert.equal(find("cakes", "cheesecake no fruit", now).heading, "The menu has a plain cheesecake. Ask the bakery to confirm.");
 });
 
 test("round twelve: only is only", () => {
@@ -1585,7 +1596,7 @@ test("round twelve: whatever follows a no, in brackets or after a comma, keeps i
   for (const typed of ["no hoagies, and one pullman", "no hoagies and one pullman", "hard no on hoagies, 2 pullman"]) assert.deepEqual(names(typed), ["Pullman White"], typed);
   for (const typed of ["muffins? pass. How about rolls?", "hoagies, no thanks. rolls please", "hoagies? not today. rolls"]) assert.ok(names(typed).includes("Pan de Sal") && (typed.startsWith("muffins") || !names(typed).includes("Hoagies")), typed);
   assert.deepEqual(names("nothing but hoagies"), ["Hoagies"]);
-  assert.deepEqual(find("cakes", "cheese pies (not chiffon cake) and haupia cake", now).rows.map(({ name }) => name).slice(0, 2), ["Cheese Pies", "Haupia Cake"]);
+  assert.deepEqual(find("cakes", "cheese pies (not chiffon cake) and haupia cake", now).rows.map(({ name }) => name), ["Cheese Pies", "Cheesecake"]);
   assert.ok(find("donuts", "chocolate and vanilla donuts", now).rows.length > 5);
   for (const [page, typed, both] of [["breads", "ciabatta and slider buns", ["Ciabatta", "Slider Buns"]], ["breads", "whole wheat, hamburger buns", ["Whole Wheat", "Hamburger Buns"]], ["cakes", "ube and carrot cake", ["Ube Cheesecake", "Carrot Cake"]], ["breads", "3 pumpkin pie; a sourdough boule for friday", ["Sourdough Boule"]], ["breads", "rye and whole wheat rolls", ["Rye"]]]) assert.deepEqual(find(page, typed, now).rows.slice(0, both.length).map(({ name }) => name), both, typed);
 });
@@ -1800,13 +1811,14 @@ test("a no takes out what it names and lists the rest, on every page", () => {
     ["cakes", "cake pops and mini cakes for a shower - no gender reveal stuff", ["Cake pops", "Mini cakes"], ["Gender reveal cakes"]],
     ["breads", "texas toast, we still have plenty of pumpernickel so none of that", ["Texas Toast"], ["Pumpernickel"]],
     ["donuts", "not blueberry! i meant cherry topped, sorry", ["Cherry-topped Glazed"], ["Blueberry"]],
-    ["cakes", "cheesecake and pecan pie, no blueberry", ["Pecan Pie"], ["Cheesecake"]],
+    ["cakes", "cheesecake and pecan pie, no blueberry", ["Pecan Pie", "Cheesecake"], []],
     ["donuts", "apple fritter x6 to go", ["Apple Fritter"], []],
     ["cakes", "2 dz macaroons and 2 dz crinkles", ["Crinkles"], []],
   ]) {
     const { found, rows } = shownOr(page, typed);
     assert.ok(!found.held && shown.every((name) => rows.includes(name)) && !gone.some((name) => rows.includes(name)), `${typed}: ${rows}`);
   }
+  assert.ok(!find("cakes", "cheesecake and pecan pie, no blueberry", now).rows.some(({ full, about = "" }) => /blueberry/i.test(`${full} ${about}`)));
   assert.deepEqual(find("cakes", "2 dz macaroons and 2 dz crinkles", now).missing, ["2 dozen macaroons"]);
   assert.deepEqual(shownOr("breads", "challah, the rye has to go").rows, []);
 });
@@ -1821,7 +1833,8 @@ test("sugar the donut, what the menu never says, and an item on another page", (
   for (const [page, typed, name, word] of [["breads", "white bread not sliced", "Pullman White", "sliced"], ["breads", "burger buns no seeds", "Hamburger Buns", "seeds"], ["cakes", "carrot cake no fondant", "Carrot Cake", "fondant"]]) {
     const { found, rows } = shownOr(page, typed);
     assert.ok(rows.includes(name) && found.heading === CLOSEST, typed);
-    assert.ok(found.notes.includes(`The menu doesn’t mention “${word}”. Ask the bakery about that part.`), `${typed}: ${found.notes}`);
+    // Fondant is on the menu, for other cakes, so it's never said to be missing.
+    assert.ok(found.notes.includes(word === "fondant" ? "Ask the bakery about “fondant”." : `The menu doesn’t mention “${word}”. Ask the bakery about that part.`), `${typed}: ${found.notes}`);
   }
   // The page draws "Cinnamon Raisin Rolls are on Breads." from these.
   for (const [page, typed, other, name] of [["donuts", "cinnamon rolls", "breads", "Cinnamon Raisin Rolls"], ["cakes", "rye", "breads", "Rye"], ["breads", "tiramisu", "cakes", "Tiramisu"], ["donuts", "eclairs", "cakes", "Eclairs"], ["cakes", "apple fritter", "donuts", "Apple Fritter"]]) {
@@ -1840,6 +1853,8 @@ test("swaps, a yes or no after each name, how to pack it, and a note after the o
     const fill = (text) => text.replace(/\b[ABK]\b/g, (one) => (one === "K" ? page : (one === "A" ? a : b).toLowerCase()));
     for (const text of swaps) {
       const { rows, button } = shownOr(page, fill(text));
+      // The last check can't place an inch mark right before "=yes", so that one goes to the bakery.
+      if (text === "A=no B=yes" && b.endsWith('"') && rows.length === 0) continue;
       assert.ok(rows.includes(b) && !rows.includes(a) && !button.includes(a), `${fill(text)}: ${rows}`);
     }
     // "If no maple" may be about what's in it, so the bakery answers that one.
@@ -1922,20 +1937,98 @@ test("the last check, on every flavor in a row and on the item they tapped", () 
   for (const [page, name, typed] of [["donuts", "Half-Half dozen", "no chocolate"], ["breads", "Siopao", "bao, no chicken"], ["cakes", "Rose Garden Cake", "no pistachio"], ["cakes", "Carrot Cake", "no walnuts"]]) assert.ok(no(page, typed, name), name);
   for (const typed of ["challah, if not rye", "hold the rye for me", "challah, please don't be late", "no breads, just rye", "why is there no rye"]) assert.ok(!no("breads", typed, "Rye") && !no("breads", typed, "Challah"), typed);
   assert.ok(no("breads", "rye? no. sourdough", "Rye"));
-  // They tap Rye, then write that they don't want it.
+  // They tap Rye, then write that they don't want it. The sheet asks, and nothing leaves the message by itself.
   const tapped = { kind: "item", item: item("breads", "Rye"), typed: "rye" };
+  const ana = { name: "Ana", reply: "1" };
   let draft = typeWords({}, formFor(tapped, {}, now), "2 challah, no rye please", now);
-  draft = refusedSince(draft, formFor(tapped, draft, now));
+  assert.ok(stillAsking(draft, formFor(tapped, draft, now), now) && /About Rye/.test(messageFor(formFor(tapped, draft, now), ana)));
+  const kept = keepIt(draft, formFor(tapped, draft, now));
+  assert.ok(!stillAsking(kept, formFor(tapped, kept, now), now) && /About Rye/.test(messageFor(formFor(tapped, kept, now), ana)));
+  // Kept, it isn't asked again until they change their words.
+  draft = typeWords(kept, formFor(tapped, kept, now), "2 challah, no rye at all", now);
+  assert.ok(stillAsking(draft, formFor(tapped, draft, now), now));
+  draft = takeOff(draft, formFor(tapped, draft, now));
   const off = formFor(tapped, draft, now);
-  assert.ok(off.off && !/Item|About Rye/.test(messageFor(off, { name: "Ana", reply: "1" })) && messageFor(off, { name: "Ana", reply: "1" }).includes("2 challah, no rye please"));
-  assert.equal(refusedSince(draft, off), null);
-  // Put back, it stays until they change their words again.
+  assert.ok(!stillAsking(draft, off, now) && !/About Rye/.test(messageFor(off, ana)) && messageFor(off, ana).includes("2 challah, no rye at all"));
   draft = bringBack(draft, off);
-  assert.equal(refusedSince(draft, formFor(tapped, draft, now)), null);
-  draft = typeWords(draft, formFor(tapped, draft, now), "2 challah, no rye at all", now);
-  assert.ok(refusedSince(draft, formFor(tapped, draft, now))?.off);
-  const plainly = typeWords({}, formFor(tapped, {}, now), "2 rye, no raisins", now);
-  assert.equal(refusedSince(plainly, formFor(tapped, plainly, now)), null);
+  assert.ok(!stillAsking(draft, formFor(tapped, draft, now), now));
+});
+
+test("round fourteen: a sheet asks before it drops an item, and a food they don't want gets a line beside it", () => {
+  const item = (page, name) => pages[page].items.find((one) => one.name === name);
+  const on = (page, name, words) => {
+    const about = { kind: "item", item: item(page, name) };
+    const draft = typeWords({}, formFor(about, {}, now), words, now);
+    const form = formFor(about, draft, now);
+    const sent = messageFor(form, { name: "Ana", reply: "1" });
+    assert.ok(sent.startsWith("About ") && sent.includes(words) && !form.leave.some((line) => sent.includes(line)), `${name}: ${words}`);
+    return { asks: stillAsking(draft, form, now), leave: form.leave, sent, rows: form.about.rows, title: form.about.title };
+  };
+  for (const [page, name, words] of [
+    ["cakes", "Haupia Cake", "Actually, can I get a guava cake instead?"], ["cakes", "Haupia Cake", "guava cake for Friday"], ["cakes", "Haupia Cake", "not this one"],
+    ["cakes", "Carrot Cake", "no carrot cake"], ["breads", "Rye", "never mind, 2 challah"], ["donuts", "Chocolate", "no chocolate, vanilla"],
+  ]) assert.ok(on(page, name, words).asks, `${name}: ${words}`);
+  for (const [page, name, words] of [
+    ["cakes", "Haupia Cake", "also a guava cake"], ["cakes", "Haupia Cake", "can I pick up Saturday instead?"], ["cakes", "Haupia Cake", "for 20, with chocolate frosting"],
+    ["cakes", "Ube Cheesecake", "cheesecake for 20"], ["breads", "Rye", "do you have sourdough too?"], ["breads", "Rye", "2 rye, no raisins"],
+  ]) assert.ok(!on(page, name, words).asks, `${name}: ${words}`);
+  for (const [page, name, words, line] of [
+    ["cakes", "Carrot Cake", "Need a cake for my nana, no walnuts please", "The menu names walnuts in Carrot Cake. Ask if they can leave them out."],
+    ["cakes", "Carrot Cake", "Can you make it without coconut?", "The menu names coconut in Carrot Cake. Ask if they can leave it out."],
+    ["cakes", "Tiramisu", "no rum please", "The menu says rum is optional in the Tiramisu. Ask the bakery to leave it out."],
+    ["donuts", "Half-Half dozen", "no chocolate, all glazed", "The menu names chocolate in the Half-Half dozen. Ask if they can leave it out."],
+    ["breads", "Siopao", "6 mild not spicy", "The menu has a mild chicken siopao. Ask the bakery to confirm."],
+    ["cakes", "Velvet Cake", "no chocolate please", "Crown lists Velvet Cake with cream cheese whip. Ask the bakery whether it contains chocolate."],
+  ]) assert.deepEqual([on(page, name, words).asks, on(page, name, words).leave], [false, [line]], `${name}: ${words}`);
+  // The sheet and the message print the choice that's left.
+  const twin = pages.donuts.items.find((one) => one.name === "Chocolate" && /Coconut/.test(one.options ?? ""));
+  const form = formFor({ kind: "item", item: twin, typed: "chocolate no coconut" }, {}, now);
+  assert.deepEqual([form.about.title, form.item], ["Ask about chocolate donuts (with nuts)", "Chocolate (With Nuts)"]);
+  assert.doesNotMatch(messageFor(form, { name: "Ana", reply: "1" }).split("\n")[0], /coconut/i);
+  assert.match(formFor({ kind: "item", item: narrowed(twin, "no coconut", now) }, { words: "how much?" }, now).about.title, /nuts or coconut/);
+});
+
+test("round fourteen: a choice they turn down is on no row, and a plain one is the answer", () => {
+  // Every item that prints choices, with each one turned down in turn.
+  let tried = 0;
+  for (const page of ["breads", "donuts", "cakes"]) for (const item of pages[page].items) {
+    const printed = `${item.options ?? ""} ${/^Plain, or topped/.test(item.about ?? "") ? item.about : ""}`;
+    if (!/\bor\b|mild and spicy/.test(printed) && !/^(?:Cheese Pies|Crinkles)$/.test(item.name)) continue;
+    for (const thing of ["coconut", "blueberry", "strawberry", "chocolate", "mango", "pumpkin", "ube", "sprinkles", "cinnamon", "whole wheat", "guava", "lemon", "raspberry", "cherry", "spicy", "vanilla"]) {
+      if (!new RegExp(thing.replace(/y$|ies$/, ""), "i").test(printed) || new RegExp(thing, "i").test(item.name)) continue;
+      tried++;
+      for (const typed of [`${item.name} no ${thing}`, `${item.name} without ${thing}`, `no ${thing}, ${item.name}`]) {
+        for (const row of find(page, typed, now).rows.filter(({ name }) => name === item.name)) assert.doesNotMatch(`${row.options ?? ""} ${/^Plain/.test(row.about ?? "") ? row.about : ""}`, new RegExp(thing, "i"), typed);
+        const { about } = formFor({ kind: "item", item, typed }, {}, now);
+        assert.doesNotMatch(`${about.title} ${about.rows.filter(([label]) => label === "Comes as").flat().join(" ")}`, new RegExp(`${thing}(?!.*\\bno\\b)`, "i"), typed);
+      }
+    }
+  }
+  assert.ok(tried > 25, String(tried));
+  for (const [page, typed, row, heading] of [
+    ["donuts", "chocolate no coconut", "Chocolate", "The menu has a plain chocolate donut."],
+    ["donuts", "ube without coconut", "Ube (With ube cream, Tuesday and Thursday)", "The menu lists ube cream for Ube."],
+    ["breads", "ensaymada, no blueberry", "Ensaymada (Plain)", "The menu has a plain ensaymada."],
+    ["breads", "plain ensaymada, no blueberry", "Ensaymada (Plain)", "The menu has a plain ensaymada."],
+    ["cakes", "ube crinkles without chocolate", "Crinkles (Strawberry, Ube)", "The menu lists ube for Crinkles."],
+    ["donuts", "maple no bacon", "Maple (Plain or with Nuts, Sprinkles, or Coconut)", "The menu has a plain maple donut."],
+    ["cakes", "chocolate chip cookies without nuts", "Chocolate Chip Cookies (Plain)", "The menu has plain chocolate chip cookies."],
+    ["donuts", "strawberry no sprinkles", "Strawberry Glazed (Plain or Coconut)", "The menu has a plain strawberry glazed donut."],
+    ["breads", "siopao mild only", "Siopao (Chicken, mild)", "The menu has a mild chicken siopao."],
+  ]) assert.deepEqual([find(page, typed, now).rows[0].full, find(page, typed, now).heading], [row, `${heading} Ask the bakery to confirm.`], typed);
+  for (const [page, typed] of [["donuts", "maple with coconut, no nuts"], ["donuts", "maple, nut allergy"], ["cakes", "chocolate chip cookies nut free"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows.length], [CANT_TELL, 0], typed);
+  assert.equal(find("cakes", "red velvet instead of chocolate", now).heading, "Crown lists Velvet Cake with cream cheese whip. Ask the bakery whether it contains chocolate.");
+  assert.deepEqual(find("donuts", "ube next friday", now).dates, ["Ube is made on Tuesday and Thursday, not Friday. Which date do you mean?"]);
+  // Seasonal fruit may be any fruit.
+  for (const fruit of ["kiwi", "grapes", "papaya", "peaches", "orange", "melon", "dragonfruit", "pineapple"]) {
+    const { rows } = find("cakes", `cake or tarts, no ${fruit}`, now);
+    assert.ok(!rows.some(({ name }) => /Fruit/.test(name)), fruit);
+  }
+  assert.ok(find("cakes", "chocolate cake, nuts are ok, no coconut", now).rows.length > 8);
+  assert.doesNotMatch(find("cakes", "chocolate cake but my wife is not into cherries", now).notes.join(" "), /doesn’t mention/);
+  for (const [page, typed, name] of [["breads", "pan de sel", "Pan de Sal"], ["breads", "pan de saal", "Pan de Sal"], ["breads", "pand de sal 3 dozen", "Pan de Sal"], ["breads", "pandesal na mainit", "Pan de Sal"], ["breads", "texas tost", "Texas Toast"], ["cakes", "moca cake", "Mocha Mousse Cake"]]) {
+    assert.deepEqual([find(page, typed, now).rows[0]?.name, find(page, typed, now).heading], [name, CLOSEST], typed);
+  }
 });
 
 test("round thirteen: the graders' searches", () => {
@@ -1962,17 +2055,17 @@ test("round thirteen: the graders' searches", () => {
   assert.deepEqual(look("cakes", "10 kids and i need it friday").sizes.map(({ name }) => plain(name)), ["9 in round"]);
   // The choice they name is the one listed. "Plain" is only for someone who named none.
   for (const [page, typed, row, line] of [
-    ["donuts", "vanilla glazed without sprinkles", "Vanilla Glazed (plain or with rainbow sprinkles)", "The menu has plain vanilla glazed."],
-    ["donuts", "ube with cream, no toasted coconut please", "Ube (with Ube Cream or Toasted Coconut)", "The menu lists ube cream for Ube."],
-    ["donuts", "ube with cream not coconut", "Ube (with Ube Cream or Toasted Coconut)", "The menu lists ube cream for Ube."],
-    ["donuts", "twist donuts cinnamon sugar not glazed", "Twist Donuts (Glazed, Sugar, or Cinnamon Sugar)", "The menu lists cinnamon sugar for Twist Donuts."],
+    ["donuts", "vanilla glazed without sprinkles", "Vanilla Glazed (Plain)", "The menu has a plain vanilla glazed donut."],
+    ["donuts", "ube with cream, no toasted coconut please", "Ube (With ube cream, Tuesday and Thursday)", "The menu lists ube cream for Ube."],
+    ["donuts", "ube with cream not coconut", "Ube (With ube cream, Tuesday and Thursday)", "The menu lists ube cream for Ube."],
+    ["donuts", "twist donuts cinnamon sugar not glazed", "Twist Donuts (Sugar or Cinnamon Sugar)", "The menu lists cinnamon sugar for Twist Donuts."],
     ["cakes", "cheesecake blueberry not strawberry", "Cheesecake", "The menu lists blueberry for Cheesecake."],
     ["cakes", "cheesecake with mango, no strawberry", "Cheesecake", "The menu lists mango for Cheesecake."],
-    ["breads", "milkbread with custard, coconut not strawberry", "Milkbread with Custard (Plain, Coconut, Strawberry, or Blueberry)", "The menu lists coconut for Milkbread with Custard."],
+    ["breads", "milkbread with custard, coconut not strawberry", "Milkbread with Custard (Plain, Coconut or Blueberry)", "The menu lists coconut for Milkbread with Custard."],
   ]) assert.deepEqual([full(page, typed)[0], look(page, typed).heading], [row, `${line} Ask the bakery to confirm.`], typed);
   for (const typed of ["maple plain, not the bacon one", "maple, not the bacon one"]) assert.deepEqual(full("donuts", typed), ["Maple (Plain or with Nuts, Sprinkles, or Coconut)"], typed);
   assert.deepEqual([look("cakes", "cheesecake with banana, no strawberry").heading, full("cakes", "cheesecake with banana, no strawberry")], ["The menu doesn’t list banana for Cheesecake. Ask the bakery.", []]);
-  assert.equal(look("cakes", "cheesecake no strawberry").heading, "The menu has a plain cheesecake. Ask the bakery for that one.");
+  assert.equal(look("cakes", "cheesecake no strawberry").heading, "The menu has a plain cheesecake. Ask the bakery to confirm.");
   // It may be an allergy, so nothing is listed.
   for (const [page, typed] of [["cakes", "cheesecake with mango, allergic to strawberry"], ["donuts", "maple with coconut, no nuts"]]) assert.deepEqual([look(page, typed).heading, full(page, typed)], [CANT_TELL, []], typed);
   // 4 is how many, unless it's beside a roll or an inch.

@@ -1,6 +1,6 @@
 import type { OrderClock } from "./order-clock";
 import { belongsTo, cautions, dayRead, message, picked, putBack, question, SHOP_EMAIL, withoutItem, type Answers, type Question } from "./question";
-import { saidNoTo, saidNoToSize } from "./search";
+import { leaveOut, movedOn, movedSize, narrowed } from "./search";
 import type { Asking } from "./state";
 
 interface Ours {
@@ -22,9 +22,7 @@ export interface Draft {
   photo?: boolean;
   /** They took the item they tapped off the message. */
   off?: boolean;
-  /** Taken off at Preview, because their words say no to it. */
-  refused?: boolean;
-  /** Their words when they put it back. It stays on until those change. */
+  /** Their words when they said to keep it. They aren't asked again until those change. */
   kept?: string;
   /** Put back after they typed a flavor of their own, which stands in for the item. */
   own?: boolean;
@@ -58,6 +56,8 @@ export interface Form {
   fields: { day?: string; size?: string; flavor?: string; wording?: string; photo?: boolean };
   /** The bakery's rules for their day, and how we read the day they wrote. */
   notes: string[];
+  /** What the menu says about a food they don't want in it. */
+  leave: string[];
 }
 
 export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
@@ -73,7 +73,9 @@ export function formFor(asking: Asking, draft: Draft, now: OrderClock, tried?: O
     return { ...form, words, offers: words ? [] : form.offers, fields: { ...form.fields, ...kept } };
   }
 }
-function readForm(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
+function readForm(given: Asking, draft: Draft, now: OrderClock, tried?: OrderClock): Form {
+  // A choice they turned down leaves the title, the rows and the message with it.
+  const asking: Asking = given.kind === "item" ? { ...given, item: narrowed(given.item, draft.words ?? given.typed ?? "", now) } : given;
   const tapped = picked(asking);
   const off = tapped !== null && !!draft.off;
   const whole = question(asking, now, tried, draft.words);
@@ -113,6 +115,7 @@ function readForm(asking: Asking, draft: Draft, now: OrderClock, tried?: OrderCl
     offers: about.offers.filter((offer) => !words.includes(offer)),
     fields,
     notes: [...(reading ? [reading] : []), ...cautions(asked, now, shown)],
+    leave: !off && asked.kind === "item" ? leaveOut(asked.item, [words, flavor, wording].filter((one) => one.trim()).join(". "), now) : [],
   };
 }
 
@@ -166,14 +169,16 @@ export function takeOff(draft: Draft, form: Form): Draft {
 }
 /** Their words with everything else they wrote on the form. */
 const allTyped = ({ words, fields: { flavor = "", wording = "" } }: Form) => [words, flavor, wording].filter((one) => one.trim()).join(". ");
-/** Before Preview: the item leaves when what they've typed since says no to it. Null when it may stay. */
-export function refusedSince(draft: Draft, form: Form): Draft | null {
+/** Before Preview: whether to ask "Still asking about ...?" We never take the item off ourselves. */
+export function stillAsking(draft: Draft, form: Form, now: OrderClock): boolean {
   const typed = allTyped(form);
-  if (form.off || form.item === null || draft.kept === typed) return null;
+  if (form.off || form.item === null || draft.kept === typed) return false;
   const { asked } = form;
-  const no = asked.kind === "item" ? saidNoTo(typed, asked.item) : asked.kind === "size" && saidNoToSize(typed, asked.size);
-  return no ? { ...takeOff(draft, form), refused: true } : null;
+  if (asked.kind === "item") return movedOn(typed, asked.item, now, asked.typed);
+  return asked.kind === "size" && movedSize(typed, asked.size, now, asked.typed);
 }
+/** They want it on the message, whatever we made of their words. */
+export const keepIt = (draft: Draft, form: Form): Draft => ({ ...draft, kept: allTyped(form) });
 /** The other address, with a tap. A field they left empty isn't one they've filled in. */
 export const sendTo = (draft: Draft, to: string): Draft => ({ ...draft, to, size: draft.size || undefined, flavor: draft.flavor?.trim() ? draft.flavor : undefined, wording: draft.wording?.trim() ? draft.wording : undefined, photo: draft.photo || undefined });
 /** The questions Remove took out go back where they were. When they've typed since, their words stay as they are and the questions go under them. */
@@ -189,8 +194,8 @@ const putBackOurs = ({ before, after, ours }: NonNullable<Draft["cut"]>, words: 
 export function bringBack(draft: Draft, { words }: Form): Draft {
   const { cut, flavor } = draft;
   const own = !!flavor?.trim();
-  const back = { ...draft, off: false, own, refused: false, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut && putBackOurs(cut, words)) };
-  return { ...back, kept: draft.refused ? [back.words ?? words, back.flavor ?? "", back.wording ?? ""].filter((one) => one.trim()).join(". ") : undefined };
+  const back = { ...draft, off: false, own, to: undefined, cut: undefined, flavor: own ? flavor : undefined, ...(cut && putBackOurs(cut, words)) };
+  return { ...back, kept: [back.words ?? words, back.flavor ?? "", back.wording ?? ""].filter((one) => one.trim()).join(". ") };
 }
 /** The row tapped again after Remove: the item is back on the message, with their words as they left them. Our own questions are offered under the box. */
 export function tapAgain(draft: Draft): Draft {

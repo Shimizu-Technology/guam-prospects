@@ -1,5 +1,5 @@
 import { dietRequest, FOODS, putOff, saysNo, signature } from "../../kit/diet";
-import { refusals, ruledOut as printsWhatTheyRefused } from "../../kit/guard";
+import { refusals, ruledOut as printsWhatTheyRefused, turnsAway } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
@@ -7,7 +7,7 @@ import { ABOUT_STOCK, ALWAYS_STRANGE, ASKED_WITH, ASKS_FOR, MISSPELLED, NOISE, N
 import { dayIn, OPENING, type DayTyped } from "./days";
 import { custom, FILLINGS, FROSTINGS, noticeText, pages, type Item, type Page } from "./menu";
 import { doorsNote, holidayNote } from "./opening";
-import { holidayOn, nextShopDay, type OrderClock } from "./order-clock";
+import { donutDays, holidayOn, nextShopDay, type OrderClock } from "./order-clock";
 import { holidayLine, limitLines, rule, type Order } from "./rules";
 import { sizeFor, SIZES, type Size } from "./sizes";
 
@@ -17,15 +17,16 @@ export const NO_MATCH = "We couldn’t match that wording. Ask the bakery.";
 /** Over any list where a word was left over. */
 export const CLOSEST = "These come closest. Your question goes as you typed it.";
 /** Siopao comes both ways, so turning one down has an answer. */
-const COMES = { mild: "The menu has a mild chicken siopao. Ask the bakery for that one.", spicy: "The menu has a spicy chicken siopao. Ask the bakery for that one." };
+const COMES = { mild: "The menu has a mild chicken siopao. Ask the bakery to confirm.", spicy: "The menu has a spicy chicken siopao. Ask the bakery to confirm." };
 const HEAT = { spicy: "(?:spicy|spice|spiciness|spicey|hot)", mild: "mild" };
 const refusal = (heat: string) =>
   new RegExp(
-    `(?:\\b(?:but|and)\\s+)?\\b(?:no|not|non|nothing|never|without|w\\/o|wout|minus|except(?: for)?|skip(?:ping)?|avoid|omit|drop|hold|leave (?:out|off)|keep out|forget|(?:any(?:thing)?|all|everything) but|other th[ae]n|besides|instead of|rather than|less|(?:don['’]?t|do not|doesn['’]?t|does not|can['’]?t|cannot|won['’]?t) (?:like|want|need|eat|do|handle|have|take|send|give me|add))[\\s-]+(?:(?:too|so|very|that|the|any|really|a|an)\\s+)*${heat}(?=\\s*(?:$|[,;.!?]|(?:and|or|nor|but|please|pls|for|siopao|ones?|kinds?|versions?|thanks|either|though|tho)\\b))(?:\\s+(?:ones?|kinds?|versions?)\\b)?|\\b${heat}[\\s-]free\\b|\\b${heat}(?: (?:ones?|kinds?|versions?))? (?:out|off)\\b`,
+    `(?:\\b(?:but|and)\\s+)?\\b(?:no|not|none|non|nothing|never|without|w\\/o|wout|minus|except(?: for)?|skip(?:ping)?|avoid|omit|drop|hold|leave (?:out|off)|keep out|forget|(?:any(?:thing)?|all|everything) but|other th[ae]n|besides|instead of|rather than|less|(?:don['’]?t|do not|doesn['’]?t|does not|can['’]?t|cannot|won['’]?t) (?:like|want|need|eat|do|handle|have|take|send|give me|add))[\\s-]+(?:(?:too|so|very|that|the|any|really|a|an)\\s+)*${heat}(?=\\s*(?:$|[,;.!?]|(?:and|or|nor|but|please|pls|for|siopao|ones?|kinds?|versions?|thanks|either|though|tho)\\b))(?:\\s+(?:ones?|kinds?|versions?)\\b)?|\\b${heat}[\\s-]free\\b|\\b${heat}(?: (?:ones?|kinds?|versions?))? (?:out|off)\\b`,
     "giu",
   );
 /** Turned down in a word or two, and the other one asked for by itself: "mild only". */
 const TURNED = { spicy: [refusal(HEAT.spicy), /\b(?:only|just) mild\b|\bmild (?:ones? )?only\b/giu], mild: [refusal(HEAT.mild), /\b(?:only|just) spicy\b|\bspicy (?:ones? )?only\b/giu] };
+const turnedHeat = (typed: string) => (["spicy", "mild"] as const).filter((heat) => TURNED[heat].some((words) => typed.search(words) >= 0));
 /** The bakery's own rule for a cake they can walk out with. It names no flavor, because nobody can say which are in. */
 const READY_MADE = "Most flavors are ready made as 9-inch rounds, with some 8 × 12 in popular flavors and 12 × 16 in chiffon. Ask which are in.";
 const READY = /\b(?:same[ -]day|(?:ready|pre|already)[ -]?made|ready to go|ready (?:to|for) pick[ -]?up|last[ -]minute|walk[ -]?ins?|off the shelf|right now|(?:in|at|from) (?:the|your) (?:store|shop|case|display)|in[ -](?:store|shop|stock))\b/gi;
@@ -160,6 +161,9 @@ export const joined = (text: string) =>
     .replace(/(\d\s*)cs\b/gi, "$1cases")
     .replace(/\bw(?=\s+\p{L})/giu, "with")
     .replace(AS_LONG_AS, " but not ")
+    .replace(/\b(?:oh )?no,? wait\b[\s,.!-]*/gi, " ")
+    // "Chocolate cake, nuts are ok, no coconut": what they don't mind isn't what they ask for.
+    .replace(/(?<=\p{L}\s*[,;.]\s*|\b(?:and|but)\s+)(?:the )?(\p{L}+) (?:is|are) (?:totally |all |perfectly )?(?:ok(?:ay)?|fine|good|allowed)(?=\s*(?:$|[,;.!]|\bbut\b))/giu, (all: string, food: string) => (LEFT_OUT.has(singular(food)) || HEALTH.test(food) || singular(food) === "coconut" ? " " : all))
     // The shop's own shelf, their other supplier, and "(x rye)".
     .replace(/(?:^|(?<=[,.;!?]\s*))(?:(?:we['’]?re|we are|i['’]?m)\s+)?(?:all )?(?:out of|no more) (?:space|room) for\s+(?:the |any more |more )?([^,.;!?]+?)\s*(?:[,.;]\s*(?:so\s+)?|\bso\b\s*)(?=\S)/giu, (all: string, name: string) => (isName(name) ? `no ${bareOf(name)}; ` : all))
     .replace(/(?:^|(?<=[,.;!?]\s*))(?:my|our) (?:other|usual) (?:guy|supplier|vendor|bakery|baker|place)\s+(?:brings?|has|does|sends?|makes?|sells?)\s+(?:us\s+|me\s+)?([^,.;!?]+?)\s*[,.;]\s*(?=\S)/giu, (all: string, name: string) => (isName(name) ? `no ${bareOf(name)}; ` : all))
@@ -706,11 +710,11 @@ const STOP = "(?=\\s*(?:[,;.!?()]|$|\\s[-–—]\\s|\\b(?:for (?:me|us|my)|just|
 const FRESH = "(?:\\d(?![\\s-]*grain)|an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|half(?!-half)|some|just|only|but|please|pls|thanks?|thank|hi|hello|i(?:['’](?:d|m|ll))?|we(?:['’](?:d|re|ll))?|you|can|could|may|do|does|is|are|will|what(?:['’]?s)?|which|how|want|need|give|make|get|have|send|for|to|with|in|on|at|by|from|pick(?:up)?|deliver\\w*|instead|maybe|rather|extra|today|tonight|tomorrow|tmrw?|tmw|next|this|(?:mon|tues?|wed(?:nes)?|thur?s?|fri|sat(?:ur)?|sun)(?:day)?)";
 /** The rest of a list of things they rule out. */
 const CARRIED = `(?:\\s*,(?!\\s*(?:(?:and|&)\\s+)?${FRESH}\\b)\\s*(?:(?:and|or|nor|&|no|not)\\s+)*(?!${FRESH}\\b)[^,;.!?()]+?${STOP})*`;
-const LISTED = /\s*(?:,|&|\/|\+|\b(?:or|nor|and)\b)\s*(?:(?:or|nor|and|no|not)\b\s*)*/i;
+const LISTED = /\s*(?:,|&|\/|\+|\b(?:or|nor|and|no)\b)\s*(?:(?:or|nor|and|no|not)\b\s*)*/i;
 const RULED_OUT = [
   /\b(?:leave|keep|take|cut)\s+(?:out |off )?(?:(?:the|any|all)\s+)?((?!out\b|off\b)[^;.!?\d]+?)\s+(?:out|off)\b/giu,
   new RegExp(
-    "(?<!\\bif )\\b(?:(?:any(?:thing)?|every(?:thing)?|all|nothing|something|with)\\s+)?(?:(?<=nothing )(?:with|containing|that has)|(?<=(?:any|anything|everything|all) )but|(?<=\\b(?:any|every|all)(?: the| your)? \\p{L}+ )but(?!\\s+(?:" + FRESH + "|not|no|it|if|when|she|he|they|my|our|the)\\b)|with no|without|w\\/o|w\\/out|(?:(?:hard|firm|flat|big|strong|absolute) )?no (?:on|to)|no|not(?! (?:sure|too|very|so|only|just|yet)\\b)|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|exclud(?:e|ing)|skip(?:ping)?|hold (?:the|off(?: on)?)|leav(?:e|ing) (?:out|off)|keep out|take (?:out|off) (?:the|any)|other th[ae]n|besides|apart from|aside from|instead of|rather than|(?:do(?:n['’]?t| not)|can(?:['’]?t|not)) (?:want|like|need|put|add|include|have|eat|use))\\s+(?:(?:any|all|the|an?|of|with|in|more|such)\\s+)*([^,;.!?()]+?" + STOP + CARRIED + ")",
+    "(?<!\\bif )\\b(?:(?:any(?:thing)?|every(?:thing)?|all|nothing|something|with)\\s+)?(?:(?<=nothing )(?:with|containing|that has)|(?<=(?:any|anything|everything|all) )but|(?<=\\b(?:any|every|all)(?: the| your)? \\p{L}+ )but(?!\\s+(?:" + FRESH + "|not|no|it|if|when|she|he|they|my|our|the)\\b)|with no|without|w\\/o|w\\/out|(?:(?:hard|firm|flat|big|strong|absolute) )?no (?:on|to)|no|not(?! (?:sure|too|very|so|only|just|yet)\\b)|minus|except(?: for)?|omit(?:ting)?|avoid(?:ing)?|exclud(?:e|ing)|skip(?:ping)?|hold (?:the|off(?: on)?)|leav(?:e|ing) (?:out|off)|keep out|take (?:out|off) (?:the|any)|other th[ae]n|besides|apart from|aside from|instead of|rather than|(?:do(?:n['’]?t| not)|can(?:['’]?t|not)) (?:want|like|need|put|add|include|have|eat|use))\\s+(?:(?:any|all|the|an?|of|with|in|into|more|such)\\s+)*([^,;.!?()]+?" + STOP + CARRIED + ")",
     "giu",
   ),
 ];
@@ -975,6 +979,8 @@ const SAME_FOOD: { said: RegExp; printed: RegExp }[] = [
   { said: /^(?:frosting|icing|buttercream|butter ?cream)$/, printed: /frosting|icing|buttercream|whip|ganache/i },
   { said: /^(?:berry|berries|mixed berry)$/, printed: /berr(?:y|ies)|fruit/i },
   { said: /^(?:fruit|fresh fruit|seasonal fruit)$/, printed: /fruit(?!y pebbles)|berr(?:y|ies)|cherr|lemon|mango|guava|apple|banana|pumpkin|raisin/i },
+  // "Seasonal fruit" may be any of these, though the menu names none of them.
+  { said: /^(?:kiwi(?:fruit| fruit)?|grape|papaya|peache?|orange|pineapple|(?:water)?melon|cantaloupe|honeydew|(?:dragon|passion|star|jack|bread) ?fruit|lychee|longan|rambutan|soursop|calamansi|lime|plum|apricot|nectarine|pear|fig|grapefruit|tangerine|mandarin|pomegranate|guyabano|citru)$/, printed: /\bfruits?\b/i },
   { said: /^(?:mousse)$/, printed: /mousse/i },
   { said: /^(?:cereal|pebbles?)$/, printed: /pebbles/i },
   { said: /^(?:sprinkle|jimmies)$/, printed: /sprinkle/i },
@@ -1009,6 +1015,15 @@ function holds(item: Item, thing: string): string[] | null {
   const found = sameFood(thing)?.exec(printed);
   // The whole word: "blueberry", not "blueberr".
   return found ? [`${/\p{L}*$/u.exec(printed.slice(0, found.index))![0]}${found[0]}${/^\p{L}*/u.exec(printed.slice(found.index + found[0].length))![0]}`.toLowerCase()] : null;
+}
+
+/** "Crown lists Velvet Cake with cream cheese whip. Ask the bakery whether it contains chocolate." The menu's words only suggest it. */
+function mayHold(item: Item, thing: string): string | null {
+  const food = holds(item, thing);
+  if (!food || names(item, thing) || !fold(item.name).includes(fold(food[0]!)) || fold(food[0]!).includes(wordsOnly(thing))) return null;
+  const dressed = /^[^,.]*?( with [^,.]+)/.exec(item.about ?? "")?.[1] ?? "";
+  const many = /s$/.test(item.name);
+  return `Crown lists ${item.name}${dressed}. Ask the bakery whether ${many ? "they contain" : "it contains"} ${wordsOnly(thing)}.`;
 }
 
 /** Everything a ruled-out thing could mean: the item by that name, however it's spelled, or anything whose printed words say it. */
@@ -1105,9 +1120,10 @@ function hasToo({ name }: Item, thing: string): string {
 /** Why something they asked for isn't listed. */
 function reason(item: Item, thing: string, inName: boolean): string {
   const name = wordsOnly(thing) || thing;
-  const plain = item.name.toLowerCase();
   if (inName) return hasToo(item, thing);
-  if (/\bplain\b/i.test(item.options ?? "")) return /s$/.test(plain) ? `The menu has plain ${plain}. Ask the bakery for those.` : `The menu has a plain ${plain}. Ask the bakery for that one.`;
+  if (/\bplain\b/i.test(item.options ?? "")) return plainLine(item);
+  const maybe = mayHold(item, thing);
+  if (maybe) return maybe;
   const food = holds(item, thing);
   return food && !fold(item.name).includes(fold(food[0]!)) ? `The menu names ${food[0]} in ${item.name}. Ask the bakery.` : `Ask the bakery about ${name.replace(/^(?:on|in|with|of)\s+/i, "")} in the ${item.name}.`;
 }
@@ -1365,7 +1381,7 @@ function doubts(query: string, now: OrderClock): string[] {
 export const matchedIn = (page: Page, query: string, now: OrderClock): Found | null => {
   const found = orElse(() => matchedBy(page, query, now), () => null);
   const rows = found && lastCheck(found, query);
-  return rows && rows.rows.length > 0 ? rows : null;
+  return rows && rows.rows.length > 0 ? trimmed(rows, query, now) : null;
 };
 /** "Don't swap rye in for the 9-grain" may mean either one. */
 const NO_SWAP = /\b(?:don['’]?t|do not|never|no)\s+(?:swap|sub|substitute|switch|replace|trade)\b/i;
@@ -1391,7 +1407,7 @@ function matchedBy(page: Page, query: string, now: OrderClock): Found | null {
 const NOTHING: Found = { rows: [], heading: NO_MATCH, count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
 
 /** What a search on this page shows. It names what's on the menu and repeats the bakery's own rules. It never writes an answer. */
-export const find = (page: Page, query: string, now: OrderClock): Found => withReasons(page, query, now, lastCheck(unchecked(page, query, now), query));
+export const find = (page: Page, query: string, now: OrderClock): Found => trimmed(withReasons(page, query, now, lastCheck(unchecked(page, query, now), query)), query, now);
 const unchecked = (page: Page, query: string, now: OrderClock): Found => orElse(() => findAll(page, query, now), () => ({ ...NOTHING, heading: CANT_TELL, only: true }));
 
 /** The kind a row is, in the word people use for it. */
@@ -1400,11 +1416,74 @@ const EITHER = /,\s*(?:or\s+)?|\s+or\s+/;
 /** The menu's "or" choices, one by one. */
 function choices({ id, name, options = "", about = "" }: Item): { flavors: string[]; made: string[] } {
   const always = options.replace(/,? ?\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b(?: and \w+day)?/gi, "");
-  // "Chicken, mild and spicy" and "half glazed, half chocolate" are all in the one item.
+  // "Half glazed, half chocolate" is all in the one item.
+  if (name === "Siopao" && /mild and spicy/.test(options)) return { flavors: ["Chicken mild", "Chicken spicy"], made: [about] };
   const flavors = /\bor\b/.test(always) || /^(?:cheese-pies|crinkles)$/.test(id) || /^(?:Cheese Pies|Crinkles)$/.test(name) ? always.split(EITHER) : [always];
   const topped = /^Plain, or topped with (.+)$/.exec(about)?.[1];
+  const either = / with (chocolate mousse), or (cream cheese with whip)/.exec(about);
+  if (either) return { flavors, made: [either[1]!, either[2]!] };
   return { flavors, made: topped ? ["Plain", ...topped.split(EITHER)] : [about] };
 }
+const orList = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} or ${all.at(-1)}` : (all[0] ?? ""));
+/** "The menu has a plain maple donut." */
+function plainLine({ name, page }: Item): string {
+  const said = name.toLowerCase();
+  const one = page === "donuts" && !/donuts?$/.test(said) ? `a plain ${said} donut` : /s$/.test(said) ? `plain ${said}` : `a plain ${said}`;
+  return `The menu has ${one}. Ask the bakery to confirm.`;
+}
+const NUT = /^(?:tree )?(?:nut|walnut|pecan|pistachio|almond|cashew|hazelnut|macadamia|peanut)$/;
+/** Whether a food they turn down is in one of the menu's words for it. "Nuts" may be the walnuts. */
+const inWords = (thing: string, text: string) => !!(tasteOf(thing)?.printed ?? sameFood(thing))?.test(text) || (NUT.test(wordsOnly(thing)) && /\bnuts?\b/i.test(text));
+/** The printed item, whatever has been taken off its row. */
+const asPrinted = (item: Item) => pages[item.page].items.find(({ id }) => id === item.id) ?? item;
+/** The menu's choices without the ones they turned down, in the menu's own order: "Plain or with sprinkles or coconut". All of them when none would be left. */
+function without(text: string, refused: (choice: string) => boolean): string {
+  const [, main = text, days = ""] = /^(.*?)(, \w+day(?: and \w+day)?)?$/.exec(text) ?? [];
+  const tail = /^On .* Glazed$/.test(main) ? " Glazed" : "";
+  let under = "";
+  const all = main.slice(0, main.length - tail.length).split(EITHER).map((piece) => {
+    const [lead, rest = piece] = /^(?:with|on) (.+)$/i.exec(piece) ?? [];
+    if (lead) under = lead.split(" ")[0]!.toLowerCase();
+    return { under, said: rest };
+  });
+  const left = all.filter(({ said }) => !refused(`${said}${tail}`));
+  if (left.length === 0 || left.length === all.length) return text;
+  const join = (list: string[]) => (/\bor\b/.test(main) ? orList(list) : list.join(", "));
+  const said = unique(left.map((one) => one.under)).map((lead) => `${lead ? `${lead} ` : ""}${join(left.filter((one) => one.under === lead).map((one) => one.said))}`).join(" or ");
+  return `${said[0]!.toUpperCase()}${said.slice(1)}${tail}${days}`;
+}
+/** The row, the question and the message print an item without the choices they turned down. It keeps its id, and nothing else about it changes. */
+export function narrowed(given: Item, typed: string, now: OrderClock): Item {
+  const item = asPrinted(given);
+  return orElse(() => {
+    const said = asSaid(typed);
+    const { out } = ruledOut(tidy(joined(typed)), now);
+    const heat = item.name === "Siopao" ? turnedHeat(tidy(joined(typed))) : [];
+    if (item.custom || (heat.length === 0 && out.length === 0 && refusals(said).refused.length === 0)) return item;
+    const refused = (choice: string) => heat.some((one) => choice.includes(one)) || out.some((thing) => inWords(thing, choice)) || printsWhatTheyRefused(said, `${item.name} ${choice}`);
+    const { flavors, made } = choices(item);
+    if ([...flavors, ...made].every(refused)) return item;
+    const options = item.options && (item.name === "Siopao" ? heatLeft(item.options, refused) : flavors.length > 1 ? without(item.options, refused) : item.options);
+    const about = item.about && aboutLeft(item.about, refused);
+    return options === item.options && about === item.about ? item : { ...item, options, about, full: options === item.options ? item.full : `${item.name} (${options})` };
+  }, () => item);
+}
+const heatLeft = (options: string, refused: (choice: string) => boolean) => {
+  const left = ["mild", "spicy"].filter((heat) => !refused(heat));
+  return left.length === 1 ? options.replace("mild and spicy", left[0]!) : options;
+};
+function aboutLeft(about: string, refused: (choice: string) => boolean): string {
+  const topped = /^Plain, or topped with (.+)$/.exec(about)?.[1];
+  if (topped) {
+    const left = topped.split(EITHER).filter((one) => !refused(one));
+    return left.length > 0 ? `Plain, or topped with ${orList(left)}` : "Plain";
+  }
+  const [either, one = "", other = ""] = / with (chocolate mousse), or (cream cheese) with whip/.exec(about) ?? [];
+  if (either && refused(one) !== refused(other)) return about.replace(either, refused(one) ? ` with ${other} and whip` : ` with ${one}`);
+  return refused("rum") ? about.replace(", rum optional", "") : about;
+}
+/** Every list drawn for their words goes through here. */
+const trimmed = (found: Found, query: string, now: OrderClock): Found => (found.rows.length === 0 ? found : { ...found, rows: found.rows.map((item) => narrowed(item, query, now)) });
 /** What an item prints, once for each flavor it comes in: "Cheese Pies Mango", "Cheese Pies Pumpkin". */
 function printedBy(item: Item, named: boolean): string[] {
   const { name, tags } = item;
@@ -1432,6 +1511,68 @@ export function saidNoTo(typed: string, item: Item, typing = false): boolean {
   return printedBy(item, named).every((printed) => printsWhatTheyRefused(said, printed, typing));
 }
 export const saidNoToSize = (typed: string, size: string, typing = false): boolean => printsWhatTheyRefused(asSaid(typed), size, typing);
+/** Something else on top of the item, or only compared with it. */
+const ONE_MORE = /\b(?:also|add(?:ing)?|another|plus|too|as well|along with|together with|on top of|same as|like the|similar to|compared? to|than)\b|(?:^|[,.;!?]\s*)and\b|\band (?:an?|\d+|some|one|two|three|half|maybe)\b|[&+]/i;
+/** "Saturday instead" changes the day. */
+const DAY_INSTEAD = /\b(?:\w+day|to(?:day|night|morrow)|morning|afternoon|evening|\d+(?::\d\d)?\s*(?:am|pm))\s+instead\b/gi;
+/**
+ * Whether their words turn down the item they tapped, or name only another one: "actually, can I get a guava cake instead?" Then the
+ * sheet asks, and they choose. A food in it that they don't want is another thing, and only gets a line.
+ */
+export function movedOn(typed: string, given: Item, now: OrderClock, first = ""): boolean {
+  if (given.custom || !typed.trim()) return false;
+  return orElse(() => {
+    const said = asSaid(typed).replace(DAY_INSTEAD, " ");
+    const own = tokens(given.name).filter((word) => !PAGE_KINDS.has(kindOf(word) ?? "")).map(singular);
+    const kind = tokens(given.tags).filter((word) => KIND_PRINTED.test(word)).join(" ");
+    if (turnsAway(said, own.join(" ") || given.name, `${given.name} ${kind}`)) return true;
+    const { out, keep } = ruledOut(tidy(joined(typed)), now);
+    const isIt = (thing: string) => (calledOn(given.page).get(solidName(thing)) ?? calledOn(given.page).get(solidName(bareThing(thing))) ?? []).some(({ name }) => name === given.name);
+    const wanted = tokens(keep).map(singular);
+    const named = own.length > 0 && own.every((word) => wanted.includes(word));
+    if (out.some(isIt) && !named) return true;
+    if (named || typed.trim() === first.trim() || ONE_MORE.test(typed)) return false;
+    // The Half-Half box is glazed and chocolate already, so "all glazed" is still about the box.
+    const ours = tokens(`${given.name} ${given.options ?? ""} ${given.about ?? ""}`).map(singular);
+    // On another page a single word may only be a flavor: "with chocolate frosting".
+    return PAGES.some((page) => [...askedFor(page, keep)].some((item) => (page === given.page || tokens(item.name).length > 1) && tokens(item.name).map(singular).some((word) => !ours.includes(word) && !kindOf(word))));
+  }, () => false);
+}
+/** The same for a size: "actually 8 x 12". */
+export function movedSize(typed: string, size: string, now: OrderClock, first = ""): boolean {
+  return orElse(() => {
+    if (saidNoToSize(typed, size)) return true;
+    const other = read("cakes", typed, now).size;
+    return typed.trim() !== first.trim() && other !== undefined && other.name !== size && !ONE_MORE.test(typed);
+  }, () => false);
+}
+/** What the menu says about a food they don't want in the item they tapped. It stands outside the message, and the item stays in it. */
+export function leaveOut(given: Item, typed: string, now: OrderClock): string[] {
+  const item = asPrinted(given);
+  if (item.custom || !typed.trim()) return [];
+  return orElse(() => {
+    const { out } = ruledOut(tidy(joined(typed)), now);
+    const things = out.length > 0 ? out : refusals(asSaid(typed)).refused.map((words) => words.join(" "));
+    const left = narrowed(item, typed, now);
+    const { flavors, made } = choices(item);
+    const all = made.length > 1 ? made : flavors;
+    const where = /dozen$/.test(item.name) ? `the ${item.name}` : item.name;
+    const own = tokens(item.name).map(singular);
+    const lines = things.flatMap((thing) => {
+      // "No haupia" on the Haupia Cake is about the cake, and the sheet asks.
+      if (tokens(bareThing(thing)).every((word) => own.includes(singular(word)))) return [];
+      const dropped = all.length > 1 ? all.filter((one) => inWords(thing, one) || printsWhatTheyRefused(`no ${thing}`, one)) : [];
+      if (dropped.length > 0 && dropped.length < all.length) return left === item ? [] : [choiceLine(item, ...choices(left)[made.length > 1 ? "made" : "flavors"])];
+      if (/^(?:rum|alcohol|liquor)$/.test(wordsOnly(thing)) && /rum optional/.test(item.about ?? "")) return [`The menu says rum is optional in the ${item.name}. Ask the bakery to leave it out.`];
+      const maybe = mayHold(item, thing);
+      if (maybe) return [maybe];
+      const food = holds(item, thing);
+      if (!food) return [];
+      return [`The menu names ${unique(food).join(" and ")} in ${where}. Ask if they can leave ${food.length > 1 || /s$/.test(food[0]!) ? "them" : "it"} out.`];
+    });
+    return unique(lines);
+  }, () => []);
+}
 /** Takes rows away and never adds one. With nothing left, their words go to the bakery. */
 function lastCheck(found: Found, query: string, typing = false): Found {
   if ((found.rows.length === 0 && found.sizes.length === 0) || refusals(asSaid(query)).refused.length === 0) return found;
@@ -1463,49 +1604,63 @@ function withReasons(page: Page, query: string, now: OrderClock, found: Found): 
   }, () => found);
 }
 /** How a choice is said: "plain vanilla glazed", "ube cream for Ube". */
-const choiceLine = (item: Item, choice: string) => (/^plain$/i.test(choice) ? `The menu has plain ${item.name.toLowerCase()}. Ask the bakery to confirm.` : `The menu lists ${choice.replace(/^(?:with|on)\s+/i, "").toLowerCase()} for ${item.name}. Ask the bakery to confirm.`);
+const choiceLine = (item: Item, ...choices: string[]) =>
+  item.name === "Siopao" && choices.length === 1 ? COMES[/mild/.test(choices[0]!) ? "mild" : "spicy"] : choices.some((choice) => /^plain$/i.test(choice)) ? plainLine(item) : `The menu lists ${orList(choices.map((choice) => choice.replace(/^(?:with|on)\s+/i, "").toLowerCase()))} for ${item.name}. Ask the bakery to confirm.`;
 /**
  * The menu's "or" choices are separate, so ruling one out keeps the others: "cheesecake with mango, no strawberry", "ube with cream,
  * not coconut". The item is listed, with the choice they named. Null when the no takes nothing off what they asked for.
  */
 function byChoice(page: Page, query: string, typed: string, now: OrderClock, found: Found): Found | null {
   const { out, keep, unsure } = ruledOut(typed, now);
-  if (out.length === 0 || unsure || found.held || mayBeHealth(page, typed, out)) return null;
-  const names = [...askedFor(page, keep)];
+  if (out.length === 0 || unsure || found.held || HARD.test(typed) || MAY_HARM.test(typed) || DIET_WORDS.test(typed)) return null;
+  const health = out.filter((thing) => readPick(page, thing, typed) === "health");
+  const called = askedFor(page, keep);
+  // "Strawberry, no sprinkles" on the donuts page is the Strawberry Glazed.
+  const names = [...(called.size > 0 || page !== "donuts" ? called : askedFor(page, `${meant(keep).filter((word) => !kindOf(word)).join(" ")} glazed`))];
   // "Twist donuts cinnamon sugar" is one thing, though there's a Cinnamon Sugar too.
   const asked = orderParts(keep, now).length > 1 ? names : names.filter(({ name }) => !names.some((other) => other.name !== name && choices(other).flavors.length > 1 && choices(other).flavors.includes(name)));
   const said = asSaid(query);
   // Cocoa is chocolate, and a mixed berry has strawberries in it.
-  const has = (text: string) => out.some((thing) => (tasteOf(thing)?.printed ?? sameFood(thing))?.test(text));
+  const has = (text: string) => out.some((thing) => inWords(thing, text));
+  // "Maple, no bacon": the menu has a Maple Bacon, so it's the other one they want.
+  const isAnother = (item: Item, thing: string) => pages[page].items.some(({ name }) => solidName(name) === solidName(`${item.name} ${thing}`) || solidName(name) === solidName(`${thing} ${item.name}`));
   const each = asked.map((item) => {
     const { flavors, made } = choices(item);
     const all = made.length > 1 ? made : flavors.filter(Boolean);
-    return { item, all, open: has(item.name) ? [] : all.filter((one) => !has(one) && !printsWhatTheyRefused(said, `${item.name} ${one}`)) };
+    return { item, all, open: has(item.name.replace(/^Fruity /, "")) ? [] : all.filter((one) => !has(one) && !printsWhatTheyRefused(said, `${item.name} ${one}`)), other: out.some((thing) => isAnother(item, thing)) };
   }).filter(({ all }) => all.length > 0);
-  if (each.every(({ all, open }) => open.length === all.length) || doubtful(query, now).length > 0) return null;
+  if (each.every(({ all, open, other }) => open.length === all.length && !other) || doubtful(query, now).length > 0) return null;
+  // A food that may be about somebody's health has an answer only when the menu prints the item both ways.
+  if (!health.every((thing) => each.some(({ item, all }) => isAnother(item, thing) || all.some((one) => inWords(thing, one) || printsWhatTheyRefused(`no ${thing}`, one))))) return null;
   const own = new Set(asked.flatMap(({ name }) => tokens(name).map(singular)));
   const words = unique(tokens(read(page, keep, now).rest).map(singular)).filter((word) => !own.has(word) && !kindOf(word) && !/^(?:topping|filling|frosting|icing|glaze|dressing)$/.test(word) && (word === "plain" || foodWords.has(word) || LEFT_OUT.has(word) || OTHER_FOODS.has(word)));
   const score = (one: string) => tokens(one).map(singular).filter((word) => words.includes(word)).length;
   const picked = each.flatMap(({ item, open }) => {
     const best = Math.max(0, ...open.map(score));
-    return best > 0 ? open.filter((one) => score(one) === best).map((one) => ({ item, one })) : [];
+    return best > 0 ? [{ item, ones: open.filter((one) => score(one) === best) }] : [];
   });
   const listed = found.only ? [] : found.rows;
   /** Anything else they asked for by name stays with it. */
-  const list = (theirs: { item: Item; one: string }[]): Found => {
+  const list = (theirs: { item: Item; ones: string[] }[], lines = theirs.map(({ item, ones }) => choiceLine(item, ...ones))): Found => {
     const names = new Set(theirs.map(({ item }) => item.name));
     const rows = unique([...theirs.map(({ item }) => item), ...asked.filter((item) => !names.has(item.name) && !saidNoTo(query, item)), ...listed]);
-    const [heading, ...notes] = unique(theirs.map(({ item, one }) => choiceLine(item, one)));
+    const [heading, ...notes] = unique(lines);
     return { ...found, rows, heading: heading!, count: 0, close: false, only: false, notes: [...notes, ...(found.only ? [] : found.notes.filter((line) => !/doesn’t mention “plain”/.test(line) && ![...names].some((name) => line.toLowerCase().includes(name.toLowerCase()))))], left: found.left?.filter((name) => !rows.some((item) => item.name === name)) };
   };
-  if (picked.length > 0) return list(picked);
+  const isPlain = ({ ones }: { ones: string[] }) => ones.length === 0 || ones.some((one) => /^plain$/i.test(one));
+  // "Maple with coconut, no nuts": only a plain one is far enough from the nuts for us to name it.
+  if (picked.length > 0) return health.length > 0 && !picked.every(isPlain) ? null : list(picked);
   if (words.length > 0 && orderParts(keep, now).length < 2 && words.every((word) => !each.some(({ item, all }) => tokens(`${item.full} ${item.about ?? ""} ${all.join(" ")}`).map(singular).includes(word)))) {
     return { ...found, rows: [], heading: `The menu doesn’t list ${fold(keep).includes(words.join(" ")) ? words.join(" ") : words.join(" or ")} for ${each[0]!.item.name}. Ask the bakery.`, count: 0, only: true, notes: [] };
   }
-  const left = each.filter(({ item, all, open }) => open.length > 0 && open.length < all.length && !listed.includes(item)).map(({ item, open }) => ({ item, one: open[0]! }));
-  // "Cheesecake, no strawberry" has its answer: the menu has a plain one.
-  if (left.length === 0 || (found.only && left.some(({ one }) => /^plain$/i.test(one)))) return null;
-  return list(left);
+  // The one printed plain comes first: "chocolate, no coconut" is the Chocolate before the one with nuts.
+  const left = unique(each.filter(({ all, open, other }) => open.length > 0 && (open.length < all.length || other || each.some((one) => one.open.length === 0)))).map(({ item, open }) => ({ item, ones: open }));
+  const alone = asked.filter((item) => !each.some((one) => one.item === item) && each.some((one) => one.item.name === item.name) && !has(item.name)).map((item) => ({ item, ones: [] as string[] }));
+  const theirs = unique([...alone, ...left, ...each.filter(({ item, open }) => open.length > 0 && left.some((one) => one.item.name === item.name) && !left.some((one) => one.item === item)).map(({ item, open }) => ({ item, ones: open }))]).sort((a, b) => Number(isPlain(b)) - Number(isPlain(a)));
+  if (theirs.length === 0 || (health.length > 0 && !theirs.some(isPlain))) return null;
+  if (theirs.every(({ item }) => listed.includes(item)) && !theirs.some(isPlain)) return null;
+  const plain = new Set(theirs.filter(isPlain).map(({ item }) => item.name));
+  return list(theirs, theirs.filter((one) => isPlain(one) || !plain.has(one.item.name)).map((one) => (isPlain(one) ? plainLine(one.item) : choiceLine(one.item, ...one.ones))));
 }
 /** If a search ever fails, the page stays up and they can still ask. */
 function orElse<T>(read: () => T, instead: () => T): T {
@@ -1537,7 +1692,7 @@ function begunIn(page: Page, said: string, names = false): Item[] {
  */
 export const reading = (page: Page, query: string, now: OrderClock, typing: boolean): Found => {
   const found = lastCheck(orElse(() => readSoFar(page, query, now, typing), () => unchecked(page, query, now)), query, typing);
-  return typing ? found : withReasons(page, query, now, found);
+  return trimmed(typing ? found : withReasons(page, query, now, found), query, now);
 };
 function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean): Found {
   const found = unchecked(page, query, now);
@@ -1576,13 +1731,49 @@ function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean):
 
 function findAll(page: Page, query: string, now: OrderClock): Found {
   const found = findPlain(page, query, now);
-  return byChoice(page, query, tidy(joined(query)), now, found) ?? found;
+  const answer = byChoice(page, query, tidy(joined(query)), now, found) ?? found;
+  if (!answer.held && (answer.rows.length > 0 || answer.heading !== NO_MATCH)) return answer;
+  // "Pan de sel", "texas tost": one letter off a printed name is shown as the closest.
+  const fixed = oneOff(query);
+  if (fixed === null) return answer;
+  const near = findPlain(page, fixed, now);
+  return near.rows.length > 0 && !near.held ? { ...near, heading: CLOSEST, count: 0 } : answer.held && !near.held ? near : answer;
+}
+/** Their words with each name that's one letter off spelled as the menu prints it. Null when nothing is, or when there's a no in them. */
+function oneOff(query: string): string | null {
+  if (saysNo(query, PRINTED) || refusals(asSaid(query)).refused.length > 0 || TURNED_DOWN.test(query) || HARD.test(query) || MAY_HARM.test(query)) return null;
+  const said = tokens(query.replace(/\b(?:na\s+)?(?:mainit|init)\b/gi, " "));
+  if (said.length > 40) return null;
+  const names = unique(PAGES.flatMap((page) => pages[page].items.filter((item) => !item.custom).map(({ name }) => tokens(name).join(" "))));
+  const out: string[] = [];
+  for (let i = 0; i < said.length; ) {
+    const hit = names.map((name) => {
+      const own = name.split(" ");
+      const theirs = said.slice(i, i + own.length);
+      const off = own.length > 1 && theirs.length === own.length ? own.reduce((sum, word, at) => sum + (word === theirs[at] ? 0 : slips(word, theirs[at]!)), 0) : Infinity;
+      const solid = own.join("");
+      return off <= 1 ? { name, long: own.length } : own.length > 1 && solid.length >= 7 && slips(solid, said[i]!) <= 1 ? { name, long: 1 } : null;
+    }).filter((one) => one !== null).sort((a, b) => b.long - a.long)[0];
+    if (hit) {
+      out.push(hit.name);
+      i += hit.long;
+      continue;
+    }
+    const word = said[i]!;
+    const plain = word.length < 4 || knows(word) || GLUE.has(word) || NOT_A_SLIP.has(word) || COLOR.test(word) || isTheme(word) || OTHER_FOODS.has(singular(word)) || LEFT_OUT.has(word) || HEALTH.test(word) || TURNS.some((turn) => slips(word, turn) <= 1);
+    out.push(plain ? word : ([...foodWords].find((ours) => ours.length > 4 && ours[0] === word[0] && slips(word, ours) === 1) ?? word));
+    i++;
+  }
+  const fixed = out.join(" ");
+  return fixed === tokens(query).join(" ") ? null : fixed;
 }
 function findPlain(page: Page, query: string, now: OrderClock): Found {
   learn();
   const typed = tidy(joined(query));
   const { out, keep } = ruledOut(typed, now);
   const refused = out.length > 0 && !isPrinted(page, typed) ? turnedOff(page, out, keep).gone : NOBODY;
+  // "No spicy siopao" still leaves the mild one.
+  if (refused.size > 0 && turnedHeat(typed).length === 1) for (const item of [...refused]) if (item.name === "Siopao") (refused as Set<Item>).delete(item);
   let any = search(page, query, now, refused);
   if (any.heading === CLOSEST && any.rows.length > 0 && !any.held && any.notes.length + any.missing.length === 0 && byTheDozen(query) !== query) {
     const plain = search(page, byTheDozen(query), now, refused);
@@ -1680,15 +1871,16 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
     return { ...NOTHING, rows, heading: items(rows.length), count: rows.length };
   }
   // Siopao comes both ways, so "not spicy" has an answer, and the row that says "mild and spicy" isn't it.
-  const turned = (["spicy", "mild"] as const).filter((heat) => TURNED[heat].some((words) => typed.search(words) >= 0));
+  const turned = turnedHeat(typed);
   if (turned.length > 0) {
     const left = tidy(turned.flatMap((heat) => TURNED[heat]).reduce((text, words) => text.replace(words, " "), typed).replace(/^[\s,;.]+|[\s,;]+$|^(?:but|and|or)\b|\b(?:but|and|or|the|one)$/gi, " "));
     const siopao = pages.breads.items.find(({ name }) => name === "Siopao")!;
     const others = search(page, left, now, hidden);
     if (left === "" || meant(left).length === 0 || every("breads", meant(left).slice(0, 1), ownName).includes(siopao) || others.rows.includes(siopao)) {
-      const rows = others.rows.filter((item) => item !== siopao);
+      const rows = page === "breads" ? unique([siopao, ...others.rows]) : others.rows;
       if ((others.only && others.heading === CANT_TELL) || turned.length > 1) return { ...NOTHING, heading: CANT_TELL, only: true };
       const comes = COMES[turned[0] === "spicy" ? "mild" : "spicy"];
+      if (rows.length === 1 && rows[0] === siopao) return { ...others, rows, heading: comes, count: 0, close: false, only: false };
       return rows.length > 0 ? { ...others, rows, heading: CLOSEST, count: 0, notes: [comes, ...others.notes] } : { ...NOTHING, heading: comes, only: true };
     }
   }
@@ -1714,12 +1906,14 @@ function search(page: Page, query: string, now: OrderClock, hidden: ReadonlySet<
     const cake = page === "cakes" ? cakeNamed(keep) : undefined;
     // "Carrot cake (no walnuts) and velvet cake": the other one isn't dropped without a word.
     const others = orderParts(keep.replace(/[()[\]]/g, " "), now).filter(({ search }) => cakeNamed(search) !== cake).map(({ text }) => tidy(text));
-    if (cake && others.length === 0 && /^Plain, or topped/.test(cake.about ?? "") && things.every((thing) => !itsOwn(thing) && /fruit|berr(?:y|ies)|cherr|lemon|mango|guava|topping/i.test(thing))) return { ...cant, heading: `The menu has a plain ${cake.name.toLowerCase()}. Ask the bakery for that one.` };
+    if (cake && others.length === 0 && /^Plain, or topped/.test(cake.about ?? "") && things.every((thing) => !itsOwn(thing) && /fruit|berr(?:y|ies)|cherr|lemon|mango|guava|topping/i.test(thing))) return { ...cant, heading: plainLine(cake) };
     const optional = /(\w+),? \(?optional/i.exec(cake?.about ?? "")?.[1]?.toLowerCase();
     if (cake && optional && things.every((thing) => holds(cake, thing)?.every((food) => food === optional))) return { ...cant, missing: others, heading: `The menu says ${optional} is optional in the ${cake.name}. Ask the bakery to leave it out.` };
     const soldWithout = pages[page].items.some(({ full }) => things.some((thing) => fold(full).includes(`no ${fold(thing)}`)));
     const kept = soldWithout ? null : leftOut(page, typed, keep, things, now, hidden, cant, day?.day);
     if (kept) return kept;
+    const maybe = cake && things.length === 1 && others.length === 0 && !itsOwn(things[0]!) ? mayHold(cake, things[0]!) : null;
+    if (maybe) return { ...cant, heading: maybe };
     if (cake && things.every((thing) => tokens(thing).length <= 3 && !itsOwn(thing) && holds(cake, thing))) return { ...cant, missing: others, heading: `The menu names ${unique(things.flatMap((thing) => holds(cake, thing)!)).join(" and ")} in ${cake.name}. Ask the bakery.` };
     // "Ultimate Chocolate Cake (No Ganache)" is printed without it. The others may have it, whatever their own words leave out.
     if (soldWithout) {
@@ -1841,7 +2035,10 @@ function leftOut(page: Page, typed: string, keep: string, things: string[], now:
   const asked = askedFor(page, keep);
   const near = why.length > 0 && !described.some((item) => asked.has(item));
   const rows = near ? [] : open.length === described.length ? described : described.filter((item) => !open.includes(item));
-  const notes = [...(unsaid.length > 0 ? [`The menu doesn’t mention “${unsaid.map((thing) => thing.replace(/\s+ones?$/i, "")).join("” or “")}”. Ask the bakery about that part.`] : []), ...why, ...found.notes, ...(open.length > 0 && rows.length > 0 && described.length !== open.length ? [`${flavorless(open)}: ask which flavors these come in.`] : [])];
+  const onMenu = (thing: string) => tokens(thing).some((word) => word.length > 2 && !GLUE.has(word) && (vocabulary.has(word) || foodWords.has(singular(word))));
+  const quoted = (things: string[]) => `“${things.map((thing) => thing.replace(/\s+ones?$/i, "")).join("” or “")}”`;
+  const [listedToo, never] = [unsaid.filter(onMenu), unsaid.filter((thing) => !onMenu(thing))];
+  const notes = [...(never.length > 0 ? [`The menu doesn’t mention ${quoted(never)}. Ask the bakery about that part.`] : []), ...(listedToo.length > 0 ? [`Ask the bakery about ${quoted(listedToo)}.`] : []), ...why, ...found.notes, ...(open.length > 0 && rows.length > 0 && described.length !== open.length ? [`${flavorless(open)}: ask which flavors these come in.`] : [])];
   if (rows.length === 0) return why.length > 0 ? { ...cant, missing: found.missing, heading: why[0]!, notes: notes.filter((line) => line !== why[0]), only: true } : found.heading === NO_MATCH && PAGES.some((one) => one !== page && askedFor(one, keep).size > 0) ? { ...found, rows, notes } : null;
   const clear = tastes.length > 0 && !rows.some((item) => tastes.some((thing) => refusedBy(page, thing).includes(item)));
   // Every word they left standing is on the menu, so this isn't a near match.
@@ -2010,6 +2207,16 @@ export function wordsFor(item: Item, typed: string, now: OrderClock): string {
   return parts.find(({ search, on }) => on.includes(item.page) && one(item.page, search, now).rows.includes(item))?.search ?? typed;
 }
 
+const WEEK = "sunday monday tuesday wednesday thursday friday saturday".split(" ");
+/** "Ube next Friday": which Friday isn't clear, and ube isn't made on any of them. */
+export function wrongDay(items: Item[], typed: string): string[] {
+  const said = /\b(?:next|every|each) (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i.exec(typed)?.[1]?.toLowerCase();
+  const day = WEEK.findIndex((name) => said !== undefined && name.startsWith(said));
+  if (day < 0) return [];
+  const capital = (name: string) => name[0]!.toUpperCase() + name.slice(1);
+  return items.filter(({ days }) => days && !days.includes(day)).map(({ name, days }) => `${name} is made on ${donutDays(days!)}, not ${capital(WEEK[day]!)}. Which date do you mean?`);
+}
+
 /** A search for one thing. In an order, the day may be in another part, and its lines name what they're about. */
 function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null = null, named = false, hidden: ReadonlySet<Item> = NOBODY): Found {
   const { day: theirs, size, people, groups, open, photo, sizeWords, rest } = read(page, typed, now);
@@ -2068,6 +2275,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   };
   const strict = saysOnly(typed);
   keep();
+  const wrong = day?.day !== undefined ? [] : wrongDay(hits.rows.filter((item) => saysName(item, rest, 1) || words.some((word) => tokens(item.name).includes(word))), typed);
 
   let notes = [...new Set(services.map(([, answer]) => answer(page, now, typed, hits.rows, day?.day)))];
   if (hits.unlisted) notes.push(`The menu doesn’t list ${hits.unlisted} for ${hits.rows.length === 1 ? "this" : "these"}. Ask the bakery.`);
@@ -2155,6 +2363,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   const heading = ready ? ready : understood ? items(rows.length) : rows.length > 0 ? CLOSEST : (notes.shift() ?? (regular ? REGULAR : NO_MATCH));
   const chosen = sizeFor(people);
   const sizes = page !== "cakes" || size || !rows.some((item) => sized(item) || /^(?:Gender reveal|Rainbow) cakes$/.test(item.name)) ? [] : open || people > 80 ? SIZES : chosen ? [chosen] : ready ? SIZES.filter(({ stock }) => stock) : [];
+  if (wrong.length > 0) dates = [...wrong, ...dates];
   if (ready && occasion) notes.unshift("Pick one out and they can write on it.");
   return { rows, count: understood ? rows.length : 0, close, heading, dates, notes, sizes, regular, only: services.length > 0 && rows.length === 0, missing: [] };
 }

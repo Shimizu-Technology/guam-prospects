@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { Link } from "react-router";
 import { ShopArt } from "./Awning";
 import { BreadArt } from "./BreadArt";
@@ -42,7 +42,9 @@ function DayRail() {
   const name = dayName(day, now.today);
   // Before 6 the slider can only start when they open, so it says so.
   const opens = day === now.today && now.minutes < OPENS && value === OPENS && holidayOn(day) === null;
-  const flag = opens ? "Opens at" : trial === null && live && now.minutes >= OPENS && now.minutes < CLOSES ? "Now" : name[0]!.toUpperCase() + name.slice(1);
+  // A day further on keeps the flag short: "Sat 6:00 am".
+  const soon = day > now.today + 1 ? name.slice(0, 3) : name;
+  const flag = opens ? "Opens at" : trial === null && live && now.minutes >= OPENS && now.minutes < CLOSES ? "Now" : soon[0]!.toUpperCase() + soon.slice(1);
 
   /** A time picked stays picked. Only "Back to now" returns to the clock. */
   const choose = (minutes: number) => setTrial({ day, minutes: Math.min(LAST, minutes) });
@@ -181,6 +183,7 @@ export function Home() {
   const zone = useRef<HTMLDivElement>(null);
   useTrialZone(zone);
   const says = opening(now);
+  const [allKitchen, setAllKitchen] = useState(false);
   const shut = doors(now) === "closed" && now.minutes >= CLOSES;
   const holiday = breadHoliday(shown);
   const firm = artisan(now, shown);
@@ -199,8 +202,10 @@ export function Home() {
               <span className="cb-kicker">
                 <span className="cb-where">Barrigada, </span>
                 {says.kicker}
-              </span> {says.headline}
+              </span>{" "}
+              {says.headline}
             </h1>
+            <p className="cb-deadline">{says.rule}</p>
             <p className="cb-terms">{says.line}</p>
             {says.action === "call" ? (
               <a className="cb-button cb-call" href={`tel:${CALL.tel}`}>
@@ -306,7 +311,7 @@ export function Home() {
               Ask about regular orders
             </button>
           </div>
-          <ul>
+          <ul data-short={!allKitchen || undefined}>
             {kitchenBreads.map(({ item, label }) => (
               <li key={item.id}>
                 <button type="button" onClick={() => ask({ kind: "item", item, kitchen: true })}>
@@ -316,6 +321,11 @@ export function Home() {
               </li>
             ))}
           </ul>
+          {!allKitchen && (
+            <button type="button" className="cb-textlink cb-more" onClick={() => setAllKitchen(true)}>
+              {kitchenBreads.length - 6} more
+            </button>
+          )}
         </div>
       </section>
 
