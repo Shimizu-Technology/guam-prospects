@@ -46,7 +46,7 @@ export function bestSellers(text: string): { rest: string; asks: boolean } | und
 }
 
 const PUT = "(?:put|add|send|give|do|get|make it|bring|include|swap in|want|need)";
-const OFF = "(?:remove|take (?:off|out)|drop|cancel|cut|scratch|delete)";
+const OFF = "(?:remove|take (?:off|out)|cut|delete|(?:drop|cancel|scratch)(?! [^,;.!?\\n]*\\band add\\b))";
 const HOW = "(?:please|pls|plz|kindly|can (?:you|u)|could you|just|hi|hey|hello)[\\s,!.]+";
 const SHAVED = "(?:sno(?:w)?[\\s-]*cones?|shaved?[\\s-]*ice|ice shavers?|raspados?)";
 /** The same order in words the search reads. What they typed is still what's sent. */
@@ -77,6 +77,6 @@ export const saidPlainly = (text: string) =>
     .replace(/(^|[.!?;,\n]\s*)(?:like )?(?:i|we) (?:already |just )?(?:said|told (?:you|u)|asked for|mean|meant)[,:]? (?=no\b)/giu, "$1")
     .replace(/\b(no [^,;.!?\n]{3,40})!+ (?=(?:just|only)\b)/giu, "$1, ")
     // "We don't have any more honeydew, can we get 3 cases": three of those.
-    .replace(/^(?:(?:hi|hello|hey)[\s,!.]+)?(?:(?:we|i)(?:['’]?re| are| am|['’]m)? )?(?:(?:do ?n['’]?t|do not) have (?:any )?(?:more )?|have no (?:more )?|(?:there['’]?s )?no more |(?:all |almost )?out of |ran out of )(?:the |our )?([^,;.!?\n]{3,40}?)(?: left| any ?more)?[,;.!]? (?:(?:so|and|pls|please) )*(?:can (?:we|i|you) (?:get|have|send)|(?:we |i )?need|send|get|give)(?: us| me)? (\d{1,3}|a|an|one|two|three|four|five|six|some)(?: more)? ?(cs|cases?|bags?|boxe?s?|bottles?|jugs?|more)?(?: (?:of (?:it|them|that)|(?:please|pls|plz|asap|today|tomorrow|this week|more|thanks?|thank you|thx|tnx|hi)))*[\s.!?]*$/iu, "$2 $3 $1")
+    .replace(/^(?:(?:hi|hello|hey)[\s,!.]+)?(?:(?:we|i)(?:['’]?re| are| am|['’]m)? )?(?:(?:do ?n['’]?t|do not) have (?:any )?(?:more )?|have no (?:more )?|(?:there['’]?s )?no more (?![^,;.!?\n]* (?:on|for|in|with|from|at|to|of|please|pls|thanks?)\b)(?=[^,;.!?\n]+,? (?:(?:we|i) )?need\b)|(?:all |almost )?out of |ran out of )(?:the |our )?([^,;.!?\n]{3,40}?)(?: left| any ?more)?[,;.!]? (?:(?:so|and|pls|please) )*(?:can (?:we|i|you) (?:get|have|send)|(?:we |i )?need|send|get|give)(?: us| me)? (\d{1,3}|a|an|one|two|three|four|five|six|some)(?: more)? ?(cs|cases?|bags?|boxe?s?|bottles?|jugs?|more)?(?: (?:of (?:it|them|that)|(?:please|pls|plz|asap|today|tomorrow|this week|more|thanks?|thank you|thx|tnx|hi)))*[\s.!?]*$/iu, "$2 $3 $1")
     // "We usually order A and B. Same again pls but no hazelnut this time".
     .replace(/^((?:(?:hi|hello|hey)[\s,!.]+)?)(?:we|i) (?:usually|normally|always|typically) (?:order|get|buy|do|have) ([\s\S]+?)[\s.,;!-]+(?:(?:can (?:we|i) (?:get|have|do)|send|do|please|pls|need) )*(?:the )?same(?: (?:order|thing|again|as (?:usual|always|before|last time)))*(?: (?:please|pls|plz|thanks|thx))*(?:[\s,.;!-]+(?:but )?(no [^,;.!?\n]{3,40}?)(?: (?:this time|this week|today|for now|please|pls))*)?[\s.!]*$/iu, (_, hi: string, order: string, no?: string) => `${hi}${order}${no ? `, ${no}` : ""}`);

@@ -52,6 +52,8 @@ export const LONG: [items: string, said: string][] = [
   ["honeydew-creme", "We have too much of these already: taro, matcha. Send 2 honeydew."],
   ["", "5 taro and 2 thai tea please. Actually cancel that."],
   ["", "Send 5 taro. We hate it."],
+  ["", "no more taro on the order, send 2 cases"],
+  ["taro", "no more taro, need 2 cases thanks"],
 ];
 const ICED_BLACK = of((p) => p.layer === "tea" && /natural black iced|tropical passion iced|plain black pekoe/i.test(p.name));
 export const TOLD: [items: string, ...said: string[]][] = [
