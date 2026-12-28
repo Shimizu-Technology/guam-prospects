@@ -222,7 +222,11 @@
     .hide-hint { left: 18px; top: -18px; width: max-content; font-size: max(14px, min(4cqw, 17px)); }
     /* The open patch reaches the hint, and it has been followed by then. */
     .hide[data-open] .hide-hint { visibility: hidden; }
+    /* Clear of the lines under the headline. */
+    .isles .isle-home button { margin-top: -14px; }
   }
+  /* Short lines, so none of them reaches the edge of the black. */
+  @media (min-width: 360px) and (max-width: 520px) { .big p { max-width: 260px; } }
 
   /* The touched spot takes the headline's place. */
   /* Only the words take taps, so the places around its edge stay in reach. */
@@ -273,7 +277,7 @@
     /* All ten places fit a 740 pixel screen. */
     .hide-in { height: 190vw; }
     .big { top: 8.2%; height: 53.7%; }
-    .big p { max-width: min(74cqw, 262px); margin-top: 2.4cqw; line-height: 1.3; }
+    .big p { max-width: min(74cqw, 260px); margin-top: 2.4cqw; line-height: 1.3; }
     .big .btns { margin-top: 2.2cqw; }
     .big h1 { font-size: 8.3cqw; }
     .big-text { top: 12.3%; }
@@ -314,7 +318,7 @@
     .big p { margin-top: 1.4cqw; max-width: 43cqw; font-size: max(15px, 1.45cqw); }
     .big .btns { margin-top: 1.5cqw; }
     .isles button { left: var(--dx); top: var(--dy); width: var(--dw); font-size: max(14px, 1.35cqw); }
-    .hide-cow { right: 12.2%; bottom: 3.5%; width: 29%; max-width: 360px; }
+    .hide-cow { right: 12.2%; bottom: 3.5%; width: 29%; max-width: 320px; }
     .hide-hint { left: 66.5%; top: 9.5%; width: 30cqw; font-size: max(15px, 1.4cqw); }
     :is(.big-spot, .on-wide) path { transform: matrix(1.0001, -0.0334, -0.0418, 1.0546, -2.2093, 1.3628); }
     .grown { left: -9%; top: 7%; width: 72%; height: 73%; }
@@ -681,11 +685,12 @@
   .coke-row .shelf-pack { color: #c9cfd1; font-size: 1rem; line-height: 1.35; }
   .coke-can { position: relative; display: flex; justify-content: center; width: 100%; height: 46vw; max-height: 230px; }
   .coke-can .spot { position: absolute; left: 0; top: 12%; width: 100%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
-  .more-names > button { display: none; border-color: #fff; color: #fff; }
+  .first-five > button { display: none; }
+  .first-five[data-list="more-names"] > button { border-color: #fff; color: #fff; }
   @media (max-width: 639px) {
-    .more-names > button { display: inline-flex; }
-    .more-names[data-closed] .tap li:nth-child(n + 6) { display: none; }
-    .more-names .tap { margin-bottom: 14px; }
+    .first-five > button { display: inline-flex; }
+    .first-five[data-closed] li:nth-child(n + 6) { display: none; }
+    .first-five > ul { margin-bottom: 14px; }
   }
   .coke-can .cut { position: relative; height: 100%; transition: transform 220ms var(--ease-out); }
   .hits-half + .hits-half { margin-top: 36px; }
@@ -734,6 +739,11 @@
     .coke-row button:hover .spot { fill: var(--nose); }
     .coke-row button:hover .cut { transform: translateY(-6px); }
     .coke-row button:hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  }
+  /* Every Ask in a row sits on one line, however long the names are. */
+  @media (min-width: 640px) {
+    .shelf li:not(.shelf-lead) { display: grid; }
+    .shelf li:not(.shelf-lead) button { grid-template-rows: auto auto 1fr auto; }
   }
   @media (min-width: 640px) and (max-width: 899px) {
     .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -821,8 +831,7 @@
   .visit h2 { font-size: clamp(1.9rem, 1.1rem + 2.2vw, 3.2rem); }
   .visit address { margin-top: 14px; max-width: 30ch; }
   .visit .btns { margin-top: 24px; }
-  /* She stands on the footer, all four hooves in. */
-  .visit-cow { display: block; width: 82%; max-width: 380px; margin: 32px 0 -3px auto; }
+  .visit-cow { position: relative; width: 74%; max-width: 245px; margin: 32px 6% 26px auto; }
   @media (min-width: 640px) {
     .meet-photo { height: 56vw; max-height: 480px; }
     .years ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; align-items: center; }
@@ -832,7 +841,7 @@
     .years-big p { font-size: 1rem; }
     .visit { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 max(var(--pad), calc((100vw - 1360px) / 2 + var(--pad))); }
     .visit > div { padding-block: 56px; }
-    .visit-cow { align-self: end; width: 92%; max-width: 480px; margin: 48px 0 -4px auto; }
+    .visit-cow { max-width: 320px; margin: 48px 8% 44px auto; }
   }
   /* Side by side only once the whole cow fits next to the words. */
   @media (min-width: 1000px) {
@@ -926,6 +935,7 @@
   .inquiry-to > span { display: block; font-weight: 500; }
   .inquiry .kit-field { margin-bottom: 10px; }
   .inquiry .kit-field textarea { display: block; }
+  .inquiry-blank { margin: -2px 0 10px; color: #a50e15; font-weight: 700; line-height: 1.35; }
   .inquiry textarea { field-sizing: content; min-height: 3.75em; }
   .sent { outline: none; }
   @media (max-width: 639px) { .sent .kit-actions a { flex-basis: 100%; } }

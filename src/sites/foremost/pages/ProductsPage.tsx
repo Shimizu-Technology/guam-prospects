@@ -11,10 +11,10 @@ import { retrySearch, useSearch } from "./search";
 
 const SHAPES: SpotShape[] = ["shoulder", "cheek", "knee"];
 
-function Shelf({ items }: { items: Product[] }) {
+function Shelf({ items, id }: { items: Product[]; id?: string }) {
   const ask = useAsk();
   return (
-    <ul className="shelf" data-shelf={items[0]?.group}>
+    <ul className="shelf" id={id} data-shelf={items[0]?.group}>
       {items.map((p, i) => (
         <li key={p.id} className={p.lead ? "shelf-lead" : undefined}>
           <button type="button" onClick={() => ask(p.id)}>
@@ -48,16 +48,16 @@ function Names({ items, id }: { items: Product[]; id?: string }) {
   );
 }
 
-/** On a phone the last list shows five until it's tapped. The search and the "More brands" filter find every name in it. */
-function MoreNames({ items, open }: { items: Product[]; open: boolean }) {
+/** On a phone the longest lists show five until they're tapped. The search and the list's own filter show all of it. */
+function FirstFive({ id, label, open, children }: { id: string; label: string; open: boolean; children: ReactNode }) {
   const [tapped, setTapped] = useState(false);
   const shown = open || tapped;
   return (
-    <div className="more-names" data-closed={shown ? undefined : ""}>
-      <Names items={items} id="more-names" />
+    <div className="first-five" data-list={id} data-closed={shown ? undefined : ""}>
+      {children}
       {!open && (
-        <button type="button" className="btn-line" aria-expanded={shown} aria-controls="more-names" onClick={() => setTapped(!tapped)}>
-          {shown ? "Show fewer" : `Show all ${items.length}`}
+        <button type="button" className="btn-line" aria-expanded={shown} aria-controls={id} onClick={() => setTapped(!tapped)}>
+          {shown ? "Show fewer" : label}
         </button>
       )}
     </div>
@@ -82,9 +82,23 @@ function Section({ group, items, lead, open = false, children }: { group: Group;
         )}
       </div>
       {lead}
-      {packs.length > 0 && <Shelf items={packs} />}
+      {packs.length > 0 &&
+        (group.id === "dairy" ? (
+          <FirstFive id="shakes" label={`Show all ${packs.length} flavors`} open={open}>
+            <Shelf items={packs} id="shakes" />
+          </FirstFive>
+        ) : (
+          <Shelf items={packs} />
+        ))}
       {group.id === "dairy" && names.length > 0 && <p className="grp-also">We also carry two dairy brands. Tap one to ask which items we bring in.</p>}
-      {names.length > 0 && (group.id === "more" ? <MoreNames items={names} open={open} /> : <Names items={names} />)}
+      {names.length > 0 &&
+        (group.id === "more" ? (
+          <FirstFive id="more-names" label={`Show all ${names.length}`} open={open}>
+            <Names items={names} id="more-names" />
+          </FirstFive>
+        ) : (
+          <Names items={names} />
+        ))}
       {packs.length === 0 && names.length === 0 && <Named items={items} />}
     </section>
   );

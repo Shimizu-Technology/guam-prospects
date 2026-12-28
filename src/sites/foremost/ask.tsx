@@ -51,6 +51,7 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
   const [business, setBusiness] = useState(who.business);
   const [reply, setReply] = useState(who.reply);
   const [preview, setPreview] = useState(false);
+  const [tried, setTried] = useState(false);
   const shown = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -167,9 +168,13 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
     if (next.reply !== undefined) setReply(next.reply);
   }
 
+  /** Preview was tapped with nothing in the box. */
+  const blank = tried && !text.trim();
   function submit(e: FormEvent) {
     e.preventDefault();
-    setPreview(true);
+    if (text.trim()) return setPreview(true);
+    setTried(true);
+    box.current?.focus();
   }
 
   return (
@@ -278,10 +283,20 @@ function Form({ request, inquiry, onClose }: { request: string; inquiry: Inquiry
               name="question"
               rows={inquiry.question.length > 90 ? 4 : 3}
               required
+              aria-describedby={blank ? `${picker}-blank` : undefined}
+              aria-invalid={blank || undefined}
               value={text}
+              onInvalid={() => setTried(true)}
               onChange={(e) => write(e.target.value)}
             />
           </label>
+          <div role="alert">
+            {blank && (
+              <p id={`${picker}-blank`} className="inquiry-blank">
+                {off && inquiry.product ? "Write your question first, or put the item back." : "Write your question first."}
+              </p>
+            )}
+          </div>
           {suggest && !doubted && !text.includes(suggest) && (
             <button
               type="button"

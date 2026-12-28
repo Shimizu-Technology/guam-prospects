@@ -15,7 +15,7 @@
   "imagery": {
     "hero": {
       "image": "cow",
-      "sizes": "(max-width: 639px) 245px, 360px",
+      "sizes": "(max-width: 639px) 245px, 320px",
       "alt": "Chamoorita, the black and white fiberglass cow outside Foremost’s Barrigada Heights office"
     }
   },

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
-import { Coke, CowArt, Patch, PatchOutlines, type PatchName } from "../art/art";
+import { Coke, Cow, CowArt, Patch, PatchOutlines, type PatchName } from "../art/art";
 import { GUAM, mapUrl, SLUG } from "../places";
+import site from "../site.json";
 import { useKeep } from "../useAsk";
 
 const STORY: { year: string; text: ReactNode; patch?: PatchName }[] = [
@@ -71,7 +72,7 @@ export function ChamooritaPage() {
             </a>
           </p>
         </div>
-        <CowArt className="visit-cow" />
+        <Cow now={false} className="visit-cow" alt="" sizes={site.imagery.hero.sizes} />
       </section>
     </div>
   );
