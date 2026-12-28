@@ -22,15 +22,15 @@ const AS_TYPED = "Your question goes as you typed it.";
 const CANT_TELL = "We can’t tell from here. Ask us.";
 /** The page's own headings. None of them says what we have, or that anything matched. */
 const NO_BRANDS = /^Our past orders don’t list brands\. Ask us about [^.]+\.$/;
-/** "We’ve left out shrimp. Crab legs come closest." When it can't be put by name, "that". */
-const LEFT = /^We’ve left (?:that out|out [^.]+)\. [^.]+ comes? closest\.$/;
+/** "Left out: shrimp." goes under the foods they do want. */
+const LEFT = /^Left out: [a-z\d][^.()]*[a-z]\. ?/;
 const LEFT_ALL = /^We’ve left (?:that out|out [^.]+)\. Ask us what else is in\.$/;
 /** They don't eat pork, and want other things. The page went by the names, and says so. */
 const BY_NAME = /^We left out [^.]+ by name\.(?: Ask us what’s in the rest\.)?$/;
 const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items?(?: in past orders)?$/, CLOSEST, NO_BRANDS, LEFT, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -50,6 +50,18 @@ let pairs = 0;
 let messages = 0;
 let dropped = 0;
 const NAMED = (foods) => foods.map((food, i) => (i > 0 ? said(food.name) : food.name)).join(" and ");
+/** Everything that can go over the foods it found. */
+function overFoods(found) {
+  const names = (found.wanted ?? []).filter((one) => one.foods.some((food) => found.foods.includes(food))).map((one) => one.name);
+  const list = names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  const named = NAMED(found.foods);
+  return [...(found.foods.length < 3 ? [named, `${named} ${found.foods.length > 1 || named.endsWith("s") ? "come" : "comes"} closest.`] : []), ...(found.foods.length > 2 || found.kind === "dish" ? [CLOSEST] : []), ...(found.every ? [names.length > 6 ? `All ${names.length} foods you named` : list.charAt(0).toUpperCase() + list.slice(1)] : [])];
+}
+/** The heading, and what was left out under it. */
+const onTop = (found) => {
+  const { heading, line = "" } = sayFound(found);
+  return [heading, LEFT.exec(line)?.[0].trim()].filter(Boolean).join(" / ");
+};
 /** What has to be true of every message, whatever was typed. */
 function rules(text, found) {
   const typed = text.trim();
@@ -80,10 +92,14 @@ function rules(text, found) {
     if (found.foods.some((food) => food.name.toLowerCase() === name)) wrong.push(`says it left out ${name}, and shows it`);
   }
   const { heading, line = "", also = "" } = sayFound(found);
-  // An exact hit is headed with what it is: "Ground beef", for "ground beef 80/20".
-  const exact = found.kind === "match" && found.foods.length < 3 && heading === NAMED(found.foods);
-  if (!exact && !HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
-  if ((exact || heading === CLOSEST || LEFT.test(heading) || BY_NAME.test(heading)) !== (found.brands ? NO_BRANDS.test(line.replace(/ Possible.*/, "")) : line.startsWith(AS_TYPED))) wrong.push(`headed “${heading}”, with “${line}”`);
+  // The foods go by the names they typed or by ours, or they only come closest. "1 item" is never said.
+  const over = overFoods(found).includes(heading);
+  if (!over && !HEADINGS.some((one) => (one instanceof RegExp ? one.test(heading) : one === heading))) wrong.push(`headed “${heading}”`);
+  // Whatever we've left out is under them, and so is a brand. When some of it is a guess, the line says their words go as they are.
+  const under = line.replace(LEFT, "");
+  if (found.foods.length > 0 && found.no === "out" && found.out && !BY_NAME.test(heading) && !line.startsWith(`Left out: ${found.out.length < 2 ? found.out[0] : `${found.out.slice(0, -1).join(", ")} and ${found.out.at(-1)}`}.`)) wrong.push(`doesn't say it left out ${found.out.join(", ")}: “${line}”`);
+  if (found.brands && found.foods.length > 0 && found.kind !== "question" ? !NO_BRANDS.test(under.replace(/ Possible.*/, "")) : /closest\.$/.test(heading) && !under.startsWith(AS_TYPED)) wrong.push(`headed “${heading}”, with “${line}”`);
+  if (found.every && /closest/.test(heading)) wrong.push(`says “${heading}” when all of it was found`);
   if (`${heading} ${line} ${also}`.split("Ask us").length > 2) wrong.push(`says “Ask us” twice: ${heading} ${line} ${also}`);
   return wrong;
 }
@@ -150,8 +166,8 @@ function sayings() {
   if (tapped.question !== "Is milk in this week?" || tapped.suggest !== tapped.question || paper.suggest !== paper.question) miss("milk on the ship", [tapped.question]);
   if (paper.note || !paper.question.startsWith("Do you sell paper products?")) miss("paper on the ship", [paper.question]);
   const counts = { "beef 2026": 0, "chicken by 12/30/2026": 0, "eggs on the 24th": 0, "21/25 shrimp": 0, "80/20 ground beef": 0, "raw breaded chicken wings": 0, "eggs 12/28": 0, "hard candy": 0, "chicken every week": 0, "cheapest rice": 0, chicken: 8, chiken: 8, mannok: 8, prawns: 2, "10 cases of beef ribeye": 1, "need eggs and rice": 3, "beef without bones": 3 };
-  const headed = { "no bacon or ham with the eggs": "We’ve left out bacon and ham. Eggs and liquid eggs come closest.", "instead of salmon can we get halibut": "We’ve left out salmon. Halibut steaks come closest.", "chicken breast - no thighs - 5 cs": "We’ve left out thighs. Chicken breasts come closest.", "shrimp ❌ cod ✅": "We’ve left out shrimp. Cod fillets come closest." };
-  for (const [typed, want] of Object.entries(headed)) miss(typed, sayFound(find(typed)).heading === want ? [] : [`headed “${sayFound(find(typed)).heading}”`]);
+  const headed = { "no bacon or ham with the eggs": "Eggs / Left out: bacon and ham.", "instead of salmon can we get halibut": "Halibut / Left out: salmon.", "chicken breast - no thighs - 5 cs": "Chicken breasts / Left out: thighs.", "shrimp ❌ cod ✅": "Cod / Left out: shrimp." };
+  for (const [typed, want] of Object.entries(headed)) miss(typed, onTop(find(typed)) === want ? [] : [`headed “${onTop(find(typed))}”`]);
   for (const typed of ["chicken instead of shrimp", "shrimp ✅ lobster ❌"]) miss(typed, sayFound(find(typed)).also ? [`says “${sayFound(find(typed)).also}”`] : []);
   for (const [typed, shown, hidden] of [["rice only, shrimp can wait", "Rice", "Shrimp"], ["chicken, shrimp on hold", "Chicken", "Shrimp"], ["bacon was spoiled send ham instead", undefined, "Sliced bacon"]]) {
     const names = (find(typed).guess ?? find(typed)).foods.map((food) => food.name);
@@ -160,7 +176,7 @@ function sayings() {
   for (const [typed, count] of Object.entries(counts)) {
     checked += 1;
     const { heading: said, line } = sayFound(find(typed));
-    miss(typed, [said !== (count ? `${count} item${count > 1 ? "s" : ""}` : find(typed).kind === "match" && find(typed).foods.length < 3 ? NAMED(find(typed).foods) : CLOSEST) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
+    miss(typed, [!(count > 1 && said === `${count} items` ? true : overFoods(find(typed)).includes(said)) && `headed “${said}”`, line !== (count ? undefined : AS_TYPED) && `says “${line}”`].filter(Boolean));
   }
   for (const [typed, want] of [["Do you have shrimp in stock?", "2 items in past orders"], ["any milk in this week", "3 items in past orders"], ["shrimp", "2 items"], ["what's in this week for beef", "18 items in past orders"], ["whats in for beef this week", "18 items in past orders"], ["do you carry soy sauce or oyster sauce?", "That’s not listed in our past orders. Ask us."], ["soy sauce", "That’s not listed in our past orders. Ask us."], ["cornish hen", "We couldn’t match that wording. Ask us."], ["no shrimp", LEFT_ALL], ["no eggs for me", LEFT_ALL], ["swap bacon for ham", LEFT], ["meat -pork", LEFT], ["vinegar", "That’s not listed in our past orders. Ask us."], ["tofu", "That’s not listed in our past orders. Ask us."], ["trigger: shellfish", INGREDIENTS], ["halal beef", INGREDIENTS], ["hello", "That’s one for our sales team."], ["cancel my order", "That’s one for our sales team."], ["bone-in", "1 item"]]) {
     checked += 1;
@@ -343,7 +359,7 @@ function makers() {
         const { heading, line = "" } = sayFound(found);
         const wrong = rules(typed, found);
         if (found.foods[0] !== food) wrong.push(`${found.foods[0]?.name ?? "nothing"} comes first`);
-        if (heading !== CLOSEST || !line.toLowerCase().includes(`ask us about ${brand.toLowerCase()}.`)) wrong.push(`says “${heading} ${line}”`);
+        if (!overFoods(found).includes(heading) || !line.toLowerCase().includes(`ask us about ${brand.toLowerCase()}.`)) wrong.push(`says “${heading} ${line}”`);
         miss(typed, wrong);
       }
   }
@@ -446,7 +462,7 @@ function inside() {
         if (!isRefused(FOODS.find((food) => food.name === name), typed)) wrong.push(`opens ${name} without asking`);
       }
       if (!found.foods.some((food) => /^Chicken/.test(food.name))) wrong.push("no chicken left");
-      if (!sayFound(found).heading.startsWith(`We’ve left out ${cut}`)) wrong.push(`headed “${sayFound(found).heading}”`);
+      if (!onTop(found).includes(`eft out${found.foods.length > 0 ? ":" : ""} ${cut}`)) wrong.push(`headed “${sayFound(found).heading}”`);
       miss(typed, wrong);
     }
 }
@@ -526,201 +542,241 @@ no raw or breaded shrimp only cooked | nothing | We’ve left out raw shrimp and
 no breaded or raw fish | nothing | We’ve left out breaded fish and raw fish. Ask us what else is in.
 no raw or breaded fish | nothing | We’ve left out raw fish and breaded fish. Ask us what else is in.
 no raw or breaded shrimp, cooked only | nothing | We’ve left out raw shrimp and breaded shrimp. Ask us what else is in.
-chicken no drumsticks | Chicken breasts, Chicken thighs, Chicken wings, Chicken tenderloins, Chicken nuggets | We’ve left out drumsticks. These come closest.
-chicken no legs | Chicken breasts, Chicken thighs, Chicken wings, Chicken tenderloins, Chicken nuggets | We’ve left out legs. These come closest.
-chicken no wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out wings. These come closest.
-chicken no thighs | Chicken breasts, Chicken wings, Chicken tenderloins, Chicken nuggets | We’ve left out thighs. These come closest.
-chicken no breast | Chicken thighs, Chicken wings, Chicken nuggets | We’ve left out breast. These come closest.
-beef no ribs | Beef loin, Beef ribeye, Beef top round, Ground beef +12 | We’ve left out ribs. These come closest.
-beef no shank | Beef rib, Beef loin, Beef ribeye, Beef top round +13 | We’ve left out shank. These come closest.
-pork no ribs | Sliced bacon, Pork loin, Pork chops, Diced pork, Pork sausage | We’ve left out ribs. These come closest.
-chicken no dark meat | Chicken breasts, Chicken wings, Chicken tenderloins | We’ve left out dark meat. These come closest.
-chicken no white meat | Chicken thighs | We’ve left out white meat. Chicken thighs come closest.
+chicken no drumsticks | Chicken breasts, Chicken thighs, Chicken wings, Chicken tenderloins, Chicken nuggets | Chicken / Left out: drumsticks.
+chicken no legs | Chicken breasts, Chicken thighs, Chicken wings, Chicken tenderloins, Chicken nuggets | Chicken / Left out: legs.
+chicken no wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | Chicken / Left out: wings.
+chicken no thighs | Chicken breasts, Chicken wings, Chicken tenderloins, Chicken nuggets | Chicken / Left out: thighs.
+chicken no breast | Chicken thighs, Chicken wings, Chicken nuggets | Chicken / Left out: breast.
+beef no ribs | Beef loin, Beef ribeye, Beef top round, Ground beef +12 | These come closest. / Left out: ribs.
+beef no shank | Beef rib, Beef loin, Beef ribeye, Beef top round +13 | Beef / Left out: shank.
+pork no ribs | Sliced bacon, Pork loin, Pork chops, Diced pork, Pork sausage | These come closest. / Left out: ribs.
+chicken no dark meat | Chicken breasts, Chicken wings, Chicken tenderloins | Chicken / Left out: dark meat.
+chicken no white meat | Chicken thighs | Chicken / Left out: white meat.
 no red meat, beef or pork | nothing | We’ve left out red meat, beef and pork. Ask us what else is in.
 no breaded seafood | nothing | We’ve left out breaded seafood. Ask us what else is in.
-potatoes yes / french fries no / okra yes | Potatoes, Okra | We’ve left out french fries. Potatoes and okra come closest.
+potatoes yes / french fries no / okra yes | Potatoes, Okra | Potatoes and okra / Left out: french fries.
 w/o eight-cut chicken: sweet and sour sauce 2, beef patties 2 | Sweet and sour sauce, Beef patties | We left out eight-cut chicken by name. Ask us what’s in the rest.
 minus eight-cut chicken: 2 cs sweet and sour sauce, 2 cs beef patties | Sweet and sour sauce, Beef patties | We left out eight-cut chicken by name. Ask us what’s in the rest.
-rice no / eggs yes | Eggs, Liquid eggs | We’ve left out rice. Eggs and liquid eggs come closest.
+rice no / eggs yes | Eggs, Liquid eggs | Eggs / Left out: rice.
 no beef, just steak | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak | 4 items
-no beef, just ground beef | Ground beef | 1 item
-no shrimp, just breaded shrimp | Breaded shrimp | 1 item
-no eggs, just egg rolls | Egg rolls | 1 item
+no beef, just ground beef | Ground beef | Ground beef
+no shrimp, just breaded shrimp | Breaded shrimp | Breaded shrimp
+no eggs, just egg rolls | Egg rolls | Egg rolls
 no beef, just oxtail | nothing | We may have read that wrong, so we haven’t guessed.
 no milk, just almond milk | nothing | We’ve left out milk. Ask us what else is in.
-no beef, just burgers, 2 cs rice | Rice | We’ve left out beef. Rice comes closest.
+no beef, just burgers, 2 cs rice | Rice | Rice comes closest. / Left out: beef.
 we have a shrimp boil coming up, need shrimp | Shrimp, Breaded shrimp | Shrimp and breaded shrimp
-crab boil saturday, need corn and potatoes | Produce, Potatoes | These come closest.
+crab boil saturday, need corn and potatoes | Produce, Potatoes | Produce and potatoes come closest.
 fish fry friday, need cod | Cod fillets | Cod fillets
 pig roast next week, need rice | Rice | Rice
-breaded shrimp but no butterfly | Breaded shrimp | These come closest.
-breaded shrimp, no butterfly, 2 cs rice | Breaded shrimp, Rice | These come closest.
+breaded shrimp but no butterfly | Breaded shrimp | Breaded shrimp comes closest.
+breaded shrimp, no butterfly, 2 cs rice | Breaded shrimp, Rice | Breaded shrimp and rice come closest.
 whats good this week for a pot luck, maybe lasagna or enchiladas | Lasagna, Enchiladas | 2 items in past orders
 what's good for a potluck, maybe lasagna or enchiladas | Lasagna, Enchiladas | 2 items
-rice only. bacon next month | Rice | We’ve left out bacon. Rice comes closest.
-bacon later, just rice for now | Rice | We’ve left out bacon. Rice comes closest.
+rice only. bacon next month | Rice | Rice / Left out: bacon.
+bacon later, just rice for now | Rice | Rice / Left out: bacon.
 need bacon next week | Sliced bacon | Sliced bacon
-hold bacon until next month, rice 4 cases now | Rice | We’ve left out bacon. Rice comes closest.
-Breakfast list: bacon, eggs, waffles | Sliced bacon, Eggs, Liquid eggs, Waffles | 4 items
-for chili: ground beef, beans | Ground beef, Green beans, Canned kidney beans | 3 items
+hold bacon until next month, rice 4 cases now | Rice | Rice / Left out: bacon.
+Breakfast list: bacon, eggs, waffles | Sliced bacon, Eggs, Liquid eggs, Waffles | Bacon, eggs and waffles
+for chili: ground beef, beans | Ground beef, Green beans, Canned kidney beans | Ground beef and beans
 allergy list: shrimp, bacon | nothing | We can’t confirm ingredients or allergens here. Ask us.
 86 list: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
 cancelled items: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
 removed: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
 rejected items: shrimp, bacon | nothing | We’ve left out shrimp and bacon. Ask us what else is in.
-2 bags of rice. No other brands. | Rice | These come closest.
+2 bags of rice. No other brands. | Rice | Rice
 our usual guy is out, need 5 cases bacon by tomorrow | Sliced bacon | Sliced bacon
-we have no more eggs, send two cases | Eggs, Liquid eggs | These come closest.
-don't have enough bacon, send 4 cs | Sliced bacon | These come closest.
-not looking for a quote, just need to know if you sell bacon | Sliced bacon | These come closest.
-shrimp out of the question, rice ok | Rice | We’ve left out shrimp. Rice comes closest.
-rice, no substitutions such as pasta | Rice | We’ve left out pasta. Rice comes closest.
-do not substitute rice with pasta | Rice | We’ve left out pasta. Rice comes closest.
-no wings, how much for chicken thighs | Chicken thighs | We’ve left out wings. Chicken thighs come closest.
-egg rolls. need rice | Rice, Egg rolls | These come closest.
-just steak. 2 cases rice | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak, Rice | These come closest.
-need rice asap 10 bags | Rice | 1 item
-1 case okra 2 case catfish. tell your driver to use the back gate | Okra, Catfish fillets | 2 items
-taco tuesday, tortillas and cheese | Tortillas, Cheese, Cream cheese | These come closest.
-doing tacos so tortillas ground beef and cheese pls | Ground beef, Cheese, Cream cheese, Tortillas | These come closest.
-do u have the breaded fish squares | Breaded fish portions, Pollock fillets | These come closest.
-2 cases rice, our chef vetoed the shrimp | Rice | We’ve left out shrimp. Rice comes closest.
-2 cases rice, shrimp didn't sell so don't bring it | Rice | These come closest.
+we have no more eggs, send two cases | Eggs, Liquid eggs | Eggs and liquid eggs come closest.
+don't have enough bacon, send 4 cs | Sliced bacon | Sliced bacon comes closest.
+not looking for a quote, just need to know if you sell bacon | Sliced bacon | Sliced bacon comes closest.
+shrimp out of the question, rice ok | Rice | Rice / Left out: shrimp.
+rice, no substitutions such as pasta | Rice | Rice / Left out: pasta.
+do not substitute rice with pasta | Rice | Rice comes closest. / Left out: pasta.
+no wings, how much for chicken thighs | Chicken thighs | Chicken thighs come closest. / Left out: wings.
+egg rolls. need rice | Egg rolls, Rice | Egg rolls and rice
+just steak. 2 cases rice | Beef ribeye, Striploin steaks, T-bone steaks, Swiss steak, Rice | Steak and rice
+need rice asap 10 bags | Rice | Rice
+1 case okra 2 case catfish. tell your driver to use the back gate | Okra, Catfish fillets | Okra and catfish
+taco tuesday, tortillas and cheese | Tortillas, Cheese, Cream cheese | Tortillas and cheese
+doing tacos so tortillas ground beef and cheese pls | Tortillas, Ground beef, Cheese, Cream cheese | These come closest.
+do u have the breaded fish squares | Breaded fish portions, Pollock fillets | Breaded fish portions and pollock fillets come closest.
+2 cases rice, our chef vetoed the shrimp | Rice | Rice / Left out: shrimp.
+2 cases rice, shrimp didn't sell so don't bring it | Rice | Rice comes closest.
 no beef, just burgers | nothing | We may have read that wrong, so we haven’t guessed.
-rice yes, shrimp nope | Rice | We’ve left out shrimp. Rice comes closest.
-rice yes | Rice | 1 item
+rice yes, shrimp nope | Rice | Rice / Left out: shrimp.
+rice yes | Rice | Rice
 nope | nothing | We can’t tell from here. Ask us.
 no | nothing | We can’t tell from here. Ask us.
 yes | nothing | We couldn’t match that wording. Ask us.
-2 cs pork chops, no pork loin, 1 cs eggs | Pork chops, Eggs, Liquid eggs | We’ve left out pork loin. These come closest.
-pork chops not pork loin | Pork chops | We’ve left out pork loin. Pork chops come closest.
-pork loin no pork chops | Pork loin | We’ve left out pork chops. Pork loin comes closest.
-chicken but please leave out the wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out wings. These come closest.
-chicken but not wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out wings. These come closest.
-4 cs bacon / 2 cs unsalted butter / no eggs | Sliced bacon, Butter | We’ve left out eggs. Sliced bacon and butter come closest.
-bacon is out, ham is in | Ham | We’ve left out bacon. Ham comes closest.
-Need: chicken breast 4cs, bacon 2cs. Don't need: rice, eggs | Chicken breasts, Sliced bacon | We’ve left out rice and eggs. Chicken breasts and sliced bacon come closest.
-cancel the bacon, add eggs and sausage | Eggs, Liquid eggs, Pork sausage | We’ve left out bacon. These come closest.
-crab leggs | Crab legs | 1 item
+2 cs pork chops, no pork loin, 1 cs eggs | Pork chops, Eggs, Liquid eggs | Pork chops and eggs / Left out: pork loin.
+pork chops not pork loin | Pork chops | Pork chops / Left out: pork loin.
+pork loin no pork chops | Pork loin | Pork loin / Left out: pork chops.
+chicken but please leave out the wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | Chicken / Left out: wings.
+chicken but not wings | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | These come closest. / Left out: wings.
+4 cs bacon / 2 cs unsalted butter / no eggs | Sliced bacon, Butter | Sliced bacon and butter come closest. / Left out: eggs.
+bacon is out, ham is in | Ham | Ham / Left out: bacon.
+Need: chicken breast 4cs, bacon 2cs. Don't need: rice, eggs | Chicken breasts, Sliced bacon | Chicken breasts and bacon / Left out: rice and eggs.
+cancel the bacon, add eggs and sausage | Eggs, Liquid eggs, Pork sausage | Eggs and sausage / Left out: bacon.
+crab leggs | Crab legs | Crab legs
 chicken leggs | Eight-cut chicken, Chicken quarters, Chicken | These come closest.
-AP flour | Flour | These come closest.
-bf patty | Beef patties | 1 item
+AP flour | Flour | Flour comes closest.
+bf patty | Beef patties | Beef patties
 3 bg AP flour, 2 cs eggs, 1 cs butter | Flour, Eggs, Liquid eggs, Butter | These come closest.
-roma tomatoes | Produce | These come closest.
-granny smith apples | Produce | These come closest.
-fuji apples | Produce | These come closest.
-honeycrisp apples | Produce | These come closest.
-vidalia onions | Produce | These come closest.
-maui onions | Produce | These come closest.
-cavendish bananas | Produce | These come closest.
-persian cucumber | Produce | These come closest.
+roma tomatoes | Produce | Produce comes closest.
+granny smith apples | Produce | Produce comes closest.
+fuji apples | Produce | Produce comes closest.
+honeycrisp apples | Produce | Produce comes closest.
+vidalia onions | Produce | Produce comes closest.
+maui onions | Produce | Produce comes closest.
+cavendish bananas | Produce | Produce comes closest.
+persian cucumber | Produce | Produce comes closest.
 eggs x 2 trays | Eggs, Liquid eggs | 2 items
 2 trays of eggs | Eggs, Liquid eggs | 2 items
 eggs 2 trays | Eggs, Liquid eggs | 2 items
-no breast meat, thighs only | Chicken thighs | We’ve left out breast meat. Chicken thighs come closest.
+no breast meat, thighs only | Chicken thighs | Thighs / Left out: breast meat.
 ground beef 80/20 | Ground beef | Ground beef
 how much is a case of chicken wings | Chicken wings | Chicken wings
-2x50lb rice 3x40lb chicken thighs deliver to Dededo | Chicken thighs, Rice | These come closest.
+2x50lb rice 3x40lb chicken thighs deliver to Dededo | Rice, Chicken thighs | Rice and chicken thighs come closest.
 2x50lb rice 3x40lb chicken thighs | Rice, Chicken thighs | Rice and chicken thighs
 products please | nothing | Here’s our list from past orders.
 86 the shrimp | nothing | We’ve left out shrimp. Ask us what else is in.
 walang baboy | nothing | We’ve left out pork. Ask us what else is in.
 munga babui | nothing | We’ve left out pork. Ask us what else is in.
-no shirmp just cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
-bacon ✖ ham ✔ | Ham | We’ve left out bacon. Ham comes closest.
+no shirmp just cod | Cod fillets | Cod fillets come closest. / Left out: shrimp.
+bacon ✖ ham ✔ | Ham | Ham / Left out: bacon.
 walang gatas | nothing | We’ve left out gatas. Ask us what else is in.
 sin mariscos | nothing | We can’t confirm ingredients or allergens here. Ask us.
 no leche | nothing | We’ve left out leche. Ask us what else is in.
 no huevos | nothing | We’ve left out eggs. Ask us what else is in.
-chicken (no wings) and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out wings. These come closest.
+chicken (no wings) and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | Chicken and rice / Left out: wings.
 napkins, not dinner napkins | nothing | Paper products aren’t listed in these orders. Ask us what we carry.
-chicken breast, no skin-on breast | Chicken breasts | These come closest.
-shrimp and chicken but no chicken wings | Shrimp, Breaded shrimp, Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | We’ve left out chicken wings. These come closest.
-chicken, no chicken wings, and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out chicken wings. These come closest.
+chicken breast, no skin-on breast | Chicken breasts | Chicken breasts
+shrimp and chicken but no chicken wings | Shrimp, Breaded shrimp, Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets | These come closest. / Left out: chicken wings.
+chicken, no chicken wings, and rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | Chicken and rice / Left out: chicken wings.
 beef bacon | nothing | That’s not listed in our past orders. Ask us.
 beef sausage | nothing | That’s not listed in our past orders. Ask us.
 chicken sausage | nothing | That’s not listed in our past orders. Ask us.
-turkey bacon | Turkey breast, Turkey roast | These come closest.
+turkey bacon | Turkey breast, Turkey roast | Turkey breast and turkey roast come closest.
 turkey sausage links | Turkey breast, Turkey roast, Whole turkey | These come closest.
-beef hot dogs | Ground beef, Beef patties | These come closest.
+beef hot dogs | Ground beef, Beef patties | Ground beef and beef patties come closest.
 turkey patties | Turkey breast, Turkey roast, Whole turkey | These come closest.
-kokuho rose rice | Rice | These come closest.
-hinode rice | Rice | These come closest.
-kokuho rose | Rice | These come closest.
-dak ham | Canned goods, Ham | These come closest.
+kokuho rose rice | Rice | Rice comes closest.
+hinode rice | Rice | Rice comes closest.
+kokuho rose | Rice | Rice comes closest.
+dak ham | Canned goods, Ham | Canned goods and ham come closest.
 breast meat | Chicken breasts, Turkey breast | 2 items
 leggs | Eggs, Chicken quarters, Eight-cut chicken, Crab legs | These come closest.
 no drumsticks | nothing | We’ve left out drumsticks. Ask us what else is in.
 no legs | nothing | We’ve left out legs. Ask us what else is in.
 wings x 3 | Chicken wings | Chicken wings
 Håfa adai! Please quote rice. And 2 trays of eggs. | Rice, Eggs, Liquid eggs | These come closest.
-No beef. Just eggs please. | Eggs, Liquid eggs | We’ve left out beef. Eggs and liquid eggs come closest.
-drop the milk, keep butter and cheese | Butter, Cheese, Cream cheese | We’ve left out milk. These come closest.
-5 cs chicken (no wings), 2 cs rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | We’ve left out wings. These come closest.
-4 cs striploin steaks, 2 cs pork chops -Joe | Striploin steaks, Pork chops | 2 items
-Hi, this is Maria from Hyatt, 4 cs yogurt, 2 cs rice | Yogurt, Rice | 2 items
+No beef. Just eggs please. | Eggs, Liquid eggs | Eggs / Left out: beef.
+drop the milk, keep butter and cheese | Butter, Cheese, Cream cheese | Butter and cheese / Left out: milk.
+5 cs chicken (no wings), 2 cs rice | Chicken breasts, Chicken thighs, Chicken tenderloins, Chicken nuggets, Rice | Chicken and rice / Left out: wings.
+4 cs striploin steaks, 2 cs pork chops -Joe | Striploin steaks, Pork chops | Striploin steaks and pork chops
+Hi, this is Maria from Hyatt, 4 cs yogurt, 2 cs rice | Yogurt, Rice | Yogurt and rice
 Received: 3 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
-Have: rice. Need: yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
-Missing: 2 cs yogurt | Yogurt | 1 item
+Have: rice. Need: yogurt | Yogurt | Yogurt / Left out: rice.
+Missing: 2 cs yogurt | Yogurt | Yogurt
 no shrimp, just prawns | nothing | We can’t tell from here. Ask us.
 no prawns, just shrimp | nothing | We can’t tell from here. Ask us.
 no eggs, just chada | nothing | We can’t tell from here. Ask us.
 no butter, just mantekiya | nothing | We can’t tell from here. Ask us.
-no beef, just ground beef | Ground beef | 1 item
+no beef, just ground beef | Ground beef | Ground beef
 no shellfish, just shrimp | nothing | Shrimp is shellfish. Ask us, and say which you mean.
-chicken, no boneless cuts | Chicken, Chicken breasts, Chicken wings, Chicken tenderloins +3 | These come closest.
-chicken, no breaded cuts | Chicken, Chicken breasts, Chicken thighs, Chicken wings, Eight-cut chicken, Chicken quarters | These come closest.
-chicken, no 8 cut | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | We’ve left out eight-cut chicken. These come closest.
-steak, no bone in | Beef ribeye, Striploin steaks, Swiss steak | These come closest.
+chicken, no boneless cuts | Chicken, Chicken breasts, Chicken wings, Chicken tenderloins +3 | Chicken
+chicken, no breaded cuts | Chicken, Chicken breasts, Chicken thighs, Chicken wings, Eight-cut chicken, Chicken quarters | Chicken
+chicken, no 8 cut | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | Chicken / Left out: eight-cut chicken.
+steak, no bone in | Beef ribeye, Striploin steaks, Swiss steak | Steak
 breaded shrimp, no breading | nothing | Past orders include raw and breaded shrimp. Ask which is available.
-Already have eggs. Looking for milk. | Milk, Chocolate milk, Dry milk | We’ve left out eggs. These come closest.
-2 cases chicken wings, scratch the wings, get thighs instead | Chicken thighs | We’ve left out wings. Chicken thighs come closest.
-swap 3 cs rice for 2 cs yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
+Already have eggs. Looking for milk. | Milk, Chocolate milk, Dry milk | Milk / Left out: eggs.
+2 cases chicken wings, scratch the wings, get thighs instead | Chicken thighs | Chicken thighs come closest. / Left out: wings.
+swap 3 cs rice for 2 cs yogurt | Yogurt | Yogurt / Left out: rice.
 swap shrimp for prawns | nothing | We can’t tell from here. Ask us.
-rice please, don't be late | Rice | 1 item
-shrimp fresh, never frozen | Shrimp, Breaded shrimp | These come closest.
-rice: no yogurt: yes | Yogurt | We’ve left out rice. Yogurt comes closest.
-yogurt (yes) rice (no) | Yogurt | We’ve left out rice. Yogurt comes closest.
-rice no yogurt yes | Yogurt | We’ve left out rice. Yogurt comes closest.
-hi good morning its Mika from Lotte 2 cs yogurt | Yogurt | 1 item
-5 cs yogurt. Invoice to Joe's Diner | Yogurt | 1 item
-2 cs yogurt, bill to Proa, no rice | Yogurt | We’ve left out rice. Yogurt comes closest.
+rice please, don't be late | Rice | Rice
+shrimp fresh, never frozen | Shrimp, Breaded shrimp | Shrimp
+rice: no yogurt: yes | Yogurt | Yogurt / Left out: rice.
+yogurt (yes) rice (no) | Yogurt | Yogurt / Left out: rice.
+rice no yogurt yes | Yogurt | Yogurt / Left out: rice.
+hi good morning its Mika from Lotte 2 cs yogurt | Yogurt | Yogurt
+5 cs yogurt. Invoice to Joe's Diner | Yogurt | Yogurt
+2 cs yogurt, bill to Proa, no rice | Yogurt | Yogurt / Left out: rice.
 Unwanted: 2 cs yogurt | nothing | We’ve left out yogurt. Ask us what else is in.
 Overstock: rice, yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
-Unwanted: rice. Need 2 cs yogurt | Yogurt | We’ve left out rice. Yogurt comes closest.
-2 cs yogurt. Overstock: rice | Yogurt | We’ve left out rice. Yogurt comes closest.
+Unwanted: rice. Need 2 cs yogurt | Yogurt | Yogurt / Left out: rice.
+2 cs yogurt. Overstock: rice | Yogurt | Yogurt / Left out: rice.
 Damaged: 3 cs rice, 1 cs yogurt | nothing | We’ve left out rice and yogurt. Ask us what else is in.
-Hi, this is Maria from Hyatt, 2 cs yogurt, no rice | Yogurt | We’ve left out rice. Yogurt comes closest.
-no 8-cut chicken, need thighs | Chicken thighs | We’ve left out 8-cut chicken. Chicken thighs come closest.
-breakfast no pork | Waffles, French toast, Eggs | We’ve left out pork. These come closest.
-❌ shrimp ✅ cod | Cod fillets | We’ve left out shrimp. Cod fillets come closest.
-2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs | These come closest.
+Hi, this is Maria from Hyatt, 2 cs yogurt, no rice | Yogurt | Yogurt / Left out: rice.
+no 8-cut chicken, need thighs | Chicken thighs | Chicken thighs come closest. / Left out: 8-cut chicken.
+breakfast no pork | Waffles, French toast, Eggs | These come closest. / Left out: pork.
+❌ shrimp ✅ cod | Cod fillets | Cod / Left out: shrimp.
+2 cs beef bacon, 3 cs eggs | Eggs, Liquid eggs | Eggs and liquid eggs come closest.
 Hafa adai! We need 3 cases Tyson chicken thighs, 2 cases 16/20 shrimp, 4 bags 50lb Diamond G rice, and 2 cases Tulip luncheon meat for Tumon hotel Friday delivery | Chicken thighs, Shrimp, Breaded shrimp, Rice, Canned goods | These come closest.
-2 cases luncheon meat, delivery friday | Canned goods | These come closest.
+2 cases luncheon meat, delivery friday | Canned goods | Canned goods come closest.
 3 cs deli meat and 2 cs eggs, deliver monday | Ham, Turkey breast, Eggs, Liquid eggs | These come closest.
-do you have Impossible beef or Marufuku eggs? | Eggs, Liquid eggs | These come closest.
-Impossible beef and eggs | Eggs, Liquid eggs | These come closest.
-impossible beef patties, eggs | Eggs, Liquid eggs | These come closest.
-fake crab, 2 cs shrimp | Shrimp, Breaded shrimp | These come closest.
-No worries if out of stock, looking for salmon and halibut | Salmon fillets, Halibut steaks | 2 items
-need salmon and halibut, no worries if out of stock | Salmon fillets, Halibut steaks | 2 items
-Never ordered from you before — can I get chicken breasts and eggs? | Chicken breasts, Eggs, Liquid eggs | 3 items
-Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | 2 items in past orders
-Need chicken breast and some glorpz for Tuesday | Chicken breasts | These come closest.
-hineksa aga ga | Rice | These come closest.
-canned pineapple and rice, no pineapple | Rice | We’ve left out pineapple. Rice comes closest.
+do you have Impossible beef or Marufuku eggs? | Eggs, Liquid eggs | Eggs and liquid eggs come closest.
+Impossible beef and eggs | Eggs, Liquid eggs | Eggs and liquid eggs come closest.
+impossible beef patties, eggs | Eggs, Liquid eggs | Eggs and liquid eggs come closest.
+fake crab, 2 cs shrimp | Shrimp, Breaded shrimp | Shrimp and breaded shrimp come closest.
+No worries if out of stock, looking for salmon and halibut | Salmon fillets, Halibut steaks | Salmon and halibut
+need salmon and halibut, no worries if out of stock | Salmon fillets, Halibut steaks | Salmon and halibut
+Never ordered from you before — can I get chicken breasts and eggs? | Chicken breasts, Eggs, Liquid eggs | Chicken breasts and eggs
+Do you have beef ribeye and lobster tails in stock this week? | Beef ribeye, Lobster | Beef ribeye and lobster
+Need chicken breast and some glorpz for Tuesday | Chicken breasts | Chicken breasts come closest.
+hineksa aga ga | Rice | Rice comes closest.
+canned pineapple and rice, no pineapple | Rice | Rice comes closest. / Left out: pineapple.
 canned pineapple, no pineapple | nothing | We’ve left out pineapple. Ask us what else is in.
 canned goods, no pineapple | nothing | We can’t tell from here. Ask us.
-rice, no dragonfruit | Rice | 1 item
-2 cs beef pot roast, 3 cs canned pineapple, no dragonfruit | Beef pot roast, Canned pineapple | 2 items
-2 cs sports drinks, 3 cs canned goods, no dragonfruit | Sports drinks, Canned goods | 2 items
+rice, no dragonfruit | Rice | Rice
+2 cs beef pot roast, 3 cs canned pineapple, no dragonfruit | Beef pot roast, Canned pineapple | Beef pot roast and canned pineapple
+2 cs sports drinks, 3 cs canned goods, no dragonfruit | Sports drinks, Canned goods | Sports drinks and canned goods
 produce, no dragonfruit | nothing | We can’t tell from here. Ask us.
+shrimp no good, need cod | Cod fillets | Cod / Left out: shrimp.
+bacon, ham no good | Sliced bacon | Bacon / Left out: ham.
+fish, tuna no good | Cod fillets, Salmon fillets, Halibut steaks, Catfish fillets +4 | Fish / Left out: tuna.
+seafood, crab no good | Shrimp, Lobster, Cod fillets, Breaded shrimp +7 | Seafood / Left out: crab.
+chicken, nuggets no go | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | Chicken / Left out: nuggets.
+chicken, nuggets not good | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | Chicken / Left out: nuggets.
+eggs y bacon y ham n | Eggs, Liquid eggs, Sliced bacon | Eggs and bacon / Left out: ham.
+~~cod~~ halibut | Halibut steaks | Halibut / Left out: cod.
+halibut from now on, cod is over | Halibut steaks | Halibut / Left out: cod.
+Fresh eggs only | Eggs | Eggs
+fresh eggs | Eggs | Eggs
+eggs and bacon, ham we have | Eggs, Liquid eggs, Sliced bacon | Eggs and bacon / Left out: ham.
+chicken leg qtrs | Chicken quarters | Chicken quarters
+leg qtrs | Chicken quarters | Chicken quarters
+leg quarters | Chicken quarters | Chicken quarters
+you got ribeye or no | Beef ribeye | Beef ribeye
+Ribeye or no | Beef ribeye | Beef ribeye
+is there no more milk? | Milk, Chocolate milk, Dry milk | 3 items in past orders
+don't forget the eggs | Eggs, Liquid eggs | 2 items
+cod or if none pollock | Cod fillets, Pollock fillets | Cod and pollock
+No shirmp, cod pls | Cod fillets | Cod / Left out: shrimp.
+skip cod this wk. halibut 4 | Halibut steaks | Halibut / Left out: cod.
+10 bacon 5 ham 0 sausage | Sliced bacon, Ham | Bacon and ham / Left out: sausage.
+eggs10 bacon5 | Eggs, Liquid eggs, Sliced bacon | Eggs and bacon
+5 cases eggs. We are overstocked on sausage. | Eggs, Liquid eggs | Eggs / Left out: sausage.
+need 3 cs bacon, 5 cases eggs. We are overstocked on sausage. | Sliced bacon, Eggs, Liquid eggs | Bacon and eggs / Left out: sausage.
+crab legs vs shrimp | Crab legs, Shrimp, Breaded shrimp | Crab legs and shrimp
+chicken (nuggets are a pass) | Chicken, Chicken breasts, Chicken thighs, Chicken wings +3 | Chicken / Left out: nuggets.
+5cs chicken thighs, 2cs bacon, 30dz eggs, no shrimp | Chicken thighs, Sliced bacon, Eggs, Liquid eggs | Chicken thighs, bacon and eggs / Left out: shrimp.
+tyson | nothing | Our past orders don’t list brands. Ask us about Tyson.
+tyson chicken | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | These come closest.
+no steak or ribs, need tyson wings | Chicken wings | Chicken wings come closest. / Left out: steak and ribs.
+why no eggs | Eggs, Liquid eggs | 2 items in past orders
+5 lb ground beef no shrimp | Ground beef | Ground beef / Left out: shrimp.
+milk, no eggs, bacon 2 cs, chicken thighs 4cs | Milk, Chocolate milk, Dry milk, Sliced bacon, Chicken thighs | Milk, bacon and chicken thighs / Left out: eggs.
+2 cs waffles, 5 cs chicken thighs, 2 cs bacon, eggs | Waffles, Chicken thighs, Sliced bacon, Eggs, Liquid eggs | Waffles, chicken thighs, bacon and eggs
+wings but not tyson | Chicken wings | Chicken wings come closest.
+wings, eggs, milk, rice, bacon, ham, shrimp | Chicken wings, Eggs, Liquid eggs, Milk +7 | All 7 foods you named
+no chicken (or nuggets), rice | nothing | We may have read that wrong, so we haven’t guessed.
+do you have eggs and milk | Eggs, Liquid eggs, Milk, Chocolate milk, Dry milk | Eggs and milk
 `;
 /** And the line under it. */
 const ALSO = [
   ["do you have Impossible beef or Marufuku eggs?", "Our past orders don’t list brands. Ask us about Impossible and Marufuku.", undefined],
   ["Impossible beef and eggs", "Your question goes as you typed it.", "Also in your question: Impossible beef."],
-  ["Do you have beef ribeye and lobster tails in stock this week?", "Ask what’s in this week.", undefined],
+  ["Do you have beef ribeye and lobster tails in stock this week?", "They’re in our past orders. Ask what’s in this week.", undefined],
   ["Need chicken breast and some glorpz for Tuesday", "Your question goes as you typed it.", "We weren’t sure about “glorpz”."],
 ];
 function pinned() {
@@ -735,8 +791,7 @@ function pinned() {
     const found = find(typed);
     const names = found.foods.map((food) => food.name);
     const got = names.length > 6 ? `${names.slice(0, 4).join(", ")} +${names.length - 4}` : names.join(", ") || "nothing";
-    const { heading } = sayFound(found);
-    miss(typed, [...rules(typed, found), ...(got === want ? [] : [`${got}, not ${want}`]), ...(heading === headed ? [] : [`headed “${heading}”`])]);
+    miss(typed, [...rules(typed, found), ...(got === want ? [] : [`${got}, not ${want}`]), ...(onTop(found) === headed ? [] : [`headed “${onTop(found)}”`])]);
   }
 }
 
@@ -797,7 +852,7 @@ function justThat() {
           const got = found.foods.map((food) => food.name).sort().join(", ");
           const wrong = rules(typed, found);
           if (got !== want) wrong.push(`${got || "nothing"}, not ${want}`);
-          if (new RegExp(`left out ${no}\\b`).test(sayFound(found).heading)) wrong.push(`headed “${sayFound(found).heading}”`);
+          if (new RegExp(`eft out:? ${no}\\b`).test(onTop(found))) wrong.push(`headed “${sayFound(found).heading}”`);
           for (const food of found.foods) if (isDropped(food, typed)) wrong.push(`asks again about ${food.name}`);
           const other = FOODS.find((food) => food.name === { beef: "Beef rib", chicken: "Eight-cut chicken", pork: "Pork loin", fish: "Haddock" }[no]);
           if (other && !isDropped(other, typed)) wrong.push(`opens ${other.name} without asking`);
@@ -1655,7 +1710,7 @@ asdf | none
 beef cubes | closest | Beef rib
 steak fries | closest | French fries
 corned beef brisket | closest | Beef brisket
-chicken leg quarters | closest | Eight-cut chicken
+chicken leg quarters | match | Chicken quarters
 honey baked ham | closest | Ham
 turkey deli slices | closest | Turkey breast
 clams | closest | Shrimp
@@ -1817,7 +1872,7 @@ do you stock paper cups | paper
 I need a quote for ground beef | match | Ground beef
 beef ribeye 112A | match | Beef ribeye
 10/12 ct shrimp peeled deveined | match | Shrimp
-chicken leg quarters 40# | closest | Eight-cut chicken
+chicken leg quarters 40# | match | Chicken quarters
 pork loin 4/10 lb | match | Pork loin
 ground beef 73/27 10 lb chub | match | Ground beef
 bacon 18/22 layflat | match | Sliced bacon

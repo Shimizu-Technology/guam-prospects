@@ -6,6 +6,24 @@ import { CONTACT, HOLDS, PAPER_LINE, goodOf, holdOf, inHold, isGood, isHold, sai
 import { useSearch } from "../loadSearch";
 import type { Found } from "../search";
 
+/** What a search found, a line to each, in the order they typed them. A drawing sits beside its name and never pushes one down. */
+function Rows({ foods, found }: { foods: Food[]; found: Found }) {
+  const ask = useAsk();
+  return (
+    <ul className="qd-rows" data-big={foods.length < 4 ? "" : undefined}>
+      {foods.map((food) => (
+        <li key={food.id}>
+          <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
+            <span>{food.name}</span>
+            {isGood(food) && <GoodArt good={food} inside />}
+            <strong>Ask</strong>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Drawn foods stand on shelves. The rest are names on the same white boards, folded away when `fold` says so. */
 function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { id: HoldId; label: string; open: boolean; toggle: () => void } }) {
   const ask = useAsk();
@@ -13,8 +31,16 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
   const named = foods.filter((food) => !isGood(food));
   const groups = [...new Set(named.map((food) => food.group))];
   const grouped = groups.length > 1 && named.length > 8;
+  const searched = found && found.answer !== "list" ? found : undefined;
+  if (searched && (foods.length < 4 || drawn.length < 3 || !isGood(foods[0]!) || (searched.wanted?.length ?? 0) > 1)) {
+    return (
+      <div className="qd-foods">
+        <Rows foods={foods} found={searched} />
+      </div>
+    );
+  }
   return (
-    <div className="qd-foods" data-few={found && drawn.length > 0 && drawn.length < 3 ? drawn.length : undefined}>
+    <div className="qd-foods">
       {drawn.length > 0 && (
         <ul className="qd-shelves" data-odd={drawn.length > 1 && drawn.length % 2 ? "" : undefined} style={{ "--n": Math.min(6, drawn.length), "--m": drawn.length > 5 ? 4 : drawn.length } as CSSProperties}>
           {drawn.map((good) => (
@@ -35,17 +61,21 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
       {fold && !fold.open ? null : (grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
         <div key={group ?? "all"} className="qd-names">
           {grouped && <h3 className="qd-h3">{group}</h3>}
-          <ul>
-            {named
-              .filter((food) => !grouped || food.group === group)
-              .map((food) => (
-                <li key={food.id}>
-                  <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
-                    {food.name}
-                  </button>
-                </li>
-              ))}
-          </ul>
+          {searched ? (
+            <Rows foods={named.filter((food) => !grouped || food.group === group)} found={searched} />
+          ) : (
+            <ul>
+              {named
+                .filter((food) => !grouped || food.group === group)
+                .map((food) => (
+                  <li key={food.id}>
+                    <button type="button" onClick={() => ask(askFood(food, found))} aria-label={`Ask about ${said(food.name)}`}>
+                      {food.name}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
         </div>
       ))}
     </div>
@@ -78,6 +108,16 @@ function AskTyped({ found, link }: { found: Pick<Found, "typed"> & Partial<Found
     <button type="button" className={link ? "qd-link" : "qd-btn"} onClick={() => ask(askWords(found))}>
       {label}
     </button>
+  );
+}
+
+/** The line from the top of the page, still there once they've searched. */
+function Hint({ one }: { one: boolean }) {
+  return (
+    <p className="qd-hint">
+      <span className="qd-touch">Tap</span>
+      <span className="qd-mouse">Click</span> {one ? "it to ask." : "one to ask about it."}
+    </p>
   );
 }
 
@@ -342,6 +382,7 @@ export function HoldsPage() {
                     <h2 className="qd-h2">{say.heading}</h2>
                     {say.line && <p>{say.line}</p>}
                     {say.also && <p>{say.also}</p>}
+                    <Hint one={shown.length === 1} />
                   </div>
                   <Foods foods={shown} found={found} />
                   <div>
@@ -379,8 +420,11 @@ export function HoldsPage() {
                     <h2 className="qd-h2">{say.heading}</h2>
                     {say.line && <p>{say.line}</p>}
                     {say.also && <p>{say.also}</p>}
+                    {shown.length > 0 && <Hint one={shown.length === 1} />}
                   </div>
                   {found.answer && <Known answer={found.answer} />}
+                  {/* All of it was found, so the foods come first. */}
+                  {found.every && shown.length > 0 ? <Foods foods={shown} found={found} /> : null}
                   <AskTyped found={found} />
                   {found.guess && (
                     <button
@@ -394,7 +438,7 @@ export function HoldsPage() {
                       Show what we matched
                     </button>
                   )}
-                  {shown.length > 0 && <Foods foods={shown} found={found} />}
+                  {!found.every && shown.length > 0 && <Foods foods={shown} found={found} />}
                   {shown.length > 0 && total > shown.length && (
                     <button
                       type="button"

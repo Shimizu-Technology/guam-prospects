@@ -102,7 +102,7 @@ export const HINTS: readonly Hint[] = [
   { ask: "duck, goose, quail, pheasant", hold: "frozen" },
   // One order line is cut short at "CORNISH H", so nobody can say it isn't there.
   { ask: "cornish hen, game hen, cornish game hen", hold: "frozen", cut: true },
-  { ask: "whole chicken, fryer chicken, roaster chicken, roasting chicken, rotisserie chicken, chicken leg, drumstick, chicken drumstick, chicken leg quarter, leg quarter, chicken piece, fried chicken", foods: "eight-cut-chicken chicken-quarters chicken" },
+  { ask: "whole chicken, fryer chicken, roaster chicken, roasting chicken, rotisserie chicken, chicken leg, drumstick, chicken drumstick, chicken piece, fried chicken", foods: "eight-cut-chicken chicken-quarters chicken" },
   { ask: "chicken feet, chicken liver, chicken gizzard, gizzard, chicken heart, chicken neck, chicken skin", hold: "frozen" },
   { ask: "karaage, chicken karaage", foods: "chicken-thighs chicken-tenderloins" },
   { ask: "popcorn chicken, chicken patty, chicken burger, chicken katsu, chicken cutlet, chicken cordon bleu, chicken finger, chicken strip, breaded chicken", foods: "chicken-tenderloins chicken-nuggets" },
@@ -238,6 +238,7 @@ export const BONELESS = /\b(?:(?:without|with no|no|w\/?o) (?:the |any )?bones?\
 export const SAME_WORDS: readonly [RegExp, string][] = [
   [/\bkahon\b/g, "box"],
   [/\bleggs?\b/g, "leg"],
+  [/\bqtrs?\b/g, "quarter"],
   [/\b(breast|thigh|wing|leg|drumstick|chicken|beef|pork|turkey)s? meat\b/g, "$1"],
   [/\bbf\b/g, "beef"],
   [/\bap (?=flour)/g, "all purpose "],

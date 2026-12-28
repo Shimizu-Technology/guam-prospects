@@ -90,7 +90,9 @@ function Sure({ ask, children }: { ask: Ask; children: ReactNode }) {
     if (!ask.food || !actions || !form.querySelector(".kit-remove") || text === kept.current) return;
     // Untouched, it's our own question or the search that listed this food, so only a plain "no" to it counts.
     const search = searchNow();
-    if (text === ask.question ? !ask.typed || !search?.isRefused(ask.food, text) : !search?.isDropped(ask.food, text)) return;
+    // Written after our own question, theirs is what counts.
+    const theirs = ask.typed ? text : text.replace(ask.question, " ");
+    if (text === ask.question ? !ask.typed || !search?.isRefused(ask.food, text) : !search?.isDropped(ask.food, text) && !search?.isDropped(ask.food, theirs)) return;
     e.preventDefault();
     e.stopPropagation();
     setAt({ form, actions, food: ask.food });

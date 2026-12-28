@@ -159,7 +159,7 @@ export const MORE: readonly Food[] = [
     ["Chicken tenderloins", "chicken, chicken tender, tenderloin", "breaded"],
     ["Chicken nuggets", "chicken, nugget", "breaded cooked frozen"],
     ["Eight-cut chicken", "chicken, cut up chicken", "frozen"],
-    ["Chicken quarters", "chicken, quartered chicken, quarter", "cooked frozen"],
+    ["Chicken quarters", "chicken, quartered chicken, quarter, leg quarter, chicken leg quarter", "cooked frozen"],
     ["Turkey breast", "turkey, breast", "boneless cooked sliced frozen"],
     ["Turkey roast", "turkey, roast", "boneless"],
     ["Whole turkey", "turkey, pabu", "frozen"],
