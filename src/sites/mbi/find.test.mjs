@@ -1008,6 +1008,7 @@ test("what somebody may not be able to eat is asked about, however the swap is w
   assert.match(rowsFor("loaded with eggs, just the ketchup").rows, /ketchup/i);
   assert.match(rowsFor("no nuts, dish soap instead").rows, /dish/i);
   assert.match(rowsFor("minus beef: 2 cs pizza").rows, /pizza/i);
+  assert.match(rowsFor("swap Almond Joy for Kit Kat").rows, /kit kat/i);
 });
 test("“original” in a printed name isn’t “no flavor”, and neither is a flavored thing they turn down", () => {
   for (const typed of ["no Heinz or Mammoth Original Fix iced coffee", "no flavored milk or flamin hot", "no flavors of aloha", "no gum or plain chips", "no gum or original coffee"]) assert.equal(shownFor(typed).length, 0, typed);

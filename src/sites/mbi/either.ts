@@ -94,7 +94,7 @@ export const NO_SUBSTITUTES = /[\s,.;(–-]*(?:(?:and|but|please|pls) )*(?:no|wi
 export const NO_SWAPPING = /\b(?:do ?n[o'’]?t|do not|never|did ?n[o'’]?t|did not) (?:ever |please )?(?:swap|switch|trade|exchange)(?:ed|ped)? .+ (?:for|to|with) /iu;
 
 /** What people can't eat, more often than what they don't order: "no nuts, chocolate instead". No row says what's inside, so the page asks. */
-const CANT_EAT = /^(?:(?:the|any|all|our|more|of) )*(?:(?:tree|mixed) )?(?:nuts?|peanuts?|almonds?|cashews?|walnuts?|hazelnuts?|pistachios?|dairy|lactose|gluten|wheat|soy|eggs?|sesame|shellfish|seafood|shrimp|crab|sugar|pork|gelatine?|alcohol|caffeine|msg|garlic|onions?|cinnamon|coconut)\b/i;
+const CANT_EAT = /^(?:(?:the|any|all|our|more|of) )*(?:(?:tree|mixed) )?(?:nuts?|peanuts?|almonds?|cashews?|walnuts?|hazelnuts?|pistachios?|dairy|lactose|gluten|wheat|soy|eggs?|sesame|shellfish|seafood|shrimp|crab|sugar|pork|gelatine?|alcohol|caffeine|msg|garlic|onions?|cinnamon|coconut)\b(?! joy)/i;
 const EATEN = /\bnever (?:really )?(?:eat|drink|touch)\b/i;
 /** "Loaded with eggs, just the ketchup" is about the shelf. Nuts and dairy are in too many rows to say "we left out nuts". */
 const ON_THE_SHELF = /\b(?:good|set|fine|covered|loaded|stocked|overstocked|enough|plenty|swap|switch|next|later)\b/i;
