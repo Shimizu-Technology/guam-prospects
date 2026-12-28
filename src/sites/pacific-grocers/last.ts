@@ -20,7 +20,9 @@ const NO_HEADING = /^(\W*(?:no|not|skip|minus|without|except)\s+(?!(?:more|longe
 const DASH_NOT = /\s[-–—]\s+(?=[^,;.!?\n–—]{3,40}?\s(?:(?:is|are|was)(?:n['’]?t|\s+not)|(?:is|are)\s+(?:a no|out|off|cancel|canceled|cancelled)|not (?:needed|wanted|required|necessary))\b)/giu;
 /** "Please Lemonade not needed. Watermelon": a polite word up front says nothing of what's turned down. */
 const POLITE_FIRST = /^\W*(?:(?:please|pls|plz|hi|hey|hello)\b[\s,!.]*)+(?=\p{L})/iu;
-const cleaned = (typed: string) => typed.replace(POLITE_FIRST, "").replace(DASH_NOT, "; ").replace(/\s=\s*0\b/g, " 0").replace(A_CAN, "cans").replace(NO_THEN, "$1if no ").replace(NO_HEADING, "$1;");
+/** "Treet is out, need 3 cases for the weekend": they've run out, and it's more Treet they need. When and where isn't another item. */
+const RUN_OUT = /(\b(?:is|are) out\b[^;.!?\n]{0,30}?\d\s*(?:cs|cases?|ctns?|cartons?|boxes|packs?))\s+(?=(?:for|by|before|this|next|on|to|at|in)\b)/gi;
+const cleaned = (typed: string) => typed.replace(POLITE_FIRST, "").replace(DASH_NOT, "; ").replace(/\s=\s*0\b/g, " 0").replace(A_CAN, "cans").replace(NO_THEN, "$1if no ").replace(NO_HEADING, "$1;").replace(RUN_OUT, "$1, ");
 /**
  * The last word before an item is shown, tapped or put in a message. The search decides what matches, and this only takes away.
  * With `byName`, they asked for this very item, so only what's its own can turn it down. `among`: with others on the same order.

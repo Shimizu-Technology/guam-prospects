@@ -2549,6 +2549,11 @@ test("so many to a box, and only that, is a pack like any other", () => {
   }
 });
 
+test("an item that's out and needed again is still wanted", () => {
+  for (const typed of ["Treet is out, need 3 cases for the weekend", "treet is out, need 3 cases", "treet is out, need 3 cases by friday", "treet is out, send 2 cs this week"]) assert.deepEqual(shownFor(typed), [ID.treet], typed);
+  for (const typed of ["treet is out, need vienna", "treet is out, send 3 cases of vienna"]) assert.ok(!shownFor(typed).includes(ID.treet), typed);
+});
+
 test("after a slash, the next item is wanted", () => {
   for (const [typed, ids, out] of [
     ["treet / no vienna / mango", ["treet", "mango"], ["vienna", "chicken"]], ["treet/no vienna/mango", ["treet", "mango"], ["vienna", "chicken"]], ["treet / not vienna / mango / stew", ["treet", "mango", "stew"], ["vienna", "chicken"]],

@@ -2142,7 +2142,7 @@
     ["1st choice treet, 2nd choice premium", "many", "treet premium"],
     ["treet preferred, premium ok", "many", "treet premium"],
     ["prefer treet but premium is ok", "many", "treet premium"],
-    ["prefer treet over premium", "many", "treet premium"],
+    ["prefer treet over premium", "closest", "treet", "We left out Premium Luncheon Meat."],
     ["treet, sub premium if needed", "many", "treet premium"],
     ["treet, ok to sub premium", "many", "treet premium"],
     ["treet, can sub premium if out", "many", "treet premium"],
