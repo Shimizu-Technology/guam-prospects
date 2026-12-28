@@ -23,7 +23,7 @@ const STOP =
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
-  "either flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
+  "little either flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
 );
 
 /** Plurals the endings below get wrong. A cookie isn't cooked and a brownie isn't brown. "Not from Korea" is also about a Korean one; china, chile, turkey and danish are things to buy, so they're left out. */
@@ -72,6 +72,8 @@ const plainly = (text: string) =>
     .replace(/(?<=^|[\s,(])!(?=[a-z]{3})/gi, " no ")
     // "Bacon \u2260 hormel"
     .replace(/\s*(?:\u2260|!=|<>)\s*/g, " no ")
+    // "Taro > matcha": they'd rather have the first. "Swap taro > matcha" is an arrow, and "menu > cups" is a path.
+    .replace(/(?<=[a-z]{3})\s+>\s+(?=[a-z]{3})/gi, (sign) => (text.split(">").length > 2 || /\b(?:swap|switch|change|replace|sub(?:stitute)?|menu|home|category)\b/i.test(text) ? sign : " no "))
     .normalize("NFKD")
     .toLowerCase()
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
@@ -84,7 +86,13 @@ const plainly = (text: string) =>
 const formMarks = (text: string) =>
   (/^\s*[\u2713\u2714\u2611\u2705\u2717\u2718\u274c]/.test(text) ? text.replace(/[\u2713\u2714\u2611\u2705]\ufe0f?/g, " ; ").replace(/[\u2717\u2718\u274c]\ufe0f?/g, " ; no ") : /[\u2713\u2714\u2611\u2705\u2717\u2718\u274c]/.test(text) ? text.replace(/[ :-]*[\u2713\u2714\u2611\u2705]\ufe0f?/g, " yes ; ").replace(/[ :-]*(?:[\u2717\u2718\u274c]\ufe0f?| x(?= |$))/g, " no ; ") : text)
     .replace(/\?\s*(yes|no)\b(?=[\s,;.]*(?:$|[^?]{2,40}\?\s*(?:yes|no)\b))/g, " $1 ; ")
-    .replace(/: ?(?:skip|none|no)(?=[\s,;]+[a-z][a-z ]{1,40}:)/g, " no ; ");
+    .replace(/: ?(?:skip|none|no)(?=[\s,;]+[a-z][a-z ]{1,40}:)/g, " no ; ")
+    // "Rice: x / nori: 3 cases"
+    .replace(/(?<=[a-z]{3}) ?: ?(?:x|no|none|skip)(?=\s*[/;,])\s*[/;,]?/g, " no ; ")
+    // "Taro x matcha ok"
+    .replace(/(?<=^[a-z][a-z ]{2,40}) x (?=[a-z][a-z ]{2,40} (?:ok|okay|yes)\s*$)/g, " no ; ")
+    // "Taro x, mango 2 cs"
+    .replace(/(?<=(?:^|[,;/])\s*[a-z][a-z ]{2,40}) x(?=\s*[,;/])/g, " no ");
 
 const clean = (text: string) =>
   sizes(
@@ -120,6 +128,9 @@ const unsaid = (text: string) => {
   const no = (typed: string) => {
     const about = typed.replace(/^\s*(?:the |those |that )?(?:\d+ (?:(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz) )?(?:of )?)?/, "");
     if (/^no /.test(about)) return typed;
+    // "Nori 2 cs - rice not needed", "taro 3 cs matcha can wait": the no is about the last one.
+    const apart = /^(.*[a-z]{3}(?<!\b(?:for|with|than|have|need|want|get|got|send|sent|give|bring|order|ordered|another|only|just|about|last|next|the|your|space|room)) (?:\d+(?:\.\d+)? ?(?:cs|cases?|boxe?s?|bags?|cartons?|ctns?|dozen|dz|lb|kg|each|ea|pack|piece)|- )(?: - )?) *(?!(?:and|or|but|of|for|to|in|is|are|please|pls)\b)([a-z]{3}.*)$/.exec(about);
+    if (apart) return `${typed.slice(0, typed.length - about.length)}${apart[1] ?? ""} ; no ${apart[2] ?? ""} ; `;
     const wish = /^(.*\b(?:need|want|wanted|send|get|gimme|give|bring|order)\b.*?)(?:,| (?:and|but|so) )([^,]*)$/.exec(about);
     if (wish) return `${wish[1] ?? ""} ; no ${wish[2] ?? ""} ; `;
     // "Taro rolls but pita not needed" is only about the pita. "Everything but taro can wait" isn't split.
@@ -230,7 +241,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const before = typed.slice(at, m.index);
     if (AFTER.test(m[0].trim()) && /^\s*(?:[,;.!?)]|- |$)/.test(rest)) {
       const about = before.replace(/[\s(?-]*$/, "").replace(/(?: (?:is|are|was))?(?: (?:the|an?|something))?(?: (?:ones?|what|thing))?(?: (?:that|which))?(?: (?:i|we))?(?: really)?$/, "");
-      const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
+      const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) |(?<=[a-z]{3}) \d+ (?:cs|cases?|boxe?s?|bags?|cartons?|ctns?|dozen|dz) (?=[a-z]{3})/g)].map((x) => x.index + x[0].length), 0);
       wanted += ` ${about.slice(0, from)} `;
       refused.push(about.slice(from));
       said.push(wanted.length);
