@@ -117,6 +117,14 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     back?.click();
     if (back && at instanceof HTMLElement) at.focus({ preventScroll: true });
   }, []);
+  // It comes with the search. If it can't be fetched, the form still works, and it's a person who reads the message.
+  const [turnsDown, setTurnsDown] = useState<typeof import("./lastcheck").turnsDown | null>(null);
+  useEffect(() => {
+    let open = true;
+    if (ask.item) void import("./lastcheck").then((it) => open && setTurnsDown(() => it.turnsDown), () => undefined);
+    return () => void (open = false);
+  }, [ask.item]);
+  const { item } = ask;
   return (
     <div data-site={site.slug} className="kit-root lf lf-slip">
       <AskSheet
@@ -130,6 +138,7 @@ function Slip({ ask, onClose }: { ask: Ask; onClose: () => void }) {
         messageLabel="Question from the website:"
         // The address is part of the name, so Preview says where the message goes too.
         contact={{ label: `${COMPANY} (${ask.to ?? EMAIL})`, phone: "+1 671-646-7072" }}
+        refused={item && turnsDown ? (text) => turnsDown(text, item) : undefined}
         onClose={onClose}
       />
     </div>

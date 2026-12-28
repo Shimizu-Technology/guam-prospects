@@ -18,6 +18,9 @@ const said = (typed: string, rows: Line[]) =>
     .replace(/\b((?:heads?|tails?|shells?)(?:[ -]o(?:n|ff))?) (?=\d+ ?[/-] ?\d+)/g, "$1, ")
     .replace(/\bnon[- ]?foods?\b/gi, "shelf").replace(/(?<=\s)-([a-z][a-z\d]+)/gi, (code: string, number: string) => (rows.some((l) => l.description.toLowerCase().includes(code.toLowerCase())) ? number : code));
 
+/** Whether what they wrote turns this one down. The Ask form asks about it before the preview. */
+export const turnsDown = (text: string, line: Line) => ruledOut(said(text, [line]), printed(line));
+
 /** The rows this has taken off a page, for the checks to read. */
 export const hidden = { rows: 0, on: new Map<string, string[]>() };
 

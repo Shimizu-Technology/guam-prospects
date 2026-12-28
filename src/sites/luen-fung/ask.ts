@@ -9,6 +9,8 @@ export interface Ask {
   question: string;
   /** A plain question to offer under the box. It's only added if they tap it. */
   suggest: string;
+  /** The line they tapped. */
+  item?: Line;
   /** Where it goes, if not to the main office. */
   to?: string;
 }
@@ -35,6 +37,7 @@ const asking = (typed: string, plain: string): Pick<Ask, "question" | "suggest">
 export const askAbout = (item: Line, typed = "", closest = false): Ask => ({
   title: "Ask about this item",
   about: itemRows(item, closest),
+  item,
   ...asking(typed, `Do you have this in stock, and what is the price ${soldBy(item.uom).price}?`),
 });
 
