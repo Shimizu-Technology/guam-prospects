@@ -79,11 +79,11 @@ function answerTo(search: { find: (q: string) => Found }, q: string): Found {
 
 /** Until they stop typing, nothing says it wasn't found, and nothing that's here drops off on the way to its name. What they said no to is still gone at once. */
 function meanwhile(search: { soFar: (q: string) => Product[] }, q: string, answer: Found): Found {
-  const plain = answer.unsure ? { items: [], related: [], leads: [] } : answer;
-  const listed = [...plain.items, ...plain.related];
-  const more = search.soFar(q).filter((p) => !listed.includes(p));
+  const plain: Pick<Found, "items" | "related" | "leads"> = answer.unsure ? { items: [], related: [], leads: [] } : answer;
+  const more = search.soFar(q).filter((p) => !plain.items.includes(p));
   const items = more.length > 0 ? PRODUCTS.filter((p) => plain.items.includes(p) || more.includes(p)) : plain.items;
-  return { ...answer, ...plain, items, heading: items.length + plain.related.length + plain.leads.filter((lead) => lead.to).length === 0 ? "Searching…" : undefined, unsure: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
+  const related = plain.related.filter((p) => !items.includes(p));
+  return { ...answer, ...plain, items, related, relatedTitle: "Related", heading: items.length === 0 && !plain.leads.some((lead) => lead.to) ? "Searching…" : undefined, unsure: undefined, shown: undefined, missing: [], respelled: [], described: [], source: false, unread: false, understood: answer.understood && more.length === 0, sure: answer.sure && more.length === 0 };
 }
 
 /** True when the business lists no size for anything in the group. */

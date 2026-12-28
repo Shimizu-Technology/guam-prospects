@@ -2016,11 +2016,14 @@ const ATTACHED = new RegExp(`^((?:[^\\d,;.\\n]{0,40}\\s)?${DOSE}(?=\\p{L})([^,;.
 function attached(text: string, typed: string): Found | undefined {
   const [, , item = "", no = "", what = "", more = ""] = ATTACHED.exec(text) ?? [];
   if (!item || ALLERGIC.test(text) || !(BRANDS.some((brand) => fold(brand) === fold(what)) || fold(what) === "puremade" || (things(what) && !FOODS.has(single(fold(what)))))) return undefined;
-  const [one, rest] = [find(`${item} ${no}`, typed), find(more, typed)];
+  const one = find(`${item} ${no}`, typed);
+  // "2 taro (no raspberry), 3 syrup": there's no raspberry taro, so it's about the syrup too.
+  const only = find(item, typed).items.length > one.items.length;
+  const rest = find(only ? more : `${more.replace(/[\s.!,;]+$/, "")}, ${no}`, typed);
   if (one.unsure || rest.unsure || one.items.length === 0 || rest.items.length === 0) return undefined;
   const items = PRODUCTS.filter((p) => one.items.includes(p) || rest.items.includes(p));
   // Said as theirs alone: something of that name may well be in the rest of the order.
-  return { ...one, items, related: [], top: undefined, named: undefined, heading: undefined, relatedTitle: undefined, left: rest.left, none: rest.none, missing: [...(one.missing ?? []), ...(rest.missing ?? [])], notes: [`We read “${no}” as only about the ${item.trim()}.`, ...(one.notes ?? []), ...(rest.notes ?? [])], understood: one.understood && rest.understood, sure: true };
+  return { ...one, items, related: [], top: undefined, named: undefined, heading: undefined, relatedTitle: undefined, left: rest.left, none: rest.none, missing: [...(one.missing ?? []), ...(rest.missing ?? [])], notes: [...(only ? [`We read “${no}” as only about the ${item.trim()}.`] : []), ...(one.notes ?? []), ...(rest.notes ?? [])], understood: one.understood && rest.understood, sure: true, careful: one.careful || rest.careful };
 }
 const NO_BUTTER = /\b(?:no|not|without|minus|except(?: for)?|hold the|skip the) (?:any |the )?(?:powdered )?peanut ?butters?\b(?! ?(?:cups?|cookies?|crackers?))/gi;
 /** "Frappe powder, no peanut butter": not that powder. It's no allergy, and the rest say nothing either way about peanuts. */
@@ -2051,11 +2054,13 @@ function robusta(text: string, typed: string): Found | undefined {
 
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(asked: string, typed = asked.trim()): Found {
-  const read = reworded(asked, (size) => PRINTED_SIZES.has(size), isOurs);
+  // "Thanks, please remove…" is worded the same without the thanks.
+  const polite = mannerly(asked);
+  const read = reworded(polite, (size) => PRINTED_SIZES.has(size), isOurs);
   const own = attached(read, typed) ?? butter(read, typed) ?? robusta(read, typed);
   if (own) return own;
   const refused = packsRefused(read);
-  return (refused && isOurs(refused.rest) ? unpacked(refused, typed) : undefined) ?? looked(read, typed);
+  return (refused && isOurs(refused.rest) ? unpacked(refused, typed) : undefined) ?? looked(read === polite ? asked : read, typed);
 }
 function looked(asked: string, typed: string): Found {
   if (PUT_ASIDE.test(mannerly(asked))) {
@@ -2789,7 +2794,7 @@ function search(query: string, typed = query.trim()): Found {
   // "Salted egg flavor" says itself that it's a flavor.
   const saidFlavor = /\bflavou?rs?\s*\??$/i.test(raw) && core.length > 1 && core.every((w) => kindOf(w) !== undefined || (!measures(w) && !hit(ITEM_WORDS, w, true) && (REAL.has(w) || EVERYDAY.has(w) || pronounceable(w))));
   // "All your coffee" is missing no flavor.
-  const ordinary = /\b(?:all|everything|your|you|us|me|my|we|our|i|give|send)\b/i.test(thing(raw)) && !core.some((w) => FLAVORS.has(w));
+  const ordinary = /\b(?:all|everything|your|you|us|me|my|we|our|i|give|send)\b/.test(fold(thing(raw))) && !core.some((w) => FLAVORS.has(w));
   const source =
     items.length === 0 && !ordinary && (!inside || /\bflavou?r\s*\??$/i.test(raw) || (flavoring && single(core.at(-1)!) === "flavor")) && !avoiding && diets.length === 0 && !diabetic && !machineOnly && !goodsKey &&
     (saidFlavor || core.some((w) => (FLAVORS.has(w) || (flavor(w) && pronounceable(w) && core.length > 1)) && !hit(ITEM_WORDS, w, true))) &&
@@ -3053,7 +3058,7 @@ const WORDS_OF = PRODUCTS.map((p) => {
 });
 /** While they're still typing: every item with words that start this way. Nothing once there's a no in it, since that takes things away. */
 export function soFar(typed: string): Product[] {
-  if (/(?:^|[^\p{L}])(?:no|not|non|without|w\/o|except|but|minus|skip|hold|never|free of|instead|\p{L}+n['’]?t|cannot|allerg\p{L}*|only|just)(?!\p{L})/iu.test(typed) || saysNo(typed)) return [];
+  if (/(?:^|[^\p{L}])(?:no|not|non|without|w\/o|except|but(?=\s)|minus|skip|hold|never|free of|instead|(?:do|does|did|is|are|was|wo|ca|should)n['’]?t|cannot|allerg\p{L}*|only|just)(?!\p{L})/iu.test(typed) || saysNo(typed.replace(/\S+$/, ""))) return [];
   const words = fold(typed).split(" ").filter(Boolean);
   if (words.length === 0) return [];
   return WORDS_OF.filter(([, own]) => words.every((word, i) => own.some((w) => (i === words.length - 1 ? w.startsWith(word) : w === word || single(w) === single(word))))).map(([p]) => p);

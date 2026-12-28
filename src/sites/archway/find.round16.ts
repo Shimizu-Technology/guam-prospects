@@ -158,6 +158,11 @@ export const ROUND_16: Case[] = [
   [{ items: "", related: "", heading: "Our Thai Tea lists milk and coconut. Ask us for one without milk." }, "I need thai tea but the customer can't have milk"],
   [{ items: "", related: "" }, "paper bags", "kraft paper bags", "brown paper bags"],
   [{ items: 6, never: /decaf|espresso|crema/, left: "decaf|espresso" }, "coffee except decaf or any other espresso", "coffee except decaf or any espresso"],
+  [{ items: "aiya-matcha-zen-cafe-blend green-tea-matcha honeydew-creme" }, "5 honeydew no taro and 4 matcha"],
+  [{ items: "decaf-colombian-supremo lavazza-dek-decaf-espresso" }, "any decaffeinated coffee thats not in ground form"],
+  [{ items: "", related: "aiya-matcha-zen-cafe-blend", left: "bags" }, "matcha thats not in a bag"],
+  [{ never: /vanilla|sugar-free|zero/ }, "syrup no vanilla or any other sugar free"],
+  [{ never: /green|berry|berries/ }, "tea without green or anything with berry"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],

@@ -94,8 +94,10 @@ const NOT_COUNT = "(?!(?:lbs?|pounds?|oz|ounces?|kgs?|kilos?|g|grams?|ml|l|lit(?
 const NEXT = new RegExp(`([\\p{L}\\p{N}”"’)]) (?=\\d{1,3} ?(?:${DOSE} (?!per\\b|each\\b)(?:of )?)?${NOT_COUNT}(\\p{L}{3,}(?: \\p{L}+)?))`, "giu");
 /** An order with no commas in it: each new amount starts the next thing. */
 function spaced(text: string, ours: (text: string) => boolean): string {
-  if (!/^[^\d,;\n]{0,40}\b\d{1,3} ?\p{L}/u.test(text)) return text;
-  return text.replace(NEXT, (all, last: string, next: string, at: number) => (/\b(?:of|for|to|at|by|or|and|about|than|no|plus|box|in|on|x|the|another|need|want|get|send|us|me|take|only|just|per|size)$/i.test(text.slice(0, at + 1)) || !/\d ?\p{L}/u.test(text.slice(0, at)) || !ours(next) ? all : `${last}, `));
+  // "Taro 3 honeydew 2" has its amounts after the names, and is read further on.
+  const [, before = ""] = /^([^\d,;\n]{0,40}?)\b\d{1,3} ?\p{L}/u.exec(text) ?? [];
+  if (!/^[^\d,;\n]{0,40}\b\d{1,3} ?\p{L}/u.test(text) || ours(before) || /\b\d{1,3}(?: ?(?:x|cs|cases?|bags?|boxe?s?|bottles?|jugs?|jars?|each|ea))?[\s.!]*$/i.test(text)) return text;
+  return text.replace(NEXT, (all, last: string, next: string, at: number) => (/\b(?:of|for|to|at|by|or|and|about|than|no|plus|box|in|on|x|the|another|need|want|get|send|us|me|take|only|just|per|size|n|then|tapos|saka|also|with|substitute|sub|swap|replace|switch|change|trade|except|without|not|minus|cancel|remove|skip|have|had|got|instead|over|under|every|all)$/i.test(text.slice(0, at + 1)) || !/\d ?\p{L}/u.test(text.slice(0, at)) || !ours(next) ? all : `${last}, `));
 }
 const HALVES = /(^|[^\d./])(\d{1,2}|one|two|three)(?:\s*½|(?:\s*-\s*|\s+(?:and |& ?)?)(?:1\/2|½)|\s+(?:and|&|n)\s+(?:a|one)[\s-]half)(?![\d/])\s*-?\s*(?:of a )?(gallons?|gall?ons?|gals?|lbs?|pounds?)?(?![\p{L}])/giu;
 const DIGIT: Record<string, string> = { one: "1", two: "2", three: "3" };
