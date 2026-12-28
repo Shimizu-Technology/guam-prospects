@@ -863,13 +863,13 @@ for (const [a, isA] of PAIRED) {
   const kindOnly = (x) => /^(?:white|wheat)$/.test(x);
   for (const [a, isA] of swaps) for (const [b, isB] of swaps) {
     if (a === b || (a === "wheat" && /^(?:roman meal|cream cheese rolls)$/.test(b)) || (/^(?:white|pullman)$/.test(a) && /^(?:white|pullman)$/.test(b))) continue;
-    for (const t of [`last time ${a}, this time ${b}`, `last week 2 cs ${a}, this week 3 cs ${b}`, `${a} last time, ${b} this time`, `do not include ${a} with my ${b}`, `the customers dont like ${a}, send ${b}`, `nobody buys ${a}, send ${b}`, `2 cs ${b}. no ${a}`, `${b}. skip the ${a}`]) {
+    for (const t of [`last time ${a}, this time ${b}`, `last week 2 cs ${a}, this week 3 cs ${b}`, `${a} last time, ${b} this time`, `do not include ${a} with my ${b}`, `the customers dont like ${a}, send ${b}`, `nobody buys ${a}, send ${b}`, `2 cs ${b}. no ${a}`, `${b}. skip the ${a}`, `cancel ${a}. keep ${b}`, `${a}, no longer needed. 5 cs ${b}`, `${a} not needed. 5 cs ${b}`, `5 cs ${b}. ${a} later`, `5 cs ${b}, ${a} next week`, `we got ${a} last week so this week only ${b}`, `got ${a}, wanted ${b}`, `you sent ${a}, we ordered ${b}`, `yes to ${b}, no to ${a}`, `switch from ${a} to ${b}`, `send ${b}. not the ${a} one`, `no problem if out of ${a}, 2 cs ${b} is fine`]) {
       typedAll.push(t);
       none(t, (x) => isIt(isA)(x) && !(a === "white" && /wheat/i.test(x.name)), "They turned it down:");
       // Texas Toast is a white bread, so "texas toast. no white" can't be told.
-      if (!(a === "white" && /\. (?:no|skip)/.test(t))) check(t, anyRow(find(t)).some(isIt(isB)), "Leaves out the one they want:");
+      if (!(a === "white" && /\. (?:no|not|skip) (?!longer)/.test(t))) check(t, anyRow(find(t)).some(isIt(isB)), "Leaves out the one they want:");
     }
-    for (const t of [`besides ${a} we also need ${b}`, `besides ${a} we need ${b} too`, ...(kindOnly(a) === kindOnly(b) ? [`${a} if you have it, if not ${b}`, `${b} if no ${a}`] : [])]) {
+    for (const t of [`besides ${a} we also need ${b}`, `besides ${a} we need ${b} too`, `${a} if you have it, if not ${b}`, ...(!kindOnly(a) || kindOnly(b) ? [`${b} if no ${a}`] : []), `not a huge order, just 2 cs ${a} and 1 ${b}`]) {
       typedAll.push(t);
       check(t, [isA, isB].every((is) => anyRow(find(t)).some(isIt(is))), "Both are wanted:");
     }
@@ -879,6 +879,20 @@ for (const [a, isA] of PAIRED) {
   }
   for (const [t, never] of [["dinner rolls if no wheat", /wheat/i], ["hamburger buns if no seeds", /seeds|king/i], ["rolls if no butter", /butter/i], ["buns if there's no sesame", /./]]) { typedAll.push(t); none(t, (x) => never.test(x.name), "It may be about what's in them:"); }
   for (const [t, only] of [["5 cs pullman 24z", /24 oz/], ["pullman 280z", /28 oz/], ["texas toast 28z", /28 oz/]]) { typedAll.push(t); check(t, anyRow(find(t)).length > 0 && anyRow(find(t)).every((x) => only.test(x.pack)), "z is oz:"); }
+  for (const [a, isA] of PAIRED) {
+    for (const t of [`dont want to run out of ${a} this weekend`, `we dont have any ${a} left for the weekend`]) { typedAll.push(t); check(t, anyRow(find(t)).some(isIt(isA)), "An ordinary order:"); }
+    for (const t of [`other bread than ${a}`, `any other bread than ${a}`, `another bread than ${a}`, `other breads besides ${a}`, `any other kind than ${a}`]) { typedAll.push(t); none(t, isIt(isA), "Anything but this:"); check(t, anyRow(find(t)).length > 0, "The rest of the kind:"); }
+  }
+  for (const [i, [a, isA]] of PAIRED.entries()) for (const [j, [b, isB]] of PAIRED.entries()) {
+    const [c, isC] = PAIRED[(j + 3) % PAIRED.length], t = `${a}, no ${b}, plus ${c}`;
+    if (i === j || a === c || [isA, isC].some((is) => BREADS.some((x) => isIt(is)(x) && isIt(isB)(x)))) continue;
+    typedAll.push(t);
+    none(t, isIt(isB), "They turned it down:");
+    check(t, [isA, isC].every((is) => anyRow(find(t)).some(isIt(is))), "Both are wanted:");
+  }
+  for (const [t, never] of [["other buns than brioche", /brioche/i], ["other loaf than pullman", /pullman/i], ["other wheat bread than pullman", /pullman/i], ["other rolls than taro", /taro/i], ["other sweet rolls than cinnamon", /cinnamon/i]]) { typedAll.push(t); none(t, (x) => never.test(x.name), "Anything but this:"); check(t, anyRow(find(t)).length > 0, "The rest of the kind:"); }
+  // Lists that only look like the ones above.
+  for (const [t, ...each] of [["pita, focaccia next week", /pita/i, /focaccia/i], ["5 cs pita, 3 cs focaccia next week", /pita/i, /focaccia/i], ["5 cs pita and focaccia next week", /pita/i, /focaccia/i], ["got 5 cs pita, need 3 more", /pita/i], ["we got pita last week and need more", /pita/i]]) { typedAll.push(t); check(t, each.every((is) => anyRow(find(t)).some((x) => is.test(x.name))), "Both are wanted:"); }
   // "Pita no pita focaccia": nothing between them, and still a no.
   for (const [a, isA] of PAIRED) for (const [b] of PAIRED) for (const no of ["no X", "not X", "skip the X", "minus X", "without X", "hold the X", "dont want X", "forget the X", "cancel X", "X is out", "leave out the X", "no more X"]) {
     if (a === b) continue;

@@ -12492,3 +12492,47 @@ If this is for an allergy, ask us: this list doesn’t show ingredients.
 » wheat except sungrain
 10 items
 = Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Wheat Hamburger Buns | Wheat Hot Dog Buns | Wheat Dinner Roll | English Muffin, Wheat
+
+» any other buns than brioche
+9 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» pita, no longer needed. 5 cs focaccia
+1 item
+= Focaccia
+
+» 5 cs focaccia, pita next week
+1 item
+= Focaccia
+
+» pita, focaccia next week
+2 items
+= Pita Bread | Focaccia
+
+» got pullman, wanted pan de sal
+1 item
+= Pan de Sal
+
+» you sent pita, we ordered focaccia
+1 item
+= Focaccia
+
+» no problem if out of pita, 2 cs focaccia is fine
+1 item
+= Focaccia
+
+» dont want to run out of pita this weekend
+1 item
+= Pita Bread
+
+» pita, no focaccia, plus croutons and brioche
+3 items
+= Pita Bread | Croutons | Brioche Buns
+
+» just 2 cs pita and 1 white
+3 items
+= Pita Bread | Pullman, Regular | Pullman
+
+» switch from pita to wheat
+7 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
