@@ -749,8 +749,10 @@ else {
     const all = [...KEPT, ...Object.values(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).flat()].map(([typed]) => typed);
     for (const typed of new Set(all.filter((one) => outOf(items, one).out.length > 0))) {
       const same = ({ doubt, ...found }) => JSON.stringify([onScreen(found).map(({ id }) => id), doubt ? onScreen(doubt).map(({ id }) => id) : []]);
-      const before = same(findItems(items, typed));
-      for (const word of ["please", "thanks", "tnx", "hi"]) for (const now of [`${typed} ${word}`, `${word} ${typed}`]) report([same(findItems(items, now)) !== before && "changes what's listed"].filter(Boolean), now);
+      let plain;
+      // Read once, on the first turn that needs it: a sample skips most of them.
+      const before = () => (isTurn() ? (plain ??= same(findItems(items, typed))) : "");
+      for (const word of ["please", "thanks", "tnx", "hi"]) for (const now of [`${typed} ${word}`, `${word} ${typed}`]) report([same(findItems(items, now)) !== before() && "changes what's listed"].filter(Boolean), now);
     }
   });
   // Two to six things, written the way orders are written. Every one of them is on the page, or named under "Also in your question".
