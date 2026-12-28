@@ -168,6 +168,26 @@ const CASES = {
   "coke 0, sprite": [[], ["Coke Zero", "Sprite"]],
   "drop off 4 cs napkins": [[], ["Off-fold napkins"]],
   "gloves, no large": [["Gloves, large"], ["Gloves, X-Large", "Gloves, extra large", "Gloves, medium"]],
+  "diet coke not coke": [[], ["Diet Coke"]],
+  "maple bacon and glazed, no maple bacon": [["Maple Bacon"], ["Glazed"]],
+  "taro and matcha, actually not taro": [["Taro"], ["Matcha"]],
+  "milk not today, tomorrow": [[], ["Milk"]],
+  "brisket: 0.5 case, ribeye 2 cs": [[], ["Brisket", "Ribeye"]],
+  "brisket: 0. ribeye 2 cs": [["Brisket"], ["Ribeye"]],
+  "taro can wait matcha can wait java chip now": [["Taro", "Matcha"], []],
+  "dove, we have bars, need other options": [["Dove Beauty Bar"], ["Dove body wash"]],
+  "mayo, we have jars, need other options": [["Mayonnaise, jar"], ["Mayonnaise, squeeze bottle"]],
+  "we have taro, what else is there": [["Taro"], ["Matcha"]],
+  "we already use taro and want something else": [["Taro"], ["Matcha"]],
+  "we have a cafe, need other flavors of taro": [[], ["Taro"]],
+  "do you have taro": [[], ["Taro"]],
+  "we can't use dove. need soap": [["Dove Beauty Bar"], ["Lifebuoy soap"]],
+  "we don't use taro, send matcha": [["Taro"], ["Matcha"]],
+  "10 taro rolls but pita not needed": [["Pita"], ["Taro rolls"]],
+  "taro and matcha but java chip can wait": [["Java Chip"], ["Taro", "Matcha"]],
+  "2 cs taro but not needed today": [["Taro"], []],
+  "taro but the matcha is a no this week": [["Matcha"], ["Taro"]],
+  "everything but taro can wait": [[], ["Taro"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
@@ -177,5 +197,10 @@ for (const [text, [go, stay]] of Object.entries(CASES)) {
   for (const row of stay) if (ruledOut(text, row)) { bad += 1; console.log(`wrongly hidden: ${text} => ${row}`, refusals(text)); }
 }
 if (ruledOut("ramen no", "Ramen", true) || !ruledOut("no ramen no", "Ramen", true)) { bad += 1; console.log("typing: ramen no"); }
+// A long message with no punctuation has to be read while they type.
+const LONG = "hello we are a small cafe in tumon and would like to order some brisket and ribs for a party next friday please let us know what we have ".repeat(15);
+const started = performance.now();
+refusals(LONG);
+if (performance.now() - started > 1000) { bad += 1; console.log(`slow: ${LONG.length} letters took ${Math.round(performance.now() - started)} ms`); }
 console.log(bad ? `${bad} problems` : `guard: ${Object.keys(CASES).length} searches kept what they should`);
 process.exit(bad ? 1 : 0);
