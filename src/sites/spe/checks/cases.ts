@@ -4712,6 +4712,8 @@ export const ALL_ALONG: string[] = [
 ];
 /** With no cards Japanese has two lines. These ask about what is in it, so the page says it can't tell. */
 export const CANT_TELL: string[] = [
+  "だしの素、化学調味料なし",
+  "白菜とキムチ、キムチは辛さ控えめで",
   "減塩醤油",
   "塩分控えめの醤油",
   "甘さ控えめのお菓子",
@@ -4726,6 +4728,7 @@ export const CANT_TELL: string[] = [
 ];
 /** And these don't, so it only says it couldn't tell which goods are meant. */
 export const NOT_SURE: string[] = [
+  "鶏肉が欲しい",
   "炭",
   "紙コップ",
   "うどんもそばも嫌いです",

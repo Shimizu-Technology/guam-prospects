@@ -1667,13 +1667,13 @@ const TICK = /[\s:=-]+(?:y|yes)\s*(?=$|[/,;、\n|.])/gi;
 let answerGiven: boolean | undefined;
 export function search(query: string, wanted?: boolean): Result {
   const read = answerTo(query, wanted);
-  if (read.browse) return read;
-  const about = !read.found.length && (LESS.test(query) || contents(query) || asWanted(query).without.some(({ thing }) => IN_FOOD.test(thing)));
+  if (read.browse || !query.trim()) return read;
+  const about = !read.found.length && (LESS.test(query) || CONTENTS.test(query) || ((read.diet || read.no || read.left) && contents(query)) || asWanted(query).without.some(({ thing }) => IN_FOOD.test(thing)));
   const shown = (read.found.length ? read.found : (read.held ?? [])).map(({ line: { id } }) => id);
   const short = shown.length > 0 && Boolean(read.no || read.off || read.rest || refuses(query) || REFUSES_JA.test(query) || /くな[いく]/.test(query) || goodsIn(query).some((word) => !linesOf(word).some((id) => shown.includes(id))));
   return about || short ? { ...read, ...(about && { about }), ...(short && { short }) } : read;
 }
-const LESS = /控え|ひかえ|少なめ|すくなめ|低め|低塩|薄味|カフェイン|糖|甘さ|カロリー|アレルギ|栄養|原料|\b(?:salty?|sugar|sweet|caffeine|decaf|calorie)/i;
+const LESS = /控え|ひかえ|少なめ|すくなめ|低め|低塩|薄味|カフェイン|糖|甘さ|カロリー|アレルギ|栄養|繊維|原料|化学調味|着色|香料|保存料|添加|\b(?:salty?|sugar|sweet|caffeine|decaf|calorie)/i;
 function answerTo(query: string, wanted?: boolean): Result {
   const typed = query.trim();
   if (!typed) return look(typed);
