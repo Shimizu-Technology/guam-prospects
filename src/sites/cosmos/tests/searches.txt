@@ -2272,3 +2272,23 @@ conditioner yes, shampoo no | match (more said) | Suave [Almond & Shea Butter co
 lime a way spray, not the bowl one | match (more said) | Lime-A-Way [Trigger spray cleaner] |  |  | Ask Cosmos
 we ran out of st ives, 2 more cases | match (more said) | St. Ives |  |  | Ask about St. Ives
 air wick, any scent except lavender | unsure (more said) |  |  |  | Ask Cosmos
+all out of space for axe so only dove | match (more said) | Dove |  |  | Ask about Dove
+out of space for the axe, send dove | match (more said) | Dove |  |  | Ask Cosmos
+my other guy brings the axe, i need dove | match (more said) | Dove |  |  | Ask Cosmos
+my other guy brings axe, need dove | match (more said) | Dove |  |  | Ask Cosmos
+dove (x axe) | match (more said) | Dove |  |  | Ask Cosmos
+dove x axe | match (more said) | Dove, Axe |  |  | Ask Cosmos
+dove without axe plus omo | match (more said) | Dove, OMO |  |  | Ask Cosmos
+dove no axe, also omo | match (more said) | Dove, OMO |  |  | Ask Cosmos
+dove except axe or any lipton | match (more said) | Dove |  |  | Ask Cosmos
+dove no axe or anything with lipton | match (more said) | Dove |  |  | Ask Cosmos
+dove without axe, or any other kind of lipton | match (more said) | Dove |  |  | Ask Cosmos
+my other guy brings the bar soap, i need lysol | match (more said) | Lysol |  |  | Ask Cosmos
+lysol (x spray) | match (more said) | Lysol [Hand soap] |  |  | Ask Cosmos
+dove x 3 cases | match (more said) | Dove |  |  | Ask about Dove
+2 x dove, 3 x omo | match (more said) | Dove, OMO |  |  | Ask Cosmos
+no caffeinated lipton please | diet (more said) |  |  |  | Ask Cosmos to check the label
+milky way (x bites) | match (more said) | Mars [Milky Way] |  |  | Ask Cosmos
+out of space for candy, only tea | match (more said) | Lipton |  |  | Ask about Lipton
+Kinder (x M&M’s) | match (more said) | Kinder |  |  | Ask Cosmos
+Sunlight (x St. Ives) | match (more said) | Sunlight |  |  | Ask Cosmos

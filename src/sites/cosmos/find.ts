@@ -1241,7 +1241,7 @@ const SWAP_WITH = new RegExp(`${NOT_ASKED}\\b(?:${TRADE}|replace)(?: out)? ([^.,
 /** "Mentos, but please do not include mint". */
 const LEAVE_OUT = new RegExp(`[ ,;:–—-]*\\b(?:(?:but|and|just|also|please|pls) )*(?:do not|don[’']?t|not to) (?:include|add|send|put(?: in)?|bring|give|pack|ship)(?: us| me)?(?: any| the)? ([^.,;:!?\\n]{2,40}?)${ENDING}`, "gi");
 /** "We don't have any more Lysol, can we get 3 cases". */
-const NONE_LEFT = /\b(?:(?:we|i)(?:[’']?re| are)? )?(?:(?:do not|don[’']?t|didn[’']?t) have (?:any(?: more)?|more)|have no(?: more)?|got no(?: more)?|(?:(?:all|now) )?out of|ran out of|run out of) ([^.,;:!?\n]{2,40}?)(?: left)?[ ,.;!–—-]+(?:and |so )?(?=((?:can|could|please|pls|need|send|get|we|i|want|may)\b[^\n]*))/gi;
+const NONE_LEFT = /(?<!\b(?:want to|wanna|ever|never|afford to|let us|(?:can|don|let)[’']?t|cannot) )\b(?:(?:we|i)(?:[’']?re| are)? )?(?:(?:do not|don[’']?t|didn[’']?t) have (?:any(?: more)?|more)|have no(?: more)?|got no(?: more)?|(?:(?:all|now) )?(?<!\brun )out of|ran out of|run out of) ([^.,;:!?\n]{2,40}?)(?: left)?[ ,.;!–—-]+(?:and |so )?(?=((?:can|could|please|pls|need|send|get|we|i|want|may)\b[^\n]*))/gi;
 const SELLERS = "(?:you|u|ya|y[’']?all|they|cosmos)(?: guys)?";
 const HAVE_NOT = `(?:have no|got no|(?:do not|don[’']?t|doesn[’']?t) (?:have|carry|sell|stock|got)(?: any)?)`;
 /** "Why is there no Nutella", "you have no Snickers?": a question about something they want. */
@@ -1257,8 +1257,8 @@ const rowsOf = kept((text) => {
 });
 /** What an order says about last time, a second choice or something that can wait, put as what they want now. */
 function wanted(whole: string): string {
-  // "Soap except Dove or any other bar soap": the kit carries the "no" past the "or".
-  const said = /\bor any/i.test(whole) ? spellNo(whole.toLowerCase()) : whole;
+  // "Soap except Dove or any other bar soap": the kit carries the "no" past the "or". It also reads "out of space for Axe", "my other guy brings the Axe" and "(x Axe)".
+  const said = /\bor any|\bout of (?:[a-z]+ )?(?:space|room) for\b|\b(?:my|our) other [a-z]+\b|\(x /i.test(whole) ? spellNo(whole.toLowerCase().replace(/\(x (?=m ?&|st\b)/g, "(no ")) : whole;
   const typed = said.replace(/\bSt\.(?= ?I)/gi, "St");
   const last = LAST_TIME.exec(typed);
   const before = last?.[2] ?? last?.[3] ?? "";
@@ -1284,7 +1284,7 @@ function wanted(whole: string): string {
     .replace(WHY_NONE, (all, hello: string, what: string) => (onlyGoods(what) ? `${hello}${what}?` : all))
     .replace(SWAP_IN, (all, one: string | undefined, two: string | undefined, what: string) => (starts(uncounted(one ?? two ?? "")) && onlyGoods(what) ? ` , need ${one ?? two}${noneOf(what)}` : all))
     .replace(SWAP_WITH, (all, what: string, want: string) => (starts(uncounted(want)) && onlyGoods(what) ? ` , need ${want}${noneOf(what)}` : all))
-    .replace(NONE_LEFT, (all, what: string, rest: string) => (onlyGoods(what) && !asks(rest) && /\d|\b(?:more|some|again|another|re-?stock|re-?order|send|get|order|need)\b/i.test(rest) && !/\b(?:no|not|never|\w+n[’']t|dont)\b/i.test(rest) ? `need ${what}, ` : all))
+    .replace(NONE_LEFT, (all, what: string, rest: string) => (onlyGoods(what) && !asks(rest) && !wordsIn(rest).some((text) => !talk(text) && (THINGS.has(text) || FOODS.has(text))) && /\d|\b(?:more|some|again|another|re-?stock|re-?order|send|get|order|need)\b/i.test(rest) && !/\b(?:no|not|never|\w+n[’']t|dont)\b/i.test(rest) ? `need ${what}, ` : all))
     .replace(LEAVE_OUT, (all, what: string, at: number, whole: string) => ((onlyGoods(what) || wordsIn(what).every((text) => FLAVORS.has(single(text)) || FLAVORED.has(single(text)) || FORMS.has(single(text)) || KNOWN.has(single(text)))) && asks(`${whole.slice(0, at)} , ${whole.slice(at + all.length)}`) ? `${at > 0 ? ", " : ""}no ${what}` : all))
     .replace(EXCEPTING, (all, after: string, at: number, whole: string) => (starts(after) && asks(whole.slice(0, at)) && !saysNo(whole.slice(0, at)) && !/\b(?:need|want|send|add)\b/i.test(after) ? " except " : /^[ ,;]*(?:with|aside|apart|save)/i.test(all) && at === 0 && starts(after) ? "except " : all))
     .replace(JUST, (all, start: string, what: string, want: string, at: number) => {
@@ -1316,7 +1316,7 @@ function wanted(whole: string): string {
     // "Got Dove, wanted Lipton", "you sent Dove, we ordered Lipton".
     .replace(MISTAKE, (all, hello: string, what: string, want: string) => (onlyGoods(what) && starts(uncounted(want)) ? `${hello}need ${want}${noneOf(what)}` : all))
     // "We don't want to run out of Dove", "not a huge order, just 2 cs Dove".
-    .replace(/\b(?:(?:we|i) )?(?:(?:do not|don[’']?t|never) (?:ever )?(?:want to|wanna)|(?:can[’']?t|cannot)(?: afford to)?) run out of (?=(?:the |our )?([^.,;:!?\n]{2,60}))/gi, (all, what: string) => (starts(uncounted(what)) ? "need " : all))
+    .replace(/\b(?:(?:we|i) )?(?:(?:do not|don[’']?t|never) (?:ever )?(?:want to|wanna)|(?:can[’']?t|cannot)(?: afford to)?|(?:please |pls )?(?:do not|don[’']?t|never) let (?:us|me)) run out of (?=(?:the |our )?([^.,;:!?\n]{2,60}))/gi, (all, what: string) => (starts(uncounted(what)) ? "need " : all))
     .replace(/[ ,.;]*\b(?:it[’']?s |this is )?not (?:a |an )?(?:very |too |super |that |so )?(?:huge|big|large|major)(?: of an?)? order\b[ ,.;]*(?:just |but )?/gi, " , ")
     .replace(/\b(?:do not|don[’']?t|didn[’']?t|did not) have (?:any )?(?:more )?(?!(?:\w+ )?(?:rooms?|space|shelf|money|budget|use|need|time)\b)(?=([^.,;:!?\n]{2,40}?) left\b)/gi, (all, what: string) => (onlyGoods(what) ? "have no " : all))
     // "No problem if you're out of Dove, 2 cs Lipton is fine".

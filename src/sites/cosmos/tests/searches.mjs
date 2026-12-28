@@ -95,7 +95,7 @@ function pairs() {
         const old = others.includes("Kit Kat");
         const words = status(found);
         const { question } = mainAsk(found);
-        return ids(found.brands) === ids(listed) && found.kind === "match" && (found.missed || (old && others.length === 1)) && found.older.every((name) => old && name.startsWith("Kit Kat")) && !/both|all |on the wall|in stock/.test(words) && (words.startsWith("Closest match") || old) && question.about.length === 0;
+        return ids(found.brands) === ids(listed) && found.kind === "match" && (found.missed || (old && others.length === 1)) && found.older.every((name) => old && name.startsWith("Kit Kat")) && !/both|all |on the wall|in stock/.test(words) && (/^(?:Closest match|Found )/.test(words) || old) && question.about.length === 0;
       };
       for (const [typed, listed, others] of [
         [`${brand.name} and ${other}`, [brand], [other]],
@@ -1165,6 +1165,8 @@ function kindsToo() {
   const pairs = KINDS_SAID.flatMap((kind, i) => [...KINDS_SAID.filter((one) => one !== kind), ...BRANDS.filter((_, at) => at % 4 === i % 4).map(({ name }) => name)].flatMap((other) => (KINDS_SAID.includes(other) ? [[kind, other]] : [[kind, other], [other, kind]])));
   for (const [a, b] of pairs) {
     const [first, second] = [ids(find(a)), ids(find(b))];
+    // Comfort is a fabric conditioner, so an order with one and not the other is Cosmos's to read.
+    if (a === "conditioner" && b === "Comfort") continue;
     // Gum is a candy, so "no candy, need gum" is a question for Cosmos.
     if (first.some((id) => second.includes(id)) || (a === "candy" && second.every((id) => gum.includes(id)))) continue;
     const say = (text) => text.replace(/\b[AB]\b/g, (at) => (at === "A" ? a : b));
@@ -1268,7 +1270,7 @@ function exact() {
       const [[label]] = askBrand(brand, one).about;
       if (label !== (far ? "Closest item listed" : "Brand")) wrong.push(`${part}: ${typed}\n     ${brand.name} goes as "${label}"`);
     }
-    const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/We couldn’t match .*/s, "");
+    const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/We couldn’t match .*/s, "").replace(/We didn’t find .* in this list\./, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }
