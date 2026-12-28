@@ -3,7 +3,7 @@ import type { Subject } from "../lang";
 import { LISTED as LINES, type Listed as Line } from "../listed";
 import { readings, romaji } from "../readings";
 
-/** Ways of ruling {w} out, alone, first, last and in a list, with {x} and {y} wanted beside it. {n} is ruled out too. */
+/** Ways of ruling {w} out, alone, first, last and in a list, with {x} and {y} wanted beside it. {n} is ruled out too. In Japanese any of them leaves no card. */
 const ENGLISH = ["no {w}", "{x}, no {w}", "no {w}, {x}", "{x} w/o {w}", "{x} without {w}", "{x} -{w}", "{x}, not {w}", "{x} except {w}", "{w}-free {x}", "{w}less {x}", "{x}, {y}, no {w}", "{x}, no {w}, {y}", "{x} and {w} but hold the {w}", "{w} and {x}, no {w}", "{w} is all good, just need {x}", "{x}, no {w} or {n}", "{x}, no {n} or {w}"];
 const JAPANESE = [
   "{x}と{w}、やっぱり{x}だけ", "{w}と{x}、{w}は不要です", "{w}は結構です、{x}をお願いします", "{w}は大丈夫です、{x}だけください", "{x}をください。{w}も{n}も不要です", "{x}、{n}と{w}は不要",
@@ -68,7 +68,7 @@ export function refused(check: (group: string, what: string, got: string, want: 
           // What "Show what we matched" opens counts too.
           const found = [...shown, ...held];
           const bad = found.filter(({ line, subject }) => {
-            if (!frame.includes("{x}") || !allowed.has(line.id)) return true;
+            if (/[\u3041-\u9fff]/.test(query) || !frame.includes("{x}") || !allowed.has(line.id)) return true;
             if (n && frame.includes("{n}") && written(n).some((form) => (shownOn(line, subject) ?? card(line)).some((text) => text.includes(form)))) return true;
             return shows(line, subject, no);
           });

@@ -122,11 +122,13 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "either" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted" | "about" | "short"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const matched: Pick<Result, "held" | "either" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted" | "about" | "short"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? (typing ? finder.soFar(query) : finder.search(query, answered?.yes))
       : { found: [], other: { topic: "general", text: typed } };
+  // In Japanese a line that is only close is never shown, whatever they typed.
+  const read = lang === "ja" && (matched.held?.length || (matched.found.length && !matched.exact)) ? { ...matched, found: [], held: [] } : matched;
   const unsure = read.held !== undefined && (shown !== typed || !read.held.length);
   /** Something of it reads plainly. Otherwise only asking is safe. */
   const partly = unsure && read.held!.length > 0;
@@ -192,15 +194,14 @@ export function Range() {
     const one = found.length === 1;
     const { diet, rest, off, hold, unlisted } = result;
     const exact = result.exact || typing;
-    /** Japanese puts how a thing is wanted and what is turned down in the same words, so there it only says that all of it goes along. */
-    const naming = lang === "en" && !/[\u3041-\u9fff]/.test(typed);
+    /** In Japanese nothing turned down is named. It only says that all of it goes along. */
+    const naming = lang === "en";
     // What no line lists has its own answer below.
     const beside = result.also?.filter((part) => !unlisted?.includes(part));
     const also = beside?.length && !typing ? beside : undefined;
-    const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
-        <strong>{t(heading, { n: String(found.length) })}</strong>
+        <strong>{exact ? t(one ? copy.one : copy.many, { n: String(found.length) }) : one ? copy.oneClose : copy.close}</strong>
         {also && (
           <span className="spe-also">
             {t(copy.also)}
@@ -232,9 +233,9 @@ export function Range() {
       };
     if (waiting) return { title: copy.failedTitle, body: t(copy.failedBody) };
     // Prices and delivery aren't on the page in either language, so this one is always true too.
-    if (lang === "ja" && result.topic === "trade" && !unsure) return { title: copy.tradeTitle, body: t(copy.tradeBody) };
-    // Japanese gives no reason: whatever was typed, these two are true.
-    if (lang === "ja" && !result.alcohol) return { title: result.about ? copy.cantTell : copy.unsure, empty: !(result.about || unsure || result.topic || result.left || result.diet || result.no) };
+    if (lang === "ja" && result.topic === "trade" && !unsure && !result.no) return { title: copy.tradeTitle, body: t(copy.tradeBody) };
+    // Japanese gives no reason: whatever was typed, these are true.
+    if (lang === "ja" && !result.alcohol) return { title: result.about ? copy.cantTell : result.no || result.left ? copy.asWritten : copy.unsure, empty: !(result.about || unsure || result.topic || result.left || result.diet || result.no) };
     if (unsure) return { title: copy.unsure, body: t(copy.unsureBody) };
     if (result.alcohol) return { title: copy.alcoholTitle, body: t(copy.alcoholBody) };
     if (result.topic === "trade") return { title: copy.tradeTitle, body: t(copy.tradeBody) };

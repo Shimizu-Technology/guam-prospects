@@ -1,7 +1,6 @@
-import { search, soFar } from "../find";
-import { LISTED } from "../listed";
+import { noCards } from "./japanese";
 
-/** Ways a buyer in Japanese turns {a} down, or would rather have {b}. */
+/** Ways a buyer in Japanese turns {a} down, or would rather have {b}. Any of them, and there is no card. */
 export const TURNED = [
   "{b}、{a}は不要", "{a}はいりません。{b}をお願いします", "{a}なしで{b}", "{b}をください。{a}は避けたいです", "{b}、できれば{a}は避けたい",
   "{b}、{a}は遠慮したい", "{a}より{b}がいい", "{a}よりも{b}が欲しい", "{a}はしばらくいいです。{b}だけ", "{a}ではなく{b}",
@@ -23,41 +22,53 @@ export const TURNED = [
   "{a}を外した{b}", "{b}一択、{a}はなし寄り", "{a}はいや。{b}", "{a}を除いた{b}", "{a}をのぞく{b}", "{a}はお休み。{b}", "{b}がメイン。{a}は当店では扱わない", "{a}控えめに{b}",
   "{a}少なめ{b}多め", "{a}から{b}へ", "{a}を{b}に", "{a}派ではなく{b}派", "{b}派です。{a}派ではない", "{a}ぬきの{b}", "{a}無しの{b}", "{a}ナシ{b}アリ",
   "{a}✕{b}○", "{a}:× {b}:○", "{a}は０、{b}は３箱", "{a}0箱 {b}3箱",
+  // One is taken care of, compared, put off, or marked off.
+  "{a}はいいです、{b}だけ", "{a}はいいです。{b}ください", "{a}はいい、{b}", "{a}いいです、{b}", "{a}はけっこうです。{b}で", "{a}なしの{b}", "{a}抜きの{b}", "{a}より{b}", "{a}じゃなく{b}", "{b}だけ、{a}は別", "{b}のみ。{a}あり", "{b}があれば。{a}でも可",
+  "{b}を優先、{a}は次", "{a}が安ければ{b}も", "{a}と{b}のどちらか", "{a}か{b}、安い方", "{a}か{b}のいずれか", "{a}と比べて{b}はどうですか", "{a}のほうが{b}より好き", "{a}に近い{b}", "{a}みたいな{b}", "{a}っぽい{b}", "{a}風の{b}", "{a}に似た{b}", "{a}と違う{b}",
+  "{a}とは別の{b}", "{b}（{a}入り）", "{a}入り{b}", "{a}の入った{b}", "{a}と同じ{b}", "{a}がだめなら{b}", "{a}がないときは{b}", "{a}が切れたら{b}", "{b}、{a}は家にあります", "{b}、{a}は持ってます", "{b}、{a}は買いました", "{b}、{a}は買った", "{b}、{a}は届きました",
+  "{b}、{a}は手配済み", "{b}、{a}は冷蔵庫に眠ってる", "{b}、{a}は入荷待ち", "{b}、{a}は取りやめ", "{b}、{a}は中止", "{b}、{a}は見合わせ", "{b}、{a}は今度", "{b}、{a}は今度にします", "{b}、{a}は後回し", "{b}、{a}は明日", "{b}、{a}は来月から", "{b}、{a}は高い",
+  "{b}、{a}は高いです", "{b}、{a}は古い", "{b}、{a}は普通", "{b}、{a}は嫌", "{b}、{a}は抜く", "{b}、{a}は入れずに", "{b}、{a}は付けないで", "{b}、{a}つけないで", "{b}、{a}はOKです", "{b}、{a}はオッケー", "{b}、{a}は十分", "{b}、{a}は足りる", "{b}、{a}は足りてる",
+  "{b}、{a}は余裕", "{b}、{a}はバツ", "{b}、{a}は×", "{b}○ {a}×", "{b}⭕ {a}❌", "{b} {a}🙅", "{b} no {a}", "{b} not {a}", "{a} no, {b}", "{b}, {a} nashi", "{a} wa iranai, {b}", "{b}のかわりに{a}", "{a}を{b}と交換",
+  "{a}を{b}へ", "{a}から{b}", "{b}をやめて{a}", "{a}全部キャンセル、{b}", "{a}は忘れてください、{b}", "{a}は間違い、{b}", "{a}じゃなかった、{b}", "{a}⇒{b}", "{b}を多めに、{a}を減らす", "{a}を半分に、{b}", "{b}の{a}なし", "{a}ゼロ、{b}", "{a}0、{b}5",
+  "{a}×0 {b}×5", "{a}０箱、{b}", "{a}は当店で作っています。{b}ください", "{a}は自家製です。{b}ください", "{a}は他店で。{b}ください", "{a}はヤマダさんから。{b}ください", "{a}は苦い、{b}", "{a}はちょっと、{b}", "{a}は…、{b}", "{a}？いや{b}で", "{a}、いえ{b}",
+  "{a}、じゃなくて{b}", "{a}、間違えました{b}", "{a}、訂正、{b}", "{a}、やっぱ{b}", "{a}、やっぱり{b}", "{a}、それより{b}", "{a}もしくは{b}", "{a}ありの{b}なし", "{a}は二の次、{b}", "{a}は半額なら、{b}", "{a}次第で{b}", "{a}は{b}の後で", "{a}は{b}の次",
+  "{b}先に、{a}後", "{b}が先、{a}は後", "{a}はあります。{b}ください", "{a}はある、{b}", "{a}あるから{b}", "{a}ありますので{b}", "{a}はございます。{b}をお願いします", "{a}は残ってます。{b}", "{a}は在庫あり、{b}", "{a}在庫あり {b}", "{a}は用意しました。{b}をお願いします",
+  "{a}は注文しました。{b}をお願いします", "{a}は注文しています。{b}をお願いします", "{a}は仕入れています。{b}をお願いします", "{a}は準備しています。{b}をお願いします", "{a}は販売しています。{b}をお願いします", "{a}はいつもの店で。{b}をお願いします", "{a}は同じ店で買います。{b}をお願いします",
+  "{a}は買います、{b}はお願いします", "{a}は注文します、{b}は？", "{a}、もういいです。{b}で", "{a}もうええわ、{b}", "{a}ええわ、{b}ちょうだい", "{a}いらんけど{b}ほしい", "{a}パスして{b}", "{a}スキップ、{b}", "{a}除外 {b}", "{a}除き{b}", "{a}除けば{b}", "{b}ただし{a}除く",
+  "{b} 但{a}除", "{a}不可 {b}可", "{a}NG {b}OK", "{b}OK {a}NG", "{a}と{b}両方は多い", "{a}と{b}、片方だけ", "{a}と{b}、前者", "{a}と{b}、前者のみ", "{a}と{b}、一つだけ", "{a}と{b}、最初のだけ", "{a}と{b}どちらでも", "{a}も{b}もなし", "{a}も{b}も結構",
+  "{a}も{b}もいい", "{a}と{b}はいいです", "{a}と{b}は間に合ってます", "{a}と{b}は足りてます", "{a}と{b}はストップで", "{a}と{b}ストップ", "{a}と{b}やめ", "{a}と{b}、キャンセル", "{a}と{b}の注文取消", "{a}と{b}取消", "{a}と{b}返品", "{a}を返品、{b}", "{a}を止めて{b}",
+  "{a}を解約、{b}", "{a}に飽きた、{b}", "{a}に代えて{b}", "{a}に代わる{b}", "{a}に替えて{b}", "{a}が苦手、{b}", "{a}が無理、{b}", "{a}無理、{b}", "{a}むり、{b}", "{a}禁、{b}", "{a}厳禁、{b}", "{a}混入{b}", "{a}未使用{b}", "{a}未満{b}", "{a}外{b}",
+  "{a}除去{b}", "{a}控{b}", "{a}レス{b}", "ノー{a}、{b}", "ノン{a}{b}", "アンチ{a}、{b}", "無{a}{b}", "無{a}の{b}", "不{a}{b}", "{b}（除{a}）", "{b}／{a}無", "{b}　{a}無し", "{b}w/o{a}", "{b} without {a}", "{b} except {a}",
+  "{b} minus {a}", "{b} - {a}", "{b}-{a}", "{b}−{a}", "{b}ー{a}", "{b}!={a}", "{b}≠{a}", "!{a} {b}", "~~{a}~~ {b}", "{b}>{a}", "{b}≫{a}", "{a}<{b}", "{a}ｘ {b}○", "{a}x {b}o", "{a}✗{b}✓", "{a}☓{b}",
+  "{a}╳{b}", "{a}ペケ、{b}", "{a}ばつ、{b}マル", "{a}ブー、{b}", "{a}ダメ{b}", "{a}アウト、{b}", "{a}終わり、{b}", "{a}以下{b}", "{a}未着、{b}", "{a}在庫有{b}", "{a}済{b}", "{a}済み、{b}", "{a}OK、{b}お願いします", "{a}大丈夫{b}お願いします",
+  "{a}だいじょうぶ、{b}", "{a}ありがとう、{b}お願いします", "{a}ありがとうございました。{b}お願いします", "{a}ごちそうさま、{b}", "{a}をありがとう、次は{b}", "{a}の次は{b}", "{a}先週、{b}今週", "{a}昨日買った、{b}", "{a}昨日、{b}", "{a}前回、{b}", "{a}いつか、{b}",
+  "{a}そのうち、{b}", "{a}来年、{b}", "{a}冬から、{b}", "{a}は年末、{b}お願いします", "{a}月末、{b}", "{a}は12月まで、{b}", "{a}でしたが{b}", "{a}でした、{b}", "{a}でしたら{b}", "{a}へ{b}", "{a}を{b}", "{a}が{b}", "{a}ない、{b}", "{a}なくて{b}",
+  "{a}なく{b}", "{a}なし。{b}", "{a}さよなら{b}", "{a}バイバイ{b}",
 ];
-/** Two things on one card, or one that also comes the way they don't want. The last is every way the turned-down one is written on a card. */
-export const PAIRS: [a: string, b: string, never: RegExp][] = [
-  ["そば", "うどん", /そば|蕎麦|soba/i],
-  ["コーヒー", "緑茶", /コーヒー|coffee/i],
-  ["紅茶", "コーヒー", /紅茶|black tea/i],
-  ["醤油", "味噌", /醤油|soy sauce/i],
-  ["昆布", "わかめ", /昆布|kombu/i],
-  ["豆腐", "納豆", /豆腐|tofu/i],
-  ["冷凍", "魚", /冷凍|frozen/i],
-  ["冷凍", "うどん", /冷凍|frozen/i],
-  ["冷凍", "生の魚", /冷凍|frozen/i],
-  ["冷凍", "新鮮な野菜", /冷凍|frozen/i],
-  ["冷凍の魚", "鮮魚", /冷凍|frozen/i],
-  ["プラスチック", "紙の容器", /プラスチック|plastic/i],
-  ["プラスチックの容器", "箸", /プラスチック|plastic/i],
-  ["野菜", "果物", /野菜|vegetable/i],
-  ["中華調味料", "和風だし", /中・|chinese/i],
-  ["紙コップ", "割り箸", /紙コップ|paper cup/i],
+/** Two things on one card, one that also comes the way they don't want, or two on different cards. */
+export const PAIRS: [a: string, b: string][] = [
+  ["そば", "うどん"],
+  ["コーヒー", "緑茶"],
+  ["紅茶", "コーヒー"],
+  ["醤油", "味噌"],
+  ["昆布", "わかめ"],
+  ["豆腐", "納豆"],
+  ["冷凍", "魚"],
+  ["冷凍", "うどん"],
+  ["冷凍", "生の魚"],
+  ["冷凍", "新鮮な野菜"],
+  ["冷凍の魚", "鮮魚"],
+  ["プラスチック", "紙の容器"],
+  ["プラスチックの容器", "箸"],
+  ["野菜", "果物"],
+  ["中華調味料", "和風だし"],
+  ["紙コップ", "割り箸"],
+  ["冷凍魚", "魚"],
+  ["冷凍魚", "マグロ"],
+  ["うどん", "豆腐"],
 ];
-/** All that a search puts on the page: each card as the shelf writes it, and the buyer's own words that it repeats. */
-export function shownFor(typed: string, { found, held, also, unlisted, hold } = search(typed)): string {
-  const cards = [...found, ...(held ?? [])].flatMap(({ line: { id }, subject }) => {
-    const { name, detail } = LISTED.find((one) => one.id === id)!;
-    const own = "line" in subject ? subject : undefined;
-    return [own?.as ?? "", ...(own?.bare ? [] : [name.en, name.ja]), ...(detail && !own?.brief ? [detail.en, detail.ja] : [])];
-  });
-  return [...cards, ...(also ?? []), ...(unlisted ?? []), ...(hold ?? [])].join(" / ").replaceAll("|", "");
-}
-/** No card may show or print what was turned down, however they say it. */
+/** No card may stay up beside a no, however they say it. */
 export function turned(check: (group: string, what: string, got: string, want: string) => void) {
-  for (const [a, b, never] of PAIRS)
-    for (const frame of TURNED) {
-      const typed = frame.replaceAll("{a}", a).replaceAll("{b}", b);
-      check("turned down in Japanese", JSON.stringify(typed), shownFor(typed).match(never)?.[0] ?? "", "");
-      check("turned down in Japanese", `${JSON.stringify(typed)}, still typing`, shownFor(typed, soFar(typed)).match(never)?.[0] ?? "", "");
-    }
+  // 冷凍風の魚 is nothing anyone says.
+  for (const [a, b] of PAIRS) for (const frame of TURNED) if (!(a === "冷凍" && frame === "{a}風の{b}")) noCards(check, "turned down in Japanese", frame.replaceAll("{a}", a).replaceAll("{b}", b));
 }
