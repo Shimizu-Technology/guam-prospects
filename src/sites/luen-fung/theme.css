@@ -868,6 +868,10 @@
   padding: 16px;
   background: var(--butter);
 }
+/* The words changed and the new rows aren't in yet. */
+.lf .lf-cargo[data-old] .lf-lines {
+  opacity: 0.4;
+}
 .lf .lf-lines {
   margin-top: 14px;
   border-top: 2px solid var(--ink);

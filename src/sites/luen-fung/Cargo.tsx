@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { askAbout, askProduce, askUs, useAsk } from "./ask";
 import { useGuamNow } from "../../kit/guam-clock";
@@ -21,16 +21,25 @@ const guessed = new Set<string>();
 /** What's in the search box when Ask is pressed. */
 type Now = () => string;
 
+/** The words in the box this instant, if they aren't the ones these rows were found with. */
+const Newer = createContext<() => string | null>(() => null);
+
 /** "H-ON/S-ON" stays on one line where the name wraps. */
 const unbroken = (name: string) => name.split(/(\S*-\S*)/).map((piece, i) => (i % 2 && piece.length < 16 ? <span key={i} className="lf-whole">{piece}</span> : piece));
 
 function Row({ line, now, closest = false, alive = false }: { line: Line; now?: Now; closest?: boolean; alive?: boolean }) {
   const ask = useAsk();
+  const newer = useContext(Newer);
+  // The rows come a moment after the words. "Napkins no cocktail" is never asked with the cocktail napkin still under a finger.
+  const tap = () => {
+    const words = newer();
+    ask(words === null ? askAbout(line, now?.(), closest) : askUs(words));
+  };
   const plain = spellOut(line.description);
   const pack = readPack(line);
   return (
     <li>
-      <button type="button" className="lf-line" data-item={line.itemNumber} onClick={() => ask(askAbout(line, now?.(), closest))}>
+      <button type="button" className="lf-line" data-item={line.itemNumber} onClick={tap}>
         <span className="lf-line-what">
           <span className="lf-line-name">{unbroken(line.description)}</span>
           {plain && <span className="lf-line-plain">{plain}</span>}
@@ -319,6 +328,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   const typed = useDeferredValue(view.typed);
   usePlaceKept(params.get("q") ?? "", typed);
   const query = typed.trim();
+  const newer = () => (now() === query ? null : now());
   const { list: all, failed, retry } = useList(true);
   const findLines = useSearch(query !== "");
   const list = query && !findLines ? null : all;
@@ -375,7 +385,8 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   }
 
   return (
-    <div className="lf-cargo" data-asked={query !== ""} data-bare={(answer !== null && lines.length + answer.close.length === 0 && !firstFound) || undefined} inert={still}>
+    <Newer value={newer}>
+    <div className="lf-cargo" data-asked={query !== ""} data-old={view.typed.trim() !== query || undefined} data-bare={(answer !== null && lines.length + answer.close.length === 0 && !firstFound) || undefined} inert={still}>
       {/* After "no jasmine", nothing here leads to a list with jasmine on it. */}
       {!answer?.no && !held && <WordRow current={query ? "" : (place?.id ?? "all")} />}
       <header className="lf-cargo-head">
@@ -410,7 +421,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
             </p>
           )}
           {answer && (held || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.facts.length > 0) && !onlyProduce && (
-            <button type="button" className="lf-button" onClick={() => ask(askUs(now(), answer.to))}>
+            <button type="button" className="lf-button" onClick={() => ask(askUs(now(), newer() === null ? answer.to : undefined))}>
               {answer.kind === "order" ? "Ask about this whole request" : "Ask us"}
             </button>
           )}
@@ -426,7 +437,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         <p className="lf-aside">
           {place && "These are frozen. "}
           {!(answer && heading(answer) === PRODUCE_TOO) && `${PRODUCE_TOO} `}
-          <button type="button" onClick={() => ask(askProduce(place ? "" : now()))}>
+          <button type="button" onClick={() => ask(newer() === null ? askProduce(place ? "" : now()) : askUs(now()))}>
             Ask what’s in
           </button>
         </p>
@@ -451,7 +462,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
       {lines.length + groups.length > 0 && !held && !onlyProduce && (
         <p className="lf-cargo-end">
           Didn’t see what you need?{" "}
-          <button type="button" onClick={() => ask(askUs(query ? now() : "", answer?.to))}>
+          <button type="button" onClick={() => ask(askUs(now(), newer() === null ? answer?.to : undefined))}>
             Ask us
           </button>
         </p>
@@ -462,5 +473,6 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
         </p>
       )}
     </div>
+    </Newer>
   );
 }
