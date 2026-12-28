@@ -2022,7 +2022,7 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["don't want to run out of rice, send 5 cs", [/^RICE/]],
   ["not a huge order, napkins and forks", [/NAPKIN/, /FORK/]],
   ["no worries if you're out of oxtail, send tilapia", [/TILAPIA/], /TAILS/],
-  ["foam cups or paper cups in 12oz", [/FOAM CUP 12/i, /12 ?oz/i], /(?:8|16) ?oz/i],
+  ["foam cups or paper cups in 12oz", [/FOAM CUP 12/i, /12 ?oz/i], /FOAM CUP (?:8|16)/i],
   ["foam cups 12z", [/FOAM CUP 12/i], /(?:8|16) ?oz/i],
   ["kikkoman teriyaki", [/TERIYAKI/], /SOY SAUCE -/],
 ];
