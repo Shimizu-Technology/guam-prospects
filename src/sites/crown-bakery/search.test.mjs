@@ -2025,7 +2025,7 @@ test("round fourteen: a choice they turn down is on no row, and a plain one is t
   ]) assert.deepEqual([find(page, typed, now).rows[0].full, find(page, typed, now).heading], [row, `${heading} Ask the bakery to confirm.`], typed);
   for (const [page, typed] of [["donuts", "maple with coconut, no nuts"], ["donuts", "maple, nut allergy"], ["cakes", "chocolate chip cookies nut free"]]) assert.deepEqual([find(page, typed, now).heading, find(page, typed, now).rows.length], [CANT_TELL, 0], typed);
   assert.equal(find("cakes", "red velvet instead of chocolate", now).heading, "Crown lists Velvet Cake with cream cheese whip. Ask the bakery whether it contains chocolate.");
-  assert.deepEqual(find("donuts", "ube next friday", now).dates, ["Ube is made on Tuesday and Thursday, not Friday. Which date do you mean?"]);
+  assert.deepEqual(find("donuts", "ube next friday", now).dates.map(plain), ["Ube is made on Tuesday and Thursday, not Friday. Do you mean January 15 or January 22?"]);
   // Seasonal fruit may be any fruit.
   for (const fruit of ["kiwi", "grapes", "papaya", "peaches", "orange", "melon", "dragonfruit", "pineapple"]) {
     const { rows } = find("cakes", `cake or tarts, no ${fruit}`, now);
@@ -2157,4 +2157,25 @@ test("round sixteen: one item after a no is the one they'd like, a list with sla
   }
   assert.deepEqual(names("breads", "wheat bread sans rye"), names("breads", "wheat bread, no rye"));
   assert.deepEqual([names("breads", "pan de sal no 10 per bag")[0], find("breads", "pan de sal no 10 per bag", now).heading], ["Pan de Sal", "The menu doesn’t say how many come in a bag. Ask the bakery."]);
+});
+
+test("round seventeen: next Fri is next Friday, a date they give is the date, and an unclear one is asked with both", () => {
+  const at = guam("2026-12-29T09:00:00"); // A Tuesday, with New Year's Day on the Friday.
+  const ube = pages.donuts.items.find(({ name }) => name === "Ube");
+  const dates = (typed, when = at) => find("donuts", typed, when).dates.map(plain);
+  const sheet = (typed, day) => cautions({ kind: "item", item: ube, typed }, at, { question: typed, ...(day && { day }) }).map(plain);
+  const not = "Ube is made on Tuesday and Thursday, not Friday.";
+  for (const typed of ["ube next Friday", "ube next Fri", "ube next fri.", "2 dozen ube next Fri 3 pm"]) assert.deepEqual([dates(typed), sheet(typed)], [[`${not} Do you mean January 1 or January 8?`], [`${not} Do you mean January 1 or January 8?`]], typed);
+  assert.deepEqual(sheet("ube", "next Fri"), [`${not} Do you mean January 1 or January 8?`]);
+  // The two dates come from the day it is.
+  assert.deepEqual(dates("ube next Fri", guam("2027-01-26T09:00:00")), [`${not} Do you mean January 29 or February 5?`]);
+  assert.deepEqual(dates("ube next Sat"), ["Ube is made on Tuesday and Thursday, not Saturday. Do you mean January 2 or January 9?"]);
+  for (const typed of ["ube next week Friday", "ube next week Fri", "ube Friday next week"]) assert.deepEqual([dates(typed), sheet(typed)], [[not], [not]], typed);
+  const newYear = "Friday, January 1 is New Year’s Day. The shop is open most holidays, so call first.";
+  const usual = "Made on Tuesday and Thursday, not Friday. Next is today.";
+  for (const day of ["January 8", "Jan 8", "1/8"]) for (const typed of [`ube next Friday ${day}`, `ube next Fri ${day}`, `ube next week Friday ${day}`]) assert.deepEqual([dates(typed), sheet(typed)], [[usual], [usual]], typed);
+  for (const typed of ["ube next Friday January 1", "ube next Friday Jan 1", "ube next Fri 1/1"]) assert.deepEqual([dates(typed), sheet(typed)], [[usual, newYear], [usual, newYear]], typed);
+  // Another weekday than the date's.
+  assert.deepEqual(dates("ube next Friday January 7"), [`${not} Which date do you mean?`]);
+  assert.deepEqual(dates("ube next month"), []);
 });

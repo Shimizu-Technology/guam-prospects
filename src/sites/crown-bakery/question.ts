@@ -247,7 +247,7 @@ export function cautions(about: Asking, now: OrderClock, answers: Answers): stri
   // The time in the field for it, or the one in their own words.
   const time = timeIn(day) ?? timeIn(saidBy(about, now, words));
   const shut = time && (time.minutes < OPENS || time.minutes >= CLOSES) ? [`The shop is open 6\u00a0am to 8\u00a0pm, so it’s closed at ${time.typed.replace(" ", "\u00a0")}.`] : [];
-  const which = about.kind === "item" && dayIn(day || saidBy(about, now, words), now)?.day === undefined ? wrongDay([about.item], day || saidBy(about, now, words)) : [];
+  const which = about.kind === "item" && dayIn(day || saidBy(about, now, words), now)?.day === undefined ? wrongDay([about.item], day || saidBy(about, now, words), now) : [];
   return [...which, ...dayLines(about, now, answers), ...shut];
 }
 /** What the buyer said for themselves. A question of ours they added with a tap, alone in the box, isn't that. */

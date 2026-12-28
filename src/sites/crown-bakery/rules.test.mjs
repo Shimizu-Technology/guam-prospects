@@ -330,7 +330,7 @@ test("a typed day is a real day", () => {
   const now = guam("2026-12-31T21:00:00"); // A Thursday, closed.
   const on = (text) => { const found = dayIn(text, now); return found?.day === undefined ? null : plain(longDate(found.day)); };
   assert.deepEqual(["today", "for tomorrow", "Friday", "thursday 3 pm", "wenesday", "Jan 15", "1/2", "by the 5th", "new year's eve", "christmas", "Thursday, December 31", "Friday January 1"].map(on), ["Thursday, December 31", "Friday, January 1", "Friday, January 1", "Thursday, January 7", "Wednesday, January 6", "Friday, January 15", "Saturday, January 2", "Tuesday, January 5", "Thursday, December 31", "Saturday, December 25", "Thursday, December 31", "Friday, January 1"]);
-  assert.deepEqual(["every monday", "next friday", "monday and thursday", "this weekend", "7th birthday", "rye", "my mom's 30th", "for her 21st", "sister's 12th", "70th", "my dads 60th"].map(on), Array(11).fill(null));
+  assert.deepEqual(["every monday", "next friday", "next fri", "next week friday", "monday and thursday", "this weekend", "7th birthday", "rye", "my mom's 30th", "for her 21st", "sister's 12th", "70th", "my dads 60th"].map(on), Array(13).fill(null));
 });
 
 test("search answers a question about opening on a holiday with the holiday, and nothing else", () => {

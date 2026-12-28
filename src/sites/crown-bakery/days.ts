@@ -33,6 +33,7 @@ function nextHoliday(name: RegExp, today: number): number | undefined {
 
 /** What each kind of day stands for. The longer names come first, so "christmas eve" isn't Christmas. */
 const KINDS: [RegExp, (words: string, now: OrderClock) => number | undefined][] = [
+  [new RegExp(`\\b(?:every|each|next) (?:other )?${WEEKDAY}\\b`, "gi"), () => undefined],
   [/\b(?:every|each|next) (?:other )?(?:\w*day|week(?:end)?|month|morning)s?\b|\b(?:this |the )?weekends?\b|\b(?:a|per) (?:day|week|month)\b|\b(?:daily|weekly|monthly)\b/gi, () => undefined],
   [/\bchristmas eve\b/gi, (_, { today }) => dayNumber(today, 24, 12)],
   [/\bnew year['’]?s? eve\b|\bnye\b/gi, (_, { today }) => dayNumber(today, 31, 12)],
@@ -53,6 +54,23 @@ const KINDS: [RegExp, (words: string, now: OrderClock) => number | undefined][] 
   }],
 ];
 
+/** The pieces that name the day, and the time beside them. */
+const named = (spots: { at: string }[], rest: string) => [...spots.map(({ at }) => at), ...(TIME.exec(rest)?.slice(0, 1) ?? [])];
+const NEXT = new RegExp(`\\bnext (${WEEKDAY})\\b`, "i");
+const IN_WEEK = new RegExp(`\\bnext week\\s*,?\\s+(?:on )?(${WEEKDAY})\\b|\\b(${WEEKDAY})(?: of)? next week\\b`, "i");
+const EVERY = new RegExp(`\\b(?:every|each) (${WEEKDAY})\\b`, "i");
+const indexOf = (words: string) => DAYS.indexOf(words.slice(0, 2).toLowerCase());
+/** The weekday in "next Fri", "next week Friday" and "every Friday". "Next Fri" could be either of two dates, so it brings both. */
+export function weekdayIn(text: string, now: OrderClock): { weekday: number; either?: [number, number] } | null {
+  const set = IN_WEEK.exec(text) ?? EVERY.exec(text);
+  if (set) return { weekday: indexOf((set[1] ?? set[2])!) };
+  const next = NEXT.exec(text);
+  if (!next) return null;
+  const on = indexOf(next[1]!);
+  const first = now.today + 1 + ((on - weekdayIndex(now.today + 1) + 7) % 7);
+  return { weekday: on, either: [first, first + 7] };
+}
+
 /** Reads the day out of what somebody typed. Null when there isn't one. */
 export function dayIn(text: string, now: OrderClock): DayTyped | null {
   const spots: { at: string; day?: number }[] = [];
@@ -67,8 +85,14 @@ export function dayIn(text: string, now: OrderClock): DayTyped | null {
   // "Thursday, December 31" names one day twice, and after closing "Thursday" alone would be next week's.
   const dates = spots.filter(({ at, day }) => /\d/.test(at) && day !== undefined);
   const days = new Set(spots.map(({ at, day }) => dates.find((date) => !/\d/.test(at) && day !== undefined && weekdayIndex(date.day!) === weekdayIndex(day))?.day ?? day));
+  // "Next Friday January 8" and "next week, Jan 8" give the date, unless the weekday is another one.
+  const given = new Set(dates.map(({ day }) => day));
+  const agrees = ({ at, day }: { at: string; day?: number }) => {
+    const said = NEXT.exec(at)?.[1];
+    return given.has(day) || /^next week$/i.test(at) || (!/^(?:every|each)\b/i.test(at) && indexOf(said ?? at) === weekdayIndex(dates[0]!.day!) && new RegExp(`^${WEEKDAY}$`, "i").test(said ?? at));
+  };
+  if (given.size === 1 && spots.every(agrees)) return { day: dates[0]!.day, spots: named(spots, rest) };
   const [only] = days;
   const day = days.size === 1 ? only : undefined;
-  const time = TIME.exec(rest)?.[0];
-  return { day, spots: [...spots.map(({ at }) => at), ...(time ? [time] : [])] };
+  return { day, spots: named(spots, rest) };
 }

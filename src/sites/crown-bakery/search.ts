@@ -4,10 +4,10 @@ import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
 import { ABOUT_STOCK, ALWAYS_STRANGE, ASKED_WITH, ASKS_FOR, MISSPELLED, NOISE, NOT_OURS_ALONE, NOT_READ, PLAINLY, TURNS } from "./chat";
-import { dayIn, OPENING, type DayTyped } from "./days";
+import { dayIn, OPENING, weekdayIn, type DayTyped } from "./days";
 import { custom, FILLINGS, FROSTINGS, noticeText, pages, type Item, type Page } from "./menu";
 import { doorsNote, holidayNote } from "./opening";
-import { donutDays, holidayOn, nextShopDay, type OrderClock } from "./order-clock";
+import { donutDays, holidayOn, monthDay, nextShopDay, type OrderClock } from "./order-clock";
 import { holidayLine, limitLines, rule, type Order } from "./rules";
 import { PER_BAG, shorthand } from "./shorthand";
 import { sizeFor, SIZES, type Size } from "./sizes";
@@ -2324,14 +2324,14 @@ export function wordsFor(item: Item, typed: string, now: OrderClock): string {
   return parts.find(({ search, on }) => on.includes(item.page) && one(item.page, search, now).rows.includes(item))?.search ?? typed;
 }
 
-const WEEK = "sunday monday tuesday wednesday thursday friday saturday".split(" ");
-/** "Ube next Friday": which Friday isn't clear, and ube isn't made on any of them. */
-export function wrongDay(items: Item[], typed: string): string[] {
-  const said = /\b(?:next|every|each) (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i.exec(typed)?.[1]?.toLowerCase();
-  const day = WEEK.findIndex((name) => said !== undefined && name.startsWith(said));
-  if (day < 0) return [];
-  const capital = (name: string) => name[0]!.toUpperCase() + name.slice(1);
-  return items.filter(({ days }) => days && !days.includes(day)).map(({ name, days }) => `${name} is made on ${donutDays(days!)}, not ${capital(WEEK[day]!)}. Which date do you mean?`);
+/** "Ube next Friday": ube isn't made on any Friday, and which one they mean isn't clear, so it asks with the two dates. */
+export function wrongDay(items: Item[], typed: string, now: OrderClock): string[] {
+  const said = weekdayIn(typed, now);
+  if (!said) return [];
+  // A date beside it that's another day of the week.
+  const dated = dayIn(typed, now)?.spots.some((spot) => /\d/.test(spot) && !/^(?:at|by|around|about)\b|[ap]\.?m\b/i.test(spot));
+  const which = !said.either ? "" : dated ? " Which date do you mean?" : ` Do you mean ${said.either.map(monthDay).join(" or ")}?`;
+  return items.filter(({ days }) => days && !days.includes(said.weekday)).map(({ name, days }) => `${name} is made on ${donutDays(days!)}, not ${donutDays([said.weekday])}.${which}`);
 }
 
 /** A search for one thing. In an order, the day may be in another part, and its lines name what they're about. */
@@ -2392,7 +2392,7 @@ function one(page: Page, typed: string, now: OrderClock, shared: DayTyped | null
   };
   const strict = saysOnly(typed);
   keep();
-  const wrong = day?.day !== undefined ? [] : wrongDay(hits.rows.filter((item) => saysName(item, rest, 1) || words.some((word) => tokens(item.name).includes(word))), typed);
+  const wrong = day?.day !== undefined ? [] : wrongDay(hits.rows.filter((item) => saysName(item, rest, 1) || words.some((word) => tokens(item.name).includes(word))), typed, now);
 
   let notes = [...new Set(services.map(([, answer]) => answer(page, now, typed, hits.rows, day?.day)))];
   if (hits.unlisted) notes.push(`The menu doesn’t list ${hits.unlisted} for ${hits.rows.length === 1 ? "this" : "these"}. Ask the bakery.`);
