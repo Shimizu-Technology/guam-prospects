@@ -1028,7 +1028,21 @@ const ONE_OUT = [
   new RegExp(`${FROM}(?:we|i)(?:[’']ve)?(?: still| already)? (?:have|got) (?:plenty|enough|lots|loads|tons)(?: of)? ${NAME}(?: (?:already|right now|for now|this week|left|still))?${TO}`, "giu"),
   /\s*\(\s*(?:skip|no|hold|without|minus|not) ([^()]{2,40}?)\s*\)/giu,
 ];
+const WHEN = "(?:time|week|month|order|round|year)";
+const INSTEAD = [
+  // "Last time 2 cs brisket, this time ribeye"
+  new RegExp(`^(?<start>.*?)\\blast ${WHEN} (?:(?:we|i|it was|was|had|got|ordered|bought|took) )*(?<out>[^.;!?\\n]{3,60}?)[\\s,;.]+(?:but |and |so )?this ${WHEN}[\\s,]+(?<want>[^]+)$`, "iu"),
+  // "Brisket last time, ribeye this time"
+  new RegExp(`^(?<start>\\s*)(?<out>[^,.;!?\\n]{3,60}?) last ${WHEN}[\\s,;.]+(?:but |and |so )?(?<want>[^,.;!?\\n]{3,60}?) this ${WHEN}\\s*[.!]?$`, "iu"),
+  // "Do not include brisket with my ribeye"
+  /^(?<start>\s*)(?:please |pls )?(?:do not|don[’']?t|never) (?:include|add|send|put|pack|throw in) (?:any |the )?(?<out>[^,.;!?\n]{3,40}?) (?:with|in|to) (?:my|our|the) (?<want>[^]+)$/iu,
+];
+const AMOUNTS = /\b\d[\d.]*\s*(?:x|cs|cases?|boxe?s?|bags?|packs?|lbs?|pcs?)?\s*(?:of )?/giu;
 function oneOut(said: string): string {
+  for (const way of INSTEAD) {
+    const { start = "", out = "", want = "" } = way.exec(said)?.groups ?? {};
+    if (out && names(out) && names(want) && !names(start) && !saysNo(out, NAMES)) return `${want.replace(/[\s.,;]+$/, "")}. no ${out.replace(AMOUNTS, "").trim()}`;
+  }
   const out: string[] = [];
   let left = said;
   for (const way of ONE_OUT)
@@ -1064,6 +1078,11 @@ function tidy(said: string): string {
     .replace(/(?<=^|[,.;!?\n]\s*|\b(?:hi|hey|hello|adai|morning|afternoon|evening)[ ,!]+)(?:it[’']?s|this is|i[’']?m) (?:the )?chef \p{L}+(?=\s*(?:[-–—,.;:!?\n]))/giu, "")
     .replace(/\b((?:all|every|any)(?: of)?(?: the| your)?)(?: beef)? (cuts?|brands?|steaks?),? but not (?=\p{L})/giu, "$1 $2 except ")
     .replace(NOBODY, "no ")
+    // "Besides brisket we also need ribeye" wants both.
+    .replace(/^(\s*(?:(?:hi|hey|hello)[ ,!]+)*)besides ([^.;!?\n]{3,40}?),? (?:we|i)(?:[’']d)? (?:also )?(?:need|want|will take|would like|like|order) ([^.;!?\n]{3,60}?)(?: too| also| as well)?(?=\s*(?:[.;!?\n]|$))/iu, (all: string, hi: string, one: string, two: string) => (names(one) && names(two) ? `${hi}${one} and ${two}` : all))
+    .replace(/^\s*(?:(?:hi|hey|hello)[ ,!]+)*besides ([^.;!?\n]{3,40}?),? what (?:else )?(?:do |can |have )?(?:you|u) (?:guys )?(?:have|got|carry|sell|offer|stock)\s*[?.!]*$/iu, (all: string, one: string) => (names(one) ? `everything except ${one}` : all))
+    .replace(/(?<=\p{L}) (?:exclude|excludes|excluded) (?=\p{L})/giu, " except ")
+    .replace(/(?<=\p{L}),? but (only|just) (?=\p{L})/giu, " $1 ")
     .replace(/\b(no \p{L}[\p{L}’ -]{2,30}?) (?:anymore|any more|any longer)(?=\s*(?:[.,;!?\n]|$))/giu, "$1")
     // "No Tyson - 2 cs brisket": the dash is where the order starts.
     .replace(/^(\s*(?:(?:hi|hey|hello|please|pls|ok|okay|yo|adai|morning|afternoon|evening|thanks|thank you|tnx|thx|sorry)[ ,!]+)*(?:no|skip|without|minus|hold the) (?:[\p{L}’' ]|(?<=\p{L})-(?=\p{L})){2,40}?) [-–—] (?=\d)/iu, "$1, ")

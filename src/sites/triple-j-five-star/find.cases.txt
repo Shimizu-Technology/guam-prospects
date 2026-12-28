@@ -3613,3 +3613,58 @@ Hi, except for the tomahawk i need every cut, thank you | ~ tenderloin brisket p
 Hi, sorry to bug you but how much is a case of Simplot fries, thank you | ~ simplot
 hi sorry brisket | asks first; none
 hello sorry for the late order, 2 cs brisket | = brisket
+last time brisket, this time ribeye | ~ ribeye
+last week 2 cs brisket, this week 3 cs ribeye | ~ ribeye
+brisket last time, ribeye this time | ~ ribeye
+last time tri tip, this time strip loin | ~ strip
+last month kraft, this month hormel | ~ hormel
+besides brisket we also need ribeye | = brisket ribeye rib-roast + tomahawk
+besides brisket we need ribeye too | = brisket ribeye rib-roast + tomahawk
+besides the brisket we also need 2 cs tri tip | = brisket tri-tip
+besides tyson, we need kraft too | = tyson kraft
+besides brisket what do you have | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+besides tyson what do you have | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+do not include brisket with my ribeye | ~ ribeye
+dont include tyson with my kraft | ~ kraft
+brisket if you have it, if not ribeye | ~ brisket ribeye rib-roast tomahawk
+ribeye if no brisket | ~ ribeye rib-roast brisket tomahawk
+tri tip if no strip loin | ~ tri-tip strip
+tyson if you have it, if not hormel | ~ tyson hormel
+the customers dont like brisket, send ribeye | ~ ribeye; see supply
+the customers dont like tyson, send hormel | ~ hormel; see supply
+nobody buys brisket, send ribeye | ~ ribeye
+nobody buys tomahawk, send t-bone | ~ t-bone
+all cuts exclude brisket | ~ tenderloin tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib; browsing
+beef exclude patties | ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
+beef except patties | ~ tenderloin brisket tomahawk ribeye rib-roast strip tri-tip t-bone short-rib cab
+5 cs patties 6oz | ~ patties
+5 cs brisket 20z | ~ brisket
+5 cs ribeye 20z | ~ ribeye rib-roast tomahawk
+dreyers vanilla only | ~ dreyers
+dreyers but only vanilla | ~ dreyers
+tyson only spicy wings | ~ tyson
+hormel, just the bacon | ~ hormel
+2 cs brisket. no ribeye | ~ brisket
+2 cs brisket. no tomahawk | ~ brisket
+I need brisket. Please leave out ribeye and tri tip | ~ brisket
+brisket. skip the ribeye | ~ brisket
+no brisket or ribeye just tri tip and strip loin | ~ tri-tip strip
+no tyson or kraft just hormel and saags | ~ hormel saags
+last time we got 2 cs brisket, this time 3 cs ribeye please | ~ ribeye
+last time was great. 2 cs brisket | ~ brisket
+same as last time but this time ribeye | asks first; none
+hi besides brisket we also need ribeye | = brisket ribeye rib-roast + tomahawk
+besides brisket we need ribeye | = brisket ribeye rib-roast + tomahawk
+don't send brisket with my ribeye order | ~ ribeye
+dont include brisket in my order | none; for sales; left out brisket
+do not add tomahawk to my 2 cs ribeye | ~ ribeye
+tyson but only kraft | ~ tyson kraft
+ribeye but only 2 cs | asks first; none
+brisket but only if its raw | asks first; none; raw only
+tyson but only the wings | ~ tyson
+last time you sent brisket, this time send ribeye | none; unclear no
+last order the brisket was bad, this time ribeye | none; can't tell
+i got brisket last time, can i get ribeye this time | none; unclear no
+besides tyson what else do you have? | ~ tenderloin brisket tomahawk patties ribeye rib-roast strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
+besides milk what do you have | none; can't tell
+besides brisket and ribeye, what do you carry | ~ tenderloin patties strip tri-tip t-bone short-rib cab simplot hereford pauls california-sunshine tyson dreyers kraft hormel hawaii-water pampangas saags nathans; browsing
