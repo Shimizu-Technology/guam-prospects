@@ -22,8 +22,7 @@ const CAFFEINE = table<string>({
 
 /** "1 lb or 5 lb bag, whole bean or ground" is four things to buy. A no to one of them leaves the rest. */
 function packsOf(p: Product): string[] {
-  // The check leaves units out, so "no 5 lb bags" would take a 3 lb bag that comes 5 to a case.
-  const pack = p.pack.replace(/[\u00a0\u2060]/g, " ").replace(/\b\d+(?= (?:jars )?per case)/, " ");
+  const pack = p.pack.replace(/\u2060/g, "").replace(/\u00a0/g, " ");
   const sizes = /^(\S+ lb) or (\S+ lb)( bag)/.exec(pack);
   const bySize = sizes ? [sizes[1], sizes[2]].map((size) => pack.replace(sizes[0], `${size}${sizes[3]}`)) : [pack];
   return bySize.flatMap((one) => (one.includes("whole bean or ground") ? ["whole bean", "ground"].map((form) => one.replace("whole bean or ground", form)) : [one]));
@@ -32,19 +31,6 @@ function packsOf(p: Product): string[] {
 const PACKS = new Map(PRODUCTS.map((p) => [p.id, packsOf(p)]));
 /** What sets a coffee or a tea's name apart: "earl grey", "kona fancy". */
 const CALLED = new Map(PRODUCTS.map((p) => [p.id, [...refusals(p.name).wanted].filter((w) => !/^(?:organic|tea|bag|coffee|iced|ice)$/.test(w))]));
-
-/** Units, as a pack prints them and as people type them. */
-const UNITS: [printed: RegExp, typed: RegExp][] = [
-  [/[\d.–]+[ -]lb\b/g, /\d\s*-?\s*(?:lbs?|pounds?|#)/i],
-  [/[\d.–]+[ -]gallon\b/g, /\bgal/i],
-  [/[\d.–]+ oz\b/g, /\d\s*-?\s*(?:fl\s*)?(?:oz|ounces?)/i],
-  [/[\d.–]+ k?g\b/g, /\d\s*-?\s*(?:k?gs?|kilos?|grams?)\b/i],
-];
-/** The check leaves units out, so "no 1 gallon" would take a 1 lb bag. A size goes with it when it's in a unit they typed, or they typed none. */
-function sizesIn(pack: string, text: string): string {
-  if (!UNITS.some(([, typed]) => typed.test(text))) return pack;
-  return UNITS.reduce((left, [printed, typed]) => (typed.test(text) ? left : left.replace(printed, " ")), pack);
-}
 
 /** True when they said no to everything this item is sold as. */
 export function refuses(text: string, p: Product): boolean {
@@ -57,7 +43,7 @@ export function refuses(text: string, p: Product): boolean {
   // "Never frozen" and "no beans" aren't about a brand called Frozen Bean.
   const brand = p.brand === "Frozen Bean" && !/frozen[\s-]*bean/i.test(text) ? "" : byName ? p.brand.replace(/ Tea$/, "") : p.brand;
   const group = p.group === p.brand ? "" : p.group;
-  return PACKS.get(p.id)!.every((pack) => ruledOut(text, [p.name, brand, group, kind, sizesIn(pack, text), p.warns.lists, CAFFEINE[p.id]].filter(Boolean).join(", ")));
+  return PACKS.get(p.id)!.every((pack) => ruledOut(text, [p.name, brand, group, kind, pack, p.warns.lists, CAFFEINE[p.id]].filter(Boolean).join(", ")));
 }
 
 /** Whatever the search made of it, nothing that prints what they said no to goes on the page. `text` is all they typed. */
