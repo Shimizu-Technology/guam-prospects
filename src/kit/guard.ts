@@ -23,7 +23,7 @@ const STOP =
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
-  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
+  "either flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
 );
 
 /** Plurals the endings below get wrong. A cookie isn't cooked and a brownie isn't brown. */
@@ -90,6 +90,8 @@ const clean = (text: string) =>
       .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
+      // "X lager, only stout"
+      .replace(/(^|[,;.!?] ?)x (?=[a-z]{3})(?!(?:large|small|case|pack|each|ray)[a-z]*\b)/g, "$1no ")
       // "Chips x doritos". "2 x taro", "2 cases x taro" and "x4" are amounts.
       .replace(/(?<=[a-z]{3}\)? ?[,(]?)(?<!\b\d[\d.]{0,6} ?[a-z]{1,8} ?) ?\bx (?=[a-z]{4})(?!(?:large|small|case|pack|each)[a-z]*\b)/g, " no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
@@ -123,6 +125,9 @@ const unsaid = (text: string) => {
     // "10 taro 5 matcha 0 pita". "Coke 0 sugar" is a drink.
     .replace(/(?<=\b[1-9]\d* [a-z][^;.!?]{0,200})\b0 (?=[a-z]{3})(?!(?:sugar|cal|carb|fat|trans|sodium|degree|proof)[a-z]*\b)/g, " ; no ")
     .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
+    // "Not looking for cans or bottles", "my customers hate taro but love matcha"
+    .replace(/\bnot (?:looking for|interested in|after|a fan of|big on) (?=[a-z\d])/g, "no ")
+    .replace(/\b(?:(?:i|we|they|my|our|the|most|customers?|people|guests?|kids?|boss|chef|wife|husband) ){0,3}(?:hates?|(?:cant|cannot) stand) (?!(?:it|to|when|that|how|if|this|having|being|running|waiting|asking|calling)\b)(?=[a-z\d])/g, "no ")
     // "No longer need the taro", "don't want taro anymore"
     .replace(/\bno longer (?=(?:need|want|use|take|like)\b)/g, "dont ")
     .replace(/\b((?:dont|do not) (?:want|need|use|like)\b[^,;.!?()]*?) any ?more\b/g, "$1")
@@ -137,7 +142,7 @@ const unsaid = (text: string) => {
     .replace(/\b(rather (?:have|get|take|do|go with|use) [^,;.!?()]+?) than (?=[a-z\d])/g, "$1 ; no ")
     .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: (?:never ?mind|nvm)| (?:is|are|was|were)(?: not|nt) what (?:i|we) (?:want|need|wanted|needed|ordered|asked for))(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
     // "Taro not today", "taro is a no", "taro no good", "taro - 0"
-    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?(?:no(?: go)?|pass)(?: (?:today|this (?:week|month|time)))?|(?: (?:is|are|was|were))? (?:no|not) (?:good|go|bueno|gd)(?: (?:today|this (?:week|month|time)))?| (?:is|are) over| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    .replace(/(?<![^,;.!?()])([^,;.!?()]+?)(?: not (?:today(?!,? (?:but )?(?:tomorrow|next|on|mon|tue|wed|thu|fri|sat|sun))|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:an? )?(?:(?:hard |big )?no(?: go)?|pass|out of the question|off the table|deal ?breaker)(?: (?:today|this (?:week|month|time)))?| (?:wont|dont|doesnt|does not|do not|will not|cant|cannot) work(?: (?:for|with) (?:us|me|my \w+|our \w+))?(?: today)?|(?: (?:is|are|was|were))? (?:no|not) (?:good|go|bueno|gd)(?: (?:today|this (?:week|month|time)))?| (?:is|are) over| ?[-:=] ?0)(?=\s*(?:[,;!?()]|\.(?!\d)|$))/g, (all, about: string) => (!/[a-z]{3}/.test(about) || /\b(?:why|is|are|do|did|have|can|if)\b/.test(about.replace(/^(?!.*\b(?:why|do|did|if)\b).* (?:but|though|while) (?=[^ ]*[a-z]{3})/, "")) ? all : no(about)))
     .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
     .replace(/(?:(?<![^,;.!?()])|(?<= wait))([^,;.!?()]+?) (?:can|could|will have to|has to|have to) wait\b/g, (all, about: string) => (/[a-z]/.test(about) ? no(about) : all))
     .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
