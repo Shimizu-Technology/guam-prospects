@@ -1678,6 +1678,10 @@
     & .ab-group-art {
       margin-top: 0;
     }
+    /* Nine rows stand beside this one. */
+    & .ab-group[data-kind="loaves"] .ab-group-art {
+      aspect-ratio: 1;
+    }
     /* Up to four breads without a picture stand in one line. */
     & .ab-group[data-few]:not(:has(.ab-group-art)) .ab-rows {
       column-count: 3;

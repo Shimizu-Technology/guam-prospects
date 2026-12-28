@@ -132,7 +132,7 @@ function Footer() {
       </div>
       <div className="ab-wrap ab-footer-base">
         <p className="ab-photo-credit">
-          Photos: American Bakery’s website, with old addresses and dates removed from some labels. Shimizu Technology made the drawings.
+          Photos: American Bakery’s website. We removed old contact details and dates from some labels and changed some backgrounds. Shimizu Technology made the drawings.
         </p>
         <ShimizuCredit slug={site.slug} />
       </div>

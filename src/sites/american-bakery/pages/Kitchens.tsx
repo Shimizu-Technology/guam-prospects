@@ -62,10 +62,6 @@ export function KitchensPage() {
               </div>
             ))}
           </dl>
-          <figure className="ab-tell-photo">
-            <SitePhoto slug={site.slug} name="croutons" alt="Croutons in their clear bag with a red and a blue stripe" sizes="(max-width: 899px) 70vw, 30vw" />
-            <figcaption className="ab-photo-note">Croutons, 16 oz bag. The bag may look different today.</figcaption>
-          </figure>
           <div className="ab-samples">
             <h3>Or start with a question</h3>
             <ul>
@@ -78,6 +74,10 @@ export function KitchensPage() {
               ))}
             </ul>
           </div>
+          <figure className="ab-tell-photo">
+            <SitePhoto slug={site.slug} name="croutons" alt="Croutons in their clear bag with a red and a blue stripe" sizes="(max-width: 899px) 70vw, 30vw" />
+            <figcaption className="ab-photo-note">Croutons, 16 oz bag. The bag may look different today.</figcaption>
+          </figure>
         </div>
       </section>
 

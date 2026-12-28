@@ -28,10 +28,12 @@ export function draw(c: Ctx, v: View, p: number, shade: string, { loose = true, 
     shadows();
     c.restore();
   };
+  /** The bread before it's in the bag. A cube comes down from the loaf's place to its own as it travels. */
+  const up = (done = 0): View => (v.lift ? { ...v, y: v.y - v.lift * (1 - done) } : v);
   if (p < 2.3) {
     const runs = standing(p), grid = span(p, 2, 2.28);
-    onFloor(() => runs.forEach((r) => shadow(c, v, corners(r, p), shade)));
-    for (const [i, j] of runs) piece(c, v, i, j, p, grid);
+    onFloor(() => runs.forEach((r) => shadow(c, up(), corners(r, p), shade)));
+    for (const [i, j] of runs) piece(c, up(), i, j, p, grid);
     getSkinsReady();
     return;
   }
@@ -41,12 +43,12 @@ export function draw(c: Ctx, v: View, p: number, shade: string, { loose = true, 
   cubes.sort((a, b) => a.d - b.d);
   const settled = (q: Cube) => q.inside && q.done > 0.8;
   const out = cubes.filter((q) => !settled(q) && (loose || q.inside));
-  onFloor(() => out.forEach((q) => Math.max(...q.at.map((a) => a[1])) < 0.9 && shadow(c, v, q.at, shade)));
+  onFloor(() => out.forEach((q) => Math.max(...q.at.map((a) => a[1])) < 0.9 && shadow(c, up(q.done), q.at, shade)));
   if (on > 0) bagBack(c, v, open, on, shade);
   if (cubes.some(settled)) {
     c.save();
     c.clip(bagPath(v, open));
-    for (const q of cubes) if (settled(q)) drawCube(c, v, q);
+    for (const q of cubes) if (settled(q)) drawCube(c, up(q.done), q);
     c.restore();
   }
   fill(c, v, p);
@@ -55,7 +57,7 @@ export function draw(c: Ctx, v: View, p: number, shade: string, { loose = true, 
     mound(c, v, 1.36, 0.32, 0.46, 0.3, 5, crumble, shade);
     mound(c, v, -1.3, 0.4, 0.34, 0.19, 9, crumble, shade);
   }
-  for (const q of out) drawCube(c, v, q);
+  for (const q of out) drawCube(c, up(q.done), q);
 }
 
 export interface Box { left: number; top: number; right: number; bottom: number }
@@ -88,9 +90,11 @@ const lowest = (p: number) => {
 /** The bag opens where it will stand, so the view gets there before the bag does. */
 export function viewAt(p: number, box: Box, back: number): View {
   const i = Math.min(LAST - 1, Math.max(0, Math.floor(p))), a = settle(i, box, back), b = settle(i + 1, box, back), t = i === 2 ? span(p, 2, 2.42) : p - i;
-  const v = { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), k: mix(a.k, b.k, t) };
+  const v: View = { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), k: mix(a.k, b.k, t) };
   // The end slice tips forward on its way down. The loaf stands back a little for it, so it never hangs over the red wave.
   if (p < 2) v.y = Math.min(v.y, box.bottom - v.k * lowest(p));
+  // Then the view closes in on the bag, and the end slice has to stay off the wave until it's in there.
+  else if (p < 3) v.lift = Math.max(0, v.y + v.k * ROOM[2]!.bottom - box.bottom);
   return v;
 }
 

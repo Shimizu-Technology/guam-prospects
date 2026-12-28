@@ -940,6 +940,9 @@ const TRAITS: Record<string, (b: Bread) => boolean> = {
 };
 const SAME_TRAIT = new Map(Object.entries({ slice: "sliced", wholewheat: "wheat", wholegrain: "wheat", grain: "wheat", thickcut: "thick", large: "big", jumbo: "big", iced: "icing", glazed: "icing", dessert: "sweet", pastry: "sweet", mini: "small", little: "small" }));
 /** Foods as well as names. Leaving out the breads named for one doesn't say the rest have none. */
+/** Flavors that say which bread, and that nobody types about an allergy. */
+const JUST_A_FLAVOR = /^(?:raisin|cinnamon|taro|pumpkin|apple)$/;
+const MAY_BE_FOOD = /\b(?:cant|cannot|can not|free|eats?|serve|tolerate|hates?|picky|in (?:it|them))\b/;
 const FLAVORS = new Set("raisin cinnamon taro pumpkin custard apple butter cheese cream milk leche seed sesame topping topped icing sweet".split(" "));
 /** "The wheat ones", "that kind". */
 const ONES = new Set("one kind type stuff version variety sort item thing product option style all any".split(" "));
@@ -948,6 +951,8 @@ interface LeftOut {
   /** What's left of the text. */
   wanted: string;
   out: Set<Bread>;
+  /** The flavors they said no to. */
+  left: string[];
   sure: boolean;
   /** Some "no" couldn't be read. */
   unread: boolean;
@@ -1155,7 +1160,7 @@ const wholeWheat = (text: string) => text.replace(WHOLE_WHEAT, (all: string, gra
 
 /** Which breads they ruled out, and what's left of the text. */
 function leaveOut(typed: string): LeftOut {
-  const out = new Set<Bread>();
+  const out = new Set<Bread>(), left: string[] = [];
   let sure = true, unread = false;
   const plain = [...HARMLESS, ...PUT_PLAINLY].reduce(
     (t, [from, to]) => t.replace(from, to as string),
@@ -1197,14 +1202,16 @@ function leaveOut(typed: string): LeftOut {
       if (words.length > 0 && (words.every((w) => /^(?:wheat|seed|sesame)$/.test(w))) && !/\b(?:ones?|kinds?|types?|versions?)\b/.test(all)) food = true;
       // The Cream Cheese Roll is an item, and cream cheese may be about what's in the others.
       if (words.join() === "cream,cheese" && !listed) food = true;
-      else if (words.length > 0 && words.every((w) => FLAVORS.has(w))) sure = false;
+      // "Can't have raisins" and "raisin free" may be about what's in the others.
+      else if (words.length > 0 && words.every((w) => FLAVORS.has(w)) && (!words.every((w) => JUST_A_FLAVOR.test(w)) || MAY_BE_FOOD.test(typed.toLowerCase().replace(/['’]/g, "")))) sure = false;
+      left.push(...words);
     }
     return ` , ${still}${things.slice(cut)} `;
   }).replace(/[([][\s,]*[)\]]/g, " , ");
   for (const b of refused(lists, listed)) out.add(b);
   // "Not wheat hamburger buns" reads like a promise too.
   if (out.size && lists.some((l) => l.items.some((t) => covered(t)?.words.includes("wheat")))) food = true;
-  return { wanted, out, sure, food, doubt: lists.flatMap((l) => l.doubt), unread: unread || CANT_SAY.test(typed.toLowerCase()) || /なし|無し|抜き|ぬき|抜いて|除い|だめ|ダメ|駄目|不可|やめ|止め|キャンセル/.test(typed) || [wanted, wanted.replace(/\b\d+ ?(?:oz|ounces?|inch(?:es)?)\b ?/g, "")].some((t) => saysNo(t.replace(/\buncut\b/g, " "), PRINTED_NAMES)) || MORE_NO.test(wanted) };
+  return { wanted, out, sure, food, left: [...new Set(left)], doubt: lists.flatMap((l) => l.doubt), unread: unread || CANT_SAY.test(typed.toLowerCase()) || /なし|無し|抜き|ぬき|抜いて|除い|だめ|ダメ|駄目|不可|やめ|止め|キャンセル/.test(typed) || [wanted, wanted.replace(/\b\d+ ?(?:oz|ounces?|inch(?:es)?)\b ?/g, "")].some((t) => saysNo(t.replace(/\buncut\b/g, " "), PRINTED_NAMES)) || MORE_NO.test(wanted) };
 }
 /** The last check, and it doesn't care how the rest was read: every bread that anything after a "no" could name. */
 function refused(lists: NoList[], text: string): Set<Bread> {
@@ -1960,6 +1967,8 @@ const plainlySaid = (typed: string): string => {
 /* What they turn down, and the size or the count that goes with what they want. The kit's last check reads the same words its own way. */
 const COUNTS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const COUNT = `(?:\\d+|${COUNTS.slice(2).join("|")})`;
+const COUNT_OF = `(\\d+|${COUNTS.slice(2).join("|")})`;
+const NO_SESAME_SEEDS = /\b(no|without|w\/o|minus|hold the|skip the) sesame seeds?(?=(?: (?:please|pls|thanks))?[\s.!?]*$| (?:(?:ham)?burger|hot ?dog|buns?|rolls?|breads?)\b[^,;]*$|\s*[,;\n]\s*\d)/giu;
 const inDigits = (n: string) => (COUNTS.includes(n.toLowerCase()) ? String(COUNTS.indexOf(n.toLowerCase())) : n);
 const A_SIZE = `(${COUNT}(?:\\.\\d+)?[ -]?(?:oz|ounces?|inch(?:es)?|packs?|pks?|ct|count|pcs|pieces?)(?![\\p{L}\\p{N}]))`;
 const TURNED_DOWN = "(?:no|not|without|minus|skip|except|w\\/o)(?: the| any)?";
@@ -1974,8 +1983,35 @@ const TOO = "(?:(?:is|are|was|were|be) )?(?:(?:way|much|just|a (?:bit|little)|ki
 const SEND_IT = "(?:(?:so|and|but|then|please|pls|can|could|you|we|i|lets) )*(?:(?:send|add|need|want|give|get|bring|take|use|go with|make it|do|have|prefer|well take) )?(?:(?:me|us) )?(?:the |a |some )?";
 const thatSize = (all: string, what: string, size: string | undefined, named: string | undefined, bareSize?: string) => (isBread(what) ? ` ${what} ${size ?? named ?? `${bareSize} oz`} ` : all);
 type Rules = [RegExp, string | ((...parts: never[]) => string)][];
+const LAST_WORDS = `(?: (?:please|pls|thanks|thank you|thx|today|instead))*${ENDS}`;
+const turnedRound = (all: string, what: string, not: string) => (isBread(what) && turnsDown(not) ? ` ${what}, no ${not} ` : all);
+const turnedAfter = (all: string, not: string, what: string) => turnedRound(all, what, not);
+/** "Pandesal no 10 pc" is about "10 to a pack". "10 pc pandesal" is how many. */
+const NO_COUNT: Rules[number] = [new RegExp(`(?<![\\p{L}\\p{N}])((?:${NO}|don['’]?t (?:want|need|send|give me|bring)|do not (?:want|need|send|bring))(?: (?:the|any|your|those|in|of|a))*) ?[-:]? ?${COUNT_OF} ?-?(?:pcs?|pieces?|to (?:a|the) pack(?:age)?|(?:in|per) (?:a |each )?pack(?:age)?)(?![\\p{L}\\p{N}])(?:['’]?s)?(?: (?:per|to a|in a|a) pack(?:age)?| packs?(?![\\p{L}]))?`, "giu"), (_: string, no: string, n: string) => `${no} ${inDigits(n)} pack`];
 /** Read by the kit's last check too. */
 const LIMITS_FIRST: Rules = [
+  NO_COUNT,
+  // "I said pullman not texas toast"
+  [new RegExp(`^\\W*(?:(?:no|hey|hi|sorry|but|um|wait|again)\\W+)*i (?:said|meant|asked for) (?:the |some )?${UP_TO},? (?:and )?not (?:the |any )?${UP_TO}${LAST_WORDS}`, "iu"), turnedRound],
+  // "Stop the texas toast, continue the pullman 24 oz"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:please )?(?:stop|pause|cancel|discontinue|end) (?:sending |delivering )?(?:(?:us|me) )?(?:the |my |our )?${UP_TO}(?:\\s*[,;.\\n]\\s*(?:(?:and|but) )?| (?:and|but) )(?:please )?(?:continue|resume|keep) (?:(?:sending|delivering|with|on|us|me) )*(?:the |my |our )?${UP_TO}${LAST_WORDS}`, "giu"), turnedAfter],
+  // "Not pita, focaccia", and not "no pita, focaccia", which may be two they don't want.
+  [new RegExp(`^\\s*not (?:the |any )?${UP_TO}\\s*,\\s*${UP_TO}${LAST_WORDS}(?=[\\s.!]*$)`, "iu"), (all: string, not: string, what: string) => (/\b(?:or|nor|and|not?|either)\b/i.test(`${not} ${what}`) ? all : turnedRound(all, what, not))],
+  // "Not looking for wheat bread, just white pullman"
+  [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:(?:i['’]?m|i am|we['’]?re|we are) )?not (?:really )?(?:looking for|after|interested in|here for) (?:the |any |your )?${UP_TO}\\s*[,;.\\n]\\s*(?:(?:but|just|only|i|we|want|need|looking for) )+(?:the |some )?${UP_TO}${LAST_WORDS}`, "giu"), turnedAfter],
+  // "Other than sourdough what loaves do you have"
+  [new RegExp(`^\\s*(?:other than|besides|apart from|aside from|except(?: for)?) (?:the |your )?${UP_TO}\\s*,?\\s+(?:what|which)(?: other| else)? (?:kinds? of |types? of )?${A_KIND}(?: (?:do|can|could|would|are|is|you|u|i|we|there|have|got|sell|make|bake|carry|get|recommend|suggest|offer|available|guys))*${ENDS}`, "iu"), (all: string, not: string, kind: string) => kindBut(all, kind, not)],
+  // "Hot dog buns over hamburger buns"
+  [new RegExp(`^\\s*(?:(?:i|we)(?:['’]?d| would|['’]?ll| will)? )?(?:(?:prefer|want|need|like|take|choose|pick) )?(?:the )?${UP_TO} over (?:the )?${UP_TO}${LAST_WORDS}`, "iu"), (all: string, what: string, not: string) => (/^\d/.test(not) ? all : turnedRound(all, what, not))],
+  // "Don't cut the pullman"
+  [/\b(?:don['’]?t|do not) (?:pre-?)?(?:cut|slice) (?:the |my |our )?(?=\p{L}{3})/giu, "uncut "],
+  // "No-seed burger buns", "burger buns wo seeds"
+  [/\bno-(?=seeds?\b)/gi, "no "],
+  [/(?<![\p{L}\p{N}])wo (?=\p{L}{3})/giu, "without "],
+  // Their page says "with seeds" and not which, so "no sesame seeds" beside a bread is "no seeds", with its line about allergies.
+  [/^[^]*$/u, (all: string) => (all.search(NO_SESAME_SEEDS) >= 0 && !FOR_HEALTH.test(foldWell(all.replace(NO_SESAME_SEEDS, " "))) && !/\bsafe\b|\bcross\b|\b(?:cant|cannot|can not|can['’]t)\b/i.test(all) && namesBread(all.replace(NO_SESAME_SEEDS, " ")) ? all.replace(NO_SESAME_SEEDS, "$1 seeds") : all)],
+  // "Do you have an app" isn't the start of "apple".
+  [/(?<![\p{L}\p{N}])(?:an|the|your|mobile|phone|web|ios|iphone|android|online|ordering|delivery) apps?(?![\p{L}\p{N}'’-])/giu, " "],
   // "Buns with at least six in a pack", "6 or more per pack", "12 per pack max", "28 oz or bigger"
   [new RegExp(`(?<![\\p{L}\\p{N}])(${COUNTS.slice(2).join("|")})(?=(?: or (?:more|less|fewer|bigger|smaller))?[ -](?:per|to (?:a|the)|in (?:a|the|each)|a|each) pack(?:age)?\\b)`, "giu"), (_: string, n: string) => inDigits(n)],
   [/,?\s*\b(?:(?:that|which) (?:have|has|come|comes) |with |in packs of )?(at least|at most|minimum(?: of)?|max(?:imum)?(?: of)?|(?:no|not) (?:fewer|less|more) than) (\d+) (?:per|to (?:a|the)|in (?:a|the|each)|a|each) pack(?:age)?\b/gi, ", $1 $2 per pack"],
@@ -1991,7 +2027,8 @@ const LIMITS_FIRST: Rules = [
   // "Butter roll instead of rolls": it's a roll too.
   [/\b(\p{L}+(?: \p{L}+)* (roll|bun|loa|bread|muffin|pie)\p{L}*) instead of (?:the |our )?(?:plain |regular )?\2(?:s|f|ves)?(?=\s*(?:[,;.!?\n]|$))/giu, "$1"],
 ];
-const saidFirst = (text: string) => LIMITS_FIRST.reduce((x, [from, to]) => x.replace(from, to as string), text);
+const saidFirst = (text: string, rules = LIMITS_FIRST) => rules.reduce((x, [from, to]) => x.replace(from, to as string), text);
+const PIECES_TOO = LIMITS_FIRST.filter((rule) => rule !== NO_COUNT);
 const NOT_THOSE: Rules = [
   // "Wheat bread y pita n"
   [new RegExp(`^\\s*${UP_TO} (?:y|yes)[,;]? ${UP_TO} (?:n|no)[\\s.!]*$`, "iu"), (all: string, what: string, not: string) => (isBread(what) && isBread(not) && !JUST_KIND.test(not.trim()) ? `${what}, no ${not}` : all)],
@@ -2088,6 +2125,8 @@ const LIKE_THEIRS: RegExp[] = [
 ];
 /** "Wonder bread", "rainbow white bread": theirs is the sliced white one. */
 const BRAND_BREAD = /\b(?:wonder|franz|sara lee|kirkland|love['’]?s|sunbeam|bimbo|nature['’]?s own|pepperidge(?: farms?)?|rainbow?)(?: brand)?(?: (?:classic|sandwich|enriched|white|sliced|plain|soft))*? (?:breads?|loa(?:f|ves)|white(?: breads?)?)\b(?! ?(?:crumbs?|(?:\p{L}+ )?(?:buns?|rolls?|muffins?)))/giu;
+/** Another company, and what it's known for. */
+const CINNABON = /(?<![\p{L}\p{N}])c[iy]nn?a ?bon(?:['’]?s)?(?: (?:style|brand|type|like))?(?: cinnamon)?(?: (?:rolls?|buns?))?(?![\p{L}\p{N}])/giu;
 /** "Buns" for a burger place are burger buns. */
 const burgerPlace = (typed: string) =>
   /\bburger (?:joint|place|spot|restaurant|truck|stand|shop|bar|shack|business|cafe)\b/i.test(typed)
@@ -2224,9 +2263,16 @@ const noRuns = (text: string) => text.replace(/([\p{L}\p{M}]{200})[\p{L}\p{M}]+/
 const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)\\s*(?:,|;| and | & )\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)(?: please| pls)?[\\s.!?]*$`, "iu");
 /** Everything a row prints. */
 const printed = (b: Bread) => `${b.name}, ${b.pack}`;
+/** What the last check reads. "No 12 pcs" is a no to "12 to a pack" and to "sliced in 12 pieces". */
+const refusal = (typed: string) => {
+  const said = [...new Set([saidFirst(typed), saidFirst(typed, PIECES_TOO)])];
+  return (b: Bread) => said.some((text) => ruledOut(text, printed(b)));
+};
+/** Whether a bread prints what they said no to. Asked again before one is put on a message. */
+export const refuses = (typed: string, b: Bread) => refusal(noRuns(typed))(b);
 /** The last check, after everything else: a row that prints what they said no to never shows. It only takes rows away. */
 const lastCheck = (typed: string, found: Found): Found => {
-  const text = saidFirst(typed), stays = (b: Bread) => !ruledOut(text, printed(b));
+  const refused = refusal(typed), stays = (b: Bread) => !refused(b);
   const breads = found.breads.filter(stays), near = found.near.filter(stays);
   if (breads.length === found.breads.length && near.length === found.near.length) return found;
   if (!breads.length && !near.length) return { line: MISREAD, unsure: true, breads, near };
@@ -2385,7 +2431,7 @@ function otherSize(text: string, from: Bread): boolean {
 export function movedOn(asked: string, from: Bread): boolean {
   const text = noRuns(asked);
   if (look(text).out.has(from) || turnsAway(saidFirst(text), from.name.replace(/ (?:bread|loaf)$/i, ""), printed(from))) return true;
-  if (otherSize(text, from)) return true;
+  if (refuses(text, from) || otherSize(text, from)) return true;
   // "Can I get pita instead" is still the pita they tapped.
   const { breads, near, unsure } = find(text.replace(/\s+instead(?=(?: (?:please|pls))?[\s.?!]*$)/i, ""));
   // Nothing was guessed, but it does name a bread, this one or another.
@@ -2407,7 +2453,7 @@ const NO_SLICES = new RegExp(`\\b(?:${NO}) (?:${SMALL} )*\\d+ ?slices?\\b`);
 function look(query: string): { found: Found; wanted: string; afterNo: boolean; out: Set<Bread> } {
   const read = inOurLetters(query.trim());
   const liked = LIKE_THEIRS.reduce((t, like) => t.replace(like, " "), read);
-  const theirs = (/\p{L}{3}/u.test(liked) ? liked : read).replace(BRAND_BREAD, " sliced white bread ");
+  const theirs = (/\p{L}{3}/u.test(liked) ? liked : read).replace(BRAND_BREAD, " sliced white bread ").replace(CINNABON, " cinnamon rolls ");
   // What they named first is shown, and what the sign may turn down is held back and named.
   const signs = new Set<Bread>(), signed: string[] = [];
   const typed = burgerPlace(theirs).replace(MAYBE_NO, (all: string, item: string) => {
@@ -2422,7 +2468,7 @@ function look(query: string): { found: Found; wanted: string; afterNo: boolean; 
 
 
   // What they don't want is read from the whole text first, so it can't come back as another part of the order.
-  const { wanted, out, sure, unread, food, doubt } = leaveOut(withoutNameCommas(typed.replace(/\b(american baker)(?:ies|ys|y[’']s)\b/gi, "$1y")).replace(NOT_WHEN, (all) => (/\d{1,2}-\d{1,2}\b(?!-)|\b(?:16|21|26|31)\/\d/.test(all) && !/[a-z]{3}/i.test(all.replace(/\b(?:not|never|no|except)\b/gi, "")) ? all : " ")).replace(WHENS, " "));
+  const { wanted, out, sure, unread, food, left, doubt } = leaveOut(withoutNameCommas(typed.replace(/\b(american baker)(?:ies|ys|y[’']s)\b/gi, "$1y")).replace(NOT_WHEN, (all) => (/\d{1,2}-\d{1,2}\b(?!-)|\b(?:16|21|26|31)\/\d/.test(all) && !/[a-z]{3}/i.test(all.replace(/\b(?:not|never|no|except)\b/gi, "")) ? all : " ")).replace(WHENS, " "));
   const rulesOut = out.size > 0, open = rulesOut && OPEN_QUESTION.test(wanted.toLowerCase());
   for (const b of signs) out.add(b);
   const nothing = (line: string) => ({ found: { line, breads: [], near: [], unsure: line === MISREAD }, wanted, afterNo: rulesOut, out });
@@ -2471,7 +2517,9 @@ function look(query: string): { found: Found; wanted: string; afterNo: boolean; 
   if ((!sure && !noWheat) || second || each.length === 0 || missing || offList(plain)) return { found: { line: noWheat ? CLOSEST_NO_WHEAT : CLOSEST, note: beside, rest, breads: [], near: breads }, wanted, afterNo: rulesOut, out };
   const also = each.length === 1 ? kept((each[0] as Part).also ?? []).filter((b) => !breads.includes(b)) : [];
   // The breads they named are here, and the rest of the order is named under the line.
-  const line = noWheat ? NO_WHEAT_NAMED : rest ? `${counted(breads)} for part of your order` : counted(breads);
+  // "Rolls but no taro" got what it asked for. With other names turned down too, the count is enough.
+  const without = left.length && left.every((w) => JUST_A_FLAVOR.test(w)) ? `, leaving out ${left.length > 1 ? `${left.slice(0, -1).join(", ")} and ${left.at(-1)}` : left[0]}` : "";
+  const line = noWheat ? NO_WHEAT_NAMED : rest ? `${counted(breads)} for part of your order` : `${counted(breads)}${without}`;
   return { found: { line, note: beside, rest, breads, near: also }, wanted, afterNo: rulesOut, out };
 }
 

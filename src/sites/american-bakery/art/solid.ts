@@ -2,7 +2,8 @@
 export type Pt = [x: number, y: number];
 export type P3 = [s: number, y: number, w: number];
 
-export interface View { x: number; y: number; k: number }
+/** `lift` is how far up a loaf stands while it's cut into cubes. A bag stands where the view says. */
+export interface View { x: number; y: number; k: number; lift?: number }
 const YAW = 0.9;
 const PITCH = 0.4;
 /** How far off the eye is. */

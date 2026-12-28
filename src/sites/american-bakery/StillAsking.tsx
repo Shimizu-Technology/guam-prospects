@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { Ask } from "./ask";
-import { loadSearch, movedOn, ready } from "./find";
+import { loadSearch, movedOn, ready, refuses } from "./find";
 
 /** How long Preview waits for the search on a slow line before it goes on without it. */
 const WAIT = 3000;
@@ -29,8 +29,8 @@ export function StillAsking({ ask, onPreview, children }: { ask: Ask; onPreview:
 
   function check(e: FormEvent<HTMLElement>) {
     const form = e.target as HTMLFormElement, text = words(form), actions = form.querySelector(".kit-actions");
-    // Untouched, it's our own question, or the search that listed this bread.
-    if (!bread || !actions || !form.querySelector(".kit-remove") || text === ask.question || text === settled.current) return onPreview(e);
+    // Untouched, it's our own question, or the search that listed this bread. That one is checked again for what it turns down.
+    if (!bread || !actions || !form.querySelector(".kit-remove") || (text === ask.question && !(ask.typed && refuses(text, bread))) || text === settled.current) return onPreview(e);
     const hold = () => {
       e.preventDefault();
       e.stopPropagation();

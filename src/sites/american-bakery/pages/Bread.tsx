@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router";
 import { SitePhoto } from "../../../kit/SitePhoto";
 import { Drawing } from "../art/Drawing";
 import { paintBags, paintFocaccia, paintSliced } from "../art/scenes";
 import { askAbout, askSearch, useAsk, type Ask } from "../ask";
 import { BREADS, BUSINESS, GROUPS, packLine, type Bread, type GroupId } from "../data";
-import { loadSearch, ready, soFar, type Find } from "../find";
+import { loadSearch, ready, refuses, soFar, type Find } from "../find";
 import site from "../site.json";
 
 const FIRST = 3;
@@ -41,7 +42,7 @@ function Rows({ items, typed, closest, open, old }: { items: Bread[]; typed?: st
     <ul className="ab-rows" data-old={old || undefined}>
       {items.map((b) => (
         <li key={b.name}>
-          <button type="button" disabled={old} onClick={() => (open ?? ask)(askAbout(b, typed, closest))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
+          <button type="button" disabled={old} onClick={() => (open ?? ask)(typed && refuses(typed, b) ? askSearch(typed) : askAbout(b, typed, closest))} aria-label={`Ask about ${b.name}, ${b.pack}`}>
             {/* "4-pack" stays on one line. */}
             <strong>{b.name.replace("-", "-\u2060")}</strong>
             <span>{packLine(b)}</span>
@@ -57,9 +58,15 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
   const [open, setOpen] = useState(false);
   const name = GROUPS.find((g) => g.id === id)!.name;
   const items = BREADS.filter((b) => b.group === id);
+  const section = useRef<HTMLElement>(null);
+  /** The button goes away, so the focus moves on to the first bread it showed. */
+  const showRest = () => {
+    flushSync(() => setOpen(true));
+    section.current?.querySelector<HTMLButtonElement>(`li:nth-child(${FIRST + 1}) button`)?.focus({ preventScroll: true });
+  };
   const more = !whole && !open && items.length > FIRST + 1;
   return (
-    <section className="ab-group" data-kind={id} data-few={items.length < 5 || undefined} data-more={more || undefined} aria-labelledby={`group-${id}`}>
+    <section ref={section} className="ab-group" data-kind={id} data-few={items.length < 5 || undefined} data-more={more || undefined} aria-labelledby={`group-${id}`}>
       <div className="ab-group-head">
         <h2 id={`group-${id}`}>{name}</h2>
         <GroupPicture id={id} />
@@ -67,7 +74,7 @@ function Group({ id, whole }: { id: GroupId; whole: boolean }) {
       <div className="ab-group-list">
         <Rows items={items} />
         {more && (
-          <button type="button" className="ab-more" onClick={() => setOpen(true)}>
+          <button type="button" className="ab-more" onClick={showRest}>
             Show all {items.length} {name.toLowerCase()}
           </button>
         )}
