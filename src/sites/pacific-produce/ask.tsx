@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { AskSheet } from "../../kit/AskSheet";
 import { Art } from "./art";
 import { CONTACT, PICTURES, recordLine, shownCooked, SLUG, type Item } from "./data";
-import { loadReader, namesAnother } from "./useReader";
+import { asksInside, loadReader, namesAnother } from "./useReader";
 
 /** A line on the list, what they typed, or both. `typed` is sent as it stands. `closest` says the line is only near what they typed. `about` is for a whole kind of food, with its question already written. */
 export type Asked = { item?: Item; typed?: string; closest?: boolean; canSize?: boolean } | { about: string; question: string };
@@ -23,7 +23,7 @@ function Picture({ id, within }: { id: string; within: HTMLElement | null }) {
 }
 
 /** What the public record prints about the food. It's for the buyer to see, so it stays out of the message. */
-function Record({ item, typed, within }: { item: Item; typed?: string; within: HTMLElement | null }) {
+function Record({ item, typed, inside, within }: { item: Item; typed?: string; inside: boolean; within: HTMLElement | null }) {
   const [host] = useState(() => document.createElement("div"));
   // Ahead of the form in the page as well as on the screen, so it's read out before the boxes it's about.
   useEffect(() => {
@@ -31,10 +31,14 @@ function Record({ item, typed, within }: { item: Item; typed?: string; within: H
     return () => host.remove();
   }, [within, host]);
   return createPortal(
-    <p className="ask-record">
-      <strong>{[recordLine(item, typed), shownCooked(item)].filter(Boolean).join(" · ")}</strong>
-      <span>From public supply records, not Pacific Produce’s own catalog. Ask what’s available today.</span>
-    </p>,
+    <>
+      <p className="ask-record">
+        <strong>{[recordLine(item, typed), shownCooked(item)].filter(Boolean).join(" · ")}</strong>
+        <span>From public supply records, not Pacific Produce’s own catalog. Ask what’s available today.</span>
+      </p>
+      {/* "No onions" about beef patties keeps the patties. Only the company can say what's in them. */}
+      <div role="status">{inside && <p className="ask-note">The records don’t say what’s in it. Pacific Produce would need to check.</p>}</div>
+    </>,
     host,
   );
 }
@@ -156,11 +160,14 @@ export function AskProvider({ children }: { children: ReactNode }) {
   /** Where the question about the picked food goes, while it's being asked. */
   const [check, setCheck] = useState<HTMLElement | null>(null);
   const [saysNo, setSaysNo] = useState(false);
+  /** They turned down something that could be inside the picked food. */
+  const [inside, setInside] = useState(false);
   /** The words they've already said Keep to. */
   const kept = useRef<string | null>(null);
   const open = useCallback((next: Asked) => {
     kept.current = null;
     setCheck(null);
+    setInside(false);
     loadReader();
     setAsked(next);
   }, []);
@@ -169,6 +176,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
   const onSubmit = (e: SyntheticEvent) => {
     const own = theirs();
     const asIs = !own || own === typed?.trim() || own === before?.words?.trim() || own === kept.current;
+    setInside(Boolean(item) && asksInside(own, item!));
     const why = !asIs && name && root?.querySelector(".kit-remove") && namesAnother(own, item ? { item } : { about: name });
     if (!root || !why) return setCheck(null);
     setSaysNo(why === "no");
@@ -213,7 +221,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
             onClose={close}
           />
           {item && !off && <Picture id={item.id} within={root} />}
-          {item && !off && <Record item={item} typed={typed} within={root} />}
+          {item && !off && <Record item={item} typed={typed} inside={inside} within={root} />}
           {check && name && createPortal(<StillThis no={saysNo} name={name} answer={answer} />, check)}
         </div>
       )}

@@ -802,7 +802,7 @@
     margin-top: 18px;
   }
   & .list-tray .no-size {
-    margin: 0 0 8px;
+    margin: 10px 0 0;
     color: inherit;
     font-size: 0.9375rem;
   }
@@ -1073,6 +1073,16 @@
   }
   & .kit-panel-body:has(.kit-message) .ask-record {
     display: none;
+  }
+  & .ask-note {
+    margin: 0 0 14px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  /* The title has a rule of its own. With nothing between them, the rows don't need a second one. */
+  & form:first-child > .kit-rows:first-child {
+    border-top: 0;
+    margin-top: -9px;
   }
   & .kit-rows dd {
     white-space: pre-line;
@@ -1670,7 +1680,8 @@
     }
 
     & .contact-tray {
-      width: min(100%, max(976px, calc((100svh - 190px) * 3.3404)));
+      /* The same edges as the tray on Home. */
+      width: min(100%, max(976px, min(calc((100svh - 150px) * 1.8203), calc((100svh - 190px) * 3.3404))));
     }
     & .slot {
       padding: 1cqw 3.4cqw;

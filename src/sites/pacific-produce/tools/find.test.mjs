@@ -1192,6 +1192,29 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   }
 }
 
+/* 55. A misspelled no holds back and names the same rows as the right spelling, "only" never brings a close row, and a row that prints two versions is said in full. */
+{
+  const foods = "broccoli cabbage carrots cauliflower celery cucumbers lettuce peppers potatoes tomatoes apples bananas grapes oranges peaches pineapple turkey bacon chicken sausage bologna salami shrimp mushrooms macaroni cheese".split(" ");
+  const key = (heard) => [heard.kind, ...ids(rows(heard)).sort(), "held", ...ids(heard.held ?? []).sort()].join(" ");
+  for (const food of foods) {
+    const i = Math.ceil(food.length / 2);
+    const slips = [food.slice(0, i) + food.slice(i + 1), food.slice(0, i) + food.slice(i - 1), food.slice(0, i) + food[i + 1] + food[i] + food.slice(i + 2)].filter((slip) => slip !== food);
+    for (const text of ["vegetables no X", "fruit but no X", "meats no X", "canned goods, no X", "everything except X"]) {
+      const right = key(hear(text.replace("X", food)));
+      for (const slip of slips) check(key(hear(text.replace("X", slip))) === right, `"${text.replace("X", slip)}" isn't read like "${food}"`);
+    }
+  }
+  for (const it of items) {
+    const name = it.names[0];
+    const near = hear(`imported ${name}`);
+    if (near.kind === "foods" && near.matches.length === 0) check(rows(hear(`imported ${name} only`)).length === 0, `"imported ${name} only" shows a close row`);
+  }
+  for (const text of ["spam not lite", "luncheon meat no lite", "spam less salt, no lite", "popcorn natural only", "ham no logs", "soup bowls no 8 pack"]) {
+    const heard = hear(text);
+    check(heard.kind === "need" && !heard.only && / or /.test(heard.either ?? ""), `"${text}" doesn't say the whole record`);
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);

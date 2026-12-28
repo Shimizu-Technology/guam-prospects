@@ -14,6 +14,13 @@ export const hear = (typed: string, typing = false): ReturnType<typeof finder.he
 };
 
 /** Whether the words in the sheet are about another food than the one it opened with. If that trips, the sheet asks nothing. */
+export const asksInside: typeof finder.asksInside = (words, item) => {
+  try {
+    return finder.asksInside(words, item);
+  } catch {
+    return false;
+  }
+};
 export const namesAnother: typeof finder.namesAnother = (words, picked) => {
   try {
     return finder.namesAnother(words, picked);

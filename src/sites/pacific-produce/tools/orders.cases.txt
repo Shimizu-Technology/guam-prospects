@@ -181,3 +181,7 @@ ground beef 10 lb and patties, scratch the patties = beef-stew-meat-2-inch-cubes
 wings yes breasts no legs yes = chicken-wings-frozen | legs
 // A no in any shape, with the kit's last check: what's named as not found.
 red apples, eggs, cabbage no red = red-apples green-cabbage | eggs
+// A no in any shape, with the kit's last check: what's named as not found.
+Order for Mon: 20# grd turkey / 2 cs mayo / 1 cs choc milk = mayonnaise ground-turkey | choc milk
+baking stuff: sugar, cornstarch, baking powder. not powdered sugar = cornstarch baking-powder | baking
+ham, sliced not whole = pullman-ham-cooked | sliced ham

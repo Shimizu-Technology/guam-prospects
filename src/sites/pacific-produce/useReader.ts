@@ -8,7 +8,10 @@ type Reader = (query: string, typing?: boolean) => Heard<Item>;
 let reader: Reader | "failed" | null = null;
 let loading = false;
 let another: ((words: string, picked: { item?: Item; about?: string }) => false | "another" | "no") | undefined;
+let inside: ((words: string, item: Item) => boolean) | undefined;
 
+/** True when their words turn down something that could be in the picked food. */
+export const asksInside = (words: string, item: Item) => inside?.(words, item) ?? false;
 /** Whether their words in the sheet name another food than the one picked. Until the reader is here, nobody is asked. */
 export const namesAnother = (words: string, picked: { item?: Item; about?: string }) => another?.(words, picked) ?? false;
 const watching = new Set<() => void>();
@@ -25,6 +28,7 @@ export function loadReader(): void {
   import("./reader").then(
     (file) => {
       another = file.namesAnother;
+      inside = file.asksInside;
       done(file.hear);
     },
     () => done("failed"),

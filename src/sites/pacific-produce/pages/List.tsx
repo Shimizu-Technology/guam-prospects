@@ -116,8 +116,11 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** "Vegetable oil, 5 gallon" says its size. "Fruit snacks, assorted" needs it added. */
 const sized = (it: Item) => `${it.name.toLowerCase()}${it.pack && !/\d/.test(it.name) ? ` (${it.pack.replace(/\.$/, "")})` : ""}`;
 
+/** The row prints two versions, and they only want one. */
+const twoWays = (either: string, brand = false) => `The records say “${either}.” Ask Pacific Produce to confirm the version${brand ? " and the brand" : ""}.`;
+
 /** Every food in the order that has no row here, in their own words, so none is dropped in silence. */
-function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [], bySize = [], placed = [], without = [], leftOut = [], seafood }: Heard<Item>): string[] {
+function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [], bySize = [], placed = [], without = [], ways = [], mixed, leftOut = [], either, eitherBrand, seafood }: Heard<Item>): string[] {
   return [
     unlisted.length > 0 && notListed(unlisted),
     placed.length > 0 && `This list doesn’t show where a food comes from, so ask about ${inWords(placed)}.`,
@@ -129,14 +132,16 @@ function alsoAsked({ unlisted = [], asked = [], held = [], lost = [], unsaid = [
     bySize.length > 0 && `Left out: ${inWords(bySize.map((it) => sized(it)))}.`,
     held.length > 0 && `Left off to be safe: ${inWords([...new Set(held.map((it) => it.name.replace(/, .*$/, "").toLowerCase().replace(/^p(?=ullman|ortuguese)/, "P")))])}.`,
     // Only when it's so: nothing left on the page is called that, and one of the rows could have it inside.
-    without.length > 0 && `We left out ${inWords(without)}. Ask us what’s in the rest.`,
+    without.length > 0 && `We left out ${inWords(without)}.${mixed ? " Ask Pacific Produce what’s in the rest." : ""}`,
+    ways.length > 0 && `Left out: ${inWords(ways)}.`,
+    either && twoWays(either, eitherBrand),
     seafood && SEAFOOD_LINE,
   ].filter((line): line is string => Boolean(line));
 }
 
 /** The heading over a search with no rows. It's also what a screen reader hears. Only an allergy, a diet or an ingredient is something nobody can tell from here. */
-const missed = ({ kind, diet, brand, origin, unlisted, only }: Heard<Item>) =>
-  only ? `The records only list ${only.listed}. Ask Pacific Produce about ${only.ask}.` : kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
+const missed = ({ kind, diet, brand, origin, unlisted, only, either, eitherBrand }: Heard<Item>) =>
+  either ? twoWays(either, eitherBrand) : only ? `The records only list ${only.listed}. Ask Pacific Produce about ${only.ask}.` : kind === "need" ? (diet ? "We can’t tell from here. Ask Pacific Produce." : REQUEST) : kind === "question" ? "That’s one for Pacific Produce." : origin ? FROM[origin] : brand ? BRAND : unlisted?.length ? notListed(unlisted) : NOTHING;
 
 /** Shown when a search has no rows. None of these say what a food is or isn't. `onShow` is only there when part of what they typed reads plainly on its own. */
 function Miss({ heard, typed, call, onAsk, onShow }: { heard: Heard<Item>; typed: string; call: ReactNode; onAsk: () => void; onShow?: () => void }) {
@@ -394,7 +399,6 @@ export default function List() {
         </div>
 
         <div className="counter list-tray">
-          {!searching && <NoSize items={picked ? ITEMS.filter((it) => it.group === picked.id) : ITEMS} />}
           <Steel phone="listPhone" desktop="listDesktop" className="picker" sizes="100vw" priority turns="strip">
             {GROUPS.map((g) => (
               <button
@@ -416,6 +420,8 @@ export default function List() {
               </button>
             ))}
           </Steel>
+          {/* Under the tray, so it can come and go without moving a compartment from under a second tap. */}
+          {!searching && <NoSize items={picked ? ITEMS.filter((it) => it.group === picked.id) : ITEMS} />}
         </div>
 
         <div
