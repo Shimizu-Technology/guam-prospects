@@ -537,6 +537,8 @@ export function spellNo(typed: string): string {
     // "don't want to run out of X", "we don't have any X left for the weekend"
     .replace(/\b(?:don['\u2019]?t|do not) (?:want to|wanna|want) (?:run|be) (?:out of|short on|low on) (?=[a-z\d])/g, "running low on ")
     .replace(/\b(?:don['\u2019]?t|do not) have any ((?:(?!(?:room|space|use|need|demand|budget|money|patience|interest)\b)[\w&]+ ){1,3})left for (?=(?:the |this |our )?(?:weekend|week|month|fiesta|party|event|holidays?|christmas|tomorrow|today|tonight)\b)/g, "have no $1left for ")
+    // "we don't have any more X can we get 3 cases": they've run out and want some.
+    .replace(/\b(?:don['\u2019]?t|do not) have any more ((?:[\w&%'\u2019-]+ ){0,4}[\w&%'\u2019-]+)(?=(?: ?[,.;] ?| )(?:so |and |please |pls )*(?:can|could|need|send|we need|i need|order|want) )(?! ?[,.;]? ?(?:so |and |please |pls )*(?:can|could) (?:we |i |you )?(?:cancel|stop|skip|return))/g, "have no more $1")
     // "no problem if you're out of cans, bottles work"
     .replace(/\bno (?:problem|prob|worries|biggie) if (?:(?:you['\u2019]?re|you are|ur|u r|its|it is) )?(?:all )?out of (?=[a-z\d])/g, "no ")
     // "other waters than Quench", "another soda than Sprite". Not "another brand cheaper than Sprite", "any other day than Friday".
