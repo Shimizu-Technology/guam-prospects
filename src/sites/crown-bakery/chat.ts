@@ -57,5 +57,7 @@ export const NOT_OURS_ALONE = /^(?:cover(?:ed)?|filled|coated|soaked|contains?|a
 /** These are never let through as a slip of something else: "hates" isn't "dates", and "stopped" isn't "topped". */
 export const ALWAYS_STRANGE = /\b(?:wast(?:e|ed|ing)|hat(?:es?|ed|ing)|skipped|stopped|banned|bor(?:ed|ing)|chok(?:e|ed|es)|fired|stinks?|burned|halted|ending|fasting|leaves|(?:to|please|you) sub|sub (?:out|in|something|it)|out of love|(?<!\b(?:you|u|yall|guys|they|also|still|will|to) )accept)\b/i;
 
+/** News about stock or prices, and not an order: "Received: 3 cases of rye", "no room left for rye". */
+export const ABOUT_STOCK = /^\s*(?:received|delivered|used)\s*:|\bno price increases?\b|\b(?:no|any|out of) (?:more )?(?:room|space)(?: left)? for\b/i;
 /** A sign or another alphabet can be the whole "no": "❌ ube", "ube 🤮", "ube なし". */
 export const NOT_READ = /[^\P{L}\p{Script=Latin}]+|[❌✖✗✘⛔🚫🚯👎🤮🤢🤧😷🙅💀☠🗑🏥💔😡🤬😖😣👋]/u;

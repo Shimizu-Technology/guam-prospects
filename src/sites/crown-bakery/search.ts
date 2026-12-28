@@ -2,7 +2,7 @@ import { dietRequest, FOODS, putOff, saysNo, signature } from "../../kit/diet";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
-import { ALWAYS_STRANGE, ASKED_WITH, ASKS_FOR, MISSPELLED, NOISE, NOT_OURS_ALONE, NOT_READ, PLAINLY, TURNS } from "./chat";
+import { ABOUT_STOCK, ALWAYS_STRANGE, ASKED_WITH, ASKS_FOR, MISSPELLED, NOISE, NOT_OURS_ALONE, NOT_READ, PLAINLY, TURNS } from "./chat";
 import { dayIn, OPENING, type DayTyped } from "./days";
 import { custom, FILLINGS, FROSTINGS, noticeText, pages, type Item, type Page } from "./menu";
 import { doorsNote, holidayNote } from "./opening";
@@ -129,6 +129,7 @@ export const joined = (text: string) =>
     .replace(/(?<=\+[^+,.;|]*\s)[-–—]\s+([^+,.;!?|]+?)(?=\s*(?:$|[,.;!?|]|\s[-–—]\s))/giu, (all: string, name: string) => (learn(), onlyNames(name) ? `minus ${name}` : all))
     .replace(/(\d\s*|\ban? )dzn?s?\b/gi, "$1dozen")
     .replace(/\b(?:plain|regular) (?=sugar\b)/gi, "")
+    .replace(/\bthe following(?: (?:items?|ones?|things?))?\s*:?\s+(?=\p{L}|\d)/giu, "")
     .replace(/\bu\b(?!-)/gi, "you")
     .replace(/\bur\b/gi, "your")
     .replace(/\br\b(?=\s+\p{L})/giu, "are")
@@ -1231,7 +1232,7 @@ function strangeIn(text: string, parts: string[], now: OrderClock): string[] {
   return unsureWords(text, (word) => knows(word) || ours.has(word) || OTHER_FOODS.has(singular(word)), parts, namesOurs(now));
 }
 /** A sign, another alphabet, or a word that may be the whole "no" by itself, however it's spelled. */
-const mayRefuse = (typed: string, text: string) => (ALWAYS_STRANGE.exec(text) ?? NOT_READ.exec(typed))?.[0] ?? tokens(text).find((word) => word.length >= 4 && !knows(word) && MISSPELLED.some((turn) => word !== turn && slips(word, turn) === 1));
+const mayRefuse = (typed: string, text: string) => (ALWAYS_STRANGE.exec(text) ?? NOT_READ.exec(typed) ?? ABOUT_STOCK.exec(typed))?.[0] ?? tokens(text).find((word) => word.length >= 4 && !knows(word) && MISSPELLED.some((turn) => word !== turn && slips(word, turn) === 1));
 
 let lastDoubt: { typed: string; at: number; words: string[] } | null = null;
 /** The words in a sentence that aren't plain searching or ordering, so we may have read it wrong. They're the same on every page. */
@@ -1478,6 +1479,7 @@ function readNo(page: Page, thing: string, typed: string): No {
   if (/^\d{1,2}"$/.test(thing)) return "name";
   const bare = bareThing(thing);
   const words = meant(thing);
+  if (/^(?:(?:added|extra|more|real|refined) )+sugar$/.test(bare) && NO_SUGAR.test(typed)) return "health";
   if (bare === "sugar") return page === "donuts" && (!NO_SUGAR.test(typed) || /(?<!cinnamon )\bsugar\b/i.test(typed.replace(NO_SUGAR, " "))) ? "name" : "health";
   if (tasteOf(thing)) return "taste";
   if (PAGES.some((one) => calledOn(one).has(solidName(thing)) || calledOn(one).has(solidName(bare))) || (words.length > 0 && words.every(kindOf))) return "name";

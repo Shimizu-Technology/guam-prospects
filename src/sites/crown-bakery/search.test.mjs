@@ -1367,10 +1367,13 @@ test("number words, and three common slips", () => {
 });
 
 test("a refusal beside a head count keeps the size, and the question is the bakery's", () => {
-  for (const [typed, size] of [["chocolate cake for 20 no nuts", "8 × 12 in"], ["cake for 20, nut allergy", "8 × 12 in"], ["birthday cake for 40 without coconut", "12 × 16 in"]]) {
+  for (const [typed, size] of [["chocolate cake for 20 no nuts", "8 × 12 in"], ["cake for 20, nut allergy", "8 × 12 in"]]) {
     const { heading, rows, sizes } = find("cakes", typed, now);
     assert.deepEqual([heading, rows, sizes.map(({ name }) => plain(name))], [CANT_TELL, [], [size]], typed);
   }
+  // Coconut is a taste here, so the cake is listed with its size.
+  const taste = find("cakes", "birthday cake for 40 without coconut", now);
+  assert.deepEqual([taste.rows.includes(custom), taste.sizes.map(({ name }) => plain(name))], [true, ["12 × 16 in"]]);
   for (const typed of ["no cake for 20 people", "cake for 20 is off"]) assert.deepEqual(find("cakes", typed, now).held ? [] : find("cakes", typed, now).sizes, [], typed);
 });
 
