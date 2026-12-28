@@ -9,6 +9,7 @@ import { EVERYDAY } from "./everyday";
 import { lastCheck, notThese, refuses } from "./last";
 import { comesIn, packed, packsRefused, reworded, type Refused } from "./packs";
 import { PRINTABLE } from "./print";
+import { casesOf, withoutTheirs } from "./asked";
 import { bestSellers, saidPlainly, spelled } from "./spelled";
 import { fold } from "../../kit/search";
 import { closest, isSize, mannerly, SAME, single, slips, table, thing, tidy, unit, visible } from "./words";
@@ -2093,16 +2094,80 @@ function robusta(text: string, typed: string): Found | undefined {
 /** What the page shows for a search. Nothing gets past the last check, however the rest of this read them. */
 export function find(asked: string, typing = false): Found {
   const { text, read } = spelled(asked, (word) => EVERYDAY.has(word));
-  const words = saidPlainly(text);
+  const words = ownTraits(casesOf(saidPlainly(withoutTheirs(text, isOurs))));
   const typed = asked.trim();
   const best = bestSellers(words);
-  const found = best ? sellers(best, typed) : listed(words, typed, typing);
+  // "Earl grey, nothing else" is looked up as earl grey, and then nothing goes beside it.
+  const bare = words.replace(NOTHING_ELSE, " ").trim();
+  const found = best ? sellers(best, typed) : strictly(words, listed(bare !== words && isOurs(bare) ? bare : words, typed, typing));
   if (read.length > 0) {
     const say = (one: Found): Found => (one.items.length + one.related.length > 0 ? { ...one, respelled: [...read, ...(one.respelled ?? [])] } : one);
     return { ...say(found), shown: found.shown && say(found.shown) };
   }
   return found;
 }
+const KIND_OF = "(?: (?:kinds?|ones?|items?|products?|things?|flavou?rs?|brands?|sizes?|syrups?|sauces?|coffees?|teas?|powders?|frappes?|purees?|stuff))?";
+const NOTHING_ELSE = new RegExp(`[\\s,;.(–—-]*\\b(?:and |but )?(?:(?:(?:do ?n['’]?t|do not) (?:send|include|add|want|need|give(?: us| me)?|show(?: us| me)?) any ?(?:thing)?|nothing|no(?:thing)?|not any(?:thing)?) (?:else|other)${KIND_OF}(?: (?:than|but)(?= )|(?! \\p{L}))|no others|(?:and )?that['’]?s (?:it|all)|none of the others?)\\b\\)?`, "iu");
+/** Said of the asking, not of the item: "just checking if you have", "we just opened", "only if it's in stock". */
+const SOFT_JUST = /\b(?:just|only) (?:check|wonder|ask|curious|look|browsing|open|start|ran|run|got|found|saw|heard|moved|if\b|when\b|have\b|had\b|in case|\$|\d+ (?:left|more)|a (?:quick|question|heads))\p{L}*/giu;
+const limits = (text: string) => ONLY.test(text.replace(SOFT_JUST, " ")) || NOTHING_ELSE.test(text);
+/** "Only" is about every row. Nothing goes beside what they named, and a row that's only close has to be what they named too. */
+function strictly(words: string, found: Found): Found {
+  if (!limits(words) || found.unsure || found.items.length + found.related.length === 0) return found;
+  if (found.items.length > 0 && (found.understood || found.sure)) return { ...found, related: [], relatedTitle: undefined };
+  const parts = (within(listing(ruledOut(visible(words)).text.replace(MARKS, "")), words)) ? [] : cut(visible(words.replace(NOTHING_ELSE, " ").replace(new RegExp(ONLY.source, "gi"), ", ").replace(/^[\s,]+|[\s,]+$/g, "")));
+  if (parts.length === 0) return found.items.length > 0 ? { ...found, related: [] } : found;
+  const isIt = (p: Product) => parts.some((part) => {
+    const { all, forms } = read(howMany(part));
+    // "Strictly Monin": nothing here is.
+    if (parts.length < 2 && ANOTHERS.test(fold(words))) return false;
+    const said = all.filter((w) => !FILLER.has(w) && !BREAKS.has(w) && !POLITE.has(w) && (listable(w) || FLAVORS.has(w) || kindOf(w) !== undefined || w in DIET));
+    const { own, near, pack } = tokens(p);
+    return said.length > 0 && said.every((w) => (kindOf(w) !== undefined ? KINDS[kindOf(w)!]!(p, true) > 0 : [w, ...forms(w)].some((one) => hit(own, one, true) || hit(near, one, true) || hit(pack, one, true))));
+  });
+  const [items, related] = [found.items.filter(isIt), found.items.length > 0 ? [] : found.related.filter(isIt)];
+  if (items.length + related.length > 0) return { ...found, items, related, relatedTitle: undefined };
+  return { ...found, items, related, relatedTitle: undefined, top: undefined, heading: found.heading ?? "Nothing here is just that. Ask us.", understood: false, sure: false, notes: undefined, none: undefined };
+}
+
+/** Words that only ever say which one: a brand, a line, a roast, how it's packed. */
+const WHICH = words("decaf organic sugarfree zerosugar regular reg original puremade wholebean teabag teabags roast roasted dark medium light ground bagged bottled only just please pls the in from");
+const FORMS = words("syrup sauce powder frappe smoothie puree concentrate protein creme");
+/** "Coffee, regular only" and "syrup, vanilla" are one item with a mark in it. "Taro, vanilla" is two. */
+function ownTraits(text: string): string {
+  // "Regular only: coffee" is regular coffee. The Original syrups are the "regular" of a syrup.
+  const turned = text.replace(/^\s*(reg(?:ular)?) only[\s,:;-]+((?:\p{L}+ )?(?:coffees?|espressos?|teas?))(?=[\s.!]*$|,? (?:please|pls)\b)/iu, "$2 $1 only").replace(/^(\s*(?:\p{L}+ )?(?:coffees?|espressos?|teas?))[\s,.:;(–—-]+(reg(?:ular)?) only\)?/iu, "$1 $2 only");
+  if (turned !== text) return turned;
+  if (!/[,;\n]|\s[-–—]\s/.test(text) || text.length > 2000) return text;
+  const join = (all: string): string => {
+    const pieces = all.split(/\s*[,;\n]+\s*|\s+[-–—]\s+/).map((piece) => piece.trim()).filter(Boolean);
+    if (pieces.length < 2 || pieces.length > 4 || /\b(?:no|not|without|except|minus|or|and|plus|but|instead|\p{L}+n['’]t|dont)\b|&/iu.test(all)) return all;
+    const heard = pieces.map((piece) => ((all) => all.filter((w) => !WHICH.has(w) && !(w === "tea" && all.includes("teabag"))))(read(piece).all));
+    const brandless = pieces.map((piece) => BRANDS.reduce((left, brand) => left.replace(new RegExp(`(^|\\s)${fold(brand).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=\\s|$)`), " "), fold(piece)).trim());
+    const isBrand = (i: number) => !/[a-z]/.test(brandless[i]!) || tidy(brandless[i]!).every((w) => SHORT.has(w));
+    const isTrait = (i: number) => heard[i]!.length === 0 || isBrand(i) || tidy(brandless[i]!).every((w) => SHORT.has(w) || WHICH.has(w) || measures(w));
+    let named = pieces.map((_, i) => i).filter((i) => !isTrait(i));
+    // "Lavazza, decaf"
+    if (named.length === 0 && pieces.some((_, i) => isBrand(i))) named = pieces.map((_, i) => i).filter((i) => !isBrand(i)).slice(0, 1);
+    const form = named.length === 2 ? named.find((i) => heard[i]!.every((w) => FORMS.has(kindOf(w) ?? w))) : undefined;
+    if (form === undefined ? named.length !== 1 : !named.every((i) => i === form || heard[i]!.every((w) => FLAVOR_WORDS.has(w) || FLAVORS.has(w)))) return all;
+    if (form !== undefined && pieces.some((piece) => COUNTED.test(piece) || /^\d+ (?!\p{L}{2,3}\b)/u.test(piece))) return all;
+    const head = form === undefined ? named[0]! : named.find((i) => i !== form)!;
+    const rest = pieces.filter((_, i) => i !== head);
+    const one = [pieces[head]!, ...rest].join(" ");
+    const [both, alone] = [search(one), search(pieces[form ?? head]!)];
+    if (both.missing?.length) return all;
+    const theirs = [...alone.items, ...alone.related];
+    if (both.items.length > 0) return both.items.every((p) => theirs.includes(p)) ? one : all;
+    // "Tea, decaf": nothing is just that, and "decaf tea" says so.
+    const drink = heard[head]!.length > 0 && heard[head]!.every((w) => /^(?:tea|coffee|espresso)$/.test(w));
+    const leaf = rest.every((piece) => read(piece).all.includes("teabag")) && alone.items.length > 0 && alone.items.every((p) => p.layer === "tea");
+    return both.related.length > 0 && (drink || leaf || alone.items.length === 0) && both.related.every((p) => theirs.includes(p)) ? one : all;
+  };
+  const whole = join(text);
+  return whole !== text || !text.includes("\n") ? whole : text.split("\n").map(join).join("\n");
+}
+
 /** The search, and then the last check on what it found. */
 function listed(words: string, typed: string, typing = false): Found {
   const said = sought(words, typed);
@@ -2115,8 +2180,8 @@ function listed(words: string, typed: string, typing = false): Found {
   return found.items.length > 0 && ANOTHERS.test(fold(words)) ? { ...found, understood: false, sure: false } : found;
 }
 const ANOTHERS = new RegExp(`^(?!.*\\b(?:not|no|instead of|rather than|without|except|from|like|replac\\w+|used to \\w+|use|using|out of) (?:\\w+ )?(?:${[...RIVALS].join("|")}|da vinci)\\b).*\\b(?:${[...RIVALS].filter((one) => one !== "swiss").join("|")}|da vinci)\\b`);
-const NO_SELLERS = "We don’t list best sellers. Ask us.";
-/** Nobody here can say what sells. What else they asked is still answered. */
+const NO_SELLERS = "Ask us what’s selling well right now.";
+/** These pages don't say what sells best now, and the supplier's own site does show best sellers. What else they asked is still answered. */
 function sellers({ rest, asks }: { rest: string; asks: boolean }, typed: string): Found {
   const found = isOurs(rest) ? listed(rest, typed) : undefined;
   if (found && !asks) return found;
@@ -2126,7 +2191,7 @@ function sellers({ rest, asks }: { rest: string; asks: boolean }, typed: string)
 export { refuses };
 /** True when what they wrote turns down the thing they tapped: an item, a maker, a brand or something we print. */
 export function turnsDown(text: string, name: string, p?: Product): boolean {
-  const words = saidPlainly(spelled(text, (word) => EVERYDAY.has(word)).text);
+  const words = saidPlainly(withoutTheirs(spelled(text, (word) => EVERYDAY.has(word)).text, isOurs));
   return p ? refuses(words, p) : notThese(words, [name]).length > 0;
 }
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */

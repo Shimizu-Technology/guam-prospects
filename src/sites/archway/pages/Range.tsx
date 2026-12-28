@@ -326,7 +326,7 @@ export function RangePage() {
   else if (partners.length > 0 && related.length === 0) line = `${partners.join(", ").replace(/, (?=[^,]*$)/, " and ")} ${partners.length === 1 ? "is one of" : "are among"} our brands. Ask which items and sizes we carry.`;
   else if (items.length === 0 && leads.length > 0 && (!unlisted || leads.some((lead) => lead.to))) line = onlyAsk ? "Ask us." : "Here’s where to go:";
   else if (items.length + related.length === 0) line = "We don’t see that here. Ask us.";
-  else if (!understood && !sure && !typing) line = "Closest matches. We’ll send your exact words.";
+  else if (!understood && !sure && !typing) line = "Closest matches. Preview your question as written.";
   // Whenever the list isn't the whole answer, the first thing under the search is a way to send it.
   const box = q !== "" && answer !== LOADING && ((onlyAsk && !heading) || (items.length === 0 && leads.length === 0) || partners.length > 0 || (!understood && !sure && (!typing || items.length + related.length === 0))) && (onlyAsk || !leads.some((lead) => lead.ask?.question === q));
   // Whatever was left out, not found or not checked, one tap still sends the whole question.

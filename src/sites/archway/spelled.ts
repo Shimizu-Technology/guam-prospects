@@ -8,7 +8,7 @@ const NAMES = ["Mighty Leaf", "Big Train", "Devil Mountain", "Frozen Bean", "Lot
 
 /** The way it sounds, near enough: "mitey" is mighty, "leef" is leaf, "trane" is train. */
 const sound = (word: string) =>
-  word.replace(/igh/g, "i").replace(/ph/g, "f").replace(/ck/g, "k").replace(/z/g, "s").replace(/(.)\1+/g, "$1").replace(/ey$|ie$|i$/, "y").replace(/ea/g, "e").replace(/a[iy]/g, "a").replace(/(?<![aeiou])e$/, "").replace(/([aeiou][^aeiou])e$/, "$1");
+  word.replace(/igh/g, "i").replace(/ph/g, "f").replace(/ck/g, "k").replace(/z/g, "s").replace(/(.)\1+/g, "$1").replace(/ey$|ie$|i$/, "y").replace(/ea/g, "e").replace(/a[iy]/g, "a").replace(/(^|[^aeiou])e$/, "$1").replace(/([aeiou][^aeiou])e$/, "$1");
 
 const isNear = (typed: string, name: string) => typed.length > 3 && (sound(typed) === sound(name) || slips(typed, name) <= (name.length > 6 ? 2 : 1));
 

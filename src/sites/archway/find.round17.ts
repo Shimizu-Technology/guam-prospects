@@ -9,7 +9,7 @@ const LEAF = of((p) => p.brand === "Mighty Leaf Tea");
 const SYRUP = of((p) => p.layer === "syrup" && /syrup/i.test(p.name));
 const VANILLA = "puremade-vanilla-syrup puremade-zero-sugar-vanilla-syrup sugar-free-vanilla-syrup";
 const MEDIUM = "black-label colombian-supremo decaf-colombian-supremo jamaican-blue-mountain kona-fancy";
-const SELLERS = "We don’t list best sellers. Ask us.";
+const SELLERS = "Ask us what’s selling well right now.";
 const DECAF = "These are decaf. Neither page confirms zero caffeine.";
 
 interface See {
