@@ -94,7 +94,7 @@ export interface Unsettled {
 }
 const NO = /^(.*?)(?:^|\s)(?:(?:but|and)\s+)?(?:no|not|without|w\/o|except|skip|minus|hold)(?:\s+(?:the|any|more))*\s+(\S.*)$/i;
 /** These start something they want, and so does an amount. */
-const WANTS = /^(?:(?:and|but)\s+)?(?:also|plus|then|need|want|send|get|give|add|just|only|we|i|please|pls|can|could|make|instead|any|other|another|plain|regular)\b|^(?:(?:and|but)\s+)?(?:\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|some|more|half)\s)/i;
+const WANTS = /^(?:(?:and|but)\s+)?(?:also|plus|then|need|want|send|get|give|add|just|only|we|i|please|pls|can|could|make|instead|any|other|another|plain|regular|do|does|have|got|how|what|which|is|are|maybe|whatever)\b|^(?:(?:and|but)\s+)?(?:\d|(?:an?|one|two|three|four|five|six|seven|eight|nine|ten|twelve|some|more|half)\s)/i;
 const AMOUNT_LAST = /\s(?:x\s?)?\d+\s*(?:x|cs|cases?|bx|box(?:es)?|bags?|ctns?|cartons?|pcs|trays?|dozen|each|ea)?\s*$/i;
 const THANKS = /[\s,]*\b(?:please|pls|plz|thanks|thank you|thx|tnx|salamat|lang)\b[\s.!]*$/i;
 
