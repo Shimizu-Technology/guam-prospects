@@ -352,7 +352,7 @@ const NAY = [(x, y) => `no ${x}`, (x, y) => `no ${x} or ${y}`, (x, y) => `no ${y
 const refusing = (list, is, thing) => list.flatMap((x, i) => { const y = list[(i * 3 + 1) % list.length]; return NAY.map((say, k) => [`${thing(x, i)}${k % 2 || k === 6 ? ", " : " "}${say(x, y)}`, x, (l) => is(l, x) || (/ (?:and|or) /.test(say("", "")) && is(l, y))]); });
 const cleared = ([typed, , is]) => tryOne(typed, (a) => { const l = shown(a).find(is); return l ? `shows ${row(l)}` : a.leftOut.length > 0 && shown(a).length === 0 ? "left out, with nothing shown" : ""; });
 /** "No 16 to 20" is a count, so what comes in no counts still shows. */
-const COUNT_NO = /\bno (?:\d+ ?(?:to|thru|-) ?\d+|12 [x×] 1 lb)/;
+const COUNT_NO = /\bno (?:\d+ ?(?:to|thru|-) ?\d+|12 [x×] 1 lb|(?:\d+, )*\d+ or \d+ (?:oz|pack))/;
 const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 for (const [first, seconds] of kinds.filter(([, l]) => l.length > 3))
   group(`${first.toLowerCase()}, except: none of it shown`, refusing(seconds.map((s) => s.toLowerCase()), (l, x) => new RegExp(`(?<!W/O |W/OUT |LESS |NON-|CLAM )\\b${x}\\b(?! LESS|-OFF| OFF)`, "i").test(l.description), () => first.toLowerCase()), cleared);

@@ -1,4 +1,5 @@
 import { foodInEnglish, putOff, saysNo, signature } from "../../kit/diet";
+import { refusals } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { claimsIn, claimsOn, needIn, type Need } from "./claims";
@@ -2355,7 +2356,7 @@ function withoutWho(said: string, pages: Book): string {
   const short = /[a-z]{3}/i.test(left) ? left : typed;
   // "No foam cups, plates, trays": the no is over every line of it.
   const over = short.match(new RegExp(`^((?:\\W*(?:please|pls))?\\W*no (?:${MATERIAL}))( [^,;:.!?\\n]+(?:,[^,;:.!?\\n]+?){2,}?)(?:[\\s,]*\\b(?:please|pls|thanks?|thank you)\\b)*[\\s.!]*$`, "i"));
-  const plain = asNo(short, pages).replace(/,? \(((?:not|no) [a-z][^()\n]*)\)/gi, (all: string, no: string) => ((thingsNamed(no, pages) ?? []).length === 1 ? `, ${no}` : all)).replace(/\b(?:a )?couple(?: of)? (?=(?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2 ").replace(/\bsend over\b/gi, "send").replace(/(?<=[a-z\d])\s*[,.;]\s*(?:and |but )?(?:don['’]?t|do not) be late\b/i, "").replace(/(?<=[a-z]) only,? no (?=[a-z])/i, ", no ").replace(/(?<=\b)([a-z]{3,}) n (?=([a-z]{3,}))/gi, (all: string, a: string, b: string) => (!/^(?:mac|macaroni|half|salt|sweet|surf|cookies?|peanut|fish|pork|rice|beans?)$/i.test(a) && [a, b].every((name) => (thingsNamed(name, pages) ?? []).length === 1) ? `${a} and ` : all)).replace(/\b4 da (?=weekend|week|party|fiesta)/gi, "for the ").replace(/\b(no|not|non) ([a-z]+(?:ed|less)) (?:cuts?|pieces?)\b/gi, "$1 $2").replace(/^(\W*(?:\d+ ?(?:cs|cases?) )?)([a-z][a-z ]*?),? fresh,? never frozen\b/i, "$1fresh $2").replace(/(?<=[a-z]),? (?:is |are )?no longer (?:needed|wanted)\b/i, " not needed").replace(/\b(?:(?:we|i) )?(?:(?:really|just) )?(?:don['’]?t want to|do not want to|don['’]?t wanna|can['’]?t|cannot|can not) (?:run|be) out of (?=[a-z])/gi, "need ").replace(/^\W*(?:(?:we|i) )?(?:don['’]?t|do not) have any (?:more )?([a-z][a-z ]*?) left\b(?: for (?:the |this )?(?:weekend|week|party|event|fiesta|today|tomorrow))?/i, (all: string, thing: string) => ((thingsNamed(thing, pages) ?? []).length === 1 ? `need ${thing}` : all)).replace(/\b(?:it['’]?s )?not (?:a |an )?(?:very |that |super )?(?:huge|big|large) (?:order|one)\b[\s,.;:-]*(?:(?:but|just) )*/gi, "").replace(/\b(?:you guys|you all|y['’]?all)(?= (?:send|bring|drop|deliver|ship)\b)/gi, "you").replace(/\b(today|tomorrow|tmrw|tmr|mon|tues?|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday) (?:morning|afternoon|evening)\b/gi, "$1");
+  const plain = asNo(short, pages).replace(/,? \(((?:not|no) [a-z][^()\n]*)\)/gi, (all: string, no: string) => ((thingsNamed(no, pages) ?? []).length === 1 ? `, ${no}` : all)).replace(/\b(?:a )?couple(?: of)? (?=(?:cases?|cs|box(?:es)?|bags?|packs?)\b)/gi, "2 ").replace(/\bsend over\b/gi, "send").replace(/(?<=[a-z\d])\s*[,.;]\s*(?:(?:and|but|please|pls) )*(?:don['’]?t|do not) be late\b/i, "").replace(/(?<=[a-z]) only,? no (?=[a-z])/i, ", no ").replace(/(?<=\b)([a-z]{3,}) n (?=([a-z]{3,}))/gi, (all: string, a: string, b: string) => (!/^(?:mac|macaroni|half|salt|sweet|surf|cookies?|peanut|fish|pork|rice|beans?)$/i.test(a) && [a, b].every((name) => (thingsNamed(name, pages) ?? []).length === 1) ? `${a} and ` : all)).replace(/\b4 da (?=weekend|week|party|fiesta)/gi, "for the ").replace(/\b(no|not|non) ([a-z]+(?:ed|less)) (?:cuts?|pieces?)\b/gi, "$1 $2").replace(/^(\W*(?:\d+ ?(?:cs|cases?) )?)([a-z][a-z ]*?),? fresh,? never frozen\b/i, "$1fresh $2").replace(/(?<=[a-z]),? (?:is |are )?no longer (?:needed|wanted)\b/i, " not needed").replace(/\b(?:(?:we|i) )?(?:(?:really|just) )?(?:don['’]?t want to|do not want to|don['’]?t wanna|can['’]?t|cannot|can not) (?:run|be) out of (?=[a-z])/gi, "need ").replace(/^\W*(?:(?:we|i) )?(?:don['’]?t|do not) have any (?:more )?([a-z][a-z ]*?) left\b(?: for (?:the |this )?(?:weekend|week|party|event|fiesta|today|tomorrow))?/i, (all: string, thing: string) => ((thingsNamed(thing, pages) ?? []).length === 1 ? `need ${thing}` : all)).replace(/\b(?:it['’]?s )?not (?:a |an )?(?:very |that |super )?(?:huge|big|large) (?:order|one)\b[\s,.;:-]*(?:(?:but|just) )*/gi, "").replace(/\b(?:you guys|you all|y['’]?all)(?= (?:send|bring|drop|deliver|ship)\b)/gi, "you").replace(/\b(today|tomorrow|tmrw|tmr|mon|tues?|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday) (?:morning|afternoon|evening)\b/gi, "$1");
   // "Forks(no) napkins(yes)", "forks: no napkins: yes", "forks=no, napkins=yes".
   const marked = plain.replace(/^\W*(?:(?:hi|hey|hello|please|pls)\b[\s,.!]*)+/i, "").replace(/(?:[\s,.!]*\b(?:please|pls|plz|thanks?|thank you)\b)+[\s.!]*$/i, "");
   const marks = [...marked.matchAll(/([a-z][a-z' ]*?)(?:\s*\(\s*(yes|no)\s*\)|\s*[:=]\s*(yes|no)\b|\s+(yes|no)(?=\s+[a-z]|[\s.!]*$))[\s,.;]*/gi)];
@@ -2370,11 +2371,18 @@ function withoutWho(said: string, pages: Book): string {
   return head && !NOT_AN_ORDER.test(asked) && !/^(?:have|got|skip|remove|cancel|delete)$/i.test(name.trim()) && !/^\p{Ll}(?!.*['’]s\b)/u.test(name) && !saysNo(name) && (thingsNamed(name, pages, true) ?? []).length === 0 ? asked.slice(head.length) : asked;
 }
 /** Three more ways to say "rice, no napkins", put that way so the rest of the search reads them as it does any other. */
+const PER = "oz|ounces?|lbs?|pounds?|g|kg|ml|gal|gallons?|in|inch|inches|ct|count|packs?|pk|pcs?|pieces?";
 const NO_ROOM = /^\W*(?:(?:hi|hey|hello|sorry)\W+)?(?:(?:we|i)(?:['’]?(?:re|m)| are| am| have)? )?(?:(?:all|completely|totally) )?(?:out of|no(?: more)?) (?:[a-z]+ )?(?:space|room)(?: left)? for (?:the |any |more )*(?<no>[^,.;!?\n\d]+?)\s*(?:[,.;]\s*(?:so )?|\bso )(?:(?:we|i|just|only|need|want|send|get) )+(?<yes>[^,.;!?\n]+?)[\s.!]*$/i;
 const CROSSED = /^(?<yes>[^,.;!?()\n]+?),? \(x (?<no>[a-z][^,.;!?()\n\d]+?)\)[\s.!]*$/i;
+/** "Napkins no, forks". */
+const NO_AFTER = /^\W*(?<no>[a-z][a-z ]*?) no\s*,\s*(?<yes>[a-z][a-z ]*?)[\s.!]*$/i;
 const PLEASE_NOT = /^(?<yes>[^,.;!?()\n]+?),? but (?:please|pls) (?:do not|don['’]?t) (?:include|add|send) (?:any |the )?(?<no>[^,.;!?()\n\d]+?)[\s.!]*$/i;
+/** "10 forks no napkins 5 rice": the next amount starts the next item. */
+const NO_BETWEEN = new RegExp(`^\\W*(?<first>\\d{1,3} [a-z][a-z ]*?),? no (?<not>[a-z][a-z ]*?) (?<then>\\d{1,3} (?!(?:${PER}|cs|cases?)\\W*$)[a-z][a-z ]*?)[\\s.!]*$`, "i");
 function asNo(typed: string, pages: Book): string {
-  const { yes, no } = [NO_ROOM, CROSSED, PLEASE_NOT].map((said) => typed.match(said)?.groups).find((said) => said) ?? {};
+  const { first, not, then } = typed.match(NO_BETWEEN)?.groups ?? {};
+  if (first && not && then && [first, not, then].every((name) => !saysNo(name) && (thingsNamed(name, pages) ?? []).length === 1)) return `${first}, ${then}, no ${not}`;
+  const { yes, no } = [NO_ROOM, CROSSED, PLEASE_NOT, NO_AFTER].map((said) => typed.match(said)?.groups).find((said) => said) ?? {};
   return yes && no && !saysNo(yes) && !saysNo(no) && [yes, no].every((name) => (thingsNamed(name, pages) ?? []).length === 1) ? `${yes}, no ${no}` : typed;
 }
 const MATERIAL = "foam|styrofoam|plastic|paper|wooden|wood|bamboo|metal|aluminum|foil|glass";
@@ -2573,9 +2581,47 @@ function noBeatsYes(first: Found, asked: string, not: string[], pages: Book): Fo
   });
   return gone.length > 0 ? { ...less, leftOut: [...less.leftOut, ...gone.map((name) => { const at = lower.indexOf(name); return at < 0 ? name : asked.slice(at, at + name.length); })] } : less;
 }
-/** The search itself. The check runs this one, so nothing that goes wrong is hidden by the net above. */
+/** Words around one wanted thing that change nothing about it. Any other word, and a person reads the message. */
+const SAYS_NOTHING = new Set("what which about do does did can could would will have has had got get need want wanted send bring order ordered recommend suggest is are be there so just only then instead too large small big dont".split(" "));
+/**
+ * "Napkins no, forks", "forks no napkins 28 oz": one thing wanted, and everything refused is on the list by its own name.
+ * The kit reads which is which, and it's put as "forks 28 oz, no napkins" for the search. Null where anything else is said,
+ * or where what they said no to could make someone ill.
+ */
+function saidPlainly(typed: string, pages: Book): { text: string; loosely: boolean } | null {
+  const one = (name: string) => (thingsNamed(name, pages) ?? []).length === 1;
+  const kept = typed.match(/^\W*(?:(?:please|pls) )?(?:don['’]?t|do not|never) (?:cancel|drop|remove|skip) (?:the |my |our )?(?<yes>[a-z][a-z ]*?)(?: please| pls)?[\s.!]*$/i)?.groups?.yes;
+  if (kept) return one(kept) && !saysNo(kept) ? { text: kept, loosely: false } : null;
+  // "No fewer than six per pack" is a limit the list may not settle, so what's shown is only the closest.
+  const least = typed.replace(/[\s,]*\b(?:no|not) (?:fewer|less) than (?:\d+|one|two|three|four|five|six|eight|ten|twelve|a dozen) (?:per|to a|in a|each|a) ?(?:pack|case|box|bag)?[\s.!]*$/i, "");
+  if (least !== typed) return one(least) && !saysNo(least) ? { text: least, loosely: true } : null;
+  if (ABOUT_THEM.test(typed.toLowerCase())) return null;
+  const read = typed
+    .replace(/\b(instead of [a-z][a-z ]*?),? (?=(?:what|which) )/i, "$1, ")
+    .replace(/^\W*(?:(?:we|i) )?(?:ordered|got|bought) ([a-z][a-z ]*?) by (?:mistake|accident)\b/i, "no $1");
+  const { refused, wanted } = refusals(read);
+  if (refused.length === 0) return null;
+  /** The buyer's own spelling of it. */
+  const inFull = (stems: string[]) => typed.match(new RegExp(`\\b${stems.map((w) => `${w.replace(/[^a-z0-9]/g, "")}[a-z]*`).join("\\W+")}`, "i"))?.[0];
+  const noes = refused.map(inFull);
+  if (!noes.every((no) => no && one(no) && !mayHurt(no) && !INGREDIENT.test(single(no.toLowerCase())) && lookUp(pages.every, pages, no, false)?.exact)) return null;
+  const rest = [...wanted].filter((w) => !SAYS_NOTHING.has(w));
+  const yes = inFull(rest.filter((w) => !/^\d/.test(w)));
+  if (!yes || !one(yes) || !lookUp(pages.every, pages, yes, false)?.exact) return null;
+  const sizes = [...typed.matchAll(new RegExp(`\\b\\d+(?:\\.\\d+)?[ -]?(?:${PER})\\b`, "gi"))].map(([size]) => size);
+  if (sizes.length > 1 || rest.filter((w) => /^\d/.test(w)).length !== sizes.length) return null;
+  return { text: `${[yes, ...sizes].join(" ")} no ${noes.join(" or ")}`, loosely: false };
+}
 /** What they asked for. The page puts it through `asTyped`, whose last step is the check on what they said no to. */
 export function findWanted(all: Line[], typed: string): Found {
+  const found = readWanted(all, typed);
+  if (found.guess || !cameToNothing(found) || found.facts.length > 0) return found;
+  const plain = saidPlainly(typed.trim().replace(/\s+/g, " "), bookOf(all));
+  const again = plain && readWanted(all, plain.text);
+  if (!again || again.guess || again.lines.length === 0) return found;
+  return plain.loosely ? { ...again, kind: "closest" } : again;
+}
+function readWanted(all: Line[], typed: string): Found {
   const pages = bookOf(all);
   const asked = byName(all, pages, typed.trim().replace(/\s+/g, " ")) ? typed : withoutWho(typed, pages);
   const { found, not } = findTheirs(all, asked, pages);

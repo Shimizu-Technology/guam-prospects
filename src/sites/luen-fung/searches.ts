@@ -1937,7 +1937,11 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ...["napkins", "forks"].flatMap((no): [string, RegExp[], RegExp][] => ["all out of space for B so only rice", "rice (x B)", "rice but please do not include B", "rice only no B", "rice but no B or trash bags"].map((said) => [said.replace("B", no), [/^RICE/], /NAPKIN|FORK|TRASH/])),
   ["all out of space for chicken wings so only napkins", [/NAPKIN/], /WING/],
   ["chicken wings (x rice)", [/WING/], /RICE/],
-  ["shrimp no tails 16/20", [/^SHRIMP.*16\/20.*T-OFF/], /T-ON/],
+  ["10 forks no napkins 5 rice", [/FORK/, /^RICE/], /NAPKIN/],
+  ...["napkins no, forks", "dont cancel the forks", "forks no napkins 28 oz", "forks no napkins 6 pack", "i dont want napkins, what about forks", "send forks, NOT the napkins ones, those are too big", "instead of napkins what forks do you recommend", "forks fresh, please dont be late", "forks, no fewer than six per pack", "forks except napkins or any other chicken wings", "we ordered napkins by mistake, wanted forks", "why is there no forks", "you have no forks?"].map((said): [string, RegExp[], RegExp] => [said, [/FORK/], /NAPKIN|WING/]),
+  ["rice no napkins or anything with chicken wings", [/^RICE/], /NAPKIN|WING/],
+  // A no to shellfish may be what makes them ill, so a person reads it.
+  ...["squid no, shrimp", "forks no shrimp 28 oz", "instead of crab what forks do you recommend", "rice no napkins or anything with shrimp", "we ordered shrimp by mistake, wanted forks"].map((said): [string, null[]] => [said, [null]]),
   ["straws no wrap and napkins no cocktail", [/STRAW/, /NAPKIN/], /COCKTAIL|FLEXIBLE WRAP/],
   ["cancel the shrimp keep the squid", [/SQUID/], /SHRIMP/],
   ["drop off the forks, need napkins", [/FORK/, /NAPKIN/]],
