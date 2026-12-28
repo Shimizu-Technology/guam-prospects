@@ -1673,22 +1673,16 @@ function packed(found: Found): Found {
 }
 /** Everything a row says: whose it is, its name, size, scents and kind. Every Mentos is "mints", whatever its flavor. */
 const says = (brand: Brand, item: Posted) => [brand.name, item.name, item.size, item.kinds, brand.is, brand.id === "mentos" ? "" : item.is].filter(Boolean).join(" ");
-/** What the last check reads: their words, with "no candy, just Skittles" and "Twix, if no Skittles" put as what they'd take, and "Dove I don't need" and "Dove - no" with the "no" in front. */
-const theirWords = (typed: string) =>
-  typed
-    .replace(/\bSt\.(?= ?I)/gi, "St")
-    .replace(JUST, justOne)
-    .replace(/\bif (?:there(?:[’']?s| is| are) |you have |(?:it|its|it[’']s) )?(?:no|not|none)\b/gi, ", need")
-    .replace(/([^–—,;\n]{2,40}?) [-–—:] no\b[ ,;]*([^–—,;\n]{2,40}?) [-–—:] yes\b/gi, "no $1, need $2")
-    .replace(/(^|[.,;!?\n] *)([^.,;!?\n]{2,60}?),? (?:is |are )?(?:the one |what )?(?:i|we) (?:do not|don[’']?t) (?:need|want)(?: *[.;!?\n]+|$)/gi, "$1no $2. ");
+/** What the last check reads: their words, with "no candy, just Skittles" put as what they'd take. */
+const theirWords = (typed: string) => typed.replace(/\bSt\.(?= ?I)/gi, "St").replace(JUST, justOne);
 /**
  * The last step before anything shows. Whatever was read above, no row stays that says something they turned down.
  * It only takes away. With nothing left, their words go to Cosmos.
  */
-function lastCheck(found: Found): Found {
+function lastCheck(found: Found, typing = false): Found {
   const text = theirWords(found.typed);
   if (found.typed === "" || refusals(text).refused.length === 0) return found;
-  const gone = (card: Brand, items: Posted[]) => new Set(items.filter((item) => ruledOut(text, says(card, item))));
+  const gone = (card: Brand, items: Posted[]) => new Set(items.filter((item) => ruledOut(text, says(card, item), typing)));
   const [posted, asked] = [new Map(found.posted), new Map(found.asked)];
   const brands = found.brands.filter((brand) => {
     const items = found.posted.get(brand.id) ?? brand.posted;
@@ -1699,9 +1693,9 @@ function lastCheck(found: Found): Found {
     asked.set(brand.id, wanted.length);
     return wanted.length > 0;
   });
-  const kept = (name: string) => !ruledOut(text, `${BRANDS.find(({ id }) => OLDER.some((one) => one.name === name && one.under === id))?.name ?? ""} ${name}`);
+  const kept = (name: string) => !ruledOut(text, `${BRANDS.find(({ id }) => OLDER.some((one) => one.name === name && one.under === id))?.name ?? ""} ${name}`, typing);
   const [older, more] = [found.older.filter(kept), found.more.filter(kept)];
-  const guess = found.guess && lastCheck(found.guess);
+  const guess = found.guess && lastCheck(found.guess, typing);
   const offered = found.offer && BRANDS.find(({ id }) => id === found.offer!.id);
   const offer = offered && gone(offered, offered.posted).size === offered.posted.length ? undefined : found.offer;
   const same = brands.every(({ id }) => posted.get(id) === found.posted.get(id)) && brands.length === found.brands.length && older.length === found.older.length;
@@ -1709,7 +1703,7 @@ function lastCheck(found: Found): Found {
   if (same) return rest;
   if (brands.length + older.length === 0) return { ...START, kind: found.kind === "diet" ? "diet" : "unsure", brands: [], posted: new Map(), left: true, ruled: true, typed: found.typed };
   // "OMO (not lavender) and Air Wick": Air Wick's one name here says lavender, so it's named as not matched.
-  const lost = found.brands.filter((brand) => !brands.includes(brand) && fold(found.typed).includes(fold(brand.name)) && !ruledOut(text, brand.name)).map(({ name }) => name);
+  const lost = found.brands.filter((brand) => !brands.includes(brand) && fold(found.typed).includes(fold(brand.name)) && !ruledOut(text, brand.name, typing)).map(({ name }) => name);
   return { ...rest, kind: found.kind === "all" ? "match" : brands.length === 0 && found.kind !== "diet" ? "older" : found.kind, brands, posted, asked, older, left: true, ruled: true, named: false, called: undefined, ...(lost.length > 0 && { lost: each([...(found.lost ?? []), ...lost]) }) };
 }
 export const find = (typed: string): Found => lastCheck(settled(typed));
@@ -1728,7 +1722,7 @@ function settled(typed: string): Found {
  * The same while a word is still being typed. The start of any name here is a match, and nothing says it wasn't found:
  * that waits until they stop. A "no" takes its packs away at once all the same.
  */
-export const soFar = (typed: string): Found => lastCheck(midway(typed));
+export const soFar = (typed: string): Found => lastCheck(midway(typed), true);
 function midway(typed: string): Found {
   const found = answered(typed);
   const brands = starting(found.typed);
