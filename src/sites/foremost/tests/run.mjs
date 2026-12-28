@@ -22,6 +22,7 @@ import { answer, done, PRODUCTS, searchProducts } from "./load.mjs";
 import { leftTest, ruledTest, typedTest } from "./typed.mjs";
 import { dateTest, slipTest } from "./slips.mjs";
 import { pairTest, useTest } from "./uses.mjs";
+import { insteadTest, packTest } from "./packs.mjs";
 import { noRowJoinedTest, noRowTest } from "./norow.mjs";
 import { misreadTest } from "./misread.mjs";
 import { eachTest, sizeTest } from "./sizes.mjs";
@@ -91,4 +92,4 @@ for (const want of cases) {
 }
 console.log(`${cases.length - wrongs} of ${cases.length} buyers' searches right`);
 const notTyped = typedTest([...fresh.map(({ search }) => search), ...cases.map(({ search }) => search)]);
-await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + afterTest() + freeTest() + Math.max(0, swapTest() - 10) + namesTest() + noRowTest() + noRowJoinedTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));
+await done(failed + wrongs + notTyped + ruledTest() + leftTest() + slipTest() + dateTest() + useTest() + pairTest() + sizeTest() + eachTest() + placeTest() + outTest() + avoidTest() + noTest() + longTest() + bothTest() + mixTest() + bracketTest() + markTest() + contentsTest() + orderTest() + afterTest() + freeTest() + Math.max(0, swapTest() - 10) + namesTest() + noRowTest() + noRowJoinedTest() + packTest() + insteadTest() + politeTest(cases.map(({ search }) => search)) + Math.max(0, spellingTest() - 10) + misreadTest(cases));
