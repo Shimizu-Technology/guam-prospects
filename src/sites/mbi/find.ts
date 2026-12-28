@@ -2,7 +2,7 @@ import { dietRequest, FOODS, saysNo, signature, withoutHarmless } from "../../ki
 import { splitOrder, withoutHeading } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { searchItems } from "../../kit/search.ts";
-import { bothOf, eithers, mayBeInside, NO_FLAVOR, NO_SCENT, NO_SUBSTITUTES, NO_SWAPPING, NOTE, PACKING, withoutPaper } from "./either.ts";
+import { bothOf, eithers, mayBeInside, NO_FLAVOR, NO_SCENT, NO_SUBSTITUTES, NO_SWAPPING, NOTE, otherThan, PACKING, runningOut, withoutPaper } from "./either.ts";
 import type { Product } from "./hours";
 import { KINDS } from "./kinds.ts";
 import { PLACE_WORDS, withoutPlaces } from "./places.ts";
@@ -851,14 +851,16 @@ function withoutFlavorOrScent(products: readonly Product[], text: string): Found
 
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
-  const exactly = text.replace(NO_SUBSTITUTES, "");
+  // "4 cs ketchup no subs for Tumon Cafe Friday": who it's for comes after the thing.
+  const [named_ = ""] = text.split(NO_SUBSTITUTES);
+  const exactly = /\p{L}{3}/u.test(named_) ? named_ : text.replace(NO_SUBSTITUTES, "");
   if (exactly !== text && /\p{L}{3}/u.test(exactly)) {
     const got = find(products, exactly);
     if (got.unsure || got.untold || got.refused || got.service) return { ...got, text };
     return got.items.length > 0 ? { ...got, text, like: [], whole: got.missing.length === 0 } : { ...EMPTY, text, known: true };
   }
   if (NO_SWAPPING.test(text)) return { ...EMPTY, text, untold: true, refused: true };
-  for (const bare of [withoutPaper(text), saysNo(text) || bothOf(text) ? text : text.replace(/(?<=\p{L}{3})\s+too(?=[\s.!?]*$)/iu, ""), saysNo(NOTE.exec(text)?.[0] ?? "") ? text : text.replace(NOTE, ""), text.search(PACKING) < 0 ? text : text.replace(PACKING, " ").replace(/^[\s,;.]*(?:just |only )?|[\s,;]+$/g, "")]) {
+  for (const bare of [withoutPaper(text), runningOut(text), otherThan(text), saysNo(text) || bothOf(text) ? text : text.replace(/(?<=\p{L}{3})\s+too(?=[\s.!?]*$)/iu, ""), saysNo(NOTE.exec(text)?.[0] ?? "") ? text : text.replace(NOTE, ""), text.search(PACKING) < 0 ? text : text.replace(PACKING, " ").replace(/^[\s,;.]*(?:just |only )?|[\s,;]+$/g, "")]) {
     if (bare === text || !/\p{L}{3}/u.test(bare)) continue;
     const got = find(products, bare);
     if (got.items.length + got.like.length > 0 || (got.refused && !got.untold)) return { ...got, text };

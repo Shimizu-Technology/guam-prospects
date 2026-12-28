@@ -1016,11 +1016,12 @@ test("“original” in a printed name isn’t “no flavor”, and neither is a
 });
 
 test("last time and this time, besides, if not, and “20z”", () => {
-  const forms = [["last time A, this time B", 0, 1], ["last week 2 cs A, this week 3 cs B", 0, 1], ["A last time, B this time", 0, 1], ["besides A we also need B", 1, 1], ["besides A we need B too", 1, 1], ["besides A what do you have", 0, 0], ["do not include A with my B", 0, 1], ["A if you have it, if not B", 1, 1], ["B if no A", 1, 1], ["the customers dont like A, send B", 0, 1], ["nobody buys A, send B", 0, 1], ["A exclude B", 1, 0], ["2 cs A. no B", 1, 0], ["I need A. Please leave out B", 1, 0], ["A. skip the B", 1, 0], ["5 cs A 20z", 1, 0]];
+  const forms = [["last time A, this time B", 0, 1], ["last week 2 cs A, this week 3 cs B", 0, 1], ["A last time, B this time", 0, 1], ["besides A we also need B", 1, 1], ["besides A we need B too", 1, 1], ["besides A what do you have", 0, 0], ["do not include A with my B", 0, 1], ["A if you have it, if not B", 1, 1], ["B if no A", 1, 1], ["the customers dont like A, send B", 0, 1], ["nobody buys A, send B", 0, 1], ["A exclude B", 1, 0], ["2 cs A. no B", 1, 0], ["I need A. Please leave out B", 1, 0], ["A. skip the B", 1, 0], ["5 cs A 20z", 1, 0],
+    ["got A, wanted B", 0, 1], ["you sent A, we ordered B", 0, 1], ["yes to B, no to A", 0, 1], ["no to A, yes to B", 0, 1], ["we got A last week so this week only B", 0, 1], ["5 cs B, A later", 0, 1], ["5 cs B. A next week", 0, 1], ["A no longer needed, B please", 0, 1], ["A, no longer needed. 5 cs B", 0, 1], ["no problem if out of A, 2 cs B is fine", 0, 1], ["dont want to run out of A this weekend", 1, 0], ["we dont have any A left for the weekend", 1, 0], ["4 cs A no subs for Tumon cafe Friday", 1, 0], ["not a huge order, just 2 cs A and 1 B", 1, 1]];
   const wrong = [];
   for (const [n, [a, b]] of pairsOf(["chips", "ketchup", "gum", "cream cheese", "corned beef", "coffee", "toothpaste", "dish soap", "cones", "Doritos", "Purex", "cookies"]).entries()) for (const [f, [form, first, second]] of forms.entries()) {
     if ((n + f) % 5) continue;
-    if (/cones|cookies/.test(a + b) && /exclude/.test(form)) continue;
+    if (/cones|cookies/.test(a + b) && /exclude|not a huge|no subs/.test(form)) continue;
     const typed = form.replace(/\b([AB])\b/g, (_, key) => (key === "A" ? a : b));
     const got = find(products, typed);
     const rows = ids([...got.items, ...got.like]);
@@ -1032,5 +1033,9 @@ test("last time and this time, besides, if not, and “20z”", () => {
   }
   assert.deepEqual(wrong, []);
   assert.deepEqual(ids(shownFor("need gum too")), ids(shownFor("gum")));
+  for (const [typed, out] of [["any other chips than Doritos", "doritos-nacho-cheese"], ["another gum than Eclipse", "eclipse-gum"]]) {
+    const rows = ids(find(products, typed).items);
+    assert.ok(rows.length > 0 && !rows.includes(out), typed);
+  }
   for (const typed of ["chocolate if no nuts", "ice cream if no milk", "besides nuts, need chocolate"]) assert.equal(shownFor(typed).length, 0, typed);
 });

@@ -42,6 +42,13 @@ const FORMS: RegExp[] = [
   made(`${HELLO}(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>[^,;]+?)\\s+(?:${ASK}(?:have|get|do|send|order|try)|${WANT})\\s*(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:please\\s+)?(?:don['’]?t|do\\s+not)\\s+(?:include|send|put|add|bring)\\s+(?:any\\s+|the\\s+)?(?<no>[^,;.]+?)\\s+with\\s+(?:my|our|this|the)\\s+(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:nobody|no\\s+one|(?:the\\s+|our\\s+|my\\s+)?(?:customers?|guests?|people|kids|staff|crew|they)(?:\\s+(?:here|really))*\\s+(?:don['’]?t|do\\s+not|doesn['’]?t|never|won['’]?t))\\s+(?:really\\s+|even\\s+)?(?:buys?|likes?|wants?|eats?|orders?|drinks?|touch(?:es)?|picks?)\\s+(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:so\\s+|but\\s+)?${WANT}(?<yes>.+?)(?:\\s+instead)?${WHEN}${END}`),
+  made(`${HELLO}(?:(?:we|i)\\s+|you\\s+(?:guys\\s+)?)?(?:got|received|sent|delivered|brought)\\s+(?:us\\s+|me\\s+)?(?:the\\s+)?(?<no>.+?)${GAP}(?:(?:we|i)\\s+)?(?:wanted|ordered|needed|asked\\s+for|meant)\\s+(?:the\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}yes\\s+(?:to|on|for)\\s+(?:the\\s+)?(?<yes>.+?)${GAP}no\\s+(?:to|on|for)\\s+(?:the\\s+)?(?<no>.+?)${WHEN}${END}`),
+  made(`${HELLO}no\\s+(?:to|on|for)\\s+(?:the\\s+)?(?<no>.+?)${GAP}yes\\s+(?:to|on|for)\\s+(?:the\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}${HAD}(?<no>.+?)\\s+${LAST}${GAP}${THIS}\\s*,?\\s*(?:${WANT})(?!same|again|more|another|double)(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*,?\\s+(?:(?:is|are)\\s+)?(?:no\\s+longer|not)\\s+needed\\s*[,;.]\\s*(?:just\\s+|only\\s+|but\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:it['’]?s\\s+)?(?:no\\s+problem|no\\s+worries|fine|ok|okay|all\\s+good)\\s+if\\s+(?:you\\s?['’]?re\\s+|you\\s+are\\s+)?out\\s+of\\s+(?:the\\s+)?(?<no>.+?)\\s*[,;.]\\s*(?<yes>.+?)(?:\\s+(?:is|are|will\\s+be|would\\s+be)\\s+(?:fine|ok|okay|good|great))?${WHEN}${END}`),
+  made(`${HELLO}(?<yes>.+)\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s+${LATER}${END}`),
   made(`${HELLO}${LAST}\\s*,?\\s*${HAD}(?<no>.+?)${GAP}${THIS}\\s*,?\\s*(?:${WANT})?(?!same|again|more|another|double)(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}${HAD}(?<no>.+?)\\s+${LAST}${GAP}(?:${WANT})?(?!same|again|more|another|double)(?<yes>.+?)\\s+${THIS}${END}`),
   made(`${HELLO}(?:${ASK})?(?:swap(?:\\s+out)?|trade|exchange)\\s+${OURS}(?<no>.+?)\\s+(?:for|to|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
@@ -95,7 +102,7 @@ export const PACKING = /(?:^\s*|[\s,.;]+)(?:and |but |with )?(?:no|without|w\/o|
 /** "Call before delivery - ask for Joe": a note to the driver. */
 export const NOTE = /[\s,.;–-]+(?:(?:and|but|please|pls|just) )*(?:(?:call|text|ring|phone) (?:me |us )?(?:first|ahead|before|when|upon|on|once|if)(?!\p{L})[^,.;\n]*|ask for \p{L}+)(?:\s*[-–,]\s*ask for \p{L}+)?[\s.!]*$/iu;
 /** "No substitutes": only the thing itself, and nothing close. */
-export const NO_SUBSTITUTES = /[\s,.;(–-]*(?:(?:and|but|please|pls) )*(?:no|without) (?:any )?(?:subs|substitut(?:es?|ions?|ing)|alternatives?|replacements?)(?: please| pls)?\)?[\s.!]*$/iu;
+export const NO_SUBSTITUTES = /[\s,.;(–-]*(?:(?:and|but|please|pls) )*(?:no|without) (?:any )?(?:subs|substitut(?:es?|ions?|ing)|alternatives?|replacements?)(?: please| pls)?\)?(?:[\s.!]*$|(?=\s+(?:for|at|to|by|on|deliver\w*)(?!\p{L})))/iu;
 /** "Don't swap ketchup for Doritos": which of the two is on the order, it doesn't say. */
 export const NO_SWAPPING = /\b(?:do ?n[o'’]?t|do not|never|did ?n[o'’]?t|did not) (?:ever |please )?(?:swap|switch|trade|exchange)(?:ed|ped)? .+ (?:for|to|with) /iu;
 
@@ -125,3 +132,14 @@ export function bothOf(text: string): { a: string; b: string } | undefined {
   if (last && !all.some((got) => got?.a) && (CANT_EAT.test(b.trim()) || /^(?:milk|fish|macadamias?(?: nuts?)?|beef|chicken)$/i.test(b.trim()))) return undefined;
   return { a: clean(a), b: clean(b) };
 }
+
+const RUN_OUT = /^\s*(?:(?:hi|hello|hey|so|please)[\s,!.]+)*(?:(?:we|i)\s+)?(?:really\s+)?(?:(?:do ?n[o'’]?t|do not|never)\s+want\s+to|can(?:no|['’]?)t|must\s+not|do ?n['’]?t\s+let\s+us)\s+run\s+out\s+of\s+/iu;
+const NONE_LEFT = /^\s*(?:(?:hi|hello|hey|so)[\s,!.]+)*(?:we|i)\s+(?:(?:do ?n[o'’]?t|do not)\s+have\s+any|have\s+no|got\s+no|ain['’]?t\s+got)\s+(?:more\s+)?([^,;.]+?)\s+left(?:\s+(?:for|by|at|in|before)\s+[^,;.]+)?[\s.!]*$/iu;
+/** "Don't want to run out of ketchup", "we don't have any Lay's left for the weekend": they need it. */
+export const runningOut = (text: string) => {
+  const more = text.replace(RUN_OUT, "");
+  if (more !== text) return more.replace(/\s+(?:(?:this|next|for the|over the|on the)\s+(?:weekend|week|month|holidays?|party|fiesta))[\s.!]*$/i, "");
+  return NONE_LEFT.exec(text)?.[1] ?? text;
+};
+/** "Any other chips than Doritos", "another gum than Eclipse". */
+export const otherThan = (text: string) => text.replace(/\b(?:(?:any|some|the)\s+)?(?:an)?other\s+((?:[\p{L}'’&-]+\s+){1,3}?)(?:than|besides|except)\s+(?=\p{L})/giu, "$1other than ");
