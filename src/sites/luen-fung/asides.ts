@@ -54,9 +54,12 @@ export const printsFrom = (row: string) => COUNTRIES.some(([, , is]) => is.test(
 
 /** "No broken bags" is how it should arrive, and no list can say so. It's something to ask. */
 const CONDITION = /[\s,;(–—-]*\b(?:but +)?((?:no|not|without|nothing|don['’]?t (?:send|want|give)(?: (?:me|us))?)(?: +(?:any|the))? +(?:broken|torn|ripped|damaged|leak(?:ing|y)|smashed|crushed|opened|open|spoiled|rotten|moldy|dirty|wet|bent|freezer[- ]?burn(?:ed|t)?|thawed)(?: +(?:up|or [a-z]+))?(?: +(?:bags?|sacks?|box(?:es)?|cases?|cartons?|cans?|packs?|packages?|packaging|bottles?|ones?|items?|products?|stuff|goods))?)\)?(?=\s*(?:$|[,.;!?)\n]|(?:and|plus|also|please|pls|thanks?)\b))/gi;
+/** So is what it comes in: the list prints "12/46 OZ", not whether that's a can. */
+const HELD_IN = /(?<=[a-z\d)])[\s,(–—-]+((?:only +(?:in +)?(?:cans|bottles|jars|cartons|boxes|pouches)|(?:in +)?(?:cans|bottles|jars|cartons|boxes|pouches) +only))\b\)?/gi;
 export function condition(typed: string): { said: string[]; rest: string } | null {
   const said: string[] = [];
-  const rest = typed.replace(CONDITION, (_: string, one: string) => { said.push(one); return " "; }).replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
+  const take = (_: string, one: string) => { said.push(one); return " "; };
+  const rest = typed.replace(CONDITION, take).replace(HELD_IN, take).replace(/ {2,}/g, " ").replace(/ +(?=[,;.])/g, "").trim();
   return said.length > 0 ? { said, rest } : null;
 }
 

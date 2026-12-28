@@ -45,6 +45,8 @@ export const tornSays = (torn: string[]) => `You asked for ${listed(torn.map((na
 const BY_THE_NAME = /(?:sauce|napkin|noodle|cracker|cookie|chip|bean|cup|plate|fork|spoon|glove|juice|drink|candy|vinegar|towel)s?$/i;
 /** "12 soy sauces from other brands". */
 export const othersSay = (n: number, name: string) => `${n} ${n === 1 ? `${oneOf(name)}${BY_THE_NAME.test(name) ? "" : " line"} from another brand` : BY_THE_NAME.test(name) ? `${oneOf(name).replace(/(?<=[^aeiou])y$/i, "ie")}s from other brands` : `${oneOf(name)} lines from other brands`}`;
+/** It could be read either way, so they're asked once. */
+export const eitherSays = (said: string) => `Do you want ${short(said)}, or no ${short(said)}?`;
 /** The brand they don't want isn't one of ours. */
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 

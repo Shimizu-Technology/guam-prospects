@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused, turnsDown } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted, findLines as safely, caught, asTyped } from "./find"; export { hidden, lessRefused, turnsDown } from "./lastcheck"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, ASKED_ONCE } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, askToo, othersSay, tornSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findWanted, safely, caught, hidden, lessRefused, turnsDown, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, ASKED_ONCE, openNow, daySays, goneSays, unclearSays, unlistedSays, askToo, othersSay, tornSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -55,7 +55,7 @@ if (asked[0] === "--short") {
   for (const typed of readFileSync(asked[1], "utf8").split("\n").filter(Boolean).map((t) => t.replaceAll("\\n", "\n"))) {
     const a = findLines(all, typed);
     if (process.env.ROWS) console.log([...a.lines, ...a.close, ...a.parts.flatMap((p) => p.lines)].map((l) => `      ${row(l)}`).join("\n"));
-    const name = (l) => l.description.slice(0, 38);
+    const name = (l) => l.description.slice(0, 38); if (a.either) console.log(`   EITHER ${JSON.stringify(a.either)}`);
     console.log(`${JSON.stringify(typed)}  [${a.guess ? "GUESS " : ""}${a.kind} ${a.lines.length}${a.close.length ? `+${a.close.length}` : ""}${a.produce ? " produce" : ""}] ${a.facts.map((f) => `<${f.slice(0, 40)}>`).join("")}${a.to ? ` to ${a.to}` : ""}${a.leftOut.length ? ` LEFT OUT ${a.leftOut.join(" | ")}` : ""}${a.missed ? ` MISSED ${a.missed}` : ""} ${a.lines.slice(0, 3).map(name).join(" ; ")}${a.kind === "order" ? heading(a) : ""}${a.parts.map((p) => ` {${p.typed}: ${p.kind} ${p.lines.length} ${p.lines[0] ? name(p.lines[0]) : ""}}`).join("")}${a.lines.length === 0 && a.close[0] ? ` ~ ${name(a.close[0])}` : ""}`);
   }
   tellHidden();
@@ -140,7 +140,7 @@ function spoken(typed, a) {
     if (odd) return `part “${odd.typed}” says “${partSays(odd)}”`;
     const has = new Set([...a.parts.map((p) => p.typed), ...a.leftOut].flatMap(letters));
     // "Fruit platter:" is what it's for, and "both frozen" is said of each. Both are in the message.
-    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/, if none then/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
+    const lost = letters(withoutHeading(typed.replace(/ 4 da weekend$|, [a-z ]+ - 0(?=,)|, don't be late$/, "").replace(/ if you have them$|^not a huge order,? (?:just )?|\bin (?=12oz$)/, "").replace(/, if none then/, "").replace(/^besides (.+?),? we (?:also )?need (.+?)(?: too)?$/, "$1, $2").replace(/^(.+) if you have it, if not |^(.+) if no (?=[a-z])/, "$1$2, ")).replace(/^(?:Mosa's|P\.O\. 4471|Guam Reef Hotel) - |\bnot just\b/g, "").replace(/^good afternoon! /, "").replace(/, call before delivery - ask for Joe$|\. Invoice to Joe's Diner$| Call Mike\.$|, no substitutes$|, please call back$/, "").replace(/ ?Opening Jan 15\.| - Ben$| ?-? ?\(?Joe(?: (?:@|at) Proa\)?)?$|(?:, deliver)? to 123 Marine Corps Dr(?: Tamuning\. -Ann)?$|\bcouple\b|\bsend over\b|\bguys\b|\bmorning\b| to our restaurant tomorrow morning\?|\bqty:? /g, "").replace(/[\s,;]+(?:both|all|each|everything) [a-z ]+$/i, "")).find((w) => !has.has(w));
     // When it may have been read wrong, only the pieces that read plainly are there to see.
     // A no that ruled nothing out isn't on the page. It's in the message, which is checked below.
     // "Napkins and forks are sold out here, send 2 cs" is an order for both.
@@ -380,6 +380,19 @@ group("a no inside one item is about that item, and one by itself about all of t
     if (got.length !== firsts.length) return `${got.length} parts, not ${firsts.length}`;
     const i = firsts.findIndex((is, k) => (is ? !got[k] || !is.test(row(got[k])) : got[k]));
     return i < 0 ? "" : `part ${i + 1} is ${got[i] ? row(got[i]) : "nothing"}`;
+  }));
+group("a no inside one item, that could take in the next: asked once, and each answer reads", ASKED_ONCE, ([typed, said, now, yes, never]) =>
+  tryOne(typed, (a) => {
+    if (a.either?.said !== said) return `asks about ${a.either?.said ?? "nothing"}`;
+    const bad = shown(a).find((l) => never.test(row(l)));
+    if (bad) return `shows ${row(bad)} before they say`;
+    if (!shown(a).some((l) => now.test(row(l)))) return "shows none of what they asked for";
+    const [added, less] = [findLines(all, a.either.yes), findLines(all, a.either.no)];
+    if (added.either || less.either) return "asks again";
+    const gone = yes.find((is) => !shown(added).some((l) => is.test(row(l))));
+    if (gone) return `yes doesn't show ${gone}`;
+    const still = shown(less).find((l) => never.test(row(l)));
+    return still ? `no still shows ${row(still)}` : "";
   }));
 /** A question with an "if" in it, two and three deep: every one comes back with an answer, or says it can't tell. */
 const ASKED_IF = ["are you open saturday", "do you deliver to Dededo", "can i pick up", "is the oxtail in stock", "do you have rice", "what are your hours"];

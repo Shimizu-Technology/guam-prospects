@@ -26,6 +26,26 @@ const POUNDS = new RegExp(`(?:\\s*,\\s*|\\s+|^)${ABOUT} *\\d{1,4} ?(?:lbs?|pound
 /** "Jasmine rice, if none then calrose": they'd take either. */
 const IF_NONE = /\s*,?\s*\b(?:(?:and|or) )?if (?:none|there(?:['’]?s| is| are) (?:none|no more)|not(?: available| in stock)?|no more|out(?: of stock)?|unavailable|you(?:['’]re| are) out(?: of (?:it|them|that|stock))?(?! of)|you (?:don['’]?t|do not) have (?:it|any|that|them)|it['’]?s out)\s*,?\s*(?:(?:then|just|please|send|get|give|do|i['’]?ll take|we['’]?ll take|make it|me|us)\s+)*(?=[a-z\d])/gi;
 
+/** Why they don't want it. A reason isn't part of the order, unless it's about someone's health or faith. */
+const WHO = "(?:(?:our|the|my|most|some) )?(?:customers?|guests?|clients?|staff|cooks?|chefs?|boss|kids|people|everyone|everybody|nobody|they|we|i)";
+const HATE = "(?:really |just |all |always |absolutely )*(?:hates?|dislikes?|complain(?:s|ed)?(?: about)?|(?:won['’]?t|don['’]?t|do not|doesn['’]?t|never) (?:really )?(?:like|want|eat|use|buy|take|touch|need)|can['’]?t stand)";
+const REASON = new RegExp(`[\\s,;.(–—-]+(?:(?:because|cuz|coz|bc|since|due to)\\b[^,;\\n]+|(?:(?:and|as|but|so) )?${WHO} ${HATE} (?:it|them|that|those|this|these)|(?:(?:and|as|but|because|since) )?(?:we|i)(?:['’]ve| have)? (?:still )?(?:have |got )*(?:plenty|enough|lots|loads|a lot|too much|too many)(?: of)?(?: (?:the|it|them|those|that|these))?(?: \\d+(?: ?[a-z#]+)?(?: (?:ones?|bags?|size))?)?(?: (?:left|already|here|on hand|in stock))*)\\)?(?=\\s*(?:[,.;!?\\n)]|$))`, "gi");
+const HEALTH = /\b(?:allerg\w*|halal|haram|kosher|muslims?|islamic|jewish|adventists?|religio\w*|faith|church|ramadan|intoleran\w*|sensitiv\w*|celiac|coeliac|vegans?|vegetarians?|diet\w*|safe|reaction|sick|pregnan\w*|doctor)\b/i;
+const ONES = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+/** "Eight pack", "twenty five pound". */
+const IN_WORDS = new RegExp(`\\b(?:(${TENS.join("|")})(?:[ -](${ONES.slice(0, 9).join("|")}))?|(${ONES.join("|")}))(?=[ -](?:packs?|pk|ct|count|oz|ounces?|lbs?|pounds?|gal|gallons?|inch(?:es)?|liters?|litres?|kgs?|kilos?|pieces?|pcs?)\\b)`, "gi");
+const inDigits = (_: string, ten?: string, more?: string, one?: string) => String(one ? ONES.indexOf(one.toLowerCase()) + 1 : (TENS.indexOf((ten ?? "").toLowerCase()) + 2) * 10 + (more ? ONES.indexOf(more.toLowerCase()) + 1 : 0));
+/** Said around an order in a hurry. Each is put the way the rest reads it. */
+const SHORTHAND: [RegExp, string][] = [
+  [/\bno need (?:for )?(?:the |any )?(?!to\b)(?=[a-z])/gi, "no "],
+  [/(?<=[a-z]) lang\b/gi, ""],
+  [/^\W*(?:is|are) there (?:no|not any)(?: more)? (?=[^,;\n]+\?)/i, "do you have "],
+  [/(?<=[a-z\d)]) +> +(?=[a-z])/gi, ", not "],
+  [/^([^\d,;\n]+?),? (?:please )?make (?:that|it) (?:the )?(?=\d)/i, "$1 "],
+  [/(?<=[a-z\d])\s*[,.;]\s*(?:please |pls |and |just )*(?:call|text|ring|message)(?: (?:me|us|back|me back|us back))?(?: (?:please|pls|asap|today|tomorrow|thanks))*[\s.!]*$/i, ""],
+];
+
 interface Known {
   brand: (name: string) => boolean;
   /** The word a misspelled one stands for, or nothing when it's a word already. */
@@ -55,7 +75,8 @@ export function plainly(typed: string): Plainly {
     return to;
   };
   const amount = (all: string, count: string) => { const lead = /^\s/.test(all) || all.startsWith(",") ? " " : ""; put.push([`${lead}${count}`, all]); return `${lead}${count}`; };
-  let text = typed.replace(OPENING, "").replace(FOLLOWING, "").replace(/\baji[ -]no[ -]moto\b/gi, (all: string) => { put.push(["ajinomoto", all]); return "ajinomoto"; }).replace(AT_LEAST, amount).replace(POUNDS, (all: string, at: number, whole: string) => {
+  const plain = SHORTHAND.reduce((s, [from, to]) => s.replace(from, to), typed.replace(OPENING, "").replace(FOLLOWING, ""));
+  let text = (HEALTH.test(plain) ? plain : plain.replace(REASON, "")).replace(IN_WORDS, (all: string, ...rest: (string | undefined)[]) => { const is = inDigits(all, rest[0], rest[1], rest[2]); put.push([is, all]); return is; }).replace(/\bcream[ -]style\b/gi, (all) => { put.push(["creamstyle", all]); return "creamstyle"; }).replace(/\baji[ -]no[ -]moto\b/gi, (all: string) => { put.push(["ajinomoto", all]); return "ajinomoto"; }).replace(AT_LEAST, amount).replace(POUNDS, (all: string, at: number, whole: string) => {
     if (at === 0) return "";
     if (/ (?:of|worth of) $/i.test(all)) return `${all.trimStart().startsWith(",") ? "," : ""} `;
     const item = whole.slice(0, at).split(/[,;\n]|\band\b/).at(-1)?.trim() ?? "";
@@ -85,6 +106,13 @@ const POLITE = /\b(?:please|pls|thanks?|thank|you|asap|today|tomorrow|call|deliv
 const NOT_NOW = /\b(?:no|not|never) (?:this|next|today|tonight|tomorrow|now|yet|right|until|till|for now|more|longer|needed|a |the (?:one|time))|\bis a no\b/i;
 const BETWEEN = /\s*[,;\n]\s*(?:(?:and|also|plus|then|&|\+)\s+)*|\s+(?:and|also|plus|then|&|\+)(?:\s+(?:and|also|plus|then))*\s+/gi;
 
+interface Lookups {
+  listed: (piece: string) => boolean;
+  same: (a: string, b: string) => boolean;
+  alike: (a: string, b: string) => boolean;
+  /** Whether any line is both. */
+  overlap: (a: string, b: string) => boolean;
+}
 export interface Piece {
   /** The item and what they said no to in it, as typed. */
   typed: string;
@@ -98,7 +126,7 @@ export interface Piece {
  * something on the list, `same` whether the second is a kind of the first, and `alike` whether they're close enough that a list of them
  * could all be under the same no ("beef, no tongue, tripe and tails"). Null where that can't be told.
  */
-export function piecesOf(typed: string, { listed, same, alike }: { listed: (piece: string) => boolean; same: (a: string, b: string) => boolean; alike: (a: string, b: string) => boolean }): Piece[] | null {
+export function piecesOf(typed: string, { listed, same, alike, overlap }: Lookups): Piece[] | null {
   const pieces: Piece[] = [];
   let from = 0;
   const say = (to: number) => typed.slice(from, to).trim();
@@ -120,8 +148,8 @@ export function piecesOf(typed: string, { listed, same, alike }: { listed: (piec
       if (/,/.test(m[0]) && /\b(?:or|nor)\b/i.test(next.split(/[;\n]/)[0] ?? "")) return null;
       const refused = so.slice(no).replace(SAYS_NO, "").replace(/^\s*(?:the|any)\b|\b(?:ones?|kinds?|types?|stuff)\s*$/gi, "").trim();
       // "No calrose and napkins" may be a no to both. "Without cream style and canned peas" isn't: cream style is no item.
-      if (!/,/.test(m[0]) && listed(refused) && !alike(itemOf(so), refused)) continue;
-      if (same(itemOf(so), one) || (!/\band\b/i.test(m[0]) && alike(refused, one))) return null;
+      if (!/,/.test(m[0]) && listed(refused) && !alike(itemOf(so), refused) && !overlap(itemOf(so), refused)) continue;
+      if (same(itemOf(so), one)) return null;
     }
     push(m.index);
     from = m.index + m[0].length;
@@ -130,6 +158,49 @@ export function piecesOf(typed: string, { listed, same, alike }: { listed: (piec
   // "Napkins no, forks", "I don't want cups, what about rice", "shrimp not today, 2 cs squid": the no is to the whole item.
   if (pieces.some((p) => p.no && (/\bno\W*$/i.test(p.typed) || /^(?:\W*(?:i|we|you|it|they|its|is|are|just|so|really)\b)*\W*$/i.test(p.item) || NOT_NOW.test(p.typed)))) return null;
   return pieces.length > 1 && pieces.slice(0, -1).some((p) => p.no) && pieces.every((p) => p.item) ? pieces : null;
+}
+
+/** What one thing can be, more than what it is. */
+const KIND_OF = /^(?:the )?(?:\d+(?:\.\d+)?[ -]?(?:oz|lbs?|gal|ct|in|inch|pack|pk|ml|kg|g)|foam|styrofoam|plastic|paper|wooden|wood|bamboo|metal|aluminum|foil|glass|white|black|brown|red|green|blue|yellow|clear|small|medium|large|jumbo|mini|vanilla|chocolate|strawberry|mango|guava|taro|matcha|lemon|lime|orange|grape|apple|spicy|mild|hot|sweet|plain|original)$/i;
+export interface Either {
+  /** What could be wanted or not, in their words. */
+  said: string;
+  /** The order put each way. */
+  yes: string;
+  no: string;
+  /** What to show until they say, and whether that's already without it. */
+  now: string;
+}
+/**
+ * "Cups, no straws, napkins and gloves" is an order for napkins and gloves, or a no to them. So it is with "cups, no foam,
+ * plastic", and "beef, no tongue, tripe and tails". One other thing after the no ("forks, no knives, straws") is wanted.
+ */
+export function eitherWay(typed: string, { listed, same, alike, overlap }: Lookups): Either | null {
+  const { before = "", y = "", z = "" } = typed.match(/^(?<before>.*?[a-z\d)]),?\s+(?:but )?(?:no|not|without|minus|except|skip)\s+(?:the |any )?(?<y>[^,;\n\d][^,;\n]*?|\d[^,;\n]*?)\s*,\s*(?<z>[^;\n]+?)[\s.!]*$/i)?.groups ?? {};
+  if (!before || !y || !z || /\b(?:no|not|and|or)\b/i.test(y) || SAYS_NO.test(before) || !/[a-z]{3}/i.test(before)) return null;
+  const cut = z.search(/(?:^|\s*[,;]\s*|\s+)(?:and\s+)?(?:(?:plus|also|then)\b|\+)/i);
+  let list = cut < 0 ? z : z.slice(0, cut);
+  let rest = cut < 0 ? "" : z.slice(cut);
+  for (const m of list.matchAll(/(?:^|\s*,\s*(?:and\s+)?|\s+and\s+)/gi)) {
+    const next = list.slice(m.index + m[0].length);
+    if (!(AMOUNT_FIRST.test(next) && !KIND_OF.test(next)) && !NO_FIRST.test(next)) continue;
+    rest = `, ${next}${rest}`;
+    list = list.slice(0, m.index);
+    break;
+  }
+  const some = list.replace(/^\s*and\s+/i, "").split(/\s*,\s*(?:and\s+)?|\s+(?:and|&)\s+/i).map((s) => s.trim()).filter(Boolean);
+  if (some.length === 0 || /\b(?:or|nor)\b/i.test(list) || SAYS_NO.test(list)) return null;
+  const item = before.split(BETWEEN).at(-1)?.trim() ?? before;
+  if (!listed(item)) return null;
+  const kinds = KIND_OF.test(y) && some.every((s) => KIND_OF.test(s));
+  const its = some.some((s) => same(item, s));
+  if (!kinds && !its && !(some.length > 1 && listed(y) && !overlap(item, y) && some.every((s) => listed(s) && alike(y, s)))) return null;
+  if (!kinds && (!some.every(listed) || (some.length === 1 && /^\s*and\s/i.test(list)))) return null;
+  const all = `${before}, no ${y}`;
+  const lead = before.slice(0, before.length - item.length);
+  const yes = kinds ? `${some.map((s, i) => (/^\d/.test(s) ? `${i ? "" : lead}${item} ${s}` : `${i ? "" : lead}${item.replace(/^((?:\d+ ?(?:cs|cases?)? )?)/i, `$1${s} `)}`)).join(" plus ")}, no ${y}` : `${all}${some.map((s) => ` plus ${s}`).join("")}`;
+  const no = `${all}${some.map((s) => `, no ${s}`).join("")}`;
+  return { said: list.replace(/^\s*and\s+/i, "").trim(), yes: yes + rest, no: no + rest, now: (kinds || its ? no : all) + rest };
 }
 
 const NUMBER = /(?<![\w./-])\d{5,7}(?![\w./-])/g;

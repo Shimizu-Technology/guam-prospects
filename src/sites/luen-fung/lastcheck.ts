@@ -6,7 +6,7 @@ import { asTypedWord, named, plainly } from "./theirno";
 import type { Found, Line } from "./find";
 
 /** Everything a row prints. "Head off" says there's no head, so it doesn't count as printing one. */
-export const printed = (l: Line) => `${l.description} ${spellOut(l.description)} ${l.brand} ${l.packSize} ${readPack(l)}`.replace(/\b(?:head|shell|tail|skin|bone)s?[ -](?:off|out)\b/gi, " ").replace(/\bless (?=[a-z])/gi, "low ").replace(/^((?:SARDINE|MACKEREL)\b.*\bTOMATO)\b(?! SAUCE)/, "$1 SAUCE"); // LESS SODIUM is less of the sodium, and still soy sauce.
+export const printed = (l: Line) => `${l.category === "Frozen" ? "frozen " : ""}${l.description} ${spellOut(l.description)} ${l.brand} ${l.packSize} ${readPack(l)}`.replace(/\b(?:head|shell|tail|skin|bone)s?[ -](?:off|out)\b/gi, " ").replace(/\bless (?=[a-z])/gi, "low ").replace(/^((?:SARDINE|MACKEREL)\b.*\bTOMATO)\b(?! SAUCE)/, "$1 SAUCE"); // LESS SODIUM is less of the sodium, and still soy sauce.
 const HAS_NO = /\b(?:non?|not|without|w\/o(?:ut)?|less)\b/;
 /**
  * Non-food is one of our own shelves, and no no to food. In "PLASTIC TRASH BAG TALL 13 GAL -ING002740016", typed as it's

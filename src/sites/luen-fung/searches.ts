@@ -1703,7 +1703,7 @@ SEARCHES.push(
   ["Hi, need 2 cases of oxtail and 1 case tripe", /TAILS/, { parts: [/TAILS/, /TRIPE/], says: /both/ }],
   ["Good afternoon this is Maria from the Tumon hotel. We need for Friday: 4 cases chicken breast, 2 cases pork belly", /CHICKEN BREAST/, { parts: [null, /CHICKEN BREAST/, /PORK BELL/], facts: /^$/, says: /both/ }],
   ["1 cs hot dogs to our kitchen in Tumon by 10am", /HOTDOG/, { near: true }],
-  ["we need beef short ribs and tilapia fillets, please call back", /SHORTRIBS/, { parts: [/SHORTRIBS/, /TILAPIA/, null], says: /both/ }],
+  ["we need beef short ribs and tilapia fillets, please call back", /SHORTRIBS/, { parts: [/SHORTRIBS/, /TILAPIA/], says: /both/ }],
   ["can you quote me on 2 cases of chicken thighs and 1 case of shrimp", /CHICKEN THIGH/, { parts: [null, /CHICKEN THIGH/, /SHRIMP/], says: /both/ }],
   ["fish sauce rufina", /SAUCE FISH/, { near: true, says: /We don’t see Rufina on our list/ }],
   ["what seafood do you have", /SHRIMP/, { n: 172 }],
@@ -2134,4 +2134,25 @@ export const ITS_OWN: [typed: string, firsts: (RegExp | null)[], never?: RegExp]
   ["prwans", [/^SHRIMP/]],
   ["Need the following:\n2 cs jasmine rice\n1 cs soy sauce no kikkoman\n3 cs napkins", [/JASMINE/, /^SOY SAUCE/, /NAPKIN/], /KIKKOMAN/],
   ["Order for Friday: 2 cs jasmine rice, 1 cs napkins", [/JASMINE/, /NAPKIN/]],
+  // A reason, a size in words and a hurried hand.
+  ["trays, no foam, our customers hate it", [/TRAY/], /FOAM/],
+  ["bags, no plastic because of the ban", [/BAG/], /PLASTIC/],
+  ["rice make that 25 lb, we have plenty of the 50", [/^RICE/], /50 LB/],
+  ["rice twenty five pound only", [/^RICE/], /50 LB/],
+  ["no need rice, forks lang", [/FORK/], /^RICE/],
+  ["is there no more rice?", [/^RICE/]],
+  ["rice > forks", [/^RICE/], /FORK/],
+  ["rice, please call", [/^RICE/]],
+  ["napkins no hoagie rolls", [/NAPKIN/]],
+  ["napkins eight pack only", [/NAPKIN/]],
+  ["shrimp not frozen", [/^DRIED SHRIMP/], /H\/L/],
+  ["forks, no knives, straws", [/FORK/, /STRAW/], /KNI(?:FE|VES)/],
+];
+/** What could be wanted or not after a no: they're asked, and each answer is an order that reads. */
+export const ASKED_ONCE: [typed: string, said: string, now: RegExp, yes: RegExp[], never: RegExp][] = [
+  ["cups, no straws, napkins and gloves", "napkins and gloves", /CUP/, [/CUP/, /NAPKIN/, /GLOVE/], /NAPKIN|GLOVE|STRAW/],
+  ["napkins, no forks, spoons and gloves", "spoons and gloves", /NAPKIN/, [/NAPKIN/, /SPOON/, /GLOVE/], /SPOON|GLOVE|FORK/],
+  ["cups, no foam, plastic", "plastic", /CUP/, [/CUP/], /FOAM|PLASTIC|CUPCAKE/],
+  ["foam cups, no 8 oz, 12 oz", "12 oz", /^FOAM CUP/, [/^FOAM CUP 12/], /\b(?:8|12) ?OZ/],
+  ["beef, no tongue, tripe and tails, 2 cases rice", "tripe and tails", /BEEF/, [/BEEF/, /TRIPE/, /TAIL/, /^RICE/], /TONGUE|TRIPE|TAIL/],
 ];

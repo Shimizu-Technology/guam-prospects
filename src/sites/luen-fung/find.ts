@@ -35,7 +35,7 @@ import { readNoes, type Is, type No } from "./noes";
 import { asTyped, opposites, withoutParts } from "./trade";
 import { cancelled, condition, notFrom, printsFrom } from "./asides";
 import { lessRefused, printed as rowPrints } from "./lastcheck";
-import { AMOUNT_FIRST, NO_FIRST, asTypedWord, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
+import { AMOUNT_FIRST, NO_FIRST, asTypedWord, eitherWay, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
 
 export type { Line } from "./read";
@@ -93,6 +93,8 @@ export interface Found {
   others?: string;
   /** What the rows can't settle, for a person to answer. */
   ask?: AskToo;
+  /** Something after a no that they may want or may not, and the order put each way. */
+  either?: { said: string; yes: string; no: string };
 }
 /** What there's nothing left of, and its one brand if that's all there is. */
 export interface Gone {
@@ -2648,7 +2650,7 @@ const inFull = (typed: string, stems: string[]) => typed.match(new RegExp(`\\b${
 /** Things to eat with or off, and to clean up with. A no to one is never about what's in the food, or what it's packed in. */
 const TABLEWARE = new RegExp(`[a-z]\\W+(?:cups?|plates?|spoons?|forks?|sporks?|knife|knives|napkins?|towels?|cutlery|utensils?|straws?|gloves?|aprons?|toothpicks?|chopsticks?|placemats?|tablecloths?)$|^(?:${MATERIAL}) (?:bowls?|trays?|lids?|containers?)$`, "i");
 /** A dish or a snack of its own, whether or not it's on the list. */
-const DISH = /[a-z]\W+(?:pizzas?|burgers?|burritos?|sandwich(?:es)?|fries|chips|crackers|cookies|donuts?|dogs|bread|cakes?|pies?)$/i;
+const DISH = /[a-z]\W+(?:pizzas?|burgers?|burritos?|(?<=(?:hoagie|dinner|kaiser|cinnamon|sushi|hamburger|hot dog|french) )(?:rolls?|buns?)|bagels?|muffins?|tacos?|sandwich(?:es)?|fries|chips|crackers|cookies|donuts?|dogs|bread|cakes?|pies?)$/i;
 /** What's in food as much as beside it. A no to one may be about the food, so a person reads it. */
 const IN_FOOD = /\b(?:sauce|oil|powder|paste|seasoning|mix|seeds?|nuts?|juice|syrup|added|free|colou?rs?|colou?ring|flavou?rs?|flavou?ring)$/i;
 /** These always go to a person: a wrong guess could make someone ill. */
@@ -2692,9 +2694,25 @@ function standIn(typed: string, pages: Book): { text: string; back: (said: strin
 /** What they asked for. The page puts it through `asTyped`, whose last step is the check on what they said no to. */
 export function findWanted(all: Line[], typed: string): Found {
   bookOf(all);
+  // A cupcake liner is no cup, though it's called a baking cup.
+  if (/\bcups?\b/i.test(typed) && !/\b(?:bak\w*|liners?|cup ?cakes?|muffins?|reynolds|paper)\b/i.test(typed)) {
+    const found = findIn(all, typed);
+    const less = (lines: Line[]) => lines.filter((l) => !/^CUPCAKE LINER/.test(l.description));
+    return { ...found, lines: less(found.lines), close: less(found.close), parts: found.parts.map((p) => ({ ...p, lines: less(p.lines) })) };
+  }
+  return findIn(all, typed);
+}
+function findIn(all: Line[], typed: string): Found {
   const { text, back } = plainly(typed);
   const numbers = tornNumbers(text);
   if (numbers) return { ...(/[a-z\d]/i.test(numbers.rest) ? inPieces(all, numbers.rest) : { ...NOTHING, kind: "unsure" }), no: true, torn: numbers.torn };
+  const either = ABOUT_THEM.test(text.toLowerCase()) ? null : eitherWay(text, lookups(all));
+  if (either) {
+    const found = inPieces(all, either.now);
+    // Nothing's been left out that they haven't said no to yet.
+    const some = either.said.toLowerCase().split(/\W+/).filter((w) => w !== "and");
+    return { ...found, no: true, leftOut: found.leftOut.filter((out) => !some.some((w) => out.toLowerCase().includes(w))), either: { said: either.said, yes: either.yes, no: either.no } };
+  }
   const off = cancelled(text);
   const found = off ? withoutCancelled(all, off, text) : inPieces(all, text);
   const torn = tornNames(text);
@@ -2730,6 +2748,16 @@ function withoutCancelled(all: Line[], { said, rest }: { said: string[]; rest: s
   const left = lessLines(found, (l) => gone.has(l) || turnedOff(names, rowPrints(l)));
   return { ...left, parts: left.parts.filter((p, i) => p.lines.length > 0 || found.parts[i]?.lines.length === 0), close: left.lines.length > 0 ? [] : left.close, no: true, leftOut: [...said, ...left.leftOut] };
 }
+/** What the list says about two of their words for things. */
+function lookups(all: Line[]) {
+  const pages = bookOf(all);
+  const linesOf = (piece: string) => { const its = lookUp(all, pages, hear(piece).core, false); return its?.exact ? its.found : []; };
+  const listed = (piece: string) => linesOf(piece).length > 0 || (/[a-z] [a-z]/i.test(piece) && (thingsNamed(piece, pages) ?? []).length === 1);
+  const same = (a: string, b: string) => { const [its, theirs] = [linesOf(a), linesOf(b)]; return theirs.length > 0 && theirs.every((l) => its.includes(l)); };
+  const alike = (a: string, b: string) => same(a, b) || ((thingsNamed(a, pages) ?? []).length > 0 && linesOf(a).some((l) => linesOf(b).some((o) => l.places.some((p) => o.places.includes(p)))));
+  const overlap = (a: string, b: string) => { const its = linesOf(a); return linesOf(b).some((l) => its.includes(l)); };
+  return { linesOf, listed, same, alike, overlap };
+}
 /** Everything a search came up with. */
 const rowsIn = (found: Found) => [...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)];
 /**
@@ -2740,9 +2768,8 @@ function inPieces(all: Line[], typed: string): Found {
   const whole = counted(oneByOne(all, typed));
   if (whole.guess || whole.facts.length > 0 || whole.browse || typed.length > 600 || ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed) || HANGS.test(typed.replace(/\bif none\b/gi, ""))) return whole;
   const pages = bookOf(all);
-  const linesOf = (piece: string) => { const its = lookUp(all, pages, hear(piece).core, false); return its?.exact ? its.found : []; };
-  const same = (a: string, b: string) => { const [its, theirs] = [linesOf(a), linesOf(b)]; return theirs.length > 0 && theirs.every((l) => its.includes(l)); };
-  const pieces = piecesOf(typed, { listed: (piece) => linesOf(piece).length > 0 || (/[a-z] [a-z]/i.test(piece) && (thingsNamed(piece, pages) ?? []).length === 1), same, alike: (a, b) => (thingsNamed(a, pages) ?? []).length > 0 && (same(a, b) || linesOf(a).some((l) => linesOf(b).some((o) => l.places.some((p) => o.places.includes(p))))) });
+  const { linesOf, ...looks } = lookups(all);
+  const pieces = piecesOf(typed, looks);
   // "The customers don't like forks": there's no item before the no, so it isn't a no inside one.
   if (!pieces || pieces.length > 8 || pieces.some((p) => p.no && linesOf(p.item).length === 0 && (thingsNamed(p.item, pages, true) ?? []).length === 0)) return whole;
   const each = pieces.map((piece) => ({ piece, found: counted(lessRefused(oneByOne(all, piece.typed), piece.typed)) }));

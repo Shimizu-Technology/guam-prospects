@@ -7,7 +7,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
+import { eitherSays, FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -421,7 +421,16 @@ export function Cargo({ view, still, now, typing }: { view: View; still: boolean
           </p>
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
           {answer?.byName && !held && <p className="lf-cargo-fact">{NO_PORK}</p>}
-          {answer?.unlisted && !held && !wait && <p className="lf-cargo-fact">{unlistedSays(answer.unlisted)}</p>}
+          {answer?.either && !held && !wait && (
+            <div className="lf-either-way">
+              <p className="lf-cargo-fact">{eitherSays(answer.either.said)}</p>
+              {(["yes", "no"] as const).map((way) => (
+                <button key={way} type="button" className="lf-show-it" onClick={() => setParams({ q: answer.either?.[way] ?? "" })}>
+                  {way === "yes" ? "Yes," : "No"} {answer.either?.said}
+                </button>
+              ))}
+            </div>
+          )}
           {facts.slice(held ? 0 : 1).map((fact) => (
             <p key={fact} className="lf-cargo-fact">
               {fact}
