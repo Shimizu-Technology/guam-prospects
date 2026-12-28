@@ -739,7 +739,6 @@
     color: var(--navy);
   }
   .fs-tomahawk .fs-stage {
-    /* The grilled still is 780 wide, and a phone draws two pixels to one. */
     --tall: min(92.3vw, 545px);
     --dish: 0 50%;
     --close: 0.28;
@@ -784,8 +783,7 @@
     background: var(--cream);
     color: var(--navy);
   }
-  .fs-strip .fs-credit,
-  .fs-tomahawk .fs-credit {
+  .fs-strip .fs-credit {
     left: auto;
     right: 0;
     padding-inline: 12px;
@@ -1093,8 +1091,11 @@
   }
   .fs-list .fs-brandlist {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0 20px;
+    /* One rule closes the list, however many columns it has. */
+    border-bottom: 2px solid var(--navy);
+  }
+  .fs-list .fs-brandlist li:last-child {
+    border-bottom: 0;
   }
   .fs-list .fs-brandlist li {
     display: grid;
@@ -1145,6 +1146,9 @@
   }
   .fs-none .fs-btn {
     overflow-wrap: anywhere;
+  }
+  .fs-late {
+    animation: fs-late 1ms 800ms both;
   }
   @media (hover: hover) {
     .fs-ask:hover,
@@ -1652,20 +1656,30 @@
     }
     /* Who filmed it has a line of its own, above both hats. */
     .fs-opening .fs-photo {
+      --high: (var(--star) + var(--drop) - 27px);
       top: 27px;
-      height: calc(var(--star) + var(--drop) - 27px);
+      height: calc(var(--high));
+      /* The frame is wider than any phone shows. The chefs stay in the middle, and its right edge never comes into view. */
+      object-position: max(100cqw - 1.57 * var(--high), 20cqw - 0.47 * var(--high)) 0;
     }
   }
-  /* On the smallest phones the pan matters more than the tops of the hats. */
+  /* On the smallest phones the words sit closer, so the photo has room for both hats and the pan. */
   @media (max-width: 379px) and (max-height: 640px) {
     .fs-opening .fs-stage {
-      --words: 210px;
+      --words: 178px;
+    }
+    .fs-opening .fs-stage .fs-hint {
+      top: calc(var(--star) + 30px);
     }
     .fs-opening h1 {
-      font-size: 2rem;
+      font-size: 1.875rem;
     }
-    .fs-opening .fs-photo {
-      object-position: 20% 100%;
+    .fs-opening .fs-face {
+      gap: 6px;
+    }
+    .fs-opening .fs-text {
+      bottom: 14px;
+      gap: 10px;
     }
   }
   /* The button and the link beside it stay on one line, or they'd run up into the headline. */
@@ -1684,11 +1698,6 @@
     }
     .fs-go > .fs-quiet {
       padding: 0;
-    }
-  }
-  @media (max-width: 379px) {
-    .fs-list .fs-brandlist {
-      grid-template-columns: 1fr;
     }
   }
   @media (max-width: 374px) {
@@ -1740,6 +1749,12 @@
   @media (min-width: 375px) {
     .fs-header nav span span {
       display: inline;
+    }
+  }
+  @media (min-width: 480px) {
+    .fs-list .fs-brandlist {
+      grid-template-columns: 1fr 1fr;
+      gap: 0 20px;
     }
   }
   /* Wider than the pictures are, so each one goes beside its words and none is stretched. */
@@ -1970,12 +1985,15 @@
     }
     /* From here up, each picture stays under its own size. */
     .fs-tomahawk {
-      grid-template-columns: min(54vw, 580px) minmax(0, 1fr);
+      grid-template-columns: min(55vw, 700px) minmax(0, 1fr);
       padding: 64px max(var(--pad), 50vw - 640px);
     }
     /* Never taller than the screen has room for, so the star stays in reach. */
     .fs-tomahawk .fs-stage {
-      --tall: clamp(480px, 100svh - var(--hd) - 40px, min(54vw, 580px));
+      --tall: clamp(480px, 100svh - var(--hd) - 40px, min(55vw, 700px));
+      max-width: none;
+      --sx: (50cqw - 140px);
+      --sy: (50cqh - 124px);
     }
     .fs-tomahawk h2 {
       font-size: clamp(3.75rem, 6.2vw, 5rem);
@@ -2023,6 +2041,7 @@
       align-items: center;
       gap: 0 50px;
     }
+    .fs-tomahawk .fs-credit,
     .fs-two .fs-credit {
       padding-inline: 12px;
     }
@@ -2040,6 +2059,12 @@
     }
     .fs-find-head {
       padding-block: 44px 34px;
+    }
+    /* Two lines, long enough to stand under that headline. */
+    .fs-find-head p {
+      max-width: 100ch;
+      font-size: 1.375rem;
+      line-height: 1.45;
     }
     .fs-find .fs-wrap {
       display: grid;
@@ -2341,6 +2366,20 @@
     .fs-opening h2 {
       font-size: 3.5rem;
     }
+  }
+  /* The narrowest phones on their side: the headline stops short of the star. */
+  @media (min-width: 560px) and (max-width: 619px) and (max-height: 520px) {
+    .fs-opening h1 {
+      font-size: 1.625rem;
+    }
+  }
+}
+@keyframes fs-late {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
   }
 }
 @media (prefers-reduced-motion: reduce) {

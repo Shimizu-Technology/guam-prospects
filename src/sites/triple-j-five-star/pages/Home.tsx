@@ -22,7 +22,7 @@ function Opening() {
         at={at}
         onAt={setAt}
         label="Tenderloin, from the dish to the raw cut"
-        hint="Drag the star to see the raw tenderloin"
+        hint="Drag the star right to see the raw tenderloin"
         says={["Cooked, the carved dish", "Raw, the whole tenderloin"]}
         dish={
           <SitePhoto
@@ -243,7 +243,7 @@ export function HomePage() {
       <Opening />
       {/* The brands are four pictures down. */}
       <Link className="fs-jump" to="#names">
-        Here for a brand? See thirteen brands
+        Looking for a brand? See all we list
       </Link>
       <Pairs />
       <Names />

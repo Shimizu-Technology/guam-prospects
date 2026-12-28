@@ -117,6 +117,7 @@ const Rows = ({ items, near, typed, alone }: { items: Item[]; near?: (item: Item
 
 /** What this page has, never what the company doesn't. */
 const UNSURE = "We can’t tell from here.";
+const INSIDE = "We don’t list ingredients or halal here. Sales can check.";
 /** Anything ordinary. Nothing's wrong with the question, and someone there knows. */
 const ANSWERS = "Sales can answer this one.";
 const HELPS = "Sales can help with that.";
@@ -142,10 +143,10 @@ const ASK = "Ask sales";
 /** What the search found, never how many they asked for. */
 const count = (n: number) => `${n} ${n === 1 ? "match" : "matches"}`;
 const called = (items: Item[]) => and.format(items.map((i) => (i.kind === "brand" ? i.short : i.said)));
-function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, asWritten, clash, without, order }: Found) {
+function heading({ named, closest, whole, unsure, why, helps, browse, trim, allCab, noBeef, missing, lost, inIt, asWritten, clash, without, order }: Found) {
   if (browse) return browse;
   if (noBeef) return "Leaving out beef, these are our other brands.";
-  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? UNSURE : helps ? HELPS : why === "no" ? WHICH : without.length > 0 ? `We’ve left out ${without.length > 3 ? "those" : called(without)}. Tell sales what you need.` : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
+  if (named.length + closest.length === 0) return clash ? SAME[clash] : allCab ? `Every cut listed here is ${CAB}.` : asWritten ? AS_WRITTEN : unsure && why === "diet" ? (inIt ? INSIDE : UNSURE) : helps ? HELPS : why === "no" ? WHICH : without.length > 0 ? `We’ve left out ${without.length > 3 ? "those" : called(without)}. Tell sales what you need.` : lost ? NO_MATCH : missing ? "We haven’t listed that here." : ANSWERS;
   const shown = named.length > 0 ? named : closest;
   if (trim && shown.length <= 3) return `We found ${called(shown)}.`;
   if (named.length === 0) return CLOSE;
@@ -156,7 +157,7 @@ function heading({ named, closest, whole, unsure, why, helps, browse, trim, allC
 }
 /** What they asked about these rows that nothing here can answer. */
 const notes = ({ named, closest, allCab, clash, unsure, trim, boneless, fresh, cooking, noBeef, part }: Found) => [
-  part && `We can’t tell “${part}” from here. Ask us.`,
+  part && `We can’t tell “${part}” from here${cooking ? ", so we’ve left the dishes out" : ""}. Ask us.`,
   clash && `${SAME[clash]} Ask sales.`,
   allCab && `Every cut listed here is ${CAB}.`,
   noBeef && "We can’t tell from here which of their products have beef in them. Ask us.",
@@ -165,6 +166,7 @@ const notes = ({ named, closest, allCab, clash, unsure, trim, boneless, fresh, c
   boneless && (named.length + closest.length === 1 ? "Ask sales whether this comes boneless." : "Ask sales which cuts come boneless."),
   fresh && "Ask sales what comes fresh and what comes frozen.",
   cooking &&
+    !part &&
     ([...named, ...closest].some((i) => i.kind === "cut") ? "We can’t tell from here what each episode cooks with, so we’ve left the dishes out. Ask us." : "We can’t tell from here what’s in each product. Ask us."),
 ].filter((note) => typeof note === "string");
 
@@ -200,7 +202,11 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
   const { typed, named, closest, whole, order, left, also, missing, start, see, browse } = found;
   const alone = found.cooking || found.bare;
   const asides = notes(found);
-  const gone = [...left.map((i) => (i.kind === "brand" ? i.short : i.name)), ...(found.bare ? ["cooked dishes and their photos"] : typed.undish), ...(found.gone ? [found.gone] : [])];
+  // Two dishes or more, and nothing left to show for the cut, reads better as one line than as four names.
+  const cuts = [...named, ...closest].filter((i) => i.kind === "cut");
+  const turned = cuts.flatMap((c) => c.dishes).filter((d) => typed.undish.has(d.name)).map((d) => d.name);
+  const bare = found.bare || (turned.length > 1 && turned.length === cuts.flatMap((c) => c.dishes).length);
+  const gone = [...left.map((i) => (i.kind === "brand" ? i.short : i.name)), ...(bare ? ["cooked dishes and their photos"] : turned), ...(found.gone ? [found.gone] : [])];
   const some = named.length + closest.length > 0;
   const near = (item: Item) => !named.includes(item);
   if (found.asksFirst && !anyway)
@@ -224,7 +230,10 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
     return (
       <div className={`fs-wrap ${start ? "fs-found" : ""}`}>
         <div className="fs-none">
-          <h2>{heading(found)}</h2>
+          {/* Halfway through a word isn't a miss, so that line waits until they stop typing. */}
+          <h2 key={typed} className={heading(found) === NO_MATCH ? "fs-late" : undefined}>
+            {heading(found)}
+          </h2>
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>
             {found.why === "diet" ? CHECK : ASK}
           </button>
@@ -265,7 +274,7 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
             {note}
           </p>
         ))}
-        {!whole && !browse && <p className="fs-diet">{AS_TYPED}</p>}
+        {named.length === 0 && !browse && <p className="fs-diet">{AS_TYPED}</p>}
         {gone.length > 0 && <p className="fs-diet">Left out, as you asked: {gone.join(", ")}</p>}
         {also.length > 0 && <p className="fs-diet">Also in your question: {also.join(", ")}</p>}
         {order ? null : asides.length > 0 ? (

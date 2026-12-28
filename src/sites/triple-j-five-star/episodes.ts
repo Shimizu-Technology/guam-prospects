@@ -1,8 +1,8 @@
 /**
  * What the seventeen episodes show, from the videos and their descriptions: the beef in each, how it's cooked, and what else goes in.
- * Only the tests read this. A link is never offered to someone who turned down anything on its line.
+ * None of it is ever printed. A link is never offered to someone who turned down anything on its line.
  */
-export const EPISODE_FACTS = {
+export const EPISODE_FACTS: Record<string, { cuts: string; how: string; foods: string }> = {
   rU1CQ02ZJCI: { cuts: "tenderloin", how: "roasted seasoned cooked", foods: "mustard rosemary" },
   "TjIN-c4kQ3Q": { cuts: "tenderloin", how: "baked roasted seasoned cooked", foods: "pork prosciutto mushrooms pastry egg butter wheat gluten" },
   bcZ0pU7svd8: { cuts: "brisket", how: "smoked seasoned cooked", foods: "garlic coffee sriracha" },

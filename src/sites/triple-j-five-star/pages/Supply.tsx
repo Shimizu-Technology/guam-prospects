@@ -17,11 +17,11 @@ export function SupplyPage() {
             <span>Retail grocery stores</span>
           </h1>
           <p className="fs-lead">
-            Several of the top names on Guam and Saipan are trade customers. We distribute wholesale food in various parts of Micronesia, as part of{" "}
+            We supply these businesses on Guam and Saipan and distribute wholesale food elsewhere in Micronesia. Our parent company,{" "}
             <a href={DIVISIONS} target="_blank" rel="noopener noreferrer">
               Triple J Enterprises
             </a>
-            , founded in 1984.
+            , was founded in 1984.
           </p>
         </div>
       </section>

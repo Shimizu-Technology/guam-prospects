@@ -9,6 +9,7 @@ export async function load() {
   const { find } = await vite.ssrLoadModule(`${site}/find.ts`);
   const { askAbout, askFor } = await vite.ssrLoadModule(`${site}/ask.ts`);
   const { elsewhere } = await vite.ssrLoadModule(`${site}/island.ts`);
+  const { EPISODE_FACTS } = await vite.ssrLoadModule(`${site}/episodes.ts`);
   const { CUTS, BRANDS, EPISODES, dishesFor } = await vite.ssrLoadModule(`${site}/data.ts`);
   /** One search in full: what it shows, and what every Ask on the screen would open with. */
   function answer(query) {
@@ -20,5 +21,5 @@ export async function load() {
     const links = items.flatMap((i) => (i.kind === "cut" ? dishesFor(i, typed.undish, found.cooking || found.bare).map((d) => d.watch) : i.kind === "episode" ? [i.watch] : []));
     return { ...found, links, query, named: named.map((i) => i.id), closest: closest.map((i) => i.id), island: typed.island, out: [...typed.out], rows, own: askFor(typed) };
   }
-  return { answer, elsewhere, CUTS, BRANDS, EPISODES, done: () => vite.close() };
+  return { answer, elsewhere, EPISODE_FACTS, CUTS, BRANDS, EPISODES, done: () => vite.close() };
 }
