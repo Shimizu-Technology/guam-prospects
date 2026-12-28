@@ -7,6 +7,7 @@ import { readings, romaji } from "./readings";
 import type { GoodsId } from "./art/Goods";
 import type { Pair } from "./copy";
 import type { Subject } from "./lang";
+import { understand, type Known } from "./whole";
 /** One file for the page to fetch, or to fetch again. */
 export { soFar } from "./typing";
 
@@ -1666,7 +1667,7 @@ const TICK = /[\s:=-]+(?:y|yes)\s*(?=$|[/,;、\n|.])/gi;
 /** What they said when the page asked whether the things after a no are wanted: "tofu and miso", yes or no. */
 let answerGiven: boolean | undefined;
 export function search(query: string, wanted?: boolean): Result {
-  const read = answerTo(query, wanted);
+  const read = surely(query, answerTo(query, wanted));
   if (read.browse || !query.trim()) return read;
   const about = !read.found.length && (LESS.test(query) || CONTENTS.test(query) || ((read.diet || read.no || read.left) && contents(query)) || asWanted(query).without.some(({ thing }) => IN_FOOD.test(thing)));
   const shown = (read.found.length ? read.found : (read.held ?? [])).map(({ line: { id } }) => id);
@@ -1674,6 +1675,62 @@ export function search(query: string, wanted?: boolean): Result {
   return about || short ? { ...read, ...(about && { about }), ...(short && { short }) } : read;
 }
 const LESS = /控え|ひかえ|少なめ|すくなめ|低め|低塩|薄味|カフェイン|糖|甘さ|カロリー|アレルギ|栄養|繊維|原料|化学調味|着色|香料|保存料|添加|\b(?:salty?|sugar|sweet|caffeine|decaf|calorie)/i;
+/** Everyday words with the kana of one of ours in them: はしばらく has no はし in it, and パスします no すし. */
+const NOT_GOODS = /パスし(?:ます|て)|しばらく|したい|ただし|(?<=[いりきぎちしえけせてねべめれ])(?:ます|たい)|でした|ペットボトル|カット(?:で|し)/g;
+/** The words of a message, for the lists in whole.ts. */
+export function known(typed: string): Known[] {
+  const kinds: Partial<Record<Kind, Known["kind"]>> = { product: "thing", alcohol: "thing", attr: "how", claim: "how", size: "amount", other: "other", elsewhere: "other" };
+  const inside = [...typed.matchAll(NOT_GOODS)];
+  return cover(mend(tokenize(typed))).flatMap(({ kind, text, tokens }) => (kinds[kind] && !inside.some((one) => one.index < tokens.at(-1)!.to && one.index + one[0].length > tokens[0]!.from) ? [{ kind: MAKERS.has(text) ? "how" : kinds[kind], text, from: tokens[0]!.from, to: tokens.at(-1)!.to }] : []));
+}
+const FORM_FIRST = /^(冷凍|常温|生|乾燥|白|赤)の?(?=.)/;
+/** 冷凍うどん: the udon, and how it comes. */
+const parted = ({ kind, text }: Known): string[] => {
+  const form = kind === "thing" ? text.match(FORM_FIRST)?.[0] : undefined;
+  return form && DICTIONARY.has(text.slice(form.length)) ? [form.replace("の", ""), text.slice(form.length)] : [text];
+};
+/** Everything a card has on it, as the page writes it: its name in both languages, and its description. */
+export function onCard({ line, subject }: Found): string[] {
+  const own = "line" in subject ? subject : undefined;
+  return [...(own?.as ? [own.as] : []), ...(own?.bare ? [] : [line.name.en, line.name.ja]), ...(line.detail && !own?.brief ? [line.detail.en, line.detail.ja] : [])].map((text) => squeeze(printed(text)));
+}
+const hasOn = (one: Found, word: string) => says(onCard(one), word) || (word.length > 1 && !("line" in one.subject && one.subject.brief) && printed(one.line.detail?.ja ?? "").split(/[・、。]|など/).some((item) => item.length > 1 && word.includes(item)));
+/**
+ * The last word on a Japanese message. Beside a no, a comparison or a condition, cards are shown only when every part of
+ * it is understood, and none of them has what was turned down anywhere on it.
+ */
+function surely(query: string, read: Result): Result {
+  const rows = read.found.length ? read.found : (read.held ?? []);
+  if (!rows.length || read.browse || !isJapanese(query)) return read;
+  const plain = labels(amounts(query.normalize("NFKC").trim()) ?? query);
+  const { ok, sign, refused: turned, wanted, later } = understand(plain, known(plain));
+  // うどんは今週、そばは来週: a card they share is only for the udon.
+  const lines = (one: Known) => linesOf2(parted(one).at(-1)!).map(({ id }) => id);
+  const refused = [...turned, ...later.filter((one) => wanted.some((other) => lines(other).some((id) => lines(one).includes(id))))];
+  const nothing: Result = { found: [], held: [], other: read.other, no: read.no, diet: read.diet };
+  if (sign && (!ok || !read.exact || !read.found.length)) return nothing;
+  const want = wanted.flatMap(parted);
+  // 冷凍うどんは不要、常温のうどん: the udon is wanted, and only the frozen kind isn't.
+  const no = [...new Set([...refused.flatMap((one, i) => {
+    const parts = parted(one);
+    const kind = refused[i - 1]?.kind === "how" ? "how" : one.kind;
+    return parts.length > 1 || (one.kind === "thing" && kind === "how") ? parts.filter((part) => !want.some((other) => sameThing(part, other))) : parts;
+  }), ...(read.off ?? []).flatMap(goodsIn).filter((word) => !want.some((other) => sameThing(word, other)))])].map((word) => word.replace(/製品?$|産$/, "")).filter(Boolean);
+  if (!no.length) return read;
+  const found = read.found.flatMap((one): Found[] => {
+    if (!("line" in one.subject)) return no.some((word) => hasOn(one, word)) ? [] : [one];
+    const own = one.subject;
+    const asked = asksFor(query, one.line.id, no).filter((word) => !no.some((other) => says([squeeze(word)], other)));
+    const as = own.as ?? (asked.length && !asked.some((word) => WHOLE_CARD.has(squeeze(word))) ? asked.join("・") : undefined);
+    // A line that is the refused thing, or only comes that way, isn't shown under another name.
+    const is = no.some((word) => !linesOf2(word).length && says([squeeze(one.line.name.en), squeeze(printed(one.line.name.ja))], word));
+    const ways = [own, { ...own, brief: true }, ...(as ? [{ ...own, as, brief: true }, ...(is ? [] : [{ ...own, as, brief: true, bare: true }])] : [])] as Subject[];
+    const way = ways.find((subject) => !no.some((word) => hasOn({ ...one, subject }, word)));
+    return way ? [{ ...one, subject: draws(one.line, no) ? ({ ...way, crate: true } as Subject) : way }] : [];
+  });
+  return found.length ? { ...read, found, no: true } : { ...nothing, no: true };
+}
+const linesOf2 = (word: string) => DICTIONARY.get(squeeze(word))?.hits ?? [];
 function answerTo(query: string, wanted?: boolean): Result {
   const typed = query.trim();
   if (!typed) return look(typed);
@@ -1792,7 +1849,8 @@ function plainlyOff(typed: string, read: Result): Result {
 const STYLE = "薄口|うすくち|淡口|濃口|こいくち|赤|白|合わせ";
 /** The same order, without words our reading trips on. The page and the message keep theirs. */
 function plainly(typed: string): string {
-  if (!isJapanese(typed)) return typed.replace(/^\s*(?:(?:we|i)(?:['’]?(?:re|m)| are| am)?\s+)?(?:(?:all|still|already)\s+)*(?:full|stocked(?: up)?)\s+on\s+([a-z][a-z ]*?)\s*[,;.]\s*(?=(?:(?:we|i|just|only)\s+)*(?:need|want|send|get)\b)/i, (whole, one: string) => (goodsIn(one).length ? `no ${one}, ` : whole))
+  // "Fish, would rather avoid frozen": no frozen.
+  if (!isJapanese(typed)) return typed.replace(/\b(?:ideally|preferably|hopefully)\s+(?=not?\b)/gi, "").replace(/(?:(?:i|we)(?:['’]?d| would)?\s+|would\s+|['’]d\s+)?(?:(?:rather|prefer to|like to)\s+(?:avoid|skip|not have)|rather not(?: have)?|prefer not to have|trying to avoid|avoiding)\s+(?:any(?:thing)?\s+|the\s+)?(?=[a-z])/gi, "no ").replace(/^\s*(?:(?:we|i)(?:['’]?(?:re|m)| are| am)?\s+)?(?:(?:all|still|already)\s+)*(?:full|stocked(?: up)?)\s+on\s+([a-z][a-z ]*?)\s*[,;.]\s*(?=(?:(?:we|i|just|only)\s+)*(?:need|want|send|get)\b)/i, (whole, one: string) => (goodsIn(one).length ? `no ${one}, ` : whole))
     // "No frozen udon, shelf-stable only": the udon, kept the other way.
     .replace(/^(\s*(?:no|not|skip)\s+(?:the\s+)?(?:frozen|shelf[- ]stable)\s+([a-z]+(?: [a-z]+)?)\s*[,;.]\s*)(?:(?:just|only|need|want)\s+)*(?:the\s+)?(frozen|shelf[- ]stable)(?:\s+(?:ones?|kind|type))?(?:\s+(?:only|please|pls))*[\s.!]*$/i, (whole, no: string, one: string, form: string) => (goodsIn(one).length ? `${no}need ${form} ${one}` : whole));
   const said = labels(typed)
