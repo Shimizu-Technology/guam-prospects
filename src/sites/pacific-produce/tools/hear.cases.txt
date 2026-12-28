@@ -1783,3 +1783,8 @@ ground beef no US = need |
 bell peppers, no red = foods | green-bell-peppers yellow-bell-peppers orange-bell-peppers
 apples no red = need |
 kiwi is a no = need |
+// A no with a size after it.
+no romaine 10 lb = need |
+lettuce, no romaine 10 lb = foods | green-lettuce iceberg-lettuce
+bananas yes, kiwi no = foods | bananas
+we have no more bananas, need 2 cases = need |

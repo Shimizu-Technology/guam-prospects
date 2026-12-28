@@ -977,7 +977,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   /** The check knows words, not sentences. So a few shapes are put plainly before it reads them. */
   const forTheCheck = (words: string) =>
     joined
-      .reduce((text, name) => text.replace(new RegExp(`\\b${name}\\b`, "gi"), name.replace(/ and /i, " ")), words)
+      .reduce((text, name) => text.replace(new RegExp(`\\b${name}\\b`, "gi"), name.replace(/ and /i, " ")), greeted(words))
       // "Romaine had bad news so none": what they're turning down is the food in it.
       .replace(/([^,;\n]+?),? so (?:none|not (?:that|those|them))\b/gi, (_, about: string) => `no ${wordsOf(about).filter((w) => foods.has(single(w))).join(" ")}`)
       // "Stew: beef, potatoes. Not canned stew": the first word is the dish, and it isn't on the order.
@@ -991,7 +991,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
   };
   /** "Cabbage, no red. Peppers, no green": each no describes the food in its own sentence, so green cabbage stays. A no that names a food counts for all of them. */
   function eachSentence(words: string): ((it: T) => boolean) | null {
-    const said = words.split(/[.;\n]+(?:\s+|$)|(?<= (?:no|not|without) [a-z ]+?),? (?:and|&) (?=[^,.;\n]+ (?:no|not|without) )/i).filter((one) => one.trim());
+    const said = words.split(/[.;\n]+(?:\s+|$)|(?<= (?:no|not|without) [a-z ]+?),? (?:and|&) (?=[^,.;\n]+ (?:no|not|without) )/i).filter((one) => one.trim() && !/^\W*(?:hi|please|pls|thanks|thank you|tnx|thx)\W*$/i.test(one));
     if (said.length < 2) return null;
     const parts = said.map((one) => ({ one, ...refusals(one), rows: hearWords(one) }));
     if (!parts.every(({ refused, wanted, rows }) => refused.length > 0 && wanted.size > 0 && rows.kind === "foods" && !rows.unsure)) return null;
@@ -1014,6 +1014,9 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
     const read = eachItsOwn(text) ?? hearPlain(text, no);
     // "You sent kiwi instead of bananas" is about a delivery that came wrong. Nothing in it is an order.
     if (read.kind === "foods" && /\b(?:sent|gave|got|received|delivered|came|brought)\b[^.;!?\n]*\b(?:instead of|rather than)\b/i.test(words) && !/\b(?:need|want|send|please|pls|can|could|\d+ ?(?:cs|cases?))\b/i.test(words)) return { kind: "need", matches: [], near: [] };
+    // "No romaine 10 lb": the size is the romaine's. It doesn't ask for everything else that comes in 10 lb.
+    const [, turnedDown] = /^\s*(?:no|not|without) ([^,.;:\n\d]+?) #?\d[\d.]* ?(?:lbs?|pounds?|oz|ounces?|gal|gallons?|ct|count|cs|cases?)?\.?(?: cans?)?[\s.!]*$/i.exec(greeted(words).replace(/[\s,]+(?:please|pls)\W*$/i, "")) ?? [];
+    if (turnedDown && read.kind === "foods" && ![...read.matches, ...read.near].some((it) => wordsOf(turnedDown).some((w) => wordsOf([it.name, ...it.names].join(" ")).includes(w)))) return { kind: "need", matches: [], near: [] };
     return strict ? nothingElse(read, text) : read;
   };
 
