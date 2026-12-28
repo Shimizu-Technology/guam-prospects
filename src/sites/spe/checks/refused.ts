@@ -1,4 +1,5 @@
 import { search } from "../find";
+import type { Subject } from "../lang";
 import { LISTED as LINES, type Listed as Line } from "../listed";
 import { readings, romaji } from "../readings";
 
@@ -22,6 +23,18 @@ function written(word: string): string[] {
   return [...new Set([...all, ...all.flatMap((form) => (/^[\u3041-\u309fー]+$/.test(form) ? romaji(form) : []))])].filter((form) => form.length > (/[a-z]/.test(form) ? 2 : 0));
 }
 const card = ({ name, short, detail }: Line) => [name, short, detail].flatMap((pair) => (pair ? [plain(pair.en), plain(pair.ja)] : []));
+/** What is really printed for one that was found: it may go by what they asked for, with less under it. */
+const shownOn = ({ name, detail }: Line, subject: Subject) => {
+  const own = "line" in subject ? subject : undefined;
+  if (!own?.as) return undefined;
+  return [plain(own.as), ...[own.bare ? undefined : name, own.brief ? undefined : detail].flatMap((pair) => (pair ? [plain(pair.en), plain(pair.ja)] : []))];
+};
+/** Whether anything a buyer sees of it, its words or its picture, is the thing they ruled out. */
+export function shows(line: Line, subject: Subject, no: string): boolean {
+  const forms = written(no);
+  if (forms.some((form) => (shownOn(line, subject) ?? card(line)).some((text) => text.includes(form)))) return true;
+  return !("crate" in subject && subject.crate) && words(line.drawn).some((thing) => written(thing).some((form) => forms.includes(form)));
+}
 const ids = (query: string) => search(query).found.map(({ line }) => line.id as string);
 
 /** Every line, every name on its card and everything in its picture, ruled out in every wording. Nothing shown may print it or picture it, or be there only because it was named. */
@@ -56,10 +69,8 @@ export function refused(check: (group: string, what: string, got: string, want: 
           const found = [...shown, ...held];
           const bad = found.filter(({ line, subject }) => {
             if (!frame.includes("{x}") || !allowed.has(line.id)) return true;
-            if (n && frame.includes("{n}") && written(n).some((form) => card(line).some((text) => text.includes(form)))) return true;
-            const forms = written(no);
-            if (forms.some((form) => card(line).some((text) => text.includes(form)))) return true;
-            return !("crate" in subject && subject.crate) && words(line.drawn).some((thing) => written(thing).some((form) => forms.includes(form)));
+            if (n && frame.includes("{n}") && written(n).some((form) => (shownOn(line, subject) ?? card(line)).some((text) => text.includes(form)))) return true;
+            return shows(line, subject, no);
           });
           check("ruled out, every line", `"${query}" (${no})`, bad.map(({ line }) => line.id).join(" "), "");
           check("ruled out, every line", `"${query}" keeps its words`, String("text" in rest && rest.text), query);

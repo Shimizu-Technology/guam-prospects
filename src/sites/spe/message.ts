@@ -36,7 +36,10 @@ export const add = (text: string, question: string) => [text.trimEnd(), question
 export function about(subject: Subject, lang: Lang): string {
   if ("product" in subject) return subject.product.trim();
   if ("topic" in subject) return subject.text ? "" : plain(subject.topic === "opening" ? copy.opening : copy.general, lang);
-  return plain(line(subject.line).name, lang);
+  const name = plain(line(subject.line).name, lang);
+  // "Udon, no soba": Udon (Noodles).
+  if (subject.as) return subject.bare ? subject.as : lang === "ja" ? `${subject.as}（${name}）` : `${subject.as} (${name})`;
+  return name;
 }
 
 /** What stands before it. A line that only came close says so, or it would seem to correct what they typed. */

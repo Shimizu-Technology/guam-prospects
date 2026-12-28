@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, ty
 import { Sheet } from "../../kit/AskSheet";
 import { ask as copy, CONTACT, fill, ui, type Pair } from "./copy";
 import { loadFinder, movedOn, noFillets, useFinder } from "./finder";
-import { line, UNCUT } from "./goods";
+import { line, THIS_LINE, UNCUT } from "./goods";
 import { useSite, type Subject } from "./lang";
 import { about, add, message, ourQuestion, starter, type Route } from "./message";
 import { Crate, Goods } from "./art/Goods";
@@ -250,7 +250,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                   )}
                 </p>
               )}
-              {item && !off && <p>{t(item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
+              {item && !off && <p>{t("line" in subject && subject.as ? THIS_LINE : item.id === "frozen-fish" && "text" in subject && noFillets(subject.text) ? UNCUT : item.parent)}</p>}
               <p>
                 {t(copy.goesTo)}
                 {colon}

@@ -11,8 +11,10 @@ export type Lang = "en" | "ja";
  * `text` is whatever they typed, even one word, and is the question as it stands. `offer`: a plain question about a product would fit it.
  * `close`: the line only comes closest to what they typed, and the form and the message say so.
  * `crate`: its drawing shows something they ruled out, so a plain crate stands in for it.
+ * `as`: the card also covers something they ruled out, so it goes by what they asked for: "udon, no soba" is Udon.
+ * `bare` and `brief`: the line's own name, or what is printed under it, names the thing ruled out and is left off.
  */
-export type Subject = { line: GoodsId; text?: string; close?: true; crate?: true } | { product: string } | { topic: "general" | "opening"; text?: string; offer?: "food" | "goods" };
+export type Subject = { line: GoodsId; text?: string; close?: true; crate?: true; as?: string; bare?: true; brief?: true } | { product: string } | { topic: "general" | "opening"; text?: string; offer?: "food" | "goods" };
 
 interface SiteState {
   lang: Lang;

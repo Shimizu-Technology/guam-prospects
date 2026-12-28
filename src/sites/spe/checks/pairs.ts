@@ -1,6 +1,7 @@
 import { LISTED as LINES } from "../listed";
 import type { GoodsId } from "../art/Goods";
 import { search } from "../find";
+import { shows } from "./refused";
 
 /** Two words for every line, in each way a buyer types them: English, our letters, Japanese. */
 const WORDS: Record<GoodsId, [string, string, string][]> = {
@@ -176,4 +177,32 @@ export function afterTheName(check: (group: string, what: string, got: string, w
           check("no after the name", `${JSON.stringify(query)} is exact`, String((!plainly || exact === true) && !also && !rest), "true");
         }
     }
+}
+
+/** One thing wanted and one turned down, with nothing else to read. {a} is wanted, {b} isn't. A = marks one that can't be about what is in it. */
+const CLEAR = ["{a} 5 cs, no {b}", "no {b}, 5 cs {a}", "no {b} please, just {a}", "{a} 3 cs, skip the {b}", "swap the {b} for {a}=", "{a} instead of {b}=", "last order had {b}, this time {a} only=", "{a} this time not {b}=", "{a} this week, {b} next week=", "cancel the {b} and send 2 cs {a}", "{a} 2 cs - no {b} needed", "Hyatt Regency Guam, 10 cases of {a}, no {b}"];
+const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース=", "{b}を{a}に変更してください=", "{b}の代わりに{a}を3箱=", "{b}じゃなくて{a}をお願いします=", "前回は{b}でした、今回は{a}だけ=", "{a}は今週、{b}は来週で=", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし"];
+/** Nobody puts chopsticks in rice, and nothing of ours goes into a cabbage: beside these the no is a line of the order. */
+const NOT_A_RECIPE = new Set<GoodsId>(["fish", "produce", "rice", "kitchen", "foodpack", "daily", "hotel", "seasonal"]);
+/** But these may well have the second in them: shrimp gyoza, rice crackers, tea with brown rice. */
+const RECIPE = new Set(["frozen-foods fish", "frozen-foods produce", "snacks fish", "snacks rice", "drinks rice"]);
+export function clearNo(check: (group: string, what: string, got: string, want: string) => void, takes: (at: number) => boolean = () => true) {
+  let at = 0;
+  for (const one of LINES)
+    for (const two of LINES)
+      for (const [script, frames] of [CLEAR, [], CLEAR_JA].entries())
+        for (const [f, said] of frames.entries()) {
+          if (!takes((at += 1))) continue;
+          const [a, b] = one === two ? [WORDS[one.id][f % 2]![script]!, WORDS[one.id][(f + 1) % 2]![script]!] : [WORDS[one.id][f % 2]![script]!, WORDS[two.id][(f + 1) % 2]![script]!];
+          // "Bento boxes, no containers": no card is one without the other.
+          if (a === b || a.includes(b) || b.includes(a) || (one === two && /^(?:容器|お菓子|seaweed)$/.test(b))) continue;
+          const frame = said.replace("=", "");
+          const query = frame.replaceAll("{a}", a).replaceAll("{b}", b);
+          const { found, held = [], off = [] } = search(query);
+          const wanted = new Set(search(a).found.map(({ line }) => line.id));
+          const all = [...found, ...held];
+          check("a clear no", JSON.stringify(query), all.filter(({ line, subject }) => !wanted.has(line.id) || shows(line, subject, b)).map(({ line }) => line.id).join(" "), "");
+          if (frame === said && ((!NOT_A_RECIPE.has(one.id) && !NOT_A_RECIPE.has(two.id)) || RECIPE.has(`${one.id} ${two.id}`))) continue;
+          check("a clear no", `${JSON.stringify(query)} is answered`, `${found.length > 0} ${off.join("|").toLowerCase()}`, `true ${b}`);
+        }
 }

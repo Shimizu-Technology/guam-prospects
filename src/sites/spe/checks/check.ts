@@ -5,8 +5,8 @@ import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
 import { ANY_NO, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
-import { afterTheName, pairs, polite } from "./pairs";
-import { refused } from "./refused";
+import { afterTheName, clearNo, pairs, polite } from "./pairs";
+import { refused, shows } from "./refused";
 import { outcome } from "./outcome";
 
 let wrong = 0;
@@ -37,13 +37,15 @@ const ROUTE = /Air or sea|By air|By sea|ご希望の輸送方法|^航空便$|^�
  * Whatever a buyer types is the question, letter for letter, in the draft and in the message. Beside it
  * stands only the line they tapped, under its own name, or as the closest one when that is all it is. The question on offer comes after their words, and only when tapped.
  */
+/** A line that also covers something they turned down goes by what they asked for, with its own name after it unless that says it too. */
+const titled = (subject: Subject, name: string, lang: Lang) => (!("as" in subject) || !subject.as ? name : subject.bare ? subject.as : lang === "ja" ? `${subject.as}（${name}）` : `${subject.as} (${name})`);
 function problem(query: string): string | null {
   const typed = query.trim();
   for (const subject of asks(query)) {
     for (const lang of ["en", "ja"] as Lang[]) {
       const draft = starter(subject, lang);
       if (draft !== typed) return `the draft is "${draft}"`;
-      const item = "line" in subject ? `${(subject.close ? CLOSEST : ITEM)[lang]}${line(subject.line).name[lang].replaceAll("|", "")}\n\n` : "";
+      const item = "line" in subject ? `${(subject.close ? CLOSEST : ITEM)[lang]}${titled(subject, line(subject.line).name[lang].replaceAll("|", ""), lang)}\n\n` : "";
       const whole = (text: string) => `${item}${LABEL[lang]}\n${text}\n\nTest Kitchen\nchef@example.com`;
       const sent = message(subject, lang, { ...untouched, text: draft });
       if (sent !== whole(typed)) return `something was added: ${sent}`;
@@ -107,7 +109,10 @@ for (const entry of LINES) {
     for (const frame of LEAVE_OUT_ROMAJI) {
       const query = frame.replace("{x}", word);
       const { found, diet } = search(query);
-      check("foods to leave out, in our letters", `"${query}"`, `${found.length} ${diet}`, "0 true");
+      // Udon that was ordered may stand there, without a word or a picture of what was turned down.
+      const ordered = frame.startsWith("5 cases udon") ? "noodles" : frame.startsWith("gyoza") ? "frozen-foods" : "";
+      const wrongly = found.filter(({ line, subject }) => line.id !== ordered || shows(line, subject, word));
+      check("foods to leave out, in our letters", `"${query}"`, `${wrongly.length} ${found.length > 0 || diet}`, "0 true");
     }
   }
 }
@@ -183,6 +188,8 @@ for (const [frames, items, want] of [
 pairs(check, mine);
 // "Rice is the one I don't want. Udon please", "rice (skip), udon", "rice and udon are out".
 afterTheName(check, mine);
+// "Rice 5 bags, no nori", 味噌2ケース、醤油は不要: a plain order with one plain no, for every two things, on one card or two.
+clearNo(check, mine);
 // One line attached, then another asked for: only then does the form ask whether to keep the first.
 const SWAP = ["make that 2 cs {b} only", "actually just {b}", "no {a}, {b} please", "sorry, {b} not {a}", "{b} instead", "change it to {b}", "やっぱり{j}だけお願いします", "{j}に変更してください", "{k}ではなく{j}をお願いします"];
 const NO_SWAP = ["do these come in 5 kg bags?", "for our {b} bowls", "and 2 cs {b}", "also {b} please", "{b} too", "no rush on the {b}", "2 cases a week", "{j}もお願いします", "週に2ケースです", "{j}と一緒に送ってください"];

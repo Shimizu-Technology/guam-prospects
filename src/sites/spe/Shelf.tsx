@@ -27,7 +27,10 @@ export function Shelf({ found, extra }: { found: { line: Line; subject: Subject 
   const other = lang === "en" ? "ja" : "en";
   return (
     <ul className="spe-shelf">
-      {found.map(({ line, subject }) => (
+      {found.map(({ line, subject }) => {
+        /** What they asked for, on a card that also covers something they turned down. */
+        const own = "line" in subject ? subject : undefined;
+        return (
         <li key={line.id}>
           <button type="button" onClick={() => ask(subject)}>
             <span className="spe-shelf-art">
@@ -35,16 +38,20 @@ export function Shelf({ found, extra }: { found: { line: Line; subject: Subject 
             </span>
             <span className="spe-shelf-text">
               <strong className="spe-shelf-name">
-                <Name text={line.name[lang]} ja={lang === "ja"} />
+                <Name text={own?.as ?? line.name[lang]} ja={lang === "ja"} />
               </strong>
-              <span className="spe-shelf-other" lang={other}>
-                {words(line.name[other], other === "ja")}
-              </span>
-              {line.detail && !(line.id === "frozen-fish" && "text" in subject && noFillets(subject.text)) && <span className="spe-shelf-detail">{t(line.detail)}</span>}
+              {own?.as && !own.bare && <span className="spe-shelf-other">{t(line.name)}</span>}
+              {!own?.bare && (
+                <span className="spe-shelf-other" lang={other}>
+                  {words(line.name[other], other === "ja")}
+                </span>
+              )}
+              {line.detail && !own?.brief && !(line.id === "frozen-fish" && "text" in subject && noFillets(subject.text)) && <span className="spe-shelf-detail">{t(line.detail)}</span>}
             </span>
           </button>
         </li>
-      ))}
+        );
+      })}
       {extra && <li>{extra}</li>}
     </ul>
   );

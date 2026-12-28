@@ -108,7 +108,7 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? finder.search(query)
@@ -167,7 +167,10 @@ export function Range() {
     if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { exact, diet, also, rest, off } = result;
+    const { exact, diet, rest, off, unlisted } = result;
+    // What no line lists has its own answer below.
+    const beside = result.also?.filter((part) => !unlisted?.includes(part));
+    const also = beside?.length ? beside : undefined;
     const heading = exact ? (one ? copy.one : copy.many) : one ? copy.oneClose : copy.close;
     return (
       <>
@@ -231,7 +234,7 @@ export function Range() {
   const other = (strip: boolean) => (
     <OtherAsk
       strip={strip}
-      title={t(result.alcohol ? copy.alcoholTitle : asksFirst ? copy.notQuite : copy.elseTitle)}
+      title={result.unlisted ? <><b>{result.unlisted.join(lang === "ja" ? "、" : ", ")}</b> {t(copy.emptyTitle)}</> : t(result.alcohol ? copy.alcoholTitle : asksFirst ? copy.notQuite : copy.elseTitle)}
       label={t(searching ? copy.emptyAsk : copy.elseAsk)}
       onClick={() => ask(result.other)}
     />
