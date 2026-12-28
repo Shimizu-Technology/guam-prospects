@@ -113,6 +113,11 @@ const unsaid = (text: string) => {
     // "No longer need the taro", "don't want taro anymore"
     .replace(/\bno longer (?=(?:need|want|use|take|like)\b)/g, "dont ")
     .replace(/\b((?:dont|do not) (?:want|need|use|like)\b[^,;.!?()]*?) any ?more\b/g, "$1")
+    // "2 cs taro scratch that 2 cs matcha" takes back what came before. "Taro scratch that matcha" can be read both ways, so it's a no to both.
+    .replace(/(?<![^,;.!?()])([^,;.!?()]{3,200}?)[ ,;.]+(?:actually |no |wait |oops |sorry ){0,2}(?:scratch|cancel|forget|skip|drop|strike|nix|never ?mind) (?:that|it|this)\b(?! (?:off|at|if|by|in|for|on|to|with|when|unless|like|before|after|over)\b)( last one| one)?(?=( *(?:\d|[,;.!?()]|$|(?:i |we |just |make |give |need|send|get|want|lets |instead)))?)/g, (all, about: string, _, clear: string | undefined) => {
+      const what = about.replace(/^\s*(?:(?:hi|hello|hey|ok|please|can|could|i|we|you|u|id|like|to|need|want|send|get|give|me|us|order) )+/, "");
+      return /[a-z]{3}/.test(what) && !/\b(?:no|not|dont|never)\b/.test(what) ? `${no(what)}${clear === undefined ? all.slice(about.length) : " ; "}` : all;
+    })
     // "Forget the taro", "never mind the taro", "changed my mind about the taro", "rather have matcha than taro"
     .replace(/(?<!\b(?:dont|cant|cannot|never|not|wont|didnt|i|we|you|u|to|ill) )(?:forget(?: about)?|never ?mind(?: about)?|nvm|scrap|lose) (?!(?:it|this|that|them|those|i|we|you|u|to|my|what|its|im|if|about)\b)(?=[a-z\d])/g, "no ")
     .replace(/\bchanged? (?:my|our) minds? (?:about|on) (?!(?:it|this|that)\b)/g, "no ")
