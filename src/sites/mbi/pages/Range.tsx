@@ -1,10 +1,10 @@
-import { useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router";
 import { useAsk } from "../ask";
 import type { Found, Service } from "../find";
 import type { find as Find } from "../last";
 import type { placeIn as PlaceIn } from "../places";
-import { ADDRESS, CNMI, CNMI_MAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
+import { ADDRESS, CNMI, CNMI_MAIL, EMAIL, GUAM, HOURS, KINDS, PRODUCTS, type Product } from "../hours";
 import { askAbout, askFor, kindsOf, pack, type Ask } from "../message";
 import { useMedia } from "../light";
 import { Painting } from "../Painting";
@@ -123,10 +123,22 @@ function Answer({ service, text }: { service: Service; text: string }) {
         {place && service !== "address" && ` For ${place.name}, call ${office ? "this office" : "either office"}.`}
       </p>
       <p>
-        {(office ? [office] : OFFICES).map(({ name, tel, phone }) => (
-          <a key={tel} href={tel}>
-            <span>{name}</span> <b>{phone}</b>
+        {/\be-?mails?\b/i.test(text) && (
+          <a href={`mailto:${EMAIL}`}>
+            <span>Email, either office</span> <b>{EMAIL}</b>
           </a>
+        )}
+        {(office ? [office] : OFFICES).map(({ name, tel, phone, fax }) => (
+          <Fragment key={tel}>
+            {/\bfax\b/i.test(text) && (
+              <span className="mbi-fax">
+                <span>{name}, fax</span> <b>{fax}</b>
+              </span>
+            )}
+            <a href={tel}>
+              <span>{name}</span> <b>{phone}</b>
+            </a>
+          </Fragment>
         ))}
       </p>
     </div>

@@ -358,6 +358,17 @@
     font-weight: 700;
     text-decoration: none;
   }
+  /* The narrowest phones keep the name on one line beside both. */
+  @media (max-width: 359px) {
+    .mbi-brand {
+      gap: 7px;
+      font-size: 1.1875rem;
+      white-space: nowrap;
+    }
+    .mbi-header-search {
+      padding-inline: 4px;
+    }
+  }
   #mbi-menu-button {
     min-width: 48px;
     min-height: 48px;
@@ -901,13 +912,17 @@
     gap: 0 28px;
     margin-top: 6px;
   }
-  .mbi-answer a {
+  .mbi-answer a,
+  .mbi-fax {
     display: inline-flex;
     flex-wrap: wrap;
     gap: 0 8px;
     align-items: center;
     align-content: center;
     min-height: 44px;
+  }
+  .mbi-fax b {
+    font-weight: 700;
   }
   .mbi-answer a b {
     font-weight: 700;

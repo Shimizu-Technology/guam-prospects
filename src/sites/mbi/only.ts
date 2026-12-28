@@ -1,7 +1,7 @@
 import { ruledOut } from "../../kit/guard.ts";
 import type { Found } from "./find.ts";
 import type { Product } from "./hours";
-import { sizesIn } from "./words.ts";
+import { has, list, sizesIn } from "./words.ts";
 
 /**
  * "Tea in cans only", "Dial bar soap 8 pack only", "chips, just plain Lay's": what they limit the order to holds for every row and
@@ -33,6 +33,8 @@ const same = (size: string): [n: number, unit: string] => {
 interface Limit {
   holders: string[];
   sizes: string[];
+  /** Flavors and the like, any one of them: "crystals, only lavender". */
+  sorts?: string[][];
 }
 type Fit = "yes" | "no" | "unsaid";
 const fitSizes = (wanted: string[], prints: string[]): Fit => {
@@ -47,7 +49,8 @@ export const packsOf = (p: Product): string[] => {
   const packs = (p.pack ?? "").split(" and ");
   return packs.length > 1 && packs.every((one) => sizesIn(one).length > 0) ? packs : [];
 };
-function fits(p: Product, one: string, { holders, sizes }: Limit): Fit {
+function fits(p: Product, one: string, { holders, sizes, sorts }: Limit): Fit {
+  if (sorts) return sorts.some((sort) => has(list(one), sort) || (!p.kinds && has(list(p.name), sort))) ? "yes" : "no";
   const says = [one, `${p.name} ${p.pack ?? ""}`, p.is.join(" ")].map(holdersIn).find((found) => found.length > 0);
   const holder: Fit = holders.length === 0 ? "yes" : !says ? "unsaid" : says.some((name) => holders.includes(name)) ? "yes" : "no";
   let size: Fit = "yes";
@@ -82,16 +85,29 @@ const partsOf = (text: string) => {
 type Search = (text: string) => Found;
 
 /** The order's limits on a pack: which rows each is about, and what it holds them to. */
-function limitsOf(text: string, search: Search) {
+function limitsOf(text: string, search: Search, rows: Product[]) {
   const parts = partsOf(text);
+  // "Crystals only lavender", "shakes, vanilla only": a kind that a row here prints, and nothing else in the words.
+  const sortIn = (said: string) => {
+    const words = list(said.replace(HOLDER, " ").replace(/\b\d+(?:\.\d+)?[\s-]?[a-z]*\b/gi, " ").replace(FILLER, " "));
+    return words.length > 0 && rows.some((p) => p.kinds?.some((kind) => has(list(kind), words))) ? words : undefined;
+  };
+  const sorted = (part: string) => {
+    const [, before = "", after = ""] = /^(.*?)\b(?:only|just|strictly|nothing but)\b(.*)$/i.exec(part) ?? [];
+    const [late, early] = [sortIn(after), sortIn(before)];
+    return late ? { sort: late, thing: before } : early && !LETTERS.test(after.replace(FILLER, " ")) ? { sort: early, thing: "" } : undefined;
+  };
   const read = (part: string) => {
     if (!ONLY.test(part)) return undefined;
     const holders = [...part.matchAll(HOLDER)].flatMap(([word]) => holdersIn(word)).filter((name) => !ruledOut(text, name));
     const sizes = sizesIn(part.replace(/\b\d+(?:\.\d+)? ?[a-z]+ of\b/gi, " ")).filter((size) => !/^\d+(?:serving|inch)/.test(size));
-    return holders.length + sizes.length > 0 ? { holders, sizes } : undefined;
+    if (holders.length + sizes.length > 0) return { holders, sizes };
+    const said = sorted(part);
+    // "Only the strawberry and vanilla": the ones beside it count too.
+    return said && { holders, sizes, sorts: [said.sort, ...parts.flatMap((one) => (one === part || /^(?:but|no|not|except|without)\b/i.test(one) ? [] : [sortIn(one) ?? []])).filter((sort) => sort.length > 0)] };
   };
   const bare = (part: string) => {
-    const said = part.replace(ONLY, " ").replace(HOLDER, " ").replace(/\b\d+(?:\.\d+)?[\s-]?[a-z]*\b/gi, " ").replace(FILLER, " ").replace(/\s+/g, " ").trim();
+    const said = (ONLY.test(part) ? (sorted(part)?.thing ?? part) : part).replace(ONLY, " ").replace(HOLDER, " ").replace(/\b\d+(?:\.\d+)?[\s-]?[a-z]*\b/gi, " ").replace(FILLER, " ").replace(/\s+/g, " ").trim();
     return LETTERS.test(said) && !/^(?:no|not|except|without)\b/i.test(said) ? said : "";
   };
   const ids = (said: string) => {
@@ -99,13 +115,15 @@ function limitsOf(text: string, search: Search) {
     return [...items, ...like].map(({ id }) => id);
   };
   return parts.flatMap((part, at) => {
-    const limit = read(part);
+    const limit: Limit | undefined = read(part);
     if (!limit) return [];
     const own = bare(part) ? at : Math.max(-1, ...parts.slice(0, at).flatMap((one, i) => (bare(one) ? [i] : [])));
     const about = own < 0 ? [] : ids(bare(parts[own] ?? ""));
     // "Tea in cans only, and the taro milk tea": asked for by itself, whatever it comes in.
-    const apart = new Set(parts.flatMap((one, i) => (i === own || i === at || !bare(one) || read(one) ? [] : ids(bare(one)))));
-    return [{ limit, holds: (p: Product) => !apart.has(p.id) && (about.length === 0 || about.includes(p.id)) }];
+    // Looked up only if a row is about to go.
+    let known: Set<string> | undefined;
+    const apart = () => (known ??= new Set(parts.flatMap((one, i) => (i === own || i === at || !bare(one) || read(one) ? [] : ids(bare(one))))));
+    return [{ limit, holds: (p: Product) => (about.length === 0 || about.includes(p.id)) && !apart().has(p.id) }];
   });
 }
 
@@ -120,13 +138,14 @@ function lastWord(text: string, search: Search, rows: Product[]): Product[] {
     const { items, whole, unsure, untold } = search(said);
     if (!whole || unsure || untold || items.length === 0) continue;
     const last = new Map(items.map((p) => [p.id, p]));
+    const groups = new Set(items.map(({ group }) => group));
+    if (left.every((p) => !groups.has(p.group) || last.get(p.id)?.kinds?.length === p.kinds?.length && last.has(p.id))) continue;
     const besides = new Set<string>();
     for (const [i, one] of parts.entries()) {
       if (i === at || /^(?:no|not|except|without|but (?:no|not))\b/i.test(one) || !LETTERS.test(one)) continue;
       const theirs = search(one).items.map(({ id }) => id);
       if (![...last.keys()].every((id) => theirs.includes(id))) for (const id of theirs) besides.add(id);
     }
-    const groups = new Set(items.map(({ group }) => group));
     left = left.flatMap((p) => {
       if (besides.has(p.id) || !groups.has(p.group)) return [p];
       const one = last.get(p.id);
@@ -142,8 +161,11 @@ export function onlyThese(text: string, found: Found, search: Search): Found {
   let { items, like } = found;
   items = lastWord(text, search, items);
   let [met, close] = [false, false];
-  for (const { limit, holds } of limitsOf(text, search)) {
-    const keep = (rows: Product[], want: Fit) => rows.flatMap((p) => (holds(p) ? (narrow(p, limit, want) ?? []) : [p]));
+  for (const { limit, holds } of limitsOf(text, search, [...items, ...like])) {
+    const keep = (rows: Product[], want: Fit) => rows.flatMap((p) => {
+        const left = narrow(p, limit, want);
+        return left === p || !holds(p) ? [p] : (left ?? []);
+      });
     const some = [...items, ...like].some((p) => holds(p) && narrow(p, limit, "yes"));
     [items, like] = [keep(items, some ? "yes" : "unsaid"), keep(like, some ? "yes" : "unsaid")];
     met ||= some;
@@ -159,4 +181,4 @@ export function onlyThese(text: string, found: Found, search: Search): Found {
 
 /** Their limit leaves out every pack of the row they picked. */
 export const outsideLimit = (text: string, p: Product, search: Search) =>
-  ONLY.test(text) && text.length <= 400 && !NOT_A_LIMIT.test(text) && limitsOf(text, search).some(({ limit, holds }) => holds(p) && !narrow(p, limit, "yes") && !narrow(p, limit, "unsaid"));
+  ONLY.test(text) && text.length <= 400 && !NOT_A_LIMIT.test(text) && limitsOf(text, search, [p]).some(({ limit, holds }) => holds(p) && !narrow(p, limit, "yes") && !narrow(p, limit, "unsaid"));

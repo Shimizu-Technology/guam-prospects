@@ -128,6 +128,7 @@ export const countFor = (id: HourId): number => PRODUCTS.filter((p) => p.hour ==
 
 export { KINDS } from "./kinds";
 
+export const EMAIL = "info@servingtheislands.com";
 export const GUAM = { label: "MBI Guam", phone: "(671) 477-0970", tel: "tel:+16714770970", fax: "(671) 477-8418" };
 export const CNMI = { label: "MBI Northern Marianas", phone: "(670) 322-0318", tel: "tel:+16703220318", fax: "(670) 322-0317" };
 export const CNMI_MAIL = { box: "PO Box 504479", town: "Saipan, MP 96950" };

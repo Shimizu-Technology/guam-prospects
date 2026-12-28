@@ -87,10 +87,18 @@ function turnsDown(text: string): boolean {
   });
 }
 
+const AT = String.raw`(?:(?:we|i)(?:\s+(?:are|am|r)|\s?['’]?(?:re|m))|(?:it|this)(?:['’]s|\s+is)|(?:please\s+|pls\s+)?(?:deliver|ship|send)(?:\s+it)?)\s`;
+const NOT_THERE = new RegExp(String.raw`^\W*(?<out>not\s+(?:(?:in|on|to|for|from)\s+)?[\p{L}ñå' ]+?)[\s,;.–-]+(?:but\s+)?(?<on>${AT}.*)$`, "isu");
+const HERE_NOT_THERE = new RegExp(String.raw`^\W*(?<on>${AT}[^,;.]+?)[\s,;.–-]+(?:and\s+)?(?<out>not\s+(?:(?:in|on|to|for|from)\s+)?[\p{L}ñå' ]+)\W*$`, "isu");
+
 /** Where they say it's for. Undefined when they name no place. */
 export function placeIn(text: string): Place | undefined {
   const place = whereIn(text);
   if (!place) return undefined;
+  // "Not Saipan, we're on Guam", "deliver to Guam, not Saipan": one they turn down, one they're in.
+  const { out = "", on = "" } = (NOT_THERE.exec(text) ?? HERE_NOT_THERE.exec(text))?.groups ?? {};
+  const [here, there] = [whereIn(on), whereIn(out)];
+  if (place.office === "either" && here && there && here.office !== "either" && there.office !== "either" && here.office !== there.office && !turnsDown(on)) return { ...here, name: written(here.name) };
   const no = turnsDown(text);
   return { ...place, name: written(place.name), ...(no && { office: "either" as const, no }) };
 }

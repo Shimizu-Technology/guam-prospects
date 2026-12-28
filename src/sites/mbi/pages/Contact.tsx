@@ -1,5 +1,5 @@
 import { useAsk } from "../ask";
-import { ADDRESS, CNMI, CNMI_MAIL, GUAM } from "../hours";
+import { ADDRESS, CNMI, CNMI_MAIL, EMAIL, GUAM } from "../hours";
 import { Painting } from "../Painting";
 
 const PLACES = [
@@ -53,8 +53,8 @@ export function ContactPage() {
         ))}
         <p className="mbi-contact-note">
           Email for both offices:{" "}
-          <a className="mbi-textlink" href="mailto:info@servingtheislands.com">
-            info@servingtheislands.com
+          <a className="mbi-textlink" href={`mailto:${EMAIL}`}>
+            {EMAIL}
           </a>
         </p>
         <p className="mbi-contact-note">Asking about a product? Have its name and the size you use ready. For opening hours, call.</p>

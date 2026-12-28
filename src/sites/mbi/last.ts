@@ -1,9 +1,19 @@
 import { refusals, ruledOut, turnsAway } from "../../kit/guard.ts";
-import { find as search, turnsDown as turnedDown, type Found } from "./find.ts";
+import { find as searchAll, turnsDown as turnedDown, type Found } from "./find.ts";
 import type { Product } from "./hours";
 import { onlyThese, outsideLimit, packsOf } from "./only.ts";
 import { plainWater, retold } from "./retold.ts";
+import { allBut, allFood, lineByLine, notTheBrand, otherBrand, reworded } from "./wording.ts";
 import { sizesIn } from "./words.ts";
+
+/** The parts of an order come up again with every letter, so each is only looked up once. */
+let seen: { all: readonly Product[]; found: Map<string, Found> } | undefined;
+function search(products: readonly Product[], text: string): Found {
+  if (seen?.all !== products || seen.found.size > 500) seen = { all: products, found: new Map() };
+  const got = seen.found.get(text) ?? searchAll(products, text);
+  seen.found.set(text, got);
+  return got;
+}
 
 /** Printed words that name another thing altogether, unless they're the very words typed: full cream milk isn't cream. */
 const OTHER_THINGS: [RegExp, string][] = [
@@ -84,7 +94,14 @@ function shorter(products: readonly Product[], text: string, got = search(produc
   return wants?.whole && wants.items.length > 0 && !wants.unsure && !wants.untold && !wants.respelled ? short : undefined;
 }
 function read(products: readonly Product[], text: string): Found {
-  const got = search(products, text);
+  const look = (part: string) => search(products, part);
+  const food = allFood(products, text);
+  if (food) return { ...look("chips"), text, items: food, like: [], whole: false, browse: true };
+  const got = notTheBrand(text, look(text), look);
+  if (got.unsure || got.untold || got.items.length + got.like.length === 0) {
+    const other = lineByLine(text, look) ?? allBut(text, look) ?? otherBrand(products, text, look);
+    if (other) return other;
+  }
   const short = shorter(products, text, got);
   if (!short) return got;
   const again = search(products, short.text);
@@ -94,10 +111,16 @@ function read(products: readonly Product[], text: string): Found {
 }
 
 /** `typing` while they're still at it: any beginning of a listed name matches, and a last "no" may be on its way to "noodles". */
-export const find = (products: readonly Product[], text: string, typing = false): Found => lastCheck(text, onTheWay(products, text, onlyThese(text, read(products, text), (part) => read(products, part)), typing), typing);
+export const find = (products: readonly Product[], typed: string, typing = false): Found => {
+  const text = reworded(products, typed);
+  const found = onlyThese(text, read(products, text), (part) => read(products, part));
+  const got = lastCheck(text, onTheWay(products, text, found, typing), typing);
+  return text === typed ? got : { ...got, text: typed };
+};
 
 /** They picked a row and their words turn it down. */
-export const turnsDown = (products: readonly Product[], id: string, text: string): boolean => {
+export const turnsDown = (products: readonly Product[], id: string, typed: string): boolean => {
+  const text = reworded(products, typed);
   const row = products.find((p) => p.id === id);
   return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && (!kept(row, text, false) || outsideLimit(text, row, (part) => read(products, part)) || turnsAway(text, `${row.brand} ${row.name}`, printed(row, text, "", ""))));
 };

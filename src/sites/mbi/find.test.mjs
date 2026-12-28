@@ -1113,3 +1113,60 @@ test("everyday messages that say no without a no list what they want, and leave 
     assert.ok(unsure || !items.some((p) => p.id === "heinz-tomato-ketchup"), typed);
   }
 });
+
+test("round 8: “only” holds for every row and pack, and a no is still a no when it's misspelled", () => {
+  const rows = (typed) => {
+    const { items, like, unsure, untold } = find(products, typed);
+    assert.ok(!unsure && !untold, typed);
+    return Object.fromEntries([...items, ...like].map((p) => [p.id, p]));
+  };
+  const only = (typed, id, field, value) => {
+    const got = rows(typed);
+    assert.deepEqual(Object.keys(got), [id], typed);
+    if (field) assert.deepEqual(got[id][field], value, typed);
+  };
+  for (const typed of ["tea in cans only", "tea only cans", "tea, cans only please"]) only(typed, "t-grand-assam-black-tea", "kinds", ["Can"]);
+  for (const typed of ["Dial bar soap 8 pack only", "3 cases of Dial bar soap 8 pack only please", "Dial bar soap 8 pack no 3 pack", "Dial bar soap no 3 pack"]) only(typed, "dial-bar-soap", "pack", "8 pack");
+  only("Anchor whipping cream 1L only", "anchor-whipping-cream", "kinds", ["1 L"]);
+  only("juice 1L only", "sunkist-premium-juice");
+  only("macadamias in tubs only", "mauna-loa-dry-roasted-macadamias-tub");
+  only("butter 1 lb only", "anchor-pure-new-zealand-butter-unsalted");
+  only("Chips, no Doritos, no Cheetos, just plain Lay's", "lays-potato-chips");
+  assert.deepEqual(Object.keys(rows("tea in cans only and 2 cs taro milk tea")).sort(), ["t-grand-assam-black-tea", "t-grand-taro-milk-tea"]);
+  assert.ok(!find(products, "ketchup bottles only").whole);
+  for (const typed of ["Chips please but I don't want any Doritos", "Any chips nut doritos", "chips x doritos", "chips nto doritos"]) assert.deepEqual(Object.keys(rows(typed)).sort(), ["cheetos-crunchy-flamin-hot", "lays-flavored-chips", "lays-potato-chips"], typed);
+  assert.ok(rows("5 cs x ketchup")["heinz-tomato-ketchup"]);
+  assert.ok(turnsDown(products, "t-grand-milk-tea-bottle", "tea in cans only"));
+  assert.ok(turnsDown(products, "heinz-tomato-ketchup", "never mind, something else"));
+  assert.ok(!turnsDown(products, "dial-bar-soap", "Dial bar soap 8 pack only"));
+  assert.ok(!turnsDown(products, "hersheys-milk-chocolate-bar", "no walnuts please"));
+});
+
+test("round 8: orders that were turned away", () => {
+  const has = (typed, ...wanted) => {
+    const { items, like, unsure, untold } = find(products, typed);
+    const got = [...items, ...like].map(({ id }) => id);
+    assert.ok(!unsure && !untold && wanted.every((id) => got.includes(id)), `${typed}: ${got}`);
+    return got;
+  };
+  has("10 cs low fat milk, 2 cs cheddar, 5 cs ketchup", "anchor-uht-milk", "kapiti-pakari-cheddar", "heinz-tomato-ketchup");
+  has("low fat milk and butter", "anchor-uht-milk", "anchor-pure-new-zealand-butter-unsalted");
+  const baking = find(products, "baking").items.map(({ id }) => id);
+  for (const word of ["supplies", "goods", "stuff", "ingredients", "needs"]) assert.deepEqual(find(products, `baking ${word}`).items.map(({ id }) => id), baking, word);
+  for (const typed of ["Food", "party food", "kids food", "food for fiesta"]) {
+    const { items, browse } = find(products, typed);
+    assert.ok(browse && items.length > 70 && !items.some((p) => p.brand === "Dial"), typed);
+  }
+  assert.equal(find(products, "food without nuts").items.length, 0);
+  has("anchor food professionals", "anchor-food-professionals-lamination-butter-sheets-unsalted");
+  assert.ok(!has("All your drinks except the milk teas", "sunkist-premium-juice", "t-grand-assam-black-tea").some((id) => /milk-tea/.test(id)));
+  assert.equal(find(products, "all your drinks except milk").items.length, 0);
+  assert.ok(!has("all your candy except hershey", "ferrero-us-candy").some((id) => /hersheys|reeses|cadbury/.test(id)));
+  for (const typed of ["No more hershey, send cadbury", "cadbury, no hershey"]) assert.deepEqual(has(typed).sort(), ["cadbury-dairy-milk", "cadbury-royal-dark"], typed);
+  assert.deepEqual(has("no hershey, just reese's").sort(), ["reeses-everyday-reeses", "reeses-white-miniatures"]);
+  for (const typed of ["Not Saipan, we are on Guam", "we are on Guam, not Saipan"]) assert.equal(placeIn(typed).office, "guam", typed);
+  assert.equal(placeIn("not Guam, we are in Saipan").office, "cnmi");
+  for (const typed of ["not Saipan, we are not on Guam either", "do not send to Guam, not Saipan"]) assert.equal(placeIn(typed).office, "either", typed);
+  assert.equal(find(products, "fax number").service, "contact");
+  assert.equal(find(products, "email").service, "contact");
+});
