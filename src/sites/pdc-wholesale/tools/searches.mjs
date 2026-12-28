@@ -429,6 +429,9 @@ export const KEPT = [
   ["wings, no thighs, our customers hate them, eggs", undefined, { lines: ["wings", "eggs"], never: /Thigh/ }], ["wings, no thighs because of the price", /Wings/, { also: null, never: /Thigh/ }],
   ["eggs, no hoagie rolls", /Eggs/], ["wings without breading and a case of eggs", undefined, { lines: ["wings", "a case of eggs"] }], ["is there no more eggs?", /Eggs/], ["skittles !sour", /Skittles/, { never: /Sour/ }],
   ["eggs x, romaine 2 cs", "unsure", { first: /Romaine/, never: /Eggs/ }], ["no need eggs, romaine lang", "unsure", { first: /Romaine/, never: /Eggs/ }],
+  // One size, color, flavor or kind after a no may be off with it.
+  ["rice, no 50 lb, 15 lb", /Calrose/, { asks: ["15 lb"], never: /15 lb|50 lb/ }], ["rice, no 50 lb, 15 lb", /15 lb/, { answers: "y", never: /50 lb/ }], ["snickers, no king size, original", /Snickers/, { asks: ["original"], never: /King|Original/ }],
+  ["hot sauce, no garlic, calamansi", "unsure", { asks: ["calamansi"], first: /Original/, never: /Garlic|Calamansi/ }], ["bell pepper, no red, green", /Bell Pepper/, { asks: ["green"], never: /Red|Green/ }],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */

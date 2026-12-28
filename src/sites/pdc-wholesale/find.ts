@@ -903,7 +903,7 @@ function middleOf(items: Item[], query: string) {
     maker: (said) => isBrand(items, readRequest(said).words),
     how: (said) => folded(said).split(" ").every((word) => COMES_IN.test(word) || describes(word) || CHANGES.has(word) || KINDS_OF.has(word)),
     another: (before, said) => {
-      if (!folded(said).split(" ").every((word) => COLOR.test(word) || isFlavor(word))) return false;
+      if (!folded(said).split(" ").every((word) => COLOR.test(word) || KIND_OR_SIZE.test(word) || isFlavor(word))) return false;
       const { list, over, guess } = findOne(items, readRequest(`${before.replace(/[\s,;]+$/, "")} ${said}`), "");
       return list.length > 0 && !over && !guess;
     },
@@ -916,6 +916,7 @@ function middleOf(items: Item[], query: string) {
     },
   });
 }
+const KIND_OR_SIZE = /^(?:plain|original|regular|classic|jumbo|xl|large|medium|small|mini|\d[\d./]*|lbs?|oz|ct|count|kg|g|l|ml|gal|pack|pk|dozen|\d+[a-z]+)$/;
 const COLOR = /^(?:red|green|yellow|orange|white|purple|black|gold|dark)$/;
 /** "Snacks, no peanuts, milk" may be one list of what they can't have. */
 const ALLERGEN = /^(?:peanuts?|nuts?|almonds?|cashews?|milk|dairy|eggs?|wheat|gluten|soy|sesame|fish|shellfish|shrimps?|crabs?)$/i;

@@ -52,7 +52,7 @@ const REASON = /[\s,]+(?:(?:because|cuz|coz|cause|bec)(?: of)? [^,.;!?\n]+|(?:(?
 const DAY = "(?:(?:this|next|on) )?(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?|today|tomorrow|tonight|weekend)";
 const GUESTS = "(?:for|of|with) (?:about |around )?\\d+(?: ?(?:ppl|people|pax|guests?|persons?|kids|heads?))?";
 /** "Party for 100 ppl", "bbq Saturday": what it's for. */
-const OCCASION = new RegExp(`(?:\\b(?:for|having|its|it['’]s) )?(?:\\b(?:a|an|the|our|my|this|big|birthday|office|beach|family) )*\\b(?:party(?! ?(?:wings?|packs?|sizes?|mix|platters?|trays?))(?: ${DAY})?(?: ${GUESTS})?|(?:bbq|barbecue|fiesta|cookout|wedding|christening|graduation)(?: ${DAY}| ${GUESTS})+)[\\s,.;:-]*(?:(?:i|we) )?(?:need )?`, "gi");
+const OCCASION = new RegExp(`(?:\\b(?:for|having|its|it['’]s) )?(?:\\b(?:a|an|the|our|my|this|big|birthday|office|beach|family|kids|kid['’]?s|children['’]?s|staff|school|company|christmas|holiday|new year['’]?s?|pool|house|dinner|watch|super bowl) )*\\b(?:party(?! ?(?:wings?|packs?|sizes?|mix|platters?|trays?))(?: ${DAY})?(?: ${GUESTS})?|(?:bbq|barbecue|fiesta|cookout|wedding|christening|graduation)(?: ${DAY}| ${GUESTS})+)[\\s,.;:-]*(?:(?:i|we) )?(?:need )?`, "gi");
 /** The same order in fewer words. */
 const SHORT: [RegExp, string][] = [
   [/(^|[\s,;])!(?=[a-z]{3})/gi, "$1no "],
