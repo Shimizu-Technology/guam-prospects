@@ -2645,7 +2645,7 @@ function partNamed(typed: string, answer: Answer): string {
   const lone = /^(?:and|or|with|of|for|in|to|the)\b|\b(?:and|or|with|of|for|in|to|the|a|an|no|not)$/i;
   const measured = /\d in$/i.test(title);
   const talk = TALKING.test(title);
-  if (title.length < 61 && (measured || ask.codes.length || !lone.test(title)) && !talk && !SAYS_NO.test(title) && (ask.codes.length || words.length < 5 || words.every(known))) return title;
+  if (title.length < 70 && (measured || ask.codes.length || !lone.test(title)) && !talk && !SAYS_NO.test(title) && (ask.codes.length || words.length < 5 || words.every(known))) return title;
   const own = understood(answer);
   if (own && !/^Results for/.test(own)) return own;
   // "Need aprons for 6 servers": the name of the thing, and the words in front of it that are part of the name.
@@ -2959,7 +2959,7 @@ const nosFor = (title: string, nos: PrintedNo[], { parts = [] }: Answer): Printe
 const CALLED: Record<string, string> = { cups: "cups", lids: "lids", takeout: "containers", plates: "plates", paper: "napkins", straws: "straws", bags: "trash bags", bags2: "bags", wraps: "foil", pans: "pans", glass: "glasses", tumblers: "tumblers", flatware: "silverware", knives: "knives", tools: "tongs", gloves: "gloves", cleaning: "brushes" };
 /** "No 55 gal" typed inside Trash bags: all of that kind, without them. */
 function onlyTurned(query: string, group: string): Answer | undefined {
-  if (query.length > 200 || !/^\W*(?:(?:but|and|please|pls|just|nothing|anything|with|that|is|are) )*(?:no|not|non|without|w\/o|except|nothing|minus|skip|don['’]?t|dont|do not)\b/i.test(query)) return undefined;
+  if (query.length > 200 || !/^\W*(?:(?:but|and|please|pls|just|nothing|anything|with|that|is|are) )*(?:no|not|non|without|w\/o|except|nothing|minus|skip|(?:don['’]?t|dont|do not) (?:want|need))\b/i.test(query)) return undefined;
   const { nos, wanted } = nosIn(query);
   const printed = printedNos(query, namesAThing);
   const { typed, marked, names } = readAs(query);

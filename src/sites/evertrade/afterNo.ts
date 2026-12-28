@@ -48,7 +48,7 @@ export function afterNo(typed: string, known: Known): AfterNo | undefined {
     if (last >= 0) return undefined;
     const each = after.flatMap((part) => (/^(?:or|nor)\b/i.test(part) ? ["\0"] : part.split(/(?:^|\s+)(?:and|&)\s+(?!up\b|over\b)/i))).map((part) => part.trim()).filter(Boolean);
     // "No spoons, forks or straws" is one list of nos.
-    if (!each.length || each.includes("\0") || each.some((part) => /\b(?:or|nor)\b/i.test(part) && words(part).some(known.thing))) return undefined;
+    if (!each.length || each.includes("\0") || each.some((part) => /\b(?:or|nor)\b/i.test(part) && !/^[\d\s.,/½¼¾⅓⅔]+(?:oz|in|inch|gal|mm)? (?:or|nor) \d/i.test(part))) return undefined;
     const open: string[] = [];
     let like: boolean | undefined;
     for (const part of each) {
