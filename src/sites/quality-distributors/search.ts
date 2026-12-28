@@ -670,7 +670,9 @@ function linesOf(food: Food): { hows: string[]; line: string }[] {
 function howsOut(text: string): HowsOut {
   const known = HOWS_SAID.get(text);
   if (known) return known;
-  const typed = askedPlainly(text);
+  // "No breaded shrimp left, send 4", "nuggets, or if no canned beans": no more than what the search takes for a "no" is one here.
+  const typed = NO_HOW.test(askedPlainly(text)) ? runningOut(noThanks(spelledOut(text))).replace(/=(?=yes|no\b)/gi, " ").replace(/\b(no|yes) (?=[^,;.\n]+ yes\b)/gi, "$1, ") : "";
+  NO_HOW.lastIndex = 0;
   const parts: { about: Food[]; hows: string[] }[] = [];
   const before = limit;
   limit = Infinity;
@@ -738,7 +740,7 @@ function anotherPack(query: string): Found | undefined {
   const isIt = (one: Food) => things(food).some(({ hit }) => hit.foods.includes(one));
   if (found && found.foods.length > 0 && !found.foods.some(isIt) && found.foods.every((one) => !rulesOut(one, query))) return { ...found, ...base, many: true, whole: false, kind: found.kind === "match" ? "closest" : found.kind, packs };
   const foods = found ? [] : things(food).flatMap(({ hit }) => hit.foods).filter((one) => !rulesOut(one, query));
-  return { ...base, kind: foods.length > 0 ? "closest" : "need", foods, packs };
+  return { ...base, kind: foods.length > 0 ? "closest" : "need", foods, packs, ...(foods.length > 0 ? { wanted: [{ name: food.toLowerCase(), foods }], every: true } : {}) };
 }
 
 const COUNTED = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -758,7 +760,7 @@ function changedTo(query: string): Found | undefined {
 
 const A_HOLD = "(?:(?:pre[- ]?)?froze(?:n)?|chilled|refrigerated|dry(?: goods?| foods?| storage)?|shelf[- ]stable)";
 const HOLDS_OF = `(${A_HOLD}(?:(?:,? (?:or|and|nor) |, ?|/)(?:no |not )?${A_HOLD})*)`;
-const HOLD_NOUN = "(?: (?:stuff|items?|foods?|goods?|ones?|kinds?|types?|hold|section|things?|products?|please|pls|plz|thanks|thx|thank you))*";
+const HOLD_NOUN = "(?: (?:stuff|items?|foods?|goods?|ones?|kinds?|types?|hold|section|things?|products?|please|pls|plz|thanks|thx|tnx|ty|salamat|thank you))*";
 /** Where a word for a hold stops being about the food after it: "no frozen beef" is one kind of beef, and "beef, no frozen" is all of it. */
 const HOLD_ENDS = "\\)?(?=\\s*(?:$|[,;.!?\\n)]|\\d|(?:and(?! (?:raw|cooked|boneless|breaded|smoked|sliced|nonfat|fresh)\\b)|but|for|this|plus|also|just|only|need|we|i|with)\\b))";
 const NO_HOLD = new RegExp(
@@ -800,7 +802,7 @@ function holdsOut(text: string): HoldsOut {
     const named = about.length > 0 || after.includes(food) || parts.some(({ before }) => before.includes(food));
     return (named ? about : parts).some(({ out }) => out.includes(food.hold));
   };
-  const read = { left: left.replace(/^[\s,;.]+/, "").replace(/[\s,;.!]+(?:thanks|thank you|thx|please|pls)[\s.!]*$/i, ""), said: parts.length > 0, outFor };
+  const read = { left: left.replace(/^[\s,;.]+/, "").replace(/[\s,;.!]+(?:thanks|thank you|thx|tnx|ty|please|pls)[\s.!]*$/i, ""), said: parts.length > 0, outFor };
   if (HOLDS_SAID.size > 50) HOLDS_SAID.clear();
   HOLDS_SAID.set(text, read);
   return read;
@@ -2449,7 +2451,7 @@ export function sayFound({ kind, typed, foods, whole, answer, paper, no, unliste
   const inHold = held?.map(({ names, holds, every }) => `${every ? "All the" : "The"} ${listOf(names)} we list ${names.length > 1 || many(names[0]!) ? "are" : "is"} in our ${listOf(holds)} hold${holds.length > 1 ? "s" : ""}.`).join(" ");
   const sizes = packs && `Ask us about ${listOf(packs)}.`;
   if (!some && sizes) return { heading: sizes };
-  if (sizes && kind === "closest" && !wanted) return { heading: listOf(foods.map((food, i) => (i > 0 ? said(food.name) : food.name))), line: sizes };
+  if (sizes && every && wanted?.length === 1 && packs[0]!.endsWith(wanted[0]!.name)) return { heading: wanted[0]!.name.charAt(0).toUpperCase() + wanted[0]!.name.slice(1), line: sizes };
   const also = [some && sizes, some && inHold, some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one.replace(/^[\s.,;:!?]+/, "")}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
   if (!some && inHold) return { heading: inHold };
   if (some && swap) return { heading: foods.length > 1 && wanted?.length === 1 ? wanted[0]!.name.charAt(0).toUpperCase() + wanted[0]!.name.slice(1) : listOf(foods.map((food, i) => (i > 0 ? said(food.name) : food.name))), line: swap, also };

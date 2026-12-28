@@ -892,7 +892,7 @@ function preparedOut() {
 }
 /** [typed, foods, heading, line] */
 const PUT_PLAINLY = [
-  ["No 10 lb bags of rice, 25 lb only", "", "Ask us about 25 lb bags of rice.", undefined],
+  ["No 10 lb bags of rice, 25 lb only", "Rice", "Rice", "Ask us about 25 lb bags of rice."],
   ["2 cases chicken wings, scratch the wings, get thighs instead", "Chicken thighs", "Chicken thighs", "Two cases of thighs instead?"],
   ["2 cases chicken wings, scratch the wings, get 3 cases thighs instead", "Chicken thighs", "Chicken thighs come closest.", "Left out: wings. Your question goes as you typed it."],
   ["Fish, no seafood", "", "Fish is seafood. Ask us, and say which you mean.", undefined],
