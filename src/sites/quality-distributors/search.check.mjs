@@ -696,6 +696,7 @@ Hafa adai! We need 3 cases Tyson chicken thighs, 2 cases 16/20 shrimp, 4 bags 50
 3 cs deli meat and 2 cs eggs, deliver monday | Ham, Turkey breast, Eggs, Liquid eggs | These come closest.
 do you have Impossible beef or Marufuku eggs? | Eggs, Liquid eggs | These come closest.
 Impossible beef and eggs | Eggs, Liquid eggs | These come closest.
+impossible beef patties, eggs | Eggs, Liquid eggs | These come closest.
 fake crab, 2 cs shrimp | Shrimp, Breaded shrimp | These come closest.
 No worries if out of stock, looking for salmon and halibut | Salmon fillets, Halibut steaks | 2 items
 need salmon and halibut, no worries if out of stock | Salmon fillets, Halibut steaks | 2 items
@@ -707,6 +708,7 @@ canned pineapple and rice, no pineapple | Rice | We’ve left out pineapple. Ric
 canned pineapple, no pineapple | nothing | We’ve left out pineapple. Ask us what else is in.
 canned goods, no pineapple | nothing | We can’t tell from here. Ask us.
 rice, no dragonfruit | Rice | 1 item
+2 cs beef pot roast, 3 cs canned pineapple, no dragonfruit | Beef pot roast, Canned pineapple | 2 items
 produce, no dragonfruit | nothing | We can’t tell from here. Ask us.
 `;
 /** And the line under it. */

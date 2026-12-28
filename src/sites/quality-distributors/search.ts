@@ -169,7 +169,8 @@ function mentioned(asked: string[], vague = false): Food[] {
 
 /** Foods whose own printed name is in there somewhere, when that name is more than one word. */
 function printed(full: string[]): Food[] {
-  const text = ` ${full.join(" ")} `;
+  // Impossible beef patties aren't beef patties, though imitation maple syrup is a name of ours.
+  const text = ` ${full.map((word, i) => (/^(?:impossible|beyond|fake|mock|imitation)$/.test(full[i - 1] ?? "") && word !== "maple" ? `(${word})` : word)).join(" ")} `;
   return ENTRIES.filter(({ phrases }) => phrases[0]!.length > 1 && text.includes(` ${phrases[0]!.join(" ")} `)).map(({ food }) => food);
 }
 
@@ -853,7 +854,7 @@ const WHICH_ONE = /\b(?:do ?n['’]?t|do not|never|please not) (?:ever )?(?:swap
 /** Foods people name that no order of ours has. */
 const NOT_OURS = new Set("dragonfruit dragon fruit lychee longan rambutan durian jackfruit guava papaya mango pineapple banana apple grape kiwi peach pear plum melon watermelon cantaloupe avocado kimchi tofu tempeh seaweed nori miso natto edamame wasabi sushi mochi boba tapioca kale spinach arugula eggplant zucchini asparagus artichoke broccoli cauliflower cabbage bok choy daikon taro yam cassava breadfruit plantain bagel croissant pretzel donut doughnut hummus falafel couscous quinoa ".trim().split(" "));
 /** A "no" to it changes nothing here. Pineapple comes canned and apples as fruit, so a "no" to those does. */
-const HOLDS_MORE = /\b(?:produce|canned|cans?|pastr(?:y|ies)|cand(?:y|ies)|fruits?|vegetables?|veggies?|veg)\b/i;
+const HOLDS_MORE = /\b(?:produce|canned (?:goods?|foods?|stuff|items?|fruits?|vegetables?|veggies)|cans?|pastr(?:y|ies)|cand(?:y|ies)|fruits?|vegetables?|veggies?|veg)\b/i;
 const isElsewhere = (food: string) => tokensOf(food).length > 0 && tokensOf(food).every((word) => NOT_OURS.has(word) && !FOOD_WORDS.has(word) && !GUIDE.some(({ hint, words }) => hint.foods && words.includes(word)));
 const FOR_NOW = "(?: (?:for )?(?:this (?:time|week|month|order)|today|now|right now|tonight))?";
 const THEN_SEND = "(?:(?:and|but|so|then|just|please|pls|we|i|we['’]re|i['’]m|can|could|you|u) )*(?:looking for|(?:in )?need(?: of)?|want|get|send|give|make it|do|add|order|bring|quote|after)(?: (?:me|us))?(?: (?:the|some))?";
@@ -1608,12 +1609,11 @@ function things(text: string): { words: string[]; hit: Answer }[] {
         return isName(words) || GUIDE.some(({ hint, text: name }) => (!hint.flavor || count > 1) && !hint.dish && name === words.join(" ") && !(hint.supplies && count === 1 && EVERYDAY.has(name)));
       });
       after = size !== undefined;
-      if (size) all.push({ words: asked.slice(i, i + size), hit: lookUp(asked.slice(i, i + size), true)! });
+      // Fake crab isn't crab.
+      if (size && (!NOT_THE_SAME.has(asked[i - 1] ?? "") || asked.slice(i, i + size).some((word) => NOT_THE_SAME.has(word)))) all.push({ words: asked.slice(i, i + size), hit: lookUp(asked.slice(i, i + size), true)! });
       i += size ?? 1;
     }
-    // Fake crab isn't crab.
-    const other = (words: string[]) => words.some((word) => NOT_THE_SAME.has(word));
-    return other(asked) ? all.filter(({ words }) => other(words)) : all;
+    return all;
   });
 }
 /** With a whole order in one breath, whatever the first look passed over goes in beside the rest. */
