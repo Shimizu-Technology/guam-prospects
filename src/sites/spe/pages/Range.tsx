@@ -251,6 +251,7 @@ export function Range() {
     box.current?.focus();
   }
 
+  const inSaipan = /saipan|サイパン/i.test(typed.normalize("NFKC"));
   // Seventeen lines, or the five supplies, leave one place free at two, three and six across.
   const asksFirst = searching && found.length > 0 && !result.exact;
   const roomForOne = !asksFirst && (found.length + 1) % 6 === 0;
@@ -322,7 +323,7 @@ export function Range() {
             {status()}
           </p>
         </div>
-        {/saipan|サイパン/i.test(typed.normalize("NFKC")) && <p className="spe-saipan">{t(copy.saipan)}</p>}
+        {inSaipan && <p className="spe-saipan">{t(copy.saipan)}</p>}
         {found.length > 0 ? (
           <>
             {/* Only close: asking comes first. */}
@@ -368,9 +369,14 @@ export function Range() {
               </>
             ) : (
               <>
-                <h2>{t(nothing().title)}</h2>
-                {/* Holds its place, so the button under it doesn't move when the message comes. */}
-                <p className={nothing().body ? undefined : "spe-held"} aria-hidden={nothing().body ? undefined : true}>{nothing().body ?? t(copy.emptyBody)}</p>
+                {/* A search for Saipan is answered above. */}
+                {!(inSaipan && nothing().title === copy.emptyTitle) && (
+                  <>
+                    <h2>{t(nothing().title)}</h2>
+                    {/* Holds its place, so the button under it doesn't move when the message comes. */}
+                    <p className={nothing().body ? undefined : "spe-held"} aria-hidden={nothing().body ? undefined : true}>{nothing().body ?? t(copy.emptyBody)}</p>
+                  </>
+                )}
               </>
             )}
             <div className="spe-actions">

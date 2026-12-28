@@ -2124,7 +2124,8 @@ html:has([data-site="spe"]) {
   font: 600 1.5rem/1.2 "Jost Variable", "Jost Stand-in", sans-serif;
 }
 .spe-door-photo {
-  max-width: 380px;
+  /* The file is 380 pixels wide, so it stays small enough to look sharp. */
+  max-width: 300px;
 
   & img,
   & .spe-photo-drawn {

@@ -65,13 +65,13 @@ export const home = {
   askOther: p("General question", "その他のお問い合わせ"),
 
   shelfTitle: p("See it on the shelf.\nAsk about buying wholesale.", "店頭で実物を|ご確認ください。"),
-  shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "TOKYO MART（東京マート）は、|当社が|タムニングで|運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|見つかりましたら、|業務用の|仕入れについては、|当社（ハーモン倉庫）まで|お問い合わせください。"),
+  shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "TOKYO MART（東京マート）は、|当社が|タムニングで|運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|ございましたら、|業務用の|仕入れについて、|当社（ハーモン倉庫）まで|お気軽に|お問い合わせください。"),
   shelfLink: p("About Tokyo Mart", "TOKYO MART について"),
 
   past: p("In the early days: two air shipments a week and one ship a month.", "創業当初の|定期便は、|航空便が週2回、|船便が月1回でした。"),
   pastBody: p(
     "S.P.E. (Guam) Inc. was set up in April 1972, when Japanese hotels were opening in Guam and Saipan and their kitchens wanted Japanese vegetables. Exports to Guam started that June. In those early days our Tokyo parent, Sun Pacific Enterprise, ran its own regular shipments by air and by sea.",
-    "S.P.E. (Guam) Inc. は、|1972年4月に|設立されました。|グアムや|サイパンに|日系ホテルが|相次いで開業し、|日本の野菜を|はじめとする|食材が|求められていた|時代です。|同年6月には、|グアム向けの|輸出が|始まりました。|当時は|東京の親会社、|サン・パシフィック・|エンタープライズが、|航空便と船便で|独自に|定期輸送を|行っておりました。",
+    "S.P.E. (Guam) Inc. は、|1972年4月に|設立されました。|グアムや|サイパンに|日系ホテルが|相次いで開業し、|日本の野菜を|はじめとする|食材が|求められていた|時代です。|同年6月には、|グアム向けの|輸出が|始まりました。|当時は、|東京の親会社|サン・パシフィック・|エンタープライズが、|航空便と船便で|独自に|定期輸送を|行っておりました。",
   ),
   pastNow: p("For today’s shipments, ask Harmon.", "現在の|輸送スケジュールについては、|お問い合わせください。"),
 
@@ -106,7 +106,7 @@ export const range = {
   failedBody: p("Try again, or ask us and your words go in the message.", "もう一度|お試しいただくか、|ご入力内容のまま、|お問い合わせください。"),
   failedRetry: p("Try the search again", "もう一度|検索する"),
   unsure: p("We may have read that wrong, so we haven’t guessed.", "お探しの品目を|特定できませんでした。"),
-  unsureBody: p("Ask us, and your words go in the message.", "そのため、|品目は|表示しておりません。|ご入力内容のまま、|お問い合わせいただけます。"),
+  unsureBody: p("Ask us, and your words go in the message.", "ご入力内容のまま、|お問い合わせいただけます。"),
   unsureShow: p("Show what we matched", "該当しそうな品目を|表示する"),
   /** In Japanese, for the rest of a sentence, which can't be cut out of it and still say the same. */
   allOfIt: p("Your whole message goes in the question.", "お問い合わせには|入力内容が|すべて|反映されます。"),
@@ -129,8 +129,8 @@ export const range = {
   emptyTitle: p("We couldn’t match that wording.", "一致する品目が|見つかりませんでした。"),
   emptyBody: p("This page shows kinds of goods, not every product. Ask us, and your words go in the message.", "このページに|掲載しているのは、|商品の大まかな|分類のみです。|一覧にない商品も、|ご入力内容のまま|お問い合わせいただけます。"),
   /** Something they don't want, and nothing about what is in it. */
-  leftOutTitle: p("We couldn’t tell which items to include.", "どの商品を|お探しか|判断できませんでした。"),
-  leftOutBody: p("Ask Harmon with your original message.", "入力した内容のまま|お問い合わせいただけます。"),
+  leftOutTitle: p("You’ve ruled something out, so we haven’t listed anything.", "除外のご希望が|含まれているため、|品目を|表示しておりません。"),
+  leftOutBody: p("Ask us, and your words go in the message.", "入力した内容のまま|お問い合わせいただけます。"),
   /** An allergy, a diet, or what is in it. */
   dietBody: p("Ingredients, allergens and other product details aren’t listed here. Ask us, and your words go in the message.", "原材料や|アレルギー対応などの|詳細は|掲載しておりませんので、|ご入力内容のまま|お問い合わせください。"),
   emptyAsk: p("Ask our Harmon warehouse", "この内容で|お問い合わせ"),
@@ -176,14 +176,14 @@ export const opening = {
   equipBody: p("Our Tokyo parent, Sun Pacific Enterprise, exports these alongside the food. Ask what we can bring in for you.", "東京の親会社、|サン・パシフィック・|エンタープライズが、|食品とともに|輸出している|品目です。|グアムで|手配できる品目については、|当社に|お問い合わせください。"),
   elseTitle: p("Need something else?", "ほかの品目も|ご相談ください。"),
   elseAsk: p("Ask about another product", "商品名を入力して|問い合わせる"),
-  tellTitle: p("What to have ready when you call", "開業の|ご相談にあたって"),
+  tellTitle: p("What to have ready when you call", "ご相談の際に|お知らせいただきたいこと"),
   tell: [
     p("Where the restaurant is, and how big the kitchen is", "店舗の所在地と|厨房の広さ"),
     p("What you plan to serve", "提供予定のメニュー"),
     p("What you still need: fixtures, kitchen equipment, containers, ingredients", "必要な品目|（什器、|厨房機器、|容器、|食材など）"),
     p("When you hope to open", "開業予定の時期"),
   ],
-  saipan: p("Opening in Saipan? Our sister company, S.P.E. (Saipan) Inc., does the same wholesale work there.", "サイパンでの|開業を|ご予定の場合は、|姉妹会社の |S.P.E. (Saipan) Inc. が|同様の卸売を|行っております。"),
+  saipan: p("Opening in Saipan? Our sister company, S.P.E. (Saipan) Inc., does the same wholesale work there.", "サイパンでは、|姉妹会社の |S.P.E. (Saipan) Inc. が|同様の卸売を|行っております。"),
   stock: p("Then the food: browse product lines", "食材の|品目一覧を見る"),
 };
 
@@ -202,7 +202,7 @@ export const contact = {
   map: p("Open in Maps", "地図を開く"),
   before: p("Coming to the warehouse? Call first.", "倉庫へ|お越しの際は、|事前に|お電話ください。"),
   photoAlt: p("The white metal S.P.E. GUAM warehouse in Harmon with its loading door open", "ハーモンにある S.P.E. GUAM の白い倉庫。搬入口の扉が開いています。"),
-  photoCap: p("Harmon warehouse", "ハーモンの倉庫"),
+  photoCap: p("Harmon warehouse. Photo date unknown.", "ハーモンの倉庫|（撮影時期不明）"),
 };
 
 export const missing = {

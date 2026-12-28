@@ -115,7 +115,7 @@ export const LINES: Line[] = [
     group: "food",
     name: { en: "Seasonings", ja: "調味料類" },
     short: { en: "Seasonings", ja: "調味料" },
-    detail: { en: "Japanese, Korean, Chinese and Western.", ja: "和食・|韓国料理・|中華料理・|西洋料理用。" },
+    detail: { en: "Japanese, Korean, Chinese and Western.", ja: "和・韓・中・洋の|各種調味料。" },
     parent: {
       en: "Our Tokyo parent exports Japanese, Korean, Chinese and Western seasonings. Ask Harmon what it can supply.",
       ja: "東京の親会社では、|和食・|韓国料理・|中華料理・|西洋料理用の|調味料を|輸出しております。|グアムでの|取り扱いに|ついては、|当社に|お問い合わせください。",

@@ -3,7 +3,7 @@ import { LISTED as LINES, listed as line } from "../listed";
 import { add, message, offer, ourQuestion, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
-import { ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
+import { LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
 import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
 import { afterTheName, clearNo, pairs, polite } from "./pairs";
 import { refused, shows } from "./refused";
@@ -191,8 +191,9 @@ afterTheName(check, mine);
 // "Rice 5 bags, no nori", 味噌2ケース、醤油は不要: a plain order with one plain no, for every two things, on one card or two.
 clearNo(check, mine);
 // One line attached, then another asked for: only then does the form ask whether to keep the first.
-const SWAP = ["make that 2 cs {b} only", "actually just {b}", "no {a}, {b} please", "sorry, {b} not {a}", "{b} instead", "change it to {b}", "やっぱり{j}だけお願いします", "{j}に変更してください", "{k}ではなく{j}をお願いします"];
-const NO_SWAP = ["do these come in 5 kg bags?", "for our {b} bowls", "and 2 cs {b}", "also {b} please", "{b} too", "no rush on the {b}", "2 cases a week", "{j}もお願いします", "週に2ケースです", "{j}と一緒に送ってください"];
+const SWAP = ["actually I want the {b} instead", "not this one", "I changed my mind", "やっぱり{j}にします", "これじゃなくて、{j}をお願いします", "別のものにします", "make that 2 cs {b} only", "actually just {b}", "no {a}, {b} please", "sorry, {b} not {a}", "{b} instead", "change it to {b}", "やっぱり{j}だけお願いします", "{j}に変更してください", "{k}ではなく{j}をお願いします"];
+const NO_SWAP = ["change it to 5 cases", "やっぱり5ケースにします", "do these come in 5 kg bags?", "for our {b} bowls", "and 2 cs {b}", "also {b} please", "{b} too", "no rush on the {b}", "2 cases a week", "{j}もお願いします", "週に2ケースです", "{j}と一緒に送ってください"];
+for (const [typed, want] of LEFT_OFF) check("left off", JSON.stringify(typed), search(typed).off?.join(" | ") ?? "", want);
 for (const { id, short } of LINES)
   for (const [b, j, own] of [["rice", "米", "rice"], ["nori", "海苔", "seaweed"], ["chopsticks", "箸", "kitchen"]] as const) {
     if (id === own) continue;
@@ -275,7 +276,13 @@ for (const latin of [true, false]) {
   });
 }
 for (const [brands, products, frames] of NO_BRAND)
-  for (const b of brands) for (const product of products) for (const frame of frames) check("a maker ruled out", `"${fill(frame, { p: product, b })}"`, ids(fill(frame, { p: product, b })), "");
+  for (const b of brands) for (const product of products) for (const frame of frames) {
+    // Nothing, or what they asked for on a plain crate, with the maker named as left off.
+    const read = search(fill(frame, { p: product, b }));
+    const own = ids(product).split(" ");
+    const fine = !read.found.length || (read.off?.includes(b) === true && read.found.every(({ line: { id }, subject }) => own.includes(id) && "crate" in subject && subject.crate === true));
+    check("a maker ruled out", `"${fill(frame, { p: product, b })}"`, String(fine), "true");
+  }
 
 // The lost-words test, on the draft and the message, whichever way in.
 const lost: string[] = [];
