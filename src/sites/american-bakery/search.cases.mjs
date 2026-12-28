@@ -1021,6 +1021,19 @@ for (const [a, isA] of PAIRED) {
   }
 }
 
+/* 10ze. "Still asking about ...?" before Preview: when their words turn down the exact row they tapped, or move on. Not when they still want it. */
+{
+  const row = (name) => BREADS.find((b) => b.name === name);
+  const t = (name, text, want) => { count += 1; if (movedOn(text, row(name)) !== want) wrong.push(`${want ? "Should ask" : "Shouldn't ask"} (${name}): ${text}`); };
+  const TAPPED = [["Pita Bread","pita","focaccia"],["Focaccia","focaccia","pita"],["Brioche Buns","brioche","hot dog buns"],["Taro Rolls","taro rolls","pan de sal"],["Pan de Sal","pan de sal","cinnamon rolls"],["Sourdough Loaf","sourdough","croutons"],["Texas Toast","texas toast","pullman"],["Pullman","pullman","texas toast"],["Croutons","croutons","bread crumbs"],["Bread Crumbs","bread crumbs","croutons"],["Wheat Bread","wheat bread","white bread"],["Hamburger Buns","hamburger buns","brioche"],["Spanish Roll, 4-pack","spanish rolls","taro rolls"],["Cinnamon Rolls","cinnamon rolls","turnovers"],["Pumpkin Pie","pumpkin pie","custard pie"],["Japanese Pullman, Half Loaf","japanese pullman","sourdough"],["English Muffin, Wheat","english muffins","pita"],["King Hamburger Buns","king hamburger buns","hot dog buns"]];
+  for(const [row,x,y] of TAPPED){
+   for(const f of ["I don't want X anymore","forget X. I need 2 Y","forget the X, I need 2 Y","never mind the X, 2 cases Y","nevermind X, 2 cases of Y","actually I want the Y instead","actually Y instead","not this one, do you have Y?","I changed my mind, how do I open an account instead?","we no longer need the X","X but Y instead"])t(row,f.replace("X",x).replace("Y",y),true);
+   for(const f of ["can I get X instead","2 cases of X for Friday","how much is this one","how much is this one?","can I get 2 of these","is this in stock?","when can you deliver this","do you have X","2 cases for Friday please","can we get this by Friday","I changed my mind, I do want the X","don't forget the X"])t(row,f.replace("X",x),false);}
+  const SIZED = [["Pullman","28 oz","24 oz"],["Pullman, Regular","24 oz","28 oz"],["Texas Toast","28 oz","24 oz"],["Wheat Bread","28 oz","16 oz"],["Wheat Bread, Regular","16 oz","28 oz"],["Pan de Leche, Large","large","small"],["Pan de Leche, Small","small","large"],["Spanish Roll, 4-pack","4 pack","single"],["Hamburger Buns","6 pack","4 pack"]];
+  for(const [row,a,o] of SIZED){for(const f of ["no A, just the O","no A please","not the A, the O","I want the O instead","the A is too much, send the O"])t(row,f.replace("A",a).replace("O",o),true);for(const f of ["can I get the A","2 of the A please","just the A","no O, just the A"])t(row,f.replace("A",a).replace("O",o),false);}
+  for(const [row,text,w] of [["Pullman","can I get the 24 oz",true],["Pan de Leche, Large","can I get the small",true],["Japanese Pullman, Half Loaf","no half, whole loaf please",true],["Texas Toast, Uncut Loaf","no uncut please",true],["Pumpkin Pie","can I get the 9 inch",false]])t(row,text,w);
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];

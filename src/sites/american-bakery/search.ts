@@ -1,5 +1,5 @@
 import { dietRequest, FOODS, RAN_OUT, saysNo, signature } from "../../kit/diet";
-import { ruledOut } from "../../kit/guard";
+import { ruledOut, turnsAway } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
@@ -1986,6 +1986,8 @@ const LIMITS_FIRST: Rules = [
   [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:no|not|cancel|drop|skip|hold|scratch|remove|without)(?: the| my| any)? ${UP_TO} ${A_SIZE}\\s*[,;.]\\s*${SEND_IT}(?:(?:just|only) )?(?:(?:singles?|single ones?|the single one)|${A_SIZE})(?: (?:one|ones|loaf|bag|size|only|instead|please|pls))*${ENDS}`, "giu"), (all: string, what: string, not: string, size: string | undefined) => (isBread(what) ? ` ${what}${size ? ` ${size}` : ""}, no ${not} ` : all)],
   // "No more 24 oz, go with the 28 oz pullman"
   [new RegExp(`(?<![^,;.!?()\\n:])\\s*no more (?:of )?(?:the )?${A_SIZE}\\s*[,;.]\\s*${SEND_IT}${UP_TO}${ENDS}`, "giu"), (all: string, not: string, what: string) => (isBread(what) ? ` ${what}, no ${not} ` : all)],
+  // "No singles, just the 4 pack"
+  [/(?<![\p{L}\p{N}])(?:no|not)(?: the)? singles?(?: ones?)?\s*[,;.]\s*(?=(?:(?:just|only|i|we|want|need|send) )*(?:the )?\d+[ -]?packs?\b)/giu, ""],
   // "Butter roll instead of rolls": it's a roll too.
   [/\b(\p{L}+(?: \p{L}+)* (roll|bun|loa|bread|muffin|pie)\p{L}*) instead of (?:the |our )?(?:plain |regular )?\2(?:s|f|ves)?(?=\s*(?:[,;.!?\n]|$))/giu, "$1"],
 ];
@@ -2212,11 +2214,9 @@ const noRuns = (text: string) => text.replace(/([\p{L}\p{M}]{200})[\p{L}\p{M}]+/
 const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)\\s*(?:,|;| and | & )\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)(?: please| pls)?[\\s.!?]*$`, "iu");
 /** Everything a row prints. */
 const printed = (b: Bread) => `${b.name}, ${b.pack}`;
-/** "10 taro rolls but the pita is a no": what comes before the "but" is wanted. */
-const BUT_NOT_THAT = /,? but (?=[^,;.!?\n]*\b(?:(?:is|are) a no|(?:not|no longer) (?:needed|wanted|required|necessary)|can wait)\b)/gi;
 /** The last check, after everything else: a row that prints what they said no to never shows. It only takes rows away. */
 const lastCheck = (typed: string, found: Found): Found => {
-  const text = saidFirst(typed).replace(BUT_NOT_THAT, ", "), stays = (b: Bread) => !ruledOut(text, printed(b));
+  const text = saidFirst(typed), stays = (b: Bread) => !ruledOut(text, printed(b));
   const breads = found.breads.filter(stays), near = found.near.filter(stays);
   if (breads.length === found.breads.length && near.length === found.near.length) return found;
   if (!breads.length && !near.length) return { line: MISREAD, unsure: true, breads, near };
@@ -2294,14 +2294,22 @@ function findPlain(query: string): Found {
 
 /** "Also 10 pita", "5 of these and 10 pita", "we make burgers with it": what they add beside the bread they tapped. */
 const BESIDE_IT = /^\W*(?:and|also|plus)\b|\b(?:also|too|as well|along with|on top of|both)\b|\b(?:of|with|use|slice|cut|bake|serve|toast) (?:it|them|this|these|those)\b/i;
+/** They tapped the 28 oz Pullman and wrote "can I get the 24 oz": that's the other Pullman. */
+const SIZE_SAID = /\b\d+(?=[ -]?(?:oz|ounces?)\b)|\b(?:small|large)\b(?! (?:orders?|part(?:y|ies)|groups?|events?|amounts?|quantit(?:y|ies)|batch(?:es)?|cafe|restaurant|kitchen|hotel|store|business)\b)|\bhalf\b(?= loa(?:f|ves)\b)|\buncut\b/gi;
+function otherSize(text: string, from: Bread): boolean {
+  const said = text.toLowerCase().match(SIZE_SAID) ?? [], prints = (b: Bread, size: string) => new RegExp(`\\b${size}\\b(?! to a)`, "i").test(printed(b)), kind = (b: Bread) => b.name.split(",")[0];
+  return !said.some((size) => prints(from, size)) && BREADS.some((b) => b !== from && kind(b) === kind(from) && said.some((size) => prints(b, size)));
+}
 /**
  * They tapped one bread, then wrote about another: "make that 2 cs focaccia only", "no pullman". The sheet asks whether
  * the first still belongs, and their words stay as they are either way.
  */
 export function movedOn(asked: string, from: Bread): boolean {
   const text = noRuns(asked);
-  if (look(text).out.has(from) || ruledOut(text, printed(from))) return true;
-  const { breads, near, unsure } = find(text);
+  if (look(text).out.has(from) || turnsAway(saidFirst(text), from.name.replace(/ (?:bread|loaf)$/i, ""), printed(from))) return true;
+  if (otherSize(text, from)) return true;
+  // "Can I get pita instead" is still the pita they tapped.
+  const { breads, near, unsure } = find(text.replace(/\s+instead(?=(?: (?:please|pls))?[\s.?!]*$)/i, ""));
   // Nothing was guessed, but it does name a bread, this one or another.
   if (unsure) return mayRuleOut(text).length > 0;
   const about = [...breads, ...near];
