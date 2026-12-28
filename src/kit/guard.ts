@@ -12,18 +12,18 @@ import { spellNo } from "./diet.ts";
 const NO = new RegExp(
   "\\b(?:(?<!\\b(?:have|has|had|got|is|are|theres|there was) )no(?= more\\b)|no(?! (?:more\\b|rush|hurry|problem|prob|worries|biggie|idea|clue|matter|thanks|thank|later|need to|more than|less than|longer|one|preference|time|reply|answer|response)\\b)|" +
     "not(?! (?:sure|only|just|certain|too|so|much|later|before|until|yet|picky|urgent|a rush|in a|bad|a problem|have|get|got|a big|a huge|a large)\\b)|none of|never|without|w o|except(?:ing)?(?: for)?|excluding|exclude|" +
-    "minus|hold(?: off(?: on)?)?(?: the| all)(?= )|hold off on|skip(?:ping)?|leave (?:out|off)|leaving out|omit|nix|scratch|ditch|drop|remove|cancel|avoid|other than|instead of|rather than|in place of|" +
+    "minus|hold(?: off(?: on)?)?(?: the| all)(?= )|hold off on|skip(?:ping)?|leave (?:out|off)|leaving out|omit|nix|scratch|ditch|drop(?! off)|remove|cancel|avoid|other than|instead of|rather than|in place of|" +
     "(?:any|every|all)(?:thing)?(?: \\w+){0,2} but|(?:do not|dont|does not|doesnt|cant|cannot|wont)(?: (?:want|need|like|send|include|add|bring|give|use|take|eat|do|carry|stock|sell))+(?: (?:me|us|any|the|more))*)\\b",
   "g",
 );
 
 /** Where a no stops: a new wish, an amount, or the end of the sentence. */
 const STOP =
-  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
+  /[;!?|\n)]|\.(?!\d)|(?<!\d(?:pack|piece|oz)),\s*\d+(?:pack|piece) (?!(?:or|and|nor)\b)[a-z]| - (?=\S)|(?:,| and| plus| but)?\s*\b(?:til|till|until|what|which|just|only|need|needs|want|wants|wanted|give|gimme|get|send|also|plus|but|instead|looking|look|ill|take|please|pls|plz|thanks|thank|for|is|are|ok|okay|fine|will|works?|then|so|because|cuz|since|we|i|can|could|do|does|add|bring|order|quote|make|with|prefer|preferably|rather|ideally|lets|switch|go)\b|(?:,| and| or)\s*(?:\d+|an?|one|two|three|four|five|six|ten|dozen|some|more) (?:x |cs\b|cases?\b|cartons?\b|boxe?s?\b(?! )|pallets?\b|dozen\b|dz\b|bags? of\b|packs? of\b|(?!(?:oz|ounces?|fl|g|gram|kg|lbs?|pounds?|ml|l|liters?|litres?|gal|gallons?|in|inch|inches|ct|count|pc|pcs|pk|pack|qt|quart|mm|cm|percent|x)\b)[a-z])/;
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
-  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now following below".split(" "),
+  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now already still following below".split(" "),
 );
 
 const stem = (w: string) =>
@@ -73,6 +73,8 @@ const clean = (text: string) =>
   sizes(
     spellNo(text)
       .replace(/['\u2019\u2018`\u00b4]/g, "")
+      .replace(/\bnon[ -]fat\b/g, "nonfat")
+      .replace(/\b(x{1,3}|extra)[ -]?(large|small)\b/g, "$1$2")
       .replace(/\bw\s?\/\s?o(?:ut)?\b/g, "without")
       .replace(/(^|[\s(,;:])[-\u2212\u2013](?=[a-z]{3})/g, "$1no ")
       .replace(/(?<=[a-z])[-/&+](?=[a-z])/g, " ")
@@ -85,11 +87,38 @@ const clean = (text: string) =>
 const yesAndNo = (text: string) =>
   /^\W*(?:yes|no)\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
 
+/** "Taro can wait", "we still got tons of taro", "ordered taro by mistake": a no without the word. */
+const PLENTY = "(?:(?:tons|plenty|lots|loads|enough|too many|too much|a lot)(?: of)?)";
+const unsaid = (text: string) => {
+  if (/\b(?:match|same|beat|like that|again)\b/.test(text)) return text;
+  // "Need matcha and taro can wait" is only about the taro.
+  const no = (typed: string) => {
+    const about = typed.replace(/^\s*(?:the |those |that )?(?:\d+ (?:(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz) )?(?:of )?)?/, "");
+    if (/^no /.test(about)) return typed;
+    const wish = /^(.*\b(?:need|want|wanted|send|get|gimme|give|bring|order)\b.*?)(?:,| (?:and|but|so) )([^,]*)$/.exec(about);
+    return wish ? `${wish[1] ?? ""} ; no ${wish[2] ?? ""} ; ` : ` ; no ${about} ; `;
+  };
+  const SELF = "(?:i|we|ive|weve|im|were)";
+  return text
+    .replace(/\b(?:(?:i|we) (?:have|got) )?no (?:need|use|room|space) for (?=[a-z])/g, "no ")
+    // "Taro not today", "taro is a no", "taro - 0"
+    .replace(/([^,;.!?()]*[a-z]{3}[^,;.!?()]*?)(?: not (?:today|tomorrow|now|yet|this (?:week|month|time|order))|(?: (?:is|are))? not (?:needed|wanted|required)(?: (?:today|this (?:week|month|time)))?| (?:is|are) (?:a )?no(?: go)?(?: (?:today|this (?:week|month|time)))?| ?[-:=] ?0)(?=\s*(?:[,;.!?()]|$))/g, (all, about: string) => (/\b(?:why|is|are|do|did|have|can|if)\b/.test(about) ? all : no(about)))
+    .replace(/(^|[,;.!?] ?)already (?:have|got) (?!(?:to|no|been|a|an)\b)([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, start: string, about: string) => `${start}${no(about)}`)
+    .replace(/([^,;.!?()]*[a-z][^,;.!?()]*?) (?:can|could|will have to|has to|have to) wait\b/g, (_, about: string) => no(about))
+    .replace(new RegExp(`\\b(?:${SELF} )?(?:accidentally |already )?(?:ordered|got|bought|sent|sent us|sent me) ([^,;.!?()]+?) by (?:mistake|accident)\\b`, "g"), (_, about: string) => no(about))
+    .replace(new RegExp(`([^,;.!?()]*[a-z][^,;.!?()]*?),? ${SELF} (?:(?:still|already) )?(?:have|got)(?: still)? ${PLENTY}(?: already| still| here| left)?(?=\\s*(?:[,;.!?()]|$))`, "g"), (_, about: string) => no(about))
+    .replace(new RegExp(`\\b${SELF} (?:(?:still|already) (?:have|has|got)(?: ${PLENTY})?|(?:have|got)(?: got)?(?: still)? ${PLENTY}) (?!(?:no|to|not|a|an|been|had|for|tons|plenty|lots|loads|enough)\\b)([^,;.!?()]*?[a-z]{3}[^,;.!?()]*?)(?= (?:and|but|so) ${SELF}?\\b ?(?:need|want|just|only|send)|[,;.!?()]|$)`, "g"), (_, about: string) => no(about))
+    .replace(/\b(?:returning|sending back) ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, about: string) => no(about))
+    .replace(/\b(?:my |our |the )?(?:other|last|old|regular|usual) (?:guy|vendor|supplier|company|distributor|place)s? (?:already |still |always )?(?:sent|sends?|brings?|brought|gave|gives|covers)(?: us| me)? ([^,;.!?()]+?)(?= (?:and|but|so) (?:i |we )?(?:need|want|just|only|send)|[,;.!?()]|$)/g, (_, about: string) => no(about));
+};
+
 /** Sentences with a "no" that turns nothing down. */
 const notANo = (text: string) =>
-  yesAndNo(text)
+  unsaid(yesAndNo(text))
     // "Why is there no mango", "how come no mango"
     .replace(/\b(?:why|how come)\b(?: \w+){0,3}? no (?=\w)/g, " ")
+    // "We have no taro" is why they're here. "We have no use for taro" is a no.
+    .replace(/\b(?:i|we|ive|weve|guy|vendor|supplier|company|distributor) (?:still )?(?:has|had|have|got)(?: got)? no (?!(?:need|use|room|space|interest|time|more)\b)(?=[a-z])/g, " ")
     // "Honeydew if no taro", "if not vanilla is fine"
     .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " ; ")
     // "Don't cancel the taro"
@@ -120,6 +149,8 @@ const AFTER = /^(?:no|skip|cancel|nix|scratch|drop|remove|omit|exclude|(?:do not
 export function refusals(text: string): { refused: string[][]; wanted: Set<string>; beside: string[][] } {
   const typed = notANo(clean(plainly(text.slice(0, 2000))));
   const refused: string[] = [];
+  /** How much of `wanted` came before each no. */
+  const said: number[] = [];
   let wanted = "";
   let at = 0;
   NO.lastIndex = 0;
@@ -133,6 +164,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
       const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
       wanted += ` ${about.slice(0, from)} `;
       refused.push(about.slice(from));
+      said.push(wanted.length);
       at = start;
       NO.lastIndex = at;
       continue;
@@ -140,10 +172,10 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     wanted += ` ${before} `;
     const stop = STOP.exec(rest);
     let end = stop === null || stop.index < 2 ? rest.length : stop.index;
-    // "no fries, coke and sprite": after a comma it's a new item, unless an "or" further on ties the list together.
+    // "no fries, coke and sprite": after a comma it's a new item, unless an "or" further on ties the list together. "No gum or candy, chips" is done with its "or".
     const list = rest.slice(0, end);
     const comma = list.indexOf(",");
-    if (comma > 0 && !/^[^,]*(?:,[^,]*)*,? (?:or|nor) /.test(list)) end = comma;
+    if (comma > 0 && !/ (?:or|nor) /.test(list.slice(comma))) end = comma;
     // "No mango or taro, 24oz", "no foam cups, 8 or 12 oz": the sizes at the end are what they want.
     const size = /^(.*[a-z][^,]*?), ?\d[\d.]*[a-z]* ?(?:(?:, ?(?:and |or )?|(?:and|or) )\d[\d.]*[a-z]* ?)*$/.exec(rest.slice(0, end));
     if (size?.[1] !== undefined) end = size[1].length;
@@ -163,6 +195,8 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const after = /(?<=\b(?!(?:and|or|nor|the|any|all|of|than|over|under|size|sizes|number|either|both|your|those|these|in|by)\b)[a-z]{2,}) (?=\d+(?:\.\d+)?(?: [a-z]|[a-z]+\b))/.exec(about) ?? (/^ ?only\b/.test(rest.slice(end)) ? /(?<=\S) (?=\d[\d.]*[a-z]+ ?$)/.exec(about) : null);
     if (after !== null && after.index > 1) end = after.index;
     refused.push(rest.slice(0, end));
+    // "Forks please, we have no forks" is a reason, not a change of mind.
+    said.push(/\b(?:have|had|got|is|are|theres|there was|why|how come)\s*$/.test(before) ? 0 : wanted.length);
     at = start + end;
     NO.lastIndex = at;
   }
@@ -179,11 +213,17 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     });
   const keep = new Set(words(left));
   const asked = left.split(/[,;!?()]|\.(?!\d)| (?:and|plus|also) /).map((part) => new Set(words(part)));
-  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/)).map((thing) => {
+  // "Ube cheesecake and guava cake, skip all cheesecake": the last word on cheesecake is no.
+  const whole = wanted + typed.slice(at);
+  const lastNo = (all: string[], i: number) => {
+    const from = said[i];
+    return from !== undefined && all.length > 0 && all.some((w) => /^[a-z]/.test(w)) && !words(whole.slice(from)).some((w) => all.includes(w));
+  };
+  const things = refused.flatMap((r, i) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/).map((thing) => ({ thing, i }))).map(({ thing, i }) => {
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
-    const no = some.length === 0 && all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))) ? all : some;
+    const no = some.length === 0 && (lastNo(all, i) || (all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))))) ? all : some;
     // "Ketchup, not plastic ketchup, and forks": it's the plastic ketchup, so plastic forks stay.
     return { no, beside: all.filter((w) => !no.includes(w) && /^[a-z]/.test(w)) };
   }).filter(({ no }) => no.length > 0);
@@ -259,6 +299,8 @@ export function ruledOut(typed: string, printed: string, typing = false): boolea
   return refused.some((thing, i) => {
     if (!thing.every(has)) return false;
     const named = beside[i] ?? [];
+    // "No Coke Zero" isn't about Coke.
+    if (named.some((w) => /^(?:zero|diet|lite|light)$/.test(w) && !row.has(w))) return false;
     return named.length === 0 || named.some((w) => row.has(w)) || ![...wanted].some((w) => /^[a-z]/.test(w) && !named.includes(w) && !thing.includes(w) && row.has(w));
   });
 }
