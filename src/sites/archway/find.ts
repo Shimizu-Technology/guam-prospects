@@ -1856,8 +1856,9 @@ const LAST_AFTER = new RegExp(`^(\\s*${HI})([^;.!?\\n]{3,80}?) ${THEN}\\b(?!['�
 const LAST_LAST = new RegExp(`(?=.*\\bthis ${WHEN}\\b)(.*?)[\\s,;.]+(?:but |and )?${THEN}\\b(?!['’])[\\s,:]*(?:(?:it )?was |(?:we|i|you) (?:got|had|ordered|bought|took|sent|did) )?([^;.!?\\n]{3,80}?)[\\s.!]*$`, "iu");
 const BESIDES = new RegExp(`^(\\s*${HI})(?:besides|aside from|other than|on top of)(?: the)? ([^;.!?\\n]{3,60}?),? (?=(?:we|i)(?:['’]?d| would)? (?:also )?(?:need|want|like|have to get)\\b)`, "iu");
 /** What's about another order goes, and "besides", "if no" and "with my" are read for which of the two they want. */
-function lately(text: string): { text: string; gone: string[] } {
-  const same = { text, gone: [] };
+function lately(typed: string): { text: string; gone: string[] } {
+  const text = mannerly(typed);
+  const same = { text: typed, gone: [] };
   if (/\blast\b/i.test(text)) {
     if (/\b(?:same|again|repeat|more|another|usual)\b|\b(?:like|as|from|since|than) last\b/i.test(text)) return same;
     for (const [one, was, rest] of [[LAST_FIRST, 2, "$1"], [LAST_AFTER, 2, "$1"], [LAST_LAST, 2, "$1"]] as const) {
@@ -1871,8 +1872,7 @@ function lately(text: string): { text: string; gone: string[] } {
   // "Besides taro we also need honeydew" wants both. "Besides taro, what do you have" doesn't.
   const also = BESIDES.exec(text);
   if (also && things(also[2]!) && /\b(?:also|too|as well)\b/i.test(text) && !/\b(?:what|which|any|anything|else|no|not|never|don['’]?t|without)\b/i.test(text)) return { text: text.replace(BESIDES, `$1${also[2]!.replaceAll("$", "$$$$")}, `), gone: [] };
-  return {
-    text: text
+  const read = text
       // "Honeydew if no taro", "taro if you have it, if not honeydew": the second choice is one they'd take.
       .replace(/^([^;.!?\n]{3,60}?),? if (?:there['’]?s |there is |you have |you['’]?re out of |u have )?(?:no |out of )?(?:more )?([^;.!?\n]{3,60}?)(?: left| in stock)?[\s.!]*$/iu, (all, one: string, other: string) => (/ if (?:there['’]?s |there is |you have |u have )?no | if you['’]?re out of /i.test(all) && things(one) && things(other) ? `${other}, ${one}` : all))
       .replace(/^([^;.!?\n]{3,60}?),? if (?:you|u|y['’]?all) (?:have|got|carry) (?:it|them|any|some)[\s,;.]+(?:and |or )?(?:if not|otherwise|or else)[\s,:]+(?:then )?([^;.!?\n]{3,60}?)[\s.!]*$/iu, (all, one: string, other: string) => (things(one) && things(other) ? `${one}, ${other}` : all))
@@ -1881,9 +1881,8 @@ function lately(text: string): { text: string; gone: string[] } {
       // "Torani but just the vanilla".
       .replace(/^([^,;.!?\n]{3,30}?),? but (?:just|only) (?:the )?(?=\p{L})/iu, (all, name: string) => (BRANDS.some((brand) => fold(brand) === fold(name)) ? `${name} ` : all))
       // "20z" is 20 oz.
-      .replace(/(\d)z\b/gi, "$1 oz"),
-    gone: [],
-  };
+      .replace(/(\d)z\b/gi, "$1 oz");
+  return read === text ? same : { text: read, gone: [] };
 }
 
 /** Does the order name anything whose page prints water? */
