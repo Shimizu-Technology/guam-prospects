@@ -962,12 +962,23 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
 
   /** The way in from the page. */
   const hear = (words: string): Heard<T> => {
-    const { text, no, strict } = inPlain(underHeading(words));
+    const { text, no, strict } = inPlain(justThis(underHeading(words)));
     const read = hearPlain(text, no);
     // "You sent kiwi instead of bananas" is about a delivery that came wrong. Nothing in it is an order.
     if (read.kind === "foods" && /\b(?:sent|gave|got|received|delivered|came|brought)\b[^.;!?\n]*\b(?:instead of|rather than)\b/i.test(words) && !/\b(?:need|want|send|please|pls|can|could|\d+ ?(?:cs|cases?))\b/i.test(words)) return { kind: "need", matches: [], near: [] };
     return strict ? nothingElse(read, text) : read;
   };
+
+  /** "No rice, just brown rice" is the second one. "No shortening, just Crisco" says no to the very thing it asks for, so a person reads it. */
+  function justThis(text: string): string {
+    const [, lead = "", refused = "", wanted = ""] = /^([^]*?[,.;\n]\s*)?\s*(?:no|not)(?: any| more| the)? ([^,.;:\n\d]{2,40}?),? (?:just|only)(?: the)? ([^.;:\n]{2,60}?)[\s.!]*$/i.exec(text) ?? [];
+    if (!refused || !wanted) return text;
+    const [theirs, ours] = [refused, wanted].map((food) => find(`${food} `)).map(({ matches, near }) => (matches.length > 0 ? matches : near)) as [T[], T[]];
+    if (theirs.length === 0 || ours.length === 0 || !ours.every((it) => theirs.includes(it))) return text;
+    const more = wordsOf(wanted).filter((w) => !wordsOf(refused).includes(w));
+    const kind = ours.length < theirs.length || (wordsOf(refused).every((w) => wordsOf(wanted).includes(w)) && more.some((w) => !foods.has(w) || describes(w)));
+    return kind ? `${lead}${wanted}, no substitutes` : `${lead}no ${refused}`;
+  }
 
   /** "No substitutes": the close rows go, and a food that only had those is named as not on the list. */
   function nothingElse(read: Heard<T>, text: string): Heard<T> {
@@ -1011,6 +1022,7 @@ options.map((o) => ({ ...r, words: [...new Set([...r.words, ...o.split(" ")])] }
       isGoods,
       isBrand,
       isListed: (food) => listed.has(real(food).join(" ")),
+      hasRow: (food) => find(`${food} `).matches.length + find(`${food} `).near.length > 0,
       comesOther: (food, how) => inParts(food).some((part) => onePart(part).matches.some((it) => !comes(lines.find((l) => l.item === it)!, how))),
     });
 

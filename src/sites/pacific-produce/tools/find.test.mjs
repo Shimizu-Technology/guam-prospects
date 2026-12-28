@@ -1135,6 +1135,40 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
   }
 }
 
+/* 53. One food swapped in for another, all ways round, with amounts and a third food. "Why is there no X" wants it. "No X, just X" by another name lists nothing. */
+{
+  const NAMES = "bacon,romaine,celery,bananas,macaroni,popcorn,carrots,potatoes,kiwi,pears,cauliflower,green cabbage,chicken thighs,turkey roll,cornstarch,grapes,orange juice,tomato puree,chili with beans,raisins".split(",");
+  const own = new Map(NAMES.map((name) => [name, ids(rows(hear(name)))]));
+  const apart = (a, b) => !own.get(a).some((id) => own.get(b).includes(id)) && !a.split(" ").some((w) => b.split(" ").includes(w));
+  const SWAPS = ["swap B in for the A", "swap in B for A", "sub in B for A", "switch B in for A", "substitute A with B", "sub A with B", "swap A for B", "replace A with B", "not A but B"];
+  const FORMS = [
+    ...SWAPS.flatMap((form) => [[form, "B", "A"], [`${form} please`, "B", "A"], [`2 cs C, ${form}`, "BC", "A"], [`${form}, 2 cs C`, "BC", "A"]]),
+    ...["swap 2 cs B in for the A", "substitute 2 cs A with 2 cs B", "sub 2 cs A with 3 cs B", "substitute B for A", "2 cs A, scratch the A, get B instead", "already have A. looking for B", "A is a no this week, 3 cs B", "returning 2 cs A, need B"].map((form) => [form, "B", "A"]),
+    ...["why is there no B", "how come no B", "you have no B?", "you don't have any B?"].map((form) => [form, "B", ""]),
+    ...["86 list: A, B", "86 list: lobster, B"].map((form) => [form, "", "AB"]),
+    ...["2 cs A, 3 cs B, no fries", "2 cs A and B, skip the fries", "2 cs A, 3 cs B, no milk this week", "need sum A n B 4 da weekend"].map((form) => [form, "AB", ""]),
+  ];
+  for (const [form, wanted, refused] of FORMS)
+    for (const [i, A] of NAMES.entries()) {
+      const [B, C] = [NAMES[(i + 3) % NAMES.length], NAMES[(i + 11) % NAMES.length]];
+      if (!apart(A, B) || !apart(A, C) || !apart(B, C)) continue;
+      const food = { A, B, C };
+      const text = form.replace(/\b[ABC]\b/g, (letter) => food[letter]);
+      const got = hear(text);
+      const seen = ids(rows(got));
+      for (const letter of wanted) check(got.kind === "foods" && !got.unsure && own.get(food[letter]).some((id) => seen.includes(id)), `${JSON.stringify(text)} loses ${food[letter]}: ${got.kind}`);
+      for (const letter of refused) check(!own.get(food[letter]).some((id) => seen.includes(id)), `${JSON.stringify(text)} shows ${food[letter]}`);
+    }
+  // Two of our own words for the same rows, unless the second says which kind.
+  for (const it of items) for (const a of it.names) for (const b of it.names) {
+    if (a === b || a.split(" ").every((w) => b.includes(w.replace(/s$/, "")))) continue;
+    const [first, second] = [ids(hear(a).matches), ids(hear(b).matches)];
+    if (first.length === 0 || first.join() !== second.join()) continue;
+    const got = hear(`no ${a}, just ${b}`);
+    check(rows(got).length === 0 && !got.leftOut?.length, `"no ${a}, just ${b}" shows ${ids(rows(got))}`);
+  }
+}
+
 for (const text of failed.slice(0, 80)) console.log(`✗ ${text}`);
 console.log(`${count - failed.length} of ${count} right`);
 process.exit(failed.length > 0 ? 1 : 0);
