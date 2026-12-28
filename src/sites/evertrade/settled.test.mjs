@@ -267,6 +267,15 @@ for (const query of ["trash bags, no regular trash bags", "trash bags, not the r
   if (!/Ask Evertrade/.test(check(query, [], [/./]).head ?? "")) wrong.push(`${query}: doesn't offer Ask`);
 }
 
+/* One no in an order of several, and every line answers to it. */
+for (const [query, must, not] of [
+  ["cups, forget foam", [/^Paper cup/], [/foam/i]], ["98 mm flat lid no hole + 2 cases PC1298", [/no hole/, /PC1298/], []], ["Forks x knives", [/fork/i], [/knife/i]], ["forks y knives n", [/fork/i], [/knife/i]], ["gloves y straws n lids y", [/glove/i, /\blid/i], [/straw \||^Straw/]], ["gloves without powder and a case of forks", [/powder free/, /^Plastic fork/], [/^Latex/, /^Poly/]],
+  ["lids, no black, plus straws", [/\blid/i, /straw/i], [/\bblack/i, /C9091\(black\)/]], ["12B12, forks, no 12B12", [/fork/i], [/12B12/]], ["5112 and gloves, not 5112", [/glove/i], [/5112/]], ["SJ91, forks, scratch the SJ91", [/fork/i], [/\| SJ91/]],
+  ["cups, no foam, and gloves", [/^Clear plastic cup/, /glove/i], [/foam/i]], ["forks and gloves, no latex, and straws", [/fork/i, /^Nitrile/], [/latex/i]], ["2 cs napkins, latex gloves no, 1 cs trash bags", [/napkin/i, /^Trash bag/], [/glove/i]],
+  ["2 cs paper plates scratch that 3 cs forks", [/fork/i], [/plate/i]], ["paper plates no good last time, need foam cups", [/^Styrofoam cup/], [/plate/i]], ["5 forks 3 lids 0 straws", [/fork/i, /\blid/i], [/straw \||^Straw/]],
+  ["paper plates no cutting boards 6 pack", [/^Paper plate/], [/board/i]], ["all out of space for cutting boards so only paper plates", [/^Paper plate/], [/board/i]], ["2 cs forks, paper plates no good last time, lids", [/fork/i, /\blid/i], [/plate/i]],
+]) check(query, must, not);
+
 /* Words in the question form that turn down the item it's about, and words that don't. */
 for (const [title, code, words, off] of [
   ["Styrofoam cup", "12B12", "no foam please", true], ["Styrofoam cup", "12B12", "do you have this in paper? no foam cups or plastic cups", true], ["Styrofoam cup", "12B12", "max 8 oz", true], ["Styrofoam cup", "12B12", "no lids needed, 2 cases", false],
@@ -275,6 +284,14 @@ for (const [title, code, words, off] of [
 ]) {
   count += 1;
   if (turnsDown(words, [["Item", title], ...(code ? [["Code", code]] : [])]) !== off) wrong.push(`${title} ${code ?? ""}, "${words}": ${off ? "isn't" : "is"} asked about again`);
+}
+for (const [title, code, asks, stays] of [
+  ["Styrofoam cup", "12B12", ["actually I want the paper ones instead", "not this one", "I changed my mind", "never mind, need gloves", "4 cases of forks by Friday", "the 16 oz please", "no 12 oz please", "paper cups please", "5112"],
+    ["can I get the 12 oz", "2 cases please", "how many in a box?", "do you have lids for this?", "is it microwave safe", "foam cups 2 cs and 1 cs forks", "do these fit the 98 mm lids", "no rush, by Friday"]],
+  ["Plastic fork, white", "U2005W_UPC", ["actually I want the wooden ones instead", "spoons"], ["white plastic forks", "forks"]], ["Blue vinyl gloves, powder free", "GN103-BL", ["medium please", "no large"], ["large please", "2 boxes"]],
+]) for (const [list, want] of [[asks, true], [stays, false]]) for (const words of list) {
+  count += 1;
+  if (turnsDown(words, [["Item", title], ["Code", code]]) !== want) wrong.push(`${title} ${code}, "${words}": ${want ? "isn't" : "is"} asked about again`);
 }
 count += 1;
 if (!turnsDown("no paper", [["Item", "Paper cup, white or generic"], ["Codes", "White: C-K512W, generic: C-K512"]])) wrong.push("a cup in two versions isn't asked about again");

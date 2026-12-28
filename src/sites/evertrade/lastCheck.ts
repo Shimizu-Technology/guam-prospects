@@ -1,4 +1,4 @@
-import { refusals, ruledOut } from "../../kit/guard";
+import { refusals, ruledOut, turnsAway } from "../../kit/guard";
 import { item, ITEMS, type Item } from "./lib";
 import type { Answer } from "./search";
 
@@ -14,6 +14,10 @@ import type { Answer } from "./search";
 const ONE_WAY: [RegExp, string][] = [
   // A number with this in front of it is a name, not a no.
   [/\b(?:item|code|part|model|stock|cat(?:alog)?|sku|ref|style|product|scoop|disher)s? no\.? (?=[a-z]*\d)|\bno\. ?(?=\d)/gi, " "],
+  // The check trips over this word.
+  [/\bconstructor\b/gi, "builder"],
+  // "Flat lid no hole + 2 cases PC1298": the plus starts a new line.
+  [/ \+ (?=\S)/g, " ; "],
   [/\b(?:x|extra)[- ]?large\b|\bxl\b/gi, "sizexl"],
   [/\bmedium density\b/gi, "mediumdensity"],
   // "Drop off 4 cases" is a delivery.
@@ -108,24 +112,33 @@ const ASIDE = /[,;.]?\s*\b(?:(?:those|they|these|that|it)(?:['’]?(?:s|re)| is|
 const OCCASION = /\s+for (?:the|our|my|a|this) (?:wedding|party|fiesta|event|weekend|holidays?|birthday|christening|baptism|funeral|rosary)\b/gi;
 /** What shows they do want a thing: a count, or a word that asks. */
 const MEANT = /\b(?:please|pls|plz|need|want|wanted|send|get|give|bring|only|just|yes)\b|\b\d+ ?(?:cs|cases?|boxe?s?|packs?|dz|dozen|rolls?)\b|\bx ?\d|[-–—:=] ?[1-9]\d*$/i;
+const COUNT = "(?:\\d+ (?:(?:cs|cases?|boxe?s?|packs?|dz|dozen|rolls?)(?: of)? )?)?";
+/** "2 cs plates scratch that 3 cs forks", "plates no good last time", "5 forks 3 lids 0 straws": the no goes in front of what it's about. */
+const plainNos = (said: string) => {
+  const counted = /^\s*(?:\d+ [a-z][a-z -]*?[a-z](?:\s+(?=\d)|\s*$)){2,}$/i.test(said) && /(?:^|\s)0 [a-z]/i.test(said);
+  return (counted ? said.replace(/([a-z])\s+(?=\d+ [a-z])/gi, "$1, ").replace(/(^|, )0 /g, "$1no ") : said)
+    .replace(new RegExp(`(^|[,;.\\n]\\s*)${COUNT}((?:(?! and )[^,;.\\n&])+?)[,;.]? (?:scratch|cancel|forget|strike|ignore|undo) that\\b[,;.]?\\s*(?=\\S)`, "gi"), "$1no $2; ")
+    .replace(/(^|[,;.\n]\s*)((?:(?! and )[^,;.\n&])+?) (?:(?:is|are|was|were) )?(?:no|not|not any) good(?: (?:last time|before|for us|anymore))?(?=\s*(?:[,;.\n]|$))/gi, "$1no $2");
+};
 /** "Need other options", beside what they already have. */
 const OTHERS = /^(?:(?:i|we) )?(?:(?:need|want|show(?: me)?|got|have|any|looking for|what) )+(?:some |any |the )?(?:other|another|different|more)(?: (?:options?|ones?|kinds?|choices?|types?))?$/i;
 const HAVE = /^(?:(?:i|we) |we['’]?ve |i['’]?ve )(?:(?:already|still) )?(?:have|got|carry|use)(?: got)? (?!no\b)(.+)$/i;
 /** A no said without saying "no", or after the thing: "black lids can wait, 16 oz cups". What's wanted, in their words, and what isn't. Nothing when a clause holds some of each. */
-export function sorted(typed: string): { wish: string; off: string[] } | undefined {
-  if (typed.length > 400) return undefined;
+export function sorted(said: string): { wish: string; off: string[] } | undefined {
+  if (said.length > 400) return undefined;
+  const typed = plainNos(said);
   const wish: string[] = [];
   const off: string[] = [];
   let before = "";
   const clauses = typed.replace(ASIDE, " ").replace(OCCASION, "").split(/([;\n!?]|\.(?!\d)|,(?!\d{3})| but )/i);
   const others = clauses.some((one) => OTHERS.test(one.trim()));
-  for (const [i, said] of clauses.entries()) {
+  for (const [i, part] of clauses.entries()) {
     // "Clear lids but black lids not needed": the two are set against each other.
     if (i % 2) {
-      if (/but/i.test(said)) before = "";
+      if (/but/i.test(part)) before = "";
       continue;
     }
-    const clause = said.trim();
+    const clause = part.trim();
     if (!clause || OTHERS.test(clause)) continue;
     const had = others && wish.length ? HAVE.exec(clause)?.[1] : undefined;
     if (had) {
@@ -167,16 +180,34 @@ export const namedNos = (typed: string, text: string, names: (word: string) => b
   return [...new Set([typed, text])].flatMap((said) => (oneWay(said).match(NO) ?? []).flatMap((no) => nosIn(no).nos.filter(({ words }) => words.some(names) && !words.every((word) => wanted.has(word)))));
 };
 
-/** The rows and codes that can't be shown. `typed` is all they said, or what was said on one line of an order. */
-export function lastCheck(answer: Answer, typed: string, named: No[]): { gone: Set<Item>; codes: string[] } {
+type Line = ReturnType<typeof printed>[number];
+const rowsIn = ({ found, near, more, chart }: Answer): Item[] => [
+  ...new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids] : []), ...(chart?.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()].map(item)) ?? [])]),
+];
+const hits = (texts: string[], lines: Line[]) => texts.flatMap((said) => lines.filter(({ text }) => ruledOut(said, text)));
+/** All they said, held against every row of every line of an order at once. A size or a color turned down on one line ("paper cups no 12 oz and foam cups no 16 oz") is left to that line. */
+export function struckIn(answer: Answer, whole: string, names: (word: string) => boolean): (part: Answer) => Set<Line> {
+  const parts = answer.parts ?? [];
+  const lines = (one: Answer) => rowsIn(one).flatMap((row) => linesOf(row, whole));
+  const all = new Set(hits([oneWay(whole)], [...new Set(parts.flatMap((part) => lines(part.answer)))]));
+  if (!all.size) return () => all;
+  const said = nosIn(whole).nos;
+  const own = new Map(parts.map((part) => [part.answer, new Set(nosIn(part.title).nos.map((no) => no.text))]));
+  return (part) => {
+    const mine = own.get(part);
+    const others = new Set([...own].flatMap(([one, nos]) => (one === part ? [] : [...nos])));
+    const theirs = said.filter((no) => !mine?.has(no.text) && others.has(no.text) && !no.words.some(names));
+    return theirs.length ? new Set(hits(said.filter((no) => !theirs.includes(no)).map((no) => no.text), lines(part))) : all;
+  };
+}
+/** The rows and codes that can't be shown. `typed` is what was said on one line of an order, and `struck` what all of it takes away. */
+export function lastCheck(answer: Answer, typed: string, named: No[], whole = typed, struck = new Set<Line>()): { gone: Set<Item>; codes: string[] } {
   const gone = new Set<Item>();
   const codes: string[] = [];
   // All of it first, which also reads a limit like "max 12 oz". Each text is read once, then held against every row.
   const texts = [...new Set([oneWay(typed), ...named.map(({ text }) => text)])];
-  const { found, near, more, chart } = answer;
-  const cups = chart?.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()].map(item)) ?? [];
-  const rows = [...new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids] : []), ...cups])].map((one) => ({ one, lines: linesOf(one, typed) }));
-  const hit = new Set(texts.flatMap((said) => rows.flatMap(({ lines }) => lines.filter(({ text }) => ruledOut(said, text)))));
+  const rows = rowsIn(answer).map((one) => ({ one, lines: linesOf(one, whole) }));
+  const hit = new Set([...struck, ...hits(texts, rows.flatMap(({ lines }) => lines))]);
   for (const { one, lines } of rows) {
     const out = lines.filter((line) => hit.has(line));
     if (out.length === lines.length) gone.add(one);
@@ -193,6 +224,7 @@ export function turnsDown(typed: string, rows: [label: string, value: string][])
   const said = oneWay(typed);
   const lines = ITEMS.filter((one) => one.title === title && (!code || one.codes?.some(([, each]) => each === code))).flatMap((one) => linesOf(one, typed).filter((line) => !code || !line.code || line.code === code));
   // A cup asked about in white or generic isn't one listing.
-  if (!lines.length) return ruledOut(said, rowWay(rows.filter(([label]) => label !== "Sold as").map(([, value]) => value).join(" ; ")));
-  return lines.every(({ text }) => ruledOut(said, text));
+  const name = oneWay(title ?? "");
+  if (!lines.length) return turnsAway(said, name, rowWay(rows.filter(([label]) => label !== "Sold as").map(([, value]) => value).join(" ; ")));
+  return lines.every(({ text }) => turnsAway(said, name, text));
 }

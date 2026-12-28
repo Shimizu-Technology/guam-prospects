@@ -9,8 +9,8 @@ import { notListed, saysOf, traitAt, wantedIn, type Says, type Trait, type Wante
 import { amountsIn, cutsOf, LIST, stripAmounts, type Cut, type Known } from "./orders";
 import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRefused, spelled, type Refused, type Unit } from "./numbers";
 import { pairSubject, type CupLids } from "./pairs";
-import { lastCheck, namedNos, onlyNos, sorted } from "./lastCheck";
-export { turnsDown } from "./lastCheck";
+import { lastCheck, namedNos, onlyNos, sorted, struckIn, turnsDown as refusesIt } from "./lastCheck";
+
 import { settled } from "./settled";
 import { asWritten, codesJoined, written, type Spelling } from "./written";
 
@@ -2852,12 +2852,31 @@ function regained(answer: Answer, query: string, group: string, left: (alone: An
   else delete next.also;
   return next;
 }
-const LEAST_PACKED = /,?\s*\b(?:(?:with )?(?:no|not) (?:fewer|less) than|at least|min(?:imum)?(?: of)?) (?:\d+|two|three|four|five|six|eight|ten|twelve) (?:per|to a|in a|a|each) (?:pack|sleeve|case|box|bag)\b/i;
+/** Words about the item itself, or about something beside it: "how many in a box", "lids for this". */
+const STILL = /\b(?:how many|how much|per|(?:in|by) (?:a|an|the|each)|(?:is|are|does|do|can|will) (?:it|this|that|they|these|those)|comes? in|for (?:this|that|these|those|it|them)|fits?|goes? with|match(?:es)?|also|too|plus|as well|along with|with (?:this|that|it|these|those|them)|besides)\b/i;
+/** Before the preview: true when their words turn down the item in the question, move on from it, or name only something else on the list. It only ever asks. */
+export function turnsDown(typed: string, rows: [label: string, value: string][]): boolean {
+  if (refusesIt(typed, rows)) return true;
+  if (STILL.test(typed) || typed.length > 400) return false;
+  const [code, title] = ["Code", "Item"].map((name) => rows.find(([label]) => label === name)?.[1]);
+  const mine = ITEMS.filter((one) => one.title === title && (!code || one.codes?.some(([, each]) => each === code)));
+  if (!mine.length) return false;
+  // "2 boxes" is how many, not what.
+  const said = typed.replace(/\b(?:\d+|an?|one|two|three|four|five|six) (?:more )?(?:cs|cases?|boxe?s?|bags?|packs?|cartons?|rolls?|sleeves?)\b(?! of\b)(?=\s*(?:please|pls|thanks|by|for|[,.;!?]|$))/gi, " ");
+  if (!/[a-z\d]/i.test(said)) return false;
+  const answer = search(said);
+  if (answer.left || answer.unclear || answer.parts?.some((part) => part.answer.left)) return false;
+  const named = answer.parts ? answer.parts.map((part) => part.answer) : [answer];
+  const shown = named.flatMap((one) => [...one.found, ...rowsOf(one, true), ...one.more.flatMap((more) => more.items)]);
+  // The same item in another size is something else too: "the 16 oz please" under a 12 oz cup.
+  return shown.length > 0 && !named.some((one) => mine.some((row) => shown.includes(row) && (!code || codesLeft(row, one).some(([, each]) => each === code) && (!codesAsked(row, one).length || codesAsked(row, one).some(([, each]) => each === code)))));
+}
+const LEAST_PACKED = /,?\s*\b(?:(?:with )?(?:no|not) (?:fewer|less) than|at least|min(?:imum)?(?: of)?) (?:\d+|two|three|four|five|six|eight|ten|twelve) (?:per|to a|in a|a|each) (?:pack|sleeve|case|box|bag)\b|(?<=\b(?:no|not|without) [a-z][a-z -]+) \d+[ -]?(?:pack|pk)\s*$/i;
 /** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
 export const search = (query: string, group = ""): Answer => {
   // "16 oz cups, no fewer than six per pack": the cups, and the packs beside them.
   const rest = query.replace(LEAST_PACKED, "");
-  if (rest !== query && rest.trim()) return { ...asSaid(search(rest, group), query.trim(), rest.trim()), left: true };
+  if (rest !== query && rest.trim() && !/\b(?:no|not|without)\s*$/i.test(rest)) return { ...asSaid(search(rest, group), query.trim(), rest.trim()), left: true };
   let answer = beforeLast(query, group);
   const { text, asks, lines, off } = settled(query, WORDS);
   // A question about why there's none, or a line saying they've run out, isn't a no.
@@ -2887,17 +2906,18 @@ export const search = (query: string, group = ""): Answer => {
     if (some(next) && !next.unclear) answer = asSaid(asSaid(next, query.trim(), plain), query.trim(), apart.wish);
   }
   const nos = [...namedNos(typed, marked(text), names), ...(plain ? namedNos(plain, plain, names) : [])];
-  if (answer.parts && answer.also) answer = regained(answer, query, group, (one) => (apartFrom(one, nos.map((no) => no.text.replace(/^no /, "")), group) ? lastLook(one, typed, nos, marked) : undefined));
-  return lastLook(answer, typed, nos, marked) ?? nothing;
+  if (answer.parts && answer.also) answer = regained(answer, query, group, (one) => (apartFrom(one, nos.map((no) => no.text.replace(/^no /, "")), group) ? lastLook(one, typed, nos, marked, typed, names) : undefined));
+  return lastLook(answer, typed, nos, marked, typed, names) ?? nothing;
 };
 /** Nothing that prints what they turned down is shown, in any line, chart or list of codes. Nothing at all when that's every row. */
-function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>, marked: (one: string) => string): Answer | undefined {
-  const held = answer.held && lastLook(answer.held, typed, nos, marked);
+function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos>, marked: (one: string) => string, whole: string, names: (word: string) => boolean, struck?: ReturnType<ReturnType<typeof struckIn>>): Answer | undefined {
+  const held = answer.held && lastLook(answer.held, typed, nos, marked, whole, names);
   const next = { ...answer, held };
   if (!held) delete next.held;
   if (answer.parts) {
+    const all = struckIn(answer, whole, names);
     const parts = answer.parts.flatMap((part) => {
-      const left = lastLook(part.answer, marked(part.title), nos, marked);
+      const left = lastLook(part.answer, marked(part.title), nos, marked, whole, names, all(part.answer));
       return left ? [{ ...part, answer: left }] : [];
     });
     // Whatever the check empties is still named, unless it was only a no.
@@ -2911,7 +2931,7 @@ function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos
     return parts.length ? { ...next, parts, found: answer.found.filter((one) => parts.some((part) => part.answer.found.includes(one))) } : undefined;
   }
   if (!some(answer)) return next;
-  const { gone, codes } = lastCheck(next, typed, nos);
+  const { gone, codes } = lastCheck(next, typed, nos, whole, struck);
   if (codes.length) next.noCodes = [...new Set([...(answer.noCodes ?? []), ...codes.map(flat)])];
   return gone.size ? leaving(next, gone) : next;
 }

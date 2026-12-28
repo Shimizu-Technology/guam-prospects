@@ -315,6 +315,12 @@ function pansOff(text: string, words: Words): string {
   if (/\bpans?\b/i.test(rest)) return bare;
   return oursIn(rest, words) ? rest.replace(/(?:\s*,)+\s*/g, ", ").replace(/^[\s,]+|[\s,]+$/g, "") : `pans, ${bare}`;
 }
+/** "Forks y knives n lids y": each answer is about the words before it. What's wanted goes first. */
+const yesNo = (said: string) => {
+  if (!/^\s*(?:[a-z][a-z ]*?[a-z][\s:-]+(?:y|n|yes|no)\b[\s,;/]*){2,}$/i.test(said) || !/[\s:-](?:n|no)\b/i.test(said)) return said;
+  const lines = [...said.matchAll(/([a-z][a-z ]*?[a-z])[\s:-]+(y|n|yes|no)\b/gi)].map(([, thing, answer]) => ({ thing: thing!.trim(), yes: /^y/i.test(answer!) }));
+  return [...lines.filter(({ yes }) => yes).map(({ thing }) => thing), ...lines.filter(({ yes }) => !yes).map(({ thing }) => `no ${thing}`)].join(", ");
+};
 /** "No milk this week" is a no to milk, whichever week it is. */
 const NOT_THIS_WEEK = /\b(no (?!rush\b|need\b)[a-z][a-z -]{2,30}?) (?:this (?:week|time|order|month)|today|for now|right now)(?=\s*(?:$|[,.;\n)]))/gi;
 
@@ -332,6 +338,11 @@ export function settled(typed: string, words: Words): Settled {
   text = text.replace(/\b(no|not|without|except) (?:the |any )?((?:paper|poly|cello|plastic|individually) wrapped) (straws?|stirrers?|toothpicks?|chopsticks?|cutlery|utensils?|forks?|spoons?|napkins?)\b/gi, (all, _no: string, wrap: string, thing: string, at: number) => (words.kind(wordsOf(text.slice(0, at)).at(-1) ?? "") ? all : `${thing} no ${wrap}`));
   text = text.replace(/\b(?:without|w\/o|minus) (?:a |the |any )?wrapp(?:ers?|ings?)\b/gi, "not wrapped").replace(/\b(no|not|except|without|minus) ((?:the |any )?)straw-less sippers?(?: (?:lids?|ones?|kinds?))?\b/gi, "$1 $2straw-less").replace(/\bno (?:the |any )?(?=straw-less\b(?! (?:sipper )?lids?))/gi, "not ");
   text = text.replace(/\b(?:on|off) (?:the|your|ur) shel(?:f|ves)\b/gi, "in stock");
+  text = yesNo(text)
+    .replace(/\ball (?=out of (?:space|room|storage)\b)/gi, "")
+    // "Forks x knives": the knives are crossed off.
+    .replace(/^\s*([a-z][a-z ]*[a-z]) x ([a-z][a-z ]*[a-z])\s*$/i, (all, wish: string, no: string) => (oursIn(wish, words) && oursIn(no, words) ? `${wish}, no ${no}` : all))
+    .replace(/\b(?:scratch|cancel|drop|remove|nix|omit) (?:the |that )?(\S+?)(?=[\s.!]*$)/gi, (all, code: string) => (/\d/.test(code) && words.code(code) ? `no ${code}` : all));
   // "Instead of black lids what dinner napkins do you recommend": the napkins, and no black lids.
   text = text
     .replace(/^((?:(?:hi|hello|hey|so|ok|please)[ ,]+)*)(?:instead of|in place of|rather than) ((?!what\b|which\b)[^,;.?!\n]+?),? (?:what|which) ([^,;.?!\n]+?) (?:do|would|can|could|should) (?:you|u|ya|i|we) [^,;.?!\n]+[\s?.!]*$/i, "$1$3, no $2")
