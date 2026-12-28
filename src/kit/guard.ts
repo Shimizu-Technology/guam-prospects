@@ -23,7 +23,7 @@ const STOP =
 
 /** Too common to set a row apart. */
 const PLAIN = new Set(
-  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now".split(" "),
+  "flavor flavors flavored flavour flavoured product products pieces like please the a an and or nor any all other others else of in on at to for from with as it its that this these those them they some more kind kinds type types sort sorts style brand brands item items thing things stuff anything one ones my our your you us me we i please size sizes pack packs case cases cs ct count fl oz ounce ounces g gram grams kg lb lbs pound pounds ml l liter liters litre gal gallon gallons in inch inches pc pcs pk qt quart x per each new time today week month now following below".split(" "),
 );
 
 const stem = (w: string) =>
@@ -57,6 +57,9 @@ const noBullets = (text: string) => {
 
 const plainly = (text: string) =>
   noBullets(text)
+    // US beef, not "call us".
+    .replace(/\bU\.S\.(?:A\.)?|\bUSA\b/g, "usa")
+    .replace(/\bUS\b/g, (us) => (/[a-z]/.test(text) ? "usa" : us))
     .replace(/(?=[\u00bc-\u00be])/g, " ")
     .normalize("NFKD")
     .toLowerCase()
@@ -114,7 +117,7 @@ const thingWords = (thing: string) => (/^\s*(?:(?:the|any|all|of) )*flavou?red [
 const AFTER = /^(?:no|skip|cancel|nix|scratch|drop|remove|omit|exclude|(?:do not|dont|does not|doesnt)(?: (?:want|need|like))+)$/;
 
 /** What the buyer said no to, one list of words for each thing, and what's left of their words. */
-export function refusals(text: string): { refused: string[][]; wanted: Set<string> } {
+export function refusals(text: string): { refused: string[][]; wanted: Set<string>; beside: string[][] } {
   const typed = notANo(clean(plainly(text.slice(0, 2000))));
   const refused: string[] = [];
   let wanted = "";
@@ -152,6 +155,9 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
       const last = joins.at(-1);
       end = last === undefined || /^[\s,]*(?:and|or|nor)?\s*$/.test(rest.slice(last.index, next.index)) ? next.index : last.index;
     }
+    // "No bone: ribeye, strip loin": the list after it is what they want. "None of these: ribeye" is the other way around.
+    const colon = rest.slice(0, end).indexOf(":");
+    if (colon > 0 && words(rest.slice(0, colon)).some((w) => !/^(?:following|list|below|week|order|need|sent|send)$/.test(w))) end = colon;
     // "No wheat 28 oz", "no wheat 5 texas toast": the size or the count after it is about what they want. "No 24 oz 28 oz only" too.
     const about = rest.slice(0, end);
     const after = /(?<=\b(?!(?:and|or|nor|the|any|all|of|than|over|under|size|sizes|number|either|both|your|those|these|in|by)\b)[a-z]{2,}) (?=\d+(?:\.\d+)?(?: [a-z]|[a-z]+\b))/.exec(about) ?? (/^ ?only\b/.test(rest.slice(end)) ? /(?<=\S) (?=\d[\d.]*[a-z]+ ?$)/.exec(about) : null);
@@ -177,9 +183,11 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
-    return some.length === 0 && all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))) ? all : some;
-  });
-  return { refused: things.filter((thing) => thing.length > 0), wanted: keep };
+    const no = some.length === 0 && all.length > 1 && !asked.some((part) => all.every((w) => part.has(w))) ? all : some;
+    // "Ketchup, not plastic ketchup, and forks": it's the plastic ketchup, so plastic forks stay.
+    return { no, beside: all.filter((w) => !no.includes(w) && /^[a-z]/.test(w)) };
+  }).filter(({ no }) => no.length > 0);
+  return { refused: things.map(({ no }) => no), wanted: keep, beside: things.map(({ beside }) => beside) };
 }
 
 /** What a row prints, without what it says it's free of: "Zero Sugar" and "powder free" don't print sugar or powder. */
@@ -232,7 +240,7 @@ const outside = (row: string[], { n, unit, most, even }: Limit) => {
 };
 
 /** One search is checked against many rows. */
-let last: { text: string; refused: string[][]; limits: Limit[] } | undefined;
+let last: (ReturnType<typeof refusals> & { text: string; limits: Limit[] }) | undefined;
 
 /**
  * True when this row must not be shown for this search. `printed` is everything the row shows: name, brand, size, pack, kind.
@@ -240,13 +248,17 @@ let last: { text: string; refused: string[][]; limits: Limit[] } | undefined;
  */
 export function ruledOut(typed: string, printed: string, typing = false): boolean {
   const text = typing ? typed.replace(/\s+(?:n|no|not|non)$/i, "") : typed;
-  if (last?.text !== text) last = { text, refused: refusals(text).refused, limits: limits(text) };
-  const { refused } = last;
+  if (last?.text !== text) last = { text, ...refusals(text), limits: limits(text) };
+  const { refused, wanted, beside } = last;
   if (refused.length === 0 && last.limits.length === 0) return false;
   const row = new Set(prints(printed));
   if (last.limits.some((limit) => outside([...row], limit))) return true;
   if (/\bflavou?red\b/i.test(printed)) row.add("flavored");
   // "No 22" is about any 22, whatever comes after it.
   const has = (w: string) => row.has(w) || (/^\d+(?:\.\d+)?$/.test(w) && [...row].some((r) => r.startsWith(w) && /^[a-z]/.test(r.slice(w.length))));
-  return refused.some((thing) => thing.every(has));
+  return refused.some((thing, i) => {
+    if (!thing.every(has)) return false;
+    const named = beside[i] ?? [];
+    return named.length === 0 || named.some((w) => row.has(w)) || ![...wanted].some((w) => /^[a-z]/.test(w) && !named.includes(w) && !thing.includes(w) && row.has(w));
+  });
 }
