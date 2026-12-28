@@ -63,7 +63,7 @@ const plainly = (text: string) =>
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
     .replace(/\s*\n\s*/g, " ; ")
     // A No. 10 can turns nothing down.
-    .replace(/\bno\. ?(?=\d+ cans?\b)/g, "")
+    .replace(/\bno\. ?(?=\d+ cans?\b|\d{3,}\b)/g, "")
     .replace(/(?<![\d/.])(?:(\d+)[ -])?([13])[/\u2044]([24])(?![\d/])/g, (_, n: string | undefined, a: string, b: string) => `${Number(n ?? 0) + Number(a) / Number(b)}`);
 
 const clean = (text: string) =>
@@ -78,9 +78,13 @@ const clean = (text: string) =>
       .replace(/\s+/g, " "),
   ).replace(/ +(?=[ ,;.])/g, "");
 
+/** "Brisket yes ribeye no tri tip yes", "kraft: yes / tyson: no": each answer is about the words before it. */
+const yesAndNo = (text: string) =>
+  /^\W*(?:yes|no)\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
+
 /** Sentences with a "no" that turns nothing down. */
 const notANo = (text: string) =>
-  text
+  yesAndNo(text)
     // "Why is there no mango", "how come no mango"
     .replace(/\b(?:why|how come)\b(?: \w+){0,3}? no (?=\w)/g, " ")
     // "Honeydew if no taro", "if not vanilla is fine"

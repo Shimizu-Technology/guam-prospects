@@ -108,6 +108,10 @@ const CASES = {
   "beef no brisket 10 lb, 2 cs ribeye": [["Brisket 20 lb"], ["Ribeye"]],
   "no size 10 cans": [[], ["Can, 12 oz"]],
   "no ketchup in 1 gal": [["Ketchup 1 gal"], ["Ketchup 14 oz", "Mustard 1 gal"]],
+  "brisket yes ribeye no tri-tip yes": [["Ribeye"], ["Brisket", "Tri-tip"]],
+  "kraft: yes / tyson: no / simplot: yes": [["Tyson wings"], ["Kraft cheese", "Simplot fries"]],
+  "brisket no. 120": [[], ["Brisket no. 120"]],
+  "yes no onions please, burger buns": [["Onions"], ["Burger buns"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
