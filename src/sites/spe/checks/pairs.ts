@@ -115,6 +115,11 @@ const NAMED_FIRST: [frame: string, shown: string, never: string][] = [
   ["{a} if you have it, if not {b}", "ab=", ""],
   ["{b} if no {a}", "ab=", ""],
   ["no {b} or {c} just {a}", "a", "bc"],
+  ["2 cs {a}, 1 cs {b}, skip the fries", "ab", ""],
+  ["2 cs {a}, 3 cs {b}, no pizza please", "ab", ""],
+  ["2 cs {c}, swap {b} in for the {a}", "bc", "a"],
+  ...["why is there no {a}", "how come no {a}", "you have no {a}?", "you don't have any {a}?", "{a} please, don't be late"].map((frame) => [frame, "a=", ""] as [string, string, string]),
+  ["need sum {a} n {b} 4 da weekend", "ab=", ""],
 ];
 const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["{a}は要りません。{b}をお願いします", "b", "a"],
@@ -144,6 +149,8 @@ const NAMED_FIRST_JA: [frame: string, shown: string, never: string][] = [
   ["{a}のほかに、{b}も必要です", "ab=", ""],
   ["{a}があれば{a}、なければ{b}", "ab=", ""],
   ["{a}がなければ{b}をお願いします", "ab=", ""],
+  ["{a}2ケース、{b}1ケース、ポテトはいりません", "ab", ""],
+  ...["なぜ{a}がないの？", "{a}はないんですか？", "{a}はありませんか？", "どうして{a}がないんですか"].map((frame) => [frame, "a=", ""] as [string, string, string]),
 ];
 
 /** The no comes after the name, or one thing in an order is marked off: every two lines, in each wording. */
@@ -178,7 +185,7 @@ export function afterTheName(check: (group: string, what: string, got: string, w
           const said = [...off, ...quoted];
           const gone = !all.length ? [] : [...new Set(frame.match(/(?<=\{)\w/g))].map((name) => names[name]!).filter((name) => !said.some((words) => words.includes(name)) && !lines(name).all.some((id) => all.includes(id)));
           check("no after the name", `${JSON.stringify(query)} loses nothing`, gone.join(", "), "");
-          check("no after the name", `${JSON.stringify(query)} leaves off only what they turned down`, held.length ? "" : off.filter((words) => words !== "durian" && ![...never].some((name) => words.includes(names[name]!) || names[name]!.includes(words))).join(", "), "");
+          check("no after the name", `${JSON.stringify(query)} leaves off only what they turned down`, held.length ? "" : off.filter((words) => !/^(?:durian|fries|pizza|ポテト)$/.test(words) && ![...never].some((name) => words.includes(names[name]!) || names[name]!.includes(words))).join(", "), "");
           if (!shown.includes("=")) continue;
           const { exact, also, rest } = search(query);
           const plainly = Object.values(names).every((name) => search(name).exact);
@@ -188,8 +195,10 @@ export function afterTheName(check: (group: string, what: string, got: string, w
 }
 
 /** One thing wanted and one turned down, with nothing else to read. {a} is wanted, {b} isn't. A = marks one that can't be about what is in it. */
-const CLEAR = ["{a} 5 cs, no {b}", "no {b}, 5 cs {a}", "no {b} please, just {a}", "{a} 3 cs, skip the {b}", "swap the {b} for {a}=", "{a} instead of {b}=", "last order had {b}, this time {a} only=", "{a} this time not {b}=", "{a} this week, {b} next week=", "cancel the {b} and send 2 cs {a}", "{a} 2 cs - no {b} needed", "Hyatt Regency Guam, 10 cases of {a}, no {b}", "2 cs {a}. no {b}", "I need {a}. Please leave out {b}", "last week 2 cs {b}, this week 3 cs {a}=", "{b} last time, {a} this time=", "the customers dont like {b}, send {a}=", "nobody buys {b}, send {a}=", "got {b}, wanted {a}=", "yes to {a}, no to {b}", "{b} no longer needed, 5 cs {a}", "no problem if out of {b}, 2 cs {a} is fine", "cancel {b}. keep {a}"];
-const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース=", "{b}を{a}に変更してください=", "{b}の代わりに{a}を3箱=", "{b}じゃなくて{a}をお願いします=", "前回は{b}でした、今回は{a}だけ=", "{a}は今週、{b}は来週で=", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし", "{a}を2ケース。{b}はなし。", "先週は{b}2ケース、今週は{a}3ケース=", "{b}は前回、今回は{a}="];
+const CLEAR = ["{a} 5 cs, no {b}", "no {b}, 5 cs {a}", "no {b} please, just {a}", "{a} 3 cs, skip the {b}", "swap the {b} for {a}=", "{a} instead of {b}=", "last order had {b}, this time {a} only=", "{a} this time not {b}=", "{a} this week, {b} next week=", "cancel the {b} and send 2 cs {a}", "{a} 2 cs - no {b} needed", "Hyatt Regency Guam, 10 cases of {a}, no {b}", "2 cs {a}. no {b}", "I need {a}. Please leave out {b}", "last week 2 cs {b}, this week 3 cs {a}=", "{b} last time, {a} this time=", "the customers dont like {b}, send {a}=", "nobody buys {b}, send {a}=", "got {b}, wanted {a}=", "yes to {a}, no to {b}", "{b} no longer needed, 5 cs {a}", "no problem if out of {b}, 2 cs {a} is fine", "cancel {b}. keep {a}",
+  "{b} is a no this week, 3 cs {a}=", "{b} is a no, 3 cs {a}", "already have {b}. looking for {a}=", "we still have {b}, need 2 cs {a}=", "{b} can wait, {a} 5 cs friday=", "returning 2 cs {b}, need {a}=", "not {b} but {a}=", "swap {a} in for the {b}=", "swap in {a} for {b}=", "please swap in 2 cs {a} for the {b}=", "sub in {a} for {b}=", "switch {a} in for {b}=", "substitute {b} with {a}=", "sub {b} with {a}=", "replace {b} with {a}=", "2 cs {b}, scratch the {b}, get {a} instead", "2 cs {a}, skip the fries, no {b}", "{a} yes, {b} no", "{b} no {a} yes"];
+const CLEAR_JA = ["{a}5箱、{b}なし", "{a}5箱、{b}は不要です", "{b}は要りません、{a}だけ", "今回は{b}不要、{a}を4ケース=", "{b}を{a}に変更してください=", "{b}の代わりに{a}を3箱=", "{b}じゃなくて{a}をお願いします=", "前回は{b}でした、今回は{a}だけ=", "{a}は今週、{b}は来週で=", "{a}5箱 {b}なし", "{a}2ケース、{b}は抜きで", "居酒屋さくら、{a}3箱、{b}なし", "{a}を2ケース。{b}はなし。", "先週は{b}2ケース、今週は{a}3ケース=", "{b}は前回、今回は{a}=",
+  "今週は{b}なし、{a}3ケース=", "{b}ではなく{a}=", "{b}ではなくて{a}を2ケース=", "{b}はまだあります。{a}をください=", "{b}はもうあります。{a}をお願いします=", "{b}は来週でいいです、{a}5ケース金曜日=", "{b}2ケース返品します。{a}をください=", "{b}をやめて{a}にしてください="];
 /** Nobody puts chopsticks in rice, and nothing of ours goes into a cabbage: beside these the no is a line of the order. */
 const NOT_A_RECIPE = new Set<GoodsId>(["fish", "produce", "rice", "kitchen", "foodpack", "daily", "hotel", "seasonal"]);
 /** But these may well have the second in them: shrimp gyoza, rice crackers, tea with brown rice. */
@@ -211,6 +220,6 @@ export function clearNo(check: (group: string, what: string, got: string, want: 
           const all = [...found, ...held];
           check("a clear no", JSON.stringify(query), all.filter(({ line, subject }) => !wanted.has(line.id) || shows(line, subject, b)).map(({ line }) => line.id).join(" "), "");
           if (frame === said && ((!NOT_A_RECIPE.has(one.id) && !NOT_A_RECIPE.has(two.id)) || RECIPE.has(`${one.id} ${two.id}`))) continue;
-          check("a clear no", `${JSON.stringify(query)} is answered`, `${found.length > 0} ${off.join("|").toLowerCase()}`, `true ${b}`);
+          check("a clear no", `${JSON.stringify(query)} is answered`, `${found.length > 0} ${off.filter((words) => words !== "fries").join("|").toLowerCase()}`, `true ${b}`);
         }
 }

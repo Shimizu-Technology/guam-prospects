@@ -1652,7 +1652,7 @@ const KINDS: [RegExp, GoodsId[]][] = [
 const KIND_LIST =
   /^\s*(?:(?<no>no|non|not|nothing)[\s-]+(?<a>frozen|fresh|raw|plastic)(?:\s+(?:stuff|items?|ones?|food|goods|products?))?|(?:only\s+(?<b>frozen|fresh|raw|plastic)|(?<c>frozen|fresh|raw|plastic)(?:\s+(?:stuff|items?|ones?|food|goods|products?))?\s+only)|(?<d>冷凍|生鮮|生|プラスチック|プラ)(?:品|製|製品|もの)?(?:は|の)?(?:(?<not>以外|なし|無し|不可|抜き|不要|はなし|はいりません)|のみ|だけ))\s*[:：]\s*(?<list>.+)$/is;
 /** A greeting in front changes nothing about what follows. */
-const HELLO = /^\s*(?:(?:hi|hello|hey|yo|hafa adai|please|pls|plz|thanks?|thank you|thx|tnx)(?:\s+(?:there|guys|team|all(?=\s*[,.!])))?(?:[\s,.!]+|$)|(?:すみません|すいません|こんにちは|お願いします|(?:いつも)?(?:大変)?お世話になっております|(?:いつも)?ありがとうございます)[\s、。！!]*)+/i;
+const HELLO = /^\s*(?:(?:hi|hello|hey|yo|hafa adai|(?:good )?(?:morning|afternoon|evening)|please|pls|plz|thanks?|thank you|thx|tnx)(?:\s+(?:there|guys|team|all(?=\s*[,.!])))?(?:[\s,.!]+|$)|(?:すみません|すいません|こんにちは|お願いします|(?:いつも)?(?:大変)?お世話になっております|(?:いつも)?ありがとうございます)[\s、。！!]*)+/i;
 /** "No frozen: tuna, rice, edamame", "frozen only: tuna, rice": the no, or the only, is about every line. */
 function byKind(typed: string): Result | null {
   const said = KIND_LIST.exec(typed.replace(HELLO, ""))?.groups;
@@ -1682,7 +1682,7 @@ const ADDRESS =
   /[\s,;.]*\b(?:and\s+)?(?:(?:please\s+)?(?:deliver(?:ed|y)?|ship(?:ped)?|send|sent|bring|drop(?:ped)?(?:\s+off)?)\s+(?:(?:it|them|this|everything|all)\s+)?)?(?:to|at)\s+\d{1,5}[a-z]?(?:-[a-z])?\s+(?:(?:chalan|calle)(?:\s+[a-z]+){1,3}|(?:[a-z.]+\s+){1,4}?(?:st|street|ave|avenue|rd|road|dr|drive|blvd|boulevard|hwy|highway|ln|lane|ct|court|route|rte)\b)\.?(?:[\s,]+(?:tamuning|tumon|hag[aå]t[nñ]a|agana|harmon|dededo|yigo|mangilao|barrigada|sinajana|agat|piti|asan|yona|chalan pago|guam|gu)\b)*(?:\s+969\d\d)?/i;
 /** Things a kitchen or a shop orders that no line of ours is. "Udon, no durian" still wants the udon. */
 const NOT_OURS = new Set(
-  list("durian, kimchi, キムチ, spam, hot dog, hotdog, burger, pizza, taco, fries, cereal, bread, bun, bagel, donut, pancake, waffle, ketchup, mustard, salsa, jam, honey, syrup, lumpia, adobo, pancit, kelaguen, tortilla, napkin, straw, foil, glove, mask, battery, ドリアン, スパム, ホットドッグ, ハンバーガー, ピザ, パン, ケチャップ, ストロー, 手袋, マスク, 電池").map(squeeze),
+  list("durian, kimchi, キムチ, spam, hot dog, hotdog, burger, pizza, taco, fries, cereal, bread, bun, bagel, donut, pancake, waffle, ketchup, mustard, salsa, jam, honey, syrup, lumpia, adobo, pancit, kelaguen, tortilla, napkin, straw, foil, glove, mask, battery, ice cream, cheese, lettuce, tomato, sausage, bacon, potato chips, soda, coke, ポテト, フライドポテト, ドリアン, スパム, ホットドッグ, ハンバーガー, ピザ, パン, ケチャップ, ストロー, 手袋, マスク, 電池").map(squeeze),
 );
 /** "Rice, no bueno" turns down the rice itself. */
 const NOT_A_THING =
@@ -1752,6 +1752,11 @@ function oneLeftOff(typed: string): Tidied | null {
   return { text: rest, gone: [], off: what, doubt: !counted };
 }
 
+const NONE_HERE =
+  /(^|[.!?\n]\s*)(?:(?:hi|hey|hello|so|and|but),?\s+)?(?:(?:why|how come)(?:['’]?s)?\s+(?:(?:is|are)\s+)?(?:there(?:['’]?s| is| are)?\s+|(?:do |don['’]?t )?(?:you|u)(?: guys)?(?: (?:have|got|carry|sell))?\s+)?(?:no|any)\s+([a-z][a-z' -]*?)(?=\s*(?:$|[.!?\n]))[.!?]*|(?:(?:you|u)(?: guys)?|there(?:['’]?s| is| are))\s+(?:(?:have|got|carry|sell)\s+)?no\s+([a-z][a-z' -]*?)\s*\?+|(?:(?:you|u)(?: guys)?\s+)(?:do not|don['’]?t) (?:have|carry|sell)\s+(?:any\s+)?([a-z][a-z' -]*?)\s*\?+)/gi;
+const NONE_HERE_JA =
+  /(^|[。！!？?\n]\s*)(?:(?:なぜ|何故|なんで|どうして)\s*([^\s、。？?]{1,12}?)(?:が|は)(?:ない|無い|ありません|ないん|ないの)(?:の|ん)?(?:です)?か?|([^\s、。？?]{1,12}?)(?:が|は)(?:(?:ない|無い)(?:の|ん)(?:です)?か?(?=\s*[？?。]|\s*$)|(?:ない|無い|ありません|ない)の?は(?:なぜ|何故|なんで|どうして)(?:です)?か?|ありませんか))[？?。]*/g;
+
 /** The parts of an order that aren't about the goods, and a few ways of writing one, put plainly. What is sent is still what they typed. */
 function settled(typed: string): string {
   if (byName(typed)) return typed;
@@ -1792,8 +1797,21 @@ function settled(typed: string): string {
     .replace(/^([^、。\n]+?)の(?:ほか|他)に(?:も)?[、\s]*(?!何|なに|どんな)(.+)$/s, (whole, one: string, two: string) => (both(one, two) ? `${one}、${two}` : whole))
     .replace(/^([^、。\n]+?)が(?:あれば|ある場合は)[^、。\n]*[、\s]*(?:なければ|無ければ|ない場合は|なかったら)[、\s]*(.+)$/s, (whole, one: string, two: string) => (both(one, two) ? `${one}、${two}` : whole))
     .replace(/^([^、。\n]+?)が(?:なければ|無ければ|ない場合は|なかったら)[、\s]*(.+)$/s, (whole, one: string, two: string) => (both(one, two) ? `${one}、${two}` : whole));
-  text = text.replace(/\b86(?:['’]?d)? the (?=[a-z])/gi, "cancel the ");
   const starts = (next: string) => goodsIn(next.split(/[,;.!\n、。]/)[0]!.split(/\s+/).slice(0, 4).join(" ")).length > 0 && !/^\s*(?:off|out|away|back|from|to|in|on|at|up|it|them)\b/i.test(next);
+  text = text
+    // "Why is there no soba", "you have no soba?", そばはないんですか: they want it.
+    .replace(NONE_HERE, (whole, lead: string, a?: string, b?: string, c?: string) => { const one = (a ?? b ?? c)!; return goodsIn(one).length ? `${lead}do you have ${one}?` : whole; })
+    .replace(NONE_HERE_JA, (whole, lead: string, one?: string, two?: string) => (goodsIn((one ?? two)!).length ? `${lead}${one ?? two}はありますか？` : whole))
+    // "Please don't be late" is about the truck.
+    .replace(/[\s,;.!-]*\b(?:(?:and|but|please|pls|plz)\s+)*(?:do not|don['’]?t) (?:(?:(?:be|come|arrive|get here|deliver|send|bring)(?: (?:it|them|this))? )?(?:too |so )?late(?: (?:like|as) (?:last (?:time|week|month)|always|usual|before))?|delay|keep us waiting|make us wait|take too long|forget(?: (?:us|it|this))?)(?: (?:again|this time|please|pls|plz))*(?=\s*(?:$|[.,;!\n]))/gi, "")
+    // どうして納豆がないんですか？毎週頼んでいます: the second sentence goes in the message.
+    .replace(/(^|[。.!！?？\n]\s*)(?:毎週|毎月|いつも).{0,6}(?:頼んで|注文して|買って|使って)い?(?:ます|る)(?=\s*(?:$|[。.!！\n]))/g, "$1")
+    .replace(/^([a-z' ]+?),? no ([a-z' ]+?) yes(?=\W*$)/i, (whole, no: string, yes: string) => (goodsIn(no).length && goodsIn(yes).length && !refuses(no) && !/\byes\b/i.test(no) ? `${no} no, ${yes} yes` : whole))
+    .replace(/\bsum (?=[a-z]+)/gi, (whole, at: number, all: string) => (starts(all.slice(at + whole.length)) ? "some " : whole))
+    .replace(/(?<=([a-z]+)) n (?=[a-z]+)/gi, (whole, _word: string, at: number, all: string) => (starts(all.slice(at + whole.length)) && goodsIn(all.slice(0, at).split(/[,;.!\n]/).at(-1)!.split(/\s+/).slice(-2).join(" ")).length ? " and " : whole))
+    .replace(/\b(next (week|month)),? not (?:now|today|this \2)\b/gi, "$1")
+    .replace(/\s4 (?:da|the|dis|this) (?=[a-z])/gi, " for the ");
+  text = text.replace(/\b86(?:['’]?d)? the (?=[a-z])/gi, "cancel the ");
   // "Hold rice" on an order takes it off. "Hold rice for me" doesn't.
   if (refuses(text) || /^\W*hold\b/i.test(text.replace(HELLO, ""))) text = text.replace(HELLO, "") || text;
   text = text.replace(/(^|[;,.!\n]\s*|\b(?:and|then)\s+)(?:hold|nix|ditch|scrap)\s+(?:off on\s+)?(?:the\s+)?(?=[a-z])/gi, (said, lead: string, at: number) => {
@@ -1814,7 +1832,10 @@ const tidy = (text: string): Tidied => oneLeftOff(text) ?? { text, gone: [] };
 /** Words beside an order that aren't things to order. */
 const NOT_ASKED_FOR = /^(?:no|not|sorry|thanks?|smell|taste|flavou?r|firm|soft|spicy|sweet|cheap|fresh|good|best|nice)\b|味$|^(?:週|月|毎)/i;
 /** Marks what stands in a longer order, is on no line, and by itself gets a way to ask: paper plates, 紙皿. */
-function ownAnswers(result: Result): Result {
+function ownAnswers(read: Result): Result {
+  // "... with salmon? 10 lbs": how much isn't a thing to order.
+  const also = read.also?.filter((part) => !/^[\s.,!]*\d+(?:[.,]\d+)?\s*(?:cs|cases?|bx|box(?:es)?|bags?|packs?|pcs?|pieces?|ea|dz|dozen|kgs?|kilos?|g|lbs?|pounds?|oz|gal(?:lons?)?|bottles?|cans?|ケース|箱|袋|個|本|枚|パック|キロ|kg)[\s.,!]*$/i.test(part));
+  const result = also?.length === read.also?.length ? read : { ...read, also: also!.length ? also : undefined };
   const unlisted = result.found.length ? result.also?.filter((part) => {
     if (NOT_ASKED_FOR.test(part) || (isJapanese(part) ? part.length > 14 : part.split(/\s+/).length > 5)) return false;
     const alone = wholeMessage(part);
@@ -1829,7 +1850,7 @@ const SHOW_ME =
   /(?:\b(?:do|did|would) (?:you|u|ya|y['’]?all)(?: guys)? (?:happen to )?have|\b(?:can|could|may) (?:you|u|i|we)(?: guys)?(?: please| pls)? (?:send|get|see|have|show|email|text)|\b(?:is|are) there|\b(?:got|have|send|any|need|want))(?: (?:me|us))?(?: (?:an?|any|some|the|your))?(?: (?:good|clear|recent))? (?:photos?|pictures?|pics?|images?|spec sheets?|specs?|samples?|labels?) (?:of|for|on) (?:(?:the|your|ur|that|some) )?(?=\S)/i;
 const SHOW_ME_JA = /の(?:写真|画像|サンプル|見本|仕様書|ラベル)(?:は|を|が|も)?(?:ありますか|あります[?？]?|見られますか|見せて(?:もらえますか|いただけますか|ください|下さい)|送って(?:もらえますか|いただけますか|ください|下さい)|いただけますか|もらえますか|お願いします|をお願いします|ください|下さい)[。?？]?/;
 /** "Order for Friday: gyoza 4 cs", 注文です。米5袋. */
-const HEADED = /^\s*(?:(?:(?:our|my|new|here is (?:our|my)|here['’]?s (?:our|my))\s+)?(?:order|list|request)(?: (?:for|by) [a-z0-9 ]{2,20})?\s*[:：]\s*|(?:(?:今週|本日|今日|来週|[月火水木金土日]曜)?(?:の|分の)?(?:注文|発注)(?:です|をお願いします|お願いします)?)\s*[:：。]\s*)(?=\S)/i;
+const HEADED = /^\s*(?:(?:(?:our|my|new|here is (?:our|my)|here['’]?s (?:our|my))\s+)?(?:order|list|request)(?: (?:for|by) [a-z0-9 ]{2,20})?\s*[:：]\s*|(?:this is |it['’]?s )?for (?:the|our|my) (?:[a-z]+ ){0,3}(?:store|shop|restaurant|kitchen|hotel|cafe|location|branch|bar|office|market)\s*[:：,]\s*|(?:(?:今週|本日|今日|来週|[月火水木金土日]曜)?(?:の|分の)?(?:注文|発注)(?:です|をお願いします|お願いします)?)\s*[:：。]\s*)(?=\S)/i;
 function withoutQuestions(typed: string): { text: string; asked?: boolean } {
   const shown = typed.replace(SHOW_ME, "").replace(SHOW_ME_JA, "");
   if (shown !== typed && goodsIn(shown).length && !refuses(typed)) return { text: shown.replace(/[?？]\s*$/, ""), asked: true };
@@ -1871,6 +1892,26 @@ const ALLERGEN = /^(?:sesame|ごま|胡麻|soy|soya|soybeans?|大豆|egg|wheat|f
 /** Something to eat that we don't list, in a word the kit's reader knows. */
 const kitFood = remember((word: string) => dietRequest(isJapanese(word) ? `${word}なし` : `no ${word}`, { names: PRINTED, isFood: () => false }) !== null);
 
+/** "Skip the fries", ポテトはいりません: a thing we don't list, and a no to it. */
+function refusedByName(said: string, from: number, to: number, kind: string): boolean {
+  if (kind === "product" || kind === "alcohol") return false;
+  const name = squeeze(said.slice(from, to));
+  if (!NOT_OURS.has(name) && !NOT_OURS.has(name.replace(/s$/, ""))) return false;
+  return isJapanese(name) ? /^\s*(?:は|も|が)?(?:今週|今回|今日)?(?:は|も)?\s*(?:なし|無し|不要|いりません|要りません|いらない|結構|抜き)/.test(said.slice(to)) : /\b(?:no|not|skip|hold|cancel|drop|without|minus|forget|scratch|don['’]?t (?:need|want|send))\s+(?:the |any |those |our )?(?:[a-z]+,? (?:and|or) )?$/i.test(said.slice(0, from));
+}
+/** Goods sold plain. Chicken or milk isn't in them, and never was: "2 cs soba, no chicken" is about the order. */
+const MIXED = new RegExp([0, 1, 2, 7, 8, 9, 10].map((at) => MAY_HOLD[at]![0].source).join("|") + "|soup|mayo|マヨ|dressing|ドレッシング|sauce|drink|飲料|coffee|コーヒー|roe|canned|缶詰", "i");
+const MEAL = /^(?:fries|onion ?rings?|french ?fries|hot ?dog ?buns?|hamburger ?buns?|corn ?dogs?|tater ?tots|chicken ?wings?|potato ?chips|burgers?|pizzas?|hot ?dogs?|tacos?|cereal|bagels?|donuts?|pancakes?|waffles?|napkins?|straws?|foil|gloves?|masks?|batter(?:y|ies)|ポテト|フライドポテト|ハンバーガー|ピザ|ホットドッグ|ストロー|手袋|マスク|電池)$/i;
+/** "No tea, just genmaicha": the second is one kind of the first, though the name doesn't say so. */
+const KIND_OF: [RegExp, RegExp][] = [
+  [/^(?:teas?|お?茶)$/i, /tea|cha$|茶$/i],
+  [/^(?:mushrooms?|きのこ|キノコ)$/i, /shiitake|enoki|shimeji|eringi|maitake|椎茸|しいたけ|えのき|しめじ|エリンギ|舞茸/i],
+  [/^(?:sauces?|ソース)$/i, /sauce|ソース|ponzu|ポン酢/i],
+  [/^(?:roe)$/i, /ikura|tobiko|masago|mentaiko|tarako|uni/i],
+];
+/** Diets and allergies as often as a line of an order. */
+const DIET_WORD = /^(?:meats?|gluten|dairy|lactose|eggs?|wheat|nuts?|peanuts?|shellfish|seafood|animal|msg|alcohol|卵|玉子|たまご|小麦|肉|お肉|乳製品|ナッツ|グルテン|乳)/i;
+
 /** An order every part of which says plainly what it wants and what it doesn't. Null for any other, which the readers below take. */
 function plainOrder(typed: string): Result | null {
   if (!goodsIn(typed).length || byName(typed) || PERSON.test(typed) || CONTENTS.test(typed)) return null;
@@ -1878,17 +1919,26 @@ function plainOrder(typed: string): Result | null {
   const pieces = cover(mend(tokenize(said)));
   const goods: { from: number; to: number; words: string[]; alcohol?: boolean; brand?: string }[] = [];
   let brand: { from: number; to: number } | undefined;
+  // "Forget the onion rings": no onion of ours is in it.
+  const dish = /\b(?:no|not|skip|hold|cancel|drop|without|minus|forget|scratch) (?:the |any |those )?(onion rings?|french fries|ice cream|hot dog buns?|hamburger buns?|potato chips|sour cream|cream cheese|chicken wings?|corn dogs?|tater tots)(?![a-z])/i.exec(said);
+  const [dishFrom, dishTo] = dish ? [dish.index + dish[0].length - dish[1]!.length, dish.index + dish[0].length] : [-1, -1];
   for (const [i, { kind, text, tokens }] of pieces.entries()) {
+    if (tokens[0]!.from >= dishFrom && tokens[0]!.from < dishTo) {
+      if (tokens[0]!.from === dishFrom) goods.push({ from: dishFrom, to: dishTo, words: [squeeze(dish![1]!)] });
+      continue;
+    }
     // "Kikkoman soy sauce, no nori": the maker goes with the soy sauce.
     if (MAKERS.has(text) || (kind !== "product" && NAMED.has(text) && text.length > 2)) {
       brand = { from: tokens[0]!.from, to: tokens.at(-1)!.to };
       continue;
     }
     // Paper plates and beef stand in an order like anything else, though no line lists them.
-    const unlisted = (kind === "other" && !/^(?:いかが|したい|たいです|さらに|さらさら|茶色|水道|塩素|米国|久米島|茶道|お茶会|こめかみ|水着|job|jobs|hiring)/.test(text)) || ((kind === "left" || kind === "elsewhere") && (isJapanese(text) || text.length > 2) && kitFood(text));
+    const unlisted = refusedByName(said, tokens[0]!.from, tokens.at(-1)!.to, kind) || (kind === "other" && !/^(?:いかが|したい|たいです|さらに|さらさら|茶色|水道|塩素|米国|久米島|茶道|お茶会|こめかみ|水着|job|jobs|hiring)/.test(text)) || ((kind === "left" || kind === "elsewhere") && (isJapanese(text) || text.length > 2) && kitFood(text));
     if (kind !== "product" && kind !== "alcohol" && !unlisted) continue;
     const [from, to, last] = [tokens[0]!.from, tokens.at(-1)!.to, goods.at(-1)];
-    if (last && pieces[i - 1]!.kind === kind && /^ $/.test(said.slice(last.to, from)) && !isJapanese(text)) Object.assign(last, { to, words: [...last.words, text] });
+    // 牛 and 乳 come apart.
+    const split = isJapanese(text) && unlisted && last?.to === from && !last.alcohol && last.words.every((name) => DICTIONARY.get(name)?.kind !== "product");
+    if (last && (split || (pieces[i - 1]!.kind === kind && /^ $/.test(said.slice(last.to, from)) && !isJapanese(text)))) Object.assign(last, { to, words: [...last.words, text] });
     else goods.push({ from, to, words: [text], alcohol: kind === "alcohol", brand: brand && /^ ?$/.test(said.slice(brand.to, from)) ? said.slice(brand.from, from) : undefined });
     brand = undefined;
   }
@@ -1917,19 +1967,36 @@ function plainOrder(typed: string): Result | null {
   const denied = [...refusedText.flatMap(({ text }) => letters(text).map(at)), ...past];
   if (!denied.length && !/\bkeep\b|そのまま|残し|キープ/.test(masked)) return null;
   const wanted = wantedAll.filter((one) => !denied.some((no) => same(one, no)));
+  const just = clauses.filter((one) => one.say === "want" && one.just).flatMap(({ text }) => letters(text).map(at));
+  // "No rice, just kome", "no shoyu, just soy sauce": two names for one thing, so only they can say.
+  if (!wanted.length && just.length && wantedAll.every((one) => just.includes(one))) return { found: [], other: { topic: "general", text: typed }, no: true };
   if (!wanted.length || wanted.some(({ alcohol }) => alcohol)) return null;
   const word = ({ from, to }: { from: number; to: number }) => said.slice(from, to);
+  /** "No noodles, just udon": one kind of what they turned down, so nothing was left out. */
+  const kinds = new Set<(typeof denied)[number]>();
+  const onlyKind = (no: (typeof denied)[number]) => wanted.length > 0 && wanted.every((one) => just.includes(one)) && wanted.some((one) => lines(one).some((id) => lines(no).includes(id)));
   for (const no of denied) {
     // "Swap the snacks for rice crackers": it is plain what they turned down, but no card can be cleaned of it.
     const stop: Result | null = apart.has(no) ? { found: [], other: { topic: "general", text: typed }, left: true, no: true } : null;
-    if ((ALLERGEN.test(word(no)) || (!lines(no).length && !no.alcohol && kitFood(no.words[0]!))) && !apart.has(no)) return null;
+    const only = onlyKind(no);
+    if (!lines(no).length && !no.alcohol) {
+      if (MEAL.test(word(no))) continue;
+      const food = kitFood(no.words[0]!) || NOT_OURS.has(squeeze(word(no))) || FOODS.has(squeeze(word(no)));
+      // Pork may well be in the gyoza, this week or any other.
+      if (food && wanted.some((one) => MIXED.test(word(one)) || (/ramen|ラーメン|らーめん/i.test(word(one)) && !/^(?:ketchup|mustard|salsa|jam|syrup|bread|buns?|lettuce|ケチャップ|パン)$/i.test(word(no))) || one.words.some((name) => WHOLE_CARD.has(name)))) return null;
+      if (food && !apart.has(no) && (DIET_WORD.test(word(no)) || ALLERGEN.test(word(no)) || !wantedText.some(({ text }) => amounts(text)))) return null;
+    }
+    if (ALLERGEN.test(word(no)) && !apart.has(no) && !only) return null;
     // Who makes it and how it tastes aren't on a card.
     if (no.brand || no.words.some((name) => (NAMED.has(name) && !/^o?kome$/.test(name)) || MAKERS.has(name))) return stop;
     if (/^(?:sweet|spicy|salty|hot|mild)$/i.test(word(no))) return null;
     for (const one of wanted) {
       if (!apart.has(no) && mayBeIn(word(one), word(no))) return null;
       // "Frozen tuna, no tuna", "udon, no noodles": no card is one without the other.
-      if (lines(one).some((id) => lines(no).includes(id)) && (no.words.some((name) => WHOLE_CARD.has(name)) || squeeze(word(one)).includes(squeeze(word(no))))) return stop;
+      if (lines(one).some((id) => lines(no).includes(id)) && (no.words.some((name) => WHOLE_CARD.has(name)) || (only && KIND_OF.some(([many, few]) => many.test(word(no)) && few.test(word(one)))) || squeeze(word(one)).includes(squeeze(word(no))))) {
+        if (!only) return stop;
+        kinds.add(no);
+      }
     }
   }
   const fill = (text: string) => text.replace(/[\ue100-\ue1ff]/g, (letter) => (at(letter).brand ?? "") + word(at(letter)));
@@ -1939,10 +2006,10 @@ function plainOrder(typed: string): Result | null {
   const read = answered(rest);
   if (!read.found.length || read.no) return null;
   const never = denied.flatMap(({ words }) => words);
-  const found = read.found.flatMap((one) => forThem(one, wanted.filter((item) => lines(item).includes(one.line.id)).map(word), denied.some((no) => lines(no).includes(one.line.id)), never));
+  const found = read.found.flatMap((one) => forThem(one, wanted.filter((item) => lines(item).includes(one.line.id)).map(word), denied.some((no) => lines(no).includes(one.line.id)), never).map((row) => (kinds.size && "as" in row.subject && row.subject.as ? { ...row, subject: { ...row.subject, brief: true, crate: true } as Subject } : row)));
   if (!found.length) return null;
   const back = (text: string) => undo.reduce((now, [after, before]) => now.replace(after, before), text);
-  const off = [...new Set(denied.map((one) => back(word(one))))];
+  const off = [...new Set(denied.filter((one) => !kinds.has(one)).map((one) => back(word(one))))];
   return { ...read, found, no: denied.length > 0 || undefined, off: off.length ? off : undefined, also: read.also?.map(back) };
 }
 /** One card, without a word or a picture of anything they turned down. When it covers that too, it goes by what they asked for. */
@@ -1965,13 +2032,6 @@ function wholeMessage(typed: string): Result {
   prepare();
   const kind = byKind(typed);
   if (kind) return kind;
-  if (TICKED.test(typed) && typed.replace(TICK, "") !== typed) {
-    const wanted = typed.replace(TICK, "").split(/[/,;、\n|]/).filter((part) => !/[\s:=-]+(?:n|no)\s*\.?\s*$/i.test(part));
-    const never = typed.split(/[/,;、\n|]/).filter((part) => /[\s:=-]+(?:n|no)\s*\.?\s*$/i.test(part)).flatMap(goodsIn);
-    const other: Subject = { topic: "general", text: typed };
-    const { found, held } = search(wanted.join(", "));
-    return { found: [], held: clear(held ?? found, never).map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject })), other };
-  }
   if (WHICH_ONE.test(typed) && goodsIn(typed).length > 1) return { found: [], held: [], other: { topic: "general", text: typed } };
   // "Not a fan of curry. rice 5 cases" has no curry rice in it.
   const { text: about, asked } = withoutQuestions(typed);
@@ -1981,6 +2041,13 @@ function wholeMessage(typed: string): Result {
   if (quick) {
     const whole = (rows: Found[]) => rows.map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject }));
     return ownAnswers(unpacked(typed, { ...quick, found: whole(quick.found), other: { ...quick.other, text: typed } as Subject, rest: quick.rest || asked || undefined }));
+  }
+  if (TICKED.test(typed) && typed.replace(TICK, "") !== typed) {
+    const wanted = typed.replace(TICK, "").split(/[/,;、\n|]/).filter((part) => !/[\s:=-]+(?:n|no)\s*\.?\s*$/i.test(part));
+    const never = typed.split(/[/,;、\n|]/).filter((part) => /[\s:=-]+(?:n|no)\s*\.?\s*$/i.test(part)).flatMap(goodsIn);
+    const other: Subject = { topic: "general", text: typed };
+    const { found, held } = search(wanted.join(", "));
+    return { found: [], held: clear(held ?? found, never).map((one) => ({ ...one, subject: { ...one.subject, text: typed } as Subject })), other };
   }
   const order = tidy(written);
   const plain = wantsMore(whose(order.text)).replace(/\b(curry|カレー)([.。])\s*(?=rice|ライス)/gi, "$1$2\n");
