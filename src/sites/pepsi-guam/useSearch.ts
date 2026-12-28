@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Product } from "./data";
 import type { Found } from "./lookup";
 
 /*
@@ -9,18 +10,23 @@ type LookUp = (text: string, as?: string) => Found;
 type WhileTyping = (text: string, found: Found) => Found | undefined;
 let ready: LookUp | undefined;
 let begun: WhileTyping | undefined;
+let turnedDown: ((text: string, item: Product) => boolean) | undefined;
 let coming: Promise<void> | undefined;
-const load = () =>
+export const load = () =>
   (coming ??= import("./typing").then(
     (m) => {
       ready = m.lookUp;
       begun = m.whileTyping;
+      turnedDown = m.refused;
     },
     (error: unknown) => {
       coming = undefined;
       throw error;
     },
   ));
+
+/** Whether these words turn this drink down. It comes with the search, so until then nothing is. */
+export const refuses = (text: string, item: Product): boolean => turnedDown?.(text, item) ?? false;
 
 /** The search, once it's here. `failed` when it couldn't be fetched; the next letter typed tries again. */
 export function useSearch(query: string): { lookUp?: LookUp; whileTyping?: WhileTyping; failed: boolean } {

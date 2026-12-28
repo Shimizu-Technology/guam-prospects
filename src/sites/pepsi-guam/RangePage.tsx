@@ -13,7 +13,7 @@ import { BUSINESS, DRINKS, GROUPS, LISTED, packOf, saidOnce, whenOrdered, type G
 import type { AskRequest } from "./index";
 import { inTheirWords, requestFor } from "./ask";
 import type { Found } from "./lookup";
-import { useSearch } from "./useSearch";
+import { refuses, useSearch } from "./useSearch";
 import { useStripEdges } from "./useStripEdges";
 import { useTallBox } from "./useTallBox";
 
@@ -614,20 +614,26 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         {listed &&
           GROUPS.filter((g) => !show || g.id === show).map((g) => {
             const behind = g.id === "fountain";
-            const items = LISTED.filter((p) => p.group === g.id);
+            // The whole list is one tap from "we couldn't read that", and what they turned down stays off it.
+            const items = LISTED.filter((p) => p.group === g.id && !(query && refuses(query, p)));
+            if (items.length === 0) return null;
             if (g.id === "local") {
               const [drinks, water] = [items.filter((p) => !p.apart), items.filter((p) => p.apart)];
               return (
                 <div key={g.id} className="pg-group" data-group="local">
                   <div className="pg-wrap pg-group-pair">
-                    <section aria-labelledby="pg-g-local">
-                      <GroupWords id="pg-g-local" title={g.title} note={g.note} />
-                      <Rows items={drinks} onAsk={ask} dark once />
-                    </section>
-                    <section aria-labelledby="pg-g-water">
-                      <GroupWords id="pg-g-water" title="Water and ice" />
-                      <Rows items={water} onAsk={ask} dark once />
-                    </section>
+                    {drinks.length > 0 && (
+                      <section aria-labelledby="pg-g-local">
+                        <GroupWords id="pg-g-local" title={g.title} note={g.note} />
+                        <Rows items={drinks} onAsk={ask} dark once />
+                      </section>
+                    )}
+                    {water.length > 0 && (
+                      <section aria-labelledby="pg-g-water">
+                        <GroupWords id="pg-g-water" title="Water and ice" />
+                        <Rows items={water} onAsk={ask} dark once />
+                      </section>
+                    )}
                   </div>
                 </div>
               );

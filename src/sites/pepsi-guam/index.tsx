@@ -8,11 +8,14 @@ import { HomePage } from "./HomePage";
 import { SiteFrame } from "./Layout";
 import { RangePage } from "./RangePage";
 import { missing } from "./missing";
-import { ASK_CONTACT, type Product } from "./data";
-import { requestFor } from "./ask";
+import { ASK_CONTACT, product, type Product } from "./data";
+import { inTheirWords, requestFor } from "./ask";
+import { load, refuses } from "./useSearch";
 import "./theme.css";
 
 export interface AskRequest {
+  /** The drink it is about, when it is about one. */
+  id?: string;
   title: string;
   about: [label: string, value: string][];
   question: string;
@@ -73,7 +76,11 @@ export default function PepsiGuamSite() {
     opened.current = null;
     setAsk(null);
   };
-  const open = (asked: AskRequest) => {
+  /** Their words in the box turn down the drink on the sheet. Our own question names it too, so that isn't read. */
+  const turnsDown = ({ id, suggest, typed, question }: AskRequest, text: string) => id !== undefined && refuses(text.replace(suggest ?? (typed ? "" : question), ""), product(id));
+  const open = (about: AskRequest) => {
+    void load().catch(() => undefined);
+    const asked = about.typed && turnsDown(about, about.question) ? inTheirWords(about.question, "Do you have something that fits, and what would it cost us?") : about;
     const key = JSON.stringify(asked);
     const left = takenOff.current.get(key);
     const request = left?.text === undefined ? { ...asked, again: left?.again } : { ...asked, question: left.text, suggest: asked.typed ? asked.suggest : asked.question, typed: true, again: left.again };
@@ -104,7 +111,13 @@ export default function PepsiGuamSite() {
         <div
           ref={sheet}
           style={{ display: "contents" }}
-          onSubmitCapture={look}
+          onSubmitCapture={() => {
+            look();
+            // "No Pepsi" written under Pepsi: the drink comes off before the message is shown.
+            if (!turnsDown(ask, seen.current.text)) return;
+            sheet.current?.querySelector<HTMLButtonElement>(".kit-remove")?.click();
+            seen.current.off = true;
+          }}
           {...missing}
           onClickCapture={(e) => {
             // Done ends this question, so the next one starts clean.

@@ -6,10 +6,14 @@
 import { dietRequest } from "../../kit/diet";
 import { requestFor, inTheirWords } from "./ask";
 import { PRODUCTS, type Product } from "./data";
-import { lookUp, type Found } from "./lookup";
+import { kept } from "./kept";
+import { lookUp as search, type Found } from "./lookup";
 import { WORDS } from "./names";
 
-export { lookUp };
+export { refused } from "./kept";
+
+/** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
+export const lookUp = (text: string, as?: string): Found => kept(as ?? text, search(text, as));
 
 /** Any word that may turn a drink down or change an order. Then only the search itself says what to show. */
 const TURNS = /\b(?:no|non|not|none|nothing|never|nope|without|w\/o|except\w*|but|minus|skip|hold|omit|avoid|exclud\w*|cancel\w*|remove|drop|stop|scratch|leave|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t|wont|won['’]t|just|only|strictly|instead|swap|sub|substitute|switch|replace|change|actually|banned|allerg\w*|out|86)\b/i;
@@ -77,6 +81,12 @@ function soFar(text: string): Product[] {
 
 /** The answer to show before they've stopped, or undefined when there is nothing to say yet. */
 export function whileTyping(text: string, found: Found): Found | undefined {
+  const now = begun(text, found);
+  const left = now && kept(text, now);
+  // With every row gone, the line that says so waits like the others.
+  return left === now ? now : left?.unsure ? undefined : left;
+}
+function begun(text: string, found: Found): Found | undefined {
   if (!found.searched) return found;
   // "C" may be the start of "call us" and of a good deal else.
   const card = found.card !== undefined && /[a-z\d]{3}\W*$/i.test(text);

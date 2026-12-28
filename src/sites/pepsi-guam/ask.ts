@@ -12,7 +12,7 @@ export function requestFor(item: Product, typed?: string, near = false): AskRequ
   const about: [string, string][] = [[near ? "Closest item listed" : "Product", item.name]];
   if (item.id === "gatorade-2025") about.push(["Flavors", item.detail]);
   else if (/\d oz|\d-gallon/.test(item.detail)) about.push(["Pack", item.detail]);
-  return { title: `Ask about ${item.name}`, about, ...theirs(typed, item.question) };
+  return { id: item.id, title: `Ask about ${item.name}`, about, ...theirs(typed, item.question) };
 }
 
 /** Their words, about no drink in particular. */
