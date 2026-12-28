@@ -1120,7 +1120,7 @@ function kindsToo() {
         check(say, (found) => found.kind === "all" || !found.brands.some((brand) => (KINDS_SAID.includes(what) || what === brand.name || !say.startsWith("anything")) && found.posted.get(brand.id).slice(0, found.asked.get(brand.id)).some((item) => item.name.toLowerCase().includes(flavor))), `never the ${flavor} one`);
   const plain = status(find("kelloggs"));
   for (const say of ["kelloggs everything except corn flakes", "kelloggs, no corn flakes", "kelloggs everything but rice krispies"]) check(say, (found) => found.kind === "none" && status(found) === plain, "is answered the way Kellogg's is");
-  for (const { name } of BRANDS) check(`${name} men not the women one`, (found) => /hasn’t posted .* men’s items/.test(status(found)), "says none is posted for men");
+  for (const { name } of BRANDS) check(`${name} men not the women one`, (found) => /hasn’t posted .* men’s items/.test(status(found)) && (found.kind !== "older" || /hasn’t posted .* men’s items/.test(site.said(found).line)), "says none is posted for men");
 }
 function beforeReport() {
   part = "before a report";

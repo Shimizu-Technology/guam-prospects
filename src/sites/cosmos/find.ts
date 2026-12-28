@@ -1243,7 +1243,7 @@ function wanted(whole: string): string {
     // "We don't want to run out of Dove", "not a huge order, just 2 cs Dove".
     .replace(/\b(?:(?:we|i) )?(?:(?:do not|don[’']?t|never) (?:ever )?(?:want to|wanna)|(?:can[’']?t|cannot)(?: afford to)?) run out of (?=(?:the |our )?([^.,;:!?\n]{2,60}))/gi, (all, what: string) => (starts(uncounted(what)) ? "need " : all))
     .replace(/[ ,.;]*\b(?:it[’']?s |this is )?not (?:a |an )?(?:very |too |super |that |so )?(?:huge|big|large|major)(?: of an?)? order\b[ ,.;]*(?:just |but )?/gi, " , ")
-    .replace(/\b(?:do not|don[’']?t|didn[’']?t|did not) have (?:any )?(?:more )?(?=([^.,;:!?\n]{2,40}?) left\b)/gi, (all, what: string) => (onlyGoods(what) ? "have no " : all))
+    .replace(/\b(?:do not|don[’']?t|didn[’']?t|did not) have (?:any )?(?:more )?(?!(?:\w+ )?(?:rooms?|space|shelf|money|budget|use|need|time)\b)(?=([^.,;:!?\n]{2,40}?) left\b)/gi, (all, what: string) => (onlyGoods(what) ? "have no " : all))
     // "No problem if you're out of Dove, 2 cs Lipton is fine".
     .replace(/\b(?:no (?:problem|worries|big deal|biggie)|(?:it[’']?s )?(?:ok|okay|fine)) if (?:(?:you|u|ya|they|cosmos|it)(?:[’']?re|[’']?s| are| is)? )?(?:all )?out(?: of)? ([^.,;:!?\n]{2,40})/gi, (all, what: string) => (onlyGoods(what) ? noneOf(what) : all))
     .replace(/\banother ([\p{L}’'-]+(?: [\p{L}’'-]+)?) (?=(?:than|then) )/giu, "other $1 ")

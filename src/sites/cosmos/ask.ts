@@ -97,6 +97,7 @@ export function said(found: Found): { title: string; line: string } | undefined 
   if (kind === "service") return { title: "Ask Cosmos", line: "Cosmos takes orders, product questions and delivery questions by phone and email." };
   if (kind === "principal") return { title: `${called} is on Cosmos’s home page`, line: `Ask Cosmos which ${called} products are available today.` };
   if (kind === "display") return { title: `${found.subject ? a(found.subject).replace("a", "A") : "A display"} in your store`, line: `Ask which ${found.subject ? "ones" : "brands"} could go on display, and what it takes.` };
+  if (kind === "older" && found.none) return { title: "In an older catalog", line: `Cosmos hasn’t posted ${listing(found.none.brands, "or")} ${found.none.what}. ${older.length > 1 ? "These were" : "This was"} online some time between 2014 and 2020.` };
   if (kind === "older") return { title: "In an older catalog", line: `Cosmos listed ${older.length > 1 ? "these" : "this"} online some time between 2014 and 2020. Ask if ${older.length > 1 ? "they’re" : "it’s"} still around.` };
   return undefined;
 }
