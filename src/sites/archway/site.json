@@ -1,5 +1,4 @@
 {
-  "held": true,
   "routes": ["", "range", "printing", "machines", "contact"],
   "slug": "archway",
   "businessName": "The Beverage Source",

@@ -176,13 +176,21 @@ if (
 // 7. The public build (everything in dist/ except the private index's own folder) must not expose
 //    the index: no path, no `studio-` string, no status notes, no pipeline names, and no entry
 //    hidden with `showcase: false`. Runs whenever a build exists, so `npm run check` covers it.
+//    A held concept must leave no trace at all. A released one has its own address, so its slug and
+//    name are expected; vite.config.ts keeps it out of the public gallery unless it is listed there.
 const distDir = path.join(ROOT, "dist");
 if (fs.existsSync(distDir)) {
-  const privateStrings = ["triple-j-five-star"];
+  const siteFiles = fs.globSync("src/sites/*/site.json", { cwd: ROOT }).map((file) => ({
+    slug: path.basename(path.dirname(file)),
+    held: JSON.parse(fs.readFileSync(path.join(ROOT, file), "utf8")).held === true,
+  }));
+  const heldSlugs = siteFiles.filter((site) => site.held).map((site) => site.slug);
+  const released = new Set(siteFiles.filter((site) => !site.held).map((site) => site.slug));
+  const privateStrings = [...heldSlugs];
   if (localStudio) {
     for (const c of localStudio.concepts ?? []) {
       if (typeof c?.statusNote === "string" && c.statusNote.length > 12) privateStrings.push(c.statusNote);
-      if (c?.showcase !== true && typeof c?.name === "string") privateStrings.push(c.name);
+      if (c?.showcase !== true && typeof c?.name === "string" && !released.has(c.slug)) privateStrings.push(c.name);
     }
     for (const e of localStudio.showcaseExternal ?? []) {
       if (e?.showcase !== true && typeof e?.name === "string") privateStrings.push(e.name);
@@ -197,7 +205,7 @@ if (fs.existsSync(distDir)) {
     });
   for (const file of walk(distDir)) {
     const rel = path.relative(ROOT, file);
-    if (rel.includes("triple-j-five-star")) errors.push("Private preview file in public build: " + rel);
+    if (heldSlugs.some((slug) => rel.split("/").includes(slug))) errors.push("Held concept's file in the public build: " + rel);
     if (rel.startsWith("dist/showcase/") && !/^dist\/showcase\/[a-z0-9-]+-(phone|desktop)-\d+\.webp$/.test(rel)) {
       errors.push(`Unexpected file in the public gallery: ${rel}`);
     }
