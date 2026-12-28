@@ -37,6 +37,7 @@ const FORMS: RegExp[] = [
   made(`${HELLO}(?<yes>.+?)\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s+${NOT_YET}${END}`),
   made(`${HELLO}(?:${ASK})?(?:(?:do|have|get|take|send)\\s+)?(?<yes>.+?)\\s+(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>(?:[^,;.]|\\.(?=\\S))+?)${WHEN}${END}`),
   made(`${HELLO}(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>[^,;]+?)\\s*[,;]\\s*(?:${WANT}|(?:${ASK})(?:have|get|do)\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>[^,;]+?)\\s+(?:${ASK}(?:have|get|do|send|order|try)|${WANT})\\s*(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:${ASK})?(?:swap(?:\\s+out)?|trade|exchange)\\s+${OURS}(?<no>.+?)\\s+(?:for|to|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:${ASK})?(?:switch(?:ing)?|chang(?:e|ing)|move|moving)\\s+(?:us\\s+|me\\s+|over\\s+)?(?:from\\s+)?${OURS}(?<no>.+?)\\s+(?:over\\s+)?(?:to|for|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:${ASK})?(?:switch(?:ing)?|chang(?:e|ing)|move|moving)\\s+(?:us\\s+|me\\s+)?(?:over\\s+|back\\s+)?to\\s+(?:the\\s+)?(?<yes>.+?)\\s+from\\s+${OURS}(?<no>.+?)${WHEN}${END}`),
@@ -47,6 +48,8 @@ const FORMS: RegExp[] = [
   made(`${HELLO}(?:(?:we|i)\\s+)?never\\s+(?:really\\s+)?(?:use|buy|eat|drink|order|need|sell|carry|want|touch)\\s+(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:so\\s+|but\\s+)?(?:what|which|any|do\\s+you\\s+have|have\\s+you\\s+got|got|just|need|send)\\s+(?:other\\s+|any\\s+|kinds?\\s+of\\s+)?(?<yes>.+?)(?:\\s+(?:do\\s+you|you|have\\s+you)\\s+(?:have|got|carry|sell))?${WHEN}${END}`),
   made(`${HELLO}(?:no\\s+more|no|stop(?:\\s+sending)?|enough|done\\s+with|not)\\s+(?:of\\s+)?(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:but\\s+|and\\s+)?(?:${WANT})?(?<yes>[^,;]+?)\\s+instead${WHEN}${END}`),
 ];
+/** "Minus beef: 2 cs pizza". "W/o milk: creamer 2" may be about what's in it, so it isn't read here. */
+const MINUS = made(`${HELLO}(?:minus|skip|less)\\s+(?:the\\s+)?(?<no>[^,;.:]+?)\\s*:\\s*(?:${WANT})?(?<yes>.+?)${END}`);
 const NO_COMMA = made(`${HELLO}(?:no\\s+more|no|stop(?:\\s+sending)?|enough|done\\s+with)\\s+(?:of\\s+)?(?:the\\s+)?(?<both>(?:[^,;.]|\\.(?=\\S))+?)\\s+instead${WHEN}${END}`);
 const TWO = made(`${HELLO}${HAVE}(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*,\\s*(?<yes>(?:[^,;.]|\\.(?=\\S))+?)${END}`);
 
@@ -54,7 +57,7 @@ const ANSWER = String.raw`\s*((?!(?:no|yes)\b)[\p{L}\d][^,;:=()\n]*?)\s*[:=(,]?\
 /** Each way the words split into one wanted and one not. The first that names two real things wins. */
 export function eithers(text: string): Either[] {
   const got: Either[] = [];
-  for (const form of FORMS) {
+  for (const form of [...FORMS, MINUS]) {
     const { yes, no } = form.exec(text)?.groups ?? {};
     if (yes && no) got.push({ yes, no });
   }
@@ -77,7 +80,7 @@ const PAPER = new RegExp(String.raw`(^|[\s,;:(–-])(?:(?:for|on|under|per|re|ag
 export const withoutPaper = (text: string) => text.replace(PAPER, "$1 ").replace(/^[\s,;:.–-]+|[\s,;:–-]+$/g, "").replace(/\s*[,;:]\s*(?=[,;:])/g, "");
 
 /** "No flavor", "plain", "original": the kind that prints no flavor. */
-export const NO_FLAVOR = /\b(?:(?:no|without|w\/o|zero) (?:any |added )?flavou?r(?:s|ed)?|(?:un|non[- ]?)flavou?red|flavou?r(?:less|[- ]free)|not flavou?red|plain|original)\b(?! (?:text|colou?r|box|packag\w*|bag))/i;
+export const NO_FLAVOR = /\b(?:(?:no|without|w\/o|zero) (?:any |added )?flavou?r(?:s(?! of\b)|ed(?! \p{L}))?(?!\p{L}|s of\b|ed\b)|(?:un|non[- ]?)flavou?red|flavou?r(?:less|[- ]free)|not flavou?red|plain|(?<!\b(?:ensure|anchor|mammoth|sauce,?) )original(?! (?:fix|soft|sweet|shake|spread)))\b(?! (?:text|colou?r|box|packag\w*|bag))/iu;
 /** "No scent", "unscented", "fragrance free": none of our rows says. */
 export const NO_SCENT = /\b(?:(?:no|without|w\/o|zero) (?:any |added )?(?:scents?|fragrances?|perfumes?|smell)|un(?:scented|perfumed)|(?:scent|fragrance|perfume)[- ]?(?:free|less)|not scented)\b/i;
 
@@ -89,3 +92,11 @@ export const NOTE = /[\s,.;–-]+(?:(?:and|but|please|pls|just) )*(?:(?:call|tex
 export const NO_SUBSTITUTES = /[\s,.;(–-]*(?:(?:and|but|please|pls) )*(?:no|without) (?:any )?(?:subs|substitut(?:es?|ions?|ing)|alternatives?|replacements?)(?: please| pls)?\)?[\s.!]*$/iu;
 /** "Don't swap ketchup for Doritos": which of the two is on the order, it doesn't say. */
 export const NO_SWAPPING = /\b(?:do ?n[o'’]?t|do not|never|did ?n[o'’]?t|did not) (?:ever |please )?(?:swap|switch|trade|exchange)(?:ed|ped)? .+ (?:for|to|with) /iu;
+
+/** What people can't eat, more often than what they don't order: "no nuts, chocolate instead". No row says what's inside, so the page asks. */
+const CANT_EAT = /^(?:(?:the|any|all|our|more|of) )*(?:(?:tree|mixed) )?(?:nuts?|peanuts?|almonds?|cashews?|walnuts?|hazelnuts?|pistachios?|dairy|lactose|gluten|wheat|soy|eggs?|sesame|shellfish|seafood|shrimp|crab|sugar|pork|gelatine?|alcohol|caffeine|msg|garlic|onions?|cinnamon|coconut)\b/i;
+const EATEN = /\bnever (?:really )?(?:eat|drink|touch)\b/i;
+/** "Loaded with eggs, just the ketchup" is about the shelf. Nuts and dairy are in too many rows to say "we left out nuts". */
+const ON_THE_SHELF = /\b(?:good|set|fine|covered|loaded|stocked|overstocked|enough|plenty|swap|switch|next|later)\b/i;
+export const mayBeInside = (text: string, no: string) =>
+  (CANT_EAT.test(no.trim()) && !(ON_THE_SHELF.test(text) && !/nut|almond|cashew|pistachio|dairy|lactose|gluten|wheat|soy/i.test(no))) || (EATEN.test(text) && /\b(?:milk|fish|macadamias?|beef|chicken|butter|cheese|cream|chocolate)\b/i.test(no));

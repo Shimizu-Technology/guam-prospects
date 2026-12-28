@@ -2,7 +2,7 @@ import { dietRequest, FOODS, saysNo, signature, withoutHarmless } from "../../ki
 import { splitOrder, withoutHeading } from "../../kit/order.ts";
 import { partsToShow, unsureWords } from "../../kit/plain.ts";
 import { searchItems } from "../../kit/search.ts";
-import { eithers, NO_FLAVOR, NO_SCENT, NO_SUBSTITUTES, NO_SWAPPING, NOTE, PACKING, withoutPaper } from "./either.ts";
+import { eithers, mayBeInside, NO_FLAVOR, NO_SCENT, NO_SUBSTITUTES, NO_SWAPPING, NOTE, PACKING, withoutPaper } from "./either.ts";
 import type { Product } from "./hours";
 import { KINDS } from "./kinds.ts";
 import { PLACE_WORDS, withoutPlaces } from "./places.ts";
@@ -733,7 +733,7 @@ const LOOKS = /[\s,]*(?:\bbut )?\bnot (?:(?:the|too|so|very|that|any|a|really) )
 const ONLY_THESE = /^\s*(?:(?:only|just)\s+([\p{L}'’& -]{3,30}?)|([\p{L}'’& -]{3,30}?)\s+only)\s*[:–—-]\s*(\S[\s\S]*)$/iu;
 
 /** The chip in a chocolate chip cookie isn't the chips they left out. */
-const reallyPrints = (p: Product, words: string[]) => (words.join(" ") === "chip" ? list([p.brand, p.name, ...(p.kinds ?? [])].join(" ").replace(/chocolate chip/gi, " ")) : printedWords(p));
+const reallyPrints = (p: Product, words: string[], name: string) => (words.join(" ") === "chip" && /chips$/i.test(name.trim()) ? list([p.brand, p.name, ...(p.kinds ?? [])].join(" ").replace(/chocolate chip/gi, " ")) : printedWords(p));
 /** Each thing they have enough of, put off or swapped out, read as an item off the order. Undefined when one of them can't be read. */
 type Off = Pick<ReturnType<typeof refusals>, "left" | "allow">;
 /** Just the rows that thing finds: the brand's own, when it's a brand. */
@@ -782,6 +782,7 @@ function oneNotOther(products: readonly Product[], text: string): Found | undefi
     if (got.items.length + got.like.length === 0 && (!got.known || guess || !namesOurs(products, no))) continue;
     // "Chips next month, rice now": rice isn't on the list, and the page says so.
     if (got.known) return { ...got, text };
+    if (mayBeInside(text, no) && [...got.items, ...got.like].some(({ group }) => !SCENTED.has(group))) return { ...EMPTY, text, untold: true, refused: true };
     const reads = offOrder(products, no);
     if (!reads || (reads.length === 0 && !/\p{L}{3}/u.test(no))) continue;
     // "Set for Friday, just ketchup": a day isn't an item.
@@ -797,7 +798,7 @@ function oneNotOther(products: readonly Product[], text: string): Found | undefi
     const thing = (side: string) => list(side.replace(AMOUNT, " ").replace(/\b(?:x\s?)?\d+\b/g, " ")).join(" ");
     if (shown.length === 0 && thing(yes) === thing(no)) return { ...got, text };
     const theirs = (({ items, like }) => [...items, ...like])(find(products, no));
-    const names = reads.flatMap(({ left }) => left).filter(({ words, listed }) => listed && !shown.some((p) => has(reallyPrints(p, words), words))).map((one) => asPrinted(one, theirs));
+    const names = reads.flatMap(({ left }) => left).filter(({ words, listed, name }) => listed && !shown.some((p) => has(reallyPrints(p, words, name), words))).map((one) => asPrinted(one, theirs));
     return { ...got, text, items, like, whole: false, known: false, refused: true, left: shown.length > 0 ? [...new Set([...names, ...got.left])] : [], none: shown.length === 0, unsure: got.unsure || unsure === true };
   }
   return undefined;
@@ -809,6 +810,9 @@ const SCENTS = /lavender|\blime|orange|lemon|citrus|blossom|spring|fresh|breeze|
 function withoutFlavorOrScent(products: readonly Product[], text: string): Found | undefined {
   const about = NO_SCENT.test(text) ? NO_SCENT : NO_FLAVOR.test(text) ? NO_FLAVOR : undefined;
   if (!about || /allerg|allerj|alerg|sensitiv|eczema|asthma|rash|itch|react|halal|kosher|vegan|diabet/i.test(text)) return undefined;
+  // "No gum or plain chips", "everything except original coffee": it's on the list of what they don't want.
+  const before = text.slice(0, text.search(about));
+  if (/(?<!\p{L})(?:everything|anything|all|except|besides)(?!\p{L})/iu.test(before) || saysNo(before.split(/[,;.\n]|(?<!\p{L})(?:just|only|but|need|want|send|get)(?!\p{L})/iu).at(-1) ?? "")) return undefined;
   const phrase = new RegExp(about.source, "giu");
   const lines = orderParts(products, text.replace(new RegExp(String.raw`\s*[,(]\s*(?=(?:${about.source}))`, "giu"), " ").replace(/\)/g, " "));
   const [said, rest] = [lines.filter((line) => about.test(line)), lines.filter((line) => !about.test(line))];
@@ -969,7 +973,7 @@ function reading(products: readonly Product[], typed: string): Found {
     // Breakfast without the coffee is still breakfast.
     if (inside.size > 0 && (shown.length === 0 || (!whole && orderParts(products, asked).length > 1 && [...inside].some((group) => !shown.some((p) => p.group === group))))) return undefined;
     // Named only when it's something we list and nothing on screen is it.
-    const left = refused.filter(({ words, listed }) => listed && !NEVER_MINE.test(text) && !shown.some((p) => has(reallyPrints(p, words), words)));
+    const left = refused.filter(({ words, listed, name }) => listed && !NEVER_MINE.test(text) && !shown.some((p) => has(reallyPrints(p, words, name), words)));
     return { ...found, text, items, like, left: shown.length > 0 ? [...new Set(left.map((one) => asPrinted(one, [...found.items, ...found.like])))] : [], food: left.some(({ food }) => food) && shown.some((p) => p.hour !== "after-closing"), none: shown.length === 0 && found.items.length + found.like.length > 0 };
   };
   const sure = (found: Found): Found => {
