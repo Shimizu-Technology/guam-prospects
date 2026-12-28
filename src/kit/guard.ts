@@ -88,7 +88,7 @@ const notANo = (text: string) =>
     // "Why is there no mango", "how come no mango"
     .replace(/\b(?:why|how come)\b(?: \w+){0,3}? no (?=\w)/g, " ")
     // "Honeydew if no taro", "if not vanilla is fine"
-    .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " or ")
+    .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " ; ")
     // "Don't cancel the taro"
     .replace(/\b(?:dont|do not|never|not)(?: (?:want|need|have) to)? (?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget|scratch)\b/g, " ")
     // "Hold the rye for me": keep it for them.
