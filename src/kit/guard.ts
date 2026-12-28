@@ -72,6 +72,8 @@ const plainly = (text: string) =>
     .replace(/(?<=^|[\s,(])!(?=[a-z]{3})/gi, " no ")
     // "Bacon \u2260 hormel"
     .replace(/\s*(?:\u2260|!=|<>)\s*/g, " no ")
+    // "Taro > matcha": they'd rather have the first. "Swap taro > matcha" is an arrow, and "menu > cups" is a path.
+    .replace(/(?<=[a-z]{3})\s+>\s+(?=[a-z]{3})/gi, (sign) => (text.split(">").length > 2 || /\b(?:swap|switch|change|replace|sub(?:stitute)?|menu|home|category)\b/i.test(text) ? sign : " no "))
     .normalize("NFKD")
     .toLowerCase()
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
