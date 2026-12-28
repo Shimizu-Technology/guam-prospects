@@ -891,7 +891,7 @@ function swapped(typed: string): string {
     .replace(new RegExp(`^\\s*(?:the )?([^,.;:!?\\n\\d]+?) (?:(?:is|are) (?:a )?(?:no|pass|skip)|not)${FOR_NOW.slice(0, -1)}\\s*[,.;]\\s*(?:${THEN_SEND} )?([^?\\n]+)$`, "i"), (say, food: string, wanted: string) => off(say, food, wanted))
     .replace(/^\s*(?:(?:we|i) )?(?:got|received|(?:you|u) (?:sent|gave us|brought)) (?:the |some )?([^,.;:!?\n]+?)\s*[,.;]?\s+(?:but |and )?(?:(?:we|i) )?(?:wanted|ordered|needed|asked for) (?:the |some )?([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food.replace(AMOUNTS, " ").trim(), wanted))
     // "No dragonfruits, just rice and milk": we've never had any, so the rest is the whole order.
-    .replace(/^\s*no ([a-z ]+?)\s*[,.;]? (?:just|only) (?=\S)/i, (say, food: string, _at: number, all: string) => (isElsewhere(food) && !HOLDS_MORE.test(all) ? "" : say))
+    .replace(/^\s*no ([a-z ]+?)\s*[,.;]? (?:just|only) (?=\S)/i, (say, food: string) => (isElsewhere(food) ? "" : say))
     // "Unwanted: 2 cs shrimp", "Overstock: rice, eggs. Need milk": a list of what they don't want more of.
     .replace(HAVE_ENOUGH, (say, start: string, items: string) => {
       const each = list(items.replace(AMOUNTS, " "));
