@@ -2691,7 +2691,7 @@ gatorade orange and cool blue, just orange | = gatorade-orange
 just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
 pepsi, just pepsi | = pepsi-20oz pepsi-cans pepsi-bib
 pepsi only, dew only | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib
-pepsi and dew, dew only in cans | ~ pepsi-cans dew-cans
+pepsi and dew, dew only in cans | = pepsi-20oz pepsi-cans pepsi-bib dew-cans
 cans only, pepsi and dew | = pepsi-cans dew-cans
 pepsi and dew, just cans | = pepsi-cans dew-cans
 pepsi and dew, cans only | = pepsi-cans dew-cans
@@ -4317,8 +4317,8 @@ no more hawaiian punch for us, send crush instead | ~ orange-crush-cans strawber
 no problem if out of cans, 20oz bottles work | ~ pepsi-20oz dr-pepper-20oz aw-root-beer-20oz
 no problem if you're out of syrup, cans work | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans
 no problem if youre out of pepsi cans, bottles work | = pepsi-20oz
-no subs for Tumon cafe | the list
-not a huge order, just 2 cases | nothing
+no subs for Tumon cafe | the whole list
+not a huge order, just 2 cases | the whole list
 not a huge order, just 2 cases pepsi | = pepsi-20oz pepsi-cans
 only cans: pepsi, co2 | = pepsi-cans co2
 only cans: pepsi, ice | = pepsi-cans ice
@@ -4367,3 +4367,12 @@ we're down to our last box of dr pepper bottles, send 3 | ~ dr-pepper-20oz
 what syrups do you have for a new soda gun | ~ pepsi-bib dr-pepper-bib mug-bib dew-bib
 you guys keep sending dew, we want dr pepper | ! ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib // diet-dr-pepper-cans + Mountain Dew
 you sent us brisk but we ordered mug | ~ mug-bib
+no subs | the whole list
+not a huge order | the whole list
+pepsi, dew and mug, mug only in syrup | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib mug-bib // baja-blast
+exact only | the whole list
+? | the list
+, | the list
+no substitutes please | the whole list
+pepsi and mug, mug only syrup | = pepsi-20oz pepsi-cans pepsi-bib mug-bib
+just 2 cases | nothing

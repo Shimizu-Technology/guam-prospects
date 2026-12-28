@@ -80,7 +80,7 @@ function check(typed) {
     const same = item && (typed.trim() === item.question || typed.trim().endsWith(`\n${item.question}`));
     if (item ? suggest !== (same ? undefined : item.question) : !/^[A-Z].+\?$/.test(suggest ?? "")) fail(typed, `the question we offer isn't a standard one: ${suggest}`);
   }
-  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\bnon[ -]?diet|\bnothing diet|\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
+  if (SUGAR_FREE.test(typed) && !f.rest && !TWO.test(typed) && !/\bnon[ -]?diet|\bnothing diet|\b(?:not|without|except|except\.|exc\.?|excl\.?|ex\.|exclude|excluding|minus\.?|hold|skip|leave out|anything but|instead of|scrap the) |\bno (?!sugar)|\bno sugar[ -]?free/i.test(typed)) for (const h of [...f.hits, ...f.beside]) if (!h.item.sugarFree && !/diet|zero/i.test(h.item.name)) fail(typed, `offers ${h.item.name}, which has sugar`);
   if (LEAVE_OUT.test(typed) && (f.hits.length > 0 || f.beside.length > 0)) fail(typed, "offers a row to someone with an allergy or a diet");
   // "We left out" names something that would have been there, in words a list would print.
   if (f.without !== undefined && /\b(?:can|bottle|\d+pk|bib|drink|undefined)\b/.test(f.without)) fail(typed, `says "We left out ${f.without}"`);
@@ -1183,6 +1183,14 @@ for (const x of PLAIN) {
 for (const [a, b] of [["chamorro punch", "chamorro cha"], ["chamorro cha", "chamorro punch"]]) for (const typed of [`${a}, not ${b}`, `${a}, no ${b}`, `${a} but not ${b}`, `${a} not the ${b}`, `no ${b}, just ${a}`, `need 2 cs ${a}, no ${b} please`]) {
   const f = check(typed);
   if (f.hits.length !== 1 || f.hits[0].item.id !== a.replace(" ", "-")) fail(typed, `should be only ${a}: ${rows(f)}`);
+}
+for (const x of PLAIN.filter((one) => PRODUCTS.some((p) => /oz cans/.test(p.detail) && !p.searchOnly && isNamed(p, one)))) for (const y of ["mug", "gatorade", "hanom", "tropicana"]) for (const typed of [`${y} and ${x}, ${x} only in cans`, `${y}, ${x}, ${x} just cans please`]) {
+  const f = check(typed);
+  if (!f.hits.some((h) => isA(h.item, y)) || f.hits.some((h) => isA(h.item, x) && !/oz cans/.test(h.item.detail)) || !f.hits.some((h) => isA(h.item, x))) fail(typed, `should be ${y}, and ${x} in cans: ${rows(f)}`);
+}
+for (const typed of ["no subs", "no subs for Tumon cafe", "no substitutes please", "not a huge order", "not a huge order, just 2 cases", "its not a big order, only a few cases"]) {
+  const f = check(typed);
+  if (!f.start || f.unsure || f.hits.length > 0) fail(typed, `names no drink, so it should ask what they need: ${rows(f)}`);
 }
 /** A tea in a flavor we don't list is still a tea. */
 for (const fruit of ["peach", "mango", "pineapple", "grape", "strawberry", "orange", "cherry", "watermelon", "apple"]) for (const typed of [`${fruit} tea`, `${fruit} iced tea`, `do you have ${fruit} tea`]) {

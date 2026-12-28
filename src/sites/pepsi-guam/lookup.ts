@@ -911,10 +911,14 @@ const otherScript = (text: string) => /[^\p{Script=Latin}\p{Script=Common}\p{Scr
 export function lookUp(text: string, as?: string): Found {
   if (as !== undefined) return look(text, text, as);
   const order = ready(text, { names: (some) => spelling(some).some(aDrink), ours: (some) => spelling(some).some((t) => aDrink(t) || (t.t === "word" && PACK.has(t.w)) || t.t === "size"), goods: (some) => read(some).some((t) => FOODS.has(t.w) || THINGS.has(t.w)) || anywhere(read(some), others).size > 0 });
+  if (order.bare && text.trim()) return started(text);
   const found = look(text, order.text);
   if (!found.searched) return found;
   return { ...asked(found, order), single: CALLS(order.text).filter((name) => !PACK.has(name)).length < 2 };
 }
+
+/** They want to order, and haven't said what. */
+const started = (text: string): Found => ({ searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, start: true, ask: inTheirWords(text.trim(), HAVE) });
 
 /** What else they said about the whole order: exact packs only, what goes in a cooler, and what no record of ours says. */
 function asked(found: Found, order: Ready): Found {
@@ -979,7 +983,7 @@ function asked(found: Found, order: Ready): Found {
 function look(text: string, order: string, as?: string): Found {
   // "Supplies for our new restaurant" names nothing, and the list is what they're after.
   if (as === undefined && (SUPPLIES.test(text.trim()) || BUSINESS_OF.test(text.trim())) && !read(text).some((t) => t.t === "word" && t.w !== "for" && !FILLER.has(t.w) && (NAME_WORDS.has(t.w) || PACK.has(t.w)))) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, ask: inTheirWords(text.trim(), HAVE) };
-  if (as === undefined && STARTS.test(text.trim())) return { searched: false, exact: false, hits: [], beside: [], several: false, unsure: false, lost: [], browse: true, start: true, ask: inTheirWords(text.trim(), HAVE) };
+  if (as === undefined && STARTS.test(text.trim())) return started(text);
   // "Pepsi and Dr Pepper, just the second one".
   const said = as === undefined ? asOrdered(order) : text;
   const nth = as === undefined ? oneOfThose(said) : undefined;

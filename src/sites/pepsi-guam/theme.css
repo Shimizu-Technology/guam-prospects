@@ -2278,9 +2278,9 @@ button.pg-tank::after {
 }
 .pg-pack {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 .pg-pack + .pg-pack {
   margin-top: 6px;
@@ -2446,6 +2446,10 @@ button.pg-tank::after {
   .pg-pack p {
     column-gap: 6px;
   }
+  /* "Ask about another brand" is wider than its column on a small phone */
+  .pg-pack b {
+    white-space: normal;
+  }
   .pg-rows .pg-pack .pg-btn {
     padding-inline: 13px;
   }
@@ -2467,6 +2471,11 @@ button.pg-tank::after {
     line-height: 1.02;
   }
 }
+@media (max-width: 379px) {
+  .pg-pack {
+    gap: 12px;
+  }
+}
 @media (max-width: 359px) {
   .pg-rows {
     --art: 66px;
@@ -2474,9 +2483,6 @@ button.pg-tank::after {
   .pg-rows li {
     grid-template-columns: 46px 1fr;
     gap: 10px;
-  }
-  .pg-pack {
-    gap: 8px;
   }
   .pg-pack p {
     font-size: 0.9375rem;

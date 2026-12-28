@@ -16,6 +16,8 @@ export interface Ready {
   twelve?: boolean;
   /** "Just 20 oz bottles": one way of packing, for everything they asked for. */
   form?: Form;
+  /** "No substitutes", or "not a huge order, just 2 cases": how they want it, and nothing yet of what. */
+  bare?: boolean;
 }
 
 export type Form = "can" | "bottle" | "syrup";
@@ -208,8 +210,20 @@ const BRANDED = "gatorades?|crush|(?:lipton )?brisk|(?:mountain |mtn |mt )?dew|p
 const AND = " *(?:,|&|\\+|\\/|\\band\\b|\\bor\\b|\\bplus\\b)+ *(?:the |and |or )?";
 /** "Gatorade, no orange or blue, only fruit punch" is Gatorade Fruit Punch, and not everybody's fruit punch. */
 const NARROWED = new RegExp(`^(.*?)\\b(${BRANDED})\\b(?: (?:please|pls))?[,;:. -]+(?:(?:but )?(?:no|not|without|except|skip|minus|hold)\\b[^;\\n]*?[,;. -]+)?(?:but |and |so )?(?:just|only)(?: (?:the|in|want|send|need|get))* ((?:${FLAVOR})(?:(?:${AND})(?:${FLAVOR}))*)(?: (?:ones?|flavou?rs?|kinds?|please|pls|thanks))*[.! ]*$`, "i");
+/** Which flavors go by each brand. "Loaded with Pepsi, just the orange" is no orange Pepsi. */
+const FLAVORS_OF: [RegExp, RegExp][] = [
+  [/^gatorade/i, /./],
+  [/^crush/i, /orange|strawberry/i],
+  [/brisk|lipton/i, /lemon|raspberry/i],
+  [/dew$/i, /baja blast|code red|zero/i],
+  [/^pepsi/i, /cherry|zero/i],
+  [/^tropicana/i, /punch/i],
+];
+/** Nothing before the brand but asking for it, so it isn't the one they turned down. */
+const ASKED_FOR = /^(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon)|please|pls|can|could|may|i|we|get|need|want|send|bring|order|like|to|would|some|the|us|me|do|you|have|of|for|\d+|cs|cases?|box(?:es)?)\b[ ,.!]*)*$/i;
 function keepBrand(text: string, words: Words): string {
   const m = text.match(NARROWED);
+  if (m && (!ASKED_FOR.test(m[1]!) || !FLAVORS_OF.some(([brand, flavor]) => brand.test(m[2]!) && m[3]!.split(new RegExp(AND, "i")).filter(Boolean).every((one) => flavor.test(one))))) return text;
   if (!m || words.names(m[1]!) || new RegExp(`\\b(?:${BRANDED})\\b`, "i").test(text.slice(m[1]!.length + m[2]!.length))) return text;
   return `${m[1]!}${m[3]!.split(new RegExp(AND, "i")).filter(Boolean).map((one) => `${m[2]!} ${one}`).join(" and ")}`;
 }
@@ -242,6 +256,8 @@ function plainly(text: string, words: Words): string {
     // "We don't have any ice left for the weekend": they need some.
     .replace(new RegExp(`^((?:(?:hi|hey|hello|hafa adai|sorry|so)[ ,.!]+)*)(?:we|i)(?:['’]?re| are|['’]?m| am|['’]?ve| have)? ?(?:(?:just |already |completely |all )*(?:(?:ran|run|running) )?(?:out of|low on)|(?:don['’]?t|do not) have any(?: more)?|(?:have |got |have got )?no(?: more)?) ([^,;:.!?\\n]{2,40}?)( left)?(?: (?:at|in|for|here|over|this|until|before) ?[^,;:.!?\\n]{0,30})?[.! ]*$`, "i"), (whole, hi: string, what: string, left: string | undefined) => (words.names(what) && what.search(A_NO) < 0 && (left || /\b(?:out of|low on)\b/i.test(whole)) ? `${hi}need ${what}` : whole))
     .replace(/\b(?:snack|concession|food) (?:bar|shack|stand|booth|window|counter)s?\b/gi, "store")
+    // "Pepsi and Dew, Dew only in cans": the cans are for the Dew.
+    .replace(new RegExp(`^([^;.!?\\n]+?)(?:,? (?:and|&|\\+)|,) (?:the )?([^,;.!?\\n]{2,30}?)[,;.] ?(?:and |but )?(?:the )?\\2 (?:only |just )(?:in |as )?(?:the )?(${PACK})(?= *(?:$|[,;.!?\\n]| (?:please|pls|thanks)\\b))`, "i"), (whole, rest: string, b: string, pack: string) => (words.names(b) && words.names(rest) && apart(b, rest) ? `${rest}; ${b} ${pack}` : whole))
     // "Down to our last box of Dr Pepper bottles, send 3".
     .replace(/\b(?:(?:we|i)(?:['’]?re| are|['’]?m| am) )?(?:almost |nearly |just )?down to (?:our|my|the) last (?:(?:\d+|one|two|three|few|couple) )?(?:(?:cs|cases?|box(?:es)?|bibs?|bags?|packs?|bottles?|cans?|bit|tanks?) of |of )?(?:the |our )?(?=([^,;.!?\n]+))/gi, (whole, what: string) => (words.names(what) ? "low on " : whole))
     // "Gatorade in lemon lime and orange" is two of its flavors.
@@ -291,7 +307,7 @@ export function ready(typed: string, words: Words): Ready {
   }
 
   text = plainly(answered(text, words), words);
-  if (exact && !text.trim()) text = "no substitutes";
+  if (!text.trim() || (/\bnot (?:a|that|such a|too) .*\border\b/i.test(typed) && /^(?:(?:just|only|maybe|about|like) )*(?:\d+|a few|a couple(?: of)?|one|two|three) ?(?:cases?|cs|boxe?s?|bags?|bibs?)?[.! ]*$/i.test(text.trim()))) return { text: typed, exact: false, cooler: false, bare: true };
   let form = onlyForm(text);
   // "No more diet stuff, just regular Pepsi" has said it already.
   if (/\bno (?:more )?diet\b/i.test(text)) text = text.replace(/\b(just|only) regular (?=\S)/gi, "$1 ");
