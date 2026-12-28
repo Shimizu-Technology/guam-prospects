@@ -1,0 +1,47 @@
+{
+  "held": true,
+  "routes": [
+    "",
+    "bread",
+    "kitchens",
+    "stores",
+    "not-here"
+  ],
+  "slug": "american-bakery",
+  "businessName": "American Bakery",
+  "shortName": "American Bakery",
+  "structure": "one-loaf-counter",
+  "loadBackground": "#FBF1DE",
+  "preloadFonts": [
+    "besley-latin-wght-normal",
+    "libre-franklin-latin-wght-normal"
+  ],
+  "theme": {
+    "crumb": "#FBF1DE",
+    "crust": "#7A4420",
+    "bark": "#2F180B",
+    "bakerRed": "#B54545",
+    "ringBlue": "#3F58A6",
+    "loafGold": "#E8AA4D"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "The opening is an original drawing of one loaf that comes apart from a whole loaf to crumbs. Their published loaf photos are 450 pixels wide, too small for it."
+    }
+  },
+  "signatureMoment": {
+    "heading": "From loaf to crumb",
+    "story": "One drawn loaf. Drag it apart: whole, thick slices, sandwich slices, then croutons and crumbs in a clear bag with their two stripes. Each step names a real product and its published size."
+  },
+  "system": {
+    "name": "From loaf to crumb",
+    "cuts": [
+      "Whole",
+      "Toast",
+      "Sliced",
+      "Croutons",
+      "Crumbs"
+    ]
+  }
+}
