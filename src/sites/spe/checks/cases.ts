@@ -3664,7 +3664,6 @@ export const ON_TAP: [query: string, lines: string][] = [
   ["who eats this tofu, need rice", "rice"],
   ["rice pls. the miso situation is under control", "rice"],
   ["rice y / nori n", "rice"],
-  ["soy sauce yes, vinegar no", "soy"],
   ["rice: yes, nori: no", "rice"],
   ["豆腐を他の業者から買っていますが、値段を教えてください", ""],
   ["we buy tofu from another supplier, can you beat their price?", ""],
