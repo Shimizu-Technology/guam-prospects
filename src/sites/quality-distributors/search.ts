@@ -617,7 +617,7 @@ const A_HOLD = "(?:(?:pre[- ]?)?froze(?:n)?|chilled|refrigerated|dry(?: goods?| 
 const HOLDS_OF = `(${A_HOLD}(?:(?:,? (?:or|and|nor) |, ?|/)(?:no |not )?${A_HOLD})*)`;
 const HOLD_NOUN = "(?: (?:stuff|items?|foods?|goods?|ones?|kinds?|types?|hold|section|things?|products?|please|pls|plz|thanks|thx|thank you))*";
 /** Where a word for a hold stops being about the food after it: "no frozen beef" is one kind of beef, and "beef, no frozen" is all of it. */
-const HOLD_ENDS = "\\)?(?=\\s*(?:$|[,;.!?\\n)]|\\d|(?:and|but|for|this|or|plus|also|just|only|need|we|i|with)\\b))";
+const HOLD_ENDS = "\\)?(?=\\s*(?:$|[,;.!?\\n)]|\\d|(?:and(?! (?:raw|cooked|boneless|breaded|smoked|sliced|nonfat|fresh)\\b)|but|for|this|plus|also|just|only|need|we|i|with)\\b))";
 const NO_HOLD = new RegExp(
   `(?:\\s*[,;(\\u2013\\u2014-]\\s*|\\s+|^)(?:(?:but|and|please|pls|as long as|if) )*(?:(?:that|which|it|they)(?:['’]?s|['’]?re)? )?(?:(?:is|are|was|were)(?:n['’]?t| not)|ain['’]?t|not|no|non|nothing|none|never|without|w/o|skip|minus|except|avoid|anything but|(?:i |we )?(?:do ?n['’]?t|do not) (?:want|need|like|send)(?: it)?)(?: (?:been|be|any|the|a|from|anything|of|your|previously|that|was|is|in|which))*[ -]+${HOLDS_OF}${HOLD_NOUN}${HOLD_ENDS}` +
     `|(?:\\s*[,;(\\u2013\\u2014-]\\s*|\\s+|^)(?:only|just)(?: the| your)? ${HOLDS_OF}${HOLD_NOUN}${HOLD_ENDS}|(?:\\s*[,;(\\u2013\\u2014-]\\s*|\\s+|^)${HOLDS_OF}(?: (?:stuff|items?|foods?|goods?|ones?))? only${HOLD_NOUN}${HOLD_ENDS}`,
@@ -1190,7 +1190,7 @@ function saidPlainly(typed: string): string {
     // "Cod or if none pollock"
     .replace(/^\s*([^,;.:!?\n]+?)[,;]? (?:or |and )?if (?:none|no|not|there['’]?s none|you have none|(?:you['’]?re |you are )?out),? (?:then )?([^,;.:!?\n]+?)(?=[\s.!?]*$)/i, (say, one: string, two: string) => (areOnes(one) && areOnes(two) ? `${one}, ${two}` : say))
     // "No shirmp, cod pls"
-    .replace(/^\s*no (?:the |more )?([^,;.:!?\n\d]+?), ([^,;.:!?\n]+?),? (?:please|pls|plz)[\s.!]*$/i, (say, food: string, wanted: string) => (areOnes(wanted) ? no(say, food, "", ` need ${wanted}`) : say))
+    .replace(/^\s*no (?:the |more )?([^,;.:!?\n\d]+?), ([^,;.:!?\n]+?),? (?:please|pls|plz)[\s.!]*$/i, (say, food: string, wanted: string) => (partsOf(wanted).length === 1 && areOnes(wanted) ? no(say, food, "", ` need ${wanted}`) : say))
     // "Crab legs vs shrimp"
     .replace(/^\s*([^,;.:!?\n]+?) (?:vs\.?|versus) ([^,;:!?\n]+?)(?=[\s.?!]*$)/i, (say, one: string, two: string) => (areOnes(one) && areOnes(two) ? `${one}, ${two}` : say))
     // "Beef rib, no shrimp, eggs": one thing after the "no" is wanted.

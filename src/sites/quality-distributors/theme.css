@@ -848,7 +848,7 @@ html:not([data-qd]) body::after {
     gap: 10px;
     width: 100%;
     padding-block: 14px 16px;
-    border-block: 2.5px solid var(--ink);
+    border-top: 2.5px solid var(--ink);
   }
   .qd-either p {
     width: 100%;
