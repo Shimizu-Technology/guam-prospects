@@ -2212,9 +2212,11 @@ const noRuns = (text: string) => text.replace(/([\p{L}\p{M}]{200})[\p{L}\p{M}]+/
 const OWN_NO = new RegExp(`^\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)\\s*(?:,|;| and | & )\\s*${UP_TO},? (?:no|without|not) (wheat|white|seeds?|slices)(?: please| pls)?[\\s.!?]*$`, "iu");
 /** Everything a row prints. */
 const printed = (b: Bread) => `${b.name}, ${b.pack}`;
+/** "10 taro rolls but the pita is a no": what comes before the "but" is wanted. */
+const BUT_NOT_THAT = /,? but (?=[^,;.!?\n]*\b(?:(?:is|are) a no|(?:not|no longer) (?:needed|wanted|required|necessary)|can wait)\b)/gi;
 /** The last check, after everything else: a row that prints what they said no to never shows. It only takes rows away. */
 const lastCheck = (typed: string, found: Found): Found => {
-  const text = saidFirst(typed), stays = (b: Bread) => !ruledOut(text, printed(b));
+  const text = saidFirst(typed).replace(BUT_NOT_THAT, ", "), stays = (b: Bread) => !ruledOut(text, printed(b));
   const breads = found.breads.filter(stays), near = found.near.filter(stays);
   if (breads.length === found.breads.length && near.length === found.near.length) return found;
   if (!breads.length && !near.length) return { line: MISREAD, unsure: true, breads, near };
