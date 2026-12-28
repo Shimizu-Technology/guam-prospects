@@ -899,6 +899,15 @@ function withClosest(products: readonly Product[], text: string, got: Found): Fo
   const [items, like] = [lessThese(reads, near.items), lessThese(reads, near.like)];
   return items.length + like.length > 0 ? { ...near, text, items, like, whole: false, known: false, refused: true } : got;
 }
+/** "Juice, no 1 L": a size they turn down goes, wherever the row prints it. */
+function withoutSizes(text: string, got: Found): Found {
+  const same = (size: string) => size.toLowerCase().replace(/\s+/g, "").replace(/(?:liters?|litres?|ltrs?)$/, "l").replace(/(?:ounces?)$/, "oz");
+  const sizes = [...text.matchAll(/(?<!\p{L})(?:no|not|without|minus|except)\s+(?:the\s+|any\s+)?(\d+(?:\.\d+)?\s*(?:ml|l|liters?|litres?|ltrs?|oz|ounces?|g|kg|lbs?))(?!\p{L})/giu)].map(([, size = ""]) => same(size));
+  if (sizes.length === 0 || got.items.length + got.like.length === 0) return got;
+  const keeps = (p: Product) => ![...(p.pack ?? "").matchAll(/\d+(?:\.\d+)?\s*(?:ml|l|oz|g|kg|lb)\b/gi)].some(([size]) => sizes.includes(same(size)));
+  const [items, like] = [got.items.filter(keeps), got.like.filter(keeps)];
+  return items.length + like.length > 0 ? { ...got, items, like } : { ...EMPTY, text, untold: true, refused: true };
+}
 export function find(products: readonly Product[], query: string): Found {
   const text = query.trim();
   const off = eightySix(text);
@@ -987,7 +996,7 @@ export function find(products: readonly Product[], query: string): Found {
     const looks = withoutElse(products, text) !== plainer;
     if (!got.untold) return looks ? { ...got, text, items: [], like: [...got.items, ...got.like], whole: false, part: (text.match(LOOKS)?.[0] ?? "").replace(/^[\s,]*(?:but )?/i, "") } : { ...got, text };
   }
-  const got = withClosest(products, text, findPlain(products, text));
+  const got = withoutSizes(text, withClosest(products, text, findPlain(products, text)));
   // "Cookies, no gum": only a piece without a "no", or what stands before it, is an order.
   const wanted = text.split(/(?<=[,;.\n])/).some((piece) => {
     const no = saysNo(piece) ? piece.search(/(?<!\p{L})(?:no|not|don['’]?t|without|minus|except|exclude|but|skip|hold|cancel|drop|remove|leave)(?!\p{L})/iu) : piece.length;
