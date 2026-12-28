@@ -4,6 +4,7 @@ import { splitOrder, withoutHeading } from "../src/kit/order.ts";
 const CASES = {
   "2 cs pita. no taro": ["2 cs pita", "no taro"], "I need pita. Please leave out taro and napkins": ["I need pita", "Please leave out taro", "napkins"], "P.O. No 4471 pita": ["P.O. No 4471 pita"], "2 cs pita. no rush": ["2 cs pita. no rush"],
   "last time taro this time pita": ["last time taro", "this time pita"], "do not include taro with my pita": ["do not include taro", "with my pita"], "taro with my pita": ["taro with my pita"], "this time pita": ["this time pita"],
+  "swap pita in for the taro": ["swap pita in", "for the taro"], "swap in pita for taro": ["swap in pita", "for taro"], "substitute taro with pita": ["substitute taro", "with pita"], "not taro but pita": ["not taro", "but pita"], "don't swap pita in for taro": ["don't swap pita in for taro"],
   "pita instead of taro": ["pita", "instead of taro"], "instead of taro can we get pita": ["instead of taro", "can we get pita"], "swap taro for pita": ["swap taro", "for pita"], "don't swap taro for pita": ["don't swap taro for pita"], "you sent pita instead of taro": ["you sent pita instead of taro"],
   "taro(no) pita(yes)": ["taro(no)", "pita(yes)"], "taro: no pita: yes": ["taro: no", "pita: yes"], "taro=no pita=yes": ["taro=no", "pita=yes"], "taro no pita yes": ["taro no", "pita yes"], "pita yes taro no": ["pita yes", "taro no"],
   "minus taro: 2 cs pita, 2 cs ribs": ["minus taro", "2 cs pita", "2 cs ribs"], "w/o taro: pita 2, ribs 2": ["w/o taro", "pita 2", "ribs 2"], "no: taro, pita": ["no: taro, pita"], "no taro yes pita": ["no taro yes pita"],
@@ -136,6 +137,8 @@ if (splitOrder("2 cs Half & Half, AT&T", { names: ["AT&T", "Half & Half"] }).len
 if (splitOrder("Arm & Hammer (2 lb) and rice", { names: ["Arm & Hammer (2 lb)"] })[0] !== "Arm & Hammer (2 lb)") say("a name with brackets was cut");
 // Every word typed is in a part, whatever the order.
 const HEADED = {
+  // A list of what they don't want keeps its heading, or the refusal reads as an order.
+  "86 list: taro": "86 list: taro", "banned list: taro": "banned list: taro", "banned items: taro, pita": "banned items: taro, pita", "cancelled items: taro": "cancelled items: taro", "86'd items: taro": "86'd items: taro", "discontinued items: taro": "discontinued items: taro", "rejected order: taro": "rejected order: taro", "recalled items: taro": "recalled items: taro", "return list: taro": "return list: taro", "returned items: taro": "returned items: taro", "blacklist items: taro": "blacklist items: taro", "excluded items: taro": "excluded items: taro", "overstocked items: taro": "overstocked items: taro", "paused items: taro": "paused items: taro", "shopping list: taro": "taro", "restock list: taro": "taro",
   "need drinks for fiesta this weekend: 5 cases taro, 3 cases pita": "5 cases taro, 3 cases pita", "supplies for the hotel banquet on Friday: taro": "taro", "drinks, no taro: pita": "drinks, no taro: pita", "drinks without taro: pita": "drinks without taro: pita",
   "hi good morning its Mika from Lotte, 3 taro": "3 taro", "Hi! Good morning, this is Kalani from Proa, 3 taro": "3 taro", "hello! Mika at Lotte here, 3 taro": "3 taro",
   "Hi this is Maria from Hyatt, 3 taro and 2 pita": "3 taro and 2 pita", "Hi, this is Maria from Hyatt. 3 taro": "3 taro", "its joe at proa, need 2 taro": "need 2 taro",
