@@ -348,6 +348,16 @@
     box-shadow: inset 0 0 0 3px var(--brown);
     font-weight: 900;
   }
+  .mbi-header-search {
+    display: grid;
+    place-items: center;
+    min-width: 48px;
+    min-height: 48px;
+    margin-left: auto;
+    padding-inline: 10px;
+    font-weight: 700;
+    text-decoration: none;
+  }
   #mbi-menu-button {
     min-width: 48px;
     min-height: 48px;
@@ -1232,7 +1242,8 @@
   @media (min-width: 760px) {
     --head: clamp(64px, 6vw, 88px);
 
-    #mbi-menu-button {
+    #mbi-menu-button,
+    .mbi-header-search {
       display: none;
     }
     #mbi-nav {

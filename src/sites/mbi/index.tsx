@@ -63,6 +63,21 @@ function Header({ onWall, dark }: { onWall: boolean; dark: boolean }) {
           <SitePhoto slug={site.slug} name="logo" alt="" sizes="48px" priority fallback={<b aria-hidden="true">MBI</b>} />
           <span>Micronesian Brokers</span>
         </Link>
+        <Link
+          to="/mbi/range"
+          state={{ search: true }}
+          className="mbi-header-search"
+          onClick={(e) => {
+            setOpenAt(null);
+            // Already there: the cursor goes in the box and the page stays put.
+            const box = document.getElementById("mbi-find");
+            if (!box || e.metaKey || e.ctrlKey || e.shiftKey) return;
+            e.preventDefault();
+            box.focus();
+          }}
+        >
+          Search
+        </Link>
         <button id="mbi-menu-button" type="button" aria-expanded={open} aria-controls="mbi-nav" onClick={() => setOpenAt(open ? null : pathname)}>
           {open ? "Close" : "Menu"}
         </button>

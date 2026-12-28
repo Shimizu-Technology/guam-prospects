@@ -90,7 +90,9 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     const timer = window.setTimeout(() => setPainted(true), 200);
     return () => window.clearTimeout(timer);
   }, [first, painted]);
-  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready, glide);
+  // A finger on the sun, or a sun at rest, shows its own hour. A glide only counts while it's running.
+  const running = dragging || t === hour ? undefined : glide;
+  const scene = first ? { under: hour, over: hour, mix: 0 } : sceneAt(t, ready, running);
   const shown = scene.mix < 0.5 ? scene.under : scene.over;
   const onTable = useRef(shown);
   useLayoutEffect(() => {
@@ -108,6 +110,8 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   const beside = ready.includes(hour - 1) || hour === 0 ? ready.includes(hour + 1) || hour === LAST : false;
   const wanted = (i: number) => i === hour || loaded.has(`${picture}-${i}`) || (painted && here && Math.abs(i - hour) === 1) || (here && beside && moving);
 
+  // A new drag stops the last glide at once, before a frame of it can land under the finger.
+  const frame = useRef(0);
   useEffect(() => {
     if (dragging || !here || now.current === hour) return;
     const start = now.current;
@@ -115,13 +119,13 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     const began = performance.now();
     const from = onTable.current;
     const late = !Number.isInteger(start);
-    let frame = requestAnimationFrame(function step(at) {
+    frame.current = requestAnimationFrame(function step(at) {
       setGlide({ from, to: hour, start, late });
       const f = span === 0 ? 1 : Math.min(1, Math.max(0, at - began) / span);
       moveTo(f === 1 ? hour : start + (hour - start) * (1 - (1 - f) ** 3));
-      if (f < 1) frame = requestAnimationFrame(step);
+      if (f < 1) frame.current = requestAnimationFrame(step);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => cancelAnimationFrame(frame.current);
   }, [hour, here, dragging, still, moveTo]);
 
   // A finger that lands on the window may be scrolling the page. It drags the sun after 10 px sideways, or picks an hour with a clean tap.
@@ -135,6 +139,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
     finger.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
     before.current = hour;
+    cancelAnimationFrame(frame.current);
     setDragging(true);
     setGlide(undefined);
     setTouched(true);
@@ -162,7 +167,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
   };
 
   return (
-    <div className="mbi-picture" data-waiting={!here || undefined} data-held={!glide || glide.late || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
+    <div className="mbi-picture" data-waiting={!here || undefined} data-held={!running || running.late || undefined} style={{ aspectRatio: `${w} / ${h}`, background: hourAt(shown).wall, "--shade": shade } as CSSProperties}>
       <Sky t={t} picture={picture} hint={!touched && t === hour} painted={painted} all={here && moving} orb />
       <div className="mbi-tables">
         {HOURS.map(
@@ -199,6 +204,7 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
           else finger.current = { x: e.clientX, y: e.clientY };
         }}
         onPointerMove={(e) => {
+          if (!e.isPrimary) return;
           if (dragging) return follow(e);
           const from = finger.current;
           if (!from) return;
@@ -208,7 +214,10 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
           else if (down >= 10) finger.current = null;
         }}
         onPointerUp={(e) => {
-          if (finger.current) {
+          if (!e.isPrimary) return;
+          // Where it lets go is the hour, for the painting, the sky, the name and the links alike.
+          if (dragging) follow(e);
+          else if (finger.current) {
             setTouched(true);
             onHour(Math.round(timeUnder(e)));
           }
@@ -216,7 +225,8 @@ export function Table({ hour, onHour, onScene }: { hour: number; onHour: (hour: 
           setDragging(false);
         }}
         // The page took the finger for a scroll, so the hour goes back to what it was.
-        onPointerCancel={() => {
+        onPointerCancel={(e) => {
+          if (!e.isPrimary) return;
           finger.current = null;
           if (dragging) onHour(before.current);
           setDragging(false);

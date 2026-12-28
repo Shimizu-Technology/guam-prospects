@@ -1,7 +1,9 @@
-import { refusals, ruledOut } from "../../kit/guard.ts";
+import { refusals, ruledOut, turnsAway } from "../../kit/guard.ts";
 import { find as search, turnsDown as turnedDown, type Found } from "./find.ts";
 import type { Product } from "./hours";
+import { onlyThese, outsideLimit, packsOf } from "./only.ts";
 import { plainWater, retold } from "./retold.ts";
+import { sizesIn } from "./words.ts";
 
 /** Printed words that name another thing altogether, unless they're the very words typed: full cream milk isn't cream. */
 const OTHER_THINGS: [RegExp, string][] = [
@@ -10,13 +12,13 @@ const OTHER_THINGS: [RegExp, string][] = [
   [/(?:peanut|brown) butter/gi, "peanut"],
 ];
 /** Everything a row prints, for one of its kinds, and what kind of thing it is. */
-const printed = (p: Product, text: string, kind = "") => {
+const printed = (p: Product, text: string, kind = "", pack = p.pack) => {
   const { wanted } = refusals(text);
   // "No ice cream, just Drumstick": they named the row, so only what it prints counts.
   const named = [p.brand, kind].some((name) => name && words(name).every((w) => wanted.has(w)));
   // The first name on the mixed row is one of its candies: Raisinets, beside Goobers.
   const type = p.is[0] === "raisinet" ? "candy" : p.is[0];
-  const all = [p.brand, p.name, p.full, kind, p.pack, named ? "" : type].filter(Boolean).join(" ");
+  const all = [p.brand, p.name, p.full, kind, pack, named ? "" : type].filter(Boolean).join(" ");
   return OTHER_THINGS.reduce((said, [thing, plain]) => (text.search(thing) < 0 ? said.replace(thing, plain) : said), all);
 };
 const words = (name: string) => [...refusals(name).wanted];
@@ -24,6 +26,11 @@ const words = (name: string) => [...refusals(name).wanted];
 /** The row without anything their words turn down. A row of several kinds is checked one kind at a time. */
 function kept(p: Product, typed: string, typing: boolean): Product | undefined {
   const text = plainWater(typed) ? "water" : typed;
+  const packs = packsOf(p);
+  if (packs.length > 0) {
+    const left = packs.filter((pack) => !ruledOut(text, printed(p, text, "", pack), typing));
+    return left.length === packs.length ? p : left.length > 0 ? { ...p, pack: left.join(" and ") } : undefined;
+  }
   if (!p.kinds) return ruledOut(text, printed(p, text), typing) ? undefined : p;
   const kinds = p.kinds.filter((kind) => !ruledOut(text, printed(p, text, kind), typing));
   if (kinds.length === p.kinds.length) return p;
@@ -81,14 +88,16 @@ function read(products: readonly Product[], text: string): Found {
   const short = shorter(products, text, got);
   if (!short) return got;
   const again = search(products, short.text);
+  // "8 pack, no 3 pack" is only answered where the sizes are printed.
+  if (short.size && !again.items.every((p) => sizesIn([p.pack ?? "", ...(p.kinds ?? [])].join(" ")).some((size) => size.replace(/[\d.]+/, "") === short.size))) return got;
   return again.unsure || again.untold ? got : { ...again, text, ...(short.part && { whole: false }) };
 }
 
 /** `typing` while they're still at it: any beginning of a listed name matches, and a last "no" may be on its way to "noodles". */
-export const find = (products: readonly Product[], text: string, typing = false): Found => lastCheck(text, onTheWay(products, text, read(products, text), typing), typing);
+export const find = (products: readonly Product[], text: string, typing = false): Found => lastCheck(text, onTheWay(products, text, onlyThese(text, read(products, text), (part) => read(products, part)), typing), typing);
 
 /** They picked a row and their words turn it down. */
 export const turnsDown = (products: readonly Product[], id: string, text: string): boolean => {
   const row = products.find((p) => p.id === id);
-  return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && !kept(row, text, false));
+  return turnedDown(products, id, shorter(products, text)?.text ?? text) || Boolean(row && (!kept(row, text, false) || outsideLimit(text, row, (part) => read(products, part)) || turnsAway(text, `${row.brand} ${row.name}`, printed(row, text, "", ""))));
 };

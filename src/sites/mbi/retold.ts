@@ -1,4 +1,5 @@
 import { refusals, ruledOut } from "../../kit/guard.ts";
+import { sizesIn } from "./words.ts";
 
 /**
  * A few everyday messages, told the short way: "last guy sent gum, we need Kit Kat" is "Kit Kat, no gum". It's used only when the
@@ -16,6 +17,7 @@ const FORMS = [
   `(?:${WISH} (?<y>[^,;.]+?)|(?<z>[^,;.]+?) (?:please|pls)), ?${X} (?:we|i) still (?:got|have) (?:tons|plenty|lots|enough)`,
   String.raw`(?:${WISH} )?(?<y>[^,;.()]+?) \(x ${X}\)`,
   `${WISH} (?<y>[^,;.]+?), ?not ${X} ones(?:, ?(?:those|they) (?:are|were) too (?:big|small))?`,
+  `(?<y>[^,;.]+?)(?: please| pls)?,? (?:but )?(?:we|i) (?:do not|dont|really dont) (?:want|need|like) (?:any |all |the )*(?<x>[a-z][a-z&-]*(?: [a-z&-]+){0,3}?)`,
   `(?:please )?sub (?!out )(?<y>[^,;.]+?) for ${X}`,
 ].map((form) => new RegExp(`^${form}(?: (?:please|pls|thanks))?[ .!]*$`));
 /** Anything here may carry the no, or the wish, on to the other thing. */
@@ -27,6 +29,8 @@ export interface Retold {
   want: string;
   /** Part of the message can't be checked against what the rows print. */
   part?: boolean;
+  /** The unit of a size they turned down. */
+  size?: string;
 }
 export function retold(text: string): Retold | undefined {
   const said = text.toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim();
@@ -35,6 +39,9 @@ export function retold(text: string): Retold | undefined {
   if (kept) return { text: kept, want: kept };
   const pack = /^([^,;.!?]+), ?no (?:fewer|less) than [a-z0-9]+ (?:per|to a|in a) pack[ .!]*$/.exec(said)?.[1];
   if (pack) return { text: pack, want: pack, part: true };
+  const sized = new RegExp(String.raw`^([^;.!?]+?),? ?(?:but )?(?:no|not)(?: the| any)? (?<size>\d+(?:\.\d+)? ?[a-z]+?)s?(?: please)?[ .!]*$`).exec(said);
+  const [size] = sizesIn(sized?.groups?.size ?? "");
+  if (sized?.[1] && size && ruledOut(text, sized.groups?.size ?? "")) return { text: sized[1], want: sized[1], size: size.replace(/[\d.]+/, "") };
   for (const form of FORMS) {
     const { x, y, z } = form.exec(said)?.groups ?? {};
     const want = y ?? z;
