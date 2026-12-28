@@ -238,7 +238,7 @@ export function lastCheck(typed: string, found: Found, typing = false): Found {
   const strips = found.strips && !noStrips;
   const gone = found.rows.filter((p) => !rows.some((r) => r.id === p.id)).map((p) => p.id);
   const nothing = (found.rows.length > 0 || found.strips) && rows.length === 0 && !strips;
-  return { ...found, rows, maybe, apart, strips, maybeStrips: found.maybeStrips && !noStrips, refused: new Set([...found.refused, ...gone]), unread: found.unread || (nothing && found.needs.length === 0), understood: false, exact: found.exact && !nothing };
+  return { ...found, rows, maybe, apart, strips, both: found.both.filter((p) => rows.some((r) => r.id === p.id)), maybeStrips: found.maybeStrips && !noStrips, refused: new Set([...found.refused, ...gone]), unread: found.unread || (nothing && found.needs.length === 0), understood: false, exact: found.exact && !nothing };
 }
 
 /** "Not this one", said about the item they tapped. */

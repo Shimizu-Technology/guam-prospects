@@ -2895,6 +2895,17 @@
     margin-top: 3pt;
     font-size: 36pt;
   }
+  /* Beside the number, in two short lines, so first aid keeps its room on the one page. */
+  .eg-field[data-test="quat"] .eg-field-number {
+    column-gap: 7px;
+  }
+  .eg-field[data-test="quat"] .eg-field-number small {
+    flex: 1 1 0;
+    align-self: end;
+    margin-bottom: 4pt;
+    font-size: 10pt;
+    line-height: 1.1;
+  }
   .eg-field .eg-field-limit {
     margin-block: 3pt 5pt;
     font-size: 13.5pt;
@@ -2977,12 +2988,12 @@
     color: #000000;
   }
   .eg-log {
-    margin-top: 7pt;
-    padding-top: 5pt;
+    margin-top: 5pt;
+    padding-top: 4pt;
     border-top: 5pt solid #000000;
   }
   .eg-log-halves {
-    margin-top: 6pt;
+    margin-top: 4pt;
   }
   .eg-log h2 span + span {
     flex: 0 0 48.5%;
