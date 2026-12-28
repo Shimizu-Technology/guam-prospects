@@ -995,7 +995,67 @@ const BEFORE_REPORT = [
   ["B now, A next week", "B", "A"],
   ["need snacks for fiesta this weekend: A, B", "AB", ""],
   ["need drinks for fiesta this weekend: A, B", "AB", ""],
+  // Last time and this time, a second choice, and a no about one item of several.
+  ["last time A, this time B", "B", "A"],
+  ["last week 2 cs A, this week 3 cs B", "B", "A"],
+  ["A last time, B this time", "B", "A"],
+  ["last order A, this order B", "B", "A"],
+  ["do not include A with my B", "B", "A"],
+  ["the customers dont like A, send B", "B", "A"],
+  ["nobody buys A, send B", "B", "A"],
+  ["nobody buys the A, 2 cs B", "B", "A"],
+  ["2 cs B, hold off on the A til the 5th", "B", "A"],
+  ["B 2 cs, hold off on A until friday", "B", "A"],
+  ["B 3 cs, A can wait", "B", "A"],
+  ["A can wait, B 3 cs", "B", "A"],
+  ["2 cs B, A can wait til next month", "B", "A"],
+  ["last month A and B, this month C", "C", "AB"],
+  ["C 4 / B 4 / A 0", "BC", "A"],
+  ["2 cs C, 0 A, 3 B", "BC", "A"],
+  ["besides A we also need B", "AB", ""],
+  ["besides A we need B too", "AB", ""],
+  ["besides the A, can we get B as well", "AB", ""],
+  ["A if you have it, if not B", "AB", ""],
+  ["A if you have it, otherwise B", "AB", ""],
+  ["2 cs A if available, if not then B", "AB", ""],
+  ["B if no A", "AB", ""],
+  ["B if you don't have A", "AB", ""],
+  ["besides A what do you have", "?", "A"],
+  ["2 cs A. no B", "A", "B"],
+  ["A. skip the B", "A", "B"],
+  ["A exclude B", "A", "B"],
+  ["I need A. Please leave out B and C", "A", "BC"],
+  ["5 cs A 20z", "A", ""],
+  ["A everything except corn flakes", "A", ""],
+  ["A men not the women one", "A", ""],
+  ["A women, not the men one", "A", ""],
+  ["B, A can wait", "?", "A"],
 ];
+/** The same orders with a kind of thing in place of a brand. */
+const KINDS_SAID = ["shampoo", "conditioner", "deodorant", "soap", "candy", "gum", "cereal", "tea", "crackers", "laundry detergent", "air freshener", "mayonnaise"];
+const BOTH_WANTED = ["besides A we also need B", "besides the A, we need B too", "A if you have it, if not B", "A if you have it, otherwise B", "B if no A"];
+const ONE_WANTED = ["2 cs B, hold off on the A til the 5th", "nobody buys the A, 2 cs B", "B 4 / A 0", "2 cs B / 0 A", "2 cs B, 0 A", "B 3 cs, A can wait", "A can wait, B 3 cs", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "do not include A with my B"];
+function kindsToo() {
+  part = "kinds too";
+  const ids = (found) => found.brands.map(({ id }) => id).sort();
+  const gum = ids(find("gum"));
+  const pairs = KINDS_SAID.flatMap((kind, i) => [...KINDS_SAID.filter((one) => one !== kind), ...BRANDS.filter((_, at) => at % 4 === i % 4).map(({ name }) => name)].flatMap((other) => (KINDS_SAID.includes(other) ? [[kind, other]] : [[kind, other], [other, kind]])));
+  for (const [a, b] of pairs) {
+    const [first, second] = [ids(find(a)), ids(find(b))];
+    // Gum is a candy, so "no candy, need gum" is a question for Cosmos.
+    if (first.some((id) => second.includes(id)) || (a === "candy" && second.every((id) => gum.includes(id)))) continue;
+    const say = (text) => text.replace(/\b[AB]\b/g, (at) => (at === "A" ? a : b));
+    for (const text of BOTH_WANTED) check(say(text), (found) => ids(found).join() === [...first, ...second].sort().join() && !/left out|Not shown/i.test(status(found)), "should list both");
+    for (const text of ONE_WANTED) check(say(text), (found) => ids(found).join() === second.join() && !found.guess, `should list only ${b}`);
+  }
+  for (const kind of KINDS_SAID) {
+    check(`${kind} everything except corn flakes`, (found) => ids(found).join() === ids(find(kind)).join(), `should list what "${kind}" lists`);
+    check(`${kind} men not the women one`, (found) => found.brands.length + found.older.length > 0, "lists the closest");
+  }
+  const plain = status(find("kelloggs"));
+  for (const say of ["kelloggs everything except corn flakes", "kelloggs, no corn flakes", "kelloggs everything but rice krispies"]) check(say, (found) => found.kind === "none" && status(found) === plain, "is answered the way Kellogg's is");
+  for (const { name } of BRANDS) check(`${name} men not the women one`, (found) => /hasn’t posted .* men’s items/.test(status(found)), "says none is posted for men");
+}
 function beforeReport() {
   part = "before a report";
   for (const [say, want, never] of BEFORE_REPORT)
@@ -1067,6 +1127,7 @@ if (asked) {
   signedOrders();
   forDisplays();
   beforeReport();
+  kindsToo();
   long();
   exact();
   for (const line of new Set(wrong)) console.error(`${line}\n`);

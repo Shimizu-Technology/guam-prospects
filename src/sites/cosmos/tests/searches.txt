@@ -1447,7 +1447,7 @@ change Dove to 4 cases, add Lysol | guess (more said) |  |  |  | Ask Cosmos
 change Dove to Lifebuoy | match (more said) | Lifebuoy |  |  | Ask Cosmos
 Dove x 0, Lysol x 10 | match (more said) | Lysol |  |  | Ask Cosmos
 Dove x 10, Lysol x 20 | match (more said) | Dove, Lysol |  |  | Ask Cosmos
-Dove 0, Lysol 5 | unsure (more said) |  |  |  | Ask Cosmos
+Dove 0, Lysol 5 | match (more said) | Lysol |  |  | Ask Cosmos
 people don't like Dove, they like Lysol | match (more said) | Lysol |  |  | Ask Cosmos
 we never had Dove, need Lysol | unsure (more said) |  |  |  | Ask Cosmos
 never tried Dove, how much | unsure (more said) |  |  |  | Ask Cosmos
@@ -1462,7 +1462,7 @@ running low on Dove, too much Lysol here | match (part missed) | Dove |  |  | As
 replace the Dove with 3 cases of Lifebuoy | match (more said) | Lifebuoy |  |  | Ask Cosmos
 replacement for Dove | unsure (more said) |  |  |  | Ask Cosmos
 Dove please, zero Lysol | match (more said) | Dove |  |  | Ask Cosmos
-hold off on Dove until Friday, Lysol today | unsure (more said) |  |  |  | Ask Cosmos
+hold off on Dove until Friday, Lysol today | match (more said) | Lysol |  |  | Ask Cosmos
 swap my delivery to Friday, Dove | unsure (more said) |  |  |  | Ask Cosmos
 the kids don't like Trix, Cheerios please | unsure (more said) |  |  |  | Ask Cosmos
 everything but Dove, always Lysol | guess (more said) |  |  |  | Ask Cosmos
@@ -1641,7 +1641,7 @@ soap no lemon | match (more said) | Lysol [Hand soap], Dove [Beauty Bar; Go Fres
 dishsoap no lemon | match (more said) | Sunlight [Dishwashing liquid] |  |  | Ask Cosmos
 starburst or trolli, no orange | unsure (more said) |  |  |  | Ask Cosmos
 candy without chocs | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], Trolli [Classic Bears], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy] |  |  | Ask Cosmos
-Dove can wait till summer, Lifebuoy is urgent | guess (more said) |  |  |  | Ask Cosmos
+Dove can wait till summer, Lifebuoy is urgent | match (more said) | Lifebuoy |  |  | Ask Cosmos
 Dove got returned last time, Lifebuoy instead | guess (more said) |  |  |  | Ask Cosmos
 Dove is expired junk, Lifebuoy please | guess (more said) |  |  |  | Ask Cosmos
 need body wash n lotion for the spa | match (more said) | Dove [Deep Moisture body wash], St. Ives [Soothing body lotion] | 11 older |  | Ask Cosmos
@@ -1720,10 +1720,10 @@ its for a school fundraiser, m&ms and reeses preferably | match (part missed) | 
 tell me about the betty crocker pancake mix | match (more said) | Betty Crocker |  |  | Ask about Betty Crocker
 that apollo spray, is it axe? 6 pcs | match (part missed) | Axe [Apollo body spray] | also: apollo spray |  | Ask Cosmos
 do you have lucky charms yet or still out | unsure (more said) |  |  |  | Ask Cosmos
-Dove can wait till summer, Lipton is urgent | guess (more said) |  |  |  | Ask Cosmos
+Dove can wait till summer, Lipton is urgent | match (more said) | Lipton |  |  | Ask Cosmos
 Lipton yes Dove nope | match (more said) | Lipton |  |  | Ask Cosmos
 we're overstocked on Dove so just Lipton | match (more said) | Lipton |  |  | Ask Cosmos
-send Lipton, nobody here eats Dove | unsure (more said) |  |  |  | Ask Cosmos
+send Lipton, nobody here eats Dove | match (more said) | Lipton |  |  | Ask Cosmos
 Dove got returned last time, Lipton instead | guess (more said) |  |  |  | Ask Cosmos
 Lipton pls, Dove is a hard pass | unsure (more said) |  |  |  | Ask Cosmos
 my boss said no to Dove, get Lipton | unsure (more said) |  |  |  | Ask Cosmos
@@ -1862,3 +1862,25 @@ TRESemmé next week, Sunsilk now | match (more said) | Sunsilk |  |  | Ask Cosmo
 need snacks for fiesta this weekend: SkyFlakes, Chex Mix | match | SkyFlakes, Chex Mix |  |  | Ask Cosmos
 you sent Dove instead of Lysol | guess (more said) |  |  |  | Ask Cosmos
 2 cs Dove, no substitutes | match (more said) | Dove |  |  | Ask Cosmos
+
+# Last time and this time, a second choice, and a no about one item of several
+besides m&ms we also need snickers | match | M&M’s, Snickers |  |  | Ask Cosmos
+snickers if you have it, if not twix | match | Snickers | 4 older |  | Ask Cosmos
+twix if no snickers | match | Snickers | 4 older |  | Ask Cosmos
+2 cs vaseline, hold off on the axe til the 5th | match (more said) | Vaseline |  |  | Ask Cosmos
+nobody buys the axe, 2 cs dove deodorant | older (more said) | Dove | Dove Deodorant |  | Ask Cosmos
+twix 4 / snickers 4 / m&m 0 | match (more said) | Snickers | 4 older |  | Ask Cosmos
+suave shampoo 3 cs, tresemme can wait | match (more said) | Suave [Wild Cherry Blossom shampoo; Deep Moisture shampoo] |  |  | Ask Cosmos
+lipton, dove can wait | guess (more said) |  |  |  | Ask Cosmos
+last week 2 cs knorr, this week 3 cs lipton | match (more said) | Lipton |  |  | Ask Cosmos
+dove men not the women one | older (more said) | Dove | Dove Men’s Body Wash |  | Ask Cosmos
+soap men not the women one | match (more said) | Lysol [Hand soap], Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Hand wash], Lifebuoy [Hand wash], Lever 2000 [Bar soap] |  |  | Ask Cosmos
+kelloggs everything except corn flakes | none (more said) |  |  |  | Ask Cosmos
+all the kelloggs but not froot loops | none (more said) |  |  |  | Ask Cosmos
+cereal except corn flakes | match (more said) | Cinnamon Toast Crunch [Cinnamon Toast Crunch], Cheerios [Cheerios; Multi Grain Cheerios], Trix [Trix], Lucky Charms [Lucky Charms], Golden Grahams [Golden Grahams, Family Size], Cocoa Puffs [Cocoa Puffs] | 16 older |  | Ask Cosmos
+cereal no corn | diet (more said) |  |  |  | Ask Cosmos to check the label
+besides dove what do you have | unsure (more said) |  |  |  | Ask Cosmos
+do not include axe with my dove | match (more said) | Dove |  |  | Ask Cosmos
+candy for a party no peanuts | diet (more said) |  |  |  | Ask Cosmos to check the label
+low sugar cereal | diet (more said) |  |  |  | Ask Cosmos to check the label
+Dentyne, no ice | unsure (more said) |  |  |  | Ask Cosmos
