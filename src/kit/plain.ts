@@ -11,7 +11,7 @@
  *   offer Ask with their words, and a button, "Show what we matched", that lists the matches for `partsToShow` only. A new search closes it again.
  */
 
-import { FOODS, putOff, RAN_OUT, saysNo, signature, spellNo, withoutHarmless } from "./diet.ts";
+import { FIRST_NAMES, FOODS, putOff, RAN_OUT, saysNo, signature, spellNo, withoutHarmless } from "./diet.ts";
 
 /** Words that only ever help a search or an order along. Nothing here can turn one into a "no": so no "go", "back", "less", "hold", "was" or "over". */
 const HELPERS =
@@ -93,6 +93,10 @@ const SAFE = [
   // "we had 2 cs last week, same again", "it's been great", "been using it for years"
   /\b(?:had (?=\d+ (?:cs|cases?|bags?|box(?:es)?|lbs?|packs?|cans?|tubs?|dozen|dz)\b)|(?:has|have|its|theyve|weve|hes|shes|ive) been (?:great|good|excellent|awesome|perfect|popular|selling (?:great|well|fast|good|like crazy))\b(?! (?:without|until|till|but))|(?:have |ive |weve |theyve |has )?been (?:using|buying|ordering|getting|carrying|selling|serving) (?=.{2,40} (?:for (?:years|months|ages|a while|a long time|\d+)|since)\b))/g,
   /\bif (?:its |it is |thats )?not too (?:late|much trouble|early|busy|far)\b|\b(?:dont|do not) worry (?:if|about) (?:its|it is|it|the (?:date|time|timing|delivery|day|invoice|paperwork)|that)\b/g,
+  // "5 cs X. Invoice to Joe's Diner", "I'm a private chef"
+  /\b(?:invoice|bill|receipt|charge)(?: (?:it|this|us|goes|made out))? to (?:(?!(?:no|not|without|and|or|but|also|plus|need|send|skip|hold|cancel|minus)\b)[a-z]+ ?){1,4}(?=$|[.,;:!?|])|\bprivate (?=(?:chef|cook)s?\b)|\bcircle k\b|\bito ?en\b|\boi ocha\b|\babc stores?\b/g,
+  // "3 cs X Friday. Call Mike.", "text Joe when it's on the way"
+  new RegExp(`\\b(?:call|text|contact|message|msg|email|phone|notify) (?:${FIRST_NAMES.toLowerCase()})(?= ?(?:$|[.,!;:|\\n]|at |when |if |before |after |once |on |for (?:the )?(?:details|info|delivery|payment|pick ?up)|please|pls|thanks?|or |\\d))`, "g"),
   // "nothing but Pepsi" is only Pepsi. "12OZ CN 24/CS"
   /\bnothing but\b|\bcn(?= ?(?:\d|[,.;]|$))/g,
   /\b(?:load(?:ing)? (?:me|us) up (?:on|with)|(?:drop|dropping) off (?=(?:\S+ ){1,5}(?:at|by|to) (?:the|our|my) (?:dock|gate|door|back|kitchen|loading|side|store|shop|restaurant|office|warehouse|hotel|school|port|pier|house)\b)|(?:has|have|did|if) (?=.{2,40}\blanded\b)|(?<=\b(?:has|have|did|if) .{2,40})landed(?= ?(?:yet|already|today|this week|[?.!,]|$)))/g,
@@ -233,7 +237,7 @@ const BESIDE = new Set((
   "choc choco chocolatey glaze franz oroweat orowheat arnold natures own pepperidge thomas brownberry sunbeam bimbo entenmanns daves killer rainbo roman schwebels martins udis canyon bakehouse schar gardenia goldilocks red ribbon bays villaggio aunt millies holsum lovin loves diannes " +
   "palm motts arm hammer sunny select ballpark rosarita minute maid krusteaz hillshire tropicana bays mission egglands best hebrew national trident domino wesson chef boyardee nathans ocean spray welchs nature valley post general mills ritz stouffers marie callenders rhodes king arthur medal badia argo crystal franks cholula lea perrins armour bob evans pierre koch pilgrims wayne sanderson gortons kamps fisher viking cavendish lynden alexia birds eye pictsweet norpac bridgford guerrero banderita miguel ling rana cecco ronzoni mahatma botan nishiki lundberg riceland maid planters peter pan smuckers guldens plochmans kens wishbone newmans log cabin butterworths karo mazola snowdrift international delight yuban lion mjb alpen geyser arrowhead deer park pepper lucerne challenge plugra kerrygold cloverdale harris creekstone snake river omaha " +
   "zep dawn purell gojo hobart diversey windex ajax comet tide palmolive febreze swiffer oxiclean scotch brite scotchbrite brillo sos hefty rubbermaid kimberly clark tyson hormel heinz kraft tillamook skippy jif folgers dole barilla kokuho libby libbys simplot lamb weston mccain ore ida darigold foremost meadow gold smithfield perdue butterball land lakes oscar mayer meyer sysco " +
-  "del monte foster farms kirkland costco sams tulip nestle nescafe maxwell hills bros starbucks lipton arizona pepsi coke coca cola sprite fanta gatorade powerade aquafina dasani fiji evian frito lays doritos cheetos pringles ruffles oreo oreos nabisco " +
+  "del monte foster farms kirkland costco sams calpico calpis suntory pokka sangaria mogu tulip nestle nescafe maxwell hills bros starbucks lipton arizona pepsi coke coca cola sprite fanta gatorade powerade aquafina dasani fiji evian frito lays doritos cheetos pringles ruffles oreo oreos nabisco " +
   "kelloggs quaker campbells progresso hunts contadina prego ragu knorr mccormick tabasco sriracha huy fong lee kum kikkoman aloha yamasa datu puti silver swan mama sita argentina purefoods magnolia nissin maruchan sapporo ichiban shin nongshim " +
   "hellmanns hidden ranch frenchs grey poupon philadelphia sargento velveeta borden dannon yoplait chobani haagen dazs dreyers breyers eggo aunt jemima bisquick pillsbury crocker betty bobs mill goya bumble bee starkist chicken sea jimmy dean johnsonville farmer " +
   "farmland boars wagyu angus ibp excel cargill jbs seaboard hatfield swanson gordon tysons hormels rich richs sara otis spunkmeyer wonder kings hawaiian dixie solo dart georgia pacific kleenex scott charmin clorox lysol reynolds ziploc torani monin ghirardelli hersheys " +
@@ -361,7 +365,7 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
         const [first = "", second = ""] = said;
         if (said.length !== 2) return [piece];
         if (putOff(text ?? all.join(" , ")).some((put) => second.toLowerCase().startsWith(put) || first.toLowerCase().trim().startsWith(put))) return said;
-        return saysNo(first) && matched(first) && /^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$|^(?:\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?) (?:of )?(?:[\w'\u2019-]+ ?){1,3}|(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,3}\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?))\W*$/i.test(second) && matched(second) ? said : [piece];
+        return saysNo(first) && matched(first) && /^(?:what|which|do (?:you|u) (?:guys )?(?:have|carry|sell|got)|can (?:i|we) (?:get|have|order)|could (?:i|we) (?:get|have)|got any|how about) (?!else\b)[a-z\d]|^(?:(?:i|we|pls|please|so|but|just) )*(?:need|want|send|give me|get me|quote|how much|order)\b|^(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,6}(?:please|pls|instead|only)\W*$|^(?:\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?) (?:of )?(?:[\w'\u2019-]+ ?){1,3}|(?!(?:and|or|nor|n|also|same|either|neither|not|no)\b)(?:[\w'\u2019-]+ ){1,3}\d+ (?:cases?|cs|boxes|bags?|packs?|lbs?))\W*$/i.test(second) && matched(second) ? said : [piece];
       })
       // "no milk just ice cream"
       .flatMap((piece) => { const cut = /^\s*(?:no|not|skip|cancel|without|minus|dont (?:need|want)|don['\u2019]t (?:need|want)) (?:[\w&]+ ){1,3}(?=(?:just|only) (?!like|in|for|because|now|as|the same|if|when)[a-z])/i.exec(piece); return cut && matched(cut[0]) ? [cut[0], piece.slice(cut[0].length)] : [piece]; });
@@ -370,9 +374,14 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
   const putLater = (part: string) => late.some((put) => part.toLowerCase().replace(/^\W+/, "").startsWith(put));
   // "rice + milk - carrot cake": cut at the plus, "milk - carrot cake" no longer looks like a no.
   const dashed = /\S ?\+ ?\S/.test(text ?? all.join(" + ")) && saysNo(text ?? all.join(" + "));
+  // "no X, Y instead", "X is too expensive, Y instead": a thing they want, once they've said what it replaces.
+  const REPLACED = /\b(?:too (?:expensive|pricey|costly|much|sweet|salty|spicy|big|small)|no|not|skip|cancel|drop|without|hold|out of)\b/i;
+  const sideOfSwap = (part: string) => (REPLACED.test(parts[parts.indexOf(part) - 1] ?? "") && !REPLACED.test(part) ? part.replace(/ instead(?=\W*(?:(?:please|pls|thanks?)\W*)?$)/i, "") : part);
   const clear = (part: string) => {
+    part = sideOfSwap(part);
     if (dashed && /[a-z\d)] [-\u2013\u2014] ?[a-z]/i.test(part)) return false;
-    const typed = wordsOf(part).join(" ");
+    // "2 cs X before Friday", "call before delivery": a time, not something they had before.
+    const typed = wordsOf(part).join(" ").replace(/\bbefore (?=(?:(?:the|this|next|our|my|coming) )*(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|satur|sat|sun)(?:day)?\b|(?:the |this |our |your |my )?(?:weekend|holidays?|christmas|xmas|new years?|thanksgiving|fiesta|party|event|noon|lunch|dinner|breakfast|opening|closing|service|deliver(?:y|ing)|drop ?off|pick ?up|coming|dropping|arriving|unloading|end of)\b|(?:\d{1,2} ?(?:am|pm)?|jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)\b)/g, "by ");
     if (have && part.includes(have.trim())) return false;
     // "hold sprite until next month, coke 4 cases now", "coke 5 / sprite 0 / fanta 2"
     if (parts.length > 1 && (/\bhold (?!(?:my|our|the) (?:order|delivery)\b)(?:(?!\d)[\w&]+ ){1,4}(?:until|till|til)\b/i.test(part) || (/[a-z)] ?x?0\W*$/i.test(part) && parts.some((other) => other !== part && /(?<![\d.])[1-9]/.test(other))))) return false;
@@ -382,7 +391,10 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     return !saysNo(part) && !SPOILS.test(typed) && !sentences(part).some((said) => TOGETHER.test(wordsOf(said).join(" "))) && !TOGETHER.test(typed) && !DOUBT.test(typed);
   };
   // "chicken. cancel that": a piece that may be a no and names nothing of ours could be about any of them.
-  if (parts.some((part) => !matched(part) && !clear(part))) return [];
+  // "taro and pita, no lids": when the site has no such thing, that's how they want it packed, and says nothing about the rest.
+  const PACKING = /^(?:(?:and|but|also|plus|with|just|please|pls) )*(?:no|without|skip|hold|leave out|(?:i |we )?(?:dont|do not) (?:need|want|send|include)|(?:i |we )?wont need) (?:the |any |more |extra )*(?:(?:plastic|paper|foam|extra|disposable) )?(?:lids?|straws?|utensils?|cutlery|napkins?|forks?|spoons?|knives|chopsticks|bags|shopping bags?|cup sleeves?|sleeves|stirrers?|carriers?|trays|box|boxes|ice|condiments|menus?|flyers?|labels|stickers)(?: (?:or|and) (?:lids?|straws?|utensils?|cutlery|napkins?|forks?|spoons?|knives|bags|sleeves|ice))*(?: (?:needed|necessary|required|please|pls|thanks?|this time|with (?:it|that|them|this)))*$/;
+  const packing = (part: string) => !matched(part) && PACKING.test(wordsOf(part).join(" "));
+  if (parts.some((part) => !matched(part) && !clear(part) && !packing(part))) return [];
   // "Pepsi, changed my mind. Dr Pepper only": what came before the change is no longer wanted.
   const MIND = /\b(?:changed? (?:my|our|his|her|their) minds?|(?:on|having) second thoughts?|actually|scratch that|correction)\b/;
   const turned = parts.reduce((last, part, at) => (MIND.test(part.toLowerCase()) ? at : last), -1);
@@ -433,6 +445,14 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
     if (at < turned || at <= bare || freed.has(at)) return false;
     if (putLater(part)) return false;
     if (bracketed.has(at)) return false;
+    // "swap X for Y", "instead of X, Y": the no is about X alone.
+    if (/^\W*(?:for|with|to) \p{L}/iu.test(part) && /(?<!\p{L})(?:swap|switch|replace|trade|change) [^.;!?\n]*$/iu.test(parts[at - 1] ?? "")) refusing = false;
+    else if (sideOfSwap(part) !== part) refusing = false;
+    else if (/^\W*(?:(?:so|but|and|please|pls) )?instead of [^,.;!?\n]*$/i.test(parts[at - 1] ?? "") && at === 1 && parts.length === 2) refusing = false;
+    if (packing(part)) {
+      refusing = true;
+      return false;
+    }
     if (!clear(part)) {
       refusing = true;
       hanging = /\s[-\u2013\u2014]\s+[a-z]/i.test(part);
@@ -444,15 +464,17 @@ export function partsToShow(all: readonly string[], matched: (part: string) => b
       refusing = false;
     } else if (refusing && matched(part)) hanging = true;
     // "Ease up on the rye": with the site's words we can tell it holds one we don't know.
-    return !refusing && matched(part) && !refused.some((words) => words.every((word) => part.toLowerCase().includes(word))) && (!knows || unsureWords(part, knows, [part], matched).length === 0);
+    return !refusing && matched(part) && !refused.some((words) => words.every((word) => part.toLowerCase().includes(word))) && (!knows || unsureWords(sideOfSwap(part), knows, [sideOfSwap(part)], matched).length === 0);
   });
 }
 
 /** "Mosa's - 4 cs Pepsi", "Tumon Bay Mall: need 2 cs": who's asking, before the first amount. Never one of the site's own words or a word that may be a no. */
 const WHO_ASKS = /^\s*(\p{Lu}[\p{L}'\u2019&.]*(?: [\p{L}'\u2019&.]+){0,5})(?:\s+[-\u2013\u2014]\s+|\s*:\s+)(?=\d|(?:(?:[Ww]e|[Ii]|[Pp]lease|[Pp]ls) )?(?:[Nn]eed|[Ww]ant|[Oo]rder|[Ss]end)\b)/u;
+/** "Unwanted: 2 cs taro", "Overstock: …", "Damaged: …": a list of what they don't want more of, not a customer. */
+const NOT_WHO = /\b(?:un(?:wanted|used|sold|needed|opened)|over(?:stock(?:ed)?|sent|shipped|supply|age)|excess|surplus|leftovers?|returns?|returned|returning|refunds?|credits?|complaints?|damaged?|damages|broken|spoil(?:ed|age)|expired|recall(?:ed|s)?|missing|short(?:ed|age)?|wrong|mistakes?|waste|donat\w*|discontinu\w*|sold|out|disposal|dispose|paused?|on pause|postponed?|later|received|have|on hand|in stock)\b/i;
 function whoAsks(text: string, knows: (word: string) => boolean): string {
   const [head = "", name = ""] = WHO_ASKS.exec(text) ?? [];
-  if (!head || saysNo(name) || SPOILS.test(name.toLowerCase()) || wordsOf(name).some((word) => knows(word) || FOODS.has(word))) return "";
+  if (!head || saysNo(name) || NOT_WHO.test(name) || SPOILS.test(name.toLowerCase()) || wordsOf(name).some((word) => knows(word) || FOODS.has(word))) return "";
   return head;
 }
 
