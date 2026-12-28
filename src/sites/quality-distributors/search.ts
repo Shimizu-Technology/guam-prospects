@@ -613,15 +613,9 @@ export const lookFor = (query: string): Found => guardedBy(query, readAll(query)
 export function rulesOut(food: Food, text: string): boolean {
   if (food.hold === "paper") return false;
   const kind = food.group && !food.group.includes(" ") ? food.group : "";
-  const typed = ticksOf(runningOut(text));
+  // "Rice=no", and "w/o chicken: rice 2", where the rice is wanted.
+  const typed = runningOut(text).replace(/=(?=yes|no\b)/gi, " ").replace(/^(\s*(?:w\/o|without|no) )([^:;,.\n]+):/i, (all, no: string, food: string) => (isOne(food) ? `${no}${food};` : all));
   return [food.name, kind, ...(food.aka ?? "").split(", ").filter((name) => !name.includes(" "))].some((name) => name !== "" && ruledOut(typed, name)) && !(reading(text).spared ?? []).includes(food);
-}
-/** "Fries no, okra yes": nothing but foods, each with a yes or a no after it. */
-function ticksOf(text: string): string {
-  const parts = text.split(/(?:[:=] ?| )\b(yes|no)\b/i);
-  const foods = parts.filter((_, i) => i % 2 === 0).map((food) => food.replace(/^[\s,/|;.]+|[\s,/|;.]+$/g, ""));
-  if (parts.length < 5 || foods.at(-1) !== "" || foods.slice(0, -1).some((food) => food === "" || /[,;:/|.\n]/.test(food))) return text;
-  return foods.slice(0, -1).map((food, i) => `${parts[i * 2 + 1]!.toLowerCase() === "no" ? "no " : ""}${food}`).join(". ");
 }
 /** Whatever was read above, nothing they said no to goes on the page. With nothing left, their words are there to ask with. */
 function guardedBy(text: string, found: Found): Found {
