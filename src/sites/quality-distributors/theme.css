@@ -842,6 +842,29 @@ html:not([data-qd]) body::after {
     line-height: 1.2;
     text-align: left;
   }
+  .qd-either {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    padding-block: 14px 16px;
+    border-block: 2.5px solid var(--ink);
+  }
+  .qd-either p {
+    width: 100%;
+    font-size: 1.125rem;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .qd-either .qd-btn {
+    border: 2px solid var(--ink);
+    background: #fff;
+    color: var(--ink);
+  }
+  .qd-either .qd-btn[aria-pressed="true"] {
+    background: var(--ink);
+    color: #fff;
+  }
   .qd-rows {
     display: grid;
     margin: 0;

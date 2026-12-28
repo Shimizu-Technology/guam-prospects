@@ -121,6 +121,23 @@ function Hint({ one }: { one: boolean }) {
   );
 }
 
+/** One question about their order, asked once. It stays there with their answer marked, so the other one is a tap away. */
+function Which({ names, want, say }: { names: string; want?: boolean; say: (want: boolean) => void }) {
+  return (
+    <div className="qd-either" role="group" aria-labelledby="qd-either">
+      <p id="qd-either">
+        Do you want {names}, or no {names}?
+      </p>
+      <button type="button" className="qd-btn" aria-pressed={want === true} onClick={() => say(true)}>
+        I want {names}
+      </button>
+      <button type="button" className="qd-btn" aria-pressed={want === false} onClick={() => say(false)}>
+        No {names}
+      </button>
+    </div>
+  );
+}
+
 /** Where to find us, when that's the question. */
 function Known({ answer }: { answer: NonNullable<Found["answer"]> }) {
   return (
@@ -162,6 +179,8 @@ export function HoldsPage() {
   useEffect(() => () => window.clearTimeout(later.current), []);
 
   const [guessed, setGuessed] = useState(false);
+  /** "Ribs, no bacon, shrimp and eggs": what they said about the shrimp and eggs, for the search they said it of. */
+  const [answered, setAnswered] = useState<{ of: string; want: boolean }>();
   /** The search whose whole list they asked to see. */
   const [full, setFull] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
@@ -238,9 +257,11 @@ export function HoldsPage() {
   const { search, late } = useSearch(query);
   const first = words ? search?.find(words) : undefined;
   // What we'd only be guessing at stays closed until they ask for it, and a new search closes it again.
-  const brief = first?.guess && guessed ? first.guess : first;
+  const want = answered?.of === words ? answered.want : undefined;
+  const settled = first?.either && want !== undefined ? search?.settled(first, want) : first;
+  const brief = settled?.guess && guessed ? settled.guess : settled;
   const found = brief?.all && full === words ? { ...brief, foods: brief.all, all: undefined } : brief;
-  const matched = found?.kind === "match" || found?.kind === "start";
+  const matched = !found?.either && (found?.kind === "match" || found?.kind === "start");
   const tab = only;
   // A hold narrows what the search found. It never starts the search over, so whatever they left out stays out.
   const shown = found ? found.foods.filter((food) => !tab || food.hold === tab) : [];
@@ -271,6 +292,8 @@ export function HoldsPage() {
     const foods = inHold(hold.id).filter((food) => found?.answer !== "list" || !search?.isRuledOut(food, words));
     const rest = foods.filter((food) => !isGood(food)).length;
     const folds = !tab && rest >= 8;
+    // "What do you have, no frozen" has no Frozen hold.
+    if (foods.length === 0 && hold.id !== "paper") return null;
     return (
       <section key={hold.id} className="qd-hold" data-hold={hold.id} aria-labelledby={`qd-${hold.id}`}>
         <div className="qd-wrap">
@@ -422,6 +445,7 @@ export function HoldsPage() {
                     {say.also && <p>{say.also}</p>}
                     {shown.length > 0 && <Hint one={shown.length === 1} />}
                   </div>
+                  {found.either && <Which names={found.either.names} want={want} say={(yes) => setAnswered({ of: words, want: yes })} />}
                   {found.answer && <Known answer={found.answer} />}
                   {/* All of it was found, so the foods come first. */}
                   {found.every && shown.length > 0 ? <Foods foods={shown} found={found} /> : null}

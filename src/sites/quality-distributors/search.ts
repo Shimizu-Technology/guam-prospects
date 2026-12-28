@@ -4,7 +4,7 @@ import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold } from "../../kit/search";
 import { EVERYDAY } from "./everyday";
-import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold } from "./data";
+import { FOODS, HOLDS, PAPER_LINE, holdOf, inHold, many, said, type Food, type Hold, type HoldId } from "./data";
 import {
   ABOUT_OURS, AMOUNT, ANIMALS, ANY_OF, ASIDE, ASK_INSIDE, ASKING, ASKING_IF, BEFORE_A_FOOD, BONELESS, BRANDS, BROWSING, BUSINESS, CONTEXT, CUTS, DATE, EITHER_WAY, ENDING, ENDS_ASKING, FOR_A_DIET, FROM_ANIMAL, GREETING, HINTS, HINT_BRANDS, INSIDE, KITCHEN, LEAVE_OUT, LARD, LOT_FIRST, MADE, MADE_OF_MORE, MEATS, MIGHT_HAVE_MEAT, NEVER_A_CHOICE, NEEDS, NEED_NOISE, NOISE, NOT_ALWAYS_BRANDS, NO_LOT, NOT_THE_SAME, NOT_WITHOUT, OF_ANY, ONE_NAME, OWN, PACK, PACKS_LAST, PACK_SAID, PIECES, PLAIN_BAKES, POLITE_FIRST, SAME_WORDS, SAYS_NOTHING, SHAPES, SIZES,
   STARTS_LIKE_ONE, STOCK, THANKS, TOO_PLAIN, UNWANTED, VAGUE, VARIETIES, WONT_EAT, type Hint,
@@ -70,6 +70,10 @@ export interface Found {
   /** Each food they asked for, in the order and the words they typed it, and what it found. `every` is true when nothing else was asked. */
   wanted?: { name: string; foods: Food[] }[];
   every?: boolean;
+  /** What they asked for that's all in a hold they said no to. `every` when it's all we list of it, by the name they used. */
+  held?: { names: string[]; holds: string[]; every: boolean }[];
+  /** "Ribs, no bacon, shrimp and eggs": the shrimp and eggs could go with either, so the page asks. */
+  either?: { names: string; yes: string; no: string };
   /** Things in a whole order that found nothing. */
   others?: string[];
   /** What we publish that answers a question. list: they asked what there is, and the page shows all of it. */
@@ -606,7 +610,113 @@ export function find(query: string): Found {
   }
 }
 /** The same with nothing caught, so the checks hear about it. */
-export const lookFor = (query: string): Found => inTheirOrder(query, guardedBy(query, readAll(query)));
+export const lookFor = (query: string): Found => eitherWay(query) ?? inHolds(query) ?? asTheyAsked(query);
+const asTheyAsked = (query: string): Found => inTheirOrder(query, guardedBy(query, readAll(query)));
+
+const A_HOLD = "(?:(?:pre[- ]?)?froze(?:n)?|chilled|refrigerated|dry(?: goods?| foods?| storage)?|shelf[- ]stable)";
+const HOLDS_OF = `(${A_HOLD}(?:(?:,? (?:or|and|nor) |, ?|/)(?:no |not )?${A_HOLD})*)`;
+const HOLD_NOUN = "(?: (?:stuff|items?|foods?|goods?|ones?|kinds?|types?|hold|section|things?|products?|please|pls|plz|thanks|thx|thank you))*";
+/** Where a word for a hold stops being about the food after it: "no frozen beef" is one kind of beef, and "beef, no frozen" is all of it. */
+const HOLD_ENDS = "\\)?(?=\\s*(?:$|[,;.!?\\n)]|\\d|(?:and|but|for|this|or|plus|also|just|only|need|we|i|with)\\b))";
+const NO_HOLD = new RegExp(
+  `(?:\\s*[,;(\\u2013\\u2014-]\\s*|\\s+|^)(?:(?:but|and|please|pls|as long as|if) )*(?:(?:that|which|it|they)(?:['’]?s|['’]?re)? )?(?:(?:is|are|was|were)(?:n['’]?t| not)|ain['’]?t|not|no|non|nothing|none|never|without|w/o|skip|minus|except|avoid|anything but|(?:i |we )?(?:do ?n['’]?t|do not) (?:want|need|like|send)(?: it)?)(?: (?:been|be|any|the|a|from|anything|of|your|previously|that|was|is|in|which))*[ -]+${HOLDS_OF}${HOLD_NOUN}${HOLD_ENDS}` +
+    `|(?:\\s*[,;(\\u2013\\u2014-]\\s*|\\s+|^)(?:only|just)(?: the| your)? ${HOLDS_OF}${HOLD_NOUN}${HOLD_ENDS}|(?:\\s*[,;(\\u2013\\u2014-]\\s*|\\s+|^)${HOLDS_OF}(?: (?:stuff|items?|foods?|goods?|ones?))? only${HOLD_NOUN}${HOLD_ENDS}`,
+  "gi",
+);
+const isHoldOf = (text: string): HoldId[] => [...(/froze/i.test(text) ? ["frozen" as const] : []), ...(/chilled|refrig/i.test(text) ? ["chilled" as const] : []), ...(/dry|shelf/i.test(text) ? ["dry" as const] : [])];
+interface HoldsOut { left: string; said: boolean; outFor: (food: Food) => boolean }
+const HOLDS_SAID = new Map<string, HoldsOut>();
+/**
+ * "Beef, no frozen": the hold is something every row prints, so none of that hold's beef is shown.
+ * It's said of what came before it. "Beef no frozen, 3 cs waffles" still wants the waffles, and with nothing before it, it's said of everything.
+ */
+function holdsOut(text: string): HoldsOut {
+  const known = HOLDS_SAID.get(text);
+  if (known) return known;
+  const typed = askedPlainly(text).replace(/\b(?:frz|fz|fzn|frzn|froz)\b/gi, "frozen").replace(/\bunfrozen\b/gi, "not frozen");
+  const parts: { before: Food[]; out: HoldId[] }[] = [];
+  let left = "";
+  let at = 0;
+  for (const found of typed.matchAll(NO_HOLD)) {
+    const [all, no, just, only] = found;
+    const named = isHoldOf(no ?? just ?? only ?? "");
+    // "Milk, no dry" is about the dry milk, and that's a food of its own.
+    const out = no !== undefined ? named : HOLDS.map(({ id }) => id).filter((id) => id !== "paper" && !named.includes(id));
+    const before = typed.slice(at, found.index);
+    parts.push({ before: things(before).flatMap(({ hit }) => hit.foods), out });
+    left += `${before}${/^\s*[,;.]/.test(typed.slice(found.index + all.length)) || !typed.slice(found.index + all.length).trim() ? "" : ";"}`;
+    at = found.index + all.length;
+  }
+  const after = parts.length > 0 ? things(typed.slice(at)).flatMap(({ hit }) => hit.foods) : [];
+  left += typed.slice(at);
+  // However else they put it, the kit may still hear a "no" to the hold.
+  const heard = parts.length > 0 ? [] : HOLDS.filter(({ id, name }) => id !== "paper" && new RegExp(id, "i").test(typed) && (id !== "dry" || /\bdry (?:goods|foods?)\b/i.test(typed)) && ruledOut(typed, name)).map(({ id }) => id);
+  const outFor = (food: Food) => {
+    if (heard.includes(food.hold)) return true;
+    const about = parts.filter(({ before }) => before.length === 0 || before.includes(food));
+    const named = about.length > 0 || after.includes(food) || parts.some(({ before }) => before.includes(food));
+    return (named ? about : parts).some(({ out }) => out.includes(food.hold));
+  };
+  const read = { left: left.replace(/^[\s,;.]+/, ""), said: parts.length > 0, outFor };
+  if (HOLDS_SAID.size > 50) HOLDS_SAID.clear();
+  HOLDS_SAID.set(text, read);
+  return read;
+}
+/** What else we list that answers to the name, when what comes up first is all in a hold they don't want. */
+const ELSEWHERE: Record<string, string> = { vegetable: "green-beans okra", fruit: "canned-pineapple raisins", dessert: "cookies candy", meat: "ham", pork: "ham", seafood: "light-tuna", fish: "light-tuna" };
+/** The search without the hold they don't want, and in plain words, which of their foods are only in it. */
+function inHolds(query: string): Found | undefined {
+  const { left, said: isSaid } = holdsOut(query);
+  if (!isSaid) return undefined;
+  if (BROWSING.test(fold(left))) return { ...asTheyAsked(left), typed: query.trim(), sentence: isSentence(query) };
+  // "Milk, no dry": the search leaves out the dry milk by name.
+  if (!partsOf(left).some(isOne) || (/\bdry(?! (?:goods?|foods?|storage|milk))\b/i.test(query) && /\bmilk\b/i.test(left))) return undefined;
+  const open = asTheyAsked(left);
+  if (open.foods.length === 0) return open.kind === "need" || open.kind === "question" ? { ...open, typed: query.trim(), sentence: isSentence(query) } : undefined;
+  const stays = (food: Food) => !rulesOut(food, query);
+  limit = Infinity;
+  const each = things(spelledOut(left)).filter(({ hit }) => hit.foods.some((food) => open.foods.includes(food)));
+  limit = FEW;
+  // "Snacks" and "vegetables" are more than one food's name.
+  const all = each.length > 0 ? each : [{ words: coreOf(left).asked, hit: { kind: open.kind, foods: open.all ?? open.foods } }];
+  const more = all.flatMap(({ words, hit }) => (hit.foods.some(stays) ? [] : byId(ELSEWHERE[words.join(" ")]).filter(stays)));
+  const foods = [...new Set([...(open.all ?? open.foods).filter(stays), ...more])];
+  const held = new Map<string, { names: string[]; holds: string[]; every: boolean }>();
+  for (const { words, hit } of all) {
+    if (hit.foods.some((food) => foods.includes(food)) || byId(ELSEWHERE[words.join(" ")]).some(stays)) continue;
+    const holds = [...new Set(hit.foods.map((food) => holdOf(food.hold).name))];
+    const every = hit.kind === "match";
+    const one = held.get(`${holds.join()}${every}`) ?? { names: [], holds, every };
+    for (const name of every ? [nameIn(spelledOut(left), words)] : hit.foods.map((food) => said(food.name))) if (!one.names.includes(name)) one.names.push(name);
+    held.set(`${holds.join()}${every}`, one);
+  }
+  const some = foods.length > 0;
+  return {
+    ...open, typed: query.trim(), sentence: isSentence(query), foods, all: undefined, whole: false, held: held.size > 0 ? [...held.values()] : undefined, guess: undefined,
+    kind: !some ? "need" : more.length > 0 || open.kind === "match" ? "closest" : open.kind,
+    ...(some ? { wanted: open.wanted?.filter((one) => one.foods.some((food) => foods.includes(food))), every: open.every && more.length === 0 } : { no: undefined, out: undefined, wanted: undefined, every: false }),
+  };
+}
+
+/** "Ribs, no bacon, shrimp and eggs": are the shrimp and eggs wanted, or more of the "no"? The page shows the ribs and asks. */
+function eitherWay(query: string): Found | undefined {
+  const said = AFTER_ONE_NO.exec(query.replace(/[^\S\n]{2,}/g, " "));
+  if (!said) return undefined;
+  const [, wanted = "", no = "", rest = ""] = said;
+  const each = partsOf(rest);
+  if (each.length < 2 || /\b(?:n?or|also|plus|too|instead|but|need|want|send|give|get|add|just|only|yes)\b/i.test(rest) || !areOnes(rest) || !areOnes(no) || partsOf(no).length !== 1 || !partsOf(wanted).some(isOne)) return undefined;
+  const names = each.flatMap((part) => things(part).map(({ words }) => nameIn(part, words)));
+  const found = lookFor(`${wanted}, no ${no}`);
+  if (names.length < 2 || found.foods.length === 0) return undefined;
+  return { ...found, typed: query.trim(), sentence: isSentence(query), whole: false, many: true, kind: found.kind === "match" ? "closest" : found.kind, either: { names: listOf([...new Set(names)]), yes: `${wanted}, ${each.map((one) => one.trim()).join(", ")}, no ${no}`, no: `${wanted}, no ${no}, ${list(rest).join(" or ")}` } };
+}
+const AFTER_ONE_NO = /^\s*([^;:!?\n]*[a-z][^;:!?\n]*?),? (?:but )?(?:no|skip|not|without|minus|hold) (?:the |any )?([^,;.:!?\n\d]+?), ?((?:and |& ?)?[^;.:!?\n\d]+?)(?:,? (?:please|pls|plz|thanks|thx|thank you))*[\s.!?]*$/i;
+/** Once they've said which, the same order read that way. Their own words are still what we're sent. */
+export function settled(found: Found, want: boolean): Found {
+  if (!found.either) return found;
+  const read = find(want ? found.either.yes : found.either.no);
+  return { ...read, typed: found.typed, sentence: found.sentence, many: true, either: found.either };
+}
 
 /** What they typed first comes first, under the names they gave it. */
 function inTheirOrder(query: string, found: Found): Found {
@@ -672,9 +782,14 @@ const extra = (part: string, words: string[]) => {
  */
 export function rulesOut(food: Food, text: string): boolean {
   if (food.hold === "paper") return false;
+  const { said: holds, outFor } = holdsOut(text);
+  if (outFor(food)) return true;
   const kind = food.group && !food.group.includes(" ") ? food.group : "";
   // "Rice=no", and "w/o chicken: rice 2", where the rice is wanted.
   const typed = runningOut(askedPlainly(text)).replace(/=(?=yes|no\b)/gi, " ").replace(/^(\s*(?:w\/o|without|with no|no|not|minus|except(?: for)?|excluding|exclude|skip|hold|omit|leave out|cancel|drop)(?: the)? )([^:;,.\n]+):/i, (all, no: string, food: string) => (isOne(food) ? `${no}${food};` : all));
+  // "No frozen beef": the row says beef, and its hold says frozen.
+  const { name: hold } = holdOf(food.hold);
+  if (!holds && [food.name, kind].some((name) => name !== "" && !ruledOut(typed, name) && ruledOut(typed, `${name} ${hold}`))) return true;
   return [food.name, kind, ...(food.aka ?? "").split(", ").filter((name) => !name.includes(" "))].some((name) => name !== "" && ruledOut(typed, name)) && !(reading(text).spared ?? []).includes(food);
 }
 /** Whatever was read above, nothing they said no to goes on the page. With nothing left, their words are there to ask with. */
@@ -1035,6 +1150,11 @@ const areOnes = (text: string) => partsOf(text).length > 0 && partsOf(text).ever
 /** Asked with a "no" in it that turns nothing down. The kit's last check hears these the plain way too. */
 const askedPlainly = (typed: string): string =>
   typed
+    .replace(/[^\S\n]{2,}/g, " ")
+    // "Not frozen yet", "no freezer burn", "frozen or chilled": none of it is a "no" to a hold.
+    .replace(/,?\s*\b(?:(?:that|which) )?(?:is |are |['’]s )?not (?:yet (?:frozen|chilled)|(?:frozen|chilled) yet)\b/gi, "")
+    .replace(/[,;]?\s*\b(?:(?:and|with|but|please) )*(?:no|not|without|w\/o|zero) freezer[- ]?burn(?:t|ed|s)?\b/gi, "")
+    .replace(/(?<!\b(?:no|not|non|never|nothing|without|want|only|just)(?: \w+)?),?\s+(?:either )?(?:frozen|chilled|fresh) or (?:not|frozen|chilled|fresh)\b(?: (?:is |are )?(?:both |all )?(?:fine|ok|okay|good))?(?=\s*(?:$|[,;.!?\n]))/gi, "")
     // "Ribeye or no?", "is there no more milk?"
     .replace(/^\s*(?:(?:do |have )?(?:you|u|yall)(?: guys)? (?:have |got |carry |sell )?)?([^,;.:!?\n\d]+?),? or (?:no|not|nah)[\s?.!]*$/i, (say, food: string) => (areOnes(food) ? `do you have ${food}?` : say))
     .replace(/^\s*(?:is|are) there no (?:more )?([^,;.:!?\n]+?)(?: (?:left|today|this week|now|anymore))?[\s?.!]*$/i, (say, food: string) => (areOnes(food) ? `do you have ${food}?` : say))
@@ -1073,6 +1193,8 @@ function saidPlainly(typed: string): string {
     .replace(/^\s*no (?:the |more )?([^,;.:!?\n\d]+?), ([^,;.:!?\n]+?),? (?:please|pls|plz)[\s.!]*$/i, (say, food: string, wanted: string) => (areOnes(wanted) ? no(say, food, "", ` need ${wanted}`) : say))
     // "Crab legs vs shrimp"
     .replace(/^\s*([^,;.:!?\n]+?) (?:vs\.?|versus) ([^,;:!?\n]+?)(?=[\s.?!]*$)/i, (say, one: string, two: string) => (areOnes(one) && areOnes(two) ? `${one}, ${two}` : say))
+    // "Beef rib, no shrimp, eggs": one thing after the "no" is wanted.
+    .replace(AFTER_ONE_NO, (say, wanted: string, food: string, one: string) => (partsOf(one).length === 1 && areOnes(one) && areOnes(food) && partsOf(food).length === 1 && partsOf(wanted).some(isOne) ? no(say, food, `${wanted}; `, ` ${one}`) : say))
     // "Fresh eggs only"
     .replace(/^\s*(fresh eggs?) only[\s.!]*$|^\s*(?:just|only) (fresh eggs?)[\s.!]*$/i, (_, one?: string, two?: string) => one ?? two ?? "");
 }
@@ -2152,9 +2274,11 @@ const CLOSEST = "These come closest.";
 const CANT_TELL = "We can’t tell from here. Ask us.";
 
 /** What the results say above the foods. It counts, and never says what we do or don't have now. */
-export function sayFound({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs, bothWays, closed, brands, pack, out, byName, unsure, unsaid, wanted, every }: Found): { heading: string; line?: string; also?: string } {
+export function sayFound({ kind, typed, foods, whole, answer, paper, no, unlisted, others, listedAs, bothWays, closed, brands, pack, out, byName, unsure, unsaid, wanted, every, held }: Found): { heading: string; line?: string; also?: string } {
   const some = foods.length > 0;
-  const also = [some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one.replace(/^[\s.,;:!?]+/, "")}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
+  const inHold = held?.map(({ names, holds, every }) => `${every ? "All the" : "The"} ${listOf(names)} we list ${names.length > 1 || many(names[0]!) ? "are" : "is"} in our ${listOf(holds)} hold${holds.length > 1 ? "s" : ""}.`).join(" ");
+  const also = [some && inHold, some && paper && PAPER_LINE, some && others && `Also in your question: ${others.join(", ")}.`, some && unsure && `We weren’t sure about ${unsure.length < 4 ? listOf(unsure.map((one) => `“${one.replace(/^[\s.,;:!?]+/, "")}”`)) : "the rest"}.`, some && unsaid && `Our past orders don’t say “${unsaid}”.`].filter(Boolean).join(" ") || undefined;
+  if (!some && inHold) return { heading: inHold };
   if (closed) return { heading: "We may have read that wrong, so we haven’t guessed." };
   if (answer === "list") return { heading: "Here’s our list from past orders.", line: "Ask what’s in this week." };
   if (answer === "place") return { heading: "Here’s where we are.", also };

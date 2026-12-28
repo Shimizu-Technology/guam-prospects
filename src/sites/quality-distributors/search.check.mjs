@@ -15,7 +15,7 @@ const { outputFiles } = await build({
   logLevel: "error",
 });
 // The search as it is inside its net, so anything it throws stops the check instead of reading as "nothing found".
-const { goodOf, find: netted, lookFor: find, isDropped: nettedDrop, turnsDown: isDropped, isRefused: nettedRefusal, refuses: isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { goodOf, find: netted, lookFor: find, settled, isDropped: nettedDrop, turnsDown: isDropped, isRefused: nettedRefusal, refuses: isRefused, VARIETIES, said, sayFound, askFood, askWords, FOODS, HINTS, EVERYDAY } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 
 const CLOSEST = "These come closest.";
 const AS_TYPED = "Your question goes as you typed it.";
@@ -30,7 +30,7 @@ const BY_NAME = /^We left out [^.]+ by name\.(?: Ask us what’s in the rest\.)?
 const fits = (text, want) => (want instanceof RegExp ? want.test(text) : text === want);
 const NOT_SURE = "We may have read that wrong, so we haven’t guessed.";
 const INGREDIENTS = "We can’t confirm ingredients or allergens here. Ask us.";
-const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
+const HEADINGS = [/^[A-Z][a-z -]+ (?:is|are) [a-z ]+\. Ask us, and say which you mean\.$/, /^Past orders include raw and breaded (?:shrimp|fish|chicken)\. Ask which is available\.$/, "Here’s our list from past orders.", /^Past orders list [a-z -]+ as (?:breaded|raw|frozen|sliced|cooked|boneless|bone-in|smoked|whole|peeled|deveined|chilled|diced)\. Ask us\.$/i, /^\d+ items(?: in past orders)?$/, /^(?:(?:All the|The) [^.]+ we list (?:is|are) in our [A-Z][a-z]+(?:(?:, [A-Z][a-z]+)? and [A-Z][a-z]+)? holds?\. ?)+$/, NO_BRANDS, LEFT_ALL, INGREDIENTS, NOT_SURE, "We couldn’t match that wording. Ask us.", "That’s not listed in our past orders. Ask us.", "That’s one for our sales team.", "Here’s where we are.", "Call us for our hours.", "Call or email us.", BY_NAME, CANT_TELL, "Paper products aren’t listed in these orders. Ask us what we carry."];
 /** What the Ask sheet's preview shows, put together the way src/kit/AskSheet.tsx does it. */
 const LABEL = "Question from the website:";
 const preview = ({ about, question }) => [...about.map(([label, value]) => `${label}: ${value}`), "", LABEL, question, "", "Test Kitchen · 555-0100"].join("\n").trim();
@@ -694,7 +694,7 @@ Already have eggs. Looking for milk. | Milk, Chocolate milk, Dry milk | Milk / L
 swap 3 cs rice for 2 cs yogurt | Yogurt | Yogurt / Left out: rice.
 swap shrimp for prawns | nothing | We can’t tell from here. Ask us.
 rice please, don't be late | Rice | Rice
-shrimp fresh, never frozen | Shrimp, Breaded shrimp | Shrimp
+shrimp fresh, never frozen | nothing | All the shrimp we list is in our Frozen hold.
 rice: no yogurt: yes | Yogurt | Yogurt / Left out: rice.
 yogurt (yes) rice (no) | Yogurt | Yogurt / Left out: rice.
 rice no yogurt yes | Yogurt | Yogurt / Left out: rice.
@@ -771,6 +771,64 @@ wings but not tyson | Chicken wings | Chicken wings come closest.
 wings, eggs, milk, rice, bacon, ham, shrimp | Chicken wings, Eggs, Liquid eggs, Milk +7 | All 7 foods you named
 no chicken (or nuggets), rice | nothing | We may have read that wrong, so we haven’t guessed.
 do you have eggs and milk | Eggs, Liquid eggs, Milk, Chocolate milk, Dry milk | Eggs and milk
+2 cs beef no frozen, 3 cs waffles | Waffles | Waffles
+2 cs rice, no eggs, milk | Rice, Milk, Chocolate milk, Dry milk | Rice and milk / Left out: eggs.
+beef and chicken, no frozen | nothing | All the beef and chicken we list are in our Frozen hold.
+beef and rice, no frozen | Rice | Rice
+beef chilled only | nothing | All the beef we list is in our Frozen hold.
+beef frozen only | Beef rib, Beef loin, Beef ribeye, Beef top round +14 | Beef
+beef no frozen | nothing | All the beef we list is in our Frozen hold.
+beef not frozen | nothing | All the beef we list is in our Frozen hold.
+beef rib, no shrimp or eggs | Beef rib | Beef rib / Left out: shrimp and eggs.
+beef rib, no shrimp, eggs | Beef rib, Eggs, Liquid eggs | Beef rib and eggs / Left out: shrimp.
+beef rib, no shrimp, eggs please | Beef rib, Eggs, Liquid eggs | Beef rib and eggs / Left out: shrimp.
+beef that isn't frozen | nothing | All the beef we list is in our Frozen hold.
+beef, nothing frozen | nothing | All the beef we list is in our Frozen hold.
+bread no frozen | nothing | The dinner rolls we list are in our Frozen hold.
+breakfast no frozen | Cereal, Eggs | Cereal and eggs come closest.
+cheese not frozen | Cheese, Cream cheese | Cheese
+chicken frozen or chilled | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | 8 items
+chicken no freezer burn please | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | 8 items
+chicken no frozen | nothing | All the chicken we list is in our Frozen hold.
+chicken not frozen | nothing | All the chicken we list is in our Frozen hold.
+chicken not frozen or chilled | nothing | All the chicken we list is in our Frozen hold.
+chicken not frozen yet | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | 8 items
+chicken not frozen, call me friday | nothing | All the chicken we list is in our Frozen hold.
+chicken, no freezer burn | Chicken, Chicken breasts, Chicken thighs, Chicken wings +4 | 8 items
+desserts no frozen | Cookies, Candy | Cookies and candy come closest.
+eggs no frozen | Eggs | Eggs
+eggs, no milk, no ham, bacon | Eggs, Liquid eggs, Sliced bacon | Eggs and bacon / Left out: milk and ham.
+fish no frozen, 2 cs rice | Light tuna, Rice | Fish and rice
+fresh beef, not frozen | nothing | All the beef we list is in our Frozen hold.
+frozen beef | Beef ribeye, Beef top round, Ground beef, Striploin steaks +8 | 12 items
+fruit no chilled | Canned pineapple, Raisins | Canned pineapple and raisins come closest.
+is your beef not frozen? | nothing | All the beef we list is in our Frozen hold.
+meat no frozen | Ham | Ham comes closest.
+milk no dry | Milk, Chocolate milk | Milk and chocolate milk come closest. / Left out: dry milk.
+milk not chilled | Dry milk | Milk
+need 5 cs beef (not frozen) and 2 cs eggs | Eggs, Liquid eggs | Eggs
+no dry goods | nothing | We can’t tell from here. Ask us.
+no frozen | nothing | We can’t tell from here. Ask us.
+no frozen beef | nothing | We’ve left out frozen beef. Ask us what else is in.
+no frozen beef, need eggs | Eggs, Liquid eggs | Eggs / Left out: frozen beef.
+no frozen foods | nothing | We can’t tell from here. Ask us.
+no refrigerated items, just rice and eggs | Rice, Liquid eggs | Rice and eggs
+nothing frozen please | nothing | We can’t tell from here. Ask us.
+pastries no frozen | nothing | All the pastries we list are in our Frozen hold.
+pork butt, no beef, chicken wings | Pork loin, Pork spareribs, Diced pork, Pork chops, Chicken wings | These come closest. / Left out: beef.
+pork loin, no beef, chicken wings | Pork loin, Chicken wings | Pork loin and chicken wings / Left out: beef.
+ribs, no bacon, 2 cs shrimp and eggs | Beef rib, Beef short ribs, Pork spareribs, Shrimp +3 | Ribs, shrimp and eggs / Left out: bacon.
+ribs, no bacon, also shrimp and eggs | Beef rib, Beef short ribs, Pork spareribs, Shrimp +3 | Ribs, shrimp and eggs / Left out: bacon.
+ribs, no bacon, plus shrimp | Beef rib, Beef short ribs, Pork spareribs, Shrimp, Breaded shrimp | Ribs and shrimp / Left out: bacon.
+ribs, no bacon, shrimp and eggs | Beef rib, Beef short ribs, Pork spareribs | Ribs / Left out: bacon.
+ribs, no bacon, shrimp or eggs | Beef rib, Beef short ribs, Pork spareribs | Ribs / Left out: bacon, shrimp and eggs.
+ribs, no bacon, shrimp, eggs | Beef rib, Beef short ribs, Pork spareribs | Ribs / Left out: bacon.
+rice, no eggs, milk | Rice, Milk, Chocolate milk, Dry milk | Rice and milk / Left out: eggs.
+seafood not chilled | Shrimp, Lobster, Crab legs, Cod fillets +8 | Seafood
+snacks no dry | nothing | All the snacks we list are in our Dry hold.
+unfrozen chicken | nothing | We may have read that wrong, so we haven’t guessed.
+vegetables no chilled | Green beans, Okra | Green beans and okra come closest.
+what do you have, no frozen | nothing | Here’s our list from past orders.
 `;
 /** And the line under it. */
 const ALSO = [
@@ -779,6 +837,40 @@ const ALSO = [
   ["Do you have beef ribeye and lobster tails in stock this week?", "They’re in our past orders. Ask what’s in this week.", undefined],
   ["Need chicken breast and some glorpz for Tuesday", "Your question goes as you typed it.", "We weren’t sure about “glorpz”."],
 ];
+/** Every row's hold is something it prints: a kind of food and a "no" to a hold never shows a row from it, and a row elsewhere still shows. */
+function holdsRuledOut() {
+  const kinds = [...FOODS.filter((food) => food.hold !== "paper").map((food) => food.name.toLowerCase()), "beef", "pork", "chicken", "seafood", "fish", "meat", "vegetables", "fruit", "desserts", "bread", "snacks", "dairy", "steak", "breakfast"];
+  for (const kind of new Set(kinds))
+    for (const [hold, say] of [["frozen", "no frozen"], ["frozen", ", not frozen please"], ["chilled", "no chilled"], ["dry", "no dry goods"]]) {
+      const typed = `${kind}${say.startsWith(",") ? "" : " "}${say}`;
+      checked += 1;
+      const found = find(typed);
+      const { heading } = sayFound(found);
+      const shown = [...found.foods, ...(found.all ?? []), ...(found.guess?.foods ?? [])];
+      const wrong = rules(typed, found);
+      if (shown.some((food) => food.hold === hold)) wrong.push(`shows ${shown.find((food) => food.hold === hold).name}`);
+      if (shown.length === 0 && find(kind).foods.some((food) => food.hold !== hold)) wrong.push(`lists nothing: ${heading}`);
+      if (shown.length === 0 && !heading.includes(`in our ${hold[0].toUpperCase()}${hold.slice(1)} hold`)) wrong.push(`headed “${heading}”`);
+      miss(typed, wrong);
+    }
+}
+/** "Ribs, no bacon, shrimp and eggs": [typed, listed first, once they want it, once they don't]. */
+const EITHER = [
+  ["ribs, no bacon, shrimp and eggs", "shrimp and eggs", "Beef rib, Beef short ribs, Pork spareribs", "Shrimp, Breaded shrimp, Eggs, Liquid eggs"],
+  ["2 cs rice, no eggs, milk, bacon", "milk and bacon", "Rice", "Milk, Chocolate milk, Dry milk, Sliced bacon"],
+];
+function askedOnce() {
+  for (const [typed, names, first, more] of EITHER) {
+    const [found, listed] = [find(typed), (one) => one.foods.map((food) => food.name).join(", ")];
+    const [yes, no] = [settled(found, true), settled(found, false)];
+    checked += 3;
+    miss(typed, [...rules(typed, found), ...rules(typed, yes), ...rules(typed, no), found.either?.names !== names && `asks about ${found.either?.names}`, listed(found) !== first && `lists ${listed(found)}`, listed(yes) !== `${first}, ${more}` && `wanted, lists ${listed(yes)}`, listed(no) !== first && `not wanted, lists ${listed(no)}`].filter(Boolean));
+  }
+  for (const typed of ["ribs, no bacon, 2 cs shrimp and eggs", "ribs, no bacon, also shrimp and eggs", "ribs, no bacon, shrimp or eggs", "beef rib, no shrimp, eggs"]) {
+    checked += 1;
+    miss(typed, find(typed).either ? ["asks, when it's plain"] : []);
+  }
+}
 function pinned() {
   for (const [typed, line, also] of ALSO) {
     checked += 1;
@@ -2030,7 +2122,7 @@ butter from New Zealand | closest | Butter
 ham for Christmas | match | Ham
 steaks thicker than an inch | closest | Beef ribeye
 what sizes do your chicken breasts come in | question | Chicken breasts
-beef ribeye never frozen | closest | Beef ribeye
+beef ribeye never frozen | need | !Beef ribeye
 milk that lasts longest | closest | Milk
 crab legs, lobster and shrimp for a buffet | match | Crab legs
 no pork please, just chicken | closest | Chicken, !Pork loin
@@ -2325,14 +2417,14 @@ no shrimp, 3 cases rice | closest | Rice, !Shrimp
 no ham and need eggs | closest | Eggs, !Ham
 take 2 cases rice, leave the ham out | closest | Rice, !Ham
 chicken nuggets, not breaded | need
-beef ribeye, never frozen | closest | Beef ribeye
+beef ribeye, never frozen | need | !Beef ribeye
 no fries | need
 eggs - 0, milk - 0 | need
 # What's printed on an order line
 chicken not breaded | closest | Chicken, !Chicken nuggets, !Chicken tenderloins
 chicken, no breading | closest | Chicken, !Chicken nuggets, !Chicken tenderloins
 shrimp not breaded | closest | Shrimp, !Breaded shrimp
-fish not frozen | closest | Haddock, !Cod fillets, !Salmon fillets
+fish not frozen | closest | Light tuna, !Haddock, !Cod fillets
 beef not cooked | closest | Beef rib, !Beef top round, !Corned beef
 turkey not sliced | closest | Turkey roast, !Turkey breast
 beef not bone-in | match | Beef ribeye, !Beef short ribs
@@ -2527,7 +2619,7 @@ We don't eat pork. Need ground beef 20 lb and chicken thighs 40 lb | closest | G
 no shellfish, need cod | closest | Cod fillets, !Shrimp
 allergic to shellfish, need cod | need | !Cod fillets
 No pork, chicken thighs, rice | need | !Chicken thighs, !Rice
-eggs, no cheese, butter | need | !Butter, !Cheese
+eggs, no cheese, butter | closest | Eggs, Liquid eggs, Butter, !Cheese, !Cream cheese
 Party platter | dish | Ham
 fruit platter | closest | Produce
 paper platters | paper
@@ -2578,6 +2670,8 @@ chicken, nothing breaded | closest | Chicken, Chicken breasts, !Chicken nuggets,
 `;
 
 for (const { ask, foods } of HINTS) for (const id of foods?.split(" ") ?? []) if (!FOODS.some((food) => food.id === id)) misses.push(`${ask.slice(0, 30)}: no food called ${id}`);
+holdsRuledOut();
+askedOnce();
 catalog();
 check("rice ".repeat(600).trim(), { kind: find("rice ".repeat(600)).kind });
 check("chickenrice".repeat(280), { kind: "none" });
