@@ -8,10 +8,10 @@ import { createServer } from "vite";
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", logLevel: "error", optimizeDeps: { noDiscovery: true, include: [] } });
 after(() => vite.close());
 const load = (file) => vite.ssrLoadModule(`/src/sites/crown-bakery/${file}`);
-const { find, reading, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
+const { find, reading, saidNoTo, doubtful, matchedIn, CANT_TELL, CLOSEST, NO_MATCH, NOT_GIVEN } = await load("search.ts");
 const { question, message, cautions, withoutItem } = await load("question.ts");
 const { SIZES, aboutSize } = await load("sizes.ts");
-const { formFor, messageFor, addOffer, sendTo, takeOff, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
+const { formFor, messageFor, addOffer, sendTo, takeOff, refusedSince, typeWords, bringBack, backToFirst, tapAgain } = await load("draft.ts");
 const { orderClock } = await load("order-clock.ts");
 const { pages, custom } = await load("menu.ts");
 
@@ -1930,4 +1930,37 @@ test("two items with a no each, a full shelf, another supplier, and cases", () =
   assert.ok(!/ no /.test(find("breads", "rye no seeds and challah no raisins", now).heading));
   assert.deepEqual(shownOr("breads", "hoagies except rye or any other challah").rows, ["Hoagies"]);
   assert.deepEqual(["3 cases of challah", "2 cases bagels, 1 case rye"].map((text) => find("breads", text, now).heading), ["1 item", "3 items"]);
+});
+
+test("the last check, on every flavor in a row and on the item they tapped", () => {
+  const item = (page, name) => pages[page].items.find((one) => one.name === name);
+  const no = (page, typed, name) => saidNoTo(typed, item(page, name));
+  // One flavor out leaves the row. All of them, or the item itself, takes it.
+  for (const [page, name, one, all] of [
+    ["cakes", "Cheese Pies", "cheese pies, no mango", "no mango, pumpkin, strawberry or blueberry"],
+    ["cakes", "Crinkles", "crinkles, no ube", "no chocolate, red velvet, blue velvet, strawberry or ube"],
+    ["donuts", "Twist Donuts", "twists, no cinnamon sugar", "no glazed, no sugar"],
+    ["donuts", "Cocoa Pebbles", "cocoa pebbles, no chocolate", "no vanilla or chocolate"],
+    ["donuts", "Maple", "maple, no nuts", "glazed, no maple"],
+    ["donuts", "Strawberry Glazed", "no coconut", "no strawberry glazed donuts"],
+    ["cakes", "Cheesecake", "cheesecake, no guava", "no cheesecake"],
+  ]) assert.deepEqual([no(page, one, name), no(page, all, name)], [false, true], `${name}: ${one}`);
+  // What's all in the one item isn't a choice of flavors.
+  for (const [page, name, typed] of [["donuts", "Half-Half dozen", "no chocolate"], ["breads", "Siopao", "bao, no chicken"], ["cakes", "Rose Garden Cake", "no pistachio"], ["cakes", "Carrot Cake", "no walnuts"]]) assert.ok(no(page, typed, name), name);
+  for (const typed of ["challah, if not rye", "hold the rye for me", "challah, please don't be late", "no breads, just rye", "why is there no rye"]) assert.ok(!no("breads", typed, "Rye") && !no("breads", typed, "Challah"), typed);
+  assert.ok(no("breads", "rye? no. sourdough", "Rye"));
+  // They tap Rye, then write that they don't want it.
+  const tapped = { kind: "item", item: item("breads", "Rye"), typed: "rye" };
+  let draft = typeWords(tapped, {}, formFor(tapped, {}, now), "2 challah, no rye please", now);
+  draft = refusedSince(tapped, draft, formFor(tapped, draft, now));
+  const off = formFor(tapped, draft, now);
+  assert.ok(off.off && !/Item|About Rye/.test(messageFor(off, { name: "Ana", reply: "1" })) && messageFor(off, { name: "Ana", reply: "1" }).includes("2 challah, no rye please"));
+  assert.equal(refusedSince(tapped, draft, off), null);
+  // Put back, it stays until they change their words again.
+  draft = bringBack(draft, off);
+  assert.equal(refusedSince(tapped, draft, formFor(tapped, draft, now)), null);
+  draft = typeWords(tapped, draft, formFor(tapped, draft, now), "2 challah, no rye at all", now);
+  assert.ok(refusedSince(tapped, draft, formFor(tapped, draft, now))?.off);
+  const plainly = typeWords(tapped, {}, formFor(tapped, {}, now), "2 rye, no raisins", now);
+  assert.equal(refusedSince(tapped, plainly, formFor(tapped, plainly, now)), null);
 });

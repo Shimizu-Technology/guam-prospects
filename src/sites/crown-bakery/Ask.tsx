@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "re
 import { Sheet } from "../../kit/AskSheet";
 import { CALL } from "./Frame";
 import { clockTime } from "./order-clock";
-import { addOffer, backToFirst, bringBack, formFor, messageFor, sendTo, takeOff, tapAgain, typeWords, type Draft } from "./draft";
+import { addOffer, backToFirst, bringBack, formFor, messageFor, refusedSince, sendTo, takeOff, tapAgain, typeWords, type Draft } from "./draft";
 import { crossed } from "./rules";
 import { SIZES } from "./sizes";
 import { useShop, type Asking } from "./state";
@@ -82,6 +82,9 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // They said no to the item in the box. It comes off, with Put back beside it, before anything is shown as their message.
+    const refused = refusedSince(asking, draft, form);
+    if (refused) return edit(refused);
     if (draft.words !== undefined) edit(typeWords(asking, draft, form, words, draft.since ?? now));
     setPreview(true);
   };
@@ -169,6 +172,11 @@ function Form({ asking, onClose }: { asking: Asking; onClose: () => void }) {
               <button type="button" className="kit-suggest" onClick={() => change(bringBack(draft, form))}>
                 Put back “{item}”
               </button>
+            )}
+            {off && draft.refused && (
+              <p className="cb-instead" role="status">
+                You said no to {item}, so it’s off your message.
+              </p>
             )}
             {instead && <p className="cb-instead">{instead}</p>}
             {first && (

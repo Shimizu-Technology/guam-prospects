@@ -1,4 +1,5 @@
 import { dietRequest, FOODS, putOff, saysNo, signature } from "../../kit/diet";
+import { refusals, ruledOut as printsWhatTheyRefused } from "../../kit/guard";
 import { splitOrder } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
@@ -972,8 +973,8 @@ const SAME_FOOD: { said: RegExp; printed: RegExp }[] = [
 /** Only the food in what they said: "blueberry", from "blueberry on top". */
 const foodIn = (thing: string) => {
   const said = tidy(thing).split(" ");
-  const food = (word: string) => tokens(word).some((one) => foodWords.has(singular(one)) || kindOf(one) !== undefined || meansOurs(one) || LEFT_OUT.has(one) || HEALTH.test(one));
-  const places = said.flatMap((word, i) => (food(word) ? [i] : []));
+  const food = (word: string, i: number) => (/^whole$/i.test(word) && /^wheat/i.test(said[i + 1] ?? "")) || tokens(word).some((one) => foodWords.has(singular(one)) || kindOf(one) !== undefined || meansOurs(one) || LEFT_OUT.has(one) || HEALTH.test(one));
+  const places = said.flatMap((word, i) => (food(word, i) ? [i] : []));
   return places.length === 0 ? thing : said.slice(places[0], places.at(-1)! + 1).join(" ");
 };
 const wordsOnly = (thing: string) => tokens(thing.replace(/\b(?:on|in) (?:it|top|them|that|there)\b.*$|\bat all\b.*$/i, " ")).map((word) => (word === "cookies" ? word : singular(word))).filter((word) => !PAGE_KINDS.has(kindOf(word) ?? "") && !/^(?:any|the|a|an|real|extra|please|one|ones|kind|type|stuff|version|flavor|flavour|thing|po|pls|thank|thanks)$/.test(word)).join(" ").replace(/pigs? in a? ?blanket/, "pig in a blanket");
@@ -1087,7 +1088,7 @@ function reason(item: Item, thing: string, inName: boolean): string {
   const plain = item.name.toLowerCase();
   if (/\bplain\b/i.test(item.options ?? "")) return /s$/.test(plain) ? `The menu has plain ${plain}. Ask the bakery for those.` : `The menu has a plain ${plain}. Ask the bakery for that one.`;
   const food = inName ? undefined : holds(item, thing);
-  return food && !fold(item.name).includes(fold(food[0]!)) ? `The menu names ${food[0]} in ${item.name}. Ask the bakery.` : `Ask the bakery about ${name} in the ${item.name}.`;
+  return food && !fold(item.name).includes(fold(food[0]!)) ? `The menu names ${food[0]} in ${item.name}. Ask the bakery.` : `Ask the bakery about ${name.replace(/^(?:on|in|with|of)\s+/i, "")} in the ${item.name}.`;
 }
 /** A line that names something they turned down. */
 const mentions = (line: string, out: string[]) => out.some((thing) => {
@@ -1340,7 +1341,11 @@ function doubts(query: string, now: OrderClock): string[] {
  * What "Show what we matched" lists: the parts of their sentence that read plainly by themselves, without anything another part
  * names. Null when that leaves nothing, and then there's no button.
  */
-export const matchedIn = (page: Page, query: string, now: OrderClock): Found | null => orElse(() => matchedBy(page, query, now), () => null);
+export const matchedIn = (page: Page, query: string, now: OrderClock): Found | null => {
+  const found = orElse(() => matchedBy(page, query, now), () => null);
+  const rows = found && lastCheck(found, query);
+  return rows && rows.rows.length > 0 ? rows : null;
+};
 /** "Don't swap rye in for the 9-grain" may mean either one. */
 const NO_SWAP = /\b(?:don['’]?t|do not|never|no)\s+(?:swap|sub|substitute|switch|replace|trade)\b/i;
 function matchedBy(page: Page, query: string, now: OrderClock): Found | null {
@@ -1365,7 +1370,49 @@ function matchedBy(page: Page, query: string, now: OrderClock): Found | null {
 const NOTHING: Found = { rows: [], heading: NO_MATCH, count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
 
 /** What a search on this page shows. It names what's on the menu and repeats the bakery's own rules. It never writes an answer. */
-export const find = (page: Page, query: string, now: OrderClock): Found => orElse(() => findAll(page, query, now), () => ({ ...NOTHING, heading: CANT_TELL, only: true }));
+export const find = (page: Page, query: string, now: OrderClock): Found => lastCheck(orElse(() => findAll(page, query, now), () => ({ ...NOTHING, heading: CANT_TELL, only: true })), query);
+
+/** The kind a row is, in the word people use for it. */
+const KIND_PRINTED = /^(?:bread|loaf|roll|bun|donut|cake|pie|cookie|pastry|scone|turnover)$/;
+/** What an item prints, once for each flavor it comes in: "Cheese Pies Mango", "Cheese Pies Pumpkin". */
+function printedBy(item: Item, named: boolean): string[] {
+  const { name, about = "", tags } = item;
+  // "Custard pie (not cupcake cakes) and cupcakes": the cupcakes are asked for by name, so "cakes" alone doesn't take them.
+  const kind = named ? "" : tokens(tags).filter((word) => KIND_PRINTED.test(word)).join(" ");
+  const said = [name, kind, item.vegan ? "vegan friendly" : "", item.custom ? "custom photo" : ""].join(" ");
+  const options = (item.options ?? "").replace(/,? ?\b(?:mon|tues|wednes|thurs|fri|satur|sun)day\b(?: and \w+day)?/gi, "");
+  // "Chicken, mild and spicy" and "half glazed, half chocolate" are all in the one item.
+  const flavors = /\bor\b/.test(options) || /^(?:cheese-pies|crinkles)$/.test(item.id) || /^(?:Cheese Pies|Crinkles)$/.test(name) ? options.split(/,\s*(?:or\s+)?|\s+or\s+/) : [options];
+  const topped = /^Plain, or topped with (.+)$/.exec(about)?.[1];
+  const made = topped ? ["Plain", ...topped.split(/,\s*(?:or\s+)?|\s+or\s+/)] : [about];
+  return flavors.flatMap((flavor) => made.map((one) => `${said} ${flavor} ${one}`));
+}
+/** "Why is there no 9-grain" asks for it, "no donuts, just glazed" is for the glazed, "if not" offers a second choice, "hold it for me" keeps one aside, and "rye? No." is a no to the rye. The last check reads them the other way round. */
+const asSaid = (typed: string) =>
+  typed
+    .replace(NEVER_HAVE, "do you have ")
+    .replace(ASKED_WHY, "do you have ")
+    .replace(JUST_ONE, (all: string, kind: string) => (tokens(kind).every(kindOf) ? "just " : all))
+    .replace(/\bif (?:(?:there['’]?s|there is|you have) )?(?:not|no)\b,?/gi, "or")
+    .replace(/\bhold (?=(?:[^,.;!?]+?)\s+for (?:me|us)\b)/gi, "save ")
+    .replace(/([^,.;!?]+)\?\s*no(?:pe)?\s*[.!]\s*/gi, "no $1. ");
+/** Whether they said no to this item, in every flavor it comes in. Asked last, whatever the search made of the sentence. */
+export function saidNoTo(typed: string, item: Item): boolean {
+  const said = asSaid(typed);
+  const { wanted } = refusals(said);
+  const named = [...refusals(item.name).wanted].every((word) => wanted.has(word));
+  return printedBy(item, named).every((printed) => printsWhatTheyRefused(said, printed));
+}
+export const saidNoToSize = (typed: string, size: string): boolean => printsWhatTheyRefused(asSaid(typed), size);
+/** Takes rows away and never adds one. With nothing left, their words go to the bakery. */
+function lastCheck(found: Found, query: string): Found {
+  if ((found.rows.length === 0 && found.sizes.length === 0) || refusals(query).refused.length === 0) return found;
+  const rows = found.rows.filter((item) => !saidNoTo(query, item));
+  const sizes = found.sizes.filter(({ name }) => !saidNoToSize(query, name));
+  if (rows.length === found.rows.length) return sizes.length === found.sizes.length ? found : { ...found, sizes };
+  if (rows.length === 0) return { ...NOTHING, heading: CANT_TELL, only: true, left: found.left };
+  return { ...found, rows, sizes, count: found.count > 0 ? rows.length : 0, heading: found.heading === items(found.rows.length) ? items(rows.length) : found.heading };
+}
 /** If a search ever fails, the page stays up and they can still ask. */
 function orElse<T>(read: () => T, instead: () => T): T {
   try {
@@ -1394,7 +1441,7 @@ function begunIn(page: Page, said: string, names = false): Item[] {
  * The same search while the last word may be half typed. A beginning of a name counts as the name, so nothing on the way to
  * "pan de sal" says there's no such thing. Beside a no, the last word takes away everything it could begin.
  */
-export const reading = (page: Page, query: string, now: OrderClock, typing: boolean): Found => orElse(() => readSoFar(page, query, now, typing), () => find(page, query, now));
+export const reading = (page: Page, query: string, now: OrderClock, typing: boolean): Found => lastCheck(orElse(() => readSoFar(page, query, now, typing), () => find(page, query, now)), query);
 function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean): Found {
   const found = find(page, query, now);
   if (/[\s,.;!?)]$/.test(query)) return found;

@@ -322,6 +322,8 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   function askHere(about: Asking) {
     save();
     const typed = latest.current.trim();
+    // Whatever the list made of the sentence, an item they said no to never opens. Their words do.
+    if (search && typed && ((about.kind === "item" && search.saidNoTo(typed, about.item)) || (about.kind === "size" && search.saidNoToSize(typed, about.size)))) return ask({ kind: "search", words: typed, page });
     // A row, a size or a button from before their last letter may be the very thing they've just ruled out. Then it's their words that go.
     if (about.kind !== "search" && typed && typed !== words && !stillThere(about, typed)) return ask({ kind: "search", words: typed, page });
     ask(about.kind === "search" ? { ...about, words: typed || about.words } : typed ? { ...about, typed } : about);
