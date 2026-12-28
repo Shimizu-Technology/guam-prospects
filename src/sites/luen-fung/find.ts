@@ -35,6 +35,7 @@ import { asTyped, opposites, withoutParts } from "./trade";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
 
 export type { Line } from "./read";
+export { asTyped, partWaits } from "./starts";
 
 /**
  * How a search went. The page says one of a few fixed things about it and nothing more: the rows show what's

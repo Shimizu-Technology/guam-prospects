@@ -109,6 +109,10 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
   // What's typed shows at once; the address follows it.
   const inAddress = params.get("q") ?? "";
   const [typed, setTyped] = useState(inAddress);
+  /** What was in the box when they last stopped, for 800 ms or with Enter. */
+  const [stopped, setStopped] = useState(inAddress);
+  const pause = useRef(0);
+  useEffect(() => () => window.clearTimeout(pause.current), []);
   const sent = useRef(inAddress);
   /** The last address this box wrote. When the page catches up to it, there may be more in the box by then. */
   const wrote = useRef<string | null>(null);
@@ -121,6 +125,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     wrote.current = null;
     sent.current = inAddress;
     setTyped(inAddress);
+    setStopped(inAddress);
   }, [inAddress]);
 
   // One line tall until there's more in it, so a pasted order can be read. It scrolls past six lines.
@@ -167,6 +172,9 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     setTyped(value);
     now.current = value;
     sent.current = value;
+    window.clearTimeout(pause.current);
+    if (value.trim()) pause.current = window.setTimeout(setStopped, 800, value);
+    else setStopped(value);
     window.clearTimeout(later.current);
     // The first letter opens the door and is a step Back can undo. The rest rewrite it once the typing pauses.
     if (!value || !new URLSearchParams(window.location.search).has("q")) write(value);
@@ -227,6 +235,8 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
     if (!open) void navigate(`${BASE}/list`);
     else {
       catchUp();
+      window.clearTimeout(pause.current);
+      setStopped(now.current);
       // On to what it found, so the first Tab from here is the first thing under it. It puts a phone's keyboard away too.
       const result = document.querySelector<HTMLElement>(".lf-cargo-note");
       if (result) result.focus({ preventScroll: true });
@@ -322,7 +332,7 @@ export function Truck({ home, children }: { home: boolean; children: ReactNode }
                 </Link>
               </form>
             </div>
-            {!shut && <Cargo view={open ? view : seen} still={!open} now={() => now.current.trim()} />}
+            {!shut && <Cargo view={open ? view : seen} still={!open} now={() => now.current.trim()} typing={typed.trim() !== stopped.trim()} />}
           </div>
           <div className="lf-bumper" aria-hidden="true" ref={truck.bumper} hidden={!under}>
             <i />

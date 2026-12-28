@@ -106,7 +106,7 @@ export function useList(needed: boolean): { list: Line[] | null; failed: boolean
 }
 
 /** The search, once the list has been read through and is ready for it. Asking for it starts the reading. */
-export function useSearch(needed: boolean): Search["findLines"] | null {
+export function useSearch(needed: boolean): Pick<Search, "findLines" | "asTyped" | "partWaits"> | null {
   const [ready, setReady] = useState(read);
   useEffect(() => {
     if (!needed || ready) return;
@@ -116,5 +116,5 @@ export function useSearch(needed: boolean): Search["findLines"] | null {
     begin(0);
     return () => void waiting.delete(tell);
   }, [needed, ready]);
-  return ready && search ? search.findLines : null;
+  return ready ? search : null;
 }

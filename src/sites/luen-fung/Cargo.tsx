@@ -7,7 +7,7 @@ import { Painted, type Lettering } from "./Painted";
 import { readPack, soldBy, spellOut } from "./plain";
 import { PLACES, isKind, placeById, type Kind, type Place, type PlaceId } from "./sort";
 import type { Line, OrderPart } from "./find";
-import { FROZEN, heading, items, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
+import { FROZEN, heading, items, KEEP_TYPING, leftOutSays, MISREAD, MORE as MORE_LINES, NO_PORK, partSays, PRODUCE_TOO, SHOW_IT, unlistedSays, WHOLE_LIST } from "./says";
 import { useList, useSearch } from "./useList";
 import meta from "./catalog-meta.json";
 
@@ -285,12 +285,12 @@ function Beside({ title, ...listed }: Listed & { title: string }) {
 }
 
 /** One part of an order: the buyer's words for it, the best line, and the rest behind a button. */
-function Part({ part, quiet, ...listed }: { part: OrderPart; quiet: boolean } & Omit<Listed, "lines">) {
+function Part({ part, quiet, wait, ...listed }: { part: OrderPart; quiet: boolean; wait: boolean } & Omit<Listed, "lines">) {
   return (
     <section className="lf-part" data-found={part.lines.length > 0}>
       <h2>“{part.typed}”</h2>
       {/* What couldn't be told is said once, over all of it. */}
-      {!(quiet && part.kind === "unsure" && part.lines.length === 0) && <p>{partSays(part)}</p>}
+      {!wait && !(quiet && part.kind === "unsure" && part.lines.length === 0) && <p>{partSays(part)}</p>}
       {part.lines.length > 0 && <Rows key={listed.visit} {...listed} lines={part.lines} first={1} closest={part.kind === "closest"} />}
     </section>
   );
@@ -322,7 +322,7 @@ function usePlaceKept(wanted: string, shown: string) {
 }
 
 /** What's behind the door: the lines for a painted word, for whatever was typed, or all of them. */
-export function Cargo({ view, still, now }: { view: View; still: boolean; now: () => string }) {
+export function Cargo({ view, still, now, typing }: { view: View; still: boolean; now: () => string; /** They haven't stopped, so nothing is called missing yet. */ typing: boolean }) {
   const ask = useAsk();
   const [params, setParams] = useSearchParams();
   const typed = useDeferredValue(view.typed);
@@ -330,13 +330,14 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   const query = typed.trim();
   const newer = () => (now() === query ? null : now());
   const { list: all, failed, retry } = useList(true);
-  const findLines = useSearch(query !== "");
-  const list = query && !findLines ? null : all;
+  const search = useSearch(query !== "");
+  const list = query && !search ? null : all;
   const place = query ? undefined : placeById(view.under);
   const kind = place?.kinds.find((k) => k.id === view.kind);
 
   const inPlace = useMemo(() => (list && place ? list.filter((l) => l.places.includes(place.id)) : []), [list, place]);
-  const full = useMemo(() => (list && query && findLines ? findLines(list, typed) : null), [list, query, typed, findLines]);
+  const read = useMemo(() => (list && query && search ? search.findLines(list, typed) : null), [list, query, typed, search]);
+  const { found: full, wait } = useMemo(() => (list && read && search ? search.asTyped(list, typed, read, typing) : { found: null, wait: false }), [list, typed, read, search, typing]);
   const asSearched = `${view.visit}|${query}`;
   const [shownFor, setShownFor] = useState("");
   // A sentence that may mean something else shows no item, count or word off the truck until they ask to see it.
@@ -377,6 +378,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
   function says(): string {
     if (failed) return "The list didn’t load.";
     if (!list) return "Bringing up the list…";
+    if (wait) return KEEP_TYPING;
     if (held) return MISREAD;
     if (answer) return facts[0] ?? heading(answer);
     if (kind) return `${lines.length.toLocaleString("en-US")} of ${items(inPlace.length)}.`;
@@ -406,13 +408,13 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
           </p>
           {answer && answer.leftOut.length > 0 && <p className="lf-cargo-fact lf-left-out">{leftOutSays(answer.leftOut)}</p>}
           {answer?.byName && !held && <p className="lf-cargo-fact">{NO_PORK}</p>}
-          {answer?.unlisted && !held && <p className="lf-cargo-fact">{unlistedSays(answer.unlisted)}</p>}
+          {answer?.unlisted && !held && !wait && <p className="lf-cargo-fact">{unlistedSays(answer.unlisted)}</p>}
           {facts.slice(held ? 0 : 1).map((fact) => (
             <p key={fact} className="lf-cargo-fact">
               {fact}
             </p>
           ))}
-          {answer && !held && answer.facts.length > 0 && answer.kind !== "service" && !answer.facts.includes(heading(answer)) && (
+          {answer && !held && answer.facts.length > 0 && !wait && answer.kind !== "service" && !answer.facts.includes(heading(answer)) && (
             <p className="lf-cargo-note lf-cargo-count">{heading(answer)}</p>
           )}
           {(lines.length > 0 || groups.length > 0) && (
@@ -420,12 +422,12 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
               Call <a href={TEL}>646-7072</a> for current price and stock.
             </p>
           )}
-          {answer && (held || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.facts.length > 0) && !onlyProduce && (
+          {answer && (held || wait || answer.kind === "order" || answer.kind !== "all" || answer.browse || answer.facts.length > 0) && !onlyProduce && (
             <button type="button" className="lf-button" onClick={() => ask(askUs(now(), newer() === null ? answer.to : undefined))}>
               {answer.kind === "order" ? "Ask about this whole request" : "Ask us"}
             </button>
           )}
-          {held && (
+          {held && !wait && (
             <button type="button" className="lf-show-it" onClick={showIt}>
               {SHOW_IT}
             </button>
@@ -453,7 +455,7 @@ export function Cargo({ view, still, now }: { view: View; still: boolean; now: (
       {!list && !failed && <Coming />}
       {lines.length > 0 && <Rows key={asSearched} visit={asSearched} lines={lines} now={asked} closest={answer?.kind === "closest"} alive={alive} headed />}
       {groups.map((part, i) => (
-        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} visit={`${view.visit}|${i}|${part.typed}`} now={asked} alive={alive} headed={part === firstFound} />
+        <Part key={`${i}|${part.typed}`} part={part} quiet={!!answer?.unclear} wait={wait && !!search?.partWaits(part)} visit={`${view.visit}|${i}|${part.typed}`} now={asked} alive={alive} headed={part === firstFound} />
       ))}
       {answer && answer.close.length > 0 && (
         <Beside title={MORE_LINES} visit={`${view.visit}|${query}|close`} lines={answer.close} now={asked} closest alive={alive} />

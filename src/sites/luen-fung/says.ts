@@ -24,6 +24,9 @@ export const WHOLE_LIST = (n: number) => `${items(n)} we may carry, in the order
 const short = (name: string) => (name.length > 40 ? `“${[...name].slice(0, 38).join("")}…”` : name);
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
+/** Halfway through a word there's nothing to say about it yet. */
+export const KEEP_TYPING = "Keep typing, or ask us.";
+
 /** What isn't on the list, over the nearest that is. */
 export const missedSays = (missed: string[]) => `We don’t see ${missed.map(short).join(" or ")} on our list. These are the closest.`;
 /** They want it without skin, and the list doesn't print which ones are. */

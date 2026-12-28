@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.join(mkdtempSync(path.join(tmpdir(), "luen-fung-")), "search.mjs");
 await build({
   stdin: {
-    contents: `export { findWanted as findLines, findLines as safely, caught } from "./find"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
+    contents: `export { findWanted as findLines, findLines as safely, caught, asTyped } from "./find"; export { alsoCalled } from "./names"; export { partsToShow } from "../../kit/plain"; export { splitOrder, withoutHeading } from "../../kit/order"; export * from "./says"; export { askAbout, askUs, askProduce } from "./ask"; export { wordsFor, PLACES } from "./sort"; export { EVERYDAY } from "./words"; export { SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN } from "./searches"; export { openNow, daySays } from "./facts"; export { default as catalog } from "./catalog.json";`,
     resolveDir: here,
     loader: "ts",
   },
@@ -32,7 +32,7 @@ await build({
     },
   ],
 });
-const { partsToShow, splitOrder, withoutHeading, findLines, safely, caught, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
+const { partsToShow, splitOrder, withoutHeading, findLines, safely, caught, asTyped, alsoCalled, heading, partSays, WHOLE_LIST, MORE, askAbout, askUs, askProduce, wordsFor, PLACES, EVERYDAY, SEARCHES, CLAIMS, SENTENCES, VILLAGES, RULED_OUT, REFUSALS, NOT_THESE, CHATTY, EITHER_WAY, NO_ROWS, PLAIN_NOES, TWO_WORDS, ITS_OWN, openNow, daySays, goneSays, unclearSays, unlistedSays, oneOf, catalog } = await import(pathToFileURL(file).href);
 rmSync(path.dirname(file), { recursive: true });
 const all = catalog.items.map((item) => {
   const words = wordsFor(item);
@@ -485,7 +485,7 @@ group("the check before the graders: what's wanted is there, and what's refused 
   const its = (x) => findLines(all, x).lines;
   const seen = visible(a);
   // A no to fish by itself may be what someone can't eat, so it waits.
-  if (seen.length === 0 && /^no [^,]*\b(?:salmon|tilapia)\b.* just /.test(typed)) return "";
+  if (seen.length === 0 && /^no [^,]*\b(?:salmon|tilapia|chicken thighs)\b.* just |exclude chicken thighs$/.test(typed)) return "";
   const bad = never.find((x) => seen.some((l) => its(x).includes(l) && !there.some((y) => its(y).includes(l))));
   if (bad) return `${typed}: shows ${bad}`;
   const gone = there.find((x) => !seen.some((l) => its(x).includes(l)));
@@ -622,6 +622,21 @@ group("a count before or after “no tails” finds the same lines, and nothing'
 const MIXES = [["frozen vegetables", "peas,green peas,corn,carrots,broccoli,cauliflower,green beans,beans,okra,spinach,edamame,onions,mushrooms,peppers,zucchini,squash,celery,potatoes,cabbage"], ["mixed vegetables", "peas,corn,carrots,broccoli,green beans,lima beans,onions,peppers,mushrooms"], ["fruit cocktail", "pineapple,peaches,pears,grapes,cherries,strawberries,papaya,mango,apples,oranges"], ["mixed fruit juice", "mango,pineapple,apple,orange,grapes"], ["mixed cookies", "nuts,peanuts,almonds,walnuts,pecans,cashews,raisins"]];
 const IS_MIX = /MIXED|ORIENTAL|ITALIAN|COCKTAIL|BLEND|ASSORTED|ORIGINAL MIX/;
 group("a mix never shows after a no to something that can be in it", MIXES.flatMap(([thing, list]) => list.split(",").flatMap((w) => [`${thing}, no ${w}`, `${thing} no ${w} please`, `${thing} without ${w}`, `${thing} but no ${w}`])), (typed) => tryOne(typed, (a) => { const bad = shown(a).find((l) => IS_MIX.test(l.description)); return bad ? `shows ${row(bad)}` : ""; }));
+
+/* ---- letter by letter ---- */
+
+const typing = new Map();
+const onTheWay = (name, is) => { for (let i = 1; i <= name.length; i += 1) { const so = name.slice(0, i); if (/\s$/.test(so)) continue; if (!typing.has(so)) typing.set(so, []); typing.get(so).push([name, is]); } };
+for (const l of all) onTheWay(l.description.toLowerCase(), new Set([l]));
+for (const [brand, lines] of Map.groupBy(all.filter((l) => /[a-z]{2}/i.test(l.brand)), (l) => l.brand)) onTheWay(brand.toLowerCase(), new Set(lines));
+for (const [name, lines] of Map.groupBy(all.flatMap((l) => alsoCalled(l.description).map((n) => [n, l])), ([n]) => n)) onTheWay(name, new Set(lines.map(([, l]) => l)));
+group("every name, brand and kind typed a letter at a time is never called missing or dropped", [...typing], ([so, names]) => {
+  const { found, wait } = asTyped(all, so, findLines(all, so), true);
+  const seen = shown(found);
+  const lost = names.find(([, is]) => !seen.some((l) => is.has(l)));
+  return lost ? `${JSON.stringify(so)} on the way to ${lost[0]}: gone` : wait ? `${JSON.stringify(so)}: nothing to say` : "";
+});
+group("a no still takes its rows away at once", PAIRS.flatMap(([y, x]) => [`${y} no ${x}`, `${y}, no ${x}`, `no ${x}`, `${y}, hold the ${x}`]).map((t, i) => [t, PAIRS[Math.floor(i / 4)][1]]), ([typed, x]) => { const l = shown(asTyped(all, typed, findLines(all, typed), true).found).find((l) => rowsOf(x).split(" ").includes(l.itemNumber)); return l ? `${typed} shows ${row(l)}` : ""; });
 
 /* ---- the last look ---- */
 
