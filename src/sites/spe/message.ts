@@ -6,16 +6,16 @@ export type Route = "either" | "air" | "sea";
 
 const plain = (pair: Pair, lang: Lang) => pair[lang].replaceAll("|", "");
 
-/** What the message box opens with: whatever the buyer typed, word for word, or one plain question about a line they tapped without typing. Empty for anything else. */
-export function starter(subject: Subject, lang: Lang): string {
-  if ("product" in subject) return "";
-  if (subject.text) return subject.text;
-  return "topic" in subject ? "" : plain(ourQuestion(subject)!, lang);
-}
+/** What the message box opens with: whatever the buyer typed, word for word, and nothing else. */
+export const starter = (subject: Subject): string => ("product" in subject ? "" : (subject.text ?? ""));
 
-/** Our plain question for this: what the box opens with for a line tapped by itself, and otherwise what is offered under it. */
+/** Our plain question for this, offered under the box. It goes in only when they tap it. */
 export function ourQuestion(subject: Subject): Pair | null {
-  if ("line" in subject && !subject.text) return line(subject.line).group === "food" ? copy.foodLineQuestion : copy.goodsLineQuestion;
+  if ("line" in subject && !subject.text) {
+    const { group, name } = line(subject.line);
+    const pair = group === "food" ? copy.foodLineQuestion : copy.goodsLineQuestion;
+    return { en: pair.en, ja: pair.ja.replace("{item}", name.ja) };
+  }
   if ("topic" in subject && subject.topic === "opening" && !subject.text) return copy.openingQuestion;
   return offerPair(subject);
 }

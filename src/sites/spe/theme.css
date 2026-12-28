@@ -401,16 +401,16 @@ html:has([data-site="spe"]) {
 /* --u is one drawing unit: 390 of them across a phone, 1280 across a desktop. */
 .spe-scene {
   /* The drawing gives way to the shelf, so its last line is on a phone's first screen. */
-  --u: min(100vw / 390, 1.5px, max(0.68px, (100svh - 460px) / 428));
+  --u: min(100vw / 390, 1.5px, max(0.68px, (100svh - 484px) / 428));
   --spare: max(0px, 100vw - 390 * var(--u));
   --sky-h: calc(226 * var(--u));
   background: linear-gradient(var(--sky) var(--sky-h), var(--sea) var(--sky-h));
 }
-/* On a short phone the drawing gets smaller once a line is picked, so the loaded plane, the ship and the shelf are all in view. */
+/* On a short phone the drawing is small from the start, so the plane, the ship and the shelf are all in view and a tap moves nothing. */
 @media (max-width: 899px) and (max-height: 743px) {
-  .spe-scene:has([data-picked]) {
-    --rest: 390px;
-    --u: min(100vw / 390, 0.68px, (100svh - var(--rest)) / 428);
+  .spe-scene {
+    --rest: 426px;
+    --u: min(100vw / 390, 0.68px, max(0.42px, (100svh - var(--rest)) / 428));
   }
 }
 .spe-view {
@@ -655,6 +655,12 @@ html:has([data-site="spe"]) {
     white-space: nowrap;
   }
 }
+.spe-pick-head .spe-pick-how {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
 .spe-pick-note {
   padding: 0 var(--pad) 16px;
   color: var(--soft);
@@ -705,6 +711,15 @@ html:has([data-site="spe"]) {
 }
 .spe-pick li button[aria-pressed="true"] {
   background: var(--sign);
+}
+@media (max-width: 899px) and (max-height: 743px) {
+  .spe-pick li button svg {
+    width: 60px;
+  }
+  /* The small letters keep clear of the horizon. */
+  :lang(en) .spe-h1 > span:last-child {
+    top: calc(227 * var(--u) + 3px);
+  }
 }
 /* The line a tap on the hold was for. */
 .spe-pick li button[data-pointed]:not([aria-pressed="true"]) {
@@ -802,11 +817,11 @@ html:has([data-site="spe"]) {
   :lang(en) .spe-h1 > span:first-child {
     top: calc(2 * var(--u));
   }
-  :lang(en) .spe-say {
+  .spe-say {
     min-height: 150px;
   }
-  .spe-scene:has([data-picked]) {
-    --rest: 412px;
+  .spe-scene {
+    --rest: 460px;
   }
   .spe-pick-head p {
     column-gap: 14px;
@@ -818,8 +833,7 @@ html:has([data-site="spe"]) {
 
 /* A phone held sideways: the drawing on the left, and everything to read and tap beside it. */
 @media (max-width: 899px) and (max-height: 480px) and (orientation: landscape) {
-  .spe-scene,
-  .spe-scene:has([data-picked]) {
+  .spe-scene {
     --u: min(50vw / 390, (100svh - 85px) / 428);
     --spare: calc(50vw - 390 * var(--u));
     display: grid;

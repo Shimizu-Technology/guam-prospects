@@ -78,7 +78,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const item = "line" in subject ? line(subject.line) : null;
   const byName = "product" in subject;
   const topic = "topic" in subject;
-  const opener = starter(subject, lang);
+  const opener = starter(subject);
 
   const key = `${lang} ${JSON.stringify(subject)}`;
   const draft = drafts.get(key);
@@ -86,7 +86,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   const [route, setRoute] = useState<Route>(draft?.route ?? "either");
   const [text, setText] = useState(draft?.text ?? opener);
   const [off, setOff] = useState(draft?.off ?? false);
-  const [ours, setOurs] = useState(draft?.ours ?? (item && !("text" in subject && subject.text) ? 0 : -1));
+  const [ours, setOurs] = useState(draft?.ours ?? -1);
   const [cut, setCut] = useState(draft?.cut);
   const [kept, setKept] = useState(draft?.kept ?? false);
   const latest = useRef<Draft>({ product, route, text, off, kept, ours, cut });
@@ -137,8 +137,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
   /** "Make that 2 cases of rice only", with noodles attached. Until they say, the message doesn't name noodles. */
   const moved = item !== null && !off && !kept && wrote && movedOn(item.id, theirs, "line" in subject ? subject.as : undefined);
   const asked: Subject = byName ? { product } : item && (off || moved) ? { topic: "general", text: text.trim() || " ", offer: item.group } : subject;
-  /** Offered under a box that opened with their own words, or empty. */
-  const offered = !off && opener !== question ? question : "";
+  const offered = off ? "" : question;
   const opening = topic && subject.topic === "opening";
 
   const fixed = (need: Need) => missing[need] && setMissing({ ...missing, [need]: undefined });
@@ -147,7 +146,7 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
     e.preventDefault();
     const gaps: Partial<Record<Need, Pair>> = {};
     if (byName && !product.trim()) gaps.product = copy.needProduct;
-    if (!byName && !text.trim()) gaps.text = copy.needQuestion;
+    if (!byName && (!item || off) && !text.trim()) gaps.text = copy.needQuestion;
     if (!business.trim()) gaps.business = copy.needBusiness;
     if (!reply.trim()) gaps.reply = copy.needReply;
     else if (!canReplyTo(reply)) gaps.reply = copy.checkReply;
@@ -280,14 +279,14 @@ export function Ask({ subject, onClose }: { subject: Subject; onClose: () => voi
                 </div>
               </fieldset>
             )}
-            <Field label={t(byName ? copy.questionOptional : copy.question)} hint={opening && t(copy.openingHint)} error={missing.text && t(missing.text)}>
+            <Field label={t(byName || (item && !off) ? copy.questionOptional : copy.question)} hint={opening && t(copy.openingHint)} error={missing.text && t(missing.text)}>
               {(state) => (
                 <textarea
                   {...state}
                   ref={box}
                   name="text"
                   rows={Math.max(opening || (offered && ours >= 0) ? 5 : 3, opener.split("\n").length + 2)}
-                  required={!byName}
+                  required={!byName && (!item || off)}
                   value={text}
                   placeholder={opening || (opener && !off) ? undefined : plain(byName || (item && !off) ? copy.questionHintItem : copy.questionHint)}
                   onChange={(e) => write(e.target.value)}

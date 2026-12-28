@@ -51,6 +51,8 @@ export interface Result {
   unlisted?: string[];
   /** Things they named and turned down, put off or already have, in their own words. The page says each one is left off, so none goes missing. */
   off?: string[];
+  /** What they wrote "hold" for, when that may mean set it aside or leave it off. */
+  hold?: string[];
   /** The rest is part of a Japanese sentence, which can't be cut and still say the same. The page says the whole message goes along. */
   rest?: boolean;
   /** The search has words that aren't plain searching or ordering, so it may mean the opposite. The page says so, and shows these only when asked: the lines for the parts that read plainly by themselves. Often none. */
@@ -1843,6 +1845,12 @@ function settled(typed: string): string {
     // "Why is there no soba", "you have no soba?", そばはないんですか: they want it.
     .replace(NONE_HERE, (whole, lead: string, a?: string, b?: string, c?: string) => { const one = (a ?? b ?? c)!; return goodsIn(one).length ? `${lead}do you have ${one}?` : whole; })
     .replace(NONE_HERE_JA, (whole, lead: string, one?: string, two?: string) => (goodsIn((one ?? two)!).length ? `${lead}${one ?? two}はありますか？` : whole))
+    // "Shoyu to miso, miso wa nashi de": soy sauce and miso, no miso. "Nori nuki de kome 3": no nori, three of rice.
+    .replace(/^\s*([a-z]+) to ([a-z]+)[\s,.]+([a-z]+)(?: (?:wa|ha))? (?:nashi|nuki|iranai|fuyou)(?: de)?[\s.!]*$/i, (whole, ...said: string[]) => (said.slice(0, 3).every((one) => goodsIn(one).length) ? `need ${said[0]}, ${said[1]}, no ${said[2]}` : whole))
+    .replace(/^\s*([a-z]+)(?: (?:wa|ha))? (?:nashi|nuki) de[\s,.]+([a-z]+)( \d+)?[\s.!]*$/i, (whole, no: string, one: string, many = "") => (goodsIn(one).length && goodsIn(no).length ? `no ${no}, need ${one}${many}` : whole))
+    // "Udon dake soba nashi": just udon, no soba.
+    .replace(/^\s*([a-z]+(?: [a-z]+)?) (?:dake|nomi)(?: de)?[\s,.]+([a-z]+(?: [a-z]+)??)(?: (?:wa|ha))? (?:nashi|nuki|iranai|fuyou)(?: de)?[\s.!]*$/i, (whole, one: string, no: string) => (goodsIn(one).length && goodsIn(no).length ? `need ${one}, no ${no}` : whole))
+    .replace(/^\s*([a-z]+(?: [a-z]+)??)(?: (?:wa|ha))? (?:nashi|nuki|iranai|fuyou)(?: de)?[\s,.]+([a-z]+(?: [a-z]+)?) (?:dake|nomi)(?: de)?[\s.!]*$/i, (whole, no: string, one: string) => (goodsIn(one).length && goodsIn(no).length ? `no ${no}, need ${one}` : whole))
     // "Please don't be late" is about the truck.
     .replace(/[\s,;.!-]*\b(?:(?:and|but|please|pls|plz)\s+)*(?:do not|don['’]?t) (?:(?:(?:be|come|arrive|get here|deliver|send|bring)(?: (?:it|them|this))? )?(?:too |so )?late(?: (?:like|as) (?:last (?:time|week|month)|always|usual|before))?|delay|keep us waiting|make us wait|take too long|forget(?: (?:us|it|this))?)(?: (?:again|this time|please|pls|plz))*(?=\s*(?:$|[.,;!\n]))/gi, "")
     // どうして納豆がないんですか？毎週頼んでいます: the second sentence goes in the message.
@@ -1855,10 +1863,12 @@ function settled(typed: string): string {
   text = counted(text);
   text = text.replace(/\b86(?:['’]?d)? the (?=[a-z])/gi, "cancel the ");
   // "Hold rice" on an order takes it off. "Hold rice for me" doesn't.
+  // By itself, "hold rice for the moment" could be a no, so it lists nothing.
+  text = text.replace(/^(\W*(?:(?:hi|hello|hey|hafa adai|good (?:morning|afternoon|evening|day)|konnichiwa|ohayou?|sorry|thanks|thank you|please)[\s,]+)*)hold (?:on to |off on )?(?:the )?([^,;.!?\n]+?) for (?:now|the (?:moment|time being)|a (?:while|bit))(?:[\s,]+(?:please|pls|plz|thanks|thank you|thx|tnx|ty))*[\s.!]*$/i, "$1cancel the $2");
   if (refuses(text) || /^\W*hold\b/i.test(text.replace(HELLO, ""))) text = text.replace(HELLO, "") || text;
   text = text.replace(/(^|[;,.!\n]\s*|\b(?:and|then)\s+)(?:hold|nix|ditch|scrap)\s+(?:off on\s+)?(?:the\s+)?(?=[a-z])/gi, (said, lead: string, at: number) => {
     const next = text.slice(at + said.length);
-    return starts(next) && !/^[^,;.!\n]*\b(?:for (?!now)|til|till|until|by|at|please hold)\b/i.test(next) ? `${lead}cancel the ` : said;
+    return starts(next) && !/^[^,;.!\n]*\b(?:for (?!this|today)|til|till|until|by|at|please hold)\b/i.test(next) ? `${lead}cancel the ` : said;
   });
   // "Cancel the rice keep the udon", 米は保留、うどんは2倍で.
   if (/\b(?:cancel|hold|nix|ditch|scrap|drop|scratch|skip|remove|forget|bin|no)\b/i.test(text)) {
@@ -1873,11 +1883,13 @@ const tidy = (text: string): Tidied => oneLeftOff(text) ?? { text, gone: [] };
 
 /** Words beside an order that aren't things to order. */
 const NOT_ASKED_FOR = /^(?:no|not|sorry|thanks?|smell|taste|flavou?r|firm|soft|spicy|sweet|cheap|fresh|good|best|nice)\b|味$|^(?:週|月|毎)/i;
+const JOINED = /^(?:(?:but|and|or|so|then|also|plus|with|just)(?![a-z])[\s,]*)+/i;
 /** Marks what stands in a longer order, is on no line, and by itself gets a way to ask: paper plates, 紙皿. */
 function ownAnswers(read: Result): Result {
   // "... with salmon? 10 lbs": how much isn't a thing to order.
-  const also = read.also?.filter((part) => !/^[\s.,!]*\d+(?:[.,]\d+)?\s*(?:cs|cases?|bx|box(?:es)?|bags?|packs?|pcs?|pieces?|ea|dz|dozen|kgs?|kilos?|g|lbs?|pounds?|oz|gal(?:lons?)?|bottles?|cans?|ケース|箱|袋|個|本|枚|パック|キロ|kg)[\s.,!]*$/i.test(part));
-  const result = also?.length === read.also?.length ? read : { ...read, also: also!.length ? also : undefined };
+  // "... but take out tofu": the "but" isn't either.
+  const also = read.also?.map((part) => part.replace(JOINED, "")).filter((part) => part && !/^[\s.,!]*\d+(?:[.,]\d+)?\s*(?:cs|cases?|bx|box(?:es)?|bags?|packs?|pcs?|pieces?|ea|dz|dozen|kgs?|kilos?|g|lbs?|pounds?|oz|gal(?:lons?)?|bottles?|cans?|ケース|箱|袋|個|本|枚|パック|キロ|kg)[\s.,!]*$/i.test(part));
+  const result = also?.join() === read.also?.join() ? read : { ...read, also: also!.length ? also : undefined };
   const unlisted = result.found.length ? result.also?.filter((part) => {
     if (NOT_ASKED_FOR.test(part) || (isJapanese(part) ? part.length > 14 : part.split(/\s+/).length > 5)) return false;
     const alone = wholeMessage(part);
@@ -2053,8 +2065,10 @@ function plainOrder(typed: string): Result | null {
   const found = read.found.flatMap((one) => forThem(one, wanted.filter((item) => lines(item).includes(one.line.id)).map(word), denied.some((no) => lines(no).includes(one.line.id)), never).map((row) => (kinds.size && "as" in row.subject && row.subject.as ? { ...row, subject: { ...row.subject, brief: true, crate: true } as Subject } : row)));
   if (!found.length) return null;
   const back = (text: string) => undo.reduce((now, [after, before]) => now.replace(after, before), text);
-  const off = [...new Set(denied.filter((one) => !kinds.has(one)).map((one) => back(word(one))))];
-  return { ...read, found, no: denied.length > 0 || undefined, off: off.length ? off : undefined, also: read.also?.map(back) };
+  const either = new Set(clauses.filter(({ hold }) => hold).flatMap(({ text }) => letters(text).map(at)));
+  const hold = [...new Set([...either].filter((one) => denied.includes(one)).map((one) => back(word(one))))];
+  const off = [...new Set(denied.filter((one) => !kinds.has(one) && !either.has(one)).map((one) => back(word(one))))];
+  return { ...read, found, no: denied.length > 0 || undefined, off: off.length ? off : undefined, ...(hold.length ? { hold } : {}), also: read.also?.map(back) };
 }
 /** One card, without a word or a picture of anything they turned down. When it covers that too, it goes by what they asked for. */
 function forThem(one: Found, asked: string[], covers: boolean, never: readonly string[]): Found[] {

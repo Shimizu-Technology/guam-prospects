@@ -119,7 +119,7 @@ export function Range() {
   }, [searching]);
   /** Their words are in the box and the search isn't here yet. Asking already works. */
   const waiting = searching && typeof finder !== "object";
-  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
+  const read: Pick<Result, "held" | "alcohol" | "diet" | "no" | "left" | "topic" | "also" | "rest" | "exact" | "other" | "browse" | "off" | "hold" | "unlisted"> & { found: { line: Line; subject: Subject }[] } = !typed
     ? EVERYTHING
     : typeof finder === "object"
       ? (typing ? finder.soFar(query) : finder.search(query))
@@ -187,7 +187,7 @@ export function Range() {
     if (!found.length) return null;
     if (!searching) return <span>{t(copy.pickOne)}</span>;
     const one = found.length === 1;
-    const { diet, rest, off, unlisted } = result;
+    const { diet, rest, off, hold, unlisted } = result;
     const exact = result.exact || typing;
     // What no line lists has its own answer below.
     const beside = result.also?.filter((part) => !unlisted?.includes(part));
@@ -208,6 +208,7 @@ export function Range() {
             {lang === "ja" ? off.join("、") : ` ${off.join(", ")}.`}
           </span>
         )}
+        {hold && <span className="spe-also">{t(copy.hold, { item: hold.join(lang === "ja" ? "」「" : ", ") })}</span>}
         {rest && <span className="spe-also">{t(copy.allOfIt)}</span>}
         <span>{t(diet ? copy.cantTell : copy.pickOne)}</span>
       </>

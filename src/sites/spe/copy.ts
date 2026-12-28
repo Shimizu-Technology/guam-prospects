@@ -51,13 +51,15 @@ export const home = {
     "水平線を境に上下に分かれたイラスト。上に貨物機、下に貨物船があり、どちらも断面から積み荷が見えます。左に東京、右にグアム・ハーモンの S.P.E. GUAM の倉庫があります。",
   ),
   pick: p("What do you need from Japan?", "どのような|日本食材を|お探しですか？"),
-  pickNote: p("Our Tokyo parent exports these. Pick one.", "東京の親会社が|輸出している|品目から|お選びください。"),
+  /** Over the shelf, before anything is tapped. */
+  pickHow: p("Pick a food to load the plane and ship.", "食材を選ぶと、|飛行機と船に|積み込まれます。"),
+  pickNote: p("Our Tokyo parent exports these.", "東京の親会社が|輸出している|品目です。"),
   all: p("Browse product\u00a0lines", "品目一覧を|見る"),
   search: p("Search products", "品目を検索"),
   /** Under a pick. We don't know how each line travels, so it says to ask. */
   picked: p("Our Tokyo parent exports this line. Ask our Harmon warehouse how it ships.", "東京の親会社が|輸出している|品目です。|輸送方法については、|お問い合わせください。"),
   /** After a tap on a hold too small to choose from. */
-  outlined: p("Tap the outlined item to load it.", "枠で囲まれた品目を|タップすると、|積み込まれます。"),
+  outlined: p("Tap the outlined item to load it.", "下の棚で|枠の付いた品目を|タップすると、|飛行機と船に|積み込まれます。"),
   ask: p("Ask us", "お問い合わせ"),
   /** Beside a picked line, whose own button already says "Ask us". */
   askOther: p("General question", "その他のお問い合わせ"),
@@ -66,7 +68,7 @@ export const home = {
   shelfBody: p("Tokyo Mart in Tamuning is our own grocery store. It opened in 1974. If something on the shelf belongs on your menu, ask our Harmon warehouse about buying it wholesale.", "TOKYO MART（東京マート）は、|当社が|タムニングで|運営する|日本食料品店です。|1974年に|開店しました。|店頭で|気になる商品が|見つかりましたら、|業務用の|仕入れについては、|当社（ハーモン倉庫）まで|お問い合わせください。"),
   shelfLink: p("About Tokyo Mart", "TOKYO MART について"),
 
-  past: p("In the early days: two air shipments a week and one ship a month.", "創業当初は、|航空便は週2回、|船便は月1回でした。"),
+  past: p("In the early days: two air shipments a week and one ship a month.", "創業当初の|定期便は、|航空便が週2回、|船便が月1回でした。"),
   pastBody: p(
     "S.P.E. (Guam) Inc. was set up in April 1972, when Japanese hotels were opening in Guam and Saipan and their kitchens wanted Japanese vegetables. Exports to Guam started that June. In those early days our Tokyo parent, Sun Pacific Enterprise, ran its own regular shipments by air and by sea.",
     "S.P.E. (Guam) Inc. は、|1972年4月に|設立されました。|グアムや|サイパンに|日系ホテルが|相次いで開業し、|日本の野菜を|はじめとする|食材が|求められていた|時代です。|同年6月には、|グアム向けの|輸出が|始まりました。|当時は|東京の親会社、|サン・パシフィック・|エンタープライズが、|航空便と船便で|独自に|定期輸送を|行っておりました。",
@@ -112,6 +114,8 @@ export const range = {
   also: p("Also in your question:", "あわせて|ご入力いただいた|内容："),
   /** Before the things they turned down, put off or already have. */
   off: p("Not part of this search:", "今回の検索から|除いた商品："),
+  /** "Hold the rice for Friday" may mean keep it for them, or leave it off. */
+  hold: p("You wrote “hold” for {item}. Tell us in your question if you want it set aside or left off.", "「{item}」は、|お取り置きか、|今回は不要かを|お問い合わせ内容に|お書き添えください。"),
   alcoholTitle: p("Alcoholic drinks aren’t shown here.", "酒類は|掲載しておりません。"),
   alcoholBody: p("Ask S.P.E. (Guam) Inc. about them.", "当社まで|お問い合わせください。"),
   tradeTitle: p("Ask about buying wholesale.", "卸売について|お問い合わせください。"),
@@ -125,8 +129,8 @@ export const range = {
   emptyTitle: p("We couldn’t match that wording.", "一致する品目が|見つかりませんでした。"),
   emptyBody: p("This page shows kinds of goods, not every product. Ask us, and your words go in the message.", "このページに|掲載しているのは、|商品の大まかな|分類のみです。|一覧にない商品も、|ご入力内容のまま|お問い合わせいただけます。"),
   /** Something they don't want, and nothing about what is in it. */
-  leftOutTitle: p("We’ll use your exact wording.", "除外のご希望を|含むため、品目は|表示しておりません。"),
-  leftOutBody: p("Ask about availability.", "ご入力内容のまま、|お問い合わせください。"),
+  leftOutTitle: p("We couldn’t tell which items to include.", "どの商品を|お探しか|判断できませんでした。"),
+  leftOutBody: p("Ask Harmon with your original message.", "入力した内容のまま|お問い合わせいただけます。"),
   /** An allergy, a diet, or what is in it. */
   dietBody: p("Ingredients, allergens and other product details aren’t listed here. Ask us, and your words go in the message.", "原材料や|アレルギー対応などの|詳細は|掲載しておりませんので、|ご入力内容のまま|お問い合わせください。"),
   emptyAsk: p("Ask our Harmon warehouse", "この内容で|お問い合わせ"),
@@ -240,12 +244,12 @@ export const ask = {
   questionOptional: p("Your question (optional)", "お問い合わせ内容|（任意）"),
   /** Our label over their words in the message. Nothing is ever added to the words. */
   fromSite: p("Question from the website:", "お問い合わせ内容："),
-  /** No line breaks inside a sentence: these go into a text box the buyer can edit. */
+  /** Offered for a line tapped by itself, and added only when tapped. The marks are only for that link. */
   foodLineQuestion: p(
     "Which of these can you supply, and in what sizes? How long would they take to reach us?",
-    "この品目で取り扱っている商品と、それぞれの規格・入数・納期の目安を教えてください。",
+    "{item}で|取り扱いのある商品と、|各商品の|規格・入数・|納期の目安を|教えてください。",
   ),
-  goodsLineQuestion: p("Which of these can you supply? What options are there, and what is the lead time?", "この品目で取り扱っている商品と、それぞれの仕様・納期の目安を教えてください。"),
+  goodsLineQuestion: p("Which of these can you supply? What options are there, and what is the lead time?", "取り扱いのある|{item}と、|各商品の仕様・|納期の目安を|教えてください。"),
   /** Offered under the buyer's own words, and added only when tapped. {q} is one of the two below, whose marks are only for this link. */
   offer: p("Add “{q}”", "次の文を追加：|「{q}」"),
   foodQuestion: p(

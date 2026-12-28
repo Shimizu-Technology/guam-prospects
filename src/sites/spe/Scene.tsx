@@ -75,13 +75,21 @@ export function Scene() {
    * The hold was tapped where its bays are too small to choose from: bring that line on the shelf into view and mark it.
    * The same place again loads it, and a loaded hold has one thing in it, so a tap takes that back.
    */
+  const leading = useRef(false);
   function point(id: GoodsId) {
     if (id === picked || id === pointed) return pick(id);
     const button = shelf.current?.children[PICKS.indexOf(id)]?.querySelector("button");
     if (!button) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    leading.current = true;
     button.focus({ preventScroll: true });
-    button.scrollIntoView({ block: "nearest", inline: "center", behavior: still ? "auto" : "smooth" });
+    leading.current = false;
+    const behavior = still ? "auto" : "smooth";
+    const row = shelf.current!;
+    const box = button.getBoundingClientRect();
+    // With the picture already on the screen only the shelf moves, never the page.
+    if ((button.querySelector("svg")?.getBoundingClientRect().bottom ?? box.bottom) <= window.innerHeight) row.scrollBy({ left: box.left + box.width / 2 - row.getBoundingClientRect().left - row.clientWidth / 2, behavior });
+    else button.scrollIntoView({ block: "nearest", inline: "center", behavior });
     setPointed(id);
   }
 
@@ -153,6 +161,7 @@ export function Scene() {
       <div className="spe-pick">
         <div className="spe-pick-head">
           <h2 id="pick">{t(copy.pick)}</h2>
+          <p className="spe-pick-how">{t(copy.pickHow)}</p>
           <p>
             <SiteLink to="range" className="spe-link">
               {t(copy.search)}
@@ -162,7 +171,7 @@ export function Scene() {
             </button>
           </p>
         </div>
-        <ul ref={shelf} aria-labelledby="pick" onScroll={(e) => (visit.current.moved = e.currentTarget.scrollLeft)} onFocus={(e) => e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
+        <ul ref={shelf} aria-labelledby="pick" onScroll={(e) => (visit.current.moved = e.currentTarget.scrollLeft)} onFocus={(e) => !leading.current && e.target.matches(":focus-visible") && e.target.scrollIntoView({ block: "nearest", inline: "center" })}>
           {PICKS.map((id) => (
             <li key={id}>
               <button type="button" aria-pressed={picked === id} data-pointed={pointed === id || undefined} onBlur={() => setPointed(null)} onClick={() => pick(id)} onKeyDown={(e) => press(e, id)}>

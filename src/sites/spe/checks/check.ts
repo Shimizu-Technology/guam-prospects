@@ -1,6 +1,6 @@
 import { movedOn, search, soFar } from "../find";
 import { LISTED as LINES, listed as line } from "../listed";
-import { add, message, offer, starter } from "../message";
+import { add, message, offer, ourQuestion, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
 import { ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
@@ -43,7 +43,7 @@ function problem(query: string): string | null {
   const typed = query.trim();
   for (const subject of asks(query)) {
     for (const lang of ["en", "ja"] as Lang[]) {
-      const draft = starter(subject, lang);
+      const draft = starter(subject);
       if (draft !== typed) return `the draft is "${draft}"`;
       const item = "line" in subject ? `${(subject.close ? CLOSEST : ITEM)[lang]}${titled(subject, line(subject.line).name[lang].replaceAll("|", ""), lang)}\n\n` : "";
       const whole = (text: string) => `${item}${LABEL[lang]}\n${text}\n\nTest Kitchen\nchef@example.com`;
@@ -57,11 +57,11 @@ function problem(query: string): string | null {
   return null;
 }
 
-// A line tapped with nothing typed opens with the plain question, and no route.
+// A line tapped with nothing typed opens with an empty box. Our question is only offered, and names the line in Japanese.
 for (const { subject } of search("").found) {
   for (const lang of ["en", "ja"] as Lang[]) {
-    const draft = starter(subject, lang);
-    check("tapped lines", `${JSON.stringify(subject)} (${lang})`, String(draft.length > 10 && offer(subject, lang) === null && !ROUTE.test(message(subject, lang, { ...untouched, text: draft }))), "true");
+    const draft = starter(subject);
+    check("tapped lines", `${JSON.stringify(subject)} (${lang})`, String(draft === "" && ourQuestion(subject)![lang].length > 10 && !ourQuestion(subject)!.ja.includes("{") && !ROUTE.test(message(subject, lang, { ...untouched, text: draft }))), "true");
   }
 }
 
@@ -151,7 +151,7 @@ for (const text of odd) {
     check("odd characters and long orders", `"${query.slice(0, 40)}" (${query.length})`, String(wrongs), "null");
   }
 }
-check("odd characters and long orders", "a long order keeps its last words", String(LONG.length > 1200 && problem(LONG) === null && starter(asks(LONG)[0]!, "en").endsWith("absolutely no peanuts")), "true");
+check("odd characters and long orders", "a long order keeps its last words", String(LONG.length > 1200 && problem(LONG) === null && starter(asks(LONG)[0]!).endsWith("absolutely no peanuts")), "true");
 
 // Part of a longer word isn't the thing: タコライス isn't rice.
 for (const word of new Set(every)) {
@@ -296,7 +296,7 @@ if (lost.length) {
 }
 
 for (const { subject, route, ...want } of MESSAGES) {
-  for (const lang of ["en", "ja"] as Lang[]) check("messages", `message (${lang})`, message(subject, lang, { route, text: starter(subject, lang), business: "Test Kitchen", reply: "chef@example.com " }), want[lang]);
+  for (const lang of ["en", "ja"] as Lang[]) check("messages", `message (${lang})`, message(subject, lang, { route, text: starter(subject), business: "Test Kitchen", reply: "chef@example.com " }), want[lang]);
 }
 console.log(`${Object.entries(counts).map(([name, count]) => `${count} ${name}`).join(", ")}: ${wrong} wrong.`);
 if (wrong) throw new Error("Search or message check failed.");
