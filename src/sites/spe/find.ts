@@ -1676,7 +1676,7 @@ export function search(query: string, wanted?: boolean): Result {
 }
 const LESS = /控え|ひかえ|少なめ|すくなめ|低め|低塩|薄味|カフェイン|糖|甘さ|カロリー|アレルギ|栄養|繊維|原料|化学調味|着色|香料|保存料|添加|\b(?:salty?|sugar|sweet|caffeine|decaf|calorie)/i;
 /** Everyday words with the kana of one of ours in them: はしばらく has no はし in it, and パスします no すし. */
-const NOT_GOODS = /パスし(?:ます|て)|しばらく|したい|ただし|(?<=[いりきぎちしえけせてねべめれ])(?:ます|たい)|でした|ペットボトル|カット(?:で|し)/g;
+const NOT_GOODS = /パスし(?:ます|て)|しばらく|したい|ただし|(?<=[いりきぎちしえけせてねべめれ])(?:ます|たい)|でした|ペットボトル|タイプ|カット(?:で|し)/g;
 /** The words of a message, for the lists in whole.ts. */
 export function known(typed: string): Known[] {
   const kinds: Partial<Record<Kind, Known["kind"]>> = { product: "thing", alcohol: "thing", attr: "how", claim: "how", size: "amount", other: "other", elsewhere: "other" };
@@ -1702,7 +1702,8 @@ const hasOn = (one: Found, word: string) => says(onCard(one), word) || (word.len
 function surely(query: string, read: Result): Result {
   const rows = read.found.length ? read.found : (read.held ?? []);
   if (!rows.length || read.browse || !isJapanese(query)) return read;
-  const plain = labels(amounts(query.normalize("NFKC").trim()) ?? query);
+  // タモンで居酒屋を開きます: who is asking, and no part of the order.
+  const plain = aboutThem(labels(amounts(query.normalize("NFKC").trim()) ?? query), true);
   const { ok, sign, refused: turned, wanted, later } = understand(plain, known(plain));
   // うどんは今週、そばは来週: a card they share is only for the udon.
   const lines = (one: Known) => linesOf2(parted(one).at(-1)!).map(({ id }) => id);
