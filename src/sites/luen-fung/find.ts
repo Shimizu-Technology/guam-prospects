@@ -33,6 +33,8 @@ import { alsoMeans, mustSay, PLAIN_OF, saysHow, UN } from "./means";
 import { Reworded, noesIn, saidAgain, thingsIn, type Again } from "./kinds";
 import { readNoes, type Is, type No } from "./noes";
 import { asTyped, opposites, withoutParts } from "./trade";
+import { lessRefused } from "./lastcheck";
+import { AMOUNT_FIRST, NO_FIRST, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
 
 export type { Line } from "./read";
@@ -84,6 +86,10 @@ export interface Found {
   day?: Day;
   /** The one phrase that couldn't be told apart, in their words. It's said once, over all of it. */
   unclear?: string;
+  /** What they both asked for and said no to. A person has to ask which. */
+  torn?: string[];
+  /** All of one thing but the brands they don't want: its name. */
+  others?: string;
 }
 /** What there's nothing left of, and its one brand if that's all there is. */
 export interface Gone {
@@ -327,6 +333,14 @@ function bookOf(all: Line[]): Book {
     }
     for (const w of r.brand) brands.add(w);
   }
+  const names = new Set(all.map((l) => l.brand.toLowerCase()).filter(Boolean));
+  learn({
+    brand: (name) => names.has(name.toLowerCase().trim()),
+    spelled: (word) => {
+      if (word.length < 5 || words.has(word) || words.has(single(word)) || brands.has(word) || isRealWord(word) || isEveryday(word) || FOODS_REFUSED.some((food) => food === single(word))) return undefined;
+      return FOODS_REFUSED.find((food) => food[0] === word[0] && Math.min(slips(word, food), slips(single(word), food)) === 1) ?? meant({ every: all, words, brands }, word)[0];
+    },
+  });
   return (book = { every: all, words, brands });
 }
 
@@ -2665,17 +2679,70 @@ function standIn(typed: string, pages: Book): { text: string; back: (said: strin
 }
 /** What they asked for. The page puts it through `asTyped`, whose last step is the check on what they said no to. */
 export function findWanted(all: Line[], typed: string): Found {
+  bookOf(all);
+  const { text, back } = plainly(typed);
+  const numbers = tornNumbers(text);
+  if (numbers) return { ...(/[a-z\d]/i.test(numbers.rest) ? inPieces(all, numbers.rest) : { ...NOTHING, kind: "unsure" }), no: true, torn: numbers.torn };
+  const found = inPieces(all, text);
+  const torn = tornNames(text);
+  const own = torn.length > 0 ? { ...found, torn, leftOut: found.leftOut.filter((out) => !torn.some((name) => out.toLowerCase().includes(name.toLowerCase()))) } : { ...found, others: otherBrands(all, found, text) };
+  return text === typed ? own : inTheirWords(own, back);
+}
+const inTheirWords = (found: Found, back: (said: string) => string): Found => ({
+  ...found,
+  leftOut: found.leftOut.map(back),
+  missed: found.missed?.map(back),
+  unclear: found.unclear && back(found.unclear),
+  parts: found.parts.map((p) => ({ ...p, typed: back(p.typed), name: back(p.name), missed: p.missed?.map(back) })),
+});
+/** "Soy sauce, no Kikkoman": the thing's name, when all that's gone is a brand and every line left prints another one. */
+function otherBrands(all: Line[], found: Found, typed: string): string | undefined {
+  if (found.kind !== "all" || found.guess || found.parts.length > 0 || found.lines.length === 0 || found.lines.some((l) => !l.brand)) return undefined;
+  const brands = new Set(all.map((l) => l.brand.toLowerCase()));
+  const noes = refusals(typed).refused.map((stems) => inFull(typed, stems)?.toLowerCase());
+  if (noes.length === 0 || !noes.every((no) => no && brands.has(no))) return undefined;
+  const [name, ...more] = thingsNamed(noes.reduce<string>((text, no) => text.toLowerCase().replace(no ?? "", " "), typed), bookOf(all)) ?? [];
+  return name && more.length === 0 ? name : undefined;
+}
+/** "Never the pre-cooked" and "but" are no items, so an order never counts them as one. */
+const counted = (found: Found): Found => ({ ...found, parts: found.parts.map((p, i) => (p.lines.length === 0 && p.kind !== "note" && ((i > 0 && NO_FIRST.test(p.typed)) || /^\W*(?:(?:but|leave|out|off|plus|and|also|then)\W*)+$/i.test(p.name)) ? { ...p, kind: "note" as const, missed: undefined, gone: undefined, cant: undefined } : p)) });
+/** Everything a search came up with. */
+const rowsIn = (found: Found) => [...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)];
+/**
+ * An order with a no in the middle of it. If reading it whole lost one of the items, each is looked up by itself with its
+ * own no, and nothing's left out without a word. The last check still goes over every line with all of what they typed.
+ */
+function inPieces(all: Line[], typed: string): Found {
+  const whole = counted(oneByOne(all, typed));
+  if (whole.guess || whole.facts.length > 0 || whole.browse || typed.length > 600 || ABOUT_THEM.test(typed.toLowerCase()) || NO_SWAP.test(typed) || HANGS.test(typed)) return whole;
+  const pages = bookOf(all);
+  const linesOf = (piece: string) => { const its = lookUp(all, pages, hear(piece).core, false); return its?.exact ? its.found : []; };
+  const same = (a: string, b: string) => { const its = linesOf(a); return linesOf(b).some((l) => its.includes(l)); };
+  const pieces = piecesOf(typed, { listed: (piece) => linesOf(piece).length > 0, same, alike: (a, b) => (thingsNamed(a, pages) ?? []).length > 0 && (same(a, b) || linesOf(a).some((l) => linesOf(b).some((o) => l.places.some((p) => o.places.includes(p))))) });
+  if (!pieces || pieces.length > 8) return whole;
+  // What could make someone ill is a question about the whole order.
+  if (pieces.some((p) => p.no && refusals(p.typed).refused.some((stems) => mayHurt(inFull(p.typed, stems) ?? stems.join(" "))))) return whole;
+  const shown = new Set(rowsIn(lessRefused(whole, typed)));
+  const each = pieces.map((piece) => ({ piece, found: counted(lessRefused(oneByOne(all, piece.typed), piece.typed)) }));
+  if (each.some(({ found }) => found.guess || found.kind === "service")) return whole;
+  const lost = each.some(({ piece, found }) => { const its = rowsIn(found); return its.length > 0 ? !its.some((l) => shown.has(l)) : !whole.unclear && !whole.missed?.some((name) => piece.item.includes(name)) && !whole.parts.some((p) => p.typed.includes(piece.item)); });
+  if (!lost) return whole;
+  return { ...NOTHING, kind: "order", no: true, produce: each.some(({ found }) => found.produce), leftOut: [...new Set(each.flatMap(({ found }) => found.leftOut))], parts: each.flatMap(({ piece, found }) => (found.parts.filter((p) => p.kind !== "note").length > 1 ? found.parts : [asPart(piece, found)])) };
+}
+const asPart = ({ typed, item }: Piece, found: Found): OrderPart => ({
+  typed,
+  name: hear(item.replace(AMOUNT_FIRST, " ").replace(/^\s*of /i, "")).core || item,
+  kind: found.lines.length + found.close.length === 0 ? (found.kind === "none" ? (found.produce ? "produce" : "none") : "unsure") : found.lines.length > 0 && found.kind === "all" ? "all" : "closest",
+  lines: found.lines.length > 0 ? found.lines : found.close,
+  missed: found.missed,
+  gone: found.gone,
+  cant: found.cant,
+});
+function oneByOne(all: Line[], typed: string): Found {
   const other = standIn(typed, bookOf(all));
   const found = other && wantedIn(all, other.text);
   if (!found || found.guess || cameToNothing(found) || ![...found.lines, ...found.close, ...found.parts.flatMap((p) => p.lines)].every(other.fits)) return wantedIn(all, typed);
-  const { back } = other;
-  return {
-    ...found,
-    leftOut: found.leftOut.map(back),
-    missed: found.missed?.map(back),
-    unclear: found.unclear && back(found.unclear),
-    parts: found.parts.map((p) => ({ ...p, typed: back(p.typed), name: back(p.name), missed: p.missed?.map(back) })),
-  };
+  return inTheirWords(found, other.back);
 }
 function wantedIn(all: Line[], typed: string): Found {
   const found = readWanted(all, typed);
@@ -3567,6 +3634,8 @@ const SEAFOOD: [RegExp, RegExp][] = [
 ];
 /** What people can't eat, or won't. A no to one of these could be about every line, so it isn't read as which of them. */
 const MAY_BE_ALLERGY = /^(?:pork|pig|hog|swine|beef|meat|chicken|poultry|turkey|lamb|fish|seafood|shellfish|shrimp|prawn|crab|lobster|clam|oyster|mussel|scallop|squid|octopus|egg|milk|dairy|cheese|butter|cream|nut|peanut|almond|cashew|walnut|pecan|soy|soya|tofu|wheat|flour|gluten|sesame|msg|sugar|salt|alcohol|wine|gelatin|lard|ham|bacon)$/;
+/** What a misspelled no is most likely about, whether or not the list has it. */
+const FOODS_REFUSED = "pork bacon beef chicken turkey shrimp prawn lobster oyster mussel scallop squid octopus seafood shellfish peanut almond cashew walnut pecan sesame wheat gluten dairy cheese butter sugar gelatin alcohol onion garlic".split(" ");
 /** Brands people name for these things that aren't on this list, so it can be said that they're not. */
 const UNLISTED = new Set("tyson,perdue,foster farms,pilgrims,pilgrims pride,sanderson,sanderson farms,koch,butterball,jennie-o,jennie o,hormel,spam,oscar mayer,ball park,hebrew national,nathans,johnsonville,jimmy dean,farmer john,farmland,smithfield,hillshire,hillshire farm,armour,sysco,us foods,costco,kirkland,great value,walmart,members mark,sams choice,trader joes,jif,skippy,smuckers,goya,del monte,dole,hunts,heinz,frenchs,hellmanns,best foods,kraft,velveeta,philadelphia,land o lakes,challenge,darigold,tillamook,sargento,daisy,chobani,yoplait,barilla,ronzoni,buitoni,prego,ragu,rao,raos,classico,mccormick,lawrys,mortons,morton,kosher salt diamond,tabasco,crystal,franks,franks redhot,cholula,tapatio,huy fong,sriracha huy fong,wesson,crisco,mazola,bertolli,pam,gold medal,king arthur,pillsbury,bisquick,betty crocker,duncan hines,dominos,domino,imperial,c&h,uncle bens,mahatma,calrose botan,botan,nishiki,kokuho,kokuho rose,tamanishiki,homai,dynasty,yamasa,aloha,aloha shoyu,san-j,datu puti,silver swan,mama sita,mama sitas,ufc,jufran,rufina,tiparos,squid brand,three crabs,red boat,maggi,knorr,nissin,maruchan,sapporo ichiban,nongshim,indomie,lucky me,mccain,ore-ida,ore ida,simplot,cavendish,starkist,chicken of the sea,bumble bee,ligo,mega,555,century,century tuna,king oscar,bush,bushs,campbells,swanson,progresso,nabisco,keebler,lays,doritos,pepperidge farm,sara lee,entenmanns,dixie,solo,chinet,hefty,glad,ziploc,reynolds,saran,scott,charmin,bounty,cottonelle,kleenex,angel soft,brawny,clorox,lysol,dawn,palmolive,ajax,joy,tide,gain,dreyers,haagen-dazs,haagen dazs,ben & jerrys,breyers,blue bunny,coke,pepsi,sprite,gatorade,folgers,maxwell house,starbucks,lipton,nestle,hersheys,ghirardelli,coffee-mate,coffee mate,carnation".split(","));
 /** "tyson" as Tyson. */

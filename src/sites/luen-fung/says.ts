@@ -40,6 +40,11 @@ export const leftOutSays = (out: string[]) => `Left out: ${listed(out.map((text)
 export const goneSays = ({ name, brand }: Gone) => (brand ? `The ${short(name)} on our list ${/[^s]s$/.test(name) ? "are" : "is"} all ${brand}. Ask us about others.` : "Everything we list for that is what you left out. Ask us about others.");
 /** One phrase that couldn't be told apart, said once over all of it and never again under each. */
 export const unclearSays = (phrase: string, of: number) => `We couldn’t narrow down “${[...phrase].length > 60 ? `${[...phrase].slice(0, 58).join("")}…` : phrase}”. Ask us about ${of < 2 ? "it" : of === 2 ? "both items" : `all ${NUMBERS[of] ?? of} items`}.`;
+/** They asked for it and said no to it in the same breath. */
+export const tornSays = (torn: string[]) => `You asked for ${listed(torn.map((name) => `“${short(name)}”`))} and left ${torn.length < 2 ? "it" : "them"} out. Ask us about ${torn.length < 2 ? "that one" : "those"}.`;
+const BY_THE_NAME = /(?:sauce|napkin|noodle|cracker|cookie|chip|bean|cup|plate|fork|spoon|glove|juice|drink|candy|vinegar|towel)s?$/i;
+/** "12 soy sauces from other brands". */
+export const othersSay = (n: number, name: string) => `${n} ${n === 1 ? `${oneOf(name)}${BY_THE_NAME.test(name) ? "" : " line"} from another brand` : BY_THE_NAME.test(name) ? `${oneOf(name).replace(/(?<=[^aeiou])y$/i, "ie")}s from other brands` : `${oneOf(name)} lines from other brands`}`;
 /** The brand they don't want isn't one of ours. */
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
@@ -90,7 +95,11 @@ function order(parts: OrderPart[]): string {
 }
 
 /** What the list says about the thing that was asked for. */
-export function heading({ kind, lines, parts, produce, missed, browse, gone, cant, unclear }: Found): string {
+export function heading({ kind, lines, parts, produce, missed, browse, gone, cant, unclear, torn, others }: Found): string {
+  if (torn) {
+    const got = parts.filter((p) => p.lines.length > 0).length;
+    return `${lines.length > 0 ? `${items(lines.length)}. ` : got === 0 ? "" : got === 1 ? "Lines for one item. " : got === 2 ? "Lines for both of the others. " : "Lines for the others. "}${tornSays(torn)}`;
+  }
   if (cant) return cantSays(cant);
   if (gone) return goneSays(gone);
   if (unclear) {
@@ -103,7 +112,7 @@ export function heading({ kind, lines, parts, produce, missed, browse, gone, can
   if (missed) return missedSays(missed);
   if (browse) return WHOLE_LIST(lines.length);
   if (kind === "order") return parts.some((p) => p.kind === "unsure") && parts.every((p) => p.lines.length === 0) ? CANT_TELL : order(parts);
-  if (kind === "all") return items(lines.length);
+  if (kind === "all") return others ? othersSay(lines.length, others) : items(lines.length);
   if (kind === "closest") return CLOSEST;
   if (kind === "none") return produce ? PRODUCE_TOO : CANT_MATCH;
   return CANT_TELL;

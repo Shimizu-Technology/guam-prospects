@@ -1,10 +1,11 @@
 import { refusals, ruledOut, turnsAway } from "../../kit/guard";
 import { readPack, spellOut } from "./plain";
 import { alsoCalled } from "./names";
+import { plainly } from "./theirno";
 import type { Found, Line } from "./find";
 
 /** Everything a row prints. "Head off" says there's no head, so it doesn't count as printing one. */
-const printed = (l: Line) => `${l.description} ${spellOut(l.description)} ${l.brand} ${l.packSize} ${readPack(l)}`.replace(/\b(?:head|shell|tail|skin|bone)s?[ -](?:off|out)\b/gi, " ").replace(/\bless (?=[a-z])/gi, "low "); // LESS SODIUM is less of the sodium, and still soy sauce.
+const printed = (l: Line) => `${l.description} ${spellOut(l.description)} ${l.brand} ${l.packSize} ${readPack(l)}`.replace(/\b(?:head|shell|tail|skin|bone)s?[ -](?:off|out)\b/gi, " ").replace(/\bless (?=[a-z])/gi, "low ").replace(/^((?:SARDINE|MACKEREL)\b.*\bTOMATO)\b(?! SAUCE)/, "$1 SAUCE"); // LESS SODIUM is less of the sodium, and still soy sauce.
 const HAS_NO = /\b(?:non?|not|without|w\/o(?:ut)?|less)\b/;
 /**
  * Non-food is one of our own shelves, and no no to food. In "PLASTIC TRASH BAG TALL 13 GAL -ING002740016", typed as it's
@@ -14,7 +15,7 @@ const said = (typed: string, rows: Line[]) =>
   rows.reduce((text, l) => {
     const name = l.description.toLowerCase();
     return HAS_NO.test(name) && text.includes(name) ? text.replace(name, name.replace(new RegExp(HAS_NO, "g"), "with")) : text;
-  }, typed.toLowerCase())
+  }, plainly(typed).text.toLowerCase())
     // "Shrimp no tails 16/20": the count is what they want.
     .replace(/\b((?:heads?|tails?|shells?)(?:[ -]o(?:n|ff))?) (?=\d+ ?[/-] ?\d+)/g, "$1, ")
     .replace(/\bnon[- ]?foods?\b/gi, "shelf").replace(/(?<=\s)-([a-z][a-z\d]+)/gi, (code: string, number: string) => (rows.some((l) => l.description.toLowerCase().includes(code.toLowerCase())) ? number : code));
