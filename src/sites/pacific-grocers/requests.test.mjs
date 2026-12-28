@@ -1777,7 +1777,7 @@ test("every way to leave one flavor or can out shows the others, and says what w
 
 test("a no to what could be inside brings out nothing, for all eleven", () => {
   const wrong = [];
-  for (const word of ["chicken", "pork", "beef", "meat", "bleach", "sugar", "lemon"]) for (const [, name] of NAMED) for (const typed of [`${name} no ${word}`, `${name}, no ${word} please`, `no ${word} ${name}`.replace(/^no (chicken|beef|pork|bleach|sugar|lemon|meat) /, "no $1, "), `${name} without ${word}`, `${name} w/o ${word}`, `${name}, skip ${word}`, `${name} minus ${word}`, `${word} free ${name}`, `${name}, ${word}-free`, `${name}, can't have ${word}`, `can't have ${word}, need ${name}`, `2 cases ${name} no ${word}, and rice`, `${name} but not ${word}`]) {
+  for (const word of ["chicken", "pork", "beef", "meat", "bleach", "sugar", "lemon"]) for (const [key, name] of NAMED) if (word !== "bleach" || key === "clorox") for (const typed of [`${name} no ${word}`, `${name}, no ${word} please`, `no ${word} ${name}`.replace(/^no (chicken|beef|pork|bleach|sugar|lemon|meat) /, "no $1, "), `${name} without ${word}`, `${name} w/o ${word}`, `${name}, skip ${word}`, `${name} minus ${word}`, `${word} free ${name}`, `${name}, ${word}-free`, `${name}, can't have ${word}`, `can't have ${word}, need ${name}`, `2 cases ${name} no ${word}, and rice`, `${name} but not ${word}`]) {
     const answer = answerTo(typed, true);
     const said = sentence(wordsFor(answer));
     if (answer.kind !== "question" || answer.guess || shownFor(typed).length > 0 || !said.startsWith("We can’t tell from here. Ask us.") || PUBLISHED_ITEMS.some((each) => said.includes(each.short))) wrong.push(`${typed}: ${answer.kind} ${shownFor(typed)} ${said}`);
@@ -2149,7 +2149,7 @@ test("no chicken isn't a pick between the Viennas: nothing is shown, unless it's
 test("an ingredient turned down in any words brings out none of the eleven", () => {
   const wrong = [];
   const WAYS = ["N no W ingredients", "N, no W at all", "N (not W)", "N with no W", "N without any W", "N W-free", "N, zero W", "N 0 W", "N not made with W", "N that has no W", "N can't have W", "N, i don't eat W", "no W please, N", "N no added W", "N no W of any kind", "N, no pork or W"];
-  for (const [, name] of NAMED) for (const word of ["chicken", "meat", "pork", "beef", "soy", "bleach", "sugar"]) for (const way of WAYS) {
+  for (const [, name] of NAMED) for (const word of ["chicken", "meat", "pork", "beef", "soy", "sugar"]) for (const way of WAYS) {
     const typed = way.replace(/\bN\b/, name).replace(/\bW\b/, word);
     if (shownFor(typed).length > 0 || answerTo(typed, true).guess) wrong.push(`${typed}: ${shownFor(typed)}`);
   }
@@ -2490,4 +2490,43 @@ test("a size belongs to its own item, Vienna is found however it's spelled, and 
 test("taking our question out leaves their own punctuation as it was", () => {
   const ours = "Is it in stock?";
   for (const [before, after, left] of [["Hey—", "—thanks!", "Hey——thanks!"], ["Hey ", ", thanks", "Hey, thanks"], ["Hi team! ", " Also rice.", "Hi team! Also rice."], ["One\n", "\nTwo", "One\nTwo"], ["Hi.", "Also rice.", "Hi. Also rice."], ["", " Thanks", "Thanks"], ["Hey — ", " — thanks", "Hey — — thanks"]]) assert.equal(withoutOurs(before + ours + after, before.length, ours.length), left);
+});
+
+test("a pack they won't take is not shown, whatever they call it, in a search, on a filter or on Home's shelves", () => {
+  const VIENNAS = [ID.vienna, ID.chicken];
+  for (const many of ["count", "ct", "cans", "pieces", "pcs", "pk", "bottles", "pack"]) {
+    for (const typed of [`vienna 24 ${many} only`, `24 ${many} only, vienna`, `vienna 48 ${many} only`, `only 24 ${many} vienna`, `vienna no 6 ${many}`, `no 6 ${many}, vienna`]) {
+      const said = sentence(wordsFor(answerTo(typed, true)));
+      assert.deepEqual(shownFor(typed), [], typed);
+      assert.match(said, /no 6/.test(typed) ? /^We haven’t shown another pack size\. Ask us about yours\.$/ : /^We featured Original and Chicken in 6-packs\. Ask us about a (?:24|48)-pack\.$/, typed);
+      // Home's shelves and a tag both ask `refuses`, and a filter keeps the search that rules something out.
+      for (const id of VIENNAS) assert.equal(refuses(typed, id), true, typed);
+      assert.equal(rulesOut(typed), true, typed);
+    }
+    for (const typed of [`armour 24 ${many} only`, `canned goods 24 ${many} only`, `armour, no 6 ${many}`, `treet, vienna 24 ${many} only`]) for (const id of VIENNAS) assert.ok(!shownFor(typed).includes(id) && refuses(typed, id), typed);
+    assert.deepEqual([...shownFor(`vienna 6 ${many} only`)].sort(), [...VIENNAS].sort(), many);
+  }
+  assert.equal(refuses("rice 24 pack only, vienna", ID.vienna), false);
+});
+
+test("a no to bleach leaves out the cleaner and lists what they want, and a no to what's inside still goes to Ask", () => {
+  for (const [typed, ids] of [
+    ["juice no bleach", ["punch", "watermelon", "mango"]], ["mango no bleach", ["mango"]], ["arizona no bleach", ["punch", "watermelon", "mango", "lemonade"]], ["vienna no bleach", ["vienna", "chicken"]],
+    ["bleach is a no this week, 3 cs juice", ["punch", "watermelon", "mango"]], ["juice but please do not include bleach", ["punch", "watermelon", "mango"]],
+    ["canned goods no bleach", ["treet", "premium", "potted", "vienna", "chicken", "stew"]], ["no bleach, treet", ["treet"]], ["stew and treet, minus the bleach", ["stew", "treet"]], ["mango > bleach", ["mango"]], ["juice instead of bleach", ["punch", "watermelon", "mango"]],
+  ]) {
+    assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+    assert.match(sentence(wordsFor(answerTo(typed, true))), /We left out Toilet Bowl Cleaner\./, typed);
+    assert.equal(refuses(typed, ID.clorox), true, typed);
+  }
+  for (const [key, name] of NAMED) if (key !== "clorox") for (const typed of [`${name} no bleach`, `${name}, no bleach please`, `${name} without bleach`]) assert.ok(shownFor(typed).includes(ID[key]) && !shownFor(typed).includes(ID.clorox), typed);
+  for (const typed of ["no bleach", "clorox no bleach", "cleaner no bleach", "vienna no bleach in it", "vienna bleach free", "vienna, can't have bleach", "vienna, no bleach or soy"]) assert.deepEqual(shownFor(typed), [], typed);
+});
+
+test("tall cans are the 22 oz can, and A > B turns B down", () => {
+  for (const typed of ["arizona tall cans only, no bottles", "tall cans not bottles", "arizona tall cans only", "arizona no bottles tall cans", "tall cans"]) assert.deepEqual(shownFor(typed), [ID.lemonade], typed);
+  for (const [typed, ids, out] of [["treet > vienna", ["treet"], ["vienna", "chicken"]], ["mango > punch", ["mango"], ["punch"]], ["stew > potted meat", ["stew"], ["potted"]], ["lemonade > mango > watermelon", ["lemonade"], ["mango", "watermelon"]], ["treet -> vienna", ["vienna", "chicken"], ["treet"]]]) {
+    assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+    for (const id of out) assert.ok(answerTo(typed, true).out.some((item) => item.id === ID[id]), typed);
+  }
 });

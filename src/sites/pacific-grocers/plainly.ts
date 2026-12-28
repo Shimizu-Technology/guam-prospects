@@ -3,6 +3,8 @@
  * "Lemonade, no mango, Vienna". Only for how it's read. What they typed is never changed, and it's what Ask sends.
  */
 export interface Reader {
+  /** Something we show is asked for, by its name or by its kind. */
+  wanted: (words: string) => boolean;
   /** The items each piece of a line names, one list for each name. */
   names: (words: string) => string[][];
   /** A thing someone orders, ours or not, and nothing else beside it. */
@@ -28,11 +30,25 @@ export interface Plain {
 }
 
 const COUNTED = "(?:cases?|cs|ctns?|cartons?|boxes|packs?|pcs|bottles?|cans?)";
+const MANY = String.raw`(?:\d{1,3}|six|eight|ten|twelve|twenty ?four)[\s-]*`;
+const TO_A_PACK = String.raw`(?:counts?|ct|cans?|pieces?|pcs?|pks?|bottles?|btls?)\b\.?`;
+/** "Juice no bleach": the bottle, as "no Clorox" is. "Bleach free" and "no bleach in it" are about what's inside. */
+const BLEACH_OFF = /(\b(?:no|not|without|w\/o|minus|skip|except|hold|cancel|drop|remove|omit|leave out|instead of|rather than|(?<=\b(?:everything|anything|all) )but|(?:do ?n['’]?t|do not) (?:want|need|include|send|add|bring|give|put in))\s+(?:(?:me|us|any|the|more|of)\s+)*)bleach\b(?!-?\s*(?:free|in\b|inside|ingredients?|content|based|added|products?|byproducts?|or\b|allerg|smell|at all\b|of any))|\bbleach(?=\s+(?:is|['’]s|=)?\s*(?:a no|no|out|off|not needed|cancell?ed)\b)/gi;
+const IS_OFF = /,\s+(?:is|['’]s|=)?\s*(?:a no|no|out|off|not needed|cancell?ed)\b/gi;
+const CLEANER = /\b(?:clorox|cleaners?|cleaning|toilet|bowl)\b/i;
 const SIGNS: [RegExp, string][] = [
   [/\s{0,3}(?:≠|!==?|<>|=\/=)\s{0,3}/g, " no "],
   [/(^|[\s,;(+&])!+(?=\p{L})/gu, "$1no "],
   // "Mango x, watermelon 2 cs". "3 cases x" is how many.
   [new RegExp(String.raw`(?<=(?<!\p{L})(?!${COUNTED}\b)\p{L}{3,20})\s+x(?=\s*(?:[,;\n]|$))`, "giu"), " no"],
+  // "Treet > Vienna": the Treet over the Vienna.
+  [/(?<=[\p{L}\d)]\s*)(?<![-=><])(?<!<[^>]{0,40})>(?![>=])(?=\s*\p{L})/gu, " no "],
+  // "24 ct only", "no 6 count", "vienna 48 cans only": how many to a pack, whatever they call it.
+  [new RegExp(String.raw`(\b(?:no|not|without|only|just|strictly|except|minus|skip)\s+(?:(?:in|the|any|a)\s+)*${MANY})${TO_A_PACK}(?!\s+of\b)`, "gi"), "$1 pack"],
+  [new RegExp(String.raw`(\b${MANY})${TO_A_PACK}(?=\s+(?:only|please only|pls only)\b)`, "gi"), "$1 pack"],
+  [new RegExp(String.raw`(\b${MANY})(?:count|ct)\b\.?(?!\s+of\b)`, "gi"), "$1 pack"],
+  // "Arizona tall cans only": a tall can, and not a Tall Boy.
+  [/(\b(?:arizonas?|drinks?|juices?|beverages?|teas?)\s*,?\s+(?:in\s+|only\s+)*)tall\s+(?=(?:cans?|bottles?)\b)/gi, "$1"],
   // "Bottle only" is bottles.
   [/\b(can|bottle)(?=\s+only\b)/gi, "$1s"],
   // "Drinks, bottles only", "drinks, only cans"
@@ -132,6 +148,7 @@ export function plainOf(typed: string, reader: Reader): Plain {
   let line = typed.replace(/[^\S\n]{4,}/g, "   ").replace(/\n{4,}/g, "\n\n\n");
   if (line.length > 2000) return { line: typed };
   for (const [sign, words] of SIGNS) line = line.replace(sign, words);
+  if (/\bbleach\b/i.test(line) && !CLEANER.test(line) && reader.wanted(line.replace(BLEACH_OFF, ", ").replace(IS_OFF, ", ").replace(/\bbleach\b/gi, " "))) line = line.replace(BLEACH_OFF, (_, no: string | undefined) => `${no ?? ""}clorox`);
   if (HAS_NO.test(line) && line.length <= 300) {
     line = line.replace(REASON, (words, at: number) => {
       const said = reader.names(line.slice(0, at)).flat();

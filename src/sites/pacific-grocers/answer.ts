@@ -1617,6 +1617,7 @@ function plain(raw: string): Plain {
   if (spelled?.raw === raw) return spelled.plain;
   const as = plainOf(raw, {
     names: (words) => namedIn(tokensOf(words)).map((run) => run.items.map((item) => item.id)),
+    wanted: (words) => requestIn(words).named.length > 0,
     thing: (words) => {
       const tokens = tokensOf(words).filter((t) => t.role !== "filler" && !t.amount);
       return tokens.length > 0 && tokens.every((t) => !t.refused && (t.role === "known" || t.role === "unknown" || t.role === "neutral")) && tokens.some((t) => t.role === "known" || isGoods(t.words[0] ?? "")) && (namedIn(tokensOf(words)).length === 1 || tokens.some((t) => isGoods(t.words[0] ?? "")));
@@ -1668,9 +1669,8 @@ function answerFor(raw: string, rested: boolean): Answer {
 }
 /** Whatever got this far, an item that says all of something they turned down goes no further. With none left, it's their own words and Ask. */
 function lastCheck(answer: Answer, typed: string, typing: boolean): Answer {
-  // "Treet, 3 cs Vienna 8 pack only"
-  const only = SIZE_ONLY.test(typed) ? typed.split(/[,;\n]/).filter((part) => SIZE_ONLY.test(part)) : [];
-  const no = (item: PublishedItem) => saidNo(typed, item, typing) || only.some((part) => namedIn(tokensOf(part)).some((run) => run.items.includes(item)) && otherSizeThan(item, part, ""));
+  const sized = sizedOut(typed);
+  const no = (item: PublishedItem) => saidNo(typed, item, typing) || sized(item);
   if (answer.kind === "writing") return answer.likely.some(no) ? { kind: "writing", likely: answer.likely.filter((item) => !no(item)) } : answer;
   if (answer.kind === "question") {
     const guess = answer.guess && lastCheck(answer.guess, typed, typing);
@@ -1682,6 +1682,16 @@ function lastCheck(answer: Answer, typed: string, typing: boolean): Answer {
   if (items.length === 0) return { kind: "question", said: LEAVE_OUT, aside: true };
   const left = answer.kind === "closest" ? answer : closest({ items, asks: answer.kind === "many" ? answer.asks : 1, said: null, also: [] }, typed);
   return left.kind === "closest" ? { ...left, items, out: [...left.out.filter((item) => !gone.includes(item)), ...gone] } : left;
+}
+/** "Treet, 3 cs Vienna 8 pack only", "24 count only, vienna": the only size they'll take isn't this one's. "Rice 24 pack only, vienna" is about the rice. */
+function sizedOut(typed: string): (item: PublishedItem) => boolean {
+  if (!SIZE_ONLY.test(typed)) return () => false;
+  const parts = typed.split(/[,;\n]/);
+  const only = parts.filter((part) => SIZE_ONLY.test(part)).map((part) => {
+    const tokens = tokensOf(part);
+    return { part, named: namedIn(tokens), others: tokens.some((token) => token.role === "unknown") };
+  });
+  return (item) => only.some(({ part, named, others }) => (parts.length === 1 || (named.length === 0 && !others) || named.some((run) => run.items.includes(item))) && otherSizeThan(item, part, ""));
 }
 /** The kit's check, told which items they also asked for by name, and where a new one starts. */
 function saidNo(typed: string, item: PublishedItem, typing = false): boolean {
@@ -2092,7 +2102,7 @@ export function movedOn(raw: string, id: string, before = ""): boolean {
 
 /** The search they tapped the item from turns it down, by its name or by what's printed on it. */
 export const refuses = (raw: string, id: string): boolean => refusesIn(tappedIn(raw), id);
-const refusesIn = (typed: string, id: string): boolean => [...refusedIn(requestIn(typed).tokens)].some((item) => item.id === id) || PUBLISHED_ITEMS.some((item) => item.id === id && turnedDown(typed, item));
+const refusesIn = (typed: string, id: string): boolean => [...refusedIn(requestIn(typed).tokens)].some((item) => item.id === id) || PUBLISHED_ITEMS.some((item) => item.id === id && (turnedDown(typed, item) || sizedOut(typed)(item)));
 
 /** "Armour Potted Meat in a 3 oz can". */
 function featuredAs(items: PublishedItem[], asks = 1): string {
