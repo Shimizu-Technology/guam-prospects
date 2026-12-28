@@ -1,0 +1,988 @@
+/* Everything is scoped to this concept. */
+[data-site="foremost"] {
+  background: var(--milk);
+  color: var(--spot);
+  font: 400 1.0625rem/1.5 var(--d-font-sans);
+  overflow-x: clip;
+  --pad: 20px;
+  --disp: var(--d-font-display);
+
+  @media (min-width: 900px) {
+    --pad: 48px;
+    font-size: 1.125rem;
+  }
+
+  h1, h2, h3, p, ul, ol, figure, address { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  address { font-style: normal; }
+  h1, h2, h3 {
+    font-family: var(--disp);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  .nowrap { white-space: nowrap; }
+  /* A link inside a sentence still gives a thumb 44 pixels, without moving the lines apart. */
+  :is(.where, .side, .hits, .none, .line-also, .line) p > a:not([class]), .line-also a { padding-block: 12px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--spot); outline-offset: 3px; }
+  .on-dark :focus-visible, .on-dark:focus-visible { outline-color: #fff; }
+
+  .spot { display: block; overflow: visible; fill: var(--spot); }
+
+  /* ---------- Buttons: soft and slightly uneven, like the patches ---------- */
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn-red, .btn-white, .btn-black, .btn-line {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 12px 22px 10px;
+    border: 2px solid transparent;
+    border-radius: 26px 20px 27px 18px / 22px 28px 20px 26px;
+    font-weight: 750;
+    line-height: 1.15;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 140ms var(--ease-out), background-color 150ms ease;
+  }
+  .btn-red:active, .btn-white:active, .btn-black:active, .btn-line:active { transform: scale(0.97); }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-white { background: #fff; color: var(--spot); }
+  .btn-black { background: var(--spot); color: #fff; }
+  .btn-line { border-color: var(--spot); background: none; }
+  .more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 750;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  @media (hover: hover) {
+    .btn-red:hover { background: #c8121a; }
+    .btn-black:hover { background: #33343a; }
+    .btn-white:hover { background: var(--nose); }
+    .btn-line:hover { background: var(--shade); }
+    .more:hover { text-decoration-thickness: 3px; }
+  }
+
+  /* ---------- Header ---------- */
+  .kit-notice { border-bottom: 1px solid var(--shade); }
+  .hd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px calc(var(--pad) - 6px) 8px var(--pad);
+    background: var(--milk);
+  }
+  .hd-logo { flex: none; min-width: 44px; display: flex; align-items: center; min-height: 48px; }
+  .hd-logo img { display: block; width: auto; height: 48px; }
+  .hd-word { font: 400 1.125rem/1 var(--disp); color: var(--red); }
+  .hd nav { display: flex; margin-left: auto; }
+  .hd nav a {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 4px 11px 2px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .hd nav .spot { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform: scale(0.7); transition: transform 200ms var(--ease-out), opacity 120ms ease; }
+  .hd nav span { position: relative; }
+  .hd nav a[aria-current="page"] { color: #fff; }
+  .hd nav a[aria-current="page"] .spot { opacity: 1; transform: scale(1.06, 1.12); }
+  /* The spot narrows on its right, where the word ends. */
+  @media (max-width: 759px) { .hd nav .spot { width: calc(100% + 5px); } }
+  .hd-call { display: none; }
+  /* A phone gets the receiver alone. */
+  .hd-dial { display: none; flex: none; place-items: center; width: 44px; height: 44px; margin-right: -8px; color: #c8121a; }
+  @media (max-width: 759px) {
+    .hd-dial { display: grid; align-content: center; }
+    /* The office it will call, under the receiver. */
+    .hd-dial span { font-size: 0.75rem; font-weight: 750; line-height: 1.1; }
+    .hd-dial:has(span) svg { width: 18px; height: 18px; }
+    .hd { gap: 4px; }
+    .hd nav { gap: 6px; }
+    .hd nav a { padding-inline: 8px; }
+  }
+  @media (max-width: 389px) {
+    .hd-logo img { height: 42px; }
+    .hd nav a { font-size: 0.9375rem; }
+  }
+  @media (max-width: 374px) { .hd-logo img { height: 39px; } }
+  @media (max-width: 359px) {
+    .hd { gap: 0; padding-inline: 13px 6px; }
+    .hd-logo img { height: 33px; }
+    .hd nav { padding-left: 6px; }
+    /* No room for the office's name here without crowding the menu. */
+    .hd-dial span { display: none; }
+    .hd-dial:has(span) svg { width: 21px; height: 21px; }
+    .hd nav a[aria-current="page"] .spot { transform: scale(1.02, 1.1); }
+    .hd nav a { padding-inline: 7px; font-size: 0.875rem; }
+  }
+  @media (min-width: 760px) {
+    /* Its background runs the full width, and the logo and the call button stand over the page's own edges. */
+    .hd { gap: 20px; padding: 10px max(var(--pad), calc((100% - 1360px) / 2 + var(--pad))); }
+    .hd-logo img { height: 58px; }
+    .hd nav { margin-left: 12px; gap: 6px; }
+    .hd nav a { padding-inline: 20px; font-size: 1.0625rem; }
+    .hd-call {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-left: auto;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      text-decoration: none;
+      white-space: nowrap;
+      gap: 0.4em;
+    }
+    .hd-call span { font-weight: 500; }
+  }
+
+  /* ---------- Patches that hold text ---------- */
+  .patch { position: relative; display: grid; color: #fff; }
+  .patch > .spot { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .patch-text { position: relative; grid-area: 2 / 2; container-type: inline-size; display: grid; align-content: center; justify-items: start; }
+  .patch-hug { width: max-content; }
+  .patch-hug > .patch-text { container-type: normal; padding: 0.4em 0.42em 0.34em; white-space: nowrap; }
+  /* The longest names still fit the smallest phones, spot and all. */
+  @media (max-width: 379px) { .patch-hug { font-size: 0.9em; } .patch-hug > .patch-text { padding-inline: 0.28em; } }
+
+  /* ---------- The hide ---------- */
+  .hide { background: var(--shade); overflow: clip; }
+  .hide-in { position: relative; container-type: inline-size; max-width: 1360px; margin-inline: auto; height: 182vw; }
+  .big { position: absolute; left: -15%; top: 8.4%; width: 130%; height: 52.6%; }
+  /* Her cheek, turned a little at each size so the words and the button stay on the black. On a phone it's upside down. */
+  .big-spot path { transform: matrix(1.016, 0.0042, -0.04, -1.0107, -6.2225, 103.8615); }
+  .big-spot { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .big-text { position: absolute; left: 16.8%; top: 11.3%; width: 88cqw; color: #fff; }
+  .big h1 { font-size: 8.5cqw; line-height: 1.04; }
+  .big p { text-wrap: wrap; }
+  .big p { margin-top: 2.3cqw; max-width: 78cqw; font-size: max(15px, 4.1cqw); line-height: 1.36; }
+  .big .btns { margin-top: 2.6cqw; }
+  /* The headline and the black patch leave first, so no black shows around the red one as it grows. */
+  .hide[data-open] :is(.big-text, .big-spot) { opacity: 0; visibility: hidden; }
+  .hide[data-open] .big h1 { visibility: visible; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .big-text { transition: opacity 160ms ease; }
+    .hide[data-open] .big-text { transition: opacity 110ms ease, visibility 0s 110ms; }
+    .hide[data-open] .big-spot { transition: opacity 90ms ease, visibility 0s 90ms; }
+  }
+  .isles button {
+    position: absolute;
+    left: var(--mx);
+    top: var(--my);
+    width: var(--mw);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: 400 max(14px, 3.6cqw) / 1 var(--disp);
+  }
+  /* Above the open panel, so no place is ever half covered. */
+  .isles button { z-index: 1; }
+  .isles .spot { position: absolute; inset: 0; width: 100%; height: 100%; transition: fill 160ms ease, transform 260ms var(--ease-out); }
+  .isles button { min-height: 44px; }
+  .isles span { position: absolute; padding-bottom: 0.16em; border-bottom: 2px solid var(--red); transform: translate(-50%, -50%); }
+  .isles button:active span { border-color: #fff; }
+  /* Guam sits inside the big patch, so its own spot is milk white. */
+  .isles .isle-home button:not(:active, :hover) { color: var(--spot); }
+  .isles .isle-home .spot { fill: #fff; }
+  .isles .isle-home button:focus-visible { outline-color: #fff; }
+  /* The button can hang over the patch's edge, so its white ring carries a black one. */
+  .big .btns a:focus-visible { box-shadow: 0 0 0 9px var(--spot); }
+  .isles button:active .spot { fill: var(--red); transform: scale(0.96); }
+  .isles button:active { color: #fff; }
+  @media (hover: hover) {
+    .isles button:not([data-away]):hover { color: #fff; }
+    .isles button:not([data-away]):hover span { border-color: #fff; }
+    .isles button:not([data-away]):hover .spot { fill: var(--red); transform: scale(1.06); }
+  }
+  .cow { position: absolute; pointer-events: none; }
+  .cow-shadow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .cow img { position: relative; }
+  .cow > svg:last-child { position: relative; }
+  .cow img, .cow > svg:last-child { display: block; width: 100%; height: auto; }
+  /* The largest photo of her is 490 pixels wide, so she stays small enough to look sharp. */
+  .hide-cow { right: 3.5%; bottom: 1.4%; width: 62%; max-width: 245px; }
+  .hide-hint { position: absolute; left: var(--pad); top: 2.4%; width: 24cqw; font-weight: 750; font-size: max(14px, 4cqw); line-height: 1.2; text-wrap: balance; }
+
+  @media (max-width: 639px) {
+    /* The hint takes a line of its own, so every spot is wide enough for its name. */
+    .hide { padding-top: 26px; }
+    .hide-hint { left: 18px; top: -18px; width: max-content; font-size: max(14px, min(4cqw, 17px)); }
+    /* The open patch reaches the hint, and it has been followed by then. */
+    .hide[data-open] .hide-hint { visibility: hidden; }
+    /* Clear of the lines under the headline. */
+    .isles .isle-home button { margin-top: -14px; }
+  }
+  /* Short lines, so none of them reaches the edge of the black. */
+  @media (min-width: 360px) and (max-width: 520px) { .big p { max-width: 260px; } }
+
+  /* The touched spot takes the headline's place. */
+  /* Only the words take taps, so the places around its edge stay in reach. */
+  .grown, .red-spot { pointer-events: none; }
+  .grown-text > * { pointer-events: auto; }
+  .grown { position: absolute; left: -23%; top: 9.9%; width: 141%; height: 50.2%; }
+  .red-spot { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--red); transform-origin: 0 0; }
+  .red-spot.on-wide { display: none; }
+  .grown-text { position: absolute; left: 20.6%; top: 13%; width: max-content; max-width: 88cqw; color: #fff; display: grid; justify-items: start; gap: 2.6cqw 0; }
+  .grown-text h2 { margin-bottom: 0.08em; font-size: 13cqw; line-height: 1.02; outline: none; }
+  .grown-text p { max-width: 80cqw; font-size: max(16px, 4.1cqw); line-height: 1.36; }
+  .grown[data-flies] .grown-text { animation: foremost-rise 180ms 120ms var(--ease-out) backwards; }
+  /* The open place has its name on the red, so the one it grew from goes. */
+  .isles button[data-away] { visibility: hidden; }
+  .grown-row { display: flex; align-items: center; gap: 0 min(24px, 4.4cqw); font-size: min(17px, 4.1cqw); }
+  .grown-row .btn-white { font-size: inherit; padding-inline: min(22px, 4.4cqw); }
+  .grown-row a, .grown-close {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: inherit;
+    font-weight: 750;
+    line-height: 1.3;
+    text-align: left;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .grown-row a:not(:has(span)), .grown-row span, .grown-close { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .grown-row small { font-size: 0.875em; font-weight: 600; line-height: 1.2; }
+
+  @media (min-width: 380px) and (max-width: 639px) {
+    /* Room for her head between the places. */
+    .isles li:nth-child(5) button { transform: translateX(-5%); }
+    .isles li:nth-child(9) button { transform: translateX(9%); }
+    /* The ones around the headline leave it a little more air. */
+    .isles button:is([data-isle="rota"], [data-isle="tinian"], [data-isle="saipan"], [data-isle="majuro"]) { width: calc(var(--mw) * 0.92); margin-left: calc(var(--mw) * 0.05); }
+    .isles button[data-isle="kosrae"] { width: calc(var(--mw) * 0.96); }
+  }
+
+  /* Four short lines on the smallest phones, where three would run off her cheek. */
+  @media (max-width: 379px) {
+    /* All ten places fit a 740 pixel screen. */
+    .hide-in { height: 190vw; }
+    .big { top: 8.2%; height: 53.7%; }
+    .big p { max-width: min(74cqw, 260px); margin-top: 2.4cqw; line-height: 1.3; }
+    .big .btns { margin-top: 2.2cqw; }
+    .big h1 { font-size: 8.3cqw; }
+    .big-text { top: 12.3%; }
+    .big-spot path { transform: matrix(1.1242, -0.0681, -0.2304, -1.0107, -6.095, 107.6113); }
+    .isles li:nth-child(5) button { top: 61%; width: 21.5%; }
+    .isles li:nth-child(6) button { left: 4%; top: 70.4%; width: 19%; height: 44px; aspect-ratio: auto !important; }
+    .isles li:nth-child(7) button { left: 1%; top: 78%; width: 21.6%; }
+    .isles li:nth-child(8) button { left: 23.4%; top: 77.8%; width: 24.6%; }
+  }
+  @media (max-width: 359px) {
+    .hide-in { height: 208vw; }
+    .big { top: 9%; height: 53.5%; }
+    .big-text { top: 13%; }
+    .big p { margin-top: 3cqw; }
+    .big .btns { margin-top: 3.4cqw; }
+    .isles button { left: var(--sx); width: var(--sw); }
+    /* Palau, Yap and Chuuk stand clear of each other. */
+    .isles li:nth-child(5) button { left: 2.4%; top: 62.2%; width: 23.6%; }
+    .isles li:nth-child(6) button { top: 72.2%; }
+    .isles li:nth-child(7) button { left: var(--sx); top: 80%; width: var(--sw); }
+    .isles li:nth-child(8) button { left: var(--sx); top: 89%; width: var(--sw); }
+    /* Wider on the left, so the last line stays inside when there are two offices to call. */
+    .grown { left: -28%; top: 10.6%; width: 146%; height: 48%; }
+    .grown-text { left: 23.3%; top: 8.4%; gap: 3px 0; }
+    .grown-text h2 { margin-bottom: 0.16em; font-size: 11cqw; }
+    .grown-text p { font-size: 15px; }
+    .grown-row { font-size: 15px; }
+    .grown-row .btn-white { min-height: 46px; }
+    /* Two numbers side by side would reach Guam. */
+    .grown-row { flex-wrap: wrap; max-width: 62cqw; }
+    .grown-row a:has(small) { flex: 1 0 100%; }
+  }
+  @media (min-width: 640px) {
+    .hide-in { height: min(54vw, 734px); }
+    .big { left: -9%; top: 8.5%; width: 67.5%; height: 75.5%; }
+    .big-text { left: 19%; top: 15%; width: 47cqw; }
+    .big h1 { font-size: 4.05cqw; }
+    .big p { margin-top: 1.4cqw; max-width: 43cqw; font-size: max(15px, 1.45cqw); }
+    .big .btns { margin-top: 1.5cqw; }
+    .isles button { left: var(--dx); top: var(--dy); width: var(--dw); font-size: max(14px, 1.35cqw); }
+    .hide-cow { right: 12.2%; bottom: 3.5%; width: 29%; max-width: 320px; }
+    .hide-hint { left: 66.5%; top: 9.5%; width: 30cqw; font-size: max(15px, 1.4cqw); }
+    :is(.big-spot, .on-wide) path { transform: matrix(1.0001, -0.0334, -0.0418, 1.0546, -2.2093, 1.3628); }
+    .grown { left: -9%; top: 7%; width: 72%; height: 73%; }
+    .red-spot.on-wide { display: block; }
+    .red-spot.on-phone { display: none; }
+    .grown-text { left: 17.7%; top: 19.5%; gap: max(8px, 1.1cqw) 0; }
+    .grown-text h2 { font-size: 6cqw; }
+    .grown-text p { max-width: 35cqw; font-size: max(16px, 1.6cqw); }
+    .grown-row { gap: 0 24px; font-size: 18px; }
+    .grown-row .btn-white { padding-inline: 22px; }
+  }
+  /* It leads into the three spots along the top. */
+  @media (min-width: 1024px) { .hide-hint { left: 0; right: 65%; top: 3.6%; width: auto; text-align: right; white-space: nowrap; } }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .hide-in { height: 66vw; }
+    .big { top: 9%; height: 76%; }
+    .big-text { top: 13.8%; }
+    :is(.big-spot, .on-wide) path { transform: matrix(0.99, -0.0365, 0.0012, 1.1951, -6.7967, -13.2884); }
+    /* Narrower than on a computer, so its rim stays clear of Rota and her nose. */
+    .grown { width: 68.6%; }
+    .grown-text { top: 18%; }
+    .big p { max-width: 41.5cqw; line-height: 1.38; }
+    .big h1 { font-size: max(4.4cqw, 29px); }
+    .isles button { width: calc(var(--dw) * 1.24); transform: translateX(-9%); }
+    /* Clear of the edge of a tablet. */
+    .isles li:nth-child(9) button { left: 87.4%; width: calc(var(--dw) * 1.36); }
+    .isles li:nth-child(10) button { left: 85.6%; }
+    .isles li:nth-child(2) button { transform: translateX(11%); }
+    .isles li:nth-child(4) button { transform: translateX(-19%); }
+    .hide-hint { left: 70.4%; }
+    .hide-cow { right: 14%; width: 34%; }
+    .grown-text { top: 19.5%; }
+    .grown-text p { max-width: 35.5cqw; }
+    .grown-row { gap: 0 20px; font-size: 16px; }
+    .grown-row .btn-white { min-height: 46px; padding-inline: 18px; }
+  }
+  @media (min-width: 640px) and (max-width: 767px) {
+    .hide-in { height: 73vw; }
+    .big { height: 73%; }
+    :is(.big-spot, .on-wide) path { transform: matrix(1.0048, -0.209, 0.0718, 1.1898, -9.6069, -1.1164); }
+    .big .btns a { min-height: 46px; padding: 11px 20px 8px; }
+    .isles button { width: calc(var(--dw) * 1.42); transform: translateX(-14%); }
+    .isles li:nth-child(2) button { transform: translateX(14%); }
+    .isles li:nth-child(4) button { transform: translateX(-20%); }
+    .isles li:nth-child(3) button { width: calc(var(--dw) * 1.5); transform: translateX(-12%); }
+    .isles li:nth-child(7) button { transform: translateX(-20%); }
+    .isles li:nth-child(8) button { width: calc(var(--dw) * 1.34); transform: translateX(-4%); }
+    .isles li:nth-child(9) button { left: 84.9%; width: calc(var(--dw) * 1.52); transform: none; }
+    .isles li:nth-child(10) button { left: 84.4%; }
+    .isles .isle-home button { width: calc(var(--dw) * 1.32); transform: translate(-6%, -8%); }
+    .big p { max-width: 41cqw; }
+    .hide-hint { left: 72.5%; }
+    .hide-cow { right: 15.5%; }
+    .grown-text { gap: 6px 0; }
+    .grown-text p { font-size: 15px; }
+    .grown-row { gap: 0 16px; font-size: 15px; }
+    .grown-row .btn-white { padding-inline: 16px; }
+  }
+
+  /* ---------- Product cutouts ---------- */
+  /* No cutout is drawn larger than its own pixels: half size on a phone, where screens are twice as dense. */
+  .cut { display: block; max-height: calc(var(--ch) * 0.5px); }
+  .cut img, .cut-shape { display: block; width: 100%; height: 100%; }
+  @media (min-width: 900px) { .cut { max-height: calc(var(--ch) * 0.9px); } }
+
+  /* ---------- The Foremost half ---------- */
+  .line { max-width: 1360px; margin-inline: auto; padding: 56px var(--pad) 32px; }
+  /* A step under the headline above them, at every width. */
+  .line-title, .coke h2, .house h2 { font-size: clamp(min(1.75rem, 8vw), 4vw, 3.35rem); }
+  .own { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); gap: 0 18px; align-items: center; margin-top: 26px; }
+  .own-art { position: relative; height: 188px; }
+  .own-art .spot { position: absolute; }
+  .own-art .cut { position: absolute; bottom: 0; }
+  .own-text { position: relative; }
+  .own h3 { font-size: clamp(min(1.6rem, 7.6vw), 1.2rem + 1.3vw, 2.4rem); }
+  .own p { max-width: 30ch; margin-top: 6px; line-height: 1.42; }
+  .own-ice { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); }
+  .own-ice .own-art { order: 2; }
+  .own-milk .spot { left: -34%; top: 0; width: 128%; height: 94%; }
+  /* They stand inside her patch, so no white carton edge meets the white page. */
+  .own-milk .cut { bottom: 17%; }
+  .own-milk .cut:nth-of-type(1) { left: 2%; height: 60%; }
+  .own-milk .cut:nth-of-type(2) { right: 13%; height: 64%; }
+  .own-ice .spot { right: -30%; top: 0; width: 128%; height: 94%; }
+  .own-ice .cut { right: -2%; bottom: 16%; height: 60%; }
+  /* A wide screen has room for one more, since none is drawn past what its photo can show sharply. */
+  @media (max-width: 559px) { .own-more { display: none; } }
+  /* The scoop stays clear of the words beside it. */
+  @media (max-width: 359px) { .own-ice .cut { right: -9%; } }
+  /* The narrowest phones: the picture beside its name, and the words across the page under both. */
+  @media (max-width: 359px) {
+    :is(.own-milk, .own-ice, .own-water, .own-coffee) .own-text { display: contents; }
+    :is(.own-milk, .own-ice, .own-water, .own-coffee) p { grid-column: 1 / -1; order: 3; max-width: none; margin-top: 12px; }
+    :is(.own-milk, .own-ice, .own-water, .own-coffee) .own-text > :last-child { grid-column: 1 / -1; order: 4; justify-self: start; }
+  }
+  @media (max-width: 899px) { .own-ice .own-more { display: none; } }
+  /* Clear bottles need a spot dark enough to show their edges. */
+  .own-water .spot, .shelf[data-shelf="water"] .spot { fill: var(--sky); }
+  .own-water .spot { left: -30%; top: -1%; width: 137%; height: 105%; }
+  .own-water .cut:nth-of-type(1) { left: -6%; height: 90%; }
+  .own-water .cut:nth-of-type(2) { left: 50%; height: 88%; }
+  .own-water .cut:nth-of-type(3) { right: 0; height: 60%; }
+  /* The same size as the other three, on the side the water isn't. */
+  .own-coffee { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr); }
+  .own-coffee .own-art { order: 2; margin-right: -46px; }
+  .own-coffee .own-photo { height: 176px; }
+  /* The patch shows while its photo is on the way. */
+  .own-photo, .house-photo { background: var(--shade); }
+  .own-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
+  .own-cans { display: flex; align-items: center; justify-content: center; gap: 6%; width: 100%; height: 100%; background: var(--spot); }
+  .own-cans .cut { position: static; height: 72px; }
+  .line-also { margin-top: 28px; font-size: 1.125rem; font-weight: 600; }
+  .line-also a { text-underline-offset: 5px; text-decoration-thickness: 2px; }
+  @media (min-width: 560px) and (max-width: 899px) {
+    .own-milk .spot { left: -12%; width: 104%; }
+    .own-water .spot { left: -12%; width: 110%; }
+    .own-ice .spot { right: -10%; width: 104%; }
+    /* Side by side, each 14px from the next. */
+    .own-milk .cut:nth-of-type(1) { left: 28px; }
+    .own-milk .cut:nth-of-type(2) { left: 148px; right: auto; }
+    .own-milk .cut:nth-of-type(3) { left: 222px; height: 74px; }
+    .own-ice .cut { right: 14%; }
+    .own-water .cut:nth-of-type(1) { left: 16%; }
+    .own-water .cut:nth-of-type(3) { right: 14%; }
+    .own-coffee .own-art { margin-right: -28px; }
+  }
+  @media (min-width: 900px) {
+    .line {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      column-gap: 32px;
+      padding-block: 112px 80px;
+    }
+    .line-title { grid-column: 1 / 9; align-self: start; white-space: nowrap; }
+    .own { display: block; margin-top: 0; }
+    .own-text { padding-top: 18px; margin: 0; }
+    .own p { margin-top: 8px; }
+    .own-art { height: 400px; }
+    .own-milk { grid-column: 1 / 7; margin-top: 40px; }
+    /* The four-pack is 150px wide and the tub 204, the largest that stay sharp on a dense screen. All four patches are cut to that width. */
+    .own-milk .own-art { height: 236px; }
+    .own-milk .spot { left: -48px; width: 484px; height: 100%; }
+    .own-milk .cut { bottom: 28px; }
+    .own-milk .cut:nth-of-type(1) { left: 58px; height: 161px; }
+    .own-milk .cut:nth-of-type(2) { left: 216px; right: auto; height: 158px; }
+    .own-milk .cut:nth-of-type(3) { left: 306px; height: 104px; }
+    .own-ice { grid-column: 7 / 13; align-self: end; }
+    .own-ice .own-art { height: 236px; }
+    .own-ice .spot { left: -24px; right: auto; width: 484px; height: 100%; }
+    .own-ice .cut:nth-of-type(1) { left: 196px; right: auto; bottom: 46px; height: 128px; }
+    .own-ice .cut:nth-of-type(2) { left: 22px; right: auto; bottom: 46px; height: 100px; }
+    .own-water { grid-column: 1 / 7; margin-top: 72px; }
+    .own-water .own-art { height: 300px; max-width: 436px; }
+    .own-water .spot { left: -48px; width: 484px; }
+    .own-water .cut:nth-of-type(1) { left: 6%; height: 94%; }
+    .own-water .cut:nth-of-type(2) { left: 47%; height: 92%; }
+    .own-water .cut:nth-of-type(3) { left: 71%; right: auto; height: 60%; }
+    .own-coffee { grid-column: 7 / 13; margin-top: 72px; }
+    .own-coffee .own-art { height: 300px; width: 484px; max-width: calc(100% + 24px); margin: 0 0 0 -24px; }
+    .own-coffee .own-photo { height: 100%; width: 100%; max-width: none; aspect-ratio: auto; }
+    .own-cans .cut { height: 153px; }
+    .line-also { grid-column: 1 / -1; margin-top: 64px; font-size: 1.375rem; }
+  }
+
+  /* ---------- The Coca-Cola half ---------- */
+  .hide-edge { display: block; width: 100%; height: clamp(44px, 8vw, 120px); fill: var(--spot); }
+  .coke { color: #fff; }
+  .coke-in { background: var(--spot); padding: 20px var(--pad) 56px; margin-top: -1px; }
+  .coke-head p { max-width: 46ch; margin-top: 16px; }
+  .coke-photo { margin: 26px calc(var(--pad) * -1) 0; }
+  .coke-photo > div { aspect-ratio: 1.72; width: 108%; max-width: 640px; margin-left: -4%; }
+  .coke-photo > div { background: #34363b; }
+  .coke-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .coke-photo figcaption { margin-top: 10px; padding-inline: var(--pad); font-size: 1rem; color: #c9cfd1; }
+  .crop-blank { display: block; width: 100%; height: 100%; background: var(--red); }
+  .crop-blank svg { display: block; width: 62%; margin: 0 0 0 22%; transform: translateY(16%); }
+  /* With no photo, leave the figure out rather than caption an empty shape. */
+  .coke-photo:has(.crop-blank) { display: none; }
+  .names { margin-top: 20px; border-top: 2px solid #fff; }
+  .names li { border-bottom: 1px solid #ffffff47; }
+  .names a { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; min-height: 46px; padding: 10px 0 8px; color: #fff; text-decoration: none; }
+  .names strong { font-weight: 800; font-size: 1.1875rem; line-height: 1.25; }
+  .names span { color: #c9cfd1; font-size: 1rem; white-space: nowrap; }
+  .coke-more { display: grid; justify-items: start; margin-top: 24px; }
+  .coke-more p + p { margin-top: 24px; }
+  @media (hover: hover) {
+    .names a:hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  }
+  @media (min-width: 700px) {
+    .names { columns: 2; column-gap: 48px; border-top: 0; }
+    .names li { break-inside: avoid; }
+  }
+  @media (min-width: 900px) {
+    .coke-in { padding: 24px max(var(--pad), calc((100vw - 1360px) / 2 + var(--pad))) 112px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 0 56px; align-items: center; }
+    .coke-photo { margin: 0 -40px 0 0; }
+    .coke-photo > div { width: 100%; max-width: none; margin: 0; }
+    .coke-photo figcaption { padding-left: 22%; }
+    .names { grid-column: 1 / -1; column-gap: 56px; margin-top: 48px; }
+    .names strong { font-size: 1.375rem; }
+    .names a { min-height: 56px; padding: 14px 0 11px; }
+    .coke-more { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px 24px; margin-top: 36px; }
+    .coke-more p + p { margin: 0 0 0 24px; }
+  }
+
+  /* ---------- The yard ---------- */
+  .house { background: var(--nose); padding: 44px 0 56px; overflow: clip; }
+  .house-photo { width: 114vw; max-width: 512px; margin-left: -7vw; height: 64vw; max-height: 268px; }
+  .house-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .house-text { padding: 24px var(--pad) 0; display: grid; gap: 14px; }
+  .house-text p { max-width: 46ch; }
+  .house-text .btns { margin-top: 6px; }
+  @media (min-width: 700px) {
+    .house { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: center; }
+    .house-photo { width: 100%; height: auto; max-height: none; aspect-ratio: 1.38; margin-left: -4vw; }
+    .house-text { padding: 0 var(--pad) 0 0; }
+  }
+  @media (min-width: 900px) {
+    .house { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 40px; padding: 96px 0; }
+    .house-photo { max-width: 860px; justify-self: end; }
+    .house-text { max-width: 560px; gap: 20px; }
+  }
+
+  /* ---------- Footer ---------- */
+  .ft { background: var(--spot); color: #fff; }
+  .ft-in { position: relative; max-width: 1360px; margin-inline: auto; padding: 56px var(--pad) max(28px, env(safe-area-inset-bottom)); overflow: clip; }
+  .ft-call { display: grid; gap: 18px; }
+  .ft-call span { display: block; font-weight: 700; }
+  .ft-call small { display: block; font-size: 1rem; color: #c9cfd1; }
+  .ft-call a, .phone { display: inline-flex; align-items: center; min-height: 48px; }
+  .ft-call a { font: 400 clamp(1.75rem, 1.2rem + 2.6vw, 3.25rem) / 1.25 var(--disp); text-decoration: none; letter-spacing: -0.01em; }
+  .ft-small { position: relative; z-index: 1; margin-top: 36px; display: grid; gap: 16px; font-size: 1rem; }
+  .ft-small:first-child { margin-top: 0; }
+  .ft-small p { max-width: 34ch; }
+  .ft-small nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .ft-small nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; text-underline-offset: 4px; }
+  .ft-credit a { padding: 12px 0; text-underline-offset: 4px; text-decoration: underline; }
+  .ft-cow { position: absolute; right: -84px; bottom: -118px; width: 215px; }
+  /* The smallest phones have no room beside the links, so she stands under them. */
+  @media (max-width: 389px) { .ft-in { padding-bottom: 116px; } }
+  /* Her patches are the footer's own black, so a pale edge holds them together. */
+  .ft-cow .cow-dark { stroke: #aab3b5; stroke-width: 3.5; paint-order: stroke; }
+  @media (hover: hover) { .ft a:hover { text-decoration: underline; } }
+  @media (min-width: 900px) {
+    .ft-in { padding-top: 88px; min-height: 420px; }
+    .ft-call { display: flex; gap: 64px; }
+    .ft-small { margin-top: 56px; }
+    .ft-in:not(:has(.ft-call)) { padding-top: 64px; min-height: 360px; }
+    .ft-cow { right: -170px; bottom: -312px; width: 520px; }
+  }
+  /* On a very wide screen she still walks in from the edge of the window. */
+  @media (min-width: 1361px) {
+    .ft { overflow: clip; }
+    .ft-in { overflow: visible; }
+    .ft-cow { right: calc(-170px - (100vw - 1360px) / 2); }
+  }
+
+  /* ---------- Products ---------- */
+  .find { padding: 32px var(--pad) 4px; max-width: 1360px; margin-inline: auto; }
+  .find h1, .none h2, .lost h1 { font-size: clamp(2.4rem, 1.5rem + 4vw, 4.75rem); }
+  .find p { margin-top: 14px; }
+  .for { max-width: 1360px; margin-inline: auto; padding: 2px var(--pad) 6px; }
+  .for button { min-width: 44px; min-height: 44px; padding: 0 4px; border: 0; background: none; font-weight: 800; color: #c8121a; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  /* Out of the way of the results, but still the page's heading. */
+  .products[data-searching] .find { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .bar { position: sticky; top: 0; z-index: 20; padding-top: 12px; border-bottom: 1px solid var(--shade); background: var(--milk); }
+  .find-box { position: relative; max-width: 1360px; margin-inline: auto; padding-inline: var(--pad); }
+  .find-box > svg { position: absolute; left: calc(var(--pad) + 17px); top: 50%; transform: translateY(-50%); pointer-events: none; }
+  .find-box textarea {
+    display: block;
+    width: 100%;
+    max-width: 620px;
+    min-height: 54px;
+    padding: 11px 56px 8px 50px;
+    border: 3px solid var(--spot);
+    border-radius: 30px 24px 32px 22px / 26px 30px 24px 30px;
+    background: #fff;
+    color: var(--spot);
+    font: 600 1.125rem/1.3 var(--d-font-sans);
+    appearance: none;
+    /* One line tall until there's more than one line in it. */
+    resize: none;
+    field-sizing: content;
+    max-height: 9.5rem;
+    overflow-y: auto;
+  }
+    .find-box textarea:placeholder-shown { padding-right: 18px; }
+  .find-box textarea::placeholder { color: #63696c; font-weight: 400; opacity: 1; }
+  .find-box button { position: absolute; left: min(100% - var(--pad), 620px + var(--pad)); top: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -52px; padding: 0; border: 0; border-radius: 50%; background: none; }
+  .bar-in { max-width: 1360px; margin-inline: auto; padding-bottom: 10px; }
+  .jump { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px var(--pad) 0; }
+  .jump a { display: grid; place-items: center; min-height: 44px; padding: 8px 18px 6px; border-radius: 24px 18px 25px 17px / 20px 26px 18px 24px; background: var(--shade); font-weight: 750; text-decoration: none; white-space: nowrap; }
+  .jump a[aria-current] { background: var(--spot); color: #fff; }
+  .bar[data-dark] .jump a { background: #34363b; }
+  .bar[data-dark] .jump a[aria-current] { background: #fff; color: var(--spot); }
+  @media (min-width: 640px) {
+    .bar-in { display: flex; align-items: center; }
+    .bar .find-box { flex: 0 1 calc(620px + var(--pad)); margin: 0; padding-right: 0; }
+    .bar .find-box button { left: 100%; }
+    .jump { display: flex; padding: 0 var(--pad) 0 14px; }
+  }
+  .side-head { max-width: 1360px; margin-inline: auto; padding: 16px 0 10px; }
+  .side-head h2 { padding-inline: var(--pad); font-size: clamp(2rem, 1.3rem + 2.6vw, 3.5rem); }
+  .side-head > p { padding-inline: var(--pad); }
+  .side p a { color: inherit; font-weight: 750; text-underline-offset: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px var(--pad) 10px; }
+  .chips button { flex: none; min-height: 44px; padding: 9px 16px 7px; border: 0; border-radius: 24px 18px 25px 17px / 20px 26px 18px 24px; background: var(--shade); font-weight: 700; }
+  .chips button[aria-pressed="true"] { background: var(--spot); color: #fff; }
+  /* Three rows of filters would push the first product off a small phone, so there it's one row that scrolls. */
+  @media (max-width: 389px) {
+    .chips { position: relative; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+  }
+  /* Over the Coca-Cola half, the bar takes its black. */
+  .bar[data-dark] { border-color: #34363b; background: var(--spot); color: #fff; }
+  .bar[data-dark] .find-box > svg, .bar[data-dark] .find-box button { color: var(--spot); }
+  .bar[data-dark] textarea { border-color: #fff; }
+  .side-coke .chips button { background: #34363b; }
+  .side-coke .chips button[aria-pressed="true"] { background: #fff; color: var(--spot); }
+  .bar .find-box button:focus-visible { outline-color: var(--spot); outline-offset: -5px; }
+  .count { max-width: 1360px; margin-inline: auto; padding: 12px var(--pad) 0; font-weight: 700; }
+  .count:focus { outline: none; }
+  .count:empty { padding: 0; }
+  /* The words below say it larger. This one is for screen readers. */
+  .count[data-plain] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .side-foremost { padding-bottom: 32px; }
+  .grp { max-width: 1360px; margin-inline: auto; padding: 12px var(--pad) 26px; }
+  .grp-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 20px; }
+  .grp h3 { display: grid; justify-self: start; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); line-height: 1; }
+  @media (max-width: 359px) { .grp h3 { font-size: 1.35rem; } }
+  .grp-also { margin: 26px 0 14px; }
+  /* The first product stands on the first screen of a small phone too. */
+  @media (max-width: 389px) {
+    .find { padding-top: 12px; }
+    .find h1 { font-size: clamp(1.9rem, 9.8vw, 2.3rem); white-space: nowrap; }
+    .find p { margin-top: 4px; }
+    .products .bar { padding-top: 8px; }
+    .side-head { padding: 10px 0 4px; }
+    .chips { padding-block: 8px 6px; }
+    .grp { padding-top: 6px; }
+    .grp-head { gap: 6px; margin-bottom: 8px; }
+  }
+  .shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 16px; }
+  .shelf button { display: grid; justify-items: start; gap: 2px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+  .shelf-art { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: 160px; margin-bottom: 10px; }
+  .shelf-art .spot { position: absolute; left: 2%; top: 10%; width: 94%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
+  .shelf-art .cut { position: relative; max-width: 100%; transition: transform 220ms var(--ease-out); }
+  .shelf strong { font-weight: 800; line-height: 1.25; }
+  .shelf-pack { color: var(--muted); font-size: 1rem; line-height: 1.35; }
+  .ask { display: inline-flex; align-items: center; min-height: 32px; font-weight: 800; color: #c8121a; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  .rows, .tap { border-top: 2px solid currentColor; }
+  .rows li { border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
+  .rows button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 0 6px; border: 0; background: none; text-align: left; }
+  .rows-text { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
+  .rows-text span { opacity: 0.84; font-size: 1rem; }
+  .rows strong { font-weight: 800; font-size: 1.125rem; line-height: 1.25; }
+  .rows-cut { flex: none; height: 54px; }
+  /* The brand squares are 272px, resized to 144, so 72 is the most that stays sharp. */
+  .brand { flex: none; display: block; width: 48px; height: 48px; border-radius: 9px 12px 8px 13px; outline: 1px solid #ffffff3d; outline-offset: -1px; }
+  .rows-sizes { position: relative; }
+  .rows-sizes > .brand, .rows-sizes > picture > .brand { position: absolute; top: 10px; right: 46px; }
+  .tap[id="more-names"] { display: grid; gap: 4px 28px; }
+  @media (min-width: 640px) { .tap[id="more-names"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { .tap[id="more-names"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .tap[id="more-names"] button { display: flex; align-items: center; gap: 14px; text-decoration: none; text-align: left; }
+  .tap[id="more-names"] button span { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .tap { display: flex; flex-wrap: wrap; gap: 0 26px; padding-top: 10px; }
+  .tap button { min-height: 46px; padding: 6px 0 2px; border: 0; background: none; font-weight: 800; font-size: 1.125rem; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  .side-coke { background: var(--spot); color: #fff; padding: 24px 0 48px; }
+  .side-coke .grp h3 .patch { color: var(--spot); }
+  .side-coke .grp h3 .spot { fill: #fff; }
+  .side-coke .ask { color: #fff; text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+  .rows .rows-sizes { padding: 10px 0 2px; }
+  .rows .rows-sizes button { min-height: 44px; padding: 2px 0; }
+  /* The can, before the names. */
+  .coke-row { padding: 0 0 24px; }
+  .coke-row button { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 18px; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+  .coke-say { display: grid; justify-items: start; gap: 2px; }
+  .coke-row strong { font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
+  .coke-row .shelf-pack { color: #c9cfd1; font-size: 1rem; line-height: 1.35; }
+  .coke-can { position: relative; display: flex; justify-content: center; width: 100%; height: 46vw; max-height: 230px; }
+  .coke-can .spot { position: absolute; left: 0; top: 12%; width: 100%; height: 80%; fill: var(--shade); transition: fill 160ms ease; }
+  .first-five > button { display: none; }
+  .first-five:is([data-list="more-names"], [data-list="fountain-names"]) > button { border-color: #fff; color: #fff; }
+  @media (max-width: 639px) {
+    .first-five > button { display: inline-flex; }
+    .first-five[data-closed] li:nth-child(n + 6) { display: none; }
+    .first-five > ul { margin-bottom: 14px; }
+  }
+  .coke-can .cut { position: relative; height: 100%; transition: transform 220ms var(--ease-out); }
+  .hits-half + .hits-half { margin-top: 36px; }
+  .hits-half > h2 { margin-bottom: 10px; font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem); }
+  .hits { max-width: 1360px; margin-inline: auto; padding: 8px var(--pad) 72px; }
+  .hits-either { margin: 4px 0 22px; }
+  .hits-either > p:first-child { font-size: 1.1875rem; font-weight: 800; line-height: 1.35; }
+  .hits-either .btns { margin-top: 10px; }
+  .hits > p { margin-top: 20px; max-width: 46ch; color: var(--muted); }
+  .hits > .hits-say { margin: 2px 0 16px; color: var(--spot); }
+  .hits-also { margin: 34px 0 10px; color: var(--spot); font: 700 1.0625rem/1.4 var(--d-font-sans); letter-spacing: 0; }
+  .hits > p a, .none p a { color: inherit; font-weight: 750; text-underline-offset: 4px; white-space: nowrap; }
+  .hits > .btns { margin-bottom: 20px; }
+  .hits > p button { min-height: 44px; padding: 0; border: 0; background: none; color: #c8121a; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  /* Coffee, ice cream and shakes are lists of near-identical packs: rows on a phone, a shelf on a desk. */
+  @media (max-width: 899px) {
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) { display: block; border-top: 2px solid var(--spot); }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) li { border-bottom: 1px solid #12121447; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 74px; padding: 8px 0 7px; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 58px; margin: 0; align-self: center; align-items: center; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-art .cut { height: 58px !important; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-art .spot { top: 0; height: 100%; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) strong { grid-column: 2; align-self: end; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .shelf-pack { grid-column: 2; align-self: start; }
+    .shelf:is([data-shelf="coffee"], [data-shelf="ice-cream"], [data-shelf="dairy"]) .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+    .shelf[data-shelf="ice-cream"] .shelf-art .cut { width: 84px; height: auto !important; max-height: none; }
+    .shelf[data-shelf="dairy"] button { min-height: 58px; padding-block: 5px 4px; grid-template-columns: 84px minmax(0, 1fr) auto; line-height: 1.2; }
+    .shelf[data-shelf="dairy"] .shelf-art { height: 48px; }
+    .shelf[data-shelf="dairy"] .shelf-art .cut { height: 48px !important; }
+    .shelf[data-shelf="dairy"] .shelf-art .spot { left: 14%; width: 72%; }
+  }
+  @media (max-width: 639px) {
+    /* Milk and water are rows too, so every pack and its Ask show early, and the two water bottles near 20 oz sit together. */
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) { display: block; border-top: 2px solid var(--spot); }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) li { border-bottom: 1px solid #12121447; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) button { grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 14px; align-content: center; min-height: 84px; padding: 8px 0 7px; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-art { grid-area: 1 / 1 / 3 / 2; height: 68px; margin: 0; align-self: center; align-items: center; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-art .cut { height: 68px !important; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-art .spot { top: 0; height: 100%; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) strong { grid-column: 2; align-self: end; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .shelf-pack { grid-column: 2; align-self: start; }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) .ask { grid-area: 1 / 3 / 3 / 4; align-self: center; }
+  }
+  @media (hover: hover) {
+    .shelf button:hover .spot { fill: var(--nose); }
+    .shelf button:hover .cut { transform: translateY(-6px); }
+    .rows button:hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+    .tap button:hover { text-decoration-thickness: 5px; }
+    .coke-row button:hover .spot { fill: var(--nose); }
+    .coke-row button:hover .cut { transform: translateY(-6px); }
+    .coke-row button:hover strong { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+  }
+  /* Every Ask in a row sits on one line, however long the names are. */
+  @media (min-width: 640px) {
+    .shelf li:not(.shelf-lead) { display: grid; }
+    .shelf li:not(.shelf-lead) button { grid-template-rows: auto auto 1fr auto; }
+  }
+  @media (min-width: 640px) and (max-width: 899px) {
+    .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .shelf:is([data-shelf="milk"], [data-shelf="water"]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  }
+  @media (min-width: 900px) {
+    /* One line for the heading, one for the search, one for the half and its filters: the first names stay on the first screen. */
+    .find { display: flex; align-items: baseline; gap: 28px; padding-top: 20px; }
+    .find h1 { font-size: 2.5rem; }
+    .find p { margin: 0; }
+    .bar { padding-top: 10px; }
+    .side-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 10px var(--pad) 4px; }
+    .side-head h2, .side-head > p { padding: 0; }
+    .side-head h2 { font-size: 2.25rem; }
+    .side-head > p { flex-basis: 100%; }
+    .chips { padding: 4px 0; }
+    .shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 40px 28px; }
+    .shelf-art { height: 220px; }
+    .shelf-art .spot { top: 14%; height: 76%; }
+    .shelf[data-shelf="water"] { margin-top: 24px; }
+    .shelf[data-shelf="water"] .shelf-art { height: 280px; }
+    .shelf[data-shelf="dairy"] { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 24px; }
+    /* The cup photos are small, so they're drawn at the size that stays sharp. */
+    .shelf[data-shelf="dairy"] .shelf-art { height: 150px; }
+    .shelf[data-shelf="dairy"] .shelf-art .cut { height: 135px !important; }
+    /* The four cans, then the three bottles, each big enough to read. */
+    .shelf[data-shelf="coffee"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 28px; }
+    .shelf[data-shelf="coffee"] .shelf-art { height: 190px; }
+    .shelf[data-shelf="coffee"] .shelf-art .cut { height: 80% !important; margin-bottom: -9px; }
+    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art { height: 280px; }
+    .shelf[data-shelf="coffee"] li:nth-child(n + 5) .shelf-art .cut { height: 100% !important; margin-bottom: 0; }
+    /* Banana Susana stands tall at the front, two rows high, and the other six fill an even grid beside her. */
+    .shelf[data-shelf="ice-cream"] { grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)); }
+    .shelf[data-shelf="ice-cream"] .shelf-art { height: 190px; }
+    .shelf[data-shelf="ice-cream"] .shelf-art .cut { height: auto !important; width: min(92%, 200px); max-height: none; }
+    .shelf[data-shelf="ice-cream"] li:not(.shelf-lead) strong { font-size: 1.1875rem; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead { grid-row: span 2; }
+    /* Her tub and her name stand together on the black. */
+    .shelf[data-shelf="ice-cream"] .shelf-lead button { position: relative; height: 100%; align-content: center; padding: 0 17% 0 13%; color: #fff; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art { position: static; height: auto; justify-content: flex-start; margin-bottom: 18px; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .spot { left: 0; top: 0; width: 100%; height: 100%; fill: var(--spot); }
+    /* Drawn no wider than its photo can show sharply. */
+    .shelf[data-shelf="ice-cream"] .shelf-lead .shelf-art .cut { width: 205px; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead :is(strong, .shelf-pack, .ask) { position: relative; color: #fff; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead .ask { text-decoration-color: var(--red); text-decoration-thickness: 3px; }
+    .shelf[data-shelf="ice-cream"] .shelf-lead strong { font-size: 1.625rem; }
+    .grp { padding-block: 10px 36px; }
+    .coke-row { padding-block: 8px 34px; }
+    .coke-row button { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 40px; }
+    .coke-row strong { font-size: 1.75rem; }
+    .coke-can { height: 280px; max-height: none; }
+    .grp-head { grid-template-columns: auto 1fr; align-items: center; gap: 28px; margin-bottom: 10px; }
+    .rows { columns: 2; column-gap: 64px; border-top: 0; }
+    .rows li { break-inside: avoid; }
+    .tap { gap: 4px 40px; }
+    .tap button { font-size: 1.375rem; min-height: 52px; }
+    .rows-cut { height: 64px; }
+  }
+  .none { position: relative; max-width: 1360px; margin-inline: auto; padding: 20px var(--pad) 72px; display: grid; gap: 14px; }
+  .none h2 { overflow-wrap: anywhere; font-size: clamp(1.9rem, 1.5rem + 2vw, 3rem); }
+  .none .spot { width: 150px; height: 120px; margin: 24px 0 0 -60px; }
+
+  /* ---------- Chamoorita ---------- */
+  .meet-photo { position: relative; height: 80vw; max-height: 340px; overflow: clip; background: var(--shade); }
+  .meet-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .meet-photo .meet-lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--red); stroke-width: 4; stroke-dasharray: 9 7; }
+  /* Her knee patch is small on a phone, so its line is finer. */
+  @media (max-width: 639px) { .meet-lines [data-spot="knee"] { stroke-width: 2.5; stroke-dasharray: 5 4; } }
+  .meet-photo:has(.meet-art) .meet-lines { display: none; }
+  .meet-art { position: absolute; height: 84%; left: 24%; bottom: 6%; }
+  .meet-text { padding: 28px var(--pad) 0; display: grid; gap: 14px; }
+  .meet h1 { font-size: clamp(2.6rem, 2rem + 3vw, 4.1rem); }
+  .meet-text p { max-width: 52ch; }
+  .meet-text .meet-joke { font-size: 1.3125rem; font-weight: 700; line-height: 1.36; max-width: 30ch; }
+  .years { max-width: 1360px; margin-inline: auto; padding: 72px var(--pad) 40px; }
+  .years h2 { font-size: clamp(1.9rem, 1.1rem + 2.2vw, 3.2rem); max-width: 20ch; }
+  .years ol { margin-top: 28px; }
+  .years li { position: relative; padding: 14px 0; }
+  .years li > strong { display: block; font: 400 1.75rem/1.1 var(--disp); }
+  .years li > p { max-width: 42ch; margin-top: 6px; }
+  .years .years-big { padding: 0; margin: 12px calc(var(--pad) * -1 - 6px); }
+  .years-big strong { font: 400 2.75rem/1.05 var(--disp); }
+  .years-big p { margin-top: 6px; line-height: 1.42; }
+  .years-big .patch-text { padding-block: 6px; }
+  .visit { position: relative; display: flow-root; background: var(--nose); padding: 56px var(--pad) 0; overflow: clip; }
+  .visit h2 { font-size: clamp(1.9rem, 1.1rem + 2.2vw, 3.2rem); }
+  .visit address { margin-top: 14px; max-width: 30ch; }
+  .visit .btns { margin-top: 24px; }
+  .visit-cow { position: relative; width: 74%; max-width: 245px; margin: 32px 6% 26px auto; }
+  @media (min-width: 640px) {
+    .meet-photo { height: 56vw; max-height: 480px; }
+    .years ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; align-items: center; }
+    .years .years-big { margin: 0 0 0 calc(var(--pad) * -1); }
+    /* Every row reads left to right. The black patches change sides down the page. */
+    .years .years-big:nth-child(even) { margin: 0 calc(var(--pad) * -1) 0 0; }
+    .years-big p { font-size: 1rem; }
+    .visit { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 max(var(--pad), calc((100vw - 1360px) / 2 + var(--pad))); }
+    .visit > div { padding-block: 56px; }
+    .visit-cow { max-width: 320px; margin: 48px 8% 44px auto; }
+  }
+  /* Side by side only once the whole cow fits next to the words. */
+  @media (min-width: 1000px) {
+    .meet { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch; background: var(--nose); }
+    .meet h1 { font-size: clamp(2.25rem, 4.1vw, 4rem); }
+    .meet-photo { height: auto; max-height: none; min-height: clamp(420px, 48vw, 700px); }
+    .meet-photo img { position: absolute; }
+    .meet-text { align-content: center; padding: 40px var(--pad) 40px clamp(32px, 4vw, 56px); max-width: 640px; }
+    .meet-text .meet-joke { font-size: 1.625rem; }
+  }
+  @media (min-width: 900px) {
+    .years { padding-top: 112px; }
+    .years ol { grid-template-columns: repeat(12, 1fr); gap: 36px 32px; margin-top: 48px; }
+    .years li:nth-child(odd) { grid-column: 1 / 8; }
+    .years li:nth-child(even) { grid-column: 8 / 13; }
+    .years li:nth-child(3), .years li:nth-child(5) { grid-column: 1 / 6; }
+    .years li:nth-child(4), .years li:nth-child(6) { grid-column: 6 / 13; }
+    .years .years-big { margin: 0 0 0 -40px; }
+    .years .years-big:nth-child(even) { margin: 0 -40px 0 0; }
+    .years-big strong { font-size: 4.75rem; }
+    .years-big p { font-size: 1.125rem; max-width: 34ch; }
+    .years li > strong { font-size: 2.25rem; }
+  }
+
+  /* ---------- Contact ---------- */
+  .offices { max-width: 1480px; margin-inline: auto; padding: 20px 0 0; overflow: clip; }
+  .office .patch-text { gap: 4px; }
+  .office h1, .office h2 { font-size: clamp(1.75rem, 11cqi, 3.5rem); }
+  .office address span { display: block; }
+  .office-last { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+  .phone { font: 400 clamp(1.25rem, 9.6cqi, 3.4rem) / 1.3 var(--disp); color: #fff; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+  .office .letters { font-weight: 750; }
+  .phone { padding-bottom: 2px; border-bottom: 4px solid var(--red); min-height: 44px; margin-bottom: 8px; }
+  .office-guam { width: 118vw; margin-left: -6vw; }
+  @media (max-width: 639px) {
+    /* Her patch ends soon after the last line, so Saipan's number is on the first screen too. */
+    .office-guam { grid-template-rows: 11fr 69fr 20fr !important; }
+    .office-guam .patch-text { gap: 2px; }
+  }
+  @media (max-width: 359px) { .office-guam { grid-template-rows: 11fr 64fr 25fr !important; } }
+  .office-saipan { width: 112vw; margin: 24px 0 0 -4vw; }
+  .where { max-width: 1360px; margin-inline: auto; padding: 56px var(--pad) 72px; display: grid; gap: 48px; }
+  .where h2 { font-size: clamp(1.45rem, 0.85rem + 1.7vw, 2.6rem); }
+  .where p { margin-top: 10px; }
+  .where p a { text-underline-offset: 4px; text-decoration-thickness: 2px; font-weight: 700; }
+  .where .btns { margin-top: 20px; }
+  .where h3 { font-size: 1.25rem; line-height: 1.22; }
+  .where ul { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 12px; }
+  .where li button { min-height: 48px; padding: 0; border: 0; background: none; font: 400 1.5rem/1.2 var(--disp); }
+  .where li span { display: block; padding-bottom: 3px; border-bottom: 3px solid var(--red); }
+  @media (hover: hover) { .where li button:hover span { color: #c8121a; } }
+  @media (min-width: 640px) {
+    .offices { display: grid; grid-template-columns: 1.2fr 1fr; align-items: end; padding-top: 24px; }
+    .office-guam { width: 106%; margin-left: -6%; }
+    .office-saipan { width: 100%; margin: 0; }
+  }
+  @media (min-width: 640px) and (max-width: 899px) {
+    .offices { grid-template-columns: 1fr 1.08fr; }
+    .office address { font-size: 1rem; }
+  }
+  @media (min-width: 900px) {
+    .where { grid-template-columns: 1fr 1.35fr; padding-block: 88px 112px; }
+    .where li button { font-size: 1.875rem; min-height: 56px; }
+    .where h3 { font-size: 1.5rem; }
+  }
+  @media (min-width: 1481px) { .offices { overflow: visible; } }
+
+  /* ---------- Not found ---------- */
+  .lost { position: relative; padding: 48px var(--pad) 112px; max-width: 1360px; margin-inline: auto; }
+  .lost > .spot { width: 220px; height: 210px; margin: 0 0 28px -70px; }
+  .lost > div { display: grid; gap: 16px; }
+
+  /* ---------- The inquiry ---------- */
+  .inquiry .kit-rows { margin-bottom: 12px; }
+  .inquiry .kit-rows > div { padding: 6px 0; line-height: 1.35; }
+  .inquiry .kit-rows > .inquiry-place { align-items: center; padding: 4px 0; }
+  .inquiry dt label { display: block; }
+  .inquiry select {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 40px 6px 12px;
+    border: 2px solid var(--spot);
+    border-radius: 14px;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23121214' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat right 14px center / 14px;
+    color: var(--spot);
+    font: 650 1rem/1.3 var(--d-font-sans);
+    appearance: none;
+  }
+  .inquiry-to { display: block; }
+  .inquiry-to + .inquiry-to { margin-top: 5px; }
+  .inquiry-to > span { display: block; font-weight: 500; }
+  .inquiry .kit-field { margin-bottom: 10px; }
+  .inquiry .kit-field textarea { display: block; }
+  .inquiry-blank { margin: -2px 0 10px; color: #a50e15; font-weight: 700; line-height: 1.35; }
+  .inquiry textarea { field-sizing: content; min-height: 3.75em; }
+  .sent { outline: none; }
+  @media (max-width: 639px) { .sent .kit-actions a { flex-basis: 100%; } }
+  @media (max-width: 379px) { .inquiry .kit-rows > div { grid-template-columns: 4.75rem 1fr; gap: 10px; } }
+  .kit-message { margin: 10px 0 20px; }
+  .sent-too { margin-top: 12px; }
+  .sent-pick { display: flex; gap: 0 28px; }
+  .kit-demo { margin-top: 10px; }
+  .kit-panel h2:focus-visible { outline: none; }
+  .kit-panel { font-size: 1.0625rem; border-radius: 34px 26px 0 0; }
+  .kit-panel-head { padding: 20px 24px 12px; border-bottom: 1px solid var(--shade); }
+  .kit-panel-head h2 { font-weight: 400; font-size: 1.625rem; }
+  .kit-panel-body { padding: 10px 24px 24px; }
+  .kit-close { border-radius: 14px; }
+  .kit-button:not([data-quiet]) { color: #fff; }
+  .kit-button { border-radius: 26px 20px 27px 18px / 22px 28px 20px 26px; padding-top: 12px; font-weight: 750; }
+  .kit-message { border: 0; border-radius: 20px 16px 22px 14px; background: var(--shade); }
+  @media (min-width: 640px) { .kit-panel { border-radius: 36px 28px 38px 26px / 30px 36px 28px 34px; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+}
+
+/* Jumps and focus stop under the sticky search bar. */
+html:has([data-site="foremost"] .products) { scroll-padding-top: 138px; }
+@media (min-width: 640px) { html:has([data-site="foremost"] .products) { scroll-padding-top: 86px; } }
+
+/* Outside the block above: browsers ignore keyframes nested in a rule. */
+@keyframes foremost-rise { from { opacity: 0; transform: translateY(8px); } }

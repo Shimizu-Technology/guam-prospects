@@ -1,0 +1,765 @@
+{
+  "logo": {
+    "file": "foremost-logo.png",
+    "kind": "logo",
+    "widths": [
+      200,
+      400
+    ]
+  },
+  "cow": {
+    "file": "foremost-cow-cutout-2x.png",
+    "kind": "photo",
+    "widths": [
+      490,
+      880
+    ],
+    "quality": 50
+  },
+  "statue": {
+    "file": "foremost-hq-chamoorita-exterior.jpg",
+    "kind": "photo",
+    "widths": [
+      640,
+      1024
+    ],
+    "quality": 58
+  },
+  "warehouse": {
+    "file": "foremost-hq-solar-aerial.jpg",
+    "kind": "photo",
+    "widths": [
+      640,
+      1024
+    ],
+    "quality": 60
+  },
+  "milk-whole-quart": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      150
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 225,
+      "top": 510,
+      "width": 150,
+      "height": 305
+    }
+  },
+  "milk-lowfat-quart": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      150
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 675,
+      "top": 515,
+      "width": 150,
+      "height": 305
+    }
+  },
+  "milk-whole-gallon": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      265
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 1075,
+      "top": 535,
+      "width": 265,
+      "height": 285
+    }
+  },
+  "milk-lowfat-gallon": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      265
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 335,
+      "top": 1095,
+      "width": 265,
+      "height": 270
+    }
+  },
+  "milk-lowfat-250": {
+    "file": "foremost-uht-milk-lineup.jpg",
+    "kind": "photo",
+    "widths": [
+      140
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 930,
+      "top": 1060,
+      "width": 140,
+      "height": 295
+    }
+  },
+  "quench-6l": {
+    "file": "foremost-quench-6l.png",
+    "kind": "photo",
+    "widths": [
+      216
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 167,
+      "top": 5,
+      "width": 216,
+      "height": 424
+    }
+  },
+  "quench-15l": {
+    "file": "foremost-quench-15l.png",
+    "kind": "photo",
+    "widths": [
+      118
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 216,
+      "top": 6,
+      "width": 118,
+      "height": 419
+    }
+  },
+  "quench-600": {
+    "file": "foremost-quench-600.png",
+    "kind": "photo",
+    "widths": [
+      122
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 214,
+      "top": 4,
+      "width": 122,
+      "height": 422
+    }
+  },
+  "blend-classic": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      125
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 200,
+      "top": 325,
+      "width": 125,
+      "height": 170
+    }
+  },
+  "blend-cappuccino": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      125
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 485,
+      "top": 325,
+      "width": 125,
+      "height": 170
+    }
+  },
+  "blend-mocha": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      120
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 205,
+      "top": 598,
+      "width": 120,
+      "height": 170
+    }
+  },
+  "blend-espresso": {
+    "file": "foremost-popup-blend.png",
+    "kind": "photo",
+    "widths": [
+      125
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 487,
+      "top": 598,
+      "width": 125,
+      "height": 170
+    }
+  },
+  "super-vanilla": {
+    "file": "foremost-popup-supercoffee.png",
+    "kind": "photo",
+    "widths": [
+      115
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 150,
+      "top": 310,
+      "width": 115,
+      "height": 330
+    }
+  },
+  "super-mocha": {
+    "file": "foremost-popup-supercoffee.png",
+    "kind": "photo",
+    "widths": [
+      115
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 437,
+      "top": 310,
+      "width": 115,
+      "height": 330
+    }
+  },
+  "tub-banana": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      410
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 53,
+      "top": 577,
+      "width": 410,
+      "height": 257
+    }
+  },
+  "tub-vanilla": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      402
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 536,
+      "top": 583,
+      "width": 402,
+      "height": 227
+    }
+  },
+  "tub-chocolate": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      412
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 1002,
+      "top": 583,
+      "width": 412,
+      "height": 222
+    }
+  },
+  "tub-mint": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      405
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 59,
+      "top": 1188,
+      "width": 405,
+      "height": 230
+    }
+  },
+  "tub-rocky": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      421
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 524,
+      "top": 1185,
+      "width": 421,
+      "height": 230
+    }
+  },
+  "tub-strawberry": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      410
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 1002,
+      "top": 1185,
+      "width": 410,
+      "height": 235
+    }
+  },
+  "tub-cookies": {
+    "file": "foremost-popup-indulgence.jpg",
+    "kind": "photo",
+    "widths": [
+      409
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 547,
+      "top": 1795,
+      "width": 409,
+      "height": 222
+    }
+  },
+  "quench-350": {
+    "file": "foremost-quench-350.png",
+    "kind": "photo",
+    "widths": [
+      140
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 205,
+      "top": 7,
+      "width": 140,
+      "height": 416
+    }
+  },
+  "super-protein": {
+    "file": "foremost-supercoffee-proteinplus.jpg",
+    "kind": "photo",
+    "widths": [
+      190
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 215,
+      "top": 735,
+      "width": 190,
+      "height": 470
+    }
+  },
+  "trucks": {
+    "file": "coke-guam-old-warehouse.webp",
+    "kind": "photo",
+    "widths": [
+      640,
+      907
+    ],
+    "quality": 58,
+    "extract": {
+      "left": 366,
+      "top": 490,
+      "width": 907,
+      "height": 527
+    }
+  },
+  "blend": {
+    "file": "foremost-blend-in-hand.jpg",
+    "kind": "photo",
+    "widths": [
+      480,
+      800
+    ],
+    "quality": 58
+  },
+  "freal-strawberry-banana": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      190
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 191,
+      "top": 693,
+      "width": 190,
+      "height": 274
+    }
+  },
+  "freal-mango": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      188
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 668,
+      "top": 694,
+      "width": 188,
+      "height": 274
+    }
+  },
+  "freal-acai": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      181
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 1146,
+      "top": 695,
+      "width": 181,
+      "height": 277
+    }
+  },
+  "freal-chocolate": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      184
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 194,
+      "top": 1471,
+      "width": 184,
+      "height": 273
+    }
+  },
+  "freal-vanilla": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      180
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 669,
+      "top": 1473,
+      "width": 180,
+      "height": 272
+    }
+  },
+  "freal-snickers": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      191
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 1142,
+      "top": 1472,
+      "width": 191,
+      "height": 275
+    }
+  },
+  "freal-mint": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      187
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 193,
+      "top": 1963,
+      "width": 187,
+      "height": 274
+    }
+  },
+  "freal-pb-cup": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      187
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 668,
+      "top": 1962,
+      "width": 187,
+      "height": 273
+    }
+  },
+  "freal-oreo": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      187
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 1143,
+      "top": 1956,
+      "width": 187,
+      "height": 283
+    }
+  },
+  "freal-cake": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      181
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 432,
+      "top": 2521,
+      "width": 181,
+      "height": 270
+    }
+  },
+  "freal-mystery": {
+    "file": "freal-popup.jpg",
+    "kind": "photo",
+    "widths": [
+      177
+    ],
+    "quality": 70,
+    "extract": {
+      "left": 912,
+      "top": 2518,
+      "width": 177,
+      "height": 272
+    }
+  },
+  "quench-20oz": {
+    "file": "foremost-quench-20oz.png",
+    "kind": "photo",
+    "widths": [
+      132
+    ],
+    "quality": 74,
+    "extract": {
+      "left": 209,
+      "top": 6,
+      "width": 132,
+      "height": 418
+    }
+  },
+  "coke-can": {
+    "file": "coke-guam-can-12oz.jpg",
+    "kind": "photo",
+    "widths": [
+      326
+    ],
+    "quality": 68,
+    "extract": {
+      "left": 245,
+      "top": 272,
+      "width": 326,
+      "height": 641
+    }
+  },
+  "brand-coke": {
+    "file": "coke-guam-brand-coke.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-diet-coke": {
+    "file": "coke-guam-brand-diet-coke.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-diet-coke-caffeine-free": {
+    "file": "coke-guam-brand-diet-coke-caffeine-free.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-coke-zero": {
+    "file": "coke-guam-brand-coke-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-cherry-coke": {
+    "file": "coke-guam-brand-cherry-coke.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-cherry-coke-zero": {
+    "file": "coke-guam-brand-cherry-coke-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-sprite": {
+    "file": "coke-guam-brand-sprite.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-sprite-zero": {
+    "file": "coke-guam-brand-sprite-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-orange": {
+    "file": "coke-guam-brand-fanta-orange.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-strawberry": {
+    "file": "coke-guam-brand-fanta-strawberry.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-pineapple": {
+    "file": "coke-guam-brand-fanta-pineapple.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-fanta-grape": {
+    "file": "coke-guam-brand-fanta-grape.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-barqs": {
+    "file": "coke-guam-brand-barqs.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-seagrams": {
+    "file": "coke-guam-brand-seagrams.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-gold-peak-sweet": {
+    "file": "coke-guam-brand-gold-peak-sweet.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-gold-peak-unsweetened": {
+    "file": "coke-guam-brand-gold-peak-unsweetened.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-powerade": {
+    "file": "coke-guam-brand-powerade.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-powerade-zero": {
+    "file": "coke-guam-brand-powerade-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-dasani": {
+    "file": "coke-guam-brand-dasani.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-smartwater": {
+    "file": "coke-guam-brand-smartwater.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-vitaminwater": {
+    "file": "coke-guam-brand-vitaminwater.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-vitaminwater-zero": {
+    "file": "coke-guam-brand-vitaminwater-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-bodyarmor": {
+    "file": "coke-guam-brand-bodyarmor.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-bodyarmor-zero": {
+    "file": "coke-guam-brand-bodyarmor-zero.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  },
+  "brand-topo-chico": {
+    "file": "coke-guam-brand-topo-chico.png",
+    "kind": "photo",
+    "widths": [
+      144
+    ],
+    "quality": 74
+  }
+}
