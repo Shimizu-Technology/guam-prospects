@@ -109,7 +109,7 @@ function withoutName(text: string, isGoods: IsFood): string {
 
 const A_NO = /\b(?:no|not|never|without|except|stop|quit)\b|n['’]t\b|\b(?:dont|doesnt|didnt|wont|cant)\b/i;
 /** "Hi" and "tnx" around an order say nothing about the food. "No thanks" does. */
-const greeted = (text: string) => {
+export const greeted = (text: string) => {
   const own = text.replace(/^\W*(?:(?:hi|hello|hey|thanks|thank you|thx|tnx|please|pls)\b[\s,.!-]*)+/i, "").replace(/(?<!\b(?:no|nah|nope)[\s,]*)[\s,.!–—-]+(?:(?:hi|hello|thanks|thank you|thx|tnx)\b[\s,.!]*)+$/i, "");
   return /\p{L}{3}/u.test(own) ? own : text;
 };
@@ -191,7 +191,7 @@ function traded(typed: string, isFood: IsFood): string {
   );
 }
 /** "Why is there no taro", "you have no taro?": they want it. */
-const WHERE_IS = /^\W*(?:(?:why|how come)(?: (?:is|are) there| there(?:['’]?s| is| are)| (?:do )?you(?: guys)? have)? no(?: more)?|why (?:don['’]?t|do) you(?: guys)? (?:not )?have(?: any)?|how come you(?: guys)? don['’]?t have(?: any)?|(?:so )?you(?: guys)? (?:have no|don['’]?t have(?: any)?)(?=[^,.;:!?\n]*\?)) ([^,.;:!?\n]{3,40})[\s?!.]*$/iu;
+const WHERE_IS = /^\W*(?:(?:why|how come)(?: (?:is|are) there| there(?:['’]?s| is| are)| (?:do )?you(?: guys)? have)? no(?: more)?|why (?:don['’]?t|do) you(?: guys)? (?:not )?have(?: any)?|how come you(?: guys)? don['’]?t have(?: any)?|(?:so )?you(?: guys)? (?:have no|don['’]?t have(?: any)?)(?=[^,.;:!?\n]*\?)) ([^,.;:!?\n]{3,40})(?:[\s,?!.]*(?:please|pls))?[\s?!.]*$/iu;
 
 /** Both of them are wanted, one of them maybe only when the other runs out. */
 const BOTH: RegExp[] = [
@@ -246,6 +246,9 @@ function overIt(text: string, isFood: IsFood, isGoods: IsFood): Told {
 /** Talk around an order that names no food and changes nothing about one. */
 function lessTalk(text: string): string {
   const plain = text
+    // "Carrots, peas all non frozen" is a no over every one of them.
+    .replace(/[\s,]+(?:(?:and )?(?:all|both|each|everything)(?: of (?:them|it))?(?: is| are)?) (?:non[- ]?|not |without |no )(frozen|canned|fresh)[\s.!]*$/i, ", no $1")
+    .replace(/(?<=\p{L}),? but (?:please |pls )?(?:do not|don['’]?t) (?:include|send|add|bring|give (?:us|me))(?: any| the)? (?=\p{L})/giu, ", no ")
     .replace(/\bsum (?=\p{L})/giu, "some ")
     .replace(/\b4 (?:da|the) /gi, "for the ")
     .replace(/\s+(?:these days|lately|nowadays)\b/gi, "")

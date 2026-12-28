@@ -853,6 +853,10 @@
     text-align: left;
     scroll-margin: calc(var(--finder, 96px) + 72px) 0 24px;
   }
+  /* Shift+Tab comes back up to these, and the search and the group's name are stuck above them. */
+  & .results :is(.show-all, .text-link, .button) {
+    scroll-margin: calc(var(--finder, 96px) + 72px) 0 24px;
+  }
   & .row-name {
     font-weight: 600;
     font-size: 1.125rem;

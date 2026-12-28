@@ -2,7 +2,8 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { Item } from "./data";
 import type { Heard } from "./find";
 
-type Reader = (query: string) => Heard<Item>;
+/** `typing` is while the last word may not be finished. */
+type Reader = (query: string, typing?: boolean) => Heard<Item>;
 
 let reader: Reader | "failed" | null = null;
 let loading = false;

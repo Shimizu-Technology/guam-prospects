@@ -179,13 +179,19 @@ function useSearch() {
   const [now, setNow] = useState(inAddress);
   const [seen, setSeen] = useState(location.key);
   const timer = useRef(0);
+  /** Still typing, so nothing is said to be missing yet. It ends with a pause or Enter. */
+  const [typing, setTyping] = useState(false);
+  const pause = useRef(0);
   /** What the address was last told. The page can be a step behind it, and Clear right after typing must not trust the page. */
   const told = useRef<string | null>(null);
 
   // Take the address's word for it only when the visitor went somewhere, not when it's our own change catching up.
   if (seen !== location.key) {
     setSeen(location.key);
-    if (how === "POP" || !(location.state as { typed?: boolean } | null)?.typed) setNow(inAddress);
+    if (how === "POP" || !(location.state as { typed?: boolean } | null)?.typed) {
+      setNow(inAddress);
+      setTyping(false);
+    }
   }
 
   const save = ({ text, group }: typeof now, replace: boolean) => {
@@ -206,19 +212,35 @@ function useSearch() {
   useEffect(() => {
     latest.current = save;
   });
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      window.clearTimeout(pause.current);
+    },
+    [],
+  );
+  const stop = () => {
+    window.clearTimeout(pause.current);
+    setTyping(false);
+  };
 
   return {
     ...now,
+    typing,
+    stop,
     type: (text: string) => {
       const next = { ...now, text };
       setNow(next);
+      setTyping(true);
+      window.clearTimeout(pause.current);
+      pause.current = window.setTimeout(() => setTyping(false), 800);
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => latest.current(next, true), 300);
     },
     settle: () => save(now, true),
     go: (text: string, group: string | null) => {
       setNow({ text, group });
+      stop();
       save({ text, group }, false);
     },
   };
@@ -238,14 +260,15 @@ export default function List() {
   const heard = useMemo<Heard<Item>>(() => {
     if (!reading.trim()) return { kind: "list", matches: ITEMS, near: [] };
     // Until it can be read, and if it never can, nobody guesses at it. Asking works either way.
-    return typeof reader === "function" ? reader(reading) : { kind: "need", matches: [], near: [] };
-  }, [reading, reader]);
-  const loading = Boolean(typed) && (reader === null || !reading.trim());
-  const searching = loading || heard.kind !== "list";
+    return typeof reader === "function" ? reader(reading, search.typing) : { kind: "need", matches: [], near: [] };
+  }, [reading, reader, search.typing]);
 
   /** When a sentence might mean "no", its rows wait until they ask for them. The next search closes them again. */
   const [shown, setShown] = useState<string | null>(null);
   const waits = Boolean(heard.unsure?.length) && shown !== reading;
+  // While they type, a search without rows only says it's being read. What it couldn't find waits until they stop.
+  const loading = Boolean(typed) && (reader === null || !reading.trim() || (search.typing && (waits || heard.kind !== "foods" || heard.matches.length + heard.near.length === 0)));
+  const searching = loading || heard.kind !== "list";
 
   const pick = (id: GroupId | null) => {
     search.go(search.text, id);
@@ -325,10 +348,11 @@ export default function List() {
   // The rows don't say whose they are, so a brand is always a question.
   const asClose = closest || Boolean(heard.brand);
   const canSize = Boolean(heard.canSize);
-  const lines = alsoAsked(heard);
+  const brand = Boolean(heard.brand) && !search.typing;
+  const lines = alsoAsked(search.typing ? { ...heard, unlisted: [], lost: [], unsaid: [], placed: [] } : heard);
   // Nothing they typed has a row, and one or two of these are close to it.
-  const onlyNear = all && Boolean(heard.unlisted?.length);
-  const found = onlyNear ? lines.shift()! : asClose ? (total + near.length === 1 ? "This comes closest." : "These come closest.") : `${total} ${total === 1 ? "item" : "items"}`;
+  const onlyNear = all && !search.typing && Boolean(heard.unlisted?.length);
+  const found = onlyNear ? lines.shift()! : search.typing && total === 0 ? "Reading what you typed." : asClose && !search.typing ? (total + near.length === 1 ? "This comes closest." : "These come closest.") : `${total} ${total === 1 ? "item" : "items"}`;
   const also = lines.join(" ");
   const shownRows = searching && !empty ? [...matches, ...elsewhere, ...near] : [];
   const byGroup = !empty && Boolean(heard.byGroup) && !picked;
@@ -353,6 +377,7 @@ export default function List() {
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
+              search.stop();
               search.settle();
             }}
           >
@@ -413,12 +438,12 @@ export default function List() {
                   : waits
                   ? UNSURE
                   : missed(heard)
-                : [found, also, canSize && CAN_SIZE, heard.brand && BRAND].filter(Boolean).join(" ")}
+                : [found, also, canSize && CAN_SIZE, brand && BRAND].filter(Boolean).join(" ")}
           </p>
           {searching ? (
             <>
               {loading && (
-                <div className="none is-loading">
+                <div className={reader === null ? "none is-loading" : "none"}>
                   <h2>Reading what you typed.</h2>
                   <div className="none-ask">
                     <button type="button" className="button" onClick={askTyped}>
@@ -471,7 +496,7 @@ export default function List() {
                 </section>
               )}
               {!empty && <NoSize items={shownRows} />}
-              {!empty && heard.brand && <p className="also">{BRAND}</p>}
+              {!empty && brand && <p className="also">{BRAND}</p>}
               {!empty && !askFirst && (
                 <p className="not-it">
                   Something else?{" "}

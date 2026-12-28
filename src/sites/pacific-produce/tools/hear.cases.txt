@@ -1729,3 +1729,15 @@ need sum bananas n kiwi 4 da weekend = foods | bananas kiwi-fruit
 carrots fresh, never frozen = foods | carrots
 bananas please, don't be late = foods | bananas
 swap chili with beans for bacon = foods | bacon-pre-cooked
+// A no that belongs to the food it follows.
+kiwi but please do not include bananas = foods | kiwi-fruit
+kiwi please exclude bananas = foods | kiwi-fruit
+kiwi but hold the bananas = foods | kiwi-fruit
+we don't have any more kiwi can we get 3 cases = foods | ~ kiwi-fruit
+carrots no frozen and lettuce no romaine = foods | carrots green-lettuce iceberg-lettuce
+carrots no frozen and pineapple no canned = foods | carrots
+bacon no onions and kiwi no bananas = foods | bacon-pre-cooked kiwi-fruit
+bananas no bananas = need |
+ham no logs = need |
+olives no cans = need |
+any carrots that aren't frozen? = foods | carrots

@@ -5,9 +5,9 @@ import { makeFinder } from "./find";
 const finder = makeFinder(ITEMS);
 
 /** If a search ever trips it, the page says it couldn't match the request, keeps their words and still lets them ask. */
-export const hear: typeof finder.hear = (typed) => {
+export const hear = (typed: string, typing = false): ReturnType<typeof finder.hear> => {
   try {
-    return finder.hear(typed);
+    return typing ? finder.hearTyping(typed) : finder.hear(typed);
   } catch {
     return { kind: "need", matches: [], near: [] };
   }

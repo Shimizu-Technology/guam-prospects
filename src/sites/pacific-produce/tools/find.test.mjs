@@ -16,7 +16,7 @@ import { makeFinder } from "../find.ts";
 
 const items = JSON.parse(fs.readFileSync(new URL("../items.json", import.meta.url), "utf8"));
 const read = (name) => fs.readFileSync(new URL(name, import.meta.url), "utf8").split("\n").filter((line) => line.trim() && !line.startsWith("//"));
-const { find, hear, namesAnother } = makeFinder(items);
+const { find, hear, hearTyping, namesAnother } = makeFinder(items);
 let count = 0;
 const failed = [];
 const check = (ok, text) => {
@@ -361,7 +361,8 @@ for (const file of ["./hear.cases.txt", "./orders.cases.txt"]) {
   for (const line of read(file)) {
     const query = line.slice(0, line.lastIndexOf(" = ")).replaceAll("\\n", "\n").replaceAll("\\t", "\t");
     const got = hear(query);
-    if (got.kind !== "foods" || got.refused || got.matches.length === 0) continue;
+    // "No milk this week" asks for no milk, so there's nothing to say about it.
+    if (got.kind !== "foods" || got.refused || got.matches.length === 0 || /\bno milk this week\b/.test(query)) continue;
     const seen = `${rows(got).map((it) => `${rowText(it)} ${it.names.join(" ")} ${(it.kinds ?? []).join(" ")} ${(it.near ?? []).join(" ")}`).join(" ")} ${[...(got.unlisted ?? []), ...(got.lost ?? [])].join(" ")}`.toLowerCase();
     // "2 cs bananas. i meant oranges, not bananas" takes the bananas back.
     const swapped = /\bi meant\b.*\bnot (.+)$/.exec(query)?.[1].split(" ") ?? [];
@@ -1166,6 +1167,28 @@ for (const text of ["halal meat, no pork", "we don't eat pork, need chicken", "p
     if (first.length === 0 || first.join() !== second.join()) continue;
     const got = hear(`no ${a}, just ${b}`);
     check(rows(got).length === 0 && !got.leftOut?.length, `"no ${a}, just ${b}" shows ${ids(rows(got))}`);
+  }
+}
+
+/* 54. Every name typed a letter at a time: a beginning is a match, and a food that has come up stays until the name is done. A "no" still takes it off at once. */
+{
+  const seen = (heard) => (heard.kind === "foods" && !heard.unsure ? rows(heard) : []);
+  for (const it of items) {
+    for (const name of new Set([it.name, ...it.names])) {
+      let up = false;
+      for (let i = 1; i <= name.length; i++) {
+        const step = name.toLowerCase().slice(0, i);
+        const now = seen(hearTyping(step));
+        check(now.length > 0, `typing ${JSON.stringify(step)} on the way to ${name} shows nothing`);
+        check(!up || now.includes(it), `typing ${JSON.stringify(step)} drops ${it.id}`);
+        up ||= now.includes(it);
+      }
+      check(up, `typing ${name} never shows ${it.id}`);
+    }
+    const name = it.names[0];
+    const theirs = hear(name).matches;
+    for (const text of [`no ${name}`, `${name}, no ${name}`, `${name} no ${name}`, `without ${name}`, `cancel the ${name}`]) check(!seen(hearTyping(text)).some((row) => theirs.includes(row)), `typing "${text}" still shows ${name}`);
+    check(!hear(`${name} no ${name}`).only, `"${name} no ${name}" is answered as if there were another kind`);
   }
 }
 
