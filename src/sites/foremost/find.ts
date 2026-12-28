@@ -2222,10 +2222,8 @@ const meant = (typed: string) => {
   // "No soda, just Coke": the Coke is one kind of it, and all they'd like.
   if (one && justOne(typed)) return one;
   return sized(typed
-    // "Diet Coke, not Coke" is a no to the classic one.
+    // "Diet Coke no Coke" is a no to the classic one.
     .replace(/^.*\b(?:diet coke|cherry coke|coke (?:zero|light))\b.*$/is, (all) => all.replace(/\b(no|not|without|except|instead of) (the |any )?(?:regular |classic |plain )?(?:coke|coca[ -]?cola)\b(?! (?:zero|light|classic))/gi, "$1 $2coke classic"))
-    // "Not today, tomorrow" is a day, not an item.
-    .replace(/\bnot (?:today|tomorrow|this week)[,;] *(?:but )?(?=(?:tomorrow|today|next week|(?:on )?\w+day)\b)/gi, "")
     .replace(/ instead of \d+(?=[\s.!]*$)/i, "")
     // "No Quench 6L" is the 6 L Quench, not every Quench.
     .replace(/\b(no|not|without|skip|hold|drop|cancel)( more)?( the)? ([a-z']+(?: [a-z']+)?) (\d+(?:\.\d+)? ?(?:ml|l|liters?|(?:fl )?oz|gal(?:lons?)?))(?= *(?:[,.;!?)\n]|$|and\b|or\b|but\b|just\b|only\b|please\b))/gi, "$1$2$3 $5 $4")
@@ -2352,6 +2350,7 @@ const WISH = "(?<want>[^.;:!?\\n]+?)";
 const SENTENCES = [
   `(?:i |we )?(?:don[’']?t|do not) (?:want|need) (?:any |the )?${THIS}[,.;] *(?:so )?(?:what|how) about ${WISH}`,
   `(?:the )?${THIS} (?:can|will) wait[,.;] *(?:but |just )?${WISH}`,
+  `${WISH}[,.;] *(?:but )?(?:the )?${THIS} (?:can|will) wait`,
   `(?:(?:i|we) )?(?:ordered|got|bought) (?:the )?${THIS} by (?:mistake|accident)[,.;]? *(?:but )?(?:(?:i|we) )?(?:really |actually )?(?:wanted|meant|need|want) ${WISH}`,
   `(?:the |your )?last (?:guy|driver|time|order) (?:sent|brought|gave us) (?:us )?(?:the )?${THIS}[,.;] *(?:(?:i|we) )?(?:need|want) ${WISH},? (?:not that|not those|instead)`,
   `${WISH},? (?:please|pls)[,.;] *(?:the )?${THIS} (?:(?:i|we) )?(?:still )?(?:got|have) (?:tons|plenty|lots|loads|enough)`,
@@ -2369,14 +2368,34 @@ function laidOut(typed: string): string {
   }
   return typed;
 }
+/** "No chocolate milk" turns down a drink we don't list. It isn't about the milk in an ice cream, unless they speak of health. */
+const FLAVORED_MILK = "(?:any other |any |the |other )*(?:choc(?:olate|o)?|strawberry|banana|vanilla|flavou?red) milks?\\b";
+const A_REFUSAL = "(?:no|not|without|except(?: for)?|skip|minus|besides|instead of|rather than|other than|hold)";
+function noFlavoredMilk(typed: string): Found {
+  const f = search(typed);
+  const said = laidOut(typed);
+  if (!new RegExp(FLAVORED_MILK, "i").test(said) || HEALTH.test(typed) || ALLERGY.test(typed) || (f.say !== CANT_TELL && firstOf(f))) return f;
+  const rest = said
+    // "No chocolate milk or Coke Zero", "no Coke Zero or chocolate milk": the other no stays.
+    .replace(new RegExp(`\\b(${A_REFUSAL}) ${FLAVORED_MILK} *(?:,? n?or|,? and(?= (?:no|any other)\\b)|\\/) (?:any other |any |no )?`, "gi"), "$1 ")
+    .replace(new RegExp(`\\b(${A_REFUSAL} [^,.;!?\\n]+?),? n?or ${FLAVORED_MILK}`, "gi"), "$1")
+    .replace(new RegExp(`(?:,? *\\b(?:but|and|with))? *\\b${A_REFUSAL} ${FLAVORED_MILK}[,.;]?`, "gi"), ", ")
+    .replace(/^[\s,]+|[\s,]+$/g, "").replace(/\s+,/g, ",");
+  // Still chocolate milk in there, or nothing else asked for: a person reads it.
+  if (!rest || rest === said || new RegExp(FLAVORED_MILK, "i").test(rest)) return f;
+  const g = search(rest);
+  return firstOf(g) && g.say !== CANT_TELL && !g.held ? g : f;
+}
 /** Potato chips aren't mint chip, and neither are "chips" by themselves. They're named as something we don't list. */
 const CHIPS = /(?<!\b(?:no|not|without|skip|except|hold|minus|dont want|don[’']t want) (?:the |any )?)\b(?:potato|tortilla|corn|banana) chips?\b/i;
 const JUST_CHIPS = /(?<=(?:^|[,.;\n]|\b(?:and|n|or|plus|some|of|cs|cases?|bags?|\d+))\s*)\bchips(?=\s*(?:$|[,.;!?\n]|(?:and|n|or|plus|for|4|please|pls)\b))/i;
+/** Chocolate chips by the bag. "Chocolate chip ice cream" and "mint chocolate chips" are ours. */
+const BAKING_CHIPS = /(?<!\b(?:mint|no|not|without|skip|except|hold|minus|dont want|don[’']t want) (?:the |any )?)\bchoc(?:olate)? chips\b(?! (?:ice ?creams?|(?:milk)?shakes?|tubs?|flavou?r)\b)/i;
 function withChips(typed: string): Found {
-  const bare = JUST_CHIPS.test(typed);
-  const f = search(bare ? typed.replace(JUST_CHIPS, "potato chips") : typed);
+  const [bare] = BAKING_CHIPS.exec(typed) ?? JUST_CHIPS.exec(typed) ?? [];
+  const f = noFlavoredMilk(bare ? typed.replace(BAKING_CHIPS, "potato chips").replace(JUST_CHIPS, "potato chips").replace(/\bpotato potato\b/gi, "potato") : typed);
   if (!firstOf(f)) return bare ? search(typed) : f;
-  const name = bare ? "chips" : CHIPS.exec(typed)?.[0].toLowerCase();
+  const name = bare?.toLowerCase() ?? CHIPS.exec(typed)?.[0].toLowerCase();
   return name ? { ...f, missing: [...f.missing.filter((thing) => !/\bchips?$/i.test(thing)), name] } : f;
 }
 /** "No fewer than six per pack": a pack we know is smaller goes, and one we don't know stands apart. */
