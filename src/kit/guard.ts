@@ -132,7 +132,8 @@ const another = (next: string, about: string) => {
     !/^(?:more|any|another|someone|somebody|them|it|that|this|these|those|usual|same|driver|truck|asap|please|pls|today|tomorrow|tonight|now|by|help|deliver(?:y|ies)?|pick ?up|for|before|next|on|in|at|to|and|again|soon|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:mon|tue|wed|thu|fri|sat|sun)|morning|afternoon|call|email|text|cash|check)\b/.test(item) &&
     // "Hot dog buns, whole wheat instead" still wants hot dog buns.
     !/^(?:(?:diet|zero|light|lite|large|lrg|small|medium|mini|jumbo|big|bigger|smaller|larger|half|full|whole|wheat|white|red|green|yellow|black|brown|blue|clear|frozen|fresh|chilled|dry|dried|canned|cans?|bottles?|bottled|bags?|boxe?s?|cases?|sliced|unsliced|cooked|raw|boneless|bone|in|skinless|skin|organic|plain|sugar|free|low|fat|nonfat|skim|unsalted|salted|spicy|mild|hot|cold|regular|the|a|ones?|size|packs?|oz|lbs?|gal|gallons?|liters?|and|or|\d+(?:\.\d+)?) ?\b)+$/.test(item) &&
-    !about.split(" ").some((w) => w.length > 2 && w !== "the" && item.split(" ").includes(w))
+    // "Coke, diet coke instead" is still a coke. "Hot dog buns, hamburger buns instead" isn't the same bun.
+    !about.replace(/\b(?:the|cs|cases?|boxe?s?|bags?|dozen|dz|lbs?|of|\d+)\b/g, "").split(" ").filter((w) => w.length > 2).every((w) => item.split(" ").includes(w))
   );
 };
 /** What came before "instead" or "no wait", when it's one plain item: turned down. "If you're out of coke, sprite instead" wants either. */
