@@ -14,7 +14,7 @@ const spoken = (typed: string) =>
     // "Croissants, no chocolate + 1 case chocolate muffins": the next line of the order
     .replace(/\s*[+&]\s*(?=\d+ ?(?:cs|cases?)\b)/gi, "; ")
     // An item number: "croissants no. 73", "tiramisu cake no 10", a no. 10 can
-    .replace(/\bno\. ?(?=\d)|\bno (?=10(?: cans?\b|\s*$))/gi, "number ")
+    .replace(/\bno\. ?(?=\d)|\bno (?=10(?: cans?\b|\s*(?:$|-)))/gi, "number ")
     // "Cancel everything but the bagels"
     .replace(ONLY_THESE, "")
     // "No bags or lids, bagels": the comma ends the no, unless another "or" carries it on

@@ -33,7 +33,7 @@ function StillThis({ name, answer }: { name: string; answer: (keep: boolean) => 
   }, []);
   return (
     <div className="still" role="group" aria-labelledby="still-this">
-      <p id="still-this">Your question names something else. Keep &ldquo;{name}&rdquo; on the message?</p>
+      <p id="still-this">Your question looks like it&rsquo;s about something else. Keep &ldquo;{name}&rdquo; on the message?</p>
       <button type="button" className="kit-button" data-quiet="" ref={first} onClick={() => answer(true)}>
         Keep
       </button>

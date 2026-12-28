@@ -185,15 +185,14 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
         <h2 tabIndex={-1}>{headline(found)}</h2>
         {missed.length > 0 && <p>Also in your question: {missed.join(", ")}.</p>}
         {absent && closest.length > 0 && <p>{closest.length === 1 ? "This comes" : "These come"} closest.</p>}
-        {!wheat && caution}
+        {wheat ? <p>This list shows names, not ingredients. If it&rsquo;s for an allergy, ask Sales.</p> : caution}
         {maybe.length > 0 && <p>We can&rsquo;t tell about {new Intl.ListFormat("en-US").format(maybe.map((b) => b.name))}, so we left {maybe.length === 1 ? "it" : "them"} out.</p>}
       </div>
-      {several && whole("Ask about all of this")}
+      {several ? whole("Ask about all of this") : wheat && whole("Ask us")}
       {help && <Answer help={help} typed={typed} />}
       {two}
       {!after && card}
       {grouped ? <Groups breads={matches} found={found} open={open} /> : matches.length > 0 && <Rows breads={matches} found={found} close={!all && !clear} open={open} />}
-      {wheat && <div className="said">{caution}</div>}
       {pickup && clear && <PickupLine />}
       {closest.length > 0 && (
         <>
@@ -203,7 +202,7 @@ function Results({ found, open }: { found: Found; open: (ask: Ask) => void }) {
       )}
       {pickup && !clear && <PickupLine />}
       {after && card}
-      {(!all || (card && !rows)) && !several && (
+      {(!all || (card && !rows)) && !several && !wheat && (
         <div className="own-words">
           {(rows || card || two) && <p>Something else in mind?</p>}
           {whole(rows || card || two || help ? "Ask a question" : found.need === "order" ? "Ask Sales with my wording" : "Ask us")}

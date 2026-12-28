@@ -496,9 +496,21 @@ const RETURNED = new RegExp(`${CLAUSE_START}(?:returning|return|sending back) ${
 const HAD = new RegExp(`${CLAUSE_START}(?:already have|(?:have|got)(?= [^,;.!?\\n]+ already\\b)) (?:the |our |some |enough )?(${THING})(?: already)?${THEN_NEED}`, "g");
 const SCRATCHED = new RegExp(`(^|[,;.\\n]\\s*)${CASES_OF}(${THING})\\s*[,;.]\\s*(?:actually |wait |no )?(?:scratch|cancel|nix|drop|forget|never ?mind|skip|lose) (?:the |that |those )?\\2\\s*[,;.]\\s*(?:and |then )?(?:just |only )?(?:(?:get|send|need|give|want)(?: us| me)? )?(${THING})(?: instead)?(?=\\s*(?:$|[,;.!\\n]))`, "g");
 const ALL_NON = /^(.*[a-z]),? (?:(?:and )?(?:all|both|each)(?: of (?:them|those))?|everything) (?:non[- ]|without |with no |no )([a-z]+)\s*[.!]*$/;
+/** The plain croissant is the butter one: "plain croissants", "croissants, no plain". */
+export const plainOne = (text: string) =>
+  text
+    .replace(/\bplain (?=butter croissants?\b)/gi, "")
+    .replace(/\bplain(?= croissants?\b(?! dough))/gi, "butter")
+    .replace(/(\bcroissants?,? \(?(?:but |and )?(?:no|not|without|except) )plain\b(?! [a-z])/gi, "$1butter");
 /** Lowercase text, before the kit reads its "no". Swaps and orders that take the long way round, put as "no A, need B". */
 export function longWay(text: string, goods: Names, listed: Names): string {
-  return text
+  return plainOne(text)
+    // "Unfilled croissants", "croissants with nothing inside"
+    .replace(/\bunfilled ([a-z ]+?)(?=\s*(?:$|[,;.!\n]))/g, "$1 no filled")
+    .replace(/\b(?:with )?nothing (?:filled|inside|in them|in it)\b|\b(?:without|with no|no) (?:any )?fillings?(?: (?:inside|in them|in it))?\b/g, "no filled")
+    // "No filled croissants, just plain ones", "croissants, just plain"
+    .replace(/\bno ([a-z' ]*? ([a-z]+))(\s*[,;.]\s*(?:just|only) )(?:the )?([a-z]+) ones?(?=\s*[.!]*$)/g, (all, out: string, kind: string, just: string, now: string) => (listed(plainOne(`${now} ${kind}`)) ? plainOne(`no ${out}${just}${now} ${kind}`) : all))
+    .replace(/^((?:.*[,;.\n] ?)?)([a-z]+)\s*,\s*(?:just|only) (?:the )?(plain|filled)(?: ones?)?(?=\s*[.!]*$)/g, (all, before: string, kind: string, now: string) => (listed(plainOne(`${now} ${kind}`)) ? plainOne(`${before}${now} ${kind}`) : all))
     // "Can the croissants, send scones"
     .replace(/(^|[,;.!\n]\s*)can the ([a-z' ]+?)(?=\s*(?:$|[,;.!\n]))/g, (all, before: string, what: string) => (listed(what) ? `${before}no ${what}` : all))
     // "Sub in muffins for the bagels"

@@ -2307,3 +2307,6 @@ html:has([data-site="idi"] .find) {
 [data-site="idi"] .kit-rows {
   margin-bottom: 18px;
 }
+[data-site="idi"] .kit-rows dd {
+  white-space: pre-line;
+}

@@ -30,13 +30,15 @@ export const askIsland = (island: string): Ask => ({
   question: `We’re on ${island}. How do we order from you, and how do orders get to us?`,
 });
 
+/** Case counts to confirm before ordering. */
+const CHECK_COUNT = new Set(["svenhard-s-snack-packs-swedish-horns-6-count-2-oz", "svenhard-s-snack-packs-breakfast-claw-6-count-2-oz", "svenhard-s-snack-packs-breakfast-claws-swedish-horns-variety-pack-12-count-2-oz", "le-chef-bakery-bread-sandwich-ciabatta-square-4-x-4"]);
 /** `close` says the row wasn't quite what they typed, so the two don't seem to disagree. */
 export const askBread = (b: Bread, typed = "", close = false): Ask => ({
   title: `Ask about ${b.name}`,
   about: [
     [close ? "Closest item listed" : "Item", b.name],
     ["Brand", b.brand],
-    ["Pack", b.size ? `${b.size}, ${b.pack}` : b.pack],
+    ["Pack", (b.size ? `${b.size}, ${b.pack}` : b.pack) + (CHECK_COUNT.has(b.id) ? "\nCheck the case count with Sales." : "")],
   ],
   ...question(typed, PLAIN),
 });
