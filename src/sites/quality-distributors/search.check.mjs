@@ -711,6 +711,7 @@ canned pineapple, no pineapple | nothing | We’ve left out pineapple. Ask us wh
 canned goods, no pineapple | nothing | We can’t tell from here. Ask us.
 rice, no dragonfruit | Rice | 1 item
 2 cs beef pot roast, 3 cs canned pineapple, no dragonfruit | Beef pot roast, Canned pineapple | 2 items
+2 cs sports drinks, 3 cs canned goods, no dragonfruit | Sports drinks, Canned goods | 2 items
 produce, no dragonfruit | nothing | We can’t tell from here. Ask us.
 `;
 /** And the line under it. */

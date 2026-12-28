@@ -915,7 +915,7 @@ function swapped(typed: string): string {
     .replace(/(?<=^|[.;,!\n]\s*|\b(?:please|pls|you|we|just|to) )(?:sub|substitute) (?!out\b)(?:the |some )?([^,.;:!?\n]+?) for (?:the |my |our )?([^,.;:!?\n]+)/gi, inFor)
     .replace(/(?<=^|[.;,!\n]\s*|\b(?:please|pls|you|we|just|to) )substitute (?:out )?(?:the |my |our )?([^,.;:!?\n]+?) (?:with|by) (?:the |some )?([^.;:!?\n]+)/gi, (say, food: string, wanted: string) => off(say, food, wanted))
     .replace(/^\s*not (?:the |any )?([^,.;:!?\n]+?),? but (?:the |some )?([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food, wanted))
-    .replace(/\s*[,.;]\s*(?:but |and )?(?:no|skip the|skip|hold the|without) ([a-z ]+?)(?=[\s.!]*$)/i, (say, food: string, _at: number, all: string) => (isElsewhere(food) && !HOLDS_MORE.test(all) ? "" : say))
+    .replace(/\s*[,.;]\s*(?:but |and )?(?:no|skip the|skip|hold the|without) ([a-z ]+?)(?=[\s.!]*$)/i, (say, food: string, _at: number, all: string) => (isElsewhere(food) && !(HOLDS_MORE.test(all) && partsOf(all).filter(isOne).length < 2) ? "" : say))
     // "2 cs wings, scratch the wings, get thighs instead"
     .replace(new RegExp(`([,.;!]\\s*)(?:(?:actually|and|but|no|oh|wait) )*(?:scratch|cancel|drop|skip|forget|remove|nix|lose|ditch) (?:the |that |my |our |those )?([^,.;:!?\\n\\d]+?)\\s*(?:[,.;]\\s*|(?= and ))${THEN_SEND} ([^,.;:!?\\n]+?)(?: instead)?(?=[\\s.!]*$)`, "i"), (say, _: string, food: string, wanted: string) => (off(say, food, wanted) === say ? say : `; ${off(say, food, wanted)}`))
     // "Already have eggs. Looking for milk", "returning 2 cs eggs, need milk", "eggs are a no this week, 3 cs milk", "got eggs, wanted milk"
@@ -1920,6 +1920,8 @@ export function turnsDown(food: Food, typed: string): boolean {
   // "Just eggs, please" is only the eggs.
   return !names(text) && foods.length > 0 && !foods.includes(food) && /\b(?:just|only|instead)\b/i.test(text);
 }
+/** The same last check for the page, where a mistake in here must never take the page down. */
+export const isRuledOut = (food: Food, text: string): boolean => orNot(() => rulesOut(food, text));
 /** Did the search they typed turn this one down? For the last look before their message is shown. */
 export const isRefused = (food: Food, text: string): boolean => orNot(() => refuses(food, text) || rulesOut(food, text));
 export function refuses(food: Food, text: string): boolean {
