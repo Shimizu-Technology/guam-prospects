@@ -1525,7 +1525,7 @@ const LESS = /\b(?:salty?|sugar|sweet|caffeine|decaf|calorie)/i;
 /** Salt, sugar, an allergy, or what is in it: no card says. */
 const CANT_SAY = /控え|ひかえ|少なめ|すくなめ|低め|低塩|薄味|カフェイン|糖(?!度計)|甘さ|カロリー|アレルギ|アレルゲン|栄養|繊維|原料|化学調味|着色|香料|保存料|添加|含|入って|不使用|使っ|使わ|フリー|食べ|原材料|成分|減塩|塩分|味の素|ビーガン|ヴィーガン|ベジタリアン|ハラル|ハラール|グルテン|動物性|植物性|アルコール抜き|ノンアル/;
 /** Everyday words with the kana of one of ours in them: はしばらく has no はし in it, and パスします no すし. */
-const NOT_GOODS = /ホテル(?!用品|備品|アメニティ)(?=[^\s、。])|厨房(?=用(?!品)|[のにで])|オープン(?=に|予定|し|の?準備)|ほかに|骨抜き|塩分|パスし(?:ます|て)|しばらく|したい|ただし|(?<=[いりきぎちしえけせてねべめれ見])(?:ます|たい)|でした|ペットボトル|タイプ|カット(?:で|し)|いくら(?=です|でしょう|に(?:なり|つき)|か(?!に))|ikura(?= desu)|\bnashi\b/g;
+const NOT_GOODS = /ホテル(?!用品|備品|アメニティ)(?=[^\s、。?!])|厨房(?=用(?!品)|[のにで])|オープン(?=に|予定|し|の?準備)|ほかに|骨抜き|塩分|パスし(?:ます|て)|しばらく|したい|ただし|(?<=[いりきぎちしえけせてねべめれ見])(?:ます|たい)|でした|ペットボトル|タイプ|カット(?:で|し)|いくら(?=です|でしょう|に(?:なり|つき)|か(?!に))|ikura(?= desu)|\bnashi\b/g;
 /** コーヒーの粉, 缶コーヒー, 豆腐1パック: how one of ours comes, beside it. By themselves they say nothing. */
 const COMES_IN = new Set(list("粉, 粉末, パウダー, 液体, パック, 缶, 缶詰, 缶詰め, 袋, 瓶, びん, ボトル, 箱, ケース").map(fold));
 const EVERY = new RegExp(GROUPS.flatMap(([, words]) => words.filter(isJapanese)).join("|"), "g");

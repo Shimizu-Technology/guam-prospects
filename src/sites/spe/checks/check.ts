@@ -4,7 +4,7 @@ import { add, message, offer, ourQuestion, starter } from "../message";
 import type { Lang, Subject } from "../lang";
 import type { Route } from "../message";
 import { CANT_TELL, NOT_SURE, EITHER, LEFT_OFF, ANY_NO, HOW_ONLY, INSIDE, LEAVE_OUT, LEAVE_OUT_ROMAJI, LEFTOVERS, MESSAGES, MISSPELLED_NO, NO_BRAND, NO_TRIO, NO_TRIO_WANTED, NOT_A_NO, NOT_THIS, ODD, ON_TAP, OPENINGS, OPENINGS_ENGLISH, ORDERS, ORDERS_ENGLISH, SAME, SEARCHES } from "./cases";
-import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE } from "./plain";
+import { NOT_PLAIN, NOT_PLAIN_ENGLISH, NOT_PLAIN_WHOLE, PLAIN, PLAIN_ENGLISH, PLAIN_WHOLE, TOLD } from "./plain";
 import { japanese } from "./japanese";
 import { names } from "./names";
 import { turned } from "./turned";
@@ -188,6 +188,7 @@ for (const [frames, items, want] of [
   [PLAIN, ["うどん", "タオル", "豆腐", "箸"], true],
   [PLAIN_ENGLISH, ["udon", "towels", "soy sauce", "bento boxes"], true],
   [NOT_PLAIN_WHOLE, [""], false],
+  [TOLD, [""], false],
   [PLAIN_WHOLE, [""], true],
 ] as [string[], string[], boolean][]) {
   for (const item of items) {
