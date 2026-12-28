@@ -14,21 +14,6 @@
       "height": 800
     }
   },
-  "machine-phone": {
-    "file": "tbs-rancilio-comp.jpg",
-    "kind": "photo",
-    "widths": [
-      480,
-      800,
-      1040
-    ],
-    "extract": {
-      "left": 752,
-      "top": 140,
-      "width": 1040,
-      "height": 780
-    }
-  },
   "emblem": {
     "file": "tbs-logo-converted.png",
     "kind": "logo",

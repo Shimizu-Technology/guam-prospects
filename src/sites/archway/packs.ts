@@ -40,7 +40,7 @@ export function packsRefused(text: string): Refused | undefined {
   const take = (words: string, line: string) => {
     for (const word of words.match(new RegExp(PACK, "giu")) ?? []) {
       packs.add(packOf(word.toLowerCase()));
-      names.push(word.toLowerCase().replace(/^(?:plastic|glass|metal|steel) /, ""));
+      names.push(word.toLowerCase().replace(/^(?:plastic|glass|metal|steel) /, "").replace(/(?:x|ch)$/, "$&es").replace(/[^s]$/, "$&s"));
     }
     lines.push(line.replace(/^[\s,;(–-]+/, "").replace(/^(?:(?:but|and|with) )+(?=no|not)/i, "").replace(/[\s)]+$/, ""));
   };
@@ -63,8 +63,8 @@ export function comesIn(p: Product, packs: Pack[]): boolean | undefined {
   const has = (pack: Pack) => holds.includes(pack);
   if (packs.some(has)) return true;
   if (holds.length === 0) return undefined;
-  // "Box of 20" doesn't say what the 20 are in.
-  return p.layer === "tea" && !has("tea bag") && !has("pouch") && packs.some((pack) => /bag|pouch/.test(pack)) ? undefined : false;
+  // "Box of 20, 3-gallon size" doesn't say what the 20 are in. They make gallons, so they aren't tea bags for a cup.
+  return p.layer === "tea" && !has("tea bag") && !has("pouch") && packs.includes("pouch") ? undefined : false;
 }
 
 /** "Half-gallon jugs", "3 lb bags", "boxes of 50 pouches". */
@@ -103,6 +103,13 @@ const DIGIT: Record<string, string> = { one: "1", two: "2", three: "3" };
 /** The same thing, worded the one way the search reads it. Only for looking up: the message keeps what they typed. */
 export function reworded(text: string, sizes: (size: string) => boolean, ours: (text: string) => boolean): string {
   return spaced(text, ours)
+    // "Same order as last week: 2 cases Super Crema and 1 case Taro".
+    .replace(/^((?:(?:hi|hello|hey|good (?:morning|afternoon|evening))(?: (?:there|team|all|guys|everyone|folks))?[\s,!.]+)*)(?:(?:can we (?:get|do|have)|we need|please|pls|need|send|the|our) )*(?:same|usual|regular|repeat)(?: (?:order|thing|stuff))?(?: (?:as|from|like) (?:last|the last|before|previous)(?: (?:time|week|month|order|one))?)?(?: (?:please|pls))?\s*[:–—-]\s*(?=\d|\p{L})/iu, "$1")
+    // Every 3-gallon iced tea makes 3 gallons. Two of them print "box of 20" where the third says pouches.
+    .replace(/^(?=.*\b(?:iced )?teas?\b)(.*?\d(?:\.\d)?[\s-]*gal(?:lon)?s?(?:[\s-]*sizes?)?) (?:pouch(?:es)?|packets?|packs?)\b/isu, "$1")
+    .replace(/^(?:just|only) (?=[^,;.!?\n]+ (?:and|or|&) [^,;.!?\n]+ (?:syrups?|teas?|coffees?|powders?|sauces?)\b)/i, "")
+    // "Don't want hazelnut or caramel, just vanilla and berry syrups" names both.
+    .replace(/^((?:(?:we|i) )?(?:(?:do ?n['’]?t|do not) (?:want|need|send)|no) [^,;.!?\n]{3,60}?),? (?:just|only) (?=[^,;.!?\n]+ (?:and|or|&) [^,;.!?\n]+$)/iu, "$1; ")
     .replace(/\bpure[\s-]+made\b/gi, "puremade")
     .replace(HALVES, (all, before: string, whole: string, unit: string | undefined) => {
       const size = `${DIGIT[whole.toLowerCase()] ?? whole}.5`;
@@ -119,6 +126,10 @@ export function reworded(text: string, sizes: (size: string) => boolean, ours: (
     .replace(/\bdiet (?=(?:\p{L}+ )?syrups?\b|(?:vanilla|caramel|hazelnut|raspberry)\b)/giu, "sugar free ")
     .replace(/\b(?:that|which) (?:are|is)(?:n['’]?t| not) (?=ground\b|whole ?bean)/gi, "not ")
     .replace(/\b(?:that|which) (?:are|is)(?:n['’]?t| not) (gluten[\s-]*free)\b\s*\?*/gi, "not $1")
+    .replace(/\bin (?:a |the )?(ground|whole ?bean) form\b/gi, "$1")
+    .replace(/\bbrown (?:paper )?bags?\b/gi, "paper bags")
+    .replace(/\bno iced (teas?|coffees?),? (?:just|only) hot(?: (?:teas?|coffees?|ones?))?\b/gi, "$1, no iced")
+    .replace(/\bno sweetened (syrups?),? (?:just |only )?(?:the )?sugar[\s-]?free(?: (?:ones?|syrups?))?(?: only)?\b/gi, "sugar free $1")
     .replace(CANT_HAVE, ", allergic to $1")
     // "Please remove vanilla from our order and add caramel syrup".
     .replace(/^((?:(?:hi|hello|hey|please|pls|can you|could you)[\s,!.]+)*)(?:remove|take off|take|drop|cancel|cut) (?:the |all )?([^,;.!?\n]{3,50}?) (?:from|off|out of) (?:our|my|the|this|that)(?: \p{L}+)? ?(?:order|list)[\s,;.]*(?:and |then |but )*(?:please )?(?:add|send|put|get|give|include|bring)(?: us| me| in| on)? (?:the |some )?(?=\p{L}|\d)/iu, "$1no $2; ")

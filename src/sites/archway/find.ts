@@ -2034,10 +2034,25 @@ function butter(text: string, typed: string): Found | undefined {
   return { ...found, left: found.left?.map(say), none: found.none?.map(say), notes: [...(found.notes ?? []).map(say), "If it has to be free of peanuts, ask us to check."] };
 }
 
+const NO_ROBUSTA = /[\s,;(]*\b(?:(?:that|which) )?(?:(?:is|are)(?:n['’]?t| not)|with(?: no|out)|no|not|minus|except(?: for)?|zero) (?:any |the )?robustas?(?: (?:beans?|coffees?|blends?))?\b\)?|\brobusta[\s-]free\b/gi;
+/** Two Lavazza pages say there's robusta in them. The rest don't say either way. */
+function robusta(text: string, typed: string): Found | undefined {
+  const rest = text.replace(NO_ROBUSTA, " ").trim();
+  if (rest === text.trim()) return undefined;
+  const found = find(rest || "coffee", typed);
+  if (found.unsure || found.items.length + found.related.length === 0) return undefined;
+  const has = (p: Product) => /robusta/.test(ALSO[p.id] ?? "");
+  const [items, related] = [found.items, found.related].map((list) => list.filter((p) => !has(p))) as [Product[], Product[]];
+  const gone = [...found.items, ...found.related].filter(has);
+  if (items.length + related.length === 0) return { ...found, items, related, top: undefined, heading: `Our ${gone.map((p) => p.name).join(" and ")} ${gone.length === 1 ? "has" : "have"} robusta in ${gone.length === 1 ? "it" : "them"}. Ask us for one without.`, understood: false, sure: false };
+  const silent = [...items, ...related].some((p) => p.layer === "coffee" && !/allarabica/.test(ALSO[p.id] ?? ""));
+  return { ...found, items, related, top: found.top && !has(found.top) ? found.top : undefined, left: [...(found.left ?? []), ...(gone.length > 0 ? ["robusta"] : [])], notes: [...(found.notes ?? []), ...(silent ? ["Some of these pages don’t say if there’s robusta. Ask us to check."] : [])] };
+}
+
 /** `typed` is what the message will say. It's the whole search, even when this is one part of it. */
 export function find(asked: string, typed = asked.trim()): Found {
   const read = reworded(asked, (size) => PRINTED_SIZES.has(size), isOurs);
-  const own = attached(read, typed) ?? butter(read, typed);
+  const own = attached(read, typed) ?? butter(read, typed) ?? robusta(read, typed);
   if (own) return own;
   const refused = packsRefused(read);
   return (refused && isOurs(refused.rest) ? unpacked(refused, typed) : undefined) ?? looked(read, typed);

@@ -679,6 +679,10 @@ const UNKNOWN = [
 /** One of the few things a heading may say. A fact in it is on that item's own page, word for word. */
 function plainly(heading: string): boolean {
   if (CONFIRM.test(heading) || LISTED.test(heading) || UNKNOWN.some((one) => one.test(heading))) return true;
+  // What a pack is, in the words its own page prints.
+  const [, whose = "", pack = ""] = /^(?:Our (.+)|Everything that matches) comes? in (?:an? )?([\p{L}\p{N}. -]+)\. Ask us about another pack\.$/u.exec(heading) ?? [];
+  if (heading === "Ask us how this comes packed." || (pack && !whose)) return true;
+  if (pack) return PRODUCTS.filter((p) => whose.split(/, | and /).includes(p.name) || whose === p.name).some((p) => pack.toLowerCase().split(/[ -]| and /).every((word) => p.pack.toLowerCase().includes(word.replace(/s$/, ""))));
   const facts = heading.split(/\. (?=Our |Ask us (?:for|about) )/);
   if (!/^Ask us (?:about (?:it|them)\.$|for (?:one without [\p{L} ]+|an? [\p{L} -]+ one)\.$)/u.test(facts.pop() ?? "")) return false;
   return facts.every((fact) =>

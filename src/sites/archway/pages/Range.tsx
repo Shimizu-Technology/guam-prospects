@@ -91,7 +91,7 @@ const unsized = (items: Product[], group: string) => items.filter((p) => p.group
 
 type Close = (p: Product) => boolean;
 
-function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; onAll?: () => void }) {
+function LayerList({ layer, items, q, top, close, small, onAll }: { layer: Layer; items: Product[]; q: string; top?: Product; close: Close; small: boolean; onAll?: () => void }) {
   const present = [...new Set(items.map((p) => p.group))];
   // The group with the item they named comes first.
   const groups = (layer.groups ?? present).filter((g) => present.includes(g)).sort((a, b) => Number(b === top?.group) - Number(a === top?.group));
@@ -99,7 +99,7 @@ function LayerList({ layer, items, q, top, close, onAll }: { layer: Layer; items
     <section className="tbs-list" data-short={q !== "" || undefined} style={{ "--layer": layer.color, "--on": layer.on } as CSSProperties} aria-labelledby={`list-${layer.id}`}>
       <header>
         <h2 id={`list-${layer.id}`}>{layer.name}</h2>
-        <p>{layer.line}</p>
+        <p>{small ? layer.brief : layer.line}</p>
         <Pack id={layer.id} className="tbs-list-pack" />
       </header>
       {onAll && (
@@ -272,6 +272,7 @@ export function RangePage() {
   const input = useRef<HTMLTextAreaElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const tools = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const tucked = useTucked(input, list, tools, typed);
   const showing = `${q}|${layer?.id ?? ""}`;
@@ -282,10 +283,27 @@ export function RangePage() {
     // The search can still be loading. Its list is another new one.
     if (!loading) shown.current = showing;
     // Where the bar's lower edge is when it's stuck. At the end of a short list it has let go and sits higher.
-    const bar = tools.current ? tools.current.offsetHeight + (parseFloat(getComputedStyle(tools.current).top) || 0) : 0;
+    const held = [tools.current, bar.current].find((el) => el && el.offsetHeight > 0 && getComputedStyle(el).position === "sticky");
+    const edge = held?.offsetHeight ?? 0;
     const top = results.current?.getBoundingClientRect().top ?? 0;
-    if (top < bar - 1) window.scrollBy({ top: top - bar, behavior: "instant" });
+    if (top < edge - 1) window.scrollBy({ top: top - edge, behavior: "instant" });
   }, [showing, loading]);
+
+  // On a phone the search box scrolls away and the layers stay. Then there's a way back to the box beside them.
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const box = tools.current;
+    if (!box) return;
+    const watch = new IntersectionObserver(([seen]) => setStuck(seen !== undefined && !seen.isIntersecting && seen.boundingClientRect.bottom <= 1 && window.matchMedia("(max-width: 1023px)").matches));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  const toSearch = () => {
+    // The label is above the box, and the keyboard opens under it.
+    const top = (tools.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 40;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    input.current?.focus({ preventScroll: true });
+  };
 
   // The chosen layer's chip can sit past the edge of a phone.
   const chips = useRef<HTMLDivElement>(null);
@@ -360,6 +378,8 @@ export function RangePage() {
                   </button>
                 )}
               </div>
+            </div>
+            <div className="tbs-range-bar" ref={bar} data-stuck={stuck || undefined}>
               <div className="tbs-chips" ref={chips} role="group" aria-label="Filter by layer">
                 <button type="button" aria-pressed={!layer} onClick={() => pick("")}>
                   All
@@ -371,6 +391,11 @@ export function RangePage() {
                   </button>
                 ))}
               </div>
+              {stuck && (
+                <button type="button" className="tbs-to-search" onClick={toSearch}>
+                  Search
+                </button>
+              )}
             </div>
 
             <div ref={results} tabIndex={-1} className="tbs-results">
@@ -439,7 +464,7 @@ export function RangePage() {
               )}
               {layers.map((l) => {
                 const inLayer = found.filter((p) => p.layer === l.id);
-                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
+                return inLayer.length > 0 && <LayerList key={l.id} layer={l} items={inLayer} q={q} top={top} close={isClose("items")} small={!roomy} onAll={few && inLayer.length > l.first.length ? () => pick(l.id) : undefined} />;
               })}
 
               {close.length > 0 && <Related items={close} q={q} title={relatedTitle ?? (items.length > 0 ? "Related" : "Closest")} close={isClose("related")} />}

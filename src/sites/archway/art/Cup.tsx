@@ -339,6 +339,8 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
   const usual = id === "cups" ? 25 : id === "machines" ? 28 : id === "frappe" ? (open === undefined ? 31 : 35) : 37;
   // Smaller with the cue on it, so it stays clear of the minus.
   const size = below ? Math.min(usual, (usual * (id === "machines" || id === "cups" ? 21 : 10.2)) / text.length) : usual;
+  // The middle of the letters stays where it was as they shrink.
+  const lift = (usual - size) * 0.35;
   return (
     <svg viewBox={`0 ${top} 480 ${bottom - top}`} aria-hidden="true" focusable="false" className="tbs-band-art">
       {layer && (
@@ -348,13 +350,13 @@ export function Band({ id, label, on, lettered = true, open, below = false }: { 
       )}
       <Art clip={clip} />
       {lettered && id === "machines" && (
-        <text x={240} y={501} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
+        <text x={240} y={501 - lift} textAnchor="middle" className="tbs-letter" fill={on} fontSize={size}>
           {text}
         </text>
       )}
       {lettered && id !== "machines" && (
         <>
-          <path id={line} d={id === "cups" ? baseline(-5, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id], -0.76, 0.98)} fill="none" />
+          <path id={line} d={id === "cups" ? baseline(-5 - lift, -0.8, 0.8, GLASS + 5) : baseline(LABEL_Y[id] - lift, -0.76, 0.98)} fill="none" />
           <text className="tbs-letter" fill={on} fontSize={size}>
             {id === "cups" ? (
               <textPath href={`#${line}`} startOffset="50%" textAnchor="middle">

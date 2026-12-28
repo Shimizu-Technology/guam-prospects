@@ -38,15 +38,19 @@ function FindItem() {
 
 /** Where the search sits beside the cup, and so comes before it. Below that it sits underneath. */
 const BESIDE = "(min-width: 1024px)";
-const subscribe = (change: () => void) => {
-  const query = window.matchMedia(BESIDE);
+/** The photo is a close look at one machine's back panel, which says little at the width of a phone. The drawing shows the whole machine. */
+const PHOTO = "(min-width: 768px)";
+const watch = (wide: string) => (change: () => void) => {
+  const query = window.matchMedia(wide);
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
 };
+const [besideChanges, photoChanges] = [watch(BESIDE), watch(PHOTO)];
 
 export function HomePage() {
   const ask = useAsk();
-  const beside = useSyncExternalStore(subscribe, () => window.matchMedia(BESIDE).matches);
+  const beside = useSyncExternalStore(besideChanges, () => window.matchMedia(BESIDE).matches);
+  const photo = useSyncExternalStore(photoChanges, () => window.matchMedia(PHOTO).matches);
   const drink = <Drink key="drink" />;
   const more = (
     <div key="more" className="tbs-hero-more">
@@ -108,14 +112,17 @@ export function HomePage() {
 
       <section className="tbs-machine" aria-labelledby="machine-title">
         <div className="tbs-machine-art">
-          <SitePhoto
-            slug={site.slug}
-            name={site.imagery.machine.image}
-            mobileName="machine-phone"
-            alt={site.imagery.machine.alt}
-            sizes="(min-width: 2045px) 896px, (min-width: 768px) max(44vw, 560px), 100vw"
-            fallback={<MachineDrawing className="tbs-machine-drawing" />}
-          />
+          {photo ? (
+            <SitePhoto
+              slug={site.slug}
+              name={site.imagery.machine.image}
+              alt={site.imagery.machine.alt}
+              sizes="(min-width: 2045px) 896px, max(44vw, 560px)"
+              fallback={<MachineDrawing className="tbs-machine-drawing" />}
+            />
+          ) : (
+            <MachineDrawing className="tbs-machine-drawing" />
+          )}
         </div>
         <div className="tbs-machine-copy">
           <h2 id="machine-title">And the machine that makes it.</h2>

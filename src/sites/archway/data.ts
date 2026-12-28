@@ -59,6 +59,8 @@ export interface Layer {
   /** Text color that reads on `color`. */
   on: string;
   line: string;
+  /** The same, where a phone has room for two lines. */
+  brief: string;
   /** Four or five items to show first, chosen to cover the brands. */
   first: string[];
 }
@@ -77,6 +79,7 @@ export const LAYERS: Layer[] = [
     color: "#A9B55C",
     on: ESPRESSO,
     line: "Blended coffee, tea and crème powders, plus whey protein and powdered peanut butter.",
+    brief: "Coffee, tea and crème powders, whey and peanut butter.",
     first: ["taro", "aiya-matcha-zen-cafe-blend", "java-chip", "tiger-spice-chai"],
   },
   {
@@ -88,6 +91,7 @@ export const LAYERS: Layer[] = [
     color: "#3A1D10",
     on: CREAM,
     line: "Lavazza espresso and filter coffee, Kona and Jamaican Blue Mountain from Mountanos, and Devil Mountain’s Black Label.",
+    brief: "Lavazza, Mountanos and Devil Mountain’s Black Label.",
     first: ["lavazza-super-crema", "lavazza-gran-espresso", "colombian-supremo", "kona-fancy"],
   },
   {
@@ -98,6 +102,7 @@ export const LAYERS: Layer[] = [
     color: "#D07A24",
     on: ESPRESSO,
     line: "Iced tea in sizes up to 3 gallons, and boxes of tea bags.",
+    brief: "Iced tea in sizes up to 3 gallons, and boxes of tea bags.",
     first: [
       "shangri-la-tropical-passion-iced-tea-3-gallon-box-of-20",
       "tropical-green-iced-tea-1-gallon-box-of-50",
@@ -114,6 +119,7 @@ export const LAYERS: Layer[] = [
     color: "#F6BC45",
     on: ESPRESSO,
     line: "Dr. Smoothie 100% Crushed in 46 oz bottles, 6 per case. Lotus Energy fruit concentrate in half-gallon jugs.",
+    brief: "Dr. Smoothie 100% Crushed and Lotus Energy fruit concentrate.",
     first: [
       "100-crushed-mango",
       "100-crushed-strawberry",
@@ -131,6 +137,7 @@ export const LAYERS: Layer[] = [
     color: "#A3173A",
     on: CREAM,
     line: "Torani: 15 original, 6 Puremade, 3 Puremade Zero Sugar and 4 Sugar Free syrups, plus 3 sauces.",
+    brief: "31 from Torani, sugar free ones too.",
     first: ["puremade-vanilla-syrup", "brown-sugar-cinnamon-syrup", "passion-fruit-syrup", "puremade-dark-chocolate-sauce"],
   },
 ];
