@@ -2999,8 +2999,7 @@ We can’t tell from here. Ask us.
 = Bread Crumbs
 
 » 9 inch pizza crust
-These come closest. Your question goes as you typed it.
-~ Pie Crust
+We don’t list that here. Ask us.
 
 » cinamon buns for sunday market
 These come closest. Your question goes as you typed it.
@@ -4329,6 +4328,7 @@ If this is for an allergy, ask us: this list doesn’t show ingredients.
 
 » buns without glaze
 These come closest. Your question goes as you typed it.
+We can’t tell the “without glaze” part from here. Ask us.
 ~ Hamburger Buns | Wheat Hamburger Buns | Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
 
 » bread no poppy seeds
@@ -4771,7 +4771,8 @@ We may have read that wrong, so we haven’t guessed.
 We may have read that wrong, so we haven’t guessed.
 
 » nobody here eats sourdough. white bread instead
-We may have read that wrong, so we haven’t guessed.
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman
 
 » pita no, focaccia yes
 1 item
@@ -8953,7 +8954,8 @@ If this is for an allergy, ask us: this list doesn’t show ingredients.
 ~ Hamburger Buns | Wheat Hamburger Buns
 
 » burger buns, we're good on brioche
-We may have read that wrong, so we haven’t guessed.
+5 items
+= Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | King Sweet Buns
 
 » burger buns, we have plenty of brioche
 5 items
@@ -10212,7 +10214,8 @@ We may have read that wrong, so we haven’t guessed.
 We may have read that wrong, so we haven’t guessed.
 
 » I'm good on pita, 10 brioche
-We may have read that wrong, so we haven’t guessed.
+1 item
+= Brioche Buns
 
 » hold the seeds on the hamburger buns
 These come closest. Your question goes as you typed it.
@@ -10885,7 +10888,8 @@ Also in your question: like a lot.
 = Taro Rolls
 
 » pan de sal and taro rolls are off the list. What else do you have?
-We may have read that wrong, so we haven’t guessed.
+These come closest. Your question goes as you typed it.
+~ Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Butter Roll | Spanish Roll | Spanish Roll, 4-pack | Raisin Roll
 
 » pan de sal and pita are sold out here, send 2 cs
 These come closest. Your question goes as you typed it.
@@ -11513,7 +11517,7 @@ These come closest. Your question goes as you typed it.
 
 » pullman but not frozen
 These come closest. Your question goes as you typed it.
-We can’t tell that part from here. Ask us.
+We can’t tell the “not frozen” part from here. Ask us.
 ~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
 
 » no frozen pita
@@ -11661,3 +11665,397 @@ These come closest. Your question goes as you typed it.
 Without “wheat” in the name
 If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Hot Dog Buns | Japanese Dinner Roll
+
+» im good on pita, just the focaccia
+1 item
+= Focaccia
+
+» im good on buns just the english muffins
+2 items
+= English Muffin, Regular | English Muffin, Wheat
+
+» we're set on pita, just focaccia
+1 item
+= Focaccia
+
+» we're all good on pita focaccia please
+We may have read that wrong, so we haven’t guessed.
+
+» loaded with pita, just the croutons
+1 item
+= Croutons
+
+» hold the wheat, double the white
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» cancel the wheat, send the white
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» double the white, hold the wheat
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» only white bread
+2 items
+= Pullman, Regular | Pullman
+
+» cinnamon rolls no icing
+These come closest. Your question goes as you typed it.
+We can’t tell the “no icing” part from here. Ask us.
+~ Cinnamon Rolls
+
+» cinnamon rolls no glaze
+These come closest. Your question goes as you typed it.
+We can’t tell the “no glaze” part from here. Ask us.
+~ Cinnamon Rolls
+
+» donuts no sugar on top
+We can’t tell from here. Ask us.
+
+» pullman no dark crust
+These come closest. Your question goes as you typed it.
+We can’t tell the “no dark crust” part from here. Ask us.
+~ Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf
+
+» pita no slices
+These come closest. Your question goes as you typed it.
+We can’t tell the “no slices” part from here. Ask us.
+~ Pita Bread
+
+» not a fan of raisin bread, what else
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat
+
+» not a fan of raisin bread
+We may have read that wrong, so we haven’t guessed.
+
+» pizza crust not pita
+We don’t list that here. Ask us.
+
+» pizza crust
+We don’t list that here. Ask us.
+
+» sandwich bread thick sliced
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Pullman, Regular | Pullman
+
+» thick sliced
+2 items
+= Texas Toast, Regular | Texas Toast
+
+» we're good on pita, focaccia and croutons
+We may have read that wrong, so we haven’t guessed.
+
+» im good on wheat, just the white
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pullman, Regular | Pullman
+
+» we're set on white, wheat
+7 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» im good on hamburger buns just the wheat
+7 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» hold the white, double the wheat
+7 items
+= Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Sungrain Whole Wheat
+
+» nix the wheat, add the pita
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pita Bread
+
+» send the pita, lose the wheat
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Pita Bread
+
+» add pita, scratch the brioche
+1 item
+= Pita Bread
+
+» drop 5 pita at the back door, send 3 brioche
+1 item
+= Brioche Buns
+
+» hold 2 bags of pita for me, add 3 brioche
+2 items
+= Pita Bread | Brioche Buns
+
+» send 4 pita, hold the invoice
+We may have read that wrong, so we haven’t guessed.
+
+» pullman no 12 slices
+We may have read that wrong, so we haven’t guessed.
+
+» pullman no slices
+1 item
+= Japanese Pullman, Uncut
+
+» rolls no icing
+These come closest. Your question goes as you typed it.
+We can’t tell the “no icing” part from here. Ask us.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls | Butter Roll | Raisin Roll | Cream Cheese Roll | Cream Cheese Roll, 4-pack
+
+» spanish rolls without sugar on top
+These come closest. Your question goes as you typed it.
+We can’t tell the “without sugar on top” part from here. Ask us.
+~ Spanish Roll | Spanish Roll, 4-pack
+
+» cinnamon rolls but no frosting please
+These come closest. Your question goes as you typed it.
+We can’t tell the “no frosting” part from here. Ask us.
+~ Cinnamon Rolls
+
+» cinnamon rolls no icing, egg allergy
+We can’t tell from here. Ask us.
+
+» cinnamon rolls no sugar
+We can’t tell from here. Ask us.
+
+» pullman regular, not burnt
+These come closest. Your question goes as you typed it.
+We can’t tell the “not burnt” part from here. Ask us.
+~ Pullman, Regular
+
+» don't like pita, what else do you have
+These come closest. Your question goes as you typed it.
+~ Focaccia | English Muffin, Regular | English Muffin, Wheat
+
+» no wheat, what else
+We can’t tell from here. Ask us.
+
+» not a fan of hamburger buns, any alternatives?
+These come closest. Your question goes as you typed it.
+~ Hot Dog Buns | Wheat Hot Dog Buns | Brioche Buns | King Sweet Buns | Pan de Leche Bun | Stick Bun
+
+» pizza crust and 3 pita
+1 item for part of your order
+Also in your question: pizza crust.
+= Pita Bread
+
+» 3 pita and 2 pizza crusts
+1 item for part of your order
+Also in your question: 2 pizza crusts.
+= Pita Bread
+
+» pita, no pizza crust
+1 item
+= Pita Bread
+
+» thick cut sandwich bread
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Pullman, Regular | Pullman
+
+» wheat sandwich bread thick sliced
+These come closest. Your question goes as you typed it.
+~ Wheat Bread | Wheat Bread, Regular | Wheat Bread Pullman
+
+» sandwich bread not thick
+2 items
+= Pullman, Regular | Pullman
+
+» pita but not organic
+These come closest. Your question goes as you typed it.
+We can’t tell the “not organic” part from here. Ask us.
+~ Pita Bread
+
+» we got enough english muffins, 4 packs of pan de sal tho
+1 item
+= Pan de Sal
+
+» hold the brioche and send double the king burger buns
+These come closest. Your question goes as you typed it.
+~ King Hamburger Buns | King Sweet Buns
+
+» im set on croutons, how about bread crumbs
+These come closest. Your question goes as you typed it.
+~ Bread Crumbs
+
+» no more 24 oz, go with the 28 oz pullman
+These come closest. Your question goes as you typed it.
+~ Pullman
+
+» lose the seeds, plain hamburger buns 12 packs
+These come closest. Your question goes as you typed it.
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+~ Hamburger Buns
+
+» everything on last week's order minus the taro rolls: 5 pullman, 3 taro rolls, 2 focaccia
+9 items
+= Pullman, Regular | Pullman | Wheat Bread Pullman | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Focaccia
+
+» not into sourdough, any other loaf
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat
+
+» custard pies are fine but no pumpkin this week
+These come closest. Your question goes as you typed it.
+~ Custard Pie
+
+» dinner rolls no glaze on them, 8 packs
+These come closest. Your question goes as you typed it.
+We can’t tell the “no glaze on them” part from here. Ask us.
+~ Japanese Dinner Roll | Wheat Dinner Roll
+
+» texas toast without the thick slices
+We may have read that wrong, so we haven’t guessed.
+
+» we have a freezer full of pita. need focaccia sheets
+1 item for part of your order
+Also in your question: we have a freezer full of pita.
+= Focaccia
+
+» the wife hates raisins, spanish rolls ok
+These come closest. Your question goes as you typed it.
+Also in your question: the wife.
+~ Spanish Roll | Spanish Roll, 4-pack
+
+» pls no wheat hot dog buns only the regular ones
+Without “wheat” in the name
+If this is for an allergy, ask us: this list doesn’t show ingredients.
+= Hot Dog Buns
+
+» cancel spanish rolls 4 pack, add single ones
+1 item
+= Spanish Roll
+
+» no apple turnovers but yes to cinnamon rolls
+1 item
+= Cinnamon Rolls
+
+» skip whatever has cheese, 2 packs cinnamon rolls
+We may have read that wrong, so we haven’t guessed.
+
+» hamburger buns no sesame, gluten ok
+We can’t tell from here. Ask us.
+
+» focaccia not too oily
+These come closest. Your question goes as you typed it.
+We can’t tell the “not too oily” part from here. Ask us.
+~ Focaccia
+
+» nobody ate the kababayan so just send cinnamon rolls
+1 item
+= Cinnamon Rolls
+
+» don't put english muffins on there, pita x6
+1 item
+= Pita Bread
+
+» 6 packs brioche buns for saturday
+1 item
+= Brioche Buns
+
+» loaf for avocado toast
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf
+
+» do you carry hot dog buns in bulk
+2 items
+= Hot Dog Buns | Wheat Hot Dog Buns
+
+» uncut texas toast 3
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Uncut Loaf
+
+» pumpkin pie x10 thanksgiving
+1 item
+= Pumpkin Pie
+
+» something for pulled pork sandwiches
+We couldn’t match that wording. Ask us.
+
+» whole wheat dinner rolls 12 ct
+These come closest. Your question goes as you typed it.
+~ Wheat Dinner Roll
+
+» Good morning, Kai from the canteen. 20 pullman 28 oz for Wednesday pls
+1 item
+= Pullman
+
+» small pan de leche and large pan de leche, 5 each
+2 items
+= Pan de Leche, Small | Pan de Leche, Large
+
+» how many come in a pack of pan de sal
+These come closest. Your question goes as you typed it.
+~ Pan de Sal
+
+» cheapest burger bun for a school lunch
+These come closest. Your question goes as you typed it.
+~ Hamburger Buns | Hamburger Buns with Seeds | King Hamburger Buns | Wheat Hamburger Buns | Brioche Buns | King Sweet Buns
+
+» crumbs for katsu 10 bags
+1 item
+= Bread Crumbs
+
+» is the focaccia sheet big enough for 20 ppl
+These come closest. Your question goes as you typed it.
+~ Focaccia
+
+» need rolls that go with steak dinner
+These come closest. Your question goes as you typed it.
+~ Japanese Dinner Roll | Wheat Dinner Roll
+
+» sweet stuff for a meeting tomorrow
+We couldn’t match that wording. Ask us.
+
+» tinapay for merienda
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Sourdough Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat | Pan de Leche Bun | Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Focaccia | Pita Bread
+
+» can i add 2 more sourdough to my order
+These come closest. Your question goes as you typed it.
+~ Sourdough Loaf
+
+» butter rolls and butter toast
+3 items
+= Butter Roll | Star Roll Butter | Butter Toast
+
+» 9 inch pita 50 pcs, 5 inch buns 40
+2 items
+= Pita Bread | King Hamburger Buns
+
+» no sourdough, any other loaf
+These come closest. Your question goes as you typed it.
+~ Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Butter Toast | Roman Meal | Sungrain Whole Wheat
+
+» not a fan of sourdough. what other loaves do you have
+16 items
+= Pullman, Regular | Pullman | Texas Toast, Regular | Texas Toast | Texas Toast, Uncut Loaf | Wheat Bread Pullman | Wheat Bread | Wheat Bread, Regular | Japanese Pullman | Japanese Pullman, Half Loaf | Japanese Pullman, Uncut | Wheat Japanese Pullman | Wheat Japanese Pullman, Half Loaf | Wheat Raisin Loaf | Roman Meal | Sungrain Whole Wheat
+
+» no pita, any other bread?
+These come closest. Your question goes as you typed it.
+~ Focaccia | English Muffin, Regular | English Muffin, Wheat
+
+» sandwich bread, thick sliced
+These come closest. Your question goes as you typed it.
+~ Texas Toast, Regular | Texas Toast | Pullman, Regular | Pullman
+
+» any other loaf
+We couldn’t match that wording. Ask us.
+
+» raisin roll no 12 slices
+We may have read that wrong, so we haven’t guessed.
+
+» raisin roll no slices
+We may have read that wrong, so we haven’t guessed.
+
+» cinnamon rolls but no frosting please thanks
+These come closest. Your question goes as you typed it.
+We can’t tell the “no frosting” part from here. Ask us.
+~ Cinnamon Rolls
+
+» rolls no slices
+These come closest. Your question goes as you typed it.
+We can’t tell the “no slices” part from here. Ask us.
+~ Pan de Sal | Pan de Leche, Large | Pan de Leche, Small | Japanese Dinner Roll | Wheat Dinner Roll | Taro Rolls

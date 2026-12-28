@@ -28,7 +28,7 @@ export function StoresPage() {
         <div className="ab-stores-grid">
           <figure className="ab-plant">
             <Storefront />
-            <figcaption>Our Army Drive store, drawn from a photo</figcaption>
+            <figcaption>Our Army Drive store, drawn from a black-and-white photo. The colors are a guess.</figcaption>
           </figure>
           <ul>
             {STORES.map((s) => (

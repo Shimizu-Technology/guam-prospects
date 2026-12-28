@@ -764,6 +764,61 @@ for (const [a, isA] of PAIRED) {
   if (process.env.PRECHECK) console.log(FAILED);
 }
 
+/* 10y. "We're good on A, just B", and "hold the A, double the B", over every pair and both ways round. What the list never prints is a closest match that says so. */
+{
+  const wheatOnes = (b) => /wheat|roman/i.test(b.name), plainWhite = (b) => /^Pullman(?:, Regular)?$/.test(b.name);
+  const isIt = (is) => (typeof is === "function" ? is : (b) => is.test(b.name));
+  const swaps = [...PAIRED, ["wheat", wheatOnes], ["white", plainWhite]];
+  const enough = ["im good on", "I'm good on", "we're good on", "we're all good on", "we're set on", "we're all set on", "loaded with", "we're loaded with"];
+  const drops = ["hold", "cancel", "nix", "drop", "lose", "scratch"], keeps = ["keep", "double", "send", "add"];
+  let turn = 0;
+  /** Every pair meets every word, and the ways to join them take turns. */
+  const next = (ways) => ways[(turn += 1) % ways.length];
+  for (const [a, isA] of swaps) for (const [b, isB] of swaps) {
+    // The page treats Roman Meal as a wheat bread, the Pullman is the white one, and "no wheat, cream cheese" may be about an allergy.
+    if (a === b || (a === "wheat" && b === "roman meal") || (a === "wheat" && b === "cream cheese rolls") || (/^(?:white|pullman)$/.test(a) && /^(?:white|pullman)$/.test(b))) continue;
+    turn += 1;
+    const typed = [
+      ...enough.map((no) => next([`${no} ${a}, just the ${b}`, `${no} ${a} just the ${b}`, `${no} ${a}, just ${b}`, `${no} ${a} just ${b}`, `${no} ${a}, ${b}`, `${no} ${a}, ${b} please`])),
+      ...drops.flatMap((no) => keeps.map((yes) => next([`${no} the ${a}, ${yes} the ${b}`, `${no} the ${a} ${yes} the ${b}`, `${yes} the ${b}, ${no} the ${a}`, `${yes} the ${b} ${no} the ${a}`]))),
+    ];
+    for (const t of typed) {
+      typedAll.push(t);
+      none(t, (x) => isIt(isA)(x) && !(a === "white" && /wheat/i.test(x.name)), "They turned it down:");
+      check(t, anyRow(find(t)).some(isIt(isB)), "Leaves out the one they want:");
+    }
+  }
+  for (const [a, isA] of PAIRED) {
+    for (const no of ["no icing", "no glaze", "without icing", "no frosting", "no sugar on top", "no dark crust", "not too dark", "not burnt", "not organic", "without powdered sugar on top", "don't want glaze"]) for (const t of [`${a} ${no}`, `${a}, ${no}`, `${a}, ${no} please`, `10 ${a} but ${no}`]) {
+      typedAll.push(t);
+      const f = find(t);
+      check(t, !f.breads.length && f.near.some((x) => isA.test(x.name)) && f.note?.startsWith(`We can’t tell the “${no}” part from here. Ask us.`), "The closest, and what we can't tell:");
+    }
+    for (const t of [`${a} no icing, egg allergy`, `${a} no glaze, allergic to milk`, `${a} no icing, no nuts`, `${a} no sugar`]) {
+      typedAll.push(t);
+      none(t, () => true, "An allergy or a diet keeps its own answer:");
+    }
+    for (const no of ["not a fan of", "don't like", "we don't want", "no"]) for (const ask of ["what else", "what else do you have?", "anything else?", "any other options?"]) {
+      const t = `${no} ${a}, ${ask}`;
+      typedAll.push(t);
+      none(t, (x) => isA.test(x.name), "They turned it down:");
+      check(t, find(t).near.length > 0 && !find(t).breads.length, "Shows the rest of that shelf as closest:");
+    }
+    for (const t of [`pizza crust and ${a}`, `${a} and pizza crust`]) {
+      typedAll.push(t);
+      none(t, (x) => x.name === "Pie Crust", "A pie crust isn't a pizza crust:");
+      check(t, anyRow(find(t)).some((x) => isA.test(x.name)) && /pizza crust/.test(find(t).rest ?? ""), "Shows the bread, and names the pizza crust:");
+    }
+    const t = `pizza crust not ${a}`;
+    typedAll.push(t);
+    check(t, find(t).line === "We don’t list that here. Ask us." && !anyRow(find(t)).length, "Isn't on the list:");
+  }
+  for (const t of ["sandwich bread thick sliced", "thick sliced sandwich bread", "thick cut sandwich bread", "sandwich loaf, thick sliced", "need thick sandwich bread"]) {
+    typedAll.push(t);
+    check(t, /^Texas Toast/.test(anyRow(find(t))[0]?.name ?? ""), "Texas Toast first:");
+  }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];
