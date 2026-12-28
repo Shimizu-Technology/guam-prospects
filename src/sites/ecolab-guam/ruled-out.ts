@@ -438,6 +438,9 @@ const TURNED_AWAY = [
   // "Quat, no bleach, plus towels": the plus goes with the quat.
   new RegExp(String.raw`(?<=[^\s,][\s,]*)\bno ${SOME}\s*,\s*(?=plus\b)`, "gi"),
 ];
+/** "Last time liquid laundry detergent, this time solid": it's still laundry detergent. A size or a color by itself is a question for a person. */
+const FILLER = new RegExp(String.raw`\b(?:this ${SPAN}|we|i|need|want|wanted|send|get|please|pls|only|just|the|an?|some|in|ones?|kind|type|version|form|instead|thanks?)\b|[^\p{L}\d.]+`, "giu");
+const BARE = /^(?:(?:solid|liquid|foam|gel|powder|spray|bar|refill|big(?:ger)?|small(?:er)?|large[r]?|white|blue|black|red|green|yellow|\d[\d.]*|gal(?:lons?)?|oz|ounces?|qt|quarts?|lbs?) ?)+$/i;
 /** "We don't want to run out of bleach", "we don't have any bleach left": they need more. */
 const RUNNING_OUT = /\b(?:do ?n['’]?t|do not|never|ca ?n['’]?t|cannot|ca not) (?:want to |wanna )?(?:run|be) out of (?:the )?/gi;
 const NONE_TO_USE = new RegExp(String.raw`(?:\b(?:we|i) )?(?:(?:do ?n['’]?t|do not) have any|have no) (?:more )?${SOME} left\b`, "gi");
@@ -550,6 +553,26 @@ function read(query: string, no: boolean): RuledOut {
   };
   if (THUMBS.every(([mark]) => query.search(mark) >= 0)) rest = THUMBS.reduce((text, [mark, word]) => text.replace(mark, word), rest);
   rest = rest.replace(RUNNING_OUT, "need ").replace(NONE_TO_USE, (all, said: string) => (allNamed(said) ? `need ${said}` : all)).replace(/\bno subs?\b(?=\s*(?:$|[,;.!?\n]|(?:for|to|at|by|please|pls|thanks?)\b))/gi, ", ");
+  for (const past of [LAST_TIME, THIS_TIME, TURNED_AWAY[1]!]) {
+    const [m] = [...rest.matchAll(past)];
+    const keys = m && (past === TURNED_AWAY[1] || NOW_TOO.test(query)) ? allNamed(m[1]!) : undefined;
+    const after = m && rest.slice(m.index + m[0].length).split(/[;!?\n]|\.(?!\d)/)[0]!;
+    const now = after?.replace(FILLER, " ").trim() ?? "";
+    if (!keys || !BARE.test(now)) continue;
+    const form = /^(?:solid|liquid)$/i.exec(now)?.[0].toLowerCase();
+    const was = /\b(?:solid|liquid)\b/i.exec(m![1]!)?.[0].toLowerCase();
+    if (form && was && form !== was) {
+      // What the page prints only in the form they had.
+      for (const key of keys) for (const id of RULES.get(key) ?? []) {
+        const { name, what } = PRODUCTS.find((p) => p.id === id) ?? { name: "", what: "" };
+        if (new RegExp(was, "i").test(`${name} ${what}`) && !new RegExp(form, "i").test(`${name} ${what}`)) ids.add(id);
+      }
+      rest = `${rest.slice(0, m!.index)}${form} ${m![1]!.replace(/\b(?:solid|liquid)\s*/gi, "")}${rest.slice(m!.index + m![0].length + after!.length)}`;
+    } else {
+      unread = true;
+      rest = rest.slice(0, m!.index);
+    }
+  }
   for (const away of TURNED_AWAY)
     rest = rest.replace(away, (all, said: string) => {
       const keys = allNamed(said);

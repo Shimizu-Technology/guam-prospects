@@ -2356,6 +2356,11 @@ test("one item turned down beside another, however it's written, and an order wi
       for (const text of none) assert.ok(rowsOf(find(filled(text))).length === 0 || find(filled(text)).unsure.length > 0, filled(text));
     }
   });
+  // A form by itself is still about what they had. A size or a color is for a person to read.
+  for (const text of ["last time we got liquid laundry detergent, this time solid", "you sent liquid laundry detergent, we ordered solid"]) assert.deepEqual(rowsOf(find(text)), ["aquanomic", "biocare"], text);
+  assert.deepEqual(rowsOf(find("last time solid laundry detergent, this time liquid")), ["aquanomic"]);
+  assert.deepEqual(rowsOf(find("got liquid dish detergent, wanted solid")), ["hand-dishwashing"]);
+  for (const text of ["last time 1 gal quat, this time 2.5 gal", "got blue towels, wanted white"]) assert.deepEqual(rowsOf(find(text)), [], text);
   // What they had too much of is not a customer's name.
   for (const heading of ["Unwanted:", "Damaged:", "Received:", "Overstocked - need"]) assert.ok(find(`${heading} 2 cs bleach`).unsure.length > 0, heading);
   assert.deepEqual(rowsOf(find("besides bleach what do you have")), []);
