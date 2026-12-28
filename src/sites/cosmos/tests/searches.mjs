@@ -346,6 +346,21 @@ function haveIt() {
   for (const [typed, says] of [["kinder but not white", "Kinder, without white."], ["omo and comfort, no lavender", "OMO and Comfort, without lavender."], ["candy, hold the skittles", /^\d+ items from \d+ brands, without Skittles\.$/], ["canned goods", "Cosmos says it carries canned goods and drinks. Ask what’s in."], ["Lipton and drinks", "Found Lipton. Cosmos says it carries canned goods and drinks, so ask what’s in."]]) check(typed, (found) => (says instanceof RegExp ? says.test(status(found)) : status(found) === says), `should say ${says}`);
 }
 
+/** A "no" to something Cosmos doesn't have, or to another brand, never holds the rest of an order. Nobody is told a thing they turned down isn't here. */
+function noToAnother() {
+  part = "a no to another brand";
+  const says = ["O not today, 2 cs S", "O no, S", "S no O 6 pack", "2 cs O scratch that 3 cs S", "cut the O, S only", "S, wala O", "no need O, S lang", "forget the O, 2 cs S", "O isn't selling. need S", "last guy sent O, we need S not that", "S for the wedding, none of that O", "O won't work for us, S please"];
+  for (const [no, yes] of [["oreo", "skittles"], ["takis", "lipton"], ["pringles", "m&ms"], ["snickers", "dove"], ["suave", "lysol"], ["kit kat", "best foods"]]) {
+    const only = (found) => found.kind === "match" && found.brands.length === 1 && fold(found.brands[0].name) === fold(find(yes).brands[0].name) && found.older.length === 0 && ![...found.also, ...found.unlisted].some((one) => fold(one).includes(fold(no)));
+    for (const say of says) check(say.replace("O", no).replace("S", yes), (found) => only(found) && (!found.without || found.without.every((one) => fold(one) === fold(no))), `should be ${yes} and nothing about ${no} being missing`);
+    for (const say of [`forget the ${no} and ${yes}`, `no ${no} and ${yes}`, `${yes} and ${no} no`, `forget the ${no}, ${yes}`]) check(say, (found) => found.brands.length === 0, "may be a no to both");
+    for (const say of [`take off the ${no}, add gatorade`, `not looking for ${no}, just gatorade`, `${no} no good last time, need gatorade`]) check(say, (found) => found.kind === "none" && status(found).includes("Gatorade") && !fold(status(found)).includes(fold(no)), "should say Gatorade isn't here");
+  }
+  for (const typed of ["is there no more skittles?", "drop the skittles to 2 cases"]) check(typed, (found) => found.kind === "match" && found.brands[0]?.name === "Skittles", "isn't a no");
+  check("drop the oreo to 2 cases", (found) => found.kind === "none" && status(found).includes("Oreo"), "should say Oreo isn't here");
+  for (const typed of ["cereal no marshmallow", "reeses no pb", "crackers no m.y. san", "snickers and kinder, no choco", "candy no citrus"]) check(typed, (found) => found.brands.length === 0, "may be about what they asked for");
+}
+
 /** Packs drawn for one thing, which mustn't stand over another. */
 const DRAWS = { dove: /\bbar\b/i, lysol: /spray/i, "best-foods": /jar|light|gallon|spread/i, nutella: /hazelnut/i, vaseline: /jelly/i, axe: /spray/i, "ferrero-rocher": /rocher|collection/i, mars: /mars bar/i, "milky-way": /milky/i, "lime-a-way": /bowl/i, efrutti: /burger/i, "tropigo-hawaii": /$^/, trolli: /bears/i, reeses: /cups/i, hersheys: /chocolate/i, "dove-pump": /wash|sanitizer|shampoo/i, "lysol-pump": /soap/i, "best-foods-squeeze": /squeeze/i };
 function limits() {
@@ -1359,6 +1374,7 @@ if (asked) {
   plurals();
   slips();
   haveIt();
+  noToAnother();
   limits();
   together();
   brackets();

@@ -1431,6 +1431,8 @@ function restated(typed: string): string {
       if (said) text = after && asks(head) && asks(rest) ? `${said}, ${rest}` : said;
     }
   }
+  // "Is there no more Skittles?" asks for them, and "drop the Dove to 2 cases" still wants two.
+  text = text.replace(/(?<!\b(?:why|how come) )\b(?:is|are) there no (?:more )?(?=[^\s,.;!?])/gi, "need ").replace(/\b(?:drop|cut|lower|reduce|change|bring)(?: down)? (?:the |my |our )?([^,;.!?\n]{2,40}?) (?:down )?to (?=\d)/gi, (all, what: string) => (goodsOnly(what) || other(what) !== undefined ? `need ${what} ` : all));
   const before = text;
   const cant = (all: string, start: string, what: string, at: number, whole: string) => {
     if (!(onlyGoods(what) || goodsOrKind(what)) || (/\d/.test(what) && namesIn(what).length === 0)) return all;
@@ -1825,7 +1827,121 @@ function sure(raw: string, typed: string, out: Cut["out"] | undefined): Found | 
   const held = each(doubtful.flatMap((part) => tokens(turned(part)).flatMap((_, i, list) => { const name = nameAt(list, i)?.name; return name && "card" in name && !found.brands.includes(name.card.brand) ? [name.card.brand.name] : []; })));
   return found.kind === "unsure" ? undefined : { ...found, typed, left: true, ruled: true, also: [], held, offer: undefined };
 }
+/** What people put around a thing they don't want: "none of that Oreo", "Oreo scratch that", "wala Oreo", "Oreo isn't selling". */
+const AROUND_NO = new Set("no not none nope nah n y x ≠ wala walang ayaw huwag cut forget skip scratch drop cancel nix nvm never mind nevermind pause delete take taking off out leave hold skip isnt arent wasnt sell sells selling moving buys hates hate love wont work works overstocked stocked enough already sent returning return space room bad good pass over instead strike remove lose ditch without except minus".split(" "));
+const UNIT = new RegExp(`${ORDERED.source}|^(?:packs?|pks?|pcs|pieces?|ct|count|oz|lbs?|x)$`);
+/** The kit puts each word its own way, "fry" for fries, so a typed word is asked about by itself. */
+const kitWord = kept((text) => refusals(`no ${text}`).refused[0]?.join(" ") ?? "");
+/** Other makers' names that are everyday words in an order. */
+const LOOSE = new Set(["always", "off", "kind", "secret", "finish", "post", "extra", "depend", "solo"]);
+/** A whole thing they turned down, its words as the kit puts them: a name nobody here has, one of the brands, or a word nobody here knows. */
+type Stranger = { words: string[]; is: "other" | "word" } | { words: string[]; is: "brand"; name: string; here: (found: Found) => boolean };
+function strangers(typed: string): Stranger[] {
+  return refusals(typed).refused.flatMap((words): Stranger[] => {
+    const phrase = words.join(" ");
+    const list = tokens(phrase);
+    const whole = nameAt(list, 0);
+    if (whole && whole.length === list.length && !("other" in whole.name)) {
+      const { name } = whole;
+      if ("card" in name && !name.items && !name.company && !name.slip) {
+        const { brand } = name.card;
+        return [{ words, is: "brand", name: brand.name, here: (found) => found.brands.includes(brand) || found.older.some((older) => PAST.some((past) => past.name === older && past.under === brand.id)) }];
+      }
+      if ("past" in name && name.brand) return [{ words, is: "brand", name: phrase.replace(/(?<![\p{L}’'])\p{L}/gu, (letter) => letter.toUpperCase()), here: (found) => found.older.some((older) => name.past.some((past) => past.name === older)) }];
+      return [];
+    }
+    if (whole && !("other" in whole.name)) return [];
+    if (LOOSE.has(phrase)) return [];
+    // The kit takes the "s" off Takis.
+    if (whole?.length === list.length || other(phrase) !== undefined || other(`${phrase}s`) !== undefined) return [{ words, is: "other" }];
+    return words.length > 0 && !spelled(list) && words.every((one) => !KNOWN.has(one) && !KINDS.includes(one) && !THINGS.has(one) && !FOODS.has(one) && !FLAVORS.has(one) && !FORMS.has(one) && !LABEL.has(one) && !PLAINLY.has(one) && !talk(one) && !UNIT.test(one) && !NEED.test(one) && !/\d/.test(one)) ? [{ words, is: "word" }] : [];
+  });
+}
+/** Their words without the things nobody here has, and without the "no" that went with them. */
+function lessStrangers(typed: string): { rest: string; names: string[]; brands: ((found: Found) => boolean)[] } | undefined {
+  // "Oreo no good last time" is what the kit reads as "no good".
+  const text = typed.replace(/\b(no good) (?:the )?last (?:time|week|month|order|year)\b/gi, "$1");
+  const out = strangers(theirWords(text));
+  if (out.length === 0 || /\bif\b/i.test(text)) return undefined;
+  const words = [...text.matchAll(/[\p{L}\p{N}&’'-]+|[^\s\p{L}\p{N}]/gu)].map((m) => ({ text: m[0], at: m.index, end: m.index + m[0].length, run: run(m[0]) || m[0] }));
+  const stop = (i: number) => !words[i] || /^[^\p{L}\p{N}≠✗✘]$/u.test(words[i].text) || text.slice(words[i].end - words[i].text.length - 1, words[i].at).includes("\n");
+  const amount = (i: number) => Boolean(words[i]) && (/^\d/.test(words[i]!.run) || UNIT.test(words[i]!.run)) && words[i]!.run !== "x";
+  const joins = (i: number) => /^(?:and|or|&|n)$/.test(words[i]?.run ?? "") && !stop(i);
+  // A name by itself, with nothing to say it's wanted.
+  const bareFrom = (i: number, step: 1 | -1) => {
+    const said: string[] = [];
+    for (let j = i; words[j] && !stop(j); j += step) said.push(words[j]!.run);
+    const list = tokens((step > 0 ? said : said.reverse()).join(" "));
+    // "Best Foods" is a name, though "best" is only talk.
+    return said.length > 0 && (nameAt(list, 0)?.length === list.length || !said.some((one) => /^\d/.test(one) || UNIT.test(one) || NEED.test(one) || AROUND_NO.has(one) || (talk(one) && !/^(?:and|or)$/.test(one)) || /^(?:lang|po|nalang|pls|plz|please|only|just|add|instead|prefer|preferably|preferred)$/.test(one)));
+  };
+  const cuts: [number, number][] = [];
+  const groups: { from: number; to: number; lead: boolean; tail: string[]; brand: boolean }[] = [];
+  const names: string[] = [];
+  const brands: ((found: Found) => boolean)[] = [];
+  for (let i = 0; i < words.length; i += 1) {
+    const one = out.find((it) => { const all = it.words.join(" "); let got = ""; for (let j = i; j < words.length && got.length < all.length; j += 1) got = `${got} ${kitWord(words[j]!.text)}`.trim(); return got === all; });
+    if (!one || !kitWord(words[i]!.text)) continue;
+    let to = i;
+    for (let got = kitWord(words[i]!.text); got !== one.words.join(" "); ) got = `${got} ${kitWord(words[(to += 1)]!.text)}`.trim();
+    // The kit hears "Lever 2000" as "Lever" when more follows.
+    if (one.is === "brand" && words[to + 1] && !stop(to + 1)) {
+      const longer = tokens(text.slice(words[i]!.at, words[to + 1]!.end));
+      if (nameAt(longer, 0)?.length === longer.length) to += 1;
+    }
+    const said = text.slice(words[i]!.at, words[to]!.end);
+    let from = i;
+    while (from > 0 && !stop(from - 1) && amount(from - 1)) from -= 1;
+    let turned = false;
+    while (from > 0 && !stop(from - 1) && !amount(from - 1) && !joins(from - 1) && (AROUND_NO.has(words[from - 1]!.run) || talk(words[from - 1]!.run))) {
+      from -= 1;
+      turned ||= AROUND_NO.has(words[from]!.run);
+    }
+    // Its own size, unless something else follows that it's for.
+    const by = words.slice(from, i).map((word) => word.run);
+    let after = to + 1;
+    while (!stop(after) && amount(after)) after += 1;
+    if (stop(after)) to = after - 1;
+    while (!stop(to + 1) && !amount(to + 1) && !(joins(to + 1) && words[to + 1]!.run !== "n") && (AROUND_NO.has(words[to + 1]!.run) || talk(words[to + 1]!.run))) to += 1;
+    // "Reese's no pb", "cereal, no marshmallow": a word nobody here knows may be about what they asked for, unless it comes first as a thing of its own.
+    if (one.is === "word" && (asks(text.slice(0, words[from]!.at)) || (to === i + one.words.length - 1 && by.every((word) => /^(?:no|not|without|minus|except|x|≠)$/.test(word))))) return undefined;
+    // "Snickers for store 1, no Snickers for store 2" still wants some.
+    if (one.is === "brand" && brands.includes(one.here)) return undefined;
+    if (one.is === "brand") brands.push(one.here);
+    groups.push({ from, to, lead: turned, tail: words.slice(i + one.words.length, to + 1).map((word) => word.run).filter((word) => AROUND_NO.has(word)), brand: one.is === "brand" });
+    cuts.push([words[from]!.at, words[to]!.end]);
+    names.push(one.is === "brand" ? one.name : (other(said) ?? said));
+    i = to;
+  }
+  if (cuts.length === 0) return undefined;
+  // "Remove Axe, Dove" and "Snickers, Trix and Kinder are off the table" may be a "no" to all of them. "Skittles, Oreo no" is only the Oreo.
+  const between = (i: number) => /^(?:[,&+/]|and|or|n)$/.test(words[i]?.text.toLowerCase() ?? "");
+  for (let at = 0; at < groups.length; at += 1) {
+    const first = groups[at]!;
+    let last = first;
+    while (last.tail.length === 0 && groups[at + 1] && words.slice(last.to + 1, groups[at + 1]!.from).every((_, k) => between(last.to + 1 + k)) && !groups[at + 1]!.lead) last = groups[(at += 1)]!;
+    const single = first === last && !first.brand && words[first.from - 1]?.text === "," && last.tail.length > 0 && last.tail.every((word) => /^(?:no|n|x)$/.test(word));
+    if (last.tail.length === 0 && between(last.to + 1) && bareFrom(last.to + (between(last.to + 2) ? 3 : 2), 1)) return undefined;
+    if (!first.lead && !single && between(first.from - 1) && bareFrom(first.from - (between(first.from - 2) ? 3 : 2), -1)) return undefined;
+  }
+  const rest = cuts.reduceRight((all, [from, to]) => `${all.slice(0, from)} , ${all.slice(to)}`, text).replace(/[ ,]*\b(?:and |but )?not (?:that|those|them|it)(?: (?:one|stuff))?\b(?= *(?:[.,;!?\n]|$))/gi, "").replace(/ instead(?= *(?:[.,;!?\n]|$))/gi, "").replace(/\((?:[ ,])*\)/g, " ").replace(/^[ ,.;:-]+/, "").trim();
+  return asks(rest) || content(rest) ? { rest, names: each(names), brands } : undefined;
+}
+/** A "no" to something nobody here has never holds the rest of an order, and nobody is told it isn't here: they didn't ask for it. */
 function answered(whole: string): Found {
+  const found = readOrder(whole);
+  const told = [...found.also, ...found.unlisted].map(fold);
+  const less = lessStrangers(whole);
+  // "Best Foods x Kit Kat" mustn't show the Kit Kats.
+  if (!less || (!/^(?:unsure|guess)$/.test(found.kind) && !less.brands.some((here) => here(found)) && !less.names.some((name) => told.some((one) => one.includes(fold(name)))))) return found;
+  const again = readOrder(less.rest);
+  if (/^(?:unsure|guess|all)$/.test(again.kind) || less.brands.some((here) => here(again))) return found;
+  const plain = !again.left || Boolean(again.without);
+  // "No Kinder, those are too sweet" asks for nothing.
+  if (again.kind === "none" && again.unlisted.length === 0) return found;
+  return { ...again, typed: found.typed, left: true, ruled: true, offer: undefined, ...(plain && { without: each([...(again.without ?? []), ...less.names]) }) };
+}
+function readOrder(whole: string): Found {
   // "2 cs Lipton -Joe": who signed it says nothing about the order, and its dash takes nothing away.
   const signed = signature(whole);
   const raw = signed && !asks(signed) ? whole.slice(0, whole.length - signed.length) : whole;

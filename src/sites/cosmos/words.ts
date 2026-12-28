@@ -24,7 +24,8 @@ const OTHER_NAMES =
   "Kellogg’s,Corn Flakes,Corn Pops,Raisin Bran,Apple Jacks,Frosted Flakes,Froot Loops,Rice Krispies,Special K,Quaker,Cap’n Crunch,Post,Honey Bunches of Oats,Fruity Pebbles,Cream of Wheat,Pop-Tarts,Eggo,Aunt Jemima,Pillsbury,Duncan Hines,Krusteaz," +
   "Doritos,Lay’s,Cheetos,Ruffles,Fritos,Tostitos,Pringles,Sun Chips,Kettle,Oreo,Ritz,Chips Ahoy,Nabisco,Triscuit,Wheat Thins,Goldfish,Pepperidge Farm,Keebler,Cheez-It,Little Debbie,Hostess,Cinnabon,Pocky,Jack ’n Jill,Oishi,Piattos,Rebisco,Hi-Ro,Planters,Blue Diamond,Slim Jim,Jack Link’s,Clif,Kind," +
   "Haribo,Sunkist,Jolly Rancher,Airheads,Laffy Taffy,Swedish Fish,Twizzlers,Red Vines,Ring Pop,Chupa Chups,Dum Dums,Tootsie Roll,Lindt,Ghirardelli,Godiva,Toblerone,Cadbury,Milka,Russell Stover,PayDay,Orbit,Eclipse,Big Red,Ice Breakers,Pez,Hi-Chew,Ricola,Vicks," +
-  "Purina,Pedigree,Friskies,Whiskas,Iams,Similac,Enfamil,Gerber,Duracell,Energizer,Kingsford,Zonrox,Champion,Bear Brand,Alaska,Carnation,Jell-O,Kirkland";
+  "Purina,Pedigree,Friskies,Whiskas,Iams,Similac,Enfamil,Gerber,Duracell,Energizer,Kingsford,Zonrox,Champion,Bear Brand,Alaska,Carnation,Jell-O,Kirkland," +
+  "Takis,Funyuns,Utz,Popchips,SkinnyPop,Hi-C,Lunchables,Hot Pockets,Hot Tamales,Smarties,Welch’s,Ocean Spray,Nutter Butter,Chobani,Yoplait,Kerrygold,Frito-Lay,Mamba,Sun-Maid,Mott’s,Bibigo,Buldak,Samyang,Nongshim,Chapstick,Zest,Kirin,Sapporo,Smirnoff,Nesquik,Starkist,Stouffer’s,Eskimo Pie";
 
 const bare = (text: string) =>
   text

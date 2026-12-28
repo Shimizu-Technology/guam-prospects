@@ -1437,13 +1437,13 @@ too much Dove, Lifebuoy | unsure (more said) |  |  |  | Ask Cosmos
 zero Dove, Lifebuoy | unsure (more said) |  |  |  | Ask Cosmos
 we're good on Dove and Lysol, need Skittles | match (more said) | Skittles |  |  | Ask Cosmos
 we're good on Dove for now, need Lysol | match (more said) | Lysol |  |  | Ask Cosmos
-no Dove, Lifebuoy please | unsure (more said) |  |  |  | Ask Cosmos
+no Dove, Lifebuoy please | match (more said) | Lifebuoy |  |  | Ask Cosmos
 is Dove discontinued? | unsure (more said) |  |  |  | Ask Cosmos
 Dove was discontinued | unsure (more said) |  |  |  | Ask Cosmos
 drop 3 Dove at the hotel, 2 Lysol | guess (more said) |  |  |  | Ask Cosmos
 drop 3 cases Dove, 2 cases Lysol | unsure (more said) |  |  |  | Ask Cosmos
 drop the Dove, 2 Lysol | match (more said) | Lysol |  |  | Ask Cosmos
-change Dove to 4 cases, add Lysol | guess (more said) |  |  |  | Ask Cosmos
+change Dove to 4 cases, add Lysol | match (part missed) | Dove, Lysol |  |  | Ask Cosmos
 change Dove to Lifebuoy | match (more said) | Lifebuoy |  |  | Ask Cosmos
 Dove x 0, Lysol x 10 | match (more said) | Lysol |  |  | Ask Cosmos
 Dove x 10, Lysol x 20 | match (more said) | Dove, Lysol |  |  | Ask Cosmos
@@ -1464,7 +1464,7 @@ replacement for Dove | unsure (more said) |  |  |  | Ask Cosmos
 Dove please, zero Lysol | match (more said) | Dove |  |  | Ask Cosmos
 hold off on Dove until Friday, Lysol today | match (more said) | Lysol |  |  | Ask Cosmos
 swap my delivery to Friday, Dove | unsure (more said) |  |  |  | Ask Cosmos
-the kids don't like Trix, Cheerios please | unsure (more said) |  |  |  | Ask Cosmos
+the kids don't like Trix, Cheerios please | match (more said) | Cheerios |  |  | Ask Cosmos
 everything but Dove, always Lysol | guess (more said) |  |  |  | Ask Cosmos
 Dove in place of Lifebuoy bars | match (more said) | Dove |  |  | Ask Cosmos
 too many Dove bars, need Dove hand wash | match (more said) | Dove [Hand wash] |  |  | Ask Cosmos
@@ -1476,7 +1476,7 @@ switch from Tide to OMO | match (more said) | OMO |  |  | Ask Cosmos
 switch to OMO from Persil | unsure (more said) |  |  |  | Ask Cosmos
 remove Axe, Dove | unsure (more said) |  |  |  | Ask Cosmos
 too much Dove, Lifebuoy, need OMO | match (more said) | OMO |  |  | Ask Cosmos
-scratch the Dove, Lifebuoy please | unsure (more said) |  |  |  | Ask Cosmos
+scratch the Dove, Lifebuoy please | match (more said) | Lifebuoy |  |  | Ask Cosmos
 we're good on Dove, send Lifebuoy | match (more said) | Lifebuoy |  |  | Ask Cosmos
 Trix is a no, Cheerios is a yes | match (more said) | Cheerios |  |  | Ask Cosmos
 lose the Persil, OMO stays | match (more said) | OMO |  |  | Ask Cosmos
@@ -1497,7 +1497,7 @@ we're overstocked on Trix, need Cheerios | match (more said) | Cheerios |  |  | 
 too much Persil here, OMO please | unsure (more said) |  |  |  | Ask Cosmos
 Lifebuoy (and definitely no Dove) | match (more said) | Lifebuoy |  |  | Ask Cosmos
 never Trix, always Cheerios | match (more said) | Cheerios |  |  | Ask Cosmos
-anything but Persil, preferably OMO | unsure (more said) |  |  |  | Ask Cosmos
+anything but Persil, preferably OMO | match (part missed) | OMO |  |  | Ask Cosmos
 Dove was discontinued on our end, Lifebuoy please | match (more said) | Lifebuoy |  |  | Ask Cosmos
 please stop sending Trix. Cheerios is fine | match (more said) | Cheerios |  |  | Ask Cosmos
 hold off on Persil, go ahead with OMO | match (more said) | OMO |  |  | Ask Cosmos
@@ -1726,7 +1726,7 @@ we're overstocked on Dove so just Lipton | match (more said) | Lipton |  |  | As
 send Lipton, nobody here eats Dove | match (more said) | Lipton |  |  | Ask Cosmos
 Dove got returned last time, Lipton instead | guess (more said) |  |  |  | Ask Cosmos
 Lipton pls, Dove is a hard pass | unsure (more said) |  |  |  | Ask Cosmos
-my boss said no to Dove, get Lipton | unsure (more said) |  |  |  | Ask Cosmos
+my boss said no to Dove, get Lipton | match (more said) | Lipton |  |  | Ask Cosmos
 Lipton but hold off on Dove | match (more said) | Lipton |  |  | Ask Cosmos
 we discontinued Dove, need Lipton | unsure (more said) |  |  |  | Ask Cosmos
 Dove not needed this round, 2 cs Lipton | unsure (more said) |  |  |  | Ask Cosmos
@@ -1737,14 +1737,14 @@ Lipton yes please, Dove no thank you | match (more said) | Lipton |  |  | Ask Co
 we switched from Dove to Lipton | unsure (more said) |  |  |  | Ask Cosmos
 bump Dove to next year and send Lipton now | unsure (more said) |  |  |  | Ask Cosmos
 Lipton in, Dove out | unsure (more said) |  |  |  | Ask Cosmos
-Dove isnt moving, send more Lipton | unsure (more said) |  |  |  | Ask Cosmos
+Dove isnt moving, send more Lipton | match (more said) | Lipton |  |  | Ask Cosmos
 Dove just sits on the shelf, Lipton flies | unsure (more said) |  |  |  | Ask Cosmos
 Lipton, and dont bother with Dove | match (more said) | Lipton |  |  | Ask Cosmos
 need Lipton, still have plenty Dove | unsure (more said) |  |  |  | Ask Cosmos
-Lipton only, forget about Dove | unsure (more said) |  |  |  | Ask Cosmos
+Lipton only, forget about Dove | match (more said) | Lipton |  |  | Ask Cosmos
 Dove is expired junk, Lipton please | guess (more said) |  |  |  | Ask Cosmos
 minus the Dove this time, usual Lipton | match (more said) | Lipton |  |  | Ask Cosmos
-ayaw Dove, Lipton lang po | unsure (more said) |  |  |  | Ask Cosmos
+ayaw Dove, Lipton lang po | match (part missed) | Lipton |  |  | Ask Cosmos
 gum no mint tnx | match (more said) | Trident [Watermelon Twist] |  |  | Ask Cosmos
 tnx gum no 5 | match (more said) | Dentyne [Ice Arctic Chill; Ice Peppermint 9 packs of 16], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist; White Spearmint 9 packs of 16] | 15 older |  | Ask Cosmos
 gum no 5 hi | match (more said) | Dentyne [Ice Arctic Chill; Ice Peppermint 9 packs of 16], Trident [Perfect Peppermint; Original Flavor; Watermelon Twist; White Spearmint 9 packs of 16] | 15 older |  | Ask Cosmos
@@ -2347,8 +2347,8 @@ we ordered kinder by mistake, wanted snickers | guess (more said) |  |  |  | Ask
 no Kinder, if not Comfort | match (more said) | Comfort |  |  | Ask Cosmos
 snickers no, kinder | match (more said) | Kinder |  |  | Ask Cosmos
 dove no, lysol and omo | match (more said) | Lysol, OMO |  |  | Ask Cosmos
-candy no, dove | unsure (more said) |  |  |  | Ask Cosmos
-kinder no, snickers no, dove | unsure (more said) |  |  |  | Ask Cosmos
+candy no, dove | match (more said) | Dove |  |  | Ask Cosmos
+kinder no, snickers no, dove | match (more said) | Dove |  |  | Ask Cosmos
 kinder not today, snickers no kinder 28 oz | unsure (more said) |  |  |  | Ask Cosmos
 snickers, kinder no, omo | unsure (more said) |  |  |  | Ask Cosmos
 kinder bueno no kinder joy 28 oz | unsure (more said) |  |  |  | Ask Cosmos
@@ -2361,7 +2361,7 @@ dont forget snickers and dove | match | Snickers, Dove |  |  | Ask Cosmos
 dont drop the kinder on the way in | unsure (more said) |  |  |  | Ask Cosmos
 dont cancel it, 2 cs dove | unsure (more said) |  |  |  | Ask Cosmos
 snickers no kinder 28 | match (more said) | Snickers |  |  | Ask Cosmos
-dove no axe 24 oz and omo | unsure (more said) |  |  |  | Ask Cosmos
+dove no axe 24 oz and omo | match (part missed) | Dove [Beauty Bar; Go Fresh bar; Shea Butter bar; Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer], OMO |  |  | Ask Cosmos
 snickers no kinder 6 pack, omo | unsure (more said) |  |  |  | Ask Cosmos
 no snickers, not the kinder ones either | unsure (more said) |  |  |  | Ask Cosmos
 dove no lever 2000 | match (more said) | Dove |  |  | Ask Cosmos
@@ -2541,3 +2541,252 @@ lipton no longer sells well, need tea | unsure (more said) |  |  |  | Ask Cosmos
 dove works for us, need more | match (more said) | Dove |  |  | Ask about Dove
 we use the bars what else dove | match (more said) | Dove [Deep Moisture body wash; Hand wash; Nourishing Hand Sanitizer] |  |  | Ask Cosmos
 no longer selling skittles, need candy | match (more said) | Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+oreo and skittles, no pringles | match (part missed) | Skittles | also: oreo |  | Ask Cosmos
+86 list: oreo, skittles | unsure (more said) |  |  |  | Ask Cosmos
+oreo not today, 2 cs skittles | match (more said) | Skittles |  |  | Ask Cosmos
+oreo only no skittles | none (more said) |  |  |  | Ask Cosmos
+oreo - 2, skittles - 0, m&ms - 3 | match (part missed) | M&M’s | also: oreo |  | Ask Cosmos
+swap in skittles for oreo | match (more said) | Skittles |  |  | Ask Cosmos
+sub skittles for oreo | guess (more said) |  |  |  | Ask Cosmos
+why is there no skittles | match | Skittles [Skittles] |  | Skittles | Ask about Skittles
+2 cs oreo, scratch the oreo, get skittles instead | match (more said) | Skittles |  |  | Ask Cosmos
+2 cs skittles, 1 cs m&ms, skip the fries | match (more said) | Skittles, M&M’s |  |  | Ask Cosmos
+everything but oreo | match (more said) | Lysol, Skittles, Best Foods, TRESemmé, Cinnamon Toast Crunch, OMO, Mentos, Nutella, Sunsilk, Cheerios, Dove, M&M’s, Axe, Lipton, Snickers, Persil, Trolli, St. Ives, Kinder, Trix, Rexona, Starburst, Vaseline, Suave, Sunlight, SkyFlakes, Sour Patch Kids, Air Wick, Dentyne, Comfort, Hershey’s, Lifebuoy, Lucky Charms, Cream Silk, TropiGo Hawai’i, Ferrero, Lever 2000, Golden Grahams, Lime-A-Way, Reese’s, Chex Mix, Trident, Cocoa Puffs, eFrutti, Betty Crocker, Mars |  |  | Ask Cosmos
+need sum skittles n m&ms 4 da weekend | match (more said) | Skittles, M&M’s |  |  | Ask Cosmos
+returning 2 cs oreo, need skittles | match (more said) | Skittles |  |  | Ask Cosmos
+we dont have any more skittles can we get 3 cases | match | Skittles |  | Skittles | Ask about Skittles
+skittles for the wedding, none of that oreo | match (more said) | Skittles |  |  | Ask Cosmos
+last guy sent oreo, we need skittles not that | match (more said) | Skittles |  |  | Ask Cosmos
+skittles except oreo or any other pringles | match (more said) | Skittles |  |  | Ask Cosmos
+skittles but no oreo or pringles | match (more said) | Skittles |  |  | Ask Cosmos
+all out of space for oreo so only skittles | match (more said) | Skittles |  |  | Ask Cosmos
+skittles (x oreo) | match (more said) | Skittles |  |  | Ask Cosmos
+skittles no bags | match (more said) | Skittles [Skittles] |  |  | Ask about Skittles
+is skittles on the shelf today | match (more said) | Skittles |  |  | Ask about Skittles
+skittles under 12 oz | match (part missed) | Skittles |  |  | Ask Cosmos
+oreo no, skittles | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+dont cancel the skittles | match | Skittles |  | Skittles | Ask about Skittles
+skittles no oreo 6 pack | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+i dont want oreo, what about skittles | match (more said) | Skittles |  |  | Ask Cosmos
+instead of oreo what skittles do you recommend | match (part missed) | Skittles |  |  | Ask Cosmos
+2 cs oreo scratch that 3 cs skittles | match (more said) | Skittles |  |  | Ask Cosmos
+oreo no good last time, need pringles | none (more said) |  |  |  | Ask Cosmos
+0 oreo, 3 skittles | match (more said) | Skittles |  |  | Ask Cosmos
+skittles y oreo n | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+skittles x oreo | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+cut the oreo, skittles only | match (more said) | Skittles |  |  | Ask Cosmos
+skittles, wala oreo | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+take off the oreo, add pringles | none (more said) |  |  |  | Ask Cosmos
+no need oreo, skittles lang | match (part missed) | Skittles |  |  | Ask Cosmos
+is there no more skittles? | match | Skittles |  | Skittles | Ask about Skittles
+drop the oreo to 2 cases | none (more said) |  |  |  | Ask Cosmos
+forget the oreo, 2 cs skittles | match (more said) | Skittles |  |  | Ask Cosmos
+oreo won't work for us, skittles please | match (more said) | Skittles |  |  | Ask Cosmos
+not looking for oreo, just pringles | none (more said) |  |  |  | Ask Cosmos
+leave the oreo out, 2 skittles | match (more said) | Skittles |  |  | Ask Cosmos
+nobody buys oreo, send skittles | match (more said) | Skittles |  |  | Ask Cosmos
+oreo isn't selling. need m&ms | match (more said) | M&M’s |  |  | Ask Cosmos
+overstocked on oreo, send pringles | none (more said) |  |  |  | Ask Cosmos
+3 cs skittles, no oreo this time, 2 cs pringles | match (part missed) | Skittles | also: Pringles |  | Ask Cosmos
+skittles ≠ oreo | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+2 cs pringles, no sour cream, 3 cs skittles | diet (more said) | Skittles | also: Pringles |  | Ask Cosmos to check the label
+kids hate oreo but love skittles | match (more said) | Skittles |  |  | Ask Cosmos
+forget the suave, 2 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+forget the snickers, 2 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+no need snickers, dove lang | match (part missed) | Dove |  |  | Ask Cosmos
+dove for the wedding, none of that snickers | match (more said) | Dove |  |  | Ask Cosmos
+last guy sent suave, we need dove not that | match (more said) | Dove |  |  | Ask Cosmos
+suave no, dove | match (more said) | Dove |  |  | Ask Cosmos
+dove no snickers 6 pack | match (more said) | Dove |  |  | Ask Cosmos
+2 cs suave scratch that 3 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+cut the suave, dove only | match (more said) | Dove |  |  | Ask Cosmos
+dove, wala snickers | match (more said) | Dove |  |  | Ask Cosmos
+take off the suave, add lysol | match (part missed) | Lysol |  |  | Ask Cosmos
+snickers isn't selling. need lysol | match (more said) | Lysol |  |  | Ask Cosmos
+drop the snickers to 2 cases | match | Snickers |  | Snickers | Ask about Snickers
+suave no good last time, need lysol | match (more said) | Lysol |  |  | Ask Cosmos
+kids hate suave but love dove | match (more said) | Dove |  |  | Ask Cosmos
+dove ≠ suave | match (more said) | Dove |  |  | Ask Cosmos
+dove x suave | match (more said) | Dove |  |  | Ask Cosmos
+not looking for snickers, just lysol | match (more said) | Lysol |  |  | Ask about Lysol
+forget the oreo and skittles | unsure (more said) |  |  |  | Ask Cosmos
+no oreo and skittles | unsure (more said) |  |  |  | Ask Cosmos
+no oreo or skittles | unsure (more said) |  |  |  | Ask Cosmos
+skittles and oreo no | unsure (more said) |  |  |  | Ask Cosmos
+skittles, oreo no | match (more said) | Skittles [Skittles] |  |  | Ask Cosmos
+forget the snickers and dove | unsure (more said) |  |  |  | Ask Cosmos
+no snickers and dove | unsure (more said) |  |  |  | Ask Cosmos
+candy, forget the snickers | unsure (more said) |  |  |  | Ask Cosmos
+candy no oreo | match (more said) | Skittles [Skittles], Mentos [Mint; Strawberry; Green Apple; Rainbow], M&M’s [Chocolate; Peanut], Snickers [Snickers bar], Trolli [Classic Bears], Kinder [Bueno; Bueno White], Starburst [Original; Tropical, Sharing Size], Sour Patch Kids [Watermelon], Hershey’s [Chocolate bar], TropiGo Hawai’i [Mango gummies 5 oz; Passion Fruit gummies 5 oz; Plum “Ume” gummies 5 oz; Pineapple gummies 5 oz; Lychee gummies 5 oz], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], eFrutti [Hot Dog gummi candy; Mini Burger gummi candy], Mars [Mars bar; Milky Way] |  |  | Ask Cosmos
+no oreo candy | unsure (more said) |  |  |  | Ask Cosmos
+chocolate, no snickers please | match (more said) | Nutella [Hazelnut spread], M&M’s [Chocolate; Peanut], Kinder [Bueno; Bueno White], Hershey’s [Chocolate bar], Ferrero [Ferrero Rocher; Grand Ferrero Rocher; Raffaello], Reese’s [2 Peanut Butter Cups 42 g], Cocoa Puffs [Cocoa Puffs], Mars [Mars bar; Milky Way] | 9 older |  | Ask Cosmos
+snickers for store 1, no snickers for store 2 | unsure (more said) |  |  |  | Ask Cosmos
+2 cs snickers, no snickers 6 pack | unsure (more said) |  |  |  | Ask Cosmos
+no dove soap, dove shampoo | unsure (more said) |  |  |  | Ask Cosmos
+cookies no oreo | older (more said) |  | 12 older |  | Ask Cosmos
+forget the pb, 2 cs reeses | match (more said) | Reese’s |  |  | Ask Cosmos
+no pb, reeses | unsure (more said) |  |  |  | Ask Cosmos
+cereal without marshmallow | unsure (more said) |  |  |  | Ask Cosmos
+starburst no cherry | unsure (more said) |  |  |  | Ask Cosmos
+no cherry, starburst | unsure (more said) |  |  |  | Ask Cosmos
+skittles without red dye | diet (more said) |  |  |  | Ask Cosmos to check the label
+skittles, skip the takis and oreo | match (more said) | Skittles |  |  | Ask Cosmos
+no oreo | unsure (more said) |  |  |  | Ask Cosmos
+forget the oreo | unsure (more said) |  |  |  | Ask Cosmos
+everything but snickers | match (more said) | Lysol, Skittles, Best Foods, TRESemmé, Cinnamon Toast Crunch, OMO, Mentos, Nutella, Sunsilk, Cheerios, Dove, M&M’s, Axe, Lipton, Persil, Trolli, St. Ives, Kinder, Trix, Rexona, Starburst, Vaseline, Suave, Sunlight, SkyFlakes, Sour Patch Kids, Air Wick, Dentyne, Comfort, Hershey’s, Lifebuoy, Lucky Charms, Cream Silk, TropiGo Hawai’i, Ferrero, Lever 2000, Golden Grahams, Lime-A-Way, Reese’s, Chex Mix, Trident, Cocoa Puffs, eFrutti, Betty Crocker, Mars |  |  | Ask Cosmos
+kinder no white | match (more said) | Kinder [Bueno] |  |  | Ask Cosmos
+no hersheys, reeses | unsure (more said) |  |  |  | Ask Cosmos
+no mars, snickers | unsure (more said) |  |  |  | Ask Cosmos
+reeses no hersheys | match (more said) | Reese’s |  |  | Ask Cosmos
+no wrigley, skittles | match (more said) | Skittles |  |  | Ask Cosmos
+no unilever, dove | unsure (more said) |  |  |  | Ask Cosmos
+no nestle, milo | unsure (more said) |  |  |  | Ask Cosmos
+forget the oreo, skittles | unsure (more said) |  |  |  | Ask Cosmos
+forget the snickers, dove, suave | unsure (more said) |  |  |  | Ask Cosmos
+snickers, dove not this week | unsure (more said) |  |  |  | Ask Cosmos
+remove snickers, 2 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+no oreo, those are too sweet | unsure (more said) |  |  |  | Ask Cosmos
+if no oreo, skittles | match (part missed) | Skittles | also: oreo |  | Ask Cosmos
+if no snickers, dove please | match | Snickers, Dove |  |  | Ask Cosmos
+takis and lipton, no red bull | match (part missed) | Lipton | also: takis |  | Ask Cosmos
+86 list: takis, lipton | unsure (more said) |  |  |  | Ask Cosmos
+takis not today, 2 cs lipton | match (more said) | Lipton |  |  | Ask Cosmos
+takis only no lipton | none (more said) |  |  |  | Ask Cosmos
+takis - 2, lipton - 0, dove - 3 | match (part missed) | Dove | also: takis |  | Ask Cosmos
+swap in lipton for takis | match (more said) | Lipton |  |  | Ask Cosmos
+sub lipton for takis | guess (more said) |  |  |  | Ask Cosmos
+why is there no lipton | match | Lipton |  | Lipton | Ask about Lipton
+2 cs takis, scratch the takis, get lipton instead | match (more said) | Lipton |  |  | Ask Cosmos
+2 cs lipton, 1 cs dove, skip the fries | match (more said) | Lipton, Dove |  |  | Ask Cosmos
+everything but takis | match (more said) | Lysol, Skittles, Best Foods, TRESemmé, Cinnamon Toast Crunch, OMO, Mentos, Nutella, Sunsilk, Cheerios, Dove, M&M’s, Axe, Lipton, Snickers, Persil, Trolli, St. Ives, Kinder, Trix, Rexona, Starburst, Vaseline, Suave, Sunlight, SkyFlakes, Sour Patch Kids, Air Wick, Dentyne, Comfort, Hershey’s, Lifebuoy, Lucky Charms, Cream Silk, TropiGo Hawai’i, Ferrero, Lever 2000, Golden Grahams, Lime-A-Way, Reese’s, Chex Mix, Trident, Cocoa Puffs, eFrutti, Betty Crocker, Mars |  |  | Ask Cosmos
+need sum lipton n dove 4 da weekend | match (more said) | Lipton, Dove |  |  | Ask Cosmos
+returning 2 cs takis, need lipton | match (more said) | Lipton |  |  | Ask Cosmos
+we dont have any more lipton can we get 3 cases | match | Lipton |  | Lipton | Ask about Lipton
+lipton for the wedding, none of that takis | match (more said) | Lipton |  |  | Ask Cosmos
+last guy sent takis, we need lipton not that | match (more said) | Lipton |  |  | Ask Cosmos
+lipton except takis or any other red bull | match (more said) | Lipton |  |  | Ask Cosmos
+lipton but no takis or red bull | match (more said) | Lipton |  |  | Ask Cosmos
+all out of space for takis so only lipton | match (more said) | Lipton |  |  | Ask Cosmos
+lipton (x takis) | match (more said) | Lipton |  |  | Ask Cosmos
+lipton no bags | unsure (more said) |  |  |  | Ask Cosmos
+is lipton on the shelf today | match (more said) | Lipton |  |  | Ask about Lipton
+lipton under 12 oz | match (part missed) | Lipton |  |  | Ask Cosmos
+takis no, lipton | match (more said) | Lipton |  |  | Ask Cosmos
+dont cancel the lipton | match | Lipton |  | Lipton | Ask about Lipton
+lipton no takis 6 pack | match (more said) | Lipton |  |  | Ask Cosmos
+i dont want takis, what about lipton | match (more said) | Lipton |  |  | Ask Cosmos
+instead of takis what lipton do you recommend | match (part missed) | Lipton |  |  | Ask Cosmos
+2 cs takis scratch that 3 cs lipton | match (more said) | Lipton |  |  | Ask Cosmos
+takis no good last time, need red bull | none (more said) |  |  |  | Ask Cosmos
+0 takis, 3 lipton | match (more said) | Lipton |  |  | Ask Cosmos
+lipton y takis n | match (more said) | Lipton |  |  | Ask Cosmos
+lipton x takis | match (more said) | Lipton |  |  | Ask Cosmos
+cut the takis, lipton only | match (more said) | Lipton |  |  | Ask Cosmos
+lipton, wala takis | match (more said) | Lipton |  |  | Ask Cosmos
+take off the takis, add red bull | none (more said) |  |  |  | Ask Cosmos
+no need takis, lipton lang | match (part missed) | Lipton |  |  | Ask Cosmos
+is there no more lipton? | match | Lipton |  | Lipton | Ask about Lipton
+drop the takis to 2 cases | none (more said) |  |  |  | Ask Cosmos
+forget the takis, 2 cs lipton | match (more said) | Lipton |  |  | Ask Cosmos
+takis won't work for us, lipton please | match (more said) | Lipton |  |  | Ask Cosmos
+not looking for takis, just red bull | none (more said) |  |  |  | Ask Cosmos
+leave the takis out, 2 lipton | match (more said) | Lipton |  |  | Ask Cosmos
+nobody buys takis, send lipton | match (more said) | Lipton |  |  | Ask Cosmos
+takis isn't selling. need dove | match (more said) | Dove |  |  | Ask Cosmos
+overstocked on takis, send red bull | none (more said) |  |  |  | Ask Cosmos
+3 cs lipton, no takis this time, 2 cs red bull | match (part missed) | Lipton | also: Red Bull |  | Ask Cosmos
+lipton ≠ takis | match (more said) | Lipton |  |  | Ask Cosmos
+2 cs red bull, no sour cream, 3 cs lipton | diet (more said) | Lipton | also: Red Bull |  | Ask Cosmos to check the label
+kids hate takis but love lipton | match (more said) | Lipton |  |  | Ask Cosmos
+kit kat and best foods, no tide | match (more said) | Best Foods | 4 older |  | Ask Cosmos
+86 list: kit kat, best foods | unsure (more said) |  |  |  | Ask Cosmos
+kit kat not today, 2 cs best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+kit kat only no best foods | older (more said) |  | 4 older |  | Ask Cosmos
+kit kat - 2, best foods - 0, omo - 3 | match (more said) | OMO | 4 older |  | Ask Cosmos
+swap in best foods for kit kat | match (more said) | Best Foods |  |  | Ask Cosmos
+sub best foods for kit kat | guess (more said) |  |  |  | Ask Cosmos
+why is there no best foods | match | Best Foods |  | Best Foods | Ask about Best Foods
+2 cs kit kat, scratch the kit kat, get best foods instead | match (more said) | Best Foods |  |  | Ask Cosmos
+2 cs best foods, 1 cs omo, skip the fries | match (more said) | Best Foods, OMO |  |  | Ask Cosmos
+everything but kit kat | unsure (more said) |  |  |  | Ask Cosmos
+need sum best foods n omo 4 da weekend | match (more said) | Best Foods, OMO |  |  | Ask Cosmos
+returning 2 cs kit kat, need best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+we dont have any more best foods can we get 3 cases | match | Best Foods |  | Best Foods | Ask about Best Foods
+best foods for the wedding, none of that kit kat | match (more said) | Best Foods |  |  | Ask Cosmos
+last guy sent kit kat, we need best foods not that | match (more said) | Best Foods |  |  | Ask Cosmos
+best foods except kit kat or any other tide | match (more said) | Best Foods |  |  | Ask Cosmos
+best foods but no kit kat or tide | match (more said) | Best Foods |  |  | Ask Cosmos
+all out of space for kit kat so only best foods | match (more said) | Best Foods |  |  | Ask about Best Foods
+best foods (x kit kat) | match (more said) | Best Foods |  |  | Ask Cosmos
+best foods no bags | match | Best Foods |  | Best Foods | Ask about Best Foods
+is best foods on the shelf today | match (more said) | Best Foods |  |  | Ask about Best Foods
+best foods under 12 oz | match (part missed) | Best Foods |  |  | Ask Cosmos
+kit kat no, best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+dont cancel the best foods | match | Best Foods |  | Best Foods | Ask about Best Foods
+best foods no kit kat 6 pack | match (more said) | Best Foods |  |  | Ask Cosmos
+i dont want kit kat, what about best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+instead of kit kat what best foods do you recommend | match (part missed) | Best Foods |  |  | Ask Cosmos
+2 cs kit kat scratch that 3 cs best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+kit kat no good last time, need tide | none (more said) |  |  |  | Ask Cosmos
+0 kit kat, 3 best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+best foods y kit kat n | match (more said) | Best Foods |  |  | Ask Cosmos
+best foods x kit kat | match (more said) | Best Foods | 4 older |  | Ask Cosmos
+cut the kit kat, best foods only | match (more said) | Best Foods |  |  | Ask Cosmos
+best foods, wala kit kat | match (more said) | Best Foods |  |  | Ask Cosmos
+take off the kit kat, add tide | none (more said) |  |  |  | Ask Cosmos
+no need kit kat, best foods lang | match (part missed) | Best Foods |  |  | Ask Cosmos
+is there no more best foods? | match | Best Foods |  | Best Foods | Ask about Best Foods
+drop the kit kat to 2 cases | older |  | 4 older |  | Ask Cosmos
+forget the kit kat, 2 cs best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+kit kat won't work for us, best foods please | match (more said) | Best Foods |  |  | Ask Cosmos
+not looking for kit kat, just tide | none (more said) |  |  |  | Ask Cosmos
+leave the kit kat out, 2 best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+nobody buys kit kat, send best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+kit kat isn't selling. need omo | match (more said) | OMO |  |  | Ask Cosmos
+overstocked on kit kat, send tide | none (more said) |  |  |  | Ask Cosmos
+3 cs best foods, no kit kat this time, 2 cs tide | match (part missed) | Best Foods | also: Tide |  | Ask Cosmos
+best foods ≠ kit kat | match (more said) | Best Foods |  |  | Ask Cosmos
+2 cs tide, no sour cream, 3 cs best foods | diet (more said) | Best Foods | also: Tide |  | Ask Cosmos to check the label
+kids hate kit kat but love best foods | match (more said) | Best Foods |  |  | Ask Cosmos
+snickers and dove, no suave | match (more said) | Snickers, Dove |  |  | Ask Cosmos
+86 list: snickers, dove | unsure (more said) |  |  |  | Ask Cosmos
+snickers not today, 2 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+snickers only no dove | match (more said) | Snickers |  |  | Ask Cosmos
+snickers - 2, dove - 0, lysol - 3 | match (more said) | Snickers, Lysol |  |  | Ask Cosmos
+swap in dove for snickers | match (more said) | Dove |  |  | Ask Cosmos
+sub dove for snickers | guess (more said) |  |  |  | Ask Cosmos
+why is there no dove | match | Dove |  | Dove | Ask about Dove
+2 cs snickers, scratch the snickers, get dove instead | match (more said) | Dove |  |  | Ask Cosmos
+2 cs dove, 1 cs lysol, skip the fries | match (more said) | Dove, Lysol |  |  | Ask Cosmos
+need sum dove n lysol 4 da weekend | match (more said) | Dove, Lysol |  |  | Ask Cosmos
+returning 2 cs snickers, need dove | match (more said) | Dove |  |  | Ask Cosmos
+we dont have any more dove can we get 3 cases | match | Dove |  | Dove | Ask about Dove
+last guy sent snickers, we need dove not that | match (more said) | Dove |  |  | Ask Cosmos
+dove except snickers or any other suave | match (more said) | Dove |  |  | Ask Cosmos
+dove but no snickers or suave | match (more said) | Dove |  |  | Ask Cosmos
+all out of space for snickers so only dove | match (more said) | Dove |  |  | Ask about Dove
+dove (x snickers) | match (more said) | Dove |  |  | Ask Cosmos
+dove no bags | match (more said) | Dove |  |  | Ask about Dove
+is dove on the shelf today | match (more said) | Dove |  |  | Ask about Dove
+dove under 12 oz | match (part missed) | Dove |  |  | Ask Cosmos
+snickers no, dove | match (more said) | Dove |  |  | Ask Cosmos
+dont cancel the dove | match | Dove |  | Dove | Ask about Dove
+i dont want snickers, what about dove | match (more said) | Dove |  |  | Ask Cosmos
+instead of snickers what dove do you recommend | match (part missed) | Dove |  |  | Ask Cosmos
+2 cs snickers scratch that 3 cs dove | match (more said) | Dove |  |  | Ask Cosmos
+snickers no good last time, need suave | match (more said) | Suave |  |  | Ask Cosmos
+0 snickers, 3 dove | match (more said) | Dove |  |  | Ask Cosmos
+dove y snickers n | match (more said) | Dove |  |  | Ask Cosmos
+dove x snickers | match (more said) | Dove |  |  | Ask Cosmos
+cut the snickers, dove only | match (more said) | Dove |  |  | Ask Cosmos
+take off the snickers, add suave | match (part missed) | Suave |  |  | Ask Cosmos
+is there no more dove? | match | Dove |  | Dove | Ask about Dove
+snickers won't work for us, dove please | match (more said) | Dove |  |  | Ask Cosmos
+not looking for snickers, just suave | match (more said) | Suave |  |  | Ask about Suave
+leave the snickers out, 2 dove | match (more said) | Dove |  |  | Ask Cosmos
+nobody buys snickers, send dove | match (more said) | Dove |  |  | Ask Cosmos
+overstocked on snickers, send suave | match (more said) | Suave |  |  | Ask Cosmos
+3 cs dove, no snickers this time, 2 cs suave | match (more said) | Dove, Suave |  |  | Ask Cosmos
+dove ≠ snickers | match (more said) | Dove |  |  | Ask Cosmos
+2 cs suave, no sour cream, 3 cs dove | diet (more said) | Suave, Dove |  |  | Ask Cosmos to check the label
+kids hate snickers but love dove | match (more said) | Dove |  |  | Ask Cosmos
