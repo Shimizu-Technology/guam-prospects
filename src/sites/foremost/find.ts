@@ -2271,9 +2271,23 @@ function noBetween(typed: string): Found | undefined {
   // What came since the last no, and whether it's plainly wanted.
   let run: string[] = [];
   let plainWish = true;
+  let counted = false;
+  let lines: string[] = [];
+  const openLines: string[] = [];
   let later = false;
+  // "Milk / no low fat / whole": the whole is one kind of what they named first, so it may be one more no.
+  let first = "";
+  const oneKind = (part: string) => {
+    const [all, own] = [searchProducts(first).items, searchProducts(part).items];
+    return own.length > 0 && own.every((p) => all.includes(p));
+  };
   const settle = () => {
-    if (!plainWish && run.length > 1) open.push(...run);
+    if (run.length > 0 && !counted && (first ? run.every(oneKind) || (!plainWish && run.length > 1) : !plainWish && run.length > 1)) {
+      open.push(...run);
+      openLines.push(...lines);
+    }
+    lines = [];
+    counted = false;
     run = [];
   };
   for (let i = 0; i < cuts.length; i += 2) {
@@ -2283,7 +2297,8 @@ function noBetween(typed: string): Found | undefined {
     const [, no = ""] = NO_LINE.exec(line) ?? [];
     if (no) {
       const said = listOf(no);
-      if (NEW_WISH.test(no) || !said.every((part) => cleanly(part) ?? (FLAVOR.test(part.toLowerCase()) || VARIANT.has(part.toLowerCase()) || size.test(part)))) return undefined;
+      // "No one drinks Bodyarmor" isn't a no to an item named "one drinks".
+      if (/^(?:one|body)\b/i.test(no) || NEW_WISH.test(no) || !said.every((part) => cleanly(part) ?? (FLAVOR.test(part.toLowerCase()) || VARIANT.has(part.toLowerCase()) || size.test(part)))) return undefined;
       settle();
       // "Coke no Sprite root beer" names two things after the no, and doesn't say which way the second one goes.
       const words = said.length === 1 ? no.split(" ") : [];
@@ -2291,6 +2306,7 @@ function noBetween(typed: string): Found | undefined {
       if (two) {
         nos.push(two[0]);
         open.push(two[1]);
+        openLines.push(two[1]);
         wishes.push(two[1]);
         later = true;
         continue;
@@ -2303,6 +2319,7 @@ function noBetween(typed: string): Found | undefined {
       if (wishes.length === 0 && !/[\n;]/.test(after)) return undefined;
       // "Soda, no Fanta/Sprite" is a no to both, and so is "no skim, or low fat".
       if ((after === "/" && before !== "/") || /^(?:n?or|and)\b/i.test((cuts[i + 2] ?? "").trim())) return undefined;
+      first = /[\n;.]/.test(after) ? "" : (wishes.at(-1) ?? "");
       plainWish = apart || said.every((part) => size.test(part));
       continue;
     }
@@ -2310,9 +2327,10 @@ function noBetween(typed: string): Found | undefined {
     const named = listOf(wish.replace(LAST_AMOUNT, "").replace(HOW_MANY, ""));
     if (named.length === 0 || SAYS_NO.test(wish) || !named.every((part) => isName(part.replace(HOW_MANY, "").replace(LAST_AMOUNT, "")))) return undefined;
     // An amount is an order, and so is what follows it.
-    if (wish !== line || LAST_AMOUNT.test(wish) || /^\d/.test(wish)) plainWish = plainWish || run.length === 0;
+    if (wish !== line || LAST_AMOUNT.test(wish) || /^\d/.test(wish)) counted = counted || run.length === 0;
     if (nos.length > 0) {
       run.push(...named);
+      lines.push(wish);
       later = true;
     }
     wishes.push(wish);
@@ -2321,7 +2339,7 @@ function noBetween(typed: string): Found | undefined {
   if (nos.length === 0 || wishes.length === 0 || !later) return undefined;
   const last = nos.map((no) => `no ${no}`).join(", ");
   if (open.length > 0) {
-    const refused = `${wishes.filter((wish) => !open.some((part) => wish.includes(part))).join(", ")}, ${[...nos, ...open].map((no) => `no ${no}`).join(", ")}`;
+    const refused = `${wishes.filter((wish) => !openLines.includes(wish)).join(", ")}, ${[...nos, ...open].map((no) => `no ${no}`).join(", ")}`;
     const f = searchProducts(refused);
     return f.held ? undefined : { ...f, either: { what: listed(open), want: `${wishes.join(", ")}, ${last}`, no: refused } };
   }
@@ -2410,6 +2428,8 @@ const SHORT: [RegExp, string][] = [
   [/\b(?:switch|change|swap|move) (?:us )?from (?:the )?([^,.;!?\n]+?) to (?=[^,.;!?\n]+)/gi, "swap the $1 for "],
   // Kitchen talk, and Tagalog for "no more".
   [/\b86(?:[’']?d)? the (?=[a-z\d])|\bhindi na (?=[a-z\d])/gi, "no "],
+  // "No quarts or 250ml" is a no to each size.
+  [/\b(no|without) ((?:quarts?|gallons?|\d+(?:\.\d+)? ?(?:ml|l|oz))(?: cartons?)?) ?(?:n?or|\/) ?(?=(?:quarts?|gallons?|\d+(?:\.\d+)? ?(?:ml|l|oz))\b)/gi, "$1 $2, no "],
   // "Not the big 6L jug" is about the 6 L.
   [/\b(no|not|without|skip) (?:the |any )?(?:big|large|huge|giant|small|little) (?=\d+(?:\.\d+)? ?(?:gal(?:lons?)?|ml|l|liters?|(?:fl )?oz|quarts?|qts?)\b)/gi, "$1 "],
   // "2 cs fountain, not 2.5 gal" is a no to that size.
