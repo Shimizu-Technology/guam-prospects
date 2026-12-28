@@ -1147,6 +1147,12 @@ function paired(typed: string): string {
 const A_UNIT = "(?:fl\\.? ?oz|oz|ounces?|gals?|gallons?|ml|mls|millilit(?:er|re)s?|l|lit(?:er|re)s?)";
 const A_SIZE = `(?:\\d+(?:\\.\\d+)? ?-?${A_UNIT}|(?:gallon packs?|gallons?|quarts?))`;
 const TWO_SIZES = new RegExp(`(?<![\\d.])\\b(\\d+(?:\\.\\d+)?(?= ?(?:,|and|&|\\+|or|/|plus))|${A_SIZE})((?:\\s*(?:,|and|&|\\+|or|/|plus)\\s*(?:the |some |\\d+ (?:cases?|cs|boxes|bibs?|pallets?)(?: of)? )?${A_SIZE})+)\\b`, "gi");
+/** "8 12 and 16 oz" and "350 600 mL" are sizes with a space between them, when each is bigger than the last. "12 20 oz" may be twelve of them. */
+const spaced = (typed: string) => typed
+  .replace(new RegExp(`(?<![\\d./] ?)\\b(\\d+(?:\\.\\d+)?) (\\d+(?:\\.\\d+)?),? (and|or|&) (\\d+(?:\\.\\d+)?)(?= ?-?(${A_UNIT})\\b)`, "gi"), (all, a: string, b: string, join: string, c: string, unit: string) => (Number(a) < Number(b) && Number(b) < Number(c) ? `${a} ${unit}, ${b} ${unit} ${join} ${c}` : all))
+  .replace(/(?<![\d./] ?)\b(\d{3}) (\d{3})(?= ?(?:ml|mls|millilit(?:er|re)s?)\b)/gi, "$1 ml, $2")
+  // A pack count in brackets at the end is about the whole order, as it is without them.
+  .replace(/ *\(\s*((?:no|not|without) \d+[ -]?packs?)\s*\)(?=[\s.!?]*$)/i, ", $1");
 /** "Quench 600 ml and 350 ml" is two sizes of Quench, so each size gets the name. */
 function eachSize(typed: string): string {
   return typed.replace(TWO_SIZES, (all, first: string, more: string, at: number) => {
@@ -1476,6 +1482,10 @@ const sameWords = (typed: string) => typed
   .replace(/\bcocktail (?=(?:party|hour|night|bar|menu|reception|event)\b)/gi, "")
   // "Coke cans this week" is Coke cans.
   .replace(/^.*$/s, (all) => (/\b(?:another|other|last|next|later|tomorrow|until|now|not)\b/i.test(all) ? all : all.replace(/[^\S\n]+/g, " ").replace(/(?<=\b(?:week|today|time)),? (?:thanks|thank you|tnx|thx|ty)[\s.!]*$/i, "").replace(LAST_WORDS, "")));
+
+/** "Milk not today, 2 cs juice", "2 cs juice, milk is a no this week": a no on the milk, said the way we already read one. "Not today, tomorrow" is about the day. */
+const NOT_NOW = /(^|[,;!?\n]\s*|\.\s+|\b(?:and|but) )((?:[^,;.!?\n]|\.(?=\d)){2,60}?)(?:(?: is| are|[’']?s)? not (?:today|tonight|this (?:time|week|month|order|round))|(?: is| are|[’']?s) a (?:hard |big )?no (?:for )?(?:today|tonight|this (?:time|week|month|order|round)))(?=\s*(?:[,;.!\n]|$))(?!\s*[,;.!\n]+\s*(?:but |maybe |just |rather )?(?:tomorrow|tmrw?|tmr|tonight|next|on|by|for|after|later|(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|sat(?:ur)?|sun)(?:day)?)\b)/gi;
+const notNow = (typed: string) => typed.replace(NOT_NOW, (all, before: string, what: string) => (what.replace(HOW_MANY, "").split(/\s*(?:&|\+|\/|\band\b|\bor\b)\s*/i).every((part) => cleanly(part)) ? `${before}${what} not needed` : all));
 
 /** "Powerade or Dasani in 20oz": the size is for both. */
 function inOneSize(said: string): Found | undefined {
@@ -2176,7 +2186,7 @@ function search(typed: string): Found {
     answers.set(typed, f);
     return f;
   }
-  const said = sameWords(withoutCompany(heard.replace(HELLO, "")));
+  const said = sameWords(spaced(notNow(withoutCompany(heard.replace(HELLO, "")))));
   const [, water = ""] = OTHER_WATER.exec(said) ?? [];
   if (water && !SAYS_NO.test(said)) {
     // The waters we do list stand under it, to ask about.
@@ -2294,7 +2304,13 @@ function bracketed(typed: string): Found | undefined {
     const own = read(correct(phrases(plain(part.replace(BRACKET_NO, " "))))).names;
     return LIST.some((e) => e.p === p && own.some((w) => e.shows.has(w) && !RANGE_NAME.test(w)));
   };
-  const lists = found.map(({ part, f }) => [...f.items, ...f.close].filter((p) => found.every((other) => other.part === part || !other.f.gone.includes(p) || says(part, p))));
+  // At the end of the order it's about every line: "Coke, Sprite, Fanta (no cans)".
+  const last = /(\([^()]*\))[\s.!?]*$/.exec(typed)?.[1] ?? "";
+  const never = typed.match(BRACKET_NO)?.length === 1 && last.match(BRACKET_NO) ? refused(last.slice(1, -1)) : [];
+  const named = never.length > 0 ? wordsIn(last.replace(/^\(\s*\S+/, "")) : [];
+  // "Coke Zero and Sprite (no zero)": the Coke Zero was asked for by name.
+  const left = (part: string, p: Product) => never.includes(p) && !wordsIn(part.replace(BRACKET_NO, " ")).some((w) => named.includes(w));
+  const lists = found.map(({ part, f }) => [...f.items, ...f.close].filter((p) => !left(part, p) && found.every((other) => other.part === part || !other.f.gone.includes(p) || says(part, p))));
   const rows = [...new Set([...lists.flatMap((l) => l.slice(0, 1)), ...lists.flat()])];
   const all = found.every(({ f }) => f.items.length > 0 && f.close.length === 0);
   const sides = [...found.map(({ f }) => f.named), ...lists.filter((l) => l.length > 0).map((l) => together(l.map(sideOfItem)))].filter((side) => side !== undefined);

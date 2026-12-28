@@ -15,7 +15,13 @@ const ONLY_B = [
   "last time A, this time B", "last time we got A, this time just B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "A last week, B this week please", "do not include A with my B", "don't put any A in with my B", "the customers dont like A, send B", "our customers don't like A so just send B", "nobody buys A, send B", "no one drinks A. send 2 cs B",
   "2 cs B. no A", "I need B. Please leave out A", "B. skip the A", "cancel A. keep B", "cancel the A, keep the B", "A, no longer needed. 5 cs B", "A not needed. 5 cs B", "5 cs B. A later", "5 cs B, A next week", "we got A last week so this week only B", "A ❌ B ✅", "A 👎 B 👍", "❌ A ✅ B", "✅ B ❌ A", "✖ A ✔ B", "no A, B instead", "no A. B instead please", "B exclude A", "B, do not show A", "do not show A, B", "B, dont show me A",
   "got A, wanted B", "you sent A, we ordered B", "yes to B, no to A", "switch from A to B", "send B. not the A one", "no problem if out of A, 2 cs B is fine",
+  "A not today, 2 cs B", "A not this week, 2 cs B", "A is a no this week, 3 cs B", "2 cs B, A not this time", "B 2 cs, A not needed",
 ];
+/** A list of what they don't want: a person reads it. */
+const BANNED = ["86 list: A, B", "86 list: A", "banned items: A", "cancelled items: A", "not this week: A"];
+/** A no at the end covers every line, with a comma, in brackets or after "all". */
+const FOR_ALL = ["A, B and C all non TRAIT", "A, B and C all no TRAIT", "A, B and C everything non TRAIT", "A and B both without TRAIT", "A and B (no TRAIT)", "A, B, C (no TRAIT)", "A, B and C (not TRAIT)", "A and B no TRAIT", "A, B, C, no TRAIT"];
+const TRAITS = { diet: (p) => /^diet/.test(p.id), zero: (p) => /zero/.test(p.id), cans: (p) => / cans?\b/i.test(p.pack), bottles: (p) => /bottles?\b/i.test(p.pack), fountain: (p) => /fountain/.test(p.id), "zero sugar": (p) => /zero/.test(p.id) };
 const BOTH = ["besides A we also need B", "besides A we need B too", "besides the A, we also want 2 cs B", "A if you have it, if not B", "B if no A", "A if you got it, otherwise B", "if no A then B", "A and B, looking for both", "looking for the A and the B", "looking for A, B", "A ✅ B ✅", "✅ A, ✅ B", "4 cs A, 1 cs B no subs for the cafe Friday", "not a huge order, just 2 cs A and 1 B"];
 /** They want what we have, without A. */
 const NOT_A = ["besides A what do you have", "besides A what else do you have?", "what do you have besides A", "everything except A", "anything other than A"];
@@ -65,6 +71,7 @@ export function shapesTest(turn = 0, turns = 1) {
       for (const form of BOTH) check(put(form, { A: a, B: b }), { want: [ra, rb], both: true });
       for (const form of PERSON) check(put(form, { A: a, B: b }), { person: true });
     }
+    for (const b of others.slice(0, 2)) for (const form of BANNED) check(put(form, { A: a, B: b }), { never: [/./], held: true });
     for (const form of ONLY_A) check(put(form, { A: a }), { want: [THINGS[a]], both: true });
     for (const form of NOT_A) check(put(form, { A: a }), { want: [/^(?!x)/], never: [THINGS[a]], held: true });
     others.slice(1, 5).forEach((b, n) => {
@@ -74,6 +81,15 @@ export function shapesTest(turn = 0, turns = 1) {
       if (c && d) for (const form of NEITHER) check(put(form, { A: a, B: b, C: c, D: d }), { want: [THINGS[c], THINGS[d]], never: [THINGS[a], THINGS[b]] });
     });
   });
+  const packaged = ["Coke", "Sprite", "Fanta", "Powerade", "Vitaminwater", "Bodyarmor", "Dasani", "Gold Peak", "whole milk"];
+  packaged.forEach((a, i) => {
+    for (const [trait, has] of Object.entries(TRAITS)) for (const step of [1, 2, 4]) for (const form of FOR_ALL) {
+      const [b, c] = [packaged[(i + step) % packaged.length], packaged[(i + step + 2) % packaged.length]];
+      check(put(form, { A: a, B: b, C: c }).replace("TRAIT", trait), { never: PRODUCTS.filter(has).map((p) => new RegExp(`^${p.id}$`)) });
+    }
+  });
+  // Three sizes with one unit at the end are three sizes.
+  for (const form of ["350 600 mL and 1.5 L Quench", "Quench 350 mL, 600 mL and 1.5 L"]) check(form, { want: [/^quench-350/, /^quench-600/, /^quench-15l/], only: /^quench-(?:350|600|15l)/, both: true });
   // The rest of the kind, never the one they named.
   for (const [kind, of] of Object.entries(KINDS)) for (const name of IN_KIND[kind]) {
     const no = kind === "ice cream" || kind === "milkshake" || kind === "milk" || name === "Blend" ? FLAVORS[name] : THINGS[name] ;
