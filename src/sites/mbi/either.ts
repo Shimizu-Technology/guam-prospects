@@ -25,6 +25,8 @@ const OURS = String.raw`(?:(?:the|our|my|usual|regular|last\s+week['’]?s)\s+)*
 const WHEN = String.raw`(?:\s+(?:this|next)\s+(?:time|week|month|order)|\s+(?:today|tomorrow|now|please|pls|thanks?|from\s+now\s+on|going\s+forward))*`;
 
 const made = (source: string) => new RegExp(source, "iu");
+const HAD = String.raw`(?:(?:we|i)\s+(?:got|had|ordered|bought|took|did|used)\s+|(?:it\s+)?was\s+|you\s+sent\s+(?:us\s+)?)?`;
+const [LAST, THIS] = [String.raw`last\s+(?:time|week|month|order|delivery|year)`, String.raw`this\s+(?:time|week|month|order|delivery|year|round)`];
 /** Tried in order. The names say which side is which. */
 const FORMS: RegExp[] = [
   made(`${HELLO}${HAVE}(?<no>.+?)${GAP}${WANT}(?<yes>.+?)${END}`),
@@ -38,6 +40,10 @@ const FORMS: RegExp[] = [
   made(`${HELLO}(?:${ASK})?(?:(?:do|have|get|take|send)\\s+)?(?<yes>.+?)\\s+(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>(?:[^,;.]|\\.(?=\\S))+?)${WHEN}${END}`),
   made(`${HELLO}(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>[^,;]+?)\\s*[,;]\\s*(?:${WANT}|(?:${ASK})(?:have|get|do)\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:instead\\s+of|in\\s+place\\s+of|rather\\s+than)\\s+${OURS}(?<no>[^,;]+?)\\s+(?:${ASK}(?:have|get|do|send|order|try)|${WANT})\\s*(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:please\\s+)?(?:don['’]?t|do\\s+not)\\s+(?:include|send|put|add|bring)\\s+(?:any\\s+|the\\s+)?(?<no>[^,;.]+?)\\s+with\\s+(?:my|our|this|the)\\s+(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}(?:nobody|no\\s+one|(?:the\\s+|our\\s+|my\\s+)?(?:customers?|guests?|people|kids|staff|crew|they)(?:\\s+(?:here|really))*\\s+(?:don['’]?t|do\\s+not|doesn['’]?t|never|won['’]?t))\\s+(?:really\\s+|even\\s+)?(?:buys?|likes?|wants?|eats?|orders?|drinks?|touch(?:es)?|picks?)\\s+(?:the\\s+)?(?<no>(?:[^,;.]|\\.(?=\\S))+?)\\s*[,;.]\\s*(?:so\\s+|but\\s+)?${WANT}(?<yes>.+?)(?:\\s+instead)?${WHEN}${END}`),
+  made(`${HELLO}${LAST}\\s*,?\\s*${HAD}(?<no>.+?)${GAP}${THIS}\\s*,?\\s*(?:${WANT})?(?!same|again|more|another|double)(?<yes>.+?)${WHEN}${END}`),
+  made(`${HELLO}${HAD}(?<no>.+?)\\s+${LAST}${GAP}(?:${WANT})?(?!same|again|more|another|double)(?<yes>.+?)\\s+${THIS}${END}`),
   made(`${HELLO}(?:${ASK})?(?:swap(?:\\s+out)?|trade|exchange)\\s+${OURS}(?<no>.+?)\\s+(?:for|to|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:${ASK})?(?:switch(?:ing)?|chang(?:e|ing)|move|moving)\\s+(?:us\\s+|me\\s+|over\\s+)?(?:from\\s+)?${OURS}(?<no>.+?)\\s+(?:over\\s+)?(?:to|for|with)\\s+(?:the\\s+|some\\s+)?(?<yes>.+?)${WHEN}${END}`),
   made(`${HELLO}(?:${ASK})?(?:switch(?:ing)?|chang(?:e|ing)|move|moving)\\s+(?:us\\s+|me\\s+)?(?:over\\s+|back\\s+)?to\\s+(?:the\\s+)?(?<yes>.+?)\\s+from\\s+${OURS}(?<no>.+?)${WHEN}${END}`),
@@ -100,3 +106,22 @@ const EATEN = /\bnever (?:really )?(?:eat|drink|touch)\b/i;
 const ON_THE_SHELF = /\b(?:good|set|fine|covered|loaded|stocked|overstocked|enough|plenty|swap|switch|next|later)\b/i;
 export const mayBeInside = (text: string, no: string) =>
   (CANT_EAT.test(no.trim()) && !(ON_THE_SHELF.test(text) && !/nut|almond|cashew|pistachio|dairy|lactose|gluten|wheat|soy/i.test(no))) || (EATEN.test(text) && /\b(?:milk|fish|macadamias?|beef|chicken|butter|cheese|cream|chocolate)\b/i.test(no));
+
+const BOTH = [
+  made(`${HELLO}(?:besides|aside\\s+from|on\\s+top\\s+of|along\\s+with|in\\s+addition\\s+to)\\s+(?:the\\s+)?(?<a>[^,;.]+?)\\s*,?\\s+(?:(?:we|i)(?:['’]d)?\\s+)?(?:(?:also|will)\\s+)*(?:need|want|like|get|take|send)\\s+(?:some\\s+|the\\s+)?(?<b>.+?)${END}`),
+  made(`${HELLO}(?<a>.+?)\\s*,?\\s+if\\s+(?:you\\s+have|you\\s+got|you['’]?ve\\s+got|you\\s+carry|in\\s+stock|available|possible)(?:\\s+(?:it|them|any|some))?\\s*[,;.]\\s*(?:and\\s+|but\\s+)?(?:if\\s+not|otherwise|or\\s+else|else)\\s*,?\\s+(?:then\\s+)?(?:just\\s+)?(?<b>.+?)${END}`),
+  made(`${HELLO}(?<a>[^,;.]+?)\\s*[,;.]?\\s+(?:(?:and|or|but)\\s+)?if\\s+not\\s*,?\\s+(?:then\\s+)?(?<b>.+?)${END}`),
+];
+const FALLBACK = made(`${HELLO}(?<a>[^,;.]+?)\\s*,?\\s+if\\s+(?:there['’]?s\\s+|you\\s+have\\s+|you['’]?re\\s+out\\s+of\\s+)?(?:no\\s+)?(?<b>[^,;.]+?)${END}`);
+/** "Besides ketchup we also need gum", "ketchup if you have it, if not BBQ sauce", "gum if no ketchup": they'd take either, so nothing is ruled out. */
+export function bothOf(text: string): { a: string; b: string } | undefined {
+  const all = BOTH.map((form) => form.exec(text)?.groups);
+  if (all[0] && !/\b(?:also|too|as well|in addition|on top|along with)\b/i.test(text)) all[0] = undefined;
+  const last = /\bif\s+(?:(?:there['’]?s\s+|you\s+have\s+)?no|you['’]?re\s+out\s+of)\s/i.test(text) ? FALLBACK.exec(text)?.groups : undefined;
+  const { a, b } = [...all, last].find((got) => got?.a && got.b) ?? {};
+  if (!a || !b) return undefined;
+  const clean = (side: string) => side.replace(/\s+(?:too|also|as well)$/i, "").trim();
+  // "Ice cream if no milk", "chocolate if no nuts" may be about what's in it.
+  if (last && !all.some((got) => got?.a) && (CANT_EAT.test(b.trim()) || /^(?:milk|fish|macadamias?(?: nuts?)?|beef|chicken)$/i.test(b.trim()))) return undefined;
+  return { a: clean(a), b: clean(b) };
+}

@@ -1014,3 +1014,23 @@ test("“original” in a printed name isn’t “no flavor”, and neither is a
   for (const typed of ["no Heinz or Mammoth Original Fix iced coffee", "no flavored milk or flamin hot", "no flavors of aloha", "no gum or plain chips", "no gum or original coffee"]) assert.equal(shownFor(typed).length, 0, typed);
   assert.deepEqual(ids(shownFor("chips no flavor, no gum")), ["lays-potato-chips"]);
 });
+
+test("last time and this time, besides, if not, and “20z”", () => {
+  const forms = [["last time A, this time B", 0, 1], ["last week 2 cs A, this week 3 cs B", 0, 1], ["A last time, B this time", 0, 1], ["besides A we also need B", 1, 1], ["besides A we need B too", 1, 1], ["besides A what do you have", 0, 0], ["do not include A with my B", 0, 1], ["A if you have it, if not B", 1, 1], ["B if no A", 1, 1], ["the customers dont like A, send B", 0, 1], ["nobody buys A, send B", 0, 1], ["A exclude B", 1, 0], ["2 cs A. no B", 1, 0], ["I need A. Please leave out B", 1, 0], ["A. skip the B", 1, 0], ["5 cs A 20z", 1, 0]];
+  const wrong = [];
+  for (const [n, [a, b]] of pairsOf(["chips", "ketchup", "gum", "cream cheese", "corned beef", "coffee", "toothpaste", "dish soap", "cones", "Doritos", "Purex", "cookies"]).entries()) for (const [f, [form, first, second]] of forms.entries()) {
+    if ((n + f) % 5) continue;
+    if (/cones|cookies/.test(a + b) && /exclude/.test(form)) continue;
+    const typed = form.replace(/\b([AB])\b/g, (_, key) => (key === "A" ? a : b));
+    const got = find(products, typed);
+    const rows = ids([...got.items, ...got.like]);
+    for (const [name, want, other] of [[a, first, b], [b, second, a]]) {
+      const theirs = ids(shownFor(name)).filter((id) => !ids(shownFor(other)).includes(id));
+      if (theirs.length && theirs.some((id) => rows.includes(id)) !== Boolean(want) && (want || !got.unsure)) wrong.push(`${typed}: ${want ? "lost" : "shows"} ${name}`);
+    }
+    if (first && second && got.left.length) wrong.push(`${typed}: says we left out ${got.left}`);
+  }
+  assert.deepEqual(wrong, []);
+  assert.deepEqual(ids(shownFor("need gum too")), ids(shownFor("gum")));
+  for (const typed of ["chocolate if no nuts", "ice cream if no milk", "besides nuts, need chocolate"]) assert.equal(shownFor(typed).length, 0, typed);
+});
