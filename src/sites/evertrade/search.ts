@@ -234,6 +234,7 @@ const SIMILAR: [RegExp, RegExp][] = [
   [/\bbamboo pick/, /^(?:Bamboo chopsticks|Sword picks|Frill toothpick)/],
   [/^(?=.*\b(?:sauce|dressing|dip|dipping|condiment|salsa)\b)(?=.*\b(?:container|tub)\b)/, /^Portion cup/],
   [/\bsheet pans?$/, /^Parchment pan liner/],
+  [/\bserving trays?$/, /^(?:Tray|Nacho tray)/],
   [/\btowel (holder|rack)/, /^Dispenser for .*towel/],
   [/\bbroom$/, /broom/],
   [/\bnapkin (holder|rack)/, /^Dispenser for .*napkin/],
@@ -1908,6 +1909,7 @@ function ruledOut(text: string): Ruled {
 const SAME: [RegExp, string[]][] = [[/foam$/, ["foam", "styrofoam"]], [/^cambro$/, ["cambro", "camwear"]], [/^wood(?:en)?$/, ["wood", "wooden", "hardwood"]], [/^metal$/, ["metal", "steel", "stainless", "aluminum"]]];
 const refusing = (words: string[]) => [...new Set(words.flatMap((word) => (word === "plastic" ? PLASTICS : undefined) ?? SAME.find(([test]) => test.test(word))?.[1] ?? [word]))].map((word) => (LID_WORD.test(word) ? " no lids" : ` not ${word}`)).join("");
 
+const lower = (text: string) => text.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 const capital = (text: string) => text.replace(/^[a-z]/, (c) => c.toUpperCase());
 /** A size as it's said in a heading: "12 oz", "9 × 9", "10″". */
 const saySize = (size: string) => (PART.test(size) ? size : size.includes("x") ? size.replace(/x/g, " × ") : size.startsWith("#") ? size : size.replace(/^([\d.]+)in$/, "$1″").replace(/^([\d.]+)([a-z]+)$/, "$1 $2"));
@@ -1922,6 +1924,8 @@ const NAMED_SO = new Set(ITEMS.flatMap((one) => {
   const head = wordsIn(one.title.split(/,| for | with | and |\(/)[0]!);
   return head.length > 1 ? [`${head.at(-2)} ${head.at(-1)}`] : [];
 }));
+/** Where a word stands in front of a name: how big, what color, what it's made of, what it's for. */
+const placeOf = (word: string) => (/^(?:small|medium|large|x{1,2}[sl]|jumbo|mini|giant|tall|short|long|wide|deep|shallow|squat|heavy|duty|heavyduty|light|full|half|flat|round|square|rectangular|oval|disposable|compostable|biodegradable|microwavable|wrapped|unwrapped|perforated|flexible|powderfree|latexfree|nonstick)$/.test(word) ? 1 : COLOR.test(word) ? 2 : MATERIAL.test(word) || /^(?:nylon|cotton|rayon|kraft|fiberglass|polypropylene|abs)$/.test(word) ? 3 : 4);
 /** What they named, in their own words, put in order: "12 oz clear cups". Nothing that isn't about the item gets in. */
 function nameAsked(ask: Ask): string {
   const known = (word: string) => VOCABULARY.has(word) || DESCRIBING.has(word) || KIND.test(word);
@@ -1930,6 +1934,12 @@ function nameAsked(ask: Ask): string {
   // "Mop heads" and "dust pans" end in their second word, and "cups paper" are paper cups.
   const to = at >= 0 && words[at + 1] && NAMED_SO.has(`${words[at]} ${words[at + 1]}`) ? at + 1 : at;
   const rest = words.filter((_, i) => i < at || i > to);
+  // "Chef knives white handle": the white is the handle's. What it's called is all a heading can be sure of.
+  const kindly = at < 0 ? "" : [...words.slice(at, to), plural(words[to]!)].join(" ").replace(/^shirt /, "T-shirt ");
+  const units = new Set(ask.sizes.map(unitOf));
+  if (kindly && (rest.some((word) => /^(?:handle|blade|grip|bristle|rim|base)$/.test(word)) || units.size > 1 || new Set(rest).size < rest.length)) return kindly;
+  // English has one order for these: "deep hotel pans", "clear trash bags", "large black nitrile gloves".
+  rest.sort((a, b) => placeOf(a) - placeOf(b));
   const said = [...rest, ...(at < 0 ? [] : [...words.slice(at, to), plural(words[to]!)])].filter(Boolean).map((word) => (word === "shirt" ? "T-shirt" : /^x{1,2}[sl]$/.test(word) ? word.toUpperCase() : BRAND.test(word) || ORIGIN.test(word) ? capital(word) : word.replace(/^(powder|latex|bpa)free$/, "$1-free").replace("platelunch", "plate lunch").replace(/^go$/, "to-go")));
   const sizes = [...new Set(ask.sizes.map(saySize))];
   const compartments = said.includes("compartment") ? "" : ask.numbers.join(" ");
@@ -1956,7 +1966,7 @@ function understood(answer: Answer): string | undefined {
   // A word nobody here knows can't be left out of a heading without a word.
   if (!name || name.length > 60 || about.words.some((word) => !VOCABULARY.has(word) && !DESCRIBING.has(word) && !KIND.test(word) && !respell(word))) return resultsFor(answer.raw);
   // "Not black", but "no foam".
-  const how = not.length && not.every((word) => COLOR.test(word) || /^(?:wrapped|unwrapped|hot|cold|flat|round|square|oval|disposable|reusable|microwavable|perforated)$/.test(word)) && !notCodes.length ? "not" : "no";
+  const how = not.length && not.every((word) => COLOR.test(word) || /^(?:wrapped|unwrapped|hot|cold|flat|round|square|oval|disposable|reusable|microwavable|perforated|giant|jumbo|regular|tall|squat|generic|flexible)$/.test(word)) && !notCodes.length ? "not" : "no";
   const refused = out.length ? `${how} ${out.length > 1 ? `${out.slice(0, -1).join(", ")} or ${out.at(-1)}` : out[0]}` : "";
   return [capital(name), refused, eco && "none listed as biodegradable"].filter(Boolean).join(", ");
 }
@@ -1978,7 +1988,8 @@ const PRINTED_PAIRS = new Set(
 /** Words shoppers use for these items that the list itself doesn't print. */
 const SHOPPERS = new Set(
   ("free powder gonna gotta owns own he she community center sixth ninth sixths ninths her his checking health inspector inspectors job jobs fast faster program programs doing comp comps compt divided divider dividers microwave safe latte lattes margarita margaritas daiquiri sippy barista bartender server halo shave shaved material materials resistant dishwashing deck fat bev bevs nap naps ok okay interchangeable compatible " +
-    "matching sharp tooth halal kosher organic vegan nsf eco friendly recyclable recycled biodegradable compostable lumpia pancit empanada poke musubi miso udon pho saimin chili curry stew gravy broth congee oatmeal kimchi kimchee togo espresso cappuccino slush slushie milkshake frappe").split(" "),
+    "matching sharp tooth halal kosher organic vegan nsf eco friendly recyclable recycled biodegradable compostable lumpia pancit empanada poke musubi miso udon pho saimin chili curry stew gravy broth congee oatmeal kimchi kimchee togo espresso cappuccino slush slushie milkshake frappe " +
+    "handheld countertop tabletop mounted mount sits stands spare spares replacement replacements pastry basting dressing dressings dips salsa condiment condiments ketchup leftovers entrees sides appetizer appetizers buffet carryout").split(" "),
 );
 /** A question about what goes with what: "can I use this lid on", "do these take the same lid". */
 const WITH_WHAT = /\b(?:use|take|takes|work|works|fit|fits|put|share)\b(?= (?:the same|this|these|that|my|with|on|for|in|[a-z]*-?\d|[a-z]+-))/gi;
@@ -2313,7 +2324,9 @@ function leaving(answer: Answer, gone: ReadonlySet<Item>): Answer | undefined {
 }
 /** "Napkins, no fountain pens", "napkins but not scented": a no to something the list never names. */
 const NOT_A_THING = /^(?:our|my|your|their|wait|option|thing|apply|allowed|wanted|welcome|ideal|favorite|favourite|choice|recommended|popular|worth|useful|helpful|interested|acceptable|cheap|need|more|anymore|longer|today|tonight|tomorrow|yet|now|again|price|cost|increase|change|charge|fee|extra|time|way|idea|sure|problem|worry|rush|hurry|thank|matter|later|really|much|many|too|enough|good|bad|great|happy|there|here|that|this|it|one|other|else|working|available|sale|order|delivery)$/;
-const STRANGE_NO = /(?:\s*[,;(–—-])?\s*(?:\b(?:but|and) )?\b(?:no|not|without|w\/o|except|nothing)\s+(?:the |any |too )?((?:[a-z'’-]+ ){0,3}[a-z'’-]{3,})\)?(?=\s*(?:$|[,;.!?\n]))/gi;
+const STRANGE_NO = /(?:\s*[,;(–—-])?\s*(?:\b(?:but|and) )?\b(?:no|not|without|w\/o|except|nothing)\s+(?:the |any |too |an? )?((?:[a-z'’-]+ ){0,3}[a-z'’-]{3,})\)?(?=\s*(?:$|[,;.!?\n]))/gi;
+/** Words that tell one thing from another anywhere but here: no listing says "plain" or "regular size". */
+const UNPRINTED = new Set([...DESCRIBING].filter((word) => /^(?:plain|regular|standard|thin|thick|light|weight|reusable|colored)$/.test(word) && !ENTRIES.some((entry) => entry.own.has(word))));
 function strangeNo(text: string): { text: string; no: string[] } | undefined {
   if (!STRANGE_NO.test(text)) return undefined;
   STRANGE_NO.lastIndex = 0;
@@ -2321,11 +2334,11 @@ function strangeNo(text: string): { text: string; no: string[] } | undefined {
   const rest = text.replace(STRANGE_NO, (all, typed: string, at: number) => {
     // "Napkins, Karat not our thing" and "foam is not an option" are a no to what comes before it.
     const before = text.slice(0, at).split(/[,;.!?\n]/).at(-1)!.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(single);
-    if (/^\s*not\b/i.test(all) && before.length && (!before.some(namesOne) || before.some(aboutWhat))) return all;
+    if (/^\s*not\b/i.test(all) && before.length && (!before.some(namesOne) || before.some((word) => word !== "can" && aboutWhat(word)))) return all;
     const said = typed.replace(/(?: (?:please|pls|plz|thanks|thank you|thx|for (?:me|us)|at all|ones?|kinds?))+$/i, "");
     const words = said.toLowerCase().split(/[\s-]+/).map(single);
     // A slip in a word of theirs may be the one thing that matters.
-    if (VOCABULARY.has(words.at(-1)!) || words.some((word) => NOT_A_THING.test(word) || aboutWhat(word) || namesOne(word) || CLAIM.test(word) || (!VOCABULARY.has(word) && respell(word)))) return all;
+    if (VOCABULARY.has(words.at(-1)!) || words.some((word) => NOT_A_THING.test(word) || (aboutWhat(word) && !UNPRINTED.has(word)) || namesOne(word) || CLAIM.test(word) || (!VOCABULARY.has(word) && respell(word)))) return all;
     no.push(said);
     return "";
   });
@@ -2360,7 +2373,7 @@ function pansOnly(answer: Answer): Answer {
 }
 /** "Pizza cutter, bench scraper and a whisk": none of them is on the list, and each is named. */
 function noneOf(text: string): string | undefined {
-  const names = text.split(/\s*(?:[,;\n&+]|\band\b|\bor\b)\s*/i).map((one) => stripAmounts(one.replace(LEAD, ""), KNOWN).replace(/^\W*(?:(?:hi|hello|please|pls|we|i|need|want|a|an|the|some|do you have|got|looking for|any) )*/i, "").replace(/\s*\b(?:please|pls|thanks?|thank you)\W*$/i, "").trim()).filter(Boolean);
+  const names = text.split(/\s*(?:[,;\n&+]|\band\b|\bor\b)\s*/i).map((one) => stripAmounts(one.replace(LEAD, ""), KNOWN).replace(/^\W*(?:(?:hi|hello|please|pls|we|i|need|want|a|an|the|some|do you have|got|looking for|any|anything like|something like) )*/i, "").replace(/\s*\b(?:please|pls|thanks?|thank you)\W*$/i, "").trim()).filter(Boolean);
   if (names.length < 2 || names.length > 6 || names.some((one) => one.length > 30 || !(matchedBy(one).head === NOT_LISTED || (UNLISTED.test(one.toLowerCase()) && !some(matchedBy(one)))))) return undefined;
   return `We didn't find the ${names.slice(0, -1).join(", ")} or ${names.at(-1)} on ${SOURCE}. Ask Evertrade.`;
 }
@@ -2446,10 +2459,10 @@ function heldTo(one: Wanted, group: string): Answer {
   if (other.length) {
     // None of them is metal, and each says what it is. They stand under the one thing the list can't give.
     const missed = [...new Set(other.map((each) => each.missed))].map((name) => ({ title: notListed(name), items: other.filter((each) => each.missed === name).map((each) => each.row) }));
-    return { ...base, only: undefined, near: missed[0]!.items, nearTitle: missed[0]!.title, more: missed.slice(1), head: `None of the ${one.phrase} listed ${/s$/.test(one.phrase) ? "are" : "is"} listed as ${other[0]!.missed}. Ask Evertrade.`, left: true };
+    return { ...base, only: undefined, near: missed[0]!.items, nearTitle: missed[0]!.title, more: missed.slice(1), head: `None of the ${lower(name)} listed ${/s$/.test(name) ? "are" : "is"} listed as ${other[0]!.missed}. Ask Evertrade.`, left: true };
   }
   const why = one.no.find((trait) => rows.length && rows.every((row) => says(row, trait, false) === "yes"));
-  return { ...base, head: why ? everyIs(rows.length, one.phrase, why.name === "foam" ? "foam" : why.name) : `Every one of the ${one.phrase} listed is ${orOf(one.no.map((trait) => trait.name))}. Ask Evertrade.`, left: true };
+  return { ...base, head: why ? everyIs(rows.length, lower(name), why.name === "foam" ? "foam" : why.name) : `Every one of the ${lower(name)} listed is ${orOf(one.no.map((trait) => trait.name))}. Ask Evertrade.`, left: true };
 }
 const spelledSize = (word: string) => spelled(numbersAt(word.replace(/in$/, " in"), false)?.all ?? []);
 /** One thing on the list, with nothing in its name that isn't read. */
@@ -2457,7 +2470,7 @@ const isThing = (group: string) => (phrase: string) => {
   const ask = read(phrase);
   if (!ask.words.length || ask.codes.length || ask.mistyped.length || ask.not.length || ask.range.length || ask.withLid || ask.words.some((word) => LID_WORD.test(word))) return false;
   mend(ask);
-  if (ask.unknown.length || ask.words.some((word) => !VOCABULARY.has(word) && !DESCRIBING.has(word)) || !/[a-z]/.test(ask.words.at(-1)!) || phrase.split(/[ -]/).some((word) => QUIET.has(word) && !/^(?:of|with|and|for|to|go|size|the|a)$/.test(word))) return false;
+  if ((!SIMILAR.some(([test]) => test.test(ask.words.join(" "))) && (ask.unknown.length || ask.words.some((word) => !VOCABULARY.has(word) && !DESCRIBING.has(word)))) || !/[a-z]/.test(ask.words.at(-1)!) || phrase.split(/[ -]/).some((word) => QUIET.has(word) && !/^(?:of|with|and|for|to|go|size|the|a)$/.test(word))) return false;
   if (ask.words.every((word) => DESCRIBING.has(word)) || reading(phrase).unsure || (!/ and /.test(phrase) && thingsIn(phrase).length > 1)) return false;
   const answer = oneThing(phrase, group);
   return !answer.chart && !answer.go && !answer.say && (answer.found.length > 0 || (answer.near.length > 0 && !/ not listed/.test(answer.nearTitle ?? ""))) && !answer.left;
@@ -2469,8 +2482,101 @@ function askedFor(typed: string, raw: string, group: string): Answer | undefined
   const parts = things.map((one) => ({ title: [one.phrase, limitsSaid(one)].filter(Boolean).join(", "), answer: { ...heldTo(one, group), raw } }));
   return { raw, core: typed, found: [...new Set(parts.flatMap(({ answer }) => answer.found))], near: [], more: [], parts, left: parts.some(({ answer }) => !whole(answer)), order: true };
 }
+/* ---------- Headings that read as English ---------- */
+
+/** Words that stand alone after "no": "no foam", "no lids", "no Karat". Any other word tells one kind from another and needs its thing: "no steak knives". */
+const NO_ALONE = /^(?:styrofoam|cardboard|carton|wrap|wrapping|latex|powder|print|printing|scent|fragrance|dye|coating|hole|holes|cotton|rayon|nylon|fiberglass|kraft|silicone|bleach|chlorine|bpa)$/;
+const LINE = /^(?:regal|dominion|windsor|camwear)$/;
+const orLast = (all: string[]) => (all.length > 1 ? `${all.slice(0, -1).join(", ")} or ${all.at(-1)}` : all[0]!);
+/** "Knives, no steak or plastic" is "Knives, no steak or plastic knives". */
+function readsWell(title: string): string {
+  if (/^Results for/.test(title)) return title;
+  const [name = "", ...rest] = title.split(", ").reduce<string[]>((all, one) => {
+    // "No foam, plastic or wood" is one part of the heading, and "4 oz, 8 oz and 12 oz cups" is another.
+    const before = all.at(-1);
+    if (before !== undefined && ((/^no /.test(before) && !/ or /.test(before) && !/^(?:no|not|none) | only$/.test(one)) || (all.length === 1 && /^[\d#½⅓⅔¼⅙⅑]/.test(before) && !/[a-z]{4}/i.test(before)))) return [...all.slice(0, -1), `${before}, ${one}`];
+    return [...all, one];
+  }, []);
+  // "Glasses over 14 oz", "Trash bags up to 33 gal".
+  const thing = plural(/([a-z-]+)(?: (?:over|under|up to|from|\d).*)?$/i.exec(name)?.[1]?.toLowerCase() ?? "");
+  const alone = new Set<string>();
+  const telling = new Set<string>();
+  const others: string[] = [];
+  for (const part of rest) {
+    if (!/^no /.test(part)) {
+      others.push(part.replace(/ handle only$/, " handles only"));
+      continue;
+    }
+    for (const said of part.slice(3).split(/, | or /)) {
+      const words = said.split(" ");
+      const last = words.at(-1)!.toLowerCase();
+      if (/\bhandles?$/.test(said)) alone.add(said.replace(/handle$/, "handles"));
+      else if (LINE.test(last)) telling.add(capital(said));
+      else if (/^\d+ (?:compartment|ply)/.test(said) || BRAND.test(last) || BRANDED.test(last)) alone.add(BRAND.test(said) ? capital(said) : said);
+      else if (/^[\d#½⅓⅔¼⅙⅑]/.test(said) && !/\d[a-z-]*\d{2}/i.test(said)) telling.add(said.replace(/ size$/, " size"));
+      else if (NO_ALONE.test(last) || MATERIAL.test(last) || RESIN.test(last) || FEATURE.test(last) || FEATURE.test(single(last)) || KIND.test(single(last)) || GOODS.test(single(last)) || LID_WORD.test(single(last)) || /\d|^[A-Z]{2}/.test(said)) alone.add(said.replace(/\bhole$/, "holes"));
+      else telling.add(said);
+    }
+  }
+  // "No plastic or salad forks", "no beverage napkins or dispensers".
+  const stuff = [...alone].filter((one) => MATERIAL.test(one));
+  const kinds = telling.size ? [...stuff, ...telling] : [];
+  const nouns = [...alone].filter((one) => !telling.size || !stuff.includes(one));
+  const no = [...(kinds.length ? [`${orLast(kinds)} ${thing}`] : []), ...nouns];
+  return [name.replace(/^(\d+-compartment )?(.*?)(\d+-compartment )/i, (_, first: string | undefined, before: string, last: string) => `${first ?? ""}${last}${before.toLowerCase()}`).replace(/^togo\b/i, "To-go"), no.length ? `no ${kinds.length && nouns.length > 1 ? no.join(", no ") : orLast(no)}` : "", ...others].filter(Boolean).join(", ");
+}
+/** What can stand beside a thing's name in a heading: how many, how big, with what, and what it can't be. */
+const JOINS = /^(?:x|with|and|or|no|not|only|w|o|without|of|for|in|to|go|the|size|cs|cases?|cartons?|ctn|dz|doz|dozens?|packs?|pks?|boxes|bx|box|rolls?|sleeves?|pcs?|pieces?|each|ea|ct|count|bundles?|bags?|oz|ounces?|gal|gallons?|inch|inches|in|mm|qt|quarts?|comp|compartments?|made|from|china|japan|taiwan|free|half|full|quarter|third|a|an|one|two|three|four|five|six|ten|twelve)$/;
+/** The part of a list, as they typed it when that reads as the name of something, and by its plain name when it doesn't. */
+function partNamed(typed: string, answer: Answer): string {
+  const title = typed.replace(LEAD, "").replace(/^[\s:,.–—-]+|[\s?!.,:;–—-]+$/g, "").trim();
+  const ask = read(title);
+  const words = title.toLowerCase().match(/[a-z]+/g) ?? [];
+  const known = (word: string) => JOINS.test(word) || OURS.has(word) || VOCABULARY.has(single(word)) || KIND.test(single(word)) || LID_WORD.test(single(word));
+  const lone = /^(?:and|or|with|of|for|in|to|the)\b|\b(?:and|or|with|of|for|in|to|the|a|an|no|not)$/i;
+  const measured = /\d in$/i.test(title);
+  const talk = TALKING.test(title);
+  if (title.length < 61 && (measured || !lone.test(title)) && !talk && !SAYS_NO.test(title) && (ask.codes.length || words.length < 5 || words.every(known))) return title;
+  const own = understood(answer);
+  if (own && !/^Results for/.test(own)) return own;
+  // "Need aprons for 6 servers": the name of the thing, and the words in front of it that are part of the name.
+  const wanted = read(answer.core);
+  const tokens = title.split(/\s+/).map((word) => word.replace(/^[^\w#]+|[^\w″"]+$/g, ""));
+  const heads = tokens.map((word) => single(word.toLowerCase())).map((word) => !wanted.not.includes(word) && (KIND.test(word) || GOODS.test(word) || LID_WORD.test(word) || NAMED.test(word)));
+  const at = heads.lastIndexOf(true, heads.indexOf(true) + 1);
+  if (at >= 0) {
+    let from = at;
+    while (from > 0 && !JOINS.test(tokens[from - 1]!.toLowerCase()) && !TALKING.test(tokens[from - 1]!) && !wanted.not.includes(single(tokens[from - 1]!.toLowerCase())) && (OURS.has(tokens[from - 1]!.toLowerCase()) || /^\d+(?:\.\d+)?(?:oz|gal|in|"|″|x\d+)$/i.test(tokens[from - 1]!))) from -= 1;
+    // "Mop heads", "trash bags 40x48", "foam cups 8 oz".
+    let to = at + 1;
+    if (to < tokens.length && NAMED_SO.has(`${single(tokens[at]!.toLowerCase())} ${single(tokens[to]!.toLowerCase())}`)) to += 1;
+    while (to < tokens.length && (/^[\d.]+(?:x[\d.]+)*(?:oz|gal|in|"|″)?$/i.test(tokens[to]!) ? to + 1 === tokens.length || !/^(?:cs|cases?|bx|boxes|dz|dozen|guests|people)$/i.test(tokens[to + 1]!) : /^(?:oz|gal|inch|in)$/i.test(tokens[to]!) && /^\d/.test(tokens[to - 1]!))) to += 1;
+    return capital(tokens.slice(from, to).join(" "));
+  }
+  return title.length < 61 ? `“${title}”` : "Something else you typed";
+}
+const SAYS_NO = /\b(?:avoid|omit|exclude|excluding|skip|minus|less|except|besides|hold|keep|leave|instead)\b|n['’]t\b/i;
+const NAMED = /^(?:sleeve|parchment|deli|insert|flute|ramekin|grater|kettle|knob|bucket|cooler)$/;
+const TALKING = /\b(?:i|we|our|my|he|she|they|you|u|is|are|was|do|does|can|could|would|need|want|get|give|send|looking|thinking|checking|running|gonna|ones?|like|same|old|new|again|good|following|before|after|price|cost|how|what|whats|when)\b/i;
+/** Every heading, read once more as a person would. */
+function worded(answer: Answer): Answer {
+  const parts = answer.parts && worthNaming(answer.parts).map((part) => {
+    const title = readsWell(partNamed(part.title, part.answer));
+    return { title, answer: worded(part.answer) };
+  });
+  return { ...answer, ...(answer.title && { title: readsWell(answer.title) }), ...(parts && { parts }), ...(answer.held && { held: worded(answer.held) }) };
+}
+/** "Our espresso machine finally came in, what's your price on 8 oz paper cups": the first half isn't a thing to look for. */
+function worthNaming(parts: NonNullable<Answer["parts"]>): NonNullable<Answer["parts"]> {
+  const names = (title: string) => title.toLowerCase().split(/[^a-z]+/).map(single).some((word) => KIND.test(word) || GOODS.test(word) || LID_WORD.test(word)) || read(title).codes.length > 0;
+  const kept = parts.filter(({ title }, i) => names(title) || UNLISTED.test(title.toLowerCase()) || !(CLAUSE.test(title) || (i > 0 && /^(?:would|will|can|could|do|does)\b/i.test(parts[i - 1]!.title) && /^(?:crack|break|melt|leak|hold|fit|work|last|warp|bend|stain|fade|rust)\b/i.test(title))));
+  if (!kept.some(({ title }) => names(title))) return parts;
+  return kept;
+}
+const CLAUSE = /^(?:(?:and|so|but) )?(?:i|we|our|my|he|she|they|you|u|can|could|would|is|are|do|does|it|just)\b/i;
+export const search = (query: string, group = ""): Answer => worded(answered(query, group));
 /** Everything a search brings back, unless the sentence may mean something else. */
-export function search(query: string, group = ""): Answer {
+function answered(query: string, group: string): Answer {
   const typed = once(query.trim().slice(0, 6000));
   const whole = codesJoined(typed, SPELLING, WORDS);
   if (isName(typed) && whole === typed) return looked(query, group);
@@ -2507,7 +2613,10 @@ export function search(query: string, group = ""): Answer {
   }
   if (also.length && some(answer)) answer = { ...answer, also: [...(answer.also ?? []), ...also], left: true };
   if (title && answer.parts) answer = { ...answer, title };
-  if (strange && some(answer) && !answer.unclear) answer = { ...answer, ...(!answer.near.length && { found: [], near: answer.found }), title: undefined, say: answer.say ?? `The list doesn't say anything about “${strange.no.join("” or “")}”, so we can't tell that part.`, left: true };
+  // One that's listed as standing on the counter isn't held in the hand.
+  const answered = strange?.no.every((no) => /^hand[ -]?held$/i.test(no)) && [answer.found, answer.near].find((items) => items.length)?.every((one) => /\b(?:countertop|tabletop)\b/i.test(one.title));
+  if (strange && answered && !answer.unclear) answer = { ...none(read(typed)), found: answer.found.length ? answer.found : answer.near };
+  else if (strange && some(answer) && !answer.unclear) answer = { ...answer, ...(!answer.near.length && { found: [], near: answer.found }), title: undefined, say: answer.say ?? `The list doesn't say anything about “${strange.no.join("” or “")}”, so we can't tell that part.`, left: true };
   if (answer.also) answer = { ...answer, also: tidied(answer.also) };
   // "U got forks, napkins" is headed "forks", not with a word they didn't type.
   return turned.text === typed ? answer : inTheirWords(answer, slips);
@@ -2936,6 +3045,8 @@ function matchedBy(query: string, group = ""): Answer {
   const parts: { title: string; answer: Answer }[] = [];
   const also: string[] = [];
   let go: Answer["go"];
+  /** Why there's nothing left of a thing: "All 3 shot glasses listed are Libbey." */
+  const why: string[] = [];
   /** What was ruled out of one thing in the order. */
   const outOf = (thing: Thing) =>
     outs.filter((one) => {
@@ -2964,6 +3075,7 @@ function matchedBy(query: string, group = ""): Answer {
     const own = text.slice(thing.from, thing.to).replace(/\s+/g, " ");
     let answer = limitedTo(together(thing.texts.flatMap((one) => limitedEach(one, limits).map((way) => way + without)), group, limited(own, limits) + without), thing.texts.at(-1)!, limits);
     if (!some(answer)) {
+      if (/ listed (?:is|are) /.test(answer.head ?? "")) why.push(answer.head!.replace(/ Ask Evertrade\.$/, ""));
       go ??= answer.go;
       const names = answer.go || answer.head === NOT_LISTED || answer.head === PARTLY ? "" : namesIn(thing.texts.at(-1)!);
       const sized = names && read(thing.texts.at(-1)!).sizes.join(" ");
@@ -2974,6 +3086,7 @@ function matchedBy(query: string, group = ""): Answer {
     if (some(answer)) parts.push({ title, answer: { ...answer, raw } });
     else also.push(stripAmounts(title, KNOWN).replace(LEAD, "").replace(/\s+/g, " ").trim() || title);
   }
+  if (!parts.length && why.length === things.length) return own({ ...none(read(typed)), core: flatText, head: `${why.join(" ")} Ask Evertrade.` });
   if (!parts.length) return own(limitedTo(together([flatText], group, flatText), "", limits));
   const found = [...new Set(parts.flatMap(({ answer }) => answer.found))];
   return { raw, core: flatText, found, near: [], more: [], parts, also: also.length ? also : undefined, go, left: also.length > 0 || parts.some(({ answer }) => !whole(answer)), order: true };

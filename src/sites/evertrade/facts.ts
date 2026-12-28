@@ -62,7 +62,7 @@ export interface Rule {
   of: string[];
   /** As a heading has it: "wrap", "3 compartments". */
   name: string;
-  says: (one: Item) => Says;
+  says: (one: Item, no?: boolean) => Says;
   /** What to call the rows whose listing doesn't say. Without it, not saying is a no. */
   gap?: { title: string; head: string };
   /** What's true of every row that was left out: "paper wrapped". */
@@ -72,6 +72,7 @@ export interface Rule {
 }
 type Fact = Omit<Rule, "no" | "of">;
 const gap = (what: string, head: string) => ({ title: `${what} not listed: ask Evertrade`, head: `The list doesn't say ${head}. Ask Evertrade.` });
+const HUES = "black|white|clear|red|blue|green|yellow|tan|beige|brown|gray|grey|purple|orange";
 const COUNT: Record<string, number> = { single: 1, one: 1, two: 2, double: 2, three: 3, triple: 3, four: 4 };
 const NAMED: { said: RegExp; fact: (hit: RegExpExecArray) => Fact; only?: boolean }[] = [
   { said: /^(?:(?:(?:individually|individual|paper|poly|plastic|cello|cellophane)[ -])*wrap(?:s|ped|per|pers|ping|pings)?|individually packed)(?![a-z])/i, fact: () => ({ name: "wrap", are: "wrapped", says: (one) => factsOf(one).wrapped, gap: gap("Wrapping", "whether these are wrapped") }) },
@@ -87,6 +88,24 @@ const NAMED: { said: RegExp; fact: (hit: RegExpExecArray) => Fact; only?: boolea
   },
   { said: /^powder[ -]?free(?![a-z])/i, fact: () => ({ name: "powder free", are: "powder free", says: (one) => (one.group === "gloves" && factsOf(one).powderFree ? true : undefined), gap: gap("Powder", "whether these have powder") }) },
   { said: /^(?:extra[ -]heavy|heavy[ -]?duty)(?:[ -]duty)?(?![a-z])/i, fact: () => ({ name: "heavy duty", are: "heavy duty", label: /heavy duty/i, says: (one) => factsOf(one).heavy }) },
+  {
+    // "Chef knives, white handle only".
+    said: new RegExp(`^(${HUES})[ -](?:color(?:ed)? )?handles?(?![a-z])`, "i"),
+    fact: (hit) => {
+      const hue = hit[1]!.toLowerCase();
+      return {
+        name: `${hue} handle`,
+        are: `${hue} handled`,
+        says: (one, no) => {
+          const handle = /[^.;(]*\bhandles?\b/i.exec(`${one.detail ?? ""}. ${one.title}`)?.[0].toLowerCase() ?? "";
+          const all: string[] = handle.match(new RegExp(`\\b(?:${HUES})\\b`, "g")) ?? [];
+          // One that comes in several has another to give.
+          return all.length ? all.includes(hue) && !(no && all.length > 1) : undefined;
+        },
+        gap: gap("Handle color", "what color the handles are"),
+      };
+    },
+  },
   { said: /^generic(?![a-z])/i, fact: () => ({ name: "generic", are: "generic", says: (one) => factsOf(one).words.has("generic") }) },
   { said: /^pocket(?![a-z])/i, fact: () => ({ name: "pocket", are: "pocket", says: (one) => factsOf(one).words.has("pocket") }) },
   { said: /^pebbled?(?![a-z])/i, fact: () => ({ name: "pebble", are: "pebble", says: (one) => factsOf(one).words.has("pebble") }) },
@@ -151,6 +170,8 @@ function factAt(text: string, words: Words, only: boolean): { length: number; fa
     // Materials, colors, makers and sizes have a reading of their own.
     if (!mine.every((word) => EVERY_WORD.has(word)) || mine.some(words.kind) || (n === 1 && (words.tells(mine[0]!) || !words.names(mine[0]!) || mine[0]!.length < 4))) continue;
     if (n > 1 && !TOGETHER.has(mine.join(" ")) && !(n > 2 && TOGETHER.has(mine.slice(0, 2).join(" ")) && TOGETHER.has(mine.slice(1).join(" ")))) continue;
+    // "Handle only" says nothing about the handle.
+    if (n === 1 && /^(?:handle|blade|grip|size|color|kind)$/.test(mine[0]!)) continue;
     if ((n > 1 && mine.every(words.tells)) || mine.some((word) => /^(?:size|scotch|brite|dorado|grove)$/.test(word))) continue;
     // "No foam food containers" is about the foam. "No wooden handles" is about the handles.
     if (n > 1 && MADE_OF.test(mine[0]!) && !/^(?:handle|blade|bristle|base|core|wrapped|spiral|reed)$/.test(mine[n - 1]!)) continue;
@@ -247,7 +268,7 @@ export function verdict(one: Item, rules: Rule[]): "ok" | "out" | Rule {
   let open: Rule | undefined;
   for (const rule of rules) {
     const mine = rule.label ? (one.codes ?? []).filter(([label]) => rule.label!.test(label)).length : 0;
-    const says = mine ? !rule.no || mine === one.codes!.length : rule.says(one);
+    const says = mine ? !rule.no || mine === one.codes!.length : rule.says(one, rule.no);
     if (says === undefined && rule.gap) open ??= rule;
     else if (Boolean(says) === rule.no) return "out";
   }
@@ -262,5 +283,5 @@ export const codesKept = (codes: [string, string][], rules: Rule[]) =>
 export const sayRules = (rules: Rule[]) => {
   const none = [...new Set(rules.filter((one) => one.no).map((one) => one.name))];
   const only = [...new Set(rules.filter((one) => !one.no).map((one) => (one.name === "wrap" ? "wrapped" : one.name)))];
-  return [none.length ? `no ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none.at(-1)}` : none[0]}`.replace(/no (?=made in|powder free|non-stick|round|square|rectangular|oval)/, "not ") : "", only.length ? `${only.join(", ")} only` : ""].filter(Boolean).join(", ");
+  return [none.length ? `no ${none.length > 1 ? `${none.slice(0, -1).join(", ")} or ${none.at(-1)}` : none[0]}`.replace(/no (?=made in|powder free|non-stick|round|square|rectangular|oval|giant|jumbo|regular|tall|squat|generic|flexible)/, "not ") : "", only.length ? `${only.join(", ")} only` : ""].filter(Boolean).join(", ");
 };

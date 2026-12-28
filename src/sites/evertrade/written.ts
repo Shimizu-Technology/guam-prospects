@@ -1,3 +1,4 @@
+import { traitAt } from "./asked";
 import type { Words } from "./heard";
 
 /**
@@ -226,6 +227,10 @@ const IN_PASSING: [RegExp, string][] = [
   [/(\d) ?(oz|ounces?|gal|in|inch(?:es)?)[ -]?ish\b/gi, "$1 $2"],
   [/(\d)[ -]?ish (?=oz|ounces?|gal|in\b|inch)/gi, "$1 "],
   [/\bwhat (?:do you|you) (?:have|got) for (?:hot )?(?:soups?|stews?|chowder|broth) (?:to go|togo|to-go|takeout)\b/gi, "soup containers"],
+  // "Can opener, one that sits on the counter".
+  [/,\s*(?:(?:the|an?) )?(?:ones?|kinds?|types?|sort) (?=(?:that|which|with|for) )/gi, " "],
+  [/\bindividually (?=wrapped\b)/gi, ""],
+  [/\bcookie (?=(?:sheets?|trays?|pans?)\b)/gi, "baking "],
   [/\bfridge (?=thermometers?\b)/gi, "refrigerator "],
   [/\b(?:something|anything|a thing|a tool) (?:to|for) (?:scoop(?:ing)?|serv(?:e|ing)|get(?:ting)?) (?:the |up )?ice\b/gi, "ice scoop"],
   // "Takeout boxes for plate lunch, 3 compartment".
@@ -248,6 +253,74 @@ function said(typed: string, words: Words): string {
   return text;
 }
 
+/** "Need #8 and #12", "16 oz and 20 oz": numbers and sizes with no thing of their own. */
+const ONLY_NUMBERS = /^(?:(?:i|we|need|want|get|send|in|the|a|size|sizes|both|just) )*((?:(?:#\s?\d+|(?:no|number|num)\.? ?\d+|\d+(?:\.\d+)?(?:[ -]?(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|"|″|mm))?)(?:\s*(?:,|&|\+|\/|and|or)\s*(?=[#\d]|no|num))?)+)$/i;
+/** How it comes, said after the thing it's about. */
+const COMES = /^(?:(?:the|that are|which are|they['’]?re|in|with|ones?|all|must be|individually|each|single|double|paper|poly|cello|plastic) )*(?:wrapped|unwrapped|compostable|biodegradable|disposable|microwavable|perforated|flexible|jumbo|giant|heavy[ -]duty|non[ -]?stick|powder[ -]free|bendy)(?: ones?)?$/i;
+const WHICH_ONES = /^(?:(?:and|but) )?(?:(?:the )?([a-z\d][a-z\d .″"#-]{1,28}?) (?:ones?|kinds?|type|style)(?: (?:for|with) (?:our |the |my )?[a-z]+)?|([a-z\d][a-z\d .″"#-]{1,28}?) (?:if (?:possible|you have (?:it|them|any)|you can)|(?:i|we) (?:think|believe|guess)|preferred|preferably|ideally))$/i;
+/** "One of every color you got": all of them. */
+const EVERY_SORT = /(?:,\s*)?\b(?:(?:one|1|two|2|some|a few|\d+) (?:of )?(?:every|each|all(?: the)?)|in (?:every|all(?: the)?)|every|all the) (?:colou?rs?|sizes?|kinds?|types?|sorts?|shapes?)(?: (?:that )?(?:do you have|(?:you|u)(?:['’]ve)?(?: guys)? (?:got|have|carry|stock|sell)|there (?:is|are)|available|possible))?/gi;
+/**
+ * A part with no thing of its own is about the thing before it: "paper straws, individually wrapped",
+ * "dishers, need #8 and #12", "bowls, no foam, soup size 32 oz", "portion cups 2 oz, lids too, for sauces to go".
+ */
+function attached(typed: string, words: Words, { thing }: Spelling): string {
+  const named = (part: string) => part.toLowerCase().split(/[^a-z]+/).some((word) => word && (words.kind(word) || thing(word))) || part.split(/\s+/).some((word) => /\d/.test(word) && words.code(word));
+  typed = typed.replace(/\bhow many ([a-z][a-z -]{2,30}?) (?:do (?:you|i|we) get |are there |are |come |comes )(?:in|per) (?:a |the |each |one )?(?:box|case|pack|carton|sleeve|bag|roll|bundle)\b(?! of)/gi, "$1");
+  let text = named(typed.replace(EVERY_SORT, " ")) ? typed.replace(EVERY_SORT, " ").replace(/^[\s,;]+/, "").replace(/ +(?=,)/g, "") : typed;
+  text = text.replace(/\b(?:soup|family|party|regular|lunch|dinner|bar|takeout) size (?=\d)/gi, "");
+  if (!/[,;]/.test(text) || text.length > 1500) return text;
+  // "Portion cups 2 oz, lids too": the lids for those cups.
+  text = text.replace(/((?:^|[,;\n])[^,;\n]*\b(?:cups?|containers?|bowls?)\b[^,;\n]*),\s*(?:and |plus )?(?:the |their |matching )?(?:lids?|covers?) (?:too|also|as well)(?=\s*(?:$|[,;.!?\n]))/gi, "$1 with lids");
+  const parts = text.split(/([,;]\s*)/);
+  const out: string[] = [];
+  /** Where the last part with a thing in it is. */
+  let last = -1;
+  let things = 0;
+  for (let i = 0; i < parts.length; i += 2) {
+    const part = parts[i]!;
+    const end = /(?:\s+(?:pls|please|plz|thanks|thx|ty))?[\s.!?]*$/i.exec(part)![0];
+    const plain = part.slice(0, part.length - end.length).trim();
+    const join = i ? parts[i - 1]! : "";
+    if (last >= 0 && plain && !named(plain)) {
+      const numbers = ONLY_NUMBERS.exec(plain)?.[1];
+      const alone = things === 1;
+      // "Dinner forks, the regal ones", "aprons, black if possible", "bags, 33 gal black I think".
+      const which = WHICH_ONES.exec(plain);
+      const telling = (which?.[1] ?? which?.[2])?.replace(/^(?:all |preferably |ideally |hopefully |maybe )/i, "");
+      if (telling && (alone || /^the /i.test(plain)) && !/\b(?:no|not|non|without|or|and|any|other|same|only|both)\b/i.test(telling) && telling.toLowerCase().split(/[^a-z\d.″"#]+/).every((word) => !word || /\d/.test(word) || /^(?:oz|gal|inch|in|size)$/.test(word) || words.tells(word) || words.names(word))) {
+        out[last] += ` ${telling}${end}`;
+        continue;
+      }
+      // "Squeeze bottles 12 oz clear, and ketchup ones 8 oz": more of the same thing.
+      const more = /^((?:and |also |plus )?(?:\d+ (?:cs|cases?|bx|boxes|dz|dozen|packs?) )?)((?!the\b)[a-z]+(?: [a-z]+)?) ones\b((?: \d.*)?)$/i.exec(plain);
+      const noun = more && out[last]!.toLowerCase().match(/[a-z]+/g)?.filter((word) => words.kind(word) || thing(word)).at(-1);
+      if (more && noun && more[2]!.split(" ").every((word) => words.tells(word.toLowerCase()) || words.names(word))) {
+        out.push(`${join}${more[1]}${more[2]} ${noun}${more[3]}${end}`);
+        last = out.length - 1;
+        things += 1;
+        continue;
+      }
+      // "For sauces to go" says what they're for. Hot, cold and the like tell one from another.
+      if (/^for (?:(?:the|our|my|a|an|some) )?[a-z]+(?: [a-z]+)?(?: (?:to go|togo|to-go|takeout|and [a-z]+))?$/i.test(plain) && !/\b(?:hot|cold|both|all|each|every\w*|them|those|these|it|now|later|today|next|this|that|here|sale|me|us|raw|iced)\b/i.test(plain)) {
+        out[last] += end;
+        continue;
+      }
+      const size = traitAt(plain.toLowerCase());
+      if ((numbers && (/#|\bno\b|num/i.test(numbers) || alone)) || COMES.test(plain) || (alone && size?.trait.what === "Size" && size.length === plain.length && i > 2)) {
+        out[last] += ` ${numbers ?? plain}${end}`;
+        continue;
+      }
+    }
+    out.push(join + part);
+    if (named(plain) && !/^(?:no|not|without|skip|except|hold|cancel)\b/i.test(plain)) {
+      last = out.length - 1;
+      things += 1;
+    }
+  }
+  return out.join("");
+}
+
 export interface Written {
   text: string;
   /** Things in it that the list doesn't have, said as one choice of two: "gloves or shrimp". */
@@ -263,7 +336,7 @@ export function written(typed: string, words: Words, spelling: Spelling): Writte
   const also: string[] = [];
   const slips: [string, string][] = [];
   if (/\bfridge thermometers?\b/i.test(typed)) slips.push(["fridge", "refrigerator"]);
-  let text = said(spelled(typed, spelling, slips), words)
+  let text = attached(said(spelled(typed, spelling, slips), words), words, spelling)
     // "Cancel the forks keep the napkins", "nix the forks, double the napkins".
     .replace(/\b(cancel|hold|scratch|drop|skip|nix|kill|lose|remove) ((?:the |our |my )?[a-z][a-z -]{2,30}?)(?:\s*[,;.]|\s+(?:and|but))?\s+(?:just )?(?:keep|double up on|double) (?=(?:the |our |my )?[a-z])/gi, "$1 $2, ")
     .replace(/((?:^|[,;.\n–—-]|\b(?:and|but|please|pls))\s*)(?:bin|toss|axe|kill|lose|chuck) the (?=[a-z])/gi, "$1cancel the ")

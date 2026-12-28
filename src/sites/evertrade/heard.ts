@@ -21,6 +21,9 @@ export interface Words {
 const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
 
 const SHORT: [RegExp, string][] = [
+  // "A few napkins" and "a few cases of napkins" are napkins.
+  [/\b(?:(?:a )?few|a couple(?: of)?|several) (?:cases?|cs|boxes|packs?|cartons?|rolls?) of (?=[a-z]{3,})/gi, ""],
+  [/\b(?:(?:a )?few|a couple(?: of)?|several|a (?:bunch|handful|lot|ton) of|(?:lots|tons|loads) of) (?=[a-z]{3,})(?!(?:of|days?|weeks?|months?|years?|hours?|minutes?|things?|items?|people|guests|customers|kids|orders|times|questions?|more|other|others|different|hundred|thousand|dozen|cases?|boxes of|packs?|cartons?|rolls?|ideas|options|options|events|parties|catering|the|these|those|them|our|your|my|stuff|supplies)\b)/gi, ""],
   [/(?<![\w'’&-])(?:y['’]?all|ya['’]ll|you all)(?![\w'’-])/gi, "you"],
   [/(?<![\w'’&-])u(?![\w'’&-])/gi, "you"],
   [/(?<![\w'’&-])ur(?![\w'’&-])/gi, "your"],
@@ -33,6 +36,19 @@ const SHORT: [RegExp, string][] = [
   [/\b((?:scoop|disher)s? )#?(\d{1,2}) (?:or|and|&) (?:an? )?#?(\d{1,2})\b(?! ?(?:oz|cs|cases?|in|″|"))/gi, "$1#$2, $1#$3"],
 ];
 
+/** What happens to things in a kitchen. None of it turns anything down: they're gone, so they're needed again. */
+const LOST = "(?:broke|broken|smashed|shattered|cracked|chipped|busted|lost|misplaced|stole|stolen|took|taken|burn(?:ed|t) through|went through|gone through|ran through|goes through|used up|finished|melted|ruined|wrecked|bent|snapped|wore out|worn out|dropped(?= \\d))";
+const STORY: [RegExp, string][] = [
+  // "Our server broke 10 wine glasses", "someone stole all our tongs". A "we dropped foam cups" may be about the menu.
+  [new RegExp(`(?<![\\w'’])(?:(?:one of )?(?:our|my|the|a|an|some|new) (?:[a-z]+ ){0,2}?[a-z]+|someone|somebody|they|he|she|guests?|customers?|kids|people)(?: keeps?)?(?: (?:just|has|have|had|already|almost|accidentally|all))* ${LOST}(?: up)? (?=(?:all |most |half |some |a |another |about |like |maybe |of |our |my |the |\\d)[^,.;!?\\n]*[a-z])(?![^,.;!?\\n]*\\b(?:off|out|from (?:the|our|my) (?:menu|order|list))\\b)(?:(?:all|most|half|some|about|like|maybe|of|our|my|the) )*`, "gi"), "need "],
+  [new RegExp(`(?<![\\w'’])(?:we|i)(?:['’]ve| have| had)?(?: (?:just|already|almost|accidentally))* (?:broke|broken|smashed|shattered|cracked|chipped|lost|misplaced|burn(?:ed|t) through|went through|gone through|ran through|used up|finished|melted|ruined|bent|snapped|wore out)(?: up)? (?=(?:all |most |half |some |a |another |about |like |maybe |of |our |my |the |\\d)[^,.;!?\\n]*[a-z])(?:(?:all|most|half|some|about|like|maybe|of|our|my|the) )*`, "gi"), "need "],
+];
+/** The rest of the story, once it's known to be one: "last night, need replacements". */
+const SO_IT_GOES: [RegExp, string][] = [
+  [/[,.;–—-]?\s*(?:\b(?:so|and|then|now) )*\b(?:(?:i|we) )?(?:need|want|looking for|gotta (?:get|buy|order)|have to (?:get|buy|order)|must (?:get|buy|order)|can (?:i|we) (?:get|buy|order))(?: to (?:get|buy|order))? (?:(?:some|the|a few) )?(?:replacements?|new ones?|more|others?)(?: (?:asap|soon|please|pls|today|now|quick|fast|for (?:them|it|those)))*(?=\s*(?:$|[,.;!?\n]))/gi, ""],
+  [/[,.;–—-]?\s*(?:\b(?:so|and|then|now) )*\b(?:(?:i|we) )?(?:need|want|have|gotta)(?: to)? replace (?:them|it|those|these|all of (?:them|it))(?: (?:asap|soon|please|pls|today|now))*(?=\s*(?:$|[,.;!?\n]))/gi, ""],
+  [/ (?:(?:the other|last|this|on|at|during|in|for) (?:the |our |a )?)?(?:(?:last |the other )?(?:night|week|weekend|month|yesterday|morning|party|wedding|fiesta|rush|event|(?:lunch|dinner|breakfast)(?: (?:rush|service))?|service)|(?:mon|tues|wednes|thurs|fri|satur|sun)day(?: night)?)(?=\s*(?:$|[,.;!?\n]|so\b|and\b))/gi, ""],
+];
 const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 const DATED = new RegExp(`\\b${MONTH}\\b|\\b(?:soon|next (?:week|month|year)|this (?:week|month|year|spring|summer|fall|winter)|\\d{1,2}\\/\\d{1,2})\\b`, "i");
 /** Every word a clause about a date has. "Opening Jan 15", "our grand opening is in March". */
@@ -68,6 +84,11 @@ export interface Heard {
 /** The search in plain words. Anything it takes out names nothing on the list, and what's sent is always as typed. */
 export function heard(typed: string, words: Words): Heard {
   let text = SHORT.reduce((all, [short, long]) => all.replace(short, long), typed).replace(/\b(do|did|can|will) do you have\b/gi, "do you have");
+  text = text.replace(/\b(?:replacement|spare|backup) (?=[a-z])|(?<=[a-z]) replacements?(?=\s*(?:$|[,.;!?\n]))(?<!\b(?:need|want|get|order|some|the|for|a|few|buy) replacements?)/gi, "");
+  const story = STORY.reduce((all, [ask, plainly]) => all.replace(ask, plainly), text);
+  // "The wine glasses broke", "two mugs got stolen".
+  const gone = story.replace(new RegExp(`(?<=[a-z]) (?:(?:all|just|both|have|has|had|are|were|got|get|keep|keeps) )*(?:${LOST}|breaking|went missing|walked off|disappeared|disappearing|died|quit working|stopped working)(?=\\s*(?:$|[,.;!?\\n]|so\\b|and\\b|last\\b|yesterday\\b|at\\b|on\\b|during\\b))`, "gi"), (all, at: number) => (words.kind(wordsOf(story.slice(0, at)).at(-1) ?? "") && !/\b(?:no|not|never|without)\b/i.test(story.slice(0, at)) ? "" : all));
+  if (gone !== text || /\bneed (?:some )?(?:replacements?|new ones?)\b/i.test(text)) text = SO_IT_GOES.reduce((all, [ask, plainly]) => all.replace(ask, plainly), gone).trim();
   const left = (next: string) => (/[a-z]{3}/i.test(next.replace(/\b(?:thanks|thank you|thx|please|pls|hi|hello|cases?|need|send)\b/gi, "")) ? next : text);
   text = left(text.replace(WHO_ASKS, (all, name: string) => (words.names(name) ? all : "")));
   text = left(text.replace(THEIR_PO, " "));
