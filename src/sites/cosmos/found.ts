@@ -47,11 +47,15 @@ export interface Found {
   /** How they don't want it, which no name here says: "fancy". */
   untold?: string;
   /** Pickup or delivery came with the product. */
-  handover?: boolean;
+  handover?: "delivery" | "pickup" | "both";
   /** They asked by size, so the same product in another pack is under "Other sizes". */
   sized: boolean;
   /** Parts of an order that found nothing. */
   also: string[];
+  /** Brands they named that aren't shown, because of a "no" beside them: OMO, in "Lysol no spray and OMO". */
+  lost?: string[];
+  /** There's a "no" about part of what they want, and we can't tell which part. */
+  which?: boolean;
   /** After "Show what we matched": brands named in a part we couldn't read, which aren't shown. */
   held?: string[];
   /** All they asked for, when it's names Cosmos hasn't shown: Tide. */

@@ -347,7 +347,7 @@ export function Stage() {
   const above = room.width < 760 && roomToSay(room.height);
   const wallLine = `${above ? "Tap a pack or type a name." : "Cosmos supplies Guam’s stores, hotels and kitchens."} ${SOURCE}`;
   // Once something is typed, the answer is all there is to read: two sentences, wherever they stand.
-  const line = answerText && answered ? (found.also.length > 0 ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
+  const line = answerText && answered ? (found.also.length > 0 || found.lost ? told : "") : only ? (only.last && !isClose(found) ? "" : told || SOURCE) : told || wallLine;
   const pickOne = typed && isClose(found) ? "" : listed > 1 ? "Pick one to ask if it’s in." : "Ask if it’s in.";
 
   const size = room.low ? 54 : room.width >= 760 ? Math.min(112, Math.max(72, fieldWidth * 0.1)) : fieldWidth < 300 ? 38 : 46;

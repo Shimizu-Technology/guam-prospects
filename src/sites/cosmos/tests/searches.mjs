@@ -1147,7 +1147,7 @@ function exact() {
     counts[part] += ways.length + 1;
     // An item nobody tapped isn't written beside words it doesn't quite fit.
     if (closest && ways[0].about.length > 0) wrong.push(`${part}: ${typed}\n     adds ${JSON.stringify(ways[0].about)}`);
-    if ((status(found).match(/(?<!\b(?:Mrs?|St))[.?!](?= |$)/g) ?? []).length - (status(found).match(/Also in your question: .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
+    if ((status(found).match(/(?<!\b(?:Mrs?|St))[.?!](?= |$)/g) ?? []).length - (status(found).match(/We couldn’t match .*/s)?.[0].match(/[.?!](?= )/g) ?? []).length > 2) wrong.push(`${part}: ${typed}\n     more than two sentences: ${status(found)}`);
     for (const way of ways) if (way.question !== typed || !way.label || !way.suggest) wrong.push(`${part}: ${typed}\n     got ${JSON.stringify(way)}`);
     // Words around a name change nothing about the match. A slip, or a part of it that isn't here, does.
     for (const one of picked) {
@@ -1156,7 +1156,7 @@ function exact() {
       const [[label]] = askBrand(brand, one).about;
       if (label !== (far ? "Closest item listed" : "Brand")) wrong.push(`${part}: ${typed}\n     ${brand.name} goes as "${label}"`);
     }
-    const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/Also in your question: .*/s, "");
+    const says = status(found).replace(/^Closest match(?:es)?\b|^That wording didn’t match a brand here\./, "").replace(/We couldn’t match .*/s, "");
     if (/match|undefined/i.test(says)) wrong.push(`${part}: ${typed}\n     says ${says}`);
   }
 }

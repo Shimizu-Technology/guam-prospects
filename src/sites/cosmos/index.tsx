@@ -7,7 +7,7 @@ import { ConceptShell, ShimizuCredit } from "../../kit/ConceptShell";
 import { SitePhoto } from "../../kit/SitePhoto";
 import { useSiteIcon } from "../../kit/useSiteIcon";
 import { getPrivateImage } from "../../lib/privateAssets";
-import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, useAsk, type Question } from "./ask";
+import { AskContext, askDisplay, askItem, askLike, askOlder, askText, DATED, loose, mainAsk, otherTitle, plainAsk, said, SHOW, status, unmatched, useAsk, type Question } from "./ask";
 import { DetergentDisplay, Endcap } from "./Displays";
 import { Field } from "./Field";
 import { ItemButton } from "./ItemButton";
@@ -499,7 +499,7 @@ function Brands() {
             )}
             <div>
               <h2>{answer.title}</h2>
-              {found.also.length > 0 ? <p>Also in your question: {found.also.join(", ")}.</p> : answer.line && answer.line !== `${main.button}.` && <p>{answer.line}</p>}
+              {unmatched(found) ? <p>{unmatched(found)}</p> : answer.line && answer.line !== `${main.button}.` && <p>{answer.line}</p>}
               <button type="button" className="cz-button" data-main="" onClick={() => asking(main.question)}>
                 {main.button}
               </button>
