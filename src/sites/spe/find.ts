@@ -2335,7 +2335,8 @@ function plainOrder(typed: string, both = answerGiven): Result | null {
   /** "Wasabi, no soy sauce, nori": a line of the order, with other lines before and after it. */
   const between = new Set(clauses.flatMap(({ say, text, inside }, i) => (say === "no" && !inside && [clauses.slice(0, i), clauses.slice(i + 1)].every((side) => side.some((one) => one.say === "want" || one.say === "either")) ? letters(text).map(at) : [])));
   // 醤油はいりません。味噌と豆腐をお願いします: a no said first, and then an order. What is in a dish is said after the dish.
-  const alone = /^[^、,;。.\n]+[。.\n]/.test(typed.trim());
+  const sentence = typed.trim().match(/^[^、,;。.\n]+[。.\n]/)?.[0];
+  const alone = sentence !== undefined && goodsIn(sentence).length <= letters(clauses[0]!.text).length;
   const first = new Set((japanese || alone) && clauses[0]!.say === "no" && !clauses[0]!.inside && clauses.slice(1).some((one) => one.say === "want" && one.asked) ? letters(clauses[0]!.text).map(at) : []);
   const past = clauses.filter(({ say }) => say === "past").flatMap(({ text }) => letters(text).map(at)).filter((one) => !wantedAll.some((other) => same(one, other)));
   const denied = [...refusedText.flatMap(({ text }) => letters(text).map(at)), ...past];
