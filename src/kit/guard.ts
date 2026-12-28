@@ -124,6 +124,24 @@ const yesAndNo = (text: string) => answers(/[a-z] y\b/.test(text) && / n\s*$/.te
 const answers = (text: string) =>
   /^\W*(?:yes|no)\b/.test(text) || /\bno to\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
 
+/** Whether `next` names another product than `about`: "sprite", "3 cs sprite". Not "3 cases", "friday", "large", or the same product again. */
+const another = (next: string, about: string) => {
+  const item = next.trim().replace(/^(?:make|change|switch|get|give|send|do|want|need|use|take|bring|have) (?:(?:it|that|me|us|to) )*/, "").replace(/^(?:(?:\d+(?:\.\d+)?|(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz|lbs?|oz|ct|count|gal|inch|of|a|an|the|some|just|only)\b) ?)*/, "");
+  return (
+    /^[a-z]{3}/.test(item) &&
+    !/^(?:more|any|another|someone|somebody|them|it|that|this|these|those|usual|same|driver|truck|asap|please|pls|today|tomorrow|tonight|now|by|help|deliver(?:y|ies)?|pick ?up|for|before|next|on|in|at|to|and|again|soon|(?:mon|tues|wednes|thurs|fri|satur|sun)days?|(?:mon|tue|wed|thu|fri|sat|sun)|morning|afternoon|call|email|text|cash|check)\b/.test(item) &&
+    // "Hot dog buns, whole wheat instead" still wants hot dog buns.
+    !/^(?:(?:diet|zero|light|lite|large|lrg|small|medium|mini|jumbo|big|bigger|smaller|larger|half|full|whole|wheat|white|red|green|yellow|black|brown|blue|clear|frozen|fresh|chilled|dry|dried|canned|cans?|bottles?|bottled|bags?|boxe?s?|cases?|sliced|unsliced|cooked|raw|boneless|bone|in|skinless|skin|organic|plain|sugar|free|low|fat|nonfat|skim|unsalted|salted|spicy|mild|hot|cold|regular|the|a|ones?|size|packs?|oz|lbs?|gal|gallons?|liters?|and|or|\d+(?:\.\d+)?) ?\b)+$/.test(item) &&
+    // "Coke, diet coke instead" is still a coke. "Hot dog buns, hamburger buns instead" isn't the same bun.
+    !about.replace(/\b(?:the|cs|cases?|boxe?s?|bags?|dozen|dz|lbs?|of|\d+)\b/g, "").split(" ").filter((w) => w.length > 2).every((w) => item.split(" ").includes(w))
+  );
+};
+/** What came before "instead" or "no wait", when it's one plain item: turned down. "If you're out of coke, sprite instead" wants either. */
+const traded = (about: string, next: string) => {
+  const what = about.replace(/^\s*(?:(?:hi|hello|hey|ok|please|can|could|i|we|you|u|id|like|to|need|want|send|get|give|me|us|order|and|also) )+/, "").trim();
+  return /[a-z]{3}/.test(what) && !/\b(?:no|not|dont|never|without|if|when|unless|or|out|instead|cant|isnt|arent|have|whats?|which|how|why|deliver(?:y|ies)?|pick ?up)\b/.test(what) && another(next, what) ? what : "";
+};
+
 /** Each pattern starts at a clause or a set word and has one open-ended part, or a long message without punctuation takes seconds.
  *  "Taro can wait", "we still got tons of taro", "ordered taro by mistake": a no without the word. */
 const PLENTY = "(?:(?:tons|plenty|lots|loads|enough|too many|too much|a lot)(?: of)?)";
@@ -196,6 +214,26 @@ const unsaid = (text: string) => {
     .replace(new RegExp(`(?<![^,;.!?()] )(?:${SELF} (?:(?:are|am|still|already|pretty|totally) )*(?:good|ok|okay|full|all set|fine|stocked(?: up)?|covered)|(?:all |already |still )*(?:full|stocked(?: up)?)|all (?:good|set)) on (?!(?:it|that|this|these|those|time|price|the price|delivery|mon|tue|wed|thu|fri|sat|sun)[a-z]*\\b)([^,;.!?()]+?)(?= (?:and|but|so) ${SELF}?\\b ?(?:need|want|just|only|send)|\\s*[,;.!()]|\\s*$)`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) && !/\b(?:if|or|unless|until|till|too|either|instead)\b/.test(about) ? no(about) : all))
     // "We have sprite already, coke 5", "we got sprite covered"
     .replace(new RegExp(`(?<![^,;.!?()] )${SELF} (?:have|got)(?: got)? (?!(?:no|to|not|been|had|a|an)\\b)([^,;.!?()]+?) (?:already|covered)(?=\\s*(?:[,;.!()]|$)| (?:and|but|so)\\b)`, "g"), (all, about: string) => (/[a-z]{3}/.test(about) ? no(about) : all))
+    // "2 cases coke, get sprite instead", "coke - sprite instead", "coke... no wait, sprite"
+    .replace(/(?<![^,;.!?()])([^,;.!?()]{3,60}?)(?:[ ,;.]*[,;.] *| - | (?=(?:but|then) ))(?=(?:(?:and|but|then|actually|or rather|just|please|pls|ok|i|we|id|ill|well|lets|can|could|you|u) )*(?:make (?:it|that)|change (?:it|that) to|switch (?:it|that)? ?to|get|give|send|do|want|need|use|take|bring|have|\d|[a-z]))(?:(?:and|but|then|actually|or rather|just|please|pls|ok|i|we|id|ill|well|lets|can|could|you|u) )*(?:(?:make (?:it|that)|change (?:it|that) to|switch (?:it|that)? ?to|get|give|send|do|want|need|use|take|bring|have)(?: me| us)? )?([^,;.!?()]{3,40}?),? instead(?! of)\b/g, (all, about: string, next: string) => {
+      const what = traded(about, next);
+      return what ? `${no(what)}send ${next}` : all;
+    })
+    .replace(/(?<![^,;.!?()])([^,;.!?()]{3,60}?)[ ,;.]+(?:oh |oops |sorry |actually )*(?:no,? wait|wait,? no|actually,? no)[ ,;.]+(?:(?:make (?:it|that)|get|give|send|want|need)(?: me| us)? )?(?=([^,;.!?()]+))/g, (all, about: string, next: string) => {
+      const what = traded(about, next);
+      return what ? `${no(what)}send ` : all;
+    })
+    // "Swap in sprite for the coke", "swap sprite in for coke" is the other way around.
+    .replace(/(?<!\b(?:dont|not|never|wont|cant) )\b(?:swap|switch|sub|trade) (?:in (?:the |some )?([^,;.!?()]{3,40}?)|(?!(?:in|it|that|this|them)\b)([^,;.!?()]{3,40}?) in) for (?:the |my |our |all )?([^,;.!?()]+)/g, (all, first: string | undefined, second: string | undefined, about: string) => {
+      const next = first ?? second ?? "";
+      const what = traded(about, next);
+      return what ? `send ${next} ; ${no(what)}` : all;
+    })
+    // "Swap the coke for sprite", "change coke to sprite". "Don't swap coke for sprite" keeps the coke.
+    .replace(/(?<!\b(?:dont|not|never|wont|cant) )\b(?:swap|switch|replace|trade|exchange|change)(?: out)? (?!(?:it|that|this|them|to|from|in)\b)([^,;.!?()]{3,40}?)(?<! in)(?: orders?)? (?:for|to|with) (?=([^,;.!?()]+))/g, (all, about: string, next: string) => {
+      const what = traded(about.replace(/^(?:the|my|our|all|that) (?:the )?/, ""), next);
+      return what ? `${no(what)}send ` : all;
+    })
     // "Sprite is out of the order"
     .replace(/(?<![^,;.!?()])([^,;.!?()]+?) (?:is|are) out of (?:the|this|my|our) (?:order|list)\b/g, (all, about: string) => (/[a-z]{3}/.test(about) && !/\b(?:why|if)\b/.test(about) ? no(about) : all))
     // "Sprite is out, send coke". "Sprite is out, send more" and "sprite is out, send 3 cases" want the sprite.
