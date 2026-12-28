@@ -229,7 +229,6 @@ const IN_PASSING: [RegExp, string][] = [
   [/\bwhat (?:do you|you) (?:have|got) for (?:hot )?(?:soups?|stews?|chowder|broth) (?:to go|togo|to-go|takeout)\b/gi, "soup containers"],
   // "Can opener, one that sits on the counter".
   [/,\s*(?:(?:the|an?) )?(?:ones?|kinds?|types?|sort) (?=(?:that|which|with|for) )/gi, " "],
-  [/\bindividually (?=wrapped\b)/gi, ""],
   [/\bcookie (?=(?:sheets?|trays?|pans?)\b)/gi, "baking "],
   [/\bfridge (?=thermometers?\b)/gi, "refrigerator "],
   [/\b(?:something|anything|a thing|a tool) (?:to|for) (?:scoop(?:ing)?|serv(?:e|ing)|get(?:ting)?) (?:the |up )?ice\b/gi, "ice scoop"],
@@ -307,7 +306,7 @@ function attached(typed: string, words: Words, { thing }: Spelling): string {
         continue;
       }
       const size = traitAt(plain.toLowerCase());
-      if ((numbers && (/#|\bno\b|num/i.test(numbers) || alone)) || COMES.test(plain) || (alone && size?.trait.what === "Size" && size.length === plain.length && i > 2)) {
+      if ((numbers && (/#|\bno\b|num/i.test(numbers) || (alone && !/\d(?:\.\d+)?\s*(?:oz|ounces?|gal(?:lons?)?|inch(?:es)?|in|mm|["″])?$/i.test(out[last]!.trim())))) || COMES.test(plain) || (alone && size?.trait.what === "Size" && size.length === plain.length && i > 2)) {
         out[last] += ` ${numbers ?? plain}${end}`;
         continue;
       }

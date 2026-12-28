@@ -609,9 +609,9 @@ for (let i = 0; i < Number(process.env.ORDERS ?? 500); i += 1) {
 const long = `${WANTS.map(([text], i) => `${i + 1} cases ${text}`).join("\n")}\nNo substitutions, and nothing with latex please.`;
 if (long.length < 900 || askAnyway(search(long)).question !== long) wrong.push("a long order is cut");
 for (const [query, parts, also] of [
-  ['Need 5 cases of 9x9 bagase clamshell 3 compartment, 3 cases 16oz clear cups with strawless sipper lids, and 2 cases of 33 gal black trash bags by Friday noon', "5 cases of 9x9 bagase clamshell 3 compartment|3 cases 16oz clear cups with strawless sipper lids|2 cases of 33 gal black trash bags by Friday noon"],
+  ['Need 5 cases of 9x9 bagase clamshell 3 compartment, 3 cases 16oz clear cups with strawless sipper lids, and 2 cases of 33 gal black trash bags by Friday noon', "5 cases of 9x9 bagase clamshell 3 compartment|3 cases 16oz clear cups with strawless sipper lids|2 cases of 33 gal black trash bags"],
   ["10 cs styrofaom 12oz coffie cups + lids, 4 cs nitril gloves large, 6 cs 1/3 hotel pans 4in deep", "10 cs styrofaom 12oz coffie cups + lids|4 cs nitril gloves large|6 cs 1/3 hotel pans 4in deep"],
-  ['Hi — need 3x 16oz clear cups (98mm?), 2 cases "no hole" flat lids, & 1 case 1/2 deep foil pans w/ covers!', '3x 16oz clear cups (98mm?), 2 cases "no hole" flat lids|1 case 1/2 deep foil pans w/ covers!'],
+  ['Hi — need 3x 16oz clear cups (98mm?), 2 cases "no hole" flat lids, & 1 case 1/2 deep foil pans w/ covers', '3x 16oz clear cups (98mm?), 2 cases "no hole" flat lids|1 case 1/2 deep foil pans w/ covers'],
   ["2 cases 16oz clear cups, 1 case medium nitrile gloves, 3 cases forks", "2 cases 16oz clear cups|1 case medium nitrile gloves|3 cases forks"],
   ["5 cases bacon 2 cases C-KC16", "2 cases C-KC16", "bacon"],
   ["C-KC16 2 cases C-KC24 3 cases", "C-KC16 2 cases|C-KC24 3 cases"],
@@ -1135,7 +1135,7 @@ for (const [query, want] of Object.entries({
   "#24 disher & #30 disher": { parts: "#24 disher|#30 disher" },
   "clear bags for produce": { found: "", near: "PR-11171.25 ..." },
   "2-ply dinner napkins white 3 cs, bev naps 2 cs": { parts: "2-ply dinner napkins white 3 cs|bev naps 2 cs", left: false },
-  'Hafa adai! Can I get 20 cs of C-KC16 and 20 cs C-KDL626 delivered to Tumon on Monday? Also do you have any 12" pizza boxes?': { parts: "Can I get 20 cs of C-KC16|20 cs C-KDL626 delivered to Tumon on Monday", also: '12" pizza boxes?' },
+  'Hafa adai! Can I get 20 cs of C-KC16 and 20 cs C-KDL626 delivered to Tumon on Monday? Also do you have any 12" pizza boxes?': { parts: "20 cs of C-KC16|20 cs C-KDL626 delivered to Tumon on Monday", also: '12" pizza boxes?' },
   "stirofoam clamshel 9x9": { found: "SJ91 SJ93" },
   "bagase box 9x9 3 comp": { found: "KE-BHC99-3C" },
   "hotel pan 1/3 6 deep": { found: "88002" },
@@ -1147,7 +1147,7 @@ for (const [query, want] of Object.entries({
   "gloves, large": { n: 3 },
   "black, 33 gallon bags": { found: "334016K-BIO" },
   "2 cases small, 3 cases medium vinyl gloves": { parts: "2 cases small|3 cases medium vinyl gloves" },
-  "2 cases 16 oz. Clear cups please. And 12 oz foam cups": { parts: "2 cases 16 oz. Clear cups please|12 oz foam cups" },
+  "2 cases 16 oz. Clear cups please. And 12 oz foam cups": { parts: "2 cases 16 oz. Clear cups|12 oz foam cups" },
 })) ask(query, want);
 
 /* ---------- 14. A "no" goes over everything, and a list needs no commas ---------- */

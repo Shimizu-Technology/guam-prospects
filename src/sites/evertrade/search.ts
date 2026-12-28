@@ -2526,13 +2526,13 @@ function readsWell(title: string): string {
   return [name.replace(/^(\d+-compartment )?(.*?)(\d+-compartment )/i, (_, first: string | undefined, before: string, last: string) => `${first ?? ""}${last}${before.toLowerCase()}`).replace(/^togo\b/i, "To-go"), no.length ? `no ${kinds.length && nouns.length > 1 ? no.join(", no ") : orLast(no)}` : "", ...others].filter(Boolean).join(", ");
 }
 /** What can stand beside a thing's name in a heading: how many, how big, with what, and what it can't be. */
-const JOINS = /^(?:x|with|and|or|no|not|only|w|o|without|of|for|in|to|go|the|size|cs|cases?|cartons?|ctn|dz|doz|dozens?|packs?|pks?|boxes|bx|box|rolls?|sleeves?|pcs?|pieces?|each|ea|ct|count|bundles?|bags?|oz|ounces?|gal|gallons?|inch|inches|in|mm|qt|quarts?|comp|compartments?|made|from|china|japan|taiwan|free|half|full|quarter|third|a|an|one|two|three|four|five|six|ten|twelve)$/;
+const JOINS = /^(?:x|with|and|or|no|not|only|w|o|without|of|for|in|to|go|the|size|cs|cases?|cartons?|ctn|dz|doz|dozens?|packs?|pks?|boxes|bx|box|rolls?|sleeves?|pcs?|pieces?|each|ea|ct|count|bundles?|bags?|oz|ounces?|gal|gallons?|inch|inches|in|mm|qt|quarts?|comp|compartments?|made|from|china|japan|taiwan|free|them|half|full|quarter|third|a|an|one|two|three|four|five|six|ten|twelve)$/;
 /** The part of a list, as they typed it when that reads as the name of something, and by its plain name when it doesn't. */
 function partNamed(typed: string, answer: Answer): string {
-  const title = typed.replace(LEAD, "").replace(/^[\s:,.–—-]+|[\s?!.,:;–—-]+$/g, "").trim();
+  const title = typed.replace(LEAD, "").replace(/^[\s:,.–—-]+|(?:\s+(?:please|pls|plz|thanks|thx))?[\s?!.,:;–—-]+$|\s+(?:please|pls|plz|thanks|thx)$/gi, "").trim();
   const ask = read(title);
   const words = title.toLowerCase().match(/[a-z]+/g) ?? [];
-  const known = (word: string) => JOINS.test(word) || OURS.has(word) || VOCABULARY.has(single(word)) || KIND.test(single(word)) || LID_WORD.test(single(word));
+  const known = (word: string) => JOINS.test(word) || OURS.has(word) || VOCABULARY.has(single(word)) || KIND.test(single(word)) || LID_WORD.test(single(word)) || Boolean(respell(single(word))) || (/less$/.test(word) && OURS.has(word.slice(0, -4)));
   const lone = /^(?:and|or|with|of|for|in|to|the)\b|\b(?:and|or|with|of|for|in|to|the|a|an|no|not)$/i;
   const measured = /\d in$/i.test(title);
   const talk = TALKING.test(title);
@@ -2541,23 +2541,32 @@ function partNamed(typed: string, answer: Answer): string {
   if (own && !/^Results for/.test(own)) return own;
   // "Need aprons for 6 servers": the name of the thing, and the words in front of it that are part of the name.
   const wanted = read(answer.core);
-  const tokens = title.split(/\s+/).map((word) => word.replace(/^[^\w#]+|[^\w″"]+$/g, ""));
+  const spaced = title.split(/\s+/);
+  const tokens = spaced.map((word) => word.replace(/^[^\w#]+|[^\w″"]+$/g, ""));
   const heads = tokens.map((word) => single(word.toLowerCase())).map((word) => !wanted.not.includes(word) && (KIND.test(word) || GOODS.test(word) || LID_WORD.test(word) || NAMED.test(word)));
+  // "10 boxes 12 oz foam cups": the boxes are how many.
+  tokens.forEach((word, i) => {
+    if (heads[i] && i > 0 && i + 1 < tokens.length && /^\d+$/.test(tokens[i - 1]!) && /^(?:boxes|bags|box|bag)$/i.test(word) && heads.indexOf(true, i + 1) > 0) heads[i] = false;
+  });
   const at = heads.lastIndexOf(true, heads.indexOf(true) + 1);
   if (at >= 0) {
+    const measure = (word: string) => /^[#\d]/.test(word) || /^(?:oz|ounces?|gal|gallons?|inch|in|mm|ft|ply|mil|size|half|full|deep|cs|cases?|cartons?|dz|doz|dozens?|packs?|boxes|bx|rolls?|sleeves?|pcs?|x|of|and|with|for)$/i.test(word);
+    const names = (word: string) => !TALKING.test(word) && !JOINS.test(word.toLowerCase()) && (/^x*[sml]$/i.test(word) || word.toLowerCase().split("-").every((one) => one === "t" || OURS.has(one) || VOCABULARY.has(single(one)) || respell(single(one))));
+    const stays = (word: string) => !wanted.not.includes(single(word.toLowerCase())) && !SAYS_NO.test(word) && (measure(word) || names(word));
     let from = at;
-    while (from > 0 && !JOINS.test(tokens[from - 1]!.toLowerCase()) && !TALKING.test(tokens[from - 1]!) && !wanted.not.includes(single(tokens[from - 1]!.toLowerCase())) && (OURS.has(tokens[from - 1]!.toLowerCase()) || /^\d+(?:\.\d+)?(?:oz|gal|in|"|″|x\d+)$/i.test(tokens[from - 1]!))) from -= 1;
-    // "Mop heads", "trash bags 40x48", "foam cups 8 oz".
+    while (from > 0 && stays(tokens[from - 1]!)) from -= 1;
+    while (from < at && /^(?:of|and|with|for|in|size|x|by)$/i.test(tokens[from]!)) from += 1;
     let to = at + 1;
-    if (to < tokens.length && NAMED_SO.has(`${single(tokens[at]!.toLowerCase())} ${single(tokens[to]!.toLowerCase())}`)) to += 1;
-    while (to < tokens.length && (/^[\d.]+(?:x[\d.]+)*(?:oz|gal|in|"|″)?$/i.test(tokens[to]!) ? to + 1 === tokens.length || !/^(?:cs|cases?|bx|boxes|dz|dozen|guests|people)$/i.test(tokens[to + 1]!) : /^(?:oz|gal|inch|in)$/i.test(tokens[to]!) && /^\d/.test(tokens[to - 1]!))) to += 1;
-    return capital(tokens.slice(from, to).join(" "));
+    while (to < tokens.length && stays(tokens[to]!) && !(/^\d+$/.test(tokens[to]!) && /^(?:cs|cases?|bx|boxes|dz|dozen|guests|people)$/i.test(tokens[to + 1] ?? ""))) to += 1;
+    while (to > at + 1 && (/^(?:of|and|with|for|size|x|by)$/i.test(tokens[to - 1]!) || (/^in$/i.test(tokens[to - 1]!) && !/^\d/.test(tokens[to - 2]!)))) to -= 1;
+    const name = spaced.slice(from, to).join(" ").replace(/^[^\w#]+|[^\w″"')]+$/g, "");
+    return name.length < 61 ? capital(name) : capital(plural(tokens[at]!.toLowerCase()));
   }
   return title.length < 61 ? `“${title}”` : "Something else you typed";
 }
-const SAYS_NO = /\b(?:avoid|omit|exclude|excluding|skip|minus|less|except|besides|hold|keep|leave|instead)\b|n['’]t\b/i;
+const SAYS_NO = /\b(?:avoid|omit|exclude|excluding|skip|minus|(?<!-)less|except|besides|hold|keep|leave|instead)\b|n['’]t\b/i;
 const NAMED = /^(?:sleeve|parchment|deli|insert|flute|ramekin|grater|kettle|knob|bucket|cooler)$/;
-const TALKING = /\b(?:i|we|our|my|he|she|they|you|u|is|are|was|do|does|can|could|would|need|want|get|give|send|looking|thinking|checking|running|gonna|ones?|like|same|old|new|again|good|following|before|after|price|cost|how|what|whats|when)\b/i;
+const TALKING = /\b(?:i|we|our|my|he|she|they|you|u|is|are|was|do|does|can(?= (?:i|we|you|u|they|he|she|my|it)\b)|could|would|need|want|get|give|send|looking|thinking|checking|running|gonna|ones?|like|same|old|new|again|good|following|before|after|price|cost|how|what|whats|when)\b/i;
 /** Every heading, read once more as a person would. */
 function worded(answer: Answer): Answer {
   const parts = answer.parts && worthNaming(answer.parts).map((part) => {
