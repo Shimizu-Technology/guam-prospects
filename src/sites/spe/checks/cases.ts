@@ -4260,6 +4260,21 @@ export const SEARCHES: [query: string, outcome: string][] = [
   ["昆布とかつお節、かつお節は業務用以外でよろしくお願いします", "seaweed · whole message"],
   ["豆腐と味噌、味噌はだしなしでよろしくお願いします", "tofu soy · whole message"],
   ["豆腐と味噌、味噌はだしなしがいいです。", "tofu soy · whole message"],
+  ["マグロとサバ、サバは冷凍なしで", "fish · whole message"],
+  ["えびとイカ、イカは冷凍以外を希望します", "fish · whole message"],
+  ["パスタと醤油、パスタは乾麺以外で", "noodles soy · whole message"],
+  ["コーヒー：2箱、砂糖：なし、紅茶：1箱", "drinks · diet"],
+  ["豆腐：20丁（木綿は不要）、納豆：10個", "nothing · unsure"],
+  ["白菜：5箱、大根：いりません、長ねぎ：3箱", "produce as 白菜・長ねぎ"],
+  ["ラップ→10本、洗剤→不要、ゴミ袋→5箱", "foodpack? daily as ラップ・ゴミ袋 · close"],
+  ["冷凍餃子と冷凍うどん、うどんはなしで", "nothing · left out"],
+  ["カレールーと米、カレールーは辛口以外で", "seasonings rice · whole message"],
+  ["味噌と醤油、醤油は小袋以外で", "soy · whole message"],
+  ["ゼリーとスナック、スナックは塩なしで", "snacks · whole message"],
+  ["鍋つゆと豆腐、鍋つゆは辛くないもので", "tofu · whole message · not listed 鍋つゆ"],
+  ["海苔：10袋、わかめ：なし", "seaweed as 海苔"],
+  ["うどん：なし、そば：なし", "nothing · left out"],
+  ["えびとイカ、イカは冷凍以外を希望いたします", "fish · whole message"],
 ];
 
 /** One thing, however it is written. */

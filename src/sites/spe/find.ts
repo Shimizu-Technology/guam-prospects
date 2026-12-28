@@ -1701,7 +1701,7 @@ export function search(query: string, wanted?: boolean): Result {
 /** Things people can't have, as often as not. */
 const IN_FOOD = /魚|えび|エビ|海老|かに|カニ|蟹|卵|たまご|玉子|小麦|グルテン|乳|牛乳|そば粉|ナッツ|落花生|ピーナ|アレル|豚|ポーク|アルコール|添加物|shrimp|egg|wheat|gluten|dairy|milk|nuts?\b|pork/i;
 /** 豆腐と味噌、味噌はだしなしで: the miso was asked for already, and this is how they want it. */
-const WITHOUT = /[、,。\s]+([^\s、,。はがをも]{1,10})(?:は|が|も)(?!今回|今週|今日|今月|本日|当面|もう|まだ|別に|特に|とりあえず|一旦|しばらく|在庫|注文|追加|好き|やっぱり|やはり)([^\s、,。]{1,10}?)(?:は|を)?(?:(?:なし|無し|抜き|ぬき|以外)(?:の(?:もの|やつ|方))?|(?:じゃ|では)ない(?:もの|やつ|方))(?:で|が|を)?(?:(?:どうぞ)?(?:よろしく)?お願い(?:します|いたします|致します|できますか|できますでしょうか)?|ください|下さい|希望(?:です)?|いい(?:です)?)*(?=\s*(?:$|[、,。\n!！?？]))/g;
+const WITHOUT = /[、,。\s]+([^\s、,。はがをも]{1,10})(?:は|が|も)(?!今回|今週|今日|今月|本日|当面|もう|まだ|別に|特に|とりあえず|一旦|しばらく|在庫|注文|追加|好き|やっぱり|やはり)([^\s、,。]{1,10}?)(?:は|を)?(?:(?:なし|無し|抜き|ぬき|以外)(?:の(?:もの|やつ|方))?|(?:じゃ|では)ない(?:もの|やつ|方))(?:で|が|を)?(?:(?:どうぞ)?(?:よろしく)?お願い(?:します|いたします|致します|できますか|できますでしょうか)?|ください|下さい|希望(?:です|します|いたします)?|いい(?:です)?)*(?=\s*(?:$|[、,。\n!！?？]))/g;
 function asWanted(typed: string): { order: string; without: { thing: string; goods: readonly string[] }[] } {
   const without: { thing: string; goods: readonly string[] }[] = [];
   const order = typed.replace(isJapanese(typed) ? WITHOUT : /[,;.]\s*(?:the\s+)?([a-z][a-z ]*?)\s+not\s+(frozen|shelf[- ]stable)(?=[\s.!]*$)/gi, (whole, one: string, thing: string, at: number) => {
