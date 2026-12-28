@@ -61,8 +61,9 @@ function Foods({ foods, found, fold }: { foods: Food[]; found?: Found; fold?: { 
           {fold.open ? "Show fewer" : `Show ${named.length} more in ${fold.label}`}
         </button>
       )}
-      {fold && !fold.open ? null : (grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
-        <div key={group ?? "all"} className="qd-names">
+      {/* Folded away on the screen, and all there on paper, where nothing opens. */}
+      {(grouped ? groups : named.length > 0 ? [undefined] : []).map((group) => (
+        <div key={group ?? "all"} className={fold && !fold.open ? "qd-names qd-on-paper" : "qd-names"}>
           {grouped && <h3 className="qd-h3">{group}</h3>}
           {searched ? (
             <Rows foods={named.filter((food) => !grouped || food.group === group)} found={searched} />
@@ -340,7 +341,14 @@ export function HoldsPage() {
     <div className="qd-find" data-searching={words ? "" : undefined}>
       <div className="qd-wrap qd-find-head">
         <h1 className="qd-h1">Find an item</h1>
-        <p>We’ve supplied all this food before. <span className="qd-touch">Tap</span><span className="qd-mouse">Click</span> one to ask about it.</p>
+        <p>
+          We’ve supplied all this food before.{" "}
+          <span className="qd-off-paper">
+            <span className="qd-touch">Tap</span>
+            <span className="qd-mouse">Click</span> one to ask about it.
+          </span>
+          <span className="qd-on-paper">Call sales to check availability, case sizes and prices.</span>
+        </p>
       </div>
 
       <div className="qd-tools" role="search" ref={bar}>
@@ -478,6 +486,11 @@ export function HoldsPage() {
                     >
                       See all {total}
                     </button>
+                  )}
+                  {total > shown.length && (
+                    <div className="qd-foods qd-on-paper">
+                      <Rows foods={found.all!.filter((food) => (!tab || food.hold === tab) && !shown.includes(food))} found={found} />
+                    </div>
                   )}
                   {away && <p>{away}</p>}
                   {others > 0 && (

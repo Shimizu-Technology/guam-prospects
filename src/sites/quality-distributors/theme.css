@@ -1632,3 +1632,98 @@ html:not([data-qd]) body::after {
     transition: none !important;
   }
 }
+/* The list on paper: every name under its heading, in ink, with nothing to click. */
+@media screen {
+  [data-site="quality-distributors"] .qd-on-paper {
+    display: none;
+  }
+}
+@media print {
+  [data-site="quality-distributors"] {
+    .qd-off-paper,
+    .qd-hint,
+    .qd-more,
+    .qd-count,
+    .qd-head nav a:not(.qd-head-phone) {
+      display: none;
+    }
+    .qd-find .qd-tools,
+    .qd-find .qd-btn,
+    .qd-find .qd-link,
+    .qd-find strong,
+    .qd-find p:has(> .qd-link),
+    .qd-foot .qd-btn {
+      display: none;
+    }
+    .qd-find :is(.qd-hold, .qd-hold *),
+    .qd-foot,
+    .qd-foot *,
+    .kit-notice {
+      background: none;
+      color: var(--ink);
+    }
+    .qd-find .qd-hold {
+      padding-block: 10px 0;
+    }
+    .qd-find .qd-hold .qd-wrap.qd-wrap {
+      display: block;
+    }
+    .qd-find .qd-hold-top,
+    .qd-find .qd-h3 {
+      break-after: avoid;
+    }
+    .qd-shelves li,
+    .qd-names,
+    .qd-foot-main {
+      break-inside: avoid;
+    }
+    .qd-find .qd-shelves li:nth-child(n) {
+      flex-basis: 16.6%;
+    }
+    .qd-find .qd-shelves .qd-art {
+      height: 48px;
+    }
+    .qd-find .qd-shelves span {
+      min-height: 24px;
+      border-block-width: 1.5px;
+      font-size: 0.75rem;
+    }
+    .qd-find .qd-names {
+      margin-top: 12px;
+    }
+    .qd-find .qd-names ul,
+    .qd-find .qd-rows {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      column-gap: 12px;
+      margin-top: 0;
+    }
+    .qd-find .qd-names button,
+    .qd-find .qd-rows button {
+      min-height: 24px;
+      padding: 1px 0;
+      font-size: 0.8125rem;
+    }
+    .qd-find .qd-paper .qd-art {
+      width: 90px;
+      height: auto;
+    }
+    .qd-foot > .qd-wrap {
+      padding-block: 14px 0;
+    }
+    .qd-foot-main,
+    .qd-foot-lines {
+      gap: 2px;
+      padding-block: 0;
+    }
+    .qd-foot-lines a {
+      min-height: 0;
+    }
+    .qd-foot-lines .qd-foot-phone {
+      font-size: 1.5rem;
+    }
+    .qd-foot-end {
+      margin-top: 8px;
+      padding-top: 0;
+    }
+  }
+}
