@@ -836,9 +836,17 @@ const HAVE_ENOUGH = /(^|[.;!?\n]\s*)(?:(?:our|my|the|items?|list of) )*(?:un(?:w
 const WHICH_ONE = /\b(?:do ?n['’]?t|do not|never|please not) (?:ever )?(?:swap|switch|replace|trade|change) [^.;!?\n]*? (?:for|with|to) \w|\b(?:got|received|sent|gave|delivered|came|shipped|arrived|brought|given)\b[^.;!?\n]* instead of \w/i;
 /** Foods people name that no order of ours has. */
 const NOT_OURS = new Set("dragonfruit dragon fruit lychee longan rambutan durian jackfruit guava papaya mango pineapple banana apple grape kiwi peach pear plum melon watermelon cantaloupe avocado kimchi tofu tempeh seaweed nori miso natto edamame wasabi sushi mochi boba tapioca kale spinach arugula eggplant zucchini asparagus artichoke broccoli cauliflower cabbage bok choy daikon taro yam cassava breadfruit plantain bagel croissant pretzel donut doughnut hummus falafel couscous quinoa ".trim().split(" "));
+const LAST_TIME = "(?:last (?:time|week|month|order)|yesterday|previously)";
+const THIS_TIME = "(?:this (?:time|week|month|order)|now|today)";
+const AMOUNTS = /\b\d+ ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|packs?|sacks?)?\b(?: of\b)?/gi;
 const ASKS_FOR = "(?:(?:(?:can|could|may) (?:we|i|you)|we|i|please|pls|just|id|i['’]d|we['’]d|need|want|like|get|have|send|give|us|me|do) )*";
 /** One thing off the order and another on it: "eggs instead of milk", "swap milk for eggs", "no milk, eggs instead", "minus milk: 2 cs eggs", "get rid of the milk". */
 function swapped(typed: string): string {
+  /** "Chicken. No chicken wings" is about the chicken itself, and "milk. No eggs" is about two things. */
+  const apart = (wanted: string, food: string) => {
+    const no = (joinedNames(food) ?? []).map(ruledWords);
+    return no.length > 0 && no.every(isName) && !partsOf(wanted).some((part) => /\b(?:all|any|every|everything|anything|no|not)\b/i.test(part) || named(coreOf(part).asked).some((one) => no.some((words) => isRuled(one, words))));
+  };
   const off = (say: string, food: string, wanted: string) => {
     const no = joinedNames(food)?.every((name) => isName(ruledWords(name))) && (!wanted || partsOf(wanted).some(isOne)) ? refusing(food) : undefined;
     return no ? `${no} ${wanted.replace(new RegExp(`(?:[\\s,]*\\b${POLITE})+[\\s.!]*$`, "i"), "")}` : say;
@@ -848,9 +856,24 @@ function swapped(typed: string): string {
     .replace(/^\s*no ([a-z ]+?)\s*[,.;]? (?:just|only) (?=\S)/i, (say, food: string) => (tokensOf(food).every((word) => NOT_OURS.has(word)) ? "" : say))
     // "Unwanted: 2 cs shrimp", "Overstock: rice, eggs. Need milk": a list of what they don't want more of.
     .replace(HAVE_ENOUGH, (say, start: string, items: string) => {
-      const each = list(items.replace(/\b\d+ ?(?:x|cs|cases?|bags?|box(?:es)?|lbs?|packs?|sacks?)?\b(?: of\b)?/gi, " "));
+      const each = list(items.replace(AMOUNTS, " "));
       return each.some(isOne) ? `${start}${each.map((one) => `no the ${one}`).join("; ")}; ` : say;
     })
+    // "Last week 2 cs eggs, this week 3 cs milk", "eggs last time, milk this time", "we got eggs last week so this week only milk"
+    .replace(new RegExp(`^\\s*(?:on )?${LAST_TIME}(?: (?:was|we (?:got|had|ordered|bought|took)|i (?:got|had|ordered|bought)|it was))?\\s*:?\\s+([^.;:!?\\n]+?)\\s*[,.;]?\\s*(?:(?:and|but|so) )*${THIS_TIME}\\s*[:,]?\\s+([^.;:!?\\n]+)`, "i"), (say, food: string, wanted: string) => off(say, food.replace(AMOUNTS, " ").trim(), wanted.replace(new RegExp(`^${ASKS_FOR}(?:only |just )?`, "i"), "")))
+    .replace(new RegExp(`^\\s*(?:we |i )?(?:(?:got|had|ordered|bought|took) )?([^,.;:!?\\n]+?) ${LAST_TIME}\\s*[,.;]?\\s*(?:(?:and|but|so) )*(?:${THIS_TIME} )([^,.;:!?\\n]+)`, "i"), (say, food: string, wanted: string) => off(say, food.replace(AMOUNTS, " ").trim(), wanted.replace(new RegExp(`^${ASKS_FOR}(?:only |just )?`, "i"), "")))
+    .replace(new RegExp(`^\\s*([^,.;:!?\\n]+?) ${LAST_TIME}\\s*[,.;]?\\s*(?:(?:and|but|so) )*([^,.;:!?\\n]+?) ${THIS_TIME}(?=[\\s.!]*$)`, "i"), (say, food: string, wanted: string) => off(say, food.replace(AMOUNTS, " ").trim(), wanted))
+    .replace(new RegExp(`^\\s*${THIS_TIME} ([^,.;:!?\\n]+?)\\s*[,.;]\\s*(?:(?:and|but|not) )*${LAST_TIME}(?: was)? ([^,.;:!?\\n]+)`, "i"), (say, wanted: string, food: string) => off(say, food.replace(AMOUNTS, " ").trim(), wanted))
+    // "The customers don't like eggs, send milk", "nobody buys eggs, send milk"
+    .replace(/^\s*(?:(?:the|my|our) )?(?:(?:customers?|guests?|kids|people|clients?|folks|staff|regulars) (?:do ?n['’]?t|do not|does ?n['’]?t|never|wo ?n['’]?t) (?:really )?(?:like|buy|want|order|eat)|(?:nobody|no one|no-one) (?:ever |here |really )?(?:buys|likes|wants|orders|eats)) ([^,.;:!?\n\d]+?)\s*[,.;]\s*(?:so |but |please )*([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food, wanted.replace(new RegExp(`^${ASKS_FOR}`, "i"), "")))
+    // "Eggs, no longer needed. 5 cs milk", "5 cs milk, eggs next week"
+    .replace(/^\s*([^,.;:!?\n\d]+?),? (?:(?:is|are) )?(?:no longer|not) (?:needed|wanted|required)(?: anymore| any more| this week| now)?\s*[,.;]\s*([^?\n]+)$/i, (say, food: string, wanted: string) => off(say, food, wanted))
+    .replace(/^\s*([^?\n]*?[a-z])\s*[,.;]\s*(?:(?:and|but) )*([^,.;:!?\n\d]+?) (?:next (?:week|month|time|order)|later|another time)(?=[\s.!]*$)/i, (say, wanted: string, food: string) => off(say, food, wanted))
+    // "Do not include eggs with my milk", "no eggs or rice just milk", "milk. skip the eggs", "milk exclude eggs"
+    .replace(/^\s*(?:please |pls )?(?:do ?n['’]?t|do not) (?:include|add|put|send|pack) (?:the |any )?([^,.;:!?\n\d]+?) (?:with|in|on|to) (?:my|the|our) (?!order\b|list\b|box\b|delivery\b)([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food, wanted))
+    .replace(/^\s*no ([^,.;:!?\n\d]+? (?:or|and|nor) [^,.;:!?\n\d]+?)\s*[,.;]? (?:just|only) (?:the )?([^.;:!?\n]+)/i, (say, food: string, wanted: string) => (apart(wanted, food) ? off(say, food, wanted) : say))
+    .replace(/^([^?\n]*?[a-z][^?\n]*?[.;!])\s*(?:please |pls )*(?:no|skip|leave out|omit|without|exclude) (?:the |any )?([^,.;:!?\n\d]+?)(?=[\s.!]*$)/i, (say, wanted: string, food: string) => (apart(wanted, food) ? off(say, food, wanted.replace(new RegExp(`^${ASKS_FOR}`, "i"), "")) : say))
+    .replace(/^\s*(?!canned goods)([^.;:!?\n]+?),? except (?:the |any )?([^,.;:!?\n\d]+?)(?=[\s.!]*$)/i, (say, wanted: string, food: string) => (apart(wanted, food) ? off(say, food, wanted) : say))
     .replace(/^\s*instead of ([^,.;:!?\n\d]+?)(?:,| (?=(?:can|could|may|we|i|please|pls|give|send|get|need|want|do|just)\b))\s*([^.;:!?\n]+)/i, (say, food: string, wanted: string) => off(say, food, wanted.replace(new RegExp(`^${ASKS_FOR}`, "i"), "")))
     .replace(/^([^.;:!?\n]+?),? instead of ([^,.;:!?\n\d]+?)(?=[\s.!?]*$)/i, (say, wanted: string, food: string) => off(say, food, wanted))
     .replace(/(?<=^|[.;,!\n]\s*|\b(?:please|pls|you|we|just|to) )(?:swap|switch|replace|trade|change|sub) (?:out )?(?:the |my |our )?([^,.;:!?\n\d]+?) (?:for|with|to) (?:the |some )?([^.;:!?\n]+)/gi, (say, food: string, wanted: string) => off(say, food, wanted))
@@ -888,6 +911,16 @@ const spelledOut = (typed: string) =>
     // "Call me at the store": "me at" isn't meat.
     .replace(/(?<=\b(?:call|text|email|phone|reach|contact|ring|message|meet) (?:me|us)(?: back)?) at (?:the |my |our )?(?:store|shop|restaurant|office|kitchen|warehouse|bar|cafe|hotel|school|work|home|front|back|door)\b/gi, "")
     .replace(/^\s*(?:just|only) (?=canned goods\b)/i, "")
+    // "Besides eggs we also need milk", "eggs if you have it, if not milk", "milk if no eggs": both are worth showing.
+    .replace(/^\W*(?:(?:hi|hello|hey|so|and),? )*besides (?:the |our )?([^,.;:!?\n]+?),? (?:(?:we|i)(?:['’]d)? (?:also |still )?(?:need|want|like|would like|will need|take)|(?:can|could) (?:we|i|you) (?:also )?(?:get|have|send)|(?:please |pls )?(?:also )?send)(?: us| me)? ([^.;:!?\n]+?)(?: too| also| as well)?(?=[\s.!?]*$)/i, (say, one: string, two: string) => (isOne(one) && partsOf(two).some(isOne) ? `${one}, ${two}` : say))
+    .replace(/^\s*([^,.;:!?\n]+?)(?: if (?:you|u) (?:have|got|do)(?: (?:it|them|any|some))?| if (?:available|possible|in stock))\s*[,.;]?\s*(?:(?:if not|otherwise|or else|else)[, ]+|or )(?:then )?([^,.;:!?\n]+?)(?: instead)?(?=[\s.!?]*$)/i, (say, one: string, two: string) => (isOne(one) && isOne(two) ? `${one}, ${two}` : say))
+    .replace(/^\s*([^,.;:!?\n]+?),? if (?:there['’]?s |there is |there are |you have |u have |you['’]?re |you are )?(?:no|out of) (?:more )?([^,.;:!?\n]+?)(?: left)?(?=[\s.!?]*$)/i, (say, one: string, two: string) => (isOne(one) && isOne(two) ? `${two}, ${one}` : say))
+    // "Any other cheese than cream cheese"
+    .replace(/\b(?:(?:any|some|an)? ?other|another) ([^,.;:!?\n]+?) than (?=[a-z])/gi, (say, kind: string) => (isOne(kind) ? `${kind} other than ` : say))
+    .replace(/(?<=[a-z] )(?:exclude|excluding) (?=[a-z])/gi, "except ")
+    .replace(/½/g, "1/2")
+    // "20z" is 20 oz.
+    .replace(/\b(\d{1,2})z\b/gi, "$1 oz")
     // "Ask for Joe"
     .replace(new RegExp(`[\\s,;.–—-]*\\b(?:and )?(?:ask|asking|look) for (?:${FIRST_NAMES})\\b(?: (?:at|in|from) (?:the |our )?[a-z]+)?`, "gi"), "")
     // "Invoice to Joe's Diner"

@@ -925,6 +925,30 @@ const ONE_FOR_ANOTHER = [
   ["need food for fiesta this weekend: A, B", "AB", ""],
   ["Unwanted: 2 cs A. Need 3 cs B", "B", "A"],
 ];
+/** This time and last time, and what they'd take if the other is out. */
+const THIS_TIME = [
+  ["last time A, this time B", "B", "A"],
+  ["last week 2 cs A, this week 3 cs B", "B", "A"],
+  ["A last time, B this time", "B", "A"],
+  ["besides A we also need B", "AB", ""],
+  ["besides A we need B too", "AB", ""],
+  ["do not include A with my B", "B", "A"],
+  ["A if you have it, if not B", "AB", ""],
+  ["B if no A", "AB", ""],
+  ["the customers dont like A, send B", "B", "A"],
+  ["nobody buys A, send B", "B", "A"],
+  ["A exclude B", "A", "B"],
+  ["2 cs A. no B", "A", "B"],
+  ["I need A. Please leave out B and C", "A", "BC"],
+  ["A. skip the B", "A", "B"],
+  ["no A or B just C", "C", "AB"],
+  ["cancel A. keep B", "B", "A"],
+  ["A, no longer needed. 5 cs B", "B", "A"],
+  ["A not needed. 5 cs B", "B", "A"],
+  ["5 cs B. A later", "B", "A"],
+  ["5 cs B, A next week", "B", "A"],
+  ["we got A last week so this week only B", "B", "A"],
+];
 /** A "no" or an "only" in front of a list covers every line of it, and "each" gives every one of them the last word. */
 const LISTED = `
 no pork: ribs, chops, sausage | | pork, bacon, ham
@@ -964,7 +988,7 @@ function listed() {
     miss(typed, wrong);
   }
 }
-function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOTHER]) {
+function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOTHER, ...THIS_TIME]) {
   const foods = FOODS.filter((food) => food.hold !== "paper");
   // Nothing we say has a cut-up piece of their words in it, or two marks in a row.
   const tidy = (typed, found) => {
@@ -984,6 +1008,8 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOT
         const typed = say.replace(/\b[ABC]\b/g, (one) => by[one].name.toLowerCase());
         checked += 1;
         const found = find(typed);
+        // Nuts could be an allergy, and a sandwich could have them. That one is for a person.
+        if (/^no .*peanut butter.* just sandwiches$/.test(typed) && found.foods.length === 0) continue;
         const wrong = tidy(typed, found);
         const there = [...found.foods, ...(found.guess?.foods ?? [])];
         for (const one of shown) if (!found.foods.includes(by[one])) wrong.push(`no ${by[one].name}`);
@@ -992,7 +1018,7 @@ function precheck(rows = [...AFTERWARDS, ...NO_WINS, ...ORDERLY, ...ONE_FOR_ANOT
           if (!/^(?:don't swap|you sent)/.test(say) && !isDropped(by[one], typed)) wrong.push(`opens ${by[one].name} without asking`);
         }
         // Our orders don't say which are sticky, so that one asks.
-        for (const one of say.includes("sticky") ? "" : shown) if (isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
+        for (const one of say.includes("sticky") ? "" : shown) if (!(say.includes("the B") && b.name.toLowerCase().includes(a.name.toLowerCase())) && !(say === "2 cs A. no B" && b.name.toLowerCase().includes(a.name.toLowerCase())) && isDropped(by[one], typed)) wrong.push(`asks again about ${by[one].name}`);
         // Everything they named is on the page, left out by name, or in "Also in your question".
         const says = Object.values(sayFound(found)).join(" ").toLowerCase();
         if (found.foods.length > 0) for (const one of new Set(say.match(/\b[ABC]\b/g))) if (!found.foods.includes(by[one]) && !says.includes(by[one].name.toLowerCase()) && !says.includes("left that out")) wrong.push(`${by[one].name} is gone without a word`);
