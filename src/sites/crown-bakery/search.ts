@@ -1361,12 +1361,72 @@ function orElse<T>(read: () => T, instead: () => T): T {
     return instead();
   }
 }
+/** What a page has that begins the way they've typed so far: "pan de s", "2 dozen bagu". The names that start so come first. */
+function begunIn(page: Page, said: string, names = false): Item[] {
+  const typed = tokens(said);
+  const last = typed.at(-1);
+  if (last === undefined) return [];
+  const start = typed.join(" ");
+  const rank = (item: Item) => {
+    if (tokens(item.full).join(" ").startsWith(start)) return 0;
+    const fits = (text: string) => {
+      const words = tokens(text);
+      return words.some((word) => word.startsWith(last)) && typed.slice(0, -1).every((one) => words.some((word) => singular(word) === singular(one)));
+    };
+    return fits(item.name) ? 1 : fits(`${item.full} ${item.also} ${item.tags}`) ? 2 : 3;
+  };
+  return pages[page].items.map((item) => ({ item, at: rank(item) })).filter(({ at }) => at < (names ? 1 : 3)).sort((a, b) => a.at - b.at).map(({ item }) => item);
+}
+/**
+ * The same search while the last word may be half typed. A beginning of a name counts as the name, so nothing on the way to
+ * "pan de sal" says there's no such thing. Beside a no, the last word takes away everything it could begin.
+ */
+export const reading = (page: Page, query: string, now: OrderClock, typing: boolean): Found => orElse(() => readSoFar(page, query, now, typing), () => find(page, query, now));
+function readSoFar(page: Page, query: string, now: OrderClock, typing: boolean): Found {
+  const found = find(page, query, now);
+  if (/[\s,.;!?)]$/.test(query)) return found;
+  const started = tokens(query);
+  const list = (rows: Item[]): Found => ({ ...NOTHING, rows, heading: items(rows.length), count: rows.length, dates: found.held ? [] : found.dates });
+  // All they've typed is the beginning of a name.
+  const names = begunIn(page, query, true);
+  const alone = started.length === 1 ? started[0]! : "";
+  // Once they stop, one whole word is only itself: "ham" isn't the hamburger buns.
+  if (names.length > 0 && !(found.only && (found.rows.length > 0 || !typing)) && (typing || !(alone.length > 2 && (FOODS.has(alone) || COLOR.test(alone) || (WHOLE_WORDS.has(alone) && alone !== "but"))))) {
+    if (found.held || found.count === 0) return list(unique([...names, ...(typing ? begunIn(page, query) : [])]));
+    const rows = unique([...found.rows, ...names]);
+    return { ...found, rows, heading: rows.length === found.rows.length ? found.heading : items(rows.length), count: rows.length, missing: [] };
+  }
+  const typed = alone.length === 1 ? query : tidy(joined(query));
+  const last = tokens(typed).at(-1);
+  if (last === undefined) return found;
+  const { out } = ruledOut(typed, now);
+  if (out.length > 0 || saysNo(typed, PRINTED) || TURNED_DOWN.test(typed) || HARD.test(typed) || MAY_HARM.test(typed) || DIET_WORDS.test(typed)) {
+    const theirs = typing && tokens(out.at(-1) ?? "").includes(last) ? new Set(begunIn(page, out.at(-1)!)) : NOBODY;
+    const rows = found.rows.filter((item) => !theirs.has(item));
+    return rows.length === found.rows.length ? found : { ...found, rows, count: 0, heading: rows.length > 0 ? CLOSEST : CANT_TELL };
+  }
+  const bare = (piece: string) => tidy(piece.replace(OPENER, "").replace(LEADING, "").replace(AMOUNTS, ""));
+  const pieces = cutOrder(typed);
+  const whole = begunIn(page, bare(typed));
+  const begun = whole.length > 0 ? whole : pieces.length > 1 ? begunIn(page, bare(pieces.at(-1)!)) : [];
+  const finished = knows(last) || GLUE.has(last) || FOODS.has(last) || WHOLE_WORDS.has(last);
+  const near = found.heading === CLOSEST && !finished;
+  if (begun.length === 0 || (!found.held && !near && begun.every((item) => found.rows.includes(item)))) return typing && found.missing.length > 0 ? { ...found, missing: [] } : found;
+  if (!typing && finished) return found;
+  const before = whole.length > 0 ? null : find(page, pieces.slice(0, -1).join(", "), now);
+  return list(unique([...(before && !before.held ? before.rows : []), ...begun, ...(found.count > 0 ? found.rows : [])]));
+}
+
 function findAll(page: Page, query: string, now: OrderClock): Found {
   learn();
   const typed = tidy(joined(query));
   const { out, keep } = ruledOut(typed, now);
   const refused = out.length > 0 && !isPrinted(page, typed) ? turnedOff(page, out, keep).gone : NOBODY;
-  const any = search(page, query, now, refused);
+  let any = search(page, query, now, refused);
+  if (any.heading === CLOSEST && any.rows.length > 0 && !any.held && any.notes.length + any.missing.length === 0 && byTheDozen(query) !== query) {
+    const plain = search(page, byTheDozen(query), now, refused);
+    if (plain.count > 0 && plain.rows.length === any.rows.length && plain.rows.every((item) => any.rows.includes(item))) any = { ...any, heading: plain.heading, count: plain.count };
+  }
   // The size they don't want is in their question, and not on the list.
   let found = any.count > 0 && withoutSizes(figures(query)) !== figures(query) ? { ...any, heading: CLOSEST, count: 0 } : any;
   // One last look before anything is drawn.
@@ -1573,6 +1633,8 @@ function readNo(page: Page, thing: string, typed: string): No {
   return words.every((word) => !dietRequest(`no ${word}`) && !IN_MOST.test(word) && (knows(word) ? !NOISE.test(word) : /^[a-z]{4,}$/.test(word) && ![...FOODS, ...foodWords, ...LEFT_OUT].some((food) => Math.abs(food.length - word.length) < 3 && slips(food, singular(word)) <= (food.length > 6 ? 2 : 1)))) ? "unsaid" : "health";
 }
 /** An order with a "no" in it, and the rest of it listed. Null when the no may be about somebody's health, or nothing else is asked for. */
+/** "3 cases of challah" is as plain as "3 dozen challah". */
+const byTheDozen = (text: string) => text.replace(/\b(?:cases?(?: of)?|trays? of|(?<=\b(?:\d+|an?|one|two|three|four|five|six) )trays?|\d{1,3}(?=\s+(?:9|nine)[\s-]*grain))\b/gi, "dozen");
 function leftOut(page: Page, typed: string, keep: string, things: string[], now: OrderClock, hidden: ReadonlySet<Item>, cant: Found, day?: number): Found | null {
   if (HARD.test(typed) || MAY_HARM.test(typed) || DIET_WORDS.test(typed)) return null;
   // "Vanilla glazed, not the ones with nuts" picks between the two the menu prints.
@@ -1609,7 +1671,7 @@ function leftOut(page: Page, typed: string, keep: string, things: string[], now:
   if (rows.length === 0) return why.length > 0 ? { ...cant, missing: found.missing, heading: why[0]!, notes: notes.filter((line) => line !== why[0]), only: true } : found.heading === NO_MATCH && PAGES.some((one) => one !== page && askedFor(one, keep).size > 0) ? { ...found, rows, notes } : null;
   const clear = tastes.length > 0 && !rows.some((item) => tastes.some((thing) => refusedBy(page, thing).includes(item)));
   // Every word they left standing is on the menu, so this isn't a near match.
-  const loose = wanted.replace(/\b(?:cases?|trays?)(?: of)?\b/gi, " ");
+  const loose = byTheDozen(wanted);
   const plain = found.count > 0 || (loose !== wanted && found.notes.length === 0 && search(page, loose, now, hide).count > 0);
   const exact = plain && unsaid.length === 0 && of("nothing").every((thing) => /^(?:rush|hurry|candle|writing|word|message|name|box|bag|delivery|pickup|wrap|plastic|paper)/.test(bareThing(thing))) && why.length === 0 && open.length === 0 && !all;
   const heading = open.length === described.length ? ASK_FLAVORS : clear ? `These don’t name ${unique(tastes.map((thing) => label(foodIn(thing)))).join(" or ")}. Ask the bakery to be sure.` : exact ? items(rows.length) : CLOSEST;

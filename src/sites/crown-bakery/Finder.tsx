@@ -20,6 +20,15 @@ const onPhone = {
   now: () => window.matchMedia(PHONE).matches,
 };
 const toTop = (mark: HTMLElement) => window.scrollTo({ top: window.scrollY + mark.getBoundingClientRect().top, behavior: "instant" });
+/** Tabbing up the page can stop on a row that's still under the search bar. This brings it out. */
+function clearOfBar(control: HTMLElement) {
+  requestAnimationFrame(() => {
+    const bar = control.closest(".cb-finder")?.querySelector(".cb-search");
+    if (!bar || bar.contains(control) || !control.matches(":focus-visible")) return;
+    const hidden = bar.getBoundingClientRect().bottom + 8 - control.getBoundingClientRect().top;
+    if (hidden > 0 && control.getBoundingClientRect().bottom > bar.getBoundingClientRect().top) window.scrollBy({ top: -hidden, behavior: "instant" });
+  });
+}
 /** Asks about a row with the words in the search box at that moment, even mid-word. */
 const AskHere = createContext<(about: Asking) => void>(() => {});
 
@@ -159,6 +168,10 @@ const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 /** For the moment before the search arrives on a slow phone. */
 const WAITING: Found = { rows: [], heading: "Looking…", count: 0, close: false, dates: [], notes: [], sizes: [], regular: false, only: false, missing: [] };
+/** While they're still typing, in place of any line that says we couldn't read it. */
+const TYPING = "Keep typing, or ask the bakery.";
+/** How long the box rests before we say we couldn't find something. */
+const RESTED = 800;
 /** Over what we matched, once they've asked to see it. */
 const MATCHED = "Here’s what we matched. Your question goes as you typed it.";
 const KITCHEN = `${BASE}#kitchen`;
@@ -187,6 +200,9 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   const top = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const count = useRef<HTMLParagraphElement>(null);
+  /** The last word may be half typed. An address that brings a search is finished. */
+  const [typing, setTyping] = useState(false);
+  const rest = useRef(0);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const phone = useSyncExternalStore(onPhone.watch, onPhone.now);
   const { noun, items, example } = pages[page];
@@ -194,20 +210,22 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
   /** The list is still the one for the words before these. */
   const behind = query.trim() !== words;
   const search = useSearch(query !== "");
-  const find = search?.find ?? (() => WAITING);
+  const find = (on: Page, typed: string): Found => search?.reading(on, typed, now, typing) ?? WAITING;
   // When we may have misread them, nothing we matched is shown or named until they tap for it. Another search closes it again.
   const { state } = useLocation() as { state: { matched?: string } | null };
   const shown = state?.matched === words;
   /** After that tap, only what reads plainly on its own. The rest may be what they don't want. */
   const look = (on: Page): Found => {
-    const all = find(on, words, now);
-    return shown && all.held && search ? (search.matchedIn(on, words, now) ?? { ...find(on, "", now), heading: search.UNSURE }) : all;
+    const all = find(on, words);
+    return shown && all.held && search ? (search.matchedIn(on, words, now) ?? { ...find(on, ""), heading: search.UNSURE }) : all;
   };
   const found = look(page);
   const others = words && (!found.only || found.elsewhere) ? (Object.keys(pages) as Page[]).filter((key) => key !== page && (!found.elsewhere || key === found.elsewhere)).map((key) => ({ key, hits: look(key) })).filter(({ key, hits }) => hits.rows.length > 0 && !hits.close && (!hits.only || key === found.elsewhere)) : [];
   const held = words !== "" && !shown && (!!found.held || others.some(({ hits }) => hits.held));
-  const { rows, heading, dates, notes, sizes, regular, only, close, missing, left } = held ? { ...find(page, "", now), heading: search!.UNSURE, dates: found.dates } : found;
+  const { rows, heading, dates, notes, sizes, regular, only, close, missing, left } = held ? { ...find(page, ""), heading: search!.UNSURE, dates: found.dates } : found;
   const showable = held && (Object.keys(pages) as Page[]).some((key) => (key === page ? found.held : others.some((other) => other.key === key)) && search!.matchedIn(key, words, now));
+  /** Not a word about what we couldn't find until they've stopped. A no has already taken its rows away. */
+  const unread = typing && words !== "" && search !== null && rows.length === 0 && (held || heading === search.NO_MATCH || heading === search.CANT_TELL);
   // Under a list from the menu, the note is about everything that isn't on it.
   const after = only && rows.length > 0;
   const jumps: [string, string][] =
@@ -220,7 +238,13 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     saved.current = latest.current = url;
     setQuery(url);
   }, [url]);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      window.clearTimeout(rest.current);
+    },
+    [],
+  );
   // A link that brings a search with it opens at the search box, where typing would have put it. Back still returns to where they were.
   const arrival = useRef({ search: url !== "", how: useNavigationType(), first: useLocation().key === "default" });
   const settle = useRef<() => unknown>(() => {});
@@ -257,8 +281,15 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     saved.current = latest.current;
     setParams(saved.current ? { q: saved.current } : {}, { replace: true });
   }
+  function stopped() {
+    window.clearTimeout(rest.current);
+    setTyping(false);
+  }
   function type(next: string) {
     setQuery(next);
+    setTyping(next !== "");
+    window.clearTimeout(rest.current);
+    rest.current = window.setTimeout(stopped, RESTED);
     latest.current = next;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(save, 250);
@@ -279,7 +310,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
     input.current?.focus();
   }
   function stillThere(about: Exclude<Asking, { kind: "search" }>, typed: string) {
-    const found = find(page, typed, now);
+    const found = find(page, typed);
     if (found.held) return false;
     return about.kind === "item" ? found.rows.includes(about.item) : about.kind === "size" ? found.sizes.some(({ name }) => name === about.size) : found.regular;
   }
@@ -301,7 +332,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
 
   return (
     <AskHere value={askHere}>
-    <div className="cb-finder" data-searching={words ? "" : undefined}>
+    <div className="cb-finder" data-searching={words ? "" : undefined} onFocus={(e) => clearOfBar(e.target)}>
       {jumps.length > 0 && (
         <nav className="cb-wrap cb-jumps" aria-label="On this page">
           {jumps.map(([to, label]) => (
@@ -320,7 +351,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         <div className="cb-wrap">
           <div className="cb-search-box">
             <Search size={20} aria-hidden="true" />
-            <input ref={input} id={SEARCH_ID} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} onBlur={save} onKeyDown={(e) => e.key === "Enter" && onPhone.now() && e.currentTarget.blur()} />
+            <input ref={input} id={SEARCH_ID} type="search" autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder={example} value={query} onChange={(e) => type(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key !== "Enter") return; stopped(); if (onPhone.now()) e.currentTarget.blur(); }} />
             {query && (
               <button type="button" onClick={clear} aria-label="Clear search">
                 <X size={20} aria-hidden="true" />
@@ -330,10 +361,10 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
         </div>
       </div>
       <p ref={count} tabIndex={-1} className="cb-wrap cb-count" data-answer={(words && rows.length === 0) || undefined} role="status">
-        {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others) : shown && rows.length > 0 ? MATCHED : heading}
+        {!words ? "Pick an item to ask about it." : heading === search?.NO_MATCH && others.length > 0 ? elsewhereLine(others) : unread ? TYPING : shown && rows.length > 0 ? MATCHED : heading}
       </p>
       {left && rows.length + others.length > 0 && <p className="cb-wrap cb-also">We left out {listed(left)}.</p>}
-      {missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
+      {!typing && missing.length > 0 && <p className="cb-wrap cb-also">Also in your question: {missing.join(", ")}.</p>}
       {words && !after && dates.length + notes.length > 0 && (
         <div className="cb-wrap cb-note">
           {[...dates, ...notes].map((line) => (
@@ -406,7 +437,7 @@ export function Finder({ page, children }: { page: Page; /** How to order, set a
           <button type="button" className={rows.length > 0 || sizes.length > 0 || regular ? "cb-button cb-button-line" : "cb-button"} onClick={() => askHere({ kind: "search", words, page })}>
             Ask the bakery
           </button>
-          {showable && (
+          {showable && !typing && (
             <button type="button" className="cb-button cb-button-line" onClick={showMatched}>
               Show what we matched
             </button>
