@@ -2927,8 +2927,8 @@ export const search = (query: string, group = ""): Answer => {
   const one = joinedUp(query);
   if (one !== query) {
     const next = asSaid(search(one, group), query.trim(), one.trim());
-    const said = (title: string) => title.replace(/(\d)\/box\b/g, "$1 per box");
-    return { ...next, ...(next.title && { title: said(next.title) }), ...(next.parts && { parts: next.parts.map((part) => ({ ...part, title: said(part.title) })) }) };
+    const said = (title: string) => (/hair net/i.test(query) ? title.replace(/hairnet/g, "hair net").replace(/Hairnet/g, "Hair net") : title).replace(/(\d)\/box\b/g, "$1 per box");
+    return { ...next, ...(next.title && { title: said(next.title) }), ...(next.also && { also: next.also.map(said) }), ...(next.out && { out: next.out.map(said) }), ...(next.parts && { parts: next.parts.map((part) => ({ ...part, title: said(part.title) })) }) };
   }
   const plain = withoutWhy(query);
   if (plain !== query && /[a-z]/i.test(plain)) {
@@ -2993,6 +2993,15 @@ function nosSaid(answer: Answer): Answer {
     return about ?? (codes.length && codes.length < 4 ? `no ${orLast(codes)}` : "");
   };
   if (answer.parts) {
+    // "Paper cups and hair nets are not needed, send tongs": a line that's only nos has none of them under it.
+    const off = (title: string) => (/^no .+ (?:and|or) [^,;]+$/i.test(title) ? title.slice(3).split(/ (?:and|or) /i) : []);
+    const lines = answer.parts.filter(({ title, answer: mine }) => {
+      const names = off(title);
+      const gone = new Set(names.flatMap((name) => rowsOf(search(name), true)));
+      return !names.length || !names.every((name) => name.split(" ").some(namesAThing)) || !everyRow(mine).some((one) => gone.has(one));
+    });
+    const told = answer.parts.filter((part) => !lines.includes(part)).map(({ title }) => title.slice(3));
+    if (told.length && lines.length) return nosSaid({ ...answer, parts: lines, found: answer.found.filter((one) => lines.some((part) => part.answer.found.includes(one))), out: [...(answer.out ?? []), ...told] });
     const parts = answer.parts.map((part) => {
       const said = says(part.title) || (answer.choose && !answer.choose.picked) ? "" : kept(part.answer);
       const title = said ? `${part.title}, ${said}` : part.title;
