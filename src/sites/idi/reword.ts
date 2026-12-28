@@ -500,7 +500,7 @@ const ALL_NON = /^(.*[a-z]),? (?:(?:and )?(?:all|both|each)(?: of (?:them|those)
 export function longWay(text: string, goods: Names, listed: Names): string {
   return text
     // "Can the croissants, send scones"
-    .replace(/(^|[,;.!\n]\s*)can the ([a-z' ]+?)(?=\s*(?:$|[,;.!\n]))/g, (all, before: string, what: string) => (goods(what) ? `${before}no ${what}` : all))
+    .replace(/(^|[,;.!\n]\s*)can the ([a-z' ]+?)(?=\s*(?:$|[,;.!\n]))/g, (all, before: string, what: string) => (goods(what) || (goods(what.split(" ").pop() ?? "") && !/\b(?:be|come|bring|deliver|send|ship|include|have|get|fit|freeze|go|stay|last|do|make)\b/.test(what)) ? `${before}no ${what}` : all))
     // "Sub in muffins for the bagels"
     .replace(/\b(?:sub|substitute) in (?=[^,;.!?\n]+ for )/g, "swap in ")
     // "Swap in blueberry muffins for the chocolate ones"

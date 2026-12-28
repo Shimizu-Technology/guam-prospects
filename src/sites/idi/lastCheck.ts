@@ -1,5 +1,5 @@
 import { ruledOut } from "../../kit/guard";
-import { ONLY_THESE, unpacked, yesAndNo } from "./reword";
+import { ONLY_THESE, refusedCounts, unpacked } from "./reword";
 
 const KIND = "bagel|bun|loaf|croissant|cheesecake|brownie|cookie|muffin|scone|danish|cinnamon roll|donut|napoleon|claw|horn";
 const NO = "(?:no|not|without|w\\/ ?o|minus|except)";
@@ -8,8 +8,8 @@ const OWN_NO = new RegExp(`^[^a-z]*(?:[a-z\\d' ]*?\\b(${KIND})(?:s|es)?\\s*\\(?\
 
 /** Five shapes the kit's check takes for a no on something they want, put the way it reads them. */
 const spoken = (typed: string) =>
-  // "Bagels yes muffins no scones yes", and "no bags on the muffins"
-  yesAndNo(unpacked(typed.replace(/\s\/\s/g, "; ")))
+  // "No bags on the muffins", and "no more 8 to a pack", which is a count
+  refusedCounts(unpacked(typed.replace(/\s\/\s/g, "; ")))
     // "Croissants, no chocolate + 1 case chocolate muffins": the next line of the order
     .replace(/\s*[+&]\s*(?=\d+ ?(?:cs|cases?)\b)/gi, "; ")
     // A no. 10 can

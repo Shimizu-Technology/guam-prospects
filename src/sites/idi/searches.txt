@@ -2623,7 +2623,7 @@ we're good with croissants, hold the muffins |  |  | can’t tell
 croissants loaded with almonds, add scones |  | Almond filled croissant; Chocolate scone; Blueberry scone | asks first
 add scones to my order and cancel bagels | *scones |  |
 don't cancel the bagels, add scones |  |  | can’t tell
-hold the bagels for me, send scones | *scones |  |
+hold the bagels for me, send scones | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |  |
 hold 2 cs bagels, send 3 cs scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone | asks first
 can you drop 5 cs bagels tomorrow, add 2 cs scones |  | Plain bagel; Everything bagel; Blueberry bagel; Chocolate scone; Blueberry scone |
 is everything but the bagels in stock? | Sandwich ciabatta square; Classic white round top loaf … 44 |  |
