@@ -1475,7 +1475,7 @@ const sameWords = (typed: string) => typed
   .replace(/\b(?:for|to make|to mix)(?: (?:our|my|the|some|making|a|mixing|use in))* (?:cocktails?|mixed drinks|mocktails?)(?: (?:bar|hour|night|menu|party|parties|service))?\b/gi, " ")
   .replace(/\bcocktail (?=(?:party|hour|night|bar|menu|reception|event)\b)/gi, "")
   // "Coke cans this week" is Coke cans.
-  .replace(/^.*$/s, (all) => (/\b(?:another|other|last|next|later|tomorrow|until|now|not)\b/i.test(all) ? all : all.replace(/\s+/g, " ").replace(/(?<=\b(?:week|today|time)),? (?:thanks|thank you|tnx|thx|ty)[\s.!]*$/i, "").replace(LAST_WORDS, "")));
+  .replace(/^.*$/s, (all) => (/\b(?:another|other|last|next|later|tomorrow|until|now|not)\b/i.test(all) ? all : all.replace(/[^\S\n]+/g, " ").replace(/(?<=\b(?:week|today|time)),? (?:thanks|thank you|tnx|thx|ty)[\s.!]*$/i, "").replace(LAST_WORDS, "")));
 
 /** "Powerade or Dasani in 20oz": the size is for both. */
 function inOneSize(said: string): Found | undefined {

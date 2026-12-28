@@ -1,11 +1,17 @@
 /** The question is exactly what the buyer typed, whatever they tapped, and no row comes from their words. */
 import { messageOf, PRODUCTS, searchProducts, sheetFor } from "./load.mjs";
 
-const LABELS = new Set(["Product", "Closest item listed", "Type", "Size", "Container", "Flavors", "Nutrition"]);
+const LABELS = new Set(["Product", "Closest item listed", "Type", "Size", "Size we list", "Container", "Flavors", "Nutrition"]);
 
 const LEFT = ["for 300 people", "without shells", "every week", "by Friday", "and rice", "contain peanuts", "no sugar", "for my store in Saipan", "price", "halal", "not the diet one", "12 pack", "3 liter", "x2", "$20 or less", "gluten free", "instead of Pepsi", "delivered to Rota", "and 2 cases of Dasani", "again", "in glass", "asap", "sugar free", "extra cold", "wheat", "2-3 cases", "half a case", "500", "ünsüß", "Jan 15", "by the 5th", "12/31"];
 /** The rows, whichever way the first one is labelled. */
 const rowsOf = (about) => JSON.stringify(about).replace('"Closest item listed"', '"Product"');
+/** They named a size we don't list, so the item line has none, and ours stands under "Size we list". Everything in it is still our own. */
+const otherSize = (about, own) => {
+  const [[label, item] = []] = about;
+  const words = (rows) => rows.flatMap(([, value]) => value.toLowerCase().match(/[\w.%+’]+/g) ?? []).sort().join(" ");
+  return label === "Closest item listed" && about.some(([l]) => l === "Size we list") && own[0][1].startsWith(item) && words(about) === words(own);
+};
 /** These the list can answer. */
 const SIZES = new Set(["no sugar", "price", "12 pack", "3 liter", "sugar free", "and 2 cases of Dasani", "500"].filter((l) => l !== "price"));
 /** Short, or only a name. */
@@ -35,7 +41,7 @@ export function typedTest(searches) {
       if (question !== typed || !messageOf(about, undefined, question, "").endsWith(`Question from the website:\n${typed}`)) why = `the question is “${question}”`;
       else if (!suggest) why = "no plain question to add";
       else if (!PRODUCTS.some((p) => p.id === what)) why = about.length > 0 ? "a row nobody tapped" : "";
-      else if (about.some(([label]) => !LABELS.has(label)) || rowsOf(about) !== rowsOf(alone.about)) why = "a row came from their words";
+      else if (about.some(([label]) => !LABELS.has(label)) || (rowsOf(about) !== rowsOf(alone.about) && !otherSize(about, alone.about))) why = "a row came from their words";
       else if (alone.question !== suggest || alone.suggest !== suggest) why = "the plain question isn't what the box opens with alone";
       if (!why) continue;
       wrong += 1;
