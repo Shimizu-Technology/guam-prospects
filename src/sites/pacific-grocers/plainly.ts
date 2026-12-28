@@ -32,6 +32,8 @@ export interface Plain {
 const COUNTED = "(?:cases?|cs|ctns?|cartons?|boxes|packs?|pcs|bottles?|cans?)";
 const MANY = String.raw`(?:\d{1,3}|six|eight|ten|twelve|twenty ?four)[\s-]*`;
 const TO_A_PACK = String.raw`(?:counts?|ct|cans?|pieces?|pcs?|pks?|bottles?|btls?)\b\.?`;
+/** "12 per box", "12/case", "12 cans to a tray": how many come in one. "2 per store" isn't. */
+const IN_EACH = String.raw`(?:(?:counts?|ct|cans?|pieces?|pcs?|bottles?|btls?|packs?|pks?|units?|each|ea)\b\.?\s*)?(?:(?:per|an?|each|(?:to|in|for)\s+(?:an?|the|each|every|one))\s+|\/\s*)(?:box(?:es)?|bx|cases?|cs|cartons?|ctns?|trays?|packs?|pks?|flats?|sleeves?|bundles?)\b\.?`;
 /** "Juice no bleach": the bottle, as "no Clorox" is. "Bleach free" and "no bleach in it" are about what's inside. */
 const BLEACH_OFF = /(\b(?:no|not|without|w\/o|minus|skip|except|hold|cancel|drop|remove|omit|leave out|instead of|rather than|(?<=\b(?:everything|anything|all) )but|(?:do ?n['’]?t|do not) (?:want|need|include|send|add|bring|give|put in))\s+(?:(?:me|us|any|the|more|of)\s+)*)bleach\b(?!-?\s*(?:free|in\b|inside|ingredients?|content|based|added|products?|byproducts?|or\b|allerg|smell|at all\b|of any))|\bbleach(?=\s+(?:is|['’]s|=)?\s*(?:a no|no|out|off|not needed|cancell?ed)\b)/gi;
 const IS_OFF = /,\s+(?:is|['’]s|=)?\s*(?:a no|no|out|off|not needed|cancell?ed)\b/gi;
@@ -43,10 +45,22 @@ const SIGNS: [RegExp, string][] = [
   [new RegExp(String.raw`(?<=(?<!\p{L})(?!${COUNTED}\b)\p{L}{3,20})\s+x(?=\s*(?:[,;\n]|$))`, "giu"), " no"],
   // "Treet > Vienna": the Treet over the Vienna.
   [/(?<=[\p{L}\d)]\s*)(?<![-=><])(?<!<[^>]{0,40})>(?![>=])(?=\s*\p{L})/gu, " no "],
+  // "Only want the 12 per box", "must be 12 per box": only that one.
+  [new RegExp(String.raw`\b(?:(?:only|just)\s+(?:want|need|take|buy|sell|get|use|order)|(?:must|has to|have to|needs? to)\s+be)\s+(?=(?:(?:in|the|a)\s+)*${MANY}(?:${IN_EACH}|(?:pack|pk|count|ct)\b(?!\s+of\b)))`, "gi"), "only "],
+  // "Cases of 24 only", "only boxes of 12"
+  [new RegExp(String.raw`(\b(?:only|just|strictly)\s+(?:(?:in|the)\s+)*)(?:cases|boxes|packs|cartons|trays)\s+of\s+(\d{1,3})\b(?!\s*(?:oz|fl|lbs?)\b)`, "gi"), "$1$2 pack"],
+  [/\b(?:case|box|pack|carton|tray)(?:s|es)?\s+of\s+(\d{1,3})(?=\s+only\b)/gi, "$1 pack"],
+  // "24s only"
+  [/\b(6|8|12|24|36|48)['’]?s(?=\s+only\b)/gi, "$1 pack"],
+  // "Vienna 12 per box only", "only the 12 per box": a pack of that many. With no "only", it's left as they put it.
+  [new RegExp(String.raw`(\b(?:only|just|strictly)\s+(?:(?:in|the|a)\s+)*${MANY})${IN_EACH}`, "gi"), "$1 pack"],
+  [new RegExp(String.raw`(\b${MANY})${IN_EACH}(?=,?\s+(?:please,?\s+|pls,?\s+)?only\b(?!\s+\d))`, "gi"), "$1 pack"],
   // "24 ct only", "no 6 count", "vienna 48 cans only": how many to a pack, whatever they call it.
   [new RegExp(String.raw`(\b(?:no|not|without|only|just|strictly|except|minus|skip)\s+(?:(?:in|the|any|a)\s+)*${MANY})${TO_A_PACK}(?!\s+of\b)`, "gi"), "$1 pack"],
   [new RegExp(String.raw`(\b${MANY})${TO_A_PACK}(?=\s+(?:only|please only|pls only)\b)`, "gi"), "$1 pack"],
   [new RegExp(String.raw`(\b${MANY})(?:count|ct)\b\.?(?!\s+of\b)`, "gi"), "$1 pack"],
+  // "24 pack, only", "24 pack please only", "24 pack case only"
+  [new RegExp(String.raw`(\b${MANY}(?:pack|pk))(?:,?\s+(?:please|pls|cases?|box(?:es)?))?,?\s+only\b(?!\s+(?:\d|the\b|\p{L}+\s+\d))`, "giu"), "$1 only"],
   // "Arizona tall cans only": a tall can, and not a Tall Boy.
   [/(\b(?:arizonas?|drinks?|juices?|beverages?|teas?)\s*,?\s+(?:in\s+|only\s+)*)tall\s+(?=(?:cans?|bottles?)\b)/gi, "$1"],
   // "Bottle only" is bottles.
@@ -56,6 +70,11 @@ const SIGNS: [RegExp, string][] = [
   // "Is there no more Treet?" asks for it.
   [/^(\s*(?:(?:hi|hey|hello|so|ok|please)\b[\s,!.]*)*)(?:is|are)(?:n['’]?t)?\s+there\s+(?:(?:no|not|any|anymore)\s+)+(?:more\s+)?(?:of\s+)?(?:(?:the|your)\s+)?(?=[^?.;!\n]{2,40}\?\s*$)/i, "$1"],
 ];
+/** "Treet / no Vienna / Mango": each slash starts the next thing. "No Vienna/Mango" could be a no to both, and "12/box" is how many. */
+function slashed(line: string): string {
+  if (/\s\/\s+(?:no|not|without|skip|minus)\s/i.test(line)) return line.replace(/\s+\/\s+/g, ", ");
+  return /\p{L}{3}\/(?:no|not|without|skip|minus)\s/iu.test(line) ? line.replace(/(?<=\p{L}{3})(?<!\band)\/(?!or\b)(?=[\p{L}\d])/giu, ", ") : line;
+}
 /** "8 pack only", "only 12 oz": no other size will do, so none is shown. */
 export const SIZE_ONLY = /\b(?:only|just|strictly)\s+(?:in\s+|the\s+)*(?:\d[\d.]*|six|eight|ten|twelve)[\s-]*(?:fl\.?\s*)?(?:oz|ounces?|packs?|pks?|lbs?|ct|count)\b|(?:\d[\d.]*|\b(?:six|eight|ten|twelve))[\s-]*(?:fl\.?\s*)?(?:oz|ounces?|packs?|pks?|lbs?|ct|count)(?:\s+(?:cans?|bottles?|sizes?|ones?))?\s+only\b/i;
 const HAS_NO = /\b(?:no|not|without|skip|minus|except|scratch|cancel|drop|hold|nix|remove|cut|don['’]?t|never)\b/i;
@@ -148,6 +167,7 @@ export function plainOf(typed: string, reader: Reader): Plain {
   let line = typed.replace(/[^\S\n]{4,}/g, "   ").replace(/\n{4,}/g, "\n\n\n");
   if (line.length > 2000) return { line: typed };
   for (const [sign, words] of SIGNS) line = line.replace(sign, words);
+  line = slashed(line);
   if (/\bbleach\b/i.test(line) && !CLEANER.test(line) && reader.wanted(line.replace(BLEACH_OFF, ", ").replace(IS_OFF, ", ").replace(/\bbleach\b/gi, " "))) line = line.replace(BLEACH_OFF, (_, no: string | undefined) => `${no ?? ""}clorox`);
   if (HAS_NO.test(line) && line.length <= 300) {
     line = line.replace(REASON, (words, at: number) => {

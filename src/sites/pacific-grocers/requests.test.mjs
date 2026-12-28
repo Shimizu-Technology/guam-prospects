@@ -2530,3 +2530,33 @@ test("tall cans are the 22 oz can, and A > B turns B down", () => {
     for (const id of out) assert.ok(answerTo(typed, true).out.some((item) => item.id === ID[id]), typed);
   }
 });
+
+test("so many to a box, and only that, is a pack like any other", () => {
+  const VIENNAS = [ID.vienna, ID.chicken];
+  const EACH = ["per box", "per case", "per carton", "per tray", "per pack", "to a box", "to a case", "/box", "/case", "a box", "cans per box", "in a case"];
+  for (const each of EACH) for (const n of [12, 24]) for (const typed of [`vienna ${n} ${each} only`, `vienna ${n} ${each}, only`, `${n} ${each} only, vienna`, `vienna, only the ${n} ${each}`, `only ${n} ${each} vienna`, `vienna, only want the ${n} ${each}`].map((line) => line.replace(" /", "/"))) {
+    assert.deepEqual(shownFor(typed), [], typed);
+    assert.equal(sentence(wordsFor(answerTo(typed, true))), `We featured Original and Chicken in 6-packs. Ask us about a ${n}-pack.`, typed);
+    for (const id of VIENNAS) assert.equal(refuses(typed, id), true, typed);
+    assert.equal(rulesOut(typed), true, typed);
+  }
+  for (const typed of ["vienna cases of 24 only", "only boxes of 12 vienna", "vienna 24s only", "vienna must be 12 per box", "only the 12 per box", "treet, only the 12 per box"]) assert.deepEqual(shownFor(typed), [], typed);
+  for (const each of EACH) for (const id of VIENNAS) for (const typed of [`armour 24 ${each} only`, `treet, vienna 24 ${each} only`]) assert.ok(!shownFor(typed).includes(id) && refuses(typed, id), typed);
+  // Six is what we've shown, and with no "only" it's how they'd like it. "2 per store" isn't a pack.
+  for (const typed of ["vienna 6 per box only", "vienna 6/box only", "vienna packs of 6 only", "2 cs vienna, 12 per box", "vienna 2 per store only", "vienna 12 per box, only 3 cs", "vienna 5 cases only"]) {
+    assert.deepEqual([...shownFor(typed)].sort(), [...VIENNAS].sort(), typed);
+    for (const id of VIENNAS) assert.equal(refuses(typed, id), false, typed);
+  }
+});
+
+test("after a slash, the next item is wanted", () => {
+  for (const [typed, ids, out] of [
+    ["treet / no vienna / mango", ["treet", "mango"], ["vienna", "chicken"]], ["treet/no vienna/mango", ["treet", "mango"], ["vienna", "chicken"]], ["treet / not vienna / mango / stew", ["treet", "mango", "stew"], ["vienna", "chicken"]],
+    ["lemonade / no mango / 2 cs watermelon", ["lemonade", "watermelon"], ["mango"]], ["treet / no vienna / no mango", ["treet"], ["vienna", "chicken", "mango"]], ["treet / no vienna/chicken vienna", ["treet"], ["vienna", "chicken"]], ["treet / no bleach / mango", ["treet", "mango"], ["clorox"]],
+  ]) {
+    assert.deepEqual([...shownFor(typed)].sort(), ids.map((id) => ID[id]).sort(), typed);
+    assert.deepEqual(answerTo(typed, true).out.map((item) => item.id).sort(), out.map((id) => ID[id]).sort(), typed);
+  }
+  // Nothing says whether the no is about both.
+  for (const typed of ["no vienna / mango", "no treet/vienna"]) assert.deepEqual(shownFor(typed), [], typed);
+});
