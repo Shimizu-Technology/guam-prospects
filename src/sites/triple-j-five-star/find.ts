@@ -1113,6 +1113,10 @@ function tidy(said: string): string {
     // "Swap the Kraft for something else": the Kraft goes, and what comes instead is for them to say.
     .replace(/\b(?:swap|switch|trade)(?: out)? ((?:the |my |our )?\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*)?) (?:for|with) (?:something|anything|some other|another)(?: else| other)?(?: (?:brand|cut|kind|one))?(?=\s*(?:[,.;!?\n]|$))/giu, "no $1")
     .replace(/\b(?:we[’']?re|we r|we are|i[’']?m|im|i am) done with (?=\p{L})/giu, "no ")
+    // "Out of space for brisket", "my other guy brings the brisket", "(x brisket)".
+    .replace(/\b(?:(?:we[’']?re|we r|we are|i[’']?m|im|i am) )?(?:(?:all |totally )?out of|(?:have |got )?no(?: more)?|ran out of) (?:freezer |fridge |shelf |storage |cooler )?(?:space|room) (?:left )?for (?:any |more |the )*(?=\p{L})/giu, "no ")
+    .replace(/\b(?:my|our|the) (?:other|usual|regular) (?:guy|supplier|vendor|distributor|driver|company|source) (?:already )?(?:brings?|has|does|handles?|covers?|carries|supplies|sends|got)(?: us| me)? (?:the |our |my |all the |all our )?([^,.;!?\n]{3,40})/giu, "no $1")
+    .replace(/\((?:x|✗|✘|❌) ?(\p{L}[^()\n]{2,40})\)/giu, ", no $1, ")
     .replace(/[,;.] ?(?:and |but |so )?(?:what|which|any) other (?=(?:beef |milk |cheese )?(?:brands?|cuts?|steaks?|kinds?)\b)/giu, ". other ")
     // "We don't have any more brisket, can we get 3 cases": they've run out, and it's what they want.
     .replace(/\b(?:we|i) (?:do ?n[’']?t|do not) have (?:any ?more ([^,.;!?\n]{3,30}?)|(?:any )?([^,.;!?\n]{3,30}?) any ?more),? (?:and |so )?(?=(?:can|could|need|send|pls|please|we need|get)\b)/giu, "we ran out of $1$2, ")

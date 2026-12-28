@@ -231,7 +231,7 @@ function Answer({ found, anyway, onAnyway }: { found: Found; anyway: boolean; on
       <div className={`fs-wrap ${start ? "fs-found" : ""}`}>
         <div className="fs-none">
           {/* Halfway through a word isn't a miss, so that line waits until they stop typing. */}
-          <h2 key={typed} className={heading(found) === NO_MATCH ? "fs-late" : undefined}>
+          <h2 key={typed.raw} className={heading(found) === NO_MATCH ? "fs-late" : undefined}>
             {heading(found)}
           </h2>
           <button type="button" className="fs-btn" onClick={() => ask(askFor(typed))}>

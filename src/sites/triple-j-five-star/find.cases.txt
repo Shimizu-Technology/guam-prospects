@@ -4009,3 +4009,15 @@ rather have tri tip than brisket | ~ tri-tip
 ditch the hot dogs, add saags | ~ saags; no episodes
 skip ice cream, milk only | ~ pauls california-sunshine; no episodes
 brisket, hold everything else | asks first; none
+# What the shared kit learned to read as a no the same day.
+out of space for brisket, 2 cs ribeye | ~ ribeye
+my other guy brings the brisket, need ribeye | ~ ribeye
+2 cs ribeye (x brisket) | ~ ribeye
+no brisket or any other beef, tyson wings | none; can't tell
+no kraft or any pauls, hormel bacon | none; for sales
+no brisket or anything with brisket, 2 cs ribeye | ~ ribeye
+out of space for ribeye | none; for sales; left out ribeye
+no room for brisket, just ribeye | ~ ribeye
+we have no space for hot dogs, 2 cs kraft cheese | ~ kraft; no episodes
+2 cs ribeye, my usual supplier has the brisket | ~ ribeye
+our other supplier handles tyson, need kraft cheese | ~ kraft
