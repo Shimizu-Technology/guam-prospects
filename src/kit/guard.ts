@@ -146,6 +146,10 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
       const last = joins.at(-1);
       end = last === undefined || /^[\s,]*(?:and|or|nor)?\s*$/.test(rest.slice(last.index, next.index)) ? next.index : last.index;
     }
+    // "No wheat 28 oz", "no wheat 5 texas toast": the size or the count after it is about what they want. "No 24 oz 28 oz only" too.
+    const about = rest.slice(0, end);
+    const after = /(?<=\b(?!(?:and|or|nor|the|any|all|of|than|over|under|size|sizes|number|either|both|your|those|these|in|by)\b)[a-z]{2,}) (?=\d+(?:\.\d+)?(?: [a-z]|[a-z]+\b))/.exec(about) ?? (/^ ?only\b/.test(rest.slice(end)) ? /(?<=\S) (?=\d[\d.]*[a-z]+ ?$)/.exec(about) : null);
+    if (after !== null && after.index > 1) end = after.index;
     refused.push(rest.slice(0, end));
     at = start + end;
     NO.lastIndex = at;
@@ -163,7 +167,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     });
   const keep = new Set(words(left));
   const asked = left.split(/[,;!?()]|\.(?!\d)| (?:and|plus|also) /).map((part) => new Set(words(part)));
-  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]/)).map((thing) => {
+  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/)).map((thing) => {
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
