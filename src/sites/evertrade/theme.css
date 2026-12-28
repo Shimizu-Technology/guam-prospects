@@ -1662,6 +1662,15 @@
       fill: var(--ink);
     }
   }
+  /* On a phone the drawing and the first row under it fit one screen. */
+  @media (max-width: 699px) {
+    & .measure .nest[data-short] {
+      width: auto;
+      max-width: 100%;
+      height: 340px;
+      margin-inline: auto;
+    }
+  }
   & .nest-say {
     margin-bottom: 10px;
     font-weight: 600;
@@ -2564,12 +2573,21 @@
     & .chart-bar {
       display: none;
     }
-    & .lineup-rims small {
-      display: block;
-      margin-top: 5px;
-      font-size: 0.8125rem;
-      line-height: 1.15;
-      font-weight: 600;
+    /* Over the outline, clear of it, as on a wider screen. */
+    & .lineup-rims button:has(small) {
+      display: flex;
+      flex-direction: column;
+      & small {
+        order: -1;
+        margin-bottom: 7px;
+        font-size: 0.8125rem;
+        line-height: 1.15;
+        font-weight: 600;
+        text-align: center;
+      }
+      & span {
+        width: 100%;
+      }
     }
     & .lineup-more {
       padding: 6px var(--pad) 0;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { usePhone } from "./usePhone";
 
 /** Flat things drawn to scale from one corner, with an inch rule up the side and along the bottom. */
 interface Flat {
@@ -25,6 +26,7 @@ function Nest({
   labelAt,
   labelIn,
   light,
+  short,
   className = "",
 }: {
   shapes: Flat[];
@@ -45,9 +47,12 @@ function Nest({
   labelIn?: (shape: Flat, state: State) => number | undefined;
   /** White lettering, for dark boards. */
   light?: boolean;
+  /** Kept low enough on a phone to leave the first row under it in view, so its lettering is drawn bigger. */
+  short?: boolean;
   className?: string;
 }) {
-  const t = Math.max(across, up) * 0.066;
+  const phone = usePhone();
+  const t = Math.max(across, up) * (short && phone ? 0.09 : 0.066);
   const marks = (n: number, step: number) => Array.from({ length: Math.floor(n / step) + 1 }, (_, i) => i * step);
   const fine = every / 4;
   const chosen = shapes.find((s) => s.key === value);
@@ -95,7 +100,7 @@ function Nest({
     return [...all, { s, low, d: `M0 ${-top}H${s.w}V${side < s.w ? 0 : -low}H${side < s.w && low ? side : s.w}V${-low}H0Z` }];
   }, []);
   return (
-    <svg className={`nest ${className}`} viewBox={`${-t} ${-up - t * 0.5} ${across + t * 1.5} ${up + t * 1.5}`} role={to ? "group" : "img"} aria-label={label}>
+    <svg className={`nest ${className}`} data-short={short ? "" : undefined} viewBox={`${-t} ${-up - t * 0.5} ${across + t * 1.5} ${up + t * 1.5}`} role={to ? "group" : "img"} aria-label={label}>
       {ordered.map((s) => (
         <g key={s.key} className="flat" data-state={state(s)} data-tap={onChange && ""} onClick={onChange && (() => onChange(s.key))}>
           {shape(s)}
@@ -181,6 +186,9 @@ export function BagNest({ value, onChange, to }: { value: string; onChange?: (ke
       across={44}
       up={60}
       every={12}
+      short={!to}
+      // The widest one ends the drawing, so its name keeps clear of that edge.
+      labelIn={(s) => (s.key === "45 gal" ? 2.3 : undefined)}
       labelAt={(_, line) => line * 1.35 + 1.7}
       draw={(s, state) => <Bag {...s} state={state} />}
       label="Trash bags from one corner: 24 by 24, 24 by 33, 33 by 40, 40 by 48 and 36 by 60, lying flat, drawn assuming inches"
@@ -258,7 +266,9 @@ export function BoardNest({ fill, light }: { fill: string; light: boolean }) {
         up={24.5}
         every={6}
         light={light}
-        labelAt={(_, line) => line * 1.35}
+        short
+        // On a phone the lettering is bigger, and the smallest board's name goes under its slot.
+        labelAt={(s, line) => line * 1.35 + (s.key === "a" && line > 1 ? 1.4 : 0)}
         draw={(s) => (
           <>
             <rect className="flat-body" y={-s.h} width={s.w} height={s.h} rx="0.6" />

@@ -1,30 +1,35 @@
 import { useEffect, useState } from "react";
 
 /** Which section of a long page is being read, for the bar that stays at its top. */
-export function useHere(ids: readonly string[]): string {
-  const [first, last] = [ids[0]!, ids.at(-1)!];
-  const [here, setHere] = useState(first);
+export function useHere(ids: readonly string[], picked?: string): string {
+  const [here, setHere] = useState(ids[0]!);
   const list = ids.join();
   useEffect(() => {
     const all = list.split(",");
-    const inView = new Set<string>();
-    // The section crossing a line a third of the way down is the one being read.
-    const watch = new IntersectionObserver(
-      (entries) => {
-        for (const { target, isIntersecting } of entries) if (isIntersecting) inView.add(target.id); else inView.delete(target.id);
-        const found = all.find((id) => inView.has(id));
-        // Between two sections it's still the one before. Above the first it's the first that's next.
-        if (found) setHere(found);
-        else if ((document.getElementById(first)?.getBoundingClientRect().top ?? 0) > 0) setHere(first);
-        else if ((document.getElementById(last)?.getBoundingClientRect().top ?? 0) < 0) setHere(last);
-      },
-      { rootMargin: "-33% 0px -66% 0px" },
-    );
-    for (const id of all) {
-      const section = document.getElementById(id);
-      if (section) watch.observe(section);
-    }
-    return () => watch.disconnect();
-  }, [list, first, last]);
+    let due = 0;
+    // The last section whose top has come into the top third of the screen. Of two side by side, it's the one picked, or else the first.
+    const look = () => {
+      due = 0;
+      const line = window.innerHeight / 3;
+      const tops = all.flatMap((id) => {
+        const box = document.getElementById(id)?.getBoundingClientRect();
+        return box?.height ? [{ id, top: box.top, bottom: box.bottom }] : [];
+      });
+      const reached = tops.filter(({ top }) => top <= line);
+      const last = reached.reduce<(typeof tops)[number] | undefined>((best, one) => (best && one.top < best.top + 1 && !(one.id === picked && one.top > best.top - 1) ? best : one), undefined);
+      setHere(last?.id ?? all[0]!);
+    };
+    const soon = () => {
+      due ||= requestAnimationFrame(look);
+    };
+    look();
+    window.addEventListener("scroll", soon, { passive: true });
+    window.addEventListener("resize", soon);
+    return () => {
+      cancelAnimationFrame(due);
+      window.removeEventListener("scroll", soon);
+      window.removeEventListener("resize", soon);
+    };
+  }, [list, picked]);
   return here;
 }

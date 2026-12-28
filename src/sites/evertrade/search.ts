@@ -803,9 +803,20 @@ function obeyed(answer: Answer): Answer {
   if (bare) return { ...rest, near: unsaid[0]!.items, nearTitle: unsaid[0]!.gap.title, more: unsaid.slice(1).map(({ gap, items }) => ({ title: gap.title, items })), head: unsaid[0]!.gap.head(unsaid[0]!.items.length === 1), left: true };
   return { ...rest, more: [...more, ...unsaid.map(({ gap, items }) => ({ title: gap.title, items }))] };
 }
+/** "Stemmed", "with stems". The list never says which glass has one. */
+const STEMS = /,?\s*\b(?:with |that have |having |w\/ ?)?(?:a |the )?(?:long |tall |short )?(?:stems?|stemmed|stemware)\b/i;
 /** "Glasses no stem": when nothing they asked for says whether it has one, there is nothing to list and only one thing to say. */
 function unrecorded(query: string, group: string): Answer | null {
   const ask = read(query);
+  if (STEMS.test(query) && ask.words.some((word) => /^stem/.test(word))) {
+    const wine = matched(query.replace(STEMS, " ").replace(/ {2,}/g, " ").trim(), group);
+    // A goblet or a wine glass comes closest to any glass with a stem. The rest of the glasses don't.
+    const named = [...wine.found, ...wine.near];
+    const close = named.filter((one) => /\b(?:goblet|wine|champagne|flute|brandy)\b/i.test(one.title));
+    if (!named.length || !named.every((one) => one.group === "glass")) return null;
+    const what = plural(ask.words.filter((word) => /^(?:glass|goblet)$/.test(word)).at(-1) ?? "glass");
+    return { ...none(ask), near: close, nearTitle: "Stems not listed: ask Evertrade", say: `The list doesn't say which ${what} have stems. Ask Evertrade.`, left: true };
+  }
   const feature = ask.not.find((word) => FEATURE.test(word));
   if (!feature) return null;
   const answer = matched(query.replace(new RegExp(` not ${feature}\\b`, "g"), ""), group);
@@ -1125,11 +1136,20 @@ const LOOSE = /[$@]|\bplate[- ]?lunch|\b(?:lumpia|pancit|kelaguen|bbq|barbecue|h
 const oneThing = (query: string, group: string): Answer => ({ ...remembered("thing", query, group, () => foundFor(query, group)) });
 const saysNo = (text: string, names: Parameters<typeof saysNoTo>[1]): boolean => remembered("no", text, names === NAMES ? "" : "other", () => saysNoTo(text, names));
 const foundFor = (query: string, group: string): Answer => {
-  const answer = unrecorded(query, group) ?? obeyed(matched(query, group));
+  const answer = unrecorded(query, group) ?? sizeUnsaid(obeyed(matched(query, group)));
   if (answer.found.length || answer.chart || !/ no(?:t)? /.test(query)) return answer;
   const none = noneLeft(query, group);
   return none.head ? { ...answer, near: [], nearTitle: undefined, more: [], ...none } : answer;
 };
+/** "Large nitrile gloves": they're only close because the listing gives no size, so that's what it says. */
+function sizeUnsaid(answer: Answer): Answer {
+  if (answer.found.length || answer.nearTitle !== CLOSE || answer.chart || !answer.near.length) return answer;
+  const ask = read(answer.core);
+  if (!(ask.words.some((word) => LETTERED.test(word)) || ask.sizes.length) || answer.near.some(NO_SIZE.says)) return answer;
+  const rest = ask.words.filter((word) => !LETTERED.test(word));
+  if (!answer.near.every((one) => ENTRY.get(one.id)!.faces.some((face) => rest.every((word) => hasWord(face, new Set(SAME.find(([test]) => test.test(word))?.[1] ?? [word])))))) return answer;
+  return { ...answer, nearTitle: NO_SIZE.title, say: answer.say ?? NO_SIZE.head(answer.near.length === 1) };
+}
 /** "Pan covers, not full size": when every one listed is what they turned down, that's the answer. */
 function noneLeft(query: string, group: string): Partial<Answer> {
   const ask = read(query);
@@ -2589,7 +2609,7 @@ function readsWell(title: string): string {
       const last = words.at(-1)!.toLowerCase();
       if (/\bhandles?$/.test(said)) alone.add(said.replace(/handle$/, "handles"));
       else if (LINE.test(last)) telling.add(capital(said));
-      else if (/^\d+ (?:compartment|ply)/.test(said) || BRAND.test(last) || BRANDED.test(last) || /scotch-brite/i.test(said)) alone.add(BRAND.test(said) ? capital(said) : said);
+      else if (/^(?:\d+ (?:compartment|ply)|dividers$)/.test(said) || BRAND.test(last) || BRANDED.test(last) || /scotch-brite/i.test(said)) alone.add(BRAND.test(said) ? capital(said) : said);
       else if (/^\d+$/.test(said)) {
         if (/″/.test(name)) telling.add(`${said}″`);
       } else if (/^[\d#½⅓⅔¼⅙⅑]/.test(said) && !/\d[a-z-]*\d{2}/i.test(said)) telling.add(said.replace(/ size$/, " size"));
@@ -2601,7 +2621,9 @@ function readsWell(title: string): string {
   const stuff = [...alone].filter((one) => MATERIAL.test(one));
   const kinds = telling.size ? [...stuff, ...telling] : [];
   const nouns = [...alone].filter((one) => !telling.size || !stuff.includes(one));
-  const no = [...(kinds.length ? [`${orLast(kinds)} ${thing}`] : []), ...nouns];
+  // "Vinyl gloves, no small" says it once. "Knives, no steak knives" needs its noun: "no steak" is dinner.
+  const plainly = kinds.every((one) => /^[\d#½⅓⅔¼⅙⅑]/.test(one) || /^(?:x*small|medium|x*large|x{1,2}[sl]|shallow|deep|heavy|thin|thick|tall|short|long|big|mini|jumbo|giant|regular|round|square|oval|rectangular|flat|domed?|wrapped|unwrapped|serrated|disposable|reusable|folding|colou?red|blank|custom|assorted)$/i.test(one) || MATERIAL.test(one) || BRAND.test(one.toLowerCase()));
+  const no = [...(kinds.length ? [plainly ? orLast(kinds) : `${orLast(kinds)} ${thing}`] : []), ...nouns];
   return [name.replace(/^(\d+-compartment )?(.*?)(\d+-compartment )/i, (_, first: string | undefined, before: string, last: string) => `${first ?? ""}${last}${before.toLowerCase()}`).replace(/^togo\b/i, "To-go"), no.length ? `no ${kinds.length && nouns.length > 1 ? no.join(", no ") : orLast(no)}` : "", ...others].filter(Boolean).join(", ");
 }
 /** What can stand beside a thing's name in a heading: how many, how big, with what, and what it can't be. */
@@ -2791,6 +2813,12 @@ export const search = (query: string, group = ""): Answer => {
   const { text, each, joined, gone, swaps, asks, instead, aside, nothing } = settled(query, WORDS);
   if (nothing) return { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
   let answer = justThese(text, group) ?? justLids(text, group) ?? searchText(text, group);
+  // "Tumblers, no portion cups": two kinds of cup, and only the rows of the second go.
+  const apart = !instead && !some(answer) && !answer.parts ? /^([^,;\n]+?),? (?:no|not) ([a-z][a-z -]+)$/i.exec(text.trim()) : null;
+  if (apart && / /.test(apart[2]!) && !/wrap/i.test(apart[2]!) && [apart[1]!, apart[2]!].every((one) => one.split(" ").some((word) => KIND.test(single(word.toLowerCase()))))) {
+    const [kept, off] = [searchText(apart[1]!, group), searchText(apart[2]!, group)];
+    if (kept.found.length && off.found.length && !kept.parts && !kept.found.some((one) => off.found.includes(one))) answer = { ...inPlaceOf(kept, [apart[2]!], group), raw: answer.raw, title: resultsFor(query.trim()) };
+  }
   if (instead) answer = inPlaceOf(answer, instead, group);
   if (aside) answer = { ...answer, say: `The list doesn't say anything about “${aside}”, so we can't tell that part.`, order: true };
   if ((instead || aside) && some(answer) && !answer.parts) answer = { ...answer, title: resultsFor(query.trim()) };

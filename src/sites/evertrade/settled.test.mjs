@@ -115,6 +115,9 @@ for (const [a, b, isA, isB] of PAIRS) {
   for (const off of ["86 list: A, B", "86 list: pizza boxes, B", "banned items: A", "not this week: B"]) check(put(off), [], [/./]);
   for (const aside of ["A, skip the fries", "A, no milk this week", "A please, don't be late", "2 cs A, no chicken"]) check(put(aside), [isA], []);
 }
+for (const [a, b, isA, isB] of PAIRS) for (const said of ["B but please do not include A", "B, please don't include A", "B please exclude A", "B but hold the A", "we don't have any more B can we get 3 cases", "we're out of B, please send 2 cs"]) if (!/^\d/.test(b) || !/^we/.test(said)) check(said.replace(/\bA\b/g, a).replace(/\bB\b/g, b), [isB], [isA]);
+check("paper cups no 12 oz and foam cups no 16 oz", [/^Paper cup.*\| 16/, /^Styrofoam cup.*\| 12/], [/^Paper cup.*\| 12/, /^Styrofoam cup.*\| 16/]);
+check("trash bags no black and gloves no latex", [/^Trash bag, clear/, /vinyl/i], [/^Trash bag, black/, /latex/i]);
 for (const same of ["no scoops, just dishers", "no trash bags, just garbage bags", "no foam cups, just styrofoam cups", "no hotel pans, just steam table pans"]) check(same, [], [/./]);
 check("no cups, just foam cups", [/^Styrofoam cup/], [/^Paper cup/]);
 check("no knives, just steak knives", [/steak knife/i], [/^Bread knife/]);
@@ -127,6 +130,24 @@ for (const query of ["no paper wrapped straws", "9x9 bagasse only no foam", "9 i
   const said = heading(search(query), "");
   if (/wrappeds|styrofoams|box box|\b(\w+?)s? \1s?\b/i.test(said) || (/no 3″/.test(said) && !/3 ?(?:in|″|")/.test(query))) wrong.push(`${query}: headed ${said}`);
 }
+
+/* Leaving something out of a heading says the thing once. */
+for (const [query, title] of [
+  ["plates without dividers", "Plates, no dividers"], ["vinyl gloves no small", "Vinyl gloves, no small"], ["paper cups no 24 oz", "Paper cups, no 24 oz"], ["clear cups no 12 oz", "Clear cups, no 12 oz"],
+  ["hotel pans no half size", "Hotel pans, no 1/2 size"], ["trash bags no 33 gal", "Trash bags, no 33 gal"], ["portion cups no 2 oz", "Portion cups, no 2 oz"], ["knives no steak knives", "Knives, no steak knives"],
+]) {
+  count += 1;
+  const said = heading(search(query), "").replace(/: \d+ items?$/, "");
+  if (said !== title) wrong.push(`${query}: headed "${said}"`);
+}
+
+/* The list doesn't record stems, or the size of every glove. */
+for (const query of ["glasses with stems", "stemmed glasses", "stemware", "long stem wine glasses", "stemmed wine glass", "wine glasses with stems", "glasses without stems"]) {
+  const answer = check(query, /without/.test(query) ? [] : [/^Wine/], [/^Hi-Ball/, /^Mug/]);
+  if (!/The list doesn't say which glasses have stems\. Ask Evertrade\./.test(`${answer.say ?? ""} ${answer.head ?? ""}`) || answer.found.length) wrong.push(`${query}: doesn't say stems aren't listed`);
+}
+for (const query of ["large nitrile gloves", "nitrile gloves, small", "large hair net"]) if (!/^Size not listed/.test(check(query, [/nitrile|hair net/i], []).nearTitle ?? "")) wrong.push(`${query}: doesn't say the size isn't listed`);
+if (/^Size not listed/.test(check("xl vinyl gloves", [/vinyl/i], []).nearTitle ?? "")) wrong.push("xl vinyl gloves: their sizes are listed");
 
 /* "All 7 for this" brings back the same rows. */
 for (const query of ["12 oz cups, 9 inch plates all non foam", "forks, spoons, no plastic", "2 cs forks, steam table pans, 9x9 boxes no foam", "trash bags, gloves", "paper cups no 8 or 12 oz, forks", "no U2005W, forks, napkins"]) for (const part of search(query).parts ?? []) {

@@ -97,7 +97,7 @@ export function Lids() {
   }, [set]);
   const away = (...ids: string[]) => (set === "all" || ids.includes(set) ? undefined : "");
 
-  const here = useHere(PARTS);
+  const here = useHere(PARTS, `set-${set}`);
   // The bar takes on the rim sizes once the row of lids has scrolled away.
   const rims = useRef<HTMLDivElement>(null);
   const [past, setPast] = useState(false);

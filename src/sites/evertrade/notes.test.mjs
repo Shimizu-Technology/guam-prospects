@@ -178,7 +178,7 @@ for (const [query, has, never] of SHOWS) {
 /** The words above the rows. */
 const HEADED = [
   ["knives, no steak knives", "Knives, no steak knives"], ["glasses, no wine glasses", "Glasses, no wine glasses"], ["film wrap, not the meat one", "Film, no meat film"],
-  ["foil pans half, not shallow", "1/2 foil pans, no shallow pans"], ["flatware forks, no dominion no regal", "Flatware forks, no Dominion or Regal forks"], ["chef knives white handle only", "Chef knives, white handles only"],
+  ["foil pans half, not shallow", "1/2 foil pans, no shallow"], ["flatware forks, no dominion no regal", "Flatware forks, no Dominion or Regal"], ["chef knives white handle only", "Chef knives, white handles only"],
   ["forks but not salad forks, not plastic", "Forks, no plastic or salad forks"], ["togo boxes no bagasse", "To-go boxes, no bagasse"], ["takeout containers with 3 compartments, not foam", "3-compartment takeout containers, no foam"],
 ];
 for (const [query, title] of HEADED) {
