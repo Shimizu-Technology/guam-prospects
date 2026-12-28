@@ -63,7 +63,7 @@ const HAS = [
 ];
 const NOT = String.raw`(?:(?:do|did|would|wo|will|ca|can|could)(?:n['’]?t| not)|cannot|never|no longer)`;
 const WISH = "(?:want|need|like|care for|use|order|take|buy)";
-const REST = String.raw`(?:\s+(?:it|them|any|anymore|any more|more|again|at all|now|right now|today|yet|either|that|(?:this|for this|on this) (?:time|week|month|order|round|one|run)|for (?:us|me|now|a (?:bit|while))|last (?:time|week|month|order|year)|next (?:time|week|month|order|year)|(?:un)?till? (?:(?:next|the|after) )?[a-z]+|(?:from|for|says?|said) (?:(?:my|our|the) )?(?:boss|manager|owner|chef|customers|wife|husband)))*`;
+const REST = String.raw`(?:\s+(?:it|them|any|anymore|any more|more|again|at all|now|right now|today|yet|either|that|(?:this|for this|on this) (?:time|week|month|order|round|one|run)|for (?:us|me|now|a (?:bit|while))|last (?:time|week|month|order|year)|next (?:time|week|month|order|year)|(?:un)?till? (?:(?:next|the|after) )?(?:[a-z]+|\d+(?:st|nd|rd|th)?)|(?:from|for|says?|said) (?:(?:my|our|the) )?(?:boss|manager|owner|chef|customers|wife|husband)))*`;
 /** Where a "no" ends. Tighter than ENDS: with another item straight after it, the "no" could be about either. */
 const STOPS = String.raw`(?=\s*(?:$|[,;.!?\n)(–—-]|\b(?:but|so|and(?!\s+(?:the\s+)?◆)|just|send|give|bring|add|double|please|pls|plz|thanks?|thank you|thx|tnx|ty|salamat)\b))`;
 /** What says no to the item it follows. */
@@ -71,6 +71,7 @@ const SAID_NO = [
   // "Mango is the one I don't want", "mango we don't need", "treet I won't be needing"
   String.raw`(?:(?:is|are|was)\s+|['’]s\s+)?(?:(?:the|an?)\s+)?(?:(?:ones?|thing|item|kind|flavou?r|brand|can|drink)s?\s+)?(?:(?:that|which)\s+)?(?:i|we|they|(?:my|our)\s+\w+)\s+(?:(?:really|definitely|just|also|still|actually)\s+)*${NOT}\s+(?:(?:really|actually|even|ever)\s+)?${WISH}`,
   String.raw`(?:is|are|was|['’]s)(?:n['’]?t|\s+not)\s+(?:(?:the (?:ones?|kind|item)|what)\s+(?:i|we)(?:['’]re| are| am|['’]m)?\s+(?:want|need|meant|mean|after|looking for)|needed|wanted|necessary|required|for (?:us|me)|on (?:the|our|my) list)`,
+  String.raw`(?:(?:the|my|our)\s+)?(?:customers?|people|guests?|shoppers?|regulars|kids|students|crew|staff|folks|they|tourists)(?:\s+(?:here|really|just))*\s+(?:do(?:n['’]?t| not)|did(?:n['’]?t| not)|never|wo(?:n['’]?t))\s+(?:(?:really|even|ever)\s+)?(?:like|want|buy|drink|eat|ask for|go for|care for|touch|pick)`,
   String.raw`not\s+(?:needed|wanted|necessary|required|this time|for (?:us|me))`,
   String.raw`(?:(?:is|are)\s+|['’]s\s+)?(?:an?\s+)?(?:(?:hard|big|definite)\s+)?(?:no(?:[\s-]go| thanks?| thank you| need| longer (?:needed|wanted|required))?(?!\.?\s*\d+(?!\s*(?:cases?|cs|ctns?|boxes|packs?|pallets?)\b))|nope|nah|a pass|unwanted|out of the question)`,
   // "Mango's out for us". "Treet is out" by itself is a shelf to fill.
@@ -90,6 +91,8 @@ const AFTER = [
   way(String.raw`${LIST}(?:\s+ones?(?=\s))?(?<sep>\s*[,?–—-]+\s*|\s+|(?=['’]s\b))(?:${SAID_NO.join("|")})(?!\w)${REST}${STOPS}`)];
 /** The same, said first, in a clause with nothing else of ours in it: "I don't want mango. Watermelon please." */
 const BEFORE = [
+  // "The customers don't like mango", "kids never drink the punch"
+  way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|cause|because|since|hi|hey|hello)\s+)(?:(?:the|my|our|these|those|local)\s+)*(?:customers?|people|guests?|shoppers?|regulars|kids|students|crew|staff|guys|folks|they|tourists|clients?)(?:\s+(?:here|at our store|over here|really|just|still))*\s+(?:do(?:n['’]?t| not)|did(?:n['’]?t| not)|never|wo(?:n['’]?t)|will not|are(?:n['’]?t| not))\s+(?:(?:really|even|ever)\s+)?(?:like|love|want|buy|buying|bought|drink|drinking|eat|ask for|asking for|go for|care for|touch|pick|need|into)(?:\s+(?:the|any|that|our|your))*\s+${LIST}${REST}${STOPS}`),
   // "We're done with mango", "no need for treet this round", "forget the lemonade"
   way(String.raw`(?<=^|[,;.!?\n–—-]\s*|\b(?:but|so|and|hi|hey|hello)\s+)(?:(?:please|pls|just|and|but|so)\s+)*(?:(?:i|we)(?:['’]?re| are|['’]?m| am|['’]?ll| will)?\s+)?(?:(?:please|pls|really|actually|just|also)\s+)*(?:(?:all\s+)?(?:done|finished|through) with|passing on|pass on|skipping|dropping|cutting|leaving out|(?:nobody|no one)(?: here)? (?:buys?|wants?|likes?|drinks?|eats?)|not (?:really )?(?:interested in|a (?:big |huge )?fan of|after|looking for|in need of)|(?:have |got )?no (?:need|use|room|call|interest|demand) (?:for|in|of)|no more|(?:said|say) no(?: to)?|(?:no (?:thanks?|thank you)|(?:hard )?pass|nope) (?:on|to|for)|(?:got|get|been|were|was) burned (?:on|by|with)|hold(?:ing)? off(?: on)?|(?:scratch|scrap|drop|lose|nix|ditch|axe|kill|bin|cancel|remove|delete|strike|kick)(?: (?:out|off))?(?!\s+(?:\d|off\b))|forge?t(?: about)?|(?:do(?:n['’]?t| not)|no need to) (?:bother|worry) (?:with|about))\s+(?:(?:any|more|the|that)\s+)*${LIST}${REST}${STOPS}`),
   way(String.raw`\btake\s+(?:the\s+)?${LIST}\s+(?:off|out)(?:\s+(?:the|my|our)\s+(?:list|order))?${STOPS}`),

@@ -1190,7 +1190,7 @@
     ["Hi, we're out of potted meat and beef stew, can your driver drop 3 cases at our back door in Tamuning?", "closest", "potted stew"],
     ["Running low on Clorox toilet bowl cleaner and potted meat for the hotel housekeeping and pantry", "closest", "clorox potted"],
     ["instead of treet, vienna", "closest", "vienna chicken"],
-    ["if you don't have treet, vienna is fine", "closest", "treet vienna chicken"],
+    ["if you don't have treet, vienna is fine", "many", "treet vienna chicken"],
     ["nothing fancy, just vienna", "closest", "vienna chicken"],
     ["treet again? really?", "question", ""]
   ],
@@ -1374,7 +1374,7 @@
   "Round 13: twenty-five ways to say no and sixty searches, written before they were tried": [
     ["Stew didn't do well last month. 3 cs potted meat please", "closest", "potted", "We left out Beef Stew."],
     ["Watermelon, 4 cases. The mango can wait", "closest", "watermelon", "We left out Mucho Mango."],
-    ["take the clorox off, everything else on armour", "question", "", "We may have read that wrong, so we haven’t guessed."],
+    ["take the clorox off, everything else on armour", "closest", "treet potted vienna chicken premium stew", "We left out Toilet Bowl Cleaner."],
     ["Fruit punch please - we're done with mango", "closest", "punch", "We left out Mucho Mango."],
     ["No need for treet this round. 2 beef stew", "closest", "stew", "We left out Treet Luncheon Meat."],
     ["potted meat is a hard no from my boss, chicken vienna though", "closest", "chicken", "We left out Potted Meat."],
