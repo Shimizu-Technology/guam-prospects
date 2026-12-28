@@ -1,4 +1,4 @@
-import { dietRequest, saysNo, signature, spellNo } from "../../kit/diet.ts";
+import { dietRequest, putOff, saysNo, signature, spellNo } from "../../kit/diet.ts";
 import { PRODUCTS, SHARED_CODE } from "./data.ts";
 import { sameSize } from "./sizes.ts";
 import { corrected, LONG_NAMES, plain, tokens } from "./spelling.ts";
@@ -348,8 +348,8 @@ const USED_IN = /^(?:(?:ones?|kind|type|stuff|something|anything) )?(?:(?:that(?
 const DESCRIBES = String.raw`(?:sprays?|spraying|aerosols?|sprayers?|powder(?:s|ed|y)?|pellets?|tablets?|pods?|packets?|sachets?|granules?|crystals?|fogg(?:ing|ers?)|tenting|traps?|glue ?boards?|black|white|red|green|yellow|pink|purple|brown|gr[ae]y|clear|colou?red|striped|plain|plastic|rubber|cotton|paper|metal|wood(?:en)?|microfiber|vinyl|mesh|small(?:er)?|big(?:ger)?|large[r]?|huge|tiny|mini|jumbo|giant|tall|short|long|wide|narrow|thin(?:ner)?|thick(?:er)?|flimsy|rough|scratchy|soft|stiff|heavy|light(?:weight)?|slippery|sticky|stretchy|bulky|noisy|loud|messy|watery|runny|generic|off[ -]?brand|name[ -]?brand|store[ -]?brand|imported|refurbished|second[ -]?hand|cheap(?:er|est|y|o)?|expensive|pricey|fancy|basic|household|home|residential|domestic|consumer|retail|disposable|reusable|washable|monthly|weekly|round|square|folded|rolled|refillable|battery|electric|manual|portable|countertop|built[ -]?in|gels?|gel[ -]type|lotions?|creams?|creamy|pastes?|sticks?|cubes?|blocks?|pucks?|flakes?|foam(?:s|y|ing)?|refills?|concentrate(?:d|s)?|diluted|pre-?mix(?:ed)?|pre-?diluted|ready[ -](?:to|for)[ -]use|rtu|ready[ -]?made|pumps?|triggers?|aerosol cans?|spray cans?|spray bottles?|bulk|loose|single[ -]use|individual(?:ly wrapped)?|travel[ -]?size|pocket[ -]?size|heavy[ -]duty|light[ -]duty|industrial|commercial|professional|hospital[ -]grade|wall[ -]?mount(?:ed)?|freestanding|standing|plug[ -]in|corded|cordless|digital|textured|smooth|fluffy|linty|quilted|ribbed|padded|cushioned|absorbent|fast[ -]drying|quick[ -]dry(?:ing)?|teal|navy|beige|tan|gold|dark|bright|printed|branded|patterned|used|old|new|automated|hanging|removable|stackable|solid[ -]colou?r)`;
 const DESCRIBING = new RegExp(String.raw`^((?:(?:too|so|very|super|really|that|the|a|an|any)\s+)*${DESCRIBES}(?:\s*(?:,|\bor\b|\band\b|\bnor\b|\/)\s*(?:the\s+|no\s+)?${DESCRIBES})*)(?:\s+(?:ones?|kinds?|types?|stuff|versions?|colou?rs?|sizes?|brands?|form|drums?|pails?|bottles?|jugs?|cans?|packs?|boxes)){0,2}(?=\s*(?:$|[,.;!?\n)]|\b(?:please|pls|plz|thanks?|thank you|thx|but|and we|and i)\b))`, "i");
 /** Everyday things that aren't on this page. A no to one of these changes nothing that is. */
-const ELSEWHERE = String.raw`(?:(?:rubber |latex |nitrile |vinyl )?gloves?|napkins?|tissues?|(?:toilet|paper) towels?|toilet paper|(?:trash|garbage|plastic|paper) bags?|bags?|(?:can )?liners?|(?:paper |plastic )?(?:cups?|lids?|straws?|plates?|bowls?)|forks?|spoons?|knives|utensils|cutlery|foil|(?:plastic |cling )?wrap|sponges?|(?:scrub(?:bing)?|scouring) pads?|steel wool|brooms?|brush(?:es)?|dust ?pans?|(?:mop )?buckets?|squeegees?|masks?|aprons?|hair ?nets?|goggles|air fresheners?|spray bottles?|holders?|carts?|baskets?)`;
-const NOT_HERE = new RegExp(String.raw`^((?:(?:the|a|an|any)\s+)*${ELSEWHERE}(?:\s*(?:,|\bor\b|\band\b|\bnor\b|\/)\s*(?:the\s+|no\s+)?${ELSEWHERE})*)(?=\s*(?:$|[,.;!?\n)]|\b(?:please|pls|plz|thanks?|thank you|thx|but|this time|today|and we|and i)\b))`, "i");
+const ELSEWHERE = String.raw`(?:(?:rubber |latex |nitrile |vinyl )?gloves?|napkins?|tissues?|(?:toilet|paper) towels?|toilet paper|(?:trash|garbage|plastic|paper) bags?|bags?|(?:can )?liners?|(?:paper |plastic )?(?:cups?|lids?|straws?|plates?|bowls?)|forks?|spoons?|knives|utensils|cutlery|foil|(?:plastic |cling )?wrap|sponges?|(?:scrub(?:bing)?|scouring) pads?|steel wool|brooms?|brush(?:es)?|dust ?pans?|(?:mop )?buckets?|squeegees?|masks?|aprons?|hair ?nets?|goggles|air fresheners?|spray bottles?|holders?|carts?|baskets?|candles?|box(?:es)?|labels?|stickers?|trays?|carriers?|(?:cup )?sleeves|stirrers?|menus?|flyers?|condiments|chopsticks|ice|batteries|light ?bulbs?)`;
+const NOT_HERE = new RegExp(String.raw`^((?:(?:the|a|an|any)\s+)*${ELSEWHERE}(?:\s*(?:,|\bor\b|\band\b|\bnor\b|\/)\s*(?:the\s+|no\s+)?${ELSEWHERE})*)(?=\s*(?:$|[,.;!?\n)]|\b(?:please|pls|plz|thanks?|thank you|thx|but|just|only|this time|today|and we|and i)\b))`, "i");
 const ONES = /^\s+(?:ones?|kinds?|types?|stuff|versions?|sort)\b/i;
 const JOINS = String.raw`(?:[ -]free)?\s*(?:\+|&|,|\/|\band\b|\bor\b|\bn\b)\s*`;
 const TWO_NAMES = new RegExp(String.raw`(?<![\w-])(${IN_FULL})™?${JOINS}(${IN_FULL}|${GOES_BY})™?[ -]free\b`, "gi");
@@ -405,6 +405,13 @@ const TAKE_FIRST = new RegExp(String.raw`^\s*${POLITE}(${TAKE_OFF})\s+([^.;!?\n]
 const ADD_COUNTED = new RegExp(String.raw`^\s*${POLITE}add\s+([^.;!?\n]+?)(${THEIR_ORDER})?[\s,]*(?:please|pls|thanks?|thank you)?[\s.!]*$`, "i");
 const HOW_MANY = /^(?:x\s?)?\d{1,3}\s?(?:x\s+)?(?!\d)|\s+x\s?\d{1,3}$/i;
 const GAS = /\b(?:bleach|chlorin\w*|clorox|ultra ?san|smart ?power)\b/i;
+/** "Bleach: no quat: yes", "bleach (no) quat (yes)", "bleach no quat yes": each belongs to what's before it. */
+const MARK = String.raw`([^,;.:=()\n]{2,60}?)\s*(?:\(\s*(yes|no)\s*\)|[:=]\s*(yes|no)\b|\s(yes|no)\b)[\s,;.!]*`;
+const MARKED = new RegExp(`^\\s*(?:${MARK}){2,}$`, "i");
+/** "Bleach is too expensive, quat instead." */
+const TOO_MUCH = new RegExp(String.raw`(?<=^|[,;.!?\n]\s*)((?:[^,;.!?\n]|\.(?=\d)){2,60}?)\s+(?:is|are|was|were|got|gets|['’]s)\s+(?:\w+ )?too (?:expensive|pricey|costly|much|high|big|small|strong|harsh)\b\s*(?=[,;.!\n]|\bso\b)(?=[^\n]*\binstead\b)`, "gi");
+/** "Get rid of the bleach, add quat." Getting rid of grease or roaches is the job, and asking how to is a question. */
+const RID_OF = new RegExp(String.raw`${DO_NOT}(?<!\b(?:to|how|can|that|will|helps?) (?:\w+ ){0,2})\bget(?:ting)? rid of (?:(?:the|my|our|that|those|these|all) )*((?:[^,;.!?\n]|\.(?=\d)){2,40}?)(?=\s*(?:$|[,;!?\n]|\.(?!\d)|\b(?:and|but|then|please|pls)\b))`, "gi");
 /** Something that comes in a box, by its name. Not a pan, a glass or the lime. */
 const IN_A_BOX = new RegExp(String.raw`\b(?:cleaner|soap|sanitizer|detergent|polish|degreaser|delimer|descaler|remover|towel|wipe|bar mat|quat|rinse (?:aid|additive|agent)|presoak|water filter|test strip|${BRANDS.slice(3, -1)})$`);
 /**
@@ -496,6 +503,45 @@ function read(query: string, no: boolean): RuledOut {
     swaps.push([out, wanted]);
     return ` ${after}`;
   });
+  if (MARKED.test(rest) && /\bno\b/i.test(rest)) {
+    const marks = [...rest.matchAll(new RegExp(MARK, "gi"))].map((m) => ({ said: m[1]!.trim(), no: /no/i.test((m[2] ?? m[3] ?? m[4])!) }));
+    const keys = marks.map(({ said }) => named(said, true));
+    marks.forEach(({ no: out }, n) => out && keys[n] && takeOut(keys[n]!));
+    if (marks.some(({ said, no: out }, n) => (out && !keys[n]) || saysNo(said))) unread = true;
+    rest = marks.filter(({ no: out }) => !out).map(({ said }) => said).join(", ");
+  }
+  rest = rest.replace(new RegExp(String.raw`(?<=^|[,;.\n]\s*)([^,;.:=()\n]{2,60}?)\s*[:=]\s*no\s*(?=$|[,;.\n])`, "gi"), (all, said: string) => {
+    const key = named(said, true);
+    if (!key) return all;
+    takeOut(key);
+    return " ";
+  });
+  // One name of ours, not two things, and not an amount.
+  if (/\b(?:next (?:month|week|year|time|order)|later|get(?:ting)? rid of)\b/i.test(rest)) rest = rest.replace(/\bsink (?:and|&) surface\b(?: cleaner)?/gi, "sink surface cleaner").replace(/\boasis 146\b/gi, "oasis onefoursix");
+  const back = (said: string) => said.replaceAll("onefoursix", "146");
+  // "Bleach next week, quat now": only the quat is for now.
+  for (const late of putOff(rest)) {
+    const key = named(back(late).replace(/ (?:maybe )?(?:later(?: on)?|(?:some )?(?:other|another) (?:time|day)|next (?:month|week|year|time|order))\b.*$/i, ""), true);
+    const at = rest.toLowerCase().indexOf(late);
+    if (!key || at < 0) unread = true;
+    else {
+      takeOut(key);
+      rest = `${rest.slice(0, at)} ${rest.slice(at + late.length)}`.replace(/^[\s,;.]+/, "");
+    }
+  }
+  rest = rest.replace(TOO_MUCH, (all, said: string) => {
+    const key = named(back(said), true);
+    if (!key) return all;
+    takeOut(key);
+    return " ";
+  });
+  rest = rest.replace(RID_OF, (all, said: string) => {
+    const key = named(back(said).replace(FROM_THE_LIST, ""), true);
+    if (!key || !(IN_A_BOX.test(key) || /^(?:oasi(?: 146)?|pest control|solid brilliance)$/.test(key))) return all;
+    takeOut(key);
+    return " ";
+  });
+  rest = back(rest);
   // "P.O. 4471 - 12 cs", "Mosa's - 4 cs": not an item, unless it's one of ours or a no.
   rest = rest.replace(THEIR_NUMBER, (all, number: string) => (PACK_CODES.has(same(number)) ? all : ""));
   rest = rest.replace(WHO_ASKS, (all, name: string) => {
@@ -770,6 +816,8 @@ function read(query: string, no: boolean): RuledOut {
     rest = `${kept} ${left}`;
     start.lastIndex = kept.length;
   }
+  // "No bleach, quat instead."
+  if (outs.length > 0) rest = rest.replace(/\binstead\b(?! of\b)/i, " ");
   // "Detergent, no machine": what goes in it is out as well, unless they named one.
   if (/\b(?:detergents?|soaps?|saniti[sz]ers?|chemicals?|cleaners?)\b/i.test(rest) && !/\b(?:machines?|dish ?washers?|rinse (?:aid|additive|agent))\b/i.test(rest) && !new RegExp(String.raw`\b(?:${IN_FULL})\b`, "i").test(rest)) {
     if (outs.some((o) => /^(?:dish )?machine$/.test(o))) takeOut(same("for machine"));

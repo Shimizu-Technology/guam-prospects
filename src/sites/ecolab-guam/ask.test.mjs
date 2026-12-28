@@ -498,6 +498,21 @@ for (const engine of ["chromium", "webkit"]) {
           await page.close();
         }
       }
+      // Taken off, put back, and then turned down in new words: it asks again.
+      const back = await open(engine, products("orange force"));
+      await back.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();
+      await question(back).fill("make that 2 cs oasis 146 only");
+      await fillIn(back);
+      await back.waitForTimeout(400);
+      await back.getByRole("button", { name: "Preview message" }).click();
+      await back.getByRole("button", { name: "Remove it", exact: true }).click();
+      await back.getByRole("button", { name: "Edit" }).click();
+      await back.getByRole("button", { name: /^Put back/ }).click();
+      await question(back).fill("no orange force please");
+      await back.getByRole("button", { name: "Preview message" }).click();
+      await back.getByText("Still asking about Orange Force (Oasis™ 137)?").waitFor();
+      assert.equal(await back.locator(".kit-message").count(), 0);
+      await back.close();
       // More of the same, or another beside it, is no reason to ask.
       const page = await open(engine, products("orange force"));
       await page.getByRole("button", { name: "Ask about Orange Force (Oasis™ 137)", exact: true }).click();

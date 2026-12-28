@@ -2332,3 +2332,30 @@ test("adding to an order isn't adding to a bucket", () => {
   // With chlorine in it, it could be something done at a sink.
   for (const ask of ["add bleach and take off the degreaser", "add 2 bleach and 3 quat", "add degreaser and quat", "add quat and degreaser to the bucket"]) assert.equal(danger(ask)?.need, "mix", ask);
 });
+
+test("one item turned down beside another, however it's written, and an order with a name, a date or packing in it", () => {
+  const names = { "ultra-san": "bleach", "oasis-146": "Oasis 146", "sink-surface": "sink and surface", "orange-force": "degreaser", "dry-wipe": "dry wipes", "bar-glass": "bar glass detergent", "bar-mat": "bar mats", stainless: "stainless polish", "hand-care": "hand soap", restrooms: "restroom cleaner", filtration: "water filters", "hand-dishwashing": "dish soap" };
+  const goods = Object.entries(names);
+  const onlyB = ["A(no) B(yes)", "A: no B: yes", "A=no B=yes", "A no B yes", "minus A: 2 cs B", "w/o A: B 2", "B instead of A", "instead of A, B", "instead of A can we get B", "swap A for B", "replace A with B", "no A, B instead", "A is too expensive, B instead", "get rid of the A, add B", "we never use A. what B do you have", "A next week, B now"];
+  const both = ["no candles just A and B", "A and B, no lids", "A and B, no boxes", "A and B, no labels", "A and B, no ice", "need supplies for the hotel this week: A, B"];
+  const onlyA = ["2 cs A before Friday", "2 cs A, call before delivery - ask for Joe", "5 cs A. Invoice to Joe's Diner", "im a private chef need 2 A", "2 cs A, no substitutes", "circle k tamuning A 2 cs", "A deliver to Pay-Less Maite", "3 cs A for Friday. Call Mike."];
+  const none = ["don't swap A for B", "you sent B instead of A"];
+  goods.forEach(([a, first], n) => {
+    for (const step of [1, 5]) {
+      const [b, second] = goods[(n + step) % goods.length];
+      const filled = (text) => text.replace(/\b[AB]\b/g, (letter) => (letter === "A" ? first : second));
+      const check = (text, shown, hidden) => {
+        const found = find(filled(text));
+        const rows = rowsOf(found);
+        for (const id of shown) assert.ok(rows.includes(id) && !found.unread && found.unsure.length === 0, `${filled(text)}: ${rows}, ${found.unsure}`);
+        for (const id of hidden) assert.ok(!rows.includes(id) && !found.maybe.some((p) => p.id === id), `${filled(text)} shows ${id}`);
+      };
+      for (const text of onlyB) check(text, [b], [a]);
+      for (const text of both) check(text, [a, b], []);
+      for (const text of onlyA) check(text, [a], []);
+      for (const text of none) assert.ok(rowsOf(find(filled(text))).length === 0 || find(filled(text)).unsure.length > 0, filled(text));
+    }
+  });
+  // Getting rid of grease is what the cleaner is for.
+  for (const [text, id] of [["something to get rid of grease", "orange-force"], ["get rid of grease", "orange-force"], ["get rid of the flies", "pest-elimination"]]) assert.ok(rowsOf(find(text)).includes(id), text);
+});

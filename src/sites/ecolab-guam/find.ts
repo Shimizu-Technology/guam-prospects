@@ -7,6 +7,7 @@ import { about as couldMean, FINE, ruledOut, tidy } from "./ruled-out.ts";
 import { couldBe, danger, reading, type Route } from "./safety.ts";
 import { hasSize, sameSize, withoutSize } from "./sizes.ts";
 import { corrected, LONG_NAMES, plain, single, spell, tokens, BURNED_ON } from "./spelling.ts";
+import { FIRST_NAMES } from "../../kit/diet.ts";
 import { REAL_WORDS } from "./real-words.ts";
 import { STRIPS, WORDS } from "./words.ts";
 
@@ -503,6 +504,8 @@ const ASKING = /ください|下さい|お願いします|お願い|注文|見�
 const isListed = (said: string) => parts(said).map(readPart).some((r) => r.groups.some((g) => g.size > 0) || r.code.rows.length > 0);
 /** "Thanks! - Ben", "Thank you. Maria from Jeff's": who's writing, by the capital. Never one of our words, or a no. */
 const SIGNED = /(?<=\b(?:[Tt]hanks?|THANKS|[Tt]hank [Yy]ou|[Tt]hx|[Tt]nx|[Tt]y|[Ss]alamat|[Rr]egards|[Cc]heers)(?: (?:so much|again|a lot|very much|po))?[\s.!,]*)(?:[\s.!,]|[-–—~]\s)[-–—~]?\s*(?!(?:No|Not|None|Nothing|Nada|Never|Nix|Skip|Cancel|Hold|Stop|Minus|Without|Less|Except|But|Instead|Wait|Forget|Scratch|Drop|Remove|Leave|Avoid|Ditch|Refrain|Abstain|Stay|Free|Only|Just|Actually)\b)\p{Lu}[\p{L}'’.]+(?: \p{Lu}[\p{L}'’.]*)?(?:,? (?:from|at|with|of) (?:the )?\p{Lu}[\p{L}'’&. -]{1,40})?[\s.!]*$/u;
+const ASK_FOR = new RegExp(String.raw`\b(?:and )?[Aa]sk for (?:${FIRST_NAMES})\b`, "g");
+const DELIVER_TO = /\b([Dd]eliver(?:y|ed)?|[Ss]hip|[Bb]ring|[Dd]rop(?: off)?) to (?:the )?(?:(?!(?:No|Not|None|Never|Skip|Cancel|Hold|Without|Less|Except|But|Instead|And|Only|Just)\b)\p{Lu}[\p{L}'’&-]*\s?)+/gu;
 const NOT_A_NAME = /^(?:done|over|finished|through|bad|gone|off|out|not|never|no|ok|okay|good|fine|back|stuck|dead|broken|free|banned|expired|recalled|away|missing|leaking|old|new|late|early|still|only|just|all|here|there|now|too|so)$/i;
 /** What isn't plain searching or ordering. Beside a match, it means nothing is listed until they ask to see it. */
 function doubts(asked: string, repair: boolean): string[] {
@@ -511,6 +514,9 @@ function doubts(asked: string, repair: boolean): string[] {
   const signed = SIGNED.exec(asked)?.[0] ?? "";
   const unnamed = (signed && !isListed(signed) && !tokens(signed).some((w) => OURS.has(w)) ? asked.slice(0, -signed.length) : asked)
     .replace(FROM_A_PLACE, "$1")
+    // "Ask for Joe", "deliver to Pay-Less Maite".
+    .replace(ASK_FOR, " ")
+    .replace(DELIVER_TO, "$1")
     // "Hey its joe at the pool": a name is a word nobody else uses.
     .replace(/^(\W*(?:(?:hi|hello|hey|yo|good|morning|afternoon|evening|hafa adai)\W+)*)(?:this is|it['’]?s|i['’]?m) ([a-z]+)(?= (?:at|from|over at) )/i, (all, hello: string, name: string) => (REAL_WORDS.has(name.toLowerCase()) || OURS.has(name.toLowerCase()) || NOT_A_NAME.test(name) ? all : hello))
     .replace(/\b([Tt]his is|[Mm]y name is|[Ii] am|[Ii]['’]?m|[Ii]t['’]?s) (?:Chef )?[A-Z][a-zñ]+(?: [A-Z][a-zñ]+)?(?=[.,!;\n]| (?:from|with|here|at)\b)/g, "$1")
