@@ -373,7 +373,7 @@ function afterANo() {
     check(choice.yes, (found) => !found.choice && found.brands.length > 0, "should be answered");
     check(choice.no, (found) => !found.choice && found.brands.length > 0 && !choice.not.split(/, | or /).some((name) => has(found, name)), "should leave them out");
   }
-  for (const typed of ["no Lysol, Nutella or Lipton hi", "no Lever 2000 or eFrutti thank you", "no oreo, dove hi", "forget the oreo, skittles thanks", "do not substitute Reese’s for Sunlight"]) check(typed, (found) => found.brands.length === 0, "may be a no to all");
+  for (const typed of ["no Lysol, Nutella or Lipton hi", "no Lever 2000 or eFrutti thank you", "no oreo, dove hi", "no Lever 2000 and eFrutti on this order", "no Lucky Charms, M&M’s or St. Ives hi", "no Trix, Reese’s and Mars tnx", "forget the oreo, skittles thanks", "do not substitute Reese’s for Sunlight"]) check(typed, (found) => found.brands.length === 0, "may be a no to all");
   check("candy no nuts, my kid is allergic", (found) => found.kind === "diet", "an allergy is no reason to skip");
   for (const [typed, gone] of [["lipton twenty five bags only", /100/], ["lipton 25 bags only", /100/], ["gum eight pack only", /9 packs/], ["gum, 8 pack only", /9 packs/], ["only 6 oz tropigo", /5 oz/]]) check(typed, (found) => !found.brands.some((brand) => found.posted.get(brand.id).slice(0, found.asked.get(brand.id)).some((item) => gone.test(item.size ?? ""))), "shows only that size");
   // Every fact each brand prints, turned down: no row keeps it, and one that lacks it shows or the question goes to Cosmos.

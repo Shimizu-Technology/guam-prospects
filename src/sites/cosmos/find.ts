@@ -1867,6 +1867,10 @@ function lessStrangers(typed: string): { rest: string; names: string[]; brands: 
   const stop = (i: number) => !words[i] || /^[^\p{L}\p{N}≠✗✘]$/u.test(words[i].text) || text.slice(words[i].end - words[i].text.length - 1, words[i].at).includes("\n");
   const amount = (i: number) => Boolean(words[i]) && (/^\d/.test(words[i]!.run) || UNIT.test(words[i]!.run)) && words[i]!.run !== "x";
   const joins = (i: number) => /^(?:and|or|&|n)$/.test(words[i]?.run ?? "") && !stop(i);
+  const wished = (i: number) => {
+    for (let j = i; words[j] && !(stop(j) && words[j]!.text !== "&"); j += 1) if (/^\d/.test(words[j]!.text) || UNIT.test(words[j]!.run) || /^(?:needs?|wants?|send|get|give|gimme|add|bring|love|loves|prefer|just|only|instead)$/.test(words[j]!.run)) return true;
+    return false;
+  };
   // A name by itself, with nothing to say it's wanted.
   const bareFrom = (i: number, step: 1 | -1) => {
     const said: string[] = [];
@@ -1875,7 +1879,7 @@ function lessStrangers(typed: string): { rest: string; names: string[]; brands: 
     for (let k = said.length - 1; k >= 0; k -= 1) if (/^(?:hi|hello|hey|hafa|adai|thanks?|thx|ty|you|u|so|much|very|good|morning|afternoon|evening|sir|maam|mam|boss|po|si|yuos|maase|today|tomorrow|cheers|bye|ok|okay|again|there|everyone|team|guys)$/.test(said[k]!)) said.splice(k, 1);
     const list = tokens((step > 0 ? said : said.reverse()).join(" "));
     // "Best Foods" is a name, though "best" is only talk.
-    return said.length > 0 && (nameAt(list, 0)?.length === list.length || !said.some((one) => /^\d/.test(one) || UNIT.test(one) || NEED.test(one) || AROUND_NO.has(one) || (talk(one) && !/^(?:and|or)$/.test(one)) || /^(?:lang|po|nalang|pls|plz|please|only|just|add|instead|prefer|preferably|preferred)$/.test(one)));
+    return said.length > 0 && (nameAt(list, 0)?.length === list.length || !said.some((one) => /^\d/.test(one) || UNIT.test(one) || NEED.test(one) || AROUND_NO.has(one) || (talk(one) && !asks(one) && !/^(?:and|or)$/.test(one)) || /^(?:lang|po|nalang|pls|plz|please|only|just|add|instead|prefer|preferably|preferred)$/.test(one)));
   };
   const cuts: [number, number][] = [];
   const groups: { from: number; to: number; lead: boolean; tail: string[]; brand: boolean }[] = [];
@@ -1923,7 +1927,9 @@ function lessStrangers(typed: string): { rest: string; names: string[]; brands: 
     let last = first;
     while (last.tail.length === 0 && groups[at + 1] && words.slice(last.to + 1, groups[at + 1]!.from).every((_, k) => between(last.to + 1 + k)) && !groups[at + 1]!.lead) last = groups[(at += 1)]!;
     const single = first === last && !first.brand && words[first.from - 1]?.text === "," && last.tail.length > 0 && last.tail.every((word) => /^(?:no|n|x)$/.test(word));
-    if (first.lead && last.tail.length === 0 && /^n?or$/i.test(words[last.to + 1]?.text === "," ? (words[last.to + 2]?.text ?? "") : (words[last.to + 1]?.text ?? ""))) return undefined;
+    // "No Lever 2000 and eFrutti for now": what's joined on needs a wish or an amount of its own.
+    const join = words[last.to + 1]?.text === "," ? last.to + 2 : last.to + 1;
+    if (first.lead && last.tail.length === 0 && /^(?:n?or|and|&|n)$/i.test(words[join]?.text ?? "") && !wished(join + 1)) return undefined;
     if (last.tail.length === 0 && between(last.to + 1) && bareFrom(last.to + (between(last.to + 2) ? 3 : 2), 1)) return undefined;
     if (!first.lead && !single && between(first.from - 1) && bareFrom(first.from - (between(first.from - 2) ? 3 : 2), -1)) return undefined;
   }
@@ -1953,10 +1959,14 @@ function lessReason(text: string): string {
     .replace(/[ ,]*\b((?:because|cuz|coz|cause|bc|since)\b[^,;.!?\n]*)/gi, (all, said: string, at: number, whole: string) => (TURNED.test(whole.slice(0, at)) && reason(said.replace(/^(?:because|cuz|coz|cause|bc|since)(?: of)? /i, "")) ? "" : all))
     .replace(/[ ]*[,.;–—-] *((?:(?:our|my|the|most|these|those) )?(?:customers?|guests?|kids?|people|boss|chef|wife|husband|staff|they|we|i|nobody|no one|everyone|it|its|it[’']s|theyre|they[’']re|those|these|that)\b[^,;.!?\n]*)/gi, (all, said: string, at: number, whole: string) => (TURNED.test(whole.slice(0, at)) && / /.test(said) && reason(said) ? "" : all));
 }
+/** The kit ends a sentence at "St." and takes "tnx" for part of a name. */
+function tidy(text: string): string {
+  return text.replace(/\bSt\. ?(?=Ives\b)/gi, "St ").replace(/\b(?:tnx|thnx|thnks|tks|tanx)\b| (?:hi|hello|ty|salamat(?: po)?)(?=[.!\s]*$)/gi, (all) => (all.startsWith(" ") ? " thanks" : "thanks"));
+}
 /** What stands after a "no" and its comma: "Dove, no Axe, Lysol". One thing is wanted. Two, or a flavor by itself, could be either, so the page asks once. */
 function afterNo(text: string): { base: string; yes: string; no: string; want: string; not: string; one: boolean } | undefined {
   const [, head = "", no = "", tail = ""] = /^([^;!?\n]*?[\p{L}\d)’'.]),? +(not? +(?:any )?[^,;.!?\n&]+?), *([^;.!?\n]+?)(?:,? (?:please|pls|plz|thanks|thank you))?[.!?\s]*$/iu.exec(text) ?? [];
-  if (!tail || /\b(?:or|nor|and)\b/i.test(no) || /\b(?:or|nor)\b/i.test(tail) || TURNED.test(head) || TURNED.test(tail) || /\b(?:but|and|just|please)$/i.test(head) || !asks(head)) return undefined;
+  if (!tail || /^(?:and|then|plus|also)\b/i.test(tail) || /\b(?:or|nor|and)\b/i.test(no) || /\b(?:or|nor)\b/i.test(tail) || TURNED.test(head) || TURNED.test(tail) || /\b(?:but|and|just|please)$/i.test(head) || !asks(head)) return undefined;
   const parts = tail.split(/ *(?:,|&|\+|\band\b) */i).filter(Boolean);
   const whole = (part: string) => { const list = tokens(part); const name = list.length > 0 ? nameAt(list, 0) : undefined; return name?.length === list.length ? name.name : undefined; };
   const thing = (part: string) => Boolean(whole(part)) || other(part) !== undefined || (wordsIn(part).length === 1 && KINDS.includes(single(fold(part))));
@@ -1979,11 +1989,12 @@ function afterNo(text: string): { base: string; yes: string; no: string; want: s
 function answered(whole: string): Found {
   // "Skittles x, Trix 2 cs"
   const crossed = whole.replace(/(^|[,;\n] *)([^,;:\n]{2,40}?) x(?= *(?:[,;\n]|$))/gi, (all, start: string, what: string) => (goodsOnly(what) || other(what) !== undefined ? `${start}no ${what}` : all));
-  const text = inDigits(lessReason(crossed));
+  const why = lessReason(crossed);
+  const text = inDigits(tidy(why));
   const after = afterNo(text);
   // While it's asked, none of it shows.
   const found = inOrder(after ? (after.one ? after.yes : after.no) : text);
-  if (text === whole && !after) return found;
+  if (why === whole && !after) return { ...found, typed: whole.trim() };
   const said: Found = { ...found, typed: whole.trim(), left: true };
   return after && !after.one && found.brands.length + found.older.length > 0 ? { ...said, without: inOrder(after.base).without, choice: { want: after.want, not: after.not, yes: after.yes, no: after.no } } : said;
 }
@@ -2032,7 +2043,7 @@ function packed(found: Found): Found {
 /** "Skittles" is some of "candy". "Dove" is none of "Axe", and there the "no" has to stay. */
 const sameThing = (what: string, want: string) => { const every = new Set(pieces(what).flatMap((one) => [...rowsOf(one)])); return pieces(want).some((one) => [...rowsOf(one)].some((row) => every.has(row))); };
 /** What the last check reads: their words, with "no candy, just Skittles" put as what they'd take. */
-const theirWords = (typed: string) => restated(printedName(typed)).replace(JUST, (...at: Parameters<typeof justOne>) => (sameThing(at[2], at[3]) ? justOne(...at) : at[0]));
+const theirWords = (typed: string) => restated(printedName(tidy(typed))).replace(JUST, (...at: Parameters<typeof justOne>) => (sameThing(at[2], at[3]) ? justOne(...at) : at[0]));
 const DIGITS: Record<string, number> = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, sixteen: 16, eighteen: 18, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100 };
 const NUMBER = Object.keys(DIGITS).join("|");
 const MEASURE = "(bags?|packs?|pks?|ct|count|oz|ounces?|lbs?|pounds?|g|grams?)";
