@@ -71,6 +71,8 @@ export const ROUND_16: Case[] = [
   [{ items: "", related: "", heading: "Not on this list. Ask what we carry from Tea Zone." }, "boba", "tapioca", "bubble tea supplies", "tapioca pearls", "boba pearls", "bubble tea", "popping boba", "do you have boba?", "tapioca pearls 6 bags"],
   [{ items: "", related: "", heading: "Not on this list. Ask what we carry from Karat." }, "straws", "lids", "cup lids", "boba straws", "paper straws", "dome lids", "do you have straws?", "2 cases lids", "plastic cups with lids"],
   [{ items: "taro", note: "“boba”: not on this list. Ask what we carry from Tea Zone." }, "taro and boba", "boba and taro", "taro, boba", "2 taro and boba", "taro + boba", "boba, taro", "taro & boba", "need taro and boba"],
+  [{ items: "", related: "", heading: "" }, "print our logo on 12 oz hot cups", "cups with our logo", "print logo on cups", "lids with our logo", "custom printed cups", "can you print on napkins", "logo cups", "branded cups"],
+  [{ items: "", heading: "We can’t check that from here. Ask us." }, "whats the shelf life of the torani syrups", "what's the shelf life of the torani syrups", "can i pay with check", "do you speak chamoru"],
   // 9. From our own list
   [{ items: "hot-cocoa", never: /belgian/ }, "hot chocolate not belgian -Vic", "hot chocolate not belgian - Vic", "hot chocolate, not belgian. -Vic", "hot chocolate not belgian", "hot chocolate, no belgian", "hot chocolate but not belgian", "hot chocolate not the belgian one", "hot chocolate not belgian please -Vic"],
   [{ items: "honeydew-creme", never: /^taro/ }, "taro no, honeydew", "taro no, honeydew yes", "taro: no, honeydew", "no taro, honeydew", "taro no. honeydew please", "taro no, honeydew please", "not taro, honeydew", "taro no, 2 honeydew"],
@@ -156,7 +158,7 @@ export function round16(note: Fail): void {
       if (see.items !== undefined && !same(found.items, see.items)) note(q, `lists ${ids(found.items) || "nothing"}, not ${see.items || "nothing"}`);
       if (see.related !== undefined && !same(found.related, see.related)) note(q, `puts ${ids(found.related) || "nothing"} after it, not ${see.related || "nothing"}`);
       for (const p of listed(found)) if (see.never?.test(p.id)) note(q, `lists ${p.id}`);
-      if (see.heading !== undefined && (typeof see.heading === "string" ? found.heading !== see.heading : !see.heading.test(found.heading ?? ""))) note(q, `is told “${found.heading ?? "nothing"}”`);
+      if (see.heading !== undefined && (typeof see.heading === "string" ? (found.heading ?? "") !== see.heading : !see.heading.test(found.heading ?? ""))) note(q, `is told “${found.heading ?? "nothing"}”`);
       if (see.note !== undefined && !found.notes?.includes(see.note)) note(q, `adds “${found.notes?.join(" / ") ?? "nothing"}”, not “${see.note}”`);
       if (see.left !== undefined && (found.left ?? []).join("|") !== see.left) note(q, `says it left out ${found.left?.join("|") || "nothing"}`);
       if (see.asks !== undefined && (found.described ?? []).map(([p]) => p.id).sort().join(" ") !== see.asks) note(q, `has a way to ask about ${(found.described ?? []).map(([p]) => p.id).join(" ") || "nothing"}`);

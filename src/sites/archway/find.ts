@@ -1652,7 +1652,7 @@ const signedOff = (text: string) =>
   // "Circle K Tamuning french roast 2 cs"
   .replace(AT_VILLAGE, (all, store: string, _at: number, whole: string) => ((/^circle k /i.test(store) || !ofAnything(store.trim())) && !ASKS.test(store) && !/\b(?:to|in|at|from|no|not|we|i|do|can|is|are)\b/i.test(store) && isOurs(whole.slice(all.length)) ? "" : all))
   // "Tumon Bay Mall - 12 taro, 6 honeydew"
-  .replace(/^\s*(\p{Lu}[\p{L}'’&.]*(?: [\p{L}'’&.]+){0,5})\s+[-–—]\s+(?=\d|(?:(?:[Ww]e|[Ii]|[Pp]lease|[Pp]ls) )?(?:[Nn]eed|[Ww]ant|[Oo]rder|[Ss]end)\b)/u, (all, name: string) => (ofAnything(name) || /\b(?:no|not|skip|hold|without|except|never|cancel|stop)\b/i.test(name) ? all : ""))
+  .replace(/^\s*(\p{Lu}[\p{L}'’&.]*(?: [\p{L}'’&.]+){0,5})\s+[-–—]\s+(?=\d|(?:(?:[Ww]e|[Ii]|[Pp]lease|[Pp]ls) )?(?:[Nn]eed|[Ww]ant|[Oo]rder|[Ss]end)\b)/u, (all, name: string) => (ofAnything(name) || /\b(?:no|not|skip|hold|without|except|never|cancel|stop|over ?stock\w*|surplus|returns?|refund|extras?|expired|damaged|wrong|recall\w*)\b/i.test(name) ? all : ""))
   // "Running out of taro, nothing left in back"
   .replace(/(\b(?:running|ran|almost|nearly|all) (?:out of|low on) [^,;.!?\n]{3,40}),? (?:and )?(?:there(?:['’]s| is) )?nothing left(?: (?:in|on|at) (?:the )?(?:back|shelf|store|shop|cooler|fridge|freezer|stockroom))?(?=\s*(?:$|[,;.!?\n]))/giu, "$1")
   // "Does the taro need to be refrigerated"
@@ -1839,7 +1839,7 @@ function stillToCheck(query: string): string | undefined {
 /** A thing they named that isn't here, in their word: "We don't see boba here. Ask us." */
 function notHere(text: string): string {
   const said = ownWords(thing(mannerly(text.replace(/[?!.]+$/, ""))).replace(/^\d+ (?:(?:cases?|cs|boxe?s?|bags?|packs?) (?:of )?)?/i, ""));
-  return /^[\p{L}][\p{L}'’& -]{1,30}$/u.test(said) && said.split(/\s+/).length < 4 && !saysNo(said) && !tidy(said).every((w) => FILLER.has(w) || BREAKS.has(w) || POLITE.has(w)) ? `We don’t see ${/^[\p{Lu} ]+$/u.test(said) ? said : said.split(" ").map((w) => (RIVALS.has(w.toLowerCase()) ? proper(w.toLowerCase()) : w)).join(" ")} here. Ask us.` : "We don’t see that here. Ask us.";
+  return /^[\p{L}][\p{L}'’& -]{1,30}$/u.test(said) && said.split(/\s+/).length < 4 && !saysNo(said) && !tidy(said).every((w) => FILLER.has(w) || BREAKS.has(w) || POLITE.has(w) || /^(?:lbs?|pounds?|oz|ounces?|ml|gal(?:lons?)?)$/.test(w)) ? `We don’t see ${/^[\p{Lu} ]+$/u.test(said) ? said : said.split(" ").map((w) => (RIVALS.has(w.toLowerCase()) ? proper(w.toLowerCase()) : w)).join(" ")} here. Ask us.` : isOurs(text) || /^(?:what|wat|how|can|do|does|is|are|when|where|why|who)(?:['’]?s)?\b/i.test(text.trim()) ? "We can’t check that from here. Ask us." : "We don’t see that here. Ask us.";
 }
 /** Starts with a no and names nothing here: "not urgent", "no straws needed". */
 const isPassed = (part: string) => /^(?:(?:and|but|also) )?(?:it['’]?s |its )?(?:no|not|without|never|nothing|skip|hold|do ?n['’]?t|do not)\b/i.test(part.trim()) && !isOurs(part) && !read(part).all.some((w) => canLookUp(foodOf(w)) && !around(w));
@@ -1866,7 +1866,9 @@ export function find(asked: string, typed = asked.trim()): Found {
   if (none() && !found.unsure && !found.unread) {
     // "No straws left, need 3 boxes" is asking for straws.
     const low = found.heading === NOT_READ && /\b(?:no|out of|low on)\b[^,;.!?]*\b(?:left|out|low)\b|\b(?:out of|low on)\b/i.test(text) && !/\b(?:skip|cancel|hold)\b/i.test(text);
-    const elsewhere = (found.partners ?? []).length === 0 && (!found.heading || low) ? partnersFor(low ? text.replace(/[,;.]?\s*\b(?:we|i|please|pls)?\s*(?:need|send|get)\b[\s\S]*$/i, "") : text) : [];
+    // "Print our logo on 12 oz hot cups" already goes to printing.
+    const printed = /\b(?:logos?|print\p{L}*|custom\p{L}*|branded)\b/iu.test(text) && found.leads.some((lead) => lead.to?.includes("/printing"));
+    const elsewhere = !printed && (found.partners ?? []).length === 0 && (!found.heading || low) ? partnersFor(low ? text.replace(/[,;.]?\s*\b(?:we|i|please|pls)?\s*(?:need|send|get)\b[\s\S]*$/i, "") : text) : [];
     const fancy = /\bflavou?red\b/i.test(text) ? kindOf(read(text).all.find((w) => kindOf(w) && kindOf(w) !== "flavor") ?? "") : undefined;
     if (elsewhere.length > 0) Object.assign(found, { partners: elsewhere, heading: NOT_LISTED(elsewhere), missing: [], source: false, understood: false, leads: found.leads.filter((lead) => lead.to) });
     else if (!found.heading && fancy) found.related = PRODUCTS.filter((p) => flavored(p) && KINDS[fancy]!(p, true) > 0);
@@ -1936,7 +1938,7 @@ function answer(whole: string, typed: string): Found {
   }
   onlyThat(refusals.text, found, limited !== undefined);
   // "2 Kona Fancy" isn't the other Kona.
-  if (/\bkona fancy\b/i.test(refusals.text) && !/\bmocha\b|\bkona\b[\s\S]*\bkona\b/i.test(refusals.text)) {
+  if (/\bkona fancy\b/i.test(refusals.text) && cut(visible(query)).length < 2 && !/\bmocha\b|\bkona\b[\s\S]*\bkona\b/i.test(refusals.text)) {
     const other = (p: Product) => p.id !== "kona-mocha";
     if (found.items.some((p) => p.id === "kona-fancy")) [found.items, found.related] = [found.items.filter(other), found.related.filter(other)];
   }
