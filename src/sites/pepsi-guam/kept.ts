@@ -44,6 +44,10 @@ const clearer = (text: string) =>
     .replace(new RegExp(`(?<=[a-z\\d][ ,]*)[(]?\\b(?:no|not|without) (?:a&w )?${PACK}[)]?(?: please)?(?=,? (?:and|&) |, |(?<=[)]) )`, "gi"), "; ")
     .replace(new RegExp(`(?<=\\b(?:no|not|without) ${PACK}(?:(?: or)? ${PACK})*), `, "gi"), "; ")
     .replace(/, (?=(?:bottles|cans|syrup) only\b)/gi, "; ")
+    // "Pepsi cans, Dew (no cans)": the cans they named first still stand, so the last ones are the Dew's.
+    .replace(new RegExp(`(${BRAND})((?: ${PACK})?),? [(]?(?:no|not|without) (${PACK})[)]?(?=[.! ]*(?:$|please|pls|thanks))`, "i"), (whole, brand: string, pack: string, no: string, at: number, all: string) => (all.slice(0, at).toLowerCase().includes(no.toLowerCase()) ? `${brand}${pack}; no ${brand} ${no}` : whole))
+    // "Diet Pepsi, no diet or regular Dr Pepper": with a diet one asked for, the "no diet" is the Dr Pepper's.
+    .replace(new RegExp(`\\bno diet or (regular|zero|zero sugar) (${BRAND})`, "gi"), (whole, other: string, brand: string, at: number, all: string) => (/\bdiet\b/i.test(all.slice(0, at) + all.slice(at + whole.length)) ? `no diet ${brand} or ${other} ${brand}` : whole))
     // "No tea, just Brisk", "no Gatorade except Zero": one kind of what they turned down is what they want.
     .replace(/^ *no (?:the |any )?(?:teas?|waters?|root beers?|colas?|sodas?|punch|dew|mountain dew|gatorade|cans)[,;.]? (?:but |and )?(?=(?:just|only|except(?: for)?) )/i, "")
     .replace(/^ *except(?: for)? /i, "just ")

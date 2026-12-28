@@ -10,7 +10,7 @@ import { RangePage } from "./RangePage";
 import { missing } from "./missing";
 import { ASK_CONTACT, product, type Product } from "./data";
 import { inTheirWords, requestFor } from "./ask";
-import { load, refuses } from "./useSearch";
+import { leaves, load, refuses } from "./useSearch";
 import "./theme.css";
 
 export interface AskRequest {
@@ -25,6 +25,8 @@ export interface AskRequest {
   typed?: boolean;
   /** How many times the item was taken off before they asked about it again. */
   again?: number;
+  /** The box holds what they left there the last time. */
+  left?: boolean;
 }
 
 /** The glass from the counter, for the browser's tab. */
@@ -77,18 +79,23 @@ export default function PepsiGuamSite() {
     setAsk(null);
   };
   /** Their words in the box turn down the drink on the sheet. Our own question names it too, so that isn't read. */
-  const turnsDown = ({ id, suggest, typed, question }: AskRequest, text: string) => id !== undefined && refuses(text.replace(suggest ?? (typed ? "" : question), ""), product(id));
+  const turnsDown = ({ id, suggest, typed, question }: AskRequest, text: string, by = refuses) => id !== undefined && by(text.replace(suggest ?? (typed ? "" : question), ""), product(id));
   const open = (about: AskRequest) => {
     void load().catch(() => undefined);
     const asked = about.typed && turnsDown(about, about.question) ? inTheirWords(about.question, "Do you have something that fits, and what would it cost us?") : about;
     const key = JSON.stringify(asked);
     const left = takenOff.current.get(key);
-    const request = left?.text === undefined ? { ...asked, again: left?.again } : { ...asked, question: left.text, suggest: asked.typed ? asked.suggest : asked.question, typed: true, again: left.again };
+    const request = left?.text === undefined ? { ...asked, again: left?.again } : { ...asked, question: left.text, suggest: asked.typed ? asked.suggest : asked.question, typed: true, again: left.again, left: true };
     opened.current = { key, again: left?.again ?? 0 };
     seen.current = { text: request.question, off: false };
     if (!window.history.state?.kitSheet) window.history.pushState({ ...window.history.state, kitSheet: `ask-${Date.now()}` }, "");
     setAsk(request);
   };
+  // Words left from the last time are read again before Preview. The sheet leaves alone the ones it opened with, so once
+  // it's open they stop being those.
+  useEffect(() => {
+    if (ask?.left) setAsk({ ...ask, question: "", left: false });
+  }, [ask]);
   useEffect(() => {
     const onPop = () => {
       if (!window.history.state?.kitSheet) shut();
@@ -111,14 +118,7 @@ export default function PepsiGuamSite() {
         <div
           ref={sheet}
           style={{ display: "contents" }}
-          onSubmitCapture={() => {
-            look();
-            // "No Pepsi" from the last time, sent again as it was. The sheet asks about words they've just changed, and these
-            // are the ones it opened with, so the drink they took off then comes off now.
-            if (!ask.typed || seen.current.text !== ask.question || !turnsDown(ask, ask.question)) return;
-            sheet.current?.querySelector<HTMLButtonElement>(".kit-remove")?.click();
-            seen.current.off = true;
-          }}
+          onSubmitCapture={look}
           {...missing}
           onClickCapture={(e) => {
             // "No Pepsi" written under Pepsi: the sheet asks if they still mean it, and this is their no.
@@ -132,7 +132,7 @@ export default function PepsiGuamSite() {
           }}
         >
           {/* The sheet keeps a removed item off for the same title. A space after it is a new one, and nobody sees it. */}
-          <AskSheet title={ask.title + " ".repeat(ask.again ?? 0)} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" refused={(text) => turnsDown(ask, text)} onClose={shut} />
+          <AskSheet title={ask.title + " ".repeat(ask.again ?? 0)} about={ask.about} contact={ASK_CONTACT} question={ask.question} suggest={ask.typed ? ask.suggest : ask.question} typed={ask.typed} messageLabel="Question from the website:" refused={(text) => turnsDown(ask, text, leaves)} onClose={shut} />
         </div>
       )}
     </SiteFrame>

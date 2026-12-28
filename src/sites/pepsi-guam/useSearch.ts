@@ -11,6 +11,7 @@ type WhileTyping = (text: string, found: Found) => Found | undefined;
 let ready: LookUp | undefined;
 let begun: WhileTyping | undefined;
 let turnedDown: ((text: string, item: Product) => boolean) | undefined;
+let movedOn: typeof turnedDown;
 let coming: Promise<void> | undefined;
 export const load = () =>
   (coming ??= import("./typing").then(
@@ -18,6 +19,7 @@ export const load = () =>
       ready = m.lookUp;
       begun = m.whileTyping;
       turnedDown = m.turnedDown;
+      movedOn = m.movedOn;
     },
     (error: unknown) => {
       coming = undefined;
@@ -27,6 +29,9 @@ export const load = () =>
 
 /** Whether these words turn this drink down. It comes with the search, so until then nothing is. */
 export const refuses = (text: string, item: Product): boolean => turnedDown?.(text, item) ?? false;
+
+/** Whether these words, in the Ask box, turn this drink down or have moved on to something else. */
+export const leaves = (text: string, item: Product): boolean => movedOn?.(text, item) ?? false;
 
 /** The search, once it's here. `failed` when it couldn't be fetched; the next letter typed tries again. */
 export function useSearch(query: string): { lookUp?: LookUp; whileTyping?: WhileTyping; failed: boolean } {

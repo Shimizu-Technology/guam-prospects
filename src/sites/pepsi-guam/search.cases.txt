@@ -4679,3 +4679,9 @@ mug no bottles or syrup, only 12oz cans | nothing ? no
 crush no cans or syrup, only 20oz bottles | nothing ? no
 no 20oz bottles, crush or mountain dew | = orange-crush-cans strawberry-crush-cans dew-cans dew-bib // baja-blast
 no fountain, pepsi | ~ pepsi-20oz pepsi-cans
+forget pepsi, I need 2 mug | ~ mug-bib
+forget the pepsi. 2 cases mug | ~ mug-bib
+never mind the pepsi, 2 cases mug | ~ mug-bib
+we no longer need the pepsi, just mug | ~ mug-bib
+I dont want pepsi anymore, mug please | asks: Did you want Mug? Yes, Mug / No Mug
+no 12 oz cans, just the 20 oz bottles | = pepsi-20oz dr-pepper-20oz aw-root-beer-20oz

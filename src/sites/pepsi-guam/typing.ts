@@ -4,19 +4,34 @@
  * still has the last word, and a "no" is always its own to read.
  */
 import { dietRequest } from "../../kit/diet";
+import { turnsAway } from "../../kit/guard";
 import { requestFor, inTheirWords } from "./ask";
 import { PRODUCTS, type Product } from "./data";
-import { kept } from "./kept";
+import { kept, turnedDown } from "./kept";
 import { lookUp as search, type Found } from "./lookup";
 import { WORDS } from "./names";
 
 export { refused, turnedDown } from "./kept";
 
+
 /** The search, and then a last look that nothing they turned down is on it. When we asked which they meant, `as` is their answer. */
 export const lookUp = (text: string, as?: string): Found => kept(as ?? text, search(text, as));
 
+/**
+ * For the Ask sheet: their words turn down the drink they tapped, or have moved on without naming it ("actually I want the
+ * Mug instead", "not this one"). With no name to go by the kit only says whether they've moved on, and the search says
+ * whether it's to this same row: "can I get Pepsi instead" is, and on the cans "the 20 oz bottles instead" isn't.
+ */
+export function movedOn(text: string, item: Product): boolean {
+  if (turnedDown(text, item)) return true;
+  if (!turnsAway(text, "")) return false;
+  // "Mug in 12 oz instead" finds the syrup only as the nearest thing, so that isn't the same row either.
+  const { hits, differs } = lookUp(text.replace(/\binstead\b(?! of\b)/gi, "").trim());
+  return Boolean(differs) || !hits.some((h) => h.item.id === item.id);
+}
+
 /** Any word that may turn a drink down or change an order. Then only the search itself says what to show. */
-const TURNS = /\b(?:no|non|not|none|nothing|never|nope|without|w\/o|except\w*|but|minus|skip|hold|omit|avoid|exclud\w*|cancel\w*|remove|drop|stop|scratch|leave|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t|wont|won['’]t|just|only|strictly|instead|swap|sub|substitute|switch|replace|change|actually|banned|allerg\w*|out|86)\b/i;
+const TURNS = /\b(?:no|non|not|none|nothing|never|nope|forget|nvm|longer|any ?more|without|w\/o|except\w*|but|minus|skip|hold|omit|avoid|exclud\w*|cancel\w*|remove|drop|stop|scratch|leave|dont|don['’]t|doesnt|doesn['’]t|cant|can['’]t|wont|won['’]t|just|only|strictly|instead|swap|sub|substitute|switch|replace|change|actually|banned|allerg\w*|out|86)\b/i;
 
 const plain = (text: string) =>
   text
@@ -94,6 +109,8 @@ function begun(text: string, found: Found): Found | undefined {
   const calm: Found = { ...found, lost: [], unseen: undefined, differs: undefined, near: undefined };
   if (TURNS.test(text) || dietRequest(text)) return card ? found : read(found) ? calm : undefined;
   const words = plain(text);
+  // Reading the start of a word takes several searches. In a long message that would slow the keys down, so it waits for the word.
+  if (words.length > 25) return card ? found : read(found) ? calm : undefined;
   const joined = (items: Product[]): Found => {
     const shown = new Set(calm.hits.map((h) => h.item));
     const more = items.filter((item) => !shown.has(item));
