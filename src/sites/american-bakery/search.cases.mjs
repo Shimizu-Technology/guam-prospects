@@ -1034,6 +1034,18 @@ for (const [a, isA] of PAIRED) {
   for(const [row,text,w] of [["Pullman","can I get the 24 oz",true],["Pan de Leche, Large","can I get the small",true],["Japanese Pullman, Half Loaf","no half, whole loaf please",true],["Texas Toast, Uncut Loaf","no uncut please",true],["Pumpkin Pie","can I get the 9 inch",false]])t(row,text,w);
 }
 
+/* 10zf. A bread that isn't on the list, turned down beside one that is: they see what they'd see without it. */
+{
+  const shown = (text) => anyRow(find(text)).map((b) => b.name).join(" | ");
+  for (const want of ["wheat bread", "pita", "taro rolls"]) for (const not of ["hoagie rolls", "hoagies", "sub rolls", "sandwich rolls", "kaiser rolls", "kaisers", "baguettes", "ciabatta", "english muffins", "burger buns"]) for (const frame of ["W, no N", "already have N. looking for W", "swap W in for the N", "W y N n", "W x N"]) {
+    const text = frame.replace("W", want).replace("N", not);
+    typedAll.push(text);
+    count += 1;
+    if (shown(text) !== shown(want)) wrong.push(`${text}: ${shown(text) || "nothing"}`);
+  }
+  for (const [text, want] of [["2 dz pita scratch that 3 dz hamburger buns", "hamburger buns"], ["2 cs pita, scratch that, 3 cs focaccia", "focaccia"]]) { count += 1; if (shown(text) !== shown(want)) wrong.push(`${text}: ${shown(text)}`); }
+}
+
 /* 10u. A complaint nobody taught the search. What it's about never stands in the list beside the rest of the order. */
 const COMPLAINTS = ["is overkill", "are too soft for us", "was a flop", "cost too much", "went stale", "sat on the shelf", "got sent back", "need not apply", "didn't sell", "won't work", "we have plenty of", "make people mad", "can stay there"];
 const ABOUT = [["wheat", (b) => /wheat/i.test(b.name)], ["king size", (b) => /king/i.test(b.name)], ["the japanese ones", (b) => /japanese/i.test(b.name)], ["taro", (b) => /taro/i.test(b.name)], ["brioche", (b) => /brioche/i.test(b.name)], ["the uncut one", (b) => /uncut/i.test(b.name)], ["raisin", (b) => /raisin/i.test(b.name)], ["the 28 oz", (b) => /28 oz/.test(b.pack)], ["the ones with seeds", (b) => /seeds/i.test(b.name)], ["the spanish one", (b) => /spanish/i.test(b.name)]];

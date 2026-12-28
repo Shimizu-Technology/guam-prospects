@@ -1992,6 +1992,22 @@ const LIMITS_FIRST: Rules = [
   [/\b(\p{L}+(?: \p{L}+)* (roll|bun|loa|bread|muffin|pie)\p{L}*) instead of (?:the |our )?(?:plain |regular )?\2(?:s|f|ves)?(?=\s*(?:[,;.!?\n]|$))/giu, "$1"],
 ];
 const saidFirst = (text: string) => LIMITS_FIRST.reduce((x, [from, to]) => x.replace(from, to as string), text);
+/** Breads people name that aren't on the list. Asked for, they get the closest. Turned down beside a bread, they say nothing about it. */
+const NOT_LISTED = "(?:(?:the|any|our|your|those) )?(?:(?:whole ?wheat|wheat|white|soft|plain|\\d+ ?-?inch) )?(?:(?:hoag(?:ie|y|ey)|kaiser|bolillo|ciabatta|baguette|brat(?:wurst)?|po ?boy|french|italian|hawaiian|telera|torpedo|rye|pumpernickel|naan)s?(?: (?:rolls?|buns?|breads?|loa(?:f|ves)|sticks?))?|(?:sub(?:marine)?|sandwich|hero|grinder|lobster|deli) (?:rolls?|buns?)|hoagies|heroes|tortillas?|croissants?|bagels?)(?![\\p{L}\\p{N}])";
+const besideIt = (all: string, before: string, after = "") => (namesBread(`${before} ${after}`) ? `${before} ${after}` : all);
+const NOT_THOSE: Rules = [
+  // "Wheat bread y hoagie rolls n", "wheat bread y pita n"
+  [new RegExp(`^\\s*${UP_TO} (?:y|yes)[,;]? ${NOT_LISTED} (?:n|no)[\\s.!]*$`, "iu"), (all: string, what: string) => (isBread(what) ? what : all)],
+  [new RegExp(`^\\s*${NOT_LISTED} (?:n|no)[,;]? ${UP_TO} (?:y|yes)[\\s.!]*$`, "iu"), (all: string, what: string) => (isBread(what) ? what : all)],
+  [new RegExp(`^\\s*${UP_TO} y[,;]? ${UP_TO} n[\\s.!]*$`, "iu"), (all: string, what: string, not: string) => (isBread(what) && isBread(not) ? `${what}, no ${not}` : all)],
+  // "Swap wheat bread in for the hoagie rolls", "swap the hoagie rolls for wheat bread"
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?:swap|switch|sub|substitute|trade|put|use|send|get|give me)(?: in)? ${UP_TO}(?: in)?(?: for| instead of| in place of| rather than) ${NOT_LISTED}${ENDS}`, "giu"), (all: string, what: string) => (isBread(what) ? what : all)],
+  [new RegExp(`(?<![\\p{L}\\p{N}])(?:swap|switch|sub|substitute|trade|replace|change)(?: out)? ${NOT_LISTED}(?: out)? (?:for|with|to|by) ${UP_TO}${ENDS}`, "giu"), (all: string, what: string) => (isBread(what) ? what : all)],
+  // "Already have hoagie rolls. Looking for wheat bread"
+  [new RegExp(`^([^]*?)(?:(?<=^|[,;.!?\\n]\\s*)|(?<=\\p{L}) (?:and |but |so )?)(?:(?:we|i|we['’]?ve|i['’]?ve|and|but) )*(?:(?:already|still) (?:have|got|has)|(?:have|got) (?:enough|plenty(?: of)?|lots of|tons of|extra)|(?:do not|don['’]?t|no longer) (?:need|want|like|use)|no|not|without|w ?\\/ ?o|minus|skip|hold|x|forget|never ?mind|nix|scratch|drop|cancel|instead of|rather than|except|besides) (?:enough |plenty of |some )?${NOT_LISTED}(?: anymore| any ?more| left| thanks| please| pls)*(?:\\s*[,;.!?\\n]|\\s*$|(?= (?:just|only|but|and|send|need|want|looking)\\b))([^]*)$`, "iu"), besideIt],
+  // "2 dz pita, scratch that, 3 dz hamburger buns"
+  [new RegExp(`^\\s*${UP_TO}[\\s,;.-]+(?:actually |no |wait )*(?:scratch|strike|forget|cancel|never ?mind) that(?! (?:order|one|idea|item)\\b)[\\s,;:.-]+${SEND_IT}([^;!?\\n]+)$`, "iu"), (all: string, first: string, then: string) => (namesBread(first) && namesBread(then) ? then : all)],
+];
 const TURNED_FIRST: Rules = [
   // "Pullman 24oz is too small, send the 28oz", "the 24 oz pullman is too small send 28"
   [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:the |our |your )?${UP_TO} (?:the )?${SIZE_NAME}(?: (?:one|ones|loaf|bag|size))? ${TOO}\\s*[,;.\\n]?\\s*${SEND_IT}(?:${SIZE_NAME}|(12|16|24|28))(?: (?:one|ones|loaf|bag|size|instead|please|pls))*${ENDS}`, "giu"), (all: string, what: string, _a: string, _b: string, size: string | undefined, named: string | undefined, n: string) => thatSize(all, what, size, named, n)],
@@ -2047,7 +2063,7 @@ const NOT_NOW: [RegExp, Plainer][] = [
 /** "No thanks on the pita, brioche please" */
 const NO_THANKS = new RegExp(`\\bno,? (?:thanks|thank (?:you|u)|thx) (?:on|to|for) (?:the |any |your )?${UP_TO}${ENDS}(?!\\s*,[^;.!?\\n]*\\b(?:and|or)\\b)`, "giu");
 function inOurLetters(asked: string): string {
-  const typed = [...LIMITS_FIRST, ...TURNED_FIRST, ...NOT_NOW].reduce((x, [from, to]) => x.replace(from, to as string), asked).replace(NO_THANKS, " , no $1 ; ");
+  const typed = [...LIMITS_FIRST, ...NOT_THOSE, ...TURNED_FIRST, ...NOT_NOW].reduce((x, [from, to]) => x.replace(from, to as string), asked).replace(NO_THANKS, " , no $1 ; ");
   let t = SHORT.reduce((text, [from, to]) => text.replace(from, to), wholeWheat(plainlySaid(withoutCourtesy(withoutWho(withoutCourtesy(typed))))));
   t = togetherAgain(t.replace(/\b(sixteen|twenty[ -]?four|twenty[ -]?eight)(?=[ -](?:oz|ounce))/gi, (n) => (/^s/i.test(n) ? "16" : /four/i.test(n) ? "24" : "28")));
   t = t.replace(WHT, (_, what: string) => `wheat ${what} and white `);
