@@ -1986,6 +1986,8 @@ const LIMITS_FIRST: Rules = [
   [new RegExp(`(?<![^,;.!?()\\n:])\\s*(?:no|not|cancel|drop|skip|hold|scratch|remove|without)(?: the| my| any)? ${UP_TO} ${A_SIZE}\\s*[,;.]\\s*${SEND_IT}(?:(?:just|only) )?(?:(?:singles?|single ones?|the single one)|${A_SIZE})(?: (?:one|ones|loaf|bag|size|only|instead|please|pls))*${ENDS}`, "giu"), (all: string, what: string, not: string, size: string | undefined) => (isBread(what) ? ` ${what}${size ? ` ${size}` : ""}, no ${not} ` : all)],
   // "No more 24 oz, go with the 28 oz pullman"
   [new RegExp(`(?<![^,;.!?()\\n:])\\s*no more (?:of )?(?:the )?${A_SIZE}\\s*[,;.]\\s*${SEND_IT}${UP_TO}${ENDS}`, "giu"), (all: string, not: string, what: string) => (isBread(what) ? ` ${what}, no ${not} ` : all)],
+  // "Butter roll instead of rolls": it's a roll too.
+  [/\b(\p{L}+(?: \p{L}+)* (roll|bun|loa|bread|muffin|pie)\p{L}*) instead of (?:the |our )?(?:plain |regular )?\2(?:s|f|ves)?(?=\s*(?:[,;.!?\n]|$))/giu, "$1"],
 ];
 const saidFirst = (text: string) => LIMITS_FIRST.reduce((x, [from, to]) => x.replace(from, to as string), text);
 const TURNED_FIRST: Rules = [

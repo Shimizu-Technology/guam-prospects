@@ -3426,8 +3426,7 @@ These come closest. Your question goes as you typed it.
 ~ Focaccia | Pita Bread
 
 » pita or not pita
-1 item
-= Pita Bread
+We may have read that wrong, so we haven’t guessed.
 
 » hot dog buns, not for Friday but Saturday
 2 items
@@ -4648,8 +4647,8 @@ If this is for an allergy, ask us: this list doesn’t show ingredients.
 = Pan de Sal
 
 » butter roll instead of rolls
-1 item
-= Butter Roll
+2 items
+= Butter Roll | Star Roll Butter
 
 » no need for wheat hot dog buns or focaccia
 We may have read that wrong, so we haven’t guessed.

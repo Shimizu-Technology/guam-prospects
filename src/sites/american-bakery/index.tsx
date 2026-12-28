@@ -186,10 +186,7 @@ export default function AmericanBakerySite() {
   useEffect(() => {
     untouched.current = !!ask && !ask.typed && !!ask.question && ask.question === ask.suggest;
   }, [ask]);
-  /** "asdf" can't be answered. The browser checks the reply for an @ or a phone number's seven digits before Preview goes on. */
-  const askForReply = (sheet: HTMLElement) => sheet.querySelector('[name="reply"]')?.setAttribute("pattern", ".*\\S@\\S.*|(\\D*\\d){7,}\\D*");
   const pickUp = (e: SyntheticEvent<HTMLElement>, done: boolean) => {
-    askForReply(e.currentTarget);
     const box = e.target;
     if (!(box instanceof HTMLTextAreaElement)) {
       // Remove, Put back and Add move the cursor there themselves.
@@ -214,7 +211,7 @@ export default function AmericanBakerySite() {
         <Route path="*" element={<Page title="Page not found"><MissingPage /></Page>} />
       </Routes>
       {ask && (
-        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onClickCapture={(e) => (reopen.onTap(e), pickUp(e, true))} onInputCapture={(e) => (askForReply(e.currentTarget), (untouched.current = false))}>
+        <div data-site={site.slug} className="kit-root ab-sheet-root" onInvalidCapture={sayWhatsMissing} onFocusCapture={(e) => pickUp(e, false)} onClickCapture={(e) => (reopen.onTap(e), pickUp(e, true))} onInputCapture={() => (untouched.current = false)}>
           <StillAsking key={JSON.stringify([ask.title, ask.about, ask.question])} ask={ask} onPreview={reopen.onPreview}>
             <AskSheet title={ask.title} about={ask.about} question={ask.question} suggest={ask.suggest} typed={ask.typed} messageLabel="Question from the website:" contact={{ label: BUSINESS.name, phone: BUSINESS.phone }} onClose={close} />
           </StillAsking>
