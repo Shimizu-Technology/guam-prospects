@@ -1,0 +1,44 @@
+{
+  "held": true,
+  "routes": ["", "fountain", "range", "harmon"],
+  "slug": "pepsi-guam",
+  "businessName": "Pepsi Guam Bottling",
+  "shortName": "Pepsi Guam",
+  "structure": "counter-wall-flip",
+  "preloadFonts": [
+    "barlow-condensed-latin-800-normal",
+    "ibm-plex-sans-latin-400-normal",
+    "ibm-plex-sans-latin-600-normal",
+    "ibm-plex-sans-latin-700-normal"
+  ],
+  "theme": {
+    "white": "#FFFFFF",
+    "steel": "#DFE7F0",
+    "blue": "#12307C",
+    "deep": "#0D2464",
+    "red": "#D11F26",
+    "blockwall": "#3A2C21",
+    "lamp": "#FFD58A",
+    "cream": "#FFF4E0",
+    "ink": "#0D1730"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "We have no cleared photos of the plant or the drinks, so the counter is drawn from scratch: steel, seven nozzles, a real pour over ice, and the block wall, boxes, hoses and tank behind it. Bottles and cans wear a plain color band with the name in our own type, never a logo."
+    }
+  },
+  "signatureMoment": {
+    "heading": "Front of the counter, behind the counter",
+    "story": "Pour one of seven drinks, then throw the switch. The counter turns around and the box feeding that drink is in the middle, plumbed to its own hose beside the CO2. The side and the drink stay in the address."
+  },
+  "system": {
+    "name": "One counter, seen from both sides",
+    "divisions": [
+      "Counter: the pour, and what is behind it",
+      "Fountain: the counter cut through the wall",
+      "Drinks: from the cooler out front to the boxes in back",
+      "Contact: the phone on the back room wall"
+    ]
+  }
+}
