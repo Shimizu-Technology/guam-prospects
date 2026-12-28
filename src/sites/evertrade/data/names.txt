@@ -189,8 +189,8 @@
 187|straws|Stirrer straw, Karat|5.25″|10,000 per carton||Black=C9101(Black); Red=C9101(Red)
 188|straws|Stirrer straw, Karat|7.75″|5,000 per carton (10 boxes of 500)|Its listing gives both 7.75″ and 7.5″|Black=C9100(Black); Red=C9100(Red)
 189|straws|Paper stir straw, unwrapped|5.25″|5,000 per case (10 boxes of 500)||Black and white=KE-C9451; Red and white=KE-C9452
-190|straws|Giant paper straw, wrapped, red and white spiral|10.25″|1,200 per case (4 bags of 300)||
-191|straws|Jumbo paper straw, wrapped, white|7.75″|2,000 per case (4 bags of 500)||
+190|straws|Giant paper straw, paper wrapped, red and white spiral|10.25″|1,200 per case (4 bags of 300)||
+191|straws|Jumbo paper straw, paper wrapped, white|7.75″|2,000 per case (4 bags of 500)||
 192|straws|Colossal straw, mixed, poly wrapped|9″|1,600 per case (40 × 40)||
 193|straws|Coffee stirrer, flat plastic, red with white stripe|5″|10/750 per case||
 194|gloves|Bib apron, full size||Sold each||White=BIA1; Green=BIA3GR; Red=BIA7R; Black, 3 pockets=BIA9BLK3

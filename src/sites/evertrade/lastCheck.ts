@@ -38,10 +38,14 @@ const ONE_WAY: [RegExp, string][] = [
   // "9 × 6″" is 9x6, and it's 9 inches and 6 inches.
   [/(\d+(?:\.\d+)?) ?(?:″|"|in(?:ch(?:es)?)?)? ?[x×] ?(\d+(?:\.\d+)?)(?: ?(?:″|"|in(?:ch(?:es)?)?(?![a-z])))?/gi, "$1x$2"],
   [/(\d) ?(?:″|")/g, "$1 in"],
+  // A roll is inches by feet: "12x200 ft" is one size, and "200 feet" and "200'" are its length.
+  [/(\dx\d+) ?(?:ft\b|feet\b|foot\b|['’](?![a-z]))/gi, "$1"],
+  [/(\d),(?=\d{3} ?-?(?:ft|feet|foot|['’])(?![a-z]))/gi, "$1"],
+  [/(\d)[ -]?(?:ft\b|feet\b|foot\b|['’](?![a-z]))/gi, "$1ft"],
   [/(\d)[ -]?(mic|mil|ply|comp)[a-z]*/gi, "$1$2"],
 ];
 const PARTS_OF_ONE: Record<string, string> = { "½": "5", "⅓": "33", "⅔": "67", "¼": "25", "¾": "75", "⅛": "125", "⅜": "375", "⅝": "625", "⅞": "875" };
-const oneWay = (said: string) => ONE_WAY.reduce((all, [way, put]) => (put === "$1." ? all.replace(way, (_, n: string, part: string) => `${n || 0}.${PARTS_OF_ONE[part]}`) : all.replace(way, put)), said);
+export const oneWay = (said: string) => ONE_WAY.reduce((all, [way, put]) => (put === "$1." ? all.replace(way, (_, n: string, part: string) => `${n || 0}.${PARTS_OF_ONE[part]}`) : all.replace(way, put)), said);
 /** A row's own words, with each measurement in a size and each end of a range said in full. */
 const rowWay = (said: string) =>
   oneWay(said.replace(/(\d+(?:\.\d+)?)[–-](\d+(?:\.\d+)?)( ?(?:oz|gal|″|in)(?![a-z]))/gi, "$1$3 ; $2$3").replace(/\b([2-9]) comp[a-z]*/gi, "$1 comp ; compartments"))
@@ -52,6 +56,7 @@ const lettered = (said: string) => said.replace(/^(?:XXL|XL|[SML])$/, (hit) => (
 /** What else a listing's own words say it is. */
 const MADE: [RegExp, string][] = [
   [/styrofoam/i, "foam"],
+  [/hardwood|wooden/i, "wood"],
   [/bagasse/i, "compostable"],
   [/\bfilm wrap\b/i, "plastic"],
   [/toilet tissue/i, "toilet paper"],
@@ -65,7 +70,7 @@ const MADE: [RegExp, string][] = [
  * Everything a row prints about the thing itself, one line for each code in it. Left out: how it's packed ("50 to a sleeve"
  * isn't its size), what it goes with ("for 12 oz cups", "lids sold separately"), and a list of handle colors to pick from.
  */
-export function printed(one: Item, wraps = false): { code?: string; text: string }[] {
+export function printed(one: Item, wraps = false): { code?: string; size?: string; text: string }[] {
   const title = (wraps ? one.title : one.title.replace(/\b(?:paper|poly|cello) wrapped\b/gi, "wrapped")).replace(/\((China|Japan|Taiwan)\)/gi, " made in $1 ");
   const about = (one.detail ?? "")
     .replace(/\b(?:For|Listed (?:for|as|two)|Does not fit|Its listing|Rolls, and|Lids sold|Handle color|The [\d.]+ oz has)\b[^.]*\.?/g, " ")
@@ -78,9 +83,14 @@ export function printed(one: Item, wraps = false): { code?: string; text: string
   const sizes = (one.size ?? "").split(", ");
   const unit = / ?(?:oz|″)$/.exec(one.size ?? "")?.[0] ?? "";
   // "12, 18, 24″" under one code: one way to look for each.
-  if (codes.length < 2) return sizes.map((size, i) => ({ ...(codes[0] && { code: codes[0][1] }), text: rowWay(`${all} ; ${lettered(size)}${i + 1 < sizes.length ? unit : ""} ; ${codes[0]?.[1] ?? ""}`) }));
+  if (codes.length < 2) return sizes.map((size, i) => ({ ...(codes[0] && { code: codes[0][1] }), ...(sizes.length > 1 && { size: i + 1 < sizes.length ? size : size.slice(0, size.length - unit.length) }), text: rowWay(`${all} ; ${lettered(size)}${i + 1 < sizes.length && !size.endsWith(unit) ? unit : ""} ; ${codes[0]?.[1] ?? ""}`) }));
   // A label that gives the size stands for it. A color doesn't.
   const sized = sizes.length > 1 || / to /.test(one.size ?? "");
+  // Foil and film are inches by feet: "12 × 200" is a 200 ft roll. Pallet wrap says how many rolls first.
+  if (one.group === "wraps") {
+    const long = (label: string) => label.replace(/^(?:4 × )?(\d+) × (\d{3,4})(?!\d)/, (_, wide: string, feet: string) => `${wide}x${feet} ; ${wide} in ; ${feet} ft`).replace(/(\d),(\d{3})/g, "$1$2");
+    return codes.map(([label, code]) => ({ code, text: `${oneWay(`${all} ; ${long(label)}`)} ; ${/^Sheets/.test(label) ? "sheet" : "roll"} ; ${code}` }));
+  }
   return codes.map(([label, code]) => ({ code, text: rowWay(`${all} ; ${label}${sized && /^[\d.½¼¾⅓⅔]+$/.test(label) ? unit : ""} ; ${sized && /\d|^(?:x-)?(?:small|medium|large)|^xx?l/i.test(label) ? "" : (one.size ?? "")} ; ${code}`) }));
 }
 

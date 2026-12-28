@@ -11,6 +11,7 @@ import { AFTER_NUMBER, DIVIDED, NO_NUMBER, NO_WALLS, numbersAt, refusedIn, sayRe
 import { pairSubject, type CupLids } from "./pairs";
 import { lastCheck, namedNos, onlyNos, sorted, struckIn, turnsDown as refusesIt } from "./lastCheck";
 
+import { linesOf, printedNos, type PrintedNo } from "./printedNos";
 import { settled } from "./settled";
 import { asWritten, codesJoined, written, type Spelling } from "./written";
 
@@ -67,6 +68,8 @@ export interface Answer {
   unclear?: boolean;
   /** Codes they turned down, for the codes inside a row. */
   noCodes?: string[];
+  /** One size of several under one code, turned down: "79|12". */
+  noSizes?: string[];
   /** A place on the site that answers it. */
   go?: { to: string; say: string };
 }
@@ -252,7 +255,7 @@ const SIMILAR: [RegExp, RegExp][] = [
   [/\bsolo\b/, /^(Clear|Squat) plastic cup/],
   [/\bdixie\b/, /^Paper cup/],
   [/\bsaran\b/, /^(PVC|Meat) film wrap/],
-  [/^(?:\w+ )*paper straw$/, /straw, paper wrapped/],
+  [/^(?:\w+ )*paper straw$/, /^(?!.*\bpaper straw).*straw, paper wrapped/i],
 ];
 /** What the list says about the near ones, when that's the point. */
 const SIMILAR_TITLE: [RegExp, string][] = [[/\bpaper straw$/, "Straws wrapped in paper"]];
@@ -2872,22 +2875,127 @@ export function turnsDown(typed: string, rows: [label: string, value: string][])
   return shown.length > 0 && !named.some((one) => mine.some((row) => shown.includes(row) && (!code || codesLeft(row, one).some(([, each]) => each === code) && (!codesAsked(row, one).length || codesAsked(row, one).some(([, each]) => each === code)))));
 }
 const LEAST_PACKED = /,?\s*\b(?:(?:with )?(?:no|not) (?:fewer|less) than|at least|min(?:imum)?(?: of)?) (?:\d+|two|three|four|five|six|eight|ten|twelve) (?:per|to a|in a|a|each) (?:pack|sleeve|case|box|bag)\b|(?<=\b(?:no|not|without) [a-z][a-z -]+) \d+[ -]?(?:pack|pk)\s*$/i;
-/** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
+/** Why they don't want it isn't part of what they don't want: "no foam, our customers hate styrofoam", "not latex cuz im allergic". */
+const WHY = new RegExp(
+  `(\\b(?:no|not|non|without|w/o|never|(?:do not|don['’]?t) (?:want|need|send))\\b[^;.\\n]*?)(${[
+    ",?\\s+(?:because|'?cause|cuz|coz|cos|bc|b/c|since|due to|on account of|as (?=(?:we|i|our|my|they|the)\\b))(?![a-z])[^,;.\\n]*",
+    "\\s*[,;(–—-]+\\s*(?:our|my|the|some) (?:[a-z]+ )?(?:customers?|guests?|clients?|kids|boss|owner|staff|people|crew|diners|regulars|parents|chef|cook|manager|church|school|health dep(?:artmen)?t|mayor|law|island)\\b(?: (?:all|really|just|always|also))* (?:hates?|hated|dislikes?|(?:do|does)(?: not|n['’]?t) (?:like|allow|want)|dont like|complain(?:s|ed)?|can['’]?t (?:stand|have)|(?:is|are|got) (?:allergic|sick|tired|against)|banned|bans|said no|says no|won['’]?t (?:use|allow|take))\\b[^,;.\\n]*",
+    "\\s*[,;(–—-]+\\s*(?:we|i|they)(?:['’]ve|['’]?re|['’]?m| have| are| am| all| just| already| really| finally)* (?:switched|switching|hate|dislike|don['’]?t (?:like|use|allow)|moved (?:away|off|on)|stopped|quit|gave up|got rid|allergic)\\b(?! (?:to|from) [a-z]+ (?:cups?|plates?|bags?|gloves?))[^,;.\\n]*",
+  ].join("|")})`,
+  "gi",
+);
+/** "100 per box" is one way to pack, not a thing of its own, and "foil pans full deep, lids for them" is pans with their lids. */
+const JOINED: [RegExp, string][] = [
+  [/(?<=[a-z]\w* )(\d[\d,]*) (?:pcs? |ct )?(?:per|to a|in a) (?:box|bx)\b/gi, "$1/box"],
+  [/(\b(?:foil|alumi?num|steam table|hotel|half|full)(?: size)?(?: foil)? pans?\b[^,;.\n]*),? (?:and )?((?:lids|covers|tops)) (?:for|to fit|that fit) (?:them|those|these|it)\b/gi, "$1 with $2"],
+];
+const joinedUp = (typed: string) => JOINED.reduce((all, [way, put]) => all.replace(way, put), typed);
+const withoutWhy = (typed: string) => (typed.length > 1500 ? typed : typed.replace(WHY, (all, no: string, why: string) => (/\d|\b(?:need|send|order|bring|get|just|only|instead)\b/i.test(why) ? all : no)));
+/** Whatever they typed is held against what the list prints, and read once more without its last few words when that's what stood in the way. */
 export const search = (query: string, group = ""): Answer => {
-  // "16 oz cups, no fewer than six per pack": the cups, and the packs beside them.
-  const rest = query.replace(LEAST_PACKED, "");
-  if (rest !== query && rest.trim() && !/\b(?:no|not|without)\s*$/i.test(rest)) return { ...asSaid(search(rest, group), query.trim(), rest.trim()), left: true };
-  let answer = beforeLast(query, group);
-  const { text, asks, lines, off } = settled(query, WORDS);
-  // A question about why there's none, or a line saying they've run out, isn't a no.
+  const one = joinedUp(query);
+  if (one !== query) {
+    const next = asSaid(search(one, group), query.trim(), one.trim());
+    const said = (title: string) => title.replace(/(\d)\/box\b/g, "$1 per box");
+    return { ...next, ...(next.title && { title: said(next.title) }), ...(next.parts && { parts: next.parts.map((part) => ({ ...part, title: said(part.title) })) }) };
+  }
+  const plain = withoutWhy(query);
+  if (plain !== query && /[a-z]/i.test(plain)) {
+    const next = asSaid(search(plain, group), query.trim(), plain.trim());
+    const { typed, marked, names } = readAs(query);
+    return lastLook(next, typed, namedNos(typed, typed, names), marked, typed, names) ?? { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
+  }
+  const answer = foundBy(query, group);
+  const { rest, nos } = printedNos(query, namesAThing);
+  const breaks = nos.some((no) => no.sure && (answer.parts?.map((part) => part.answer) ?? [answer]).flatMap(everyRow).some((one) => linesOf(one).every(no.has)));
+  if (!nos.length || rest === query || !/[a-z]{3}/i.test(rest) || (saidPlainly(answer) && !breaks && !nos.some((no) => no.only))) return answer;
+  return withoutPrinted(rest, nos, query, group) ?? answer;
+};
+const namesAThing = (word: string) => KIND.test(single(word.toLowerCase())) || LID_WORD.test(single(word.toLowerCase()));
+/** It says plainly what fits. */
+const saidPlainly = (answer: Answer): boolean => some(answer) && !answer.left && !answer.unclear && (answer.parts ? !answer.also && answer.parts.every((part) => saidPlainly(part.answer)) : answer.found.length > 0 || answer.chart !== undefined);
+const COUNTED = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** "Bread knife 10 not 12": a bread knife in 10, and then not the 12. Nothing when that reads no better. */
+function withoutPrinted(rest: string, nos: PrintedNo[], query: string, group: string): Answer | undefined {
+  // "98 mm lids no 1,000 per case" is about lids, not the cups they go on.
+  const packs = nos.filter((no) => no.pack !== undefined);
+  const lids = packs.length && /\blids?\b/i.test(rest) && !/\b(?:cups?|containers?|bowls?|pans?)\b/i.test(rest);
+  const base = (lids ? justLids(`${rest}, no cups`, group) : undefined) ?? search(rest, group);
+  // A word some listing has, in an order of several things, may be about any of them.
+  if (!saidPlainly(base) || (base.parts && nos.some((no) => !no.sure))) return undefined;
+  const said = nos.map((no) => no.said);
+  const lines = query.toLowerCase().split(/[;\n]|,(?!\d{3})/).map((line) => ({ line: flat(line), nos: nos.filter((no) => flat(line).includes(flat(no.said).replace(/per[a-z]+$|ft$|gauge$/, ""))) }));
+  /** The nos on the same line as a part of an order, or all of them when no line has it. */
+  const of = (title: string) => lines.find((one) => one.nos.length && one.line.includes(flat(title)))?.nos ?? [];
+  const placed = base.parts?.some((part) => of(part.title).length);
+  const take = (answer: Answer, mine: PrintedNo[]): Answer | undefined => lessPrinted(answer, mine);
+  const { typed, marked, names } = readAs(query);
+  let next: Answer | undefined;
+  if (base.parts) {
+    const parts = base.parts.flatMap((part) => {
+      const mine = placed ? of(part.title) : nos;
+      const kept = take(part.answer, mine);
+      return kept ? [{ title: mine.length ? `${part.title}, no ${orLast(mine.map((no) => no.said))}` : part.title, answer: kept }] : [];
+    });
+    if (parts.length < base.parts.length) return undefined;
+    next = { ...base, parts, found: [...new Set(parts.flatMap((part) => part.answer.found))] };
+  } else next = take(base, nos);
+  const mine = next && asSaid(next, query.trim(), rest);
+  // What's left was already looked over. A no that's only a word is looked over with all they typed.
+  const looked = mine && (nos.every((no) => no.sure || /^[\d.,]+$/.test(no.said)) ? mine : lastLook(mine, typed, namedNos(typed, typed, names), marked, typed, names));
+  if (!looked) {
+    if (base.parts || !packs.length) return undefined;
+    // Every one of them comes that way. That's worth saying, and what to ask.
+    const rows = rowsOf(base, !base.chart || Boolean(lids));
+    const name = nameAsked(read(rest)) || rest;
+    const pack = packs[0]!.said;
+    const have = rows.length === 1 ? `The one ${name.replace(/[a-z]+$/, (last) => single(last))} listed comes ${pack}` : `${rows.length === 2 ? "Both" : `All ${COUNTED[rows.length] ?? rows.length}`} ${name} list ${/ per case$/.test(pack) ? pack.replace(/ per case$/, "") : pack}`;
+    return { ...none(read(query)), raw: query.trim(), head: `${have}. Ask about smaller packs.`, left: true };
+  }
+  if (!saidPlainly(looked)) return undefined;
+  if (looked.parts) return looked;
+  const name = rest.replace(/^(?:(?:i|we|just|only|need|want|get|send|looking for|some|please|pls|do you have|the) )+/i, "").replace(/[\s.!?]+$/, "");
+  const plain = !looked.title || /^Results for/.test(looked.title) ? (/\b(?:no|not)\b|\n/i.test(rest) || name.length > 44 ? undefined : capital(name)) : looked.title;
+  return { ...looked, title: plain ? `${plain}, no ${orLast(said)}` : resultsFor(query.trim()) };
+}
+/** The answer without the rows, codes and sizes that print any of these. */
+function lessPrinted(answer: Answer, nos: PrintedNo[]): Answer | undefined {
+  if (!nos.length) return answer;
+  const gone = new Set<Item>();
+  const codes: string[] = [];
+  const sizes: string[] = [];
+  for (const one of everyRow(answer)) {
+    const lines = linesOf(one);
+    const out = lines.filter((line) => nos.some((no) => no.has(line)));
+    if (out.length === lines.length) gone.add(one);
+    else if ((one.codes ?? []).length > 1) codes.push(...out.map(({ code }) => flat(code!)));
+    else sizes.push(...out.flatMap(({ size }) => (size ? [`${one.id}|${size}`] : [])));
+  }
+  const kept = gone.size ? leaving(answer, gone) : answer;
+  return kept && { ...kept, ...(codes.length && { noCodes: [...new Set([...(answer.noCodes ?? []), ...codes])] }), ...(sizes.length && { noSizes: [...new Set([...(answer.noSizes ?? []), ...sizes])] }) };
+}
+const everyRow = ({ found, near, more, chart }: Answer): Item[] => [...new Set([...found, ...near, ...more.flatMap(({ items }) => items), ...(chart ? [...chart.sold, ...chart.lids, ...chart.cups.flatMap((cup) => [...cup.ids, ...cup.lids.flat(), ...(cup.ask ?? []).flat()]).map(itemOf)] : [])])];
+/** What the last look reads: their own words, or the plain way they were put, with each new line marked. */
+function readAs(query: string) {
+  const { text, asks, lines } = settled(query, WORDS);
   const said = asks || (!/\b(?:no|not)\b/i.test(text) && text !== query) ? text : query;
-  // "No black lids, 12 oz cups with clear lids": a new line starts at the cups, and it's marked for the check.
   const marked = (one: string) => (lines ?? []).reduce((all, line) => {
     const at = all.toLowerCase().lastIndexOf(line.toLowerCase());
     return at > 0 ? `${all.slice(0, at).replace(/(?:[\s,&]|\band\b)+$/i, "")}; need ${all.slice(at)}` : all;
   }, one);
-  const typed = marked(said);
   const names = (word: string) => KIND.test(single(word)) || LID_WORD.test(single(word)) || (/\d{3}|[a-z]\d|\d[a-z]/.test(word) && CODES.has(word));
+  return { typed: marked(said), text, asks, marked, names };
+}
+/** The search as typed, read one way however it's spelled, with one last look at every row it brings back. */
+const foundBy = (query: string, group = ""): Answer => {
+  // "16 oz cups, no fewer than six per pack": the cups, and the packs beside them.
+  const rest = query.replace(LEAST_PACKED, "");
+  if (rest !== query && rest.trim() && !/\b(?:no|not|without)\s*$/i.test(rest)) return { ...asSaid(search(rest, group), query.trim(), rest.trim()), left: true };
+  let answer = beforeLast(query, group);
+  const { off } = settled(query, WORDS);
+  // A question about why there's none, or a line saying they've run out, isn't a no.
+  // "No black lids, 12 oz cups with clear lids": a new line starts at the cups, and it's marked for the check.
+  const { typed, text, asks, marked, names } = readAs(query);
   const nothing: Answer = { ...none(read(query)), raw: query.trim(), head: CANT_TELL, left: true };
   if (!asks && (onlyNos(typed, names, single) || unprinted(query))) return nothing;
   // Said without a "no", or with it after the thing: what's wanted first, then each no said plainly.
@@ -2933,7 +3041,9 @@ function lastLook(answer: Answer, typed: string, nos: ReturnType<typeof namedNos
   if (!some(answer)) return next;
   const { gone, codes } = lastCheck(next, typed, nos, whole, struck);
   if (codes.length) next.noCodes = [...new Set([...(answer.noCodes ?? []), ...codes.map(flat)])];
-  return gone.size ? leaving(next, gone) : next;
+  // Lengths, packs, gauges and codes, which the check above doesn't read the way a listing prints them.
+  const left = gone.size ? leaving(next, gone) : next;
+  return left && lessPrinted(left, printedNos(typed, namesAThing).nos.filter((no) => no.sure));
 }
 const beforeLast = (query: string, group: string): Answer => {
   looksLeft = 60;
@@ -3665,6 +3775,12 @@ export function codesLeft(one: Item, answer: Answer | null): [string, string][] 
 /** The size printed in a row, from the codes that are left: "S, M" once large is ruled out. */
 export function sizeLeft(one: Item, answer: Answer | null): string | undefined {
   const left = codesLeft(one, answer);
+  // "Cleaver not 6 inch": one code, and the 9″ is left.
+  const off = (answer?.noSizes ?? []).flatMap((size) => (size.startsWith(`${one.id}|`) ? [size.slice(String(one.id).length + 1)] : []));
+  if (one.size && off.length) {
+    const [, all = one.size, mark = ""] = /^(.*?)( oz|″)?$/.exec(one.size) ?? [];
+    return `${all.split(", ").filter((size) => !off.includes(size.replace(/″$/, "")) && !off.includes(size)).join(", ").replace(/″$/, "")}${mark}`;
+  }
   if (!one.size || left.length === (one.codes ?? []).length || kindOf(one) === "colors") return one.size;
   const [, sizes = one.size, unit = ""] = /^(.*?)( oz|″)?$/.exec(one.size) ?? [];
   const has = (size: string) => left.some(([label]) => (SPOKEN[size] ? new RegExp(`^${SPOKEN[size] === "xl" ? "x-?large|xl" : SPOKEN[size]}\\b`, "i").test(label) : label.startsWith(size)));
@@ -3674,7 +3790,7 @@ export function sizeLeft(one: Item, answer: Answer | null): string | undefined {
     return parts.length > 2 ? `${parts[0]} to ${parts.at(-1)}` : parts.join(" and ");
   }
   const kept = sizes.split(", ").filter(has);
-  return kept.length ? `${kept.join(", ")}${unit}` : one.size;
+  return kept.length ? `${kept.join(", ").replace(unit ? new RegExp(`${unit}$`) : /$^/, "")}${unit}` : one.size;
 }
 /** The note in a row, without a color they ruled out. */
 export function noteLeft(note: string, answer: Answer | null): string {
@@ -3735,7 +3851,7 @@ export function askForCode(one: Item, label: string, code: string, answer: Answe
 export function askFor(one: Item, answer: Answer | null): Subject {
   const left = codesLeft(one, answer);
   if (left.length === 1 && one.codes!.length > 1) return askForCode(one, ...left[0]!, answer);
-  const about = asClosest(subjectOf({ ...one, codes: left }), isClose(one, answer));
+  const about = asClosest(subjectOf({ ...one, codes: left }, answer?.noSizes ? sizeLeft(one, answer) : one.size), isClose(one, answer));
   if (!answer?.raw) return about;
   const typed = (one.codes ?? []).filter(([, code]) => [code, ...code.split(/, | or /)].some((name) => flat(name) === flat(answer.raw)));
   if (about.pick && typed.length === 1) return askForCode(one, ...typed[0]!, answer);
