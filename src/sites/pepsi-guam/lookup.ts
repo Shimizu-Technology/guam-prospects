@@ -934,6 +934,35 @@ function asked(found: Found, order: Ready): Found {
     const near = said.near && hits.length > 0 && look(order.text, `${order.text}; no syrup`).near;
     if (hits.length > 0) said = { ...said, hits, beside, near, lost: [...said.lost, ...gone.filter((name) => !said.lost.includes(name))] };
   }
+  if (order.form && !said.rest && !said.card && !said.question) {
+    // An older row comes up only by its pack: "7UP but no cans, just bottles".
+    const fits = (item: Product) => item.pack?.form === order.form;
+    const down = turnedDown(order.text).map(({ thing }) => thing.join(" "));
+    const names = CALLS(order.text).filter((name) => !PACK.has(name) && !down.some((no) => no.includes(name)));
+    // A drink they took back stays back.
+    const takenBack = names.length > 1 && /\b(?:changed? my mind|actually|scratch|never ?mind|instead|cancel|wait|sorry)\b/i.test(order.text);
+    if (names.length > 0 && !takenBack && !said.hits.some((h) => fits(h.item))) {
+      const rows = names.map((name) => ({ name, hits: keep(look(`${name} ${order.form}s`, `${name} ${order.form}s`).hits, fits) }));
+      const hits = rows.flatMap((r) => r.hits).filter((h, i, all) => all.findIndex((other) => other.item === h.item) === i);
+      if (hits.length > 0) {
+        const typed = said.hits[0]?.ask.question ?? said.ask?.question ?? found.ask?.question ?? "";
+        said = { ...said, unsure: false, why: undefined, exact: false, near: undefined, differs: undefined, several: hits.length > 1, beside: [], hits: hits.map((h) => ({ ...h, ask: requestFor(h.item, typed) })), lost: [...said.lost, ...rows.filter((r) => r.hits.length === 0).map((r) => printedAs(r.name.split(" ")))] };
+      }
+    }
+  }
+  if (order.form && said.hits.length > 0) {
+    // "Just 20 oz bottles" is a rule for every row, and what they named that doesn't come that way is theirs to ask about.
+    const fits = (item: Product) => (item.pack ? item.pack.form === order.form : (order.form === "syrup" && item.art === "base") || (order.form === "bottle" && /\bbottled\b/i.test(item.name)) || ((item.art === "ice" || item.art === "tank") && CALLS(order.text).some((name) => name === item.art || entryOf(item).names.some((run) => run.join(" ") === name))));
+    const hits = keep(said.hits, fits);
+    if (hits.length > 0 && hits.length < said.hits.length) {
+      const goesBy = (rows: Hit[], name: string) => rows.some((h) => entryOf(h.item).names.some((run) => run.join(" ") === name));
+      const gone = said.rest ? [] : CALLS(order.text).filter((name) => goesBy(said.hits, name) && !goesBy(hits, name)).map((name) => printedAs(name.split(" ")));
+      said = { ...said, hits, exact: said.exact && gone.length === 0, near: undefined, differs: undefined, lost: [...said.lost, ...gone.filter((name) => !said.lost.includes(name))] };
+    }
+    said = { ...said, beside: keep(said.beside, fits) };
+  }
+  // CO2 is what makes them fizz.
+  if (/\bno carbonated drinks\b/i.test(order.text) && !/\b(?:co ?2|carbon dioxide)\b/i.test(order.text)) said = { ...said, hits: keep(said.hits, (item) => item.art !== "tank"), beside: keep(said.beside, (item) => item.art !== "tank") };
   if (order.exact) {
     said = { ...said, strict: true, beside: [] };
     if (said.hits.length > 0 && (said.near || said.differs)) {
@@ -1464,7 +1493,11 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
     const names = [...new Set(theirs.map(brandOfTheirs))];
     if (names.length > 0) found.unseen = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0];
     if (names.length > 0) found.lost = lost.filter((part) => !anywhere(read(part), others).size);
-    found.near = !exact && (found.differs !== undefined || answers.some((a) => isNear(a, theirs.flat(), new Set(answers.filter((b) => b !== a).flatMap((b) => b.matches.flatMap((m) => [...m.covered].map((i) => b.tokens[i]!)))))));
+    const off = exact ? [] : answers.filter((a) => differs([a]) !== undefined || isNear(a, theirs.flat(), new Set(answers.filter((b) => b !== a).flatMap((b) => b.matches.flatMap((m) => [...m.covered].map((i) => b.tokens[i]!))))));
+    found.near = off.length > 0;
+    // "For Tumon cafe, Friday 2pm" makes a row no less the one they asked for.
+    const theirOwn = (a: Answer) => a.tokens.some((t) => theirs.flat().includes(t));
+    found.hits = hits.map((h) => ({ ...h, ask: requestFor(h.item, typed, answers.some((a) => a.matches.some((m) => m.entry.item === h.item) && (off.includes(a) || theirOwn(a))) && !answers.some((a) => !off.includes(a) && !theirOwn(a) && a.matches.some((m) => m.entry.item === h.item))) }));
   }
   if (exact && !several) return found;
   if (hits.length === 0) {
@@ -1810,7 +1843,7 @@ function isNear({ matches, tokens }: Answer, theirs: Token[], answered: Set<Toke
   if (matches.every((m, i) => m.other || m.apart || !ownWay[i]) && !tokens.every((t) => t.t !== "word" || theirs.includes(t))) return true;
   const covered = new Set(matches.flatMap((m, n) => [...m.covered].filter((i) => !m.loose.has(i) || ownWay[n])));
   const poured = matches.some((m) => m.entry.item.group === "fountain" && m.entry.item.art !== "tank");
-  const known = (t: Token) => !DESCRIBES.test(t.w) && (/^(?:fine|ok|okay|good|great|works?|cool|perfect|also|dont)$/.test(t.w) || AROUND.has(t.w) || FILLER.has(t.w) || TALK.has(t.w) || CHAT.has(t.w) || service.some((run) => run.includes(t.w)) || (!FOODS.has(t.w) && !THINGS.has(t.w) && !COLORS.has(t.w) && unsureWords(`item ${t.w}`, (word) => word === "item").length === 0));
+  const known = (t: Token) => !DESCRIBES.test(t.w) && (/^(?:fine|ok|okay|good|great|works?|cool|perfect|also|dont|ran|run)$/.test(t.w) || AROUND.has(t.w) || FILLER.has(t.w) || TALK.has(t.w) || CHAT.has(t.w) || service.some((run) => run.includes(t.w)) || (!FOODS.has(t.w) && !THINGS.has(t.w) && !COLORS.has(t.w) && unsureWords(`item ${t.w}`, (word) => word === "item").length === 0));
   // A count of cans is how many, and "6-pack" is a pack.
   const amount = (t: Token) => t.t === "qty" || (t.t === "number" && !t.w.includes(".")) || (t.t === "count" && t.as === undefined);
   return tokens.some((t, i) => !covered.has(i) && !answered.has(t) && !t.not && !t.no && !amount(t) && !theirs.includes(t) && !(poured && /^(?:syrup|bib)$/.test((t.fix ?? t.w))) && (t.t !== "word" || (ours(t) && !AROUND.has(t.w)) || !known(t)));

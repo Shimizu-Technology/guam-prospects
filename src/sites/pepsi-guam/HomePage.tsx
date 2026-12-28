@@ -75,7 +75,7 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
                 <Vessel shape={item.vessel} liquid={LIQUIDS[item.liquid!]} from={52} lite />
                 <p>
                   <strong>{item.name}</strong>
-                  {item.id === "gatorade" && <span>Six flavors, plus Zero</span>}
+                  {item.id === "gatorade" && <span>Eight flavors, plus Zero</span>}
                 </p>
                 <AskButton item={item} onAsk={onAsk} line />
               </li>
@@ -90,14 +90,14 @@ function CoolerShelf({ onAsk }: { onAsk: Ask }) {
   );
 }
 
-function OnShelf({ id, seed, say, onAsk }: { id: string; seed?: number; say: string; onAsk: Ask }) {
+function OnShelf({ id, seed, say, onAsk }: { id: string; seed?: number; say?: string; onAsk: Ask }) {
   const item = product(id);
   return (
     <li>
       {item.liquid ? <Vessel shape={item.vessel} liquid={LIQUIDS[item.liquid]} dark from={52} seed={seed} /> : <IceBag />}
       <div>
         <h3>{item.name}</h3>
-        <p>{say}</p>
+        {say && <p>{say}</p>}
         <AskButton item={item} onAsk={onAsk} line />
       </div>
     </li>
@@ -112,10 +112,10 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
         <div>
           <div className="pg-harmon-words">
             <h2 className="pg-title">Local drinks.</h2>
-            <p>Chamorro Punch is on our March 2026 Guam Product Seal listing, along with locally bottled or packaged soft drinks, tea and water. It doesn&rsquo;t say which tea.</p>
+            <p>Chamorro Punch is on our March 2026 Guam Product Seal listing, along with locally bottled or packaged soft drinks, tea and water.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="chamorro-punch" seed={3} say="Sizes on request." onAsk={onAsk} />
+            <OnShelf id="chamorro-punch" seed={3} onAsk={onAsk} />
             <OnShelf id="chamorro-cha" seed={11} say="Launched in March 2015. Ask if it’s in." onAsk={onAsk} />
           </ul>
         </div>
@@ -125,8 +125,8 @@ function BottledOnGuam({ onAsk }: { onAsk: Ask }) {
             <p>Packaged ice and locally bottled water, both on our January 2026 Guam Product Seal listing. We&rsquo;ve supplied Hanom water too.</p>
           </div>
           <ul className="pg-glasses">
-            <OnShelf id="drinking-water" seed={21} say="Brands and sizes on request." onAsk={onAsk} />
-            <OnShelf id="ice" say="Bag sizes on request." onAsk={onAsk} />
+            <OnShelf id="drinking-water" seed={21} onAsk={onAsk} />
+            <OnShelf id="ice" onAsk={onAsk} />
           </ul>
         </div>
       </div>
@@ -147,7 +147,7 @@ export function HomePage({ onAsk }: { onAsk: Ask }) {
             {BUSINESS.phone}
           </a>
           <p>
-            {BUSINESS.street}, {BUSINESS.city}. <Link to="/pepsi-guam/harmon">More about us</Link>
+            <Link to="/pepsi-guam/harmon">More about us</Link>
           </p>
         </div>
       </section>

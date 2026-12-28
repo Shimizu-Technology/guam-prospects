@@ -36,8 +36,14 @@ const SHAPES = {
   low: { RIM_Y: 296, LEVEL: 356, BASE_Y: FLOOR, RIM_X: 188, BASE_X: 160 },
   /** A jug with a handle, wider at the foot, for water by the table. */
   jug: { RIM_Y: 116, LEVEL: 226, BASE_Y: FLOOR, RIM_X: 104, BASE_X: 146 },
-  /** Tall and straight-sided, for the other punch. */
-  tall: { RIM_Y: 92, LEVEL: 166, BASE_Y: FLOOR, RIM_X: 128, BASE_X: 118 },
+  /** Wide and cut in facets, for Gatorade, with half a slice of orange. */
+  sport: { RIM_Y: 206, LEVEL: 272, BASE_Y: FLOOR, RIM_X: 166, BASE_X: 134 },
+  /** Tall and flared, for Baja Blast, with a wedge of lime. */
+  flared: { RIM_Y: 104, LEVEL: 176, BASE_Y: FLOOR, RIM_X: 160, BASE_X: 88 },
+  /** A jar with a handle, for raspberry tea, with raspberries on a pick. */
+  jar: { RIM_Y: 158, LEVEL: 240, BASE_Y: FLOOR, RIM_X: 116, BASE_X: 126 },
+  /** On a stem, for the other punch, with two cherries. */
+  footed: { RIM_Y: 118, LEVEL: 182, BASE_Y: 486, RIM_X: 166, BASE_X: 84 },
   /** Short, plain and a little wide, for water too. */
   tumbler: { RIM_Y: 262, LEVEL: 322, BASE_Y: FLOOR, RIM_X: 160, BASE_X: 130 },
 } as const;
@@ -81,6 +87,78 @@ export function Ice({ at, tint, deep, wet, line = "#fff" }: { at: Cube; tint: st
       ))}
       {faces.map((face, i) => (
         <path key={`c${i}`} d={face.inner} fill={wet ? deep : "#fff"} stroke={wet ? deep : "#fff"} strokeWidth={edge} opacity={wet ? 0.16 * (1 - face.light) + 0.05 : face.light * 0.5} />
+      ))}
+    </g>
+  );
+}
+
+/** Half a slice of orange, sat on the rim by its cut. */
+function HalfOrange({ x, y }: { x: number; y: number }) {
+  const R = 60;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(24)`} strokeLinecap="round">
+      <path d={`M${-R + 5} 3A${R} ${R} 0 0 1 ${R + 5} 3Z`} fill="#a84a04" />
+      <path d={`M${-R} 0A${R} ${R} 0 0 1 ${R} 0Z`} fill="#f07d12" />
+      <path d={`M${-R + 6} 0A${R - 6} ${R - 6} 0 0 1 ${R - 6} 0Z`} fill="#ffe9c4" />
+      {[-72, -36, 0, 36, 72].map((turn) => (
+        <path key={turn} d={`M0 -5Q-15 -28 -13.5 ${-R + 14}Q0 ${-R + 6} 13.5 ${-R + 14}Q15 -28 0 -5Z`} fill="#ff9d2e" stroke="#f58a1c" strokeWidth="1" transform={`rotate(${turn})`} />
+      ))}
+      {[-72, -36, 0, 36, 72].map((turn) => (
+        <path key={`l${turn}`} d="M-3 -20L-6 -40M4 -24L6 -42" stroke="#ffd79a" strokeWidth="2" transform={`rotate(${turn})`} />
+      ))}
+      <path d="M-46 -30A55 55 0 0 1 -14 -53" stroke="#fff" strokeOpacity="0.8" strokeWidth="4" fill="none" />
+    </g>
+  );
+}
+
+/** A wedge of lime, cut and pushed down onto the rim. */
+function Lime({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(-30)`} strokeLinejoin="round" strokeLinecap="round">
+      <path d="M-56 -20C-40 40 40 40 56 -20C30 -4 -30 -4 -56 -20Z" fill="#2f7d1b" />
+      <path d="M-56 -20C-34 24 34 24 56 -20C30 -34 -30 -34 -56 -20Z" fill="#eef7c4" />
+      <path d="M-47 -20C-30 15 30 15 47 -20C26 -29 -26 -29 -47 -20Z" fill="#a9d63c" />
+      <path d="M0 9V-26M-18 5L-12 -26M18 5L12 -26M-33 -5L-26 -24M33 -5L26 -24" stroke="#eef7c4" strokeWidth="3" fill="none" />
+      <path d="M-40 6Q-22 24 4 24" stroke="#fff" strokeOpacity="0.55" strokeWidth="4" fill="none" />
+    </g>
+  );
+}
+
+/** Three raspberries on a pick, laid across the rim. */
+function Raspberries({ x, y }: { x: number; y: number }) {
+  const beads = [[0, 0], [-13, -9], [13, -9], [-13, 8], [13, 8], [0, -17], [0, 16], [-21, 0], [21, 0]] as const;
+  return (
+    <g transform={`translate(${x} ${y}) rotate(-13)`} strokeLinecap="round">
+      <path d="M-104 0H108" stroke="#8a6233" strokeWidth="6" />
+      <path d="M-104 -1.5H108" stroke="#d9b27a" strokeWidth="2.4" />
+      <circle cx="112" r="8" fill="#b9854a" stroke="#6f4a22" strokeWidth="2" />
+      {[-58, -4, 50].map((at) => (
+        <g key={at} transform={`translate(${at} 0)`}>
+          <ellipse rx="29" ry="27" fill="#7a0d2c" />
+          {beads.map(([bx, by]) => (
+            <g key={`${bx} ${by}`}>
+              <circle cx={bx} cy={by} r="9.6" fill="#d02653" stroke="#8b1136" strokeWidth="1.6" />
+              <circle cx={bx - 3} cy={by - 3.4} r="2.8" fill="#ffc2d2" />
+            </g>
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Two cherries hung over the rim by their stems. */
+function Cherries({ x, y }: { x: number; y: number }) {
+  return (
+    <g transform={`translate(${x} ${y})`} strokeLinecap="round">
+      <path d="M-8 -6C-4 -34 8 -46 26 -52M26 -52C24 -30 26 -14 30 12" stroke="#3f6a22" strokeWidth="6" fill="none" />
+      <path d="M26 -52C40 -62 52 -60 62 -48C46 -42 36 -44 26 -52Z" fill="#4c9130" stroke="#2c5c18" strokeWidth="2" />
+      {[[-10, 18, 26], [32, 36, 27]].map(([cx, cy, r]) => (
+        <g key={cx}>
+          <circle cx={cx} cy={cy} r={r} fill="#a30f22" stroke="#5e0612" strokeWidth="2.4" />
+          <path d={`M${cx! - 14} ${cy! - 4}A15 15 0 0 1 ${cx! - 2} ${cy! - 16}`} stroke="#ffc9cd" strokeWidth="5.5" fill="none" />
+          <path d={`M${cx! - 6} ${cy! + 18}Q${cx! + 8} ${cy! + 19} ${cx! + 16} ${cy! + 9}`} stroke="#e2475a" strokeWidth="4" fill="none" />
+        </g>
       ))}
     </g>
   );
@@ -270,7 +348,7 @@ export function Glass({
         </radialGradient>
       </defs>
 
-      <ellipse cx={CX} cy={FLOOR + 14} rx={BASE_X + 60} ry="25" fill={url("cast")} />
+      <ellipse cx={CX} cy={FLOOR + 14} rx={Math.max(BASE_X, 100) + 60} ry="25" fill={url("cast")} />
       <ellipse cx={CX} cy={FLOOR + 7} rx={BASE_X + 8} ry="17" fill={url("shadow")} />
 
       {shape === "jug" && (
@@ -278,6 +356,22 @@ export function Glass({
           <path d="M302 200C392 176 398 268 376 344C360 400 344 424 330 440" stroke={edgeInk} strokeOpacity={dark ? 0.8 : 0.5} strokeWidth="27" />
           <path d="M302 200C392 176 398 268 376 344C360 400 344 424 330 440" stroke={dark ? "#35558c" : "#dbe6f2"} strokeWidth="21" />
           <path d="M306 195C382 178 390 262 370 338C356 390 342 414 330 430" stroke="#fff" strokeOpacity="0.85" strokeWidth="5" />
+        </g>
+      )}
+
+      {shape === "jar" && (
+        <g fill="none" strokeLinecap="round">
+          <path d="M318 268C382 248 386 330 378 404C372 466 350 494 322 500" stroke={edgeInk} strokeOpacity={dark ? 0.8 : 0.5} strokeWidth="29" />
+          <path d="M318 268C382 248 386 330 378 404C372 466 350 494 322 500" stroke={dark ? "#35558c" : "#dbe6f2"} strokeWidth="23" />
+          <path d="M322 263C374 248 378 328 371 400C365 456 346 482 322 490" stroke="#fff" strokeOpacity="0.85" strokeWidth="5" />
+        </g>
+      )}
+      {shape === "footed" && (
+        <g>
+          <ellipse cx={CX} cy={FLOOR - 4} rx="98" ry="17" fill={dark ? "#6f8fbd" : "#b9c8da"} stroke={edgeInk} strokeOpacity="0.6" strokeWidth="2.5" />
+          <ellipse cx={CX} cy={FLOOR - 9} rx="90" ry="12" fill={dark ? "#a9c4e6" : "#e8f0f8"} />
+          <path d={`M182 ${BASE_Y - 6}Q194 536 190 600Q188 628 154 ${FLOOR - 8}Q200 ${FLOOR + 3} 246 ${FLOOR - 8}Q212 628 210 600Q206 536 218 ${BASE_Y - 6}Z`} fill={dark ? "#8dabd3" : "#cbd8e6"} stroke={edgeInk} strokeOpacity="0.55" strokeWidth="2.5" />
+          <path d={`M195 ${BASE_Y + 14}Q200 552 197 606Q194 626 180 634`} stroke="#fff" strokeOpacity="0.95" strokeWidth="5" strokeLinecap="round" fill="none" />
         </g>
       )}
 
@@ -384,12 +478,39 @@ export function Glass({
       ))}
       <path d={`M${CX - 128 * slim} ${RIM_Y + 40}Q${CX - 124 * slim} ${RIM_Y + 30} ${CX - 114 * slim} ${RIM_Y + 32}L${CX - 98 * slim} ${RIM_Y + 36}L${CX - 78 * slim} ${HEEL_Y - 32}Q${CX - 90 * slim} ${HEEL_Y - 24} ${CX - 96 * slim} ${HEEL_Y - 36}Z`} fill={url("window")} />
       <path d={`M${CX + 122 * slim} ${RIM_Y + 60}L${CX + 130 * slim} ${RIM_Y + 60}L${CX + 100 * slim} ${HEEL_Y - 72}L${CX + 95 * slim} ${HEEL_Y - 72}Z`} fill={url("window")} opacity="0.75" />
+      {shape === "sport" && (
+        <g fill="none" strokeLinecap="round">
+          {/* Facets cut from the waist down, dark on one side of each edge and light on the other */}
+          {[-0.74, -0.4, 0, 0.4, 0.74].map((at) => (
+            <g key={at}>
+              <path d={`M${r1(CX + half(420) * at)} 420L${r1(CX + half(HEEL_Y) * at)} ${HEEL_Y + 6}`} stroke={liquid.deep} strokeOpacity="0.6" strokeWidth="7" />
+              <path d={`M${r1(CX + half(420) * at - 5)} 424L${r1(CX + half(HEEL_Y) * at - 5)} ${HEEL_Y + 2}`} stroke="#fff" strokeOpacity="0.62" strokeWidth="3.4" />
+            </g>
+          ))}
+          <path d={[-0.98, -0.74, -0.4, 0, 0.4, 0.74].map((at, i, all) => { const next = all[i + 1] ?? 0.98; return `M${r1(CX + half(420) * at)} 420Q${r1(CX + (half(400) * (at + next)) / 2)} 392 ${r1(CX + half(420) * next)} 420`; }).join("")} stroke="#fff" strokeOpacity="0.7" strokeWidth="3.4" />
+        </g>
+      )}
+      {shape === "jar" && (
+        <g fill="none" strokeLinecap="round">
+          {/* The thread a lid would screw onto */}
+          {[186, 206].map((y) => (
+            <g key={y}>
+              <path d={`M${CX - half(y) + 3} ${y}Q${CX} ${y + 28} ${CX + half(y) - 3} ${y}`} stroke={edgeInk} strokeOpacity="0.45" strokeWidth="5" />
+              <path d={`M${CX - half(y) + 3} ${y - 4}Q${CX} ${y + 24} ${CX + half(y) - 3} ${y - 4}`} stroke="#fff" strokeOpacity="0.85" strokeWidth="3" />
+            </g>
+          ))}
+        </g>
+      )}
       <path d={outer} fill="none" stroke={edgeInk} strokeOpacity={dark ? 0.75 : 0.6} strokeWidth="2.5" />
 
       {/* Front lip */}
       <path d={`M${CX - RIM_X + 1} ${RIM_Y}A${RIM_X - 1} 24 0 0 0 ${CX + RIM_X - 1} ${RIM_Y}`} fill="none" stroke={dark ? "#8db0dc" : "#6e829c"} strokeWidth="9" strokeOpacity="0.75" />
       <path d={`M${CX - RIM_X + 3} ${RIM_Y}A${RIM_X - 3} 22 0 0 0 ${CX + RIM_X - 3} ${RIM_Y}`} fill="none" stroke="#fff" strokeWidth="4" strokeOpacity="0.95" />
       {shape === "tea" && <Lemon id={id} x={CX + RIM_X - 14} y={RIM_Y - 2} />}
+      {shape === "sport" && <HalfOrange x={CX + RIM_X - 34} y={RIM_Y + 4} />}
+      {shape === "flared" && <Lime x={CX + RIM_X - 16} y={RIM_Y + 6} />}
+      {shape === "jar" && <Raspberries x={CX} y={RIM_Y - 8} />}
+      {shape === "footed" && <Cherries x={CX - RIM_X + 22} y={RIM_Y + 6} />}
     </svg>
   );
 }

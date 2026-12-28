@@ -48,19 +48,19 @@ function families(items: Product[]): Product[][] {
     const key = `${item.group} ${item.row?.name ?? item.name}`;
     rows.set(key, [...(rows.get(key) ?? []), item]);
   }
-  // "Other brands" comes after the ones with a name.
-  return [...rows.values()].map((row) => (row.length > 1 && row[0]!.row ? [...row].sort((a, b) => Number(a.row!.line.startsWith("Other")) - Number(b.row!.line.startsWith("Other"))) : row));
+  // "Ask about another brand" comes after the ones with a name.
+  return [...rows.values()].map((row) => (row.length > 1 && row[0]!.row ? [...row].sort((a, b) => Number(a.row!.line.startsWith("Ask")) - Number(b.row!.line.startsWith("Ask"))) : row));
 }
 
 /** A bottle and a can are worth two pictures, and so is a glass beside a can: that order never said how it came. Two glasses are one. */
 const pictured = (family: Product[]) => family.filter((item, i) => family.findIndex((f) => f.art === item.art) === i);
 
-/** `found` rows came from a search, so each one also says where it is from. With `once`, the sizes we don't know are spoken for over the list. */
-function Rows({ items, onAsk, dark = false, found = false, once = false }: { items: Product[]; onAsk: Ask; dark?: boolean; found?: boolean; once?: boolean }) {
+/** `found` rows came from a search, so each one also says where it is from. With `once`, the sizes we don't know are spoken for over the list, and with `onceIn`, whether the older ones are in. */
+function Rows({ items, onAsk, dark = false, found = false, once = false, onceIn = false }: { items: Product[]; onAsk: Ask; dark?: boolean; found?: boolean; once?: boolean; onceIn?: boolean }) {
   return (
     <ul className="pg-rows">
       {families(items).map((family) => (
-        <li key={family[0]!.id} data-wide={family[0]!.art === "tank" || undefined}>
+        <li key={family[0]!.id}>
           <span className="pg-row-art" data-pair={pictured(family).length > 1 || undefined}>
             {pictured(family).map((item) => (
               <span key={item.id} data-art={item.art}>
@@ -68,16 +68,15 @@ function Rows({ items, onAsk, dark = false, found = false, once = false }: { ite
               </span>
             ))}
           </span>
-          <div className="pg-row-words" data-bare={(family.length === 1 && once && !family[0]!.pack && !saidOnce(packOf(family[0]!).size) && whenOrdered(family[0]!).length === 0) || undefined}>
+          <div className="pg-row-words" data-bare={(family.length === 1 && once && !family[0]!.pack && !family[0]!.asks && !saidOnce(packOf(family[0]!).size) && whenOrdered(family[0]!).length === 0) || undefined}>
             <strong>{(family.length > 1 && family[0]!.row?.name) || family[0]!.name}</strong>
             {family.map((item) => {
               const { size: whole, count } = packOf(item);
-              // Beside the bottle and the can, "Sizes on request" is all a 7UP nobody gave a size has to say.
-              const size = once && !(family.length > 1 && !item.row && whole.endsWith("on request")) ? saidOnce(whole) : whole;
               const line = family.length > 1 && item.row?.line;
+              const size = item.asks ?? (once || line ? saidOnce(whole) : whole);
               const said = whenOrdered(item);
               const date = said.find((words) => words.startsWith("Ordered"));
-              const ask = said.find((words) => words !== date);
+              const ask = onceIn && date ? undefined : said.find((words) => words !== date);
               const words = Boolean(line || size || date || ask || (found && item.seal));
               return (
                 <div key={item.id} className="pg-pack">
@@ -90,9 +89,8 @@ function Rows({ items, onAsk, dark = false, found = false, once = false }: { ite
                         {count}
                       </span>
                     )}
-                    {date && <small className="pg-when">{date}</small>}
                     {found && item.seal && <small>{item.seal}</small>}
-                    {ask && <small>{ask}.</small>}
+                    {(date || ask) && <small className={date && "pg-when"}>{date && `${date}.`}{date && ask && " "}{ask && <span className="pg-whole">{ask}.</span>}</small>}
                   </p>}
                   <AskButton item={item} onAsk={onAsk} line />
                 </div>
@@ -254,8 +252,9 @@ const THE_REST = "Ask us about the rest of your request.";
 const AS_WRITTEN = "Send it as you wrote it.";
 /** How to put a list so we can read it. */
 const SIMPLER = "Try one drink at a time, or send it as you wrote it.";
-/** What the rows in any answer are. Where their dates come from is said once, under them. */
-const IN_NOW = "Ask what’s in now.";
+/** Said once over the rows it is true of. The line at the top of the page already says to ask what’s in stock. */
+const NO_SIZE = "Sizes on request where none is shown.";
+const IF_IN = "Ask if the ones with dates are in.";
 const COLORS = "We can’t tell the colors from here. Ask us.";
 /** They want an exact match, and there isn't one. */
 const NOT_EXACT = "Nothing on this list matches that exactly. Ask us.";
@@ -389,6 +388,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
   const dated = !doubt && [...hits, ...beside].some((h) => whenOrdered(h.item).some((words) => words.startsWith("Ordered")));
 
   const once = hits.filter((h) => packOf(h.item).size.endsWith("on request")).length > 2;
+  const onceIn = hits.filter((h) => whenOrdered(h.item).length > 1).length > 2;
 
   // How many, or how near. Never what they are.
   const near = found.near === true && hits.length > 0;
@@ -410,11 +410,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
           <div>
             <h1 className="pg-title">The drinks, front to back.</h1>
             <p>
-              Cans, bottles and local drinks for out front, syrup and CO2 for the back. Buying around an allergy or a diet? Ask us
-              first.
-            </p>
-            <p className="pg-from">
-              From 2025 and 2026 public orders, local launches and Guam Product Seal listings. Ask what&rsquo;s in stock.
+              Cans, bottles and local drinks for out front, syrup and CO2 for the back. Ask what&rsquo;s in stock. Buying around an
+              allergy or a diet? Ask us first.
             </p>
           </div>
           <div className="pg-lineup" aria-hidden="true">
@@ -520,7 +517,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                 <div className="pg-answer">
                   <h2 ref={answer} tabIndex={-1} className="pg-answer-name">{heading}</h2>
                   {asTyped && <p>{asTyped}</p>}
-                  {hits.length > 0 && <p className="pg-past">{IN_NOW}{once && " Sizes on request where none is shown."}</p>}
+                  {(once || onceIn) && <p className="pg-past">{[onceIn && IF_IN, once && NO_SIZE].filter(Boolean).join(" ")}</p>}
                   {found.untoldOf && hits.length > 0 && <p className="pg-unplaced">{UNTOLD[found.untoldOf]}</p>}
                   {found.untold && <p className="pg-unplaced">Ask us about {found.untold} too. They may count as Pepsi products.</p>}
                   {found.lost.length > 0 && <p className="pg-unplaced">Also in your question: {found.lost.join(", ").replace(/[.,;!?\s]+$/, "")}.</p>}
@@ -529,7 +526,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                       {found.several ? "Ask about all of this" : "Ask us"}
                     </button>
                   )}
-                  {hits.length > 0 && <Rows items={hits.map((h) => h.item)} onAsk={ask} found once={once} />}
+                  {hits.length > 0 && <Rows items={hits.map((h) => h.item)} onAsk={ask} found once={once} onceIn={onceIn} />}
                   {elsewhere.length > 0 && (
                     <p className="pg-also">
                       {hits.length > 0 ? "Also under " : "See "}
@@ -550,7 +547,6 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
               {!doubt && beside.length > 0 && (
                 <div className="pg-instead">
                   <h3>{found.unsure ? "“Sugar-free” or “Zero” in the name" : "Not the same, but close"}</h3>
-                  {hits.length === 0 && <p className="pg-past">{IN_NOW}</p>}
                   <Rows items={beside.map((h) => h.item)} onAsk={ask} found />
                 </div>
               )}
@@ -571,7 +567,7 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
                       <Rows items={drinks} onAsk={ask} dark once />
                     </section>
                     <section aria-labelledby="pg-g-water">
-                      <GroupWords id="pg-g-water" title="Water and ice" note="Brands and sizes on request." />
+                      <GroupWords id="pg-g-water" title="Water and ice" />
                       <Rows items={water} onAsk={ask} dark once />
                     </section>
                   </div>
@@ -591,7 +587,8 @@ export function RangePage({ onAskAbout }: { onAskAbout: (r: AskRequest) => void 
         {(listed || dated) && (
           <div className="pg-run-note">
             <p className="pg-wrap pg-drawn">
-              Dates marked &ldquo;Ordered in&rdquo; come from public federal orders.
+              {listed && "This list comes from 2025 and 2026 federal orders, local launches and Guam Product Seal listings. "}
+              Dates marked &ldquo;Ordered in&rdquo; are from {listed ? "the" : "public"} federal orders.
             </p>
           </div>
         )}

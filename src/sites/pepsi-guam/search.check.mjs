@@ -1012,6 +1012,19 @@ const EXACTLY = [
   // Who is asking, who to ask for, and when to call.
   { is: "pepsi-20oz pepsi-cans", lost: "", typed: ["2 cs pepsi, call before delivery - ask for Joe", "2 cs pepsi, call before delivery", "2 cs pepsi before Friday", "5 cs pepsi. Invoice to Joe's Diner", "circle k tamuning pepsi 2 cs", "2 cs pepsi, no substitutes"] },
   { is: PEPSI, typed: ["im a private chef need 2 pepsi", "I'm a private chef, need 2 pepsi", "we're a small cafe and need pepsi", "its joe at the grill, need 2 pepsi"] },
+  // Flavors taken off one by one, and one pack or one flavor for all of it.
+  { is: "gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-frost-glacier-freeze gatorade-strawberry-watermelon gatorade-zero", without: "orange drinks and cherry drinks", typed: ["Gatorade, exclude Orange and the two cherry flavors", "Gatorade, exclude orange and both cherry flavors", "gatorade no orange and no cherry", "Gatorade exclude orange and cherry"] },
+  { is: "gatorade-fruit-punch", typed: ["Gatorade, no orange or blue, only fruit punch", "gatorade no orange or blue just fruit punch", "Gatorade, not blue, just the fruit punch please"] },
+  { is: "dr-pepper-20oz", typed: ["Dr Pepper but no cans please just 20oz bottles", "dr pepper, no cans, just the 20 oz bottles", "dr pepper no cans or syrup, only 20oz bottles"] },
+  { is: `${PEPSI} ${DEW_ROWS}`, beside: "baja-blast", typed: ["Besides Pepsi we also need Dew", "besides pepsi we need dew too", "besides pepsi we need dew as well", "Pepsi if you have it, if not Dew", "Dew if no Pepsi"] },
+  { without: "Pepsi", typed: ["besides pepsi what do you have", "besides pepsi, what else do you have"] },
+  { is: "16 rows", without: "diet and sugar-free drinks", typed: ["Soda for a birthday, about 50 kids, no diet"] },
+  { is: "31 rows", without: "Mountain Dew", typed: ["Feeding 80 guys Friday, no Mountain Dew please", "feeding 80 guys, no dew"] },
+  { is: "pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans hawaiian-punch-cans brisk-lemon-cans", typed: ["All cans but no orange or strawberry", "all cans, no orange or strawberry"] },
+  { is: "pepsi-20oz dr-pepper-20oz", lost: "Mountain Dew", typed: ["only bottles: pepsi, dew, dr pepper", "pepsi, dew, dr pepper, bottles only", "just pepsi, dew and dr pepper bottles"] },
+  { is: "pepsi-cans dr-pepper-cans", without: "diet and sugar-free drinks", typed: ["no more diet stuff, just regular pepsi and dr pepper cans", "no diet, just regular pepsi and dr pepper cans"] },
+  { is: "pepsi-20oz dr-pepper-20oz aw-root-beer-20oz aw-root-beer-cans", typed: ["5cs pepsi 20z, 3cs dp 20z, 2cs a&w"] },
+  { is: "7up-20oz", typed: ["7up but no cans please just bottles", "7up, bottles only"] },
 ];
 for (const { is, typed, beside = "", strict, differs, without, untold, lost, near, ordered, out } of EXACTLY) for (const text of typed) {
   const f = check(text);
@@ -1031,6 +1044,160 @@ for (const { is, typed, beside = "", strict, differs, without, untold, lost, nea
 /** The cooler itself is for a person, and "no blue dye" is about what's in it. */
 for (const text of ["cooler", "can we get a cooler", "do you rent coolers", "our cooler is broken", "need a new vending machine"]) if (check(text).hits.length > 0) fail(text, `is about the cooler, and shows ${rows(lookUp(text))}`);
 for (const text of ["gatorade no blue dye", "no blue 1", "gatorade without blue food coloring"]) if (check(text).hits.length > 0) fail(text, `is about a dye, and shows ${rows(lookUp(text))}`);
+
+/* ---------- Both, last time, how many people, and one pack or flavor for all of it ---------- */
+
+/** Drinks that share no word with each other, so a "no" to one leaves the other. */
+const PLAIN = ["pepsi", "dr pepper", "mountain dew", "a&w", "7up", "crush", "hawaiian punch", "brisk", "gatorade", "mug", "tropicana", "hanom", "ice"];
+const SAID = { "dr pepper": ["Dr Pepper", "dr pepper"], "mountain dew": ["Dew", "mtn dew"], pepsi: ["Pepsi"], gatorade: ["Gatorade", "gatorades"] };
+const rowsOf = (f) => [...f.hits, ...f.beside].map((h) => h.item);
+const isA = (item, x) => (x === "ice" ? item.id === "ice" : isNamed(item, x));
+const both = [
+  "besides A we also need B", "Besides A we need B too", "besides the A we need B as well", "besides A i also want B", "Besides A, we also need B", "aside from A we also need B", "in addition to A we need B", "hi, besides A we need B also",
+  "A if you have it, if not B", "A if you have it. If not, B", "A if you got it, otherwise B", "B if no A", "B if there's no A",
+];
+const onlyB = [
+  "last time A, this time B", "last week 2 cs A, this week 3 cs B", "A last time, B this time", "last month we got A, this month B", "last order was A, this order B", "last time we had A, this time we want B", "Last time A. This time B please", "last time A this time B",
+  "do not include A with my B", "don't include A with my B", "do not send any A with our B", "please don't put A in my B", "the customers dont like A, send B", "nobody buys A, send B", "B, exclude A", "exclude A from my order, need B", "B, excluding A",
+  "got A, wanted B", "we got A but wanted B", "you sent us A, we ordered B", "A is no longer needed, send B", "A no longer needed. Need B", "5 cs B, A later", "5 cases B, A next week", "2 cs B. A later",
+];
+const people = [
+  "Soda for a birthday, about 50 kids, no A", "Feeding 80 guys Friday, no A please", "drinks for 30 people, no A", "drinks for about 100 guests, no A", "party of 40 people, no A", "sodas for a fiesta, 200 people, no A", "we're feeding 60 staff on saturday, no A",
+  "need drinks for a wedding, around 150 guests, without A", "drinks for the team, 25 players, no A", "expecting 80 people, no A please",
+];
+for (const a of PLAIN) {
+  for (const make of people) {
+    const typed = make.replaceAll("A", a);
+    const f = check(typed);
+    if (f.unsure || f.doubt || f.question || f.hits.length < 5) fail(typed, `is held back: ${rows(f)}`);
+    if (rowsOf(f).some((item) => isA(item, a))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+    if (f.lost.length > 0) fail(typed, `lists "${f.lost.join("; ")}" as something to buy`);
+  }
+  for (const b of PLAIN) {
+    if (a === b) continue;
+    for (const x of SAID[a] ?? [a]) for (const y of (SAID[b] ?? [b]).slice(0, 1)) {
+      const put = (make) => make.replace(/\b[AB]\b/g, (w) => (w === "A" ? x : y));
+      for (const typed of both.map(put)) {
+        const f = check(typed);
+        for (const one of [a, b]) if (!f.hits.some((h) => isA(h.item, one))) fail(typed, `leaves out ${one}, and they want both: ${rows(f)}`);
+        if (f.without || f.doubt) fail(typed, `turns one of them down: ${rows(f)}`);
+      }
+      for (const typed of onlyB.map(put)) {
+        const f = check(typed);
+        if (rowsOf(f).some((item) => isA(item, a))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+        if (f.doubt || !f.hits.some((h) => isA(h.item, b))) fail(typed, `leaves out ${b}, which they asked for: ${rows(f)}`);
+      }
+    }
+  }
+}
+/** Each flavor is taken off by itself, however the list is joined. */
+const GATORADES = { orange: /Orange/, cherry: /Cherry/, "lemon lime": /Lemon-Lime/, "fruit punch": /Fruit Punch/, "cool blue": /Cool Blue/, "strawberry watermelon": /Strawberry/, zero: /Zero/ };
+const sameRows = (f) => f.hits.map((h) => h.item.id).sort().join(" ");
+for (const a of Object.keys(GATORADES)) {
+  for (const b of Object.keys(GATORADES)) {
+    if (a === b) continue;
+    const plainOne = sameRows(check(`Gatorade, no ${a} or ${b}`));
+    for (const typed of [`Gatorade, exclude ${a} and the two ${b} flavors`, `Gatorade, no ${a} and ${b}`, `gatorade exclude ${a} and ${b}`, `gatorade except ${a} and ${b}`, `Gatorade, no ${a} flavor and no ${b} flavor`, `gatorade without the ${a} or the ${b} ones`]) {
+      const f = check(typed);
+      for (const { item } of [...f.hits, ...f.beside]) if (GATORADES[a].test(`${item.name} ${item.detail}`) || GATORADES[b].test(`${item.name} ${item.detail}`)) fail(typed, `offers what they ruled out: ${item.name}, ${item.detail}`);
+      if (sameRows(f) !== plainOne) fail(typed, `isn't the same rows as "no ${a} or ${b}": ${rows(f)}`);
+    }
+  }
+}
+/** A brand narrowed to a flavor stays that brand. */
+const FLAVORED = { Gatorade: ["orange", "blue", "fruit punch", "lemon lime", "cool blue", "strawberry watermelon", "zero"], Crush: ["orange", "strawberry"], Brisk: ["lemon", "raspberry"], "Mountain Dew": ["baja blast", "code red"], Pepsi: ["wild cherry"] };
+for (const [brand, flavors] of Object.entries(FLAVORED)) {
+  for (const one of flavors.filter((x) => x !== "blue")) {
+    const others = flavors.filter((x) => x !== one && !one.includes(x));
+    const lists = others.flatMap((x, i) => [x, ...others.slice(i + 1).map((y) => `${x} or ${y}`)]);
+    for (const typed of [`${brand}, only ${one}`, `${brand} just ${one}`, `${brand}, just the ${one}`, `${brand}, ${one} only`, ...lists.flatMap((no) => [`${brand}, no ${no}, only ${one}`, `${brand}, not ${no}, just the ${one}`, `${brand}, no ${no}, just ${one} please`])]) {
+      const f = check(typed);
+      if (f.hits.length === 0 || f.doubt) fail(typed, `is held back: ${rows(f)}`);
+      for (const { item } of f.hits) if (!item.name.includes(brand) || !new RegExp(one.replace(/[- ]/, "[- ]"), "i").test(`${item.name} ${item.detail}`)) fail(typed, `offers another drink: ${item.name}`);
+    }
+  }
+}
+/** One way of packing is for every row, whatever comes before it. */
+const ALL_IN = {
+  cans: ["cans", "12oz cans"], bottles: ["bottles", "20oz bottles"], syrup: ["syrup", "bag in box"],
+};
+for (const [form, ways] of Object.entries(ALL_IN)) {
+  const [no, no2] = Object.keys(ALL_IN).filter((x) => x !== form);
+  const comes = (item) => FORM_OF[form].test(`${item.name} ${item.detail}`) || (form === "bottles" && /bottled/.test(item.name)) || (form === "syrup" && item.art === "base");
+  for (const k of ways) {
+    for (const [i, x] of BRANDS.entries()) {
+      const [y, z] = [BRANDS[(i + 1) % BRANDS.length], BRANDS[(i + 3) % BRANDS.length]];
+      const single = [`${x} but no ${no} please just ${k}`, `${x}, no ${no}, just ${k}`, `${x} but no ${no2} just ${k}`, `${x} no ${no} or ${no2}, only ${k}`];
+      const several = [`only ${k}: ${x}, ${y}, ${z}`, `${x}, ${y} and ${z}, only ${k}`, `${x}, ${y}, ${z}. just ${k} please`, `no more diet stuff, just regular ${x} and ${y} ${k}`, `just ${x}, ${y} and ${z} ${k}`, `no ${no}, ${x} and ${y}, ${k} only`];
+      for (const typed of [...single, ...several]) {
+        const f = check(typed);
+        // With none of them packed that way we say so, and offer what there is.
+        const any = PRODUCTS.some((p) => comes(p) && (single.includes(typed) ? [x] : typed.includes(z) && !typed.startsWith("no") ? [x, y, z] : [x, y]).some((one) => isNamed(p, one)));
+        if (any && (f.hits.length === 0 || f.hits.some((h) => !comes(h.item)))) fail(typed, `should be ${form} for all of it: ${rows(f)}`);
+      }
+    }
+    for (const x of PLAIN) {
+      for (const typed of [`all ${k} but no ${x}`, `All ${k}, no ${x}`]) {
+        const f = check(typed);
+        for (const { item } of f.hits) if (!comes(item) || isA(item, x)) fail(typed, `offers what they ruled out: ${item.name}, ${item.detail}`);
+        if (f.hits.length === 0) fail(typed, "finds nothing");
+      }
+    }
+  }
+}
+/** "Pepsi or Dr Pepper in 20 oz", and "we ran out of" two of them: the pack is for both, and a row that fits is the one they asked for. */
+for (const [form, ways] of Object.entries({ cans: ["cans", "12oz cans"], bottles: ["20oz", "bottles", "20oz bottles"], syrup: ["syrup"] })) {
+  const comes = (item) => FORM_OF[form].test(`${item.name} ${item.detail}`);
+  for (const k of ways) for (const x of BRANDS) for (const y of BRANDS) {
+    if (x === y || ![x, y].every((one) => PRODUCTS.some((p) => comes(p) && !p.searchOnly && isNamed(p, one)))) continue;
+    for (const typed of [`do you have ${x} or ${y} in ${k}?`, `${x} and ${y} in ${k}`, `need ${x} and ${y} in ${k} for Friday`, `${x} or ${y} in ${k}, no gatorade`, `we ran out of ${x} and ${y} ${k}`, `do you have ${x} or ${y} ${k}`]) {
+      const f = check(typed);
+      for (const one of [x, y]) if (!f.hits.some((h) => isNamed(h.item, one))) fail(typed, `leaves out ${one}: ${rows(f)}`);
+      if (f.hits.some((h) => !comes(h.item))) fail(typed, `should be ${form} for both: ${rows(f)}`);
+      if (f.near || f.differs || f.hits.some((h) => h.ask.about[0][0] !== "Product")) fail(typed, `is called close, and it's what they asked for: ${rows(f)}`);
+    }
+  }
+}
+/** Who it's for and when doesn't make a row less exact, and running low is asking for more. */
+for (const x of PLAIN) {
+  const bare = rows(check(x)).slice(2);
+  const own = (f) => f.hits.length > 0 && f.hits.every((h) => isA(h.item, x)) && !f.without && !f.doubt && f.lost.length === 0;
+  for (const typed of [`we dont have any ${x} left for the weekend`, `We don't have any ${x} left`, `we have no ${x} left`, `we're out of ${x}`, `don't want to run out of ${x}`, `do not want to run out of ${x} this weekend`]) {
+    const f = check(typed);
+    if (rows(f).slice(2) !== bare) fail(typed, `isn't the rows for ${x}: ${rows(f)} / ${bare}`);
+  }
+  for (const typed of [`not a huge order, just 2 cases ${x}`, `${x}, not a big order`, `3 cs ${x} no subs for Tumon cafe`, `3 cs ${x}, no subs for our store`, `${x} for Tumon cafe Friday 2pm`, `need 4 cases ${x} for Tumon cafe Friday 2pm`, `4 cs ${x} by Friday 10am for Harmon market please`]) {
+    const f = check(typed);
+    if (!own(f)) fail(typed, `isn't ${x}: ${rows(f)}`);
+    if (!f.near && f.hits.some((h) => h.ask.about[0][0] !== "Product")) fail(typed, "is called the closest item, and it's what they asked for");
+  }
+  for (const typed of [`2 liter ${x}`, `mango ${x} for Tumon cafe`]) {
+    const f = check(typed);
+    if (f.near && !f.hits.some((h) => h.ask.about[0][0] !== "Product")) fail(typed, "is only close, and the message doesn't say so");
+  }
+  for (const y of PLAIN) if (x !== y) for (const typed of [`${x}, changed my mind. ${y} only cans`, `${x}. actually just ${y} cans`]) {
+    const f = check(typed);
+    if (f.hits.some((h) => isA(h.item, x))) fail(typed, `brings back what they took off: ${rows(f)}`);
+  }
+}
+for (const [a, b] of [["chamorro punch", "chamorro cha"], ["chamorro cha", "chamorro punch"]]) for (const typed of [`${a}, not ${b}`, `${a}, no ${b}`, `${a} but not ${b}`, `${a} not the ${b}`, `no ${b}, just ${a}`, `need 2 cs ${a}, no ${b} please`]) {
+  const f = check(typed);
+  if (f.hits.length !== 1 || f.hits[0].item.id !== a.replace(" ", "-")) fail(typed, `should be only ${a}: ${rows(f)}`);
+}
+/** A tea in a flavor we don't list is still a tea. */
+for (const fruit of ["peach", "mango", "pineapple", "grape", "strawberry", "orange", "cherry", "watermelon", "apple"]) for (const typed of [`${fruit} tea`, `${fruit} iced tea`, `do you have ${fruit} tea`]) {
+  const f = check(typed);
+  if (rowsOf(f).length === 0 || rowsOf(f).some((item) => !/\bTea\b|\btea$|Brisk/.test(item.name)) || !f.near) fail(typed, `should be the teas, as close: ${rows(f)}`);
+}
+for (const typed of ["No carbonated drinks", "no carbonated drinks please", "nothing carbonated", "no carbonation", "no fizzy drinks", "non carbonated drinks", "nothing fizzy", "drinks, not carbonated"]) {
+  const f = check(typed);
+  if (f.hits.length === 0 || rowsOf(f).some((item) => item.art === "tank" || /Pepsi|Dr Pepper|Dew|7UP|Crush|Root/.test(item.name))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+}
+/** Who it's for doesn't change what they asked. */
+for (const what of ["sugar free drinks", "sugar free", "diet drinks", "zero sugar drinks", "sugar free soda"]) for (const who of ["my store", "our restaurant", "the kids", "my cafe", "our customers", "the office", "our new shop", "my food truck"]) {
+  const [f, bare] = [check(`${what} for ${who}`), check(what)];
+  if (rows(f) !== rows(bare)) fail(`${what} for ${who}`, `isn't the same rows as without who: ${rows(f)} / ${rows(bare)}`);
+}
 
 /* ---------- Every search with a written answer ---------- */
 

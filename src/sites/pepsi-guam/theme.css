@@ -1477,7 +1477,9 @@ button.pg-tank::after {
   font: 800 1.9rem/0.94 var(--d-font-display);
   text-transform: uppercase;
 }
+/* In the last row even where there are no words between, so the four stand level */
 .pg-glasses .pg-btn {
+  grid-row: 3;
   margin-top: 6px;
 }
 .pg-harmon .pg-title {
@@ -1966,9 +1968,6 @@ button.pg-tank::after {
   line-height: 1.4;
   color: var(--body);
 }
-.pg-drinks-top .pg-from {
-  font-weight: 700;
-}
 .pg-lineup {
   display: none;
 }
@@ -2268,7 +2267,7 @@ button.pg-tank::after {
 .pg-row-words[data-bare] {
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 .pg-row-words[data-bare] .pg-pack {
   grid-template-columns: auto;
@@ -2421,10 +2420,6 @@ button.pg-tank::after {
     grid-template-columns: 76px 1fr;
     gap: 22px;
     padding-block: 12px;
-  }
-  /* The gas feeds all of them, so it runs under both columns */
-  .pg-rows li[data-wide] {
-    grid-column: 1 / -1;
   }
   .pg-row-art svg {
     max-width: 76px;

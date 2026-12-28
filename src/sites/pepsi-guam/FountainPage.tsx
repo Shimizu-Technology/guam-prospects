@@ -6,10 +6,14 @@ import { Valve } from "./art/Valve";
 import { AskButton, type Ask } from "./AskButton";
 import { Blocks } from "./Blocks";
 import { DRINKS, EQUIPMENT, product } from "./data";
+import { requestFor } from "./ask";
 import type { AskRequest } from "./index";
 import { Plate } from "./Plate";
 import { useArrowKeys } from "./useArrowKeys";
 import { useCounter } from "./useCounter";
+
+/** No order says 7UP came for a fountain, so that is the question. */
+const SEVEN_UP = "Do you supply 7UP for a fountain? If so, what pack sizes and prices do you offer?";
 
 /** The counter cut in half, so the glass and what feeds it are in one picture. */
 export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r: AskRequest) => void }) {
@@ -105,7 +109,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
           <div className="pg-wrap">
             <p aria-live="polite">
               <strong>{drink.name}</strong>
-              <span>{drink.bagInBox ? "Syrup, 5-gallon bag-in-box" : "Ask how this base is packed."}</span>
+              <span>{drink.bagInBox ? "Syrup, 5-gallon bag-in-box" : "Drawing. Ask how this base is packed."}</span>
             </p>
             <AskButton item={item} onAsk={onAsk} />
           </div>
@@ -134,7 +138,7 @@ export function FountainPage({ onAsk, onAskAbout }: { onAsk: Ask; onAskAbout: (r
                     <strong>{more.name}</strong>
                     {more.id === "7up-loose" && <small>Ask whether it comes for the fountain.</small>}
                   </p>
-                  <AskButton item={more} onAsk={onAsk} line />
+                  <AskButton item={more} onAsk={more.id === "7up-loose" ? () => onAskAbout({ ...requestFor(more), question: SEVEN_UP, suggest: SEVEN_UP }) : onAsk} line />
                 </li>
               ))}
             </ul>
