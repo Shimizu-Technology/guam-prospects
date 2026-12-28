@@ -46,7 +46,7 @@ const UNIT = "(?:fl oz|oz|ounces?|lbs?|pounds?|kg|grams?|g|ml|lt|l|liters?|litre
 const sizes = (text: string) => {
   const one = (t: string) => t.replace(new RegExp(`(\\d)[ -]?(${UNIT})`, "g"), (_, n: string, unit: string) => `${n}${UNITS.find(([like]) => like.test(unit))?.[1] ?? unit} `);
   const list = new RegExp(`(?<![\\d./])\\d+(?:\\.\\d+)?(?:(?:, | and | or | nor |, and |, or | & )\\d+(?:\\.\\d+)?)+(?=[ -]?(${UNIT}))`, "g");
-  return one(text.replace(/(?<![\d./])\d+(?:\/\d+){2,}(?![\d/])/g, (many) => many.replaceAll("/", ", ")).replace(/\bfl\.? ?oz\b\.?/g, "fl oz").replace(list, (many, unit: string) => many.replace(/\d+(?:\.\d+)?(?= |,)/g, (n) => `${n} ${unit}`))).replace(/\bbig(?:ger)?\b/g, "large").replace(/\bsmaller\b/g, "small").replace(/\blarger\b/g, "large");
+  return one(text.replace(/(?<![\d./])\d+(?:\/\d+){2,}(?![\d/])/g, (many) => many.replaceAll("/", ", ")).replace(/\bfl\.? ?oz\b\.?/g, "fl oz").replace(list, (many, unit: string) => many.replace(/\d+(?:\.\d+)?(?= |,)/g, (n) => `${n} ${unit}`))).replace(/\bbig\b|(?<!\b(?:or|and) )\b(?:bigger|larger)\b(?! than\b)/g, "large").replace(/(?<!\b(?:or|and) )\bsmaller\b(?! than\b)/g, "small");
 };
 
 /** "- pita", "- buns" on every line is a list, not a no. */
@@ -63,7 +63,7 @@ const plainly = (text: string) =>
     .replace(/(?<=[a-z])[\u0300-\u036f]+/g, "")
     .replace(/\s*\n\s*/g, " ; ")
     // A No. 10 can turns nothing down.
-    .replace(/\bno\. ?(?=\d+ cans?\b)/g, "")
+    .replace(/\bno\. ?(?=\d+ cans?\b|\d{3,}\b)/g, "")
     .replace(/(?<![\d/.])(?:(\d+)[ -])?([13])[/\u2044]([24])(?![\d/])/g, (_, n: string | undefined, a: string, b: string) => `${Number(n ?? 0) + Number(a) / Number(b)}`);
 
 const clean = (text: string) =>
@@ -78,15 +78,21 @@ const clean = (text: string) =>
       .replace(/\s+/g, " "),
   ).replace(/ +(?=[ ,;.])/g, "");
 
+/** "Brisket yes ribeye no tri tip yes", "kraft: yes / tyson: no": each answer is about the words before it. */
+const yesAndNo = (text: string) =>
+  /^\W*(?:yes|no)\b/.test(text) || !/\byes\b/.test(text) || !/\w[\s:(-]*\bno\b/.test(text) ? text : text.replace(/[\s:(-]*\b(yes|no)\b\)?/g, " $1 ; ");
+
 /** Sentences with a "no" that turns nothing down. */
 const notANo = (text: string) =>
-  text
+  yesAndNo(text)
     // "Why is there no mango", "how come no mango"
     .replace(/\b(?:why|how come)\b(?: \w+){0,3}? no (?=\w)/g, " ")
     // "Honeydew if no taro", "if not vanilla is fine"
     .replace(/\bif (?:(?:theres|there is|there are|its|(?:you|u|they) (?:have|got|are)) )?not?,? (?=\w)/g, " or ")
     // "Don't cancel the taro"
     .replace(/\b(?:dont|do not|never|not)(?: (?:want|need|have) to)? (?:cancel|drop|skip|remove|hold|leave (?:out|off)|exclude|omit|ditch|forget|scratch)\b/g, " ")
+    // "Hold the rye for me": keep it for them.
+    .replace(/\bhold (?=[^,;.!?]* for (?:me|us|pick ?up)\b)/g, " ")
     // "No taro left", "no more taro, need 2 cases": they ran out.
     .replace(/\bno (?:more )?(?=[^,;.!?]+ left\b)/g, " ")
     .replace(
@@ -120,7 +126,7 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
     const rest = typed.slice(start);
     const before = typed.slice(at, m.index);
     if (AFTER.test(m[0].trim()) && /^\s*(?:[,;.!?)]|- |$)/.test(rest)) {
-      const about = before.replace(/[\s(-]*$/, "").replace(/(?: (?:is|are|was))?(?: (?:the|an?|something))?(?: (?:ones?|what|thing))?(?: (?:that|which))?(?: (?:i|we))?(?: really)?$/, "");
+      const about = before.replace(/[\s(?-]*$/, "").replace(/(?: (?:is|are|was))?(?: (?:the|an?|something))?(?: (?:ones?|what|thing))?(?: (?:that|which))?(?: (?:i|we))?(?: really)?$/, "");
       const from = Math.max(...[...about.matchAll(/[,;!?()]|\.(?!\d)| (?:and|but|or|-) /g)].map((x) => x.index + x[0].length), 0);
       wanted += ` ${about.slice(0, from)} `;
       refused.push(about.slice(from));
@@ -146,16 +152,28 @@ export function refusals(text: string): { refused: string[][]; wanted: Set<strin
       const last = joins.at(-1);
       end = last === undefined || /^[\s,]*(?:and|or|nor)?\s*$/.test(rest.slice(last.index, next.index)) ? next.index : last.index;
     }
+    // "No wheat 28 oz", "no wheat 5 texas toast": the size or the count after it is about what they want. "No 24 oz 28 oz only" too.
+    const about = rest.slice(0, end);
+    const after = /(?<=\b(?!(?:and|or|nor|the|any|all|of|than|over|under|size|sizes|number|either|both|your|those|these|in|by)\b)[a-z]{2,}) (?=\d+(?:\.\d+)?(?: [a-z]|[a-z]+\b))/.exec(about) ?? (/^ ?only\b/.test(rest.slice(end)) ? /(?<=\S) (?=\d[\d.]*[a-z]+ ?$)/.exec(about) : null);
+    if (after !== null && after.index > 1) end = after.index;
     refused.push(rest.slice(0, end));
     at = start + end;
     NO.lastIndex = at;
   }
-  const left = wanted + typed.slice(at);
-  // "non spicy": only the next word.
-  for (const m of left.matchAll(/\bnon ([a-z]+)/g)) refused.push(m[1] ?? "");
-  const keep = new Set(words(left.replace(/\bnon [a-z]+/g, " ")));
+  const left = (wanted + typed.slice(at))
+    // "The 24 oz is too small": only the size.
+    .replace(/\b(\d+(?:\.\d+)?[a-z]+)(?: (?:one|ones|loaf|bag|size))?(?: (?:is|are|was|were|its|be))? (?:way |much |a bit |a little |kinda )?too (?:small|big|large|little|short|long|heavy|much)\b/g, (_, size: string) => {
+      refused.push(size);
+      return " ; ";
+    })
+    // "Non spicy": only the next word.
+    .replace(/\bnon ([a-z]+)/g, (_, word: string) => {
+      refused.push(word);
+      return " ";
+    });
+  const keep = new Set(words(left));
   const asked = left.split(/[,;!?()]|\.(?!\d)| (?:and|plus|also) /).map((part) => new Set(words(part)));
-  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]/)).map((thing) => {
+  const things = refused.flatMap((r) => r.split(/,|\b(?:and|or|nor)\b|[/&+]|(?<=\b\d[\d.]*[a-z]+) (?=\d[\d.]*[a-z]+\b)/)).map((thing) => {
     const all = thingWords(thing);
     const some = all.filter((w) => !keep.has(w));
     // "16 oz lids, 12 oz cups, no 12 oz lids": each word is wanted somewhere, but not together.
@@ -172,8 +190,49 @@ const prints = (printed: string) =>
       .replace(/\b[a-z]+ (free|less)\b/g, " $1 "),
   );
 
+interface Limit {
+  n: number;
+  unit: string;
+  most: boolean;
+  /** "No larger than 4" allows 4, "under 4" doesn't. */
+  even: boolean;
+}
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const SIZE = "(\\d+(?:\\.\\d+)?)([a-z]+)\\b";
+const MOST = "(?:max(?:imum)?(?: of)?|(?:no|not)(?: any)? (?:larger|bigger|wider|longer|heavier|more|over|greater)(?: than)?|nothing (?:larger|bigger|wider|longer|heavier|over)(?: than)?|up to|at most)";
+const BELOW = "(?:under|below|less than|smaller than|fewer than|shorter than|lighter than)";
+const LEAST = "(?:min(?:imum)?(?: of)?|(?:no|not)(?: any)? (?:fewer|less|smaller|shorter|under|lighter)(?: than)?|nothing (?:smaller|less|under|shorter)(?: than)?|at least)";
+const ABOVE = "(?:over|above|more than|larger than|bigger than|wider than|longer than|greater than)";
+/** "Max 4 inches", "no fewer than six per pack", "12 oz or bigger". A weight they need at least is an amount, not a size. */
+function limits(text: string): Limit[] {
+  const typed = clean(plainly(text.slice(0, 2000)).replace(new RegExp(`\\b(?:${NUMBER_WORDS.join("|")})\\b(?=[ -](?:per|to a|in a|inch|ounce|oz|ct|count|pack\\b|pieces?|a pack))`, "g"), (w) => String(NUMBER_WORDS.indexOf(w))))
+    // "Six in a pack", "6 a pack"
+    .replace(/(\d) (?:in a|a|each) pack\b/g, "$1pack")
+    // "At least 6 packs of pita" is how many they need.
+    .replace(/\d+(?:pack|piece)s? of\b/g, " ");
+  const amounts = /\b\d+ ?(?:packs|pks|pieces|pcs)\b(?! (?:each|per))/.test(plainly(text));
+  const found: Limit[] = [];
+  const add = (n: string, unit: string, most: boolean, even: boolean) => {
+    if (!most && /^(?:lb|kg|g|gal|l|ml|qt)$/.test(unit)) return;
+    if (amounts && /^(?:pack|piece)$/.test(unit)) return;
+    if (UNITS.some(([, name]) => name === unit) || /^(?:kg|ml|mm|cm)$/.test(unit)) found.push({ n: Number(n), unit, most, even });
+  };
+  const free = typed.replace(new RegExp(`\\b(?:(${MOST})|(${LEAST})) ${SIZE}`, "g"), (_, most: string | undefined, _least, n: string, unit: string) => {
+    add(n, unit, most !== undefined, true);
+    return " ";
+  });
+  for (const m of free.matchAll(new RegExp(`\\b(?:(${BELOW})|${ABOVE}) ${SIZE}`, "g"))) add(m[2] ?? "", m[3] ?? "", m[1] !== undefined, false);
+  for (const m of free.matchAll(new RegExp(`\\b${SIZE} (?:(max(?:imum)?|or (?:less|smaller|under|fewer|below)|and (?:under|below|smaller))|min(?:imum)?|or (?:more|bigger|larger|over|up|above)|and (?:up|over|above|bigger|larger))\\b`, "g"))) add(m[1] ?? "", m[2] ?? "", m[3] !== undefined, true);
+  return found;
+}
+/** Every size it prints in that unit is outside the limit. */
+const outside = (row: string[], { n, unit, most, even }: Limit) => {
+  const sizes = row.flatMap((w) => (/^\d/.test(w) && w.replace(/^[\d.]+/, "") === unit ? [Number.parseFloat(w)] : []));
+  return sizes.length > 0 && sizes.every((size) => (even && size === n ? false : most ? size >= n : size <= n));
+};
+
 /** One search is checked against many rows. */
-let last: { text: string; refused: string[][] } | undefined;
+let last: { text: string; refused: string[][]; limits: Limit[] } | undefined;
 
 /**
  * True when this row must not be shown for this search. `printed` is everything the row shows: name, brand, size, pack, kind.
@@ -181,10 +240,11 @@ let last: { text: string; refused: string[][] } | undefined;
  */
 export function ruledOut(typed: string, printed: string, typing = false): boolean {
   const text = typing ? typed.replace(/\s+(?:n|no|not|non)$/i, "") : typed;
-  if (last?.text !== text) last = { text, refused: refusals(text).refused };
+  if (last?.text !== text) last = { text, refused: refusals(text).refused, limits: limits(text) };
   const { refused } = last;
-  if (refused.length === 0) return false;
+  if (refused.length === 0 && last.limits.length === 0) return false;
   const row = new Set(prints(printed));
+  if (last.limits.some((limit) => outside([...row], limit))) return true;
   if (/\bflavou?red\b/i.test(printed)) row.add("flavored");
   // "No 22" is about any 22, whatever comes after it.
   const has = (w: string) => row.has(w) || (/^\d+(?:\.\d+)?$/.test(w) && [...row].some((r) => r.startsWith(w) && /^[a-z]/.test(r.slice(w.length))));
