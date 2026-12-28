@@ -1369,12 +1369,13 @@ const inside = (watch: string) => {
 const PICTURES: Record<string, string> = site.imagery.stills;
 /** A dish link, with what goes in it. The first one is the dish in the row's picture, so what the picture shows counts too. */
 const DISH_SAYS = CUTS.flatMap((cut) => cut.dishes.map((d, i) => ({ of: cut, name: d.name, says: `${d.name}, ${d.short ?? ""}, ${inside(d.watch)}, ${i === 0 ? (PICTURES[`row-${cut.id}`] ?? "").replace(/\bcut\b/g, "") : ""}` })));
-/** Three ways of writing a no that the shared check misplaces, put plainly for it: "brisket's not for us", "brisket? no ribeye? yes" and "brisket: skip ribeye: 2 cs". */
+/** Four ways of writing a no that the shared check misplaces, put plainly for it: "brisket's not for us", "brisket? no ribeye? yes", "brisket: skip ribeye: 2 cs" and "brisket x ribeye ✓". */
 const forCheck = (said: string) =>
   said
     .replace(/(?:[’']?s| is| are)? not for (?:us|me)(?=\s*(?:[.,;!]|$))/giu, " no")
     .replace(/(?<=\p{L})\? ?(no|nope|yes) (?=[^?.,;!\n]{3,40}\? ?(?:no|nope|yes)\b)/giu, (_, says: string) => (/yes/i.test(says) ? ". " : " no. "))
-    .replace(/(:\s*(?:skip|no|cancel)) (?=[^.,;:!?\n]{3,40}:\s*\d)/giu, "$1. ");
+    .replace(/(:\s*(?:skip|no|cancel)) (?=[^.,;:!?\n]{3,40}:\s*\d)/giu, "$1. ")
+    .replace(/(?<=\p{L}) x (?=\p{L}[^,.;\n]{2,40}[\u2713\u2714\u2705])/giu, " no. ");
 /** The last check. Whatever the search made of it, a row, dish or picture that says everything they said no to stays off the page. It only takes away. */
 function checked(typed: Typed, text: string, rows: Item[] = CUTS): Typed {
   const said = forCheck(text);
