@@ -1,5 +1,5 @@
 // The last check before a row is shown: src/kit/guard.ts
-import { refusals, ruledOut } from "../src/kit/guard.ts";
+import { refusals, ruledOut, turnsAway } from "../src/kit/guard.ts";
 /** search: [rows that must go, rows that must stay] */
 const CASES = {
   "arizona, hold the mango and the 22oz cans": [["AriZona Golden Bear Lemonade 22 fl oz can", "AriZona Mucho Mango 20 fl oz"], ["AriZona Fruit Punch 20 fl oz bottle"]],
@@ -133,6 +133,85 @@ const CASES = {
   "forks please, we got no forks": [[], ["Forks"]],
   "forks please, we have no forks": [[], ["Forks"]],
   "no forks. actually forks": [[], ["Forks"]],
+  "taro can wait, matcha 5 cs friday": [["Taro"], ["Matcha"]],
+  "need matcha and taro can wait": [["Taro"], ["Matcha"]],
+  "we ordered taro by mistake, wanted matcha": [["Taro"], ["Matcha"]],
+  "java chip and matcha please, taro we still got tons": [["Taro"], ["Java Chip", "Matcha"]],
+  "cups and lids, we have plenty of lids already": [["Lids"], ["Cups"]],
+  "we still have taro, need matcha": [["Taro"], ["Matcha"]],
+  "returning 2 cs taro, need matcha": [["Taro"], ["Matcha"]],
+  "last guy sent taro, we need matcha not that": [["Taro"], ["Matcha"]],
+  "last guy sent taro, can you match it": [[], ["Taro"]],
+  "my regular guy has no taro, do you": [[], ["Taro"]],
+  "we have no taro": [[], ["Taro"]],
+  "we have no use for taro, send matcha": [["Taro"], ["Matcha"]],
+  "do you still have taro": [[], ["Taro"]],
+  "i need taro but it can wait": [[], ["Taro"]],
+  "we still have to order taro": [[], ["Taro"]],
+  "non fat milk": [[], ["Nonfat milk", "Low fat milk"]],
+  "soda minus coke zero": [["Coke Zero"], ["Coke"]],
+  "no gum or chocolate, chips": [["Gum", "Chocolate"], ["Chips"]],
+  "no fries, coke or sprite": [["Fries", "Coke", "Sprite"], []],
+  "taro not today, 2 cs matcha": [["Taro"], ["Matcha"]],
+  "taro is a no this week, 3 cs matcha": [["Taro"], ["Matcha"]],
+  "taro - 2, matcha - 0, java chip - 3": [["Matcha"], ["Taro", "Java Chip"]],
+  "already have taro. looking for matcha": [["Taro"], ["Matcha"]],
+  "hold off on taro til the new year. matcha x4": [["Taro"], ["Matcha"]],
+  "instead of taro what matcha do you recommend": [["Taro"], ["Matcha"]],
+  "is taro not here yet": [[], ["Taro"]],
+  "taro 10, matcha 20": [[], ["Taro", "Matcha"]],
+  "sprite, fanta not needed": [["Fanta"], ["Sprite"]],
+  "ribeye and tri tip, no ground beef. brisket not needed": [["Ground beef", "Brisket"], ["Ribeye", "Tri tip"]],
+  "lysol 12 cans by dec 30": [[], ["Lysol spray"]],
+  "dove no lever 2000": [["Lever 2000"], ["Dove"]],
+  "matcha 5 lb by 10": [[], ["Matcha"]],
+  "coke 0, sprite": [[], ["Coke Zero", "Sprite"]],
+  "drop off 4 cs napkins": [[], ["Off-fold napkins"]],
+  "gloves, no large": [["Gloves, large"], ["Gloves, X-Large", "Gloves, extra large", "Gloves, medium"]],
+  "diet coke not coke": [[], ["Diet Coke"]],
+  "maple bacon and glazed, no maple bacon": [["Maple Bacon"], ["Glazed"]],
+  "taro and matcha, actually not taro": [["Taro"], ["Matcha"]],
+  "milk not today, tomorrow": [[], ["Milk"]],
+  "I don't want taro anymore": [["Taro"], []],
+  "forget taro. I need 2 honeydew": [["Taro"], ["Honeydew"]],
+  "never mind the taro, 2 cases honeydew": [["Taro"], ["Honeydew"]],
+  "taro never mind": [["Taro"], []],
+  "changed my mind about the taro": [["Taro"], []],
+  "we no longer need the taro, send matcha": [["Taro"], ["Matcha"]],
+  "I'd rather have matcha than taro": [["Taro"], ["Matcha"]],
+  "taro is not what I ordered": [["Taro"], []],
+  "never mind the price, 2 cs taro": [[], ["Taro"]],
+  "don't forget the taro": [[], ["Taro"]],
+  "never mind, I found it. taro please": [[], ["Taro"]],
+  "do you no longer have taro": [[], ["Taro"]],
+  "brisket: 0.5 case, ribeye 2 cs": [[], ["Brisket", "Ribeye"]],
+  "brisket: 0. ribeye 2 cs": [["Brisket"], ["Ribeye"]],
+  "taro can wait matcha can wait java chip now": [["Taro", "Matcha"], []],
+  "dove, we have bars, need other options": [["Dove Beauty Bar"], ["Dove body wash"]],
+  "mayo, we have jars, need other options": [["Mayonnaise, jar"], ["Mayonnaise, squeeze bottle"]],
+  "we have taro, what else is there": [["Taro"], ["Matcha"]],
+  "we already use taro and want something else": [["Taro"], ["Matcha"]],
+  "we have a cafe, need other flavors of taro": [[], ["Taro"]],
+  "do you have taro": [[], ["Taro"]],
+  "we can't use dove. need soap": [["Dove Beauty Bar"], ["Lifebuoy soap"]],
+  "we don't use taro, send matcha": [["Taro"], ["Matcha"]],
+  "10 taro rolls but pita not needed": [["Pita"], ["Taro rolls"]],
+  "taro and matcha but java chip can wait": [["Java Chip"], ["Taro", "Matcha"]],
+  "2 cs taro but not needed today": [["Taro"], []],
+  "taro but the matcha is a no this week": [["Matcha"], ["Taro"]],
+  "everything but taro can wait": [[], ["Taro"]],
+  "honeydew, taro no good": [["Taro"], ["Honeydew"]],
+  "taro no go, need cod": [["Taro"], ["Cod"]],
+  "is the taro any good": [[], ["Taro"]],
+  "last taro was no good, 2 cs taro please": [[], ["Taro"]],
+  "eggs y bacon y ham n": [["Ham"], ["Eggs", "Bacon"]],
+  "~~taro~~ matcha": [["Taro"], ["Matcha"]],
+  "matcha from now on, taro is over": [["Taro"], ["Matcha"]],
+  "10 bacon 5 ham 0 sausage": [["Sausage"], ["Bacon", "Ham"]],
+  "2 cases coke 0 sugar": [[], ["Coke Zero Sugar"]],
+  "wings (nuggets are a pass)": [["Nuggets"], ["Wings"]],
+  "is there no more taro?": [[], ["Taro"]],
+  "drop the taro to 5 cases": [[], ["Taro"]],
   "ramen no": [["Ramen"], []],
   "non dairy creamer": [[], ["Non-dairy creamer"]],
 };
@@ -142,5 +221,12 @@ for (const [text, [go, stay]] of Object.entries(CASES)) {
   for (const row of stay) if (ruledOut(text, row)) { bad += 1; console.log(`wrongly hidden: ${text} => ${row}`, refusals(text)); }
 }
 if (ruledOut("ramen no", "Ramen", true) || !ruledOut("no ramen no", "Ramen", true)) { bad += 1; console.log("typing: ramen no"); }
+const AWAY = { "actually I want the matcha instead": true, "not this one, do you have ube?": true, "forget taro. I need 2 honeydew": true, "taro instead of matcha": false, "can I get taro instead": false, "2 cases of taro for Friday": false, "how much is this one": false, "do you have a different size of taro": false, "I changed my mind, how do I open an account instead?": true, "Not This One": true };
+for (const [text, away] of Object.entries(AWAY)) if (turnsAway(text, "Taro") !== away) { bad += 1; console.log(`question box: ${text} should be ${away}`); }
+// A long message with no punctuation has to be read while they type.
+const LONG = "hello we are a small cafe in tumon and would like to order some brisket and ribs for a party next friday please let us know what we have ".repeat(15);
+const started = performance.now();
+refusals(LONG);
+if (performance.now() - started > 1000) { bad += 1; console.log(`slow: ${LONG.length} letters took ${Math.round(performance.now() - started)} ms`); }
 console.log(bad ? `${bad} problems` : `guard: ${Object.keys(CASES).length} searches kept what they should`);
 process.exit(bad ? 1 : 0);
