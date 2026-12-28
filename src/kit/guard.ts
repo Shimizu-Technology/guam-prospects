@@ -96,7 +96,10 @@ const unsaid = (text: string) => {
     const about = typed.replace(/^\s*(?:the |those |that )?(?:\d+ (?:(?:cs|cases?|boxe?s?|bags?|cartons?|dozen|dz) )?(?:of )?)?/, "");
     if (/^no /.test(about)) return typed;
     const wish = /^(.*\b(?:need|want|wanted|send|get|gimme|give|bring|order)\b.*?)(?:,| (?:and|but|so) )([^,]*)$/.exec(about);
-    return wish ? `${wish[1] ?? ""} ; no ${wish[2] ?? ""} ; ` : ` ; no ${about} ; `;
+    if (wish) return `${wish[1] ?? ""} ; no ${wish[2] ?? ""} ; `;
+    // "Taro rolls but pita not needed" is only about the pita. "Everything but taro can wait" isn't split.
+    const but = /^(.*[a-z]{2}) (?:but|though|while) (?:the |that |those )?(.*[a-z]{3}.*)$/.exec(about);
+    return but && !/\b(?:everything|anything|nothing|all|any|none)$/.test(but[1] ?? "") ? `${typed.slice(0, typed.length - about.length)}${but[1] ?? ""} ; no ${but[2] ?? ""} ; ` : ` ; no ${about} ; `;
   };
   const SELF = "(?:i|we|ive|weve|im|were)";
   return text
