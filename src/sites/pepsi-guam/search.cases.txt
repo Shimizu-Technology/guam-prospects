@@ -2017,13 +2017,13 @@ Pepsi - scratch that, Dr Pepper please | = dr-pepper-20oz dr-pepper-cans dr-pepp
 Pepsi, never mind, Dr Pepper only | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib
 pepsi, let's do dew instead | = dew-cans dew-bib
 On second thought, just Dr Pepper | = dr-pepper-20oz dr-pepper-cans dr-pepper-bib
-no diet or regular Dr Pepper | = 30 rows
+no diet or regular Dr Pepper | = 33 rows
 no diet pepsi or regular pepsi | = 31 rows
-no diet or regular pepsi | = 31 rows
+no diet or regular pepsi | = 33 rows
 no pepsi regular or diet | = 31 rows
 No Pepsi, regular or diet | = 31 rows
 No Pepsi, diet or regular | = 31 rows
-no regular or diet Pepsi | = 31 rows
+no regular or diet Pepsi | = 33 rows
 no regular Pepsi or Diet Pepsi | = 31 rows
 no mugg | = 33 rows
 no mtn deww | = 31 rows
@@ -4376,3 +4376,150 @@ exact only | the whole list
 no substitutes please | the whole list
 pepsi and mug, mug only syrup | = pepsi-20oz pepsi-cans pepsi-bib mug-bib
 just 2 cases | nothing
+no diet or zero pepsi | = 36 rows
+no zero or diet anything | = 36 rows
+no diet, zero or sugar free | = 36 rows
+no diet or zero | = 36 rows
+no zero pepsi | = 30 rows
+no diet pepsi | = 34 rows
+no diet or zero gatorade | = 36 rows
+no zero or diet pepsi | = 36 rows
+86 list: pepsi, mug | nothing ? no
+banned items: gatorade | nothing ? no
+cancelled items: dew | nothing ? change
+not this week: crush | nothing ? no
+not this week: mug and dew | nothing ? no
+mug not today, 2 cs pepsi | ~ pepsi-20oz pepsi-cans
+dew is a no this week, pepsi 2 cs | ~ pepsi-20oz pepsi-cans
+pepsi cans is a no this week, mug 2 bib | asks: Did you want Mug bag-in-box? Yes, Mug bag-in-box / No Mug bag-in-box
+pepsi, dew and gatorade all non diet | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-orange gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry // baja-blast
+pepsi, dew, gatorade all non-diet | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib gatorade-2025 gatorade-cool-blue gatorade-fruit-punch gatorade-lemon-lime gatorade-orange gatorade-frost-glacier-freeze gatorade-frost-glacier-cherry // baja-blast
+pepsi, dr pepper and 7up everything non diet | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib 7up-cans 7up-loose
+pepsi and dr pepper both without diet | ~ pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib
+pepsi, dr pepper and gatorade all without zero | ~ 13 rows
+pepsi, dr pepper and gatorade (no diet) | = 13 rows
+pepsi, dr pepper and dew (no cans) | = pepsi-20oz pepsi-bib dr-pepper-20oz dr-pepper-bib dew-bib
+pepsi, mug and dew all non carbonated | nothing ? no
+pepsi, dew and mug all non caffeine | nothing ?
+pepsi, dr pepper and gatorade all non sugar free | = 13 rows
+pepsi cans only no bottles | ~ pepsi-cans
+gatorade orange only no blue | ~ gatorade-orange
+dew only no baja blast | ~ dew-cans dew-bib
+dr pepper cans only no diet | ~ dr-pepper-cans
+no sugar free cola | = 30 rows
+caffeine free cola | = caffeine-free-cola
+no caffeine free cola | nothing ?
+carbonated drinks | = 18 rows
+pepsi no 12oz or 20oz | ~ pepsi-bib
+pepsi no 20 oz or 12 oz cans | ~ pepsi-bib
+dr pepper no 20oz or syrup | ~ dr-pepper-cans // diet-dr-pepper-cans
+cans, no 12 oz | nothing ? no
+no 3 gallon or 5 gallon | = 30 rows
+12oz and 20oz pepsi | = pepsi-cans pepsi-20oz
+12 and 20 oz pepsi | = pepsi-cans pepsi-20oz
+12 20 and 2 liter pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+3 and 5 gallon diet pepsi | = diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans
+3 5 gallon diet pepsi syrup | ~ diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans orange-lemon-lime-base
+no pepsi-cans, 2 cs mug | ~ mug-bib
+no dew-bib, 2 cs pepsi | ~ pepsi-20oz pepsi-cans
+pepsi, dr pepper and dew, no cans | = pepsi-20oz pepsi-bib dr-pepper-20oz dr-pepper-bib dew-bib
+pepsi, dr pepper and dew no cans | ~ pepsi-20oz pepsi-bib dr-pepper-20oz dr-pepper-bib dew-bib
+pepsi, dr pepper and dew all no cans | ~ pepsi-20oz pepsi-bib dr-pepper-20oz dr-pepper-bib dew-bib
+pepsi and dew (no cans) | = pepsi-20oz pepsi-bib dew-bib
+pepsi and dr pepper both non diet | = pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz dr-pepper-cans dr-pepper-bib
+pepsi, dr pepper and gatorade all no diet | ~ 13 rows
+pepsi, dr pepper and gatorade all without diet | ~ 13 rows
+pepsi, dr pepper and gatorade everything without diet | ~ 13 rows
+pepsi, mug and dew all without caffeine | nothing ?
+pepsi, mug and dew (no caffeine) | nothing ?
+pepsi, mug and dew, no caffeine | nothing ?
+pepsi, mug and dew no carbonated | nothing ? no
+pepsi, dr pepper and gatorade, no sugar free | = 13 rows
+pepsi, dr pepper and gatorade (no sugar free) | = 13 rows
+pepsi and dew, 12 and 20 oz | ~ pepsi-cans pepsi-20oz dew-cans dew-bib // baja-blast
+pepsi 12 and 20 oz | = pepsi-cans pepsi-20oz
+pepsi in 12 or 20 oz | = pepsi-cans pepsi-20oz
+12, 16 and 20 oz pepsi | ~ pepsi-cans pepsi-20oz pepsi-bib
+no 12 or 20 oz | = 21 rows
+pepsi no 12 or 20 oz | ~ pepsi-bib
+no 3 or 5 gallon | = 30 rows
+no 12 oz or 20 oz pepsi | = 23 rows
+3 and 5 gallon syrups | = diet-pepsi-3gal wild-cherry code-red gatorade-bib raspberry-lipton-3gal brisk-tea-bib pepsi-bib dr-pepper-bib mug-bib dew-bib
+12/20 oz pepsi | = pepsi-cans pepsi-20oz
+12 & 20 oz dr pepper | = dr-pepper-cans dr-pepper-20oz // diet-dr-pepper-cans
+mug 12 and 20 oz dew | ~ mug-bib dew-cans dew-bib // baja-blast
+dew only no cans | ~ dew-bib
+pepsi syrup only no cans | ~ pepsi-bib
+diet pepsi, no diet or regular dr pepper | ~ diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base
+regular pepsi, no diet or zero pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+no diet or zero pepsi, just regular pepsi | ~ pepsi-20oz pepsi-cans pepsi-bib
+pepsi but no diet or zero gatorade | ~ pepsi-20oz pepsi-cans pepsi-bib
+without diet or zero pepsi | = 36 rows
+no diet, zero or regular pepsi | = 33 rows
+no diet, no zero pepsi | = 36 rows
+no diet or zero, pepsi | asks: Did you want Pepsi? Yes, Pepsi / No Pepsi
+no diet and zero pepsi | = 36 rows
+no diet/zero dr pepper | = 36 rows
+no sugar free or diet pepsi | = 36 rows
+no diet cola | = 30 rows
+no diet or zero cola | = 36 rows
+diet dr pepper, no diet or zero pepsi | ~ diet-dr-pepper-cans
+2 cs dew, no diet or zero pepsi | ~ dew-cans // baja-blast
+no diet or zero pepsi or dew | = 33 rows
+everything except diet or zero pepsi | = 36 rows
+mug, no diet or regular pepsi | ~ mug-bib
+no regular or diet dr pepper | = 33 rows
+pepsi cans, dew (no cans) | = pepsi-cans dew-bib // baja-blast
+2 cs pepsi, 1 cs dr pepper (no cans) | = pepsi-20oz dr-pepper-20oz
+pepsi and dew all non diet please | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+no diet or zero drinks | = 36 rows
+no diet or zero cans | = 33 rows
+12 pepsi and 20 oz dr pepper | ~ pepsi-20oz pepsi-cans pepsi-bib dr-pepper-20oz
+need 12 or 20 oz bottles | = 13 rows
+12 16 and 20 oz pepsi | ~ pepsi-cans pepsi-20oz pepsi-bib
+3 or 5 gallon diet pepsi | = diet-pepsi-3gal diet-pepsi-5gal // sugar-free-cola-base diet-dr-pepper-cans
+pepsi, 12 and 20 oz | = pepsi-cans pepsi-20oz
+5 cs dew 12 and 20 oz pepsi | ~ dew-cans pepsi-20oz // baja-blast
+no diet or zero pepsi, dew | asks: Did you want Mountain Dew? Yes, Mountain Dew / No Mountain Dew
+no diet or zero dr pepper, 2 cs mug | ~ mug-bib
+pepsi and dr pepper 12 and 20 oz | = pepsi-cans pepsi-20oz dr-pepper-cans dr-pepper-20oz // diet-dr-pepper-cans
+pepsi and dr pepper, 12 oz and 20 oz | = pepsi-cans pepsi-20oz dr-pepper-cans dr-pepper-20oz // diet-dr-pepper-cans
+no 12/20 oz | = 21 rows
+pepsi no 12 & 20 oz | ~ pepsi-bib
+12 and 20 oz pepsi and dr pepper | = pepsi-cans pepsi-20oz dr-pepper-cans dr-pepper-20oz // diet-dr-pepper-cans
+12oz and 20 oz | = 13 rows
+12 and 20 oz | = 13 rows
+pepsi and dew all non diet | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+pepsi and dew, no diet | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+mug, no diet | ~ mug-bib
+2 cs 12 and 20 oz pepsi | = pepsi-cans pepsi-20oz
+no diet or zero pepsi please | = 36 rows
+no zero sugar or diet pepsi | = 36 rows
+no diet or sugar-free pepsi | = 36 rows
+12, 16 and 20 oz pepsi, dr pepper | ~ pepsi-cans pepsi-20oz pepsi-bib dr-pepper-cans dr-pepper-20oz dr-pepper-bib // diet-dr-pepper-cans
+need 12 and 20 oz pepsi | = pepsi-cans pepsi-20oz
+can i get pepsi in 12 and 20 oz | = pepsi-cans pepsi-20oz
+pepsi 12 and 20 oz please | = pepsi-cans pepsi-20oz
+12 oz or 20 oz pepsi, 2 bib mug | = pepsi-cans pepsi-20oz mug-bib
+12 oz and 20 oz pepsi | = pepsi-cans pepsi-20oz
+12 oz pepsi and 20 oz dr pepper | = pepsi-cans dr-pepper-20oz
+2 cases of 12 oz and 20 oz | = 13 rows
+pepsi and dew no 12 or 20 oz | ~ pepsi-bib dew-bib // baja-blast
+20 12 oz pepsi | ~ pepsi-cans
+pepsi non diet | nothing ? no
+2 cs 12 oz and 20 oz pepsi | = pepsi-cans pepsi-20oz
+12 oz and 16 oz and 20 oz pepsi | ~ pepsi-cans dr-pepper-cans aw-root-beer-cans dew-cans diet-dr-pepper-cans 7up-cans orange-crush-cans strawberry-crush-cans hawaiian-punch-cans brisk-lemon-cans pepsi-20oz
+pepsi and dew all non-diet | = pepsi-20oz pepsi-cans pepsi-bib dew-cans dew-bib // baja-blast
+pepsi and mug all non diet | = pepsi-20oz pepsi-cans pepsi-bib mug-bib
+dew and mug both non diet | = dew-cans dew-bib mug-bib // baja-blast
+pepsi 12 oz and pepsi 20 oz and dr pepper 12 oz and dr pepper 20 oz | = pepsi-cans pepsi-20oz dr-pepper-cans dr-pepper-20oz // diet-dr-pepper-cans
+2 cs pepsi 12 oz and pepsi 20 oz | = pepsi-cans pepsi-20oz
+12 and 20 oz pepsi bottles | ~ pepsi-20oz pepsi-cans
+2 liter pepsi, no cans | ~ pepsi-20oz pepsi-bib
+16 oz pepsi no bottles | ~ pepsi-cans pepsi-bib
+2 liter dr pepper no diet | ~ dr-pepper-20oz dr-pepper-cans dr-pepper-bib
+mug cans only no syrup | nothing ? no
+mug only no syrup | nothing ? no
+gatorade zero, no diet | nothing ? no
+crush cans only no strawberry | ~ orange-crush-cans
+12 and 20 oz pepsi only no syrup | nothing ? no

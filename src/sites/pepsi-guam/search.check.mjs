@@ -1090,6 +1090,69 @@ for (const a of PLAIN) {
     }
   }
 }
+/** "No diet or zero Pepsi" is no to every diet and zero drink, and the page says so. With "regular" in it, Pepsi goes too. */
+const isLess = (item) => item.sugarFree === true || item.id === "gatorade-zero" || item.id === "gatorade";
+for (const x of ["pepsi", "dr pepper", "gatorade", "cola", "mountain dew"]) {
+  for (const typed of [`no diet or zero ${x}`, `no zero or diet ${x}`, `no diet/zero ${x}`, `without diet or zero ${x}`, `no diet, no zero ${x}`, `no sugar free or diet ${x}`, `no zero sugar or diet ${x}`, `everything except diet or zero ${x}`, `no diet or zero ${x} please`]) {
+    const f = check(typed);
+    if (rowsOf(f).some(isLess)) fail(typed, `offers a diet one: ${rows(f)}`);
+    if (f.hits.length < 20 || f.without !== "diet and sugar-free drinks") fail(typed, `says it left out "${f.without}": ${rows(f)}`);
+  }
+  if (x === "cola" || x === "gatorade") continue;
+  for (const typed of [`no diet or regular ${x}`, `no regular or diet ${x}`, `no diet, zero or regular ${x}`]) {
+    const f = check(typed);
+    if (rowsOf(f).some((item) => isLess(item) || isNamed(item, x))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+    if (f.hits.length < 20 || !/^diet and sugar-free drinks and /.test(f.without ?? "")) fail(typed, `says it left out "${f.without}": ${rows(f)}`);
+  }
+}
+/** One "no" at the end of a list is for every drink on it. */
+for (const list of ["pepsi, dr pepper and gatorade", "pepsi, dew, gatorade", "pepsi and dr pepper", "dr pepper and 7up"]) {
+  for (const less of ["diet", "zero", "sugar free"]) {
+    for (const typed of [`${list} all non ${less}`, `${list}, all non-${less}`, `${list} both non ${less}`, `${list} everything non ${less}`, `${list} both without ${less}`, `${list} all without ${less}`, `${list} all no ${less}`, `${list} (no ${less})`, `${list}, no ${less}`, `${list} (without ${less})`]) {
+      const f = check(typed);
+      if (rowsOf(f).some(isLess)) fail(typed, `offers a diet one: ${rows(f)}`);
+      if (f.hits.length < 5 || !f.without) fail(typed, `holds back the rest: ${rows(f)}`);
+    }
+  }
+}
+for (const [typed, gone] of [["pepsi, dr pepper and dew (no cans)", /cans?\b/], ["pepsi and dr pepper (no bottles)", /20oz/], ["2 cs pepsi, 1 cs dr pepper (no cans)", /cans?\b/], ["pepsi, dr pepper and mug (no syrup)", /bib/]]) {
+  const f = check(typed);
+  if (f.hits.length < 2 || rowsOf(f).some((item) => gone.test(item.id))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+}
+for (const a of PLAIN) {
+  for (const make of ["86 list: A", "banned items: A", "cancelled items: A", "not this week: A"]) {
+    const typed = make.replace(/\bA\b/, a);
+    const f = check(typed);
+    if (rowsOf(f).some((item) => isA(item, a))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+  }
+  for (const b of PLAIN.filter((one) => one !== a)) {
+    for (const make of ["A not today, 2 cs B", "A is a no this week, B 2 cs"]) {
+      const typed = make.replace(/\b[AB]\b/g, (w) => (w === "A" ? a : b));
+      const f = check(typed);
+      if (rowsOf(f).some((item) => isA(item, a)) || !f.hits.some((h) => isA(h.item, b))) fail(typed, `isn't ${b} alone: ${rows(f)}`);
+    }
+  }
+}
+/** What asking for a word finds, turning it down leaves out. */
+for (const word of ["sugar-free", "sugar free", "zero", "diet", "bag-in-box", "bib", "cans", "bottles", "12 oz", "20 oz", "3 gallon", "5 gallon", "fountain", "syrup", "carbonated drinks", "sugar free cola", "caffeine free cola"]) {
+  const wanted = new Set(check(word).hits.map((h) => h.item.id));
+  const typed = `no ${word}`;
+  const f = check(typed);
+  if (rowsOf(f).some((item) => wanted.has(item.id))) fail(typed, `offers what "${word}" finds: ${rows(f)}`);
+}
+/** Two sizes said with one "oz" are both sizes, wanted or not. */
+for (const [typed, ids] of [
+  ["12 and 20 oz pepsi", "pepsi-cans pepsi-20oz"], ["12/20 oz pepsi", "pepsi-cans pepsi-20oz"], ["pepsi 12 and 20 oz", "pepsi-cans pepsi-20oz"], ["pepsi, 12 and 20 oz", "pepsi-cans pepsi-20oz"], ["2 cs 12 and 20 oz pepsi", "pepsi-cans pepsi-20oz"], ["pepsi in 12 or 20 oz", "pepsi-cans pepsi-20oz"],
+  ["12 & 20 oz dr pepper", "dr-pepper-cans dr-pepper-20oz"], ["pepsi and dr pepper, 12 and 20 oz", "pepsi-cans pepsi-20oz dr-pepper-cans dr-pepper-20oz"], ["12 and 20 oz pepsi and dr pepper", "pepsi-cans pepsi-20oz dr-pepper-cans dr-pepper-20oz"],
+  ["3 and 5 gallon diet pepsi", "diet-pepsi-3gal diet-pepsi-5gal"], ["pepsi no 12 or 20 oz", "pepsi-bib"], ["pepsi no 12 oz or 20 oz", "pepsi-bib"], ["pepsi no 12/20 oz", "pepsi-bib"], ["20 12 oz pepsi", "pepsi-cans"], ["12 oz pepsi and 20 oz dr pepper", "pepsi-cans dr-pepper-20oz"],
+]) {
+  const got = check(typed).hits.map((h) => h.item.id).sort().join(" ");
+  if (got !== ids.split(" ").sort().join(" ")) fail(typed, `isn't ${ids}: ${got}`);
+}
+for (const typed of ["no 12 or 20 oz", "no 12/20 oz", "no 12 oz or 20 oz", "no 3 or 5 gallon", "no 3 gallon or 5 gallon"]) {
+  const f = check(typed);
+  if (f.hits.length < 10 || rowsOf(f).some((item) => (/gal/.test(typed) ? /(?:bib|[35]gal)$/ : /(?:20oz|-cans)$/).test(item.id))) fail(typed, `offers what they ruled out: ${rows(f)}`);
+}
 /** Each flavor is taken off by itself, however the list is joined. */
 const GATORADES = { orange: /Orange/, cherry: /Cherry/, "lemon lime": /Lemon-Lime/, "fruit punch": /Fruit Punch/, "cool blue": /Cool Blue/, "strawberry watermelon": /Strawberry/, zero: /Zero/ };
 const sameRows = (f) => f.hits.map((h) => h.item.id).sort().join(" ");

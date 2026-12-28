@@ -233,10 +233,30 @@ const NOW = "this (?:time|week|month|order|delivery|year|round)";
 /** One drink of theirs isn't part of the other's name, so saying "no" to one leaves the other. */
 const apart = (a: string, b: string) => !a.toLowerCase().match(/[a-z&]{3,}|\d+up/g)?.some((w) => !/^(?:cans?|bottles?|syrups?|cases?|the|and|box(?:es)?)$/.test(w) && b.toLowerCase().includes(w));
 const HEADS = "(?:kids|children|people|guys|guests|persons?|pax|folks|adults|students|employees|staff|workers|heads|attendees|players|friends|family members|ppl|teens|customers|of us)";
+/** "12 and 20 oz Pepsi" is both sizes, and "no 3 or 5 gallon" turns down both. "Mug 12 and 20 oz Dew" may be 12 of the Mug. */
+const SIZES = /\b(?:(?:(?:8|12|16|20)(?: ?(?:oz|ounces?))?(?:, ?| ))*(?:8|12|16|20)(?: ?(?:oz|ounces?))?(?:,? (?:and|or|&) | ?[/&] ?)(?:8|12|16|20) ?-?(oz|ounces?)\b|[35](?: ?-?(?:gal|gallons?))?(?: (?:and|or|&) | ?[/&] ?)[35][ -]?(gal|gallons?)\b)/i;
+function sizes(text: string, words: Words): string {
+  const found = text.match(SIZES);
+  if (!found) return text;
+  const ahead = text.slice(0, found.index);
+  const after = text.slice(found.index! + found[0].length);
+  const each = found[0].match(/\d+/g)!.map((n) => `${n} ${found[1] ?? found[2]}`);
+  const clause = ahead.split(/[;.!?\n]/).at(-1)!;
+  if (clause.search(A_NO) >= 0) return `${ahead}${each.join(" or ")}${after}`;
+  const [front, back] = [words.names(clause), words.names(after.split(/[;.!?\n]/)[0]!)];
+  if (front && back) return text;
+  // Each drink in each size, when that's all the order is.
+  const drinks = (front ? clause : after).replace(/[ ,]+(?:in|please|pls|thanks)?[ .!]*$/i, "").trim().split(new RegExp(AND, "i")).filter(Boolean);
+  if (drinks.length > 0 && !(front ? after : ahead).replace(/please|pls|thanks|\b\d+ ?(?:cs|cases?)(?: of)?\b|[ .!]/gi, "") && drinks.every((one) => /^[a-z7&' -]+$/i.test(one) && words.names(one) && one.search(A_NO) < 0)) return drinks.flatMap((one) => each.map((size) => `${one.trim()} ${size}`)).join(" and ");
+  return `${ahead}${each.join(" and ")}${after}`;
+}
+
 /** How a buyer says two drinks at once, or how many it is for, said the short way. */
 function plainly(text: string, words: Words): string {
-  return text
+  return sizes(text, words)
     .replace(/\b(\d{1,2}) ?z\b/gi, "$1 oz")
+    // "Pepsi, Dew and Gatorade all non diet": the "no" is for every one of them.
+    .replace(/^([\s\S]+?),? (?:all|both|each|everything)(?: of (?:them|it))? non[ -]?(diet|zero|sugar[ -]free)(?=[.! ]*(?:$|(?:please|pls|thanks)\b))/i, (whole, list: string, less: string) => (words.names(list) && list.search(A_NO) < 0 ? `${list}, no ${less}` : whole))
     .replace(/(^|[,;.!\n(-] *)(?:please |pls )?exclud(?:e|es|ing) (?:the |any )?/gi, "$1no ")
     .replace(/\bexclud(?:e|es) (?:the |any )?/gi, "except ")
     .replace(/(\b(?:no|except|not|without) [^,;.\n]{2,40}?) from (?:the|my|our|this) (?:order|list)\b/gi, "$1")

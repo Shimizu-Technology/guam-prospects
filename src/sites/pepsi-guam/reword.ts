@@ -880,7 +880,9 @@ export function rewords(tools: Tools) {
         const said = inside.trim();
         const what = said.replace(/^(?:but )?(?:no|not|without|except|minus|hold|skip) (?:the |any |in )?/, "");
         const own = host && tools.kind(host) === "drink" && what.split(/ ?(?:,|\/|&|\b(?:or|and|nor)\b) ?/).every((one) => tools.kind(one) === "form" && !/\b(?:diet|zero|regular|sugar)\b/.test(one));
-        return `${at > 0 ? ", " : ""}${own ? `no ${what.split(/ ?(?:,|\/|&|\b(?:or|and|nor)\b) ?/).map((one) => `${nameOf(host)} ${one}`).join(" or ")}` : said}; `;
+        // "Pepsi, Dr Pepper and Dew (no cans)": it ends the list, so it's for all of it.
+        const last = /^(?:no|without) /.test(said) && all.slice(at).endsWith(`${inside}${all.at(-1)}`) && all.slice(0, at).split(LIST_MARK).filter((one) => tools.names(one)).length > 1 && !/\b(?:cans?|bottles?|oz|syrups?|bibs?|bag|fountain|no|not|without|except)\b/.test(all.slice(0, at));
+        return `${at > 0 ? ", " : ""}${own && !last ? `no ${what.split(/ ?(?:,|\/|&|\b(?:or|and|nor)\b) ?/).map((one) => `${nameOf(host)} ${one}`).join(" or ")}` : said}; `;
       })
       .replace(/ ?- ?((?:no|not) [^-;,.\n]+?) ?- ?(?=[a-z\d])/g, ", $1; ")
       .replace(/[; ]+$/, "");
@@ -1032,7 +1034,17 @@ export function rewords(tools: Tools) {
     return { question: `Did you mean ${was} or ${wanted}?`, readings: [as(was), as(wanted)] };
   }
 
-  /** "No diet or regular Dr Pepper" is no Dr Pepper at all, whichever way round it comes. */
+  /** Another diet or zero drink in the same order, so a "no" can't be on all of them: "Diet Dr Pepper, no diet or zero Pepsi". */
+  const wantsDiet = (rest: string) => /\b(?:diet|zero|sugar[ -]?free)\b/.test(rest);
+  /** "No diet or zero Pepsi" is no to every diet and zero drink, not only to Diet Pepsi. */
+  const everyDiet = (text: string) =>
+    text.replace(/\b(no|not|without|except|minus|skip|dont want|dont need) (?:any |the )?(?:diet|zero(?:[ -]sugar)?|sugar[ -]?free)(?:(?: ?[,/&] ?| )(?:or |and |nor )?(?:no )?(?:diet|zero(?:[ -]sugar)?|sugar[ -]?free)\b)+ (?!(?:or|and|nor|regular|normal)\b)(?=(\S.*))/g, (whole, no: string, rest: string, at: number, all: string) => {
+      // "No diet or zero Pepsi or Dew" may turn down the Dew too.
+      const what = take(rest)?.split(/ (?=(?:or|and|nor) )/)[0];
+      return what && tools.names(what) && !wantsDiet(all.slice(0, at)) && !wantsDiet(rest) ? `${no} diet\0${what}\0` : whole;
+    }).replace(/\0([^\0]*)\0\1/g, "");
+
+  /** "No diet or regular Dr Pepper" is no Dr Pepper at all, and none of the diet ones, whichever way round it comes. */
   function eitherKind(typed: string): string {
     // "No Diet Dr Pepper, regular is fine" is regular Dr Pepper.
     const text = typed.replace(/\bno (diet|regular) ([a-z&\d][a-z&\d ]*?)[,;.] ?(?:just |only |the |but )*(regular|diet)(?: ones?)?(?: (?:is|are) (?:fine|ok|okay|good|great)| only| please| instead)*(?= *(?:$|[,;.\n]))/g, (whole, a: string, x: string, b: string) => (a !== b && tools.drinks(x) ? (b === "diet" ? `diet ${x}` : `${x} no diet`) : whole));
@@ -1043,9 +1055,10 @@ export function rewords(tools: Tools) {
     // "No Diet Dr Pepper, regular Dr Pepper" may well want the regular, so a bare comma isn't an "or".
     const or = "(?: ?, ?(?:(?:or|nor|and) (?:no )?|no )| or (?:any )?| nor | and | ?/ ?| ?& ?)";
     return text
-      .replace(new RegExp(`\\b(no|not|without|except|minus|skip|dont want|dont need) ((?:any |the )?)(${kind})( [a-z&\\d][a-z&\\d ]*?)?${or}(${kind}) (?=(\\S.*))`, "g"), (whole, no: string, any: string, a: string, x: string | undefined, b: string, later: string) => {
+      .replace(new RegExp(`\\b(no|not|without|except|minus|skip|dont want|dont need) ((?:any |the )?)(${kind})( [a-z&\\d][a-z&\\d ]*?)?${or}(${kind}) (?=(\\S.*))`, "g"), (whole, no: string, any: string, a: string, x: string | undefined, b: string, later: string, at: number, all: string) => {
         const what = take(later);
-        return what && both(a, b) && (!x || nameOf(x.trim()) === nameOf(what)) ? `${no} ${any}` : whole;
+        const every = !x && !wantsDiet(all.slice(0, at)) && !wantsDiet(later);
+        return what && both(a, b) && (!x || nameOf(x.trim()) === nameOf(what)) ? `${no} ${any}${every ? "diet or " : ""}` : whole;
       })
       .replace(new RegExp(`\\b(no|not|without|except|minus|skip|dont want|dont need) ((?:any |the )?)([a-z&\\d][a-z&\\d ]*?),? (${kind})${or}(${kind})(?= *(?:$|[,.;!?\\n]|please|pls|just|only|but))`, "g"), (whole, no: string, any: string, x: string, a: string, b: string) => (tools.drinks(x) && both(a, b) ? `${no} ${any}${x}` : whole));
   }
@@ -1113,7 +1126,7 @@ export function rewords(tools: Tools) {
       .replace(/^([^,;.!?\n]+ \+ [^,;.!?\n]+?) - ([^,;.!?\n+-]+?)(?= *(?:$|[,;.!?\n+-]| (?:for|by|on|to|this|next|today|tomorrow|now)\b))/g, (whole, sum: string, what: string) => (tools.drinks(what) && !/^\d+ (?!up\b)/.test(what) ? `${sum}, no ${bare(what).replace(/ (?:and|&) /g, " or ")};` : whole))
       // "Don't deliver any Mug" is a no. "Don't deliver the Mug before 9" isn't.
       .replace(/\b(?:dont|do not) (?:deliver|ship) (?:us |me )?(?:any (?:more )?|more |the |our |my )*(?=(.+))/g, (whole, rest: string) => ((what) => (what && (/\b(?:any|more)\b/.test(whole) || rest.length > what.length) && !/^ (?:until|till?|before|after|on|at|to|in|by|yet|now|today|tonight|tomorrow|this|next|if|when|without|early|late)\b/.test(rest.slice(what.length)) ? "no " : whole))(take(rest)));
-    const turned = corrects(includes(enough(formOf(packFirst(keepsBrand(takenBack(headed(sharesBrand(PLAINLY.reduce((left, [said, plain]) => left.replace(said, plain), start))))))))));
+    const turned = corrects(includes(enough(formOf(packFirst(keepsBrand(takenBack(headed(sharesBrand(PLAINLY.reduce((left, [said, plain]) => left.replace(said, plain), everyDiet(start)))))))))));
     const asks = turned.asks ?? clashes(turned.text);
     if (asks) return { text: typed, change: false, who, asks };
     let text = machines(cutApart(turned.text))

@@ -1484,7 +1484,7 @@ function search({ text, change, who }: Reworded, asTyped: string, marked: (all: 
   const drinksOut = out.filter((thing) => !thing.every((w) => PACK.has(w) || LESS.has(w) || REGULAR.test(w)));
   for (const thing of drinksOut) for (const p of PRODUCTS) if (!gone.includes(p) && ruledOut(entryOf(p), [thing]) && ![...hits, ...beside].some((h) => h.item === p)) gone.push(p);
   // "Pepsi, no sugar-free": the older diet one isn't on the list, and it's still left out.
-  if (/\b(?:no|not|without|minus|except|skip|hold)\b/i.test(typed) && out.some((thing) => thing.join() === "diet")) gone.push(...PRODUCTS.filter((p) => !gone.includes(p) && ruledOut(entryOf(p), [["diet"]]) && ![...hits, ...beside].some((h) => h.item === p)));
+  if (/\b(?:non?|not|without|minus|except|skip|hold)\b/i.test(typed) && out.some((thing) => thing.join() === "diet")) gone.push(...PRODUCTS.filter((p) => !gone.includes(p) && ruledOut(entryOf(p), [["diet"]]) && ![...hits, ...beside].some((h) => h.item === p)));
 
   // Any part of an order with no row of its own is named, so nothing they asked for goes quiet.
   const answered = new Set(answers.flatMap((a) => a.matches.flatMap((m) => [...m.covered].map((i) => a.tokens[i]!))));
