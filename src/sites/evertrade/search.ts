@@ -2994,7 +2994,7 @@ function nosSaid(answer: Answer): Answer {
   };
   if (answer.parts) {
     // "Paper cups and hair nets are not needed, send tongs": a line that's only nos has none of them under it.
-    const off = (title: string) => (/^no .+ (?:and|or) [^,;]+$/i.test(title) ? title.slice(3).split(/ (?:and|or) /i) : []);
+    const off = (title: string) => (/^no .+ (?:and|or) [^,;]+$/i.test(title) && new RegExp(`${title.slice(3).replace(/[^\w ]/g, ".").replace(/hair nets?/g, "hair ?nets?")} (?:are|is|r)\\b`, "i").test(answer.raw) ? title.slice(3).split(/ (?:and|or) /i) : []);
     const lines = answer.parts.filter(({ title, answer: mine }) => {
       const names = off(title);
       const gone = new Set(names.flatMap((name) => rowsOf(search(name), true)));

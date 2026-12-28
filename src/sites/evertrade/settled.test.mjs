@@ -331,7 +331,7 @@ for (const [query, must, not] of [
   ["9x9 boxes no foam, our customers hate styrofoam", [/bagasse/], [FOAM]], ["gloves but not latex cuz im allergic", [/^Vinyl/, /^Nitrile/], [/latex/i]],
   ["straws, no plastic because of the ban", [/^Paper stir straw/], [/plastic/i]], ["no foam plates pls, we switched", [/bagasse/], [FOAM]],
   ["takeout boxes but plastic is out of the question", [/bagasse/], [/plastic|foam/i]], ["2 cases lids for C-KC16, dome wont work for us", [/^Flat lid/], [/^Dome lid/]], ["takeout boxes, no foam, plastic or bagasse", [/^Fold-To-Go/], [/plastic|foam|bagasse/i]],
-  ["trash bags, no clear trash bags", [/^Trash bag.*black/], [/clear/]], ["mop heads, no cotton mop heads", [/^Rayon/], [/^Cotton/]], ["no thanks on gloves, napkins please", [/napkin/i], [/glove/i]], ["disher no 4.67 oz", [/^Disher #8/], [/^Disher #6/]],
+  ["trash bags, no clear trash bags", [/^Trash bag.*black/], [/clear/]], ["mop heads, no cotton mop heads", [/^Rayon/], [/^Cotton/]], ["no thanks on gloves, napkins please", [/napkin/i], [/glove/i]], ["paper cups and hair nets are not needed this time, send 2 cs tongs", [/^Tong/], [/^Paper cup|^Hair net/]], ["no dome lids and 16 oz clear cups with lids and napkins", [/^Clear plastic cup.*16/, /^Flat lid/, /napkin/i], [/^Dome lid/]], ["disher no 4.67 oz", [/^Disher #8/], [/^Disher #6/]],
 ]) check(query, must, not);
 
 /* "No 55 gal" inside a kind is about that kind. */
