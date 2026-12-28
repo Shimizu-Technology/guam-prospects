@@ -22,13 +22,15 @@
     "check": "npm run typecheck && npm run lint && npm run diet:check && npm run design:check && npm run build && npm run hygiene && node src/sites/evertrade/turned.test.mjs --sample",
     "studio": "node scripts/studio.mjs",
     "test:archway": "node scripts/check-archway-search.mjs",
-    "test:american-bakery": "node src/sites/american-bakery/search.cases.mjs"
+    "test:american-bakery": "node src/sites/american-bakery/search.cases.mjs",
+    "test:ecolab": "node --test src/sites/ecolab-guam/find.test.mjs src/sites/ecolab-guam/ask.test.mjs src/sites/ecolab-guam/strip.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",
     "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/besley": "^5.3.1",
     "@fontsource-variable/cabin": "^5.3.1",
+    "@fontsource-variable/familjen-grotesk": "^5.3.1",
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^6.0.0",
     "@fontsource-variable/instrument-sans": "^5.3.1",

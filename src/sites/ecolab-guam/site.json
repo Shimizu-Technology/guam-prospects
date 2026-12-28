@@ -1,0 +1,43 @@
+{
+  "held": true,
+  "routes": [
+    "",
+    "products",
+    "ranges",
+    "contact"
+  ],
+  "slug": "ecolab-guam",
+  "preloadFonts": ["familjen-grotesk-latin-wght-normal", "hanken-grotesk-latin-wght-normal"],
+  "businessName": "Ecolab (Guam) LLC",
+  "shortName": "Ecolab Guam",
+  "structure": "edge-to-edge-color-chart",
+  "theme": {
+    "paper": "#FDFCF9",
+    "ink": "#0B2545",
+    "blue": "#0062C4",
+    "bench": "#E8EEF1",
+    "chlorine": "#685990",
+    "quat": "#7CA875"
+  },
+  "imagery": {
+    "hero": {
+      "kind": "typographic",
+      "reason": "No photos of the Guam office or crew are published, so the opening is a drawn test strip lying across its own color chart."
+    }
+  },
+  "signatureMoment": {
+    "heading": "What did your strip read?",
+    "interaction": "Tap the number your own test kit gave you, or slide the paper strip to it. The strip prints what that number means on the product label and what to do next. Two tests, two color scales."
+  },
+  "system": {
+    "name": "The strip",
+    "pads": [
+      "Dish machine",
+      "Sinks and surfaces",
+      "Bar",
+      "Laundry",
+      "Hands",
+      "Pests"
+    ]
+  }
+}
