@@ -217,7 +217,7 @@ export function AskSheet({
   /** The buyer can take the picked item off the message. Set false when the rows are choices they made themselves, such as a cut they built. */
   removable?: boolean;
   /**
-   * True when their words turn down the picked item: `(text) => ruledOut(text, "OMO Lavender 1 kg")`. Before Preview the sheet then asks whether to
+   * True when their words turn down the picked item: `(text) => turnsAway(text, "OMO Lavender 1 kg")`. Before Preview the sheet then asks whether to
    * keep it. Called with what they typed, without our plain question. Leave it out if the site does this itself.
    */
   refused?: (text: string) => boolean;
