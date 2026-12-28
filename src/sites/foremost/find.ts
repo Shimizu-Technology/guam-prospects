@@ -2406,6 +2406,8 @@ const SHORT: [RegExp, string][] = [
   [/\b(no|not|without) (?:fruit|punch)\b(?! ?(?:punch|smoothies?|juices?|flavou?rs?))/gi, "$1 fruit punch"],
   [/\b(no|not|without) packaged(?: (?:drinks?|sodas?))?\b/gi, "$1 cans or bottles"],
   [/\b(two|three|four|six|eight|ten|twelve|twenty[ -]?four|twenty|thirty) ?-?(?=(?:packs?|pk|ounces?|oz)\b)/gi, "<n>$1 "],
+  // "Switch from Coke to Sprite" isn't about everything from Coca-Cola.
+  [/\b(?:switch|change|swap|move) (?:us )?from (?:the )?([^,.;!?\n]+?) to (?=[^,.;!?\n]+)/gi, "swap the $1 for "],
   // Kitchen talk, and Tagalog for "no more".
   [/\b86(?:[’']?d)? the (?=[a-z\d])|\bhindi na (?=[a-z\d])/gi, "no "],
   // "Not the big 6L jug" is about the 6 L.
