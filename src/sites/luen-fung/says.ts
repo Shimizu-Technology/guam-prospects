@@ -65,8 +65,8 @@ export const eitherSays = (said: string) => `Do you want ${short(said)}, or no $
 export const unlistedSays = (brands: string[]) => `We don’t see ${brands.length < 2 ? brands.join("") : `${brands.slice(0, -1).join(", ")} or ${brands.at(-1)}`} on our list.`;
 
 /** What the rows can't settle. */
-export const askToo = ({ from, word, state, price }: AskToo) =>
-  [price ? "The list doesn’t print prices. Ask us which costs less." : "", from ? "The list doesn’t print where these come from. Ask us." : "", word ? `The rest don’t print “${short(word)}”. Ask us to be sure.` : "", state ? `Ask us about “${short(state)}”.` : ""].filter(Boolean).join(" ");
+export const askToo = ({ from, word, state, price, cut }: AskToo) =>
+  [cut ? `The list doesn’t say which come without ${short(cut)}. Ask us.` : "", price ? "The list doesn’t print prices. Ask us which costs less." : "", from ? "The list doesn’t print where these come from. Ask us." : "", word ? `The rest don’t print “${short(word)}”. Ask us to be sure.` : "", state ? `Ask us about “${short(state)}”.` : ""].filter(Boolean).join(" ");
 const ended = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
 /** What a part of an order that isn't just a count of lines says under its heading. */
 export function partSays(part: OrderPart, said = false): string {

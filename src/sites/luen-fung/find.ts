@@ -33,9 +33,9 @@ import { alsoMeans, mustSay, PLAIN_OF, saysHow, UN } from "./means";
 import { Reworded, noesIn, saidAgain, thingsIn, type Again } from "./kinds";
 import { readNoes, type Is, type No } from "./noes";
 import { asTyped, opposites, withoutParts } from "./trade";
-import { cancelled, cheaper, condition, notFrom, printsFrom } from "./asides";
+import { cancelled, cheaper, condition, justThis, unsaidCut, notFrom, printsFrom } from "./asides";
 import { lessRefused, printed as rowPrints } from "./lastcheck";
-import { AMOUNT_FIRST, NO_FIRST, asTypedWord, eitherWay, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
+import { AMOUNT_FIRST, HEALTH, NO_FIRST, asTypedWord, eitherWay, learn, piecesOf, plainly, tornNames, tornNumbers, type Piece } from "./theirno";
 import { ANIMALS, CARTON, CUTS, HOLDS, HOW, SHORT, SLIPS, VAGUE, isEveryday, isRealWord, isWholeWord, PLACES_NAMED } from "./words";
 
 export type { Line } from "./read";
@@ -117,6 +117,8 @@ export interface AskToo {
   word?: string;
   state?: string;
   price?: true;
+  /** A cut they don't want that no row mentions. */
+  cut?: string;
 }
 export interface OrderPart {
   marked?: Marked;
@@ -2718,6 +2720,8 @@ function findIn(all: Line[], typed: string): Found {
   const { text, back } = plainly(typed);
   const numbers = tornNumbers(text);
   if (numbers) return { ...(/[a-z\d]/i.test(numbers.rest) ? inPieces(all, numbers.rest) : { ...NOTHING, kind: "unsure" }), no: true, torn: numbers.torn, just: numbers.just && { ...numbers.just, number: /^[\d, and]+$/.test(numbers.just.said) } };
+  const only = withJust(all, text);
+  if (only) return inTheirWords(only, back);
   const either = ABOUT_THEM.test(text.toLowerCase()) ? null : eitherWay(text, lookups(all));
   if (either) {
     const found = inPieces(all, either.now);
@@ -2777,6 +2781,38 @@ function withoutCancelled(all: Line[], { said, rest, sure }: { said: string[]; r
   const left = lessLines(found, (l) => gone.has(l) || turnedOff(names, rowPrints(l)));
   return { ...left, kind: sure && left.lines.length > 0 ? found.kind : left.kind, parts: left.parts.filter((p, i) => p.lines.length > 0 || found.parts[i]?.lines.length === 0), close: left.lines.length > 0 ? [] : left.close, no: true, leftOut: [...said, ...left.leftOut] };
 }
+const FISHES = /\b(?:FISH|SALMON|TUNA|TILAPIA|MACKEREL|SARDINES?|MILKFISH|BANGUS|COD|MAHI|SNAPPER|SWAI|PAMPANO|POMFRET|CROAKER|ATULAI|ANCHOV(?:Y|IES)|SQUIDFISH|CATFISH|HALIBUT|TROUT|EEL|UNAGI|BONITO)\b/;
+/** What makes a row one of these, by its name. */
+const MEATS: Record<string, RegExp> = {
+  beef: /\b(?:BEEF|OXTAIL|VEAL)\b/, pork: /\b(?:PORK|HAM|BACON|SPAM|LARD|CHICHARON)\b/, chicken: /\bCHICKEN\b/, turkey: /\bTURKEY\b/, duck: /\bDUCK(?:LING)?\b/, lamb: /\bLAMB\b/, goat: /\bGOAT\b/, poultry: /\b(?:CHICKEN|TURKEY|DUCK(?:LING)?|HEN|QUAIL|GOOSE)\b/, fish: FISHES,
+};
+MEATS.meat = new RegExp(["beef", "pork", "chicken", "turkey", "duck", "lamb", "goat", "poultry"].map((name) => MEATS[name]?.source).concat("\\bMEAT").join("|"));
+const SHELLFISH = /\b(?:shell ?fish|sea ?food|crustaceans?|shrimps?|prawns?|crabs?|lobsters?|clams?|oysters?|mussels?|scallops?|squids?|octopus|calamari|crawfish|abalone)\b/i;
+/** Rows that say what's in them: another animal, or a thing with nothing else in it. A plain "HOTDOG" doesn't. */
+const SAYS_WHAT = (l: Line) => PLAINLY_ITSELF.test(l.description) || /^(?:TOFU|EGGS?)\b/.test(l.description) || FISHES.test(l.description) || /\b(?:SHRIMP|SQUID|CRAB|OCTOPUS)\b/.test(l.description) || Object.values(MEATS).some((is) => is.test(l.description));
+/**
+ * "No beef, just chicken thigh": the thighs, and nothing that is beef or names it. A food that could hurt someone, a diet
+ * and what's in a thing are for a person, and so is "no chicken, just chicken wings".
+ */
+function withJust(all: Line[], typed: string): Found | null {
+  const said = justThis(typed);
+  if (!said || HEALTH.test(typed) || /\bfree\b/i.test(typed) || SHELLFISH.test(said.no) || saysNo(said.yes) || ABOUT_THEM.test(typed.toLowerCase())) return null;
+  const pages = bookOf(all);
+  const meat = MEATS[single(said.no.toLowerCase())];
+  const its = lookUp(all, pages, said.no, false);
+  if (!meat && (!its?.exact || mayHurt(said.no) || thingsIn(said.no).some((w) => INGREDIENT.test(w)) || needOf(typed, pages)?.diet)) return null;
+  const found = inPieces(all, said.yes);
+  if (found.guess || found.kind === "service" || found.browse || rowsIn(found).length === 0) return null;
+  const gone = new Set(its?.exact ? its.found : []);
+  const named_ = `not ${said.no}`;
+  const isPork = meat === MEATS.pork;
+  const isOut = (l: Line) => gone.has(l) || !!meat?.test(l.description) || turnedOff(named_, rowPrints(l)) || (isPork && !isRaw(l) && !(PLAINLY_ITSELF.test(l.description) && !/^(?:CHICKEN|TURKEY|DUCK|BEEF)/.test(l.description)));
+  const left = lessLines({ ...found, close: [] }, isOut);
+  // Hot dogs and patties mostly don't print their meat, so the list can't promise there's no beef in them.
+  if (rowsIn(left).length === 0 || (!!meat && rowsIn(left).some((l) => !SAYS_WHAT(l)))) return null;
+  const parts = left.parts.filter((p, i) => p.lines.length > 0 || found.parts[i]?.lines.length === 0);
+  return { ...left, kind: left.lines.length > 0 ? found.kind : left.kind, parts, close: [], no: true, leftOut: isPork ? [] : [said.no, ...left.leftOut], ...(isPork ? { byName: true as const } : {}) };
+}
 /** What the list says about two of their words for things. */
 function lookups(all: Line[]) {
   const pages = bookOf(all);
@@ -2823,6 +2859,13 @@ const asPart = ({ typed, item }: Piece, found: Found): OrderPart => ({
 /** One item, read without what's said around it: where it isn't to be from, and how it should arrive. */
 function oneByOne(all: Line[], typed: string): Found {
   if (ABOUT_THEM.test(typed.toLowerCase())) return readOne(all, typed);
+  const less = unsaidCut(typed);
+  if (less && !HEALTH.test(typed)) {
+    const says = new RegExp(`\\b${single(less.cut.toLowerCase())}`, "i");
+    const found = oneByOne(all, less.rest);
+    const rows = rowsIn(found);
+    if (!found.guess && found.parts.every((p) => p.lines.length > 0) && rows.length > 0 && !rows.some((l) => says.test(l.description))) return { ...found, close: found.lines.length > 0 ? [] : found.close, no: true, ask: { ...found.ask, cut: less.cut } };
+  }
   const cheap = cheaper(typed);
   if (cheap) {
     const found = oneByOne(all, cheap);

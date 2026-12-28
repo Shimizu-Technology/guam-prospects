@@ -30,7 +30,7 @@ const IF_NONE = /\s*,?\s*\b(?:(?:and|or) )?if (?:none|there(?:['’]?s| is| are)
 const WHO = "(?:(?:our|the|my|most|some) )?(?:customers?|guests?|clients?|staff|cooks?|chefs?|boss|kids|people|everyone|everybody|nobody|they|we|i)";
 const HATE = "(?:really |just |all |always |absolutely )*(?:hates?|dislikes?|complain(?:s|ed)?(?: about)?|(?:won['’]?t|don['’]?t|do not|doesn['’]?t|never) (?:really )?(?:like|want|eat|use|buy|take|touch|need)|can['’]?t stand)";
 const REASON = new RegExp(`[\\s,;.(–—-]+(?:(?:because|cuz|coz|bc|since|due to)\\b[^,;\\n]+|(?:(?:and|as|but|so) )?${WHO} ${HATE} (?:it|them|that|those|this|these)|(?:(?:and|as|but|because|since) )?(?:we|i)(?:['’]ve| have)? (?:still )?(?:have |got )*(?:plenty|enough|lots|loads|a lot|too much|too many)(?: of)?(?: (?:the|it|them|those|that|these))?(?: \\d+(?: ?[a-z#]+)?(?: (?:ones?|bags?|size))?)?(?: (?:left|already|here|on hand|in stock))*)\\)?(?=\\s*(?:[,.;!?\\n)]|$))`, "gi");
-const HEALTH = /\b(?:allerg\w*|halal|haram|kosher|muslims?|islamic|jewish|adventists?|religio\w*|faith|church|ramadan|intoleran\w*|sensitiv\w*|celiac|coeliac|vegans?|vegetarians?|diet\w*|safe|reaction|sick|pregnan\w*|doctor)\b/i;
+export const HEALTH = /\b(?:allerg\w*|halal|haram|kosher|muslims?|islamic|jewish|adventists?|religio\w*|faith|church|ramadan|intoleran\w*|sensitiv\w*|celiac|coeliac|vegans?|vegetarians?|diet\w*|safe|reaction|sick|pregnan\w*|doctor|hindus?)\b/i;
 const ONES = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
 /** "Eight pack", "twenty five pound". */

@@ -73,6 +73,24 @@ export function condition(typed: string): { said: string[]; rest: string } | nul
 
 /** "Cancel the shrimp and send 3 cases of squid". */
 const CANCEL = /(^|[,;.\n]|\band\b)\s*(?:(?:hi|hey|hello|please|pls|actually|can you|could you|also|and)\s+)*(?:cancel|scratch|nix|drop|remove|forget)\s+(?:the |my |our |that |those )?([a-z][a-z' -]{1,30}?)(?: order)?(?:\s*[,;.\n]\s*(?:and |but |then )*|\s+(?:and|but|then)\s+)(?:(?:just |please |instead )?(?:send|need|give|get|bring|want|add|make it)(?: (?:me|us))?\s+)?(?=\S)/gi;
+/** "No beef, just chicken thigh", "no pork, chicken only", "no beef, chicken wings instead". */
+export function justThis(typed: string): { no: string; yes: string } | null {
+  const NO = "^\\W*(?:(?:please|pls|sorry),? )?no (?:the |any |more )?";
+  const THANKS = "(?: (?:please|pls|thanks|thank you))?[\\s.!]*$";
+  const m =
+    typed.match(new RegExp(`${NO}(?<no>[a-z][a-z' -]*?)(?:\\s*[,.;:–—-]+\\s*|\\s+)(?:(?:but|so|and|i|we|need|want) )*(?:just|only) (?:the |some |send |need |want |get )*(?<yes>[^;\\n]*?[a-z]{3}[^;\\n]*?)(?: (?:only|instead))?${THANKS}`, "i")) ??
+    typed.match(new RegExp(`${NO}(?<no>[a-z][a-z' -]*?)\\s*[,.;:–—-]+\\s*(?:(?:but|so|and|i|we|need|want|send|get|give|me|us|some) )*(?<yes>[^,;\\n]*?[a-z]{3}[^,;\\n]*?) (?:only|instead)${THANKS}`, "i")) ??
+    typed.match(new RegExp(`${NO}(?<no>[a-z]+) (?<yes>[a-z][a-z ]*?) (?:only|instead)${THANKS}`, "i"));
+  const { no = "", yes = "" } = m?.groups ?? {};
+  return no && yes ? { no: no.trim(), yes: yes.trim() } : null;
+}
+/** A cut that comes with others, and no row says which. */
+const UNSAID_CUT = /[\s,;(–—-]+(?:but )?(?:no|not|without|minus|w\/o) (?:the |any )?(drumettes?|drummettes?|flats|flappers?|wing ?tips?|tips|giblets)\)?(?=\s*(?:$|[,.;!\n]|(?:and|plus|also|please|pls)\b))/i;
+export function unsaidCut(typed: string): { cut: string; rest: string } | null {
+  const cut = typed.match(UNSAID_CUT)?.[1];
+  return cut ? { cut, rest: typed.replace(UNSAID_CUT, "").trim() } : null;
+}
+
 /** "Oyster sauce x, hoisin 2 cs", and "I don't want chicken wings, what about french fries". It's a whole product, by name. */
 const CROSSED = /(^|[,;\n]\s*)([a-z]{3,}(?: [a-z]{3,}){1,2}) x(?=\s*(?:[,;\n]|$))\s*[,;\n]?\s*/gi;
 const SWAPPED = /^\W*(?:sorry,? )?(?:i|we) (?:don['’]?t|do not|dont) (?:want|need)(?: (?:the|any))? ([a-z]{3,}(?: [a-z]{3,}){1,2})(?: any ?more)?\s*[,;.\n]\s*(?:but |and |so )*(?:(?:what|how) about|do you have|give (?:me|us)|send(?: (?:me|us))?|(?:i|we)(?:['’]ll| will) (?:take|have)|can (?:i|we) (?:get|have)|just)\s+(?:some |any |the )?(?=[a-z\d])/i;
