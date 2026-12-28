@@ -58,12 +58,13 @@ export function asksForAnother(items: Item[], picked: Picked, text: string): boo
   const rows = rowsOf(items, picked);
   const [first] = rows;
   if (!first || !text.trim()) return false;
-  let said = text;
+  let [said, own] = [text, false];
   if (rows.length === 1) {
     const { no, yes, much, rest } = packsSaid(text, first);
     if (no.some((size) => comesIn(first, size))) return true;
+    own = yes.some((size) => comesIn(first, size, true));
     const others = items.filter((item) => item !== first && fullName(item) === fullName(first));
-    if (!ADDS.test(text) && !yes.some((size) => comesIn(first, size, true)) && yes.some((size) => others.some((item) => comesIn(item, size, true)))) return true;
+    if (!ADDS.test(text) && !own && yes.some((size) => others.some((item) => comesIn(item, size, true)))) return true;
     // "The 50 lb bag" by itself is about what they picked, and not every other thing that weighs 50 lb.
     if (no.length + yes.length + much > 0 && shownFor(items, rest).length === 0) said = rest;
   }
@@ -72,7 +73,7 @@ export function asksForAnother(items: Item[], picked: Picked, text: string): boo
   const shown = shownFor(items, said);
   if (rows.some((item) => shown.includes(item))) return false;
   const { out } = find.outOf(items, said);
-  if (rows.every((item) => find.refusesRow(said, item) || out.some(({ is }) => is(item)))) return true;
+  if (rows.every((item) => (own ? find.refusesRow(said, item) : find.turnsDown(said, item)) || out.some(({ is }) => is(item)))) return true;
   if (ADDS.test(text)) return false;
   if (!cut) return shown.length > 0 && !THIS.test(text);
   // On the form their words are mostly how to cut it, so it takes the name of another cut, or an "instead".

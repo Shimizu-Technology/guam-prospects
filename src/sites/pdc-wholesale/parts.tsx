@@ -212,7 +212,7 @@ export function RoomSign({ children }: { children: ReactNode }) {
 
 /** Far enough down to read the number and the sign, far enough up to see what's inside. */
 const RESTING = 0.36;
-/** As far as it goes. Only the handle stays in view. */
+/** As far as it goes. Only the handle stays in view, whole, below the rail: 48px of button, 6px of door edge, and 14px clear. */
 const OPEN = 0.86;
 
 export function RollDoor({ mark, children }: { mark: string; children: ReactNode }) {
@@ -265,7 +265,7 @@ export function RollDoor({ mark, children }: { mark: string; children: ReactNode
       {/* The whole door answers a tap. The button is the way in for a keyboard, and says what a tap does. */}
       <div
         className="roll-door"
-        style={{ transform: `translateY(max(${-lift * 100}%, 54px - 100%))` }}
+        style={{ transform: `translateY(max(${-lift * 100}%, 68px - 100%))` }}
         onClick={() => {
           if (!drag.current?.moved) setLift(isOpen ? RESTING : OPEN);
         }}

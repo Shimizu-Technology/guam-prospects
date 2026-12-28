@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 import * as cases from "./searches.mjs";
 
 const site = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut, withDraft } from "./cutting";';
+const contents = 'export * from "./find"; export * from "./asks"; export { fullName } from "./data"; export { startCut, withDraft } from "./cutting"; export { asksForAnother } from "./picked";';
 const { outputFiles } = await build({ stdin: { contents, resolveDir: site }, bundle: true, format: "esm", write: false, external: ["react", "react-router"] });
-const { askBrand, askCut, askItem, askSource, BLANK, findItems: search, fullName, isClosest, namedBrand, outOf, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
+const { askBrand, asksForAnother, askCut, askItem, askSource, BLANK, findItems: search, fullName, isClosest, namedBrand, outOf, startCut, withDraft } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
 const { items } = JSON.parse(fs.readFileSync(path.join(site, "catalog.json"), "utf8"));
 
 const rows = (ask) => ask.about.map(([label, value]) => `${label}: ${value}`).join("\n");
@@ -206,7 +206,7 @@ if (only[0] === "--rows") {
 }
 if (only.length > 0) only.forEach((typed) => tryOne([typed]));
 else {
-  const byHand = new RegExp(`^(?:Searches|Messages|Long orders|When|Two names|The cutting form|${Object.keys(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).join("|")})`);
+  const byHand = new RegExp(`^(?:Searches|Messages|Long orders|When|Two names|The cutting form|The item they picked|${Object.keys(JSON.parse(fs.readFileSync(path.join(site, "tools/searches.json"), "utf8"))).join("|")})`);
   const count = (name, run) => {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return;
     const [before, from] = [wrong, ran];
@@ -827,6 +827,18 @@ else {
       if (said !== says) problems.push(`rows: ${said}`);
       if (ask.question !== question) problems.push(`says ${ask.question}`);
       report(problems, what);
+    }
+  });
+  count("The item they picked", () => {
+    const check = (picked, typed, asks, what) => report([asksForAnother(items, picked, typed) !== asks && (asks ? "should ask first" : "asks for nothing")].filter(Boolean), `${what}: ${typed}`);
+    for (const [picked, typed, asks] of cases.PICKED) {
+      const row = Array.isArray(picked) && items.find((item) => fullName(item) === picked[0] && item.pack === picked[1]);
+      check(row ? { id: row.id } : { cut: picked }, typed, asks, row ? label(row) : picked);
+    }
+    // Every other name with more than one pack, both ways round
+    for (const one of items) for (const two of items) if (one !== two && fullName(one) === fullName(two)) {
+      const [mine, theirs] = [one.pack, two.pack].map((pack) => pack.replace(/^\d+ × /, ""));
+      for (const [typed, asks] of [[`Just the ${mine}, no ${theirs} please`, false], [`Just the ${theirs}, no ${mine} please`, true], [`Can I get the ${mine}?`, false], [`Can I get the ${theirs}?`, true]]) check({ id: one.id }, typed, asks, label(one));
     }
   });
   console.log(`\n${ran - wrong} of ${ran} right`);

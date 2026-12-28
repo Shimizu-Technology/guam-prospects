@@ -9,7 +9,20 @@ const THING = "([a-z][a-z\\d'\\u2019& -]*?)";
 const HOW_MANY = "(?:\\d+ ?(?:cs|cases?|lbs?|bags?|box(?:es)?)? (?:of )?)?";
 const WHEN = "(?:time|week|month|order)";
 const HOW = "(?:frozen|fresh|chilled|boneless|bone[- ]in|skinless|skin[- ]on|sliced|shredded|diced|ground|whole|half|large|small|medium|jumbo|xl|sweet|sour|red|green|yellow|white)";
+const LEAN: Record<string, string> = { seventy: "7", eighty: "8", ninety: "9" };
+const ONES: Record<string, string> = { "": "0", three: "3", five: "5" };
 export const RECASTS: Recast[] = [
+  // "80 percent", "80 pct", "eighty percent" and "20% fat" are how ground beef is printed: 80%.
+  [/(?<![\d.,/])(\d\d) ?(?:%|percent|per cent|pct\.?) fat\b(?! ?free)/gi, ([, fat]) => `${100 - Number(fat)}%`, []],
+  [/(?<![\d.,/])(\d\d) ?(?:(?:percent|per cent|pct\.?)(?: lean)?|% lean)(?![a-z])/gi, ([, share]) => `${share}%`, []],
+  [/\b(seventy|eighty|ninety)(?:[ -](three|five))? ?(?:percent|per cent|pct\.?|%)(?: lean)?(?![a-z])/gi, ([, tens = "", ones = ""]) => `${LEAN[tens.toLowerCase()]}${ONES[ones.toLowerCase()]}%`, []],
+  [/\beighty[ -\/]twenty\b/gi, () => "80/20", []],
+  // "Corn beef" is corned beef, and "wat price" is what price.
+  [/\bcorn(?=[ -]beef\b)/gi, () => "corned", []],
+  [/\bwat(?= (?:is |are |the |ur |your )*[a-z])/gi, () => "what", []],
+  [/\b(parrot|rabbit)fish\b/gi, ([, name]) => `${name} fish`, []],
+  // "We're out of russets, need 10 cases 70ct"
+  [new RegExp(`^\\W*(?:(?:we|i)(?:['\\u2019]?(?:re|m)| are| am)? )?(?:all )?(?:ran out of|out of|low on|running low on) (?:the )?${THING}[,.;]? (?:(?:so|and|can|could|please|pls|we|i|you) )*(?:need|want|send|get)(?: us| me)? ((?:\\d+ ?(?:cs|cases?|boxe?s?|bags?) (?:of )?)?)(?:the )?(\\d+(?:\\/\\d+)? ?-?(?:ct|count|lbs?|oz|#)?(?: (?:bags?|cases?|size))?)${END}`, "gi"), ([, thing, much, size]) => `${much}${thing} ${size}`, [1]],
   // "Omit the cilantro from my order: limes, cilantro, garlic"
   [new RegExp(`^\\W*(?:(?:please|pls|can you|could you) )*(?:omit|drop|remove|cancel|skip|hold|leave out|take out|take off|scratch|delete) (?:the |all |any )?${THING} (?:from|off|out of|on|in) (?:my|the|our|this|that) (?:order|list|usual)\\s*[:,.;-]+\\s*(?=[a-z\\d])`, "gi"), ([, not]) => `no ${not}; `, [1]],
   // "No romaine or anything with iceberg", "is shrimp on the shelf today", "2 dozen shrimp for now"
@@ -132,5 +145,7 @@ export const SWAPS: Recast[] = [
 export const NO_SWAP = /\b(?:don['\u2019]?t|do not|never|not to|won['\u2019]?t|can['\u2019]?t|cannot) (?:please |ever )?(?:swap|sub|substitute|switch|trade|exchange|replace) [^.;\n]* (?:for|with|in)\b/i;
 /** "No beef, just ground beef" */
 export const NO_JUST = new RegExp(`(^\\W*|[,;.\\n]\\s*|\\b(?:hi|hello|please|pls|and) )(?:no|not|skip|without) (?:any |the )?${THING}[,;.]? (?:but )?(?:just|only) (?:the |some )?${NAME}(?: only)?${END}`, "gi");
+/** "Skip the chicken thighs, just wings", "please don't include romaine, I need iceberg" */
+export const NOT_THEN = new RegExp(`(^\\W*|[;.\\n]\\s*)(?:(?:please|pls|hi|hello|can you|you can) )*(?:no|skip|leave out|cancel|hold|drop|(?:don['\\u2019]?t|do not) (?:want|need|send|include|add|give (?:me|us))) (?:any |the )?${THING}[,;.]? (?:but )?(?:just|only|(?:(?:just|i|we) )*(?:need|want)) (?:(?:just|only|the|some) )*${NAME}(?: only)?${END}`, "gi");
 /** "Swap romaine for iceberg and garlic for onions": two swaps in a line, so a person reads them. */
 export const TWO_SWAPS = /\b(?:swap|sub|substitute|switch|trade|replace|exchange)\b[^.;,\n]*? (?:for|with) [^.;\n]*?(?:,| and) (?:[^.;,\n]*?) (?:for|with) (?!(?:the |my |our |this |next )?(?:mon|tue|wed|thu|fri|sat|sun|tomorrow|today|tonight|weekend|week|party|fiesta|restaurant|store|shop|delivery|pick)|\d+ (?:people|pax))/i;

@@ -188,12 +188,12 @@ export const KEPT = [
   ["chuck roast", close(/Chuck Roll/)], ["chkn wings", /Wings/], ["baby back ribs", /Baby Back/], ["zucini", /Zucchini/], ["single-serve", /PC/], ["portion control", /PC/], ["looking to stock up on coconut water before summer heat", /Coconut Water/],
   ["2 cs eggs, leave at back door", /Eggs/, { never: /Leaves|Leaf/, also: null }],
   // What's left out is only ever something to buy
-  ["Håfa adai! Can I get 40 lb dole bananas, 2 cases romaine and one box limes", /Dole/, { also: null, lines: ["Can I get 40 lb dole bananas", "2 cases romaine", "one box limes"] }], ["hey do you have 40 lb dole bananas and 50 lb diamond g rice", /Dole/, { also: null }],
+  ["Håfa adai! Can I get 40 lb dole bananas, 2 cases romaine and one box limes", /Dole/, { also: null, lines: ["40 lb dole bananas", "2 cases romaine", "one box limes"] }], ["hey do you have 40 lb dole bananas and 50 lb diamond g rice", /Dole/, { also: null }],
   ...["do you deliver to dededo on saturday?", "is delivery free", "can i open an account"].map((typed) => [typed, "topic"]),
   ...["what do you sell", "what do you have", "menu", "everything", "full list", "what flavors do you have"].map((typed) => [typed, /Apple Fuji/, { browse: true }]),
   // Everything after a "no", in every group on the page
   ["shrimp no 16/20, 21/25 or 13/15", /Shrimp/, { never: /16\/20|21\/25|13\/15/ }], ["fruit except apples, bananas, mango", /./, { never: /Apple|Banana|Mango/ }], ["dairy, no 30 dozen, 1 L or 64 oz", /./, { never: /30 dozen|1 L\b|64 oz/ }],
-  ["can I please get some chicken wings, no pork, and some garlic", undefined, { lines: ["can I please get some chicken wings", "garlic"], without: ["pork"] }],
+  ["can I please get some chicken wings, no pork, and some garlic", undefined, { lines: ["some chicken wings", "garlic"], without: ["pork"] }],
   ["chocolate not dark", /./, { never: /Dark/ }], ["chocolate except dark", /./, { never: /Dark/ }], ["tim tam not dark", /Tim Tam/, { never: /Dark/ }], ["turkey no dark", undefined, { never: /Tails/ }],
   ["hold off on romaine til next week. iceberg only", /Iceberg/, { never: /Romaine/ }], ["chicken no legs", /Chicken/, { never: /Drumstick|Leg/ }], ["apples not green", /Apple/, { never: /Granny|Green/ }], ["candy my kids can't do gummies", /./, { never: /Gumm|Sour Patch/ }], ["cookies ex tim tam", /Arnott/, { never: /Tim Tam/ }],
   ["lettuce (- romaine)", /Lettuce/, { never: /Romaine/ }], ["mints no peppermint", /mint/i, { never: /Peppermint/ }],
@@ -203,7 +203,7 @@ export const KEPT = [
   ["2 cs romaine, 1 cs iceberg, no red leaf this time", undefined, { lines: ["2 cs romaine", "1 cs iceberg"], without: ["red leaf"] }], ["eggs, large, 5 cases, no xl please", /Large Eggs/, { never: /XL/ }],
   ["2 cs romaine, 1 cs iceberg, 3 cs eggs, 10 lb ribeye, no garlic this week", "unsure", { first: /./, lines: ["2 cs romaine", "1 cs iceberg", "3 cs eggs", "10 lb ribeye"], without: ["garlic"] }], ["romaine, no brown edges", /Romaine/], ["romaine, no wilted leaves", /Romaine/], ["ribeye, not freezer burned", /Ribeye/], ["bananas, no bruises", /Banana/],
   // Every line shown or named
-  ["Hafa adai, need 3 cases eggs, 2 bags 50lb Calrose rice, and 1 case garlic", undefined, { lines: ["need 3 cases eggs", "2 bags 50lb Calrose rice", "1 case garlic"] }],
+  ["Hafa adai, need 3 cases eggs, 2 bags 50lb Calrose rice, and 1 case garlic", undefined, { lines: ["3 cases eggs", "2 bags 50lb Calrose rice", "1 case garlic"] }],
   ["Just checking if you have Tim Tams, Nutella, and King's Hawaiian rolls", undefined, { lines: ["checking if you have Tim Tams", "Nutella", "King's Hawaiian rolls"] }],
   ["Snickers, M&M's, Skittles, Orion Turtle Chips, and PRIME", undefined, { lines: ["Snickers", "M&M's", "Skittles", "Orion Turtle Chips", "PRIME"] }], ["2 cases pork butt pancit cut\n1 bag 50lb rice\n3 cases eggs", undefined, { lines: ["2 cases pork butt pancit cut", "1 bag 50lb rice", "3 cases eggs"] }],
   ["2 cs romaine, 3 cs eggs, 2 cs OKF frobnitz", undefined, { lines: ["2 cs romaine", "3 cs eggs"], also: /OKF frobnitz/ }], ["2 cs lemon 1 cs lime 10 lb ginger and a cs of mint", undefined, { lines: ["2 cs lemon", "1 cs lime", "10 lb ginger", "a cs of mint"] }],
@@ -372,6 +372,25 @@ export const KEPT = [
   ["skittles no sour 2.17 oz", /2.17 oz/, { never: /Sour/ }], ["shrimp no brisket 28 oz", { why: "size", near: /Shrimp/ }], ["lettuce no romaine or anything with iceberg", /Lettuce/, { never: /Romaine|Iceberg/ }],
   ["romaine - 2, iceberg - 0, eggs - 3", undefined, { lines: ["2 cs romaine", "3 cs eggs"], never: /Iceberg/ }], ["wings no tyson and shrimp no head on", undefined, { lines: ["wings", "shrimp"], never: /Tyson|Head On/ }], ["no candy, just skittles", /Skittles/, { without: [] }],
   ["romaine, allergic to nuts", "unsure"],
+  // How lean it is, however it's written
+  ...["ground beef, 80 percent only", "ground beef 80 percent only", "ground beef, 80% only", "80 pct ground beef", "eighty percent ground beef", "ground beef eighty percent lean", "80 percent lean ground beef", "ground beef not 73 percent", "ground beef 20% fat"].map((typed) => [typed, /80%/, { never: /73%/, also: null }]),
+  ["ground beef 80/20 only", confirm(/80%/), { never: /73%/ }], ["2 percent milk", confirm(/Reduced Fat Milk/)],
+  // A correction keeps the part they want
+  ["skip the 50 lb rice, I need the 15 lb bag", /1 × 15 lb/, { never: /50 lb/ }], ["no 50 lb rice, just the 15 lb bag", /1 × 15 lb/, { never: /50 lb/ }],
+  ...["please don't include chicken thighs, just wings", "chicken thighs and wings, no thighs", "no chicken thighs, just wings", "wings, no chicken thighs"].map((typed) => [typed, /Wings/, { never: /Thigh|Breast|Drumsticks/, also: null }]),
+  ["skip the romaine, I need iceberg", /Iceberg/, { never: /Romaine/ }], ["skip the ribeye, I need brisket", /Brisket/, { never: /Ribeye/ }],
+  ["mackerel but not salay batang", /Salay Ginto/, { never: /Batang/ }], ["parrotfish or rabbit fish", /Parrot/, { lines: ["parrotfish", "rabbit fish"] }],
+  // A heading is the whole thing they asked for
+  ...["", "I need ", "Can I get a price on "].map((lead) => [`${lead}2 cases of chicken thighs and a 50 lb bag of rice`, /Thigh/, { also: null, lines: ["2 cases of chicken thighs", "a 50 lb bag of rice"] }]),
+  ["red, green, yellow bell pepper", /Bell Pepper Red/, { lines: ["red bell pepper", "green bell pepper", "yellow bell pepper"] }], ["1 case each red, green, yellow bell pepper", /Bell Pepper Red/, { lines: ["red bell pepper", "green bell pepper", "yellow bell pepper"] }],
+  ["tim tam dark, original, white", /Tim Tam Dark/, { lines: ["tim tam dark", "tim tam original", "tim tam white"] }], ["bell pepper no red and green", /Bell Pepper/, { never: /Red|Green/ }],
+  // Where it's from isn't printed
+  ...["chips not korean", "chips no korean", "ice cream not korean", "ice cream without korean", "drinks not korean", "chips not japanese", "cookies not filipino", "snacks but nothing from korea", "avocado not mexican", "2 cs eggs, chips not korean"].map((typed) => [typed, "unsure"]),
+  ["cabbage no chinese", /Cabbage/, { never: /Chinese/ }], ["korean chips", /Korean/],
+  ["corn beef", /Corned/, { not: /Corn on/ }], ["corn beef brisket", /Corned/, { never: /Corn on|Cut Corn/ }],
+  ["we're out of russets, need 10 cases 70ct", /Russet \[70/, { not: /Butt|Duck/ }], ["10 cases 70ct", /Russet \[70/, { never: /Butt|Duck/ }],
+  ["romaine, iceberg, no spring mix", /Romaine/, { lines: ["romaine", "iceberg"], going: /Nothing we list is called “spring mix”/ }],
+  ["halo halo", null], ["halo-halo", null], ["wat price", "topic"], ["u guys got tim tams original 24ct n wat price", /Tim Tam Original/, { never: /Watermelon|Watercress/, also: null }],
 ];
 
 /** [typed, item picked (or null for the general Ask), rows after Item and Pack, the question offered, or in the box when nothing is typed]. */
@@ -415,4 +434,20 @@ export const CUTS = [
   // The grade and the pack come along, and go when they start with something else
   ["a grade", from("asparagus", /Asparagus Medium/), "vegetables", {}, "Cut to order: Asparagus Medium", "asparagus"], ["the other grade", from("asparagus", /Asparagus Large/), "vegetables", {}, "Cut to order: Asparagus Large", "asparagus"],
   ["a pack", from("party wings", /Party Wings IQF EE/), "meat", {}, "Cut to order: Party Wings IQF EE / Listed pack: 12 × 3 lb", "party wings"], ["another start", from("party wings", /Party Wings IQF EE/), "meat", { item: "Drumette" }, "Cut to order: Drumette", "party wings"],
+];
+
+/**
+ * What the question box says about the row or the cut they picked, and whether the sheet asks before the message is made.
+ * [name and pack, or the cut, what they typed, whether it asks]
+ */
+const RICE = ["8 × 5 lb", "1 × 15 lb", "4 × 10 lb", "1 × 50 lb"];
+export const PICKED = [
+  ...RICE.flatMap((pack) => [
+    [["Diamond G Calrose Rice", pack], "Just the 15 lb bag, no 50 lb please", pack !== "1 × 15 lb"], [["Diamond G Calrose Rice", pack], "Can I get the 50 lb bag?", pack !== "1 × 50 lb"],
+    [["Diamond G Calrose Rice", pack], "I need 50 lb a week", false], [["Diamond G Calrose Rice", pack], "How much for 3 cases?", false], [["Diamond G Calrose Rice", pack], "not this one", true],
+  ]),
+  [["Diamond G Calrose Rice", "1 × 50 lb"], "swap the 50 lb for the 15 lb", true], [["Diamond G Calrose Rice", "1 × 50 lb"], "the 50 lb is too big", true], [["Diamond G Calrose Rice", "1 × 50 lb"], "also the 15 lb", false],
+  ...["I changed my mind, no ribeye. I need brisket instead", "make that brisket", "actually chuck roll", "no beef, just pork belly"].map((typed) => ["Beef ribeye", typed, true]),
+  ...["Can you do this, and what’s the price per pound?", "1 inch steaks, bone in, tied", "trim the fat, leave the bone", "vacuum pack them in 5 lb bags", "sliced thin for bulgogi", "no bone", "no fat", "fresh not frozen", "40 lb a week", "2 cases rib-eye for Friday", "marinated in garlic"].map((typed) => ["Beef ribeye", typed, false]),
+  ["Lettuce, romaine", "no romaine, green cabbage instead", true], ["Lettuce, romaine", "chopped 1 inch for salads", false], ["Pork belly", "skin on, 1 inch cubes for adobo", false],
 ];

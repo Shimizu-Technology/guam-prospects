@@ -1,5 +1,5 @@
 import { dietRequest, FOODS as COMMON, saysNo, signature, spellNo, type DietRequest } from "../../kit/diet";
-import { refusals, ruledOut as printsRefused } from "../../kit/guard";
+import { refusals, ruledOut as printsRefused, turnsAway } from "../../kit/guard";
 import { splitOrder, withoutHeading } from "../../kit/order";
 import { partsToShow, unsureWords } from "../../kit/plain";
 import { fold, searchItems } from "../../kit/search";
@@ -9,8 +9,8 @@ import { fullName, shelfOf, type Item } from "./data";
 import type { Ask } from "./hooks";
 import { belongs, namesAnother, VARIETY } from "./groups";
 import { readRequest, type Request } from "./request";
-import { NO_JUST, NO_SWAP, RECASTS, SWAPS, TWO_SWAPS } from "./recast";
-import { ADDS, AT_THE_END, BESIDES, EACH_KIND, eachOf, FROM_WHOM, lastNo, letGo, NO_THING, NOBODY, noForAll, NOT_FORM, ON_THE_COB, ONES_WITH, onlyKind, onlyNumbers, OR_SIZE, OTHER_SIZE, refs, SAYS_FORM, thenPlease, thisTime, TURNS_DOWN, UNFORMED, WHAT_ELSE, WHICH_ONE, whoFor, yesAndNo } from "./said";
+import { NO_JUST, NOT_THEN, NO_SWAP, RECASTS, SWAPS, TWO_SWAPS } from "./recast";
+import { ADDS, AT_THE_END, BESIDES, EACH_AFTER, EACH_KIND, eachOf, FROM_WHOM, lastNo, letGo, NO_THING, NOT_FROM, NOBODY, noForAll, NOT_FORM, ON_THE_COB, ONES_WITH, onlyKind, onlyNumbers, OR_SIZE, OTHER_SIZE, refs, SAYS_FORM, thenPlease, thisTime, TURNS_DOWN, UNFORMED, WHAT_ELSE, WHICH_ONE, whoFor, yesAndNo } from "./said";
 import { IN_FOOD, ruledOut, setAside, THEN, tidyNo, type RuledOut } from "./ruled-out";
 import { hasSize } from "./sizes";
 import {
@@ -424,14 +424,27 @@ function restated(items: Item[], query: string): Edit[] {
     const [kind = "", ...what] = last.split(" ");
     const thing = what.join(" ");
     const there = (one: string) => { const { list, over, guess } = findOne(items, readRequest(`${one} ${thing}`), ""); return list.length > 0 && !over && !guess; };
-    if (thing && goods(thing) && kinds.every((one) => FLAVOR_STEMS.has(stem(one.toLowerCase())) || KIND_HERE.test(one.toLowerCase())) && [...kinds, kind].filter(there).length > 1) {
+    if (thing && goods(thing) && kinds.every((one) => (/,? (?:and|&) /i.test(query) && FLAVOR_STEMS.has(stem(one.toLowerCase()))) || KIND_HERE.test(one.toLowerCase()) || !goods(one)) && [...kinds, kind].filter(there).length > 1) {
       if (/case|box|bag|quote|each/i.test(lead)) add(0, lead.length, "");
       let from = lead.length;
       for (const one of kinds) add((from = query.indexOf(one, from) + one.length), from, ` ${thing}`);
     }
   }
+  // "Tim Tam dark, original, white": the name is said once, for all three.
+  const after = each || saysNo(query) ? null : EACH_AFTER.exec(query);
+  if (after) {
+    const [, lead = "", thing = "", first = "", more = ""] = after;
+    const kinds = more.split(/,? (?:and|&|or) |, ?/i).filter(Boolean);
+    const there = (one: string) => { const { list, over, guess } = findOne(items, readRequest(`${thing} ${one}`), ""); return list.length > 0 && !over && !guess; };
+    if (goods(thing) && !kinds.some((one) => goods(one)) && [first, ...kinds].every(there)) {
+      let from = lead.length + thing.length + first.length + 1;
+      for (const one of kinds) add((from = query.indexOf(one, from)), from, `${thing} `);
+    }
+  }
   return edits;
 }
+/** "Cabbage, no Chinese" and "avocado, not Mexican": here the name does say it. */
+const namedFor = (items: Item[], query: string) => /\bchinese\b/i.test(query) && /\b(?:cabbages?|repolyo|vegetables?|veggies?)\b/i.test(query) && items.some((item) => has(item, "chinese"));
 /** "2 cs romaine" is romaine. */
 const bareName = (name = "") => name.replace(/^\d+ ?(?:(?:cs|cases?|lbs?|bags?|box(?:es)?) )?(?:of )?(?=[a-z])/i, "");
 const allOf = ({ list, near }: Match) => [...list, ...near.flatMap((group) => group.list)];
@@ -463,6 +476,8 @@ function around(items: Item[], query: string): Edit[] {
   // "3 cs romaine and swap the green leaf for red leaf"
   const swap = /(?<=[a-z\d][\s,;.]*)(?:(?:and|then|but|also|please|pls) )*\b(?:swap|switch|trade|replace|change)(?: out)? (?:the |my |our )?([a-z][a-z' -]*?) (?:for|with|to) (?:the |some )?([a-z\d][a-z\d' -]*?)(?=\s*(?:$|[,.;!\n]| (?:t(?:hn|h|n)x|thanks?|thank you|ty|please|pls|hi|hello)\b))/i.exec(query);
   if (swap && goods(swap[1] ?? "") && goods(swap[2] ?? "") && goods(query.slice(0, swap.index))) add(swap.index, swap.index + swap[0].length, `${/[,;.]\s*$/.test(query.slice(0, swap.index)) ? "" : ", "}${swap[2]}, no ${swap[1]}`);
+  // "Please don't include chicken thighs, just wings" and "skip the romaine, I need iceberg" are "wings, no chicken thighs".
+  for (const found of query.matchAll(NOT_THEN)) if (goods(found[2] ?? "") && goods(found[3] ?? "") && !sameOrKind(items, found[2], found[3])) add(found.index, found.index + found[0].length, `${found[1]}${found[3]}, no ${found[2]}`);
   recast(RECASTS);
   // "Snickers or Twix in 20 oz": the size is for both.
   for (const found of query.matchAll(/\b([a-z][a-z\d'& ]*?) or ([a-z][a-z\d'& ]*?)( in \d+(?:\.\d+)? ?(?:fl ?)?(?:oz|z|g|ml|l|lbs?|ct)\b)/gi)) {
@@ -742,6 +757,20 @@ function linesByNumber(items: Item[], query: string): number[] {
 /** A slash or a comma left at either end of a line belongs to neither. */
 const trimmed = (said: string) => said.replace(/ n$|^\s*(?:or|and) (?=\S)/gi, "").replace(/^[\s/&+,;:.\u2013\u2014-]+(?=\S)|[\s/&+,;:\u2013\u2014-]+$/g, "");
 
+/** What comes before the first thing on a line: "Can I get a price on", "I need". */
+const LINE_LEAD = /^\W*(?:(?:(?:hi|hello|hey|please|pls|so|also|just|can|could|may|would|i|we|you|u|guys|got|get|have|order|need|want|like|looking for|send|give|quote|bring|us|me|to|(?:(?:a|the|your) )?(?:prices?|pricing|cost|quote) (?:on|for|of))(?![a-z'\u2019]))[\s,:]*)+(?=[a-z\d])/i;
+/** A heading is the whole thing they asked for: "2 cases of chicken thighs", and "a 50 lb bag of rice", with its "a". */
+function asHeading(said: string, query: string): string {
+  const whole = said.replace(/[\s,]+(?:(?:and|n|&|plus) )?an?$/i, "").replace(/[\s,]+(?:and|n|&|plus)$/i, "");
+  const line = whole.replace(LINE_LEAD, "");
+  const kept = /[a-z]{3}/i.test(line) ? line : whole;
+  const at = query.indexOf(kept);
+  const a = /^\d/.test(kept) && at > 0 ? /(?:^|[\s,;(])(an? )$/i.exec(query.slice(0, at))?.[1] : undefined;
+  return a ? a + kept : kept;
+}
+/** Asking the price isn't something else in their question. */
+const ASKS_PRICE = /^(?:(?:a|an|the|your|ur|what|whats|what's|is|are|how|much|price|prices|pricing|cost|quote|of|on|for|and|n|can|could|i|we|you|u|get|give|send|have|me|us|please|pls|need|want|each|per|case|it|them)(?:[\s,?.!]+|$))+$/i;
+
 /** "We ran out of brisket need chuck roll": it's the chuck roll they're after. The brisket is still named. */
 const RAN_DRY = /^\W*(?:(?:hi|hello|hey|h[aå]fa adai)\W+)?(?:(?:we|i)(?:['’]?(?:re|m|ve))? ?(?:are |have |just |all |almost )*)?(?:ran|run|running|out)(?: all)?(?: out)?(?: of| on)? (?:the |our )?((?:(?!\b(?:with|for|on|in|time|room|space|at)\b)[a-z ])+?)[\s,.;!]+(?:(?:so|and|we|i|now|just) )*(?:need|send|want|order|get)(?: us| me| some)* (?=[a-z\d])/i;
 
@@ -830,6 +859,8 @@ function printedOn(item: Item): string {
 const juicy = (text: string) => text.replace(/\bjuicy drop\b/gi, "juicydrop");
 /** Does this row print something these words say no to? */
 export const refusesRow = (text: string, item: Item, typing = false) => printsRefused(juicy(text), juicy(printedOn(item)), typing);
+/** For the question box: they turn down the row they picked, or have moved on ("not this one"). */
+export const turnsDown = (text: string, item: Item) => turnsAway(juicy(text), juicy(fullName(item)), juicy(printedOn(item)));
 /** The shared last check, after everything here: a row that prints what they said no to never shows, whichever list it's in. */
 function lastCheck(items: Item[], query: string, found: Found, typing = false): Found {
   if (refusals(juicy(query)).refused.length === 0) return found;
@@ -889,7 +920,8 @@ function find(items: Item[], query: string): Found {
   // Only a PO number, or only a name: there's nothing in it to look for.
   if (query.trim() && !read.trim()) return { request: { ...readRequest(""), raw: query.trim() }, ...NOTHING, unsure: true };
   // The very thing they turned down, by its other name, or a swap they don't want: a person reads it.
-  if (NO_SWAP.test(query) || TWO_SWAPS.test(query) || [...read.matchAll(NO_JUST)].some((said) => sameOrKind(items, said[2], said[3]) === "same")) return { request: { ...readRequest(""), raw: query.trim() }, ...NOTHING, unsure: true };
+  // No row says what country it's from, so "not Korean" can't be answered from here.
+  if ((NOT_FROM.test(query) && !namedFor(items, query)) || NO_SWAP.test(query) || TWO_SWAPS.test(query) || [...read.matchAll(NO_JUST)].some((said) => sameOrKind(items, said[2], said[3]) === "same")) return { request: { ...readRequest(""), raw: query.trim() }, ...NOTHING, unsure: true };
   const found = answered(items, read);
   /** "2 lobster tails" isn't the turkey's: a drawing goes with something that's on the page. */
   const drawn = (one: Found) => {
@@ -899,9 +931,14 @@ function find(items: Item[], query: string): Found {
   const put = (one: Found): Found => {
     // Two lines that both come back as the same words, or as all of them, are named the way they were read.
     const typed = one.lines?.map((line) => theirs(line.said).trim()) ?? [];
-    const lines = one.lines?.map((line, i) => ({ ...line, said: trimmed(typed[i] === query.trim() || typed.filter((said) => said === typed[i]).length > 1 ? line.said : (typed[i] ?? line.said)) }));
+    const lines = one.lines?.map((line, i) => {
+      const said = asHeading(trimmed(typed[i] === query.trim() || typed.filter((one) => one === typed[i]).length > 1 ? line.said : (typed[i] ?? line.said)), query);
+      // "Red, green, yellow bell pepper": "red" by itself isn't a thing, so its line is the red bell pepper.
+      const full = asHeading(trimmed(line.said), query);
+      return { ...line, said: full.length > said.length && /^[a-z]+$/i.test(said) && !goods(said) && full.toLowerCase().split(" ").includes(said.toLowerCase()) ? full : said };
+    });
     // An amount, a day or a PO number isn't something else they asked about.
-    const also = one.also?.map((said) => trimmed(theirs(said))).filter((said) => !onlyNumbers(said));
+    const also = one.also?.map((said) => trimmed(theirs(said))).filter((said) => !onlyNumbers(said) && !ASKS_PRICE.test(said));
     if (over && some(one)) also?.push(dry);
     // The list prints sizes and counts, and hardly ever what it comes in.
     const packed = NO_PACK.test(query) && some(one);
@@ -1005,7 +1042,11 @@ function checked(items: Item[], query: string, found: Found | undefined): Found 
 function letOff(items: Item[], query: string): Found | undefined {
   // "Topps Juicy Drop Pops" is a candy's name.
   const said = turnedNames(items).some((name) => query.search(name) >= 0) ? undefined : letGo(query);
-  const same = (a: string, b: string) => folded(readRequest(a).words).split(" ").map(stem).join(" ") === folded(readRequest(b).words).split(" ").map(stem).join(" ");
+  /** "Chicken thighs and wings, no thighs": the line has its last word, and all the rest of the no. */
+  const same = (a: string, b: string) => {
+    const [line, no] = [a, b].map((one) => folded(readRequest(one).words).split(" ").map(stem));
+    return line !== undefined && no !== undefined && (line.join(" ") === no.join(" ") || (line.at(-1) === no.at(-1) && no.every((word) => line.includes(word))));
+  };
   const cut = (text: string) => splitOrder(text, { names: namesOf(items) }).flatMap((one) => one.split(SPLIT)).map((one) => one.trim()).filter((one) => /[a-z]{3}/i.test(one));
   // "Snickers and eggs, scratch eggs": they asked for it and then took it back, so it's a line of the order and not something in their food.
   const back = said && cut(said.wanted).filter((part) => !said.names.some((name) => same(part, name)));
@@ -1046,7 +1087,9 @@ function besideIt(items: Item[], query: string): Found | undefined {
   if (names.length === 0 || saysNo(asked) || !/[a-z]{3}/i.test(asked)) return undefined;
   const all = readPlainly(items, asked);
   // "Pork, no pork belly" is about the pork, and that's read as it always was.
-  if ([...all.list, ...all.near.filter(({ why }) => why !== "name").flatMap(({ list }) => list)].some(({ category }) => RAW_MEAT.test(category)) && !all.lines) return undefined;
+  const rows = [...all.list, ...all.near.filter(({ why }) => why !== "name").flatMap(({ list }) => list)];
+  // "Wings, no chicken thighs", "mackerel, no salay batang": both are one plain cut or fish, so taking one off is clear.
+  if (rows.some(({ category }) => RAW_MEAT.test(category)) && !all.lines && !(rows.every(isSingle) && !/^\W*(?:fish|isda|guihan|seafood|chicken|beef|pork|meat|poultry)\W*$/i.test(asked) && names.every((name) => rows.every((item) => !has(item, name.split(" ").at(-1) ?? "") || findOne(items, readRequest(name), name).list.includes(item))))) return undefined;
   return withoutLine(items, query, { wanted: asked, names, told: true });
 }
 /** Could it be in this item, without its name saying so? Never in one plain food, and no cucumber is in a candy bar. */
@@ -1062,6 +1105,7 @@ function nowhere(items: Item[], name: string): Elsewhere | "cut" | undefined {
   const words = folded(name).split(" ");
   const last = words[words.length - 1] ?? "";
   // The rice here is Calrose.
+  if (/^(?:(?:spring|salad|mesclun|baby greens?) mix(?:es)?|mesclun|spring greens?)$/.test(words.join(" "))) return items.some((item) => words.every((word) => has(item, word))) ? undefined : "vegetable";
   if (/^(?:jasmine|basmati)(?: rice)?$/.test(words.join(" "))) return "starch";
   if (/^cuts?$/.test(last)) return words.length > 1 && !items.some((item) => words.every((word) => has(item, word.replace(/^cuts$/, "cut")))) ? "cut" : undefined;
   const kind = /^(?:nuts?|sesame)$/.test(last) || words.some(turns) ? undefined : elsewhere(last);
@@ -1735,7 +1779,8 @@ function findByRules(all: Item[], request: Request, typed: string): Found {
   if (!words) {
     // Only a size, or only a diet
     // "5+ cases" or "pallet": the offers at that volume, nearest first
-    const offers = items.filter((item) => atVolume(item, request.amount)).sort((a, b) => (b.volume?.cases ?? 0) - (a.volume?.cases ?? 0));
+    // "10 cases 70ct" is a size of something, and not the pork butt we list by the ten cases.
+    const offers = items.filter((item) => sizes.length === 0 && atVolume(item, request.amount)).sort((a, b) => (b.volume?.cases ?? 0) - (a.volume?.cases ?? 0));
     if (offers.length > 0) return { ...nothing, list: offers };
     if (sizes.length === 0 && !diet) return nothing;
     const start = items.filter((item) => diets.every((one) => proves(item, one)));
